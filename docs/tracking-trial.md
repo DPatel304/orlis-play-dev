@@ -1,6 +1,6 @@
 # Home trial: the camera helpers
 
-Eleven Testing switches for the camera, all **off** until you turn them on. With all of them off nothing changes. They could not be tried with a
+Twelve Testing switches for the camera, all **off** until you turn them on. With all of them off nothing changes. They could not be tried with a
 real camera where they were built, so this trial is how we find out whether they help. Takes about 30 minutes with a real webcam and, ideally,
 a child and a grown-up (two children is better still).
 
@@ -14,6 +14,7 @@ Settings > Testing (owner only). Each row is On / Off, in this order:
 | **Look closer at small players** | Takes a second, closer look at a child who is small or far away, or who just went missing. Costs a little speed. |
 | **Tell players apart better** | Learns each player's body shape (height, shoulders, arms, legs, as shares of the torso), pairs everyone with the best whole arrangement instead of one at a time, holds both players still while their bodies overlap and decides who is who once when they come apart, and remembers a player who left for 30 seconds (by clothes and/or shape). Works with or without clothes; with clothes it is better still. |
 | **Steadier hands** | Smooths less-sure points harder, ignores one-look spikes and impossible arm stretches, and draws the glow orb a touch ahead of the hand (hits and scores use the honest position). |
+| **Calm hands** | Only changes what is **drawn**, never what is hit or scored. Measures how much the camera shakes each point of the body, then draws the glow orbs, the menu cursor, Cubo's Create's marker and the figures that copy you holding still when you hold still (a small dead zone that lets go smoothly when you really move) and following a real move at once. With Steadier hands on, the orb is still drawn a touch ahead, but only while the hand is clearly moving. The torso and head are smoothed harder than the hands. Reads **Show tracking details** as `calm: noise 3.1 mH, held` (the camera's shake on your hand in thousandths of the picture's height, and whether the drawn hand is held still). |
 | **Track coloured wristbands** | Wear a bright band on each wrist (the same colour on both; a different colour for each player; a hair tie, a sweatband or a strip of coloured tape will do). In the camera check it says "Raise your hands for a second" and learns each player's band colour in this room's light. Then, every look, it finds the band near each wrist: it nudges the wrist toward it, finds a wrist the camera lost in a fast swing, and uses it to keep players in their own places (a body wearing player 2's band is player 2's). A player with no band (or two different colours) is marked "none" and nothing happens for them. |
 | **Exact hands** | Asks the hand model about at most two wrists a look (hands that move or are near a target first, the rest in turn) and finds the **palm centre** and whether the hand is **open, closed or pointing**. The glow orb and everything a hand hits then sit on the palm, a little further on than the wrist the body tracker reports. Needs the hand model file (see *The hand model file*, below); costs a little speed. |
 | **Lighting tips** | In the camera check ("get ready"), a short card when the room is too dark ("Turn on a light near you") or a bright window is behind you ("A bright window behind you makes you hard to see"). |
@@ -60,6 +61,7 @@ Play Pop Party or any game for about a minute each time, with **Show tracking de
 | 8 | Lighting tips, then Brighten the screen: lights off, a lamp on, a bright window behind you |
 | 9 | **Bands.** One game, three or four times, everyone wearing their bands: (a) no switches, (b) Track coloured wristbands, (c) Tell players apart better, (d) Tell players apart better + Track coloured wristbands. Do the "raise your hands" at the start of (b) and (d) |
 | 10 | **Exact hands.** The same game, Exact hands off, then on (alone, then with Steadier hands) |
+| 11 | **Calm hands.** Stand still 10 s, then move slowly 10 s, with Calm hands off and then on, both recorded (below) |
 
 The recordings let you compare 1 to 6 afterwards on one set of moves, and, if Record was on, the bands too: a recording made with Track coloured wristbands on
 holds each player's learnt colour range (numbers) and where each band was found at each look (a centre and a size), so `node tools/replay.mjs <file> --compare` also shows
@@ -76,6 +78,13 @@ background, a few seconds the first time). Hold an open hand, a fist, then point
 `open`, `closed`, `point` for that hand. Play a game where you hit things (Pop Party, Leaf Pile): does the glow orb sit on your hand rather than a bit behind it? Is it steady (not
 jumping between the wrist and the palm)? Do hits feel more exact, or less? Sweep your hand quickly: the palm is only measured on two hands a look and carried forward between, so check the orb
 does not wobble in fast moves.
+
+**Round 11, Calm hands.** Use a menu or a game where the orb is easy to watch (Pop Party, or the Home screen with the cursor). Turn **Record** and **Show tracking details** on. Twice, once with Calm hands **off**
+and once **on** (save a recording after each, and name them `calm-off` and `calm-on`): (1) stand still, arms out in front of you, hand held up, for **10 seconds** and watch the orb or cursor: does it shiver, drift or
+sit still? (2) Then move your hand **slowly** across the screen and back for 10 seconds, as slowly as you can without stopping: is the orb smooth, or does it shiver and step? (3) Then a quick swipe: does it keep up? With it
+on, the readout shows `calm: noise N mH, held` while you stand still (`moving` when you move): write down the noise number, and whether it said `held` while you were still. Try it with Steadier hands on as well: the
+orb should still sit exactly on the hand when you are still (no lead at rest). Then `cd app && node tools/replay.mjs calm-off.json.gz --switches=calm` and `--switches=calm,steady`: the `jitter drawn` row against `jitter raw` and
+the `lag` row show the same thing on your own recording. (Hits and scores do not change with it: only the drawing does.)
 
 ## What to try
 
@@ -117,6 +126,7 @@ does not wobble in fast moves.
   band was in plain view, and anything that jumped to a band-coloured object. The frame rate and inference time (P) with and without.
 - With Exact hands: the frame rate and inference time (P) on and off, the `hands` ms, whether it ever said `loading` for long or `unavailable` (no hand model file and no
   internet), the grip the readout gave for each pose you made (open / closed / point, and how sure), and whether the orb sat on the palm. Hands of children are the most interesting.
+- With Calm hands: the `calm` line while still (the noise, in mH, and `held`), whether the orb/cursor/figure shivered less (still and slow), whether it ever felt late or held back when you started to move (it should not: a quick swipe is followed at once), and whether anything popped or jumped.
 - Anything that looked worse than with the switches off. Switch everything off to compare: with them off nothing changes.
 
 If a game feels slow, turn **Look closer** off first, then **Exact hands**, then **Track coloured wristbands** (bands cost at most 8 small cut-outs a look and back off by
@@ -131,6 +141,7 @@ themselves above 6 ms; the hand model runs on at most two hands a look and only 
 - Closer look, bands and Exact hands run only on the main thread. With "Camera tracking: separate worker" on (Shift+G), they stay off (the box says `off (worker)`).
 - Exact hands and Track coloured wristbands do no face recognition and keep no picture: the hand model gets a square around a wrist, the answer is 21 points of a hand, and the square is dropped.
 - All of them are safe to fail: if anything goes wrong in one, that frame is tracked the old way.
+- Calm hands, without a camera: `cd app && node tools/jitter-bench.mjs --pacing` (how much the drawn hand shakes and how far behind it is, on landmark streams the real MediaPipe pose model gave for a still photo of a person with camera noise added; `tools/jitter-capture.mjs` made them), and `node tools/playtest.mjs --switches calm` (the rig's scores are the same as with it off).
 - Command-line numbers (no camera): `node tools/playtest.mjs --bands` (the wristbands: swings with the wrist lost, crossing in the same shirts, a cushion and a shirt in a band
   colour, a warm lamp, one player with no band; off and on, alone and with Tell players apart better) and `node tools/playtest.mjs --palm` (games with the hand a palm's length past the
   wrist, Exact hands off and on). Both draw their pictures and hands from the rig's own bodies, so they only show that the logic works. Also: `cd app && node tools/playtest.mjs --track` (who is who, steadiness, exact swap counts on the test rig's bodies, for each

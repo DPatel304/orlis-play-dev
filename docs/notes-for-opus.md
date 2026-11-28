@@ -2,6 +2,19 @@
 
 Newest first. Date, package, what, and a suggestion.
 
+## 2026-11-28, tracking: Calm hands (a Settings > Testing switch, off by default)
+- **What it is:** a drawing-only second path from the same samples (`app/src/tracking/calm.js`, called from `pose.js` `_apply` / `at`). `p.lm` and `p.hands x, y` (every hit test and score) are never touched; the drawn
+  hand is `hands.left.cx, cy` and the drawn body is `p.clm`. Readers: the play engine's orbs (`cx ?? dx ?? x`), `avatars.js` (orbs, `drawBodies` figures and silhouettes), `lineup.js` and `framing-check.js` silhouettes,
+  `cursor.js` (the dot; wave and what is pointed at still read the hand), `cubo-create.js` (the hold ring and the magnet's pull). Games that draw their own things from `p.lm` (a few `lkp-*` and `sky-painter` drawings)
+  were not changed: say if any of them should read `p.clm`.
+- **Real data:** `tools/jitter-capture.mjs` runs the real `pose_landmarker_lite` and `_full` (CPU, headless Chromium; both download from storage.googleapis.com) on frames from ONE still photo (MediaPipe's sample `pose.jpg`, not committed:
+  licence not stated) with synthetic noise and slow motion; `test/fixtures/jitter-streams.json` holds the numbers (0.5 MB). The real model's wrist jitter on that is small (1 to 2 thousandths of the picture's height) and mostly slow
+  (lag-1 autocorrelation 0.7 to 0.9: it wanders, it does not buzz), so it is not what a white-noise rig shows; a real person and a real webcam may be rougher. `node tools/jitter-bench.mjs` measures the whole drawing chain on it.
+- **Filter:** a constant-velocity Kalman filter (noise measured from second differences, process noise scaled with it, opened by the innovation) beat a One Euro filter with the same noise measure and dead zone on the real streams
+  (rest 0.05 against 0.45 mH, slow-motion lag 89 against 217 ms at equal step lag); on the rig's synthetic wobble the One Euro version is a little calmer (0.010 against 0.027 H/s). Both are in `calm.js` (`CALM.filter`).
+- **Not verified:** the owner's real webcam (the numbers above are a photo with synthetic noise, plus the rig); the real band blob and the real hand model's palm (both synthetic in the bench: the code path only); a real
+  child's slow starts (a small, slow start of a move takes up to about 0.1 s to be followed, by design: the filter is stiff at rest; the constants `lam`, `dzK`, `biasT` in `calm.js` are the knobs).
+
 ## 2026-11-28, tracking: Track coloured wristbands and Exact hands (two more Testing switches, off by default)
 - **The real hand model does load here.** The brief said the real model does not load in this environment; in headless Chromium with the CPU delegate it does (both
   the hand model and the body model, from `node_modules/@mediapipe/tasks-vision`). I ran `hand_landmarker.task` on five public MediaPipe sample pictures and kept only
