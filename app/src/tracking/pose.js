@@ -7,7 +7,7 @@ import { ARMS, BAND_PX, MAX_BAND_CROPS, wristWindow, bodyBlobs, bandsSeen, bandC
 import { handRegion, fitHand, takeRun, newFit, ease, palmFrom, gripNow, pickHands, HAND_PX, HOLD_MS, NEAR } from './hands.js';
 import { Recorder } from './recorder.js';
 import { steadyFilter, led } from './steady.js';
-import { newCalm, calmSample, calmDraw, calmPoint, calmInfo, palmWeight, A as CALM_A } from './calm.js';
+import { newCalm, calmSample, calmPalm, calmHeld, calmDraw, calmPoint, calmInfo, palmWeight } from './calm.js';
 import { frameRateIdeal, describeTrack, fpsPlan, exposurePlan, MIN_LOOK_GAP_MS } from './camera.js';
 import { meanLuminance, estimateLight } from './lighting.js';
 import { shapeOf, learnShape, shapeDistance, shapeCost, bestAssignment, Hold, SHAPE_REJOIN, SHAPE_MIN_N, SHAPE_FAST_MS, SHAPE_SLOW_MS, MEMORY_MS, HOLD_ON, HOLD_OFF, HOLD_MAX_S, HOLD_OVER, HOLD_TOUCH, HOLD_MARGIN } from './shape.js';
@@ -1328,16 +1328,17 @@ export const pose = {
     /* Calm hands (calm.js; Settings > Testing, off unless on): a second, drawing-only path from the same sample. p.lm, p.hands x, y stay the honest ones. */
     if (switchOn('calm')){
       try {
-        /* Exact hands: the palm's offset from the wrist, from the honest wrist and elbow and the shown palm offset, is calmed as a point of its own */
+        const c = p.calm || (p.calm = newCalm(n));
+        calmSample(c, lm, now / 1000, lm.calmIn || null);
+        /* Exact hands: the palm's offset from the calmed wrist and elbow and the shown palm offset is calmed as a point of its own */
         let palmIn = null;
         if (switchOn('hands') && p.palm){
           palmIn = [0, 1].map(side => {
-            const fit = p.palm[side], w = p.lm[side ? L.R_WRIST : L.L_WRIST], pt = fit && fit.runs ? palmFrom(w, p.lm[side ? L.R_ELBOW : L.L_ELBOW], ease(fit, now, 0)) : null;
+            const fit = p.palm[side], wi = side ? L.R_WRIST : L.L_WRIST, ei = side ? L.R_ELBOW : L.L_ELBOW, w = calmHeld(c, wi), pt = fit && fit.runs ? palmFrom(w, { ...calmHeld(c, ei), v: lm[ei].v }, ease(fit, now, 0)) : null;
             return pt ? { x: pt.x - w.x, y: pt.y - w.y } : null;
           });
+          calmPalm(c, palmIn);
         }
-        const c = p.calm || (p.calm = newCalm(n));
-        calmSample(c, lm, now / 1000, lm.calmIn || null, palmIn);
         c.palmOn = palmIn ? palmIn.map(o => !!o) : null;
         if (!p.clm) p.clm = lm.map(k => ({ ...k }));
       }

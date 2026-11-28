@@ -40,7 +40,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 /* ---------- constants (picture heights, seconds) ---------- */
 export const CALM = {
   filter: 'kf',                  /* 'kf' or 'euro' */
-  sig0: 0.004, sigMin: 0.0003, sigMax: 0.03,   /* the noise to start from, and the range it may be believed in (heights) */
+  sig0: 0.0012, sigMin: 0.0003, sigMax: 0.03,   /* the noise to start from, and the range it may be believed in (heights) */
   sigK: 0.03, sigClip: 3,        /* the running estimate's rate per look, and where one look's squared residual is clipped (in sigma) */
   stillV: 0.2,                   /* the noise is learnt only while the filtered speed is under this (heights a second) */
   visLo: 0.9, visK: 3,           /* below this visibility a point counts noisier: sigma * (1 + visK * (visLo - v) / 0.6) */
@@ -208,8 +208,8 @@ function pushLm(c, s, x, y, vis, now, dt){
 /* A new look: `lm` the raw landmarks (tracker space, x as a share of the width), `now` the look's time in seconds. bandIn (optional): per side
    [left, right] { body: {x, y} the tracker's own wrist, band: {x, y} where the band's blob puts it (both shares of the picture), w: its
    confidence 0..1 }: the wrist put into the filter is the body wrist blended toward the band by a weight that follows the confidence
-   smoothly (never a hard switch). palmIn (optional): per side [left, right] { x, y } the palm's offset from the wrist (shares of the picture). */
-export function calmSample(c, lm, now, bandIn = null, palmIn = null){
+   smoothly (never a hard switch). */
+export function calmSample(c, lm, now, bandIn = null){
   const n = Math.min(c.n, lm.length), C = CALM;
   const iv = c.t == null ? null : now - c.t;
   /* the pacing: the usual gap and its spread (a look after a long pause - the body was lost - is not a gap) */
@@ -238,12 +238,20 @@ export function calmSample(c, lm, now, bandIn = null, palmIn = null){
     }
     pushLm(c, s, x, y, k.v ?? k.visibility ?? 1, now, dt);
   }
-  /* the palm: its offset from the wrist (shares of the picture) is tracked like a point of its own, so the hand model's noisy runs are calmed too */
-  if (palmIn) for (const side of [0, 1]){
+  c.t = now; c.looks++; c.dt = dt; c.now = now;
+}
+
+/* Where the filtered point of a landmark is as of the last look (shares of the picture): what the palm is worked out from, so the palm's offset does
+   not wobble with the arm's two ends lagging differently. */
+export const calmHeld = (c, i) => ({ x: c.lms[i].px / A, y: c.lms[i].py });
+
+/* The palm (Exact hands): its offset from the wrist, per side [left, right] { x, y } (shares of the picture) or null, is tracked like a point of its own
+   (so the hand model's noisy runs are calmed too), at the time of the look calmSample just took. */
+export function calmPalm(c, palmIn){
+  for (const side of [0, 1]){
     const o = palmIn[side];
-    if (o) pushLm(c, c.lms[c.n + side], o.x, o.y, 1, now, dt);
+    if (o) pushLm(c, c.lms[c.n + side], o.x, o.y, 1, c.now, c.dt);
   }
-  c.t = now; c.looks++;
 }
 
 /* The drawn landmark i at second `now`: gives { x, y } as shares of the picture (written into `out`). `lead` > 0 adds Steadier hands' lead. */
