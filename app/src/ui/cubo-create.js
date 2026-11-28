@@ -534,7 +534,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     const player = body.index != null ? seen[body.index] : null;
     zone = comfort.step(dt, player, !player);
     const b = box(), sw = VW(), sh = VH();
-    handsNow = body.hands.filter(p => p.active).map(p => ({ x: p.x * sw, y: p.y * sh, sx: p.x, sy: p.y }));
+    handsNow = body.hands.filter(p => p.active).map(p => ({ x: p.x * sw, y: p.y * sh, sx: p.x, sy: p.y, ...(p.cx !== undefined ? { cx: p.cx, cy: p.cy } : null) }));
 
     /* both arms up goes on from here (only for the steps that use it) */
     if (body.arms && lock <= 0 && ARMS_TEXT[st.step] && !arms.classList.contains('hide') && st.step !== 'play'){ dispatch({ t: 'arms' }); return; }
@@ -588,7 +588,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     if (body && body.armsProgress > 0) hit = null;                     /* (both arms going up is the arms-up gesture, not a touch: a raised hand passing a target does not pick it) */
     const d = dwell.step(dt, hit);
     touch.forEach(t => t.el.style.setProperty('--dw', t === hit ? `${Math.round(d.progress * 100)}%` : '0%'));
-    holding = hit && d.progress > 0 && !d.fired ? { x: hitHand.sx, y: hitHand.sy, k: d.progress } : null;
+    holding = hit && d.progress > 0 && !d.fired ? { x: hitHand.cx ?? hitHand.sx, y: hitHand.cy ?? hitHand.sy, k: d.progress } : null;      /* (drawn at Calm hands' point when it is on) */
     if (holding && clock >= riseAt){ riseAt = clock + RISE_EVERY; sfx.rise?.(d.progress); }
     if (d.fired && hit){
       holding = null; sfx.select();

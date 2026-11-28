@@ -5,10 +5,11 @@
      steady      Steadier hands (steady.js)                           camera Sharper camera (camera.js)
      light       Lighting tips (lighting.js)                          apart  Tell players apart better (shape.js)
      screenlight Brighten the screen in dark rooms (lighting.js Lift, ui/screenlight.js)
-     bands       Track coloured wristbands (bands.js)                 hands  Exact hands (hands.js) */
+     bands       Track coloured wristbands (bands.js)                 hands  Exact hands (hands.js)
+     calm        Calm hands (calm.js)                                                                */
 export const SWITCH_KEYS = { appearance: 'orlis_appearance', zoom: 'orlis_zoomin', info: 'orlis_trackinfo', record: 'orlis_trackrecord',
   steady: 'orlis_steadier', camera: 'orlis_sharpercam', light: 'orlis_lighttips', screenlight: 'orlis_screenlight', apart: 'orlis_tellapart',
-  bands: 'orlis_wristbands', hands: 'orlis_exacthands' };
+  bands: 'orlis_wristbands', hands: 'orlis_exacthands', calm: 'orlis_calmhands' };
 /* In-memory settings that win over storage: for the replay tool and tests, which run without a browser's storage. null: storage decides. */
 let forced = null;
 export function forceSwitches(map){ forced = map ? { ...map } : null; }

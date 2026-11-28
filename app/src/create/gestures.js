@@ -136,7 +136,7 @@ export class BodyReader {
     if (index !== this.index){ this.index = index; this.reset(); }
     if (!p || !p.present){ this.reset(); return { index, lm: null, hands: [], hipX: null, arms: false, armsProgress: 0 }; }
     const lm = p.lm || null;
-    const hands = [['left', p.hands.left], ['right', p.hands.right]].map(([side, h]) => ({ x: h.x, y: h.y, active: handActive(lm, side) }));
+    const hands = [['left', p.hands.left], ['right', p.hands.right]].map(([side, h]) => ({ x: h.x, y: h.y, active: handActive(lm, side), ...(h.cx !== undefined ? { cx: h.cx, cy: h.cy } : null) }));
     const arms = this.armsW.step(dt, lm);
     return { index, lm, hands, hipX: lm && lm[L.L_HIP] && lm[L.R_HIP] ? (lm[L.L_HIP].x + lm[L.R_HIP].x) / 2 : p.centre.x, arms, armsProgress: this.armsW.progress };
   }

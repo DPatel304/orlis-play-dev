@@ -161,7 +161,7 @@ export function framingCheck({ onDone, players = pose.cap }){
       /* each player, in their colour */
       seats().forEach((p, i) => {
         if (!p.present || !p.lm) return;
-        silhouette(c, p.lm, W, H, crew.colorOf(i, PLAYER_COLORS[i]), 0.8);
+        silhouette(c, p.clm || p.lm, W, H, crew.colorOf(i, PLAYER_COLORS[i]), 0.8);
       });
       /* the frame; the cut edges light up */
       c.lineCap = 'round'; c.lineJoin = 'round';

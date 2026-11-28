@@ -2,7 +2,7 @@
 
      cd app && node tools/replay.mjs <file> [--switches=steady,apart] [--compare] [--json]
        <file>          orlis-track-<date>.json.gz (or .json) from Settings > Testing > Save recording
-       --switches=a,b  the switches on for this run (appearance, zoom, steady, apart, ...); default none (= how the app tracks today)
+       --switches=a,b  the switches on for this run (appearance, zoom, steady, apart, calm, ...); default none (= how the app tracks today)
        --compare       the file under: none, each switch alone, and all together - side by side
        --json          the numbers as JSON
 
@@ -94,7 +94,7 @@ if (process.argv[1] && process.argv[1].endsWith('replay.mjs')){
   const rec = load(file);
   console.log(`${file}: ${rec.frames.length} looks, ${rec.rounds.length} round(s), picture ${rec.frame && rec.frame.w}x${rec.frame && rec.frame.h}, recorded with ${Object.keys(rec.switches || {}).filter(k => rec.switches[k]).join(', ') || 'no switches'}`);
   const combos = argv.includes('--compare')
-    ? [[], ...['appearance', 'steady', 'apart'].map(k => [k]), ['steady', 'apart'], ['apart', 'appearance'], ['steady', 'apart', 'appearance'], ['bands'], ['apart', 'bands']]
+    ? [[], ...['appearance', 'steady', 'apart'].map(k => [k]), ['steady', 'apart'], ['apart', 'appearance'], ['steady', 'apart', 'appearance'], ['bands'], ['apart', 'bands'], ['calm'], ['calm', 'steady']]
     : [(arg('switches') || '').split(',').filter(Boolean)];
   const cols = combos.map(on => ({ name: on.join('+') || 'none', r: replay(rec, on) }));
   if (argv.includes('--json')) console.log(JSON.stringify(cols, null, 1)); else table(cols);

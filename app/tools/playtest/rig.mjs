@@ -410,7 +410,7 @@ export function makeWorld(lineup, seed, opts = {}){
 export function resetPose(pose){
   pose.mouse.active = false;
   pose.players.forEach((p, i) => {
-    Object.assign(p, { present: false, lostFor: 99, watching: 0, at: null, lm: null, raw: null, filt: null, seg: null, head: null, app: null, goneAt: null, zoomAt: 0, shape: null, steady: null, band: null, bandL: null, palm: null, wr: null,
+    Object.assign(p, { present: false, lostFor: 99, watching: 0, at: null, lm: null, raw: null, filt: null, seg: null, head: null, app: null, goneAt: null, zoomAt: 0, shape: null, steady: null, calm: null, clm: null, band: null, bandL: null, palm: null, wr: null,
       hands: { left: { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0 }, right: { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0 } }, centre: { x: 0.5, y: 0.5 }, scale: 0.3 });
   });
   pose._cands = []; pose.personCount = 0; pose.seenCount = 0; pose._hold = []; pose.holdLog = 0; pose.swapLog = 0;

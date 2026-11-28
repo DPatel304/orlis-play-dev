@@ -129,7 +129,7 @@ export class TrackMetrics {
       for (const [side, k] of [[0, L.L_WRIST], [1, L.R_WRIST]]){
         const ser = this._ser(i, side);
         if (d && p.lm) ser.raw.push({ t, x: d.lm[k].x, y: d.lm[k].y, v: d.lm[k].v ?? 1 });
-        if (p.present && p.lm) ser.drawn.push({ t, x: p.lm[k].x, y: p.lm[k].y, look: !!d });
+        if (p.present && p.lm) ser.drawn.push({ t, x: (p.clm || p.lm)[k].x, y: (p.clm || p.lm)[k].y, look: !!d });   /* (p.clm: what Calm hands draws, when it is on) */
       }
     });
 
@@ -155,7 +155,7 @@ export class TrackMetrics {
   drawnAt(t, pose){
     pose.players.forEach((p, i) => {
       if (!p.present || !p.lm) return;
-      for (const [side, k] of [[0, L.L_WRIST], [1, L.R_WRIST]]) this._ser(i, side).drawn.push({ t, x: p.lm[k].x, y: p.lm[k].y, look: false });
+      for (const [side, k] of [[0, L.L_WRIST], [1, L.R_WRIST]]) this._ser(i, side).drawn.push({ t, x: (p.clm || p.lm)[k].x, y: (p.clm || p.lm)[k].y, look: false });
     });
   }
 

@@ -80,7 +80,8 @@ export const cursor = {
       if (!p.present){ s.el = null; s.t = 0; s.cand = null; s.turns = 0; s.ease = null; s.orb = null; continue; }
       const h = pose.cursorHand(p);
       const x = h.x, y = h.y;
-      const e = easeCursor(s.ease || (s.ease = {}), x, y, dt);
+      /* what is drawn follows Calm hands' point when it is on (h.cx, cy); what is pointed at and the wave read the hand itself (x, y) */
+      const e = easeCursor(s.ease || (s.ease = {}), h.cx ?? x, h.cy ?? y, dt);
       /* the orb that is drawn: already smoothed just above, so it only adds the comet, the squash and the pull (Cubo's Create's magnet) */
       const orb = (s.orb ||= new Orb());
       orb.update(e.x, e.y, dt, typeof innerWidth === 'number' && innerHeight ? innerWidth / innerHeight : 16 / 9, magnet.targets, false);

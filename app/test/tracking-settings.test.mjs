@@ -9,7 +9,7 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('Settings > Testing has the tracking switches, for the owner, in this order, with a plain name and one hint each', () => {
   const menu = src('../src/ui/menu.js');
   const owner = menu.slice(menu.indexOf("account.role === 'owner'"), menu.indexOf('s.appendChild(card);'));
-  const rows = [['appearance', 'Recognise players by clothes'], ['zoom', 'Look closer at small players'], ['apart', 'Tell players apart better'], ['steady', 'Steadier hands'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
+  const rows = [['appearance', 'Recognise players by clothes'], ['zoom', 'Look closer at small players'], ['apart', 'Tell players apart better'], ['steady', 'Steadier hands'], ['calm', 'Calm hands'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
     ['light', 'Lighting tips'], ['screenlight', 'Brighten the screen in dark rooms'], ['camera', 'Sharper camera'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];
   let at = -1;
   for (const [key, name] of rows){
@@ -23,7 +23,7 @@ test('Settings > Testing has the tracking switches, for the owner, in this order
 });
 
 test('the switches are off by default, kept like the other Testing switches, and read by the tracker', () => {
-  for (const k of ['appearance', 'zoom', 'info', 'record', 'steady', 'camera', 'light', 'screenlight', 'apart', 'bands', 'hands']) assert.equal(trackingSwitchOn(k), false);
+  for (const k of ['appearance', 'zoom', 'info', 'record', 'steady', 'calm', 'camera', 'light', 'screenlight', 'apart', 'bands', 'hands']) assert.equal(trackingSwitchOn(k), false);
   setTrackingSwitch('zoom', true);
   assert.equal(pose.zoomOn(), true); assert.equal(pose.appearanceOn(), false); assert.equal(pose.infoOn(), false);
   assert.equal(localStorage.getItem('orlis_zoomin'), '1');
@@ -36,7 +36,7 @@ test('the tracking details are drawn only for the owner with the switch on, and 
   assert.match(main, /function drawTrackInfo\(\)\{\s*if \(account\.role !== 'owner' \|\| !pose\.infoOn\(\)\) return;/);
   assert.match(main, /drawPerf\(dt\);\s*drawTrackInfo\(\);/);
   const info = pose.trackInfo();
-  assert.deepEqual(Object.keys(info).sort(), ['apart', 'bandMs', 'bands', 'camera', 'clothes', 'cropMs', 'handMs', 'hands', 'light', 'record', 'rows', 'steady', 'zoom']);
+  assert.deepEqual(Object.keys(info).sort(), ['apart', 'bandMs', 'bands', 'calm', 'camera', 'clothes', 'cropMs', 'handMs', 'hands', 'light', 'record', 'rows', 'steady', 'zoom']);
   assert.equal(info.record, null); assert.equal(info.camera, null); assert.equal(info.light, null);
   assert.equal(info.zoom, 'off'); assert.equal(info.bands, 'off'); assert.equal(info.hands, 'off');
 });

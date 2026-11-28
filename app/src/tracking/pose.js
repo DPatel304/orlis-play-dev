@@ -7,6 +7,7 @@ import { ARMS, BAND_PX, MAX_BAND_CROPS, wristWindow, bodyBlobs, bandsSeen, bandC
 import { handRegion, fitHand, takeRun, newFit, ease, palmFrom, gripNow, pickHands, HAND_PX, HOLD_MS, NEAR } from './hands.js';
 import { Recorder } from './recorder.js';
 import { steadyFilter, led } from './steady.js';
+import { newCalm, calmSample, calmDraw, calmPoint, calmInfo, palmWeight, A as CALM_A } from './calm.js';
 import { frameRateIdeal, describeTrack, fpsPlan, exposurePlan, MIN_LOOK_GAP_MS } from './camera.js';
 import { meanLuminance, estimateLight } from './lighting.js';
 import { shapeOf, learnShape, shapeDistance, shapeCost, bestAssignment, Hold, SHAPE_REJOIN, SHAPE_MIN_N, SHAPE_FAST_MS, SHAPE_SLOW_MS, MEMORY_MS, HOLD_ON, HOLD_OFF, HOLD_MAX_S, HOLD_OVER, HOLD_TOUCH, HOLD_MARGIN } from './shape.js';
@@ -49,6 +50,7 @@ export function between(a, b, before, iv, since){
 const HAND_SWAP = 0.2;
 let LEAD_OFF = false;                 /* (a test turns the drawn lead off, to show hits and scores do not depend on it) */
 export const setLead = (on) => { LEAD_OFF = !on; };
+const calmReduced = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };   /* (Calm hands' lead stays off then: no motion that is not the hand's) */
 const LOST_AFTER = 0.6;     /* seconds without a detection before a player counts as gone */
 
 /* Players and watchers. Everyone the camera can see is looked at, but only
@@ -751,12 +753,14 @@ export const pose = {
         zoom: !!zi && now - zi.at < 1000, found: !!zi && zi.hit, match: p.app && p.app.score != null ? p.app.score : null,
         shape: p.shape && p.shape.score != null ? p.shape.score : null, holding: !!this._holdOf(i),
         band: !this.bandsOn() ? null : !p.band || p.band.state === 'none' ? 'none' : p.band.state === 'ok' ? (p.band.seen ? 'yes' : 'no') : 'learning',
-        hands: !this.handsOn() ? null : [0, 1].map(side => { const f = p.palm && p.palm[side]; return f && f.runs ? { grip: gripNow(f, now), conf: f.conf, ago: now - f.t } : null; }) });
+        hands: !this.handsOn() ? null : [0, 1].map(side => { const f = p.palm && p.palm[side]; return f && f.runs ? { grip: gripNow(f, now), conf: f.conf, ago: now - f.t } : null; }),
+        /* Calm hands: the noise the camera shows on the hand that drives the cursor (thousandths of a picture height) and whether its drawn point is held still */
+        calm: !p.calm ? null : calmInfo(p.calm, p.cursorSide === 'left' ? L.L_WRIST : L.R_WRIST) });
     });
     const rec = this.recordingInfo(), cam = this.camInfo, ex = this._camState;
     const bands = !this.bandsOn() ? 'off' : this.worker ? 'off (worker)' : this.skip > 1 ? 'paused (slow)' : performance.now() < (this._bandOffUntil || 0) ? 'paused (slow)' : 'on';
     const hands = !this.handsOn() ? 'off' : this.worker ? 'off (worker)' : this._handsDead ? 'unavailable' : this.skip > 1 ? 'paused (slow)' : this.hander ? 'on' : 'loading';
-    return { zoom, clothes: this.appearanceOn(), apart: switchOn('apart'), steady: switchOn('steady'), cropMs: this.cropMs || 0, rows,
+    return { zoom, clothes: this.appearanceOn(), apart: switchOn('apart'), steady: switchOn('steady'), calm: switchOn('calm'), cropMs: this.cropMs || 0, rows,
       bands, bandMs: this.bandMs || 0, hands, handMs: this.handMs || 0,
       record: rec.on ? { recording: rec.recording, seconds: rec.seconds } : null,
       camera: switchOn('camera') ? { fps: cam && cam.fpsNow != null ? Math.round(cam.fpsNow) : null, exposure: ex && ex.mode === 'short' ? 'short' : 'auto', controls: !!(cam && cam.exposureTime) } : null,
@@ -1072,6 +1076,8 @@ export const pose = {
       for (const b of mine){
         const wi = ARMS[b.side].w, r = refineWrist(lm[wi], b);
         if (!r) continue;
+        /* (Calm hands blends the body's wrist and the band's by confidence, smoothly: it is told both) */
+        if (switchOn('calm')) (lm.calmIn || (lm.calmIn = [null, null]))[b.side] = { body: r.recovered ? { x: r.x, y: r.y } : { x: lm[wi].x, y: lm[wi].y }, band: { x: r.x, y: r.y }, w: 1, rec: !!r.recovered };
         lm[wi].x = r.x; lm[wi].y = r.y; lm[wi].v = r.v; lm[wi].visibility = r.v;
         if (band && band.range && b.hue != null) drift(band.range, b.hue);
         this.bandsUsed = (this.bandsUsed || 0) + 1; if (r.recovered) this.bandsRecovered = (this.bandsRecovered || 0) + 1;
@@ -1284,7 +1290,7 @@ export const pose = {
   _apply(p, lm, dt){
     const now = this.clock(), n = lm.length;
     const fresh = !p.lm;
-    if (fresh){ p.lm = lm.map(k => ({...k})); p.filt = null; p.steady = null; }
+    if (fresh){ p.lm = lm.map(k => ({...k})); p.filt = null; p.steady = null; p.calm = null; p.clm = null; }
     const sg = p.seg && p.seg.lm === p.lm && p.seg.n === n ? p.seg : null;
     /* where it is drawn right now (the start of the next stretch), before the new sample lands */
     if (sg){
@@ -1319,7 +1325,26 @@ export const pose = {
     if (!sg){ g.a.set(g.b); g.before.set(g.b); }
     g.t1 = now;
     this._body(p, dt);
+    /* Calm hands (calm.js; Settings > Testing, off unless on): a second, drawing-only path from the same sample. p.lm, p.hands x, y stay the honest ones. */
+    if (switchOn('calm')){
+      try {
+        /* Exact hands: the palm's offset from the wrist, from the honest wrist and elbow and the shown palm offset, is calmed as a point of its own */
+        let palmIn = null;
+        if (switchOn('hands') && p.palm){
+          palmIn = [0, 1].map(side => {
+            const fit = p.palm[side], w = p.lm[side ? L.R_WRIST : L.L_WRIST], pt = fit && fit.runs ? palmFrom(w, p.lm[side ? L.R_ELBOW : L.L_ELBOW], ease(fit, now, 0)) : null;
+            return pt ? { x: pt.x - w.x, y: pt.y - w.y } : null;
+          });
+        }
+        const c = p.calm || (p.calm = newCalm(n));
+        calmSample(c, lm, now / 1000, lm.calmIn || null, palmIn);
+        c.palmOn = palmIn ? palmIn.map(o => !!o) : null;
+        if (!p.clm) p.clm = lm.map(k => ({ ...k }));
+      }
+      catch (e){ p.calm = null; p.clm = null; this._calmOff(p); }
+    } else if (p.calm || p.clm){ p.calm = null; p.clm = null; this._calmOff(p); }
   },
+  _calmOff(p){ for (const h of [p.hands.left, p.hands.right]) if (h.cx !== undefined){ delete h.cx; delete h.cy; } },
 
   /* Everything drawn from a body (the landmarks, the hands, the centre and size) as it is at this moment: between the last two
      samples, as above. Called once a frame after the looking; the games read p.lm, p.hands, p.centre and p.scale as ever. */
@@ -1338,7 +1363,24 @@ export const pose = {
       this._body(p, 0);
       /* Steadier hands: the glow orb's hand, drawn a look ahead (dx, dy). x and y stay the honest position every game hits with. */
       if (p.steady || p.hands.left.dx !== undefined) this._lead(p, g, now);
+      if (p.calm) this._calmDraw(p, now);
     }
+  },
+  /* Calm hands: the drawn landmarks (p.clm: figures, silhouettes) and the drawn hands (hands.left.cx, cy: orbs, the cursor, Cubo's Create's marker)
+     at this moment. Nothing hit-tested reads these. A wrist the palm is known for is drawn on the palm (Exact hands), by a weight that eases in and out. */
+  _calmDraw(p, now){
+    try {
+      const c = p.calm, t = now / 1000, lead = switchOn('steady') && !LEAD_OFF && !calmReduced() ? 1 : 0;
+      calmDraw(c, t, p.lm, p.clm);
+      const dt = c.drawn == null ? 0 : t - c.drawn; c.drawn = t;
+      for (const [h, side] of [[p.hands.left, 0], [p.hands.right, 1]]){
+        const wi = side ? L.R_WRIST : L.L_WRIST, pt = calmPoint(c, wi, t, c.pt || (c.pt = { x: 0, y: 0 }), lead);
+        let x = pt.x, y = pt.y;
+        const k = palmWeight(c, side, c.palmOn && c.palmOn[side] ? 1 : 0, dt);
+        if (k > 0.002){ const o = calmPoint(c, c.n + side, t, c.pt2 || (c.pt2 = { x: 0, y: 0 }), 0); x += o.x * k; y += o.y * k; }
+        h.cx = x; h.cy = y;
+      }
+    } catch (e){ p.calm = null; p.clm = null; this._calmOff(p); }
   },
   _lead(p, g, now){
     try {

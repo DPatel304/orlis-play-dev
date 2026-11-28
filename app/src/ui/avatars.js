@@ -56,7 +56,7 @@ export class Avatars {
     const list = [];
     for (const [i, h, side] of this._hands(players)){
       if (keepOut(h.x, h.y)) continue;
-      list.push({ key: i + side, who: i, x: h.x, y: h.y, col: PLAYER_COLORS[i] });
+      list.push({ key: i + side, who: i, x: h.cx ?? h.x, y: h.cy ?? h.y, col: PLAYER_COLORS[i] });   /* (cx, cy: where Calm hands draws the hand; only there when it is on) */
     }
     this.feel.step(dt, list, (k) => { try { sfx.handWhoosh(k); } catch (e){ /* (no sound) */ } });
     for (const [i, hand] of this._hands(players)){
@@ -105,7 +105,7 @@ export class Avatars {
     const people = [];
     for (let i = 0; i < players; i++){
       const p = pose.players[i];
-      if (p && p.present && p.lm) people.push([i, p.lm]);
+      if (p && p.present && p.lm) people.push([i, p.clm || p.lm]);       /* (p.clm: the calmed landmarks, only there when Calm hands is on) */
     }
     if (!people.length) return;
     if (looks){
@@ -167,7 +167,7 @@ export class Avatars {
     /* (a game that never stepped them: the orbs start where the hands are) */
     const here = this._hands(players).filter(([, h]) => !keepOut(h.x, h.y));
     if (here.some(([i, , side]) => !this.feel.orbs.has(i + side)) && here.length){
-      this.feel.step(1 / 60, here.map(([i, h, side]) => ({ key: i + side, who: i, x: h.x, y: h.y, col: PLAYER_COLORS[i] })));
+      this.feel.step(1 / 60, here.map(([i, h, side]) => ({ key: i + side, who: i, x: h.cx ?? h.x, y: h.cy ?? h.y, col: PLAYER_COLORS[i] })));
     }
     /* The halo grows with the streak and flares on each new level. */
     this.feel.draw(c, W, H, (who) => ({ boost: this.glow[who] || 0, flash: this.flash[who] || 0 }));
@@ -181,7 +181,7 @@ Avatars.prototype._drawOtherWay = function(c, W, H, players, way){
   /* glow: the sparkle trail when a hand is quick; body: just a brighter glow */
   if (way === 'glow') this._drawSparks(c, W, H, 0.9);
   for (const [i, h] of this._hands(players)){
-    const x = h.x * W, y = h.y * H, col = PLAYER_COLORS[i];
+    const x = (h.cx ?? h.x) * W, y = (h.cy ?? h.y) * H, col = PLAYER_COLORS[i];
     const r = H * (way === 'body' ? 0.07 : 0.06) * (1 + this.glow[i] * 0.25 + this.flash[i] * 0.3);
     const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, hexA(col, way === 'body' ? 0.7 : 0.6)); g.addColorStop(0.45, hexA(col, way === 'body' ? 0.32 : 0.26)); g.addColorStop(1, hexA(col, 0));

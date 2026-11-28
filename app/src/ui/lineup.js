@@ -100,7 +100,7 @@ export function lineUp({ profiles, onDone }){
         if (!p.present || !p.lm) return;
         const id = crew.of(i), prof = id && profiles.find(q => q.id === id);
         const col = prof && prof.look ? color('fav.' + normalizeLook(prof.look).colour) : color('shade.light');
-        silhouette(c, p.lm, W, H, col, prof ? 0.55 : 0.35);
+        silhouette(c, p.clm || p.lm, W, H, col, prof ? 0.55 : 0.35);
         const nose = p.lm[0], sz = Math.max(48, H * 0.11);
         const x = nose.x * W, y = nose.y * H - sz * 1.1;
         if (prof && prof.look) portrait(c, x, y, sz, prof.look, t);
