@@ -85,6 +85,11 @@ export function vband(c, x, y, w, h, y0, y1, stops){
   const smooth = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false;
   c.drawImage(s, 0, 0, 1, rows, x, top, w, rows);
   c.imageSmoothingEnabled = smooth;
+  /* (and the fill colour is left as the plain fill would leave it: the gradient. Some drawing after it relies on that, a puddle that never shows
+     because it was drawn in the gradient's colours; the picture must not change) */
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  for (const [o, col] of stops) g.addColorStop(o, col);
+  c.fillStyle = g;
   return true;
 }
 
@@ -92,4 +97,14 @@ export function vband(c, x, y, w, h, y0, y1, stops){
    picture (the same id with the same size is the same picture). */
 export function scaledTo(id, src, w, h){
   return sprite('s|' + id + '|' + Math.ceil(w) + 'x' + Math.ceil(h), w, h, (g) => { g.drawImage(src, 0, 0, w, h); });
+}
+
+/* The same, through the shape already built as the current path: c.save(); c.clip(); vband(...); c.restore(). Where a gradient fills a big shape (a
+   hillside, a road), the cost is the same as for a rectangle, so the baked strip is laid down inside the shape's edge instead. The path is left as it was. */
+export function vbandIn(c, x, y, w, h, y0, y1, stops){
+  c.save(); c.clip();
+  const ok = vband(c, x, y, w, h, y0, y1, stops);
+  c.restore();
+  if (ok){ const g = c.createLinearGradient(0, y0, 0, y1); for (const [o, col] of stops) g.addColorStop(o, col); c.fillStyle = g; }
+  return ok;
 }

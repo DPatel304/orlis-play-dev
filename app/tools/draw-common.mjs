@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH 
 
 export const URL = process.env.DRAW_URL || 'http://127.0.0.1:5191/';
 export const PLAY = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
-export const EXTRA = ['create', 'lkp@5', 'lkp@150', 'lkp@400'];
+export const EXTRA = ['create', 'castle-defense', 'lkp@5', 'lkp@150', 'lkp@400'];
 export const ALL = [...PLAY, ...EXTRA];
 
 export const launch = (chrome) => chromium.launch({ executablePath: chrome || process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });

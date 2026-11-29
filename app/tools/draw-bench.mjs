@@ -46,7 +46,7 @@ const COUNT = ({ scale, frames }) => {
   const W = 1920 * scale, H = 1080 * scale, B = window.__bench;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   const proto = CanvasRenderingContext2D.prototype;
-  const calls = {}, ms = {}; let blurDraws = 0, blurSum = 0, filterDraws = 0, imgPix = 0, shadowed = 0;
+  const calls = {}, ms = {}, where = {}; let blurDraws = 0, blurSum = 0, filterDraws = 0, imgPix = 0, shadowed = 0;
   const TIMED = new Set(['fill', 'stroke', 'drawImage', 'fillText', 'strokeText', 'fillRect', 'clip']);
   const orig = {};
   let timing = false;
@@ -62,7 +62,10 @@ const COUNT = ({ scale, frames }) => {
       if (timing && TIMED.has(k)){
         const t0 = performance.now(); const r = d.value.apply(this, a); this.getImageData(0, 0, 1, 1); const t1 = performance.now();
         const key = k + (this.shadowBlur > 0 && this.shadowColor !== 'transparent' ? '+shadow' : '') + (this.filter && this.filter !== 'none' ? '+filter' : '') + (k === 'fill' && this.fillStyle instanceof CanvasGradient ? '+gradient' : '');
-        ms[key] = (ms[key] || 0) + (t1 - t0); calls['~' + key] = (calls['~' + key] || 0) + 1; return r;
+        ms[key] = (ms[key] || 0) + (t1 - t0); calls['~' + key] = (calls['~' + key] || 0) + 1;
+        /* (and who asked: the first line of our own code in the stack) */
+        const at = (new Error().stack.split('\n').find(l => l.includes('/src/')) || '?').replace(/^.*\/src\//, 'src/').replace(/\?t=\d+/, '').replace(/:\d+\)?$/, (m) => m.replace(')', ''));
+        where[at + ' ' + key] = (where[at + ' ' + key] || 0) + (t1 - t0); return r;
       }
       return d.value.apply(this, a);
     };
@@ -83,6 +86,7 @@ const COUNT = ({ scale, frames }) => {
   counts.timed = {};
   for (const k in ms){ const n = calls['~' + k] / T; counts.timed[k] = { callsPerFrame: +n.toFixed(1), msPerFrame: +((ms[k] / T) - n * empty).toFixed(2) }; }
   for (const k in orig) proto[k] = orig[k];
+  counts.callers = Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => ({ at: k, msPerFrame: +(v / T - 0).toFixed(2) }));
   return counts;
 };
 
