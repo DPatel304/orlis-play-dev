@@ -10,6 +10,8 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
+import { switchOn } from './tracking/switches.js';
+import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
 import { toggleFullscreen, played as playedLately, BLURB } from './ui/menu.js';
@@ -668,6 +670,8 @@ function drawTrackInfo(){
     if (r.calm) bits.push(`calm: noise ${r.calm.noise.toFixed(1)} mH, ${r.calm.held ? 'held' : 'moving'}`);     /* (mH: thousandths of the picture's height) */
     if (bits.length) rows.push(`P${r.slot} ${bits.join('  ')}`);
   }
+  /* Camera placement tips: where the camera seems to be, and what is cut off (the camera check steps it; between checks it is stepped here) */
+  if (switchOn('placement')){ try { placement.stepClock(pose.players.slice(0, pose.cap), performance.now()); const pl = placement.line(); if (pl) rows.push(pl); } catch (e){ /* (no line) */ } }
   if (info.record) rows.push(`rec ${info.record.recording ? 'on' : 'waiting'} ${Math.floor(info.record.seconds / 60)}:${String(Math.floor(info.record.seconds % 60)).padStart(2, '0')}`);
   if (info.camera) rows.push(`camera ${info.camera.fps == null ? '?' : info.camera.fps + ' fps'}, exposure ${info.camera.controls ? info.camera.exposure : 'no controls'}`);
   { const sl = screenLight.state(); if (sl) rows.push('room: ' + sl); }

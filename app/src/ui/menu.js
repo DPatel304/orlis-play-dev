@@ -9,6 +9,7 @@ import { openTrustedPhones } from './trusted-phones.js';
 import { createTrust } from '../session/trust.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
 import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch } from './testing.js';
+import { setCamPlace } from '../tracking/switches.js';
 import { mayManageGames, openGames } from './mygames.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
@@ -315,6 +316,7 @@ function settings(onRecalibrate){
       ['calm', 'Calm hands', 'Orbs, cursor and figures hold still when you do, and follow smoothly when you move.'],
       ['bands', 'Track coloured wristbands', 'A coloured band on each wrist helps find your hands and tell players apart. The camera check asks you to raise your hands.'],
       ['hands', 'Exact hands', 'Finds the palm and whether a hand is open, closed or pointing, so the glow orb sits on the hand.'],
+      ['placement', 'Camera placement tips', 'In the camera check, says where to put or tilt the camera and what is cut off. May ask where your camera is.'],
       ['light', 'Lighting tips', 'In the camera check, says when the room is too dark or a window is behind you.'],
       ['screenlight', 'Brighten the screen in dark rooms', 'In a dark room the screen gives out a little more light, eased in and out.'],
       ['camera', 'Sharper camera', 'Asks for 60 pictures a second and less blur in bright rooms (next game start).'],
@@ -336,6 +338,7 @@ function settings(onRecalibrate){
         }, 'hands');
         more.push(save);
       }
+      if (key === 'placement') more.push(small('Ask where the camera is again', () => { sfx.select?.(); setCamPlace(null); toast('Asked again next camera check.', { ms: 2500 }); }, 'hands'));
       row(name, seg, ...more);
     }
   }

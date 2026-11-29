@@ -284,10 +284,27 @@ export class Person {
   }
 }
 
+/* Camera placement (Camera placement tips): the same bodies seen from a camera at height `h` (metres), pitched `tilt` degrees DOWN (negative: up),
+   `d` metres from the people (horizontal; default: where the plain picture has them), with a vertical field of view `fov` (degrees, default 45).
+   The plain picture is taken as a level camera at the person's own distance; each landmark is read back to metres (across, and up from the floor, in the
+   person's own plane) and projected again through a pinhole camera at the new pose, so legs shorten and heads grow when the camera looks down from
+   above, and the other way when it looks up from below. Changes the landmarks in place; with no pose given nothing is called (the plain picture). */
+export function cameraProject(lm, person, cam){
+  const fl = 0.5 / Math.tan((cam.fov ?? 45) * Math.PI / 360), ppm = person.ppm, z0 = fl / ppm;
+  const d = cam.d ?? z0, t = (cam.tilt ?? 0) * Math.PI / 180, hc = cam.h ?? (person.feetY - 0.5) / ppm, s = Math.sin(t), c = Math.cos(t);
+  for (const k of lm){
+    const X = (k.x - 0.5) * A / ppm, Y = (person.feetY - k.y) / ppm - hc;
+    const zc = -Y * s + d * c, yc = Y * c + d * s;
+    if (zc < 0.05){ k.x = 0.5; k.y = -1; continue; }                 /* (behind the camera: out of the picture) */
+    k.x = 0.5 + fl * X / zc / A; k.y = 0.5 - fl * yc / zc;
+  }
+}
+
 /* The people in a room. */
 export class World {
-  constructor(specs, seed, { jitter = 0.0018, noLapse = false, palm = 0 } = {}){
+  constructor(specs, seed, { jitter = 0.0018, noLapse = false, palm = 0, camera = null } = {}){
     this.seed = seed; this.t = 0; this.jitter = jitter; this.noLapse = noLapse; this.palm = palm;
+    this.camera = camera;                                  /* { h, tilt, d, fov }: see cameraProject (none: the picture as it always was) */
     this.rng = mulberry32(seed * 7919 + 13);
     /* watchers (a person on the sofa behind, someone walking across the back) are in the picture but never play: the tracker sees them,
        no game drives them, and nothing is scored for them. */
@@ -353,6 +370,7 @@ export class World {
     for (const p of this.everyone){
       if (!p.inScene) continue;
       const lm = p.landmarks();
+      if (this.camera) cameraProject(lm, p, this.camera);
       const hid = (x, y) => this.everyone.some(q => q !== p && q.layer > p.layer && q.inScene && Math.abs(x - q.sx) < q.kind.shw * q.h * q.k / A * 1.25 && y > q.J.topY - 0.01 && y < q.J.hipY + 0.02);
       for (let i = 0; i < lm.length; i++){
         const k = lm[i];

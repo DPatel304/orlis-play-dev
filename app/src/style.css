@@ -786,6 +786,8 @@ canvas.avface{ display:block; border-radius:22%; }
 .frmtip{ padding:.7vh 2.2vh; font-size:2.8vh; font-weight:700; line-height:1.15; max-width:70vw; }
 .framego{ position:absolute; right:3vw; bottom:3vh; pointer-events:auto; }
 .framego.hide{ display:none; }
+.frmask{ position:absolute; left:0; right:0; bottom:3vh; display:flex; justify-content:center; gap:2vh; pointer-events:auto; }
+.frmask.hide{ display:none; }
 
 .lucard.on{ transform:translateY(-1.6vh) scale(1.12); box-shadow:0 0 0 .6vh #6d5efc, 0 1.6vh 3vh rgba(40,40,60,.18); }
 .lucard.got{ box-shadow:0 0 0 .6vh var(--who, #3fcf7f); }

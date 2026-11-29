@@ -1,6 +1,6 @@
 # Home trial: the camera helpers
 
-Twelve Testing switches for the camera, all **off** until you turn them on. With all of them off nothing changes. They could not be tried with a
+Thirteen Testing switches for the camera, all **off** until you turn them on. With all of them off nothing changes. They could not be tried with a
 real camera where they were built, so this trial is how we find out whether they help. Takes about 30 minutes with a real webcam and, ideally,
 a child and a grown-up (two children is better still).
 
@@ -17,6 +17,7 @@ Settings > Testing (owner only). Each row is On / Off, in this order:
 | **Calm hands** | Only changes what is **drawn**, never what is hit or scored. Measures how much the camera shakes each point of the body, then draws the glow orbs, the menu cursor, Cubo's Create's marker and the figures that copy you holding still when you hold still (a small dead zone that lets go smoothly when you really move) and following a real move at once. With Steadier hands on, the orb is still drawn a touch ahead, but only while the hand is clearly moving. The torso and head are smoothed harder than the hands. Reads **Show tracking details** as `calm: noise 3.1 mH, held` (the camera's shake on your hand in thousandths of the picture's height, and whether the drawn hand is held still). |
 | **Track coloured wristbands** | Wear a bright band on each wrist (the same colour on both; a different colour for each player; a hair tie, a sweatband or a strip of coloured tape will do). In the camera check it says "Raise your hands for a second" and learns each player's band colour in this room's light. Then, every look, it finds the band near each wrist: it nudges the wrist toward it, finds a wrist the camera lost in a fast swing, and uses it to keep players in their own places (a body wearing player 2's band is player 2's). A player with no band (or two different colours) is marked "none" and nothing happens for them. |
 | **Exact hands** | Asks the hand model about at most two wrists a look (hands that move or are near a target first, the rest in turn) and finds the **palm centre** and whether the hand is **open, closed or pointing**. The glow orb and everything a hand hits then sit on the palm, a little further on than the wrist the body tracker reports. Needs the hand model file (see *The hand model file*, below); costs a little speed. |
+| **Camera placement tips** | In the camera check, works out from the body points alone how high the camera is and how it is tilted (legs look short and heads big from a high camera tilted down; the other way from a low one tilted up), and what is cut off (feet, head, raised hands, the sides), and how big the players are in the picture. It gives one plain tip at a time, the most important first, each up for at least about 2.5 seconds: "Feet cut off: step back a little, or tilt the camera down.", "Raised hands are cut off: step back, or tilt the camera up a little.", "Camera is high: tilt it down a little and stand a bit further back.", "Camera is low: tilt it up a little, or move it higher.", "Move toward the middle", "Too close: take a step back", "A bit far: take a step forward", or "Looks great!". When it cannot tell, it asks the owner once "Where's your camera? On top of the TV / Below the TV / Somewhere else" (the answer is kept on this PC; the **Ask where the camera is again** button in the same row clears it). |
 | **Lighting tips** | In the camera check ("get ready"), a short card when the room is too dark ("Turn on a light near you") or a bright window is behind you ("A bright window behind you makes you hard to see"). |
 | **Brighten the screen in dark rooms** | When the camera finds the room dark, the screen gives out a little more light (a soft white veil, eased in over about 2 seconds): more on menus and the camera check, a subtle lift in games. Held back in cutscenes. |
 | **Sharper camera** | Asks the camera for 60 pictures a second and, if the camera has the controls and the room is bright, a shorter exposure (less blur). Takes effect when the camera next starts (start a game). |
@@ -28,6 +29,8 @@ per player: `P1 body 41% Z+ 0.93 S 0.97 HOLD` means player 1, body 41% of the pi
 nothing new; blank = not looked), clothes match 0.93 (1.00 is exactly the colours it learned; under 0.6 means a different top), shape match 0.97 (1.00 is
 the same build; under 0.8 is a different build), and `HOLD` while that player is overlapping someone and the tracker is holding both places. Then `rec on 3:12` (recording time),
 `camera 60 fps, exposure short` (what Sharper camera got; `no controls` if the camera has none), and `room: dark, screen lifted` (or `dark`, `ok`).
+
+With Camera placement tips there is a line `camera: high, tilt down ~15°?, feet ok, hands ok` (the camera's height class, a rough tilt in degrees - the question mark means a guess -, whether feet and raised hands are in; `, head cut` and `, edge` are added when they apply, and `(you said: top)` when the owner answered).
 
 With the two new switches there is a line `bands on 0.6ms, hands on 4.1ms` (each says `off`, `on`, `paused (slow)` when the machine was skipping looks, `off (worker)` in worker mode, or for hands `loading` / `unavailable`; the ms are the smoothed cost of one look), and per player
 `P1 band ✓  hand: open 0.87 / point 0.62`: **band ✓** the player's band was seen on their body this look, **band ✗** they have one but it was not seen this look (hidden, or the colour was not found), **band none** no band was learnt for them, `band ...` still learning;
@@ -110,6 +113,15 @@ the `lag` row show the same thing on your own recording. (Hits and scores do not
    does each band stay on its own arm (never left and right swapped because of colour)? A warm lamp: still found? One player without a band: no harm to the others?
 10. **Exact hands.** (Round 10.) Open, fist, point, both hands, a hand turned sideways, a hand held up high or close to the camera, a child's small hand: what does the readout
     say, and how sure is it? Does a second person's hand ever get taken for yours (the orb jumping to someone else)?
+
+11. **Camera placement.** (Round 11, a child and a grown-up if you can; switch on Camera placement tips and Show tracking details.) First the camera on top of the TV
+    (the owner's mounted-high case; tilt it down a little), then on the hearth or a stool (low, tilted up), then in between at about chest height. For each: start the game, let the
+    camera check run, and read the tip. Follow it (step back, tilt the camera, move it) and see whether the next tip is "Looks great!" within a few seconds. Do this: stand at the
+    right distance and then step too close, then too far; stand so your feet are out of the picture; raise your hands with the head just in (does "Raised hands are cut off" come up
+    while the check asks you to raise them?); stand at a side edge. Note, for each camera spot: the `camera:` line (high / level / low, the tilt it guessed against your guess, how
+    confident it was), the first tip, whether it was right, whether following it fixed things, whether a tip ever flickered or came too late, and whether it asked "Where's your camera?"
+    when it should not have (it should only ask when it is unsure). The tilt number is a rough guide that was only checked against the test bodies, not against real cameras: tell us
+    how far off it is. Children alone are harder for it than grown-ups (their legs and head are built differently): note what it said for the child on their own.
 
 ## What to note
 

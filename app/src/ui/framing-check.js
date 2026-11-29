@@ -17,10 +17,14 @@ import { launch } from './launch.js';
 import { color } from '../games/assets/palette.js';
 import { FRAME, FramingWatch, framingShown, markFramingShown, bodyBox, placeCard } from './framing.js';
 import { LightWatch } from '../tracking/lighting.js';
-import { switchOn } from '../tracking/switches.js';
+import { switchOn, camPlace, setCamPlace } from '../tracking/switches.js';
+import { placement } from '../tracking/placement.js';
+import { account } from './account.js';
 
 export const LIGHT_WAIT = 0.7, TIP_S = 3;       /* (Lighting tips: a moment more to look at the light, and how long a tip alone is shown) */
 export const BANDS_MIN = 0.8, BANDS_MAX = 8;     /* (Track coloured wristbands: at least this long on "raise your hands", at most this long) */
+export const PLACE_WAIT = 1.6, PLACE_MAX = 8, GREAT_MIN = 1.5, ASK_MAX = 8;   /* (Camera placement tips: how long to watch first, the longest a tip stays up, how long "Looks great!" shows, how long the question waits) */
+const WHERE = [['top', 'On top of the TV'], ['below', 'Below the TV'], ['other', 'Somewhere else']];
 export const SETTLE = 0.5, SETTLE_EMPTY = 1.2, GOOD_HOLD = 0.8, HELLO = 2, PLAY_ANYWAY_AFTER = 10, FRAMED_FOR = 0.5;
 
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -35,7 +39,7 @@ function ghost(){
 }
 const GHOST = ghost();
 
-export function framingCheck({ onDone, players = pose.cap }){
+export function framingCheck({ onDone, players = pose.cap, owner = () => { try { return account.role === 'owner'; } catch (e){ return false; } } }){
   const first = !framingShown();
   const watch = new FramingWatch();
   let phase = 'measure', t = 0, phaseT = 0, framedT = 0, finished = false;
@@ -46,6 +50,11 @@ export function framingCheck({ onDone, players = pose.cap }){
   let tipEl = null;
   /* Track coloured wristbands (Settings > Testing; off unless on): "Raise your hands for a second" - each player's band colour is learnt in this room's light */
   const bw = switchOn('bands') ? { done: false } : null;
+  /* Camera placement tips (Settings > Testing; off unless on): where the camera is, and what is cut off, from the landmarks alone (tracking/placement.js) */
+  const pw = switchOn('placement') ? placement : null;
+  if (pw) pw.reset(camPlace());
+  let placeDone = false, asked = false, askEl = null;
+  const backToMeasure = () => { phase = 'measure'; phaseT = 0; if (card) card.style.display = 'none'; if (askEl) askEl.classList.add('hide'); if (s) s.classList.remove('good'); };
   const after = () => { if (first && !rep.nobody) show('hello'); else if (lw && lw.tip) show('tip'); else finish(); };
   const bandWords = () => {
     const st = pose.bandsState().filter(x => x.present && x.slot < players);
@@ -78,6 +87,16 @@ export function framingCheck({ onDone, players = pose.cap }){
     if (!s) build();
     s.classList.toggle('good', next === 'good' || next === 'hello');
     card.style.display = next === 'tip' ? 'none' : '';
+    if (next === 'place'){ say.textContent = pw.tip ? pw.tip.text : ''; who.textContent = ''; }
+    if (next === 'ask'){
+      say.textContent = 'Where\'s your camera?'; who.textContent = '';
+      if (!askEl){
+        askEl = h('div', 'frmask');
+        for (const [v, label] of WHERE) askEl.appendChild(onPick(button(label, 'big'), () => { sfx.select?.(); setCamPlace(v); pw.setAnswer(v); backToMeasure(); }));
+        s.appendChild(askEl);
+      }
+      askEl.classList.remove('hide');
+    }
     if (next === 'good'){ say.textContent = 'Looking good'; who.textContent = ''; sfx.gold?.(); }
     if (next === 'bands'){ say.textContent = 'Raise your hands for a second'; who.textContent = ''; pose.bandsLearn(true); }
     if (next === 'hello'){ say.textContent = 'Great - Orlis can see you'; who.textContent = ''; markFramingShown(); sfx.gold?.(); }
@@ -88,8 +107,8 @@ export function framingCheck({ onDone, players = pose.cap }){
 
   function words(){
     if (rep.nobody){ say.textContent = 'Step in front of the camera'; who.textContent = ''; return; }
-    const b = rep.bad[0];
-    say.textContent = b ? b.say : '';
+    const b = rep.bad[0], pt = pw && pw.tip && pw.tip.id !== 'great' ? pw.tip : null;
+    say.textContent = b ? (pt ? pt.text : b.say) : '';
     who.textContent = b && rep.present > 1 ? (crew.nameOf(b.i) || `Player ${b.i + 1}`) : '';
   }
 
@@ -100,6 +119,7 @@ export function framingCheck({ onDone, players = pose.cap }){
     if (phase === 'hint' && rep.nobody) boxes.push(bodyBox(GHOST, W, H));
     const keep = [];
     if (go && !go.classList.contains('hide')){ const g = go.getBoundingClientRect(); keep.push({ x0: g.left, y0: g.top, x1: g.right, y1: g.bottom }); }
+    if (askEl && !askEl.classList.contains('hide')){ const g = askEl.getBoundingClientRect(); keep.push({ x0: g.left, y0: g.top, x1: g.right, y1: g.bottom }); }
     const w = card.offsetWidth, hh = card.offsetHeight;
     let at = { x: 0, y: 0 };
     if (phase !== 'tip'){
@@ -120,18 +140,35 @@ export function framingCheck({ onDone, players = pose.cap }){
       if (finished) return;
       t += dt; phaseT += dt;
       watch.step(dt, seats());
+      if (pw) pw.step(dt, seats(), { raise: phase === 'bands' });
       rep = watch.report(seats());
       if (lw){ try { lw.step(dt, pose.lightLook()); } catch (e){ /* (no tip) */ } if (tipEl){ const tx = lw.tip; if (tipEl.textContent !== (tx || '')) tipEl.textContent = tx || ''; tipEl.style.display = tx && phase !== 'measure' ? '' : 'none'; } }
       if (phase === 'measure'){
         if (t < SETTLE || (rep.nobody && t < SETTLE_EMPTY) || (rep.pending && t < SETTLE_EMPTY + 1)) return;   /* (someone only just joined: judged in a moment) */
         if (lw && t < SETTLE + LIGHT_WAIT) return;
         if (!rep.ok){ show('hint'); words(); return; }
+        if (pw && !placeDone && !rep.nobody){
+          if (t < SETTLE + PLACE_WAIT || (!pw.tip && t < SETTLE + PLACE_WAIT + 1)) return;       /* (the estimate needs a moment) */
+          if (!asked && !pw.confident() && camPlace() == null && owner()){ asked = true; show('ask'); return; }
+          if (pw.tip){ show('place'); return; }
+          placeDone = true;
+        }
         if (bw && !bw.done && !rep.nobody){ show('bands'); return; }
         after();
         return;
       }
+      if (phase === 'place'){
+        const tp = pw.tip;
+        if (rep.nobody || !tp || !rep.ok){ placeDone = true; backToMeasure(); return; }
+        if (say.textContent !== tp.text) say.textContent = tp.text;
+        s.classList.toggle('good', tp.id === 'great');
+        if ((tp.id === 'great' && pw.tipAge >= GREAT_MIN) || phaseT >= PLACE_MAX){ placeDone = true; backToMeasure(); }
+        return;
+      }
+      if (phase === 'ask'){ if (phaseT >= ASK_MAX || rep.nobody) backToMeasure(); return; }
       if (phase === 'bands'){
         const all = bandWords();
+        if (pw){ const hw = pw.tip && pw.tip.id === 'hands' ? pw.tip.text : 'Raise your hands for a second'; if (say.textContent !== hw) say.textContent = hw; }
         if ((all && phaseT >= BANDS_MIN) || phaseT >= BANDS_MAX){ bw.done = true; pose.bandsLearn(false); after(); }
         return;
       }
