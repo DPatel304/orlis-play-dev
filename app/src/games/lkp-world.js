@@ -524,6 +524,8 @@ function surface(c, W, H, z, L, sf){
    (pink and amber - the trees here are odd), small puddles with the sky
    in them, cracks, a glowing seed-pod now and then. Flat on the ground,
    low-key: never mistaken for something to dodge or catch. */
+/* (mix() gives "rgb(r,g,b)", which rgba() cannot read: tint() adds the see-through to it, so these bits show) */
+const tint = (rgb, a) => rgb.replace('rgb(', 'rgba(').replace(')', `,${a})`);
 function pathBits(c, W, H, z, L){
   for (let n = 0; n < 60; n++){
     const rel = along(n + 0.6, 1.0, 60, z); if (rel == null || surfaceAt(z + rel).kind !== 'dirt') continue;
@@ -532,18 +534,18 @@ function pathBits(c, W, H, z, L){
     if (kind < 0.4){
       /* a leaf */
       const l = H * 0.0075 * k + 1, a = hash(n + 5303) * 6.28;
-      c.fillStyle = rgba(mix(['#c6a780', '#bc9986', '#ad9f77'][n % 3], L.haze, haze), 0.85);
+      c.fillStyle = tint(mix(['#c6a780', '#bc9986', '#ad9f77'][n % 3], L.haze, haze), 0.85);
       c.save(); c.translate(q.x, q.y); c.scale(1, 0.45); c.rotate(a); c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.55, l, 0); c.quadraticCurveTo(0, l * 0.55, -l, 0); c.fill(); c.restore();
     } else if (kind < 0.6){
       /* a puddle, the sky in it */
       const w = H * (0.03 + hash(n + 5304) * 0.03) * k + 2;
-      c.fillStyle = rgba(mix(L.path[1], '#4f4857', 0.25), 0.6); c.beginPath(); c.ellipse(q.x, q.y, w * 1.08, w * 0.3, 0, 0, 6.2832); c.fill();
-      c.fillStyle = rgba(mix(mix(L.sky[1], L.path[1], 0.55), L.haze, haze), 0.55); c.beginPath(); c.ellipse(q.x, q.y, w, w * 0.25, 0, 0, 6.2832); c.fill();
+      c.fillStyle = tint(mix(L.path[1], '#4f4857', 0.25), 0.6); c.beginPath(); c.ellipse(q.x, q.y, w * 1.08, w * 0.3, 0, 0, 6.2832); c.fill();
+      c.fillStyle = tint(mix(mix(L.sky[1], L.path[1], 0.55), L.haze, haze), 0.55); c.beginPath(); c.ellipse(q.x, q.y, w, w * 0.25, 0, 0, 6.2832); c.fill();
       c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(q.x - w * 0.3, q.y - w * 0.06, w * 0.3, w * 0.035, 0, 0, 6.2832); c.fill();
     } else if (kind < 0.85){
       /* a crack */
       const w = H * 0.03 * k + 2;
-      c.strokeStyle = rgba(mix(L.path[1], '#413a49', 0.4), 0.55 * (1 - haze)); c.lineWidth = Math.max(1, H * 0.002 * k);
+      c.strokeStyle = tint(mix(L.path[1], '#413a49', 0.4), 0.55 * (1 - haze)); c.lineWidth = Math.max(1, H * 0.002 * k);
       c.beginPath(); c.moveTo(q.x - w, q.y); c.lineTo(q.x - w * 0.3, q.y + w * 0.08); c.lineTo(q.x + w * 0.2, q.y - w * 0.05); c.lineTo(q.x + w, q.y + w * 0.06); c.moveTo(q.x - w * 0.3, q.y + w * 0.08); c.lineTo(q.x - w * 0.2, q.y + w * 0.2); c.stroke();
     } else {
       /* a glowing seed-pod */
