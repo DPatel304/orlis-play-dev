@@ -1257,13 +1257,14 @@ export function worldOverlook(c, W, H, edge, t, L, a = 1, dx = 0){
     g.translate(-X0, 0);
     const sg = g.createLinearGradient(0, 0, 0, hz); sg.addColorStop(0, L.sky[0]); sg.addColorStop(0.35, L.sky[0]); sg.addColorStop(0.7, L.sky[1]); sg.addColorStop(0.9, L.sky[2]); sg.addColorStop(1, L.sky[3]);
     g.fillStyle = sg; g.fillRect(X0, 0, WW, hz + 2);
-    const sun = g.createRadialGradient(W * 0.18, hz * 0.85, 0, W * 0.18, hz * 0.85, H * 0.55); sun.addColorStop(0, 'rgba(255,240,215,.9)'); sun.addColorStop(1, 'rgba(255,240,215,0)'); g.fillStyle = sun; g.fillRect(X0, 0, WW, hz + 2);
+    g.fillStyle = sunGlow(g); g.fillRect(X0, 0, WW, hz + 2);
   };
+  const sunGlow = (g) => { const sun = g.createRadialGradient(W * 0.18, hz * 0.85, 0, W * 0.18, hz * 0.85, H * 0.55); sun.addColorStop(0, 'rgba(255,240,215,.9)'); sun.addColorStop(1, 'rgba(255,240,215,0)'); return sun; };
   const skyPic = sprite('lkp-overlook-sky|' + [W, H, hz, ...L.sky].join('|'), WW, hz + 2, paintSky);
   if (skyPic) c.drawImage(skyPic, X0, 0);
   else { c.save(); paintSky(c); c.restore(); }
   /* (the fill colour left as the plain drawing leaves it: the sun's glow; later drawing relies on it) */
-  { const sun = c.createRadialGradient(W * 0.18, hz * 0.85, 0, W * 0.18, hz * 0.85, H * 0.55); sun.addColorStop(0, 'rgba(255,240,215,.9)'); sun.addColorStop(1, 'rgba(255,240,215,0)'); c.fillStyle = sun; }
+  c.fillStyle = sunGlow(c);
   /* (a few stars still out, high up) */
   if (L.stars !== false) { c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 26; k++){ const x = W * hash(k + 900), y = H * 0.18 * hash(k + 901); if (x < W * 0.35) continue; c.globalAlpha = a * (0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + k))); c.beginPath(); c.arc(x, y, 1 + hash(k + 902) * 1.5, 0, 6.2832); c.fill(); } }
   c.globalAlpha = a;
