@@ -1,49 +1,87 @@
-/* Tiny Dash, drawn: a giant grocery-store aisle seen from behind the runners (the look mockup, tools/tiny-dash-look.html; the game's scene later).
+/* Tiny Dash, drawn: a giant grocery-store aisle seen from an ant's-eye view behind the runners (the look mockup, tools/tiny-dash-look.html; the game's scene later).
 
-   One straight aisle, no sky, no bends. Shelves on both sides, floor tiles that slide toward you to give the speed, a warm shop light at the far end.
-   The same pseudo-3D floor as Last Known Position: P(lane, rel) (lkp-art.js) turns a place on the floor - lane -1 and 1 the edges of the aisle, rel 0 the
-   runners and 1 the far end - into the screen, and k, how big things are there. Things stand on the floor and are as tall as H * k * their height.
+   REVISION 2 (the owner: "about 3x as tiny"). The world is measured in RUNNER HEIGHTS (RH): a runner is 1 RH tall and about 0.235 of the screen's height. The camera is
+   0.75 RH above the floor (below a runner's head), 8 RH behind them, looking down the aisle, so the floor is only the bottom fifth of the picture and the shelves tower.
+   X is across the aisle (0 the middle), Y up, Z along it (0 the runners, positive is ahead), all in RH. Real perspective (nothing is faked): a point at depth Z is
+   scaled by k = D0 / (D0 + Z) about the picture's middle and the horizon.
 
-   Cheap on purpose (the pose model shares the machine; software canvas pays by the pixel for pictures and by the call for shapes, and flat fills are the
-   cheapest thing it does). What a frame draws:
-   - the floor: horizontal strips of flat colour (a gradient in steps), a dozen dark tiles in one path, one path of joints, a few soft lamp reflections;
-   - the shelves: a back panel in one quad per wall, then every goods item as flat quads in true perspective (so it is exact: no picture is stretched), all quads
-     of a colour in ONE path, so a whole wall is about twenty fills. The goods are laid out once per shelf cell (six kinds, deterministic) and drawn in less
-     detail the smaller they are (items with shade and label up close, items alone in the middle, two blocks a tier far away);
-   - the long boards, their cream fronts, the price rail and the plinth: one quad each along the whole wall (they do not scroll: only the goods do);
-   - warm haze on the far shelves: four flat see-through quads a wall.
-   I first tried the goods baked into a small picture and laid down in slices (triangles); it is the obvious "baked and repeated", and in software canvas it cost
-   about 60 ms a frame, five times Pop Party. Flat quads are cheaper than a stretched picture here. No Math.random, no images, no outside files: shapes and
-   palette names only (decision 0040).
+     the aisle is 12.8 RH wide (4 floor tiles of 3.2 RH, so ONE TILE IS WIDER THAN A RUNNER'S LANE and the grout lines sweep past at 9 RH a second),
+     the shelves are 15.2 RH tall in four tiers: the bottom board is 1.7 RH up (the price-tag rail is overhead), goods are 1.9 to 2.9 RH tall (a can is three runners,
+     a cereal box is a building), the cart's wheels are 0.9 RH across (as big as a runner), its bottom rack 1.05 RH up and its basket 1.8 to 3.5 RH up.
 
-   The look (decisions 0038 to 0041): painted 2D. Flat fills, one shade tone (on the right and below), one soft highlight (upper left), gradients only in the big
-   background layers (the far glow, the floor), the thin ink edge only on the runners and on what you play with (oranges, grapes, cereal, the cart), never on
-   the shelves. The goods are pastel (the palette's scenery colours); the things to jump, duck, step round and catch are the brightest things on screen. */
-import { P, HORIZON } from './lkp-art.js';
+   THE AISLE IS BUILT FROM SEGMENTS (LAYOUT): a shelf run, then a cross-aisle GAP (the shelves end, the floor goes on sideways, the next aisles' end caps are seen to
+   the left and right), then a shelf run again. Moments can live in a gap (the cart crosses it); a gap with no moment is just a breather. layout([...]) builds one.
+
+   Cheap on purpose (the pose model shares the machine; software canvas pays by the pixel for pictures and by the call for shapes, and flat fills are the cheapest thing
+   it does): the floor is strips of flat colour, a dark-tile checker (one path a row), one path of joints; every goods item is flat quads in true perspective, all
+   quads of a colour in ONE path, so a wall is about twenty fills; shelf boards, rails and plinth are long bands. No stretched pictures, no baked textures (phase 1's
+   lesson: a perspective-sliced baked picture cost 5 times Pop Party). Giant things on the floor (a fallen cereal box, a dropped price tag, fruit pyramids at end caps)
+   are a few flat shapes each. No Math.random, no images, no outside files: shapes and palette names only (decision 0040). The thin ink edge is on the runners and on
+   what you play with (orange, grapes, cereal, the cart), never on the shelves. */
 import { color, alpha } from './assets/palette.js';
 import { sprite } from '../ui/draw-cache.js';
 import { body } from '../ui/avatar-art.js';
 import { drawCard } from './figure.js';
 import { slot } from './grid.js';
 
-/* ---------- the aisle ---------- */
+/* ---------- the numbers ---------- */
 export const AISLE = {
-  WALL: 1.15,         /* the shelves stand at this lane (the floor is -1..1 between the shelves' toes, the shelves' toes are a little out) */
-  SHELF_H: 1.35,      /* the shelves are this many screen heights tall at the runners' depth (beyond the top of the screen up close) */
-  BAY: 0.12,          /* depth of one shelf section (between posts), in rel */
-  TILE: 0.08,         /* depth of one floor tile, in rel */
-  COLS: 4,            /* tiles across the aisle */
-  FAR: 1.02,          /* how far the scene is drawn */
-  RUN: 0.03,          /* the runners' depth */
-  RUNNER_H: 0.27,     /* a runner, in screen heights, at the runners' depth */
-  LAMP: 0.24          /* depth between the lamps' reflections */
+  RH: 0.235,          /* a runner's height, in screen heights (at the runners' depth) */
+  FEET: 0.925,        /* where the runners' feet are on the screen, in screen heights from the top */
+  CAM: 0.75,          /* the camera's height, in RH */
+  D0: 8,              /* the camera's distance behind the runners, in RH */
+  LANE: 2.6,          /* one lane unit, in RH: lanes -1 and 1 are the picture's edges at the runners' depth, 4 runners stand at +-0.75 and +-0.25 */
+  WALL: 6.4,          /* the shelves' faces stand at X = +-WALL: the aisle is 12.8 RH wide */
+  CAP: 5,             /* an end cap's width (a shelf unit's depth), in RH */
+  SHELF_H: 15.2,      /* the shelves' height, RH */
+  TILE: 3.2,          /* one floor tile, RH, square */
+  CELL: 8,            /* the goods are laid out per cell of this length (two cells a bay) */
+  FAR: 150,           /* how far the scene is drawn */
+  SPEED: 9            /* how fast the world goes by at a good run, RH a second (a tile every 0.36 s) */
 };
-const { WALL, SHELF_H, BAY, TILE, COLS, FAR } = AISLE;
-const CELL = BAY / 2;        /* the goods are laid out per half bay */
-const NEAR = -0.04;          /* where the shelves meet the screen's edge (nearer is off-screen) */
+const { RH, FEET, CAM, D0, LANE, WALL, CAP, SHELF_H, TILE, CELL, FAR } = AISLE;
+const NEARF = -2.6;          /* the floor's nearest visible depth (the picture's bottom edge) */
+const NEARW = 1.5;           /* the shelves start here (nearer is off the picture's sides) */
 const TAU = Math.PI * 2;
+const BOARDS = [1.7, 5.1, 8.5, 11.9], TIERS = BOARDS.length;     /* the tops of the boards the goods stand on */
+const PRICE_RAIL = 0.55;                                          /* the cream front of a board hangs this far below its top */
 
-/* The palette's colours, by name, looked up once (a colour's tone is worked out by a little arithmetic; a frame asks for hundreds). */
+/* the view for a picture size: set by every public draw call (cheap) */
+const V = { W: 0, H: 0, cx: 0, rp: 0, hz: 0 };
+function view(W, H){ if (V.W === W && V.H === H) return; V.W = W; V.H = H; V.cx = W / 2; V.rp = RH * H; V.hz = FEET * H - CAM * V.rp; }
+const kz = (Z) => D0 / (D0 + Z);
+const sx = (X, k) => V.cx + X * V.rp * k;
+const sy = (Y, k) => V.hz + (CAM - Y) * V.rp * k;
+/* a floor-plane length in depth, as a vertical length on the screen at depth Z (for the flat ellipses on the floor) */
+const depthPx = (len, k) => len * CAM * V.rp * k * k / D0;
+
+/* ---------- the layout: shelf runs and cross-aisle gaps ---------- */
+/* layout([{ kind: 'run', len, props }, { kind: 'gap', len, moment }]) -> { segs, total } with each segment's start s0 and end s1 (world Z, RH) and the aisle repeating
+   after total. props (a run's giant things at the sides): { k: 'tag' | 'box', side: -1 | 1, at: RH from the run's start }. A run's start after a gap is an END CAP. */
+export function layout(list){
+  let s = 0;
+  const segs = list.map((q, i) => { const g = { ...q, i, s0: s, s1: s + q.len }; s += q.len; return g; });
+  segs.forEach((g, i) => { g.capStart = g.kind === 'run' && segs[(i + segs.length - 1) % segs.length].kind === 'gap'; });
+  return { segs, total: s };
+}
+export const LAYOUT = layout([
+  { kind: 'run', len: 64, props: [{ k: 'tag', side: -1, at: 14 }, { k: 'box', side: 1, at: 30 }] },
+  { kind: 'gap', len: 15, moment: 'cart' },
+  { kind: 'run', len: 64, props: [{ k: 'box', side: -1, at: 22 }, { k: 'tag', side: 1, at: 42 }] },
+  { kind: 'gap', len: 15, moment: 'free' }
+]);
+/* the segments (repeated) that touch the world depths z0..z1: each { ...segment, a0, a1 } with absolute starts and ends */
+export function segmentsIn(lay, z0, z1){
+  const out = [];
+  for (let rep = Math.floor(z0 / lay.total); rep * lay.total < z1; rep++) for (const g of lay.segs){
+    const a0 = rep * lay.total + g.s0, a1 = a0 + g.len;
+    if (a1 > z0 && a0 < z1) out.push({ ...g, a0, a1, key: rep * lay.segs.length + g.i });
+  }
+  return out;
+}
+const inGap = (segs, Z) => segs.some(g => g.kind === 'gap' && Z >= g.a0 - 1e-6 && Z < g.a1);
+
+/* ---------- palette, by name, looked up once ---------- */
 const memo = new Map();
 const col = (name, tone) => { const k = tone ? name + '/' + tone : name; let v = memo.get(k); if (v === undefined){ v = color(name, tone); memo.set(k, v); } return v; };
 const alp = (name, a) => { const k = name + '@' + a; let v = memo.get(k); if (v === undefined){ v = alpha(name, a); memo.set(k, v); } return v; };
@@ -52,33 +90,27 @@ const shadowTone = (a) => alp('shade.shadow', a);
 /* a colour between two named ones, as '#rrggbb' (built, not written: gradients in flat steps) */
 const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const between = (a, b, t) => { const x = rgbOf(a), y = rgbOf(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
-/* the stops of a gradient, each [at 0..1, colour], sampled to n flat steps */
 const steps = (stops, n) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n; let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++; const [a, ca] = stops[k], [b, cb] = stops[k + 1]; return between(ca, cb, Math.min(1, Math.max(0, (t - a) / (b - a)))); });
-
 /* a deterministic dice (the same goods every time) */
-function dice(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function dice(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-/* ---------- the goods: made-up, friendly, pastel ---------- */
-/* Scenery colours only (the touchables stay the brightest things). Each is one base; its shade and highlight come by the rule (decision 0041). */
-const GOODS = ['earth.peach', 'dusk.rose', 'sea.sunlit', 'meadow.soft', 'autumn.straw', 'sky.high', 'sea.coral', 'dusk.high', 'meadow.far', 'earth.snow'];
-const TIERS = 5, TOP = 0.05, PLINTH = 0.07;                            /* shares of the shelf's height */
-const TIER_H = (1 - TOP - PLINTH) / TIERS;
-/* where tier t's board is: its top surface (what the goods stand on), as a share of the shelf's height from the top */
-const boardAt = (t) => TOP + (t + 1) * TIER_H - TIER_H * 0.12;
-
-/* One kind of shelf cell: for each tier, the items standing on it, left to right (u 0..1 across the cell; h the share of the tier). Chunky: three or four a tier. */
+/* ---------- the goods: made-up, chunky, colourful ---------- */
+/* Scenery colours only (the touchables stay the brightest things): pastels and a few warmer, deeper ones. Each is one base; shade and highlight come by the rule (0041). */
+const GOODS = ['earth.peach', 'dusk.rose', 'sea.sunlit', 'meadow.soft', 'autumn.straw', 'sky.high', 'sea.coral', 'dusk.high', 'meadow.grass', 'earth.clay', 'autumn.amber', 'meadow.fresh'];
 const NVAR = 6;
 const layouts = [];
+/* One kind of shelf cell: for each tier the items standing on it, left to right (u 0..1 across the cell; h their height in RH). Chunky: three or four a tier. */
 function cellLayout(v){
   if (layouts[v]) return layouts[v];
   const rnd = dice(v * 7919 + 17), tiers = [];
   for (let t = 0; t < TIERS; t++){
-    const row = []; let u = 0.06;
+    const row = []; let u = 0.04;
     for (;;){
-      const w = 0.27 + rnd() * 0.16;
-      if (u + w > 0.97) break;
-      row.push({ u0: u, u1: u + w, h: 0.44 + rnd() * 0.4, kind: (rnd() * 4) | 0, a: (rnd() * GOODS.length) | 0, b: (rnd() * GOODS.length) | 0 });
-      u += w + 0.015 + rnd() * 0.03;
+      const w = 0.23 + rnd() * 0.14;
+      if (u + w > 0.98) break;
+      const kind = (rnd() * 5) | 0;
+      row.push({ u0: u, u1: u + w, h: 1.9 + rnd() * 1.0, kind, a: (rnd() * GOODS.length) | 0, b: (rnd() * GOODS.length) | 0, face: (kind === 0 || kind === 4) && rnd() < 0.34 });
+      u += w + 0.012 + rnd() * 0.03;
     }
     tiers.push(row);
   }
@@ -93,215 +125,335 @@ class Batch {
   flush(g){
     for (const [c, l] of this.m){
       if (!l.length) continue;
-      g.fillStyle = c;
-      for (let i = 0; i < l.length; i += 8){ g.beginPath(); g.moveTo(l[i], l[i + 1]); g.lineTo(l[i + 2], l[i + 3]); g.lineTo(l[i + 4], l[i + 5]); g.lineTo(l[i + 6], l[i + 7]); g.closePath(); g.fill(); }
-      l.length = 0;
+      g.fillStyle = c; g.beginPath();
+      for (let i = 0; i < l.length; i += 8){ g.moveTo(l[i], l[i + 1]); g.lineTo(l[i + 2], l[i + 3]); g.lineTo(l[i + 4], l[i + 5]); g.lineTo(l[i + 6], l[i + 7]); g.closePath(); }
+      g.fill(); l.length = 0;
     }
   }
 }
-const PANEL = new Batch(), BASE = new Batch(), SHADE = new Batch(), LABEL = new Batch(), POST = new Batch();
+const PANEL = new Batch(), BASE = new Batch(), SHADE = new Batch(), LABEL = new Batch(), POST = new Batch(), BAND = new Batch(), FACE = new Batch();
 
-/* a quad on the wall: x across (xa..xb) with the floor at yba..ybb, from share v0 to v1 of the shelf's height (hs = shelf height in px at each end) */
-const wq = (B, c, xa, yba, hsa, xb, ybb, hsb, v0, v1) => B.add(c, xa, yba - v1 * hsa, xb, ybb - v1 * hsb, xb, ybb - v0 * hsb, xa, yba - v0 * hsa);
+/* a quad on a wall (the plane X): from depth Za to Zb, from height y0 to y1 */
+function wq(B, colour, X, Za, Zb, y0, y1){
+  const ka = D0 / (D0 + Za), kb = D0 / (D0 + Zb), rp = V.rp, hz = V.hz, xa = V.cx + X * rp * ka, xb = V.cx + X * rp * kb;
+  B.add(colour, xa, hz + (CAM - y0) * rp * ka, xb, hz + (CAM - y0) * rp * kb, xb, hz + (CAM - y1) * rp * kb, xa, hz + (CAM - y1) * rp * ka);
+}
 
-/* One wall: its cells' goods, into the batches. side -1 left, 1 right. */
-function wallGoods(W, H, side, z){
-  const near = NEAR, lane = side * WALL, n0 = Math.floor((near + z) / CELL), n1 = Math.ceil((FAR + z) / CELL);
-  /* the back panel: the whole wall in one quad */
-  { const a = P(lane, near, W, H), b = P(lane, FAR, W, H), ha = SHELF_H * H * a.k, hb = SHELF_H * H * b.k; wq(PANEL, col('earth.sand'), a.x, a.y, ha, b.x, b.y, hb, 0, 1); }
+/* One run's goods on one wall (side -1 left, 1 right), into the batches. */
+function runGoods(side, g, z){
+  const X = side * WALL, Zs = Math.max(NEARW, g.a0 - z), Ze = Math.min(FAR, g.a1 - z);
+  if (Ze <= Zs) return;
+  wq(PANEL, col('earth.sand'), X, Zs, Ze, 0, SHELF_H);
+  const n0 = Math.max(0, Math.floor((Zs + z - g.a0) / CELL)), n1 = Math.min(Math.round(g.len / CELL), Math.ceil((Ze + z - g.a0) / CELL));
+  const W = V.W, H = V.H;
   for (let n = n0; n < n1; n++){
-    const r0 = n * CELL - z, r1 = r0 + CELL;
-    if (r1 < near || r0 > FAR) continue;
-    const pa = P(lane, r0, W, H), pb = P(lane, r1, W, H);
-    if (Math.max(pa.x, pb.x) < -4 || Math.min(pa.x, pb.x) > W + 4) continue;
-    const wpx = Math.abs(pb.x - pa.x), lod = wpx > 200 ? 0 : wpx > 80 ? 1 : 2;
-    const ha = SHELF_H * H * pa.k, hb = SHELF_H * H * pb.k;
-    const lay = cellLayout((((n % NVAR) + NVAR) * 5 + (side > 0 ? 2 : 0)) % NVAR);
-    /* a post at the start of every second cell (a bay's edge) */
-    if (n % 2 === 0) wq(POST, col('sea.sunlit'), pa.x, pa.y, ha, pa.x + (pb.x - pa.x) * 0.1, pa.y + (pb.y - pa.y) * 0.1, ha + (hb - ha) * 0.1, 0, 1);
+    const Z0 = g.a0 + n * CELL - z, Z1 = Z0 + CELL;
+    if (Z1 < NEARW) continue;
+    const k0 = kz(Math.max(NEARW, Z0)), k1 = kz(Z1), xa = sx(X, k0), xb = sx(X, k1);
+    if (Math.max(xa, xb) < -4 || Math.min(xa, xb) > W + 4) continue;
+    const wpx = Math.abs(xa - xb), lod = wpx > 260 ? 0 : wpx > 90 ? 1 : 2;
+    const lay = cellLayout(((n * 5 + g.key * 3 + (side > 0 ? 2 : 0)) % NVAR + NVAR) % NVAR);
+    if (n % 2 === 0) wq(POST, col('sea.sunlit'), X, Z0, Z0 + 0.5, 0, SHELF_H);
     for (let t = 0; t < TIERS; t++){
-      const fb = 1 - boardAt(t), row = lay[t], v0 = fb - 0.012;
-      /* (a tier wholly above or below the screen at this end of the cell is not drawn) */
-      if (Math.min(pa.y - (fb + TIER_H) * ha, pb.y - (fb + TIER_H) * hb) > H || Math.max(pa.y - fb * ha, pb.y - fb * hb) < 0) continue;
+      const b = BOARDS[t] + 0.03, row = lay[t];
+      /* (a tier wholly above or below the picture is not drawn) */
+      if (sy(b + 3.2, Math.max(k0, k1)) > H || sy(b - 0.1, Math.min(k0, k1)) < 0) continue;
       if (lod === 2){                                         /* far: two blocks a tier */
-        const f = row[0], g2 = row[row.length - 1], m = 0.5;
-        const xa = pa.x + (pb.x - pa.x) * 0.06, xm = pa.x + (pb.x - pa.x) * m, xb = pa.x + (pb.x - pa.x) * 0.96;
-        const ya = pa.y + (pb.y - pa.y) * 0.06, ym = pa.y + (pb.y - pa.y) * m, yb = pa.y + (pb.y - pa.y) * 0.96;
-        const hA = ha + (hb - ha) * 0.06, hM = ha + (hb - ha) * m, hB = ha + (hb - ha) * 0.96;
-        wq(BASE, col(GOODS[f.a]), xa, ya, hA, xm, ym, hM, v0, fb + f.h * TIER_H);
-        wq(BASE, col(GOODS[g2.a], 'shade'), xm, ym, hM, xb, yb, hB, v0, fb + g2.h * TIER_H);
+        const f = row[0], l = row[row.length - 1], Zm = Z0 + CELL * 0.5;
+        wq(BASE, col(GOODS[f.a]), X, Z0 + CELL * 0.05, Zm, b, b + f.h);
+        wq(BASE, col(GOODS[l.a], 'shade'), X, Zm, Z0 + CELL * 0.96, b, b + l.h);
         continue;
       }
       for (const it of row){
-        const xa = pa.x + (pb.x - pa.x) * it.u0, xb = pa.x + (pb.x - pa.x) * it.u1;
-        const ya = pa.y + (pb.y - pa.y) * it.u0, yb = pa.y + (pb.y - pa.y) * it.u1;
-        const hA = ha + (hb - ha) * it.u0, hB = ha + (hb - ha) * it.u1;
-        const top = fb + it.h * TIER_H, ph = top - v0, name = GOODS[it.a], lerp = (u) => [xa + (xb - xa) * u, ya + (yb - ya) * u, hA + (hB - hA) * u];
-        const base = col(name);
-        /* the shape: a box (full height), a tin (shorter), a bottle (a body and a neck), a bag (flared at the top) */
+        const Za = Z0 + CELL * it.u0, Zb = Z0 + CELL * it.u1, w = Zb - Za, name = GOODS[it.a], top = b + it.h, base = col(name);
+        /* the shape: a box (0), a tin (1, shorter), a bottle (2: a body and a neck), a bag (3: a crimped top), a tall carton (4, narrower) */
         if (it.kind === 2){
-          wq(BASE, base, xa, ya, hA, xb, yb, hB, v0, v0 + ph * 0.7);
-          const [nx0, ny0, nh0] = lerp(0.3), [nx1, ny1, nh1] = lerp(0.7);
-          wq(BASE, base, nx0, ny0, nh0, nx1, ny1, nh1, v0 + ph * 0.68, top);
-        } else if (it.kind === 3){
-          const [ix, iy, ih] = lerp(0.07), [jx, jy, jh] = lerp(0.93);
-          BASE.add(base, xa, ya - top * hA, xb, yb - top * hB, jx, jy - v0 * jh, ix, iy - v0 * ih);
-        } else wq(BASE, base, xa, ya, hA, xb, yb, hB, v0, it.kind === 1 ? v0 + ph * 0.78 : top);
-        const lh = it.kind === 1 ? ph * 0.78 : ph;
+          wq(BASE, base, X, Za, Zb, b, b + it.h * 0.68);
+          wq(BASE, base, X, Za + w * 0.3, Zb - w * 0.3, b + it.h * 0.66, top);
+        } else if (it.kind === 1) wq(BASE, base, X, Za, Zb, b, b + it.h * 0.72);
+        else if (it.kind === 3){ wq(BASE, base, X, Za, Zb, b, top - 0.35); wq(SHADE, col(name, 'shade'), X, Za + w * 0.06, Zb - w * 0.06, top - 0.35, top); }
+        else if (it.kind === 4) wq(BASE, base, X, Za + w * 0.08, Zb - w * 0.08, b, top + 0.5);
+        else wq(BASE, base, X, Za, Zb, b, top);
+        const ht = it.kind === 1 ? it.h * 0.72 : it.kind === 4 ? it.h + 0.5 : it.h;
         if (lod === 0){
-          const [sx, sy, sh] = lerp(0.78);
-          wq(SHADE, col(name, 'shade'), sx, sy, sh, xb, yb, hB, v0, it.kind === 2 ? v0 + ph * 0.7 : v0 + lh);
+          wq(SHADE, col(name, 'shade'), X, Zb - w * 0.22, Zb, b, it.kind === 2 ? b + it.h * 0.68 : b + ht);
+          /* the price tag on the rail below it */
+          wq(LABEL, col('earth.snow'), X, Za + w * 0.2, Za + w * 0.8, b - 0.5, b - 0.12);
         }
-        /* the label: a light panel on the front (close up only) */
-        { const [lx0, ly0, lh0] = lerp(0.14), [lx1, ly1, lh1] = lerp(0.86); wq(LABEL, col(GOODS[it.b], 'light'), lx0, ly0, lh0, lx1, ly1, lh1, v0 + lh * 0.3, v0 + lh * 0.62); }
+        if (lod < 2) wq(LABEL, col(GOODS[it.b], 'light'), X, Za + w * 0.14, Zb - w * 0.14, b + ht * 0.2, b + ht * 0.42);
+        /* a cartoon face on some boxes: two eyes with pupils and a wide mouth (close up only) */
+        if (it.face && lod === 0){
+          const e0 = b + ht * 0.62, e1 = b + ht * 0.86;
+          wq(LABEL, col('earth.snow'), X, Za + w * 0.14, Za + w * 0.44, e0, e1); wq(LABEL, col('earth.snow'), X, Za + w * 0.56, Za + w * 0.86, e0, e1);
+          wq(FACE, ink(), X, Za + w * 0.24, Za + w * 0.38, e0 + (e1 - e0) * 0.1, e0 + (e1 - e0) * 0.75); wq(FACE, ink(), X, Za + w * 0.62, Za + w * 0.76, e0 + (e1 - e0) * 0.1, e0 + (e1 - e0) * 0.75);
+          wq(FACE, ink(), X, Za + w * 0.28, Za + w * 0.72, b + ht * 0.5, b + ht * 0.57);
+        }
       }
     }
   }
 }
 
-/* The wall's long bands (boards, their fronts, the price rail, the plinth, the shade under each tier), drawn over the goods: one path per colour, from the near
-   edge of the screen to the far end. They are exact in perspective and, being long, do not slide with the goods (a board has no beginning). */
-function wallBands(c, W, H){
-  const near = NEAR, quads = { card: [], sand: [], post: [] };
-  const add = (list, side, f0, f1) => {
-    const lane = side * WALL, a = P(lane, near, W, H), b = P(lane, FAR, W, H), ha = SHELF_H * H * a.k, hb = SHELF_H * H * b.k;
-    list.push([a.x, a.y - ha * (1 - f0), b.x, b.y - hb * (1 - f0), b.x, b.y - hb * (1 - f1), a.x, a.y - ha * (1 - f1)]);
-  };
-  for (const side of [-1, 1]){
-    for (let t = 0; t < TIERS; t++){ const f = boardAt(t); add(quads.card, side, f, f + TIER_H * 0.23); add(quads.sand, side, f + TIER_H * 0.1, f + TIER_H * 0.13); }
-    add(quads.post, side, 1 - PLINTH, 1); add(quads.post, side, 0, TOP);
+/* The wall's long bands along a run: the cream rails under every board (the price-tag rail), the shade they throw, the plinth: one quad each. */
+function runBands(side, g, z){
+  const X = side * WALL, Zs = Math.max(NEARW, g.a0 - z), Ze = Math.min(FAR, g.a1 - z);
+  if (Ze <= Zs) return;
+  for (let t = 0; t < TIERS; t++){
+    const B = BOARDS[t];
+    wq(BAND, col('earth.snow'), X, Zs, Ze, B - PRICE_RAIL, B);
+    wq(BAND, col('earth.sand', 'shade'), X, Zs, Ze, B - PRICE_RAIL - 0.12, B - PRICE_RAIL);
   }
-  const fill = (list, colour) => { c.beginPath(); for (const q of list){ c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); } c.fillStyle = colour; c.fill(); };
-  fill(quads.card, col('earth.snow')); fill(quads.sand, col('earth.sand'));
-  fill(quads.post, col('sea.sunlit'));
+  wq(BAND, col('sea.sunlit'), X, Zs, Ze, 0, BOARDS[0] - PRICE_RAIL - 0.12);
+  wq(BAND, col('sea.sunlit', 'shade'), X, Zs, Ze, BOARDS[0] - PRICE_RAIL - 0.5, BOARDS[0] - PRICE_RAIL - 0.12);
+  wq(BAND, col('sea.sunlit'), X, Zs, Ze, SHELF_H - 0.6, SHELF_H);
 }
 
-/* warm haze on the far shelves: see-through sunlight in three steps, thicker with distance */
-function wallHaze(c, W, H){
+/* warm haze on the far shelves: see-through sunlight in three steps, thicker with distance (over the runs only) */
+function hazeOn(c, segs, z){
   c.fillStyle = col('sky.sun');
-  [[0.45, 0.65, 0.16], [0.65, 0.85, 0.34], [0.85, FAR, 0.56]].forEach(([r0, r1, a]) => {
+  [[55, 85, 0.16], [85, 115, 0.34], [115, FAR, 0.56]].forEach(([r0, r1, a]) => {
     c.globalAlpha = a; c.beginPath();
-    for (const side of [-1, 1]){
-      const lane = side * WALL, p0 = P(lane, r0, W, H), p1 = P(lane, r1, W, H);
-      c.moveTo(p0.x, p0.y - SHELF_H * H * p0.k); c.lineTo(p1.x, p1.y - SHELF_H * H * p1.k); c.lineTo(p1.x, p1.y); c.lineTo(p0.x, p0.y); c.closePath();
+    for (const g of segs) if (g.kind === 'run'){
+      const Zs = Math.max(r0, g.a0 - z), Ze = Math.min(r1, g.a1 - z); if (Ze <= Zs) continue;
+      const ka = kz(Zs), kb = kz(Ze);
+      for (const side of [-1, 1]){ const xa = sx(side * WALL, ka), xb = sx(side * WALL, kb); c.moveTo(xa, sy(SHELF_H, ka)); c.lineTo(xb, sy(SHELF_H, kb)); c.lineTo(xb, sy(0, kb)); c.lineTo(xa, sy(0, ka)); c.closePath(); }
     }
     c.fill();
   });
   c.globalAlpha = 1;
 }
 
-/* ---------- the floor: tiles that slide, the lamps' reflections ---------- */
-/* a soft glow, white-warm, for the lamps' reflections: one small picture, laid down scaled */
+/* ---------- the ground: the warm far end above and the floor's gradient, strips of flat colour behind everything ---------- */
+let strips = null, stripsFor = '';
+function drawGround(c, W, H){
+  const key = W + 'x' + H;
+  if (!strips || stripsFor !== key){
+    stripsFor = key;
+    const nc = 8, nf = 18, hz = V.hz, cs = steps([[0, col('earth.peach', 'light')], [1, col('sky.sun')]], nc), fs = steps([[0, col('sky.sun')], [0.3, col('earth.path')], [1, col('earth.path', 'shade')]], nf);
+    strips = { ceil: cs.map((c0, i) => ({ c: c0, y: i * hz / nc, h: hz / nc + 1 })), floor: fs.map((c0, i) => ({ c: c0, y: hz + i * (H - hz) / nf, h: (H - hz) / nf + 1 })) };
+  }
+  for (const s0 of strips.ceil){ c.fillStyle = s0.c; c.fillRect(0, s0.y, W, s0.h); }
+  for (const s0 of strips.floor){ c.fillStyle = s0.c; c.fillRect(0, s0.y, W, s0.h); }
+  /* the far end's glow: a few faint discs of light, so no edge shows */
+  for (let i = 0; i < 3; i++){ const r = 0.06 - i * 0.017; c.globalAlpha = 0.22; c.fillStyle = col(i < 2 ? 'sky.sun' : 'earth.snow'); c.beginPath(); c.ellipse(W / 2, V.hz, W * r, W * r * 1.9, 0, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+}
+
+/* ---------- the floor: big tiles that sweep past, the lamps' reflections ---------- */
 const glowTex = () => sprite('td-glow', 128, 64, (g) => {
   const gr = g.createRadialGradient(64, 32, 0, 64, 32, 62);
   gr.addColorStop(0, alp('earth.snow', 0.9)); gr.addColorStop(0.4, alp('sky.sun', 0.45)); gr.addColorStop(1, alp('sky.sun', 0));
   g.fillStyle = gr; g.save(); g.scale(1, 0.5); g.fillRect(0, 0, 128, 128); g.restore();
 });
-
-/* the floor's base and the bright far end: strips of flat colour, behind everything (the walls cover the sides, so a strip is only as wide as the floor is there).
-   The gradients are cooked once into colour lists, and each strip's width found once per window size. */
-let strips = null, stripsFor = '';
-function drawGround(c, W, H){
-  const vy = P(0, FAR, W, H).y;
-  const key = W + 'x' + H;
-  if (!strips || stripsFor !== key){
-    stripsFor = key;
-    const nc = 8, nf = 22, cs = steps([[0, col('earth.peach', 'light')], [1, col('sky.sun')]], nc), fs = steps([[0, col('sky.sun')], [0.28, col('earth.path')], [1, col('earth.path', 'shade')]], nf);
-    /* where the shelves' toes are at a height on the screen: the rel whose floor line is there (a bisection; the line is monotonic) */
-    const toe = (y) => { let lo = NEAR - 0.4, hi = FAR; for (let i = 0; i < 28; i++){ const m = (lo + hi) / 2; if (P(WALL, m, W, H).y > y) lo = m; else hi = m; } return P(-WALL, (lo + hi) / 2, W, H).x; };
-    strips = { ceil: cs.map((c0, i) => ({ c: c0, y: i * vy / nc, h: vy / nc + 1 })),
-      floor: fs.map((c0, i) => { const y = vy + i * (H - vy) / nf, h = (H - vy) / nf + 1, x = Math.max(0, toe(y + h)) - 2; return { c: c0, y, h, x, w: W - 2 * x }; }) };
-    /* (the shelves are tall and wide up close: the top strips, above the floor, are only the central window between the shelf tops) */
-    strips.ceil.forEach(s0 => { s0.x = W * 0.3; s0.w = W * 0.4; });
-  }
-  for (const s0 of strips.ceil){ c.fillStyle = s0.c; c.fillRect(s0.x, s0.y, s0.w, s0.h); }
-  for (const s0 of strips.floor){ c.fillStyle = s0.c; c.fillRect(s0.x, s0.y, s0.w, s0.h); }
-  /* the far end's glow: many faint discs of light, so no edge shows */
-  for (let i = 0; i < 4; i++){ const r = 0.085 - i * 0.018; c.globalAlpha = 0.2; c.fillStyle = col(i < 2 ? 'sky.sun' : 'earth.snow'); c.beginPath(); c.ellipse(W / 2, vy, W * r, W * r * 1.5, 0, 0, TAU); c.fill(); }
-  c.globalAlpha = 1;
-}
-
-/* the dark tiles' colour at a height on the floor (0 far, 1 near): the floor's own gradient, darkened toward the grout */
-const dark = (t) => { const i = Math.min(strips.floor.length - 1, Math.floor(t * strips.floor.length)); return between(strips.floor[i].c, col('earth.sand'), 0.38); };
-function drawFloor(c, W, H, z, at = () => {}){
-  const rows = Math.ceil((FAR - NEAR) / TILE) + 1, first = Math.floor((NEAR + z) / TILE);
-  /* every other tile darker, in a checker: the dark ones only, a row at a time in the colour that row's floor is (the floor goes brighter with distance) */
+const GAPCOLS = 9;                                              /* a gap's floor goes on this many tiles to each side (what the picture can show) */
+function drawFloor(c, W, H, z, segs, at){
+  const hz = V.hz, rows = Math.ceil((FAR - NEARF) / TILE) + 1, first = Math.floor((NEARF + z) / TILE);
+  /* every other tile darker, a row at a time in the colour that row's floor is (the floor goes brighter with distance) */
+  const dark = (y) => { const t = Math.min(1, Math.max(0, (y - hz) / (H - hz))), i = Math.min(strips.floor.length - 1, Math.floor(t * strips.floor.length)); return between(strips.floor[i].c, col('earth.sand'), 0.4); };
   for (let r = first; r < first + rows; r++){
-    const a = Math.max(NEAR, r * TILE - z), b = Math.min(FAR, (r + 1) * TILE - z);
+    const a = Math.max(NEARF, r * TILE - z), b = Math.min(FAR, (r + 1) * TILE - z);
     if (b <= a) continue;
-    const y = P(0, (a + b) / 2, W, H).y, vy = P(0, FAR, W, H).y, t = Math.min(1, Math.max(0, (y - vy) / (H - vy)));
-    c.fillStyle = dark(t);
-    c.beginPath();
-    for (let cl = 0; cl < COLS; cl++){
+    const ka = kz(a), kb = kz(b), ya = sy(0, ka), yb = sy(0, kb);
+    if (ya - yb < 0.6) continue;                                 /* (too thin to see) */
+    const half = inGap(segs, z + (a + b) / 2) ? GAPCOLS : 2;
+    c.fillStyle = dark((ya + yb) / 2); c.beginPath();
+    for (let cl = -half; cl < half; cl++){
       if ((r + cl) & 1) continue;
-      const l = -WALL + 2 * WALL * cl / COLS, rt = -WALL + 2 * WALL * (cl + 1) / COLS;
-      const p0 = P(l, a, W, H), p1 = P(rt, a, W, H), p2 = P(rt, b, W, H), p3 = P(l, b, W, H);
-      c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.lineTo(p3.x, p3.y); c.closePath();
+      const l = cl * TILE, rt = l + TILE;
+      c.moveTo(sx(l, ka), ya); c.lineTo(sx(rt, ka), ya); c.lineTo(sx(rt, kb), yb); c.lineTo(sx(l, kb), yb); c.closePath();
     }
     c.fill();
   }
   at('floor tiles');
-  /* the joints: across (they slide) and along (they do not), one path */
-  c.strokeStyle = alp('earth.sand', 0.9); c.lineWidth = Math.max(1.5, H * 0.003);
-  c.beginPath();
+  /* the joints: across (they sweep) and along (they do not), one path */
+  c.strokeStyle = alp('earth.sand', 0.9); c.lineWidth = Math.max(1.5, H * 0.003); c.beginPath();
   for (let r = first; r < first + rows; r++){
-    const a = r * TILE - z; if (a < NEAR || a > FAR) continue;
-    const l = P(-WALL, a, W, H), rt = P(WALL, a, W, H); c.moveTo(l.x, l.y); c.lineTo(rt.x, rt.y);
+    const a = r * TILE - z; if (a < NEARF || a > FAR) continue;
+    const k = kz(a), half = (inGap(segs, z + a) ? GAPCOLS : 2) * TILE, y = sy(0, k);
+    c.moveTo(sx(-half, k), y); c.lineTo(sx(half, k), y);
   }
-  for (let i = 0; i <= COLS; i++){ const lane = -WALL + 2 * WALL * i / COLS, a = P(lane, NEAR, W, H), b = P(lane, FAR, W, H); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); }
+  const k0 = kz(NEARF), k1 = kz(FAR);
+  for (let i = -2; i <= 2; i++){ c.moveTo(sx(i * TILE, k0), sy(0, k0)); c.lineTo(sx(i * TILE, k1), sy(0, k1)); }
+  for (const g of segs) if (g.kind === 'gap'){
+    const Za = Math.max(NEARF, g.a0 - z), Zb = Math.min(FAR, g.a1 - z); if (Zb <= Za) continue;
+    const ka = kz(Za), kb = kz(Zb);
+    for (let i = 3; i <= GAPCOLS; i++) for (const s of [-1, 1]){ c.moveTo(sx(s * i * TILE, ka), sy(0, ka)); c.lineTo(sx(s * i * TILE, kb), sy(0, kb)); }
+  }
   c.stroke();
   at('floor joints');
-  /* the shine: two long streaks where the lamps show in the floor (flat, see-through), and the shelves' shade along both walls */
-  c.fillStyle = col('earth.snow'); c.globalAlpha = 0.24;
-  c.beginPath();
-  for (const lane of [-0.55, 0.55]) for (const wd of [0.11]){
-    const a = P(lane - wd, -0.1, W, H), b = P(lane + wd, -0.1, W, H), c0 = P(lane - wd * 0.3, FAR, W, H), d0 = P(lane + wd * 0.3, FAR, W, H);
-    c.moveTo(a.x, a.y); c.lineTo(c0.x, c0.y); c.lineTo(d0.x, d0.y); c.lineTo(b.x, b.y); c.closePath();
-  }
-  c.fill();
-  c.fillStyle = col('shade.shadow'); c.globalAlpha = 0.13;
-  c.beginPath();
-  for (const side of [-1, 1]) for (const wd of [0.14]){
-    const a = P(side * WALL, NEAR, W, H), b = P(side * WALL, FAR, W, H), a2 = P(side * (WALL - wd), NEAR, W, H), b2 = P(side * (WALL - wd), FAR, W, H);
-    c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(b2.x, b2.y); c.lineTo(a2.x, a2.y); c.closePath();
+  /* the shelves' soft shade along the walls' feet, over the runs only */
+  c.fillStyle = col('shade.shadow'); c.globalAlpha = 0.13; c.beginPath();
+  for (const g of segs) if (g.kind === 'run'){
+    const Za = Math.max(NEARF, g.a0 - z), Zb = Math.min(FAR, g.a1 - z); if (Zb <= Za) continue;
+    const ka = kz(Za), kb = kz(Zb);
+    for (const s of [-1, 1]){ c.moveTo(sx(s * WALL, ka), sy(0, ka)); c.lineTo(sx(s * WALL, kb), sy(0, kb)); c.lineTo(sx(s * (WALL - 1.1), kb), sy(0, kb)); c.lineTo(sx(s * (WALL - 1.1), ka), sy(0, ka)); c.closePath(); }
   }
   c.fill(); c.globalAlpha = 1;
-  at('floor shine+shade');
-  /* the lamps' reflections: a glow in each lane's middle, one every LAMP */
+  at('floor shade');
+  /* the lamps' reflections: a glow on the floor in each half of the aisle, one every 16 RH */
   const gl = glowTex(); if (!gl) return;
-  const k0 = Math.floor((-0.1 + z) / AISLE.LAMP);
-  for (let k = k0; k * AISLE.LAMP - z < FAR; k++){
-    const rel = k * AISLE.LAMP - z; if (rel < -0.1 || rel > 0.8) continue;        /* (the far ones are lost in the haze) */
-    for (const lane of [-0.55, 0.55]){
-      const p = P(lane, rel, W, H), w = W * 0.24 * p.k, h = w * 0.36;
-      c.globalAlpha = Math.min(1, (FAR - rel) * 2.4); c.drawImage(gl, p.x - w / 2, p.y - h / 2, w, h);
+  const LAMP = 16, kk = Math.floor((NEARF + z) / LAMP);
+  for (let q = kk; q * LAMP - z < 120; q++){
+    const Z = q * LAMP - z; if (Z < NEARF) continue;
+    const k = kz(Z), g = segs.find(s => s.kind === 'gap' && z + Z >= s.a0 && z + Z < s.a1); if (g) continue;
+    for (const X of [-3.2, 3.2]){
+      const w = 6.4 * V.rp * k, h = Math.max(2, depthPx(3.2, k));
+      c.globalAlpha = Math.min(1, (120 - Z) / 50 * 0.8); c.drawImage(gl, sx(X, k) - w / 2, sy(0, k) - h / 2, w, h);
     }
   }
   c.globalAlpha = 1;
 }
 
-/* ---------- the whole aisle ----------
-   z: how far along it they are (depth units, grows as they run); the floor and the goods slide with it. Everything but the people and the things on the floor. */
-export function drawAisle(c, W, H, z, probe = null){
-  const at = probe || (() => {});          /* (probe(name) after each stage: the bench times them) */
-  drawGround(c, W, H); at('ground');
-  drawFloor(c, W, H, z, at); at('floor glows');
-  /* the shelves: panel, then the goods (bases, shade on them, labels), the posts, the boards over all, the haze */
-  wallGoods(W, H, -1, z); wallGoods(W, H, 1, z); at('goods layout');
-  PANEL.flush(c); at('panel'); BASE.flush(c); at('bases'); SHADE.flush(c); LABEL.flush(c); POST.flush(c); at('shade, labels, posts');
-  wallBands(c, W, H); at('boards');
-  wallHaze(c, W, H); at('haze');
-  /* the lamp bars along the ceiling: warm strips between the shelf tops (only the far ones show) */
-  c.fillStyle = col('earth.snow');
-  for (let k = Math.floor((0.3 + z) / AISLE.LAMP); k * AISLE.LAMP - z < FAR; k++){
-    const rel = k * AISLE.LAMP - z; if (rel < 0.3) continue;
-    const p = P(0, rel, W, H), top = p.y - SHELF_H * H * p.k, w = W * 0.1 * p.k, h = Math.max(2, H * 0.014 * p.k);
-    c.globalAlpha = Math.min(1, (FAR - rel) * 3); c.fillRect(p.x - w / 2, top - h * 2, w, h);
+/* ---------- end caps: the face of the first shelf unit after a gap, to each side, and the next aisles' beyond ---------- */
+/* a flat rectangle at depth Z, from X0 to X1, Y0 to Y1 (what faces the camera has a constant depth, so it is a plain rectangle on the screen) */
+const rect = (c, X0, X1, Y0, Y1, k, fill) => { const x0 = sx(Math.min(X0, X1), k), x1 = sx(Math.max(X0, X1), k), y0 = sy(Y1, k), y1 = sy(Y0, k); c.fillStyle = fill; c.fillRect(x0, y0, x1 - x0, y1 - y0); };
+/* a cartoon face on a screen rectangle: two eyes with pupils, a wide smile */
+function faceOn(c, x, y, w, h){
+  if (w < 14) return;
+  const er = w * 0.13, ey = y + h * 0.36;
+  for (const d of [-1, 1]){ c.fillStyle = col('earth.snow'); c.beginPath(); c.arc(x + w / 2 + d * w * 0.2, ey, er, 0, TAU); c.fill(); c.fillStyle = ink(); c.beginPath(); c.arc(x + w / 2 + d * w * 0.2 + d * er * 0.1, ey + er * 0.1, er * 0.5, 0, TAU); c.fill(); }
+  c.beginPath(); c.moveTo(x + w * 0.3, y + h * 0.58); c.quadraticCurveTo(x + w / 2, y + h * 0.82, x + w * 0.7, y + h * 0.58); c.closePath(); c.fillStyle = ink(); c.fill();
+}
+/* the end cap's face: sand panel, boards with cream rails, three goods a tier (some with faces) */
+function endCapFace(c, side, Z, X0, seed){
+  if (Z < NEARW - 0.5) return;
+  const k = kz(Z), xi = X0 * side, xo = (X0 + CAP) * side;
+  rect(c, xi, xo, 0, SHELF_H, k, col('earth.sand'));
+  rect(c, xi + side * CAP * 0.88, xo, 0, SHELF_H, k, col('earth.sand', 'shade'));
+  const rnd = dice(seed);
+  const xl = Math.min(sx(xi, k), sx(xo, k)), wpx = Math.abs(sx(xo, k) - sx(xi, k));
+  for (let t = 0; t < TIERS; t++){
+    const B = BOARDS[t];
+    for (let i = 0; i < 3; i++){
+      const w = CAP / 3.5, X = X0 + 0.25 + i * (CAP - 0.3) / 3, h = 1.9 + rnd() * 1.0, name = GOODS[(rnd() * GOODS.length) | 0];
+      const x0 = sx((X) * side, k), x1 = sx((X + w) * side, k), y0 = sy(B + h, k), y1 = sy(B, k), xa = Math.min(x0, x1), ww = Math.abs(x1 - x0);
+      c.fillStyle = col(name); c.fillRect(xa, y0, ww, y1 - y0);
+      c.fillStyle = col(name, 'shade'); c.fillRect(xa + ww * 0.78, y0, ww * 0.22, y1 - y0);
+      if (rnd() < 0.45) faceOn(c, xa, y0 + (y1 - y0) * 0.1, ww, (y1 - y0) * 0.8); else { c.fillStyle = col(GOODS[(rnd() * GOODS.length) | 0], 'light'); c.fillRect(xa + ww * 0.14, y0 + (y1 - y0) * 0.35, ww * 0.6, (y1 - y0) * 0.25); }
+    }
+    rect(c, xi, xo, B - PRICE_RAIL, B, k, col('earth.snow'));
   }
-  c.globalAlpha = 1; at('lamps');
+  rect(c, xi, xo, 0, BOARDS[0] - PRICE_RAIL, k, col('sea.sunlit'));
+  void xl; void wpx;
+}
+/* a fruit pyramid on the floor: rows of giant fruit, the top row first (the lower rows sit in front of it) */
+function pyramid(c, X, Z, layers, r, names){
+  if (Z < NEARF) return;
+  const k = kz(Z), pr = r * V.rp * k;
+  for (let L = layers - 1; L >= 0; L--){
+    const count = layers - L;
+    for (let i = 0; i < count; i++){
+      const px = sx(X + (i - (count - 1) / 2) * r * 2.05, k), py = sy(r + L * r * 1.72, k), nm = names[(i + L) % names.length];
+      c.fillStyle = shadowTone(0.14); if (L === 0){ c.beginPath(); c.ellipse(px + pr * 0.1, sy(0, k), pr * 0.95, depthPx(r * 0.7, k), 0, 0, TAU); c.fill(); }
+      c.fillStyle = col(nm); c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+      c.fillStyle = col(nm, 'shade'); c.beginPath(); c.arc(px, py, pr, -0.9, 1.9); c.arc(px - pr * 0.3, py - pr * 0.1, pr * 0.95, 1.9, -0.9, true); c.fill();
+      c.fillStyle = col(nm, 'light'); c.globalAlpha = 0.8; c.beginPath(); c.ellipse(px - pr * 0.38, py - pr * 0.4, pr * 0.22, pr * 0.14, -0.6, 0, TAU); c.fill(); c.globalAlpha = 1;
+    }
+  }
+}
+/* a box standing or lying in the world: its front (toward the camera) and, if it is off to one side, the side that faces the middle. Z0..Z1 depth, X0..X1, Y0..Y1. */
+function box(c, X0, X1, Z0, Z1, Y0, Y1, base, face = false){
+  const k0 = kz(Z0), k1 = kz(Z1), inner = X0 + X1 > 0 ? Math.min(X0, X1) : Math.max(X0, X1);       /* the side nearer the middle */
+  if (Z0 < NEARF) return;
+  /* the side that faces the middle (a quad: nearer end bigger) */
+  c.beginPath(); c.moveTo(sx(inner, k0), sy(Y0, k0)); c.lineTo(sx(inner, k1), sy(Y0, k1)); c.lineTo(sx(inner, k1), sy(Y1, k1)); c.lineTo(sx(inner, k0), sy(Y1, k0)); c.closePath();
+  c.fillStyle = col(base, 'shade'); c.fill();
+  /* the front */
+  const x0 = sx(X0, k0), x1 = sx(X1, k0), y1 = sy(Y1, k0), y0 = sy(Y0, k0), xa = Math.min(x0, x1), ww = Math.abs(x1 - x0);
+  c.fillStyle = col(base); c.fillRect(xa, y1, ww, y0 - y1);
+  c.fillStyle = col(base, 'light'); c.globalAlpha = 0.5; c.fillRect(xa + ww * 0.06, y1 + (y0 - y1) * 0.05, ww * 0.1, (y0 - y1) * 0.9); c.globalAlpha = 1;
+  if (face) faceOn(c, xa, y1 + (y0 - y1) * 0.08, ww, (y0 - y1) * 0.84);
 }
 
-/* ---------- things on the floor ---------- */
+/* ---------- giant things at the sides of a run ---------- */
+/* an affine map of a unit drawing (100 x 100, y down) onto a quad's top-left, top-right and bottom-left corners (close enough over a small piece of a plane) */
+function onPlane(c, p0, p1, p2, fn){
+  c.save(); c.transform((p1[0] - p0[0]) / 100, (p1[1] - p0[1]) / 100, (p2[0] - p0[0]) / 100, (p2[1] - p0[1]) / 100, p0[0], p0[1]); fn(c); c.restore();
+}
+const P3 = (X, Y, Z) => { const k = kz(Z); return [sx(X, k), sy(Y, k)]; };
+/* a giant price tag that has fallen and leans on the shelf's foot: a slab with a hole and a string, the number on it. The face turned toward the middle of the aisle. */
+function fallenTag(c, side, Z0, text){
+  const L = 4.6, Hh = 2.6, Xb = side * (WALL - 1.9), Xt = side * (WALL - 0.3);
+  if (Z0 < NEARF) return;
+  const a = P3(Xb, 0, Z0), b = P3(Xb, 0, Z0 + L), t0 = P3(Xt, Hh, Z0), t1 = P3(Xt, Hh, Z0 + L);
+  c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(t1[0], t1[1]); c.lineTo(t0[0], t0[1]); c.closePath();
+  c.fillStyle = col('earth.snow'); c.fill();
+  /* the text and the hole, on the slab (left end first, so it reads left to right) */
+  const left = a[0] < b[0] ? 0 : 1, p0 = left ? [t1, b, t0, a] : [t0, a, t1, b];
+  onPlane(c, p0[0], p0[2], p0[1], (g) => {
+    g.fillStyle = col('touch.cherry'); g.fillRect(0, 0, 100, 22);
+    g.fillStyle = col('earth.snow'); g.beginPath(); g.arc(14, 11, 5, 0, TAU); g.fill();
+    g.fillStyle = ink(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 54px Fredoka, sans-serif'; g.fillText(text, 54, 62);
+    g.fillStyle = col('touch.cherry'); g.fillRect(8, 86, 84, 6);
+  });
+  c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(t1[0], t1[1]); c.lineTo(t0[0], t0[1]); c.closePath();
+  c.strokeStyle = col('earth.sand'); c.lineWidth = Math.max(1.5, V.H * 0.003); c.lineJoin = 'round'; c.stroke();
+  /* its string, trailing on the floor */
+  c.strokeStyle = col('shade.mid'); c.lineWidth = Math.max(2, V.H * 0.004); c.lineCap = 'round'; c.beginPath(); c.moveTo(t0[0], t0[1] - 4); const s0 = P3(Xt - side * 1.2, 0.05, Z0 - 0.8), s1 = P3(Xt - side * 2.8, 0, Z0 - 1.6); c.quadraticCurveTo(s0[0], s0[1], s1[0], s1[1]); c.stroke();
+}
+/* a cereal box that fell over and lies along the shelf like a wall: its long side has a big cartoon face, its end is open with the flaps and a spill of O's */
+function fallenBox(c, side, Z0, seed){
+  const L = 9, Hh = 3.3, X0 = side * (WALL - 0.3), X1 = side * (WALL - 3.6), base = seed ? 'touch.sunflower' : 'touch.tangerine';
+  if (Z0 < NEARF) return;
+  /* (a box on a shelf side: the long side faces the middle; the near end faces us) */
+  const nm = seed ? 'earth.peach' : 'sea.coral';
+  void base;
+  box(c, X0, X1, Z0, Z0 + L, 0, Hh, nm, false);
+  const inner = side * (WALL - 3.6), mid = Z0 + L * 0.5, a = P3(inner, Hh * 0.92, mid - 2.6), b = P3(inner, Hh * 0.92, mid + 2.6), d = P3(inner, Hh * 0.08, mid - 2.6);
+  const l = a[0] < b[0];
+  onPlane(c, l ? a : b, l ? b : a, l ? d : P3(inner, Hh * 0.08, mid + 2.6), (g) => {
+    g.fillStyle = col('earth.snow'); g.beginPath(); g.roundRect(0, 0, 100, 100, 14); g.fill();
+    for (const e of [30, 70]){ g.fillStyle = col('sea.sunlit', 'light'); g.beginPath(); g.ellipse(e, 36, 11, 15, 0, 0, TAU); g.fill(); g.fillStyle = ink(); g.beginPath(); g.ellipse(e + 1, 38, 6, 9, 0, 0, TAU); g.fill(); }
+    g.beginPath(); g.moveTo(22, 62); g.quadraticCurveTo(50, 100, 78, 62); g.closePath(); g.fillStyle = ink(); g.fill();
+    g.fillStyle = col('touch.cherry'); g.beginPath(); g.ellipse(50, 80, 10, 5, 0, 0, TAU); g.fill();
+  });
+  /* the O's that spilled out of the open end, in front of it */
+  const k = kz(Z0), cols = ['touch.sunflower', 'touch.tangerine', 'touch.cherry'];
+  for (let i = 0; i < 9; i++){
+    const px = sx(side * (WALL - 2.0 - (i % 3) * 0.9), k), py = sy(0.28, k) - ((i * 7) % 3) * 0.1 * V.rp * k, r = 0.34 * V.rp * k;
+    c.fillStyle = col(cols[i % 3]); c.beginPath(); c.ellipse(px, py, r, r * 0.8, 0, 0, TAU); c.ellipse(px, py, r * 0.42, r * 0.33, 0, 0, TAU, true); c.fill('evenodd');
+  }
+}
+/* what stands at a gap's far end: an end cap each side, fruit pyramid in front of one, a tower of cereal boxes in front of the other, and the next aisles' end caps beyond */
+function gapEnds(c, g, nextRun, z){
+  const Z = nextRun.a0 - z;
+  for (const side of [-1, 1]) endCapFace(c, side, Z, WALL, nextRun.key * 7 + (side > 0 ? 3 : 0));
+  for (const side of [-1, 1]) endCapFace(c, side, Z, WALL + CAP + 8, nextRun.key * 13 + 5 + (side > 0 ? 1 : 0));
+  /* (the next aisle between: just its floor and the warm light; no drawing) */
+  const flip = (g.key % 2) ? -1 : 1;
+  pyramid(c, -flip * (WALL + 2.6), Z - 1.7, 5, 0.85, ['sea.coral', 'meadow.soft', 'autumn.amber']);
+  const tx = flip * (WALL + 2.2), zz = Z - 2.2;
+  box(c, tx - 1.3, tx + 1.3, zz, zz + 2.6, 0, 2.6, 'sky.high', false);
+  box(c, tx - 1.3, tx + 1.3, zz, zz + 2.6, 2.6, 5.2, 'dusk.rose', false);
+  box(c, tx - 1.3, tx + 1.3, zz, zz + 2.6, 5.2, 7.8, 'autumn.straw', true);
+}
+
+/* ---------- the whole aisle ----------
+   z: how far along it they are (RH, grows as they run); the floor and the goods slide with it. Everything but the people and the things on the floor. */
+export function drawAisle(c, W, H, z, lay = LAYOUT, probe = null){
+  const at = probe || (() => {});          /* (probe(name) after each stage: the bench times them) */
+  view(W, H);
+  drawGround(c, W, H); at('ground');
+  const segs = segmentsIn(lay, z - 4, z + FAR + 2);
+  drawFloor(c, W, H, z, segs, at); at('floor glows');
+  /* what stands in the gaps (an end cap's face is behind the shelves that run up to the gap, so it is drawn first) */
+  for (const g of segs) if (g.kind === 'gap'){ const nx = segs.find(s => s.kind === 'run' && s.a0 === g.a1); if (nx && nx.a0 - z > NEARF && nx.a0 - z < FAR) gapEnds(c, g, nx, z); }
+  at('end caps');
+  /* the shelves: panel, then the goods (bases, shade on them, labels, faces), the posts, the rails and plinth over all, the haze */
+  for (const g of segs) if (g.kind === 'run'){ runGoods(-1, g, z); runGoods(1, g, z); }
+  at('goods layout');
+  PANEL.flush(c); at('panel'); BASE.flush(c); at('bases'); SHADE.flush(c); LABEL.flush(c); FACE.flush(c); POST.flush(c); at('shade, labels, posts');
+  for (const g of segs) if (g.kind === 'run'){ runBands(-1, g, z); runBands(1, g, z); }
+  BAND.flush(c); at('boards');
+  hazeOn(c, segs, z); at('haze');
+  /* the giant things at the sides of a run */
+  for (const g of segs) if (g.kind === 'run' && g.props) for (const p of g.props){
+    const Z = g.a0 + p.at - z; if (Z < NEARF - 10 || Z > 90) continue;
+    if (p.k === 'tag') fallenTag(c, p.side, Z, p.text || '2 for 5'); else fallenBox(c, p.side, Z, g.key % 2);
+  }
+  at('giants');
+}
+
+/* ---------- things on the floor (lane: -1..1 across, rel: RH ahead of the runners) ---------- */
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 /* one flat shape in the house way: the base, a shade down the right, a soft highlight down the left */
 function flat(c, x, y, w, h, r, base){
@@ -311,133 +463,149 @@ function flat(c, x, y, w, h, r, base){
   c.fillStyle = col(base, 'light'); c.globalAlpha = 0.55; c.fillRect(x + w * 0.1, y + h * 0.06, w * 0.12, h * 0.88); c.globalAlpha = 1;
   c.restore();
 }
-/* a little pictogram on a label (a dot, a star, a wave ...) in colour `fill` */
-function mark(c, kind, x, y, s, fill){
-  c.fillStyle = fill; c.strokeStyle = fill; c.lineWidth = s * 0.16; c.lineJoin = c.lineCap = 'round';
-  c.beginPath();
-  if (kind === 'dot') c.arc(x, y, s * 0.5, 0, TAU);
-  else if (kind === 'star'){ for (let i = 0; i < 10; i++){ const r = i % 2 ? s * 0.25 : s * 0.62, a = -Math.PI / 2 + i * Math.PI / 5; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); }
-  else { c.moveTo(x - s * 0.6, y); c.quadraticCurveTo(x - s * 0.3, y - s * 0.5, x, y); c.quadraticCurveTo(x + s * 0.3, y + s * 0.5, x + s * 0.6, y); c.stroke(); return; }
-  c.fill();
-}
-const place = (lane, rel, W, H) => P(lane, rel, W, H);
 const shadow = (c, x, y, rx, ry, a = 0.22) => { c.fillStyle = shadowTone(a); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
 /* a thin ink edge on what the player plays with */
 const edge = (c, w) => { c.strokeStyle = ink(); c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); };
+const ORANGE_R = 0.6;
 
-/* an orange, rolling: spin is its turn (radians) */
+/* an orange, rolling: spin is its turn (radians). It is 1.2 RH across: bigger than a runner. */
 export function drawOrange(c, W, H, lane, rel, spin = 0){
-  const p = place(lane, rel, W, H), r = H * 0.075 * p.k, y = p.y - r;
-  shadow(c, p.x + r * 0.12, p.y, r * 0.95, r * 0.22);
+  view(W, H);
+  const k = kz(rel), px = sx(lane * LANE, k), r = ORANGE_R * V.rp * k, py = sy(ORANGE_R, k);
+  shadow(c, px + r * 0.12, sy(0, k), r * 0.95, Math.max(2, depthPx(0.4, k)));
   /* three short marks above it: it is coming this way */
   c.strokeStyle = col('earth.snow'); c.lineWidth = Math.max(2, r * 0.09); c.lineCap = 'round'; c.globalAlpha = 0.85;
-  c.beginPath(); for (const d of [-0.55, 0, 0.55]){ c.moveTo(p.x + d * r, y - r * 1.35 - Math.abs(d) * r * 0.2); c.lineTo(p.x + d * r, y - r * 1.95 - Math.abs(d) * r * 0.2); } c.stroke(); c.globalAlpha = 1;
-  c.save(); c.translate(p.x, y); c.rotate(spin);
+  c.beginPath(); for (const d of [-0.55, 0, 0.55]){ c.moveTo(px + d * r, py - r * 1.35 - Math.abs(d) * r * 0.2); c.lineTo(px + d * r, py - r * 1.95 - Math.abs(d) * r * 0.2); } c.stroke(); c.globalAlpha = 1;
+  c.save(); c.translate(px, py); c.rotate(spin);
   c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = col('touch.tangerine'); c.fill();
   c.save(); c.clip(); c.fillStyle = col('touch.tangerine', 'shade'); c.beginPath(); c.arc(-r * 0.32, -r * 0.12, r * 1.05, -0.9, 1.2); c.arc(0, 0, r * 1.02, 1.2, -0.9, true); c.fill();
   /* the pores: a few dots, so you can see it turn */
-  c.fillStyle = col('touch.tangerine', 'shade'); for (let i = 0; i < 5; i++){ const a = i * 1.9, d = r * (0.3 + 0.13 * i % 0.4); c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.045, 0, TAU); c.fill(); }
+  c.fillStyle = col('touch.tangerine', 'shade'); for (let i = 0; i < 6; i++){ const a = i * 1.9, d = r * (0.3 + 0.13 * i % 0.4); c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.045, 0, TAU); c.fill(); }
   c.restore();
   c.fillStyle = col('touch.tangerine', 'light'); c.globalAlpha = 0.8; c.beginPath(); c.ellipse(-r * 0.4, -r * 0.42, r * 0.22, r * 0.14, -0.6, 0, TAU); c.fill(); c.globalAlpha = 1;
-  /* the little leaf and stalk */
+  /* the little leaf */
   c.fillStyle = col('meadow.fresh'); c.beginPath(); c.ellipse(r * 0.18, -r * 0.98, r * 0.3, r * 0.13, -0.5, 0, TAU); c.fill();
-  c.beginPath(); c.arc(0, 0, r, 0, TAU); edge(c, Math.max(2, r * 0.07));
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); edge(c, Math.max(2, r * 0.05));
   c.restore();
 }
 
-/* spilled cereal: a toppled box and O's all over the floor, flat in perspective */
+/* spilled cereal: a toppled box and O's all over the floor, flat in perspective (about 4.4 RH wide) */
 export function drawCereal(c, W, H, lane, rel){
-  const p = place(lane, rel, W, H), w = W * 0.2 * p.k, h = w * 0.3;
-  /* the O's lying flat (ellipses with a hole), the brightest colours */
-  const cols = ['touch.sunflower', 'touch.tangerine', 'touch.cherry', 'touch.bubblegum'];
+  view(W, H);
+  const k = kz(rel), X = lane * LANE, cols = ['touch.sunflower', 'touch.tangerine', 'touch.cherry', 'touch.bubblegum'];
   for (let i = 0; i < 26; i++){
-    const a = i * 2.399, d = Math.sqrt((i + 0.5) / 26), ox = Math.cos(a) * d * w * 0.95, oy = Math.sin(a) * d * h * 0.9, s = w * (0.034 + 0.01 * (i % 3));
-    c.fillStyle = col(cols[i % 4]); c.beginPath(); c.ellipse(p.x + ox, p.y + oy, s, s * 0.45, 0, 0, TAU);
-    c.ellipse(p.x + ox, p.y + oy, s * 0.42, s * 0.18, 0, 0, TAU, true); c.fill('evenodd');
+    const a = i * 2.399, d = Math.sqrt((i + 0.5) / 26), ox = Math.cos(a) * d * 2.1, oz = Math.sin(a) * d * 1.2, kk = kz(rel + oz), s = (0.2 + 0.05 * (i % 3)) * V.rp * kk;
+    const px = sx(X + ox, kk), py = sy(0, kk);
+    c.fillStyle = col(cols[i % 4]); c.beginPath(); c.ellipse(px, py, s, Math.max(1.5, s * 0.45), 0, 0, TAU);
+    c.ellipse(px, py, s * 0.42, Math.max(0.6, s * 0.18), 0, 0, TAU, true); c.fill('evenodd');
   }
   /* the box on its side behind them */
-  const bx = p.x - w * 0.15, by = p.y - h * 0.5;
-  c.fillStyle = shadowTone(0.2); c.beginPath(); c.ellipse(bx + w * 0.02, by + h * 0.55, w * 0.34, h * 0.2, 0, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(bx - w * 0.3, by); c.lineTo(bx + w * 0.3, by - h * 0.18); c.lineTo(bx + w * 0.36, by + h * 0.34); c.lineTo(bx - w * 0.24, by + h * 0.55); c.closePath();
+  const kb = kz(rel + 1.3), bx = sx(X - 0.5, kb), w = 2.8 * V.rp * kb, h = 1.7 * V.rp * kb, by = sy(1.7, kb);
+  shadow(c, bx + w * 0.04, sy(0, kb), w * 0.5, depthPx(0.9, kb), 0.2);
+  c.beginPath(); c.moveTo(bx - w * 0.5, by); c.lineTo(bx + w * 0.5, by - h * 0.12); c.lineTo(bx + w * 0.55, by + h * 0.95); c.lineTo(bx - w * 0.45, by + h); c.closePath();
   c.fillStyle = col('touch.cherry'); c.fill();
-  c.save(); c.clip(); c.fillStyle = col('touch.cherry', 'shade'); c.fillRect(bx + w * 0.1, by - h * 0.3, w * 0.4, h); c.fillStyle = col('touch.sunflower'); c.fillRect(bx - w * 0.3, by + h * 0.04, w * 0.6, h * 0.16); c.restore();
-  c.beginPath(); c.moveTo(bx - w * 0.3, by); c.lineTo(bx + w * 0.3, by - h * 0.18); c.lineTo(bx + w * 0.36, by + h * 0.34); c.lineTo(bx - w * 0.24, by + h * 0.55); c.closePath(); edge(c, Math.max(2, w * 0.012));
+  c.save(); c.clip(); c.fillStyle = col('touch.cherry', 'shade'); c.fillRect(bx + w * 0.2, by - h * 0.3, w * 0.4, h * 1.5); c.fillStyle = col('touch.sunflower'); c.fillRect(bx - w * 0.5, by + h * 0.35, w, h * 0.22); c.restore();
+  c.beginPath(); c.moveTo(bx - w * 0.5, by); c.lineTo(bx + w * 0.5, by - h * 0.12); c.lineTo(bx + w * 0.55, by + h * 0.95); c.lineTo(bx - w * 0.45, by + h); c.closePath(); edge(c, Math.max(2, w * 0.012));
 }
 
-/* a puddle of spilled milk: flat, shiny, with its carton on its side */
+/* a puddle of spilled milk: flat, shiny, with its carton on its side (about 5 RH across) */
 export function drawMilk(c, W, H, lane, rel){
-  const p = place(lane, rel, W, H), w = W * 0.2 * p.k, h = w * 0.26;
-  const blob = (sx, sy, k) => { c.beginPath(); for (let i = 0; i <= 24; i++){ const a = i / 24 * TAU, r = 1 + 0.14 * Math.sin(a * 3 + 1) + 0.08 * Math.sin(a * 5 + 2); c[i ? 'lineTo' : 'moveTo'](p.x + sx + Math.cos(a) * w * r * k, p.y + sy + Math.sin(a) * h * r * k); } c.closePath(); };
-  blob(0, 0, 1.08); c.fillStyle = col('sky.high', 'light'); c.fill();           /* the wet edge, bluish */
-  blob(0, -h * 0.03, 0.96); c.fillStyle = col('shade.card'); c.fill();
-  c.fillStyle = col('earth.snow'); c.globalAlpha = 0.9; c.beginPath(); c.ellipse(p.x - w * 0.3, p.y - h * 0.3, w * 0.28, h * 0.1, -0.1, 0, TAU); c.fill(); c.globalAlpha = 1;   /* the shine */
-  c.fillStyle = col('sky.high'); c.beginPath(); c.ellipse(p.x + w * 0.35, p.y + h * 0.25, w * 0.2, h * 0.07, 0.1, 0, TAU); c.fill();
+  view(W, H);
+  const X = lane * LANE, blob = (sx0, kScale, dz) => {
+    c.beginPath();
+    for (let i = 0; i <= 24; i++){ const a = i / 24 * TAU, r = (1 + 0.14 * Math.sin(a * 3 + 1) + 0.08 * Math.sin(a * 5 + 2)) * kScale, Z = rel + dz + Math.sin(a) * 1.5 * r, kk = kz(Z); c[i ? 'lineTo' : 'moveTo'](sx(X + sx0 + Math.cos(a) * 2.6 * r, kk), sy(0, kk)); }
+    c.closePath();
+  };
+  blob(0, 1.08, 0); c.fillStyle = col('sky.high', 'light'); c.fill();           /* the wet edge, bluish */
+  blob(0, 0.96, -0.05); c.fillStyle = col('shade.card'); c.fill();
+  const k = kz(rel), px = sx(X, k), py = sy(0, k), w = 2.6 * V.rp * k;
+  c.fillStyle = col('earth.snow'); c.globalAlpha = 0.9; c.beginPath(); c.ellipse(px - w * 0.3, py - depthPx(0.4, k), w * 0.28, Math.max(1.5, depthPx(0.25, k)), -0.1, 0, TAU); c.fill(); c.globalAlpha = 1;   /* the shine */
   /* the carton, tipped over at the puddle's far edge */
-  const cx = p.x + w * 0.55, cy = p.y - h * 0.15, s = w * 0.22;
-  c.save(); c.translate(cx, cy); c.rotate(-0.12);
+  const kc = kz(rel + 1.2), cx = sx(X + 2.5, kc), s = 1.9 * V.rp * kc;
+  c.save(); c.translate(cx, sy(0, kc) - s * 0.35); c.rotate(-0.08);
   flat(c, -s * 0.5, -s * 0.46, s * 1.6, s * 0.92, s * 0.06, 'earth.snow');
   c.fillStyle = col('sky.high'); c.fillRect(-s * 0.5 + s * 0.2, -s * 0.46 + s * 0.2, s * 0.7, s * 0.5);
-  mark(c, 'dot', -s * 0.5 + s * 0.55, -s * 0.46 + s * 0.45, s * 0.3, col('earth.snow'));
-  c.beginPath(); c.moveTo(-s * 0.5 + s * 1.6, -s * 0.46); c.lineTo(-s * 0.5 + s * 1.9, -s * 0.2); c.lineTo(-s * 0.5 + s * 1.9, s * 0.2); c.lineTo(-s * 0.5 + s * 1.6, s * 0.46); c.closePath(); c.fillStyle = col('earth.snow', 'shade'); c.fill();
+  c.beginPath(); c.arc(-s * 0.5 + s * 0.55, -s * 0.46 + s * 0.45, s * 0.14, 0, TAU); c.fillStyle = col('earth.snow'); c.fill();
   c.restore();
 }
 
-/* a shopping cart rolling across (it faces right, its basket well above a runner's head, so you duck under it) */
-export function drawCart(c, W, H, x, rel, t = 0){
-  const p = place(0, rel, W, H), k = p.k, u = H * 0.2 * k;                 /* u: a runner's height there */
-  const w = u * 5.2, left = x - w / 2, base = p.y, wheelR = u * 0.16, gap = u * 0.9, bh = u * 0.8;
-  shadow(c, x, base, w * 0.52, u * 0.12, 0.2);
-  /* the lower tray and the frame's legs */
-  const metal = 'shade.light', dark = 'shade.mid';
-  /* marks behind it (it rolls to the right) */
-  c.strokeStyle = col('earth.snow'); c.lineWidth = Math.max(2, u * 0.05); c.lineCap = 'round'; c.globalAlpha = 0.9;
-  c.beginPath(); for (const [dy, len] of [[0.5, 0.9], [0.95, 1.3], [1.4, 0.8]]){ const yy = base - gap - bh + u * dy; c.moveTo(left - u * 0.3 - len * u, yy); c.lineTo(left - u * 0.3, yy); } c.stroke(); c.globalAlpha = 1;
-  c.fillStyle = col(metal, 'shade'); c.fillRect(left + w * 0.06, base - wheelR * 2.4, w * 0.82, u * 0.1);
-  c.strokeStyle = col(dark); c.lineWidth = u * 0.1; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(left + w * 0.12, base - wheelR * 2); c.lineTo(left + w * 0.1, base - gap); c.moveTo(left + w * 0.84, base - wheelR * 2); c.lineTo(left + w * 0.86, base - gap); c.stroke();
-  /* the basket: a deep wire box, widening to the top; wire as a few lines (the back lighter, the front darker) */
-  const bt = base - gap - bh;
-  c.beginPath(); c.moveTo(left + w * 0.08, base - gap); c.lineTo(left + w * 0.92, base - gap); c.lineTo(left + w * 0.98, bt); c.lineTo(left + w * 0.02, bt); c.closePath();
-  c.fillStyle = col('shade.card'); c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1;
-  c.strokeStyle = col(dark); c.lineWidth = Math.max(2, u * 0.05);
-  c.beginPath();
-  for (let i = 0; i <= 12; i++){ const f = i / 12, x0 = left + w * (0.08 + 0.84 * f), x1 = left + w * (0.02 + 0.96 * f); c.moveTo(x0, base - gap); c.lineTo(x1, bt); }
-  for (let j = 1; j < 4; j++){ const yy = bt + (base - gap - bt) * j / 4, inset = w * 0.06 * (j / 4); c.moveTo(left + w * 0.02 + inset, yy); c.lineTo(left + w * 0.98 - inset, yy); }
-  c.stroke();
-  c.fillStyle = col(metal); c.fillRect(left + w * 0.015, bt - u * 0.07, w * 0.97, u * 0.12);          /* the rim */
-  c.fillStyle = col(metal, 'shade'); c.fillRect(left + w * 0.015, bt + u * 0.03, w * 0.97, u * 0.02);
-  /* the handle, at the back (left), and the groceries riding in it: a loaf, a bottle, a box */
-  c.strokeStyle = col(dark); c.lineWidth = u * 0.1; c.beginPath(); c.moveTo(left + w * 0.04, bt); c.lineTo(left - w * 0.1, bt - u * 0.45); c.lineTo(left - w * 0.1, bt - u * 0.5); c.stroke();
-  flat(c, left + w * 0.2, bt - u * 0.46, u * 0.9, u * 0.5, u * 0.18, 'autumn.straw');
-  flat(c, left + w * 0.5, bt - u * 0.7, u * 0.4, u * 0.74, u * 0.1, 'sea.sunlit');
-  flat(c, left + w * 0.66, bt - u * 0.5, u * 0.62, u * 0.54, u * 0.06, 'dusk.rose');
-  /* the wheels */
-  for (const wx of [0.1, 0.84]){
-    const cx = left + w * wx;
-    c.fillStyle = col('shade.ink'); c.beginPath(); c.arc(cx, base - wheelR, wheelR, 0, TAU); c.fill();
-    c.fillStyle = col(metal); c.beginPath(); c.arc(cx, base - wheelR, wheelR * 0.5, 0, TAU); c.fill();
-    c.strokeStyle = col(dark); c.lineWidth = u * 0.06; c.beginPath(); c.moveTo(cx, base - wheelR * 2); c.lineTo(cx, base - wheelR * 2.4); c.stroke();
-    c.fillStyle = col('earth.snow'); c.fillRect(cx - 1, base - wheelR - wheelR * 0.5 + Math.sin(t * 14) * wheelR * 0.1, 2, wheelR * 0.5);
+/* ---------- the shopping cart ----------
+   Rolls across a gap, from the left to the right, so we see it side-on, its near side a little over our heads. Seen from below: its wire basket and bottom rack
+   pass overhead; the near wheels are as big as a runner. X: where its middle is across the aisle (RH, 0 the middle); rel: how far ahead of the runners (RH); t: the
+   wheels' turn is from X. part: 'far' (the wheels and posts on the far side, the shadow, the rack, the basket: everything that is behind the runners as they pass under)
+   or 'near' (the near wheels and posts, in front of them); 'all' draws both (when the runners are not at it). */
+const CART = { HL: 3.1, HD: 1.5, WR: 0.45, WX: 2.55, WZ: 1.4, RACK: 1.05, BOT: 1.8, TOP: 3.5 };
+export function drawCart(c, W, H, X, rel, t = 0, part = 'all'){
+  view(W, H);
+  const { HL, HD, WR, WX, WZ, RACK, BOT, TOP } = CART, metal = 'shade.light', dark = 'shade.mid', rp = V.rp;
+  const wheel = (wx, Z) => {
+    const k = kz(Z), px = sx(wx, k), py = sy(WR, k), r = WR * rp * k;
+    c.fillStyle = col('shade.ink'); c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
+    c.fillStyle = col(metal); c.beginPath(); c.arc(px, py, r * 0.52, 0, TAU); c.fill();
+    const a = (X + wx) / WR;
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(1.5, r * 0.12); c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 3; i++){ const an = a + i * TAU / 3; c.moveTo(px, py); c.lineTo(px + Math.cos(an) * r * 0.5, py + Math.sin(an) * r * 0.5); } c.stroke();
+    c.fillStyle = col('earth.snow'); c.beginPath(); c.arc(px + Math.cos(a) * r * 0.78, py + Math.sin(a) * r * 0.78, Math.max(1.5, r * 0.08), 0, TAU); c.fill();
+    /* the caster fork above it */
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(2, rp * k * 0.1); c.beginPath(); c.moveTo(px, py - r); c.lineTo(px, sy(RACK, k)); c.stroke();
+  };
+  /* wires of a quad (corners: bottom-left, bottom-right, top-right, top-left on the screen), nu wires one way and nv the other, one path */
+  const wires = (q, nu, nv) => {
+    for (let i = 0; i <= nu; i++){ const f = i / nu; c.moveTo(q[0] + (q[2] - q[0]) * f, q[1] + (q[3] - q[1]) * f); c.lineTo(q[6] + (q[4] - q[6]) * f, q[7] + (q[5] - q[7]) * f); }
+    for (let j = 0; j <= nv; j++){ const f = j / nv; c.moveTo(q[0] + (q[6] - q[0]) * f, q[1] + (q[7] - q[1]) * f); c.lineTo(q[2] + (q[4] - q[2]) * f, q[3] + (q[5] - q[3]) * f); }
+  };
+  const plane = (Y, X0, X1, Z0, Z1) => { const ka = kz(Z0), kb = kz(Z1); return [sx(X0, ka), sy(Y, ka), sx(X1, ka), sy(Y, ka), sx(X1, kb), sy(Y, kb), sx(X0, kb), sy(Y, kb)]; };
+  const poly = (q) => { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); };
+  const zn = rel - WZ, zf = rel + WZ;
+  if (part !== 'near'){
+    /* its shadow on the floor, the far wheels and their forks */
+    const sh = plane(0, X - HL, X + HL, rel - HD, rel + HD); poly(sh); c.fillStyle = shadowTone(0.16); c.fill();
+    wheel(X - WX, zf); wheel(X + WX, zf);
+    /* the bottom rack, seen from below: a grid of wire with its frame */
+    const rack = plane(RACK, X - HL, X + HL, rel - HD, rel + HD);
+    poly(rack); c.fillStyle = col('shade.card'); c.globalAlpha = 0.5; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(1.5, rp * 0.016); c.beginPath(); wires(rack, 14, 5); c.stroke();
+    c.strokeStyle = col(metal); c.lineWidth = Math.max(2.5, rp * 0.045); c.lineJoin = 'round'; poly(rack); c.stroke();
+    /* the groceries riding in it (their fronts, seen through the wire), the basket's underside */
+    const kg = kz(rel), items = [[-2.0, -0.4, 2.6, 'autumn.straw'], [-0.1, 0.9, 4.7, 'sea.sunlit'], [1.1, 2.3, 3.5, 'dusk.rose']];
+    for (const [a, b, top, nm] of items){ const x0 = sx(X + a, kg), x1 = sx(X + b, kg); flat(c, x0, sy(top, kg), x1 - x0, sy(BOT, kg) - sy(top, kg), (x1 - x0) * 0.1, nm); if (nm === 'dusk.rose') faceOn(c, x0, sy(top, kg), x1 - x0, sy(BOT, kg) - sy(top, kg)); }
+    const under = plane(BOT, X - 2.7, X + 2.7, rel - 1.25, rel + 1.25);
+    poly(under); c.fillStyle = col('shade.card'); c.globalAlpha = 0.6; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(1.5, rp * 0.016); c.beginPath(); wires(under, 12, 4); c.stroke();
+    /* the basket's end that faces the middle, then its near side, a wire box flaring to the rim */
+    const endX0 = X > 0 ? X - 2.7 : X + 2.7, endX1 = X > 0 ? X - 3.5 : X + 3.5, kn0 = kz(rel - 1.25), kf0 = kz(rel + 1.25), kn1 = kz(rel - 1.75), kf1 = kz(rel + 1.75);
+    const end = [sx(endX0, kn0), sy(BOT, kn0), sx(endX0, kf0), sy(BOT, kf0), sx(endX1, kf1), sy(TOP, kf1), sx(endX1, kn1), sy(TOP, kn1)];
+    poly(end); c.fillStyle = col('shade.card'); c.globalAlpha = 0.4; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(1.5, rp * 0.016); c.beginPath(); wires([end[0], end[1], end[2], end[3], end[4], end[5], end[6], end[7]], 5, 4); c.stroke();
+    const near = [sx(X - 2.7, kn0), sy(BOT, kn0), sx(X + 2.7, kn0), sy(BOT, kn0), sx(X + 3.5, kn1), sy(TOP, kn1), sx(X - 3.5, kn1), sy(TOP, kn1)];
+    poly(near); c.fillStyle = col('shade.card'); c.globalAlpha = 0.42; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(1.8, rp * 0.02); c.beginPath(); wires(near, 14, 4); c.stroke();
+    c.strokeStyle = col(metal); c.lineWidth = Math.max(3, rp * 0.07 * kn1); c.lineCap = 'round'; c.beginPath(); c.moveTo(near[6], near[7]); c.lineTo(near[4], near[5]); c.stroke();
+    /* the handle at the back (left) and the frame joining the rack to the basket */
+    const kh = kz(rel - 1.6), hx = sx(X - 3.5, kh);
+    c.strokeStyle = col(dark); c.lineWidth = Math.max(3, rp * kh * 0.12); c.beginPath(); c.moveTo(near[6], near[7]); c.lineTo(hx - rp * kh * 0.5, sy(TOP + 1.1, kh)); c.lineTo(hx - rp * kh * 0.5, sy(TOP + 1.2, kh)); c.stroke();
+    poly(near); edge(c, Math.max(2, rp * 0.014));
   }
-  /* the ink edge on the part you play against: the basket */
-  c.beginPath(); c.moveTo(left + w * 0.08, base - gap); c.lineTo(left + w * 0.92, base - gap); c.lineTo(left + w * 0.98, bt); c.lineTo(left + w * 0.02, bt); c.closePath(); edge(c, Math.max(2, u * 0.045));
+  if (part !== 'far'){
+    /* the near rack rail and the near wheels with their forks, in front of the runners */
+    const kn = kz(zn);
+    c.strokeStyle = col(metal); c.lineWidth = Math.max(3, rp * kn * 0.09); c.lineCap = 'round'; c.beginPath(); c.moveTo(sx(X - HL, kn), sy(RACK, kn)); c.lineTo(sx(X + HL, kn), sy(RACK, kn)); c.stroke();
+    wheel(X - WX, zn); wheel(X + WX, zn);
+  }
 }
 
-/* a bunch of grapes, falling (spin turns it a little; its mark on the floor is where it will land) */
+/* a bunch of grapes, falling (spin turns it a little; its mark on the floor is where it will land). up: RH above the floor. About 1.3 RH tall. */
 export function drawGrapes(c, W, H, lane, rel, up, spin = 0, mark = true){
-  const p = place(lane, rel, W, H), r = H * 0.026 * p.k;
-  if (mark){ c.globalAlpha = 0.7; shadow(c, p.x, p.y, r * 3.4, r * 0.8, 0.22); c.globalAlpha = 1; }
-  const cy = p.y - up * H * p.k;
-  c.save(); c.translate(p.x, cy); c.rotate(spin);
-  /* the stem */
+  view(W, H);
+  const k = kz(rel), px = sx(lane * LANE, k), r = 0.2 * V.rp * k;
+  if (mark){ c.globalAlpha = 0.7; shadow(c, px, sy(0, k), r * 3.4, Math.max(2, depthPx(0.5, k)), 0.22); c.globalAlpha = 1; }
+  const cy = sy(up, k);
+  c.save(); c.translate(px, cy); c.rotate(spin);
   c.strokeStyle = col('earth.bark'); c.lineWidth = r * 0.34; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -r * 3); c.lineTo(r * 0.3, -r * 4.1); c.stroke();
   c.fillStyle = col('meadow.fresh'); c.beginPath(); c.ellipse(r * 1.1, -r * 4, r * 0.95, r * 0.4, -0.4, 0, TAU); c.fill();
-  /* the berries, in rows narrowing to the bottom */
-  const rows = [[-1.1, 1.1, -2.5], [-1.6, 0, 1.6, -1.2], [-1.1, 1.1, 0.2], [0, 1.4]];
-  const ys = [-2.5, -1.2, 0.2, 1.5];
+  const rows = [[-1.1, 1.1, -2.5], [-1.6, 0, 1.6, -1.2], [-1.1, 1.1, 0.2], [0, 1.4]], ys = [-2.5, -1.2, 0.2, 1.5];
   rows.forEach((row, ri) => row.forEach((bx, bi) => {
     if (ri === 0 && bi === 2) return;
-    const x = ri === 0 ? bx * r : bx * r, y = ys[ri] * r;
+    const x = bx * r, y = ys[ri] * r;
     c.beginPath(); c.arc(x, y, r * 1.02, 0, TAU); c.fillStyle = col('touch.grape'); c.fill();
     c.save(); c.clip(); c.fillStyle = col('touch.grape', 'shade'); c.beginPath(); c.arc(x - r * 0.45, y - r * 0.3, r * 1.2, -0.7, 1.3); c.arc(x, y, r * 1.1, 1.3, -0.7, true); c.fill(); c.restore();
     c.fillStyle = col('touch.grape', 'light'); c.globalAlpha = 0.8; c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.4, r * 0.26, r * 0.16, -0.6, 0, TAU); c.fill(); c.globalAlpha = 1;
@@ -446,50 +614,51 @@ export function drawGrapes(c, W, H, lane, rel, up, spin = 0, mark = true){
   c.restore();
 }
 
-/* a cereal O, falling: a ring in a bright colour with the ink edge */
+/* a cereal O, falling: a ring in a bright colour with the ink edge (about 0.8 RH across) */
 export function drawO(c, W, H, lane, rel, up, spin, name = 'touch.sunflower', mark = true){
-  const p = place(lane, rel, W, H), r = H * 0.03 * p.k;
-  if (mark){ c.globalAlpha = 0.6; shadow(c, p.x, p.y, r * 1.8, r * 0.45, 0.2); c.globalAlpha = 1; }
-  c.save(); c.translate(p.x, p.y - up * H * p.k); c.rotate(spin); c.scale(1, 0.78 + 0.22 * Math.cos(spin * 1.7));
+  view(W, H);
+  const k = kz(rel), px = sx(lane * LANE, k), r = 0.3 * V.rp * k;
+  if (mark){ c.globalAlpha = 0.6; shadow(c, px, sy(0, k), r * 1.8, Math.max(1.5, depthPx(0.3, k)), 0.2); c.globalAlpha = 1; }
+  c.save(); c.translate(px, sy(up, k)); c.rotate(spin); c.scale(1, 0.78 + 0.22 * Math.cos(spin * 1.7));
   c.beginPath(); c.arc(0, 0, r * 1.35, 0, TAU); c.arc(0, 0, r * 0.55, 0, TAU, true); c.fillStyle = col(name); c.fill('evenodd');
   c.beginPath(); c.arc(-r * 0.2, -r * 0.2, r * 1.0, 3.4, 5.2); c.strokeStyle = col(name, 'light'); c.lineWidth = r * 0.28; c.lineCap = 'round'; c.stroke();
   c.beginPath(); c.arc(0, 0, r * 1.35, 0, TAU); c.moveTo(r * 0.55, 0); c.arc(0, 0, r * 0.55, 0, TAU, true); edge(c, Math.max(1.6, r * 0.14));
   c.restore();
 }
 
-/* the aisle-end sign, hanging over the middle: the checkpoint. text: a made-up aisle name. */
+/* the aisle-end sign, hanging over the middle: the checkpoint (10 RH wide, 3 RH tall). text: a made-up aisle name. */
 export function drawSign(c, W, H, rel, text = 'AISLE 5', sub = 'Snack Town'){
-  const p = place(0, rel, W, H), s = H * 0.32 * p.k, top = p.y - SHELF_H * H * p.k * 0.92;
-  const w = s * 2.3, h = s * 0.78, x = p.x - w / 2, y = top;
-  /* the two hanging rods from the ceiling */
-  c.strokeStyle = col('shade.mid'); c.lineWidth = Math.max(2, s * 0.03); c.beginPath(); c.moveTo(x + w * 0.18, y - s * 2); c.lineTo(x + w * 0.18, y); c.moveTo(x + w * 0.82, y - s * 2); c.lineTo(x + w * 0.82, y); c.stroke();
-  c.fillStyle = shadowTone(0.18); rr(c, x + s * 0.05, y + s * 0.08, w, h, s * 0.14); c.fill();
-  rr(c, x, y, w, h, s * 0.14); c.fillStyle = col('touch.lagoon'); c.fill();
-  c.save(); rr(c, x, y, w, h, s * 0.14); c.clip(); c.fillStyle = col('touch.lagoon', 'shade'); c.fillRect(x + w * 0.8, y, w * 0.2, h); c.fillStyle = col('touch.lagoon', 'light'); c.globalAlpha = 0.5; c.fillRect(x, y, w, h * 0.12); c.globalAlpha = 1; c.restore();
-  rr(c, x, y, w, h, s * 0.14); edge(c, Math.max(2, s * 0.035));
+  view(W, H);
+  const k = kz(rel), s = V.rp * k, w = 10 * s, h = 3.2 * s, x = sx(0, k) - w / 2, y = sy(14.4, k);
+  c.strokeStyle = col('shade.mid'); c.lineWidth = Math.max(2, s * 0.12); c.beginPath(); c.moveTo(x + w * 0.18, sy(SHELF_H, k)); c.lineTo(x + w * 0.18, y); c.moveTo(x + w * 0.82, sy(SHELF_H, k)); c.lineTo(x + w * 0.82, y); c.stroke();
+  c.fillStyle = shadowTone(0.18); rr(c, x + s * 0.2, y + s * 0.3, w, h, s * 0.5); c.fill();
+  rr(c, x, y, w, h, s * 0.5); c.fillStyle = col('touch.lagoon'); c.fill();
+  c.save(); rr(c, x, y, w, h, s * 0.5); c.clip(); c.fillStyle = col('touch.lagoon', 'shade'); c.fillRect(x + w * 0.8, y, w * 0.2, h); c.fillStyle = col('touch.lagoon', 'light'); c.globalAlpha = 0.5; c.fillRect(x, y, w, h * 0.12); c.globalAlpha = 1; c.restore();
+  rr(c, x, y, w, h, s * 0.5); edge(c, Math.max(2, s * 0.12));
   c.fillStyle = col('earth.snow'); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `700 ${Math.round(s * 0.34)}px Fredoka, sans-serif`; c.fillText(text, p.x, y + h * 0.4);
-  c.font = `600 ${Math.round(s * 0.2)}px Fredoka, sans-serif`; c.fillStyle = col('sky.sun'); c.fillText(sub, p.x, y + h * 0.76);
+  c.font = `700 ${Math.round(s * 1.25)}px Fredoka, sans-serif`; c.fillText(text, sx(0, k), y + h * 0.4);
+  c.font = `600 ${Math.round(s * 0.7)}px Fredoka, sans-serif`; c.fillStyle = col('sky.sun'); c.fillText(sub, sx(0, k), y + h * 0.78);
 }
 
-/* the lanes the runners stand in, for 1 to 4 players, side by side (the aisle is -1..1 between the shelves' toes) */
+/* the lanes the runners stand in, for 1 to 4 players, side by side (lane 1 is the picture's edge at their depth) */
 export const lanesFor = (n) => n <= 1 ? [0] : n === 2 ? [-0.3, 0.3] : n === 3 ? [-0.55, 0, 0.55] : [-0.75, -0.25, 0.25, 0.75];
 
 /* ---------- a runner ---------- */
-/* A runner: their own avatar (ui/avatar-art.js body, from behind, in one of its moves), on the floor at (lane, rel).
-   pose: run, jump, duck, side, reach, cheer, stand. t: seconds in the move (the four drawings come round at 5 a second; `rate` speeds that up for a
-   harder run). air: how high off the floor, in screen heights at their depth. */
+/* A runner: their own avatar (ui/avatar-art.js body, from behind), on the floor at (lane, rel), 1 RH tall.
+   pose: 'run' (the stomp: ui/avatar-art.js 'stomp', 3 steps a second at rate 1, rate scales it with how hard they run), jump, crouch (under the cart), side, reach, cheer, stand.
+   t: seconds in the move. air: how high off the floor, in RH. */
 export function drawRunner(c, W, H, lane, rel, look, t, { pose = 'run', air = 0, rate = 1, scale = 1 } = {}){
-  const p = place(lane, rel, W, H), h = H * AISLE.RUNNER_H * p.k * scale;
-  body(c, p.x, p.y - air * H * p.k, h, look, t * rate, pose, { back: true });
+  view(W, H);
+  const k = kz(rel), S = RH * H * k * scale / 0.875;
+  body(c, sx(lane * LANE, k), sy(air, k), S, look, t * rate, pose === 'run' ? 'stomp' : pose, { back: true });
 }
 
 /* ---------- Cubo's corner ---------- */
-/* Cubo coaching from the corner where every game puts the move card (bottom left): his card doing the move, and a speech bubble beside it with the
-   words ("Jump!", "Duck!", "Run, run, run!"). pose: a move card's name (jump, duck, run, side, reach, march ...). bounce: 0..1 as the words arrive. */
+/* Cubo coaching from the corner where every game puts the move card (bottom left): his card doing the move, and a speech bubble above it with the
+   words ("Jump!", "Duck!", "Run, run, run!"). pose: a move card's name (jump, duck, side, reach ...); 'run' is the stomp (the same cycle the runners use, from the front). */
 export function drawCoach(c, W, H, pose, words, t = 0, bounce = 1){
   const sl = slot(W, H, 'card'), K = Math.min(sl.w, sl.h), cx = sl.cx, cy = sl.cy;
-  drawCard(c, pose, K, cx, cy, t);
+  drawCard(c, pose === 'run' ? 'stomp' : pose, K, cx, cy, t);
   const font = `700 ${Math.round(K * 0.25)}px Outfit, Fredoka, sans-serif`;
   c.save(); c.font = font;
   /* the bubble sits on top of the card, its tail pointing down at Cubo (beside the card it would be over the runners) */
@@ -506,5 +675,3 @@ export function drawCoach(c, W, H, pose, words, t = 0, bounce = 1){
   c.fillStyle = ink(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words, bx + bw / 2, by + bh / 2 + K * 0.012);
   c.restore();
 }
-
-export { HORIZON };

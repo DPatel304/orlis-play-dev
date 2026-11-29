@@ -102,7 +102,7 @@ const easeOut = (k) => 1 - Math.pow(1 - k, 3), easeIn = (k) => k * k * k;
    face: force a face (for looking at them). The picture is the block-limb Cubo himself (avatar-art.js), showing the move with its
    arrows (beside the arms, and the move's own marks; freeze gets its frost, sparkles and stillness ticks instead of arrows). */
 export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
-  if (!POSES[pose]) return;
+  if (!POSES[pose] && pose !== 'stomp') return;      /* ('stomp': Tiny Dash's running in place, drawn by avatar-art.js) */
   const fr = frameAt(pose, t), bob = (fr.i % 2 ? 1 : -1) * K * 0.006;     /* floating: it steps up and down with the drawings */
   c.save(); c.globalAlpha *= alpha; c.translate(cx, cy + bob);
   /* the card: paper, the kit's strongest ink border (about twice a pill's), and the one flat soft shadow under it */

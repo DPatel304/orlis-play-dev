@@ -306,6 +306,13 @@ const MOVES = {
   /* a duck: the legs get shorter (as in the squat) so he drops low, the head sinks between the shoulders, both hands go up on his head (the arms
      bend at the elbow; his arms are short, so they reach the sides of his head), and a small arrow points down over him */
   duck: (i) => { const p = 0.3 + 0.7 * P('duck', i); return rig({ k: Lp(1, 0.55, p), headDrop: Lp(0, 0.16, p), armsOver: true, mark: 'down', arms: [AR(Lp(0, -150, p), Lp(0, 150, p)), AR(Lp(0, 150, p), Lp(0, -150, p))] }); },
+  /* a crouch (Tiny Dash, ducking under a cart): much lower than the duck card's. Four stills (down, then held with a small breathing): the legs shrink to a
+     third, the knees go out to the sides, the whole body squashes (a seventh shorter, a little wider), the head sinks between the shoulders and both arms
+     come over the head, forearms folded across the top of it. The first still is the way down (about half) so it does not pop. */
+  crouch: (i) => { const p = [0.55, 1, 0.96, 1][i % 4];
+    return rig({ k: Lp(1, 0.36, p), squash: 0.15 * p, headDrop: Lp(0, 0.2, p), armsOver: true,
+      legs: [LG(Lp(0, -34, p), Lp(0, 12, p)), LG(Lp(0, 34, p), Lp(0, -12, p))],
+      arms: [AR(Lp(0, -146, p), Lp(0, 158, p)), AR(Lp(0, 146, p), Lp(0, -158, p))] }); },
   /* a step sideways: one leg straight down, the other straight out at an angle, the arms out, and an arrow beside the leg that goes out */
   side: (i) => { const p = P('side', i); return rig({ rot: Lp(0, 0.05, p), mark: 'step', legs: [LG(0), LG(Lp(0, 30, p))], arms: [AR(-Lp(10, 74, p)), AR(Lp(10, 74, p))] }); },
   /* frozen: stiff and still, the arms a little out from the body. The only motion is a tiny shiver (about a pixel). When he shows it as a move to copy
@@ -331,7 +338,23 @@ function fromCard(pose, p){
   }
   return m;
 }
+/* ---------- the stomp: running in place, as players really do it (Tiny Dash and its coach card; the story's `run` above is untouched) ----------
+   Each step is four stills (a twelfth of a second each, so 3 steps a second at t in seconds; a faster run just hands in a faster t). One foot lifts
+   straight up - the leg shortens, the knee is high, the foot stays under its hip - and comes straight down; the other stays planted. The body is up
+   between steps and dips as the foot lands, with a small squash (5%) and a floor puff under that foot. The arms pump up and down in front of the body,
+   the arm opposite the lifting leg going up, with hardly any swing sideways. Seen from the front (the card) or from behind (the runners): the same numbers. */
+export const STOMP_RATE = 12;                       /* stills a second at the cadence of 3 steps a second */
+const STOMP = { legs: [0.6, 0.3, 0.55, 1], k: [0.985, 1, 0.99, 0.93], squash: [0, 0, 0, 0.05], armUp: [0.65, 1, 0.8, 0.45], armDown: [0.35, 0.05, 0.2, 0.45] };
+function stompRig(t){
+  const n = Math.max(0, t) * STOMP_RATE / 4, step = Math.floor(n), s = Math.min(3, Math.floor((n - step) * 4)), f = step % 2 ? 1 : -1;
+  const arm = (d) => { const v = d === -f ? STOMP.armDown[s] : STOMP.armUp[s]; return AR(d * (8 + 10 * v), d * 8 - d * 128 * v); };
+  const lift = (d) => d === f ? LG(d * 5 * (1 - STOMP.legs[s]), -d * 3 * (1 - STOMP.legs[s]), STOMP.legs[s]) : LG();
+  /* the foot that has just come down (the last still of a step: full; the first of the next: the puff fading) */
+  const puff = s === 3 ? { d: f, v: 1 } : s === 0 && step > 0 ? { d: -f, v: 0.4 } : null;
+  return rig({ k: STOMP.k[s], squash: STOMP.squash[s], armsFront: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
+}
 function rigOf(pose, t, idle){
+  if (pose === 'stomp') return stompRig(t);
   if (pose in ARMS){
     const f = ARMS[pose];
     return rig({ arms: [f(-1, t) || AR(), f(1, t) || AR()] });
@@ -373,8 +396,8 @@ export function poseBounds(pose, arrows = true){
   let x0 = -0.3, x1 = 0.3, y0 = 0, y1 = 0.04;
   const add = (x, y, m = 0.06) => { x0 = Math.min(x0, x - m); x1 = Math.max(x1, x + m); y0 = Math.min(y0, y - m); y1 = Math.max(y1, y + m); };
   const dirOf = (a) => [Math.sin(a * DEG), Math.cos(a * DEG)], L = BODY.legLen, lx = (BODY.legGap + BODY.legW) / 2;
-  for (let i = 0; i < 4; i++){
-    const rg = rigOf(pose, (i + 0.01) / 5), hipY = -L * rg.k + rg.yo, torsoTop = hipY - BODY.bh, headTop = torsoTop + 0.015 - 0.42 + (rg.headDrop || 0), m = rg.rot ? 0.05 : 0;
+  for (let i = 0; i < (pose === 'stomp' ? 12 : 4); i++){
+    const rg = rigOf(pose, pose === 'stomp' ? (i + 0.01) / STOMP_RATE : (i + 0.01) / 5), hipY = -L * rg.k + rg.yo, torsoTop = hipY - BODY.bh, headTop = torsoTop + 0.015 - 0.42 + (rg.headDrop || 0), m = rg.rot ? 0.05 : 0;
     add(-0.23, headTop, 0.04 + m); add(0.23, headTop, 0.04 + m); add(-0.185, torsoTop, 0.04 + m); add(0.185, hipY, 0.04 + m);
     [-1, 1].forEach((d, k) => {
       const lg = rg.legs[k], e = L * lg.s * rg.k / 2, q = dirOf(lg.a1), r = dirOf(lg.a2), p1 = [d * lx + q[0] * e, hipY + q[1] * e];
@@ -408,6 +431,13 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
   const shx = rg.sho ? rg.sho.x * S : ax, shy = rg.sho ? torsoTop + rg.sho.y * S : ay;
   /* their shadow on the ground (outside the cut: it has no paper edge) */
   c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, base, S * 0.3, S * 0.04, 0, 0, Math.PI * 2); c.fill();
+  /* a stomp's landing: the shadow pulses wider under the foot that came down, and two little puffs of dust go out from it (outside the cut, like the shadow) */
+  if (rg.puff){
+    const { d, v } = rg.puff, px = x + d * lx;
+    c.fillStyle = alpha('shade.shadow', 0.2 * v); c.beginPath(); c.ellipse(px, base, S * (0.1 + 0.1 * v), S * 0.032, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = alpha('earth.snow', 0.55 * v);
+    for (const o of [-1, 1]){ c.beginPath(); c.ellipse(px + o * S * (0.1 + 0.07 * v), base - S * 0.02, S * 0.024 * (0.6 + v), S * 0.016 * (0.6 + v), 0, 0, Math.PI * 2); c.fill(); }
+  }
   c.save(); c.translate(x + dx, base);
   const sq = rg.squash || 0; if (sq) c.scale(1 + sq * 0.7, 1 - sq);
   live = alive;
