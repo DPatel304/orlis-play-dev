@@ -223,6 +223,46 @@ a{ color:var(--sky); }
 </section>
 
 <section>
+  <h2>Self-lit bands and the infrared camera</h2>
+  <p>Of all the sensing technologies we looked at (LiDAR, radar, thermal, time-of-flight depth, UWB tags, Lighthouse, event cameras, magnetic and muscle sensing), the most promising for families builds on the band idea: <b>bands that make their own light</b>. It is the PS Move and Wii approach on a family budget.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Technology</th><th>What it senses</th><th>Dark rooms</th><th>Cost per home</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><b>Glowing LED bands</b> (player colours)</td><td>Exact wrist + who's who, seen by any webcam</td><td>Good (self-lit)</td><td>~$5–10 per band to make</td><td><span class="chip go">Strong</span></td></tr>
+      <tr><td><b>Infrared LED bands + infrared-only camera</b></td><td>Wrists as bright dots, each blinking a player code</td><td>Excellent</td><td>~$5–10 per band + ~$26–90 camera</td><td><span class="chip go">Strongest for precision</span></td></tr>
+      <tr><td>Time-of-flight depth (Femto Bolt)</td><td>True 3D bodies</td><td>Excellent</td><td>~$300–700</td><td><span class="chip maybe">Reference only</span></td></tr>
+      <tr><td>Lighthouse (VR base stations + pucks)</td><td>Sub-millimetre positions</td><td>Excellent</td><td>~$300 + ~$100+ a puck</td><td><span class="chip no">Too expensive</span></td></tr>
+      <tr><td>Event cameras</td><td>Fast motion, almost no blur</td><td>Good</td><td>~$1,000+</td><td><span class="chip no">Research only</span></td></tr>
+      <tr><td>mmWave radar / 2D LiDAR / thermal / UWB / Wi-Fi sensing</td><td>Positions or coarse movement, not hands</td><td>Mostly yes</td><td>Varies</td><td><span class="chip no">Not for hands</span></td></tr>
+      <tr><td>Magnetic tracking / muscle-sensing armbands</td><td>Short-range hand position / gestures</td><td>Yes</td><td>Specialist or discontinued</td><td><span class="chip no">Not practical</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="cols">
+    <div class="card"><span class="chip go">The camera</span><h3>OV9281: mono, global shutter, no IR filter</h3><ul><li><b>Waveshare OV9281 1MP mono USB</b>: $25.99, no IR filter, up to 120 fps advertised, 105° lens. Cheapest to try</li><li><b>Arducam B0332</b> (OV9281 USB, M12 lens, also 130°): ~$60–90; listings disagree on 100 vs 120 fps</li><li>Avoid Arducam's Raspberry Pi OV9281 module: it has a built-in IR-cut filter</li></ul><p class="note">Global shutter keeps fast LEDs as sharp dots; a plain USB (UVC) camera, so Orlis can open it next to the normal webcam.</p></div>
+    <div class="card"><h3>What else it needs</h3><ul><li>An <b>850 nm infrared-pass filter</b> for the M12 lens (a few dollars): the picture goes black except the LED dots</li><li><b>850 nm IR LED bands</b> (a faint dull red glow; 940 nm is invisible but dimmer to this camera)</li><li>First prototype: always-on IR LEDs; real version: a tiny chip in each band blinks a unique code per player</li><li>The normal webcam stays for bodies; mount both on one bracket and line them up once</li></ul></div>
+    <div class="card"><h3>What Orlis would add (behind a Testing switch)</h3><ul><li>Find bright dots in the IR picture (very cheap)</li><li>Read each dot's blink code: the player</li><li>Attach each dot to the matching wrist from the webcam</li><li>Use it like colour bands, but more precise and in the dark</li></ul></div>
+  </div>
+  <ol class="order">
+    <li><div><b>Cheapest first test (~$40):</b> Waveshare OV9281, an 850 nm filter, two always-on IR LEDs on straps; a small test page shows the dots and their wobble.</div></li>
+    <li><div><b>Also cheap:</b> battery-powered LED party bracelets in bright colours, worn in a dim-room trial round with band tracking on.</div></li>
+    <li><div><b>If the dots are rock steady</b> through fast swings and dim light: IR band tracking behind a switch, then blink codes. A strong upgrade path for the band business: Orlis bands that light themselves, invisible to people, clear to the camera.</div></li>
+  </ol>
+  <h3>Webcam + IR camera: is a second webcam overkill?</h3>
+  <div class="tw"><table>
+    <thead><tr><th>What needs fixing</th><th>Webcam alone</th><th>+ IR camera and IR bands</th><th>+ second webcam</th></tr></thead>
+    <tbody>
+      <tr><td>Jitter</td><td>Calm hands</td><td><b>Rock-steady wrists</b></td><td>Some help</td></tr>
+      <tr><td>Who's who</td><td>Clothes, shape, bands</td><td><b>Solved</b> (blink codes)</td><td>Some help</td></tr>
+      <tr><td>Fast swings</td><td>Bands, Steadier hands</td><td><b>Solved</b> (sharp dots at 100+ fps)</td><td>Little</td></tr>
+      <tr><td>Dim rooms</td><td>Weak</td><td><b>Wrists solved</b>; bodies still weak</td><td>No help</td></tr>
+      <tr><td>Depth</td><td>Rough</td><td>Rough</td><td><b>Good</b></td></tr>
+      <tr><td>A child hidden behind a grown-up</td><td>Weak</td><td>Weak (unless a wrist shows)</td><td><b>The only real fix</b></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Usually overkill at first.</b> With webcam + IR camera, the second webcam is only for hidden kids and depth, and it doubles the body-tracking work (the IR camera adds almost none). A middle option: put the IR camera on the <i>other</i> side of the TV, so it gives a second angle on wrists for free. Add a second webcam only if recordings show hidden kids are frequent. For a future bar: <b>webcam + IR camera in one bar</b>; a second colour camera becomes a "Pro bar" option.</p>
+</section>
+
+<section>
   <h2>Selling hardware</h2>
   <div class="cols">
     <div class="card"><h3>No hardware to buy (the plan)</h3><p>A box plus a pad is too big a price hurdle. Orlis plays on what families own; money comes from the family plan and creators; extras are affiliate links.</p></div>
@@ -289,6 +329,10 @@ a{ color:var(--sky); }
     <li><a href="https://www.stereolabs.com/en-ma/solutions/digital-twin">Stereolabs: ZED body tracking</a></li>
     <li><a href="https://store.lips-hci.com/products/lipsense-3d-body-pose-lipsedge-camera-bundle">LIPS: body pose bundle</a></li>
     <li><a href="https://pine64.org/2026/03/28/pinetime_march_2026/">Pine64: Introduction to the PineTime Pro</a></li>
+    <li><a href="https://www.waveshare.com/product/ov9281-1mp-usb-camera-a.htm">Waveshare: OV9281 1MP mono USB camera</a></li>
+    <li><a href="https://robotshop.com/products/arducam-120fps-global-shutter-usb-camera-board-1mp-ov9281-uvc-m12-lens">RobotShop: Arducam OV9281 USB board</a></li>
+    <li><a href="https://www.newegg.com/p/3C6-01CY-000J4">Newegg: Arducam OV9281 USB, 130° lens</a></li>
+    <li><a href="https://core-electronics.com.au/catalog/product/view/sku/AC-B0411">Core Electronics: OV9281 Pi module (IR-cut filter)</a></li>
     <li><a href="https://www.cnx-software.com/2026/03/30/pinetime-pro-smartwatch-to-feature-dual-core-cortex-m33-mcu-2-13-inch-amoled-gps/">CNX Software: PineTime Pro specs</a></li>
     <li><a href="https://itsfoss.com/news/pinetime-pro-early-look/">It's FOSS: PineTime Pro early look</a></li>
     <li><a href="https://www.hackster.io/news/pine64-teases-the-pinetime-pro-smartwatch-while-the-ai-bubble-ram-price-storm-halts-production-6b5d9b4af075">Hackster: PineTime Pro and memory shortages</a></li>
