@@ -1,0 +1,76 @@
+/* Pictures made once and laid down many times: the drawing-speed helpers.
+
+   On a computer with no graphics chip the canvas does its work pixel by pixel, and the costly things are the big ones: a gradient over the
+   whole screen costs about as much as everything else a frame draws, a picture scaled up the same. So the games bake those into small
+   canvases once and lay them down (an unscaled picture is a plain copy). Nothing here draws anything the games did not already draw; it is
+   the same picture, got another way.
+
+   The sprites live in one least-recently-used cache with a memory cap (CAP bytes in all, four bytes a pixel), emptied when the window changes
+   size. Keys say everything that makes the picture different (sizes, colours), so a hit is always the right picture. Where there is no
+   canvas to bake on (the tests' small DOM) every helper returns false / null and the caller draws the long way.
+
+   Nothing in here ever touches the camera's picture; the sprites are painted from numbers and colours only. No Math.random. */
+
+export const CAP = 64 * 1024 * 1024;
+const cache = new Map();                    /* key -> { cv, bytes } in least-recently-used order (Map keeps insertion order) */
+let used = 0, hits = 0, misses = 0;
+
+const canMake = () => typeof document !== 'undefined' && !!document.createElement;
+function make(w, h){
+  if (!canMake()) return null;
+  const cv = document.createElement('canvas');
+  if (!cv || !cv.getContext) return null;
+  cv.width = w; cv.height = h;
+  return cv;
+}
+
+/* The sprite for `key`: w x h pixels, painted by paint(ctx) the first time. null when there is no canvas to make one on (or it would not fit). */
+export function sprite(key, w, h, paint){
+  w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h));
+  const e = cache.get(key);
+  if (e){ cache.delete(key); cache.set(key, e); hits++; return e.cv; }
+  const bytes = w * h * 4;
+  if (bytes > CAP / 2) return null;
+  const cv = make(w, h);
+  if (!cv) return null;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  misses++;
+  paint(g, w, h);
+  cache.set(key, { cv, bytes }); used += bytes;
+  while (used > CAP && cache.size > 1){
+    const [k, old] = cache.entries().next().value;
+    cache.delete(k); used -= old.bytes;
+  }
+  return cv;
+}
+export function clearSprites(){ cache.clear(); used = 0; }
+/* what the caches hold and how they are doing (the speed tools print this) */
+export const spriteStats = () => ({ entries: cache.size, bytes: used, hits, misses, cap: CAP });
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', clearSprites);
+
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const stopKey = (stops) => stops.map(s => s[0] + ':' + s[1]).join(',');
+
+/* Fill the rectangle (x, y, w, h) with a gradient that changes only from top to bottom: the same as
+     g = c.createLinearGradient(0, y0, 0, y1); stops...; c.fillStyle = g; c.fillRect(x, y, w, h)
+   stops: [[offset, css colour], ...]. The gradient is baked into a one-pixel-wide strip, one row for each pixel of height, and the strip is
+   stretched across the width (a stretch of a plain colour is a copy, the gradient itself costs 10 times as much). The strip covers whole pixel
+   rows, so a rectangle that starts or ends part-way through a row is drawn to the row's edge (the gradients this is used on fade out at both ends). */
+export function vband(c, x, y, w, h, y0, y1, stops){
+  const top = Math.floor(y), rows = Math.max(1, Math.ceil(y + h) - top);
+  const s = sprite('v|' + rows + '|' + r3(y0 - top) + '|' + r3(y1 - top) + '|' + stopKey(stops), 1, rows, (g) => {
+    const gr = g.createLinearGradient(0, y0 - top, 0, y1 - top);
+    for (const [o, col] of stops) gr.addColorStop(o, col);
+    g.fillStyle = gr; g.fillRect(0, 0, 1, rows);
+  });
+  if (!s || !c.drawImage) return false;
+  c.drawImage(s, 0, 0, 1, rows, x, top, w, rows);
+  return true;
+}
+
+/* A picture scaled to the canvas once: `src` (a canvas) drawn to fill w x h, kept at that size so it can be laid down unscaled. `id` names the
+   picture (the same id with the same size is the same picture). */
+export function scaledTo(id, src, w, h){
+  return sprite('s|' + id + '|' + Math.ceil(w) + 'x' + Math.ceil(h), w, h, (g) => { g.drawImage(src, 0, 0, w, h); });
+}
