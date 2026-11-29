@@ -20,8 +20,7 @@ their own Windows laptops, at home, with no help. This plan works back from that
   mobile data; email set up and a test heads-up received.
 - **A dry run as a tester:** on a Windows laptop that has never had Orlis (borrowed, or a fresh Windows user account): download from
   the email link, get past the Windows warning, sign up with an allowlisted email, add the kids, pass the camera check, play three games.
-- **The Windows warning:** decide by 12 Dec whether to sign the installer (Microsoft's signing service needs an identity check that
-  can take days); if not, the welcome email tells testers how to get past it.
+- **The Windows warning:** decided 2026-11-29: not signed for the beta (decision 0068); the welcome email tells testers how to get past it.
 - **The welcome email:** three lines (sign up with this email; Windows will warn you - More info, Run anyway; play from a few steps back).
 
 ## Risks
