@@ -65,7 +65,7 @@ export function layout(list){
   return { segs, total: s };
 }
 export const LAYOUT = layout([
-  { kind: 'run', len: 64, props: [{ k: 'tag', side: -1, at: 14 }, { k: 'box', side: 1, at: 30 }] },
+  { kind: 'run', len: 64, props: [{ k: 'tag', side: -1, at: 14 }, { k: 'box', side: 1, at: 46 }] },
   { kind: 'gap', len: 15, moment: 'cart' },
   { kind: 'run', len: 64, props: [{ k: 'box', side: -1, at: 22 }, { k: 'tag', side: 1, at: 42 }] },
   { kind: 'gap', len: 15, moment: 'free' }
@@ -151,7 +151,7 @@ function runGoods(side, g, z){
     if (Z1 < NEARW) continue;
     const k0 = kz(Math.max(NEARW, Z0)), k1 = kz(Z1), xa = sx(X, k0), xb = sx(X, k1);
     if (Math.max(xa, xb) < -4 || Math.min(xa, xb) > W + 4) continue;
-    const wpx = Math.abs(xa - xb), lod = wpx > 260 ? 0 : wpx > 90 ? 1 : 2;
+    const wpx = Math.abs(xa - xb), lod = wpx > 330 ? 0 : wpx > 110 ? 1 : 2;
     const lay = cellLayout(((n * 5 + g.key * 3 + (side > 0 ? 2 : 0)) % NVAR + NVAR) % NVAR);
     if (n % 2 === 0) wq(POST, col('sea.sunlit'), X, Z0, Z0 + 0.5, 0, SHELF_H);
     for (let t = 0; t < TIERS; t++){
@@ -224,17 +224,22 @@ function hazeOn(c, segs, z){
 
 /* ---------- the ground: the warm far end above and the floor's gradient, strips of flat colour behind everything ---------- */
 let strips = null, stripsFor = '';
-function drawGround(c, W, H){
+function drawGround(c, W, H, wide){
   const key = W + 'x' + H;
   if (!strips || stripsFor !== key){
     stripsFor = key;
-    const nc = 8, nf = 18, hz = V.hz, cs = steps([[0, col('earth.peach', 'light')], [1, col('sky.sun')]], nc), fs = steps([[0, col('sky.sun')], [0.3, col('earth.path')], [1, col('earth.path', 'shade')]], nf);
+    const nc = 6, nf = 11, hz = V.hz, cs = steps([[0, col('earth.peach', 'light')], [1, col('sky.sun')]], nc), fs = steps([[0, col('sky.sun')], [0.3, col('earth.path')], [1, col('earth.path', 'shade')]], nf);
     strips = { ceil: cs.map((c0, i) => ({ c: c0, y: i * hz / nc, h: hz / nc + 1 })), floor: fs.map((c0, i) => ({ c: c0, y: hz + i * (H - hz) / nf, h: (H - hz) / nf + 1 })) };
   }
-  for (const s0 of strips.ceil){ c.fillStyle = s0.c; c.fillRect(0, s0.y, W, s0.h); }
+  /* (above the horizon the shelves cover all but a window in the middle, unless a gap is near: then the sides are open) */
+  for (const s0 of strips.ceil){
+    /* (the window between the shelf tops: half as wide as the height above the horizon times 0.443 (6.4 / 14.45), a little over) */
+    const half = wide ? W : Math.min(W / 2, 0.45 * (V.hz - s0.y) + 6);
+    c.fillStyle = s0.c; c.fillRect(W / 2 - half, s0.y, half * 2, s0.h);
+  }
   for (const s0 of strips.floor){ c.fillStyle = s0.c; c.fillRect(0, s0.y, W, s0.h); }
   /* the far end's glow: a few faint discs of light, so no edge shows */
-  for (let i = 0; i < 3; i++){ const r = 0.06 - i * 0.017; c.globalAlpha = 0.22; c.fillStyle = col(i < 2 ? 'sky.sun' : 'earth.snow'); c.beginPath(); c.ellipse(W / 2, V.hz, W * r, W * r * 1.9, 0, 0, TAU); c.fill(); }
+  for (let i = 0; i < 2; i++){ const r = 0.05 - i * 0.017; c.globalAlpha = 0.22; c.fillStyle = col(i < 2 ? 'sky.sun' : 'earth.snow'); c.beginPath(); c.ellipse(W / 2, V.hz, W * r, W * r * 1.9, 0, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
 }
 
@@ -248,7 +253,7 @@ const GAPCOLS = 9;                                              /* a gap's floor
 function drawFloor(c, W, H, z, segs, at){
   const hz = V.hz, rows = Math.ceil((FAR - NEARF) / TILE) + 1, first = Math.floor((NEARF + z) / TILE);
   /* every other tile darker, a row at a time in the colour that row's floor is (the floor goes brighter with distance) */
-  const dark = (y) => { const t = Math.min(1, Math.max(0, (y - hz) / (H - hz))), i = Math.min(strips.floor.length - 1, Math.floor(t * strips.floor.length)); return between(strips.floor[i].c, col('earth.sand'), 0.4); };
+  const dark = (y) => { const t = Math.min(1, Math.max(0, (y - hz) / (H - hz))), i = Math.min(strips.floor.length - 1, Math.floor(t * strips.floor.length)); return between(strips.floor[i].c, col('earth.sand'), 0.55); };
   for (let r = first; r < first + rows; r++){
     const a = Math.max(NEARF, r * TILE - z), b = Math.min(FAR, (r + 1) * TILE - z);
     if (b <= a) continue;
@@ -323,7 +328,7 @@ function endCapFace(c, side, Z, X0, seed){
   const xl = Math.min(sx(xi, k), sx(xo, k)), wpx = Math.abs(sx(xo, k) - sx(xi, k));
   for (let t = 0; t < TIERS; t++){
     const B = BOARDS[t];
-    for (let i = 0; i < 3; i++){
+    for (let i = 0; i < (Z > 32 ? 0 : 3); i++){
       const w = CAP / 3.5, X = X0 + 0.25 + i * (CAP - 0.3) / 3, h = 1.9 + rnd() * 1.0, name = GOODS[(rnd() * GOODS.length) | 0];
       const x0 = sx((X) * side, k), x1 = sx((X + w) * side, k), y0 = sy(B + h, k), y1 = sy(B, k), xa = Math.min(x0, x1), ww = Math.abs(x1 - x0);
       c.fillStyle = col(name); c.fillRect(xa, y0, ww, y1 - y0);
@@ -372,7 +377,7 @@ function onPlane(c, p0, p1, p2, fn){
 const P3 = (X, Y, Z) => { const k = kz(Z); return [sx(X, k), sy(Y, k)]; };
 /* a giant price tag that has fallen and leans on the shelf's foot: a slab with a hole and a string, the number on it. The face turned toward the middle of the aisle. */
 function fallenTag(c, side, Z0, text){
-  const L = 4.6, Hh = 2.6, Xb = side * (WALL - 1.9), Xt = side * (WALL - 0.3);
+  const L = 4.6, Hh = 2.6, Xb = side * (WALL - 1.0), Xt = side * (WALL - 0.3);
   if (Z0 < NEARF) return;
   const a = P3(Xb, 0, Z0), b = P3(Xb, 0, Z0 + L), t0 = P3(Xt, Hh, Z0), t1 = P3(Xt, Hh, Z0 + L);
   c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(t1[0], t1[1]); c.lineTo(t0[0], t0[1]); c.closePath();
@@ -417,7 +422,8 @@ function fallenBox(c, side, Z0, seed){
 function gapEnds(c, g, nextRun, z){
   const Z = nextRun.a0 - z;
   for (const side of [-1, 1]) endCapFace(c, side, Z, WALL, nextRun.key * 7 + (side > 0 ? 3 : 0));
-  for (const side of [-1, 1]) endCapFace(c, side, Z, WALL + CAP + 8, nextRun.key * 13 + 5 + (side > 0 ? 1 : 0));
+  if (Z < 45) for (const side of [-1, 1]) endCapFace(c, side, Z, WALL + CAP + 8, nextRun.key * 13 + 5 + (side > 0 ? 1 : 0));
+  if (Z > 55) return;
   /* (the next aisle between: just its floor and the warm light; no drawing) */
   const flip = (g.key % 2) ? -1 : 1;
   pyramid(c, -flip * (WALL + 2.6), Z - 1.7, 5, 0.85, ['sea.coral', 'meadow.soft', 'autumn.amber']);
@@ -432,8 +438,8 @@ function gapEnds(c, g, nextRun, z){
 export function drawAisle(c, W, H, z, lay = LAYOUT, probe = null){
   const at = probe || (() => {});          /* (probe(name) after each stage: the bench times them) */
   view(W, H);
-  drawGround(c, W, H); at('ground');
   const segs = segmentsIn(lay, z - 4, z + FAR + 2);
+  drawGround(c, W, H, segs.some(g => g.kind === 'gap' && g.a0 - z < 45 && g.a1 - z > -3)); at('ground');
   drawFloor(c, W, H, z, segs, at); at('floor glows');
   /* what stands in the gaps (an end cap's face is behind the shelves that run up to the gap, so it is drawn first) */
   for (const g of segs) if (g.kind === 'gap'){ const nx = segs.find(s => s.kind === 'run' && s.a0 === g.a1); if (nx && nx.a0 - z > NEARF && nx.a0 - z < FAR) gapEnds(c, g, nx, z); }
@@ -577,7 +583,7 @@ export function drawCart(c, W, H, X, rel, t = 0, part = 'all'){
     poly(end); c.fillStyle = col('shade.card'); c.globalAlpha = 0.4; c.fill(); c.globalAlpha = 1;
     c.strokeStyle = col(dark); c.lineWidth = Math.max(1.5, rp * 0.016); c.beginPath(); wires([end[0], end[1], end[2], end[3], end[4], end[5], end[6], end[7]], 5, 4); c.stroke();
     const near = [sx(X - 2.7, kn0), sy(BOT, kn0), sx(X + 2.7, kn0), sy(BOT, kn0), sx(X + 3.5, kn1), sy(TOP, kn1), sx(X - 3.5, kn1), sy(TOP, kn1)];
-    poly(near); c.fillStyle = col('shade.card'); c.globalAlpha = 0.42; c.fill(); c.globalAlpha = 1;
+    poly(near); c.fillStyle = col('shade.card'); c.globalAlpha = 0.6; c.fill(); c.globalAlpha = 1;
     c.strokeStyle = col(dark); c.lineWidth = Math.max(1.8, rp * 0.02); c.beginPath(); wires(near, 14, 4); c.stroke();
     c.strokeStyle = col(metal); c.lineWidth = Math.max(3, rp * 0.07 * kn1); c.lineCap = 'round'; c.beginPath(); c.moveTo(near[6], near[7]); c.lineTo(near[4], near[5]); c.stroke();
     /* the handle at the back (left) and the frame joining the rack to the basket */
@@ -629,15 +635,15 @@ export function drawO(c, W, H, lane, rel, up, spin, name = 'touch.sunflower', ma
 /* the aisle-end sign, hanging over the middle: the checkpoint (10 RH wide, 3 RH tall). text: a made-up aisle name. */
 export function drawSign(c, W, H, rel, text = 'AISLE 5', sub = 'Snack Town'){
   view(W, H);
-  const k = kz(rel), s = V.rp * k, w = 10 * s, h = 3.2 * s, x = sx(0, k) - w / 2, y = sy(14.4, k);
+  const k = kz(rel), s = V.rp * k, w = 7.5 * s, h = 2.4 * s, x = sx(0, k) - w / 2, y = sy(14.4, k);
   c.strokeStyle = col('shade.mid'); c.lineWidth = Math.max(2, s * 0.12); c.beginPath(); c.moveTo(x + w * 0.18, sy(SHELF_H, k)); c.lineTo(x + w * 0.18, y); c.moveTo(x + w * 0.82, sy(SHELF_H, k)); c.lineTo(x + w * 0.82, y); c.stroke();
   c.fillStyle = shadowTone(0.18); rr(c, x + s * 0.2, y + s * 0.3, w, h, s * 0.5); c.fill();
   rr(c, x, y, w, h, s * 0.5); c.fillStyle = col('touch.lagoon'); c.fill();
   c.save(); rr(c, x, y, w, h, s * 0.5); c.clip(); c.fillStyle = col('touch.lagoon', 'shade'); c.fillRect(x + w * 0.8, y, w * 0.2, h); c.fillStyle = col('touch.lagoon', 'light'); c.globalAlpha = 0.5; c.fillRect(x, y, w, h * 0.12); c.globalAlpha = 1; c.restore();
   rr(c, x, y, w, h, s * 0.5); edge(c, Math.max(2, s * 0.12));
   c.fillStyle = col('earth.snow'); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `700 ${Math.round(s * 1.25)}px Fredoka, sans-serif`; c.fillText(text, sx(0, k), y + h * 0.4);
-  c.font = `600 ${Math.round(s * 0.7)}px Fredoka, sans-serif`; c.fillStyle = col('sky.sun'); c.fillText(sub, sx(0, k), y + h * 0.78);
+  c.font = `700 ${Math.round(s * 0.95)}px Fredoka, sans-serif`; c.fillText(text, sx(0, k), y + h * 0.4);
+  c.font = `600 ${Math.round(s * 0.52)}px Fredoka, sans-serif`; c.fillStyle = col('sky.sun'); c.fillText(sub, sx(0, k), y + h * 0.78);
 }
 
 /* the lanes the runners stand in, for 1 to 4 players, side by side (lane 1 is the picture's edge at their depth) */

@@ -8,7 +8,7 @@
    Each frame is step(1/30) then draw() then a 1-pixel getImageData, which forces the canvas to really paint (software canvas paints late): the same as
    draw-bench.mjs. "draw" is the median in milliseconds and "p90" the slowest tenth. Frame rates in headless Chromium mean nothing; compare on the same machine.
    --stages: also where the time goes (ground, floor, the shelves' goods, panel, boards, the things, the runners, the HUD ...), a paint forced after each stage.
-   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --players 1,2,4  --scales 1,0.6667  --frames 90  --out file.json  --chrome /path/to/chrome  --pop  --stages */
+   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --players 1,2,4  --scales 1,0.6667  --frames 90  --out file.json  --chrome /path/to/chrome  --pop  --stages  --card run (only the plain Run card, no move cards: the move cards' arrows are the shell's own cost) */
 import { writeFileSync } from 'node:fs';
 import { launch, prepare, URL } from './draw-common.mjs';
 
@@ -26,7 +26,7 @@ const TIME = ({ scale, frames }) => {
   /* (the scene is made for 1920 x 1080; at a smaller scale it is drawn scaled, as the app does) */
   const st = [], dr = [];
   const run = () => { c.setTransform(scale, 0, 0, scale, 0, 0); B.step(1 / 30, 1920, 1080); B.draw(c, 1920, 1080); c.getImageData(0, 0, 1, 1); };
-  for (let i = 0; i < 20; i++) run();
+  for (let i = 0; i < 100; i++) run();      /* (long enough for every still of the stomp to be seen twice and so kept by the paper cut) */
   for (let i = 0; i < frames; i++){ const a = performance.now(); B.step(1 / 30, 1920, 1080); const m = performance.now(); c.setTransform(scale, 0, 0, scale, 0, 0); B.draw(c, 1920, 1080); c.getImageData(0, 0, 1, 1); const e = performance.now(); st.push(m - a); dr.push(e - m); }
   const q = (a, f) => { a = [...a].sort((x, y) => x - y); return +a[Math.min(a.length - 1, Math.floor(a.length * f))].toFixed(2); };
   return { step: q(st, 0.5), draw: q(dr, 0.5), drawP90: q(dr, 0.9) };
@@ -37,7 +37,7 @@ const STAGE = ({ frames }) => {
   const W = 1920, H = 1080, B = window.__bench, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   const acc = {}, order = []; let last = 0;
   window.__probe = (name) => { c.getImageData(0, 0, 1, 1); const now = performance.now(); if (!(name in acc)){ acc[name] = 0; order.push(name); } acc[name] += now - last; last = now; };
-  for (let i = 0; i < 15; i++){ B.step(1 / 30); B.draw(c); c.getImageData(0, 0, 1, 1); }
+  for (let i = 0; i < 100; i++){ B.step(1 / 30); B.draw(c); c.getImageData(0, 0, 1, 1); }
   for (const k in acc) acc[k] = 0;
   for (let i = 0; i < frames; i++){ B.step(1 / 30); last = performance.now(); B.draw(c); }
   window.__probe = null;
@@ -50,7 +50,7 @@ async function main(){
   for (const n of PLAYERS) for (const scale of SCALES){
     const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     p.on('pageerror', e => console.log('  pageerror', e.message.slice(0, 160)));
-    await p.goto(URL + `tools/tiny-dash-look.html?shot=1&scene=dash&t=3&players=${n}`);
+    await p.goto(URL + `tools/tiny-dash-look.html?shot=1&scene=dash&t=3&players=${n}${opt('card') ? '&card=' + opt('card') : ''}`);
     await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
     const r = await p.evaluate(TIME, { scale, frames: FRAMES });
     out[`tiny-dash-${n}p@${scale}`] = r; console.log(`tiny-dash ${n} runner${n > 1 ? 's' : ''}`, scale, JSON.stringify(r));
@@ -62,7 +62,7 @@ async function main(){
       const p = await prepare(b, 'pop-party');
       const r = await p.evaluate(({ scale, frames }) => {
         const W = 1920 * scale, H = 1080 * scale, B = window.__bench, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), dr = [];
-        for (let i = 0; i < 20; i++){ B.step(1 / 30, W, H); B.draw(c, W, H); c.getImageData(0, 0, 1, 1); }
+        for (let i = 0; i < 100; i++){ B.step(1 / 30, W, H); B.draw(c, W, H); c.getImageData(0, 0, 1, 1); }
         for (let i = 0; i < frames; i++){ B.step(1 / 30, W, H); const m = performance.now(); B.draw(c, W, H); c.getImageData(0, 0, 1, 1); dr.push(performance.now() - m); }
         dr.sort((x, y) => x - y); return { draw: +dr[Math.floor(dr.length * 0.5)].toFixed(2), drawP90: +dr[Math.floor(dr.length * 0.9)].toFixed(2) };
       }, { scale, frames: FRAMES });

@@ -310,7 +310,7 @@ const MOVES = {
      third, the knees go out to the sides, the whole body squashes (a seventh shorter, a little wider), the head sinks between the shoulders and both arms
      come over the head, forearms folded across the top of it. The first still is the way down (about half) so it does not pop. */
   crouch: (i) => { const p = [0.55, 1, 0.96, 1][i % 4];
-    return rig({ k: Lp(1, 0.36, p), squash: 0.15 * p, headDrop: Lp(0, 0.2, p), armsOver: true,
+    return rig({ k: Lp(1, 0.36, p), squash: 0.15 * p, sqIn: true, headDrop: Lp(0, 0.2, p), armsOver: true,
       legs: [LG(Lp(0, -34, p), Lp(0, 12, p)), LG(Lp(0, 34, p), Lp(0, -12, p))],
       arms: [AR(Lp(0, -146, p), Lp(0, 158, p)), AR(Lp(0, 146, p), Lp(0, -158, p))] }); },
   /* a step sideways: one leg straight down, the other straight out at an angle, the arms out, and an arrow beside the leg that goes out */
@@ -351,7 +351,7 @@ function stompRig(t){
   const lift = (d) => d === f ? LG(d * 5 * (1 - STOMP.legs[s]), -d * 3 * (1 - STOMP.legs[s]), STOMP.legs[s]) : LG();
   /* the foot that has just come down (the last still of a step: full; the first of the next: the puff fading) */
   const puff = s === 3 ? { d: f, v: 1 } : s === 0 && step > 0 ? { d: -f, v: 0.4 } : null;
-  return rig({ k: STOMP.k[s], squash: STOMP.squash[s], armsFront: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
+  return rig({ k: STOMP.k[s], squash: STOMP.squash[s], sqIn: true, armsFront: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
 }
 function rigOf(pose, t, idle){
   if (pose === 'stomp') return stompRig(t);
@@ -439,9 +439,10 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
     for (const o of [-1, 1]){ c.beginPath(); c.ellipse(px + o * S * (0.1 + 0.07 * v), base - S * 0.02, S * 0.024 * (0.6 + v), S * 0.016 * (0.6 + v), 0, 0, Math.PI * 2); c.fill(); }
   }
   c.save(); c.translate(x + dx, base);
-  const sq = rg.squash || 0; if (sq) c.scale(1 + sq * 0.7, 1 - sq);
+  const sq = rg.squash || 0; if (sq && !rg.sqIn) c.scale(1 + sq * 0.7, 1 - sq);      /* (stomp and crouch squash inside the cut: a squashed canvas cannot use the kept cut, 10 ms instead of 0.3) */
   live = alive;
   paper(c, [-S * 0.75, -S * 1.3, S * 1.5, S * 1.34], S, (cc) => {
+    if (sq && rg.sqIn) cc.scale(1 + sq * 0.7, 1 - sq);
     const lean = () => { if (rot){ cc.translate(0, hipY); cc.rotate(rot); cc.translate(0, -hipY); } };
     cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); cc.restore(); cc.restore();
     [-1, 1].forEach((d, i) => { const l = rg.legs[i]; drawLeg(cc, a, S, d * lx, hipY, l.a1, l.a2, l.s * rg.k); });

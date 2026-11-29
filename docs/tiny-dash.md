@@ -1,9 +1,9 @@
 # Tiny Dash
 
-Written 2026-11-29 (phase 1: the look and the run-in-place detector; no game yet). The owner approves the look before any game is built.
+Written 2026-11-29 (phase 1: the look and the run-in-place detector; revision 2 of the look the same day; no game yet). The owner approves the look before any game is built.
 
-**The idea.** Players are tiny and run down a giant grocery-store aisle. The view is from behind the runners, looking down the aisle. Shelves on both sides, floor tiles
-sliding toward you for the sense of speed. Along the way: rolling oranges and spilled cereal (jump), a shopping cart rolling across (duck under it), a spilled-milk puddle
+**The idea.** Players are tiny and run down a giant grocery-store aisle. The view is an ant's-eye view from behind the runners, looking down the aisle: shelves that tower on both sides, giant floor tiles
+sweeping toward you for the sense of speed, a cross-aisle every so often. Along the way: rolling oranges and spilled cereal (jump), a shopping cart rolling across a cross-aisle (duck under it), a spilled-milk puddle
 (step left or right), falling grapes and cereal pieces (punch or catch for points), and an aisle-end sign that is a checkpoint. Cubo coaches from a corner bubble ("Jump!",
 "Duck!", "Run, run, run!"). Each player has their own tiny runner (their own avatar), side by side. A round is 2 to 3 minutes. No one can fail.
 
@@ -17,61 +17,90 @@ Files: the look `app/src/games/tiny-dash-art.js` (the scene code, which the game
 
 ## 1. The look (for the owner to approve)
 
-Open it: `cd app && npx vite --port 5191 --strictPort`, then `http://127.0.0.1:5191/tools/tiny-dash-look.html` (the moving aisle, all the moments in a loop;
-`?scene=orange`, `?scene=cart`, `?scene=grapes` for the three stills, `?players=4` for four runners).
+Revision 2 (2026-11-29, after the owner looked at phase 1): **about three times as tiny**, the cart crossing at a break in the aisle, a duck that reads, and a running animation that stomps.
+
+Open it: `cd app && npx vite --port 5191 --strictPort`, then `http://127.0.0.1:5191/tools/tiny-dash-look.html` (the moving aisle, one lap of it in a loop;
+`?scene=orange`, `?scene=gap`, `?scene=cart`, `?scene=grapes` for the four stills, `?players=4` for four runners, `?card=run` to keep Cubo on the plain Run card).
 
 Pictures in `docs/tiny-dash/` (made by `node tools/tiny-dash-shots.mjs`, 1920 x 1080):
 
 | File | What it shows |
 |---|---|
-| `1-orange-rolling-at-two-runners.png` | two runners dashing down the aisle, an orange rolling toward them, Cubo's bubble "Jump!", the score pills |
-| `2-cart-across-runners-duck.png` | a cart rolling across, the runners ducking under its basket, "Duck!" |
-| `3-grapes-falling-runner-reaching.png` | grapes and cereal O's falling, one runner reaching up for them, "Catch!", the score |
-| `contact-sheet-12-frames.png` | the aisle scrolling at run speed: 12 frames a fifth of a second apart |
-| `preview-run-speed.webm` | the same, 3 seconds at 30 a second (1280 x 720) |
+| `1-orange-rolling-at-two-runners.png` | two runners running down the aisle, an orange rolling at them between the two, a fallen cereal box lying along the right shelf like a wall, giant goods with faces, "Jump!" |
+| `2-cart-entering-the-cross-aisle.png` | 1.5 s before the cart crosses: the shelves end ahead, the cross-aisle opens to both sides with the end caps (a fruit pyramid on one, a tower of boxes on the other), the cart rolling in from the left, "Duck!" |
+| `3-cart-overhead-runners-crouched.png` | the cart directly over them: its wire basket and bottom rack above, a wheel as big as a runner each side, both runners crouched in the middle |
+| `4-grapes-falling-runner-reaching.png` | grapes and cereal O's falling, one runner reaching, the other stomping, the checkpoint sign hanging ahead, "Catch!" |
+| `contact-sheet-12-frames.png` | 12 frames 0.4 s apart: the run, the orange and the cereal, the gap and the cart coming over, the duck, the shelves again |
+| `contact-sheet-stomp-12-frames.png` | 12 frames a twelfth of a second apart, the runners and Cubo's card cropped: one full stomp cycle |
+| `preview-cart-crossing.webm` | 4.8 s at 30 a second (1280 x 720): from 3 s before the cart is over them to 1.8 s after |
+
+### The scale (the world is measured in runner heights, RH)
+
+A runner is 1 RH tall and about 0.235 of the screen's height (phase 1: 0.236, so on the TV they are the same size). Everything else is built in RH, `AISLE` in `tiny-dash-art.js`:
+
+| | Phase 1 | Now |
+|---|---|---|
+| camera | behind and above, horizon at 38% of the screen | 0.75 RH above the floor (below a runner's head), 8 RH behind them; the floor is the bottom fifth of the picture, the shelves tower |
+| aisle width | 5.5 RH | 12.8 RH (4 floor tiles) |
+| floor tile | 1.4 RH, 4 across | 3.2 RH square: wider than a runner's lane (a lane for four runners is about 1.3 RH), and at a good run (9 RH a second) one tile goes by every 0.36 s |
+| shelf height | 5 RH | 15.2 RH, four tiers; the bottom board is 1.7 RH up, so the price-tag rail is overhead (camera 0.75, a runner 1.0) |
+| goods | 1 to 2 RH | 1.9 to 2.9 RH: a can is three runners tall, a cereal box is a building; some boxes have cartoon faces; twelve pastel and warm scenery colours, no touchables |
+| orange | 0.64 RH | 1.2 RH across (bigger than a runner) |
+| cart | about 4.4 RH wide | 7.0 RH long, 3.4 deep; wheels 0.9 RH (as big as a runner), bottom rack 1.05 RH, basket 1.8 to 3.5 RH |
+| giant things at the sides | none | a fallen cereal box lying along the shelf (9 x 3.3 RH, a big face on its side, O's spilled from the open end), a dropped price tag leaning on the shelf's foot (4.6 x 2.6 RH), fruit pyramids and box towers at end caps |
+
+### The aisle is built from segments
+
+`layout([...])` in the scene code: a list of `{ kind: 'run', len, props }` (a shelf run: two walls of goods, giants at the sides) and `{ kind: 'gap', len, moment }` (a cross-aisle). `LAYOUT` is the look's lap:
+a 64 RH run, a 15 RH gap (the cart), a 64 RH run, a 15 RH gap (nothing: a breather). `drawAisle(c, W, H, z, layout)` draws whatever part of the layout is near `z`; `segmentsIn(layout, z0, z1)` lists it, repeating. A moment is placed by its depth along the aisle.
+In a gap the shelves end (the run before it ends at the gap's start), the floor goes on sideways nine tiles to each side, and the next run starts with an **end cap**: the face of its first shelf unit, to each side, with the next aisles' end caps beyond;
+a fruit pyramid stands in front of one and a tower of cereal boxes in front of the other (they swap each gap). Gaps can later hold other moments (a puddle across the whole aisle, a sign, a store worker pushing a pallet): the layout only says where, the game puts the moment there.
+
+### The cart moment (a gap with `moment: 'cart'`)
+
+The cart is centred on the gap and **rolls across it, left to right, perpendicular to the runners**, at 3.6 RH a second (a little faster from far off, so it is out of the picture until about 2 s before). It is over the runners when they reach the gap's middle.
+Cubo says "Duck!" from about 1.5 s before. `drawCart(c, W, H, X, rel, t, part)` takes the cart's place across the aisle `X` and how far ahead of the runners it is `rel`, and draws it in two parts so the runners can stand between them: `'far'` (shadow on the floor, far wheels, bottom rack, basket's underside,
+its end and near side as wire, the groceries riding in it, the handle) and `'near'` (the near rack rail and near wheels). Sort the two parts with the runners by depth: far part behind them, near part in front. Because the camera is below the rack
+we see it from underneath. The runners crouch about 0.55 s before it is over them and stand 0.5 s after (the look page's timing; the game will use the detector's squat). Then the shelves resume.
+
+### The runners
+
+- **Running is a stomp** (the owner, 2026-11-29: the old cycle swung the feet from side to side). New pose `stomp` in `ui/avatar-art.js`, used by Tiny Dash's runners (as `run`) and by Cubo's "Run!" card (seen from the front). Each step is four stills (a twelfth of a second each, so 3 steps a second at cadence 1;
+  the game scales the time handed in by how hard the player runs). One foot lifts straight up (the leg shortens to a third), the knee high, the foot staying under its hip, and comes straight down; the other stays planted. No sideways swing, no crossing.
+  On each landing a 5% squash, the body dips (the legs bend to 0.93) and rises between steps, the shadow pulses wider under that foot and two small dust puffs go out from it. The arms pump up and down in front of the body, the arm opposite the lifting leg going up, with almost no swing sideways.
+  3 steps a second matches the detector's typical child cadence (3.6 for a child running, 2.7 jogging). The story's `run` pose (Last Known Position and the story screens) is untouched.
+- **Crouch** (new pose `crouch`, for the cart): the legs shrink to a third with the knees out to the sides, the body squashes a seventh and widens, the head sinks between the shoulders, both arms come over the head. The first still is half way down so it does not pop. Cubo's "Duck!" card keeps the old `duck` pose.
+- Both squash inside the paper cut (the canvas stays unsquashed, so the finished cut is reused: 0.3 ms a runner, not 10).
 
 How it is made, in the house style (decisions 0038 to 0041):
-- **Painted 2D, flat fills.** One shade tone (right and below), one soft highlight, no gradients inside objects. The far end's warm light and the floor are the only gradients, and
-  they are steps of flat colour. The thin ink edge is on the runners and on what you play with (orange, grapes, cereal, the cart), never on the shelves.
-- **Palette names only** (`assets.color()`), no raw colour codes (the colour ratchet test passes). The goods are the palette's scenery pastels (peach, rose, sunlit sea, soft
-  meadow, straw, sky, coral); the touchables (tangerine, grape, sunflower, cherry, bubblegum) stay the brightest things on screen, so the things to jump, duck and catch are
-  what the eye finds first.
-- **LKP's floor.** `P(lane, rel)` from `lkp-art.js` puts things on the floor (lane -1 and 1 the aisle's edges, rel 0 the runners, 1 the far end). The runners are the
-  real avatars (`ui/avatar-art.js`, `body(..., { back: true })`, from behind, in their `run`, `jump`, `duck`, `reach` stills, with the paper edge from `paper-cut.js`). The score
-  pills and the clock are the shell's own pieces (`drawShellHud`); Cubo's corner is the move card's own spot and art (`drawCard`) with a speech bubble above it.
-- **Shelves.** Two walls of five tiers of goods (boxes, tins, bottles, bags), two or three chunky items to a tier of a half shelf section, six kinds of section so the wall does not repeat plainly; the nearest sections have a shade and a label on every item, the far ones are two blocks a tier. The boards, their
-  cream fronts, the price rail and the plinth are long bands along the whole wall and do not scroll; only the goods do.
-- **Floor.** Cream tiles in a checker that slides toward you, long soft reflections of the lamps, a soft shade along the shelves' feet.
-- **No-sky.** The far end is a warm glow, no sky, no horizon art.
-
-What to look at is in the questions at the end of this page.
+- **Painted 2D, flat fills.** One shade tone (right and below), one soft highlight, no gradients inside objects. The far end's warm light and the floor are the only gradients, and they are steps of flat colour. The thin ink edge is on the runners and on what you play with (orange, grapes, cereal, the cart), never on the shelves.
+- **Palette names only** (`assets.color()`), no raw colour codes (the colour ratchet test passes). The goods are scenery pastels and a few warmer ones; the touchables (tangerine, grape, sunflower, cherry, bubblegum) stay the brightest things on screen.
+- **Real perspective** from a camera at 0.75 RH (not LKP's `P()`: that one has its horizon fixed at 38%). Nothing is faked or baked; a point at depth Z is scaled by `k = D0 / (D0 + Z)`.
+- **No-sky.** The far end is a warm glow.
 
 ### Draw cost
 
-Measured with `node tools/tiny-dash-bench.mjs --pop --stages` (the same method as `tools/draw-bench.mjs`: step, draw, then a one-pixel read to force the paint; headless
-Chromium, software canvas, so only the comparison means anything). Median draw milliseconds, three runs:
+Measured with `node tools/tiny-dash-bench.mjs --pop` (the same method as `tools/draw-bench.mjs`: step, draw, then a one-pixel read to force the paint; headless
+Chromium, software canvas, so only the comparison means anything; 100 frames of warm-up now, so every still of the stomp has been seen twice and the paper cut keeps it). Median draw milliseconds, three runs, with Cubo on the plain Run card (`--card run`):
 
-| | Tiny Dash, 1 runner | 2 runners | 4 runners | Pop Party (4 players, same machine, same run) |
+| | Tiny Dash, 1 runner | 2 runners | 4 runners | Pop Party (4 players, same run) |
 |---|---|---|---|---|
-| 1920 x 1080: median (slowest tenth) | 7.8 (10.6) | 8.3 (9.6) | 9.2 (10.5) | 13.1 (19.0) |
-| 1280 x 720 (the app's smaller scale): median (slowest tenth) | 4.3 (5.0) | 4.6 (5.6) | 4.7 (5.7) | 8.8 (10.7) |
+| 1920 x 1080: median of three runs (range) | 10.8 (10.2 to 11.5) | 11.3 (11.2 to 13.6) | 12.3 (10.9 to 13.9) | 14.7 (12.4 to 14.8) |
+| 1280 x 720 (the app's smaller scale) | 5.9 | 6.1 | 6.4 | 7.7 |
 
-That is about 70% of Pop Party at 1080p and about 53% at the smaller scale, for a whole frame: the aisle, the runners, the score pills and clock, Cubo's corner. Pop Party varied between 12.9 and 16.2 ms in the three runs, Tiny Dash between 7.7 and 9.3: the
-machine is noisy, so only the ratio is worth reading. (I aimed for "well under" and got "clearly under": about a third less. The next savings, if wanted, are in the next paragraph.)
+**The 10 ms budget is not met on this machine**: 4 runners at 1080p is about 12 ms, which is 80 to 85% of Pop Party in the same runs (phase 1: 9.2 ms, 70%). With the shell's move cards ("Jump!", "Duck!", "Catch!" in the loop, as in the page's own loop) it is about 15 ms, about the same as Pop Party:
+the move cards' arrows pulse and so are not kept by the paper cut (about 3 ms; that is the shell's own cost, not Tiny Dash's, and a game shows one for 3 to 6 s a moment). The machine is noisy (Pop Party itself ranged 12.4 to 16.1), so read the ratio, not the milliseconds.
 
-Where the time goes (1080p, two runners, a paint forced after each stage, which adds a little to each): the ground strips and far glow 1.1 ms; the floor 1.6 ms (tiles 0.3, joints 0.4, shine and shade 0.4, lamp reflections 0.5);
-the shelves' panel, goods, shade, labels and posts 2.8 ms; the boards 1.2 ms; haze 0.3 ms; the things on the floor 0.2 ms; the runners 0.55 ms for two (0.9 for four); Cubo's corner 0.8 ms; the score pills and clock 0.8 ms.
-The scene (everything but the runners, the corner and the pills) is about 7 ms of the 9.4 the stages add up to. The boards and the lamp reflections are the first things to simplify if it has to be cheaper still.
+Where the time goes (1080p, a paint forced after each stage, which adds a little to each): ground 1.0; floor 1.0 (tiles 0.3, joints 0.35, shade and reflections 0.3); end caps 1.0 (only when a gap is in view); shelves' panel 0.5, goods 2.1, shade/labels/faces/posts 0.9, rails and plinth 1.0; haze 0.2; giants at the sides 0.5;
+things on the floor 1.1; cart 2.0 (only while it is near: it is not drawn beyond 30 RH); runners 0.3 each (the stomp, kept by the paper cut); Cubo's corner 1.0 (the plain Run card) to 3.5 (a move card); the score pills and clock 0.6 to 1.0.
+The scene without the runners, corner and pills is about 7 ms: the same as phase 1, although it now has two more things in it (gaps with end caps, giants). The walls are the main cost (goods and boards about 4.5 ms): the nearest shelves fill a third of the screen, three or four times over (panel, goods, shade, labels).
+Things that would cut it if it must go lower: fewer tiers drawn on the nearest cells, no panel under the goods up close (draw the gaps between goods instead), a simpler cart (the wire grids are the dear part), no second ring of end caps.
 
-What it taught: the obvious "baked and repeated" shelf (each shelf section painted once into a small picture and laid down in perspective slices of two triangles each) cost about 60 ms a frame
-in software canvas, five times Pop Party: a stretched, clipped picture is paid for by the pixel, and a wall is a million pixels. Flat quads in true perspective, all of one colour
-in one path and less detail the smaller they are, cost about 5 ms for both walls and are exact (no stretching, no bent boards). `tools/tiny-dash-bench.mjs --stages` says where the time
-goes. The rules that fell out of it (for phase 2):
-- A flat fill is the cheapest thing the canvas does; a stretched picture and a see-through shape over a large area are the dearest. A see-through disc a fifth of the screen wide, seven of them, cost 2.5 ms: avoid.
-- Long thin diagonal shapes (boards, joints) cost about 7 times a compact shape per pixel. Few of them.
-- A path of many scattered shapes costs by the size of its bounding box: one fill a quad, not one path of everything, where the shapes are spread over the screen.
-- Ask the palette once, not per quad (`col()` in the scene keeps a table).
-- Falling things: at most about a dozen on screen, each a few shapes.
+What it taught (phase 1 and now): the obvious "baked and repeated" shelf (each section painted once into a small picture and laid down in perspective slices) cost about 60 ms a frame in software canvas, so the goods are flat quads in true perspective, all of one colour in one path, with less detail the smaller they are.
+Two new rules from this revision:
+- **A figure squashed by scaling the canvas is not kept by the paper cut** (it falls back to the slow cut: about 10 ms for a runner instead of 0.3). The stomp and crouch squash the figure inside the cut instead (`sqIn` in `avatar-art.js`); anything that squashes a figure should do the same.
+- A figure's stills must repeat for the cut to keep them: the stomp's twelve stills a second do.
+Earlier rules still hold: a flat fill is the cheapest thing the canvas does; a see-through shape over a large area is dear; long thin diagonals cost about 7 times a compact shape; one fill per colour, not one path of everything spread over the screen; ask the palette once, not per quad; falling things at most about a dozen.
 
 ## 2. Running in place: the detector
 
@@ -164,7 +193,7 @@ Two things to do with a real recording when there is one (`tools/replay.mjs` can
 | Run | run in place | the world scrolls as fast as the team runs; Cubo: "Run, run, run!" |
 | Rolling orange | jump | a single orange rolls down your lane toward you |
 | Spilled cereal | jump | a flat patch of cereal across your lane |
-| Cart | duck | a cart rolls across the whole aisle, its basket above your head height |
+| Cart | duck | at a cross-aisle gap a cart rolls across from left to right; the runners crouch and run under it, between its wheels (section 1) |
 | Milk puddle | step left or right | a puddle covers the middle of your lane; step out of it |
 | Falling grapes, cereal O's | punch or catch | they fall in your lane at hand height; reach up for them or hit them for points |
 | Aisle sign | nothing | a hanging sign ("AISLE 3 Snack Town", made-up names) is a checkpoint: a cheer, a star on the team bar |
@@ -199,9 +228,9 @@ Cubo says it about a second and a half before it arrives ("Jump!", "Duck!", "Ste
 
 | Move | How it is read |
 |---|---|
-| Run | `RunWatch.run` (above) |
+| Run | `RunWatch.run` (above); the runner's stomp cadence is 3 steps a second times a rate that follows `run` |
 | Jump | `JumpWatch` (a hop; stricter while running, above) |
-| Duck | squat (`triesOf('squat')`), held while the cart is over you |
+| Duck | squat (`triesOf('squat')`), held while the cart is over you: the runner shows the `crouch` pose |
 | Step left or right | hips sideways (new, small) |
 | Punch or catch | hands: a hand near a falling thing (catch) or quick through it (punch), as in Pop Party's and Leaf Pile's hit tests |
 
@@ -224,20 +253,19 @@ Players who cannot do a move (a little one, a grown-up with a bad knee) still pl
 
 ### How 1 to 4 players share the aisle
 
-Lanes side by side: `lanesFor(n)` in the scene code (one runner in the middle; two at -0.3 and 0.3; three at -0.55, 0, 0.55; four at -0.75, -0.25, 0.25, 0.75, with the aisle's edges at -1 and 1). Each player has their own lane
+Lanes side by side: `lanesFor(n)` in the scene code (one runner in the middle; two at -0.3 and 0.3; three at -0.55, 0, 0.55; four at -0.75, -0.25, 0.25, 0.75; lane 1 is the picture's edge at the runners' depth, 2.6 RH from the middle, the shelves are 6.4 RH out). Each player has their own lane
 and their own obstacles of the same kind at the same time (a small random offset each, so it does not look drilled), so they never collide with each other and Cubo's call is right for everyone. The cart is the one shared prop (it crosses
 all the lanes). The runners keep their places on the screen in a fixed order, player 1 on the left (the HUD standard); their own colours and avatars.
 
 ### Draw-cost budget
 
-- The whole frame at 1080p in software canvas: under 10 ms with four runners, the HUD and Cubo's corner (measured 9.2; Pop Party is about 13 on the same machine); at the 0.6667 scale the app uses when the machine struggles, about 5 ms (4.7).
-- The scene (ground, floor, shelves, boards, haze) about 7 ms of that. Each runner 0.25 ms, a prop 0.1 ms. The game's own step is small (a few things on a list).
-- Rules: nothing drawn per goods item beyond the batched quads; no see-through shape over a large area; few long diagonals; the palette asked once; falling things at most a dozen; the avatars' paper edge is cached
-  by the move (the four stills of each move repeat, so the `t` handed to `body` should move in steps of a fifth of a second).
+- The whole frame at 1080p in software canvas: the aim is under 10 ms with four runners, the HUD and Cubo's corner. Revision 2 measures about 12 ms (plain Run card; 15 with move cards), 80 to 85% of Pop Party on the same machine; at the 0.6667 scale the app uses when the machine struggles, about 6.4 ms. See "Draw cost" in section 1 for where it goes and what to cut.
+- The scene (ground, floor, shelves, boards, haze, end caps, giants) about 7 ms of that. Each runner 0.3 ms, the cart 2 ms while it is near. The game's own step is small (a few things on a list).
+- Rules: nothing drawn per goods item beyond the batched quads; no see-through shape over a large area; few long diagonals; the palette asked once; falling things at most a dozen; the avatars' paper edge is kept by the move (the twelve stills of the stomp, and the four of every other move, repeat; the `t` handed to `body` can be anything, the pose steps by itself); never squash a figure by scaling the canvas.
 
 ### Open questions for the owner
 
-1. Do the oranges and the cart read as friendly enough? (The cart's basket is big and bold; it could be smaller and rounder.)
-2. Is the shelf look right: tall and chunky and pastel, or more colourful and busier?
+1. Do the oranges and the cart read as friendly enough from underneath? (The basket's wire grid fills the top of the picture when it is overhead; it could be fewer, thicker wires, or the cart smaller.)
+2. Is the shelf look right: towering, chunky and colourful, with faces on some boxes, or calmer?
 3. Run in place for 2.5 minutes is tiring for small children: is 2 minutes the better length? (The design above handles any length.)
 4. Should the runners sometimes drift forward and back on the screen by how hard each one runs (the leader a little ahead)?

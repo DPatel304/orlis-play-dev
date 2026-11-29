@@ -30,7 +30,7 @@ import { normalizeLook } from '../src/ui/look.js';
 import { GENERIC } from '../src/ui/crew.js';
 import { drawShellHud } from '../src/games/hud.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
-import { AISLE, lanesFor, drawAisle, drawRunner, drawOrange, drawCereal, drawMilk, drawCart, drawGrapes, drawO, drawSign, drawCoach } from '../src/games/tiny-dash-art.js';
+import { AISLE, LAYOUT, lanesFor, drawAisle, drawRunner, drawOrange, drawCereal, drawMilk, drawCart, drawGrapes, drawO, drawSign, drawCoach } from '../src/games/tiny-dash-art.js';
 
 const q = new URLSearchParams(location.search);
 document.body.style.background = color('shade.ink');
@@ -43,93 +43,85 @@ const W = 1920, H = 1080;
 /* the runners: the first four generic crew (their own avatars come from the profiles in the game) */
 const LOOKS = [0, 1, 2, 3].map(i => normalizeLook(GENERIC[i]));
 const COLORS = PLAYER_COLORS;
-const SPEED = 0.34;                 /* depth a second at a good run: about three shelf sections every second */
+const SPEED = AISLE.SPEED;          /* RH a second at a good run: a floor tile (3.2 RH) every 0.36 s */
 
-/* what the HUD shows (the real shell pieces: score pills in the corner) */
 function hud(score, n){
   drawShellHud(c, W, H, { score }, { players: [...Array(n).keys()], colors: COLORS, lookOf: (i) => LOOKS[i], present: () => true, now: 5000, clock: { left: 98, total: 150 } });
 }
 /* (tools/tiny-dash-bench.mjs --stages times each stage: it sets window.__probe) */
 const probe = (name) => window.__probe && window.__probe(name);
-const runners = (list, t) => list.forEach(r => drawRunner(c, W, H, r.lane, AISLE.RUN, LOOKS[r.who], t + (r.off || 0), r));
 
-/* ---------- the three stills ---------- */
-const STILLS = {
-  /* two runners dashing, an orange rolling toward them */
-  orange(){
-    const t = 1.3, z = 2.05;
-    drawAisle(c, W, H, z, probe);
-    drawSign(c, W, H, 0.9);
-    drawMilk(c, W, H, 0.42, 0.6);
-    drawOrange(c, W, H, -0.28, 0.2, 5.1);
-    runners([{ who: 0, lane: -0.3, pose: 'run', rate: 1.6, off: 0 }, { who: 1, lane: 0.3, pose: 'run', rate: 1.6, off: 0.1 }], t);
-    drawCoach(c, W, H, 'jump', 'Jump!', t);
-    hud([4, 3], 2);
-  },
-  /* a cart rolling across, the runners ducking under its basket */
-  cart(){
-    const t = 0.7, z = 3.17;
-    drawAisle(c, W, H, z, probe);
-    drawCart(c, W, H, W * 0.5, 0.085, t);
-    runners([{ who: 0, lane: -0.34, pose: 'duck', off: -0.05 }, { who: 1, lane: 0.34, pose: 'duck', off: 0.05 }], t);
-    drawCoach(c, W, H, 'duck', 'Duck!', t);
-    hud([6, 5], 2);
-  },
-  /* grapes falling, one runner reaching, the other running; Cubo coaching and the score */
-  grapes(){
-    const t = 2.1, z = 4.4;
-    drawAisle(c, W, H, z, probe);
-    drawGrapes(c, W, H, 0.42, 0.24, 0.62, -0.4);
-    drawO(c, W, H, 0.05, 0.2, 0.5, 1.1, 'touch.sunflower');
-    drawO(c, W, H, -0.62, 0.3, 0.7, 2.2, 'touch.cherry');
-    drawO(c, W, H, 0.78, 0.14, 0.34, 0.4, 'touch.bubblegum');
-    drawGrapes(c, W, H, -0.3, 0.055, 0.3, 0.25);
-    runners([{ who: 0, lane: -0.3, pose: 'reach', off: 0.2 }, { who: 1, lane: 0.3, pose: 'run', rate: 1.6, off: 0.4 }], t);
-    drawCoach(c, W, H, 'reach', 'Catch!', t);
-    hud([8, 5], 2);
+/* ---------- the loop: one lap of the layout (shelf run, cart gap, shelf run, empty gap) ---------- */
+const TOTAL = LAYOUT.total, LOOP = TOTAL / SPEED;                  /* seconds for one lap */
+const GAP1 = LAYOUT.segs[1], CART_AT = (GAP1.s0 + GAP1.s1) / 2, T_OVER = CART_AT / SPEED;   /* the cart is over the runners at this time of the lap */
+const CART_SPEED = 3.6;               /* RH a second across the aisle, left to right */
+/* things in the aisle by their depth along it (world RH) */
+const THINGS = [
+  { d: 36, kind: 'orange', lane: 0 }, { d: 50, kind: 'cereal', lane: 0.3 },
+  { d: 96, kind: 'milk', lane: -0.25 }, { d: 116, kind: 'grapes', lane: 0 }, { d: 130, kind: 'orange', lane: 0.3 }, { d: 140, kind: 'sign', lane: 0 }
+];
+const WORDS = { orange: ['jump', 'Jump!'], cereal: ['jump', 'Jump!'], milk: ['side', 'Step!'], grapes: ['reach', 'Catch!'], cart: ['duck', 'Duck!'] };
+/* a lap's time tl (seconds): the whole picture, n runners */
+function frame(tl, n, over = {}){
+  const z = tl * SPEED + 0.001;
+  drawAisle(c, W, H, z, LAYOUT, probe);
+  const lanes = lanesFor(n);
+  const items = [];                                                       /* { z, draw } far to near: drawn in that order, the runners among them */
+  for (const th of THINGS){ const rel = th.d - z; if (rel > -2 && rel < 90) items.push({ z: rel, draw: () => { put(th, rel, tl); probe('things on the floor'); } }); }
+  /* the cart: across the gap, left to right, over the runners at T_OVER; its far part (wheels, rack, basket) is behind the runners, its near wheels in front */
+  const tau = tl - T_OVER, cx = CART_SPEED * tau - 8 * Math.max(0, -tau - 1.5), cRel = CART_AT - z;   /* (it rolls in a little faster from far off, so it is out of the picture until about 2 s before) */
+  if (Math.abs(cx) < 20 && cRel > -2.6 && cRel < 30){
+    items.push({ z: cRel + 1.7, draw: () => { drawCart(c, W, H, cx, cRel, tl, 'far'); probe('cart'); } });
+    items.push({ z: cRel - 1.7, draw: () => { drawCart(c, W, H, cx, cRel, tl, 'near'); probe('cart'); } });
   }
+  /* the runners: they stomp; they jump the orange; they crouch under the cart (the first and last still of it are the half way) */
+  const crouch = tl > T_OVER - 0.55 && tl < T_OVER + 0.5 ? (tl > T_OVER + 0.3 ? 0 : tl - (T_OVER - 0.55)) : null;
+  lanes.forEach((lane, who) => {
+    const o = { lane, pose: 'run', rate: 1, air: 0, t: null };
+    if (crouch != null){ o.pose = 'crouch'; o.t = crouch + who * 0.03; }
+    else for (const th of THINGS) if (th.kind === 'orange' && who === (th.lane <= 0 ? 0 : n - 1)){ const u = (th.d - z + 1.5) / 4.5; if (u > 0 && u < 1){ o.pose = 'jump'; o.air = 1.7 * Math.sin(Math.PI * u); o.t = u * 0.8; } }
+    if (over.reach && who === 0) o.pose = 'reach';
+    items.push({ z: 0, draw: () => { drawRunner(c, W, H, lane, 0, LOOKS[who], o.t != null ? o.t : tl + who * 0.11, o); probe('runners'); } });
+  });
+  items.sort((a, b) => b.z - a.z);
+  for (const it of items) it.draw();
+  /* Cubo: what is coming in the next second and a half, else the run */
+  let say = ['run', 'Run, run, run!'];
+  if (q.get('card') === 'run'){}      /* (the bench can ask for the plain Run card only) */
+  else if (Math.abs(cx) < 13 && cRel > -2 && cRel < 16 && tl < T_OVER + 0.5) say = WORDS.cart;
+  else for (const th of THINGS){ const r = th.d - z; if (WORDS[th.kind] && r > 0.5 && r < 14){ say = WORDS[th.kind]; break; } }
+  drawCoach(c, W, H, say[0], say[1], tl);
+  probe('coach');
+  hud([0, 1, 2, 3].slice(0, n).map((i) => Math.floor(tl * (1 - i * 0.12)) % 40), n); probe('hud');
+}
+function put(th, rel, t){
+  if (th.kind === 'orange') drawOrange(c, W, H, th.lane, rel, -rel * 1.2);
+  else if (th.kind === 'cereal') drawCereal(c, W, H, th.lane, rel);
+  else if (th.kind === 'milk') drawMilk(c, W, H, th.lane, rel);
+  else if (th.kind === 'sign') drawSign(c, W, H, rel);
+  else if (th.kind === 'grapes'){ const f = Math.max(0, Math.min(1, rel / 12)); drawGrapes(c, W, H, th.lane, rel, 0.8 + 3.0 * f * f, t * 2); drawO(c, W, H, th.lane + 0.3, rel + 0.5, 0.8 + 2.4 * f * f, t * 3, 'touch.sunflower'); }
+}
+
+/* ---------- the four stills ---------- */
+const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
+const STILLS = {
+  /* two runners dashing, an orange rolling at them, giant things alongside */
+  orange(){ frame(28 / SPEED, 2); },
+  /* 1.5 s before the cart crosses: it comes in from the left over the gap */
+  gap(){ frame(T_OVER - 1.5, 2); },
+  /* the cart over them, both crouched, a wheel each side */
+  cart(){ frame(T_OVER, 2); },
+  /* grapes and O's falling, one runner reaching */
+  grapes(){ frame((116 - 7.5) / SPEED, 2, { reach: true }); }
 };
 
-/* ---------- the moving aisle ----------
-   The things come along the aisle at their depth d; the runners hold still at the front while the floor, the shelves and the things slide toward them. */
-const THINGS = [
-  { d: 1.0, kind: 'orange', lane: -0.3 }, { d: 2.0, kind: 'cereal', lane: 0.3 }, { d: 3.0, kind: 'cart', lane: 0 }, { d: 4.2, kind: 'milk', lane: -0.25 },
-  { d: 5.4, kind: 'grapes', lane: 0.3 }, { d: 6.4, kind: 'orange', lane: 0.3 }, { d: 7.5, kind: 'sign', lane: 0 }
-];
-const LOOP = 8.6;
-const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
-function dash(t, n = NP){
-  const z = (t * SPEED) % LOOP + 0.001;
-  drawAisle(c, W, H, z, probe);
-  const list = [];
-  for (const th of THINGS) for (const off of [0, LOOP]){ const rel = th.d + off - z; if (rel > -0.05 && rel < AISLE.FAR) list.push({ th, rel }); }
-  list.sort((a, b) => b.rel - a.rel);
-  /* (what is beyond the runners, far to near; then the runners; then anything that has come past them) */
-  const behind = list.filter(o => o.rel >= AISLE.RUN), past = list.filter(o => o.rel < AISLE.RUN);
-  const put = ({ th, rel }) => {
-    if (th.kind === 'orange') drawOrange(c, W, H, th.lane, rel - 0.03 * Math.sin(t), -rel * 38);
-    else if (th.kind === 'cereal') drawCereal(c, W, H, th.lane, rel);
-    else if (th.kind === 'milk') drawMilk(c, W, H, th.lane, rel);
-    else if (th.kind === 'cart') drawCart(c, W, H, W * (0.5 + 0.7 * Math.sin(t * 0.8) * 0), rel, t);
-    else if (th.kind === 'sign') drawSign(c, W, H, rel);
-    else if (th.kind === 'grapes'){ const f = Math.max(0, Math.min(1, rel / 0.5)); drawGrapes(c, W, H, th.lane, rel, 1.1 * f * f, t * 2); drawO(c, W, H, th.lane + 0.18, rel + 0.02, 0.9 * f * f, t * 3, 'touch.sunflower'); }
-  };
-  behind.forEach(put); probe('things');
-  const cadence = 1.5;
-  runners(lanesFor(n).map((lane, who) => ({ who, lane, pose: 'run', rate: cadence, off: who * 0.15 })), t);
-  probe('runners');
-  past.forEach(put);
-  drawCoach(c, W, H, 'run', 'Run, run, run!', t); probe('coach');
-  hud([0, 1, 2, 3].slice(0, n).map((i) => Math.floor(t * (1 - i * 0.12)) % 40), n); probe('hud');
-}
-
 /* ---------- the page ---------- */
-const NAMES = ['dash', 'orange', 'cart', 'grapes'];
+const NAMES = ['dash', 'orange', 'gap', 'cart', 'grapes'];
 function draw(name, t = 0){
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
-  if (name === 'dash') dash(t); else STILLS[name]();
+  if (name === 'dash') frame(t % LOOP, NP); else STILLS[name]();
 }
-window.__td = { draw, names: NAMES, SPEED, LOOP };
+window.__td = { draw, names: NAMES, SPEED, LOOP, T_OVER };
 /* the draw-time bench (tools/tiny-dash-bench.mjs): the loop at a steady 30 a second, drawn on the canvas the bench brings */
 let bt = 3;
 window.__bench = { step(dt){ bt += dt; }, draw(cx){ const own = c; c = cx; try { draw('dash', bt); } finally { c = own; } } };
