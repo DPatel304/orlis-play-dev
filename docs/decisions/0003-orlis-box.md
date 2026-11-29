@@ -1,5 +1,5 @@
 # 0003: The Orlis Box
-Status: Accepted
+Status: Superseded by 0066
 Date: 2026-11-20
 ## Context
 BACKLOG.md (Nov 16) said not to build our own console box for now because mini PC prices had doubled.

@@ -26,7 +26,7 @@ Date: YYYY-MM-DD
 |---|---|---|
 | 0001 | The phases: family beta first, then a sold dev kit | Accepted |
 | 0002 | The platform runs on any operating system (web stack); Windows first | Accepted |
-| 0003 | The Orlis Box: a ready-made console, eventually | Accepted |
+| 0003 | The Orlis Box: a ready-made console, eventually | Superseded by 0066 |
 | 0004 | Seats: up to 8 players, up to 4 tracked, any mix of devices | Accepted |
 | 0005 | A session is hosted by any one device; the Box by default | Accepted |
 | 0006 | Pairing: automatic discovery on the home network, a confirmation code the first time | Accepted |
@@ -76,7 +76,7 @@ Date: YYYY-MM-DD
 | 0050 | The intro sound is "soft bloom" (a warm chord, a soft landing note, two sparkles for the name); no wink ding; the name comes in at 1.6 s | Accepted |
 | 0051 | Weekly challenges: shown by themselves only once a new week; the star pill glows for news; progress and stars on the results screen; a bolder, animated screen with sounds | Accepted |
 | 0052 | Home: players as an icon and a number; a "how you play" row (Move, Tablet, Phones, Sit back); the tablet icon is a tablet in a controller grip; a tablet mark on tiles (replaces 0048's figures) | Accepted |
-| 0053 | Two phases: a small PC beta with two families now (today's sign-in, a one-page guide, no new setup flow); Orlis as a box later (setup on the phone, an online service) | Accepted |
+| 0053 | Two phases: a small PC beta with two families now (today's sign-in, a one-page guide, no new setup flow); Orlis as a box later (setup on the phone, an online service) | Accepted; its "sold as a box" line replaced by 0066 |
 | 0054 | The controller is the "Orlis PlayPad" ("PlayPad" on screen); two-tone icon with a see-through screen; people icon A (replaces 0052's "Tablet" label and icon) | Accepted |
 | 0055 | Top tabs Play and Create; Play opens with a Featured row (three featured games, then a Discover tile to the store page); Discover is its own page (replaces 0045's one page with no tabs) | Accepted; its Featured rule replaced by 0058 |
 | 0056 | Create in Phase 1 is picture-built with no AI: six steps with a live preview, simple voice commands, 3 slots per family, a "Made by us" row; AI, publishing and Create Pro wait | Accepted |
@@ -89,3 +89,4 @@ Date: YYYY-MM-DD
 | 0063 | Dodge games made in Create: no points; each player has a health bar that goes down on a hit, empties to a short dizzy spell (never out), things drift toward people (replaces 0059's Dodge rule) | Superseded by 0064 |
 | 0064 | Dodge (made in Create): a hit takes a tenth of the health bar; an empty bar puts that player out for the round; the round ends on time or when everyone is out; no score (replaces 0063) | Accepted |
 | 0065 | Weekly challenges: no "minutes moving together" challenge (three about games played); games made in Create never count | Accepted |
+| 0066 | No box to buy: Orlis runs on the family's Windows PC (HDMI or in-home streaming to the TV); one webcam always works (free); two identical webcams + coloured silicone bands recommended; every add-on optional and found automatically; Orlis sells its own bands, recommends the rest; a camera bar only later (supersedes 0003) | Accepted |
