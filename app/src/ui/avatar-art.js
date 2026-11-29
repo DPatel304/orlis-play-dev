@@ -209,16 +209,17 @@ function drawArm(x, a, S, sx, sy, a1, a2, left){
    Only the outermost call draws it (a body's head is part of the body). By default it is a plain thick ink outline, which needs nothing
    but the canvas - this is what the creator kit carries into a game (the server's scan of a game's code keeps out anything that makes
    pictures as it runs). The app itself calls setPaperCut(fn) at startup (paper-cut.js) with the real thing: a thin cream paper edge and a
-   soft shadow. fn(c, box, S, flat, scale): draw the figure with flat(canvas), which is the figure drawn flat. */
+   soft shadow. fn(c, box, S, flat, scale, again): draw the figure with flat(canvas), which is the figure drawn flat. */
 let depth = 0;
 let cutter = null;
 export function setPaperCut(fn){ cutter = fn; }
 function plain(c, draw){ depth++; try { draw(c); } finally { depth--; } }
-function paper(c, box, S, draw, bare = false){
+function paper(c, box, S, draw, bare = false, again = true){
   const m = depth === 0 && c.getTransform ? c.getTransform() : null;
   if (!m || typeof m.a !== 'number' || bare) return plain(c, draw);
   const sc = Math.hypot(m.a, m.b) || 1, flat = (cc) => plain(cc, draw);
-  if (cutter) return cutter(c, box, S, flat, sc);
+  /* again: this figure is likely to be drawn the same way again soon (a still, a portrait): false for one that is posed by the camera, which never repeats */
+  if (cutter) return cutter(c, box, S, flat, sc, again);
   /* the plain outline: the figure drawn again and again around itself, each time with an ink shadow that has no blur */
   const e = S * 0.014 * sc;
   for (let i = 0; i < 8; i++){
@@ -397,7 +398,10 @@ export function poseBounds(pose, arrows = true){
    (freeze, the arms-up V, a cheer, a reach, a flap), parallel to it, makes the reach read bigger than the stubby arms. Acting in a story beat has none. */
 export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false } = {}){
   const a0 = resolve(look), S = h, { hh, bw, bh } = SIZE(S);
-  const rg = pose === 'stand' && !still && !back ? idleRig(t) : rigOf(pose, t), a = arrows && rg.mark === 'ice' ? frost(a0) : a0;
+  /* (the slow breathing and the arrows' pulse are drawn in steps of a twelfth of a second: no one can see the steps, and the same picture comes round
+     again and again, so the paper cut keeps it) */
+  const tq = Math.round(t * 12) / 12;
+  const rg = pose === 'stand' && !still && !back ? idleRig(tq) : rigOf(pose, t), a = arrows && rg.mark === 'ice' ? frost(a0) : a0;
   const hipY = -S * BODY.legLen * rg.k + rg.yo * S, torsoTop = hipY - bh, headTop = torsoTop + S * 0.015 - hh + (rg.headDrop || 0) * S, rot = rg.rot || 0, dx = (rg.dx || 0) * S;
   const lx = S * (BODY.legGap + BODY.legW) / 2, ax = bw / 2 + S * (BODY.armGap + BODY.armW / 2), ay = torsoTop + S * BODY.armW / 2;
   /* where the arms hang from: the torso's top corners, or (clap, hug) further in over the chest */
@@ -423,11 +427,11 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
       /* beside the arm, not on its end: parallel to it, on its outer side (the upper side when it points straight out), one arm-width and a clear gap
          away, about the arm's own length, pointing the way the arm goes; never over the head or what he wears on it */
       const head = { x0: a.top === 'phones' ? -0.29 : -0.25, x1: a.top === 'phones' ? 0.29 : 0.25, y0: headTop / S - HAT_UP[a.top || 'none'], y1: headTop / S + 0.42 };
-      const st = armArrow(r.a1, d, d * ax / S, ay / S, head), pulse = still ? 1 : 1 + 0.15 * Math.sin(t * Math.PI * 2 * 1.6);
+      const st = armArrow(r.a1, d, d * ax / S, ay / S, head), pulse = still ? 1 : 1 + 0.15 * Math.sin(tq * Math.PI * 2 * 1.6);
       motionArrow(cc, S, st[0] * S, st[1] * S, r.a1, S * BODY.armLen * pulse); });
     /* the move's own marks: a small burst over the clapping hands, a down arrow over a ducking head, a step arrow beside the leg that goes out */
     if (arrows && rg.mark){
-      const pulse = still ? 1 : 1 + 0.15 * Math.sin(t * Math.PI * 2 * 1.6);
+      const pulse = still ? 1 : 1 + 0.15 * Math.sin(tq * Math.PI * 2 * 1.6);
       if (rg.mark === 'burst'){ cc.save(); cc.strokeStyle = INK(); cc.lineWidth = S * 0.025; cc.lineCap = 'round';
         for (const an of [-150, -120, -90, -60, -30]){ const u = [Math.cos(an * DEG), Math.sin(an * DEG)], r0 = S * 0.04 * pulse, r1 = S * (an === -90 ? 0.1 : 0.08) * pulse;
           cc.beginPath(); cc.moveTo(u[0] * r0, torsoTop + S * 0.12 + u[1] * r0); cc.lineTo(u[0] * r1, torsoTop + S * 0.12 + u[1] * r1); cc.stroke(); }
@@ -464,8 +468,10 @@ export function blinkAt(t){
 /* opts.look: which way his eyes glance ([x, y], -1..1); opts.talk: true while the voice reads about him; opts.arrows: he is showing a move to copy (see body) */
 export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false } = {}){
   const f = face || (pose === 'squat' ? 'grin' : FRAMES[pose] ? frameAt(pose, t).face : 'smile');
-  const m = talk ? 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 2.4 + Math.sin(t * 1.7) * 1.5) : null;
-  body(c, x, base, h, CUBO_LOOKS[f] || CUBO_LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look, talk: m }, arrows });
+  /* (the mouth and the glance in steps of a tenth: the same face comes round again, and the paper cut keeps it) */
+  const m = talk ? Math.round((0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 2.4 + Math.sin(t * 1.7) * 1.5)) * 10) / 10 : null;
+  const gl = look ? [Math.round(look[0] * 10) / 10, Math.round(look[1] * 10) / 10] : look;
+  body(c, x, base, h, CUBO_LOOKS[f] || CUBO_LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows });
 }
 
 /* ---------- a portrait: for tiles and name chips ---------- */
@@ -532,8 +538,9 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
   });
   const tilt = seen(L_EYE) && seen(R_EYE) ? Math.atan2(P(R_EYE)[1] - P(L_EYE)[1], P(R_EYE)[0] - P(L_EYE)[0]) : 0;
   const tip = Math.abs(tilt) > Math.PI / 2 ? tilt - Math.sign(tilt) * Math.PI : tilt;
-  paper(c, [ox - S, oy - S * 0.95, S * 2, S * 1.4], S, (cc) => {
-    cc.save(); cc.translate(ox, oy);
+  c.save(); c.translate(ox, oy);
+  paper(c, [-S, -S * 0.95, S * 2, S * 1.4], S, (cc) => {
+    cc.save();
     /* the cape, then the legs and feet, the arms, the torso, the head */
     cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawCape(cc, a, S, bw, bh); cc.restore();
     for (const l of legs) drawLeg(cc, a, S, l.j[0], l.j[1], l.a1, l.a2);
@@ -541,5 +548,6 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
     cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawTorso(cc, a, S, bw, bh); cc.restore();
     cc.save(); cc.rotate(lean); cc.translate(0, -bh - hh / 2 + S * 0.015); cc.rotate(tip * 0.8); cc.translate(0, -hh / 2); drawHead(cc, a, S, false, t); cc.restore();
     cc.restore();
-  });
+  }, false, false);
+  c.restore();
 }

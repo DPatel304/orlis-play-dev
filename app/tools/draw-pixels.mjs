@@ -25,7 +25,7 @@ const GAMES = opt('games') ? String(opt('games')).split(',') : ALL;
 const SCALES = String(opt('scales', '1')).split(',').map(Number);
 const AT = String(opt('at', '0,10,60,150')).split(',').map(Number);
 const SAVE = opt('save'), COMPARE = opt('compare'), SHOTS = opt('shots'), SHOW = opt('show') ? String(opt('show')).split(',') : [];
-const MEAN_MAX = +opt('mean', 1.0), BLOCK_MAX = +opt('block', 6);
+const MEAN_MAX = +opt('mean', 1.0), BLOCK_MAX = +opt("block", 8);
 const BLOCK = 64;
 
 /* ---------- PNG, just enough: 8-bit RGBA, no interlace (what the browser writes, and what this writes) ---------- */

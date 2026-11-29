@@ -44,7 +44,23 @@ export function sprite(key, w, h, paint){
   }
   return cv;
 }
-export function clearSprites(){ cache.clear(); used = 0; }
+/* The sprite for `key` if there is one (and it counts as used just now), else null. */
+export function peek(key){
+  const e = cache.get(key);
+  if (!e) return null;
+  cache.delete(key); cache.set(key, e); hits++;
+  return e.cv;
+}
+/* "Have I seen this key lately?" - for pictures that may or may not ever come round again: the first time is made and thrown away, the second kept.
+   (A key is a few dozen characters; the last 4096 are remembered.) */
+const seen = new Set();
+export function again(key){
+  if (seen.has(key)) return true;
+  seen.add(key);
+  if (seen.size > 4096) seen.delete(seen.values().next().value);
+  return false;
+}
+export function clearSprites(){ cache.clear(); used = 0; seen.clear(); }
 /* what the caches hold and how they are doing (the speed tools print this) */
 export const spriteStats = () => ({ entries: cache.size, bytes: used, hits, misses, cap: CAP });
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', clearSprites);
@@ -65,7 +81,10 @@ export function vband(c, x, y, w, h, y0, y1, stops){
     g.fillStyle = gr; g.fillRect(0, 0, 1, rows);
   });
   if (!s || !c.drawImage) return false;
+  /* (the nearest row, not a blend of two: faster when the canvas is turned or scaled, and a gradient is smooth enough that nobody can tell) */
+  const smooth = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false;
   c.drawImage(s, 0, 0, 1, rows, x, top, w, rows);
+  c.imageSmoothingEnabled = smooth;
   return true;
 }
 

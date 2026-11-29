@@ -17,6 +17,7 @@ import { color, alpha } from './assets/palette.js';
 import { assets } from './assets/index.js';
 import { Juice } from './common.js';
 import { Avatars } from '../ui/avatars.js';
+import { vband } from '../ui/draw-cache.js';
 
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
@@ -185,9 +186,12 @@ class SaveTheHarvest {
   draw(c, W, H){
     const s = Math.min(W / VW, H / VH), ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
     /* sky and meadow fill the whole screen */
-    const gr = c.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, color('sky.high')); gr.addColorStop(0.3, color('sky.low')); gr.addColorStop(0.31, color('meadow.lawn')); gr.addColorStop(1, color('meadow.fresh'));
-    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    const stops = [[0, color('sky.high')], [0.3, color('sky.low')], [0.31, color('meadow.lawn')], [1, color('meadow.fresh')]];
+    if (!vband(c, 0, 0, W, H, 0, H, stops)){      /* (a gradient over the whole screen: baked once, see ui/draw-cache.js) */
+      const gr = c.createLinearGradient(0, 0, 0, H);
+      for (const [o, col] of stops) gr.addColorStop(o, col);
+      c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    }
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     c.save(); c.translate(ox, oy); c.scale(s, s);
     this._world(c);

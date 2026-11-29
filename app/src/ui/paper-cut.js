@@ -1,16 +1,28 @@
 /* The paper cut for the app (not for the creator kit - see avatar-art.js setPaperCut): a thin cream paper edge and a soft shadow around the
    character. The figure is drawn flat into a scratch canvas; a cream copy of its shape is laid down at eight small offsets (the edge), the
-   first with a soft shadow; then the figure on top. */
+   first with a soft shadow; then the figure on top.
+
+   That is a lot of canvas work for one figure (on a computer with no graphics chip, 5 to 15 ms for a big one), so:
+   - the finished cut (edge, shadow and figure) is kept, by a key made from every drawing command the figure makes (a "recording" of the figure
+     drawn into a pretend canvas, hashed), so the same picture drawn again - a still of a move, a portrait, a standing character that is breathing in
+     steps - is just a copy. Kept in the shared sprite cache (draw-cache.js: least recently used, capped at 64 MB, emptied when the window changes size).
+   - one that is not kept (posed by the camera, which never repeats) is still made faster: for a big figure the edge is laid at whole-pixel offsets
+     (a copy, not a blend) and the soft shadow is made at half size and stretched back, and the whole thing is put on the screen on a whole pixel.
+   - anything unusual (a turned or squashed canvas, a fading one, a filter) is drawn the way it always was (cutPlain).
+   Nothing here looks at the camera (the figure is drawn from numbers) and nothing uses Math.random. */
 import { color, alpha } from '../games/assets/palette.js';
 import { setPaperCut } from './avatar-art.js';
+import { sprite, peek, again as seenBefore } from './draw-cache.js';
 
-const scratch = [null, null];
+const scratch = [null, null, null, null];
 function sheet(i, w, h){
   if (!scratch[i]){ if (typeof document === 'undefined') return null; scratch[i] = document.createElement('canvas'); }
   const cv = scratch[i]; if (cv.width < w) cv.width = w; if (cv.height < h) cv.height = h;
   return cv;
 }
-function cut(c, box, S, flat, sc){
+
+/* ---------- the way it always was (for anything unusual) ---------- */
+function cutPlain(c, box, S, flat, sc){
   const k = Math.min(3, Math.max(0.25, sc)), e = S * 0.009, pad = e + S * 0.06;
   const bx = box[0] - pad, by = box[1] - pad, w = Math.ceil((box[2] + pad * 2) * k), h = Math.ceil((box[3] + pad * 2) * k);
   const A = sheet(0, w, h), B = sheet(1, w, h);
@@ -30,6 +42,110 @@ function cut(c, box, S, flat, sc){
   }
   c.restore();
   c.drawImage(A, 0, 0, w, h, bx, by, sw, sh);
+}
+
+/* ---------- the recording: every drawing command a figure makes, boiled down to one key ---------- */
+const f64 = new Float64Array(1), u32 = new Uint32Array(f64.buffer);
+const CALLS = ['save', 'restore', 'translate', 'rotate', 'scale', 'transform', 'setTransform', 'resetTransform', 'beginPath', 'closePath', 'moveTo', 'lineTo',
+  'quadraticCurveTo', 'bezierCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'fill', 'stroke', 'clip', 'fillRect', 'strokeRect', 'clearRect',
+  'fillText', 'strokeText', 'setLineDash'];
+const SETS = ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'miterLimit', 'globalAlpha', 'globalCompositeOperation', 'shadowColor', 'shadowBlur',
+  'shadowOffsetX', 'shadowOffsetY', 'font', 'textAlign', 'textBaseline', 'lineDashOffset', 'imageSmoothingEnabled', 'filter'];
+class Recording {
+  constructor(){ this.h1 = 0x811c9dc5 | 0; this.h2 = 0x9747b28c | 0; this.n = 0; this.bad = false; this.vals = Object.create(null); }
+  mix(x){ this.h1 = Math.imul(this.h1 ^ x, 0x01000193); this.h2 = (Math.imul(this.h2 + x, 0x85ebca6b) ^ (this.h2 >>> 15)) | 0; }
+  any(v){
+    const t = typeof v;
+    if (t === 'number'){ f64[0] = v; this.mix(u32[0]); this.mix(u32[1]); }
+    else if (t === 'string'){ for (let i = 0; i < v.length; i++) this.mix(v.charCodeAt(i)); this.mix(v.length + 7); }
+    else if (t === 'boolean') this.mix(v ? 11 : 13);
+    else if (Array.isArray(v)){ this.mix(17); for (const q of v) this.any(q); }
+    else if (v === undefined || v === null) this.mix(19);
+    else this.bad = true;                          /* (a gradient, a picture: not something this knows how to key) */
+  }
+  call(id, a){ this.n++; this.mix(id); for (let i = 0; i < a.length; i++) this.any(a[i]); this.mix(23); }
+  key(){ return (this.h1 >>> 0).toString(36) + (this.h2 >>> 0).toString(36) + '.' + this.n; }
+}
+CALLS.forEach((name, id) => { Recording.prototype[name] = function (...a){ this.call(id + 1, a); }; });
+SETS.forEach((name, id) => Object.defineProperty(Recording.prototype, name, { get(){ return this.vals[name]; }, set(v){ this.vals[name] = v; this.call(100 + id, [v]); } }));
+/* the key for a figure, or null if it cannot be keyed (it draws something other than lines, shapes and colours) */
+function recordKey(flat){
+  const r = new Recording();
+  try { flat(r); } catch { return null; }
+  return r.bad ? null : r.key();
+}
+
+/* ---------- the cut ---------- */
+const BIG = 2.5;                             /* the edge, in pixels, from which it is laid at whole-pixel offsets */
+function cut(c, box, S, flat, sc, again = true){
+  const m = c.getTransform ? c.getTransform() : null;
+  const k = Math.min(3, Math.max(0.25, sc));
+  /* only a canvas that is moved and scaled evenly, not fading, with no filter: what the fast way can do exactly */
+  if (!m || Math.abs(m.b) > 1e-9 || Math.abs(m.c) > 1e-9 || m.a <= 0 || Math.abs(m.a - m.d) > 1e-6 * m.a || Math.abs(k - sc) > 1e-9 ||
+      c.globalAlpha !== 1 || c.globalCompositeOperation !== 'source-over' || (c.filter && c.filter !== 'none')) return cutPlain(c, box, S, flat, sc);
+  const e = S * 0.009, pad = e + S * 0.06;
+  const bx = box[0] - pad, by = box[1] - pad, w = Math.ceil((box[2] + pad * 2) * k), h = Math.ceil((box[3] + pad * 2) * k);
+  if (w * h * 4 > 24 * 1024 * 1024 || !sheet(0, w, h)) return cutPlain(c, box, S, flat, sc);
+  const big = e * k >= BIG;
+  const cream = color('shade.card'), shade = alpha('shade.shadow', 0.26);
+  const paint = (g) => compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade);
+  let C = null;
+  if (again){
+    const rk = recordKey(flat);
+    if (rk){
+      const key = 'cut|' + rk + '|' + S + '|' + box[2] + 'x' + box[3] + '|' + k + '|' + cream + '|' + shade;
+      /* (kept the second time it is seen, not the first: a figure that never comes round again must not fill the cache) */
+      C = peek(key) || (seenBefore(key) ? sprite(key, w, h, paint) : null);
+    }
+  }
+  if (!C){                                   /* (not kept: made on the shared scratch sheet) */
+    const T = sheet(2, w, h);
+    if (!T || !T.getContext) return cutPlain(c, box, S, flat, sc);
+    const g = T.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, T.width, T.height);
+    paint(g); C = T;
+  }
+  if (big){                                  /* (on a whole pixel: a copy, where a half-pixel position is a blend of every pixel with its neighbours) */
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(C, 0, 0, w, h, Math.round(m.a * bx + m.e), Math.round(m.d * by + m.f), w, h);
+    c.restore();
+  } else c.drawImage(C, 0, 0, w, h, bx, by, w / k, h / k);
+}
+
+/* the edge, the shadow and the figure, in pixels (the figure at scale k with its box's corner at the sprite's corner) */
+function compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade){
+  const A = sheet(0, w, h), B = sheet(1, w, h);
+  const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, A.width, A.height);
+  a.setTransform(k, 0, 0, k, -bx * k, -by * k);
+  flat(a);
+  const b = B.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(A, 0, 0, w, h, 0, 0, w, h);
+  b.globalCompositeOperation = 'source-in'; b.fillStyle = cream; b.fillRect(0, 0, w, h); b.globalCompositeOperation = 'source-over';
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const blur = S * 0.014 * k, off = S * 0.04 * k, r = e * k;
+  if (big){
+    /* the shadow of the first stamp, made at half size (a soft shadow does not need the pixels) and stretched back; only the shadow lands (the shape
+       itself is drawn far off to one side and its shadow thrown back) */
+    const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2), FAR = 4096, H = sheet(3, hw, hh);
+    if (H && H.getContext){
+      const q = H.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, H.width, H.height);
+      q.save(); q.shadowColor = shade; q.shadowBlur = blur / 2; q.shadowOffsetX = FAR + off / 2; q.shadowOffsetY = off / 2;
+      q.drawImage(B, 0, 0, w, h, r / 2 - FAR, 0, w / 2, h / 2); q.restore();
+      g.drawImage(H, 0, 0, hw, hh, 0, 0, hw * 2, hh * 2);
+    }
+    for (let i = 0; i < 8; i++){
+      const an = i / 8 * Math.PI * 2;
+      g.drawImage(B, 0, 0, w, h, Math.round(Math.cos(an) * r), Math.round(Math.sin(an) * r), w, h);
+    }
+  } else {
+    g.save();
+    for (let i = 0; i < 8; i++){
+      const an = i / 8 * Math.PI * 2;
+      if (i === 0){ g.shadowColor = shade; g.shadowBlur = blur; g.shadowOffsetX = off; g.shadowOffsetY = off; }
+      else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+      g.drawImage(B, 0, 0, w, h, Math.cos(an) * r, Math.sin(an) * r, w, h);
+    }
+    g.restore();
+  }
+  g.drawImage(A, 0, 0, w, h, 0, 0, w, h);
 }
 export const installPaperCut = () => setPaperCut(cut);
 installPaperCut();

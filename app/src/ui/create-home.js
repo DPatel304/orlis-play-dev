@@ -101,6 +101,7 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
   /* Cubo waves (still, with reduced motion) */
   function tick(dt){
     clock += dt;
+    if (root.classList.contains('hide')) return;          /* (the page is hidden - Cubo's Create has the screen - and nobody can see him wave) */
     const c = cv.getContext && cv.getContext('2d');
     if (!c) return;
     c.clearRect(0, 0, cv.width, cv.height);
