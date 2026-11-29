@@ -233,6 +233,26 @@ test('A failing: B\'s own picture is the game\'s', () => {
   forceSwitches(null);
 });
 
+test('the depth the two views measure decides between two bodies the picture cannot (only when both have one)', () => {
+  const mk = (X, Z, tag, h = 1.75) => seen(person({ X, Z, h, tag }), 'A');
+  const scene = (withDepth) => {
+    off(); resetPose();
+    let T = 1000; pose.clock = () => T;
+    /* a player stands at X 0, 3 m away; join them */
+    for (let k = 0; k < 40; k++){ T += STEP; pose._assign([mk(0, 3, 0)], 1 / 30); }
+    assert.equal(pose.players[0].present, true);
+    /* next look: a body a little to the left but 1.4 m further back, and one further right at the depth the player was at (the back one is taller: the same size in the picture) */
+    pose.players[0].depth = withDepth ? { z: 3.0, hands: [null, null] } : null;
+    const back = mk(-0.03, 4.4, 1, 2.45), near = mk(0.45, 3.0, 2);
+    if (withDepth){ back.depthInfo = { z: 4.4 }; near.depthInfo = { z: 3.0 }; }
+    T += STEP; pose._assign([back, near], 1 / 30);
+    return pose.lastAssign.get(0).lm.tag;
+  };
+  assert.equal(scene(false), 1, 'without depth the nearer-looking body is taken');
+  assert.equal(scene(true), 2, 'with it, the one at the depth the player was at');
+  forceSwitches(null);
+});
+
 test('the Speed check report says the mode and the model looks a second at each camera, only when two cameras are in use', () => {
   const run = (two) => ({ id: 'pop-party', name: 'Pop Party', pass: 'on', frames: Array(300).fill(16.7), step: Array(300).fill(1), draw: Array(300).fill(3), track: Array(300).fill(2),
     pose: { fps: 30, inferMs: 9, people: 2, worker: false, two } });

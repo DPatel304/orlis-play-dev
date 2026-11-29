@@ -99,6 +99,7 @@ const REFIND_SIZE = 1.8;            /* a body picked up again by its head is wit
    behind them, or sitting behind them, doesn't take over their place when it crosses their hips: */
 const SIZE_COST = 0.3;              /* ...per unit of log size ratio (a doubling in size is worth 0.2) */
 const SAT_COST = 0.3;               /* ...a seated body, for a player who isn't sitting */
+const DEPTH_COST = 0.5;             /* ...(two cameras only) per unit of log depth ratio: a body at another depth, as the two views measure it, than the player's last */
 const UPPER_COST = 0.5;             /* ...the shoulders and head not being where this player's were (mean distance, after the hips' own move) */
 const upper = (lm) => ({ sh: { x: (lm[L.L_SHOULDER].x + lm[L.R_SHOULDER].x) / 2, y: (lm[L.L_SHOULDER].y + lm[L.R_SHOULDER].y) / 2 }, hd: headOf(lm) });
 const MATCH = 0.25;                 /* how far a player can move between detections and still be them */
@@ -627,9 +628,9 @@ export const pose = {
       if (wall - tw.frameAt > FROZEN_MS || (tb && tb.readyState === 'ended' && wall - tw.frameAt > 1000)){ this._healTwo(wall); return this._decayMaybe(tc, wall, dt); }
     }
     if (this.paused){ this._decay(dt); return; }
-    this._acc += dt;
     const idle = isIdle(this._emptyFor), main = tc.main(wall);
     const aAvail = v.readyState >= 2 && this._seenT !== this._lastT, bAvail = vb.readyState >= 2 && tw.seenT !== tw.lastT;
+    if (main === 'B' ? bAvail : aAvail) this._acc += dt;          /* (as one camera: the step a look is given is counted over the calls that have a new picture) */
     let cam = null;
     if (main === 'B') cam = bAvail && (!idle || wall - (tw.idleAt || 0) >= IDLE_EVERY_MS) ? 'B' : null;     /* (A failed: B is the main camera, looked at as one camera is) */
     else {
@@ -1050,12 +1051,14 @@ export const pose = {
       /* nearest hips win - but the shoulders and head have to agree too, and the size: someone walking past at the back crosses a
          player's hips without taking their place (a smaller body, its head and shoulders somewhere else) */
       const sz = p.at.size, dx = px - p.at.x, dy = py - p.at.y, ps = p.lm && upper(p.lm), psat = !!p.lm && seated(p.lm);
+      const pz = p.depth && p.depth.z > 0 ? p.depth.z : 0;          /* (only with two cameras: the depth the last look measured) */
       dets.forEach((d, j) => {
         const dist = Math.hypot(d.x - px, d.y - py);
         if (dist >= MATCH) return;
         let cost = dist;
         if (d.sat && !psat) cost += SAT_COST;      /* someone sitting is not a standing player who has bent down beside them */
         if (sz) cost += SIZE_COST * Math.abs(Math.log(d.size / sz));
+        if (pz && d.lm.depthInfo && d.lm.depthInfo.z > 0) cost += DEPTH_COST * Math.abs(Math.log(d.lm.depthInfo.z / pz));
         if (ps){ const du = d.up; cost += UPPER_COST * (apart({ x: du.sh.x - dx, y: du.sh.y - dy }, ps.sh) + apart({ x: du.hd.x - dx, y: du.hd.y - dy }, ps.hd)) / 2; }
         pairs.push({ i, j, dist: cost });
       });
@@ -1437,6 +1440,8 @@ export const pose = {
         c += shapeCost(shapeDistance(this.players[who].shape, this._shapeOfDet(d)));
         const bev = this._bandNow && this._bandNow.get(d.lm);
         if (bev) c += this._bandPrice(d, bev, who);
+        const pz = this.players[who].depth && this.players[who].depth.z;        /* (two cameras: the depth the two views measure) */
+        if (pz > 0 && d.lm.depthInfo && d.lm.depthInfo.z > 0) c += DEPTH_COST * Math.abs(Math.log(d.lm.depthInfo.z / pz));
         return c;
       };
       let r = null;

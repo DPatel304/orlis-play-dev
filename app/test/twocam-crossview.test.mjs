@@ -71,6 +71,17 @@ test('a joint A cannot see is filled in from B, mapped into A\'s picture; what A
   assert.equal(full.info.filled, 0);
 });
 
+test('a joint A is sure of but B clearly surer puts elsewhere (a guessed hidden limb) is B\'s; two equally sure views leave A\'s', () => {
+  const tc = mk(), p = person({ X: 0.1, Z: 3.1 }), rng = lcg(14), truth = seen(p, 'A');
+  const wrongArm = (a, v) => { for (const i of [14, 16]){ a[i] = { ...a[i], x: a[i].x - 0.06, y: a[i].y + 0.05, v, visibility: v }; } return a; };
+  let out;
+  for (let k = 0; k < 6; k++) out = look(tc, [wrongArm(seen(p, "A", TRUE, { rng }), 0.75)], [seen(p, "B", TRUE, { rng })], 1000 + k * STEP);
+  assert.ok(Math.hypot((out.people[0][16].x - truth[16].x) * A, out.people[0][16].y - truth[16].y) < 0.012, 'B was believed over the guess');
+  const tc2 = mk();
+  for (let k = 0; k < 6; k++){ const b = seen(p, 'B', TRUE, { rng }); for (const i of [14, 16]) b[i].v = b[i].visibility = 0.8; out = look(tc2, [wrongArm(seen(p, 'A', TRUE, { rng }), 0.8)], [b], 1000 + k * STEP); }
+  assert.ok(Math.hypot((out.people[0][16].x - truth[16].x) * A, out.people[0][16].y - truth[16].y) > 0.05, 'no better reason to believe B: A stands');
+});
+
 test('a wrist both cameras see is steadier than A alone (what A shakes by, B does not)', () => {
   const p = person({ X: 0.0, Z: 3.0, raise: 0 }), truth = seen(p, 'A'), tc = mk(), rng = lcg(21);
   let eA = 0, eF = 0, n = 0;

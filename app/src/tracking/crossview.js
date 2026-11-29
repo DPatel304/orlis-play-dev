@@ -36,7 +36,7 @@ export const M = {
 };
 export const F = {
   A_SURE: 0.5, B_SURE: 0.6, AGREE: 0.05, B_WEIGHT: 0.8, FILL_V: 0.9,
-  ADD_AFTER: 3, V_DEAD: 0.12, OFF_EMA: 0.04, OFF_MAX: 0.03, STALE_UNIT: 0.0005, JOINT_EMA: 0.35, NEAR_TORSOS: 0.9, PRED_MAX_S: 0.1, DEPTH_EMA: 0.3, Z_MIN: 0.8, Z_MAX: 9, GUESS_TORSO_M: 0.45
+  ADD_AFTER: 3, V_DEAD: 0.12, B_SURER: 0.12, GUESS_AWAY: 0.06, OFF_EMA: 0.04, OFF_MAX: 0.03, STALE_UNIT: 0.0005, JOINT_EMA: 0.35, NEAR_TORSOS: 0.9, PRED_MAX_S: 0.1, DEPTH_EMA: 0.3, Z_MIN: 0.8, Z_MAX: 9, GUESS_TORSO_M: 0.45
 };
 export const HEALTH = { LOST_MS: 1500, DISAGREE_MS: 3000, BLIND_MS: 4000, ERR_BAD: 0.045, RATE_BAD: 0.25, ERR_EMA: 0.1 };
 export const REFINE = { EVERY_MS: 5000, MIN_PAIRS: 90, KEEP: 600, SAVE_MS: 30000, GAIN: 0.97, MAX_ROT: 0.04, MAX_T: 0.12, MAX_RMS: 0.03 };
@@ -243,7 +243,7 @@ export class TwoCam {
     const zNow = median(zs);
     if (zNow != null){ z = z == null ? zNow : z + (zNow - z) * F.DEPTH_EMA; if (trk){ trk.depth = z; trk.everMatched = true; } }
     if (z == null) z = this._sizeDepth(a);
-    const out = a.map(k => ({ ...k })); let filled = 0, fused = 0;
+    const out = a.map(k => ({ ...k })); let filled = 0, fused = 0, swapped = 0;
     const vel = (k) => { const v = opts.velocity ? opts.velocity(a, k) : null; if (v) return v; const t = trk && trk.vel && trk.vel[k]; return t || null; };
     const hands = [null, null];
     for (let i = 0; i < a.length; i++){
@@ -253,6 +253,15 @@ export class TwoCam {
          else the last it had, else the body's */
       const jz = trk ? (trk.jz || (trk.jz = new Array(a.length).fill(null))) : null;
       let zi = jz && jz[i] != null ? jz[i] : z;
+      /* A is "sure" of a joint that B, clearly surer, puts well away from where the joint was in depth (the real model often guesses a hidden limb with high
+         confidence: a grey patch over a forearm, a person in front): the joint is B's, at the depth it had */
+      if (va >= F.A_SURE && vb >= va + F.B_SURER && zi != null){
+        const mp = mapBtoA(kb, zi, cal, R);
+        if (mp && Math.hypot((mp.x - ka.x) * ASPECT, mp.y - ka.y) > F.GUESS_AWAY){
+          out[i].x = mp.x; out[i].y = mp.y; out[i].z = kb.z ?? out[i].z; out[i].v = Math.min(F.FILL_V, vb * F.FILL_V); if (out[i].visibility !== undefined) out[i].visibility = out[i].v;
+          filled++; swapped++; continue;
+        }
+      }
       if (va >= F.A_SURE){
         const tr = triangulate(ka, kb, cal, R);
         if (tr && tr.z > F.Z_MIN && tr.z < F.Z_MAX){
@@ -269,13 +278,15 @@ export class TwoCam {
       /* what is steady in how B's estimate differs from A's (the layout is a little off for this joint, or this depth) is taken out slowly, so B adds only what A's
          shake lacks, never a lean of its own */
       const off = trk ? (trk.off || (trk.off = new Array(a.length).fill(null))) : null;
-      if (off && va >= F.A_SURE){
+      const apartNow = Math.hypot((mb.x - ka.x) * ASPECT, mb.y - ka.y);          /* (before the steady offset: a real disagreement is not "steady") */
+      if (off && va >= F.A_SURE && apartNow <= F.AGREE){
         const o = off[i] || (off[i] = { x: ka.x - mb.x, y: ka.y - mb.y });
         o.x += ((ka.x - mb.x) - o.x) * F.OFF_EMA; o.y += ((ka.y - mb.y) - o.y) * F.OFF_EMA;
       }
-      if (off && off[i]){ const o = off[i], c = Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, 1)); mb.x += Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, o.x)) * c; mb.y += Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, o.y)) * c; }
+      if (off && off[i] && apartNow <= F.AGREE){ const o = off[i]; mb.x += Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, o.x)); mb.y += Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, o.y)); }
+      else if (off && off[i] && va < F.A_SURE){ const o = off[i]; mb.x += Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, o.x)); mb.y += Math.max(-F.OFF_MAX, Math.min(F.OFF_MAX, o.y)); }
       if (va >= F.A_SURE){
-        if (Math.hypot((mb.x - ka.x) * ASPECT, mb.y - ka.y) > F.AGREE) continue;
+        if (apartNow > F.AGREE) continue;
         /* B's picture is up to a frame older than A's: while the joint moves, its estimate is only as good as the prediction, so it counts for less (still: all of it) */
         const unc = v ? 0.5 * Math.hypot(v.x, v.y) * ageB : 0, wa = va, wb = vb * F.B_WEIGHT / (1 + (unc / F.STALE_UNIT) ** 2), s = wa + wb;
         out[i].x = (ka.x * wa + mb.x * wb) / s; out[i].y = (ka.y * wa + mb.y * wb) / s;
@@ -295,7 +306,7 @@ export class TwoCam {
       const hz = (w) => hands[w] != null && z != null ? Math.max(-1, Math.min(1, z - hands[w])) : null;
       out.depthInfo = { z, hands: [hz(0), hz(1)], both: true };
     }
-    return { lm: out, filled, fused };
+    return { lm: out, filled, fused, swapped };
   }
   /* the depth a body of this size would be at (metres): a size prior, for a body no camera has measured */
   _sizeDepth(lm){ const t = torso(lm); return t > 0.01 ? Math.max(F.Z_MIN, Math.min(F.Z_MAX, this.cal.fl * F.GUESS_TORSO_M / t)) : null; }
