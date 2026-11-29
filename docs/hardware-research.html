@@ -260,6 +260,27 @@ a{ color:var(--sky); }
     </tbody>
   </table></div>
   <p><b>Usually overkill at first.</b> With webcam + IR camera, the second webcam is only for hidden kids and depth, and it doubles the body-tracking work (the IR camera adds almost none). A middle option: put the IR camera on the <i>other</i> side of the TV, so it gives a second angle on wrists for free. Add a second webcam only if recordings show hidden kids are frequent. For a future bar: <b>webcam + IR camera in one bar</b>; a second colour camera becomes a "Pro bar" option.</p>
+  <h3>The best bar layout so far: one centre webcam + two IR cameras</h3>
+  <p>The centre webcam tracks whole bodies as now. Two IR cameras, one at each end of the bar, see the blink-coded bands from two angles; because each band blinks its own code, the two cameras agree instantly which dot is which, and Orlis works out each wrist's <b>exact 3D position</b>. It is how motion-capture studios work, on a family budget.</p>
+  <div class="cols">
+    <div class="card"><span class="chip go">Gives</span><ul><li><b>True 3D hands</b>: depth for reaching, pushing, punching, near PS Move precision</li><li><b>Hands seen past other people</b>: if a grown-up blocks one side, the other side usually still sees the child's wrists</li><li><b>Who's who settled</b>: blink codes plus two angles</li><li>Rock-steady, fast, works in the dark (for hands)</li><li><b>Light on the laptop</b>: dot-finding is cheap; the AI body tracking still runs once, on the centre webcam (two webcams would double it)</li><li><b>Cheap</b>: two ~$26 cameras plus filters, about $60–70</li></ul></div>
+    <div class="card"><span class="chip maybe">Doesn't fix</span><ul><li>A hidden child's <b>body</b>: still lost to the centre webcam, but their <b>wrists stay tracked and identified</b>, so hand-based games carry on</li><li>Bodies in the dark (unless the centre camera is IR-capable too)</li></ul><span class="chip now">Needs</span><ul><li>Calibration of three cameras: once at the factory on a rigid bar, or a short "wave your bands" step with loose cameras</li><li>Blink-coded (powered) bands</li><li>A small USB hub; the mono IR cameras send little data</li></ul></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Layout</th><th>Hands</th><th>Hidden kids</th><th>Depth</th><th>Who's who</th><th>Laptop load</th></tr></thead>
+    <tbody>
+      <tr><td>1 webcam + colour bands</td><td>Good</td><td>Weak</td><td>Rough</td><td>Good</td><td>Low</td></tr>
+      <tr><td>1 webcam + 1 IR camera</td><td>Very good</td><td>Weak</td><td>Rough</td><td><b>Solved</b></td><td>Low</td></tr>
+      <tr><td>2 webcams</td><td>Good</td><td><b>Bodies solved</b></td><td>Good</td><td>Good</td><td><b>High</b></td></tr>
+      <tr><td><b>1 webcam + 2 IR cameras</b></td><td><b>Excellent, 3D</b></td><td><b>Hands solved</b>, bodies not</td><td><b>Hands: excellent</b></td><td><b>Solved</b></td><td><b>Low</b></td></tr>
+    </tbody>
+  </table></div>
+  <ol class="order">
+    <li><div><b>One IR camera + always-on LEDs</b> (~$40): prove the dots are steady and sharp.</div></li>
+    <li><div><b>Blink codes</b> in the bands, and IR band tracking behind a switch.</div></li>
+    <li><div><b>The second IR camera</b>: 3D hands and hands seen past other people.</div></li>
+    <li><div><b>If it works</b>, that is the Orlis bar (centre webcam, IR camera at each end, blink-coded bands). A Pi or Wi-Fi version later only adds "no cable to the laptop".</div></li>
+  </ol>
 </section>
 
 <section>
