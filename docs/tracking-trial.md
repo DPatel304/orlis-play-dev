@@ -1,6 +1,6 @@
 # Home trial: the camera helpers
 
-Thirteen Testing switches for the camera, all **off** until you turn them on. With all of them off nothing changes. They could not be tried with a
+Fourteen Testing switches for the camera, all **off** until you turn them on. With all of them off nothing changes. They could not be tried with a
 real camera where they were built, so this trial is how we find out whether they help. Takes about 30 minutes with a real webcam and, ideally,
 a child and a grown-up (two children is better still).
 
@@ -22,6 +22,7 @@ Settings > Testing (owner only). Each row is On / Off, in this order:
 | **Brighten the screen in dark rooms** | When the camera finds the room dark, the screen gives out a little more light (a soft white veil, eased in over about 2 seconds): more on menus and the camera check, a subtle lift in games. Held back in cutscenes. |
 | **Sharper camera** | Asks the camera for 60 pictures a second and, if the camera has the controls and the room is bright, a shorter exposure (less blur). Takes effect when the camera next starts (start a game). |
 | **Record tracking (points only)** | While a round plays, keeps the body points of everyone the camera saw (never the picture) for the last 10 minutes. **Save recording** (same row) writes a file. |
+| **Two cameras** | Needs two identical USB webcams under the TV, about 1 m apart, at the same height, facing the room (decision 0066). Opens both (told apart by their device id, kept on this PC), looks at B less often than A, brings the people B finds into A's picture, and fills in an arm or a whole child that A cannot see. One camera keeps working if B is unplugged. Full description, numbers and what to try: `docs/two-cameras.md`. Buttons in the same row: **Swap A and B**, **Calibrate (20 s)**, **Reset calibration**. |
 | **Show tracking details** | A small box in the top-right corner (below). |
 
 **Show tracking details.** The first lines say whether zoom is on (and how many ms a closer look takes), which of clothes / apart / steady are on, then one line
@@ -88,6 +89,11 @@ sit still? (2) Then move your hand **slowly** across the screen and back for 10 
 on, the readout shows `calm: noise N mH, held` while you stand still (`moving` when you move): write down the noise number, and whether it said `held` while you were still. Try it with Steadier hands on as well: the
 orb should still sit exactly on the hand when you are still (no lead at rest). Then `cd app && node tools/replay.mjs calm-off.json.gz --switches=calm` and `--switches=calm,steady`: the `jitter drawn` row against `jitter raw` and
 the `lag` row show the same thing on your own recording. (Hits and scores do not change with it: only the drawing does.)
+
+**Round 12, Two cameras.** Needs the two webcams in place (see `docs/two-cameras.md`, "What to try on the TV"). Turn **Two cameras**, **Show tracking details** and **Record** on, then start the camera check (the second camera opens in the
+background; the readout says `two cameras: starting the second camera`, then `two cameras: default, A 30/s, B 15/s (1.5x one camera)`). Press **Calibrate (20 s)** in Settings > Testing, step in view of both cameras, walk around and wave. Then play a
+game (a) with Two cameras off, (b) with it on; in both, have a child step behind a grown-up for a few seconds. Save a recording after each; `node tools/replay.mjs <file> --compare` adds `twocam` columns when the recording has camera B's looks.
+Also: pull B's USB cable mid-round (the game must not notice; the readout says `camera B stopped: using camera A alone`).
 
 ## What to try
 

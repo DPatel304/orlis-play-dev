@@ -50,6 +50,8 @@ export function buildSpeedReport({ build = 'dev', gpu = '', screen = '', hz = 0,
       lines.push(`  per frame: step ${ms1(s.step.avg)} ms (slowest 5% ${ms1(s.step.p95)}), draw ${ms1(s.draw.avg)} ms (slowest 5% ${ms1(s.draw.p95)}), tracking ${ms1(s.track.avg)} ms (slowest 5% ${ms1(s.track.p95)})`);
       lines.push(`  stutters: ${s.slow30} frames slower than 30 fps, ${s.slow20} slower than 20 fps, ${s.over100} over 100 ms (of ${s.n})`);
       if (pass === 'on' && r.pose) lines.push(`  camera tracking: ${r.pose.fps.toFixed(0)} looks a second, inference ${r.pose.inferMs.toFixed(1)} ms, in ${r.pose.worker ? 'a separate worker' : 'the main thread'}`);
+      /* Two cameras (Settings > Testing > Two cameras): the schedule's mode and the model looks a second at each camera, against looking at one */
+      if (pass === 'on' && r.pose && r.pose.two) lines.push(`  two cameras: mode ${r.pose.two.mode || '-'}, model looks a second: camera A ${r.pose.two.looksA.toFixed(1)}, camera B ${r.pose.two.looksB.toFixed(1)} (${r.pose.two.cost.toFixed(2)}x the cost of one camera)${r.pose.two.status && r.pose.two.status !== 'ok' ? `, ${r.pose.two.status}${r.pose.two.note ? ': ' + r.pose.two.note : ''}` : ''}`);
     }
   }
   const ok = sums.filter(x => x.s);
@@ -138,7 +140,7 @@ async function measure(ptm, pose, run, { secs, pass, stopped, tell }){
     }
     for (let i = 1; i < sink.at.length; i++){ const d = sink.at[i] - sink.at[i - 1]; if (d < 1000) run.frames.push(d); }
     run.step = sink.step.slice(); run.draw = drawn.slice(); run.track = tracked.slice();
-    run.pose = pass === 'on' ? { fps: pose.fps, inferMs: pose.inferMs, people: pose.personCount, worker: !!pose.worker } : null;
+    run.pose = pass === 'on' ? { fps: pose.fps, inferMs: pose.inferMs, people: pose.personCount, worker: !!pose.worker, two: pose.twoCamInfo ? pose.twoCamInfo() : null } : null;
   } finally {
     ptm.probe(null); pose.update = ou; inst.draw = od;
   }

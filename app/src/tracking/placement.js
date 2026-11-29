@@ -221,3 +221,42 @@ export class PlacementWatch {
 }
 
 export const placement = new PlacementWatch();
+
+/* ---------- Two cameras (Settings > Testing > Two cameras) ----------
+   Where the second webcam is, from what the two views say (never the picture). Warnings, one line each, each shown after it has held for TWO_HOLD
+   seconds and cleared after it has been gone that long:
+     blind   camera B does not see the play area (A sees people, B none, for a while)
+     height  camera B is much higher or lower than A (the fitted layout puts it more than TWO_HEIGHT metres above or below)
+     close   the cameras are too close together (the baseline guessed from body size is under TWO_CLOSE metres): "spread them apart"
+     backs   camera B sees mostly backs (people with no face to be seen, or turned the other way, in most of what B finds)
+   info: { blind, heightM (B below A, metres; null before the layout is fitted), baselineM (null when unknown), backs (0..1 of B's bodies, null when none) }. */
+export const TWO_HOLD = 2, TWO_HEIGHT = 0.25, TWO_CLOSE = 0.4, TWO_BACKS = 0.6;
+export const TWO_TIPS = {
+  blind: 'Camera B does not see the play area: turn it toward the room.',
+  higher: 'Camera B is much higher than camera A: put both at the same height.',
+  lower: 'Camera B is much lower than camera A: put both at the same height.',
+  close: 'The cameras are too close together: spread them apart.',
+  backs: 'Camera B sees mostly backs: turn it to face the room.'
+};
+export function twoCameraTips(info){
+  const out = [];
+  if (info.blind) out.push('blind');
+  if (info.heightM != null && Math.abs(info.heightM) > TWO_HEIGHT) out.push(info.heightM > 0 ? 'lower' : 'higher');
+  if (info.baselineM != null && info.baselineM < TWO_CLOSE) out.push('close');
+  if (info.backs != null && info.backs >= TWO_BACKS) out.push('backs');
+  return out;
+}
+export class TwoPlacement {
+  constructor(){ this.reset(); }
+  reset(){ this.age = {}; this.on = new Set(); }
+  step(dt, info){
+    const now = new Set(info ? twoCameraTips(info) : []);
+    for (const id of Object.keys(TWO_TIPS)){
+      const want = now.has(id), a = this.age[id] || 0;
+      this.age[id] = want === this.on.has(id) ? 0 : a + dt;
+      if (this.age[id] >= TWO_HOLD){ if (want) this.on.add(id); else this.on.delete(id); this.age[id] = 0; }
+    }
+  }
+  read(){ return Object.keys(TWO_TIPS).filter(id => this.on.has(id)).map(id => ({ id, text: TWO_TIPS[id] })); }
+}
+export const twoPlacement = new TwoPlacement();

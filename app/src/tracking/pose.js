@@ -1,6 +1,10 @@
 import { FilesetResolver, PoseLandmarker, HandLandmarker } from '@mediapipe/tasks-vision';
 import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget } from './budget.js';
-import { switchOn } from './switches.js';
+import { switchOn, twoCamIds, setTwoCamIds, swapTwoCams } from './switches.js';
+import { TwoCam } from './crossview.js';
+import { invertCalibration, loadCalibration, saveCalibration, resetCalibration } from './stereo.js';
+import { twoPlacement } from './placement.js';
+import { isSlow } from './schedule.js';
 import { tune, onTune } from './tuning.js';
 import { sampleSignature, sigDistance, appearanceCost, blendSignature, CONTEST, REMEMBER_MS, REJOIN_MAX, SAMPLE_EVERY_MS, LEARN_EVERY_MS } from './appearance.js';
 import { pickTargets, mapLandmarksFromCrop, squareRegion, BODY_PER_TORSO } from './zoom.js';
@@ -95,6 +99,7 @@ const REFIND_SIZE = 1.8;            /* a body picked up again by its head is wit
    behind them, or sitting behind them, doesn't take over their place when it crosses their hips: */
 const SIZE_COST = 0.3;              /* ...per unit of log size ratio (a doubling in size is worth 0.2) */
 const SAT_COST = 0.3;               /* ...a seated body, for a player who isn't sitting */
+const DEPTH_COST = 0.5;             /* ...(two cameras only) per unit of log depth ratio: a body at another depth, as the two views measure it, than the player's last */
 const UPPER_COST = 0.5;             /* ...the shoulders and head not being where this player's were (mean distance, after the hips' own move) */
 const upper = (lm) => ({ sh: { x: (lm[L.L_SHOULDER].x + lm[L.R_SHOULDER].x) / 2, y: (lm[L.L_SHOULDER].y + lm[L.R_SHOULDER].y) / 2 }, hd: headOf(lm) });
 const MATCH = 0.25;                 /* how far a player can move between detections and still be them */
@@ -327,6 +332,8 @@ export const pose = {
     if (!this._want){ this._close(); return false; }
     this.reason = ''; this.mouse.active = false;
     this.ready = true; this.usingCamera = true; this.on = true;
+    /* Two cameras (Settings > Testing, off unless on): the second camera and its model open in the background; until they are ready this is one camera */
+    if (switchOn('twocam')) this._twoOpen().catch(() => {});
     return true;
   },
   /* the camera off: the light goes out, and nobody's tracked */
@@ -414,15 +421,17 @@ export const pose = {
     if (this._healedAt && now - this._healedAt < HEAL_EVERY_MS) return false;
     this._healedAt = now; this._healing = true;
     try {
-      this._close();
+      this._close(true);
       await this._open(this.preferred(), false);
       for (const p of this.players){ p.lm = null; p.present = false; p.lostFor = 99; }
       this._frameAt = performance.now(); this._emptyFor = 0;
+      if (switchOn('twocam')) this._twoOpen().catch(() => {});
     } catch (e){ /* (it'll try again later) */ }
     this._healing = false;
     return true;
   },
-  _close(){
+  _close(keepB){
+    if (this._two && !keepB) this._twoClose();
     this._camTrack = null;
     try { this.video.srcObject && this.video.srcObject.getTracks().forEach(t => t.stop()); } catch (e){}
     try { this.video.srcObject = null; } catch (e){}
@@ -446,6 +455,8 @@ export const pose = {
   },
 
   preferred(){
+    /* Two cameras: camera A is the one the owner (or the swap) said, by id */
+    if (switchOn('twocam')){ const a = twoCamIds().a; if (a) return a; }
     try { return localStorage.getItem('orlis_camera') || ''; } catch (e){ return ''; }
   },
 
@@ -453,9 +464,11 @@ export const pose = {
   async use(deviceId){
     try { localStorage.setItem('orlis_camera', deviceId); } catch (e){}
     this.activeId = deviceId;
+    if (switchOn('twocam')) setTwoCamIds({ ...twoCamIds(), a: deviceId });
     if (!this.on) return;
     this._close();
     await this._open(deviceId, true);
+    if (switchOn('twocam')) this._twoOpen().catch(() => {});
     /* The new camera sees a different room: everything learned about the old
        one is wrong, so start the players over. */
     for (const p of this.players){ p.lm = null; p.present = false; p.lostFor = 99; }
@@ -481,6 +494,8 @@ export const pose = {
   _update(nowMs, dt){
     if (this.mouse.active) return this._mouseUpdate(dt);
     if (!this.ready || !this.on) return;
+    /* Two cameras (off unless on, and only once the second camera and its model are up): its own flow below (it copes with A having no picture) */
+    if (this._two){ if (this._two.ready && switchOn('twocam') && !this.worker) return this._updateTwo(nowMs, dt); if (!switchOn('twocam')) this._twoClose(); }
     const v = this.video;
     if (v.readyState < 2) return;
     /* Wall clock, not dt: the loop clamps dt to 50ms so a frame that really
@@ -535,6 +550,190 @@ export const pose = {
     }
     this._took(ms, res, step);
   },
+  /* ---------- Two cameras (schedule.js, stereo.js, crossview.js; Settings > Testing > Two cameras, off unless on) ----------
+     Camera A is the one the games have always had; B is a second webcam of the same kind, found by deviceId (identical webcams share a label) and
+     remembered. Both capture at the usual size and 30 a second (capture is nearly free); each has its own pose model (B's in a second PoseLandmarker),
+     and the schedule says which picture the model looks at on each call (one look at most): usually every A, every other B. The people B finds are
+     brought into A's picture (matched, filled in where A cannot see, bodies only B sees added) before the ordinary tracker below sees them, so the games,
+     the filters and every other switch work on A's coordinates as ever. Only this file reads the pictures (never shown, kept or sent: decision 0044).
+     Anything failing leaves one camera. */
+  async _twoOpen(){
+    if (this._two || this._twoMaking) return;
+    this._twoMaking = true;
+    try {
+      if (!this._files || this.worker){ this.twoNote = this.worker ? 'not with the tracking worker' : 'tracker not ready'; return; }
+      const list = await this.cameras(), saved = twoCamIds(), a = this.activeId || saved.a;
+      const b = saved.b && saved.b !== a && list.some(c => c.id === saved.b) ? saved.b : ((list.find(c => c.id && c.id !== a) || {}).id || '');
+      if (!b){ this.twoNote = 'only one camera found'; return; }
+      setTwoCamIds({ a, b });
+      const c = this.sharp() ? HD : CAM;
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: c.width }, height: { ideal: c.height }, frameRate: { ideal: c.frameRate }, deviceId: { exact: b } }, audio: false });
+      if (!this._want || !switchOn('twocam')){ stream.getTracks().forEach(t => t.stop()); return; }
+      const video = document.createElement('video');            /* (never put on the page) */
+      video.muted = true; video.playsInline = true; video.srcObject = stream;
+      await video.play();
+      const make = (delegate) => PoseLandmarker.createFromOptions(this._files, {
+        baseOptions: { modelAssetPath: this._model, delegate }, runningMode: 'VIDEO', numPoses: this.wanted,
+        minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      let lm; try { lm = await withTimeout(make('GPU'), 40000); } catch (e){ lm = await withTimeout(make('CPU'), 40000); }
+      if (!this._want || !switchOn('twocam')){ try { lm.close(); } catch (e){} stream.getTracks().forEach(t => t.stop()); return; }
+      this._two = { video, stream, lm, ready: true, id: b, seenT: -1, lastT: -1, frameAt: performance.now(), fails: 0, healedAt: 0, bandEv: null };
+      this.twocam = new TwoCam();
+      this.twoNote = '';
+    } catch (e){ this.twoNote = 'second camera not available'; }
+    finally { this._twoMaking = false; }
+  },
+  _twoClose(){
+    const t = this._two; this._two = null;
+    if (t){
+      try { t.stream && t.stream.getTracks().forEach(x => x.stop()); } catch (e){}
+      try { if (t.video) t.video.srcObject = null; } catch (e){}
+      try { t.lm && t.lm.close && t.lm.close(); } catch (e){}
+    }
+    this.twocam = null; this._bandPre = null;
+  },
+  /* B's pictures stopped: closed and opened again, at most once in HEAL_EVERY_MS */
+  _healTwo(wall){
+    const t = this._two;
+    if (!t || wall - t.healedAt < HEAL_EVERY_MS) return;
+    this._twoClose();
+    this._twoOpen().then(() => { if (this._two) this._two.healedAt = wall; }).catch(() => {});
+  },
+  /* the filters' own speed for the body nearest this one (picture heights a second): B's look is brought forward to A's moment with it */
+  _velocityOf(lm, k){
+    try {
+      const hx = (lm[L.L_HIP].x + lm[L.R_HIP].x) / 2, hy = (lm[L.L_HIP].y + lm[L.R_HIP].y) / 2;
+      let best = null, bd = 0.2;
+      for (const p of this.players){ if (!p.present || !p.at) continue; const d = Math.hypot(p.at.x - hx, p.at.y - hy); if (d < bd){ bd = d; best = p; } }
+      const f = best && best.filt && best.filt[k];
+      return f && Number.isFinite(f.x.dx) && Number.isFinite(f.y.dx) ? { x: f.x.dx, y: f.y.dx } : null;
+    } catch (e){ return null; }
+  },
+  /* called every animation frame in place of the one-camera flow while two cameras are in use */
+  _updateTwo(nowMs, dt){
+    const v = this.video, tw = this._two, vb = tw.video, tc = this.twocam, wall = performance.now();
+    if (!this._since) this._since = wall;
+    if (wall - this._since > 500){ this.fps = this._hits * 1000 / (wall - this._since); this._hits = 0; this._since = wall; }
+    /* a new picture from each camera (looked at or not) */
+    if (v.readyState >= 2 && v.currentTime !== this._seenT){ this._seenT = v.currentTime; this._frameAt = wall; tc.frame('A', wall); }
+    if (vb.readyState >= 2 && vb.currentTime !== tw.seenT){ tw.seenT = vb.currentTime; tw.frameAt = wall; tc.frame('B', wall); }
+    if (!this._frameAt) this._frameAt = wall;
+    const track = (x) => x && x.srcObject && x.srcObject.getVideoTracks && x.srcObject.getVideoTracks()[0];
+    /* a camera whose pictures stop (frozen, or unplugged): A is started over as for one camera (B meanwhile is the main camera); B is noted and tried again now and then */
+    if (!this.paused){
+      const ta = track(v), tb = track(vb);
+      if (wall - this._frameAt > 1000 && !tc.failed.A) tc.fail('A', wall, 'no pictures');
+      if (wall - tw.frameAt > 1000 && !tc.failed.B) tc.fail('B', wall, 'no pictures');
+      if (wall - this._frameAt > FROZEN_MS || (ta && ta.readyState === 'ended' && wall - this._frameAt > 1000)) this.heal();
+      if (wall - tw.frameAt > FROZEN_MS || (tb && tb.readyState === 'ended' && wall - tw.frameAt > 1000)){ this._healTwo(wall); return this._decayMaybe(tc, wall, dt); }
+    }
+    if (this.paused){ this._decay(dt); return; }
+    const idle = isIdle(this._emptyFor), main = tc.main(wall);
+    const aAvail = v.readyState >= 2 && this._seenT !== this._lastT, bAvail = vb.readyState >= 2 && tw.seenT !== tw.lastT;
+    if (main === 'B' ? bAvail : aAvail) this._acc += dt;          /* (as one camera: the step a look is given is counted over the calls that have a new picture) */
+    let cam = null;
+    if (main === 'B') cam = bAvail && (!idle || wall - (tw.idleAt || 0) >= IDLE_EVERY_MS) ? 'B' : null;     /* (A failed: B is the main camera, looked at as one camera is) */
+    else {
+      tc.sched.setRate(30 / Math.max(1, this.skip));
+      tc.sched.update(wall, { slow: isSlow({ skip: this.skip, inferMs: this.inferMs, fps: this.fps / Math.max(1, tc.sched.cost()), wasSlow: tc.sched.mode === 'slow' }), scene: tc.scene || null });
+      cam = tc.plan(wall, { A: aAvail, B: bAvail }, { idle });
+    }
+    /* Wristbands (bands.js) are not the model: on every new picture, both cameras are searched (B's from the bodies it last found) */
+    if (switchOn('bands') && main !== 'B' && bAvail && cam !== 'B'){ try { this._bandsB(tc, wall); } catch (e){ tw.bandEv = null; } }
+    if (!cam) return this._decayMaybe(tc, wall, dt, aAvail || bAvail);
+    if (main === 'B') tw.idleAt = wall;
+    this._lookTwo(cam, nowMs, wall, main);
+  },
+  /* no look this call: if neither camera is giving pictures the players age as in one camera */
+  _decayMaybe(tc, wall, dt, alive){ if (!alive && tc.lost('A', wall) && tc.lost('B', wall)) this._decay(dt); },
+  _bandsB(tc, wall){
+    const tw = this._two, L2 = tc.latest.B;
+    const src = this._bandSource();
+    if (!src || !L2){ tw.bandEv = null; return; }
+    const srcB = tw.src || (tw.src = { crop: (r) => this._cropVideo(r, tw.video), picture: () => null, get vw(){ return tw.video.videoWidth; }, get vh(){ return tw.video.videoHeight; } });
+    tw.bandEv = this._bandsLook(L2.people, 1 / 30, srcB);
+  },
+  /* One look at camera `cam`'s newest picture. A look at B (while A is the main camera) only gives tc the people; a look at A, or at B when A has failed,
+     goes through the tracker, A's with B's people brought into its picture. */
+  _lookTwo(cam, nowMs, wall, main){
+    const tc = this.twocam, tw = this._two, isA = cam === 'A', v = this.video;
+    const vid = isA ? v : tw.video, model = isA ? this.lm : tw.lm;
+    let res;
+    const t0 = performance.now();
+    try { res = model.detectForVideo(vid, isA ? nowMs : wall); }
+    catch (e){ if (isA) tc.fail('A', wall, 'model'); else { tc.fail('B', wall, 'model'); if (++tw.fails >= 3) this._twoClose(); } return; }
+    if (isA) this._lastT = this._seenT; else tw.lastT = tw.seenT;
+    let ms = performance.now() - t0;
+    const fullMs = ms;
+    let spent = 0;
+    if (isA){
+      /* closer looks and exact hands work on A's picture as they do for one camera */
+      if (this.zoomOn()){
+        try { const z = this._zoom(v, res, ms, wall); if (z){ res = z.res; ms += z.ms; spent = z.ms; } } catch (e){ this._zoomFailed(wall); }
+      }
+      if (switchOn('hands')){
+        try { ms += this._hands(v, fullMs, wall, spent); } catch (e){ this._handsFailed(wall); }
+      }
+    }
+    this.inferMs += (ms - this.inferMs) * 0.1;
+    this._hits++;
+    this.skip = nextSkip(this.skip, this.inferMs);
+    const found = (res && res.landmarks) ? res.landmarks : [];
+    const people = found.map(lm => lm.map(k => ({ x: 1 - k.x, y: k.y, z: k.z, v: k.visibility })));
+    if (!isA && main !== 'B'){
+      tw.fails = 0; tc.onLook('B', people, wall);
+      if (this._recRound && this.recorder){ try { this.recorder.addB(this.clock(), people); } catch (e){ /* (not kept) */ } }
+      this.twoMsB = this.twoMsB ? this.twoMsB + (ms - this.twoMsB) * 0.1 : ms;
+      return;
+    }
+    const step = this._acc; this._acc = 0;
+    this._emptyFor = found.length ? 0 : this._emptyFor + step;
+    if (this._camTrack) this._camTick(performance.now());
+    if (this._recRound) this._record(people, step);
+    let list = people, ev = null, mapped = null;
+    const bandSrc = isA ? this._bandSource() : undefined;
+    if (isA){
+      tc.onLook('A', people, wall);
+      if (bandSrc && switchOn('bands')){ try { ev = this._bandsLook(people, step, bandSrc); } catch (e){ ev = null; } }
+      const setOf = (e) => { const s = new Set(); if (e) for (const b of e.blobs || []) s.add(b.k); return s; };
+      const r = tc.combine(wall, {
+        expected: this.players.filter(p => p.present).length, calm: switchOn('calm'),
+        velocity: (lm, k) => this._velocityOf(lm, k),
+        bandsOf: bandSrc && ev ? (side, i) => setOf(side === 'A' ? ev.get(people[i]) : tw.bandEv && tw.bandEv.get(tc.latest.B.people[i])) : undefined
+      });
+      list = r.people;
+      /* the bands found on A's bodies stay with them through the combining (the combined list's entries are A's, in A's order) */
+      if (ev){ mapped = new Map(); people.forEach((lm, i) => { if (list[i] && ev.get(lm)) mapped.set(list[i], ev.get(lm)); }); }
+    } else { tc.onLook('B', people, wall); list = tc.combine(wall, {}).people; }
+    this._bandPre = mapped ? { src: bandSrc, ev: mapped } : null;
+    this._assign(list, step, isA && this.appearanceOn() ? () => this._grab() : undefined, bandSrc);
+    this._bandPre = null;
+    /* the optional depth field: how far from the cameras, and how far forward the hands are (not used by games yet) */
+    if (this.lastAssign) for (const [i, d] of this.lastAssign) this.players[i].depth = d.lm.depthInfo || null;
+    if (this._recRound && this.recorder && this._bandEv){ try { this.recorder.bandsOfLast(list.map(lm => this._bandEv.get(lm) || null)); } catch (e){ /* (not kept) */ } }
+  },
+  /* the little report the tracking details and the Speed check show (null when the switch is off) */
+  twoCamInfo(){
+    if (!switchOn('twocam')) return null;
+    const tc = this.twocam, wall = performance.now();
+    if (!tc) return { status: 'waiting', note: this.twoNote || 'starting the second camera', mode: null, looksA: 0, looksB: 0, cost: 1, lines: ['two cameras: ' + (this.twoNote || 'starting the second camera')], depth: [] };
+    const r = tc.readout(wall);
+    const depth = this.players.map((p, i) => p.present && p.depth ? { slot: i + 1, z: p.depth.z, hands: p.depth.hands } : null).filter(Boolean);
+    /* where B is, from what both see (placement.js): warnings once they have held a couple of seconds */
+    const dtp = Math.min(0.5, (wall - (this._twoPlaceAt || wall)) / 1000); this._twoPlaceAt = wall;
+    twoPlacement.step(dtp, { blind: tc.status === 'blind', heightM: tc.cal.fitted ? tc.cal.t[1] : null, baselineM: tc.baselineEstimate(), backs: tc.backsFraction() });
+    return { ...r, lines: tc.line(wall), depth, tips: twoPlacement.read(), id: this._two ? this._two.id : '', msB: this.twoMsB || 0 };
+  },
+  /* Settings > Testing > Two cameras: Swap A and B (the roles of the two cameras; the layout is turned round to match), the walk-around step, forget the calibration */
+  async twoCamSwap(){
+    const was = this.twocam ? this.twocam.cal : loadCalibration();
+    swapTwoCams();
+    if (was){ const inv = invertCalibration(was); if (this.twocam) { this.twocam.cal = inv; } saveCalibration(inv); }
+    if (this.on && this.video){ this._close(); await this._open(twoCamIds().a, true); this._twoOpen().catch(() => {}); }
+    return twoCamIds();
+  },
+  twoCamCalibrate(){ if (!this.twocam) return false; this.twocam.startCalibration(performance.now()); return true; },
+  twoCamReset(){ if (this.twocam) this.twocam.resetCal(performance.now()); else resetCalibration(); },
   /* One look finished (here or in the worker): the timing, the pacing, the people. */
   _took(ms, res, step){
     /* Smoothed, because a single inference tells you nothing useful. */
@@ -558,7 +757,7 @@ export const pose = {
     try {
       if (!info || !switchOn('record')){ this._recRound = false; return; }
       if (!this.recorder) this.recorder = new Recorder();
-      if (!this._recRound){ this._recRound = true; this.recorder.begin({ ...info, bands: this._bandKit() }); }
+      if (!this._recRound){ this._recRound = true; this.recorder.begin({ ...info, bands: this._bandKit(), twocam: this.twocam && switchOn('twocam') ? this.twocam.cal : null }); }
     } catch (e){ this._recRound = false; }
   },
   _record(people, step){
@@ -764,11 +963,14 @@ export const pose = {
     const rec = this.recordingInfo(), cam = this.camInfo, ex = this._camState;
     const bands = !this.bandsOn() ? 'off' : this.worker ? 'off (worker)' : this.skip > 1 ? 'paused (slow)' : performance.now() < (this._bandOffUntil || 0) ? 'paused (slow)' : 'on';
     const hands = !this.handsOn() ? 'off' : this.worker ? 'off (worker)' : this._handsDead ? 'unavailable' : this.skip > 1 ? 'paused (slow)' : this.hander ? 'on' : 'loading';
-    return { zoom, clothes: this.appearanceOn(), apart: switchOn('apart'), steady: switchOn('steady'), calm: switchOn('calm'), cropMs: this.cropMs || 0, rows,
+    const out = { zoom, clothes: this.appearanceOn(), apart: switchOn('apart'), steady: switchOn('steady'), calm: switchOn('calm'), cropMs: this.cropMs || 0, rows,
       bands, bandMs: this.bandMs || 0, hands, handMs: this.handMs || 0,
       record: rec.on ? { recording: rec.recording, seconds: rec.seconds } : null,
       camera: switchOn('camera') ? { fps: cam && cam.fpsNow != null ? Math.round(cam.fpsNow) : null, exposure: ex && ex.mode === 'short' ? 'short' : 'auto', controls: !!(cam && cam.exposureTime) } : null,
       light: switchOn('light') || switchOn('screenlight') ? this._light || null : null };
+    /* Two cameras (only a key when the switch is on) */
+    const two = this.twoCamInfo(); if (two) out.twocam = two;
+    return out;
   },
 
   /* The off-the-main-thread way: hand over a bitmap of this frame, and take
@@ -826,7 +1028,7 @@ export const pose = {
     /* Coloured wristbands (bands.js): the band blobs near each body's wrists; none when the switch is off, nobody has a band, or anything fails */
     let ev = null;
     if (bandSrc && switchOn('bands')){
-      try { ev = this._bandsLook(people, dt, bandSrc); } catch (e){ ev = null; this._bandFails = (this._bandFails || 0) + 1; }
+      try { const pre = this._bandPre; ev = pre && pre.src === bandSrc ? pre.ev : this._bandsLook(people, dt, bandSrc); } catch (e){ ev = null; this._bandFails = (this._bandFails || 0) + 1; }
     }
     this._bandEv = ev; this._bandNow = ev;
     const biggest = Math.max(0, ...people.map(sizeOf));
@@ -849,12 +1051,14 @@ export const pose = {
       /* nearest hips win - but the shoulders and head have to agree too, and the size: someone walking past at the back crosses a
          player's hips without taking their place (a smaller body, its head and shoulders somewhere else) */
       const sz = p.at.size, dx = px - p.at.x, dy = py - p.at.y, ps = p.lm && upper(p.lm), psat = !!p.lm && seated(p.lm);
+      const pz = p.depth && p.depth.z > 0 ? p.depth.z : 0;          /* (only with two cameras: the depth the last look measured) */
       dets.forEach((d, j) => {
         const dist = Math.hypot(d.x - px, d.y - py);
         if (dist >= MATCH) return;
         let cost = dist;
         if (d.sat && !psat) cost += SAT_COST;      /* someone sitting is not a standing player who has bent down beside them */
         if (sz) cost += SIZE_COST * Math.abs(Math.log(d.size / sz));
+        if (pz && d.lm.depthInfo && d.lm.depthInfo.z > 0) cost += DEPTH_COST * Math.abs(Math.log(d.lm.depthInfo.z / pz));
         if (ps){ const du = d.up; cost += UPPER_COST * (apart({ x: du.sh.x - dx, y: du.sh.y - dy }, ps.sh) + apart({ x: du.hd.x - dx, y: du.hd.y - dy }, ps.hd)) / 2; }
         pairs.push({ i, j, dist: cost });
       });
@@ -993,8 +1197,8 @@ export const pose = {
   },
   /* A square cut out of the video (BAND_PX pixels a side, from the full picture, never the 80 px copy) for one look at a wrist. Read into a pixel
      array and dropped by the caller: never shown, kept or sent. Null when it cannot be had (and after three failures in a row, stops trying). */
-  _cropVideo(r){
-    const video = this.video;
+  _cropVideo(r, vid){
+    const video = vid || this.video;
     if ((this._cropFails || 0) >= 3 || !video || !video.videoWidth) return null;
     try {
       const S = BAND_PX;
@@ -1236,6 +1440,8 @@ export const pose = {
         c += shapeCost(shapeDistance(this.players[who].shape, this._shapeOfDet(d)));
         const bev = this._bandNow && this._bandNow.get(d.lm);
         if (bev) c += this._bandPrice(d, bev, who);
+        const pz = this.players[who].depth && this.players[who].depth.z;        /* (two cameras: the depth the two views measure) */
+        if (pz > 0 && d.lm.depthInfo && d.lm.depthInfo.z > 0) c += DEPTH_COST * Math.abs(Math.log(d.lm.depthInfo.z / pz));
         return c;
       };
       let r = null;

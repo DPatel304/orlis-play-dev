@@ -327,6 +327,7 @@ function settings(onRecalibrate){
       ['light', 'Lighting tips', 'In the camera check, says when the room is too dark or a window is behind you.'],
       ['screenlight', 'Brighten the screen in dark rooms', 'In a dark room the screen gives out a little more light, eased in and out.'],
       ['camera', 'Sharper camera', 'Asks for 60 pictures a second and less blur in bright rooms (next game start).'],
+      ['twocam', 'Two cameras', 'Uses two webcams under the TV, about 1 m apart, to keep players who hide behind each other. One camera keeps working if the second stops. Takes effect when the camera next starts.'],
       ['record', 'Record tracking (points only)', 'Keeps body points (never the picture) of the last 10 minutes. Save recording writes a file.'],
       ['info', 'Show tracking details', 'A small box in the corner: size, zoom, clothes and shape match per player, holds.']
     ]){
@@ -344,6 +345,22 @@ function settings(onRecalibrate){
           catch (e){ toast(e && e.message ? e.message : 'Could not save the recording.', { ms: 4000, bad: true }); }
         }, 'hands');
         more.push(save);
+      }
+      if (key === 'twocam'){
+        /* which camera is A (the game's) and which is B; the 20 second walk-around step; forgetting the calibration (all kept on this PC) */
+        more.push(small('Swap A and B', async () => {
+          sfx.select?.();
+          try { await pose.twoCamSwap(); toast('Swapped: camera A and camera B changed places.', { ms: 3000 }); }
+          catch (e){ toast('Could not swap the cameras.', { ms: 3000, bad: true }); }
+        }, 'hands'));
+        more.push(small('Calibrate (20 s)', () => {
+          sfx.select?.();
+          if (!trackingSwitchOn('twocam')){ toast('Turn Two cameras on first.', { ms: 3000, bad: true }); return; }
+          if (!pose.twoCamCalibrate()){ toast('The second camera is not ready. Start a game or the camera check first.', { ms: 4000, bad: true }); return; }
+          s.remove();
+          toast('Stand in view of both cameras. Walk around and wave for 20 seconds.', { ms: 5000 });
+        }, 'hands'));
+        more.push(small('Reset calibration', () => { sfx.select?.(); pose.twoCamReset(); toast('Calibration forgotten: back to two cameras 1 m apart, side by side.', { ms: 3500 }); }, 'hands'));
       }
       if (key === 'placement') more.push(small('Ask where the camera is again', () => { sfx.select?.(); setCamPlace(null); toast('Asked again next camera check.', { ms: 2500 }); }, 'hands'));
       row(name, seg, ...more);

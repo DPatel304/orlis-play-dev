@@ -6,10 +6,11 @@
      light       Lighting tips (lighting.js)                          apart  Tell players apart better (shape.js)
      screenlight Brighten the screen in dark rooms (lighting.js Lift, ui/screenlight.js)
      bands       Track coloured wristbands (bands.js)                 hands  Exact hands (hands.js)
-     calm        Calm hands (calm.js)                                 placement  Camera placement tips (placement.js)                  */
+     calm        Calm hands (calm.js)                                 placement  Camera placement tips (placement.js)
+     twocam      Two cameras (schedule.js, stereo.js, crossview.js)                                                                      */
 export const SWITCH_KEYS = { appearance: 'orlis_appearance', zoom: 'orlis_zoomin', info: 'orlis_trackinfo', record: 'orlis_trackrecord',
   steady: 'orlis_steadier', camera: 'orlis_sharpercam', light: 'orlis_lighttips', screenlight: 'orlis_screenlight', apart: 'orlis_tellapart',
-  bands: 'orlis_wristbands', hands: 'orlis_exacthands', calm: 'orlis_calmhands', placement: 'orlis_placementtips' };
+  bands: 'orlis_wristbands', hands: 'orlis_exacthands', calm: 'orlis_calmhands', placement: 'orlis_placementtips', twocam: 'orlis_twocameras' };
 /* In-memory settings that win over storage: for the replay tool and tests, which run without a browser's storage. null: storage decides. */
 let forced = null;
 export function forceSwitches(map){ forced = map ? { ...map } : null; }
@@ -32,4 +33,27 @@ export function camPlace(){
 export function setCamPlace(v){
   if (forced && 'camplace' in forced) forced.camplace = v || null;
   try { if (v) localStorage.setItem(CAMPLACE, v); else localStorage.removeItem(CAMPLACE); } catch (e){ /* (kept for this visit only: nothing to do) */ }
+}
+
+/* Two cameras: which camera is A (the game's) and which is B, by deviceId (two identical webcams report the same label, so the id is all there is). Kept on
+   this PC: { a, b } - either may be '' (not chosen yet). forced.twocamids wins, for tests. */
+const TWOCAM_IDS = 'orlis_twocam_ids';
+export function twoCamIds(){
+  if (forced && 'twocamids' in forced) return { a: '', b: '', ...(forced.twocamids || {}) };
+  try { const o = JSON.parse(localStorage.getItem(TWOCAM_IDS) || '{}'); return { a: typeof o.a === 'string' ? o.a : '', b: typeof o.b === 'string' ? o.b : '' }; } catch (e){ return { a: '', b: '' }; }
+}
+export function setTwoCamIds(ids){
+  const v = { a: String((ids && ids.a) || ''), b: String((ids && ids.b) || '') };
+  if (forced && 'twocamids' in forced) forced.twocamids = v;
+  try { localStorage.setItem(TWOCAM_IDS, JSON.stringify(v)); } catch (e){ /* (kept for this visit only: nothing to do) */ }
+}
+/* Swap A and B: the same two cameras, the roles the other way round */
+export function swapTwoCams(){ const { a, b } = twoCamIds(); setTwoCamIds({ a: b, b: a }); return { a: b, b: a }; }
+/* Which of the video inputs (as pose.cameras() lists them: [{ id, label }]) are A and B: the remembered ids if they are still there, else A is `preferred` (or
+   the first) and B the first other one. Gives { a, b } ids; b is '' when there is no second camera. */
+export function pickTwoCams(list, preferred = ''){
+  const ids = list.map(c => c.id), saved = twoCamIds();
+  const a = ids.includes(saved.a) ? saved.a : ids.includes(preferred) ? preferred : (ids[0] || '');
+  const b = ids.includes(saved.b) && saved.b !== a ? saved.b : (ids.find(i => i !== a) || '');
+  return { a, b: b === a ? '' : b };
 }
