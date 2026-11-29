@@ -13,6 +13,9 @@
    vmin, weight } or null: hue in degrees and the like - numbers, never pixels) and each look the band blobs found at each person's wrists
    (b: per person, [wrists in clear view, [[x*q, y*q, size*q, whose band, side 0 | 1, confidence*100]...]]: the blobs' centres and sizes - never a pixel).
 
+   With "Two cameras" on, a round's header also holds the calibration (rounds[].twocam: { fl, t, rot, baseline, rms, fitted }: numbers) and the file a second list,
+   framesB: [{ t, p }] - each look at camera B (points only, the same layout as frames[].p, in B's own picture, the same clock). frames are A's looks, as ever.
+
    File layout (version 1): { orlis: 'track', v: 1, created, q: 10000, frame: { w, h }, switches: {...}, rounds: [{ at, game, lineup,
    switches, bands? }], frames: [{ t, dt, p: [[x*q, y*q, z*q, v*q] x 33 flattened] per person, s?: [[26 bytes] | null per person],
    b?: [[clear, [[x*q, y*q, size*q, k, side, conf*100]...]] per person] }] }
@@ -42,12 +45,13 @@ export const unpackSig = (a) => a ? Float32Array.from(a, v => v / 255) : null;
 
 export class Recorder {
   constructor({ ms = RECORD_MS } = {}){ this.ms = ms; this.clear(); }
-  clear(){ this.frames = []; this.rounds = []; this.frame = { w: 0, h: 0 }; this.dropped = 0; this.created = null; }
+  clear(){ this.frames = []; this.framesB = []; this.rounds = []; this.frame = { w: 0, h: 0 }; this.dropped = 0; this.created = null; }
   /* a round starts: its game and how many are lined up, and which switches are on now */
-  begin({ game = '', lineup = 0, bands = null } = {}){
+  begin({ game = '', lineup = 0, bands = null, twocam = null } = {}){
     if (!this.created) this.created = new Date().toISOString();
     const r = { at: this.frames.length + this.dropped, game: String(game), lineup: lineup | 0, switches: switchStates() };
     if (bands && bands.some(Boolean)) r.bands = bands;
+    if (twocam && Array.isArray(twocam.t)) r.twocam = { fl: twocam.fl, t: twocam.t.slice(), rot: twocam.rot.slice(), baseline: twocam.baseline, rms: twocam.rms ?? null, fitted: !!twocam.fitted };
     this.rounds.push(r);
   }
   /* the band blobs found in the look just added (one list per person, in the order of add's people; null for none) */
@@ -68,6 +72,13 @@ export class Recorder {
       this.frames.splice(0, n); this.dropped += n;
     }
   }
+  /* Two cameras: one look at camera B (points only, as add gives A's): t (ms, the tracker's clock, the same one as A's), people (landmark lists in B's own picture).
+     Kept as long as A's looks are; the replay brings both through the same two-camera code (tools/replay.mjs). */
+  addB(t, people){
+    this.framesB.push({ t: Math.round(t), p: people.map(pack) });
+    const last = this.framesB[this.framesB.length - 1].t;
+    if (this.framesB.length > KEEP_SLACK && last - this.framesB[0].t > this.ms + 2000){ let n = 0; while (n < this.framesB.length && last - this.framesB[n].t > this.ms) n++; this.framesB.splice(0, n); }
+  }
   get seconds(){ const n = this.frames.length; return n < 2 ? 0 : (this.frames[n - 1].t - this.frames[0].t) / 1000; }
   get count(){ return this.frames.length; }
   /* the file's content as text pieces (a Blob takes them without one giant string); a round started before the oldest kept look is cut to it */
@@ -81,6 +92,10 @@ export class Recorder {
       if (f.b) o.b = f.b;
       parts.push((i ? ',' : '') + JSON.stringify(o));
     });
+    if (this.framesB && this.framesB.length){
+      parts.push('],"framesB":[');
+      this.framesB.forEach((f, i) => parts.push((i ? ',' : '') + JSON.stringify({ t: f.t, p: f.p.map(a => Array.from(a)) })));
+    }
     parts.push(']}');
     return parts;
   }

@@ -615,6 +615,7 @@ function tick(now){
   if ((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) cursor.draw(oc, W, H);
   drawPerf(dt);
   drawTrackInfo();
+  drawTwoCamCalib();
 
   requestAnimationFrame(tick);
 }
@@ -673,6 +674,12 @@ function drawTrackInfo(){
   }
   /* Camera placement tips: where the camera seems to be, and what is cut off (the camera check steps it; between checks it is stepped here) */
   if (switchOn('placement')){ try { placement.stepClock(pose.players.slice(0, pose.cap), performance.now()); const pl = placement.line(); if (pl) rows.push(pl); } catch (e){ /* (no line) */ } }
+  /* Two cameras: the schedule's mode and looks a second per camera, the calibration, a note when B is not in use, each body's depth, and placement warnings */
+  if (info.twocam){
+    for (const l of info.twocam.lines) rows.push(l);
+    for (const d of info.twocam.depth || []) rows.push(`P${d.slot} depth ${d.z.toFixed(1)} m, hands forward ${d.hands.map(v => v == null ? '-' : (v * 100).toFixed(0) + ' cm').join(' / ')}`);
+    for (const t of info.twocam.tips || []) rows.push('! ' + t.text);
+  }
   if (info.record) rows.push(`rec ${info.record.recording ? 'on' : 'waiting'} ${Math.floor(info.record.seconds / 60)}:${String(Math.floor(info.record.seconds % 60)).padStart(2, '0')}`);
   if (info.camera) rows.push(`camera ${info.camera.fps == null ? '?' : info.camera.fps + ' fps'}, exposure ${info.camera.controls ? info.camera.exposure : 'no controls'}`);
   { const sl = screenLight.state(); if (sl) rows.push('room: ' + sl); }
@@ -684,6 +691,24 @@ function drawTrackInfo(){
   c.fillRect(W - w - pad / 2, pad / 2, w, lh * rows.length + pad);
   c.textBaseline = 'top'; c.fillStyle = '#9bffd0';
   rows.forEach((t, i) => c.fillText(t, W - w + pad / 2, pad + lh * i));
+  c.restore();
+}
+/* Two cameras: the walk-around-and-wave step (Settings > Testing > Two cameras > Calibrate): a banner at the top while it runs, and what it found when it is over */
+let calibShown = null;
+function drawTwoCamCalib(){
+  if (account.role !== 'owner' || !pose.twocam) return;
+  const tc = pose.twocam, now = performance.now(), st = tc.calibrationState(now);
+  if (!st && tc.lastRun && tc.lastRun !== calibShown){
+    calibShown = tc.lastRun;
+    toast(tc.lastRun.ok ? `Calibrated. The two views agree to ${(tc.lastRun.rms * 100).toFixed(1)}% of the picture.` : tc.lastRun.reason, { ms: 7000, bad: !tc.lastRun.ok });
+  }
+  if (!st) return;
+  const lh = Math.max(16, H * 0.034), txt = `Walk around and wave: ${Math.ceil(st.left)} s  (${st.pairs} points so far)`;
+  c.save();
+  c.font = `800 ${Math.round(lh * 0.8)}px system-ui, sans-serif`;
+  const w = c.measureText(txt).width + lh * 2;
+  c.fillStyle = 'rgba(9,7,20,.82)'; c.fillRect((W - w) / 2, lh * 0.6, w, lh * 1.6);
+  c.fillStyle = '#9bffd0'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(txt, W / 2, lh * 1.4);
   c.restore();
 }
 addEventListener('keydown', (e) => {
