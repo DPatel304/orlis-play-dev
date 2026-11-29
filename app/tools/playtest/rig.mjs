@@ -246,7 +246,7 @@ export class Person {
     /* the jump */
     if (this.lift > 0){ this.liftV -= 9.81 * dt; this.lift += this.liftV * dt; if (this.lift <= 0){ this.lift = 0; this.liftV = 0; } }
     /* body modifiers ease toward what's asked */
-    const c = this.cur, g = dc.hold ? this.cur : dc, ks = this.isChild ? 9 : 6;
+    const c = this.cur, g = dc.hold ? this.cur : dc, ks = (this.isChild ? 9 : 6) * (this.cmd.fast || 1);      /* (fast: quick legs, running in place, ease at once) */
     for (const key of ['crouch', 'bend', 'lean', 'kl', 'kr', 'tip']) c[key] += (g[key] - c[key]) * Math.min(1, dt * ks);
     this._joints(now);
     this.L.step(dt, now, rng); this.R.step(dt, now, rng);
@@ -320,7 +320,7 @@ export class World {
   step(dt, brain, ctx){
     this.t += dt;
     for (const p of this.persons){
-      p.cmd.crouch = p.cmd.bend = p.cmd.lean = p.cmd.kl = p.cmd.kr = p.cmd.tip = 0; p.cmd.hold = false;
+      p.cmd.crouch = p.cmd.bend = p.cmd.lean = p.cmd.kl = p.cmd.kr = p.cmd.tip = 0; p.cmd.hold = false; p.cmd.fast = 1;
       const lap = p.lapse;
       if (lap){ p.releaseHands(this.t); p.state = 'lapse'; }
       else if (brain && ctx) brain.act(ctx, p, this.t, dt);
@@ -575,6 +575,26 @@ export function doMove(p, move, now, dt){
     const T = per(1.4, 2.0), u = (cyc % T) / T;
     p.cmd.bend = u < 0.5 ? 0.9 : 0;
     p.L.goal(p.J.lSh.x - 0.02, sh + p.armLen * p.k * 1.0, now); p.R.goal(p.J.rSh.x + 0.02, sh + p.armLen * p.k * 1.0, now);
+  } else if (move === 'run' || move === 'jog'){
+    /* running (or jogging) on the spot: the knees take turns, a step every half cycle, a little bounce on each (tools/playtest/run-check.mjs measures
+       the Tiny Dash detector on this). The cadence wanders a few percent as a real runner's does. steps a second and the lift, per body and move. */
+    const run = move === 'run', hz = (run ? per(3.6, 3.2) : per(2.7, 2.4)) * (1 + 0.07 * Math.sin(now * 1.3 + p.idx) + 0.04 * Math.sin(now * 3.1)), lift = (run ? 1 : 0.65) * p.amp.march;
+    p.mem.runPh = (p.mem.runPh || 0) + dt * hz * Math.PI;
+    const s = Math.sin(p.mem.runPh);
+    p.cmd.fast = 4; p.cmd.kl = lift * Math.max(0, s); p.cmd.kr = lift * Math.max(0, -s);
+    p.cmd.tip = (ch ? 0.012 : 0.018) * (run ? 1 : 0.6) * Math.abs(Math.cos(p.mem.runPh));
+    p.L.release(now); p.R.release(now);
+  } else if (move === 'sway'){
+    /* swaying from foot to foot: the weight goes over one foot, the other heel lifts a little (3 cm), the body leans */
+    const T = per(1.4, 1.8), ph = 2 * Math.PI * cyc / T, s = Math.sin(ph);
+    p.cmd.lean = 0.6 * s * p.amp.lean; p.cmd.kl = 0.18 * Math.max(0, s); p.cmd.kr = 0.18 * Math.max(0, -s);
+    p.L.release(now); p.R.release(now);
+  } else if (move === 'tuckjump'){
+    /* a jump with the knees tucked up, one leg leaving a moment before the other (50 ms) and landing a moment after: the unevenness of a real jump */
+    const T = per(1.1, 1.6), n = Math.floor(cyc / T), u = (cyc % T);
+    if (p.mem.jumpN !== n){ p.mem.jumpN = n; p.hop(K.jumpM * (0.7 + 0.6 * p.rng()) * p.amp.jump); }
+    p.cmd.fast = 4; p.cmd.kl = u > 0.03 && u < 0.38 ? 0.7 : 0; p.cmd.kr = u > 0.08 && u < 0.43 ? 0.7 : 0;
+    p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
   } else if (move === 'jump'){
     const T = per(1.1, 1.6);
     const n = Math.floor(cyc / T);
