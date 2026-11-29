@@ -30,6 +30,7 @@ import { shipAt } from './lkp-places.js';
 import { banner, smooth } from './lkp-zip.js';
 import { TITLE } from './lkp-title.js';
 import { plate, SOFT_INK } from './lkp-ui.js';
+import { vbandIn } from '../ui/draw-cache.js';
 
 export const SHIP = 7, CORE = 4, WALK = 9, CLIMB = 16, CREST = 4.5, LOOK = 16, SLIDE = 2.4;
 export const PULL = 0.16, CREEP = 0.025, HELP = 0.35;
@@ -167,9 +168,13 @@ export class Summit {
     const reveal = this.phase === 'crest' ? smooth(this.pt / CREST) : this.phase === 'look' || this.phase === 'slide' ? 1 : 0;
     const edge = []; for (let x = -80; x <= 100; x += 4){ const p = S(x, 0, PLACE.edge); if (p){ p[1] = lerp(HZ, p[1], reveal); edge.push(p); } }
     if (edge.length > 1){
-      const top = Math.min(...edge.map(p => p[1])), gg = c.createLinearGradient(0, top, 0, H);
-      gg.addColorStop(0, '#a3c6a6'); gg.addColorStop(0.25, L.grass[0]); gg.addColorStop(1, L.ground[2]);
-      c.fillStyle = gg; c.beginPath(); c.moveTo(-10, H + 10); edge.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W + 10, H + 10); c.closePath(); c.fill();
+      const top = Math.min(...edge.map(p => p[1])), hillStops = [[0, '#a3c6a6'], [0.25, L.grass[0]], [1, L.ground[2]]];
+      c.beginPath(); c.moveTo(-10, H + 10); edge.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W + 10, H + 10); c.closePath();
+      /* (a gradient over a big shape: the baked gradient laid down inside its edge, see ui/draw-cache.js) */
+      if (!vbandIn(c, -10, top, W + 20, H + 10 - top, top, H, hillStops)){
+        const gg = c.createLinearGradient(0, top, 0, H); for (const [o, col] of hillStops) gg.addColorStop(o, col);
+        c.fillStyle = gg; c.fill();
+      }
       c.strokeStyle = 'rgba(255,245,215,.55)'; c.lineWidth = 3; c.beginPath(); edge.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
     }
     /* on the ground: the furrow the ship ploughed, the meadows, the stream, the pond */

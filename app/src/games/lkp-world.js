@@ -19,6 +19,7 @@
    sharp turn - all automatic, nothing for the players to do. A turn swings
    the panorama round. */
 import { P, HORIZON, RUN, BEND, FOG, groundTop } from './lkp-art.js';
+import { vband, vbandIn, scaledTo, sprite } from '../ui/draw-cache.js';
 
 /* Little helpers. */
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -213,9 +214,13 @@ export function drawWorld(c, W, H, z, t, alarm, L, bare = false, above = SKY.abo
   /* The ground. */
   /* (its far edge: the horizon - higher with a rise ahead, lower with a dip) */
   const GY = Math.min(H * (HORIZON + 0.06), groundTop() * H);
-  const gg = c.createLinearGradient(0, GY, 0, H);
-  gg.addColorStop(0, mix(L.ground[0], L.haze, 0.45 * FOG)); gg.addColorStop(0.3, L.ground[1]); gg.addColorStop(1, L.ground[2]);
-  c.fillStyle = gg; c.fillRect(-SKY.wide, GY + H * 0.005, W + SKY.wide * 2, H - GY + H * 0.1);
+  /* (a gradient over the lower half of the screen: baked once, see ui/draw-cache.js vband) */
+  const groundStops = [[0, mix(L.ground[0], L.haze, 0.45 * FOG)], [0.3, L.ground[1]], [1, L.ground[2]]];
+  if (!vband(c, -SKY.wide, GY + H * 0.005, W + SKY.wide * 2, H - GY + H * 0.1, GY, H, groundStops)){
+    const gg = c.createLinearGradient(0, GY, 0, H);
+    for (const [o, col] of groundStops) gg.addColorStop(o, col);
+    c.fillStyle = gg; c.fillRect(-SKY.wide, GY + H * 0.005, W + SKY.wide * 2, H - GY + H * 0.1);
+  }
   /* Grass, rocks, flowers, mushrooms: placed along the way, sliding past. */
   groundBits(c, W, H, z, L);
   /* Anything far off, on the land's far edge. */
@@ -225,9 +230,12 @@ export function drawWorld(c, W, H, z, t, alarm, L, bare = false, above = SKY.abo
   /* Trees and glowing plants along both sides. */
   if (!bare) trees(c, W, H, z, L);
   /* The far end fades into the haze. */
-  const fh = c.createLinearGradient(0, GY - H * 0.07, 0, GY + H * 0.08);
-  fh.addColorStop(0, rgba(L.haze, 0)); fh.addColorStop(0.45, rgba(L.haze, 0.75 * FOG)); fh.addColorStop(1, rgba(L.haze, 0));
-  c.fillStyle = fh; c.fillRect(-SKY.wide, GY - H * 0.07, W + SKY.wide * 2, H * 0.15);
+  const hazeStops = [[0, rgba(L.haze, 0)], [0.45, rgba(L.haze, 0.75 * FOG)], [1, rgba(L.haze, 0)]];
+  if (!vband(c, -SKY.wide, GY - H * 0.07, W + SKY.wide * 2, H * 0.15, GY - H * 0.07, GY + H * 0.08, hazeStops)){
+    const fh = c.createLinearGradient(0, GY - H * 0.07, 0, GY + H * 0.08);
+    for (const [o, col] of hazeStops) fh.addColorStop(o, col);
+    c.fillStyle = fh; c.fillRect(-SKY.wide, GY - H * 0.07, W + SKY.wide * 2, H * 0.15);
+  }
   if (alarm > 0){ c.fillStyle = `rgba(255,60,60,${0.06 * alarm})`; c.fillRect(0, 0, W, H); }
 }
 
@@ -395,11 +403,16 @@ function path(c, W, H, z, L){
   const N = 40, Ls = [], Rs = [];
   for (let i = 0; i <= N; i++){ const rel = -0.1 + 1.1 * Math.pow(i / N, 1.6), hw = roadHalf(z + rel); Ls.push(P(-hw, rel, W, H)); Rs.push(P(hw, rel, W, H)); }
   const HY = HORIZON * H;
-  const pg = c.createLinearGradient(0, HY, 0, H);
-  pg.addColorStop(0, mix(L.path[0], L.haze, 0.4 * FOG)); pg.addColorStop(1, L.path[1]);
-  c.fillStyle = pg; c.beginPath();
+  const pathStops = [[0, mix(L.path[0], L.haze, 0.4 * FOG)], [1, L.path[1]]];
+  c.beginPath();
   Ls.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); for (let i = N; i >= 0; i--) c.lineTo(Rs[i].x, Rs[i].y);
-  c.closePath(); c.fill();
+  c.closePath();
+  /* (the path's shape filled with a gradient: the baked gradient laid down through the shape, see ui/draw-cache.js vband) */
+  if (!vbandIn(c, -W, HY, W * 3, H - HY + 1, HY, H, pathStops)){
+    const pg = c.createLinearGradient(0, HY, 0, H);
+    for (const [o, col] of pathStops) pg.addColorStop(o, col);
+    c.fillStyle = pg; c.fill();
+  }
   /* The stretches where it's something else: flagstones, moss, boards. */
   c.save(); c.beginPath(); Ls.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); for (let i = N; i >= 0; i--) c.lineTo(Rs[i].x, Rs[i].y); c.closePath(); c.clip();
   for (const sf of ROAD.surfaces) surface(c, W, H, z, L, sf);
@@ -869,7 +882,8 @@ export function finish(c, W, H, L, parts = FINISH){
         g2.fillStyle = v; g2.fillRect(0, 0, 320, 180);
       }
     }
-    if (FX.grade) c.drawImage(FX.grade, 0, 0, cw, ch);
+    /* (the little picture, stretched to the screen once and kept at screen size, laid down unscaled) */
+    if (FX.grade){ const big = scaledTo('lkp-grade-' + key, FX.grade, cw, ch); if (big) c.drawImage(big, 0, 0); else c.drawImage(FX.grade, 0, 0, cw, ch); }
   }
   if (parts.grain){
     /* a faint paper grain (as Pop Party's): light and warm-dark flecks */
@@ -1238,9 +1252,19 @@ export function worldOverlook(c, W, H, edge, t, L, a = 1, dx = 0){
   const col = (k, v) => hx2(k, L.haze, Hz(v));
 
   /* ---- the sky: deep up top, warm low down; a great ringed planet, two little moons, clouds of every kind ---- */
-  const sg = c.createLinearGradient(0, 0, 0, hz); sg.addColorStop(0, L.sky[0]); sg.addColorStop(0.35, L.sky[0]); sg.addColorStop(0.7, L.sky[1]); sg.addColorStop(0.9, L.sky[2]); sg.addColorStop(1, L.sky[3]);
-  c.fillStyle = sg; c.fillRect(X0, 0, WW, hz + 2);
-  const sun = c.createRadialGradient(W * 0.18, hz * 0.85, 0, W * 0.18, hz * 0.85, H * 0.55); sun.addColorStop(0, 'rgba(255,240,215,.9)'); sun.addColorStop(1, 'rgba(255,240,215,0)'); c.fillStyle = sun; c.fillRect(X0, 0, WW, hz + 2);
+  /* (the sky's gradient and the sun's glow never change: painted once into one picture of that strip of the screen and laid down whole) */
+  const paintSky = (g) => {
+    g.translate(-X0, 0);
+    const sg = g.createLinearGradient(0, 0, 0, hz); sg.addColorStop(0, L.sky[0]); sg.addColorStop(0.35, L.sky[0]); sg.addColorStop(0.7, L.sky[1]); sg.addColorStop(0.9, L.sky[2]); sg.addColorStop(1, L.sky[3]);
+    g.fillStyle = sg; g.fillRect(X0, 0, WW, hz + 2);
+    g.fillStyle = sunGlow(g); g.fillRect(X0, 0, WW, hz + 2);
+  };
+  const sunGlow = (g) => { const sun = g.createRadialGradient(W * 0.18, hz * 0.85, 0, W * 0.18, hz * 0.85, H * 0.55); sun.addColorStop(0, 'rgba(255,240,215,.9)'); sun.addColorStop(1, 'rgba(255,240,215,0)'); return sun; };
+  const skyPic = sprite('lkp-overlook-sky|' + [W, H, hz, ...L.sky].join('|'), WW, hz + 2, paintSky);
+  if (skyPic) c.drawImage(skyPic, X0, 0);
+  else { c.save(); paintSky(c); c.restore(); }
+  /* (the fill colour left as the plain drawing leaves it: the sun's glow; later drawing relies on it) */
+  c.fillStyle = sunGlow(c);
   /* (a few stars still out, high up) */
   if (L.stars !== false) { c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 26; k++){ const x = W * hash(k + 900), y = H * 0.18 * hash(k + 901); if (x < W * 0.35) continue; c.globalAlpha = a * (0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + k))); c.beginPath(); c.arc(x, y, 1 + hash(k + 902) * 1.5, 0, 6.2832); c.fill(); } }
   c.globalAlpha = a;
@@ -1273,8 +1297,11 @@ export function worldOverlook(c, W, H, edge, t, L, a = 1, dx = 0){
   c.globalAlpha = a;
 
   /* ---- the valley floor ---- */
-  const pg = c.createLinearGradient(0, hz, 0, H); pg.addColorStop(0, hx2('#adc8a8', L.haze, 0.55)); pg.addColorStop(0.5, hx2('#96b898', L.haze, 0.2)); pg.addColorStop(1, L.ground[1]);
-  c.fillStyle = pg; c.fillRect(X0, hz, WW, H);
+  const valleyStops = [[0, hx2('#adc8a8', L.haze, 0.55)], [0.5, hx2('#96b898', L.haze, 0.2)], [1, L.ground[1]]];
+  if (!vband(c, X0, hz, WW, H, hz, H, valleyStops)){
+    const pg = c.createLinearGradient(0, hz, 0, H); for (const [o, col] of valleyStops) pg.addColorStop(o, col);
+    c.fillStyle = pg; c.fillRect(X0, hz, WW, H);
+  }
   /* ---- far off: a sea on the horizon, an island out in it; low hazy hills ---- */
   c.fillStyle = hx2('#bdd5e0', L.haze, 0.4); c.beginPath(); c.moveTo(W * 0.2, hz); c.lineTo(W * 0.64, hz); c.quadraticCurveTo(W * 0.6, hz + H * 0.03, W * 0.42, hz + H * 0.035); c.quadraticCurveTo(W * 0.25, hz + H * 0.03, W * 0.2, hz); c.fill();
   c.fillStyle = 'rgba(255,255,255,.4)'; for (let k = 0; k < 10; k++) c.fillRect(W * (0.26 + 0.32 * hash(k + 700)), hz + H * 0.004 + H * 0.022 * hash(k + 701), W * 0.025, 1.5);

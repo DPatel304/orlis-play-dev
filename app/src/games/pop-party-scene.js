@@ -16,6 +16,7 @@
    strokes, since the pose model is sharing the same laptop. */
 
 import { color, alpha } from './assets/palette.js';
+import { vband, scaledTo } from '../ui/draw-cache.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 /* a palette colour (with its tone) as the [r, g, b] this scene works in */
@@ -143,9 +144,13 @@ export class Scene {
     const L = lighting(this.p);
     const ground = (base) => mix(mix(base, L.light, L.amt), BLACK, L.dark);
 
-    const sky = c.createLinearGradient(0, 0, 0, H * 0.8);
-    sky.addColorStop(0, css(L.top)); sky.addColorStop(0.55, css(L.mid)); sky.addColorStop(1, css(L.low));
-    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    /* (the sky, the mists and the horizon haze are gradients over big areas: baked once, see ui/draw-cache.js vband) */
+    const skyStops = [[0, css(L.top)], [0.55, css(L.mid)], [1, css(L.low)]];
+    if (!vband(c, 0, 0, W, H, 0, H * 0.8, skyStops)){
+      const sky = c.createLinearGradient(0, 0, 0, H * 0.8);
+      for (const [o, col] of skyStops) sky.addColorStop(o, col);
+      c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    }
 
     this._sun(c, W, H, L);
     this._clouds(c, W, H, L, 0, 0.8);
@@ -155,9 +160,12 @@ export class Scene {
     if (this.flock) this._birds(c, W, H);
     this._clouds(c, W, H, L, 0.8, 9);
     this._hills(c, W, H, ground, L);
-    /* far things fade toward the sky, the nearer the horizon the more (the gradient is made once per screen height) */
-    if (this._hzH !== H){ this._hzH = H; const hz = c.createLinearGradient(0, H * 0.38, 0, H * 0.78); hz.addColorStop(0, alpha('sky.horizon', 0)); hz.addColorStop(0.55, alpha('sky.horizon', 0.3)); hz.addColorStop(1, alpha('sky.horizon', 0)); this._hz = hz; }
-    c.fillStyle = this._hz; c.fillRect(0, H * 0.38, W, H * 0.4);
+    /* far things fade toward the sky, the nearer the horizon the more */
+    const hzStops = [[0, alpha('sky.horizon', 0)], [0.55, alpha('sky.horizon', 0.3)], [1, alpha('sky.horizon', 0)]];
+    if (!vband(c, 0, H * 0.38, W, H * 0.4, H * 0.38, H * 0.78, hzStops)){
+      if (this._hzH !== H){ this._hzH = H; const hz = c.createLinearGradient(0, H * 0.38, 0, H * 0.78); for (const [o, col] of hzStops) hz.addColorStop(o, col); this._hz = hz; }
+      c.fillStyle = this._hz; c.fillRect(0, H * 0.38, W, H * 0.4);
+    }
   }
 
   drawFront(c, W, H){
@@ -193,7 +201,9 @@ export class Scene {
         for (let i = 0; i < cv.width * cv.height / 18; i++){ g.fillStyle = r() < 0.5 ? alpha('earth.snow', 0.08) : alpha('shade.shadow', 0.05); g.fillRect(r() * cv.width, r() * cv.height, 1, 1); }
         this._grainCv = cv;
       }
-      c.drawImage(this._grainCv, 0, 0, W, H);
+      /* (laid down unscaled: the half-size grain, stretched to the screen once, is kept at screen size) */
+      const big = scaledTo('pop-party-grain-' + this._grainCv.width, this._grainCv, W, H);
+      if (big) c.drawImage(big, 0, 0); else c.drawImage(this._grainCv, 0, 0, W, H);
     } catch (e){ this._grainFail = true; }
   }
 
@@ -304,10 +314,10 @@ export class Scene {
 
   /* A band of haze in the horizon's colour, thickest near its bottom edge. */
   _mist(c, W, H, L, from, to, strength){
+    const stops = [[0, css(L.low, 0)], [0.75, css(L.low, strength)], [1, css(L.low, 0)]];
+    if (vband(c, 0, H * from, W, H * (to - from), H * from, H * to, stops)) return;
     const g = c.createLinearGradient(0, H * from, 0, H * to);
-    g.addColorStop(0, css(L.low, 0));
-    g.addColorStop(0.75, css(L.low, strength));
-    g.addColorStop(1, css(L.low, 0));
+    for (const [o, col] of stops) g.addColorStop(o, col);
     c.fillStyle = g; c.fillRect(0, H * from, W, H * (to - from));
   }
 
@@ -367,17 +377,19 @@ export class Scene {
     c.lineCap = 'round'; c.lineWidth = Math.max(2, H * 0.004);
     this.G.grass.forEach((col, k) => {
       c.strokeStyle = css(ground(col));
-      c.beginPath();
+      /* (one stroke for each blade, not one for all of them: the canvas paints many small strokes in a third of the time of one big one with
+         the blades overlapping, and they are one flat colour, so the picture is the same) */
       TUFTS.forEach((tf, i) => {
         if (i % 2 !== k) return;
         const x = tf.x * W + dx, y = tf.y * H, h = tf.h * H;
         const bend = (0.35 + this.wind * 0.35 + Math.sin(this.t * 2.2 + tf.ph) * 0.18) * h;
         for (const off of [-0.35, 0, 0.35]){
+          c.beginPath();
           c.moveTo(x + off * h * 0.4, y);
           c.quadraticCurveTo(x + off * h * 0.5 + bend * 0.3, y - h * 0.6, x + off * h * 0.7 + bend, y - h * (0.9 + Math.abs(off) * -0.2));
+          c.stroke();
         }
       });
-      c.stroke();
     });
   }
 
