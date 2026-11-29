@@ -12,6 +12,7 @@
    little toward where the hand was going. */
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { clearOf } from './hud.js';
 import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
@@ -46,6 +47,7 @@ export default {
 
 class KeepItUp {
   constructor(players){
+    this.k = tuned('keep-it-up');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);     /* hits, per player */
     this.balls = [this._ball(0.5)];
@@ -126,7 +128,7 @@ class KeepItUp {
     for (const b of this.balls){
       b.cool = Math.max(0, b.cool - dt);
       if (b.up && b.vy > 0 && b.owner != null && b.y > this.reach[b.owner].at(REHIT)) b.up = false;
-      b.vy += GRAV * dt; b.vx += this.breeze * dt; b.vx *= Math.pow(0.6, dt);
+      b.vy += this.k.grav * dt; b.vx += this.breeze * dt; b.vx *= Math.pow(0.6, dt);
       b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt; b.spin *= Math.pow(0.5, dt);
       /* the walls: the screen's, or - with a ball each - the edges of its player's part of it */
       let lo = 0.05, hi = 0.95;
@@ -140,7 +142,7 @@ class KeepItUp {
           if (b.owner != null && b.owner !== i) continue;       /* a ball is only its own player's */
           if (b.owner != null && b.up) continue;                 /* ...and has to come back down before it's batted again, so nobody can hold it up there by tapping */
           const dx = (b.x - h.x) * aspect, dy = b.y - h.y;
-          if (Math.hypot(dx, dy) > BALL_R + REACH) continue;
+          if (Math.hypot(dx, dy) > this.k.ball + REACH) continue;
           if (!(h.speed > 0.15 || b.vy > 0.2)) continue;
           this._hit(b, i, h, W, H);
           break;
@@ -155,7 +157,7 @@ class KeepItUp {
     if (this.balls.some(x => x.gone)) this.balls = this.balls.filter(x => !x.gone);
     this.scene.step(dt, { t: this.t, p: 0.3 + 0.5 * Math.min(1, this.t / ROUND), storm: false, wind: 0.01 + Math.abs(this.breeze) * 0.1, joy: Math.min(1, 0.3 + this.streak / 30), look: 0.5, rainbow: false });
     /* where a hand can bat a ball (only the drawing leans toward it: a hit is still worked out from the hand) */
-    this.avatars.targets(this.balls.filter(b => !b.gone).map(b => ({ x: b.x, y: b.y, r: BALL_R })));
+    this.avatars.targets(this.balls.filter(b => !b.gone).map(b => ({ x: b.x, y: b.y, r: this.k.ball })));
     this.avatars.step(dt, this.players);
   }
 
@@ -195,7 +197,7 @@ class KeepItUp {
     if (this.streak > this.best) this.best = this.streak;
     this.j.burst(b.x * W, b.y * H, PLAYER_COLORS[who], 6, 0.6);
     sfx.pop?.(0.5 + Math.min(1, this.streak / 40) * 0.6);
-    const added = !this.own && this.streak % BALL_EVERY === 0 && this.balls.length < MAX_BALLS;
+    const added = !this.own && this.streak % this.k.every === 0 && this.balls.length < MAX_BALLS;
     if (added){
       this.balls.push(this._ball(this._freeSpot()));
       this.say = { text: this.balls.length === 2 ? 'A second ball!' : `${this.balls.length} balls!`, t: 0 };
@@ -235,16 +237,16 @@ class KeepItUp {
     if (this.own) for (let i = 0; i < this.players; i++){
       if (!this._here(i)) continue;
       const l = this._lane(i);
-      c.save(); c.globalAlpha = 0.3; c.fillStyle = PLAYER_COLORS[i]; c.beginPath(); c.ellipse(l.x * W, (FLOOR + BALL_R * 0.9) * H, (l.hi - l.lo) / 2 * W, BALL_R * H * 0.45, 0, 0, 6.2832); c.fill(); c.restore();
+      c.save(); c.globalAlpha = 0.3; c.fillStyle = PLAYER_COLORS[i]; c.beginPath(); c.ellipse(l.x * W, (FLOOR + this.k.ball * 0.9) * H, (l.hi - l.lo) / 2 * W, this.k.ball * H * 0.45, 0, 0, 6.2832); c.fill(); c.restore();
     }
     for (const b of this.balls){
       /* its shadow on the grass: smaller the higher it is */
-      const hgt = Math.max(0, Math.min(1, (FLOOR - b.y) / 0.8)), sw = BALL_R * H * (1.1 - hgt * 0.5);
-      c.fillStyle = alpha('shade.shadow', 0.2 - hgt * 0.1); c.beginPath(); c.ellipse(b.x * W, FLOOR * H + BALL_R * H * 0.9, sw, sw * 0.28, 0, 0, 6.2832); c.fill();
+      const hgt = Math.max(0, Math.min(1, (FLOOR - b.y) / 0.8)), sw = this.k.ball * H * (1.1 - hgt * 0.5);
+      c.fillStyle = alpha('shade.shadow', 0.2 - hgt * 0.1); c.beginPath(); c.ellipse(b.x * W, FLOOR * H + this.k.ball * H * 0.9, sw, sw * 0.28, 0, 0, 6.2832); c.fill();
     }
     for (const b of this.balls){
       /* a hand near it: it grows up to 8% and glows */
-      const k = this.avatars.near(b.x, b.y, BALL_R), r = BALL_R * H * (1 + 0.08 * k);
+      const k = this.avatars.near(b.x, b.y, this.k.ball), r = this.k.ball * H * (1 + 0.08 * k);
       if (k > 0.01){
         const gl = c.createRadialGradient(b.x * W, b.y * H, r * 0.6, b.x * W, b.y * H, r * 2.1);
         gl.addColorStop(0, alpha('sky.sunGlow', 0.55 * k)); gl.addColorStop(1, alpha('sky.sunGlow', 0));

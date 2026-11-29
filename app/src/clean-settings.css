@@ -37,3 +37,34 @@ body.remote .setslider.kfocus{ outline:calc(var(--u)*.6) solid var(--blue); outl
 .fpop h2{ font-size:calc(var(--u)*5.6); margin:0 0 calc(var(--u)*2); }
 .fpop .fnote{ color:var(--ink-soft); } .fpop .ferr{ color:#be123c; }
 .fbtns{ gap:calc(var(--u)*1.6); }
+
+/* Settings > Tuning (owner): the sliders, each with its value, where it started, and a Reset */
+.tunehelp{ font:600 calc(var(--u)*3) var(--ui); color:var(--ink-soft); margin:0 0 calc(var(--u)*2); }
+.tunebar{ display:flex; align-items:center; gap:calc(var(--u)*2); margin-bottom:calc(var(--u)*2); }
+.tunestatus{ font:700 calc(var(--u)*3) var(--ui); color:var(--ink-soft); }
+.tunerow .setctl{ display:flex; align-items:center; flex:0 0 auto; }
+.tunerow .setname{ flex:1 1 auto; min-width:0; }
+.tunerow .setslider{ width:calc(var(--u)*24); flex:0 0 auto; }
+.tunerow .setctl{ width:calc(var(--u)*74); justify-content:flex-end; }
+.tunerow .tuneval{ flex:1 1 auto; min-width:0; white-space:nowrap; display:flex; flex-direction:column; align-items:flex-end; line-height:1.1; }
+.tunerow .tuneval small{ font:600 calc(var(--u)*2.2) var(--ui); color:var(--ink-soft); }
+.tunerow .tunewas{ min-width:calc(var(--u)*11); white-space:nowrap; font:600 calc(var(--u)*2.8) var(--ui); color:var(--ink-soft); }
+.tunerow.changed{ box-shadow:inset calc(var(--u)*.8) 0 0 var(--blue), var(--soft-sm); }
+.tunerow .btn.setbtn{ min-width:calc(var(--u)*12); padding-left:calc(var(--u)*2); padding-right:calc(var(--u)*2); }
+
+/* Settings > Testing > Speed check (owner): the progress panel over the game, and the result card */
+.speedintro p{ font:600 calc(var(--u)*3.4)/1.4 var(--ui); color:var(--ink); margin:0 0 calc(var(--u)*1.6); max-width:calc(var(--u)*90); }
+.speedpanel{ position:fixed; z-index:50; right:calc(var(--u)*3); bottom:calc(var(--u)*3); width:calc(var(--u)*50); padding:calc(var(--u)*2.4); border-radius:calc(var(--u)*2.4); background:rgba(29,27,46,.88); color:#fff; font:600 calc(var(--u)*2.8)/1.35 var(--ui); display:flex; flex-direction:column; gap:calc(var(--u)*1); }
+.speedpanel b{ font-size:calc(var(--u)*3.6); }
+.speedpanel .spbar{ display:block; height:calc(var(--u)*1.2); border-radius:calc(var(--u)*.6); background:rgba(255,255,255,.2); overflow:hidden; }
+.speedpanel .spbar i{ display:block; height:100%; width:0; background:#fff; }
+.speedpanel .spkey{ opacity:.7; }
+.speedpanel .spstop{ align-self:flex-start; font:700 calc(var(--u)*2.8) var(--ui); padding:calc(var(--u)*.8) calc(var(--u)*2.4); border:0; border-radius:999px; background:#fff; color:#1d1b2e; cursor:pointer; }
+.speedtable table{ width:100%; border-collapse:separate; border-spacing:0 calc(var(--u)*.6); font:600 calc(var(--u)*2.9) var(--ui); }
+.speedtable th,.speedtable td{ padding:calc(var(--u)*1) calc(var(--u)*1.6); background:var(--surface); text-align:right; font-variant-numeric:tabular-nums; }
+.speedtable thead th{ background:transparent; color:var(--ink-soft); font-size:calc(var(--u)*2.4); text-align:right; }
+.speedtable th:first-child,.speedtable td:first-child{ text-align:left; border-radius:calc(var(--u)*1.4) 0 0 calc(var(--u)*1.4); }
+.speedtable td:last-child{ border-radius:0 calc(var(--u)*1.4) calc(var(--u)*1.4) 0; }
+.speedtable td small{ display:block; font-size:calc(var(--u)*2.1); opacity:.8; }
+.speedtable td.sp-smooth{ color:#047857; } .speedtable td.sp-bumpy{ color:#b45309; } .speedtable td.sp-slow{ color:#be123c; } .speedtable td.spna{ color:var(--ink-soft); }
+.speedtext{ white-space:pre-wrap; font:500 calc(var(--u)*2.3)/1.4 ui-monospace,Consolas,monospace; background:var(--surface); padding:calc(var(--u)*2); border-radius:calc(var(--u)*2); color:var(--ink); max-height:calc(var(--u)*70); overflow:auto; user-select:text; }

@@ -14,6 +14,8 @@ import { mayManageGames, openGames } from './mygames.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
 import { toast } from './toast.js';
+import { openTuning } from './tuning-screen.js';
+import { openSpeedCheck } from './speedcheck-screen.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
    how many can play, Settings, and the profile sheet behind the profile face. */
@@ -307,6 +309,11 @@ function settings(onRecalibrate){
     tmark();
     hint = 'Adds the 3D and phone-stick test games to My library.';
     row('Test games', tseg);
+    /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
+    hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
+    row('Tuning', small('Open', () => { sfx.select?.(); openTuning(); }, 'hands'));
+    hint = 'Plays each game for 20 seconds with test players and reports how smoothly it ran here.';
+    row('Speed check', small('Start', () => { sfx.select?.(); s.remove(); openSpeedCheck(); }, 'hands'));
     /* the camera's two trial features, and the small tracking readout (docs/tracking-trial.md): each off unless turned on, kept on this PC */
     for (const [key, name, tip] of [
       ['appearance', 'Recognise players by clothes', 'Helps the camera keep players apart when they cross or stand close.'],

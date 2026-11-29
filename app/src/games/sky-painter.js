@@ -20,6 +20,7 @@
    rubbed out cell by cell as the counts rise. */
 import { color, alpha, tone } from './assets/palette.js';
 import { Juice, fxState } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { Avatars } from '../ui/avatars.js';
@@ -91,6 +92,7 @@ const TOP_MIN = 0.04, TOP_MAX = 0.56, BOTTOM = 0.94;
 
 class SkyPainter {
   constructor(players){
+    this.k = tuned('sky-painter');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.t = 0; this.over = false;
@@ -155,7 +157,7 @@ class SkyPainter {
      but not evenly: more hands are not that many times quicker) and thinner for more paper (a tall player alone has twice the sky to do) */
   _thicken(area){
     let here = 0; for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) here++;
-    const k = THICK * (1 + PLAYERS * (Math.max(1, here) - 1)) * (AREA0 - AREA1 * area), th = this.cover.thick.map(v => v * k);
+    const k = this.k.thick * (1 + PLAYERS * (Math.max(1, here) - 1)) * (AREA0 - AREA1 * area), th = this.cover.thick.map(v => v * k);
     this.cum = [th[0], th[0] + th[1], th[0] + th[1] + th[2]];
   }
 
@@ -286,7 +288,7 @@ class SkyPainter {
 
   /* wear along a line: the grid's cells it passes over, by how far the hand has travelled (a resting hand wears nothing) */
   _stroke(who, x0, y0, x1, y1, aspect){
-    const r = BRUSH / 2, len = Math.hypot((x1 - x0) * aspect, y1 - y0);
+    const r = this.k.brush / 2, len = Math.hypot((x1 - x0) * aspect, y1 - y0);
     if (len < 1e-5 || len > 1.2) return;                    /* (not moved; or a jump, not a stroke) */
     /* (scrubbing as fast as a hand can fly counts for no more than FAST screen heights a frame: beyond that it's flailing) */
     const gap = r * 0.5, steps = Math.max(1, Math.ceil(len / gap)), per = Math.min(len, FAST) / steps / gap * 0.375;

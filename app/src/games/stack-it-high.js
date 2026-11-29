@@ -15,6 +15,7 @@
    First person: the players are their hands. */
 import { color, alpha } from './assets/palette.js';
 import { Juice, fxState } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
@@ -48,6 +49,7 @@ export default {
 
 class StackItHigh {
   constructor(players){
+    this.k = tuned('stack-it-high');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);          /* blocks each player has put down somewhere new */
     this.yard = new Yard();
@@ -142,8 +144,8 @@ class StackItHigh {
       if (!b){ this.pend[i] = null; continue; }
       if (!pend || pend.id !== b.id) this.pend[i] = { id: b.id, t: 0 };
       this.pend[i].t += dt;
-      b.pend = { who: i, p: Math.min(1, this.pend[i].t / GRAB_SECS) };
-      if (this.pend[i].t >= GRAB_SECS){ this.pend[i] = null; this._take(b, i, false); }
+      b.pend = { who: i, p: Math.min(1, this.pend[i].t / this.k.grab) };
+      if (this.pend[i].t >= this.k.grab){ this.pend[i] = null; this._take(b, i, false); }
     }
   }
   /* the blocks anyone may lift: standing still, free on top, not fading */
@@ -188,7 +190,7 @@ class StackItHigh {
       const tx = hd.mouse ? hd.lo.X : (hd.lo.X + hd.hi.X) / 2, ty = hd.mouse ? hd.lo.Y : (hd.lo.Y + hd.hi.Y) / 2;
       hold.vx += (FOLLOW * FOLLOW * (tx - b.X) - 2 * FOLLOW * hold.vx) * dt; hold.vy += (FOLLOW * FOLLOW * (ty - b.Y) - 2 * FOLLOW * hold.vy) * dt;
       const sp = Math.hypot(hold.vx, hold.vy);
-      if (sp > HEAVY){ hold.vx *= HEAVY / sp; hold.vy *= HEAVY / sp; }
+      if (sp > this.k.heavy){ hold.vx *= this.k.heavy / sp; hold.vy *= this.k.heavy / sp; }
       b.X += hold.vx * dt; b.Y += hold.vy * dt;
       b.X = Math.min(A - b.w / 2, Math.max(b.w / 2, b.X)); b.Y = Math.max(b.h / 2 - 0.02, b.Y);
       this.yard.rideOn(b, dt);
@@ -257,7 +259,7 @@ class StackItHigh {
     const b = y.add(kind, best.X, null, { col: col === prev ? s.col : col, mark: ['star', 'heart', 'dot'][(Math.random() * 3) | 0], extra: { sky: true, used: false } });
     b.vy = 0.05; this.lastCol = b.col;
     this.spawned++;
-    this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) / (1 + 0.2 * (n - 1));
+    this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1));
   }
 
   /* a block came to rest */

@@ -1,6 +1,7 @@
 import { FilesetResolver, PoseLandmarker, HandLandmarker } from '@mediapipe/tasks-vision';
 import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget } from './budget.js';
 import { switchOn } from './switches.js';
+import { tune, onTune } from './tuning.js';
 import { sampleSignature, sigDistance, appearanceCost, blendSignature, CONTEST, REMEMBER_MS, REJOIN_MAX, SAMPLE_EVERY_MS, LEARN_EVERY_MS } from './appearance.js';
 import { pickTargets, mapLandmarksFromCrop, squareRegion, BODY_PER_TORSO } from './zoom.js';
 import { ARMS, BAND_PX, MAX_BAND_CROPS, wristWindow, bodyBlobs, bandsSeen, bandCost, refineWrist, sampleBand, BandLearner, torsoShare, bandWeight, drift, packRange, BAND_MIN_CONF, BAND_MAX_MS } from './bands.js';
@@ -23,9 +24,12 @@ export { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS };
    it filters at MIN_CUTOFF Hz; each screen-width a second of speed lifts
    that by BETA Hz. */
 export const MIN_CUTOFF = 0.7, BETA = 6, D_CUTOFF = 0.4;
+/* ...as the owner's tuning sliders have them (Settings > Tuning; the same numbers unless moved): one copy, refreshed when a slider moves, never looked up per frame */
+const smoothing = { min: tune('hands.smoothMin'), beta: tune('hands.smoothBeta') };
+onTune(() => { smoothing.min = tune('hands.smoothMin'); smoothing.beta = tune('hands.smoothBeta'); });
 const alpha = (cutoff, dt) => { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / Math.max(dt, 1e-3)); };
 /* One coordinate through the filter: f holds { x, dx } between frames. */
-export function oneEuro(f, x, dt, minCutoff = MIN_CUTOFF, beta = BETA){
+export function oneEuro(f, x, dt, minCutoff = smoothing.min, beta = smoothing.beta){
   if (f.x == null){ f.x = x; f.dx = 0; return x; }
   const dx = (x - f.x) / Math.max(dt, 1e-3);
   f.dx += (dx - f.dx) * alpha(D_CUTOFF, dt);
@@ -1301,7 +1305,7 @@ export const pose = {
       /* Steadier hands (steady.js; Settings > Testing, off unless on): its own filtering; if it fails, the plain way below does this look */
       let done = false;
       if (switchOn('steady')){
-        try { steadyFilter(p, lm, dt, { oneEuro, MIN_CUTOFF, BETA, sizeOf }); done = true; } catch (e){ p.steady = null; }
+        try { steadyFilter(p, lm, dt, { oneEuro, MIN_CUTOFF: smoothing.min, BETA: smoothing.beta, sizeOf }); done = true; } catch (e){ p.steady = null; }
       }
       if (!done) for (let i = 0; i < lm.length; i++){
         const f = (p.filt ||= [])[i] ||= { x: {}, y: {}, z: {} };

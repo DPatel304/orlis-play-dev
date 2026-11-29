@@ -1,0 +1,94 @@
+/* The Speed check's screens (Settings > Testing > Speed check, owner only): a start card, a small progress panel over the game while it runs
+   (Esc stops), and one result card with the plain-text report, copied for the owner to paste to the assistant. The runner and the report are
+   in speedcheck.js. Nothing is sent anywhere. */
+import { screen, h } from './screens.js';
+import { button, onPick } from './cursor.js';
+import { homeButton } from './brand.js';
+import { sfx } from '../audio/sound.js';
+import { toast } from './toast.js';
+import { copyText } from './clip.js';
+import { runSpeedCheck, summarise, verdict, SPEED_GAMES, SECS } from './speedcheck.js';
+
+const small = (label, fn, cls = '') => onPick(button(label, 'setbtn ' + cls), fn);
+const esc = (t) => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+let running = false;
+
+export function openSpeedCheck(){
+  if (running) return null;
+  const s = screen('dim'); s.style.zIndex = 5; s.classList.add('setscreen', 'setsheet', 'speedscreen');
+  const card = h('div', 'setcard');
+  const close = () => { sfx.back?.(); s.remove(); };
+  const home = homeButton(close); home.classList.add('close');
+  s.appendChild(home);
+  const head = h('div', 'sethead'); head.append(h('h2', '', 'Speed check'));
+  const mins = Math.ceil(SPEED_GAMES.length * (SECS + 5) / 60);
+  const body = h('div', 'speedintro');
+  body.innerHTML = `<p>Plays each of the ${SPEED_GAMES.length} games for about ${SECS} seconds with test players, camera off. About ${mins} minutes.</p>
+    <p>If a camera is connected, it then does a second pass with the camera looking too. About ${mins} minutes more.</p>
+    <p>Keep this window in front and leave the computer alone. At the end you get one card, and the report is copied: paste it to Claude. Nothing is sent anywhere.</p>`;
+  const bar = h('div', 'tunebar');
+  bar.append(small('Start', () => { sfx.select?.(); s.remove(); go(); }, 'go'), small('Not now', close));
+  card.append(head, body, bar); s.appendChild(card);
+  return s;
+}
+
+async function go(){
+  running = true;
+  const panel = h('div', 'speedpanel'); panel.setAttribute('role', 'status');
+  panel.innerHTML = '<b>Speed check</b><span class="spwhat">Starting…</span><span class="spbar"><i></i></span><span class="spleft"></span><span class="spkey">Press Esc to stop</span>';
+  const stop = document.createElement('button'); stop.className = 'spstop'; stop.textContent = 'Stop'; panel.appendChild(stop);
+  document.body.appendChild(panel);
+  let halted = false;
+  const onKey = (e) => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); halted = true; } };
+  addEventListener('keydown', onKey, true); stop.addEventListener('click', () => { halted = true; });
+  const q = (c) => panel.querySelector(c);
+  const onProgress = (st) => {
+    q('.spwhat').textContent = `${st.name} (camera ${st.pass}), game ${st.done + 1} of ${st.total}`;
+    const per = 1 / st.total, inGame = st.phase === 'play' ? 1 - st.left / (SECS + 2) : 0;
+    q('.spbar i').style.width = Math.round(100 * Math.min(1, (st.done + Math.max(0, inGame)) * per)) + '%';
+    q('.spleft').textContent = st.phase === 'play' ? `${st.left} s left in this game` : 'Getting the game ready…';
+  };
+  let res = null, err = null;
+  try { res = await runSpeedCheck({ onProgress, stopped: () => halted, ids: window.__speedGames, secs: window.__speedSecs });   /* (__speedGames, __speedSecs: handles for tools/tuning-shots.mjs, to run a few games or a short check) */ }
+  catch (e){ err = e; }
+  removeEventListener('keydown', onKey, true); panel.remove(); running = false;
+  if (err){ toast(`Speed check could not run: ${err.message || err}`, { ms: 6000, bad: true }); return; }
+  showResult(res, halted);
+}
+
+/* the result card: a row a game, camera off and on side by side, and the report to copy */
+export function showResult(res, stopped = false){
+  const s = screen('dim'); s.style.zIndex = 5; s.classList.add('setscreen', 'setsheet', 'speedscreen', 'speedresult');
+  const card = h('div', 'setcard');
+  const close = () => { sfx.back?.(); s.remove(); };
+  const home = homeButton(close); home.classList.add('close');
+  s.appendChild(home);
+  const head = h('div', 'sethead'); head.append(h('h2', '', stopped ? 'Speed check (stopped)' : 'Speed check'));
+  card.appendChild(head);
+  const by = new Map();
+  for (const r of res.runs){ if (!by.has(r.id)) by.set(r.id, { name: r.name }); by.get(r.id)[r.pass] = { r, s: r.error ? null : summarise(r) }; }
+  const cell = (x) => {
+    if (!x) return '<td class="spna">-</td>';
+    if (!x.s) return `<td class="spna" title="${esc(x.r.error || '')}">no result</td>`;
+    const v = verdict(x.s);
+    return `<td class="sp-${v}"><b>${x.s.fps.toFixed(0)}</b> fps<small>${v}</small></td>`;
+  };
+  const rows = [...by.values()].map(g => {
+    const x = g.off && g.off.s ? g.off.s : g.on && g.on.s;
+    return `<tr><th>${esc(g.name)}</th>${cell(g.off)}${res.camera ? cell(g.on) : ''}<td>${x ? `${x.typical.toFixed(1)} / ${x.p95.toFixed(1)} ms` : '-'}</td><td>${x ? `${x.draw.avg.toFixed(1)} ms` : '-'}</td><td>${x ? x.slow30 : '-'}</td></tr>`;
+  }).join('');
+  const t = h('div', 'speedtable');
+  t.innerHTML = `<table><thead><tr><th>Game</th><th>Camera off</th>${res.camera ? '<th>Camera on</th>' : ''}<th>Frame: typical / slowest 5%</th><th>Draw</th><th>Stutters</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const sub = h('div', 'tunehelp', res.camera ? 'Both passes done.' : `Camera pass not done: ${res.cameraNote || 'no camera'}.`);
+  const status = h('span', 'tunestatus', 'Copying the report…');
+  const bar = h('div', 'tunebar');
+  const copy = small('Copy report', async () => {
+    sfx.select?.();
+    const ok = await copyText(res.text); status.textContent = ok ? 'Report copied. Paste it to Claude.' : 'Could not copy: select the text below.';
+  }, 'go');
+  bar.append(copy, small('Close', close), status);
+  const pre = h('pre', 'speedtext'); pre.textContent = res.text;
+  card.append(sub, t, bar, pre); s.appendChild(card);
+  copyText(res.text).then(ok => { status.textContent = ok ? 'Report copied. Paste it to Claude.' : 'Press Copy report.'; });
+  return s;
+}

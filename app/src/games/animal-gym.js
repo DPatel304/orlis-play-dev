@@ -12,6 +12,7 @@
    landmarks - the mouse, in testing - a fast hand counts as a try, so the game can still be played. */
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { L } from '../tracking/pose-shared.js';
 import { sfx } from '../audio/sound.js';
@@ -113,6 +114,7 @@ export function triesOf(move, p, st, dt){
 
 class AnimalGym {
   constructor(players){
+    this.k = tuned('animal-gym');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.t = 0; this.over = false;
@@ -148,7 +150,7 @@ class AnimalGym {
     if (this.t >= ROUND){ this.over = true; }
     /* the next animal: soon after the bar is full, or when this one has had its time; the last COOL seconds are the stretch */
     if (!this.cool && this.t >= ROUND - COOL) this._enter(this.seg + 1, true);
-    else if (!this.cool && ((this.cheered && this.cheerT >= BEAT) || this.quiet >= STUCK || this.segT >= CAP)) this._enter(this.seg + 1);
+    else if (!this.cool && ((this.cheered && this.cheerT >= this.k.beat) || this.quiet >= STUCK || this.segT >= CAP)) this._enter(this.seg + 1);
 
     const present = pose.players.slice(0, this.players).filter(p => p && p.present).length;
     const jumpers = this.jw.step(dt, pose.players, this.players);
@@ -160,7 +162,7 @@ class AnimalGym {
       if (!n) continue;
       this.quiet = 0;
       this.score[i] += n;
-      this.fill = Math.min(1, this.fill + n / (REPS * Math.max(1, present)));
+      this.fill = Math.min(1, this.fill + n / (this.k.reps * Math.max(1, present)));
       this.pulse = 1;
       const c = p.centre || { x: 0.5, y: 0.5 };
       this.j.pop(c.x * W, (c.y - 0.15) * H, '+1', PLAYER_COLORS[i]);

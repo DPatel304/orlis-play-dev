@@ -1,5 +1,6 @@
 import { PALETTE, color, alpha } from './assets/palette.js';
 import { Juice, fxState, clamp } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx, music } from '../audio/sound.js';
 import { Scene } from './pop-party-scene.js';
@@ -124,6 +125,7 @@ const rand = ([a, b]) => a + Math.random() * (b - a);
 let blob = null;
 class PopParty {
   constructor(players){
+    this.k = tuned('pop-party');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     const each = (v) => Array.from({ length: MAX_PLAYERS }, () => v);
     this.score = each(0);
@@ -187,7 +189,8 @@ class PopParty {
       sfx.combo(2);
     }
     /* A parade wants the sky to itself, near enough. */
-    const want = this.parade && this._paradeOn() ? Math.min(this.target(), 4) : this.target();
+    const want0 = this.parade && this._paradeOn() ? Math.min(this.target(), 4) : this.target();
+    const want = this.k.count === 1 ? want0 : Math.max(1, Math.round(want0 * this.k.count));
     const ramp = 1 + Math.min(1, this.t / FINALE) * 0.3 + (storm ? 0.25 : 0);
     const alive = this.balloons.filter(b => !b.giant).length;
     this.spawn -= sdt;
@@ -218,7 +221,7 @@ class PopParty {
       }
       if (b.giant) b.sp = this._giantUp(b) ? 0.45 : 1;
       else { const want = this._rise(b); b.sp += (want - b.sp) * Math.min(1, dt * (want < b.sp ? 10 : 4)); }
-      b.by -= b.rise * lift * sdt * b.sp;
+      b.by -= b.rise * lift * sdt * b.sp * this.k.rise;
       b.wx += this.wind * sdt;
       const [ox, oy] = MOTIONS[b.motion].at(b, b.age);
       const nx = clamp(b.x0 + ox + b.wx, 0.04, 0.96);
@@ -283,7 +286,7 @@ class PopParty {
       : this._lane());
     return {
       x0: x, x: null, wx: 0, by: 1.15 + Math.random() * 0.05, y: 1.2, tilt: 0,
-      r: rand(size.r), rise: rand(size.rise), worth: rainbow ? 5 : size.worth,
+      r: rand(size.r) * this.k.size, rise: rand(size.rise), worth: rainbow ? 5 : size.worth,
       hue: HUES[(Math.random() * HUES.length) | 0],
       motion, dir, f: 1.2 + Math.random() * 1.4, ph: Math.random() * 6.28,
       kind: rainbow ? 'rainbow' : 'normal', age: 0, dead: false, str: [], sp: 1

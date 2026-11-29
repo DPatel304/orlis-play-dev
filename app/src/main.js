@@ -11,6 +11,7 @@ import { hud, drawShellHud } from './games/hud.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
 import { switchOn } from './tracking/switches.js';
+import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';

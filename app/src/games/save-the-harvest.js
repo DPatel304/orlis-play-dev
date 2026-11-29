@@ -16,6 +16,7 @@
 import { color, alpha } from './assets/palette.js';
 import { assets } from './assets/index.js';
 import { Juice } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { Avatars } from '../ui/avatars.js';
 import { vband } from '../ui/draw-cache.js';
 
@@ -65,6 +66,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 class SaveTheHarvest {
   constructor(players){
+    this.k = tuned('save-the-harvest');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.t = 0; this.over = false;
@@ -106,7 +108,7 @@ class SaveTheHarvest {
     for (const f of this.flights.filter(f => f.age >= f.len)){ this.picked[f.kind] = Math.min(FRUIT_EACH, this.picked[f.kind] + 1); sfx.pop?.(0.8); }
     this.flights = this.flights.filter(f => f.age < f.len);
 
-    if (this.phase === 'spin' && this.pt >= SPIN){
+    if (this.phase === 'spin' && this.pt >= this.k.spin){
       this.phase = 'move'; this.pt = 0; this.tries = 0; this.fill = 0;
       this.need = Math.max(TRIES_LEAST, TRIES_EACH * this._present());
       this.st.forEach(s => { for (const k of Object.keys(s)) delete s[k]; });
@@ -126,7 +128,7 @@ class SaveTheHarvest {
     const move = KINDS[this.kind].move, present = this._present();
     const jumpers = move === 'jump' ? this.jw.step(dt, pose.players, this.players) : [];
     /* the pear: the hop is the move, but if it isn't being seen, a reach up does as well */
-    if (move === 'jump' && !this.reachOk && this.pt >= HOP_FALLBACK && this.fill < 1){
+    if (move === 'jump' && !this.reachOk && this.pt >= this.k.hop && this.fill < 1){
       this.reachOk = true; this._say('Hop or reach up high!', KINDS.pear.e);
     }
     for (let i = 0; i < this.players; i++){
@@ -167,7 +169,7 @@ class SaveTheHarvest {
       this.win = true; this.phase = 'end'; this.pt = 0; this._say('Harvest saved!', 'confetti'); sfx.fanfare?.(); return;
     }
     /* time's up: no more spins; say what the family saved */
-    if (this.t >= TIME_LIMIT && !this.win){
+    if (this.t >= this.k.time && !this.win){
       const n = this.value();
       this.phase = 'end'; this.pt = 0;
       this._say(n > 0 ? `You saved ${n} fruit!` : 'What a team!', 'confetti'); sfx.fanfare?.(); return;
@@ -267,8 +269,8 @@ class SaveTheHarvest {
   }
 
   _wheel(c){
-    const R = 130, cx = VW / 2 + 60, cy = 420, k = clamp(this.pt / SPIN), a = this.pt < SPIN - 0.25 ? 1 : 1 - (this.pt - (SPIN - 0.25)) / 0.25;
-    const rest = -Math.PI / 2 - (this.sector + 0.5) * (Math.PI * 2 / 6), ang = rest - (1 - ease(clamp(this.pt / (SPIN * 0.85)))) * Math.PI * 6;
+    const R = 130, cx = VW / 2 + 60, cy = 420, k = clamp(this.pt / this.k.spin), a = this.pt < this.k.spin - 0.25 ? 1 : 1 - (this.pt - (this.k.spin - 0.25)) / 0.25;
+    const rest = -Math.PI / 2 - (this.sector + 0.5) * (Math.PI * 2 / 6), ang = rest - (1 - ease(clamp(this.pt / (this.k.spin * 0.85)))) * Math.PI * 6;
     c.save(); c.globalAlpha = Math.max(0, a); c.translate(cx, cy);
     c.shadowColor = alpha('shade.shadow', 0.4); c.shadowBlur = 24; c.shadowOffsetY = 10; c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, R + 14, 0, 7); c.fill(); c.shadowBlur = 0; c.shadowOffsetY = 0;
     c.rotate(ang);

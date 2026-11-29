@@ -33,6 +33,7 @@
    Pure functions on plain numbers: pose.js calls `calmSample` per look and `calmDraw` per drawn frame and puts the result where drawing
    reads it (p.clm, hands.left.cx / cy). This file does not read the camera, the switches or the clock. */
 
+import { tune, onTune } from './tuning.js';
 export const A = 16 / 9;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -58,6 +59,10 @@ export const CALM = {
   palmK: 8,                      /* how fast the palm's weight follows (per second) */
   bandK: 8                       /* ...and the band's */
 };
+
+/* Settings > Tuning > Calm hands strength: higher is calmer (the Kalman's tracking index is divided by it; at 1, exactly as written). One copy, refreshed when the slider moves. */
+const strength = { k: tune('hands.calm') };
+onTune(() => { strength.k = tune('hands.calm'); });
 
 /* What each landmark is, and how hard it is smoothed at rest. lam: the Kalman tracking index (smaller = calmer); gain: One Euro rest gain
    (the share of the noise that gets through at rest); beta: One Euro speed term. The torso and head are heavier than the hands. */
@@ -132,7 +137,7 @@ function sampleLm(s, zx, zy, dt, vis, hold = true){
     s.vx += ((s.px - ppx) / dt - s.vx) * kv; s.vy += ((s.py - ppy) / dt - s.vy) * kv;
     s.sigOut = sigE * Math.sqrt(a0 / (2 - a0));
   } else {
-    const R = sigE * sigE, qa = P.lam * sigE / (dt * dt);
+    const R = sigE * sigE, qa = P.lam * sigE / (dt * dt) / strength.k;
     let fx = kfAxis(s.kx, s.px, s.vx, zx, dt, R, qa), fy = kfAxis(s.ky, s.py, s.vy, zy, dt, R, qa);
     const m = (fx.m + fy.m) / 2;
     /* a run of samples all on the same side of the prediction (white noise averages out; a start of motion does not): the filter opens up */

@@ -12,6 +12,7 @@ You are building parts of Orlis from written specs. Opus designs and reviews; yo
   build only after the owner approves.
 
 ## Rules
+- **Read `docs/not-building.md` first:** the things we are not building, each with its decision. Do not build one, even if a package seems to ask.
 - **Do not change a decision.** If a spec is ambiguous, a decision looks wrong, or a package grows beyond its row, stop and write the
   question in `docs/notes-for-opus.md` (date, package, question, your suggestion), tell the owner, and pick a different package.
 - Keep to the spec's names and message shapes; if you must add a field, add it to the spec in the same commit and note it for Opus.

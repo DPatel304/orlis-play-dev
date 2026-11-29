@@ -20,6 +20,7 @@
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
 import { color, alpha } from './assets/palette.js';
 import { Juice, clamp } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS, headOf } from '../tracking/pose.js';
 import { sfx, music } from '../audio/sound.js';
 import { Scene } from './pop-party-scene.js';
@@ -68,6 +69,7 @@ export function motionOf(p, prev, dt){
 
 class SleepyBear {
   constructor(players){
+    this.k = tuned('sleepy-bear');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     const each = (v) => Array.from({ length: MAX_PLAYERS }, () => v);
     this.score = each(0);          /* stars: good freezes */
@@ -129,7 +131,7 @@ class SleepyBear {
         if (!p || !p.present || !graced) continue;
         if (this.caught[i]) continue;
         if (!this.danced[i]) continue;          /* (stood still all along: nothing to freeze from) */
-        if (this.move[i] < STILL) this.frost[i] = Math.min(1, this.frost[i] + dt * 0.9);
+        if (this.move[i] < this.k.still) this.frost[i] = Math.min(1, this.frost[i] + dt * 0.9);
         else if (this.move[i] > WOBBLE){ this._wobble(i); }
       }
       if (this.left <= 0) this._dance();
@@ -153,7 +155,7 @@ class SleepyBear {
 
   _freeze(){
     this.phase = 'freeze'; this.inPhase = 0;
-    this.left = FREEZE[0] + Math.random() * (FREEZE[1] - FREEZE[0]);
+    this.left = (FREEZE[0] + Math.random() * (FREEZE[1] - FREEZE[0])) * this.k.freeze;
     this.caught.fill(false);
     for (let i = 0; i < MAX_PLAYERS; i++) this.danced[i] = this.act[i] >= DANCED;
     music.hold(true);

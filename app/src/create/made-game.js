@@ -6,6 +6,7 @@
      madeCover(creation)   -> a picture for its tile (a data: URL), drawn from its world and its piece; null where nothing can be drawn
      madeWorld(creation)   -> the wide picture behind Play's hero
    The Create screens' live preview uses the same engine (create/preview.js). */
+import { tuned } from '../tracking/tuning.js';
 import { makePlay } from '../games/play/engine.js';
 import { assets } from '../games/assets/index.js';
 import { sayBubble, goalBar, hudZones } from '../games/hud.js';
@@ -59,7 +60,7 @@ const accentOf = (scene) => (ACCENT[scene] || ACCENT.meadow).map(n => color(n));
 export function madeGame(c){
   const picks = clean(c.picks || {}), spec = c.desc && typeof c.desc === 'object' && Array.isArray(c.desc.things) ? c.desc : build(picks);
   const [a, b] = accentOf(spec.scene), results = resultsOf(picks);
-  const env = { pose, sfx, assets, ui: { say: (cv, ...args) => sayBubble(cv, ...args), goal: (cv, ...args) => goalBar(cv, ...args), zones: hudZones }, colors: PLAYER_COLORS, max: MAX_PLAYERS };
+  const env = { pose, sfx, assets, ui: { say: (cv, ...args) => sayBubble(cv, ...args), goal: (cv, ...args) => goalBar(cv, ...args), zones: hudZones }, colors: PLAYER_COLORS, max: MAX_PLAYERS, tuning: () => tuned('dodge') };      /* (the owner's tuning sliders, Settings > Tuning, read when a round is made) */
   const play = makePlay(spec, env);
   return {
     id: 'made:' + c.id, name: c.name || spec.title || 'My game', unit: results.unit, prop: results.prop, done: results.done, accent: a, secs: play.secs, endless: play.endless,

@@ -2,7 +2,7 @@
    hands touch them, rules fire, the screen is drawn from the asset library, and the shared screen (hint words, goal bar, move
    card, scores) is filled in. It draws only with the library and has no code of a creator's in it.
 
-   env says what to use: { pose, sfx, assets, ui: { say, goal }, colors, max } - the sandbox's own in a creator's game, stand-ins in the tests. */
+   env says what to use: { pose, sfx, assets, ui: { say, goal }, colors, max, tuning? } - the sandbox's own in a creator's game, stand-ins in the tests. */
 import { MOVES, COLORS, LIMITS } from './vocabulary.js';
 import { HandFeel, FEEL } from '../../ui/handfeel.js';
 import { handsMode } from '../../ui/handsmode.js';
@@ -37,7 +37,8 @@ const isLoss = (x) => keyOf(x) === 'hurt' || (typeof x === 'object' && keyOf(x) 
    counting and nothing steers toward them. The round ends when time runs out or everyone playing is out, after a beat of END_BEAT seconds. Things steer toward the
    players (SEEK_TURN radians a second at most, and straight on once within SEEK_COMMIT of them, so a player who moves is missed) and give up after SEEK_LIFE seconds.
    Tuned with the playtest rig so a child in a family and a grown-up last about as long, and standing still runs out sooner than moving. */
-const CHUNK = 0.1, SAFE = 2, END_BEAT = 1.6;
+export const CHUNK = 0.1, SAFE = 2;       /* (the defaults of the Dodge sliders, Settings > Tuning) */
+const END_BEAT = 1.6;
 const SEEK_TURN = 0.35, SEEK_COMMIT = 0.3, SEEK_LIFE = 14;
 /* the tower a "stack" builds (as in Stack It High): one block's size (screen heights), where its ground is, where across the picture it stands,
    how long a block flies to it, how many blocks make a full one by default, and the bonus a full one is worth as it blasts off */
@@ -52,6 +53,9 @@ export function makePlay(spec, env){
 class PlayRound {
   constructor(spec, players, env){
     this.spec = spec; this.n = players; this.env = env; this.rnd = env.random || Math.random;
+    /* the owner's tuning sliders (Settings > Tuning), read once a round: the app hands them in as env.tuning(); a game run anywhere else (the kit, the sandbox)
+       has none and gets CHUNK, SAFE and 1. (The engine itself never reaches into storage: a game that did could not be sent to the server.) */
+    this.k = { chunk: CHUNK, safe: SAFE, every: 1, ...(env.tuning ? env.tuning() : null) };
     this.defs = spec.things.map((t, i) => {
       const move = t.moves || 'stay';
       /* (fair: something to touch that falls or floats - a Dodge thing is not made bigger or slower for a short player, who is smaller to hit already) */
@@ -133,7 +137,7 @@ class PlayRound {
       this.wob = 0.5; sfx.ouch && sfx.ouch(); return;
     }
     if (who < 0 || this.safe[who] > 0 || this.out[who]) return;
-    this.hits[who]++; this.hp[who] = Math.max(0, this.hp[who] - CHUNK * n); this.safe[who] = SAFE; this.flash[who] = 1; this.wob = 0.5;
+    this.hits[who]++; this.hp[who] = Math.max(0, this.hp[who] - this.k.chunk * n); this.safe[who] = this.k.safe; this.flash[who] = 1; this.wob = 0.5;
     if (this.hp[who] <= 1e-6){
       this.hp[who] = 0; this.out[who] = true; this.outAt[who] = this.t;
       sfx.ouch && sfx.ouch(2);
@@ -286,7 +290,7 @@ class PlayRound {
       d.timer -= dt * this._pace();
       if (d.timer > 0) continue;
       const a = d.appears, e0 = a.every, e1 = a.everyEnd ?? a.every;
-      d.timer = e0 + (e1 - e0) * clamp(this.t / secs, 0, 1);
+      d.timer = (e0 + (e1 - e0) * clamp(this.t / secs, 0, 1)) * this.k.every;
       if (this.things.filter(x => x.d === d && !x.dead).length < (a.max ?? 8)) this._make(d);
     }
     const hands = this._hands();

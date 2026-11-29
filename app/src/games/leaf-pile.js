@@ -18,6 +18,7 @@
    is the leaves they swept in. First person: the players are their hands. */
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { JumpWatch, HOP } from '../tracking/jump.js';
@@ -91,10 +92,11 @@ class LeafPile {
   /* is that player standing in their place now (a player who has left has no place to credit) */
   _here(i){ return i >= 0 && i < this.players && !!(pose.players[i] && pose.players[i].present); }
   constructor(players){
+    this.k = tuned('leaf-pile');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.leaves = []; this.bands = []; this.bandBy = [];
-    for (let i = 0; i < START_LEAVES; i++) this._leaf(true);
+    for (let i = 0; i < this.k.leaves; i++) this._leaf(true);
     this.pile = 0; this.piles = 0; this.peak = 0; this.finale = 0;      /* (piles: 1 once it has burst) */
     this.told = new Set();
     this.ready = 0;             /* seconds the pile's been ready to jump in (0: not ready) */
@@ -173,14 +175,14 @@ class LeafPile {
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
       if (!p || !p.present) continue;
-      for (const h of pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right]) if (h && h.speed > SWEEP_SPEED) hands.push([i, h]);
+      for (const h of pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right]) if (h && h.speed > this.k.speed) hands.push([i, h]);
     }
     for (const L of this.leaves){
       if (L.inPile) continue;
       if (L.cool > 0) L.cool -= dt;
       for (const [i, h] of hands){
         const dx = (L.x - h.x) * aspect, dy = L.y - h.y;
-        if (dx * dx + dy * dy > REACH * REACH) continue;
+        if (dx * dx + dy * dy > this.k.reach * this.k.reach) continue;
         /* once per sweep, and only the way in: children sweep back and forth, and the way out does nothing */
         if (L.cool > 0) continue;
         const toward = Math.sign(PILE.x - L.x);

@@ -5,6 +5,7 @@
 - `docs/decisions/` - one record per decision; the authoritative record. See its README for statuses and the index.
   After changing a record, run `node tools/decisions-page.mjs` and republish `docs/decisions.html` (the owner's one-page view).
 - `BACKLOG.md` - ideas and to-dos, plus decisions made before the records existed.
+- `docs/not-building.md` - what helpers must not build, with the decision behind each line. Read it before taking a package.
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
 
 **When documents disagree:** tests and code (for what is built), then decision records, then ARCHITECTURE.md, then VISION.md,

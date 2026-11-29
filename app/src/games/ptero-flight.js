@@ -16,6 +16,7 @@
 import { color, alpha } from './assets/palette.js';
 import { assets } from './assets/index.js';
 import { Juice } from './common.js';
+import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { L } from '../tracking/pose-shared.js';
 import { sfx } from '../audio/sound.js';
@@ -121,6 +122,7 @@ export function steerOf(p){
 
 class PteroFlight {
   constructor(players){
+    this.k = tuned('ptero-flight');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.t = 0; this.over = false;
@@ -205,9 +207,9 @@ class PteroFlight {
     this.pitch += (tp - this.pitch) * k;
     this.flap += dt * (4 + Math.max(0, this.pitch) * 3);
 
-    this.head += this.bank * TURN * dt;
-    this.alt = Math.max(ALT_MIN, Math.min(ALT_MAX, this.alt + this.pitch * ALT_RATE * dt));
-    const v = SPEED - this.pitch * 0.8;
+    this.head += this.bank * this.k.turn * dt;
+    this.alt = Math.max(ALT_MIN, Math.min(ALT_MAX, this.alt + this.pitch * this.k.climb * dt));
+    const v = this.k.speed - this.pitch * 0.8;
     this.x += Math.sin(this.head) * v * dt; this.z += Math.cos(this.head) * v * dt; this.dist += v * dt;
 
     /* rings and fruit: a trail now and then; flying through one is a chime and some sparkles */

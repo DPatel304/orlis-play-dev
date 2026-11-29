@@ -2,6 +2,16 @@
    the frame rate over time, and how bad the worst frames were. Nothing leaves the machine by itself. */
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 
+/* The numbers the reports quote, from a list of frame times (ms): the Speed check (speedcheck.js) uses the same arithmetic as the round report below. */
+export function frameStats(frames){
+  const n = frames.length;
+  if (!n) return null;
+  const sorted = frames.slice().sort((a, b) => a - b), sum = frames.reduce((a, b) => a + b, 0), avg = sum / n;
+  const over = (ms) => frames.filter(f => f > ms).length;
+  return { n, secs: sum / 1000, avg, fps: 1000 / avg, typical: pct(sorted, 0.5), p95: pct(sorted, 0.95), p99: pct(sorted, 0.99), worst: sorted[n - 1],
+    slow30: over(33.4), slow20: over(50), over100: over(100) };
+}
+
 export function buildReport({ build = 'dev', game = '', mode = '', frames = [], gpu = '', screen = '', pose = null, stagePerf = '', round = '' } = {}){
   const lines = [`Orlis performance report`, `build: ${build}`, `game: ${game}${mode ? ` (${mode})` : ''}`, `graphics: ${gpu || 'unknown'}`, `screen: ${screen || 'unknown'}`];
   if (pose) lines.push(`camera tracking: ${pose.fps.toFixed(0)} fps, inference ${pose.inferMs.toFixed(1)} ms, ${pose.people} player(s) tracked, in ${pose.worker ? 'a separate worker' : 'the main thread'}`);

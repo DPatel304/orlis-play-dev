@@ -4,16 +4,22 @@ import { makeWorld, Feeder, resetPose, BRAINS } from './rig.mjs';
 import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../../src/tracking/pose.js';
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
-let world = null, feeder = null, ctx = null, brain = null, timer = null, gameId = null;
+let world = null, feeder = null, ctx = null, brain = null, timer = null, gameId = null, probeTo = null;
+/* The Speed check (ui/speedcheck.js): until probe(null), each step of the game (without the bodies) is timed into p.step (ms), and when it began into p.at. */
+export function probe(p){ probeTo = p || null; }
 
 /* Make the people, take over the tracker, and (re)start the round with room for four. Returns when the game is being played. */
-export async function start({ lineup, seed = 1, id }){
+export async function start({ lineup, seed = 1, id, camera = false, fresh = false }){   /* fresh: this page has been playing other games, so a story (passive) must be started too, not looked for */
   gameId = id; brain = BRAINS[id];
-  pose.update = () => {};                                         /* (no camera: the bodies below are the camera) */
+  /* (no camera: the bodies below are the camera. camera: true leaves the real tracker looking at the real camera, as the Speed check's second pass does,
+     for its cost only: the bodies still decide who is a player, because they are fed in after it each step) */
+  if (!camera) pose.update = () => {};
   resetPose(pose);
   world = makeWorld(lineup, seed, {});
   feeder = new Feeder(pose, lib, { assist: true, cap: 4 });
-  ctx = { inst: null, world, game: window.__game ? window.__game() : null };
+  /* (the game asked for, not the one on screen now: the Speed check plays one game after another in the same page) */
+  const wanted = (await import('../../src/games/index.js')).byId(id);
+  ctx = { inst: null, world, game: wanted || (window.__game ? window.__game() : null) };
   pose.on = true; pose.ready = true;
   const passive = !!(ctx.game && ctx.game.passive);
   clearInterval(timer);
@@ -22,10 +28,10 @@ export async function start({ lineup, seed = 1, id }){
   for (let i = 0; i < 40; i++){ world.step(1 / 30, null, null); feeder.step(world, 1 / 30); }
   const old = window.__round();
   /* (a story is passive: no camera, nobody to count: the round the address started is the one to look at) */
-  if (!passive) window.__go.toGame(window.__game() || (await import('../../src/games/index.js')).byId(id));
+  if (!passive || fresh) window.__go.toGame(fresh ? wanted : window.__game() || (await import('../../src/games/index.js')).byId(id));
   /* wait for a new round */
   await new Promise((res, rej) => {
-    if (passive){ const w0 = setInterval(() => { if (window.__round() && window.__mode() === 'play'){ clearInterval(w0); res(); } }, 50); return; }
+    if (passive && !fresh){ const w0 = setInterval(() => { if (window.__round() && window.__mode() === 'play'){ clearInterval(w0); res(); } }, 50); return; }
     const t0 = performance.now();
     const w = setInterval(() => {
       const inst = window.__round();
@@ -36,7 +42,14 @@ export async function start({ lineup, seed = 1, id }){
   const inst = window.__round();
   ctx.inst = inst; ctx.game = window.__game();
   const orig = inst.step.bind(inst);
-  inst.step = (dt, W, H) => { dt = Math.min(dt, 1 / 20); pose.mouse.active = false; if (!ctx.game.passive){ world.step(dt, brain, ctx); feeder.step(world, dt); } return orig(dt, W, H); };
+  inst.step = (dt, W, H) => {
+    dt = Math.min(dt, 1 / 20); pose.mouse.active = false;
+    if (!ctx.game.passive){ world.step(dt, brain, ctx); feeder.step(world, dt); }
+    if (!probeTo) return orig(dt, W, H);
+    const t0 = performance.now(), r = orig(dt, W, H);        /* (the game's own step only: not the bodies above, which are the rig's) */
+    probeTo.step.push(performance.now() - t0); if (probeTo.at) probeTo.at.push(t0);
+    return r;
+  };
   return { players: inst.players, mode: window.__mode() };
 }
 
