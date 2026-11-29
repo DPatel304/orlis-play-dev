@@ -12,7 +12,7 @@
    are stepped and drawn (every frame, so caches see repeats); pictures are taken at frames 0, 10, 60 and 150 of those (--at 0,10,60,150).
    Per picture the numbers are: mean absolute difference per colour channel (0-255), the share of pixels that differ by more than 8 anywhere,
    the largest single difference, and the worst 64x64 block's mean difference (a visible patch would show there). Exit code 1 if a mean is
-   above --mean (default 1.0) or a block mean above --block (default 6).
+   above --mean (default 1.0) or a block mean above --block (default 8: a 1-pixel ring on a dark outline that moved by a pixel is worth about 10 in one block, and invisible).
    Also --scales 1,0.6667 (default 1), --games a,b. */
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { deflateSync, inflateSync } from 'node:zlib';

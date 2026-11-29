@@ -398,10 +398,10 @@ export function poseBounds(pose, arrows = true){
    (freeze, the arms-up V, a cheer, a reach, a flap), parallel to it, makes the reach read bigger than the stubby arms. Acting in a story beat has none. */
 export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false } = {}){
   const a0 = resolve(look), S = h, { hh, bw, bh } = SIZE(S);
-  /* (the slow breathing and the arrows' pulse are drawn in steps of a twelfth of a second: no one can see the steps, and the same picture comes round
-     again and again, so the paper cut keeps it) */
+  /* (the arrows' pulse is drawn in steps of a twelfth of a second: no one can see the steps, and the same picture comes round again and again,
+     so the paper cut keeps it) */
   const tq = Math.round(t * 12) / 12;
-  const rg = pose === 'stand' && !still && !back ? idleRig(tq) : rigOf(pose, t), a = arrows && rg.mark === 'ice' ? frost(a0) : a0;
+  const rg = pose === 'stand' && !still && !back ? idleRig(t) : rigOf(pose, t), a = arrows && rg.mark === 'ice' ? frost(a0) : a0;
   const hipY = -S * BODY.legLen * rg.k + rg.yo * S, torsoTop = hipY - bh, headTop = torsoTop + S * 0.015 - hh + (rg.headDrop || 0) * S, rot = rg.rot || 0, dx = (rg.dx || 0) * S;
   const lx = S * (BODY.legGap + BODY.legW) / 2, ax = bw / 2 + S * (BODY.armGap + BODY.armW / 2), ay = torsoTop + S * BODY.armW / 2;
   /* where the arms hang from: the torso's top corners, or (clap, hug) further in over the chest */
