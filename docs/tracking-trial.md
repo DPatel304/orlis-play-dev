@@ -139,6 +139,9 @@ the `lag` row show the same thing on your own recording. (Hits and scores do not
 - With Exact hands: the frame rate and inference time (P) on and off, the `hands` ms, whether it ever said `loading` for long or `unavailable` (no hand model file and no
   internet), the grip the readout gave for each pose you made (open / closed / point, and how sure), and whether the orb sat on the palm. Hands of children are the most interesting.
 - With Calm hands: the `calm` line while still (the noise, in mH, and `held`), whether the orb/cursor/figure shivered less (still and slow), whether it ever felt late or held back when you started to move (it should not: a quick swipe is followed at once), and whether anything popped or jumped.
+- With two webcams (once two-camera tracking is built; decision 0067): the frame rate and inference time (P) with both cameras and a game running,
+  how late the orb or figure feels after a quick move (or film the screen and your hand together with a phone at 240 fps and count frames),
+  and whether the bands still show in your living-room light, evening lamps included. These decide whether Orlis needs a native tracking helper.
 - Anything that looked worse than with the switches off. Switch everything off to compare: with them off nothing changes.
 
 If a game feels slow, turn **Look closer** off first, then **Exact hands**, then **Track coloured wristbands** (bands cost at most 8 small cut-outs a look and back off by
