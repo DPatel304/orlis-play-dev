@@ -1,0 +1,76 @@
+/* Draw-time bench for the Tiny Dash look (tools/tiny-dash-look.html): the moving aisle at 1080p in software canvas, the way tools/draw-bench.mjs times the games.
+
+     cd app && npx vite --port 5191 --strictPort &            # the dev server, first
+     node tools/tiny-dash-bench.mjs                            # the aisle with 1, 2 and 4 runners, scale 1 and 0.6667
+     node tools/tiny-dash-bench.mjs --players 2 --frames 120 --out /tmp/td-bench.json
+     node tools/tiny-dash-bench.mjs --pop                      # and Pop Party in the same run, to compare on this machine today
+
+   Each frame is step(1/30) then draw() then a 1-pixel getImageData, which forces the canvas to really paint (software canvas paints late): the same as
+   draw-bench.mjs. "draw" is the median in milliseconds and "p90" the slowest tenth. Frame rates in headless Chromium mean nothing; compare on the same machine.
+   --stages: also where the time goes (ground, floor, the shelves' goods, panel, boards, the things, the runners, the HUD ...), a paint forced after each stage.
+   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --players 1,2,4  --scales 1,0.6667  --frames 90  --out file.json  --chrome /path/to/chrome  --pop  --stages */
+import { writeFileSync } from 'node:fs';
+import { launch, prepare, URL } from './draw-common.mjs';
+
+const argv = process.argv.slice(2);
+const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i < 0 ? d : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
+const PLAYERS = String(opt('players', '1,2,4')).split(',').map(Number);
+const SCALES = String(opt('scales', '1,0.6667')).split(',').map(Number);
+const FRAMES = +opt('frames', 90);
+const STAGES = !!opt('stages');
+
+/* in the page: warm up, then time frames */
+const TIME = ({ scale, frames }) => {
+  const W = 1920 * scale, H = 1080 * scale, B = window.__bench;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  /* (the scene is made for 1920 x 1080; at a smaller scale it is drawn scaled, as the app does) */
+  const st = [], dr = [];
+  const run = () => { c.setTransform(scale, 0, 0, scale, 0, 0); B.step(1 / 30, 1920, 1080); B.draw(c, 1920, 1080); c.getImageData(0, 0, 1, 1); };
+  for (let i = 0; i < 20; i++) run();
+  for (let i = 0; i < frames; i++){ const a = performance.now(); B.step(1 / 30, 1920, 1080); const m = performance.now(); c.setTransform(scale, 0, 0, scale, 0, 0); B.draw(c, 1920, 1080); c.getImageData(0, 0, 1, 1); const e = performance.now(); st.push(m - a); dr.push(e - m); }
+  const q = (a, f) => { a = [...a].sort((x, y) => x - y); return +a[Math.min(a.length - 1, Math.floor(a.length * f))].toFixed(2); };
+  return { step: q(st, 0.5), draw: q(dr, 0.5), drawP90: q(dr, 0.9) };
+};
+
+/* in the page: where the time goes. After each stage of a frame the page calls window.__probe(name); here that forces a real paint and notes the time since the last. */
+const STAGE = ({ frames }) => {
+  const W = 1920, H = 1080, B = window.__bench, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const acc = {}, order = []; let last = 0;
+  window.__probe = (name) => { c.getImageData(0, 0, 1, 1); const now = performance.now(); if (!(name in acc)){ acc[name] = 0; order.push(name); } acc[name] += now - last; last = now; };
+  for (let i = 0; i < 15; i++){ B.step(1 / 30); B.draw(c); c.getImageData(0, 0, 1, 1); }
+  for (const k in acc) acc[k] = 0;
+  for (let i = 0; i < frames; i++){ B.step(1 / 30); last = performance.now(); B.draw(c); }
+  window.__probe = null;
+  return order.map(k => [k, +(acc[k] / frames).toFixed(2)]);
+};
+
+async function main(){
+  const b = await launch(opt('chrome'));
+  const out = {};
+  for (const n of PLAYERS) for (const scale of SCALES){
+    const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    p.on('pageerror', e => console.log('  pageerror', e.message.slice(0, 160)));
+    await p.goto(URL + `tools/tiny-dash-look.html?shot=1&scene=dash&t=3&players=${n}`);
+    await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+    const r = await p.evaluate(TIME, { scale, frames: FRAMES });
+    out[`tiny-dash-${n}p@${scale}`] = r; console.log(`tiny-dash ${n} runner${n > 1 ? 's' : ''}`, scale, JSON.stringify(r));
+    if (STAGES && scale === SCALES[0]){ const st = await p.evaluate(STAGE, { frames: 30 }); out[`stages-${n}p`] = st; console.log('  stages (ms, a paint forced after each):', st.map(([k, v]) => k + ' ' + v).join(' | ')); }
+    await p.close();
+  }
+  if (opt('pop')){
+    for (const scale of SCALES){
+      const p = await prepare(b, 'pop-party');
+      const r = await p.evaluate(({ scale, frames }) => {
+        const W = 1920 * scale, H = 1080 * scale, B = window.__bench, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), dr = [];
+        for (let i = 0; i < 20; i++){ B.step(1 / 30, W, H); B.draw(c, W, H); c.getImageData(0, 0, 1, 1); }
+        for (let i = 0; i < frames; i++){ B.step(1 / 30, W, H); const m = performance.now(); B.draw(c, W, H); c.getImageData(0, 0, 1, 1); dr.push(performance.now() - m); }
+        dr.sort((x, y) => x - y); return { draw: +dr[Math.floor(dr.length * 0.5)].toFixed(2), drawP90: +dr[Math.floor(dr.length * 0.9)].toFixed(2) };
+      }, { scale, frames: FRAMES });
+      out['pop-party@' + scale] = r; console.log('pop-party', scale, JSON.stringify(r));
+      await p.close();
+    }
+  }
+  await b.close();
+  if (opt('out')) writeFileSync(String(opt('out')), JSON.stringify(out, null, 1));
+}
+main();
