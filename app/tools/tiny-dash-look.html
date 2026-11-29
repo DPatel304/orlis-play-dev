@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny Dash look</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; }
+  body{ display:flex; align-items:center; justify-content:center; font:600 14px Outfit, sans-serif; }
+  canvas{ display:block; max-width:100vw; max-height:100vh; aspect-ratio:16/9; width:min(100vw, 177.78vh); height:auto; }
+  #bar{ position:fixed; left:12px; top:10px; display:flex; gap:8px; z-index:2; }
+  #bar a{ padding:6px 12px; border-radius:99px; text-decoration:none; background:var(--paper); color:var(--ink); }
+  #bar a.on{ background:var(--ink); color:var(--paper); }
+  body.shot #bar{ display:none; }
+</style></head>
+<body>
+<div id="bar"></div>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The Tiny Dash look: the aisle, drawn with the real scene code (src/games/tiny-dash-art.js) that the game will use. For the owner to look at; no game yet.
+
+     tools/tiny-dash-look.html                 the moving aisle (all the moments, on a loop)
+     ?scene=orange | cart | grapes | dash      one still moment (the three stills in docs/tiny-dash/) or the loop
+     ?scene=dash&t=3.2                         the loop at a moment, held (for the contact sheet and the preview)
+     &players=1..4                             how many runners in the loop (default 2)
+     &shot=1                                   no buttons
+   Playwright: window.__td.draw(name, t) paints that moment; window.__bench = { step, draw } is the same scene for the draw-time bench. */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { normalizeLook } from '../src/ui/look.js';
+import { GENERIC } from '../src/ui/crew.js';
+import { drawShellHud } from '../src/games/hud.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { AISLE, lanesFor, drawAisle, drawRunner, drawOrange, drawCereal, drawMilk, drawCart, drawGrapes, drawO, drawSign, drawCoach } from '../src/games/tiny-dash-art.js';
+
+const q = new URLSearchParams(location.search);
+document.body.style.background = color('shade.ink');
+document.body.style.setProperty('--paper', color('shade.paper')); document.body.style.setProperty('--ink', color('shade.ink'));
+if (q.get('shot')) document.body.classList.add('shot');
+const cv = document.getElementById('c');
+let c = cv.getContext('2d');
+const W = 1920, H = 1080;
+
+/* the runners: the first four generic crew (their own avatars come from the profiles in the game) */
+const LOOKS = [0, 1, 2, 3].map(i => normalizeLook(GENERIC[i]));
+const COLORS = PLAYER_COLORS;
+const SPEED = 0.34;                 /* depth a second at a good run: about three shelf sections every second */
+
+/* what the HUD shows (the real shell pieces: score pills in the corner) */
+function hud(score, n){
+  drawShellHud(c, W, H, { score }, { players: [...Array(n).keys()], colors: COLORS, lookOf: (i) => LOOKS[i], present: () => true, now: 5000, clock: { left: 98, total: 150 } });
+}
+/* (tools/tiny-dash-bench.mjs --stages times each stage: it sets window.__probe) */
+const probe = (name) => window.__probe && window.__probe(name);
+const runners = (list, t) => list.forEach(r => drawRunner(c, W, H, r.lane, AISLE.RUN, LOOKS[r.who], t + (r.off || 0), r));
+
+/* ---------- the three stills ---------- */
+const STILLS = {
+  /* two runners dashing, an orange rolling toward them */
+  orange(){
+    const t = 1.3, z = 2.05;
+    drawAisle(c, W, H, z, probe);
+    drawSign(c, W, H, 0.9);
+    drawMilk(c, W, H, 0.42, 0.6);
+    drawOrange(c, W, H, -0.28, 0.2, 5.1);
+    runners([{ who: 0, lane: -0.3, pose: 'run', rate: 1.6, off: 0 }, { who: 1, lane: 0.3, pose: 'run', rate: 1.6, off: 0.1 }], t);
+    drawCoach(c, W, H, 'jump', 'Jump!', t);
+    hud([4, 3], 2);
+  },
+  /* a cart rolling across, the runners ducking under its basket */
+  cart(){
+    const t = 0.7, z = 3.17;
+    drawAisle(c, W, H, z, probe);
+    drawCart(c, W, H, W * 0.5, 0.085, t);
+    runners([{ who: 0, lane: -0.34, pose: 'duck', off: -0.05 }, { who: 1, lane: 0.34, pose: 'duck', off: 0.05 }], t);
+    drawCoach(c, W, H, 'duck', 'Duck!', t);
+    hud([6, 5], 2);
+  },
+  /* grapes falling, one runner reaching, the other running; Cubo coaching and the score */
+  grapes(){
+    const t = 2.1, z = 4.4;
+    drawAisle(c, W, H, z, probe);
+    drawGrapes(c, W, H, 0.42, 0.24, 0.62, -0.4);
+    drawO(c, W, H, 0.05, 0.2, 0.5, 1.1, 'touch.sunflower');
+    drawO(c, W, H, -0.62, 0.3, 0.7, 2.2, 'touch.cherry');
+    drawO(c, W, H, 0.78, 0.14, 0.34, 0.4, 'touch.bubblegum');
+    drawGrapes(c, W, H, -0.3, 0.055, 0.3, 0.25);
+    runners([{ who: 0, lane: -0.3, pose: 'reach', off: 0.2 }, { who: 1, lane: 0.3, pose: 'run', rate: 1.6, off: 0.4 }], t);
+    drawCoach(c, W, H, 'reach', 'Catch!', t);
+    hud([8, 5], 2);
+  }
+};
+
+/* ---------- the moving aisle ----------
+   The things come along the aisle at their depth d; the runners hold still at the front while the floor, the shelves and the things slide toward them. */
+const THINGS = [
+  { d: 1.0, kind: 'orange', lane: -0.3 }, { d: 2.0, kind: 'cereal', lane: 0.3 }, { d: 3.0, kind: 'cart', lane: 0 }, { d: 4.2, kind: 'milk', lane: -0.25 },
+  { d: 5.4, kind: 'grapes', lane: 0.3 }, { d: 6.4, kind: 'orange', lane: 0.3 }, { d: 7.5, kind: 'sign', lane: 0 }
+];
+const LOOP = 8.6;
+const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
+function dash(t, n = NP){
+  const z = (t * SPEED) % LOOP + 0.001;
+  drawAisle(c, W, H, z, probe);
+  const list = [];
+  for (const th of THINGS) for (const off of [0, LOOP]){ const rel = th.d + off - z; if (rel > -0.05 && rel < AISLE.FAR) list.push({ th, rel }); }
+  list.sort((a, b) => b.rel - a.rel);
+  /* (what is beyond the runners, far to near; then the runners; then anything that has come past them) */
+  const behind = list.filter(o => o.rel >= AISLE.RUN), past = list.filter(o => o.rel < AISLE.RUN);
+  const put = ({ th, rel }) => {
+    if (th.kind === 'orange') drawOrange(c, W, H, th.lane, rel - 0.03 * Math.sin(t), -rel * 38);
+    else if (th.kind === 'cereal') drawCereal(c, W, H, th.lane, rel);
+    else if (th.kind === 'milk') drawMilk(c, W, H, th.lane, rel);
+    else if (th.kind === 'cart') drawCart(c, W, H, W * (0.5 + 0.7 * Math.sin(t * 0.8) * 0), rel, t);
+    else if (th.kind === 'sign') drawSign(c, W, H, rel);
+    else if (th.kind === 'grapes'){ const f = Math.max(0, Math.min(1, rel / 0.5)); drawGrapes(c, W, H, th.lane, rel, 1.1 * f * f, t * 2); drawO(c, W, H, th.lane + 0.18, rel + 0.02, 0.9 * f * f, t * 3, 'touch.sunflower'); }
+  };
+  behind.forEach(put); probe('things');
+  const cadence = 1.5;
+  runners(lanesFor(n).map((lane, who) => ({ who, lane, pose: 'run', rate: cadence, off: who * 0.15 })), t);
+  probe('runners');
+  past.forEach(put);
+  drawCoach(c, W, H, 'run', 'Run, run, run!', t); probe('coach');
+  hud([0, 1, 2, 3].slice(0, n).map((i) => Math.floor(t * (1 - i * 0.12)) % 40), n); probe('hud');
+}
+
+/* ---------- the page ---------- */
+const NAMES = ['dash', 'orange', 'cart', 'grapes'];
+function draw(name, t = 0){
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  if (name === 'dash') dash(t); else STILLS[name]();
+}
+window.__td = { draw, names: NAMES, SPEED, LOOP };
+/* the draw-time bench (tools/tiny-dash-bench.mjs): the loop at a steady 30 a second, drawn on the canvas the bench brings */
+let bt = 3;
+window.__bench = { step(dt){ bt += dt; }, draw(cx){ const own = c; c = cx; try { draw('dash', bt); } finally { c = own; } } };
+
+const bar = document.getElementById('bar');
+const scene = NAMES.includes(q.get('scene')) ? q.get('scene') : 'dash';
+for (const n of NAMES){ const a = document.createElement('a'); a.href = '?scene=' + n; a.textContent = n; if (n === scene) a.className = 'on'; bar.append(a); }
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+const held = q.get('t');
+draw(scene, held != null ? +held : 3);
+window.__ready = true;
+if (scene === 'dash' && held == null && !q.get('shot')){
+  let last = performance.now(), t = 3;
+  const tick = (now) => { t += Math.min(0.05, (now - last) / 1000); last = now; draw('dash', t); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+</script>
+</body></html>
