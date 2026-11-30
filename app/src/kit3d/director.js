@@ -3,10 +3,10 @@
    The scene's draw calls stay low: the scenery is three merged laps (one mesh each, vertex colours), the treats are instanced, the lit materials are shared; the runners are a handful of meshes each (+ their hulls in C).
    `build()` makes only three.js objects (no WebGL), so it runs in Node for the tests; `initGL()` makes the renderer. */
 import * as THREE from 'three';
-import { makeCanvas, makeRenderer, litMaterial, inkMaterial, glassMaterial, blobTexture, bandsTexture, Governor } from './gl.js';
+import { makeCanvas, makeRenderer, litMaterial, glassMaterial, blobTexture, Governor } from './gl.js';
 import * as T from './toys.js';
 import { Parts, col, smoothed, disposeTree, shapes } from './geo.js';
-import { buildRunner, poseRunner, setGhost } from './runner3d.js';
+import { buildCharacter, poseCharacter, setGhost } from './character.js';
 import { layoutOf, project } from './mapping.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -41,8 +41,7 @@ export class Director {
     const L = this.look, sc = this.scene = new THREE.Scene();
     sc.fog = new THREE.Fog(col(L.fog.color), L.fog.near, L.fog.far);
     sc.background = col(L.sky.clear);
-    this.bands = L.toon ? bandsTexture(L.bands) : null;
-    this.lit = litMaterial(L, this.bands);
+    this.lit = litMaterial(L);
     this.inks = new Map();
     this.blobMap = blobTexture(L.blob.soft);
     this.blobMat = glassMaterial(col('shade.shadow'), L.blob.alpha, { map: this.blobMap, offset: true });
@@ -68,7 +67,7 @@ export class Director {
     if (hero && this.look.outline){ const h = new THREE.Mesh(hullGeo || smoothed(geo), ink ? ink(hero) : this.ink(hero)); h.userData.hull = true; m.add(h); }
     return m;
   }
-  ink(th){ const k = th.toFixed(4); let m = this.inks.get(k); if (!m){ m = inkMaterial(this.look, th); this.inks.set(k, m); } return m; }
+  ink(th){ const k = th.toFixed(4); let m = this.inks.get(k); if (!m){ m = this.look.makeInk(this.look, th); this.inks.set(k, m); } return m; }
 
   /* the floor, the rug, and the room: a wall with a big window, the sky behind it, clouds */
   buildRoom(sc){
@@ -298,9 +297,9 @@ export class Director {
       const key = JSON.stringify([rec.look.colour, rec.look.top]);
       if (!R || R.key !== key){
         if (R){ this.dyn.remove(R.root); disposeTree(R.root); }
-        R = buildRunner(this.runnerStyle, rec.look, this.runnerMats(i)); R.key = key; this.runners[i] = R; this.dyn.add(R.root);
+        R = (L.buildRunner || buildCharacter)(this.runnerStyle, rec.look, this.runnerMats(i)); R.key = key; this.runners[i] = R; this.dyn.add(R.root);
       }
-      poseRunner(R, L, rec, dt, game.pl && game.pl[i] ? game.pl[i].offV : 0);
+      (L.poseRunner || poseCharacter)(R, L, rec, dt, game.pl && game.pl[i] ? game.pl[i].offV : 0);
       const ghost = rec.alpha < 0.99; if (ghost !== !!R.ghost){ setGhost(R, ghost); R.ghost = ghost; }
       const b = this.rBlobs[i % 4]; b.visible = true; const s = (rec.scale || 1) * (1 - clamp(rec.air || 0, 0, 3) * 0.1); b.position.set(rec.X, 0.07, -rec.Z); b.scale.set(0.62 * s, 1, 0.62 * s);
     }
@@ -308,9 +307,9 @@ export class Director {
   }
   /* each runner has its own lit and ink materials (so a ghost can fade without fading the others) */
   runnerMats(i){
-    const L = this.look, lit = litMaterial(L, this.bands); lit.userData.ghostable = true;
+    const L = this.look, lit = litMaterial(L); lit.userData.ghostable = true;
     const inks = new Map();
-    const ink = (th) => { const k = th.toFixed(4); let m = inks.get(k); if (!m){ m = inkMaterial(L, th); m.userData.ghostable = true; inks.set(k, m); } return m; };
+    const ink = (th) => { const k = th.toFixed(4); let m = inks.get(k); if (!m){ m = L.makeInk(L, th); m.userData.ghostable = true; inks.set(k, m); } return m; };
     return { lit, ink };
   }
 
@@ -394,7 +393,7 @@ export class Director {
     disposeTree(this.scene);
     for (const m of this.inks.values()) m.dispose();
     for (const p of [this.balls, this.crayons, this.lumps]) for (const it of p.items) disposeTree(it.root);
-    for (const x of [this.bands, this.blobMap, this.blobMat, this.blobGeo, this.lit, this.pGeo, this.ballGeo, this.lumpGeo, this.starGeo, this.sweetGeo, ...this.chunkGeos, ...this.crayonGeos]) if (x && x.dispose) x.dispose();
+    for (const x of [this.blobMap, this.blobMat, this.blobGeo, this.lit, this.pGeo, this.ballGeo, this.lumpGeo, this.starGeo, this.sweetGeo, ...this.chunkGeos, ...this.crayonGeos]) if (x && x.dispose) x.dispose();
     for (const im of [this.stars, this.sweets, this.starHull, this.sweetHull, this.halos, this.tBlobs, this.pMesh]) if (im && im.dispose) im.dispose();
     if (this.sun.shadow.map) this.sun.shadow.map.dispose();
     this.scene.clear();

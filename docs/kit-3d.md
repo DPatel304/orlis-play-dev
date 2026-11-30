@@ -1,0 +1,89 @@
+# The 3D kit: writing a game's art with it
+
+Written 2026-11-30 for decision 0074. The code is `app/src/kit3d/` (its README is the map of the files). The stills are in `docs/kit3d/`.
+
+## What it is, and when to use it
+
+The 3D kit is the soft, cute look the owner chose for Tiny Dash: real 3D with three.js, soft light, a rim glow, soft shadows, rounded shapes and pastel tints of palette colours. There are **no outlines**: the edges come from the rim light and the soft shadows.
+
+**A game uses one kit.** Games that move through a space (Run games) use this one. Games on a fixed stage use the 2D kit. Never mix them in one game.
+
+![the cube character in 2D and 3D](kit3d/character-2d-3d.jpg)
+
+## The same character, in both kits
+
+The character must read as the same one in 2D and 3D, so the 3D one takes everything from the same places:
+
+- **Proportions**: the 2D body's numbers (`BODY` in `ui/avatar-art.js`), scaled so it is 1 runner height (RH) tall.
+- **Colours**: the four band colours (`DEFAULT_PLAYER_FAVS`), body by `fav.<name>`, legs and left arm in its shade.
+- **Face**: tall oval eyes with a shine, a smile or a grin, and soft cheeks. Everyone has the cheeks in 3D except a freckled or bespectacled face. (The 2D character only has them when it has the "cheeks" extra: this is the one place the 3D is softer.)
+- **Accessories**: plain, cap, beanie, bow, as in `GENERIC` in `ui/crew.js`. **The accessory colour is read from the look** (its `outfitColour`; a white one becomes `ui.go`, exactly as `avatar-art.js` does), never chosen in the 3D code. Change a look in `ui/look.js` or `ui/crew.js` and both kits change. `test/kit3d.test.mjs` checks it.
+- **Poses**: stand, run (the stomp, 3 steps a second, the same clock as 2D), jump, duck, lean, cheer.
+
+```js
+import { LOOK, buildCharacter, poseCharacter, faceTo, disposeCharacter } from '../kit3d/index.js';
+const R = buildCharacter(LOOK, crew.lookOf(0));       // the player's look
+faceTo(R, 'front');                                    // 'back' is the default: a runner is seen from behind
+poseCharacter(R, LOOK, { X: 0, Z: 0, t: clock, pose: 'run', air: 0, scale: 1 }, dt);
+scene.add(R.root);                                     // ... and disposeCharacter(R) when done
+```
+
+![the poses](kit3d/character-poses.jpg)
+
+## How a Run game's `art` is made from the kit
+
+A Run game's `art` is the Run engine's usual object (`games/types/run.js`, `lookoff/README.md` "The art interface"): `stages`, `runner`, `dxFor`, `warmPoses`, and the extras `begin`, `dispose`, `edge`. The kit makes all of it:
+
+```js
+import { createArt } from '../kit3d/run-art.js';
+import { LOOK } from '../kit3d/look.js';
+export const art = createArt(LOOK);
+```
+
+What `createArt` does for you:
+
+- **`stages[zone]`**: renders the playroom into ONE offscreen WebGL canvas and copies it onto the game's 2D canvas with `drawImage` (made once, freed in `dispose()`). The engine's own runners are used: `runner(...)` records where each one stands and in which pose, and the 3D scene draws them, so every hop, bump wobble and ghost fade the engine works out is the one you see.
+- **`begin`**: once a frame, before the stage. **`dispose()`**: frees the WebGL when the game ends or the owner switches away; a later draw makes it again.
+- **`dxFor(n, W)`**: how far the picture moves right for four runners (Cubo's card must not cover the left one).
+- **`warmPoses`**: `{}` per zone, because 3D has no stills to warm. `roomsWarm` compiles the shaders in the first seconds.
+- **`edge`**: leave it out. A camera shake never leaves a bare strip here: render a few pixels bigger if you add one.
+- **No WebGL**: it paints a plain placeholder room with flat block runners and never throws.
+
+For a different room, give the director another look or scene (copy `look.js` and change the data), or build your own scene with the pieces and call it from your own `stages`.
+
+### The 2D parts on top (shared, decision 0074)
+
+The HUD, Cubo's move cards, fly-ups, confetti and bursts are always drawn in 2D **on top of** the 3D picture, by the shell and the engine, exactly as in any game. A 3D art draws nothing of its own on top. (The finish's confetti is the one thing `zoneStep` adds, through the juice layer.)
+
+### Colours
+
+By palette name only: `col('toy.red')`, `col('fav.sky', 'shade')`. Never a colour code. The look may lighten a name toward white (`tint`, the pastels) but never invents a colour.
+
+## The kit's pieces
+
+| piece | what it is for |
+|---|---|
+| **Renderer and offscreen canvas** (`gl.js`) | One WebGL canvas, made once, copied to the 2D canvas each frame, freed in `dispose()`. |
+| **Quality governor** (`Governor`, `TIERS`) | Watches the frame time and steps down by itself, never back up: tier 0 shadows 1024, tier 1 shadows 512, tier 2 no shadows, tier 3 picture at 0.75, tier 4 at 0.5. `setQuality(t)` is for tools. |
+| **Materials** (`litMaterial`, `glassMaterial`) | The D look (soft standard light plus a rim glow); flat translucent for blobs, rings, halos. |
+| **Shapes** (`shapes`, `LP`) | Rounded box, sphere, capsule, cylinder, cone, torus, star. `LP` knows the look's rounding, segments and tint. |
+| **Soft shadows** | The sun's soft shadow, plus a round blob under each thing (`blobTexture`). |
+| **Toys** (`toys.js`) | Blocks, teddy, rings, dollhouse, crayon box, toy box, train, track, beach ball, crayon, bridge, stars and sweets. |
+| **Character** (`character.js`) | See above. |
+| **Camera mapping** (`mapping.js`) | The flat look's camera as a 3D one, so the HUD and the engine's pixel positions land on the right bodies. |
+| **Director, studio, bench** | The playroom scene; a small scene for one thing; the Speed check's scene. |
+
+## Cost rules
+
+The TV's PC may have a weak graphics chip. Keep the scene cheap:
+
+- **Merge geometry.** Many shapes that never move relative to each other become ONE `Parts` geometry with vertex colours: one draw call for a whole toy, or a whole lap of scenery.
+- **Instance repeated things** (treats, particles) with `InstancedMesh`; share materials.
+- **Budget per frame at tier 0**: at most about **150,000 triangles** in the picture and about **100 draw calls**. Count with `art.info()` (calls, triangles): note that it counts the shadow pass too, which adds roughly 35 calls and 65,000 triangles at tier 0 and vanishes at tier 2. The playroom scene measures about 65 calls and 115,000 triangles in the picture, about 100 calls and 180,000 with the shadow pass.
+- Only draw what is in view (the director hides chunks of scenery that are far away or behind).
+- Never build geometry or materials while playing; build once, move things, and free in `dispose()`.
+- No outlines (a second hull per object would double the cost anyway), no post-processing.
+
+## The 3D check
+
+Settings > Testing > Speed check ends with a 3D step: it draws the playroom rug scene with four runners and toys (`kit3d/bench.js`, what Tiny Dash in 3D would draw) at 1920 x 1080 for about 8 seconds, on the screen, and reports the real frames a second, the slowest frames, and the quality tier the governor settled on. A check that had to step the picture down is not called smooth. With no WebGL it says so. Headless software rendering says nothing about a real graphics chip: run it on the TV PC.

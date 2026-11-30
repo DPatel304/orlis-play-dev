@@ -16,12 +16,14 @@ import { camera, sxP, syP } from '../src/games/playroom-art.js';
 import { art as artC, style as styleC } from '../src/lookoff/art-c.js';
 import { art as artD, style as styleD } from '../src/lookoff/art-d.js';
 import { LOOKS } from '../src/lookoff/3d/looks.js';
-import { FLAT, project, makeCam, layoutOf, toScene } from '../src/lookoff/3d/mapping.js';
-import { Director } from '../src/lookoff/3d/director.js';
-import { litMaterial, Governor, bandsTexture } from '../src/lookoff/3d/gl.js';
-import { hatColour } from '../src/lookoff/3d/runner3d.js';
+import { FLAT, project, makeCam, layoutOf, toScene } from '../src/kit3d/mapping.js';
+import { Director } from '../src/kit3d/director.js';
+import { litMaterial, Governor } from '../src/kit3d/gl.js';
+import { bandsTexture } from '../src/lookoff/3d/toon.js';
+import { GENERIC } from '../src/ui/crew.js';
+import { hatColour } from '../src/kit3d/character.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lookoff');
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src'), ROOT = join(SRC, 'lookoff'), KIT = join(SRC, 'kit3d');
 const W = 1920, H = 1080, FRAME = 1 / 30;
 
 /* a 2D context that takes anything and remembers the calls (a gradient, a path, a measure: all answer with the same stand-in) */
@@ -214,11 +216,11 @@ test('the quality governor steps down on slow frames, never back up by itself, i
 
 /* ---------- 4. the two styles, and the rules ---------- */
 test('C is cel-shaded and outlined with a low wide camera and ribbons; D is soft with a rim glow, fog, pastel tints and squish', () => {
-  const lc = litMaterial(LOOKS.c, bandsTexture(LOOKS.c.bands)), ld = litMaterial(LOOKS.d, null);
+  const lc = litMaterial(LOOKS.c), ld = litMaterial(LOOKS.d);
   assert.ok(lc.isMeshToonMaterial && !ld.isMeshToonMaterial && ld.isMeshStandardMaterial);
   assert.ok(LOOKS.c.bands.length >= 2 && LOOKS.c.bands.length <= 3, 'two or three flat bands');
   assert.ok(LOOKS.c.outline && LOOKS.c.outline.hero > LOOKS.c.outline.prop, 'bold outlines on characters, thin on props'); assert.equal(LOOKS.d.outline, null);
-  assert.equal(LOOKS.c.runner, 'mitten'); assert.equal(LOOKS.d.runner, 'blocky');
+  assert.equal(LOOKS.c.runner, 'mitten'); assert.equal(LOOKS.d.runner, 'cube');
   assert.ok(LOOKS.c.vfx.ribbon && !LOOKS.d.vfx.ribbon); assert.ok(LOOKS.d.rim && LOOKS.d.fog.near < LOOKS.c.fog.near);
   assert.ok(LOOKS.d.roundness > LOOKS.c.roundness * 3 && LOOKS.d.squish > LOOKS.c.squish);
   const w = new THREE.Color(1, 1, 1), x = LOOKS.d.tint(new THREE.Color(0.2, 0.4, 0.8)); assert.ok(x.r > 0.2 && x.g > 0.4, 'D lightens its colours toward white'); void w;
@@ -228,16 +230,20 @@ test('C is cel-shaded and outlined with a low wide camera and ribbons; D is soft
   dc.dispose(); dd.dispose();
 });
 
-test('the four band colours wear their accessories: a cap, a beanie, a bow, never in the body\'s own hue', () => {
-  assert.equal(hatColour('none', 'sky'), null);
-  for (const [top, colour] of [['cap', 'green'], ['beanie', 'yellow'], ['bow', 'pink'], ['cap', 'sky']]) assert.ok(typeof hatColour(top, colour) === 'string');
-  assert.notEqual(hatColour('cap', 'green'), hatColour('cap', 'sky')); assert.notEqual(hatColour('bow', 'pink'), hatColour('bow', 'sky'));
+test('the accessories\' colours come from the look (the 2D character\'s source), never from the 3D code', () => {
+  assert.equal(hatColour({ colour: 'sky', top: 'none' }), null);
+  for (const lk of GENERIC.filter(l => l.top !== 'none')){
+    const want = lk.outfitColour === 'shade.card' ? 'ui.go' : lk.outfitColour;
+    assert.equal(hatColour(lk), want, lk.top + ' of ' + lk.colour);
+  }
+  assert.equal(hatColour({ ...GENERIC[1], outfitColour: 'touch.mint' }), 'touch.mint', 'change the look, the 3D hat follows');
+  assert.equal(hatColour({ ...GENERIC[2], outfitColour: 'ui.gold' }), 'ui.gold');
 });
 
 const walk = (d) => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
 test('the look-off\'s 3D code keeps the project\'s rules: palette by name (no colour codes), no network, no eval, no camera picture, no model files', () => {
   const RAW = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z])|\b(?:rgb|hsl)a?\s*\(/gi;
-  for (const f of walk(ROOT)){
+  for (const f of [...walk(ROOT), ...walk(KIT)]){
     const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.equal((src.match(RAW) || []).length, 0, f + ' has a raw colour code');
     for (const bad of [/\bfetch\s*\(/, /\beval\s*\(/, /new Function/, /XMLHttpRequest/, /https?:\/\//, /WebSocket/, /\.glb|\.gltf|\.obj\b|\.fbx|GLTFLoader|TextureLoader|ImageLoader/, /getUserMedia/, /<video|HTMLVideoElement|\bvideo\b/i])

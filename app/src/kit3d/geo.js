@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { color } from '../../games/assets/palette.js';
+import { color } from '../games/assets/palette.js';
 
 const memo = new Map();
 /* a palette colour as a three.js Color: col('toy.red'), col('fav.sky', 'shade') (the tone as in assets.color) */

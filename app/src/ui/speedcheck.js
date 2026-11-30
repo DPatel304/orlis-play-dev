@@ -9,6 +9,7 @@
    This file has the report (pure: tested without a browser) and the runner (needs the running app: window.__go, __round, ...). The screens are
    in speedcheck-screen.js. */
 import { frameStats, gpuName } from './perfreport.js';
+import { build3dLines, run3dCheck, SECS_3D } from './speedcheck3d.js';
 
 export const SPEED_GAMES = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
 export const SECS = 20;           /* each game, each pass */
@@ -33,7 +34,7 @@ export function verdict(s){
 }
 
 /* The plain-text report. runs: [{ id, name, pass: 'off' | 'on', ...the arrays summarise() takes, pose: { fps, inferMs, people, worker } | null, error?: text }] */
-export function buildSpeedReport({ build = 'dev', gpu = '', screen = '', hz = 0, secs = SECS, runs = [], camera = null, cameraNote = '' } = {}){
+export function buildSpeedReport({ build = 'dev', gpu = '', screen = '', hz = 0, secs = SECS, runs = [], camera = null, cameraNote = '', three } = {}){
   const lines = ['Orlis speed check', `build: ${build}`, `graphics: ${gpu || 'unknown'}`, `screen: ${screen || 'unknown'}${hz ? `, display about ${Math.round(hz)} Hz` : ''}`,
     `each game: ${secs} s with the test players (the playtest rig's), first ${WARM} s left out`,
     `camera pass: ${camera ? `done (${camera})` : `not done${cameraNote ? ` (${cameraNote})` : ''}`}`,
@@ -54,6 +55,8 @@ export function buildSpeedReport({ build = 'dev', gpu = '', screen = '', hz = 0,
       if (pass === 'on' && r.pose && r.pose.two) lines.push(`  two cameras: mode ${r.pose.two.mode || '-'}, model looks a second: camera A ${r.pose.two.looksA.toFixed(1)}, camera B ${r.pose.two.looksB.toFixed(1)} (${r.pose.two.cost.toFixed(2)}x the cost of one camera)${r.pose.two.status && r.pose.two.status !== 'ok' ? `, ${r.pose.two.status}${r.pose.two.note ? ': ' + r.pose.two.note : ''}` : ''}`);
     }
   }
+  /* the 3D step (speedcheck3d.js): `three` undefined means the step was not part of this check */
+  if (three !== undefined) lines.push('', ...build3dLines(three));
   const ok = sums.filter(x => x.s);
   if (ok.length){
     const worst = ok.slice().sort((a, b) => a.s.fps - b.s.fps)[0];
@@ -76,14 +79,15 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 /* Play the games and measure them. opts: { secs, ids, camera: 'auto' | true | false, onProgress(state), stopped() }. Returns { runs, text, hz, camera, cameraNote }.
    It borrows the tracker (the test players stand in for the camera, as in the playtest rig) and gives it back at the end. */
-export async function runSpeedCheck({ secs = SECS, ids = SPEED_GAMES, camera = 'auto', onProgress = () => {}, stopped = () => false } = {}){
+export async function runSpeedCheck({ secs = SECS, ids = SPEED_GAMES, camera = 'auto', three = true, onProgress = () => {}, stopped = () => false } = {}){
   const [{ byId }, ptm, { pose }] = await Promise.all([import('../games/index.js'), import('../../tools/playtest/page.mjs'), import('../tracking/pose.js')]);
   const cam = camera === 'auto' ? !!(pose.usingCamera && pose.ready && pose.video && pose.video.srcObject) : !!camera;
   const passes = cam ? ['off', 'on'] : ['off'];
   const keep = { update: pose.update, cap: pose.cap, clock: pose.clock, on: pose.on, ready: pose.ready };
   const hz = await displayHz();
   const runs = [];
-  let total = passes.length * ids.length, done = 0, cameraNote = cam ? '' : (camera === false ? 'switched off' : 'no camera is connected');
+  let three3d;
+  let total = passes.length * ids.length + (three ? 1 : 0), done = 0, cameraNote = cam ? '' : (camera === false ? 'switched off' : 'no camera is connected');
   try {
     for (const pass of passes){
       for (const id of ids){
@@ -98,6 +102,13 @@ export async function runSpeedCheck({ secs = SECS, ids = SPEED_GAMES, camera = '
         runs.push(run); done++;
       }
     }
+    /* the 3D step: the kit's playroom, at the full picture size, for real */
+    if (three && !stopped()){
+      onProgress({ phase: '3d', id: 'kit3d', name: '3D playroom', pass: 'off', done, total, left: SECS_3D });
+      try { window.__go && window.__go.toMenu(false); } catch (e){ /* (stay where we are) */ }
+      await wait(300);
+      three3d = await run3dCheck({ secs: SECS_3D, stopped, onProgress: (p) => onProgress({ phase: '3d', id: 'kit3d', name: '3D playroom', pass: 'off', done, total, left: p.left }) });
+    }
   } finally {
     ptm.probe(null);
     pose.update = keep.update; pose.cap = keep.cap; pose.clock = keep.clock; pose.on = keep.on; pose.ready = keep.ready;
@@ -106,10 +117,10 @@ export async function runSpeedCheck({ secs = SECS, ids = SPEED_GAMES, camera = '
     try { window.__go && window.__go.toMenu(false); } catch (e){ /* (stay where we are) */ }
   }
   const text = buildSpeedReport({
-    build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev', gpu: gpuName(), hz, secs, runs, camera: cam ? 'the real tracker looked at the camera' : null, cameraNote,
+    build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev', gpu: gpuName(), hz, secs, runs, three: three3d, camera: cam ? 'the real tracker looked at the camera' : null, cameraNote,
     screen: `${innerWidth}x${innerHeight} css px, pixel ratio ${(window.devicePixelRatio || 1).toFixed(2)}`
   });
-  return { runs, text, hz, camera: cam, cameraNote, secs };
+  return { runs, text, hz, camera: cam, cameraNote, secs, three: three3d };
 }
 
 /* one game, one pass: start a round with the test players, wait out the warm-up, then collect `secs` seconds of frames */

@@ -7,7 +7,7 @@
    everything else is placed at its `rel`. Static scenery lives in a group that is moved by `z`.
    THE CAMERA. A pinhole looking straight ahead (no pitch), `dist` RH behind the runners at height `height`, vertical field of view `fov`; the picture is shifted down by `shiftY` of its height and right by `dx`
    pixels (four runners: Cubo's card). FLAT is exactly the flat look's camera (playroom-art.js `camera`: 8 RH back, 1.8085 up, the horizon in the middle) so a 3D scene can be laid over it point for point. */
-import { lanesFor, LANE, speedOf } from '../../games/types/run-route.js';
+import { lanesFor, LANE, speedOf } from '../games/types/run-route.js';
 
 export const RH_FRAC = 0.235;                      /* a runner's height, in screen heights, at the runners' own depth (WORLD.RH) */
 export const FEET_FRAC = 0.925;                    /* where the flat look puts the runners' feet (screen heights from the top) */

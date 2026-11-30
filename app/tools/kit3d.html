@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D kit stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<canvas id="c" width="1600" height="1000"></canvas>
+<script type="module">
+/* Pictures of the 3D kit (src/kit3d/), for tools/kit3d.mjs:
+     tools/kit3d.html?view=sheet   the cube character in 2D (avatar-art.js) and in 3D from the front and from behind, in the four band colours, side by side
+     tools/kit3d.html?view=poses   the 3D character's poses (stand, run, jump, duck, lean, cheer) from the front and behind, in one colour
+     tools/kit3d.html?view=scene   the playroom rug scene of the 3D check: four runners, toys, balls and treats, as Tiny Dash in 3D would draw it   (&t=seconds into the round)
+   window.__ready is set when the picture is done; window.__info says what it cost (draw calls, triangles). */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { body } from '../src/ui/avatar-art.js';
+import { GENERIC } from '../src/ui/crew.js';
+import { LOOK, createStudio, buildCharacter, poseCharacter, faceTo, createBench } from '../src/kit3d/index.js';
+
+const q = new URLSearchParams(location.search), view = q.get('view') || 'sheet';
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka')]).catch(() => {});
+
+function label(x, y, text, size, weight = 600, fill = 'shade.ink'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = 'center'; c.fillText(text, x, y); }
+/* one row of 3D characters in a studio of its own, copied onto the page */
+function row3d(ctx, looks, y0, h, { face, pose = 'stand', t = 0.3, xs }) {
+  const W = cv.width, S = createStudio(LOOK, { W, H: h, fov: 7.4, bg: 'shade.paper' }), pxPerRH = 270;
+  const D = 12, fovRad = 7.4 * Math.PI / 180, visH = 2 * D * Math.tan(fovRad / 2);   // RH visible across the row's height at the characters' distance
+  void pxPerRH;
+  S.look([0, visH * 0.5 - 0.1, D], [0, visH * 0.5 - 0.1, 0]);
+  const unit = h / visH;                                                          // pixels in one RH
+  const made = looks.map((lk, i) => {
+    const R = buildCharacter(LOOK, lk); faceTo(R, face);
+    const px = xs[i], x = (px - W / 2) / unit;
+    const p = Array.isArray(pose) ? pose[i] : pose, tt = Array.isArray(t) ? t[i] : t;
+    poseCharacter(R, LOOK, { X: x, Z: 0, t: tt, pose: p, air: p === 'jump' ? 0.22 : 0, scale: 1 }, 1 / 60, p === 'lean' ? 3 : 0);
+    S.add(R.root); S.blob(x, 0, 0.42);
+    return R;
+  });
+  S.render();
+  ctx.drawImage(S.canvas, 0, y0, W, h);
+  window.__info = { drawn: made.length };
+  S.dispose();
+}
+
+if (view === 'sheet' || view === 'poses'){
+  c.fillStyle = color('shade.paper'); c.fillRect(0, 0, 1600, 1000);
+}
+if (view === 'sheet'){
+  cv.height = 1180; c.fillStyle = color('shade.paper'); c.fillRect(0, 0, 1600, 1180);
+  const xs = [330, 640, 950, 1260], names = ['blue', 'green', 'yellow', 'pink'];
+  label(800, 50, 'The cube character: 2D and 3D, the four band colours', 40, 700);
+  names.forEach((n, i) => label(xs[i], 92, n, 28, 600, 'shade.inkSoft'));
+  // row 1: 2D, drawn by avatar-art.js, standing, facing us
+  GENERIC.forEach((lk, i) => body(c, xs[i], 395, 280, lk, 0.3, 'stand'));
+  label(100, 250, '2D', 34, 700); label(100, 288, 'front', 24, 500, 'shade.inkSoft');
+  // rows 2 and 3: 3D from the front and from behind
+  row3d(c, GENERIC, 420, 360, { face: 'front', xs });
+  label(100, 600, '3D', 34, 700); label(100, 638, 'front', 24, 500, 'shade.inkSoft');
+  row3d(c, GENERIC, 800, 360, { face: 'back', xs });
+  label(100, 980, '3D', 34, 700); label(100, 1018, 'behind', 24, 500, 'shade.inkSoft');
+} else if (view === 'poses'){
+  cv.height = 760; c.fillStyle = color('shade.paper'); c.fillRect(0, 0, 1600, 760);
+  const poses = ['stand', 'run', 'jump', 'duck', 'lean', 'cheer'], xs = poses.map((_, i) => 160 + i * 256), look = GENERIC[1];
+  label(800, 56, 'The 3D character\'s poses, from the front and from behind', 40, 700);
+  poses.forEach((p, i) => label(xs[i], 104, p, 28, 600, 'shade.inkSoft'));
+  const tt = { stand: 0.3, run: 0.17, jump: 0.4, duck: 0.6, lean: 0.3, cheer: 0.05 };
+  const T = poses.map(p => tt[p]);
+  row3d(c, poses.map(() => look), 120, 320, { face: 'front', pose: poses, t: T, xs });
+  row3d(c, poses.map(() => look), 440, 320, { face: 'back', pose: poses, t: T, xs });
+} else {
+  cv.width = 1920; cv.height = 1080;
+  const b = createBench({ W: 1920, H: 1080 }), t = +q.get('t') || 0;
+  for (let k = 0; k < 40 + t * 30; k++) b.frame(c, 1 / 30);
+  window.__info = b.info(); window.__bench = b;
+}
+window.__ready = true;
+</script>
+</body></html>
