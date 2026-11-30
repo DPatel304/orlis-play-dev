@@ -199,10 +199,11 @@ function drawLeg(x, a, S, hx, hy, a1, a2, s = 1){
   limb(x, S, hx, hy, a1, a2, L, L / 2, S * 0.03, w, a.fit === 'overalls' ? toneRaw(a, 'shade') : a.shade, { col: INK(), len: Math.min(S * BODY.foot, L * 0.4) });
 }
 /* an arm, hanging from the shoulder joint (sx, sy) (the middle of its top square); the left one is in shade */
-function drawArm(x, a, S, sx, sy, a1, a2, left, fs = 1){
+function drawArm(x, a, S, sx, sy, a1, a2, left, fs = 1, back = false){
   const w = S * BODY.armW, hand = S * BODY.hand, elbow = (S * BODY.armLen - hand) / 2 + S * 0.03 - w / 2, full = S * BODY.armLen - w / 2, reach = fs === 1 ? full : elbow + (full - elbow) * fs;
-  const sleeve = a.fit === 'hoodie' ? a.c2 : a.c;
-  limb(x, S, sx, sy, a1, a2, reach, elbow, w / 2, w, left ? (a.fit === 'hoodie' ? toneRaw(a, 'shade') : a.shade) : sleeve, { col: a.light, len: hand });
+  const sleeve = a.fit === 'hoodie' ? a.c2 : a.c, col = left ? (a.fit === 'hoodie' ? toneRaw(a, 'shade') : a.shade) : sleeve;
+  /* seen from behind (owner, 2026-11-30: "weird that I can see his hands from behind"): the hands are in front of the body, so no pale hand at the arm's end - it ends in its own colour */
+  limb(x, S, sx, sy, a1, a2, reach, elbow, w / 2, w, col, back ? null : { col: a.light, len: hand });
 }
 
 /* ---------- the edge around everything drawn ----------
@@ -453,7 +454,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
     cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); cc.restore(); cc.restore();
     [-1, 1].forEach((d, i) => { const l = rg.legs[i]; drawLeg(cc, a, S, d * lx, hipY, l.a1, l.a2, l.s * rg.k); });
     cc.save(); lean();
-    const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0, rg.arms[i].fs));
+    const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0, rg.arms[i].fs, back));
     if (!rg.armsFront && !rg.armsOver) arms();
     cc.save(); cc.translate(0, torsoTop); drawTorso(cc, a, S, bw, bh); cc.restore();
     if (rg.armsFront) arms();
