@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny Dash play</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; max-width:100vw; max-height:100vh; aspect-ratio:16/9; width:min(100vw, 177.78vh); height:auto; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The Tiny Dash round, the real game class (src/games/tiny-dash.js) played perfectly without a body (its `auto` mode), with the shell's HUD and move card drawn over it: for the pictures,
+   the per-zone draw-time bench (tools/tiny-dash-bench.mjs --zones) and a look at any second of the 2:00 round.
+
+     tools/tiny-dash-play.html?t=70&players=2      held at second 70 (&shot=1: nothing else on the page)
+     &miss=1                                       the players do nothing (nobody moves: the no-fail round)
+   window.__play: { seek(t), draw(t?), game(), zones } ; window.__bench: { step, seek, draw } for the bench (it steps the game 1/30 at a time, from where seek put it). */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { drawShellHud, } from '../src/games/hud.js';
+import { figureCard } from '../src/games/figure.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { crew } from '../src/ui/crew.js';
+import tinyDash from '../src/games/tiny-dash.js';
+import { ZONES, ROUND } from '../src/games/tiny-dash-route.js';
+
+const q = new URLSearchParams(location.search);
+const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
+const cv = document.getElementById('c');
+let c = cv.getContext('2d');
+const W = 1920, H = 1080;
+let g = null;
+function fresh(){
+  g = tinyDash.create(NP); g.auto = true; g.W = W; g.H = H;
+  if (q.get('miss')) g.auto = false;
+  return g;
+}
+fresh();
+const present = () => true;
+function paint(cx = c){
+  const prev = c; c = cx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  g.draw(c, W, H);
+  const spec = g.hud();
+  drawShellHud(c, W, H, spec, { players: [...Array(NP).keys()], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present, now: 5000 + g.t * 1000, clock: { left: Math.max(0, ROUND - g.t), total: ROUND } });
+  const want = g.card();
+  if (want) figureCard(c, W, H, want, g.t, { age: 2, left: Infinity });
+  c = prev;
+}
+function seek(t){ if (t < g.t) fresh(); g.warp(t); return g.t; }
+window.__play = { seek, draw: (t) => { if (t != null) seek(t); paint(); }, game: () => g, zones: ZONES };
+window.__bench = { step(dt){ g.step(dt, W, H); }, seek(t){ seek(t); }, draw(cx){ paint(cx); } };
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+seek(+q.get('t') || 0);
+paint();
+window.__ready = true;
+document.body.style.background = color('shade.ink');
+</script>
+</body></html>

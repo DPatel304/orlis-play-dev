@@ -55,13 +55,13 @@ const BOARDS = [1.7, 5.1, 8.5, 11.9], TIERS = BOARDS.length;     /* the tops of 
 const PRICE_RAIL = 0.55;                                          /* the cream front of a board hangs this far below its top */
 
 /* the view for a picture size: set by every public draw call (cheap) */
-const V = { W: 0, H: 0, cx: 0, rp: 0, hz: 0 };
+const V = { W: 0, H: 0, cx: 0, rp: 0, hz: 0, lift: 0 };      /* lift: the camera has risen this many RH (the game's ramp and drop: setLift), the horizon stays */
 function view(W, H){ if (V.W === W && V.H === H) return; V.W = W; V.H = H; V.cx = W / 2; V.rp = RH * H; V.hz = FEET * H - CAM * V.rp; }
 const kz = (Z) => D0 / (D0 + Z);
 const sx = (X, k) => V.cx + X * V.rp * k;
-const sy = (Y, k) => V.hz + (CAM - Y) * V.rp * k;
+const sy = (Y, k) => V.hz + (CAM + V.lift - Y) * V.rp * k;
 /* a floor-plane length in depth, as a vertical length on the screen at depth Z (for the flat ellipses on the floor) */
-const depthPx = (len, k) => len * CAM * V.rp * k * k / D0;
+const depthPx = (len, k) => len * (CAM + V.lift) * V.rp * k * k / D0;
 /* a standing thing's foot on the screen and what one RH is there in pixels: { k, x, y, u } */
 const bb = (X, Z) => { const k = kz(Z); return { k, x: sx(X, k), y: sy(0, k), u: V.rp * k }; };
 /* time for the little lives (blinks, the balloon, the mist): the aisle's own clock, set by drawAisle */
@@ -264,7 +264,8 @@ const PANEL = new Batch(), BASE = new Batch(), SHADE = new Batch(), LABEL = new 
 /* a quad on a wall (the plane X): from depth Za to Zb, from height y0 to y1 */
 function wq(B, colour, X, Za, Zb, y0, y1){
   const ka = D0 / (D0 + Za), kb = D0 / (D0 + Zb), rp = V.rp, hz = V.hz, xa = V.cx + X * rp * ka, xb = V.cx + X * rp * kb;
-  B.add(colour, xa, hz + (CAM - y0) * rp * ka, xb, hz + (CAM - y0) * rp * kb, xb, hz + (CAM - y1) * rp * kb, xa, hz + (CAM - y1) * rp * ka);
+  const cm = CAM + V.lift;
+  B.add(colour, xa, hz + (cm - y0) * rp * ka, xb, hz + (cm - y0) * rp * kb, xb, hz + (cm - y1) * rp * kb, xa, hz + (cm - y1) * rp * ka);
 }
 /* a diamond on a wall, centre (Zc, yc), h half its size (a sale sticker) */
 function wd(B, colour, X, Zc, yc, h){
@@ -1141,3 +1142,9 @@ export function drawCoach(c, W, H, pose, words, t = 0, bounce = 1){
   c.fillStyle = ink(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words, bx + bw / 2, by + bh / 2 + K * 0.012);
   c.restore();
 }
+
+
+/* ---------- for the game's other zones (tiny-dash-zones-art.js): the same projection and helpers, and the camera's rise ---------- */
+/* setLift(l): the camera is l RH higher than usual (the ramp climbs, the drop falls); everything drawn after it, by drawAisle or by the helpers below, follows. setLift(0) puts it back. */
+export function setLift(l){ V.lift = l; }
+export const TK = { view, V, kz, sx, sy, col, alp, ink, shadowTone, shadow, flat, edge, rr, between, steps, dice, depthPx, bb, TAU, faceOn };
