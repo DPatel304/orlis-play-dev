@@ -117,12 +117,12 @@ export const warmToy = (name) => { const T = TOYS[name]; return !T || T.live ? t
 
 /* -- the floor world: a teddy, a stacking-ring tower, the dollhouse, a toy box, two big blocks, the toy train (muted: sage-teal, cream, warm wood, dusty blue, peach) -- */
 def('teddy', 10.4, 10.8, 56, (Q) => {
-  const g = Q.g, T = 'zone.curtain';
+  const g = Q.g, T = 'toy.teddy';
   shadow(Q, 0.2, 0, 4.9, 0.7);
   obj(Q, EL(-2.35, -0.95, 1.6, 1.05), T, { hi: false }); obj(Q, EL(2.35, -0.95, 1.6, 1.05), T, { hi: false });
   obj(Q, EL(0, -3.4, 3.1, 3.2), T, { hi: false });
   obj(Q, EL(-3.2, -4.3, 1.0, 1.9, 0.4), T, { hi: false }); obj(Q, EL(3.2, -4.3, 1.0, 1.9, -0.4), T, { hi: false });
-  obj(Q, EL(-2.05, -9.35, 1.05, 1.05), 'zone.rugRoof', { hi: false }); obj(Q, EL(2.05, -9.35, 1.05, 1.05), 'zone.rugRoof', { hi: false });
+  obj(Q, EL(-2.05, -9.35, 1.05, 1.05), 'toy.teddyDeep', { hi: false }); obj(Q, EL(2.05, -9.35, 1.05, 1.05), 'toy.teddyDeep', { hi: false });
   obj(Q, EL(0, -7.3, 2.75, 2.45), T);
   obj(Q, EL(0, -6.6, 1.3, 0.98), 'zone.cream');
   g.fillStyle = c('fur.charcoal'); g.beginPath(); g.ellipse(0, -6.95, 0.5, 0.33, 0, 0, TAU); g.fill();

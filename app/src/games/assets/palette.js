@@ -31,22 +31,16 @@ export const PALETTE = {
   /* the playroom (Tiny Dash's setting, docs/tiny-dash/playroom/): the calm room (warm wood, wall, a patterned rug, the afternoon light) ... */
   room: { wall: '#f1dcb8', wallLight: '#fbebc8', wallShade: '#dcbf94', woodLight: '#e0b074', wood: '#c58f55', woodDark: '#a06f3f', woodDeep: '#7a5230', rug: '#5e9296', rugDeep: '#46777c', rugCream: '#f0e1bf', rugRust: '#c9755a', rugGold: '#dcb665', glow: '#fff0c0', haze: '#f2dfc2', under: '#3a2d44', fairy: '#fff2b8', slat: '#7a5a46', slatDeep: '#4d382f', dust: '#d9cdd8', daylight: '#fff6dc', page: '#f7efdc' },
   /* ... and the toys (friendly and saturated, but never as vivid as a touchable: scenery stays calmer than what you play with) */
-  toy: { red: '#d4685a', blue: '#5b8fd1', yellow: '#dcbf6a', green: '#62ad72', orange: '#d99a62', purple: '#8e6fc4', pink: '#dc7fa8', cream: '#f6ead0', teddy: '#b98558', teddyDeep: '#9a6a44', steel: '#a9aec4' },
-  /* the flat look of Tiny Dash (decisions 0038 to 0041; docs/tiny-dash.md has the colour plan of every zone). Each zone has two or three calm hues, neutrals, and ONE obstacle accent that only the thing to
-     deal with wears (a ball, a tower, a fringe, a gap). Scenery is muted and sits on a calm mid-value floor; the accents are deep or pale tones that are far from every player colour (fav) and every
-     touchable (test/tiny-dash-route.test.mjs keeps the distance: at least 40 delta E); catchables use the touch colours and nothing else does.
-       floor world (start, rug race, train bridge, final dash, toy-box finish): sage-teal rug, cream, warm wood, dusty blue and terracotta curtains; accent: deep cocoa
-       block city: slate blue, lilac and wood on a pale sky; accent: deep maroon
-       under the bed: blue-violet dark with a warm doorway; accent: ivory (the blanket's hem, the slat, the sock)
-       books (climb, shelf, slide): sage, dusty blue, sand and rose books; accent: deep indigo (the gaps and the mobile)
-       train ride: the floor world's warm room, panning past in flat layers */
-  zone: {
-    rugWall: '#efe4cf', rugWallLow: '#e4d4b8', rugSky: '#bfd6df', rugBoard: '#b58b5d', rugWoodFar: '#ddc39c', rugWood: '#c49a6c', rugRoof: '#a87c52', rugTeal: '#4a8184', rugBand: '#548d90', rugTealLight: '#8fbfbc',
-    cream: '#efe3c8', rugLight: '#f6ead0', rugGold: '#dcc07a', rugSlate: '#7d93b8', curtain: '#d9a57e', accentRug: '#5a3527',
-    citySky: '#c9dde7', cityCream: '#efe6d2', cityFar: '#d0d3e6', cityBlue: '#6f93bf', cityLilac: '#9a88c4', cityWood: '#d1a872', accentCity: '#6e2038',
-    bedDark: '#221b45', bedFrame: '#352c6a', bedSlat: '#43397d', bedWall: '#2b2358', bedFloor: '#4a4084', bedFloorFar: '#6a5c9c', bedGlow: '#fff0c8', bedSpill: '#f3d49a', bedDust: '#9a90bd', accentBed: '#efe6cf',
-    bookSage: '#8fae94', bookBlue: '#7f99bd', bookSand: '#d9bf8f', bookRose: '#cf9f9c', accentShelf: '#2e2a63'
-  }
+  toy: { red: '#ff4b4b', blue: '#3b82f6', yellow: '#ffd23f', green: '#3ccf6e', orange: '#ff9a3c', purple: '#9b6bff', pink: '#ff6fae', cream: '#fffaf0', teddy: '#d9945a', teddyDeep: '#b8743e', steel: '#c9d3e6' },
+  /* the flat look of Tiny Dash in the bright, clean palette (decision 0069, "Nintendo": the brightness of Pop Party; docs/tiny-dash.md). Each zone has two or three clear hues on light,
+     clean grounds, and ONE obstacle accent that only the thing to deal with wears; the accents are far from every player colour (fav) and every touchable (at least 40 delta E,
+     test/tiny-dash-colours.test.mjs), the floors stay lighter and less vivid than the runners, and catchables use the touch colours alone.
+       floor world (start, rug race, train bridge, final dash, toy-box finish): sky-blue walls, a light mint rug, soft wood, red curtains and roofs; accent: deep navy
+       block city: bold blue and yellow blocks on a pale sky; accent: deep navy
+       under the bed: a royal-blue dark with a warm doorway; accent: white (the blanket's hem, the slat, the sock)
+       books (climb, shelf, slide): light mint, sky, lemon and rose books; accent: deep navy (the gaps and the mobile)
+       train ride: the floor world's bright room, panning past in flat layers */
+  zone: { rugWall: '#d6efff', rugWallLow: '#bfe4fb', rugSky: '#8fd3ff', rugBoard: '#e8a24e', rugWoodFar: '#f6dcb0', rugWood: '#efd2a8', rugRoof: '#e0533f', rugTeal: '#b9ecc8', rugBand: '#b8edc8', rugTealLight: '#d7f7e1', cream: '#fffaf0', rugLight: '#ffffff', rugGold: '#ffd23f', rugSlate: '#5a8dee', curtain: '#ff6b5b', accentRug: '#1e2457', citySky: '#bfe9ff', cityCream: '#fffaf0', cityFar: '#d6ecff', cityBlue: '#3d8bff', cityLilac: '#ffcf3f', cityWood: '#efd2a8', accentCity: '#1e2457', bedDark: '#1b2a6b', bedFrame: '#28409a', bedSlat: '#3352b8', bedWall: '#21368a', bedFloor: '#3a5cc7', bedFloorFar: '#5b7fe0', bedGlow: '#fff6c8', bedSpill: '#ffe08a', bedDust: '#a9bff2', accentBed: '#ffffff', bookSage: '#c4f2d4', bookBlue: '#c9e4ff', bookSand: '#fff1b8', bookRose: '#ffd6d6', accentShelf: '#1e2457' }
 };
 
 /* Which groups make up each world (a world picks its sky and colours from these). */

@@ -92,3 +92,4 @@ Date: YYYY-MM-DD
 | 0066 | No box to buy: Orlis runs on the family's Windows PC (HDMI or in-home streaming to the TV); one webcam always works (free); two identical webcams + coloured silicone bands recommended; every add-on optional and found automatically; Orlis sells its own bands, recommends the rest; a camera bar only later (supersedes 0003) | Accepted |
 | 0067 | Keep the software stack (Tauri/WebView2, JavaScript games, MediaPipe in the app, Node + SQLite, sealed packages); drawing fixed in our code; a native tracking helper only if the home trial shows two webcams struggle | Accepted |
 | 0068 | The beta installer is not code-signed; the welcome email shows testers past the Windows warning (update signing key unchanged) | Accepted |
+| 0069 | Colours are bright and clean ("Nintendo"), as bright as Pop Party; no dusty, beige scenery; runners boldest, one obstacle accent far from player and catchable colours (Tiny Dash first) | Accepted |
