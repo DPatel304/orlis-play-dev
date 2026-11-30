@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playroom look</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; }
+  body{ display:flex; align-items:center; justify-content:center; font:600 14px Outfit, sans-serif; }
+  canvas{ display:block; max-width:100vw; max-height:100vh; aspect-ratio:16/9; width:min(100vw, 177.78vh); height:auto; }
+  #bar{ position:fixed; left:12px; top:10px; display:flex; gap:8px; z-index:2; }
+  #bar a{ padding:6px 12px; border-radius:99px; text-decoration:none; background:var(--paper); color:var(--ink); }
+  #bar a.on{ background:var(--ink); color:var(--paper); }
+  body.shot #bar{ display:none; }
+</style></head>
+<body>
+<div id="bar"></div>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The playroom look options for Tiny Dash: three styles of two scenes, drawn with the real scene code (src/games/playroom-art.js). For the owner to look at; no game wiring.
+
+     tools/playroom-look.html?style=A|B|C&scene=rug|train       a moving scene (default A, rug)
+     &t=2.5                                                     held at that second (the stills use this)
+     &players=2|4                                               how many runners (default 2)
+     &shot=1                                                    no buttons
+   Playwright: window.__pr.draw(style, scene, t, players) paints that moment; window.__bench = { step, draw } is the same scene for tools/playroom-bench.mjs. */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { normalizeLook } from '../src/ui/look.js';
+import { GENERIC } from '../src/ui/crew.js';
+import { drawShellHud } from '../src/games/hud.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { drawCoach } from '../src/games/tiny-dash-art.js';
+import { makePlayroom, STYLE_IDS, STYLE_NAMES } from '../src/games/playroom-art.js';
+
+const q = new URLSearchParams(location.search);
+document.body.style.background = color('shade.ink');
+document.body.style.setProperty('--paper', color('shade.paper')); document.body.style.setProperty('--ink', color('shade.ink'));
+if (q.get('shot')) document.body.classList.add('shot');
+const cv = document.getElementById('c');
+let c = cv.getContext('2d');
+const W = 1920, H = 1080;
+const LOOKS = [0, 1, 2, 3].map(i => normalizeLook(GENERIC[i]));
+const rooms = {};
+const roomOf = (style, scene) => rooms[style + scene] || (rooms[style + scene] = makePlayroom(style, scene));
+
+/* one frame: the scene, then the HUD and Cubo's move card (the shell's own, unchanged) */
+function frame(style, scene, t, n, ctx = c){
+  const room = roomOf(style, scene);
+  room.draw(ctx, W, H, t, { looks: LOOKS.slice(0, n), n, pose: scene === 'train' ? 'stand' : 'run', ballZ: q.get('ballz') != null ? +q.get('ballz') : undefined });
+  if (window.__probe) window.__probe('scene');
+  const cc = c; c = ctx;
+  drawCoach(c, W, H, scene === 'train' ? 'run' : 'jump', scene === 'train' ? 'Rest and ride!' : 'Jump!', t);
+  drawShellHud(c, W, H, { score: [...Array(n).keys()].map(i => 6 + 4 * (n - i)) }, { players: [...Array(n).keys()], colors: PLAYER_COLORS, lookOf: (i) => LOOKS[i], present: () => true, now: 5000, clock: { left: 98, total: 150 } });
+  c = cc;
+}
+function draw(style, scene, t, n){ c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); frame(style, scene, t, n); }
+window.__pr = { draw, STYLE_IDS, STYLE_NAMES };
+
+const style = STYLE_IDS.includes(q.get('style')) ? q.get('style') : 'A';
+const scene = q.get('scene') === 'train' ? 'train' : 'rug';
+const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
+/* the draw-time bench: a steady 30 a second; the canvas is the bench's own */
+let bt = 2;
+window.__bench = { step(dt){ bt += dt; }, seek(t){ bt = t; }, setup(s, sc, n){ window.__bs = [s, sc, n]; }, draw(cx){ const [s, sc, n] = window.__bs || [style, scene, NP]; c.setTransform(1, 0, 0, 1, 0, 0); frame(s, sc, bt, n, cx); } };
+
+const bar = document.getElementById('bar');
+for (const s of STYLE_IDS) for (const sc of ['rug', 'train']){ const a = document.createElement('a'); a.href = `?style=${s}&scene=${sc}`; a.textContent = `${s} ${sc} (${STYLE_NAMES[s]})`; if (s === style && sc === scene) a.className = 'on'; bar.append(a); }
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+const held = q.get('t');
+draw(style, scene, held != null ? +held : 2, NP);
+window.__ready = true;
+if (held == null && !q.get('shot')){
+  let last = performance.now(), t = 2;
+  const tick = (now) => { t += Math.min(0.05, (now - last) / 1000); last = now; draw(style, scene, t, NP); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+</script>
+</body></html>
