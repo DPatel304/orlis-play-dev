@@ -105,7 +105,7 @@ class TinyDash {
     const n = this.players;
     for (const po of WARM_POSES[id] || []) for (let j = 0; j < (po === 'stomp' ? 12 : 4); j++) for (let i = 0; i < n; i++){ const t = po === 'stomp' ? (j + 0.5) / 12 : (j + 0.5) / 5; this.warmQ.push((c) => body(c, -6000, 1080, WORLD.RH * 1080 / 0.875, crew.lookOf(i), t, po, { back: true })); }
     if (id === 'train') for (let i = 0; i < n; i++) for (let j = -3; j <= 3; j++) this.warmQ.push((c) => A.tumbler(c, A.camera(1920, 1080, { hz: 0.45, feet: 0.83, up: 0.6, dx: Z.dxFor(n, 1920) }), -12, 0, 0.6, j * 0.1, crew.lookOf(i), 0.3, { pose: 'stand', pivot: 0, qrot: 0.1 }));
-    if (id === 'dash') for (let i = 0; i < n; i++){                                   /* the finish's runners: each pose once at the runners' own size (see _leap) */
+    if (id === 'finish') for (let i = 0; i < n; i++){                                 /* (made ready in the dash, not before: the cache is full, and the train's tilted riders must not be pushed out) the finish's runners: each pose once at the runners' own size (see _leap) */
       const P0 = A.camera(1920, 1080, {}), look = crew.lookOf(i);
       for (let j = 0; j < LEAP_PHASES; j++) this.warmQ.push((c) => A.tumbler(c, P0, -12, 6, 1, 0, look, j / LEAP_PHASES, { pose: 'stomp', pivot: 0 }));
       for (let j = 0; j < 4; j++) for (const po of ['hop', 'cheer']) this.warmQ.push((c) => A.tumbler(c, P0, -12, 6, 1, 0, look, (j + 0.5) / 5, { pose: po, pivot: 0 }));
