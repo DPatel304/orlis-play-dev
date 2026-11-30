@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny Dash playroom, flat look</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; max-width:100vw; max-height:100vh; aspect-ratio:16/9; width:min(100vw, 177.78vh); height:auto; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Three zones of the Tiny Dash playroom in the FLAT look (src/games/playroom-flat.js), with the real runners, the shell's HUD pills and clock and Cubo's move card, from the real game class played by its `auto`
+   player (the same as tools/tiny-dash-play.html). A mockup for the owner to compare with the painted look; nothing in the game changes.
+
+     tools/playroom-flat.html?zone=rug          rug race at a jump moment (ball)          zone = rug | city | bed
+     tools/playroom-flat.html?zone=city         block city at a lean moment (towers)
+     tools/playroom-flat.html?zone=bed          under the bed at a duck moment (fringe)
+     &look=now                                  the painted look instead (the real game's own draw), for the draw-time comparison
+     &players=4  &t=SECOND                      how many runners; any second of the 2:00 round (the three zones are 6-24, 28-44, 44-56)
+   window.__bench: { step, seek, draw } for tools/playroom-flat-bench.mjs; window.__play: { seek, draw, game } */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
+import { figureCard } from '../src/games/figure.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { crew } from '../src/ui/crew.js';
+import tinyDash from '../src/games/tiny-dash.js';
+import { ROUND } from '../src/games/tiny-dash-route.js';
+import * as FL from '../src/games/playroom-flat.js';
+
+const q = new URLSearchParams(location.search);
+const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
+const SHOT = { rug: 9.3, city: 31.2, bed: 46.1 };                 /* the same seconds as the painted stills (docs/tiny-dash/playroom/round/02, 04, 06) */
+const LOOK = q.get('look') === 'now' ? 'now' : 'flat';
+const cv = document.getElementById('c');
+let c = cv.getContext('2d');
+const W = 1920, H = 1080;
+let g = null;
+function fresh(){ g = tinyDash.create(NP); g.auto = true; g.W = W; g.H = H; return g; }
+fresh();
+const present = () => true;
+shellHud.introText = '(skipped)';
+let warmed = '';
+function flatWarm(cx){ const kind = FL.kindOf(g.zone.id); if (!kind || warmed === kind) return; warmed = kind; for (const f of FL.warmFlat(kind, W, H, NP)) f(cx); }
+/* the world of the flat look, the moments, the real runners; then what the game puts over everything */
+function drawFlat(cx){
+  const kind = FL.kindOf(g.zone.id);
+  if (!kind){ g.draw(cx, W, H); return; }
+  g.W = W; g.H = H; flatWarm(cx);
+  cx.save();
+  const st = FL.stageFlat(cx, W, H, kind, g._S()), P = st.P;
+  FL.momentsFlat(st, cx, P, g, kind);
+  for (let i = 0; i < NP; i++) st.push(0, () => g._drawRunner(cx, P, i));
+  st.run(cx);
+  cx.restore();
+  g.j.draw(cx, H); g.avatars.drawMitts(cx, W, H, NP);
+}
+function paint(cx = c){
+  const prev = c; c = cx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  if (LOOK === 'now') g.draw(c, W, H); else drawFlat(c);
+  const spec = g.hud();
+  drawShellHud(c, W, H, spec, { players: [...Array(NP).keys()], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present, now: 5000 + g.t * 1000, clock: { left: Math.max(0, ROUND - g.t), total: ROUND } });
+  const want = g.card();
+  if (want) figureCard(c, W, H, want, g.t, { age: 2, left: Infinity });
+  c = prev;
+}
+function seek(t, warm = true){ if (t < g.t){ fresh(); warmed = ''; } g.warp(t); if (warm && !g.warmedAll){ g.warmedAll = true; g.warmAll(c); } return g.t; }
+window.__play = { seek, draw: (t) => { if (t != null) seek(t); paint(); }, game: () => g, look: LOOK };
+window.__bench = { step(dt){ g.step(dt, W, H); }, seek(t){ seek(t); }, draw(cx){ paint(cx); } };
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+seek(+q.get('t') || SHOT[q.get('zone')] || SHOT.rug);
+paint();
+window.__ready = true;
+document.body.style.background = color('shade.ink');
+</script>
+</body></html>

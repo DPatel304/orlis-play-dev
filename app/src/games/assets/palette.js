@@ -31,7 +31,14 @@ export const PALETTE = {
   /* the playroom (Tiny Dash's setting, docs/tiny-dash/playroom/): the calm room (warm wood, wall, a patterned rug, the afternoon light) ... */
   room: { wall: '#f1dcb8', wallLight: '#fbebc8', wallShade: '#dcbf94', woodLight: '#e0b074', wood: '#c58f55', woodDark: '#a06f3f', woodDeep: '#7a5230', rug: '#5e9296', rugDeep: '#46777c', rugCream: '#f0e1bf', rugRust: '#c9755a', rugGold: '#dcb665', glow: '#fff0c0', haze: '#f2dfc2', under: '#3a2d44', fairy: '#fff2b8', slat: '#7a5a46', slatDeep: '#4d382f', dust: '#d9cdd8', daylight: '#fff6dc', page: '#f7efdc' },
   /* ... and the toys (friendly and saturated, but never as vivid as a touchable: scenery stays calmer than what you play with) */
-  toy: { red: '#d4685a', blue: '#5b8fd1', yellow: '#dcbf6a', green: '#62ad72', orange: '#d99a62', purple: '#8e6fc4', pink: '#dc7fa8', cream: '#f6ead0', teddy: '#b98558', teddyDeep: '#9a6a44', steel: '#a9aec4' }
+  toy: { red: '#d4685a', blue: '#5b8fd1', yellow: '#dcbf6a', green: '#62ad72', orange: '#d99a62', purple: '#8e6fc4', pink: '#dc7fa8', cream: '#f6ead0', teddy: '#b98558', teddyDeep: '#9a6a44', steel: '#a9aec4' },
+  /* the flat zones (docs/tiny-dash/playroom/flat/, playroom-flat.js): each zone has 2-3 calm hues, neutrals, and ONE accent colour that only the thing to deal with (a ball, a tower, a fringe) wears.
+     Scenery is muted; catchables use the touch colours and nothing else does. Rug race: teal rug, cream, warm wood; block city: slate blue, lilac, wood on pale sky; under the bed: blue-violet with a warm doorway. */
+  zone: {
+    rugWall: '#efe4cf', rugWallLow: '#e4d4b8', rugSky: '#bfd6df', rugBoard: '#b58b5d', rugWoodFar: '#ddc39c', rugWood: '#c49a6c', rugRoof: '#a87c52', rugTeal: '#366569', rugBand: '#437378', rugTealLight: '#7fb1b0', cream: '#efe3c8', rugLight: '#f6ead0', accentRug: '#ec6e5c',
+    citySky: '#c9dde7', cityCream: '#efe6d2', cityFar: '#d0d3e6', cityBlue: '#6f93bf', cityLilac: '#9a88c4', cityWood: '#d1a872', accentCity: '#e2587f',
+    bedDark: '#221b45', bedFrame: '#352c6a', bedSlat: '#43397d', bedWall: '#2b2358', bedFloor: '#4a4084', bedFloorFar: '#6a5c9c', bedGlow: '#fff0c8', bedSpill: '#f3d49a', bedDust: '#9a90bd', accentBed: '#f0745f'
+  }
 };
 
 /* Which groups make up each world (a world picks its sky and colours from these). */
