@@ -419,7 +419,8 @@ function paintRug(g, st, P){
   const Cc = st.id === 'C', A = st.id === 'A', rd = c('room.rugDeep'), rg = c('room.rug'), cr = c('room.rugCream'), ru = c('room.rugRust'), go = c('room.rugGold'), edge = (x0, x1) => floorQuad(P, x0, x1, RUG_START, RUG_END);
   /* a soft shadow under the rug's edge, then the rug: border bands, then the field */
   g.fillStyle = ha(c('shade.shadow'), Cc ? 0.2 : 0.3); g.beginPath(); addPoly(g, floorQuad(P, -RUG_X - 0.25, RUG_X + 0.45, RUG_START, RUG_END + 0.4)); g.fill();
-  const bands = [[RUG_X, cr], [RUG_X - 0.55, ru], [RUG_X - 1.05, cr], [RUG_X - 1.3, rg], [RUG_X - 2.0, rd]];
+  /* calm (owner, 2026-11-30: the old rug was far too busy): a cream edge, one thin rust line, then a plain field */
+  const bands = [[RUG_X, cr], [RUG_X - 0.4, ru], [RUG_X - 0.55, rg]];
   for (const [r, hex] of bands){ g.fillStyle = hex; g.beginPath(); addPoly(g, floorQuad(P, -r, r, RUG_START, RUG_END - (RUG_X - r) * 0.0)); g.fill(); }
   /* the thick front end: a little rug thickness at the far end */
   if (!Cc){ const gr = g.createLinearGradient(0, syP(P, 0, P.k(RUG_START)), 0, syP(P, 0, P.k(RUG_END))); gr.addColorStop(0, ha(c('earth.snow'), 0)); gr.addColorStop(0.7, ha(c('earth.snow'), 0)); gr.addColorStop(1, ha(c('earth.snow'), 0.1)); }
@@ -444,37 +445,14 @@ function roomPic(st, scene, W, H){
 /* ---------- live pieces ---------- */
 const ROW = 6;                     /* the rug's pattern repeats every 6 RH */
 function rugPattern(c2, P, st, z){
-  const Cc = st.id === 'C', go = c('room.rugGold'), cr = c('room.rugCream'), ru = c('room.rugRust'), rd = c('room.rugDeep'), tl = c('room.rug');
-  const bands = [[-1.5, 16, 1], [16, 32, 0.78], [32, RUG_END - 3, 0.5]];
-  const phase = ((z % ROW) + ROW) % ROW;
-  for (const [a, b, al] of bands){
-    const j0 = Math.floor((a + phase) / ROW), j1 = Math.ceil((b + phase) / ROW);
-    c2.globalAlpha = al;
-    const sets = [[cr, 2.7, 2.6], [ru, 2.15, 2.05], [tl, 1.6, 1.5], [go, 0.85, 0.8]];
-    for (const [hex, rx, rz] of sets){
-      c2.fillStyle = hex; c2.beginPath();
-      for (let j = j0; j <= j1; j++){
-        const Zc = j * ROW - phase + 0; if (Zc + rz < a || Zc - rz > b) continue;
-        const k0 = P.k(Math.max(-3, Zc - rz)), k1 = P.k(Math.max(-3, Zc)), k2 = P.k(Math.max(-3, Zc + rz)), y0 = syP(P, 0, k0), y1 = syP(P, 0, k1), y2 = syP(P, 0, k2);
-        c2.moveTo(sxP(P, 0, k1) - rx * P.rp * k1, y1); c2.lineTo(sxP(P, 0, k0), y0); c2.lineTo(sxP(P, 0, k1) + rx * P.rp * k1, y1); c2.lineTo(sxP(P, 0, k2), y2); c2.closePath();
-      }
-      c2.fill();
-    }
-    /* small side flowers and a row of dots between the big diamonds */
-    c2.fillStyle = ru; c2.beginPath();
-    for (let j = j0; j <= j1; j++){
-      const Zc = j * ROW - phase; if (Zc < a || Zc > b) continue;
-      for (const X of [-3.05, 3.05]){ const k = P.k(Math.max(-3, Zc)), r = 0.5 * P.rp * k, x = sxP(P, X, k), y = syP(P, 0, k); c2.moveTo(x - r, y); c2.lineTo(x, y - r * 0.5); c2.lineTo(x + r, y); c2.lineTo(x, y + r * 0.5); c2.closePath(); }
-    }
-    c2.fill(); c2.fillStyle = go; c2.beginPath();
-    for (let j = j0; j <= j1; j++){
-      const Zc = j * ROW - phase + ROW / 2; if (Zc < a || Zc > b) continue;
-      const k = P.k(Math.max(-3, Zc)), y = syP(P, 0, k), r = 0.2 * P.rp * k;
-      for (let X = -3.0; X <= 3.1; X += 1.5){ const x = sxP(P, X, k); c2.moveTo(x + r, y); c2.ellipse(x, y, r, r * 0.45, 0, 0, TAU); }
-    }
-    c2.fill();
+  /* calm: only faint cream stripes across the rug, one every ROW, so the floor still shows speed - no diamonds, flowers or dots */
+  const cr = c('room.rugCream'), phase = ((z % ROW) + ROW) % ROW, W2 = RUG_X - 0.7, D = 0.35;
+  c2.fillStyle = cr; c2.globalAlpha = st.id === 'C' ? 0.22 : 0.16; c2.beginPath();
+  for (let j = Math.floor((-1.5 + phase) / ROW); j <= Math.ceil((RUG_END - 3 + phase) / ROW); j++){
+    const Zc = j * ROW - phase; if (Zc + D < -1.5 || Zc > RUG_END - 3) continue;
+    addPoly(c2, floorQuad(P, -W2, W2, Math.max(-3, Zc), Math.max(-3, Zc + D)));
   }
-  c2.globalAlpha = 1; void rd;
+  c2.fill(); c2.globalAlpha = 1;
 }
 /* the toy train's track across the rug at depth Zt: bed, sleepers, two rails */
 function track(c2, P, st, Zt, x0 = -26, x1 = 26){
