@@ -183,3 +183,15 @@ export function skipJoinCard(rt, again, tracked) {
   rt.setTracked(tracked());
   return !!rt.go();
 }
+
+/* The join card stays up while people walk into view (the camera needs a moment, and with the line-up off nothing delays the card), so a camera
+   player who appears after it opened still gets a seat: the tracked seats grow to match who is here. They never shrink (a hand that flickers out
+   of view would renumber the phones' seats); the card is only up until Start. True when the seats changed. */
+export function growTrackedSeats(rt, seatsNow) {
+  if (!rt) return false;
+  const had = rt.session.seats.filter(s => s.kind === 'tracked').length;
+  const now = seatsNow();
+  if (now.length <= had) return false;
+  rt.setTracked(now);
+  return true;
+}

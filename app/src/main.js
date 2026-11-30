@@ -37,7 +37,7 @@ import { crew } from './ui/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
 import { MAKING } from './ui/avatar-maker.js';
 import { countText } from './ui/units.js';
-import { usesPads, createPads, padHub, peopleFrom, skipJoinCard } from './session/pads.js';
+import { usesPads, createPads, padHub, peopleFrom, skipJoinCard, growTrackedSeats } from './session/pads.js';
 import { joinCard } from './ui/join-card.js';
 import { framingCheck } from './ui/framing-check.js';
 import { screenLight } from './ui/screenlight.js';
@@ -563,6 +563,7 @@ function tick(now){
   c.fillStyle = mode === 'play' || mode === 'outro' || mode === 'results' || mode === 'starting' || mode === 'framing' ? '#0d0b1a' : PAPER;
   c.fillRect(0, 0, W, H);
 
+  if (mode === 'join') growTrackedSeats(padsRt, trackedSeats);
   if (mode === 'play' && inst && !paused && !lost && !padWait){
     crewTick(dt);
     if (introLeft > 0){

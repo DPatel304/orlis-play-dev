@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createPads, usesPads, padHub, padPageUrl, peopleFrom, colourFor, waitingText, skipJoinCard, pauseWatch, STATE_GAP_MS, WIFI_HINT_AFTER, currentPads } from '../src/session/pads.js';
+import { createPads, usesPads, padHub, padPageUrl, peopleFrom, colourFor, waitingText, skipJoinCard, growTrackedSeats, pauseWatch, STATE_GAP_MS, WIFI_HINT_AFTER, currentPads } from '../src/session/pads.js';
 import { createTrust } from '../src/session/trust.js';
 import { whenText, phoneRows } from '../src/ui/trusted-phones.js';
 import { personOf } from '../src/ui/pad-faces.js';
@@ -261,9 +261,22 @@ test('play again with the phones still in starts at once; a fresh start, or a ph
   assert.equal(skipJoinCard(r.rt, true, tracked), false, 'the needed phone dropped meanwhile: the card, to wait for it');
   assert.equal(skipJoinCard(null, true, tracked), false);
 });
-test('the shell: play again reuses the phones and skips the join card, a fresh start does not', () => {
+test('the join card grows the camera seats as people walk into view, never shrinks them, and the phones are numbered after them', () => {
+  const r = rig(LAB); const cam = (n) => Array.from({ length: n }, (_, i) => ({ who: 'cam' + i, name: `Player ${i + 1}` }));
+  let here = 1; const now = () => cam(here);
+  r.rt.setTracked(now());                                         /* the card opens with only one in view (no line-up to give the camera a moment) */
+  r.joinPhone('c1', 'sam');
+  const tr = () => r.rt.session.seats.filter(s => s.kind === 'tracked').length;
+  assert.equal(growTrackedSeats(r.rt, now), false); assert.equal(tr(), 1);
+  here = 2; assert.equal(growTrackedSeats(r.rt, now), true, 'a second player steps in'); assert.equal(tr(), 2);
+  assert.equal(r.rt.session.seats.find(s => s.kind === 'pad').n, 2, 'the phone is numbered after both camera players');
+  here = 1; assert.equal(growTrackedSeats(r.rt, now), false, 'one flickering out of view keeps their seat'); assert.equal(tr(), 2);
+  assert.equal(growTrackedSeats(null, now), false);
+});
+test('the shell: the join card keeps the camera seats up to date; play again reuses the phones and skips the join card, a fresh start does not', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes('padsAgain = true'), 'a reused session is a play again');
   assert.ok(main.includes('skipJoinCard(padsRt, padsAgain, trackedSeats)'), 'afterLineUp asks before showing the card');
   assert.ok(main.includes('padsAgain = false;'), 'a new session starts fresh');
+  assert.ok(main.includes("mode === 'join') growTrackedSeats(padsRt, trackedSeats)"), 'the join card follows who is in view');
 });
