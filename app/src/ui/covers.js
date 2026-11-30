@@ -14,10 +14,7 @@ import { bearHead } from '../games/sleepy-bear.js';
 import { whale, background, hotAir } from '../games/sky-painter.js';
 import { leaf, AUTUMN } from '../games/leaf-pile.js';
 import { drawBlock } from '../games/stack-it-high.js';
-import { drawAisle, drawRunner, drawOrange, drawGrapes } from '../games/tiny-dash-art.js';
-import { ROUTE_AISLE } from '../games/tiny-dash-route.js';
-import { GENERIC } from './crew.js';
-import { normalizeLook } from './look.js';
+import tinyDash from '../games/tiny-dash.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 /* a seeded random sequence (for scatters that shouldn't line up) */
@@ -52,12 +49,10 @@ const ART = {
     hotAir(c, W * 0.14, H * 0.3, H / 1500, false);
     whale(c, W * 0.6, H * 0.5, H / 560, false, 0.6);
   },
-  /* Tiny Dash: three tiny runners dashing down a giant aisle, an orange rolling at them, grapes falling (the game's own scene) */
+  /* Tiny Dash: three tiny runners dashing over the rug of a giant playroom, balls rolling at them, sweets falling (the game's own scene, 9.4 seconds into a round played perfectly) */
   'tiny-dash': (c, W, H) => {
-    drawAisle(c, W, H, 52, ROUTE_AISLE, null, 5.8);
-    drawGrapes(c, W, H, 0.5, 6.5, 2.6, 0.2);
-    drawOrange(c, W, H, -0.5, 8.5, 0.6);
-    [[-0.78, 0], [0, 1], [0.78, 2]].forEach(([lane, i]) => drawRunner(c, W, H, lane * 0.55, 0, normalizeLook(GENERIC[i]), 0.3 + i * 0.11, { pose: 'run' }));
+    const g = tinyDash.create(3); g.auto = true; g.warp(9.4);
+    const s = H / 1080; c.save(); c.translate((W - 1920 * s) / 2, 0); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

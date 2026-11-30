@@ -25,6 +25,7 @@ import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { crew } from '../src/ui/crew.js';
 import tinyDash from '../src/games/tiny-dash.js';
 import { ZONES, ROUND } from '../src/games/tiny-dash-route.js';
+import * as drawCache from '../src/ui/draw-cache.js';
 
 const q = new URLSearchParams(location.search);
 const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
@@ -50,7 +51,8 @@ function paint(cx = c){
   if (want) figureCard(c, W, H, want, g.t, { age: 2, left: Infinity });
   c = prev;
 }
-function seek(t){ if (t < g.t) fresh(); g.warp(t); return g.t; }
+function seek(t, warm = true){ if (t < g.t) fresh(); g.warp(t); if (warm && !g.warmedAll){ g.warmedAll = true; g.warmAll(c); } return g.t; }
+window.__dc = drawCache;                         /* (the sprite cache: spriteStats(), spriteList(): what is taking the memory) */
 window.__play = { seek, draw: (t) => { if (t != null) seek(t); paint(); }, game: () => g, zones: ZONES };
 window.__bench = { step(dt){ g.step(dt, W, H); }, seek(t){ seek(t); }, draw(cx){ paint(cx); } };
 await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});

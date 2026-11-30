@@ -36,7 +36,7 @@ export const BLURB = {
   'save-the-harvest': 'Pick the fruit before the cheeky raven gets it!',
   'peekaboo': 'One hides with the PlayPad, the rest hunt with a lantern!',
   'cubions-long-way-home': 'A funny story about a little cube learning to move.',
-  'tiny-dash': 'Run, jump and duck through a giant store, all the way to the sunny doors!'
+  'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
