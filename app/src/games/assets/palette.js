@@ -32,12 +32,20 @@ export const PALETTE = {
   room: { wall: '#f1dcb8', wallLight: '#fbebc8', wallShade: '#dcbf94', woodLight: '#e0b074', wood: '#c58f55', woodDark: '#a06f3f', woodDeep: '#7a5230', rug: '#5e9296', rugDeep: '#46777c', rugCream: '#f0e1bf', rugRust: '#c9755a', rugGold: '#dcb665', glow: '#fff0c0', haze: '#f2dfc2', under: '#3a2d44', fairy: '#fff2b8', slat: '#7a5a46', slatDeep: '#4d382f', dust: '#d9cdd8', daylight: '#fff6dc', page: '#f7efdc' },
   /* ... and the toys (friendly and saturated, but never as vivid as a touchable: scenery stays calmer than what you play with) */
   toy: { red: '#d4685a', blue: '#5b8fd1', yellow: '#dcbf6a', green: '#62ad72', orange: '#d99a62', purple: '#8e6fc4', pink: '#dc7fa8', cream: '#f6ead0', teddy: '#b98558', teddyDeep: '#9a6a44', steel: '#a9aec4' },
-  /* the flat zones (docs/tiny-dash/playroom/flat/, playroom-flat.js): each zone has 2-3 calm hues, neutrals, and ONE accent colour that only the thing to deal with (a ball, a tower, a fringe) wears.
-     Scenery is muted; catchables use the touch colours and nothing else does. Rug race: teal rug, cream, warm wood; block city: slate blue, lilac, wood on pale sky; under the bed: blue-violet with a warm doorway. */
+  /* the flat look of Tiny Dash (decisions 0038 to 0041; docs/tiny-dash.md has the colour plan of every zone). Each zone has two or three calm hues, neutrals, and ONE obstacle accent that only the thing to
+     deal with wears (a ball, a tower, a fringe, a gap). Scenery is muted and sits on a calm mid-value floor; the accents are deep or pale tones that are far from every player colour (fav) and every
+     touchable (test/tiny-dash-route.test.mjs keeps the distance: at least 40 delta E); catchables use the touch colours and nothing else does.
+       floor world (start, rug race, train bridge, final dash, toy-box finish): sage-teal rug, cream, warm wood, dusty blue and terracotta curtains; accent: deep cocoa
+       block city: slate blue, lilac and wood on a pale sky; accent: deep maroon
+       under the bed: blue-violet dark with a warm doorway; accent: ivory (the blanket's hem, the slat, the sock)
+       books (climb, shelf, slide): sage, dusty blue, sand and rose books; accent: deep indigo (the gaps and the mobile)
+       train ride: the floor world's warm room, panning past in flat layers */
   zone: {
-    rugWall: '#efe4cf', rugWallLow: '#e4d4b8', rugSky: '#bfd6df', rugBoard: '#b58b5d', rugWoodFar: '#ddc39c', rugWood: '#c49a6c', rugRoof: '#a87c52', rugTeal: '#366569', rugBand: '#437378', rugTealLight: '#7fb1b0', cream: '#efe3c8', rugLight: '#f6ead0', accentRug: '#ec6e5c',
-    citySky: '#c9dde7', cityCream: '#efe6d2', cityFar: '#d0d3e6', cityBlue: '#6f93bf', cityLilac: '#9a88c4', cityWood: '#d1a872', accentCity: '#e2587f',
-    bedDark: '#221b45', bedFrame: '#352c6a', bedSlat: '#43397d', bedWall: '#2b2358', bedFloor: '#4a4084', bedFloorFar: '#6a5c9c', bedGlow: '#fff0c8', bedSpill: '#f3d49a', bedDust: '#9a90bd', accentBed: '#f0745f'
+    rugWall: '#efe4cf', rugWallLow: '#e4d4b8', rugSky: '#bfd6df', rugBoard: '#b58b5d', rugWoodFar: '#ddc39c', rugWood: '#c49a6c', rugRoof: '#a87c52', rugTeal: '#4a8184', rugBand: '#548d90', rugTealLight: '#8fbfbc',
+    cream: '#efe3c8', rugLight: '#f6ead0', rugGold: '#dcc07a', rugSlate: '#7d93b8', curtain: '#d9a57e', accentRug: '#5a3527',
+    citySky: '#c9dde7', cityCream: '#efe6d2', cityFar: '#d0d3e6', cityBlue: '#6f93bf', cityLilac: '#9a88c4', cityWood: '#d1a872', accentCity: '#6e2038',
+    bedDark: '#221b45', bedFrame: '#352c6a', bedSlat: '#43397d', bedWall: '#2b2358', bedFloor: '#4a4084', bedFloorFar: '#6a5c9c', bedGlow: '#fff0c8', bedSpill: '#f3d49a', bedDust: '#9a90bd', accentBed: '#efe6cf',
+    bookSage: '#8fae94', bookBlue: '#7f99bd', bookSand: '#d9bf8f', bookRose: '#cf9f9c', accentShelf: '#2e2a63'
   }
 };
 

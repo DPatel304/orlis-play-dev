@@ -90,41 +90,38 @@ export const SLIDE = { from: 13 };                                             /
 /* [toy, X across, S along, options]. Nothing stands nearer the middle than SIDE (the lane-clear rule, test/tiny-dash-route.test.mjs). A toy shows when it is 58 RH ahead and fades into haze
    past 20. The floor world is built from the approved rug scene (docs/tiny-dash/playroom/A-1-rug-race.png) repeated down the rug, then a block city. */
 const LAP = 64;
-const RUG_ITEMS = [['toybox', -19, 42], ['dollhouse', 12.5, 36], ['teddy', -12.5, 34], ['top', 5.8, 27], ['rings', -6.5, 23], ['crayons', -11.6, 10], ['blocks', 5.9, 5.4, { s: 0.85 }]];
+const RUG_ITEMS = [['toybox', -19, 42], ['dollhouse', 12.5, 36], ['teddy', -12.5, 34], ['rings', -6.5, 23], ['rings', 7.4, 54], ['blocks', 5.9, 5.4, { s: 0.85 }]];
 export const TRACK_S = [17, 81, 145];                      /* the toy track crosses the rug here (rails and sleepers flat on the floor: a floor marking), the parked toy train beside it */
 function rugScenery(){
   const out = [];
   for (let lap = 0; lap < 3; lap++) for (const [name, X, S0, o] of RUG_ITEMS){
     const S = S0 + lap * LAP;
-    if (name === 'crayons' && lap === 0) continue;                      /* (the crayon box is there at the start) */
     if (S > 200) continue;
     out.push([name, X, S, o || {}]);
   }
   for (const s of TRACK_S) out.push(['train', 8.3, s - 0.3, { s: 0.7, flip: true }]);
   return out;
 }
-/* block city: two walls of skyscrapers (columns of letter blocks, two to a cluster, a cluster every 18 RH on each side, the sides staggered), the skyline farther back is in the room's picture */
-const CITY = [[5, 8], [9, 6], [7, 11], [8, 12]];
+/* block city: towers of big cubes (tower0 to tower4: three to five cubes each, two cool hues and wood), one every 7.5 RH, the sides alternating and each a little farther out or nearer in; the skyline farther back is in the room's picture */
 function cityScenery(){
   const out = [];
-  for (let i = 0; i < 14; i++){
-    const S = 190 + i * 18;
-    CITY[i % 4].forEach((n, j) => out.push(['col' + n, 7.4 + j * 2.2, S + j * 0.1, {}]));
-    CITY[(i + 2) % 4].forEach((n, j) => out.push(['col' + n, -(7.4 + j * 2.2), S + 9 + j * 0.1, {}]));
+  for (let i = 0; i < 24; i++){
+    const side = i % 2 ? 1 : -1;
+    out.push(['tower' + ((i * 2 + (i >> 2)) % 5), side * (8.6 + (i % 3) * 1.5), 188 + i * 7.5, {}]);
   }
   return out;
 }
 export const SCENERY = {
-  floor1: [...rugScenery(), ...cityScenery(), ['fringe', 0, 360.4, { y: 1.3 }]].sort((a, b) => a[2] - b[2]),
+  floor1: [...rugScenery(), ...cityScenery()].sort((a, b) => a[2] - b[2]),
   /* the dash: the same room from another side: a ball pit, the horse, the dollhouse, the teddy, then the toy box ahead */
-  floor2: [['rings', 6.8, 14], ['teddy', -12.5, 22], ['toybox', -19, 38], ['dollhouse', 12.5, 36], ['top', -5.8, 34], ['crayons', -11.6, 50, { }], ['blocks', 5.9, 58, { s: 0.85 }], ['ballpit', 10.5, 68], ['rings', -6.5, 76], ['horse', -13.5, 84], ['teddy', 12.5, 96], ['top', 5.8, 100], ['blocks', -5.9, 104, { s: 0.85 }], ['dollhouse', -13, 112], ['toybox', 18, 114]].sort((a, b) => a[2] - b[2]),
+  floor2: [['rings', 6.8, 14], ['teddy', -12.5, 22], ['toybox', -19, 38], ['dollhouse', 12.5, 36], ['blocks', 5.9, 58, { s: 0.85 }], ['rings', -6.5, 76], ['teddy', 12.5, 96], ['blocks', -5.9, 104, { s: 0.85 }], ['dollhouse', -13, 112], ['toybox', 18, 114], ['rings', 8.4, 66]].sort((a, b) => a[2] - b[2]),
   /* the train ride: the room sliding past on both sides of the track */
-  train: [['dollhouse', -12, 20], ['bed', 7.2, 40], ['teddy', -14, 52], ['blocks', -9.4, 62, { s: 0.8 }], ['toybox', 13.5, 70], ['crayons', -16.5, 84], ['rings', 9.0, 96], ['horse', -15.5, 108], ['ballpit', 12, 120], ['dollhouse', 13, 136, { flip: true }],
-    ['top', -8.4, 142, { s: 0.9 }], ['teddy', 14, 154], ['toybox', -16, 164], ['bed', 7.2, 182], ['blocks', 9.8, 196, { s: 0.8 }], ['tower', -11, 204], ['crayons', 16, 214, { flip: true }], ['horse', 14.5, 226], ['dollhouse', -12, 240]].sort((a, b) => a[2] - b[2]),
+  train: [['dollhouse', -12, 20], ['bed', 7.2, 40], ['teddy', -14, 52], ['blocks', -9.4, 62, { s: 0.8 }], ['toybox', 13.5, 70], ['rings', 9.0, 96], ['tower0', -11, 100], ['dollhouse', 13, 136, { flip: true }],
+    ['tower3', 9.6, 128], ['teddy', 14, 154], ['toybox', -16, 164], ['bed', 7.2, 182], ['blocks', 9.8, 196, { s: 0.8 }], ['tower2', -11, 204], ['rings', -9, 212], ['dollhouse', -12, 240], ['teddy', -14, 224], ['toybox', 15, 236]].sort((a, b) => a[2] - b[2]),
   /* under the bed: dust bunnies in the corners of the dark, a lost button's worth of toys */
-  bed: [['fringe', 0, 2, { y: 1.3 }], ...Array.from({ length: 16 }, (_, i) => ['dust', (i % 2 ? 1 : -1) * (6.4 + ((i * 37) % 50) / 10), 8 + i * 6.6 + (i % 3) * 1.3, { s: 0.7 + ((i * 13) % 4) * 0.1 }])],
+  bed: Array.from({ length: 11 }, (_, i) => ['dust', (i % 2 ? 1 : -1) * (6.6 + ((i * 37) % 40) / 10), 8 + i * 9.4 + (i % 3) * 1.3, { s: 0.9 + ((i * 13) % 4) * 0.12 }]),
   /* the shelf-top: a piggy bank, a globe and a clock on the shelf beside the path */
-  shelf: [['piggy', 6.4, 18], ['globe', -5.6, 30], ['clock', 5.6, 44], ['piggy', -6.4, 58, { flip: true }], ['globe', 5.6, 74], ['clock', -5.6, 88], ['piggy', 6.4, 102], ['globe', -5.6, 116]]
+  shelf: [['piggy', 6.8, 18], ['globe', -6.2, 30], ['clock', 6.4, 44], ['piggy', -6.8, 58, { flip: true }], ['globe', 6.2, 74], ['clock', -6.4, 88], ['piggy', 6.8, 102], ['globe', -6.2, 116]]
 };
 /* what each toy kind stands across: [x0, x1] of its footprint (from the toys' own sizes) */
 export const sceneryFootprints = (world) => SCENERY[world].map(([k, X, S, o]) => ({ k, S, x: footprint(k, X, o || {}), X }));

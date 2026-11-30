@@ -457,44 +457,8 @@ class TinyDash {
   }
   _ghost(i){ return !this.inp[i].present && !this.auto; }
 
-  /* the things on the way in this zone: each moment's picture, for each runner it is for. They are laid in the stage's list by how far ahead they are. */
-  _momentItems(st, c, P, S){
-    const z = this.zone, n = this.players, t = this.t, v = speedOf(z), dark = z.id === 'bed';
-    const dimOf = (rel) => dark ? Math.round((0.14 + 0.62 * A.smooth(rel, 6, 46)) * 5) / 5 : 0;
-    void S;
-    for (const o of this.obs){
-      if (o.zone !== z.id) continue;
-      if (o.handle === 'duck'){
-        /* overhead things (one across the whole row): the bridge is the stage's own; the fringe, the slats and the mobile are here */
-        const i0 = o.who[0], rel = this._dtA(o, i0) * v;
-        if (o.k === 'bridge' || rel > 80 || rel < -3.2) continue;
-        if (o.k === 'mobile') st.push(rel, () => Z.drawMobile(c, P, rel, t));
-        else st.push(rel, () => A.put(c, P, o.k, 0, A.passZ(rel), { y: 0.85, dim: dimOf(rel) }));
-        continue;
-      }
-      if (o.k === 'gap') continue;                     /* (the shelf-top's own: the plank has the gaps in it) */
-      if (o.handle === 'collect') continue;            /* (the train's stars: _drawTrain) */
-      for (const i of o.who){
-        if (i >= n) continue;
-        const s = o.s[i]; if (s === 2 || s === 5 || s === 4) continue;
-        const d = this._dtA(o, i), rel = d * v; if (rel > 90 || rel < -3) continue;
-        const g = this._ghost(i), X = o.x, a = g ? 0.45 : 1, dim = dimOf(rel);
-        st.push(rel, () => {
-          if (o.k === 'ball') A.ball(c, P, X, rel, o.width / 2, -rel * 1.3 / (o.width / 2));
-          else if (o.k === 'crayon') A.put(c, P, 'crayon1', X, rel, { s: Math.max(o.width, 2.2) / 3.6, alpha: a });
-          else if (o.k === 'fallen') A.put(c, P, 'fallen', X, rel, { s: Math.max(o.width, 1.8) / 2.0, alpha: a });
-          else if (o.k === 'sock') A.put(c, P, 'sock', X, rel, { s: Math.max(o.width, 2.2) / 3.9, alpha: a, dim });
-          else if (o.k === 'paint') A.puddle(c, P, X, rel, o.width, 1.7, ['toy.blue', 'toy.red', 'toy.green'][Math.round(o.at) % 3]);
-          else if (o.k === 'tower') A.put(c, P, 'stack', X, rel, { alpha: a, s: 0.85 });
-          else if ((o.k === 'sweet' || o.k === 'star') && rel > -1){
-            const f = clamp(d / 1.4, 0, 1.4), up = 1.0 + (z.id === 'city' ? 5.2 : 3.0) * f * f + 0.07 * Math.sin(t * 4 + i);
-            if (o.k === 'star') A.put(c, P, 'star', X, rel, { y: up - 0.75, alpha: a, dim: dim * 0.6, haze: 0.3, s: 1.05 });
-            else A.put(c, P, ['candy0', 'candy1', 'candy2', 'lolly', 'gumdrop'][(Math.round(o.at * 7) + i) % 5], X, rel, { y: up - 0.45, alpha: a });
-          }
-        });
-      }
-    }
-  }
+  /* the things on the way in this zone: each moment's picture, for each runner it is for (playroom-zones.js: moments). They are laid in the stage's list by how far ahead they are. */
+  _momentItems(st, c, P, S){ void S; Z.moments(st, c, P, this); }
 
   /* the floor: the start (the crayon box), the rug race, the train bridge, block city, the final dash and the toy box */
   _drawFloor(c, W, H){
