@@ -41,7 +41,7 @@ export function trial({ kind = 'adult', move = 'run', seed = 1, secs = 8, lead =
     const jump = (run.run || 0) > 0.3 ? strict : hop;
     frames.push({ t, run: run.run || 0, lean: ln.lean || 0, dir: ln.dir || 0, raw: ln.raw || 0, armsUp: !!au.held, fired: !!au.fired, down: !!dk.down, depth: dk.depth || 0, step: st.dir || 0, stepped: !!st.stepped, hop, strict, jump });
   }
-  return { t0: lead, t1: lead + secs, frames };
+  return { t0: lead, t1: lead + secs, frames, hops: person.stats.hops };
 }
 const inMove = (r) => r.frames.filter(f => f.t >= r.t0 && f.t < r.t1);
 const settled = (r, skip = 1) => r.frames.filter(f => f.t >= r.t0 + skip && f.t < r.t1);

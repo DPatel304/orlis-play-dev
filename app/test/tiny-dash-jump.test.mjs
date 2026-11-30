@@ -13,8 +13,8 @@ test('the threshold while running is stricter than the hop for standing, but not
 test('a jump made while running is seen (every one, adult and child), and plain running, a hard stomp and the shoulders rocking give none', () => {
   for (const kind of ['adult', 'child']) for (const seed of [1, 2, 3]){
     const j = trial({ kind, move: 'runjump', secs: 30, seed, lead: 3 });
-    const hops = Math.floor(30 / 2.2), seen = count(j, 'jump');
-    assert.ok(seen >= hops - 1 && seen <= hops + 1, `${kind} seed ${seed}: ${seen} jumps seen of about ${hops} made`);
+    const hops = j.hops, seen = count(j, 'jump');
+    assert.ok(hops >= 8 && seen >= hops - 1 && seen <= hops + 1, `${kind} seed ${seed}: ${seen} jumps seen of about ${hops} made`);
     for (const move of ['run', 'runbounce', 'runsway', 'jog']){
       const r = trial({ kind, move, secs: 40, seed, lead: 3 });
       assert.equal(count(r, 'jump'), 0, `${kind} ${move} seed ${seed}: a jump was seen in plain running`);
