@@ -8,7 +8,7 @@
    Each frame is step(1/30) then draw() then a 1-pixel getImageData, which forces the canvas to really paint (software canvas paints late): the same as
    draw-bench.mjs. "draw" is the median in milliseconds and "p90" the slowest tenth. Frame rates in headless Chromium mean nothing; compare on the same machine.
    --stages: also where the time goes (ground, floor, the shelves' goods, panel, boards, the things, the runners, the HUD ...), a paint forced after each stage.
-   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --players 1,2,4  --scales 1,0.6667  --frames 90  --out file.json  --chrome /path/to/chrome  --pop  --stages  --card run (only the plain Run card, no move cards: the move cards' arrows are the shell's own cost) */
+   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --players 1,2,4  --scales 1,0.6667  --frames 90  --out file.json  --chrome /path/to/chrome  --pop  --stages  --aisles (each themed aisle and the cart's cross-aisle, 4 runners)  --card run (only the plain Run card, no move cards: the move cards' arrows are the shell's own cost) */
 import { writeFileSync } from 'node:fs';
 import { launch, prepare, URL } from './draw-common.mjs';
 
@@ -55,6 +55,21 @@ async function main(){
     const r = await p.evaluate(TIME, { scale, frames: FRAMES });
     out[`tiny-dash-${n}p@${scale}`] = r; console.log(`tiny-dash ${n} runner${n > 1 ? 's' : ''}`, scale, JSON.stringify(r));
     if (STAGES && scale === SCALES[0]){ const st = await p.evaluate(STAGE, { frames: 30 }); out[`stages-${n}p`] = st; console.log('  stages (ms, a paint forced after each):', st.map(([k, v]) => k + ' ' + v).join(' | ')); }
+    await p.close();
+  }
+  if (opt('aisles')){
+    /* the cost of each themed aisle at 4 runners (the timed frames, after 100 of warm-up, are 6 to 33 RH into the aisle) and of the cross-aisle with the cart over the runners */
+    const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    p.on('pageerror', e => console.log('  pageerror', e.message.slice(0, 160)));
+    await p.goto(URL + 'tools/tiny-dash-look.html?shot=1&scene=dash&t=3&players=4' + (opt('card') ? '&card=' + opt('card') : ''));
+    await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+    const info = await p.evaluate(() => ({ runs: window.__td.RUNS, speed: window.__td.SPEED, over: window.__td.T_OVER }));
+    const spots = [...info.runs.map(r => [r.theme, (r.s0 + 6 - 30) / info.speed]), ['cross-aisle + cart', info.over - 1.5 - 100 / 30]];
+    for (const [name, t0] of spots){
+      await p.evaluate((t) => window.__bench.seek(t), t0);
+      const r = await p.evaluate(TIME, { scale: 1, frames: FRAMES });
+      out['aisle-' + name] = r; console.log('aisle', name.padEnd(20), JSON.stringify(r));
+    }
     await p.close();
   }
   if (opt('pop')){

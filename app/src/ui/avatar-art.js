@@ -199,8 +199,8 @@ function drawLeg(x, a, S, hx, hy, a1, a2, s = 1){
   limb(x, S, hx, hy, a1, a2, L, L / 2, S * 0.03, w, a.fit === 'overalls' ? toneRaw(a, 'shade') : a.shade, { col: INK(), len: Math.min(S * BODY.foot, L * 0.4) });
 }
 /* an arm, hanging from the shoulder joint (sx, sy) (the middle of its top square); the left one is in shade */
-function drawArm(x, a, S, sx, sy, a1, a2, left){
-  const w = S * BODY.armW, reach = S * BODY.armLen - w / 2, hand = S * BODY.hand, elbow = (S * BODY.armLen - hand) / 2 + S * 0.03 - w / 2;
+function drawArm(x, a, S, sx, sy, a1, a2, left, fs = 1){
+  const w = S * BODY.armW, hand = S * BODY.hand, elbow = (S * BODY.armLen - hand) / 2 + S * 0.03 - w / 2, full = S * BODY.armLen - w / 2, reach = fs === 1 ? full : elbow + (full - elbow) * fs;
   const sleeve = a.fit === 'hoodie' ? a.c2 : a.c;
   limb(x, S, sx, sy, a1, a2, reach, elbow, w / 2, w, left ? (a.fit === 'hoodie' ? toneRaw(a, 'shade') : a.shade) : sleeve, { col: a.light, len: hand });
 }
@@ -253,7 +253,7 @@ export function head(c, x, y, r, look, t = 0, { back = false, bare = false, face
      dx: sideways shiver, armsFront: arms drawn over the torso, legs: [left, right] of { a1: thigh, a2: shin, s: this leg's own length },
      arms: [left, right] of { a1: upper arm, a2: forearm } } */
 const LG = (a1 = 0, a2 = a1, s = 1) => ({ a1, a2, s });
-const AR = (a1 = 0, a2 = a1) => ({ a1, a2 });
+const AR = (a1 = 0, a2 = a1, fs = 1) => ({ a1, a2, fs });           /* fs: the forearm's length, 1 = full (a forearm swung away from the viewer is shorter) */
 const Lp = (a, b, p) => a + (b - a) * p, P = (name, i) => FRAMES[name][i % 4][0];
 const rig = (o) => ({ yo: 0, k: 1, legs: [LG(), LG()], arms: [AR(), AR()], ...o });
 /* the same pose the other way round */
@@ -341,17 +341,20 @@ function fromCard(pose, p){
 /* ---------- the stomp: running in place, as players really do it (Tiny Dash and its coach card; the story's `run` above is untouched) ----------
    Each step is four stills (a twelfth of a second each, so 3 steps a second at t in seconds; a faster run just hands in a faster t). One foot lifts
    straight up - the leg shortens, the knee is high, the foot stays under its hip - and comes straight down; the other stays planted. The body is up
-   between steps and dips as the foot lands, with a small squash (5%) and a floor puff under that foot. The arms pump up and down in front of the body,
-   the arm opposite the lifting leg going up, with hardly any swing sideways. Seen from the front (the card) or from behind (the runners): the same numbers. */
+   between steps and dips as the foot lands, with a small squash (5%) and a floor puff under that foot. The arms pump at the sides, never across the body: each
+   elbow stays bent at 90 degrees, the upper arm hangs a little out from the shoulder and the forearm points out and up, a little shorter than a standing one (it is
+   swung away from the viewer, as seen from behind: "slightly forward"), so the fist rises and falls beside the body and is never behind the torso. The arm
+   opposite the lifting leg goes up (left knee up, right fist up), with a small sway sideways. Seen from the front (the card) or from behind (the runners): the same numbers. */
 export const STOMP_RATE = 12;                       /* stills a second at the cadence of 3 steps a second */
 const STOMP = { legs: [0.6, 0.3, 0.55, 1], k: [0.985, 1, 0.99, 0.93], squash: [0, 0, 0, 0.05], armUp: [0.65, 1, 0.8, 0.45], armDown: [0.35, 0.05, 0.2, 0.45] };
-function stompRig(t){
+export function stompRig(t){
   const n = Math.max(0, t) * STOMP_RATE / 4, step = Math.floor(n), s = Math.min(3, Math.floor((n - step) * 4)), f = step % 2 ? 1 : -1;
-  const arm = (d) => { const v = d === -f ? STOMP.armDown[s] : STOMP.armUp[s]; return AR(d * (8 + 10 * v), d * 8 - d * 128 * v); };
+  /* v: 0 the fist low, 1 high. The upper arm swings 8 to 24 degrees out, the forearm is always 90 degrees from it (a2 = a1 + 90 outward, i.e. out and up) */
+  const arm = (d) => { const v = d === f ? STOMP.armDown[s] : STOMP.armUp[s], o = 8 + 16 * v; return AR(d * o, d * (o + 90), 0.78); };
   const lift = (d) => d === f ? LG(d * 5 * (1 - STOMP.legs[s]), -d * 3 * (1 - STOMP.legs[s]), STOMP.legs[s]) : LG();
   /* the foot that has just come down (the last still of a step: full; the first of the next: the puff fading) */
   const puff = s === 3 ? { d: f, v: 1 } : s === 0 && step > 0 ? { d: -f, v: 0.4 } : null;
-  return rig({ k: STOMP.k[s], squash: STOMP.squash[s], sqIn: true, armsFront: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
+  return rig({ k: STOMP.k[s], squash: STOMP.squash[s], sqIn: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
 }
 function rigOf(pose, t, idle){
   if (pose === 'stomp') return stompRig(t);
@@ -447,7 +450,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
     cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); cc.restore(); cc.restore();
     [-1, 1].forEach((d, i) => { const l = rg.legs[i]; drawLeg(cc, a, S, d * lx, hipY, l.a1, l.a2, l.s * rg.k); });
     cc.save(); lean();
-    const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0));
+    const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0, rg.arms[i].fs));
     if (!rg.armsFront && !rg.armsOver) arms();
     cc.save(); cc.translate(0, torsoTop); drawTorso(cc, a, S, bw, bh); cc.restore();
     if (rg.armsFront) arms();
