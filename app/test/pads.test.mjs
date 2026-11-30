@@ -77,7 +77,7 @@ test('the QR opens the pad page at the hub LAN address, never with a secret', ()
 test('people: the household with looks, then Guest (drawn as Cubo); old looks are carried over', () => {
   const p = peopleFrom([...PROFILES, { id: 'guest', name: 'x' }, null]);
   assert.deepEqual(p.map(x => x.id), ['mia', 'sam', 'ola', 'guest']);
-  assert.equal(p[0].favourite, 'pink'); assert.equal(p[0].avatar.top, 'bob');
+  assert.equal(p[0].favourite, 'pink'); assert.equal(p[0].avatar.top, 'none');   /* (hair is gone for now, 0073) */
   assert.equal(p[1].favourite, 'sky'); assert.equal(p[1].avatar.face.eyes, 'dot', 'a partial look is completed');
   assert.equal(p[2].avatar, null); assert.equal(p[2].favourite, undefined);
   assert.deepEqual(p[3], { id: 'guest', name: 'Guest', avatar: null });
@@ -89,7 +89,7 @@ test('colours for phones: the favourite if free, else the nearest free one, a gu
   const c = colourFor({ favourite: 'pink' }, ['pink']); assert.notEqual(c, 'pink');
   assert.equal(colourFor({ favourite: 'sky' }, ['orange', 'sky']) === 'sky', false);
   const g = colourFor({}, ['sky']); assert.notEqual(g, 'sky');
-  assert.equal(colourFor({ id: 'guest' }, ['sky', 'orange', 'green', 'purple']), 'pink');
+  assert.equal(colourFor({ id: 'guest' }, ['sky', 'orange', 'green', 'purple']), 'yellow');
   assert.ok(colourFor({ favourite: 'red' }, ['sky', 'orange', 'green', 'purple', 'pink', 'yellow', 'teal', 'red']), 'even with nothing free');
 });
 

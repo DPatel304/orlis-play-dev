@@ -11,7 +11,7 @@ export const PARTS = {
   colour: ['sky', 'orange', 'green', 'purple', 'pink', 'yellow', 'teal', 'red'],
   eyes: ['dot', 'happy', 'wide', 'wink', 'sleepy', 'star'],
   mouth: ['smile', 'grin', 'o', 'cat', 'tongue'],
-  top: ['none', 'tuft', 'bob', 'cap', 'beanie', 'bow', 'crown', 'phones', 'ears', 'flower'],
+  top: ['none', 'cap', 'beanie', 'bow', 'crown', 'phones', 'ears', 'flower'],
   outfit: ['plain', 'stripes', 'stars', 'dots', 'overalls', 'hoodie'],
   outfitColour: ['shade.card', 'shade.ink', 'ui.gold', 'ui.go', 'touch.skyBlue', 'touch.mint', 'earth.path', 'earth.plumRoof'],
   extra: ['none', 'glasses', 'scarf', 'cape', 'freckles', 'cheeks']

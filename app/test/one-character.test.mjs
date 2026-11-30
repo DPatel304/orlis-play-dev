@@ -25,21 +25,21 @@ test('Guest and a profile with no look are Cubo: the blue one, the default face'
   assert.deepEqual(normalizeLook(null), CUBO);
 });
 
-test('an old look is carried over: its favourite colour, the nearest face, a hair piece for its hair', () => {
+test('an old look is carried over: its favourite colour, the nearest face, no hair now (0073)', () => {
   const l = normalizeLook(OLD);
   assert.equal(l.colour, 'pink', 'its favourite colour, by name');
   assert.deepEqual(l.face, { eyes: 'star', mouth: 'o' }, 'sparkly eyes -> stars, "oh" -> o');
-  assert.equal(l.top, 'tuft', 'a ponytail becomes a tuft');
+  assert.equal(l.top, 'none', 'hair is gone for now (0073)');
   assert.equal(l.outfit, 'stars'); assert.equal(l.extra, 'glasses');
   assert.equal(normalizeLook({ ...OLD, outfit: 'hoodie' }).outfit, 'plain', 'an old hoodie keeps all their colour');
-  assert.equal(normalizeLook({ ...OLD, hair: 'long' }).top, 'bob');
-  assert.equal(normalizeLook({ ...OLD, hair: 'bob' }).top, 'bob');
-  assert.equal(normalizeLook({ ...OLD, hair: 'curly' }).top, 'tuft');
+  assert.equal(normalizeLook({ ...OLD, hair: 'long' }).top, 'none');
+  assert.equal(normalizeLook({ ...OLD, hair: 'bob' }).top, 'none');
+  assert.equal(normalizeLook({ ...OLD, hair: 'curly' }).top, 'none');
   assert.equal(normalizeLook({ ...OLD, hair: 'none', extra: 'none' }).top, 'none', 'no hair, no hair piece');
   assert.equal(normalizeLook({ ...OLD, hair: 'none', extra: 'crown' }).top, 'crown', 'a hat from the old extra is the topper');
   assert.equal(normalizeLook({ ...OLD, hair: 'none', extra: 'headphones' }).top, 'phones');
   assert.equal(normalizeLook({ ...OLD, hair: 'short', extra: 'cap' }).top, 'cap', 'a hat wins over hair');
-  assert.equal(normalizeLook({ ...OLD, hair: 'long', extra: 'glasses' }).top, 'bob', 'glasses are not a hat: the hair stays');
+  assert.equal(normalizeLook({ ...OLD, hair: 'long', extra: 'glasses' }).top, 'none', 'glasses are not a hat');
 });
 
 test('every old face, colour and outfit lands on a valid new one', () => {
@@ -149,7 +149,7 @@ test('the crew knows who is playing: each child\'s avatar colour is their player
   c.set(3, 'max');                                        /* no look: Cubo, sky */
   assert.equal(c.colourNames()[3], 'sky');
   assert.equal(c.lookOf(3).colour, 'sky');
-  assert.equal(c.lookOf(2).colour, c.colourNames()[2], 'a child who clashed is drawn in the colour they play in'); assert.equal(c.lookOf(2).top, 'tuft', 'the rest of their look is theirs'); const g = makeCrew(); g.personal = true; assert.equal(g.lookOf(1).colour, 'orange', 'a guest is Cubo in a free colour');
+  assert.equal(c.lookOf(2).colour, c.colourNames()[2], 'a child who clashed is drawn in the colour they play in'); assert.equal(c.lookOf(2).top, 'none', 'the rest of their look is theirs (hair is gone for now)'); const g = makeCrew(); g.personal = true; assert.equal(g.lookOf(1).colour, 'green', 'a guest is Cubo in a free colour');
   assert.equal(c.lookOf(0).colour, 'teal');
 });
 

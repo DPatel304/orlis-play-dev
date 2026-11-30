@@ -354,7 +354,9 @@ export function stompRig(t){
   const n = Math.max(0, t) * STOMP_RATE / 4, step = Math.floor(n), s = Math.min(3, Math.floor((n - step) * 4)), f = step % 2 ? 1 : -1;
   /* v: 0 the fist low, 1 high. Tucked (the owner, 2026-11-30: "chicken wings"): the elbow stays by the ribs (the upper arm hangs 3 to 8 degrees out) and the forearm,
      bent forward and so drawn short (0.6), points up and a little out (115 to 155 degrees from straight down), so the fist pumps beside the chest */
-  const arm = (d) => { const v = d === f ? STOMP.armDown[s] : STOMP.armUp[s]; return AR(d * (3 + 5 * v), d * (115 + 40 * v), 0.6); };
+  /* (the owner, 2026-11-30: the bent arms still looked odd - "more rectangular"): each arm is one straight block, no elbow, hanging a little out from the body;
+     pumping forward shows as the block getting shorter (seen from behind or in front, an arm swung toward or away from you looks shorter) and swinging out a touch */
+  const arm = (d) => { const v = d === f ? STOMP.armDown[s] : STOMP.armUp[s]; const a = d * (7 + 9 * v); return AR(a, a, 1 - 0.38 * v); };
   const lift = (d) => d === f ? LG(d * 5 * (1 - STOMP.legs[s]), -d * 3 * (1 - STOMP.legs[s]), STOMP.legs[s]) : LG();
   /* the foot that has just come down (the last still of a step: full; the first of the next: the puff fading) */
   const puff = s === 3 ? { d: f, v: 1 } : s === 0 && step > 0 ? { d: -f, v: 0.4 } : null;

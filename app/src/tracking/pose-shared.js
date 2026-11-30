@@ -26,5 +26,5 @@ export const MAX_PLAYERS = 4;
 export const PLAYING = 4;
 /* The player colours are favourites (0040), by default the first four; player-colours.js re-fills this one array in place when it is known
    who is playing (U8), so every game that reads PLAYER_COLORS[i] gets that player's avatar colour. */
-export const DEFAULT_PLAYER_FAVS = ['sky', 'orange', 'green', 'purple'];
+export const DEFAULT_PLAYER_FAVS = ['sky', 'green', 'yellow', 'pink'];   /* the four wristband colours (decision 0073) */
 export const PLAYER_COLORS = DEFAULT_PLAYER_FAVS.map(n => color('fav.' + n));

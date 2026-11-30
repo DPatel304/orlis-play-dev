@@ -12,7 +12,7 @@ export const PARTS = {
   colour: ['sky', 'orange', 'green', 'purple', 'pink', 'yellow', 'teal', 'red'],
   eyes: ['dot', 'happy', 'wide', 'wink', 'sleepy', 'star'],
   mouth: ['smile', 'grin', 'o', 'cat', 'tongue'],
-  top: ['none', 'tuft', 'bob', 'cap', 'beanie', 'bow', 'crown', 'phones', 'ears', 'flower'],
+  top: ['none', 'cap', 'beanie', 'bow', 'crown', 'phones', 'ears', 'flower'],   /* no hair for now (owner, 2026-11-30, decision 0073) */
   outfit: ['plain', 'stripes', 'stars', 'dots', 'overalls', 'hoodie'],
   outfitColour: ['shade.card', 'shade.ink', 'ui.gold', 'ui.go', 'touch.skyBlue', 'touch.mint', 'earth.path', 'earth.plumRoof'],
   extra: ['none', 'glasses', 'scarf', 'cape', 'freckles', 'cheeks']
@@ -52,7 +52,7 @@ const favOf = (v) => (PARTS.colour.includes(v) ? v : nearestFav(v));
 const OLD_EYES = { dots: 'dot', happy: 'happy', sparkle: 'star', wink: 'wink' };
 const OLD_MOUTH = { smile: 'smile', grin: 'grin', oh: 'o', tongue: 'tongue' };
 /* the old hair styles, as the hair pieces the new character can wear (a tuft or a bob) */
-const OLD_HAIR = { short: 'tuft', curly: 'tuft', spiky: 'tuft', ponytail: 'tuft', buns: 'tuft', long: 'bob', bob: 'bob' };
+const OLD_HAIR = { short: 'none', curly: 'none', spiky: 'none', ponytail: 'none', buns: 'none', long: 'none', bob: 'none' };   /* hair is gone for now (0073) */
 /* a hat that was the old "extra" stays as the topper (the owner's call: a hat beats hair); hair is the topper only when there was no hat */
 const OLD_HAT = { cap: 'cap', bow: 'bow', crown: 'crown', headphones: 'phones', flower: 'flower' };
 

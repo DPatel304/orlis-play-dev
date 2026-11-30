@@ -23,11 +23,11 @@ import { normalizeLook } from './look.js';
 
 /* The generic crew characters, one per player, while making your own is off (avatar-maker.js MAKING): the same cube character,
    told apart at a glance by colour (the player's colour) and what they wear. */
-export const GENERIC = [
-  { colour: 'sky', face: { eyes: 'dot', mouth: 'smile' }, top: 'tuft', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' },
-  { colour: 'orange', face: { eyes: 'happy', mouth: 'grin' }, top: 'beanie', outfit: 'plain', outfitColour: 'earth.bark', extra: 'none' },
-  { colour: 'green', face: { eyes: 'dot', mouth: 'smile' }, top: 'cap', outfit: 'stripes', outfitColour: 'shade.card', extra: 'none' },
-  { colour: 'purple', face: { eyes: 'wink', mouth: 'grin' }, top: 'bow', outfit: 'plain', outfitColour: 'ui.gold', extra: 'none' }
+export const GENERIC = [   /* Phase 1: four players, four colours that match the wristbands (decision 0073): blue, green, yellow, pink - hues far apart and far from skin */
+  { colour: 'sky', face: { eyes: 'dot', mouth: 'smile' }, top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' },
+  { colour: 'green', face: { eyes: 'happy', mouth: 'grin' }, top: 'cap', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' },
+  { colour: 'yellow', face: { eyes: 'dot', mouth: 'smile' }, top: 'beanie', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' },
+  { colour: 'pink', face: { eyes: 'wink', mouth: 'grin' }, top: 'bow', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' }
 ];
 
 export function makeCrew(n = MAX_PLAYERS){

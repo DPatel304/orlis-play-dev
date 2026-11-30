@@ -18,7 +18,7 @@ import { assets } from '../games/assets/index.js';
 /* Making your own avatar is off for now: everyone plays as the two
    generic crew avatars (crew.js GENERIC), and profiles keep their pictures.
    Turn this on to bring the maker back (Family, Add a kid). */
-export const MAKING = true;
+export const MAKING = false;   /* the avatar maker is Phase 2 (decision 0073): for now everyone is one of the four band-coloured crew looks */
 
 /* a small canvas, sharp on any screen, drawn by fn(c, size) */
 function pic(size, fn, cls = 'avpic'){
