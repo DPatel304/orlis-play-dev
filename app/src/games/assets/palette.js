@@ -35,12 +35,12 @@ export const PALETTE = {
   /* the flat look of Tiny Dash in the bright, clean palette (decision 0069, "Nintendo": the brightness of Pop Party; docs/tiny-dash.md). Each zone has two or three clear hues on light,
      clean grounds, and ONE obstacle accent that only the thing to deal with wears; the accents are far from every player colour (fav) and every touchable (at least 40 delta E,
      test/tiny-dash-colours.test.mjs), the floors stay lighter and less vivid than the runners, and catchables use the touch colours alone.
-       floor world (start, rug race, train bridge, final dash, toy-box finish): sky-blue walls, a light mint rug, soft wood, red curtains and roofs; accent: deep navy
-       block city: bold blue and yellow blocks on a pale sky; accent: deep navy
+       floor world (start, rug race, train bridge, final dash, toy-box finish): sky-blue walls, a light mint rug, soft wood, red curtains and roofs; accent: slate blue
+       block city: bold blue and yellow blocks on a pale sky; accent: slate blue
        under the bed: a royal-blue dark with a warm doorway; accent: white (the blanket's hem, the slat, the sock)
-       books (climb, shelf, slide): light mint, sky, lemon and rose books; accent: deep navy (the gaps and the mobile)
+       books (climb, shelf, slide): light mint, sky, lemon and rose books; accent: slate blue (the gaps and the mobile)
        train ride: the floor world's bright room, panning past in flat layers */
-  zone: { rugWall: '#d6efff', rugWallLow: '#bfe4fb', rugSky: '#8fd3ff', rugBoard: '#e8a24e', rugWoodFar: '#f6dcb0', rugWood: '#efd2a8', rugRoof: '#e0533f', rugTeal: '#b9ecc8', rugBand: '#b8edc8', rugTealLight: '#d7f7e1', cream: '#fffaf0', rugLight: '#ffffff', rugGold: '#ffd23f', rugSlate: '#5a8dee', curtain: '#ff6b5b', accentRug: '#1e2457', citySky: '#bfe9ff', cityCream: '#fffaf0', cityFar: '#d6ecff', cityBlue: '#3d8bff', cityLilac: '#ffcf3f', cityWood: '#efd2a8', accentCity: '#1e2457', bedDark: '#1b2a6b', bedFrame: '#28409a', bedSlat: '#3352b8', bedWall: '#21368a', bedFloor: '#3a5cc7', bedFloorFar: '#5b7fe0', bedGlow: '#fff6c8', bedSpill: '#ffe08a', bedDust: '#a9bff2', accentBed: '#ffffff', bookSage: '#c4f2d4', bookBlue: '#c9e4ff', bookSand: '#fff1b8', bookRose: '#ffd6d6', accentShelf: '#1e2457' }
+  zone: { rugWall: '#d6efff', rugWallLow: '#bfe4fb', rugSky: '#8fd3ff', rugBoard: '#e8a24e', rugWoodFar: '#f6dcb0', rugWood: '#efd2a8', rugRoof: '#e0533f', rugTeal: '#b9ecc8', rugBand: '#b8edc8', rugTealLight: '#d7f7e1', cream: '#fffaf0', rugLight: '#ffffff', rugGold: '#ffd23f', rugSlate: '#5a8dee', curtain: '#ff6b5b', accentRug: '#4f5d75', citySky: '#bfe9ff', cityCream: '#fffaf0', cityFar: '#d6ecff', cityBlue: '#3d8bff', cityLilac: '#ffcf3f', cityWood: '#efd2a8', accentCity: '#4f5d75', bedDark: '#1b2a6b', bedFrame: '#28409a', bedSlat: '#3352b8', bedWall: '#21368a', bedFloor: '#3a5cc7', bedFloorFar: '#5b7fe0', bedGlow: '#fff6c8', bedSpill: '#ffe08a', bedDust: '#a9bff2', accentBed: '#ffffff', bookSage: '#c4f2d4', bookBlue: '#c9e4ff', bookSand: '#fff1b8', bookRose: '#ffd6d6', accentShelf: '#4f5d75' }
 };
 
 /* Which groups make up each world (a world picks its sky and colours from these). */

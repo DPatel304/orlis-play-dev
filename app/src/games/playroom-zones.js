@@ -288,12 +288,10 @@ export function stageClimb(c2, W, H, S){
     c2.fillStyle = c(nm, 'light'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, rel, rel + depth, top)); c2.fill();
     c2.fillStyle = c(nm, 'shade'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, rel + depth - 0.55, rel + depth, top)); c2.fill();
     if (rel > -2.4){
-      /* the riser: the book's spine, flat: its colour, two cream bands of pages' edge, a label */
+      /* the riser: the book's spine, plain (owner, 2026-11-30: fewer lines - no page bands, no label), its right edge in the shade */
       const k = P.k(rel), x0 = X(-hw, k), x1 = X(hw, k), yt = Y(top, k), yb = Y(bot, k), hh = yb - yt;
       c2.fillStyle = c(nm); c2.fillRect(x0, yt, x1 - x0, hh);
-      c2.fillStyle = c('zone.cream'); c2.fillRect(x0, yt + hh * 0.08, x1 - x0, hh * 0.07); c2.fillRect(x0, yb - hh * 0.15, x1 - x0, hh * 0.07);
-      const lw = (x1 - x0) * 0.3; c2.fillRect((x0 + x1) / 2 - lw / 2, yt + hh * 0.3, lw, hh * 0.4); c2.fillStyle = c(nm, 'shade'); c2.fillRect((x0 + x1) / 2 - lw * 0.42, yt + hh * 0.42, lw * 0.84, hh * 0.05); c2.fillRect((x0 + x1) / 2 - lw * 0.42, yt + hh * 0.52, lw * 0.6, hh * 0.05);
-      c2.fillRect(x1 - (x1 - x0) * 0.06, yt, (x1 - x0) * 0.06, hh);
+      c2.fillStyle = c(nm, 'shade'); c2.fillRect(x1 - (x1 - x0) * 0.06, yt, (x1 - x0) * 0.06, hh);
     }
     c2.globalAlpha = 1;
   }
@@ -380,22 +378,18 @@ const GAPS = TOP_GAPS.map(g => g.z);
 export const SHELF_GAPS = GAPS;
 /* the blanket slide: a long quilt sloping away from the plank's end, in stripes that run toward us fast; it flattens onto the floor where the train waits */
 function blanket(c2, P, z, f, g2, W, H){
-  const hw = 6.6, b0 = SHELF.len - z, per = 2.4;
-  const cols = ['zone.bookBlue', 'zone.cream', 'zone.bookSand', 'zone.cream'];
+  const hw = 6.6, b0 = SHELF.len - z, per = 7.0;
+  /* calm (owner, 2026-11-30: the slide was far too busy): one blanket colour in wide soft bands, no pom-poms, few streaks */
+  const cols = ['zone.bookBlue', 'zone.bookBlue.light'];
   c2.globalAlpha = 1 - g2 * 0.9;
   const bands = cols.map(() => new Path2D());
-  for (let j = Math.max(0, Math.floor((-3 - b0) / per)); ; j++){ const zz0 = b0 + j * per, zz1 = zz0 + per; if (zz0 > 70) break; addPoly(bands[j % 4], floorQuad(P, -hw, hw, Math.max(zz0, -3), Math.max(zz1, -3))); }
+  for (let j = Math.max(0, Math.floor((-3 - b0) / per)); ; j++){ const zz0 = b0 + j * per, zz1 = zz0 + per; if (zz0 > 70) break; addPoly(bands[j % 2], floorQuad(P, -hw, hw, Math.max(zz0, -3), Math.max(zz1, -3))); }
   cols.forEach((nm, i) => { c2.fillStyle = c(nm); c2.fill(bands[i]); });
-  /* the pom-poms along the quilt and the folds' shade at the sides (flat) */
-  c2.fillStyle = c('zone.bookRose'); c2.beginPath();
-  for (let j = Math.max(0, Math.floor((-3 - b0) / per)); ; j++){ const zz = b0 + j * per + per / 2; if (zz > 60) break; if (zz < -2.5) continue; const k = P.k(zz), r = 0.2 * P.rp * k, y = syP(P, 0, k); for (const X of [-3.4, 3.4]){ const x = sxP(P, X, k); c2.moveTo(x + r, y); c2.arc(x, y, r, 0, TAU); } }
-  c2.fill();
-  c2.fillStyle = c('zone.bookBlue', 'shade'); c2.globalAlpha *= 0.3; c2.beginPath(); addPoly(c2, floorQuad(P, hw - 0.9, hw, Math.max(b0, -3), 70)); addPoly(c2, floorQuad(P, -hw, -hw + 0.9, Math.max(b0, -3), 70)); c2.fill(); c2.globalAlpha = 1 - g2 * 0.9;
   /* the lip where the blanket leaves the plank: a rounded fold */
   if (b0 > -3 && b0 < 60){ const q = floorQuad(P, -hw, hw, b0 - 0.4, b0 + 0.3); c2.fillStyle = c('zone.cream'); c2.beginPath(); addPoly(c2, q); c2.fill(); c2.fillStyle = c('zone.cream', 'shade'); c2.fillRect(q[0][0], q[0][1] - 1, q[1][0] - q[0][0], 3); }
   /* speed: pale streaks flying past, more as the camera drops */
   if (f > 0.05){ c2.strokeStyle = ha(c('earth.snow'), 0.55 * f); c2.lineWidth = 3; c2.lineCap = 'round'; c2.beginPath();
-    for (let i = 0; i < 16; i++){ const a = (i / 16) * TAU + 0.4, r0 = 0.28 * W + ((i * 53) % 7) * 18, r1 = r0 + 90 + ((i * 31) % 5) * 22, cx = P.cx, cy = P.hz + 0.25 * H; c2.moveTo(cx + Math.cos(a) * r0 * 1.2, cy + Math.sin(a) * r0 * 0.7); c2.lineTo(cx + Math.cos(a) * r1 * 1.2, cy + Math.sin(a) * r1 * 0.7); } c2.stroke(); }
+    for (let i = 0; i < 6; i++){ const a = (i / 6) * TAU + 0.4, r0 = 0.28 * W + ((i * 53) % 7) * 18, r1 = r0 + 90 + ((i * 31) % 5) * 22, cx = P.cx, cy = P.hz + 0.25 * H; c2.moveTo(cx + Math.cos(a) * r0 * 1.2, cy + Math.sin(a) * r0 * 0.7); c2.lineTo(cx + Math.cos(a) * r1 * 1.2, cy + Math.sin(a) * r1 * 0.7); } c2.stroke(); }
   c2.globalAlpha = 1;
 }
 /* the swinging mobile of hanging stars over the shelf: 7 stars at different heights on cords, all the accent */
