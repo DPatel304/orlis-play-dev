@@ -25,7 +25,7 @@ import { normalizeLook } from './look.js';
    told apart at a glance by colour (the player's colour) and what they wear. */
 export const GENERIC = [
   { colour: 'sky', face: { eyes: 'dot', mouth: 'smile' }, top: 'tuft', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' },
-  { colour: 'orange', face: { eyes: 'happy', mouth: 'grin' }, top: 'bob', outfit: 'plain', outfitColour: 'earth.bark', extra: 'none' },
+  { colour: 'orange', face: { eyes: 'happy', mouth: 'grin' }, top: 'beanie', outfit: 'plain', outfitColour: 'earth.bark', extra: 'none' },
   { colour: 'green', face: { eyes: 'dot', mouth: 'smile' }, top: 'cap', outfit: 'stripes', outfitColour: 'shade.card', extra: 'none' },
   { colour: 'purple', face: { eyes: 'wink', mouth: 'grin' }, top: 'bow', outfit: 'plain', outfitColour: 'ui.gold', extra: 'none' }
 ];
