@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pop Party soft 3D mock-up</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* A STILL mock-up of Pop Party in the soft 3D look (style D of the look-off), for a look decision only: not a game, nothing shipped uses it. The scene is src/lookoff/3d/popparty-soft.js;
+   this page draws it onto a 2D canvas and puts the shell's own HUD (the faces row and the hint) on top. Rendered to stills by tools/popparty-3d-mock.mjs.
+
+     tools/popparty-3d-mock.html?view=play | play-low | end      &hud=0  no HUD
+   window.__pp: { ready, setView(v), paint(), bench(frames) } */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { crew } from '../src/ui/crew.js';
+import { createPopParty, W, H } from '../src/lookoff/3d/popparty-soft.js';
+
+const q = new URLSearchParams(location.search);
+document.body.style.background = color('shade.ink');
+const c = document.getElementById('c').getContext('2d'), pp = createPopParty();
+shellHud.introText = '(skipped)';
+let view = q.get('view') || 'play';
+function paint(){
+  pp.setView(view); pp.render();
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.drawImage(pp.canvas, 0, 0);
+  if (q.get('hud') === '0' || view === 'end') return;
+  const spec = { score: [0, 0, 0, 0], showLives: false, hideScore: true, scoreStyle: 'faces', words: { icon: 'balloon', text: 'Pop the balloons!', t: 1 } };
+  drawShellHud(c, W, H, spec, { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 6000, clock: { left: 84, total: 120 } });
+}
+window.__pp = {
+  ready: null, paint, setView: (v) => { view = v; },
+  /* ms per frame of the 3D draw (render + copy + a 1-pixel read so it really finishes), after 2 warm-up frames */
+  bench: (frames = 5) => { paint(); paint(); const t = []; for (let i = 0; i < frames; i++){ const a = performance.now(); paint(); c.getImageData(0, 0, 1, 1); t.push(performance.now() - a); } t.sort((x, y) => x - y); return { median: +t[t.length >> 1].toFixed(0), min: +t[0].toFixed(0), max: +t[t.length - 1].toFixed(0), info: pp.info() }; }
+};
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+paint(); window.__pp.ready = true; window.__ready = true;
+</script>
+</body></html>
