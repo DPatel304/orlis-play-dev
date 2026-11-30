@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Look-off play</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; max-width:100vw; max-height:100vh; aspect-ratio:16/9; width:min(100vw, 177.78vh); height:auto; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look-off slice (src/lookoff/), the real game class played perfectly without a body (its `auto` mode), with the shell's HUD and move card drawn over it: for the stills, the video and
+   the draw-time bench of tools/lookoff-shots.mjs, and for looking at any second of the round in any style.
+
+     tools/lookoff-play.html?style=B&t=12&players=2          held at second 12 in style B
+     &miss=1                                                 the players do nothing (the no-fail round)
+   window.__lk: { ready (a promise), game(), seek(t), set(id) -> promise, step(dt), paint(cx), warm(), run(secs) } */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
+import { figureCard } from '../src/games/figure.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { crew } from '../src/ui/crew.js';
+import lookOff from '../src/lookoff/look-off.js';
+import { ROUND } from '../src/lookoff/slice.js';
+import * as drawCache from '../src/ui/draw-cache.js';
+
+const q = new URLSearchParams(location.search);
+const NP = Math.max(1, Math.min(4, +q.get('players') || 2));
+const cv = document.getElementById('c');
+let c = cv.getContext('2d');
+const W = 1920, H = 1080;
+let g = null, style = q.get('style') || 'A';
+async function fresh(){
+  g = lookOff.create(NP); g.auto = q.get('miss') ? 'idle' : true; g.W = W; g.H = H; g.lookoff.loop = !!q.get('loop');
+  await g.lookoff.ready0; await g.lookoff.set(style);
+  return g;
+}
+const present = () => true;
+if (!q.get('intro')) shellHud.introText = '(skipped)';
+function paint(cx = c){
+  const prev = c; c = cx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  g.draw(c, W, H);
+  const spec = g.hud();
+  drawShellHud(c, W, H, spec, { players: [...Array(NP).keys()], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present, now: 5000 + g.t * 1000, clock: { left: Math.max(0, ROUND - g.t), total: ROUND } });
+  const want = g.card();
+  if (want) figureCard(c, W, H, want, g.t, { age: 2, left: Infinity });
+  c = prev;
+}
+const warm = () => { while (g.warmQ.length) g.warmQ.shift()(c); g.warmAll(c); while (g.warmQ.length) g.warmQ.shift()(c); };
+async function seek(t){ if (t < g.t) await fresh(); g.warp(t); return g.t; }
+window.__dc = drawCache;
+window.__lk = {
+  game: () => g, paint, warm, ready: null,
+  seek, set: async (id) => { style = id; return g.lookoff.set(id); },
+  step: (dt) => g.step(dt, W, H),
+  run: (secs, dt = 1 / 30) => { const e = g.t + secs; while (g.t < e - 1e-9 && !g.over) g.step(dt, W, H); return g.t; },
+  fresh,
+  /* the draw cost of a style over a whole round (4 players unless ?players): each frame is step(1/30), then draw() and a 1-pixel read so the canvas really paints; ms for draw only, by zone */
+  bench: async (id, { scale = 1 } = {}) => {
+    style = id; await fresh(); warm();
+    const w = 1920 * scale, h = 1080 * scale, cx = document.createElement('canvas'); cx.width = w; cx.height = h;
+    const x = cx.getContext('2d'), by = {}, all = [], steps = [];
+    if (scale !== 1) x.scale(scale, scale);
+    for (let i = 0; i < 25; i++){ g.step(1 / 30, W, H); g.draw(x, W, H); x.getImageData(0, 0, 1, 1); }
+    await fresh(); warm();
+    while (!g.over){
+      const a = performance.now(); g.step(1 / 30, W, H); const m = performance.now(); g.draw(x, W, H); x.getImageData(0, 0, 1, 1); const e = performance.now();
+      all.push(e - m); steps.push(m - a); (by[g.zone.id] ||= []).push(e - m);
+    }
+    const q = (a, f) => { a = [...a].sort((p, r) => p - r); return +a[Math.min(a.length - 1, Math.floor(a.length * f))].toFixed(2); };
+    const mean = (a) => +(a.reduce((p, r) => p + r, 0) / a.length).toFixed(2);
+    return { style: id, frames: all.length, draw: { median: q(all, 0.5), p90: q(all, 0.9), mean: mean(all), max: q(all, 1) }, step: { median: q(steps, 0.5), p90: q(steps, 0.9) },
+      zones: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, { median: q(v, 0.5), p90: q(v, 0.9), mean: mean(v) }])) };
+  }
+};
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+window.__lk.ready = fresh().then(async () => { if (q.get('t')) await seek(+q.get('t')); if (!q.get('cold')) warm(); paint(); window.__ready = true; });
+document.body.style.background = color('shade.ink');
+</script>
+</body></html>

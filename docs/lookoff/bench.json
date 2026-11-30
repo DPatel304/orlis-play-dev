@@ -1,0 +1,160 @@
+{
+ "1": {
+  "pop-party": {
+   "median": 14.7,
+   "p90": 19.6,
+   "mean": 15.02
+  },
+  "look-off A": {
+   "style": "A",
+   "frames": 930,
+   "draw": {
+    "median": 8.4,
+    "p90": 11.9,
+    "mean": 8.58,
+    "max": 44.7
+   },
+   "step": {
+    "median": 0.1,
+    "p90": 0.2
+   },
+   "zones": {
+    "start": {
+     "median": 8,
+     "p90": 10,
+     "mean": 8.3
+    },
+    "rug": {
+     "median": 9.3,
+     "p90": 13.1,
+     "mean": 9.78
+    },
+    "bridge": {
+     "median": 7.6,
+     "p90": 10.7,
+     "mean": 7.46
+    },
+    "finish": {
+     "median": 5.1,
+     "p90": 6,
+     "mean": 5.28
+    }
+   }
+  },
+  "look-off B": {
+   "style": "B",
+   "frames": 930,
+   "draw": {
+    "median": 10.9,
+    "p90": 15.2,
+    "mean": 10.86,
+    "max": 23
+   },
+   "step": {
+    "median": 0.1,
+    "p90": 0.2
+   },
+   "zones": {
+    "start": {
+     "median": 9.9,
+     "p90": 12.6,
+     "mean": 9.97
+    },
+    "rug": {
+     "median": 12,
+     "p90": 16.5,
+     "mean": 12.4
+    },
+    "bridge": {
+     "median": 10.2,
+     "p90": 15.2,
+     "mean": 9.77
+    },
+    "finish": {
+     "median": 6.7,
+     "p90": 7.3,
+     "mean": 6.85
+    }
+   }
+  }
+ },
+ "0.6667": {
+  "pop-party": {
+   "median": 8.3,
+   "p90": 13.4,
+   "mean": 9.81
+  },
+  "look-off A": {
+   "style": "A",
+   "frames": 930,
+   "draw": {
+    "median": 8.6,
+    "p90": 14.1,
+    "mean": 9.46,
+    "max": 49.8
+   },
+   "step": {
+    "median": 0.1,
+    "p90": 0.2
+   },
+   "zones": {
+    "start": {
+     "median": 7.6,
+     "p90": 19.8,
+     "mean": 10.47
+    },
+    "rug": {
+     "median": 9.2,
+     "p90": 13.2,
+     "mean": 10.05
+    },
+    "bridge": {
+     "median": 8.6,
+     "p90": 14.7,
+     "mean": 9.59
+    },
+    "finish": {
+     "median": 4.6,
+     "p90": 9.6,
+     "mean": 5.6
+    }
+   }
+  },
+  "look-off B": {
+   "style": "B",
+   "frames": 930,
+   "draw": {
+    "median": 7.6,
+    "p90": 10,
+    "mean": 7.9,
+    "max": 27.2
+   },
+   "step": {
+    "median": 0.1,
+    "p90": 0.3
+   },
+   "zones": {
+    "start": {
+     "median": 6.9,
+     "p90": 8.5,
+     "mean": 7.05
+    },
+    "rug": {
+     "median": 8.3,
+     "p90": 11.4,
+     "mean": 8.8
+    },
+    "bridge": {
+     "median": 8,
+     "p90": 9.5,
+     "mean": 7.34
+    },
+    "finish": {
+     "median": 5.7,
+     "p90": 6.8,
+     "mean": 5.9
+    }
+   }
+  }
+ }
+}

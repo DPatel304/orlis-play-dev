@@ -8,7 +8,8 @@ import { faceOf } from './avatar-maker.js';
 import { openTrustedPhones } from './trusted-phones.js';
 import { createTrust } from '../session/trust.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
-import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch } from './testing.js';
+import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, lookoffStyle, setLookoffStyle } from './testing.js';
+import { KEYS as LOOK_KEYS, NAMES as LOOK_NAMES } from '../lookoff/styles.js';
 import { setCamPlace } from '../tracking/switches.js';
 import { mayManageGames, openGames } from './mygames.js';
 import { pose } from '../tracking/pose.js';
@@ -36,7 +37,8 @@ export const BLURB = {
   'save-the-harvest': 'Pick the fruit before the cheeky raven gets it!',
   'peekaboo': 'One hides with the PlayPad, the rest hunt with a lantern!',
   'cubions-long-way-home': 'A funny story about a little cube learning to move.',
-  'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!'
+  'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
+  'look-off': 'A short run in four graphics styles. Keys 1 to 4 change the look while you play.'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
@@ -53,7 +55,8 @@ export const ICONS = {
   'ptero-flight': { cols: ['#e0915b', '#6fc3c0'], glyph: 'wing' },
   'save-the-harvest': { cols: ['#e0603a', '#ffd35c'], glyph: 'apple' },
   'cubions-long-way-home': { cols: ['#7b6cf6', '#f2b8ff'], glyph: 'book' },
-  'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' }
+  'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
+  'look-off': { cols: [color('touch.bubblegum'), color('touch.lagoon')], glyph: 'sprint' }
 };
 const GLYPHS = {
   balloon: '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>',
@@ -313,6 +316,13 @@ function settings(onRecalibrate){
     tmark();
     hint = 'Adds the 3D and phone-stick test games to My library.';
     row('Test games', tseg);
+    /* the Look-off test game's graphics style (A flat 2D, B soft 2D, C 3D toy, D 3D soft and cute): the keys 1 to 4 change it while playing; kept on this PC */
+    const lseg = h('div', 'seg');
+    const lmark = () => LOOK_KEYS.forEach((k, i) => lseg.children[i].classList.toggle('chosen', lookoffStyle() === k));
+    for (const k of LOOK_KEYS) lseg.appendChild(small(k + ' ' + LOOK_NAMES[k], () => { if (lookoffStyle() === k) return; sfx.select?.(); setLookoffStyle(k); lmark(); }, 'hands'));
+    lmark();
+    hint = 'Which graphics style the Look-off test game starts in. In the game, keys 1 to 4 change it live.';
+    row('Look-off style', lseg);
     /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
     hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning(); }, 'hands'));

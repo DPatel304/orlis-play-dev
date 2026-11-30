@@ -18,6 +18,7 @@ import peekaboo from './peekaboo.js';
 import peekabooLab from './labs/peekaboo-lab.js';
 import padLab from './labs/pad-lab.js';
 import tinyDash from './tiny-dash.js';
+import lookOff from '../lookoff/look-off.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
@@ -29,7 +30,8 @@ export const GAMES = [popParty, sleepyBear, leafPile, stackItHigh, skyPainter, a
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
-export const LABS = [peekabooLab, padLab, tinyDash];
+/* (Look-off: the same short Run game in four graphics styles, switched live with the keys 1 to 4: src/lookoff/README.md) */
+export const LABS = [peekabooLab, padLab, tinyDash, lookOff];
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */

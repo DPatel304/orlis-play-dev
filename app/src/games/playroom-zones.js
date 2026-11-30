@@ -681,7 +681,7 @@ export function streaks(c2, W, H, P, amount, t){
 /* G: the game (obs, zone, t, players, _dtA(o, i), _ghost(i)). A ball, a crayon, the fallen blocks, the sock, the paint, the leaning stack, the overhead things and the treats. The accent only on the things to deal
    with; the treats are the touch colours with their ink edge, glowing in the dark under the bed. */
 export function moments(st, c2, P, G){
-  const z = G.zone, n = G.players, t = G.t, v = z.dist / (z.t1 - z.t0), dark = z.id === 'bed';
+  const z = G.zone, n = G.players, t = G.t, v = z.dist / (z.t1 - z.t0), dark = z.id === 'bed', pop = G.popIn;     /* (G.popIn(o, rel): an optional scale for a thing that is arriving, 1 when it is there: the look-off's boing; Tiny Dash has none) */
   for (const o of G.obs){
     if (o.zone !== z.id) continue;
     if (o.handle === 'duck'){
@@ -703,10 +703,10 @@ export function moments(st, c2, P, G){
         for (let j = 0; j < o.n; j++){
           if (o.got && o.got[i] && o.got[i][j]) continue;
           const rel = (G._dtA(o, i) + j * o.gap) * v; if (rel > 90 || rel < -3) continue;
-          const bob = 0.1 * Math.sin(t * 5 + i + j);
+          const bob = 0.1 * Math.sin(t * 5 + i + j), pu = pop ? pop(o, rel) : 1;
           st.push(rel, () => {
-            if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', o.x, rel, { y: 0.1 + bob, alpha: a, s: dark ? 1.0 : 1.15 });
-            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 1.3 });
+            if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', o.x, rel, { y: 0.1 + bob, alpha: a, s: (dark ? 1.0 : 1.15) * pu });
+            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 1.3 * pu });
           });
         }
       }
@@ -716,12 +716,12 @@ export function moments(st, c2, P, G){
       if (i >= n) continue;
       const s = o.s[i]; if (s === 2 || s === 5 || s === 4) continue;
       const d = G._dtA(o, i), rel = d * v; if (rel > 90 || rel < -3) continue;
-      const a = G._ghost(i) ? 0.45 : 1, X = o.x;
+      const a = G._ghost(i) ? 0.45 : 1, X = o.x, pu = pop ? pop(o, rel) : 1;
       st.push(rel, () => {
-        if (o.k === 'ball') A.ball(c2, P, X, rel, o.width / 2, -rel * 1.3 / (o.width / 2));
-        else if (o.k === 'crayon') put(c2, P, 'crayon', X, rel, { s: Math.max(o.width, 2.2) / 3.2, alpha: a });
-        else if (o.k === 'fallen') put(c2, P, 'fallen', X, rel, { s: Math.max(o.width, 1.8) / 2.3, alpha: a });
-        else if (o.k === 'sock') put(c2, P, 'sock', X, rel, { s: Math.max(o.width, 2.2) / 3.6, alpha: a });
+        if (o.k === 'ball') A.ball(c2, P, X, rel, o.width / 2 * pu, -rel * 1.3 / (o.width / 2));
+        else if (o.k === 'crayon') put(c2, P, 'crayon', X, rel, { s: Math.max(o.width, 2.2) / 3.2 * pu, alpha: a });
+        else if (o.k === 'fallen') put(c2, P, 'fallen', X, rel, { s: Math.max(o.width, 1.8) / 2.3 * pu, alpha: a });
+        else if (o.k === 'sock') put(c2, P, 'sock', X, rel, { s: Math.max(o.width, 2.2) / 3.6 * pu, alpha: a });
         else if (o.k === 'paint') A.puddle(c2, P, X, rel, o.width, 1.7);
         else if (o.k === 'tower') put(c2, P, 'stack', X, rel, { alpha: a, s: 1 });
       });
