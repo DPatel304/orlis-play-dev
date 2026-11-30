@@ -6,18 +6,19 @@ import { stompRig, STOMP_RATE } from '../src/ui/avatar-art.js';
 const stills = Array.from({ length: 12 }, (_, i) => ({ i, rg: stompRig((i + 0.01) / STOMP_RATE) }));
 const out = (a, d) => a * d;          /* an angle's sideways direction, positive: away from the body (left arm d = -1, right d = 1) */
 
-test('every still: both arms point away from the body (upper arm and forearm), so a fist is never over the torso', () => {
+test('every still: the arms are tucked (the upper arm hangs by the ribs) and point away from the body, so a fist is never over the torso', () => {
   for (const { i, rg } of stills) [-1, 1].forEach((d, k) => {
     const a = rg.arms[k];
-    assert.ok(out(a.a1, d) > 0 && out(a.a1, d) < 40, `still ${i}, arm ${d}: upper arm ${a.a1}`);
-    assert.ok(out(a.a2, d) > 60 && out(a.a2, d) < 160, `still ${i}, arm ${d}: forearm ${a.a2} (it must not fold in over the chest)`);
+    assert.ok(out(a.a1, d) > 0 && out(a.a1, d) <= 10, `still ${i}, arm ${d}: upper arm ${a.a1} (elbows close to the torso: at most 10 degrees out)`);
+    assert.ok(out(a.a2, d) > 100 && out(a.a2, d) < 165, `still ${i}, arm ${d}: forearm ${a.a2} (up and a little out: not folded in over the chest, not a wing held out)`);
+    assert.ok(a.fs <= 0.65, `still ${i}: the forearm is drawn short (bent forward)`);
   });
 });
 
-test('every still: the elbows stay bent at 90 degrees, with a small sway', () => {
+test('every still: the elbow stays within 0.1 upper-arm lengths of the shoulder sideways, with a small sway', () => {
   const sway = [];
-  for (const { rg } of stills) [-1, 1].forEach((d, k) => { assert.equal(Math.round(Math.abs(rg.arms[k].a2 - rg.arms[k].a1)), 90); sway.push(Math.abs(rg.arms[k].a1)); });
-  assert.ok(Math.max(...sway) - Math.min(...sway) <= 20, 'the upper arm swings no more than 20 degrees');
+  for (const { rg } of stills) [-1, 1].forEach((d, k) => { assert.ok(Math.sin(rg.arms[k].a1 * Math.PI / 180) <= 0.14); sway.push(Math.abs(rg.arms[k].a1)); });
+  assert.ok(Math.max(...sway) - Math.min(...sway) <= 6, 'the upper arm swings no more than 6 degrees');
 });
 
 test('arms move opposite to the legs: when a knee is up, the fist on the other side is the higher one', () => {
