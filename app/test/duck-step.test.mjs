@@ -53,6 +53,15 @@ test('duck, the rig: a squat or a bend is down for most of the move, seen within
   }
 });
 
+
+test('duck: walking toward the camera (the body grows 30% over 1.5 s and slides down the picture) is not a duck; straightening up from a squat then a real duck still is', () => {
+  const w = new DuckWatch(); hold(w, body(), 1);
+  for (let i = 0; i < 1.5 / DT; i++){ const f = i / (1.5 / DT); w.step(DT, [body({ y: 0.5 + 0.12 * f, scale: 0.6 * (1 + 0.3 * f) })], 1); assert.equal(w.out[0].down, false, 'a walk toward the camera at ' + (i * DT).toFixed(2)); }
+  hold(w, body({ y: 0.62, scale: 0.78 }), 2);
+  assert.equal(w.out[0].down, false);
+  assert.equal(hold(w, body({ y: 0.62 + 0.2 * 0.78, scale: 0.78 }), 0.4).down, true, 'a real duck afterwards is seen');
+});
+
 /* ---------- step ---------- */
 test('step: the hips shifting by more than a third of a body width say a step, left or right; smaller does not; it ends when they come back', () => {
   const span = 0.12 * 16 / 9, w = new StepWatch(), x0 = 0.5, at = (bw) => body({ x: x0 + bw * span / (16 / 9) });

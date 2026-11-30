@@ -588,6 +588,15 @@ export function doMove(p, move, now, dt){
     /* Tiny Dash: running in place with the shoulders rocking over the planted foot, a step at a time (what the lean detector must not take for a lean) */
     doMove(p, 'run', now, dt);
     p.cmd.lean = 0.3 * p.amp.lean * Math.sin(p.mem.runPh);
+  } else if (move === 'runjump'){
+    /* running in place with a jump every 2.2 s (Tiny Dash: a jump while running; the stricter threshold must still see these) */
+    doMove(p, 'run', now, dt);
+    const n = Math.floor((p.mem.movePh || 0) / 2.2);
+    if (p.mem.rjN !== n){ p.mem.rjN = n; p.hop(K.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+  } else if (move === 'runbounce'){
+    /* running in place with a big bounce on each step (a heavy-footed child: 3 to 4 cm, about twice the rig's usual) */
+    doMove(p, 'run', now, dt);
+    p.cmd.tip = (ch ? 0.036 : 0.04) * Math.abs(Math.cos(p.mem.runPh));
   } else if (move === 'armsup'){
     /* both arms straight up (Tiny Dash's turbo): the wrists well above the head */
     const gy = headTop - p.armLen * p.k * 0.6;
@@ -890,6 +899,57 @@ export const BRAINS = {
     }
   },
 
+
+  /* ------------------------------------------------------------ Tiny Dash: run on the spot and meet each thing as Cubo calls it */
+  'tiny-dash': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
+      if (slot < 0 || slot >= g.players){ p.state = 'idle'; p.releaseHands(now); return; }
+      if (m.home == null) m.home = p.sx;
+      const zone = g.zone.id, ch = p.isChild;
+      p.state = 'on';
+      /* what is coming at me (the game's own list: kind, handle, seconds away, the way, the state), nearest first */
+      const cue = g.cueFor(slot).filter(c => c.state === 0 || c.handle === 'turbo' || c.handle === 'lean' || c.handle === 'collect');
+      const near = (h, a, b) => cue.find(c => c.handle === h && c.dtA > a && c.dtA < b);
+      /* skill: a child misses a call now and then (they were looking elsewhere), a grown-up seldom; each call is decided once, with its own timing */
+      const dec = (c) => { const key = c.handle + '@' + c.k + '@' + Math.round((g.t + c.dtA) * 10); if (!(key in m.dec)) m.dec[key] = { go: p.rng() < (ch ? 0.9 : 0.97), early: (p.rng() - 0.5) * (ch ? 0.5 : 0.3) }; return m.dec[key]; };
+      m.dec = m.dec || {};
+      /* running: all the zones but the ride, the drop and the doors (a rest) - a child's legs tire over the round */
+      const runZone = ['start', 'aisle', 'freezer', 'ramp', 'shelf', 'belt', 'cart'].includes(zone);
+      const go = zone !== 'start' || g.t > 2.2 + p.delay;
+      const tired = ch && g.t > 75 && Math.floor(g.t / 9 + p.idx) % 3 === 0;
+      if (runZone && go && !(near('duck', -0.7, 0.7) && true)) doMove(p, tired ? 'jog' : 'run', now, dt); else p.releaseHands(now);
+      /* the sway of running in place: the shoulders rock over each planted foot */
+      if (runZone && go && p.mem.runPh != null) p.cmd.lean = 0.25 * p.amp.lean * Math.sin(p.mem.runPh);
+      /* jump: when it is coming, a little before (the body's reaction time and the detector's delay come on top) */
+      for (const c of cue){
+        if (c.handle !== 'jump' || c.state !== 0) continue;
+        const d = dec(c);
+        if (!d.go || m.jumped === c.k + Math.round((g.t + c.dtA) * 10)) continue;
+        if (c.dtA < p.delay + 0.75 + d.early){ m.jumped = c.k + Math.round((g.t + c.dtA) * 10); p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+      }
+      /* step round the milk: hips over, then back */
+      const ms = near('step', -0.5, p.delay + 1.0 + 0.2);
+      if (ms){ const d = dec(ms); if (d.go) p.walkTo(m.home + ms.dir * 0.05); }
+      else if (Math.abs(p.sx - m.home) > 0.01 && !cue.some(c => c.handle === 'step' && c.dtA <= 0.1 + 0.0)) p.walkTo(m.home);
+      /* duck: down for the whole of the window (the cart: 1 s; a sign: 0.6 s) */
+      const du = near('duck', -0.75, p.delay + 0.75);
+      if (du){ const d = dec(du); if (d.go){ p.cmd.crouch = 0.9 * p.amp.squat; p.cmd.hold = false; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); } }
+      /* lean: the way it says, held until it has passed (the ice), or toward the star line (the car) */
+      const ic = cue.find(c => c.handle === 'lean' && c.dtA > -0.4 && c.dtA < p.delay + 1.0);
+      if (ic){ const d = dec(ic); if (d.go) p.cmd.lean = ic.dir * 0.9 * p.amp.lean; }
+      const st = cue.find(c => c.handle === 'collect' && c.dtA > -1.5 && c.dtA < p.delay + 1.3);
+      if (st) { const d = dec(st); if (d.go) p.cmd.lean = st.off * 0.9 * p.amp.lean; }
+      /* catch: a hand up while the treat is in reach */
+      const ca = near('catch', -0.35, p.delay + 0.7);
+      if (ca){ const d = dec(ca); if (d.go){ const gy = p.J.topY - p.armLen * p.k * 0.3; p.R.goal(p.J.rSh.x + 0.015, gy, now); } }
+      /* turbo: both arms up while the window is open (about 1.5 s) */
+      const tu = cue.find(c => c.handle === 'turbo' && c.dtA > -1.3 && c.dtA < p.delay + 0.5);
+      if (tu){ const d = dec(tu); if (d.go) doMove(p, 'armsup', now, dt); }
+      /* the doors: arms up and a hop for joy */
+      if (zone === 'doors' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
+    }
+  },
   /* ------------------------------------------------------------ Keep It Up: get under the ball */
   'keep-it-up': {
     act(ctx, p, now, dt){

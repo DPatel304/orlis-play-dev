@@ -29,7 +29,7 @@ import { sfx } from '../audio/sound.js';
 import { AISLE, lanesFor, drawAisle, drawRunner, drawOrange, drawCereal, drawMilk, drawCart, drawGrapes, drawO, setLift, TK } from './tiny-dash-art.js';
 import * as Z from './tiny-dash-zones-art.js';
 import { ROUND, ZONES, zoneIndexAt, speedOf, zoneDist, momentsFor, isMoment, CUE, CUE_AHEAD, WALK, LAG_MAX, LAG_EASE, ZONE_BONUS, TURBO, HOP as HOPC, hopAir, JUMP_WINDOW,
-  LEAN_GAIN, STEP, LANE, ROUTE_AISLE, ROUTE_TOY, steerRange, CAR_W, ICE_OFF, TOP_GAPS } from './tiny-dash-route.js';
+  RUN_JUMP, LEAN_GAIN, STEP, LANE, ROUTE_AISLE, ROUTE_TOY, steerRange, CAR_W, ICE_OFF, TOP_GAPS } from './tiny-dash-route.js';
 
 export { ROUND };
 const N = MAX_PLAYERS;
@@ -57,7 +57,7 @@ export function handRaised(p, reach){
 
 export default {
   id: 'tiny-dash', unit: 'moments', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
-  secs: ROUND, moves: ['run', 'jump', 'duck', 'lean', 'reach'],
+  secs: ROUND, moves: ['run', 'jump', 'duck', 'lean', 'reach'], fitsLineup: true,      /* (fitsLineup: the playtest rig makes the game for the people in the line-up, as the shell does for those who joined) */
   create(n){ return new TinyDash(n); }
 };
 
@@ -71,7 +71,7 @@ class TinyDash {
     this.W = 1920; this.H = 1080;
     this.auto = false;
     /* the detectors (body points only) */
-    this.run = new RunWatch(); this.jw = new JumpWatch(HOP); this.jws = new JumpWatch({ rise: 0.08, speed: 0.5, feet: true }); this.lean = new LeanWatch();
+    this.run = new RunWatch(); this.jw = new JumpWatch(HOP); this.jws = new JumpWatch(RUN_JUMP); this.lean = new LeanWatch();
     this.arms = new ArmsUpWatch(); this.duck = new DuckWatch(); this.side = new StepWatch(); this.reach = reaches(N);
     /* what each player does this frame (from the detectors, or `auto`) */
     this.inp = Array.from({ length: N }, () => ({ present: false, run: 0, steps: 0, jump: false, stepped: false, stepDir: 0, duck: false, lean: 0, leanDir: 0, hand: false, armsFired: false, armsHeld: false }));
@@ -327,13 +327,13 @@ class TinyDash {
   _lean0(o){ return -o.dir * ICE_OFF; }
   _clear(i, o){
     o.s[i] = 2; this.offered[i]++; this.cleared[i]++; this.score[i]++; this._pop(i, '+1'); sfx.pop?.(0.6);
-    this.mile.push({ t: this.t, i, k: o.k, ok: true });
+    this.mile.push({ t: this.t, i, k: o.k, ok: true, z: o.zone });
   }
   _bump(i, o){
     o.s[i] = 3; this.offered[i]++; this.bumps[i]++; const p = this.pl[i]; p.bump = 0.7; p.slow = 1.0;
     if (o.handle === 'jump' && o.k === 'gap') p.dip = 0.6;
     sfx.boing?.(0.3);
-    this.mile.push({ t: this.t, i, k: o.k, ok: false });
+    this.mile.push({ t: this.t, i, k: o.k, ok: false, z: o.zone });
   }
   _treat(i, o){
     o.s[i] = 5; const pts = o.k === 'grapes' ? 2 : o.k === 'sticker' ? 2 : 1;

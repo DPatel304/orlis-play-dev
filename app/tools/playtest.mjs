@@ -303,6 +303,41 @@ const PROBES = {
       }
     };
   },
+  'tiny-dash'(ctx){
+    /* the 2-minute round: did it run its whole 2:00 and every zone, how many of the moments were cleared (per zone, per person), and what the detectors saw that nobody did
+       (false triggers: a lean, a jump, a duck, a turbo that no call asked for and no body made) */
+    const persons = ctx.world.persons, st = persons.map(() => ({ askedLean: -9, askedDuck: -9, run: 0, leanOn: false, falseLean: 0, falseLeanSecs: 0, jumps: 0, falseJumps: 0, falseDuckSecs: 0, falseArms: 0, lastLift: -9, runSecs: 0, jumpsWhileRunning: 0, falseJumpsWhileRunning: 0 }));
+    return {
+      frame(dt, t){
+        const g = ctx.inst;
+        persons.forEach((p, i) => {
+          const slot = p.slot; if (slot < 0 || slot >= g.players) return;
+          const q = g.inp[slot], s = st[i], cue = g.cueFor(slot);
+          const asked = (h, a, b) => cue.some(c => (h === 'lean' ? (c.handle === 'lean' || c.handle === 'collect') : c.handle === h) && c.dtA > a && c.dtA < b);
+          if (p.lift > 0.001) s.lastLift = t;
+          const running = q.run > 0.3; if (running) s.runSecs += dt;
+          if (q.jump){ s.jumps++; if (running) s.jumpsWhileRunning++; if (t - s.lastLift > 1.0 && !asked('jump', -2, 3)){ s.falseJumps++; if (running) s.falseJumpsWhileRunning++; } }
+          if (asked('lean', -2, 3)) s.askedLean = t; if (asked('duck', -2, 3)) s.askedDuck = t;
+          const leaning = q.leanDir !== 0 && t - s.askedLean > 1.2;       /* (a lean lingers in the body, and in the detector's smoothing, a moment after the call is over) */
+          if (leaning){ s.falseLeanSecs += dt; if (!s.leanOn) s.falseLean++; }
+          s.leanOn = leaning;
+          if (q.duck && t - s.askedDuck > 1.2 && p.cur.crouch < 0.2 && p.cur.bend < 0.2) s.falseDuckSecs += dt;
+          if (q.armsFired && !asked('turbo', -2, 3) && g.zone.id !== 'doors' && g.zone.id !== 'ride') s.falseArms++;
+        });
+      },
+      finish(t){
+        const g = ctx.inst, n = persons.length;
+        const zones = {}; for (const z of ['aisle', 'cart', 'freezer', 'shelf', 'ride', 'belt']){ const m = g.mile.filter(e => e.z === z); zones[z] = { offered: m.length, cleared: m.filter(e => e.ok).length, pct: r2(100 * m.filter(e => e.ok).length / Math.max(1, m.length)) }; }
+        const per = persons.map((p, i) => { const slot = p.slot < 0 ? i : p.slot, s = st[i], off = g.offered[slot] || 0, ok = g.cleared[slot] || 0;
+          return { who: p.name, idx: i, slot, momentsOffered: off, momentsCleared: ok, clearedPct: r2(100 * ok / Math.max(1, off)), bumps: g.bumps[slot] || 0, treats: g.treats[slot] || 0, score: g.score[slot] || 0,
+            falseLeans: s.falseLean, falseLeanSecs: r2(s.falseLeanSecs), hopsMade: p.stats.hops, jumpsSeen: s.jumps, falseJumps: s.falseJumps, falseJumpsWhileRunning: s.falseJumpsWhileRunning, jumpsWhileRunning: s.jumpsWhileRunning, falseDuckSecs: r2(s.falseDuckSecs), falseArmsUp: s.falseArms, runSecs: r2(s.runSecs),
+            falseLeansPer3min: r2(s.falseLean / (t / 180)), falseJumpsPer3min: r2(s.falseJumps / (t / 180)) }; });
+        const off = per.reduce((a, b) => a + b.momentsOffered, 0), ok = per.reduce((a, b) => a + b.momentsCleared, 0);
+        return { completed: g.over && Math.abs(g.t - 120) < 0.1 && g.entered.length === 10, zonesEntered: g.entered.map(e => [e[0], r2(e[1])]), momentsOffered: off, momentsCleared: ok, momentsClearedPct: r2(100 * ok / Math.max(1, off)),
+          byZone: zones, perPerson: per, teamScore: g.value(), tally: g.tally().map(r => r.value), missedAt: g.mile.filter(e => !e.ok).map(e => [e.i, r2(e.t), e.k]) };
+      }
+    };
+  },
   'cubions-long-way-home'(ctx){
     const cards = []; let cur = null, lastCardEnd = 0, longestGap = 0;
     return {
@@ -398,7 +433,7 @@ function runOne(gid, lineup, seed, o = {}){
   if (!passive) for (let i = 0; i < 45; i++){ world.step(DT, null, null); feeder.step(world, DT); }
   const joinedAtStart = world.persons.map(p => p.present);
   world.t = 0;
-  const inst = game.create(o.cap ?? CAP);
+  const inst = game.create(game.fitsLineup ? world.persons.length : (o.cap ?? CAP));     /* (a game made for the people in the line-up, as the shell makes it for those who joined) */
   const ctx = { inst, world, game };
   const brain = BRAINS[gid];
   const probe = (PROBES[gid] || (() => ({ frame(){}, finish(){ return {}; } })))(ctx);

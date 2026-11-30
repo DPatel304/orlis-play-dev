@@ -95,6 +95,10 @@ export const steerRange = (n) => n <= 1 ? 1.1 : (Math.abs(lanesFor(n)[1] - lanes
 /* a hop (a jump detected, or scheduled to meet an obstacle): HOP.dur seconds in the air, as high as HOP.peak RH at HOP.lead seconds in. */
 export const HOP = { dur: 0.8, peak: 2.1, lead: 0.4 };
 export const hopAir = (u) => u > 0 && u < 1 ? HOP.peak * Math.sin(Math.PI * u) : 0;
+/* the jump threshold while running (JumpWatch): stricter than the hop for standing (HOP: rise 0.04, speed 0.3) because a runner's bounce rises too. docs/tiny-dash.md first said rise 0.08, speed 0.5; on the
+   playtest rig that missed half of a grown-up's jumps while running (72 of 138 in 3 minutes). 0.06 / 0.4 sees all of them (adult and child), and it is 3 times the rig's bounce: a 7 cm bounce (a heavy-footed
+   child, twice the rig's) trips the hop 3 times in 3 minutes and this none; it takes 10 cm. A real child's bounce is the open question (docs/tiny-dash.md). */
+export const RUN_JUMP = { rise: 0.06, speed: 0.4, feet: true };
 /* a jump counts for an obstacle if it comes this long before the obstacle reaches the runner, up to this long before (the hop is then timed to be over it) */
 export const JUMP_WINDOW = [1.0, 0.3];
 /* what each obstacle covers along the aisle (RH, rel = how far ahead of the runner: from lo (past) to hi (still ahead)) and the height the hop must clear (RH) */
