@@ -1,5 +1,5 @@
 # 0038: Two looks, one family: painted 2D for 2D games, a painted-style 3D sibling for 3D games
-Status: Accepted (2026-11-20); supersedes 0036
+Status: Accepted in part (2026-11-20); supersedes 0036; the 3D look is set by 0074
 Date: 2026-11-20
 
 ## Context

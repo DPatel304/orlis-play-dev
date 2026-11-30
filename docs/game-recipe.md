@@ -2,7 +2,7 @@
 
 The owner writes a short paragraph. Claude turns it into a **Game Brief**, the owner approves it, and the game is built from a game type and checked automatically. Rules this recipe follows:
 - length and pacing: decision 0070;
-- the look: 0038-0041 and 0069 (flat, the bright clean palette, runners boldest, one obstacle accent);
+- the look: 0038-0041, 0069 and 0074 (one of two kits: 2D or soft 3D; the bright clean palette, runners boldest, one obstacle accent);
 - no-fail and no-camera-picture: unchanged;
 - what not to build: `docs/not-building.md`.
 
@@ -21,6 +21,7 @@ A one-page brief with these parts, in this order:
    - **Fly** (Pterry Flight).
 
    A new type is a separate, bigger decision.
+   **Kit (0074):** 2D or 3D. Games that move through a space (Run) use the 3D kit; fixed-stage games (Catch/Pop, Freeze...) use the 2D kit. One kit per game, never mixed.
 3. **Players:** 1-4, each in their own lane or space. It works for one 3-year-old alone.
 4. **Moves:** the main move, plus at most 3 more, each with the move card it uses (run, reach, jump, duck, lean, side, arms up, squat, flap...).
 5. **Setting and colour plan:** the place, 6-7 zones (or phases), and each zone's 2-3 hues plus its one obstacle accent (0069 rules).

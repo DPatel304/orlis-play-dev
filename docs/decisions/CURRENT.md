@@ -30,13 +30,13 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Home does not use the camera. It starts only for games, their scores and the camera check. ([0049](0049-home-is-remote-and-mouse-only.md))
 
 ## The look
-- Two looks, one family: painted 2D for 2D games, a painted-style 3D sibling for 3D games. ([0038](0038-two-looks-one-family.md))
+- Two kits: the 2D kit, and a soft, cute 3D kit (rounded, soft light, no outlines). Each game uses one: games that move through a space (Tiny Dash) in 3D, fixed-stage games (Pop Party) in 2D. Palette, character, HUD and effects are shared. ([0074](0074-two-kits-2d-and-soft-3d.md), [0038](0038-two-looks-one-family.md))
 - Game types are 2D, 2.5D and, much later, true 3D. ([0039](0039-3d-moves-like-a-paper-stage.md))
-- 2.5D is a paper stage: a guided camera, painted pieces that flip like a card, real 3D only where the player walks or goes around. ([0039](0039-3d-moves-like-a-paper-stage.md), [0038](0038-two-looks-one-family.md))
+- Run games are real 3D in the 3D kit. Other 2.5D ideas keep the paper stage. ([0074](0074-two-kits-2d-and-soft-3d.md), [0039](0039-3d-moves-like-a-paper-stage.md))
 - One master palette. Games use colour names, never raw codes. Touchables are the brightest things. ([0040](0040-the-master-palette.md))
 - Colours are bright and clean, as bright as Pop Party. No dusty or beige scenery. Players and runners stay the boldest. ([0069](0069-bright-clean-palette.md))
 - One base colour per object. Shade and highlight come by rule. Gradients only in big backgrounds. Chunky shapes. ([0041](0041-style-rules-one-colour-per-object.md))
-- A thin ink edge on characters and touchables only, never on scenery. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
+- 2D kit: a thin ink edge on characters and touchables only, never on scenery; the 3D kit has no outlines. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
 - Every player is the same cube character; no skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
 - Phase 1: four players in the four band colours (blue, green, yellow, pink), each a fixed crew look with a small accessory. No hair, no avatar maker until Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md))
 

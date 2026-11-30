@@ -1,5 +1,5 @@
 # 0039: 3D games move like a paper stage; true 3D later; the FPS is the owner's own store game
-Status: Accepted (2026-11-21), including the April 30, 2027 release date
+Status: Accepted in part (2026-11-21), including the April 30, 2027 release date; Run games are real 3D (0074)
 Date: 2026-11-21
 
 ## Context

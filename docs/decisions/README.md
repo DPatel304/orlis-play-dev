@@ -61,8 +61,8 @@ Date: YYYY-MM-DD
 | 0035 | The Orlis look: cozy, playful, handmade paper, for every kind of game | Accepted in part; material and edge set by 0038 |
 | 0036 | The look is toon-shaded 3D, drawn flat for 2D games | Superseded by 0038 |
 | 0037 | Pop Party stays painted for Phase 1; the toon look is tested fairly before it is final | Accepted |
-| 0038 | Two looks, one family: painted 2D for 2D games, a painted-style 3D sibling for 3D games | Accepted |
-| 0039 | 2.5D: 3D games move like a paper stage (guided camera, flipping painted characters); true 3D later; the FPS is the owner's own store game | Accepted |
+| 0038 | Two looks, one family: painted 2D for 2D games, a painted-style 3D sibling for 3D games | Accepted in part; the 3D look is set by 0074 |
+| 0039 | 2.5D: 3D games move like a paper stage (guided camera, flipping painted characters); true 3D later; the FPS is the owner's own store game | Accepted in part; Run games are real 3D (0074) |
 | 0040 | The master palette: one named list of colours for 2D and 2.5D; games use names, never raw codes | Accepted |
 | 0041 | Style rules: one base colour per object, shade and highlight by rule; gradients only in backgrounds; chunky shapes for 3D | Accepted |
 | 0042 | One character, many kids: every avatar is the same cube character; colour, face, topper, outfit, one extra | Accepted |
@@ -97,3 +97,4 @@ Date: YYYY-MM-DD
 | 0071 | Clarifications: the beta on 1 Feb 2027 is the gate (earlier dates gone); phone pads on any phone browser (0018's Android-only gone); avatars wear the cream paper edge, library pieces the ink edge; the testers are 0053's two families | Accepted |
 | 0072 | Peekaboo Garden (phones) is not in the beta: hidden from Home and the featurable list; code kept | Accepted |
 | 0073 | Phase 1 players are four band colours (blue, green, yellow, pink); no hair; the avatar maker waits for Phase 2 (four crew looks); runners from behind show no hands | Accepted |
+| 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted |
