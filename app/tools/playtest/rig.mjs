@@ -584,6 +584,19 @@ export function doMove(p, move, now, dt){
     p.cmd.fast = 4; p.cmd.kl = lift * Math.max(0, s); p.cmd.kr = lift * Math.max(0, -s);
     p.cmd.tip = (ch ? 0.012 : 0.018) * (run ? 1 : 0.6) * Math.abs(Math.cos(p.mem.runPh));
     p.L.release(now); p.R.release(now);
+  } else if (move === 'runsway'){
+    /* Tiny Dash: running in place with the shoulders rocking over the planted foot, a step at a time (what the lean detector must not take for a lean) */
+    doMove(p, 'run', now, dt);
+    p.cmd.lean = 0.3 * p.amp.lean * Math.sin(p.mem.runPh);
+  } else if (move === 'armsup'){
+    /* both arms straight up (Tiny Dash's turbo): the wrists well above the head */
+    const gy = headTop - p.armLen * p.k * 0.6;
+    p.L.goal(p.J.lSh.x - 0.015, gy, now); p.R.goal(p.J.rSh.x + 0.015, gy, now);
+  } else if (move === 'sidestep'){
+    /* a step to the side (Tiny Dash's milk): out a few centimetres, then back, every 2.4 s (3 s for a grown-up); the hips move, the shoulders go with them */
+    const T = per(2.4, 3.0), u = (cyc % T) / T, home = p.mem.stepHome == null ? (p.mem.stepHome = p.sx) : p.mem.stepHome;
+    p.walkTo(home + (u < 0.5 ? 0.05 : 0));
+    p.L.release(now); p.R.release(now);
   } else if (move === 'sway'){
     /* swaying from foot to foot: the weight goes over one foot, the other heel lifts a little (3 cm), the body leans */
     const T = per(1.4, 1.8), ph = 2 * Math.PI * cyc / T, s = Math.sin(ph);
