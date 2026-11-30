@@ -7,6 +7,7 @@
 
    Each frame is step(1/30) then draw() then a 1-pixel getImageData, which forces the canvas to really paint (software canvas paints late): the same as
    draw-bench.mjs. "draw" is the median in milliseconds and "p90" the slowest tenth. Frame rates in headless Chromium mean nothing; compare on the same machine.
+   --zones: the whole round's zones (tools/tiny-dash-play.html, the real game, 4 runners), each timed from the second it begins (and the dissolves between them).
    --stages: also where the time goes (ground, floor, the shelves' goods, panel, boards, the things, the runners, the HUD ...), a paint forced after each stage.
    Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --players 1,2,4  --scales 1,0.6667  --frames 90  --out file.json  --chrome /path/to/chrome  --pop  --stages  --aisles (each themed aisle and the cart's cross-aisle, 4 runners)  --card run (only the plain Run card, no move cards: the move cards' arrows are the shell's own cost) */
 import { writeFileSync } from 'node:fs';
@@ -69,6 +70,23 @@ async function main(){
       await p.evaluate((t) => window.__bench.seek(t), t0);
       const r = await p.evaluate(TIME, { scale: 1, frames: FRAMES });
       out['aisle-' + name] = r; console.log('aisle', name.padEnd(20), JSON.stringify(r));
+    }
+    await p.close();
+  }
+  if (opt('zones')){
+    /* the whole 2:00 round (the real game, tools/tiny-dash-play.html, its `auto` player), each zone timed at 4 runners, 1080p: 100 frames of warm-up first (so every still of the stomp and every sprite is cached), then
+       the timed frames from the second shown (a zone's first seconds, its middle, the dissolves into the next zone). Used with --players (default 4 here) */
+    const n = +(opt('zplayers', 4));
+    const SPOTS = [['start (the bag)', 0.3, 90], ['aisle', 8, 90], ['aisle (cross-aisle + fruit)', 13, 90], ['cart', 24.2, 90], ['freezer', 30, 90], ['freezer (ice)', 35, 90], ['ramp', 44.2, 90], ['ramp -> shelf-top dissolve', 47.9, 33], ['shelf-tops', 50.5, 90], ['shelf-tops (signs)', 55, 90], ['drop (dissolve + fall + cars)', 66.9, 100],
+      ['ride', 73, 90], ['ride (turbo)', 76, 45], ['ride -> belt dissolve', 88, 30], ['belt', 91, 90], ['belt (scanner glow + white)', 104.8, 66], ['doors', 107.4, 90], ['doors (open, confetti)', 111, 90]];
+    const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    p.on('pageerror', e => console.log('  pageerror', e.message.slice(0, 160)));
+    await p.goto(URL + `tools/tiny-dash-play.html?shot=1&players=${n}&t=0`);
+    await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+    for (const [name, t0, frames] of SPOTS){
+      await p.evaluate((t) => window.__bench.seek(t), Math.max(0, t0 - 100 / 30));
+      const r = await p.evaluate(TIME, { scale: 1, frames });
+      out['zone-' + name] = r; console.log('zone', name.padEnd(32), JSON.stringify(r));
     }
     await p.close();
   }

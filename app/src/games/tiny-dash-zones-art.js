@@ -7,6 +7,7 @@
    outside files. Far things are baked into a few flat fills (the shelf-top's store below is a handful of bands, lines and dots, not geometry): see "Draw cost" in docs/tiny-dash.md. */
 import { TK, AISLE } from './tiny-dash-art.js';
 import { body } from '../ui/avatar-art.js';
+import { sprite } from '../ui/draw-cache.js';
 
 const { view, V, kz, sx, sy, col, alp, ink, shadowTone, shadow, flat, edge, rr, between, dice, depthPx, TAU } = TK;
 const { RH, FEET, LANE, TILE } = AISLE;
@@ -61,12 +62,15 @@ export function drawBagLip(c, W, H, rel){
   const { z0, z1, xIn } = BAG, a = rel + z0, b = rel + z1; if (b < -2.4 || a > 90) return;
   poly(c, [[xIn, 0, a], [xIn, 0, b], [xIn - 0.1, 0.5, b], [xIn - 0.1, 0.5, a]], col('earth.sand'), Math.max(2, kz(Math.max(a, -2)) * V.rp * 0.03));
 }
-/* a runner tumbling (turning over as they fly): X (RH across), rel (ahead), air (RH off the floor), rot (radians); the avatar from behind */
-export function drawTumbler(c, W, H, X, rel, air, rot, look, t, { scale = 1, pose = 'stand' } = {}){
+/* a runner tumbling (turning over as they fly): X (RH across), rel (ahead), air (RH off the floor), rot (radians); the avatar from behind. The avatar is cut once into a small sprite (the paper cut keeps it)
+   and the sprite is turned and scaled with a plain drawImage: turning the canvas under the figure itself would make every frame a new, slow cut (10 ms a runner). */
+export function drawTumbler(c, W, H, X, rel, air, rot, look, t, { scale = 1, pose = 'hop' } = {}){
   view(W, H);
-  const k = kz(rel), S = RH * H * k * scale / 0.875, x = sx(X, k), y = sy(air, k);
-  c.save(); c.translate(x, y - S * 0.42); c.rotate(rot); c.translate(-x, -(y - S * 0.42));
-  body(c, x, y, S, look, t, pose, { back: true });
+  const k = kz(rel), S0 = RH * H * scale / 0.875, size = Math.ceil(S0 * 1.8), x = sx(X, k), y = sy(air, k);
+  const spr = sprite('td-tumbler|' + JSON.stringify(look) + '|' + pose + '|' + W + 'x' + H + '|' + scale, size, size, (g) => { body(g, size / 2, size * 0.86, S0, look, 0.3, pose, { back: true }); });
+  c.save(); c.translate(x, y - S0 * 0.45 * k); c.rotate(rot); c.translate(0, S0 * 0.45 * k);
+  if (spr) c.drawImage(spr, -size / 2 * k, -size * 0.86 * k, size * k, size * k);
+  else body(c, 0, 0, S0 * k, look, t, pose, { back: true });
   c.restore();
 }
 
@@ -162,11 +166,10 @@ export function drawRamp(c, W, H, relFoot, t){
    bands, converging lines and the tiny shoppers' heads and carts), other shelf-tops parallel to ours (flat strips at the same height), the ceiling's lamps above. `z`: how far the world has gone
    (the planks and lamps glide by it). */
 export const TOP = { hw: 3.9, drop: 15.2 };
-let topKey = '', topBake = null;
+const topBakes = new Map();
 /* the store below and the ceiling are the same from every frame, except that they scroll: baked once per picture size into one canvas (a single drawImage) with the scroll applied by the lamps and rows */
 function bakeStore(W, H){
-  const key = W + 'x' + H; if (topBake && topKey === key) return topBake;
-  topKey = key;
+  const key = W + 'x' + H; if (topBakes.has(key)) return topBakes.get(key);
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
   const g = cv.getContext('2d'); view(W, H);
   const hz = V.hz;
@@ -211,7 +214,8 @@ function bakeStore(W, H){
   g.strokeStyle = alp('shade.line', 0.7); g.lineWidth = Math.max(1.5, W / 900); g.beginPath();
   for (let X = -80; X <= 80; X += 10){ g.moveTo(V.cx + X * V.rp * kz(10), cy(10)); g.lineTo(V.cx + X * V.rp * kz(300), cy(300)); }
   g.stroke();
-  topBake = cv; return cv;
+  if (topBakes.size > 3) topBakes.clear();
+  topBakes.set(key, cv); return cv;
 }
 export function drawShelfTop(c, W, H, z, time){
   view(W, H);

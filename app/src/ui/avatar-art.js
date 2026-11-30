@@ -293,6 +293,8 @@ const MOVES = {
     if (i % 4 === 2) return rig({ yo: -0.32, legs: [LG(-8, 4), LG(8, -4)], arms: [AR(-148), AR(148)] });
     return rig({ yo: -0.17, legs: [LG(-5), LG(5)], arms: [AR(-128), AR(128)] });
   },
+  /* Tiny Dash's hop: the story's jump, with its landing squash made INSIDE the paper cut (a squashed canvas cannot use the kept cut: the first and last tenth of every hop cost 10 ms a runner) */
+  hop: (i) => { const r = MOVES.jump(i); return r.squash ? { ...r, sqIn: true } : r; },
   /* a squat, from the front, in four stills (down, down, hold, hold): the legs simply get shorter (0.65 of their length at the bottom; the
      same straight blocks and feet, a touch wider apart), the torso comes down with them, and the arms come forward, slightly apart, over it */
   squat: (i) => {

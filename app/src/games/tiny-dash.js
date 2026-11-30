@@ -56,7 +56,7 @@ export function handRaised(p, reach){
 }
 
 export default {
-  id: 'tiny-dash', unit: 'moments', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
+  id: 'tiny-dash', unit: 'points', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
   secs: ROUND, moves: ['run', 'jump', 'duck', 'lean', 'reach'], fitsLineup: true,      /* (fitsLineup: the playtest rig makes the game for the people in the line-up, as the shell does for those who joined) */
   create(n){ return new TinyDash(n); }
 };
@@ -83,6 +83,9 @@ class TinyDash {
     this.cardWant = null;
     this.j = new Juice(); this.avatars = new Avatars();
     this.buf = null;
+    /* the runners' stills, cut one a frame during the start (off the picture) so the first jump, duck and cheer of the round do not each cost a slow frame */
+    this.warm = [];
+    for (const [po, k] of [['stomp', 12], ['hop', 4], ['crouch', 4], ['side', 4], ['reach', 4], ['cheer', 4]]) for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) this.warm.push({ i, po, t: po === 'stomp' ? (j + 0.5) / 12 : (j + 0.5) / 5 });
     this.mile = []; this.entered = [];
     this._enter(0);
   }
@@ -386,6 +389,7 @@ class TinyDash {
   draw(c, W, H){
     this.W = W; this.H = H;
     const z = this.zone, t = this.t, n = this.players;
+    if (this.warm.length && this.t < 5.8){ const w = this.warm.shift(); body(c, -6000, H, AISLE.RH * H / 0.875, crew.lookOf(w.i), w.t, w.po, { back: true }); }
     c.save();
     switch (z.id){
       case 'start': case 'aisle': case 'cart': case 'freezer': this._drawAisleZone(c, W, H); break;
@@ -408,18 +412,15 @@ class TinyDash {
     const p = this.pl[i], q = this.inp[i], look = crew.lookOf(i);
     const x = (X == null ? this._x(i) : X) / LANE;
     let pose_ = 'run', tt = p.clk, o = { rate: 1, air: air + p.air, scale: 1 };
-    if (p.hop){ pose_ = 'jump'; tt = (this.t - p.hop.t0) * (HOPC.dur / p.hop.dur); }
+    if (p.hop){ pose_ = 'hop'; tt = (this.t - p.hop.t0) * (HOPC.dur / p.hop.dur); }
     else if (p.crouch > 0.5){ pose_ = 'crouch'; tt = 0.3 + p.crouch * 0.3; }
     else if (q.hand && this.zone.id !== 'ride'){ pose_ = 'reach'; tt = this.t; }
     else if (Math.abs(p.off) > 0.35 && (this.zone.id === 'freezer' || this._stepTarget(i) != null)){ pose_ = 'side'; tt = 0.5 + Math.abs(p.off) * 0.2; }
     else if (!q.present || (q.steps || 0) < 0.5 && !this.auto){ pose_ = 'run'; o.rate = 0.4; }
-    if (p.bump > 0) o.air += 0;
-    const wob = p.bump > 0 ? Math.sin(p.bump * 28) * 0.06 * (p.bump / 0.7) : 0;
+    const wob = p.bump > 0 ? Math.sin(p.bump * 28) * 0.1 * (p.bump / 0.7) : 0;            /* (a shake to the side: nothing turns the canvas, which would make every frame a slow cut) */
     const away = !q.present && !this.auto;
     if (away) c.globalAlpha *= 0.35;
-    if (wob){ const k = TK.kz(rel); c.save(); c.translate(TK.sx(x * LANE, k), TK.sy(0, k)); c.rotate(wob); c.translate(-TK.sx(x * LANE, k), -TK.sy(0, k)); }
-    drawRunner(c, W, H, x, rel, look, pose_ === 'run' ? tt : tt, { ...o, pose: pose_ });
-    if (wob) c.restore();
+    drawRunner(c, W, H, x + wob / LANE, rel, look, tt, { ...o, pose: pose_ });
     if (away) c.globalAlpha /= 0.35;
   }
 
@@ -488,30 +489,30 @@ class TinyDash {
   _drawRamp(c, W, H){
     const n = this.players, zw = this.z, lift = clamp((zw - RAMP_FOOT) * Z.RAMP.slope, 0, Z.RAMP.climb);
     const f = smooth((this.t - (this.zone.t1 - 0.9)) / 0.9);
-    const scene = (g) => {
-      /* (above the shelves' tops the store's ceiling shows: pale, behind the aisle) */
-      g.fillStyle = color('earth.peach', 'light'); g.fillRect(0, 0, W, H);
-      setLift(lift);
-      drawAisle(g, W, H, zw, ROUTE_AISLE, null, this.tau);
-      Z.drawRamp(g, W, H, RAMP_FOOT - zw, this.tau);
-    };
-    scene(c);
+    /* (above the shelves' tops the store's ceiling shows: pale, behind the aisle) */
+    c.fillStyle = color('earth.peach', 'light'); c.fillRect(0, 0, W, H);
+    setLift(lift);
+    drawAisle(c, W, H, zw, ROUTE_AISLE, null, this.tau);
+    Z.drawRamp(c, W, H, RAMP_FOOT - zw, this.tau);
+    setLift(0);
+    if (f > 0.001) this._fadeIn(c, W, H, f, (g, w, h) => Z.drawShelfTop(g, w, h, 0, this.tau));
+    setLift(lift);
     for (let i = 0; i < n; i++) this._drawRunner(c, W, H, i, 0, { air: lift });
     setLift(0);
-    if (f > 0.001) this._fadeIn(c, W, H, f, (g) => { Z.drawShelfTop(g, W, H, 0, this.tau); for (let i = 0; i < n; i++) this._drawRunner(g, W, H, i, 0); });
   }
-  /* an incoming picture drawn off to the side and laid over this one with alpha f (a dissolve: the camera is in the same place in both) */
+  /* an incoming picture's scenery (no runners: they are drawn once, full size, on top) drawn off to the side at half size and laid over this one with alpha f: a dissolve (the camera is in the same place
+     in both). Half size is a quarter of the work, and a picture that is half gone is soft anyway. */
   _fadeIn(c, W, H, f, fn){
-    if (!this.buf || this.buf.width !== W || this.buf.height !== H){ this.buf = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H }); }
-    const g = this.buf.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-    const was = this.j; void was;
-    fn(g);
-    c.globalAlpha = f; c.drawImage(this.buf, 0, 0); c.globalAlpha = 1;
+    const bw = W >> 1, bh = H >> 1;
+    if (!this.buf || this.buf.width !== bw || this.buf.height !== bh){ this.buf = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(bw, bh) : Object.assign(document.createElement('canvas'), { width: bw, height: bh }); }
+    const g = this.buf.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, bh);
+    fn(g, bw, bh);
+    c.globalAlpha = f; c.drawImage(this.buf, 0, 0, bw, bh, 0, 0, W, H); c.globalAlpha = 1;
   }
 
   /* the shelf-tops */
   _shelfZ(){ return (this.tau - 49) * 9; }
-  _drawShelf(c, W, H, n = this.players, g = c){
+  _drawShelf(c, W, H, n = this.players, g = c, runners = true){
     const zs = this._shelfZ(), t = this.t;
     Z.drawShelfTop(g, W, H, zs, this.tau);
     const items = [];
@@ -523,7 +524,7 @@ class TinyDash {
       if (o.k === 'sign' && rel > -3 && rel < 100) items.push({ z: rel, draw: () => Z.drawHangSign(g, W, H, rel, 7) });
       if (o.k === 'sticker') for (const i of o.who){ if (i >= n || o.s[i] === 5 || o.s[i] === 6 || o.s[i] === 4) continue; const dd = this._dtA(o, i), r = dd * 9; if (r > -1 && r < 100) items.push({ z: r, draw: () => Z.drawSticker(g, W, H, this._lane(i), r, 1.5 + 0.2 * Math.sin(t * 3 + i), t) }); }
     }
-    for (let i = 0; i < n; i++) items.push({ z: 0, draw: () => this._drawRunner(g, W, H, i, 0, { air: -this.pl[i].dip * (this.pl[i].dip > 0 ? 1.5 : 0) }) });
+    if (runners) for (let i = 0; i < n; i++) items.push({ z: 0, draw: () => this._drawRunner(g, W, H, i, 0, { air: -this.pl[i].dip * (this.pl[i].dip > 0 ? 1.5 : 0) }) });
     items.sort((a, b) => b.z - a.z);
     for (const it of items) it.draw();
   }
@@ -532,21 +533,22 @@ class TinyDash {
   _dropLift(u){ const Y0 = Z.TOP.drop, g = 2 * Y0 / (DROP_FALL * DROP_FALL), y = Math.max(0, Y0 - 0.5 * g * u * u); return { y, lift: u >= DROP_FALL ? 0 : Math.max(0, y - 0.0) }; }
   _drawDrop(c, W, H){
     const n = this.players, u = this.t - this.zone.t0, { y, lift } = this._dropLift(u), zw = this.z, f = 1 - smooth(u / 0.7);
+    c.fillStyle = color('earth.peach', 'light'); c.fillRect(0, 0, W, H);          /* (high up, above the shelves' tops, the ceiling shows behind the aisle) */
     setLift(lift);
     drawAisle(c, W, H, zw, ROUTE_TOY, null, this.tau);
+    setLift(0);
+    /* the shelf-top is going away above: laid over this, fading out */
+    if (f > 0.001) this._fadeIn(c, W, H, f, (g, w, h) => this._drawShelf(g, w, h, n, g, false));
+    setLift(lift);
     const landed = u >= DROP_FALL, sq = landed ? Math.max(0, 1 - (u - DROP_FALL) * 4) : 0;
     for (let i = 0; i < n; i++){
       const X = this._lane(i);
       Z.carParts(c, W, H, X, 0, PLAYER_COLORS[i], { t: this.t, part: 'back', bounce: 0 });
-      if (!landed){ Z.drawTumbler(c, W, H, X, 0, Math.max(y - 0.0, 0.0) + 0.55, Math.sin(u * 7 + i) * 0.12, crew.lookOf(i), this.t, { pose: 'jump', scale: 0.8 }); }
+      if (!landed) Z.drawTumbler(c, W, H, X, 0, Math.max(y, 0) + 0.55, Math.sin(u * 7 + i) * 0.12, crew.lookOf(i), this.t, { scale: 0.8, pose: 'hop' });
       else this._drawSeated(c, W, H, i, 0, X, 0.55 - sq * 0.1, 'cheer');
       Z.carParts(c, W, H, X, 0, PLAYER_COLORS[i], { t: this.t, part: 'front', bounce: 0 });
     }
     setLift(0);
-    if (f > 0.001){
-      /* the shelf-top is going away above: laid over this, fading out (drawn after, with alpha f) */
-      this._fadeIn(c, W, H, f, (g) => { this._drawShelf(g, W, H, n, g); });
-    }
   }
   /* a runner sitting in a car (the avatar at 0.8 size, the cockpit's rim drawn over their legs by the caller) */
   _drawSeated(c, W, H, i, rel, X, seat, pose_ = 'stand'){
@@ -558,10 +560,12 @@ class TinyDash {
   }
 
   /* the toy car ride */
-  _drawRide(c, W, H, g = c){
-    const n = this.players, zw = this.z, t = this.t, z = this.zone, f = smooth((t - (z.t1 - 1.0)) / 1.0);
+  _drawRide(c, W, H){
+    const n = this.players, zw = this.z, t = this.t, z = this.zone, f = smooth((t - (z.t1 - 1.0)) / 1.0), out = clamp((t - (z.t1 - 0.6)) / 0.6, 0, 1);
     setLift(0);
-    drawAisle(g, W, H, zw, ROUTE_TOY, null, this.tau);
+    drawAisle(c, W, H, zw, ROUTE_TOY, null, this.tau);
+    /* the checkout belt comes up behind, dissolving in, as the cars end (the runners hop out of them) */
+    if (f > 0.001) this._fadeIn(c, W, H, f, (g, w, h) => this._drawBelt(g, w, h, g, false));
     const items = [];
     for (const o of this.obs){
       if (o.zone !== 'ride' || o.k !== 'star') continue;
@@ -571,27 +575,27 @@ class TinyDash {
         for (let j = 0; j < o.n; j++){
           if (o.got && o.got[i] && o.got[i][j]) continue;
           const d = this._dtA(o, i) + j * 0.28, rel = d * speedOf(z);
-          if (rel > -1 && rel < 90) items.push({ z: rel, draw: () => Z.drawStar(g, W, H, X, rel, 0.9, t + j * 0.3, this.pl[i].turbo > 0) });
+          if (rel > -1 && rel < 90) items.push({ z: rel, draw: () => Z.drawStar(c, W, H, X, rel, 0.9, t + j * 0.3, this.pl[i].turbo > 0) });
         }
       }
     }
     for (let i = 0; i < n; i++){
-      const p = this.pl[i], X = this._x(i), bounce = Math.abs(Math.sin(t * 9 + i)) * 0.03 + (p.bump > 0 ? 0.12 * Math.sin(p.bump * 20) : 0);
+      const p = this.pl[i], X = this._x(i), bounce = Math.abs(Math.sin(t * 9 + i)) * 0.03 + (p.bump > 0 ? 0.12 * Math.sin(p.bump * 20) : 0), tilt = p.off / Math.max(0.2, steerRange(n));
       items.push({ z: 0, draw: () => {
-        Z.carParts(g, W, H, X, 0, PLAYER_COLORS[i], { t, tilt: p.off / Math.max(0.2, steerRange(n)), turbo: p.turbo > 0 ? smooth(Math.min(1, p.turbo * 4)) : 0, bounce, part: 'back' });
-        this._drawSeated(g, W, H, i, 0, X, 0.5 + bounce, 'stand');
-        Z.carParts(g, W, H, X, 0, PLAYER_COLORS[i], { t, tilt: p.off / Math.max(0.2, steerRange(n)), bounce, part: 'front' });
+        Z.carParts(c, W, H, X, 0, PLAYER_COLORS[i], { t, tilt, turbo: p.turbo > 0 ? smooth(Math.min(1, p.turbo * 4)) : 0, bounce, part: 'back' });
+        if (out > 0) this._drawRunner(c, W, H, i, 0, { air: Z.CAR.seat + 1.8 * Math.sin(Math.PI * out), X });
+        else this._drawSeated(c, W, H, i, 0, X, 0.5 + bounce, p.turbo > 0 ? 'cheer' : 'stand');
+        Z.carParts(c, W, H, X, 0, PLAYER_COLORS[i], { t, tilt, bounce, part: 'front' });
       } });
     }
     items.sort((a, b) => b.z - a.z);
     for (const it of items) it.draw();
     const turbo = Math.max(...this.pl.slice(0, n).map(p => p.turbo > 0 ? smooth(Math.min(1, p.turbo * 4, (TURBO.secs - p.turbo) * 6 + 0.2)) : 0));
-    Z.drawStreaks(g, W, H, turbo, t);
-    if (g === c && f > 0.001) this._fadeIn(c, W, H, f, (h) => this._drawBelt(h, W, H, h));
+    Z.drawStreaks(c, W, H, turbo, t);
   }
 
   /* the checkout belt */
-  _drawBelt(c, W, H, g = c){
+  _drawBelt(c, W, H, g = c, runners = true){
     const n = this.players, z = this.zone, t = this.t, u = t - z.t0, glow = smooth((t - (z.t1 - 2.4)) / 2.2);
     const archRel = Math.max(5, 120 - (this.tau - z.t0) * 7.2);
     Z.drawBelt(g, W, H, (this.tau - z.t0) * 9, this.tau, glow, archRel);
@@ -604,10 +608,10 @@ class TinyDash {
         if (rel > -2.4 && rel < 100) items.push({ z: rel, draw: () => Z.drawGrocery(g, W, H, this._lane(i), rel, kind, t) });
       }
     }
-    for (let i = 0; i < n; i++) items.push({ z: this.pl[i].zr, draw: () => this._drawRunner(g, W, H, i, this.pl[i].zr) });
+    if (runners) for (let i = 0; i < n; i++) items.push({ z: this.pl[i].zr, draw: () => this._drawRunner(g, W, H, i, this.pl[i].zr) });
     items.sort((a, b) => b.z - a.z);
     for (const it of items) it.draw();
-    if (g === c && u > 0 && this.t > z.t1 - 1.2){
+    if (runners && u > 0 && this.t > z.t1 - 1.2){
       const f = smooth((this.t - (z.t1 - 1.2)) / 1.2);
       c.globalAlpha = f; c.fillStyle = color('earth.snow'); c.fillRect(0, 0, W, H); c.globalAlpha = 1;
     }

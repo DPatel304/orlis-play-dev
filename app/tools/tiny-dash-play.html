@@ -19,7 +19,7 @@
    window.__play: { seek(t), draw(t?), game(), zones } ; window.__bench: { step, seek, draw } for the bench (it steps the game 1/30 at a time, from where seek put it). */
 import '../src/ui/paper-cut.js';
 import { color } from '../src/games/assets/palette.js';
-import { drawShellHud, } from '../src/games/hud.js';
+import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
 import { figureCard } from '../src/games/figure.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { crew } from '../src/ui/crew.js';
@@ -34,11 +34,12 @@ const W = 1920, H = 1080;
 let g = null;
 function fresh(){
   g = tinyDash.create(NP); g.auto = true; g.W = W; g.H = H;
-  if (q.get('miss')) g.auto = false;
+  if (q.get('miss')) g.auto = 'idle';
   return g;
 }
 fresh();
 const present = () => true;
+if (!q.get('intro')) shellHud.introText = '(skipped)';        /* (the round's first words arrive big in the shell; the pictures want them docked) */
 function paint(cx = c){
   const prev = c; c = cx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
