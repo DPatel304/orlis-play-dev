@@ -8,6 +8,7 @@ import { sfx } from '../audio/sound.js';
 import { toast } from './toast.js';
 import { copyText } from './clip.js';
 import { runSpeedCheck, summarise, verdict, SPEED_GAMES, SECS } from './speedcheck.js';
+import { verdict3d, SECS_3D } from './speedcheck3d.js';
 
 const small = (label, fn, cls = '') => onPick(button(label, 'setbtn ' + cls), fn);
 const esc = (t) => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -25,6 +26,7 @@ export function openSpeedCheck(){
   const body = h('div', 'speedintro');
   body.innerHTML = `<p>Plays each of the ${SPEED_GAMES.length} games for about ${SECS} seconds with test players, camera off. About ${mins} minutes.</p>
     <p>If a camera is connected, it then does a second pass with the camera looking too. About ${mins} minutes more.</p>
+    <p>Last, a 3D check: the playroom with four runners, drawn in 3D for about ${SECS_3D} seconds, to see whether this PC runs 3D smoothly.</p>
     <p>Keep this window in front and leave the computer alone. At the end you get one card, and the report is copied: paste it to Claude. Nothing is sent anywhere.</p>`;
   const bar = h('div', 'tunebar');
   bar.append(small('Start', () => { sfx.select?.(); s.remove(); go(); }, 'go'), small('Not now', close));
@@ -43,10 +45,11 @@ async function go(){
   addEventListener('keydown', onKey, true); stop.addEventListener('click', () => { halted = true; });
   const q = (c) => panel.querySelector(c);
   const onProgress = (st) => {
-    q('.spwhat').textContent = `${st.name} (camera ${st.pass}), game ${st.done + 1} of ${st.total}`;
-    const per = 1 / st.total, inGame = st.phase === 'play' ? 1 - st.left / (SECS + 2) : 0;
+    const three = st.phase === '3d';
+    q('.spwhat').textContent = three ? `3D check: the playroom with four runners, game ${st.done + 1} of ${st.total}` : `${st.name} (camera ${st.pass}), game ${st.done + 1} of ${st.total}`;
+    const per = 1 / st.total, inGame = three ? 1 - st.left / (SECS_3D + 1.5) : st.phase === 'play' ? 1 - st.left / (SECS + 2) : 0;
     q('.spbar i').style.width = Math.round(100 * Math.min(1, (st.done + Math.max(0, inGame)) * per)) + '%';
-    q('.spleft').textContent = st.phase === 'play' ? `${st.left} s left in this game` : 'Getting the game ready…';
+    q('.spleft').textContent = st.phase === 'play' || three ? `${st.left} s left in this game` : 'Getting the game ready…';
   };
   let res = null, err = null;
   try { res = await runSpeedCheck({ onProgress, stopped: () => halted, ids: window.__speedGames, secs: window.__speedSecs });   /* (__speedGames, __speedSecs: handles for tools/tuning-shots.mjs, to run a few games or a short check) */ }
@@ -79,6 +82,8 @@ export function showResult(res, stopped = false){
   }).join('');
   const t = h('div', 'speedtable');
   t.innerHTML = `<table><thead><tr><th>Game</th><th>Camera off</th>${res.camera ? '<th>Camera on</th>' : ''}<th>Frame: typical / slowest 5%</th><th>Draw</th><th>Stutters</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const th = res.three, t3 = h('div', 'tunehelp');
+  t3.textContent = !th ? '' : th.ok && th.stats ? `3D playroom: ${th.stats.fps.toFixed(0)} frames a second, ${verdict3d(th)}; picture quality tier ${th.tier} of 0 to ${th.tiers - 1}.` : `3D playroom: ${th.reason || 'no result'}`;
   const sub = h('div', 'tunehelp', res.camera ? 'Both passes done.' : `Camera pass not done: ${res.cameraNote || 'no camera'}.`);
   const status = h('span', 'tunestatus', 'Copying the report…');
   const bar = h('div', 'tunebar');
@@ -88,7 +93,7 @@ export function showResult(res, stopped = false){
   }, 'go');
   bar.append(copy, small('Close', close), status);
   const pre = h('pre', 'speedtext'); pre.textContent = res.text;
-  card.append(sub, t, bar, pre); s.appendChild(card);
+  card.append(sub, t3, t, bar, pre); s.appendChild(card);
   copyText(res.text).then(ok => { status.textContent = ok ? 'Report copied. Paste it to Claude.' : 'Press Copy report.'; });
   return s;
 }

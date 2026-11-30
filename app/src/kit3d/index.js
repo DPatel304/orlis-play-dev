@@ -1,0 +1,12 @@
+/* The 3D kit (decision 0074): soft and cute real 3D with three.js, for games that move through a space (Run games: Tiny Dash). One import for the pieces; README.md and docs/kit-3d.md say how a game's art is made from them.
+   No outlines, palette colours by name only, no model files, no network, no camera picture. */
+export { LOOK, CAM } from './look.js';
+export { TIERS, Governor, makeCanvas, makeRenderer, litMaterial, glassMaterial, blobTexture, webglAvailable } from './gl.js';
+export { col, pastel, shapes, Parts, starGeo, smoothed, disposeTree } from './geo.js';
+export { LP, blocks, teddy, rings, dollhouse, crayonBox, toyBox, train, track, ballGeo, crayonGeo, lump, bridgeGeo, bridgeTrain, starTreat, sweetTreat, SWEET_COLS, STAR_COLS, BRIDGE3 } from './toys.js';
+export { buildCharacter, poseCharacter, faceTo, disposeCharacter, setGhost, hatColour, PROPORTIONS, POSES, ACCESSORIES } from './character.js';
+export { FLAT, makeCam, project, toScene, layoutOf, laneX, lanesOf, RH_FRAC, FEET_FRAC } from './mapping.js';
+export { Director } from './director.js';
+export { createArt, dxFor, TUMBLE, LEAP } from './run-art.js';
+export { createStudio } from './studio.js';
+export { createBench, BENCH } from './bench.js';

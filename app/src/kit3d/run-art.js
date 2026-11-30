@@ -7,9 +7,9 @@
    FAILS SOFT: with no WebGL (or a lost context) the stages paint a plain placeholder room and the runners as flat blocks, and never throw. */
 import { Director } from './director.js';
 import { FLAT, project } from './mapping.js';
-import { color } from '../../games/assets/palette.js';
-import { PLAYER_COLORS } from '../../tracking/pose-shared.js';
-import { crew } from '../../ui/crew.js';
+import { color } from '../games/assets/palette.js';
+import { PLAYER_COLORS } from '../tracking/pose-shared.js';
+import { crew } from '../ui/crew.js';
 
 const TAU = Math.PI * 2;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);

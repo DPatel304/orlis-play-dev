@@ -1,14 +1,14 @@
 /* A STILL MOCK-UP of Pop Party in the "soft 3D" look (style D of the look-off): the meadow, balloons, hand orbs, a burst and a balloon animal in play, and the end screen where the four characters cheer.
-   For a look decision only: it is not a game and nothing shipped imports it. It reuses style D as built for the look-off (looks.js LOOKS.d, gl.js materials and renderer, toys.js LP, runner3d.js's cube
+   For a look decision only: it is not a game and nothing shipped imports it. It reuses style D as built for the look-off (kit3d look.js, gl.js materials and renderer, toys.js LP, character.js's cube
    character), and everything is procedural (no model files, no textures fetched, no network). Colours are palette names only.
      const pp = createPopParty();  pp.setView('play' | 'play-low' | 'end');  pp.render();  pp.canvas
    Straight-on, fixed camera; things are placed by where they sit on the SCREEN (fractions of the picture, as the 2D game places its reach targets) and unprojected to a depth. */
 import * as THREE from 'three';
-import { LOOKS } from './looks.js';
-import { LP } from './toys.js';
-import { shapes, col, starGeo, pastel } from './geo.js';
-import { litMaterial, makeRenderer, makeCanvas } from './gl.js';
-import { buildRunner, poseRunner } from './runner3d.js';
+import { LOOK as SOFT } from '../../kit3d/look.js';
+import { LP } from '../../kit3d/toys.js';
+import { shapes, col, starGeo, pastel } from '../../kit3d/geo.js';
+import { litMaterial, makeRenderer, makeCanvas } from '../../kit3d/gl.js';
+import { buildCharacter, poseCharacter } from '../../kit3d/character.js';
 import { ANIMALS } from '../../games/pop-party-animals.js';
 import { DEFAULT_PLAYER_FAVS } from '../../tracking/pose-shared.js';
 import { GENERIC } from '../../ui/crew.js';
@@ -21,7 +21,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /* the one look: D, with a gentler fog for the wide meadow and a bigger, softer shadow map */
-const LOOK = { ...LOOKS.d, light: { ...LOOKS.d.light, hemi: 2.5, hemiGround: 'sky.sun' }, fog: { near: 70, far: 300, color: 'sky.horizon' }, shadow: { ...LOOKS.d.shadow, size: 2048, radius: 5, strength: 0.8 } };
+const LOOK = { ...SOFT, light: { ...SOFT.light, hemi: 2.5, hemiGround: 'sky.sun' }, fog: { near: 70, far: 300, color: 'sky.horizon' }, shadow: { ...SOFT.shadow, size: 2048, radius: 5, strength: 0.8 } };
 
 /* ---------- the camera (fixed, straight on) ---------- */
 const CAMS = {
@@ -263,20 +263,9 @@ export function createPopParty(){
   {
     const ex = [-9.5, -3.2, 3.2, 9.5], air = [0.1, 0.5, 0.25, 0.6], tt = [0.05, 0.19, 0.11, 0.17], turn = [0.14, -0.07, 0.08, -0.14], zz = [3, 3, 3, 3];
     GENERIC.forEach((look, i) => {
-      const Rn = buildRunner(LOOK, look, { lit: endMat, ink: () => null });
-      /* the face on the front of the head (the runner faces -z; we turn it round below) */
-      const f = new LP(LOOK), d = 0.32, ink = 'shade.ink';
-      const eye = (x, kind) => {
-        if (kind === 'happy') f.add(shapes.torus(0.055, 0.016, 6, 14, Math.PI), col(ink), { x, y: 0.02, z: -d - 0.002 });
-        else { f.sp(0.05, ink, { x, y: 0.04, z: -d - 0.004, sy: 1.3, sz: 0.4 }); f.sp(0.016, 'shade.card', { x: x - 0.012, y: 0.07, z: -d - 0.02 }); }
-      };
-      const E = look.face.eyes; eye(-0.14, E === 'happy' ? 'happy' : 'dot'); eye(0.14, E === 'wink' ? 'happy' : E === 'happy' ? 'happy' : 'dot');
-      if (look.face.mouth === 'grin'){ f.add(new THREE.CircleGeometry(0.09, 18, Math.PI, Math.PI), col('shade.shadow'), { y: -0.07, z: -d - 0.006, ry: Math.PI, sy: 1.15 }); f.sp(0.034, 'touch.bubblegum', { y: -0.12, z: -d - 0.012, sy: 0.6, sz: 0.4 }); }
-      else f.add(shapes.torus(0.07, 0.016, 6, 14, Math.PI), col(ink), { y: -0.02, z: -d - 0.002, rz: Math.PI });
-      for (const s of [-1, 1]) f.sp(0.045, 'touch.bubblegum', { x: s * 0.235, y: -0.07, z: -d + 0.012, sy: 0.7, sz: 0.28 });
-      const fm = mesh(f); Rn.m.head.add(fm);
+      const Rn = buildCharacter(LOOK, look, { lit: endMat, ink: () => null });
       const wrap = new THREE.Group(); wrap.add(Rn.root); wrap.rotation.y = Math.PI + turn[i]; wrap.scale.setScalar(4.7);
-      poseRunner(Rn, LOOK, { X: 0, Z: 0, t: tt[i], pose: 'cheer', air: air[i], scale: 1, look }, 1 / 60);
+      poseCharacter(Rn, LOOK, { X: 0, Z: 0, t: tt[i], pose: 'cheer', air: air[i], scale: 1, look }, 1 / 60);
       const x = ex[i], z = zz[i];
       wrap.position.set(x, hgt(x, z), z); groups.end.add(wrap);
     });

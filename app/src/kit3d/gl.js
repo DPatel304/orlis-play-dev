@@ -1,9 +1,18 @@
-/* The WebGL side of the look-off: the one offscreen canvas and its renderer (made once, reused every frame, freed on dispose), the materials of each look (cel-shaded toon for C, soft standard with a rim glow for D,
-   the outline hulls), and the quality governor that steps down when frames run slow (smaller shadow map, no shadows, a lower pixel ratio of the offscreen picture). Nothing here reads the camera video. */
+/* The WebGL side of the 3D kit: the one offscreen canvas and its renderer (made once, reused every frame, freed on dispose), the soft material of the D look (standard lighting with a rim glow), the flat
+   translucent material and the soft blob texture of the shadows under things, and the quality governor that steps down when frames run slow (a smaller shadow map, then no shadows, then a lower pixel ratio of the
+   offscreen picture). A look may bring its own lit material (`look.makeLit`): the look-off's toon style C does, so nothing of C lives here. Nothing here reads the camera video. */
 import * as THREE from 'three';
 import { col } from './geo.js';
-import { alpha } from '../../games/assets/palette.js';
-import { TIERS } from './looks.js';
+import { alpha } from '../games/assets/palette.js';
+
+/* quality tiers (the governor walks down them when frames run slow): shadow map size (0: none) and the pixel ratio of the offscreen picture */
+export const TIERS = [
+  { shadow: 1024, pr: 1.0 },
+  { shadow: 512, pr: 1.0 },
+  { shadow: 0, pr: 1.0 },
+  { shadow: 0, pr: 0.75 },
+  { shadow: 0, pr: 0.5 }
+];
 
 /* a canvas for the renderer: a page canvas where there is a document, else an OffscreenCanvas, else none (Node) */
 export function makeCanvas(w, h){
@@ -14,7 +23,18 @@ export function makeCanvas(w, h){
   return null;
 }
 
-/* the renderer, or null when there is no WebGL (the art then fails soft: see art-core.js) */
+/* is there a WebGL to be had here? (a small throwaway canvas, asked once and let go; false in Node, in a browser with WebGL switched off, or with no graphics support) */
+export function webglAvailable(){
+  try {
+    const c = makeCanvas(2, 2); if (!c || !c.getContext) return false;
+    const g = c.getContext('webgl2') || c.getContext('webgl');
+    if (!g) return false;
+    const lose = g.getExtension && g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return true;
+  } catch { return false; }
+}
+
+/* the renderer, or null when there is no WebGL (the art then fails soft: see run-art.js) */
 export function makeRenderer(canvas, look, antialias = true){
   if (!canvas) return null;
   try {
@@ -22,60 +42,32 @@ export function makeRenderer(canvas, look, antialias = true){
     if (!r.getContext()) return null;
     r.setPixelRatio(1);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = look.shadow.type === 'vsm' ? THREE.VSMShadowMap : THREE.PCFShadowMap;      /* (C: PCF, crisp; D: variance shadow maps, smooth and soft) */
+    r.shadowMap.type = look.shadow.type === 'vsm' ? THREE.VSMShadowMap : THREE.PCFShadowMap;      /* (variance shadow maps: smooth and soft; the other look's: crisp) */
     r.setClearColor(col(look.sky.clear), 1);
     r.info.autoReset = true;
     return r;
   } catch { return null; }
 }
 
-/* a gradient map of flat bands for the toon material */
-export function bandsTexture(bands){
-  const data = new Uint8Array(bands.length * 4);
-  bands.forEach((b, i) => { const v = Math.round(255 * b); data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v; data[i * 4 + 3] = 255; });
-  const t = new THREE.DataTexture(data, bands.length, 1, THREE.RGBAFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
-  return t;
-}
-
-/* the lit material of a look; `tag` makes its own shader program key so C's and D's patches never mix */
-export function litMaterial(look, bands){
-  if (look.toon){
-    const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: bands });
-    const sheen = look.sheen;
-    m.onBeforeCompile = (sh) => {
-      /* a hard-edged plastic highlight: one flat blob where the surface faces the light, no gradient */
-      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += vec3(step(0.94, dot(normalize(normal), normalize(vec3(-0.5, 0.62, 0.6)))) * ${sheen.toFixed(3)});\n#include <opaque_fragment>`);
-    };
-    m.customProgramCacheKey = () => 'lookoff-toon';
-    return m;
-  }
+/* the lit material of a look: the soft D material (standard lighting, vertex colours, and a soft rim glow along the silhouette), or the look's own (`look.makeLit(look)`) */
+export function litMaterial(look){
+  if (look.makeLit) return look.makeLit(look);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 });
   const rim = look.rim, rc = col(rim.color);
   m.onBeforeCompile = (sh) => {
     /* a fresnel-ish soft glow along the silhouette's edge, in the warm light colour */
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), ${rim.power.toFixed(2)});\noutgoingLight += vec3(${rc.r.toFixed(3)}, ${rc.g.toFixed(3)}, ${rc.b.toFixed(3)}) * rimF * ${rim.strength.toFixed(3)};\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'lookoff-soft';
+  m.customProgramCacheKey = () => 'kit3d-soft';
   return m;
 }
 
-/* an outline material: the inverted hull. The mesh's own shape drawn again, back faces only, pushed out along its (smoothed) normals by `thick` RH, in the ink colour */
-export function inkMaterial(look, thick){
-  const m = new THREE.MeshBasicMaterial({ color: col(look.outline.ink), side: THREE.BackSide });
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + normalize(normal) * ${thick.toFixed(4)};`);
-  };
-  m.customProgramCacheKey = () => 'lookoff-ink-' + thick.toFixed(4);
-  return m;
-}
-
-/* the flat translucent things (blobs under objects, ribbons, rings, halos) */
+/* the flat translucent things (blobs under objects, rings, halos) */
 export function glassMaterial(color, opacity, o = {}){
   return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: o.side || THREE.FrontSide, vertexColors: !!o.vertexColors, map: o.map || null, polygonOffset: !!o.offset, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 }
 
-/* a soft round blob texture (D's shadows under things): white in the middle, clear at the edge */
+/* a soft round blob texture (the shadows under things): white in the middle, clear at the edge */
 export function blobTexture(soft){
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -88,7 +80,7 @@ export function blobTexture(soft){
 }
 
 /* ---------- the quality governor ----------
-   Frames come in; when the average frame time stays above `slow` ms for a while the picture steps down one tier (smaller shadow map, no shadows, a lower pixel ratio of the offscreen picture). It never
+   Frames come in; when the average frame time stays above `slow` ms for a while the picture steps down one tier (a smaller shadow map, no shadows, a lower pixel ratio of the offscreen picture). It never
    steps back up by itself (that is how a game ends up flickering between two looks); `set()` is for the tools. A frame longer than `hitch` ms (a tab that was hidden, a load) is not counted. */
 export class Governor {
   constructor({ slow = 26, hold = 1.2, hitch = 300, tiers = TIERS } = {}){ this.tiers = tiers; this.tier = 0; this.slow = slow; this.hold = hold; this.hitch = hitch; this.ema = 16; this.since = 0; this.locked = false; }

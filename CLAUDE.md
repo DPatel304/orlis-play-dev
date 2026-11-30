@@ -9,6 +9,7 @@
 - `docs/game-recipe.md` - how a paragraph becomes an Orlis game (Game Brief, pacing rules 0070, checks).
 - `docs/not-building.md` - what helpers must not build, with the decision behind each line. Read it before taking a package.
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
+- `app/src/kit3d/` and `docs/kit-3d.md` - the 3D kit (0074): how to write a Run game's art in soft 3D.
 
 **When documents disagree:** tests and code (for what is built), then decision records, then ARCHITECTURE.md, then VISION.md,
 then BACKLOG.md. If a decision changes, write a new record that supersedes the old one; do not edit history.
