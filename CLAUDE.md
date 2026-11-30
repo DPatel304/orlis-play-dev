@@ -5,6 +5,7 @@
 - `docs/decisions/` - one record per decision; the authoritative record. See its README for statuses and the index.
   After changing a record, run `node tools/decisions-page.mjs` and republish `docs/decisions.html` (the owner's one-page view).
 - `BACKLOG.md` - ideas and to-dos, plus decisions made before the records existed.
+- `docs/game-recipe.md` - how a paragraph becomes an Orlis game (Game Brief, pacing rules 0070, checks).
 - `docs/not-building.md` - what helpers must not build, with the decision behind each line. Read it before taking a package.
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
 
