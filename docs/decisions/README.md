@@ -94,3 +94,4 @@ Date: YYYY-MM-DD
 | 0068 | The beta installer is not code-signed; the welcome email shows testers past the Windows warning (update signing key unchanged) | Accepted |
 | 0069 | Colours are bright and clean ("Nintendo"), as bright as Pop Party; no dusty, beige scenery; runners boldest, one obstacle accent far from player and catchable colours (Tiny Dash first) | Accepted |
 | 0070 | Games are 3-minute rounds paced for 3-year-olds in layers: actions every 3-5 s, a surprise every 10-15 s, a zone every 25-35 s, a new move at most every 30-45 s (max 3 + the main one), two ~20 s rests, no dead air over 3 s, finale and celebration; every game planned as a Game Brief (docs/game-recipe.md) | Accepted |
+| 0071 | Clarifications: the beta on 1 Feb 2027 is the gate (earlier dates gone); phone pads on any phone browser (0018's Android-only gone); avatars wear the cream paper edge, library pieces the ink edge; the testers are 0053's two families | Accepted |

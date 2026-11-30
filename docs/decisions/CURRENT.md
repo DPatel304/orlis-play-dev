@@ -112,6 +112,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The iPad and iPhone app, with Apple's developer account, waits for Phase 2. Until then phones use the browser page. ([0018](0018-apple-support-in-phase-2.md), [0019](0019-browser-pads-first.md))
 
 ## The beta
+- The beta starts on **1 February 2027**. That date is the gate; earlier target dates are gone. ([0071](0071-clarifications-dates-pads-edge-testers.md), [0053](0053-two-phases.md))
 - Two testing families install Orlis Play on their own Windows PCs and join the owner's server over the internet with today's sign-in and approval. ([0053](0053-two-phases.md))
 - No new setup flow is built. The owner helps in person or by phone, with a one-page guide. The setup spec waits for Phase 2. ([0053](0053-two-phases.md))
 - The owner's home trial measures three things first: frame rate with both webcams, delay from movement to screen, and whether the bands hold in living-room light. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md))
@@ -122,13 +123,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A native tracking helper, a camera bar and infrared bands wait for evidence from the home trial and the beta. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0066](0066-no-box-two-webcams-and-bands.md))
 - No record is Proposed right now.
 
-## Open questions for Opus
-- Dates disagree. 0001 says 27 March 2027, 0026 says 28 May, 0039 says 30 April 2027. 0053 starts the beta with two families, and `docs/plan-beta.md` says 1 February 2027. No record says which one is the gate now.
-- Is Peekaboo Garden, with its phones, still in the beta? 0033 says yes; 0053 says no new setup flow, and the 1 February plan does not mention it.
-- 0017 says that from Phase 2 Orlis is not a general Windows download but a sold kit with signed, entitlement-checked packages. 0066 has no box and runs on the family's PC. How Phase 2 is distributed and protected is not decided.
-- 0018 says Phase 1 pads are Android only; 0019 and 0030 say any phone with a browser, iPhone 15 or equivalent. I followed 0019 and 0030.
-- 0064 says games that mix Dodge with other kinds keep points. 0060 says one kind per game. Both are Accepted. Can a made game mix kinds?
-- 0034 left "how to pause during camera play" open. 0045 describes the pause card but not how it is opened.
-- 0042 gives the avatar "the thin paper edge"; 0038 and 0041 give characters a thin ink edge. Is it the same edge?
-- 0001 names the brother-in-law and the owner's father as testers. 0053 says two testing families. I used 0053.
-- The status line of 0011 still says Accepted; only the README index says it is replaced by 0044. I treated it as replaced.
+## Open questions
+- **For the owner:** is Peekaboo Garden, with its phones, in the 1 February beta? 0033 says yes; 0053 says no new setup flow, and the beta plan doesn't mention it.
+- **For later:** how Orlis is distributed and protected after the beta. 0017's "sold kit with signed packages" was written for a box, and 0066 has no box.
+- **Technical:** can a made game mix kinds? 0064 says games that mix Dodge with other kinds keep points; 0060 says one kind per game.
+- **Technical:** how to pause during camera play. 0034 left it open, and 0045 describes the pause card but not how it is opened.
