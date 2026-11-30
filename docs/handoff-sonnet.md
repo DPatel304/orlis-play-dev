@@ -13,6 +13,8 @@ You are building parts of Orlis from written specs. Opus designs and reviews; yo
 
 ## Rules
 - **Read `docs/not-building.md` first:** the things we are not building, each with its decision. Do not build one, even if a package seems to ask.
+- **Keep `docs/decisions/CURRENT.md` current:** when a record is added or changes status, update CURRENT.md ("Where we stand") in the same commit.
+  Read it first: it is the short list of what is in force.
 - **Do not change a decision.** If a spec is ambiguous, a decision looks wrong, or a package grows beyond its row, stop and write the
   question in `docs/notes-for-opus.md` (date, package, question, your suggestion), tell the owner, and pick a different package.
 - Keep to the spec's names and message shapes; if you must add a field, add it to the spec in the same commit and note it for Opus.

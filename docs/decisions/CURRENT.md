@@ -1,0 +1,134 @@
+# Where we stand
+
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-11-30.
+
+## What Orlis is and the business
+- Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
+- Phase 1 is a small closed beta on Windows PCs with two testing families. Phase 2 is later: setup on the phone and an online service for accounts, Discover and requests. ([0053](0053-two-phases.md), [0017](0017-closed-distribution.md))
+- Orlis sells no console box. It runs on the family's own Windows PC. ([0066](0066-no-box-two-webcams-and-bands.md))
+- Orlis may sell its own coloured wrist bands. Other hardware is recommended, with affiliate links, not stocked. ([0066](0066-no-box-two-webcams-and-bands.md))
+- Phase 1 is free. How Orlis makes money is not decided; that waits for real family feedback. ([0010](0010-money.md))
+- Never: ads to kids, selling data, loot boxes, purchases by kids. ([0010](0010-money.md))
+- No online play between houses. The internet is for the Store, sign-in and updates. ([0014](0014-no-online-play.md))
+
+## Hardware and setup
+- The picture reaches the TV by an HDMI cable, or by in-home streaming (Moonlight/Sunshine, Steam Link) when the PC is far away. ([0066](0066-no-box-two-webcams-and-bands.md))
+- One webcam always works. It is the free way to play. ([0066](0066-no-box-two-webcams-and-bands.md))
+- Recommended: two identical USB webcams, and matte silicone bands in the four player colours on both wrists. ([0066](0066-no-box-two-webcams-and-bands.md))
+- Every add-on is optional and found automatically. No game needs one. If one drops out, tracking carries on with what is left. ([0066](0066-no-box-two-webcams-and-bands.md))
+- Two-webcam tracking sits behind a Testing switch. It becomes the default only when the owner's recordings show it helps. ([0066](0066-no-box-two-webcams-and-bands.md))
+- The stack stays: Tauri on WebView2, JavaScript games (2D canvas or three.js), MediaPipe tracking in the app, Node with SQLite, sealed game packages. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0029](0029-drawing-2d-painter-and-three-js.md))
+- A native tracking helper is built only if the home trial shows the web tracker struggles with two webcams. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md))
+- Windows asks once to allow Orlis Play on private networks. Guest Wi-Fi that isolates devices blocks phones. ([0027](0027-the-pad-link.md))
+
+## Tracking and the camera picture
+- The camera picture is never shown, kept or sent. Only the tracker reads it. ([0066](0066-no-box-two-webcams-and-bands.md), [0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0044](0044-profiles-stay-on-the-server.md))
+- Up to 4 players are tracked by camera. Games see seats, never "the person at the camera". ([0004](0004-seats.md), [0028](0028-sessions-and-seats-in-code.md))
+- Tracking runs in its own worker whenever a 3D game runs on the TV. ([0029](0029-drawing-2d-painter-and-three-js.md))
+- Hands are glow orbs in the player's colour: smoothed, a short trail on fast moves, impact bursts, a pull toward targets (drawing only), hover glow and a whoosh. ([0062](0062-hands-are-glow-orbs.md))
+- A player who steps out of the camera's view greys out in their pill and returns in colour when seen. ([0034](0034-hud-anchors-and-docks.md))
+- Home does not use the camera. It starts only for games, their scores and the camera check. ([0049](0049-home-is-remote-and-mouse-only.md))
+
+## The look
+- Two looks, one family: painted 2D for 2D games, a painted-style 3D sibling for 3D games. ([0038](0038-two-looks-one-family.md))
+- Game types are 2D, 2.5D and, much later, true 3D. ([0039](0039-3d-moves-like-a-paper-stage.md))
+- 2.5D is a paper stage: a guided camera, painted pieces that flip like a card, real 3D only where the player walks or goes around. ([0039](0039-3d-moves-like-a-paper-stage.md), [0038](0038-two-looks-one-family.md))
+- One master palette. Games use colour names, never raw codes. Touchables are the brightest things. ([0040](0040-the-master-palette.md))
+- Colours are bright and clean, as bright as Pop Party. No dusty or beige scenery. Players and runners stay the boldest. ([0069](0069-bright-clean-palette.md))
+- One base colour per object. Shade and highlight come by rule. Gradients only in big backgrounds. Chunky shapes. ([0041](0041-style-rules-one-colour-per-object.md))
+- A thin ink edge on characters and touchables only, never on scenery. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
+- Every kid is the same cube character. A kid picks colour, face, topper, outfit and one extra. No skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
+- A kid's favourite colour is their player colour. ([0040](0040-the-master-palette.md), [0042](0042-one-character-many-kids.md))
+
+## Pacing and game length
+- A round is 3:00. The allowed range is 2:00 to 4:00, for a stated reason. Story adventures are a separate kind. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Actions every 3 to 5 s. A surprise every 10 to 15 s. A zone or twist every 25 to 35 s. ([0070](0070-three-minute-rounds-and-pacing.md))
+- A new move to learn at most every 30 to 45 s. At most 3 moves plus the main one. The first 20 s teach the main move only. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Two rests of about 20 s, around 1:00 and 2:10. Never more than 3 s of dead air. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Always a finale and a celebration. No fail screen. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Every game is planned as a Game Brief (`docs/game-recipe.md`) that passes these rules. The pacing checker is still to be built. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Pop Party and Tiny Dash (2:00 today) move to 3:00 when next worked on. ([0070](0070-three-minute-rounds-and-pacing.md))
+
+## The games
+- Pop Party is the one perfected Phase 1 game. It is painted 2D and camera only: no phone seats. ([0033](0033-phase1-3d-is-a-trial.md), [0043](0043-pop-party-stays-camera-only.md))
+- Peekaboo Garden is the 3D trial, labelled as such. One hider on a phone, one or two camera seekers on the TV. ([0026](0026-phase1-has-two-games-pop-party-and-a-3d-tv-and-tablet-game.md), [0033](0033-phase1-3d-is-a-trial.md))
+- Peekaboo's phone view is a guided camera, not first person. A round is 90 seconds. ([0039](0039-3d-moves-like-a-paper-stage.md), [0031](0031-peekaboo-garden-architecture.md))
+- Peekaboo's bar: it looks like the same world, runs well (60 fps on the TV with tracking and on the minimum phone) and plays start to finish without bugs. ([0033](0033-phase1-3d-is-a-trial.md))
+- The other games (Save the Harvest, Storytime, Animal Gym, Sky Painter, Sleepy Bear, Pterry Flight, a runner) are the roadmap, finished after release. ([0021](0021-phase1-six-games.md), [0022](0022-phase1-one-perfect-game.md))
+- Last Known Position and Tower Defense are not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
+- Every game is safe for any age: cartoon effects only, no harm, no gore, nothing frightening. The age tag is advice, not a lock. ([0013](0013-safety-floor.md))
+- The FPS is the owner's own store game, family-safe. No free camera, first person or open worlds in the kit for now. ([0039](0039-3d-moves-like-a-paper-stage.md))
+
+## Players, seats and phones
+- Up to 8 players: up to 4 tracked, the rest on phones or tablets. A game says what it needs. ([0004](0004-seats.md))
+- Phones are optional in every game. A phone is a "PlayPad" on screen ("Orlis PlayPad" is the official name). ([0004](0004-seats.md), [0054](0054-orlis-playpad.md))
+- The phone page is a web page served by Orlis Play on the PC. It works on iPhone and Android, with no store. ([0019](0019-browser-pads-first.md), [0027](0027-the-pad-link.md))
+- Minimum phone: an iPhone 15 or an equivalent Android (a 2023 flagship chip), for every role. ([0030](0030-phase1-pad-devices.md))
+- Joining: tap the same three pictures the TV shows. After that the phone is trusted and rejoins by itself. ([0032](0032-joining-without-typing.md), [0028](0028-sessions-and-seats-in-code.md))
+- If a phone a game cannot do without drops, the game pauses with a friendly message and resumes on rejoin. After 2 minutes the TV offers to end the round. ([0028](0028-sessions-and-seats-in-code.md))
+- One device hosts each game session. In Phase 1 that is the PC running Orlis Play, with a small local hub. ([0005](0005-session-host.md), [0027](0027-the-pad-link.md))
+
+## Create
+- No AI in Create for Phase 1. A game is built from picture choices and runs at once. ([0056](0056-create-phase1-picture-built.md))
+- Create is "Cubo's Create": motion steps guided by Cubo (Where, the game, What, Rules, Name, play). Rules can be skipped. ([0060](0060-cubos-create.md), [0057](0057-create-screens-phase1.md))
+- One kind per game: Collect, Dodge, Keep up or Stack. Pick 1 to 5 things. Names are goofy and 3 to 5 words. ([0060](0060-cubos-create.md), [0059](0059-create-items-with-roles.md))
+- Controls are reach-and-hold and both arms up, with targets from chest to just above the head. The remote is a backup. ([0061](0061-cubos-create-motion-controls.md), [0060](0060-cubos-create.md))
+- Only the first player builds. Kids can create; Create Pro stays paused and hidden. ([0060](0060-cubos-create.md), [0057](0057-create-screens-phase1.md))
+- 3 slots per family. Made games stay in the family, in a "Made by us" row. When slots are full, Create says so. ([0056](0056-create-phase1-picture-built.md), [0057](0057-create-screens-phase1.md))
+- Only library pieces, existing worlds and first-person games. No drawing and no free text. ([0056](0056-create-phase1-picture-built.md))
+- Dodge games have no score. Each hit takes a tenth of the health bar. An empty bar puts that player out for the round. The round ends on time or when everyone is out. ([0064](0064-dodge-out-when-empty.md))
+- Voice commands are paused. No subscription in Phase 1. Publishing to Discover, creator credit and asset submissions wait for Phase 2. ([0057](0057-create-screens-phase1.md), [0056](0056-create-phase1-picture-built.md))
+
+## Home, Play and the store
+- Two tabs beside the logo: Play and Create. Discover is its own page, the app store. ([0055](0055-play-create-tabs-featured-row.md))
+- Home opens on Featured: the last game played ("Play again"), the owner's three numbered slots (Play if owned, Get if not), then a Discover tile. "My library" peeks in below. ([0058](0058-featured-row-last-played-and-owner-slots.md))
+- No Play button: picking the tile starts the game. The picture sits on the right, the description on the left, no hero title. ([0047](0047-home-without-play.md), [0046](0046-calmer-home-and-hud.md))
+- Home is driven by remote, keyboard and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md))
+- Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
+- The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))
+- Weekly challenges are three games-played challenges. They come up by themselves only the first time the app opens in a new week. The star pill glows for news. Made games never count. ([0051](0051-challenges-only-when-new.md), [0065](0065-no-minutes-challenge.md))
+
+## Menus and the HUD
+- Menus are clean and modern: the two-squares logo and the Outfit font. Games stay painted and keep their own lettering. ([0045](0045-clean-menus-two-squares-outfit.md))
+- On every screen but Home, the logo's place is a big Home button. Pause is a card on the left. ([0045](0045-clean-menus-two-squares-outfit.md))
+- The intro sound is "soft bloom", with the name coming in at 1.6 s. ([0050](0050-intro-sound-soft-bloom.md))
+- The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
+- The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
+- Player pills keep a fixed order and show each kid's avatar face with a colour ring. ([0034](0034-hud-anchors-and-docks.md))
+
+## Accounts, kids' data and safety
+- An account is required. The first sign-in needs the internet. After that, installed games work offline. ([0007](0007-accounts-and-data.md))
+- All profiles live on the owner's server. A profile is only a nickname and a cube avatar look. ([0044](0044-profiles-stay-on-the-server.md))
+- No birthday, age, photo, surname or contact details. Only a grown-up's account makes, edits or deletes profiles. Children never sign in. ([0044](0044-profiles-stay-on-the-server.md))
+- Deleting a profile, account or family deletes the rows. ([0044](0044-profiles-stay-on-the-server.md))
+- Before any public launch, the owner checks children's-privacy rules (for example COPPA) with a lawyer. ([0044](0044-profiles-stay-on-the-server.md))
+- Creators use only what is in the kit. The word filter and prompt guard stay. Nothing visually questionable. ([0008](0008-publishing.md), [0013](0013-safety-floor.md))
+
+## Updates and release
+- The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))
+- Updates inside the app are checked with Orlis's own update signing key. They show no warning. ([0068](0068-beta-installer-not-signed.md))
+- Code signing comes back as a decision before any public release. ([0068](0068-beta-installer-not-signed.md))
+- Phase 1 builds go only to invited people, with a short beta note shown once before installing. ([0017](0017-closed-distribution.md))
+- The iPad and iPhone app, with Apple's developer account, waits for Phase 2. Until then phones use the browser page. ([0018](0018-apple-support-in-phase-2.md), [0019](0019-browser-pads-first.md))
+
+## The beta
+- Two testing families install Orlis Play on their own Windows PCs and join the owner's server over the internet with today's sign-in and approval. ([0053](0053-two-phases.md))
+- No new setup flow is built. The owner helps in person or by phone, with a one-page guide. The setup spec waits for Phase 2. ([0053](0053-two-phases.md))
+- The owner's home trial measures three things first: frame rate with both webcams, delay from movement to screen, and whether the bands hold in living-room light. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md))
+
+## Open
+- Money: how Orlis earns, any subscription, any in-game currency. Decide after Phase 1. ([0010](0010-money.md))
+- Watches as controllers are shelved. Revisit only if four-person testing shows identity problems. ([0009](0009-watches.md))
+- A native tracking helper, a camera bar and infrared bands wait for evidence from the home trial and the beta. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0066](0066-no-box-two-webcams-and-bands.md))
+- No record is Proposed right now.
+
+## Open questions for Opus
+- Dates disagree. 0001 says 27 March 2027, 0026 says 28 May, 0039 says 30 April 2027. 0053 starts the beta with two families, and `docs/plan-beta.md` says 1 February 2027. No record says which one is the gate now.
+- Is Peekaboo Garden, with its phones, still in the beta? 0033 says yes; 0053 says no new setup flow, and the 1 February plan does not mention it.
+- 0017 says that from Phase 2 Orlis is not a general Windows download but a sold kit with signed, entitlement-checked packages. 0066 has no box and runs on the family's PC. How Phase 2 is distributed and protected is not decided.
+- 0018 says Phase 1 pads are Android only; 0019 and 0030 say any phone with a browser, iPhone 15 or equivalent. I followed 0019 and 0030.
+- 0064 says games that mix Dodge with other kinds keep points. 0060 says one kind per game. Both are Accepted. Can a made game mix kinds?
+- 0034 left "how to pause during camera play" open. 0045 describes the pause card but not how it is opened.
+- 0042 gives the avatar "the thin paper edge"; 0038 and 0041 give characters a thin ink edge. Is it the same edge?
+- 0001 names the brother-in-law and the owner's father as testers. 0053 says two testing families. I used 0053.
+- The status line of 0011 still says Accepted; only the README index says it is replaced by 0044. I treated it as replaced.
