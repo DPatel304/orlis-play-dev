@@ -63,6 +63,8 @@ export function again(key){
 export function clearSprites(){ cache.clear(); used = 0; seen.clear(); }
 /* what the caches hold and how they are doing (the speed tools print this) */
 export const spriteStats = () => ({ entries: cache.size, bytes: used, hits, misses, cap: CAP });
+/* every sprite's key and size in bytes, the least recently used first (the speed tools use it to see what is taking the memory) */
+export const spriteList = () => [...cache].map(([k, e]) => [k, e.bytes]);
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', clearSprites);
 
 const r3 = (v) => Math.round(v * 1000) / 1000;

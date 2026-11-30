@@ -1,117 +1,83 @@
-/* Tiny Dash in a playroom: the scene code for three look options (docs/tiny-dash/playroom/, the page tools/playroom-look.html). Not wired into the game.
+/* Tiny Dash's playroom: the toolkit and the toys (style A, "Storybook painted", chosen by the owner 2026-11-30; the pictures docs/tiny-dash/playroom/A-*.png).
+   The zones' scenes are in playroom-zones.js; the game (tiny-dash.js) lays the runners and the moments over them.
 
-   The setting is a kid's playroom seen from a toy's height; the runners are the size of toy figures. Two scenes, three styles each:
-     scene 'rug'   "Rug race": two to four runners dash over a big patterned rug toward a block tower; a ball rolls at them, a toy train track crosses ahead, toys line the way.
-     scene 'train' "Toy train ride" (the rest zone): the runners sit in the open wagon of a toy train, riding past the dollhouse and under the bed.
-     style  'A'    Storybook painted: soft painted gradients, a little grain, warm window light, rounded toys with soft shading.
-     style  'B'    Chunky toy 3D: clay and plastic look, strong form shading, rim lights and glossy highlights (faked in 2D with layered gradients).
-     style  'C'    Bright flat with depth: crisp shapes, one flat shade and one flat highlight; depth from value layering (dark near, light far) and a warm haze.
+   The setting is a kid's playroom seen from a toy's height; the runners are the size of toy figures. Soft painted gradients, a little grain, warm window light from the
+   upper left (decision 0038: shadows fall to the right, highlights sit upper left, shadows are purple-grey, never black), rounded toys with a light side, a shade side and a
+   contact shadow, a gentle haze and softness in the distance, a calm floor. Everything is made up (letters on blocks, a generic bear and train); no brands or known characters.
 
    How it stays cheap (the machine has no graphics chip: big gradients and scaled pictures cost by the pixel, flat shapes by the call):
-     - the room (wall, window, floor, rug, light, haze, vignette) is painted ONCE into a full-screen picture and copied 1:1 each frame;
-     - every toy is painted once into its own small picture (a "sprite", in the shared draw cache) and laid down scaled by its depth; far toys use a hazed, softly blurred
-       twin that is made once as well (style C also has a dark twin for the near ones: its value layering);
-     - only the moving things are drawn live: the rug's pattern rows, the track, the ball, the runners (their own cut pictures), their shadows.
-     No perspective-sliced baked textures (the grocery look's lesson). No Math.random, no images, no outside files: shapes and palette names only (decision 0040): the room's
-     and the toys' colours are the `room` and `toy` groups of assets/palette.js. Everything is made up (letters on blocks, a generic bear, a generic train).
+     - a room (wall, window, floor, rug, light, haze, vignette) is painted ONCE into an opaque full-screen picture (bake) and copied 1:1 each frame;
+     - every toy is painted once into its own small picture (a "sprite", in the shared draw cache) and laid down scaled by its depth (put); far toys use a hazed, softly blurred
+       twin made once as well; toys in the dark (under the bed) use a dim twin;
+     - only the moving things are drawn live: the rug's stripes, the track, the ball, the runners (their own cut pictures), their shadows.
+     No perspective-sliced baked textures (the grocery look's lesson). No Math.random, no images, no outside files: shapes and palette names only (decision 0040): the room's and
+     the toys' colours are the `room` and `toy` groups of assets/palette.js.
 
-   Light as in every Orlis look (decision 0038): the sun is upper left, shadows fall to the right, highlights sit upper left. Shadows are purple-grey, never black.
-
-   The world is measured in runner heights (RH) like tiny-dash-art.js: a runner is 1 RH tall and 0.235 of the screen at its own depth; X across (0 the middle), Y up, Z ahead,
-   the camera 8 RH behind the runners. Real perspective for the floor; toys are face-on sprites (decision 0038: far things may stay painted pieces).
-
-   Use:  const room = makePlayroom('A', 'rug');  room.draw(c, W, H, t, { looks: [lookA, lookB], n: 2 })   t is seconds; the world moves 9 RH a second. */
+   The world is measured in runner heights (RH): a runner is 1 RH tall and 0.235 of the screen at its own depth; X across (0 the middle), Y up, Z ahead, the camera 8 RH behind the
+   runners (D0). Real perspective for the floor; toys are face-on sprites (decision 0038: far things may stay painted pieces). */
 import { color, alpha, tone } from './assets/palette.js';
 import { sprite } from '../ui/draw-cache.js';
 import { body } from '../ui/avatar-art.js';
 
-export const STYLE_IDS = ['A', 'B', 'C'];
-export const STYLE_NAMES = { A: 'Storybook painted', B: 'Chunky toy 3D', C: 'Bright flat with depth' };
 export const SPEED = 9;
-const RHF = 0.235, FEET = 0.925, D0 = 8, TAU = Math.PI * 2;
-const LANE = 2.6;                        /* one lane unit in RH (as tiny-dash-art.js) */
+export const RHF = 0.235, FEET = 0.925, D0 = 8, TAU = Math.PI * 2;
+export const LANE = 2.6;                        /* one lane unit in RH */
 export const lanesFor = (n) => n <= 1 ? [0] : n === 2 ? [-0.3, 0.3] : n === 3 ? [-0.55, 0, 0.55] : [-0.75, -0.25, 0.25, 0.75];
+export const HAZE = 0.42, HAZE_BLUR = 1.3;
 
 /* ---------- colours by name, mixes by arithmetic ---------- */
 const memo = new Map();
-const c = (n, t) => { const k = t ? n + '/' + t : n; let v = memo.get(k); if (v === undefined){ v = color(n, t); memo.set(k, v); } return v; };
+export const c = (n, t) => { const k = t ? n + '/' + t : n; let v = memo.get(k); if (v === undefined){ v = color(n, t); memo.set(k, v); } return v; };
 const hexRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const mix = (a, b, k) => { const p = hexRgb(a), q = hexRgb(b); return '#' + p.map((v, i) => Math.round(v * (1 - k) + q[i] * k).toString(16).padStart(2, '0')).join(''); };
-const ha = (hex, a) => hex + Math.round(255 * Math.max(0, Math.min(1, a))).toString(16).padStart(2, '0');       /* a colour with an alpha byte */
-const lighter = (hex) => mix(hex, c('earth.snow'), 0.4), shaded = (hex) => tone(hex, 'shade'), deeper = (hex) => mix(tone(hex, 'shade'), c('shade.shadow'), 0.45);
-const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-
-/* ---------- the three styles ---------- */
-const STY = {
-  A: { id: 'A', haze: 0.42, hazeBlur: 1.3, near: 0, vig: 0.34, grain: true },
-  B: { id: 'B', haze: 0.34, hazeBlur: 0.9, near: 0, vig: 0.5, grain: false },
-  C: { id: 'C', haze: 0.7, hazeBlur: 0, near: 0.6, vig: 0, grain: false }
-};
+export const mix = (a, b, k) => { const p = hexRgb(a), q = hexRgb(b); return '#' + p.map((v, i) => Math.round(v * (1 - k) + q[i] * k).toString(16).padStart(2, '0')).join(''); };
+export const ha = (hex, a) => hex + Math.round(255 * Math.max(0, Math.min(1, a))).toString(16).padStart(2, '0');       /* a colour with an alpha byte */
+export const lighter = (hex) => mix(hex, c('earth.snow'), 0.4), shaded = (hex) => tone(hex, 'shade'), deeper = (hex) => mix(tone(hex, 'shade'), c('shade.shadow'), 0.45);
+export const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ---------- shapes (RH units, y down, a toy's origin is the middle of its base) ---------- */
-const RR = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return [p, { x, y, w, h }]; };
-const EL = (cx, cy, rx, ry, rot = 0) => { const p = new Path2D(); p.ellipse(cx, cy, rx, ry, rot, 0, TAU); const e = Math.max(rx, ry); return [p, rot ? { x: cx - e, y: cy - e, w: 2 * e, h: 2 * e } : { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry }]; };
-const PG = (pts) => { const p = new Path2D(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(([x, y], i) => { if (i) p.lineTo(x, y); else p.moveTo(x, y); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }); p.closePath(); return [p, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }]; };
-const BZ = (start, segs) => { const p = new Path2D(); p.moveTo(start[0], start[1]); let x0 = start[0], y0 = start[1], x1 = x0, y1 = y0; for (const s of segs){ p.bezierCurveTo(...s); for (let i = 0; i < s.length; i += 2){ x0 = Math.min(x0, s[i]); x1 = Math.max(x1, s[i]); y0 = Math.min(y0, s[i + 1]); y1 = Math.max(y1, s[i + 1]); } } p.closePath(); return [p, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }]; };
+export const RR = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return [p, { x, y, w, h }]; };
+export const EL = (cx, cy, rx, ry, rot = 0) => { const p = new Path2D(); p.ellipse(cx, cy, rx, ry, rot, 0, TAU); const e = Math.max(rx, ry); return [p, rot ? { x: cx - e, y: cy - e, w: 2 * e, h: 2 * e } : { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry }]; };
+export const PG = (pts) => { const p = new Path2D(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(([x, y], i) => { if (i) p.lineTo(x, y); else p.moveTo(x, y); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }); p.closePath(); return [p, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }]; };
+export const BZ = (start, segs) => { const p = new Path2D(); p.moveTo(start[0], start[1]); let x0 = start[0], y0 = start[1], x1 = x0, y1 = y0; for (const s of segs){ p.bezierCurveTo(...s); for (let i = 0; i < s.length; i += 2){ x0 = Math.min(x0, s[i]); x1 = Math.max(x1, s[i]); y0 = Math.min(y0, s[i + 1]); y1 = Math.max(y1, s[i + 1]); } } p.closePath(); return [p, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }]; };
+/* the star: a rounded five-pointed star centred on (cx, cy) */
+export const STAR = (cx, cy, R, r2 = 0.5) => PG(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? R * r2 : R; return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; }));
 
-/* ---------- the painter: the style decides how a shape gets its form ---------- */
-/* Q = { g, st, u, grain }: g a canvas context already scaled to RH units. */
-function flat(Q, shp, hex){ Q.g.fillStyle = hex; Q.g.fill(shp[0]); }
+/* ---------- the painter: how a shape gets its form (style A: a soft gradient from the light side to the shade side, a soft highlight, a little grain) ---------- */
+/* Q = { g, u, grain }: g a canvas context already scaled to RH units. */
+export function flat(Q, shp, hex){ Q.g.fillStyle = hex; Q.g.fill(shp[0]); }
 /* the light on a shape that already has its base colour: o.dir 'v' (light from above, a cylinder lying down), 'h' (a cylinder standing), default the diagonal; o.gloss 0..1 */
-function lit(Q, shp, hex, o = {}){
-  const { g, st } = Q, { x, y, w, h } = shp[1], lt = lighter(hex), sh = shaded(hex), dp = deeper(hex), gl = o.gloss == null ? 1 : o.gloss, M = Math.max(w, h), snow = c('earth.snow');
+export function lit(Q, shp, hex, o = {}){
+  const g = Q.g, { x, y, w, h } = shp[1], lt = lighter(hex), sh = shaded(hex), gl = o.gloss == null ? 1 : o.gloss, M = Math.max(w, h), snow = c('earth.snow');
   g.save(); g.clip(shp[0]);
-  if (st.id === 'C'){
-    /* one flat shade: the shape minus itself moved up-left, and one crisp highlight */
-    const p2 = new Path2D(); p2.addPath(shp[0]); p2.addPath(shp[0], new DOMMatrix([1, 0, 0, 1, -w * (o.sd == null ? 0.15 : o.sd), -h * (o.sd == null ? 0.11 : o.sd) * 0.8]));
-    g.fillStyle = sh; g.fill(p2, 'evenodd');
-    if (gl > 0){ g.fillStyle = ha(snow, 0.4 * gl); g.beginPath(); g.ellipse(x + w * 0.3, y + h * 0.22, w * 0.14, Math.min(h * 0.07, w * 0.07), -0.45, 0, TAU); g.fill(); }
-  } else if (st.id === 'A'){
-    const d = o.dir, gr = d === 'v' ? g.createLinearGradient(0, y, 0, y + h) : d === 'h' ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(x, y, x + w, y + h);
-    gr.addColorStop(0, ha(lt, 0.6)); gr.addColorStop(0.4, ha(hex, 0)); gr.addColorStop(1, ha(sh, 0.8));
-    g.fillStyle = gr; g.fillRect(x, y, w, h);
-    const rg = g.createRadialGradient(x + w * 0.3, y + h * 0.24, 0, x + w * 0.3, y + h * 0.24, M * 0.55);
-    rg.addColorStop(0, ha(snow, 0.3 * gl)); rg.addColorStop(1, ha(snow, 0)); g.fillStyle = rg; g.fillRect(x, y, w, h);
-    if (Q.grain){ g.fillStyle = Q.grain; g.fillRect(x, y, w, h); }
-  } else {
-    /* B: a round, clay-and-plastic form: a hot spot, a core shade, a bounce-light rim on the shade side, a glossy glint */
-    const cx = x + w * (o.dir === 'v' ? 0.5 : 0.34), cy = y + h * (o.dir === 'v' ? 0.18 : 0.28);
-    const rg = g.createRadialGradient(cx, cy, 0, cx, cy, M * (o.dir === 'v' ? 0.95 : 0.9));
-    rg.addColorStop(0, ha(lt, 0.95)); rg.addColorStop(0.28, ha(lt, 0.3)); rg.addColorStop(0.52, ha(hex, 0)); rg.addColorStop(0.82, ha(sh, 0.82)); rg.addColorStop(1, ha(dp, 0.95));
-    g.fillStyle = rg; g.fillRect(x, y, w, h);
-    const rim = g.createLinearGradient(x, y, x + w, y + h); rim.addColorStop(0, ha(snow, 0)); rim.addColorStop(0.55, ha(snow, 0)); rim.addColorStop(1, ha(lt, 0.8));
-    g.strokeStyle = rim; g.lineWidth = Math.min(w, h) * 0.2; g.stroke(shp[0]);
-    if (gl > 0){
-      g.fillStyle = ha(snow, 0.85 * gl); g.beginPath();
-      if (o.dir === 'v'){ g.roundRect(x + w * 0.05, y + h * 0.14, w * 0.9, Math.max(0.05, h * 0.1), h * 0.05); } else g.ellipse(x + w * 0.3, y + h * 0.2, w * 0.15, Math.min(h * 0.075, w * 0.1), -0.6, 0, TAU);
-      g.fill();
-      if (o.dir !== 'v'){ g.fillStyle = ha(snow, 0.55 * gl); g.beginPath(); g.ellipse(x + w * 0.46, y + h * 0.12, w * 0.04, Math.min(w, h) * 0.035, 0, 0, TAU); g.fill(); }
-    }
-  }
+  const d = o.dir, gr = d === 'v' ? g.createLinearGradient(0, y, 0, y + h) : d === 'h' ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(x, y, x + w, y + h);
+  gr.addColorStop(0, ha(lt, 0.6)); gr.addColorStop(0.4, ha(hex, 0)); gr.addColorStop(1, ha(sh, 0.8));
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  const rg = g.createRadialGradient(x + w * 0.3, y + h * 0.24, 0, x + w * 0.3, y + h * 0.24, M * 0.55);
+  rg.addColorStop(0, ha(snow, 0.3 * gl)); rg.addColorStop(1, ha(snow, 0)); g.fillStyle = rg; g.fillRect(x, y, w, h);
+  if (Q.grain){ g.fillStyle = Q.grain; g.fillRect(x, y, w, h); }
   g.restore();
 }
-function fill(Q, shp, hex, o){ flat(Q, shp, hex); lit(Q, shp, hex, o); }
-const F = (Q, shp, name, o) => fill(Q, shp, typeof name === 'string' && name[0] === '#' ? name : c(name), o);
-/* a soft or hard contact shadow on the floor (lit from the upper left: it falls to the right) */
-function shadow(Q, cx, cy, rx, ry, a = 1){
-  const { g, st } = Q, sh = c('shade.shadow');
+export function fill(Q, shp, hex, o){ flat(Q, shp, hex); lit(Q, shp, hex, o); }
+export const F = (Q, shp, name, o) => fill(Q, shp, typeof name === 'string' && name[0] === '#' ? name : c(name), o);
+/* a soft contact shadow on the floor (lit from the upper left: it falls to the right) */
+export function shadow(Q, cx, cy, rx, ry, a = 1){
+  const g = Q.g, sh = c('shade.shadow');
   g.save(); g.translate(cx + rx * 0.14, cy); g.scale(1, ry / rx);
-  if (st.id === 'C'){ g.fillStyle = ha(sh, 0.2 * a); g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); }
-  else {
-    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-    if (st.id === 'B'){ gr.addColorStop(0, ha(sh, 0.8 * a)); gr.addColorStop(0.45, ha(sh, 0.45 * a)); gr.addColorStop(1, ha(sh, 0)); } else { gr.addColorStop(0, ha(sh, 0.5 * a)); gr.addColorStop(0.6, ha(sh, 0.24 * a)); gr.addColorStop(1, ha(sh, 0)); }
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill();
-  }
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  gr.addColorStop(0, ha(sh, 0.5 * a)); gr.addColorStop(0.6, ha(sh, 0.24 * a)); gr.addColorStop(1, ha(sh, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill();
   g.restore();
 }
-const text = (Q, s, x, y, size, hex, skew = 0, rot = 0) => { const g = Q.g; g.save(); g.transform(1, skew, 0, 1, x, y); g.rotate(rot); g.font = `700 ${size}px Fredoka, Outfit, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = hex; g.fillText(s, 0, size * 0.04); g.restore(); };
-const stroke = (Q, path, hex, w, cap = 'round') => { const g = Q.g; g.strokeStyle = hex; g.lineWidth = w; g.lineCap = cap; g.lineJoin = 'round'; g.stroke(path); };
+export const text = (Q, s, x, y, size, hex, skew = 0, rot = 0) => { const g = Q.g; g.save(); g.transform(1, skew, 0, 1, x, y); g.rotate(rot); g.font = `700 ${size}px Fredoka, Outfit, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = hex; g.fillText(s, 0, size * 0.04); g.restore(); };
+export const stroke = (Q, path, hex, w, cap = 'round') => { const g = Q.g; g.strokeStyle = hex; g.lineWidth = w; g.lineCap = cap; g.lineJoin = 'round'; g.stroke(path); };
+const line = (...pts) => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); return p; };
 
 /* ---------- the toys ---------- */
-const COLS = ['toy.red', 'toy.yellow', 'toy.blue', 'toy.green', 'toy.orange', 'toy.purple', 'toy.pink'];
-const LETTERS = 'ABCDEFGHJKLM';
+export const COLS = ['toy.red', 'toy.yellow', 'toy.blue', 'toy.green', 'toy.orange', 'toy.purple', 'toy.pink'];
+const LETTERS = 'ABCDEFGHJKLMNPRSTW';
 /* a lettered wooden block seen at a corner: a lit left face, a shaded right face, a top; (cx, y0) the nearest bottom corner's middle, s its size */
-function block(Q, cx, y0, s, name, ch, rot = 0, top = true){
+export function block(Q, cx, y0, s, name, ch, rot = 0, top = true){
   const g = Q.g, hex = c(name), s1 = 0.07 * s, s2 = 0.045 * s;
   g.save(); g.translate(cx, y0); g.rotate(rot);
   const L = PG([[-0.5 * s, -s1], [0.1 * s, 0], [0.1 * s, -s], [-0.5 * s, -s - s1]]);
@@ -120,25 +86,42 @@ function block(Q, cx, y0, s, name, ch, rot = 0, top = true){
   F(Q, L, hex, { gloss: 0.7 }); F(Q, R, shaded(hex), { gloss: 0.3 }); if (top) F(Q, T, mix(hex, c('earth.snow'), 0.28), { gloss: 0.6 });
   /* the letter on the front, a round pip on the side */
   const cream = c('toy.cream');
-  Q.g.fillStyle = ha(shaded(hex), 0.35); g.beginPath(); g.arc(-0.2 * s + s * 0.015, -0.5 * s - s1 * 0.5 + s * 0.015, s * 0.27, 0, TAU); g.fill();
+  g.fillStyle = ha(shaded(hex), 0.35); g.beginPath(); g.arc(-0.2 * s + s * 0.015, -0.5 * s - s1 * 0.5 + s * 0.015, s * 0.27, 0, TAU); g.fill();
   g.fillStyle = cream; g.beginPath(); g.arc(-0.2 * s, -0.5 * s - s1 * 0.5, s * 0.27, 0, TAU); g.fill();
   text(Q, ch, -0.2 * s, -0.5 * s - s1 * 0.5, s * 0.4, hex, 0.117);
   g.fillStyle = ha(cream, 0.9); g.beginPath(); g.ellipse(0.3 * s, -0.5 * s - s2 * 0.5, s * 0.1, s * 0.12, 0, 0, TAU); g.fill();
   g.restore();
+}
+/* a column of n blocks, bottom at (cx, y0), each of size s, the colours and letters going on from `seed` */
+function column(Q, cx, y0, n, s, seed, flag = false){
+  const off = [0, 0.05, -0.07, 0.04, -0.03, 0.06, -0.05, 0.03];
+  for (let i = 0; i < n; i++) block(Q, cx + off[i % 8] * s, y0 - i * s * 0.995, s, COLS[(seed + i * 3) % 7], LETTERS[(seed * 5 + i * 7) % LETTERS.length], off[(i + 3) % 8] * 0.3, i === n - 1 || i === 0);
+  if (flag){ const ty = y0 - n * s * 0.995 - s * 0.12 - 0.1; stroke(Q, line([cx - 0.1, ty], [cx - 0.1, ty - 1.3]), c('earth.bark'), 0.1); F(Q, PG([[cx - 0.1, ty - 1.3], [cx + 1.0, ty - 1.0], [cx - 0.1, ty - 0.7]]), 'toy.red', { gloss: 0.3 }); }
 }
 const TOWER = { n: 9, s: 1.8 };
 function paintTower(Q){
   const { n, s } = TOWER, off = [0, 0.09, -0.12, 0.06, -0.05, 0.14, -0.1, 0.05, 0], rot = [0, 0.02, -0.025, 0.015, -0.01, 0.03, -0.02, 0.01, -0.015];
   shadow(Q, 0.3, 0, 2.4, 0.5);
   for (let i = 0; i < n; i++) block(Q, off[i] * s * 2, -i * s * 0.995, s, COLS[(i * 3) % 7], LETTERS[i], rot[i], i === n - 1 || i < 1);
-  /* a little flag on the top */
-  const g = Q.g, ty = -n * s * 0.995 - s * 0.12 - 0.1;
-  stroke(Q, (() => { const p = new Path2D(); p.moveTo(-0.1, ty); p.lineTo(-0.1, ty - 1.3); return p; })(), c('earth.bark'), 0.1);
-  F(Q, PG([[-0.1, ty - 1.3], [1.0, ty - 1.0], [-0.1, ty - 0.7]]), 'toy.red', { gloss: 0.3 }); void g;
+  const ty = -n * s * 0.995 - s * 0.12 - 0.1;
+  stroke(Q, line([-0.1, ty], [-0.1, ty - 1.3]), c('earth.bark'), 0.1);
+  F(Q, PG([[-0.1, ty - 1.3], [1.0, ty - 1.0], [-0.1, ty - 0.7]]), 'toy.red', { gloss: 0.3 });
 }
 function paintBlocks(Q){        /* two blocks, one on the other (a foreground giant) */
   shadow(Q, 0.2, 0, 1.9, 0.4);
   block(Q, 0, 0, 2.1, 'toy.blue', 'B', -0.03, false); block(Q, -0.1, -2.1, 1.9, 'toy.yellow', 'Q', 0.05, false);
+}
+/* block city: a skyscraper is a column of n letter blocks (a tight picture each, so a wall of them costs only what shows) */
+const paintCol = (n, seed) => (Q) => { shadow(Q, 0.1, 0, 1.6, 0.4); column(Q, 0, 0, n, 1.9, seed, n >= 9); };
+function paintStack(Q){        /* the tower a runner leans round: two blocks and a ball on top */
+  shadow(Q, 0.1, 0, 1.0, 0.25);
+  column(Q, 0, 0, 2, 1.05, 4); F(Q, EL(0.02, -2.4, 0.42, 0.42), 'toy.yellow', { gloss: 1 });
+}
+function paintFallen(Q){        /* a block that has fallen over: a long block lying down, a pip on its end */
+  const g = Q.g; shadow(Q, 0.1, 0, 1.8, 0.3);
+  F(Q, RR(-1.0, -0.95, 2.0, 0.95, 0.12), 'toy.orange', { dir: 'v', gloss: 0.8 });
+  F(Q, RR(0.55, -0.95, 0.45, 0.95, 0.1), shaded(c('toy.orange')), { dir: 'v', gloss: 0.2 });
+  g.fillStyle = c('toy.cream'); g.beginPath(); g.arc(-0.35, -0.48, 0.3, 0, TAU); g.fill(); text(Q, 'F', -0.35, -0.48, 0.42, c('toy.orange'));
 }
 function paintTeddy(Q){
   const brown = c('toy.teddy'), deep = c('toy.teddyDeep'), cream = c('toy.cream'), ink = c('fur.charcoal'), g = Q.g, o = { gloss: 0.35 };
@@ -165,14 +148,14 @@ function paintDollhouse(Q){
   F(Q, RR(2.3, -9.9, 1.1, 2.6, 0.1), 'toy.orange', { gloss: 0.2 });                                                       /* the chimney */
   F(Q, PG([[-4.9, -6.2], [4.9, -6.2], [0, -10.2]]), wall, { gloss: 0.3 });                                                /* the gable */
   F(Q, PG([[0, -10.2], [4.9, -6.2], [6.8, -6.85], [1.9, -10.8]]), red, o);                                                /* the roof's side */
-  { const p = new Path2D(); p.moveTo(-5.0, -6.1); p.lineTo(0, -10.35); p.lineTo(5.0, -6.1); stroke(Q, p, red, 0.55); }
-  F(Q, EL(0, -7.9, 0.85, 0.85), glow, { gloss: 0.5 }); { const p = new Path2D(); p.moveTo(-0.85, -7.9); p.lineTo(0.85, -7.9); p.moveTo(0, -8.75); p.lineTo(0, -7.05); stroke(Q, p, wall, 0.14); }
+  stroke(Q, line([-5.0, -6.1], [0, -10.35], [5.0, -6.1]), red, 0.55);
+  F(Q, EL(0, -7.9, 0.85, 0.85), glow, { gloss: 0.5 }); stroke(Q, line([-0.85, -7.9], [0.85, -7.9]), wall, 0.14); stroke(Q, line([0, -8.75], [0, -7.05]), wall, 0.14);
   /* windows (warm light inside), curtains, flower boxes, a door */
   for (const [wx, wy] of [[-2.6, -1.9], [2.6, -1.9], [-2.6, -5.0], [2.6, -5.0]]){
     F(Q, RR(wx - 1.05, wy - 1.05, 2.1, 2.1, 0.15), wall, { gloss: 0.3 });
-    flat(Q, RR(wx - 0.85, wy - 0.85, 1.7, 1.7, 0.08), glow); { const g = Q.g; g.fillStyle = ha(c('toy.orange'), 0.35); g.fillRect(wx - 0.85, wy + 0.1, 1.7, 0.75); }
-    flat(Q, PG([[wx - 0.85, wy - 0.85], [wx - 0.25, wy - 0.85], [wx - 0.85, wy + 0.1]]), 'toy.blue' && c('toy.blue')); flat(Q, PG([[wx + 0.85, wy - 0.85], [wx + 0.25, wy - 0.85], [wx + 0.85, wy + 0.1]]), c('toy.blue'));
-    { const p = new Path2D(); p.moveTo(wx, wy - 0.85); p.lineTo(wx, wy + 0.85); p.moveTo(wx - 0.85, wy); p.lineTo(wx + 0.85, wy); stroke(Q, p, wall, 0.12); }
+    flat(Q, RR(wx - 0.85, wy - 0.85, 1.7, 1.7, 0.08), glow); Q.g.fillStyle = ha(c('toy.orange'), 0.35); Q.g.fillRect(wx - 0.85, wy + 0.1, 1.7, 0.75);
+    flat(Q, PG([[wx - 0.85, wy - 0.85], [wx - 0.25, wy - 0.85], [wx - 0.85, wy + 0.1]]), blue); flat(Q, PG([[wx + 0.85, wy - 0.85], [wx + 0.25, wy - 0.85], [wx + 0.85, wy + 0.1]]), blue);
+    stroke(Q, line([wx, wy - 0.85], [wx, wy + 0.85]), wall, 0.12); stroke(Q, line([wx - 0.85, wy], [wx + 0.85, wy]), wall, 0.12);
     F(Q, RR(wx - 1.2, wy + 1.0, 2.4, 0.4, 0.12), 'toy.green', { gloss: 0.3 });
     for (const fx of [-0.7, 0, 0.7]) flat(Q, EL(wx + fx, wy + 0.88, 0.2, 0.2), c(['toy.red', 'toy.yellow', 'toy.pink'][(fx + 0.7) * 1.43 | 0]));
   }
@@ -191,6 +174,34 @@ function paintCrayons(Q){
     g.fillStyle = hex; g.fillRect(x0 + len * 0.18, yc - r * 0.55, len * 0.5, r * 0.3); g.fillRect(x0 + len * 0.18, yc + r * 0.25, len * 0.5, r * 0.3);
     text(Q, 'CRAYON', x0 + len * 0.43, yc, 0.32, shaded(hex));
   });
+}
+/* ONE crayon lying across the way (a fallen crayon: jump it) */
+function paintCrayon1(Q){
+  const g = Q.g, hex = c('toy.red'), r = 0.5, x0 = -1.8, len = 3.0;
+  shadow(Q, 0.2, 0, 2.2, 0.32);
+  F(Q, RR(x0, -2 * r, len, 2 * r, 0.12), hex, { dir: 'v', gloss: 1 });
+  F(Q, PG([[x0 + len, -2 * r], [x0 + len + 0.55, -r - 0.13], [x0 + len + 0.55, -r + 0.13], [x0 + len, 0]]), hex, { dir: 'v', gloss: 0.5 });
+  g.fillStyle = c('toy.cream'); g.fillRect(x0 + len * 0.18, -2 * r, len * 0.5, 2 * r); lit(Q, RR(x0 + len * 0.18, -2 * r, len * 0.5, 2 * r, 0), c('toy.cream'), { dir: 'v', gloss: 0.4 });
+  g.fillStyle = hex; g.fillRect(x0 + len * 0.18, -1.55 * r - 0.1, len * 0.5, 0.15); g.fillRect(x0 + len * 0.18, -0.55 * r - 0.1, len * 0.5, 0.15);
+  text(Q, 'CRAYON', x0 + len * 0.43, -r, 0.3, shaded(hex));
+}
+/* the crayon box the runners tumble out of: tipped over, lying on its side, its open end toward the lanes (to the right), crayons spilling out onto the rug */
+function paintCrayonBox(Q){
+  const g = Q.g, yel = c('toy.yellow'), grn = c('toy.green');
+  shadow(Q, 0.6, 0, 5.4, 0.8);
+  /* the spilled crayons, in front of the mouth */
+  [[2.4, -0.28, 3.1, 0.08, 'toy.blue'], [2.0, -0.62, 3.3, -0.1, 'toy.green'], [2.9, -0.34, 2.6, 0.2, 'toy.purple'], [1.7, -0.22, 2.4, -0.2, 'toy.orange']].forEach(([x0, y0, len, rot, nm]) => {
+    g.save(); g.translate(x0, y0); g.rotate(rot); F(Q, RR(0, -0.24, len, 0.48, 0.1), nm, { dir: 'v', gloss: 0.9 }); F(Q, PG([[len, -0.24], [len + 0.5, -0.06], [len + 0.5, 0.06], [len, 0.24]]), nm, { dir: 'v', gloss: 0.4 }); g.restore();
+  });
+  /* the box: a long carton on its side */
+  F(Q, RR(-4.4, -3.1, 6.4, 3.1, 0.25), yel, { dir: 'v', gloss: 0.7 });
+  F(Q, RR(-4.4, -1.35, 6.4, 0.9, 0), grn, { dir: 'v', gloss: 0.4 });
+  text(Q, 'CRAYONS', -1.2, -2.35, 0.78, shaded(grn));
+  for (let i = 0; i < 5; i++) flat(Q, RR(-4.1 + i * 1.15, -0.95, 0.5, 0.35, 0.1), mix(c(COLS[i]), yel, 0.1));
+  /* the open end: dark inside, the crayons' wax ends in a heap, the flap folded out below */
+  F(Q, EL(2.0, -1.55, 0.55, 1.55), c('room.under'), { gloss: 0 });
+  for (let i = 0; i < 4; i++) flat(Q, EL(1.95, -2.5 + i * 0.7, 0.28, 0.28), c(COLS[(i * 2 + 1) % 7]));
+  F(Q, PG([[1.8, -0.2], [3.7, 0.1], [3.4, 0.4], [1.9, 0.2]]), shaded(yel), { gloss: 0 });
 }
 function paintRings(Q){
   shadow(Q, 0.3, 0, 2.8, 0.5);
@@ -217,6 +228,25 @@ function paintToybox(Q){
   F(Q, EL(-0.9, -4.55, 0.7, 0.7), 'toy.yellow', { gloss: 1 }); block(Q, 1.0, -3.9, 1.0, 'toy.green', 'Z', 0.1, false);       /* things sticking out */
   F(Q, EL(-0.6, -4.75, 0.28, 0.28), 'toy.red', { gloss: 0.5 });
 }
+/* the toy box of the finish: bigger, open, a heap of toys showing over its rim. part 'back' (the heap and the inside of the far side, behind the runners) or 'front' (the front panel and rim, in front of them) */
+const paintBigBox = (part) => (Q) => {
+  const g = Q.g, W2 = 5.6, H2 = 3.7;
+  if (part === 'back'){
+    shadow(Q, 0.6, 0, 7.6, 0.95);
+    F(Q, RR(-W2, -H2 - 1.9, 2 * W2, 2.2, 0.3), mix(c('toy.blue'), c('room.under'), 0.35), { dir: 'v', gloss: 0.1 });             /* the inside of the box: the far wall, deeper */
+    F(Q, RR(-W2 - 0.1, -H2 - 2.1, 2 * W2 + 0.2, 0.45, 0.2), 'toy.red', { dir: 'v', gloss: 0.8 });                                  /* the far rim */
+    /* the heap of toys: balls, blocks, a bear's ears, a rocket's nose */
+    [[-4.0, -4.6, 0.9, 'toy.yellow'], [-2.8, -4.9, 0.8, 'toy.pink'], [3.6, -4.8, 0.95, 'toy.green'], [4.4, -4.5, 0.7, 'toy.orange'], [-0.4, -5.2, 0.8, 'toy.purple']].forEach(([x, y, r, nm]) => F(Q, EL(x, y, r, r), nm, { gloss: 1 }));
+    block(Q, -4.6, -4.0, 1.5, 'toy.red', 'T', -0.1, false); block(Q, 2.2, -4.1, 1.5, 'toy.blue', 'O', 0.08, false);
+    F(Q, EL(-1.6, -5.2, 0.55, 0.55), 'toy.teddyDeep', { gloss: 0.3 }); F(Q, EL(-0.5, -5.15, 0.55, 0.55), 'toy.teddyDeep', { gloss: 0.3 });
+  } else {
+    F(Q, RR(-W2, -H2, 2 * W2, H2, 0.28), 'toy.blue', { gloss: 0.6 });
+    for (let i = 0; i < 6; i++){ g.fillStyle = ha(c('toy.cream'), 0.9); g.fillRect(-W2 + 0.4 + i * 1.8, -H2, 0.2, H2); }
+    F(Q, RR(-W2 - 0.2, -H2 - 0.75, 2 * W2 + 0.4, 0.95, 0.25), 'toy.red', { gloss: 0.8 });
+    g.fillStyle = ha(c('shade.shadow'), 0.16); g.fillRect(-W2, -H2 + 0.2, 2 * W2, 0.28);
+    text(Q, 'TOYS', 0, -1.85, 1.65, c('toy.cream')); F(Q, EL(-3.9, -1.5, 0.55, 0.55), 'toy.yellow', { gloss: 1 }); F(Q, EL(3.9, -1.5, 0.55, 0.55), 'toy.pink', { gloss: 1 });
+  }
+};
 function paintBallpit(Q){
   const g = Q.g;
   shadow(Q, 0.4, 0, 4.8, 0.7);
@@ -228,7 +258,7 @@ function paintBallpit(Q){
 function paintHorse(Q){
   const brown = c('toy.orange'), o = { gloss: 0.6 };
   shadow(Q, 0.3, 0, 4.4, 0.55);
-  { const p = new Path2D(); p.moveTo(-3.6, -0.5); p.quadraticCurveTo(0, 0.6, 3.6, -0.5); stroke(Q, p, c('room.wood'), 0.62); }          /* the rocker */
+  stroke(Q, (() => { const p = new Path2D(); p.moveTo(-3.6, -0.5); p.quadraticCurveTo(0, 0.6, 3.6, -0.5); return p; })(), c('room.wood'), 0.62);          /* the rocker */
   for (const lx of [-1.7, 1.5]) F(Q, PG([[lx - 0.3, -0.5], [lx + 0.3, -0.5], [lx + 0.35, -2.8], [lx - 0.35, -2.8]]), 'room.woodDark', { dir: 'h', gloss: 0.4 });
   F(Q, EL(0, -3.5, 2.9, 1.35, -0.05), brown, o);                                                                           /* body */
   F(Q, BZ([1.4, -4.1], [[2.3, -4.6, 2.7, -5.4, 2.7, -6.0], [2.7, -6.9, 3.5, -7.0, 4.1, -6.5], [4.9, -6.0, 4.9, -5.2, 4.5, -4.9], [4.1, -4.7, 3.8, -4.8, 3.6, -4.9], [3.4, -4.3, 3.0, -3.5, 2.5, -3.0]]), brown, o);   /* neck and head */
@@ -264,33 +294,151 @@ function paintTrain(Q){
   F(Q, EL(3.75, -3.4, 0.5, 0.5), 'toy.cream', { gloss: 1 });
   wheel(Q, -1.8, -1.0, 1.0, 'toy.red'); wheel(Q, 0.9, -1.0, 1.0, 'toy.red'); wheel(Q, 3.0, -0.7, 0.7, 'toy.red');
 }
-/* the bed seen from the foot of the room: a frame post, the mattress edge with its blanket hanging down in folds, the dark under it */
-function paintBed(Q, o = {}){
-  const g = Q.g, W = 30, top = -5.4, hem = -3.2;
-  const dk = c('room.under');
-  /* the dark under the bed: a deep purple-brown that fades toward the wall */
+/* the engine seen from behind, on the track ahead (the train ride): the cab's back, the boiler's round end, the chimney */
+function paintEngineBack(Q){
+  const g = Q.g;
+  shadow(Q, 0, 0, 3.4, 0.5);
+  F(Q, RR(-1.5, -3.4, 3.0, 2.9, 0.2), 'toy.blue', { gloss: 0.8 });                                                       /* the cab's back */
+  F(Q, RR(-1.8, -3.85, 3.6, 0.5, 0.18), 'toy.yellow', { dir: 'v', gloss: 1 });                                            /* its roof */
+  flat(Q, RR(-0.8, -2.9, 1.6, 1.3, 0.2), c('room.glow'));
+  F(Q, EL(0, -2.1, 1.1, 1.1), 'toy.blue', { gloss: 1 }); void g;
+  F(Q, PG([[-0.35, -2.9], [0.35, -2.9], [0.45, -4.6], [-0.45, -4.6]]), 'toy.yellow', { dir: 'h', gloss: 0.9 });          /* the chimney */
+  F(Q, RR(-0.75, -5.0, 1.5, 0.4, 0.18), 'toy.red', { dir: 'v', gloss: 1 });
+  wheel(Q, -1.5, -0.55, 0.55, 'toy.red'); wheel(Q, 1.5, -0.55, 0.55, 'toy.red');
+}
+/* the toy train's engine and its coal wagon are the same sprite 'train'; below: the little things */
+const paintCandy = (nm, nm2) => (Q) => {
+  const g = Q.g, hex = c(nm), tw = c(nm2);
+  shadow(Q, 0.05, 0, 0.8, 0.14, 0.7);
+  F(Q, PG([[-0.45, -0.42], [-0.95, -0.7], [-0.95, -0.14]]), tw, { gloss: 0.5 }); F(Q, PG([[0.45, -0.42], [0.95, -0.7], [0.95, -0.14]]), tw, { gloss: 0.5 });
+  F(Q, EL(0, -0.42, 0.52, 0.34), hex, { gloss: 1 });
+  g.save(); g.clip(EL(0, -0.42, 0.52, 0.34)[0]); g.strokeStyle = ha(c('toy.cream'), 0.85); g.lineWidth = 0.1; g.beginPath(); g.moveTo(-0.3, -0.8); g.lineTo(-0.1, -0.05); g.moveTo(0.1, -0.8); g.lineTo(0.3, -0.05); g.stroke(); g.restore();
+};
+function paintLolly(Q){
+  shadow(Q, 0.05, 0, 0.5, 0.12, 0.7);
+  stroke(Q, line([0, 0], [0, -0.85]), c('toy.cream'), 0.13);
+  F(Q, EL(0, -1.15, 0.46, 0.46), 'toy.pink', { gloss: 1 });
+  const g = Q.g; g.save(); g.clip(EL(0, -1.15, 0.46, 0.46)[0]); g.strokeStyle = c('toy.cream'); g.lineWidth = 0.1; g.beginPath(); g.arc(0, -1.15, 0.26, 0, TAU * 1.2); g.moveTo(0.12, -1.15); g.arc(0, -1.15, 0.12, 0, TAU); g.stroke(); g.restore();
+}
+function paintGumdrop(Q){
+  const g = Q.g; shadow(Q, 0.05, 0, 0.6, 0.13, 0.7);
+  F(Q, BZ([-0.5, 0], [[-0.5, -0.65, -0.3, -0.95, 0, -0.95], [0.3, -0.95, 0.5, -0.65, 0.5, 0]]), 'toy.green', { gloss: 1 });
+  g.fillStyle = ha(c('earth.snow'), 0.5); for (const [x, y] of [[-0.2, -0.5], [0.12, -0.7], [0.15, -0.3], [-0.25, -0.2], [0.0, -0.45]]){ g.beginPath(); g.arc(x, y, 0.035, 0, TAU); g.fill(); }
+}
+/* a star to catch: gold, a soft highlight and a shade side; the base-middle is the star's bottom */
+function paintStar(Q){
+  const g = Q.g, hex = c('touch.sunflower');
+  const halo = g.createRadialGradient(0, -0.75, 0, 0, -0.75, 0.9); halo.addColorStop(0, ha(c('sky.sun'), 0.6)); halo.addColorStop(1, ha(c('sky.sun'), 0)); g.fillStyle = halo; g.fillRect(-0.95, -1.65, 1.9, 1.8);
+  F(Q, STAR(0, -0.75, 0.74, 0.5), hex, { gloss: 1 });
+  stroke(Q, STAR(0, -0.75, 0.74, 0.5)[0], ha(shaded(hex), 0.6), 0.04);
+}
+/* a star of the hanging mobile (smaller, in the toys' own colours) */
+const paintMStar = (nm) => (Q) => { F(Q, STAR(0, -0.45, 0.46, 0.5), nm, { gloss: 0.9 }); };
+/* the dust bunny: a soft grey puff with two small dark eyes */
+function paintDust(Q){
+  const g = Q.g, d = c('room.dust'); shadow(Q, 0.1, 0, 1.2, 0.22, 0.6);
+  for (const [x, y, r] of [[-0.5, -0.5, 0.5], [0.5, -0.55, 0.52], [0, -0.85, 0.55], [0, -0.45, 0.62], [-0.85, -0.3, 0.32], [0.85, -0.3, 0.34]]) F(Q, EL(x, y, r, r), d, { gloss: 0.3 });
+  for (const sx of [-1, 1]){ flat(Q, EL(sx * 0.22, -0.58, 0.07, 0.09), c('fur.charcoal')); g.fillStyle = c('earth.snow'); g.beginPath(); g.arc(sx * 0.22 - 0.02, -0.61, 0.025, 0, TAU); g.fill(); }
+}
+/* the lost sock: a long stripy sock lying across the floor, the cuff at the left, the toe round at the right with a patch of a different colour */
+function paintSock(Q){
+  const g = Q.g, base = c('toy.cream'); shadow(Q, 0.1, 0, 2.0, 0.28);
+  const sh = BZ([-1.6, -0.95], [[-0.9, -1.0, 0.3, -1.0, 0.9, -1.0], [1.7, -1.0, 2.0, -0.7, 2.0, -0.45], [2.0, -0.1, 1.5, 0, 0.9, 0], [0.2, 0, -0.9, 0, -1.6, 0]]);
+  flat(Q, sh, base); g.save(); g.clip(sh[0]);
+  for (let i = 0; i < 5; i++){ g.fillStyle = c(i % 2 ? 'toy.pink' : 'toy.purple'); g.fillRect(-1.6 + i * 0.6, -1.0, 0.3, 1.0); }
+  g.fillStyle = c('toy.blue'); g.beginPath(); g.ellipse(1.75, -0.45, 0.4, 0.5, 0, 0, TAU); g.fill();
+  g.restore(); lit(Q, sh, base, { dir: 'v', gloss: 0.5 });
+  F(Q, RR(-1.9, -1.1, 0.5, 1.2, 0.15), 'toy.cream', { dir: 'h', gloss: 0.3 });
+}
+/* the blanket's fringe hanging from the edge of the bed: a band and tassels (the base is the tassels' tips) */
+function paintFringe(Q){
+  const g = Q.g, W2 = 13;
+  F(Q, RR(-W2, -3.2, 2 * W2, 0.8, 0.1), 'toy.blue', { dir: 'v', gloss: 0.5 });
+  for (let i = 0; i < 26; i++){
+    const x = -W2 + 0.5 + i * 1.0, len = 2.0 + 0.3 * Math.sin(i * 1.9), nm = i % 3 === 0 ? 'toy.yellow' : i % 3 === 1 ? 'toy.cream' : 'toy.red';
+    F(Q, RR(x - 0.2, -2.4, 0.4, len, 0.2), nm, { dir: 'h', gloss: 0.5 });
+  }
+  g.fillStyle = ha(c('shade.shadow'), 0.12); g.fillRect(-W2, -2.4, 2 * W2, 0.3);
+}
+/* a beam of the bed's frame: a slat of wood across the way, hung low */
+function paintSlat(Q){
+  const g = Q.g, W2 = 13; F(Q, RR(-W2, -1.0, 2 * W2, 1.0, 0.1), 'room.slat', { dir: 'v', gloss: 0.4 });
+  g.fillStyle = ha(c('room.slatDeep'), 0.5); for (let i = 0; i < 14; i++) g.fillRect(-W2 + 0.5 + i * 1.9, -0.8, 1.1, 0.07);
+  g.fillStyle = c('room.slatDeep'); g.fillRect(-W2, -0.1, 2 * W2, 0.1);
+}
+/* the light at the far end of the bed: a bright opening, warm at the edges (soft, so it can be scaled up as we reach it) */
+function paintExit(Q){
+  const g = Q.g, W2 = 16, H2 = 5;
+  const gl = g.createRadialGradient(0, -H2 * 0.5, 0, 0, -H2 * 0.5, W2); gl.addColorStop(0, ha(c('room.daylight'), 0.9)); gl.addColorStop(0.5, ha(c('room.glow'), 0.55)); gl.addColorStop(1, ha(c('room.glow'), 0));
+  g.fillStyle = gl; g.fillRect(-W2, -H2 * 1.6, 2 * W2, H2 * 1.8);
+  g.filter = `blur(${(0.7 * Q.u).toFixed(1)}px)`; g.fillStyle = c('room.daylight'); g.beginPath(); g.roundRect(-W2 * 0.62, -H2 * 0.95, W2 * 1.24, H2 * 0.9, 0.8); g.fill(); g.filter = 'none';
+}
+/* shelf-top things: a piggy bank, a globe, an alarm clock (made up and generic) */
+function paintPiggy(Q){
+  const g = Q.g, pk = c('toy.pink'); shadow(Q, 0.2, 0, 2.3, 0.4);
+  for (const x of [-1.0, 1.0]) F(Q, RR(x - 0.28, -0.8, 0.56, 0.8, 0.15), 'toy.pink', { gloss: 0.3 });
+  F(Q, EL(0, -1.9, 1.9, 1.2), pk, { gloss: 1 }); F(Q, EL(1.8, -1.95, 0.75, 0.6), 'toy.pink', { gloss: 0.8 }); F(Q, PG([[1.0, -2.8], [1.35, -3.5], [1.8, -2.75]]), 'toy.pink', { gloss: 0.3 });
+  flat(Q, EL(2.1, -2.0, 0.1, 0.15), c('fur.charcoal')); flat(Q, EL(1.45, -2.4, 0.09, 0.11), c('fur.charcoal'));
+  flat(Q, RR(-0.5, -3.08, 1.0, 0.14, 0.06), shaded(pk)); stroke(Q, line([-1.9, -2.0], [-2.25, -2.3], [-2.0, -2.5]), pk, 0.14); void g;
+}
+function paintGlobe(Q){
+  const g = Q.g; shadow(Q, 0.1, 0, 1.8, 0.3);
+  F(Q, RR(-0.9, -0.4, 1.8, 0.4, 0.15), 'room.woodDark', { dir: 'v', gloss: 0.5 }); F(Q, RR(-0.15, -1.3, 0.3, 1.0, 0.05), 'room.woodDark', { dir: 'h', gloss: 0.3 });
+  F(Q, EL(0, -2.5, 1.35, 1.35), 'toy.blue', { gloss: 1 });
+  g.save(); g.clip(EL(0, -2.5, 1.35, 1.35)[0]); g.fillStyle = c('toy.green'); g.beginPath(); g.ellipse(-0.45, -2.8, 0.5, 0.6, 0.3, 0, TAU); g.ellipse(0.5, -2.1, 0.45, 0.35, -0.3, 0, TAU); g.fill(); g.restore(); lit(Q, EL(0, -2.5, 1.35, 1.35), c('toy.blue'), { gloss: 1 });
+}
+function paintClock(Q){
+  const g = Q.g; shadow(Q, 0.1, 0, 1.6, 0.28);
+  for (const x of [-0.8, 0.8]) F(Q, RR(x - 0.15, -0.5, 0.3, 0.5, 0.1), 'toy.steel', { dir: 'h' });
+  F(Q, EL(-0.8, -2.6, 0.55, 0.45), 'toy.red', { gloss: 1 }); F(Q, EL(0.8, -2.6, 0.55, 0.45), 'toy.red', { gloss: 1 });
+  F(Q, EL(0, -1.45, 1.25, 1.25), 'toy.red', { gloss: 1 }); flat(Q, EL(0, -1.45, 0.95, 0.95), c('toy.cream'));
+  stroke(Q, line([0, -1.45], [0, -2.1]), c('fur.charcoal'), 0.1); stroke(Q, line([0, -1.45], [0.5, -1.2]), c('fur.charcoal'), 0.1);
+  for (let i = 0; i < 12; i++){ const a = i * TAU / 12; g.fillStyle = c('fur.charcoal'); g.beginPath(); g.arc(Math.sin(a) * 0.82, -1.45 - Math.cos(a) * 0.82, 0.05, 0, TAU); g.fill(); }
+}
+/* the arch bridge the toy train crosses: block pillars, an arch of wedges, a deck with railings and the track on it; ramps run down each side. Seen from the front. */
+function paintBridge(Q){
+  const g = Q.g, ex = 5.3, ey = 2.5, ox = 6.0, oy = 3.2, N = 11;
+  shadow(Q, 0.3, 0, 14.5, 0.8);
+  /* the ramps of track down to the floor, left and right (a wooden wedge each) */
+  for (const s of [-1, 1]) F(Q, PG([[s * 8.8, -3.4], [s * 15.5, 0], [s * 15.5, 0], [s * 8.8, 0]]), 'room.wood', { dir: 'v', gloss: 0.3 });
+  /* pillars: two stacks of blocks each side */
+  for (const s of [-1, 1]){ column(Q, s * 7.3, 0, 3, 1.55, s > 0 ? 2 : 5); column(Q, s * 8.0, 0, 2, 1.1, s > 0 ? 6 : 1); }
+  /* the opening is dark and deep: seen through the arch the underside of the deck */
+  flat(Q, EL(0, 0, ex, ey), mix(c('room.slatDeep'), c('room.under'), 0.3)); { const gr = g.createLinearGradient(0, -ey, 0, 0); gr.addColorStop(0, ha(c('room.under'), 0.5)); gr.addColorStop(1, ha(c('room.under'), 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, ex, ey, 0, Math.PI, 0); g.fill(); }
+  /* the arch's ring: wedges between the inner and outer ellipse (the half above the floor) */
+  for (let i = 0; i < N; i++){
+    const a0 = Math.PI + i * Math.PI / N, a1 = Math.PI + (i + 1) * Math.PI / N, p = (a, rx, ry) => [Math.cos(a) * rx, Math.sin(a) * ry];
+    F(Q, PG([p(a0, ex, ey), p(a0, ox, oy), p(a1, ox, oy), p(a1, ex, ey)]), COLS[(i * 3 + 1) % 7], { gloss: 0.6 });
+    g.strokeStyle = ha(c('shade.shadow'), 0.2); g.lineWidth = 0.05; g.beginPath(); const q0 = p(a0, ex, ey), q1 = p(a0, ox, oy); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke();
+  }
+  /* the deck: a wooden board along the top, the railing posts, the track (two rails and sleepers) */
+  F(Q, RR(-9.4, -3.4 - 0.7, 18.8, 0.7, 0.1), 'room.wood', { dir: 'v', gloss: 0.6 });
+  for (let i = 0; i < 38; i++){ g.fillStyle = c('room.woodDeep'); g.fillRect(-9.2 + i * 0.5, -3.4 - 0.45, 0.2, 0.3); }
+  for (const x of [-9.0, -6.0, -3.0, 0, 3.0, 6.0, 9.0]) F(Q, RR(x - 0.18, -3.4 - 1.5, 0.36, 0.8, 0.1), 'toy.red', { dir: 'h', gloss: 0.6 });
+  F(Q, RR(-9.4, -3.4 - 1.6, 18.8, 0.26, 0.12), 'toy.red', { dir: 'v', gloss: 0.9 });
+  g.fillStyle = ha(c('shade.shadow'), 0.2); g.fillRect(-9.4, -3.4 - 0.7, 18.8, 0.14);
+}
+
+/* the bed seen from the foot of the room: a frame post, the mattress edge with its blanket hanging down in folds, the dark under it (the train ride's far side) */
+function paintBed(Q){
+  const g = Q.g, W = 30, top = -5.4, hem = -3.2, dk = c('room.under');
   { const gr = g.createLinearGradient(0, hem, 0, 0); gr.addColorStop(0, ha(dk, 0.95)); gr.addColorStop(1, ha(dk, 0.7)); g.fillStyle = gr; g.fillRect(0, hem, W, -hem); }
-  /* two eyes of a night-light and a lost sock: a little magic under there */
-  flat(Q, EL(11.5, -0.9, 1.3, 0.28), ha(c('room.fairy'), 0.28)); F(Q, EL(11.5, -1.6, 0.55, 0.55), c('room.fairy'), { gloss: 0.2 });
   F(Q, EL(5.2, -0.65, 0.65, 0.65), 'toy.red', { gloss: 0.8 }); F(Q, EL(19.5, -0.45, 1.0, 0.45, 0.3), 'toy.green', { gloss: 0.4 });
-  /* the mattress's side and the blanket hanging from it */
   F(Q, RR(-0.3, top, W + 0.3, 1.0, 0.3), 'toy.cream', { dir: 'v', gloss: 0.4 });
   const pts = []; for (let i = 0; i <= 30; i++) pts.push([i, hem + (i % 2 ? 0.36 : -0.1) + Math.sin(i * 0.9) * 0.14]);
   const P = new Path2D(); P.moveTo(-0.3, top + 0.7); P.lineTo(W, top + 0.7); for (let i = pts.length - 1; i >= 0; i--) P.quadraticCurveTo(pts[i][0] + 0.5, pts[i][1] + 0.75, pts[i][0], pts[i][1]); P.closePath();
-  const bp = [P, { x: 0, y: top, w: W, h: top < hem ? hem - top + 1 : 4 }]; bp[1] = { x: 0, y: top + 0.7, w: W, h: hem - top + 0.5 };
-  flat(Q, bp, c('toy.blue'));
+  flat(Q, [P, { x: 0, y: top + 0.7, w: W, h: hem - top + 0.5 }], c('toy.blue'));
   g.save(); g.clip(P);
-  for (let i = 0; i < 16; i++){ g.fillStyle = ha(i % 2 ? c('toy.cream') : c('toy.yellow'), 0.9); g.fillRect(i * 2, top + 0.7, 1.0, hem - top + 1); }          /* the quilt's stripes */
-  for (let i = 0; i < 15; i++){ const x = 1 + i * 2; flat(Q, EL(x, top + 2.1 + (i % 2) * 0.1, 0.32, 0.32), c(COLS[i % 7])); }
-  /* folds: soft vertical shade bands */
-  for (let i = 0; i < 10; i++){ const x = 1.5 + i * 3.1, gr = g.createLinearGradient(x - 0.7, 0, x + 0.9, 0); gr.addColorStop(0, ha(c('shade.shadow'), 0)); gr.addColorStop(0.55, ha(c('shade.shadow'), o.fold == null ? 0.28 : o.fold)); gr.addColorStop(1, ha(c('earth.snow'), 0.16)); g.fillStyle = gr; g.fillRect(x - 0.7, top + 0.7, 1.6, hem - top + 1); }
+  for (let i = 0; i < 16; i++){ g.fillStyle = ha(i % 2 ? c('toy.cream') : c('toy.yellow'), 0.9); g.fillRect(i * 2, top + 0.7, 1.0, hem - top + 1); }
+  for (let i = 0; i < 15; i++) flat(Q, EL(1 + i * 2, top + 2.1 + (i % 2) * 0.1, 0.32, 0.32), c(COLS[i % 7]));
+  for (let i = 0; i < 10; i++){ const x = 1.5 + i * 3.1, gr = g.createLinearGradient(x - 0.7, 0, x + 0.9, 0); gr.addColorStop(0, ha(c('shade.shadow'), 0)); gr.addColorStop(0.55, ha(c('shade.shadow'), 0.28)); gr.addColorStop(1, ha(c('earth.snow'), 0.16)); g.fillStyle = gr; g.fillRect(x - 0.7, top + 0.7, 1.6, hem - top + 1); }
   const sg = g.createLinearGradient(0, top + 0.7, 0, hem + 0.4); sg.addColorStop(0, ha(c('earth.snow'), 0.28)); sg.addColorStop(0.18, ha(c('earth.snow'), 0)); sg.addColorStop(0.8, ha(c('shade.shadow'), 0)); sg.addColorStop(1, ha(c('shade.shadow'), 0.4)); g.fillStyle = sg; g.fillRect(0, top + 0.7, W, hem - top + 1);
   g.restore();
-  /* the frame post at the near end */
   F(Q, RR(-1.0, -7.0, 1.3, 7.0, 0.35), 'room.woodDark', { dir: 'h', gloss: 0.6 }); F(Q, EL(-0.35, -7.15, 0.85, 0.5), 'room.wood', { gloss: 0.8 });
   F(Q, RR(-1.0, -3.6, 31, 0.5, 0.15), 'room.wood', { dir: 'v', gloss: 0.4 });
 }
-const TOYS = {                 /* w: width in RH, l: how far the picture reaches left of the base-middle (default half), h: height, u: pixels per RH when painted */
+/* w: width in RH, l: how far the picture reaches left of the base-middle (default half), h: height, u: pixels per RH when painted. in: set for toys that stand in the way as scenery (checked by the lane test). */
+export const TOYS = {
   tower: { w: 6, h: 18.8, u: 40, paint: paintTower, haze: 0.3 },
   blocks: { w: 4.6, h: 4.3, u: 100, paint: paintBlocks },
   teddy: { w: 9, h: 10.0, u: 62, paint: paintTeddy },
@@ -302,9 +450,41 @@ const TOYS = {                 /* w: width in RH, l: how far the picture reaches
   ballpit: { w: 9, h: 6, u: 50, paint: paintBallpit },
   horse: { w: 10, l: 4.6, h: 8.2, u: 48, paint: paintHorse },
   train: { w: 14.6, l: 9.0, h: 8.4, u: 64, paint: paintTrain },
-  bed: { w: 31.5, l: 1.2, h: 8.6, u: 34, paint: paintBed }
+  bed: { w: 31.5, l: 1.2, h: 8.6, u: 34, paint: paintBed },
+  crayonbox: { w: 9.6, l: 4.6, h: 3.4, u: 60, paint: paintCrayonBox },
+  crayon1: { w: 4.0, l: 2.0, h: 1.2, u: 100, paint: paintCrayon1 },
+  stack: { w: 1.4, h: 2.9, u: 90, paint: paintStack },
+  fallen: { w: 2.4, h: 1.2, u: 110, paint: paintFallen },
+  candy0: { w: 2.0, h: 0.95, u: 110, paint: paintCandy('toy.pink', 'toy.cream') },
+  candy1: { w: 2.0, h: 0.95, u: 110, paint: paintCandy('toy.orange', 'toy.yellow') },
+  candy2: { w: 2.0, h: 0.95, u: 110, paint: paintCandy('toy.blue', 'toy.cream') },
+  lolly: { w: 1.2, h: 1.7, u: 110, paint: paintLolly },
+  gumdrop: { w: 1.4, h: 1.1, u: 110, paint: paintGumdrop },
+  star: { w: 1.9, h: 1.5, u: 96, paint: paintStar, haze: 0.2 },
+  mstar0: { w: 1.2, h: 1.1, u: 110, paint: paintMStar('toy.yellow') },
+  mstar1: { w: 1.2, h: 1.1, u: 110, paint: paintMStar('toy.pink') },
+  mstar2: { w: 1.2, h: 1.1, u: 110, paint: paintMStar('toy.blue') },
+  dust: { w: 3.0, h: 1.5, u: 110, paint: paintDust },
+  sock: { w: 4.0, l: 2.0, h: 1.2, u: 100, paint: paintSock },
+  fringe: { w: 26, h: 3.2, u: 36, paint: paintFringe },
+  slat: { w: 26, h: 1.0, u: 36, paint: paintSlat },
+  exit: { w: 32, h: 7.5, u: 22, paint: paintExit, dark: false },
+  piggy: { w: 5.4, l: 2.7, h: 3.3, u: 80, paint: paintPiggy },
+  globe: { w: 3.2, h: 3.9, u: 80, paint: paintGlobe },
+  clock: { w: 3.2, h: 2.9, u: 80, paint: paintClock },
+  bridge: { w: 31.2, h: 5.4, u: 28, paint: paintBridge },
+  engineback: { w: 4.0, h: 5.2, u: 80, paint: paintEngineBack },
+  boxback: { w: 13.4, h: 8.4, u: 36, paint: paintBigBox('back') },
+  boxfront: { w: 12.4, h: 4.8, u: 36, paint: paintBigBox('front') }
 };
-const PAD = 0.45;
+export const COLS_N = [4, 5, 6, 7, 8, 9, 10, 11, 12];
+for (const n of COLS_N) TOYS['col' + n] = { w: 2.4, h: n * 1.89 + 1.7, u: 44, paint: paintCol(n, n * 3 % 7), haze: 0.9 };
+const PAD = 0.3;
+/* where a toy stands across the way: [x0, x1] for a toy at X, scaled by s, maybe flipped (the lane test uses this) */
+export function footprint(name, X, o = {}){
+  const T = TOYS[name], s = o.s || 1, l = (T.l == null ? T.w / 2 : T.l) * s, r = (T.w - (T.l == null ? T.w / 2 : T.l)) * s;
+  return o.flip ? [X - r, X + l] : [X - l, X + r];
+}
 
 /* the grain a painted style lays over its shapes (made once: a small tile of specks, no random numbers) */
 function grainOf(g0){
@@ -315,139 +495,157 @@ function grainOf(g0){
   g.putImageData(im, 0, 0); return g0.createPattern(t, 'repeat');
 }
 
-/* a toy's sprite: { cv, ox, oy, u } with the toy's base-middle at (ox, oy) pixels; variants (hazed far twin, dark near twin) are made once from it */
-function toySprite(st, name){
+/* a toy's sprite: { cv, ox, oy, u } with the toy's base-middle at (ox, oy) pixels; the twins (hazed far, dim) are made once from it */
+export function toySprite(name){
   const T = TOYS[name], u = T.u, w = Math.ceil((T.w + 2 * PAD) * u), h = Math.ceil((T.h + PAD * 1.2) * u);
   const ox = Math.round(((T.l == null ? T.w / 2 : T.l) + PAD) * u), oy = Math.round((T.h + PAD * 0.3) * u);
-  const key = `pr|${st.id}|${name}|${u}`;
-  const cv = sprite(key, w, h, (g) => {
+  const cv = sprite(`pr|${name}|${u}`, w, h, (g) => {
     g.save(); g.translate(ox, oy); g.scale(u, u);
-    const Q = { g, st, u, grain: st.grain ? grainOf(g) : null }; if (Q.grain) Q.grain.setTransform(new DOMMatrix([1 / u, 0, 0, 1 / u, 0, 0]));
+    const Q = { g, u, grain: grainOf(g) }; if (Q.grain) Q.grain.setTransform(new DOMMatrix([1 / u, 0, 0, 1 / u, 0, 0]));
     T.paint(Q); g.restore();
   });
   return cv && { cv, ox, oy, u, w, h, name };
 }
-/* a twin of a picture: mixed toward a colour, maybe blurred and a little greyer (made once) */
-function twin(sp, st, kind, amt = 0.5){
-  const half = kind === 'far' ? 0.5 : 1, a = Math.round(Math.min(0.9, amt) * 10) / 10, key = `pr|${st.id}|${sp.name}|${sp.u}|${kind}|${a}`, w = Math.ceil(sp.w * half), h = Math.ceil(sp.h * half);
+/* a twin of a picture: 'far' mixed toward the haze, a little blurred and greyer, at half size; 'dim' mixed toward the dark under the bed */
+function twin(sp, kind, amt = 0.5){
+  const far = kind === 'far', half = far ? 0.5 : 1, a = Math.round(Math.min(0.9, amt) * 10) / 10, key = `pr|${sp.name}|${sp.u}|${kind}|${a}`, w = Math.ceil(sp.w * half), h = Math.ceil(sp.h * half);
   return sprite(key, w, h, (g) => {
-    if (kind === 'far'){ const bl = st.hazeBlur * sp.u * half / 60; g.filter = bl > 0.2 ? `blur(${bl.toFixed(2)}px) saturate(0.78)` : 'saturate(0.78)'; g.drawImage(sp.cv, 0, 0, w, h); g.filter = 'none'; g.globalCompositeOperation = 'source-atop'; g.fillStyle = ha(c('room.haze'), a); g.fillRect(0, 0, w, h); }
-    else { g.drawImage(sp.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = ha(c('room.under'), 0.7); g.fillRect(0, 0, w, h); }
+    if (far){ const bl = HAZE_BLUR * sp.u * half / 60; g.filter = bl > 0.2 ? `blur(${bl.toFixed(2)}px) saturate(0.78)` : 'saturate(0.78)'; g.drawImage(sp.cv, 0, 0, w, h); g.filter = 'none'; g.globalCompositeOperation = 'source-atop'; g.fillStyle = ha(c('room.haze'), a); g.fillRect(0, 0, w, h); }
+    else { g.drawImage(sp.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = ha(c('room.under'), a); g.fillRect(0, 0, w, h); }
   });
 }
+/* make every toy's picture (and its twins) now: the game does it a few a frame during the start, so nothing is painted in the middle of play */
+export const TOY_NAMES = Object.keys(TOYS);
+const DARK_TOYS = new Set(['dust', 'sock', 'fringe', 'slat', 'star']);          /* (the toys that are ever seen in the dark under the bed) */
+export function warmToy(name){ const sp = toySprite(name); if (sp){ twin(sp, 'far', 0.4); if (DARK_TOYS.has(name)) twin(sp, 'dim', 0.5); } return !!sp; }
 
-/* (tools/playroom-bench.mjs --stages sets window.__probe to time each stage of a frame) */
-const probe = (name) => { if (typeof window !== 'undefined' && window.__probe) window.__probe(name); };
+/* (tools/tiny-dash-bench.mjs --stages sets window.__probe to time each stage of a frame) */
+export const probe = (name) => { if (typeof window !== 'undefined' && window.__probe) window.__probe(name); };
 
 /* ---------- the camera ---------- */
-function camera(W, H, hzF, feetF, up = 0){
+/* hz: where the horizon is (screen heights from the top), feet: where the runners' feet are, up: the camera is this much higher (RH), dx: the whole picture's middle is moved this many pixels
+   to the right (four runners: so Cubo's card in the corner stays clear of the leftmost runner's legs) */
+export function camera(W, H, { hz: hzF = 0.5, feet = FEET, up = 0, dx = 0 } = {}){
   const rp = RHF * H, hz = hzF * H;
-  return { W, H, rp, hz, cx: W / 2, cam: (feetF * H - hz) / rp + up, k: (Z) => D0 / (D0 + Z) };
+  return { W, H, rp, hz, cx: W / 2 + dx, dx, cam: (feet * H - hz) / rp + up, k: (Z) => D0 / (D0 + Z) };
 }
-const sxP = (P, X, k) => P.cx + X * P.rp * k, syP = (P, Y, k) => P.hz + (P.cam - Y) * P.rp * k;
-const floorQuad = (P, x0, x1, z0, z1, y = 0) => { const k0 = P.k(Math.max(z0, -3)), k1 = P.k(Math.max(z1, -3)); return [[sxP(P, x0, k0), syP(P, y, k0)], [sxP(P, x1, k0), syP(P, y, k0)], [sxP(P, x1, k1), syP(P, y, k1)], [sxP(P, x0, k1), syP(P, y, k1)]]; };
-const addPoly = (g, pts) => { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); };
+export const sxP = (P, X, k) => P.cx + X * P.rp * k, syP = (P, Y, k) => P.hz + (P.cam - Y) * P.rp * k;
+export const floorQuad = (P, x0, x1, z0, z1, y = 0) => { const k0 = P.k(Math.max(z0, -3)), k1 = P.k(Math.max(z1, -3)); return [[sxP(P, x0, k0), syP(P, y, k0)], [sxP(P, x1, k0), syP(P, y, k0)], [sxP(P, x1, k1), syP(P, y, k1)], [sxP(P, x0, k1), syP(P, y, k1)]]; };
+export const addPoly = (g, pts) => { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); };
+/* how far in front of the camera's picture plane the zones that fly a thing past the runners treat Z < 0: the thing zooms off the top of the picture (we run under it) */
+export const passZ = (Z) => Z < 0 ? Z * 3.4 : Z;
 
-/* ---------- the room, painted once ---------- */
-function paintRoom(g, st, scene, W, H){
-  const rug = scene === 'rug', P = rug ? camera(W, H, 0.5, FEET) : camera(W, H, 0.45, 0.83, 0.6), wallY = P.hz + P.cam * P.rp * P.k(70), A = st.id === 'A', B = st.id === 'B', Cc = st.id === 'C';
-  const wl = c('room.wall'), wlL = c('room.wallLight'), wlS = c('room.wallShade'), snow = c('earth.snow');
-  /* the wall: warm, brighter up by the window; C is two flat steps */
-  if (Cc){ g.fillStyle = mix(wl, wlL, 0.5); g.fillRect(0, 0, W, wallY); g.fillStyle = wl; g.fillRect(0, wallY * 0.55, W, wallY); }
-  else { const gr = g.createLinearGradient(0, 0, 0, wallY); gr.addColorStop(0, B ? mix(wl, wlS, 0.3) : wlL); gr.addColorStop(0.55, wl); gr.addColorStop(1, B ? wlS : mix(wl, wlS, 0.7)); g.fillStyle = gr; g.fillRect(0, 0, W, wallY); }
-  /* the wallpaper: A little stars, B bold stripes, C a big pale arch and sun */
-  if (A){ g.fillStyle = ha(wlS, 0.22); for (let x = 0; x < W; x += 96) g.fillRect(x, 0, 36, wallY); for (let y = 40; y < wallY - 40; y += 90) for (let x = 48; x < W; x += 192){ const sx = x + (Math.floor(y / 90) % 2) * 96; g.fillStyle = ha(c('toy.yellow'), 0.35); g.beginPath(); for (let i = 0; i < 10; i++){ const r = i % 2 ? 6 : 14, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(sx + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); } }
-  if (B){ for (let x = 0; x < W; x += 140){ g.fillStyle = ha(c('toy.orange'), 0.16); g.fillRect(x, 0, 70, wallY); } g.fillStyle = ha(c('toy.blue'), 0.18); for (let y = 30; y < wallY; y += 62) for (let x = 35; x < W; x += 140){ g.beginPath(); g.arc(x + 35, y, 9, 0, TAU); g.fill(); } }
-  if (Cc){ for (let x = 0; x < W; x += 240){ g.fillStyle = ha(c('room.rugGold'), 0.16); g.fillRect(x, 0, 120, wallY); } g.fillStyle = ha(c('toy.blue'), 0.1); g.fillRect(0, wallY * 0.72, W, wallY * 0.28); }
-  /* the window: upper left, a sky, a sun glare, a cross of frame, curtains and a sill */
-  const wx = 130, wy = 56, ww = 520, wh = 360;
-  { const sk = g.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, c('sky.high')); sk.addColorStop(1, c('sky.horizon')); g.fillStyle = Cc ? c('sky.mid') : sk; g.fillRect(wx, wy, ww, wh); }
-  g.fillStyle = ha(snow, 0.85); for (const [cx, cy, r] of [[250, 330, 60], [320, 320, 78], [400, 335, 54], [560, 160, 46], [610, 150, 34]]){ g.beginPath(); g.ellipse(wx + cx - 100, cy - 100 + wy - 56, r * 1.5, r * 0.62, 0, 0, TAU); g.fill(); }
-  if (!Cc){ const sg = g.createRadialGradient(wx + 110, wy + 80, 0, wx + 110, wy + 80, 300); sg.addColorStop(0, ha(c('sky.sun'), 0.95)); sg.addColorStop(1, ha(c('sky.sunGlow'), 0)); g.fillStyle = sg; g.fillRect(wx, wy, ww, wh); }
-  else { g.fillStyle = c('sky.sun'); g.beginPath(); g.arc(wx + 120, wy + 90, 56, 0, TAU); g.fill(); }
-  g.fillStyle = c('earth.snow'); g.fillRect(wx - 16, wy - 16, ww + 32, 18); g.fillRect(wx - 16, wy + wh - 2, ww + 32, 16); g.fillRect(wx - 16, wy - 16, 18, wh + 32); g.fillRect(wx + ww - 2, wy - 16, 18, wh + 32); g.fillRect(wx + ww / 2 - 8, wy, 16, wh); g.fillRect(wx, wy + wh / 2 - 8, ww, 16);
-  g.fillStyle = ha(wlS, 0.5); g.fillRect(wx - 16, wy + wh + 14, ww + 32, 10);
-  for (const [x0, dir] of [[wx - 70, 1], [wx + ww + 60, -1]]){          /* curtains: swags of toy colour */
-    const cu = c(dir > 0 ? 'toy.red' : 'toy.red'), cw = 86; g.fillStyle = cu; g.beginPath(); g.moveTo(x0, wy - 40); g.lineTo(x0 + cw * dir, wy - 40); g.quadraticCurveTo(x0 + cw * dir * 0.5, wy + wh * 0.5, x0 + cw * dir * 0.1, wy + wh + 40); g.lineTo(x0 - cw * dir * 0.2, wy + wh + 40); g.closePath(); g.fill();
-    if (!Cc){ const sh2 = g.createLinearGradient(x0, 0, x0 + cw * dir, 0); sh2.addColorStop(0, ha(c('shade.shadow'), 0.3)); sh2.addColorStop(0.5, ha(snow, 0.15)); sh2.addColorStop(1, ha(c('shade.shadow'), 0.35)); g.fillStyle = sh2; g.fill(); }
-    else { g.fillStyle = ha(c('shade.shadow'), 0.22); g.fillRect(Math.min(x0, x0 + cw * dir * 0.5), wy - 40, cw * 0.5, wh + 80); }
-  }
-  /* bunting across the wall (rug) or fairy lights (train) */
-  const line = (x) => 118 + Math.sin((x / W) * Math.PI) * 74 + 0;
-  if (rug){
-    g.strokeStyle = c('room.woodDeep'); g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= W; x += 20){ const y = line(x) + 190; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
-    for (let i = 0; i < 28; i++){ const x = 710 + i * 42; if (x > W - 30) break; const y = line(x) + 190; g.fillStyle = c(COLS[i % 7]); g.beginPath(); g.moveTo(x - 17, y); g.lineTo(x + 17, y + 1); g.lineTo(x, y + 44); g.closePath(); g.fill(); if (!Cc){ g.fillStyle = ha(c('shade.shadow'), 0.22); g.beginPath(); g.moveTo(x + 17, y + 1); g.lineTo(x, y + 44); g.lineTo(x + 3, y + 8); g.closePath(); g.fill(); } }
-  } else {
-    g.strokeStyle = ha(c('room.woodDeep'), 0.8); g.lineWidth = 3; g.beginPath(); for (let x = 700; x <= W; x += 20){ const y = line(x) + 110 + Math.sin(x / 70) * 14; if (x > 700) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
-    for (let i = 0; i < 22; i++){ const x = 720 + i * 56, y = line(x) + 110 + Math.sin(x / 70) * 14 + 16, nm = c(COLS[i % 7]); if (!Cc){ const gl = g.createRadialGradient(x, y, 0, x, y, 28); gl.addColorStop(0, ha(c('room.fairy'), B ? 0.95 : 0.75)); gl.addColorStop(0.3, ha(nm, 0.35)); gl.addColorStop(1, ha(nm, 0)); g.fillStyle = gl; g.fillRect(x - 30, y - 30, 60, 60); } g.fillStyle = Cc ? nm : c('room.fairy'); g.beginPath(); g.arc(x, y, Cc ? 8 : 6, 0, TAU); g.fill(); }
-  }
-  /* the baseboard and the floor */
-  g.fillStyle = c('room.wood'); g.fillRect(0, wallY - 26, W, 26); g.fillStyle = ha(snow, 0.25); g.fillRect(0, wallY - 26, W, 5);
-  const fl = g.createLinearGradient(0, wallY, 0, H);
-  if (Cc){ fl.addColorStop(0, c('room.woodLight')); fl.addColorStop(1, c('room.wood')); } else { fl.addColorStop(0, mix(c('room.woodLight'), wl, 0.4)); fl.addColorStop(0.35, c('room.woodLight')); fl.addColorStop(1, B ? c('room.woodDark') : c('room.wood')); }
-  g.fillStyle = fl; g.fillRect(0, wallY, W, H - wallY);
-  /* boards: bands across the room (they do not converge), a few seams, fainter far away */
-  for (let i = 0; i < 40; i++){
-    const Z = 70 * Math.pow(0.84, i) - 3, k = P.k(Z), y = syP(P, 0, k); if (y > H + 40 || y < wallY) continue;
-    const fade = Cc ? 0.5 : 1 - smooth(y, wallY, wallY + 260) * 0.55, y2 = syP(P, 0, P.k(Z - Z * 0.16));
-    g.fillStyle = ha(c('room.woodDeep'), (i % 2 ? 0.1 : 0.04) * fade * (Cc ? 1.6 : 1)); g.fillRect(0, y, W, Math.max(1, y2 - y));
-    g.fillStyle = ha(c('room.woodDeep'), 0.18 * fade); g.fillRect(0, y, W, Math.max(1.5, 0.045 * P.rp * k));
-  }
-  if (rug) paintRug(g, st, P);
-  else {
-    /* the train room has a bare floor and a pool of light */
-  }
-  /* the far toys never move: they are part of the picture (tower, bed, horse, ball pit; in the train room the same far side) */
-  for (const [name, X, Z, o] of rug ? FAR_RUG : FAR_TRAIN) put(g, P, st, name, X, Z, o);
-  /* the atmospheric haze: the floor and wall base go pale warm toward the far wall */
-  { const hz = g.createLinearGradient(0, wallY - 30, 0, wallY + (Cc ? 330 : 280)); const hc = c('room.haze'); hz.addColorStop(0, ha(hc, Cc ? 0.95 : 0.9)); hz.addColorStop(0.35, ha(hc, st.haze * 0.7)); hz.addColorStop(1, ha(hc, 0)); g.fillStyle = hz; g.fillRect(0, wallY - 30, W, (Cc ? 330 : 280) + 30); }
-  /* the window's light: shafts across the wall and a bright shape on the floor (no light for C but a flat pale shape) */
-  const lp = lightPoly(P, rug);
-  if (Cc){ g.fillStyle = ha(c('sky.sun'), 0.14); g.beginPath(); addPoly(g, lp); g.fill(); }
-  else {
-    g.save(); g.filter = 'blur(24px)'; g.fillStyle = ha(c('sky.sun'), B ? 0.36 : 0.32); g.beginPath(); addPoly(g, lp); g.fill(); g.restore();
-    g.fillStyle = ha(c('sky.sunGlow'), A ? 0.1 : 0.13); for (const [a, b] of [[0.0, 0.16], [0.3, 0.42], [0.62, 0.74]]){ g.beginPath(); g.moveTo(wx + ww * a, wy + wh); g.lineTo(wx + ww * b, wy + wh); g.lineTo(wx + ww * b + 560, wallY - 26); g.lineTo(wx + ww * a + 560, wallY - 26); g.closePath(); g.fill(); }
-  }
-  /* the corner darkness (A and B): the room's edge pulls in */
-  if (st.vig){ const vg = g.createRadialGradient(W * 0.5, H * 0.46, H * 0.45, W * 0.5, H * 0.46, H * 1.05); vg.addColorStop(0, ha(c('shade.shadow'), 0)); vg.addColorStop(1, ha(c('shade.shadow'), st.vig)); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
-  return wallY;
+/* laying a toy sprite down: base middle at world (X, Z), height o.y above the floor; far toys fade into haze (past Z 44 only the hazed, softly blurred twin is laid down; between 20 and 50 the sharp one with the
+   twin fading in over it); o.dim (0..1) mixes toward the dark under the bed; o.s scales, o.flip mirrors, o.alpha fades, o.haze scales the haze */
+export function put(c2, P, name, X, Z, o = {}){
+  const sp = toySprite(name); if (!sp) return;
+  const k = P.k(Z), ppr = P.rp * k, f = ppr * (o.s || 1) / sp.u, x = sxP(P, X, k), y = syP(P, o.y || 0, k), w = sp.w * f, h = sp.h * f;
+  if (x + w < 0 || x - w > P.W || !(k > 0) || w > 9000) return;
+  const dy = y - sp.oy * f, T = TOYS[name], g = c2, a0 = o.alpha == null ? 1 : o.alpha;
+  if (dy > P.H || dy + h < 0) return;
+  const fw = smooth(Z, 20, 50), amt = HAZE * (T.haze == null ? 1 : T.haze) * (o.haze == null ? 1 : o.haze) * 1.15;
+  g.save(); g.translate(x, 0); if (o.flip) g.scale(-1, 1);
+  const dx = -sp.ox * f;
+  const tw = fw > 0.02 && amt > 0.04 ? twin(sp, 'far', amt) : null;
+  if (!(tw && fw > 0.98)){ g.globalAlpha = a0; g.drawImage(sp.cv, dx, dy, w, h); }
+  if (tw){ g.globalAlpha = a0 * (fw > 0.98 ? 1 : fw); g.drawImage(tw, dx, dy, w, h); }
+  if (o.dim > 0.03 && T.dark !== false){ const td = twin(sp, 'dim', Math.max(0.2, Math.round(o.dim * 3) / 3)); if (td){ g.globalAlpha = a0; g.drawImage(td, dx, dy, w, h); } }
+  g.restore(); g.globalAlpha = 1;
+  probe('toy ' + name);
 }
-/* where the window's light falls on the floor (a slanted shape, right of the window's foot, over the rug) */
-function lightPoly(P, rug){ const k0 = P.k(rug ? 3 : 4), k1 = P.k(rug ? 30 : 30); return [[sxP(P, -1, k0), syP(P, 0, k0)], [sxP(P, 11, k0), syP(P, 0, k0)], [sxP(P, 9.5, k1), syP(P, 0, k1)], [sxP(P, 1.5, k1), syP(P, 0, k1)]]; }
-const RUG_X = 5.6, RUG_END = 56, RUG_START = -3;
-function paintRug(g, st, P){
-  const Cc = st.id === 'C', A = st.id === 'A', rd = c('room.rugDeep'), rg = c('room.rug'), cr = c('room.rugCream'), ru = c('room.rugRust'), go = c('room.rugGold'), edge = (x0, x1) => floorQuad(P, x0, x1, RUG_START, RUG_END);
-  /* a soft shadow under the rug's edge, then the rug: border bands, then the field */
-  g.fillStyle = ha(c('shade.shadow'), Cc ? 0.2 : 0.3); g.beginPath(); addPoly(g, floorQuad(P, -RUG_X - 0.25, RUG_X + 0.45, RUG_START, RUG_END + 0.4)); g.fill();
-  /* calm (owner, 2026-11-30: the old rug was far too busy): a cream edge, one thin rust line, then a plain field */
-  const bands = [[RUG_X, cr], [RUG_X - 0.4, ru], [RUG_X - 0.55, rg]];
-  for (const [r, hex] of bands){ g.fillStyle = hex; g.beginPath(); addPoly(g, floorQuad(P, -r, r, RUG_START, RUG_END - (RUG_X - r) * 0.0)); g.fill(); }
-  /* the thick front end: a little rug thickness at the far end */
-  if (!Cc){ const gr = g.createLinearGradient(0, syP(P, 0, P.k(RUG_START)), 0, syP(P, 0, P.k(RUG_END))); gr.addColorStop(0, ha(c('earth.snow'), 0)); gr.addColorStop(0.7, ha(c('earth.snow'), 0)); gr.addColorStop(1, ha(c('earth.snow'), 0.1)); }
-  /* the far end's border and tassels */
-  { const k = P.k(RUG_END), y = syP(P, 0, k), x0 = sxP(P, -RUG_X, k), x1 = sxP(P, RUG_X, k); g.fillStyle = cr; for (let x = x0; x < x1; x += 7){ g.fillRect(x, y - 3, 3, 6); } }
-  void A;
-}
-/* the room is an opaque picture (a copy of an opaque picture is the cheapest thing a canvas does); a few are kept */
-const ROOMS = new Map();
-function roomPic(st, scene, W, H){
-  const key = `${st.id}|${scene}|${W}x${H}`; let cv = ROOMS.get(key);
+
+/* ---------- baked pictures ---------- */
+/* an opaque full-size picture, painted once and kept (a copy of an opaque picture is the cheapest thing a canvas does); the game bakes each a frame during the start */
+const BAKED = new Map();
+export function bake(key, W, H, paint){
+  let cv = BAKED.get(key);
   if (!cv){
     if (typeof document === 'undefined') return null;
     cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d', { alpha: false }); if (!g) return null;
-    paintRoom(g, st, scene, W, H); ROOMS.set(key, cv);
-    while (ROOMS.size > 3) ROOMS.delete(ROOMS.keys().next().value);
+    paint(g); BAKED.set(key, cv);
+    while (BAKED.size > 16) BAKED.delete(BAKED.keys().next().value);
   }
   return cv;
 }
+export const isBaked = (key) => BAKED.has(key);
+/* a transparent picture of the given size in the shared sprite cache (the train's wagon is two of them) */
+export const spritePic = (key, W, H, paint) => sprite(key, W, H, paint);
+/* the warm pool of light under the bed that keeps the runners readable: a soft round gradient, laid down stretched and added to the dark */
+export function glowSprite(){
+  return sprite('pr|glow|256', 256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, ha(c('room.glow'), 0.62)); gr.addColorStop(0.4, ha(c('toy.orange'), 0.26)); gr.addColorStop(1, ha(c('toy.orange'), 0)); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); });
+}
 
-/* ---------- live pieces ---------- */
-const ROW = 6;                     /* the rug's pattern repeats every 6 RH */
-function rugPattern(c2, P, st, z){
-  /* calm: only faint cream stripes across the rug, one every ROW, so the floor still shows speed - no diamonds, flowers or dots */
+/* ---------- the room (wall, window, floor): the pieces every backdrop is made of ---------- */
+/* the wall down to the baseboard: warm, brighter up by the window, a pale starry wallpaper; x0..x1 the width to cover (a wider one for a picture that is panned) */
+export function paintWall(g, W, H, wallY, { x0 = 0, x1 = W, deco = 'bunting', window: win = true } = {}){
+  const wl = c('room.wall'), wlL = c('room.wallLight'), wlS = c('room.wallShade'), snow = c('earth.snow');
+  { const gr = g.createLinearGradient(0, 0, 0, wallY); gr.addColorStop(0, wlL); gr.addColorStop(0.55, wl); gr.addColorStop(1, mix(wl, wlS, 0.7)); g.fillStyle = gr; g.fillRect(x0, 0, x1 - x0, wallY); }
+  g.fillStyle = ha(wlS, 0.22); for (let x = Math.floor(x0 / 96) * 96; x < x1; x += 96) g.fillRect(x, 0, 36, wallY);
+  for (let y = 40; y < wallY - 40; y += 90) for (let x = Math.floor(x0 / 192) * 192 + 48; x < x1; x += 192){
+    const sx = x + (Math.floor(y / 90) % 2) * 96; g.fillStyle = ha(c('toy.yellow'), 0.35); g.beginPath();
+    for (let i = 0; i < 10; i++){ const r = i % 2 ? 6 : 14, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(sx + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill();
+  }
+  if (win){
+    /* the window: upper left, a sky, a sun glare, a cross of frame, curtains and a sill */
+    const wx = 130, wy = 56, ww = 520, wh = 360;
+    { const sk = g.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, c('sky.high')); sk.addColorStop(1, c('sky.horizon')); g.fillStyle = sk; g.fillRect(wx, wy, ww, wh); }
+    g.fillStyle = ha(snow, 0.85); for (const [cx, cy, r] of [[250, 330, 60], [320, 320, 78], [400, 335, 54], [560, 160, 46], [610, 150, 34]]){ g.beginPath(); g.ellipse(wx + cx - 100, cy - 100 + wy - 56, r * 1.5, r * 0.62, 0, 0, TAU); g.fill(); }
+    { const sg = g.createRadialGradient(wx + 110, wy + 80, 0, wx + 110, wy + 80, 300); sg.addColorStop(0, ha(c('sky.sun'), 0.95)); sg.addColorStop(1, ha(c('sky.sunGlow'), 0)); g.fillStyle = sg; g.fillRect(wx, wy, ww, wh); }
+    g.fillStyle = snow; g.fillRect(wx - 16, wy - 16, ww + 32, 18); g.fillRect(wx - 16, wy + wh - 2, ww + 32, 16); g.fillRect(wx - 16, wy - 16, 18, wh + 32); g.fillRect(wx + ww - 2, wy - 16, 18, wh + 32); g.fillRect(wx + ww / 2 - 8, wy, 16, wh); g.fillRect(wx, wy + wh / 2 - 8, ww, 16);
+    g.fillStyle = ha(wlS, 0.5); g.fillRect(wx - 16, wy + wh + 14, ww + 32, 10);
+    for (const [cx0, dir] of [[wx - 70, 1], [wx + ww + 60, -1]]){          /* curtains: swags of toy colour */
+      const cw = 86; g.fillStyle = c('toy.red'); g.beginPath(); g.moveTo(cx0, wy - 40); g.lineTo(cx0 + cw * dir, wy - 40); g.quadraticCurveTo(cx0 + cw * dir * 0.5, wy + wh * 0.5, cx0 + cw * dir * 0.1, wy + wh + 40); g.lineTo(cx0 - cw * dir * 0.2, wy + wh + 40); g.closePath(); g.fill();
+      const sh2 = g.createLinearGradient(cx0, 0, cx0 + cw * dir, 0); sh2.addColorStop(0, ha(c('shade.shadow'), 0.3)); sh2.addColorStop(0.5, ha(snow, 0.15)); sh2.addColorStop(1, ha(c('shade.shadow'), 0.35)); g.fillStyle = sh2; g.fill();
+    }
+  }
+  const line_ = (x) => 118 + Math.sin((x / W) * Math.PI) * 74;
+  if (deco === 'bunting'){
+    g.strokeStyle = c('room.woodDeep'); g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= W; x += 20){ const y = line_(x) + 190; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+    for (let i = 0; i < 28; i++){ const x = 710 + i * 42; if (x > W - 30) break; const y = line_(x) + 190; g.fillStyle = c(COLS[i % 7]); g.beginPath(); g.moveTo(x - 17, y); g.lineTo(x + 17, y + 1); g.lineTo(x, y + 44); g.closePath(); g.fill(); g.fillStyle = ha(c('shade.shadow'), 0.22); g.beginPath(); g.moveTo(x + 17, y + 1); g.lineTo(x, y + 44); g.lineTo(x + 3, y + 8); g.closePath(); g.fill(); }
+  } else if (deco === 'fairy'){
+    g.strokeStyle = ha(c('room.woodDeep'), 0.8); g.lineWidth = 3; g.beginPath(); for (let x = Math.min(700, x0); x <= x1; x += 20){ const y = line_(x) + 110 + Math.sin(x / 70) * 14; if (x > Math.min(700, x0)) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+    for (let i = 0; i < 22; i++){ const x = 720 + i * 56, y = line_(x) + 110 + Math.sin(x / 70) * 14 + 16, nm = c(COLS[i % 7]); const gl = g.createRadialGradient(x, y, 0, x, y, 28); gl.addColorStop(0, ha(c('room.fairy'), 0.75)); gl.addColorStop(0.3, ha(nm, 0.35)); gl.addColorStop(1, ha(nm, 0)); g.fillStyle = gl; g.fillRect(x - 30, y - 30, 60, 60); g.fillStyle = c('room.fairy'); g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); }
+  }
+  g.fillStyle = c('room.wood'); g.fillRect(x0, wallY - 26, x1 - x0, 26); g.fillStyle = ha(snow, 0.25); g.fillRect(x0, wallY - 26, x1 - x0, 5);          /* the baseboard */
+}
+/* the floor from the wall to the bottom of the picture: boards that run across (they do not converge), a few seams, fainter far away */
+export function paintFloor(g, W, H, P, wallY, { x0 = 0, x1 = W } = {}){
+  const fl = g.createLinearGradient(0, wallY, 0, H); fl.addColorStop(0, mix(c('room.woodLight'), c('room.wall'), 0.4)); fl.addColorStop(0.35, c('room.woodLight')); fl.addColorStop(1, c('room.wood'));
+  g.fillStyle = fl; g.fillRect(x0, wallY, x1 - x0, H - wallY);
+  for (let i = 0; i < 40; i++){
+    const Z = 70 * Math.pow(0.84, i) - 3, k = P.k(Z), y = syP(P, 0, k); if (y > H + 40 || y < wallY) continue;
+    const fade = 1 - smooth(y, wallY, wallY + 260) * 0.55, y2 = syP(P, 0, P.k(Z - Z * 0.16));
+    g.fillStyle = ha(c('room.woodDeep'), (i % 2 ? 0.1 : 0.04) * fade); g.fillRect(x0, y, x1 - x0, Math.max(1, y2 - y));
+    g.fillStyle = ha(c('room.woodDeep'), 0.18 * fade); g.fillRect(x0, y, x1 - x0, Math.max(1.5, 0.045 * P.rp * k));
+  }
+}
+/* the atmospheric haze, the window's light across the floor and the walls' darkening corners */
+export function paintAir(g, W, H, P, wallY, { x0 = 0, x1 = W, light = true, vig = 0.34 } = {}){
+  { const hz = g.createLinearGradient(0, wallY - 30, 0, wallY + 280), hc = c('room.haze'); hz.addColorStop(0, ha(hc, 0.9)); hz.addColorStop(0.35, ha(hc, HAZE * 0.7)); hz.addColorStop(1, ha(hc, 0)); g.fillStyle = hz; g.fillRect(x0, wallY - 30, x1 - x0, 310); }
+  if (light){
+    const k0 = P.k(3), k1 = P.k(30), lp = [[sxP(P, -1, k0), syP(P, 0, k0)], [sxP(P, 11, k0), syP(P, 0, k0)], [sxP(P, 9.5, k1), syP(P, 0, k1)], [sxP(P, 1.5, k1), syP(P, 0, k1)]];
+    g.save(); g.filter = 'blur(24px)'; g.fillStyle = ha(c('sky.sun'), 0.32); g.beginPath(); addPoly(g, lp); g.fill(); g.restore();
+    const wx = 130, ww = 520, wy = 56, wh = 360; g.fillStyle = ha(c('sky.sunGlow'), 0.1);
+    for (const [a, b] of [[0.0, 0.16], [0.3, 0.42], [0.62, 0.74]]){ g.beginPath(); g.moveTo(wx + ww * a, wy + wh); g.lineTo(wx + ww * b, wy + wh); g.lineTo(wx + ww * b + 560, wallY - 26); g.lineTo(wx + ww * a + 560, wallY - 26); g.closePath(); g.fill(); }
+  }
+  if (vig){ const vg = g.createRadialGradient(W * 0.5, H * 0.46, H * 0.45, W * 0.5, H * 0.46, H * 1.05); vg.addColorStop(0, ha(c('shade.shadow'), 0)); vg.addColorStop(1, ha(c('shade.shadow'), vig)); g.fillStyle = vg; g.fillRect(x0, 0, x1 - x0, H); }
+}
+/* the calm rug (owner, 2026-11-30: the old rug was far too busy): a cream edge, one thin rust line, then a plain field */
+export const RUG_X = 5.6, RUG_END = 56, RUG_START = -3;
+export function paintRug(g, P){
+  const rg = c('room.rug'), cr = c('room.rugCream'), ru = c('room.rugRust');
+  g.fillStyle = ha(c('shade.shadow'), 0.3); g.beginPath(); addPoly(g, floorQuad(P, -RUG_X - 0.25, RUG_X + 0.45, RUG_START, RUG_END + 0.4)); g.fill();
+  for (const [r, hex] of [[RUG_X, cr], [RUG_X - 0.4, ru], [RUG_X - 0.55, rg]]){ g.fillStyle = hex; g.beginPath(); addPoly(g, floorQuad(P, -r, r, RUG_START, RUG_END)); g.fill(); }
+  { const k = P.k(RUG_END), y = syP(P, 0, k), xa = sxP(P, -RUG_X, k), xb = sxP(P, RUG_X, k); g.fillStyle = cr; for (let x = xa; x < xb; x += 7) g.fillRect(x, y - 3, 3, 6); }
+}
+
+/* ---------- the live pieces ---------- */
+export const ROW = 6;                     /* the rug's faint stripes repeat every 6 RH */
+/* calm: only faint cream stripes across the rug, one every ROW, so the floor still shows speed - no diamonds, flowers or dots */
+export function rugStripes(c2, P, z){
   const cr = c('room.rugCream'), phase = ((z % ROW) + ROW) % ROW, W2 = RUG_X - 0.7, D = 0.35;
-  c2.fillStyle = cr; c2.globalAlpha = st.id === 'C' ? 0.22 : 0.16; c2.beginPath();
+  c2.fillStyle = cr; c2.globalAlpha = 0.16; c2.beginPath();
   for (let j = Math.floor((-1.5 + phase) / ROW); j <= Math.ceil((RUG_END - 3 + phase) / ROW); j++){
     const Zc = j * ROW - phase; if (Zc + D < -1.5 || Zc > RUG_END - 3) continue;
     addPoly(c2, floorQuad(P, -W2, W2, Math.max(-3, Zc), Math.max(-3, Zc + D)));
@@ -455,11 +653,10 @@ function rugPattern(c2, P, st, z){
   c2.fill(); c2.globalAlpha = 1;
 }
 /* the toy train's track across the rug at depth Zt: bed, sleepers, two rails */
-function track(c2, P, st, Zt, x0 = -26, x1 = 26){
-  const Cc = st.id === 'C', B = st.id === 'B', wood = c('room.woodDark'), rail = c('toy.steel'), bedc = c('room.woodDeep');
+export function track(c2, P, Zt, x0 = -26, x1 = 26){
+  const wood = c('room.woodDark'), rail = c('toy.steel');
   const kk = P.k(Math.max(-3, Zt - 1.15)), k2 = P.k(Math.max(-3, Zt + 1.15));
   c2.fillStyle = ha(c('shade.shadow'), 0.28); c2.beginPath(); addPoly(c2, floorQuad(P, x0, x1, Zt - 1.25, Zt + 1.35)); c2.fill();                       /* its shadow */
-  c2.fillStyle = wood; c2.beginPath();
   const tops = new Path2D(), fronts = new Path2D(), step = 0.95, hgt = 0.2;
   for (let X = Math.ceil(x0 / step) * step; X < x1; X += step){
     const xs0 = sxP(P, X - 0.3, kk), xs1 = sxP(P, X + 0.3, kk); if (xs1 < -40 || xs0 > P.W + 40) continue;
@@ -468,195 +665,73 @@ function track(c2, P, st, Zt, x0 = -26, x1 = 26){
     fronts.moveTo(xs0, ya); fronts.lineTo(xs1, ya); fronts.lineTo(xs1, yf); fronts.lineTo(xs0, yf); fronts.closePath();
   }
   c2.fillStyle = shaded(wood); c2.fill(fronts); c2.fillStyle = wood; c2.fill(tops);
-  if (!Cc){ c2.fillStyle = ha(c('earth.snow'), 0.14); c2.fill(tops); }
-  /* the rails */
+  c2.fillStyle = ha(c('earth.snow'), 0.14); c2.fill(tops);
   for (const dz of [-0.62, 0.62]){
     const za = Math.max(-3, Zt + dz - 0.12), zb = Math.max(-3, Zt + dz + 0.12), ka = P.k(za), kb = P.k(zb), yTa = syP(P, 0.5, ka), yTb = syP(P, 0.5, kb), yBa = syP(P, 0.2, ka);
     c2.fillStyle = shaded(rail); c2.fillRect(sxP(P, x0, ka), yTa, sxP(P, x1, ka) - sxP(P, x0, ka), yBa - yTa);          /* the rail's face */
     c2.fillStyle = rail; c2.fillRect(sxP(P, x0, kb), yTb, sxP(P, x1, kb) - sxP(P, x0, kb), Math.max(1, yTa - yTb) + 0.5);  /* its top */
-    if (B || st.id === 'A'){ c2.fillStyle = ha(c('earth.snow'), B ? 0.8 : 0.4); c2.fillRect(sxP(P, x0, kb), yTb, sxP(P, x1, kb) - sxP(P, x0, kb), Math.max(1, (yTa - yTb) * 0.5)); }
+    c2.fillStyle = ha(c('earth.snow'), 0.4); c2.fillRect(sxP(P, x0, kb), yTb, sxP(P, x1, kb) - sxP(P, x0, kb), Math.max(1, (yTa - yTb) * 0.5));
   }
-  void bedc;
 }
-/* a rolling ball (a Jump moment) at world (X, Z), roll angle th */
-function ball(c2, P, st, X, Z, R, th){
-  const k = P.k(Z), x = sxP(P, X, k), r = R * P.rp * k, y = syP(P, R, k), A = st.id === 'A', B = st.id === 'B', Cc = st.id === 'C';
-  /* its shadow (on the floor, to the right) */
-  c2.save(); c2.translate(x + r * 0.22, syP(P, 0, k)); c2.scale(1, 0.22); c2.fillStyle = ha(c('shade.shadow'), Cc ? 0.3 : 0.4); c2.beginPath(); c2.arc(0, 0, r * 1.05, 0, TAU); c2.fill(); c2.restore();
+/* a rolling ball (a Jump moment) at world (X, Z), radius R, roll angle th; its beach-ball panels turn as it rolls toward us */
+export function ball(c2, P, X, Z, R, th){
+  const k = P.k(Z), x = sxP(P, X, k), r = R * P.rp * k, y = syP(P, R, k);
+  c2.save(); c2.translate(x + r * 0.22, syP(P, 0, k)); c2.scale(1, 0.22); c2.fillStyle = ha(c('shade.shadow'), 0.4); c2.beginPath(); c2.arc(0, 0, r * 1.05, 0, TAU); c2.fill(); c2.restore();   /* its shadow */
   c2.save(); c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.clip();
-  const pal = ['toy.red', 'toy.cream', 'toy.blue', 'toy.cream', 'toy.yellow', 'toy.cream'];
-  for (let i = 0; i < 6; i++) pal[i] = c(pal[i]);
-  /* the beach-ball panels: meridians of a ball rolling toward us, seen from its end */
-  const N = 18; const pols = pal.map(() => new Path2D());
+  const pal = ['toy.red', 'toy.cream', 'toy.blue', 'toy.cream', 'toy.yellow', 'toy.cream'].map(n => c(n));
+  const N = 18, pols = pal.map(() => new Path2D());
   for (let s = 0; s < N; s++){
     const p0 = (s / N) * Math.PI, p1 = ((s + 1) / N) * Math.PI, ph = (p0 + p1) / 2, idx = ((Math.floor(((ph + th) / (Math.PI / 3)) % 6) + 6) % 6), P2 = pols[idx];
-    const cs0 = Math.cos(p0 + th), cs1 = Math.cos(p1 + th);
     if (Math.sin(p0 + th) < -0.0001 && Math.sin(p1 + th) < -0.0001) continue;
-    const a = cs0, b = cs1; P2.moveTo(x + r, y);
+    const a = Math.cos(p0 + th), b = Math.cos(p1 + th); P2.moveTo(x + r, y);
     for (let i = 0; i <= 10; i++){ const t = i / 10 * Math.PI; P2.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r * a); }
     for (let i = 10; i >= 0; i--){ const t = i / 10 * Math.PI; P2.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r * b); }
     P2.closePath();
   }
   c2.fillStyle = pal[1]; c2.fillRect(x - r, y - r, 2 * r, 2 * r);
-  for (let i = 0; i < 6; i++){ if (i % 2 === 0 || true){ c2.fillStyle = pal[i]; c2.fill(pols[i], 'evenodd'); } }
-  /* the form: light upper left, shade lower right */
-  if (Cc){ c2.fillStyle = ha(c('shade.shadow'), 0.3); c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.arc(x - r * 0.16, y - r * 0.12, r, 0, TAU, true); c2.fill('evenodd'); c2.fillStyle = ha(c('earth.snow'), 0.45); c2.beginPath(); c2.ellipse(x - r * 0.38, y - r * 0.45, r * 0.16, r * 0.09, -0.6, 0, TAU); c2.fill(); }
-  else {
-    const gr = c2.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x - r * 0.35, y - r * 0.4, r * 1.45);
-    gr.addColorStop(0, ha(c('earth.snow'), B ? 0.7 : 0.45)); gr.addColorStop(0.35, ha(c('earth.snow'), 0)); gr.addColorStop(0.8, ha(c('shade.shadow'), B ? 0.55 : 0.4)); gr.addColorStop(1, ha(c('shade.shadow'), B ? 0.8 : 0.5)); c2.fillStyle = gr; c2.fillRect(x - r, y - r, 2 * r, 2 * r);
-    if (B){ c2.strokeStyle = ha(c('earth.snow'), 0.5); c2.lineWidth = r * 0.16; c2.beginPath(); c2.arc(x, y, r, 0.05 * TAU, 0.3 * TAU); c2.stroke(); c2.fillStyle = ha(c('earth.snow'), 0.9); c2.beginPath(); c2.ellipse(x - r * 0.4, y - r * 0.5, r * 0.18, r * 0.1, -0.7, 0, TAU); c2.fill(); }
-  }
+  for (let i = 0; i < 6; i++){ c2.fillStyle = pal[i]; c2.fill(pols[i], 'evenodd'); }
+  const gr = c2.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x - r * 0.35, y - r * 0.4, r * 1.45);
+  gr.addColorStop(0, ha(c('earth.snow'), 0.45)); gr.addColorStop(0.35, ha(c('earth.snow'), 0)); gr.addColorStop(0.8, ha(c('shade.shadow'), 0.4)); gr.addColorStop(1, ha(c('shade.shadow'), 0.5)); c2.fillStyle = gr; c2.fillRect(x - r, y - r, 2 * r, 2 * r);
   c2.restore();
   /* speed streaks behind it (up the picture, away) for the rolling feel */
-  c2.strokeStyle = ha(c('earth.snow'), Cc ? 0.7 : 0.5); c2.lineWidth = Math.max(2, r * 0.05); c2.lineCap = 'round';
+  c2.strokeStyle = ha(c('earth.snow'), 0.5); c2.lineWidth = Math.max(2, r * 0.05); c2.lineCap = 'round';
   for (const dx of [-0.7, 0, 0.7]){ c2.beginPath(); c2.moveTo(x + dx * r, y - r * 1.15 - r * 0.2); c2.lineTo(x + dx * r, y - r * 1.15 - r * (0.6 + 0.2 * Math.abs(dx))); c2.stroke(); }
-  void A;
 }
-/* a runner: its shadow on the rug, then the avatar (ui/avatar-art.js: the stomp from behind, the same as the game) */
-function runner(c2, P, st, X, Z, look, t, pose = 'run', air = 0){
-  const k = P.k(Z), rp = P.rp * k, x = sxP(P, X, k), y = syP(P, air, k), fy = syP(P, 0, k);
-  /* a soft shadow: bigger and darker than the avatar's own, so the runner sits on the rug */
-  c2.save(); c2.translate(x + rp * 0.1, fy); c2.scale(1, 0.2);
-  if (st.id === 'C'){ c2.fillStyle = ha(c('shade.shadow'), 0.42); c2.beginPath(); c2.arc(0, 0, rp * 0.52, 0, TAU); c2.fill(); }
-  else { const gr = c2.createRadialGradient(0, 0, 0, 0, 0, rp * 0.62); gr.addColorStop(0, ha(c('shade.shadow'), st.id === 'B' ? 0.7 : 0.55)); gr.addColorStop(0.6, ha(c('shade.shadow'), 0.3)); gr.addColorStop(1, ha(c('shade.shadow'), 0)); c2.fillStyle = gr; c2.beginPath(); c2.arc(0, 0, rp * 0.62, 0, TAU); c2.fill(); }
+/* a spilled puddle of paint on the floor (a Step moment): a flat blob in true perspective, a shine, a darker rim; w across, d deep (RH) */
+const PUDDLE = Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU; return [Math.cos(a) * (1 + 0.13 * Math.sin(a * 3 + 1) + 0.07 * Math.cos(a * 5)), Math.sin(a) * (1 + 0.1 * Math.cos(a * 2))]; });
+export function puddle(c2, P, X, Z, w, d, name = 'toy.blue'){
+  const ka = P.k(Math.max(-3, Z - d / 2)), kb = P.k(Math.max(-3, Z + d / 2)), k = P.k(Z), y0 = syP(P, 0, ka), y1 = syP(P, 0, kb);
+  const x = sxP(P, X, k), y = (y0 + y1) / 2, rx = w / 2 * P.rp * k, ry = Math.abs(y0 - y1) / 2, hex = c(name);
+  if (!(k > 0) || ry < 0.5) return;
+  const path = () => { c2.beginPath(); PUDDLE.forEach(([px, py], i) => i ? c2.lineTo(px * rx, py * ry) : c2.moveTo(px * rx, py * ry)); c2.closePath(); };
+  c2.save(); c2.translate(x, y); path(); c2.fillStyle = shaded(hex); c2.fill();
+  c2.save(); c2.scale(0.9, 0.82); c2.translate(-rx * 0.02, -ry * 0.05); path(); c2.fillStyle = hex; c2.fill(); c2.restore();
+  c2.fillStyle = ha(c('earth.snow'), 0.55); c2.beginPath(); c2.ellipse(-rx * 0.35, -ry * 0.3, rx * 0.22, ry * 0.12, -0.15, 0, TAU); c2.fill();
   c2.restore();
-  body(c2, x, y, rp / 0.875, look, t, pose === 'run' ? 'stomp' : pose, { back: true });
 }
-
-/* ---------- the rug race ---------- */
-const LAP = 64;
-const BEND = (Z) => 0.0075 * Math.max(0, Z) * Math.max(0, Z);      /* the train's track curves to the right, toward the bed */
-const FAR_RUG = [['bed', 6, 64], ['horse', 21, 49], ['ballpit', -17, 46], ['tower', 0, 54]];
-const FAR_TRAIN = [['ballpit', -17, 44], ['horse', 12, 52], ['toybox', 17, 40, { haze: 1 }]];
-const RUG_ITEMS = [        /* [toy, X, Z at t = 0, scrolls?, options]: the picture at t = 0 is the still. Nothing stands nearer the middle than 3.6 RH (the lanes stay clear) */
-  ['toybox', -19, 42, true], ['dollhouse', 12.5, 36, true], ['teddy', -12.5, 34, true], ['top', 5.8, 27, true], ['rings', -6.5, 23, true],
-  ['crayons', -11.6, 10, true], ['blocks', 5.9, 5.4, true, { s: 0.85 }]
-];
-export function makePlayroom(styleId = 'A', scene = 'rug'){
-  const st = STY[styleId] || STY.A;
-  return {
-    style: st.id, scene,
-    draw(c2, W, H, t, o = {}){ return scene === 'train' ? drawTrain(c2, W, H, t, st, o) : drawRug(c2, W, H, t, st, o); }
-  };
+/* a runner: its shadow on the floor, then the avatar (ui/avatar-art.js: the stomp from behind, the same as the game). X across, Z ahead, air = how high off the floor (RH), scale */
+export function runner(c2, P, X, Z, look, t, pose = 'run', air = 0, scale = 1){
+  const k = P.k(Z), rp = P.rp * k, x = sxP(P, X, k), y = syP(P, air, k), fy = syP(P, 0, k);
+  /* a soft shadow: bigger and darker than the avatar's own, so the runner sits on the floor */
+  c2.save(); c2.translate(x + rp * 0.1, fy); c2.scale(1, 0.2);
+  const gr = c2.createRadialGradient(0, 0, 0, 0, 0, rp * 0.62 * scale); gr.addColorStop(0, ha(c('shade.shadow'), 0.55)); gr.addColorStop(0.6, ha(c('shade.shadow'), 0.3)); gr.addColorStop(1, ha(c('shade.shadow'), 0)); c2.fillStyle = gr; c2.beginPath(); c2.arc(0, 0, rp * 0.62 * scale, 0, TAU); c2.fill();
+  c2.restore();
+  body(c2, x, y, rp * scale / 0.875, look, t, pose === 'run' ? 'stomp' : pose, { back: true });
 }
-/* laying a toy sprite down: base middle at world (X, Z); far toys fade into haze, C's near toys go dark */
-function put(c2, P, st, name, X, Z, o = {}){
-  const sp = toySprite(st, name); if (!sp) return;
-  const k = P.k(Z), ppr = P.rp * k, f = ppr * (o.s || 1) / sp.u, x = sxP(P, X, k), y = syP(P, 0, k), w = sp.w * f, h = sp.h * f;
-  if (x + w < 0 || x - w > P.W) return;
-  const dy = y - sp.oy * f, T = TOYS[name], g = c2, a0 = o.alpha == null ? 1 : o.alpha;
-  /* far toys: past Z 44 only the hazed, softly blurred twin is laid down (one picture); between 14 and 44 the sharp one with the twin fading in over it */
-  const fw = smooth(Z, 20, 50), amt = st.haze * (T.haze == null ? 1 : T.haze) * (o.haze == null ? 1 : o.haze) * 1.15, near = st.near * (1 - smooth(Z, 4, 26)) * (o.near == null ? 1 : o.near);
-  g.save(); g.translate(x, 0); if (o.flip) g.scale(-1, 1);
-  const dx = -sp.ox * f;
-  const tw = fw > 0.02 && amt > 0.04 ? twin(sp, st, 'far', amt) : null;
-  if (!(tw && fw > 0.98)){ g.globalAlpha = a0; g.drawImage(sp.cv, dx, dy, w, h); }
-  if (tw){ g.globalAlpha = a0 * (fw > 0.98 ? 1 : fw); g.drawImage(tw, dx, dy, w, h); }
-  if (near > 0.03 && T.dark !== false){ const tn = twin(sp, st, 'near'); if (tn){ g.globalAlpha = a0 * near; g.drawImage(tn, dx, dy, w, h); } }
-  g.restore();
+/* the shadow alone (a runner who is drawn some other way: tumbling, seated) */
+export function groundShadow(c2, P, X, Z, a = 1, scale = 1){
+  const k = P.k(Z), rp = P.rp * k * scale, x = sxP(P, X, k), fy = syP(P, 0, k);
+  c2.save(); c2.translate(x + rp * 0.1, fy); c2.scale(1, 0.2);
+  const gr = c2.createRadialGradient(0, 0, 0, 0, 0, rp * 0.62); gr.addColorStop(0, ha(c('shade.shadow'), 0.55 * a)); gr.addColorStop(0.6, ha(c('shade.shadow'), 0.3 * a)); gr.addColorStop(1, ha(c('shade.shadow'), 0)); c2.fillStyle = gr; c2.beginPath(); c2.arc(0, 0, rp * 0.62, 0, TAU); c2.fill();
+  c2.restore();
 }
-function drawRug(c2, W, H, t, st, o){
-  const P = camera(W, H, 0.5, FEET), z = t * SPEED, n = o.n || (o.looks ? o.looks.length : 2), looks = o.looks || [], lanes = lanesFor(n);
-  const room = roomPic(st, 'rug', W, H); if (room) c2.drawImage(room, 0, 0);
-  probe('room copy'); rugPattern(c2, P, st, z); probe('rug pattern');
-  /* the world: items sorted far to near, the runners at depth 0 */
-  const items = [];
-  const bedFar = (o.bed !== false);
-  for (const it of RUG_ITEMS){
-    const [name, X, Z0, scroll, opt] = it; if (name === 'bed' && !bedFar) continue;
-    let Z = Z0;
-    if (scroll){ Z = ((Z0 - z + 2) % LAP + LAP) % LAP - 2; if (Z > 58) continue; }
-    const fade = scroll ? 1 - smooth(Z, 50, 58) : 1;
-    items.push({ Z, draw: () => { put(c2, P, st, name, X, Z, { alpha: fade, ...opt }); probe('toy ' + name); } });
-  }
-  const Zt = (((17 - z + 2) % LAP) + LAP) % LAP - 2;
-  if (Zt < 58) items.push({ Z: Zt + 0.01, draw: () => { track(c2, P, st, Zt); probe('track'); } }, { Z: Zt - 0.4, draw: () => { put(c2, P, st, 'train', 8.3, Zt - 0.3, { alpha: 1, s: 0.8, flip: true }); probe('toy train'); } });
-  const bZ = o.ballZ == null ? 9.2 : o.ballZ; items.push({ Z: bZ, draw: () => { ball(c2, P, st, lanes[0], bZ, 0.95, o.ballTurn == null ? z * 0.9 : o.ballTurn); probe('ball'); } });
-  lanes.forEach((ln, i) => items.push({ Z: 0, draw: () => { runner(c2, P, st, ln * LANE, 0, looks[i], t + i * 0.11, o.pose || 'run'); probe('runners'); } }));
-  items.sort((a, b) => b.Z - a.Z);
-  /* the window's light across the rug sits under the toys but over the pattern: drawn from the baked room, so here only a gentle warm lift */
-  for (const it of items) it.draw();
+/* a runner turning over as they fly, or leaning over (the train): the avatar from behind is cut once into a small sprite (the paper cut keeps it) and the sprite is turned and scaled with a plain drawImage: turning
+   the canvas under the figure itself would make every frame a new, slow cut (10 ms a runner). pivot: where it turns, as a share of its height up from the feet (0.45 mid-body, 0 the feet). */
+export function tumbler(c2, P, X, Z, air, rot, look, t, { scale = 1, pose = 'hop', pivot = 0.45, rp = null } = {}){
+  const k = P.k(Z), S0 = (rp || P.rp) * scale / 0.875, size = Math.ceil(S0 * (pivot > 0.2 ? 1.5 : 1.4)), x = sxP(P, X, k), y = syP(P, air, k);
+  const spr = sprite('td-tumbler|' + JSON.stringify(look) + '|' + pose + '|' + Math.round(t * 12) % 12 + '|' + Math.round(S0), size, size, (g) => { body(g, size / 2, size * (pivot > 0.2 ? 0.82 : 0.9), S0, look, t, pose, { back: true }); });
+  c2.save(); c2.translate(x, y - S0 * pivot * k); c2.rotate(rot); c2.translate(0, S0 * pivot * k);
+  if (spr) c2.drawImage(spr, -size / 2 * k, -size * (pivot > 0.2 ? 0.82 : 0.9) * k, size * k, size * k);
+  else body(c2, 0, 0, S0 * k, look, t, pose, { back: true });
+  c2.restore();
 }
-const bedZ = (z) => 17;
-
-/* ---------- the train ride ---------- */
-function drawTrain(c2, W, H, t, st, o){
-  const P = camera(W, H, 0.45, 0.83, 0.6), z = t * SPEED * 0.5, n = o.n || (o.looks ? o.looks.length : 2), looks = o.looks || [];
-  const room = roomPic(st, 'train', W, H); if (room) c2.drawImage(room, 0, 0);
-  const Cc = st.id === 'C';
-  /* the track ahead, curving gently right toward the bed: sleepers every 1.2 RH, scrolling toward us */
-  const bendX = BEND;
-  { const sleepers = new Path2D(), fronts = new Path2D(), wood = c('room.woodDark'), per = 1.2, ph = ((z % per) + per) % per;
-    c2.fillStyle = ha(c('shade.shadow'), 0.25); c2.beginPath(); for (let Zz = 60; Zz > -2; Zz -= 2){ const k = P.k(Zz), x = sxP(P, bendX(Zz), k); if (Zz === 60) c2.moveTo(x - 1.9 * P.rp * k, syP(P, 0, k)); else c2.lineTo(x - 1.9 * P.rp * k, syP(P, 0, k)); } for (let Zz = -2; Zz <= 60; Zz += 2){ const k = P.k(Zz); c2.lineTo(sxP(P, bendX(Zz), k) + 2.1 * P.rp * k, syP(P, 0, k)); } c2.closePath(); c2.fill();
-    for (let Zz = -1.5 - ph; Zz < 60; Zz += per){ const za = Zz - 0.27, zb = Zz + 0.27, ka = P.k(za), kb = P.k(zb), xc = bendX(Zz), hw = 1.55;
-      const ya = syP(P, 0.18, ka), yb = syP(P, 0.18, kb), yf = syP(P, 0, ka);
-      sleepers.moveTo(sxP(P, xc - hw, ka), ya); sleepers.lineTo(sxP(P, xc + hw, ka), ya); sleepers.lineTo(sxP(P, xc + hw, kb), yb); sleepers.lineTo(sxP(P, xc - hw, kb), yb); sleepers.closePath();
-      fronts.moveTo(sxP(P, xc - hw, ka), ya); fronts.lineTo(sxP(P, xc + hw, ka), ya); fronts.lineTo(sxP(P, xc + hw, ka), yf); fronts.lineTo(sxP(P, xc - hw, ka), yf); fronts.closePath(); }
-    c2.fillStyle = shaded(wood); c2.fill(fronts); c2.fillStyle = wood; c2.fill(sleepers); if (!Cc){ c2.fillStyle = ha(c('earth.snow'), 0.12); c2.fill(sleepers); }
-    /* the rails: two ribbons following the bend */
-    for (const side of [-1, 1]){ const ribbon = (hgt, wdt, hex) => { c2.fillStyle = hex; c2.beginPath(); for (let Zz = 60; Zz >= -2; Zz -= 1.5){ const k = P.k(Zz); c2.lineTo(sxP(P, bendX(Zz) + side * 1.0 - wdt, k), syP(P, hgt, k)); } for (let Zz = -2; Zz <= 60; Zz += 1.5){ const k = P.k(Zz); c2.lineTo(sxP(P, bendX(Zz) + side * 1.0 + wdt, k), syP(P, hgt, k)); } c2.closePath(); c2.fill(); };
-      ribbon(0.3, 0.1, c('toy.steel')); if (st.id !== 'C') ribbon(0.3, 0.035, ha(c('earth.snow'), st.id === 'B' ? 0.85 : 0.45)); } }
-  /* the world beside the track, far to near: scrolls toward us; the bed's dark under it, the dollhouse on the left */
-  const items = [];
-  const LAPT = 48, Zd = (((32 - z + 4) % LAPT) + LAPT) % LAPT - 4, Zb = 18, Zh = (((58 - z + 4) % LAPT) + LAPT) % LAPT - 4;
-  items.push({ Z: Zd, draw: () => put(c2, P, st, 'dollhouse', -10.5, Zd, { alpha: 1 - smooth(Zd, 40, 46) }) });
-    void Zh;
-  /* the bed: its sprite is 34 RH wide, its post on the left at X = 3.4; the floor under it is dark */
-  items.push({ Z: Zb, draw: () => {
-    const k = P.k(Zb), x0 = sxP(P, 3.4, k), y0 = syP(P, 0, k), ppr = P.rp * k, hem = syP(P, 3.2, k);
-    c2.fillStyle = ha(c('room.under'), 0.32); c2.beginPath(); addPoly(c2, floorQuad(P, 7.2, 40, Zb - 5.5, Zb)); c2.fill();
-    put(c2, P, st, 'bed', 7.2, Zb, { haze: 0.5 }); void x0; void y0; void ppr; void hem;
-  } });
-  /* the wagon and the engine ahead are the camera's own: baked once, back and front of the runners */
-  items.sort((a, b) => b.Z - a.Z); for (const it of items) it.draw();
-  const wag = wagonPics(st, W, H);
-  if (wag.back) c2.drawImage(wag.back, 0, 0);
-  const lanes = lanesFor(n), sway = Math.sin(t * 2.2) * 0.04;
-  lanes.forEach((ln, i) => { const k = P.k(0.2), x = sxP(P, ln * LANE * 0.85, k), y = syP(P, 0.6, k); body(c2, x, y + Math.sin(t * 2.2 + i) * 2, P.rp * k / 0.875, looks[i], t + i * 0.3, o.pose || 'stand', { back: true }); void sway; });
-  if (wag.front) c2.drawImage(wag.front, 0, 0);
-}
-/* the wagon: baked once as two pictures (what is behind the runners, what is in front), exactly the size of the screen */
-function wagonPics(st, W, H){
-  const P = camera(W, H, 0.45, 0.83, 0.6), key = `pr|${st.id}|wagon|${W}x${H}`;
-  const mk = (part) => sprite(key + '|' + part, W, H, (g) => paintWagon(g, st, P, part));
-  return { back: mk('back'), front: mk('front') };
-}
-function paintWagon(g, st, P, part){
-  const Q = { g, st, u: 1, grain: null }, A = st.id === 'A', B = st.id === 'B', Cc = st.id === 'C', hw = 2.35, zr = -1.5, zf = 3.2, yFloor = 0.6, hWall = 1.15, hRear = 0.95;
-  const wood = c('toy.yellow'), red = c('toy.red'), kr = P.k(zr), kf = P.k(zf);
-  const q = (pts, hex, o) => { const p = new Path2D(); addPoly(p, pts); fill(Q, [p, bbox(pts)], hex, o); }; const bbox = (pts) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; };
-  const X = (x, k) => sxP(P, x, k), Y = (y, k) => syP(P, y, k);
-  if (part === 'back'){
-    /* the engine ahead on the curve: its cab's back, its boiler, its chimney with a puff of smoke, smaller and farther */
-    const ze = 12.5, ke = P.k(ze), kb = P.k(ze + 3.2), ce = BEND(ze), cb = BEND(ze + 3.2), cx = X(ce, ke);
-    shadow2(g, st, cx, Y(0.2, ke), 2.6 * P.rp * ke, 0.4 * P.rp * ke);
-    q([[X(ce - 1.45, ke), Y(0.5, ke)], [X(ce + 1.45, ke), Y(0.5, ke)], [X(ce + 1.45, ke), Y(3.4, ke)], [X(ce - 1.45, ke), Y(3.4, ke)]], c('toy.blue'), { gloss: 0.8 });            /* cab back */
-    q([[X(ce - 1.75, ke), Y(3.4, ke)], [X(ce + 1.75, ke), Y(3.4, ke)], [X(ce + 1.75, ke), Y(3.85, ke)], [X(ce - 1.75, ke), Y(3.85, ke)]], c('toy.yellow'), { gloss: 1 });
-    q([[X(ce - 0.8, ke), Y(1.6, ke)], [X(ce + 0.8, ke), Y(1.6, ke)], [X(ce + 0.8, ke), Y(2.9, ke)], [X(ce - 0.8, ke), Y(2.9, ke)]], c('room.glow'), { gloss: 0.2 });                 /* the window, lit */
-    { const rx = 1.05 * P.rp * kb, cy = Y(2.1, kb), bx = X(cb, kb), p = new Path2D(); p.ellipse(bx, cy, rx, rx, 0, 0, TAU); fill(Q, [p, { x: bx - rx, y: cy - rx, w: 2 * rx, h: 2 * rx }], c('toy.blue'), { gloss: 1 }); }
-    q([[X(cb - 0.32, kb), Y(2.9, kb)], [X(cb + 0.32, kb), Y(2.9, kb)], [X(cb + 0.42, kb), Y(4.6, kb)], [X(cb - 0.42, kb), Y(4.6, kb)]], c('toy.yellow'), { dir: 'h', gloss: 0.9 });
-    q([[X(cb - 0.7, kb), Y(4.6, kb)], [X(cb + 0.7, kb), Y(4.6, kb)], [X(cb + 0.7, kb), Y(5.0, kb)], [X(cb - 0.7, kb), Y(5.0, kb)]], c('toy.red'), { gloss: 1 });
-    for (const [dx, dy, r, a] of [[0.25, 5.6, 0.4, 0.7], [0.7, 6.2, 0.55, 0.55], [1.3, 7.0, 0.75, 0.4]]){ const bx = X(cb + dx, kb), by = Y(dy, kb), rr = r * P.rp * kb, sg = g.createRadialGradient(bx, by, 0, bx, by, rr); sg.addColorStop(0, ha(c('earth.snow'), st.id === 'C' ? 0.95 : a)); sg.addColorStop(st.id === 'C' ? 0.97 : 0.6, ha(c('earth.snow'), st.id === 'C' ? 0.95 : a * 0.6)); sg.addColorStop(1, ha(c('earth.snow'), 0)); g.fillStyle = sg; g.beginPath(); g.arc(bx, by, rr, 0, TAU); g.fill(); }
-    /* the wagon's floor (planks) and the two side walls' insides, the far wall's inside, its top rim */
-    q([[X(-hw, kr), Y(yFloor, kr)], [X(hw, kr), Y(yFloor, kr)], [X(hw, kf), Y(yFloor, kf)], [X(-hw, kf), Y(yFloor, kf)]], c('room.woodLight'), { dir: 'v', gloss: 0.3 });
-    g.save(); g.beginPath(); addPoly(g, [[X(-hw, kr), Y(yFloor, kr)], [X(hw, kr), Y(yFloor, kr)], [X(hw, kf), Y(yFloor, kf)], [X(-hw, kf), Y(yFloor, kf)]]); g.clip();
-    for (let i = -5; i <= 5; i++){ g.fillStyle = ha(c('room.woodDeep'), 0.28); g.beginPath(); g.moveTo(X(i * 0.55, kr), Y(yFloor, kr)); g.lineTo(X(i * 0.55 + 0.04, kr), Y(yFloor, kr)); g.lineTo(X(i * 0.55 * 0.9 + 0.03, kf), Y(yFloor, kf)); g.lineTo(X(i * 0.55 * 0.9, kf), Y(yFloor, kf)); g.fill(); }
-    g.restore();
-    q([[X(hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(hWall, kf)], [X(hw, kr), Y(hWall, kr)], [X(hw, kr), Y(yFloor, kr)]], shaded(wood), { gloss: 0.2 });                           /* right wall's inside, in shade */
-    q([[X(-hw, kf), Y(yFloor, kf)], [X(-hw, kf), Y(hWall, kf)], [X(-hw, kr), Y(hWall, kr)], [X(-hw, kr), Y(yFloor, kr)]], wood, { gloss: 0.5 });
-    q([[X(-hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(hWall, kf)], [X(-hw, kf), Y(hWall, kf)]], mix(wood, c('earth.snow'), 0.12), { gloss: 0.5 });             /* far wall */
-    for (const sx of [-1, 1]) q([[X(sx * hw, kr), Y(hWall, kr)], [X(sx * (hw + 0.45), kr), Y(hWall, kr)], [X(sx * (hw + 0.45), kf), Y(hWall, kf)], [X(sx * hw, kf), Y(hWall, kf)]], red, { gloss: 1 });   /* the rims */
-    q([[X(-hw - 0.45, kf), Y(hWall, kf)], [X(hw + 0.45, kf), Y(hWall, kf)], [X(hw + 0.45, kf), Y(hWall + 0.4, kf)], [X(-hw - 0.45, kf), Y(hWall + 0.4, kf)]], red, { gloss: 1 });
-  } else {
-    /* the rear wall, near us: its face, a rim along its top, and a bumper below */
-    q([[X(-hw - 0.45, kr), Y(hRear, kr)], [X(hw + 0.45, kr), Y(hRear, kr)], [X(hw + 0.45, kr), Y(-1, kr)], [X(-hw - 0.45, kr), Y(-1, kr)]], wood, { dir: 'v', gloss: 0 });
-    g.save(); g.beginPath(); addPoly(g, [[X(-hw - 0.45, kr), Y(hRear, kr)], [X(hw + 0.45, kr), Y(hRear, kr)], [X(hw + 0.45, kr), Y(-1, kr)], [X(-hw - 0.45, kr), Y(-1, kr)]]); g.clip();
-    for (let i = -4; i <= 4; i++){ g.fillStyle = ha(c('room.woodDeep'), 0.3); g.fillRect(X(i * 0.7 - 0.02, kr), Y(hRear, kr), 0.04 * P.rp * kr * 2, 3 * P.rp * kr); }
-    text2(g, 'TINY EXPRESS', X(0, kr), Y(0.45, kr), 0.2 * P.rp * kr, c('toy.cream'));
-    g.restore();
-    q([[X(-hw - 0.45, kr), Y(hRear + 0.02, kr)], [X(hw + 0.45, kr), Y(hRear + 0.02, kr)], [X(hw + 0.45, kr), Y(hRear - 0.2, kr)], [X(-hw - 0.45, kr), Y(hRear - 0.2, kr)]], red, { gloss: 1 });
-    /* a little smoke puff from the chimney rising over the top: a few soft circles (in the back picture's space) */
-  }
-}
-function shadow2(g, st, cx, cy, rx, ry){ const Q = { g, st }; g.save(); g.translate(cx, cy); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); const sh = c('shade.shadow'); gr.addColorStop(0, ha(sh, 0.45)); gr.addColorStop(1, ha(sh, 0)); g.scale(1, ry / rx); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore(); void Q; }
-function text2(g, s, x, y, size, hex){ g.save(); g.font = `700 ${Math.round(size)}px Fredoka, Outfit, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = hex; g.fillText(s, x, y); g.restore(); }
