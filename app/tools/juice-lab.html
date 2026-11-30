@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juice Lab</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; font-family:Outfit,sans-serif; }
+  #bar{ height:48px; display:flex; gap:6px; align-items:center; padding:0 10px; box-sizing:border-box; overflow-x:auto; white-space:nowrap; }
+  #bar button, #bar label{ font:700 13px Outfit,sans-serif; color:#2f2b45; background:#faf6ec; border:0; border-radius:8px; padding:6px 10px; cursor:pointer; }
+  #bar button.on{ background:#eacb53; }
+  #stage{ display:flex; justify-content:center; align-items:center; height:calc(100% - 48px); gap:0; }
+  body.clean #bar{ display:none; } body.clean #stage{ height:100%; }
+  canvas{ display:block; height:100%; width:auto; aspect-ratio:640/720; max-width:50vw; }
+</style></head>
+<body>
+<div id="bar"></div>
+<div id="stage"><canvas id="a" width="640" height="720"></canvas><canvas id="b" width="640" height="720"></canvas></div>
+<script type="module">
+/* The Juice Lab: every effect of src/ui/juice.js shown beside the plain version, on the real playroom (playroom-zones.js), the real runners (avatar-art.js, the stomp from behind),
+   the real toys (playroom-art.js) and the real figure card and clock (figure.js, hud.js). Left: plain (what the game does today). Right: with juice.
+
+     tools/juice-lab.html                      buttons for each effect, auto-cycle on
+     ?clean=1                                  no buttons (for the video and the stills)
+     ?only=jump                                one effect, looping
+   window.__lab: { names, index, reset(i), advance(dt), draw(), total } - time is moved by hand (a fixed 1/60 step), so the video is exact whatever the machine's speed.
+   window.__lab.bench(): the cost of each preset at 1080p (ms a frame), for docs/juice.md. */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import * as A from '../src/games/playroom-art.js';
+import { stageFloor } from '../src/games/playroom-zones.js';
+import { drawCard } from '../src/games/figure.js';
+import { clockPill } from '../src/games/hud.js';
+import { slot } from '../src/games/grid.js';
+import { body } from '../src/ui/avatar-art.js';
+import { crew } from '../src/ui/crew.js';
+import { lanesFor, LANE } from '../src/games/types/run-route.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { sprite } from '../src/ui/draw-cache.js';
+import * as J from '../src/ui/juice.js';
+
+const q = new URLSearchParams(location.search);
+if (q.get('clean')) document.body.classList.add('clean');
+const W = 640, H = 720, SC = H / 1080, DT = 1 / 60, TAU = Math.PI * 2;
+const cA = document.getElementById('a').getContext('2d'), cB = document.getElementById('b').getContext('2d');
+const XS = lanesFor(2).map(l => l * LANE);
+const P0 = A.camera(W, H, { dx: 0 });
+const hexOf = (n, t) => color(n, t);
+const FONT = '700 20px Fredoka, Outfit, sans-serif';
+
+/* ---------- small helpers: the real runner as a picture we can squash, a pill, a star ---------- */
+function runnerAt(c, P, X, Z, air, i, t, { sx = 1, sy = 1, dy = 0, pose = null, alpha = 1 } = {}){
+  const k = P.k(Z), rp = P.rp * k, x = A.sxP(P, X, k), yFloor = A.syP(P, 0, k), yFeet = A.syP(P, air, k);
+  const lift = Math.min(1, air / 2);
+  c.globalAlpha = 0.3 * alpha * (1 - 0.35 * lift); c.fillStyle = hexOf('shade.shadow'); c.beginPath(); c.ellipse(x + rp * 0.1, yFloor, rp * 0.5 * (1 - 0.25 * lift), rp * 0.1 * (1 - 0.25 * lift), 0, 0, TAU); c.fill(); c.globalAlpha = alpha;
+  const S0 = rp / 0.875, size = Math.ceil(S0 * 1.4), look = crew.lookOf(i), ps = pose || (air > 0.02 ? 'hop' : 'stomp');
+  const spr = sprite('lab-runner|' + JSON.stringify(look) + '|' + ps + '|' + (Math.round(t * 12) % 12) + '|' + Math.round(S0), size, size, (g) => { body(g, size / 2, size * 0.9, S0, look, t, ps, { back: true }); });
+  if (!spr){ body(c, x, yFeet, S0, look, t, ps, { back: true }); c.globalAlpha = 1; return; }
+  const dw = size * sx, dh = size * sy, by = yFeet + dy * rp;
+  c.drawImage(spr, x - dw / 2, by - dh * 0.9, dw, dh);
+  c.globalAlpha = 1;
+}
+const feetPx = (P, X, Z, air = 0) => { const k = P.k(Z); return [A.sxP(P, X, k), A.syP(P, air, k)]; };
+function pill(c, x, y, i, n, bump){
+  const w = 150, h = 56;
+  c.save(); c.translate(x + w / 2, y + h / 2); c.scale(bump, bump);
+  c.fillStyle = hexOf('shade.card'); c.strokeStyle = PLAYER_COLORS[i]; c.lineWidth = 6; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill(); c.stroke();
+  c.fillStyle = PLAYER_COLORS[i]; c.beginPath(); c.arc(-w / 2 + h / 2, 0, h / 2 - 8, 0, TAU); c.fill();
+  c.fillStyle = hexOf('shade.ink'); c.font = '700 32px Fredoka, Outfit, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(String(n), w / 2 - 22, 3);
+  c.restore();
+}
+const pillPos = (i) => [14 + i * 164, 14];
+function starPath(c, cx, cy, R){ c.beginPath(); for (let i = 0; i < 10; i++){ const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? R * 0.5 : R; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); }
+
+/* ---------- the room: the real floor with the runners and anything else put in order ---------- */
+function room(side, c, items = [], { runners = true, z = 20, tau = 10 } = {}){
+  const st = stageFloor(c, W, H, 'rug', { n: 2, z, tau }), P = st.P;
+  if (runners) for (let i = 0; i < 2; i++) st.push(0 + i * 0.001, () => side.runner(c, P, i));
+  for (const it of items) st.push(it[0], () => it[1](P));
+  st.run(); return P;
+}
+function makeSide(juice, c){
+  const s = { juice, c, t: 0, T: 0,
+    fx: J.createFx({ scale: SC, seed: 11 }), fly: J.createFlyUps({ scale: SC }), hs: J.createHitStop({ enabled: juice }), cam: J.createCameraLife({ W, H }),
+    pose: [{ air: 0, sx: 1, sy: 1, dy: 0, pose: null }, { air: 0, sx: 1, sy: 1, dy: 0, pose: null }], score: [0, 0], bumpAt: [-9, -9], z: 20, extra: {} };
+  s.runner = (c2, P, i) => { const p = s.pose[i]; runnerAt(c2, P, XS[i], 0, p.air, i, s.t, p); };
+  return s;
+}
+const reset = (s) => { s.t = 0; s.T = 0; s.fx.clear(); s.fly.items.forEach(o => { o.on = false; }); s.cam = J.createCameraLife({ W, H }); s.hs = J.createHitStop({ enabled: s.juice }); s.pose.forEach(p => { p.air = 0; p.sx = p.sy = 1; p.dy = 0; p.pose = null; }); s.score = [0, 0]; s.bumpAt = [-9, -9]; s.z = 20; s.extra = {}; };
+const jump = (T, t0, air, peak) => { const u = (T - t0) / air; return u > 0 && u < 1 ? 4 * peak * u * (1 - u) : 0; };
+
+/* ---------- the effects, each plain on the left and with juice on the right ---------- */
+const SCEN = [];
+const add = (o) => SCEN.push(o);
+
+/* 1. a jump */
+add({ id: 'jump', name: 'A jump: squash and stretch, with dust', dur: 5,
+  step(s, dt){
+    const air = 0.7, jumps = [[0.7, 0], [3.0, 0.12]];
+    for (let i = 0; i < 2; i++){
+      const p = s.pose[i], was = p.air; p.air = 0; let u = -1;
+      for (const [t0, off] of jumps){ const a = t0 + off * i; p.air = Math.max(p.air, jump(s.t, a, air, 1.15)); if (s.t >= a && s.t < a + air + 0.5) u = s.t - a; }
+      if (s.juice){
+        if (u >= 0) J.jumpPose(u, air, p); else { p.sx = p.sy = 1; p.dy = 0; }
+        const [fx, fy] = feetPx(P0, XS[i], 0);
+        if (was === 0 && p.air > 0) s.fx.dust(fx, fy, 0, 'earth.sand', 3);
+        if (was > 0 && p.air === 0) s.fx.dust(fx, fy, 0, 'earth.sand', 6);
+      }
+    }
+  },
+  draw(s, c){ room(s, c, [], { z: 20 + s.t * 0.4 }); } });
+
+/* 2. a treat collected */
+add({ id: 'treat', name: 'A treat: burst, fly-up and pill bump', dur: 5,
+  setup(s){ s.extra.treats = [[0.8, 0], [2.1, 1], [3.4, 0]].map(([t, i]) => ({ t, i, got: false })); },
+  step(s, dt){
+    for (const tr of s.extra.treats){
+      if (!tr.got && s.t >= tr.t){
+        tr.got = true;
+        const [x, y] = feetPx(P0, XS[tr.i], 0.5, 1.15);
+        if (s.juice){ s.fx.sparkle(x, y, 'touch.sunflower', 14); const [px, py] = pillPos(tr.i); s.fly.spawn(x, y - 20, px + 100, py + 28, { text: '+1', who: tr.i, dur: 0.7 }); }
+        else s.score[tr.i]++;
+      }
+    }
+    s.fly.step(dt, (who) => { s.score[who]++; s.bumpAt[who] = s.t; });
+  },
+  draw(s, c){
+    const items = s.extra.treats.filter(tr => !tr.got).map(tr => [0.5, (P) => A.put(c, P, 'star', XS[tr.i], 0.5, { y: 1.15 + Math.sin((s.t + tr.i) * 4) * 0.08 })]);
+    room(s, c, items, { z: 20 + s.t * 9 });
+  },
+  overlay(s, c){ for (let i = 0; i < 2; i++){ const [x, y] = pillPos(i); pill(c, x, y, i, s.score[i], s.juice ? J.pillBump(s.t - s.bumpAt[i]) : 1); } s.fly.draw(c); } });
+
+/* 3. an obstacle appearing */
+add({ id: 'appear', name: 'An obstacle appears: fade vs boing', dur: 5,
+  setup(s){ s.extra.list = [['blocks', 0.6, -1.3], ['sock', 2.0, 1.3], ['stack', 3.4, -0.4]].map(([n, t, X]) => ({ n, t, X, dust: false })); },
+  step(s){ for (const o of s.extra.list) if (s.juice && !o.dust && s.t >= o.t + 0.2){ o.dust = true; const [x, y] = feetPx(P0, o.X, 9); s.fx.dust(x, y, 0, 'earth.sand', 5); } },
+  draw(s, c){
+    const items = [];
+    for (const o of s.extra.list){
+      const age = s.t - o.t; if (age < 0 || age > 1.45) continue;
+      const out = 1 - J.easeOutQuad((age - 1.2) / 0.25);
+      if (s.juice){ const sc = J.boing(age, 0.4) * (age > 1.2 ? Math.max(0, out) : 1); if (sc > 0.02) items.push([9, (P) => A.put(c, P, o.n, o.X, 9, { s: sc })]); }
+      else { const a = Math.min(1, age / 0.3) * (age > 1.2 ? Math.max(0, out) : 1); items.push([9, (P) => A.put(c, P, o.n, o.X, 9, { alpha: a })]); }
+    }
+    room(s, c, items, { z: 20 + s.t * 0.4 });
+  } });
+
+/* 4. a big landing */
+add({ id: 'land', name: 'A big landing: hit-stop and a gentle shake', dur: 5,
+  step(s, dt){
+    const air = 0.9, starts = [0.6, 2.9];
+    const p = s.pose[0], q2 = s.pose[1], was = p.air;
+    p.air = 0; q2.air = 0;
+    for (const t0 of starts){ p.air = Math.max(p.air, jump(s.t, t0, air, 2.1)); q2.air = Math.max(q2.air, jump(s.t, t0 + 0.05, air, 2.1)); }
+    if (s.juice){
+      let u = -1; for (const t0 of starts) if (s.t >= t0 && s.t < t0 + air + 0.55) u = s.t - t0;
+      for (const pp of s.pose) if (u >= 0) J.jumpPose(u, air, pp); else { pp.sx = pp.sy = 1; pp.dy = 0; }
+      if (was > 0 && p.air === 0){
+        s.hs.trigger(60); s.cam.shake(0.7, 0.4);
+        for (let i = 0; i < 2; i++){ const [fx, fy] = feetPx(P0, XS[i], 0); s.fx.dust(fx, fy, 0, 'earth.sand', 7); }
+      }
+    }
+  },
+  draw(s, c){ room(s, c, [], { z: 20 + s.t * 0.4 }); },
+  overlay(s, c){ if (s.juice && s.hs.active){ c.fillStyle = hexOf('ui.gold'); c.font = '700 22px Outfit, sans-serif'; c.textAlign = 'left'; c.fillText('hit-stop', 14, 100); } } });
+
+/* 5. idle toys */
+const IDLE = [['teddy', -3.4, 16, 0.6], ['rings', 0.2, 12, 0.7], ['piggy', 3.6, 14, 0.7]];
+add({ id: 'idle', name: 'Idle toys: still vs alive', dur: 5,
+  step(){},
+  draw(s, c){
+    const items = IDLE.map(([n, X, Z, sc]) => [Z, (P) => {
+      if (!s.juice) return A.put(c, P, n, X, Z, { s: sc });
+      const sp = A.toySprite(n); if (!sp) return;
+      const o = J.idleOf(n + X, s.t, {}, { amount: 1.6 }), k = P.k(Z), f = P.rp * k * sc / sp.u, x = A.sxP(P, X, k), y = A.syP(P, 0, k);
+      c.save(); c.translate(x, y); c.transform(1, 0, o.wobble * 1.5, 1, 0, 0); c.rotate(o.sway); c.scale(1 + (1 - o.breathe) * 0.4, o.breathe);
+      c.drawImage(sp.cv, -sp.ox * f, -sp.oy * f, sp.w * f, sp.h * f); c.restore();
+    }]);
+    room(s, c, items, { runners: true, z: 20 });
+  } });
+
+/* 6. running */
+add({ id: 'run', name: 'Running: bob and speed lines', dur: 5,
+  setup(s){ s.cam.bob(s.juice ? 1 : 0); },
+  step(s, dt){
+    if (!s.juice) return;
+    s.fx.lines(dt, W, H, 0.9);
+    const step = Math.floor(s.t * 3), last = s.extra.step ?? -1;
+    if (step !== last){ s.extra.step = step; const i = step % 2, [fx, fy] = feetPx(P0, XS[i], 0); s.fx.dust(fx - 4, fy, -1, 'earth.sand', 2); }
+    if (s.t > 2.2){ const [hx, hy] = feetPx(P0, XS[1] + 0.55, 0, 0.5); s.fx.trail(dt, hx, hy, 'touch.sunflower'); }
+  },
+  draw(s, c){ room(s, c, [], { z: 20 + s.t * 9 }); } });
+
+/* 7. Cubo's card */
+add({ id: 'card', name: "Cubo's card arrives: slide vs bounce", dur: 5,
+  step(){},
+  draw(s, c){
+    room(s, c, [], { z: 20 + s.t * 9 });
+    const K = 250, cy = 330, home = 40 + K / 2, cardAt = [0.5, 3.2];
+    let age = -1; for (const t0 of cardAt) if (s.t >= t0 && s.t < t0 + 2.2) age = s.t - t0;
+    if (age < 0) return;
+    const leave = J.easeOutQuad((age - 1.7) / 0.35), away = home + K * 0.7;
+    let x, rot = 0, sc = 1;
+    if (s.juice){ const o = J.cardBounce(age, {}); x = home - o.slide * away - leave * away; rot = o.rot; sc = o.sc; }
+    else x = home - (1 - J.easeOutQuad(age / 0.45)) * away - leave * away;
+    c.save(); c.translate(x, cy); c.rotate(rot); c.scale(sc, sc); drawCard(c, 'stomp', K, 0, 0, age); c.restore();
+  } });
+
+/* 8. the clock's last 10 seconds */
+add({ id: 'clock', name: "The clock's last 10 seconds", dur: 10.4,
+  step(s, dt){ const left = 10.2 - s.t, whole = Math.ceil(left); if (s.juice && whole !== s.extra.w){ s.extra.w = whole; s.extra.tick = s.t; } },
+  draw(s, c){
+    room(s, c, [], { z: 20 + s.t * 9 });
+    const left = Math.max(0, 10.2 - s.t), cs = slot(W, H, 'clock'), ax = cs.x + cs.w, ay = cs.cy, Z = 2.6, ox = W - 26, oy = 78;     /* (the game's clock is cut for 1080p: shown 2.6 times bigger in this narrow panel) */
+    const at = (k) => { c.translate(ox, oy); c.scale(k * Z, k * Z); c.translate(-ax, -ay); };
+    if (!s.juice){ c.save(); at(1); clockPill(c, W, H, left, 180); c.restore(); return; }
+    const o = J.clockPulse(left, {});
+    if (left <= 3 && left > 0){ const u = (s.t - (s.extra.tick ?? 0)) / 0.5; if (u < 1){ c.globalAlpha = 0.55 * (1 - u); c.strokeStyle = hexOf('touch.cherry'); c.lineWidth = 7; c.beginPath(); c.arc(ox - 62, oy, 50 + 70 * J.easeOutQuad(u), 0, TAU); c.stroke(); c.globalAlpha = 1; } }
+    c.save(); c.translate(ox - 62, oy); c.scale(o.sc, o.sc); c.translate(-(ox - 62), -oy); at(1); clockPill(c, W, H, left, 180); c.restore();
+  } });
+
+/* 9. results stars */
+add({ id: 'stars', name: 'Results stars: landing', dur: 5,
+  step(s){
+    if (!s.juice) return;
+    for (let i = 0; i < 3; i++){ const o = J.starLand(i, s.t, {}); if (o.land > 0.9 && !s.extra['b' + i]){ s.extra['b' + i] = 1; s.fx.sparkle(W / 2 + (i - 1) * 150, 300, 'touch.sunflower', 12); if (i === 2) s.fx.confetti(W / 2, 330, 40); } }
+  },
+  draw(s, c){
+    room(s, c, [], { runners: false, z: 20 + s.t * 2 });
+    c.fillStyle = hexOf('shade.card'); c.strokeStyle = hexOf('shade.ink'); c.lineWidth = 7; c.beginPath(); c.roundRect(60, 140, W - 120, 330, 36); c.fill(); c.stroke();
+    c.fillStyle = hexOf('shade.ink'); c.font = '700 54px Fredoka, Outfit, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Great run!', W / 2, 205);
+    for (let i = 0; i < 3; i++){
+      const x = W / 2 + (i - 1) * 150, y = 320;
+      let o; if (s.juice) o = J.starLand(i, s.t, {}); else o = { y: 0, sc: s.t > 0.3 ? 1 : 0, rot: 0, a: s.t > 0.3 ? 1 : 0 };
+      if (o.a <= 0 || o.sc <= 0.01) continue;
+      c.save(); c.globalAlpha = o.a; c.translate(x, y - o.y * 260); c.rotate(o.rot); c.scale(o.sc, o.sc);
+      c.fillStyle = hexOf('touch.sunflower'); c.strokeStyle = hexOf('shade.ink'); c.lineWidth = 6; c.lineJoin = 'round'; starPath(c, 0, 0, 62); c.fill(); c.stroke();
+      c.fillStyle = hexOf('touch.sunflower', 'light'); c.beginPath(); c.ellipse(-16, -18, 12, 7, -0.6, 0, TAU); c.fill(); c.restore();
+    }
+  } });
+
+/* ---------- the loop: both sides stepped by hand with the same fixed dt ---------- */
+const sides = [makeSide(false, cA), makeSide(true, cB)];
+let idx = 0, gt = 0;
+const only = q.get('only'); const list = only ? SCEN.filter(s => s.id === only) : SCEN;
+const names = list.map(s => s.id);
+const total = list.reduce((a, s) => a + s.dur, 0);
+function begin(i){ idx = i; for (const s of sides){ reset(s); if (list[i].setup) list[i].setup(s); } }
+function advance(dt){
+  const sc = list[idx];
+  for (const s of sides){
+    s.T += dt; const gdt = s.hs.step(dt); s.t += gdt;
+    if (sc.step) sc.step(s, gdt);
+    s.cam.step(dt); s.fx.step(gdt);
+  }
+  gt += dt;
+  if (sides[0].T >= sc.dur) begin((idx + 1) % list.length);
+}
+function drawSide(s){
+  const c = s.c, sc = list[idx];
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+  c.save(); if (s.juice) s.cam.apply(c);
+  sc.draw(s, c);
+  c.restore();
+  s.fx.draw(c);
+  if (sc.overlay) sc.overlay(s, c);
+  c.save();
+  c.fillStyle = s.juice ? hexOf('touch.mint') : hexOf('shade.mid'); c.strokeStyle = hexOf('shade.ink'); c.lineWidth = 4; c.beginPath(); c.roundRect(W - 160, H - 44, 148, 34, 17); c.fill(); c.stroke();
+  c.fillStyle = hexOf('shade.ink'); c.font = '700 17px Outfit, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.juice ? 'WITH JUICE' : 'PLAIN', W - 86, H - 26);
+  c.fillStyle = hexOf('shade.paper'); c.globalAlpha = 0.9; c.beginPath(); c.roundRect(12, H - 44, 440, 34, 17); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = hexOf('shade.ink'); c.textAlign = 'left'; c.font = '700 18px Outfit, sans-serif'; c.fillText(sc.name, 28, H - 26);
+  c.restore();
+}
+const draw = () => { for (const s of sides) drawSide(s); };
+
+/* the cost of each preset at 1080p, with four players at once (called by tools/juice-bench.mjs) */
+function bench(){
+  const out = {}, cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; const c = cv.getContext('2d');
+  const time = (name, spawn, frames = 240, perFrame = null) => {
+    const fx = J.createFx({ scale: 1, seed: 3 }); let tot = 0, worst = 0, peak = 0, live = 0, liveTot = 0;
+    for (let f = 0; f < frames; f++){
+      if (f % 40 === 0) spawn(fx);
+      if (perFrame) perFrame(fx, 1 / 60);
+      const t0 = performance.now(); fx.step(1 / 60); fx.draw(c); c.getImageData(0, 0, 1, 1); const d = performance.now() - t0;
+      tot += d; worst = Math.max(worst, d); peak = Math.max(peak, fx.count()); if (fx.count() > 0){ live++; liveTot += d; }
+    }
+    out[name] = { avgMs: +(tot / frames).toFixed(3), avgWhileLiveMs: +(liveTot / Math.max(1, live)).toFixed(3), worstMs: +worst.toFixed(3), peakParticles: peak };
+  };
+  for (let w = 0; w < 3; w++){ const fx = J.createFx({ scale: 1 }); fx.sparkle(5, 5); fx.dust(5, 5); fx.confetti(5, 5); fx.lines(1, 1920, 1080, 1); fx.trail(1, 5, 5); fx.step(0.1); fx.draw(c); }
+  const four = [[300, 600], [700, 600], [1200, 600], [1600, 600]];
+  time('sparkle x4 players', (fx) => four.forEach(([x, y]) => fx.sparkle(x, y, 'touch.sunflower', 14)));
+  time('dust x4 players', (fx) => four.forEach(([x, y]) => fx.dust(x, y, 0, 'earth.sand', 6)));
+  time('confetti x4 (finish)', (fx) => four.forEach(([x, y]) => fx.confetti(x, y, 40)));
+  time('speed lines', () => {}, 240, (fx, dt) => fx.lines(dt, 1920, 1080, 1));
+  time('star trail x4', () => {}, 240, (fx, dt) => four.forEach(([x, y]) => fx.trail(dt, x, y)));
+  time('everything at once, worst case', (fx) => four.forEach(([x, y]) => { fx.sparkle(x, y, 'touch.sunflower', 14); fx.dust(x, y, 0, 'earth.sand', 6); fx.confetti(x, y, 40); }), 240, (fx, dt) => { fx.lines(dt, 1920, 1080, 1); four.forEach(([x, y]) => fx.trail(dt, x, y)); });
+  const empty = J.createFx({ scale: 1 }); let t0 = performance.now(); for (let i = 0; i < 1000; i++){ empty.step(1 / 60); empty.draw(c); } out['idle (nothing live), per frame'] = { avgMs: +((performance.now() - t0) / 1000).toFixed(4) };
+  /* the small things */
+  const o = {}; t0 = performance.now(); for (let i = 0; i < 100000; i++){ J.jumpPose(i % 100 / 100, 0.7, o); J.idleOf('teddy' + (i & 7), i / 60, o); J.cardBounce(i % 90 / 100, o); J.starLand(i % 3, i % 200 / 100, o); J.clockPulse(i % 100 / 10, o); } out['jumpPose + idleOf + cardBounce + starLand + clockPulse, per call set'] = { avgMs: +((performance.now() - t0) / 100000).toFixed(5) };
+  const cam = J.createCameraLife({ W: 1920, H: 1080 }); cam.bob(1); cam.shake(1, 0.4); t0 = performance.now(); for (let i = 0; i < 10000; i++){ cam.step(1 / 60); cam.apply(c); c.setTransform(1, 0, 0, 1, 0, 0); } out['camera step + apply'] = { avgMs: +((performance.now() - t0) / 10000).toFixed(5) };
+  const fl = J.createFlyUps({ scale: 1 }); for (let i = 0; i < 4; i++) fl.spawn(300 * i, 600, 1700, 80, { dur: 100 });
+  fl.step(0.3); for (let i = 0; i < 10; i++) fl.draw(c); t0 = performance.now(); for (let i = 0; i < 1000; i++){ fl.step(0.0001); fl.draw(c); } out['4 fly-ups, step + draw'] = { avgMs: +((performance.now() - t0) / 1000).toFixed(4) };
+  return out;
+}
+
+/* ---------- the buttons ---------- */
+const bar = document.getElementById('bar'); let auto = true;
+list.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.name.split(':')[0]; b.onclick = () => { auto = false; begin(i); autoBox.checked = false; }; bar.appendChild(b); });
+const lab = document.createElement('label'); const autoBox = document.createElement('input'); autoBox.type = 'checkbox'; autoBox.checked = true; autoBox.onchange = () => { auto = autoBox.checked; }; lab.append(autoBox, ' auto-cycle'); bar.appendChild(lab);
+
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+begin(0);
+window.__lab = { names, begin, advance, draw, bench, get index(){ return idx; }, total, list, sides, get time(){ return gt; } };
+if (!q.get('manual')){
+  let last = 0, acc = 0;
+  const loop = (ts) => { if (last){ acc += Math.min(0.1, (ts - last) / 1000); while (acc >= DT){ if (!auto && sides[0].T >= list[idx].dur - DT) begin(idx); else advance(DT); acc -= DT; } } last = ts; draw(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+} else draw();
+</script>
+</body></html>
