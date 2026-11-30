@@ -1,0 +1,45 @@
+/* The 2D kit (decision 0074): the one entry point for the painted 2D look, for games on a fixed stage (Pop Party, Sleepy Bear, Sky Painter...).
+   Nothing is moved or rewritten here. Every name below is the very same object as in the file it lives in (app/test/kit2d.test.mjs checks that),
+   so a game that imports from here and a game that imports from the old place draw exactly the same thing.
+   The guide is docs/kit-2d.md. Colours are palette names only (`color('touch.sunflower')`); no raw colour codes in this file or in a game. */
+
+/* ---------- 1. The palette (0040, 0069, 0073): colours by name ---------- */
+export { PALETTE, WORLDS, TONES, tone, color, alpha } from '../games/assets/palette.js';
+
+/* ---------- 2. The cube character (0042, 0073): looks, the four crew looks, and the drawers ---------- */
+export { PARTS, FAVS, CUBO, cubo, normalizeLook, storable, isPaletteName, nearestFav, surprise } from '../ui/look.js';
+export { GENERIC, makeCrew, crew } from '../ui/crew.js';
+export { installPaperCut } from '../ui/paper-cut.js';                /* the thin paper edge and soft shadow round characters; call once at start-up */
+export { setPaperCut, head, body, portrait, figure, cuboFigure, poseBounds, stompRig, STOMP_RATE, blinkAt } from '../ui/avatar-art.js';
+
+/* ---------- 3. Juice: motion and effects (docs/juice.md) ---------- */
+export {
+  clamp01, easeOutQuad, easeOutCubic, easeInOutCubic, easeOutBack, easeOutElastic, spring, createTweens,   /* easing and tweens */
+  jumpPose, landSquash, boing,                                                                              /* squash and stretch */
+  CAPS as FX_CAPS, createFx,                                                                                /* particles: sparkle, dust, confetti, lines, trail */
+  createFlyUps, pillBump,                                                                                   /* a "+1" flying to the score pill */
+  HITSTOP, createHitStop, CAMERA, createCameraLife,                                                         /* hit-stop and a gentle camera */
+  hashId, idleOf, cardBounce, clockPulse, starLand                                                          /* idle life and small UI motion */
+} from '../ui/juice.js';
+
+/* ---------- 4. Speed: bake once, copy many times (docs/draw-speed.md) ---------- */
+export { sprite, peek, again, clearSprites, spriteStats, vband, vbandIn, scaledTo } from '../ui/draw-cache.js';
+
+/* ---------- 5. Flat props (the playroom's toys and their blocks), and the baked-picture helpers ---------- */
+export { TOY_NAMES, toySprite, putXY, footprint, warmToy, bake, isBaked, spritePic, cube, stackOf } from '../games/playroom-art.js';
+
+/* ---------- 6. Pop Party's painted scene and its balloon animals ---------- */
+export { Scene, lighting } from '../games/pop-party-scene.js';
+export { ANIMALS, animalParts, touches, animalCol, drawAnimal } from '../games/pop-party-animals.js';
+
+/* ---------- 7. Hand glow orbs (0062) ---------- */
+export { FEEL, Orb, Bursts, HandFeel, drawOrb, drawTrail } from '../ui/handfeel.js';
+
+/* ---------- 8. The HUD (shared with the 3D kit) ---------- */
+export {
+  hud, drawShellHud, spoken, HINT_SECS, hudZones, clearOf, underHud,                                       /* the shell draws; a game answers hud() */
+  scorePill, healthPill, chip, statusBar, meter, badge, goalBar, clockPill, sayBubble, noticePortrait       /* the six piece types, drawable alone */
+} from '../games/hud.js';
+
+/* ---------- 9. Cubo's move cards (shared with the 3D kit) ---------- */
+export { CARD, MOTION, POSES, POSE_NAMES, FACES, FACE_NAMES, frameAt, drawCard, figureCard, CARD_HOLD, cardTucker } from '../games/figure.js';

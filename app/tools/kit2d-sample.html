@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2D kit sheet</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The 2D kit sheet: everything below comes from the kit's one entry point (src/kit2d/index.js) and nothing else.
+   tools/kit2d-shots.mjs screenshots it into docs/kit2d/sheet.jpg. window.__ready is set when the sheet is drawn. */
+import * as kit from '../src/kit2d/index.js';
+const { color, alpha, installPaperCut, body, GENERIC, normalizeLook, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps, drawCard,
+  scorePill, chip, statusBar, goalBar, clockPill, badge, vband, FEEL } = kit;
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+
+/* the sheet: a calm paper ground, a title, and a small label under every group */
+vband(c, 0, 0, W, H, 0, H, [[0, color('shade.paper')], [1, color('sky.mist')]]);
+const label = (s, x, y, a = 'left') => { c.save(); c.font = `700 26px Outfit, sans-serif`; c.fillStyle = color('shade.inkSoft'); c.textAlign = a; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); c.restore(); };
+const rule = (y) => { c.fillStyle = color('shade.line'); c.fillRect(60, y, W - 120, 3); };
+c.save(); c.font = '700 48px Fredoka, Outfit, sans-serif'; c.fillStyle = color('shade.ink'); c.textBaseline = 'alphabetic'; c.fillText('The 2D kit', 60, 78); c.restore();
+label('src/kit2d/index.js: the kit, drawn from its one entry point', 330, 76);
+
+/* ---- HUD pieces (shared by both kits): four score pills in the crew colours, a chip, a bar, the goal bar, the clock, a badge ---- */
+const crew = GENERIC.map(normalizeLook), cols = crew.map(l => color('fav.' + l.colour));
+let x = 60;
+crew.forEach((look, i) => { x += scorePill(c, x, 108, 78, cols[i], [12, 7, 21, 4][i], 0, { look }) + 22; });
+x += 10; x += chip(c, x, 108, 78, { icon: 'star', value: 15 }) + 22;
+statusBar(c, 700, 196, 46, { icon: 'star', fill: 0.62, color: 'gold', w: 300 });
+/* the goal bar, the clock and a badge sit in the shell's fixed places, so each is shown on its own at its own spot on the sheet */
+c.save(); goalBar(c, W, H, 0.55, { x: 0.745, y: 0.1 }); c.restore();
+clockPill(c, W, H, 83, 180);
+badge(c, W, H, { icon: 'star', value: 3, r: { x: 1560, y: 180, w: 300, h: 60 } });
+label('HUD: score pills, chip, bar, goal, clock, badge', 60, 236);
+rule(250);
+
+/* ---- the four crew characters: front (a few poses), then from behind ---- */
+const poses = ['stand', 'wave', 'cheer', 'reach'];
+crew.forEach((look, i) => body(c, 150 + i * 230, 640, 300, look, 0.4 + i * 0.15, poses[i]));
+crew.forEach((look, i) => body(c, 1110 + i * 130, 640, 200, look, 1, 'stand', { back: true }));
+label('The crew, front: stand, wave, cheer, reach', 60, 690);
+label('and from behind', 1060, 690);
+rule(715);
+
+/* ---- flat props ---- */
+['teddy', 'toybox', 'blocks', 'dollhouse', 'crayonbox'].forEach((n, i) => putXY(c, n, 110 + i * 108, 975, 23));
+label('Props: putXY(...)', 60, 1060);
+
+/* ---- balloon animals ---- */
+const animals = [['dog', 1120, 0], ['giraffe', 1400, 215], ['elephant', 1700, 325]];
+for (const [kind, ax, hue] of animals){
+  const def = ANIMALS[kind]; if (!def) continue;
+  const ay = 0.86 * H; c.save(); c.translate(ax, ay); c.scale(0.7, 0.7); c.translate(-ax, -ay);
+  drawAnimal(c, { kind, x: ax / W, y: 0.86, dir: 1, age: 0.6, hue, popped: 0 }, W, H); c.restore();
+}
+label('Balloon animals', 1060, 1060);
+
+/* ---- hand orb, fly-up, confetti, sparkle ---- */
+const orb = new Orb();
+for (let i = 0; i < 40; i++) orb.update(0.3 + i * 0.004, 0.84 - i * 0.002, 1 / 30);
+for (let i = 0; i < 12; i++) orb.update(0.3 + 0.16 + i * 0.001, 0.76, 1 / 30);
+drawOrb(c, W, H, orb, color('fav.pink'), { phase: 1 });
+const orb2 = new Orb(); for (let i = 0; i < 10; i++) orb2.update(0.405, 0.9, 1 / 30);
+drawOrb(c, W, H, orb2, color('fav.green'), {});
+const fx = createFx({ scale: 1, seed: 7 });
+fx.confetti(700, 880, 60, 1.1); fx.sparkle(900, 900, 'touch.sunflower', 14);
+for (let i = 0; i < 14; i++) fx.step(1 / 30);
+fx.draw(c);
+const fly = createFlyUps({ scale: 1 });
+fly.spawn(560, 900, 720, 760, { text: '+1', colorName: 'touch.mint', dur: 1 });
+for (let i = 0; i < 14; i++) fly.step(1 / 30);
+fly.draw(c);
+label('Orbs, confetti, sparkle, fly-up', 560, 1060);
+
+/* ---- Cubo's move card ---- */
+drawCard(c, 'jump', 250, 1700, 480, 0.2);
+label('Cubo card', 1700, 640, 'center');
+window.__ready = true;
+</script>
+</body></html>

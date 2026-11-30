@@ -44,6 +44,7 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 ## 3. The build (helpers)
 - A game is mostly data for its type: zones, moments, scenery lists and the timeline. It is not new engine code.
 - Art: flat toys and props in the house style, baked rooms and sprites, drawing cost at or below Pop Party's.
+- The 2D kit (fixed-stage games, 0074): one entry point, `app/src/kit2d/index.js`, and its guide `docs/kit-2d.md` (palette rules, each piece, speed rules).
 - Wiring: the game starts in LABS (owner-only test games). It moves to Home only when the owner approves.
 
 ## 4. The checks (before the owner sees it)
