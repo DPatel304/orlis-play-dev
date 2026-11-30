@@ -178,3 +178,18 @@ test('a report says each rule and its times', () => {
   const t = good(); t.secs = 120; const text = formatReport('x', checkTimeline(t));
   assert.ok(/FAIL\s+Length/.test(text) && /PASS\s+Cues/.test(text));
 });
+
+test('busy moments (something to collect or watch that asks for no move: stars drifting into every lane) keep a rest from dead air, but are not actions, surprises or cues', () => {
+  const tl = clone(good());
+  /* the first rest has no small actions now, only a line of stars every 3 s that need no move */
+  tl.moments = tl.moments.filter(m => !(m.kind === 'action' && m.t >= 62 && m.t < 80));
+  tl.cues = tl.cues.filter(c => !(c.t >= 60 && c.t < 78));
+  assert.equal(status(tl, 'deadair'), 'fail', 'nothing to do for the whole rest');
+  for (let t = 62; t < 80; t += 3) tl.moments.push({ t, move: 'stars', kind: 'busy', dur: 0.84 });
+  tl.moments.sort((a, b) => a.t - b.t);
+  const r = checkTimeline(tl);
+  assert.equal(r.rules.find(x => x.id === 'deadair').status, 'pass', JSON.stringify(notes(tl, 'deadair')));
+  for (const id of ['shape', 'action', 'surprise', 'newmove', 'cues']) assert.equal(r.rules.find(x => x.id === id).status, 'pass', id);
+  const bad = clone(tl); bad.moments.push({ t: 10, move: 'x', kind: 'nonsense' });
+  assert.equal(status(bad, 'shape'), 'fail');
+});

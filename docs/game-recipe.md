@@ -63,7 +63,7 @@ The Game Brief's timeline (part 2, item 6) is also plain data, so a machine can 
   zones:   [ { id, t0, t1, kind, energy, main? } ],
            // kind: 'zone' (25-35 s) | 'setpiece' (at most 10 s) | 'rest' (15-25 s) | 'finale' (the last 20 s)
            // energy: 'warm' | 'build' | 'peak' | 'rest' | 'finale'.  main: true where the main move is what they do (default: true for zone and finale, false for rest and setpiece)
-  moments: [ { t, move, kind, dur? } ],      // kind 'action' (they must move: jump, duck, catch...) or 'surprise'; move 'celebrate' marks the celebration; dur: how long it keeps them busy
+  moments: [ { t, move, kind, dur? } ],      // kind 'action' (they must move: jump, duck, lean...), 'surprise', or 'busy' (something to collect or watch that asks for no move: stars drifting into every lane; it only keeps the dead-air rule); move 'celebrate' marks the celebration; dur: how long it keeps them busy
   moves:   { main: 'run', extra: ['jump', 'duck', 'lean'] },   // by the name of the move card
   cues:    [ { t, move } ] }                 // when Cubo's card and call go up
 ```
@@ -86,10 +86,10 @@ Running it: `cd app && node tools/pacing-check.mjs tiny-dash` (a game that expor
 
 ### Making a new Run game from data
 A Run game (a route seen from behind: Tiny Dash) is a **route description** plus its **art**, given to `createRunGame` (`app/src/games/types/run.js`):
-1. **The route** (`types/run-route.js`, `makeRoute`; Tiny Dash's is `tiny-dash-route.js`): the zones, each with its times (`t0`, `t1`), `world`, `run`, `dist` and `base`, the pacing fields `kind` and `energy`, `steer` (`'free'` a lean steers, `'ride'` a wagon with a whistle turbo), a `hint` for the HUD; the moment templates by zone (`M(kind, at, group, extra)` with the engine's kinds: ball, crayon, fallen, sock, gap (jump); paint (step); bridge, fringe, slat, mobile (duck); tower (lean); sweet, star (catch); tstar (collect); turbo); `surprises` (the twists that are not asks); `celebrate` (when the celebration starts); `moves.main`. Scenery lists and set-piece positions (in Tiny Dash `SCENERY`, `BOX`, `BRIDGE`...) are the route's own data for its art.
+1. **The route** (`types/run-route.js`, `makeRoute`; Tiny Dash's is `tiny-dash-route.js`): the zones, each with its times (`t0`, `t1`), `world`, `run`, `dist` and `base`, the pacing fields `kind` and `energy`, `steer` (`'free'` a lean steers, `'ride'` a wagon or a float; `whistle: true` adds an arms-up turbo, which Tiny Dash does not use), a `hint` for the HUD; the moment templates by zone (`M(kind, at, group, extra)` with the engine's kinds: ball, crayon, fallen, sock, gap (jump); paint (step); bridge, fringe, slat, mobile (duck); tower (lean); sweet, star (treats: collected by running or leaning through them, no card); tstar (a line of stars on a ride: lean to collect, or with `off: 0` they come into your lane by themselves); turbo); `surprises` (the twists that are not asks; `busy: true, dur` for something that keeps them busy with no move asked); `celebrate` (when the celebration starts); `moves.main`. Scenery lists and set-piece positions (in Tiny Dash `SCENERY`, `BOX`, `BRIDGE`...) are the route's own data for its art.
 2. **The art** (Tiny Dash's is `tiny-dash-stages.js` over `playroom-art.js` and `playroom-zones.js`): `stages` (a drawer `(game, c, W, H)` for each zone id), `runner`, `dxFor`, `warmPoses` and `warm` (what to make ready a zone ahead), and an optional `roomsWarm` and `zoneStep`. A game that reuses another's look just reuses its art (the second test in `run-type.test.mjs` builds a 24-second game from a route and Tiny Dash's art).
 3. **The game**: `export default createRunGame({ id, name, unit, stars, accent, moves, fitsLineup, route, art })`; it then has `create(n)`, `secs` and `timeline()` (so the pacing checker reads it). Put it in LABS first, as for every new game (part 3).
-What the engine already does for it: the runners from behind, lanes and the lane-clear rule for 1-4 players, all the detectors (run in place, jump, duck, lean, step, arms up, a raised hand), timing windows and scoring, no-fail, Cubo's cues, the 4-player shift, and the playtest rig's hooks (`cueFor`, `auto`, `warp`). A new kind of moment, a new detector or a new steering mode is a change to the engine, not to the data.
+What the engine already does for it: the runners from behind, lanes and the lane-clear rule for 1-4 players, all the detectors (run in place, jump, duck, lean; step and arms up if a game asks for them; treats need no detector: you run through them), timing windows and scoring, no-fail, Cubo's cues, the 4-player shift, and the playtest rig's hooks (`cueFor`, `auto`, `warp`). A new kind of moment, a new detector or a new steering mode is a change to the engine, not to the data.
 
 ## 5. The owner's review
 The owner gets stills of every zone, a full-round video, the rig numbers and 3-5 things to try on the TV. Feedback goes back into the brief (a new row, a changed zone) and the loop repeats.
@@ -97,10 +97,5 @@ The owner gets stills of every zone, a full-round video, the rig numbers and 3-5
 ## Worked example: Tiny Dash
 - **Paragraph:** "Players are tiny and run through a giant playroom: out of a crayon box, along the rug, through a block city, under the bed, up the bookshelf, a ride on the toy train, and a jump into the toy box."
 - **Type:** Run.
-- **Moves:** run (main), jump, duck, lean, plus arms up for the train's whistle.
-- **Timeline (today's 2:00):** see `docs/tiny-dash.md`, with the pacing checker's report on it (`node tools/pacing-check.mjs tiny-dash`).
-
-  Under 0070 it grows to 3:00:
-  - add a second rest (for example a float on a balloon, or the train ride split into two shorter rides);
-  - add one or two zones, keeping each at 25-35 s;
-  - stretch the warm-up to 20 s.
+- **Moves:** run (main), jump, duck, lean. Treats are collected by running (or leaning) through them: no reach, no side-step, no whistle.
+- **Timeline (the 3:00 round, 2026-11-30):** see `docs/tiny-dash.md`; `node tools/pacing-check.mjs tiny-dash` passes every rule. It is the worked example of 0070: a 25 s warm-up with the main move only (jump first asked at 0:24), jump, duck and lean introduced 30 s apart (0:24, 0:55, 1:27), two calm rests (the toy train ride at 1:00 where nothing is asked, the balloon float at 2:10 where stars are leaned for), zones of 25 s, set pieces of 10 s or less, an action every 4 to 4.5 s, a surprise every 10 to 13.5 s (a teddy waves, a ball bounces across the back, the toy train toots by, a block tower wobbles, a dust bunny sneezes...), a finale in the last 20 s.

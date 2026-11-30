@@ -1,15 +1,15 @@
-/* Tiny Dash in the playroom, the 2-minute round: the route (tiny-dash-route.js) and the game that walks it (tiny-dash.js).
-   1. The zones: in the fixed order, each starting on its second, the round always 2:00.
+/* Tiny Dash in the playroom, the 3-minute round: the route (tiny-dash-route.js) and the game that walks it (tiny-dash.js).
+   1. The zones: in the fixed order, each starting on its second, the round always 3:00.
    2. The lane-clear rule in EVERY zone, 1 to 4 players: nobody runs through anything. The scenery of every world stands outside the lanes (and outside the strip a step or a lean uses); every
-      moment is cleared by the move that handles it: the jumps by the hop the game times, the paint by the step, the towers by the lean (and only the right way), the train's riders never meet,
-      the plank, the books and the toy box are wide enough, the overhead things (the bridge, the fringe, the slats, the mobile) cross every lane and are ducked.
+      moment is cleared by the move that handles it: the jumps by the hop the game times, the towers by the lean (and only the right way), the train's riders never meet,
+      the plank and the toy box are wide enough, the overhead things (the bridge, the fringe, the slats, the mobile) cross every lane and are ducked.
    3. No-fail: a player who does nothing (or nobody) finishes the full round; a miss is a bump, never out.
    4. Perfect play clears everything; the world is continuous across zone changes; the lag is bounded and gone at each zone's end; Cubo calls every move before it comes. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TOYS, footprint, lanesFor as lanes4 } from '../src/games/playroom-art.js';
 import { ROUND, ZONES, zoneAt, speedOf, zoneDist, routeZ, momentsFor, MOMENTS, HANDLE, ZONE, HOP, hopAir, STEP, SIDE, TOWER_OFF, steerRange, RIDER_W, WAGON, WORLD, LANE, TOP_GAPS, LAG_MAX, isMoment, JUMP_WINDOW, CUE,
-  SCENERY, sceneryFootprints, BOX0, BOX, BRIDGE, STAIRS, SHELF, laneSpan, lanesFor, WIDTH } from '../src/games/tiny-dash-route.js';
+  SCENERY, sceneryFootprints, BOX0, BOX, BRIDGE, SHELF, laneSpan, lanesFor, WIDTH, TRACK_S, TREAT } from '../src/games/tiny-dash-route.js';
 import { dxFor, DX4 } from '../src/games/playroom-zones.js';
 import { slot } from '../src/games/grid.js';
 import tinyDash from '../src/games/tiny-dash.js';
@@ -17,25 +17,25 @@ import { pose } from '../src/tracking/pose.js';
 
 const overlap = (a, b) => a[0] < b[1] && b[0] < a[1];
 const FRAME = 1 / 30;
-const IDS = ['start', 'rug', 'bridge', 'city', 'bed', 'climb', 'shelf', 'slide', 'train', 'dash', 'finish'];
+const IDS = ['start', 'rug', 'bridge', 'train', 'city', 'bed', 'float', 'shelf', 'slide', 'dash', 'finish'];
 
 /* ---------- 1. the zones ---------- */
-test('the zones come in the fixed order, each starting on its second, covering exactly 2:00', () => {
-  assert.equal(ROUND, 120);
+test('the zones come in the fixed order, each starting on its second, covering exactly 3:00', () => {
+  assert.equal(ROUND, 180);
   assert.deepEqual(ZONES.map(z => z.id), IDS);
-  assert.deepEqual(ZONES.map(z => z.t0), [0, 6, 24, 28, 44, 56, 61, 75, 79, 97, 110]);
+  assert.deepEqual(ZONES.map(z => z.t0), [0, 25, 50, 60, 80, 105, 130, 150, 160, 164, 172]);
   ZONES.forEach((z, i) => { assert.equal(z.t1, i + 1 < ZONES.length ? ZONES[i + 1].t0 : ROUND, z.id + ' ends where the next begins'); assert.ok(z.t1 > z.t0); });
   assert.equal(ZONES[0].t0, 0); assert.equal(ZONES[ZONES.length - 1].t1, ROUND);
   for (const z of ZONES){ assert.equal(zoneAt(z.t0).id, z.id); assert.equal(zoneAt(z.t0 + 1e-6).id, z.id); if (z.t0 > 0) assert.equal(zoneAt(z.t0 - 1e-6).id, ZONES[ZONES.indexOf(z) - 1].id); }
-  assert.equal(tinyDash.secs, 120);
+  assert.equal(tinyDash.secs, 180);
 });
 
 test('every zone starts on time in the game, to the frame, however the team runs; the round ends at 2:00 and not before', () => {
   for (const mode of [true, 'idle']) for (const n of [1, 2, 4]){
     const g = tinyDash.create(n); g.auto = mode;
     let t = 0;
-    while (!g.over){ g.step(FRAME, 1920, 1080); t += FRAME; assert.ok(t < 121, 'it never ends'); }
-    assert.ok(Math.abs(g.t - ROUND) < FRAME + 1e-9, 'the round lasts the full 2:00, got ' + g.t);
+    while (!g.over){ g.step(FRAME, 1920, 1080); t += FRAME; assert.ok(t < 181, 'it never ends'); }
+    assert.ok(Math.abs(g.t - ROUND) < FRAME + 1e-9, 'the round lasts the full 3:00, got ' + g.t);
     assert.deepEqual(g.entered.map(e => e[0]), IDS);
     g.entered.forEach(([id, at], i) => assert.ok(Math.abs(at - ZONES[i].t0) <= FRAME + 1e-9, `${mode} ${n}p: ${id} began at ${at}, due ${ZONES[i].t0}`));
   }
@@ -43,10 +43,10 @@ test('every zone starts on time in the game, to the frame, however the team runs
 
 test('the route\'s distances: each world is at its zone base at the zone\'s start and covers `dist` by its end; the worlds run on through their zones', () => {
   for (const z of ZONES){ assert.ok(Math.abs(routeZ(z.t0) - z.base) < 1e-9, z.id + ' starts at its base'); assert.ok(Math.abs(zoneDist(z, z.t1 - z.t0) - z.dist) < 1e-6, z.id + ' covers its distance'); }
-  /* floor1 (start, rug, bridge, city) is one continuous run; floor2 (dash, finish); the shelf goes on into the slide */
+  /* floor1 (start, rug, bridge, and city after the train ride) is one continuous run; floor2 (dash, finish); the shelf goes on into the slide */
   const run = (w) => ZONES.filter(z => z.world === w);
   for (const w of ['floor1', 'floor2', 'shelf']) run(w).slice(1).forEach((z, i) => assert.ok(Math.abs(run(w)[i].base + run(w)[i].dist - z.base) < 1e-6, `${z.id} continues ${run(w)[i].id} in ${w}`));
-  assert.deepEqual([...new Set(ZONES.map(z => z.world))], ['floor1', 'bed', 'climb', 'shelf', 'train', 'floor2']);
+  assert.deepEqual([...new Set(ZONES.map(z => z.world))], ['floor1', 'train', 'bed', 'float', 'shelf', 'floor2']);
   const st = ZONES[0];
   assert.equal(zoneDist(st, st.go - 0.01), 0, 'nothing moves before the dash starts');
   let prev = 0; for (let u = 0; u <= st.t1; u += 0.05){ const d = zoneDist(st, u); assert.ok(d >= prev - 1e-12, 'never goes back'); prev = d; }
@@ -56,7 +56,6 @@ test('the route\'s distances: each world is at its zone base at the zone\'s star
   const fin = ZONES.find(z => z.id === 'finish'), dash = ZONES.find(z => z.id === 'dash');
   assert.ok(Math.abs(BOX.S - fin.base - BOX.front) < 1e-9, 'the toy box stands ' + BOX.front + ' RH ahead at the end of the dash'); assert.equal(fin.base, dash.dist);
   const sh = ZONES.find(z => z.id === 'shelf'); assert.ok(sh.dist + 6 === SHELF.len, 'the plank ends 6 RH into the slide');
-  const cl = ZONES.find(z => z.id === 'climb'); assert.ok(STAIRS.first + (STAIRS.n - 1) * STAIRS.depth < cl.dist, 'the last book is reached before the climb ends');
 });
 
 /* ---------- 2. the lane-clear rule, in every zone ---------- */
@@ -78,7 +77,7 @@ test('no scenery in any world stands in any runner lane (1 to 4 players), nor in
   const box = footprint('crayonbox', BOX0.X, { s: BOX0.scale }); assert.ok(box[1] <= -SIDE + 1e-9, 'the crayon box is left of the lanes: ' + box);
   for (const f of [footprint('bridge', 0, {})]) assert.ok(f[0] < -SIDE && f[1] > SIDE, 'the bridge spans the lanes (it is overhead)');
   /* the track across the rug is a floor marking (flat), the train parked beside it is outside the lanes */
-  const fp1 = sceneryFootprints('floor1').filter(f => f.k === 'train'); assert.equal(fp1.length, 3); for (const f of fp1) assert.ok(f.x[0] >= SIDE - 1e-9, 'a parked train is beside the lanes');
+  const fp1 = sceneryFootprints('floor1').filter(f => f.k === 'train'); assert.equal(fp1.length, TRACK_S.length); for (const f of fp1) assert.ok(f.x[0] >= SIDE - 1e-9, 'a parked train is beside the lanes');
 });
 
 test('every moment: a real kind, a handle, in its zone, in order, and inside the way for 1 to 4 players', () => {
@@ -92,8 +91,8 @@ test('every moment: a real kind, a handle, in its zone, in order, and inside the
       const over = o.handle === 'duck' || o.k === 'gap' || o.k === 'turbo' || o.handle === 'collect';       /* (overhead, or across the whole way) */
       assert.ok(over || (o.x - o.width / 2 >= -SIDE - 1e-9 && o.x + o.width / 2 <= SIDE + 1e-9), `${o.id} reaches ${o.x - o.width / 2}..${o.x + o.width / 2}`);
     }
-    /* every runner has things to do in every playing zone (so no one stands about for a whole zone); the climb and the slide are for the legs and the fun */
-    for (const id of ['rug', 'bridge', 'city', 'bed', 'shelf', 'train', 'dash']) for (let i = 0; i < n; i++) assert.ok(obs.some(o => o.zone === id && o.who.includes(i)), `runner ${i} of ${n} has nothing in ${id}`);
+    /* every runner has things to do in every playing zone (so no one stands about for a whole zone); the slide and the toy box are for the fun */
+    for (const id of ['start', 'rug', 'bridge', 'train', 'city', 'bed', 'float', 'shelf', 'dash']) for (let i = 0; i < n; i++) assert.ok(obs.some(o => o.zone === id && o.who.includes(i)), `runner ${i} of ${n} has nothing in ${id}`);
   }
 });
 
@@ -129,25 +128,21 @@ test('a ball is smaller than the gap between two lanes, so one for every runner 
   }
 });
 
-test('the paint: every runner steps toward their nearer wall at once (STEP, scripted), clearing their puddle, landing on no neighbour, in no scenery, inside SIDE', () => {
-  for (let n = 1; n <= 4; n++){
-    const ls = lanesFor(n), paint = momentsFor(n).filter(o => o.k === 'paint');
-    assert.ok(paint.length >= 2);
-    const byTime = new Map(); for (const o of paint){ const k = Math.floor(o.at); (byTime.get(k) || byTime.set(k, []).get(k)).push(o); }
-    for (const group of byTime.values()){
-      assert.equal(group.length, n, 'one puddle for every runner');
-      const spans = [];
-      for (const o of group){
-        assert.equal(o.who.length, 1); assert.equal(o.width, 1.1, 'one runner\'s lane');
-        const i = o.who[0], span = laneSpan(ls[i], o.dir * STEP), puddle = [o.x - o.width / 2, o.x + o.width / 2];
-        assert.ok(!overlap(span, puddle), `the step still stands in the paint (${n} players, runner ${i})`);
-        assert.ok(Math.max(...span.map(Math.abs)) <= SIDE + 1e-9, 'the step goes beyond SIDE');
-        for (const f of sceneryFootprints('floor1')) if (!['fringe'].includes(f.k)) assert.ok(!overlap(span, f.x), 'the step lands in a ' + f.k);
-        spans.push(span);
-      }
-      spans.sort((a, b) => a[0] - b[0]); for (let k = 1; k < spans.length; k++) assert.ok(spans[k][0] >= spans[k - 1][1] - 1e-9, `two runners overlap after the step (${n} players)`);
-    }
+test('the moves: exactly three extra moves (jump, duck, lean) plus run; no step, no catch, no whistle; each shows up in its own time', () => {
+  const kinds = new Set(MOMENTS.flatMap(m => m.list.map(x => x.k)));
+  assert.ok(!kinds.has('paint') && !kinds.has('turbo'), 'no paint, no turbo in the route');
+  const handles = new Set([...kinds].map(k => HANDLE[k]));
+  assert.deepEqual([...handles].sort(), ['collect', 'duck', 'jump', 'lean', 'treat']);
+  assert.deepEqual(tinyDash.moves, ['run', 'jump', 'duck', 'lean']);
+  assert.ok(ZONES.every(z => !z.whistle), 'no zone has the whistle');
+  /* treats: a line of sweets or stars in the lane (or a lean's step off it) is collected by passing through it */
+  for (let n = 1; n <= 4; n++) for (const o of momentsFor(n).filter(q => q.handle === 'treat')){
+    assert.ok(o.n >= 2 && o.n <= 5 && TREAT.gap > 0 && o.off >= -1 && o.off <= 1, o.id);
+    const i = o.who[0], x = lanes4(n)[i] * LANE + o.off * STEP; assert.ok(Math.abs(o.x - x) < 1e-9, 'a treat stands in its own lane: ' + o.id);
+    assert.ok(o.off === 0 || o.zone === 'city', 'only block city asks a lean for a treat');
   }
+  /* the first lean the runners are asked for is at 1:27 or later; no lean before the first duck's 30 s are up */
+  assert.ok(Math.min(...MOMENTS.flatMap(m => m.list).filter(x => x.k === 'tower').map(x => x.at)) >= 85);
 });
 
 test('the towers of block city: all lean the same way at once; the tower stands off its lane so a lean of the right way clears it (and not the wrong way), neighbours stay apart, nothing leaves SIDE', () => {
@@ -181,16 +176,15 @@ test('the train: the riders are inside the wagon with room to tilt and never mee
     assert.ok(r >= 0.2, 'a rider can tilt at least 0.2 RH (' + n + ' players): ' + r);
     for (let i = 1; i < n; i++) assert.ok(ls[i] - r - (ls[i - 1] + r) >= RIDER_W - 1e-9, `riders ${i - 1} and ${i} would touch at full tilt (${n} players)`);
     for (const l of ls) assert.ok(Math.abs(l) + r + RIDER_W / 2 <= WAGON.hw + 1e-9, 'a rider leaves the wagon: ' + (Math.abs(l) + r + RIDER_W / 2));
-    for (const o of momentsFor(n).filter(q => q.k === 'tstar')){ assert.ok(Math.abs(o.off) === 1 && o.n >= 3); }
+    for (const o of momentsFor(n).filter(q => q.k === 'tstar')){ assert.ok(Math.abs(o.off) <= 1 && o.n >= 3); assert.ok(o.zone === 'float' ? Math.abs(o.off) === 1 : o.off === 0, 'the float asks a lean; the train ride does not: ' + o.id); }
   }
 });
 
-test('the plank, the books and the toy box are wide enough for four runners (and a lean or step), and the gaps, bridge, fringe, slats and mobile cross every lane', () => {
+test('the plank and the toy box are wide enough for four runners (and a lean or step), and the gaps, bridge, fringe, slats and mobile cross every lane', () => {
   const outer = Math.max(...laneSpan(Math.max(...lanesFor(4))).map(Math.abs));
   assert.ok(SHELF.path - 0.5 >= outer + 0.8, 'the shelf path has room beyond the outer lane: ' + SHELF.path);
-  assert.ok(STAIRS.hw >= outer + 1.2, 'the books are wider than four lanes and a step');
   assert.ok(footprint('boxfront', 0, { s: BOX.scale })[1] >= outer + 0.5, 'the toy box is wide enough for four runners');
-  const gaps = TOP_GAPS.map(g => g.z); assert.equal(gaps.length, 3);
+  const gaps = TOP_GAPS.map(g => g.z); assert.equal(gaps.length, 2);
   gaps.forEach((z, i) => { assert.ok(z > 8 && z < SHELF.len - 8, 'a gap is inside the plank'); if (i) assert.ok(z - gaps[i - 1] >= 30, 'gaps are spaced for the next cue'); });
   for (let n = 1; n <= 4; n++) for (const o of momentsFor(n).filter(q => q.k === 'gap' || q.handle === 'duck')) assert.equal(o.who.length, n, o.k + ' crosses the whole row');
   assert.ok(footprint('fringe', 0, {})[0] < -SIDE && footprint('fringe', 0, {})[1] > SIDE && footprint('slat', 0, {})[1] > SIDE, 'the overhead things span the way');
@@ -247,15 +241,15 @@ test('perfect play clears every moment, for 1 to 4 players, and finishes with th
     while (!g.over) g.step(FRAME, 1920, 1080);
     const offered = g.offered.slice(0, n), cleared = g.cleared.slice(0, n), bumps = g.bumps.slice(0, n);
     for (let i = 0; i < n; i++){
-      assert.ok(offered[i] >= 25, `runner ${i}: only ${offered[i]} moments offered`);
+      assert.ok(offered[i] >= 20, `runner ${i}: only ${offered[i]} moments offered`);
       assert.equal(bumps[i], 0, `runner ${i} bumped ${bumps[i]} times with perfect play (${n} players): ` + JSON.stringify(g.mile.filter(m => m.i === i && !m.ok).slice(0, 4)));
       assert.equal(cleared[i], offered[i], `runner ${i} cleared ${cleared[i]} of ${offered[i]}`);
     }
     assert.ok(g.momentsShare() === 1);
     const o = momentsFor(n);
     for (let i = 0; i < n; i++){ const mine = o.filter(q => q.who.includes(i)); assert.equal(offered[i], mine.filter(isMoment).length, 'offered = the route\'s moments for runner ' + i); }
-    /* every treat is caught too: perfect play misses none of the sweets and stars */
-    for (let i = 0; i < n; i++) assert.ok(g.treats[i] >= o.filter(q => q.who.includes(i) && (q.handle === 'catch')).length, `runner ${i} caught every sweet and star`);
+    /* every treat is collected too: perfect play misses none of the sweets and stars (each one of a line) */
+    for (let i = 0; i < n; i++) assert.ok(g.treats[i] >= o.filter(q => q.who.includes(i) && q.handle === 'treat').reduce((a, q) => a + q.n, 0), `runner ${i} collected every sweet and star: ${g.treats[i]}`);
   }
 });
 
@@ -293,12 +287,12 @@ test('cues: Cubo calls each move before it arrives (about 1.5 s ahead) with the 
       g.step(FRAME, 1920, 1080);
       const card = g.card(); if (card) seen.set(card, (seen.get(card) || 0) + 1);
       /* whenever something is between 0.4 and 1.2 s from arriving (and nothing nearer is waiting), the card is the move for it */
-      const a = [...Array(n).keys()].flatMap(i => g._ahead(i)).filter(q => q.state === 0 && q.dtA > -0.4).sort((x, y) => x.dtA - y.dtA)[0];
+      const a = [...Array(n).keys()].flatMap(i => g._ahead(i)).filter(q => q.state === 0 && q.dtA > -0.4 && q.handle !== 'treat' && !(q.handle === 'collect' && !q.off)).sort((x, y) => x.dtA - y.dtA)[0];
       if (a && a.dtA > 0.4 && a.dtA < 1.2){ assert.equal(card, CUE[a.handle][0], `${a.k} is ${a.dtA.toFixed(2)} s away at ${g.t.toFixed(2)}: the card says ${card}`); checked++; zonesWithCue.add(g.zone.id); }
     }
     assert.ok(checked > 200 * Math.min(n, 2) / 2, 'many frames checked: ' + checked);
-    for (const c of ['stomp', 'jump', 'duck', 'lean', 'reach', 'side']) assert.ok(seen.has(c), 'the card ' + c + ' is shown at some time');
-    for (const id of ['rug', 'bridge', 'city', 'bed', 'shelf', 'train', 'dash']) assert.ok(zonesWithCue.has(id), 'Cubo calls a move in ' + id);
+    for (const c of ['stomp', 'jump', 'duck', 'lean']) assert.ok(seen.has(c), 'the card ' + c + ' is shown at some time');
+    for (const id of ['start', 'rug', 'bridge', 'city', 'bed', 'float', 'shelf', 'dash']) assert.ok(zonesWithCue.has(id), 'Cubo calls a move in ' + id);
   }
 });
 
@@ -306,7 +300,7 @@ test('Cubo\'s words are at most four, per move and per zone, and the zone\'s own
   for (const z of ZONES) assert.ok(z.hint[1].split(' ').length <= 4, z.id + ': ' + z.hint[1]);
   const h = tinyDash.create(1); h.auto = 'idle'; h.warp(9.2);
   const w = h.hud().words; assert.ok(w && w.text && w.text.split(' ').length <= 4, 'the words are at most four: ' + JSON.stringify(w));
-  for (const id of ['rug', 'city', 'bed', 'shelf', 'train']){ const g = tinyDash.create(2); g.auto = 'idle'; g.warp(ZONES.find(z => z.id === id).t0 + 1); assert.equal(g.zone.id, id); assert.ok(g.hud().words.text.split(' ').length <= 4); }
+  for (const id of ['rug', 'city', 'bed', 'float', 'shelf', 'train']){ const g = tinyDash.create(2); g.auto = 'idle'; g.warp(ZONES.find(z => z.id === id).t0 + 1); assert.equal(g.zone.id, id); assert.ok(g.hud().words.text.split(' ').length <= 4); }
 });
 
 test('Cubo\'s corner does not cover the runners: with four players the picture is moved so the leftmost runner\'s legs stay clear of the move card (and with fewer they already are)', () => {
@@ -326,5 +320,5 @@ test('the game\'s sizes: HUD asks for the team goal and the words only; the game
   const { GAMES, LABS, byId } = await import('../src/games/index.js');
   assert.ok(!GAMES.some(q => q.id === 'tiny-dash'), 'not in the Home catalogue yet');
   assert.ok(LABS.some(q => q.id === 'tiny-dash'), 'in the owner\'s test games'); assert.equal(byId('tiny-dash').name, 'Tiny Dash');
-  assert.ok(MOMENTS.length >= 7); void WIDTH;
+  assert.ok(MOMENTS.length >= 8); void WIDTH;
 });

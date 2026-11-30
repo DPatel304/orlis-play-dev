@@ -900,7 +900,8 @@ export const BRAINS = {
   },
 
 
-  /* ------------------------------------------------------------ Tiny Dash (the playroom): run on the spot and meet each thing as Cubo calls it */
+  /* ------------------------------------------------------------ Tiny Dash (the playroom, the 3:00 round): run on the spot and meet each thing as Cubo calls it: jump, duck, lean. Treats need no move (run, or
+     lean, through them); the train ride's stars come by themselves; the float's stars are leaned for */
   'tiny-dash': {
     act(ctx, p, now, dt){
       const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
@@ -909,15 +910,15 @@ export const BRAINS = {
       const zone = g.zone.id, ch = p.isChild;
       p.state = 'on';
       /* what is coming at me (the game's own list: kind, handle, seconds away, the way, the state), nearest first */
-      const cue = g.cueFor(slot).filter(c => c.state === 0 || c.handle === 'turbo' || c.handle === 'lean' || c.handle === 'collect');
+      const cue = g.cueFor(slot).filter(c => c.state === 0 || c.handle === 'lean' || c.handle === 'collect');
       const near = (h, a, b) => cue.find(c => c.handle === h && c.dtA > a && c.dtA < b);
       /* skill: a child misses a call now and then (they were looking elsewhere), a grown-up seldom; each call is decided once, with its own timing */
       const dec = (c) => { const key = c.handle + '@' + c.k + '@' + Math.round((g.t + c.dtA) * 10); if (!(key in m.dec)) m.dec[key] = { go: p.rng() < (ch ? 0.9 : 0.97), early: (p.rng() - 0.5) * (ch ? 0.5 : 0.3) }; return m.dec[key]; };
       m.dec = m.dec || {};
-      /* running: all the zones but the slide, the train and the finish (a rest) - a child's legs tire over the round */
-      const runZone = ['start', 'rug', 'bridge', 'city', 'bed', 'climb', 'shelf', 'dash'].includes(zone);
+      /* running: all the zones but the slide, the two rests (the train, the float) and the finish - a child's legs tire over the round */
+      const runZone = ['start', 'rug', 'bridge', 'city', 'bed', 'shelf', 'dash'].includes(zone);
       const go = zone !== 'start' || g.t > 2.2 + p.delay;
-      const tired = ch && g.t > 75 && Math.floor(g.t / 9 + p.idx) % 3 === 0;
+      const tired = ch && g.t > 110 && Math.floor(g.t / 9 + p.idx) % 3 === 0;
       if (runZone && go && !(near('duck', -0.7, 0.7) && true)) doMove(p, tired ? 'jog' : 'run', now, dt); else p.releaseHands(now);
       /* the sway of running in place: the shoulders rock over each planted foot */
       if (runZone && go && p.mem.runPh != null) p.cmd.lean = 0.25 * p.amp.lean * Math.sin(p.mem.runPh);
@@ -928,24 +929,18 @@ export const BRAINS = {
         if (!d.go || m.jumped === c.k + Math.round((g.t + c.dtA) * 10)) continue;
         if (c.dtA < p.delay + 0.75 + d.early){ m.jumped = c.k + Math.round((g.t + c.dtA) * 10); p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
       }
-      /* step round the paint: hips over, then back */
-      const ms = near('step', -0.5, p.delay + 1.0 + 0.2);
-      if (ms){ const d = dec(ms); if (d.go) p.walkTo(m.home + ms.dir * 0.05); }
-      else if (Math.abs(p.sx - m.home) > 0.01 && !cue.some(c => c.handle === 'step' && c.dtA <= 0.1 + 0.0)) p.walkTo(m.home);
       /* duck: down for the whole of the window (the bridge: 1 s; the fringe, a slat, the mobile: 0.6 s) */
       const du = near('duck', -0.75, p.delay + 0.75);
       if (du){ const d = dec(du); if (d.go){ p.cmd.crouch = 0.9 * p.amp.squat; p.cmd.hold = false; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); } }
       /* lean: the way it says, held until it has passed (a tower), or toward the star line (the train) */
       const ic = cue.find(c => c.handle === 'lean' && c.dtA > -0.4 && c.dtA < p.delay + 1.0);
       if (ic){ const d = dec(ic); if (d.go) p.cmd.lean = ic.dir * 0.9 * p.amp.lean; }
-      const st = cue.find(c => c.handle === 'collect' && c.dtA > -1.5 && c.dtA < p.delay + 1.3);
+      /* the float's stars (a line to the left or the right): lean toward them; the train's come into the lane by themselves */
+      const st = cue.find(c => c.handle === 'collect' && c.off && c.dtA > -1.5 && c.dtA < p.delay + 1.3);
       if (st) { const d = dec(st); if (d.go) p.cmd.lean = st.off * 0.9 * p.amp.lean; }
-      /* catch: a hand up while the treat is in reach */
-      const ca = near('catch', -0.35, p.delay + 0.7);
-      if (ca){ const d = dec(ca); if (d.go){ const gy = p.J.topY - p.armLen * p.k * 0.3; p.R.goal(p.J.rSh.x + 0.015, gy, now); } }
-      /* turbo: both arms up while the window is open (about 1.5 s) */
-      const tu = cue.find(c => c.handle === 'turbo' && c.dtA > -1.3 && c.dtA < p.delay + 0.5);
-      if (tu){ const d = dec(tu); if (d.go) doMove(p, 'armsup', now, dt); }
+      /* treats in block city a step to the side: lean into them (when no tower asks for a lean) */
+      const tr = !ic && cue.find(c => c.handle === 'treat' && c.off && c.dtA > -0.3 && c.dtA < p.delay + 0.9);
+      if (tr){ const d = dec(tr); if (d.go) p.cmd.lean = tr.off * 0.9 * p.amp.lean; }
       /* the toy box: arms up and a hop for joy */
       if (zone === 'finish' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
     }

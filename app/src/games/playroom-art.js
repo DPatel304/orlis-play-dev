@@ -215,6 +215,22 @@ def('bridge', 19.0, 6.0, 40, (Q) => {
   obj(Q, RR(-9.5, -3.4, 19.0, 1.25, 0.12), A);                                                                              /* the deck */
   g.fillStyle = c(A, 'shade'); for (let i = 0; i < 18; i++) g.fillRect(-9.0 + i * 1.05, -2.55, 0.28, 0.12);
 }, 9.5);
+/* the bridge in three cheap pieces (a 19 RH wide picture that is mostly clear costs by the pixel): the deck, and a leg each side (the whole `bridge` above is kept for its footprint, which the lane test reads) */
+def('bridgedeck', 19.0, 1.6, 40, (Q) => {
+  const g = Q.g, A = 'zone.accentRug';
+  face(Q, [[-9.5, -0.35], [9.5, -0.35], [9.5, 0], [-9.5, 0]], A, 'shade');
+  obj(Q, RR(-9.5, -1.6, 19.0, 1.25, 0.12), A);
+  g.fillStyle = c(A, 'shade'); for (let i = 0; i < 18; i++) g.fillRect(-9.0 + i * 1.05, -0.75, 0.28, 0.12);
+}, 9.5, null, false, 0.2);
+for (const [nm, v] of [['bridgeleg0', 1], ['bridgeleg1', 3]]) def(nm, 1.7, 3.5, 40, (Q) => { const A = 'zone.accentRug'; stackOf(Q, 0, 0, 1.1, [A, A], {}, { v }); });
+/* the whole bridge at depth Z: a flat shadow, a leg each side, the deck over the way (Z: how far ahead; a: its alpha) */
+export function bridge(c2, P, Z, a = 1){
+  const k = P.k(Z); if (!(k > 0) || a < 0.02) return;
+  const x = sxP(P, 0, k), y = syP(P, 0, k), rp = P.rp * k;
+  c2.globalAlpha = 0.2 * a; c2.fillStyle = c('shade.shadow'); c2.beginPath(); c2.ellipse(x + 0.3 * rp, y, 9.2 * rp, 0.35 * rp, 0, 0, TAU); c2.fill(); c2.globalAlpha = 1;
+  put(c2, P, 'bridgeleg0', -8.0, Z, { alpha: a }); put(c2, P, 'bridgeleg1', 8.0, Z, { alpha: a });
+  put(c2, P, 'bridgedeck', 0, Z, { y: 1.8, alpha: a });
+}
 
 /* -- block city: five tall towers of big cubes, two cool hues and wood; a letter on only a few faces -- */
 const TOWERS = [
@@ -302,6 +318,8 @@ const starPaint = (glow) => (Q) => {
   const s = STAR(0, -0.7, 0.62, 0.52); obj(Q, s, 'touch.sunflower', { d: 0.1, hw: 0.1, hh: 0.06 }); edge(Q, s);
 };
 def('star', 1.6, 1.6, 200, starPaint(false), 0.8, 0.1, false, 0.1);
+/* the same star drawn small (a quarter of the pixels), for the far lines of stars on the ride and the float: a scaled big picture costs by the pixel */
+def('starsm', 1.6, 1.6, 100, starPaint(false), 0.8, 0.1, false, 0.1);
 def('starglow', 2.6, 2.6, 130, starPaint(true), 1.3, 0.1, false, 0.5);
 SWEETS.forEach((nm, i) => def('sweet' + i, 1.3, 1.0, 200, (Q) => {
   const body_ = EL(0, -0.5, 0.36, 0.36), w1 = PG([[-0.3, -0.5], [-0.66, -0.76], [-0.66, -0.24]]), w2 = PG([[0.3, -0.5], [0.66, -0.76], [0.66, -0.24]]);
@@ -361,6 +379,13 @@ export function put(c2, P, name, X, Z, o = {}){
   else c2.drawImage(sp.cv, x - sp.ox * f, dy, w, h);
   c2.globalAlpha = 1;
   probe('toy ' + name);
+}
+/* a toy laid straight onto the picture: its base middle at the pixel (x, y), px pixels to a runner height (the bookshelf's face: no perspective) */
+export function putXY(c2, name, x, y, px){
+  const sp = toySprite(name); if (!sp) return;
+  const f = px / sp.u;
+  if (x + sp.w * f < 0 || x - sp.w * f > c2.canvas.width) return;
+  c2.drawImage(sp.cv, x - sp.ox * f, y - sp.oy * f, sp.w * f, sp.h * f);
 }
 function liveToy(c2, P, T, X, Z, o, a){
   const k = P.k(Z), f = P.rp * k * (o.s || 1), x = sxP(P, X, k), y = syP(P, o.y || 0, k);

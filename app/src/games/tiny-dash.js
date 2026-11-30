@@ -9,13 +9,13 @@
    The route is fixed and always 2:00 for now (decision 0070 moves it to 3:00); the shell owns the camera, clock, HUD, cover and results. How a Run game works (detectors, no-fail, score, `auto`)
    is in types/run.js; how a new one is made from data is in docs/game-recipe.md. */
 import { color } from './assets/palette.js';
-import { createRunGame, handRaised } from './types/run.js';
+import { createRunGame } from './types/run.js';
 import { route, ROUND } from './tiny-dash-route.js';
 import { art } from './tiny-dash-stages.js';
 
-export { ROUND, handRaised };
+export { ROUND };
 export default createRunGame({
   id: 'tiny-dash', unit: 'points', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
-  moves: ['run', 'jump', 'duck', 'lean', 'reach'], fitsLineup: true,
+  moves: ['run', 'jump', 'duck', 'lean'], fitsLineup: true,
   route, art
 });

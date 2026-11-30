@@ -1,4 +1,4 @@
-/* The pictures of the playroom round, 1920 x 1080, written to docs/tiny-dash/playroom/round/: one for every zone and every transition of the 2:00 round (the real game class played by its `auto`
+/* The pictures of the playroom round, 1920 x 1080, written to docs/tiny-dash/playroom/round/: one for every zone and every transition of the 3:00 round (the balloon float and both rests included) (the real game class played by its `auto`
    player, with the shell's HUD and Cubo's move card; tools/tiny-dash-play.html), and the results screen from the real app with the rig's bodies (tools/playtest-shots.mjs).
 
      cd app && npx vite --port 5191 --strictPort &
@@ -19,9 +19,10 @@ mkdirSync(OUT, { recursive: true });
 for (const f of readdirSync(OUT)) if (/\.(png|jpg)$/.test(f)) rmSync(join(OUT, f));
 /* [file, second]: a zone (its middle, with something happening) or a transition (marked ->) */
 export const SHOTS = [
-  ['01-start-tumbling-out-of-the-crayon-box', 1.6], ['02-rug-race-jump-the-ball', 9.3], ['03-train-bridge-duck', 25.7], ['04-block-city-lean-between-towers', 31.2],
-  ['05-city-to-under-the-bed-the-fringe', 43.4], ['06-under-the-bed-duck-the-fringe', 46.1], ['07-bookshelf-climb', 58.6], ['08-along-the-shelf-jump-the-gap', 64.0],
-  ['09-slide-down-the-blanket', 76.5], ['10-toy-train-ride', 84.0], ['11-train-whistle-turbo', 91.4], ['12-final-dash-sweets', 102.0], ['13-toy-box-finish', 113.0]
+  ['01-start-tumbling-out-of-the-crayon-box', 1.6], ['02-rug-race-jump-the-ball', 29.2], ['03-train-bridge-duck', 55.0],
+  ['04-rest-1-toy-train-ride-stars', 66.0], ['05-block-city-lean-between-towers', 88.0], ['06-under-the-bed-duck-the-fringe', 107.6],
+  ['07-rest-2-balloon-float-lift-off', 133.0], ['08-balloon-float-past-the-books', 139.0], ['09-along-the-shelf-jump-the-gap', 152.6],
+  ['10-slide-down-the-blanket', 161.5], ['11-final-dash-sweets', 168.5], ['12-toy-box-finish', 175.5], ['13-city-to-under-the-bed-the-fringe', 103.4]
 ];
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });

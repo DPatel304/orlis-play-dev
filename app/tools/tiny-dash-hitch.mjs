@@ -1,4 +1,4 @@
-/* Hitches in a straight play-through of the Tiny Dash round: the real game (tools/tiny-dash-play.html, its `auto` player) from second 0 to 2:00, 30 pictures a second, NOTHING made ready beforehand (&cold=1: the game
+/* Hitches in a straight play-through of the Tiny Dash round: the real game (tools/tiny-dash-play.html, its `auto` player) from second 0 to the end of the round (3:00), 30 pictures a second, NOTHING made ready beforehand (&cold=1: the game
    makes its rooms, toys and stills a few a frame as it does in play). Each picture is step() then draw() then a 1-pixel getImageData (which forces the canvas to really paint). A hitch is a picture that took more
    than 45 ms to draw. Prints the count, the worst, and where they were. (Frame rates in headless Chromium mean nothing; the count is about the frames that cost far more than their neighbours.)
 
@@ -18,7 +18,7 @@ await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
 const r = await p.evaluate(({ limit }) => {
   const W = 1920, H = 1080, B = window.__bench, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), g = window.__play.game();
   const all = [], hitches = [];
-  for (let f = 0; f < 120 * 30; f++){
+  for (let f = 0; f < Math.round(g.R.ROUND * 30); f++){
     B.step(1 / 30); const m = performance.now(); B.draw(c); c.getImageData(0, 0, 1, 1); const d = performance.now() - m;
     all.push(d); if (d > limit) hitches.push({ t: +g.t.toFixed(2), zone: g.zone.id, ms: +d.toFixed(0) });
   }

@@ -5,19 +5,21 @@
    S = { n (runners), t (the clock), tau (the world's clock: t, a little behind), z (how far the zone's world has gone, RH), u (seconds into the zone), turbo (0..1), extra (a visual-only extra distance of
    the train's turbo) }.
 
-   Continuous, no hard cuts and no full-screen crossfades (a crossfade is the dearest frame there is): one floor world carries start, rug, bridge and city; the city's wall wipes in over the bridge; the bed's
-   front (a blanket hem with a fringe, a bed leg on each side) stands at the end of the city, the dark under it is a window of the bed's room that grows till the hem goes over us; the bed's far doorway grows and
-   its light fills the picture (a rectangle growing to the screen), then shrinks away over the climb; the camera climbs as one tall picture slides down (the shelf's room above the floor's, a ledge between); the
-   plank ends in a blanket that slides down to the floor, the train's room coming up under it; the train ride is the room panning past in three flat layers; at its end the floor's room wipes in from the right.
+   Continuous, no hard cuts and no full-screen crossfades (a crossfade is the dearest frame there is): one floor world carries start, rug, bridge and city; at the end of the bridge the train ride's room wipes
+   in from the right as the riders hop into the wagon, and at its end the floor's room (with the city's wall) wipes back in as they hop out; the bed's front (a blanket hem with a fringe, a bed leg on each side)
+   stands at the end of the city, the dark under it is a window of the bed's room that grows till the hem goes over us; the bed's far doorway grows and its light fills the picture (a rectangle growing to the
+   screen), then shrinks away as the runners grab party balloons and float up (the balloon float: one tall picture slides down, the floor's room, the bookshelf's giant face of books and toys, the shelf-top's
+   room); they land on the plank, which ends in a blanket that slides down to the floor of the final dash.
 
    COLOUR PLANS (the palette's `zone` group; docs/tiny-dash.md): floor world sage-teal rug, cream, warm wood, dusty blue, peach (accent deep cocoa); block city slate blue, lilac, wood (accent maroon); under the bed
    blue-violet (accent ivory); the books sage, dusty blue, sand, rose (accent deep indigo); the train the warm room, panning.
 
    Cost: every room is an opaque baked picture copied 1:1 (in two pieces, wall and floor, so a wipe is a plain copy of part); toys are sprites; only the moving things are drawn live (stripes, track, slats, stairs, plank, blanket). */
 import * as A from './playroom-art.js';
-import { ZONES, SCENERY, BOX0, BRIDGE, BED, STAIRS, SHELF, BOX, TRACK_S, TOP_GAPS } from './tiny-dash-route.js';
+import { ZONES, SCENERY, BOX0, BRIDGE, BED, SHELF, BOX, TRACK_S, TOP_GAPS, CITY0, SLIDE } from './tiny-dash-route.js';
+import { WAGON } from './types/run-route.js';
 
-const { c, ha, smooth, clamp, lerp, put, camera, sxP, syP, floorQuad, addPoly, TAU, probe, obj, RR, EL, PG, CEIL, TUNNEL } = A;
+const { c, ha, smooth, clamp, lerp, put, putXY, camera, sxP, syP, floorQuad, addPoly, TAU, probe, obj, RR, EL, PG, CEIL, TUNNEL } = A;
 const zone = (id) => ZONES.find(z => z.id === id);
 /* four runners: the whole picture's middle moves this far to the right (at 1920 wide) so Cubo's card in the corner stays clear of the leftmost runner's legs */
 export const DX4 = 70;
@@ -157,16 +159,94 @@ function newStage(c2, P, W, H){
     run(c3 = c2){ probe('world'); items.sort((a, b) => b.z - a.z); for (const it of items){ it.draw(); } probe('items and runners'); for (const fn of after) fn(c3); probe('overlays'); } };
 }
 /* scenery from a world's list: [toy, X, S, options], shown 58 RH ahead to just behind the camera */
-function scenery(st, c2, P, list, z, { alpha = 1, lat = null, pass = false } = {}){
+function scenery(st, c2, P, list, z, { alpha = 1, lat = null, pass = false, t = null, maxS = 1e9 } = {}){
+  const done = {};
   for (let i = 0; i < list.length; i++){
     const [name, X, S, o] = list[i], rel = S - z;
-    if (rel > 62) break;
+    if (rel > 62 || S > maxS) break;
     if (rel < -3) continue;
     const a = alpha * (1 - smooth(rel, 52, 60)); if (a < 0.02) continue;
     const opt = { ...(o || {}), alpha: a };
     const Zd = pass ? A.passZ(rel) : rel, Xd = lat ? X + lat(rel) : X;
-    st.push(rel, () => put(c2, P, name, Xd, Zd, opt));
+    const fx = t == null ? null : fxFor(name, t, rel);
+    if (fx && !done[fx]){ done[fx] = 1; st.push(rel, () => drawFx(c2, P, fx, name, Xd, Zd, opt, t, rel)); }
+    else st.push(rel, () => put(c2, P, name, Xd, Zd, opt));
   }
+}
+/* ---------- the surprises: a toy that does something (cheap, flat; the route's SURPRISES say when) ---------- */
+/* which toy does what, if the clock is near its moment and it is in the middle distance: the nearest such toy only (scenery() keeps `done`) */
+function fxFor(name, t, rel){
+  if (name === 'teddy' && Math.abs(t - 12.0) < 3.5 && rel > 5 && rel < 40) return 'wave';
+  if (name.startsWith('tower') && Math.abs(t - 88.5) < 2.5 && rel > 8 && rel < 40) return 'wobble';
+  if (name === 'dust' && Math.abs(t - 111.5) < 2.5 && rel > 6 && rel < 32) return 'sneeze';
+  if (name === 'clock' && Math.abs(t - 153.0) < 2.5 && rel > 6 && rel < 34) return 'cuckoo';
+  return null;
+}
+function drawFx(c2, P, fx, name, X, Z, opt, t, rel){
+  const k = P.k(Z); if (!(k > 0)) return;
+  const f = P.rp * k * (opt.s || 1), x = sxP(P, X, k), y = syP(P, 0, k), flip = opt.flip ? -1 : 1;
+  if (fx === 'wobble'){
+    /* a tower sways on its base: a few swings that die away (a slide to each side: a turned picture would be a slow frame) */
+    const u = Math.abs(t - 88.5), a = Math.sin(t * 9) * 0.35 * Math.max(0, 1 - u / 2.5);
+    put(c2, P, name, X + a, Z, opt);
+    return;
+  }
+  if (fx === 'sneeze'){
+    /* the dust bunny puffs up (a quick squash and stretch) and a little cloud of motes goes off to the side */
+    const ph = ((t - 109.5) % 2) / 2, pulse = ph < 0.5 ? 0 : Math.sin((ph - 0.5) * 2 * Math.PI) ** 2, s2 = (opt.s || 1) * (1 + 0.28 * pulse);
+    put(c2, P, name, X, Z, { ...opt, s: s2 });
+    if (pulse > 0.05){ c2.fillStyle = c('zone.bedDust'); for (let i = 0; i < 6; i++){ const d = (1 - pulse) * 1.6 + i * 0.25; c2.globalAlpha = Math.min(1, pulse * 1.5) * 0.8; c2.beginPath(); c2.arc(x + (i + 1) * f * 0.55 * (X > 0 ? -1 : 1), y - f * (1.0 + 0.3 * Math.sin(i * 2.1) + d * 0.2), f * 0.16, 0, TAU); c2.fill(); } c2.globalAlpha = 1; }
+    return;
+  }
+  put(c2, P, name, X, Z, opt);
+  if (fx === 'wave'){
+    /* the teddy raises its arm and waves: a paw on a swinging arm from the shoulder (the toy's own arms stay down) */
+    const T = A.TOYS.teddy, g = c2, sw = Math.sin(t * 9) * 0.55, sx0 = x + flip * 3.0 * f, sy0 = y - 4.6 * f, ex = sx0 + flip * (1.5 + Math.sin(sw) * 1.0) * f, ey = sy0 - (3.0 - Math.cos(sw) * 0.5) * f;
+    void T; g.strokeStyle = c('toy.teddy'); g.lineWidth = 2.1 * f; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(ex, ey); g.stroke();
+    g.fillStyle = c('toy.teddyDeep'); g.beginPath(); g.arc(ex, ey, 1.15 * f, 0, TAU); g.fill();
+  }
+  if (fx === 'cuckoo'){
+    /* the cuckoo pops out of the clock's top and back in, twice a second and a half */
+    const pop = Math.max(0, Math.sin(t * 4.2)), bx = x, by = y - (4.4 + 0.2 + 0.9 * pop) * f;
+    if (pop > 0.05){ c2.fillStyle = c('zone.rugGold'); c2.beginPath(); c2.ellipse(bx, by, 0.7 * f, 0.55 * f, 0, 0, TAU); c2.fill(); c2.fillStyle = c('zone.curtain'); c2.beginPath(); c2.moveTo(bx + 0.6 * f, by - 0.1 * f); c2.lineTo(bx + 1.3 * f, by + 0.1 * f); c2.lineTo(bx + 0.6 * f, by + 0.3 * f); c2.closePath(); c2.fill(); c2.fillStyle = c('fur.charcoal'); c2.beginPath(); c2.arc(bx + 0.3 * f, by - 0.15 * f, 0.1 * f, 0, TAU); c2.fill(); }
+  }
+}
+/* far across the back of the room (a fixed depth, so nothing here is ever near the runners): a ball bouncing from one side to the other, and the toy train tooting by on a track along the wall */
+function farFx(st, c2, P, t){
+  if (Math.abs(t - 24.5) < 4.2){
+    const u = (t - 20.3) / 8.4, X = -22 + 44 * u, Zb = 38, bounce = Math.abs(Math.sin(u * Math.PI * 6)) * 2.4, k = P.k(Zb);
+    st.push(Zb, () => {
+      const x = sxP(P, X, k), r = 0.85 * P.rp * k, fy = syP(P, 0, k), y = syP(P, 0.85 + bounce, k);
+      c2.globalAlpha = 0.25 * (1 - bounce / 3); c2.fillStyle = c('shade.shadow'); c2.beginPath(); c2.ellipse(x + r * 0.2, fy, r * 0.9, r * 0.2, 0, 0, TAU); c2.fill(); c2.globalAlpha = 1;
+      c2.fillStyle = c('zone.curtain', 'shade'); c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.fill();
+      c2.fillStyle = c('zone.curtain'); c2.beginPath(); c2.arc(x - r * 0.1, y - r * 0.1, r * 0.9, 0, TAU); c2.fill();
+      c2.fillStyle = c('zone.cream'); c2.fillRect(x - r * 0.9, y - r * 0.15, r * 1.8, r * 0.3);
+    });
+  }
+  if (Math.abs(t - 38.0) < 4.5){
+    const u = (t - 33.5) / 9, X = 30 - 60 * u, Zt = 46, k = P.k(Zt), toot = Math.abs(t - 38.0) < 0.9;
+    st.push(Zt, () => {
+      put(c2, P, 'train', X, Zt, { s: 0.7, flip: true });
+      if (toot){
+        const x = sxP(P, X - 4.6, k), y = syP(P, 6.2, k), f = P.rp * k, ph = (t - 37.1) / 1.8;
+        c2.fillStyle = c('earth.snow');
+        for (let i = 0; i < 3; i++){ const a = Math.min(1, ph * 1.4 - i * 0.18); if (a <= 0) continue; c2.globalAlpha = 0.85 * (1 - a * 0.6); c2.beginPath(); c2.arc(x - a * f * 1.3 * (i + 1) * 0.6, y - a * f * (1.2 + i * 0.5), f * (0.4 + 0.25 * i) * (0.6 + a * 0.4), 0, TAU); c2.fill(); }
+        c2.globalAlpha = 1; c2.strokeStyle = c('zone.rugGold'); c2.lineWidth = 3; c2.lineCap = 'round'; c2.beginPath();
+        for (let i = 0; i < 3; i++){ const an = -0.9 + i * 0.5; c2.moveTo(x + Math.cos(an) * f * 1.4, y + Math.sin(an) * f * 1.4); c2.lineTo(x + Math.cos(an) * f * 2.0, y + Math.sin(an) * f * 2.0); } c2.stroke();
+      }
+    });
+  }
+}
+/* the paper plane of block city: a flat folded plane gliding across the skyline, a dotted trail behind it */
+function paperPlane(c2, W, H, wy, t){
+  const u = (t - 97.5) / 7; if (u < 0 || u > 1) return;
+  const x = W * (1.08 - 1.2 * u), y = wy * (0.42 + 0.1 * Math.sin(u * 5) - 0.18 * u), s = 38, tilt = 0.18 * Math.cos(u * 5);
+  c2.save(); c2.translate(x, y); c2.rotate(tilt);
+  c2.fillStyle = c('zone.rugSlate'); c2.globalAlpha = 0.55; for (let i = 1; i <= 6; i++){ c2.beginPath(); c2.arc(i * 34, 8 + Math.sin(i + u * 9) * 6, 4, 0, TAU); c2.fill(); } c2.globalAlpha = 1;
+  c2.fillStyle = c('zone.cream'); c2.beginPath(); c2.moveTo(-s * 1.2, 0); c2.lineTo(s * 1.2, -s * 0.2); c2.lineTo(s * 0.3, s * 0.5); c2.closePath(); c2.fill();
+  c2.fillStyle = c('zone.cream', 'shade'); c2.beginPath(); c2.moveTo(s * 1.2, -s * 0.2); c2.lineTo(s * 0.3, s * 0.5); c2.lineTo(s * 0.45, s * 0.12); c2.closePath(); c2.fill();
+  c2.fillStyle = c('zone.rugSlate'); c2.beginPath(); c2.moveTo(-s * 1.2, 0); c2.lineTo(s * 0.2, s * 0.08); c2.lineTo(s * 0.3, s * 0.5); c2.closePath(); c2.fill();
+  c2.restore();
 }
 /* thin seams on the wood either side of the rug, one every ROW, going by with the world (the floor shows its speed even where there is no rug) */
 function woodSeams(c2, P, z){
@@ -179,27 +259,27 @@ const veil = (c2, W, H, hex, a) => { if (a > 0.004){ c2.globalAlpha = Math.min(1
 
 /* ======================================================================== the floor: start, rug, bridge, city, dash, finish */
 export function stageFloor(c2, W, H, id, S){
-  const dx = dxFor(S.n, W), P = camera(W, H, { dx }), z = S.z, st = newStage(c2, P, W, H), tau = S.tau;
-  const dashy = id === 'dash' || id === 'finish', kind = dashy ? 'dash' : 'rug';
-  /* the city's wall wipes in over the bridge, from the right; the floor is the same */
-  const wipe = id === 'bridge' || id === 'city' ? smooth(tau, 24.6, 27.6) : 0, city = wipe >= 0.999;
+  const dx = dxFor(S.n, W), P = camera(W, H, { dx }), z = S.z, st = newStage(c2, P, W, H), tau = S.tau, t = S.t;
+  const dashy = id === 'dash' || id === 'finish', kind = dashy ? 'dash' : 'rug', city = id === 'city';
+  /* (the city's wall is the floor world's wall from the toy train's end: the ride's room wipes back to it) */
   floorRoom(c2, kind, W, H, dx, { wall: city ? 'city' : kind });
-  if (wipe > 0.004 && !city){ const x0 = Math.round(W * (1 - wipe)), wy = rowsOf(W, H, dx).wy; c2.drawImage(roomPic('wall:city', W, H, dx), x0, 0, W - x0, wy, x0, 0, W - x0, wy); }
+  if (city) paperPlane(c2, W, H, rowsOf(W, H, dx).wy, t);
   probe('room copy');
   A.rugStripes(c2, P, z); woodSeams(c2, P, z); probe('rug stripes');
   const list = dashy ? SCENERY.floor2 : SCENERY.floor1;
-  scenery(st, c2, P, list, z);
+  scenery(st, c2, P, list, z, { t, maxS: city || dashy ? 1e9 : CITY0 });
   if (!dashy){
     for (const s of TRACK_S){ const Zt = s - z; if (Zt > -3 && Zt < 58) st.push(Zt + 0.01, () => A.track(c2, P, Zt)); }
     if (id === 'start' || id === 'rug' && z < 40){
       const rel = BOX0.S - z;
       if (rel > -14) st.push(rel + 0.2, () => put(c2, P, 'crayonbox', BOX0.X, rel, { s: BOX0.scale }));
     }
+    if (!city) farFx(st, c2, P, t);
     /* the toy train's bridge: over the way; the toy train crosses it (right to left) just as the runners go under */
     const rb = BRIDGE.S - z;
     if (rb > -4 && rb < 62){
       const Zp = A.passZ(rb), a = 1 - smooth(rb, 50, 60);
-      st.push(rb, () => put(c2, P, 'bridge', 0, Zp, { alpha: a }));
+      st.push(rb, () => A.bridge(c2, P, Zp, a));
       const tau0 = tau - BRIDGE.over, tx = -BRIDGE.speed * tau0, ay = Math.abs(tx) <= 9 ? BRIDGE.deck : Math.max(0, BRIDGE.deck * (1 - (Math.abs(tx) - 9) / 6.5));
       if (Math.abs(tx) < 26) st.push(rb - 0.05, () => put(c2, P, 'train', tx, Zp, { s: 0.6, flip: true, y: ay + 0.3, alpha: a }));
     }
@@ -213,7 +293,7 @@ export function stageFloor(c2, W, H, id, S){
   }
   return st;
 }
-const BED_FRONT = 360.4;                           /* where the bed's front stands in the floor world (S): the hem passes over the runners 2 RH into the bed's zone (SCENERY.bed's first fringe) */
+const BED_FRONT = zone('city').base + zone('city').dist + 2;     /* where the bed's front stands in the floor world (S): the hem passes over the runners 2 RH into the bed's zone */
 function bedFront(c2, W, H, P, dx, Zh){
   const k = P.k(Zh); if (!(k > 0)) return;
   const X = (x) => sxP(P, x, k), Y = (y) => syP(P, y, k), xa = X(-TUNNEL), xb = X(TUNNEL), ya = Y(4.1), yb = Y(0), a = 1 - smooth(Zh, 50, 62);
@@ -248,7 +328,12 @@ export function stageBed(c2, W, H, S){
   const dx = dxFor(S.n, W), P = camera(W, H, { dx }), z = S.z, st = newStage(c2, P, W, H), u = S.u;
   c2.drawImage(roomPic('bed', W, H, dx), 0, 0); probe('room copy');
   slats(c2, P, z); probe('slats');
-  scenery(st, c2, P, SCENERY.bed, z);
+  scenery(st, c2, P, SCENERY.bed, z, { t: S.t });
+  /* two sleepy eyes in the dark beside the way: they open, blink and close (a surprise at 2:02) */
+  if (Math.abs(S.t - 122.0) < 3.2){
+    const ph = S.t - 118.8, open = smooth(ph, 0.3, 1.0) * (1 - smooth(ph, 5.4, 6.2)), blink = (ph > 2.6 && ph < 2.9) || (ph > 3.9 && ph < 4.1) ? 0.12 : 1, k = P.k(22);
+    st.push(22, () => { for (const ex of [-6.3, -5.1]){ const x = sxP(P, ex, k), y = syP(P, 1.7, k), r = 0.42 * P.rp * k; c2.globalAlpha = open; c2.fillStyle = c('zone.bedGlow'); c2.beginPath(); c2.ellipse(x, y, r, r * blink, 0, 0, TAU); c2.fill(); if (blink > 0.5){ c2.fillStyle = c('zone.bedDark'); c2.beginPath(); c2.arc(x + r * 0.2, y, r * 0.38, 0, TAU); c2.fill(); } c2.globalAlpha = 1; } });
+  }
   /* the doorway of daylight at the foot of the bed grows as we reach it and its light fills the picture (a rectangle growing to the screen); the climb begins in it and the light shrinks away */
   const rel = BED.exit - z, flood = 1 - smooth(rel, 10, 26);
   if (rel < 66) st.push(rel + 0.5, () => { const k = P.k(rel); if (k > 0){ doorway(c2, P, rel, flood); } });
@@ -264,41 +349,95 @@ function lightIris(c2, W, H, clear){
   c2.fillStyle = c('zone.bedGlow'); c2.fillRect(ix, iy, W - 2 * ix, H - 2 * iy);
 }
 
-/* ======================================================================== the books: the climb */
-/* the camera's rise at world distance z: the books' height under the runners (the climb is eased: each step up takes 0.9 RH before its riser) */
-export const climbLift = (z) => { let h = 0; for (let j = 0; j < STAIRS.n; j++) h += STAIRS.rise * smooth(z, STAIRS.first + j * STAIRS.depth - 0.9, STAIRS.first + j * STAIRS.depth); return h; };
-const TOP_H = STAIRS.n * STAIRS.rise;
+/* ======================================================================== the balloon float (rest 2) */
 const BOOKS = ['zone.bookSage', 'zone.bookBlue', 'zone.bookSand', 'zone.bookRose'];
-export function stageClimb(c2, W, H, S){
-  const dx = dxFor(S.n, W), z = S.z, L = climbLift(z), f = L / TOP_H, u = S.u;
-  const P = camera(W, H, { hz: lerp(0.5, SHELF_CAM.hz, f), dx }), st = newStage(c2, P, W, H);
-  /* the camera rises: the floor's room slides down and the shelf's room comes down after it (one tall picture sliding), a flat ledge where they meet */
-  const ys = Math.round(smooth(f, 0.05, 0.95) * H);
-  if (ys < H){ floorRoom(c2, 'dash', W, H, dx, { dy: ys }); }
-  if (ys > 0){ const sh = roomPic('shelf', W, H, dx); c2.drawImage(sh, 0, H - ys, W, ys, 0, 0, W, ys); c2.fillStyle = c('zone.bookSand'); c2.fillRect(0, ys - 22, W, 22); c2.fillStyle = c('zone.bookSand', 'shade'); c2.fillRect(0, ys - 6, W, 6); }
-  probe('room copy');
-  /* the books: twelve steps, the nearest last */
-  const { n, depth, rise, first, hw } = STAIRS;
-  const X = (x, k) => sxP(P, x, k), Y = (y, k) => syP(P, y, k);
-  for (let j = n - 1; j >= 0; j--){
-    const rel = first + j * depth - z; if (rel + depth < -3 || rel > 62) continue;
-    const top = (j + 1) * rise - L, bot = j * rise - L, nm = BOOKS[(j * 3 + 1) % 4], a = 1 - smooth(rel, 50, 60);
-    c2.globalAlpha = a;
-    /* the tread: the book's cover in the light; its far end in the shade (where the next book stands) */
-    c2.fillStyle = c(nm, 'light'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, rel, rel + depth, top)); c2.fill();
-    c2.fillStyle = c(nm, 'shade'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, rel + depth - 0.55, rel + depth, top)); c2.fill();
-    if (rel > -2.4){
-      /* the riser: the book's spine, plain (owner, 2026-11-30: fewer lines - no page bands, no label), its right edge in the shade */
-      const k = P.k(rel), x0 = X(-hw, k), x1 = X(hw, k), yt = Y(top, k), yb = Y(bot, k), hh = yb - yt;
-      c2.fillStyle = c(nm); c2.fillRect(x0, yt, x1 - x0, hh);
-      c2.fillStyle = c(nm, 'shade'); c2.fillRect(x1 - (x1 - x0) * 0.06, yt, (x1 - x0) * 0.06, hh);
+/* the float's rise is eased over u = 2 to 18 s; the shelf's giant face (two rows of books and toys) is FACE_B screens tall; the runners lift off at 1.6 to 3.6 s and land at 17.5 to 19.5 s */
+export const FLOAT_T = { rise: [2.0, 18.0], lift: [1.6, 3.6], land: [17.5, 19.5] };
+const FACE_B = 2.0;
+export const floatLift = (u) => smooth(u, FLOAT_T.lift[0], FLOAT_T.lift[1]) * (1 - smooth(u, FLOAT_T.land[0], FLOAT_T.land[1]));
+/* the bookshelf's face: two compartments of chunky books on wooden boards, with toys standing between them (made once, as paths in colour groups, in the band's own coordinates) */
+const FACE_TOYS = [[[0, 'teddy', 0.15, 0.19], [0, 'piggy', 0.34, 0.58], [0, 'blocks', 0.42, 0.88]], [[1, 'rings', 0.2, 0.14], [1, 'globe', 0.34, 0.5], [1, 'clock', 0.38, 0.8]]];
+const faceCache = new Map();
+function faceBooks(W, B){
+  const key = W + 'x' + B; let f = faceCache.get(key); if (f) return f;
+  const cols = [...BOOKS, 'zone.rugTealLight', 'zone.rugSlate', 'zone.curtain'], paths = cols.map(() => new Path2D()), shades = cols.map(() => new Path2D()), rowH = B / 2, boardH = 46;
+  for (let r = 0; r < 2; r++){
+    const top = r * rowH, base = top + rowH - boardH;
+    const slots = FACE_TOYS[r].map(([, , , xf]) => xf * W);
+    let x = 40, i = r * 7 + 1;
+    while (x < W - 60){
+      const hit = slots.find(sx => x > sx - 230 && x < sx + 230);
+      if (hit != null){ x = hit + 230; continue; }
+      const w = 70 + ((i * 53) % 5) * 22, h = rowH * (0.6 + ((i * 37) % 6) * 0.055), ci = (i * 5 + r) % cols.length, lean = (i % 9 === 4);
+      if (lean){ shades[ci].moveTo(x, base); shades[ci].lineTo(x + w, base); shades[ci].lineTo(x + w + 90, base - h * 0.92); shades[ci].lineTo(x + 90, base - h * 0.92); shades[ci].closePath(); }
+      else { paths[ci].rect(x, base - h, w, h); shades[ci].rect(x + w - w * 0.2, base - h, w * 0.2, h); }
+      x += w + (lean ? 90 : 6 + (i % 3) * 5); i++;
     }
-    c2.globalAlpha = 1;
   }
-  probe('books');
-  /* the light of the bed's end still fills the first moment, then shrinks away */
-  const clear = 1 - smooth(u, 0, 1.3); if (clear > 0.01) st.push(0.4, () => lightIris(c2, W, H, clear));
+  f = { cols, paths, shades, rowH, boardH }; faceCache.set(key, f); if (faceCache.size > 6) faceCache.delete(faceCache.keys().next().value);
+  return f;
+}
+function paintFace(c2, W, H, y0, B){
+  const f = faceBooks(W, B);
+  c2.fillStyle = c('zone.rugWoodFar'); c2.fillRect(0, y0, W, B);
+  c2.save(); c2.translate(0, y0);
+  f.cols.forEach((nm, i) => { c2.fillStyle = c(nm); c2.fill(f.paths[i]); c2.fillStyle = c(nm, 'shade'); c2.fill(f.shades[i]); });
+  for (let r = 0; r < 2; r++){ const by = r * f.rowH + f.rowH - f.boardH; c2.fillStyle = c('zone.cityWood'); c2.fillRect(0, by, W, f.boardH); c2.fillStyle = c('zone.cityWood', 'shade'); c2.fillRect(0, by + f.boardH * 0.62, W, f.boardH * 0.38); }
+  c2.fillStyle = c('zone.cityWood'); c2.fillRect(0, 0, 36, B); c2.fillRect(W - 36, 0, 36, B); c2.fillStyle = c('zone.cityWood', 'shade'); c2.fillRect(W - 14, 0, 14, B); c2.fillRect(0, 0, 36, 0);
+  c2.restore();
+  const px = P_RP(H);
+  for (let r = 0; r < 2; r++) for (const [, name, s0, xf] of FACE_TOYS[r]) putXY(c2, name, xf * W, y0 + r * f.rowH + f.rowH - f.boardH, px * s0);
+}
+const P_RP = (H) => A.RHF * H;
+/* the float's backdrop: the camera rises slowly through three pictures: the floor's room, the shelf's face, the shelf-top's room (one tall picture sliding down), the bed's light shrinking away over the first seconds,
+   and at the end the plank, the toys far below and the shelf's toys appearing as the runners land. S.u: seconds into the float */
+export function stageFloat(c2, W, H, S){
+  const dx = dxFor(S.n, W), u = S.u, P = camera(W, H, { hz: SHELF_CAM.hz, dx }), st = newStage(c2, P, W, H);
+  const B = Math.round(FACE_B * H), e = smooth(u, FLOAT_T.rise[0], FLOAT_T.rise[1]), ys = Math.round(e * (B + H));
+  if (ys < H) floorRoom(c2, 'dash', W, H, dx, { dy: ys });
+  if (ys > 0 && ys - B < H) paintFace(c2, W, H, ys - B, B);
+  if (ys - B > 0){ const sh = roomPic('shelf', W, H, dx); c2.drawImage(sh, 0, ys - B - H); }
+  probe('room copy');
+  const land = smooth(u, 16.5, 18.5);
+  if (land > 0.01){
+    c2.globalAlpha = land; belowRoom(c2, P, camera(W, H, { ...SHELF_CAM, up: BELOW_UP, dx }), 0, 0); plank(c2, P, 0); c2.globalAlpha = 1;
+    scenery(st, c2, P, SCENERY.shelf, 0, { alpha: land });
+  }
+  /* party balloons drifting up beside the way (not catchable: the zone's own colours) */
+  const cols = ['zone.curtain', 'zone.rugGold', 'zone.rugSlate', 'zone.rugTealLight', 'zone.curtain', 'zone.rugGold'];
+  for (let i = 0; i < 6; i++){
+    const ph = ((u * (0.045 + 0.01 * (i % 3)) + i * 0.29) % 1 + 1) % 1, side = i % 2 ? 1 : -1, x = P.cx + side * (W * (0.3 + 0.09 * (i % 3))) + Math.sin(u * 0.9 + i * 2) * 26, y = H * (1.12 - 1.3 * ph), r = 0.34 * P.rp * (0.9 + 0.12 * (i % 3));
+    if (u < FLOAT_T.rise[0] || u > FLOAT_T.land[0]) continue;
+    st.push(40 + i, () => {
+      c2.strokeStyle = c('zone.cream'); c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x, y + r * 1.2); c2.quadraticCurveTo(x + 18, y + r * 2.2, x - 6, y + r * 3.2); c2.stroke();
+      A.obj({ g: c2 }, A.EL(x, y, r, r * 1.2), cols[i], { d: 0.12 });
+    });
+  }
+  /* the toy parachutist drifts across, from the right, sinking slowly (a surprise at 2:22) */
+  if (Math.abs(S.t - 142.5) < 4.6){
+    const uu = (S.t - 137.9) / 9.2, x = W * (1.1 - 1.2 * uu), y = H * (0.2 + 0.2 * uu) + Math.sin(uu * 8) * 12, r = 0.62 * P.rp, sw = Math.sin(uu * 8) * 0.12;
+    st.push(41, () => {
+      c2.save(); c2.translate(x, y); c2.rotate(sw);
+      c2.strokeStyle = c('zone.cream'); c2.lineWidth = 3; c2.beginPath(); for (const fx of [-0.9, -0.3, 0.3, 0.9]){ c2.moveTo(r * fx, 0); c2.lineTo(0, r * 1.6); } c2.stroke();
+      A.obj({ g: c2 }, A.PG([[-r, 0], [-r * 0.9, -r * 0.55], [-r * 0.45, -r * 0.92], [0, -r], [r * 0.45, -r * 0.92], [r * 0.9, -r * 0.55], [r, 0]]), 'zone.curtain', { hh: 0.1 });
+      c2.fillStyle = c('zone.cream'); c2.fillRect(-r * 0.32, -r * 0.98, r * 0.2, r * 1.0); c2.fillRect(r * 0.12, -r * 0.98, r * 0.2, r * 1.0);
+      A.obj({ g: c2 }, A.EL(0, r * 1.75, r * 0.22, r * 0.28), 'zone.rugGold', { hi: false });
+      c2.restore();
+    });
+  }
+  const clear = 1 - smooth(u, 0, 1.3); if (clear > 0.01) st.after(() => lightIris(c2, W, H, clear));
   return st;
+}
+/* the room far below the shelf-top: the rug's faint stripes and toys sliding slowly toward us (z: how far along; f: 0 on the shelf, 1 at the bottom of the slide, when it is gone) */
+function belowRoom(c2, P, Pb, z, f){
+  A.rugStripes(c2, Pb, z * 0.4); probe('rug stripes');
+  const ls = [['tower0', -22, 0], ['teddy', 14, 12], ['dollhouse', -14, 24], ['toybox', 20, 34], ['rings', -20, 44], ['blocks', 17, 54], ['tower3', -8, 6]];
+  const LAPB = 64, below = [];
+  for (const [name, X, S0] of ls){ const Zb = 70 - (((S0 * 1.7 + z * 0.4) % LAPB) + LAPB) % LAPB; if (Zb < 18 || Zb > 66) continue; below.push([Zb, name, X]); }
+  below.sort((a, b) => b[0] - a[0]);
+  for (const [Zb, name, X] of below) put(c2, Pb, name, X, Zb, { s: 0.7, alpha: (1 - 0.7 * f) * (1 - smooth(Zb, 58, 66)) });
+  probe('toys below');
+  void P;
 }
 
 /* ======================================================================== along the top of the shelf, and the slide down the blanket */
@@ -307,9 +446,10 @@ export const slideF = (u) => smooth(u, 0.5, 3.7);
 export function stageShelf(c2, W, H, id, S){
   const dx = dxFor(S.n, W), z = S.z, u = S.u, slide = id === 'slide';
   const f = slide ? slideF(u) : 0, g2 = slide ? smooth(u, 2.4, 3.8) : 0;
-  const P = camera(W, H, { hz: lerp(SHELF_CAM.hz, 0.45, f), feet: lerp(A.FEET, 0.83, f), up: 0.6 * f, dx }), st = newStage(c2, P, W, H);
+  /* (the camera comes down to the final dash's own: hz 0.5, the runners' feet at FEET, so the dash begins on the same picture) */
+  const P = camera(W, H, { hz: lerp(SHELF_CAM.hz, 0.5, f), dx }), st = newStage(c2, P, W, H);
   const Pb = camera(W, H, { ...SHELF_CAM, up: BELOW_UP, dx });
-  /* backdrops: the shelf-top room moves up out of view as the camera comes down; the train's room comes up under it (a split, the blanket's lip between) */
+  /* backdrops: the shelf-top room moves up out of view as the camera comes down; the dash's floor room comes up under it (a split, the blanket's lip between) */
   const ys = Math.round((1 - g2) * H), dys = Math.round(f * 0.3 * H);
   if (ys > 0){
     const sh = roomPic('shelf', W, H, dx);
@@ -318,28 +458,16 @@ export function stageShelf(c2, W, H, id, S){
     if (H - dys < ys) c2.drawImage(sh, 0, H - 1, W, 1, 0, H - dys, W, ys - (H - dys));           /* (the picture's last row stretched to fill what the shift left bare) */
     c2.restore();
   }
-  if (ys < H){ trainRoomAt(c2, W, H, dx, ys, 0); c2.fillStyle = c('zone.cream'); c2.fillRect(0, ys - 14, W, 14); c2.fillStyle = c('zone.cream', 'shade'); c2.fillRect(0, ys - 4, W, 4); }   /* (the blanket's lip where the two meet) */
+  if (ys < H){ floorRoom(c2, 'dash', W, H, dx, { dy: ys }); c2.fillStyle = c('zone.cream'); c2.fillRect(0, ys - 14, W, 14); c2.fillStyle = c('zone.cream', 'shade'); c2.fillRect(0, ys - 4, W, 4); }   /* (the blanket's lip where the two meet) */
   probe('room copy');
-  if (!slide || f < 0.5){
-    /* the room far below: the rug's faint stripes and toys sliding slowly toward us */
-    A.rugStripes(c2, Pb, z * 0.4); probe('rug stripes');
-    const ls = [['tower0', -22, 0], ['teddy', 14, 12], ['dollhouse', -14, 24], ['toybox', 20, 34], ['rings', -20, 44], ['blocks', 17, 54], ['tower3', -8, 6]];
-    const LAPB = 64, below = [];
-    for (const [name, X, S0] of ls){ const Zb = 70 - (((S0 * 1.7 + z * 0.4) % LAPB) + LAPB) % LAPB; if (Zb < 18 || Zb > 66) continue; below.push([Zb, name, X]); }
-    below.sort((a, b) => b[0] - a[0]);
-    for (const [Zb, name, X] of below) put(c2, Pb, name, X, Zb, { s: 0.7, alpha: (1 - 0.7 * f) * (1 - smooth(Zb, 58, 66)) });
-    probe('toys below');
-  }
+  if (!slide || f < 0.5) belowRoom(c2, P, Pb, z, f);
   plank(c2, P, z);
   probe('plank');
-  scenery(st, c2, P, SCENERY.shelf, z, { alpha: slide ? 1 - smooth(u, 0.2, 1.6) : 1 });
+  scenery(st, c2, P, SCENERY.shelf, z, { alpha: slide ? 1 - smooth(u, 0.2, 1.6) : 1, t: S.t });
   if (slide) blanket(c2, P, z, f, g2, W, H);
-  if (g2 > 0.01){
-    /* the train waits at the bottom: its track and wagon come up out of the floor as we land */
-    const pics = wagonPics(W, H, dx), yo = Math.round((1 - g2) * (1 - g2) * 0.5 * H);
-    st.push(30, () => trainTrack(c2, P, 0, g2));
-    if (pics.back) st.push(3.3, () => c2.drawImage(pics.back, 0, pics.yb + yo));
-    if (pics.front) st.push(-4, () => c2.drawImage(pics.front, 0, pics.yf + yo));
+  if (g2 > 0.3){
+    /* the floor's toys come up out of the floor as we land */
+    scenery(st, c2, P, SCENERY.floor2, 0, { alpha: smooth(g2, 0.3, 1) });
   }
   return st;
 }
@@ -471,7 +599,7 @@ function trainRoomAt(c2, W, H, dx, y0, pan){
    the track slide by, nearer ones faster), the track curves gently, the engine ahead sways on the curve; the wagon is ours. S.turbo (0..1) speeds the floor up and puffs steam. S.out (0..1): the ride ends, the
    wagon sinks and the riders hop out onto the rug, the floor world's room wiping in from the right. */
 export function stageTrain(c2, W, H, S){
-  const dx = dxFor(S.n, W), out = S.out || 0, s = S.z + (S.extra || 0), t = S.t;
+  const dx = dxFor(S.n, W), out = Math.max(S.out || 0, S.inn || 0), s = S.z + (S.extra || 0), t = S.t, hopIn = (S.inn || 0) > 0;
   const P = trainCam(W, H, dx, out > 0 ? { hz: lerp(0.45, 0.5, out), feet: lerp(0.83, A.FEET, out), up: 0.6 * (1 - out) } : {}), st = newStage(c2, P, W, H);
   const pan = clamp(trackPan(s), -170, 170), wy = Math.round(wallYOf(trainCam(W, H, dx)));
   /* the far layer (the room: windows, wall, floor) pans a third as far as the nearest */
@@ -480,8 +608,9 @@ export function stageTrain(c2, W, H, S){
   /* the furniture layer: its own transparent picture, panned more, on the far floor line */
   { const pics = trainMid(W, H), x0 = clamp(((W + 2 * TRAIN_PADM) - W) / 2 - pan * 0.9, 0, 2 * TRAIN_PADM);
     MIDS.forEach((m, i) => { const sx = Math.round(m.x - x0 - MID_PAD); if (pics[i] && sx < W && sx + m.w + 2 * MID_PAD > 0) c2.drawImage(pics[i], sx, wy + 2 - m.h - MID_PAD); }); }
-  /* at the end of the ride the floor world's room wipes in from the right (under the wagon, which sinks, and the riders) */
-  if (out > 0.02) floorWipe(c2, W, H, dx, smooth(out, 0, 0.9));
+  /* at the start of the ride the floor world's room (the rug's wall) wipes away to the right, at its end the floor world's room (with the city's wall) wipes back in from the right (under the wagon, which
+     rises or sinks, and the riders) */
+  if (out > 0.02) floorWipe(c2, W, H, dx, smooth(out, 0, 0.9), hopIn ? 'rug' : 'city');
   probe('room copy');
   /* the floor: boards and window light going by with the track (flat bands on the wood) */
   if (out < 0.5){
@@ -498,6 +627,8 @@ export function stageTrain(c2, W, H, S){
   if (out < 0.4) trainTrack(c2, P, s, 1);
   probe('track');
   if (out < 0.4) scenery(st, c2, P, SCENERY.train, s, { lat });
+  /* the cat's tail swishes past the window (a surprise at 1:16): a dark tail curling up the pane and back */
+  if (Math.abs(t - 76.0) < 2.8) st.push(60, () => catTail(c2, W, TRAIN_PADF + farPan, t));
   /* the engine ahead on the curve, its chimney puffing */
   if (out < 0.4) st.push(12.6, () => {
     put(c2, P, 'engineback', lat(12.5), 12.5, { s: 0.85 });
@@ -509,17 +640,28 @@ export function stageTrain(c2, W, H, S){
   const pics = wagonPics(W, H, dx), bob = wagonBob(t, out, H);
   if (pics.back && bob < H) st.push(3.3, () => c2.drawImage(pics.back, 0, pics.yb + bob));
   if (pics.front && bob < H) st.push(-4, () => c2.drawImage(pics.front, 0, pics.yf + bob));
-  if (out > 0.45){ const a = smooth(out, 0.45, 1); for (const [name, X, S0, o] of SCENERY.floor2){ if (S0 > 60) break; st.push(S0, () => put(c2, P, name, X, S0, { ...(o || {}), alpha: a })); } }
+  if (out > 0.45 && !hopIn) scenery(st, c2, P, SCENERY.floor1, CITY0, { alpha: smooth(out, 0.45, 1) });
   const tb = S.turbo || 0;
   if (tb > 0.02) st.after(() => streaks(c2, W, H, P, tb, t));
   return st;
 }
 /* the floor world's room (the final dash's) revealed from the right edge, by a plain copy of the columns it covers: wall and floor */
-function floorWipe(c2, W, H, dx, f){
+function floorWipe(c2, W, H, dx, f, wall = 'dash'){
   const x0 = Math.round(W * (1 - f)); if (x0 >= W) return;
-  const { wy } = rowsOf(W, H, dx), wp = roomPic('wall:dash', W, H, dx), fp = roomPic('floor:dash', W, H, dx);
+  const { wy } = rowsOf(W, H, dx), wp = roomPic('wall:' + wall, W, H, dx), fp = roomPic('floor:rug', W, H, dx);
   if (wp) c2.drawImage(wp, x0, 0, W - x0, wy, x0, 0, W - x0, wy);
   if (fp) c2.drawImage(fp, x0, 0, W - x0, H - wy, x0, wy, W - x0, H - wy);
+}
+/* the cat's tail: seen through the middle window of the train room (layer x 940..1170, y 120..450): a thick curved tail that rises, swishes across and goes */
+function catTail(c2, W, off, t){
+  const x0 = 940 - off, u = (t - 73.2) / 5.6; if (u < 0 || u > 1) return;
+  const sway = Math.sin(u * 9) * 70 * Math.sin(u * Math.PI), rise = Math.sin(u * Math.PI);
+  c2.save(); c2.beginPath(); c2.rect(x0, 120, 230, 330); c2.clip();
+  c2.strokeStyle = c('toy.teddyDeep'); c2.lineWidth = 38; c2.lineCap = 'round'; c2.lineJoin = 'round';
+  c2.beginPath(); c2.moveTo(x0 + 30 + 170 * u, 470); c2.bezierCurveTo(x0 + 60 + sway, 470 - 130 * rise, x0 + 190 - sway, 470 - 210 * rise, x0 + 120 + sway * 1.3, 470 - 285 * rise); c2.stroke();
+  c2.strokeStyle = c('toy.teddy'); c2.lineWidth = 12; c2.stroke();
+  c2.restore();
+  void W;
 }
 /* the wagon's height bob, for the riders (they ride with it) */
 export const wagonBob = (t, out = 0, H = 1080) => Math.round(Math.sin(t * 2.2) * 2.5 + out * out * 0.62 * H);
@@ -552,7 +694,24 @@ export function moments(st, c2, P, G){
       continue;
     }
     if (o.k === 'gap') continue;                     /* (the shelf-top's own: the plank has the gaps in it) */
-    if (o.handle === 'collect') continue;            /* (the train's stars: _drawTrain) */
+    if (o.handle === 'collect') continue;            /* (the train's and the float's stars: the stage drawers) */
+    if (o.handle === 'treat'){
+      /* a line of sweets or stars floating in the lane at chest height, to be run (or leaned) through */
+      for (const i of o.who){
+        if (i >= n || o.s[i] >= 4) continue;
+        const a = G._ghost(i) ? 0.45 : 1;
+        for (let j = 0; j < o.n; j++){
+          if (o.got && o.got[i] && o.got[i][j]) continue;
+          const rel = (G._dtA(o, i) + j * o.gap) * v; if (rel > 90 || rel < -3) continue;
+          const bob = 0.1 * Math.sin(t * 5 + i + j);
+          st.push(rel, () => {
+            if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', o.x, rel, { y: 0.1 + bob, alpha: a, s: dark ? 1.0 : 1.15 });
+            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 1.3 });
+          });
+        }
+      }
+      continue;
+    }
     for (const i of o.who){
       if (i >= n) continue;
       const s = o.s[i]; if (s === 2 || s === 5 || s === 4) continue;
@@ -565,11 +724,6 @@ export function moments(st, c2, P, G){
         else if (o.k === 'sock') put(c2, P, 'sock', X, rel, { s: Math.max(o.width, 2.2) / 3.6, alpha: a });
         else if (o.k === 'paint') A.puddle(c2, P, X, rel, o.width, 1.7);
         else if (o.k === 'tower') put(c2, P, 'stack', X, rel, { alpha: a, s: 1 });
-        else if ((o.k === 'sweet' || o.k === 'star') && rel > -1){
-          const f = clamp(d / 1.4, 0, 1.4), up = Math.min(1.0 + (z.id === 'city' ? 5.2 : 3.0) * f * f, z.id === 'city' ? 6.2 : 4.4) + 0.07 * Math.sin(t * 4 + i);
-          if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', X, rel, { y: up - 0.8, alpha: a, s: dark ? 1.0 : 1.15 });
-          else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i) % 5, X, rel, { y: up - 0.5, alpha: a, s: 1.3 });
-        }
       });
     }
   }
@@ -579,9 +733,9 @@ export function moments(st, c2, P, G){
 /* the toys a zone shows (its world's scenery in view, and what the moments and set pieces add), so they can be painted just before the zone: the sprite cache is smaller than all of them together */
 const SWEET_NAMES = ['sweet0', 'sweet1', 'sweet2', 'sweet3', 'sweet4'];
 const EXTRA_TOYS = {
-  start: ['crayonbox'], rug: ['crayon', ...SWEET_NAMES, 'star', 'train'], bridge: ['bridge', 'train', 'tower0', 'tower1', 'tower2', 'tower3', 'tower4'],
-  city: ['stack', 'fallen', 'star'], bed: ['dust', 'sock', 'starglow'], climb: [],
-  shelf: ['piggy', 'globe', 'clock', 'mstar', 'star', 'tower0', 'tower3', 'teddy', 'dollhouse', 'toybox', 'rings', 'blocks'], slide: [], train: ['engineback', 'star'],
+  start: ['crayonbox', ...SWEET_NAMES, 'star', 'train'], rug: ['crayon', ...SWEET_NAMES, 'star', 'train'], bridge: ['bridgedeck', 'bridgeleg0', 'bridgeleg1', 'train'],
+  city: ['stack', 'fallen', 'star', ...SWEET_NAMES, 'tower0', 'tower1', 'tower2', 'tower3', 'tower4'], bed: ['dust', 'sock', 'starglow'], float: ['starsm', 'teddy', 'piggy', 'blocks', 'rings', 'globe', 'clock'],
+  shelf: ['piggy', 'globe', 'clock', 'mstar', 'star', 'tower0', 'tower3', 'teddy', 'dollhouse', 'toybox', 'rings', 'blocks'], slide: [...SWEET_NAMES], train: ['engineback', 'star', 'starsm'],
   dash: [...SWEET_NAMES, 'star'], finish: []
 };
 export function zoneToys(id){
@@ -592,8 +746,9 @@ export function zoneToys(id){
 /* what to paint before a zone: its toys, and the wagon where it is used */
 export function zoneWarm(id, W, H, n){
   const dx = dxFor(n, W), list = zoneToys(id).map(name => () => A.warmToy(name));
-  if (id === 'slide' || id === 'train') list.push(() => wagonPics(W, H, dx));
-  if (id === 'slide' || id === 'train') list.push(() => trainMid(W, H));
+  if (id === 'bridge' || id === 'train') list.push(() => wagonPics(W, H, dx));
+  if (id === 'float') list.push(() => faceBooks(W, Math.round(FACE_B * H)));
+  if (id === 'bridge' || id === 'train') list.push(() => trainMid(W, H));
   return list;
 }
 /* the rooms: painted once, in the first seconds (they are not in the sprite cache, they are kept) */

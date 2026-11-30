@@ -6,19 +6,19 @@
    "seed": 1,
    "mode": "assist",
    "cap": 4,
-   "roundSecs": 120.03,
+   "roundSecs": 180.03,
    "outroSecs": 0,
    "ended": "over",
-   "nominalSecs": 120,
-   "value": 111,
+   "nominalSecs": 180,
+   "value": 210,
    "tally": [
     {
      "label": "Player 1",
-     "value": 111
+     "value": 210
     }
    ],
    "winner": null,
-   "summary": "You cleared 25 of 27 moments together!",
+   "summary": "You cleared 15 of 24 moments together!",
    "players": [
     {
      "who": "child",
@@ -27,10 +27,10 @@
      "heightPic": 0.46,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 111,
-     "perMin": 55.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
+     "score": 210,
+     "perMin": 69.99,
+     "firstPoint": 6.8,
+     "longestNoPoints": 12.73,
      "onShare": 0.85,
      "idleShare": 0.01,
      "waitShare": 0,
@@ -41,234 +41,20 @@
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 12,
+     "jumpsDetected": 11,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.15,
-     "bentShare": 0.07,
-     "hops": 12,
-     "handPathM": 135.78,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.12
-    }
-   ],
-   "childMeanPerMin": 55.48,
-   "adultMeanPerMin": null,
-   "childMeanScore": 111,
-   "adultMeanScore": null,
-   "topTied": false,
-   "spread": 0,
-   "issues": {
-    "nonFinite": null,
-    "scoreWentDown": 0,
-    "scoreWhileAbsent": 0,
-    "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
-    "roundEndedEarly": null,
-    "neverEnded": false,
-    "anyoneNeverJoined": false
-   },
-   "orbs": {
-    "samples": 1200,
-    "orbFrames": 2400,
-    "underHud": 0,
-    "maxOrbs": 2,
-    "minGapPx": null,
-    "tooClose": 0,
-    "colourClash": 0,
-    "burstsAtOver": 0,
-    "burstsMax": 38,
-    "underHudShare": 0,
-    "tooCloseShare": 0
-   },
-   "watchers": [],
-   "game_": {
-    "completed": true,
-    "zonesEntered": [
-     [
-      "start",
-      0
-     ],
-     [
-      "rug",
-      6.03
-     ],
-     [
-      "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
-     ],
-     [
-      "train",
-      79.03
-     ],
-     [
-      "dash",
-      97.03
-     ],
-     [
-      "finish",
-      110.03
-     ]
-    ],
-    "momentsOffered": 27,
-    "momentsCleared": 25,
-    "momentsClearedPct": 92.59,
-    "byZone": {
-     "rug": {
-      "offered": 6,
-      "cleared": 5,
-      "pct": 83.33
-     },
-     "bridge": {
-      "offered": 1,
-      "cleared": 1,
-      "pct": 100
-     },
-     "city": {
-      "offered": 6,
-      "cleared": 6,
-      "pct": 100
-     },
-     "bed": {
-      "offered": 5,
-      "cleared": 5,
-      "pct": 100
-     },
-     "shelf": {
-      "offered": 5,
-      "cleared": 5,
-      "pct": 100
-     },
-     "train": {
-      "offered": 2,
-      "cleared": 2,
-      "pct": 100
-     },
-     "dash": {
-      "offered": 2,
-      "cleared": 1,
-      "pct": 50
-     }
-    },
-    "perPerson": [
-     {
-      "who": "child",
-      "idx": 0,
-      "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 25,
-      "clearedPct": 92.59,
-      "bumps": 2,
-      "treats": 30,
-      "score": 111,
-      "falseLeans": 0,
-      "falseLeanSecs": 0,
-      "hopsMade": 12,
-      "jumpsSeen": 12,
-      "falseJumps": 0,
-      "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 9,
-      "falseDuckSecs": 2.03,
-      "falseArmsUp": 0,
-      "runSecs": 52.43,
-      "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
-     }
-    ],
-    "teamScore": 111,
-    "tally": [
-     111
-    ],
-    "missedAt": [
-     [
-      0,
-      10.93,
-      "ball"
-     ],
-     [
-      0,
-      100.5,
-      "ball"
-     ]
-    ]
-   },
-   "jitter": 0.0018
-  },
-  {
-   "game": "tiny-dash",
-   "lineup": "1c",
-   "seed": 2,
-   "mode": "assist",
-   "cap": 4,
-   "roundSecs": 120.03,
-   "outroSecs": 0,
-   "ended": "over",
-   "nominalSecs": 120,
-   "value": 109,
-   "tally": [
-    {
-     "label": "Player 1",
-     "value": 109
-    }
-   ],
-   "winner": null,
-   "summary": "You cleared 22 of 27 moments together!",
-   "players": [
-    {
-     "who": "child",
-     "idx": 0,
-     "startX": 0.49,
-     "heightPic": 0.46,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 1,
-     "score": 109,
-     "perMin": 54.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.86,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.13,
-     "longestOffTarget": 2.7,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 9,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.13,
-     "bentShare": 0.06,
-     "hops": 10,
-     "handPathM": 135.38,
+     "armsUpShare": 0.03,
+     "bentShare": 0.03,
+     "hops": 13,
+     "handPathM": 150.93,
      "handsOrHeadOffPictureShare": 0,
      "tooCloseShare": 0.15
     }
    ],
-   "childMeanPerMin": 54.48,
+   "childMeanPerMin": 69.99,
    "adultMeanPerMin": null,
-   "childMeanScore": 109,
+   "childMeanScore": 210,
    "adultMeanScore": null,
    "topTied": false,
    "spread": 0,
@@ -277,22 +63,22 @@
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
+    "longestSecondsNoScoreAnywhere": 12.7,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
    },
    "orbs": {
-    "samples": 1200,
-    "orbFrames": 2400,
-    "underHud": 0,
+    "samples": 1800,
+    "orbFrames": 3600,
+    "underHud": 38,
     "maxOrbs": 2,
     "minGapPx": null,
     "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 30,
-    "underHudShare": 0,
+    "burstsMax": 59,
+    "underHudShare": 0.01,
     "tooCloseShare": 0
    },
    "watchers": [],
@@ -305,53 +91,58 @@
      ],
      [
       "rug",
-      6.03
+      25
      ],
      [
       "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
+      50.03
      ],
      [
       "train",
-      79.03
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
      ],
      [
       "dash",
-      97.03
+      164.03
      ],
      [
       "finish",
-      110.03
+      172.03
      ]
     ],
-    "momentsOffered": 27,
-    "momentsCleared": 22,
-    "momentsClearedPct": 81.48,
+    "momentsOffered": 24,
+    "momentsCleared": 15,
+    "momentsClearedPct": 62.5,
     "byZone": {
+     "start": {
+      "offered": 1,
+      "cleared": 1,
+      "pct": 100
+     },
      "rug": {
-      "offered": 6,
-      "cleared": 4,
-      "pct": 66.67
+      "offered": 5,
+      "cleared": 1,
+      "pct": 20
      },
      "bridge": {
       "offered": 1,
@@ -360,28 +151,23 @@
      },
      "city": {
       "offered": 6,
-      "cleared": 6,
-      "pct": 100
+      "cleared": 5,
+      "pct": 83.33
      },
      "bed": {
-      "offered": 5,
-      "cleared": 3,
-      "pct": 60
+      "offered": 6,
+      "cleared": 4,
+      "pct": 66.67
      },
      "shelf": {
-      "offered": 5,
-      "cleared": 5,
-      "pct": 100
-     },
-     "train": {
-      "offered": 1,
-      "cleared": 1,
-      "pct": 100
+      "offered": 3,
+      "cleared": 2,
+      "pct": 66.67
      },
      "dash": {
       "offered": 2,
-      "cleared": 2,
-      "pct": 100
+      "cleared": 1,
+      "pct": 50
      }
     },
     "perPerson": [
@@ -389,50 +175,75 @@
       "who": "child",
       "idx": 0,
       "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 22,
-      "clearedPct": 81.48,
-      "bumps": 4,
-      "treats": 33,
-      "score": 109,
+      "momentsOffered": 24,
+      "momentsCleared": 15,
+      "clearedPct": 62.5,
+      "bumps": 9,
+      "treats": 113,
+      "score": 210,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 10,
-      "jumpsSeen": 9,
+      "hopsMade": 13,
+      "jumpsSeen": 11,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 5,
+      "jumpsWhileRunning": 8,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 27.47,
+      "runSecs": 57.73,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      }
     ],
-    "teamScore": 109,
+    "teamScore": 210,
     "tally": [
-     109
+     210
     ],
     "missedAt": [
      [
       0,
-      19.5,
+      33.9,
       "ball"
      ],
      [
       0,
-      23.13,
+      38.4,
       "crayon"
      ],
      [
       0,
-      49.33,
-      "sock"
+      42.9,
+      "ball"
      ],
      [
       0,
-      53.7,
-      "sock"
+      47.2,
+      "ball"
+     ],
+     [
+      0,
+      95.93,
+      "fallen"
+     ],
+     [
+      0,
+      108.23,
+      "fringe"
+     ],
+     [
+      0,
+      116.23,
+      "slat"
+     ],
+     [
+      0,
+      158.8,
+      "gap"
+     ],
+     [
+      0,
+      170.6,
+      "ball"
      ]
     ]
    },
@@ -441,22 +252,22 @@
   {
    "game": "tiny-dash",
    "lineup": "1c",
-   "seed": 3,
+   "seed": 2,
    "mode": "assist",
    "cap": 4,
-   "roundSecs": 120.03,
+   "roundSecs": 180.03,
    "outroSecs": 0,
    "ended": "over",
-   "nominalSecs": 120,
-   "value": 104,
+   "nominalSecs": 180,
+   "value": 210,
    "tally": [
     {
      "label": "Player 1",
-     "value": 104
+     "value": 210
     }
    ],
    "winner": null,
-   "summary": "You cleared 19 of 27 moments together!",
+   "summary": "You cleared 14 of 24 moments together!",
    "players": [
     {
      "who": "child",
@@ -465,616 +276,9 @@
      "heightPic": 0.46,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 104,
-     "perMin": 51.99,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.86,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.13,
-     "longestOffTarget": 2.93,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 9,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.15,
-     "bentShare": 0.04,
-     "hops": 9,
-     "handPathM": 132.1,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.08
-    }
-   ],
-   "childMeanPerMin": 51.99,
-   "adultMeanPerMin": null,
-   "childMeanScore": 104,
-   "adultMeanScore": null,
-   "topTied": false,
-   "spread": 0,
-   "issues": {
-    "nonFinite": null,
-    "scoreWentDown": 0,
-    "scoreWhileAbsent": 0,
-    "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
-    "roundEndedEarly": null,
-    "neverEnded": false,
-    "anyoneNeverJoined": false
-   },
-   "orbs": {
-    "samples": 1200,
-    "orbFrames": 2400,
-    "underHud": 0,
-    "maxOrbs": 2,
-    "minGapPx": null,
-    "tooClose": 0,
-    "colourClash": 0,
-    "burstsAtOver": 0,
-    "burstsMax": 38,
-    "underHudShare": 0,
-    "tooCloseShare": 0
-   },
-   "watchers": [],
-   "game_": {
-    "completed": true,
-    "zonesEntered": [
-     [
-      "start",
-      0
-     ],
-     [
-      "rug",
-      6.03
-     ],
-     [
-      "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
-     ],
-     [
-      "train",
-      79.03
-     ],
-     [
-      "dash",
-      97.03
-     ],
-     [
-      "finish",
-      110.03
-     ]
-    ],
-    "momentsOffered": 27,
-    "momentsCleared": 19,
-    "momentsClearedPct": 70.37,
-    "byZone": {
-     "rug": {
-      "offered": 6,
-      "cleared": 5,
-      "pct": 83.33
-     },
-     "bridge": {
-      "offered": 1,
-      "cleared": 1,
-      "pct": 100
-     },
-     "city": {
-      "offered": 6,
-      "cleared": 5,
-      "pct": 83.33
-     },
-     "bed": {
-      "offered": 5,
-      "cleared": 2,
-      "pct": 40
-     },
-     "shelf": {
-      "offered": 5,
-      "cleared": 3,
-      "pct": 60
-     },
-     "train": {
-      "offered": 2,
-      "cleared": 2,
-      "pct": 100
-     },
-     "dash": {
-      "offered": 2,
-      "cleared": 1,
-      "pct": 50
-     }
-    },
-    "perPerson": [
-     {
-      "who": "child",
-      "idx": 0,
-      "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 19,
-      "clearedPct": 70.37,
-      "bumps": 8,
-      "treats": 30,
-      "score": 104,
-      "falseLeans": 0,
-      "falseLeanSecs": 0,
-      "hopsMade": 9,
-      "jumpsSeen": 9,
-      "falseJumps": 0,
-      "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 6,
-      "falseDuckSecs": 0,
-      "falseArmsUp": 0,
-      "runSecs": 39.73,
-      "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
-     }
-    ],
-    "teamScore": 104,
-    "tally": [
-     104
-    ],
-    "missedAt": [
-     [
-      0,
-      10.9,
-      "ball"
-     ],
-     [
-      0,
-      39.57,
-      "tower"
-     ],
-     [
-      0,
-      51.43,
-      "slat"
-     ],
-     [
-      0,
-      53.73,
-      "sock"
-     ],
-     [
-      0,
-      55.07,
-      "fringe"
-     ],
-     [
-      0,
-      67.23,
-      "mobile"
-     ],
-     [
-      0,
-      73.73,
-      "gap"
-     ],
-     [
-      0,
-      100.2,
-      "ball"
-     ]
-    ]
-   },
-   "jitter": 0.0018
-  },
-  {
-   "game": "tiny-dash",
-   "lineup": "2m",
-   "seed": 1,
-   "mode": "assist",
-   "cap": 4,
-   "roundSecs": 120.03,
-   "outroSecs": 0,
-   "ended": "over",
-   "nominalSecs": 120,
-   "value": 220,
-   "tally": [
-    {
-     "label": "Player 1",
-     "value": 115
-    },
-    {
-     "label": "Player 2",
-     "value": 105
-    }
-   ],
-   "winner": null,
-   "summary": "You cleared 39 of 54 moments together!",
-   "players": [
-    {
-     "who": "adult",
-     "idx": 0,
-     "startX": 0.37,
-     "heightPic": 0.74,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 1,
-     "score": 115,
-     "perMin": 57.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.97,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.02,
-     "longestOffTarget": 1.4,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 13,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.21,
-     "bentShare": 0.08,
-     "hops": 13,
-     "handPathM": 109.78,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0
-    },
-    {
-     "who": "child",
-     "idx": 1,
-     "startX": 0.64,
-     "heightPic": 0.42,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.57,
-     "score": 105,
-     "perMin": 52.49,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.84,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.15,
-     "longestOffTarget": 2.97,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 5,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.14,
-     "bentShare": 0.06,
-     "hops": 10,
-     "handPathM": 129.91,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.16
-    }
-   ],
-   "childMeanPerMin": 52.49,
-   "adultMeanPerMin": 57.48,
-   "childMeanScore": 105,
-   "adultMeanScore": 115,
-   "topTied": false,
-   "spread": 10,
-   "issues": {
-    "nonFinite": null,
-    "scoreWentDown": 0,
-    "scoreWhileAbsent": 0,
-    "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
-    "roundEndedEarly": null,
-    "neverEnded": false,
-    "anyoneNeverJoined": false
-   },
-   "orbs": {
-    "samples": 1200,
-    "orbFrames": 4800,
-    "underHud": 290,
-    "maxOrbs": 4,
-    "minGapPx": 163.69,
-    "tooClose": 0,
-    "colourClash": 0,
-    "burstsAtOver": 0,
-    "burstsMax": 57,
-    "underHudShare": 0.06,
-    "tooCloseShare": 0
-   },
-   "watchers": [],
-   "game_": {
-    "completed": true,
-    "zonesEntered": [
-     [
-      "start",
-      0
-     ],
-     [
-      "rug",
-      6.03
-     ],
-     [
-      "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
-     ],
-     [
-      "train",
-      79.03
-     ],
-     [
-      "dash",
-      97.03
-     ],
-     [
-      "finish",
-      110.03
-     ]
-    ],
-    "momentsOffered": 54,
-    "momentsCleared": 39,
-    "momentsClearedPct": 72.22,
-    "byZone": {
-     "rug": {
-      "offered": 12,
-      "cleared": 9,
-      "pct": 75
-     },
-     "bridge": {
-      "offered": 2,
-      "cleared": 2,
-      "pct": 100
-     },
-     "city": {
-      "offered": 12,
-      "cleared": 11,
-      "pct": 91.67
-     },
-     "bed": {
-      "offered": 10,
-      "cleared": 8,
-      "pct": 80
-     },
-     "shelf": {
-      "offered": 10,
-      "cleared": 5,
-      "pct": 50
-     },
-     "train": {
-      "offered": 2,
-      "cleared": 2,
-      "pct": 100
-     },
-     "dash": {
-      "offered": 4,
-      "cleared": 2,
-      "pct": 50
-     }
-    },
-    "perPerson": [
-     {
-      "who": "adult",
-      "idx": 0,
-      "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 23,
-      "clearedPct": 85.19,
-      "bumps": 3,
-      "treats": 31,
-      "score": 115,
-      "falseLeans": 0,
-      "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 14,
-      "falseJumps": 0,
-      "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 12,
-      "falseDuckSecs": 0,
-      "falseArmsUp": 0,
-      "runSecs": 70.9,
-      "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
-     },
-     {
-      "who": "child",
-      "idx": 1,
-      "slot": 1,
-      "momentsOffered": 27,
-      "momentsCleared": 16,
-      "clearedPct": 59.26,
-      "bumps": 10,
-      "treats": 34,
-      "score": 105,
-      "falseLeans": 0,
-      "falseLeanSecs": 0,
-      "hopsMade": 10,
-      "jumpsSeen": 5,
-      "falseJumps": 0,
-      "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 4,
-      "falseDuckSecs": 0,
-      "falseArmsUp": 0,
-      "runSecs": 43.87,
-      "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
-     }
-    ],
-    "teamScore": 220,
-    "tally": [
-     115,
-     105
-    ],
-    "missedAt": [
-     [
-      1,
-      14.1,
-      "crayon"
-     ],
-     [
-      0,
-      23.13,
-      "crayon"
-     ],
-     [
-      1,
-      23.13,
-      "crayon"
-     ],
-     [
-      1,
-      42.03,
-      "tower"
-     ],
-     [
-      0,
-      49.33,
-      "sock"
-     ],
-     [
-      1,
-      53.73,
-      "sock"
-     ],
-     [
-      1,
-      64.23,
-      "gap"
-     ],
-     [
-      1,
-      69.73,
-      "gap"
-     ],
-     [
-      0,
-      71.63,
-      "mobile"
-     ],
-     [
-      1,
-      71.63,
-      "mobile"
-     ],
-     [
-      1,
-      73.73,
-      "gap"
-     ],
-     [
-      1,
-      100.67,
-      "ball"
-     ],
-     [
-      1,
-      108.97,
-      "ball"
-     ]
-    ]
-   },
-   "jitter": 0.0018
-  },
-  {
-   "game": "tiny-dash",
-   "lineup": "2m",
-   "seed": 2,
-   "mode": "assist",
-   "cap": 4,
-   "roundSecs": 120.03,
-   "outroSecs": 0,
-   "ended": "over",
-   "nominalSecs": 120,
-   "value": 223,
-   "tally": [
-    {
-     "label": "Player 1",
-     "value": 117
-    },
-    {
-     "label": "Player 2",
-     "value": 106
-    }
-   ],
-   "winner": null,
-   "summary": "You cleared 47 of 54 moments together!",
-   "players": [
-    {
-     "who": "adult",
-     "idx": 0,
-     "startX": 0.34,
-     "heightPic": 0.75,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 1,
-     "score": 117,
-     "perMin": 58.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.97,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.02,
-     "longestOffTarget": 1.27,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 13,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.22,
-     "bentShare": 0.09,
-     "hops": 13,
-     "handPathM": 113,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0
-    },
-    {
-     "who": "child",
-     "idx": 1,
-     "startX": 0.64,
-     "heightPic": 0.43,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.57,
-     "score": 106,
-     "perMin": 52.99,
-     "firstPoint": 6.03,
+     "score": 210,
+     "perMin": 69.99,
+     "firstPoint": 6.83,
      "longestNoPoints": 10,
      "onShare": 0.88,
      "idleShare": 0.01,
@@ -1089,41 +293,41 @@
      "jumpsDetected": 11,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.16,
-     "bentShare": 0.07,
-     "hops": 12,
-     "handPathM": 134.91,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.12
+     "armsUpShare": 0.03,
+     "bentShare": 0.03,
+     "hops": 14,
+     "handPathM": 165.62,
+     "handsOrHeadOffPictureShare": 0.06,
+     "tooCloseShare": 0.16
     }
    ],
-   "childMeanPerMin": 52.99,
-   "adultMeanPerMin": 58.48,
-   "childMeanScore": 106,
-   "adultMeanScore": 117,
+   "childMeanPerMin": 69.99,
+   "adultMeanPerMin": null,
+   "childMeanScore": 210,
+   "adultMeanScore": null,
    "topTied": false,
-   "spread": 11,
+   "spread": 0,
    "issues": {
     "nonFinite": null,
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
+    "longestSecondsNoScoreAnywhere": 9.97,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
    },
    "orbs": {
-    "samples": 1200,
-    "orbFrames": 4800,
-    "underHud": 343,
-    "maxOrbs": 4,
-    "minGapPx": 319.92,
+    "samples": 1800,
+    "orbFrames": 3600,
+    "underHud": 528,
+    "maxOrbs": 2,
+    "minGapPx": null,
     "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 57,
-    "underHudShare": 0.07,
+    "burstsMax": 59,
+    "underHudShare": 0.15,
     "tooCloseShare": 0
    },
    "watchers": [],
@@ -1136,173 +340,164 @@
      ],
      [
       "rug",
-      6.03
+      25
      ],
      [
       "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
+      50.03
      ],
      [
       "train",
-      79.03
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
      ],
      [
       "dash",
-      97.03
+      164.03
      ],
      [
       "finish",
-      110.03
+      172.03
      ]
     ],
-    "momentsOffered": 54,
-    "momentsCleared": 47,
-    "momentsClearedPct": 87.04,
+    "momentsOffered": 24,
+    "momentsCleared": 14,
+    "momentsClearedPct": 58.33,
     "byZone": {
-     "rug": {
-      "offered": 12,
-      "cleared": 12,
+     "start": {
+      "offered": 1,
+      "cleared": 1,
       "pct": 100
      },
+     "rug": {
+      "offered": 5,
+      "cleared": 2,
+      "pct": 40
+     },
      "bridge": {
+      "offered": 1,
+      "cleared": 0,
+      "pct": 0
+     },
+     "city": {
+      "offered": 6,
+      "cleared": 3,
+      "pct": 50
+     },
+     "bed": {
+      "offered": 6,
+      "cleared": 5,
+      "pct": 83.33
+     },
+     "shelf": {
+      "offered": 3,
+      "cleared": 1,
+      "pct": 33.33
+     },
+     "dash": {
       "offered": 2,
       "cleared": 2,
       "pct": 100
-     },
-     "city": {
-      "offered": 12,
-      "cleared": 8,
-      "pct": 66.67
-     },
-     "bed": {
-      "offered": 10,
-      "cleared": 10,
-      "pct": 100
-     },
-     "shelf": {
-      "offered": 10,
-      "cleared": 8,
-      "pct": 80
-     },
-     "train": {
-      "offered": 4,
-      "cleared": 4,
-      "pct": 100
-     },
-     "dash": {
-      "offered": 4,
-      "cleared": 3,
-      "pct": 75
      }
     },
     "perPerson": [
      {
-      "who": "adult",
+      "who": "child",
       "idx": 0,
       "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 26,
-      "clearedPct": 96.3,
-      "bumps": 1,
-      "treats": 35,
-      "score": 117,
+      "momentsOffered": 24,
+      "momentsCleared": 14,
+      "clearedPct": 58.33,
+      "bumps": 10,
+      "treats": 116,
+      "score": 210,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 13,
-      "falseJumps": 0,
-      "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 11,
-      "falseDuckSecs": 0,
-      "falseArmsUp": 0,
-      "runSecs": 70.4,
-      "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
-     },
-     {
-      "who": "child",
-      "idx": 1,
-      "slot": 1,
-      "momentsOffered": 27,
-      "momentsCleared": 21,
-      "clearedPct": 77.78,
-      "bumps": 6,
-      "treats": 30,
-      "score": 106,
-      "falseLeans": 0,
-      "falseLeanSecs": 0,
-      "hopsMade": 12,
+      "hopsMade": 14,
       "jumpsSeen": 11,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 9,
-      "falseDuckSecs": 4.4,
+      "jumpsWhileRunning": 7,
+      "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 47.7,
+      "runSecs": 53.23,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      }
     ],
-    "teamScore": 223,
+    "teamScore": 210,
     "tally": [
-     117,
-     106
+     210
     ],
     "missedAt": [
      [
-      1,
-      34.3,
+      0,
+      33.9,
+      "ball"
+     ],
+     [
+      0,
+      42.9,
+      "ball"
+     ],
+     [
+      0,
+      47.23,
+      "ball"
+     ],
+     [
+      0,
+      55.53,
+      "bridge"
+     ],
+     [
+      0,
+      92.03,
+      "tower"
+     ],
+     [
+      0,
+      95.83,
       "fallen"
      ],
      [
       0,
-      38.3,
-      "fallen"
-     ],
-     [
-      1,
-      38.3,
-      "fallen"
-     ],
-     [
-      1,
-      42.73,
+      103.5,
       "tower"
      ],
      [
-      1,
-      71.63,
-      "mobile"
+      0,
+      127.6,
+      "sock"
      ],
      [
-      1,
-      73.73,
+      0,
+      153,
       "gap"
      ],
      [
-      1,
-      108.97,
-      "ball"
+      0,
+      156.67,
+      "mobile"
      ]
     ]
    },
@@ -1310,44 +505,40 @@
   },
   {
    "game": "tiny-dash",
-   "lineup": "2m",
+   "lineup": "1c",
    "seed": 3,
    "mode": "assist",
    "cap": 4,
-   "roundSecs": 120.03,
+   "roundSecs": 180.03,
    "outroSecs": 0,
    "ended": "over",
-   "nominalSecs": 120,
-   "value": 222,
+   "nominalSecs": 180,
+   "value": 223,
    "tally": [
     {
      "label": "Player 1",
-     "value": 117
-    },
-    {
-     "label": "Player 2",
-     "value": 105
+     "value": 223
     }
    ],
    "winner": null,
-   "summary": "You cleared 45 of 54 moments together!",
+   "summary": "You cleared 15 of 24 moments together!",
    "players": [
     {
-     "who": "adult",
+     "who": "child",
      "idx": 0,
-     "startX": 0.34,
-     "heightPic": 0.73,
+     "startX": 0.49,
+     "heightPic": 0.46,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 117,
-     "perMin": 58.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.97,
+     "score": 223,
+     "perMin": 74.32,
+     "firstPoint": 6.83,
+     "longestNoPoints": 8,
+     "onShare": 0.85,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.02,
-     "longestOffTarget": 1.43,
+     "lapseShare": 0.14,
+     "longestOffTarget": 2.97,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
@@ -1356,71 +547,40 @@
      "jumpsDetected": 12,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.22,
-     "bentShare": 0.08,
-     "hops": 12,
-     "handPathM": 113.77,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0
-    },
-    {
-     "who": "child",
-     "idx": 1,
-     "startX": 0.62,
-     "heightPic": 0.46,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.6,
-     "score": 105,
-     "perMin": 52.49,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.86,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.12,
-     "longestOffTarget": 2.57,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 11,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.17,
-     "bentShare": 0.07,
+     "armsUpShare": 0.03,
+     "bentShare": 0.04,
      "hops": 14,
-     "handPathM": 138.22,
+     "handPathM": 154.72,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.1
+     "tooCloseShare": 0.15
     }
    ],
-   "childMeanPerMin": 52.49,
-   "adultMeanPerMin": 58.48,
-   "childMeanScore": 105,
-   "adultMeanScore": 117,
+   "childMeanPerMin": 74.32,
+   "adultMeanPerMin": null,
+   "childMeanScore": 223,
+   "adultMeanScore": null,
    "topTied": false,
-   "spread": 12,
+   "spread": 0,
    "issues": {
     "nonFinite": null,
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
+    "longestSecondsNoScoreAnywhere": 8,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
    },
    "orbs": {
-    "samples": 1200,
-    "orbFrames": 4800,
-    "underHud": 278,
-    "maxOrbs": 4,
-    "minGapPx": 250.58,
+    "samples": 1800,
+    "orbFrames": 3600,
+    "underHud": 198,
+    "maxOrbs": 2,
+    "minGapPx": null,
     "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 38,
+    "burstsMax": 59,
     "underHudShare": 0.06,
     "tooCloseShare": 0
    },
@@ -1434,53 +594,660 @@
      ],
      [
       "rug",
-      6.03
+      25
      ],
      [
       "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
+      50.03
      ],
      [
       "train",
-      79.03
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
      ],
      [
       "dash",
-      97.03
+      164.03
      ],
      [
       "finish",
-      110.03
+      172.03
      ]
     ],
-    "momentsOffered": 54,
-    "momentsCleared": 45,
-    "momentsClearedPct": 83.33,
+    "momentsOffered": 24,
+    "momentsCleared": 15,
+    "momentsClearedPct": 62.5,
     "byZone": {
+     "start": {
+      "offered": 1,
+      "cleared": 0,
+      "pct": 0
+     },
      "rug": {
+      "offered": 5,
+      "cleared": 2,
+      "pct": 40
+     },
+     "bridge": {
+      "offered": 1,
+      "cleared": 1,
+      "pct": 100
+     },
+     "city": {
+      "offered": 6,
+      "cleared": 3,
+      "pct": 50
+     },
+     "bed": {
+      "offered": 6,
+      "cleared": 6,
+      "pct": 100
+     },
+     "shelf": {
+      "offered": 3,
+      "cleared": 2,
+      "pct": 66.67
+     },
+     "dash": {
+      "offered": 2,
+      "cleared": 1,
+      "pct": 50
+     }
+    },
+    "perPerson": [
+     {
+      "who": "child",
+      "idx": 0,
+      "slot": 0,
+      "momentsOffered": 24,
+      "momentsCleared": 15,
+      "clearedPct": 62.5,
+      "bumps": 9,
+      "treats": 125,
+      "score": 223,
+      "falseLeans": 0,
+      "falseLeanSecs": 0,
+      "hopsMade": 14,
+      "jumpsSeen": 12,
+      "falseJumps": 0,
+      "falseJumpsWhileRunning": 0,
+      "jumpsWhileRunning": 9,
+      "falseDuckSecs": 0,
+      "falseArmsUp": 0,
+      "runSecs": 70.47,
+      "falseLeansPer3min": 0,
+      "falseJumpsPer3min": 0
+     }
+    ],
+    "teamScore": 223,
+    "tally": [
+     223
+    ],
+    "missedAt": [
+     [
+      0,
+      24.17,
+      "ball"
+     ],
+     [
+      0,
+      33.8,
+      "ball"
+     ],
+     [
+      0,
+      38.4,
+      "crayon"
+     ],
+     [
+      0,
+      42.9,
+      "ball"
+     ],
+     [
+      0,
+      88.03,
+      "tower"
+     ],
+     [
+      0,
+      100.03,
+      "tower"
+     ],
+     [
+      0,
+      103.5,
+      "tower"
+     ],
+     [
+      0,
+      156.67,
+      "mobile"
+     ],
+     [
+      0,
+      167.43,
+      "ball"
+     ]
+    ]
+   },
+   "jitter": 0.0018
+  },
+  {
+   "game": "tiny-dash",
+   "lineup": "2m",
+   "seed": 1,
+   "mode": "assist",
+   "cap": 4,
+   "roundSecs": 180.03,
+   "outroSecs": 0,
+   "ended": "over",
+   "nominalSecs": 180,
+   "value": 453,
+   "tally": [
+    {
+     "label": "Player 1",
+     "value": 240
+    },
+    {
+     "label": "Player 2",
+     "value": 213
+    }
+   ],
+   "winner": null,
+   "summary": "You cleared 37 of 48 moments together!",
+   "players": [
+    {
+     "who": "adult",
+     "idx": 0,
+     "startX": 0.37,
+     "heightPic": 0.74,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 240,
+     "perMin": 79.99,
+     "firstPoint": 6.77,
+     "longestNoPoints": 10,
+     "onShare": 0.98,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.01,
+     "longestOffTarget": 0.87,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 15,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.03,
+     "bentShare": 0.04,
+     "hops": 15,
+     "handPathM": 105.59,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0
+    },
+    {
+     "who": "child",
+     "idx": 1,
+     "startX": 0.64,
+     "heightPic": 0.42,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.58,
+     "score": 213,
+     "perMin": 70.99,
+     "firstPoint": 6.9,
+     "longestNoPoints": 13,
+     "onShare": 0.88,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.11,
+     "longestOffTarget": 2.97,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 10,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.03,
+     "bentShare": 0.04,
+     "hops": 14,
+     "handPathM": 152.38,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.19
+    }
+   ],
+   "childMeanPerMin": 70.99,
+   "adultMeanPerMin": 79.99,
+   "childMeanScore": 213,
+   "adultMeanScore": 240,
+   "topTied": false,
+   "spread": 27,
+   "issues": {
+    "nonFinite": null,
+    "scoreWentDown": 0,
+    "scoreWhileAbsent": 0,
+    "scoreWhileAbsentWhy": [],
+    "longestSecondsNoScoreAnywhere": 8,
+    "roundEndedEarly": null,
+    "neverEnded": false,
+    "anyoneNeverJoined": false
+   },
+   "orbs": {
+    "samples": 1800,
+    "orbFrames": 7200,
+    "underHud": 173,
+    "maxOrbs": 4,
+    "minGapPx": 80.35,
+    "tooClose": 0,
+    "colourClash": 0,
+    "burstsAtOver": 0,
+    "burstsMax": 116,
+    "underHudShare": 0.02,
+    "tooCloseShare": 0
+   },
+   "watchers": [],
+   "game_": {
+    "completed": true,
+    "zonesEntered": [
+     [
+      "start",
+      0
+     ],
+     [
+      "rug",
+      25
+     ],
+     [
+      "bridge",
+      50.03
+     ],
+     [
+      "train",
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
+     ],
+     [
+      "dash",
+      164.03
+     ],
+     [
+      "finish",
+      172.03
+     ]
+    ],
+    "momentsOffered": 48,
+    "momentsCleared": 37,
+    "momentsClearedPct": 77.08,
+    "byZone": {
+     "start": {
+      "offered": 2,
+      "cleared": 1,
+      "pct": 50
+     },
+     "rug": {
+      "offered": 10,
+      "cleared": 8,
+      "pct": 80
+     },
+     "bridge": {
+      "offered": 2,
+      "cleared": 1,
+      "pct": 50
+     },
+     "city": {
       "offered": 12,
       "cleared": 9,
       "pct": 75
+     },
+     "bed": {
+      "offered": 12,
+      "cleared": 11,
+      "pct": 91.67
+     },
+     "shelf": {
+      "offered": 6,
+      "cleared": 5,
+      "pct": 83.33
+     },
+     "dash": {
+      "offered": 4,
+      "cleared": 2,
+      "pct": 50
+     }
+    },
+    "perPerson": [
+     {
+      "who": "adult",
+      "idx": 0,
+      "slot": 0,
+      "momentsOffered": 24,
+      "momentsCleared": 23,
+      "clearedPct": 95.83,
+      "bumps": 1,
+      "treats": 134,
+      "score": 240,
+      "falseLeans": 0,
+      "falseLeanSecs": 0,
+      "hopsMade": 15,
+      "jumpsSeen": 15,
+      "falseJumps": 0,
+      "falseJumpsWhileRunning": 0,
+      "jumpsWhileRunning": 15,
+      "falseDuckSecs": 0,
+      "falseArmsUp": 0,
+      "runSecs": 109.87,
+      "falseLeansPer3min": 0,
+      "falseJumpsPer3min": 0
+     },
+     {
+      "who": "child",
+      "idx": 1,
+      "slot": 1,
+      "momentsOffered": 24,
+      "momentsCleared": 14,
+      "clearedPct": 58.33,
+      "bumps": 10,
+      "treats": 116,
+      "score": 213,
+      "falseLeans": 0,
+      "falseLeanSecs": 0,
+      "hopsMade": 14,
+      "jumpsSeen": 10,
+      "falseJumps": 0,
+      "falseJumpsWhileRunning": 0,
+      "jumpsWhileRunning": 5,
+      "falseDuckSecs": 1.87,
+      "falseArmsUp": 0,
+      "runSecs": 48.53,
+      "falseLeansPer3min": 0,
+      "falseJumpsPer3min": 0
+     }
+    ],
+    "teamScore": 453,
+    "tally": [
+     240,
+     213
+    ],
+    "missedAt": [
+     [
+      1,
+      24.33,
+      "ball"
+     ],
+     [
+      1,
+      34.07,
+      "ball"
+     ],
+     [
+      1,
+      43.07,
+      "ball"
+     ],
+     [
+      0,
+      55.53,
+      "bridge"
+     ],
+     [
+      1,
+      83.93,
+      "fallen"
+     ],
+     [
+      1,
+      95.93,
+      "fallen"
+     ],
+     [
+      1,
+      103.57,
+      "tower"
+     ],
+     [
+      1,
+      111.83,
+      "sock"
+     ],
+     [
+      1,
+      158.83,
+      "gap"
+     ],
+     [
+      1,
+      167.33,
+      "ball"
+     ],
+     [
+      1,
+      170.67,
+      "ball"
+     ]
+    ]
+   },
+   "jitter": 0.0018
+  },
+  {
+   "game": "tiny-dash",
+   "lineup": "2m",
+   "seed": 2,
+   "mode": "assist",
+   "cap": 4,
+   "roundSecs": 180.03,
+   "outroSecs": 0,
+   "ended": "over",
+   "nominalSecs": 180,
+   "value": 464,
+   "tally": [
+    {
+     "label": "Player 1",
+     "value": 239
+    },
+    {
+     "label": "Player 2",
+     "value": 225
+    }
+   ],
+   "winner": null,
+   "summary": "You cleared 44 of 48 moments together!",
+   "players": [
+    {
+     "who": "adult",
+     "idx": 0,
+     "startX": 0.34,
+     "heightPic": 0.75,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 239,
+     "perMin": 79.65,
+     "firstPoint": 6.73,
+     "longestNoPoints": 8,
+     "onShare": 0.98,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.02,
+     "longestOffTarget": 1.1,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 14,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 14,
+     "handPathM": 108.15,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0
+    },
+    {
+     "who": "child",
+     "idx": 1,
+     "startX": 0.64,
+     "heightPic": 0.43,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.56,
+     "score": 225,
+     "perMin": 74.99,
+     "firstPoint": 6.87,
+     "longestNoPoints": 8,
+     "onShare": 0.87,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.12,
+     "longestOffTarget": 2.77,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 14,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 15,
+     "handPathM": 154.12,
+     "handsOrHeadOffPictureShare": 0.04,
+     "tooCloseShare": 0.11
+    }
+   ],
+   "childMeanPerMin": 74.99,
+   "adultMeanPerMin": 79.65,
+   "childMeanScore": 225,
+   "adultMeanScore": 239,
+   "topTied": false,
+   "spread": 14,
+   "issues": {
+    "nonFinite": null,
+    "scoreWentDown": 0,
+    "scoreWhileAbsent": 0,
+    "scoreWhileAbsentWhy": [],
+    "longestSecondsNoScoreAnywhere": 8,
+    "roundEndedEarly": null,
+    "neverEnded": false,
+    "anyoneNeverJoined": false
+   },
+   "orbs": {
+    "samples": 1800,
+    "orbFrames": 7200,
+    "underHud": 347,
+    "maxOrbs": 4,
+    "minGapPx": 421.74,
+    "tooClose": 0,
+    "colourClash": 0,
+    "burstsAtOver": 0,
+    "burstsMax": 110,
+    "underHudShare": 0.05,
+    "tooCloseShare": 0
+   },
+   "watchers": [],
+   "game_": {
+    "completed": true,
+    "zonesEntered": [
+     [
+      "start",
+      0
+     ],
+     [
+      "rug",
+      25
+     ],
+     [
+      "bridge",
+      50.03
+     ],
+     [
+      "train",
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
+     ],
+     [
+      "dash",
+      164.03
+     ],
+     [
+      "finish",
+      172.03
+     ]
+    ],
+    "momentsOffered": 48,
+    "momentsCleared": 44,
+    "momentsClearedPct": 91.67,
+    "byZone": {
+     "start": {
+      "offered": 2,
+      "cleared": 0,
+      "pct": 0
+     },
+     "rug": {
+      "offered": 10,
+      "cleared": 10,
+      "pct": 100
      },
      "bridge": {
       "offered": 2,
@@ -1489,28 +1256,23 @@
      },
      "city": {
       "offered": 12,
-      "cleared": 11,
-      "pct": 91.67
+      "cleared": 12,
+      "pct": 100
      },
      "bed": {
-      "offered": 10,
-      "cleared": 7,
-      "pct": 70
+      "offered": 12,
+      "cleared": 10,
+      "pct": 83.33
      },
      "shelf": {
-      "offered": 10,
-      "cleared": 9,
-      "pct": 90
-     },
-     "train": {
-      "offered": 4,
-      "cleared": 4,
+      "offered": 6,
+      "cleared": 6,
       "pct": 100
      },
      "dash": {
       "offered": 4,
-      "cleared": 3,
-      "pct": 75
+      "cleared": 4,
+      "pct": 100
      }
     },
     "perPerson": [
@@ -1518,22 +1280,22 @@
       "who": "adult",
       "idx": 0,
       "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 25,
-      "clearedPct": 92.59,
+      "momentsOffered": 24,
+      "momentsCleared": 22,
+      "clearedPct": 91.67,
       "bumps": 2,
-      "treats": 36,
-      "score": 117,
+      "treats": 134,
+      "score": 239,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 12,
-      "jumpsSeen": 12,
+      "hopsMade": 14,
+      "jumpsSeen": 14,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 11,
+      "jumpsWhileRunning": 13,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 70.37,
+      "runSecs": 106.97,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      },
@@ -1541,75 +1303,383 @@
       "who": "child",
       "idx": 1,
       "slot": 1,
-      "momentsOffered": 27,
-      "momentsCleared": 20,
-      "clearedPct": 74.07,
-      "bumps": 7,
-      "treats": 29,
-      "score": 105,
+      "momentsOffered": 24,
+      "momentsCleared": 22,
+      "clearedPct": 91.67,
+      "bumps": 2,
+      "treats": 123,
+      "score": 225,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 14,
-      "jumpsSeen": 12,
+      "hopsMade": 15,
+      "jumpsSeen": 14,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 6,
+      "jumpsWhileRunning": 7,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 40.07,
+      "runSecs": 66.23,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      }
     ],
-    "teamScore": 222,
+    "teamScore": 464,
     "tally": [
-     117,
-     105
+     239,
+     225
     ],
     "missedAt": [
      [
-      1,
-      15.7,
-      "paint"
-     ],
-     [
-      1,
-      19.6,
+      0,
+      24.23,
       "ball"
      ],
      [
       1,
-      23.13,
+      24.33,
+      "ball"
+     ],
+     [
+      0,
+      111.93,
+      "sock"
+     ],
+     [
+      1,
+      111.93,
+      "sock"
+     ]
+    ]
+   },
+   "jitter": 0.0018
+  },
+  {
+   "game": "tiny-dash",
+   "lineup": "2m",
+   "seed": 3,
+   "mode": "assist",
+   "cap": 4,
+   "roundSecs": 180.03,
+   "outroSecs": 0,
+   "ended": "over",
+   "nominalSecs": 180,
+   "value": 433,
+   "tally": [
+    {
+     "label": "Player 1",
+     "value": 196
+    },
+    {
+     "label": "Player 2",
+     "value": 237
+    }
+   ],
+   "winner": null,
+   "summary": "You cleared 34 of 48 moments together!",
+   "players": [
+    {
+     "who": "adult",
+     "idx": 0,
+     "startX": 0.34,
+     "heightPic": 0.73,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 196,
+     "perMin": 65.32,
+     "firstPoint": 6.8,
+     "longestNoPoints": 11.07,
+     "onShare": 0.97,
+     "idleShare": 0.02,
+     "waitShare": 0,
+     "lapseShare": 0.01,
+     "longestOffTarget": 1.07,
+     "presentShare": 0.99,
+     "timesLost": 3,
+     "slotChanges": 0,
+     "forcedIn": 3,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 12,
+     "falseJumps": 2,
+     "falseJumpsPer3min": 2,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 15,
+     "handPathM": 106.77,
+     "handsOrHeadOffPictureShare": 0.12,
+     "tooCloseShare": 0
+    },
+    {
+     "who": "child",
+     "idx": 1,
+     "startX": 0.62,
+     "heightPic": 0.46,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.86,
+     "score": 237,
+     "perMin": 78.99,
+     "firstPoint": 6.97,
+     "longestNoPoints": 8,
+     "onShare": 0.86,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.13,
+     "longestOffTarget": 2.77,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 13,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.02,
+     "bentShare": 0.03,
+     "hops": 13,
+     "handPathM": 147.08,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.09
+    }
+   ],
+   "childMeanPerMin": 78.99,
+   "adultMeanPerMin": 65.32,
+   "childMeanScore": 237,
+   "adultMeanScore": 196,
+   "topTied": false,
+   "spread": 41,
+   "issues": {
+    "nonFinite": null,
+    "scoreWentDown": 0,
+    "scoreWhileAbsent": 0,
+    "scoreWhileAbsentWhy": [],
+    "longestSecondsNoScoreAnywhere": 8,
+    "roundEndedEarly": null,
+    "neverEnded": false,
+    "anyoneNeverJoined": false
+   },
+   "orbs": {
+    "samples": 1800,
+    "orbFrames": 7170,
+    "underHud": 61,
+    "maxOrbs": 4,
+    "minGapPx": 48.39,
+    "tooClose": 0,
+    "colourClash": 0,
+    "burstsAtOver": 0,
+    "burstsMax": 110,
+    "underHudShare": 0.01,
+    "tooCloseShare": 0
+   },
+   "watchers": [],
+   "game_": {
+    "completed": true,
+    "zonesEntered": [
+     [
+      "start",
+      0
+     ],
+     [
+      "rug",
+      25
+     ],
+     [
+      "bridge",
+      50.03
+     ],
+     [
+      "train",
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
+     ],
+     [
+      "dash",
+      164.03
+     ],
+     [
+      "finish",
+      172.03
+     ]
+    ],
+    "momentsOffered": 48,
+    "momentsCleared": 34,
+    "momentsClearedPct": 70.83,
+    "byZone": {
+     "start": {
+      "offered": 2,
+      "cleared": 1,
+      "pct": 50
+     },
+     "rug": {
+      "offered": 10,
+      "cleared": 9,
+      "pct": 90
+     },
+     "bridge": {
+      "offered": 2,
+      "cleared": 2,
+      "pct": 100
+     },
+     "city": {
+      "offered": 12,
+      "cleared": 6,
+      "pct": 50
+     },
+     "bed": {
+      "offered": 12,
+      "cleared": 10,
+      "pct": 83.33
+     },
+     "shelf": {
+      "offered": 6,
+      "cleared": 4,
+      "pct": 66.67
+     },
+     "dash": {
+      "offered": 4,
+      "cleared": 2,
+      "pct": 50
+     }
+    },
+    "perPerson": [
+     {
+      "who": "adult",
+      "idx": 0,
+      "slot": 0,
+      "momentsOffered": 24,
+      "momentsCleared": 14,
+      "clearedPct": 58.33,
+      "bumps": 10,
+      "treats": 105,
+      "score": 196,
+      "falseLeans": 0,
+      "falseLeanSecs": 0,
+      "hopsMade": 15,
+      "jumpsSeen": 12,
+      "falseJumps": 1,
+      "falseJumpsWhileRunning": 0,
+      "jumpsWhileRunning": 4,
+      "falseDuckSecs": 0,
+      "falseArmsUp": 0,
+      "runSecs": 34.57,
+      "falseLeansPer3min": 0,
+      "falseJumpsPer3min": 1
+     },
+     {
+      "who": "child",
+      "idx": 1,
+      "slot": 1,
+      "momentsOffered": 24,
+      "momentsCleared": 20,
+      "clearedPct": 83.33,
+      "bumps": 4,
+      "treats": 134,
+      "score": 237,
+      "falseLeans": 0,
+      "falseLeanSecs": 0,
+      "hopsMade": 13,
+      "jumpsSeen": 13,
+      "falseJumps": 0,
+      "falseJumpsWhileRunning": 0,
+      "jumpsWhileRunning": 10,
+      "falseDuckSecs": 0,
+      "falseArmsUp": 0,
+      "runSecs": 90.3,
+      "falseLeansPer3min": 0,
+      "falseJumpsPer3min": 0
+     }
+    ],
+    "teamScore": 433,
+    "tally": [
+     196,
+     237
+    ],
+    "missedAt": [
+     [
+      0,
+      24.2,
+      "ball"
+     ],
+     [
+      1,
+      28.5,
       "crayon"
      ],
      [
       0,
-      40,
+      88.03,
+      "tower"
+     ],
+     [
+      0,
+      92.03,
       "tower"
      ],
      [
       1,
-      49.33,
+      92.1,
+      "tower"
+     ],
+     [
+      1,
+      95.93,
+      "fallen"
+     ],
+     [
+      0,
+      100.03,
+      "tower"
+     ],
+     [
+      0,
+      103.5,
+      "tower"
+     ],
+     [
+      1,
+      108.23,
+      "fringe"
+     ],
+     [
+      0,
+      112.43,
       "sock"
      ],
      [
       0,
-      53.73,
-      "sock"
-     ],
-     [
-      1,
-      55.07,
-      "fringe"
-     ],
-     [
-      1,
-      64.83,
+      153.43,
       "gap"
      ],
      [
-      1,
-      100.67,
+      0,
+      158.83,
+      "gap"
+     ],
+     [
+      0,
+      167.43,
+      "ball"
+     ],
+     [
+      0,
+      170.6,
       "ball"
      ]
     ]
@@ -1622,31 +1692,31 @@
    "seed": 1,
    "mode": "assist",
    "cap": 4,
-   "roundSecs": 120.03,
+   "roundSecs": 180.03,
    "outroSecs": 0,
    "ended": "over",
-   "nominalSecs": 120,
-   "value": 457,
+   "nominalSecs": 180,
+   "value": 932,
    "tally": [
     {
      "label": "Player 1",
-     "value": 117
+     "value": 232
     },
     {
      "label": "Player 2",
-     "value": 111
+     "value": 233
     },
     {
      "label": "Player 3",
-     "value": 111
+     "value": 232
     },
     {
      "label": "Player 4",
-     "value": 118
+     "value": 235
     }
    ],
    "winner": null,
-   "summary": "You cleared 95 of 108 moments together!",
+   "summary": "You cleared 70 of 96 moments together!",
    "players": [
     {
      "who": "adult",
@@ -1654,28 +1724,28 @@
      "startX": 0.26,
      "heightPic": 0.74,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.99,
-     "score": 117,
-     "perMin": 58.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
+     "sizeRatioToBiggest": 1,
+     "score": 232,
+     "perMin": 77.32,
+     "firstPoint": 6.77,
+     "longestNoPoints": 8,
      "onShare": 0.97,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.01,
-     "longestOffTarget": 1.07,
+     "lapseShare": 0.02,
+     "longestOffTarget": 1.4,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 13,
+     "jumpsDetected": 14,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.21,
-     "bentShare": 0.08,
-     "hops": 13,
-     "handPathM": 111.55,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 14,
+     "handPathM": 106.87,
      "handsOrHeadOffPictureShare": 0.01,
      "tooCloseShare": 0
     },
@@ -1685,30 +1755,30 @@
      "startX": 0.37,
      "heightPic": 0.42,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.83,
-     "score": 111,
-     "perMin": 55.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.86,
+     "sizeRatioToBiggest": 0.56,
+     "score": 233,
+     "perMin": 77.65,
+     "firstPoint": 6.9,
+     "longestNoPoints": 8,
+     "onShare": 0.87,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.12,
-     "longestOffTarget": 2.87,
+     "lapseShare": 0.13,
+     "longestOffTarget": 2.9,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
      "jumpsDetected": 10,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.14,
-     "bentShare": 0.07,
+     "falseJumps": 1,
+     "falseJumpsPer3min": 1,
+     "armsUpShare": 0.02,
+     "bentShare": 0.03,
      "hops": 12,
-     "handPathM": 129.39,
+     "handPathM": 145.47,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.13
+     "tooCloseShare": 0.16
     },
     {
      "who": "child",
@@ -1716,30 +1786,30 @@
      "startX": 0.69,
      "heightPic": 0.41,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.56,
-     "score": 111,
-     "perMin": 55.48,
-     "firstPoint": 6.03,
+     "sizeRatioToBiggest": 0.57,
+     "score": 232,
+     "perMin": 77.32,
+     "firstPoint": 6.67,
      "longestNoPoints": 10,
-     "onShare": 0.87,
+     "onShare": 0.86,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.11,
-     "longestOffTarget": 2.8,
+     "lapseShare": 0.13,
+     "longestOffTarget": 2.9,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
      "jumpsDetected": 10,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.15,
-     "bentShare": 0.08,
+     "falseJumps": 2,
+     "falseJumpsPer3min": 2,
+     "armsUpShare": 0.02,
+     "bentShare": 0.03,
      "hops": 12,
-     "handPathM": 136.03,
+     "handPathM": 149.26,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.15
+     "tooCloseShare": 0.11
     },
     {
      "who": "adult",
@@ -1748,10 +1818,10 @@
      "heightPic": 0.75,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 118,
-     "perMin": 58.98,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
+     "score": 235,
+     "perMin": 78.32,
+     "firstPoint": 6.97,
+     "longestNoPoints": 8,
      "onShare": 0.97,
      "idleShare": 0.01,
      "waitShare": 0,
@@ -1762,45 +1832,45 @@
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 13,
+     "jumpsDetected": 12,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.21,
-     "bentShare": 0.08,
-     "hops": 13,
-     "handPathM": 112.77,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 12,
+     "handPathM": 104.82,
      "handsOrHeadOffPictureShare": 0.01,
      "tooCloseShare": 0
     }
    ],
-   "childMeanPerMin": 55.48,
-   "adultMeanPerMin": 58.73,
-   "childMeanScore": 111,
-   "adultMeanScore": 117.5,
+   "childMeanPerMin": 77.49,
+   "adultMeanPerMin": 77.82,
+   "childMeanScore": 232.5,
+   "adultMeanScore": 233.5,
    "topTied": false,
-   "spread": 7,
+   "spread": 3,
    "issues": {
     "nonFinite": null,
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
+    "longestSecondsNoScoreAnywhere": 8,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
    },
    "orbs": {
-    "samples": 1200,
-    "orbFrames": 9600,
-    "underHud": 631,
+    "samples": 1800,
+    "orbFrames": 14400,
+    "underHud": 369,
     "maxOrbs": 8,
-    "minGapPx": 2.63,
-    "tooClose": 70,
+    "minGapPx": 121.52,
+    "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 89,
-    "underHudShare": 0.07,
-    "tooCloseShare": 0.06
+    "burstsMax": 148,
+    "underHudShare": 0.03,
+    "tooCloseShare": 0
    },
    "watchers": [],
    "game_": {
@@ -1812,83 +1882,83 @@
      ],
      [
       "rug",
-      6.03
+      25
      ],
      [
       "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
+      50.03
      ],
      [
       "train",
-      79.03
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
      ],
      [
       "dash",
-      97.03
+      164.03
      ],
      [
       "finish",
-      110.03
+      172.03
      ]
     ],
-    "momentsOffered": 108,
-    "momentsCleared": 95,
-    "momentsClearedPct": 87.96,
+    "momentsOffered": 96,
+    "momentsCleared": 70,
+    "momentsClearedPct": 72.92,
     "byZone": {
+     "start": {
+      "offered": 4,
+      "cleared": 1,
+      "pct": 25
+     },
      "rug": {
+      "offered": 20,
+      "cleared": 15,
+      "pct": 75
+     },
+     "bridge": {
+      "offered": 4,
+      "cleared": 3,
+      "pct": 75
+     },
+     "city": {
       "offered": 24,
       "cleared": 19,
       "pct": 79.17
      },
-     "bridge": {
-      "offered": 4,
-      "cleared": 4,
-      "pct": 100
-     },
-     "city": {
-      "offered": 24,
-      "cleared": 22,
-      "pct": 91.67
-     },
      "bed": {
-      "offered": 20,
-      "cleared": 18,
-      "pct": 90
+      "offered": 24,
+      "cleared": 19,
+      "pct": 79.17
      },
      "shelf": {
-      "offered": 20,
-      "cleared": 18,
-      "pct": 90
-     },
-     "train": {
-      "offered": 7,
-      "cleared": 7,
-      "pct": 100
+      "offered": 12,
+      "cleared": 9,
+      "pct": 75
      },
      "dash": {
       "offered": 8,
-      "cleared": 7,
-      "pct": 87.5
+      "cleared": 4,
+      "pct": 50
      }
     },
     "perPerson": [
@@ -1896,22 +1966,22 @@
       "who": "adult",
       "idx": 0,
       "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 26,
-      "clearedPct": 96.3,
-      "bumps": 1,
-      "treats": 35,
-      "score": 117,
+      "momentsOffered": 24,
+      "momentsCleared": 21,
+      "clearedPct": 87.5,
+      "bumps": 3,
+      "treats": 131,
+      "score": 232,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 12,
+      "hopsMade": 14,
+      "jumpsSeen": 14,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 6,
+      "jumpsWhileRunning": 5,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 37.23,
+      "runSecs": 43.67,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      },
@@ -1919,138 +1989,208 @@
       "who": "child",
       "idx": 1,
       "slot": 1,
-      "momentsOffered": 27,
-      "momentsCleared": 21,
-      "clearedPct": 77.78,
-      "bumps": 6,
-      "treats": 33,
-      "score": 111,
+      "momentsOffered": 24,
+      "momentsCleared": 16,
+      "clearedPct": 66.67,
+      "bumps": 8,
+      "treats": 134,
+      "score": 233,
       "falseLeans": 0,
       "falseLeanSecs": 0,
       "hopsMade": 12,
       "jumpsSeen": 10,
-      "falseJumps": 0,
+      "falseJumps": 1,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 7,
-      "falseDuckSecs": 1.27,
+      "jumpsWhileRunning": 4,
+      "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 45.07,
+      "runSecs": 47.67,
       "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
+      "falseJumpsPer3min": 1
      },
      {
       "who": "child",
       "idx": 2,
       "slot": 2,
-      "momentsOffered": 27,
-      "momentsCleared": 22,
-      "clearedPct": 81.48,
-      "bumps": 4,
-      "treats": 34,
-      "score": 111,
+      "momentsOffered": 24,
+      "momentsCleared": 15,
+      "clearedPct": 62.5,
+      "bumps": 9,
+      "treats": 134,
+      "score": 232,
       "falseLeans": 0,
       "falseLeanSecs": 0,
       "hopsMade": 12,
       "jumpsSeen": 10,
-      "falseJumps": 0,
+      "falseJumps": 2,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 9,
+      "jumpsWhileRunning": 4,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 61.83,
+      "runSecs": 54.4,
       "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
+      "falseJumpsPer3min": 2
      },
      {
       "who": "adult",
       "idx": 3,
       "slot": 3,
-      "momentsOffered": 27,
-      "momentsCleared": 26,
-      "clearedPct": 96.3,
-      "bumps": 1,
-      "treats": 36,
-      "score": 118,
+      "momentsOffered": 24,
+      "momentsCleared": 18,
+      "clearedPct": 75,
+      "bumps": 6,
+      "treats": 134,
+      "score": 235,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 13,
+      "hopsMade": 12,
+      "jumpsSeen": 12,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 4,
+      "jumpsWhileRunning": 2,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 24.47,
+      "runSecs": 50.63,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      }
     ],
-    "teamScore": 457,
+    "teamScore": 932,
     "tally": [
-     117,
-     111,
-     111,
-     118
+     232,
+     233,
+     232,
+     235
     ],
     "missedAt": [
      [
-      1,
-      14.53,
-      "crayon"
-     ],
-     [
       2,
-      14.67,
-      "crayon"
-     ],
-     [
-      2,
-      19.4,
+      24.13,
       "ball"
      ],
      [
       1,
-      23.13,
+      24.33,
+      "ball"
+     ],
+     [
+      3,
+      24.37,
+      "ball"
+     ],
+     [
+      2,
+      33.8,
+      "ball"
+     ],
+     [
+      3,
+      38.57,
       "crayon"
      ],
      [
       2,
-      23.2,
-      "crayon"
+      42.8,
+      "ball"
+     ],
+     [
+      0,
+      42.9,
+      "ball"
      ],
      [
       3,
-      38.47,
+      43.1,
+      "ball"
+     ],
+     [
+      2,
+      55.53,
+      "bridge"
+     ],
+     [
+      3,
+      84.07,
       "fallen"
      ],
      [
       2,
-      39.97,
+      87.97,
+      "tower"
+     ],
+     [
+      0,
+      100.03,
       "tower"
      ],
      [
       1,
-      49.33,
-      "sock"
+      100.1,
+      "tower"
      ],
      [
       0,
-      53.73,
+      103.5,
+      "tower"
+     ],
+     [
+      1,
+      111.93,
+      "sock"
+     ],
+     [
+      2,
+      112.07,
       "sock"
      ],
      [
       1,
-      69.73,
+      119.93,
+      "sock"
+     ],
+     [
+      2,
+      120.07,
+      "sock"
+     ],
+     [
+      2,
+      127.73,
+      "sock"
+     ],
+     [
+      1,
+      156.67,
+      "mobile"
+     ],
+     [
+      1,
+      158.83,
+      "gap"
+     ],
+     [
+      2,
+      158.83,
       "gap"
      ],
      [
       1,
-      73.73,
-      "gap"
+      167.57,
+      "ball"
+     ],
+     [
+      3,
+      167.63,
+      "ball"
      ],
      [
       1,
-      108.97,
+      170.7,
+      "ball"
+     ],
+     [
+      3,
+      170.73,
       "ball"
      ]
     ]
@@ -2063,31 +2203,31 @@
    "seed": 2,
    "mode": "assist",
    "cap": 4,
-   "roundSecs": 120.03,
+   "roundSecs": 180.03,
    "outroSecs": 0,
    "ended": "over",
-   "nominalSecs": 120,
-   "value": 447,
+   "nominalSecs": 180,
+   "value": 941,
    "tally": [
     {
      "label": "Player 1",
-     "value": 115
+     "value": 236
     },
     {
      "label": "Player 2",
-     "value": 109
+     "value": 236
     },
     {
      "label": "Player 3",
-     "value": 106
+     "value": 235
     },
     {
      "label": "Player 4",
-     "value": 117
+     "value": 234
     }
    ],
    "winner": null,
-   "summary": "You cleared 87 of 108 moments together!",
+   "summary": "You cleared 77 of 96 moments together!",
    "players": [
     {
      "who": "adult",
@@ -2095,29 +2235,29 @@
      "startX": 0.23,
      "heightPic": 0.75,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 1,
-     "score": 115,
-     "perMin": 57.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.97,
+     "sizeRatioToBiggest": 0.96,
+     "score": 236,
+     "perMin": 78.65,
+     "firstPoint": 6.73,
+     "longestNoPoints": 8,
+     "onShare": 0.98,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.01,
-     "longestOffTarget": 0.87,
+     "lapseShare": 0.02,
+     "longestOffTarget": 1.17,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 13,
+     "jumpsDetected": 15,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.19,
-     "bentShare": 0.07,
-     "hops": 13,
-     "handPathM": 111.04,
-     "handsOrHeadOffPictureShare": 0.02,
+     "armsUpShare": 0.03,
+     "bentShare": 0.04,
+     "hops": 15,
+     "handPathM": 107.05,
+     "handsOrHeadOffPictureShare": 0.04,
      "tooCloseShare": 0
     },
     {
@@ -2126,78 +2266,16 @@
      "startX": 0.37,
      "heightPic": 0.43,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.59,
-     "score": 109,
-     "perMin": 54.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.89,
+     "sizeRatioToBiggest": 0.57,
+     "score": 236,
+     "perMin": 78.65,
+     "firstPoint": 6.87,
+     "longestNoPoints": 8,
+     "onShare": 0.88,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.1,
-     "longestOffTarget": 2.7,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 10,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.16,
-     "bentShare": 0.07,
-     "hops": 12,
-     "handPathM": 136.36,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.08
-    },
-    {
-     "who": "child",
-     "idx": 2,
-     "startX": 0.68,
-     "heightPic": 0.46,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.81,
-     "score": 106,
-     "perMin": 52.99,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.85,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.14,
-     "longestOffTarget": 2.87,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 10,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.13,
-     "bentShare": 0.05,
-     "hops": 11,
-     "handPathM": 124.63,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.1
-    },
-    {
-     "who": "adult",
-     "idx": 3,
-     "startX": 0.79,
-     "heightPic": 0.75,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 1,
-     "score": 117,
-     "perMin": 58.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.97,
-     "idleShare": 0.01,
-     "waitShare": 0,
-     "lapseShare": 0.02,
-     "longestOffTarget": 1.4,
+     "lapseShare": 0.11,
+     "longestOffTarget": 2.63,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
@@ -2206,41 +2284,103 @@
      "jumpsDetected": 13,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.21,
-     "bentShare": 0.08,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 15,
+     "handPathM": 145.16,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.1
+    },
+    {
+     "who": "child",
+     "idx": 2,
+     "startX": 0.68,
+     "heightPic": 0.46,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.59,
+     "score": 235,
+     "perMin": 78.32,
+     "firstPoint": 6.63,
+     "longestNoPoints": 8,
+     "onShare": 0.89,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.1,
+     "longestOffTarget": 2.43,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 12,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.02,
+     "bentShare": 0.03,
      "hops": 13,
-     "handPathM": 115.85,
+     "handPathM": 150.66,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.08
+    },
+    {
+     "who": "adult",
+     "idx": 3,
+     "startX": 0.79,
+     "heightPic": 0.75,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 234,
+     "perMin": 77.99,
+     "firstPoint": 6.93,
+     "longestNoPoints": 8,
+     "onShare": 0.97,
+     "idleShare": 0.01,
+     "waitShare": 0,
+     "lapseShare": 0.02,
+     "longestOffTarget": 1.5,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 15,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 15,
+     "handPathM": 106.04,
      "handsOrHeadOffPictureShare": 0.05,
      "tooCloseShare": 0
     }
    ],
-   "childMeanPerMin": 53.74,
-   "adultMeanPerMin": 57.98,
-   "childMeanScore": 107.5,
-   "adultMeanScore": 116,
-   "topTied": false,
-   "spread": 11,
+   "childMeanPerMin": 78.49,
+   "adultMeanPerMin": 78.32,
+   "childMeanScore": 235.5,
+   "adultMeanScore": 235,
+   "topTied": true,
+   "spread": 2,
    "issues": {
     "nonFinite": null,
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
+    "longestSecondsNoScoreAnywhere": 8,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
    },
    "orbs": {
-    "samples": 1200,
-    "orbFrames": 9600,
-    "underHud": 478,
+    "samples": 1800,
+    "orbFrames": 14400,
+    "underHud": 288,
     "maxOrbs": 8,
-    "minGapPx": 8.98,
-    "tooClose": 22,
+    "minGapPx": 5.72,
+    "tooClose": 44,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 76,
-    "underHudShare": 0.05,
+    "burstsMax": 148,
+    "underHudShare": 0.02,
     "tooCloseShare": 0.02
    },
    "watchers": [],
@@ -2253,53 +2393,58 @@
      ],
      [
       "rug",
-      6.03
+      25
      ],
      [
       "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
+      50.03
      ],
      [
       "train",
-      79.03
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
      ],
      [
       "dash",
-      97.03
+      164.03
      ],
      [
       "finish",
-      110.03
+      172.03
      ]
     ],
-    "momentsOffered": 108,
-    "momentsCleared": 87,
-    "momentsClearedPct": 80.56,
+    "momentsOffered": 96,
+    "momentsCleared": 77,
+    "momentsClearedPct": 80.21,
     "byZone": {
+     "start": {
+      "offered": 4,
+      "cleared": 0,
+      "pct": 0
+     },
      "rug": {
-      "offered": 24,
-      "cleared": 18,
-      "pct": 75
+      "offered": 20,
+      "cleared": 17,
+      "pct": 85
      },
      "bridge": {
       "offered": 4,
@@ -2308,28 +2453,23 @@
      },
      "city": {
       "offered": 24,
-      "cleared": 17,
-      "pct": 70.83
+      "cleared": 21,
+      "pct": 87.5
      },
      "bed": {
-      "offered": 20,
-      "cleared": 19,
-      "pct": 95
+      "offered": 24,
+      "cleared": 18,
+      "pct": 75
      },
      "shelf": {
-      "offered": 20,
-      "cleared": 16,
-      "pct": 80
-     },
-     "train": {
-      "offered": 6,
-      "cleared": 6,
+      "offered": 12,
+      "cleared": 12,
       "pct": 100
      },
      "dash": {
       "offered": 8,
-      "cleared": 7,
-      "pct": 87.5
+      "cleared": 5,
+      "pct": 62.5
      }
     },
     "perPerson": [
@@ -2337,22 +2477,22 @@
       "who": "adult",
       "idx": 0,
       "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 23,
-      "clearedPct": 85.19,
-      "bumps": 3,
-      "treats": 36,
-      "score": 115,
+      "momentsOffered": 24,
+      "momentsCleared": 19,
+      "clearedPct": 79.17,
+      "bumps": 5,
+      "treats": 134,
+      "score": 236,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 13,
+      "hopsMade": 15,
+      "jumpsSeen": 15,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 5,
+      "jumpsWhileRunning": 8,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 32.47,
+      "runSecs": 81.07,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      },
@@ -2360,22 +2500,22 @@
       "who": "child",
       "idx": 1,
       "slot": 1,
-      "momentsOffered": 27,
-      "momentsCleared": 20,
-      "clearedPct": 74.07,
-      "bumps": 7,
-      "treats": 33,
-      "score": 109,
+      "momentsOffered": 24,
+      "momentsCleared": 19,
+      "clearedPct": 79.17,
+      "bumps": 5,
+      "treats": 134,
+      "score": 236,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 12,
-      "jumpsSeen": 9,
+      "hopsMade": 15,
+      "jumpsSeen": 13,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 8,
-      "falseDuckSecs": 0,
+      "jumpsWhileRunning": 6,
+      "falseDuckSecs": 1.87,
       "falseArmsUp": 0,
-      "runSecs": 51.27,
+      "runSecs": 60.9,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      },
@@ -2383,22 +2523,22 @@
       "who": "child",
       "idx": 2,
       "slot": 2,
-      "momentsOffered": 27,
-      "momentsCleared": 19,
-      "clearedPct": 70.37,
-      "bumps": 7,
-      "treats": 33,
-      "score": 106,
+      "momentsOffered": 24,
+      "momentsCleared": 18,
+      "clearedPct": 75,
+      "bumps": 6,
+      "treats": 134,
+      "score": 235,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 11,
-      "jumpsSeen": 10,
+      "hopsMade": 13,
+      "jumpsSeen": 12,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 10,
+      "jumpsWhileRunning": 11,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 54.37,
+      "runSecs": 95.53,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      },
@@ -2406,127 +2546,127 @@
       "who": "adult",
       "idx": 3,
       "slot": 3,
-      "momentsOffered": 27,
-      "momentsCleared": 25,
-      "clearedPct": 92.59,
-      "bumps": 2,
-      "treats": 36,
-      "score": 117,
+      "momentsOffered": 24,
+      "momentsCleared": 21,
+      "clearedPct": 87.5,
+      "bumps": 3,
+      "treats": 132,
+      "score": 234,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 13,
+      "hopsMade": 15,
+      "jumpsSeen": 15,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 5,
+      "jumpsWhileRunning": 10,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 27.1,
+      "runSecs": 82.13,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      }
     ],
-    "teamScore": 447,
+    "teamScore": 941,
     "tally": [
-     115,
-     109,
-     106,
-     117
+     236,
+     236,
+     235,
+     234
     ],
     "missedAt": [
      [
-      1,
-      10.37,
-      "ball"
-     ],
-     [
-      1,
-      19.67,
+      2,
+      24.13,
       "ball"
      ],
      [
       0,
-      21.1,
-      "paint"
+      24.23,
+      "ball"
      ],
      [
       1,
-      23.13,
-      "crayon"
-     ],
-     [
-      2,
-      23.2,
-      "crayon"
+      24.33,
+      "ball"
      ],
      [
       3,
-      23.2,
-      "crayon"
-     ],
-     [
-      2,
-      35.97,
-      "tower"
-     ],
-     [
-      1,
-      36.1,
-      "tower"
+      24.37,
+      "ball"
      ],
      [
       0,
-      38.3,
-      "fallen"
-     ],
-     [
-      1,
-      38.3,
-      "fallen"
-     ],
-     [
-      2,
-      38.47,
-      "fallen"
-     ],
-     [
-      1,
-      42.73,
-      "tower"
+      38.4,
+      "crayon"
      ],
      [
       3,
-      42.73,
+      43.1,
+      "ball"
+     ],
+     [
+      2,
+      47.17,
+      "ball"
+     ],
+     [
+      2,
+      83.9,
+      "fallen"
+     ],
+     [
+      1,
+      92.03,
       "tower"
      ],
      [
       2,
-      47.63,
+      96.07,
+      "fallen"
+     ],
+     [
+      1,
+      111.93,
+      "sock"
+     ],
+     [
+      2,
+      112.07,
+      "sock"
+     ],
+     [
+      2,
+      116.23,
+      "slat"
+     ],
+     [
+      0,
+      124.23,
       "fringe"
      ],
      [
-      2,
-      67.23,
-      "mobile"
-     ],
-     [
       0,
-      71.63,
-      "mobile"
+      127.63,
+      "sock"
      ],
      [
       1,
-      73.73,
-      "gap"
+      127.63,
+      "sock"
      ],
      [
-      2,
-      73.73,
-      "gap"
+      1,
+      167.57,
+      "ball"
      ],
      [
-      2,
-      100.43,
+      0,
+      170.6,
+      "ball"
+     ],
+     [
+      3,
+      170.73,
       "ball"
      ]
     ]
@@ -2539,31 +2679,31 @@
    "seed": 3,
    "mode": "assist",
    "cap": 4,
-   "roundSecs": 120.03,
+   "roundSecs": 180.03,
    "outroSecs": 0,
    "ended": "over",
-   "nominalSecs": 120,
-   "value": 448,
+   "nominalSecs": 180,
+   "value": 905,
    "tally": [
     {
      "label": "Player 1",
-     "value": 118
+     "value": 222
     },
     {
      "label": "Player 2",
-     "value": 109
+     "value": 235
     },
     {
      "label": "Player 3",
-     "value": 104
+     "value": 226
     },
     {
      "label": "Player 4",
-     "value": 117
+     "value": 222
     }
    ],
    "winner": null,
-   "summary": "You cleared 90 of 108 moments together!",
+   "summary": "You cleared 76 of 96 moments together!",
    "players": [
     {
      "who": "adult",
@@ -2572,28 +2712,28 @@
      "heightPic": 0.73,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 118,
-     "perMin": 58.98,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.97,
+     "score": 222,
+     "perMin": 73.99,
+     "firstPoint": 6.77,
+     "longestNoPoints": 8,
+     "onShare": 0.98,
      "idleShare": 0.01,
      "waitShare": 0,
      "lapseShare": 0.02,
-     "longestOffTarget": 1.3,
+     "longestOffTarget": 1.13,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 13,
+     "jumpsDetected": 15,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.23,
-     "bentShare": 0.09,
-     "hops": 13,
-     "handPathM": 115.7,
-     "handsOrHeadOffPictureShare": 0.04,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 15,
+     "handPathM": 107.35,
+     "handsOrHeadOffPictureShare": 0.17,
      "tooCloseShare": 0
     },
     {
@@ -2602,30 +2742,30 @@
      "startX": 0.35,
      "heightPic": 0.46,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.6,
-     "score": 109,
-     "perMin": 54.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
+     "sizeRatioToBiggest": 0.62,
+     "score": 235,
+     "perMin": 78.32,
+     "firstPoint": 6.93,
+     "longestNoPoints": 8,
      "onShare": 0.87,
      "idleShare": 0.01,
      "waitShare": 0,
      "lapseShare": 0.12,
-     "longestOffTarget": 2.73,
+     "longestOffTarget": 2.97,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 9,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.16,
-     "bentShare": 0.05,
-     "hops": 11,
-     "handPathM": 142.48,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.11
+     "jumpsDetected": 14,
+     "falseJumps": 1,
+     "falseJumpsPer3min": 1,
+     "armsUpShare": 0.02,
+     "bentShare": 0.03,
+     "hops": 15,
+     "handPathM": 154.77,
+     "handsOrHeadOffPictureShare": 0.08,
+     "tooCloseShare": 0.21
     },
     {
      "who": "child",
@@ -2633,30 +2773,30 @@
      "startX": 0.64,
      "heightPic": 0.42,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.55,
-     "score": 104,
-     "perMin": 51.99,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.89,
+     "sizeRatioToBiggest": 0.57,
+     "score": 226,
+     "perMin": 75.32,
+     "firstPoint": 6.7,
+     "longestNoPoints": 8,
+     "onShare": 0.86,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.09,
-     "longestOffTarget": 2.57,
+     "lapseShare": 0.13,
+     "longestOffTarget": 2.87,
      "presentShare": 1,
      "timesLost": 0,
-     "slotChanges": 0,
+     "slotChanges": 2,
      "forcedIn": 0,
      "wouldBeDropped": 0,
      "jumpsDetected": 12,
-     "falseJumps": 6,
-     "falseJumpsPer3min": 9,
-     "armsUpShare": 0.13,
-     "bentShare": 0.07,
-     "hops": 13,
-     "handPathM": 133.08,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.02,
+     "bentShare": 0.04,
+     "hops": 15,
+     "handPathM": 155,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.19
+     "tooCloseShare": 0.16
     },
     {
      "who": "adult",
@@ -2664,60 +2804,60 @@
      "startX": 0.75,
      "heightPic": 0.73,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.98,
-     "score": 117,
-     "perMin": 58.48,
-     "firstPoint": 6.03,
-     "longestNoPoints": 10,
-     "onShare": 0.98,
+     "sizeRatioToBiggest": 0.97,
+     "score": 222,
+     "perMin": 73.99,
+     "firstPoint": 6.97,
+     "longestNoPoints": 9.23,
+     "onShare": 0.97,
      "idleShare": 0.01,
      "waitShare": 0,
-     "lapseShare": 0.01,
-     "longestOffTarget": 0.73,
+     "lapseShare": 0.02,
+     "longestOffTarget": 1.2,
      "presentShare": 1,
      "timesLost": 0,
-     "slotChanges": 0,
+     "slotChanges": 2,
      "forcedIn": 0,
      "wouldBeDropped": 0,
-     "jumpsDetected": 13,
+     "jumpsDetected": 15,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.21,
-     "bentShare": 0.08,
-     "hops": 13,
-     "handPathM": 109.7,
-     "handsOrHeadOffPictureShare": 0.07,
+     "armsUpShare": 0.03,
+     "bentShare": 0.05,
+     "hops": 15,
+     "handPathM": 102.19,
+     "handsOrHeadOffPictureShare": 0.15,
      "tooCloseShare": 0
     }
    ],
-   "childMeanPerMin": 53.24,
-   "adultMeanPerMin": 58.73,
-   "childMeanScore": 106.5,
-   "adultMeanScore": 117.5,
+   "childMeanPerMin": 76.82,
+   "adultMeanPerMin": 73.99,
+   "childMeanScore": 230.5,
+   "adultMeanScore": 222,
    "topTied": false,
-   "spread": 14,
+   "spread": 13,
    "issues": {
     "nonFinite": null,
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 10,
+    "longestSecondsNoScoreAnywhere": 8,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
    },
    "orbs": {
-    "samples": 1200,
-    "orbFrames": 9600,
-    "underHud": 529,
+    "samples": 1800,
+    "orbFrames": 14400,
+    "underHud": 2307,
     "maxOrbs": 8,
-    "minGapPx": 2.19,
-    "tooClose": 37,
+    "minGapPx": 5.65,
+    "tooClose": 2,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 76,
-    "underHudShare": 0.06,
-    "tooCloseShare": 0.03
+    "burstsMax": 148,
+    "underHudShare": 0.16,
+    "tooCloseShare": 0
    },
    "watchers": [],
    "game_": {
@@ -2729,52 +2869,57 @@
      ],
      [
       "rug",
-      6.03
+      25
      ],
      [
       "bridge",
-      24
-     ],
-     [
-      "city",
-      28
-     ],
-     [
-      "bed",
-      44
-     ],
-     [
-      "climb",
-      56.03
-     ],
-     [
-      "shelf",
-      61.03
-     ],
-     [
-      "slide",
-      75.03
+      50.03
      ],
      [
       "train",
-      79.03
+      60.03
+     ],
+     [
+      "city",
+      80.03
+     ],
+     [
+      "bed",
+      105.03
+     ],
+     [
+      "float",
+      130.03
+     ],
+     [
+      "shelf",
+      150.03
+     ],
+     [
+      "slide",
+      160.03
      ],
      [
       "dash",
-      97.03
+      164.03
      ],
      [
       "finish",
-      110.03
+      172.03
      ]
     ],
-    "momentsOffered": 108,
-    "momentsCleared": 90,
-    "momentsClearedPct": 83.33,
+    "momentsOffered": 96,
+    "momentsCleared": 76,
+    "momentsClearedPct": 79.17,
     "byZone": {
+     "start": {
+      "offered": 4,
+      "cleared": 4,
+      "pct": 100
+     },
      "rug": {
-      "offered": 24,
-      "cleared": 18,
+      "offered": 20,
+      "cleared": 15,
       "pct": 75
      },
      "bridge": {
@@ -2784,22 +2929,17 @@
      },
      "city": {
       "offered": 24,
-      "cleared": 19,
-      "pct": 79.17
+      "cleared": 12,
+      "pct": 50
      },
      "bed": {
-      "offered": 20,
-      "cleared": 15,
-      "pct": 75
+      "offered": 24,
+      "cleared": 23,
+      "pct": 95.83
      },
      "shelf": {
-      "offered": 20,
-      "cleared": 20,
-      "pct": 100
-     },
-     "train": {
-      "offered": 8,
-      "cleared": 8,
+      "offered": 12,
+      "cleared": 12,
       "pct": 100
      },
      "dash": {
@@ -2813,22 +2953,22 @@
       "who": "adult",
       "idx": 0,
       "slot": 0,
-      "momentsOffered": 27,
-      "momentsCleared": 26,
-      "clearedPct": 96.3,
-      "bumps": 1,
-      "treats": 36,
-      "score": 118,
+      "momentsOffered": 24,
+      "momentsCleared": 20,
+      "clearedPct": 83.33,
+      "bumps": 4,
+      "treats": 125,
+      "score": 222,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 13,
+      "hopsMade": 15,
+      "jumpsSeen": 15,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 4,
+      "jumpsWhileRunning": 3,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 22.93,
+      "runSecs": 23.9,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      },
@@ -2836,168 +2976,178 @@
       "who": "child",
       "idx": 1,
       "slot": 1,
-      "momentsOffered": 27,
-      "momentsCleared": 19,
-      "clearedPct": 70.37,
-      "bumps": 8,
-      "treats": 34,
-      "score": 109,
+      "momentsOffered": 24,
+      "momentsCleared": 18,
+      "clearedPct": 75,
+      "bumps": 6,
+      "treats": 134,
+      "score": 235,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 11,
-      "jumpsSeen": 9,
-      "falseJumps": 0,
+      "hopsMade": 15,
+      "jumpsSeen": 13,
+      "falseJumps": 1,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 7,
+      "jumpsWhileRunning": 8,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 60.1,
+      "runSecs": 57.83,
       "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 0
+      "falseJumpsPer3min": 1
      },
      {
       "who": "child",
       "idx": 2,
       "slot": 2,
-      "momentsOffered": 27,
-      "momentsCleared": 20,
-      "clearedPct": 74.07,
-      "bumps": 7,
-      "treats": 30,
-      "score": 104,
+      "momentsOffered": 24,
+      "momentsCleared": 18,
+      "clearedPct": 75,
+      "bumps": 6,
+      "treats": 128,
+      "score": 226,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 16,
-      "falseJumps": 2,
+      "hopsMade": 15,
+      "jumpsSeen": 12,
+      "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 8,
-      "falseDuckSecs": 0,
+      "jumpsWhileRunning": 6,
+      "falseDuckSecs": 4.47,
       "falseArmsUp": 0,
-      "runSecs": 33.93,
+      "runSecs": 36.17,
       "falseLeansPer3min": 0,
-      "falseJumpsPer3min": 3
+      "falseJumpsPer3min": 0
      },
      {
       "who": "adult",
       "idx": 3,
       "slot": 3,
-      "momentsOffered": 27,
-      "momentsCleared": 25,
-      "clearedPct": 92.59,
-      "bumps": 2,
-      "treats": 36,
-      "score": 117,
+      "momentsOffered": 24,
+      "momentsCleared": 20,
+      "clearedPct": 83.33,
+      "bumps": 4,
+      "treats": 125,
+      "score": 222,
       "falseLeans": 0,
       "falseLeanSecs": 0,
-      "hopsMade": 13,
-      "jumpsSeen": 13,
+      "hopsMade": 15,
+      "jumpsSeen": 15,
       "falseJumps": 0,
       "falseJumpsWhileRunning": 0,
-      "jumpsWhileRunning": 2,
+      "jumpsWhileRunning": 0,
       "falseDuckSecs": 0,
       "falseArmsUp": 0,
-      "runSecs": 21.67,
+      "runSecs": 3.97,
       "falseLeansPer3min": 0,
       "falseJumpsPer3min": 0
      }
     ],
-    "teamScore": 448,
+    "teamScore": 905,
     "tally": [
-     118,
-     109,
-     104,
-     117
+     222,
+     235,
+     226,
+     222
     ],
     "missedAt": [
      [
       2,
-      10.83,
-      "ball"
+      29.57,
+      "crayon"
      ],
      [
-      1,
-      19.67,
+      2,
+      33.8,
       "ball"
      ],
      [
       2,
-      21,
-      "paint"
+      38.57,
+      "crayon"
+     ],
+     [
+      1,
+      43.07,
+      "ball"
+     ],
+     [
+      1,
+      47.33,
+      "ball"
+     ],
+     [
+      1,
+      83.93,
+      "fallen"
+     ],
+     [
+      2,
+      87.97,
+      "tower"
+     ],
+     [
+      1,
+      88.1,
+      "tower"
+     ],
+     [
+      3,
+      88.13,
+      "tower"
      ],
      [
       0,
-      23.13,
-      "crayon"
-     ],
-     [
-      2,
-      23.2,
-      "crayon"
-     ],
-     [
-      3,
-      23.2,
-      "crayon"
-     ],
-     [
-      1,
-      34.3,
-      "fallen"
-     ],
-     [
-      1,
-      36.1,
-      "tower"
-     ],
-     [
-      1,
-      38.3,
-      "fallen"
-     ],
-     [
-      2,
-      42.63,
+      92.03,
       "tower"
      ],
      [
       3,
-      42.73,
+      92.13,
+      "tower"
+     ],
+     [
+      0,
+      100.03,
+      "tower"
+     ],
+     [
+      1,
+      100.1,
+      "tower"
+     ],
+     [
+      3,
+      100.13,
       "tower"
      ],
      [
       2,
-      49.47,
-      "sock"
+      103.47,
+      "tower"
+     ],
+     [
+      0,
+      103.5,
+      "tower"
+     ],
+     [
+      3,
+      103.6,
+      "tower"
      ],
      [
       1,
-      51.43,
+      116.23,
       "slat"
      ],
      [
-      1,
-      53.73,
-      "sock"
-     ],
-     [
       2,
-      53.87,
-      "sock"
-     ],
-     [
-      2,
-      55.07,
-      "fringe"
-     ],
-     [
-      1,
-      100.67,
+      170.5,
       "ball"
      ],
      [
-      1,
-      108.97,
+      0,
+      170.6,
       "ball"
      ]
     ]
