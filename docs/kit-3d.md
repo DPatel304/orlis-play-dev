@@ -16,8 +16,8 @@ The character must read as the same one in 2D and 3D, so the 3D one takes everyt
 
 - **Proportions**: the 2D body's numbers (`BODY` in `ui/avatar-art.js`), scaled so it is 1 runner height (RH) tall.
 - **Colours**: the four band colours (`DEFAULT_PLAYER_FAVS`), body by `fav.<name>`, legs and left arm in its shade.
-- **Face**: tall oval eyes with a shine, a smile or a grin, and soft cheeks. Everyone has the cheeks in 3D except a freckled or bespectacled face. (The 2D character only has them when it has the "cheeks" extra: this is the one place the 3D is softer.)
-- **Accessories**: plain, cap, beanie, bow, as in `GENERIC` in `ui/crew.js`. **The accessory colour is read from the look** (its `outfitColour`; a white one becomes `ui.go`, exactly as `avatar-art.js` does), never chosen in the 3D code. Change a look in `ui/look.js` or `ui/crew.js` and both kits change. `test/kit3d.test.mjs` checks it.
+- **Face**: tall oval eyes with a shine, and a smile or a grin. No cheeks (decision 0075), as in the 2D crew.
+- **Accessories**: none in Phase 1 (decision 0075): the four players are told apart by colour. The cap, beanie, bow and others stay buildable for the avatar maker in Phase 2. **The accessory colour is read from the look** (its `outfitColour`; a white one becomes `ui.go`, exactly as `avatar-art.js` does), never chosen in the 3D code. Change a look in `ui/look.js` or `ui/crew.js` and both kits change. `test/kit3d.test.mjs` checks it.
 - **Poses**: stand, run (the stomp, 3 steps a second, the same clock as 2D), jump, duck, lean, cheer.
 
 ```js

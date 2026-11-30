@@ -1,6 +1,6 @@
 /* The cube character in 3D, from behind AND from the front: the same little character as the 2D one (src/ui/avatar-art.js, decision 0042), built from rounded boxes and spheres in code, soft and cute, no outlines.
    Its proportions are the 2D body's (BODY in avatar-art.js, all as fractions of the head's size, scaled so the whole character is 1 RH tall, hat excluded): a cube head about 1.25 times the body's width, a short boxy
-   torso with no neck, straight block arms and legs, dark square feet. The face is the 2D face: tall oval eyes with a white shine, a smile or a grin, and soft cheeks. The four players are the four band colours
+   torso with no neck, straight block arms and legs, dark square feet. The face is the 2D face: tall oval eyes with a white shine, a smile or a grin (no cheeks: 0075). The four players are the four band colours
    (DEFAULT_PLAYER_FAVS in tracking/pose-shared.js) with a cap, a beanie or a bow (GENERIC in ui/crew.js), or nothing.
 
      const R = buildCharacter(LOOK, look)           look: { colour: 'sky', top: 'none' | 'cap' | 'beanie' | 'bow' (| 'crown' | 'flower' | 'ears'), face: { eyes, mouth }, extra }
@@ -84,8 +84,7 @@ function faceParts(p, look, w, h, d){
     p.add(shapes.torus(0.052 * U, 0.008 * U, 6, 16, Math.PI * 0.6), p.tint(col(ink)), { x: fx(mx), y: fy(my + 0.025 * S), z: z0 - 0.002, rz: -Math.PI / 2 - Math.PI * 0.3 });
     if (mouth === 'tongue') p.sp(0.018 * U, 'touch.bubblegum', { x: fx(mx - 0.008), y: fy(my - 0.02 * S), z: z0 - 0.006, sy: 1.2, sz: 0.3 });
   }
-  /* the soft cheeks (everyone but a freckled or bespectacled face has them, as in the owner's soft picture) */
-  if (extra !== 'freckles' && extra !== 'glasses') for (const s of [-1, 1]) p.sp(1, 'touch.bubblegum', { x: fx(s * hw * 0.3 + shift), y: fy(my + 0.015 * S + 0.0), z: z0 + 0.004, sx: 0.034 * U, sy: 0.021 * U, sz: 0.012 });
+  /* no cheeks: the 3D face is the 2D face, and the 2D crew has none (decision 0075) */
   void h; void w;
 }
 

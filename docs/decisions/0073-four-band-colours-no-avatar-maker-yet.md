@@ -1,5 +1,5 @@
 # 0073: Phase 1 players are four band colours (blue, green, yellow, pink), with no hair and no avatar maker until Phase 2
-Status: Accepted (2026-11-30)
+Status: Accepted in part (2026-11-30); the accessories are removed by 0075
 Date: 2026-11-30
 
 ## Context

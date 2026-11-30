@@ -38,7 +38,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - One base colour per object. Shade and highlight come by rule. Gradients only in big backgrounds. Chunky shapes. ([0041](0041-style-rules-one-colour-per-object.md))
 - 2D kit: a thin ink edge on characters and touchables only, never on scenery; the 3D kit has no outlines. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
 - Every player is the same cube character; no skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
-- Phase 1: four players in the four band colours (blue, green, yellow, pink), each a fixed crew look with a small accessory. No hair, no avatar maker until Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md))
+- Phase 1: four players in the four band colours (blue, green, yellow, pink), the plain cube character told apart by colour alone: no accessories, no hair, no cheeks. All customising waits for the avatar maker in Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md), [0075](0075-no-accessories-no-cheeks.md))
 
 ## Pacing and game length
 - A round is 3:00. The allowed range is 2:00 to 4:00, for a stated reason. Story adventures are a separate kind. ([0070](0070-three-minute-rounds-and-pacing.md))

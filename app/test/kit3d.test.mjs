@@ -24,10 +24,11 @@ test('the kit loads in Node with no WebGL and says so', () => {
   assert.deepEqual(kit.TIERS.map(t => [t.shadow > 0, t.pr]), [[true, 1], [true, 1], [false, 1], [false, 0.75], [false, 0.5]], 'shadows down, then off, then 0.75, 0.5');
 });
 
-test('the cube character builds from the front and from behind, for all four band colours and accessories, and every pose', () => {
+test('the cube character builds from the front and from behind, for all four band colours, the accessories kept for Phase 2, and every pose', () => {
   assert.deepEqual(GENERIC.map(g => g.colour), DEFAULT_PLAYER_FAVS, 'the four players are the four band colours');
-  assert.deepEqual(GENERIC.map(g => g.top), ['none', 'cap', 'beanie', 'bow']);
-  for (const look of GENERIC) for (const view of ['front', 'back']) for (const pose of [...POSES, 'stomp', 'hop', 'crouch', 'side']){
+  assert.deepEqual(GENERIC.map(g => g.top), ['none', 'none', 'none', 'none'], 'no accessories in Phase 1 (0075)');
+  const HATS = GENERIC.map((g, i) => ({ ...g, top: ['none', 'cap', 'beanie', 'bow'][i] }));   /* the hats stay buildable for Phase 2 */
+  for (const look of [...GENERIC, ...HATS]) for (const view of ['front', 'back']) for (const pose of [...POSES, 'stomp', 'hop', 'crouch', 'side']){
     const R = buildCharacter(LOOK, look); faceTo(R, view);
     assert.equal(Math.abs(R.turner.rotation.y), view === 'front' ? Math.PI : 0);
     assert.doesNotThrow(() => poseCharacter(R, LOOK, { X: 1, Z: 0, t: 0.3, pose, air: 0.2, scale: 1 }, 1 / 60, 2), `${look.colour} ${view} ${pose}`);
@@ -50,14 +51,14 @@ test('the 3D character has the 2D one\'s proportions (avatar-art.js BODY: head 0
 });
 
 test('the accessory colour comes from the look (ui/crew.js GENERIC, ui/look.js), the same as the 2D character, and follows a change there', () => {
-  assert.equal(hatColour(GENERIC[0]), null);
-  for (const look of GENERIC.slice(1)){
+  for (const look of GENERIC) assert.equal(hatColour(look), null, 'Phase 1: no accessory on ' + look.colour);
+  const HATS = GENERIC.map((g, i) => ({ ...g, top: ['none', 'cap', 'beanie', 'bow'][i] }));
+  for (const look of HATS.slice(1)){
     const want = normalizeLook(look).outfitColour === 'shade.card' ? 'ui.go' : normalizeLook(look).outfitColour;
     assert.equal(hatColour(look), want, look.top);
   }
-  assert.equal(hatColour(GENERIC[1]), 'ui.go', 'the green player\'s cap is pink in 2D, and so here');
   const vertexColours = (R) => { const a = R.m.head.geometry.attributes.color, set = new Set(); for (let i = 0; i < a.count; i++) set.add([a.getX(i), a.getY(i), a.getZ(i)].map(v => v.toFixed(3)).join()); return set; };
-  const pink = buildCharacter(LOOK, GENERIC[1]), mint = buildCharacter(LOOK, { ...GENERIC[1], outfitColour: 'touch.mint' });
+  const pink = buildCharacter(LOOK, HATS[1]), mint = buildCharacter(LOOK, { ...HATS[1], outfitColour: 'touch.mint' });
   const a = vertexColours(pink), b = vertexColours(mint);
   assert.ok([...a].some(c => !b.has(c)), 'a different outfit colour in the look gives a different hat in 3D');
   disposeCharacter(pink); disposeCharacter(mint);

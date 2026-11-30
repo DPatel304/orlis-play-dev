@@ -232,12 +232,13 @@ test('C is cel-shaded and outlined with a low wide camera and ribbons; D is soft
 
 test('the accessories\' colours come from the look (the 2D character\'s source), never from the 3D code', () => {
   assert.equal(hatColour({ colour: 'sky', top: 'none' }), null);
-  for (const lk of GENERIC.filter(l => l.top !== 'none')){
+  for (const g of GENERIC) assert.equal(hatColour(g), null, 'Phase 1: no accessories (0075)');
+  for (const lk of GENERIC.map((g, i) => ({ ...g, top: ['none', 'cap', 'beanie', 'bow'][i] })).filter(l => l.top !== 'none')){
     const want = lk.outfitColour === 'shade.card' ? 'ui.go' : lk.outfitColour;
     assert.equal(hatColour(lk), want, lk.top + ' of ' + lk.colour);
   }
-  assert.equal(hatColour({ ...GENERIC[1], outfitColour: 'touch.mint' }), 'touch.mint', 'change the look, the 3D hat follows');
-  assert.equal(hatColour({ ...GENERIC[2], outfitColour: 'ui.gold' }), 'ui.gold');
+  assert.equal(hatColour({ ...GENERIC[1], top: 'cap', outfitColour: 'touch.mint' }), 'touch.mint', 'change the look, the 3D hat follows');
+  assert.equal(hatColour({ ...GENERIC[2], top: 'beanie', outfitColour: 'ui.gold' }), 'ui.gold');
 });
 
 const walk = (d) => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
