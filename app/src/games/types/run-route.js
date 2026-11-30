@@ -9,11 +9,13 @@
                    steer?: 'free' | 'ride' }]             'free': a lean steers the runner a step to each side (block city). 'ride': the riders stay in a wagon, steer inside it, can whistle for a turbo
                                                           and hop out at the end (the Run rest zone)
      moments    [{ zone, list: [M(kind, at, group, extra)] }]   templates: each becomes one thing for every runner (or pair, or the whole row) of 1 to 4 players
-     surprises  [{ t, what }]                              the twists that are not asks (a train crossing overhead, the doorway's light): for the pacing checker only
+     surprises  [{ t, what, busy?, dur? }]                  the twists that are not asks (a teddy waves, a block tower wobbles): for the pacing checker. busy: true is something that keeps the players busy
+                                                          but asks for no move (a line of stars that drifts into every lane by itself, the run into the toy box): for the dead-air rule only, `dur` seconds long
      celebrate  seconds                                    when the celebration starts (everyone has landed in the toy box)
      moves      { main }                                   the main move's card name
    The moment kinds (`HANDLE`, `WIDTH`, `ZONE`, `DUCK_WINDOW` below) belong to the engine: ball crayon fallen sock gap (jump), paint (step), bridge fringe slat mobile (duck), tower (lean),
-   sweet star (catch), tstar (collect by leaning), turbo (both arms up). A game picks from them; adding a kind means changing the engine, its detector and its art together. */
+   sweet star (a treat: collected by running or leaning through it, in your lane: no move to make, no card), tstar (a line of stars on a ride: lean to collect, or with off 0 they come into your lane by themselves),
+   turbo (both arms up: only in a zone that says `whistle`). A game picks from them; adding a kind means changing the engine, its detector and its art together. */
 /* the lanes: one lane unit in RH, and where each of 1 to 4 runners stands (in lane units from the middle) */
 export const LANE = 2.6;
 export const lanesFor = (n) => n <= 1 ? [0] : n === 2 ? [-0.3, 0.3] : n === 3 ? [-0.55, 0, 0.55] : [-0.75, -0.25, 0.25, 0.75];
@@ -29,7 +31,7 @@ export const SIDE = WORLD.SIDE, STEP = WORLD.STEP;
 export const laneSpan = (lane, off = 0) => [lane * LANE + off - WORLD.HALF, lane * LANE + off + WORLD.HALF];
 
 /* how far the zones' world is behind the clock at most (seconds), and how long before a zone's end it is eased to nothing */
-export const LAG_MAX = 0.9, LAG_EASE = 1.6;
+export const LAG_MAX = 0.9, LAG_EASE = 3.5;
 /* the walking floor: a player who is not running at all still moves at this share of the top speed (nobody is stuck) */
 export const WALK = 0.55;
 /* how early Cubo calls a move (seconds before it arrives) */
@@ -38,7 +40,7 @@ export const CUE_AHEAD = 1.5;
 export const CUE_EARLY = 0.3;
 /* a zone bonus for everyone present, at each transition */
 export const ZONE_BONUS = 5;
-/* the train's whistle turbo: how long it lasts, and how long before it can start again */
+/* the whistle's turbo (a zone with `whistle: true` only; Tiny Dash has none): how long it lasts, and how long before it can start again */
 export const TURBO = { secs: 1.5, cool: 3 };
 
 /* ---------- the zones: the world's speed and place ---------- */
@@ -91,13 +93,15 @@ export const duckWindow = (k) => DUCK_WINDOW[k] || { win: 0.3, need: 0.2 };
 /* k, at (nominal second), grp: 'each' (one for every runner), 'pairs' (one for each two neighbours; a single left over has its own), 'all' (one across the whole row),
    'wave' (one for every runner, all of them passed the same way: dir), dir: the way (-1 left, 1 right) for a wave; n: how many things in a line; off: where in the lane (-1, 0, 1 times the steer range) */
 export const M = (k, at, grp = 'each', extra = {}) => ({ k, at, grp, ...extra });
-export const HANDLE = { ball: 'jump', crayon: 'jump', fallen: 'jump', sock: 'jump', gap: 'jump', paint: 'step', bridge: 'duck', fringe: 'duck', slat: 'duck', mobile: 'duck', tower: 'lean', sweet: 'catch', star: 'catch', tstar: 'collect', turbo: 'turbo' };
+export const HANDLE = { ball: 'jump', crayon: 'jump', fallen: 'jump', sock: 'jump', gap: 'jump', paint: 'step', bridge: 'duck', fringe: 'duck', slat: 'duck', mobile: 'duck', tower: 'lean', sweet: 'treat', star: 'treat', tstar: 'collect', turbo: 'turbo' };
+/* a line of treats: how far apart in time the sweets or stars of one moment come (seconds), and how far a runner may be from one, across the way (RH), to collect it by passing through */
+export const TREAT = { gap: 0.4, reach: 0.62, air: 1.0 };
 /* the move card Cubo shows for each, and his words */
 export const CUE = {
-  jump: ['jump', 'Jump!'], step: ['side', 'Step!'], duck: ['duck', 'Duck!'], lean: ['lean', 'Lean!'], catch: ['reach', 'Catch!'], turbo: ['reach', 'Arms up!'], collect: ['lean', 'Lean!'], run: ['stomp', 'Run, run, run!']
+  jump: ['jump', 'Jump!'], step: ['side', 'Step!'], duck: ['duck', 'Duck!'], lean: ['lean', 'Lean!'], turbo: ['reach', 'Arms up!'], collect: ['lean', 'Lean!'], run: ['stomp', 'Run, run, run!']
 };
 /* the move each handle is, by name, for the pacing checker (the names of the move cards in docs/game-recipe.md) */
-export const MOVE_OF = { jump: 'jump', step: 'side', duck: 'duck', lean: 'lean', collect: 'lean', catch: 'reach', turbo: 'arms up' };
+export const MOVE_OF = { jump: 'jump', step: 'side', duck: 'duck', lean: 'lean', collect: 'lean', turbo: 'arms up' };
 /* a little different time for each runner, so it does not look drilled (seconds) */
 export const JITTER = [0, 0.14, -0.1, 0.2];
 
@@ -112,7 +116,7 @@ function place(k, grp, lanesX, who, dir){
 export function momentsOf(MOMENTS, n){
   const lanes = lanesFor(n).map(l => l * LANE), out = [];
   for (const { zone, list } of MOMENTS) for (const m of list){
-    const handle = HANDLE[m.k], base = { zone, k: m.k, handle, n: m.n || 1, off: m.off || 0 };
+    const handle = HANDLE[m.k], base = { zone, k: m.k, handle, n: m.n || 1, off: m.off || 0, gap: m.gap || TREAT.gap };
     const groups = m.grp === 'all' ? [[...Array(n).keys()]]
       : m.grp === 'pairs' ? Array.from({ length: Math.ceil(n / 2) }, (_, g) => [2 * g, 2 * g + 1].filter(i => i < n))
       : Array.from({ length: n }, (_, i) => [i]);
@@ -124,6 +128,7 @@ export function momentsOf(MOMENTS, n){
         return;
       }
       const p = place(m.k, m.grp, lanes, who, dir), jit = JITTER[gi % 4] * (m.grp === 'all' ? 0 : 1);
+      if (handle === 'treat') p.x += (m.off || 0) * STEP;                       /* a treat to lean into (block city): off -1, 0, 1 times a lean's step from the lane's middle */
       out.push({ ...base, id: `${m.k}@${m.at}#${gi}`, at: m.at + jit, who, dir, ...p });
     });
   }

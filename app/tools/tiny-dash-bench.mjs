@@ -2,14 +2,14 @@
    tools/draw-bench.mjs times the games. Pop Party is timed in the same run, to compare on this machine today (frame rates in headless Chromium mean nothing; compare ratios).
 
      cd app && npx vite --port 5191 --strictPort &            # the dev server, first
-     node tools/tiny-dash-bench.mjs --zones                    # every zone and every transition of the 2:00 round, 4 runners, and Pop Party
+     node tools/tiny-dash-bench.mjs --zones                    # every zone and every transition of the 3:00 round, 4 runners, and Pop Party
      node tools/tiny-dash-bench.mjs --zones --zplayers 2 --frames 60 --out /tmp/td-bench.json
      node tools/tiny-dash-bench.mjs --zones --stages           # where the time goes in each zone (a paint forced after each stage of a frame)
      node tools/tiny-dash-bench.mjs --pop-only                 # just Pop Party
 
    Each frame is step(1/30) then draw() then a 1-pixel getImageData, which forces the canvas to really paint (software canvas paints late): the same as draw-bench.mjs. "draw" is the median
    in milliseconds and "p90" the slowest tenth. Each spot is warmed up for 100 frames first (so every still of the stomp, every toy picture and every room is made and kept), then timed from the second shown.
-   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --zones  --zplayers 4  --frames 90  --out file.json  --chrome /path/to/chrome  --stages  --no-pop  --pop-only */
+   Options: (the server: DRAW_URL, default http://127.0.0.1:5191/)  --only regex (just the spots whose name matches)  --zones  --zplayers 4  --frames 90  --out file.json  --chrome /path/to/chrome  --stages  --no-pop  --pop-only */
 import { writeFileSync } from 'node:fs';
 import { launch, prepare, URL } from './draw-common.mjs';
 
@@ -41,17 +41,17 @@ const STAGE = ({ frames }) => {
 
 /* every zone and every transition of the round: [name, the second the timed frames begin, how many frames]. A transition is timed over just the seconds it takes. */
 export const SPOTS = [
-  ['start (the crayon box, the tumble)', 0.3, 60], ['start (the dash begins)', 3.2, 90],
-  ['rug race', 8, 90], ['rug race (ball, sweets)', 12.2, 90], ['rug -> bridge (the bridge arrives)', 22.2, 60],
-  ['bridge (the train crosses)', 25, 90], ['bridge -> city (the room changes)', 26.3, 54],
-  ['city', 30, 90], ['city (towers, stars)', 35.2, 90], ['city -> bed (the fringe, the dark)', 41.8, 66],
-  ['bed', 46, 90], ['bed (slat, sock)', 49.6, 90], ['bed -> climb (the light floods in)', 54.4, 66],
-  ['climb', 56.9, 60], ['climb -> shelf (the camera rises)', 58.6, 60],
-  ['shelf-top', 62, 90], ['shelf-top (the mobile)', 65.4, 60], ['shelf -> slide (the plank ends)', 74.2, 45],
-  ['slide', 75.9, 60], ['slide -> train (the train waits)', 77.6, 54],
-  ['train ride', 81.5, 90], ['train ride (turbo)', 84.1, 45], ['train -> dash (the riders hop out)', 95.7, 42],
-  ['final dash', 98, 90], ['final dash (sweets)', 102.4, 90], ['dash -> finish (the toy box)', 109.2, 60],
-  ['toy-box finish', 111.5, 90]
+  ['start (the crayon box, the tumble)', 0.3, 60], ['start (the dash begins)', 3.2, 90], ['start (warm-up, treats)', 7, 90], ['start (the first ball)', 22.5, 90],
+  ['rug race', 30, 90], ['rug race (ball, treats)', 33, 90], ['rug -> bridge (the bridge arrives)', 47.5, 60],
+  ['bridge (the train crosses)', 53, 90], ['bridge -> train (the riders hop in)', 59.2, 54],
+  ['train ride', 64, 90], ['train ride (star shower)', 64.4, 60], ['train ride (the cat\'s tail)', 75.5, 60], ['train -> city (the riders hop out)', 78.8, 54],
+  ['city', 84, 90], ['city (towers, treats)', 90, 90], ['city (the tower wobbles)', 88.3, 60], ['city -> bed (the fringe, the dark)', 102.3, 66],
+  ['bed', 108, 90], ['bed (slat, sock)', 114, 90], ['bed -> float (the light floods in)', 127.5, 66],
+  ['float (the balloons, lift-off)', 131, 90], ['float (past the books and toys)', 138, 90], ['float (stars, the parachutist)', 143, 90], ['float -> shelf (the landing)', 148.5, 66],
+  ['shelf-top', 151, 90], ['shelf-top (the mobile)', 154.5, 60], ['shelf -> slide (the plank ends)', 158.8, 45],
+  ['slide', 160.2, 60], ['slide -> dash (the floor comes up)', 162.4, 54],
+  ['final dash', 165, 90], ['final dash (sweets)', 168, 90], ['dash -> finish (the toy box)', 170.8, 60],
+  ['toy-box finish', 173.5, 90]
 ];
 
 async function main(){
@@ -63,7 +63,9 @@ async function main(){
     p.on('pageerror', e => console.log('  pageerror', e.message.slice(0, 160)));
     await p.goto(URL + `tools/tiny-dash-play.html?shot=1&players=${n}&t=0`);
     await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+    const only = opt('only') ? new RegExp(String(opt('only')), 'i') : null;
     for (const [name, t0, frames] of SPOTS){
+      if (only && !only.test(name)) continue;
       await p.evaluate((t) => window.__bench.seek(t), Math.max(0, t0 - 100 / 30));
       const r = await p.evaluate(TIME, { frames });
       out['zone-' + name] = r; console.log('zone', name.padEnd(40), JSON.stringify(r));

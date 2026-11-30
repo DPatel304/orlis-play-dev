@@ -10,7 +10,7 @@
            energy: 'warm' | 'build' | 'peak' | 'rest' | 'finale'
            main:   (optional) true when the main move (run, reach...) is what the players do in this zone. Default: true for 'zone' and 'finale', false for 'rest' and 'setpiece'.
                    A zone where the main move is not asked must keep something coming (a moment every 3 s: the dead-air rule).
-       moments: [ { t, move, kind, dur? } ]        kind 'action' (a move the players must make: jump, duck, catch...) or 'surprise' (something new happens). move 'celebrate' marks the celebration.
+       moments: [ { t, move, kind, dur? } ]        kind 'action' (a move the players must make: jump, duck, catch...), 'surprise' (something new happens) or 'busy' (something to collect or watch that asks for no move: stars drifting into every lane; it only keeps the dead-air rule). move 'celebrate' marks the celebration.
                                                    dur (optional): how long it keeps the players busy (a line of stars), used by the dead-air rule.
        moves:   { main, extra: [ ... ] }           the main move, and the others the game teaches (each by the name of its move card)
        cues:    [ { t, move } ]                    when Cubo's card and call go up for a move
@@ -36,7 +36,7 @@ export const PACING = {
 const P = PACING;
 export const ZONE_KINDS = ['zone', 'setpiece', 'rest', 'finale'];
 export const ENERGIES = ['warm', 'build', 'peak', 'rest', 'finale'];
-export const MOMENT_KINDS = ['action', 'surprise'];
+export const MOMENT_KINDS = ['action', 'surprise', 'busy'];
 
 /* the rules, in the order they are reported: id, short name, and the rule in words */
 export const RULES = [
@@ -89,7 +89,7 @@ const CHECKS = {
     }
     for (const m of tl.moments || []){
       if (!num(m.t) || m.t < 0 || (num(tl.secs) && m.t > tl.secs)) out.push(note('fail', `a moment (${m.move}) at ${m.t} s is outside the round`, [m.t]));
-      if (!MOMENT_KINDS.includes(m.kind)) out.push(note('fail', `a moment (${m.move}) at ${m.t} s has kind "${m.kind}", not action or surprise`, [m.t]));
+      if (!MOMENT_KINDS.includes(m.kind)) out.push(note('fail', `a moment (${m.move}) at ${m.t} s has kind "${m.kind}", not action, surprise or busy`, [m.t]));
     }
     if (!tl.moves || !tl.moves.main) out.push(note('fail', 'moves.main is missing'));
     return out;

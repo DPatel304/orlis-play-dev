@@ -12,15 +12,15 @@
    The zone fields the engine reads: run (the team's running sets the world's speed), steer ('free' | 'ride'), hint [icon, words].
 
    BODY. Detectors on body points only (src/tracking): run in place (RunWatch: how fast the world goes, the team's average with a walking floor), jump (JumpWatch, stricter while
-   running), duck (held: DuckWatch), lean (LeanWatch: steers on a 'free' zone and in a 'ride' wagon), step (StepWatch: the paint), both arms up (ArmsUpWatch: the whistle), and a raised hand to catch a
-   sweet or a star (the Reach band of games/reach.js, with the glow orbs of ui/avatars.js drawn over everything).
+   running), duck (held: DuckWatch), lean (LeanWatch: steers on a 'free' zone and on a 'ride'), step (StepWatch: the paint, a kind a game may use), both arms up (ArmsUpWatch: the whistle of a zone with
+   `whistle: true`). Treats (sweets, stars) need no move: they are collected by running (or leaning, in a 'free' zone) through them, in your lane. The glow orbs of ui/avatars.js are drawn over everything.
 
    NO-FAIL. A thing that is missed is a bump: the runner wobbles and slows for a second (half speed), no point for it, never out, never a restart. A player the camera loses stands
    faded and their things wait. Everyone's moments are their own (their own lane, their own balls); the lane-clear rule holds in every zone (test/tiny-dash-route.test.mjs).
-   SCORE. 1 for each moment cleared; treats (sweets 2, stars 1; on a ride a star 1, 2 in the turbo); ZONE_BONUS for everyone present at each new zone.
+   SCORE. 1 for each moment cleared; treats (sweets 2, stars 1; on a ride a star 1); ZONE_BONUS for everyone present at each new zone.
 
    `auto` (a test and tools hook): true plays perfectly without a body (run, then each move at the right moment), 'idle' stands there and does nothing: the unit tests and the screenshot tools use it. */
-import { pose, PLAYER_COLORS, MAX_PLAYERS, L } from '../../tracking/pose.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { RunWatch } from '../../tracking/run-in-place.js';
 import { JumpWatch, HOP } from '../../tracking/jump.js';
 import { LeanWatch } from '../../tracking/lean.js';
@@ -28,30 +28,17 @@ import { ArmsUpWatch } from '../../tracking/arms-up.js';
 import { DuckWatch } from '../../tracking/duck.js';
 import { StepWatch } from '../../tracking/side-step.js';
 import { Juice } from '../common.js';
-import { reaches } from '../reach.js';
 import { Avatars } from '../../ui/avatars.js';
 import { body } from '../../ui/avatar-art.js';
 import { crew } from '../../ui/crew.js';
 import { sfx } from '../../audio/sound.js';
 import { speedOf, zoneDist, isMoment, CUE, CUE_AHEAD, CUE_EARLY, WALK, LAG_MAX, LAG_EASE, ZONE_BONUS, TURBO, HOP as HOPC, hopAir, JUMP_WINDOW, duckWindow, MOVE_OF, HANDLE,
-  RUN_JUMP, LEAN_GAIN, STEP, LANE, WORLD, steerRange, TOWER_OFF, WAGON, lanesFor } from './run-route.js';
+  RUN_JUMP, LEAN_GAIN, STEP, LANE, WORLD, steerRange, TOWER_OFF, WAGON, lanesFor, TREAT } from './run-route.js';
 
 const N = MAX_PLAYERS;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 void isMoment;
-
-/* hand raised (to catch): either wrist in the upper part of what this body can reach (the Reach band: games/reach.js) */
-export function handRaised(p, reach){
-  const lm = p && p.lm; if (!lm) return false;
-  const vis = (k) => !!k && (k.v ?? k.visibility ?? 1) > 0.4;
-  const lw = lm[L.L_WRIST], rw = lm[L.R_WRIST], ls = lm[L.L_SHOULDER], rs = lm[L.R_SHOULDER];
-  const s = p.scale || 0.3;
-  const shy = vis(ls) && vis(rs) ? (ls.y + rs.y) / 2 : null;
-  const line = reach && reach.ready ? reach.at(0.3) : (shy != null ? shy - 0.1 * s : null);
-  if (line == null) return false;
-  return (vis(lw) && lw.y < line) || (vis(rw) && rw.y < line);
-}
 
 /* A Run game from its definition: { id, name, unit, stars, accent, moves, fitsLineup, route (types/run-route.js makeRoute), art } */
 export function createRunGame(def){
@@ -67,20 +54,23 @@ export function createRunGame(def){
 /* The route's timeline in the pacing checker's format: the zones, every moment (an action each; the route's surprises, and the celebration), the moves it teaches, and Cubo's cues (the card goes
    up CUE_AHEAD + CUE_EARLY seconds ahead of each action: see `_cue`). Times are the nominal ones (how the world runs at a good steady pace). */
 export function runTimeline(route){
-  const zones = route.ZONES.map(z => ({ id: z.id, t0: z.t0, t1: z.t1, kind: z.kind, energy: z.energy, main: !!z.run }));
+  const zones = route.ZONES.map(z => ({ id: z.id, t0: z.t0, t1: z.t1, kind: z.kind, energy: z.energy, main: z.main != null ? !!z.main : !!z.run }));
   const moments = [], cues = [], extra = [], lead = CUE_AHEAD + CUE_EARLY;
   for (const { list } of route.MOMENTS) for (const m of list){
-    const move = MOVE_OF[HANDLE[m.k]];
+    const handle = HANDLE[m.k];
+    if (handle === 'treat') continue;                                  /* (a treat asks for no move: you run through it) */
     /* a line of stars keeps the riders busy for its length (they are 0.28 s apart), the whistle for its turbo */
     const dur = m.k === 'tstar' ? ((m.n || 1) - 1) * 0.28 : m.k === 'turbo' ? TURBO.secs : 0;
+    if (m.k === 'tstar' && !m.off){ moments.push({ t: m.at, move: 'stars', kind: 'busy', dur }); continue; }       /* (a line of stars that drifts into every lane by itself: something to collect, no move asked, no card) */
+    const move = MOVE_OF[handle];
     moments.push({ t: m.at, move, kind: 'action', ...(dur ? { dur } : {}) });
     cues.push({ t: Math.round((m.at - lead) * 1000) / 1000, move });
   }
-  for (const s of route.surprises || []) moments.push({ t: s.t, move: 'surprise', kind: 'surprise' });
+  for (const s of route.surprises || []) moments.push(s.busy ? { t: s.t, move: 'busy', kind: 'busy', dur: s.dur || 0 } : { t: s.t, move: 'surprise', kind: 'surprise' });
   if (route.celebrate != null) moments.push({ t: route.celebrate, move: 'celebrate', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   const main = route.moves && route.moves.main || 'run';
-  for (const m of [...moments].filter(x => x.kind === 'action')) if (m.move !== main && !extra.includes(m.move)) extra.push(m.move);
+  for (const m of moments.filter(x => x.kind === 'action')) if (m.move !== main && !extra.includes(m.move)) extra.push(m.move);
   return { secs: route.ROUND, zones, moments, moves: { main, extra }, cues };
 }
 
@@ -96,9 +86,9 @@ class RunGame {
     this.auto = false;
     /* the detectors (body points only) */
     this.run = new RunWatch(); this.jw = new JumpWatch(HOP); this.jws = new JumpWatch(RUN_JUMP); this.lean = new LeanWatch();
-    this.arms = new ArmsUpWatch(); this.duck = new DuckWatch(); this.side = new StepWatch(); this.reach = reaches(N);
+    this.arms = new ArmsUpWatch(); this.duck = new DuckWatch(); this.side = new StepWatch();
     /* what each player does this frame (from the detectors, or `auto`) */
-    this.inp = Array.from({ length: N }, () => ({ present: false, run: 0, steps: 0, jump: false, stepped: false, stepDir: 0, duck: false, lean: 0, leanDir: 0, hand: false, armsFired: false, armsHeld: false }));
+    this.inp = Array.from({ length: N }, () => ({ present: false, run: 0, steps: 0, jump: false, stepped: false, stepDir: 0, duck: false, lean: 0, leanDir: 0, armsFired: false, armsHeld: false }));
     this.pl = Array.from({ length: N }, () => ({ off: 0, offV: 0, air: 0, hop: null, hopQ: null, crouch: 0, bump: 0, slow: 0, clk: 0, zr: 0, duckAcc: 0, wait: 0, away: 0, was: false, turbo: 0, cool: 0, dip: 0, hopT: 0, seen: false, joined: 0 }));
     this.extra = 0;                                                     /* the train's turbo: a little extra distance for the scenery to slide by (looks only) */
     this.obs = this.R.momentsFor(n).map(o => ({ ...o, s: Array.from({ length: N }, () => 0), ice: Array.from({ length: N }, () => 0), seq: 0 }));
@@ -191,7 +181,6 @@ class RunGame {
       const ln = this.lean.step(dt, P, n), au = this.arms.step(dt, P, n), dk = this.duck.step(dt, P, n), sd = this.side.step(dt, P, n);
       for (let i = 0; i < n; i++){
         const p = P[i], q = this.inp[i], present = !!p && p.present;
-        if (present && p.lm) this.reach[i].step(dt, p, pose.mouse.active);
         q.present = present;
         q.run = present && r[i] ? r[i].run : 0; q.steps = present && r[i] ? r[i].steps : 0;
         /* the stricter jump while running (a runner's bounce can rise as much as a hop), the light one when standing */
@@ -199,22 +188,22 @@ class RunGame {
         q.stepped = present && !!sd[i].stepped; q.stepDir = present ? sd[i].dir : 0;
         q.duck = present && !!dk[i].down;
         q.lean = present ? ln[i].lean : 0; q.leanDir = present ? ln[i].dir : 0;
-        q.hand = present && handRaised(p, this.reach[i]);
         q.armsFired = present && !!au[i].fired; q.armsHeld = present && !!au[i].held;
       }
     } else if (this.auto === 'idle'){
       /* here, but doing nothing at all (a player who stands and watches, a small one who cannot do the moves): the no-fail round */
-      for (let i = 0; i < n; i++){ const q = this.inp[i]; q.present = true; q.run = 0; q.steps = 0; q.jump = q.stepped = q.duck = q.hand = q.armsFired = q.armsHeld = false; q.stepDir = 0; q.lean = 0; q.leanDir = 0; }
+      for (let i = 0; i < n; i++){ const q = this.inp[i]; q.present = true; q.run = 0; q.steps = 0; q.jump = q.stepped = q.duck = q.armsFired = q.armsHeld = false; q.stepDir = 0; q.lean = 0; q.leanDir = 0; }
     } else {
+      const z_ = this.zone;
       for (let i = 0; i < n; i++){
         const q = this.inp[i], a = this._ahead(i);
-        q.present = true; q.run = 0.9; q.steps = 3; q.jump = false; q.stepped = false; q.stepDir = 0; q.duck = false; q.lean = 0; q.leanDir = 0; q.hand = false; q.armsFired = false; q.armsHeld = false;
+        q.present = true; q.run = 0.9; q.steps = 3; q.jump = false; q.stepped = false; q.stepDir = 0; q.duck = false; q.lean = 0; q.leanDir = 0; q.armsFired = false; q.armsHeld = false;
         for (const o of a){
           if (o.handle === 'jump' && o.dtA <= 0.45 && o.dtA > 0.3 && o.state === 0) q.jump = true;
           if (o.handle === 'step' && o.dtA < 0.8 && o.dtA > 0.1 && o.state === 0){ q.stepped = true; q.stepDir = o.dir; }
           if (o.handle === 'duck' && Math.abs(o.dtA) < duckWindow(o.k).win) q.duck = true;
           if (o.handle === 'lean' && o.dtA < 1.0 && o.dtA > -0.3){ q.lean = o.dir * 0.8; q.leanDir = o.dir; }
-          if (o.handle === 'catch' && o.dtA < 0.4 && o.dtA > -0.3) q.hand = true;
+          if (o.handle === 'treat' && o.off && z_.steer === 'free' && o.dtA < 1.2 && o.dtA > -0.3){ q.lean = o.off * 0.7; q.leanDir = o.off; }
           if (o.handle === 'collect' && o.dtA < 1.0 && o.dtA > -0.3){ q.lean = o.off * 0.9; q.leanDir = o.off; }
           if (o.handle === 'turbo' && o.dtA < 0.9 && o.dtA > 0.7) q.armsFired = true;
         }
@@ -255,7 +244,7 @@ class RunGame {
     p.off = clamp(p.off, -lim, lim);
     p.dip = Math.max(0, p.dip - dt);
     /* the whistle's turbo (both arms up, with a cooldown) */
-    if (ride && here && q.armsFired && p.cool <= 0){ p.turbo = TURBO.secs; p.cool = TURBO.secs + TURBO.cool; sfx.liftoff?.(); this._turboNow = this.t; }
+    if (ride && z.whistle && here && q.armsFired && p.cool <= 0){ p.turbo = TURBO.secs; p.cool = TURBO.secs + TURBO.cool; sfx.liftoff?.(); this._turboNow = this.t; }
     if (!ride) p.turbo = 0;
   }
   /* two neighbours never stand inside each other (one leans toward the other): they are eased apart */
@@ -331,9 +320,16 @@ class RunGame {
             if (d <= -0.1){ if (o.ice[i]) this._bump(i, o); else this._clear(i, o); }
             break;
           }
-          case 'catch': {
-            if (d < 0.6 && d > -0.35 && q.hand){ this._treat(i, o); }
-            else if (d <= -0.35){ o.s[i] = 6; }
+          case 'treat': {
+            /* a line of sweets or stars (o.n of them, o.gap seconds apart): each is collected as it reaches the runner if the runner is in its place across the way (and not high in a jump) */
+            o.got = o.got || [[], [], [], []];
+            for (let j = 0; j < o.n; j++){
+              if (o.got[i][j]) continue;
+              const dj = d + j * o.gap;
+              if (dj <= 0.1 && dj >= -0.1 && p.air < TREAT.air && Math.abs(p.off - o.off * STEP) <= TREAT.reach){ o.got[i][j] = 1; this._treat(i, o); }
+              else if (dj < -0.1) o.got[i][j] = 2;
+            }
+            if (d + (o.n - 1) * o.gap < -0.15) o.s[i] = 6;
             break;
           }
           case 'collect': {
@@ -372,7 +368,7 @@ class RunGame {
     this.mile.push({ t: this.t, i, k: o.k, ok: false, z: o.zone });
   }
   _treat(i, o){
-    o.s[i] = 5; const pts = o.k === 'sweet' ? 2 : 1;
+    const pts = o.k === 'sweet' ? 2 : 1;
     this.score[i] += pts; this.treats[i]++; this._pop(i, '+' + pts); sfx.pop?.(0.8);
     this.avatars.hit(0.5, 0.6, i);
   }
@@ -398,6 +394,7 @@ class RunGame {
       if (!this.inp[i].present && !this.auto) continue;
       for (const a of this._ahead(i)){
         if (a.state > 0 && a.handle !== 'turbo') continue;
+        if (a.handle === 'treat' || (a.handle === 'collect' && !a.off)) continue;          /* (a treat, or a line of stars that comes into the lane by itself: nothing to ask) */
         const lead = a.handle === 'turbo' ? a.dtA : a.dtA;
         if (lead > CUE_AHEAD + CUE_EARLY || lead < (a.handle === 'duck' ? -0.4 : a.handle === 'lean' ? -0.2 : -0.1)) continue;
         if (!best || lead < best.lead) best = { handle: a.handle, lead, dir: a.dir, off: a.off, k: a.k };
@@ -415,7 +412,7 @@ class RunGame {
     let words = this.say;
     if (c){
       const text = c.handle === 'lean' || c.handle === 'collect' ? (c.dir || c.off) < 0 ? 'Lean left!' : 'Lean right!' : c.handle === 'step' ? 'Step aside!' : CUE[c.handle][1];
-      const icon = { jump: 'soccerball', step: 'paintbrush', duck: 'moon', lean: 'dice', catch: 'lollipop', turbo: 'rocket', collect: 'glowstar' }[c.handle] || 'sparkles';
+      const icon = { jump: 'soccerball', step: 'paintbrush', duck: 'moon', lean: 'dice', turbo: 'rocket', collect: 'glowstar' }[c.handle] || 'sparkles';
       if (!this._cueWords || this._cueWords.text !== text){ this._cueWords = { icon, text, t: 0 }; }
       words = { ...this._cueWords, t: this._cueWords.t, until: 2.5 };
       this._cueWords.t += 1 / 30;
@@ -427,12 +424,14 @@ class RunGame {
   /* what the zones' art needs to know this frame */
   _S(){
     const z = this.zone, t = this.t, n = this.players;
-    return { n, t, tau: this.tau, z: this.z, u: t - z.t0, turbo: this.turboAmt || 0, extra: this.extra, out: z.steer === 'ride' ? smooth((t - (z.t1 - 1.0)) / 1.0) : 0 };
+    /* on a ride: `inn` (1 to 0 over the first second: the riders hop in) and `out` (0 to 1 over the last second: they hop out) */
+    return { n, t, tau: this.tau, z: this.z, u: t - z.t0, turbo: this.turboAmt || 0, extra: this.extra, out: z.steer === 'ride' ? smooth((t - (z.t1 - 1.0)) / 1.0) : 0, inn: z.steer === 'ride' ? smooth(1 - (t - z.t0) / 1.0) : 0 };
   }
-  /* one thing made ready each frame in the first seconds (the stomp's twelve stills first, then the rooms and the toys), then one every other frame */
+  /* two things made ready each frame in the first seconds (the stomp's twelve stills first, then the rooms and the toys), then one every other frame */
   _warm(c){
     this.warmTick++;
-    if (this.t < 5.8 || this.warmTick % 2 === 0){ const f = this.warmQ.shift(); if (f) f(c); }
+    if (this.t < 5.8){ for (let k = 0; k < 2; k++){ const f = this.warmQ.shift(); if (f) f(c); } }
+    else if (this.warmTick % 2 === 0){ const f = this.warmQ.shift(); if (f) f(c); }
   }
   /* a tools hook: make everything ready now (the speed bench times the round as it plays once everything is made) */
   warmAll(c){
@@ -456,7 +455,6 @@ class RunGame {
     let pose_ = 'run', tt = p.clk, rate = 1;
     if (p.hop){ pose_ = 'hop'; tt = (this.t - p.hop.t0) * (HOPC.dur / p.hop.dur); }
     else if (p.crouch > 0.5){ pose_ = 'crouch'; tt = 0.3 + p.crouch * 0.3; }
-    else if (q.hand && this.zone.steer !== 'ride'){ pose_ = 'reach'; tt = this.t; }
     else if (Math.abs(p.off) > 0.35 && (this.zone.steer === 'free' || this._stepTarget(i) != null)){ pose_ = 'side'; tt = 0.5 + Math.abs(p.off) * 0.2; }
     else if (!q.present || (q.steps || 0) < 0.5 && !this.auto){ pose_ = 'run'; rate = 0.4; }
     const wob = p.bump > 0 ? Math.sin(p.bump * 28) * 0.1 * (p.bump / 0.7) * LANE : 0;      /* (a shake to the side: nothing turns the canvas, which would make every frame a slow cut) */
