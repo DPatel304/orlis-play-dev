@@ -48,13 +48,48 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 ## 4. The checks (before the owner sees it)
 | Check | Passes when |
 |---|---|
-| Pacing checker | The timeline meets every 0070 rule (layers, rests, new moves, dead air, cue lead) |
+| Pacing checker | `node tools/pacing-check.mjs <game-id>` (or a timeline file) meets every 0070 rule (layers, rests, new moves, dead air, cue lead); see below |
 | Colour test | The accents are far from player and catchable colours; floors are calmer than the runners; touch colours only on catchables |
 | Lanes | No prop in any lane for 1-4 players, except deliberate obstacles |
 | Drawing cost | Every zone and transition is at or below Pop Party in the same run; no hitches over 45 ms |
 | Test players (rig) | Completion 3/3 for 1c, 2m and 4m; moments cleared reported; false triggers about 0 |
 | Other games | Rig results byte-identical |
 | Tests | `cd app && npm test` and `cd server && npm test` |
+
+### The timeline format and the pacing checker
+The Game Brief's timeline (part 2, item 6) is also plain data, so a machine can check it. `app/src/games/pacing.js` defines the format and the rules; every number is a named constant (`PACING`) taken from 0070.
+```
+{ secs: 180,                         // the round (180; 120-240 only with lengthReason: 'why'; then it is a warning, else a failure)
+  zones:   [ { id, t0, t1, kind, energy, main? } ],
+           // kind: 'zone' (25-35 s) | 'setpiece' (at most 10 s) | 'rest' (15-25 s) | 'finale' (the last 20 s)
+           // energy: 'warm' | 'build' | 'peak' | 'rest' | 'finale'.  main: true where the main move is what they do (default: true for zone and finale, false for rest and setpiece)
+  moments: [ { t, move, kind, dur? } ],      // kind 'action' (they must move: jump, duck, catch...) or 'surprise'; move 'celebrate' marks the celebration; dur: how long it keeps them busy
+  moves:   { main: 'run', extra: ['jump', 'duck', 'lean'] },   // by the name of the move card
+  cues:    [ { t, move } ] }                 // when Cubo's card and call go up
+```
+Zones must run from 0 to `secs` with no gaps. The rules (`node tools/pacing-check.mjs rules` prints the table):
+
+| Rule | Passes when |
+|---|---|
+| Length | 180 s (120-240 s only with a reason: a warning; outside it fails) |
+| Action spacing | an action every 3-5 s while active (rests and set pieces excepted; the first 20 s teach the main move); a gap over 5 s fails, under 2 s is crowded |
+| Surprises | no gap over 15 s (the start and the end count); under 10 s is a warning |
+| Zone lengths | zones 25-35 s, set pieces at most 10 s |
+| New moves | at most 3 extra moves; none but the main move before 0:20; two new moves at least 30 s apart; every move used is listed |
+| Rests | two (kind `rest`), each 15-25 s; the first starts between 0:50 and 1:15, the second between 2:00 and 2:25 |
+| Dead air | where the main move is not asked (rests, zones with `main: false`; not set pieces, nor after the celebration begins) something is always within 3 s |
+| Cues | every action has a cue for its own move 1.5-2.5 s before it |
+| Finale | a zone of kind or energy `finale` that lies inside the last 20 s |
+| Celebration | a finale zone running to the end, or a `celebrate` moment in the last 20 s |
+
+Running it: `cd app && node tools/pacing-check.mjs tiny-dash` (a game that exports `timeline()`), or `node tools/pacing-check.mjs brief-timeline.json` for a timeline written down before the game is built. `list` shows the games that export one, `--all` every broken spot (else the first 8 of each rule), `--json` the report as data, `--timeline` the timeline itself. The exit code is 1 when a rule fails; warnings do not fail. Tests: `app/test/pacing.test.mjs` (each rule, passing and failing), `app/test/run-type.test.mjs`.
+
+### Making a new Run game from data
+A Run game (a route seen from behind: Tiny Dash) is a **route description** plus its **art**, given to `createRunGame` (`app/src/games/types/run.js`):
+1. **The route** (`types/run-route.js`, `makeRoute`; Tiny Dash's is `tiny-dash-route.js`): the zones, each with its times (`t0`, `t1`), `world`, `run`, `dist` and `base`, the pacing fields `kind` and `energy`, `steer` (`'free'` a lean steers, `'ride'` a wagon with a whistle turbo), a `hint` for the HUD; the moment templates by zone (`M(kind, at, group, extra)` with the engine's kinds: ball, crayon, fallen, sock, gap (jump); paint (step); bridge, fringe, slat, mobile (duck); tower (lean); sweet, star (catch); tstar (collect); turbo); `surprises` (the twists that are not asks); `celebrate` (when the celebration starts); `moves.main`. Scenery lists and set-piece positions (in Tiny Dash `SCENERY`, `BOX`, `BRIDGE`...) are the route's own data for its art.
+2. **The art** (Tiny Dash's is `tiny-dash-stages.js` over `playroom-art.js` and `playroom-zones.js`): `stages` (a drawer `(game, c, W, H)` for each zone id), `runner`, `dxFor`, `warmPoses` and `warm` (what to make ready a zone ahead), and an optional `roomsWarm` and `zoneStep`. A game that reuses another's look just reuses its art (the second test in `run-type.test.mjs` builds a 24-second game from a route and Tiny Dash's art).
+3. **The game**: `export default createRunGame({ id, name, unit, stars, accent, moves, fitsLineup, route, art })`; it then has `create(n)`, `secs` and `timeline()` (so the pacing checker reads it). Put it in LABS first, as for every new game (part 3).
+What the engine already does for it: the runners from behind, lanes and the lane-clear rule for 1-4 players, all the detectors (run in place, jump, duck, lean, step, arms up, a raised hand), timing windows and scoring, no-fail, Cubo's cues, the 4-player shift, and the playtest rig's hooks (`cueFor`, `auto`, `warp`). A new kind of moment, a new detector or a new steering mode is a change to the engine, not to the data.
 
 ## 5. The owner's review
 The owner gets stills of every zone, a full-round video, the rig numbers and 3-5 things to try on the TV. Feedback goes back into the brief (a new row, a changed zone) and the loop repeats.
@@ -63,7 +98,7 @@ The owner gets stills of every zone, a full-round video, the rig numbers and 3-5
 - **Paragraph:** "Players are tiny and run through a giant playroom: out of a crayon box, along the rug, through a block city, under the bed, up the bookshelf, a ride on the toy train, and a jump into the toy box."
 - **Type:** Run.
 - **Moves:** run (main), jump, duck, lean, plus arms up for the train's whistle.
-- **Timeline (today's 2:00):** see `docs/tiny-dash.md`.
+- **Timeline (today's 2:00):** see `docs/tiny-dash.md`, with the pacing checker's report on it (`node tools/pacing-check.mjs tiny-dash`).
 
   Under 0070 it grows to 3:00:
   - add a second rest (for example a float on a balloon, or the train ride split into two shorter rides);

@@ -27,8 +27,8 @@ import { body } from '../ui/avatar-art.js';
 
 export const SPEED = 9;
 export const RHF = 0.235, FEET = 0.925, D0 = 8, TAU = Math.PI * 2;
-export const LANE = 2.6;                        /* one lane unit in RH */
-export const lanesFor = (n) => n <= 1 ? [0] : n === 2 ? [-0.3, 0.3] : n === 3 ? [-0.55, 0, 0.55] : [-0.75, -0.25, 0.25, 0.75];
+import { LANE, lanesFor } from './types/run-route.js';   /* (one lane unit in RH; where each of 1 to 4 runners stands: the Run type's, shared with the art) */
+export { LANE, lanesFor };
 export const EYE = 1.8;                         /* the camera's height above the floor (RH): a top face shows only on a thing lower than this */
 
 /* ---------- colours by name, mixes by arithmetic ---------- */

@@ -2,7 +2,7 @@
    player, with the shell's HUD and Cubo's move card; tools/tiny-dash-play.html), and the results screen from the real app with the rig's bodies (tools/playtest-shots.mjs).
 
      cd app && npx vite --port 5191 --strictPort &
-     node tools/tiny-dash-round-shots.mjs [--out dir] [--players 2] [--no-results]
+     node tools/tiny-dash-round-shots.mjs [--out dir] [--players 2] [--no-results] [--seed 1]
 
    Each picture is played into: the game runs the second before it frame by frame (30 a second), so the confetti, the bursts and the +1s are there as they are in play. */
 import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
@@ -25,6 +25,8 @@ export const SHOTS = [
 ];
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+/* --seed N: Math.random is a seeded generator, so the confetti and bursts are the same in every run (to compare pictures byte for byte across a code change) */
+if (opt('seed')) await p.addInitScript((s) => { let a = s >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +opt('seed'));
 p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
 await p.goto(URL + `tools/tiny-dash-play.html?shot=1&players=${opt('players', 2)}&t=0`);
 await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
