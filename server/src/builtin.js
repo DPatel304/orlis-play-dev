@@ -4,6 +4,6 @@
 export const BUILT_IN_GAMES = [
   ['pop-party', 'Pop Party'], ['sleepy-bear', 'Sleepy Bear'], ['leaf-pile', 'Leaf Pile'], ['stack-it-high', 'Stack It High'], ['sky-painter', 'Sky Painter'],
   ['animal-gym', 'Animal Gym'], ['keep-it-up', 'Keep It Up!'], ['ptero-flight', 'Pterry Flight'], ['save-the-harvest', 'Save the Harvest'],
-  ['cubions-long-way-home', 'Cubion’s Long Way Home'], ['peekaboo', 'Peekaboo Garden']
+  ['cubions-long-way-home', 'Cubion’s Long Way Home']
 ];
 export const builtIn = (id) => { const g = BUILT_IN_GAMES.find(x => x[0] === id); return g ? { id: g[0], name: g[1] } : null; };

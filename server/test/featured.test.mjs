@@ -119,10 +119,10 @@ test('older apps still work: "featured" stays a list of Store ids (slotted first
 test('slot changes go in the history (featured / unfeatured, with the slot), and show on the management page\'s lists', async () => {
   const { s, call } = await fresh();
   try {
-    await call('POST', '/api/featured/2', { id: 'peekaboo' });
+    await call('POST', '/api/featured/2', { id: 'keep-it-up' });
     await call('POST', '/api/featured/2', { id: null });
     const h = (await call('GET', '/api/history')).history.filter(x => x.what === 'featured' || x.what === 'unfeatured');
-    assert.deepEqual(h.map(x => [x.what, x.gameId, x.name, x.note]), [['unfeatured', 'peekaboo', 'Peekaboo Garden', 'slot 2'], ['featured', 'peekaboo', 'Peekaboo Garden', 'slot 2']]);
+    assert.deepEqual(h.map(x => [x.what, x.gameId, x.name, x.note]), [['unfeatured', 'keep-it-up', 'Keep It Up!', 'slot 2'], ['featured', 'keep-it-up', 'Keep It Up!', 'slot 2']]);
     await call('POST', '/api/featured/1', { id: 'sleepy-bear' });
     await call('POST', '/api/featured/3', { id: 'comet' });
     const g = await call('GET', '/api/admin/games?per=100');

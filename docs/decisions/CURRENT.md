@@ -51,9 +51,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 
 ## The games
 - Pop Party is the one perfected Phase 1 game. It is painted 2D and camera only: no phone seats. ([0033](0033-phase1-3d-is-a-trial.md), [0043](0043-pop-party-stays-camera-only.md))
-- Peekaboo Garden is the 3D trial, labelled as such. One hider on a phone, one or two camera seekers on the TV. ([0026](0026-phase1-has-two-games-pop-party-and-a-3d-tv-and-tablet-game.md), [0033](0033-phase1-3d-is-a-trial.md))
+- Peekaboo Garden (one hider on a phone, camera seekers on the TV) stays built but is not in the beta. ([0072](0072-no-peekaboo-in-the-beta.md))
 - Peekaboo's phone view is a guided camera, not first person. A round is 90 seconds. ([0039](0039-3d-moves-like-a-paper-stage.md), [0031](0031-peekaboo-garden-architecture.md))
-- Peekaboo's bar: it looks like the same world, runs well (60 fps on the TV with tracking and on the minimum phone) and plays start to finish without bugs. ([0033](0033-phase1-3d-is-a-trial.md))
 - The other games (Save the Harvest, Storytime, Animal Gym, Sky Painter, Sleepy Bear, Pterry Flight, a runner) are the roadmap, finished after release. ([0021](0021-phase1-six-games.md), [0022](0022-phase1-one-perfect-game.md))
 - Last Known Position and Tower Defense are not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
 - Every game is safe for any age: cartoon effects only, no harm, no gore, nothing frightening. The age tag is advice, not a lock. ([0013](0013-safety-floor.md))
@@ -112,6 +111,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The iPad and iPhone app, with Apple's developer account, waits for Phase 2. Until then phones use the browser page. ([0018](0018-apple-support-in-phase-2.md), [0019](0019-browser-pads-first.md))
 
 ## The beta
+- Peekaboo Garden (the phone game) is not in the beta: hidden from Home. ([0072](0072-no-peekaboo-in-the-beta.md))
 - The beta starts on **1 February 2027**. That date is the gate; earlier target dates are gone. ([0071](0071-clarifications-dates-pads-edge-testers.md), [0053](0053-two-phases.md))
 - Two testing families install Orlis Play on their own Windows PCs and join the owner's server over the internet with today's sign-in and approval. ([0053](0053-two-phases.md))
 - No new setup flow is built. The owner helps in person or by phone, with a one-page guide. The setup spec waits for Phase 2. ([0053](0053-two-phases.md))
@@ -124,7 +124,6 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - No record is Proposed right now.
 
 ## Open questions
-- **For the owner:** is Peekaboo Garden, with its phones, in the 1 February beta? 0033 says yes; 0053 says no new setup flow, and the beta plan doesn't mention it.
 - **For later:** how Orlis is distributed and protected after the beta. 0017's "sold kit with signed packages" was written for a box, and 0066 has no box.
 - **Technical:** can a made game mix kinds? 0064 says games that mix Dodge with other kinds keep points; 0060 says one kind per game.
 - **Technical:** how to pause during camera play. 0034 left it open, and 0045 describes the pause card but not how it is opened.
