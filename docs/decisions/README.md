@@ -96,3 +96,4 @@ Date: YYYY-MM-DD
 | 0070 | Games are 3-minute rounds paced for 3-year-olds in layers: actions every 3-5 s, a surprise every 10-15 s, a zone every 25-35 s, a new move at most every 30-45 s (max 3 + the main one), two ~20 s rests, no dead air over 3 s, finale and celebration; every game planned as a Game Brief (docs/game-recipe.md) | Accepted |
 | 0071 | Clarifications: the beta on 1 Feb 2027 is the gate (earlier dates gone); phone pads on any phone browser (0018's Android-only gone); avatars wear the cream paper edge, library pieces the ink edge; the testers are 0053's two families | Accepted |
 | 0072 | Peekaboo Garden (phones) is not in the beta: hidden from Home and the featurable list; code kept | Accepted |
+| 0073 | Phase 1 players are four band colours (blue, green, yellow, pink); no hair; the avatar maker waits for Phase 2 (four crew looks); runners from behind show no hands | Accepted |

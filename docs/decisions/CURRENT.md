@@ -37,8 +37,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Colours are bright and clean, as bright as Pop Party. No dusty or beige scenery. Players and runners stay the boldest. ([0069](0069-bright-clean-palette.md))
 - One base colour per object. Shade and highlight come by rule. Gradients only in big backgrounds. Chunky shapes. ([0041](0041-style-rules-one-colour-per-object.md))
 - A thin ink edge on characters and touchables only, never on scenery. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
-- Every kid is the same cube character. A kid picks colour, face, topper, outfit and one extra. No skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
-- A kid's favourite colour is their player colour. ([0040](0040-the-master-palette.md), [0042](0042-one-character-many-kids.md))
+- Every player is the same cube character; no skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
+- Phase 1: four players in the four band colours (blue, green, yellow, pink), each a fixed crew look with a small accessory. No hair, no avatar maker until Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md))
 
 ## Pacing and game length
 - A round is 3:00. The allowed range is 2:00 to 4:00, for a stated reason. Story adventures are a separate kind. ([0070](0070-three-minute-rounds-and-pacing.md))
