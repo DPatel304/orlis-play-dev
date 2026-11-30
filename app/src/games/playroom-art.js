@@ -98,8 +98,8 @@ export function stackOf(Q, cx, y0, s, cols, ch = {}, o = {}){
 /* [width RH, height RH, pixels per RH, paint(Q), left extent (default half the width), room round the picture] with the origin at the middle of the base; y up is negative. live: painted each frame
    (a big thing whose size changes a lot, or that is only a few fills) instead of from a sprite. */
 export const TOYS = {};
-const def = (name, w, h, u, paint, l, px, live) => { TOYS[name] = { w, h, u, paint, l, px, live: !!live }; };
-const PADX = 0.9, PADY = 0.3, BELOW = 0.9;                  /* room round a toy's picture: the sides and top, and under the base for its flat contact shadow */
+const def = (name, w, h, u, paint, l, px, live, below) => { TOYS[name] = { w, h, u, paint, l, px, live: !!live, below }; };
+const PADX = 0.6, PADY = 0.2, BELOW = 0.8;                  /* room round a toy's picture: the sides and top, and under the base for its flat contact shadow */
 /* where a toy stands across the way: [x0, x1] for a toy at X, scaled by s, maybe flipped (the lane test uses this) */
 export function footprint(name, X, o = {}){
   const T = TOYS[name], s = o.s || 1, l = (T.l == null ? T.w / 2 : T.l) * s, r = (T.w - (T.l == null ? T.w / 2 : T.l)) * s;
@@ -107,8 +107,8 @@ export function footprint(name, X, o = {}){
 }
 export function toySprite(name){
   const T = TOYS[name]; if (!T || T.live) return null;
-  const u = T.u, px = T.px == null ? PADX : T.px, w = Math.ceil((T.w + 2 * px) * u), h = Math.ceil((T.h + PADY + BELOW) * u);
-  const ox = Math.round(((T.l == null ? T.w / 2 : T.l) + px) * u), oy = Math.round((T.h + PADY) * u);
+  const u = T.u, px = T.px == null ? PADX : T.px, py = Math.min(PADY, px), bl = T.below == null ? BELOW : T.below, w = Math.ceil((T.w + 2 * px) * u), h = Math.ceil((T.h + py + bl) * u);
+  const ox = Math.round(((T.l == null ? T.w / 2 : T.l) + px) * u), oy = Math.round((T.h + py) * u);
   const cv = sprite(`pf|${name}|${u}`, w, h, (g) => { g.save(); g.translate(ox, oy); g.scale(u, u); T.paint({ g, u }); g.restore(); });
   return cv && { cv, ox, oy, u, w, h };
 }
@@ -282,7 +282,7 @@ def('clock', 3.0, 4.4, 70, (Q) => {
   obj(Q, EL(-0.7, -0.5, 0.4, 0.4), 'zone.rugRoof', { hi: false }); obj(Q, EL(0.7, -0.5, 0.4, 0.4), 'zone.rugRoof', { hi: false });
 });
 /* a star of the hanging mobile: the shelf's accent, a deep flat star on a cord (not a catchable: no ink edge, no touch colour) */
-def('mstar', 1.2, 1.4, 120, (Q) => { obj(Q, STAR(0, -0.55, 0.52, 0.5), 'zone.accentShelf', { hw: 0.1, hh: 0.06 }); });
+def('mstar', 1.2, 1.4, 120, (Q) => { obj(Q, STAR(0, -0.55, 0.52, 0.5), 'zone.accentShelf', { hw: 0.1, hh: 0.06 }); }, 0.6, 0.1, false, 0.1);
 /* the bed seen from the foot of the room (the train ride's far side): a post, the blanket hanging in a wavy hem, the dark under it */
 def('bed', 22.0, 6.6, 30, (Q) => {
   const g = Q.g, W = 20, top = -5.4, hem = -3.2;
@@ -301,13 +301,13 @@ const starPaint = (glow) => (Q) => {
   if (glow){ g.fillStyle = c('touch.sunflower'); g.globalAlpha = 0.18; g.beginPath(); g.arc(0, -0.7, 1.15, 0, TAU); g.fill(); g.globalAlpha = 0.28; g.beginPath(); g.arc(0, -0.7, 0.86, 0, TAU); g.fill(); g.globalAlpha = 1; }
   const s = STAR(0, -0.7, 0.62, 0.52); obj(Q, s, 'touch.sunflower', { d: 0.1, hw: 0.1, hh: 0.06 }); edge(Q, s);
 };
-def('star', 1.6, 1.6, 200, starPaint(false), 0.8);
-def('starglow', 2.6, 2.6, 130, starPaint(true), 1.3);
+def('star', 1.6, 1.6, 200, starPaint(false), 0.8, 0.1, false, 0.1);
+def('starglow', 2.6, 2.6, 130, starPaint(true), 1.3, 0.1, false, 0.5);
 SWEETS.forEach((nm, i) => def('sweet' + i, 1.3, 1.0, 200, (Q) => {
   const body_ = EL(0, -0.5, 0.36, 0.36), w1 = PG([[-0.3, -0.5], [-0.66, -0.76], [-0.66, -0.24]]), w2 = PG([[0.3, -0.5], [0.66, -0.76], [0.66, -0.24]]);
   obj(Q, w1, nm, { hi: false }); obj(Q, w2, nm, { hi: false }); obj(Q, body_, nm, { d: 0.12, hw: 0.14, hh: 0.09 });
   edge(Q, w1, 0.04); edge(Q, w2, 0.04); edge(Q, body_, 0.04);
-}, 0.65));
+}, 0.65, 0.1, false, 0.1));
 
 /* the toy box of the finish and the one beside the rug: painted live (a dozen flat fills; it grows a long way). part 'back' (the heap and the far side's inside, behind the runners) or 'front' (the front panel
    and rim, in front of them). Its front is wide enough for four runners; a box of true faces: the front, its right side in the shade, the rim; no top (it is higher than the eye). */
@@ -485,8 +485,14 @@ export function runner(c2, P, X, Z, look, t, pose = 'run', air = 0, scale = 1){
 }
 /* a runner turning over as they fly, or leaning over (the train): the avatar from behind is cut once into a small sprite (the paper cut keeps it) and the sprite is turned and scaled with a plain drawImage: turning
    the canvas under the figure itself would make every frame a new, slow cut (10 ms a runner). pivot: where it turns, as a share of its height up from the feet (0.45 mid-body, 0 the feet). */
-export function tumbler(c2, P, X, Z, air, rot, look, t, { scale = 1, pose = 'hop', pivot = 0.45, rp = null } = {}){
+export function tumbler(c2, P, X, Z, air, rot, look, t, { scale = 1, pose = 'hop', pivot = 0.45, rp = null, qrot = 0 } = {}){
   const k = P.k(Z), S0 = (rp || P.rp) * scale / 0.875, size = Math.ceil(S0 * (pivot > 0.2 ? 1.5 : 1.4)), x = sxP(P, X, k), y = syP(P, air, k);
+  if (qrot){
+    /* leaning about the feet (the train's riders): the lean is cut into the picture in steps of qrot radians (a few tilts, each made once), so laying it down is a plain copy; a turned copy costs 1 ms a runner */
+    const rq = Math.round(rot / qrot) * qrot, w2 = Math.ceil(S0 * 1.7), h2 = Math.ceil(S0 * 1.5), by = Math.round(h2 * 0.92);
+    const sp = sprite('td-tq|' + JSON.stringify(look) + '|' + pose + '|' + Math.round(t * 12) % 12 + '|' + Math.round(S0) + '|' + Math.round(rq * 1000), w2, h2, (g) => { g.translate(w2 / 2, by); g.rotate(rq); body(g, 0, 0, S0, look, t, pose, { back: true }); });
+    if (sp){ c2.drawImage(sp, x - w2 / 2 * k, y - by * k, w2 * k, h2 * k); return; }
+  }
   const spr = sprite('td-tumbler|' + JSON.stringify(look) + '|' + pose + '|' + Math.round(t * 12) % 12 + '|' + Math.round(S0), size, size, (g) => { body(g, size / 2, size * (pivot > 0.2 ? 0.82 : 0.9), S0, look, t, pose, { back: true }); });
   c2.save(); c2.translate(x, y - S0 * pivot * k); c2.rotate(rot); c2.translate(0, S0 * pivot * k);
   if (spr) c2.drawImage(spr, -size / 2 * k, -size * (pivot > 0.2 ? 0.82 : 0.9) * k, size * k, size * k);

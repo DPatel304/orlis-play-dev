@@ -116,18 +116,15 @@ function paintTrainFar(g, W, H, dx){
   const fl = g.createLinearGradient(0, wy, 0, H); fl.addColorStop(0, c('zone.rugWoodFar')); fl.addColorStop(0.5, c('zone.rugWood')); fl.addColorStop(1, c('zone.rugWood')); g.fillStyle = fl; g.fillRect(0, wy, wf, H - wy);
   haze(g, wf, wy, c('zone.rugWallLow'));
 }
-/* the middle layer: flat furniture on the far floor line, a dresser, a bookcase, a bed, a toy chest, lamp (a transparent picture, painted once) */
-function paintTrainMid(g, wm, hm, wy){
-  const Q = { g }, base = hm - 18;
-  g.translate(0, 0);
-  const dresser = (x, w, h, nm) => { obj(Q, RR(x, base - h, w, h, 10), nm); g.fillStyle = c(nm, 'shade'); for (const yy of [0.33, 0.66]) g.fillRect(x + 14, base - h + h * yy, w - 28, 5); for (const xx of [0.3, 0.7]){ g.fillStyle = c('zone.cream'); g.beginPath(); g.arc(x + w * xx, base - h * 0.5, 7, 0, TAU); g.fill(); } };
-  const shelf = (x, w, h) => { obj(Q, RR(x, base - h, w, h, 8), 'zone.cityWood'); const cols = ['zone.bookSage', 'zone.bookBlue', 'zone.bookRose', 'zone.bookSand']; for (let r = 0; r < 3; r++){ g.fillStyle = c('zone.cityWood', 'shade'); g.fillRect(x + 8, base - h + 20 + r * (h - 30) / 3 + (h - 30) / 3 - 8, w - 16, 7); for (let i = 0; i < 5; i++){ g.fillStyle = c(cols[(i + r) % 4]); g.fillRect(x + 16 + i * (w - 40) / 5, base - h + 22 + r * (h - 30) / 3 + 10, (w - 40) / 5 - 6, (h - 30) / 3 - 26); } } };
-  dresser(120, 360, 190, 'zone.rugSlate'); shelf(640, 260, 330); obj(Q, RR(1160, base - 120, 380, 120, 8), 'zone.bookBlue'); obj(Q, RR(1160, base - 170, 380, 70, 30), 'zone.cream'); obj(Q, RR(1130, base - 210, 40, 210, 8), 'zone.rugRoof');
-  obj(Q, RR(1780, base - 150, 280, 150, 8), 'zone.curtain'); obj(Q, RR(1760, base - 180, 320, 40, 10), 'zone.rugRoof');
-  obj(Q, RR(2320, base - 230, 20, 230, 6), 'zone.rugRoof'); obj(Q, PG([[2260, base - 230], [2400, base - 230], [2370, base - 320], [2290, base - 320]]), 'zone.rugGold');
-  void wy;
-}
-const trainMidSize = (W, H) => ({ w: W + 2 * TRAIN_PADM, h: Math.round(0.36 * H) });
+/* the middle layer: flat furniture standing on the far floor line (a dresser, a bookcase, a bed, a chest, a lamp), each its own small transparent picture (a strip of the whole width would blend three times the
+   pixels it needs); x is where its left edge is in the layer, which is wider than the screen so it can pan */
+const MIDS = [
+  { x: 120, w: 360, h: 190, paint: (Q, w, h) => { const g = Q.g; obj(Q, RR(0, 0, w, h, 10), 'zone.rugSlate'); g.fillStyle = c('zone.rugSlate', 'shade'); for (const yy of [0.33, 0.66]) g.fillRect(14, h * yy, w - 28, 5); for (const xx of [0.3, 0.7]){ g.fillStyle = c('zone.cream'); g.beginPath(); g.arc(w * xx, h * 0.5, 7, 0, TAU); g.fill(); } } },
+  { x: 640, w: 260, h: 330, paint: (Q, w, h) => { const g = Q.g, cols = ['zone.bookSage', 'zone.bookBlue', 'zone.bookRose', 'zone.bookSand']; obj(Q, RR(0, 0, w, h, 8), 'zone.cityWood'); for (let r = 0; r < 3; r++){ g.fillStyle = c('zone.cityWood', 'shade'); g.fillRect(8, 20 + r * (h - 30) / 3 + (h - 30) / 3 - 8, w - 16, 7); for (let i = 0; i < 5; i++){ g.fillStyle = c(cols[(i + r) % 4]); g.fillRect(16 + i * (w - 40) / 5, 22 + r * (h - 30) / 3 + 10, (w - 40) / 5 - 6, (h - 30) / 3 - 26); } } } },
+  { x: 1130, w: 410, h: 210, paint: (Q, w, h) => { obj(Q, RR(30, h - 120, 380, 120, 8), 'zone.bookBlue'); obj(Q, RR(30, h - 170, 380, 70, 30), 'zone.cream'); obj(Q, RR(0, 0, 40, h, 8), 'zone.rugRoof'); } },
+  { x: 1760, w: 320, h: 180, paint: (Q, w, h) => { obj(Q, RR(20, 30, 280, h - 30, 8), 'zone.curtain'); obj(Q, RR(0, 0, w, 40, 10), 'zone.rugRoof'); } },
+  { x: 2260, w: 140, h: 320, paint: (Q, w, h) => { obj(Q, RR(60, 90, 20, h - 90, 6), 'zone.rugRoof'); obj(Q, PG([[0, 90], [w, 90], [w - 30, 0], [30, 0]]), 'zone.rugGold'); } }
+];
 function roomPic(kind, W, H, dx){
   const k = key(kind, W, H, dx);
   if (kind === 'trainfar'){ return A.bake(k, W + 2 * TRAIN_PADF, H, (g) => paintTrainFar(g, W, H, dx)); }
@@ -141,8 +138,10 @@ function roomPic(kind, W, H, dx){
   if (kind === 'floor:dash') return A.bake(k, W, H - wy, (g) => paintFloorPiece(g, W, H, P, wy, true));
   return null;
 }
-/* the middle layer of the train room is a sprite (it is transparent) */
-function trainMid(W, H){ const { w, h } = trainMidSize(W, H); return A.spritePic(`flat|trainmid|${W}x${H}`, w, h, (g) => paintTrainMid(g, w, h, 0)); }
+/* each piece of the middle layer: its picture (made once) */
+const MID_PAD = 4;
+const midPic = (m, i, W, H) => A.spritePic(`flat|trainmid${i}|${m.w}x${m.h}`, m.w + 2 * MID_PAD, m.h + 2 * MID_PAD, (g) => { g.translate(MID_PAD, MID_PAD); m.paint({ g }, m.w, m.h); });
+const trainMid = (W, H) => MIDS.map((m, i) => midPic(m, i, W, H));
 /* the floor world's room laid down: wall then floor, optionally only the columns x0..x1 of the wall (a wipe), the whole picture moved dy down (the climb) */
 function floorRoom(c2, kind, W, H, dx, { x0 = 0, x1 = W, dy = 0, wall = null, floor = true } = {}){
   const { wy } = rowsOf(W, H, dx), wp = roomPic('wall:' + (wall || kind), W, H, dx), fp = floor ? roomPic('floor:' + kind, W, H, dx) : null;
@@ -240,7 +239,7 @@ function slats(c2, P, z){
   const per = 7, ph = ((z % per) + per) % per, hw = TUNNEL - 1.3, face = c('zone.bedSlat', 'shade'), under = c('zone.bedSlat');
   c2.fillStyle = c('zone.bedFrame'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, 1.2, 64, CEIL)); c2.fill();
   for (let Zs = 64 - ph; Zs > 1.2; Zs -= per){
-    const k = P.k(Zs), ya = syP(P, CEIL, k), yb = syP(P, CEIL - 0.7, k);
+    const k = P.k(Zs), ya = syP(P, CEIL, k), yb = syP(P, CEIL - 0.45, k);
     c2.fillStyle = under; c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, Zs, Zs + 1.3, CEIL)); c2.fill();
     c2.fillStyle = face; c2.fillRect(sxP(P, -hw, k), ya, sxP(P, hw, k) - sxP(P, -hw, k), Math.max(1, yb - ya));
   }
@@ -456,7 +455,7 @@ function paintWagon(g, P, part){
     g.save(); g.beginPath(); addPoly(g, [[X(-hw, kr), Y(yFloor, kr)], [X(hw, kr), Y(yFloor, kr)], [X(hw, kf), Y(yFloor, kf)], [X(-hw, kf), Y(yFloor, kf)]]); g.clip();
     g.fillStyle = c('zone.rugWood', 'shade'); for (let i = -5; i <= 5; i++){ g.beginPath(); g.moveTo(X(i * 0.55, kr), Y(yFloor, kr)); g.lineTo(X(i * 0.55 + 0.05, kr), Y(yFloor, kr)); g.lineTo(X(i * 0.55 * 0.9 + 0.04, kf), Y(yFloor, kf)); g.lineTo(X(i * 0.55 * 0.9, kf), Y(yFloor, kf)); g.fill(); }
     g.restore();
-    q([[X(hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(hWall, kf)], [X(hw, kr), Y(hWall, kr)], [X(hw, kr), Y(yFloor, kr)]], wood, 'light');           /* the right wall's inside faces the light */
+    q([[X(hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(hWall, kf)], [X(hw, kr), Y(hWall, kr)], [X(hw, kr), Y(yFloor, kr)]], wood);           /* the right wall's inside faces the light (the base), the left one is in the shade */
     q([[X(-hw, kf), Y(yFloor, kf)], [X(-hw, kf), Y(hWall, kf)], [X(-hw, kr), Y(hWall, kr)], [X(-hw, kr), Y(yFloor, kr)]], wood, 'shade');
     q([[X(-hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(yFloor, kf)], [X(hw, kf), Y(hWall, kf)], [X(-hw, kf), Y(hWall, kf)]], wood);
     for (const sx of [-1, 1]) q([[X(sx * hw, kr), Y(hWall, kr)], [X(sx * (hw + 0.45), kr), Y(hWall, kr)], [X(sx * (hw + 0.45), kf), Y(hWall, kf)], [X(sx * hw, kf), Y(hWall, kf)]], 'zone.curtain');
@@ -485,7 +484,8 @@ export function stageTrain(c2, W, H, S){
   const tf = roomPic('trainfar', W, H, dx), farPan = Math.round(pan * 0.33);
   if (tf) c2.drawImage(tf, TRAIN_PADF + farPan, 0, W, H, 0, 0, W, H);
   /* the furniture layer: its own transparent picture, panned more, on the far floor line */
-  const mid = trainMid(W, H); if (mid){ const mw = mid.width, x0 = Math.round(clamp((mw - W) / 2 - pan * 0.9, 0, mw - W)), hm = mid.height; c2.drawImage(mid, x0, 0, W, hm, 0, wy - hm + 20, W, hm); }
+  { const pics = trainMid(W, H), x0 = clamp(((W + 2 * TRAIN_PADM) - W) / 2 - pan * 0.9, 0, 2 * TRAIN_PADM);
+    MIDS.forEach((m, i) => { const sx = Math.round(m.x - x0 - MID_PAD); if (pics[i] && sx < W && sx + m.w + 2 * MID_PAD > 0) c2.drawImage(pics[i], sx, wy + 2 - m.h - MID_PAD); }); }
   /* at the end of the ride the floor world's room wipes in from the right (under the wagon, which sinks, and the riders) */
   if (out > 0.02) floorWipe(c2, W, H, dx, smooth(out, 0, 0.9));
   probe('room copy');
@@ -506,7 +506,7 @@ export function stageTrain(c2, W, H, S){
   if (out < 0.4) scenery(st, c2, P, SCENERY.train, s, { lat });
   /* the engine ahead on the curve, its chimney puffing */
   if (out < 0.4) st.push(12.6, () => {
-    put(c2, P, 'engineback', lat(12.5), 12.5, {});
+    put(c2, P, 'engineback', lat(12.5), 12.5, { s: 0.85 });
     const k = P.k(12.5), x0 = sxP(P, lat(12.5), k), y0 = syP(P, 4.9, k);
     c2.fillStyle = c('earth.snow');
     for (let i = 0; i < 4; i++){ const a = (((t * 0.7 + i / 4) % 1) + 1) % 1, r = (0.35 + 0.9 * a) * P.rp * k, x = x0 + (0.2 + a * 1.2) * P.rp * k, y = y0 - a * 2.6 * P.rp * k; c2.globalAlpha = 0.7 * (1 - a); c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.fill(); }

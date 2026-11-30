@@ -5,7 +5,7 @@
    That is a lot of canvas work for one figure (on a computer with no graphics chip, 5 to 15 ms for a big one), so:
    - the finished cut (edge, shadow and figure) is kept, by a key made from every drawing command the figure makes (a "recording" of the figure
      drawn into a pretend canvas, hashed), so the same picture drawn again - a still of a move, a portrait, a standing character that is breathing in
-     steps - is just a copy. Kept in the shared sprite cache (draw-cache.js: least recently used, capped at 64 MB, emptied when the window changes size).
+     steps - is just a copy. Kept in the shared sprite cache (draw-cache.js: least recently used, capped at 96 MB, emptied when the window changes size).
    - one that is not kept (posed by the camera, which never repeats) is still made faster: for a big figure the edge is laid at whole-pixel offsets
      (a copy, not a blend) and the soft shadow is made at half size and stretched back, and the whole thing is put on the screen on a whole pixel.
    - anything unusual (a turned or squashed canvas, a fading one, a filter) is drawn the way it always was (cutPlain).

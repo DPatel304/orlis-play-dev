@@ -16,6 +16,7 @@
 
      tools/tiny-dash-play.html?t=70&players=2      held at second 70 (&shot=1: nothing else on the page)
      &miss=1                                       the players do nothing (nobody moves: the no-fail round)
+     &cold=1                                       do not make everything ready first (the hitch count plays the round through as the game does, a toy and a still a frame)
    window.__play: { seek(t), draw(t?), game(), zones } ; window.__bench: { step, seek, draw } for the bench (it steps the game 1/30 at a time, from where seek put it). */
 import '../src/ui/paper-cut.js';
 import { color } from '../src/games/assets/palette.js';
@@ -51,7 +52,7 @@ function paint(cx = c){
   if (want) figureCard(c, W, H, want, g.t, { age: 2, left: Infinity });
   c = prev;
 }
-function seek(t, warm = true){ if (t < g.t) fresh(); g.warp(t); if (warm && !g.warmedAll){ g.warmedAll = true; g.warmAll(c); } return g.t; }
+function seek(t, warm = !q.get('cold')){ if (t < g.t) fresh(); g.warp(t); if (warm && !g.warmedAll){ g.warmedAll = true; g.warmAll(c); } return g.t; }
 window.__dc = drawCache;                         /* (the sprite cache: spriteStats(), spriteList(): what is taking the memory) */
 window.__play = { seek, draw: (t) => { if (t != null) seek(t); paint(); }, game: () => g, zones: ZONES };
 window.__bench = { step(dt){ g.step(dt, W, H); }, seek(t){ seek(t); }, draw(cx){ paint(cx); } };

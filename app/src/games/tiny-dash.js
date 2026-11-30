@@ -38,6 +38,7 @@ const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const TUMBLE = { t0: 0.7, per: 1.5, stagger: 0.28 };                    /* the start: when the first runner comes out of the crayon box, how long the tumble takes, the gap between runners */
+const LEAP_PHASES = 8;                                                  /* the stomp's stills on the run to the toy box (an eighth of a stride apart) */
 const LEAP = { t0: 0.35, stagger: 0.35, run: 0.9, hop: 1.1 };           /* the finish: when the first runner sets off for the toy box, the gap between runners, how long the run up and the jump in take */
 /* the moves each zone asks of the runners (their stills are made ready a zone ahead: _queueWarm) */
 const WARM_POSES = { start: ['stomp', 'hop'], rug: ['hop', 'side', 'reach'], bridge: ['crouch'], city: ['side', 'hop', 'reach'], bed: ['crouch', 'hop', 'reach'], climb: [], shelf: ['hop', 'crouch', 'reach'], slide: ['cheer'], train: ['cheer', 'hop'], dash: ['hop', 'reach'], finish: ['hop', 'cheer'] };
@@ -103,7 +104,13 @@ class TinyDash {
   _queueWarm(id){
     const n = this.players;
     for (const po of WARM_POSES[id] || []) for (let j = 0; j < (po === 'stomp' ? 12 : 4); j++) for (let i = 0; i < n; i++){ const t = po === 'stomp' ? (j + 0.5) / 12 : (j + 0.5) / 5; this.warmQ.push((c) => body(c, -6000, 1080, WORLD.RH * 1080 / 0.875, crew.lookOf(i), t, po, { back: true })); }
-    if (id === 'train') for (let i = 0; i < n; i++) this.warmQ.push((c) => A.tumbler(c, A.camera(1920, 1080, { hz: 0.45, feet: 0.83, up: 0.6, dx: Z.dxFor(n, 1920) }), -12, 0.2, 0.6, 0, crew.lookOf(i), 0.3, { pose: 'stand', pivot: 0 }));
+    if (id === 'train') for (let i = 0; i < n; i++) for (let j = -3; j <= 3; j++) this.warmQ.push((c) => A.tumbler(c, A.camera(1920, 1080, { hz: 0.45, feet: 0.83, up: 0.6, dx: Z.dxFor(n, 1920) }), -12, 0, 0.6, j * 0.1, crew.lookOf(i), 0.3, { pose: 'stand', pivot: 0, qrot: 0.1 }));
+    if (id === 'dash') for (let i = 0; i < n; i++){                                   /* the finish's runners: each pose once at the runners' own size (see _leap) */
+      const P0 = A.camera(1920, 1080, {}), look = crew.lookOf(i);
+      for (let j = 0; j < LEAP_PHASES; j++) this.warmQ.push((c) => A.tumbler(c, P0, -12, 6, 1, 0, look, j / LEAP_PHASES, { pose: 'stomp', pivot: 0 }));
+      for (let j = 0; j < 4; j++) for (const po of ['hop', 'cheer']) this.warmQ.push((c) => A.tumbler(c, P0, -12, 6, 1, 0, look, (j + 0.5) / 5, { pose: po, pivot: 0 }));
+      this.warmQ.push((c) => A.tumbler(c, P0, -12, 6, 1, 0, look, 0.3, { pose: 'stand', pivot: 0 }));
+    }
     if (id === 'start') for (let i = 0; i < n; i++) this.warmQ.push((c) => A.tumbler(c, A.camera(1920, 1080, {}), -12, 6, 1, 0, crew.lookOf(i), 0.3, { pose: 'hop' }));
     this.warmQ.push(...Z.zoneWarm(id, 1920, 1080, n));
   }
@@ -484,14 +491,15 @@ class TinyDash {
   _leap(st, c, P, i, u){
     const s0 = u - (LEAP.t0 + i * LEAP.stagger), lane = this._lane(i), look = crew.lookOf(i), away = this._ghost(i);
     let X = lane, Zr = 0, air = 0, pose_ = 'stand', tt = 0.3;
-    if (s0 >= 0 && s0 < LEAP.run){ Zr = 3.0 * smooth(s0 / LEAP.run); pose_ = 'run'; tt = this.pl[i].clk + s0; }
+    if (s0 >= 0 && s0 < LEAP.run){ Zr = 3.0 * smooth(s0 / LEAP.run); pose_ = 'stomp'; tt = (Math.floor((this.pl[i].clk + s0) * LEAP_PHASES) / LEAP_PHASES) % 1; }
     else if (s0 >= LEAP.run){
       const hf = (s0 - LEAP.run) / LEAP.hop, e = smooth(Math.min(1, hf));
       Zr = 3.0 + (BOX.front - 3.0) * e; X = lane * (1 - 0.45 * e);
-      if (hf < 1){ air = BOX.stand * e + 2.6 * Math.sin(Math.PI * hf); pose_ = 'hop'; tt = hf * 0.8; }
+      if (hf < 1){ air = BOX.stand * e + 2.6 * Math.sin(Math.PI * hf); pose_ = 'hop'; tt = (Math.min(3, Math.floor(hf * 4)) + 0.5) / 5; }
       else { air = BOX.stand + 0.1 * Math.abs(Math.sin((u + i * 0.3) * 6)); pose_ = 'cheer'; tt = (Math.floor((u + i * 0.2) * 5) % 4 + 0.5) / 5; }
     }
-    st.push(Zr, () => { if (away) c.globalAlpha *= 0.35; A.runner(c, P, X, Zr, look, tt, pose_, air); if (away) c.globalAlpha /= 0.35; });
+    /* (they get bigger and smaller as they go to the box, and a figure cut at a new size every frame costs 6 ms: so each pose is cut ONCE, at the runners' own size, and the picture is scaled as it is laid down) */
+    st.push(Zr, () => { if (away) c.globalAlpha *= 0.35; A.groundShadow(c, P, X, Zr, 1); A.tumbler(c, P, X, Zr, air, 0, look, tt, { pose: pose_, pivot: 0 }); if (away) c.globalAlpha /= 0.35; });
   }
 
   /* under the bed */
@@ -543,9 +551,9 @@ class TinyDash {
       st.push(0.2, () => {
         if (away) c.globalAlpha *= 0.35;
         c.save(); c.translate(0, bob);
-        if (out > 0.02){ const hf = out; A.runner(c, P, X * (1 - 0.3 * hf), 0.2 * (1 - hf), look, hf * 0.8, 'hop', 0.6 * (1 - hf) + 2.0 * Math.sin(Math.PI * hf)); }
-        else if (p.turbo > 0) A.runner(c, P, X, 0.2, look, (Math.floor((t + i * 0.2) * 5) % 4 + 0.5) / 5, 'cheer', 0.6);
-        else A.tumbler(c, P, X, 0.2, 0.6, tilt, look, 0.3, { pose: 'stand', pivot: 0 });
+        if (out > 0.02){ const hf = out; A.runner(c, P, X * (1 - 0.3 * hf), 0, look, (Math.min(3, Math.floor(hf * 4)) + 0.5) / 5, 'hop', 0.6 * (1 - hf) + 2.0 * Math.sin(Math.PI * hf)); }
+        else if (p.turbo > 0) A.runner(c, P, X, 0, look, (Math.floor((t + i * 0.2) * 5) % 4 + 0.5) / 5, 'cheer', 0.6);
+        else A.tumbler(c, P, X, 0, 0.6, tilt, look, 0.3, { pose: 'stand', pivot: 0, qrot: 0.1 });
         c.restore();
         if (away) c.globalAlpha /= 0.35;
       });

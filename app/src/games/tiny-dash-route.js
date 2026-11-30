@@ -90,7 +90,7 @@ export const SLIDE = { from: 13 };                                             /
 /* [toy, X across, S along, options]. Nothing stands nearer the middle than SIDE (the lane-clear rule, test/tiny-dash-route.test.mjs). A toy shows when it is 58 RH ahead and fades into haze
    past 20. The floor world is built from the approved rug scene (docs/tiny-dash/playroom/A-1-rug-race.png) repeated down the rug, then a block city. */
 const LAP = 64;
-const RUG_ITEMS = [['toybox', -19, 42], ['dollhouse', 12.5, 36], ['teddy', -12.5, 34], ['rings', -6.5, 23], ['rings', 7.4, 54], ['blocks', 5.9, 5.4, { s: 0.85 }]];
+const RUG_ITEMS = [['toybox', -19, 42], ['dollhouse', 12.5, 36], ['teddy', -12.5, 34], ['rings', -9.2, 23], ['rings', 9.6, 54], ['blocks', 8.2, 5.4, { s: 0.85 }]];
 export const TRACK_S = [17, 81, 145];                      /* the toy track crosses the rug here (rails and sleepers flat on the floor: a floor marking), the parked toy train beside it */
 function rugScenery(){
   const out = [];
@@ -114,7 +114,7 @@ function cityScenery(){
 export const SCENERY = {
   floor1: [...rugScenery(), ...cityScenery()].sort((a, b) => a[2] - b[2]),
   /* the dash: the same room from another side: a ball pit, the horse, the dollhouse, the teddy, then the toy box ahead */
-  floor2: [['rings', 6.8, 14], ['teddy', -12.5, 22], ['toybox', -19, 38], ['dollhouse', 12.5, 36], ['blocks', 5.9, 58, { s: 0.85 }], ['rings', -6.5, 76], ['teddy', 12.5, 96], ['blocks', -5.9, 104, { s: 0.85 }], ['dollhouse', -13, 112], ['toybox', 18, 114], ['rings', 8.4, 66]].sort((a, b) => a[2] - b[2]),
+  floor2: [['rings', 9.4, 14], ['teddy', -12.5, 22], ['toybox', -19, 38], ['dollhouse', 12.5, 36], ['blocks', 8.2, 58, { s: 0.85 }], ['rings', -9.2, 76], ['teddy', 12.5, 96], ['blocks', -8.2, 104, { s: 0.85 }], ['dollhouse', -13, 112], ['toybox', 18, 114], ['rings', 10.4, 66]].sort((a, b) => a[2] - b[2]),
   /* the train ride: the room sliding past on both sides of the track */
   train: [['dollhouse', -12, 20], ['bed', 7.2, 40], ['teddy', -14, 52], ['blocks', -9.4, 62, { s: 0.8 }], ['toybox', 13.5, 70], ['rings', 9.0, 96], ['tower0', -11, 100], ['dollhouse', 13, 136, { flip: true }],
     ['tower3', 9.6, 128], ['teddy', 14, 154], ['toybox', -16, 164], ['bed', 7.2, 182], ['blocks', 9.8, 196, { s: 0.8 }], ['tower2', -11, 204], ['rings', -9, 212], ['dollhouse', -12, 240], ['teddy', -14, 224], ['toybox', 15, 236]].sort((a, b) => a[2] - b[2]),

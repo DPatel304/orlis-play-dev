@@ -11,7 +11,7 @@
 
    Nothing in here ever touches the camera's picture; the sprites are painted from numbers and colours only. No Math.random. */
 
-export const CAP = 64 * 1024 * 1024;
+export const CAP = 96 * 1024 * 1024;
 const cache = new Map();                    /* key -> { cv, bytes } in least-recently-used order (Map keeps insertion order) */
 let used = 0, hits = 0, misses = 0;
 
