@@ -900,7 +900,7 @@ export const BRAINS = {
   },
 
 
-  /* ------------------------------------------------------------ Tiny Dash: run on the spot and meet each thing as Cubo calls it */
+  /* ------------------------------------------------------------ Tiny Dash (the playroom): run on the spot and meet each thing as Cubo calls it */
   'tiny-dash': {
     act(ctx, p, now, dt){
       const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
@@ -914,8 +914,8 @@ export const BRAINS = {
       /* skill: a child misses a call now and then (they were looking elsewhere), a grown-up seldom; each call is decided once, with its own timing */
       const dec = (c) => { const key = c.handle + '@' + c.k + '@' + Math.round((g.t + c.dtA) * 10); if (!(key in m.dec)) m.dec[key] = { go: p.rng() < (ch ? 0.9 : 0.97), early: (p.rng() - 0.5) * (ch ? 0.5 : 0.3) }; return m.dec[key]; };
       m.dec = m.dec || {};
-      /* running: all the zones but the ride, the drop and the doors (a rest) - a child's legs tire over the round */
-      const runZone = ['start', 'aisle', 'freezer', 'ramp', 'shelf', 'belt', 'cart'].includes(zone);
+      /* running: all the zones but the slide, the train and the finish (a rest) - a child's legs tire over the round */
+      const runZone = ['start', 'rug', 'bridge', 'city', 'bed', 'climb', 'shelf', 'dash'].includes(zone);
       const go = zone !== 'start' || g.t > 2.2 + p.delay;
       const tired = ch && g.t > 75 && Math.floor(g.t / 9 + p.idx) % 3 === 0;
       if (runZone && go && !(near('duck', -0.7, 0.7) && true)) doMove(p, tired ? 'jog' : 'run', now, dt); else p.releaseHands(now);
@@ -928,14 +928,14 @@ export const BRAINS = {
         if (!d.go || m.jumped === c.k + Math.round((g.t + c.dtA) * 10)) continue;
         if (c.dtA < p.delay + 0.75 + d.early){ m.jumped = c.k + Math.round((g.t + c.dtA) * 10); p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
       }
-      /* step round the milk: hips over, then back */
+      /* step round the paint: hips over, then back */
       const ms = near('step', -0.5, p.delay + 1.0 + 0.2);
       if (ms){ const d = dec(ms); if (d.go) p.walkTo(m.home + ms.dir * 0.05); }
       else if (Math.abs(p.sx - m.home) > 0.01 && !cue.some(c => c.handle === 'step' && c.dtA <= 0.1 + 0.0)) p.walkTo(m.home);
-      /* duck: down for the whole of the window (the cart: 1 s; a sign: 0.6 s) */
+      /* duck: down for the whole of the window (the bridge: 1 s; the fringe, a slat, the mobile: 0.6 s) */
       const du = near('duck', -0.75, p.delay + 0.75);
       if (du){ const d = dec(du); if (d.go){ p.cmd.crouch = 0.9 * p.amp.squat; p.cmd.hold = false; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); } }
-      /* lean: the way it says, held until it has passed (the ice), or toward the star line (the car) */
+      /* lean: the way it says, held until it has passed (a tower), or toward the star line (the train) */
       const ic = cue.find(c => c.handle === 'lean' && c.dtA > -0.4 && c.dtA < p.delay + 1.0);
       if (ic){ const d = dec(ic); if (d.go) p.cmd.lean = ic.dir * 0.9 * p.amp.lean; }
       const st = cue.find(c => c.handle === 'collect' && c.dtA > -1.5 && c.dtA < p.delay + 1.3);
@@ -946,8 +946,8 @@ export const BRAINS = {
       /* turbo: both arms up while the window is open (about 1.5 s) */
       const tu = cue.find(c => c.handle === 'turbo' && c.dtA > -1.3 && c.dtA < p.delay + 0.5);
       if (tu){ const d = dec(tu); if (d.go) doMove(p, 'armsup', now, dt); }
-      /* the doors: arms up and a hop for joy */
-      if (zone === 'doors' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
+      /* the toy box: arms up and a hop for joy */
+      if (zone === 'finish' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
     }
   },
   /* ------------------------------------------------------------ Keep It Up: get under the ball */

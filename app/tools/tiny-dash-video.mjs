@@ -12,7 +12,7 @@ import { launch, URL } from './draw-common.mjs';
 const argv = process.argv.slice(2);
 const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT = resolve(opt('out', join(HERE, '../../docs/tiny-dash/phase2/tiny-dash-round-2m-rig.webm')));
+const OUT = resolve(opt('out', '/tmp/claude-0/-home-user/3663e17c-9ca3-50bf-aa50-d8ae32923e81/scratchpad/tiny-dash-playroom-round.webm'));
 mkdirSync(dirname(OUT), { recursive: true });
 const VIRTUAL = () => {
   let now = 1000, id = 1; const timers = new Map(); let rafs = [];
@@ -54,6 +54,6 @@ for (;;){
   if (n > 30 * 140) break;
 }
 await b.close();
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', join(dir, 'f%05d.jpg'), '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '38', '-pix_fmt', 'yuv420p', '-an', OUT], { stdio: 'inherit' });
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', join(dir, 'f%05d.jpg'), '-c:v', 'libvpx-vp9', '-b:v', '450k', '-maxrate', '520k', '-bufsize', '1M', '-crf', '34', '-deadline', 'good', '-cpu-used', '2', '-pix_fmt', 'yuv420p', '-an', OUT], { stdio: 'inherit' });
 rmSync(dir, { recursive: true, force: true });
 console.log('wrote', OUT, n, 'frames');

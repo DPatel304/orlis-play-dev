@@ -322,18 +322,18 @@ const PROBES = {
           if (leaning){ s.falseLeanSecs += dt; if (!s.leanOn) s.falseLean++; }
           s.leanOn = leaning;
           if (q.duck && t - s.askedDuck > 1.2 && p.cur.crouch < 0.2 && p.cur.bend < 0.2) s.falseDuckSecs += dt;
-          if (q.armsFired && !asked('turbo', -2, 3) && g.zone.id !== 'doors' && g.zone.id !== 'ride') s.falseArms++;
+          if (q.armsFired && !asked('turbo', -2, 3) && g.zone.id !== 'finish' && g.zone.id !== 'train') s.falseArms++;
         });
       },
       finish(t){
         const g = ctx.inst, n = persons.length;
-        const zones = {}; for (const z of ['aisle', 'cart', 'freezer', 'shelf', 'ride', 'belt']){ const m = g.mile.filter(e => e.z === z); zones[z] = { offered: m.length, cleared: m.filter(e => e.ok).length, pct: r2(100 * m.filter(e => e.ok).length / Math.max(1, m.length)) }; }
+        const zones = {}; for (const z of ['rug', 'bridge', 'city', 'bed', 'shelf', 'train', 'dash']){ const m = g.mile.filter(e => e.z === z); zones[z] = { offered: m.length, cleared: m.filter(e => e.ok).length, pct: r2(100 * m.filter(e => e.ok).length / Math.max(1, m.length)) }; }
         const per = persons.map((p, i) => { const slot = p.slot < 0 ? i : p.slot, s = st[i], off = g.offered[slot] || 0, ok = g.cleared[slot] || 0;
           return { who: p.name, idx: i, slot, momentsOffered: off, momentsCleared: ok, clearedPct: r2(100 * ok / Math.max(1, off)), bumps: g.bumps[slot] || 0, treats: g.treats[slot] || 0, score: g.score[slot] || 0,
             falseLeans: s.falseLean, falseLeanSecs: r2(s.falseLeanSecs), hopsMade: p.stats.hops, jumpsSeen: s.jumps, falseJumps: s.falseJumps, falseJumpsWhileRunning: s.falseJumpsWhileRunning, jumpsWhileRunning: s.jumpsWhileRunning, falseDuckSecs: r2(s.falseDuckSecs), falseArmsUp: s.falseArms, runSecs: r2(s.runSecs),
             falseLeansPer3min: r2(s.falseLean / (t / 180)), falseJumpsPer3min: r2(s.falseJumps / (t / 180)) }; });
         const off = per.reduce((a, b) => a + b.momentsOffered, 0), ok = per.reduce((a, b) => a + b.momentsCleared, 0);
-        return { completed: g.over && Math.abs(g.t - 120) < 0.1 && g.entered.length === 10, zonesEntered: g.entered.map(e => [e[0], r2(e[1])]), momentsOffered: off, momentsCleared: ok, momentsClearedPct: r2(100 * ok / Math.max(1, off)),
+        return { completed: g.over && Math.abs(g.t - 120) < 0.1 && g.entered.length === 11, zonesEntered: g.entered.map(e => [e[0], r2(e[1])]), momentsOffered: off, momentsCleared: ok, momentsClearedPct: r2(100 * ok / Math.max(1, off)),
           byZone: zones, perPerson: per, teamScore: g.value(), tally: g.tally().map(r => r.value), missedAt: g.mile.filter(e => !e.ok).map(e => [e.i, r2(e.t), e.k]) };
       }
     };

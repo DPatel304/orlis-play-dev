@@ -100,7 +100,7 @@ function rugScenery(){
     if (S > 200) continue;
     out.push([name, X, S, o || {}]);
   }
-  for (const s of TRACK_S) out.push(['train', 8.3, s - 0.3, { s: 0.8, flip: true }]);
+  for (const s of TRACK_S) out.push(['train', 8.3, s - 0.3, { s: 0.7, flip: true }]);
   return out;
 }
 /* block city: two walls of skyscrapers (columns of letter blocks, two to a cluster, a cluster every 18 RH on each side, the sides staggered), the skyline farther back is in the room's picture */

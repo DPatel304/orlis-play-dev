@@ -363,6 +363,16 @@ class TinyDash {
     let a = 0;
     if (this.zone.id === 'train') for (let i = 0; i < this.players; i++){ const p = this.pl[i]; if (p.turbo > 0) a = Math.max(a, smooth(Math.min(1, p.turbo * 4, (TURBO.secs - p.turbo) * 6 + 0.2))); }
     this.turboAmt = a; this.extra += 9 * a * dt;
+    /* the finish: each runner lands in the toy box with a burst, and confetti goes up from the box all through the cheering */
+    if (this.zone.id === 'finish'){
+      const u = this.t - this.zone.t0, n = this.players, W = this.W, H = this.H, dx = Z.dxFor(n, W);
+      for (let i = 0; i < n; i++){
+        if (!this._landed) this._landed = {};
+        if (!this._landed[i] && u >= LEAP.t0 + i * LEAP.stagger + LEAP.run + LEAP.hop){ this._landed[i] = 1; this.j.burst(W * 0.5 + dx + this._lane(i) * 0.55 * WORLD.RH * H, H * 0.3, PLAYER_COLORS[i], 12, 1.0); sfx.hooray?.(); }
+      }
+      const b = Math.floor(u * 10);
+      if (u > 1.2 && u < 9 && b !== this._conf){ this._conf = b; if (b % 3 === 0) this.j.burst(W * (0.3 + 0.4 * ((b * 0.618) % 1)) + dx, H * 0.16 + H * 0.12 * ((b * 0.37) % 1), PLAYER_COLORS[b % n], 16, 1.2); }
+    }
   }
 
   /* ---------- what Cubo says, and the card ---------- */
@@ -505,8 +515,6 @@ class TinyDash {
       st.push(0, () => this._drawRunner(c, P, i));
     }
     st.run(c);
-    /* the confetti of the finish goes up from the box */
-    if (z.id === 'finish' && u > 1.2 && u < 9 && Math.floor(u * 10) !== this._conf){ this._conf = Math.floor(u * 10); if (this._conf % 3 === 0) this.j.burst(W * (0.3 + 0.4 * ((this._conf * 0.618) % 1)) + Z.dxFor(n, W), H * 0.16 + H * 0.12 * ((this._conf * 0.37) % 1), PLAYER_COLORS[this._conf % n], 14, 1.2); }
   }
   /* the finish: each runner runs up to the toy box and jumps in, to stand cheering in it, the front hiding their legs */
   _leap(st, c, P, i, u){
@@ -517,11 +525,7 @@ class TinyDash {
       const hf = (s0 - LEAP.run) / LEAP.hop, e = smooth(Math.min(1, hf));
       Zr = 3.0 + (BOX.front - 3.0) * e; X = lane * (1 - 0.45 * e);
       if (hf < 1){ air = BOX.stand * e + 2.6 * Math.sin(Math.PI * hf); pose_ = 'hop'; tt = hf * 0.8; }
-      else {
-        air = BOX.stand + 0.1 * Math.abs(Math.sin((u + i * 0.3) * 6)); pose_ = 'cheer'; tt = u + i * 0.2;
-        if (!this._landed) this._landed = {};
-        if (!this._landed[i]){ this._landed[i] = 1; this.j.burst(this.W * 0.5 + X * WORLD.RH * this.H * 0.6 + Z.dxFor(this.players, this.W), this.H * 0.3, PLAYER_COLORS[i], 10, 0.9); sfx.hooray?.(); }
-      }
+      else { air = BOX.stand + 0.1 * Math.abs(Math.sin((u + i * 0.3) * 6)); pose_ = 'cheer'; tt = (Math.floor((u + i * 0.2) * 5) % 4 + 0.5) / 5; }
     }
     st.push(Zr, () => { if (away) c.globalAlpha *= 0.35; A.runner(c, P, X, Zr, look, tt, pose_, air); if (away) c.globalAlpha /= 0.35; });
   }

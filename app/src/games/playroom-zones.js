@@ -170,10 +170,12 @@ export function stageBed(c2, W, H, S){
   /* the light at the foot of the bed grows as we reach it, and floods the picture (the climb begins in its light) */
   const rel = BED.exit - z;
   if (rel < 62) st.push(rel + 0.5, () => put(c2, P, 'exit', 0, rel, { haze: 0, alpha: 1 - smooth(rel, 50, 62) }));
-  const flood = 1 - smooth(rel, 6, 26);
+  const flood = 1 - smooth(rel, 10, 26);
+  /* through the light the room beyond comes into view (the climb begins in it): a crossfade over the dark, then the white of the light over both */
+  if (flood > 0.12) room(c2, 'dash', W, H, dx, { alpha: smooth(flood, 0.12, 0.85) });
   /* the soft glow that keeps the runners readable: a warm pool of light on and around them, drawn under them */
   st.push(0.3, () => glow(c2, W, H, P, S.n, 1));
-  if (flood > 0.01) st.push(0.4, () => veil(c2, W, H, c('room.daylight'), flood * 0.92));
+  if (flood > 0.01) st.push(0.4, () => veil(c2, W, H, c('room.daylight'), flood * 0.9));
   return st;
 }
 function glow(c2, W, H, P, n, a){
@@ -269,7 +271,6 @@ function plank(c2, P, z, a, slide, S){
   const hw = SHELF.hw, ZN = -3, ZF = 70, len = 3.0;
   c2.globalAlpha = a;
   /* the base: the board's wood */
-  c2.fillStyle = c('room.woodDark'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, ZN, Math.min(ZF, SHELF.len - z))); c2.fill();
   const zEnd = SHELF.len - z;
   const colour = new Map();
   for (let b = Math.floor((z - 4) / len); b * len - z < Math.min(ZF, zEnd); b++){
@@ -283,7 +284,7 @@ function plank(c2, P, z, a, slide, S){
     const z0 = b * len - z; if (z0 + len < ZN) continue;
     addPoly(pages, floorQuad(P, -hw + 0.5, hw - 0.5, Math.max(ZN, z0 + 0.45), Math.max(ZN, Math.min(z0 + len - 0.57, zEnd)))); addPoly(edge, floorQuad(P, -hw, hw, Math.max(ZN, z0 + len - 0.5), Math.max(ZN, Math.min(z0 + len - 0.12, zEnd))));
   }
-  c2.fillStyle = ha(c('toy.cream'), 0.92); c2.fill(pages); c2.fillStyle = ha(c('shade.shadow'), 0.2); c2.fill(edge);
+  c2.fillStyle = mix(c('toy.cream'), c('room.woodLight'), 0.12); c2.fill(pages); c2.fillStyle = ha(c('shade.shadow'), 0.2); c2.fill(edge);
   /* the window's light lying on the books in bright patches, sliding along */
   c2.fillStyle = ha(c('sky.sun'), 0.2); c2.beginPath();
   const per = 26, ph = ((z % per) + per) % per;
@@ -456,6 +457,7 @@ export function zoneWarm(id, W, H, n){
   const dx = dxFor(n, W), list = zoneToys(id).map(name => () => A.warmToy(name));
   if (id === 'slide' || id === 'train') list.push(() => wagonPics(W, H, dx));
   if (id === 'bed') list.push(() => A.glowSprite());
+  if (id === 'rug' || id === 'dash') list.push(() => A.warmBall());
   return list;
 }
 /* the rooms: painted once, in the first seconds (they are not in the sprite cache, they are kept) */

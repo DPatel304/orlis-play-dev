@@ -543,7 +543,7 @@ export function put(c2, P, name, X, Z, o = {}){
   if (x + w < 0 || x - w > P.W || !(k > 0) || w > 9000) return;
   const dy = y - sp.oy * f, T = TOYS[name], g = c2, a0 = o.alpha == null ? 1 : o.alpha;
   if (dy > P.H || dy + h < 0) return;
-  const fw = smooth(Z, 20, 50), amt = HAZE * (T.haze == null ? 1 : T.haze) * (o.haze == null ? 1 : o.haze) * 1.15;
+  const fw = smooth(Z, 22, 40), amt = HAZE * (T.haze == null ? 1 : T.haze) * (o.haze == null ? 1 : o.haze) * 1.15;
   g.save(); g.translate(x, 0); if (o.flip) g.scale(-1, 1);
   const dx = -sp.ox * f;
   const tw = fw > 0.02 && amt > 0.04 ? twin(sp, 'far', amt) : null;
@@ -673,26 +673,36 @@ export function track(c2, P, Zt, x0 = -26, x1 = 26){
     c2.fillStyle = ha(c('earth.snow'), 0.4); c2.fillRect(sxP(P, x0, kb), yTb, sxP(P, x1, kb) - sxP(P, x0, kb), Math.max(1, (yTa - yTb) * 0.5));
   }
 }
-/* a rolling ball (a Jump moment) at world (X, Z), radius R, roll angle th; its beach-ball panels turn as it rolls toward us */
+/* a rolling ball (a Jump moment): its beach-ball panels turn as it rolls toward us. Each of its 24 turns is painted once (a small round picture) and laid down scaled; the ball's shadow and the
+   streaks behind it are live. */
+const BALL_PHASES = 24, BALL_PX = 200;
+function ballSprite(ph){
+  return sprite('pr|ball|' + ph, BALL_PX, BALL_PX, (g) => {
+    const th = ph / BALL_PHASES * TAU, x = BALL_PX / 2, y = BALL_PX / 2, r = BALL_PX / 2 - 1;
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
+    const pal = ['toy.red', 'toy.cream', 'toy.blue', 'toy.cream', 'toy.yellow', 'toy.cream'].map(n => c(n));
+    const N = 18, pols = pal.map(() => new Path2D());
+    for (let s = 0; s < N; s++){
+      const p0 = (s / N) * Math.PI, p1 = ((s + 1) / N) * Math.PI, pm = (p0 + p1) / 2, idx = ((Math.floor(((pm + th) / (Math.PI / 3)) % 6) + 6) % 6), P2 = pols[idx];
+      if (Math.sin(p0 + th) < -0.0001 && Math.sin(p1 + th) < -0.0001) continue;
+      const a = Math.cos(p0 + th), b = Math.cos(p1 + th); P2.moveTo(x + r, y);
+      for (let i = 0; i <= 10; i++){ const t = i / 10 * Math.PI; P2.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r * a); }
+      for (let i = 10; i >= 0; i--){ const t = i / 10 * Math.PI; P2.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r * b); }
+      P2.closePath();
+    }
+    g.fillStyle = pal[1]; g.fillRect(0, 0, BALL_PX, BALL_PX);
+    for (let i = 0; i < 6; i++){ g.fillStyle = pal[i]; g.fill(pols[i], 'evenodd'); }
+    const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x - r * 0.35, y - r * 0.4, r * 1.45);
+    gr.addColorStop(0, ha(c('earth.snow'), 0.45)); gr.addColorStop(0.35, ha(c('earth.snow'), 0)); gr.addColorStop(0.8, ha(c('shade.shadow'), 0.4)); gr.addColorStop(1, ha(c('shade.shadow'), 0.5)); g.fillStyle = gr; g.fillRect(0, 0, BALL_PX, BALL_PX);
+  });
+}
+export const warmBall = () => { for (let i = 0; i < BALL_PHASES; i++) ballSprite(i); return true; };
+/* at world (X, Z), radius R, roll angle th */
 export function ball(c2, P, X, Z, R, th){
   const k = P.k(Z), x = sxP(P, X, k), r = R * P.rp * k, y = syP(P, R, k);
   c2.save(); c2.translate(x + r * 0.22, syP(P, 0, k)); c2.scale(1, 0.22); c2.fillStyle = ha(c('shade.shadow'), 0.4); c2.beginPath(); c2.arc(0, 0, r * 1.05, 0, TAU); c2.fill(); c2.restore();   /* its shadow */
-  c2.save(); c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.clip();
-  const pal = ['toy.red', 'toy.cream', 'toy.blue', 'toy.cream', 'toy.yellow', 'toy.cream'].map(n => c(n));
-  const N = 18, pols = pal.map(() => new Path2D());
-  for (let s = 0; s < N; s++){
-    const p0 = (s / N) * Math.PI, p1 = ((s + 1) / N) * Math.PI, ph = (p0 + p1) / 2, idx = ((Math.floor(((ph + th) / (Math.PI / 3)) % 6) + 6) % 6), P2 = pols[idx];
-    if (Math.sin(p0 + th) < -0.0001 && Math.sin(p1 + th) < -0.0001) continue;
-    const a = Math.cos(p0 + th), b = Math.cos(p1 + th); P2.moveTo(x + r, y);
-    for (let i = 0; i <= 10; i++){ const t = i / 10 * Math.PI; P2.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r * a); }
-    for (let i = 10; i >= 0; i--){ const t = i / 10 * Math.PI; P2.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r * b); }
-    P2.closePath();
-  }
-  c2.fillStyle = pal[1]; c2.fillRect(x - r, y - r, 2 * r, 2 * r);
-  for (let i = 0; i < 6; i++){ c2.fillStyle = pal[i]; c2.fill(pols[i], 'evenodd'); }
-  const gr = c2.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x - r * 0.35, y - r * 0.4, r * 1.45);
-  gr.addColorStop(0, ha(c('earth.snow'), 0.45)); gr.addColorStop(0.35, ha(c('earth.snow'), 0)); gr.addColorStop(0.8, ha(c('shade.shadow'), 0.4)); gr.addColorStop(1, ha(c('shade.shadow'), 0.5)); c2.fillStyle = gr; c2.fillRect(x - r, y - r, 2 * r, 2 * r);
-  c2.restore();
+  const ph = ((Math.round(th / TAU * BALL_PHASES) % BALL_PHASES) + BALL_PHASES) % BALL_PHASES, sp = ballSprite(ph);
+  if (sp) c2.drawImage(sp, x - r, y - r, 2 * r, 2 * r);
   /* speed streaks behind it (up the picture, away) for the rolling feel */
   c2.strokeStyle = ha(c('earth.snow'), 0.5); c2.lineWidth = Math.max(2, r * 0.05); c2.lineCap = 'round';
   for (const dx of [-0.7, 0, 0.7]){ c2.beginPath(); c2.moveTo(x + dx * r, y - r * 1.15 - r * 0.2); c2.lineTo(x + dx * r, y - r * 1.15 - r * (0.6 + 0.2 * Math.abs(dx))); c2.stroke(); }
