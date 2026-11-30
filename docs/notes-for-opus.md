@@ -151,3 +151,9 @@ Questions and things I found (nothing here changes a decision; the first one sto
 - **Pop Party's scene sheds its extras ("lite") when a frame takes over 1/42 s for 4 s** (`pop-party-scene.js`, `this.frame > 1/42`). On a computer that draws at 25 ms a frame that is always, so families on slow PCs have been playing without the sun's glow, the petals and half the flowers. With the drawing about 2.5 times faster fewer will. I did not touch the rule.
 - **Peekaboo is not in the drawing bench**: a round needs a phone paired (the page waits in "join"). Castle Defense is.
 - **Cached figures and the camera:** the paper-cut cache keeps nothing from the camera: it is made from a recording of the figure's own drawing commands (numbers and colours); `figure()` (the mirror, posed from landmarks) goes through the faster path but is never kept.
+
+## 2026-11-30, Tiny Dash phase 2 (helper)
+- Jump while running: used rise 0.06 / speed 0.4, not the 0.08 / 0.5 in tiny-dash.md section 2 (measured on the rig; see section 4). Please decide whether the doc's number should change.
+- Step (milk): any sideways step counts; the runner always steps toward the nearer wall (so a child who steps the wrong way is not punished).
+- `playtest.mjs` now creates games flagged `fitsLineup` for the people in the line-up (only Tiny Dash is flagged); Tiny Dash is not in the default game list (it is a lab): run `--games tiny-dash`. The ten Home games' results are byte-identical (1c and 4m, seed 1, and four games x 2 line-ups x 2 seeds, compared with the commit before).
+- avatar-art.js: added pose `hop` (the story's jump with its squash inside the cut); creator kit rebuilt.
