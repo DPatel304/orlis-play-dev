@@ -46,6 +46,9 @@ export const SONG_DATA = {
  },
  "keep-it-up": {
   "secs": 90,
+  "bpm": 120.002,
+  "firstBeat": 0.03,
+  "lastHit": 87.03,
   "sections": [
    {
     "name": "Hook",

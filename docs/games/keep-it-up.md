@@ -26,7 +26,7 @@ Status: built (2026-12-01), in LABS for the owner. Timeline as data: `docs/games
 10. **Sounds and Cubo.**
     - At the start: "Keep it up!"
     - A soft "boop" on each bat, a seagull call, a splash for the wave, a dolphin squeak.
-    - Cubo's lines: "Here comes a big one!" (2 s before the giant ball) and "It's raining balls!" (2 s before the finale).
+    - No spoken lines (0080): "Here comes a big one!" and "It's raining balls!" are text banners only.
 11. **Assets.**
     - **From the Orlis set:** the beach ball, the sun and the cloud, if the owner keeps them, plus the hand orbs and confetti.
     - **New candidates** (added to the library for the owner to keep): the beach scene (sand, sea, sky), seagull, crab, dolphin, the giant ball, a sun hat.
