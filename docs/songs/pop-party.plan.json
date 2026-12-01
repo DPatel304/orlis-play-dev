@@ -1,166 +1,158 @@
 {
  "positive_global_styles": [
-  "upbeat kids dance pop",
-  "high energy",
+  "happy kids pop-rock",
+  "bright strummed electric and acoustic guitars",
+  "live drums",
+  "bouncy funky bass line",
+  "light horn stabs",
+  "tambourine",
   "120 bpm",
-  "4/4",
-  "punchy drums",
-  "bright synths",
-  "handclaps",
-  "pop sound effects on the beat",
-  "energetic friendly grown-up lead singer",
-  "kids choir answering in call and response",
-  "very simple repetitive chant-along hooks",
-  "family friendly"
+  "major key",
+  "one solo female lead singer",
+  "warm, smiling, clear diction",
+  "simple melody within one octave, middle range",
+  "danceable"
  ],
  "negative_global_styles": [
-  "dark",
-  "sad",
-  "slow",
-  "aggressive",
-  "rap",
-  "distorted",
+  "choir",
+  "backing vocals",
+  "kids voices",
+  "harmonies",
   "autotune",
-  "long instrumental solos",
-  "complicated lyrics"
+  "rap",
+  "dark",
+  "aggressive",
+  "distorted"
  ],
  "sections": [
   {
-   "section_name": "Hook, then the cue 'say hi'",
+   "section_name": "Hook (then Jessica: Who's that? Say hi!)",
    "duration_ms": 14000,
    "positive_local_styles": [
-    "shouted",
-    "excited",
-    "catchy chant",
-    "kids choir doubles the hook",
-    "pops on the beat",
-    "drum fill",
-    "playful shout"
+    "solo lead vocal only",
+    "catchy simple hook",
+    "short count-in on drums",
+    "ends with a 2-second instrumental drum break with no vocals"
    ],
-   "negative_local_styles": [],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
    "lines": [
-    "Ready? Let's go!",
     "Pop, pop, pop the balloons!",
     "Pop, pop, pop the balloons!",
     "Reach up high, reach up high,",
-    "It's a Pop Party!",
-    "Who's that? Say hi!"
+    "It's a Pop Party!"
    ]
   },
   {
-   "section_name": "Wave call and response, then the cue 'giant'",
+   "section_name": "Wave (then Jessica: Uh-oh, a giant one!)",
    "duration_ms": 12000,
    "positive_local_styles": [
-    "lead calls, kids choir answers",
+    "solo lead vocal only",
     "bouncy",
-    "drums stop",
-    "big dramatic shout"
+    "ends with a 2-second instrumental drum break with no vocals"
    ],
    "negative_local_styles": [
-    "scary"
+    "choir",
+    "backing vocals"
    ],
    "lines": [
-    "Wave hello! (Wave hello!)",
-    "Pop, pop, pop! (Pop, pop, pop!)",
-    "Wave hello! (Wave hello!)",
-    "Pop, pop, pop! (Pop, pop, pop!)",
-    "Uh-oh... a GIANT one!"
+    "Wave hello, pop, pop, pop!",
+    "Wave hello, pop, pop, pop!"
    ]
   },
   {
-   "section_name": "Giant hook, then the cue 'rainbow'",
+   "section_name": "Giant (then Jessica: Rainbow!)",
    "duration_ms": 12000,
    "positive_local_styles": [
+    "solo lead vocal only",
     "big stomping beat",
-    "kids choir shouts POP",
-    "sparkle sound",
-    "excited"
+    "ends with a 2-second instrumental drum break with no vocals"
    ],
-   "negative_local_styles": [],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
    "lines": [
     "Big balloon, big balloon,",
     "Pop, pop, POP!",
     "Big balloon, big balloon,",
-    "Pop, pop, POP!",
-    "Rainbow!"
+    "Pop, pop, POP!"
    ]
   },
   {
-   "section_name": "Hook 2, then the cue 'parade'",
+   "section_name": "Hook again (then Jessica: Here comes the parade!)",
    "duration_ms": 14000,
    "positive_local_styles": [
-    "catchy chant",
-    "kids choir",
-    "pops on the beat",
-    "marching snare",
-    "excited"
+    "solo lead vocal only",
+    "catchy simple hook",
+    "fuller band",
+    "ends with a 2-second instrumental drum break with no vocals"
    ],
-   "negative_local_styles": [],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
    "lines": [
     "Pop, pop, pop the balloons!",
     "Pop, pop, pop the balloons!",
     "Reach up high, reach up high,",
-    "It's a Pop Party! (Pop Party!)",
-    "Here comes the parade!"
+    "It's a Pop Party!"
    ]
   },
   {
-   "section_name": "Sides call and response, then the cue 'say hi'",
+   "section_name": "Sides (then Jessica: Who's that? Say hi!)",
    "duration_ms": 12000,
    "positive_local_styles": [
+    "solo lead vocal only",
     "marching groove",
-    "lead calls, kids choir answers",
-    "drum fill",
-    "playful shout"
+    "ends with a 2-second instrumental drum break with no vocals"
    ],
-   "negative_local_styles": [],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
    "lines": [
-    "Left side! (Left side!)",
-    "Pop, pop, pop! (Pop, pop, pop!)",
-    "Right side! (Right side!)",
-    "Pop, pop, pop! (Pop, pop, pop!)",
-    "Who's that? Say hi!"
+    "Left side, pop, pop, pop!",
+    "Right side, pop, pop, pop!"
    ]
   },
   {
-   "section_name": "Build, then the cue 'storm'",
+   "section_name": "Build (then Jessica: Balloon storm!)",
    "duration_ms": 14000,
    "positive_local_styles": [
+    "solo lead vocal only",
     "rising build",
-    "getting faster",
     "snare roll",
-    "kids choir",
-    "big excited shout",
-    "drop"
+    "getting more exciting",
+    "ends with a 2-second instrumental drum break with no vocals"
    ],
    "negative_local_styles": [
-    "scary"
+    "choir",
+    "backing vocals"
    ],
    "lines": [
-    "Wave hello! (Wave hello!)",
-    "Pop, pop, pop! (Pop, pop, pop!)",
-    "Faster, faster, faster, faster...",
-    "Pop, pop, pop, pop, pop!",
-    "Balloon storm!"
+    "Wave hello, pop, pop, pop!",
+    "Faster, faster, pop, pop, pop!"
    ]
   },
   {
    "section_name": "Final hook and ending",
    "duration_ms": 12000,
    "positive_local_styles": [
+    "solo lead vocal only",
     "full energy",
-    "everyone sings",
-    "confetti celebration",
-    "big final hit",
-    "cheering"
+    "big final chord, no fade"
    ],
    "negative_local_styles": [
-    "fade out"
+    "choir",
+    "backing vocals"
    ],
    "lines": [
     "Pop, pop, pop the balloons!",
     "Pop, pop, pop the balloons!",
-    "It's a Pop Party! Hooray!"
+    "It's a Pop Party!"
    ]
   }
  ]
