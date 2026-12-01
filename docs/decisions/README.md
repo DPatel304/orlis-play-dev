@@ -100,3 +100,4 @@ Date: YYYY-MM-DD
 | 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted; Phase 1 is 2D only (0076) |
 | 0075 | Phase 1 players wear no accessories (told apart by colour alone); the 3D face has no cheeks; customising waits for Phase 2 | Accepted |
 | 0076 | Phase 1 is 2D only (3D kit, Tiny Dash and the look-off paused); an asset library on the management page where the owner keeps the few assets new games reuse | Accepted |
+| 0077 | Colourable assets are one asset per shape, in the four band colours only (blue, green, yellow, pink); games' catchables decided per game | Accepted |
