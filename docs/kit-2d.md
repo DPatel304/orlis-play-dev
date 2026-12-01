@@ -76,14 +76,22 @@ and clock), **Cubo's move cards**, **fly-ups, confetti and bursts**, the **palet
 ## The asset library
 
 Decision 0076: Phase 1 is 2D only, and the owner keeps a small set of assets they like, which new games are built from first (the "Orlis set").
-The **catalogue** is `app/src/kit2d/assets.js`: about fifty candidates, each `{ id, name, category, from: [game ids], draw(c, w, h) }`, drawn only by
-code that already exists (kit pieces and the games' own drawers; no new art). `draw` paints the asset centred and fitted in a w x h box on a
+The **catalogue** is `app/src/kit2d/assets.js`: 36 cards, one per shape, each `{ id, name, category, from: [game ids], draw(c, w, h, colour), colours?, desc? }`,
+drawn only by code that already exists (kit pieces and the games' own drawers; no new art). `draw` paints the asset centred and fitted in a w x h box on a
 transparent background (a scene is a whole 16:9 background). The owner sees the previews on the server's management page, **Assets**: Keep or
-Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines). The picks live in the server's database
-(table `asset_picks`) and so in its backups. The file sits beside the kit's index and is imported by its own path (the index is plain re-exports only).
+Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines, with `[colours: blue, green, yellow, pink]` after a colourable one).
+The picks live in the server's database (table `asset_picks`, one per asset id) and so in its backups. The file sits beside the kit's index and is imported by its own path (the index is plain re-exports only).
 
-- **Add a candidate:** add one `add('some-id', 'Name', cat.toys, ['game-id'], fit((c, S) => existingDrawer(c, S / 2, S * 0.9, S * 0.8)))` line.
-  The id is stable (the owner's picks are stored against it): never rename one. `fit` crops the drawing to its ink and scales it into the box.
+- **Colourable assets (0077):** one shape is one card, in the four band colours only. Its entry has `colours: ['sky', 'green', 'yellow', 'pink']` (the `fav.*` names,
+  taken from `DEFAULT_PLAYER_FAVS` in `tracking/pose-shared.js`, never copied) and `draw` gets the colour as its fourth argument. Today: `balloon` (Pop Party's balloon),
+  `crew` (the cube character; Cubo is the blue one) and `hand-orb`. The balloon animals stay fixed because their drawer takes an hue, not a palette colour, and
+  recolouring them to a band colour would need new art. On the page a colourable card has four colour dots under the picture (Blue, Green, Yellow, Pink);
+  the detail panel shows all four side by side. The previews are one picture per colour, keyed `id@colour` in the generated module.
+  (To draw the balloon in a band colour, `_balloon` in Pop Party accepts an optional `b.col`; the game never sets it, so the game looks as before.)
+- **Add a candidate:** add one `add('some-id', 'Name', cat.toys, ['game-id'], fit((c, S) => existingDrawer(c, S / 2, S * 0.9, S * 0.8)))` line
+  (a colourable one: `fit((c, S, colour) => ...)` and a last argument `colourable`).
+  The id is stable (the owner's picks are stored against it): never rename one. When shapes are merged, add a server migration that moves the picks (migration 17 did this for 0077).
+  `fit` crops the drawing to its ink and scales it into the box.
   If a nice piece is private to a game file, export that existing function unchanged (the game must look exactly as before); if that is not simple, leave it out.
 - **Make the previews again** after adding a candidate or changing the drawing code behind one: `cd app && node tools/asset-thumbs.mjs`
   (starts and stops its own dev server on port 5791; writes `server/src/assets-catalogue.gen.js`, the pictures as base64; `--sheet file.png` also writes a

@@ -1,7 +1,7 @@
 /* Draws every asset in the 2D catalogue (src/kit2d/assets.js) to a PNG and writes the one generated module the server serves them from:
      node tools/asset-thumbs.mjs [--long 320] [--out ../server/src/assets-catalogue.gen.js] [--sheet /path/contact-sheet.png] [--check]
    Each picture has a transparent background, `--long` pixels on its long side (320 by default). The module holds the catalogue's data
-   (id, name, category, from, width, height) and each picture as base64, because the server cannot import the app's drawing code and its
+   (id, name, category, from, colours, desc, width, height) and each picture (a colourable asset has one per colour, keyed id@colour) as base64, because the server cannot import the app's drawing code and its
    exe has no loose files (the same way server/src/manage-fonts.js carries its font).
    --sheet also writes a contact sheet of all the pictures on a plain tile, for looking at. --check writes nothing: it says whether the
    module on disk is in step with the catalogue's ids (the server test does the same).
@@ -38,18 +38,22 @@ try {
     await b.close(); process.exitCode = same ? 0 : 1;
   } else {
     const rows = [], pics = {};
+    /* one picture per colour for a colourable asset (keyed id@colour), one for a fixed one (keyed id) */
     for (const a of list){
-      const r = await p.evaluate(([id, n]) => window.__render(id, n), [a.id, long]);
-      const png = Buffer.from(r.url.split(',')[1], 'base64');
-      rows.push({ id: a.id, name: a.name, category: a.category, from: a.from, width: r.w, height: r.h });
-      pics[a.id] = png;
+      let dims = null;
+      for (const col of a.colours.length ? a.colours : [null]){
+        const r = await p.evaluate(([id, n, c]) => window.__render(id, n, c), [a.id, long, col]);
+        pics[col ? a.id + '@' + col : a.id] = Buffer.from(r.url.split(',')[1], 'base64');
+        dims = dims || r;
+      }
+      rows.push({ id: a.id, name: a.name, category: a.category, from: a.from, colours: a.colours, desc: a.desc, width: dims.w, height: dims.h });
     }
     const total = Object.values(pics).reduce((n, x) => n + x.length, 0);
-    const body = rows.map(r => `  { id: '${r.id}', name: ${JSON.stringify(r.name)}, category: ${JSON.stringify(r.category)}, from: ${JSON.stringify(r.from)}, width: ${r.width}, height: ${r.height} }`).join(',\n');
-    const pic = rows.map(r => `  '${r.id}': '${pics[r.id].toString('base64')}'`).join(',\n');
+    const body = rows.map(r => `  { id: '${r.id}', name: ${JSON.stringify(r.name)}, category: ${JSON.stringify(r.category)}, from: ${JSON.stringify(r.from)}, colours: ${JSON.stringify(r.colours)}, desc: ${JSON.stringify(r.desc)}, width: ${r.width}, height: ${r.height} }`).join(',\n');
+    const pic = Object.keys(pics).map(k => `  '${k}': '${pics[k].toString('base64')}'`).join(',\n');
     const text = `/* GENERATED FILE: do not edit by hand.
    The 2D asset catalogue (app/src/kit2d/assets.js) and a preview picture of each asset (a PNG on a transparent background, ${long} px on its
-   long side), as base64: the server cannot import the app's drawing code and its exe has no loose files (decision 0076; the same way
+   long side), as base64: the server cannot import the app's drawing code and its exe has no loose files (decisions 0076 and 0077; the same way
    manage-fonts.js carries its font). Made by the app's tool; make it again whenever the catalogue or the drawing code behind it changes:
        cd app && node tools/asset-thumbs.mjs
    (it starts and stops its own dev server on port 5791; "--check" says whether this file is in step with the catalogue's ids). */
@@ -63,7 +67,7 @@ ${pic}
     writeFileSync(out, text);
     console.log(out, rows.length + ' assets', Math.round(text.length / 1024) + ' KB', errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');
     if (sheet){
-      const cells = rows.map(r => `<figure><img src="data:image/png;base64,${pics[r.id].toString('base64')}"><figcaption>${r.id}<br>${r.category}</figcaption></figure>`).join('');
+      const cells = Object.keys(pics).map(k => { const r = rows.find(x => k === x.id || k.startsWith(x.id + '@')); return `<figure><img src="data:image/png;base64,${pics[k].toString('base64')}"><figcaption>${k}<br>${r.category}</figcaption></figure>`; }).join('');
       const q = await b.newPage({ viewport: { width: 1600, height: 900 } });
       await q.setContent(`<style>body{margin:0;background:#f4f1ea;font:12px sans-serif;display:flex;flex-wrap:wrap}figure{margin:6px;width:200px;text-align:center}img{width:200px;height:200px;object-fit:contain;background:#e8e4da;border-radius:8px}</style>${cells}`);
       mkdirSync(dirname(resolve(process.cwd(), sheet)), { recursive: true });

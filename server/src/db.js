@@ -246,6 +246,30 @@ export const STEPS = [
     updated_at TEXT NOT NULL,
     updated_by TEXT
   );
+  `,
+  /* 17: one asset per shape (decision 0077): a pick on an old per-colour asset id moves to the shape's new id. If several old ids map to one
+     shape the most recent pick is kept and the notes are joined with " / ". Safe to run again: an old id no longer exists after it, and a
+     pick already on a new id is treated as one more of the group (so it takes part in the "most recent" choice and the notes). */
+  `
+  CREATE TEMP TABLE asset_pick_map (old_id TEXT PRIMARY KEY, new_id TEXT NOT NULL);
+  INSERT INTO asset_pick_map (old_id, new_id) VALUES
+    ('crew-blue', 'crew'), ('crew-green', 'crew'), ('crew-yellow', 'crew'), ('crew-pink', 'crew'), ('cubo', 'crew'),
+    ('pop-balloon-cherry', 'balloon'), ('pop-balloon-tangerine', 'balloon'), ('pop-balloon-sunflower', 'balloon'), ('pop-balloon-mint', 'balloon'),
+    ('pop-balloon-lagoon', 'balloon'), ('pop-balloon-skyblue', 'balloon'), ('pop-balloon-grape', 'balloon'), ('pop-balloon-bubblegum', 'balloon'),
+    ('orb-blue', 'hand-orb'), ('orb-yellow', 'hand-orb');
+  CREATE TEMP TABLE asset_pick_merge AS
+    SELECT m.new_id AS asset_id,
+           (SELECT p2.status FROM asset_picks p2 WHERE p2.asset_id IN (SELECT old_id FROM asset_pick_map WHERE new_id = m.new_id UNION SELECT m.new_id) AND p2.status IS NOT NULL ORDER BY p2.updated_at DESC, p2.asset_id LIMIT 1) AS status,
+           (SELECT group_concat(note, ' / ') FROM (SELECT p3.note FROM asset_picks p3 WHERE p3.asset_id IN (SELECT old_id FROM asset_pick_map WHERE new_id = m.new_id UNION SELECT m.new_id) AND p3.note <> '' ORDER BY p3.updated_at DESC, p3.asset_id)) AS note,
+           MAX(p.updated_at) AS updated_at,
+           (SELECT p4.updated_by FROM asset_picks p4 WHERE p4.asset_id IN (SELECT old_id FROM asset_pick_map WHERE new_id = m.new_id UNION SELECT m.new_id) ORDER BY p4.updated_at DESC, p4.asset_id LIMIT 1) AS updated_by
+    FROM asset_pick_map m JOIN asset_picks p ON p.asset_id = m.old_id
+    GROUP BY m.new_id;
+  DELETE FROM asset_picks WHERE asset_id IN (SELECT old_id FROM asset_pick_map);
+  INSERT OR REPLACE INTO asset_picks (asset_id, status, note, updated_at, updated_by)
+    SELECT asset_id, status, COALESCE(note, ''), updated_at, updated_by FROM asset_pick_merge WHERE status IS NOT NULL OR COALESCE(note, '') <> '';
+  DROP TABLE asset_pick_merge;
+  DROP TABLE asset_pick_map;
   `
 ];
 

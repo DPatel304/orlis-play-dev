@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { start } from '../src/app.js';
 import { CATALOGUE, PICTURES } from '../src/assets-catalogue.gen.js';
 import { NOTE_MAX } from '../src/assets.js';
+import { STEPS, openDb } from '../src/db.js';
 
 async function fresh(){
   const s = await start({ dataDir: mkdtempSync(join(tmpdir(), 'orlis-assets-')), port: 0, discoveryPort: false, internetPort: 0, tailscaleJoin: () => false, approveJoins: true, notify: () => {},
@@ -20,20 +21,27 @@ async function fresh(){
   assert.equal(owner.status, 201);
   return { s, call, token: owner.json.token };
 }
-const A = CATALOGUE[0].id, B = CATALOGUE[1].id, C = CATALOGUE[2].id;
+const FIXED = CATALOGUE.filter(a => !a.colours.length);   /* (the first few cards are colourable, with their own tests below) */
+const A = FIXED[0].id, B = FIXED[1].id, C = FIXED[2].id;
 
 test('the generated catalogue has unique kebab-case ids, a picture each, and real PNGs of a sensible size', () => {
   const ids = CATALOGUE.map(a => a.id);
-  assert.ok(ids.length >= 30, 'only ' + ids.length);
+  assert.ok(ids.length >= 30 && ids.length <= 45, 'about 38: ' + ids.length);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(Object.keys(PICTURES).sort(), [...ids].sort());
+  /* a picture each: id for a fixed asset, id@colour for a colourable one (one asset per shape, in the four band colours: 0077) */
+  assert.deepEqual(Object.keys(PICTURES).sort(), CATALOGUE.flatMap(a => a.colours.length ? a.colours.map(c => a.id + '@' + c) : [a.id]).sort());
+  for (const id of ['balloon', 'crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, ['sky', 'green', 'yellow', 'pink'], id);
+  assert.ok(!ids.some(id => /^(pop-balloon-|crew-|orb-)|^cubo$/.test(id)), 'no per-colour ids left');
   for (const a of CATALOGUE){
     assert.match(a.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(a.name && a.category && a.from.length, a.id);
-    const png = Buffer.from(PICTURES[a.id], 'base64');
-    assert.equal(png.subarray(1, 4).toString(), 'PNG');
-    assert.equal(png.readUInt32BE(16), a.width); assert.equal(png.readUInt32BE(20), a.height);
-    assert.ok(Math.max(a.width, a.height) <= 400);
+    assert.ok(a.colours.length === 0 || a.colours.length === 4, a.id);
+    for (const key of a.colours.length ? a.colours.map(c => a.id + '@' + c) : [a.id]){
+      const png = Buffer.from(PICTURES[key], 'base64');
+      assert.equal(png.subarray(1, 4).toString(), 'PNG');
+      assert.equal(png.readUInt32BE(16), a.width); assert.equal(png.readUInt32BE(20), a.height);
+      assert.ok(Math.max(a.width, a.height) <= 400);
+    }
   }
   assert.ok(readFileSync(new URL('../src/assets-catalogue.gen.js', import.meta.url)).length < 3 * 1024 * 1024, 'under 3 MB');
 });
@@ -127,7 +135,7 @@ test('"copy for Claude": the kept assets as id - name (category) - note', async 
     await call('POST', `/api/admin/assets/${C}`, { status: 'not-now', note: 'no' });
     const r = await call('GET', '/api/admin/assets.txt');
     assert.match(r.headers.get('content-type'), /^text\/plain/);
-    const a = CATALOGUE[0], b = CATALOGUE[1];
+    const a = FIXED[0], b = FIXED[1];
     assert.equal(r.buf.toString(), `${a.id} - ${a.name} (${a.category}) - smaller eyes\n${b.id} - ${b.name} (${b.category})\n`, 'in the catalogue\'s order; not-now ones left out');
   } finally { await s.close(); }
 });
@@ -143,4 +151,69 @@ test('the picks are in the backups', async () => {
     copy.close();
     assert.deepEqual({ ...row }, { status: 'keep', note: 'lovely' });
   } finally { await s.close(); }
+});
+
+test('a colourable asset\'s picture takes a colour; the first (blue) is the default; an unknown colour or a colour on a fixed asset is 404', async () => {
+  const { s, call } = await fresh();
+  try {
+    const fixed = CATALOGUE.find(a => !a.colours.length).id;
+    const dflt = await call('GET', '/api/admin/assets/balloon.png');
+    assert.deepEqual(dflt.buf, Buffer.from(PICTURES['balloon@sky'], 'base64'));
+    for (const c of ['sky', 'green', 'yellow', 'pink']) assert.deepEqual((await call('GET', `/api/admin/assets/balloon.png?colour=${c}`)).buf, Buffer.from(PICTURES['balloon@' + c], 'base64'), c);
+    assert.notDeepEqual(Buffer.from(PICTURES['balloon@sky'], 'base64'), Buffer.from(PICTURES['balloon@pink'], 'base64'));
+    assert.equal((await call('GET', '/api/admin/assets/balloon.png?colour=purple')).status, 404);
+    assert.equal((await call('GET', `/api/admin/assets/${fixed}.png?colour=sky`)).status, 404);
+    assert.equal((await call('GET', `/api/admin/assets/${fixed}.png`)).status, 200);
+    const rows = (await call('GET', '/api/admin/assets')).json.rows;
+    assert.deepEqual(rows.find(r => r.id === 'crew').colours, ['sky', 'green', 'yellow', 'pink']);
+    assert.deepEqual(rows.find(r => r.id === fixed).colours, []);
+  } finally { await s.close(); }
+});
+
+test('"copy for Claude" marks a colourable asset with its colours', async () => {
+  const { s, call } = await fresh();
+  try {
+    await call('POST', '/api/admin/assets/balloon', { status: 'keep', note: 'rounder' });
+    const a = CATALOGUE.find(x => x.id === 'balloon');
+    assert.equal((await call('GET', '/api/admin/assets.txt')).buf.toString(), `balloon - ${a.name} (${a.category}) - rounder [colours: blue, green, yellow, pink]\n`);
+  } finally { await s.close(); }
+});
+
+function oldDb(){
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (0);');
+  for (let i = 0; i < 16; i++) db.exec(STEPS[i]);
+  return db;
+}
+const pick = (db, id, status, note, at) => db.prepare('INSERT INTO asset_picks (asset_id, status, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)').run(id, status, note, at, 'me');
+
+test('migration 17: picks on old per-colour ids move to the shape (most recent wins, notes joined), and running it again changes nothing', () => {
+  assert.equal(STEPS.length, 17);
+  const db = oldDb();
+  pick(db, 'pop-balloon-cherry', 'keep', 'brighter', '2026-12-01T10:00:00Z');
+  pick(db, 'pop-balloon-mint', 'not-now', 'smaller', '2026-12-01T12:00:00Z');
+  pick(db, 'crew-green', 'keep', '', '2026-12-01T09:00:00Z');
+  pick(db, 'cubo', null, 'nice', '2026-12-01T08:00:00Z');
+  pick(db, 'orb-blue', 'keep', '', '2026-12-01T11:00:00Z');
+  pick(db, 'toy-teddy', 'keep', 'soft', '2026-12-01T07:00:00Z');
+  db.exec(STEPS[16]);
+  const all = () => db.prepare('SELECT asset_id, status, note, updated_at, updated_by FROM asset_picks ORDER BY asset_id').all().map(r => ({ ...r }));
+  const want = [
+    { asset_id: 'balloon', status: 'not-now', note: 'smaller / brighter', updated_at: '2026-12-01T12:00:00Z', updated_by: 'me' },
+    { asset_id: 'crew', status: 'keep', note: 'nice', updated_at: '2026-12-01T09:00:00Z', updated_by: 'me' },
+    { asset_id: 'hand-orb', status: 'keep', note: '', updated_at: '2026-12-01T11:00:00Z', updated_by: 'me' },
+    { asset_id: 'toy-teddy', status: 'keep', note: 'soft', updated_at: '2026-12-01T07:00:00Z', updated_by: 'me' }
+  ];
+  assert.deepEqual(all(), want);
+  db.exec(STEPS[16]);
+  assert.deepEqual(all(), want, 'again: no change');
+  db.close();
+});
+
+test('migration 17 on a fresh server, and through openDb, leaves no picks and no temp tables', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'orlis-mig-'));
+  const db = openDb(join(dir, 'x.db'));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM asset_picks').get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_temp_master WHERE name LIKE 'asset_pick%'").get().n, 0);
+  db.close();
 });

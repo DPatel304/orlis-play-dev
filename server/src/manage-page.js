@@ -201,7 +201,15 @@ input:not([type=checkbox]), select, textarea{ min-height:24px }
 .apic{ position:relative; display:block; aspect-ratio:1; width:100%; padding:0; border:0; border-radius:10px; background:#eeeef4; cursor:pointer; overflow:hidden }
 .apic img{ position:absolute; inset:8px; width:calc(100% - 16px); height:calc(100% - 16px); object-fit:contain }
 .apic:focus-visible, .akeep:focus-visible, .anow:focus-visible{ outline:2px solid var(--blue); outline-offset:2px }
+.adots{ display:flex; gap:6px; justify-content:center; padding:2px 0 }
+.adot{ width:22px; height:22px; padding:0; border-radius:50%; border:2px solid var(--surface); cursor:pointer; background:var(--dot); box-shadow:0 0 0 1.5px var(--line) }
+.adot[aria-pressed=true]{ box-shadow:0 0 0 2.5px var(--ink) }
+.adot:focus-visible{ outline:2px solid var(--blue); outline-offset:2px }
+.four{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; background:#eeeef4; border-radius:14px; padding:10px }
+.four figure{ margin:0; display:grid; gap:4px; justify-items:center; font-size:12px; color:var(--soft) }
+.four img{ width:100%; aspect-ratio:1; object-fit:contain }
 .acard h3{ margin:0; font-size:14px; font-weight:600; overflow-wrap:anywhere }
+.acard .adesc{ font-size:12px; color:var(--ink) }
 .acard .from{ font-size:12px; color:var(--soft); overflow-wrap:anywhere; min-height:2.9em }
 .abtns{ display:grid; grid-template-columns:1fr 1fr; gap:6px }
 .abtns .btn{ min-height:32px; padding:5px 8px; background:var(--surface); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--line) }
@@ -639,7 +647,7 @@ const SCRIPT = String.raw`
   }
   function openGame(g){
     P = { kind: 'g', id: g.key, row: g };
-    var base = T('<dl class="kv"><dt>Id</dt><dd><code>{!idv}</code></dd><dt>Status</dt><dd>{!st}</dd><dt>Category</dt><dd>{cat}</dd><dt>Made by</dt><dd>{maker}</dd><dt>Plays 7d</dt><dd>{plays} by {fams} families</dd><dt>Size</dt><dd>{size}</dd><dt>Featured</dt><dd>{feat}</dd><span id="gmore" style="display:contents"></span></dl>',
+    var base = T('<dl class="kv"><dt>Id</dt><dd><code>{!idv}</code></dd><dt>Status</dt><dd>{!st}</dd>{!about}<dt>Category</dt><dd>{cat}</dd><dt>Made by</dt><dd>{maker}</dd><dt>Plays 7d</dt><dd>{plays} by {fams} families</dd><dt>Size</dt><dd>{size}</dd><dt>Featured</dt><dd>{feat}</dd><span id="gmore" style="display:contents"></span></dl>',
       { idv: g.version === 'built in' ? esc(g.id) + ' (built in)' : esc(g.id) + '@' + esc(g.version), st: tag(g.status), cat: g.cat, maker: g.maker, plays: fmt(g.plays), fams: fmt(g.fams), size: g.bytes ? size(g.bytes) : '–', feat: g.slot ? 'slot ' + g.slot : 'no' });
     var c = g.cols && g.cols.length ? g.cols : ['#6d5efc', '#8b5cf6'];
     openPanel(esc(g.title), '<div class="coverbig" id="gcover" style="background-image:linear-gradient(135deg,' + esc(c[0]) + ',' + esc(c[1] || c[0]) + ')"></div>' + base + (g.status === 'review' ? '' : '<h3>Featured</h3>' + slotPicker(g)) + (gameActs(g) ? '<h3>Actions</h3><div class="acts">' + gameActs(g) + '</div>' : ''));
@@ -737,14 +745,15 @@ const SCRIPT = String.raw`
   }
 
   /* ---------- the asset library: look through the 2D assets, keep the few you like (decision 0076) ---------- */
-  var AS = { cat: '', st: 'all', rows: [], counts: null, cats: [], kept: 0, of: 0 }, PIC = {}, ASTAT = [['all', 'All'], ['kept', 'Kept'], ['new', 'Not reviewed'], ['not-now', 'Not now']], anQ = 0;
+  var AS = { col: {}, cat: '', st: 'all', rows: [], counts: null, cats: [], kept: 0, of: 0 }, PIC = {}, ASTAT = [['all', 'All'], ['kept', 'Kept'], ['new', 'Not reviewed'], ['not-now', 'Not now']], anQ = 0;
   /* a picture needs the key, so it is fetched and shown as data (the page may only show pictures that are data) */
-  function pic(id){
-    if (PIC[id]) return Promise.resolve(PIC[id]);
-    return fetch('/api/admin/assets/' + enc(id) + '.png', { headers: { 'X-Orlis-Manage': key } }).then(function(r){ if (!r.ok) throw new Error('no picture'); return r.blob(); })
-      .then(function(b){ return new Promise(function(ok, no){ var f = new FileReader(); f.onload = function(){ PIC[id] = f.result; ok(f.result); }; f.onerror = no; f.readAsDataURL(b); }); });
+  function pic(id, col){
+    var k = col ? id + '@' + col : id;
+    if (PIC[k]) return Promise.resolve(PIC[k]);
+    return fetch('/api/admin/assets/' + enc(id) + '.png' + (col ? '?colour=' + enc(col) : ''), { headers: { 'X-Orlis-Manage': key } }).then(function(r){ if (!r.ok) throw new Error('no picture'); return r.blob(); })
+      .then(function(b){ return new Promise(function(ok, no){ var f = new FileReader(); f.onload = function(){ PIC[k] = f.result; ok(f.result); }; f.onerror = no; f.readAsDataURL(b); }); });
   }
-  function fillPics(root){ [].forEach.call(root.querySelectorAll('img[data-pic]'), function(im){ pic(im.dataset.pic).then(function(u){ im.src = u; }, function(){ im.alt = 'Picture not available'; }); }); }
+  function fillPics(root){ [].forEach.call(root.querySelectorAll('img[data-pic]'), function(im){ pic(im.dataset.pic, im.dataset.col).then(function(u){ im.src = u; }, function(){ im.alt = 'Picture not available'; }); }); }
   function drawAssetCount(){
     $('na').textContent = AS.kept ? AS.kept : '';
     $('asetn').textContent = AS.of ? AS.kept : '–';
@@ -753,13 +762,23 @@ const SCRIPT = String.raw`
   function loadAssetCount(){
     return api('GET', '/api/admin/assets?status=kept').then(function(r){ AS.kept = r.kept; AS.of = r.of; drawAssetCount(); }, function(){});
   }
+  /* a colourable asset (0077) is one card with four dots: the band colours, as the owner says them */
+  var DOTS = { sky: ['Blue', '#3da9ff'], green: ['Green', '#22c55e'], yellow: ['Yellow', '#facc15'], pink: ['Pink', '#ff5d8f'] };
+  function colourOf(a){ return a.colours && a.colours.length ? (AS.col[a.id] || a.colours[0]) : ''; }
+  function dots(a){
+    if (!a.colours || !a.colours.length) return '';
+    var on = colourOf(a);
+    return '<div class="adots" role="group" aria-label="Colour of ' + esc(a.name) + '">' + a.colours.map(function(c){
+      return '<button class="adot" data-act="asset-colour" data-id="' + esc(a.id) + '" data-c="' + esc(c) + '" style="--dot:' + DOTS[c][1] + '" aria-label="' + DOTS[c][0] + '" aria-pressed="' + (c === on ? 'true' : 'false') + '" title="' + DOTS[c][0] + '"></button>';
+    }).join('') + '</div>';
+  }
   function acard(a){
     var st = a.status, who = a.from.slice(0, 3).join(', ').replace(/-/g, ' ') + (a.from.length > 3 ? ' +' + (a.from.length - 3) + ' more' : '');
-    return T('<article class="acard{!cls}" data-aid="{id}"><button class="apic" data-act="asset-open" data-id="{id}" aria-label="Open {name} bigger"><img data-pic="{id}" alt="{name}" ></button>' +
-      '<h3>{name}</h3><div class="from">From: {who}</div>' +
+    return T('<article class="acard{!cls}" data-aid="{id}"><button class="apic" data-act="asset-open" data-id="{id}" aria-label="Open {name} bigger"><img data-pic="{id}" data-col="{col}" alt="{name}" ></button>{!dots}' +
+      '<h3>{name}</h3>{!desc}<div class="from">From: {who}</div>' +
       '<div class="abtns"><button class="btn akeep" data-act="asset-keep" data-id="{id}" aria-pressed="{kp}">{!heart} Keep</button><button class="btn anow" data-act="asset-no" data-id="{id}" aria-pressed="{np}">Not now</button></div>' +
       '<input class="anote" data-note="{id}" maxlength="200" placeholder="Note (saves when you leave it)" aria-label="Note for {name}" value="{note}"></article>',
-      { id: a.id, name: a.name, who: who, w: a.width, h: a.height, note: a.note, cls: st === 'keep' ? ' kept' : st === 'not-now' ? ' no' : '', kp: st === 'keep' ? 'true' : 'false', np: st === 'not-now' ? 'true' : 'false', heart: st === 'keep' ? '&#9829;' : '&#9825;' });
+      { id: a.id, name: a.name, col: colourOf(a), dots: dots(a), desc: a.desc ? '<div class="adesc">' + esc(a.desc) + '</div>' : '', who: who, w: a.width, h: a.height, note: a.note, cls: st === 'keep' ? ' kept' : st === 'not-now' ? ' no' : '', kp: st === 'keep' ? 'true' : 'false', np: st === 'not-now' ? 'true' : 'false', heart: st === 'keep' ? '&#9829;' : '&#9825;' });
   }
   function drawAssets(){
     var c = AS.counts;
@@ -798,10 +817,11 @@ const SCRIPT = String.raw`
   function saveNote(id, text){ return api('POST', '/api/admin/assets/' + enc(id), { note: text }).then(function(r){ return assetSaved(r, 'Note saved.'); }); }
   function drawAssetPanel(a){
     P.row = a;
-    $('pbody').innerHTML = T('<div class="big"><img data-pic="{id}" alt="{name}"></div><dl class="kv"><dt>Id</dt><dd><code>{id}</code></dd><dt>Category</dt><dd>{cat}</dd><dt>From</dt><dd>{who}</dd></dl>' +
+    var big = a.colours && a.colours.length ? '<div class="four">' + a.colours.map(function(c){ return '<figure><img data-pic="' + esc(a.id) + '" data-col="' + esc(c) + '" alt="' + esc(a.name) + ', ' + DOTS[c][0] + '">' + DOTS[c][0] + '</figure>'; }).join('') + '</div>' : '<div class="big"><img data-pic="' + esc(a.id) + '" alt="' + esc(a.name) + '"></div>';
+    $('pbody').innerHTML = T('{!big}<dl class="kv"><dt>Id</dt><dd><code>{id}</code></dd><dt>Category</dt><dd>{cat}</dd><dt>From</dt><dd>{who}</dd></dl>' +
       '<h3>Your pick</h3><div class="abtns"><button class="btn akeep" data-act="asset-keep" data-id="{id}" aria-pressed="{kp}">{!heart} Keep</button><button class="btn anow" data-act="asset-no" data-id="{id}" aria-pressed="{np}">Not now</button></div>' +
       '<h3>Note</h3><textarea data-note="{id}" maxlength="200" aria-label="Note for {name}" placeholder="brighter, smaller eyes... (saves when you leave it)">{note}</textarea>',
-      { id: a.id, name: a.name, cat: a.category, who: a.from.join(', ').replace(/-/g, ' '), note: a.note, kp: a.status === 'keep' ? 'true' : 'false', np: a.status === 'not-now' ? 'true' : 'false', heart: a.status === 'keep' ? '&#9829;' : '&#9825;' });
+      { about: a.desc ? '<dt>About</dt><dd>' + esc(a.desc) + '</dd>' : '', big: big, id: a.id, name: a.name, cat: a.category, who: a.from.join(', ').replace(/-/g, ' '), note: a.note, kp: a.status === 'keep' ? 'true' : 'false', np: a.status === 'not-now' ? 'true' : 'false', heart: a.status === 'keep' ? '&#9829;' : '&#9825;' });
     fillPics($('pbody'));
   }
   function openAsset(id){
@@ -834,6 +854,12 @@ const SCRIPT = String.raw`
   var ACT = {
     reload: function(){ refresh(view); },
     'asset-open': function(b){ openAsset(b.dataset.id); },
+    'asset-colour': function(b){
+      var id = b.dataset.id, c = b.dataset.c; AS.col[id] = c;
+      var card = b.closest('.acard'); if (!card) return;
+      [].forEach.call(card.querySelectorAll('.adot'), function(d){ d.setAttribute('aria-pressed', d === b ? 'true' : 'false'); });
+      var im = card.querySelector('img[data-pic]'); im.dataset.col = c; fillPics(card);
+    },
     'asset-keep': function(b){ return pickNow(b.dataset.id, 'keep'); },
     'asset-no': function(b){ return pickNow(b.dataset.id, 'not-now'); },
     'join-ok': function(b){ return api('POST', '/api/joins/' + enc(b.dataset.id) + '/approve').then(function(){ toast('Let in.'); after(); }); },

@@ -723,7 +723,7 @@ class PopParty {
     if (b.kind === 'rainbow'){
       fill = c.createLinearGradient(-r, -r, r, r);
       for (let k = 0; k <= 6; k++) fill.addColorStop(k / 6, `hsl(${(k * 60 + this.t * 120) % 360} 95% 60%)`);
-    } else fill = balloonCol(b.hue);
+    } else fill = b.col || balloonCol(b.hue);   /* (b.col: only the asset library sets it, to draw the balloon in a band colour) */
 
     c.fillStyle = fill;
     c.beginPath();

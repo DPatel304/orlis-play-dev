@@ -8,18 +8,18 @@
 <body>
 <script type="module">
 /* The page tools/asset-thumbs.mjs drives: it draws each catalogue asset (src/kit2d/assets.js) on a transparent canvas and hands back a PNG.
-   window.__list is the catalogue's data; window.__render(id, long) draws one asset so its long side is `long` pixels (supersampled, then
+   window.__list is the catalogue's data; window.__render(id, long, colour) draws one asset (a colourable one in `colour`, a fav.* name) so its long side is `long` pixels (supersampled, then
    scaled down); window.__ready is set once the fonts are in. */
 import { installPaperCut } from '../src/kit2d/index.js';
 import { CATALOGUE } from '../src/kit2d/assets.js';
 installPaperCut();
 await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
-window.__list = CATALOGUE.map(({ id, name, category, from, wide }) => ({ id, name, category, from, wide: !!wide }));
-window.__render = (id, long) => {
+window.__list = CATALOGUE.map(({ id, name, category, from, wide, colours, desc }) => ({ id, name, category, from, wide: !!wide, colours: colours || [], desc: desc || '' }));
+window.__render = (id, long, colour) => {
   const a = CATALOGUE.find(x => x.id === id); if (!a) throw new Error('no asset ' + id);
   const w = long, h = a.wide ? Math.round(long * 9 / 16) : long, k = 2;
   const big = document.createElement('canvas'); big.width = w * k; big.height = h * k;
-  const g = big.getContext('2d'); a.draw(g, w * k, h * k);
+  const g = big.getContext('2d'); a.draw(g, w * k, h * k, colour);
   const out = document.createElement('canvas'); out.width = w; out.height = h;
   const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(big, 0, 0, w, h);
   return { w, h, url: out.toDataURL('image/png') };
