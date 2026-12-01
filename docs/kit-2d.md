@@ -121,6 +121,8 @@ A game can have its own song (0080); Pop Party is the first. The game follows th
 
 `app/test/songs.test.mjs` also checks that every shipped song is Opus, stereo and under 1.2 MB per 90 s.
 
+**The beat.** `build-song.mjs` also measures each song's tempo and first beat from the master (spectral flux, autocorrelation, a beat comb; the kick band tells the beat from the half beat) and writes `bpm`, `firstBeat` and `lastHit` (the second of the ending's last big hit) into `data.js`; it prints how sure it is. It makes the `.ogg` only if it is missing (or with `--encode`), so a rerun does not change the shipped file. `app/src/audio/beat.js` is the clock: `beatAt(t, song)` gives `{ beat, phase, bar, beatInBar, downbeat, n }`, `pulse(t, song)` / `accentPulse` a bob that rises on each beat and eases out (a bar's first beat stronger), from the same game time the song follows. A game can bob its scenery on it and let new things start on a beat (Pop Party does: `games/pop-party.js`, `pop-party-scene.js`); with the system's reduced-motion setting on, none of it moves. Evidence: `node tools/pop-party-beat-video.mjs`, stills in `docs/pop-party/beat/`.
+
 The file ships with the app because Vite bundles it (it is named with `new URL(..., import.meta.url)`): the dev server serves it, the Windows app carries it inside its game files, no network.
 
 ## Do not

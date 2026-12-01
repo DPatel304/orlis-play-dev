@@ -4,6 +4,8 @@ import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx, music } from '../audio/sound.js';
 import { songFor } from '../audio/songs.js';
+import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
+import * as J from '../ui/juice.js';
 import { Scene } from './pop-party-scene.js';
 import { reaches } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
@@ -17,6 +19,10 @@ import { ANIMALS, animalParts, animalCol, touches, drawAnimal } from './pop-part
    The sections: 0 hook, 1 wave, 2 giant, 3 hook again, 4 sides, 5 build, 6 final hook. */
 const SONG = songFor('pop-party');
 const at = (section) => SONG.sections[section].t0;
+/* The song's beat grid (bpm and first beat, measured from the master by tools/build-song.mjs; audio/beat.js is the clock): the screen dances to it.
+   Nothing here changes what counts: only when a new balloon starts to rise (on a beat) and how things are drawn (a bob on the beat, a few
+   party-popper bursts in the last section). With the system's reduced-motion setting on, none of it happens and the game is as it was. */
+const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 /* A 90-second round (0079: short rounds of 60-120 s); the storm is the song's last section, the last twelve seconds. */
 export const ROUND = SONG.secs;
 export const FINALE = at(6);
@@ -152,6 +158,10 @@ class PopParty {
     /* when the next 'reach' beats are due to come up (see BEATS) */
     this.beats = BEATS.map(t => t - BEAT.lead);
     this.scene = new Scene();
+    /* the beat: `bt` is what the drawing reads (all zero with beat motion off); balloons that are ready wait in `waiting` for the next beat */
+    this.beatOn = !reducedMotion();
+    this.bt = { on: false, n: 0, pulse: 0, accent: 0 };
+    this.waiting = []; this.lastBeat = beatAt(0, SONG).beat; this.jfx = null; this.endDone = false;
     this.avatars = new Avatars();
     /* Every balloon each player pops, by colour: the bouquet they take home. */
     this.popped = Array.from({ length: MAX_PLAYERS }, () => []);
@@ -160,6 +170,9 @@ class PopParty {
 
   step(dt, W, H){
     this.t += dt;
+    this.onBeat = false;
+    if (this.beatOn) this._onBeat(W, H);
+    if (this.jfx) this.jfx.step(dt);
 
     /* Slow motion stretches the world, not the round: balloons, animals, the
        spawner and the effects run on scaled time while the clock and the
@@ -183,8 +196,8 @@ class PopParty {
       }
       e.done = true;
       if (e.kind === 'parade') this._parade();
-      else if (e.kind === 'giant') this.balloons.unshift(this._giant());
-      else if (e.kind === 'rainbow') this.balloons.push(this._rainbow());
+      else if (e.kind === 'giant') this._enter(this._giant(), true);
+      else if (e.kind === 'rainbow') this._enter(this._rainbow());
       else if (ANIMALS[e.kind]) this._animal(e.kind);
     }
 
@@ -202,18 +215,21 @@ class PopParty {
     const want0 = this.parade && this._paradeOn() ? Math.min(this.target(), 4) : this.target();
     const want = this.k.count === 1 ? want0 : Math.max(1, Math.round(want0 * this.k.count));
     const ramp = 1 + Math.min(1, this.t / FINALE) * 0.3 + (storm ? 0.25 : 0);
-    const alive = this.balloons.filter(b => !b.giant).length;
+    const alive = this.balloons.filter(b => !b.giant).length + this.waiting.filter(b => !b.giant).length;
     /* The beat: on schedule a fresh balloon comes up beside a player, so something asks for a reach every few seconds (unless the sky is already full of them). */
-    while (this.beats.length && this.t >= this.beats[0]){ this.beats.shift(); if (alive < want) this.balloons.push(this._beat()); }
+    while (this.beats.length && this.t >= this.beats[0]){ this.beats.shift(); if (alive < want) this._enter(this._beat()); }
     this.spawn -= sdt;
     if (this.spawn <= 0 && alive < want){
       this.spawn = storm ? 0.18 : 0.5;
       if (want >= 7 && alive + 4 <= want + 1 && Math.random() < 0.1) this._bunch();
-      else this.balloons.push(this._make());
+      else this._enter(this._make());
     }
+
+    this._release();
 
     this.wind = this._breeze(this.t);
     this.scene.step(dt, {
+      beat: this.bt,
       t: this.t, p: this.t / FINALE, storm: storm, wind: this.wind,
       joy: Math.max(0, Math.min(1, (Math.max(...this.combo) - 2) / 6)),
       look: this._look(), rainbow: this._paradeOn()
@@ -285,6 +301,40 @@ class PopParty {
     this.avatars.targets(this.balloons.filter(b => !b.dead && !b.giant && b.y > -0.05 && b.y < 1.05).map(b => ({ x: b.x, y: b.y, r: b.r })));
     this.avatars.step(dt, this.players, this.combo.map((c, i) => this.comboT[i] > 0 ? (c >= 10 ? 2 : c >= 5 ? 1 : 0) : 0));
   }
+
+  /* A balloon that is ready to come up. With the beat on it waits for the next beat of the song (at most one beat, a half second) and starts
+     rising then; its place in the schedule is unchanged (it counts as alive from the moment it is made, so the sky holds no more than before). */
+  _enter(b, front = false){
+    if (!this.beatOn){ if (front) this.balloons.unshift(b); else this.balloons.push(b); return; }
+    b.wanted = this.t; b.front = front;
+    this.waiting.push(b);
+  }
+
+  /* The beat's own work, once a step: the numbers the drawing reads, the waiting balloons let go on a beat, the party poppers on the last
+     section's downbeats, and the end celebration on the song's last big hit. */
+  _onBeat(W, H){
+    const bs = beatAt(this.t, SONG), bt = this.bt, p = pulseOf(bs.phase);
+    bt.on = true; bt.n = bs.n; bt.pulse = p; bt.accent = p * (bs.downbeat ? 1 : SOFT);
+    if (bs.beat > this.lastBeat){
+      this.lastBeat = bs.beat; this.onBeat = true;
+      if (bs.downbeat && this.t >= FINALE && this.t < ROUND){
+        const f = this._jfx(H);
+        f.confetti(W * 0.04, H * 0.97, 7, 0.55); f.confetti(W * 0.96, H * 0.97, 7, 0.55);
+      }
+    }
+    if (!this.endDone && this.t >= SONG.lastHit){
+      this.endDone = true;
+      const f = this._jfx(H);
+      for (const x of [0.12, 0.38, 0.62, 0.88]){ f.confetti(W * x, H * 0.97, 22, 0.7); f.sparkle(W * x, H * 0.45, 'touch.sunflower', 10); }
+    }
+  }
+  /* a beat fell in this step: the balloons that were waiting come up now (called after this step's new ones are made, so they go too) */
+  _release(){
+    if (!this.onBeat) return;
+    for (const b of this.waiting){ b.born = this.t; if (b.front) this.balloons.unshift(b); else this.balloons.push(b); }
+    this.waiting.length = 0;
+  }
+  _jfx(H){ return this.jfx || (this.jfx = J.createFx({ scale: H / 1080, seed: 7, reduced: false })); }
 
   _make(x0){
     const size = pick(SIZES);
@@ -403,7 +453,7 @@ class PopParty {
     for (let k = 0; k < 4; k++){
       const b = this._make(cx + (k - 1.5) * 0.05);
       b.motion = 'float'; b.by += k * 0.04; b.rise = 0.13; b.ph = k;
-      this.balloons.push(b);
+      this._enter(b);
     }
   }
 
@@ -506,12 +556,13 @@ class PopParty {
      everyone gets at least a handful so everyone flies. The shell runs this
      until it returns true, then shows the scores. */
   outro(dt, W, H){
-    if (!this.out) this._startOutro(W, H);
+    if (!this.out){ this._startOutro(W, H); this.bt.on = false; this.bt.pulse = this.bt.accent = 0; }   /* (the song has stopped: the beat with it) */
     const o = this.out;
     o.t += dt; this.t += dt;
     this.scene.step(dt, { t: this.t, p: 1, storm: false, wind: this.wind, joy: 1,
                           look: this._look(), rainbow: true });
     this.j.step(dt); this._stepFx(dt, H); this._stepAnimal(dt, W, H);
+    if (this.jfx) this.jfx.step(dt);
     this.avatars.step(dt, this.players);
 
     /* Whatever was still in the sky drifts off out of the way. */
@@ -712,6 +763,7 @@ class PopParty {
     this._drawFx(c, H);
     this.j.draw(c, H);
     if (shook) c.restore();
+    if (this.jfx) this.jfx.draw(c);
     this._drawSlow(c, W, H);
     /* At the end the hands are holding bouquets; otherwise they go on top
        of everything, so a child never loses them. */
@@ -741,7 +793,9 @@ class PopParty {
     }
     /* A slow breath in the rubber, out of step between balloons. */
     const br = 1 + Math.sin(this.t * 2.6 + b.ph) * 0.018 + (b.wob ? Math.sin(this.t * 32) * 0.07 * b.wob : 0) + Math.sin(this.t * 2.6 + b.ph) * 0.03 + Math.sin(this.t * 5.3 + b.ph * 2) * 0.012;
-    c.save(); c.translate(x, y); c.rotate(b.tilt); c.scale(br * (1 + 0.08 * near), (2 - br) * (1 + 0.08 * near));
+    /* on the beat: a small squash (a little wider, a little shorter) and a tiny tilt either way, out of step between balloons */
+    const bt = this.bt, sq = bt.on ? 0.028 * bt.accent : 0, wob = bt.on ? Math.sin(bt.n * Math.PI + b.ph) * 0.035 : 0;
+    c.save(); c.translate(x, y); c.rotate(b.tilt + wob); c.scale(br * (1 + 0.08 * near) * (1 + sq), (2 - br) * (1 + 0.08 * near) * (1 - sq));
 
     let fill;
     if (b.kind === 'rainbow'){

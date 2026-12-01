@@ -3,6 +3,9 @@
 export const SONG_DATA = {
  "pop-party": {
   "secs": 90,
+  "bpm": 120.004,
+  "firstBeat": 0.032,
+  "lastHit": 86.76,
   "sections": [
    {
     "name": "Hook",
