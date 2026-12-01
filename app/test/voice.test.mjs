@@ -1,38 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pick, natural } from '../src/audio/voice.js';
 
 const V = (name, lang = 'en-US', localService = true) => ({ name, lang, localService });
-
-test('Nova gets a natural-sounding voice when there is one, the old built-in one when there is not', () => {
-  const edge = [V('Microsoft David - English (United States)'), V('Microsoft Zira - English (United States)'), V('Microsoft Aria Online (Natural) - English (United States)', 'en-US', false), V('Microsoft Guy Online (Natural) - English (United States)', 'en-US', false)];
-  assert.equal(pick('nova', edge).name, 'Microsoft Aria Online (Natural) - English (United States)');
-  assert.equal(pick('robot', edge).name, 'Microsoft Guy Online (Natural) - English (United States)');
-  const chrome = [V('Microsoft Zira - English (United States)'), V('Google US English', 'en-US', false), V('Google UK English Male', 'en-GB', false)];
-  assert.equal(pick('nova', chrome).name, 'Google US English');
-  assert.ok(natural(chrome[1]) && !natural(chrome[0]));
-  assert.equal(pick('nova', [V('Microsoft David'), V('Microsoft Zira')]).name, 'Microsoft Zira');
-  assert.equal(pick('nova', [V('Thomas', 'fr-FR')]), null);
-});
-
-test('a line said before the natural voices arrive waits for them, so Nova never starts in the old robotic voice', async () => {
-  const said = [];
-  let voices = [V('Microsoft Zira - English (United States)')];
-  const listeners = [];
-  globalThis.speechSynthesis = { getVoices: () => voices, cancel(){}, speak(u){ said.push(u.voice && u.voice.name); }, addEventListener: (k, f) => listeners.push(f) };
-  globalThis.SpeechSynthesisUtterance = function(t){ this.text = t; };
-  const { voice } = await import('../src/audio/voice.js?fresh=' + Date.now());
-  voice.say('Crew, do you read me?');
-  assert.deepEqual(said, [], 'not in the old voice');
-  voices = [...voices, V('Microsoft Aria Online (Natural) - English (United States)', 'en-US', false)];
-  listeners.forEach(f => f());
-  assert.deepEqual(said, ['Microsoft Aria Online (Natural) - English (United States)']);
-  voice.say('Follow the path.');
-  assert.equal(said[1], said[0], 'and the same voice after');
-  delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance;
-});
-
-/* ---------- the recorded lines (voice-lines.js) ---------- */
 
 import { clipsFor, lineTime, voice as said, RECORDED } from '../src/audio/voice.js';
 /* (the recordings, switched on for these) */
@@ -42,6 +11,9 @@ import { lines as script } from '../tools/voice-script.mjs';
 import { stub } from '../src/audio/sound.js';
 
 const REC = { 'Low branch! Duck!': { who: 'nova', secs: 1.5, mp3: 'AAA' }, 'Blue, great dodging!': { who: 'nova', secs: 1, mp3: 'BBB' }, 'Green, super running!': { who: 'nova', secs: 1.2, mp3: 'CCC' } };
+
+
+/* (The tests of the computer's own voices are gone with them: Orlis never uses speech synthesis, owner 2026-12-01; see no-speech-synthesis.test.mjs.) */
 
 test('a recorded line is found by its exact words; a line of recorded sentences, a sentence at a time; anything else, not at all', () => {
   assert.deepEqual(clipsFor('Low branch! Duck!', REC).map(c => c.mp3), ['AAA']);
@@ -95,7 +67,7 @@ test('a recorded line plays the recording, not the computer voice; a new one cut
     assert.ok(played[2].paused && !said.playing, 'hush stops it');
 
     said.say('A line nobody recorded!');
-    assert.ok(spoke.includes('A line nobody recorded!'), 'the computer says the rest');
+    assert.ok(!spoke.length, 'the computer never says anything, not even a line with no recording');
 
     const n = played.length;
     stub.muted = true; said.say(text); stub.muted = false;

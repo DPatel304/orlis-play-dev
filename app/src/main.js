@@ -507,8 +507,7 @@ function drawIntro(){
   }
   c.restore();
 }
-/* the first words of a round are said aloud once (for the ones who can't read yet) */
-hud.speak = (text) => voice.say(text);
+/* (nothing is said aloud: the computer's voice is never used in Orlis, owner 2026-12-01; hud.speak stays null) */
 /* The HUD: the game answers hud() with what it wants in each dock, and drawShellHud (games/hud.js) lays it out on the grid, draws the pieces in the kit's
    look, bounces what changes and dims what has been still for 3 s (UI-STANDARD.md). */
 function drawHUD(){

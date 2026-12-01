@@ -41,6 +41,8 @@ function snapshot(fake){
   };
 }
 
+/* Run first in every sealed frame: the browser's speech synthesis taken away, so no game can speak in the computer's voice. */
+export const NO_SPEECH = "for(const k of ['speechSynthesis','SpeechSynthesisUtterance','webkitSpeechSynthesisUtterance']){try{Object.defineProperty(window,k,{value:undefined,writable:false,configurable:false})}catch(e){try{delete window[k]}catch(e2){}}}";
 /* One sealed frame running the game's code. */
 function frame(code, onMessage){
   const f = document.createElement('iframe');
@@ -50,7 +52,8 @@ function frame(code, onMessage){
   f.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none';
   /* (a "</script" inside the code would end the script early) */
   const safe = code.replace(/<\/script/gi, '<\\/script');
-  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"></head><body><script>${safe}</script></body></html>`;
+  /* the computer's voice (speech synthesis) is never used in Orlis (owner, 2026-12-01): gone from the game's window before its code runs */
+  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"></head><body><script>${NO_SPEECH}</script><script>${safe}</script></body></html>`;
   const listen = (e) => { if (e.source === f.contentWindow) onMessage(e.data || {}); };
   addEventListener('message', listen);
   document.body.appendChild(f);
