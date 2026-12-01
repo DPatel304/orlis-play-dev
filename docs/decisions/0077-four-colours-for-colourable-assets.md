@@ -1,5 +1,5 @@
 # 0077: Phase 1 has four colours for colourable assets: the band colours
-Status: Accepted (2026-12-01)
+Status: Accepted in part (2026-12-01); its colours for things are replaced by 0078
 Date: 2026-12-01
 
 ## Context
