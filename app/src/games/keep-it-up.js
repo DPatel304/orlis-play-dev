@@ -5,12 +5,17 @@
    on one of the song's sections (their start times come from the song's plan, docs/songs/keep-it-up.plan.json, through audio/songs/data.js).
    The sections: 0 hook, 1 tap, 2 giant ball, 3 hook again, 4 breezy, 5 build, 6 final hook and ending.
 
-   ONE SHARED BALL FOR EVERYONE (the owner, 2026-12-01): anyone can bat any ball - there are no balls of your own. So a grown-up can't take the
-   game from a child:
-     - a player who has just batted a ball can't bat THAT ball again until someone else has, or until it has fallen back below their chest;
-     - a ball drifts gently toward whoever has gone longest without a hit;
-     - a bat sends the ball up only as high as the shortest player here can reach, and a ball that lands bounces back up to where they can meet it.
+   ONE SHARED BALL FOR EVERYONE, AND NO RULES ABOUT WHO MAY HIT (the owner, 2026-12-01): anyone can bat any ball, whenever, as often as they can
+   reach it - there are no balls of your own and no locks. What looks after the quieter players is only gentle and invisible:
+     - a ball drifts gently toward whoever has gone longest without a hit, and a bat is aimed a little toward them;
+     - the rain's balls come down over the players in turn;
+     - a bat sends the ball up only as high as the shortest player here can reach, and a ball that lands bounces back up to where they can meet it;
+     - one touch is one hit: a hand passing through a ball counts once (the ball is deaf to hands for COOL seconds after a bat).
    Played alone it is the same game; the extra balls just come a little slower.
+
+   It moves to the song's beat as Pop Party does (audio/beat.js; the game's clock is the song's): new balls arrive on a beat, the scenery bobs on it,
+   balls in the air squash a hair, small confetti on the last section's downbeats, the end celebration on the song's last big hit. None of it changes
+   what counts, and with the system's reduced-motion setting on none of it happens.
 
    Nothing to lose: a ball that lands bounces back up (never lost) and the count starts again gently. The best run is the round's best.
    Nothing ever takes a point away. */
@@ -22,20 +27,26 @@ import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { SONG_DATA } from '../audio/songs/data.js';
+import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
 import { Avatars } from '../ui/avatars.js';
 import { createFx, createFlyUps } from '../ui/juice.js';
 import { sprite } from '../ui/draw-cache.js';
-import { beachScene, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from '../kit2d/beach.js';
+import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from '../kit2d/beach.js';
 
 /* The song's sections give the round its times: the game's clock is the master, the song follows it. */
 const SONG = SONG_DATA['keep-it-up'];
 const at = (section) => SONG.sections[section].t0;
 export const ROUND = SONG.secs;
+/* The song's beat grid (bpm and first beat, measured from the master; audio/beat.js is the clock): the screen dances to it. With the system's
+   reduced-motion setting on none of it happens and the game is as it was. */
+const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
+/* when the end celebration lands: on the song's last big hit (with the beat off, at the old time: the last 2 s) */
+export const CELEBRATE = SONG.lastHit;
 /* The four stages (the song's sections 0, 2, 4 and 6): more balls, the giant ball, breezy, ball rain. */
 export const STAGES = [0, at(2), at(4), at(6)];
 export const FINALE = at(6);
 
-/* in screen heights and seconds */
+/* in screen heights and seconds (COOL: one touch is one hit: after a bat the ball does not feel hands for this long, so a hand moving through it counts once, not every frame) */
 export const GRAV = 0.5, BALL_R = 0.065, REACH = 0.075, GROUND = 0.94, LIFT = 0.62, MAX_SIDE = 0.45, COOL = 0.25;
 export const MILESTONES = [10, 25, 50];
 /* the learning stage: a second ball joins at BALL_EVERY in a row, a third at twice that (a little later alone), up to MAX_BALLS in this stage */
@@ -45,16 +56,6 @@ export const SIZE = { big: 1.6, giant: 3.1, small: 0.85 };
 export const FLOAT = { big: 1, giant: 0.3, small: 0.6 };
 /* a bat sends a ball up no faster than RALLY with two or more here (no faster than LIFT alone), and no slower than LIFT_MIN */
 export const LIFT_MIN = 0.25, RALLY = 0.45;
-/* a player who has just batted a ball can't bat it again until it has gone up past, and come back down below, this far down their reach (0 the top, 1 the knees: about their chest) */
-export const CHEST = 0.45;
-/* ...and so a ball is never held back for long (the other player may not be able to reach it): after LOCK_MAX seconds, or once it has landed, it is free to all again */
-export const LOCK_MAX = 2.5;
-/* ...and it is never batted twice by the same player in less than LOCK_MIN seconds, however it moves (about the time a ball takes to go up and come back down) */
-export const LOCK_MIN = 1.5;
-/* how many of the last batters have to wait with three or more players here: 1 is the rule as the owner wrote it (the last one), 2 also holds back the one before */
-export const LOCK_LAST = 2;
-/* one player bats at most this often (seconds), whichever ball: a quick pair of hands can't clear a whole rain of balls before a small child has moved */
-export const PLAYER_GAP = 0.6;
 /* the drift toward the player who has gone longest without a hit: it starts after IDLE_FROM seconds, grows over IDLE_RAMP more, and is DRIFT_ACC (screen widths a second, a second) at most */
 export const IDLE_FROM = 3, IDLE_RAMP = 5, DRIFT_ACC = 0.3, AIM = 0.85;
 /* balls stay within this far (screen widths) of the players: a small child never has to chase one out of the picture */
@@ -63,6 +64,10 @@ export const SPREAD = 0.3, MIN_SPAN = 0.36;
 export const BREEZE = { acc: 0.14, gust: 9 };
 /* the ball rain: how many small balls, and how often one comes */
 export const RAIN_N = 12, RAIN_GAP = 0.75;
+/* the banners: one at a time; a new one waits until the one up has been read for SAY_MIN seconds, then replaces it (the latest wins) */
+export const SAY_MIN = 1.6;
+/* the beat: how much a ball in the air squashes on it (a share of its size, a bar's first beat full), and the little confetti on the last section's downbeats */
+export const SQUASH = 0.035;
 /* the breezy stage's second ball joins this long after the stage starts (alone: later) */
 export const SECOND_AFTER = 3, SECOND_ALONE = 8;
 
@@ -143,6 +148,10 @@ class KeepItUp {
     this.reach = reaches(MAX_PLAYERS);
     this.nid = 0;
     this.balls = [this._ball('big', 0.5, 0.4)];
+    /* the beat: `bt` is what the drawing reads (all zero with the beat off); new balls that are ready wait in `waiting` for the next beat */
+    this.beatOn = !reducedMotion();
+    this.bt = { on: false, n: 0, pulse: 0, accent: 0 };
+    this.waiting = []; this.lastBeat = beatAt(0, SONG).beat; this.onBeat = false; this.celebrated = null; this.pendingSay = null;
     this.streak = 0; this.best = 0; this.hits = 0;
     this.stage = 0; this.extra = 0; this.stageT = 0; this.secondDone = false;
     this.rainN = 0; this.fired = new Set();
@@ -173,35 +182,35 @@ class KeepItUp {
     for (const i of here) if (this.reach[i].ready) top = top == null ? this.reach[i].top : Math.max(top, this.reach[i].top);
     return clamp(top == null ? 0.42 : top, 0.2, 0.62);
   }
-  _apexOf(b, here){ return this._apex(here) + (b.r - this.k.ball) * 0.8; }
+  /* in the ball rain each ball peaks a little lower than the one before (four heights, a hand's width or so apart), so a dozen of them never pile at one height */
+  _stag(b){ return b.kind === 'small' ? (b.id % 4) * 0.04 : 0; }
+  _apexOf(b, here){ return this._apex(here) + (b.r - this.k.ball) * 0.8 + this._stag(b); }
   _ceil(b, W, H){ return Math.max(0.1, clearOf(W, H, b.x)) + (b.r - this.k.ball) + 0.02; }
   _floor(b){ return GROUND - b.r; }
 
   _ball(kind, x, y){
     const r = this.k.ball * SIZE[kind];
-    return { id: this.nid++, kind, x, y, vx: 0, vy: 0, r, gr: this.k.grav * FLOAT[kind], rot: 0, spin: 0, cool: 0, last: -1, prev: -1, free: true, lockT: 0, lift: false, show: 0, fade: 0, arrive: 0, gone: false };
+    return { id: this.nid++, kind, x, y, vx: 0, vy: 0, r, gr: this.k.grav * FLOAT[kind], rot: 0, spin: 0, cool: 0, show: 0, fade: 0, arrive: 0, gone: false };
   }
   /* where a new ball starts: the place across the balls' part of the picture furthest from the balls already there */
   _freeSpot(here){
     const [lo, hi] = this._span(here);
     let best = (lo + hi) / 2, far = -1;
-    for (let x = lo + 0.03; x <= hi - 0.03; x += 0.04){ let d = 1; for (const b of this.balls) if (!b.gone) d = Math.min(d, Math.abs(b.x - x)); if (d > far){ far = d; best = x; } }
+    for (let x = lo + 0.03; x <= hi - 0.03; x += 0.04){ let d = 1; for (const b of this._pool()) d = Math.min(d, Math.abs(b.x - x)); if (d > far){ far = d; best = x; } }
     return best;
   }
   _live(){ return this.balls.filter(b => !b.gone && !b.fade); }
-
-  /* may this player bat this ball now? (a player who has just batted it must wait for someone else, or for it to come down to their chest) */
-  _locked(b, i, nHere){
-    if (nHere < 2 || b.free || !this._here(i)) return false;
-    /* the last LOCK_LAST batters wait (with three or more here, two: so two grown-ups can't just pass it between them) */
-    return b.last === i || (nHere >= 3 && LOCK_LAST >= 2 && b.prev === i);
-  }
+  /* the balls in play and the ones waiting for their beat: what counts when the stage asks "how many balls are there?" */
+  _pool(){ return this.waiting.length ? [...this._live(), ...this.waiting] : this._live(); }
 
   step(dt, W, H){
     this.t += dt; this.say.t += dt; this.stageT += dt;
     this.j.step(dt);
     if (!this.fx){ this.fx = createFx({ scale: H / 1080, seed: 5 }); this.fly = createFlyUps({ scale: 2.4 * H / 1080 }); }
     this.fx.step(dt); this.fly.step(dt);
+    this.onBeat = false;
+    if (this.beatOn) this._onBeat(W, H);
+    if (this.pendingSay && this.say.t >= SAY_MIN){ this.say = { icon: 'volleyball', text: this.pendingSay, t: 0 }; this.pendingSay = null; }
     if (this.t >= ROUND) this.over = true;
     const aspect = W / H;
     const here = this._present(), nHere = here.length;
@@ -218,6 +227,7 @@ class KeepItUp {
 
     this._events(here, W, H);
     this._population(here, nHere);
+    this._release();                                      /* (after this step's new balls are made, so they go too) */
     const [lo, hi] = this._span(here);
     const apex = this._apex(here);
 
@@ -235,17 +245,15 @@ class KeepItUp {
       b.show = Math.min(1, b.show + dt * 2.5);
       if (b.fade > 0){ b.fade += dt / 1.2; b.vy = -0.12; b.vx *= Math.pow(0.5, dt); b.y += b.vy * dt; b.x += b.vx * dt; if (b.fade >= 1) b.gone = true; continue; }
 
-      /* the ball comes free again once it has fallen back below its last batter's chest (or they have gone) */
-      if (!b.free){
-        b.lockT += dt;
-        const chest = b.last >= 0 && this._here(b.last) ? this.reach[b.last].at(CHEST) : 1;
-        if (b.y <= chest) b.lift = true;
-        if (b.last < 0 || !this._here(b.last) || (b.lift && b.vy > 0 && b.y > chest && b.lockT >= LOCK_MIN) || b.lockT >= LOCK_MAX) b.free = true;
-      }
-
       let ax = 0;
       if (this.wind) ax += this.wind * (this.wind > 0 ? clamp((hi - b.x) / 0.12, 0, 1) : clamp((b.x - lo) / 0.12, 0, 1));
       if (quiet >= 0 && pull > 0){ const dx = this.reach[quiet].x - b.x; ax += pull * Math.sign(dx) * Math.min(1, Math.abs(dx) * 3); }
+      /* in the ball rain the balls keep a little room from each other (a gentle sideways nudge apart), so a dozen of them never pile into one lump */
+      if (this.stage === 3) for (const o of this.balls){
+        if (o === b || o.fade || o.gone || o.show < 0.6) continue;
+        const dx = (b.x - o.x) * aspect, dy = b.y - o.y, d = Math.hypot(dx, dy), want = (b.r + o.r) * 1.7;
+        if (d < want) ax += (dx >= 0 ? 1 : -1) * 1.6 * (1 - d / want);
+      }
       b.vx += ax * dt; b.vx *= Math.pow(0.6, dt);
       b.vy += b.gr * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt; b.spin *= Math.pow(0.5, dt);
@@ -258,7 +266,6 @@ class KeepItUp {
       else if (b.y < ceil){ b.y = ceil; b.vy = Math.abs(b.vy) * 0.3; }
       if (b.cool <= 0 && b.show >= 0.6 && b.arrive <= 0){
         for (const [i, h] of hands){
-          if (this._locked(b, i, nHere) || this.t - this.lastHit[i] < PLAYER_GAP) continue;
           const dx = (b.x - h.x) * aspect, dy = b.y - h.y;
           if (Math.hypot(dx, dy) > b.r + REACH) continue;
           if (!(h.speed > 0.15 || b.vy > 0.2)) continue;
@@ -269,7 +276,7 @@ class KeepItUp {
       /* the ground: a soft bounce back up to where the shortest player can meet it; the count starts again */
       const fl = this._floor(b);
       if (b.y > fl){
-        b.free = true; b.y = fl; b.vy = -this._bounce(b, apex); b.vx = clamp(b.vx * 0.5 + ((lo + hi) / 2 - b.x) * 0.4, -MAX_SIDE, MAX_SIDE); b.spin = (this.rand() - 0.5) * 6;
+        b.y = fl; b.vy = -this._bounce(b, apex); b.vx = clamp(b.vx * 0.5 + ((lo + hi) / 2 - b.x) * 0.4, -MAX_SIDE, MAX_SIDE); b.spin = (this.rand() - 0.5) * 6;
         if (this.stage < 3) this._drop(b, W, H);
       }
     }
@@ -281,14 +288,21 @@ class KeepItUp {
 
   /* how fast a ball goes up from the ground: to where the shortest player here can meet it (never feeble) */
   _bounce(b, apex){
-    const to = apex + (b.r - this.k.ball) * 0.8, rise = Math.max(0.3, this._floor(b) - to);
+    const to = apex + (b.r - this.k.ball) * 0.8 + this._stag(b), rise = Math.max(0.3, this._floor(b) - to);
     return Math.min(0.95, Math.sqrt(2 * b.gr * rise));
+  }
+
+  /* a banner: one at a time. A new one replaces the one up once that has been up SAY_MIN seconds (the latest of any that wait wins), so two are never
+     on screen together and none flickers past unread. */
+  _say(text){
+    if (this.say.t >= SAY_MIN){ this.say = { icon: 'volleyball', text, t: 0 }; this.pendingSay = null; }
+    else this.pendingSay = text;
   }
 
   /* what happens at each time on the schedule: the banners, the surprises' sounds, the stages' balls */
   _events(here, W, H){
     for (let n = 0; n < WORDS.length; n++){
-      if (this.t >= WORDS[n].at && !this.fired.has('w' + n)){ this.fired.add('w' + n); if (n) this.say = { icon: 'volleyball', text: WORDS[n].text, t: 0 }; }
+      if (this.t >= WORDS[n].at && !this.fired.has('w' + n)){ this.fired.add('w' + n); if (n) this._say(WORDS[n].text); }
     }
     for (let n = 0; n < SCHEDULE.length; n++){
       const s = SCHEDULE[n];
@@ -298,14 +312,51 @@ class KeepItUp {
       else if (s.kind === 'crab'){ let m = 0.5; if (here.length) m = here.reduce((a, i) => a + this.reach[i].x, 0) / here.length; this.crabX = m < 0.5 ? 0.82 : 0.18; sfx.plop?.(); }
       else if (s.kind === 'breeze') sfx.whoosh?.();
       else if (s.kind === 'dolphin'){ sfx.splash?.(); }
-      else if (s.kind === 'rain'){ for (let k = 0; k < 6; k++) this.fx.confetti(W * (0.1 + k * 0.16), H * 0.02, 18, 0.5); sfx.tada?.(2); }
-      else if (s.kind === 'wink'){
-        for (const [x, y] of [[0.22, 0.4], [0.5, 0.3], [0.78, 0.4]]) this.fx.confetti(W * x, H * y, 50, 1.4);
-        this.j.kick(8); sfx.hooray?.();
-      }
+      else if (s.kind === 'rain'){ for (const x of [0.2, 0.8]) this.fx.confetti(W * x, H * 0.02, 18, 0.5); sfx.tada?.(2); }
+      else if (s.kind === 'wink' && !this.beatOn) this._celebrate(W, H);     /* (with the beat on it lands on the song's last big hit instead: _onBeat) */
     }
     /* the dolphin's squeak at the top of its jump */
     if (this.t >= at(5) + 1.2 && !this.fired.has('squeak')){ this.fired.add('squeak'); sfx.squeak?.(); }
+  }
+
+  /* the end celebration: confetti, a kick of the picture and a cheer; the sun winks from now on (this.celebrated is when) */
+  _celebrate(W, H){
+    if (this.celebrated != null) return;
+    this.celebrated = this.t;
+    for (const [x, y] of [[0.22, 0.4], [0.5, 0.3], [0.78, 0.4]]) this.fx.confetti(W * x, H * y, 50, 1.4);
+    this.j.kick(8); sfx.hooray?.();
+  }
+
+  /* The beat's own work, once a step: the numbers the drawing reads, the little confetti on the last section's downbeats, and the end celebration on
+     the song's last big hit. (A beat falls in this step when the beat count went up: this.onBeat, which lets the waiting balls come in.) */
+  _onBeat(W, H){
+    const bs = beatAt(this.t, SONG), bt = this.bt, p = pulseOf(bs.phase);
+    bt.on = true; bt.n = bs.n; bt.pulse = p; bt.accent = p * (bs.downbeat ? 1 : SOFT);
+    if (bs.beat > this.lastBeat){
+      this.lastBeat = bs.beat; this.onBeat = true;
+      /* a few bits from each bottom corner on a bar's first beat, from the last section on (the count and the words are up top and bottom right in the shell's boxes, which draw over it) */
+      if (bs.downbeat && this.t >= FINALE && this.t < CELEBRATE - 0.5){ this.fx.confetti(W * 0.04, H * 0.97, 7, 0.55); this.fx.confetti(W * 0.96, H * 0.97, 7, 0.55); }
+    }
+    if (this.celebrated == null && this.t >= CELEBRATE) this._celebrate(W, H);
+  }
+
+  /* a new ball is ready. With the beat on it waits for the next beat of the song (at most one beat, half a second) and comes in then; its place in
+     the schedule is unchanged (it counts as in play from the moment it is made, so the stage holds no more balls than before). */
+  _enter(b){
+    if (!this.beatOn){ this._let(b); return; }
+    b.wanted = this.t; this.waiting.push(b);
+  }
+  /* a beat fell in this step: the balls that were waiting come in now (called after this step's new ones are made, so they go too) */
+  _release(){
+    if (!this.onBeat || !this.waiting.length) return;
+    this._flush();
+  }
+  _flush(){ const w = this.waiting; this.waiting = []; for (const b of w) this._let(b); }
+  _let(b){
+    if (b.wanted !== undefined) b.born = this.t;          /* (when it came in, for a ball that waited for its beat) */
+    this.balls.push(b);
+    if (b.cheer){ this._say(b.cheer); b.cheer = null; }
+    if (b.tada) sfx.tada?.(b.tada); if (b.boing) sfx.boing?.(b.boing);
   }
 
   /* the balls of each stage: more balls (1 to 3), the giant ball with one small one, the breeze with two, the ball rain */
@@ -313,12 +364,12 @@ class KeepItUp {
     const st = stageOf(this.t);
     if (st !== this.stage){
       this.stage = st; this.stageT = 0; this.secondDone = false;
+      this._flush();                                       /* (a ball still waiting for its beat comes in now, so the stage's clean-up sees it) */
       const live = this._live();
       if (st === 1){
         /* the giant ball floats in from above; of the others one stays (to practise on) and the rest float away */
         live.slice(1).forEach(b => { b.fade = 0.001; });
-        const g = this._ball('giant', this._freeSpot(here), -0.3); g.vy = 0.12; g.arrive = 3; g.show = 1; this.balls.push(g);
-        sfx.boing?.(2);
+        const g = this._ball('giant', this._freeSpot(here), -0.3); g.vy = 0.12; g.arrive = 3; g.show = 1; g.boing = 2; this._enter(g);
       } else if (st === 2){
         live.filter(b => b.kind === 'giant').forEach(b => { b.fade = 0.001; });
         this.extra = 0;
@@ -331,40 +382,47 @@ class KeepItUp {
       /* the second ball joins at BALL_EVERY in a row, the third at twice that; alone, a little later */
       const slow = nHere <= 1 ? ALONE_SLOWER : 1;
       const th = [Math.round(this.k.every * slow), Math.round(this.k.every * 2 * slow)];
-      if (this.extra < MAX_BALLS - 1 && this.streak >= th[this.extra] && this._live().length < MAX_BALLS) this._add(here);
+      if (this.extra < MAX_BALLS - 1 && this.streak >= th[this.extra] && this._pool().length < MAX_BALLS) this._add(here);
     } else if (this.stage === 2){
       /* a second ball (and a third for three or more) joins a little after the breeze starts */
       const after = nHere <= 1 ? SECOND_ALONE : SECOND_AFTER;
       const want = 1 + (this.stageT >= after ? 1 : 0) + (nHere >= 3 && this.stageT >= after * 2 ? 1 : 0);
-      if (this._live().filter(b => b.kind === 'big').length < want) this._add(here);
+      if (this._pool().filter(b => b.kind === 'big').length < want) this._add(here);
     } else if (this.stage === 3){
       /* the rain: a small ball every RAIN_GAP seconds, spread across the players' part of the picture, each coming in from above */
       while (this.rainN < RAIN_N && this.stageT >= this.rainN * RAIN_GAP){
         /* each ball comes down over a player, taking them in turn (whoever has had the fewest hits first), so the rain is shared out */
         const [lo, hi] = this._span(here), u = (this.rainN * 0.382 + 0.1) % 1;
         let x = lo + (hi - lo) * u;
-        if (here.length){ const order = here.slice().sort((a, b) => this.score[a] - this.score[b] || a - b), who = order[this.rainN % order.length]; x = clamp(this.reach[who].x + (u - 0.5) * 0.1, lo, hi); }
+        if (here.length){
+          const order = here.slice().sort((a, b) => this.score[a] - this.score[b] || a - b), who = order[this.rainN % order.length];
+          /* over that player, give or take a hand's width: the spot there with the most room from the other balls (so the rain does not bunch) */
+          const mid = this.reach[who].x; let far = -1;
+          for (const off of [0, -0.05, 0.05, -0.1, 0.1]){
+            const cx = clamp(mid + off, lo, hi); let d = 1;
+            for (const o of this._pool()) d = Math.min(d, Math.abs(o.x - cx));
+            if (d > far + 0.01){ far = d; x = cx; }
+          }
+        }
         const b = this._ball('small', x, -0.08);
         b.r *= [0.9, 1, 1.1][this.rainN % 3]; b.vy = 0.1; b.arrive = 2; b.show = 1; b.vx = 0;
-        this.balls.push(b); this.rainN++;
+        this._enter(b); this.rainN++;
       }
     }
   }
   _add(here){
     const b = this._ball('big', this._freeSpot(here), 0.34);
-    this.balls.push(b);
     if (this.stage === 0){
       this.extra++;
-      this.say = { icon: 'volleyball', text: this.extra === 1 ? 'A second ball!' : 'A third ball!', t: 0 };
-      sfx.tada?.(this.extra + 1);
+      b.cheer = this.extra === 1 ? 'A second ball!' : 'A third ball!'; b.tada = this.extra + 1;     /* (said and sounded as it comes in) */
     }
+    this._enter(b);
   }
 
   _next(){ return MILESTONES.find(m => m > this.streak) || (Math.floor(this.streak / 25) + 1) * 25; }
 
   _hit(b, who, h, here, quiet, W, H){
-    if (b.last !== who && !b.free) b.prev = b.last; else if (b.free) b.prev = -1;
-    b.cool = COOL; b.last = who; b.free = false; b.lockT = 0; b.lift = b.y <= this.reach[who].at(CHEST);
+    b.cool = COOL;
     this.avatars.hit(b.x, b.y, who);
     /* up to the top of the shortest player's reach, no faster than RALLY with company (LIFT alone): the ball is always where they can meet it */
     const cap = here.length >= 2 ? RALLY : LIFT, to = this._apexOf(b, here);
@@ -386,9 +444,9 @@ class KeepItUp {
     sfx.pop?.(0.5 + Math.min(1, this.streak / 40) * 0.6);
     if (b.kind === 'giant') this.fly.spawn(b.x * W, b.y * H, b.x * W, b.y * H, { text: '+1', colorName: 'thing.orange', dur: 1 });
     if (MILESTONES.includes(this.streak) || (this.streak > 50 && this.streak % 25 === 0)){
-      this.say = { icon: 'volleyball', text: `${this.streak} in a row! Wow!`, t: 0 };
+      this._say(`${this.streak} in a row! Wow!`);
       this.j.kick(8); sfx.hooray?.();
-      for (let k = 0; k < 16; k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.purple'), color('thing.orange'), color('thing.teal'), color('earth.snow')][k % 4], 4, 1);
+      for (let k = 0; k < (this.stage === 3 ? 6 : 16); k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.purple'), color('thing.orange'), color('thing.teal'), color('earth.snow')][k % 4], 4, 1);
     }
   }
 
@@ -396,14 +454,14 @@ class KeepItUp {
   _drop(b, W, H){
     if (this.streak <= 0) return;
     this.streak = 0;
-    this.say = { icon: 'volleyball', text: 'Up we go again!', t: 0 };
+    this._say('Up we go again!');
     sfx.whoosh?.();
   }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t;
-    beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0 });
+    beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0, beat: this.beatOn ? this.bt : null });
     if (t > STAGES[3] - 14 && !this.warmed) this._warm(W, H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._sun(c, W, H);
@@ -414,7 +472,6 @@ class KeepItUp {
       const hgt = clamp((this._floor(b) - b.y) / 0.8, 0, 1), k = ease(b.show) * (1 - clamp(b.fade, 0, 1));
       if (k > 0.01) ballShadow(c, b.x * W, (GROUND - 0.008) * H, b.r * H * k, hgt);
     }
-    if (this.stage === 3) this._count(c, W, H);
     const here = this._present();
     for (const b of this.balls) this._drawBall(c, b, W, H, here);
     this.j.draw(c, H);
@@ -429,7 +486,7 @@ class KeepItUp {
   _warm(W, H){
     this.warmed = true;
     if (typeof document === 'undefined' || !document.createElement) return;
-    try { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const g = cv.getContext('2d'); if (g) beachScene(g, W, H, { warm: 1 }); } catch (e) {}
+    try { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const g = cv.getContext('2d'); if (g) beachScene(g, W, H, { warm: 1, beat: this.beatOn ? this.bt : null }); } catch (e) {}
   }
 
   /* one ball: grows in, fades out, and shows its "hit me" ring about 2 s before it comes down into reach */
@@ -438,7 +495,7 @@ class KeepItUp {
     if (k < 0.01) return;
     const x = b.x * W, y = b.y * H, r = b.r * H;
     /* the cue: a soft white ring round a ball that is coming down to where it can be batted, and is there for somebody to bat */
-    if (b.vy > 0 && b.fade <= 0 && b.arrive <= 0 && here.some(i => !this._locked(b, i, here.length))){
+    if (b.vy > 0 && b.fade <= 0 && b.arrive <= 0 && here.length > 0){
       const ty = here.length ? here.reduce((a, i) => a + this.reach[i].at(0.35), 0) / here.length : 0.55;
       if (b.y < ty){
         const eta = (-b.vy + Math.sqrt(b.vy * b.vy + 2 * b.gr * (ty - b.y))) / b.gr;
@@ -450,23 +507,28 @@ class KeepItUp {
     }
     c.save(); c.translate(x, y);
     if (k < 0.999){ c.scale(k, k); if (b.fade > 0) c.globalAlpha = 1 - b.fade; }
+    /* on the beat a ball in the air squashes a hair (a little wider, a little shorter), a bar's first beat more */
+    if (this.bt.on && b.arrive <= 0){ const sq = SQUASH * this.bt.accent; c.scale(1 + sq, 1 - sq); }
     bakedBall(c, 0, 0, r, b.id * 0.9, b.rot);
     c.restore();
   }
 
   /* the smiling sun (baked into the beach) wears a hat until the breeze takes it at 0:52, and winks at the celebration */
   _sun(c, W, H){
-    const t = this.t, sx = W * 0.77, sy = H * 0.19, R = H * 0.36 * 0.28;
+    const t = this.t, sp = sunPose(W, H, this.beatOn ? this.bt : null), sx = sp.x, sy = sp.y, R = H * 0.36 * 0.28;
+    /* the hat and the wink move with the sun (it lifts and swells a little on the beat): drawn in its own frame, about its centre */
+    c.save(); c.translate(sx, sy); c.scale(sp.k, sp.k); c.translate(-sx, -sy);
     if (t < STAGES[2]) hat(c, sx, sy - R * 0.9, R, 0.06);
     else if (t < STAGES[2] + 5){
       const u = (t - STAGES[2]) / 4.6;
       hat(c, sx - u * W * 1.0, sy - R * 0.9 - Math.sin(Math.min(1, u) * Math.PI) * H * 0.06 + u * H * 0.16, R, 0.06 - u * 9);
     }
-    if (t >= ROUND - 2){
+    if (this.celebrated != null || t >= ROUND - 2){
       const ex = sx - R * 0.35, ey = sy - R * 0.1;
       c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(ex, ey, R * 0.13, 0, TAU); c.fill();
       c.strokeStyle = color('shade.ink'); c.lineWidth = R * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(ex, ey + R * 0.05, R * 0.09, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
     }
+    c.restore();
   }
 
   /* the seagull glides across the sky (0:14) and the dolphin jumps in the sea strip (1:04) */
@@ -512,17 +574,6 @@ class KeepItUp {
     c.restore();
   }
 
-  /* the ball rain's big "in a row" count, in the middle of the sky (a white halo by line, not by blur) */
-  _count(c, W, H){
-    if (this.streak < 1) return;
-    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.globalAlpha = 0.9;
-    c.font = `700 ${Math.round(H * 0.2)}px Fredoka, Outfit, sans-serif`; c.lineWidth = H * 0.03; c.strokeStyle = alpha('earth.snow', 0.9); c.strokeText(String(this.streak), W / 2, H * 0.3);
-    c.fillStyle = color('shade.ink'); c.fillText(String(this.streak), W / 2, H * 0.3);
-    c.font = `600 ${Math.round(H * 0.045)}px Fredoka, Outfit, sans-serif`; c.lineWidth = H * 0.012; c.strokeStyle = alpha('earth.snow', 0.9); c.strokeText('in a row', W / 2, H * 0.44);
-    c.fillStyle = color('shade.inkSoft'); c.fillText('in a row', W / 2, H * 0.44);
-    c.restore();
-  }
-
   /* the library card of the kept beach ball (the old look, in touch colours): kept as it was so the Assets page stays in step */
   _ballAt(c, x, y, r, rot, owner = null){
     const cols = ['cherry', 'tangerine', 'sunflower', 'mint', 'skyBlue', 'grape'].map(n => color('touch.' + n));
@@ -538,7 +589,8 @@ class KeepItUp {
 
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'reach' : null; }
-  hud(){ return { score: this.score, showLives: false, goal: this.streak / this._next(), words: this.say, ...(this.stage < 3 ? { badge: { icon: 'volleyball', value: this.streak } } : {}) }; }
+  /* the count, "in a row", is the shell's badge in every stage, the ball rain too: one clear place, bottom right, drawn over the picture so no ball ever covers it */
+  hud(){ return { score: this.score, showLives: false, goal: this.streak / this._next(), words: this.say, badge: { icon: 'volleyball', value: this.streak } }; }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){

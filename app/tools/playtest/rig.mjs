@@ -950,12 +950,10 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const g = ctx.inst; p.mem.now = now;
       /* the ball I'm after: the one nearest to where I stand that is coming down (or will be) */
+      /* (anyone can bat any ball, whenever: there is no waiting for someone else, so every ball is one to go for) */
       let best = null, bc = 1e9;
-      const here = ctx.world.persons.filter(q => q.present).length;
       for (const b of g.balls){
         if (b.gone || b.fade || b.arrive) continue;
-        /* one shared ball: a player who has just batted it waits for someone else (or for it to come down to their chest) */
-        if (g._locked && g._locked(b, p.slot, here)) continue;
         const sy = p.restShY() + p.armLen * p.k * 0.2;           /* the height I like to hit it at: about chest high */
         /* when will it be at that height going down? a ball that never gets that high (a low bounce) is met lower down, bending for it */
         const gr = b.gr || 0.5;

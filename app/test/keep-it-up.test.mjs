@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import keepItUp, { GROUND, LIFT, CHEST, LOCK_MIN, LOCK_MAX, PLAYER_GAP, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SPREAD, timeline, IDLE_FROM } from '../src/games/keep-it-up.js';
+import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM } from '../src/games/keep-it-up.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
+const SONG = SONG_DATA['keep-it-up'], SPB = 60 / SONG.bpm;      /* a beat, in seconds: a new ball comes in within one of being made */
 /* n players standing apart (a middling distance from the camera), no hands up */
 function players(n){
   pose.mouse.active = false;
@@ -16,7 +17,6 @@ function players(n){
 }
 /* player i's right hand meets (x, y), moving up a little */
 const bat = (g, i, x, y) => {
-  g.lastHit[i] = Math.min(g.lastHit[i], g.t - 1);          /* (a player bats at most every PLAYER_GAP seconds: these tests are about other things, so this hit is a second after their last) */
   const h = pose.players[i].hands.right;
   Object.assign(h, { x, y, vx: 0.2, vy: -0.8, speed: 0.8 });
   g.step(DT, W, H);
@@ -128,16 +128,16 @@ test('one big ball to learn on; a second joins at 10 in a row, a third at 20, no
   assert.ok(g.balls[0].r > g.k.ball, 'the learning ball is a big one');
   g.streak = BALL_EVERY - 1;
   let b = ball(g); put(b, { x: 0.5, y: 0.6 });
-  bat(g, 0, b.x, b.y); g.step(DT, W, H);
+  bat(g, 0, b.x, b.y); run(g, SPB + 2 * DT);                /* (a new ball comes in on the next beat) */
   assert.equal(g.balls.length, 2, 'the second at 10');
   assert.ok(Math.abs(g.balls[1].x - g.balls[0].x) > 0.1, 'it starts away from the other');
   g.streak = 2 * BALL_EVERY - 1;
-  b = g.balls[0]; put(b, { x: 0.45, y: 0.6, last: -1 });
-  bat(g, 1, b.x, b.y); g.step(DT, W, H);
+  b = g.balls[0]; put(b, { x: 0.45, y: 0.6 });
+  bat(g, 1, b.x, b.y); run(g, SPB + 2 * DT);
   assert.equal(g.balls.length, 3, 'the third at 20');
   g.streak = 5 * BALL_EVERY - 1;
-  b = g.balls[0]; put(b, { x: 0.45, y: 0.6, last: -1 });
-  bat(g, 0, b.x, b.y); g.step(DT, W, H);
+  b = g.balls[0]; put(b, { x: 0.45, y: 0.6 });
+  bat(g, 0, b.x, b.y); run(g, SPB + 2 * DT);
   assert.equal(g.balls.length, MAX_BALLS, 'three is the most in this stage');
 });
 
@@ -145,10 +145,10 @@ test('alone the extra balls come a little slower', () => {
   players(1);
   const g = keepItUp.create(1);
   g.streak = BALL_EVERY;
-  g.step(DT, W, H);
+  run(g, SPB + 2 * DT);
   assert.equal(g.balls.length, 1, 'not yet at 10');
   g.streak = Math.round(BALL_EVERY * ALONE_SLOWER);
-  g.step(DT, W, H);
+  run(g, SPB + 2 * DT);
   assert.equal(g.balls.length, 2, 'at 13');
   assert.ok(ALONE_SLOWER > 1);
 });
@@ -161,7 +161,7 @@ test('anyone can bat any ball: there are no balls of your own', () => {
   assert.equal(g.balls.length, 1, 'one ball, however many play');
   assert.ok(g.balls.every(b => b.owner == null));
   for (const i of [2, 0, 1]){
-    const b = ball(g); put(b, { x: 0.5, y: 0.6, last: -1, free: true });
+    const b = ball(g); put(b, { x: 0.5, y: 0.6 });
     bat(g, i, b.x, b.y);
     assert.equal(g.score[i], 1, `player ${i + 1} batted it`);
     assert.ok(b.vy < 0);
@@ -169,105 +169,51 @@ test('anyone can bat any ball: there are no balls of your own', () => {
   assert.equal(g.streak, 3);
 });
 
-test('fairness: a player who has just batted a ball can\'t bat it again until someone else has, or it has fallen below their chest', () => {
-  players(2);
-  const g = keepItUp.create(2);
-  run(g, 0.5);
-  const b = ball(g); put(b, { x: 0.5, y: 0.6, last: -1, free: true });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 1);
-  /* it is still on its way up: the same player's hand right on it does nothing */
-  put(b, { x: 0.5, y: 0.5, vy: -0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 1, 'not again');
-  /* falling, but still above their chest: still not */
-  put(b, { x: 0.5, y: g.reach[0].at(CHEST) - 0.1, vy: 0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 1, 'above the chest: not again');
-  /* someone else's hand: yes, and then the first player may bat it again */
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 1, b.x, b.y);
-  assert.equal(g.score[1], 1);
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 2, 'free again once someone else has had it');
-  /* or when it has fallen back below their chest */
-  const n = g.score[0];
-  put(b, { x: 0.5, y: g.reach[0].at(CHEST) + 0.02, vy: 0.3, last: 0, free: false, lift: true, lockT: LOCK_MIN + 0.1 });
-  g.step(DT, W, H);
-  assert.equal(b.free, true, 'below the chest: free');
-  put(b, { x: 0.5, y: g.reach[0].at(CHEST) + 0.02, vy: 0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], n + 1);
+/* ---------- free hitting: no locks, no gaps (the owner, 2026-12-01) ---------- */
+test('anyone can hit any ball whenever: the same player can hit the same ball twice in a row, and again and again', () => {
+  for (const n of [1, 2, 4]){
+    players(n);
+    const g = keepItUp.create(n);
+    run(g, 0.5);
+    const b = ball(g); put(b, { x: 0.5, y: 0.6 });
+    bat(g, 0, b.x, b.y);
+    assert.equal(g.score[0], 1);
+    /* it is still on its way up, above their chest: the same player's hand on it counts (once the touch is over) */
+    for (let k = 2; k <= 6; k++){
+      put(b, { x: 0.5, y: 0.5, vy: k % 2 ? 0.3 : -0.3 });
+      bat(g, 0, b.x, b.y);
+      assert.equal(g.score[0], k, `${n} here: hit ${k} by the same player in a row`);
+    }
+    assert.equal(g.streak, 6);
+  }
 });
 
-test('a ball is held back only for a short while: never for LOCK_MIN, never past LOCK_MAX, and free again once it has landed', () => {
-  players(2);
-  const g = keepItUp.create(2);
-  run(g, 0.5);
-  const b = ball(g);
-  /* just batted and already down below the chest: still not free for LOCK_MIN seconds */
-  put(b, { x: 0.5, y: g.reach[0].at(CHEST) + 0.05, vy: 0.3, last: 0, free: false, lift: true, lockT: 0.2 });
-  g.step(DT, W, H);
-  assert.equal(b.free, false, 'too soon');
-  /* never hit, never come down: LOCK_MAX lets everyone have it again */
-  put(b, { x: 0.5, y: 0.3, vy: -0.1, last: 0, free: false, lift: false, lockT: LOCK_MAX - 0.01 });
-  g.step(DT, W, H); g.step(DT, W, H);
-  assert.equal(b.free, true, 'after LOCK_MAX');
-  /* landing frees it */
-  put(b, { x: 0.5, y: GROUND - b.r - 0.01, vy: 0.8, last: 0, free: false, lift: false, lockT: 0 });
-  g.step(DT, W, H);
-  assert.equal(b.free, true, 'landed');
-});
-
-test('with three or more, the last two batters wait, so two grown-ups can\'t just pass it between them', () => {
-  players(4);
-  const g = keepItUp.create(4);
-  run(g, 0.5);
-  const b = ball(g); put(b, { x: 0.5, y: 0.6, last: -1, free: true });
-  bat(g, 0, b.x, b.y);
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 1, b.x, b.y);
-  assert.equal(g.score[1], 1);
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 1, 'the one before the last still waits');
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 2, b.x, b.y);
-  assert.equal(g.score[2], 1, 'a third player may');
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 2, 'and then the first is free again');
-});
-
-test('one pair of hands bats at most every PLAYER_GAP seconds, whichever ball: a rain of balls is shared out', () => {
+test('no gap between one player\'s hits on different balls: a rain of balls can be batted as fast as the hands reach them', () => {
   players(2);
   const g = keepItUp.create(2);
   run(g, 1);
   g.balls.push(g._ball('big', 0.5, 0.6));
-  const [a, c] = g.balls; put(a, { x: 0.4, y: 0.6, last: -1, free: true }); put(c, { x: 0.4, y: 0.6, last: -1, free: true });
+  const [a, c] = g.balls; put(a, { x: 0.4, y: 0.6 }); put(c, { x: 0.4, y: 0.6 });
   const h = pose.players[0].hands.right;
   Object.assign(h, { x: 0.4, y: 0.6, vx: 0, vy: -0.8, speed: 0.8 });
   g.step(DT, W, H);
-  assert.equal(g.score[0], 1, 'one ball');
-  put(c, { x: 0.4, y: 0.6, last: -1, free: true });
-  g.step(DT, W, H);
-  assert.equal(g.score[0], 1, 'not the other one a moment later');
-  run(g, PLAYER_GAP);
-  put(c, { x: 0.4, y: 0.6, last: -1, free: true });
-  g.step(DT, W, H);
-  assert.equal(g.score[0], 2, 'a little later, yes');
-  assert.ok(PLAYER_GAP < 1);
+  assert.equal(g.score[0], 2, 'both balls, in the same moment');
 });
 
-test('alone there is nobody else to wait for: the same player can keep batting the ball', () => {
-  players(1);
-  const g = keepItUp.create(1);
+test('one touch is one hit: a hand passing through a ball counts once, not every frame', () => {
+  players(2);
+  const g = keepItUp.create(2);
+  run(g, 0.5);
   const b = ball(g); put(b, { x: 0.5, y: 0.6 });
-  bat(g, 0, b.x, b.y);
-  put(b, { x: 0.5, y: 0.5, vy: 0.3 });
-  bat(g, 0, b.x, b.y);
-  assert.equal(g.score[0], 2);
+  const h = pose.players[0].hands.right;
+  Object.assign(h, { x: 0.5, y: 0.6, vx: 0, vy: -0.8, speed: 0.8 });
+  g.step(DT, W, H);
+  assert.equal(g.score[0], 1);
+  /* the hand stays on the ball's spot, moving, for a quarter of a second (the touch): still the one hit */
+  for (let t = 0; t < COOL - 2 * DT; t += DT){ Object.assign(h, { x: b.x, y: b.y, vx: 0, vy: -0.8, speed: 0.8 }); g.step(DT, W, H); }
+  assert.equal(g.score[0], 1, 'a single touch');
+  assert.ok(COOL > 0 && COOL < 0.5);
+  Object.assign(h, { x: 0.9, y: 0.2, vx: 0, vy: 0, speed: 0 });
 });
 
 test('a ball drifts gently toward whoever has gone longest without a hit', () => {
@@ -308,10 +254,11 @@ test('at 0:26 a huge, slow, floaty ball arrives, and the other balls are few', (
   players(2);
   const g = keepItUp.create(2);
   g._add([0, 1]); g._add([0, 1]);                 /* three balls in play before it comes */
+  run(g, SPB + 2 * DT);                           /* (they come in on the next beat) */
   assert.equal(g.balls.length, 3);
   run(g, STAGES[1] - 0.2 - g.t);
   assert.ok(!g.balls.some(b => b.kind === 'giant'));
-  run(g, 0.5);
+  run(g, 0.5 + SPB);                              /* (it floats in on the beat after 0:26: at most one beat late) */
   const giant = g.balls.find(b => b.kind === 'giant');
   assert.ok(giant, 'the giant ball is here');
   assert.ok(giant.r >= 2.5 * g.k.ball, `it is huge: ${giant.r} vs ${g.k.ball}`);
@@ -322,7 +269,7 @@ test('at 0:26 a huge, slow, floaty ball arrives, and the other balls are few', (
   assert.equal(live.filter(b => b.kind === 'giant').length, 1);
   /* it can be batted by anyone; each hit is a "+1" */
   run(g, 2);
-  put(giant, { x: 0.5, y: 0.6, last: -1, free: true, arrive: 0 });
+  put(giant, { x: 0.5, y: 0.6, arrive: 0 });
   bat(g, 1, giant.x, giant.y + giant.r * 0.5);
   assert.equal(g.score[1], 1);
   assert.ok(g.fly.count() > 0, 'a big +1');
@@ -332,7 +279,7 @@ test('at 0:26 a huge, slow, floaty ball arrives, and the other balls are few', (
 test('the giant ball is slower: it hangs in the air longer than a small one', () => {
   players(1);
   const g = keepItUp.create(1);
-  run(g, STAGES[1] + 0.5);
+  run(g, STAGES[1] + 0.5 + SPB);
   const giant = g.balls.find(b => b.kind === 'giant'), big = g.balls.find(b => b.kind === 'big');
   assert.ok(giant && big);
   const air = (b) => 2 * Math.sqrt(2 * 0.2 / b.gr);           /* up and down over 0.2 screen heights */
@@ -351,7 +298,7 @@ test('from 0:52 a gentle breeze carries the balls sideways, but never out of the
   for (let k = 0; k < 30 * 24; k++){
     const b = ball(g);
     /* the players bat now and then, but mostly the breeze is on its own */
-    if (k % 45 === 0 && b){ put(b, { x: b.x, y: 0.6, last: -1, free: true }); bat(g, (k / 45) % 2, b.x, b.y); } else g.step(DT, W, H);
+    if (k % 45 === 0 && b){ put(b, { x: b.x, y: 0.6 }); bat(g, (k / 45) % 2, b.x, b.y); } else g.step(DT, W, H);
     if (g.wind < -0.02) left++; if (g.wind > 0.02) right++;
     const lo = Math.max(0.06, g.reach[0].x - SPREAD), hi = Math.min(0.94, g.reach[1].x + SPREAD);
     for (const x of g.balls){ moved = Math.max(moved, Math.abs(x.vx)); assert.ok(x.x >= lo - 0.05 && x.x <= hi + 0.05 && x.x > 0.03 && x.x < 0.97, `ball at ${x.x.toFixed(2)} stays in ${lo.toFixed(2)}-${hi.toFixed(2)}`); }
@@ -409,8 +356,9 @@ test('one team count with cheers at 10, 25 and 50; each player\'s pill counts th
   players(2);
   const g = keepItUp.create(2);
   for (let n = 0; n < 60; n++){
-    const b = ball(g); put(b, { x: 0.5, y: 0.6, last: -1, free: true });
+    const b = ball(g); put(b, { x: 0.5, y: 0.6 });
     for (const x of g.balls) if (x !== b) Object.assign(x, { y: 0.3, vy: -0.2, x: 0.5 });
+    g.say.t = SAY_MIN;                                   /* (a banner waits until the last has been read: this test is about the count, so let it show at once) */
     bat(g, n % 2, b.x, b.y);
     if (g.streak === 10 || g.streak === 25 || g.streak === 50) assert.match(g.say.text, new RegExp(`^${g.streak} in a row`));
     for (const x of g.balls) x.cool = 0;
