@@ -193,3 +193,82 @@ test('busy moments (something to collect or watch that asks for no move: stars d
   const bad = clone(tl); bad.moments.push({ t: 10, move: 'x', kind: 'nonsense' });
   assert.equal(status(bad, 'shape'), 'fail');
 });
+
+/* ---------- the short-round profile (0079): `short: true` ---------- */
+/* a 90 s round that meets every rule: three zones of 25 s and a 15 s finale, no rests, only the main move, an action every 4 s from 0:16, a surprise every 10-15 s, a cue 2 s before every action */
+function shortGood(){
+  const zones = [
+    { id: 'a', t0: 0, t1: 25, kind: 'zone', energy: 'warm' }, { id: 'b', t0: 25, t1: 50, kind: 'zone', energy: 'build' },
+    { id: 'c', t0: 50, t1: 75, kind: 'zone', energy: 'peak' }, { id: 'fin', t0: 75, t1: 90, kind: 'finale', energy: 'finale' }
+  ];
+  const moments = [], cues = [];
+  for (let t = 16; t <= 88; t += 4){ moments.push({ t, move: 'reach', kind: 'action' }); cues.push({ t: t - 2, move: 'reach' }); }
+  for (const t of [15, 25, 38, 50, 62, 75, 85]) moments.push({ t, move: 'surprise', kind: 'surprise' });
+  moments.sort((a, b) => a.t - b.t);
+  return { secs: 90, short: true, zones, moments, moves: { main: 'reach', extra: [] }, cues };
+}
+
+test('short rounds: the constants are named, and a good 90 s timeline passes every rule with no rests', () => {
+  assert.deepEqual(PACING.SHORT, { LENGTH: { min: 60, max: 120 }, WARMUP: 15, FINALE: 15, RESTS_REQUIRED: false });
+  const r = checkTimeline(shortGood());
+  assert.deepEqual(r.rules.filter(x => x.status !== 'pass').map(x => x.id + ': ' + x.notes.map(n => n.msg).join('; ')), []);
+  assert.equal(r.ok, true); assert.equal(r.short, true);
+  assert.ok(formatReport('x', r).includes('short round 0079'));
+  assert.ok(rulesTable().includes('short round'));
+});
+
+test('short rounds: the same timeline without short: true fails length and rests', () => {
+  const t = shortGood(); delete t.short;
+  for (const id of ['length', 'rests']) assert.equal(status(t, id), 'fail', id);
+  assert.equal(status(shortGood(), 'rests'), 'pass');
+});
+
+test('short rounds: 60 to 120 s pass the length rule, outside it fails (with or without a reason)', () => {
+  for (const s of [60, 90, 120]){ const t = shortGood(); t.secs = s; assert.equal(status(t, 'length'), 'pass', String(s)); }
+  for (const s of [59, 121, 180]){ const t = shortGood(); t.secs = s; assert.equal(status(t, 'length'), 'fail', String(s)); t.lengthReason = 'why'; assert.equal(status(t, 'length'), 'fail', s + ' with a reason'); }
+  /* a 3:00 timeline that is not short keeps its old rule */
+  assert.equal(status(good(), 'length'), 'pass');
+  const g = good(); g.secs = 100; assert.equal(status(g, 'length'), 'fail');
+});
+
+test('short rounds: no rests needed, but a rest that is there must still be 15-25 s', () => {
+  assert.equal(notes(shortGood(), 'rests').length, 0);
+  const t = shortGood(); t.zones[1].kind = 'rest'; t.zones[1].energy = 'rest';                  /* a rest of exactly 25 s: fine */
+  assert.equal(status(t, 'rests'), 'pass');
+  t.zones[1].t1 = 55; t.zones[2].t0 = 55; assert.equal(status(t, 'rests'), 'fail');            /* 30 s: too long */
+});
+
+test('short rounds: the main-move-only warm-up is 15 s, not 20', () => {
+  /* (a move first shows at its cue, 2 s before it is asked) a new move cued at 0:15 is allowed in a short round... */
+  const t = shortGood(); t.moves.extra = ['jump'];
+  t.moments.push({ t: 17, move: 'jump', kind: 'action' }); t.cues.push({ t: 15, move: 'jump' }); t.moments.sort((a, b) => a.t - b.t);
+  assert.equal(notes(t, 'newmove').filter(n => /first/.test(n.msg)).length, 0);
+  /* ...but not cued at 0:14, and in a 3:00 timeline not cued at 0:15 either */
+  const u = shortGood(); u.moves.extra = ['jump']; u.moments.push({ t: 16, move: 'jump', kind: 'action' }); u.cues.push({ t: 14, move: 'jump' });
+  assert.ok(notes(u, 'newmove').some(n => /first 15 s/.test(n.msg)));
+  const v = good(); v.moments.push({ t: 17, move: 'flap', kind: 'action' }); v.cues.push({ t: 15, move: 'flap' }); v.moves.extra = ['flap'];
+  assert.ok(notes(v, 'newmove').some(n => /first 20 s/.test(n.msg)));
+  /* the action rule: the first action may come up to 5 s after the warm-up (0:20 here), not later */
+  const a = shortGood(); a.moments = a.moments.filter(m => !(m.kind === 'action' && m.t < 20)); a.cues = a.cues.filter(c => c.t >= 18);
+  assert.equal(status(a, 'action'), 'pass');
+  const b = shortGood(); b.moments = b.moments.filter(m => !(m.kind === 'action' && m.t < 21)); b.cues = b.cues.filter(c => c.t >= 19);
+  assert.equal(status(b, 'action'), 'fail');
+});
+
+test('short rounds: the finale is the last 15 s, not the last 20', () => {
+  assert.equal(status(shortGood(), 'finale'), 'pass');
+  const t = shortGood(); t.zones[2].t1 = 74; t.zones[3].t0 = 74; assert.equal(status(t, 'finale'), 'fail');             /* a finale of 16 s */
+  /* a 3:00 finale of 16 s is still fine */
+  const g = good(); g.zones[6].t1 = 164; g.zones[7].t0 = 164; assert.equal(status(g, 'finale'), 'pass');
+  /* the celebration: a celebrate moment must lie in the last 15 s of a short round */
+  const c = shortGood(); c.zones[3].kind = 'zone'; c.moments.push({ t: 80, move: 'celebrate', kind: 'surprise' });
+  assert.equal(status(c, 'celebrate'), 'pass');
+  c.moments.find(m => m.move === 'celebrate').t = 74; assert.equal(status(c, 'celebrate'), 'fail');
+});
+
+test('short rounds: every other rule is unchanged (holes in the actions, surprises or cues still fail)', () => {
+  const a = shortGood(); a.moments = a.moments.filter(m => !(m.kind === 'action' && m.t > 40 && m.t < 56)); assert.equal(status(a, 'action'), 'fail');
+  const s = shortGood(); s.moments = s.moments.filter(m => m.t !== 38 && m.t !== 50); assert.equal(status(s, 'surprise'), 'fail');
+  const c = shortGood(); c.cues.pop(); assert.equal(status(c, 'cues'), 'fail');
+  const z = shortGood(); z.zones[1].t1 = 60; z.zones[2].t0 = 60; assert.equal(status(z, 'zones'), 'fail');
+});

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_WINDOWS, GIANT_SLAPS,
-  SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, EVENTS, EVENT_GAP, planEvents,
-  ROUND, FINALE, OPENING, BOUQUET, HOVER, AWAY, APPROACH, COMFY, NEAR_X } from '../src/games/pop-party.js';
+import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS,
+  SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, timeline,
+  ROUND, FINALE, OPENING, WARM, BOUQUET, HOVER, AWAY, APPROACH, COMFY, NEAR_X } from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';
 
@@ -110,9 +110,9 @@ test('the sky starts nearly empty and fills up as the round goes', () => {
   assert.ok(most >= 3 && most <= 4, `the opening should show a few balloons, got ${most}`);
   assert.ok(seen > OPENING * 60 * 0.9, 'and there should always be something to reach for');
 
-  for (let i = 0; i < 40 * 60; i++) inst.step(1 / 60, 1920, 1080);
+  for (let i = 0; i < 25 * 60; i++) inst.step(1 / 60, 1920, 1080);   /* (a 90 s round: the sky fills over about 63 s now, so the middle is earlier) */
   const midway = count();
-  for (let i = 0; i < (FINALE - OPENING - 50) * 60; i++) inst.step(1 / 60, 1920, 1080);
+  for (let i = 0; i < (FINALE - OPENING - 25) * 60; i++) inst.step(1 / 60, 1920, 1080);
   const late = count();
   assert.ok(midway >= 5 && midway <= 11, `part-way in: ${midway} balloons`);
   assert.ok(late >= 12, `expected a crowded sky just before the storm, got ${late}`);
@@ -133,7 +133,7 @@ test('teeny balloons are a fifth of an ordinary one, and still catchable', () =>
   assert.equal(inst.balloons.length, 0, 'teeny balloon should have popped');
 });
 
-test('every round brings two giants, each at a moment that varies', () => {
+test('every round brings one giant, at its scheduled time (it was two, each at a random moment, in a 2:00 round)', () => {
   onePlayer();
   const inst = popParty.create(1);
   const seen = [];
@@ -141,20 +141,12 @@ test('every round brings two giants, each at a moment that varies', () => {
     inst.step(1 / 60, 1920, 1080);
     for (const b of inst.balloons) if (b.giant && !seen.some(s => s.b === b)) seen.push({ b, t: inst.t });
   }
-  assert.equal(seen.length, 2, 'two giants a round');
-  seen.forEach(({ t }, k) => {
-    const [a, b] = GIANT_WINDOWS[k];
-    assert.ok(t >= a && t <= b + 0.5, `giant ${k + 1} at ${t.toFixed(1)}s, outside ${a}-${b}s`);
-  });
-
-  /* Across many rounds each lands all over its window. */
-  const plans = Array.from({ length: 3000 }, () => planEvents(FINALE).filter(e => e.kind === 'giant').map(e => e.at));
-  assert.ok(plans.every(p => p.length === 2));
-  GIANT_WINDOWS.forEach(([a, b], k) => {
-    const at = plans.map(p => p[k]);
-    assert.ok(Math.min(...at) >= a && Math.max(...at) <= b);
-    assert.ok(Math.min(...at) < a + 10 && Math.max(...at) > b - 10, `giant ${k + 1} should use its whole window`);
-  });
+  const planned = SCHEDULE.filter(e => e.kind === 'giant');
+  assert.equal(seen.length, planned.length, 'one giant a round');
+  seen.forEach(({ t }, k) => assert.ok(Math.abs(t - planned[k].at) < 0.1, `giant ${k + 1} at ${t.toFixed(1)}s, scheduled for ${planned[k].at}s`));
+  /* the same every round: only where it comes up varies */
+  const plans = Array.from({ length: 200 }, () => planEvents().filter(e => e.kind === 'giant').map(e => e.at));
+  assert.ok(plans.every(p => p.length === 1 && p[0] === planned[0].at));
 });
 
 test('slaps count while the giant rises, but it only pops once fully on screen', () => {
@@ -343,9 +335,9 @@ test('a hand nowhere near a balloon animal leaves it alone', () => {
 test('the only words on screen are scores: nothing is announced in text', () => {
   onePlayer({ x: 0.5, y: 0.5 });
   const inst = popParty.create(1);
-  inst.events = [{ kind:'parade', at:40, done:false }, { kind:'giant', at:80, done:false },
-                 { kind:'dog', at:120, done:false }, { kind:'giraffe', at:150, done:false },
-                 { kind:'elephant', at:190, done:false }];
+  inst.events = [{ kind:'parade', at:20, done:false }, { kind:'giant', at:35, done:false },
+                 { kind:'dog', at:45, done:false }, { kind:'giraffe', at:55, done:false },
+                 { kind:'elephant', at:68, done:false }];
   const texts = new Set();
   const realPop = inst.j.pop.bind(inst.j);
   inst.j.pop = (x, y, text, col) => { texts.add(text); realPop(x, y, text, col); };
@@ -370,28 +362,63 @@ test('a second animal waits for the first to leave', () => {
   assert.ok(inst.events.every(e => e.done), 'the elephant should have had its turn once the dog left');
 });
 
-test('surprises are spread through the round, never crowded, and vary', () => {
-  const N = 3000, total = {}, none = {};
-  for (let i = 0; i < N; i++){
-    const plan = planEvents(FINALE);
-    for (const e of plan){
-      total[e.kind] = (total[e.kind] || 0) + 1;
-      assert.ok(e.at > OPENING && e.at <= FINALE - 15, `${e.kind} at ${e.at.toFixed(1)}s, in the opening or too near the storm`);
-    }
-    for (let k = 1; k < plan.length; k++){
-      assert.ok(plan[k].at - plan[k - 1].at >= EVENT_GAP, 'two surprises too close together');
-    }
-    for (const kind of Object.keys(EVENTS)) if (!plan.some(e => e.kind === kind)) none[kind] = (none[kind] || 0) + 1;
+test('surprises are scheduled, not rolled: the same times every round, none in the first 15 s, never more than 15 s apart, and only the animals vary', () => {
+  const kinds = {};
+  for (let i = 0; i < 300; i++){
+    const plan = planEvents();
+    assert.deepEqual(plan.map(e => e.at), SCHEDULE.filter(e => e.kind !== 'storm').map(e => e.at), 'every surprise at its time, every round');
+    for (const e of plan) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+    const animals = plan.filter(e => ANIMALS[e.kind]).map(e => e.kind);
+    assert.equal(new Set(animals).size, animals.length, 'two different animals in a round');
   }
-  /* Windows of about forty seconds, each with its own chance per kind;
-     crowding near the giants trims a little off. */
-  const windows = Math.max(1, Math.round((FINALE - 15 - (OPENING + 5)) / 40));
-  for (const [kind, chance] of Object.entries(EVENTS)){
-    const mean = (total[kind] || 0) / N, expected = windows * chance;
-    assert.ok(mean >= expected * 0.3 && mean <= expected * 1.05, `${kind}: ${mean.toFixed(2)} a round, expected about ${expected}`);
-    const rare = (none[kind] || 0) / N;
-    assert.ok(rare > 0.01 && rare < 0.65, `${kind}: missing from ${(rare * 100).toFixed(0)}% of rounds`);
-  }
+  for (const k of Object.keys(ANIMALS)) assert.ok(kinds[k] > 50, `${k} turns up in some rounds (${kinds[k]})`);
+  const ts = [0, ...SCHEDULE.map(e => e.at), ROUND];
+  assert.ok(SCHEDULE[0].at >= WARM, 'the first 15 s are just balloons');
+  for (let k = 1; k < ts.length; k++) assert.ok(ts[k] - ts[k - 1] <= 15, `${ts[k - 1]} to ${ts[k]} is over 15 s without a surprise`);
+  assert.ok(SCHEDULE.some(e => e.kind === 'storm' && e.at === FINALE), 'the storm is the finale, in the last 15 s');
+  assert.equal(FINALE, ROUND - 15);
+  /* the sky's own pattern has no animal in the storm's first moments to crowd the parade, and animals keep a whole walk apart */
+  const walk = SCHEDULE.filter(e => e.kind === 'animal').map(e => e.at);
+  for (let k = 1; k < walk.length; k++) assert.ok(walk[k] - walk[k - 1] >= 30, 'an animal has left before the next one comes');
+});
+
+test('the timeline is made from the schedule the game runs: zones, beats, cues, and surprises', () => {
+  const tl = popParty.timeline();
+  assert.deepEqual(tl, timeline());
+  assert.equal(tl.secs, ROUND); assert.equal(tl.short, true);
+  assert.deepEqual(tl.zones.map(z => z.id), ZONES.map(z => z.id));
+  assert.deepEqual(tl.moments.filter(m => m.kind === 'surprise').map(m => m.t), SCHEDULE.map(e => e.at));
+  assert.deepEqual(tl.moments.filter(m => m.kind === 'action').map(m => m.t), BEATS);
+  assert.deepEqual(tl.cues.map(c => c.t), BEATS.map(t => t - BEAT.lead));
+  assert.deepEqual(tl.moves, { main: 'reach', extra: [] });
+  /* what the game does is what it says: the beat balloons come up on the cues, and the events are the surprises */
+  const inst = popParty.create(1);
+  assert.deepEqual(inst.beats, tl.cues.map(c => c.t));
+  assert.equal(inst.events.length, SCHEDULE.length - 1, 'every scheduled surprise but the storm (which is the step itself) is an event');
+});
+
+test('a beat brings a fresh ordinary balloon up on its cue', () => {
+  onePlayer();
+  const inst = popParty.create(1);
+  inst.events = [];
+  pose.players[0].present = false;
+  inst.beats = [1];
+  inst.spawn = 99;
+  const before = () => inst.balloons.length;
+  run(inst, 0.5); const n0 = before();
+  run(inst, 0.7);
+  assert.equal(before(), n0 + 1, 'one balloon came up when the beat was due');
+  const b = inst.balloons[inst.balloons.length - 1];
+  assert.ok(b.r >= SIZES[2].r[0] * 0.9 && b.kind === 'normal', 'an ordinary one, never a teeny one');
+});
+
+test('the scheduled rainbow balloon is a rainbow, easy to catch, worth five', () => {
+  const inst = popParty.create(1);
+  inst.events = [{ kind: 'rainbow', at: 1, done: false }];
+  inst.spawn = 99; inst.beats = [];
+  run(inst, 1.2);
+  const r = inst.balloons.find(b => b.kind === 'rainbow' && b.worth === 5 && b.r >= 0.06);
+  assert.ok(r, 'a rainbow balloon is up');
 });
 
 test('a planned surprise actually happens on time', () => {
@@ -528,12 +555,12 @@ test('the giant carries no number', () => {
   assert.deepEqual(texts, []);
 });
 
-test('two-minute rounds, no score numbers on screen, and no pausing by raising both hands', () => {
-  assert.equal(ROUND, 120);
+test('90-second rounds, no score numbers on screen, and no pausing by raising both hands', () => {
+  assert.equal(ROUND, 90);
   const inst = popParty.create(2);
   assert.equal(inst.hud().hideScore, true);
   assert.equal(inst.pausable(), false);
-  for (const [a, b] of GIANT_WINDOWS) assert.ok(a > OPENING && b < FINALE - 15, 'both giants fit well inside the shorter round');
+  for (const e of SCHEDULE) assert.ok(e.at >= WARM && e.at <= FINALE + 10, `${e.kind} at ${e.at} fits inside the round`);
 });
 
 test('the breeze is light and uneven: small, never a steady sweep', () => {

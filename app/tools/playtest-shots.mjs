@@ -3,7 +3,7 @@
      cd app && npx vite --port 5191 --strictPort &          (another port if 5191 is taken; then BASE=http://127.0.0.1:<port>)
      node tools/playtest-shots.mjs [out dir (relative to where you run it; ../docs/playtest)] [games, comma separated] [line-ups, comma separated (1c,4m)]
 
-   For each game and line-up: early (a few seconds in, real time), mid (the game is run forward to a moment worth a picture) and end (the
+   For each game and line-up: early (a few seconds in, real time), mid (the game is run forward to a moment worth a picture), finale (only Pop Party: the storm) and end (the
    results card, with the ending scene behind it). The bodies go through the app's real tracker; the camera is not used.
    Note: "mid" and "end" run the game forward without waiting, so the clock on the shell's HUD is not moved on. Files: <game>-<lineup>-<moment>.png */
 import { createRequire } from 'node:module';
@@ -37,6 +37,8 @@ async function shoot(game, lineup){
     const mid = await page.evaluate(() => window.__ptm.toMid());
     await page.waitForTimeout(250);
     await page.screenshot({ path: name('mid') });
+    const fin = await page.evaluate(() => window.__ptm.toFinale());       /* (only for a game with a finale of its own worth a picture: Pop Party's storm) */
+    if (fin){ await page.waitForTimeout(250); await page.screenshot({ path: name('finale') }); }
     const end = await page.evaluate(() => window.__ptm.toEnd());
     await page.evaluate(() => { if (window.__mode() === 'play') window.__finish(); });
     await page.waitForFunction(() => window.__mode() === 'results', null, { timeout: 60000 }).catch(() => console.log('(no results screen:', game, lineup, ')'));
