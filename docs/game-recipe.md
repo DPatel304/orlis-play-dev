@@ -22,6 +22,7 @@ A one-page brief with these parts, in this order:
 
    A new type is a separate, bigger decision.
    **Kit (0074):** 2D or 3D. Games that move through a space (Run) use the 3D kit; fixed-stage games (Catch/Pop, Freeze...) use the 2D kit. One kit per game, never mixed.
+   **Phase 1 is 2D only (0076).** List the assets from the Orlis set (the kept assets on the management page) that the game uses, and any new candidates it needs.
 3. **Players:** 1-4, each in their own lane or space. It works for one 3-year-old alone.
 4. **Moves:** the main move, plus at most 3 more, each with the move card it uses (run, reach, jump, duck, lean, side, arms up, squat, flap...).
 5. **Setting and colour plan:** the place, 6-7 zones (or phases), and each zone's 2-3 hues plus its one obstacle accent (0069 rules).

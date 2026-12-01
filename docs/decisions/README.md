@@ -97,5 +97,6 @@ Date: YYYY-MM-DD
 | 0071 | Clarifications: the beta on 1 Feb 2027 is the gate (earlier dates gone); phone pads on any phone browser (0018's Android-only gone); avatars wear the cream paper edge, library pieces the ink edge; the testers are 0053's two families | Accepted |
 | 0072 | Peekaboo Garden (phones) is not in the beta: hidden from Home and the featurable list; code kept | Accepted |
 | 0073 | Phase 1 players are four band colours (blue, green, yellow, pink); no hair; the avatar maker waits for Phase 2 (four crew looks); runners from behind show no hands | Accepted in part; no accessories (0075) |
-| 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted |
+| 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted; Phase 1 is 2D only (0076) |
 | 0075 | Phase 1 players wear no accessories (told apart by colour alone); the 3D face has no cheeks; customising waits for Phase 2 | Accepted |
+| 0076 | Phase 1 is 2D only (3D kit, Tiny Dash and the look-off paused); an asset library on the management page where the owner keeps the few assets new games reuse | Accepted |

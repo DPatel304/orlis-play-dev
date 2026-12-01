@@ -31,6 +31,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 
 ## The look
 - Two kits: the 2D kit, and a soft, cute 3D kit (rounded, soft light, no outlines). Each game uses one: games that move through a space (Tiny Dash) in 3D, fixed-stage games (Pop Party) in 2D. Palette, character, HUD and effects are shared. ([0074](0074-two-kits-2d-and-soft-3d.md), [0038](0038-two-looks-one-family.md))
+- Phase 1 is 2D only. The 3D kit, Tiny Dash and the look-off stay in LABS, paused. ([0076](0076-phase-1-is-2d-and-an-asset-library.md))
+- The Orlis set: a few assets the owner keeps in the Assets section of the management page. New games reuse them first; new assets enter only once the owner keeps them. ([0076](0076-phase-1-is-2d-and-an-asset-library.md))
 - Game types are 2D, 2.5D and, much later, true 3D. ([0039](0039-3d-moves-like-a-paper-stage.md))
 - Run games are real 3D in the 3D kit. Other 2.5D ideas keep the paper stage. ([0074](0074-two-kits-2d-and-soft-3d.md), [0039](0039-3d-moves-like-a-paper-stage.md))
 - One master palette. Games use colour names, never raw codes. Touchables are the brightest things. ([0040](0040-the-master-palette.md))

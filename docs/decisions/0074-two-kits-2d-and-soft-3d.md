@@ -1,5 +1,5 @@
 # 0074: Two kits: the 2D kit, and a soft, cute 3D kit; each game uses one
-Status: Accepted (2026-11-30); supersedes 0038's 3D sibling and, for Run games, 0039's paper stage
+Status: Accepted (2026-11-30); for Phase 1 only the 2D kit is used (0076); supersedes 0038's 3D sibling and, for Run games, 0039's paper stage
 Date: 2026-11-30
 
 ## Context
