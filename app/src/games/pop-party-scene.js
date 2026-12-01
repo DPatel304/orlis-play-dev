@@ -75,12 +75,18 @@ const HILLS = [{ y:0.74, h:0.07, n:3, depth:0.03, haze:0.40 },
                { y:0.90, h:0.14, n:3, depth:0.055, haze:0.04 }];
 const FRONT = 0.055;
 
+/* No beat: the scene as it always was. The game gives the scene { on, n, pulse, accent } each step (audio/beat.js: n is the beat count, pulse
+   0..1 is the bob that rises on each beat and eases out, accent is that bob with each bar's first beat stronger); everything here is a few
+   pixels or a few percent, one multiply each, and nothing flashes. */
+const NO_BEAT = { on: false, n: 0, pulse: 0, accent: 0 };
+
 export class Scene {
   /* theme: { ground: colours to use instead of GROUND's (an autumn meadow,
      say), petals: the colours drifting on the wind } */
   constructor(theme = {}){
     this.G = { ...GROUND, ...(theme.ground || {}) };
     this.petalCols = theme.petals || null;
+    this.beat = NO_BEAT;
     this.t = 0; this.p = 0; this.storm = 0; this.wind = 0; this.joy = 0; this.look = 0;
     this.flowers = [];
     this.flock = null; this.nextFlock = 6 + Math.random() * 10;
@@ -101,7 +107,7 @@ export class Scene {
   /* s: { t, p, storm (bool: the finale, which only stiffens the breeze), wind,
         joy 0..1, look 0..1, rainbow (bool) } */
   step(dt, s){
-    this.t = s.t; this.p = Math.min(1, s.p);
+    this.t = s.t; this.p = Math.min(1, s.p); this.beat = s.beat || NO_BEAT;
     const stall = dt > 0.25;
     if (!stall) this.frame += (dt - this.frame) * 0.05;
     this.slowFor = !stall && this.t > 8 && this.frame > 1 / 42 ? this.slowFor + dt : 0;
@@ -212,8 +218,10 @@ export class Scene {
   _sun(c, W, H, L){
     /* Rises on the left, high at midday, low on the right by sunset. */
     const sx = W * (0.12 + this.p * 0.76) + this._shift(0.01, W);
-    const sy = H * (0.62 - Math.sin(Math.PI * (0.1 + 0.8 * this.p)) * 0.48);
-    const sr = H * 0.065 * (1 + this.joy * 0.12);
+    const bt = this.beat;
+    /* the sun's whole face bobs up and swells a little on the beat, a bar's first beat more */
+    const sy = H * (0.62 - Math.sin(Math.PI * (0.1 + 0.8 * this.p)) * 0.48) - H * 0.006 * bt.accent;
+    const sr = H * 0.065 * (1 + this.joy * 0.12) * (1 + 0.05 * bt.accent);
     /* The glow is a gradient worked out for every pixel it covers, so it
        covers only where it can be seen, and lite mode goes without. */
     if (!this.lite){
@@ -264,7 +272,8 @@ export class Scene {
       const w = H * 0.22 * cl.s;
       const x = ((cl.seed + this.t * cl.speed * (1 + Math.max(0, this.wind) * 0.4)) % 1) * (W + w * 2) - w
                 + this._shift(0.012 * cl.s, W);
-      cloud(c, x, H * cl.y, w, col, 0.55 + cl.s * 0.3);
+      /* on the beat the clouds lift a hair, the near ones more */
+      cloud(c, x, H * cl.y - H * 0.004 * this.beat.pulse * (0.4 + cl.s * 0.5), w, col, 0.55 + cl.s * 0.3);
     }
   }
 
@@ -352,7 +361,7 @@ export class Scene {
       for (const [fx, fy, fs, onBand] of TREES){
         if (onBand !== b) continue;
         const x = W * fx + dx, y = H * fy, sc = (H / 900) * fs;
-        const sway = (Math.sin(this.t * 1.3 + fx * 20) * 0.25 + this.wind * 0.5) * 6 * sc;
+        const sway = (Math.sin(this.t * 1.3 + fx * 20) * 0.25 + this.wind * 0.5 + Math.sin(this.beat.n * Math.PI + fx * 6) * (this.beat.on ? 0.1 : 0)) * 6 * sc;
         /* its shadow on the grass, falling right */
         c.fillStyle = alpha('shade.shadow', 0.14); c.beginPath(); c.ellipse(x + 30 * sc, y + 42 * sc, 40 * sc, 9 * sc, 0, 0, 6.2832); c.fill();
         c.fillStyle = far(this.G.trunk); c.fillRect(x - 5 * sc, y, 10 * sc, 42 * sc);
@@ -374,6 +383,8 @@ export class Scene {
 
   _grass(c, W, H, ground){
     const dx = this._shift(FRONT, W);
+    /* on the beat the meadow sways: a swing each beat, a wave running across the field, a little deeper on a bar's first beat */
+    const bn = this.beat.n * Math.PI, beatSway = this.beat.on ? 0.07 + 0.05 * this.beat.accent : 0;
     c.lineCap = 'round'; c.lineWidth = Math.max(2, H * 0.004);
     this.G.grass.forEach((col, k) => {
       c.strokeStyle = css(ground(col));
@@ -382,7 +393,7 @@ export class Scene {
       TUFTS.forEach((tf, i) => {
         if (i % 2 !== k) return;
         const x = tf.x * W + dx, y = tf.y * H, h = tf.h * H;
-        const bend = (0.35 + this.wind * 0.35 + Math.sin(this.t * 2.2 + tf.ph) * 0.18) * h;
+        const bend = (0.35 + this.wind * 0.35 + Math.sin(this.t * 2.2 + tf.ph) * 0.18 + beatSway * Math.sin(bn + tf.x * 4)) * h;
         for (const off of [-0.35, 0, 0.35]){
           c.beginPath();
           c.moveTo(x + off * h * 0.4, y);
@@ -402,8 +413,8 @@ export class Scene {
     c.beginPath();
     for (const f of this.lite ? this.flowers.slice(-25) : this.flowers){
       const grow = Math.min(1, f.age / 0.5), x = f.x * W + dx, y = f.y * H;
-      const stem = H * 0.03 * f.s * grow, r = H * 0.008 * f.s * Math.min(1, Math.max(0, (f.age - 0.25) / 0.35));
-      const lean = (this.wind * 0.15 + Math.sin(this.t * 2 + f.x * 30) * 0.08) * stem;
+      const stem = H * 0.03 * f.s * grow * (1 + 0.07 * this.beat.pulse), r = H * 0.008 * f.s * Math.min(1, Math.max(0, (f.age - 0.25) / 0.35));
+      const lean = (this.wind * 0.15 + Math.sin(this.t * 2 + f.x * 30) * 0.08 + (this.beat.on ? Math.sin(this.beat.n * Math.PI + f.x * 5) * (0.1 + 0.06 * this.beat.accent) : 0)) * stem;
       c.moveTo(x, y); c.quadraticCurveTo(x, y - stem * 0.6, x + lean, y - stem);
       if (r > 0) heads.push([x + lean, y - stem, r, f]);
     }
