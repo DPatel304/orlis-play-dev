@@ -890,18 +890,18 @@ class PopParty {
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
 
-  /* No numbers on screen: nobody wins, and how well everyone did is the
-     size of their bouquet at the end. (The count's still kept, for that.) */
+  /* Each player's score, a number beside their face in the corner (owner, 2026-12-01; it was faces only). The face goes grey while the camera
+     can't see that player; the round plays on. */
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds, then get out of the way of the balloons) */
   card(){ return this.t < 8 ? 'reach' : null; }
   hud(){
-    /* no winner: the faces-only row (who is playing, and whether the camera sees them), and in the first seconds what to do (the shell eases them away a few seconds after the start) */
-    return { score: this.score, showLives: false, hideScore: true, scoreStyle: 'faces',
+    /* the score pills (face and number), and in the first seconds what to do (the shell eases the words away a few seconds after the start) */
+    return { score: this.score, showLives: false, scoreStyle: 'face',
       words: this.out ? null : { icon: 'balloon', text: 'Pop the balloons!', t: this.t } };
   }
   /* No pausing by gesture: reaching up with both hands is how you pop the
-     high ones. The game waits by itself when everyone steps out of view,
-     and the remote's Back still pauses it. */
+     high ones. The remote's Back still pauses it; stepping out of view
+     doesn't (the round plays on). */
   pausable(){ return false; }
 
   tally(){

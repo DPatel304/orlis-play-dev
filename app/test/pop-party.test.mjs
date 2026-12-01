@@ -575,10 +575,13 @@ test('the giant carries no number', () => {
   assert.deepEqual(texts, []);
 });
 
-test('90-second rounds, no score numbers on screen, and no pausing by raising both hands', () => {
+test('90-second rounds, each player\'s score as a number on screen, and no pausing by raising both hands', () => {
   assert.equal(ROUND, 90);
   const inst = popParty.create(2);
-  assert.equal(inst.hud().hideScore, true);
+  /* (it was faces only, no numbers; the owner asked for a numbered score, 2026-12-01) */
+  assert.ok(!inst.hud().hideScore, 'the scores show');
+  assert.equal(inst.hud().scoreStyle, 'face', 'face and number');
+  assert.equal(inst.hud().score, inst.score);
   assert.equal(inst.pausable(), false);
   for (const e of SCHEDULE) assert.ok(e.at >= WARM && e.at <= FINALE + 10, `${e.kind} at ${e.at} fits inside the round`);
 });

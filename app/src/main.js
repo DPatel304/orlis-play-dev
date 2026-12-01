@@ -26,7 +26,7 @@ import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
 import { createPage } from './ui/create.js';
 import { boot as bootShow } from './ui/boot.js';
-import { calibration, results, pauseOverlay, stillOverlay, lostOverlay,
+import { calibration, results, pauseOverlay, stillOverlay,
          clearUI, drawSkeletons } from './ui/screens.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer } from './audio/songs.js';
@@ -450,18 +450,16 @@ remote.install(() => {
   else if (mode === 'results' || mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
 });
 
-/* The game waits only when the room is empty - everybody gone for a couple
-   of seconds - and carries on the moment anyone is back. */
+/* Nobody stops the game by stepping out of view (owner, 2026-12-01): the round keeps playing, and the face of anyone the camera can't
+   see goes grey in the corner (the HUD does that from present). Even an empty room doesn't stop it. Only, when nobody has been seen for
+   a long while, the camera is started over once, in case it's what's wrong. ("Still there?" below is for the games that never end.) */
 function checkLost(dt){
   if (mode !== 'play' || game.passive){ empty = 0; stillUp = false; idle.reset(); if (lost){ lost.remove(); lost = null; } return; }
   pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
   const anyone = pose.mouse.active || pose.players.some(p => p.present);
-  empty = anyone ? 0 : empty + dt;
+  if (anyone){ empty = 0; healed = false; } else empty += dt;
   checkStill(dt);
-  if (empty > EMPTY_AFTER && !lost){ lost = lostOverlay(); healed = false; }
-  /* nobody seen for a long while in a game: the camera is started over once, in case it's what's wrong */
-  if (lost && !healed && empty > EMPTY_HEAL){ healed = true; pose.heal(); }
-  else if (anyone && lost && !stillUp){ lost.remove(); lost = null; }
+  if (!healed && empty > EMPTY_HEAL){ healed = true; pose.heal(); }
 }
 /* "Still there?": a game that never ends on its own (it says idleAfter, in seconds) waits behind a calm card once nobody has been in view
    and moving for that long. Nothing is lost - the game just stops stepping - and the card goes when someone moves or steps back in.
@@ -478,7 +476,7 @@ function checkStill(dt){
   sfx.whoosh();
 }
 function closeStill(){ if (lost){ lost.remove(); lost = null; } stillUp = false; idle.reset(); cursor.reset(); }
-const EMPTY_AFTER = 2, EMPTY_HEAL = 20;
+const EMPTY_HEAL = 20;
 let healed = false;
 
 /* ---------- HUD ---------- */
