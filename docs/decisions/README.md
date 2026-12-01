@@ -104,3 +104,4 @@ Date: YYYY-MM-DD
 | 0078 | Player colours are for players only; colourable things use three object colours far from them: purple, orange, teal | Accepted |
 | 0079 | Short rounds of 60-120 s are allowed (no rests, 15 s warm-up, 15 s finale); Pop Party is 90 s | Accepted |
 | 0080 | One song per game in one Orlis sound (kids pop-rock, solo female singer, simple repeatable lyrics); songs and singing only, no spoken cues or cheers; made with ElevenLabs Music | Accepted |
+| 0081 | Downloaded games update themselves in the background when the app starts (old copy kept until the new one is checked; never mid-round; built-ins never replaced) | Accepted |

@@ -85,6 +85,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Voice commands are paused. No subscription in Phase 1. Publishing to Discover, creator credit and asset submissions wait for Phase 2. ([0057](0057-create-screens-phase1.md), [0056](0056-create-phase1-picture-built.md))
 
 ## Home, Play and the store
+- Downloaded games update themselves in the background when the app starts and can reach the server. The old copy plays until the new one is checked, never swapped mid-round. Built-in games are never replaced by downloads. ([0081](0081-store-games-update-at-launch.md))
 - Two tabs beside the logo: Play and Create. Discover is its own page, the app store. ([0055](0055-play-create-tabs-featured-row.md))
 - Home opens on Featured: the last game played ("Play again"), the owner's three numbered slots (Play if owned, Get if not), then a Discover tile. "My library" peeks in below. ([0058](0058-featured-row-last-played-and-owner-slots.md))
 - No Play button: picking the tile starts the game. The picture sits on the right, the description on the left, no hero title. ([0047](0047-home-without-play.md), [0046](0046-calmer-home-and-hud.md))
