@@ -37,7 +37,7 @@ A one-page brief with these parts, in this order:
 7. **Rests:** the two rests (around 1:00 and 2:10, about 20 s each), and what makes them calm (a ride, a float, a slow drift).
 8. **Finale and celebration:** the last 20 s and the ending moment.
 9. **Scoring:** what earns points, plus the team or personal goal. Never a penalty that ends play.
-10. **Sounds and Cubo's lines:** the cues, about 2 s ahead.
+10. **Sounds and the song:** the cues, about 2 s ahead, and the **song plan** (0080): the song's sections with their lengths and lyrics, planned from the timeline so each stage and surprise lands on a section start (`docs/songs/<game>.plan.json`; how it becomes a song in the game: `docs/kit-2d.md`, "Songs in games"). Songs and singing only: no spoken cues, no Cubo cheers.
 11. **Risks:** anything hard to track or hard to draw. Anything that could break the rules.
 
 Before the build, the owner also sees **2-3 look stills** of the key zones (as for Tiny Dash).

@@ -29,6 +29,7 @@ import { boot as bootShow } from './ui/boot.js';
 import { calibration, results, pauseOverlay, stillOverlay, lostOverlay,
          clearUI, drawSkeletons } from './ui/screens.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
+import { songPlayer } from './audio/songs.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId } from './games/index.js';
@@ -224,6 +225,7 @@ function toGame(g){
   const settled = () => wait(Math.max(0, MIN - (performance.now() - launch.at)));
   const begin = () => {
     music.start(game.music);
+    songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start with the round) */
     lineUpThenPlay();
   };
   if (g.passive || pose.on || pose.mouse.active && pose.reason === 'debug'){
@@ -353,6 +355,8 @@ function startRound(){
   played = 0;
   /* (a game that sets its own music level from the start) */
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
+  /* a game with its own song (0080): it starts with the round's first moment, and the clock below keeps it in step */
+  songPlayer.start(game.id);
   go('play', null);
 }
 
@@ -361,6 +365,7 @@ function startRound(){
 function endRound(){
   if (roundPads){ roundPads.dispose(); roundPads = null; }
   if (padsRt) padsRt.end();
+  songPlayer.stop();
   if (inst.outro){ music.intensity(0.25); go('outro', null); return; }
   showResults();
 }
@@ -565,6 +570,9 @@ function tick(now){
   c.fillRect(0, 0, W, H);
 
   if (mode === 'join') growTrackedSeats(padsRt, trackedSeats);
+  /* the song stops where the game stops: the pause card, "still there?", a phone being waited for */
+  if (mode !== 'play'){ if (songPlayer.started) songPlayer.stop(); }                             /* (the round ended, or the player left) */
+  else if (inst && !paused && !lost && !padWait) songPlayer.resume(); else songPlayer.pause();
   if (mode === 'play' && inst && !paused && !lost && !padWait){
     crewTick(dt);
     if (introLeft > 0){
@@ -575,6 +583,7 @@ function tick(now){
     inst.step(dt, W, H);
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's smoothness line on the results) */
     roundLeft -= dt; played += dt;
+    songPlayer.follow(played);
     /* the owner trying a game that's waiting for their OK: once they've
        played it long enough, the server's told (Approve comes on) */
     if (game.trial && !game.trialSent && played >= TRY_SECS){
@@ -796,7 +805,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   if (!straight) go('boot', () => (show = bootShow({ settle })));
   requestAnimationFrame(tick);
   pose.setVideo(video, { forceMouse: debug });
-  window.__pose = pose; window.__cursor = cursor; window.__music = music;   /* handles for tests; harmless in play */
+  window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
   window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause() }; window.__round = () => inst; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
   show.camReady = true;

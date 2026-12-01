@@ -3,6 +3,7 @@ import { Juice, fxState, clamp } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx, music } from '../audio/sound.js';
+import { songFor } from '../audio/songs.js';
 import { Scene } from './pop-party-scene.js';
 import { reaches } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
@@ -11,14 +12,19 @@ import { body } from '../ui/avatar-art.js';
 import { rowX, FIG } from '../ui/results-row.js';
 import { ANIMALS, animalParts, animalCol, touches, drawAnimal } from './pop-party-animals.js';
 
-/* A 90-second round (0079: short rounds of 60-120 s); the storm is always the last fifteen seconds. */
-export const ROUND = 90;
-export const FINALE = ROUND - 15;
+/* Pop Party plays its own song (0080) and the game follows it: the round is as long as the song, and every stage and surprise lands on
+   one of the song's sections (their start times come from the song's plan, docs/songs/pop-party.plan.json, through audio/songs.js).
+   The sections: 0 hook, 1 wave, 2 giant, 3 hook again, 4 sides, 5 build, 6 final hook. */
+const SONG = songFor('pop-party');
+const at = (section) => SONG.sections[section].t0;
+/* A 90-second round (0079: short rounds of 60-120 s); the storm is the song's last section, the last twelve seconds. */
+export const ROUND = SONG.secs;
+export const FINALE = at(6);
 /* The opening: one balloon at a time, so the first thing anyone learns is
    simply to reach for it. */
 export const OPENING = 12;
-/* The first fifteen seconds are just balloons (the short round's warm-up, 0079): nothing but reaching. */
-export const WARM = 15;
+/* The song's first section (14 s; 0079 says the warm-up is about 15) is just balloons: nothing but reaching. */
+export const WARM = at(1);
 
 /* Pop Party. Balloons rise, hands pop them. The gentlest game in the set and
    the one a two-year-old can play without being told anything - so nothing
@@ -851,33 +857,34 @@ class PopParty {
   value(){ return Math.max(...this.score.slice(0, this.players)); }
 }
 
-/* THE SCHEDULE (0079, 0070). A 90-second round is planned, not rolled: every surprise has its time, so no stretch is ever more than 15 s
-   without one. Randomness is only in WHERE things come up and WHICH animal walks past - never in whether. This one list is the single
-   source of truth: the game runs `planEvents()` from it, and `timeline()` (for the pacing checker) is made from it too.
-     0:00-0:15  just balloons: nothing but reaching (the warm-up)
-     0:15  a balloon animal walks across the lower sky
-     0:25  ZONE 2 (noon), TWIST: a giant balloon rises (slap it six times)
-     0:38  a rainbow balloon (changes colour, sparkles, worth 5)
-     0:50  ZONE 3 (dusk), TWIST: the rainbow parade marches across
-     1:02  a second balloon animal
-     1:15  FINALE, TWIST: the balloon storm, with confetti (the sky fills); afterwards the bouquet: everyone's balloons gather and lift off
-     1:25  a second rainbow balloon in the storm
-   Surprises are 10-13 s apart (the first at 0:15, the last 5 s before the end); twists come every 25 s, with the sky turning from morning to dusk as each zone begins. */
+/* THE SCHEDULE (0079, 0070, 0080). A 90-second round is planned, not rolled: every surprise has its time, so no stretch is ever more than 15 s
+   without one. Randomness is only in WHERE things come up and WHICH animal walks past - never in whether. The times are the song's sections
+   (`at(n)` above), so the game follows the song; this one list is the single source of truth: the game runs `planEvents()` from it, and
+   `timeline()` (for the pacing checker) is made from it too.
+     0:00  the hook: just balloons, nothing but reaching (the warm-up, the song's first section)
+     0:14  "wave": a balloon animal walks across the lower sky
+     0:26  "giant", ZONE 2 (noon), TWIST: a giant balloon rises (slap it six times)
+     0:38  "hook again": a rainbow balloon (changes colour, sparkles, worth 5)
+     0:52  "sides", ZONE 3 (dusk), TWIST: the rainbow parade marches across
+     1:04  "build": a second balloon animal
+     1:18  "final hook", FINALE, TWIST: the balloon storm, with confetti (the sky fills); afterwards the bouquet: everyone's balloons gather and lift off
+     1:28  a second rainbow balloon in the storm
+   Surprises are 12-14 s apart (the first at 0:14, the last 2 s before the end); twists come every 26 s, with the sky turning from morning to dusk as each zone begins. */
 export const SCHEDULE = [
-  { at: 15,     kind: 'animal' },
-  { at: 25,     kind: 'giant',   twist: true },
-  { at: 38,     kind: 'rainbow' },
-  { at: 50,     kind: 'parade',  twist: true },
-  { at: 62,     kind: 'animal' },
+  { at: at(1),  kind: 'animal' },
+  { at: at(2),  kind: 'giant',   twist: true },
+  { at: at(3),  kind: 'rainbow' },
+  { at: at(4),  kind: 'parade',  twist: true },
+  { at: at(5),  kind: 'animal' },
   { at: FINALE, kind: 'storm',   twist: true },
-  { at: 85,     kind: 'rainbow' }
+  { at: ROUND - 2, kind: 'rainbow' }
 ];
-/* The places of the round: three skies of 25 s (morning, noon, dusk: the sky's own keyframes in pop-party-scene.js turn at about these times) and the storm for the last 15 s. */
+/* The places of the round: three skies of 26 s (morning, noon, dusk: the sky's own keyframes in pop-party-scene.js turn at about these times) and the storm for the last 12 s. */
 export const ZONES = [
-  { id: 'morning', t0: 0,  t1: 25,     kind: 'zone',   energy: 'warm' },
-  { id: 'noon',    t0: 25, t1: 50,     kind: 'zone',   energy: 'build' },
-  { id: 'dusk',    t0: 50, t1: FINALE, kind: 'zone',   energy: 'peak' },
-  { id: 'storm',   t0: FINALE, t1: ROUND, kind: 'finale', energy: 'finale' }
+  { id: 'morning', t0: 0,      t1: at(2),  kind: 'zone',   energy: 'warm' },
+  { id: 'noon',    t0: at(2),  t1: at(4),  kind: 'zone',   energy: 'build' },
+  { id: 'dusk',    t0: at(4),  t1: FINALE, kind: 'zone',   energy: 'peak' },
+  { id: 'storm',   t0: FINALE, t1: ROUND,  kind: 'finale', energy: 'finale' }
 ];
 /* The beat: a fresh balloon comes up beside a player every BEAT.every seconds from BEAT.first, so something asks for a reach every 4 s
    (the balloons already in the sky are the main move itself and are not scheduled). It comes into view `lead` seconds before it is in reach:
