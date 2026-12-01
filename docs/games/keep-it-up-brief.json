@@ -1,0 +1,276 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "more-balls",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "giant-ball",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "breezy",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "ball-rain",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 12,
+   "move": "seagull",
+   "kind": "surprise"
+  },
+  {
+   "t": 25,
+   "move": "giant-ball",
+   "kind": "surprise"
+  },
+  {
+   "t": 37,
+   "move": "crab",
+   "kind": "surprise"
+  },
+  {
+   "t": 50,
+   "move": "breeze",
+   "kind": "surprise"
+  },
+  {
+   "t": 62,
+   "move": "dolphin",
+   "kind": "surprise"
+  },
+  {
+   "t": 75,
+   "move": "ball-rain",
+   "kind": "surprise"
+  },
+  {
+   "t": 86,
+   "move": "celebrate",
+   "kind": "surprise"
+  },
+  {
+   "t": 3,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 7,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 11,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 15,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 19,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 23,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 27,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 31,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 35,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 39,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 43,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 47,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 51,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 55,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 59,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 63,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 67,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 71,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 75,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 79,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 83,
+   "move": "bat",
+   "kind": "action"
+  },
+  {
+   "t": 87,
+   "move": "bat",
+   "kind": "action"
+  }
+ ],
+ "moves": {
+  "main": "bat",
+  "extra": []
+ },
+ "cues": [
+  {
+   "t": 1,
+   "move": "bat"
+  },
+  {
+   "t": 5,
+   "move": "bat"
+  },
+  {
+   "t": 9,
+   "move": "bat"
+  },
+  {
+   "t": 13,
+   "move": "bat"
+  },
+  {
+   "t": 17,
+   "move": "bat"
+  },
+  {
+   "t": 21,
+   "move": "bat"
+  },
+  {
+   "t": 25,
+   "move": "bat"
+  },
+  {
+   "t": 29,
+   "move": "bat"
+  },
+  {
+   "t": 33,
+   "move": "bat"
+  },
+  {
+   "t": 37,
+   "move": "bat"
+  },
+  {
+   "t": 41,
+   "move": "bat"
+  },
+  {
+   "t": 45,
+   "move": "bat"
+  },
+  {
+   "t": 49,
+   "move": "bat"
+  },
+  {
+   "t": 53,
+   "move": "bat"
+  },
+  {
+   "t": 57,
+   "move": "bat"
+  },
+  {
+   "t": 61,
+   "move": "bat"
+  },
+  {
+   "t": 65,
+   "move": "bat"
+  },
+  {
+   "t": 69,
+   "move": "bat"
+  },
+  {
+   "t": 73,
+   "move": "bat"
+  },
+  {
+   "t": 77,
+   "move": "bat"
+  },
+  {
+   "t": 81,
+   "move": "bat"
+  },
+  {
+   "t": 85,
+   "move": "bat"
+  }
+ ],
+ "_note": "Each bat is an action; its cue is the ball's 'hit me' ring and shadow appearing about 2 s before it comes within reach (not a Cubo card every time). Length and rests pass once the checker has the short-round profile of 0079 (being built)."
+}
