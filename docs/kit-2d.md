@@ -73,6 +73,23 @@ So Orlis stays one family (0074), these are the same in both kits and always dra
 and clock), **Cubo's move cards**, **fly-ups, confetti and bursts**, the **palette and the four band colours**, the **cube character's look**
 (same face, accessories and colours), **sounds**, and **pacing** (`docs/game-recipe.md`, the rules of 0070; check with `node tools/pacing-check.mjs <game>`).
 
+## The asset library
+
+Decision 0076: Phase 1 is 2D only, and the owner keeps a small set of assets they like, which new games are built from first (the "Orlis set").
+The **catalogue** is `app/src/kit2d/assets.js`: about fifty candidates, each `{ id, name, category, from: [game ids], draw(c, w, h) }`, drawn only by
+code that already exists (kit pieces and the games' own drawers; no new art). `draw` paints the asset centred and fitted in a w x h box on a
+transparent background (a scene is a whole 16:9 background). The owner sees the previews on the server's management page, **Assets**: Keep or
+Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines). The picks live in the server's database
+(table `asset_picks`) and so in its backups. The file sits beside the kit's index and is imported by its own path (the index is plain re-exports only).
+
+- **Add a candidate:** add one `add('some-id', 'Name', cat.toys, ['game-id'], fit((c, S) => existingDrawer(c, S / 2, S * 0.9, S * 0.8)))` line.
+  The id is stable (the owner's picks are stored against it): never rename one. `fit` crops the drawing to its ink and scales it into the box.
+  If a nice piece is private to a game file, export that existing function unchanged (the game must look exactly as before); if that is not simple, leave it out.
+- **Make the previews again** after adding a candidate or changing the drawing code behind one: `cd app && node tools/asset-thumbs.mjs`
+  (starts and stops its own dev server on port 5791; writes `server/src/assets-catalogue.gen.js`, the pictures as base64; `--sheet file.png` also writes a
+  contact sheet to look at, `--check` says whether the module is in step). `app/test/kit2d-assets.test.mjs` fails when it is not.
+- Screenshots of the page: `docs/assets-library/`.
+
 ## Speed
 
 The TV PC may have no strong graphics chip, so the 2D kit is built to be cheap (`docs/draw-speed.md`):

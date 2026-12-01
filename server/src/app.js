@@ -23,6 +23,7 @@ import { folderFiles } from './files.js';
 import { requests } from './requests.js';
 import { creations } from './creations.js';
 import { admin } from './admin.js';
+import { assetLibrary } from './assets.js';
 import { startup } from './startup.js';
 
 /* The server's version: 0.1 and the build number, stamped in when the exe
@@ -96,8 +97,10 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   let door = null;
   const desk = admin({ db, info, dataDir, ...(statfs ? { statfs } : {}), shop, week, log, mail: post, mailState, safe, status, startedAt, version: VERSION,
     lan: () => lan(info.port), tailscale: tailscaleAt, startupOn: process.platform === 'win32' ? () => startup({ exe: process.execPath, dataDir }).on() : null, internetPort: () => door ? door.address().port : null });
+  const library = assetLibrary(db);
   const owners = (who, owner) => [
     ...desk.routes(owner),
+    ...library.routes(owner),
     ...sent.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),
     ...tv.routes(who),
     ...made.routes(who),

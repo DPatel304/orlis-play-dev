@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Asset thumbs</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  body{ margin:0; background:#fff; }
+</style></head>
+<body>
+<script type="module">
+/* The page tools/asset-thumbs.mjs drives: it draws each catalogue asset (src/kit2d/assets.js) on a transparent canvas and hands back a PNG.
+   window.__list is the catalogue's data; window.__render(id, long) draws one asset so its long side is `long` pixels (supersampled, then
+   scaled down); window.__ready is set once the fonts are in. */
+import { installPaperCut } from '../src/kit2d/index.js';
+import { CATALOGUE } from '../src/kit2d/assets.js';
+installPaperCut();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+window.__list = CATALOGUE.map(({ id, name, category, from, wide }) => ({ id, name, category, from, wide: !!wide }));
+window.__render = (id, long) => {
+  const a = CATALOGUE.find(x => x.id === id); if (!a) throw new Error('no asset ' + id);
+  const w = long, h = a.wide ? Math.round(long * 9 / 16) : long, k = 2;
+  const big = document.createElement('canvas'); big.width = w * k; big.height = h * k;
+  const g = big.getContext('2d'); a.draw(g, w * k, h * k);
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(big, 0, 0, w, h);
+  return { w, h, url: out.toDataURL('image/png') };
+};
+window.__ready = true;
+</script>
+</body></html>

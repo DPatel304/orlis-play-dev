@@ -45,7 +45,8 @@ export function isTailscale(ip){
 
 /* A reply that's a file rather than JSON. */
 export class Raw {
-  constructor(data, name, type = 'application/octet-stream'){ this.data = data; this.name = name; this.type = type; }
+  /* inline: shown by the browser rather than saved; cache: a Cache-Control value (default: none, so the page's no-store stands) */
+  constructor(data, name, type = 'application/octet-stream', { inline = false, cache = null } = {}){ this.data = data; this.name = name; this.type = type; this.inline = inline; this.cache = cache; }
 }
 
 /* When the server last heard from anyone (the updater waits for a quiet
@@ -125,7 +126,7 @@ function handler(routes){
     }
     /* a file, sent as it is (a game download) */
     if (body instanceof Raw){
-      res.writeHead(status, { 'Content-Type': body.type, 'Content-Length': body.data.length, 'Content-Disposition': `attachment; filename="${body.name}"` });
+      res.writeHead(status, { 'Content-Type': body.type, 'Content-Length': body.data.length, 'Content-Disposition': `${body.inline ? 'inline' : 'attachment'}; filename="${body.name}"`, ...(body.cache ? { 'Cache-Control': body.cache } : {}) });
       res.end(body.data);
       return;
     }

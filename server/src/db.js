@@ -235,6 +235,17 @@ export const STEPS = [
     SELECT n, g, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM (SELECT 1 AS n, 'sky-painter' AS g UNION ALL SELECT 2, 'keep-it-up' UNION ALL SELECT 3, 'stack-it-high')
     WHERE EXISTS (SELECT 1 FROM accounts) AND NOT EXISTS (SELECT 1 FROM featured);
   DROP TABLE featured;
+  `,
+  /* 16: the owner's picks in the 2D asset library (decision 0076, assets.js): Keep or Not now for an asset of the catalogue, and a short note.
+     Not reviewed is simply no row (or a row with no status). */
+  `
+  CREATE TABLE IF NOT EXISTS asset_picks (
+    asset_id   TEXT PRIMARY KEY,
+    status     TEXT CHECK (status IN ('keep', 'not-now')),
+    note       TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    updated_by TEXT
+  );
   `
 ];
 
