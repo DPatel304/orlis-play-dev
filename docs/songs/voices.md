@@ -1,4 +1,6 @@
-# Orlis voices (owner, 2026-12-01)
+# Orlis voices (owner, 2026-12-01): ON HOLD
+
+**On hold (decision 0080):** games have songs and singing only, with no spoken host cues or Cubo cheers. These choices are kept in case voice lines are wanted later.
 
 | Role | Who | ElevenLabs voice | How it is made |
 |---|---|---|---|

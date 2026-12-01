@@ -1,4 +1,4 @@
-# The Orlis sound (owner, 2026-12-01; still being tested)
+# The Orlis sound (decision 0080)
 
 One sound for every game's song. The owner liked test 1 (Pop Party's hook, 20 s).
 
@@ -12,7 +12,7 @@ One sound for every game's song. The owner liked test 1 (Pop Party's hook, 20 s)
 
 ## Voices
 - The singer is the music model's singer, kept the same by the description above. Converting the sung vocal to Jessica with the Voice Changer sounded bad (test 3), so it is not used.
-- Jessica is the spoken host and Cubo the cheerleader (`voices.md`).
+- No spoken lines over the songs: no host cues and no Cubo cheers (0080).
 
 ## Service limits found
 - A section is at least 3 s long.
