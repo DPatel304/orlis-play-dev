@@ -16,7 +16,8 @@
 import { SONG_DATA } from './songs/data.js';
 
 export const SONGS = {
-  'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] }
+  'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
+  'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] }
 };
 
 export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;
