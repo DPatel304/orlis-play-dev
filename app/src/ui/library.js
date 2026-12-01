@@ -42,7 +42,13 @@ async function start(rec){
   g.store = { version: rec.version, blurb: rec.manifest.blurb, icon: rec.manifest.icon, cover: rec.manifest.cover || '' };
   return g;
 }
+/* The games built into this app (read once, before any download is placed). A built-in game always wins: a copy of it downloaded
+   from the Store in the past (Pop Party was a Store game once) is never placed over it, and is deleted as the app starts. Without
+   this an old download kept playing the old game after the app updated (owner, 2026-12-01: Pop Party stayed 3:00 on build 294). */
+export const BUILT_IN = new Set(GAMES.map(g => g.id));
+export const isBuiltIn = (id) => BUILT_IN.has(id);
 function place(g){
+  if (isBuiltIn(g.id)) return;                       /* (load and install already skip these; this is the last guard) */
   const at = GAMES.findIndex(x => x.id === g.id);
   if (at >= 0) GAMES[at] = g; else GAMES.unshift(g);
 }
@@ -79,6 +85,8 @@ export const library = {
     let all = [];
     try { all = await tx('readonly', s => s.getAll()); } catch { return; }
     for (const rec of all || []){
+      /* a download of a game that is now built in: gone, the built-in one plays */
+      if (isBuiltIn(rec.id)){ try { await tx('readwrite', st => st.delete(rec.id)); } catch {} continue; }
       try { place(await start(rec)); this.installed.set(rec.id, rec.version); }
       catch (e){
         this.failed.push(rec.id);
@@ -91,6 +99,8 @@ export const library = {
   /* From the Store: download, check it's the very file the server listed,
      open it, start it, and keep it. */
   async install(entry, progress = () => {}){
+    /* a built-in game is never downloaded over itself */
+    if (isBuiltIn(entry.id)){ progress(1); return GAMES.find(x => x.id === entry.id); }
     const rec = await fetchRec(entry, progress);
     const g = await start(rec);
     progress(0.9);
