@@ -255,20 +255,33 @@ const PROBES = {
     };
   },
   'keep-it-up'(ctx){
-    const s = { drops: 0, lostBalls: 0, maxBalls: 1, prevStreak: 0, prevBalls: 1, lastHitT: 0, longestNoHit: 0, hitAt: [], bestAt: null, ballT: 0, ballOk: 0 };
+    /* one shared ball for everyone: who batted how often, and the longest each player went without a hit while they were in the picture (the fairness numbers) */
+    const s = { drops: 0, maxBalls: 1, prevStreak: 0, lastHitT: 0, longestNoHit: 0, ballT: 0, ballOk: 0, prevScore: [0, 0, 0, 0], byStage: [0, 1, 2, 3].map(() => [0, 0, 0, 0]), lastOwn: [0, 0, 0, 0], longestOwn: [0, 0, 0, 0], inSecs: [0, 0, 0, 0], giantHits: 0 };
     let prevHits = 0;
     return {
       frame(dt, t){
         const g = ctx.inst;
-        /* ball time where its player (anybody, for a ball that's anybody's) could get a hand to it, standing where they are (a hop, bend or walk allowed) */
-        for (const b of g.balls){ s.ballT += dt; if (ctx.world.persons.some(p => (b.owner == null || b.owner === p.slot) && p.reach(b.x, b.y).kind !== 'no')) s.ballOk += dt; }
+        /* ball time where anybody could get a hand to it, standing where they are (a hop, bend or walk allowed) */
+        for (const b of g.balls){ if (b.fade || b.arrive) continue; s.ballT += dt; if (ctx.world.persons.some(p => p.reach(b.x, b.y).kind !== 'no')) s.ballOk += dt; }
         if (g.streak === 0 && s.prevStreak > 0) s.drops++;
         s.prevStreak = g.streak;
-        if (g.balls.length < s.prevBalls) s.lostBalls += s.prevBalls - g.balls.length;
-        s.prevBalls = g.balls.length; s.maxBalls = Math.max(s.maxBalls, g.balls.length);
+        s.maxBalls = Math.max(s.maxBalls, g.balls.filter(b => !b.fade).length);
         if (g.hits > prevHits){ s.longestNoHit = Math.max(s.longestNoHit, t - s.lastHitT); s.lastHitT = t; prevHits = g.hits; }
+        ctx.world.persons.forEach((p, i) => {
+          const k = p.slot;
+          if (k < 0 || !p.present) return;
+          s.inSecs[i] += dt;
+          if (g.score[k] > s.prevScore[i]){ s.byStage[g.stage][i] += g.score[k] - s.prevScore[i]; s.longestOwn[i] = Math.max(s.longestOwn[i], t - s.lastOwn[i]); s.lastOwn[i] = t; s.prevScore[i] = g.score[k]; }
+        });
       },
-      finish(t){ const g = ctx.inst; s.longestNoHit = Math.max(s.longestNoHit, t - s.lastHitT); return { bestStreak: g.best, totalHits: g.hits, streakResets: s.drops, ballsPopped: s.lostBalls, maxBalls: s.maxBalls, longestNoHit: r2(s.longestNoHit), ballReachableShare: r2(s.ballOk / Math.max(1e-6, s.ballT)) }; }
+      finish(t){
+        const g = ctx.inst;
+        s.longestNoHit = Math.max(s.longestNoHit, t - s.lastHitT);
+        const per = ctx.world.persons.map((p, i) => ({ who: p.name, hits: p.slot >= 0 ? g.score[p.slot] : 0, longestNoHit: r2(Math.max(s.longestOwn[i], t - s.lastOwn[i])) }));
+        const tot = per.reduce((a, x) => a + x.hits, 0) || 1;
+        return { bestStreak: g.best, totalHits: g.hits, streakResets: s.drops, maxBalls: s.maxBalls, longestNoHit: r2(s.longestNoHit), hitsPerPlayer: per.map(x => x.hits).join('/'), hitsByStage: s.byStage.map(r => r.slice(0, per.length).join('/')).join(' | '), shareOfHits: per.map(x => r2(x.hits / tot)).join('/'),
+          longestNoHitPerPlayer: per.map(x => x.longestNoHit).join('/'), longestNoHitAnyone: r2(Math.max(0, ...per.map(x => x.longestNoHit))), ballReachableShare: r2(s.ballOk / Math.max(1e-6, s.ballT)) };
+      }
     };
   },
   'ptero-flight'(ctx){

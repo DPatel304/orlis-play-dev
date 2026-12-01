@@ -1,15 +1,19 @@
-/* Keep It Up!: one big beach ball, and everybody keeps it in the air together. A hand that meets the ball bats it
-   back up; the longer it stays up, the bigger the number grows, with a cheer at 10, 25, 50 and every 25 after that.
-   Played alone, another ball joins in every 10 in a row, up to ten balls at once. A breeze sometimes blows them sideways.
+/* Keep It Up!: a sunny beach, and everybody keeps the beach balls in the air together. A hand that meets a ball bats it back up; the longer
+   the whole team keeps them all up, the bigger the "in a row" number grows, with a cheer at 10, 25 and 50.
 
-   Two or more play with a ball each: yours is in your colour, floats in your part of the picture and only you can bat it,
-   so a grown-up can't take a child's ball (it goes up only as high as its player can reach, too). Everyone's hits add to the
-   one run: a ball that touches the ground pops and a new one floats in a moment later, and the run carries on while any
-   other ball is up.
+   It plays its own song (0080) and follows it: the round is as long as the song (90 s, a short round, 0079) and every stage and surprise lands
+   on one of the song's sections (their start times come from the song's plan, docs/songs/keep-it-up.plan.json, through audio/songs/data.js).
+   The sections: 0 hook, 1 tap, 2 giant ball, 3 hook again, 4 breezy, 5 build, 6 final hook and ending.
 
-   Nothing to lose: if the last ball reaches the ground it just bounces back up (high enough for its player to meet without a
-   stoop) and the count starts again. The best run is the round's best. Gentle by design - a hit always sends the ball up, a
-   little toward where the hand was going. */
+   ONE SHARED BALL FOR EVERYONE (the owner, 2026-12-01): anyone can bat any ball - there are no balls of your own. So a grown-up can't take the
+   game from a child:
+     - a player who has just batted a ball can't bat THAT ball again until someone else has, or until it has fallen back below their chest;
+     - a ball drifts gently toward whoever has gone longest without a hit;
+     - a bat sends the ball up only as high as the shortest player here can reach, and a ball that lands bounces back up to where they can meet it.
+   Played alone it is the same game; the extra balls just come a little slower.
+
+   Nothing to lose: a ball that lands bounces back up (never lost) and the count starts again gently. The best run is the round's best.
+   Nothing ever takes a point away. */
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
@@ -17,263 +21,515 @@ import { clearOf } from './hud.js';
 import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
-import { Scene } from './pop-party-scene.js';
+import { SONG_DATA } from '../audio/songs/data.js';
 import { Avatars } from '../ui/avatars.js';
+import { createFx, createFlyUps } from '../ui/juice.js';
+import { sprite } from '../ui/draw-cache.js';
+import { beachScene, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from '../kit2d/beach.js';
 
-export const ROUND = 180;
+/* The song's sections give the round its times: the game's clock is the master, the song follows it. */
+const SONG = SONG_DATA['keep-it-up'];
+const at = (section) => SONG.sections[section].t0;
+export const ROUND = SONG.secs;
+/* The four stages (the song's sections 0, 2, 4 and 6): more balls, the giant ball, breezy, ball rain. */
+export const STAGES = [0, at(2), at(4), at(6)];
+export const FINALE = at(6);
+
 /* in screen heights and seconds */
-export const GRAV = 0.5, BALL_R = 0.065, REACH = 0.075, FLOOR = 0.9, LIFT = 0.62, MAX_SIDE = 0.45, COOL = 0.25;
-export const MILESTONES = [10, 25, 50, 75, 100, 125, 150];
-/* a new ball every BALL_EVERY in a row (10, 20, 30...), up to MAX_BALLS in the air at once */
-export const BALL_EVERY = 10, MAX_BALLS = 10;
-export const BREEZE_EVERY = [9, 15];
-/* with a ball each: the seconds two players must be there before the balls are theirs, how long before a popped ball floats back
-   in, how long a player can be gone before their ball goes with them, and how wide a part of the picture each one gets (most, least) */
-export const OWN_AFTER = 0.5, RESPAWN = 1.2, GONE = 5, LANE = [0.3, 0.08];
-/* a bat sends the ball up as far as its player can reach, and ABOVE more (no faster than LIFT, no slower than LIFT_MIN, in screen heights a second).
-   With a ball each it goes no faster than RALLY, so a tall player's ball hangs in the air about as long as a short player's, and
-   a grown-up can't win just by batting theirs at the ceiling twice a second. */
-export const LIFT_MIN = 0.25, ABOVE = 0, RALLY = 0.45;
-/* ...and it has to come down below this far down its player's reach (0 the top, 1 the knees) before it can be batted again */
-export const REHIT = 0.45;
-/* the beach ball's wedges are touchable colours */
-const BALL_COLS = ['cherry', 'tangerine', 'sunflower', 'mint', 'skyBlue', 'grape'].map(n => color('touch.' + n));
+export const GRAV = 0.5, BALL_R = 0.065, REACH = 0.075, GROUND = 0.94, LIFT = 0.62, MAX_SIDE = 0.45, COOL = 0.25;
+export const MILESTONES = [10, 25, 50];
+/* the learning stage: a second ball joins at BALL_EVERY in a row, a third at twice that (a little later alone), up to MAX_BALLS in this stage */
+export const BALL_EVERY = 10, MAX_BALLS = 3, ALONE_SLOWER = 1.3;
+/* how big each kind of ball is (times the ball-size slider), and how floaty (times gravity) */
+export const SIZE = { big: 1.6, giant: 3.1, small: 0.85 };
+export const FLOAT = { big: 1, giant: 0.3, small: 0.6 };
+/* a bat sends a ball up no faster than RALLY with two or more here (no faster than LIFT alone), and no slower than LIFT_MIN */
+export const LIFT_MIN = 0.25, RALLY = 0.45;
+/* a player who has just batted a ball can't bat it again until it has gone up past, and come back down below, this far down their reach (0 the top, 1 the knees: about their chest) */
+export const CHEST = 0.45;
+/* ...and so a ball is never held back for long (the other player may not be able to reach it): after LOCK_MAX seconds, or once it has landed, it is free to all again */
+export const LOCK_MAX = 2.5;
+/* ...and it is never batted twice by the same player in less than LOCK_MIN seconds, however it moves (about the time a ball takes to go up and come back down) */
+export const LOCK_MIN = 1.5;
+/* how many of the last batters have to wait with three or more players here: 1 is the rule as the owner wrote it (the last one), 2 also holds back the one before */
+export const LOCK_LAST = 2;
+/* one player bats at most this often (seconds), whichever ball: a quick pair of hands can't clear a whole rain of balls before a small child has moved */
+export const PLAYER_GAP = 0.6;
+/* the drift toward the player who has gone longest without a hit: it starts after IDLE_FROM seconds, grows over IDLE_RAMP more, and is DRIFT_ACC (screen widths a second, a second) at most */
+export const IDLE_FROM = 3, IDLE_RAMP = 5, DRIFT_ACC = 0.3, AIM = 0.85;
+/* balls stay within this far (screen widths) of the players: a small child never has to chase one out of the picture */
+export const SPREAD = 0.3, MIN_SPAN = 0.36;
+/* the breeze (the stage from 0:52): the sideways push (screen widths a second, a second) and how long one gust lasts (s) */
+export const BREEZE = { acc: 0.14, gust: 9 };
+/* the ball rain: how many small balls, and how often one comes */
+export const RAIN_N = 12, RAIN_GAP = 0.75;
+/* the breezy stage's second ball joins this long after the stage starts (alone: later) */
+export const SECOND_AFTER = 3, SECOND_ALONE = 8;
 
 export default {
   id: 'keep-it-up', unit: 'bounces', name: 'Keep It Up!', stars: 1, accent: color('touch.skyBlue'),
   secs: ROUND, moves: ['bat', 'reach'],
-  create(n){ return new KeepItUp(n); }
+  create(n){ return new KeepItUp(n); },
+  /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs keep-it-up`), made from the same schedule the game runs */
+  timeline(){ return timeline(); }
 };
+
+/* ----------------------------------------------------------------------------------------------------------------------------------------
+   THE SCHEDULE (0079, 0070, 0080). Every surprise has its time, so no stretch is ever more than 15 s without one; the times are the song's
+   sections. This one list is the single source of truth: the game runs from it, and `timeline()` (for the pacing checker) is made from it too.
+     0:00  the hook: one big ball to learn on (a second joins at 10 in a row, a third at 20)
+     0:14  "tap": a seagull glides across the sky
+     0:26  "giant ball", STAGE 2, TWIST: a huge, slow, floaty ball arrives; everyone bats it together
+     0:38  "hook again": a crab pops out of the sand and waves
+     0:52  "breezy", STAGE 3, TWIST: a gentle breeze starts and blows the sun's hat off
+     1:04  "build": a dolphin jumps in the sea
+     1:18  "final hook", STAGE 4 (finale), TWIST: it rains beach balls, with confetti
+     1:28  the celebration: the sun winks, confetti
+   -------------------------------------------------------------------------------------------------------------------------------------- */
+export const SCHEDULE = [
+  { at: at(1), kind: 'seagull' },
+  { at: at(2), kind: 'giant', twist: true },
+  { at: at(3), kind: 'crab' },
+  { at: at(4), kind: 'breeze', twist: true },
+  { at: at(5), kind: 'dolphin' },
+  { at: at(6), kind: 'rain', twist: true },
+  { at: ROUND - 2, kind: 'wink' }
+];
+/* The places of the round: the three stages of 26 s and the ball rain for the last 12 s. */
+export const ZONES = [
+  { id: 'more-balls', t0: 0, t1: at(2), kind: 'zone', energy: 'warm' },
+  { id: 'giant-ball', t0: at(2), t1: at(4), kind: 'zone', energy: 'build' },
+  { id: 'breezy', t0: at(4), t1: FINALE, kind: 'zone', energy: 'peak' },
+  { id: 'ball-rain', t0: FINALE, t1: ROUND, kind: 'finale', energy: 'finale' }
+];
+/* The beat: something asks for a bat every BEAT.every seconds from BEAT.first (the balls in the air are the main move itself and are not
+   scheduled): a ball comes down into reach, and its "hit me" ring and shadow show BEAT.lead seconds before (that is the cue: there is no spoken cue, 0080). */
+export const BEAT = { first: 16, every: 4, lead: 2 };
+export const BEATS = [];
+for (let t = BEAT.first; t <= ROUND - 2; t += BEAT.every) BEATS.push(t);
+/* The banners (text only, no spoken lines): the first words, one for the giant ball and one for the rain, each 2 s before. */
+export const WORDS = [
+  { at: 0, text: 'Keep it up!' },
+  { at: at(2) - 2, text: 'Here comes a big one!' },
+  { at: FINALE - 2, text: "It's raining balls!" },
+  { at: ROUND - 2, text: 'Hooray!' }
+];
+
+/* The pacing checker's timeline (src/games/pacing.js, the short-round profile of 0079), made from the schedule above. Batting IS the main move,
+   so the balls in the air are not listed; each beat is an ASK of that move (kind 'action', its cue 2 s ahead). Every scheduled surprise is a
+   'surprise'. The finale zone runs to the end: that is the celebration. */
+export function timeline(){
+  const moments = [], cues = [];
+  for (const t of BEATS){ moments.push({ t, move: 'bat', kind: 'action' }); cues.push({ t: t - BEAT.lead, move: 'bat' }); }
+  for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
+  moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
+  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'bat', extra: [] }, cues };
+}
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const stageOf = (t) => t >= STAGES[3] ? 3 : t >= STAGES[2] ? 2 : t >= STAGES[1] ? 1 : 0;
 
 class KeepItUp {
   constructor(players){
     this.k = tuned('keep-it-up');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
+    this.rand = rng(11);
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);     /* hits, per player */
-    this.balls = [this._ball(0.5)];
+    this.lastHit = Array.from({ length: MAX_PLAYERS }, () => -99); /* when each player last hit a ball */
+    this.since = Array.from({ length: MAX_PLAYERS }, () => null);  /* when each player was first seen */
     this.reach = reaches(MAX_PLAYERS);
-    /* with a ball each: whether that's how it's played (it stays so for the round), how long two have been here, and for each
-       player the seconds until their popped ball floats back and how long they've been gone */
-    this.own = false; this.together = 0;
-    this.respawn = Array.from({ length: MAX_PLAYERS }, () => 0); this.gone = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.nid = 0;
+    this.balls = [this._ball('big', 0.5, 0.4)];
     this.streak = 0; this.best = 0; this.hits = 0;
+    this.stage = 0; this.extra = 0; this.stageT = 0; this.secondDone = false;
+    this.rainN = 0; this.fired = new Set();
     this.t = 0; this.over = false;
-    this.breezeT = 6 + Math.random() * 4; this.breeze = 0; this.breezeLeft = 0;
-    this.say = { icon: 'volleyball', text: 'Keep it up!', t: 0 };
+    this.wind = 0;
+    this.say = { icon: 'volleyball', text: WORDS[0].text, t: 0 };
     this.j = new Juice();
-    this.scene = new Scene();
+    this.fx = null; this.fly = null;
     this.avatars = new Avatars();
+    this.crabX = 0.8;
   }
-
-  /* where a new ball starts: the place across the screen furthest from the balls already there */
-  _freeSpot(){
-    let best = 0.5, far = -1;
-    for (let x = 0.12; x <= 0.88; x += 0.04){ const d = Math.min(...this.balls.map(b => Math.abs(b.x - x))); if (d > far){ far = d; best = x; } }
-    return best;
-  }
-  _ball(x, owner = null){ return { x, y: 0.5, vx: 0, vy: 0, rot: 0, spin: 0, cool: 0, owner }; }
 
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
-  /* a player's part of the picture: across their body, as far as halfway to the next player (and no further than LANE[0]) */
-  _lane(i){
-    const x = this.reach[i].x;
-    let d = 1;
-    for (let k = 0; k < this.players; k++) if (k !== i && this._here(k)) d = Math.min(d, Math.abs(this.reach[k].x - x));
-    const w = Math.max(LANE[1], Math.min(LANE[0], d / 2 - 0.02));
-    return { x, lo: Math.max(0.05, x - w), hi: Math.min(0.95, x + w) };
-  }
-  /* the ground bounces a ball back toward its player (the nearest, for one that is anybody's), so one that has gone to the far side
-     of the screen comes home rather than bouncing out there where nobody is */
-  _toward(b){
-    let x = null;
-    if (b.owner != null) x = this.reach[b.owner].x;
-    else for (let i = 0; i < this.players; i++){ if (this._here(i) && (x == null || Math.abs(this.reach[i].x - b.x) < Math.abs(x - b.x))) x = this.reach[i].x; }
-    return x == null ? b.vx * 0.5 : Math.max(-MAX_SIDE, Math.min(MAX_SIDE, b.vx * 0.5 + (x - b.x) * 0.5));
-  }
-  /* where on the screen this ball goes up to when the ground bounces it: to where its player likes to meet it */
-  _bounce(b){
-    const p = b.owner != null ? b.owner : [0, 1, 2, 3].find(i => this._here(i));
-    if (p == null || !this.reach[p].ready) return 0.55;
-    return Math.max(0.55, Math.sqrt(Math.max(0, FLOOR - this.reach[p].at(0.35))));
-  }
+  _present(){ const out = []; for (let i = 0; i < this.players; i++) if (this._here(i)) out.push(i); return out; }
 
-  _next(){ return MILESTONES.find(m => m > this.streak) || (Math.floor(this.streak / 25) + 1) * 25; }
+  /* the part of the picture the balls stay in: around the players, as far as SPREAD from the outermost - never out of anyone's reach or the picture */
+  _span(here){
+    let lo = 1, hi = 0;
+    for (const i of here){ const x = this.reach[i].x; lo = Math.min(lo, x); hi = Math.max(hi, x); }
+    if (hi < lo) return [0.1, 0.9];
+    lo = Math.max(0.06, lo - SPREAD); hi = Math.min(0.94, hi + SPREAD);
+    if (hi - lo < MIN_SPAN){ const m = (lo + hi) / 2; lo = clamp(m - MIN_SPAN / 2, 0.05, 0.95 - MIN_SPAN); hi = lo + MIN_SPAN; }
+    return [lo, hi];
+  }
+  /* the height a bat sends a ball up to: the top of the SHORTEST present player's reach, so the ball is always where they can meet it */
+  _apex(here){
+    let top = null;
+    for (const i of here) if (this.reach[i].ready) top = top == null ? this.reach[i].top : Math.max(top, this.reach[i].top);
+    return clamp(top == null ? 0.42 : top, 0.2, 0.62);
+  }
+  _apexOf(b, here){ return this._apex(here) + (b.r - this.k.ball) * 0.8; }
+  _ceil(b, W, H){ return Math.max(0.1, clearOf(W, H, b.x)) + (b.r - this.k.ball) + 0.02; }
+  _floor(b){ return GROUND - b.r; }
+
+  _ball(kind, x, y){
+    const r = this.k.ball * SIZE[kind];
+    return { id: this.nid++, kind, x, y, vx: 0, vy: 0, r, gr: this.k.grav * FLOAT[kind], rot: 0, spin: 0, cool: 0, last: -1, prev: -1, free: true, lockT: 0, lift: false, show: 0, fade: 0, arrive: 0, gone: false };
+  }
+  /* where a new ball starts: the place across the balls' part of the picture furthest from the balls already there */
+  _freeSpot(here){
+    const [lo, hi] = this._span(here);
+    let best = (lo + hi) / 2, far = -1;
+    for (let x = lo + 0.03; x <= hi - 0.03; x += 0.04){ let d = 1; for (const b of this.balls) if (!b.gone) d = Math.min(d, Math.abs(b.x - x)); if (d > far){ far = d; best = x; } }
+    return best;
+  }
+  _live(){ return this.balls.filter(b => !b.gone && !b.fade); }
+
+  /* may this player bat this ball now? (a player who has just batted it must wait for someone else, or for it to come down to their chest) */
+  _locked(b, i, nHere){
+    if (nHere < 2 || b.free || !this._here(i)) return false;
+    /* the last LOCK_LAST batters wait (with three or more here, two: so two grown-ups can't just pass it between them) */
+    return b.last === i || (nHere >= 3 && LOCK_LAST >= 2 && b.prev === i);
+  }
 
   step(dt, W, H){
-    this.t += dt; this.say.t += dt;
+    this.t += dt; this.say.t += dt; this.stageT += dt;
     this.j.step(dt);
+    if (!this.fx){ this.fx = createFx({ scale: H / 1080, seed: 5 }); this.fly = createFlyUps({ scale: 2.4 * H / 1080 }); }
+    this.fx.step(dt); this.fly.step(dt);
     if (this.t >= ROUND) this.over = true;
     const aspect = W / H;
-    /* the ball never goes up behind the clock, the goal bar, the words or the scores: there its ceiling is just under them */
-
-    /* a breeze, now and then */
-    this.breezeT -= dt;
-    if (this.breezeT <= 0){
-      this.breezeT = BREEZE_EVERY[0] + Math.random() * (BREEZE_EVERY[1] - BREEZE_EVERY[0]);
-      this.breeze = (Math.random() < 0.5 ? -1 : 1) * 0.12; this.breezeLeft = 2.2;
-    }
-    if (this.breezeLeft > 0){ this.breezeLeft -= dt; if (this.breezeLeft <= 0) this.breeze = 0; }
+    const here = this._present(), nHere = here.length;
+    for (const i of here) if (this.since[i] == null) this.since[i] = this.t;
 
     /* hands: any hand that's moving, or one the ball falls onto */
     const hands = [];
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
-      if (!p || !p.present){ this.gone[i] += dt; continue; }
-      this.gone[i] = 0;
+      if (!p || !p.present) continue;
       this.reach[i].step(dt, p, pose.mouse.active);
       for (const h of pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right]) if (h) hands.push([i, h]);
     }
-    this._owners(dt);
+
+    this._events(here, W, H);
+    this._population(here, nHere);
+    const [lo, hi] = this._span(here);
+    const apex = this._apex(here);
+
+    /* who has gone longest without a hit (with two or more here): the balls drift toward them */
+    let quiet = -1, qIdle = 0;
+    if (nHere >= 2) for (const i of here){ const idle = this.t - Math.max(this.lastHit[i], this.since[i] ?? this.t); if (idle > qIdle){ qIdle = idle; quiet = i; } }
+    const pull = quiet >= 0 ? DRIFT_ACC * clamp((qIdle - IDLE_FROM) / IDLE_RAMP, 0, 1) : 0;
+    /* the breeze: a gentle push that turns round every gust, blowing left first (the sun's hat goes that way) */
+    const into = this.t - STAGES[2];
+    const gust = into >= 0 && this.t < STAGES[3] ? -BREEZE.acc * Math.sin(TAU * into / BREEZE.gust) * Math.min(1, into / 2) * Math.min(1, (STAGES[3] - this.t) / 1.5) : 0;
+    this.wind += (gust - this.wind) * Math.min(1, dt * 3);
 
     for (const b of this.balls){
       b.cool = Math.max(0, b.cool - dt);
-      if (b.up && b.vy > 0 && b.owner != null && b.y > this.reach[b.owner].at(REHIT)) b.up = false;
-      b.vy += this.k.grav * dt; b.vx += this.breeze * dt; b.vx *= Math.pow(0.6, dt);
+      b.show = Math.min(1, b.show + dt * 2.5);
+      if (b.fade > 0){ b.fade += dt / 1.2; b.vy = -0.12; b.vx *= Math.pow(0.5, dt); b.y += b.vy * dt; b.x += b.vx * dt; if (b.fade >= 1) b.gone = true; continue; }
+
+      /* the ball comes free again once it has fallen back below its last batter's chest (or they have gone) */
+      if (!b.free){
+        b.lockT += dt;
+        const chest = b.last >= 0 && this._here(b.last) ? this.reach[b.last].at(CHEST) : 1;
+        if (b.y <= chest) b.lift = true;
+        if (b.last < 0 || !this._here(b.last) || (b.lift && b.vy > 0 && b.y > chest && b.lockT >= LOCK_MIN) || b.lockT >= LOCK_MAX) b.free = true;
+      }
+
+      let ax = 0;
+      if (this.wind) ax += this.wind * (this.wind > 0 ? clamp((hi - b.x) / 0.12, 0, 1) : clamp((b.x - lo) / 0.12, 0, 1));
+      if (quiet >= 0 && pull > 0){ const dx = this.reach[quiet].x - b.x; ax += pull * Math.sign(dx) * Math.min(1, Math.abs(dx) * 3); }
+      b.vx += ax * dt; b.vx *= Math.pow(0.6, dt);
+      b.vy += b.gr * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt; b.spin *= Math.pow(0.5, dt);
-      /* the walls: the screen's, or - with a ball each - the edges of its player's part of it */
-      let lo = 0.05, hi = 0.95;
-      if (b.owner != null){ const l = this._lane(b.owner); lo = l.lo; hi = l.hi; if (b.x < lo - 0.04) b.x += (lo - 0.04 - b.x) * Math.min(1, dt * 6); if (b.x > hi + 0.04) b.x -= (b.x - hi - 0.04) * Math.min(1, dt * 6); }
-      if (b.x < lo){ b.x = Math.max(b.x, lo - 0.04); b.vx = Math.abs(b.vx) * 0.7; }
-      if (b.x > hi){ b.x = Math.min(b.x, hi + 0.04); b.vx = -Math.abs(b.vx) * 0.7; }
-      const ceil = Math.max(0.1, clearOf(W, H, b.x));
-      if (b.y < ceil){ b.y = ceil; b.vy = Math.abs(b.vy) * 0.3; }
-      if (b.cool <= 0){
+      /* the walls: the edges of the part of the picture the players are in */
+      if (b.x < lo){ b.x = Math.max(b.x, lo - 0.03); b.vx = Math.abs(b.vx) * 0.7; b.x += (lo - b.x) * Math.min(1, dt * 6); }
+      if (b.x > hi){ b.x = Math.min(b.x, hi + 0.03); b.vx = -Math.abs(b.vx) * 0.7; b.x -= (b.x - hi) * Math.min(1, dt * 6); }
+      /* the ball never goes up behind the clock, the goal bar, the words or the scores: there its ceiling is just under them (a ball coming in from above is let in) */
+      const ceil = this._ceil(b, W, H);
+      if (b.arrive > 0){ if (b.y >= ceil) b.arrive = 0; }
+      else if (b.y < ceil){ b.y = ceil; b.vy = Math.abs(b.vy) * 0.3; }
+      if (b.cool <= 0 && b.show >= 0.6 && b.arrive <= 0){
         for (const [i, h] of hands){
-          if (b.owner != null && b.owner !== i) continue;       /* a ball is only its own player's */
-          if (b.owner != null && b.up) continue;                 /* ...and has to come back down before it's batted again, so nobody can hold it up there by tapping */
+          if (this._locked(b, i, nHere) || this.t - this.lastHit[i] < PLAYER_GAP) continue;
           const dx = (b.x - h.x) * aspect, dy = b.y - h.y;
-          if (Math.hypot(dx, dy) > this.k.ball + REACH) continue;
+          if (Math.hypot(dx, dy) > b.r + REACH) continue;
           if (!(h.speed > 0.15 || b.vy > 0.2)) continue;
-          this._hit(b, i, h, W, H);
+          this._hit(b, i, h, here, quiet, W, H);
           break;
         }
       }
-      /* the ground: a soft bounce, the count starts again */
-      if (b.y > FLOOR){
-        b.y = FLOOR; b.vy = -this._bounce(b); b.vx = this._toward(b); b.spin = (Math.random() - 0.5) * 6;
-        if (this.streak > 0) this._drop(b, W, H);
+      /* the ground: a soft bounce back up to where the shortest player can meet it; the count starts again */
+      const fl = this._floor(b);
+      if (b.y > fl){
+        b.free = true; b.y = fl; b.vy = -this._bounce(b, apex); b.vx = clamp(b.vx * 0.5 + ((lo + hi) / 2 - b.x) * 0.4, -MAX_SIDE, MAX_SIDE); b.spin = (this.rand() - 0.5) * 6;
+        if (this.stage < 3) this._drop(b, W, H);
       }
     }
     if (this.balls.some(x => x.gone)) this.balls = this.balls.filter(x => !x.gone);
-    this.scene.step(dt, { t: this.t, p: 0.3 + 0.5 * Math.min(1, this.t / ROUND), storm: false, wind: 0.01 + Math.abs(this.breeze) * 0.1, joy: Math.min(1, 0.3 + this.streak / 30), look: 0.5, rainbow: false });
     /* where a hand can bat a ball (only the drawing leans toward it: a hit is still worked out from the hand) */
-    this.avatars.targets(this.balls.filter(b => !b.gone).map(b => ({ x: b.x, y: b.y, r: this.k.ball })));
+    this.avatars.targets(this.balls.filter(b => !b.fade).map(b => ({ x: b.x, y: b.y, r: b.r })));
     this.avatars.step(dt, this.players);
   }
 
-  /* who has a ball: once two are here, everyone does (one each, in their part of the picture) */
-  _owners(dt){
-    const here = [0, 1, 2, 3].filter(i => this._here(i));
-    this.together = here.length >= 2 ? this.together + dt : 0;
-    if (!this.own && this.together >= OWN_AFTER){ this.own = true; this.balls = this.balls.filter(b => b.owner != null); }
-    if (!this.own) return;
-    for (let i = 0; i < this.players; i++){
-      const mine = this.balls.find(b => b.owner === i && !b.gone);
-      /* a player who's gone takes their ball with them, and gets one when they're back */
-      if (!this._here(i)){ if (mine && this.gone[i] > GONE) mine.gone = true; continue; }
-      if (mine) continue;
-      this.respawn[i] -= dt;
-      if (this.respawn[i] <= 0){
-        const l = this._lane(i), ball = this._ball(l.x, i);
-        ball.y = 0.3;
-        this.balls.push(ball);
+  /* how fast a ball goes up from the ground: to where the shortest player here can meet it (never feeble) */
+  _bounce(b, apex){
+    const to = apex + (b.r - this.k.ball) * 0.8, rise = Math.max(0.3, this._floor(b) - to);
+    return Math.min(0.95, Math.sqrt(2 * b.gr * rise));
+  }
+
+  /* what happens at each time on the schedule: the banners, the surprises' sounds, the stages' balls */
+  _events(here, W, H){
+    for (let n = 0; n < WORDS.length; n++){
+      if (this.t >= WORDS[n].at && !this.fired.has('w' + n)){ this.fired.add('w' + n); if (n) this.say = { icon: 'volleyball', text: WORDS[n].text, t: 0 }; }
+    }
+    for (let n = 0; n < SCHEDULE.length; n++){
+      const s = SCHEDULE[n];
+      if (this.t < s.at || this.fired.has('s' + n)) continue;
+      this.fired.add('s' + n);
+      if (s.kind === 'seagull') sfx.chirp?.(2);
+      else if (s.kind === 'crab'){ let m = 0.5; if (here.length) m = here.reduce((a, i) => a + this.reach[i].x, 0) / here.length; this.crabX = m < 0.5 ? 0.82 : 0.18; sfx.plop?.(); }
+      else if (s.kind === 'breeze') sfx.whoosh?.();
+      else if (s.kind === 'dolphin'){ sfx.splash?.(); }
+      else if (s.kind === 'rain'){ for (let k = 0; k < 6; k++) this.fx.confetti(W * (0.1 + k * 0.16), H * 0.02, 18, 0.5); sfx.tada?.(2); }
+      else if (s.kind === 'wink'){
+        for (const [x, y] of [[0.22, 0.4], [0.5, 0.3], [0.78, 0.4]]) this.fx.confetti(W * x, H * y, 50, 1.4);
+        this.j.kick(8); sfx.hooray?.();
+      }
+    }
+    /* the dolphin's squeak at the top of its jump */
+    if (this.t >= at(5) + 1.2 && !this.fired.has('squeak')){ this.fired.add('squeak'); sfx.squeak?.(); }
+  }
+
+  /* the balls of each stage: more balls (1 to 3), the giant ball with one small one, the breeze with two, the ball rain */
+  _population(here, nHere){
+    const st = stageOf(this.t);
+    if (st !== this.stage){
+      this.stage = st; this.stageT = 0; this.secondDone = false;
+      const live = this._live();
+      if (st === 1){
+        /* the giant ball floats in from above; of the others one stays (to practise on) and the rest float away */
+        live.slice(1).forEach(b => { b.fade = 0.001; });
+        const g = this._ball('giant', this._freeSpot(here), -0.3); g.vy = 0.12; g.arrive = 3; g.show = 1; this.balls.push(g);
+        sfx.boing?.(2);
+      } else if (st === 2){
+        live.filter(b => b.kind === 'giant').forEach(b => { b.fade = 0.001; });
+        this.extra = 0;
+      } else if (st === 3){
+        live.forEach(b => { b.fade = 0.001; });
+        this.rainN = 0;
+      }
+    }
+    if (this.stage === 0){
+      /* the second ball joins at BALL_EVERY in a row, the third at twice that; alone, a little later */
+      const slow = nHere <= 1 ? ALONE_SLOWER : 1;
+      const th = [Math.round(this.k.every * slow), Math.round(this.k.every * 2 * slow)];
+      if (this.extra < MAX_BALLS - 1 && this.streak >= th[this.extra] && this._live().length < MAX_BALLS) this._add(here);
+    } else if (this.stage === 2){
+      /* a second ball (and a third for three or more) joins a little after the breeze starts */
+      const after = nHere <= 1 ? SECOND_ALONE : SECOND_AFTER;
+      const want = 1 + (this.stageT >= after ? 1 : 0) + (nHere >= 3 && this.stageT >= after * 2 ? 1 : 0);
+      if (this._live().filter(b => b.kind === 'big').length < want) this._add(here);
+    } else if (this.stage === 3){
+      /* the rain: a small ball every RAIN_GAP seconds, spread across the players' part of the picture, each coming in from above */
+      while (this.rainN < RAIN_N && this.stageT >= this.rainN * RAIN_GAP){
+        /* each ball comes down over a player, taking them in turn (whoever has had the fewest hits first), so the rain is shared out */
+        const [lo, hi] = this._span(here), u = (this.rainN * 0.382 + 0.1) % 1;
+        let x = lo + (hi - lo) * u;
+        if (here.length){ const order = here.slice().sort((a, b) => this.score[a] - this.score[b] || a - b), who = order[this.rainN % order.length]; x = clamp(this.reach[who].x + (u - 0.5) * 0.1, lo, hi); }
+        const b = this._ball('small', x, -0.08);
+        b.r *= [0.9, 1, 1.1][this.rainN % 3]; b.vy = 0.1; b.arrive = 2; b.show = 1; b.vx = 0;
+        this.balls.push(b); this.rainN++;
       }
     }
   }
+  _add(here){
+    const b = this._ball('big', this._freeSpot(here), 0.34);
+    this.balls.push(b);
+    if (this.stage === 0){
+      this.extra++;
+      this.say = { icon: 'volleyball', text: this.extra === 1 ? 'A second ball!' : 'A third ball!', t: 0 };
+      sfx.tada?.(this.extra + 1);
+    }
+  }
 
-  _hit(b, who, h, W, H){
-    b.cool = COOL; b.up = true;
+  _next(){ return MILESTONES.find(m => m > this.streak) || (Math.floor(this.streak / 25) + 1) * 25; }
+
+  _hit(b, who, h, here, quiet, W, H){
+    if (b.last !== who && !b.free) b.prev = b.last; else if (b.free) b.prev = -1;
+    b.cool = COOL; b.last = who; b.free = false; b.lockT = 0; b.lift = b.y <= this.reach[who].at(CHEST);
     this.avatars.hit(b.x, b.y, who);
-    /* up to just above this player's reach: a child's ball doesn't go where only a grown-up can meet it */
-    const r = this.reach[who];
-    const cap = this.own ? RALLY : LIFT;
-    const lift = r.ready ? Math.max(LIFT_MIN, Math.min(cap, Math.sqrt(Math.max(0, b.y - (r.top - ABOVE))))) : cap;
-    /* (a quick hand adds a little - not so much that a short player's ball goes up past anything they can reach) */
-    const most = r.ready ? Math.max(lift, Math.sqrt(Math.max(0, b.y - (r.top - 2 * ABOVE)))) : LIFT + 0.2;
-    b.vy = -(this.own ? Math.min(RALLY, lift) : Math.min(most, lift + Math.min(0.2, Math.max(0, -(h.vy || 0)) * 0.15)));
-    b.vx = Math.max(-MAX_SIDE, Math.min(MAX_SIDE, b.vx * 0.3 + (h.vx || 0) * 0.5));
-    b.spin = (b.vx * 8) + (Math.random() - 0.5) * 4;
-    this.score[who]++; this.hits++; this.streak++;
+    /* up to the top of the shortest player's reach, no faster than RALLY with company (LIFT alone): the ball is always where they can meet it */
+    const cap = here.length >= 2 ? RALLY : LIFT, to = this._apexOf(b, here);
+    const v = Math.sqrt(2 * b.gr * Math.max(0, b.y - Math.max(to, this._ceil(b, W, H) + 0.02)));
+    b.vy = -clamp(v, Math.min(LIFT_MIN, Math.sqrt(2 * b.gr * 0.3)), cap);
+    /* a little toward where the hand was going, and toward whoever has been waiting longest (more the longer they have waited) */
+    const aim = quiet >= 0 ? AIM * clamp((this.t - Math.max(this.lastHit[quiet], this.since[quiet] ?? this.t) - 1) / IDLE_RAMP, 0, 1) : 0;
+    let vx = b.vx * 0.3 + (h.vx || 0) * 0.5 * (b.kind === 'giant' ? 0.5 : 1);
+    if (quiet >= 0 && quiet !== who){
+      /* aimed at where the player who has waited longest stands: the sideways speed that carries it there by the time it is back down (the air slows it: 0.6 a second) */
+      const flight = 2 * Math.abs(b.vy) / b.gr, goal = (this.reach[quiet].x - b.x) * 0.5108 / (1 - Math.exp(-0.5108 * flight));
+      vx = vx * (1 - aim) + clamp(goal, -MAX_SIDE, MAX_SIDE) * aim;
+    }
+    b.vx = clamp(vx, -MAX_SIDE, MAX_SIDE);
+    b.spin = b.vx * 8 + (this.rand() - 0.5) * 4;
+    this.score[who]++; this.hits++; this.streak++; this.lastHit[who] = this.t;
     if (this.streak > this.best) this.best = this.streak;
     this.j.burst(b.x * W, b.y * H, PLAYER_COLORS[who], 6, 0.6);
     sfx.pop?.(0.5 + Math.min(1, this.streak / 40) * 0.6);
-    const added = !this.own && this.streak % this.k.every === 0 && this.balls.length < MAX_BALLS;
-    if (added){
-      this.balls.push(this._ball(this._freeSpot()));
-      this.say = { text: this.balls.length === 2 ? 'A second ball!' : `${this.balls.length} balls!`, t: 0 };
-      sfx.tada?.(this.balls.length);
-    }
-    if (MILESTONES.includes(this.streak) || (this.streak > 150 && this.streak % 25 === 0)){
-      if (!added) this.say = { text: `${this.streak} in a row! Wow!`, t: 0 };
+    if (b.kind === 'giant') this.fly.spawn(b.x * W, b.y * H, b.x * W, b.y * H, { text: '+1', colorName: 'thing.orange', dur: 1 });
+    if (MILESTONES.includes(this.streak) || (this.streak > 50 && this.streak % 25 === 0)){
+      this.say = { icon: 'volleyball', text: `${this.streak} in a row! Wow!`, t: 0 };
       this.j.kick(8); sfx.hooray?.();
-      for (let k = 0; k < 16; k++) this.j.burst(W * (0.2 + Math.random() * 0.6), H * (0.2 + Math.random() * 0.4), [color('touch.sunflower'), color('touch.bubblegum'), color('touch.mint'), color('touch.skyBlue')][k % 4], 4, 1);
-    } else if (this.streak >= 3) this.say = { text: `${this.streak} in a row!`, t: Math.min(this.say.t, 0.2) };
+      for (let k = 0; k < 16; k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.purple'), color('thing.orange'), color('thing.teal'), color('earth.snow')][k % 4], 4, 1);
+    }
   }
 
-  /* a ball touched the ground. With others still in the air (or about to float in), only that ball is lost (it pops) and the streak
-     carries on; the last ball just bounces back up and the count starts again. */
+  /* a ball touched the ground: it bounced back up (nothing is lost) and the count starts again, gently. In the ball rain the count carries on. */
   _drop(b, W, H){
-    const live = this.balls.filter(x => !x.gone).length;
-    /* (with a ball each: a player whose ball is on its way back is still in the game) */
-    const coming = this.own ? [0, 1, 2, 3].filter(i => i !== b.owner && this._here(i) && !this.balls.some(x => x.owner === i && !x.gone)).length : 0;
-    if (live + coming > 1){
-      b.gone = true;
-      if (b.owner != null) this.respawn[b.owner] = RESPAWN;
-      this.j.burst(b.x * W, b.y * H, b.owner != null ? PLAYER_COLORS[b.owner] : color('touch.sunflower'), 10, 0.8);
-      this.say = this.own ? { text: 'Oops! Another ball is coming', t: 0 } : { text: `Oops! ${live - 1} ${live - 1 === 1 ? 'ball' : 'balls'} left`, t: 0 };
-      sfx.plop?.();
-      return;
-    }
+    if (this.streak <= 0) return;
     this.streak = 0;
-    this.say = { text: 'Up we go again!', t: 0 };
+    this.say = { icon: 'volleyball', text: 'Up we go again!', t: 0 };
     sfx.whoosh?.();
   }
 
+  /* ---------- drawing ---------- */
   draw(c, W, H){
-    this.scene.drawBack(c, W, H);
+    const t = this.t;
+    beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0 });
+    if (t > STAGES[3] - 14 && !this.warmed) this._warm(W, H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    this.scene.drawFront(c, W, H);
-    /* with a ball each: a patch of grass in each player's colour, where their ball is */
-    if (this.own) for (let i = 0; i < this.players; i++){
-      if (!this._here(i)) continue;
-      const l = this._lane(i);
-      c.save(); c.globalAlpha = 0.3; c.fillStyle = PLAYER_COLORS[i]; c.beginPath(); c.ellipse(l.x * W, (FLOOR + this.k.ball * 0.9) * H, (l.hi - l.lo) / 2 * W, this.k.ball * H * 0.45, 0, 0, 6.2832); c.fill(); c.restore();
-    }
+    this._sun(c, W, H);
+    this._critters(c, W, H);
+    this._sand(c, W, H);
     for (const b of this.balls){
-      /* its shadow on the grass: smaller the higher it is */
-      const hgt = Math.max(0, Math.min(1, (FLOOR - b.y) / 0.8)), sw = this.k.ball * H * (1.1 - hgt * 0.5);
-      c.fillStyle = alpha('shade.shadow', 0.2 - hgt * 0.1); c.beginPath(); c.ellipse(b.x * W, FLOOR * H + this.k.ball * H * 0.9, sw, sw * 0.28, 0, 0, 6.2832); c.fill();
+      /* its shadow on the sand: smaller and fainter the higher it is */
+      const hgt = clamp((this._floor(b) - b.y) / 0.8, 0, 1), k = ease(b.show) * (1 - clamp(b.fade, 0, 1));
+      if (k > 0.01) ballShadow(c, b.x * W, (GROUND - 0.008) * H, b.r * H * k, hgt);
     }
-    for (const b of this.balls){
-      /* a hand near it: it grows up to 8% and glows */
-      const k = this.avatars.near(b.x, b.y, this.k.ball), r = this.k.ball * H * (1 + 0.08 * k);
-      if (k > 0.01){
-        const gl = c.createRadialGradient(b.x * W, b.y * H, r * 0.6, b.x * W, b.y * H, r * 2.1);
-        gl.addColorStop(0, alpha('sky.sunGlow', 0.55 * k)); gl.addColorStop(1, alpha('sky.sunGlow', 0));
-        c.fillStyle = gl; c.beginPath(); c.arc(b.x * W, b.y * H, r * 2.1, 0, 6.2832); c.fill();
-      }
-      this._ballAt(c, b.x * W, b.y * H, r, b.rot, b.owner);
-    }
+    if (this.stage === 3) this._count(c, W, H);
+    const here = this._present();
+    for (const b of this.balls) this._drawBall(c, b, W, H, here);
     this.j.draw(c, H);
-    if (this.breezeLeft > 0){
-      c.save(); c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = Math.max(2, H * 0.004); c.lineCap = 'round';
-      const dir = Math.sign(this.breeze);
-      for (let k = 0; k < 5; k++){
-        const y = H * (0.2 + k * 0.1), x = ((this.t * 0.5 * dir + k * 0.23) % 1 + 1) % 1 * W;
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x + dir * W * 0.08, y); c.stroke();
-      }
-      c.restore();
-    }
+    this.fx && this.fx.draw(c);
+    this.fly && this.fly.draw(c);
+    this._breeze(c, W, H);
     if (shook) c.restore();
     this.avatars.drawMitts(c, W, H, this.players);
   }
 
-  /* a beach ball: coloured wedges, a shine - a player's own is their colour and white */
+  /* make the finale's warmer sky ahead of time, so there is no hitch when it turns (the picture is baked once and copied) */
+  _warm(W, H){
+    this.warmed = true;
+    if (typeof document === 'undefined' || !document.createElement) return;
+    try { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const g = cv.getContext('2d'); if (g) beachScene(g, W, H, { warm: 1 }); } catch (e) {}
+  }
+
+  /* one ball: grows in, fades out, and shows its "hit me" ring about 2 s before it comes down into reach */
+  _drawBall(c, b, W, H, here){
+    const k = ease(b.show) * (1 - clamp(b.fade, 0, 1));
+    if (k < 0.01) return;
+    const x = b.x * W, y = b.y * H, r = b.r * H;
+    /* the cue: a soft white ring round a ball that is coming down to where it can be batted, and is there for somebody to bat */
+    if (b.vy > 0 && b.fade <= 0 && b.arrive <= 0 && here.some(i => !this._locked(b, i, here.length))){
+      const ty = here.length ? here.reduce((a, i) => a + this.reach[i].at(0.35), 0) / here.length : 0.55;
+      if (b.y < ty){
+        const eta = (-b.vy + Math.sqrt(b.vy * b.vy + 2 * b.gr * (ty - b.y))) / b.gr;
+        if (eta <= 2){
+          const a = 0.35 + 0.5 * (1 - eta / 2), pulse = 1.22 + 0.05 * Math.sin(this.t * 9);
+          c.save(); c.strokeStyle = alpha('earth.snow', a); c.lineWidth = Math.max(3, H * 0.007); c.beginPath(); c.arc(x, y, r * pulse * k, 0, TAU); c.stroke(); c.restore();
+        }
+      }
+    }
+    c.save(); c.translate(x, y);
+    if (k < 0.999){ c.scale(k, k); if (b.fade > 0) c.globalAlpha = 1 - b.fade; }
+    bakedBall(c, 0, 0, r, b.id * 0.9, b.rot);
+    c.restore();
+  }
+
+  /* the smiling sun (baked into the beach) wears a hat until the breeze takes it at 0:52, and winks at the celebration */
+  _sun(c, W, H){
+    const t = this.t, sx = W * 0.77, sy = H * 0.19, R = H * 0.36 * 0.28;
+    if (t < STAGES[2]) hat(c, sx, sy - R * 0.9, R, 0.06);
+    else if (t < STAGES[2] + 5){
+      const u = (t - STAGES[2]) / 4.6;
+      hat(c, sx - u * W * 1.0, sy - R * 0.9 - Math.sin(Math.min(1, u) * Math.PI) * H * 0.06 + u * H * 0.16, R, 0.06 - u * 9);
+    }
+    if (t >= ROUND - 2){
+      const ex = sx - R * 0.35, ey = sy - R * 0.1;
+      c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(ex, ey, R * 0.13, 0, TAU); c.fill();
+      c.strokeStyle = color('shade.ink'); c.lineWidth = R * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(ex, ey + R * 0.05, R * 0.09, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    }
+  }
+
+  /* the seagull glides across the sky (0:14) and the dolphin jumps in the sea strip (1:04) */
+  _critters(c, W, H){
+    const t = this.t;
+    if (t >= at(1) && t < at(1) + 8){
+      const u = (t - at(1)) / 8;
+      seagull(c, W * (-0.1 + 1.2 * u), H * (0.28 + 0.025 * Math.sin(u * 9)), H * 0.2, 0.2 + 0.25 * Math.sin(t * 3), 1);
+    }
+    if (t >= at(5) && t < at(5) + 2.6){
+      const u = (t - at(5)) / 2.6, x = W * (0.2 + 0.32 * u), surf = H * 0.665, y = H * (0.7 - 0.23 * Math.sin(u * Math.PI));
+      const lean = Math.atan2(-0.23 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
+      c.save(); c.beginPath(); c.rect(0, 0, W, surf); c.clip();
+      if (u > 0.05 && u < 0.95) dolphin(c, x, y, H * 0.24, lean);
+      c.restore();
+      /* a splash of foam where it goes in and where it comes out */
+      for (const [e, ux] of [[u < 0.3 ? u / 0.3 : -1, 0.2], [u > 0.7 ? (1 - u) / 0.3 : -1, 0.52]]) if (e >= 0){
+        c.fillStyle = alpha('earth.snow', 0.8 * (1 - e)); const sxp = W * (ux + 0.0);
+        for (let n = 0; n < 4; n++){ c.beginPath(); c.ellipse(sxp + (n - 1.5) * H * 0.04, surf - e * H * 0.05 * (1 + (n % 2)), H * 0.018, H * 0.012 + e * H * 0.02, 0, 0, TAU); c.fill(); }
+      }
+    }
+  }
+
+  /* the crab pops out of the sand and waves (0:38) */
+  _sand(c, W, H){
+    const t = this.t, t0 = at(3), len = 6.5;
+    if (t < t0 || t > t0 + len) return;
+    const up = ease((t - t0) / 0.6) * (1 - ease((t - t0 - len + 0.7) / 0.7));
+    if (up <= 0.01) return;
+    crab(c, W * this.crabX, H * 0.9, H * 0.26, (t - t0) * 7, up);
+    sandMound(c, W * this.crabX, H * 0.9, H * 0.3);
+  }
+
+  /* the breeze: a few soft streaks blowing the way the wind goes */
+  _breeze(c, W, H){
+    if (Math.abs(this.wind) < 0.015) return;
+    const dir = Math.sign(this.wind), a = clamp(Math.abs(this.wind) / BREEZE.acc * 1.4, 0, 1);
+    c.save(); c.strokeStyle = alpha('earth.snow', 0.75 * a); c.lineWidth = Math.max(2, H * 0.004); c.lineCap = 'round';
+    for (let k = 0; k < 5; k++){
+      const y = H * (0.2 + k * 0.1), x = ((this.t * 0.3 * dir + k * 0.23) % 1 + 1) % 1 * W;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + dir * W * 0.08, y); c.stroke();
+    }
+    c.restore();
+  }
+
+  /* the ball rain's big "in a row" count, in the middle of the sky (a white halo by line, not by blur) */
+  _count(c, W, H){
+    if (this.streak < 1) return;
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.globalAlpha = 0.9;
+    c.font = `700 ${Math.round(H * 0.2)}px Fredoka, Outfit, sans-serif`; c.lineWidth = H * 0.03; c.strokeStyle = alpha('earth.snow', 0.9); c.strokeText(String(this.streak), W / 2, H * 0.3);
+    c.fillStyle = color('shade.ink'); c.fillText(String(this.streak), W / 2, H * 0.3);
+    c.font = `600 ${Math.round(H * 0.045)}px Fredoka, Outfit, sans-serif`; c.lineWidth = H * 0.012; c.strokeStyle = alpha('earth.snow', 0.9); c.strokeText('in a row', W / 2, H * 0.44);
+    c.fillStyle = color('shade.inkSoft'); c.fillText('in a row', W / 2, H * 0.44);
+    c.restore();
+  }
+
+  /* the library card of the kept beach ball (the old look, in touch colours): kept as it was so the Assets page stays in step */
   _ballAt(c, x, y, r, rot, owner = null){
+    const cols = ['cherry', 'tangerine', 'sunflower', 'mint', 'skyBlue', 'grape'].map(n => color('touch.' + n));
     c.save(); c.translate(x, y); c.rotate(rot);
-    const n = BALL_COLS.length;
+    const n = cols.length;
     for (let i = 0; i < n; i++){
-      c.fillStyle = owner != null ? (i % 2 ? color('earth.snow') : PLAYER_COLORS[owner]) : BALL_COLS[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * 6.2832 / n, (i + 1) * 6.2832 / n); c.closePath(); c.fill();
+      c.fillStyle = owner != null ? (i % 2 ? color('earth.snow') : PLAYER_COLORS[owner]) : cols[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * 6.2832 / n, (i + 1) * 6.2832 / n); c.closePath(); c.fill();
     }
     c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, r * 0.18, 0, 6.2832); c.fill();
     c.restore();
@@ -282,7 +538,7 @@ class KeepItUp {
 
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'reach' : null; }
-  hud(){ return { score: this.score, showLives: false, goal: this.streak / this._next(), words: this.say }; }
+  hud(){ return { score: this.score, showLives: false, goal: this.streak / this._next(), words: this.say, ...(this.stage < 3 ? { badge: { icon: 'volleyball', value: this.streak } } : {}) }; }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){
@@ -302,4 +558,18 @@ class KeepItUp {
   /* the best run, for the bests the menu keeps - and what the results say, so the "New best!" is about the same thing */
   summary(n){ return this.best > 0 ? `${n > 1 ? 'Your best run together' : 'Your best run'}: ${this.best} in a row` : null; }
   value(){ return this.best; }
+}
+
+/* the sun's hat: a straw-pale coral dome and brim with a white band (scenery: no edge), centred on the top of the sun's head; r the sun's radius, `tilt` in radians */
+function hat(c, x, y, r, tilt){
+  const w = Math.ceil(r * 3), h = Math.ceil(r * 1.6);
+  const pic = sprite(`kiu|hat|${w}`, w, h, (g) => {
+    g.fillStyle = color('beach.umbrella', 'shade'); g.beginPath(); g.ellipse(w / 2, h * 0.7, r * 1.4, r * 0.28, 0, 0, TAU); g.fill();
+    g.fillStyle = color('beach.umbrella'); g.beginPath(); g.ellipse(w / 2, h * 0.64, r * 1.4, r * 0.25, 0, 0, TAU); g.fill();
+    g.beginPath(); g.moveTo(w / 2 - r * 0.7, h * 0.64); g.quadraticCurveTo(w / 2 - r * 0.7, h * 0.1, w / 2, h * 0.1); g.quadraticCurveTo(w / 2 + r * 0.7, h * 0.1, w / 2 + r * 0.7, h * 0.64); g.closePath(); g.fill();
+    g.fillStyle = color('earth.snow'); g.fillRect(w / 2 - r * 0.7, h * 0.46, r * 1.4, r * 0.18);
+  });
+  c.save(); c.translate(x, y); c.rotate(tilt);
+  if (pic) c.drawImage(pic, -w / 2, -h * 0.64, w, h);
+  c.restore();
 }

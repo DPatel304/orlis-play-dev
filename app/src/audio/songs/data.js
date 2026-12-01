@@ -40,5 +40,45 @@ export const SONG_DATA = {
     "secs": 12
    }
   ]
+ },
+ "keep-it-up": {
+  "secs": 90,
+  "sections": [
+   {
+    "name": "Hook",
+    "t0": 0,
+    "secs": 14
+   },
+   {
+    "name": "Tap",
+    "t0": 14,
+    "secs": 12
+   },
+   {
+    "name": "Giant ball",
+    "t0": 26,
+    "secs": 12
+   },
+   {
+    "name": "Hook again",
+    "t0": 38,
+    "secs": 14
+   },
+   {
+    "name": "Breezy",
+    "t0": 52,
+    "secs": 12
+   },
+   {
+    "name": "Build",
+    "t0": 64,
+    "secs": 14
+   },
+   {
+    "name": "Final hook and ending",
+    "t0": 78,
+    "secs": 12
+   }
+  ]
  }
 };
