@@ -951,11 +951,14 @@ export const BRAINS = {
       const g = ctx.inst; p.mem.now = now;
       /* the ball I'm after: the one nearest to where I stand that is coming down (or will be) */
       let best = null, bc = 1e9;
+      const here = ctx.world.persons.filter(q => q.present).length;
       for (const b of g.balls){
-        if (b.gone) continue;
+        if (b.gone || b.fade || b.arrive) continue;
+        /* one shared ball: a player who has just batted it waits for someone else (or for it to come down to their chest) */
+        if (g._locked && g._locked(b, p.slot, here)) continue;
         const sy = p.restShY() + p.armLen * p.k * 0.2;           /* the height I like to hit it at: about chest high */
         /* when will it be at that height going down? a ball that never gets that high (a low bounce) is met lower down, bending for it */
-        const gr = 0.5;
+        const gr = b.gr || 0.5;
         let yHit = clamp(sy, 0.3, 0.8), disc = b.vy * b.vy + 2 * gr * (yHit - b.y);
         for (let k = 0; disc < 0 && k < 8; k++){ yHit = Math.min(0.88, yHit + 0.06); disc = b.vy * b.vy + 2 * gr * (yHit - b.y); }
         if (disc < 0) continue;

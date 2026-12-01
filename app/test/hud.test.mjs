@@ -33,6 +33,7 @@ test('every timed game is three minutes, so the games feel the same (Tower Defen
   for (const g of GAMES){
     if (g.id === 'last-known-position' || g.endless) continue;
     if (g.id === 'pop-party') { assert.equal(g.secs, 90, 'Pop Party is a short round of 90 s (0079)'); continue; }
+    if (g.id === 'keep-it-up') { assert.equal(g.secs, 90, 'Keep It Up is a short round of 90 s, as long as its song (0079, 0080)'); continue; }
     if (g.id === 'ptero-flight') { assert.equal(g.secs, 90, 'Pterry Flight is a minute and a half (the playtest: arms out for 3 minutes was too long)'); continue; }
     assert.equal(g.secs, 180, `${g.id} is 3 minutes`);
   }
