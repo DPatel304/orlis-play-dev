@@ -53,7 +53,7 @@ for (const [size, W, H] of [['1920', 1920, 1080], ['1280', 1280, 720]]){
     /* (everything but the first-time shot has already seen the reassurance on this PC) */
     await page.addInitScript((seen) => { try { if (seen) localStorage.setItem('orlis_framing_shown', '1'); else localStorage.removeItem('orlis_framing_shown'); } catch (e){} }, name !== 'first-time-great');
     await page.addInitScript(script, spec);
-    await page.goto(`${BASE}/?game=pop-party&splash=0`);
+    await page.goto(`${BASE}/?game=pop-party&splash=0&framing=1`);
     const hit = await page.waitForFunction(() => window.__mode && window.__mode() === 'framing' && document.querySelector('.frmsay') && document.querySelector('.frmsay').textContent, null, { timeout: 60000 }).then(() => true, () => false);
     if (!hit) console.log('(never reached the framing check: ' + name + ' ' + size + ')');
     await page.waitForTimeout(700);

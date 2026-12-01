@@ -4,12 +4,11 @@
    Orlis server, so it's theirs on any PC. Colours are palette names (0040).
 
      openMaker(profile, { onDone })   a card over the page; onDone(look) after it's saved
-     faceOf(profile, size)            an element for their face: their character's portrait, or (while making is off) their old picture */
-import { iconHTML } from './icons.js';
+     faceOf(profile, size)            an element for their face: their character's portrait (while making is off, the plain cube with no accessories: 0075) */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
 import { sfx } from '../audio/sound.js';
-import { account, AVATARS } from './account.js';
+import { account } from './account.js';
 import { body, head, portrait } from './avatar-art.js';
 import { PARTS, normalizeLook, storable, surprise } from './look.js';
 import { color } from '../games/assets/palette.js';
@@ -32,15 +31,16 @@ function pic(size, fn, cls = 'avpic'){
 
 /* opts.bare: no cream paper edge, only the black outline. The canvas has redraw(face) to show an expression (see avatar-art.js head), redraw() for the rest face. */
 export function faceOf(profile, size = 48, { tile = true, bare = false } = {}){
-  if (MAKING && profile) return pic(size, (c, s, face = null) => portrait(c, s / 2, s / 2, tile ? s : s * 1.2, normalizeLook(profile.look), 1.3, { tile, bare, face }), 'avface');
-  const span = document.createElement('span'); span.className = 'av';
-  span.innerHTML = iconHTML(AVATARS[profile && profile.avatar] || AVATARS.cube, 128);
-  return span;
+  /* always the character's real face: the old picture icons (AVATARS) drew Cubo as a blank blue block (owner, 2026-12-01) */
+  const look = plainWhileOff(normalizeLook(profile && profile.look));
+  return pic(size, (c, s, face = null) => portrait(c, s / 2, s / 2, tile ? s : s * 1.2, look, 1.3, { tile, bare, face }), 'avface');
 }
+/* while the avatar maker is off (0073, 0075), a face is the plain cube in its colour: no accessories, outfit or extras */
+const plainWhileOff = (look) => MAKING ? look : { ...look, top: 'none', outfit: 'plain', extra: 'none' };
 /* put their face in place of an element's emoji picture (.av) */
 export function withFace(el, profile, size){
   const av = el.querySelector('.av');
-  if (MAKING && av && profile) av.replaceWith(faceOf(profile, size));
+  if (av && profile) av.replaceWith(faceOf(profile, size));
   return el;
 }
 

@@ -89,8 +89,9 @@ const TABBY = new Set(['menu', 'store', 'create', 'pro']);
 const INTO_GAME = new Set(['starting', 'lineup', 'framing', 'join', 'play']);
 /* (?fx=0 turns the page fades off - the rehearsals read the page, and two pages at once would confuse them) */
 const NOFX = /[?&]fx=0\b/.test(location.search);
-/* (the rehearsals and rigs, which pass fx=0, put scripted bodies in front of a game: they skip the framing check, as does ?framing=0) */
-const NOFRAMING = NOFX || /[?&]framing=0\b/.test(location.search);
+/* The "step in the frame" camera check before a round is OFF (owner, 2026-12-01): games start straight away. It is kept for testing
+   with ?framing=1 (and Cubo's Create still uses its own). The rehearsals and rigs (fx=0) never get it. */
+const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
   if (next !== 'play') pose.look();
