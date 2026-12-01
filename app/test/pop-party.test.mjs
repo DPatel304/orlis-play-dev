@@ -362,7 +362,7 @@ test('a second animal waits for the first to leave', () => {
   assert.ok(inst.events.every(e => e.done), 'the elephant should have had its turn once the dog left');
 });
 
-test('surprises are scheduled, not rolled: the same times every round, none in the first 15 s, never more than 15 s apart, and only the animals vary', () => {
+test('surprises are scheduled, not rolled: the same times every round, none in the warm-up (the first song section), never more than 15 s apart, and only the animals vary', () => {
   const kinds = {};
   for (let i = 0; i < 300; i++){
     const plan = planEvents();
@@ -373,10 +373,10 @@ test('surprises are scheduled, not rolled: the same times every round, none in t
   }
   for (const k of Object.keys(ANIMALS)) assert.ok(kinds[k] > 50, `${k} turns up in some rounds (${kinds[k]})`);
   const ts = [0, ...SCHEDULE.map(e => e.at), ROUND];
-  assert.ok(SCHEDULE[0].at >= WARM, 'the first 15 s are just balloons');
+  assert.ok(SCHEDULE[0].at >= WARM, 'the warm-up (the song\'s first section, 14 s) is just balloons');
   for (let k = 1; k < ts.length; k++) assert.ok(ts[k] - ts[k - 1] <= 15, `${ts[k - 1]} to ${ts[k]} is over 15 s without a surprise`);
   assert.ok(SCHEDULE.some(e => e.kind === 'storm' && e.at === FINALE), 'the storm is the finale, in the last 15 s');
-  assert.equal(FINALE, ROUND - 15);
+  assert.ok(FINALE >= ROUND - 15 && FINALE < ROUND, 'the storm is in the last 15 s (the song\'s last section: 12 s)');
   /* the sky's own pattern has no animal in the storm's first moments to crowd the parade, and animals keep a whole walk apart */
   const walk = SCHEDULE.filter(e => e.kind === 'animal').map(e => e.at);
   for (let k = 1; k < walk.length; k++) assert.ok(walk[k] - walk[k - 1] >= 30, 'an animal has left before the next one comes');

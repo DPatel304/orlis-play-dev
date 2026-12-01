@@ -3,6 +3,7 @@
    the network unplugged. */
 import { createAction } from './action.js';
 import { createSoundtrack } from './soundtrack.js';
+import { songPlayer } from './songs.js';
 
 let AC = null, master = null, musicGain = null, holdGain = null, held = false;
 let state = { vol: 0.7, muted: false };
@@ -16,6 +17,9 @@ try {
 const songs = createSoundtrack({
   tracks: typeof window !== 'undefined' && Array.isArray(window.ORLIS_MUSIC) ? window.ORLIS_MUSIC : []
 });
+
+/* A game's own recorded song (songs.js) sits at the app's volume and mute like everything else. */
+songPlayer.setVolume(state.vol, state.muted);
 
 function save(){
   try { localStorage.setItem('orlis_audio', JSON.stringify(state)); } catch (e) {}
@@ -1064,7 +1068,7 @@ export const music = {
     else band.start();
   },
   /* Fades the song out; the generated band just stops booking notes. */
-  stop(){ songs.stop(1.2); band.stop(); ownBand.stop(); this.hold(false); },
+  stop(){ songs.stop(1.2); band.stop(); ownBand.stop(); songPlayer.stop(); this.hold(false); },
   /* Stops the music dead, mid-note (on) - for freeze dance - and brings it
      straight back (off). The song carries on underneath, silent. */
   hold(on){
@@ -1093,8 +1097,8 @@ export const music = {
 export const audio = {
   get volume(){ return state.vol; },
   get muted(){ return state.muted; },
-  setVolume(v){ state.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.value = state.muted ? 0 : state.vol; songs.setVolume(state.vol, state.muted); save(); },
-  toggleMute(){ state.muted = !state.muted; if (master) master.gain.value = state.muted ? 0 : state.vol; songs.setVolume(state.vol, state.muted); save(); return state.muted; },
+  setVolume(v){ state.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.value = state.muted ? 0 : state.vol; songs.setVolume(state.vol, state.muted); songPlayer.setVolume(state.vol, state.muted); save(); },
+  toggleMute(){ state.muted = !state.muted; if (master) master.gain.value = state.muted ? 0 : state.vol; songs.setVolume(state.vol, state.muted); songPlayer.setVolume(state.vol, state.muted); save(); return state.muted; },
   resume(){ ctx(); },
   /* Another window in front: everything goes quiet (and the sound engine
      rests); back in front, it carries on where it was. */
@@ -1102,6 +1106,7 @@ export const audio = {
     if (AC){ try { on ? AC.suspend() : AC.resume(); } catch (e) {} }
     /* (back in front mid-freeze: the music stays stopped) */
     songs.setVolume(on || held ? 0 : state.vol, state.muted);
+    songPlayer.setVolume(on ? 0 : state.vol, state.muted);
   }
 };
 
