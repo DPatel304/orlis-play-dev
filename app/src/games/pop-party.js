@@ -65,6 +65,10 @@ export const GIANT_R = 0.425;
    a step higher. However many it gets, it cannot pop until the whole
    balloon is on screen, and once it is, it slows to hover there a while. */
 export const GIANT_SLAPS = 6;
+/* Fully on screen this long (seconds) with nobody popping it, the giant floats up and away, so it never hangs about for the rest of
+   the round (owner, 2026-12-01). It rises GIANT_AWAY times its normal speed as it goes; it can still be popped on the way. */
+export const GIANT_STAY = 12;
+export const GIANT_AWAY = 3;
 
 /* Teeny balloons are tiny to look at but not to catch: a hand that lands
    anywhere near one counts. */
@@ -247,7 +251,12 @@ class PopParty {
         this._string(b, W, H);
         continue;
       }
-      if (b.giant) b.sp = this._giantUp(b) ? 0.45 : 1;
+      if (b.giant){
+        if (this._giantUp(b)) b.upT += sdt;
+        const want = b.upT >= GIANT_STAY ? GIANT_AWAY : this._giantUp(b) ? 0.45 : 1;
+        /* (leaving, it speeds up gently rather than shooting off) */
+        b.sp = want > b.sp ? b.sp + (want - b.sp) * Math.min(1, dt * 1.5) : want;
+      }
       else { const want = this._rise(b); b.sp += (want - b.sp) * Math.min(1, dt * (want < b.sp ? 10 : 4)); }
       b.by -= b.rise * lift * sdt * b.sp * this.k.rise;
       b.wx += this.wind * sdt;
@@ -294,6 +303,8 @@ class PopParty {
         if (gone) this.parade.escaped++;
         return !gone;
       }
+      /* (the giant, once its bottom edge is past the top of the screen: gone) */
+      if (b.giant) return b.y + b.r > -0.02;
       return b.y > -0.2 - b.r * 3;
     });
     this._stepFx(sdt, H);
@@ -430,7 +441,7 @@ class PopParty {
     const b = this._make(0.5 + (Math.random() - 0.5) * 0.2);
     Object.assign(b, { giant: true, kind: 'normal', r: GIANT_R, rise: 0.075, worth: 25,
                        motion: 'float', f: 0.5, by: 1.05 + GIANT_R,
-                       slaps: 0, inside: new Set(), wob: 0 });
+                       slaps: 0, inside: new Set(), wob: 0, upT: 0, sp: 1 });
     return b;
   }
 

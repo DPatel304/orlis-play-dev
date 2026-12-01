@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS,
+import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, timeline,
   ROUND, FINALE, OPENING, WARM, BOUQUET, HOVER, AWAY, APPROACH, COMFY, NEAR_X } from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
@@ -184,6 +184,26 @@ test('once fully on screen, the giant slows down to hover', () => {
   y0 = g.by; for (let i = 0; i < 60; i++) inst.step(1 / 60, 1920, 1080);
   const hovering = y0 - g.by;
   assert.ok(hovering < rising * 0.6, `rose ${rising.toFixed(3)}/s below, ${hovering.toFixed(3)}/s once up`);
+});
+
+test('a giant nobody pops floats away about 12 s after it is fully up, and is gone before the next stage', () => {
+  const inst = popParty.create(1);
+  inst.spawn = 99; inst.events = [];
+  onePlayer({ x: -1, y: -1 });
+  const g = inst._giant();
+  inst.balloons.push(g);
+  let upAt = null, goneAt = null, t = 0;
+  while (t < 40 && goneAt == null){
+    inst.step(1 / 30, 1920, 1080); t += 1 / 30;
+    if (upAt == null && inst._giantUp(g)) upAt = t;
+    if (!inst.balloons.includes(g)) goneAt = t;
+  }
+  assert.ok(upAt != null, 'it should come fully up');
+  assert.ok(goneAt != null, 'it should leave by itself');
+  const stayed = goneAt - upAt;
+  assert.ok(stayed >= GIANT_STAY && stayed < GIANT_STAY + 8, `fully up for ${stayed.toFixed(1)} s before it was gone`);
+  assert.ok(goneAt < 30, `gone ${goneAt.toFixed(1)} s after it came in (it used to hang about for most of the round)`);
+  assert.ok(!g.dead, 'it floats away; nobody popped it');
 });
 
 test('the giant covers about a quarter of a 16:9 screen', () => {
