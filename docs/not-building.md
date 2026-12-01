@@ -40,6 +40,7 @@ To add a line, there must be a decision record or an owner's answer behind it. T
 | Faked 3D (raycast, pseudo-3D, billboards) for views that need a free camera | Rejected by the owner: no free camera is a deal-breaker. Flat games stay painted 2D; free-camera games use real 3D | BACKLOG.md "Faked 3D: rejected" |
 | Creators making new assets (pictures, colours outside the palette) | A description is only matched to what is in the kit; only the owner with Claude adds to the kit. "Request a picture" is the way to ask. Raw colour codes in game code: use `assets.color()` names | BACKLOG.md "Style kit"; 0040, 0041 |
 | "More depth" in Create: levels in a row, hearts, stars per level | Designed and mocked up, then shelved by the owner (2026-11-24) | BACKLOG.md "Create: more depth, no AI" |
+| A sound check, sound-delay setting or any correction for laggy speakers (Bluetooth, TV audio delay) | The owner (2026-12-01): not accounted for; people with laggy speakers live with it. Beat-synced games time the picture to when the sound is sent | Owner, 2026-12-01 |
 
 ## Not yet (Phase 2 or later)
 
