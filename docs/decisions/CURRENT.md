@@ -45,12 +45,12 @@ The rules that are true today, in one place, by topic. Each line points to the r
 
 ## Pacing and game length
 - A round is 3:00. The allowed range is 2:00 to 4:00, for a stated reason. Story adventures are a separate kind. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Short rounds of 60 to 120 s are allowed when the owner chooses: no rests, a 15 s warm-up and a 15 s finale; the other layers hold. Pop Party is 90 s. ([0079](0079-short-rounds.md))
 - Actions every 3 to 5 s. A surprise every 10 to 15 s. A zone or twist every 25 to 35 s. ([0070](0070-three-minute-rounds-and-pacing.md))
 - A new move to learn at most every 30 to 45 s. At most 3 moves plus the main one. The first 20 s teach the main move only. ([0070](0070-three-minute-rounds-and-pacing.md))
 - Two rests of about 20 s, around 1:00 and 2:10. Never more than 3 s of dead air. ([0070](0070-three-minute-rounds-and-pacing.md))
 - Always a finale and a celebration. No fail screen. ([0070](0070-three-minute-rounds-and-pacing.md))
 - Every game is planned as a Game Brief (`docs/game-recipe.md`) that passes these rules. The pacing checker is still to be built. ([0070](0070-three-minute-rounds-and-pacing.md))
-- Pop Party and Tiny Dash (2:00 today) move to 3:00 when next worked on. ([0070](0070-three-minute-rounds-and-pacing.md))
 
 ## The games
 - Pop Party is the one perfected Phase 1 game. It is painted 2D and camera only: no phone seats. ([0033](0033-phase1-3d-is-a-trial.md), [0043](0043-pop-party-stays-camera-only.md))
