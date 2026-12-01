@@ -111,6 +111,7 @@ function go(next, build){
   if (CAMERA.has(next)) pose.wake(); else pose.sleep();
   if (game && game.passive && (INTO_GAME.has(next) || next === 'results')) pose.sleep();
   if (HOMEY.has(next)) updateIfWaiting();
+  library.roundEnded();                      /* (a downloaded game waiting to be swapped for its newer version, 0081: it goes in once its round is over) */
   clearUI();
   cursor.reset();
   /* For now the home screen (and signing in) is the mouse's and the
@@ -821,6 +822,14 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   /* (this week's data first - a moment at most - so the first page already knows about the
      challenge cards, and they come up straight after the logo, with no glimpse of Play) */
   if (account.signedIn) await Promise.race([week.refresh({ force: true }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+  /* Downloaded games update themselves, quietly, one at a time (0081). Never while that game is being played: its swap waits for the round to end. */
+  if (account.signedIn && week.store) library.autoUpdate(week.store.games, {
+    busy: (id) => !!game && game.id === id && (INTO_GAME.has(mode) || mode === 'outro' || mode === 'results'),
+    updated: (g) => {
+      if (mode === 'menu') toMenu(false); else if (mode === 'store') toStore();
+      if (!INTO_GAME.has(mode) && mode !== 'outro' && mode !== 'results') toast(`${g.name} updated`, { ms: 2500 });
+    }
+  }).catch(() => {});
   if (straight) toGame(straight);
   /* In the Windows app: signed in, and who's playing, first. */
   else if (account.needed) toWho(true, settle);

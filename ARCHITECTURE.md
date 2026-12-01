@@ -27,6 +27,10 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **The pad** (built for Phase 1, `app/pad/`; the "PlayPad", 0054): a web page served by the Box, opened by QR or code on any phone (0019, 0030). A small hub in
   Orlis Play's Rust side serves it and relays messages; the game host is a client of that hub (0027, spec in `docs/specs/pad-protocol.md`).
   Later a native app (Android first, then iPad and iPhone in Phase 2, 0018) that can discover hosts and use tilt.
+- **Downloaded games update themselves** (0081, `app/src/ui/library.js`): once the app has the Store list after start-up (signed in, server reachable),
+  `library.autoUpdate` fetches, checks and starts each newer version of a downloaded game in the background, one at a time, and only then replaces the old copy
+  (IndexedDB and `GAMES`). A failed download or a kit that is too new keeps the old copy and leaves the game in `library.updateFailed`, which is all Discover's Update
+  tiles show. A game in a round is swapped when the round ends (`library.roundEnded()`, called as the router changes page). Built-in games are never touched; offline, nothing happens (0007).
 - **Create** (`app/src/create/`, `app/src/ui/cubo-create.js`): Cubo's Create, a game made with your body, guided by Cubo (0060, 0061): reach-and-hold to pick, arms up to go on,
   in the comfort zone. What is picked becomes a *description* of a game (`create/recipe.js`) that the one shared Play engine runs (`app/src/games/play/`), so a made game is data,
   not code (0056, 0057, 0059).

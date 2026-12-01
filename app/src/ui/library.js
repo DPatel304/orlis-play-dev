@@ -11,6 +11,7 @@ import { KIT } from '../kit.js';
 import { readOrlis, sha256 } from './orlis-file.js';
 import { sandboxed } from './sandbox.js';
 import { account } from './account.js';
+import { newer } from './store.js';
 
 const DB = 'orlis-library', STORE = 'games';
 const text = (u8) => new TextDecoder().decode(u8);
@@ -74,10 +75,21 @@ async function fetchRec(entry, progress = () => {}){
   return { id: manifest.id, version: manifest.version, sha256: entry.sha256, manifest, code: text(parts['game.js']), at: Date.now() };
 }
 
+/* What autoUpdate uses to reach the Store and the sandbox (a test swaps these for stubs). */
+const io = {
+  fetchRec, start,
+  save: (rec) => tx('readwrite', st => st.put(rec))
+};
+
 export const library = {
   /* id -> version, of what's installed */
   installed: new Map(),
   failed: [],
+  /* the games whose automatic update (0081) failed this run, or is waiting for a round to end: Discover's Update tiles show these only */
+  updateFailed: new Set(),
+  io,
+  _idle: [],
+  _running: null,
 
   /* As the app starts: every installed game, back on the home screen. */
   async load(){
@@ -109,6 +121,44 @@ export const library = {
     this.installed.set(rec.id, rec.version);
     progress(1);
     return g;
+  },
+
+  /* Downloaded games update themselves (0081). For every installed game the Store lists in a newer version, one at a time and in the
+     background: fetch, check and start the new copy first; only then replace the old one (in storage and in GAMES). Any failure (the
+     download, the hash, the kit, starting) keeps the old copy and leaves the game in updateFailed, so Discover's Update tile shows.
+     A game being played (busy(id)) is swapped only once the round is over (roundEnded()). Offline, signed out or no list: nothing.
+     opts: busy(id) -> true while that game is in a round; updated(game) after each swap. Answers the ids updated. */
+  autoUpdate(list, opts = {}){
+    if (this._running) return this._running;
+    if (!Array.isArray(list) || !list.length) return Promise.resolve([]);
+    const busy = opts.busy || (() => false);
+    const todo = list.filter(e => e && !e.draft && !e.submission && !e.trial && !isBuiltIn(e.id) && this.installed.has(e.id) && newer(e.version, this.installed.get(e.id)));
+    if (!todo.length) return Promise.resolve([]);
+    const run = (async () => {
+      const done = [];
+      for (const e of todo){
+        try {
+          const rec = await io.fetchRec(e);
+          const g = await io.start(rec);
+          /* (fetched, checked and started: now only the swap is left, once nobody is playing this game) */
+          while (busy(e.id)){ this.updateFailed.add(e.id); await new Promise(r => this._idle.push(r)); }
+          await io.save(rec);
+          place(g);
+          this.installed.set(rec.id, rec.version);
+          this.updateFailed.delete(e.id);
+          done.push(e.id);
+          try { if (opts.updated) opts.updated(g); } catch {}
+        } catch { this.updateFailed.add(e.id); }
+      }
+      return done;
+    })();
+    this._running = run.finally(() => { this._running = null; });
+    return this._running;
+  },
+  /* a round ended (or the player left the game): a swap that was waiting can go on */
+  roundEnded(){
+    const w = this._idle; this._idle = [];
+    w.forEach(r => r());
   },
 
   /* For the Store's banner and game pages: a game not downloaded yet,

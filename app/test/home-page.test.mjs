@@ -320,6 +320,13 @@ test('Discover is its own page: the Home button where the logo sits (no tabs, no
 test('Discover: games already here are not listed (an update to one is, under Updates); with nothing to get it says so', () => {
   library.installed.set('s1', '1.0'); library.installed.set('s2', '0.9');
   try {
+    /* (0081: a newer version updates itself; only one whose automatic update failed shows under Updates) */
+    withWeek({ featured: [], games: SAMPLE }, () => {
+      const { s, page } = build({ discover: true });
+      assert.ok(!qa(s, '.hlab').map(txt).includes('Updates'), 'nothing failed: no Updates row');
+      page.leave();
+    });
+    library.updateFailed.add('s2');
     withWeek({ featured: [], games: SAMPLE }, () => {
       const { s, page } = build({ discover: true });
       assert.deepEqual(qa(s, '.hlab').map(txt)[0], 'Updates');
@@ -335,7 +342,7 @@ test('Discover: games already here are not listed (an update to one is, under Up
       assert.ok(q(s, '.homebtn'), 'still a way home');
       page.leave();
     });
-  } finally { library.installed.delete('s1'); library.installed.delete('s2'); }
+  } finally { library.installed.delete('s1'); library.installed.delete('s2'); library.updateFailed.clear(); }
 });
 
 test('Create Pro and Create are the Create tab\'s; a Create-less profile sees nothing about them on Play', () => {

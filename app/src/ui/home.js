@@ -102,7 +102,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   let rows, nothing = '';
   if (discovering){
     const have = library.installed;
-    const upd = games.filter(e => have.has(e.id) && newer(e.version, have.get(e.id))).map(e => ({ ...standIn(e), update: true }));
+    const upd = games.filter(e => have.has(e.id) && library.updateFailed.has(e.id) && newer(e.version, have.get(e.id))).map(e => ({ ...standIn(e), update: true }));
     const fresh = games.filter(notHere);
     const cats = storeLayout(fresh).rows;
     /* (a game that fits no category still shows: the last row) */
