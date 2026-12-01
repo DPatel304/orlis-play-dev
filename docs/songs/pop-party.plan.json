@@ -26,7 +26,7 @@
  ],
  "sections": [
   {
-   "section_name": "Hook (then Jessica: Who's that? Say hi!)",
+   "section_name": "Hook",
    "duration_ms": 14000,
    "positive_local_styles": [
     "solo lead vocal only",
@@ -46,7 +46,7 @@
    ]
   },
   {
-   "section_name": "Wave (then Jessica: Uh-oh, a giant one!)",
+   "section_name": "Wave",
    "duration_ms": 12000,
    "positive_local_styles": [
     "solo lead vocal only",
@@ -63,7 +63,7 @@
    ]
   },
   {
-   "section_name": "Giant (then Jessica: Rainbow!)",
+   "section_name": "Giant",
    "duration_ms": 12000,
    "positive_local_styles": [
     "solo lead vocal only",
@@ -82,7 +82,7 @@
    ]
   },
   {
-   "section_name": "Hook again (then Jessica: Here comes the parade!)",
+   "section_name": "Hook again",
    "duration_ms": 14000,
    "positive_local_styles": [
     "solo lead vocal only",
@@ -102,7 +102,7 @@
    ]
   },
   {
-   "section_name": "Sides (then Jessica: Who's that? Say hi!)",
+   "section_name": "Sides",
    "duration_ms": 12000,
    "positive_local_styles": [
     "solo lead vocal only",
@@ -119,7 +119,7 @@
    ]
   },
   {
-   "section_name": "Build (then Jessica: Balloon storm!)",
+   "section_name": "Build",
    "duration_ms": 14000,
    "positive_local_styles": [
     "solo lead vocal only",
