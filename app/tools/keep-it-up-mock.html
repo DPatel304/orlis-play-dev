@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keep It Up look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look stills of the new Keep It Up! (sunny beach), for the owner to approve before it is built: a mock-up, not the game (no game logic).
+   One of three 1920 x 1080 frames, from the 2D kit and the beach art (src/kit2d/beach.js), palette by name only:
+     tools/keep-it-up-mock.html?frame=a   warm-up (0:08): one big ball, two hand orbs, the seagull that glides by at 0:12
+     tools/keep-it-up-mock.html?frame=b   the giant ball (0:30): three orbs, a big "+1", the crab at 0:37
+     tools/keep-it-up-mock.html?frame=c   ball rain (1:20): about a dozen small balls, four orbs, confetti, the count big
+   tools/keep-it-up-mock.mjs screenshots all three into docs/keep-it-up/. window.__ready is set when the frame is drawn. */
+import { color, alpha, installPaperCut, Orb, drawOrb, createFx, createFlyUps, drawShellHud, crew } from '../src/kit2d/index.js';
+import { beachScene, bakedBall, giantBall, ballShadow, seagull, crab, sandMound, HORIZON, SHORE } from '../src/kit2d/beach.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const frame = (new URLSearchParams(location.search).get('frame') || 'a').toLowerCase();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+
+/* a hand glow orb at (x, y) in screen shares; it has been rising for a moment, so it carries its soft comet and trail */
+function orb(i, x, y, rise = 0.05){
+  const o = new Orb();
+  for (let k = 0; k < 24; k++) o.update(x, y + rise * Math.max(0, 1 - k / 12), 1 / 30);
+  drawOrb(c, W, H, o, PLAYER_COLORS[i], { phase: i * 1.7 });
+}
+/* the shell's HUD over the scene: the players' pills, the "in a row" goal bar and badge, the clock */
+function hud(players, score, goal, count, secs, words){
+  const spec = { score, goal, showLives: false, words, ...(count != null ? { badge: { icon: 'volleyball', value: count } } : {}) };
+  drawShellHud(c, W, H, spec, { players, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: 90 - secs, total: 90 } });
+}
+const ground = H * 0.92;
+/* "hit me": a faint ring where a ball will land, on the sand (the cue of the game, kept very quiet) */
+function ring(x, y, r){ c.save(); c.strokeStyle = alpha('earth.snow', 0.9); c.lineWidth = 5; c.beginPath(); c.ellipse(x, y, r, r * 0.22, 0, 0, 7); c.stroke(); c.restore(); }
+
+if (frame === 'a'){
+  beachScene(c, W, H, { warm: 0 });
+  seagull(c, W * 0.3, H * 0.3, H * 0.24, 0.3, 1);
+  ballShadow(c, W * 0.5, ground - H * 0.02, H * 0.1, 0.5);
+  bakedBall(c, W * 0.5, H * 0.38, H * 0.12, 0.5, 0.35);
+  orb(0, 0.41, 0.62); orb(1, 0.6, 0.67, 0.07);
+  hud([0, 1], [8, 5], 0.45, 13, 8, { icon: 'volleyball', text: 'Keep it up!', t: 3 });
+} else if (frame === 'b'){
+  beachScene(c, W, H, { warm: 0 });
+  /* the crab pops up out of the sand and waves (0:37), low at the right */
+  crab(c, W * 0.74, H * 0.9, H * 0.26, 1.1, 1);
+  sandMound(c, W * 0.74, H * 0.9, H * 0.3);
+  giantBall(c, W * 0.5, H * 0.45, H * 0.2, 0.4, ground - H * 0.02);
+  /* a big "+1" from the hit */
+  const fly = createFlyUps({ scale: 3.4 }); fly.spawn(W * 0.69, H * 0.55, W * 0.69, H * 0.55, { text: '+1', colorName: 'thing.orange', dur: 1 });
+  for (let k = 0; k < 10; k++) fly.step(1 / 30); fly.draw(c);
+  orb(0, 0.36, 0.72); orb(1, 0.5, 0.78, 0.07); orb(2, 0.64, 0.72);
+  hud([0, 1, 2], [12, 9, 10], 0.7, 31, 30, { icon: 'volleyball', text: 'Here comes a big one!', t: 3 });
+} else {
+  beachScene(c, W, H, { warm: 1 });
+  /* the ball rain: about a dozen small balls, each a little different in size, spin and tilt, drifting down in a loose spread */
+  const rain = [[0.08, 0.42, 0.06], [0.2, 0.3, 0.05], [0.3, 0.5, 0.05], [0.36, 0.3, 0.045], [0.64, 0.3, 0.05], [0.72, 0.5, 0.06], [0.82, 0.3, 0.05], [0.9, 0.46, 0.048], [0.56, 0.58, 0.05], [0.44, 0.62, 0.042], [0.24, 0.64, 0.045], [0.84, 0.64, 0.045]];
+  rain.forEach(([x, y, r], i) => bakedBall(c, W * x, H * y, H * r, i * 0.9, ((i * 37) % 11 - 5) * 0.12));
+  const fx = createFx({ scale: H / 1080, seed: 3 });
+  fx.confetti(W * 0.3, H * 0.34, 60, 1.6); fx.confetti(W * 0.72, H * 0.3, 60, 1.6);
+  for (let k = 0; k < 11; k++) fx.step(1 / 30);
+  fx.draw(c);
+  orb(0, 0.2, 0.7, 0.06); orb(1, 0.4, 0.74); orb(2, 0.6, 0.72, 0.07); orb(3, 0.8, 0.68);
+  /* the count, big: the "in a row" number, with a soft white glow so it reads on the sky */
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.shadowColor = alpha('earth.snow', 0.95); c.shadowBlur = H * 0.04;
+  c.font = `700 ${Math.round(H * 0.2)}px Fredoka, Outfit, sans-serif`; c.fillStyle = color('shade.ink'); c.fillText('47', W / 2, H * 0.3);
+  c.shadowBlur = H * 0.02; c.font = `600 ${Math.round(H * 0.045)}px Fredoka, Outfit, sans-serif`; c.fillStyle = color('shade.inkSoft'); c.fillText('in a row', W / 2, H * 0.44);
+  c.restore();
+  hud([0, 1, 2, 3], [20, 9, 11, 7], null, null, 80, { icon: 'volleyball', text: "It's raining balls!", t: 3 });
+}
+window.__ready = true;
+</script>
+</body></html>

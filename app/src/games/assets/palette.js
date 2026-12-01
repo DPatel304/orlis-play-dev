@@ -30,6 +30,10 @@ export const PALETTE = {
   night: { sky: '#241c5c', dusk: '#6c4a96', farHills: '#4a3f94', hills: '#3d3480', grass: '#322a6e', shade: '#1d1430', moon: '#fff4cf', star: '#ffffff' },
   space: { deep: '#14123a', glow: '#3b2f7a', nebula: '#e3a3c8', rock: '#a49fc2', dust: '#cfd5e2', shade: '#77729a', planet: '#d9895b', star: '#ffffff' },
   sea: { sunlit: '#8fd8e6', deep: '#2a6f9e', far: '#4f9cc0', shade: '#2f5f86', seaweed: '#6f9a5e', sand: '#f6d9a8', coral: '#ffc48a', bubble: '#ffffff' },
+  /* the sunny beach of Keep It Up! (look stills: docs/games/keep-it-up.md, docs/keep-it-up/). Pale, calm scenery, lighter and less vivid than every player and object colour (0069, 0078):
+     a pale sky, a soft blue-green sea (41 delta E from thing.teal, much lighter), light sand, a pale-coral umbrella; and the two creature colours: the crab (42 from fav.pink) and the
+     soft blue-grey of the gull's wing tips and the dolphin (41 from fav.sky). Every one is at least 40 delta E from the four player colours (test/beach-colours.test.mjs) */
+  beach: { sky: '#d4efff', skyLow: '#f2fbff', sea: '#c9eaf2', sand: '#fcefd0', sandDeep: '#f3dcaa', umbrella: '#ffd0c4', crab: '#d9482f', gull: '#adbfd1', beak: '#ffbd7a' },
   /* the playroom (Tiny Dash's setting, docs/tiny-dash/playroom/): the calm room (warm wood, wall, a patterned rug, the afternoon light) ... */
   room: { wall: '#f1dcb8', wallLight: '#fbebc8', wallShade: '#dcbf94', woodLight: '#e0b074', wood: '#c58f55', woodDark: '#a06f3f', woodDeep: '#7a5230', rug: '#5e9296', rugDeep: '#46777c', rugCream: '#f0e1bf', rugRust: '#c9755a', rugGold: '#dcb665', glow: '#fff0c0', haze: '#f2dfc2', under: '#3a2d44', fairy: '#fff2b8', slat: '#7a5a46', slatDeep: '#4d382f', dust: '#d9cdd8', daylight: '#fff6dc', page: '#f7efdc' },
   /* ... and the toys (friendly and saturated, but never as vivid as a touchable: scenery stays calmer than what you play with) */

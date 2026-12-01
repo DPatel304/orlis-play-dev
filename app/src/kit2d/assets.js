@@ -26,6 +26,7 @@ import { SHAPES } from '../games/stack-blocks.js';
 import { drawCoach, poseAt, COACHES, coachUnit } from '../games/animal-coaches.js';
 import { background as skyBackground, whale, hotAir } from '../games/sky-painter.js';
 import { assets as library } from '../games/assets/index.js';
+import { beachScene, giantBall, seagull, crab, sandMound, dolphin, umbrella, sandcastle } from './beach.js';
 
 /* ---------- fitting ---------- */
 const SCRATCH = 960;                         /* the size of the sheet an object is painted on before it is cropped and fitted */
@@ -104,6 +105,10 @@ for (const a of COACHES.filter(x => ['giraffe', 'bunny', 'frog', 'elephant'].inc
 /* Sleepy Bear */
 add('sleepy-bear-asleep', 'Sleepy Bear, asleep', cat.play, ['sleepy-bear'], fit((c, S) => bearHead(c, S / 2, S / 2, S / 400, { eye: 0, wake: 0, grumble: 0 }, 0)));
 add('sleepy-bear-awake', 'Sleepy Bear, awake', cat.play, ['sleepy-bear'], fit((c, S) => bearHead(c, S / 2, S / 2, S / 400, { eye: 1, wake: 1, grumble: 0 }, 0)));
+/* the beach's three creatures (a thin ink edge, as a character has) */
+add('beach-seagull', 'Seagull', cat.play, ['keep-it-up'], fit((c, S) => seagull(c, S / 2, S * 0.6, S * 0.9, 0.3)), { desc: 'Glides across the sky at 0:12.' });
+add('beach-crab', 'Crab', cat.play, ['keep-it-up'], fit((c, S) => { crab(c, S / 2, S * 0.82, S * 0.8, 1.1, 1); sandMound(c, S / 2, S * 0.82, S * 0.7); }), { desc: 'Pops out of the sand and waves at 0:37.' });
+add('beach-dolphin', 'Dolphin', cat.play, ['keep-it-up'], fit((c, S) => dolphin(c, S / 2, S / 2, S * 0.9, -0.4)), { desc: 'Jumps in the sea at 1:02.' });
 /* Sky Painter's pictures */
 add('sky-whale', 'Whale', cat.play, ['sky-painter'], fit((c, S) => whale(c, S * 0.55, S / 2, S / 1000 * 1.1, null, 0.5)));
 
@@ -124,6 +129,10 @@ for (const kind of ['cube', 'roof', 'dome']){
 }
 /* Keep It Up's beach ball */
 add('keep-ball', 'Beach ball', cat.toys, ['keep-it-up'], fit((c, S) => keepGame()._ballAt(c, S / 2, S / 2, S * 0.3, 0.4, null)));
+/* the sunny beach of the new Keep It Up! (look stills in docs/keep-it-up/, art in beach.js): candidates for the owner to keep or skip */
+add('beach-giant-ball', 'Giant beach ball', cat.toys, ['keep-it-up'], fit((c, S) => giantBall(c, S / 2, S / 2, S * 0.4, 0.4)), { desc: 'Two to three times the usual ball, batted together.' });
+add('beach-umbrella', 'Beach umbrella', cat.toys, ['keep-it-up'], fit((c, S) => umbrella(c, S / 2, S * 0.92, S * 0.9, -0.1)), { desc: 'Scenery, pale and calm, no edge.' });
+add('beach-sandcastle', 'Sandcastle', cat.toys, ['keep-it-up'], fit((c, S) => sandcastle(c, S / 2, S * 0.8, S * 0.6)), { desc: 'Scenery, low at the edge of the beach.' });
 add('sky-hot-air', 'Hot-air balloon', cat.toys, ['sky-painter'], fit((c, S) => hotAir(c, S / 2, S * 0.4, S / 1000 * 1.1)));
 
 /* ---------- Nature & sky ---------- */
@@ -160,6 +169,7 @@ lib('star', 'Star', cat.fx, ['stack-it-high', 'sky-painter']);
 const sceneOf = (S) => (c, W, H) => { S.step(0.1, { t: 10, p: 0.5, storm: false, wind: 0, joy: 0.6, look: 0.5, rainbow: false }); S.drawBack(c, W, H); S.drawFront(c, W, H); };
 add('scene-pop-meadow', 'Pop Party meadow', cat.scenes, ['pop-party', 'keep-it-up'], scene(sceneOf(new Scene())), { wide: true });
 add('scene-leaf-autumn', 'Autumn meadow', cat.scenes, ['leaf-pile'], scene(sceneOf(new Scene(AUTUMN))), { wide: true });
+add('scene-beach', 'Sunny beach', cat.scenes, ['keep-it-up'], scene((c, W, H) => beachScene(c, W, H, { warm: 0 })), { wide: true, desc: 'Pale sky, a calm sea strip, light sand.' });
 for (const [pic, name] of [['whale', 'Sky Painter, sunny sky'], ['butterfly', 'Sky Painter, green sky']]){
   add('scene-sky-' + pic, name, cat.scenes, ['sky-painter'], scene((c, W, H) => skyBackground(c, W, H, pic)), { wide: true });
 }
