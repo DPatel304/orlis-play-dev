@@ -5,8 +5,9 @@
 
      { id, name, category, from: [game ids], draw(c, w, h, colour), wide?, colours?, desc? }  (desc: one short line the library shows under the name)
 
-   A colourable asset (decision 0077) is ONE entry: `colours` is the four band colours as `fav.*` names, in order, and draw gets the one to use as its
-   fourth argument. A fixed-colour asset has no `colours`.
+   A colourable asset (decisions 0077, 0078) is ONE entry: `colours` is its colour set as full palette names, in order (the four player colours
+   `fav.*` for what IS a player: the character and the hand orb; the three object colours `thing.*` for things: the balloon), and draw gets the one to
+   use (the full name) as its fourth argument. A fixed-colour asset has no `colours`.
    draw(c, w, h) paints the asset centred and fitted in a w x h box (the box's top-left is 0,0) on a transparent background. A scene is the
    exception: it is a whole background, drawn 16:9 and fitted into the box (`wide: true`); the box is then taller than the picture.
    Ids are stable kebab-case strings: the owner's picks are stored against them, so never rename one (add a new one).
@@ -44,8 +45,8 @@ function inked(g){
 }
 const PAD = 0.07;                            /* room round an object in its box, as a share of the box */
 /* paint(g, S): paints the object roughly centred on a sheet S pixels square, and well inside it */
-const fit = (paint) => (c, w, h, colour) => {
-  const g = scratch(); paint(g, SCRATCH, colour || COLOURS[0]);
+const fit = (paint, dflt = COLOURS[0]) => (c, w, h, colour) => {
+  const g = scratch(); paint(g, SCRATCH, colour || dflt);
   const b = inked(g); if (!b) return;
   const k = Math.min(w * (1 - 2 * PAD) / b[2], h * (1 - 2 * PAD) / b[3]);
   c.save(); c.imageSmoothingQuality = 'high';
@@ -63,7 +64,8 @@ const scene = (paint) => (c, w, h) => {
 
 const list = [];
 const add = (id, name, category, from, draw, extra = {}) => { list.push({ id, name, category, from, draw, ...extra }); };
-const COLOURS = [...DEFAULT_PLAYER_FAVS];     /* the four band colours (0073, 0077): sky = blue, green, yellow, pink */
+const COLOURS = DEFAULT_PLAYER_FAVS.map(n => 'fav.' + n);     /* the four player colours (0073): sky = blue, green, yellow, pink; for players only (0078) */
+const THING_COLOURS = ['purple', 'orange', 'teal'].map(n => 'thing.' + n);     /* the three object colours (0078), for colourable things; purple is the default */
 const colourable = { colours: COLOURS };
 const cat = { chars: 'Characters', play: 'Balloons & animals', toys: 'Toys & props', nature: 'Nature & sky', fx: 'Effects', scenes: 'Scenes' };
 
@@ -75,15 +77,15 @@ add('crew', 'Crew character', cat.chars, CREW_GAMES, fit((c, S, colour) => {
 }), { ...colourable, desc: 'Cubo is the blue one.' });
 
 /* ---------- Balloons & animals ---------- */
-/* Pop Party's balloon, in the four band colours (the game draws its own in eight touch colours: 0077 leaves that undecided) */
+/* Pop Party's balloon, in the three object colours (0078; the game draws its own in eight touch colours and keeps them for now) */
 let pp = null, ki = null;
 const popGame = () => pp || (pp = popParty.create(1));
 const keepGame = () => ki || (ki = keepItUp.create(1));
 add('balloon', 'Balloon', cat.play, ['pop-party'], fit((c, S, colour) => {
-  const r = S * 0.28, b = { x: 0.5, y: 0.5, r: r / S, hue: 0, col: color('fav.' + colour), kind: 'normal', tilt: 0, ph: 0, bouquet: true };
+  const r = S * 0.28, b = { x: 0.5, y: 0.5, r: r / S, hue: 0, col: color(colour), kind: 'normal', tilt: 0, ph: 0, bouquet: true };
   /* (the balloon is drawn in a box S high, so its radius in screen heights is r / S) */
   popGame().t = 0; popGame()._balloon(c, b, S, S, 0);
-}), colourable);
+}, THING_COLOURS[0]), { colours: THING_COLOURS });
 /* the balloon animals: a dog, a giraffe, an elephant (one colour each, as the game picks them: their drawer takes an hue, not a palette colour, so they stay fixed) */
 for (const [kind, hue, name] of [['dog', 28, 'Balloon dog'], ['giraffe', 48, 'Balloon giraffe'], ['elephant', 215, 'Balloon elephant']]){
   add('pop-animal-' + kind, name, cat.play, ['pop-party'], fit((c, S) => {
@@ -137,10 +139,10 @@ lib('sun', 'Sun', cat.nature, ['pop-party', 'sky-painter']);
 lib('cloud', 'Cloud', cat.nature, ['pop-party', 'sky-painter']);
 
 /* ---------- Effects ---------- */
-/* a hand glow orb (0062), in the four band colours */
+/* a hand glow orb (0062), in the four player colours */
 add('hand-orb', 'Hand glow orb', cat.fx, ['pop-party', 'keep-it-up'], fit((c, S, colour) => {
   const o = new Orb(); for (let k = 0; k < 14; k++) o.update(0.5, 0.5, 1 / 30);
-  drawOrb(c, S, S, o, color('fav.' + colour), { phase: 1 });
+  drawOrb(c, S, S, o, color(colour), { phase: 1 });
 }), colourable);
 /* juice: a burst of confetti, a sparkle, a "+1" on its way to the score */
 add('fx-confetti', 'Confetti', cat.fx, ['pop-party'], fit((c, S) => {

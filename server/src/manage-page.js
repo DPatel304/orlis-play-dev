@@ -205,7 +205,7 @@ input:not([type=checkbox]), select, textarea{ min-height:24px }
 .adot{ width:22px; height:22px; padding:0; border-radius:50%; border:2px solid var(--surface); cursor:pointer; background:var(--dot); box-shadow:0 0 0 1.5px var(--line) }
 .adot[aria-pressed=true]{ box-shadow:0 0 0 2.5px var(--ink) }
 .adot:focus-visible{ outline:2px solid var(--blue); outline-offset:2px }
-.four{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; background:#eeeef4; border-radius:14px; padding:10px }
+.four{ display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:8px; background:#eeeef4; border-radius:14px; padding:10px }
 .four figure{ margin:0; display:grid; gap:4px; justify-items:center; font-size:12px; color:var(--soft) }
 .four img{ width:100%; aspect-ratio:1; object-fit:contain }
 .acard h3{ margin:0; font-size:14px; font-weight:600; overflow-wrap:anywhere }
@@ -750,7 +750,7 @@ const SCRIPT = String.raw`
   function pic(id, col){
     var k = col ? id + '@' + col : id;
     if (PIC[k]) return Promise.resolve(PIC[k]);
-    return fetch('/api/admin/assets/' + enc(id) + '.png' + (col ? '?colour=' + enc(col) : ''), { headers: { 'X-Orlis-Manage': key } }).then(function(r){ if (!r.ok) throw new Error('no picture'); return r.blob(); })
+    return fetch('/api/admin/assets/' + enc(id) + '.png' + (col ? '?colour=' + enc(col.slice(col.indexOf('.') + 1)) : ''), { headers: { 'X-Orlis-Manage': key } }).then(function(r){ if (!r.ok) throw new Error('no picture'); return r.blob(); })
       .then(function(b){ return new Promise(function(ok, no){ var f = new FileReader(); f.onload = function(){ PIC[k] = f.result; ok(f.result); }; f.onerror = no; f.readAsDataURL(b); }); });
   }
   function fillPics(root){ [].forEach.call(root.querySelectorAll('img[data-pic]'), function(im){ pic(im.dataset.pic, im.dataset.col).then(function(u){ im.src = u; }, function(){ im.alt = 'Picture not available'; }); }); }
@@ -762,8 +762,8 @@ const SCRIPT = String.raw`
   function loadAssetCount(){
     return api('GET', '/api/admin/assets?status=kept').then(function(r){ AS.kept = r.kept; AS.of = r.of; drawAssetCount(); }, function(){});
   }
-  /* a colourable asset (0077) is one card with four dots: the band colours, as the owner says them */
-  var DOTS = { sky: ['Blue', '#3da9ff'], green: ['Green', '#22c55e'], yellow: ['Yellow', '#facc15'], pink: ['Pink', '#ff5d8f'] };
+  /* a colourable asset (0077, 0078) is one card with a dot for each colour of its own set, by full palette name: the four player colours (character, hand orb) or the three object colours (balloon) */
+  var DOTS = { 'fav.sky': ['Blue', '#3da9ff'], 'fav.green': ['Green', '#22c55e'], 'fav.yellow': ['Yellow', '#facc15'], 'fav.pink': ['Pink', '#ff5d8f'], 'thing.purple': ['Purple', '#a855f7'], 'thing.orange': ['Orange', '#ff8a3d'], 'thing.teal': ['Teal', '#14b8a6'] };
   function colourOf(a){ return a.colours && a.colours.length ? (AS.col[a.id] || a.colours[0]) : ''; }
   function dots(a){
     if (!a.colours || !a.colours.length) return '';

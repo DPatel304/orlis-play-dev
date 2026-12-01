@@ -8,6 +8,8 @@ export const PALETTE = {
   touch: { cherry: '#ea5353', tangerine: '#ea9953', sunflower: '#eacb53', mint: '#4dcb77', lagoon: '#29b2c7', skyBlue: '#5392ea', grape: '#9e53ea', bubblegum: '#ea53ab' },
   /* favourites: what a child picks in the avatar maker, and their player colour (pills, hands, lanterns) */
   fav: { sky: '#3da9ff', orange: '#ff8a3d', green: '#22c55e', purple: '#a855f7', pink: '#ff5d8f', yellow: '#facc15', teal: '#14b8a6', red: '#ef4444' },
+  /* object colours (decision 0078): what colourable THINGS (a balloon, a prop) use; player colours (fav) are for players only. Each is at least 40 delta E from every band colour (test/thing-colours.test.mjs) */
+  thing: { purple: '#a855f7', orange: '#ff8a3d', teal: '#14b8a6' },
   /* the painted sky and light */
   sky: { high: '#8fc0e2', mid: '#9fc8e6', low: '#cfe0e6', horizon: '#e9eee6', mist: '#e4ebe6', sun: '#fff4cf', sunGlow: '#ffe2a0' },
   /* the evening sky: the three colours Pop Party's sunset needs beyond the sky and earth groups (high blue, deep blue-violet, rose) */

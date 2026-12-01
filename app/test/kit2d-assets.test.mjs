@@ -20,8 +20,11 @@ test('every asset has a stable kebab-case id, a name, a known category, the game
     assert.ok(Array.isArray(a.from) && a.from.length && a.from.every(g => /^[a-z-]+$/.test(g)), a.id);
     assert.equal(typeof a.draw, 'function');
   }
-  for (const a of CATALOGUE) assert.ok(!a.colours || (a.colours.join() === DEFAULT_PLAYER_FAVS.join()), a.id + ': a colourable asset has exactly the four band colours, in order');
-  for (const id of ['balloon', 'crew', 'hand-orb']) assert.ok(CATALOGUE.find(a => a.id === id).colours, id + ' is colourable');
+  /* a colourable asset names its colour set (0078): the four player colours for what is a player, the three object colours for a thing */
+  const PLAYER = DEFAULT_PLAYER_FAVS.map(n => 'fav.' + n), THING = ['thing.purple', 'thing.orange', 'thing.teal'];
+  for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, PLAYER, id + ': the four player colours, in order');
+  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, THING, 'the balloon: the three object colours, purple first');
+  for (const a of CATALOGUE) assert.ok(!a.colours || [PLAYER.join(), THING.join()].includes(a.colours.join()), a.id + ': a colour set is the player colours or the object colours, nothing mixed');
   assert.ok(!CATALOGUE.some(a => /^(pop-balloon-|crew-|orb-)|^cubo$/.test(a.id)), 'one asset per shape: no per-colour ids');
   for (const c of CATEGORIES) assert.ok(CATALOGUE.some(a => a.category === c), 'nothing in ' + c);
 });
@@ -43,4 +46,5 @@ test('the catalogue file has no raw colour codes, no network, fetch or eval', ()
 test('the catalogue takes the band colours from the tracker\'s list, not a copy', () => {
   assert.match(code, /import \{ DEFAULT_PLAYER_FAVS \} from '\.\.\/tracking\/pose-shared\.js'/);
   assert.ok(!/\['sky', 'green', 'yellow', 'pink'\]/.test(code));
+  assert.ok(!/fav\.(?:sky|green|yellow|pink)/.test(code), 'player colours are for players: only the character and the hand orb take them, from the tracker\'s list');
 });
