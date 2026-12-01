@@ -66,7 +66,7 @@ export const state = () => ({ t: ctx.inst && ctx.inst.t, score: ctx.inst && ctx.
 
 /* the middle of a round: a moment worth a picture (a freeze, a flap, a card), after a time that suits the game */
 const MID = {
-  'pop-party': [60, null], 'sky-painter': [50, (g) => !g.alive && g.covered > 0.4 && g.covered < 0.7], 'sleepy-bear': [70, (g) => g.phase === 'freeze' && g.inPhase > 1.5], 'leaf-pile': [100, null],
+  'pop-party': [53, null], 'sky-painter': [50, (g) => !g.alive && g.covered > 0.4 && g.covered < 0.7], 'sleepy-bear': [70, (g) => g.phase === 'freeze' && g.inPhase > 1.5], 'leaf-pile': [100, null],
   'stack-it-high': [90, null], 'animal-gym': [70, (g) => g.move === 'flap' && g.segT > 4], 'keep-it-up': [90, null], 'ptero-flight': [45, null],
   'save-the-harvest': [20, (g) => g.phase === 'move' && g.pt > 1.2 && g.kind !== 'raven'], 'cubions-long-way-home': [90, (g) => !!g.card()]
 };
@@ -74,6 +74,14 @@ export function toMid(){
   const [t, pred] = MID[gameId] || [60, null], inst = ctx.inst;
   ff(Math.max(0, t - inst.t));
   if (pred) ff(40, pred);
+  return state();
+}
+/* the finale of a game that has one worth a picture on its own (Pop Party's balloon storm, from 1:15 of its 90 s round) */
+const FINALE_AT = { 'pop-party': 80 };
+export function toFinale(){
+  const t = FINALE_AT[gameId];
+  if (t == null) return null;
+  ff(Math.max(0, t - ctx.inst.t));
   return state();
 }
 /* nearly the end (or the end, for a game that ends itself) */

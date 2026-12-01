@@ -11,12 +11,14 @@ import { body } from '../ui/avatar-art.js';
 import { rowX, FIG } from '../ui/results-row.js';
 import { ANIMALS, animalParts, animalCol, touches, drawAnimal } from './pop-party-animals.js';
 
-/* Three-minute rounds; the storm is always the last ten seconds. */
-export const ROUND = 120;
-export const FINALE = ROUND - 10;
+/* A 90-second round (0079: short rounds of 60-120 s); the storm is always the last fifteen seconds. */
+export const ROUND = 90;
+export const FINALE = ROUND - 15;
 /* The opening: one balloon at a time, so the first thing anyone learns is
    simply to reach for it. */
 export const OPENING = 12;
+/* The first fifteen seconds are just balloons (the short round's warm-up, 0079): nothing but reaching. */
+export const WARM = 15;
 
 /* Pop Party. Balloons rise, hands pop them. The gentlest game in the set and
    the one a two-year-old can play without being told anything - so nothing
@@ -25,7 +27,9 @@ export default {
   id:'pop-party', unit: 'points', name:'Pop Party', stars:1, accent:color('fav.pink'), secs:ROUND,
   /* The moves it uses, shown as pictures on the home screen. */
   moves: ['reach'],
-  create(n){ return new PopParty(n); }
+  create(n){ return new PopParty(n); },
+  /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs pop-party`), made from the same schedule the game runs */
+  timeline(){ return timeline(); }
 };
 
 /* Size classes rather than a continuous range, so a child can learn that the
@@ -43,9 +47,6 @@ export const SIZES = [
    area of 2.46 r², which is a quarter of the screen at r = 0.425 - about 85%
    of the screen height, top to bottom. */
 export const GIANT_R = 0.425;
-/* Two giants a round, one at a random moment in each window: never in the
-   calm opening, and early enough to rise into view well before the storm. */
-export const GIANT_WINDOWS = [[34, 54], [68, 92]];
 /* Something that size would pop the instant any hand reached it, before
    anyone had seen it. Instead it takes slaps - separate ones, so a hand
    resting on it counts once - each one answered with a wobble and a boing
@@ -141,7 +142,9 @@ class PopParty {
     this.slowT = 0; this.scale = 1;
     this.reach = reaches(MAX_PLAYERS);
     this.parade = null; this.animal = null;
-    this.events = planEvents(FINALE);
+    this.events = planEvents();
+    /* when the next 'reach' beats are due to come up (see BEATS) */
+    this.beats = BEATS.map(t => t - BEAT.lead);
     this.scene = new Scene();
     this.avatars = new Avatars();
     /* Every balloon each player pops, by colour: the bouquet they take home. */
@@ -175,6 +178,7 @@ class PopParty {
       e.done = true;
       if (e.kind === 'parade') this._parade();
       else if (e.kind === 'giant') this.balloons.unshift(this._giant());
+      else if (e.kind === 'rainbow') this.balloons.push(this._rainbow());
       else if (ANIMALS[e.kind]) this._animal(e.kind);
     }
 
@@ -193,6 +197,8 @@ class PopParty {
     const want = this.k.count === 1 ? want0 : Math.max(1, Math.round(want0 * this.k.count));
     const ramp = 1 + Math.min(1, this.t / FINALE) * 0.3 + (storm ? 0.25 : 0);
     const alive = this.balloons.filter(b => !b.giant).length;
+    /* The beat: on schedule a fresh balloon comes up beside a player, so something asks for a reach every few seconds (unless the sky is already full of them). */
+    while (this.beats.length && this.t >= this.beats[0]){ this.beats.shift(); if (alive < want) this.balloons.push(this._beat()); }
     this.spawn -= sdt;
     if (this.spawn <= 0 && alive < want){
       this.spawn = storm ? 0.18 : 0.5;
@@ -291,6 +297,18 @@ class PopParty {
       motion, dir, f: 1.2 + Math.random() * 1.4, ph: Math.random() * 6.28,
       kind: rainbow ? 'rainbow' : 'normal', age: 0, dead: false, str: [], sp: 1
     };
+  }
+
+  /* a beat's balloon: an ordinary-sized one (never a teeny one), up beside a player; it is in reach about BEAT.lead seconds after it comes into view */
+  _beat(){
+    const b = this._make();
+    return Object.assign(b, { r: rand(SIZES[2].r) * this.k.size, rise: rand([0.16, 0.2]), worth: 1, kind: 'normal', motion: 'float' });
+  }
+
+  /* the scheduled rainbow balloon: the one that changes colour and sparkles, a size that is easy to catch, and worth five */
+  _rainbow(){
+    const b = this._make();
+    return Object.assign(b, { kind: 'rainbow', worth: 5, r: 0.07 * this.k.size, rise: 0.16, motion: 'float' });
   }
 
   /* how fast this balloon rises, as a share of its own speed: slowly where a player can reach it, quickly once it's gone over
@@ -833,29 +851,59 @@ class PopParty {
   value(){ return Math.max(...this.score.slice(0, this.players)); }
 }
 
-/* Surprises are planned when the round starts so they never pile up. The
-   round from just after the opening to fifteen seconds before the storm is
-   cut into windows of about forty seconds; in each, every kind has its own
-   chance of turning up at a random moment, at least EVENT_GAP from any other
-   surprise. Over three minutes that is the two giants, a parade and a
-   balloon animal or two on average, and never the same round twice. */
-export const EVENTS = { parade: 0.6, dog: 0.6, giraffe: 0.6, elephant: 0.6 };
-export const EVENT_GAP = 8;
-export function planEvents(finale){
-  const from = OPENING + 5, to = finale - 15;
-  const n = Math.max(1, Math.round((to - from) / 40)), span = (to - from) / n;
-  /* The giants are placed first, so the smaller surprises make room. */
-  const out = GIANT_WINDOWS.map(([a, b]) => ({ kind: 'giant', at: a + Math.random() * (b - a), done: false }));
-  for (let w = 0; w < n; w++){
-    for (const [kind, chance] of Object.entries(EVENTS)){
-      if (Math.random() >= chance) continue;
-      for (let tries = 0; tries < 20; tries++){
-        const at = from + (w + Math.random()) * span;
-        if (out.every(e => Math.abs(e.at - at) >= EVENT_GAP)){ out.push({ kind, at, done: false }); break; }
-      }
-    }
-  }
-  return out.sort((a, b) => a.at - b.at);
+/* THE SCHEDULE (0079, 0070). A 90-second round is planned, not rolled: every surprise has its time, so no stretch is ever more than 15 s
+   without one. Randomness is only in WHERE things come up and WHICH animal walks past - never in whether. This one list is the single
+   source of truth: the game runs `planEvents()` from it, and `timeline()` (for the pacing checker) is made from it too.
+     0:00-0:15  just balloons: nothing but reaching (the warm-up)
+     0:15  a balloon animal walks across the lower sky
+     0:25  ZONE 2 (noon), TWIST: a giant balloon rises (slap it six times)
+     0:38  a rainbow balloon (changes colour, sparkles, worth 5)
+     0:50  ZONE 3 (dusk), TWIST: the rainbow parade marches across
+     1:02  a second balloon animal
+     1:15  FINALE, TWIST: the balloon storm, with confetti (the sky fills); afterwards the bouquet: everyone's balloons gather and lift off
+     1:25  a second rainbow balloon in the storm
+   Surprises are 10-13 s apart (the first at 0:15, the last 5 s before the end); twists come every 25 s, with the sky turning from morning to dusk as each zone begins. */
+export const SCHEDULE = [
+  { at: 15,     kind: 'animal' },
+  { at: 25,     kind: 'giant',   twist: true },
+  { at: 38,     kind: 'rainbow' },
+  { at: 50,     kind: 'parade',  twist: true },
+  { at: 62,     kind: 'animal' },
+  { at: FINALE, kind: 'storm',   twist: true },
+  { at: 85,     kind: 'rainbow' }
+];
+/* The places of the round: three skies of 25 s (morning, noon, dusk: the sky's own keyframes in pop-party-scene.js turn at about these times) and the storm for the last 15 s. */
+export const ZONES = [
+  { id: 'morning', t0: 0,  t1: 25,     kind: 'zone',   energy: 'warm' },
+  { id: 'noon',    t0: 25, t1: 50,     kind: 'zone',   energy: 'build' },
+  { id: 'dusk',    t0: 50, t1: FINALE, kind: 'zone',   energy: 'peak' },
+  { id: 'storm',   t0: FINALE, t1: ROUND, kind: 'finale', energy: 'finale' }
+];
+/* The beat: a fresh balloon comes up beside a player every BEAT.every seconds from BEAT.first, so something asks for a reach every 4 s
+   (the balloons already in the sky are the main move itself and are not scheduled). It comes into view `lead` seconds before it is in reach:
+   that is the cue (Pop Party has no spoken cue: the balloon rising into view is it). */
+export const BEAT = { first: 16, every: 4, lead: 2 };
+export const BEATS = [];
+for (let t = BEAT.first; t <= ROUND - 2; t += BEAT.every) BEATS.push(t);
+
+/* The animals come in a different order each round; everything else is where it is on the list. */
+export function planEvents(){
+  const pool = Object.keys(ANIMALS).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  let i = 0;
+  return SCHEDULE.filter(s => s.kind !== 'storm').map(s => ({ kind: s.kind === 'animal' ? pool[i++ % pool.length] : s.kind, at: s.at, done: false }));
+}
+
+/* The pacing checker's timeline (src/games/pacing.js, the short-round profile of 0079), made from the schedule above.
+   Which kind is which: popping a balloon IS the main move (reach), so the sky's own balloons are not listed; each beat is an ASK of
+   that move (kind 'action': a balloon comes up for you to reach, with its cue 2 s ahead). A balloon needs no new move, so none is
+   'busy' - 'busy' is for things that keep players occupied without asking for a move, and nothing here is that. Every scheduled surprise
+   (animal, giant, rainbow, parade, storm) is a 'surprise'. The celebration is the finale zone running to the end (then the bouquet). */
+export function timeline(){
+  const moments = [], cues = [];
+  for (const t of BEATS){ moments.push({ t, move: 'reach', kind: 'action' }); cues.push({ t: t - BEAT.lead, move: 'reach' }); }
+  for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
+  moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
+  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: [] }, cues };
 }
 
 function balloonPath(c, r){

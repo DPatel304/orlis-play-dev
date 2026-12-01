@@ -62,7 +62,7 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 ### The timeline format and the pacing checker
 The Game Brief's timeline (part 2, item 6) is also plain data, so a machine can check it. `app/src/games/pacing.js` defines the format and the rules; every number is a named constant (`PACING`) taken from 0070.
 ```
-{ secs: 180,                         // the round (180; 120-240 only with lengthReason: 'why'; then it is a warning, else a failure)
+{ secs: 180, short: false,           // the round (180; `short: true` is the 60-120 s profile of 0079, see below; 120-240 only with lengthReason: 'why'; then it is a warning, else a failure)
   zones:   [ { id, t0, t1, kind, energy, main? } ],
            // kind: 'zone' (25-35 s) | 'setpiece' (at most 10 s) | 'rest' (15-25 s) | 'finale' (the last 20 s)
            // energy: 'warm' | 'build' | 'peak' | 'rest' | 'finale'.  main: true where the main move is what they do (default: true for zone and finale, false for rest and setpiece)
@@ -74,7 +74,7 @@ Zones must run from 0 to `secs` with no gaps. The rules (`node tools/pacing-chec
 
 | Rule | Passes when |
 |---|---|
-| Length | 180 s (120-240 s only with a reason: a warning; outside it fails) |
+| Length | 180 s (120-240 s only with a reason: a warning; outside it fails); a short round (`short: true`, 0079) 60-120 s |
 | Action spacing | an action every 3-5 s while active (rests and set pieces excepted; the first 20 s teach the main move); a gap over 5 s fails, under 2 s is crowded |
 | Surprises | no gap over 15 s (the start and the end count); under 10 s is a warning |
 | Zone lengths | zones 25-35 s, set pieces at most 10 s |
@@ -84,6 +84,17 @@ Zones must run from 0 to `secs` with no gaps. The rules (`node tools/pacing-chec
 | Cues | every action has a cue for its own move 1.5-2.5 s before it |
 | Finale | a zone of kind or energy `finale` that lies inside the last 20 s |
 | Celebration | a finale zone running to the end, or a `celebrate` moment in the last 20 s |
+
+**Short rounds (0079).** A timeline with `short: true` and `secs` of 60-120 is held to the short-round profile (`PACING.SHORT`); a `short: true` timeline outside 60-120 s fails. Only these differ from the table above, and every other rule is the same:
+
+| Rule | Short round (`short: true`) |
+|---|---|
+| Length | 60-120 s passes (no `lengthReason` needed); anything else fails |
+| Rests | none required (any rest that is there must still be 15-25 s) |
+| Warm-up | the first 15 s teach the main move only (new moves, and the first action's allowance, count from 0:15) |
+| Finale | a finale zone in the last 15 s (a celebrate moment, if used, in the last 15 s) |
+
+The worked example is Pop Party (90 s): `node tools/pacing-check.mjs pop-party`. Its schedule lives in `app/src/games/pop-party.js` (`SCHEDULE`, `ZONES`, `BEATS`): the game runs from it and `timeline()` is made from it. Its main move is reach and popping is the main move itself, so the "action" moments are the beats (a fresh balloon comes up beside a player every 4 s, cue 2 s ahead: it coming into view); nothing there is `busy`.
 
 Running it: `cd app && node tools/pacing-check.mjs tiny-dash` (a game that exports `timeline()`), or `node tools/pacing-check.mjs brief-timeline.json` for a timeline written down before the game is built. `list` shows the games that export one, `--all` every broken spot (else the first 8 of each rule), `--json` the report as data, `--timeline` the timeline itself. The exit code is 1 when a rule fails; warnings do not fail. Tests: `app/test/pacing.test.mjs` (each rule, passing and failing), `app/test/run-type.test.mjs`.
 

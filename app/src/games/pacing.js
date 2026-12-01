@@ -4,6 +4,7 @@
    THE TIMELINE (what a game type exports, or what a Game Brief's table becomes). Times are seconds from the start of the round.
      {
        secs: 180,                                   the round's length
+       short: true,                                 (optional) a short round of 60-120 s (0079): no rests needed, the first 15 s teach the main move, the finale is the last 15 s
        lengthReason: 'a short warm-up game',        (optional) why the length is not 180; without it any other length fails, with it the length is only a warning (120-240 is the allowed range)
        zones: [ { id, t0, t1, kind, energy, main? } ]
            kind:   'zone' (a place or twist, 25-35 s) | 'setpiece' (a short show-off, at most 10 s) | 'rest' (calm, little effort) | 'finale' (the last 20 s)
@@ -31,6 +32,9 @@ export const PACING = {
   DEAD_AIR: 3,                                       /* never more than 3 s with nothing to do */
   CUE: { lo: 1.5, hi: 2.5 },                         /* Cubo's card and call come 1.5-2.5 s before a move is needed */
   FINALE: 20,                                        /* a finale in the last 20 s */
+  /* The short-round profile (0079): used only by a timeline that says `short: true`. A round of 60-120 s passes the length rule; no rests are required;
+     the first 15 s teach the main move only; the finale is the last 15 s. Every other rule is the same as for a 3:00 round. */
+  SHORT: { LENGTH: { min: 60, max: 120 }, WARMUP: 15, FINALE: 15, RESTS_REQUIRED: false },
   EPS: 1e-6
 };
 const P = PACING;
@@ -41,16 +45,16 @@ export const MOMENT_KINDS = ['action', 'surprise', 'busy'];
 /* the rules, in the order they are reported: id, short name, and the rule in words */
 export const RULES = [
   { id: 'shape',     name: 'Timeline well formed', rule: 'zones run from 0 to the end without gaps; kinds and energies are known; moments lie inside the round', from: 'format' },
-  { id: 'length',    name: 'Length',               rule: `${P.LENGTH.target} s; ${P.LENGTH.min}-${P.LENGTH.max} s only with a stated reason (a warning); outside that range it fails`, from: '0070 Decision' },
+  { id: 'length',    name: 'Length',               rule: `${P.LENGTH.target} s; ${P.LENGTH.min}-${P.LENGTH.max} s only with a stated reason (a warning); outside that range it fails. Short round (short: true, 0079): ${P.SHORT.LENGTH.min}-${P.SHORT.LENGTH.max} s passes`, from: '0070 Decision' },
   { id: 'action',    name: 'Action spacing',       rule: `an action every ${P.ACTION.lo}-${P.ACTION.hi} s while active (rests and set pieces excepted): a gap over ${P.ACTION.hi} s fails, under ${P.ACTION.crowded} s is crowded`, from: '0070 Actions' },
   { id: 'surprise',  name: 'Surprises',            rule: `a surprise every ${P.SURPRISE.lo}-${P.SURPRISE.hi} s: a gap over ${P.SURPRISE.hi} s fails, under ${P.SURPRISE.lo} s warns`, from: '0070 Surprise' },
   { id: 'zones',     name: 'Zone lengths',         rule: `a zone lasts ${P.ZONE.lo}-${P.ZONE.hi} s; a set piece at most ${P.SETPIECE_MAX} s`, from: '0070 Zone switch' },
-  { id: 'newmove',   name: 'New moves',            rule: `a new move at most every ${P.NEW_MOVE.lo}-${P.NEW_MOVE.hi} s (never two within ${P.NEW_MOVE.lo} s), at most ${P.EXTRA_MAX} besides the main move, only the main move in the first ${P.WARMUP} s`, from: '0070 New move' },
-  { id: 'rests',     name: 'Rests',                rule: `two rests of about 20 s (${P.REST.lo}-${P.REST.hi} s); the first starts between ${mmss(P.REST.first[0])} and ${mmss(P.REST.first[1])}, the second between ${mmss(P.REST.second[0])} and ${mmss(P.REST.second[1])}`, from: '0070 Rest' },
+  { id: 'newmove',   name: 'New moves',            rule: `a new move at most every ${P.NEW_MOVE.lo}-${P.NEW_MOVE.hi} s (never two within ${P.NEW_MOVE.lo} s), at most ${P.EXTRA_MAX} besides the main move, only the main move in the first ${P.WARMUP} s (short round: ${P.SHORT.WARMUP} s)`, from: '0070 New move' },
+  { id: 'rests',     name: 'Rests',                rule: `two rests of about 20 s (${P.REST.lo}-${P.REST.hi} s); the first starts between ${mmss(P.REST.first[0])} and ${mmss(P.REST.first[1])}, the second between ${mmss(P.REST.second[0])} and ${mmss(P.REST.second[1])} (short round: none required)`, from: '0070 Rest' },
   { id: 'deadair',   name: 'Dead air',             rule: `never more than ${P.DEAD_AIR} s with nothing to do (where the main move is not asked, something must be coming; set pieces and the celebration excepted)`, from: '0070 Dead air' },
   { id: 'cues',      name: 'Cues',                 rule: `every action has a cue for its move ${P.CUE.lo}-${P.CUE.hi} s before it`, from: '0070 Cues' },
-  { id: 'finale',    name: 'Finale',               rule: `a finale in the last ${P.FINALE} s`, from: '0070 Energy curve' },
-  { id: 'celebrate', name: 'Celebration',          rule: 'the round ends with a celebration (a finale zone that runs to the end, or a celebrate moment in the last 20 s)', from: '0070 Finish' }
+  { id: 'finale',    name: 'Finale',               rule: `a finale in the last ${P.FINALE} s (short round: the last ${P.SHORT.FINALE} s)`, from: '0070 Energy curve' },
+  { id: 'celebrate', name: 'Celebration',          rule: 'the round ends with a celebration (a finale zone that runs to the end, or a celebrate moment in the finale window)', from: '0070 Finish' }
 ];
 
 /* ---------- small helpers ---------- */
@@ -62,6 +66,9 @@ export const fmtTime = mmss;
 const r1 = (x) => Math.round(x * 10) / 10;
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
 const by = (k) => (a, b) => a[k] - b[k];
+/* the numbers a timeline is held to: the 3:00 ones, or the short-round ones when it says `short: true` (0079) */
+const warmOf = (tl) => tl && tl.short ? P.SHORT.WARMUP : P.WARMUP;
+const finaleOf = (tl) => tl && tl.short ? P.SHORT.FINALE : P.FINALE;
 const mainOf = (z) => z.main != null ? !!z.main : (z.kind === 'zone' || z.kind === 'finale');
 
 /* one finding: level 'fail' | 'warn', a sentence, and the times (seconds) it is about */
@@ -97,6 +104,10 @@ const CHECKS = {
 
   length(tl){
     const L = P.LENGTH, s = tl.secs;
+    if (tl.short){
+      const S = P.SHORT.LENGTH;
+      return s >= S.min - P.EPS && s <= S.max + P.EPS ? [] : [note('fail', `a short round of ${s} s is outside ${S.min}-${S.max} s (0079)`, [s])];
+    }
     if (!(s >= L.min - P.EPS && s <= L.max + P.EPS)) return [note('fail', `a round of ${s} s is outside ${L.min}-${L.max} s`, [s])];
     if (Math.abs(s - L.target) < P.EPS) return [];
     return tl.lengthReason ? [note('warn', `${s} s, not ${L.target} s (reason given: ${tl.lengthReason})`, [s])]
@@ -111,13 +122,14 @@ const CHECKS = {
     for (const [s, e] of spans){
       const here = acts.filter(a => a.t >= s - P.EPS && a.t <= e + P.EPS).map(a => a.t);
       /* the first 20 s teach the main move: the first action may come any time up to the warm-up's end, and the gaps inside the warm-up are not measured */
-      const from = s === 0 ? Math.min(P.WARMUP, e) : s;
+      const WARM = warmOf(tl);
+      const from = s === 0 ? Math.min(WARM, e) : s;
       const pts = [...here];
       if (!pts.length || pts[0] > from + P.EPS) pts.unshift(from);
       if (pts[pts.length - 1] < e - P.EPS) pts.push(e);
       for (let i = 0; i + 1 < pts.length; i++){
         const gap = pts[i + 1] - pts[i];
-        if (s === 0 && pts[i + 1] <= P.WARMUP + P.EPS) continue;
+        if (s === 0 && pts[i + 1] <= WARM + P.EPS) continue;
         if (gap > P.ACTION.hi + P.EPS) out.push(note('fail', `${r1(gap)} s with no action (${mmss(pts[i])} to ${mmss(pts[i + 1])}); at most ${P.ACTION.hi} s`, [pts[i], pts[i + 1]]));
       }
     }
@@ -161,7 +173,8 @@ const CHECKS = {
     }
     for (const [mv, t] of first) if (mv !== main && !extra.includes(mv)) out.push(note('fail', `the move "${mv}" (first at ${mmss(t)}) is neither the main move nor listed in moves.extra`, [t]));
     const news = [...first].filter(([mv]) => mv !== main).sort((a, b) => a[1] - b[1]);
-    for (const [mv, t] of news) if (t < P.WARMUP - P.EPS) out.push(note('fail', `"${mv}" shows at ${mmss(t)}, in the first ${P.WARMUP} s (main move only)`, [t]));
+    const WARM = warmOf(tl);
+    for (const [mv, t] of news) if (t < WARM - P.EPS) out.push(note('fail', `"${mv}" shows at ${mmss(t)}, in the first ${WARM} s (main move only)`, [t]));
     for (let i = 0; i + 1 < news.length; i++){
       const gap = news[i + 1][1] - news[i][1];
       if (gap < P.NEW_MOVE.lo - P.EPS) out.push(note('fail', `new moves "${news[i][0]}" (${mmss(news[i][1])}) and "${news[i + 1][0]}" (${mmss(news[i + 1][1])}) are ${r1(gap)} s apart; at least ${P.NEW_MOVE.lo} s`, [news[i][1], news[i + 1][1]]));
@@ -171,6 +184,10 @@ const CHECKS = {
 
   rests(tl){
     const out = [], rests = (tl.zones || []).filter(z => z.kind === 'rest').sort(by('t0')), R = P.REST;
+    if (tl.short && !P.SHORT.RESTS_REQUIRED){      /* a short round needs no rests (0079); any it does have must still be 15-25 s */
+      for (const r of rests){ const len = r.t1 - r.t0; if (len < R.lo - P.EPS || len > R.hi + P.EPS) out.push(note('fail', `rest ${r.id} lasts ${r1(len)} s (${mmss(r.t0)} to ${mmss(r.t1)}); ${R.lo}-${R.hi} s`, [r.t0, r.t1])); }
+      return out;
+    }
     if (rests.length !== R.count) out.push(note('fail', `${rests.length} rest${rests.length === 1 ? '' : 's'}${rests.length ? ' (' + rests.map(r => mmss(r.t0)).join(', ') + ')' : ''}; ${R.count} expected`, rests.map(r => r.t0)));
     rests.forEach((r, i) => {
       const len = r.t1 - r.t0;
@@ -210,17 +227,17 @@ const CHECKS = {
   },
 
   finale(tl){
-    const from = tl.secs - P.FINALE;
+    const FIN = finaleOf(tl), from = tl.secs - FIN;
     const f = (tl.zones || []).filter(z => z.kind === 'finale' || z.energy === 'finale');
     if (!f.length) return [note('fail', `no finale zone (kind or energy "finale")`)];
-    if (!f.some(z => z.t0 >= from - P.EPS)) return [note('fail', `the finale (${f.map(z => z.id + ' from ' + mmss(z.t0)).join(', ')}) does not lie inside the last ${P.FINALE} s (from ${mmss(from)})`, f.map(z => z.t0))];
+    if (!f.some(z => z.t0 >= from - P.EPS)) return [note('fail', `the finale (${f.map(z => z.id + ' from ' + mmss(z.t0)).join(', ')}) does not lie inside the last ${FIN} s (from ${mmss(from)})`, f.map(z => z.t0))];
     return [];
   },
 
   celebrate(tl){
     const zoneEnd = (tl.zones || []).some(z => z.kind === 'finale' && Math.abs(z.t1 - tl.secs) < 0.01);
-    const moment = (tl.moments || []).some(m => m.move === 'celebrate' && m.t >= tl.secs - P.FINALE - P.EPS);
-    return zoneEnd || moment ? [] : [note('fail', 'the round does not end with a celebration (a finale zone to the end, or a celebrate moment in the last 20 s)')];
+    const moment = (tl.moments || []).some(m => m.move === 'celebrate' && m.t >= tl.secs - finaleOf(tl) - P.EPS);
+    return zoneEnd || moment ? [] : [note('fail', 'the round does not end with a celebration (a finale zone to the end, or a celebrate moment in the last ' + finaleOf(tl) + ' s)')];
   }
 };
 
@@ -252,12 +269,12 @@ export function checkTimeline(tl){
     return { id: r.id, name: r.name, rule: r.rule, status, notes };
   });
   const count = (s) => rules.filter(r => r.status === s).length;
-  return { secs: tl && tl.secs, rules, fails: count('fail'), warns: count('warn'), passes: count('pass'), ok: count('fail') === 0 };
+  return { secs: tl && tl.secs, short: !!(tl && tl.short), rules, fails: count('fail'), warns: count('warn'), passes: count('pass'), ok: count('fail') === 0 };
 }
 
 const TAG = { pass: 'PASS', warn: 'WARN', fail: 'FAIL' };
 export function formatReport(name, report, { all = false, max = 8 } = {}){
-  const lines = [`Pacing check: ${name} (${mmss(report.secs)} round, decision 0070)`, ''];
+  const lines = [`Pacing check: ${name} (${mmss(report.secs)} round, decision 0070${report.short ? ', short round 0079' : ''})`, ''];
   for (const r of report.rules){
     lines.push(`${TAG[r.status]}  ${r.name}: ${r.rule}`);
     const shown = all ? r.notes : r.notes.slice(0, max);
