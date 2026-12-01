@@ -1,36 +1,152 @@
 {
-  "positive_global_styles": ["kids pop", "bouncy", "cheerful", "sunny beach", "96 bpm", "4/4", "ukulele", "steel drums", "handclaps", "bright melody", "friendly upbeat lead singer", "kids choir on the hooks", "simple catchy sing-along", "family friendly"],
-  "negative_global_styles": ["dark", "sad", "slow", "aggressive", "rap", "distorted", "heavy drums", "autotune", "long instrumental solos"],
-  "sections": [
-    { "section_name": "Intro count-in", "duration_ms": 5000,
-      "positive_local_styles": ["spoken count-in over handclaps", "ukulele strum", "excited"], "negative_local_styles": ["long intro"],
-      "lines": ["One, two, three... keep it up!"] },
-    { "section_name": "Verse 1 - tap it up", "duration_ms": 17500,
-      "positive_local_styles": ["bouncy lead vocal", "light percussion", "ukulele", "call and response feel"], "negative_local_styles": ["busy arrangement"],
-      "lines": ["Tap it up, tap it up, up to the sky,", "Tap it up, tap it up, watch it fly,", "Don't let it drop, don't let it fall,", "Everybody, tap the ball!"] },
-    { "section_name": "Cue - a big one", "duration_ms": 2500,
-      "positive_local_styles": ["drum fill", "rising build", "excited shout"], "negative_local_styles": [],
-      "lines": ["Here comes a big one!"] },
-    { "section_name": "Chorus - keep it up", "duration_ms": 20000,
-      "positive_local_styles": ["big catchy hook", "kids choir joins", "handclaps on 2 and 4", "steel drums", "uplifting"], "negative_local_styles": ["somber", "minimal"],
-      "lines": ["Keep it up! Keep it up!", "Bounce it to the sun!", "Keep it up! Keep it up!", "Big ball, everyone!", "Up, up, up it goes,", "Bop it with your hands,", "Keep it up! Keep it up!", "Fun in the sun and sand!"] },
-    { "section_name": "Bridge - the breeze", "duration_ms": 5000,
-      "positive_local_styles": ["whoosh wind effect", "playful breakdown", "drums drop out"], "negative_local_styles": [],
-      "lines": ["Whoosh! Here comes the breeze!"] },
-    { "section_name": "Verse 2 - swaying", "duration_ms": 15000,
-      "positive_local_styles": ["swaying groove", "gentle sway", "ukulele and steel drums", "lead vocal"], "negative_local_styles": ["heavy"],
-      "lines": ["Swish to the left, swish to the right,", "Follow the ball, hold on tight,", "Step, step, step, tap it high,", "Watch it float across the sky!"] },
-    { "section_name": "Build", "duration_ms": 7500,
-      "positive_local_styles": ["rising build", "snare roll", "anticipation"], "negative_local_styles": [],
-      "lines": ["Ready, ready, look up high..."] },
-    { "section_name": "Cue - ball rain", "duration_ms": 2500,
-      "positive_local_styles": ["big excited shout", "drum fill"], "negative_local_styles": [],
-      "lines": ["It's raining balls!"] },
-    { "section_name": "Final chorus", "duration_ms": 10000,
-      "positive_local_styles": ["full energy", "kids choir", "handclaps", "key change up", "celebration"], "negative_local_styles": [],
-      "lines": ["Keep it up! Keep it up!", "Tap, tap, tap them all!", "Keep it up! Keep it up!", "Bop every ball!"] },
-    { "section_name": "Ending", "duration_ms": 5000,
-      "positive_local_styles": ["big final chord", "cheering", "kids shout"], "negative_local_styles": ["fade out"],
-      "lines": ["Hooray! We kept it up!"] }
-  ]
+ "positive_global_styles": [
+  "happy kids pop-rock",
+  "bright strummed electric and acoustic guitars",
+  "live drums",
+  "bouncy funky bass line",
+  "light horn stabs",
+  "tambourine",
+  "120 bpm",
+  "major key",
+  "one solo female lead singer",
+  "warm, smiling, clear diction",
+  "simple melody within one octave, middle range",
+  "danceable"
+ ],
+ "negative_global_styles": [
+  "choir",
+  "backing vocals",
+  "kids voices",
+  "harmonies",
+  "autotune",
+  "rap",
+  "dark",
+  "aggressive",
+  "distorted"
+ ],
+ "sections": [
+  {
+   "section_name": "Hook",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "short count-in on drums"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Keep it up, keep it up, tap the ball!",
+    "Keep it up, keep it up, don't let it fall!",
+    "Up, up, up to the sky,",
+    "Keep it up! High, high, high!"
+   ]
+  },
+  {
+   "section_name": "Tap",
+   "duration_ms": 12000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "bouncy"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Tap, tap, tap it up!",
+    "Tap, tap, tap it up!"
+   ]
+  },
+  {
+   "section_name": "Giant ball",
+   "duration_ms": 12000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "big stomping beat"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Big ball, big ball, bop, bop, BOP!",
+    "Big ball, big ball, don't let it drop!"
+   ]
+  },
+  {
+   "section_name": "Hook again",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "fuller band"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Keep it up, keep it up, tap the ball!",
+    "Keep it up, keep it up, don't let it fall!",
+    "Up, up, up to the sky,",
+    "Keep it up! High, high, high!"
+   ]
+  },
+  {
+   "section_name": "Breezy",
+   "duration_ms": 12000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "swaying groove",
+    "lighter, floaty"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Sway to the left, sway to the right,",
+    "Tap it up, up so high!"
+   ]
+  },
+  {
+   "section_name": "Build",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "rising build",
+    "snare roll",
+    "getting more exciting"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Tap, tap, tap it up!",
+    "Faster, faster, tap it up!"
+   ]
+  },
+  {
+   "section_name": "Final hook and ending",
+   "duration_ms": 12000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "full energy",
+    "big final chord, no fade"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Keep it up, keep it up, tap them all!",
+    "Keep it up, keep it up, don't let them fall!",
+    "Hooray!"
+   ]
+  }
+ ]
 }
