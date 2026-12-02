@@ -17,6 +17,9 @@ import { leaf, AUTUMN } from '../games/leaf-pile.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
+import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
+import { hat } from '../games/keep-it-up.js';
+import { drawOrb } from '../ui/handfeel.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -103,20 +106,22 @@ const ART = {
     }
   },
   'keep-it-up': (c, W, H) => {
-    const s = new Scene(); s.step(1 / 60, { t: 2, p: 0.3, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: false });
-    s.drawBack(c, W, H); s.drawFront(c, W, H);
-    /* a beach ball, high in the sky, with a soft shadow on the grass */
-    const x = W * 0.62, y = H * 0.4, r = H * 0.27, cols = ['#ff5d6c', '#ffb84d', '#ffe36e', '#4cc9a0', '#4da3ff', '#a98bff'];
-    c.fillStyle = 'rgba(58,51,96,.2)'; c.beginPath(); c.ellipse(x, H * 0.93, r * 0.85, r * 0.16, 0, 0, TAU); c.fill();
-    c.save(); c.translate(x, y); c.rotate(0.35);
-    cols.forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * TAU / 6, (i + 1) * TAU / 6); c.closePath(); c.fill(); });
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r * 0.17, 0, TAU); c.fill(); c.restore();
-    c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.42, r * 0.28, r * 0.17, -0.6, 0, TAU); c.fill();
-    /* motion lines under it, and two little sparkles */
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = H * 0.008; c.lineCap = 'round';
-    for (const dx of [-0.5, 0, 0.5]){ c.beginPath(); c.moveTo(x + dx * r, y + r * 1.15); c.lineTo(x + dx * r, y + r * 1.45); c.stroke(); }
-    c.fillStyle = '#fff6c8';
-    for (const [px, py, pr] of [[0.3, 0.2, 0.03], [0.88, 0.22, 0.022]]){
+    /* the sunny beach (sun in its hat, umbrella, sandcastle, sea), a seagull gliding over it, and three beach balls in the air at lively angles, the big one in front;
+       two hands (player colours) have just batted them up */
+    beachScene(c, W, H, { warm: 0.4 });
+    const sp = sunPose(W, H, null), R = H * 0.36 * 0.28;
+    hat(c, sp.x, sp.y - R * 0.9, R, 0.06);
+    seagull(c, W * 0.3, H * 0.2, H * 0.26, 0.55, 1);
+    const ball = (x, y, r, spin, rot) => { ballShadow(c, x, H * 0.8, r, 0.8); bakedBall(c, x, y, r, spin, rot); };
+    ball(W * 0.15, H * 0.4, H * 0.1, 1.1, -0.5);
+    ball(W * 0.88, H * 0.36, H * 0.115, 2.4, 0.6);
+    ball(W * 0.52, H * 0.4, H * 0.24, 0.6, 0.3);
+    /* the orbs, a hand each, under the balls they just hit */
+    for (const [i, x, y, vx, vy] of [[0, 0.3, 0.64, 0.5, -1.2], [3, 0.76, 0.6, -0.4, -1.1]])
+      drawOrb(c, W, H, { x, y, vx, vy, speed: Math.hypot(vx, vy), t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
+    /* a few sparkles */
+    c.fillStyle = color('sky.sunGlow');
+    for (const [px, py, pr] of [[0.1, 0.1, 0.03], [0.7, 0.16, 0.022], [0.38, 0.68, 0.02]]){
       c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? pr * 0.35 : pr; c.lineTo(W * px + Math.cos(a) * q * H, H * py + Math.sin(a) * q * H); } c.closePath(); c.fill();
     }
   },
@@ -256,10 +261,10 @@ export const TITLES = {
 };
 const ORDER = ['tilt', 'stack', 'ribbon', 'deep', 'pop'];
 /* each built-in game's style; any other by its id (always the same one) */
-const STYLE = { 'animal-gym': 'ribbon', 'keep-it-up': 'pop', 'ptero-flight': 'deep', 'pop-party': 'tilt', 'sky-painter': 'deep', 'leaf-pile': 'stack', 'sleepy-bear': 'ribbon', 'rocket-race': 'deep', 'stack-it-high': 'pop', 'last-known-position': 'tilt', 'cubions-long-way-home': 'deep', 'save-the-harvest': 'pop' };
+const STYLE = { 'animal-gym': 'ribbon', 'keep-it-up': 'ribbon', 'ptero-flight': 'deep', 'pop-party': 'tilt', 'sky-painter': 'deep', 'leaf-pile': 'stack', 'sleepy-bear': 'ribbon', 'rocket-race': 'deep', 'stack-it-high': 'pop', 'last-known-position': 'tilt', 'cubions-long-way-home': 'deep', 'save-the-harvest': 'pop' };
 export const styleOf = (id) => STYLE[id] || ORDER[[...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ORDER.length];
 /* the title's colour: the game's own, a little deeper */
-const COLS = { 'animal-gym': '#1f9d63', 'keep-it-up': '#2f86e0', 'ptero-flight': '#d4743a', 'pop-party': '#ff4f93', 'sky-painter': '#3f7fd8', 'leaf-pile': '#e2702a', 'sleepy-bear': '#8a5a3b', 'rocket-race': color('touch.grape', 'shade'), 'stack-it-high': '#18a596', 'last-known-position': '#2fa36b', 'cubions-long-way-home': '#6a5be0', 'save-the-harvest': '#d9532c' };
+const COLS = { 'animal-gym': '#1f9d63', 'keep-it-up': color('thing.teal', 'shade'), 'ptero-flight': '#d4743a', 'pop-party': '#ff4f93', 'sky-painter': '#3f7fd8', 'leaf-pile': '#e2702a', 'sleepy-bear': '#8a5a3b', 'rocket-race': color('touch.grape', 'shade'), 'stack-it-high': '#18a596', 'last-known-position': '#2fa36b', 'cubions-long-way-home': '#6a5be0', 'save-the-harvest': '#d9532c' };
 
 /* ---------- a cover ---------- */
 /* { art, cover }: canvases, w x h. `still` (a canvas of the game playing)

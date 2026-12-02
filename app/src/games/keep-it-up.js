@@ -651,7 +651,7 @@ class KeepItUp {
 }
 
 /* the sun's hat: a straw-pale coral dome and brim with a white band (scenery: no edge), centred on the top of the sun's head; r the sun's radius, `tilt` in radians */
-function hat(c, x, y, r, tilt){
+export function hat(c, x, y, r, tilt){
   const w = Math.ceil(r * 3), h = Math.ceil(r * 1.6);
   const pic = sprite(`kiu|hat|${w}`, w, h, (g) => {
     g.fillStyle = color('beach.umbrella', 'shade'); g.beginPath(); g.ellipse(w / 2, h * 0.7, r * 1.4, r * 0.28, 0, 0, TAU); g.fill();
