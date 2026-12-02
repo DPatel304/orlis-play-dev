@@ -356,3 +356,16 @@ test('the pacing check passes with the short-round profile, and the boosts and c
   assert.ok(LANDED - FLY_AT === LAND_SECS || Math.abs(LANDED - FLY_AT - LAND_SECS) < 1e-9);
   assert.ok(WOBBLE > 0.5 && GRACE > 0.5 && GRACE < 2, 'a wobble is clear of the camera jitter, with time to hear FREEZE! and stop');
 });
+
+test('sky visitors have one source: the baked sky bands draw none, and the game flies each kind once, never two at a time', () => {
+  const src = readFileSync(fileURLToPath(new URL('../src/kit2d/rocket.js', import.meta.url)), 'utf8');
+  const band = (name, next) => { const a = src.indexOf('\n  ' + name + '(c, W, H)'); return src.slice(a, src.indexOf('\n  ' + next + '(c, W, H)', a)); };
+  for (const [name, next] of [['high', 'space'], ['space', 'moon']]){
+    const body = band(name, next);
+    assert.ok(body.length > 100, name + ' band found');
+    assert.doesNotMatch(body, /\b(bird|plane|satellite|ringedPlanet)\(/, name + ' sky has no baked visitors');
+  }
+  for (const kind of ['birds', 'plane', 'satellite', 'planet']) assert.equal(VISITS.filter((x) => x.kind === kind).length, 1, kind + ' flies once');
+  const sorted = [...VISITS].sort((a, b) => a.at - b.at);
+  sorted.forEach((v, i) => { if (i) assert.ok(v.at >= sorted[i - 1].at + sorted[i - 1].len, 'visitors do not overlap'); });
+});

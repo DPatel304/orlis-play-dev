@@ -38,7 +38,7 @@ import { hudZones } from './hud.js';
 import { createFx, createFlyUps } from '../ui/juice.js';
 import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './sky-covers.js';
 import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './sky-pictures.js';
-import { toughPatch, chunkBurst, drawChunks, whatIsIt, gallery, doubleGlow } from '../kit2d/sky-painter-fx.js';
+import { toughPatch, chunkBurst, drawChunks, whatIsIt, gallery, galleryMetrics, doubleGlow } from '../kit2d/sky-painter-fx.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */
 export { whale, hotAir, butterfly };
@@ -698,10 +698,20 @@ class SkyPainter {
     if (!ids.length) return;
     this.thumbs = this.thumbs || {};
     const rows = ids.length > 5 ? [ids.slice(0, Math.ceil(ids.length / 2)), ids.slice(Math.ceil(ids.length / 2))] : [ids];
+    const lay = this._galleryLayout(W, H, rows);
     rows.forEach((row, r) => {
-      const n = row.length, per = rows.length > 1 ? 0.15 : 0.19, rowW = Math.min(W * 0.93, W * (per * n + 0.015 * (n - 1))), cy = rows.length > 1 ? H * (r ? 0.72 : 0.38) : H * 0.52;
-      gallery(c, W / 2, cy, rowW, row.map((id) => ({ paint: (g, x, y, w, h) => this._thumb(g, id, x, y, w, h, W, H) })), { t: this.fin.t - this.fin.galleryAt });
+      gallery(c, W / 2, lay[r].cy, lay[r].rowW, row.map((id) => ({ paint: (g, x, y, w, h) => this._thumb(g, id, x, y, w, h, W, H) })), { t: this.fin.t - this.fin.galleryAt });
     });
+  }
+  /* where each row hangs: each row's string above its own frames and below the row above (see galleryMetrics); shrunk to fit the height */
+  _galleryLayout(W, H, rows){
+    const per = rows.length > 1 ? 0.15 : 0.19;
+    let rw = rows.map((row) => Math.min(W * 0.93, W * (per * row.length + 0.015 * (row.length - 1))));
+    const span = (w) => { const m = rows.map((row, r) => galleryMetrics(w[r], row.length)); return m[0].up + (rows.length - 1) * m[0].step + m[0].down; };
+    const k = Math.min(1, H * 0.94 / span(rw));
+    rw = rw.map((w) => w * k);
+    const m0 = galleryMetrics(rw[0], rows[0].length), top = (H - span(rw)) / 2 + m0.up;
+    return rows.map((row, r) => ({ rowW: rw[r], cy: top + r * m0.step }));
   }
   _thumb(g, id, x, y, w, h, W, H){
     const key = id + '|' + Math.round(w) + 'x' + Math.round(h);

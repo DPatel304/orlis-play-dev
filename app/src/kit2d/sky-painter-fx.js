@@ -218,8 +218,14 @@ export function whatIsIt(c, x, y, w, h, tx, ty, { text = 'What is it?', pop = 1,
 
 /* A row of framed pictures hung on a string: items [{ paint(c, x, y, w, h) }] (paint the picture inside the clip of its frame: x, y, w, h the opening);
    the whole row is `rowW` pixels wide, centred on (cx, cy). Gently tilted, each with a little gold star under it. */
+/* the box of one row, as offsets from its centre line cy: the string's highest point (its nails) and the lowest of the frames (with tilt, hang and the star).
+   Two rows are laid out so the lower row's `up` stays below the upper row's `down` (the string never crosses another row's frames). */
+export function galleryMetrics(rowW, n){
+  const gap = rowW * 0.025, fw = (rowW - gap * (n - 1)) / n, fh = fw * 1.12;
+  return { gap, fw, fh, up: fh * 0.8, down: fh * 0.58, step: fh * 1.45 };
+}
 export function gallery(c, cx, cy, rowW, items, { t = 0 } = {}){
-  const n = items.length, gap = rowW * 0.025, fw = (rowW - gap * (n - 1)) / n, fh = fw * 1.12, bw = fw * 0.075;
+  const n = items.length, { gap, fw, fh } = galleryMetrics(rowW, n), bw = fw * 0.075;
   const left = cx - rowW / 2;
   /* the string, hung from two nails */
   c.save(); c.strokeStyle = alpha('earth.bark', 0.7); c.lineWidth = Math.max(3, fw * 0.012); c.lineCap = 'round';
