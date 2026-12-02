@@ -29,22 +29,19 @@
  ],
  "sections": [
   {
-   "section_name": "Countdown",
-   "duration_ms": 5000,
+   "section_name": "Lift-off",
+   "duration_ms": 3000,
    "positive_local_styles": [
-    "solo lead vocal only",
-    "sung countdown",
-    "rising synth whoosh",
-    "drums build"
+    "instrumental",
+    "huge opening hit",
+    "rocket launch whoosh",
+    "drums kick in"
    ],
    "negative_local_styles": [
-    "choir",
-    "backing vocals"
+    "vocals",
+    "choir"
    ],
-   "lines": [
-    "Three, two, one...",
-    "Blast off!"
-   ]
+   "lines": []
   },
   {
    "section_name": "Arms",
@@ -52,7 +49,6 @@
    "positive_local_styles": [
     "solo lead vocal only",
     "catchy",
-    "ends with one short shouted word",
     "energetic"
    ],
    "negative_local_styles": [
@@ -62,8 +58,7 @@
    "lines": [
     "Wave your arms up in the air,",
     "Wave them here and wave them there!",
-    "Zoom, zoom, to the moon!",
-    "Freeze!"
+    "Zoom, zoom, to the moon!"
    ]
   },
   {
@@ -72,7 +67,6 @@
    "positive_local_styles": [
     "solo lead vocal only",
     "catchy",
-    "ends with one short shouted word",
     "more energy",
     "galloping rhythm"
    ],
@@ -83,8 +77,7 @@
    "lines": [
     "Run, run, run on the spot,",
     "Faster, faster, run a lot!",
-    "Zoom, zoom, to the moon!",
-    "Freeze!"
+    "Zoom, zoom, to the moon!"
    ]
   },
   {
@@ -93,7 +86,6 @@
    "positive_local_styles": [
     "solo lead vocal only",
     "catchy",
-    "ends with one short shouted word",
     "even more energy",
     "big punchy hit on every jump"
    ],
@@ -104,8 +96,7 @@
    "lines": [
     "Jump up high and touch a star,",
     "Jump, jump, see how high you are!",
-    "Zoom, zoom, to the moon!",
-    "Freeze!"
+    "Zoom, zoom, to the moon!"
    ]
   },
   {
@@ -114,7 +105,6 @@
    "positive_local_styles": [
     "solo lead vocal only",
     "catchy",
-    "ends with one short shouted word",
     "the biggest, most exciting part",
     "building to a peak"
    ],
@@ -125,8 +115,7 @@
    "lines": [
     "Wiggle your body, wiggle your toes,",
     "Wiggle, wiggle, off it goes!",
-    "Zoom, zoom, to the moon!",
-    "Freeze!"
+    "Zoom, zoom, to the moon!"
    ]
   },
   {
@@ -148,5 +137,5 @@
    ]
   }
  ],
- "note": "Generated as one 74 s song; the four 4 s freezes are added afterwards, cut in right after each sung 'Freeze!' (owner, 2026-12-02)."
+ "note": "Generated as one 72 s song with no countdown and no Freeze!; Cubo's recorded countdown (10 to 1, Blast off) comes before it and his FREEZE! with the music cut is added at the end of each spurt (owner, 2026-12-02)."
 }
