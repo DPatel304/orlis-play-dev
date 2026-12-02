@@ -104,7 +104,7 @@ export function looks(g){
 }
 
 /* Games kept off the home screen for now (still there, just not shown). */
-export const HIDDEN = new Set(['last-known-position', 'castle-defense', 'peekaboo', 'sleepy-bear']);   /* (peekaboo: not in the beta, decision 0072; sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
+export const HIDDEN = new Set(['last-known-position', 'castle-defense', 'peekaboo', 'sleepy-bear', 'stack-it-high', 'animal-gym']);   /* (peekaboo: not in the beta, decision 0072; sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
 /* What's been played lately, newest first (Jump back in). */
 const RECENT = 'orlis.recent';
 export const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r : []; } catch { return []; } };
