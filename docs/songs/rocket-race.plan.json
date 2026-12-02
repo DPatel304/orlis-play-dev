@@ -1,0 +1,227 @@
+{
+ "positive_global_styles": [
+  "happy kids pop-rock",
+  "bright strummed electric and acoustic guitars",
+  "live drums",
+  "bouncy funky bass line",
+  "light horn stabs",
+  "tambourine",
+  "120 bpm",
+  "major key",
+  "one solo female lead singer",
+  "warm, smiling, clear diction",
+  "simple melody within one octave, middle range",
+  "danceable"
+ ],
+ "negative_global_styles": [
+  "choir",
+  "backing vocals",
+  "kids voices",
+  "harmonies",
+  "autotune",
+  "rap",
+  "dark",
+  "aggressive",
+  "distorted"
+ ],
+ "sections": [
+  {
+   "section_name": "Countdown",
+   "duration_ms": 5000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "sung countdown",
+    "rising synth whoosh",
+    "drums build"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Three, two, one...",
+    "Blast off!"
+   ]
+  },
+  {
+   "section_name": "Arms",
+   "duration_ms": 15000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "driving beat",
+    "energetic"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Rocket race, rocket race, up to the moon!",
+    "Wave your arms, wave your arms, zoom, zoom, zoom!",
+    "Wave them high, wave them low,",
+    "Wave your arms and go, go, go!"
+   ]
+  },
+  {
+   "section_name": "Freeze 1",
+   "duration_ms": 4000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "the band stops dead on the downbeat",
+    "near silence",
+    "only a soft ticking hi-hat",
+    "one short sung word"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "drums",
+    "guitars"
+   ],
+   "lines": [
+    "Freeze!"
+   ]
+  },
+  {
+   "section_name": "Legs",
+   "duration_ms": 15000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "driving beat",
+    "more energy",
+    "galloping rhythm"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Rocket race, rocket race, up to the moon!",
+    "Run, run, run on the spot, zoom, zoom, zoom!",
+    "Run, run, faster now,",
+    "Run, run, wow, wow, wow!"
+   ]
+  },
+  {
+   "section_name": "Freeze 2",
+   "duration_ms": 4000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "the band stops dead on the downbeat",
+    "near silence",
+    "only a soft ticking hi-hat",
+    "one short sung word"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "drums",
+    "guitars"
+   ],
+   "lines": [
+    "Freeze!"
+   ]
+  },
+  {
+   "section_name": "Jumps",
+   "duration_ms": 15000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "bouncy",
+    "big punchy beat on every jump",
+    "even more energy"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Rocket race, rocket race, up to the moon!",
+    "Jump, jump, jump to the stars, zoom, zoom, zoom!",
+    "Jump up high, jump up high,",
+    "Jump, jump, jump up to the sky!"
+   ]
+  },
+  {
+   "section_name": "Freeze 3",
+   "duration_ms": 4000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "the band stops dead on the downbeat",
+    "near silence",
+    "only a soft ticking hi-hat",
+    "one short sung word"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "drums",
+    "guitars"
+   ],
+   "lines": [
+    "Freeze!"
+   ]
+  },
+  {
+   "section_name": "Whole body",
+   "duration_ms": 15000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "the biggest, most exciting part",
+    "full band",
+    "building to a peak"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Rocket race, rocket race, up to the moon!",
+    "Wiggle it all, wiggle it all, zoom, zoom, zoom!",
+    "Wiggle your head, wiggle your toes,",
+    "Wiggle, wiggle, off it goes!"
+   ]
+  },
+  {
+   "section_name": "Last freeze",
+   "duration_ms": 4000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "the band stops dead on the downbeat",
+    "a snare drumroll building",
+    "one short sung word"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "guitars"
+   ],
+   "lines": [
+    "Freeze..."
+   ]
+  },
+  {
+   "section_name": "Finale",
+   "duration_ms": 9000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "triumphant",
+    "full band",
+    "big celebratory ending",
+    "one final big hit, then ring out"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "We made it to the moon! Hooray!",
+    "Rocket race, rocket race, we flew away!"
+   ]
+  }
+ ]
+}
