@@ -586,6 +586,7 @@ class PopParty {
       const a = this._anchor(g.who, W, H);
       g.ax += (a.x - g.ax) * Math.min(1, dt * 5); g.ay += (a.y - g.ay) * Math.min(1, dt * 5);
       g.lift = lift;
+      g.bodyBase = FIG.base - lift;   /* the child's feet: the whole child rises with the bunch */
       g.items.forEach((b, k) => {
         if (o.t >= b.arrive && !b.arrived){ b.arrived = true; sfx.gather(k); }
         const u = Math.max(0, Math.min(1, (o.t - b.arrive) / 0.9)), e = 1 - Math.pow(1 - u, 3);
@@ -643,13 +644,16 @@ class PopParty {
     /* Each child stands in the meadow as their avatar, holding the strings
        - so the bunch isn't floating on its own. */
     for (const g of this.out.groups){
-      const h = H * FIG.h, x = g.ax * W, base = H * FIG.base;
+      /* The whole child is lifted with the bunch (the hand is at the knot, the body hangs below it), swaying a little. */
+      const h = H * FIG.h, sway = g.lift ? Math.sin(this.out.t * 1.7 + g.who * 1.3) * 0.006 * Math.min(1, g.lift * 6) : 0;
+      const x = (g.ax + sway) * W, base = (g.bodyBase ?? FIG.base) * H;
       c.save(); c.globalAlpha = 1; c.fillStyle = color('shade.ink');
       try { body(c, x, base, h, crew.lookOf(g.who), this.out.t + g.who, 'stand'); } catch (e){ /* never break the ending over a drawing */ }
       c.restore();
     }
     for (const g of this.out.groups){
-      const ax = g.ax * W, ay = (g.ay - g.lift) * H;
+      const sway = g.lift ? Math.sin(this.out.t * 1.7 + g.who * 1.3) * 0.006 * Math.min(1, g.lift * 6) : 0;
+      const ax = (g.ax + sway) * W, ay = (g.ay - g.lift) * H;
       c.strokeStyle = alpha('shade.shadow', 0.5); c.lineWidth = Math.max(1, H * 0.0016);
       c.beginPath();
       for (const b of g.items){
