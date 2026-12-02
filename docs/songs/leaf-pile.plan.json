@@ -1,0 +1,6 @@
+{
+ "note": "Leaf Pile's music (owner, 2026-12-02): its own sound (0084), a cozy autumn instrumental, no lyrics; it does not follow the gameplay. Made from a prompt, force_instrumental, 90 s; the owner picked sample 4's style and then full draft 2. Master: audio/leaf-pile.mp3.",
+ "prompt": "Cozy warm autumn afternoon instrumental, gentle bouncy piano, acoustic guitar strums, soft brushed drums, light whistling, cheerful and calm, 96 bpm, major key, a gentle warm ending",
+ "music_length_ms": 90000,
+ "force_instrumental": true
+}
