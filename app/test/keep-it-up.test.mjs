@@ -365,7 +365,7 @@ test('one team count with cheers at 10, 25 and 50; each player\'s pill counts th
   }
   assert.equal(g.streak, 60);
   assert.equal(g.score[0] + g.score[1], 60); assert.equal(g.score[0], 30);
-  assert.equal(g.hud().goal, 60 / 75);
+  assert.equal(g.hud().goal, undefined, 'no goal bar at the top (owner removed it, 2026-12-02)');
   const before = g.score.slice();
   const b = ball(g); put(b, { x: 0.5, y: GROUND - b.r - 0.01, vy: 0.8 }); g.step(DT, W, H);
   assert.deepEqual(g.score, before, 'a ball landing takes nothing away');

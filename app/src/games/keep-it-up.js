@@ -260,7 +260,7 @@ class KeepItUp {
       /* the walls: the edges of the part of the picture the players are in */
       if (b.x < lo){ b.x = Math.max(b.x, lo - 0.03); b.vx = Math.abs(b.vx) * 0.7; b.x += (lo - b.x) * Math.min(1, dt * 6); }
       if (b.x > hi){ b.x = Math.min(b.x, hi + 0.03); b.vx = -Math.abs(b.vx) * 0.7; b.x -= (b.x - hi) * Math.min(1, dt * 6); }
-      /* the ball never goes up behind the clock, the goal bar, the words or the scores: there its ceiling is just under them (a ball coming in from above is let in) */
+      /* the ball never goes up behind the clock, the words or the scores: there its ceiling is just under them (a ball coming in from above is let in) */
       const ceil = this._ceil(b, W, H);
       if (b.arrive > 0){ if (b.y >= ceil) b.arrive = 0; }
       else if (b.y < ceil){ b.y = ceil; b.vy = Math.abs(b.vy) * 0.3; }
@@ -590,7 +590,7 @@ class KeepItUp {
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'reach' : null; }
   /* the count, "in a row", is the shell's badge in every stage, the ball rain too: one clear place, bottom right, drawn over the picture so no ball ever covers it */
-  hud(){ return { score: this.score, showLives: false, goal: this.streak / this._next(), words: this.say, badge: { icon: 'volleyball', value: this.streak } }; }
+  hud(){ return { score: this.score, showLives: false, words: this.say, badge: { icon: 'volleyball', value: this.streak } }; }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){
