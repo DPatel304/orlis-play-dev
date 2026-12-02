@@ -502,6 +502,47 @@ test('the round ends with everyone gathering a bouquet and floating away togethe
   assert.equal(a.lift, b.lift, 'and together - nobody wins');
 });
 
+test('at lift-off the whole child rises with the bunch, not only the hand (1 to 4 players)', () => {
+  for (const n of [1, 2, 3, 4]){
+    pose.mouse.active = false;
+    for (let i = 0; i < n; i++){ const p = pose.players[i]; p.present = true; p.lm = null;
+      p.hands.left = { x: 0.2 + i * 0.2, y: 0.6, vx: 0, vy: 0, speed: 0 }; p.hands.right = { x: 0.3 + i * 0.2, y: 0.5, vx: 0, vy: 0, speed: 0 }; }
+    const inst = popParty.create(n);
+    inst.events = [];
+    for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) inst._hit(parked(inst, 0.5, 0.5), i, 1920, 1080);
+    /* Draws the ending and returns where each child's feet were put: the ground shadow each body starts with (centred on its base), in player order. */
+    const feet = () => {
+      const ys = [];
+      const c = new Proxy({}, { get(t, k){
+        if (k in t) return t[k];
+        if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop(){} });
+        if (k === 'measureText') return () => ({ width: 0 });
+        if (k === 'ellipse') return (x, y, rx, ry) => { if (Math.abs(ry / rx - 0.04 / 0.3) < 1e-6 && rx > 20) ys.push(y); };
+        return () => {};
+      }, set(t, k, v){ t[k] = v; return true; } });
+      inst._drawBouquets(c, 1920, 1080);
+      return ys.slice(0, n);
+    };
+    let before = null, mid = null, n2 = 0;
+    while (!inst.outro(1 / 60, 1920, 1080)){
+      n2++;
+      if (n2 === Math.round(60 * BOUQUET.liftAt)) before = feet();
+      if (n2 === Math.round(60 * (BOUQUET.liftAt + 1.5))) mid = feet();
+      if (n2 > 60 * 20) throw new Error('the ending never finished');
+    }
+    const groups = inst.out.groups;
+    assert.equal(groups.length, n);
+    for (const g of groups){
+      assert.ok(g.lift > 1, 'it floated off the top');
+      assert.ok(g.bodyBase < 0, `player ${g.who + 1}: the feet are at ${g.bodyBase.toFixed(2)}, still on screen or the ground`);
+      assert.ok(g.ay - g.lift < 0, 'and the hand with them');
+    }
+    assert.equal(before.length, n, 'a body was drawn for every player');
+    before.forEach((y, i) => assert.ok(mid[i] < y - 100, `player ${i + 1} of ${n}: the body should have risen with the bunch (${y} to ${mid[i]})`));
+    feet().forEach((y, i) => assert.ok(y < 0, `player ${i + 1} of ${n}: the body is left at y=${y}`));
+  }
+});
+
 test('in a game for two with one child there, only they get a bouquet', () => {
   onePlayer();
   const inst = popParty.create(2);
