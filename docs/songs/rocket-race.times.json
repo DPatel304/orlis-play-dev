@@ -1,0 +1,18 @@
+{
+ "note": "Rocket Race's song as assembled by rocket-race-assemble.py. Times in seconds of the shipped file. songCuts are in the generated song's own time (where each spurt ends, in a gap between sung lines).",
+ "blastOff": 10.0,
+ "freezeSecs": 4.0,
+ "songCuts": [18.0, 33.0, 48.0, 63.0],
+ "stages": [
+  { "name": "countdown", "from": 0.0, "to": 10.0 },
+  { "name": "arms", "from": 10.0, "to": 28.0 },
+  { "name": "freeze", "from": 28.0, "to": 32.0 },
+  { "name": "legs", "from": 32.0, "to": 47.0 },
+  { "name": "freeze", "from": 47.0, "to": 51.0 },
+  { "name": "jumps", "from": 51.0, "to": 66.0 },
+  { "name": "freeze", "from": 66.0, "to": 70.0 },
+  { "name": "body", "from": 70.0, "to": 85.0 },
+  { "name": "freeze", "from": 85.0, "to": 89.0 },
+  { "name": "finale", "from": 89.0, "to": 98.1 }
+ ]
+}
