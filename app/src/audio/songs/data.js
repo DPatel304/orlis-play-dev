@@ -86,5 +86,95 @@ export const SONG_DATA = {
     "secs": 12
    }
   ]
+ },
+ "rocket-race": {
+  "secs": 98.1,
+  "bpm": 139.998,
+  "firstBeat": 9.848,
+  "lastHit": 94.85,
+  "sections": [
+   {
+    "name": "countdown",
+    "t0": 0,
+    "secs": 10
+   },
+   {
+    "name": "arms",
+    "t0": 10,
+    "secs": 18
+   },
+   {
+    "name": "freeze",
+    "t0": 28,
+    "secs": 4
+   },
+   {
+    "name": "legs",
+    "t0": 32,
+    "secs": 15
+   },
+   {
+    "name": "freeze",
+    "t0": 47,
+    "secs": 4
+   },
+   {
+    "name": "jumps",
+    "t0": 51,
+    "secs": 15
+   },
+   {
+    "name": "freeze",
+    "t0": 66,
+    "secs": 4
+   },
+   {
+    "name": "body",
+    "t0": 70,
+    "secs": 15
+   },
+   {
+    "name": "freeze",
+    "t0": 85,
+    "secs": 4
+   },
+   {
+    "name": "finale",
+    "t0": 89,
+    "secs": 9.1
+   }
+  ],
+  "grids": [
+   {
+    "stage": "arms",
+    "t0": 10,
+    "t1": 28,
+    "firstBeat": 9.848
+   },
+   {
+    "stage": "legs",
+    "t0": 32,
+    "t1": 47,
+    "firstBeat": 13.848
+   },
+   {
+    "stage": "jumps",
+    "t0": 51,
+    "t1": 66,
+    "firstBeat": 17.848
+   },
+   {
+    "stage": "body",
+    "t0": 70,
+    "t1": 85,
+    "firstBeat": 21.848
+   },
+   {
+    "stage": "finale",
+    "t0": 89,
+    "t1": 98.1,
+    "firstBeat": 25.848
+   }
+  ]
  }
 };

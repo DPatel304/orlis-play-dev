@@ -13,6 +13,8 @@
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
      badge   (14,9,5,1)   one badge, as wide as its contents                    hud().badge   { icon, value, bump }
    Also: hud().score (per player; the shell draws the pills), scoreStyle ('face' | 'big' | 'faces'), hideScore, hideClock, words { icon, text, t, until }.
+   scoreText (optional, per player): the words to print on a pill instead of the number (Rocket Race: miles with commas, 238,900); score stays the number, and a pill with
+   text does not bounce when it changes (an odometer that counts all the time would bounce all the time). A pill that is too wide for its place sets its number smaller.
    Six piece types only: score pill, chip, bar, meter, badge, portrait-with-notice. Icons are painted library icons (assets/icons.js) named by id.
    Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors never dim. */
 import { slot, block, gridOf, SLOTS } from './grid.js';
@@ -189,11 +191,15 @@ function face(c, cx, cy, s, colour, look, present = true){
 /* A player's score: a paper pill with their face (their colour as a ring) and the number. style: 'face' (face and number), 'big' (a big face with a
    small number on it, so four fit in one row) or 'faces' (the face only: who is playing and whether the camera sees them).
    bump: 1 right as the number goes up, easing to 0. mark: { look } (their character). Returns the pill's width. */
-export function scorePill(c, x, y, h, color, n, bump = 0, mark = null, { style = 'face', present = true, bw = null } = {}){
+export function scorePill(c, x, y, h, color, n, bump = 0, mark = null, { style = 'face', present = true, bw = null, maxW = null } = {}){
   const bwid = bw || Math.max(2, h * 0.06), look = mark && mark.look ? mark.look : null;
-  const font = `700 ${Math.round(h * 0.6)}px ${FONT}`, s = h * 0.62;
-  c.save(); c.font = font;
-  const tw = style === 'face' ? c.measureText(String(n)).width : 0;
+  let size = Math.round(h * 0.6);
+  const s = h * 0.62;
+  c.save(); c.font = `700 ${size}px ${FONT}`;
+  let tw = style === 'face' ? c.measureText(String(n)).width : 0;
+  /* maxW: the room the layout gave this pill. A number that would make the pill wider than that (miles in Rocket Race: 238,900) is set smaller so it fits, to no less than 55% (the pill never grows into its neighbour) */
+  if (style === 'face' && maxW && h * 1.35 + tw + h * 0.45 > maxW){ const k = Math.max(0.55, (maxW - h * 1.8) / tw); size = Math.round(size * k); c.font = `700 ${size}px ${FONT}`; tw = c.measureText(String(n)).width; }
+  const font = `700 ${size}px ${FONT}`;
   const w = style === 'face' ? Math.max(h * 2.4, h * 1.35 + tw + h * 0.45) : h * 1.08;
   scaled(c, x, y, w, h, bump);
   if (style === 'face'){
@@ -325,7 +331,7 @@ export function layoutDocks(W, H, spec, env = {}){
   if (showScores && ids.length){
     const per = style === 'big' || style === 'faces' ? 4 : 2, cw = style === 'face' ? 3 : 1.5;
     ids.forEach((id, k) => { const row = Math.floor(k / per); scoreRows = Math.max(scoreRows, row + 1);
-      out.push({ key: 'p' + id, kind: 'score', player: id, value: (s.score || [])[id], style, rect: at(W, H, 'corner', (k % per) * cw, row, cw, 1) }); });
+      out.push({ key: 'p' + id, kind: 'score', player: id, value: (s.score || [])[id], text: (s.scoreText || [])[id], style, rect: at(W, H, 'corner', (k % per) * cw, row, cw, 1) }); });
     if (style !== 'face') scoreRows = 1;
   }
   /* a Dodge game's health bars, where the score pills would be: a row each for one or two players (a long bar), two to a row for three or four */
@@ -375,11 +381,11 @@ export function drawShellHud(c, W, H, spec, env = {}){
   for (const p of pieces){
     if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0); continue; }
     if (p.kind === 'words'){ sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
-    const sig = p.kind === 'score' ? p.value : p.kind === 'health' ? Math.round((p.fill || 0) * 50) + ':' + (p.out ? 1 : 0) : p.kind === 'bar' || p.kind === 'meter' || p.kind === 'goal' ? Math.round((p.fill || 0) * 50) : p.kind === 'chip' || p.kind === 'badge' ? p.value : p.kind === 'portrait' || p.kind === 'notice' ? (p.notice || p.text || '') : '';
-    const st = pieceState(p.key, sig, now, typeof p.value === 'number' ? p.value : null), bump = p.bump != null ? Math.max(p.bump, st.bump) : st.bump, r = p.rect;
+    const sig = p.kind === 'score' ? (p.text != null ? p.text : p.value) : p.kind === 'health' ? Math.round((p.fill || 0) * 50) + ':' + (p.out ? 1 : 0) : p.kind === 'bar' || p.kind === 'meter' || p.kind === 'goal' ? Math.round((p.fill || 0) * 50) : p.kind === 'chip' || p.kind === 'badge' ? p.value : p.kind === 'portrait' || p.kind === 'notice' ? (p.notice || p.text || '') : '';
+    const st = pieceState(p.key, sig, now, typeof p.value === 'number' && p.text == null ? p.value : null), bump = p.bump != null ? Math.max(p.bump, st.bump) : st.bump, r = p.rect;
     c.save(); c.globalAlpha *= p.kind === 'portrait' || p.kind === 'notice' || p.kind === 'health' ? 1 : st.alpha;   /* (the health bars never dim: they are what the game is about) */
     switch (p.kind){
-      case 'score': scorePill(c, r.x, r.y, r.h, env.colors ? env.colors[p.player] : pal('fav.sky'), p.value == null ? 0 : p.value, bump, { look: env.lookOf ? env.lookOf(p.player) : null }, { style: p.style, present: env.present ? env.present(p.player) : true }); break;
+      case 'score': scorePill(c, r.x, r.y, r.h, env.colors ? env.colors[p.player] : pal('fav.sky'), p.text != null ? p.text : p.value == null ? 0 : p.value, bump, { look: env.lookOf ? env.lookOf(p.player) : null }, { style: p.style, present: env.present ? env.present(p.player) : true, maxW: r.w }); break;
       case 'health': healthPill(c, r.x, r.y, r.h, r.w, env.colors ? env.colors[p.player] : pal('fav.sky'), p, { look: env.lookOf ? env.lookOf(p.player) : null }, { present: env.present ? env.present(p.player) : true }); break;
       case 'face': scorePill(c, r.x, r.y, r.h, env.colors ? env.colors[p.player] : pal('fav.sky'), 0, 0, { look: env.lookOf ? env.lookOf(p.player) : null }, { style: 'faces', present: env.present ? env.present(p.player) : true }); break;
       case 'chip': chip(c, r.x, r.y, r.h, { icon: p.icon, value: p.value, bump, w: r.w }); break;

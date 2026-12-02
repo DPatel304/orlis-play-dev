@@ -6,13 +6,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SONGS, songFor, hasSong, createSongPlayer, DRIFT } from '../src/audio/songs.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
-import { sectionsOf } from '../tools/build-song.mjs';
+import { sectionsOf, sectionsOfTimes, songStages, gridsOf } from '../tools/build-song.mjs';
 import popParty, { SCHEDULE, ZONES, ROUND, FINALE } from '../src/games/pop-party.js';
 import { GAMES, LABS } from '../src/games/index.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const plan = (id) => JSON.parse(readFileSync(here(`../../docs/songs/${id}.plan.json`), 'utf8'));
+/* a song with its own stage times (Rocket Race: the file has a countdown and freezes the plan does not know about): docs/songs/<id>.times.json */
+const times = (id) => { try { return JSON.parse(readFileSync(here(`../../docs/songs/${id}.times.json`), 'utf8')); } catch (e) { return null; } };
 
 /* An Ogg Opus file: the channels from its OpusHead, the length from the last page's granule position (48 kHz samples) less the pre-skip. */
 function opus(file){
@@ -37,10 +39,10 @@ function mp3Kbps(file){
 test('the registry: every song has its sections from the plan, the plan\'s length, and a file of that length', () => {
   assert.ok(songFor('pop-party'));
   for (const [id, s] of Object.entries(SONGS)){
-    const p = plan(id), sections = sectionsOf(p);
-    assert.deepEqual(s.sections, sections, `${id}: sections come from docs/songs/${id}.plan.json (rerun tools/build-song.mjs)`);
+    const p = plan(id), tm = times(id), sections = tm ? sectionsOfTimes(tm) : sectionsOf(p);
+    assert.deepEqual(s.sections, sections, `${id}: sections come from docs/songs/${id}.${tm ? 'times' : 'plan'}.json (rerun tools/build-song.mjs)`);
     assert.deepEqual(SONG_DATA[id].sections, sections);
-    assert.equal(s.secs, p.sections.reduce((a, x) => a + x.duration_ms, 0) / 1000);
+    assert.equal(s.secs, tm ? tm.stages.at(-1).to : p.sections.reduce((a, x) => a + x.duration_ms, 0) / 1000);
     /* the standard for every game's song: Opus (96 kbps, stereo) in an .ogg, about 1.2 MB per 90 s */
     const f = opus(here(`../src/audio/songs/${id}.ogg`));
     assert.ok(Math.abs(f.secs - s.secs) <= 0.2, `${id}.ogg is ${f.secs.toFixed(2)} s, declared ${s.secs} s`);
@@ -53,6 +55,28 @@ test('the registry: every song has its sections from the plan, the plan\'s lengt
   /* the master stays in docs, at its own (higher) quality, and is not what the app carries */
   assert.ok(readdirSync(here('../../docs/songs/audio')).includes('pop-party.mp3'));
   assert.equal(mp3Kbps(here('../../docs/songs/audio/pop-party.mp3')), 192);
+});
+
+test('a song with its own stage times: Rocket Race\'s sections are the stages of its times file, and each song stage has the beat grid of the inner song carried over', () => {
+  const tm = times('rocket-race'), d = SONG_DATA['rocket-race'];
+  assert.ok(tm, 'there is a times file');
+  assert.deepEqual(d.sections.map(s => [s.name, s.t0]), tm.stages.map(s => [s.name, s.from]));
+  assert.equal(d.secs, 98.1);
+  /* the song's own times are the cuts: a stage's start in the file less its start in the inner song is the countdown plus the freezes passed */
+  const st = songStages(tm);
+  assert.deepEqual(st.map(s => [s.stage, s.offset]), [['arms', 10], ['legs', 14], ['jumps', 18], ['body', 22], ['finale', 26]]);
+  assert.deepEqual(st.map(s => s.inner0), [0, ...tm.songCuts]);
+  /* the stage lengths in the file are the inner song's lengths (the freezes are the only addition) */
+  st.slice(1, -1).forEach((s, k) => assert.ok(Math.abs((s.t1 - s.t0) - (tm.songCuts[k + 1] - tm.songCuts[k])) < 1e-6, `${s.stage} is as long in the file as in the song`));
+  /* data.js has a grid per song stage, each a beat of the inner song's grid shifted by the stage's offset */
+  assert.deepEqual(d.grids, gridsOf(tm, d.grids[0].firstBeat - 10));
+  assert.equal(d.grids.length, 5);
+  assert.ok(Math.abs(d.bpm - 140) < 0.5, 'the inner song is 140 bpm');
+  assert.equal(d.firstBeat, d.grids[0].firstBeat);
+  /* the freezes and the countdown have no grid (the music is not playing) */
+  for (const s of tm.stages.filter(s => s.name === 'freeze' || s.name === 'countdown')) assert.ok(!d.grids.some(g => g.t0 < s.to && g.t1 > s.from), `${s.name} at ${s.from} has no grid`);
+  /* the last big hit is in the finale */
+  assert.ok(d.lastHit > 89 && d.lastHit < 98.1);
 });
 
 test('Pop Party follows the song: its round is the song, and its stages and surprises are on the song\'s sections', () => {
@@ -72,9 +96,9 @@ test('Pop Party follows the song: its round is the song, and its stages and surp
   assert.ok(r.ok, 'the pacing checker passes');
 });
 
-test('only a game with a song has one: Pop Party now, every other game and the home screen stay silent', () => {
+test('only a game with a song has one: Pop Party, Keep It Up and Rocket Race, every other game and the home screen stay silent', () => {
   assert.equal(hasSong('pop-party'), true);
-  for (const g of [...GAMES, ...LABS]) if (g.id !== 'pop-party' && g.id !== 'keep-it-up') assert.equal(hasSong(g.id), false, `${g.id} has no song`);
+  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);
   assert.equal(songFor('constructor'), null, 'a name from Object.prototype is not a song');

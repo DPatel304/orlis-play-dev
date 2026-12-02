@@ -723,6 +723,32 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Rocket Race: wiggle for the rocket, the called move in each spurt, hold still in a freeze */
+  'rocket-race': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, st = g.stage || { kind: 'countdown' };
+      p.mem.now = now;
+      if (st.kind === 'spurt'){
+        p.state = 'on'; p.cmd.hold = false;
+        const keen = p.isChild ? 1.15 : 0.9;
+        if (st.move === 'arms') doMove(p, 'flap', now, dt * keen);
+        else if (st.move === 'legs') doMove(p, 'run', now, dt * keen);
+        else if (st.move === 'jumps') doMove(p, 'jump', now, dt * keen);
+        else { doMove(p, 'flap', now, dt * keen); p.cmd.lean = Math.sin(now * 5.5 + p.idx) * 0.7 * p.amp.lean; if (p.rng() < dt * 0.6) p.hop(p.kind.hopM * 0.6); }
+      } else if (st.kind === 'freeze'){
+        /* FREEZE!: stop a reaction time later and hold still; a child cannot help giggling and shifting now and then (a wobble just sputters their rocket) */
+        p.state = 'on'; p.cmd.hold = true; p.L.vel(0, 0, now); p.R.vel(0, 0, now);
+        if (p.isChild){
+          if (!p.mem.nextTwitch || p.mem.nextTwitch < now - 20) p.mem.nextTwitch = now + between(p.rng, 1.5, 3);
+          if (now > p.mem.nextTwitch){ p.mem.twitchEnd = now + 0.4; p.mem.nextTwitch = now + between(p.rng, 3, 7); p.mem.twDir = p.rng() < 0.5 ? -1 : 1; }
+          if (p.mem.twitchEnd && now < p.mem.twitchEnd){ p.cmd.hold = false; p.cmd.lean = p.mem.twDir * 0.8; }
+        }
+      } else if (st.kind === 'finale'){
+        p.state = 'on'; p.cmd.hold = false; doMove(p, 'flap', now, dt);
+      } else { p.state = 'on'; p.releaseHands(now); }
+    }
+  },
+
   /* ------------------------------------------------------------ Leaf Pile: sweep leaves to the pile, then jump in */
   'leaf-pile': {
     act(ctx, p, now, dt){

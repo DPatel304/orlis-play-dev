@@ -217,7 +217,7 @@ test('games: status, featured slot, plays and families in the last week, categor
     const all = await call('GET', '/api/admin/games?per=100&sort=title&dir=asc');
     assert.equal(all.status, 200);
     assert.deepEqual(all.rows.filter(g => g.version !== 'built in').map(g => g.title), ['Frog Hop', 'Leaf Pile', 'New Game', 'Pop Party', 'Rocket Garden']);
-    assert.deepEqual(all.rows.filter(g => g.version === 'built in').map(g => g.title).sort(), ['Animal Gym', 'Cubion’s Long Way Home', 'Keep It Up!', 'Pterry Flight', 'Save the Harvest', 'Sky Painter', 'Stack It High'], 'the games built into Orlis Play are listed too (a Store game of the same id stands for it)');
+    assert.deepEqual(all.rows.filter(g => g.version === 'built in').map(g => g.title).sort(), ['Animal Gym', 'Cubion’s Long Way Home', 'Keep It Up!', 'Pterry Flight', 'Rocket Race!', 'Save the Harvest', 'Sky Painter', 'Stack It High'], 'the games built into Orlis Play are listed too (a Store game of the same id stands for it)');
     const g = Object.fromEntries(all.rows.map(x => [x.title, x]));
     assert.deepEqual([g['Pop Party'].plays, g['Pop Party'].fams], [5, 2], 'plays and families in the last 7 days only');
     assert.deepEqual([g['Leaf Pile'].plays, g['Leaf Pile'].fams], [1, 1]);
@@ -225,8 +225,7 @@ test('games: status, featured slot, plays and families in the last week, categor
     assert.deepEqual([g['Pop Party'].status, g['Frog Hop'].status, g['New Game'].status], ['live', 'hidden', 'review']);
     assert.equal(g['Pop Party'].key, 'pop-party@1.0'); assert.equal(g['Rocket Garden'].key, 'rocket-garden@1.2');
     assert.equal(g['Pop Party'].maker, 'Orlis'); assert.equal(g['Frog Hop'].maker, 'The Smiths'); assert.equal(g['New Game'].maker, 'The Smiths', 'a waiting game: its maker\'s family');
-    /* (one built-in game fewer since Sleepy Bear was hidden, owner 2026-12-02) */
-    assert.deepEqual(all.counts, { all: 12, live: 10, featured: 2, review: 1, hidden: 1 });
+    assert.deepEqual(all.counts, { all: 13, live: 11, featured: 2, review: 1, hidden: 1 });
     assert.deepEqual(all.cats, ['Built in', 'Calm', 'In review', 'Other', 'Party']);
     assert.equal(all.featuredTotal, 2);
     /* chips, category, search, sort */
@@ -234,7 +233,7 @@ test('games: status, featured slot, plays and families in the last week, categor
     assert.deepEqual((await call('GET', '/api/admin/games?status=review')).rows.map(x => x.title), ['New Game']);
     assert.deepEqual((await call('GET', '/api/admin/games?status=hidden')).rows.map(x => x.title), ['Frog Hop']);
     assert.deepEqual((await call('GET', '/api/admin/games?cat=Party&sort=title')).rows.map(x => x.title), ['Frog Hop', 'Pop Party']);
-    assert.deepEqual((await call('GET', '/api/admin/games?q=rocket')).rows.map(x => x.title), ['Rocket Garden']);
+    assert.deepEqual((await call('GET', '/api/admin/games?q=rocket+garden')).rows.map(x => x.title), ['Rocket Garden']);
     assert.deepEqual((await call('GET', '/api/admin/games?q=lees')).rows.map(x => x.title), ['Rocket Garden'], 'by its maker');
     assert.deepEqual((await call('GET', '/api/admin/games?sort=plays&dir=desc')).rows.map(x => x.title).slice(0, 2), ['Pop Party', 'Leaf Pile']);
     assert.equal((await call('GET', '/api/admin/games?sort=sha256%3B--')).status, 200, 'a bad sort is the default');

@@ -1,6 +1,8 @@
 # Game Brief: Rocket Race!
 
-Status: brief (2026-12-02), mock-up for the owner first; nothing built yet. Replaces Sleepy Bear in the lineup (Sleepy Bear is hidden, its code kept).
+Status: built (2026-12-02): `app/src/games/rocket-race.js`, tests `app/test/rocket-race.test.mjs`, stills of the real game in `docs/rocket-race/game/`. Replaces Sleepy Bear in the lineup (Sleepy Bear is hidden, its code kept).
+
+**As built (where it differs from the table below).** The round is the song's file, 98.1 s (`docs/songs/rocket-race.times.json`): Cubo's countdown 10..1 (0-10 s), arms 10-28, legs 32-47, jumps 51-66, whole body 70-85, a 4 s freeze after each spurt, the finale 89-98.1. Miles: 238,900 for the moon; a push at full strength is 4,600 miles a second, the last 20 percent of the way is soft (a perfect mover ends the last spurt at about 95 percent of the way), and the leader flies the rest in the finale (89.2 to 92.4 s). The called move is a quarter of the push, any other movement the other three quarters. Pacing: the main move is "wiggle" (the four called moves are ways of wiggling, so they are not new moves), "freeze" is the one extra; a ring closes on each rocket two seconds before a "boost" (a flourish on the beat, 4 s apart in a spurt, never worth miles) and frost creeps in two seconds before each freeze; the zones are launch, the climb, the run to the moon and the landing (25-35 s each, the checker's zone rule cannot take a 15 s spurt).
 
 1. **Name and pitch.** Rocket Race! Wiggle to fly your rocket up through the sky to the moon. One race, four spurts, one winner.
 2. **Game type.** A wiggle race (new). **Kit:** 2D (0076).

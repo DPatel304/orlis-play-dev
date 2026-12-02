@@ -164,7 +164,7 @@ test('the move card tucks away by itself and comes back only for a different mov
 test('every built-in game asks by dock: only the known keys, icons from the library, never an emoji', async () => {
   const { GAMES } = await import('../src/games/index.js'); const { pose } = await import('../src/tracking/pose.js');
   pose.players.forEach((p, i) => { p.present = i < 2; });
-  const KEYS = new Set(['score', 'showLives', 'hideScore', 'hideClock', 'scoreStyle', 'goal', 'words', 'corner', 'panel', 'top', 'left', 'right', 'bottom', 'badge']);
+  const KEYS = new Set(['score', 'showLives', 'hideScore', 'hideClock', 'scoreStyle', 'scoreText', 'goal', 'words', 'corner', 'panel', 'top', 'left', 'right', 'bottom', 'badge']);
   const ids = (h) => [h.words && h.words.icon, ...(h.corner || h.panel || []).map(r => r.icon), ...((h.top && h.top.badges) || []).map(b => b.icon), h.top && h.top.portrait, h.left && h.left.icon, h.right && h.right.icon, h.bottom && h.bottom.icon, h.badge && h.badge.icon].filter(Boolean);
   for (const g of GAMES){
     if (g.id === 'last-known-position' || g.id === 'castle-defense' || g.passive && !g.create) continue;

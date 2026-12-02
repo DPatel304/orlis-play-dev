@@ -2,7 +2,7 @@
    The server cannot import the app, so this is the one copy it keeps; app/test/builtin-ids.test.mjs checks it against
    app/src/games/index.js (the Home games, without the HIDDEN ones in app/src/ui/menu.js). Change a game there, change it here. */
 export const BUILT_IN_GAMES = [
-  ['pop-party', 'Pop Party'], ['leaf-pile', 'Leaf Pile'], ['stack-it-high', 'Stack It High'], ['sky-painter', 'Sky Painter'],
+  ['pop-party', 'Pop Party'], ['rocket-race', 'Rocket Race!'], ['leaf-pile', 'Leaf Pile'], ['stack-it-high', 'Stack It High'], ['sky-painter', 'Sky Painter'],
   ['animal-gym', 'Animal Gym'], ['keep-it-up', 'Keep It Up!'], ['ptero-flight', 'Pterry Flight'], ['save-the-harvest', 'Save the Harvest'],
   ['cubions-long-way-home', 'Cubion’s Long Way Home']
 ];

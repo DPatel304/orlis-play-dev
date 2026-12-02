@@ -17,7 +17,9 @@ import { SONG_DATA } from './songs/data.js';
 
 export const SONGS = {
   'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
-  'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] }
+  'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] },
+  /* Rocket Race: Cubo's countdown, the song and four freezes in one file; its sections are the stages of docs/songs/rocket-race.times.json */
+  'rocket-race': { src: new URL('./songs/rocket-race.ogg', import.meta.url).href, ...SONG_DATA['rocket-race'] }
 };
 
 export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;
