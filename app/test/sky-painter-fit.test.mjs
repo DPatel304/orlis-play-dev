@@ -2,6 +2,7 @@
    corner is not paper, and a child sees pictures and stars, not "bits of sky". */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pose } from '../src/tracking/pose.js';
 import skyPainter, { ALIVE, GRID, STALL, STARTED, HELPED, reachTop } from '../src/games/sky-painter.js';
 import { hudZones } from '../src/games/hud.js';
@@ -90,14 +91,74 @@ test('a child alone finishes a picture by reaching only what they can reach', ()
   assert.equal(g.spreadN, 0, 'without any help from the spreading');
 });
 
-test('the move card does not cover paper: its corner is already sky', () => {
-  players(1);
-  const g = skyPainter.create(1); g.step(DT, W, H);
-  const card = hudZones(W, H).card, [gx, gy] = GRID;
+/* rewritten 2026-12-02 (owner: "picture in picture"): the cover used to be fitted to the players (clear sky above their reach, a clear corner for the move card). It now goes
+   edge to edge, every layer; the move card is drawn on top of it by the shell and leaves no gap. Only the picture's placement keeps the reach fitting. */
+test('the cover goes edge to edge: no clear strip at the top (a short child) and no clear corner at the move card', () => {
+  players(2); body(0, 0.25, 0.25); body(1, 0.62, 0.15, 0.3);
+  const g = skyPainter.create(2); g.step(DT, W, H);
+  const [gx, gy] = GRID, card = hudZones(W, H).card;
+  assert.ok(g.top > 0.3, 'the child cannot reach the top');
+  for (let c = 0; c < gx * gy; c++) assert.equal(g.wear[c], 0, 'cell ' + c + ' is worn: nothing is bare at the start');
   const at = (fx, fy) => Math.floor((card.y + card.h * fy) / H * gy) * gx + Math.floor((card.x + card.w * fx) / W * gx);
-  assert.ok(g.out[at(0.5, 0.5)], 'the middle of the move card is not paper');
-  assert.ok(g.out[at(0.9, 0.9)], 'nor its far corner');
-  assert.ok(g.live < gx * gy && g.live > gx * gy * 0.85, 'a small corner, no more');
+  assert.ok(!g.out[at(0.5, 0.5)] && !g.out[at(0.9, 0.9)], 'the move card corner is paper like the rest');
+  assert.ok(g.out[0] && g.wear[0] === 0, 'the top corner is cover nobody counts, but it is there');
+  assert.equal(g.live + g.out.reduce((a, b) => a + b, 0), gx * gy, 'every cell is either counted paper or unreachable cover');
+});
+
+test('the move card is drawn by the shell after the game, so it sits on top of the cover', () => {
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(src.indexOf('inst.draw(c, W, H)') > 0 && src.indexOf('inst.draw(c, W, H)') < src.indexOf('drawMoveCard(c, W, H, dt);'), 'inst.draw first, then the card');
+  const game = readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(game, /x < cr && y > ct/, 'nothing carves the card out of the cover');
+});
+
+test('progress counts only the reachable picture area; the unreachable top is not needed, and is cleared with the rest when the picture is done', () => {
+  players(1); body(0, 0.62, 0.15);
+  const g = skyPainter.create(1); g.step(DT, W, H);
+  const [gx, gy] = GRID;
+  g.shield.fill(0);
+  for (let c = 0; c < gx * gy; c++) if (!g.out[c]) g._wear(0, c, g.cum[2] + 1);
+  assert.ok(g.covered >= 1 - 1e-9, 'all the reachable paper is clear: ' + g.covered);
+  const topCell = 2 * gx + 5;
+  assert.ok(g.out[topCell] && g.wear[topCell] < g.cum[2], 'and the top still has cover on it');
+  g.step(DT, W, H);
+  assert.ok(g.alive > 0 && g.done === 1, 'the picture is done without touching the top');
+  assert.equal(g.painted + 0, g.live, 'painted counts only paper');
+  /* alive: the whole cover melts (draw's melt is for every layer: no cell is exempt) */
+  const draw = readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8');
+  assert.match(draw, /c\.globalAlpha = 1 - melt;\s*for \(let j = 2; j >= 0; j--\)/, 'every layer, the whole canvas, melts');
+});
+
+test('the cover above everyone\'s reach thins slowly by itself as the picture is uncovered, and is never worn right through', () => {
+  players(1); body(0, 0.62, 0.15);
+  const g = skyPainter.create(1); g.step(DT, W, H);
+  const topCell = 2 * 48 + 5;
+  assert.equal(g.wear[topCell], 0);
+  const [gx, gy] = GRID; let n = 0;
+  for (let c = 0; c < gx * gy && g.covered < 0.6; c++) if (!g.out[c]) g._wear(0, c, g.cum[2] + 1);
+  for (let k = 0; k < 10; k++) g.step(DT, W, H);
+  assert.ok(g.wear[topCell] > 0 && g.wear[topCell] < g.cum[0], 'thinner: ' + g.wear[topCell] + ' of the top layer ' + g.cum[0]);
+}); 
+
+/* owner 2026-12-02: scrubbing a lot harder. The covers are 2.5 times as thick as they were (THICK was 0.85, now 2.125): the hand travel (in screen heights) a spot of cover takes
+   to wear right through, with a small back-and-forth scrub of one hand on it (small strokes, so the count is not coarse), and the whole picture (tough patches left out). */
+function travelToWearThrough(thick){
+  players(1); body(0, 0.62, 0.15);
+  const g = skyPainter.create(1); g.k.thick = thick; g._fresh();
+  g.step(DT, W, H); g.patches = []; g._shield(W / H); g.roll = 99;      /* (the cover has rolled in) */
+  const h = pose.players[0].hands, [gx, gy] = GRID, cell = Math.floor(0.75 * gy) * gx + Math.floor(0.5 * gx);
+  let travel = 0, x = 0.5;
+  for (let n = 0; n < 40000 && g.wear[cell] < g.cum[2]; n++){
+    const nx = 0.5 + (n % 2 ? 0.0015 : -0.0015);
+    h.right = { x: nx, y: 0.75, vx: 1, vy: 0, speed: 1 }; h.left = { x: 0.5, y: 0.97, vx: 0, vy: 0, speed: 0 };
+    travel += Math.abs(nx - x) * W / H; x = nx; g.step(DT, W, H);
+  }
+  assert.ok(g.wear[cell] >= g.cum[2], 'it wore through');
+  return travel;
+}
+test('a spot of cover takes about 2.5 times the scrubbing it did (the owner asked: scrubbing a lot harder)', () => {
+  const was = travelToWearThrough(0.85), now = travelToWearThrough(2.125);
+  assert.ok(now / was > 2.4 && now / was < 2.6, 'hand travel needed: ' + was.toFixed(1) + ' before, ' + now.toFixed(1) + ' now: ' + (now / was).toFixed(2) + ' times');
 });
 
 test('a picture nobody is adding to is helped along after STALL seconds, from what is clear, and finishes', () => {
@@ -111,7 +172,7 @@ test('a picture nobody is adding to is helped along after STALL seconds, from wh
   const hand = g.score[0];
   for (let t = 0; t < STALL - 1; t += DT) g.step(DT, W, H);
   assert.equal(g.spreadN, 0, 'not yet: ' + g.spreadN);
-  for (let t = 0; t < 12; t += DT) g.step(DT, W, H);
+  for (let t = 0; t < 12 && !g.alive; t += DT) g.step(DT, W, H);      /* (stops if it finishes: a finished picture rolls the next cover in after ALIVE) */
   assert.ok(g.spreadN > 0, 'the spreading has started');
   for (let t = 0; t < 150 && !g.alive; t += DT) g.step(DT, W, H);
   assert.ok(g.alive > 0, 'a picture always finishes');

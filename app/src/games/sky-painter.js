@@ -17,8 +17,10 @@
    (`score`, `mine`) for the tests and never shown. Nothing ever takes a point away. First person: the players are their hands, and every hand is a brush.
 
    THE WORK IS FITTED TO THE PEOPLE. How many passes it takes to get through a cover scales with the number of players (one child alone and a family of four
-   each uncover about 3-4 pictures playing normally; a hard-working team 5 or more: tuned with the playtest rig, docs/sky-painter/game/rig.md), and the paper
-   is fitted to the shortest player's reach (its top is the highest they can reach, the move card's corner is not paper, the picture is scaled to sit inside).
+   each uncover about 3-4 pictures playing normally; a hard-working team 5 or more: tuned with the playtest rig, docs/sky-painter/game/rig.md), and the PICTURE
+   is fitted to the shortest player's reach (it is placed and scaled to sit where they can reach). The COVER goes edge to edge, every layer, and the move card is drawn
+   on top of it by the shell (no gap for it); only the paper the players can reach is counted (the cover above the shortest player's reach, `out`, is not needed:
+   it thins by itself, see _thin, and clears with the rest when the picture is done).
    A picture that stalls for STALL seconds, after a real start, is helped along - the wearing spreads like watercolour from what's clear.
 
    THE FINALE (the last FINALE seconds): everything clears in one sweep; a half-finished picture is revealed as a gift (it does not count); then a gallery of
@@ -49,9 +51,9 @@ export const ROUND = 90, FINALE = 8;
    cover rolls in (ROLL seconds to roll in; a hand can't wear it until it has) */
 export const BRUSH = 0.36, DONE = 0.8, ALIVE = 3, ROLL = 0.7;
 /* how thick the covers are: every layer's thickness (in the covers' table, in passes of a hand over a spot) times this, times the number of players (PLAYERS)
-   and less for more paper. Tuned with the playtest rig so that one child alone, an adult and a child, and four players each uncover about 3-4 pictures in a
-   normal round (docs/sky-painter/game/rig.md) */
-export const THICK = 0.85;
+   and less for more paper. 2026-12-02 (owner: scrubbing a lot harder): 2.5 times what it was (0.85), so a picture takes about 2.5 times the scrubbing; the stall help
+   (SPREAD) is scaled with it, so a picture nobody can finish is helped along as soon as before. Pictures a round: docs/sky-painter/game/rig.md */
+export const THICK = 2.125;
 /* ...more for more players (each extra player adds this share of one player's work), less for more paper (the share of the screen that is paper; a child alone has about half) */
 export const PLAYERS = 1.8;
 const AREA0 = 1.6, AREA1 = 1.2;
@@ -65,16 +67,18 @@ export const PAIR = 1.5, PAIR_R = 0.15, PAIR_MIN = 0.006;
    faster again than the plain pairing). r: their radius (screen heights). */
 export const PATCHES = [3, 4], TOUGH_THICK = 3, TOUGH_PAIR = 2.5, PATCH_R = [0.075, 0.1];
 /* "What is it?": when this share of the paper is clear (half of DONE, about) the bubble pops up for GUESS_SECS */
+/* how far the unreachable top of the cover thins by itself (the share of its top layer) as the picture is uncovered */
+export const THIN = 0.8;
 export const GUESS = 0.4, GUESS_SECS = 3;
 /* if nobody has worn anything through anywhere new for STALL seconds (a layer worn through, FRESH of them, is what counts), the wearing spreads from
    what's clear by itself, like watercolour, but slowly (SPREAD passes a second) - so a child alone, or one who stays in one spot, still sees the
    picture through, after a real effort */
-export const STALL = 12, FRESH = 3, SPREAD = 0.45;
+export const STALL = 12, FRESH = 3, SPREAD = 1.125;      /* (SPREAD was 0.45 with the covers 2.5 times thinner) */
 /* a hand that wore away at least this many cells' worth helped with a picture (kept inside, never shown) */
 export const HELPED = 60;
 /* the spreading only helps once a picture has really been started: this share of the paper is clear (a resting hand does nothing like it) */
 export const STARTED = 0.2;
-/* the paper is fitted again if a player's reach turns out very different, but only in a picture's first REFIT seconds */
+/* the picture's placement is fitted again if a player's reach turns out very different, but only in a picture's first REFIT seconds */
 export const REFIT = 8;
 /* how high a player reaches, as a number of torsos (shoulder to hip) above the shoulders: about an arm */
 export const ARM = 1.0;
@@ -248,8 +252,8 @@ class SkyPainter {
     for (const p of this.patches || []){ if (p.hp >= p.hp0 - 1e-9) p.hp = p.hp0 = this.cum[2] * TOUGH_THICK; }
   }
 
-  /* Fit the paper to who's playing: its top is the highest the shortest player can reach, the move card's corner isn't paper, and the
-     picture is scaled to sit inside. Done as the picture starts (and again if a player's reach is found to be quite different in its first
+  /* Fit the paper to who's playing: the picture is placed and scaled to sit where the shortest player can reach (its top is the highest they can reach);
+     the cover itself goes edge to edge, every layer (the part above their reach is not counted and nobody has to wear it). Done as the picture starts (and again if a player's reach is found to be quite different in its first
      seconds); after that the paper stays, and a player who arrives later waits for the next one - the spreading covers what they can't. */
   _fit(W, H, dt){
     this.age += dt;
@@ -265,16 +269,19 @@ class SkyPainter {
     const [gx, gy] = GRID, row = Math.round(want * gy), top = row / gy;
     const key = W + 'x' + H, f = this.fit;
     if (f && f.key === key && (this.age > REFIT || Math.abs(row - f.row) < 2 || this.age - f.at < 1)) return;
+    /* (the move card draws on top of the cover and leaves no gap in it: only the card's corner is kept clear of tough patches) */
     const card = hudZones(W, H).card, cr = (card.x + card.w) / W + 0.01, ct = card.y / H - 0.01;
-    const away = (c) => { const x = ((c % gx) + 0.5) / gx, y = (((c / gx) | 0) + 0.5) / gy; return y < top || (x < cr && y > ct); };
+    const away = (c) => (((c / gx) | 0) + 0.5) / gy < top;
     let live = 0; for (let c = 0; c < this.out.length; c++) if (!away(c)) live++;
     this._thicken(live / this.out.length);
     const T = this.cum[2], lo = [0, this.cum[0], this.cum[1]];
     this.live = 0; this.painted = 0; this.started = [0, 0, 0];
     for (let c = 0; c < this.out.length; c++){
       const gone = away(c);
-      if (gone || this.ink[c]) this.wear[c] = T; else if (this.out[c]) this.wear[c] = 0;     /* (paper that was sky before starts bare-faced) */
-      this.out[c] = gone ? 1 : 0; this.cells[c] = gone || this.ink[c] ? 1 : 0;
+      /* (cover nobody can reach stays on the screen, whole: it is not counted, and thins by itself, see _thin) */
+      /* (a hand can still wear it, and whatever was worn stays worn) */
+      if (this.ink[c]) this.wear[c] = T; else if (!gone && this.wear[c] >= T){ this.ink[c] = 1; }
+      this.out[c] = gone ? 1 : 0; this.cells[c] = this.wear[c] >= T ? 1 : 0;
       if (!gone){ this.live++; if (this.ink[c]) this.painted++; for (let j = 0; j < 3; j++) if (this.wear[c] > lo[j]) this.started[j]++; }
     }
     this.top = top;
@@ -346,6 +353,7 @@ class SkyPainter {
       /* nobody wearing through anywhere new for a while: the wearing spreads from what's clear, so the picture always finishes */
       if (this.handNew - this.mark >= FRESH){ this.still = 0; this.mark = this.handNew; } else this.still += dt;
       if (this.still > STALL && this.covered >= STARTED) this._spread(dt);
+      this._thin();
       /* about half uncovered: "What is it?" */
       if (!this.guessed && this.covered >= GUESS){ this.guessed = true; this.guess = { t: 0 }; sfx.pop?.(0.6, 0); sfx.rise?.(0.5); }
       if (this.covered >= DONE) this._uncovered(W, H);
@@ -430,10 +438,11 @@ class SkyPainter {
   /* add wear to a cell, and what follows: layers worn through, the cell clear, whose it is (who: the player, or -1 for the spreading) */
   _wear(who, n, w, hand){
     const T = this.cum, wb = this.wear[n];
-    if (this.out[n] || this.shield[n] || wb >= T[2] || !(w > 0)) return;
+    if (this.shield[n] || wb >= T[2] || !(w > 0)) return;
     const wa = Math.min(T[2], wb + w), eff = wa - wb, lb = this.layerOf(wb), la = this.layerOf(wa);
     this.wear[n] = wa; this.wl[lb] += eff; this.dirty.add(n);
     if (hand) hand.l[lb] += eff;
+    if (this.out[n]){ if (wa >= T[2]) this.cells[n] = 1; return; }     /* (cover above everyone's reach: it wears and sounds like the rest, but is not counted) */
     if (wb <= 0 && wa > 0) this.started[0]++;
     if (wb <= T[0] && wa > T[0]) this.started[1]++;
     if (wb <= T[1] && wa > T[1]) this.started[2]++;
@@ -445,12 +454,23 @@ class SkyPainter {
     }
   }
 
+  /* the cover above everyone's reach thins by itself as the picture below is uncovered, so it never looks stuck: its top layer wears as far as THIN of the way through,
+     in step with how much of the picture is clear (it is never worn all the way, and is not counted: when the picture is done the whole cover clears) */
+  _thin(){
+    const want = this.cum[0] * THIN * Math.min(1, this.covered / DONE);
+    for (let c = 0; c < this.out.length; c++){
+      if (!this.out[c]) continue;
+      const w = this.wear[c];
+      if (want - w > this.cum[0] * 0.04){ this.wear[c] = want; this.dirty.add(c); }
+    }
+  }
+
   /* the wearing spreads: cells next to ones that are clear wear a little by themselves (nobody's, so no one's count goes up) */
   _spread(dt){
     const [gx, gy] = GRID, cl = (c) => this.cells[c] && !this.out[c];
     const edge = [];
     for (let c = 0; c < this.cells.length; c++){
-      if (this.cells[c]) continue;
+      if (this.cells[c] || this.out[c]) continue;
       const x = c % gx, y = (c / gx) | 0; let near = false;
       for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++){
         const xx = x + dx, yy = y + dy;

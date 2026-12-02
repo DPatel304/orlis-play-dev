@@ -1,5 +1,5 @@
 /* Renders the stills of the real Sky Painter from tools/sky-painter-shots.html to ../docs/sky-painter/game/:
-     node tools/sky-painter-shots.mjs [--out ../docs/sky-painter/game] [--quality 88] [--only scrub,finale]
+     node tools/sky-painter-shots.mjs [--out ../docs/sky-painter/game] [--quality 88] [--only scrub,finale] [--port 6196]
    1-scrub.jpg (about 0:10, two hands), 2-tough.jpg (a tough patch breaking), 3-guess.jpg ("What is it?"), 4-reveal.jpg, 5-finale.jpg (the gallery);
    1920 x 1080, each under 500 KB (it lowers the quality until it fits). Starts vite on port 6196 itself and stops it afterwards; the browser is draw-common.mjs's. */
 import { spawn } from 'node:child_process';
@@ -10,7 +10,7 @@ import { launch } from './draw-common.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
-const dir = resolve(process.cwd(), opt('out', resolve(app, '../docs/sky-painter/game'))), q0 = +opt('quality', 88), PORT = 6196, MAX_KB = 500;
+const dir = resolve(process.cwd(), opt('out', resolve(app, '../docs/sky-painter/game'))), q0 = +opt('quality', 88), PORT = +opt('port', 6196), MAX_KB = 500;
 const VIEWS = ['scrub', 'tough', 'guess', 'reveal', 'finale'], only = opt('only') ? opt('only').split(',') : VIEWS;
 const extra = opt('extra', '');
 
