@@ -454,7 +454,7 @@ class KeepItUp {
   _drop(b, W, H){
     if (this.streak <= 0) return;
     this.streak = 0;
-    this._say('Up we go again!');
+    /* (no banner when the count starts again: owner, 2026-12-02) */
     sfx.whoosh?.();
   }
 

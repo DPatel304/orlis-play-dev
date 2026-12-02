@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM } from '../src/games/keep-it-up.js';
@@ -391,4 +392,9 @@ test('every stage draws without a mistake', () => {
     assert.doesNotThrow(() => g.draw(c, W, H), `draws at ${t} s`);
     assert.ok(g.hud().words.text && g.hud().score);
   }
+});
+
+test('a ball landing never puts up a banner (owner removed "Up we go again!", 2026-12-02)', () => {
+  const src = readFileSync(new URL('../src/games/keep-it-up.js', import.meta.url), 'utf8');
+  assert.ok(!/Up we go again/.test(src));
 });
