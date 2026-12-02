@@ -12,7 +12,9 @@
   "one solo male lead singer",
   "high, light, cheerful tenor",
   "bouncy and excited",
-  "clear diction, simple melody"
+  "clear diction, simple melody",
+  "lead vocal loud and upfront in the mix",
+  "music sits underneath the voice"
  ],
  "negative_global_styles": [
   "choir",
@@ -49,18 +51,18 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "short shouted move call-outs",
-    "long instrumental breaks between the lines",
-    "energetic"
+    "energetic",
+    "catchy repeated sing-along lines"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, up to the moon!",
-    "Arms, arms, wave your arms!",
-    "Wave, wave, zoom, zoom, zoom!"
+    "Wave your arms, wave your arms, up, up, up!",
+    "Wave your arms, wave your arms, up, up, up!",
+    "Rocket race, rocket race, zoom to the moon!",
+    "Wave, wave, wave, wave, zoom, zoom, zoom!"
    ]
   },
   {
@@ -87,19 +89,19 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "short shouted move call-outs",
-    "long instrumental breaks between the lines",
     "more energy",
-    "galloping rhythm"
+    "galloping rhythm",
+    "catchy repeated sing-along lines"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, up to the moon!",
-    "Run, run, run, run!",
-    "Faster, faster, zoom, zoom, zoom!"
+    "Run, run, run, run, run on the spot!",
+    "Run, run, run, run, give it all you've got!",
+    "Rocket race, rocket race, zoom to the moon!",
+    "Run, run, run, run, zoom, zoom, zoom!"
    ]
   },
   {
@@ -126,19 +128,19 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "short shouted move call-outs",
-    "long instrumental breaks between the lines",
     "even more energy",
-    "big punchy hit on every jump"
+    "big punchy hit on every jump",
+    "catchy repeated sing-along lines"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, up to the moon!",
-    "Jump! Jump! Jump! Jump!",
-    "Higher, higher, zoom, zoom, zoom!"
+    "Jump, jump, jump, jump, jump up high!",
+    "Jump, jump, jump, jump, touch the sky!",
+    "Rocket race, rocket race, zoom to the moon!",
+    "Jump, jump, jump, jump, zoom, zoom, zoom!"
    ]
   },
   {
@@ -165,19 +167,19 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "short shouted move call-outs",
-    "long instrumental breaks between the lines",
     "the biggest, most exciting part",
-    "building to a peak"
+    "building to a peak",
+    "catchy repeated sing-along lines"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, up to the moon!",
-    "Wiggle, wiggle, wiggle it all!",
-    "Wiggle, wiggle, zoom, zoom, zoom!"
+    "Wiggle, wiggle, wiggle, wiggle, wiggle it all!",
+    "Wiggle, wiggle, wiggle, wiggle, big and small!",
+    "Rocket race, rocket race, zoom to the moon!",
+    "Wiggle, wiggle, wiggle, wiggle, zoom, zoom, zoom!"
    ]
   },
   {
@@ -211,8 +213,8 @@
     "backing vocals"
    ],
    "lines": [
-    "We made it to the moon!",
-    "Woo-hoo!"
+    "Rocket race, rocket race, we made it to the moon!",
+    "Woo-hoo! Woo-hoo!"
    ]
   }
  ]
