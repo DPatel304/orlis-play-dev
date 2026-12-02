@@ -7,7 +7,7 @@
    LEAF PILE'S COUNTDOWN (owner, 0085): at about 1:17 Cubo shouts "THREE! TWO! ONE! JUUUMP!", one word a second. Two recordings are shipped and the owner has not yet chosen
    between them: Cubo alone (made once with the voice of docs/songs/voices.md, docs/songs/audio/leaf-pile-parts/countdown-cubo.mp3, a little louder to match) and Cubo with a group
    of kids shouting along (countdown-cubo-and-kids.mp3). THE ONE LINE TO CHANGE is COUNTDOWN_CHOICE below. */
-export const COUNTDOWN_CHOICE = 'cubo';                 /* 'cubo' (Cubo alone, the default) or 'cubo-and-kids' */
+export const COUNTDOWN_CHOICE = 'cubo-and-kids';        /* 'cubo' (Cubo alone) or 'cubo-and-kids' (the owner's pick, 2026-12-02) */
 
 export const CUES = {
   'leaf-pile-countdown': { src: new URL('./cues/leaf-pile-countdown.ogg', import.meta.url).href, secs: 5.5 },

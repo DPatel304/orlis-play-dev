@@ -367,9 +367,9 @@ test('the countdown cue is asked of the song player once, at COUNT_AT; silent an
   assert.equal(g2.cued, false, 'not before its time');
 });
 
-test('the shipped cues: Cubo alone and Cubo with the kids, small Opus .ogg files, one constant says which plays (default Cubo alone), no fetch', () => {
-  assert.equal(COUNTDOWN_CHOICE, 'cubo', 'the default is Cubo alone');
-  assert.equal(COUNTDOWN_CUE, 'leaf-pile-countdown');
+test('the shipped cues: Cubo alone and Cubo with the kids, small Opus .ogg files, one constant says which plays (the owner picked Cubo with the kids), no fetch', () => {
+  assert.equal(COUNTDOWN_CHOICE, 'cubo-and-kids', 'the owner chose Cubo with the kids shouting along (2026-12-02)');
+  assert.equal(COUNTDOWN_CUE, 'leaf-pile-countdown-kids');
   assert.deepEqual(Object.keys(CUES).sort(), ['leaf-pile-countdown', 'leaf-pile-countdown-kids']);
   assert.deepEqual(cuesFor('leaf-pile'), [COUNTDOWN_CUE]); assert.deepEqual(cuesFor('pop-party'), []);
   for (const f of ['leaf-pile-countdown.ogg', 'leaf-pile-countdown-kids.ogg']){
@@ -396,7 +396,7 @@ test('the song player plays a cue once over the song, turns the music down under
   const els = {}; const mk = (src) => (els[src] = fakeAudio());
   const player = createSongPlayer({ makeAudio: mk, listen: false });
   player.prepare('leaf-pile');
-  const song = els[Object.keys(els).find(k => /leaf-pile\.ogg/.test(k))], cue = els[Object.keys(els).find(k => /leaf-pile-countdown\.ogg/.test(k))];
+  const song = els[Object.keys(els).find(k => /leaf-pile\.ogg/.test(k))], cue = els[Object.keys(els).find(k => /leaf-pile-countdown(-kids)?\.ogg/.test(k))];
   assert.ok(song && cue, 'the song and its cue are opened ahead of the round'); assert.equal(cue.preload, 'auto'); assert.equal(cue.loop, false);
   assert.equal(player.cue(COUNTDOWN_CUE, 77), false, 'nothing before the round starts');
   player.setVolume(0.8, false); player.start('leaf-pile');
