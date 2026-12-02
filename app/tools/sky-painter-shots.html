@@ -42,6 +42,12 @@ const setHand = (i, side, x, y) => {
   pose.players[i].hands[side] = { x: h.x, y: h.y, vx: 0, vy: 0, speed: 0 };
 };
 function people(n){ pose.players.forEach((p, i) => { p.present = i < n; p.lm = null; setHand(i, 'left', 0.5, 0.95); setHand(i, 'right', 0.5, 0.95); }); }
+/* a short child: shoulders low, so the picture sits where the child can reach and the top of the cover is above anyone's reach (the cover still goes edge to edge) */
+function child(i, x = 0.5, shY = 0.6, torso = 0.15){
+  const lm = Array.from({ length: 33 }, () => ({ x, y: 0.5, v: 1 }));
+  Object.assign(lm[11], { x: x - 0.05, y: shY }); Object.assign(lm[12], { x: x + 0.05, y: shY }); Object.assign(lm[23], { x: x - 0.04, y: shY + torso }); Object.assign(lm[24], { x: x + 0.04, y: shY + torso });
+  pose.players[i].lm = lm;
+}
 const shown = (g, left) => {
   drawShellHud(c, W, H, g.hud(), { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left, total: ROUND } });
   const card = g.card(); if (card) figureCard(c, W, H, card, 1.1, { age: 1.1, left: Infinity });
@@ -81,9 +87,9 @@ const go = (g, n, until, max = 90) => { for (let k = 0; k < 30 * max && !until(g
 
 let g2info = null, g = null;
 if (view === 'scrub'){
-  g = start(2, 'frost', 'castle');
+  people(2); child(0, 0.35); child(1, 0.65); g = skyPainter.create(2); g.which = PIC_IDS.indexOf('castle'); g.picQueue = g.picQueue.filter(i => i !== g.which); g.useCover('frost'); g.step(DT, W, H);
   /* P0 (blue) works one spot with both hands side by side, the double glow; P1 (green) works the paper with one hand, then two */
-  for (let k = 0; k < 30 * 20 && !(g.t >= 8 || g.guess); k++){
+  for (let k = 0; k < 30 * 20 && !(g.t >= 7 || g.guess); k++){
     play(g, 2); const t = g.t, cx = 0.43 + Math.sin(t * 0.4) * 0.06, cy = 0.6 + Math.sin(t * 0.3) * 0.05;
     setHand(0, 'right', cx + Math.sin(t * 7) * 0.05, cy + Math.cos(t * 5.6) * 0.04); setHand(0, 'left', cx + 0.045 + Math.sin(t * 7 + 1.4) * 0.05, cy + 0.03 + Math.cos(t * 5.6 + 1.4) * 0.04);
     g.step(DT, W, H); g.hud();
@@ -101,7 +107,7 @@ if (view === 'scrub'){
 } else if (view === 'guess'){
   g = start(2, 'foam', 'turtle'); go(g, 2, (x) => x.guess && x.guess.t > 1.2);
 } else if (view === 'reveal'){
-  g = start(2, 'clouds', q.get('pic') || 'rocket'); go(g, 2, (x) => x.alive > 0.55);
+  people(2); child(0, 0.35); child(1, 0.65); g = skyPainter.create(2); g.which = PIC_IDS.indexOf(q.get('pic') || 'rocket'); g.picQueue = g.picQueue.filter(i => i !== g.which); g.useCover('clouds'); g.step(DT, W, H); go(g, 2, (x) => x.alive > 0.55);
 } else {
   /* a round of four, played as the playtest plays, to the last seconds of it */
   g = start(4, 'snow'); go(g, 4, (x) => x.fin && x.fin.gal && x.fin.t > x.fin.galleryAt + 1.4);

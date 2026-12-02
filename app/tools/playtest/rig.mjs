@@ -908,7 +908,7 @@ export const BRAINS = {
           /* pick an unpainted spot we can get a hand to (near us first), with a little randomness */
           for (let n = 0; n < 40; n++){
             const cx = Math.floor(p.rng() * gx), cy = Math.floor(p.rng() * gy);
-            if (g.cells[cy * gx + cx]) continue;
+            if (g.cells[cy * gx + cx] || g.out[cy * gx + cx]) continue;     /* (the picture is where the paper is: nobody scrubs the cover above everyone's reach) */
             const tx = (cx + 0.5) / gx, ty = (cy + 0.5) / gy, r = p.reach(tx, ty);
             if (r.kind === 'no') continue;
             const walk = Math.max(0, Math.abs(tx - p.sx) * A - p.armLen * p.k * 0.8);

@@ -23,3 +23,18 @@ What was set: `THICK` 0.85 (the covers' thickness, in passes), `PLAYERS` 1.8 (ea
 sky) does not have twice the work. The tuning sliders (Settings > Tuning) default to these numbers.
 
 What the probe could not say: how real children scrub (the rig's strokes are a model: vigour and the share of two-handed scrubbing move the numbers a lot), and why a lone grown-up comes out lowest (2.7; the rig's grown-up walks to a place before scrubbing it). Worth a look with the first family trial.
+
+
+## 2026-12-02: the owner asked for scrubbing about 2.5 times harder, and the cover edge to edge
+
+Changes: `THICK` 0.85 -> 2.125 (2.5 times; the tuning slider's default is the same), the stall help `SPREAD` 0.45 -> 1.125 (so a stuck picture is helped as soon as before), the cover goes over the
+whole screen (only the reachable paper is counted; the move card's corner is paper like the rest), the rig's people no longer scrub the cover above everyone's reach (the picture is where they
+look). 24 seeds, normal play, pictures a round (mean, min-max), first picture done at (median):
+
+| line-up | before | after |
+|---|---|---|
+| 1c, one child | 3.4 (2-4), 18 s | 1.8 (1-2), 36 s |
+| 2m, a grown-up and a child | 3.4 (3-4), 18 s | 1.2 (1-2), 43 s |
+| 4m, two grown-ups and two children | 3.7 (3-4), 17 s | 1.3 (1-2), 39 s |
+
+Hard-working (12 seeds): 4.1 / 3.9 / 4.3 before, 2.0 / 1.8 / 1.9 after. A lone child still finishes at least one picture in every seed (1-2, mean 1.8); the stall help is unchanged in time.

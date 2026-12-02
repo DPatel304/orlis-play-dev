@@ -129,7 +129,8 @@ test('one sweep does not take a whole cover off: some of it comes off the middle
     assert.ok(g.painted < g.live * 0.2, kids + ': one go leaves most of the paper covered: ' + g.painted + ' of ' + g.live);
     assert.ok(g.covered < 0.3);
     const cell = Math.floor(0.7 * GRID[1]) * GRID[0] + Math.floor(0.5 * GRID[0]);
-    assert.ok(g.wear[cell] > 0.3 * g.cum[0], `${kids}: a good start (${g.wear[cell].toFixed(2)} of ${g.cum[2].toFixed(2)})`);
+    /* (rewritten 2026-12-02, scrubbing 2.5 times harder: the covers are 2.5 times as thick, so one sweep's start is 0.3 / 2.5 of the top layer) */
+    assert.ok(g.wear[cell] > 0.12 * g.cum[0], `${kids}: a good start (${g.wear[cell].toFixed(2)} of ${g.cum[2].toFixed(2)})`);
     if (kids === 4) assert.equal(g.painted, 0, 'four players have a thick cover: one go clears nothing');
   }
 });

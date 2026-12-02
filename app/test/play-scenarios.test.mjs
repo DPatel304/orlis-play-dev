@@ -328,7 +328,7 @@ const ENOUGH = {
   'sleepy-bear': (g) => g.score[0] >= 6,
   'leaf-pile': (g) => g.piles >= 1 && g.peak >= 40,
   'stack-it-high': (g) => g.stacked >= 8 && g.peak >= 2,
-  'sky-painter': (g) => g.done >= 1          /* (a picture takes about 20 s alone for a scrubber, in a 90 s round) */
+  'sky-painter': (g) => g.done >= 1          /* (a picture takes about 40 s alone for a scrubber, in a 90 s round: 2.5 times the scrubbing, 2026-12-02) */
 };
 for (const game of GAMES){
   test(`${game.id}: alone, you get through it more than once - and you're still getting somewhere at the end`, () => {
