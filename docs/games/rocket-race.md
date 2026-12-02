@@ -1,0 +1,41 @@
+# Game Brief: Rocket Race!
+
+Status: brief (2026-12-02), mock-up for the owner first; nothing built yet. Replaces Sleepy Bear in the lineup (Sleepy Bear is hidden, its code kept).
+
+1. **Name and pitch.** Rocket Race! Wiggle to fly your rocket up through the sky to the moon. One race, four spurts, one winner.
+2. **Game type.** A wiggle race (new). **Kit:** 2D (0076).
+3. **Players.** 1-4 on camera. Each player has their own rocket, in their player colour (0078: player colours are for players; the rockets carry them). **No solo opponent** (owner): one player just flies their own rocket to the moon.
+4. **Moves (owner, 2026-12-02).** Four spurts, each with a called move:
+   1. **arms:** wave your arms;
+   2. **legs:** run on the spot (the camera often can't see knees and feet; running also bounces the hips and shoulders, which it can);
+   3. **jumps;**
+   4. **whole body:** wiggle everything.
+   - **Forgiving (owner):** mostly any movement counts. The called move counts a little more, but wiggling some other way still flies your rocket well, so nobody is ever left on the pad.
+   - Movement is measured against each player's own size (shoulder width), so a small child going wild can beat a grown-up.
+5. **Setting and colours.** A launch pad on a grassy hill at the start, then the sky gets darker as the rockets climb: clouds, high sky, space with stars and planets, the moon at the top. Scenery lighter and less vivid than the player colours (0069). Things that aren't players use the object colours (0078).
+6. **Timeline (90 s, a short round, 0079).**
+
+   | Time | Stage | What happens | Energy |
+   |---|---|---|---|
+   | 0:00-0:05 | Countdown | Rockets on the pad, "3, 2, 1" | warm-up |
+   | 0:05-0:20 | Spurt 1: arms | Wave your arms; the rockets lift off and race up through the clouds | warm-up |
+   | 0:20-0:24 | Freeze | A breather | rest |
+   | 0:24-0:39 | Spurt 2: legs | Run on the spot; up through the high sky (birds, a plane) | build |
+   | 0:39-0:43 | Freeze | A breather | rest |
+   | 0:43-0:58 | Spurt 3: jumps | Jump; into space (stars, a satellite) | peak |
+   | 0:58-1:02 | Freeze | A breather | rest |
+   | 1:02-1:17 | Spurt 4: whole body | Wiggle everything; past the planets toward the moon | peak |
+   | 1:17-1:21 | Freeze | The last one, a drumroll | rest |
+   | 1:21-1:30 | Finale | The highest rocket lands on the moon; fireworks; everyone cheers; the winner | finale |
+
+   - **One race:** the rockets climb as you wiggle and keep their height through the freezes. Nobody finishes early; the highest at the end wins.
+   - The view follows the rockets up, so the pack stays on screen; a rocket far behind is shown at the bottom edge, never lost.
+7. **Freezes (owner).** Just a breather: engines off, the rockets hover. Wobble and your rocket sputters a funny puff of smoke; nothing is lost and there is no bonus for holding still.
+8. **Finale.** The leader's rocket lands on the moon, flag in their colour; the others arrive just after; fireworks; the results.
+9. **Scoring.** Each player's height (a number: metres or "km", to be picked from the mock), shown on their score pill (0083). One winner: the highest. Nothing ever takes height away.
+10. **Sounds and song.** One song (0080), the structure built in: a 15 s build for each spurt, a 4 s stop for each freeze, the singer singing the move ("Wave your arms!", "Run, run, run!", "Jump!", "Wiggle it all!"), a big blast-off for the finale. Rocket rumble and whoosh, a sputter on a wobble. No spoken lines (0080, 0082). Cubo's move card shows each move as a picture.
+11. **Assets.** New for the library: rockets (one shape, coloured per player), launch pad, clouds, birds, a plane, stars, a satellite, planets, the moon, a flag.
+12. **Risks.**
+    - **Fairness:** grown-ups move more; measuring against each player's size, and capping each player's top speed, keep it close. The playtest rig checks mixed families.
+    - **Legs:** knees and feet out of view; measure hips and shoulders bouncing.
+    - **Jumps:** a jump is a quick up-and-down of the head and hips; forgiving, as above.

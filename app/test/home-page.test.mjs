@@ -74,19 +74,19 @@ const withLast = (id, fn) => {
 };
 
 test('Featured (0058): Play again (the game last played), then the owner\'s slots 1 to 3, then Discover; a built-in game plays, a Store game not here is a Get, an empty slot rotates', () => {
-  withLast('pop-party', () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'sleepy-bear'), slot(2, 's1'), slot(3, 's3', { rotating: true })] }, () => {
+  withLast('pop-party', () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'stack-it-high'), slot(2, 's1'), slot(3, 's3', { rotating: true })] }, () => {
     const { s, page } = build();
     const row = page.rows[0];
     assert.equal(row.title, 'Featured');
     assert.deepEqual(row.items.map(i => i.kind), ['game', 'game', 'get', 'get', 'discover']);
-    assert.deepEqual(row.items.map(i => i.g ? i.g.id : 'discover'), ['pop-party', 'sleepy-bear', 's1', 's3', 'discover'], 'last played, slot 1, slot 2, slot 3 (rotating), Discover');
+    assert.deepEqual(row.items.map(i => i.g ? i.g.id : 'discover'), ['pop-party', 'stack-it-high', 's1', 's3', 'discover'], 'last played, slot 1, slot 2, slot 3 (rotating), Discover');
     assert.deepEqual(row.items.map(i => !!i.again), [true, false, false, false, false]);
     const tiles = qa(s, '.hrow')[0].children;
     assert.ok(q(tiles[0], '.getpill.again') && /Play again/.test(txt(q(tiles[0], '.getpill'))), 'a "Play again" pill on the thumbnail');
     assert.ok(tiles[0].classList.contains('again') && tiles[0].classList.contains('game'));
     assert.equal(tiles[0].getAttribute('aria-label'), 'Play again Pop Party');
     assert.ok(!q(tiles[1], '.getpill'), 'a game on this PC (a built-in one too) is a normal tile that plays');
-    assert.equal(tiles[1].getAttribute('aria-label'), 'Play Sleepy Bear');
+    assert.equal(tiles[1].getAttribute('aria-label'), 'Play Stack It High');
     assert.ok(q(tiles[2], '.getpill') && !q(tiles[2], '.again') && q(tiles[2], '.gotbar'), 'a game not on this PC: Get, with its progress bar');
     assert.equal(tiles[2].getAttribute('aria-label'), 'Get Comet Catch');
     assert.equal(tiles[3].getAttribute('aria-label'), 'Get Moon Hop', 'a slot left empty holds the rotation\'s game');
@@ -97,16 +97,16 @@ test('Featured (0058): Play again (the game last played), then the owner\'s slot
 });
 
 test('Featured: no Play again tile when nothing was played, when the game is already in a slot, or when it is no longer on this PC; a game is never twice', () => {
-  const slots = [slot(1, 'sleepy-bear'), slot(2, 's1'), slot(3, 's2')];
+  const slots = [slot(1, 'stack-it-high'), slot(2, 's1'), slot(3, 's2')];
   withWeek({ games: SAMPLE, featuredSlots: slots }, () => {
     withLast(null, () => {
       const { page } = build();
-      assert.deepEqual(page.rows[0].items.map(i => i.g ? i.g.id : 'discover'), ['sleepy-bear', 's1', 's2', 'discover'], 'nothing played yet: the slots and Discover');
+      assert.deepEqual(page.rows[0].items.map(i => i.g ? i.g.id : 'discover'), ['stack-it-high', 's1', 's2', 'discover'], 'nothing played yet: the slots and Discover');
       page.leave();
     });
-    withLast('sleepy-bear', () => {
+    withLast('stack-it-high', () => {
       const { page } = build();
-      assert.deepEqual(page.rows[0].items.map(i => i.g ? i.g.id : 'discover'), ['sleepy-bear', 's1', 's2', 'discover'], 'played last, and in slot 1: only the slot');
+      assert.deepEqual(page.rows[0].items.map(i => i.g ? i.g.id : 'discover'), ['stack-it-high', 's1', 's2', 'discover'], 'played last, and in slot 1: only the slot');
       assert.ok(page.rows[0].items.every(i => !i.again));
       page.leave();
     });
@@ -146,9 +146,9 @@ test('Featured: a Store game in a slot that is on this PC is a normal tile that 
 
 test('coming back from a round returns to the game just played, in the row it was picked in (Featured or My library)', () => {
   hooks.forget();
-  withLast(null, () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'sleepy-bear'), slot(2, 's1'), slot(3, 's2')] }, () => {
+  withLast(null, () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'stack-it-high'), slot(2, 's1'), slot(3, 's2')] }, () => {
     const a = build();
-    const lib = a.page.rows[1].items.findIndex(i => i.g.id === 'sleepy-bear');
+    const lib = a.page.rows[1].items.findIndex(i => i.g.id === 'stack-it-high');
     a.page.focusAt({ row: 1, col: lib });
     a.page.leave();
     const b = build();
