@@ -69,8 +69,8 @@ Date: YYYY-MM-DD
 | 0043 | Pop Party stays camera-only (replaces the Pop Party line of 0028) | Accepted |
 | 0044 | Everyone's profiles stay on the owner's server (nickname and avatar only; replaces 0011 and the profiles line of 0028) | Accepted |
 | 0045 | Clean menus: two squares logo, Outfit, one-page home; games keep their own lettering (replaces the kit's menu font, paper menus and Cubo-head mark) | Accepted |
-| 0046 | A calmer home and HUD: the picture on the right, no hero title, players as an icon, the clock top right without a pill, hint words go after the start (replaces parts of 0045 and 0034) | Accepted |
-| 0047 | Home without a Play button (pick the tile); players drawn as one or two figures; the description wraps on the left (replaces 0045's Play and 0046's players number) | Accepted |
+| 0046 | A calmer home and HUD: the picture on the right, no hero title, players as an icon, the clock top right without a pill, hint words go after the start (replaces parts of 0045 and 0034) | Accepted (the hero parts replaced by 0086) |
+| 0047 | Home without a Play button (pick the tile); players drawn as one or two figures; the description wraps on the left (replaces 0045's Play and 0046's players number) | Accepted (the description's place replaced by 0086) |
 | 0048 | Home: up to four player figures in a row (front one left, white); no "Your games" label; a smaller logo (replaces 0047's two-figure look) | Accepted |
 | 0049 | Home is remote, keyboard and mouse only; no hand mode, no camera on home (replaces 0045's hand-mode line and the 2026-11-23 hand dot) | Accepted |
 | 0050 | The intro sound is "soft bloom" (a warm chord, a soft landing note, two sparkles for the name); no wink ding; the name comes in at 1.6 s | Accepted |
@@ -81,7 +81,7 @@ Date: YYYY-MM-DD
 | 0055 | Top tabs Play and Create; Play opens with a Featured row (three featured games, then a Discover tile to the store page); Discover is its own page (replaces 0045's one page with no tabs) | Accepted; its Featured rule replaced by 0058 |
 | 0056 | Create in Phase 1 is picture-built with no AI: six steps with a live preview, simple voice commands, 3 slots per family, a "Made by us" row; AI, publishing and Create Pro wait | Accepted |
 | 0057 | Create screens for Phase 1: kids can create; live game on the left; Rules skippable; no Surprise me; "Your slots are full"; voice commands paused; no subscription yet | Accepted |
-| 0058 | Featured opens with the last game played ("Play again"), then the owner's three numbered slots (any game; Play if owned, Get if not), then Discover; Home opens on Featured with "My library" peeking below (replaces 0055's "not yet on this PC" rule) | Accepted |
+| 0058 | Featured opens with the last game played ("Play again"), then the owner's three numbered slots (any game; Play if owned, Get if not), then Discover; Home opens on Featured with "My library" peeking below (replaces 0055's "not yet on this PC" rule) | Accepted (amended by 0086) |
 | 0059 | Create: start screen is the Make a game banner; steps Where, What, Your move, Rules, Name; up to five things, each with a job (collect, dodge, keep up, stack); real move cards; goofier 3-5 word names (replaces 0056/0057's How it plays step and one thing per game) | Accepted; its screens replaced by 0060, its Dodge rule by 0063 |
 | 0060 | Create is "Cubo's Create": motion steps guided by Cubo (Where, the game: collect/dodge/keep up/stack, What on a turning wheel, wide Rules sliders, Name wheel, play); one kind per game; no move step; first player builds; remote as backup | Accepted |
 | 0061 | Cubo's Create controls: reach-and-hold and arms-up only, targets in the chest-to-head comfort zone around the player, Where carousel with peeks, a row of game cards, a touch-any parade for things, "higher hand = more" for rules, countdown (replaces 0060's wheel, sliders and 2x2 cards) | Accepted |
@@ -109,3 +109,4 @@ Date: YYYY-MM-DD
 | 0083 | Pop Party shows a numbered score (supersedes 0034's faces-only row); stepping off camera never stops a game, the face just goes grey | Accepted |
 | 0084 | A game may have its own sound (amends 0080); Rocket Race's is an arcade breakbeat at 140 bpm with a high, cheerful male tenor | Accepted |
 | 0085 | Cubo may speak short recorded cues over a song (amends 0080): Rocket Race's countdown from 10 and FREEZE! | Accepted |
+| 0086 | Home with the game's art as the hero (big name, balanced blurb, Featured never thin, whole library, Cubo's idle faces) and the launch sequence (two cubes hop into the logo on the Orlis sting; replaces parts of 0046, 0047 and 0045's loading screen; amends 0058) | Accepted |

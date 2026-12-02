@@ -44,11 +44,14 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
   /* a cue (a short recorded line over the song): the elements opened ahead by id, the one playing now, and the game's time it began (so follow() can keep it in step) */
   const cues = new Map();
   let cueNow = null, cueT0 = 0;
+  /* one-shots (the launch sting): short recordings played on their own, not tied to a round or a song; a song stopping or loading does not touch them */
+  const shots = new Map();
 
   const level = () => {
     const k = muted ? 0 : Math.max(0, Math.min(1, vol));
     if (el){ try { el.volume = cueNow ? k * DUCK : k; } catch (e) {} }          /* (the music is turned down under a cue) */
     for (const c of cues.values()){ try { c.volume = k; } catch (e) {} }
+    for (const c of shots.values()){ try { c.volume = k; } catch (e) {} }
   };
   const dropCues = () => {
     for (const c of cues.values()){ try { c.pause(); } catch (e) {} }
@@ -65,6 +68,20 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
       a.addEventListener('error', () => { cues.delete(cueId); if (cueNow === a) cueNow = null; level(); });
       a.addEventListener('ended', () => { if (cueNow === a){ cueNow = null; level(); } });      /* (the music comes back up) */
       cues.set(cueId, a); level();
+      if (a.load) a.load();
+      return a;
+    } catch (e) { return null; }
+  };
+  /* a one-shot's element, opened (never throws) */
+  const loadShot = (cueId) => {
+    const q = cueFor(cueId);
+    if (!q) return null;
+    if (shots.has(cueId)) return shots.get(cueId);
+    try {
+      const a = makeAudio(q.src);
+      a.preload = 'auto'; a.loop = false;
+      a.addEventListener('error', () => { shots.delete(cueId); });
+      shots.set(cueId, a); level();
       if (a.load) a.load();
       return a;
     } catch (e) { return null; }
@@ -129,6 +146,20 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
         if (p && p.catch) p.catch(() => { if (cueNow === a){ cueNow = null; level(); } });
         return true;
       } catch (e) { cueNow = null; level(); return false; }
+    },
+    /* A one-shot recording, opened ahead (so it plays on time) and played now from its start, at the app's volume and mute. Needs no round. Silent and harmless when it can't play.
+       Returns true when it began. */
+    prepareShot(cueId){ loadShot(cueId); },
+    shot(cueId){
+      try {
+        const a = loadShot(cueId);
+        if (!a) return false;
+        try { a.currentTime = 0; } catch (e) {}
+        level();
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+        return true;
+      } catch (e) { return false; }
     },
     pause(){ if (!wanted || paused) return; paused = true; if (el){ try { el.pause(); } catch (e) {} } if (cueNow){ try { cueNow.pause(); } catch (e) {} } },
     resume(){ if (!wanted || !paused) return; paused = false; play(); if (cueNow){ try { const p = cueNow.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },

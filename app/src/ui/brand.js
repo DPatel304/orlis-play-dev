@@ -2,7 +2,7 @@
    - the two squares: a blue square lower left and a violet one upper right, tilted a little (no face, no cube);
    - the wordmark "Orlis Play", "Play" in the blue to violet gradient;
    - the big Home button that takes the logo's place on every screen but Home;
-   - the one wait pattern: the two squares hopping (with the game's name card when a game is starting);
+   - the launch scene: the logo whose two cubes hop in, the glow, the ring and the sparks (ui/launch.js plays it when a game is picked);
    - the small icon set the menus share (line and fill icons in currentColor, no emoji).
    Colours live in style.css (--blue, --violet, --grad); nothing here carries a colour code. */
 import { button, onPick } from './cursor.js';
@@ -15,11 +15,6 @@ import { color } from '../games/assets/palette.js';
 export const twoSquares = (cls = 'lm') =>
   `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><rect class="sq-b" x="4" y="40" width="56" height="56" rx="15"/>` +
   `<g transform="rotate(10 66 34)"><rect class="sq-v" x="40" y="8" width="52" height="52" rx="14"/></g></svg>`;
-
-/* the two squares, mid-hop (the loading mark): the violet one lands on the blue one, which squashes a little */
-export const hopSquares = () =>
-  `<svg class="hop" viewBox="0 0 100 100" aria-hidden="true"><rect class="b sq-b" x="14" y="42" width="56" height="56" rx="15"/>` +
-  `<rect class="v sq-v" x="44" y="10" width="46" height="46" rx="13"/></svg>`;
 
 /* the mark and the wordmark, as one element: a span you can size with font-size */
 export function logo({ size = null, light = false } = {}){
@@ -66,18 +61,20 @@ export function homeButton(fn, label = 'Home'){
   return b;
 }
 
-/* The one loading pattern: the two squares hopping, and (when a game is starting) its name card under them.
-   card: { name, line, cover } - cover is an image URL, optional. */
-export function loader({ name = '', line = '', cover = '' } = {}){
-  const el = h('div', 'loadhop', hopSquares());
-  if (name){
-    const card = h('div', 'loadcard');
-    const pic = h('div', 'lcv'); if (cover) pic.style.backgroundImage = `url(${cover})`;
-    const words = h('div', 'lwords'); const b = h('b'); b.textContent = name; words.append(b);
-    if (line){ const s = h('span'); s.textContent = line; words.append(s); }
-    card.append(pic, words); el.append(card);
-  }
-  return el;
+/* The launch scene (ui/launch.js drives it frame by frame): a glow, a ring, ten sparks, the Orlis logo whose two cubes (blue, violet) can hop in on their own, and a place for
+   the picked game's name card. Colours: the logo's own classes (style.css tokens) and the palette by name for the sparks. */
+const SPARKS = ['touch.skyBlue', 'touch.bubblegum', 'fav.purple', 'earth.snow', 'touch.tangerine', 'touch.skyBlue', 'earth.snow', 'touch.bubblegum', 'fav.purple', 'earth.snow'];
+export function launchScene(){
+  const el = h('div', 'lscene');
+  const glow = h('div', 'lglow'), ring = h('div', 'lring'), logoWrap = h('div', 'llogo'), card = h('div', 'lcardwrap');
+  const lg = h('span', 'lg light',
+    '<svg class="lm" viewBox="0 0 100 100" aria-hidden="true"><g class="cb"><rect class="sq-b" x="4" y="40" width="56" height="56" rx="15"/></g>' +
+    '<g class="cv"><g transform="rotate(10 66 34)"><rect class="sq-v" x="40" y="8" width="52" height="52" rx="14"/></g></g></svg><b>Orlis <i>Play</i></b>');
+  logoWrap.appendChild(lg);
+  el.append(glow, ring, logoWrap);
+  const sparks = SPARKS.map((n) => { const d = h('div', 'lspark'); d.style.background = color(n); el.appendChild(d); return d; });
+  el.appendChild(card);
+  return { el, glow, ring, logoWrap, lg, cubeB: lg.querySelector('.cb'), cubeV: lg.querySelector('.cv'), word: lg.querySelector('b'), sparks, card };
 }
 
 /* A painted prop (the games' own art, from the kit) as a small canvas: the Make a game tiles' pictures and a game's icon on its results

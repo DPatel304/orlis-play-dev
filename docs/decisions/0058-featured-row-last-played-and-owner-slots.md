@@ -1,5 +1,5 @@
 # 0058: Featured opens with the last game played, then three slots the owner picks
-Status: Accepted (2026-11-24)
+Status: Accepted (2026-11-24); amended by 0086 (empty slots are filled with the family's own games; My library shows whole, not peeking)
 Date: 2026-11-24
 
 ## Context

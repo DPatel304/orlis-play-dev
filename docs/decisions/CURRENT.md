@@ -91,8 +91,10 @@ The rules that are true today, in one place, by topic. Each line points to the r
 ## Home, Play and the store
 - Downloaded games update themselves in the background when the app starts and can reach the server. The old copy plays until the new one is checked, never swapped mid-round. Built-in games are never replaced by downloads. ([0081](0081-store-games-update-at-launch.md))
 - Two tabs beside the logo: Play and Create. Discover is its own page, the app store. ([0055](0055-play-create-tabs-featured-row.md))
-- Home opens on Featured: the last game played ("Play again"), the owner's three numbered slots (Play if owned, Get if not), then a Discover tile. "My library" peeks in below. ([0058](0058-featured-row-last-played-and-owner-slots.md))
-- No Play button: picking the tile starts the game. The picture sits on the right, the description on the left, no hero title. ([0047](0047-home-without-play.md), [0046](0046-calmer-home-and-hud.md))
+- Home opens on Featured: the last game played ("Play again"), the owner's three numbered slots (Play if owned, Get if not), empty slots filled with the family's own games to five, then a Discover tile. "My library" shows whole below it. ([0058](0058-featured-row-last-played-and-owner-slots.md), [0086](0086-home-art-hero-and-launch-sequence.md))
+- No Play button: picking the tile starts the game. The top half is never empty: the game's painted art (drifting slowly, cross-fading) with its big name, a two-line blurb and the players over it. ([0047](0047-home-without-play.md), [0086](0086-home-art-hero-and-launch-sequence.md))
+- Picking a game starts the launch sequence: two cubes hop into the Orlis logo on the Orlis sting (once per launch), the game's card under it until the game is ready, then a cross-fade. Reduced motion: a simple fade. ([0086](0086-home-art-hero-and-launch-sequence.md))
+- Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). ([0086](0086-home-art-hero-and-launch-sequence.md))
 - Home is driven by remote, keyboard and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
 - The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))

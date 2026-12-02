@@ -1,4 +1,4 @@
-/* The clean menus (decision 0045): the two squares logo and the wordmark, the big Home button, the one loading pattern, pause, results, and the
+/* The clean menus (decision 0045): the two squares logo and the wordmark, the big Home button, the launch sequence, pause, results, and the
    U6 fixes (no emoji picture picker, painted icons). Pictures of every screen are in docs/u5/. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ const ui = resetDom();
 const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
-const { twoSquares, hopSquares, logo, icon, ICON_NAMES, homeButton, loader, GAME_PROP } = await import('../src/ui/brand.js');
+const { twoSquares, logo, icon, ICON_NAMES, homeButton, launchScene, GAME_PROP } = await import('../src/ui/brand.js');
 const { results, pauseOverlay } = await import('../src/ui/screens.js');
 const { resultWords, countText } = await import('../src/ui/units.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -26,7 +26,6 @@ test('the mark is two squares, a blue one and a violet one, with no face; the wo
   assert.equal(l.className, 'lg');
   assert.ok(l.innerHTML.includes('<b>Orlis <i>Play</i></b>'), 'Orlis, then Play in its own gradient element');
   assert.ok(logo({ light: true }).classList.contains('light'), 'a light one for dark art');
-  assert.ok(hopSquares().includes('class="b sq-b"') && hopSquares().includes('class="v sq-v"'), 'the loading mark has the two squares to hop');
 });
 
 test('the look has no cube, no blobs and no emoji left in the menus', () => {
@@ -57,14 +56,14 @@ test('every screen but Home has a big Home button in the logo\'s place', () => {
   assert.ok(read('clean.css').includes('.btn.homebtn'), 'styled where the logo sits');
 });
 
-test('loading is the two squares hopping with the game\'s name card', () => {
-  const el = loader({ name: 'Pop Party', line: 'Reach up and pop the balloons', cover: 'data:x' });
-  assert.ok(el.innerHTML.includes('class="hop"'), 'the hop');
-  const card = all(el, 'loadcard')[0];
-  assert.ok(card, 'the name card');
-  assert.equal(text(card.querySelector('.lwords').querySelector('b')), 'Pop Party');
-  assert.ok(read('ui/launch.js').includes('loader('), 'the launch cover uses it');
-  assert.ok(!all(loader(), 'loadcard').length, 'no card when no game is named');
+/* (the owner replaced the old loading screen, the two squares hopping on paper, with the launch sequence on 2026-12-02: the tests of it are rewritten for the new one) */
+test('the launch scene is the logo with its two cubes (blue, violet) to hop in, a glow, a ring, ten sparks and a place for the game\'s card', () => {
+  const sc = launchScene();
+  assert.ok(sc.el.classList.contains('lscene'));
+  assert.ok(sc.glow && sc.ring && sc.logoWrap && sc.card, 'glow, ring, logo and card place');
+  assert.equal(sc.sparks.length, 10, 'ten sparks');
+  assert.ok(text(sc.logoWrap).includes('Orlis') || sc.logoWrap.innerHTML.includes('Orlis'), 'the Orlis logo');
+  assert.ok(read('ui/brand.js').match(/export function launchScene[\s\S]*?\n}\n/)[0].includes("color(n)"), 'the sparks take their colours from the palette by name');
 });
 
 const GAME = { id: 'pop-party', name: 'Pop Party', accent: '#ff5d8f', unit: 'points' };
@@ -172,16 +171,19 @@ test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', (
   assert.ok(read('ui/account.js').includes("card.classList.add('whoscreen')"));
 });
 
-test('going into a game shows one loading screen at once: no tile opening up first, the card on it from the start', async () => {
+test('going into a game shows the launch sequence at once: no tile opening up first, the card in it from the start, one card however often it is asked for', async () => {
   const { launch } = await import('../src/ui/launch.js');
   launch.begin({ url: 'data:x', name: 'Pop Party', blurb: 'Reach up' });
-  assert.ok(launch.el.querySelector('.loadhop'), 'the loading screen is up straight away');
+  assert.ok(launch.el.classList.contains('launchveil') && launch.el.querySelector('.lscene'), 'the sequence is up straight away');
   assert.ok(launch.el.querySelector('.loadcard'), 'with the game\'s name card');
+  assert.ok(launch.el.classList.contains('hascard'), 'main.js and the round read hascard');
   assert.ok(!launch.el.querySelector('.launchname'), 'no first screen (the tile\'s own cover and name)');
   assert.ok(!launch.el.style.backgroundImage, 'no cover painted over the screen');
   launch.card({ title: 'Pop Party' });
-  assert.equal(launch.el.querySelectorAll('.loadhop').length, 1, 'asking for the card again adds no second one');
+  assert.equal(launch.el.querySelectorAll('.loadcard').length, 1, 'asking for the card again adds no second one');
+  assert.ok(launch.minMs >= 2500 && launch.minMs <= 3500, 'held at least until the landing and the sting are done: ' + launch.minMs);
   launch.release(true);
+  assert.equal(launch.el, null);
   assert.ok(!/rect|launchname|launchdots/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no tile-opening code left');
   assert.ok(!/rect:/.test(read('ui/home.js').match(/launch\.begin\(\{[^\n]*\}\);/)[0]), 'home does not pass the tile\'s place');
 });

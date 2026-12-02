@@ -6,7 +6,7 @@
 import { still } from './trailer.js';
 import { makeCover, hasArt, svgImage, generatedArt } from './covers.js';
 
-const KEY = 'orlis.covers2', MAX = 24;
+const KEY = 'orlis.covers3', MAX = 24;
 const V = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 const keyOf = (g) => `${g.id}@${(g.store && g.store.version) || V}`;
 let saved = null;
@@ -17,6 +17,8 @@ const looks = (g) => (g.store && g.store.icon && g.store.icon.cols) || [g.accent
 
 /* the cover (title on), as a data: URL, if there is one yet */
 export function shotOf(g){ const s = load()[keyOf(g)]; return (s && s.cover) || null; }
+/* the art alone (no painted title), as a data: URL, if there is one yet: the home tiles' picture, which carry the game's name as words over it */
+export function artOf(g){ const s = load()[keyOf(g)]; return (s && s.art) || null; }
 /* A cover for a game, always: its saved one, else one made now (a built-in game's own art, or a generated one in its
    look's colours), so a picture never comes up empty. Only a built-in game's is kept; a creator's real cover is made
    later (makeShots), and a generated stand-in must not block it. */

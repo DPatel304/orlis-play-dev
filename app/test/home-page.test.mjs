@@ -2,6 +2,7 @@
    the backdrop that follows it, the hero shrinking to a banner, what each tile opens, the Discover page, and the profile sheet behind the profile face. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resetDom } from './harness/browser.mjs';
 resetDom();
 const El = document.createElement('div').constructor;
@@ -78,9 +79,12 @@ test('Featured (0058): Play again (the game last played), then the owner\'s slot
     const { s, page } = build();
     const row = page.rows[0];
     assert.equal(row.title, 'Featured');
-    assert.deepEqual(row.items.map(i => i.kind), ['game', 'game', 'get', 'get', 'discover']);
-    assert.deepEqual(row.items.map(i => i.g ? i.g.id : 'discover'), ['pop-party', 'leaf-pile', 's1', 's3', 'discover'], 'last played, slot 1, slot 2, slot 3 (rotating), Discover');
-    assert.deepEqual(row.items.map(i => !!i.again), [true, false, false, false, false]);
+    /* (never thin, owner 2026-12-02: the row is filled to five games from the family's own, none twice, before Discover) */
+    assert.deepEqual(row.items.map(i => i.kind), ['game', 'game', 'get', 'get', 'game', 'discover']);
+    assert.deepEqual(row.items.slice(0, 4).map(i => i.g.id), ['pop-party', 'leaf-pile', 's1', 's3'], 'last played, slot 1, slot 2, slot 3 (rotating)');
+    assert.ok(row.items[4].filler && row.items[4].kind === 'game' && !['pop-party', 'leaf-pile'].includes(row.items[4].g.id), 'then one of the family\'s own games, not one already there');
+    assert.equal(row.items[5].kind, 'discover', 'then Discover');
+    assert.deepEqual(row.items.map(i => !!i.again), [true, false, false, false, false, false]);
     const tiles = qa(s, '.hrow')[0].children;
     assert.ok(q(tiles[0], '.getpill.again') && /Play again/.test(txt(q(tiles[0], '.getpill'))), 'a "Play again" pill on the thumbnail');
     assert.ok(tiles[0].classList.contains('again') && tiles[0].classList.contains('game'));
@@ -91,6 +95,7 @@ test('Featured (0058): Play again (the game last played), then the owner\'s slot
     assert.equal(tiles[2].getAttribute('aria-label'), 'Get Comet Catch');
     assert.equal(tiles[3].getAttribute('aria-label'), 'Get Moon Hop', 'a slot left empty holds the rotation\'s game');
     assert.equal(qa(s, '.htile.again').length, 1, 'one Play again tile');
+    assert.equal(new Set(row.items.filter(i => i.g).map(i => i.g.id)).size, 5, 'no game twice');
     assert.deepEqual(page.pos, { row: 0, col: 0 }, 'Home opens on the first Featured tile');
     page.leave();
   }));
@@ -101,13 +106,17 @@ test('Featured: no Play again tile when nothing was played, when the game is alr
   withWeek({ games: SAMPLE, featuredSlots: slots }, () => {
     withLast(null, () => {
       const { page } = build();
-      assert.deepEqual(page.rows[0].items.map(i => i.g ? i.g.id : 'discover'), ['leaf-pile', 's1', 's2', 'discover'], 'nothing played yet: the slots and Discover');
+      const ids = page.rows[0].items.map(i => i.g ? i.g.id : 'discover');
+      assert.deepEqual(ids.slice(0, 3), ['leaf-pile', 's1', 's2'], 'nothing played yet: the slots first');
+      assert.equal(ids.length, 6, 'filled to five games, then Discover'); assert.equal(ids[5], 'discover'); assert.equal(new Set(ids).size, 6, 'no game twice');
       page.leave();
     });
     withLast('leaf-pile', () => {
       const { page } = build();
-      assert.deepEqual(page.rows[0].items.map(i => i.g ? i.g.id : 'discover'), ['leaf-pile', 's1', 's2', 'discover'], 'played last, and in slot 1: only the slot');
+      const ids = page.rows[0].items.map(i => i.g ? i.g.id : 'discover');
+      assert.deepEqual(ids.slice(0, 3), ['leaf-pile', 's1', 's2'], 'played last, and in slot 1: only the slot leads');
       assert.ok(page.rows[0].items.every(i => !i.again));
+      assert.equal(new Set(ids).size, ids.length, 'leaf-pile is not filled in a second time');
       page.leave();
     });
     withLast('gone-game', () => {
@@ -121,7 +130,8 @@ test('Featured: no Play again tile when nothing was played, when the game is alr
 test('Featured: a Store game in a slot that is on this PC is a normal tile that plays; no server: Play again and Discover; an older server (only a list of ids): those fill the slots', async () => {
   withLast('leaf-pile', () => {
     const { page: none } = build();
-    assert.deepEqual(none.rows[0].items.map(i => i.kind), ['game', 'discover'], 'no server: the last game played, then Discover');
+    assert.deepEqual(none.rows[0].items.map(i => i.kind), ['game', 'game', 'game', 'game', 'game', 'discover'], 'no server: the last game played, then the family\'s own games to make five, then Discover');
+    assert.equal(none.rows[0].items[0].g.id, 'leaf-pile'); assert.ok(none.rows[0].items[0].again);
     none.leave();
   });
   /* a game downloaded from the Store is in the library (and on Home's list of games): in a slot it is a normal tile */
@@ -131,15 +141,17 @@ test('Featured: a Store game in a slot that is on this PC is a normal tile that 
   try {
     withLast(null, () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 's4'), slot(2, 's1'), slot(3, 's2')] }, () => {
       const { page } = build();
-      assert.deepEqual(page.rows[0].items.map(i => i.kind), ['game', 'get', 'get', 'discover'], 'Star Sweep is here: it plays; the others are Gets');
+      assert.deepEqual(page.rows[0].items.slice(0, 3).map(i => i.kind), ['game', 'get', 'get'], 'Star Sweep is here: it plays; the others are Gets');
       assert.equal(page.rows[0].items[0].g, mine);
+      assert.equal(page.rows[0].items.length, 6, 'filled up to five games, then Discover');
       page.leave();
     }));
   } finally { GAMES.splice(GAMES.indexOf(mine), 1); library.installed.delete('s4'); }
   withLast(null, () => withWeek({ featured: ['s1', 's2', 's3', 's4'], games: SAMPLE }, () => {
     const { s, page } = build();
     assert.deepEqual(qa(s, '.htile.get').map(label), ['Comet Catch', 'Bubble Dash', 'Moon Hop'], 'an older server: its three Discover ids, as Get tiles');
-    assert.deepEqual(page.rows[0].items.map(i => i.kind), ['get', 'get', 'get', 'discover']);
+    assert.deepEqual(page.rows[0].items.slice(0, 3).map(i => i.kind), ['get', 'get', 'get']);
+    assert.equal(page.rows[0].items.length, 6, 'and two of the family\'s own to fill it, then Discover');
     page.leave();
   }));
 });
@@ -161,19 +173,21 @@ test('coming back from a round returns to the game just played, in the row it wa
   }));
 });
 
-test('at rest Home opens on Featured with My library peeking in below it (owner, 2026-11-24); a game there shows its line, figures and world', () => {
+/* (rewritten for the owner's approved mock-up, 2026-12-02: both rows whole on screen at rest - no peeking, none sliding away - and the game's big name over its art) */
+test('at rest Home opens on Featured with My library whole under it; a game there shows its big name, line, figures and art', () => {
   const { s, page } = build();
   assert.ok(s.classList.contains('rest') && !s.classList.contains('scrolled'));
   assert.deepEqual(page.pos, { row: 0, col: 0 }, 'the first Featured tile');
   let secs = qa(s, '.hsec');
   assert.ok(!secs[0].classList.contains('away') && !secs[1].classList.contains('away'), 'Featured and My library both show');
-  assert.ok(secs[1].classList.contains('peek') && !secs[0].classList.contains('peek'), 'My library is the one peeking in');
+  assert.ok(!secs[1].classList.contains('peek') && !secs[0].classList.contains('peek'), 'My library is whole: nothing peeks');
   page.focusAt({ row: 1, col: 0 });
   const first = page.rows[1].items[0].g;
   assert.ok(s.classList.contains('rest'), 'My library still has the big hero');
   assert.equal(hero(s), first.name);
   assert.deepEqual(lit(s), [first.name]);
   assert.ok(txt(q(s, '.hblurb')).length > 3, 'one line');
+  assert.equal(txt(q(s, '.hhead')), first.name, 'the game\'s big name is in the top half');
   const pl = q(s, '.hhow.hh-players');
   assert.ok(pl && /^(\d player|\d to \d players|\d players)/.test(pl.getAttribute('aria-label')), 'players: the people icon and the number, on the how-you-play row');
   assert.ok(!/min|sec/.test(txt(q(s, '.hinfo'))), 'no time');
@@ -181,7 +195,8 @@ test('at rest Home opens on Featured with My library peeking in below it (owner,
   assert.ok(!q(s, '.hplay'), 'no Play button');
   assert.deepEqual(layersOn(s), [`url(world:${first.id})`], 'the focused game\'s world fills the screen');
   secs = qa(s, '.hsec');
-  assert.ok(secs[0].classList.contains('away') && !secs[1].classList.contains('away'), 'Featured steps out of the way, My library shows');
+  assert.ok(!secs[0].classList.contains('away') && !secs[1].classList.contains('away'), 'focus on My library moves nothing: both rows stay');
+  assert.equal(q(s, '.hrows').style.getPropertyValue('--first'), '0', 'the rows stay where they are');
   page.leave();
 });
 
@@ -209,15 +224,17 @@ test('up from My library shows Featured (the hero still big); a featured game is
     press('ArrowUp');
     assert.deepEqual(page.pos, { row: 0, col: 0 });
     assert.ok(s.classList.contains('rest') && !s.classList.contains('scrolled'), 'still the big hero');
-    assert.ok(!qa(s, '.hsec')[0].classList.contains('away') && qa(s, '.hsec')[1].classList.contains('peek'), 'Featured shows now, My library peeking in below');
+    assert.ok(!qa(s, '.hsec')[0].classList.contains('away') && !qa(s, '.hsec')[1].classList.contains('away'), 'Featured and My library both show');
+    assert.equal(txt(q(s, '.hhead')), 'Comet Catch', 'its big name');
     assert.equal(hero(s), 'Comet Catch');
     assert.equal(q(s, '.htile.on').getAttribute('aria-label'), 'Get Comet Catch');
     assert.equal(txt(q(s, '.hblurb')), 'Catch comets');
     assert.deepEqual(layersOn(s).length, 1);
     press('ArrowRight');   /* (the remote's nearest-tile move is remote.js's; the page's own keys leave it alone) */
     assert.deepEqual(page.pos, { row: 0, col: 0 });
-    page.focusAt({ row: 0, col: 1 });
+    page.focusAt({ row: 0, col: page.rows[0].items.length - 1 });
     assert.equal(hero(s), 'Discover', 'the Discover tile: its name in the hero');
+    assert.equal(txt(q(s, '.hhead')), 'Discover');
     assert.equal(q(s, '.htile.on').getAttribute('aria-label'), 'Open Discover');
     assert.equal(txt(q(s, '.hblurb')), 'Every game your family can get');
     press('ArrowDown');
@@ -231,6 +248,7 @@ test('a row below the two big ones (Testing) shrinks the hero to a banner', () =
   week.drafts = [{ id: 'd1', name: 'Draft', version: '1', sha256: 'x' }];
   try {
     const { s, page } = build();
+    page.focusAt({ row: 1, col: 0 });
     press('ArrowDown');
     assert.deepEqual(page.pos, { row: 2, col: 0 });
     assert.ok(s.classList.contains('scrolled') && !s.classList.contains('rest'), 'a banner');
@@ -478,4 +496,68 @@ test('My library shows the test games only when the owner has Test games on', as
     assert.ok(/Peekaboo Garden \(3D test\)/.test(on) && /Phone stick \(pad test\)/.test(on), 'on: both are there');
     assert.ok(!/3D test|pad test/.test(names('creator', true)), 'on, but not the owner: still not shown');
   } finally { setTestGames(false); }
+});
+
+/* ---------- the owner's approved mock-up, built into the page (2026-12-02; docs/home/mock/, docs/home/app/) ---------- */
+test('the top half is never empty: the highlighted game\'s art in two layers that cross-fade (the old one stays whole under the new until it is there), each drifting its own way', () => {
+  const { s, page } = build();
+  const layers = qa(s, '.hbg');
+  assert.equal(layers.length, 2);
+  assert.ok(q(s, '.hbgart') && q(s, '.hbgart').children.length === 2, 'the art sits in its own full-width block (78 units high, fading into the dark below)');
+  page.focusAt({ row: 1, col: 0 });
+  const a = layers.find(l => l.classList.contains('on'));
+  page.focusAt({ row: 1, col: 2 });
+  const b = layers.find(l => l.classList.contains('on'));
+  assert.notEqual(a, b);
+  assert.ok(a.classList.contains('was') && !a.classList.contains('on'), 'the one leaving stays (was) under the new one');
+  assert.ok(!b.classList.contains('was'));
+  assert.ok([1, -1].includes(+b.style.getPropertyValue('--dir')), 'each drifts one way or the other (--dir)');
+  /* the drift is moved by the page's own tick, five times a second, not by a CSS animation (a running CSS animation keeps the browser composing every frame: it doubled Home's cost on a PC with no graphics chip) */
+  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  assert.ok(!/animation:hpan|@keyframes hpan|animation:hbob|@keyframes hbob|will-change/.test(css), 'no CSS animation for the drift or the bob');
+  const first = b.style.transform;
+  for (let k = 0; k < 40; k++) page.tick(0.033);         /* about 1.3 s */
+  assert.notEqual(b.style.transform, first, 'the art has moved');
+  assert.match(b.style.transform, /^translate\(-?[\d.]+%, -?[\d.]+%\) scale\(1\.1\d*\)$/);
+  const lit = qa(s, '.htile').find(t => t.classList.contains('on'));
+  assert.match(lit.style.translate, /^0 calc\(var\(--u\)\*-?[\d.]+\)$/, 'the lit tile bobs with the separate translate property');
+  page.focusAt({ row: 1, col: 3 });
+  assert.equal(lit.style.translate, '', 'the tile it leaves settles');
+  assert.match(css, /text-wrap:balance/, 'the blurb is balanced over two lines');
+  page.leave();
+});
+
+test('the big name sits over the art, one line, a little smaller the longer it is; the words rise in on each move', () => {
+  const { s, page } = build();
+  const sizeOf = () => +/\*([\d.]+)\)/.exec(q(s, '.hhead').style.fontSize)[1];
+  const short = page.rows[1].items.find(i => i.g.name.length <= 10), long = page.rows[1].items.find(i => i.g.name.length >= 16);
+  page.focusAt({ row: 1, col: page.rows[1].items.indexOf(short) });
+  assert.equal(sizeOf(), 11.5, 'a short name: the full size');
+  assert.ok(q(s, '.hinfo').classList.contains('in'), 'the words rise in');
+  assert.equal(txt(q(s, '.hhead')), short.g.name);
+  if (long){ page.focusAt({ row: 1, col: page.rows[1].items.indexOf(long) }); assert.ok(sizeOf() < 11.5 && sizeOf() >= 6.5, 'a long name is smaller: ' + sizeOf()); }
+  page.leave();
+});
+
+test('the tiles: a picture without its painted title, the name over it as words (long ones a touch smaller), Play again top left, the lit tile bobs with a ring and an accent glow', () => {
+  const { s, page } = build();
+  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  assert.ok(!/\.htile\.covered \.hname\{ display:none/.test(css), 'the name always shows');
+  assert.match(css, /\.htile\.covered::before\{[^}]*linear-gradient\(0deg/, 'over a soft shade');
+  assert.match(css, /\.htile\.on\{[^}]*translateY\(calc\(var\(--u\)\*-1\.9\)\) scale\(1\.1\)/);
+  assert.match(css, /\.htile\.on\{[^}]*color-mix\(in srgb, var\(--accent,var\(--blue\)\) 58%, transparent\)/, 'the accent glow');
+  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /const still = reduced\(\);[\s\S]*if \(!still && clock - lastMove >= 0\.19\)/, 'reduced motion: no drift and no bob');
+  assert.match(css, /\.htile\.again \.getpill\{ left:/, 'Play again sits top left');
+  const long = qa(s, '.htile').find(t => /Save the Harvest|Cubion/.test(txt(t.querySelector('.hname'))));
+  assert.ok(long && long.classList.contains('hlong'), 'long names get hlong');
+  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  assert.ok(/artOf\(g\)/.test(home), 'tiles use the art, not the titled cover');
+  assert.match(css, /\.hfade\{/, 'a fade at the right edge');
+  assert.match(css, /\.home \.buildstamp\{[^}]*left:auto; right:calc\(var\(--u\)\*5\); bottom:calc\(var\(--u\)\*\.5\)/, 'the dev stamp small, bottom right, below the tiles');
+  page.leave();
+});
+
+test('Cubo\'s idle face: started for the profile face when it can redraw (and not with reduced motion)', () => {
+  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  assert.match(home, /startIdleFace\(\{ redraw: [^\n]*reduced: reduced\(\), enabled: !!faceCv\.redraw \}\)/);
 });

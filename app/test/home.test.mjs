@@ -2,7 +2,7 @@
    starts and how it moves; what the hero says; the Discover page's rows. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeRows, discoverRows, featuredItems, tabsFor, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
+import { homeRows, discoverRows, featuredItems, FEATURED_MIN, tabsFor, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
 
 const g = (id, name, more = {}) => ({ id, name, ...more });
 const POOL = [g('pop-party', 'Pop Party', { secs: 120 }), g('sky-painter', 'Sky Painter', { secs: 120 }), g('leaf-pile', 'Leaf Pile', { secs: 120 }), g('sleepy-bear', 'Sleepy Bear', { secs: 180 })];
@@ -158,4 +158,30 @@ test('focus after a round: back on the game just played, in the row it was picke
   assert.deepEqual(startFocus(rows, { session: 'sleepy-bear', sessionRow: 'featured' }), { row: 0, col: 1 });
   assert.deepEqual(startFocus(rows, { session: 'sleepy-bear' }), { row: 0, col: 1 }, 'no row said: the first');
   assert.deepEqual(startFocus(rows), { row: 0, col: 0 }, 'Home opens on the first Featured tile');
+});
+
+/* (the owner's approved home mock-up, 2026-12-02: Featured is never thin) */
+test('Featured is never thin: slots left empty are filled from the family\'s own games, in order, none twice, up to five games, before the Discover tile', () => {
+  const MANY = [...POOL, g('rocket-race', 'Rocket Race'), g('keep-it-up', 'Keep It Up'), g('ptero-flight', 'Pterry Flight')];
+  const have = (id) => MANY.find(x => x.id === id) || null;
+  const ids = (items) => items.map(i => i.g.id);
+  /* nothing played, no slots: the first five of the library */
+  let items = featuredItems({ last: null, slots: [], have, fill: MANY });
+  assert.deepEqual(ids(items), ['pop-party', 'sky-painter', 'leaf-pile', 'sleepy-bear', 'rocket-race']);
+  assert.ok(items.every(i => i.filler && i.kind === 'game'));
+  /* Play again and one slot: those first, then the fill skips what is there */
+  items = featuredItems({ last: 'leaf-pile', slots: [{ id: 'pop-party' }, null, null], have, fill: MANY });
+  assert.deepEqual(ids(items), ['leaf-pile', 'pop-party', 'sky-painter', 'sleepy-bear', 'rocket-race']);
+  assert.ok(items[0].again && !items[0].filler && items[1].slot === 1 && !items[1].filler && items[2].filler);
+  /* a full row (Play again and three slots) and a Get tile are kept as they are, and fill only tops up to five */
+  items = featuredItems({ last: 'leaf-pile', slots: [{ id: 'pop-party' }, { id: 'sky-painter' }, { id: 'comet' }], have, stand: (s) => GET.find(x => x.id === s.id), fill: MANY });
+  assert.deepEqual(ids(items), ['leaf-pile', 'pop-party', 'sky-painter', 'comet', 'sleepy-bear']);
+  assert.equal(items[3].kind, 'get');
+  /* a smaller library fills what it can; no fill given: as before (0058) */
+  assert.deepEqual(ids(featuredItems({ last: null, slots: [], have, fill: POOL.slice(0, 2) })), ['pop-party', 'sky-painter']);
+  assert.deepEqual(featuredItems({ last: null, slots: [], have }), []);
+  /* with the Discover tile after */
+  const rows = homeRows({ pool: MANY, featuredItems: featuredItems({ last: null, slots: [], have, fill: MANY }), discover: true });
+  assert.deepEqual(rows[0].items.map(i => i.kind), ['game', 'game', 'game', 'game', 'game', 'discover']);
+  assert.equal(FEATURED_MIN, 5);
 });

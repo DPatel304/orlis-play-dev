@@ -21,6 +21,7 @@ import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/be
 import { hat } from '../games/keep-it-up.js';
 import { drawOrb } from '../ui/handfeel.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
+import { cuboFigure } from './avatar-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 /* a seeded random sequence (for scatters that shouldn't line up) */
@@ -153,6 +154,31 @@ const ART = {
     c.fillStyle = '#2d6a78'; c.beginPath(); c.ellipse(0, -H * 0.09, span * 0.07, H * 0.06, 0, 0, TAU); c.fill();
     c.beginPath(); c.moveTo(-span * 0.03, -H * 0.12); c.lineTo(0, -H * 0.22); c.lineTo(span * 0.05, -H * 0.11); c.closePath(); c.fill();
     c.restore();
+  },
+  /* Cubion's Long Way Home: the little blue cube on Earth's meadow, wobbling with a grin, the giraffe, bunny, frog and bird round him, and the square Cube Planet far up in the sky */
+  'cubions-long-way-home': (c, W, H) => {
+    const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.4, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: true });
+    s.drawBack(c, W, H); s.drawFront(c, W, H);
+    /* the Cube Planet: a lavender cube world, all squares, with a ring of tiny cube elders */
+    c.save(); c.translate(W * 0.14, H * 0.2); c.rotate(-0.16);
+    const P = H * 0.2; c.fillStyle = color('shade.light'); c.beginPath(); c.roundRect(-P, -P, P * 2, P * 2, P * 0.2); c.fill();
+    c.fillStyle = color('shade.mid'); c.globalAlpha = 0.5; c.fillRect(P * 0.45, -P, P * 0.55, P * 2); c.globalAlpha = 1;
+    c.strokeStyle = color('shade.ink'); c.lineWidth = P * 0.05; c.beginPath(); c.roundRect(-P, -P, P * 2, P * 2, P * 0.2); c.stroke();
+    c.fillStyle = color('earth.snow'); c.globalAlpha = 0.7;
+    for (const [x, y, r] of [[-0.5, -0.45, 0.28], [0.1, 0.25, 0.22], [-0.45, 0.5, 0.16]]){ c.beginPath(); c.roundRect((x - r) * P, (y - r) * P, r * 2 * P, r * 2 * P, r * P * 0.3); c.fill(); }
+    c.globalAlpha = 1; c.restore();
+    /* the animals, from the story: giraffe tall behind, bunny, frog, a bird in the air */
+    assets.draw(c, 'giraffe', W * 0.82, H * 0.5, H * 0.56, { shadow: true });
+    assets.draw(c, 'bunny', W * 0.2, H * 0.74, H * 0.28, { shadow: true });
+    assets.draw(c, 'frog', W * 0.7, H * 0.84, H * 0.22, { shadow: true });
+    assets.draw(c, 'bird', W * 0.34, H * 0.4, H * 0.14, { rotate: -0.2 });
+    /* Cubo, big, tipped over mid-wobble and delighted (the refrain: cubes don't do that, but Cubo does) */
+    cuboFigure(c, W * 0.52, H * 0.96, H * 0.62, 'lean', 0.4, 'joy');
+    /* a few sparkles */
+    c.fillStyle = color('sky.sunGlow');
+    for (const [x, y, r] of [[0.36, 0.2, 0.03], [0.62, 0.12, 0.022], [0.92, 0.26, 0.02], [0.44, 0.62, 0.02]]){
+      c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.35 : r; c.lineTo(W * x + Math.cos(a) * q * H, H * y + Math.sin(a) * q * H); } c.closePath(); c.fill();
+    }
   },
   'stack-it-high': (c, W, H) => {
     const s = new Scene(); s.step(1 / 60, { t: 2, p: 0.5, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: true });

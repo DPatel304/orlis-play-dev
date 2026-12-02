@@ -219,9 +219,9 @@ function toGame(g){
   if (launch.el) launch.card({ title: g.name, blurb: BLURB[g.id] || (g.store && g.store.blurb) || '' });
   /* The cover the tile opened into stays up while the game gets ready - the
      camera starts underneath it (the first time, a few seconds, while the body
-     tracker loads) and nothing is said about it. It's up at least a moment, so
-     going in is never a blink. */
-  const MIN = launch.el ? 1500 : 0;
+     tracker loads) and nothing is said about it. It's up at least until the logo
+     has landed on the sting and the card is in, so going in is never a blink. */
+  const MIN = launch.el ? launch.minMs : 0;     /* (the launch sequence's own: the landing and the sting always finish, 1.2 s after the strike) */
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   const settled = () => wait(Math.max(0, MIN - (performance.now() - launch.at)));
   const begin = () => {

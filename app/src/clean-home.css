@@ -13,14 +13,24 @@
 .screen.home{ display:block; padding:0; text-align:left; background:var(--paper); overflow:hidden; color:var(--ink); }
 .hbgwrap{ position:absolute; left:0; right:0; top:0; height:100%; overflow:hidden; background:var(--ink); transition:height var(--t-slow) var(--ease), box-shadow var(--t-slow) var(--ease); }
 .home.scrolled .hbgwrap{ height:calc(var(--u)*44); box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.4) rgba(29,27,46,.22); }
-.hbg{ position:absolute; top:0; bottom:0; left:38%; right:0; background:center 38%/cover no-repeat; opacity:0; transition:opacity .4s var(--ease);
-  -webkit-mask:linear-gradient(90deg,transparent,#000 35%); mask:linear-gradient(90deg,transparent,#000 35%); }
-.hbg.on{ opacity:1; }
+/* the top half is never empty (owner's mock-up, 2026-12-02): the highlighted game's art, full width, fading into the dark under the words and the rows */
+.hbgart{ position:absolute; left:0; top:0; width:100%; height:calc(var(--u)*78); overflow:hidden; isolation:isolate; transition:height var(--t-slow) var(--ease); }
+/* (the fade into the dark is a plain gradient laid over the art, not a mask: a mask makes the browser paint the art to a side buffer again every frame, which on a PC with no graphics chip is the costly part) */
+.hbgart::after{ content:''; position:absolute; inset:0; z-index:3; pointer-events:none; background:linear-gradient(180deg,transparent 52%,var(--ink) 99%); }
+.home.scrolled .hbgart{ height:100%; } .home.scrolled .hbgart::after{ display:none; }
+/* two layers: the new picture fades in over the old one, which stays whole under it (.was) until the new one is there. Each drifts slowly (a pan and a zoom, 22 s there and back):
+   home.js moves it from the page's own 30-a-second tick (5 times a second), NOT with a CSS animation - the browser composes the whole page every frame for as long as any CSS
+   animation runs, which on a PC with no graphics chip doubled Home's cost; moved inside the tick the picture rides on frames Home draws anyway. */
+.hbg{ position:absolute; inset:0; background:center/cover no-repeat; opacity:0; z-index:1; transform:scale(1.1); transform-origin:50% 50%; transition:opacity .5s var(--ease); }
+.hbg.on{ opacity:1; z-index:2; }
+.hbg.was{ opacity:1; transition:none; }
 /* a hero with no picture keeps its gradient the full width */
-.hbg.plain{ left:0; background:var(--grad); -webkit-mask:none; mask:none; }
+.hbg.plain{ background:var(--grad); }
+.htint{ position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,transparent 40%, color-mix(in srgb, var(--accent,var(--blue)) 20%, var(--ink)) 100%); }
+.home.scrolled .htint{ display:none; }
 .hscrim{ position:absolute; inset:0; transition:opacity var(--t-slow) var(--ease);
-  background:linear-gradient(0deg,rgba(29,27,46,.95),rgba(29,27,46,0) 45%), linear-gradient(180deg,rgba(29,27,46,.55),rgba(29,27,46,0) 22%); }
-.home.scrolled .hscrim{ background:linear-gradient(180deg,rgba(29,27,46,.55),rgba(29,27,46,0) 34%); }
+  background:linear-gradient(90deg,rgba(29,27,46,.9) 0,rgba(29,27,46,.66) 32%,rgba(29,27,46,0) 64%), linear-gradient(180deg,rgba(29,27,46,.62) 0,rgba(29,27,46,0) 20%); }
+.home.scrolled .hscrim{ background:linear-gradient(90deg,rgba(29,27,46,.8) 0,rgba(29,27,46,.5) 34%,rgba(29,27,46,0) 64%), linear-gradient(180deg,rgba(29,27,46,.55),rgba(29,27,46,0) 34%); }
 .hbox{ position:absolute; left:50%; top:0; width:calc(var(--u)*177.78); height:calc(var(--u)*100); transform:translateX(-50%); }
 .home .htop{ position:absolute; left:0; right:0; top:0; height:calc(var(--u)*15); z-index:5; }
 .hbrand{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*2.6); display:flex; align-items:center; gap:calc(var(--u)*4.2); z-index:6; }
@@ -30,13 +40,20 @@
 .btn.hme:hover,.btn.hme.hot,body.remote .btn.hme.kfocus{ transform:scale(1.1); }
 .btn.hme .fill{ display:none; }
 
-/* the focused game: one line, wrapped in the plain dark area on the left (the picture starts at 38%), with the players as figures right after the last word.
-   No Play button and no title: the lit tile is the way in (0046). */
-.hinfo{ position:absolute; left:calc(var(--u)*5); bottom:calc(var(--u)*45); width:calc(var(--u)*58); z-index:4; transition:bottom var(--t-slow) var(--ease); }
+/* the focused game: its big name, its line (balanced over two, never an orphan word) and how many play, on the left over the art (the mock-up: docs/home/mock/).
+   Moving the highlight makes them rise in again (.in). */
+.hinfo{ position:absolute; left:calc(var(--u)*5); bottom:calc(var(--u)*51.5); width:calc(var(--u)*66); z-index:4; transition:bottom var(--t-slow) var(--ease); }
 .home.scrolled .hinfo{ bottom:calc(var(--u)*58); }
-.hblurb{ font:500 calc(var(--u)*4.6)/1.3 var(--ui); color:#fff; opacity:.9; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); margin:0; transition:font-size var(--t-base) var(--ease); }
+.hinfo.in{ animation:hrisein .42s var(--ease) both; } @keyframes hrisein{ from{ opacity:0; transform:translateY(calc(var(--u)*1.4)); } }
+@media (prefers-reduced-motion: reduce){ .hinfo.in{ animation:none; } }
+.hacc{ width:calc(var(--u)*9); height:calc(var(--u)*1); border-radius:var(--pill); margin-bottom:calc(var(--u)*2.4); background:var(--accent,var(--blue)); }
+.hhead{ font:700 calc(var(--u)*11.5)/1 var(--ui); color:#fff; letter-spacing:-.015em; white-space:nowrap; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.45); }
+.home.scrolled .hacc,.home.scrolled .hhead{ display:none; }
+.hblurb{ margin:calc(var(--u)*2.2) 0 0; font:500 calc(var(--u)*4.4)/1.28 var(--ui); color:#fff; opacity:.94; text-wrap:balance; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); transition:font-size var(--t-base) var(--ease); }
+.hblurb:empty{ display:none; }
+.home.scrolled .hblurb{ margin-top:0; }
 /* the "how you play" row: its own line under the description, quiet white, an icon and one or two words each, no boxes (0052) */
-.hhows{ display:flex; flex-wrap:wrap; align-items:center; gap:calc(var(--u)*1.2) calc(var(--u)*3.6); margin-top:calc(var(--u)*2.2); font:500 calc(var(--u)*3.6)/1 var(--ui); color:#fff; opacity:.85; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); transition:font-size var(--t-base) var(--ease); } .hhows:empty{ display:none; }
+.hhows{ display:flex; flex-wrap:wrap; align-items:center; gap:calc(var(--u)*1.2) calc(var(--u)*3.6); margin-top:calc(var(--u)*2.6); font:500 calc(var(--u)*3.6)/1 var(--ui); color:#fff; opacity:.85; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); transition:font-size var(--t-base) var(--ease); } .hhows:empty{ display:none; }
 .hhow{ display:inline-flex; align-items:center; gap:.4em; white-space:nowrap; }
 .hhow .oicon{ width:1.1em; height:1.1em; display:block; flex:none; }
 /* the people icon about 2.1em and the PlayPad about 2.8em of the row's text, centred on the words (0054); negative margins keep the row's height */
@@ -47,7 +64,7 @@
 /* a game that needs a tablet: a round white badge in the tile's top-right corner */
 .tabmark{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); width:calc(var(--u)*5); height:calc(var(--u)*5); border-radius:50%; background:#fff; box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.2) rgba(29,27,46,.45); display:flex; align-items:center; justify-content:center; z-index:2; }
 .tabmark .oicon{ width:calc(var(--u)*3.7); height:calc(var(--u)*3.7); display:block; }
-.htile.get .tabmark, .htile.again .tabmark{ right:auto; left:calc(var(--u)*1.2); }
+.htile.get .tabmark{ right:auto; left:calc(var(--u)*1.2); }
 .hmeta{ display:flex; align-items:center; margin-top:calc(var(--u)*2.6); } .hmeta:empty{ display:none; }
 /* (the empty library's one button) */
 .btn.hplay{ display:inline-flex; align-items:center; justify-content:center; padding:calc(var(--u)*2.2) calc(var(--u)*5.4); border:0; border-radius:var(--pill); background:#fff; color:var(--ink); font:700 var(--tv-btn) var(--ui); box-shadow:var(--soft); white-space:nowrap; margin-left:calc(var(--u)*.2); }
@@ -58,10 +75,12 @@
 /* the rows */
 .hrows{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*(58.6 - 25.2 * var(--first,0))); width:calc(var(--u)*172); transition:top var(--t-slow) var(--ease); z-index:3; }
 .home.scrolled .hrows{ top:calc(var(--u)*(46.8 - 25.2 * var(--first,1))); }
+/* at rest (the mock-up): Featured and My library both whole on screen, 24.8 units apart, the first label at 52.4 */
+.home.rest .hrows{ top:calc(var(--u)*52.4); }
 .home.arrive .hrows{ animation:hrise .7s var(--ease) both; } @keyframes hrise{ from{ opacity:0; transform:translateY(calc(var(--u)*4)); } }
 .hsec{ height:calc(var(--u)*25.2); transition:opacity var(--t-base) var(--ease); } .hsec.away{ opacity:0; pointer-events:none; }
-/* the next row, peeking in under the current one at rest (cropped by the screen's bottom edge): a little quieter, still clickable */
-.hsec.peek{ opacity:.72; }
+.home.rest .hsec{ height:calc(var(--u)*24.8); }
+.home.rest .hlab{ height:calc(var(--u)*5); }
 .hlab{ height:calc(var(--u)*6.2); font:700 var(--tv-label)/1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); transition:color var(--t-base) var(--ease); }
 .home.scrolled .hlab{ color:var(--ink); text-shadow:none; }
 .hrow{ display:flex; gap:calc(var(--u)*2.2); width:max-content; transition:transform var(--t-base) var(--ease); padding:calc(var(--u)*2.4) calc(var(--u)*1.6); margin:calc(var(--u)*-2.4) calc(var(--u)*-1.6); }
@@ -70,8 +89,14 @@
 .btn.htile .fill{ display:none; }
 .btn.htile .lbl{ position:absolute; inset:0; display:block; }
 .hname{ position:absolute; left:calc(var(--u)*2); bottom:calc(var(--u)*1.6); right:calc(var(--u)*2); font:700 calc(var(--u)*3.6)/1.05 var(--ui); text-shadow:0 calc(var(--u)*.3) calc(var(--u)*.9) rgba(0,0,0,.4); }
-.htile.covered .hname{ display:none; }
-.htile.on{ z-index:2; transform:scale(1.08); box-shadow:0 0 0 calc(var(--u)*.6) #fff, 0 0 0 calc(var(--u)*1.3) var(--c,var(--blue)), 0 calc(var(--u)*1.4) calc(var(--u)*3) rgba(29,27,46,.4); }
+/* a picture without its painted title: the name is words (HTML) over a soft shade at the bottom of the art, readable on every picture; long names a touch smaller */
+.htile.covered::before{ content:''; position:absolute; left:0; right:0; bottom:0; height:62%; background:linear-gradient(0deg,rgba(20,18,36,.9),rgba(20,18,36,.55) 45%,rgba(20,18,36,0)); pointer-events:none; }
+.htile .hname{ text-wrap:balance; z-index:1; }
+.htile.hlong .hname{ font-size:calc(var(--u)*2.9); }
+.htile.again .getpill{ left:calc(var(--u)*1.2); right:auto; }
+.htile.on{ z-index:3; transform:translateY(calc(var(--u)*-1.9)) scale(1.1);
+  box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.25) var(--accent,var(--blue)), 0 0 calc(var(--u)*6) calc(var(--u)*1.4) color-mix(in srgb, var(--accent,var(--blue)) 58%, transparent), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(0,0,0,.45); }
+/* the lit tile's gentle bob is the separate `translate` property, set by home.js from the page's tick (5 times a second, half a unit up and down over 2.4 s): not a CSS animation (see .hbg), and not a transition, so it never keeps the browser composing */
 body.remote .htile.kfocus{ outline:none; }
 .htile.hot,.htile.lit{ z-index:3; transform:translateY(calc(var(--u)*-1.8)) scale(1.08); box-shadow:0 0 0 calc(var(--u)*.6) #fff, 0 0 0 calc(var(--u)*1.4) var(--who,var(--blue)), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(29,27,46,.4); }
 .htile.mk{ background:linear-gradient(135deg,var(--blue),var(--violet)); }
@@ -85,8 +110,11 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.getting .gotbar{ opacity:1; } .htile.getting .getpill{ display:none; }
 .htile.getting::after{ content:attr(data-got); position:absolute; right:calc(var(--u)*1.4); top:calc(var(--u)*1.2); padding:calc(var(--u)*.5) calc(var(--u)*1.6); border-radius:var(--pill); background:#fff; color:var(--ink); font:700 calc(var(--u)*2.6) var(--ui); }
 
-.home .buildstamp{ position:absolute; right:calc(var(--u)*1); bottom:calc(var(--u)*.6); font:400 calc(var(--u)*1.6) var(--ui); color:var(--ink-soft); opacity:.6; z-index:2; }
+.home .buildstamp{ position:absolute; left:auto; right:calc(var(--u)*5); bottom:calc(var(--u)*.5); font:400 calc(var(--u)*1.5) var(--ui); color:var(--ink-soft); opacity:.45; z-index:2; }
 .home.rest .buildstamp{ color:#fff; }
+/* the rows run on past the right edge: a fade there (rest only; the banner state has paper under it) */
+.hfade{ position:absolute; right:0; top:calc(var(--u)*77); bottom:0; width:calc(var(--u)*9); z-index:4; pointer-events:none; background:linear-gradient(90deg,rgba(29,27,46,0),rgba(29,27,46,.8)); }
+.home.scrolled .hfade{ display:none; }
 
 /* the profile sheet, behind the profile face */
 .screen.dim.hsheetwrap{ background:rgba(29,27,46,.35); display:block; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
