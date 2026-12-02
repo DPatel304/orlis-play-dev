@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocket Race look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look stills of Rocket Race, for the owner to approve before the game is built: a mock-up, not the game (no game logic).
+   One of five 1920 x 1080 views, from the 2D kit and the rocket art (src/kit2d/rocket.js), palette by name only, with the shell's real HUD on top:
+     tools/rocket-race-mock.html?view=countdown   0:02  four rockets on the launch pad, engines idling, a big "3"
+     tools/rocket-race-mock.html?view=arms        0:12  spurt 1: climbing through the clouds, move card ARMS
+     tools/rocket-race-mock.html?view=freeze      0:22  high sky, engines off, one sputters, "Freeze!"
+     tools/rocket-race-mock.html?view=jumps       0:50  spurt 3: deep space, move card JUMP
+     tools/rocket-race-mock.html?view=finale      1:25  the moon, the leader landed with a flag, fireworks and confetti
+   The clock is the shell's (it counts what is LEFT of a 90 s round). tools/rocket-race-mock.mjs screenshots all five into docs/rocket-race/mock/.
+   window.__ready is set when the view is drawn. */
+import { alpha, color, installPaperCut, createFx, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
+import { rocketSky, rocket, smokeTrail, sputter, flagPole, firework, FIREWORK_COLORS } from '../src/kit2d/rocket.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const view = (new URLSearchParams(location.search).get('view') || 'countdown').toLowerCase();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+
+const ROUND = 90;
+/* the shell's HUD over the scene: the four face pills (each rocket's height), the clock, hint words; `card` is a move card pose or null */
+function hud(heights, elapsed, { words = null, card = null } = {}){
+  drawShellHud(c, W, H, { score: heights, scoreStyle: 'face', showLives: false, ...(words ? { words } : {}) },
+    { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: ROUND - elapsed, total: ROUND } });
+  if (card) figureCard(c, W, H, card, 1.1, { age: 1.1, left: Infinity });
+}
+/* a rocket (player i) at (x, y) in screen shares, with its smoke trail if it burns */
+function fly(i, x, y, s, flame, o = {}){
+  const px = W * x, py = H * y;
+  if (flame > 0.3) smokeTrail(c, px, py, s, 6, 1.6 + flame, i + 1);
+  rocket(c, px, py, s, PLAYER_COLORS[i], { flame, t: 0.13 * (i + 1), tilt: o.tilt || 0 });
+}
+/* a big word in the title style (Fredoka, a white edge and a soft white glow so it reads on the sky) */
+function big(text, x, y, size){
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.shadowColor = alpha('earth.snow', 0.95); c.shadowBlur = H * 0.05;
+  c.font = `700 ${Math.round(size)}px Fredoka, Outfit, sans-serif`; c.lineJoin = 'round'; c.lineWidth = size * 0.07; c.strokeStyle = color('earth.snow'); c.strokeText(text, x, y);
+  c.shadowBlur = 0; c.fillStyle = color('ui.go'); c.fillText(text, x, y); c.restore();
+}
+
+const S = H * 0.17;
+/* players: 0 blue, 1 green, 2 yellow, 3 pink; the pills show heights by player, and the rockets are placed by those heights */
+if (view === 'countdown'){
+  rocketSky(c, W, H, 'pad');
+  const s = H * 0.24, base = H * 0.896;
+  for (let i = 0; i < 4; i++) rocket(c, W * (0.225 + i * 0.185), base - s * 0.36, s, PLAYER_COLORS[i], { flame: 0.14, t: 0.2 * i });
+  big('3', W / 2, H * 0.4, H * 0.3);
+  hud([0, 0, 0, 0], 2);
+} else if (view === 'arms'){
+  rocketSky(c, W, H, 'sky');
+  fly(3, 0.55, 0.73, S, 0.8); fly(1, 0.84, 0.55, S, 0.9); fly(2, 0.34, 0.43, S, 0.95); fly(0, 0.64, 0.3, S, 1);
+  hud([1240, 880, 1010, 430], 12, { card: 'flap', words: { icon: '', text: 'Wave your arms!', t: 2 } });
+} else if (view === 'freeze'){
+  rocketSky(c, W, H, 'high');
+  /* engines off: they just hover. blue (the highest) is the one that sputters: a wobble, nothing lost */
+  fly(1, 0.84, 0.74, S, 0); fly(2, 0.36, 0.62, S, 0); fly(3, 0.6, 0.5, S, 0); fly(0, 0.4, 0.34, S, 0, { tilt: 0.16 });
+  sputter(c, W * 0.4, H * 0.34, S, 0.5);
+  hud([2210, 1830, 1960, 2080], 22, { card: 'freeze', words: { icon: 'snowflake', text: 'Freeze!', t: 2 } });
+} else if (view === 'jumps'){
+  rocketSky(c, W, H, 'space');
+  fly(3, 0.4, 0.77, S, 0.85); fly(1, 0.7, 0.62, S, 0.95); fly(2, 0.26, 0.47, S, 0.9); fly(0, 0.55, 0.3, S, 1);
+  hud([2980, 2410, 2760, 2130], 50, { card: 'jump', words: { icon: '', text: 'Jump!', t: 2 } });
+} else {
+  rocketSky(c, W, H, 'moon');
+  const fx = createFx({ scale: H / 1080, seed: 4 });
+  fx.confetti(W * 0.3, H * 0.36, 70, 1.7); fx.confetti(W * 0.72, H * 0.3, 70, 1.7);
+  for (let k = 0; k < 12; k++) fx.step(1 / 30);
+  firework(c, W * 0.26, H * 0.3, H * 0.17, FIREWORK_COLORS[0], 0.6); firework(c, W * 0.82, H * 0.24, H * 0.2, FIREWORK_COLORS[1], 0.5);
+  firework(c, W * 0.62, H * 0.15, H * 0.13, FIREWORK_COLORS[2], 0.8); firework(c, W * 0.42, H * 0.2, H * 0.1, FIREWORK_COLORS[3], 0.4);
+  /* the others arrive: yellow, green, pink (by height) */
+  fly(2, 0.8, 0.48, S, 0.5); fly(1, 0.3, 0.55, S, 0.45); fly(3, 0.16, 0.74, S, 0.4);
+  /* the leader (blue) has landed on the moon, with a flag in its colour */
+  const s = H * 0.26, nozzle = H * 0.835;
+  rocket(c, W * 0.5, nozzle - s * 0.36, s, PLAYER_COLORS[0], { flame: 0 });
+  flagPole(c, W * 0.5 + s * 0.46, nozzle + H * 0.012, H * 0.24, PLAYER_COLORS[0], 0.4);
+  fx.draw(c);
+  hud([3000, 2650, 2870, 2400], 85, { words: { icon: 'rocket', text: 'Blue lands on the moon!', t: 2 } });
+}
+window.__ready = true;
+</script>
+</body></html>
