@@ -29,10 +29,11 @@ Status: brief (2026-12-02), mock-up for the owner first; nothing built yet. Repl
    | 1:21-1:30 | Finale | The highest rocket lands on the moon; fireworks; everyone cheers; the winner | finale |
 
    - **One race:** the rockets climb as you wiggle and keep their height through the freezes. Nobody finishes early; the highest at the end wins.
+   - **Fixed lanes (owner, 2026-12-02):** each player's rocket keeps its own column for the whole race, in player order; only the heights change.
    - The view follows the rockets up, so the pack stays on screen; a rocket far behind is shown at the bottom edge, never lost.
 7. **Freezes (owner).** Just a breather: engines off, the rockets hover. Wobble and your rocket sputters a funny puff of smoke; nothing is lost and there is no bonus for holding still.
-8. **Finale.** The leader's rocket lands on the moon, flag in their colour; the others arrive just after; fireworks; the results.
-9. **Scoring.** Each player's height (a number: metres or "km", to be picked from the mock), shown on their score pill (0083). One winner: the highest. Nothing ever takes height away.
+8. **Finale.** The leader's rocket lands on the moon, flag in their colour; the others arrive just after; fireworks; the results. The banner names the winner: the child's name when a profile is picked ("Maya lands on the moon!"), otherwise the colour ("Blue lands on the moon!").
+9. **Scoring.** Each player's height in **miles** (owner, 2026-12-02), on their score pill (0083), counting up like an odometer. The moon is 238,900 miles away (its average distance), so the numbers are real: a rocket at 120,000 is about halfway. The scale is set so a family wiggling well gets near the moon by the last spurt; in the finale the leader flies the rest of the way and lands at 238,900, the others keep their own miles. One winner: the highest. Nothing ever takes height away.
 10. **Sounds and song.** One song (0080), the structure built in: a 15 s build for each spurt, a 4 s stop for each freeze, the singer singing the move ("Wave your arms!", "Run, run, run!", "Jump!", "Wiggle it all!"), a big blast-off for the finale. Rocket rumble and whoosh, a sputter on a wobble. No spoken lines (0080, 0082). Cubo's move card shows each move as a picture.
 11. **Assets.** New for the library: rockets (one shape, coloured per player), launch pad, clouds, birds, a plane, stars, a satellite, planets, the moon, a flag.
 12. **Risks.**
