@@ -1,5 +1,5 @@
 # 0080: Each game has its own song in one Orlis sound: songs and singing only, no spoken cues or cheers
-Status: Accepted (2026-12-01)
+Status: Accepted (2026-12-01); amended by 0084 (a game may have its own sound)
 Date: 2026-12-01
 
 ## Context

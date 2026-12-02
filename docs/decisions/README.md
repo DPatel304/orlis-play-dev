@@ -107,3 +107,4 @@ Date: YYYY-MM-DD
 | 0081 | Downloaded games update themselves in the background when the app starts (old copy kept until the new one is checked; never mid-round; built-ins never replaced) | Accepted |
 | 0082 | The computer's voice (text-to-speech) is never used anywhere in Orlis, store games included; only recorded audio may speak | Accepted |
 | 0083 | Pop Party shows a numbered score (supersedes 0034's faces-only row); stepping off camera never stops a game, the face just goes grey | Accepted |
+| 0084 | A game may have its own sound (amends 0080); Rocket Race's is an arcade breakbeat at 140 bpm with a high, cheerful male tenor | Accepted |

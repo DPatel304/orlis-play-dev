@@ -1,25 +1,26 @@
 {
  "positive_global_styles": [
-  "happy kids pop-rock",
-  "bright strummed electric and acoustic guitars",
-  "live drums",
-  "bouncy funky bass line",
-  "light horn stabs",
-  "tambourine",
-  "120 bpm",
+  "fast happy breakbeat",
+  "chiptune arcade synths",
+  "bleepy 8-bit lead melody",
+  "zappy laser sounds",
+  "energetic drums",
+  "140 bpm",
   "major key",
-  "one solo female lead singer",
-  "warm, smiling, clear diction",
-  "simple melody within one octave, middle range",
-  "danceable"
+  "playful video-game race energy",
+  "danceable",
+  "one solo male lead singer",
+  "high, light, cheerful tenor",
+  "bouncy and excited",
+  "clear diction, simple melody"
  ],
  "negative_global_styles": [
   "choir",
   "backing vocals",
   "kids voices",
+  "female vocals",
   "harmonies",
   "autotune",
-  "rap",
   "dark",
   "aggressive",
   "distorted"
@@ -48,8 +49,8 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "catchy simple hook",
-    "driving beat",
+    "short shouted move call-outs",
+    "long instrumental breaks between the lines",
     "energetic"
    ],
    "negative_local_styles": [
@@ -57,10 +58,9 @@
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, rocket race, up to the moon!",
-    "Wave your arms, wave your arms, zoom, zoom, zoom!",
-    "Wave them high, wave them low,",
-    "Wave your arms and go, go, go!"
+    "Rocket race, up to the moon!",
+    "Arms, arms, wave your arms!",
+    "Wave, wave, zoom, zoom, zoom!"
    ]
   },
   {
@@ -68,7 +68,7 @@
    "duration_ms": 4000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "the band stops dead on the downbeat",
+    "the music stops dead on the downbeat",
     "near silence",
     "only a soft ticking hi-hat",
     "one short sung word"
@@ -76,8 +76,7 @@
    "negative_local_styles": [
     "choir",
     "backing vocals",
-    "drums",
-    "guitars"
+    "drums"
    ],
    "lines": [
     "Freeze!"
@@ -88,8 +87,8 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "catchy simple hook",
-    "driving beat",
+    "short shouted move call-outs",
+    "long instrumental breaks between the lines",
     "more energy",
     "galloping rhythm"
    ],
@@ -98,10 +97,9 @@
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, rocket race, up to the moon!",
-    "Run, run, run on the spot, zoom, zoom, zoom!",
-    "Run, run, faster now,",
-    "Run, run, wow, wow, wow!"
+    "Rocket race, up to the moon!",
+    "Run, run, run, run!",
+    "Faster, faster, zoom, zoom, zoom!"
    ]
   },
   {
@@ -109,7 +107,7 @@
    "duration_ms": 4000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "the band stops dead on the downbeat",
+    "the music stops dead on the downbeat",
     "near silence",
     "only a soft ticking hi-hat",
     "one short sung word"
@@ -117,8 +115,7 @@
    "negative_local_styles": [
     "choir",
     "backing vocals",
-    "drums",
-    "guitars"
+    "drums"
    ],
    "lines": [
     "Freeze!"
@@ -129,20 +126,19 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "catchy simple hook",
-    "bouncy",
-    "big punchy beat on every jump",
-    "even more energy"
+    "short shouted move call-outs",
+    "long instrumental breaks between the lines",
+    "even more energy",
+    "big punchy hit on every jump"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, rocket race, up to the moon!",
-    "Jump, jump, jump to the stars, zoom, zoom, zoom!",
-    "Jump up high, jump up high,",
-    "Jump, jump, jump up to the sky!"
+    "Rocket race, up to the moon!",
+    "Jump! Jump! Jump! Jump!",
+    "Higher, higher, zoom, zoom, zoom!"
    ]
   },
   {
@@ -150,7 +146,7 @@
    "duration_ms": 4000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "the band stops dead on the downbeat",
+    "the music stops dead on the downbeat",
     "near silence",
     "only a soft ticking hi-hat",
     "one short sung word"
@@ -158,8 +154,7 @@
    "negative_local_styles": [
     "choir",
     "backing vocals",
-    "drums",
-    "guitars"
+    "drums"
    ],
    "lines": [
     "Freeze!"
@@ -170,9 +165,9 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "catchy simple hook",
+    "short shouted move call-outs",
+    "long instrumental breaks between the lines",
     "the biggest, most exciting part",
-    "full band",
     "building to a peak"
    ],
    "negative_local_styles": [
@@ -180,10 +175,9 @@
     "backing vocals"
    ],
    "lines": [
-    "Rocket race, rocket race, up to the moon!",
-    "Wiggle it all, wiggle it all, zoom, zoom, zoom!",
-    "Wiggle your head, wiggle your toes,",
-    "Wiggle, wiggle, off it goes!"
+    "Rocket race, up to the moon!",
+    "Wiggle, wiggle, wiggle it all!",
+    "Wiggle, wiggle, zoom, zoom, zoom!"
    ]
   },
   {
@@ -191,14 +185,13 @@
    "duration_ms": 4000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "the band stops dead on the downbeat",
+    "the music stops dead on the downbeat",
     "a snare drumroll building",
     "one short sung word"
    ],
    "negative_local_styles": [
     "choir",
-    "backing vocals",
-    "guitars"
+    "backing vocals"
    ],
    "lines": [
     "Freeze..."
@@ -210,8 +203,7 @@
    "positive_local_styles": [
     "solo lead vocal only",
     "triumphant",
-    "full band",
-    "big celebratory ending",
+    "full arcade fanfare",
     "one final big hit, then ring out"
    ],
    "negative_local_styles": [
@@ -219,8 +211,8 @@
     "backing vocals"
    ],
    "lines": [
-    "We made it to the moon! Hooray!",
-    "Rocket race, rocket race, we flew away!"
+    "We made it to the moon!",
+    "Woo-hoo!"
    ]
   }
  ]

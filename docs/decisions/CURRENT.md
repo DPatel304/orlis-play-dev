@@ -46,6 +46,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 ## Music
 - The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak; for now nothing is spoken. ([0082](0082-no-computer-voice.md))
 - Pop Party shows each player's score as a number. Stepping out of the camera's view never stops a game: the round plays on and that player's face goes grey. ([0083](0083-pop-party-score-and-off-camera.md))
+- A game may have its own sound; the Orlis sound stays the default. Rocket Race's is a fast arcade breakbeat with a high, cheerful male voice. ([0084](0084-rocket-race-own-sound.md))
 - Each game has its own song, as long as its round, in one Orlis sound: happy kids' pop-rock, one warm solo female singer, simple repeatable lyrics. Songs and singing only: no spoken cues or cheers over them. The game's stages follow the song. Made with ElevenLabs Music, shipped as files. ([0080](0080-one-song-per-game.md))
 
 ## Pacing and game length
