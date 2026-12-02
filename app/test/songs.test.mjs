@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SONGS, songFor, hasSong, createSongPlayer, DRIFT } from '../src/audio/songs.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
-import { sectionsOf, sectionsOfTimes, songStages, gridsOf } from '../tools/build-song.mjs';
+import { sectionsOf, sectionsOfTimes, songStages, gridsOf, secsOf } from '../tools/build-song.mjs';
 import popParty, { SCHEDULE, ZONES, ROUND, FINALE } from '../src/games/pop-party.js';
 import { GAMES, LABS } from '../src/games/index.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -42,7 +42,7 @@ test('the registry: every song has its sections from the plan, the plan\'s lengt
     const p = plan(id), tm = times(id), sections = tm ? sectionsOfTimes(tm) : sectionsOf(p);
     assert.deepEqual(s.sections, sections, `${id}: sections come from docs/songs/${id}.${tm ? 'times' : 'plan'}.json (rerun tools/build-song.mjs)`);
     assert.deepEqual(SONG_DATA[id].sections, sections);
-    assert.equal(s.secs, tm ? tm.stages.at(-1).to : p.sections.reduce((a, x) => a + x.duration_ms, 0) / 1000);
+    assert.equal(s.secs, tm ? tm.stages.at(-1).to : secsOf(p));
     /* the standard for every game's song: Opus (96 kbps, stereo) in an .ogg, about 1.2 MB per 90 s */
     const f = opus(here(`../src/audio/songs/${id}.ogg`));
     assert.ok(Math.abs(f.secs - s.secs) <= 0.2, `${id}.ogg is ${f.secs.toFixed(2)} s, declared ${s.secs} s`);
@@ -98,7 +98,7 @@ test('Pop Party follows the song: its round is the song, and its stages and surp
 
 test('only a game with a song has one: Pop Party, Keep It Up and Rocket Race, every other game and the home screen stay silent', () => {
   assert.equal(hasSong('pop-party'), true);
-  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
+  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);
   assert.equal(songFor('constructor'), null, 'a name from Object.prototype is not a song');
@@ -224,4 +224,32 @@ test('starting again begins the song from its start: Play again after a round', 
   player.prepare('pop-party'); player.start('pop-party'); el.tick(40); player.stop();
   player.prepare('pop-party'); el.currentTime = 40; player.start('pop-party');
   assert.equal(el.currentTime, 0);
+});
+
+/* Sky Painter's music (owner, 2026-12-02; 0084 gives a game its own sound): cozy ukulele and whistle, no lyrics, made from a prompt, so its plan has no sections;
+   the music does not follow the gameplay, so there is no beat sync either. A song without sections has to be handled cleanly everywhere. */
+test('a song with no sections (Sky Painter: a prompt, no lyrics) is handled cleanly: the plan, the data, the registry, the file and the player', async () => {
+  const p = plan('sky-painter');
+  assert.equal(p.sections, undefined, 'its plan has no sections');
+  assert.deepEqual(sectionsOf(p), [], 'so there are none to lay out');
+  assert.equal(secsOf(p), 90, 'its length is the plan\'s music_length_ms');
+  const s = songFor('sky-painter');
+  assert.ok(s && hasSong('sky-painter'));
+  assert.deepEqual(s.sections, []); assert.deepEqual(SONG_DATA['sky-painter'].sections, []);
+  assert.equal(s.secs, 90);
+  const f = opus(here('../src/audio/songs/sky-painter.ogg'));
+  assert.ok(Math.abs(f.secs - 90) <= 0.2 && f.channels === 2 && f.bytes <= 1.2e6, `Opus 96 kbps, stereo, 90 s: ${f.secs.toFixed(2)} s, ${f.bytes} bytes`);
+  assert.ok(readdirSync(here('../../docs/songs/audio')).includes('sky-painter.mp3'), 'the master stays in docs');
+  assert.equal(mp3Kbps(here('../../docs/songs/audio/sky-painter.mp3')), 192);
+  /* the game is as long as its song and reads nothing of its sections or its beat */
+  const { default: skyPainter } = await import('../src/games/sky-painter.js');
+  assert.equal(skyPainter.secs, s.secs);
+  const src = readFileSync(here('../src/games/sky-painter.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(src, /\.sections|SONG_DATA|songFor|beatAt/, 'the game follows no section and no beat');
+  /* the player opens it ahead, starts it with the round, pauses with the game and stops with the round, as for any song */
+  const { el, player } = made();
+  player.prepare('sky-painter'); assert.equal(el.src, s.src);
+  assert.equal(player.start('sky-painter'), true); assert.equal(el.paused, false);
+  el.tick(5); player.follow(5); player.pause(); assert.equal(el.paused, true); player.resume(); assert.equal(el.paused, false);
+  player.stop(); assert.equal(el.paused, true);
 });

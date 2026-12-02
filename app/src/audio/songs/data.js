@@ -176,5 +176,12 @@ export const SONG_DATA = {
     "firstBeat": 25.848
    }
   ]
+ },
+ "sky-painter": {
+  "secs": 90,
+  "bpm": 90.002,
+  "firstBeat": 0.043,
+  "lastHit": 85.37,
+  "sections": []
  }
 };

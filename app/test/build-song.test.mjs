@@ -91,6 +91,7 @@ test('the plan\'s bpm is read from its styles', () => {
   assert.equal(plannedBpm({ positive_global_styles: ['funky', '120 bpm'] }), 120);
   assert.equal(plannedBpm({ positive_global_styles: ['slow 96 BPM'] }), 96);
   assert.equal(plannedBpm({ positive_global_styles: [] }), 120);
+  assert.equal(plannedBpm({ prompt: 'a lazy afternoon, strummed ukulele, 90 bpm, major key' }), 90, 'a song made from a prompt: the tempo is in the prompt');
 });
 
 test('data.js carries bpm and firstBeat for every shipped song, and they are what the master measures', () => {
@@ -100,7 +101,7 @@ test('data.js carries bpm and firstBeat for every shipped song, and they are wha
     assert.equal(SONGS[id].bpm, d.bpm); assert.equal(SONGS[id].firstBeat, d.firstBeat);
     assert.ok(d.bpm > 60 && d.bpm < 200);
     if (id === 'rocket-race') continue;          /* (its stages have their own test below: a countdown and freezes are in the file) */
-    const m = measureBeats(decodeMono(master(id)), SR, 120);
+    const m = measureBeats(decodeMono(master(id)), SR, plannedBpm(JSON.parse(readFileSync(new URL(`../../docs/songs/${id}.plan.json`, import.meta.url), 'utf8'))));      /* (the tempo the plan asked for: Sky Painter's is 90) */
     assert.ok(Math.abs(m.bpm - d.bpm) < 0.05, `${id}: data.js says ${d.bpm}, the master measures ${m.bpm} (rerun tools/build-song.mjs)`);
     assert.ok(off(m.firstBeat, d.firstBeat, 60 / d.bpm) < 0.01, `${id}: first beat ${d.firstBeat} against ${m.firstBeat}`);
     assert.equal(m.lastHit, d.lastHit);

@@ -387,7 +387,8 @@ function showResults(){
   const isBest = !game.passive && scores.record(game.id, n, inst.value()) && before > 0;
   hud.quiet = true;
   /* one friendly line: what everyone got together */
-  const total = (() => { try { return inst.tally().reduce((a, r) => a + (Number(r.value) || 0), 0); } catch { return 0; } })();
+  /* (a game with ONE team number - Sky Painter's pictures - says it itself with teamTotal(), and its tally rows say `quiet: true`: no per-player number is shown) */
+  const total = (() => { try { return typeof inst.teamTotal === 'function' ? Number(inst.teamTotal()) || 0 : inst.tally().reduce((a, r) => a + (Number(r.value) || 0), 0); } catch { return 0; } })();
   const own = inst.summary ? inst.summary(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null;      /* (a game can say it its own way) */
   let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
@@ -404,7 +405,7 @@ function showResults(){
   /* each child's face, name and count (in seat order; the counts only when the game's tally lines up with who played) */
   const seats = [...joined].filter(i => i < players).sort((x, y) => x - y);
   let rows = []; try { rows = inst.tally(); } catch {}
-  const kids = seats.map((i, k) => ({ i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: rows.length === seats.length ? Number(rows[k].value) || 0 : null,
+  const kids = seats.map((i, k) => ({ i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: rows.length === seats.length && !rows[k].quiet ? Number(rows[k].value) || 0 : null,
     health: rows.length === seats.length && rows[k].health ? rows[k].health : null }));
   go('results', () => results(game, () => toGame(game), game.back || toMenu, game.back ? 'Back to Create' : 'Home', summary, { total, kids: game.passive ? [] : kids,
     /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */

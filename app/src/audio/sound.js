@@ -653,6 +653,36 @@ export const sfx = {
   sparkles(){ sparkles(0); },
   /* This week's challenges (0051), all quiet: a card landing, a block filling (p 0..1 of the way: higher the further on), a small happy chime. */
   cardLand(){ hiss({ dur: 0.24, gain: 0.04, hp: 500, sweep: 2200 }); },
+  /* ---- Sky Painter (the sounds of scrubbing a cover away) ---- */
+  /* A hand scrubbing: a short soft rub of noise that gets brighter and a touch louder the faster the hand goes (speed 0..1). */
+  scrub(speed = 0.5){
+    const v = Math.max(0, Math.min(1, speed));
+    hiss({ dur: 0.09 + 0.05 * (1 - v), gain: 0.025 + 0.05 * v, hp: 1100 + v * 3400, sweep: 500 + v * 900, type: 'bandpass', q: 0.7 + v * 0.5 });
+  },
+  /* A layer giving way: a crunch, and a sparkle on top (k 0, 1, 2: the deeper the layer, the higher the sparkle). */
+  layerGone(k = 0){
+    hiss({ dur: 0.13, gain: 0.12, hp: 700, sweep: -350, type: 'bandpass', q: 0.9 });
+    blip({ freq: 190, to: 80, dur: 0.12, type: 'sine', gain: 0.16 });
+    const t = ctx().currentTime + 0.04;
+    [0, 4, 9].forEach((st, i) => bell(88 + 3 * Math.min(2, k) + st, t + i * 0.05, 0.04, 0.4, master));
+  },
+  /* A tough patch breaking: a deep crack, a pop, and a bright little run of bells. */
+  patchPop(){
+    blip({ freq: 240, to: 60, dur: 0.22, type: 'triangle', gain: 0.34 });
+    hiss({ dur: 0.2, gain: 0.2, hp: 500, sweep: -200, type: 'bandpass', q: 0.8 });
+    blip({ freq: 700, to: 180, dur: 0.1, type: 'sine', gain: 0.2, delay: 0.02 });
+    const t = ctx().currentTime + 0.1;
+    [0, 4, 7, 12].forEach((st, i) => bell(79 + st, t + i * 0.06, 0.06, 0.5, master));
+  },
+  /* A little train getting going: choo, choo and a toot. */
+  choo(){
+    [0, 0.2, 0.4, 0.55].forEach((d, i) => hiss({ dur: 0.12, gain: 0.1 - i * 0.012, hp: 900, sweep: -500, type: 'bandpass', q: 0.8, delay: d }));
+    blip({ freq: 520, dur: 0.3, type: 'triangle', gain: 0.1, delay: 0.7 }); blip({ freq: 660, dur: 0.3, type: 'triangle', gain: 0.07, delay: 0.7 });
+  },
+  /* An owl: hoo, hoo. */
+  hoot(){
+    for (const d of [0, 0.38]){ blip({ freq: 330, to: 290, dur: 0.3, type: 'sine', gain: 0.18, delay: d }); blip({ freq: 495, to: 430, dur: 0.28, type: 'sine', gain: 0.04, delay: d }); }
+  },
   blockTick(p = 0){ blip({ freq: 520 * Math.pow(2, Math.max(0, Math.min(1, p))), dur: 0.07, type: 'sine', gain: 0.06 }); },
   happy(){ const t = ctx().currentTime + 0.02; bell(79, t, 0.05, 0.5, master); bell(86, t + 0.12, 0.04, 0.5, master); },
   /* Moving along the shelf. */

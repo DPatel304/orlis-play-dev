@@ -33,7 +33,8 @@ const SONGS = root('src/audio/songs/'), DOCS = root('../docs/songs/');
 /* Sections from a plan: a short name (what is in brackets after it is a note for the producer) and where each starts and how long it runs. */
 export function sectionsOf(plan){
   let t = 0;
-  return plan.sections.map((s) => {
+  /* a song made from a prompt (no composition plan, no lyrics: Sky Painter's, 0084) has no sections: the game does not follow it */
+  return (plan.sections || []).map((s) => {
     const secs = s.duration_ms / 1000, out = { name: s.section_name.replace(/\s*\(.*$/, '').trim(), t0: t, secs };
     t += secs;
     return out;
@@ -250,8 +251,11 @@ export function decodeMono(file, sr = SR){
   return new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
 }
 
-/* The bpm a plan asked for (a "120 bpm" in its styles), or 120 */
-export const plannedBpm = (plan) => { const m = (plan.positive_global_styles || []).join(' ').match(/(\d+(?:\.\d+)?)\s*bpm/i); return m ? +m[1] : 120; };
+/* A plan's length in seconds: its sections' total, or music_length_ms for a song with no sections */
+export const secsOf = (plan) => plan.sections ? plan.sections.reduce((a, s) => a + s.duration_ms, 0) / 1000 : plan.music_length_ms / 1000;
+
+/* The bpm a plan asked for (a "120 bpm" in its styles or its prompt), or 120 */
+export const plannedBpm = (plan) => { const m = [...(plan.positive_global_styles || []), plan.prompt || ''].join(' ').match(/(\d+(?:\.\d+)?)\s*bpm/i); return m ? +m[1] : 120; };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)){
   const encode = process.argv.includes('--encode');
@@ -267,7 +271,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
     const master = `${DOCS}audio/${id}.mp3`;
     if (!existsSync(master)) throw new Error(`no master at ${master}`);
     /* the .ogg is made when it is missing (or with --encode): making it again from the same master gives a different file for nothing */
-    if (encode || !existsSync(`${SONGS}${id}.ogg`)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', master, '-c:a', 'libopus', '-b:a', '96k', '-ac', '2', '-map_metadata', '-1', `${SONGS}${id}.ogg`]);
+    if (encode || !existsSync(`${SONGS}${id}.ogg`)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', master, '-c:a', 'libopus', '-b:a', '96k', '-vbr', 'constrained', '-ac', '2', '-map_metadata', '-1', `${SONGS}${id}.ogg`]);
     const timesFile = `${DOCS}${id}.times.json`, times = existsSync(timesFile) ? JSON.parse(readFileSync(timesFile, 'utf8')) : null;
     const sections = times ? sectionsOfTimes(times) : sectionsOf(plan);
     /* a song with stage times: its grid is measured on the song stages joined (above); the last big hit on the whole file */
@@ -281,7 +285,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
       const grids = m.beatTrusted ? gridsOf(times, m.firstBeat) : null;
       data[id] = { secs: times.stages.at(-1).to, bpm, firstBeat: grids ? grids[0].firstBeat : m.firstBeat, lastHit: whole.lastHit, sections, ...(grids ? { grids } : {}) };
       if (!grids) console.log('  WARNING: the beat is not trusted: no per-stage grids written, so a game keeps its beat effects off');
-    } else data[id] = { secs: sections.reduce((a, s) => a + s.secs, 0), bpm, firstBeat: m.firstBeat, lastHit: m.lastHit, sections };
+    } else data[id] = { secs: secsOf(plan), bpm, firstBeat: m.firstBeat, lastHit: m.lastHit, sections };
     console.log(`${id}: ${data[id].secs} s, ${sections.length} sections, starts ${sections.map(s => s.t0).join(' ')}`);
     console.log(`  beat grid: measured ${m.bpm} bpm (planned ${planned}), first beat at ${m.firstBeat} s${times ? ' of the song stages joined' : ''}, last big hit at ${times ? whole.lastHit : m.lastHit} s`);
     console.log(`  tempo confidence: the comb at ${m.bpm} bpm scores ${m.tempoVsOff1.toFixed(2)}x the best comb 1 percent faster or slower, ${m.vsMean.toFixed(1)}x the envelope's mean`);

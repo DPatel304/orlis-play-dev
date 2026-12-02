@@ -1,6 +1,6 @@
 # Game Brief: Sky Painter (the calm one, tightened)
 
-Status: brief (2026-12-02), mock-up and music samples for the owner first; nothing rebuilt yet. Today's game: `app/src/games/sky-painter.js` (180 s, no score).
+Status: built (2026-12-02, owner approved the brief and the mock-up). The game: `app/src/games/sky-painter.js` (90 s, one team number), its twenty pictures `app/src/games/sky-pictures.js`, the new art `app/src/kit2d/sky-painter-fx.js`; stills of the real game `docs/sky-painter/game/`, how the work was tuned `docs/sky-painter/game/rig.md`. Decided while building: the paper round a picture counts for less (a grown-up alone has twice a child's sky, not twice the work), tough patches shield the cover under them until they break, and the finale's gift is shown but is not in the gallery.
 
 1. **Name and pitch.** Sky Painter. The sky is covered over; scrub it away with both hands to uncover the hidden picture, and it comes alive. As many pictures as your team can uncover.
 2. **Game type.** Uncover (cooperative). **Kit:** 2D (0076).

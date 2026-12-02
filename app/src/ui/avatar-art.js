@@ -193,6 +193,11 @@ function motionArrow(x, S, px, py, th, len){
   x.lineWidth = S * 0.02; x.stroke();
   x.restore();
 }
+/* where a hand is, for an arm drawn from the shoulder (sx, sy): the end of its forearm (the scrub card's marks go round it) */
+function scrubHand(ar, sx, sy, S){
+  const u = [Math.sin(ar.a1 * DEG), Math.cos(ar.a1 * DEG)], v = [Math.sin(ar.a2 * DEG), Math.cos(ar.a2 * DEG)], fs = ar.fs == null ? 1 : ar.fs;
+  return [sx + (u[0] * 0.0675 + v[0] * 0.1325 * fs) * S, sy + (u[1] * 0.0675 + v[1] * 0.1325 * fs) * S];
+}
 /* a leg, hanging from the hip joint (hx, hy) at the bottom edge of the torso; s shortens it (a squat, a lifted foot); a1 the thigh, a2 the shin */
 function drawLeg(x, a, S, hx, hy, a1, a2, s = 1){
   const L = S * BODY.legLen * s, w = S * BODY.legW;
@@ -320,7 +325,11 @@ const MOVES = {
   side: (i) => { const p = P('side', i); return rig({ rot: Lp(0, 0.05, p), mark: 'step', legs: [LG(0), LG(Lp(0, 30, p))], arms: [AR(-Lp(10, 74, p)), AR(Lp(10, 74, p))] }); },
   /* frozen: stiff and still, the arms a little out from the body. The only motion is a tiny shiver (about a pixel). When he shows it as a move to copy
      (arrows) he also gets a pale frost tint, ice sparkles round him and two short stillness ticks either side of his head - and no arrows, which mean "move" */
-  freeze: (i) => rig({ dx: (i % 2 ? 1 : -1) * 0.006, mark: 'ice', frame: i, arms: [AR(-26), AR(26)] })
+  freeze: (i) => rig({ dx: (i % 2 ? 1 : -1) * 0.006, mark: 'ice', frame: i, arms: [AR(-26), AR(26)] }),
+  /* scrubbing a window with both hands: the arms come in over the chest and the forearms swing round in circles (four stills, a quarter of the circle each; the
+     two hands go round the opposite ways, as hands washing a pane do), and little motion marks - a curved arrow round each hand and a few soap bubbles - say "round and round" */
+  scrub: (i) => { const a = P('scrub', i) * 2 * Math.PI, f = Math.cos(a), g = Math.sin(a);
+    return rig({ sho: { x: 0.2, y: 0.09 }, armsFront: true, mark: 'scrub', frame: i, arms: [AR(-62 + 8 * g, 95 + 62 * f, 0.8 + 0.2 * g), AR(62 - 8 * g, -95 - 62 * f, 0.8 + 0.2 * g)] }); }
 };
 /* the other move cards (flap, clap, hug, lean, duck, dance, side) are drawn from the cards' own drawings (figure.js POSES): their arm and leg
    points give the angles of the blocks (the lengths are always the blocks' own) */
@@ -421,6 +430,7 @@ export function poseBounds(pose, arrows = true){
     if (arrows && rg.mark === 'down') add(0, headTop - 0.24, 0.07);
     if (arrows && rg.mark === 'ice'){ add(-0.46, -0.9, 0.07); add(0.46, 0, 0.07); add(0.4, headTop + 0.21, 0.05); }
     if (arrows && rg.mark === 'burst') add(0, torsoTop + 0.04, 0.05);
+    if (arrows && rg.mark === 'scrub'){ [-1, 1].forEach((d, k) => { const h = scrubHand(rg.arms[k], d * (rg.sho ? rg.sho.x : 0.265), torsoTop + (rg.sho ? rg.sho.y : 0.055), 1); add(h[0], h[1], 0.13); }); add(-0.5, torsoTop - 0.06, 0.05); add(0.5, torsoTop - 0.08, 0.05); }
     if (arrows && rg.mark === 'step') add(lx + L * Math.sin(rg.legs[1].a1 * DEG) + 0.17 + 0.16, -0.07, 0.07);
   }
   const b = { x0, x1, y0, y1 }; boundsCache.set(key, b); return b;
@@ -482,6 +492,17 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
         [[-0.42, -0.86], [0.44, -0.44], [-0.45, -0.06], [0.45, -0.14]].forEach(([sx, sy], j) => { if ((j + (rg.frame || 0)) % 2) return;   /* ice sparkles, a different pair each drawing */
           const r = S * 0.045; cc.beginPath(); cc.moveTo(sx * S, sy * S - r * 1.5); cc.lineTo(sx * S + r, sy * S); cc.lineTo(sx * S, sy * S + r * 1.5); cc.lineTo(sx * S - r, sy * S); cc.closePath();
           cc.fillStyle = color('sea.sunlit'); cc.fill(); cc.lineWidth = S * 0.014; cc.stroke(); });
+        cc.restore(); }
+      if (rg.mark === 'scrub'){
+        /* a curved arrow round each hand (going the way that hand goes) and a few soap bubbles drifting up beside him */
+        cc.save(); cc.lineCap = 'round'; cc.lineJoin = 'round'; cc.strokeStyle = cc.fillStyle = INK();
+        [-1, 1].forEach((d, k) => { const h = scrubHand(rg.arms[k], d * shx, shy, S), r0 = S * 0.088 * pulse, ph = (rg.frame || 0) * Math.PI / 2 * d, a0 = ph - 2.2, a1 = ph + 0.9;
+          cc.lineWidth = S * 0.026; cc.beginPath(); cc.arc(h[0], h[1] - S * 0.02, r0, a0, a1, d > 0); cc.stroke();
+          const ex = h[0] + Math.cos(a1) * r0, ey = h[1] - S * 0.02 + Math.sin(a1) * r0, tx = -Math.sin(a1) * (d > 0 ? -1 : 1), ty = Math.cos(a1) * (d > 0 ? -1 : 1), hd = S * 0.055, hw = S * 0.04;
+          cc.beginPath(); cc.moveTo(ex + tx * hd, ey + ty * hd); cc.lineTo(ex - ty * hw, ey + tx * hw); cc.lineTo(ex + ty * hw, ey - tx * hw); cc.closePath(); cc.fill(); });
+        cc.lineWidth = S * 0.014; cc.fillStyle = alpha('earth.snow', 0.85);
+        [[-0.4, 0.1, 0.045], [-0.47, -0.04, 0.03], [0.42, 0.06, 0.04], [0.48, -0.08, 0.028], [0.36, -0.16, 0.022]].forEach(([bx, by, br], j) => { const up = ((rg.frame || 0) + j) % 4 * S * 0.012;
+          cc.beginPath(); cc.arc(bx * S, torsoTop + by * S - up, br * S, 0, Math.PI * 2); cc.fill(); cc.stroke(); });
         cc.restore(); }
       if (rg.mark === 'down') motionArrow(cc, S, 0, headTop - S * 0.24, 0, S * 0.14 * pulse);
       if (rg.mark === 'step') motionArrow(cc, S, lx + S * BODY.legLen * Math.sin(rg.legs[1].a1 * DEG) + S * 0.17, -S * 0.07, 90, S * 0.16 * pulse);

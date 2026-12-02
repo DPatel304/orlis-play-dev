@@ -27,6 +27,8 @@ export function mulberry32(seed){
 }
 const gauss = (r) => { let u = 0, v = 0; while (!u) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const between = (r, a, b) => a + (b - a) * r();
+/* how the playtest's people scrub Sky Painter: the share of targets scrubbed with both hands, the share of targets that are tough patches, how long they stay on a target (s); `--sky --hard`: a hard-working team */
+export const SKY = { two: 0.6, patch: 0.4, hold: [1.2, 2.5], amp: [0.11, 0.07], rate: { child: 6.5, adult: 5 } };
 
 /* ------------------------------------------------------------------------------------------------------------------ the bodies */
 /* Proportions are fractions of the person's height, measured from the top of the head. */
@@ -880,35 +882,56 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Sky Painter: sweep the blank parts */
+  /* ------------------------------------------------------------ Sky Painter: sweep the blank parts, now and then one of the tough patches.
+     Normal play (the playtest probe, `node tools/playtest.mjs --sky`): about 6 times in 10 both hands scrub side by side (the owner's pitch: scrub with both
+     hands), the rest one hand; a tough patch, when it shows, is gone for with both hands; nobody stands in one place longer than a few seconds. */
   'sky-painter': {
     act(ctx, p, now, dt){
       const g = ctx.inst; p.mem.now = now;
       const [gx, gy] = [48, 27];
-      if (g.alive){ p.state = 'wait'; p.releaseHands(now); return; }
+      if (g.alive || g.fin){ p.state = 'wait'; p.releaseHands(now); return; }
       if (!p.mem.tgt || now > p.mem.until){
-        /* pick an unpainted spot we can get a hand to (near us first), with a little randomness */
         let best = null, bc = 1e9;
-        for (let n = 0; n < 40; n++){
-          const cx = Math.floor(p.rng() * gx), cy = Math.floor(p.rng() * gy);
-          if (g.cells[cy * gx + cx]) continue;
-          const tx = (cx + 0.5) / gx, ty = (cy + 0.5) / gy, r = p.reach(tx, ty);
-          if (r.kind === 'no') continue;
-          const walk = Math.max(0, Math.abs(tx - p.sx) * A - p.armLen * p.k * 0.8);
-          const cost = walk * 1.5 + (r.kind === 'hop' ? 0.4 : 0) + (r.kind === 'bend' ? 0.25 : 0) + p.rng() * 0.2 + Math.hypot((tx - p.L.x) * A, ty - p.L.y) * 0.2;
-          if (walk > 0.7) continue;
-          if (cost < bc){ bc = cost; best = { tx, ty }; }
+        /* a tough patch that stands and that a hand can get to (near first): about 4 times in 10 */
+        const pat = (g.patches || []).filter(q => !q.broke && g.top < q.y - 0.02);
+        if (pat.length && p.rng() < SKY.patch){
+          for (const q of pat){
+            const r = p.reach(q.x, q.y), walk = Math.max(0, Math.abs(q.x - p.sx) * A - p.armLen * p.k * 0.8);
+            if (r.kind === 'no' || walk > 0.7) continue;
+            const cost = walk * 1.5 + p.rng() * 0.2;
+            if (cost < bc){ bc = cost; best = { tx: q.x, ty: q.y, patch: true }; }
+          }
         }
-        if (best){ p.mem.tgt = best; p.mem.until = now + between(p.rng, 1.2, 2.5); p.mem.ph = 0; }
+        if (!best){
+          bc = 1e9;
+          /* pick an unpainted spot we can get a hand to (near us first), with a little randomness */
+          for (let n = 0; n < 40; n++){
+            const cx = Math.floor(p.rng() * gx), cy = Math.floor(p.rng() * gy);
+            if (g.cells[cy * gx + cx]) continue;
+            const tx = (cx + 0.5) / gx, ty = (cy + 0.5) / gy, r = p.reach(tx, ty);
+            if (r.kind === 'no') continue;
+            const walk = Math.max(0, Math.abs(tx - p.sx) * A - p.armLen * p.k * 0.8);
+            const cost = walk * 1.5 + (r.kind === 'hop' ? 0.4 : 0) + (r.kind === 'bend' ? 0.25 : 0) + p.rng() * 0.2 + Math.hypot((tx - p.L.x) * A, ty - p.L.y) * 0.2;
+            if (walk > 0.7) continue;
+            if (cost < bc){ bc = cost; best = { tx, ty }; }
+          }
+        }
+        if (best){ p.mem.tgt = best; p.mem.until = now + between(p.rng, ...SKY.hold); p.mem.ph = 0; p.mem.two = best.patch || p.rng() < SKY.two; }
         else { p.mem.tgt = null; p.state = 'idle'; p.mem.until = now + 0.5; idleStance(p, now, 0.5); return; }
       }
       const t = p.mem.tgt; if (!t){ p.state = 'idle'; return; }
       p.state = 'on';
-      p.mem.ph += dt * (p.isChild ? 4.5 : 3.2);
-      const wob = Math.sin(p.mem.ph) * 0.07, wob2 = Math.cos(p.mem.ph * 0.8) * 0.05;
-      const side = p.reach(t.tx, t.ty).side;
-      p.approach(clamp(t.tx + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: side });
-      p.other(side).release(now);
+      p.mem.ph += dt * (p.isChild ? SKY.rate.child : SKY.rate.adult);
+      const wob = Math.sin(p.mem.ph) * SKY.amp[0], wob2 = Math.cos(p.mem.ph * 0.8) * SKY.amp[1];
+      if (p.mem.two){
+        /* both hands, side by side, scrubbing out of step (a hand-width apart: well within one spot) */
+        p.approach(clamp(t.tx - 0.03 + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: 'l' });
+        p.approach(clamp(t.tx + 0.03 - wob * 0.8, 0.02, 0.98), clamp(t.ty - wob2 * 1.3, 0.02, 0.98), now, { hand: 'r' });
+      } else {
+        const side = p.reach(t.tx, t.ty).side;
+        p.approach(clamp(t.tx + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: side });
+        p.other(side).release(now);
+      }
     }
   },
 

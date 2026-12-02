@@ -17,10 +17,10 @@ function players(n){
 }
 /* the hand goes back and forth over a patch of the screen */
 let clock = 0;
-function scrub(g, secs, x0 = 0.3, x1 = 0.7, y0 = 0.55, y1 = 0.8){
+function scrub(g, secs, x0 = 0.3, x1 = 0.7, y0 = 0.55, y1 = 0.8, rate = 14){
   const h = pose.players[0].hands; let t = 0;
   while (t < secs && !g.alive){
-    t += DT; clock += DT; const f = (Math.sin(clock * 14) + 1) / 2, f2 = (Math.sin(clock * 2.1) + 1) / 2;
+    t += DT; clock += DT; const f = (Math.sin(clock * rate) + 1) / 2, f2 = (Math.sin(clock * 2.1) + 1) / 2;
     h.right = { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f2, vx: 1, vy: 0, speed: 1 }; h.left = { x: 0.5, y: 0.95, vx: 0, vy: 0, speed: 0 }; g.step(DT, W, H);
   }
   return t;
@@ -103,11 +103,12 @@ test('a layer wears through in order: the top one first, then the next, then the
   for (const id of COVER_IDS){
     const g = skyPainter.create(1); g.useCover(id);
     const h = pose.players[0].hands; h.right = { x: 0.5, y: 0.7, vx: 0, vy: 0, speed: 0 }; g.step(DT, W, H);
+    g.patches = []; g.shield.fill(0);                  /* (no tough patch over the cell) */
     const cell = (Math.floor(0.7 * GRID[1])) * GRID[0] + Math.floor(0.5 * GRID[0]);
     assert.ok(!g.out[cell]);
     const seen = []; let t = 0;
     while (g.wear[cell] < g.cum[2] && t < 300){
-      scrub(g, DT, 0.4, 0.6, 0.65, 0.75); t += DT;
+      scrub(g, DT, 0.4, 0.6, 0.65, 0.75, 4); t += DT;      /* (a gentle hand: a flailing one can wear a thin cover through two layers in one frame) */
       const layer = g.layerOf(g.wear[cell]); if (seen[seen.length - 1] !== layer) seen.push(layer);
     }
     assert.deepEqual(seen, [0, 1, 2, 3], id + ': ' + seen);
@@ -118,15 +119,18 @@ test('a layer wears through in order: the top one first, then the next, then the
   }
 });
 
-test('a spot needs scrubbing over and over: one sweep takes some of the cover off the middle of the paper, never all of it', () => {
+test('one sweep does not take a whole cover off: some of it comes off the middle of the paper (rewritten for the short round, 2026-12-02: the covers are thinner now, so a brisk sweep by one player clears a stripe, four players share a thicker cover)', () => {
   for (const kids of [1, 4]){
     players(kids);
     const g = skyPainter.create(kids);
     const h = pose.players[0].hands;
+    g.step(DT, W, H); g.patches = []; g.shield.fill(0);          /* (no tough patch in the way) */
     for (let k = 0; k <= 12; k++){ h.right = { x: 0.2 + 0.6 * k / 12, y: 0.7, vx: 1, vy: 0, speed: 1 }; g.step(DT, W, H); }
-    assert.equal(g.painted, 0, kids + ': one go does not clear anything');
+    assert.ok(g.painted < g.live * 0.2, kids + ': one go leaves most of the paper covered: ' + g.painted + ' of ' + g.live);
+    assert.ok(g.covered < 0.3);
     const cell = Math.floor(0.7 * GRID[1]) * GRID[0] + Math.floor(0.5 * GRID[0]);
-    assert.ok(g.wear[cell] > 0.5 && g.wear[cell] < g.cum[2] * 0.6, `${kids}: a good start (${g.wear[cell].toFixed(2)} of ${g.cum[2].toFixed(2)})`);
+    assert.ok(g.wear[cell] > 0.3 * g.cum[0], `${kids}: a good start (${g.wear[cell].toFixed(2)} of ${g.cum[2].toFixed(2)})`);
+    if (kids === 4) assert.equal(g.painted, 0, 'four players have a thick cover: one go clears nothing');
   }
 });
 
@@ -142,7 +146,7 @@ test('the picture is never drawn before it is uncovered, and then only the uncov
     assert.equal(c.log.filter(l => l[0] === 'drawImage' && l[1] === g.cv.sub).length, 0);
     assert.equal(g.cv.sub.log.length, 0, 'nothing was painted on the picture’s canvas');
     /* wear a patch right through */
-    scrub(g, 400, 0.4, 0.6, 0.6, 0.75);
+    scrub(g, 60, 0.4, 0.6, 0.6, 0.75, 4);
     assert.ok(g.painted > 0 || g.alive, 'some cells are clear');
     if (!g.alive){
       g.draw(c, W, H); g.draw(c, W, H);

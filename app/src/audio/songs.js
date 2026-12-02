@@ -19,7 +19,9 @@ export const SONGS = {
   'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
   'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] },
   /* Rocket Race: Cubo's countdown, the song and four freezes in one file; its sections are the stages of docs/songs/rocket-race.times.json */
-  'rocket-race': { src: new URL('./songs/rocket-race.ogg', import.meta.url).href, ...SONG_DATA['rocket-race'] }
+  'rocket-race': { src: new URL('./songs/rocket-race.ogg', import.meta.url).href, ...SONG_DATA['rocket-race'] },
+  /* Sky Painter's: no sections (no lyrics, and the music does not follow the gameplay, 0084): the game never reads them */
+  'sky-painter': { src: new URL('./songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] }
 };
 
 export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;
