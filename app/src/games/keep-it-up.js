@@ -1,5 +1,5 @@
 /* Keep It Up!: a sunny beach, and everybody keeps the beach balls in the air together. A hand that meets a ball bats it back up; the longer
-   the whole team keeps them all up, the bigger the "in a row" number grows, with a cheer at 10, 25 and 50.
+   the whole team keeps them all up, the bigger the team count (top centre) grows, with a cheer at 10, 25 and 50.
 
    It plays its own song (0080) and follows it: the round is as long as the song (90 s, a short round, 0079) and every stage and surprise lands
    on one of the song's sections (their start times come from the song's plan, docs/songs/keep-it-up.plan.json, through audio/songs/data.js).
@@ -22,7 +22,9 @@
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
-import { clearOf } from './hud.js';
+import { clearOf, HINT_SECS } from './hud.js';
+import { slot, gridOf } from './grid.js';
+import { drawCount, countBottomB, countWidthB, POP_MAX } from '../kit2d/count-looks.js';
 import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
@@ -66,6 +68,9 @@ export const BREEZE = { acc: 0.14, gust: 9 };
 export const RAIN_N = 12, RAIN_GAP = 0.75;
 /* the banners: one at a time; a new one waits until the one up has been read for SAY_MIN seconds, then replaces it (the latest wins) */
 export const SAY_MIN = 1.6;
+/* the count (look B, the bare giant number, top centre; owner 2026-12-02): how long its bounce takes (s) for an ordinary count-up and for a milestone (with the sparkles),
+   the gap (a share of a grid cell) between it and the banner under it, and how fast the ceiling follows a banner arriving or going (screen heights a second) */
+export const POP_SECS = 0.32, POP_BIG_SECS = 0.9, BANNER_GAP = 0.04, CEIL_EASE = 0.4;
 /* the beat: how much a ball in the air squashes on it (a share of its size, a bar's first beat full), and the little confetti on the last section's downbeats */
 export const SQUASH = 0.035;
 /* the breezy stage's second ball joins this long after the stage starts (alone: later) */
@@ -153,6 +158,8 @@ class KeepItUp {
     this.bt = { on: false, n: 0, pulse: 0, accent: 0 };
     this.waiting = []; this.lastBeat = beatAt(0, SONG).beat; this.onBeat = false; this.celebrated = null; this.pendingSay = null;
     this.streak = 0; this.best = 0; this.hits = 0;
+    this.popT = 99; this.popBig = false;      /* seconds since the count last went up, and whether that was a milestone */
+    this.banLow = 0; this.dims = null;         /* how low the banner under the count reaches now (a share of the height, eased), and the picture's size from the last step */
     this.stage = 0; this.extra = 0; this.stageT = 0; this.secondDone = false;
     this.rainN = 0; this.fired = new Set();
     this.t = 0; this.over = false;
@@ -185,7 +192,19 @@ class KeepItUp {
   /* in the ball rain each ball peaks a little lower than the one before (four heights, a hand's width or so apart), so a dozen of them never pile at one height */
   _stag(b){ return b.kind === 'small' ? (b.id % 4) * 0.04 : 0; }
   _apexOf(b, here){ return this._apex(here) + (b.r - this.k.ball) * 0.8 + this._stag(b); }
-  _ceil(b, W, H){ return Math.max(0.1, clearOf(W, H, b.x)) + (b.r - this.k.ball) + 0.02; }
+  _ceil(b, W, H){
+    let low = Math.max(0.1, clearOf(W, H, b.x)) + (b.r - this.k.ball) + 0.02;
+    /* never behind the count (at its biggest bounce) or the banner under it: the ball's top stays a hair below them */
+    const dx = Math.abs(b.x - 0.5) * W, k = this.beatOn ? POP_MAX : 1, digits = Math.max(2, String(this.streak).length);
+    if (dx < countWidthB(H, digits, k) / 2 + b.r * H) low = Math.max(low, this._countLow(H) + b.r + 0.012);
+    if (this.banLow > 0 && dx < 3 * gridOf(W, H).C + b.r * H) low = Math.max(low, this.banLow + b.r + 0.012);
+    return low;
+  }
+  /* the lowest the count ever reaches (a share of the height; at its biggest bounce unless the beat is off), and where the banner under it sits (centre and bottom, pixels) */
+  _countLow(H){ return countBottomB(H, this.beatOn ? POP_MAX : 1, false) / H; }
+  _banner(W, H){ const C = gridOf(W, H).C, h = C * 0.86, cy = this._countLow(H) * H + C * BANNER_GAP + h / 2; return { cy, bottom: cy + h / 2, h }; }
+  /* is a banner up (they stay HINT_SECS; the round's first words arrive big and dock first)? */
+  _bannerUp(){ return !!this.say.text && this.say.t < HINT_SECS + (this.say.text === WORDS[0].text ? 2.7 : 0.1); }
   _floor(b){ return GROUND - b.r; }
 
   _ball(kind, x, y){
@@ -204,7 +223,10 @@ class KeepItUp {
   _pool(){ return this.waiting.length ? [...this._live(), ...this.waiting] : this._live(); }
 
   step(dt, W, H){
-    this.t += dt; this.say.t += dt; this.stageT += dt;
+    this.t += dt; this.say.t += dt; this.stageT += dt; this.popT += dt; this.dims = { W, H };
+    { const want = this._bannerUp() ? this._banner(W, H).bottom / H : 0, lo = this._countLow(H);   /* (the ceiling under the banner eases, so a ball is pressed down, not snapped) */
+      if (want > 0 && this.banLow < lo) this.banLow = lo;
+      this.banLow = want > this.banLow ? Math.min(want, this.banLow + CEIL_EASE * dt) : Math.max(want, this.banLow - CEIL_EASE * dt); if (this.banLow < 0.001) this.banLow = 0; }
     this.j.step(dt);
     if (!this.fx){ this.fx = createFx({ scale: H / 1080, seed: 5 }); this.fly = createFlyUps({ scale: 2.4 * H / 1080 }); }
     this.fx.step(dt); this.fly.step(dt);
@@ -443,7 +465,9 @@ class KeepItUp {
     this.j.burst(b.x * W, b.y * H, PLAYER_COLORS[who], 6, 0.6);
     sfx.pop?.(0.5 + Math.min(1, this.streak / 40) * 0.6);
     if (b.kind === 'giant') this.fly.spawn(b.x * W, b.y * H, b.x * W, b.y * H, { text: '+1', colorName: 'thing.orange', dur: 1 });
-    if (MILESTONES.includes(this.streak) || (this.streak > 50 && this.streak % 25 === 0)){
+    const mile = MILESTONES.includes(this.streak) || (this.streak > 50 && this.streak % 25 === 0);
+    this.popT = 0; this.popBig = mile;
+    if (mile){
       this._say(`${this.streak} in a row! Wow!`);
       this.j.kick(8); sfx.hooray?.();
       for (let k = 0; k < (this.stage === 3 ? 6 : 16); k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.purple'), color('thing.orange'), color('thing.teal'), color('earth.snow')][k % 4], 4, 1);
@@ -480,6 +504,15 @@ class KeepItUp {
     this._breeze(c, W, H);
     if (shook) c.restore();
     this.avatars.drawMitts(c, W, H, this.players);
+    this._count(c, W, H);
+  }
+
+  /* the team count, big at the top centre, over everything the game has drawn (the shell's words go on top of it). It bounces on every count-up and bounces
+     big with a ring of sparkles at a milestone; with reduced motion it does not move. Nothing is shown before the first hit and after a ball lands (nothing to lose). */
+  _count(c, W, H){
+    if (this.streak <= 0) return;
+    const dur = this.popBig ? POP_BIG_SECS : POP_SECS, pop = this.beatOn && this.popT < dur ? this.popT / dur : 0;
+    drawCount(c, W, H, 'b', this.streak, { pop, t: this.t, label: false, soft: !this.popBig });
   }
 
   /* make the finale's warmer sky ahead of time, so there is no hitch when it turns (the picture is baked once and copied) */
@@ -589,8 +622,13 @@ class KeepItUp {
 
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'reach' : null; }
-  /* the count, "in a row", is the shell's badge in every stage, the ball rain too: one clear place, bottom right, drawn over the picture so no ball ever covers it */
-  hud(){ return { score: this.score, showLives: false, words: this.say, badge: { icon: 'volleyball', value: this.streak } }; }
+  /* the count is the game's own (_count), top centre in every stage, the ball rain too; hud() only places the banner under it */
+  hud(){
+    /* the banner sits just under the count (the shell's words take a `row`, in cells: 1 is under the goal bar) */
+    const d = this.dims, words = { ...this.say };
+    if (d){ const C = gridOf(d.W, d.H).C, ws = slot(d.W, d.H, 'words'); words.row = 1 + (this._banner(d.W, d.H).cy - ws.cy) / C; }
+    return { score: this.score, showLives: false, words };
+  }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){

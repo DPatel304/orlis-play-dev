@@ -5,6 +5,7 @@ import { pose } from '../src/tracking/pose.js';
 import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM } from '../src/games/keep-it-up.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { checkTimeline } from '../src/games/pacing.js';
+import { gridOf, slot } from '../src/games/grid.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const SONG = SONG_DATA['keep-it-up'], SPB = 60 / SONG.bpm;      /* a beat, in seconds: a new ball comes in within one of being made */
@@ -358,7 +359,7 @@ test('one team count with cheers at 10, 25 and 50; each player\'s pill counts th
   const g = keepItUp.create(2);
   for (let n = 0; n < 60; n++){
     const b = ball(g); put(b, { x: 0.5, y: 0.6 });
-    for (const x of g.balls) if (x !== b) Object.assign(x, { y: 0.3, vy: -0.2, x: 0.5 });
+    for (const x of g.balls) if (x !== b) Object.assign(x, { y: 0.3, vy: -0.2, x: 0.1 });   /* (parked off to the side: the count at the top centre keeps balls below it, so a ball up there would fall onto the hand) */
     g.say.t = SAY_MIN;                                   /* (a banner waits until the last has been read: this test is about the count, so let it show at once) */
     bat(g, n % 2, b.x, b.y);
     if (g.streak === 10 || g.streak === 25 || g.streak === 50) assert.match(g.say.text, new RegExp(`^${g.streak} in a row`));
@@ -397,4 +398,89 @@ test('every stage draws without a mistake', () => {
 test('a ball landing never puts up a banner (owner removed "Up we go again!", 2026-12-02)', () => {
   const src = readFileSync(new URL('../src/games/keep-it-up.js', import.meta.url), 'utf8');
   assert.ok(!/Up we go again/.test(src));
+});
+
+/* ---- the team count: look B, big at the top centre, no "in a row" words, no badge (owner, 2026-12-02) ---- */
+/* a canvas that writes down every call (name and arguments); gradients and measurements come back as harmless things */
+const recorder = () => {
+  const calls = [], f = () => p;
+  const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : (...a) => { calls.push([String(k), ...a]); return p; }, set: (t, k, v) => { calls.push(['set:' + String(k), v]); return true; }, apply: () => p });
+  return { c: p, calls };
+};
+const withMedia = (reduced, fn) => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+  globalThis.matchMedia = (q) => ({ matches: !!reduced && /reduce/.test(q), media: q, addEventListener(){}, removeEventListener(){} });
+  try { return fn(); } finally { if (had) Object.defineProperty(globalThis, 'matchMedia', had); else delete globalThis.matchMedia; }
+};
+const texts = (calls) => calls.filter(k => k[0] === 'fillText' || k[0] === 'strokeText').map(k => k[1]);
+
+test('the count is drawn big at the top centre, with no "in a row" words, and the bottom-right badge is gone', () => {
+  players(2);
+  const g = keepItUp.create(2); g.step(DT, W, H);
+  g.streak = 23; g.popT = 99;
+  const { c, calls } = recorder(); g.draw(c, W, H);
+  assert.ok(texts(calls).includes('23'), 'the number is drawn');
+  assert.ok(!texts(calls).some(t => /row/i.test(t)), 'no "in a row" text is drawn');
+  const at = calls.find(k => k[0] === 'translate' && Math.abs(k[1] - W / 2) < 1 && k[2] < H * 0.25);
+  assert.ok(at, 'centred across the top');
+  const size = calls.filter(k => k[0] === 'set:font').map(k => parseInt(String(k[1]).match(/(\d+)px/)?.[1] || 0)).sort((a, b) => b - a)[0];
+  assert.ok(size >= H * 0.18, `big: ${size}px`);
+  assert.equal(g.hud().badge, undefined, 'no badge');
+  g.streak = 0; const r = recorder(); g.draw(r.c, W, H);
+  assert.ok(!texts(r.calls).includes('0'), 'nothing shown before the first hit or after a ball lands');
+});
+
+test('the banner sits just under the count (row passed to the shell), well below the shell\'s own place for it', () => {
+  players(2);
+  const g = keepItUp.create(2); g.step(DT, W, H);
+  const words = g.hud().words, C = gridOf(W, H).C, ws = slot(W, H, 'words');
+  assert.ok(words.row > 2.5, `row ${words.row}`);
+  const top = ws.cy + (words.row - 1) * C - C * 0.43;      /* the banner's top edge, in pixels */
+  assert.ok(top >= g._countLow(H) * H, 'it starts under the count at its biggest bounce');
+});
+
+test('the ceiling keeps every ball below the count, and below the banner while one is up', () => {
+  players(2);
+  const g = keepItUp.create(2); g.step(DT, W, H);
+  const count = g._countLow(H), banner = g._banner(W, H).bottom / H;
+  assert.ok(banner > count, `banner ${banner.toFixed(3)} under count ${count.toFixed(3)}`);
+  for (const kind of ['small', 'big', 'giant']){
+    const b = g._ball(kind, 0.5, 0.5);
+    assert.ok(g._ceil(b, W, H) - b.r >= count, `${kind}: its top stays under the count`);
+    g.banLow = banner;
+    assert.ok(g._ceil(b, W, H) - b.r >= banner, `${kind}: and under the banner`);
+    g.banLow = 0; b.x = 0.1;
+    assert.ok(g._ceil(b, W, H) - b.r < count, `${kind}: off to the side it may go up beside the count`);
+  }
+  /* played out: a ball thrown straight up at the centre, banner up, never gets behind either */
+  g.say = { icon: 'volleyball', text: '10 in a row! Wow!', t: 0 };
+  const b = ball(g); put(b, { x: 0.5, y: 0.7, vy: -1.6 });
+  let top = 9, topAfter = 9;
+  for (let i = 0; i < 90; i++){
+    g.say.t = Math.min(g.say.t, 0.5); b.vx = 0; b.cool = 1; g.step(DT, W, H); top = Math.min(top, b.y - b.r);
+    if (i > 20) topAfter = Math.min(topAfter, b.y - b.r);
+  }
+  assert.ok(top >= count - 0.002, `the ball's top got no higher than ${top.toFixed(3)} (count ends at ${count.toFixed(3)})`);
+  assert.ok(topAfter >= banner - 0.002, `with the banner up it stays under it too (${topAfter.toFixed(3)} vs ${banner.toFixed(3)})`);
+  /* the banner goes after a few seconds and the ceiling lifts again */
+  g.say.t = 10; run(g, 2);
+  assert.equal(g.banLow, 0);
+});
+
+test('the count pops on every count-up, big with sparkles at a milestone; with reduced motion it stays still', () => {
+  for (const reduced of [false, true]){
+    players(1);
+    const g = withMedia(reduced, () => keepItUp.create(1));
+    g.step(DT, W, H); g.streak = 8;
+    const look = () => { const r = recorder(); g._count(r.c, W, H); return { k: Math.max(...r.calls.filter(x => x[0] === 'scale').map(x => x[1]), 0), fills: r.calls.filter(x => x[0] === 'fill').length }; };
+    const hit = (n) => { const b = ball(g); put(b, { x: 0.5, y: 0.6, cool: 0 }); bat(g, 0, b.x, b.y); assert.equal(g.streak, n); };
+    hit(9); g.popT = 0.08; const plain = look();
+    g.say.t = 9; hit(10); assert.equal(g.popBig, true, 'ten is a milestone'); g.popT = 0.3; const mile = look();
+    if (reduced){ assert.ok(plain.k <= 1.0001 && mile.k <= 1.0001, 'no bounce with reduced motion'); assert.equal(mile.fills, plain.fills, 'no sparkles'); continue; }
+    assert.ok(plain.k > 1.02 && plain.k < 1.2, `a small bounce on an ordinary count-up (${plain.k.toFixed(2)})`);
+    assert.ok(mile.k > plain.k + 0.05, `a bigger one at a milestone (${mile.k.toFixed(2)})`);
+    assert.ok(mile.fills > plain.fills + 6, 'a ring of sparkles');
+    g.popT = 5; assert.ok(look().k <= 1.0001, 'it settles');
+    g.say.t = 9; hit(11); assert.equal(g.popBig, false);
+  }
 });

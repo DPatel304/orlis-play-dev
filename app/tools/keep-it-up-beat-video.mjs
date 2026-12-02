@@ -72,6 +72,16 @@ if (SHOTS){
     console.log('still at game time', at.toFixed(3));
   }
 }
+/* --on-streak 25:name: a still about 0.2 s after the team count goes up to that number (the milestone's bounce and sparkles), the first time that happens */
+if (SHOTS && opt('on-streak')){
+  const [n, name] = String(opt('on-streak')).split(':');
+  for (let i = 0; i < 12000; i++){
+    await pump(1);
+    const hit = await p.evaluate((n) => { const g = window.__round(); return !!g && g.streak === n && g.popT >= 0.15 && g.popT < 0.25; }, +n);
+    if (hit){ await p.screenshot({ path: join(resolve(SHOTS), `${name || 'streak-' + n}.jpg`), type: 'jpeg', quality: 74 }); console.log('still at streak', n, 'game time', (await clock()).toFixed(3)); break; }
+    if (i === 11999) console.log('streak', n, 'not reached');
+  }
+}
 if (!SECS){ await b.close(); process.exit(0); }
 await to(FROM);
 const dir = mkdtempSync(join(tmpdir(), 'kiu-beat-'));

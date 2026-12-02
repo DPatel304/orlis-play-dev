@@ -64,14 +64,22 @@ function lookA(c, W, H, n, pop, t){
   return { bottom: cy + h / 2 * k + 60 * s };
 }
 
-function lookB(c, W, H, n, pop, t){
-  const s = H / 1080, size = 220 * s, cy = 160 * s, k = popScale(pop), str = String(n);
+/* look B (the owner's pick, 2026-12-02). label false: no "in a row" under it. soft: an ordinary count-up, a small bounce and no sparkles. */
+const B_SIZE = 220, B_CY = 160;
+export const POP_MAX = 1.28;   /* the biggest popScale ever reaches (a hair over: the ceiling is worked out with it) */
+/* the lowest pixel look B reaches at bounce size k (1 = still), for a screen H high; with the label it is lower */
+export const countBottomB = (H, k = 1, label = true) => { const s = H / 1080; return (B_CY + B_SIZE * 0.5 * k + (label ? 54 : 16)) * s; };
+/* how wide look B is (pixels) for n digits at bounce size k: where a ball must keep out of */
+export const countWidthB = (H, digits, k = 1) => (B_SIZE * 0.62 * Math.max(1, digits) + 44) * (H / 1080) * k;
+function lookB(c, W, H, n, pop, t, { label = true, soft = false } = {}){
+  const s = H / 1080, size = B_SIZE * s, cy = B_CY * s, str = String(n);
+  const k = soft ? 1 + (popScale(pop) - 1) * 0.5 : popScale(pop);
   c.save(); c.translate(W / 2, cy); c.scale(k, k);
   outlined(c, str, 0, 0, size, INK(), color('earth.snow'), 44 * s, { color: alpha('shade.shadow', 0.45), blur: 28 * s, dy: 14 * s });
   c.restore();
-  sparkles(c, W / 2, cy, size * 0.62, size * 0.42, pop, size * 0.5);
-  small(c, 'in a row', W / 2, cy + size * 0.5 * k + 22 * s, 44 * s);
-  return { bottom: cy + size * 0.5 * k + 54 * s };
+  if (!soft) sparkles(c, W / 2, cy, size * 0.62, size * 0.42, pop, size * 0.5);
+  if (label) small(c, 'in a row', W / 2, cy + size * 0.5 * k + 22 * s, 44 * s);
+  return { bottom: countBottomB(H, k, label) };
 }
 
 function lookC(c, W, H, n, pop, t){
@@ -116,6 +124,7 @@ function lookD(c, W, H, n, pop, t){
 }
 
 export const COUNT_LOOKS = { a: lookA, b: lookB, c: lookC, d: lookD };
-export function drawCount(c, W, H, look, n, { pop = 0, t = 0 } = {}){
-  c.save(); const out = COUNT_LOOKS[look](c, W, H, n, pop, t); c.restore(); return out;
+/* options: pop, t as above; label false leaves "in a row" off and soft makes the bounce small with no sparkles (look B only) */
+export function drawCount(c, W, H, look, n, { pop = 0, t = 0, label = true, soft = false } = {}){
+  c.save(); const out = COUNT_LOOKS[look](c, W, H, n, pop, t, { label, soft }); c.restore(); return out;
 }
