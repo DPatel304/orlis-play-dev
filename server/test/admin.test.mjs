@@ -225,7 +225,8 @@ test('games: status, featured slot, plays and families in the last week, categor
     assert.deepEqual([g['Pop Party'].status, g['Frog Hop'].status, g['New Game'].status], ['live', 'hidden', 'review']);
     assert.equal(g['Pop Party'].key, 'pop-party@1.0'); assert.equal(g['Rocket Garden'].key, 'rocket-garden@1.2');
     assert.equal(g['Pop Party'].maker, 'Orlis'); assert.equal(g['Frog Hop'].maker, 'The Smiths'); assert.equal(g['New Game'].maker, 'The Smiths', 'a waiting game: its maker\'s family');
-    assert.deepEqual(all.counts, { all: 13, live: 11, featured: 2, review: 1, hidden: 1 });
+    /* (one built-in game fewer since Sleepy Bear was hidden, owner 2026-12-02) */
+    assert.deepEqual(all.counts, { all: 12, live: 10, featured: 2, review: 1, hidden: 1 });
     assert.deepEqual(all.cats, ['Built in', 'Calm', 'In review', 'Other', 'Party']);
     assert.equal(all.featuredTotal, 2);
     /* chips, category, search, sort */
