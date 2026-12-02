@@ -175,17 +175,28 @@ const PROBES = {
     };
   },
   'leaf-pile'(ctx){
-    const s = { pileAt: [], reachedBigAt: null, readyAt: null, burstAt: null, jumpedOfPresent: null, leavesLyingMin: 999 };
+    /* the 90 s round (docs/leaf-pile/game/rig.md): the pile's size now and then, when JUMP IN! and the burst came, how many of the people jumped, and what each person got:
+       leaves (a golden leaf as one) and points (a golden leaf as five), by the person's place in the line-up */
+    const s = { pileAt: [], readyAt: null, burstAt: null, jumpedOfPresent: null, goldSeen: 0, lyingMax: 0 };
+    let gold = new Set();
     return {
       frame(dt, t, step){
         const g = ctx.inst;
         if (step % 300 === 0) s.pileAt.push([Math.round(t), g.pile]);
-        if (s.reachedBigAt == null && g.pile >= 120) s.reachedBigAt = r2(t);
+        if (opt('leafdebug') && step % 150 === 0 && t > 20 && t < 70){
+          const ly = g.leaves.filter(L => !L.air), P = ctx.world.persons[0];
+          console.log(`  t=${t.toFixed(0)} lying ${ly.length} air ${g.leaves.length - ly.length} pile ${g.pile} wind ${g.wind.toFixed(2)} xs ${ly.map(L => L.x.toFixed(2)).sort().slice(0, 40).join(',')} | person x ${P.sx.toFixed(2)} state ${P.state} band ${JSON.stringify(g.bandBy[0] && [g.bandBy[0].top.toFixed(2), g.bandBy[0].bottom.toFixed(2)])} ys ${ly.slice(0, 8).map(L => L.y.toFixed(2)).join(',')}`);
+        }
         if (s.readyAt == null && g.ready) s.readyAt = r2(t);
         if (s.burstAt == null && g.piles) s.burstAt = r2(t);
         if (g.ready) s.jumpedOfPresent = [g.jumped.size, ctx.world.persons.filter(p => p.present).length];
+        for (const L of g.leaves) if (L.gold && !gold.has(L)){ gold.add(L); s.goldSeen++; }
+        s.lyingMax = Math.max(s.lyingMax, g.leaves.length);
       },
-      finish(){ const g = ctx.inst; return { ...s, finalPile: g.pile, peakPile: g.peak, pileAtSweepEnd: s.pileAt.length ? s.pileAt[s.pileAt.length - 1][1] : null, leavesInPlay: g.leaves.length }; }
+      finish(){
+        const g = ctx.inst, ps = ctx.world.persons;
+        return { ...s, peakPile: g.peak, leavesInPlay: g.leaves.length, perPerson: ps.map(p => ({ who: p.name, leaves: p.slot >= 0 ? g.swept[p.slot] : 0, points: p.slot >= 0 ? g.score[p.slot] : 0 })) };
+      }
     };
   },
   'stack-it-high'(ctx){
@@ -693,6 +704,26 @@ if (opt('calibrate')){
   prior.meta.calibrationNote = 'Each move done at a steady rhythm for 3 x 30 s by one body (3 seeds), counted by the game\'s own detector (Animal Gym / Save the Harvest: triesOf and JumpWatch) behind the real tracker. approxCm: how big the move is (jump height; torso drop of a squat; sideways lean of the shoulders over the hips; knee raise). rate = detected / attempted (march and lean count each side).';
   writeFileSync(OUT, JSON.stringify(prior, null, 1));
   for (const r of prior.calibration) console.log(r.kind.padEnd(6), r.move.padEnd(6), String(r.approxCm).padStart(3) + ' cm', 'rate', r.rate);
+  process.exit(0);
+}
+if (opt('leaf')){
+  /* Leaf Pile's probe (docs/leaf-pile/game/rig.md): leaves swept in per player in one 90 s round (a golden leaf counts as one leaf, and as five points), for a child alone (1c),
+     an adult and a child (2m) and two adults and two children (4m), over the seeds.
+       node tools/playtest.mjs --leaf [--lineups 1c,2m,4m] [--seeds 1,2,3,4,5,6,7,8] */
+  const lus = String(opt('lineups', '1c,2m,4m')).split(','), sds = String(opt('seeds', '1,2,3,4,5,6,7,8')).split(',').map(Number);
+  for (const lu of lus){
+    const by = [], pts = [], piles = [], jumps = [];
+    for (const seed of sds){
+      const r = runOne('leaf-pile', lu, seed);
+      r.game_.perPerson.forEach((p, i) => { (by[i] ||= []).push(p); });
+      piles.push(r.game_.peakPile); jumps.push(r.game_.jumpedOfPresent ? r.game_.jumpedOfPresent.join('/') : '-');
+      if (opt('trace')) console.log('   seed', seed, 'pile every 5 s:', r.game_.pileAt.map(a => a[1]).join(' '), '| JUMP IN at', r.game_.readyAt, 'burst at', r.game_.burstAt, '| jumped', r.game_.jumpedOfPresent, '| golden', r.game_.goldSeen, '| leaves', r.game_.perPerson.map(p => p.leaves).join('/'));
+    }
+    console.log(`${lu.padEnd(3)} leaves swept in per player over ${sds.length} rounds (mean, min-max; points in brackets):`);
+    by.forEach((arr, i) => { const lv = arr.map(p => p.leaves), pt = arr.map(p => p.points); console.log(`     ${String(i + 1)} ${arr[0].who.padEnd(6)} ${r2(mean(lv)).toFixed(1).padStart(5)}  (${Math.min(...lv)}-${Math.max(...lv)})   points ${r2(mean(pt)).toFixed(1)}`); });
+    console.log(`     pile at its biggest ${r2(mean(piles))} (${Math.min(...piles)}-${Math.max(...piles)})   jumped/present at the burst: ${jumps.join(' ')}`);
+  }
+  Math.random = realRandom;
   process.exit(0);
 }
 if (opt('sky')){

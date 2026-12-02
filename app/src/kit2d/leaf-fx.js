@@ -11,7 +11,6 @@
      countdownNumeral Rocket Race's countdown look (a big pink numeral, a thick white outline and glow), for "3, 2, 1"
    Every drawer draws at (x, y) with a scale s (1 is about a hundred pixels across) and leaves the canvas state as it found it. */
 import { color, alpha } from '../games/assets/palette.js';
-import { leaf } from '../games/leaf-pile.js';
 
 const TAU = Math.PI * 2;
 const FONT = 'Fredoka, Outfit, ui-rounded, system-ui, sans-serif';
@@ -19,6 +18,17 @@ export const rng = (seed = 1) => { let a = seed * 9301 + 49297; const next = () 
 
 /* the colours leaves come in (autumn group and earth, by name; the game's own are the same family) */
 export const LEAF_COLS = [color('autumn.amber'), color('autumn.rust'), color('ui.gold', 'shade'), color('earth.clay'), color('autumn.amber', 'shade'), color('earth.brick')];
+
+/* a leaf: pointed at both ends, lit on top, its shadow side underneath, a vein (the leaf of the whole game: games/leaf-pile.js, the covers and the asset library draw it from here too) */
+export function leaf(c, x, y, s, rot, col){
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.fillStyle = col;
+  c.beginPath(); c.moveTo(-20 * s, 0); c.quadraticCurveTo(0, -14 * s, 22 * s, 0); c.quadraticCurveTo(0, 14 * s, -20 * s, 0); c.fill();
+  c.fillStyle = alpha('shade.shadow', 0.18);
+  c.beginPath(); c.moveTo(-20 * s, 0); c.quadraticCurveTo(0, 14 * s, 22 * s, 0); c.closePath(); c.fill();
+  c.strokeStyle = alpha('earth.bark', 0.6, 'shade'); c.lineWidth = 2 * s; c.beginPath(); c.moveTo(-24 * s, 0); c.lineTo(20 * s, 0); c.stroke();
+  c.restore();
+}
 
 /* a four-point sparkle */
 export function star4(c, x, y, r, col, rot = 0){

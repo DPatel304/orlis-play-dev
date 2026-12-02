@@ -9,9 +9,9 @@ const fakeCanvas = () => {
 };
 
 test('the move card has the poses the games ask for', () => {
-  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub'])
+  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub', 'sweep'])
     assert.ok(POSE_NAMES.includes(n), `has ${n}`);
-  assert.equal(POSE_NAMES.length, 16);        /* (16 with Sky Painter's scrub: both hands washing in circles) */
+  assert.equal(POSE_NAMES.length, 17);        /* (17 with Sky Painter's scrub and Leaf Pile's sweep: both arms swooshing low to one side) */
 });
 
 test('every pose draws a card, with two arms and two legs, at any moment', () => {
@@ -73,7 +73,7 @@ test('the games that teach a move say which card to show, and it is one of the c
     const g = GAMES.find(x => x.id === id); assert.ok(g, `${id} exists`);
     const i = g.create(1); assert.equal(typeof i.card, 'function', `${id} has a card()`);
     const first = i.card(); assert.ok(first === null || POSE_NAMES.includes(first), `${id}: ${first} is a card`);
-    if (id !== 'leaf-pile') assert.ok(first !== null, `${id} shows a card at the start`);   /* (leaf pile waits for its jump) */
+    assert.ok(first !== null, `${id} shows a card at the start`);   /* (Leaf Pile shows the sweep from the start since its rebuild, 2026-12-02: it used to wait for its jump) */
     i.t = 30; i.say = { text: '', t: 30 }; const later = i.card(); assert.ok(later === null || POSE_NAMES.includes(later), `${id}: later card is a card`);
   }
 });
@@ -87,4 +87,20 @@ test('the scrub card: Cubo washes with both hands in circles, the hands going ro
   /* the marks (an arrow round each hand and soap bubbles) are drawn with the arrows on, and not without them */
   const n = (arrows) => { const c = fakeCanvas(); drawCard(c, 'scrub', 300, 500, 400, 0.3); return c.calls.filter(x => x === 'arc').length; };
   assert.ok(n() >= 8, 'arcs for the marks and the bubbles: ' + n());
+});
+
+test('the sweep card: Cubo bends a little and swooshes both arms low to one side, back and forth, with motion marks (Leaf Pile, 2026-12-02)', () => {
+  assert.ok(POSE_NAMES.includes('sweep'));
+  const ps = [0, 0.5, 1].map(p => POSES.sweep(p));
+  for (const q of ps){
+    assert.ok(q.yOff > 0, 'bent over a little (the body lower)');
+    /* both hands are low (below the chest), and the two hands go the same way: parallel arms */
+    for (const a of q.arms) assert.ok(a.at(-1)[1] > 0.3, 'the hand is low: ' + a.at(-1)[1]);
+  }
+  assert.ok(ps[0].arms[0].at(-1)[0] < ps[1].arms[0].at(-1)[0] && ps[1].arms[0].at(-1)[0] < ps[2].arms[0].at(-1)[0], 'the hands swing across from one side to the other');
+  assert.ok(ps[0].arms[1].at(-1)[0] < ps[2].arms[1].at(-1)[0] && ps[0].lean < ps[2].lean, 'and he leans the way they go');
+  assert.equal(FRAMES.sweep.length, DRAWINGS, 'four drawings');
+  assert.deepEqual(FRAMES.sweep.map(f => f[0]), [0, 0.35, 0.7, 1], 'wound up on one side, then across to the other in four drawings, and again');
+  const c = fakeCanvas(); drawCard(c, 'sweep', 300, 500, 400, 0.3);
+  assert.ok(c.calls.filter(x => x === 'quadraticCurveTo').length >= 5, 'swoosh lines and the little leaves are drawn');
 });

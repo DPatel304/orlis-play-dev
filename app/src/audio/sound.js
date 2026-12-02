@@ -592,6 +592,45 @@ export const sfx = {
   zap(){ blip({ freq: 1400, to: 300, dur: 0.18, type: 'square', gain: 0.07 }); hiss({ dur: 0.12, gain: 0.06, hp: 3000 }); },
   /* Leaves swished along the grass: a short, dry rustle. */
   rustle(){ hiss({ dur: 0.18 + Math.random() * 0.1, gain: 0.07, hp: 2400 + Math.random() * 1500, type: 'bandpass', q: 0.7 }); },
+  /* ---- Leaf Pile (a sweep through the leaves, leaves landing, the gust, a golden leaf, the squirrel, the jump) ---- */
+  /* A sweep through the leaves: a crunchy rustle that grows with the sweep - n leaves pushed at once (1 to 12 or so) and the hand's speed (0..1): a few dry
+     crackles, more and lower and louder the bigger the sweep. */
+  leafSweep(n = 1, speed = 0.5){
+    const big = Math.max(0, Math.min(1, (n - 1) / 9)), v = Math.max(0, Math.min(1, speed)), crackles = 2 + Math.round(big * 4);
+    for (let i = 0; i < crackles; i++) hiss({ dur: 0.05 + Math.random() * 0.05 + big * 0.04, gain: (0.04 + 0.05 * big + 0.02 * v) * (1 - i * 0.08), hp: 2600 - big * 1100 + Math.random() * 1600, type: 'bandpass', q: 0.8 + big * 0.5, delay: i * (0.03 + Math.random() * 0.03) });
+    hiss({ dur: 0.16 + big * 0.14, gain: 0.03 + 0.05 * big, hp: 900 + v * 700, sweep: 500, type: 'bandpass', q: 0.6 });
+  },
+  /* A leaf landing on the pile: a small soft thud and a crisp crackle; k 0..1 is how big the pile is (a bigger pile thuds lower). */
+  leafLand(k = 0.3){
+    blip({ freq: 210 - 80 * Math.max(0, Math.min(1, k)), to: 90, dur: 0.1, type: 'sine', gain: 0.1 });
+    hiss({ dur: 0.07, gain: 0.07, hp: 2800 + Math.random() * 900, type: 'bandpass', q: 1 });
+  },
+  /* The gust: a long soft whoosh that swells and fades, and a high whistle of wind. */
+  gust(){
+    hiss({ dur: 2.2, gain: 0.1, hp: 350, sweep: 1500, type: 'bandpass', q: 0.5 });
+    hiss({ dur: 1.6, gain: 0.05, hp: 1100, sweep: -500, type: 'bandpass', q: 0.9, delay: 0.5 });
+  },
+  /* A golden leaf swept in: a bright little run of bells with a shimmer. */
+  golden(){
+    const t = ctx().currentTime + 0.01;
+    [0, 4, 7, 12, 16].forEach((s, i) => bell(84 + s, t + i * 0.06, 0.06, 0.6, master));
+    hiss({ dur: 0.35, gain: 0.04, hp: 5000, sweep: 1500, type: 'bandpass', q: 1.4, delay: 0.05 });
+  },
+  /* A golden leaf coming down: a soft twinkle. */
+  goldenAppears(){ const t = ctx().currentTime + 0.01; [0, 7, 12].forEach((s, i) => bell(88 + s, t + i * 0.1, 0.04, 0.6, master)); },
+  /* The squirrel: a quick chatter of high chirps and a scamper. */
+  chitter(){
+    for (let i = 0; i < 5; i++) blip({ freq: 1500 + (i % 2) * 380, to: 1100, dur: 0.05, type: 'square', gain: 0.035, delay: i * 0.07 });
+    for (let i = 0; i < 6; i++) hiss({ dur: 0.04, gain: 0.05, hp: 1800, type: 'bandpass', q: 1, delay: 0.05 + i * 0.11 });
+  },
+  /* The pile bursting: a big whoosh, a crunch and a bright run of bells. */
+  leafBurst(){
+    hiss({ dur: 0.7, gain: 0.2, hp: 300, sweep: 2800 });
+    hiss({ dur: 0.35, gain: 0.16, hp: 1500, sweep: -700, type: 'bandpass', q: 0.7 });
+    blip({ freq: 150, to: 60, dur: 0.3, type: 'sine', gain: 0.3 });
+    const t = ctx().currentTime + 0.05;
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(74 + s, t + i * 0.07, 0.06, 0.5, master));
+  },
   /* A big sleepy bear, grumbling: a low, rumbly "hrrmmph", down. */
   grumble(){ blip({ freq: 120, to: 70, dur: 0.55, type: 'sawtooth', gain: 0.12 }); blip({ freq: 95, to: 60, dur: 0.6, type: 'sine', gain: 0.22, delay: 0.05 }); hiss({ dur: 0.4, gain: 0.05, hp: 300, type: 'lowpass', q: 0.6 }); },
   /* Snoring, softly: a slow rasp in, a whistle out. */

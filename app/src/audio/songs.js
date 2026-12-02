@@ -14,6 +14,7 @@
    game runs on. The game's own clock is the master (it already stops for a pause, and a stall in the page just skips frames): the
    player is nudged back into step with follow(), only when it has drifted past DRIFT, so there is no audible seeking in normal play. */
 import { SONG_DATA } from './songs/data.js';
+import { cueFor, cuesFor } from './cues.js';
 
 export const SONGS = {
   'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
@@ -21,7 +22,9 @@ export const SONGS = {
   /* Rocket Race: Cubo's countdown, the song and four freezes in one file; its sections are the stages of docs/songs/rocket-race.times.json */
   'rocket-race': { src: new URL('./songs/rocket-race.ogg', import.meta.url).href, ...SONG_DATA['rocket-race'] },
   /* Sky Painter's: no sections (no lyrics, and the music does not follow the gameplay, 0084): the game never reads them */
-  'sky-painter': { src: new URL('./songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] }
+  'sky-painter': { src: new URL('./songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] },
+  /* Leaf Pile's: a cozy autumn instrumental, no sections, no beat sync (0084); Cubo's countdown plays over it as a cue (cues.js) */
+  'leaf-pile': { src: new URL('./songs/leaf-pile.ogg', import.meta.url).href, ...SONG_DATA['leaf-pile'] }
 };
 
 export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;
@@ -32,11 +35,40 @@ export const DRIFT = 0.08;
 /* The least time (seconds of the game's clock) between two moves of the song. */
 export const SETTLE = 0.5;
 
+/* How far the song is turned down while a cue speaks over it (a share of its level), and how far a cue may drift from the game's clock before it is moved back. */
+export const DUCK = 0.5, CUE_DRIFT = 0.2;
+
 export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen = true } = {}){
   let el = null, id = null, wanted = false /* start() was asked and not stopped */, paused = false, failed = false;
   let vol = 0.7, muted = false, resyncs = 0, unlock = null, lastSeek = -Infinity;
+  /* a cue (a short recorded line over the song): the elements opened ahead by id, the one playing now, and the game's time it began (so follow() can keep it in step) */
+  const cues = new Map();
+  let cueNow = null, cueT0 = 0;
 
-  const level = () => { if (el){ try { el.volume = muted ? 0 : Math.max(0, Math.min(1, vol)); } catch (e) {} } };
+  const level = () => {
+    const k = muted ? 0 : Math.max(0, Math.min(1, vol));
+    if (el){ try { el.volume = cueNow ? k * DUCK : k; } catch (e) {} }          /* (the music is turned down under a cue) */
+    for (const c of cues.values()){ try { c.volume = k; } catch (e) {} }
+  };
+  const dropCues = () => {
+    for (const c of cues.values()){ try { c.pause(); } catch (e) {} }
+    cues.clear(); cueNow = null;
+  };
+  /* a cue's element, opened (never throws: a cue that can't be made is simply not played) */
+  const loadCue = (cueId) => {
+    const q = cueFor(cueId);
+    if (!q) return null;
+    if (cues.has(cueId)) return cues.get(cueId);
+    try {
+      const a = makeAudio(q.src);
+      a.preload = 'auto'; a.loop = false;
+      a.addEventListener('error', () => { cues.delete(cueId); if (cueNow === a) cueNow = null; level(); });
+      a.addEventListener('ended', () => { if (cueNow === a){ cueNow = null; level(); } });      /* (the music comes back up) */
+      cues.set(cueId, a); level();
+      if (a.load) a.load();
+      return a;
+    } catch (e) { return null; }
+  };
   const drop = () => {
     if (unlock && typeof removeEventListener === 'function'){ removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); }
     unlock = null;
@@ -57,7 +89,8 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     const s = songFor(gameId);
     if (!s) return false;
     if (el && id === gameId) return true;
-    drop(); failed = false; id = gameId;
+    drop(); dropCues(); failed = false; id = gameId;
+    for (const cid of cuesFor(gameId)) loadCue(cid);                        /* (its cues open now too, so they play on time) */
     try {
       el = makeAudio(s.src);
       el.preload = 'auto';
@@ -83,12 +116,31 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
       level(); play();
       return true;
     },
-    pause(){ if (!wanted || paused) return; paused = true; if (el){ try { el.pause(); } catch (e) {} } },
-    resume(){ if (!wanted || !paused) return; paused = false; play(); },
-    stop(){ wanted = false; paused = false; resyncs = 0; drop(); id = null; failed = false; },
+    /* A one-shot cue over the song, now (the game calls it at its moment, `at` is the game's time then, in seconds). Needs the round to be running (start() was asked): a game
+       playing itself in a trailer, a test or the playtest makes no sound. Silent and harmless when it can't play. Returns true when it began. */
+    cue(cueId, at = 0){
+      if (!wanted || paused) return false;
+      try {
+        const a = loadCue(cueId);
+        if (!a) return false;
+        try { a.currentTime = 0; } catch (e) {}
+        cueNow = a; cueT0 = at; level();
+        const p = a.play();
+        if (p && p.catch) p.catch(() => { if (cueNow === a){ cueNow = null; level(); } });
+        return true;
+      } catch (e) { cueNow = null; level(); return false; }
+    },
+    pause(){ if (!wanted || paused) return; paused = true; if (el){ try { el.pause(); } catch (e) {} } if (cueNow){ try { cueNow.pause(); } catch (e) {} } },
+    resume(){ if (!wanted || !paused) return; paused = false; play(); if (cueNow){ try { const p = cueNow.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
+    stop(){ wanted = false; paused = false; resyncs = 0; drop(); dropCues(); id = null; failed = false; },
     /* Called every frame with the game's elapsed time: if the song has drifted from it, move the song. Returns the drift in seconds
        (song minus game), or null when there is nothing to compare (no song, paused, not started yet, failed). */
     follow(t){
+      /* a cue is kept in step with the game's clock too (it is only a few seconds long: a drift past CUE_DRIFT moves it) */
+      if (cueNow && !paused && !cueNow.paused && !cueNow.ended){
+        const w = t - cueT0, dc = cueNow.currentTime - w;
+        if (w >= 0 && Math.abs(dc) > CUE_DRIFT && !cueNow.seeking){ try { cueNow.currentTime = Math.max(0, w); } catch (e) {} }
+      }
       if (!el || !wanted || paused || failed || el.paused || el.ended || !(el.readyState >= 2)) return null;
       const d = el.currentTime - t;
       /* (not while a move is still landing, and not more than twice a second: a file that is still opening would be shoved about) */
@@ -100,6 +152,7 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     /* start() was asked and stop() has not been (true even when the file can't play) */
     get started(){ return wanted; },
     get active(){ return wanted && !failed; },
+    get cueing(){ return !!cueNow; },
     get playing(){ return !!el && wanted && !paused && !failed && !el.paused; },
     get failed(){ return failed; },
     get current(){ return el; },

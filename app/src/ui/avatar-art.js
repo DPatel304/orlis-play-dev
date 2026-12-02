@@ -328,6 +328,11 @@ const MOVES = {
   freeze: (i) => rig({ dx: (i % 2 ? 1 : -1) * 0.006, mark: 'ice', frame: i, arms: [AR(-26), AR(26)] }),
   /* scrubbing a window with both hands: the arms come in over the chest and the forearms swing round in circles (four stills, a quarter of the circle each; the
      two hands go round the opposite ways, as hands washing a pane do), and little motion marks - a curved arrow round each hand and a few soap bubbles - say "round and round" */
+  /* sweeping leaves with both arms: he bends over a little (the legs a touch shorter, the head down, leaning the way the arms go), the arms come in low over his front and swing across from
+     one side to the other, both together, the forearms leading (four stills: wound up on the left, two on the way, through to the right - then it starts again, as a sweep does); motion
+     marks along the ground ahead of him - three swoosh lines and a few little leaves tumbling - say "swoosh" */
+  sweep: (i) => { const p = P('sweep', i), s = Lp(-1, 1, p);
+    return rig({ k: 0.88, headDrop: 0.06, rot: 0.2 * s, sho: { x: 0.2, y: 0.15 }, armsFront: true, mark: 'sweep', frame: i, arms: [AR(38 * s, 92 * s, 0.95), AR(38 * s, 92 * s, 0.95)] }); },
   scrub: (i) => { const a = P('scrub', i) * 2 * Math.PI, f = Math.cos(a), g = Math.sin(a);
     return rig({ sho: { x: 0.2, y: 0.09 }, armsFront: true, mark: 'scrub', frame: i, arms: [AR(-62 + 8 * g, 95 + 62 * f, 0.8 + 0.2 * g), AR(62 - 8 * g, -95 - 62 * f, 0.8 + 0.2 * g)] }); }
 };
@@ -431,6 +436,7 @@ export function poseBounds(pose, arrows = true){
     if (arrows && rg.mark === 'ice'){ add(-0.46, -0.9, 0.07); add(0.46, 0, 0.07); add(0.4, headTop + 0.21, 0.05); }
     if (arrows && rg.mark === 'burst') add(0, torsoTop + 0.04, 0.05);
     if (arrows && rg.mark === 'scrub'){ [-1, 1].forEach((d, k) => { const h = scrubHand(rg.arms[k], d * (rg.sho ? rg.sho.x : 0.265), torsoTop + (rg.sho ? rg.sho.y : 0.055), 1); add(h[0], h[1], 0.13); }); add(-0.5, torsoTop - 0.06, 0.05); add(0.5, torsoTop - 0.08, 0.05); }
+    if (arrows && rg.mark === 'sweep'){ add(0.55, -0.06, 0.06); add(0.68, -0.26, 0.06); }
     if (arrows && rg.mark === 'step') add(lx + L * Math.sin(rg.legs[1].a1 * DEG) + 0.17 + 0.16, -0.07, 0.07);
   }
   const b = { x0, x1, y0, y1 }; boundsCache.set(key, b); return b;
@@ -504,6 +510,20 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
         [[-0.4, 0.1, 0.045], [-0.47, -0.04, 0.03], [0.42, 0.06, 0.04], [0.48, -0.08, 0.028], [0.36, -0.16, 0.022]].forEach(([bx, by, br], j) => { const up = ((rg.frame || 0) + j) % 4 * S * 0.012;
           cc.beginPath(); cc.arc(bx * S, torsoTop + by * S - up, br * S, 0, Math.PI * 2); cc.fill(); cc.stroke(); });
         cc.restore(); }
+      if (rg.mark === 'sweep'){
+        /* along the ground ahead of him: three swoosh lines (they grow as the sweep goes through) and a few little leaves tumbling over them */
+        const g = [0, 0.4, 0.7, 1][(rg.frame || 0) % 4];
+        if (g > 0){
+          cc.save(); cc.lineCap = 'round'; cc.lineJoin = 'round'; cc.strokeStyle = INK();
+          [[0.26, 0.3, -0.03, 0.026], [0.24, 0.24, -0.085, 0.022], [0.3, 0.17, -0.14, 0.018]].forEach(([x0, len, y0, lw]) => {
+            const x1 = x0 + len * g * pulse; cc.lineWidth = S * lw; cc.beginPath(); cc.moveTo(x0 * S, y0 * S); cc.quadraticCurveTo((x0 + x1) / 2 * S, (y0 - 0.035) * S, x1 * S, (y0 - 0.01) * S); cc.stroke(); });
+          cc.fillStyle = color('autumn.amber'); cc.lineWidth = S * 0.014;
+          [[0.5, -0.17, 0.5, 1], [0.62, -0.1, -0.4, 0.85], [0.4, -0.24, 0.2, 0.7]].forEach(([fx, fy, rot, sc], j) => {
+            cc.save(); cc.translate((fx * (0.6 + 0.4 * g) + ((rg.frame || 0) + j) % 2 * 0.015) * S, fy * S); cc.rotate(rot); cc.scale(S * 0.055 * sc, S * 0.055 * sc);
+            cc.beginPath(); cc.moveTo(-1, 0); cc.quadraticCurveTo(0, -0.75, 1.1, 0); cc.quadraticCurveTo(0, 0.75, -1, 0); cc.fill(); cc.lineWidth = 0.28; cc.stroke(); cc.restore(); });
+          cc.restore();
+        }
+      }
       if (rg.mark === 'down') motionArrow(cc, S, 0, headTop - S * 0.24, 0, S * 0.14 * pulse);
       if (rg.mark === 'step') motionArrow(cc, S, lx + S * BODY.legLen * Math.sin(rg.legs[1].a1 * DEG) + S * 0.17, -S * 0.07, 90, S * 0.16 * pulse);
     }

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Pile, the game</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Stills of the REAL Leaf Pile (src/games/leaf-pile.js, not the mock-up), PLAYED BY THE PLAYTEST RIG (tools/playtest/rig.mjs: the same scripted bodies, camera and tracker the headless rig uses, here in the
+   browser): a grown-up and a child side by side, or the line-up you ask for (?lineup=3m two grown-ups and a child; 4m the family; 1c a child alone), stepped at 30 fps from 0:00 to the moment shown,
+   and the picture is the game's own draw with the shell's HUD over it (the clock; each player's own count on their pill; the move card where the shell would show it).
+     tools/leaf-pile-shots.html?view=sweep       about 0:10  everyone sweeping toward the pile: leaves flipping, a burst where they land, the swooshes behind the hands
+     ?view=golden      about 0:14  the golden leaf has come down
+     ?view=gust        about 0:25  the gust at its height: the streaks, leaves tumbling sideways
+     ?view=squirrel    about 0:36  the squirrel running through, kicking leaves out of the pile
+     ?view=shower      about 0:52  the big tree shaking, leaves raining
+     ?view=countdown   about 1:18  the pile is big, Cubo's "TWO" on screen
+     ?view=jump        about 1:22  JUMP IN!: the burst, the long leaf rain, the sleepy hedgehog
+   Add &t=SECONDS to stop at another time, &seed=N for another round. tools/leaf-pile-shots.mjs screenshots them into docs/leaf-pile/game/. window.__ready is set when drawn; window.__info() says a few numbers. */
+import { installPaperCut, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+import * as poseMod from '../src/tracking/pose.js';
+import leafPile, { ROUND } from '../src/games/leaf-pile.js';
+import { makeWorld, Feeder, resetPose, BRAINS, mulberry32 } from './playtest/rig.mjs';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const q = new URLSearchParams(location.search), view = (q.get('view') || 'sweep').toLowerCase(), lineup = q.get('lineup') || '2m', SEED = +(q.get('seed') || 3);
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+const DT = 1 / 30;
+const { pose, sizeOf, seated, CLOSE, STAY_CLOSE, WATCH_AFTER, headOf } = poseMod;
+const lib = { sizeOf, seated, CLOSE, STAY: STAY_CLOSE ?? CLOSE, WATCH_AFTER, headOf };
+/* the same dice every time (the game's and the bodies') */
+const hash = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
+Math.random = mulberry32(SEED * 7919 + hash('leaf-pile'));
+resetPose(pose);
+const world = makeWorld(lineup, SEED, { jitter: 0.0018, react: 1, palm: 0 });
+const feeder = new Feeder(pose, lib, { assist: true, cap: 4 });
+/* before the round: everyone stands in view for a moment and the tracker lets them in */
+for (let i = 0; i < 45; i++){ world.step(DT, null, null); feeder.step(world, DT); }
+world.t = 0;
+const g = leafPile.create(4);
+const ctx = { inst: g, world, game: leafPile };
+const brain = BRAINS['leaf-pile'];
+const TIMES = { sweep: 10.2, golden: 14.2, gust: 25.3, squirrel: 36.6, shower: 52.2, countdown: 78.2, jump: 84.0 };
+const T = +(q.get('t') || TIMES[view] || 10);
+while (g.t < T){ world.step(DT, brain, ctx); feeder.step(world, DT); g.step(DT, W, H); g.hud(); }
+const seats = world.persons.filter(p => p.slot >= 0 && p.present).map(p => p.slot).sort((a, b) => a - b);
+const shown = () => {
+  g.draw(c, W, H);
+  drawShellHud(c, W, H, g.hud(), { players: seats, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: Math.max(0, ROUND - g.t), total: ROUND } });
+  /* (the shell's card tucker slides a move away about 6 s after it first shows: the sweep at the start, the jump from 1:17) */
+  const card = g.t < 6.5 || g.t > 77 ? g.card() : null;
+  if (card) figureCard(c, W, H, card, 1.1 + (g.t % 0.8), { age: 1.1, left: Infinity });
+};
+shown();
+window.__game = g;
+window.__info = () => ({ t: +g.t.toFixed(2), lineup, seats, score: g.score.slice(0, 4), pile: g.pile, ready: g.ready, piles: g.piles, leaves: g.leaves.length, air: g.leaves.filter(L => L.air).length, say: g.say.text, numeral: g.numeral, sq: !!g.sq, wind: +g.wind.toFixed(2), gold: g.leaves.filter(L => L.gold).length });
+window.__ready = true;
+</script>
+</body></html>

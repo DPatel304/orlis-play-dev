@@ -98,7 +98,7 @@ test('Pop Party follows the song: its round is the song, and its stages and surp
 
 test('only a game with a song has one: Pop Party, Keep It Up and Rocket Race, every other game and the home screen stay silent', () => {
   assert.equal(hasSong('pop-party'), true);
-  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
+  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);
   assert.equal(songFor('constructor'), null, 'a name from Object.prototype is not a song');
@@ -252,4 +252,19 @@ test('a song with no sections (Sky Painter: a prompt, no lyrics) is handled clea
   assert.equal(player.start('sky-painter'), true); assert.equal(el.paused, false);
   el.tick(5); player.follow(5); player.pause(); assert.equal(el.paused, true); player.resume(); assert.equal(el.paused, false);
   player.stop(); assert.equal(el.paused, true);
+});
+
+/* Leaf Pile's music (owner, 2026-12-02; 0084): a cozy autumn instrumental, made from a prompt like Sky Painter's, so no sections and no beat sync. Cubo's countdown plays over it (cues.js, 0085). */
+test('Leaf Pile\'s song: no sections, Opus 96 kbps, 90 s, the game is as long as it is and follows neither a section nor a beat', async () => {
+  const p = plan('leaf-pile');
+  assert.equal(p.sections, undefined); assert.deepEqual(sectionsOf(p), []); assert.equal(secsOf(p), 90);
+  const s = songFor('leaf-pile');
+  assert.ok(s && hasSong('leaf-pile')); assert.deepEqual(s.sections, []); assert.equal(s.secs, 90);
+  const f = opus(here('../src/audio/songs/leaf-pile.ogg'));
+  assert.ok(Math.abs(f.secs - 90) <= 0.2 && f.channels === 2 && f.bytes <= 1.2e6, `Opus 96 kbps, stereo, 90 s: ${f.secs.toFixed(2)} s, ${f.bytes} bytes`);
+  assert.ok(readdirSync(here('../../docs/songs/audio')).includes('leaf-pile.mp3'), 'the master stays in docs');
+  const { default: leafPile } = await import('../src/games/leaf-pile.js');
+  assert.equal(leafPile.secs, s.secs);
+  const src = readFileSync(here('../src/games/leaf-pile.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(src, /\.sections|SONG_DATA|songFor|beatAt/, 'the game follows no section and no beat');
 });

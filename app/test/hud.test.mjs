@@ -37,6 +37,7 @@ test('every timed game is three minutes, so the games feel the same (Tower Defen
     if (g.id === 'rocket-race') { assert.equal(g.secs, 98.1, 'Rocket Race is a short round as long as its song: Cubo\'s countdown and four freezes make it 98.1 s (0079, 0085)'); continue; }
     if (g.id === 'ptero-flight') { assert.equal(g.secs, 90, 'Pterry Flight is a minute and a half (the playtest: arms out for 3 minutes was too long)'); continue; }
     if (g.id === 'sky-painter') { assert.equal(g.secs, 90, 'Sky Painter is a short round of 90 s (0079; the owner, 2026-12-02: it was 180 s, rewritten to the new round)'); continue; }
+    if (g.id === 'leaf-pile') { assert.equal(g.secs, 90, 'Leaf Pile is a short round of 90 s (0079; the owner, 2026-12-02: it was 180 s, rewritten to the new round)'); continue; }
     assert.equal(g.secs, 180, `${g.id} is 3 minutes`);
   }
 });

@@ -1,67 +1,137 @@
-/* Leaf Pile: an autumn afternoon. Leaves lie all over the grass and keep
-   drifting down from the trees; sweep them with your hands into the pile in
-   the middle. The pile grows slowly and steadily, a little with every leaf,
-   from a small heap to a really big one - and only at the very end of the
-   game is it "Jump in!": everyone jumps, and the whole pile bursts into the
-   air and comes down all over you.
+/* Leaf Pile: an autumn afternoon, rebuilt to the Game Brief (docs/games/leaf-pile.md; owner approved 2026-12-02; the look stills are docs/leaf-pile/mock/ and docs/leaf-pile/game/).
+   Leaves lie all over the grass and keep drifting down from the trees; sweep them with your hands into the pile in the middle. The pile grows with every leaf, and at
+   the end everyone JUMPS IN: the pile bursts into the air and rains down all over you, and a sleepy hedgehog pops out of it.
 
-   Sweeping is a hand moving through the leaves: a leaf the hand passes
-   over is pushed the way it was going. The leaves lie low, so it's a game
-   of bending down and swooshing your arms - with a gentle pull toward the
-   pile once a leaf is nearly there, so the youngest's sweeps land.
+   A 90 SECOND ROUND (a short round, 0079). The schedule (SCHEDULE below; `timeline()` for the pacing checker is made from the same list):
+     0:00  warm-up      leaves on the grass, a few drifting down; sweep them in                   0:12 a golden leaf (worth 5)
+     0:20  gust         a gust of wind scatters the leaves sideways (blowing 0:22-0:28)           0:35 a squirrel darts through and kicks a few leaves out of the pile
+     0:45  leaf shower  the big tree shakes and leaves rain down                                  0:58 another golden leaf
+     1:10  big pile     the pile is huge; Cubo's countdown (a recording, 0085) starts at 1:16.9: "THREE! TWO! ONE! JUUUMP!", one word a second, the numerals 3, 2, 1 on screen
+     1:20  JUMP IN!     everyone jumps; the pile bursts high and rains down for the rest of the round; the sleepy hedgehog pops out of it; celebration
+   The computer's voice is never used (0082): Cubo's words are a recording (audio/cues.js), played over the music (audio/songs.js: the music is turned down a little under it).
+   The song has no sections and the game does not follow it (0084).
 
-   Where a leaf lies depends on who is going to sweep it: each player has a reach band - from just above their hips to about
-   mid-thigh, worked out from their own landmarks (so a grown-up sweeps at hip height and a child, lower down, at theirs), and
-   leaves land, and settle, in the band of the player they are nearest to. Nobody has to fold in half.
+   EACH PLAYER'S OWN COUNT of the leaves they swept in is the number on their score pill (decision 0083: scoreStyle 'face', like Pop Party). A golden leaf counts 5 (a "+5" flies up to the pill).
+   NOTHING EVER TAKES AWAY: the squirrel's kicked leaves come out of the pile (its size) and are never taken off anyone's count. Stepping out of the camera's view never stops the
+   game (0083): the round plays on, and a leaf swept in by someone who has left is simply nobody's.
 
-   Nothing to lose: no clock pressure, no wrong moves. Each player's count
-   is the leaves they swept in. First person: the players are their hands. */
+   Sweeping is a hand moving through the leaves: a leaf the hand passes over is pushed the way it was going (it flips and flutters as it goes). The leaves lie low, so it's a game of
+   bending down and swooshing your arms - with a gentle pull toward the pile once a leaf is nearly there, so the youngest's sweeps land. A bigger sweep (more leaves at once) sounds
+   crunchier; a leaf landing on the pile makes a small burst and the pile wobbles.
+
+   Where a leaf lies depends on who is going to sweep it: each player has a reach band - from just above their hips to about mid-thigh, worked out from their own landmarks (so a grown-up
+   sweeps at hip height and a child, lower down, at theirs), and leaves land, and settle, in the band of the player they are nearest to. The gust only slides leaves sideways, never
+   up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
+import { songPlayer } from '../audio/songs.js';
+import { COUNTDOWN_CUE, COUNTDOWN_WORDS } from '../audio/cues.js';
 import { JumpWatch, HOP } from '../tracking/jump.js';
 import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
+import { createFlyUps } from '../ui/juice.js';
+import { layoutDocks } from './hud.js';
+import { leaf, LEAF_COLS, star4, goldenLeaf, squirrel, hedgehog, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
-export const ROUND = 180;
-/* The pile is one pile for the whole game. Its size follows how many leaves are in it, slowly: GROW leaves make it
-   about two thirds of its biggest, and it is still growing long after. BIG is the pile the goal bar's last star is for.
-   Sweeping goes on until SWEEP_END; then it's "Jump in!", and after the burst the leaves come down for FINALE seconds. */
-export const GROW = 70, BIG = 120;
-export const SWEEP_END = ROUND - 12, FINALE = 6;
-/* (SWEEP_END + JUMP_WAIT + FINALE is the whole round: the jump-in waits at most JUMP_WAIT, and the round ends when the clock does,
-   at ROUND, however soon everybody jumped) */
-/* a sweep: a hand moving at least this fast (screen widths a second)
-   within REACH (screen heights) of a leaf pushes it */
+/* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
+export { leaf };
+
+/* the round: 90 s, a short round (0079). Sweeping goes on until SWEEP_END; then it's "Jump in!" (it bursts when everyone present has jumped, or after JUMP_WAIT s), and the leaves
+   rain down until the round ends (FINALE s in all) */
+export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_END;
+/* the pile is one pile for the whole game. Its size follows how many leaves are in it (a golden leaf is five): GROW leaves make it about two thirds of its biggest, and it is
+   still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
+export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
+/* a golden leaf is worth this many leaves */
+export const GOLD = 5;
+/* a sweep: a hand moving at least this fast (screen widths a second) within REACH (screen heights) of a leaf pushes it */
 export const SWEEP_SPEED = 0.3, REACH = 0.09;
-/* A sweep is one gentle push, not a swat: a leaf is pushed once (then not again for SWEEP_GAP seconds, however long
-   the hand stays over it), at most MAX_SLIDE screen widths a second whatever the hand's speed, nudged toward the pile
-   (STEER: how much of the push goes toward it), and only when the hand is going the pile's way. It slides along the
-   ground - never up into the air. */
+/* A sweep is one gentle push, not a swat: a leaf is pushed once (then not again for SWEEP_GAP seconds, however long the hand stays over it), at most MAX_SLIDE screen widths a second
+   whatever the hand's speed, nudged toward the pile (STEER: how much of the push goes toward it), and only when the hand is going the pile's way. It slides along the ground
+   (hopping a little as it goes) - never up into the air. */
 export const SWEEP_GAP = 0.5, MAX_SLIDE = 0.6, STEER = 0.5;
-/* if nobody jumps, the pile bursts by itself after this long */
-export const JUMP_WAIT = 6;
 /* where the pile sits (screen fractions), and how far its pull reaches */
-export const PILE = { x: 0.5, y: 0.86 }, PULL = 0.28;
+export const PILE = { x: 0.5, y: 0.86 }, PULL = 0.34, GLIDE = 0.5;
 /* where leaves lie when nobody is there to say (the start, or an empty room), and the most a swept leaf can wander */
-const GROUND_TOP = 0.7, GROUND_BOTTOM = 0.9, START_LEAVES = 46, MAX_LEAVES = 180;
+const GROUND_TOP = 0.7, GROUND_BOTTOM = 0.9, MAX_LEAVES = 180;
 const WANDER_TOP = 0.4, WANDER_BOTTOM = 0.92;
+/* leaves lie, and are blown, no nearer the sides than this (a hand starts a sweep a little way outside the leaf, so it has to be in the picture): at the very edges they drift back in */
+const EDGE = 0.12;
+/* (a place that is too near a side is folded back in, not stacked up against the side) */
+const inside = (x) => clamp(x < EDGE ? 2 * EDGE - x : x > 1 - EDGE ? 2 * (1 - EDGE) - x : x, EDGE, 1 - EDGE);
 /* a player's reach band, as a share of their torso (shoulder to hip): from a little above the hips to about mid-thigh */
 export const BAND = [-0.1, 0.3];
 /* how fast a lying leaf slides sideways-in-depth toward the band of the player it is nearest to (screen heights a second) */
 const SETTLE = 0.05;
-const COLS = [color('autumn.amber'), color('fav.orange', 'shade'), color('fav.yellow', 'shade'), color('autumn.rust'), color('ui.gold', 'shade')];
+/* how often a leaf comes down from the trees (seconds between, a range), in the ordinary way and in the leaf shower */
+export const FALL = [0.4, 1.0], SHOWER_FALL = [0.13, 0.25];
+/* the gust: it starts to show at GUST_WARN, blows from GUST_AT for GUST_LEN seconds (a bell: soft, hardest in the middle, soft); a lying leaf's top speed from it (screen widths a second), how far it carries a leaf (a range, screen widths), and the sides it never carries one into */
+export const GUST_WARN = 20, GUST_AT = 22, GUST_LEN = 6, GUST_SPEED = 0.16, GUST_SIDE = 0.2, GUST_FAR = [0.05, 0.3];
+/* the shower: the big tree shakes from SHOWER_AT to SHOWER_END (full shake for most of it), leaves rain down all that time */
+export const SHOWER_AT = 45, SHOWER_END = 67;
+/* the squirrel: it runs across the lawn for SQ_SECS, kicks SQ_KICK leaves (at most) out of the pile as it passes it */
+export const SQ_SECS = 3.4, SQ_KICK = 7;
+/* Cubo's countdown (a recording over the music): the cue starts at COUNT_AT, so that the word JUMP is heard at SWEEP_END exactly; the numerals 3, 2 and 1 show from each word for NUM_SECS */
+export const COUNT_AT = SWEEP_END - COUNTDOWN_WORDS[3], NUM_SECS = 0.95;
+/* the card for the jump comes up this long before it (the countdown builds) */
+export const JUMP_CARD_AT = SWEEP_END - 2.5;
+/* the hedgehog pops out of the pile this long after it bursts, and takes POP_SECS to do it */
+const HEDGEHOG_AFTER = 0.45, POP_SECS = 0.7;
 
 /* (the words when the pile is big enough: the move card shows a jump while they're up) */
-const LEAF = 'fallenleaf', JUMP_IN = 'Jump in!';
+const LEAF = 'fallenleaf', JUMP_IN = 'JUMP IN!';
 
 export default {
   id: 'leaf-pile', unit: 'leaves', name: 'Leaf Pile', stars: 1, accent: color('autumn.amber'), secs: ROUND,
   moves: ['sweep', 'jump'],
-  create(n){ return new LeafPile(n); }
+  create(n){ return new LeafPile(n); },
+  /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs leaf-pile`) */
+  timeline(){ return timeline(); }
 };
+
+/* ----------------------------------------------------------------------------------------------------------------------------------------
+   THE SCHEDULE (0079, 0070). Every surprise has its time, so no stretch is ever more than 15 s without one. Randomness is only in WHERE things come up (and which way the wind
+   blows), never in whether. This one list is the single source of truth: the game runs from it, and `timeline()` (for the pacing checker) is made from it too.
+   The gust is announced at 0:20 (the stage starts: the streaks show) and blows from 0:22; the countdown is not a surprise of its own (it is the build to JUMP IN).
+   ---------------------------------------------------------------------------------------------------------------------------------------- */
+export const SCHEDULE = [
+  { at: 12, kind: 'golden' },
+  { at: GUST_AT, kind: 'gust' },
+  { at: 35, kind: 'squirrel' },
+  { at: SHOWER_AT, kind: 'shower' },
+  { at: 58, kind: 'golden' },
+  { at: 70, kind: 'bigpile' }
+];
+/* the words of the round, and when (the first are the game's, the rest ride along with SCHEDULE; each is up for a few seconds) */
+const WORDS = [
+  { at: GUST_WARN, text: 'Whoosh! A gust!', icon: 'wind' },
+  { at: 75.2, text: 'Get ready to jump!', icon: LEAF }
+];
+const EVENTS = [...SCHEDULE, ...WORDS.map(w => ({ at: w.at, kind: 'words', w }))].sort((a, b) => a.at - b.at);
+/* the stages (the brief's table), for the tests and the stills tool; the pacing zones below are the checker's (a zone lasts 25-35 s; 0:00-0:20 is too short to be one) */
+export const STAGES = [
+  { id: 'warm-up', t0: 0, t1: 20 }, { id: 'gust', t0: 20, t1: 45 }, { id: 'leaf-shower', t0: 45, t1: 70 }, { id: 'big-pile', t0: 70, t1: 80 }, { id: 'jump-in', t0: 80, t1: 90 }
+];
+export const ZONES = [
+  { id: 'warm-up-and-gust', t0: 0, t1: 35, kind: 'zone', energy: 'warm' },
+  { id: 'squirrel-and-shower', t0: 35, t1: 70, kind: 'zone', energy: 'build' },
+  { id: 'big-pile-and-countdown', t0: 70, t1: SWEEP_END, kind: 'setpiece', energy: 'peak', main: true },
+  { id: 'jump-in', t0: SWEEP_END, t1: ROUND, kind: 'finale', energy: 'finale' }
+];
+export function timeline(){
+  const moments = [], cues = [];
+  /* sweeping is the main move, asked all the time: an action every 4 s, cued 2 s ahead (the card at the start, the leaves themselves after that) */
+  for (let t = 4; t <= SWEEP_END - 4; t += 4){ moments.push({ t, move: 'sweep', kind: 'action' }); cues.push({ t: t - 2, move: 'sweep' }); }
+  for (const e of SCHEDULE) moments.push({ t: e.at, move: e.kind, kind: 'surprise' });
+  /* the jump: the card comes up 2.5 s ahead, with Cubo's countdown; JUMP IN! is the celebration (nobody has to sweep in it) */
+  moments.push({ t: SWEEP_END, move: 'jump', kind: 'action' }); cues.push({ t: JUMP_CARD_AT, move: 'jump' });
+  moments.push({ t: SWEEP_END, move: 'celebrate', kind: 'surprise' });
+  moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
+  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'sweep', extra: ['jump'] }, cues };
+}
 
 export const AUTUMN = {
   ground: {
@@ -70,8 +140,10 @@ export const AUTUMN = {
     grass: [rgbOf(color('autumn.hay')), rgbOf(color('autumn.straw'))],
     farPeak: rgbOf(color('earth.sand', 'shade')), nearPeak: rgbOf(color('earth.sand', 'shade'))
   },
-  petals: COLS
+  /* the leaves in the air are autumn colours, by name (object colours, never a player's: 0078) */
+  petals: LEAF_COLS
 };
+const COLS = LEAF_COLS;
 
 /* where a player's hands can sweep without bending: { top, bottom } in screen heights, from their own body (null if we can't tell).
    Hip and shoulder landmarks give the torso; with no landmarks (the mouse), the centre and scale do. */
@@ -88,27 +160,40 @@ export function bandOf(p){
   return { top: hip + BAND[0] * torso, bottom: hip + BAND[1] * torso, x: p.centre ? p.centre.x : 0.5 };
 }
 
+const bell = (t, a, b) => t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const easeOutBack = (u) => { const c1 = 1.9, c3 = c1 + 1; u = clamp(u, 0, 1); return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+
 class LeafPile {
   /* is that player standing in their place now (a player who has left has no place to credit) */
   _here(i){ return i >= 0 && i < this.players && !!(pose.players[i] && pose.players[i].present); }
+  _present(){ const out = []; for (let i = 0; i < this.players; i++) if (this._here(i) && pose.players[i].centre) out.push(i); return out; }
   constructor(players){
     this.k = tuned('leaf-pile');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
-    this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.score = Array.from({ length: MAX_PLAYERS }, () => 0);      /* each player's own count (a golden leaf is five) */
+    this.swept = Array.from({ length: MAX_PLAYERS }, () => 0);      /* leaves, a golden one as one (for the playtest; never shown) */
     this.leaves = []; this.bands = []; this.bandBy = [];
-    for (let i = 0; i < this.k.leaves; i++) this._leaf(true);
-    this.pile = 0; this.piles = 0; this.peak = 0; this.finale = 0;      /* (piles: 1 once it has burst) */
-    this.told = new Set();
-    this.ready = 0;             /* seconds the pile's been ready to jump in (0: not ready) */
+    /* the lawn at the start: the tuned number for one player (46), more for more of the people who are here (each extra person adds 0.4 of that: more hands, more leaves for them to find) */
+    for (let i = 0, n = Math.round(this.k.leaves * (0.6 + 0.4 * Math.max(1, this._present().length))); i < n; i++) this._leaf(true);
+    this.pile = 0; this.piles = 0; this.peak = 0; this.finale = 0; this.kS = 0;      /* (piles: 1 once it has burst; kS: the size it is drawn at, eased) */
+    this.ready = 0;             /* seconds since JUMP IN! (0: not yet, or already burst) */
     this.jumped = new Set();
-    this.burstT = 0;
+    this.burstT = 0; this.burstAge = 99; this.hedgeAge = -1;
     this.fallT = 1;
+    this.ev = 0; this.cued = false;
     this.t = 0; this.over = false;
+    this.gustDir = 1; this.wind = 0; this.windVis = 0; this.shake = 0;
+    this.sq = null; this.wob = 0;
+    this.bursts = []; this.swooshes = []; this.hp = {}; this.sound = { land: 0, hand: {} };
     this.j = new Juice();
     this.jumps = new JumpWatch(HOP);
     this.scene = new Scene(AUTUMN);
+    this.scene.rainbowAt = SWEEP_END;         /* (the one rainbow of the round comes with JUMP IN!: it was at a random time) */
     this.avatars = new Avatars();
+    this.fly = null; this.flyH = 0;
     this.say = { icon: LEAF, text: 'Sweep to the pile!', t: 0 };
+    this.numeral = null;
   }
 
   /* the bands of the players here now */
@@ -131,24 +216,84 @@ class LeafPile {
     return b ? b.top + Math.random() * (b.bottom - b.top) : GROUND_TOP + Math.random() * (GROUND_BOTTOM - GROUND_TOP);
   }
 
-  /* a leaf: lying on the grass (onGround), or falling from the trees */
-  _leaf(onGround, x = Math.random(), y = null, own = -1){
+  /* a leaf: lying on the grass (onGround), or falling from the trees. Gives it back (null when the lawn is full and there is nobody to make room for). */
+  _leaf(onGround, x = EDGE + (1 - 2 * EDGE) * Math.random(), y = null, own = -1){
     if (this.leaves.length >= MAX_LEAVES){
       /* full: the lying leaf furthest from anyone playing makes way */
       const here = pose.players.slice(0, this.players).filter(p => p && p.present && p.centre).map(p => p.centre.x);
-      if (!here.length) return;
+      if (!here.length) return null;
       let worst = -1, far = -1;
       this.leaves.forEach((L, n) => { if (L.air) return; const d = Math.min(...here.map(hx => Math.abs(L.x - hx))); if (d > far){ far = d; worst = n; } });
-      if (worst < 0) return;
+      if (worst < 0) return null;
       this.leaves.splice(worst, 1);
     }
     const away = Math.abs(x - PILE.x) < 0.12 ? (x < PILE.x ? -0.14 : 0.14) : 0;
-    this.leaves.push({
-      x: Math.min(0.98, Math.max(0.02, x + away)), y: y ?? (onGround ? this._restY(x + away, own) : -0.05),
+    const L = {
+      x: inside(x + away), y: y ?? (onGround ? this._restY(x + away, own) : -0.05),
       vx: 0, vy: 0, rot: Math.random() * 6.28, spin: 0, s: 0.8 + Math.random() * 0.5,
       col: COLS[(Math.random() * COLS.length) | 0], air: !onGround, rest: onGround ? 0 : this._restY(x + away, own),
-      ph: Math.random() * 6.28, who: -1, own
-    });
+      ph: Math.random() * 6.28, who: -1, own, z: 0, zv: 0, fl: Math.random() * 6.28, gold: false, noPile: 0, cool: 0
+    };
+    this.leaves.push(L);
+    return L;
+  }
+
+  /* ---- the schedule ---- */
+  _events(){
+    const t = this.t;
+    /* (a stage jumped to - a test, a leap in time - does not fire everything it passed: only what is just due) */
+    while (this.ev < EVENTS.length && EVENTS[this.ev].at <= t){ const e = EVENTS[this.ev++]; if (t - e.at < 1.5) this._fire(e); }
+    /* Cubo's countdown: a recording that starts at COUNT_AT (the shell's song player plays it over the music; silent when it can't) */
+    if (!this.cued && t >= COUNT_AT){
+      this.cued = true;
+      if (t - COUNT_AT < 1) { try { songPlayer.cue(COUNTDOWN_CUE, COUNT_AT); } catch (e) { /* (no sound) */ } }
+    }
+  }
+  _fire(e){
+    if (e.kind === 'words'){ this._say(e.w.icon, e.w.text); if (e.w.at === GUST_WARN){ this.gustDir = Math.random() < 0.5 ? -1 : 1; } return; }
+    if (e.kind === 'golden'){ this._golden(); this._say('star', e.at < 30 ? 'A golden leaf! Worth 5!' : 'Another golden leaf!'); sfx.goldenAppears?.(); }
+    else if (e.kind === 'gust'){ sfx.gust?.(); }
+    else if (e.kind === 'squirrel'){ this.sq = { t: 0, dir: Math.random() < 0.5 ? -1 : 1, kicked: false }; this._say(LEAF, 'Oh! A cheeky squirrel!'); sfx.chitter?.(); }
+    else if (e.kind === 'shower'){ this._say(LEAF, 'A leaf shower!'); sfx.leafSweep?.(12, 0.9); sfx.whoosh?.(); }
+    else if (e.kind === 'bigpile'){ this._say(LEAF, 'What a pile!'); sfx.twinkle?.(); this.wob = 1; }
+  }
+  _say(icon, text){ this.say = { icon, text, t: 0 }; }
+
+  /* a golden leaf comes down (worth five): near a player who is here, in their reach band, a little way above where it will lie so it is seen at once */
+  _golden(){
+    const here = this._present(), who = here.length ? here[(Math.random() * here.length) | 0] : -1;
+    const x = who >= 0 ? clamp(pose.players[who].centre.x + (Math.random() - 0.5) * 0.16, 0.12, 0.88) : 0.2 + Math.random() * 0.6;
+    const L = this._leaf(false, x, -0.05, who);
+    if (!L) return;
+    L.gold = true; L.s = 1; L.col = color('ui.gold'); L.vy = 0.05; L.y = Math.max(-0.05, L.rest - 0.3);
+  }
+
+  /* ---- the gust, the shower and the squirrel, in time ---- */
+  _weather(dt){
+    const t = this.t;
+    this.wind = bell(t, GUST_AT, GUST_AT + GUST_LEN);                                    /* how hard it blows now, 0..1 */
+    this.windVis = bell(t, GUST_WARN + 0.5, GUST_AT + GUST_LEN + 2.5);                    /* how much of it shows (the streaks), a little longer either side */
+    const ramp = clamp((t - SHOWER_AT) / 1.2, 0, 1), fade = clamp((SHOWER_END - t) / 5, 0, 1);
+    this.shake = t >= SHOWER_AT && t < SHOWER_END ? ramp * fade : 0;
+    /* the squirrel runs; as it passes the pile it kicks a few leaves out (the pile gets smaller; nobody's count does) */
+    const q = this.sq;
+    if (q){
+      q.t += dt;
+      q.x = q.dir > 0 ? -0.12 + 1.24 * q.t / SQ_SECS : 1.12 - 1.24 * q.t / SQ_SECS;
+      if (!q.kicked && (q.dir > 0 ? q.x >= PILE.x - 0.06 : q.x <= PILE.x + 0.06)){ q.kicked = true; this._kick(q.dir); }
+      if (q.t >= SQ_SECS) this.sq = null;
+    }
+  }
+  _kick(dir){
+    const n = Math.max(3, Math.min(SQ_KICK, Math.round(this.pile * 0.2)));
+    this.pile = Math.max(0, this.pile - n);
+    for (let k = 0; k < n; k++){
+      const L = this._leaf(false, PILE.x + (Math.random() - 0.5) * 0.06, PILE.y - 0.08);
+      if (!L) continue;
+      L.noPile = 1.3; L.vx = dir * (0.08 + Math.random() * 0.4) + (Math.random() - 0.5) * 0.2; L.vy = -0.3 - Math.random() * 0.35; L.spin = (Math.random() - 0.5) * 12;
+    }
+    sfx.leafSweep?.(8, 0.8);
+    this.j.kick(3);
   }
 
   step(dt, W, H){
@@ -157,17 +302,22 @@ class LeafPile {
     if (this.t >= ROUND) this.over = true;
     const aspect = W / H;
     this._bands();
+    this._events();
+    this._weather(dt);
 
-    /* leaves keep drifting down from the trees */
+    /* leaves keep drifting down from the trees (a rain of them in the shower) */
     this.fallT -= dt;
     if (this.fallT <= 0){
-      this.fallT = 0.5 + Math.random() * 0.8;
-      /* they come down near someone who's playing, within reach */
-      const here = [];
-      for (let i = 0; i < this.players; i++){ const p = pose.players[i]; if (p && p.present && p.centre) here.push(i); }
+      const shower = this.shake > 0, [a, b] = shower ? SHOWER_FALL : FALL;
+      this.fallT = (a + Math.random() * (b - a)) * (this.wind > 0.05 ? 0.5 : 1);      /* (the gust shakes more leaves down too) */
+      /* they come down near someone who's playing, within reach (in the shower, some all over, from the big tree's side too) */
+      const here = this._present();
+      this.fallT /= Math.sqrt(Math.max(1, here.length));          /* (more people, more leaves: each one still gets a good share, though not twice as many for twice the people) */
       const who = here.length ? here[(Math.random() * here.length) | 0] : -1;
-      const near = who >= 0 ? pose.players[who].centre.x + (Math.random() - 0.5) * 0.2 : Math.random();
-      this._leaf(false, Math.min(0.95, Math.max(0.05, near)), null, who);
+      const wide = shower && Math.random() < 0.4;
+      const near = who >= 0 && !wide ? pose.players[who].centre.x + (Math.random() - 0.5) * 0.2 : EDGE + (1 - 2 * EDGE) * Math.random();
+      const L = this._leaf(false, inside(near), shower ? 0.12 + Math.random() * 0.2 : null, wide ? -1 : who);
+      if (L && shower){ L.vx = 0.04 + Math.random() * 0.06; L.s *= 1.1; }
     }
 
     /* hands sweeping */
@@ -175,12 +325,13 @@ class LeafPile {
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
       if (!p || !p.present) continue;
-      for (const h of pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right]) if (h && h.speed > this.k.speed) hands.push([i, h]);
+      for (const [side, h] of pose.mouse.active ? [['r', p.hands.right]] : [['l', p.hands.left], ['r', p.hands.right]]) if (h && h.speed > this.k.speed) hands.push([i, h, i + side]);
     }
+    const pushed = {};
     for (const L of this.leaves){
       if (L.inPile) continue;
       if (L.cool > 0) L.cool -= dt;
-      for (const [i, h] of hands){
+      for (const [i, h, key] of hands){
         const dx = (L.x - h.x) * aspect, dy = L.y - h.y;
         if (dx * dx + dy * dy > this.k.reach * this.k.reach) continue;
         /* once per sweep, and only the way in: children sweep back and forth, and the way out does nothing */
@@ -193,57 +344,86 @@ class LeafPile {
         const ux = (1 - STEER) * toward + STEER * (px / d), uy = STEER * (py / d), n = Math.hypot(ux, uy) || 1;
         L.vx = (ux / n) * speed; if (!L.air) L.vy = (uy / n) * speed;     /* (a leaf still fluttering down keeps falling) */
         L.cool = SWEEP_GAP;
-        L.spin = (Math.random() - 0.5) * 6; L.who = i;
-        if (Math.random() < 0.08) sfx.rustle?.();
+        L.spin = (Math.random() - 0.5) * 8; L.who = i;
+        L.zv = Math.max(L.zv, 0.3 + 0.5 * speed);                           /* (it hops up off the grass a little, and flips) */
+        pushed[key] = (pushed[key] || 0) + 1;
       }
     }
+    /* the sound of a sweep: crunchier the more leaves it pushed at once (a hand makes one a tenth of a second at most) */
+    for (const [key, n] of Object.entries(pushed)){
+      const cd = this.sound.hand[key] || 0;
+      if (cd <= 0){ sfx.leafSweep?.(n, 0.6); this.sound.hand[key] = 0.1; }
+    }
+    for (const key of Object.keys(this.sound.hand)) this.sound.hand[key] -= dt;
+    this.sound.land -= dt;
+    /* a soft swoosh trails each hand that is sweeping (drawing only) */
+    for (const [, h, key] of hands){
+      const p = this.hp[key];
+      if (p && Math.hypot((h.x - p.x) * aspect, h.y - p.y) < 0.4) this.swooshes.push({ x0: p.x, y0: p.y, x1: h.x, y1: h.y, age: 0 });
+    }
+    this.hp = {}; for (const [, h, key] of hands) this.hp[key] = { x: h.x, y: h.y };
+    for (const s of this.swooshes) s.age += dt;
+    this.swooshes = this.swooshes.filter(s => s.age < 0.28);
 
-    /* the leaves move: falling ones flutter down; pushed ones slide and slow */
+    /* the leaves move: falling ones flutter down; pushed ones slide and slow; the gust slides the lying ones sideways */
+    const dir = this.gustDir, w = this.wind;
     for (const L of this.leaves){
       if (L.inPile) continue;
+      if (L.noPile > 0) L.noPile -= dt;
+      if (w > 0.01){
+        /* (it only pushes along the lawn, and it makes the leaf nobody's: a leaf the wind carries in is not anyone's sweep. Each leaf is carried only so far - its own share of GUST_FAR, a
+           little or a lot - and never into the sides (GUST_SIDE): a leaf is never blown out of reach, and they land spread over the lawn, not in a line against a wall) */
+        if (L.gb == null) L.gb = GUST_FAR[0] + (GUST_FAR[1] - GUST_FAR[0]) * ((L.ph * 7.31) % 1);
+        const room = dir > 0 ? L.x < 1 - GUST_SIDE : L.x > GUST_SIDE;
+        if (L.gb > 0 && room){
+          const f = 0.6 + 0.8 * ((L.ph * 3.17) % 1);
+          L.vx += dir * w * f * GUST_SPEED * 1.9 * dt * (L.air ? 0.5 : 1);
+          L.gb -= Math.abs(L.vx) * dt;
+          if (!L.air){ L.who = -1; L.zv = Math.max(L.zv, w * 0.35 * (0.5 + 0.5 * Math.sin(this.t * 7 + L.ph))); L.spin += dir * w * dt * 4; }
+        }
+      } else if (this.t > GUST_AT + GUST_LEN && L.gb != null) L.gb = null;
       if (L.air){
         L.vy += 0.35 * dt; L.vy = Math.min(L.vy, 0.16);
         L.x += (L.vx + Math.sin(this.t * 2 + L.ph) * 0.03) * dt; L.y += L.vy * dt;
         L.vx *= Math.pow(0.4, dt);
         L.rot += (L.spin || 1.5) * dt;
+        L.fl += (5 + Math.abs(L.spin || 1.5) * 0.8) * dt;
         if (L.y >= L.rest && L.vy > 0){ L.y = L.rest; L.air = false; L.vy = 0; }
       } else {
-        L.x += L.vx * dt; L.y += L.vy * dt * 0.15;
+        /* (it slides along the lawn: little up or down it - but once it is near the pile and on its way to it, it glides down into it, so a grown-up's leaves, lying higher up the picture, get there too) */
+        const near = Math.hypot((PILE.x - L.x) * aspect, PILE.y - L.y) < PULL;
+        L.x += L.vx * dt; L.y += L.vy * dt * (near ? GLIDE : 0.15);
         L.vx *= Math.pow(0.15, dt); L.vy *= Math.pow(0.15, dt); L.rot += L.spin * dt; L.spin *= Math.pow(0.1, dt);
         L.y = Math.min(WANDER_BOTTOM, Math.max(WANDER_TOP, L.y));
+        const sp = Math.hypot(L.vx, L.vy);
+        if (sp > 0.04 || L.z > 0) L.fl += (3 + sp * 22) * dt;
+        /* a hop off the grass, and back down */
+        if (L.zv > 0 || L.z > 0){ L.z += L.zv * dt; L.zv -= 2.4 * dt; if (L.z <= 0){ L.z = 0; L.zv = 0; } }
         /* a leaf lying still, away from the pile, settles into the reach band of the player it is nearest to */
         const b = this._bandAt(L.x, L.own);
-        if (b && Math.hypot(L.vx, L.vy) < 0.05 && Math.hypot((PILE.x - L.x) * aspect, PILE.y - L.y) > PULL * 0.6){
+        if (b && sp < 0.05 && Math.hypot((PILE.x - L.x) * aspect, PILE.y - L.y) > PULL * 0.6){
           const to = L.y < b.top ? b.top : L.y > b.bottom ? b.bottom : L.y;
           L.y += Math.max(-SETTLE * dt, Math.min(SETTLE * dt, to - L.y));
         }
       }
-      if (L.x < -0.05 || L.x > 1.05){ L.x = Math.min(1.02, Math.max(-0.02, L.x)); L.vx = -L.vx * 0.3; }
-      /* leaves at the very edges drift back in, where hands can reach them */
-      if (!L.air && (L.x < 0.07 || L.x > 0.93)) L.x += (L.x < 0.5 ? 1 : -1) * 0.03 * dt;
+      /* never blown out of reach: the sides are a wall, and leaves at the very edges drift back in, where hands can reach them */
+      if (L.x < 0.03 || L.x > 0.97){ L.x = Math.min(0.97, Math.max(0.03, L.x)); L.vx = -L.vx * 0.3; }
+      if (!L.air && (L.x < EDGE || L.x > 1 - EDGE)) L.x += (L.x < 0.5 ? 1 : -1) * 0.05 * dt;
       /* nearly there: a gentle pull in, so a toddler's sweep lands */
       const px = (PILE.x - L.x) * aspect, py = PILE.y - L.y, d = Math.hypot(px, py);
       const moving = Math.hypot(L.vx, L.vy) > 0.05;
-      if (moving && d < PULL){ L.vx += (px / aspect) * dt * 2.5; L.vy += py * dt * 2.5; }
-      /* lying right beside the pile: it creeps in by itself (the pile gathers
-         what's at its edge - nobody's sweep, so nobody's count) */
-      else if (!L.air && d < PULL * 0.6){ L.x += (px / aspect) / d * 0.05 * dt; L.y += py / d * 0.05 * dt; }
+      if (moving && d < PULL && !L.air && !(w > 0.01)){ L.vx += (px / aspect) * dt * 2.5; L.vy += py * dt * 2.5; }
+      /* lying right beside the pile: it creeps in by itself (the pile gathers what's at its edge - nobody's sweep, so nobody's count) */
+      else if (!L.air && d < PULL * 0.6 && !(w > 0.01) && !(L.noPile > 0)){ L.x += (px / aspect) / d * 0.05 * dt; L.y += py / d * 0.05 * dt; }
       /* in! */
-      if (!this.ready && !this.piles && d < this._pileR()){
-        L.inPile = true; this.pile++;
-        /* the point goes to whoever swept it in, if they are still here: a player who has left has no place to credit (it is dropped) */
-        if (L.who >= 0 && this._here(L.who)){ this.score[L.who]++; this.avatars.hit(L.x, L.y, L.who); }
-        sfx.pop?.(0.5 + this._k() * 0.7);
-        this._milestone();
-      }
+      if (!this.ready && !this.piles && !(L.noPile > 0) && d < this._pileR()) this._joins(L, W, H);
     }
     this.leaves = this.leaves.filter(L => !L.inPile);
-    /* leaves come back down after a burst; keep the lawn stocked */
-    while (this.leaves.length < 18) this._leaf(true);
+    /* leaves come back down after a burst; keep the lawn stocked (not while the leaves are still raining down from the jump) */
+    if (!this.piles) while (this.leaves.length < 18) this._leaf(true);
 
-    /* the end of the sweeping: now, at last, jump in */
+    /* JUMP IN!: now, at last (after Cubo's JUMP). Ready to jump in: whoever jumps; a little wait, then it bursts anyway */
     if (!this.ready && !this.piles && this.t >= SWEEP_END) this._full();
-    /* ready to jump in: whoever jumps; a little wait, then it bursts anyway */
     if (this.ready){
       this.ready += dt;
       for (const i of this.jumps.step(dt, pose.players, this.players)){ this.jumped.add(i); sfx.spring?.(i * 3); }
@@ -251,75 +431,177 @@ class LeafPile {
       if ((here && this.jumped.size >= here) || this.ready > JUMP_WAIT) this._burst();
     } else this.jumps.step(dt, pose.players, this.players);
     this.burstT = Math.max(0, this.burstT - dt);
-    /* after the burst, the leaves come down; the round ends when its time does (ROUND) */
-    if (this.piles) this.finale += dt;
+    /* after the burst, the leaves rain down for a long time and the hedgehog pops out; the round ends when its time does (ROUND) */
+    if (this.piles){
+      this.finale += dt; this.burstAge += dt;
+      if (!this.wheee && this.finale >= 1.6){ this.wheee = true; this._say(LEAF, 'Wheee!'); }
+      if (this.hedgeAge < 0 && this.finale >= HEDGEHOG_AFTER){ this.hedgeAge = 0; sfx.yawn?.(); }
+      if (this.hedgeAge >= 0) this.hedgeAge += dt;
+      /* more leaves from the sky for a few seconds (a long rain) */
+      if (this.finale < 5 && Math.random() < dt * 14){ const L = this._leaf(false, Math.random(), -0.05); if (L){ L.vx = (Math.random() - 0.5) * 0.1; L.spin = (Math.random() - 0.5) * 6; } }
+    }
 
-    this.scene.step(dt, { t: this.t, p: 0.65 + 0.3 * Math.min(1, this.t / ROUND), storm: false, wind: 0.01, joy: this.ready ? 1 : 0.4, look: 0.5, rainbow: false });
+    /* the pile's size (drawn): eases to what it should be, and wobbles as it grows */
+    const target = this._k();
+    this.kS += (target - this.kS) * Math.min(1, dt * 3);
+    this.wob = Math.max(0, this.wob - dt * 2.2);
+    this.peak = Math.max(this.peak, this.pile);
+    for (const b of this.bursts) b.age += dt;
+    this.bursts = this.bursts.filter(b => b.age < 0.6);
+
+    /* the numerals: 3, 2, 1 each on Cubo's word, JUMP! on the last */
+    const since = this.t - COUNT_AT; this.numeral = null;
+    for (let n = 0; n < 4; n++){
+      const u = since - COUNTDOWN_WORDS[n];
+      if (u >= 0 && u < NUM_SECS) this.numeral = { text: n < 3 ? String(3 - n) : 'JUMP!', age: u, last: n === 3 };
+    }
+
+    if (!this.fly || this.flyH !== H){ this.fly = createFlyUps({ scale: H / 1080 }); this.flyH = H; }
+    this.fly.step(dt);
+
+    this.scene.step(dt, { t: this.t, p: 0.65 + 0.3 * Math.min(1, this.t / ROUND), storm: false, wind: 0.01 + 0.05 * this.windVis, joy: this.ready || this.piles ? 1 : 0.4, look: 0.5, rainbow: false });
     this.avatars.step(dt, this.players);
   }
 
-  /* how big the pile is, 0 to 1: steady, a little with every leaf, never quite full */
-  _k(){ return 1 - Math.exp(-this.pile / GROW); }
-  /* how far from its middle a leaf has to be to count as in (screen heights) */
-  _pileR(){ return 0.04 + this._k() * 0.22; }
-  /* the words as it grows (each said once) */
-  _milestone(){
-    const says = [[BIG / 3, 'It\u2019s getting big!'], [BIG * 2 / 3, 'Huge! Keep going!'], [BIG, 'What a pile!']];
-    for (const [n, text] of says) if (this.pile >= n && !this.told.has(n)){ this.told.add(n); this.say = { icon: LEAF, text, t: 0 }; sfx.twinkle?.(); }
+  /* a leaf joins the pile: its sweeper's count goes up (a golden leaf by five), the pile wobbles, a small burst and a soft landing */
+  _joins(L, W, H){
+    L.inPile = true;
+    const worth = L.gold ? GOLD : 1;
+    this.pile += worth;
+    /* the point goes to whoever swept it in, if they are still here: a player who has left has no place to credit (it is dropped) */
+    if (L.who >= 0 && this._here(L.who)){
+      this.score[L.who] += worth; this.swept[L.who]++; this.avatars.hit(L.x, L.y, L.who);
+      if (L.gold && this.fly){
+        const d = layoutDocks(W, H, { score: this.score, scoreStyle: 'face' }, { players: Array.from({ length: this.players }, (_, i) => i) }).find(x => x.key === 'p' + L.who);
+        const r = d && d.rect ? d.rect : { x: W * 0.08, y: H * 0.06, w: W * 0.1, h: H * 0.07 };
+        this.fly.spawn(L.x * W, (L.y - 0.06) * H, r.x + r.w * 0.8, r.y + r.h * 0.5, { text: '+' + GOLD, colorName: 'ui.gold', dur: 1.1, who: L.who });
+      }
+    }
+    this.wob = Math.min(1.2, this.wob + (L.gold ? 1 : 0.4));
+    if (this.bursts.length < 8) this.bursts.push({ x: L.x, y: L.y, age: 0, seed: (this.pile * 7 + 3) % 29 + 1, big: L.gold });
+    if (L.gold) sfx.golden?.();
+    else if (this.sound.land <= 0){ sfx.leafLand?.(this._k()); this.sound.land = 0.07; }
+    this._milestone();
   }
+
+  /* how big the pile is, 0 to 1: a little with every leaf, never quite full (and never nothing, once the round has got going) */
+  _k(){ return Math.max(1 - Math.exp(-this.pile / GROW), PILE_FLOOR * Math.min(1, this.t / PILE_BY)); }
+  /* how far from its middle a leaf has to be to count as in (screen heights) */
+  _pileR(){ return 0.04 + this.kS * 0.22; }
+  /* (the words as the pile grows were today's; the brief's banners are on the schedule now) */
+  _milestone(){}
   _full(){
     this.ready = 0.001; this.jumped.clear();
-    this.say = { icon: LEAF, text: JUMP_IN, t: 0 };
+    this._say(LEAF, JUMP_IN);
     sfx.tada?.(0);
   }
   /* everyone jumped in: the pile bursts, and comes down all over */
   _burst(){
-    this.piles++; this.ready = 0; this.burstT = 1.2; this.finale = 0;
-    const n = Math.min(this.pile, 140);
+    this.piles++; this.ready = 0; this.burstT = 1.5; this.burstAge = 0; this.finale = 0;
+    const n = Math.min(Math.max(this.pile, 60), 150);
     for (let k = 0; k < n; k++){
-      this._leaf(false, PILE.x + (Math.random() - 0.5) * 0.1, PILE.y - 0.02);
-      const L = this.leaves[this.leaves.length - 1];
+      const L = this._leaf(false, PILE.x + (Math.random() - 0.5) * 0.1, PILE.y - 0.02);
       if (!L) break;
-      L.vx = (Math.random() - 0.5) * 1.4; L.vy = -0.5 - Math.random() * 0.6; L.spin = (Math.random() - 0.5) * 14;
+      L.noPile = 99; L.vx = (Math.random() - 0.5) * 1.4; L.vy = -0.5 - Math.random() * 0.6; L.spin = (Math.random() - 0.5) * 14;
     }
-    this.peak = this.pile; this.pile = 0;
-    sfx.hooray?.(); sfx.whoosh?.();
+    this.peak = Math.max(this.peak, this.pile); this.pile = 0;
+    sfx.hooray?.(); sfx.leafBurst?.();
     this.j.kick(10);
-    this.say = { icon: LEAF, text: 'Wheee!', t: 0 };
+    this.wheee = false; this._say(LEAF, JUMP_IN);           /* (JUMP IN! is up as it bursts; "Wheee!" comes a moment after) */
   }
 
   draw(c, W, H){
+    const U = H / 900;
     this.scene.drawBack(c, W, H);
+    /* the big tree (it shakes in the leaf shower) */
+    bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     /* leaves on the ground behind the pile, the pile, then the rest */
     const sorted = [...this.leaves].sort((a, b) => a.y - b.y);
-    for (const L of sorted) if (!L.air && L.y < PILE.y) leaf(c, L.x * W, L.y * H, L.s * H / 900, L.rot, L.col);
-    this._pile(c, W, H);
-    for (const L of sorted) if (!L.air && L.y >= PILE.y) leaf(c, L.x * W, L.y * H, L.s * H / 900, L.rot, L.col);
+    for (const L of sorted) if (!L.air && L.y < PILE.y) this._drawLeaf(c, L, W, H, U);
+    this._pile(c, W, H, this.piles ? 0.2 : this.kS);
+    if (this.hedgeAge >= 0){
+      const u = clamp(this.hedgeAge / POP_SECS, 0, 1), e = easeOutBack(u);
+      c.save(); c.beginPath(); c.rect(0, 0, W, H * 0.9); c.clip();
+      hedgehog(c, W * 0.47, H * 0.82 + (1 - e) * H * 0.2, U * 1.45, { t: this.hedgeAge, yawn: 0.5 + 0.4 * Math.sin(this.hedgeAge * 2), lean: -0.05 });
+      c.restore();
+    }
+    for (const L of sorted) if (!L.air && L.y >= PILE.y) this._drawLeaf(c, L, W, H, U);
+    const q = this.sq;
+    if (q) this._squirrel(c, W, H, U, q);
     this.scene.drawFront(c, W, H);
-    for (const L of this.leaves) if (L.air) leaf(c, L.x * W, L.y * H, L.s * H / 900, L.rot, L.col);
+    for (const L of this.leaves) if (L.air) this._drawLeaf(c, L, W, H, U);
+    /* the big burst of JUMP IN! (its first moments: leaves thrown high; the ones that stay are the real ones above) */
+    if (this.burstAge < 1.5){
+      const k = this.burstAge * 0.8, a = 1 - clamp((this.burstAge - 0.4) / 0.7, 0, 1);
+      c.save(); c.globalAlpha = a; burstLeaves(c, W, H, PILE.x * W, 0.8 * H, { n: 45, k, seed: 9, height: 1.05 }); c.restore();
+      landBurst(c, PILE.x * W, 0.86 * H, 3 * U, Math.min(0.9, this.burstAge * 0.8), 5);
+    }
+    for (const b of this.bursts) landBurst(c, b.x * W, b.y * H, (b.big ? 1.6 : 1) * U * 0.9, 0.9 * b.age / 0.6, b.seed);
+    /* the soft swooshes behind the sweeping hands */
+    if (this.swooshes.length){
+      c.save(); c.lineCap = 'round';
+      for (const s of this.swooshes){
+        const f = 1 - s.age / 0.28, mx = (s.x0 + s.x1) / 2 * W, my = (s.y0 + s.y1) / 2 * H - 14;
+        for (const [o, a, k] of [[0, 0.5, 1], [-14, 0.28, 0.7], [14, 0.28, 0.7]]){
+          c.strokeStyle = alpha('earth.snow', a * f); c.lineWidth = 11 * k * U * f + 2; c.beginPath(); c.moveTo(s.x0 * W, s.y0 * H + o); c.quadraticCurveTo(mx, my + o, s.x1 * W, s.y1 * H + o * 0.4); c.stroke();
+        }
+      }
+      c.restore();
+    }
     if (shook) c.restore();
+    /* the gust: long curling streaks across the picture */
+    if (this.windVis > 0.02) windStreaks(c, W, H, { t: this.t * 0.9, n: 9, k: this.windVis, seed: 6, dir: this.gustDir, top: 0.24 });
+    /* Cubo's countdown on screen: the numeral lands on the word */
+    const n = this.numeral;
+    if (n){
+      const land = Math.max(0, 1 - n.age / 0.25), pop = 1 + (n.last ? 0.2 : 0.28) * land * land, out = clamp((NUM_SECS - n.age) / 0.18, 0, 1);
+      c.save(); c.globalAlpha = out; countdownNumeral(c, W, H, n.text, { y: 0.36, size: n.last ? 0.22 : 0.34, pop }); c.restore();
+    }
+    if (this.fly) this.fly.draw(c);
     this.avatars.drawMitts(c, W, H, this.players);
   }
 
-  /* the pile: a mound of leaves, growing; bouncing when it's ready */
-  _pile(c, W, H){
-    const k = this._k(), r = (0.035 + k * 0.28) * H, cx = PILE.x * W, cy = PILE.y * H;
-    const bounce = this.ready ? Math.abs(Math.sin(this.t * 6)) * H * 0.008 : 0;
-    c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(cx + r * 0.25, cy + r * 0.12, r * 1.6, r * 0.32, 0, 0, 6.2832); c.fill();
-    const n = 14 + Math.round(k * 230);
-    let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < n; i++){
-      const a = R() * Math.PI, rr = Math.sqrt(R());
-      leaf(c, cx + Math.cos(a) * r * 1.5 * rr, cy - Math.sin(a) * r * rr - bounce * rr, (1 + R() * 0.5) * H / 900, R() * 6.28, COLS[i % COLS.length]);
-    }
+  /* one leaf, as it is now: lying flat (and bigger than today's, in autumn colours), or flipping and fluttering while it is pushed, blown or falling */
+  _drawLeaf(c, L, W, H, U){
+    const s = L.s * U * 1.45, x = L.x * W, y = (L.y - L.z) * H;
+    if (L.gold){ goldenLeaf(c, x, y, U * 1.9, -0.35 + Math.sin(this.t * 2 + L.ph) * 0.08, this.t); return; }
+    const sp = Math.hypot(L.vx, L.vy);
+    if (L.air || L.z > 0.002 || sp > 0.06) leafFlip(c, x, y, s, L.rot, L.col, { flip: Math.cos(L.fl), trail: L.vy < -0.35 ? Math.min(30, -L.vy * 40) * U : 0, dx: L.vx || 0.01, dy: L.vy });
+    else leaf(c, x, y, s, L.rot, L.col);
   }
 
+  /* the pile: a mound of leaves, growing and wobbling as leaves land; bouncing when it's ready */
+  _pile(c, W, H, k = this._k()){
+    const r = (0.035 + k * 0.28) * H, cx = PILE.x * W, cy = PILE.y * H;
+    const bounce = this.ready ? Math.abs(Math.sin(this.t * 6)) * H * 0.008 : 0;
+    /* (a light soft shadow under it: it was a heavy dark one) */
+    c.fillStyle = alpha('shade.shadow', 0.065); c.beginPath(); c.ellipse(cx + r * 0.2, cy + r * 0.1, r * 1.45, r * 0.26, 0, 0, 6.2832); c.fill();
+    const n = 14 + Math.round(k * 230), wob = (this.wob || 0) * 0.05 * Math.sin((this.t || 0) * 24);
+    c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8); c.translate(-cx, -cy);
+    /* (the same scatter every frame: a small good generator - the old one left rows in a big pile) */
+    let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = 0; i < n; i++){
+      const a = R() * Math.PI, rr = Math.sqrt(R());
+      leaf(c, cx + Math.cos(a) * r * 1.35 * rr, cy - Math.sin(a) * r * 1.1 * rr - bounce * rr, (1.15 + R() * 0.5) * H / 900, R() * 6.28, COLS[i % COLS.length]);
+    }
+    c.restore();
+  }
 
-  /* the move card: which move the card in the corner shows right now, or null for none (show it when the game says to jump in) */
-  card(){ return this.say.text === JUMP_IN && this.say.t < 6 ? 'jump' : null; }
-  /* the words, and how big the pile is: the goal bar under the clock */
-  hud(){ return { score: this.score, showLives: false, goal: this.ready || this.piles ? 1 : Math.min(1, this.pile / BIG), words: this.say }; }
+  /* the squirrel running through, in front of the pile: speed lines and a puff of dust behind it, a sparkle where it kicks */
+  _squirrel(c, W, H, U, q){
+    const x = q.x * W, y = H * 0.965, dir = q.dir, hop = 26 * Math.abs(Math.sin(q.t * 9));
+    c.save(); c.lineCap = 'round'; c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = 6 * U;
+    for (const [dx, dy, l] of [[0, 0, 150], [-20, -36, 110], [-6, 30, 90], [-40, -70, 70]]){ const sx = x - dir * (210 + dx) * U, sy = y - 0.065 * H + dy * U; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - dir * l * U, sy); c.stroke(); }
+    c.restore();
+    squirrel(c, x, y, U * 1.45, { dir, t: q.t, hop, style: 'a' });
+    if (q.kicked && q.t < 1.9 + 0.1){ const f = clamp((q.t - 1.0) / 0.9, 0, 1); if (f < 1){ star4(c, W * (PILE.x + dir * 0.17), H * 0.8, 20 * (1 - f), color('earth.snow'), 0.2); star4(c, W * (PILE.x - dir * 0.1), H * 0.75, 14 * (1 - f), color('sky.sunGlow'), 0.5); } }
+  }
+
+  /* the move card: which move the card in the corner shows right now, or null for none: a sweep at the start, then out of the way of the leaves; the jump from just before Cubo's countdown ends */
+  card(){ return this.t < 8 ? 'sweep' : this.t >= JUMP_CARD_AT ? 'jump' : null; }
+  /* the words, and each player's own count: the shell draws the score pills (a face and a number: 0083) */
+  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', words: this.say }; }
   /* arms go up a lot (and in the jump); Back on the remote still pauses */
   pausable(){ return false; }
   tally(){
@@ -338,17 +620,4 @@ class LeafPile {
     return best.length > 1 ? -1 : best[0];
   }
   value(){ return Math.max(0, ...this.score.slice(0, this.players)); }
-}
-
-const clampV = (v) => Math.max(-1.6, Math.min(1.6, v));
-
-/* a leaf: pointed at both ends, lit on top, its shadow side underneath, a vein */
-export function leaf(c, x, y, s, rot, col){
-  c.save(); c.translate(x, y); c.rotate(rot);
-  c.fillStyle = col;
-  c.beginPath(); c.moveTo(-20 * s, 0); c.quadraticCurveTo(0, -14 * s, 22 * s, 0); c.quadraticCurveTo(0, 14 * s, -20 * s, 0); c.fill();
-  c.fillStyle = alpha('shade.shadow', 0.18);
-  c.beginPath(); c.moveTo(-20 * s, 0); c.quadraticCurveTo(0, 14 * s, 22 * s, 0); c.closePath(); c.fill();
-  c.strokeStyle = alpha('earth.bark', 0.6, 'shade'); c.lineWidth = 2 * s; c.beginPath(); c.moveTo(-24 * s, 0); c.lineTo(20 * s, 0); c.stroke();
-  c.restore();
 }

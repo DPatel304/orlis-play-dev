@@ -183,5 +183,12 @@ export const SONG_DATA = {
   "firstBeat": 0.043,
   "lastHit": 85.37,
   "sections": []
+ },
+ "leaf-pile": {
+  "secs": 90,
+  "bpm": 99.996,
+  "firstBeat": 0.087,
+  "lastHit": 81.7,
+  "sections": []
  }
 };

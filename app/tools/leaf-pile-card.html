@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Pile, the move cards</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The two move cards Leaf Pile shows, all four drawings of each (the new `sweep` on top, the `jump` under it), for review:
+   tools/leaf-pile-card.html  ->  window.__ready when drawn (screenshot with tools/leaf-pile-card.mjs into docs/leaf-pile/game/card-sweep.jpg). ?card=scrub shows another card on top. */
+import { installPaperCut } from '../src/kit2d/index.js';
+import { drawCard } from '../src/games/figure.js';
+installPaperCut();
+const c = document.getElementById('c').getContext('2d'), name = new URLSearchParams(location.search).get('card') || 'sweep';
+c.fillStyle = '#efe4cf'; c.fillRect(0, 0, 1920, 1080);
+for (let i = 0; i < 4; i++){ drawCard(c, name, 430, 270 + i * 460, 310, i / 5 + 0.01); drawCard(c, 'jump', 430, 270 + i * 460, 790, i / 5 + 0.01); }
+window.__ready = true;
+</script>
+</body></html>
