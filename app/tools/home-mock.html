@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orlis Play, home and launch mock</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/clean.css">
+<style>
+  /* MOCK ONLY. Reuses the app's own tokens, fonts, logo, tabs, profile button and loading card; the new home layout is below. */
+  html,body{ margin:0; height:100%; overflow:hidden; background:var(--ink); }
+  #ui{ position:absolute; inset:0; }
+  .mock{ position:absolute; inset:0; overflow:hidden; background:var(--ink); color:#fff; font-family:var(--ui); }
+  .mock *{ box-sizing:border-box; }
+
+  /* 1. the hero: the highlighted game's painted art, big, full width, fading into the dark under the text and rows */
+  .mhero{ position:absolute; left:0; top:0; width:100%; height:calc(var(--u)*78);
+    -webkit-mask:linear-gradient(180deg,#000 0,#000 52%,transparent 99%); mask:linear-gradient(180deg,#000 0,#000 52%,transparent 99%); }
+  .mhero .lay{ position:absolute; inset:0; overflow:hidden; }
+  .mhero canvas{ position:absolute; left:0; top:0; width:100%; height:100%; transform-origin:50% 50%; will-change:transform; }
+  .mtint{ position:absolute; inset:0; }
+  .mscrim{ position:absolute; inset:0;
+    background:linear-gradient(90deg,rgba(29,27,46,.9) 0,rgba(29,27,46,.66) 32%,rgba(29,27,46,0) 64%),
+               linear-gradient(180deg,rgba(29,27,46,.62) 0,rgba(29,27,46,0) 20%); }
+
+  .mock .htop{ position:absolute; left:0; right:0; top:0; height:calc(var(--u)*15); z-index:5; }
+  .mock .hbrand{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*2.6); display:flex; align-items:center; gap:calc(var(--u)*4.2); }
+  .mock .hsys{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.6); display:flex; align-items:center; gap:calc(var(--u)*2); }
+
+  /* the words: the name, the line (never an orphan word), how many play */
+  .mtext{ position:absolute; left:calc(var(--u)*5); bottom:calc(var(--u)*51.5); width:calc(var(--u)*66); z-index:4; }
+  .mtext .nm{ font:700 calc(var(--u)*11.5)/1 var(--ui); letter-spacing:-.015em; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.45); }
+  .mtext .ln{ margin-top:calc(var(--u)*2.2); font:500 calc(var(--u)*4.4)/1.28 var(--ui); opacity:.94; text-wrap:balance; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); }
+  .mtext .hhows{ margin-top:calc(var(--u)*2.6); }
+  .mtext .acc{ width:calc(var(--u)*9); height:calc(var(--u)*1); border-radius:var(--pill); margin-bottom:calc(var(--u)*2.4); background:var(--accent,var(--blue)); }
+
+  /* rows: Featured and My library, both whole on screen at rest */
+  .mrow{ position:absolute; left:calc(var(--u)*5); z-index:3; }
+  .mlab{ font:700 var(--tv-label)/1 var(--ui); text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); height:calc(var(--u)*5); }
+  .mtiles{ display:flex; gap:calc(var(--u)*2.2); width:max-content; }
+  .mt{ position:relative; flex:none; width:calc(var(--u)*24.4); aspect-ratio:16/10; border-radius:calc(var(--u)*2.2); overflow:hidden; background:var(--ink) center/cover no-repeat;
+    box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.4) rgba(0,0,0,.35); will-change:transform; }
+  .mt .shade{ position:absolute; left:0; right:0; bottom:0; height:62%; background:linear-gradient(0deg,rgba(20,18,36,.9),rgba(20,18,36,.55) 45%,rgba(20,18,36,0)); }
+  .mt .nm{ position:absolute; left:calc(var(--u)*1.9); right:calc(var(--u)*1.6); bottom:calc(var(--u)*1.5); font:700 calc(var(--u)*3.3)/1.04 var(--ui); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.7) rgba(0,0,0,.6); }
+  .mt .getpill{ position:absolute; left:calc(var(--u)*1.2); top:calc(var(--u)*1.2); right:auto; display:inline-flex; align-items:center; gap:calc(var(--u)*.6); padding:calc(var(--u)*.5) calc(var(--u)*1.6) calc(var(--u)*.5) calc(var(--u)*1); border-radius:var(--pill); background:#fff; color:var(--ink); font:700 calc(var(--u)*2.6) var(--ui); }
+  .mt .getpill svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+  .mt.disc{ background:var(--grad); } .mt.disc .shade{ display:none; }
+  .mt.disc .dm{ position:absolute; right:calc(var(--u)*2.2); top:calc(var(--u)*1.8); width:calc(var(--u)*8.4); height:calc(var(--u)*8.4); filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(20,18,40,.25)); }
+  .mt.disc .dm .sq-b{ fill:#fff; } .mt.disc .dm .sq-v{ fill:rgba(255,255,255,.55); stroke:none; }
+  .mt.disc .nm{ font-size:calc(var(--u)*4.4); }
+  .medge{ position:absolute; right:0; top:calc(var(--u)*50); bottom:0; width:calc(var(--u)*9); z-index:4; background:linear-gradient(90deg,rgba(29,27,46,0),rgba(29,27,46,.8)); pointer-events:none; -webkit-mask:linear-gradient(180deg,transparent,#000 14%); mask:linear-gradient(180deg,transparent,#000 14%); }
+  .mstamp{ position:absolute; right:calc(var(--u)*5); bottom:calc(var(--u)*.5); font:400 calc(var(--u)*1.5) var(--ui); color:#fff; opacity:.45; z-index:2; }
+
+  /* the launch */
+  .mlaunch{ position:absolute; inset:0; z-index:30; background:var(--ink); opacity:0; overflow:hidden; }
+  .mlaunch .glow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
+    background:radial-gradient(closest-side, rgba(139,92,246,.75), rgba(61,169,255,.42) 45%, rgba(61,169,255,0) 100%); opacity:0; }
+  .mlaunch .ring{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*30); height:calc(var(--u)*30); margin:calc(var(--u)*-15) 0 0 calc(var(--u)*-15); border-radius:50%; border:calc(var(--u)*.8) solid #fff; opacity:0; }
+  .mlaunch .lgwrap{ position:absolute; left:0; right:0; top:calc(var(--u)*37); height:0; display:flex; justify-content:center; align-items:center; }
+  .mlaunch .lg{ font-size:calc(var(--u)*13); }
+  .mlaunch .lg .lm{ overflow:visible; }
+  .mlaunch .lg b{ opacity:0; display:inline-block; white-space:nowrap; }
+  .mlaunch .cardwrap{ position:absolute; left:0; right:0; top:calc(var(--u)*58); display:flex; justify-content:center; opacity:0; }
+  .mlaunch .loadcard{ background:var(--surface); }
+  .mlaunch .spark{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); margin:calc(var(--u)*-1.1) 0 0 calc(var(--u)*-1.1); border-radius:30%; opacity:0; }
+  .mgame{ position:absolute; inset:0; z-index:40; background:#000 center/cover no-repeat; opacity:0; }
+
+  /* the strip of Cubo's faces */
+  .mfaces{ position:absolute; inset:0; background:var(--ink); display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*3.4); }
+  .mfaces .f{ width:calc(var(--u)*18); text-align:center; font:600 calc(var(--u)*2.6)/1.1 var(--ui); color:#fff; }
+  .mfaces .f .pad{ width:calc(var(--u)*18); height:calc(var(--u)*18); background:linear-gradient(160deg,#4b4580,#2c2a45); border-radius:calc(var(--u)*3); display:flex; align-items:center; justify-content:center; margin-bottom:calc(var(--u)*1.6); }
+  .mfaces .f canvas{ width:78%; height:78%; display:block; }
+  .mfaces .f i{ display:block; font-style:normal; font-weight:400; opacity:.65; font-size:calc(var(--u)*2.1); margin-top:calc(var(--u)*.5); }
+</style></head>
+<body>
+<div id="ui"></div>
+<script type="module">
+/* Orlis Play: improved home screen + game-launch sequence, a MOCK (nothing in the app changes). Reuses the real covers, game list, blurbs, logo, tabs,
+   profile face and loading card. Time-driven: window.__home(t, o) / window.__launch(t, o) draw the page as it is at second t, so stills and the video
+   are exact (tools/home-mock.mjs). ?faces=1 draws Cubo's idle faces. */
+import { GAMES } from '../src/games/index.js';
+import { makeCover, hasArt, generatedArt } from '../src/ui/covers.js';
+import { BLURB, iconOf, HIDDEN } from '../src/ui/menu.js';
+import { howYouPlay } from '../src/ui/home-model.js';
+import { iconEl } from '../src/ui/icons.js';
+import { brandBar } from '../src/ui/tabs.js';
+import { faceOf } from '../src/ui/avatar-maker.js';
+import { button } from '../src/ui/cursor.js';
+import { icon, twoSquares } from '../src/ui/brand.js';
+import { screen, h } from '../src/ui/screens.js';
+import { EXPRESSIONS } from '../src/ui/cubo-idle.js';
+import { color } from '../src/games/assets/palette.js';
+
+const q = new URLSearchParams(location.search);
+/* the game's first frame: tools/home-mock.mjs passes docs/keep-it-up/game/01-warmup-seagull.jpg in (window.__frameImage(dataUrl)); outside the app root, vite will not serve it */
+window.__frameImage = (url) => { gameEl.style.backgroundImage = `url(${url})`; };
+const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+/* ---------- what's on the page ---------- */
+const POOL = GAMES.filter(g => !HIDDEN.has(g.id));                 /* the eight games on Home today */
+const byId = (id) => POOL.find(g => g.id === id);
+/* A signed-in family: Pop Party was played last (Play again), the owner filled Featured slots 1 and 2, slot 3 was left empty -> filled from
+   the family's own games (the next one in the library not already shown), then Discover. */
+const FEATURED = ['pop-party', 'rocket-race', 'keep-it-up', 'leaf-pile', 'sky-painter'].map(byId);
+const LIBRARY = POOL;
+const TILES = [...FEATURED.map((g, i) => ({ g, again: i === 0 })), { disc: true }, ...[]];
+const ART = new Map(), TILEPIC = new Map(), COVER = new Map();
+const jpeg = (cv, qa = 0.85) => cv.toDataURL('image/jpeg', qa);
+function prep(g){
+  if (ART.has(g.id)) return;
+  const mk = (w, hh) => makeCover(g, { w, h: hh }) || makeCover(g, { w, h: hh, art: generatedArt(iconOf(g).cols, w, hh), accent: iconOf(g).cols[0] });   /* (a game with no cover art of its own gets the generated one, as the app does) */
+  const w = mk(2000, 940);                                           /* the wide painted art (the hero) */
+  const t = mk(960, 600);                      /* the tile's picture: the art without the painted title (the tile carries its own readable name) */
+  ART.set(g.id, w.art); TILEPIC.set(g.id, jpeg(t.art)); COVER.set(g.id, jpeg(t.cover));
+}
+POOL.forEach(prep);
+
+/* ---------- the page ---------- */
+const s = screen('home rest mockscreen'); s.className = 'mock';
+const hero = h('div', 'mhero'); const layA = h('div', 'lay'), layB = h('div', 'lay'); hero.append(layA, layB);
+const cvA = document.createElement('canvas'), cvB = document.createElement('canvas');
+for (const [cv, lay] of [[cvA, layA], [cvB, layB]]){ cv.width = 2000; cv.height = 940; lay.appendChild(cv); }
+const tint = h('div', 'mtint'), scrim = h('div', 'mscrim');
+const top = h('div', 'htop');
+const bar = brandBar({ tabs: ['play', 'create'], current: 'play', nav: {}, light: true }); top.appendChild(bar.el);
+const sys = h('div', 'hsys'); const me = button('', 'hme'); me.querySelector('.lbl').replaceWith(h('span', 'hface'));
+const faceCv = faceOf({}, 160, { tile: false, bare: true }); me.querySelector('.hface').appendChild(faceCv); sys.appendChild(me); top.appendChild(sys);
+const mkText = () => { const d = h('div', 'mtext'); d.innerHTML = '<div class="acc"></div><div class="nm"></div><div class="ln"></div><div class="hhows"></div>'; return d; };
+const txA = mkText(), txB = mkText();
+const mkRow = (title, topU, list) => {
+  const row = h('div', 'mrow'); row.style.top = `calc(var(--u)*${topU})`;
+  const lab = h('div', 'mlab'); lab.textContent = title; const tiles = h('div', 'mtiles'); row.append(lab, tiles);
+  const els = list.map((it) => {
+    const el = h('div', 'mt' + (it.disc ? ' disc' : ''));
+    if (it.disc){ el.insertAdjacentHTML('beforeend', twoSquares('dm') + '<div class="nm">Discover</div>'); }
+    else {
+      el.style.backgroundImage = `url(${TILEPIC.get(it.g.id)})`;
+      el.insertAdjacentHTML('beforeend', '<div class="shade"></div><div class="nm"></div>'); el.querySelector('.nm').textContent = it.g.name;
+      if (it.again) el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('play')}Play again</span>`);
+    }
+    tiles.appendChild(el); return { el, it };
+  });
+  return { row, els };
+};
+const rowF = mkRow('Featured', 52.4, TILES), rowL = mkRow('My library', 77.2, LIBRARY.map(g => ({ g })));
+const stamp = h('div', 'mstamp', 'beta 0.9 (dev)');
+const launch = h('div', 'mlaunch');
+launch.innerHTML = '<div class="glow"></div><div class="ring"></div><div class="lgwrap"></div><div class="cardwrap"></div>';
+const lgw = launch.querySelector('.lgwrap'), cardwrap = launch.querySelector('.cardwrap');
+const lg = h('span', 'lg light');
+lg.innerHTML = `<svg class="lm" viewBox="0 0 100 100" aria-hidden="true"><g class="cb"><rect class="sq-b" x="4" y="40" width="56" height="56" rx="15"/></g><g class="cv"><g transform="rotate(10 66 34)"><rect class="sq-v" x="40" y="8" width="52" height="52" rx="14"/></g></g></svg><b>Orlis <i>Play</i></b>`;
+lgw.appendChild(lg);
+const SPARKS = ['touch.skyBlue', 'touch.bubblegum', 'fav.purple', 'earth.snow', 'touch.tangerine', 'touch.skyBlue', 'earth.snow', 'touch.bubblegum', 'fav.purple', 'earth.snow'];
+const sparks = SPARKS.map((n) => { const d = h('div', 'spark'); d.style.background = color(n); launch.appendChild(d); return d; });
+const gameEl = h('div', 'mgame');
+s.append(hero, tint, scrim, top, rowF.row, rowL.row, h('div', 'medge'), txA, txB, stamp, launch, gameEl);
+const ui = document.getElementById('ui');
+const U = () => parseFloat(getComputedStyle(s).getPropertyValue('--u')) || 10.8;
+
+/* the launch card (the real loading card) for the picked game */
+let cardFor = null;
+function setCard(g){
+  if (cardFor === g.id) return; cardFor = g.id;
+  cardwrap.innerHTML = '';
+  const card = h('div', 'loadcard'); const pic = h('div', 'lcv'); pic.style.backgroundImage = `url(${COVER.get(g.id)})`;
+  const words = h('div', 'lwords'); const b = h('b'); b.textContent = g.name; const sp = h('span'); sp.textContent = BLURB[g.id] || ''; words.append(b, sp);
+  card.append(pic, words); cardwrap.appendChild(card);
+}
+
+/* ---------- the home, at second t ----------
+   o.hi: the highlighted tile in Featured (index) or { row:'lib', i }; o.since: the second the highlight arrived (default t - 3);
+   o.prev: the one before it (for the cross-fade); o.face: a face (cubo-idle shape) or null */
+const FADE = 0.5, LIFT = 0.25;
+function fill(tx, g){
+  tx.querySelector('.nm').textContent = g.name;
+  tx.querySelector('.ln').textContent = BLURB[g.id] || '';
+  tx.querySelector('.acc').style.background = iconOf(g).cols[0];
+  const how = tx.querySelector('.hhows'); how.textContent = '';
+  for (const x of howYouPlay(g, { cap: 4 })){
+    const e = h('span', 'hhow hh-' + x.id); e.appendChild(iconEl(x.icon, x.icon === 'tabletgrip' ? 128 : 96, color('earth.snow'))); e.append(x.text); how.appendChild(e);
+  }
+}
+const gameAt = (hi) => typeof hi === 'number' ? TILES[hi].g : LIBRARY[hi.i];
+const dirOf = (id) => ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 2 ? 1 : -1);
+function paintHero(cv, g, age){
+  const src = ART.get(g.id), c = cv.getContext('2d'); if (cv.dataset.g !== g.id){ c.clearRect(0, 0, 2000, 940); c.drawImage(src, 0, 0); cv.dataset.g = g.id; }
+  const p = clamp(age / 11);                                          /* the slow pan and zoom: about eleven seconds across */
+  const z = 1.1 + 0.05 * p, d = dirOf(g.id);
+  cv.style.transform = `translate(${d * (-3.2 + 6.4 * p)}%, ${-1.2 * p}%) scale(${z})`;
+}
+window.__home = (t, o = {}) => {
+  const hi = o.hi ?? 1, since = o.since ?? t - 3, prev = o.prev ?? null, face = o.face ?? null;
+  ui.contains(s) || ui.appendChild(s);
+  launch.style.opacity = 0; gameEl.style.opacity = 0; s.style.opacity = 1;
+  const g = gameAt(hi), k = ease((t - since) / FADE);
+  /* the hero: the old picture stays under while the new one fades in */
+  if (prev && k < 1){ paintHero(cvA, gameAt(prev), t - (o.prevSince ?? since - 3)); layA.style.opacity = 1; } else layA.style.opacity = 0;
+  paintHero(cvB, g, t - since); layB.style.opacity = prev ? k : 1;
+  s.style.setProperty('--accent', iconOf(g).cols[0]);
+  tint.style.background = `linear-gradient(180deg,transparent 40%, color-mix(in srgb, ${iconOf(g).cols[0]} 20%, var(--ink)) 100%)`;
+  /* the words: the old ones fade out in the first third, the new ones rise in */
+  fill(txB, g);
+  if (prev && k < 1){ fill(txA, gameAt(prev)); }
+  const out = prev ? clamp(1 - (t - since) / (FADE * 0.4)) : 0, inn = prev ? ease((t - since - FADE * 0.25) / (FADE * 0.75)) : 1, u = U();
+  txA.style.opacity = prev && k < 1 ? out : 0; txA.style.transform = `translateY(${-(1 - out) * u * 1}px)`;
+  txB.style.opacity = inn; txB.style.transform = `translateY(${(1 - inn) * u * 1.4}px)`;
+  /* the tiles: the lit one lifts, glows, and bobs a little; the one it leaves settles back */
+  const all = [...rowF.els.map((e, i) => ({ ...e, key: i })), ...rowL.els.map((e, i) => ({ ...e, key: 'l' + i }))];
+  const litKey = typeof hi === 'number' ? hi : 'l' + hi.i, prevKey = prev == null ? null : (typeof prev === 'number' ? prev : 'l' + prev.i);
+  for (const e of all){
+    let on = e.key === litKey ? ease((t - since) / LIFT) : (e.key === prevKey ? 1 - ease((t - since) / LIFT) : 0);
+    if (e.key === litKey && o.press != null) on = 1;
+    const bob = Math.sin(((t - since) / 2.4) * Math.PI * 2) * 0.32 * (e.key === litKey ? ease((t - since - 0.15) / 0.4) : 0);
+    const press = e.key === litKey && o.press != null ? o.press : 0;
+    e.el.style.transform = `translateY(${(-1.9 * on + bob) * u}px) scale(${1 + 0.1 * on + 0.045 * press})`;
+    e.el.style.zIndex = on > 0 ? 3 : 1;
+    const col = e.it.disc ? 'var(--violet)' : iconOf(e.it.g).cols[0];
+    e.el.style.boxShadow = on > 0.01
+      ? `0 0 0 ${0.55 * u}px rgba(255,255,255,${on}), 0 0 0 ${1.25 * u}px color-mix(in srgb, ${col} ${on * 100}%, transparent), 0 0 ${6 * u * on}px ${1.4 * u * on}px color-mix(in srgb, ${col} ${58 * on}%, transparent), 0 ${(0.8 + 1.4 * on) * u}px ${(2.4 + 1 * on) * u}px rgba(0,0,0,${0.35 + 0.1 * on})`
+      : '';
+  }
+  faceCv.redraw && faceCv.redraw(face || undefined);
+};
+
+/* ---------- the launch, at second t after the pick ---------- *
+   The sting (docs/songs/audio/orlis/launch-sting.mp3) has ONE strike at 0.06 s and then rings out; it has no second pluck or later chord, so the two
+   cubes hop in silence and land on that strike (the plan is two plucks then a chord: see the report). All times are seconds from the pick.
+     o.fall   dark fades in over the home   o.land   the strike (logo lands)   o.open   when it opens into the game   o.openLen   the cross-fade */
+const TL = { fall: 0.45, hop: [-1.35, -0.9], land: 0, openLen: 0.8, game: 0 };
+window.__TL = TL;
+window.__launch = (t, o = {}) => {
+  const L = o.land ?? 0, open = o.open ?? L + 3.4, u = U();
+  ui.contains(s) || ui.appendChild(s);
+  launch.style.opacity = ease((t - (o.fallAt ?? L - 2.1)) / 0.45);
+  const T = t - L;                                                    /* seconds relative to the landing */
+  setCard(o.game);
+  /* the cubes: three hops (two small, one big that lands on the strike) from far apart to the logo */
+  const cb = lg.querySelector('.cb'), cv = lg.querySelector('.cv');
+  const HOPS = [[-1.5, -1.05, 1, 0.62, 48], [-1.05, -0.62, 0.62, 0.28, 42], [-0.62, 0, 0.28, 0, 70]];   /* [start, end, from-fraction, to-fraction, height] relative to landing */
+  const place = (g, base, rot0, delay) => {
+    let frac = 1, ht = 0, sq = 0, rot = rot0, vis = T > HOPS[0][0] - 0.1 ? 1 : 0;
+    for (const [a0, a1, f0, f1, H] of HOPS){
+      const a = a0 + delay, b = a1 + delay;
+      if (T >= a && T <= b){ const x = (T - a) / (b - a); frac = lerp(f0, f1, ease(x)); ht = Math.sin(Math.PI * x) * H; sq = x > 0.9 ? (x - 0.9) / 0.1 : 0; rot = lerp(rot0 * (f0), rot0 * f1, ease(x)); break; }
+      if (T > b) { frac = f1; rot = rot0 * f1; sq = Math.max(sq, 0); }
+    }
+    if (T > 0.01 + delay) { frac = 0; rot = 0; }
+    const land = T >= -0.02 + delay ? Math.exp(-(T - delay) * 9) * Math.sin((T - delay) * 40) : 0;   /* the little wobble after landing */
+    const dx = base[0] * frac, dy = base[1] * frac - ht;
+    g.setAttribute('transform', `translate(${dx} ${dy}) rotate(${rot} ${base[2]} ${base[3]}) translate(${base[2]} ${base[3]}) scale(${1 + 0.1 * land} ${1 - 0.1 * land}) translate(${-base[2]} ${-base[3]})`);
+    g.style.opacity = vis * ease((T - HOPS[0][0] + 0.1) / 0.2);
+  };
+  place(cb, [-260, 80, 32, 96], -25, 0);
+  place(cv, [260, -40, 66, 34], 40, 0.05);
+  /* the glow and ring on the strike; then it breathes */
+  const glow = launch.querySelector('.glow'), ring = launch.querySelector('.ring');
+  const burst = T >= 0 ? Math.exp(-T * 2.2) : 0, breathe = 0.5 + 0.5 * Math.sin((T - 0.4) / 3.4 * Math.PI * 2);
+  glow.style.opacity = T < -0.62 ? 0 : (T < 0 ? ease((T + 0.62) / 0.62) * 0.35 : clamp(0.38 + 0.55 * burst + 0.12 * breathe * ease(T / 1.2)));
+  glow.style.transform = `scale(${T < 0 ? 0.7 + 0.2 * ease((T + 0.62) / 0.62) : 0.9 + 0.35 * burst + 0.05 * breathe})`;
+  const rk = clamp(T / 0.9); ring.style.opacity = T >= 0 ? (1 - rk) * 0.85 : 0; ring.style.transform = `scale(${0.5 + 3.4 * ease(rk)})`; ring.style.borderWidth = `${(1 - rk) * 0.9 * u + 1}px`;
+  sparks.forEach((d, i) => {
+    const a = (i / sparks.length) * Math.PI * 2 + 0.3, sk = clamp((T - 0.01) / 1.1);
+    d.style.opacity = T >= 0 ? (1 - sk) : 0; const r = (7 + (i % 3) * 3) * u * ease(sk) * 1.8;
+    d.style.transform = `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r - 2 * u * sk}px) rotate(${i * 40 + sk * 140}deg) scale(${1 - 0.5 * sk})`;
+  });
+  /* the wordmark pops in with the strike; the logo breathes gently after */
+  const wk = ease(T / 0.5), b = lg.querySelector('b');
+  if (!b.dataset.w){ b.style.width = ''; b.dataset.w = b.offsetWidth; }
+  b.style.width = `${wk * b.dataset.w}px`; b.style.clipPath = `inset(-30% ${(1 - wk) * 100}% -30% -5%)`; lg.style.gap = `${0.28 * wk}em`;
+  b.style.opacity = Math.min(1, wk * 1.6); b.style.transform = `scale(${0.94 + 0.06 * wk})`;
+  const br = T > 0.5 ? 1 + 0.022 * Math.sin((T - 0.5) / 3.4 * Math.PI * 2) : 1;
+  lgw.style.transform = `scale(${br}) translateY(${-0.5 * u * (T > 0.5 ? Math.sin((T - 0.5) / 3.4 * Math.PI * 2) : 0)}px)`;
+  /* the game's name card, a moment after */
+  const ck = ease((T - 0.75) / 0.6);
+  cardwrap.style.opacity = ck; cardwrap.style.transform = `translateY(${(1 - ck) * 2.4 * u}px)`;
+  /* opening into the game: the logo and card lift away while the game's first frame fades up from a touch zoomed */
+  const ok = ease((t - open) / (o.openLen ?? 0.8));
+  gameEl.style.opacity = ok; gameEl.style.transform = `scale(${1.05 - 0.05 * ok})`;
+  if (ok > 0){ lgw.style.transform += ` scale(${1 + 0.18 * ok})`; lgw.style.opacity = 1 - ok; cardwrap.style.opacity = ck * (1 - ok); glow.style.opacity = +glow.style.opacity * (1 - ok); launch.style.opacity = 1 - clamp((ok - 0.7) / 0.3) ; }
+  else lgw.style.opacity = 1;
+};
+window.__game = (id) => byId(id);
+window.__tileCount = () => rowF.els.length;
+window.__ready = true;
+
+/* ---------- ?faces=1: Cubo's idle faces, the real drawing ---------- */
+if (q.get('faces')){
+  s.remove();
+  const FACES = [
+    ['rest', 'Resting', null],
+    ['blink', 'Blink', EXPRESSIONS.blink.face],
+    ['lookleft', 'Look left', EXPRESSIONS.lookleft.face],
+    ['lookright', 'Look right', EXPRESSIONS.lookright.face],
+    ['wink', 'Wink', { eyes: 'wink', mouth: 'smile' }],
+    ['tongue', 'Tongue out', { eyes: 'dot', mouth: 'tongue' }],
+    ['sleepy', 'Sleepy blink', { eyes: 'sleepy', mouth: 'smile' }],
+    ['yawn', 'Sleepy yawn', { eyes: 'sleepy', mouth: 'o' }]
+  ];
+  const wrap = h('div', 'mfaces mock');
+  for (const [, label, face] of FACES){
+    const f = h('div', 'f'); const pad = h('div', 'pad'); const cv = faceOf({}, 360, { tile: false, bare: true }); cv.redraw && cv.redraw(face || undefined); pad.appendChild(cv); f.append(pad, document.createTextNode(label)); wrap.appendChild(f);
+  }
+  ui.appendChild(wrap);
+}
+</script>
+</body></html>
