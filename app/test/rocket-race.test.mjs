@@ -9,8 +9,10 @@ import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { crew } from '../src/ui/crew.js';
 import rocketRace, {
   SPURTS, FREEZES, BLAST, FINALE, ROUND, MOON, RATE, SOFT_TO, SPURT_SECS, BOOSTS, BOOST_LEAD, WORDS, SAY_MIN, LANDED, FLY_AT, LAND_SECS, VISITS, WOBBLE, GRACE,
-  CALLED_SHARE, ANY, CALLED, POINT_MAX, laneX, milesOf, thrustOf, readMotion, shoulders, nameOf, timeline, gridOf
+  CALLED_SHARE, ANY, CALLED, POINT_MAX, laneX, milesOf, thrustOf, readMotion, shoulders, nameOf, timeline, gridOf,
+  Y_FAST, Y_SLOW, SEP_FRAC, LEAN_FULL, BAND_LANE, BAND_ALONE, LANE_GAP, SIZE_FLY, leanUnit, torsoLean, spread
 } from '../src/games/rocket-race.js';
+import { WORLD, worldClouds, CLOUD_LAYERS, skyColorAt } from '../src/kit2d/rocket.js';
 import { GAMES } from '../src/games/index.js';
 import { HIDDEN } from '../src/ui/menu.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
@@ -50,6 +52,9 @@ function frame(g, moves = []){
     const m = moves[i] || {}, o = sim.off[i], b = base(sim.cx[i], sim.size[i]);
     for (const grp of Object.keys(GROUP)) o[grp] += dir * (m[grp] || 0) * sim.size[i] * DT;
     for (const [grp, ks] of Object.entries(GROUP)) for (const k of ks) b[k].y += o[grp];
+    /* a lean (in shoulder widths, + to the right): the head, shoulders and arms shift over the hips; hips: false takes the hips out of view */
+    if (m.lean) for (const k of [0, 11, 12, 15, 16]) b[k].x += m.lean * sim.size[i];
+    if (m.noHips) for (const k of [23, 24, 25, 26, 27, 28]) b[k].v = 0.1;
     p.lm = b;
   });
   g.step(DT, W, H);
@@ -309,7 +314,9 @@ test('the banner names the one who lands: the profile\'s name when there is one,
   assert.ok(LANDED - FINALE >= SAY_MIN);
 });
 
-test('the rockets are on the pad in the countdown and fly up at the launch; the pack follows the leader and the last stays on screen', () => {
+/* ---- the fixes of 2026-12-02: one tall world, lean to steer, speed sets height.
+   (REWRITTEN: this test used to check the old drawing, where the rockets' height on screen came from their miles and the sky was cross-faded bands.) ---- */
+test('the rockets are on the pad in the countdown and fly up at the launch; every rocket stays on the screen', () => {
   players(4);
   const g = rocketRace.create(4);
   runTo(g, 5, moving(0));
@@ -317,12 +324,172 @@ test('the rockets are on the pad in the countdown and fly up at the launch; the 
   assert.ok(g.pos[0].flame > 0.1 && g.pos[0].flame < 0.4, 'engines idling');
   runTo(g, 9.9, moving(0)); assert.ok(g.pos[0].flame > 0.3, 'building');
   runTo(g, 25, [all(2.4), all(0.6), all(0.1), {}]);
-  assert.ok(g.pos[0].y < 0.4 && g.pos[0].y < g.pos[1].y && g.pos[1].y < g.pos[2].y, 'higher miles, higher up');
-  for (let i = 0; i < 4; i++) assert.ok(g.pos[i].y >= 0.2 && g.pos[i].y <= 0.8, 'every rocket stays on the screen: ' + g.pos[i].y);
+  assert.ok(g.pos[0].y < g.pos[1].y && g.pos[1].y < g.pos[2].y, 'faster, higher up');
+  for (let i = 0; i < 4; i++){ assert.ok(g.pos[i].y >= Y_FAST - 0.02 && g.pos[i].y <= Y_SLOW + 0.02, 'every rocket stays on the screen: ' + g.pos[i].y); assert.ok(g.pos[i].x > 0.05 && g.pos[i].x < 0.95); }
   assert.ok(g.pos[0].flame > 0.8 && g.pos[3].flame < 0.5, 'a bigger push is a bigger fire');
-  /* the sky: it climbs with the leader */
-  runTo(g, FINALE - 0.1, [all(2.4), all(0.6), all(0.1), {}]);
-  assert.ok(g.cam > 0.5 * MOON);
+});
+
+test('the world is one tall sky the camera scrolls up through: the pad leaves the screen after lift-off, and no two scenes are ever drawn at once', () => {
+  players(2);
+  const g = rocketRace.create(2), c = canvas(), seen = [];
+  const look = () => { g.draw(c, W, H); return { ...g.sky, scroll: g.scroll }; };
+  runTo(g, BLAST - 0.5, moving(0));
+  let s = look(); assert.ok(s.pad, 'the pad is on screen before lift-off'); assert.equal(s.scroll, 0);
+  let last = 0;
+  while (g.t < FINALE - 0.05){
+    frame(g, moving(1.8));
+    assert.ok(g.scroll >= last - 1e-12, 'the camera only climbs'); last = g.scroll;
+    if (Math.round(g.t * 30) % 15 === 0){ s = look(); seen.push([g.t, s]); assert.ok(!(s.pad && s.ground), 'never the pad and the moon together'); }
+  }
+  /* the pad is on screen only while the camera is low: gone a few seconds after the launch, and never back */
+  const gone = seen.find(([, x]) => !x.pad);
+  assert.ok(gone && gone[0] < BLAST + 7, 'the pad has gone a few seconds after lift-off: ' + (gone && gone[0]));
+  for (const [t, x] of seen) assert.equal(x.pad, x.scroll < WORLD.pad + 0.02, `pad only while the camera is low (t ${t.toFixed(1)})`);
+  /* the clouds, high sky and stars follow in order as the camera climbs */
+  assert.ok(seen.some(([, x]) => x.clouds > 0) && seen.some(([, x]) => x.stars > 0));
+  const firstStars = seen.find(([, x]) => x.stars > 0)[0], firstClouds = seen.find(([, x]) => x.clouds > 0)[0];
+  assert.ok(firstStars > BLAST + 10 && firstClouds < firstStars - 8, `the clouds come first, then the stars: ${firstClouds} and ${firstStars}`);
+  assert.ok(worldClouds(WORLD.end).every(k => k.a < 0.05), 'no clouds left in deep space');
+  /* the scrolling is the camera's: the clouds are not the same at 13 s and 16 s any more */
+  const a = new Set(); const h = rocketRace.create(2); runTo(h, 13, moving(1.8)); const c13 = JSON.stringify(worldClouds(h.scroll)); const s13 = h.scroll; runTo(h, 16, moving(1.8));
+  assert.notEqual(JSON.stringify(worldClouds(h.scroll)), c13); assert.ok(h.scroll > s13 + 0.3, 'it climbed ' + (h.scroll - s13));
+  /* parallax: a far layer moves slower than a near one for the same climb, and the nearest moves with the pad */
+  const dy = CLOUD_LAYERS.map((ly, n) => { const A = worldClouds(3).filter(k => k.layer === n), B = worldClouds(3.1).filter(k => k.layer === n); const m = A.find(k => B.some(z => z.x === k.x)); return m ? B.find(z => z.x === m.x).y - m.y : NaN; });
+  assert.ok(dy.every(d => d > 0) && dy[0] < dy[1] && dy[1] < dy[2], 'near clouds move faster: ' + dy.join(' < '));
+  assert.ok(Math.abs(dy[2] - 0.1) < 1e-9, 'the nearest layer moves with the pad');
+  /* the sky changes colour gradually (no step anywhere), and darkens with height */
+  let worst = 0, prev = skyColorAt(0);
+  for (let w = 0.01; w <= WORLD.top; w += 0.01){ const col = skyColorAt(w); worst = Math.max(worst, ...col.map((v, k) => Math.abs(v - prev[k]))); prev = col; }
+  assert.ok(worst <= 3, 'colour step per 0.01 screen: ' + worst);
+  const lum = (col) => col[0] * 0.3 + col[1] * 0.59 + col[2] * 0.11;
+  assert.ok(lum(skyColorAt(2)) > lum(skyColorAt(6)) && lum(skyColorAt(6)) > lum(skyColorAt(WORLD.end)), 'darker with height');
+  /* the draw code never fades a whole scene over another: the pad is drawn opaque, the moon's ground only rises from below */
+  const src = readFileSync(fileURLToPath(new URL('../src/kit2d/rocket.js', import.meta.url)), 'utf8'), body = src.slice(src.indexOf('export function rocketWorld'));
+  assert.doesNotMatch(body.slice(body.indexOf('const pad ='), body.indexOf('return { pad')), /globalAlpha/, 'no translucent scenes');
+});
+
+test('the world rushes by when everyone is moving and slows in a freeze; every visitor scrolls with it; the finale reaches the moon whoever played', () => {
+  const at = (v, t) => { players(2); const g = rocketRace.create(2); runTo(g, t, moving(v)); return g; };
+  const fast = at(2.4, BLAST + 25), slow = at(0.3, BLAST + 25);
+  assert.ok(fast.scroll > 2 * slow.scroll, `fast ${fast.scroll.toFixed(2)} against slow ${slow.scroll.toFixed(2)}`);
+  /* the push moves the world (the freeze just stops it): the scroll a second inside a spurt against a second in the freeze */
+  players(2);
+  const g = rocketRace.create(2), mv = moving(2.2);
+  runTo(g, SPURTS[0].t1 - 2, mv); const s0 = g.scroll; runTo(g, SPURTS[0].t1 - 1, mv); const inSpurt = g.scroll - s0;
+  runTo(g, FREEZES[0].t1 - 1, mv); const f0 = g.scroll; runTo(g, FREEZES[0].t1, mv); const inFreeze = g.scroll - f0;
+  assert.ok(inSpurt > 0.1 && inFreeze < 0.15 * inSpurt, `${inSpurt.toFixed(3)} a second in the spurt, ${inFreeze.toFixed(3)} in the freeze`);
+  /* a visitor is anchored to the camera's height when it arrives and sinks with the world after that */
+  const v = VISITS[0]; runTo(g, v.at + 0.5, mv); assert.ok(g.vs0[v.kind] != null && g.vs0[v.kind] <= g.scroll);
+  /* even a group that hardly moved gets the whole sky and the moon in the finale */
+  players(1);
+  const lazy = rocketRace.create(1);
+  while (lazy.t < LANDED + 0.1) frame(lazy, [{}]);
+  assert.ok(Math.abs(lazy.scroll - WORLD.end) < 0.35, 'in deep space: ' + lazy.scroll.toFixed(2));
+  assert.equal(lazy.rise, 1, 'the moon\'s ground is up'); lazy.draw(canvas(), W, H); assert.ok(lazy.sky.ground && !lazy.sky.pad);
+  assert.ok(lazy.pos[0].landed);
+});
+
+test('lean to steer: the rocket moves within a band round its lane as the player leans, tilts into it, and comes back to the lane centre when they stand straight', () => {
+  /* the measure: the torso's lean in the player's own shoulder widths, nothing for a straight body, dead zone and cap */
+  const lmLean = (v, size = 0.15) => { const l = base(0.5, size); for (const k of [0, 11, 12]) l[k].x += v * size; return l; };
+  assert.ok(Math.abs(torsoLean(lmLean(0.4)) - 0.4) < 1e-9 && Math.abs(torsoLean(lmLean(-0.3, 0.08)) + 0.3) < 1e-9, 'the same lean for a small child and a grown-up');
+  assert.equal(torsoLean(base(0.5, 0.15)), 0); const noHips = lmLean(0.3); noHips[23].v = noHips[24].v = 0.1; assert.equal(torsoLean(noHips), null);
+  assert.equal(leanUnit(0.03), 0); assert.equal(leanUnit(LEAN_FULL), 1); assert.equal(leanUnit(3 * LEAN_FULL), 1); assert.equal(leanUnit(-LEAN_FULL), -1); assert.ok(leanUnit(0.25) > 0.3 && leanUnit(0.25) < 0.7);
+  /* three players, the middle one leans right, then left, then straight */
+  players(3);
+  const g = rocketRace.create(3), lane = laneX(1, 3), band = BAND_LANE * LANE_GAP;
+  const mv = (lean) => [{}, { lean }, {}];
+  runTo(g, BLAST + 4, mv(0));
+  assert.ok(Math.abs(g.pos[1].x - lane) < 1e-6 && Math.abs(g.pos[1].tilt) < 0.04, 'straight: the lane centre');
+  let worst = 0;
+  const hold = (lean, secs) => { const end = g.t + secs; while (g.t < end){ frame(g, mv(lean)); worst = Math.max(worst, Math.abs(g.pos[1].x - lane)); } };
+  hold(LEAN_FULL, 3);
+  assert.ok(Math.abs(g.pos[1].x - (lane + band)) < 0.006, 'a full lean right goes the whole band: ' + (g.pos[1].x - lane).toFixed(3) + ' of ' + band.toFixed(3));
+  assert.ok(g.pos[1].tilt > 0.2, 'it tilts into the lean: ' + g.pos[1].tilt.toFixed(2));
+  assert.equal(g.pos[0].x, laneX(0, 3), 'the others stay in their lanes');
+  hold(0, 3);
+  assert.ok(Math.abs(g.pos[1].x - lane) < 0.004 && Math.abs(g.pos[1].tilt) < 0.05, 'standing straight returns it to the lane centre');
+  hold(-LEAN_FULL, 3);
+  assert.ok(Math.abs(g.pos[1].x - (lane - band)) < 0.006 && g.pos[1].tilt < -0.2, 'left too');
+  hold(-LEAN_FULL / 2, 3);
+  assert.ok(Math.abs(g.pos[1].x - (lane + band * leanUnit(-LEAN_FULL / 2))) < 0.006, 'half a lean, about half the way');
+  hold(2, 3);
+  assert.ok(worst <= band + 1e-6, 'never further than the band: ' + worst);
+  /* a lean is smoothed: a one-frame twitch hardly moves it */
+  players(3); const t1 = rocketRace.create(3); runTo(t1, BLAST + 4, mv(0)); frame(t1, mv(LEAN_FULL)); frame(t1, mv(0)); run(t1, 0.5, mv(0));
+  assert.ok(Math.abs(t1.pos[1].x - lane) < 0.01, 'a twitch is not a lean');
+  /* one player has a wider band, and the rocket stays on the screen */
+  players(1);
+  const s = rocketRace.create(1); runTo(s, BLAST + 4, [{ lean: LEAN_FULL }]);
+  assert.ok(Math.abs(s.pos[0].x - (0.5 + BAND_ALONE)) < 0.01 && s.pos[0].x < 0.93 && BAND_ALONE > band, 'wider for one player');
+  /* a body with no hips in view (close to the camera): the shoulders' shift from where they stood still steers, once it moves */
+  players(3);
+  const nh = rocketRace.create(3); runTo(nh, BLAST + 3, [{}, { noHips: true }, {}]); run(nh, 1.5, [{}, { noHips: true, lean: LEAN_FULL }, {}]);
+  assert.ok(nh.pos[1].x > lane + 0.04, 'steers without the hips: ' + (nh.pos[1].x - lane).toFixed(3));
+  /* the mouse (no body points): no lean, the lane */
+  pose.mouse.active = true;
+  players(1); pose.players[0].lm = null; pose.players[0].hands.right = { x: 0.9, y: 0.5, vx: 0, vy: 0, speed: 0 };
+  const ms = rocketRace.create(1); runTo(ms, BLAST + 4, [{}]); assert.ok(Math.abs(ms.pos[0].x - 0.5) < 1e-6);
+});
+
+test('lean never makes rockets cross or touch, or leave the screen, and it changes no miles', () => {
+  /* everyone leaning every way at once, for the whole round */
+  players(4);
+  const g = rocketRace.create(4), sep = SIZE_FLY * H / W * SEP_FRAC;
+  let minGap = 1, mx = [1, 0], my = [1, 0];
+  while (g.t < ROUND - DT){
+    const t = g.t;
+    const mv = [0, 1, 2, 3].map(i => ({ ...all(1.2 + i * 0.3), lean: LEAN_FULL * Math.sign(Math.sin(t * 0.7 + i * 2.1) + (i === 1 ? 1.2 : i === 2 ? -1.2 : 0)) * (i % 2 ? 1.5 : 1) }));
+    frame(g, mv);
+    const xs = [0, 1, 2, 3].map(i => g.pos[i].x);
+    for (let i = 0; i < 3; i++) minGap = Math.min(minGap, xs[i + 1] - xs[i]);
+    for (let i = 0; i < 4; i++){ mx = [Math.min(mx[0], g.pos[i].x), Math.max(mx[1], g.pos[i].x)]; my = [Math.min(my[0], g.pos[i].y), Math.max(my[1], g.pos[i].y)]; }
+  }
+  assert.ok(minGap >= sep - 1e-6, `rockets stay apart: closest ${minGap.toFixed(3)} against ${sep.toFixed(3)}`);
+  assert.ok(mx[0] > 0.04 && mx[1] < 0.96 && my[0] > 0.12 && my[1] < 0.85, `on the screen: x ${mx.map(v => v.toFixed(2))}, y ${my.map(v => v.toFixed(2))}`);
+  /* the push apart keeps the order and the gaps, and is a no-op when nobody is close */
+  assert.deepEqual(spread([0.2, 0.4, 0.6], 0.05), [0.2, 0.4, 0.6]);
+  const sp = spread([0.45, 0.46, 0.47, 0.48], 0.07); assert.ok(sp.every((x, i) => !i || x - sp[i - 1] >= 0.07 - 1e-9) && sp.every(x => x > 0.03 && x < 0.97));
+  /* miles are the movement's, leaning or not (the same movement, the same miles: a lean held from the start adds none) */
+  const play = (lean) => { players(2); const h = rocketRace.create(2); const mv = [{ ...all(1.5), lean }, { ...all(0.8), lean: -lean }]; while (h.t < FINALE - 0.05) frame(h, mv); return h; };
+  const a = play(0), b = play(0.4);
+  assert.deepEqual(b.raw.slice(0, 2), a.raw.slice(0, 2)); assert.deepEqual(b.miles.slice(0, 2), a.miles.slice(0, 2));
+  assert.notEqual(a.pos[0].x, b.pos[0].x, 'but the rockets are in different places');
+});
+
+test('speed sets the height on screen: fast rides high, slow sinks, never off the screen; in a freeze they drift to the middle and hover', () => {
+  players(3);
+  const g = rocketRace.create(3), s = SPURTS[1];
+  runTo(g, s.t0 + 8, [all(3), all(0.9), {}]);
+  const [y0, y1, y2] = [0, 1, 2].map(i => g.pos[i].y);
+  assert.ok(y0 < y1 && y1 < y2, 'fast, slower, still: top to bottom');
+  assert.ok(y0 < Y_FAST + 0.05, 'flat out is up near the top: ' + y0.toFixed(2));
+  assert.ok(y2 > Y_SLOW - 0.05 && y2 <= 0.75, 'standing still sinks it, but not below the bottom quarter: ' + y2.toFixed(2));
+  assert.ok(y2 - y0 > 0.3, 'a big difference between fast and still');
+  /* the height is "right now": the one who was still speeds up and rises, the fast one slows and sinks */
+  runTo(g, s.t0 + 14, [{}, all(0.9), all(3)]);
+  assert.ok(g.pos[2].y < g.pos[0].y - 0.1, 'speed swaps: ' + g.pos[2].y.toFixed(2) + ' against ' + g.pos[0].y.toFixed(2));
+  /* gliding, not jumping: from one frame to the next a rocket never moves more than a sliver of the screen */
+  let jump = 0, prev = g.pos[0].y; const end = g.t + 6;
+  while (g.t < end){ frame(g, [{}, all(0.9), all(3)]); jump = Math.max(jump, Math.abs(g.pos[0].y - prev)); prev = g.pos[0].y; }
+  assert.ok(jump < 0.01, 'smooth: the most it moved in a frame was ' + jump.toFixed(4));
+  /* ten times too fast is no higher than flat out, and the clamp holds for everyone */
+  players(2); const h = rocketRace.create(2); runTo(h, s.t0 + 8, [all(30), all(2.4)]);
+  assert.ok(Math.abs(h.pos[0].y - h.pos[1].y) < 0.03 && h.pos[0].y >= Y_FAST - 0.02);
+  /* a freeze: wherever they were, they drift to the middle (the extremes come in) and hover (the miles do not change) */
+  players(3);
+  const f = rocketRace.create(3), fr = FREEZES[0];
+  runTo(f, fr.t0 - 0.05, [all(3), all(1.4), {}]);
+  const before = [0, 1, 2].map(i => f.pos[i].y);
+  runTo(f, fr.t1 - 0.05, [{}, {}, {}]);
+  const after = [0, 1, 2].map(i => f.pos[i].y);
+  assert.ok(Math.abs(after[0] - 0.5) < Math.abs(before[0] - 0.5) && Math.abs(after[2] - 0.5) < Math.abs(before[2] - 0.5), `drifting to the middle: ${before.map(v => v.toFixed(2))} -> ${after.map(v => v.toFixed(2))}`);
+  assert.ok(after.every(y => y >= Y_FAST - 0.02 && y <= Y_SLOW + 0.02));
+  /* the player who steps out hovers (does not fall off the bottom or climb away) */
+  pose.players[2].present = false; run(f, 3, [{}, {}, {}]); assert.ok(f.pos[2].y > 0.3 && f.pos[2].y < 0.74);
+  /* the score is not the picture: the miles of two players of the same effort are equal though one is drawn higher after a pause */
+  players(2); const k = rocketRace.create(2); runTo(k, s.t0 + 8, [all(1.5), all(1.5)]);
+  assert.equal(k.miles[0], k.miles[1]);
 });
 
 test('everything draws without a mistake: the countdown, the spurts, the freezes (with a wobble), the flight and the landing', () => {
