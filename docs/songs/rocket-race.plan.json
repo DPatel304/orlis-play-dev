@@ -51,39 +51,18 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
-    "energetic",
-    "the same catchy chorus melody every time",
-    "simple repeated chant"
+    "catchy",
+    "ends with one short shouted word",
+    "energetic"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Wave your arms! Wave, wave!",
-    "Wave your arms! Wave, wave!",
-    "Zoom, zoom, zoom, we're going to the moon!",
-    "Zoom, zoom, zoom, we'll be there soon!",
-    "Wave your arms! Wave, wave!",
-    "Wave your arms! Wave, wave!"
-   ]
-  },
-  {
-   "section_name": "Freeze 1",
-   "duration_ms": 4000,
-   "positive_local_styles": [
-    "solo lead vocal only",
-    "the music stops dead on the downbeat",
-    "near silence",
-    "only a soft ticking hi-hat",
-    "one short sung word"
-   ],
-   "negative_local_styles": [
-    "choir",
-    "backing vocals",
-    "drums"
-   ],
-   "lines": [
+    "Wave your arms up in the air,",
+    "Wave them here and wave them there!",
+    "Zoom, zoom, to the moon!",
     "Freeze!"
    ]
   },
@@ -92,40 +71,19 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
+    "catchy",
+    "ends with one short shouted word",
     "more energy",
-    "galloping rhythm",
-    "the same catchy chorus melody every time",
-    "simple repeated chant"
+    "galloping rhythm"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Run, run, run! Run, run!",
-    "Run, run, run! Run, run!",
-    "Zoom, zoom, zoom, we're going to the moon!",
-    "Zoom, zoom, zoom, we'll be there soon!",
-    "Run, run, run! Run, run!",
-    "Run, run, run! Run, run!"
-   ]
-  },
-  {
-   "section_name": "Freeze 2",
-   "duration_ms": 4000,
-   "positive_local_styles": [
-    "solo lead vocal only",
-    "the music stops dead on the downbeat",
-    "near silence",
-    "only a soft ticking hi-hat",
-    "one short sung word"
-   ],
-   "negative_local_styles": [
-    "choir",
-    "backing vocals",
-    "drums"
-   ],
-   "lines": [
+    "Run, run, run on the spot,",
+    "Faster, faster, run a lot!",
+    "Zoom, zoom, to the moon!",
     "Freeze!"
    ]
   },
@@ -134,40 +92,19 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
+    "catchy",
+    "ends with one short shouted word",
     "even more energy",
-    "big punchy hit on every jump",
-    "the same catchy chorus melody every time",
-    "simple repeated chant"
+    "big punchy hit on every jump"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Jump up high! Jump, jump!",
-    "Jump up high! Jump, jump!",
-    "Zoom, zoom, zoom, we're going to the moon!",
-    "Zoom, zoom, zoom, we'll be there soon!",
-    "Jump up high! Jump, jump!",
-    "Jump up high! Jump, jump!"
-   ]
-  },
-  {
-   "section_name": "Freeze 3",
-   "duration_ms": 4000,
-   "positive_local_styles": [
-    "solo lead vocal only",
-    "the music stops dead on the downbeat",
-    "near silence",
-    "only a soft ticking hi-hat",
-    "one short sung word"
-   ],
-   "negative_local_styles": [
-    "choir",
-    "backing vocals",
-    "drums"
-   ],
-   "lines": [
+    "Jump up high and touch a star,",
+    "Jump, jump, see how high you are!",
+    "Zoom, zoom, to the moon!",
     "Freeze!"
    ]
   },
@@ -176,39 +113,20 @@
    "duration_ms": 15000,
    "positive_local_styles": [
     "solo lead vocal only",
+    "catchy",
+    "ends with one short shouted word",
     "the biggest, most exciting part",
-    "building to a peak",
-    "the same catchy chorus melody every time",
-    "simple repeated chant"
+    "building to a peak"
    ],
    "negative_local_styles": [
     "choir",
     "backing vocals"
    ],
    "lines": [
-    "Wiggle it all! Wiggle, wiggle!",
-    "Wiggle it all! Wiggle, wiggle!",
-    "Zoom, zoom, zoom, we're going to the moon!",
-    "Zoom, zoom, zoom, we'll be there soon!",
-    "Wiggle it all! Wiggle, wiggle!",
-    "Wiggle it all! Wiggle, wiggle!"
-   ]
-  },
-  {
-   "section_name": "Last freeze",
-   "duration_ms": 4000,
-   "positive_local_styles": [
-    "solo lead vocal only",
-    "the music stops dead on the downbeat",
-    "a snare drumroll building",
-    "one short sung word"
-   ],
-   "negative_local_styles": [
-    "choir",
-    "backing vocals"
-   ],
-   "lines": [
-    "Freeze..."
+    "Wiggle your body, wiggle your toes,",
+    "Wiggle, wiggle, off it goes!",
+    "Zoom, zoom, to the moon!",
+    "Freeze!"
    ]
   },
   {
@@ -225,9 +143,10 @@
     "backing vocals"
    ],
    "lines": [
-    "Zoom, zoom, zoom, we made it to the moon!",
-    "Hooray! Hooray! We made it to the moon!"
+    "Zoom, zoom, we made it to the moon!",
+    "Hooray, hooray, hooray!"
    ]
   }
- ]
+ ],
+ "note": "Generated as one 74 s song; the four 4 s freezes are added afterwards, cut in right after each sung 'Freeze!' (owner, 2026-12-02)."
 }
