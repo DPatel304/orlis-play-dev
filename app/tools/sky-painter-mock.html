@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Painter look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look stills of the tightened Sky Painter (docs/games/sky-painter.md), for the owner to approve before the game is rebuilt: a mock-up, not the game (no game logic).
+   One of five 1920 x 1080 views, drawn with the game's real covers, layers, pictures and bits (games/sky-covers.js, games/sky-painter.js), the new art in
+   src/kit2d/sky-painter-fx.js, the avatar hand orbs in the player colours, and the shell's real HUD on top (the clock; the team count as the badge):
+     tools/sky-painter-mock.html?view=scrub    0:20  frosty window part worn, two players scrubbing, one spot scrubbed by both hands of one player
+     tools/sky-painter-mock.html?view=tough    0:41  sand cover with a thick tough patch breaking, chunks bursting
+     tools/sky-painter-mock.html?view=guess    0:55  a butterfly half uncovered under foam, the "What is it?" bubble
+     tools/sky-painter-mock.html?view=reveal   1:03  a finished picture comes alive, sparkle, "+1" on the team count
+     tools/sky-painter-mock.html?view=finale   1:24  everything cleared, the gallery of what the team uncovered, confetti
+   The clock is the shell's (it counts what is LEFT of a 90 s round). tools/sky-painter-mock.mjs screenshots all five into docs/sky-painter/mock/.
+   window.__ready is set when the view is drawn. */
+import { alpha, color, installPaperCut, createFx, createFlyUps, Orb, drawOrb, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
+import { COVERS, dice, makeBit, stepBit, drawBit, burst } from '../src/games/sky-covers.js';
+import { background, whale, hotAir, butterfly } from '../src/games/sky-painter.js';
+import { scribble, circles, wornCover, flakes, doubleGlow, toughPatch, chunkBurst, drawChunks, whatIsIt, gallery } from '../src/kit2d/sky-painter-fx.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const view = (new URLSearchParams(location.search).get('view') || 'scrub').toLowerCase();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+
+const ROUND = 90, S = H / 900 * 1.2;
+const cover = (id) => COVERS.find(v => v.id === id);
+/* the shell's HUD over the scene, as the game answers it: no per-player numbers, the team count as the badge, the clock; `card` a move card or null */
+function hud(elapsed, { count = null, bump = 0, words = null, card = null } = {}){
+  drawShellHud(c, W, H, { score: [0, 0, 0, 0], showLives: false, hideScore: true, ...(words ? { words } : {}), ...(count != null ? { badge: { icon: 'star', value: count, bump } } : {}) },
+    { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: ROUND - elapsed, total: ROUND } });
+  if (card) figureCard(c, W, H, card, 1.1, { age: 1.1, left: Infinity });
+}
+/* a hand's glow orb for player i at the end of a path of points (shares): it carries the comet and trail of that scrub */
+function orb(i, pts, phase = 0){
+  const o = new Orb(), tail = pts.slice(-26);
+  tail.forEach(p => o.update(p.x, p.y, 1 / 30));
+  drawOrb(c, W, H, o, PLAYER_COLORS[i], { phase: phase + i * 1.7 });
+}
+const holdAt = (x, y, rise = 0.05) => Array.from({ length: 26 }, (_, k) => ({ x, y: y + rise * Math.max(0, 1 - k / 14) }));
+const bitsDraw = (list) => { for (const b of list) drawBit(c, b, W, H); c.globalAlpha = 1; };
+const dirOf = (pts) => { const a = pts[pts.length - 6], b = pts[pts.length - 1]; return [(b.x - a.x) * 30, (b.y - a.y) * 30]; };
+/* the pictures, as the game draws them (nothing of the picture shows but through the holes in the cover) */
+function picture(pic, x, y, alive = 0, t = 3){
+  if (pic === 'whale') whale(c, x, y, S, false, t);
+  else if (pic === 'balloon') hotAir(c, x, y, S, false);
+  else butterfly(c, x, y, S, t);
+}
+const MID = { whale: [W * 0.52, H * 0.53 + 53 * S], balloon: [W * 0.5, H * 0.52 - 45 * S], butterfly: [W * 0.5, H * 0.52 + 37 * S] };
+function scene(pic, coverId, seed, holes){
+  background(c, W, H, pic);
+  picture(pic, ...MID[pic]);
+  c.drawImage(wornCover(cover(coverId), dice, W, H, seed, holes), 0, 0);
+}
+const hole = (pts, r, depth = 2) => ({ pts, r, depth });
+
+if (view === 'scrub'){
+  /* P0 (blue) scrubs the frost with BOTH hands on one spot; P1 (green) scrubs a wide area at the right */
+  const A = circles(0.40, 0.50, 0.035, 0.06, 3, 0), B = circles(0.404, 0.505, 0.035, 0.06, 3, 2.6);
+  const G = scribble(0.57, 0.42, 0.68, 0.62, 7, 3), G2 = scribble(0.58, 0.46, 0.68, 0.66, 4, 8);
+  const holes = [hole(scribble(0.30, 0.42, 0.46, 0.64, 8, 5), 115, 2), hole(circles(0.40, 0.50, 0.05, 0.08, 3, 1), 130, 2), hole(G, 95, 2), hole(G2, 80, 1),
+    hole(scribble(0.46, 0.38, 0.55, 0.5, 4, 9), 70, 0)];
+  scene('whale', 'frost', 11, holes);
+  const fr = cover('frost'), [gx, gy] = dirOf(G), bits = [];
+  bits.push(...flakes(makeBit, stepBit, fr, 0, 0.60 + 0, 0.5, 0, 1));
+  bits.push(...flakes(makeBit, stepBit, fr, 0, 0.40, 0.50, 36, 21, { big: 2, dx: 0.4, dy: -0.2 }));
+  bits.push(...flakes(makeBit, stepBit, fr, 0, G[G.length - 1].x, G[G.length - 1].y, 16, 22, { dx: gx, dy: gy }));
+  bits.push(...flakes(makeBit, stepBit, fr, 0, G2[G2.length - 1].x, G2[G2.length - 1].y, 14, 23, { dx: -0.6, dy: 0.2 }));
+  doubleGlow(c, W * 0.402, H * 0.5, H * 0.12, 0.4);
+  bitsDraw(bits);
+  orb(0, A); orb(0, B, 0.5); orb(1, G); orb(1, G2, 0.5);
+  hud(20, { count: 1, words: { icon: 'snowflake', text: 'Wipe away the frost!', t: 3 }, card: 'wave' });
+} else if (view === 'tough'){
+  /* sand: a big tough patch cracking into pieces under P0's two hands; chunks burst away; others still whole */
+  const bx = W * 0.42, by = H * 0.43, br = 190;
+  const A = scribble(0.37, 0.38, 0.46, 0.46, 4, 2), B = scribble(0.38, 0.40, 0.43, 0.50, 4, 6);
+  const P2a = scribble(0.15, 0.50, 0.28, 0.68, 5, 4), P2b = scribble(0.16, 0.48, 0.30, 0.64, 4, 14), P3 = scribble(0.58, 0.50, 0.70, 0.62, 5, 9);
+  scene('balloon', 'sand', 7, [hole(circles(0.42, 0.44, 0.07, 0.1, 3, 1), 175, 2), hole(P2a, 85, 1), hole(P2b, 75, 0), hole(scribble(0.30, 0.34, 0.5, 0.56, 6, 17), 90, 1), hole(P3, 70, 0)]);
+  toughPatch(c, bx, by, br, 'sand', { seed: 4, broken: 0.85 });
+  toughPatch(c, W * 0.65, H * 0.56, 140, 'sand', { seed: 9 });
+  toughPatch(c, W * 0.52, H * 0.78, 125, 'sand', { seed: 15 });
+  drawChunks(c, chunkBurst(bx, by, br, 'sand', 3, 12), 'sand');
+  const sn = cover('sand'), bits = [];
+  bits.push(...flakes(makeBit, stepBit, sn, 1, 0.42, 0.44, 30, 31, { big: 1.5, dx: 0.3, dy: -0.5 }));
+  bits.push(...flakes(makeBit, stepBit, sn, 0, P2a[P2a.length - 1].x, P2a[P2a.length - 1].y, 14, 32, { dx: -0.4, dy: 0.2 }));
+  bits.push(...flakes(makeBit, stepBit, sn, 0, P3[P3.length - 1].x, P3[P3.length - 1].y, 14, 33, { dx: 0.5, dy: 0.1 }));
+  doubleGlow(c, bx, by + 20, 120, 0.9);
+  bitsDraw(bits);
+  orb(0, A); orb(0, B, 0.5); orb(2, P2a); orb(2, P2b, 0.5); orb(3, P3);
+  hud(41, { count: 2, words: { icon: 'shell', text: 'Sweep away the sand!', t: 3 } });
+} else if (view === 'guess'){
+  /* foam over a butterfly, about half uncovered: its left side shows (a purple wing, a pink one), the right is still under bubbles */
+  const A = scribble(0.30, 0.34, 0.47, 0.62, 6, 5), B = scribble(0.33, 0.38, 0.50, 0.58, 5, 12), C = scribble(0.50, 0.36, 0.60, 0.62, 4, 3);
+  const D = scribble(0.64, 0.58, 0.76, 0.72, 4, 8);
+  scene('butterfly', 'foam', 5, [hole(A, 95, 2), hole(B, 85, 2), hole(scribble(0.42, 0.30, 0.54, 0.7, 5, 21), 80, 1), hole(C, 70, 0), hole(D, 70, 0)]);
+  const fm = cover('foam'), bits = [];
+  for (const [P, s] of [[A, 41], [B, 42], [C, 43], [D, 44]]) bits.push(...flakes(makeBit, stepBit, fm, 0, P[P.length - 1].x, P[P.length - 1].y, 7, s, { dx: -0.3, dy: -0.4 }));
+  bitsDraw(bits);
+  whatIsIt(c, W * 0.2, H * 0.3, W * 0.3, H * 0.19, W * 0.355, H * 0.5, { pop: 1, t: 0.4 });
+  orb(0, A); orb(0, B, 0.5); orb(1, C); orb(2, D);
+  hud(55, { count: 2, words: { icon: 'bubbles', text: 'Scrub off the bubbles!', t: 3 } });
+} else if (view === 'reveal'){
+  /* the balloon is done: the cover has melted away and it drifts up; a burst of sparkle and "+1" flying to the count */
+  background(c, W, H, 'balloon');
+  const alive = 1.7, bx = W * 0.5 + alive * W * 0.04, by = H * 0.19 + 230 * S;
+  const gl = c.createRadialGradient(bx, by, 10, bx, by, H * 0.62); gl.addColorStop(0, alpha('sky.sunGlow', 0.75)); gl.addColorStop(1, alpha('sky.sunGlow', 0));
+  c.fillStyle = gl; c.fillRect(0, 0, W, H);
+  picture('balloon', bx, by);
+  const bits = burst(cover('clouds'), 46, (() => { let a = 5; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })());
+  for (const b of bits){ const t = 0.2 + (b.tw % 1) * 0.5; for (let s = 0; s < t * 30; s++) stepBit(b, 1 / 30); b.x = 0.15 + ((b.tw * 0.37) % 0.7); b.y = 0.15 + ((b.tw * 0.53 + b.x) % 0.6); }
+  bitsDraw(bits);
+  const fx = createFx({ scale: H / 1080, seed: 6 });
+  fx.sparkle(bx - 60, by - 40, 'touch.sunflower', 14); fx.sparkle(bx + 130, by + 10, 'earth.snow', 12); fx.sparkle(bx - 190, by + 60, 'touch.bubblegum', 10);
+  for (let k = 0; k < 8; k++) fx.step(1 / 30);
+  fx.draw(c);
+  const fly = createFlyUps({ scale: 3.2 }); fly.spawn(W * 0.55, H * 0.45, W * 0.86, H * 0.8, { text: '+1', colorName: 'ui.gold', dur: 1 });
+  for (let k = 0; k < 14; k++) fly.step(1 / 30);
+  fly.draw(c);
+  orb(0, holdAt(0.22, 0.42, 0.09)); orb(0, holdAt(0.3, 0.46, 0.09), 0.5); orb(1, holdAt(0.74, 0.5, 0.08)); orb(2, holdAt(0.8, 0.38, 0.08), 0.5);
+  hud(63, { count: 3, bump: 0.6, words: { icon: 'sailboat', text: 'Look - a hot-air balloon!', t: 3 } });
+} else {
+  /* the finale: the sky is clear; the team's pictures hang in a row */
+  background(c, W, H, 'whale');
+  const mini = (draw) => (g, x, y, w, h) => {
+    const k = h / H * 1.0, ox = x + w / 2 - W * k / 2;
+    g.save(); g.translate(ox, y); g.scale(k, k);
+    background(g, W, H, draw.pic);
+    draw.paint(g); g.restore();
+  };
+  const items = [
+    { pic: 'whale', paint: (g) => { g.save(); const q = c; whaleAt(g); g.restore(); } },
+    { pic: 'balloon', paint: (g) => hotAir(g, W * 0.5, H * 0.5 - 45 * 1.7, 1.7, false) },
+    { pic: 'butterfly', paint: (g) => butterfly(g, W * 0.5, H * 0.5 + 37 * 1.9, 1.9, 0.2) },
+    { pic: 'whale', paint: (g) => whaleAt(g) },
+    { pic: 'balloon', paint: (g) => hotAir(g, W * 0.5, H * 0.5 - 45 * 1.7, 1.7, false) }
+  ];
+  function whaleAt(g){ whale(g, W * 0.55, H * 0.5 + 53 * 1.5, 1.5, false, 1); }
+  gallery(c, W / 2, H * 0.52, W * 0.93, items.map(it => ({ paint: mini(it) })), { t: 0.6 });
+  const fx = createFx({ scale: H / 1080, seed: 8 });
+  fx.confetti(W * 0.25, H * 0.16, 80, 1.8); fx.confetti(W * 0.5, H * 0.1, 80, 1.8); fx.confetti(W * 0.76, H * 0.16, 80, 1.8);
+  for (let k = 0; k < 12; k++) fx.step(1 / 30);
+  fx.draw(c);
+  orb(0, holdAt(0.2, 0.84, 0.08)); orb(0, holdAt(0.27, 0.8, 0.08), 0.5); orb(1, holdAt(0.55, 0.86, 0.07)); orb(2, holdAt(0.8, 0.82, 0.08));
+  hud(84, { count: 5, words: { icon: 'star', text: 'Look what we uncovered!', t: 3 } });
+}
+window.__ready = true;
+</script>
+</body></html>
