@@ -643,17 +643,11 @@ class PopParty {
   _drawBouquets(c, W, H){
     /* Each child stands in the meadow as their avatar, holding the strings
        - so the bunch isn't floating on its own. */
+    /* The strings and balloons first, then the child over them, then the knot in their hand on top - so the strings run up behind
+       the child to the knot instead of across their face. The whole child is lifted with the bunch, swaying a little. */
+    const swayOf = (g) => g.lift ? Math.sin(this.out.t * 1.7 + g.who * 1.3) * 0.006 * Math.min(1, g.lift * 6) : 0;
     for (const g of this.out.groups){
-      /* The whole child is lifted with the bunch (the hand is at the knot, the body hangs below it), swaying a little. */
-      const h = H * FIG.h, sway = g.lift ? Math.sin(this.out.t * 1.7 + g.who * 1.3) * 0.006 * Math.min(1, g.lift * 6) : 0;
-      const x = (g.ax + sway) * W, base = (g.bodyBase ?? FIG.base) * H;
-      c.save(); c.globalAlpha = 1; c.fillStyle = color('shade.ink');
-      try { body(c, x, base, h, crew.lookOf(g.who), this.out.t + g.who, 'stand'); } catch (e){ /* never break the ending over a drawing */ }
-      c.restore();
-    }
-    for (const g of this.out.groups){
-      const sway = g.lift ? Math.sin(this.out.t * 1.7 + g.who * 1.3) * 0.006 * Math.min(1, g.lift * 6) : 0;
-      const ax = (g.ax + sway) * W, ay = (g.ay - g.lift) * H;
+      const ax = (g.ax + swayOf(g)) * W, ay = (g.ay - g.lift) * H;
       c.strokeStyle = alpha('shade.shadow', 0.5); c.lineWidth = Math.max(1, H * 0.0016);
       c.beginPath();
       for (const b of g.items){
@@ -662,9 +656,15 @@ class PopParty {
       }
       c.stroke();
       for (const b of g.items) this._balloon(c, b, W, H);
-      /* The knot the strings are gathered into, in the player's colour. */
+    }
+    for (const g of this.out.groups){
+      const h = H * FIG.h, x = (g.ax + swayOf(g)) * W, base = (g.bodyBase ?? FIG.base) * H;
+      c.save(); c.globalAlpha = 1; c.fillStyle = color('shade.ink');
+      try { body(c, x, base, h, crew.lookOf(g.who), this.out.t + g.who, 'stand'); } catch (e){ /* never break the ending over a drawing */ }
+      c.restore();
+      /* The knot the strings are gathered into, in the player's colour, in their hand. */
       c.fillStyle = PLAYER_COLORS[g.who];
-      c.beginPath(); c.arc(ax, ay, Math.max(5, H * 0.012), 0, 6.2832); c.fill();
+      c.beginPath(); c.arc((g.ax + swayOf(g)) * W, (g.ay - g.lift) * H, Math.max(5, H * 0.012), 0, 6.2832); c.fill();
     }
   }
 
