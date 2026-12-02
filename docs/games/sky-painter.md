@@ -1,0 +1,21 @@
+# Game Brief: Sky Painter (the calm one, tightened)
+
+Status: brief (2026-12-02), mock-up and music samples for the owner first; nothing rebuilt yet. Today's game: `app/src/games/sky-painter.js` (180 s, no score).
+
+1. **Name and pitch.** Sky Painter. The sky is covered over; scrub it away with both hands to uncover the hidden picture, and it comes alive. As many pictures as your team can uncover.
+2. **Game type.** Uncover (cooperative). **Kit:** 2D (0076).
+3. **Players.** 1-4 on camera, one team. Every hand is a brush.
+4. **Moves (owner, 2026-12-02).** Scrub with your hands, any way: big strokes, circles, even jiggling all count (forgiving).
+   - **Two hands are stronger:** a spot scrubbed by both hands at once wears about three times faster than one hand alone. One hand still works.
+   - **Tough patches:** each picture has a few thicker patches (a lump of ice, a heap of sand, a glob of foam) that give way much faster to two hands; they crack and fall away in a burst when they break.
+5. **Setting and colours.** As today: the covers (clouds, frosty window, deep snow, car-wash foam, beach sand), a different one each picture. Scenery lighter than player colours (0069); things use the object colours (0078).
+6. **Timeline (90 s, a short round, 0079).** No fixed schedule of pictures: a new picture comes in as soon as the last is uncovered.
+   - The work per picture scales with the number of players, so one child alone and a family of four both uncover about 3-4 pictures playing normally; a fast, hard-working team can reach 5 or more.
+   - **"What is it?"** When a picture is about half uncovered, a big "What is it?" bubble pops up for a few seconds while everyone keeps scrubbing (nothing pauses; owner): kids shout their guesses.
+   - **Reveal:** each finished picture comes alive with its own little animation and sound (the whale splashes off, the balloon drifts up), then the next cover rolls in.
+   - **Finale (last ~8 s):** everything clears in one sweep; a half-finished picture is revealed as a gift (it does not count); a gallery of every picture the team uncovered.
+7. **Rests.** None (short round). The game is calm by nature.
+8. **Scoring.** One team number: pictures uncovered (owner). No per-player numbers. Nothing ever takes away.
+9. **Sounds and music.** Satisfying scrubbing: bits fly off under each hand (frost flakes, foam bubbles, sand grains, cloud puffs), a scrubbing sound that brightens the faster you go, a crunch-and-sparkle as each layer gives way, a pop when a tough patch clears. **Music (owner):** cozy-game instrumental with ukulele, no lyrics; it does not need to follow the gameplay. Its own sound (0084).
+10. **Assets.** The pictures and covers of `sky-covers.js`; new: tough patches per cover, the "What is it?" bubble, the gallery.
+11. **Risks.** Pictures too slow for one child or too fast for four: tune with the playtest rig. Two-hand scrubbing must not need the hands to touch (camera noise); "both hands near the same spot" is enough.
