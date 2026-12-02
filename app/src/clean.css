@@ -42,15 +42,23 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 /* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
 .btn.hot{ --c:var(--who,var(--blue)); }
 
-/* ---------- loading: the two squares hop, and the game's name card ---------- */
-.loadhop{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:calc(var(--u)*7); background:var(--paper); z-index:2; }
-svg.hop{ width:calc(var(--u)*34); height:calc(var(--u)*34); overflow:visible; }
-.hop .v{ transform-box:fill-box; transform-origin:center; animation:hopv 1.5s var(--ease) infinite; }
-.hop .b{ transform-box:fill-box; transform-origin:50% 100%; animation:hopb 1.5s var(--ease) infinite; }
-@keyframes hopv{ 0%{ transform:translate(-34%,-10%) rotate(-12deg); } 35%{ transform:translate(-12%,-50%) rotate(2deg); } 58%,100%{ transform:translate(0,0) rotate(10deg); } }
-@keyframes hopb{ 0%,52%{ transform:scale(1,1); } 62%{ transform:scale(1.06,.92); } 80%,100%{ transform:scale(1,1); } }
+/* ---------- loading: the game's name card (the launch sequence, ui/launch.js, puts it under the logo) ---------- */
 .loadcard{ display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*2) calc(var(--u)*5) calc(var(--u)*2) calc(var(--u)*2); background:var(--surface); border-radius:calc(var(--u)*3); box-shadow:var(--soft); max-width:88vw; }
 .loadcard .lcv{ flex:none; width:calc(var(--u)*26); aspect-ratio:16/10; border-radius:calc(var(--u)*2); background:var(--line) center/cover no-repeat; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(29,27,46,.25); }
 .loadcard b{ display:block; font:700 calc(var(--u)*7.6)/1 var(--ui); color:var(--ink); }
 .loadcard span{ display:block; margin-top:calc(var(--u)*.8); font:400 calc(var(--u)*4)/1.2 var(--ui); color:var(--ink-soft); }
-@media (prefers-reduced-motion: reduce){ .hop .v,.hop .b{ animation:none; } }
+/* the launch sequence (ui/launch.js, the owner-approved mock docs/home/mock/): dark ground, the two cubes hop into the logo on the sting's strike, then the game's card under it */
+.lscene{ position:absolute; inset:0; transition:transform .8s var(--ease); }
+.launchveil.away .lscene{ transform:scale(1.1); }
+.lscene .lglow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
+  background:radial-gradient(closest-side, rgba(139,92,246,.75), rgba(61,169,255,.42) 45%, rgba(61,169,255,0) 100%); opacity:0; }
+.lscene .lring{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*30); height:calc(var(--u)*30); margin:calc(var(--u)*-15) 0 0 calc(var(--u)*-15); border-radius:50%; border:calc(var(--u)*.8) solid #fff; opacity:0; }
+.lscene .llogo{ position:absolute; left:0; right:0; top:calc(var(--u)*37); height:0; display:flex; justify-content:center; align-items:center; }
+.lscene .llogo .lg{ font-size:calc(var(--u)*13); }
+.lscene .llogo .lm{ overflow:visible; }
+.lscene .llogo b{ opacity:0; display:inline-block; white-space:nowrap; }
+.lscene .lcardwrap{ position:absolute; left:0; right:0; top:calc(var(--u)*58); display:flex; justify-content:center; opacity:0; }
+.lscene .loadcard{ background:var(--surface); }
+.lscene .lspark{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); margin:calc(var(--u)*-1.1) 0 0 calc(var(--u)*-1.1); border-radius:30%; opacity:0; }
+@media (prefers-reduced-motion: reduce){ .launchveil.away .lscene{ transform:none; } }
+

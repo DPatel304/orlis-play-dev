@@ -370,7 +370,7 @@ test('the countdown cue is asked of the song player once, at COUNT_AT; silent an
 test('the shipped cues: Cubo alone and Cubo with the kids, small Opus .ogg files, one constant says which plays (the owner picked Cubo with the kids), no fetch', () => {
   assert.equal(COUNTDOWN_CHOICE, 'cubo-and-kids', 'the owner chose Cubo with the kids shouting along (2026-12-02)');
   assert.equal(COUNTDOWN_CUE, 'leaf-pile-countdown-kids');
-  assert.deepEqual(Object.keys(CUES).sort(), ['leaf-pile-countdown', 'leaf-pile-countdown-kids']);
+  assert.deepEqual(Object.keys(CUES).sort(), ['leaf-pile-countdown', 'leaf-pile-countdown-kids', 'orlis-launch-sting'], 'the two countdowns, and the Orlis launch sting that Home plays (ui/launch.js)');
   assert.deepEqual(cuesFor('leaf-pile'), [COUNTDOWN_CUE]); assert.deepEqual(cuesFor('pop-party'), []);
   for (const f of ['leaf-pile-countdown.ogg', 'leaf-pile-countdown-kids.ogg']){
     const p = here('../src/audio/cues/' + f); assert.ok(existsSync(p), f + ' exists');

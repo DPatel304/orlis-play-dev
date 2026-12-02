@@ -11,8 +11,13 @@ export const COUNTDOWN_CHOICE = 'cubo-and-kids';        /* 'cubo' (Cubo alone) o
 
 export const CUES = {
   'leaf-pile-countdown': { src: new URL('./cues/leaf-pile-countdown.ogg', import.meta.url).href, secs: 5.5 },
-  'leaf-pile-countdown-kids': { src: new URL('./cues/leaf-pile-countdown-kids.ogg', import.meta.url).href, secs: 5.5 }
+  'leaf-pile-countdown-kids': { src: new URL('./cues/leaf-pile-countdown-kids.ogg', import.meta.url).href, secs: 5.5 },
+  /* the Orlis launch sting (docs/songs/audio/orlis/launch-sting.mp3): ONE bright strike at STING_STRIKE seconds that rings for about three. Played by ui/launch.js when a game is picked,
+     through songPlayer.shot() - the same path, volume and mute as the other cues, but not tied to a round */
+  'orlis-launch-sting': { src: new URL('./cues/orlis-launch-sting.ogg', import.meta.url).href, secs: 4.03 }
 };
+/* where the strike falls in the launch sting (seconds from its start, measured from the file): the logo lands on it */
+export const STING_STRIKE = 0.06;
 export const COUNTDOWN_CUE = COUNTDOWN_CHOICE === 'cubo-and-kids' ? 'leaf-pile-countdown-kids' : 'leaf-pile-countdown';
 /* where each word begins in the recording (seconds from its start; the same in both, to a hundredth: measured from the files): THREE, TWO, ONE, JUMP */
 export const COUNTDOWN_WORDS = [0.03, 1.06, 2.08, 3.07];

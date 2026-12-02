@@ -95,7 +95,14 @@ function drawHead(x, a, S, back, t){
     if (mouth === 'gasp'){ x.beginPath(); x.ellipse(mx, my + S * 0.015, S * 0.036, S * 0.056, 0, 0, 7); x.fill(); }
     if (mouth === 'o'){ x.beginPath(); x.ellipse(mx, my, S * 0.02, S * 0.028, 0, 0, 7); x.fill(); }
     if (mouth === 'cat'){ x.beginPath(); x.arc(mx - S * 0.022, my - S * 0.01, S * 0.022, 0, Math.PI); x.arc(mx + S * 0.022, my - S * 0.01, S * 0.022, 0, Math.PI); x.stroke(); }
-    if (mouth === 'tongue'){ x.beginPath(); x.arc(mx, my - S * 0.025, S * 0.052, Math.PI * 0.2, Math.PI * 0.8); x.stroke(); x.fillStyle = color('touch.bubblegum', 'light'); x.beginPath(); x.ellipse(mx + S * 0.008, my + S * 0.02, S * 0.016, S * 0.02, 0, 0, 7); x.fill(); }
+    /* the tongue: clearly out (owner, 2026-12-02: it was tiny) - a big rounded tongue hanging from the smile, with its centre crease, the ink edge round it */
+    if (mouth === 'tongue'){
+      x.fillStyle = color('touch.bubblegum', 'light'); x.lineWidth = S * 0.011;
+      x.beginPath(); x.moveTo(mx - S * 0.042 + S * 0.008, my + S * 0.012); x.lineTo(mx - S * 0.042 + S * 0.008, my + S * 0.05); x.quadraticCurveTo(mx + S * 0.008, my + S * 0.108, mx + S * 0.042 + S * 0.008, my + S * 0.05); x.lineTo(mx + S * 0.042 + S * 0.008, my + S * 0.012); x.closePath(); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(mx + S * 0.008, my + S * 0.03); x.lineTo(mx + S * 0.008, my + S * 0.066); x.stroke();
+      x.fillStyle = ink; x.lineWidth = S * 0.014;
+      x.beginPath(); x.arc(mx, my - S * 0.025, S * 0.052, Math.PI * 0.2, Math.PI * 0.8); x.stroke();
+    }
     if (a.extra === 'cheeks' || a.extra === 'freckles'){
       x.fillStyle = a.extra === 'cheeks' ? alpha('touch.bubblegum', 0.45) : a.shade;
       [-1, 1].forEach((s) => {

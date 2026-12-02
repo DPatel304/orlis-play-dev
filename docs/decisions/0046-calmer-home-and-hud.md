@@ -1,5 +1,5 @@
 # 0046: A calmer home and HUD: the picture on the right, no hero title, the clock top right
-Status: Accepted (2026-11-23)
+Status: Accepted (2026-11-23); the hero picture, hero title and one-row-at-a-time parts replaced by 0086
 Date: 2026-11-23
 
 ## Context

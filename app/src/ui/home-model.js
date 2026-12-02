@@ -18,6 +18,8 @@
 export const TITLES = { waiting: 'Waiting for your OK', featured: 'Featured', games: 'My library', made: 'Made by us', testing: 'Testing', updates: 'Updates' };
 export const FEATURED_MAX = 3;
 export const SLOT_COUNT = 3;
+/* the least games in Featured before its Discover tile: empty slots are filled from the family's own games up to this many (0058, then the owner's 2026-12-02 look) */
+export const FEATURED_MIN = 5;
 /* how many rows keep the big hero (Play's two; Discover keeps it for its first row only) */
 export const PLAY_BIG = 2;
 
@@ -26,8 +28,9 @@ export const PLAY_BIG = 2;
      slots  the server's three slots, in order: [{ id, name, builtIn, rotating, ...store entry }]  (week.featuredSlots())
      have   (id) -> the game object if it is on this PC (built in or downloaded), else null
      stand  (slot) -> a stand-in game for a slot's game that is not on this PC (it knows its Discover entry), else null (nothing to get: skipped)
+   fill   the family's own games (game objects, library order), used to fill the row up to `min` (FEATURED_MIN) games: never one already in the row.
    The Play again tile goes first, unless nothing was played, the game is not on this PC any more, or it is in a slot (no game twice). */
-export function featuredItems({ last = null, slots = [], have = () => null, stand = () => null } = {}){
+export function featuredItems({ last = null, slots = [], have = () => null, stand = () => null, fill = [], min = FEATURED_MIN } = {}){
   const out = [];
   const list = slots.slice(0, SLOT_COUNT);
   const again = last && !list.some(s => s && s.id === last) ? have(last) : null;
@@ -38,6 +41,13 @@ export function featuredItems({ last = null, slots = [], have = () => null, stan
     if (g) out.push({ kind: 'game', g, slot: i + 1, rotating: !!s.rotating });
     else { const st = stand(s); if (st) out.push({ kind: 'get', g: st, slot: i + 1, rotating: !!s.rotating }); }
   });
+  /* never thin (owner, 2026-12-02): slots left empty are filled with the family's own games, in library order, none twice, up to `min` games in the row */
+  const shown = new Set(out.map(it => it.g && it.g.id));
+  for (const g of fill){
+    if (out.length >= min) break;
+    if (!g || shown.has(g.id)) continue;
+    shown.add(g.id); out.push({ kind: 'game', g, filler: true });
+  }
   return out;
 }
 

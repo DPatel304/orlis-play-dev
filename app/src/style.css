@@ -1077,7 +1077,7 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 @keyframes pagein{ from{ opacity:0; } to{ opacity:1; } }
 
 /* going into a game: the loading screen fades in at once (its look is in clean.css), stays while the game is made ready, then fades away */
-.launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper); overflow:hidden; animation:fadein var(--t-base) ease both; }
+.launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--ink); overflow:hidden; animation:fadein var(--t-base) ease; }
 .launchveil.away{ animation:none; opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }
 canvas.cubo{ display:block; }
 .gbcubo{ position:absolute; right:7vw; top:6vh; width:36vh; height:36vh; pointer-events:none; z-index:1; }

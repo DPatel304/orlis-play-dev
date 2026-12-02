@@ -1,5 +1,5 @@
 # 0047: Home without a Play button; players drawn as figures; the description on the left
-Status: Accepted (2026-11-23)
+Status: Accepted (2026-11-23); where the description sits (never over the picture) replaced by 0086
 Date: 2026-11-23
 
 ## Context

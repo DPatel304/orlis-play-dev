@@ -1,7 +1,9 @@
 /* Home (Play) and Discover, one page builder (decisions 0045 to 0049, 0055; the approved mockup is docs/screens-mockup.html).
 
-   The focused game's painted world fills the screen, with its one line and how many play (figures; the tile names the game). Under it,
-   Play's two rows: "Featured" (0058: the game last played, tagged Play again, the owner's three slots, then the Discover tile) and "My library" (peeking in under Featured at rest). The Play and Create tabs
+   The top half is never empty (owner, 2026-12-02, the approved mock-up docs/home/mock/): the focused game's big painted art (its cover art without the painted title)
+   drifts slowly (a pan and zoom) and cross-fades as the highlight moves, with the game's big name, its balanced two-line blurb and how many play. The art is baked
+   once per game (worldOf), and the slow drift is a CSS animation of an already drawn picture, in steps no finer than the 30 frames a second Home draws at. Under it,
+   Play's two rows, both whole on screen: "Featured" (0058: the game last played, tagged Play again, the owner's three slots, then the Discover tile) and "My library" (under it, whole). The Play and Create tabs
    sit beside the logo (for everyone, children too: 0057); up from the first row reaches them, left and right move between them, OK picks, down goes back.
    The Discover page is the same page with a row per category (rows, tiles and hero are the very same) and a Home button instead of the
    tabs. Moving to a row below the big ones (down) shrinks the hero to a banner. The profile face, top right, opens Profile, Settings and
@@ -25,8 +27,9 @@ import { appMode } from './mode.js';
 import { library } from './library.js';
 import { toast } from './toast.js';
 import { splashWanted, showChallenges, challengePill } from './challenges.js';
-import { launch } from './launch.js';
-import { shotOf, coverOf, shotImage, makeShots } from './shots.js';
+import { launch, STING } from './launch.js';
+import { songPlayer } from '../audio/songs.js';
+import { shotOf, artOf, coverOf, shotImage, makeShots } from './shots.js';
 import { makeCover, generatedArt, hasArt } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
@@ -43,7 +46,7 @@ import { madeGame, madeCover, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
-const WORLD = { w: 1280, h: 720 };
+const WORLD = { w: 1600, h: 752 };     /* the hero's art: as wide as the hero (full width, 78 units of the 100 high) */
 
 /* The pick made this session ({ id, row }): coming back (from a game, or another page) it's still the one (in the row it was picked in). */
 let sessionPick = null;
@@ -95,7 +98,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     last: remembered(),
     slots: week.featuredSlots(),
     have: (id) => pool.find(g => g.id === id) || null,
-    stand: (s) => s.builtIn || !s.version ? null : standIn(s)
+    stand: (s) => s.builtIn || !s.version ? null : standIn(s),
+    fill: pool.filter(g => !g.made)        /* (Featured is never thin: slots left empty are filled with the family's own games) */
   });
   /* the tabs (Play, Create): grown-ups in the Player app only */
   const tabIds = discovering ? [] : tabsFor({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs() });
@@ -123,7 +127,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* ---------- the page ---------- */
   const bgwrap = h('div', 'hbgwrap');
   const layers = [h('div', 'hbg'), h('div', 'hbg')];
-  bgwrap.append(...layers, h('div', 'hscrim'));
+  const art = h('div', 'hbgart'); art.append(...layers);
+  bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
   const tabEls = [];
@@ -140,7 +145,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const faceCv = faceOf(who || {}, 160, { tile: false, bare: true });   /* a floating head, no tile and no cream edge, only the black outline (owner) */
   me.querySelector('.hface').appendChild(faceCv);
   /* Cubo's head makes a small face now and then while nobody touches anything (it redraws only while one plays) */
-  const idleFace = startIdleFace({ redraw: (f) => faceCv.redraw && faceCv.redraw(f), reduced: reduced() });
+  const idleFace = startIdleFace({ redraw: (f) => faceCv.redraw && faceCv.redraw(f), reduced: reduced(), enabled: !!faceCv.redraw });
   const DEV_HOOK = typeof window !== 'undefined' && !!(import.meta.env && import.meta.env.DEV);
   if (DEV_HOOK) window.__cuboFace = (name) => name === 'rest' ? faceCv.redraw() : idleFace.play(name);   /* dev only: force an expression */
   me.setAttribute('aria-label', who ? `${who.name}: profile, settings` : 'Menu');
@@ -154,11 +159,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (!discovering) top.appendChild(sys);
 
   const info = h('div', 'hinfo');
-  const blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
-  info.append(blurb, how, meta);
+  const acc = h('div', 'hacc'), head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
+  info.append(acc, head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
-  s.append(bgwrap, box);
+  s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -175,7 +180,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
 
   /* ---------- tiles ---------- */
   const tiles = [];                                   /* tiles[row][col] = { el, item, pic } */
-  const gamePic = (g) => g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : shotOf(g);
+  /* the tile's picture is the art without its painted title: the tile carries its own readable name (HTML, over a soft shade) */
+  const gamePic = (g) => g.made ? madeCover(g.made.creation, 960, 600) : (artOf(g) || null);
   const paintTile = (t) => {
     const url = t.item.g && gamePic(t.item.g);
     if (url){ t.el.style.backgroundImage = `url(${url})`; t.el.classList.add('covered'); }
@@ -191,6 +197,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const ic = iconOf(item.g);
       el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
       el.querySelector('.hname').textContent = item.g.name;
+      if (item.g.name.length > 15) el.classList.add('hlong');      /* (long names a touch smaller, so they never run to a third line) */
       paintTile(t);
       if (item.made){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(item.g.made.makerId, 96)); el.appendChild(by); }
       if (needsTablet(item.g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
@@ -225,17 +232,50 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const current = () => tiles[pos.row][pos.col];
   const currentEl = () => current().el;
 
-  const setWorld = (url) => {
+  /* The art cross-fades: the new picture fades in over the old one, which stays whole under it until the new one is fully there (so there is never a dip to the dark between two
+     pictures); each drifts the other way (a pan and a zoom, hpan in clean-home.css; `was` keeps the one leaving where it is). */
+  let settle = null, clock = 0, lastMove = -1, litAt = 0, litEl = null;
+  const dirOf = (id) => ([...String(id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2 ? 1 : -1);
+  const setWorld = (url, id = '') => {
     if (url === lastWorld) return;
     lastWorld = url; bg ^= 1;
     const on = layers[bg], off = layers[bg ^ 1];
     on.style.backgroundImage = url ? `url(${url})` : '';
+    on.style.setProperty('--dir', dirOf(id)); on._dir = dirOf(id); on._t0 = clock; on.style.transform = '';
     on.classList.toggle('plain', !url);
-    on.classList.add('on'); off.classList.remove('on');
+    on.classList.remove('was'); on.classList.add('on');
+    off.classList.remove('on'); off.classList.add('was');
+    if (settle) clearTimeout(settle);
+    settle = setTimeout(() => { settle = null; layers.forEach(l => { if (!l.classList.contains('on')) l.classList.remove('was'); }); }, 600);
+  };
+  /* The slow drift of the art and the lit tile's bob, moved from the page's tick (the main loop's 30 a second; here 5 a second, together, so few frames are made only for them). A pan of 6.4% and a zoom
+     from 1.10 to 1.15 over 22 s, there and back, each picture its own way; the tile rises and falls by half a unit every 2.4 s. Reduced motion: neither. */
+  const still = reduced();
+  const smooth = (x) => x * x * (3 - 2 * x);
+  function drift(){
+    const l = layers.find(x => x.classList.contains('on'));
+    if (l && l._dir){
+      const ph = ((clock - l._t0) / 22) % 2, p = smooth(ph < 1 ? ph : 2 - ph);
+      l.style.transform = `translate(${(l._dir * (-3.2 + 6.4 * p)).toFixed(3)}%, ${(-1.2 * p).toFixed(3)}%) scale(${(1.1 + 0.05 * p).toFixed(4)})`;
+    }
+    if (litEl){
+      const k = Math.max(0, Math.min(1, (clock - litAt) / 0.4)), v = -0.5 * k * (0.5 - 0.5 * Math.cos((clock - litAt) / 2.4 * Math.PI * 2));
+      litEl.style.translate = `0 calc(var(--u)*${v.toFixed(3)})`;
+    }
+  }
+  /* the name, the line and the players come in with a short rise each time the highlight moves */
+  const riseIn = () => {
+    info.classList.remove('in');
+    try { void info.offsetWidth; } catch {}
+    info.classList.add('in');
   };
   function paintHero(t){
     const it = t.item, hero = heroOf(it, { blurb: it.g ? (BLURB[it.g.id] || (it.g.store && it.g.store.blurb) || '') : '', cap: pose.cap });
     blurb.textContent = hero.line;
+    /* the big name: one line, a little smaller the longer it is (it must never run to a second line up into the logo) */
+    head.textContent = hero.name;
+    head.style.fontSize = `calc(var(--u)*${Math.max(6.5, Math.min(11.5, 153 / Math.max(1, hero.name.length))).toFixed(2)})`;
+    riseIn();
     /* the "how you play" row on its own line: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here */
     how.textContent = '';
     for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }) : []){
@@ -243,19 +283,18 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (x.label) e.setAttribute('aria-label', x.label);
       how.appendChild(e);
     }
-    s.style.setProperty('--accent', it.g ? iconOf(it.g).cols[0] : 'var(--blue)');
-    setWorld(it.g ? worldOf(it.g) : null);
+    s.style.setProperty('--accent', it.g ? iconOf(it.g).cols[0] : 'var(--violet)');
+    setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');
   }
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
-    /* the rows: at rest the current one shows (its label above it) with the next one peeking in, cropped by the bottom edge, so it's
-       plain there's more below (owner, 2026-11-24); scrolled, the lit row and the one after fill the page */
-    const first = big ? r : Math.max(1, r - 1);
+    /* the rows: at rest the first two rows both show, whole; scrolled, the lit row and the one after fill the page below the banner) */
+    const first = big ? 0 : Math.max(1, r - 1);
     rowsEl.style.setProperty('--first', first);
     tiles.forEach((rowTiles, k) => {
-      rowTiles[0].sec.classList.toggle('away', big ? (k !== r && k !== r + 1) : k < first);
-      rowTiles[0].sec.classList.toggle('peek', big && k === r + 1);
+      rowTiles[0].sec.classList.toggle('away', big ? k > 1 : k < first);
+      rowTiles[0].sec.classList.remove('peek');
     });
   }
   function slide(t){
@@ -270,6 +309,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     items.forEach(t => t.el.classList.toggle('on', t.row === p.row && t.col === p.col));
     const t = current();
     paintHero(t); layout(); slide(t);
+    if (litEl && litEl !== t.el) litEl.style.translate = '';
+    litEl = still ? null : t.el; litAt = clock + 0.3;       /* (the bob starts a moment after the lift) */
     if (!fromRemote) remote.mark(t.el); else remote.mark(t.el);
     if (t.item.g && t.item.kind === 'game') sessionPick = { id: t.item.g.id, row: rows[t.row].id };
     if (!quiet && was !== p){ sfx.nav(); ambience.lift(); }
@@ -351,6 +392,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* this week's featured and challenges, fresh from the server (shown again if they changed - not mid-pick) */
   if (onFresh && !discovering && !waiting && account.signedIn) creations.refresh().then((changed) => { if (changed && !going && !getting && !holdArrive && s.isConnected) onFresh(); }, () => {});
   if (onFresh) week.refresh().then(changed => { if (changed && !going && !getting && !holdArrive && s.isConnected) onFresh(); }, () => {});
+  /* the launch sting is opened now, so it plays on time when a game is picked */
+  try { songPlayer.prepareShot(STING); } catch {}
+  /* the other games' big art, baked one at a time while nobody is waiting (each only once: worldOf keeps it), so moving the highlight never stops to paint */
+  const toBake = [...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
+  let bakeT = null, left = false;
+  const bakeNext = () => { bakeT = null; const g = toBake.shift(); if (!g || left) return; try { worldOf(g); } catch {} bakeT = setTimeout(bakeNext, 600); };
+  bakeT = setTimeout(bakeNext, 1800);
   /* the pictures still to make (one at a time, between frames) */
   const stopShots = makeShots([...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()], (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); }));
   /* this week's challenge cards, on arriving (only the first time in a new challenge week, 0051) */
@@ -363,12 +411,14 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 
   return {
-    leave(){ stopShots(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
+    leave(){ left = true; clearTimeout(bakeT); clearTimeout(settle); stopShots(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
     /* (for the tests and the pictures) */
     focusAt, rows, items, tabs: tabEls, toTabs,
     tick(dt){
+      clock += dt;
+      if (!still && clock - lastMove >= 0.19){ lastMove = clock; drift(); }
       if (going){
         going.t += dt;
         if (going.t >= LAUNCH){ ambience.stop(); const g = going.g; going = null; onPlay(g); }
