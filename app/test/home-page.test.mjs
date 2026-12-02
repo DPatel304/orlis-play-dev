@@ -548,8 +548,9 @@ test('the tiles: a picture without its painted title, the name over it as words 
   assert.match(css, /\.htile\.on\{[^}]*color-mix\(in srgb, var\(--accent,var\(--blue\)\) 58%, transparent\)/, 'the accent glow');
   assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /const still = reduced\(\);[\s\S]*if \(!still && clock - lastMove >= 0\.19\)/, 'reduced motion: no drift and no bob');
   assert.match(css, /\.htile\.again \.getpill\{ left:/, 'Play again sits top left');
-  const long = qa(s, '.htile').find(t => /Save the Harvest|Cubion/.test(txt(t.querySelector('.hname'))));
-  assert.ok(long && long.classList.contains('hlong'), 'long names get hlong');
+  /* (the games with long names - Save the Harvest, Cubion's Long Way Home - are hidden now (owner, 2026-12-02): the rule is checked on whatever shows, and in the code) */
+  for (const t of qa(s, '.htile')){ const n = t.querySelector('.hname'); if (n) assert.equal(t.classList.contains('hlong'), txt(n).length > 15, 'hlong only for names over 15 letters: ' + txt(n)); }
+  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /if \(item\.g\.name\.length > 15\) el\.classList\.add\('hlong'\)/, 'long names get hlong');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
   assert.ok(/artOf\(g\)/.test(home), 'tiles use the art, not the titled cover');
   assert.match(css, /\.hfade\{/, 'a fade at the right edge');
