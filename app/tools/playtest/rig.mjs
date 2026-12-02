@@ -732,11 +732,12 @@ export const BRAINS = {
       p.mem.now = now;
       if (st.kind === 'spurt'){
         p.state = 'on'; p.cmd.hold = false;
-        const keen = p.isChild ? 1.15 : 0.9;
-        if (st.move === 'arms') doMove(p, 'flap', now, dt * keen);
-        else if (st.move === 'legs') doMove(p, 'run', now, dt * keen);
-        else if (st.move === 'jumps') doMove(p, 'jump', now, dt * keen);
-        else { doMove(p, 'flap', now, dt * keen); p.cmd.lean = Math.sin(now * 5.5 + p.idx) * 0.7 * p.amp.lean; if (p.rng() < dt * 0.6) p.hop(p.kind.hopM * 0.6); }
+        /* some effort that comes and goes (a slow swell, a different one for each player), so the rockets ride at different heights, and a lean that sways side to side a little */
+        const keen = (p.isChild ? 1.15 : 0.9) * (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(now * 0.45 + p.idx * 2.3))), sway = Math.sin(now * 0.8 + p.idx * 1.9);
+        if (st.move === 'arms'){ doMove(p, 'flap', now, dt * keen); p.cmd.lean = 0.7 * sway * p.amp.lean; }
+        else if (st.move === 'legs'){ doMove(p, 'run', now, dt * keen); p.cmd.lean += 0.6 * sway * p.amp.lean; }
+        else if (st.move === 'jumps'){ doMove(p, 'jump', now, dt * keen); p.cmd.lean = 0.7 * sway * p.amp.lean; }
+        else { doMove(p, 'flap', now, dt * keen); p.cmd.lean = (0.6 * sway + 0.25 * Math.sin(now * 5.5 + p.idx)) * p.amp.lean; if (p.rng() < dt * 0.6) p.hop(p.kind.hopM * 0.6); }
       } else if (st.kind === 'freeze'){
         /* FREEZE!: stop a reaction time later and hold still; a child cannot help giggling and shifting now and then (a wobble just sputters their rocket) */
         p.state = 'on'; p.cmd.hold = true; p.L.vel(0, 0, now); p.R.vel(0, 0, now);

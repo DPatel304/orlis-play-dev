@@ -1,7 +1,12 @@
 /* Rocket Race!: a wiggle race to the moon (Game Brief: docs/games/rocket-race.md; decisions 0079, 0083, 0084, 0085).
 
-   Everybody has their own rocket, in their own lane for the whole race (player order, left to right). Wiggle and it climbs; the view follows the
-   pack up through the sky - pad, clouds, high sky, space - to the moon. One race, four spurts, one winner.
+   Everybody has their own rocket, in its own lane (player order, left to right). The world is ONE tall sky the camera climbs through (kit2d/rocket.js
+   rocketWorld: the pad and hills at the bottom slide away after lift-off, then clouds, high sky, space, and the moon's ground rises for the landing; the sky only
+   changes colour, no two scenes are ever overlaid). Three things are the picture and never the score:
+     LEAN steers: the torso's lean moves the rocket left and right within a band round its lane (never crossing or touching a neighbour, never off screen), tilting it.
+     SPEED sets the height: moving flat out rides high on the screen, slowing sinks it (never below the bottom quarter), smoothed; a freeze lets it drift to the middle.
+     The camera's scroll speed is the group's average push, so the world rushes by when everyone moves.
+   Miles (the score) come from movement exactly as before. One race, four spurts, one winner.
 
    THE SONG. The round is the song's file (docs/songs/rocket-race.times.json, through audio/songs/data.js): Cubo's countdown from 10 at 0-10 s
    (the song starts on "Blast off!"), then four spurts, each ended by a FREEZE! (the music cut dead, 4 s of quiet), then the finale. The game's
@@ -34,7 +39,7 @@ import { createFx } from '../ui/juice.js';
 import { crew } from '../ui/crew.js';
 import { FAVS } from '../ui/look.js';
 import { assets } from './assets/index.js';
-import { rocketSky, rocket, smokeTrail, sputter, flagPole, firework, FIREWORK_COLORS, bird, plane, satellite, ringedPlanet } from '../kit2d/rocket.js';
+import { rocketWorld, WORLD, rocket, smokeTrail, sputter, flagPole, firework, FIREWORK_COLORS, bird, plane, satellite, ringedPlanet } from '../kit2d/rocket.js';
 
 /* ---------- the song's stages ---------- */
 const SONG = SONG_DATA['rocket-race'];
@@ -88,6 +93,27 @@ export function shoulders(lm){
   if (!lm || !vis(lm[11]) || !vis(lm[12])) return null;
   const w = Math.hypot(lm[11].x - lm[12].x, lm[11].y - lm[12].y);
   return w > 0.02 ? w : null;
+}
+/* How far the torso leans sideways, in shoulder widths (+ to the screen's right): the middle of the shoulders against the middle of the hips. null when the hips are not seen. */
+export function torsoLean(lm){
+  const sw = shoulders(lm);
+  if (!sw || !vis(lm[23]) || !vis(lm[24])) return null;
+  return ((lm[11].x + lm[12].x) / 2 - (lm[23].x + lm[24].x) / 2) / sw;
+}
+/* a lean in shoulder widths as -1..1 (the dead zone is nothing, LEAN_FULL is all the way) */
+export const leanUnit = (v) => Math.sign(v) * Math.max(0, Math.min(1, (Math.abs(v) - LEAN_DEAD) / (LEAN_FULL - LEAN_DEAD)));
+/* the rockets' columns pushed apart so neighbours (in lane order) are at least `sep` apart, and kept on the screen; the order never changes. The nearest such columns
+   (the gaps taken out, the columns must not fall in order: pooled adjacent violators), then held inside the screen. */
+export function spread(xs, sep){
+  const n = xs.length, m = Math.min(0.45, sep / 2 + 0.02), blocks = [];
+  if (xs.every((x, j) => x >= m && x <= 1 - m && (!j || x - xs[j - 1] >= sep))) return xs.slice();     /* nobody is close: the columns as they are */
+  for (let j = 0; j < n; j++){
+    blocks.push({ sum: xs[j] - j * sep, n: 1 });
+    while (blocks.length > 1 && blocks.at(-2).sum / blocks.at(-2).n > blocks.at(-1).sum / blocks.at(-1).n){ const b = blocks.pop(); blocks.at(-1).sum += b.sum; blocks.at(-1).n += b.n; }
+  }
+  const out = []; let j = 0;
+  for (const b of blocks) for (let q = 0; q < b.n; q++, j++) out.push(Math.max(m, Math.min(1 - m - (n - 1) * sep, b.sum / b.n)) + j * sep);
+  return out;
 }
 /* How a body moved between two frames, in shoulder widths a second: { any, arms, legs, jumps, body }.
      any    the mean of the two fastest points (so waving just your arms is moving)
@@ -194,8 +220,18 @@ export const laneX = (j, k) => 0.5 + (j - (k - 1) / 2) * LANE_GAP;
 /* the rocket's height on screen (share of H) in flight and on the pad; the pad's slab is at 0.9 */
 export const SIZE_FLY = 0.17, SIZE_PAD = 0.24, SIZE_LAND = 0.22;
 export const PAD_Y = 0.896 - SIZE_PAD * 0.36;
-/* the leader's place on screen, the lowest a rocket sits, and how far a mile is when the pack is close (it squeezes to fit the lowest) */
-export const Y_LEAD = 0.33, Y_LEAD_ALONE = 0.42, Y_LOW = 0.78, PER_MILE = 0.5 / 20000;
+/* SPEED SETS HEIGHT: a rocket's middle sits at Y_FAST (up under the HUD) when its player is moving flat out and sinks to Y_SLOW (never below the bottom quarter) when they
+   slow down, gliding between (LEV_RATE a second); in a freeze, or with the player out of view, it drifts to the middle (HOVER_RATE) and hovers. */
+export const Y_FAST = 0.3, Y_SLOW = 0.74, Y_HOVER = 0.5, LEV_RATE = 2, HOVER_RATE = 0.5;
+/* LEAN STEERS: the torso's lean (shoulders' middle against the hips' middle, in the player's own shoulder widths, or without the hips in view the shoulders' shift from where
+   they have been standing) fills LEAN_FULL shoulder widths for the whole band, past a small dead zone, and is smoothed (LEAN_RATE a second). The band is +-BAND_LANE of the lane spacing for 2 to 4
+   players, +-BAND_ALONE of the screen for one; the rocket tilts LEAN_TILT radians at the full lean. */
+/* two rockets are never nearer than SEP_FRAC of a rocket height (fins to fins) */
+export const SEP_FRAC = 0.95;
+export const LEAN_FULL = 0.5, LEAN_DEAD = 0.07, LEAN_RATE = 4, BAND_LANE = 0.45, BAND_ALONE = 0.28, LEAN_TILT = 0.3;
+/* THE WORLD scrolls at SCROLL_V screens a second at everyone's full push (plus a lift-off surge of LAUNCH_V that takes the pad away in LAUNCH_SECS), on to WORLD.end */
+export const VISIT_DRIFT = 0.2;   /* a visitor sinks down the screen at this share of the world's scroll */
+export const SCROLL_V = 0.22, LAUNCH_V = 0.45, LAUNCH_SECS = 4, RISE_SECS = 2.8;
 /* where the moon's ground is on screen (the curved ground of rocketSky's moon band), at screen share x */
 const groundY = (x, W, H) => { const R = W * 1.25, dx = (x - 0.5) * W; return (H * 0.8 + R - Math.sqrt(R * R - dx * dx)) / H; };
 const COLOUR_WORDS = { sky: 'Blue', orange: 'Orange', green: 'Green', purple: 'Purple', pink: 'Pink', yellow: 'Yellow', teal: 'Teal', red: 'Red' };
@@ -226,11 +262,17 @@ class RocketRace {
     this.pos = each(() => ({ x: 0.5, y: PAD_Y, s: SIZE_PAD, flame: 0, tilt: 0, landed: false }));
     this.t = 0; this.over = false; this.fired = new Set();
     this.leader = -1; this.order = []; this.flightFrom = null; this.landedAt = null; this.m0 = 0; this.bestPre = 0;
-    this.cam = 0; this.lift = 0; this.say = null; this.pending = null;
+    this.scroll = 0; this.push = 0; this.rise = 0; this.sky = null;       /* the world: the camera's height (screens), the group's smoothed push, the moon's ground rising */
+    this.lev = each(() => 0.35);                      /* 0..1, smoothed: how high on the screen the rocket rides (its player's speed) */
+    this.lean = each(() => 0);                        /* -1..1, smoothed: how far the player leans (the screen's right is +) */
+    this.home = each(() => null);                     /* where the shoulders stand (a slow average), for a body with no hips in view */
+    this.fast = each(() => 0);                        /* 0..1: how fast the rocket is going, for its speed lines */
+    this.vs0 = {};                                    /* the camera's height when each visitor arrived */
+    this.lift = 0; this.say = null; this.pending = null;
     this.stage = { kind: 'countdown' };
     this.beatOn = !reducedMotion(); this.bt = { on: false, pulse: 0, accent: 0 };
-    this.j = new Juice(); this.fx = null; this.fws = []; this.fwBeat = null; this.streaks = null; this.rand = rng(23);
-    this.flash = 0; this.frost = 0; this.rush = 0; this.fwNext = null;
+    this.j = new Juice(); this.fx = null; this.fws = []; this.fwBeat = null; this.rand = rng(23);
+    this.flash = 0; this.frost = 0; this.fwNext = null;
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
@@ -269,6 +311,14 @@ class RocketRace {
       else if (here && !p.lm) this.size[i] = clamp(p.scale * 0.5, 0.05, 0.4);
       const m = readMotion(p, this.prev[i], dt, this.size[i]);
       this.prev[i] = here && p.lm ? p.lm.map(k => ({ x: k.x, y: k.y, v: k.v ?? k.visibility })) : null;
+      /* the lean: from the torso; with no hips in view, the shoulders' shift from where they have been standing */
+      let lr = 0;
+      if (here && p.lm){
+        const tl = torsoLean(p.lm);
+        if (tl != null) lr = tl;
+        else if (sh){ const sx = (p.lm[11].x + p.lm[12].x) / 2; if (this.home[i] == null) this.home[i] = sx; this.home[i] += (sx - this.home[i]) * Math.min(1, dt * 0.3); lr = (sx - this.home[i]) / sh; }
+      }
+      this.lean[i] += ((here ? leanUnit(lr) : 0) - this.lean[i]) * Math.min(1, dt * (here ? LEAN_RATE : 2));
       const sm = this.mv[i], k = Math.min(1, dt * 8);
       const call = st.kind === 'spurt' ? m[st.move] : m.any;
       sm.any += (m.any - sm.any) * k; sm.called += (call - sm.called) * k;
@@ -289,11 +339,11 @@ class RocketRace {
 
     this._events(prevStage, W, H);
     this._miles(dt);
+    this._world(dt);
     this._layout(dt, W, H);
     this._finale(dt, W, H);
     for (let i = 0; i < MAX_PLAYERS; i++) this.shown[i] += (this.miles[i] - this.shown[i]) * Math.min(1, dt * 7);
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt / 0.55);
-    this._streaks(dt, W, H);
   }
 
   /* what happens at each time: launch, banners, freezes, boosts, visitors */
@@ -312,6 +362,7 @@ class RocketRace {
       }
       if (any) sfx.handWhoosh?.(0.7);
     }
+    for (const v of VISITS) if (t >= v.at && this.vs0[v.kind] == null) this.vs0[v.kind] = this.scroll;
     /* the frost that cues a freeze creeps in over FROST_LEAD s and stays through it */
     let f = 0;
     for (const fr of FREEZES){
@@ -379,24 +430,41 @@ class RocketRace {
     if (this.fws.length > 8) this.fws.splice(0, this.fws.length - 8);
   }
 
-  /* where every rocket is: on the pad, in its lane at its height in the pack, hovering in a freeze, or flying to the moon and landing */
+  /* the world: the camera climbs as fast as the group pushes (and the pad is taken away by a lift-off surge); in the finale it flies on to deep space, and the moon's ground rises for the landing */
+  _world(dt){
+    const t = this.t, st = this.stage;
+    let sum = 0, n = 0;
+    for (const i of this._seats()) if (this._here(i)){ sum += this.thrust[i]; n++; }
+    this.push += ((n ? sum / n : 0) - this.push) * Math.min(1, dt * 2.5);
+    if (t >= BLAST){
+      if (st.kind === 'finale') this.scroll += (WORLD.end - this.scroll) * Math.min(1, dt * 1.3);
+      else { const u = (t - BLAST) / LAUNCH_SECS, surge = u < 1 ? LAUNCH_V * Math.sin(Math.PI * u) : 0; this.scroll = Math.min(WORLD.end - 0.8, this.scroll + (0.01 + SCROLL_V * this.push + surge) * dt); }
+    }
+    this.rise = st.kind === 'finale' ? clamp((t - (FLY_AT - 0.2)) / RISE_SECS, 0, 1) : 0;
+  }
+
+  /* where every rocket is: on the pad, in its lane (leaning within its band) at the height its speed gives, hovering in a freeze, or flying to the moon and landing */
   _layout(dt, W, H){
     const t = this.t, seats = this._seats(), k = seats.length, st = this.stage;
     this.lift = clamp((t - BLAST) / 3, 0, 1);
     const e = ease(this.lift);
-    /* the pack: the leader is at Y_LEAD, the rest below by how far behind (a mile is PER_MILE of the screen, squeezed so the last sits at Y_LOW at the lowest) */
-    let lead = 0, low = Infinity;
-    for (const i of seats){ lead = Math.max(lead, this.miles[i]); low = Math.min(low, this.miles[i]); }
-    const yTop = k <= 1 ? Y_LEAD_ALONE : Y_LEAD, per = k > 1 && lead - low > 1 ? Math.min(PER_MILE, (Y_LOW - yTop) / (lead - low)) : PER_MILE;
-    this.cam += (lead - this.cam) * Math.min(1, dt * 2);
+    /* the columns: each lane's centre plus the lean, pushed apart so no two rockets touch */
+    const sep = Math.min(LANE_GAP * 0.9, SIZE_FLY * H / W * SEP_FRAC), band = k <= 1 ? BAND_ALONE : BAND_LANE * LANE_GAP;
+    const want = spread(seats.map((i, j) => laneX(j, k) + this.lean[i] * band * e), sep);
+    const here = seats.map(i => this._here(i));
+    const hov = (Y_SLOW - Y_HOVER) / (Y_SLOW - Y_FAST);
     seats.forEach((i, j) => {
-      const q = this.pos[i], xT = laneX(j, k);
-      q.x = this.fired.has('placed' + i) ? q.x + (xT - q.x) * Math.min(1, dt * 4) : xT;
+      const q = this.pos[i], xT = want[j];
+      /* how high it rides: its player's speed in a spurt; a freeze (or stepping out) lets it drift to the middle and hover */
+      const spurt = st.kind === 'spurt' && here[j];
+      if (t < BLAST) this.lev[i] = 0.35; else this.lev[i] += ((spurt ? this.thrust[i] : hov) - this.lev[i]) * Math.min(1, dt * (spurt ? LEV_RATE : HOVER_RATE));
+      q.x = this.fired.has('placed' + i) ? q.x + (xT - q.x) * Math.min(1, dt * 5) : xT;
       this.fired.add('placed' + i);
-      const form = yTop + (lead - this.miles[i]) * per, yT = PAD_Y + (clamp(form, yTop, Y_LOW) - PAD_Y) * e;
-      q.y = t < BLAST ? PAD_Y : q.y + (yT - q.y) * Math.min(1, dt * (this.fired.has('lifted' + i) ? 3 : 8));
+      const yT = PAD_Y + (Y_SLOW - (Y_SLOW - Y_FAST) * this.lev[i] - PAD_Y) * e;
+      q.y = t < BLAST ? PAD_Y : q.y + (yT - q.y) * Math.min(1, dt * (this.fired.has('lifted' + i) ? 5 : 8));
       if (t >= BLAST) this.fired.add('lifted' + i);
       q.s = SIZE_PAD + (SIZE_FLY - SIZE_PAD) * e; q.landed = false;
+      this.fast[i] += ((spurt ? clamp((this.lev[i] - 0.45) / 0.35, 0, 1) : 0) - this.fast[i]) * Math.min(1, dt * 6);
       /* the engine: building on the pad, pushing in a spurt, off in a freeze */
       let fl;
       if (st.kind === 'countdown') fl = 0.1 + 0.3 * Math.pow(t / BLAST, 1.5);
@@ -409,27 +477,19 @@ class RocketRace {
       q.dy = bob;
       q.tilt = this.sput[i] > 0 ? 0.16 * Math.sin(this.sput[i] * 22) * (1 - this.sput[i] / SPUTTER_LEN) : Math.sin(t * 5 + i * 1.7) * 0.03 * this.thrust[i];
       if (st.kind === 'countdown') q.tilt += Math.sin(t * 40 + i * 3) * 0.012 * (t / BLAST);
+      q.tilt += this.lean[i] * LEAN_TILT * e;
       /* the finale's flights */
       if (st.kind === 'finale' && this.flightFrom && this.leader >= 0){
         const rank = this.order.includes(i) ? this.order.indexOf(i) : this.order.length, from = this.flightFrom[i];
         const t0 = rank === 0 ? FLY_AT : ARRIVE_FROM + (rank - 1) * ARRIVE_GAP, u = ease((t - t0) / LAND_SECS);
-        const land = { x: q.x, s: i === this.leader ? SIZE_LAND * 1.15 : SIZE_LAND };
+        const land = { x: from.x, s: i === this.leader ? SIZE_LAND * 1.15 : SIZE_LAND };
         const gy = groundY(land.x, W, H) + 0.012 - land.s * 0.34;
         q.y = from.y + (gy - from.y) * u; q.s = from.s + (land.s - from.s) * u;
         q.x = from.x; q.flame = clamp((u < 1 ? 0.9 : 0) * (1 - ease((u - 0.88) / 0.12)), 0, 1);
-        q.tilt = 0; q.landed = u >= 1;
+        q.tilt = 0; q.landed = u >= 1; this.fast[i] = u > 0 && u < 0.9 ? 0.8 : 0;
         if (u >= 1 && i !== this.leader && !this.fired.has('arr' + i)){ this.fired.add('arr' + i); this.j.burst(q.x * W, (q.y + q.s * 0.36) * H, color('earth.snow'), 8, 0.5); }
       }
     });
-  }
-
-  /* soft speed streaks that rush down the screen as the rockets climb (faster the harder everyone pushes) */
-  _streaks(dt, W, H){
-    if (!this.streaks){ const r = rng(5); this.streaks = Array.from({ length: 16 }, () => ({ x: r(), y: r(), len: 0.05 + r() * 0.09, v: 0.6 + r() })); }
-    const seats = this._seats(), avg = seats.length ? seats.reduce((a, i) => a + this.thrust[i], 0) / seats.length : 0;
-    this.rush = this.stage.kind === 'spurt' ? 0.15 + avg : this.stage.kind === 'countdown' ? 0 : this.stage.kind === 'freeze' ? 0 : 0.2;
-    if (this.stage.kind === 'finale' && this.t > LANDED - 1) this.rush = 0;
-    for (const s of this.streaks){ s.y += s.v * this.rush * 1.4 * dt; if (s.y > 1.1){ s.y = -0.15; s.x = this.rand(); } }
   }
 
   /* ---------- drawing ---------- */
@@ -449,31 +509,33 @@ class RocketRace {
     this._countdown(c, W, H);
   }
 
-  /* the sky by height: pad, clouds, high sky, space, and the moon in the finale. The camera's height is the leader's; the bands cross-fade. */
-  _sky(c, W, H){
-    const f = this.cam / MOON, t = this.t;
-    const hi = ease((f - 0.22) / 0.06), sp = ease((f - 0.47) / 0.07), mo = ease((t - (FINALE + 0.4)) / 2.2);
-    rocketSky(c, W, H, 'sky');
-    for (const [band, a] of [['high', hi], ['space', sp], ['moon', mo]]) if (a > 0.002){ c.save(); c.globalAlpha = a; rocketSky(c, W, H, band); c.restore(); }
-    /* the pad slips away down the screen as the rockets lift off */
-    const u = clamp((t - BLAST) / 4, 0, 1);
-    if (u < 0.65){ c.save(); c.globalAlpha = 1 - ease(u / 0.65); c.translate(0, ease(u) * H * 0.55); rocketSky(c, W, H, 'pad'); c.restore(); }
-  }
+  /* the world: one tall sky, the camera climbing through it (the pad, clouds, high sky, space, then the moon's ground rising for the landing) */
+  _sky(c, W, H){ this.sky = rocketWorld(c, W, H, this.scroll, { rise: this.rise }); }
+  /* speed lines: a few short thin streaks flying down past a rocket that is going fast, and nowhere else */
   _rushes(c, W, H){
-    if (!this.streaks || this.rush < 0.05) return;
-    c.save(); c.lineCap = 'round'; c.strokeStyle = alpha('earth.snow', clamp(0.15 + this.rush * 0.3, 0, 0.5)); c.lineWidth = Math.max(2, H * 0.004);
-    for (const s of this.streaks){ const x = s.x * W, y = s.y * H, l = s.len * H * (0.35 + 0.5 * this.rush); c.beginPath(); c.moveTo(x, y - l); c.lineTo(x, y); c.stroke(); }
+    const t = this.t;
+    c.save(); c.lineCap = 'round'; c.lineWidth = Math.max(2, H * 0.004);
+    for (const i of this._seats()){
+      const a = this.fast[i]; if (a < 0.05) continue;
+      const q = this.pos[i], x = q.x * W, y = q.y * H, s = q.s * H;
+      for (let n = 0; n < 4; n++){
+        const u = (t * (1.3 + 0.8 * a) + n * 0.27 + i * 0.11) % 1, dx = (n % 2 ? 1 : -1) * s * (0.36 + 0.1 * (n >> 1)), y0 = y - s * 0.1 + u * s * 1.1, len = s * (0.16 + 0.1 * a);
+        c.strokeStyle = alpha('earth.snow', 0.55 * a * Math.sin(Math.PI * u));
+        c.beginPath(); c.moveTo(x + dx, y0 - len); c.lineTo(x + dx, y0); c.stroke();
+      }
+    }
     c.restore();
   }
+  /* the visitors scroll with the world (slowly: they are flying too) as they cross */
   _visitors(c, W, H){
     const t = this.t;
     for (const v of VISITS){
       if (t < v.at || t > v.at + v.len) continue;
-      const u = (t - v.at) / v.len;
-      if (v.kind === 'birds'){ for (let k = 0; k < 5; k++) bird(c, W * (-0.12 + 1.3 * u - k * 0.025), H * (0.2 + 0.03 * Math.sin(u * 8 + k) + (k % 2) * 0.04 + k * 0.012), H * (0.05 - k * 0.004), t * 9 + k); }
-      else if (v.kind === 'plane') plane(c, W * (-0.2 + 1.4 * u), H * 0.27 - u * H * 0.04, H * 0.15, -0.06);
-      else if (v.kind === 'satellite') satellite(c, W * (1.1 - 1.2 * u), H * (0.17 + 0.12 * u), H * 0.12, 0.3 + u * 0.8);
-      else if (v.kind === 'planet') ringedPlanet(c, W * (1.15 - 1.4 * u), H * 0.3, H * (0.09 + 0.03 * u));
+      const u = (t - v.at) / v.len, d = ((this.scroll - (this.vs0[v.kind] ?? this.scroll)) * VISIT_DRIFT);
+      if (v.kind === 'birds'){ for (let k = 0; k < 5; k++) bird(c, W * (-0.12 + 1.3 * u - k * 0.025), H * (0.2 + d + 0.03 * Math.sin(u * 8 + k) + (k % 2) * 0.04 + k * 0.012), H * (0.05 - k * 0.004), t * 9 + k); }
+      else if (v.kind === 'plane') plane(c, W * (-0.2 + 1.4 * u), H * (0.27 + d) - u * H * 0.04, H * 0.15, -0.06);
+      else if (v.kind === 'satellite') satellite(c, W * (1.1 - 1.2 * u), H * (0.17 + d + 0.12 * u), H * 0.12, 0.3 + u * 0.8);
+      else if (v.kind === 'planet') ringedPlanet(c, W * (1.15 - 1.4 * u), H * (0.3 + d), H * (0.09 + 0.03 * u));
     }
   }
   /* the leader's flag, planted when it lands */

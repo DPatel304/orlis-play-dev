@@ -137,6 +137,29 @@ const hill = (c, W, H, y, amp, ph, name, tn) => {
   c.lineTo(W, H); c.closePath(); c.fillStyle = color(name, tn); c.fill();
 };
 
+/* the little blue Earth, far away (scenery, so no edge): (ex, ey) its middle, er its radius */
+function earthBall(c, ex, ey, er){
+    c.fillStyle = color('sky.high'); c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.fill();
+    c.save(); c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.clip();
+    c.fillStyle = color('meadow.soft'); c.beginPath(); c.ellipse(ex - er * 0.3, ey - er * 0.2, er * 0.4, er * 0.3, 0.5, 0, TAU); c.ellipse(ex + er * 0.35, ey + er * 0.35, er * 0.3, er * 0.2, -0.4, 0, TAU); c.fill();
+    c.fillStyle = alpha('earth.snow', 0.7); c.beginPath(); c.ellipse(ex + er * 0.1, ey - er * 0.55, er * 0.5, er * 0.1, 0.1, 0, TAU); c.ellipse(ex - er * 0.2, ey + er * 0.2, er * 0.4, er * 0.08, -0.2, 0, TAU); c.fill();
+    c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.arc(ex + er * 0.45, ey + er * 0.15, er * 0.95, 0, TAU); c.rect(ex - er * 2, ey - er * 2, er * 4, er * 4); c.fill('evenodd'); c.restore();
+
+}
+/* the moon's ground: a very wide grey-lilac arc across the bottom with craters (transparent above it: the world draws it rising from below) */
+function paintGround(c, W, H){
+    const cx = W / 2, R = W * 1.25, top = H * 0.8;
+    c.fillStyle = color('space.rock', 'light'); c.beginPath(); c.arc(cx, top + R, R + H * 0.012, 0, TAU); c.fill();
+    c.fillStyle = color('space.dust'); c.beginPath(); c.arc(cx, top + R, R, 0, TAU); c.fill();
+    c.save(); c.beginPath(); c.arc(cx, top + R, R, 0, TAU); c.clip();
+    const r = rng(5);
+    const crater = (x, y, rx, ry) => { c.fillStyle = alpha('space.rock', 0.5); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); c.fillStyle = alpha('space.shade', 0.28); c.beginPath(); c.ellipse(x + rx * 0.1, y + ry * 0.18, rx * 0.8, ry * 0.7, 0, 0, TAU); c.fill(); c.strokeStyle = alpha('earth.snow', 0.6); c.lineWidth = Math.max(1.5, H * 0.003); c.beginPath(); c.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.9); c.stroke(); };
+    crater(W * 0.12, H * 0.92, W * 0.07, H * 0.026); crater(W * 0.34, H * 0.97, W * 0.05, H * 0.018); crater(W * 0.82, H * 0.93, W * 0.08, H * 0.03); crater(W * 0.62, H * 0.985, W * 0.04, H * 0.014);
+    crater(W * 0.93, H * 0.84, W * 0.035, H * 0.011); crater(W * 0.05, H * 0.84, W * 0.03, H * 0.01); crater(W * 0.22, H * 0.84, W * 0.025, H * 0.008);
+    for (let i = 0; i < 30; i++){ c.fillStyle = alpha('space.rock', 0.35); c.beginPath(); c.arc(r() * W, H * (0.82 + r() * 0.17), H * (0.003 + r() * 0.004), 0, TAU); c.fill(); }
+    c.restore();
+}
+
 const PAINT = {
   /* the grassy hill and the launch pad: a pale morning sky, far hills, near hill, one long pad with four round marks, and a little gantry tower beside it */
   pad(c, W, H){
@@ -192,24 +215,8 @@ const PAINT = {
     soft(c, W * 0.93, H * 0.06, H * 0.5, 'earth.snow', 0.38);   /* a pale haze in the top corner, where the clock sits */
     soft(c, W * 0.5, H * 0.55, H * 0.8, 'dusk.high', 0.14);
     stars(c, W, H, 90, 11, 0.75);
-    /* the Earth, far away, small: blue with soft green land and clouds (scenery, so no edge) */
-    const ex = W * 0.66, ey = H * 0.46, er = H * 0.06;
-    c.fillStyle = color('sky.high'); c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.fill();
-    c.save(); c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.clip();
-    c.fillStyle = color('meadow.soft'); c.beginPath(); c.ellipse(ex - er * 0.3, ey - er * 0.2, er * 0.4, er * 0.3, 0.5, 0, TAU); c.ellipse(ex + er * 0.35, ey + er * 0.35, er * 0.3, er * 0.2, -0.4, 0, TAU); c.fill();
-    c.fillStyle = alpha('earth.snow', 0.7); c.beginPath(); c.ellipse(ex + er * 0.1, ey - er * 0.55, er * 0.5, er * 0.1, 0.1, 0, TAU); c.ellipse(ex - er * 0.2, ey + er * 0.2, er * 0.4, er * 0.08, -0.2, 0, TAU); c.fill();
-    c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.arc(ex + er * 0.45, ey + er * 0.15, er * 0.95, 0, TAU); c.rect(ex - er * 2, ey - er * 2, er * 4, er * 4); c.fill('evenodd'); c.restore();
-    /* the ground: a very wide arc, lit softly from the top; far ridge, near plain */
-    const cx = W / 2, R = W * 1.25, top = H * 0.8;
-    c.fillStyle = color('space.rock', 'light'); c.beginPath(); c.arc(cx, top + R, R + H * 0.012, 0, TAU); c.fill();
-    c.fillStyle = color('space.dust'); c.beginPath(); c.arc(cx, top + R, R, 0, TAU); c.fill();
-    c.save(); c.beginPath(); c.arc(cx, top + R, R, 0, TAU); c.clip();
-    const r = rng(5);
-    const crater = (x, y, rx, ry) => { c.fillStyle = alpha('space.rock', 0.5); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); c.fillStyle = alpha('space.shade', 0.28); c.beginPath(); c.ellipse(x + rx * 0.1, y + ry * 0.18, rx * 0.8, ry * 0.7, 0, 0, TAU); c.fill(); c.strokeStyle = alpha('earth.snow', 0.6); c.lineWidth = Math.max(1.5, H * 0.003); c.beginPath(); c.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.9); c.stroke(); };
-    crater(W * 0.12, H * 0.92, W * 0.07, H * 0.026); crater(W * 0.34, H * 0.97, W * 0.05, H * 0.018); crater(W * 0.82, H * 0.93, W * 0.08, H * 0.03); crater(W * 0.62, H * 0.985, W * 0.04, H * 0.014);
-    crater(W * 0.93, H * 0.84, W * 0.035, H * 0.011); crater(W * 0.05, H * 0.84, W * 0.03, H * 0.01); crater(W * 0.22, H * 0.84, W * 0.025, H * 0.008);
-    for (let i = 0; i < 30; i++){ c.fillStyle = alpha('space.rock', 0.35); c.beginPath(); c.arc(r() * W, H * (0.82 + r() * 0.17), H * (0.003 + r() * 0.004), 0, TAU); c.fill(); }
-    c.restore();
+    earthBall(c, W * 0.66, H * 0.46, H * 0.06);
+    paintGround(c, W, H);
   }
 };
 /* a small bird, wings up in a soft V (scenery: a thin stroke, no edge) */
@@ -259,3 +266,103 @@ export function satellite(c, x, y, s, rot = 0.3){
   c.fillStyle = color('space.dust'); c.beginPath(); c.arc(0, -0.37, 0.07, Math.PI, 0); c.closePath(); c.fill();
   c.restore();
 }
+
+/* ---------- the world: ONE tall sky the camera climbs through ----------
+   Heights are in SCREENS, up from the bottom of the launch pad: the pad scene fills 0 to 1, then clouds, high sky and space follow, up to WORLD.top.
+   `scroll` is the camera's height (the bottom of the picture); the screen shows scroll to scroll + 1. Nothing is cross-faded: the sky is one gradient
+   that changes colour with height, and the things in it (clouds, stars, the Earth, the pad, the moon's ground) each slide down the screen as the camera
+   climbs, the nearer ones faster than the far ones (parallax). */
+/* end: where the camera stops at the landing (deep space, the Earth above the ground); top: the highest thing placed */
+export const WORLD = { pad: 1, end: 11.4, top: 12.4 };
+const SKY_RAMP = [[1, 'sky.high'], [3, 'sky.mid'], [5.5, 'dusk.high'], [8, 'dusk.deep'], [10.5, 'space.glow']];
+const hexOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+/* the sky's colour [r, g, b] at world height w (screens): a smooth ramp, never a step */
+export const skyColorAt = (w) => skyAt(w);
+const skyAt = (w) => {
+  const R = SKY_RAMP;
+  if (w <= R[0][0]) return hexOf(color(R[0][1]));
+  for (let i = 1; i < R.length; i++) if (w <= R[i][0]){ const a = hexOf(color(R[i - 1][1])), b = hexOf(color(R[i][1])), u = (w - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return a.map((v, k) => Math.round(v + (b[k] - v) * u)); }
+  return hexOf(color(R[R.length - 1][1]));
+};
+const ease01 = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+/* the cloud layers: p is the parallax (1 moves with the pad, less is farther and slower), k the cloud's size in screen heights, a its strength. Placed by a seeded generator, in
+   each layer's own height L (a cloud there is in the middle of the picture when the camera is at about (L - 0.5) / p); none lower than 1.25, so none can ever sit behind the pad. */
+export const CLOUD_LAYERS = [{ p: 0.4, k: [0.08, 0.11], a: 0.5, dL: 0.42, seed: 31 }, { p: 0.7, k: [0.12, 0.17], a: 0.8, dL: 0.55, seed: 32 }, { p: 1, k: [0.19, 0.25], a: 1, dL: 0.8, seed: 33 }];
+const CLOUD_FADE = [4.8, 7.5];   /* the clouds thin out between these camera heights: the high sky has only a few, and space none */
+let CLOUDS = null;
+const cloudSet = () => CLOUDS || (CLOUDS = CLOUD_LAYERS.map((ly) => {
+  const r = rng(ly.seed), out = [];
+  for (let L = 1.3 + r() * ly.dL; (L - 0.5) / ly.p < CLOUD_FADE[1] + 1; L += ly.dL * (0.7 + r() * 0.6)) out.push({ x: 0.04 + r() * 0.92, L, k: ly.k[0] + r() * (ly.k[1] - ly.k[0]) });
+  return out;
+}));
+/* the clouds on screen with the camera at `scroll`: [{ layer, x, y, k, a }] (x and y shares of the picture, k a share of its height) */
+export function worldClouds(scroll){
+  const out = [];
+  cloudSet().forEach((set, n) => {
+    const ly = CLOUD_LAYERS[n];
+    for (const cl of set){
+      const y = 1 - (cl.L - scroll * ly.p);
+      if (y < -0.25 || y > 1.25) continue;
+      const a = ly.a * (1 - ease01(((cl.L - 0.5) / ly.p - CLOUD_FADE[0]) / (CLOUD_FADE[1] - CLOUD_FADE[0])));
+      if (a > 0.01) out.push({ layer: n, x: cl.x, y, k: cl.k, a });
+    }
+  });
+  return out;
+}
+const STAR_LAYERS = [{ p: 0.3, a: 0.6, seed: 41 }, { p: 0.55, a: 1, seed: 42 }];
+let STARS = null;
+const starSet = () => STARS || (STARS = STAR_LAYERS.map((ly) => {
+  const r = rng(ly.seed), out = [], lo = 6 * ly.p, hi = (WORLD.top + 1) * ly.p + 1;
+  for (let i = 0, n = Math.round((hi - lo) * 38); i < n; i++){ const big = r() < 0.1; out.push({ x: r(), L: lo + r() * (hi - lo), big, sz: big ? 0.0055 : 0.0022 + r() * 0.0025, a: big ? 0.95 : 0.55 + r() * 0.4 }); }
+  return out;
+}));
+const star = (c, x, y, sz, big, a) => {
+  c.fillStyle = alpha('space.star', a);
+  if (big){ c.beginPath(); c.moveTo(x, y - sz * 2.2); c.quadraticCurveTo(x + sz * 0.3, y - sz * 0.3, x + sz * 2.2, y); c.quadraticCurveTo(x + sz * 0.3, y + sz * 0.3, x, y + sz * 2.2); c.quadraticCurveTo(x - sz * 0.3, y + sz * 0.3, x - sz * 2.2, y); c.quadraticCurveTo(x - sz * 0.3, y - sz * 0.3, x, y - sz * 2.2); c.fill(); }
+  else { c.beginPath(); c.arc(x, y, sz, 0, TAU); c.fill(); }
+};
+/* where the little Earth hangs in the world (its middle), so it is up in the sky the camera arrives at */
+export const EARTH = { x: 0.66, w: WORLD.end + 0.54, r: 0.06 };
+/* One picture of the world with the camera at `scroll` (screens). `rise` 0..1: the moon's ground rising into the bottom of the picture (the landing). Returns what it drew:
+   { pad: the launch-pad scene is on screen (only while the camera is low), ground: the moon's ground is, clouds: the cloud count, stars: the star count }; no scene is ever drawn
+   over another, and nothing is translucent but the clouds and the stars themselves. */
+export function rocketWorld(c, W, H, scroll, { rise = 0 } = {}){
+  const s = scroll, wTop = s + 1;
+  /* the sky: one gradient, its colour a smooth function of height */
+  const g = c.createLinearGradient(0, 0, 0, H), N = 12;
+  for (let i = 0; i <= N; i++){ const f = i / N, col = skyAt(wTop - f); g.addColorStop(f, `rgb(${col[0]},${col[1]},${col[2]})`); }
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const space = ease01((s + 0.5 - 6.8) / 2.4);               /* how far into space the middle of the picture is */
+  /* a pale haze in the top corner where the clock sits, and the soft nebula in the deep */
+  if (space > 0.01){
+    c.save(); c.globalAlpha = space; soft(c, W * 0.93, H * 0.06, H * 0.5, 'earth.snow', 0.34); c.restore();
+    for (const [x, w, r, name, a] of [[0.2, 9.6, 0.75, 'space.nebula', 0.2], [0.85, 10.6, 0.6, 'dusk.rose', 0.14], [0.55, 11.4, 0.55, 'dusk.high', 0.12]]){
+      const y = 1 - (w - s); if (y < -0.9 || y > 1.9) continue;
+      soft(c, W * x, H * y, H * r, name, a);
+    }
+  }
+  /* the stars, in two depths: they come out as the sky darkens */
+  let nStars = 0;
+  starSet().forEach((set, n) => {
+    const ly = STAR_LAYERS[n];
+    for (const st of set){
+      const y = 1 - (st.L - s * ly.p); if (y < -0.03 || y > 1.03) continue;
+      const a = ly.a * ease01(((st.L - 0.5) / ly.p - 6.3) / 2.2); if (a < 0.02) continue;
+      star(c, st.x * W, y * H, st.sz * H, st.big, st.a * a); nStars++;
+    }
+  });
+  /* the clouds, far ones first */
+  const cl = worldClouds(s);
+  for (const k of cl) cloud(c, W * k.x, H * k.y, H, k.k, k.a);
+  /* the Earth, far away */
+  const ey = 1 - (EARTH.w - s);
+  if (ey > -0.2 && ey < 1.2) earthBall(c, W * EARTH.x, H * ey, H * EARTH.r);
+  /* the pad, sliding down and away as the camera climbs (an opaque scene: its top edge is the same blue as the sky above it) */
+  const pad = s < WORLD.pad + 0.02;
+  if (pad){ c.save(); c.translate(0, s * H); rocketSky(c, W, H, 'pad'); c.restore(); }
+  /* the moon's ground, rising from below at the landing */
+  const ground = rise > 0.001;
+  if (ground){ const dy = (1 - ease01(rise)) * H * 0.45; c.save(); c.translate(0, dy); groundPic(c, W, H); c.restore(); }
+  return { pad, ground, clouds: cl.length, stars: nStars };
+}
+const groundPic = (c, W, H) => { const pic = sprite(`rocket|ground|${W}x${H}`, W, H, (g) => paintGround(g, W, H)); if (pic) c.drawImage(pic, 0, 0, W, H); else paintGround(c, W, H); };
