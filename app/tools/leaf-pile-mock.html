@@ -17,7 +17,8 @@
      tools/leaf-pile-mock.html?view=sweep      0:10  two hands mid-sweep, leaves flipping toward the pile, a burst where they land
      tools/leaf-pile-mock.html?view=golden     0:12  the golden leaf, a sparkle, "+5" as a hand sweeps it in
      tools/leaf-pile-mock.html?view=gust       0:25  wind streaks, leaves tumbling sideways, "Whoosh! A gust!"
-     tools/leaf-pile-mock.html?view=squirrel   0:35  the squirrel darts past the pile and kicks leaves out
+     tools/leaf-pile-mock.html?view=squirrel   0:35  the squirrel darts past the pile and kicks leaves out (add &style=a|b|c for the three designs)
+     tools/leaf-pile-mock.html?view=squirrels  the three squirrel designs side by side (contact sheet, not one of the seven)
      tools/leaf-pile-mock.html?view=shower     0:50  the big tree shakes, leaves rain down
      tools/leaf-pile-mock.html?view=countdown  1:18  a huge pile, everyone ready, the big "3"
      tools/leaf-pile-mock.html?view=jump       1:22  the burst, the sleepy hedgehog, "JUMP IN!"
@@ -30,7 +31,7 @@ import { hud as shellHud } from '../src/games/hud.js';
 
 installPaperCut();
 const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
-const view = (new URLSearchParams(location.search).get('view') || 'sweep').toLowerCase();
+const qs = new URLSearchParams(location.search), view = (qs.get('view') || 'sweep').toLowerCase(), sqStyle = (qs.get('style') || '').toLowerCase() || undefined;   /* ?style=a|b|c picks the squirrel's design; ?view=squirrels is the contact sheet of all three */
 await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
 shellHud.introText = '(skipped)';
 
@@ -130,13 +131,27 @@ if (view === 'sweep'){
   for (const [dx, dy, l] of [[0, 0, 150], [-20, -36, 110], [-6, 30, 90], [-40, -70, 70]]){ c.beginPath(); c.moveTo(W * 0.43 + dx - 60, H * 0.9 + dy); c.lineTo(W * 0.43 + dx - 60 - l, H * 0.9 + dy); c.stroke(); }
   c.restore();
   c.fillStyle = alpha('earth.sand', 0.7); for (const [dx, dy, rr] of [[-130, 0, 20], [-175, -8, 14], [-100, 10, 12], [-220, 4, 9]]){ c.beginPath(); c.arc(W * 0.55 + dx - 20, H * 0.965 + dy, rr, 0, 6.3); c.fill(); }
-  squirrel(c, W * 0.57, H * 0.965, U * 1.45, { dir: 1, t: 0.4, hop: 28, leafCol: LEAF_COLS[0] });
+  squirrel(c, W * 0.57, H * 0.965, U * 1.45, { dir: 1, t: 0.4, hop: 28, style: sqStyle });
   star4(c, W * 0.66, H * 0.80, 20, color('earth.snow'), 0.2); star4(c, W * 0.40, H * 0.75, 14, color('sky.sunGlow'), 0.5);
   front();
   orb(0, path(0.14, 0.82, 0.25, 0.79)); orb(0, hold(0.2, 0.9), 0.5);
   orb(1, path(0.86, 0.80, 0.76, 0.84)); orb(1, hold(0.9, 0.9), 0.5);
   orb(2, hold(0.74, 0.7));
   hud(35, [27, 22, 18], { words: { icon: 'fallenleaf', text: 'Oh! A cheeky squirrel!', t: 3 } });
+} else if (view === 'squirrels'){
+  /* the contact sheet: the three squirrel designs side by side on the lawn, big, labelled */
+  garden(35);
+  lying(40, 0, { seed: 13, y0: 0.7 });
+  const slots = [['a', 0.17, 'Running, with an acorn', 2.1, 0.2], ['b', 0.46, 'Sitting up, acorn in both paws', 2.4, 0.5], ['c', 0.88, 'Mid-leap, leaves flying', 1.7, 0.8]];
+  for (const [st, fx, label, sc, mid] of slots){
+    squirrel(c, W * fx, H * 0.82, U * sc, { dir: 1, t: 0.4, hop: st === 'c' ? 50 : 0, style: st });
+    const lx = W * mid, ly = H * 0.935;
+    c.save(); c.font = '600 32px Fredoka, Outfit, sans-serif'; const tw = c.measureText(label).width, x0 = lx - (tw + 76) / 2;
+    c.fillStyle = alpha('earth.snow', 0.92); c.beginPath(); c.arc(x0 + 30, ly, 30, 0, 6.3); c.fill();
+    c.fillStyle = color('shade.ink'); c.font = '700 40px Fredoka, Outfit, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(st.toUpperCase(), x0 + 30, ly + 3);
+    c.textAlign = 'left'; c.font = '600 32px Fredoka, Outfit, sans-serif'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = alpha('earth.snow', 0.9); c.strokeText(label, x0 + 76, ly + 3); c.fillText(label, x0 + 76, ly + 3);
+    c.restore();
+  }
 } else if (view === 'shower'){
   /* the big tree shakes; leaves rain down all over the lawn */
   garden(50);
