@@ -1,0 +1,6 @@
+{
+ "note": "Sky Painter's music (owner, 2026-12-02): its own sound (0084), cozy-game instrumental with ukulele, no lyrics; it does not follow the gameplay. Made from a prompt (not a composition plan), force_instrumental, 90 s; the owner picked sample 3's style and then full draft 2. Master: audio/sky-painter.mp3.",
+ "prompt": "Lazy sunny afternoon instrumental, strummed ukulele, soft whistled melody, upright bass, brushed drums, light and carefree, 90 bpm, major key, cozy and charming, a gentle warm ending",
+ "music_length_ms": 90000,
+ "force_instrumental": true
+}
