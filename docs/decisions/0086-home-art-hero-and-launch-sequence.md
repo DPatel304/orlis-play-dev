@@ -13,7 +13,7 @@ The owner was shown a mock-up of an improved Home and a game-launch sequence (`a
 - **The highlighted tile** lifts, scales, gets a white-and-accent ring, an accent glow and a gentle bob. Reduced motion turns the bob and the drift off.
 - **Cubo's idle face** on the profile button: rarely (every 12 to 25 s, random, after 8 s without input) one of blink, look left, look right, wink, tongue out, sleepy blink, sleepy yawn, then back to resting. The tongue is big and the eyes move clearly to either side. Reduced motion: none.
 - The tile-move sound is unchanged (`sfx.nav`).
-- Heat is unchanged: Home still draws at 30 frames a second, no tracking. The art is baked once per game; the drift is a CSS animation of that picture in 30 steps a second.
+- Heat: Home still draws at 30 frames a second, no tracking. The art is baked once per game; the drift and the tile bob are moved from the page's own tick five times a second, not by CSS animations (a running CSS animation makes the browser compose every frame, which doubled the cost on a PC with no graphics chip). Measured in software rendering: idle 0.8 to 0.95 cores against 0.62 to 0.72 before; with reduced motion 0.72.
 
 **Launch** (replaces the paper loading screen)
 - A dark ground; the two Orlis cubes (blue, violet) hop together into the Orlis logo with a glow, a ring and sparks, landing on the **Orlis launch sting**: one bright strike (0.06 s into the file) that rings about three seconds. A small Opus `.ogg` in `app/src/audio/cues/`, played once per launch through the app's cue path (its volume and mute); not on returning to Home.
