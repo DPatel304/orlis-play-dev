@@ -509,7 +509,7 @@ export function hotAir(c, x, y, s, _unused){
   c.fillStyle = alpha('shade.shadow', 0.2); c.fillRect(x + 15 * s, y + 252 * s, 35 * s, 66 * s);
 }
 
-function butterfly(c, x, y, s, t){
+export function butterfly(c, x, y, s, t){
   const flap = 0.55 + 0.45 * Math.abs(Math.cos(t * 9));
   const wing = (d, big) => () => { c.beginPath(); c.ellipse(x + d * (big ? 120 : 95) * s * flap, y + (big ? -60 : 70) * s, (big ? 135 : 95) * s * flap, (big ? 110 : 80) * s, d * (big ? -0.5 : 0.4), 0, 6.2832); };
   for (const d of [-1, 1]){
