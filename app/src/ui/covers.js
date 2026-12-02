@@ -8,6 +8,7 @@
    cream with a dark outline (one family), each with its own tilt, layout
    and a touch of the game's colour. */
 import { assets } from '../games/assets/index.js';
+import { color } from '../games/assets/palette.js';
 import { poster } from './posters.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { bearHead } from '../games/sleepy-bear.js';
@@ -15,6 +16,8 @@ import { whale, background, hotAir } from '../games/sky-painter.js';
 import { leaf, AUTUMN } from '../games/leaf-pile.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
+import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
+import { PLAYER_COLORS } from '../tracking/pose-shared.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 /* a seeded random sequence (for scatters that shouldn't line up) */
@@ -89,6 +92,14 @@ const ART = {
     c.fillStyle = '#fff6c8';
     for (const [x, y, r] of [[0.7, 0.14, 0.03], [0.4, 0.2, 0.02], [0.86, 0.3, 0.02]]){
       c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.35 : r; c.lineTo(W * x + Math.cos(a) * q * H, H * y + Math.sin(a) * q * H); } c.closePath(); c.fill();
+    }
+  },
+  'rocket-race': (c, W, H) => {
+    /* three rockets (the first three player colours) racing up through the sky to the stars, the big one in front with its smoke behind it */
+    rocketSky(c, W, H, 'space');
+    for (const [i, x, y, s, fl] of [[2, 0.2, 0.34, 0.24, 0.8], [3, 0.74, 0.3, 0.26, 0.9], [0, 0.45, 0.5, 0.5, 1]]){
+      smokeTrail(c, W * x, H * y, H * s, 6, 1.7, i + 1);
+      rocket(c, W * x, H * y, H * s, PLAYER_COLORS[i], { flame: fl, t: 0.2 * i, tilt: [0.12, -0.1, 0.05][[2, 3, 0].indexOf(i)] });
     }
   },
   'keep-it-up': (c, W, H) => {
@@ -245,10 +256,10 @@ export const TITLES = {
 };
 const ORDER = ['tilt', 'stack', 'ribbon', 'deep', 'pop'];
 /* each built-in game's style; any other by its id (always the same one) */
-const STYLE = { 'animal-gym': 'ribbon', 'keep-it-up': 'pop', 'ptero-flight': 'deep', 'pop-party': 'tilt', 'sky-painter': 'deep', 'leaf-pile': 'stack', 'sleepy-bear': 'ribbon', 'stack-it-high': 'pop', 'last-known-position': 'tilt', 'cubions-long-way-home': 'deep', 'save-the-harvest': 'pop' };
+const STYLE = { 'animal-gym': 'ribbon', 'keep-it-up': 'pop', 'ptero-flight': 'deep', 'pop-party': 'tilt', 'sky-painter': 'deep', 'leaf-pile': 'stack', 'sleepy-bear': 'ribbon', 'rocket-race': 'deep', 'stack-it-high': 'pop', 'last-known-position': 'tilt', 'cubions-long-way-home': 'deep', 'save-the-harvest': 'pop' };
 export const styleOf = (id) => STYLE[id] || ORDER[[...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ORDER.length];
 /* the title's colour: the game's own, a little deeper */
-const COLS = { 'animal-gym': '#1f9d63', 'keep-it-up': '#2f86e0', 'ptero-flight': '#d4743a', 'pop-party': '#ff4f93', 'sky-painter': '#3f7fd8', 'leaf-pile': '#e2702a', 'sleepy-bear': '#8a5a3b', 'stack-it-high': '#18a596', 'last-known-position': '#2fa36b', 'cubions-long-way-home': '#6a5be0', 'save-the-harvest': '#d9532c' };
+const COLS = { 'animal-gym': '#1f9d63', 'keep-it-up': '#2f86e0', 'ptero-flight': '#d4743a', 'pop-party': '#ff4f93', 'sky-painter': '#3f7fd8', 'leaf-pile': '#e2702a', 'sleepy-bear': '#8a5a3b', 'rocket-race': color('touch.grape', 'shade'), 'stack-it-high': '#18a596', 'last-known-position': '#2fa36b', 'cubions-long-way-home': '#6a5be0', 'save-the-harvest': '#d9532c' };
 
 /* ---------- a cover ---------- */
 /* { art, cover }: canvases, w x h. `still` (a canvas of the game playing)

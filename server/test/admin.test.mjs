@@ -217,7 +217,7 @@ test('games: status, featured slot, plays and families in the last week, categor
     const all = await call('GET', '/api/admin/games?per=100&sort=title&dir=asc');
     assert.equal(all.status, 200);
     assert.deepEqual(all.rows.filter(g => g.version !== 'built in').map(g => g.title), ['Frog Hop', 'Leaf Pile', 'New Game', 'Pop Party', 'Rocket Garden']);
-    assert.deepEqual(all.rows.filter(g => g.version === 'built in').map(g => g.title).sort(), ['Animal Gym', 'Cubion’s Long Way Home', 'Keep It Up!', 'Pterry Flight', 'Save the Harvest', 'Sky Painter', 'Sleepy Bear', 'Stack It High'], 'the games built into Orlis Play are listed too (a Store game of the same id stands for it)');
+    assert.deepEqual(all.rows.filter(g => g.version === 'built in').map(g => g.title).sort(), ['Animal Gym', 'Cubion’s Long Way Home', 'Keep It Up!', 'Pterry Flight', 'Rocket Race!', 'Save the Harvest', 'Sky Painter', 'Stack It High'], 'the games built into Orlis Play are listed too (a Store game of the same id stands for it)');
     const g = Object.fromEntries(all.rows.map(x => [x.title, x]));
     assert.deepEqual([g['Pop Party'].plays, g['Pop Party'].fams], [5, 2], 'plays and families in the last 7 days only');
     assert.deepEqual([g['Leaf Pile'].plays, g['Leaf Pile'].fams], [1, 1]);
@@ -233,7 +233,7 @@ test('games: status, featured slot, plays and families in the last week, categor
     assert.deepEqual((await call('GET', '/api/admin/games?status=review')).rows.map(x => x.title), ['New Game']);
     assert.deepEqual((await call('GET', '/api/admin/games?status=hidden')).rows.map(x => x.title), ['Frog Hop']);
     assert.deepEqual((await call('GET', '/api/admin/games?cat=Party&sort=title')).rows.map(x => x.title), ['Frog Hop', 'Pop Party']);
-    assert.deepEqual((await call('GET', '/api/admin/games?q=rocket')).rows.map(x => x.title), ['Rocket Garden']);
+    assert.deepEqual((await call('GET', '/api/admin/games?q=rocket+garden')).rows.map(x => x.title), ['Rocket Garden']);
     assert.deepEqual((await call('GET', '/api/admin/games?q=lees')).rows.map(x => x.title), ['Rocket Garden'], 'by its maker');
     assert.deepEqual((await call('GET', '/api/admin/games?sort=plays&dir=desc')).rows.map(x => x.title).slice(0, 2), ['Pop Party', 'Leaf Pile']);
     assert.equal((await call('GET', '/api/admin/games?sort=sha256%3B--')).status, 200, 'a bad sort is the default');

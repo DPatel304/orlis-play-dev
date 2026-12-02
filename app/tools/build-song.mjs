@@ -9,6 +9,15 @@
           src/audio/songs/data.js        (every shipped song's length and section start times, made from the plans: don't edit by hand)
    test/songs.test.mjs checks data.js against the plan files and the mp3 against its declared length.
 
+   A SONG WITH ITS OWN STAGE TIMES (Rocket Race, decision 0085: Cubo's countdown in front and a freeze cut in after each spurt). When
+   ../docs/songs/<id>.times.json is there, the sections are ITS stages (name, from, to: seconds of the shipped file) instead of the plan's,
+   and the length is the last stage's end. The plan then describes only the inner generated song (it still gives the planned bpm). The beat
+   grid is measured on the song as it is in the shipped file with the countdown and the freezes cut out and the song stages joined (so it is
+   the master's own audio, as shipped) and carried back to the file stage by stage: in a song stage the file's time is the song's own time plus
+   the countdown plus the freezes passed (freezeSecs each), so data.js gets `grids: [{ stage, t0, t1, firstBeat }]`, one per song stage, each a
+   grid beat.js can use as it is (bpm from the entry, firstBeat in the file's time). During a countdown or a freeze there is no grid (the music is
+   not playing). When that beat is not trusted, no `grids` are written and a game leaves its beat effects off.
+
    THE BEAT GRID. It also MEASURES each song's tempo and where its first beat falls, from the master audio itself (the plan's "120 bpm" is only
    what was asked for): ffmpeg decodes the master to mono PCM, an onset-strength envelope is made by spectral flux (a small FFT, plain JS),
    the tempo is the autocorrelation peak near the planned bpm (refined with a comb), and the phase is where a comb of beats lines up best with
@@ -29,6 +38,28 @@ export function sectionsOf(plan){
     t += secs;
     return out;
   });
+}
+
+/* Sections from a times file (docs/songs/<id>.times.json): the stages as they are in the shipped file. */
+export function sectionsOfTimes(times){
+  return times.stages.map((s) => ({ name: s.name, t0: s.from, secs: +(s.to - s.from).toFixed(3) }));
+}
+/* The song stages of a times file (not the countdown or a freeze) with how far the file's clock is ahead of the inner song's in each:
+   offset = from - (where that stage starts in the inner song); the inner song's own times are the songCuts. */
+export function songStages(times){
+  const song = times.stages.filter((s) => s.name !== 'countdown' && s.name !== 'freeze');
+  return song.map((s, k) => ({ stage: s.name, t0: s.from, t1: s.to, inner0: k ? times.songCuts[k - 1] : 0, offset: +(s.from - (k ? times.songCuts[k - 1] : 0)).toFixed(3) }));
+}
+/* The song as it is in the shipped file, its song stages joined end to end (no countdown, no freezes): mono samples at sr */
+export function songOnly(x, times, sr = 22050){
+  const parts = songStages(times).map((s) => x.slice(Math.round(s.t0 * sr), Math.round(s.t1 * sr)));
+  const out = new Float32Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0;
+  for (const p of parts){ out.set(p, o); o += p.length; }
+  return out;
+}
+/* The per-stage beat grids of the shipped file, from the inner song's first beat (seconds into the inner song) */
+export function gridsOf(times, innerFirstBeat){
+  return songStages(times).map((s) => ({ stage: s.stage, t0: s.t0, t1: s.t1, firstBeat: +(innerFirstBeat + s.offset).toFixed(3) }));
 }
 
 /* ---------- the beat grid ---------- */
@@ -237,16 +268,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
     if (!existsSync(master)) throw new Error(`no master at ${master}`);
     /* the .ogg is made when it is missing (or with --encode): making it again from the same master gives a different file for nothing */
     if (encode || !existsSync(`${SONGS}${id}.ogg`)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', master, '-c:a', 'libopus', '-b:a', '96k', '-ac', '2', '-map_metadata', '-1', `${SONGS}${id}.ogg`]);
-    const sections = sectionsOf(plan);
-    const planned = plannedBpm(plan), m = measureBeats(decodeMono(master), SR, planned);
+    const timesFile = `${DOCS}${id}.times.json`, times = existsSync(timesFile) ? JSON.parse(readFileSync(timesFile, 'utf8')) : null;
+    const sections = times ? sectionsOfTimes(times) : sectionsOf(plan);
+    /* a song with stage times: its grid is measured on the song stages joined (above); the last big hit on the whole file */
+    const planned = plannedBpm(plan), all = decodeMono(master), whole = times ? measureBeats(all, SR, planned) : null, m = times ? measureBeats(songOnly(all, times, SR), SR, planned) : measureBeats(all, SR, planned);
     const off = Math.abs(m.bpm - planned) / planned;
     /* the measured tempo is always the one stored (it is good to about 0.01 bpm, and a tempo that is off by even 0.2 percent drifts a beat in 90 s);
        more than 1 percent from the plan is said out loud */
-    const bpm = m.bpm, first = m.firstBeat;
+    const bpm = m.bpm;
     if (off > 0.01) console.log(`  NOTE: measured ${m.bpm} bpm, ${(off * 100).toFixed(1)}% from the planned ${planned}; using the measured value`);
-    data[id] = { secs: sections.reduce((a, s) => a + s.secs, 0), bpm, firstBeat: first, lastHit: m.lastHit, sections };
+    if (times){
+      const grids = m.beatTrusted ? gridsOf(times, m.firstBeat) : null;
+      data[id] = { secs: times.stages.at(-1).to, bpm, firstBeat: grids ? grids[0].firstBeat : m.firstBeat, lastHit: whole.lastHit, sections, ...(grids ? { grids } : {}) };
+      if (!grids) console.log('  WARNING: the beat is not trusted: no per-stage grids written, so a game keeps its beat effects off');
+    } else data[id] = { secs: sections.reduce((a, s) => a + s.secs, 0), bpm, firstBeat: m.firstBeat, lastHit: m.lastHit, sections };
     console.log(`${id}: ${data[id].secs} s, ${sections.length} sections, starts ${sections.map(s => s.t0).join(' ')}`);
-    console.log(`  beat grid: measured ${m.bpm} bpm (planned ${planned}), first beat at ${m.firstBeat} s, last big hit at ${m.lastHit} s`);
+    console.log(`  beat grid: measured ${m.bpm} bpm (planned ${planned}), first beat at ${m.firstBeat} s${times ? ' of the song stages joined' : ''}, last big hit at ${times ? whole.lastHit : m.lastHit} s`);
     console.log(`  tempo confidence: the comb at ${m.bpm} bpm scores ${m.tempoVsOff1.toFixed(2)}x the best comb 1 percent faster or slower, ${m.vsMean.toFixed(1)}x the envelope's mean`);
     const say = (b) => `${b.yes} for the beat, ${b.no} for the half beat, ${b.abstain} abstain (t ${b.ts.map(t => t.toFixed(1)).join(' ')})${b.call ? '' : ' - not a consistent witness'}`;
     console.log(`  beat or half beat (${STRETCH} s stretches; a stretch decides at |t| >= ${T_DECIDE}; a witness needs ${N_DECIDE} deciding and none against): ${m.beatTrusted ? 'TRUSTED' : 'NOT TRUSTED'}`);

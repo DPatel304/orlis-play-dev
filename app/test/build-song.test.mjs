@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { fft, measureBeats, decodeMono, plannedBpm, bandCall, verdict, N_DECIDE, T_DECIDE } from '../tools/build-song.mjs';
+import { fft, measureBeats, decodeMono, plannedBpm, bandCall, verdict, N_DECIDE, T_DECIDE, songOnly, songStages, gridsOf, sectionsOfTimes } from '../tools/build-song.mjs';
+import { readFileSync } from 'node:fs';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { SONGS } from '../src/audio/songs.js';
 
@@ -98,6 +99,7 @@ test('data.js carries bpm and firstBeat for every shipped song, and they are wha
     assert.equal(typeof d.bpm, 'number'); assert.equal(typeof d.firstBeat, 'number');
     assert.equal(SONGS[id].bpm, d.bpm); assert.equal(SONGS[id].firstBeat, d.firstBeat);
     assert.ok(d.bpm > 60 && d.bpm < 200);
+    if (id === 'rocket-race') continue;          /* (its stages have their own test below: a countdown and freezes are in the file) */
     const m = measureBeats(decodeMono(master(id)), SR, 120);
     assert.ok(Math.abs(m.bpm - d.bpm) < 0.05, `${id}: data.js says ${d.bpm}, the master measures ${m.bpm} (rerun tools/build-song.mjs)`);
     assert.ok(off(m.firstBeat, d.firstBeat, 60 / d.bpm) < 0.01, `${id}: first beat ${d.firstBeat} against ${m.firstBeat}`);
@@ -127,4 +129,25 @@ test('keep-it-up: its first beat is confirmed by where the loudest onsets and th
   let first = -1; for (let i = 1; i < m.low.length - 1; i++) if (m.low[i] >= lt && m.low[i] >= m.low[i - 1] && m.low[i] >= m.low[i + 1]){ first = i / m.rate + 0.034; break; }
   const frac = ((((first - d.firstBeat) / sec) % 1) + 1) % 1;
   assert.ok(Math.min(frac, 1 - frac) < 0.05, `the first strong low onset at ${first.toFixed(3)} s is ${frac.toFixed(2)} of a beat from the grid`);
+});
+
+/* Rocket Race: the file has Cubo's countdown in front and a 4 s freeze after each spurt, so the grid is per stage (docs/songs/rocket-race.times.json) */
+const timesOf = (id) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../docs/songs/${id}.times.json`, import.meta.url)), 'utf8'));
+test('rocket-race: the song stages joined measure as data.js says, and every full stage of the file agrees with its own grid', () => {
+  const tm = timesOf('rocket-race'), d = SONG_DATA['rocket-race'], all = decodeMono(master('rocket-race')), per = 60 / d.bpm;
+  const m = measureBeats(songOnly(all, tm, SR), SR, 140);
+  assert.ok(Math.abs(m.bpm - d.bpm) < 0.05, `data.js says ${d.bpm}, the file measures ${m.bpm}`);
+  assert.ok(m.beatTrusted, 'the beat is trusted (so the grids are written)');
+  assert.deepEqual(d.grids, gridsOf(tm, m.firstBeat), 'the grids are the measured first beat carried to each stage (rerun tools/build-song.mjs)');
+  assert.equal(d.firstBeat, d.grids[0].firstBeat);
+  assert.equal(d.lastHit, measureBeats(all, SR, 140).lastHit);
+  assert.deepEqual(d.sections, sectionsOfTimes(tm));
+  /* the proof that the shifting is right: measure each stage of the shipped file ALONE (not through the joined song) and compare with its grid;
+     the 15 s stages are long enough to measure (the 9 s finale is not: its half beat can win), a little tolerance for the measurement itself (40 ms) */
+  for (const g of d.grids.filter(g => g.t1 - g.t0 >= 14)){
+    const seg = all.slice(Math.round(g.t0 * SR), Math.round(g.t1 * SR)), one = measureBeats(seg, SR, 140);
+    assert.ok(off(one.firstBeat, g.firstBeat - g.t0, per) < 0.04, `${g.stage}: its own first beat ${one.firstBeat.toFixed(3)} against the grid's ${(g.firstBeat - g.t0).toFixed(3)} (mod a beat)`);
+  }
+  /* the offsets are the countdown plus 4 s a freeze: 10, 14, 18, 22, 26 */
+  assert.deepEqual(songStages(tm).map(s => s.offset), [10, 14, 18, 22, 26]);
 });
