@@ -335,3 +335,16 @@ test('Sky Painter is in the games list with its song, pictures and one badge; no
   assert.ok(sp); assert.equal(sp.secs, 90); assert.equal(sp.unit, 'pictures');
   assert.equal(typeof sp.timeline, 'function');
 });
+
+test('finale gallery: each row string hangs above its own frames and below the row above, and the rows fit the screen', async () => {
+  const { galleryMetrics } = await import('../src/kit2d/sky-painter-fx.js');
+  for (const [W, H, counts] of [[1920, 1080, [5, 5]], [1920, 1080, [10, 10]], [1280, 720, [4, 5]], [1000, 1000, [10, 10]]]){
+    const rows = counts.map((n) => Array.from({ length: n }, (_, i) => i));
+    const lay = skyPainter.create(1)._galleryLayout(W, H, rows);
+    const m = lay.map((l, r) => galleryMetrics(l.rowW, rows[r].length));
+    lay.forEach((l, r) => {
+      assert.ok(l.cy - m[r].up >= 0 && l.cy + m[r].down <= H, 'row ' + r + ' on screen');
+      if (r) assert.ok(l.cy - m[r].up > lay[r - 1].cy + m[r - 1].down, 'row ' + r + ' string is below the row above its frames');
+    });
+  }
+});

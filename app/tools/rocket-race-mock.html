@@ -21,7 +21,7 @@
    The clock is the shell's (it counts what is LEFT of a 90 s round). tools/rocket-race-mock.mjs screenshots all five into docs/rocket-race/mock/.
    window.__ready is set when the view is drawn. */
 import { alpha, color, installPaperCut, createFx, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
-import { rocketSky, rocket, smokeTrail, sputter, flagPole, firework, FIREWORK_COLORS } from '../src/kit2d/rocket.js';
+import { rocketSky, rocket, smokeTrail, sputter, flagPole, firework, FIREWORK_COLORS, bird, plane, satellite, ringedPlanet } from '../src/kit2d/rocket.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 
@@ -66,12 +66,16 @@ if (view === 'countdown'){
   hud([1240, 880, 1010, 430], 12, { card: 'flap', words: { icon: '', text: 'Wave your arms!', t: 2 } });
 } else if (view === 'freeze'){
   rocketSky(c, W, H, 'high');
+  /* the visitors are the game's own now (not baked into the sky): one flock and one plane, as they pass */
+  for (let k = 0; k < 5; k++) bird(c, W * (0.2 - k * 0.025), H * (0.22 + (k % 2) * 0.04 + k * 0.012), H * (0.05 - k * 0.004), k);
+  plane(c, W * 0.78, H * 0.25, H * 0.15, -0.06);
   /* engines off: they just hover. blue (the highest) is the one that sputters: a wobble, nothing lost */
   fly(1, 0.84, 0.74, S, 0); fly(2, 0.36, 0.62, S, 0); fly(3, 0.6, 0.5, S, 0); fly(0, 0.4, 0.34, S, 0, { tilt: 0.16 });
   sputter(c, W * 0.4, H * 0.34, S, 0.5);
   hud([2210, 1830, 1960, 2080], 22, { card: 'freeze', words: { icon: 'snowflake', text: 'Freeze!', t: 2 } });
 } else if (view === 'jumps'){
   rocketSky(c, W, H, 'space');
+  satellite(c, W * 0.12, H * 0.24, H * 0.12, 0.5); ringedPlanet(c, W * 0.82, H * 0.3, H * 0.1);   /* the game's visitors, one of each */
   fly(3, 0.4, 0.77, S, 0.85); fly(1, 0.7, 0.62, S, 0.95); fly(2, 0.26, 0.47, S, 0.9); fly(0, 0.55, 0.3, S, 1);
   hud([2980, 2410, 2760, 2130], 50, { card: 'jump', words: { icon: '', text: 'Jump!', t: 2 } });
 } else {

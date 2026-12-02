@@ -112,8 +112,8 @@ export function firework(c, x, y, r, name = 'ui.gold', k = 0.7){
 }
 
 /* ---------- the sky, by height ----------
-   rocketSky(c, W, H, band): one of 'pad' (the grassy hill and the launch pad), 'sky' (blue sky and clouds), 'high' (high sky: birds and a little plane),
-   'space' (stars, a ringed planet, a satellite), 'moon' (the moon close up). Each is baked once per size and copied. */
+   rocketSky(c, W, H, band): one of 'pad' (the grassy hill and the launch pad), 'sky' (blue sky and clouds), 'high' (high sky: thin cloud only; the game flies the birds and plane past),
+   'space' (stars and nebula; the game flies the planet and satellite past), 'moon' (the moon close up). Each is baked once per size and copied. */
 export const BANDS = ['pad', 'sky', 'high', 'space', 'moon'];
 export function rocketSky(c, W, H, band = 'sky'){
   const key = `rocket|sky|${band}|${W}x${H}`;
@@ -169,27 +169,22 @@ const PAINT = {
     const near = [[0.12, 0.36, 0.2], [0.7, 0.3, 0.22], [0.4, 0.82, 0.22], [0.97, 0.62, 0.17], [0.55, 0.52, 0.12]];
     near.forEach(([x, y, k]) => cloud(c, W * x, H * y, H, k));
   },
-  /* the high sky: deeper, thinner, with streaks of cloud far below, a flock of birds and a small plane */
+  /* the high sky: deeper, thinner, with streaks of cloud far below, (the birds and the plane are the game's moving visitors) */
   high(c, W, H){
     c.fillStyle = vgrad(c, 0, H, [[0, color('dusk.high')], [0.5, color('sky.high')], [1, color('sky.mid')]]); c.fillRect(0, 0, W, H);
     for (const [x, y, k] of [[0.14, 0.86, 0.15], [0.55, 0.92, 0.19], [0.88, 0.8, 0.14]]) cloud(c, W * x, H * y, H, k, 0.8);
     for (const [x, y, k] of [[0.25, 0.14, 0.07], [0.8, 0.35, 0.06]]) cloud(c, W * x, H * y, H, k, 0.4);
     c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = H * 0.012; c.lineCap = 'round';
     for (const [x, y, w] of [[0.05, 0.3, 0.2], [0.7, 0.62, 0.22], [0.3, 0.7, 0.14]]){ c.beginPath(); c.moveTo(W * x, H * y); c.quadraticCurveTo(W * (x + w / 2), H * (y - 0.015), W * (x + w), H * y); c.stroke(); }
-    /* a flock of birds, small V strokes in a soft blue-grey */
-    const flock = [[0.08, 0.34, 1], [0.14, 0.3, 0.85], [0.2, 0.36, 0.9], [0.12, 0.43, 0.7], [0.25, 0.3, 0.65], [0.19, 0.46, 0.55]];
-    flock.forEach(([x, y, k], i) => bird(c, W * x, H * y, H * 0.05 * k, i * 0.7));
-    bird(c, W * 0.74, H * 0.2, H * 0.04, 1.2); bird(c, W * 0.79, H * 0.25, H * 0.032, 2.4);
-    plane(c, W * 0.8, H * 0.42, H * 0.16, -0.08);
+    /* no birds or plane baked in: the game flies its own (rocket-race.js VISITS), so there is only ever one of each */
   },
-  /* deep space: a dusky-violet gradient (lighter than black), stars, soft nebula, a ringed planet and a satellite */
+  /* deep space: a dusky-violet gradient (lighter than black), stars, soft nebula, (the planet and the satellite are the game's moving visitors) */
   space(c, W, H){
     c.fillStyle = vgrad(c, 0, H, [[0, color('space.glow')], [0.6, color('dusk.deep')], [1, color('dusk.high')]]); c.fillRect(0, 0, W, H);
     soft(c, W * 0.93, H * 0.06, H * 0.5, 'earth.snow', 0.38);   /* a pale haze in the top corner, where the clock sits */
     soft(c, W * 0.2, H * 0.78, H * 0.7, 'space.nebula', 0.22); soft(c, W * 0.85, H * 0.25, H * 0.6, 'dusk.rose', 0.14); soft(c, W * 0.55, H * 0.5, H * 0.5, 'dusk.high', 0.12);
     stars(c, W, H, 120, 3);
-    ringedPlanet(c, W * 0.8, H * 0.7, H * 0.14);
-    satellite(c, W * 0.11, H * 0.28, H * 0.12, 0.3);
+    /* no planet or satellite baked in: the game flies its own (rocket-race.js VISITS), so there is only ever one of each */
   },
   /* the moon, close up: a curved grey-lilac ground across the bottom with craters, the little blue Earth in the sky, stars above */
   moon(c, W, H){
