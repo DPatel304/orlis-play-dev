@@ -3,7 +3,7 @@
    app/src/games/index.js (the Home games, without the HIDDEN ones in app/src/ui/menu.js). Change a game there, change it here. */
 export const BUILT_IN_GAMES = [
   ['pop-party', 'Pop Party'], ['rocket-race', 'Rocket Race!'], ['leaf-pile', 'Leaf Pile'], ['sky-painter', 'Sky Painter'],
-  ['keep-it-up', 'Keep It Up!'], ['ptero-flight', 'Pterry Flight'], ['save-the-harvest', 'Save the Harvest'],
+  ['keep-it-up', 'Keep It Up!'], ['ptero-flight', 'Pterry Flight'],
   ['cubions-long-way-home', 'Cubion’s Long Way Home']
 ];
 export const builtIn = (id) => { const g = BUILT_IN_GAMES.find(x => x[0] === id); return g ? { id: g[0], name: g[1] } : null; };
