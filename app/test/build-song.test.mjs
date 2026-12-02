@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { fft, measureBeats, decodeMono, plannedBpm, bandCall, verdict, N_DECIDE, T_DECIDE } from '../tools/build-song.mjs';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { SONGS } from '../src/audio/songs.js';
@@ -90,6 +91,7 @@ test('the plan\'s bpm is read from its styles', () => {
   assert.equal(plannedBpm({ positive_global_styles: ['funky', '120 bpm'] }), 120);
   assert.equal(plannedBpm({ positive_global_styles: ['slow 96 BPM'] }), 96);
   assert.equal(plannedBpm({ positive_global_styles: [] }), 120);
+  assert.equal(plannedBpm({ prompt: 'a lazy afternoon, strummed ukulele, 90 bpm, major key' }), 90, 'a song made from a prompt: the tempo is in the prompt');
 });
 
 test('data.js carries bpm and firstBeat for every shipped song, and they are what the master measures', () => {
@@ -98,7 +100,7 @@ test('data.js carries bpm and firstBeat for every shipped song, and they are wha
     assert.equal(typeof d.bpm, 'number'); assert.equal(typeof d.firstBeat, 'number');
     assert.equal(SONGS[id].bpm, d.bpm); assert.equal(SONGS[id].firstBeat, d.firstBeat);
     assert.ok(d.bpm > 60 && d.bpm < 200);
-    const m = measureBeats(decodeMono(master(id)), SR, 120);
+    const m = measureBeats(decodeMono(master(id)), SR, plannedBpm(JSON.parse(readFileSync(new URL(`../../docs/songs/${id}.plan.json`, import.meta.url), 'utf8'))));      /* (the tempo the plan asked for: Sky Painter's is 90) */
     assert.ok(Math.abs(m.bpm - d.bpm) < 0.05, `${id}: data.js says ${d.bpm}, the master measures ${m.bpm} (rerun tools/build-song.mjs)`);
     assert.ok(off(m.firstBeat, d.firstBeat, 60 / d.bpm) < 0.01, `${id}: first beat ${d.firstBeat} against ${m.firstBeat}`);
     assert.equal(m.lastHit, d.lastHit);

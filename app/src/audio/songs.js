@@ -17,7 +17,9 @@ import { SONG_DATA } from './songs/data.js';
 
 export const SONGS = {
   'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
-  'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] }
+  'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] },
+  /* Sky Painter's: no sections (no lyrics, and the music does not follow the gameplay, 0084): the game never reads them */
+  'sky-painter': { src: new URL('./songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] }
 };
 
 export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;

@@ -1,0 +1,25 @@
+# Sky Painter: how the work per picture was tuned (2026-12-02)
+
+The Game Brief asks that one child alone and a family of four each uncover about 3-4 pictures in the 90 s round playing normally, and a hard-working team 5 or more.
+Measured with the playtest rig's Sky Painter probe (`cd app && node tools/playtest.mjs --sky [--hard] [--lineups 1c,2m,4m] [--seeds 1,...,12] --out /tmp/x.json`;
+`--trace` adds the covered share every 5 s). The people are the rig's scripted bodies (hand speed, reach and reaction times as in `tools/playtest/rig.mjs`); 30 fps, the game's own
+dice and the bodies' dice seeded; 12 seeds. Pictures are counted as the badge counts them (the finale's gift is not).
+
+**Normal play** (`SKY` in `rig.mjs`): they scrub a place that is still covered for 1.2-2.5 s, going back and forth about 0.1 of the screen's width and 0.06 of its height at about
+1 screen height a second; about 6 times in 10 with both hands side by side, otherwise one hand; 4 times in 10 the place is a tough patch (always with both hands).
+**Hard-working** (`--hard`): always both hands, 6 times in 10 a tough patch, 0.7-1.3 s a place, bigger and faster strokes.
+
+| line-up | normal: pictures a round (mean, min-max) | first picture done at (median) | hard-working |
+|---|---|---|---|
+| 1c, one child | 3.3 (2-4) | 19 s | 4.1 (3-5) |
+| 1a, one grown-up | 2.7 (2-3) | 21 s | - |
+| 2m, a grown-up and a child | 3.3 (3-4) | 19 s | 3.9 (3-5) |
+| 3m, two grown-ups and a child | 3.3 (3-4) | 19 s | - |
+| 4m, two grown-ups and two children | 3.8 (3-4) | 17 s | 4.3 (4-5) |
+| 4c, four children | 4.0 (4-4) | 17 s | - |
+
+What was set: `THICK` 0.85 (the covers' thickness, in passes), `PLAYERS` 1.8 (each extra player adds 1.8 players' worth of thickness: more hands, but not that many times quicker),
+`BRUSH` 0.36 (screen heights across), the paper's share counting: the picture's own box in full and the rest of the sky `AROUND` = 0.12 as much, so a grown-up alone (twice a child's
+sky) does not have twice the work. The tuning sliders (Settings > Tuning) default to these numbers.
+
+What the probe could not say: how real children scrub (the rig's strokes are a model: vigour and the share of two-handed scrubbing move the numbers a lot), and why a lone grown-up comes out lowest (2.7; the rig's grown-up walks to a place before scrubbing it). Worth a look with the first family trial.

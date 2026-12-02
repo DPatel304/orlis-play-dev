@@ -36,17 +36,18 @@ test('a hand moving across the sky wears it, and counts for that player', () => 
   assert.equal(g.painted, 0, 'but one sweep does not take a whole cover off a spot');
 });
 
-test('scrubbing the sky through brings the picture alive, then fresh paper, a new cover and the next picture', () => {
+test('scrubbing the sky through brings the picture alive, then fresh paper, a new cover and the next picture (rewritten 2026-12-02: the next picture is another of the twenty)', () => {
   players(1);
   const g = skyPainter.create(1);
-  const first = g.cover.id;
+  const first = g.cover.id, firstPic = g._pic();
   scrubAll(g, 0);
   assert.ok(g.alive > 0, 'alive'); assert.equal(g.done, 1);
   assert.ok(g.covered >= DONE);
-  assert.equal(g.painted, g.score[0], 'every cleared bit is someone’s');
+  assert.deepEqual(g.gallery, [firstPic], 'it is the first of the pictures the team has uncovered');
   for (let t = 0; t < ALIVE + 0.5; t += DT) g.step(DT, W, H);
-  assert.equal(g.alive, 0); assert.ok(g.covered < 0.05, 'fresh paper (bar the spot under the hands)');
-  assert.equal(g.which, 1 % PICTURES.length);
+  assert.equal(g.alive, 0); assert.ok(g.covered < 0.15, 'fresh paper (bar the spot under the hands): ' + g.covered);
+  assert.notEqual(g._pic(), firstPic, 'the next picture is a different one');
+  assert.equal(PICTURES.length, 20);
   assert.notEqual(g.cover.id, first, 'and a different cover');
 });
 
@@ -62,10 +63,12 @@ test('wearing is by how far a hand travels: twice the way, twice the wear (and a
   const run = (len, frames = 30) => {
     players(1);
     const g = skyPainter.create(1), h = pose.players[0].hands.right;
+    g.step(DT, W, H); g.patches = []; g.shield.fill(0);
+    h.x = 0.1; h.y = 0.5; g.step(DT, W, H); g.wear.fill(0);          /* (the hand has come to where it starts; the first move from where it was is not counted) */
     for (let k = 0; k <= frames; k++){ h.x = 0.1 + len * k / frames; h.y = 0.5; g.step(DT, W, H); }
     return g.wear.reduce((a, b, i) => a + (g.out[i] ? 0 : b), 0);
   };
-  const a = run(0.2), b = run(0.4);
+  const a = run(0.08, 12), b = run(0.16, 24);
   assert.ok(b / a > 1.8 && b / a < 2.2, `twice as far: ${(b / a).toFixed(2)} times`);
   assert.ok(run(0.8, 6) < run(0.8, 30) * 0.9, 'a mad dash across in a fifth of a second is not worth more than a good scrub');
 });

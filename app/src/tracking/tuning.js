@@ -24,8 +24,8 @@ export const TUNING = [
   ['pop-party.count', 'Balloons at once', 'How many balloons are in the sky together.', S(1, 0.5, 2.5, 0.05, 'x')],
   ['pop-party.size', 'Balloon size', 'How big the balloons are.', S(1, 0.6, 1.8, 0.05, 'x')],
 
-  ['sky-painter.brush', 'Brush size', 'How wide a hand wipes the cover away.', S(0.28, 0.12, 0.6, 0.01, 'screen heights')],
-  ['sky-painter.thick', 'Cover thickness', 'How many passes it takes to wear through.', S(1.35, 0.6, 3, 0.05, 'x')],
+  ['sky-painter.brush', 'Brush size', 'How wide a hand wipes the cover away.', S(0.36, 0.12, 0.6, 0.01, 'screen heights')],
+  ['sky-painter.thick', 'Cover thickness', 'How many passes it takes to wear through.', S(0.85, 0.15, 3, 0.05, 'x')],
 
   ['sleepy-bear.freeze', 'Freeze length', 'How long the bear peeks.', S(1, 0.5, 2, 0.05, 'x')],
   ['sleepy-bear.still', 'How still counts', 'Movement under this is frozen.', S(0.06, 0.02, 0.15, 0.005, 'widths/s')],

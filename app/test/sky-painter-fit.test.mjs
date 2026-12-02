@@ -157,20 +157,23 @@ test('a hand wearing through new paper holds the spreading back; one going over 
   assert.ok(g.spreadN > 0, 'jiggling on one spot is not scrubbing');
 });
 
-test('what a child sees: pictures finished and a star for each one you helped with (no "bits of sky")', () => {
+test('what a child sees: one team number, the pictures uncovered (no per-player numbers, no "bits of sky"; rewritten 2026-12-02: the owner dropped the star for each helper)', () => {
   players(2);
   const g = skyPainter.create(2);
   pose.players[1].present = true;
   paintAll(g, 0); for (let t = 0; t < ALIVE + 0.5; t += DT) g.step(DT, W, H);
   assert.equal(g.done, 1);
-  assert.equal(g.stars[0], 1, 'the painter has a star');
-  assert.equal(g.stars[1], 0, 'someone who only stood there wore less than ' + HELPED + ' bits and has none');
-  assert.deepEqual(g.tally().map(r => r.value), [1, 0]);
-  assert.match(g.summary(2), /^Together you finished 1 picture!/);
-  assert.match(g.summary(1), /^You finished 1 picture!/);
+  assert.equal(g.stars[0], 1, 'inside, the painter is counted as having helped (never shown)');
+  assert.equal(g.stars[1], 0, 'and someone who only stood there wore less than ' + HELPED + ' bits and is not');
+  assert.ok(g.tally().length === 2 && g.tally().every(r => r.quiet === true && r.value === 0), 'the results show no number for any player (the rows are quiet)');
+  assert.equal(g.teamTotal(), 1, 'the one big number is the team’s: the pictures uncovered');
+  assert.match(g.summary(2), /^Together you uncovered 1 picture!/);
+  assert.match(g.summary(1), /^You uncovered 1 picture!/);
   assert.doesNotMatch(JSON.stringify([skyPainter.unit, skyPainter.done, g.summary(1), g.hud()]), /bits? of sky/);
-  assert.deepEqual(skyPainter.done, ['stars', 'earned']);
-  assert.equal(g.hud().badge.value, 1, 'and the pictures so far are on screen');
+  assert.equal(skyPainter.unit, 'pictures');
+  assert.deepEqual(skyPainter.done, ['pictures', 'uncovered']);
+  assert.deepEqual(g.hud().badge, { icon: 'star', value: 1 }, 'and the pictures so far are on screen, as one team number');
+  assert.equal(g.hud().hideScore, true, 'no per-player pills');
   assert.equal(g.winner(), -1, 'nobody beats anybody');
   assert.match(skyPainter.create(1).summary(1), /scrubbing/);
 });

@@ -9,9 +9,9 @@ const fakeCanvas = () => {
 };
 
 test('the move card has the poses the games ask for', () => {
-  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift'])
+  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub'])
     assert.ok(POSE_NAMES.includes(n), `has ${n}`);
-  assert.equal(POSE_NAMES.length, 15);
+  assert.equal(POSE_NAMES.length, 16);        /* (16 with Sky Painter's scrub: both hands washing in circles) */
 });
 
 test('every pose draws a card, with two arms and two legs, at any moment', () => {
@@ -76,4 +76,15 @@ test('the games that teach a move say which card to show, and it is one of the c
     if (id !== 'leaf-pile') assert.ok(first !== null, `${id} shows a card at the start`);   /* (leaf pile waits for its jump) */
     i.t = 30; i.say = { text: '', t: 30 }; const later = i.card(); assert.ok(later === null || POSE_NAMES.includes(later), `${id}: later card is a card`);
   }
+});
+
+test('the scrub card: Cubo washes with both hands in circles, the hands going round the opposite ways, with motion marks (Sky Painter, 2026-12-02)', () => {
+  assert.ok(POSE_NAMES.includes('scrub'));
+  const hands = [0, 0.25, 0.5, 0.75].map(p => POSES.scrub(p).arms.map(a => a[1]));
+  /* the hands go round: they are in four different places over the loop, and the two are mirror images of each other */
+  assert.equal(new Set(hands.map(h => h[0].map(v => v.toFixed(2)).join())).size, 4, 'four different drawings');
+  for (const [l, r] of hands){ assert.ok(Math.abs(l[0] + r[0]) < 1e-9 && Math.abs(l[1] - r[1]) < 1e-9, 'the right hand is the left one mirrored'); }
+  /* the marks (an arrow round each hand and soap bubbles) are drawn with the arrows on, and not without them */
+  const n = (arrows) => { const c = fakeCanvas(); drawCard(c, 'scrub', 300, 500, 400, 0.3); return c.calls.filter(x => x === 'arc').length; };
+  assert.ok(n() >= 8, 'arcs for the marks and the bubbles: ' + n());
 });

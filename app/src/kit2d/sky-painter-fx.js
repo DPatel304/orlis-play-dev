@@ -3,7 +3,7 @@
    one base colour per object, shade and light by rule, a thin ink edge only on what a player touches or wins. Palette by name only; scenery is
    lighter than every player colour (0069), and player colours appear only on the hands (0078).
    Each drawer paints one thing, in pixels, with a size from the screen's height; the covers' own drawing (games/sky-covers.js) is passed in, never
-   copied. Nothing here knows about the game's rules: a mock-up (app/tools/sky-painter-mock.html) calls these, and the real game can later. */
+   copied. Nothing here knows about the game's rules: the mock-up (app/tools/sky-painter-mock.html) and the game (games/sky-painter.js) call these. */
 import { color, alpha, tone } from '../games/assets/palette.js';
 
 const TAU = Math.PI * 2;

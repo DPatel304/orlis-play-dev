@@ -44,6 +44,8 @@ export const POSES = {
   dance:  (p) => { const l = L(-0.3, 0.3, p); return { lean: l,
     arms: [[[-0.95 + l, L(-0.8, -1.2, p)]], [[0.95 + l, L(-1.2, -0.8, p)]]] }; },
   freeze: (p) => ({ yOff: p * 0.03, arms: [[[-0.42 - p * 0.04, 0.3]], [[0.42 + p * 0.04, 0.3]]] }),   /* a tiny shiver */
+  /* washing a window with both hands: the hands go round in circles in front of the chest (p: how far round the circle, 0..1) */
+  scrub:  (p) => { const a = p * 6.2832; return { arms: [[[-0.5, -0.1], [-0.3 + 0.28 * Math.cos(a), -0.42 + 0.2 * Math.sin(a)]], [[0.5, -0.1], [0.3 - 0.28 * Math.cos(a), -0.42 + 0.2 * Math.sin(a)]]] }; },
   side:   (p) => ({ lean: L(0, 0.25, p), arms: [[[-0.6, -0.25], [-0.25, 0.0]], [[0.6, -0.25], [0.25, 0.0]]],
     legs: [[[-0.15, 0.32], [-0.2, 0.7]], [[L(0.25, 0.6, p), 0.32], [L(0.3, 0.95, p), 0.7]]] }),
 };
@@ -67,6 +69,7 @@ export const FRAMES = {
   dance:  [[0, 'joy'], [0.5, 'grin'], [1, 'joy'], [0.5, 'tongue']],
   freeze: [[0, 'wow'], [1, 'wow'], [0, 'wow'], [1, 'wow']],
   side:   [[0, 'smile'], [0.5, 'smirk'], [1, 'smirk'], [1, 'smirk']],
+  scrub:  [[0, 'grin'], [0.25, 'smile'], [0.5, 'grin'], [0.75, 'joy']],                 /* a quarter of the way round the circle each drawing */
 };
 /* which drawing a move is on at time t (seconds since it began) */
 export const frameAt = (pose, t) => { const f = FRAMES[pose] || FRAMES.freeze, i = Math.floor(Math.max(0, t) * MOTION.fps) % f.length; return { i, p: f[i][0], face: f[i][1] }; };

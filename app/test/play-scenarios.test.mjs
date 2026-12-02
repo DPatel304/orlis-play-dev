@@ -101,9 +101,12 @@ const PLAY = {
       if (free) hand({ l: free.X - free.w / 2 + 0.02, r: free.X + free.w / 2 - 0.02 }, free.Y, 1.4); else hand({ l: k.x * A - 0.1, r: k.x * A + 0.1 }, 0.9, 0.8);
     }
   },
+  /* a scrubber: both hands side by side, going back and forth (about 1 screen height a second) while the place they work drifts about the paper (rewritten 2026-12-02
+     for the short round: it was one hand wandering slowly, tuned to a picture a minute) */
   'sky-painter'(g, k, t, dt){
-    const x = k.x + Math.sin(t * 1.4 + k.i * 1.7) * 0.28, y = 0.47 + Math.sin(t * 0.33 + k.i) * 0.45;
-    k.hands.r.x = x; k.hands.r.y = y; k.hands.l.x = x - 0.07; k.hands.l.y = y + 0.1;
+    const cx = 0.5 + Math.sin(t * 0.5 + k.i * 2) * 0.3, cy = 0.62 + Math.sin(t * 0.37 + k.i) * 0.22;
+    const x = cx + Math.sin(t * 6.5 + k.i) * 0.1, y = cy + Math.sin(t * 5.1) * 0.06;
+    k.hands.r.x = x; k.hands.r.y = y; k.hands.l.x = x - 0.05; k.hands.l.y = y + 0.03;
   }
 };
 const GAMES = [popParty, sleepyBear, leafPile, stackItHigh, skyPainter];
@@ -325,7 +328,7 @@ const ENOUGH = {
   'sleepy-bear': (g) => g.score[0] >= 6,
   'leaf-pile': (g) => g.piles >= 1 && g.peak >= 40,
   'stack-it-high': (g) => g.stacked >= 8 && g.peak >= 2,
-  'sky-painter': (g) => g.done >= 1          /* (a cover takes about a minute alone: one picture, and well into the next) */
+  'sky-painter': (g) => g.done >= 1          /* (a picture takes about 20 s alone for a scrubber, in a 90 s round) */
 };
 for (const game of GAMES){
   test(`${game.id}: alone, you get through it more than once - and you're still getting somewhere at the end`, () => {

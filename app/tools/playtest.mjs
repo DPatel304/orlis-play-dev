@@ -695,6 +695,27 @@ if (opt('calibrate')){
   for (const r of prior.calibration) console.log(r.kind.padEnd(6), r.move.padEnd(6), String(r.approxCm).padStart(3) + ' cm', 'rate', r.rate);
   process.exit(0);
 }
+if (opt('sky')){
+  /* Sky Painter's probe (docs/sky-painter/game/rig.md): pictures uncovered in one 90 s round, for a child alone (1c), an adult and a child (2m) and four players
+     (4m: two adults and two children), normal play (--hard: a hard-working team, always both hands, quick to the tough patches) (about 6 times in 10 both hands side by side, tough patches gone for with both hands), over the seeds.
+       node tools/playtest.mjs --sky [--lineups 1c,2m,4m] [--seeds 1,2,3,4,5,6,7,8] */
+  const lus = String(opt('lineups', '1c,2m,4m')).split(','), sds = String(opt('seeds', '1,2,3,4,5,6,7,8')).split(',').map(Number);
+  const rows = [];
+  if (opt('hard')) Object.assign(rig.SKY, { two: 1, patch: 0.6, hold: [0.7, 1.3], amp: [0.14, 0.09], rate: { child: 9, adult: 7 } });
+  for (const lu of lus){
+    const per = [], at = [], spreads = [], patches = [];
+    for (const seed of sds){
+      const r = runOne('sky-painter', lu, seed);
+      per.push(r.game_.pictures); at.push(r.game_.doneAt); spreads.push(r.game_.spreadShare);
+      if (opt('trace')) console.log('   seed', seed, 'covered every 5 s:', r.game_.covAt.map(a => a[1]).join(' '), '| done at', r.game_.doneAt.join(' '));
+    }
+    rows.push({ lu, per });
+    const m = per.reduce((a, b) => a + b, 0) / per.length;
+    console.log(`${lu.padEnd(3)} pictures per round: ${per.join(' ')}  mean ${m.toFixed(1)}  min ${Math.min(...per)}  max ${Math.max(...per)}   first picture done at ${med(at.map(a => a[0])) ?? '-'} s (median); spread-by-itself share ${r2(mean(spreads))}`);
+  }
+  Math.random = realRandom;
+  process.exit(0);
+}
 const key = (r) => `${r.game}|${r.lineup}|${r.seed}|${r.mode}|${r.cap}|${jitter}`;
 const have = new Set(prior.runs.map(r => `${r.game}|${r.lineup}|${r.seed}|${r.mode}|${r.cap}|${r.jitter ?? 0.0018}`));
 for (const gid of games) for (const lu of lineups) for (const seed of seeds){
