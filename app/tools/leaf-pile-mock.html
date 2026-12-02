@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Pile look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look stills of the tightened Leaf Pile (docs/games/leaf-pile.md), for the owner to approve before the game is rebuilt: a mock-up, not the game (no game logic).
+   One of seven 1920 x 1080 views, three players, drawn with the game's real garden, trees, leaves and pile (games/leaf-pile.js, its scene and its pile drawer), the new
+   art in src/kit2d/leaf-fx.js, the hand orbs in the player colours, and the shell's real HUD on top (the clock; each player's score pill with a number, scoreStyle 'face'):
+     tools/leaf-pile-mock.html?view=sweep      0:10  two hands mid-sweep, leaves flipping toward the pile, a burst where they land
+     tools/leaf-pile-mock.html?view=golden     0:12  the golden leaf, a sparkle, "+5" as a hand sweeps it in
+     tools/leaf-pile-mock.html?view=gust       0:25  wind streaks, leaves tumbling sideways, "Whoosh! A gust!"
+     tools/leaf-pile-mock.html?view=squirrel   0:35  the squirrel darts past the pile and kicks leaves out
+     tools/leaf-pile-mock.html?view=shower     0:50  the big tree shakes, leaves rain down
+     tools/leaf-pile-mock.html?view=countdown  1:18  a huge pile, everyone ready, the big "3"
+     tools/leaf-pile-mock.html?view=jump       1:22  the burst, the sleepy hedgehog, "JUMP IN!"
+   The clock is the shell's (it counts what is LEFT of a 90 s round). tools/leaf-pile-mock.mjs screenshots all seven into docs/leaf-pile/mock/. window.__ready is set when drawn. */
+import { alpha, color, installPaperCut, createFlyUps, Orb, drawOrb, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
+import game, { leaf, PILE } from '../src/games/leaf-pile.js';
+import { LEAF_COLS, rng, star4, goldenLeaf, squirrel, hedgehog, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../src/kit2d/leaf-fx.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const view = (new URLSearchParams(location.search).get('view') || 'sweep').toLowerCase();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+
+const ROUND = 90, U = H / 900;
+const g = game.create(3);                       /* the real game object: its scene (garden, trees) and its pile drawer; no game logic runs */
+/* the garden of the real game, at the round's time t, the wind w */
+function garden(t, wind = 0.01){ g.scene.rainbowAt = 9999; for (let k = 0; k < 20; k++) g.scene.step(1 / 30, { t: t + k / 30, p: 0.65 + 0.3 * Math.min(1, t / 180), storm: false, wind, joy: 0.4, look: 0.5, rainbow: false }); g.scene.drawBack(c, W, H); }
+function front(){ g.scene.drawFront(c, W, H); }
+function pile(n, ready = false){ g.pile = n; g.ready = ready ? 1 : 0; g.t = 3; g._pile(c, W, H); }
+const pileR = (n) => (0.035 + (1 - Math.exp(-n / 70)) * 0.28) * H;
+function hud(elapsed, score, { words = null, card = null } = {}){
+  drawShellHud(c, W, H, { score, scoreStyle: 'face', showLives: false, ...(words ? { words } : {}) },
+    { players: [0, 1, 2], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: ROUND - elapsed, total: ROUND } });
+  if (card) figureCard(c, W, H, card, 1.1, { age: 1.1, left: Infinity });
+}
+/* a hand's glow orb for player i, drawn at the end of a path (shares of the screen) */
+function orb(i, pts, phase = 0){ const o = new Orb(); pts.forEach(p => o.update(p.x, p.y, 1 / 30)); drawOrb(c, W, H, o, PLAYER_COLORS[i], { phase: phase + i * 1.7 }); }
+const path = (x0, y0, x1, y1, n = 26) => Array.from({ length: n }, (_, k) => ({ x: x0 + (x1 - x0) * k / (n - 1), y: y0 + (y1 - y0) * k / (n - 1) }));
+const hold = (x, y) => path(x, y, x, y, 8);
+/* a soft arc of "swoosh" behind a sweeping hand: from (x0, y0) to (x1, y1) */
+function swoosh(x0, y0, x1, y1, w = 14){
+  c.save(); c.lineCap = 'round';
+  for (const [o, a, k] of [[0, 0.55, 1], [-22, 0.32, 0.8], [22, 0.32, 0.8]]){
+    c.strokeStyle = alpha('earth.snow', a); c.lineWidth = w * k; c.beginPath(); c.moveTo(x0 * W, y0 * H + o); c.quadraticCurveTo((x0 + x1) / 2 * W, (y0 + y1) / 2 * H - 38 + o, x1 * W, y1 * H + o * 0.4); c.stroke();
+  }
+  c.restore();
+}
+/* leaves lying on the lawn: n of them over the grass band, none on the pile's footprint */
+function lying(n, pileN, { seed = 3, x0 = 0.04, x1 = 0.96, y0 = 0.68, y1 = 0.93, skip = [] } = {}){
+  const r = rng(seed), out = [], pr = pileR(pileN) * 1.55;
+  while (out.length < n){
+    const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), L = { x, y, s: 0.8 + r() * 0.5, rot: r() * 6.28, col: LEAF_COLS[(r() * LEAF_COLS.length) | 0] };
+    if (Math.hypot(x * W - PILE.x * W, (y - PILE.y) * H * 2.2) < pr) continue;
+    if (skip.some(([sx, sy, sr]) => Math.hypot((x - sx) * W, (y - sy) * H) < sr)) continue;
+    out.push(L);
+  }
+  out.sort((a, b) => a.y - b.y);
+  for (const L of out) leaf(c, L.x * W, L.y * H, L.s * U * 1.45, L.rot, L.col);
+  return out;
+}
+const flyAt = (x, y, tx, ty, steps, text, scale = 3.2, colorName = 'ui.gold') => { const f = createFlyUps({ scale }); f.spawn(x, y, tx, ty, { text, colorName, dur: 1 }); for (let k = 0; k < steps; k++) f.step(1 / 30); f.draw(c); };
+
+if (view === 'sweep'){
+  /* P0 (left) and P1 (right) sweep toward the pile; leaves flip and flutter in front of their hands; a burst where some land; P2's hand low by the pile */
+  garden(10);
+  lying(60, 30, { seed: 5, skip: [[0.34, 0.8, 130], [0.66, 0.8, 130]] });
+  pile(30);
+  const air = [[0.30, 0.74, 1.3, 0.6, 1.2], [0.355, 0.80, 1.5, -0.4, 0.4], [0.395, 0.725, 1.1, 2.4, -0.7], [0.425, 0.81, 1.4, 1.1, 0.15], [0.69, 0.76, 1.3, 0.2, 0.9], [0.645, 0.815, 1.5, 2.9, -0.3], [0.60, 0.73, 1.2, 1.7, -1], [0.575, 0.80, 1.0, 0.8, 0.5]];
+  air.forEach(([x, y, s, rot, f], k) => leafFlip(c, x * W, y * H, s * U * 1.7, rot, LEAF_COLS[k % LEAF_COLS.length], { flip: f, trail: 40, dx: x < 0.5 ? 1 : -1, dy: -0.1 }));
+  landBurst(c, W * 0.455, H * 0.78, 1.15 * U, 0.4, 3); landBurst(c, W * 0.545, H * 0.8, 1.0 * U, 0.55, 4);
+  swoosh(0.16, 0.8, 0.31, 0.77); swoosh(0.84, 0.82, 0.70, 0.78); swoosh(0.60, 0.88, 0.57, 0.86, 9);
+  front();
+  orb(0, path(0.14, 0.82, 0.30, 0.77)); orb(0, hold(0.24, 0.9), 0.5);
+  orb(1, path(0.86, 0.84, 0.69, 0.78)); orb(1, hold(0.78, 0.9), 0.5);
+  orb(2, path(0.64, 0.9, 0.585, 0.865, 14));
+  hud(10, [12, 9, 4], { words: { icon: 'fallenleaf', text: 'Sweep to the pile!', t: 3 }, card: 'lean' });
+} else if (view === 'golden'){
+  /* P0's hand has just swept over the golden leaf: it glows, the sparkle is on it, "+5" flies up toward P0's pill */
+  garden(12);
+  lying(60, 26, { seed: 8, skip: [[0.34, 0.8, 170]] });
+  pile(26);
+  swoosh(0.16, 0.83, 0.29, 0.80);
+  front();
+  goldenLeaf(c, W * 0.355, H * 0.80, U * 1.9, -0.35, 1.1);
+  flyAt(W * 0.36, H * 0.70, W * 0.1, H * 0.11, 6, '+5', 4.2);
+  orb(0, path(0.14, 0.84, 0.285, 0.80)); orb(0, hold(0.3, 0.92), 0.5);
+  orb(1, path(0.86, 0.82, 0.74, 0.78, 20)); orb(1, hold(0.80, 0.9), 0.5);
+  orb(2, path(0.9, 0.92, 0.84, 0.88, 14));
+  hud(12, [8, 5, 6], { words: { icon: 'star', text: 'A golden leaf! Worth 5!', t: 3 } });
+} else if (view === 'gust'){
+  /* a gust blows right: wind streaks, leaves tumbling sideways in the air; hands at the sides */
+  garden(25, 0.045);
+  lying(40, 40, { seed: 9 });
+  pile(40);
+  const r = rng(21);
+  for (let k = 0; k < 24; k++){
+    const x = 0.05 + r() * 0.9, y = 0.52 + r() * 0.38, s = (0.9 + r() * 0.7) * U * 1.6;
+    leafFlip(c, x * W, y * H, s, r() * 6.3 - 0.4, LEAF_COLS[k % LEAF_COLS.length], { flip: Math.cos(k * 1.7), trail: 50 + r() * 50, dx: 1, dy: 0.12 - r() * 0.2 });
+  }
+  front();
+  windStreaks(c, W, H, { t: 0.2, n: 9, k: 1, seed: 6, top: 0.24 });
+  orb(0, path(0.18, 0.84, 0.26, 0.8, 14)); orb(0, hold(0.1, 0.9), 0.5);
+  orb(1, path(0.84, 0.78, 0.74, 0.80, 16)); orb(1, hold(0.9, 0.9), 0.5);
+  orb(2, hold(0.62, 0.88));
+  hud(25, [21, 17, 14], { words: { icon: 'wind', text: 'Whoosh! A gust!', t: 3 } });
+} else if (view === 'squirrel'){
+  /* the squirrel darts left to right in front of the pile, a leaf in its paw, kicking leaves out; its dust and speed lines */
+  garden(35);
+  lying(50, 60, { seed: 13, skip: [[0.5, 0.95, 200]] });
+  pile(60);
+  const r = rng(31);
+  for (let k = 0; k < 12; k++){
+    const a = -0.3 - r() * 2.5, v = 140 + r() * 260, x = W * 0.5 + Math.cos(a) * v * 1.25 + 40, y = H * 0.72 + Math.sin(a) * v * 0.55;
+    leafFlip(c, x, y, (1 + r() * 0.5) * U * 1.15, r() * 6, LEAF_COLS[k % LEAF_COLS.length], { flip: Math.cos(k * 2.3), trail: 34, dx: Math.cos(a), dy: Math.sin(a) });
+  }
+  c.save(); c.lineCap = 'round'; c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = 7;
+  for (const [dx, dy, l] of [[0, 0, 150], [-20, -36, 110], [-6, 30, 90], [-40, -70, 70]]){ c.beginPath(); c.moveTo(W * 0.43 + dx - 60, H * 0.9 + dy); c.lineTo(W * 0.43 + dx - 60 - l, H * 0.9 + dy); c.stroke(); }
+  c.restore();
+  c.fillStyle = alpha('earth.sand', 0.7); for (const [dx, dy, rr] of [[-130, 0, 20], [-175, -8, 14], [-100, 10, 12], [-220, 4, 9]]){ c.beginPath(); c.arc(W * 0.55 + dx - 20, H * 0.965 + dy, rr, 0, 6.3); c.fill(); }
+  squirrel(c, W * 0.57, H * 0.965, U * 1.45, { dir: 1, t: 0.4, hop: 28, leafCol: LEAF_COLS[0] });
+  star4(c, W * 0.66, H * 0.80, 20, color('earth.snow'), 0.2); star4(c, W * 0.40, H * 0.75, 14, color('sky.sunGlow'), 0.5);
+  front();
+  orb(0, path(0.14, 0.82, 0.25, 0.79)); orb(0, hold(0.2, 0.9), 0.5);
+  orb(1, path(0.86, 0.80, 0.76, 0.84)); orb(1, hold(0.9, 0.9), 0.5);
+  orb(2, hold(0.74, 0.7));
+  hud(35, [27, 22, 18], { words: { icon: 'fallenleaf', text: 'Oh! A cheeky squirrel!', t: 3 } });
+} else if (view === 'shower'){
+  /* the big tree shakes; leaves rain down all over the lawn */
+  garden(50);
+  bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: 1, t: 0.37, trunk: 200 });
+  lying(50, 80, { seed: 17, y0: 0.7 });
+  pile(80);
+  const r = rng(41);
+  for (let k = 0; k < 90; k++){
+    const x = r(), y = 0.05 + r() * 0.8, hi = y < 0.5, s = (0.8 + r() * 0.7) * U * (1.0 + (1 - y) * 0.25);
+        leafFlip(c, x * W, y * H, s, r() * 6.3, LEAF_COLS[k % LEAF_COLS.length], { flip: Math.cos(k * 2.1), trail: hi ? 22 : 8, dx: 0.12, dy: 1 });
+  }
+  front();
+  orb(0, path(0.17, 0.80, 0.25, 0.86, 16)); orb(0, hold(0.12, 0.9), 0.5);
+  orb(1, path(0.86, 0.84, 0.76, 0.80)); orb(1, hold(0.9, 0.9), 0.5);
+  orb(2, path(0.66, 0.9, 0.6, 0.87, 14));
+  hud(50, [38, 33, 29], { words: { icon: 'fallenleaf', text: 'A leaf shower!', t: 3 } });
+} else if (view === 'countdown'){
+  /* the pile is huge, everyone is ready with their hands at their sides, the big "3" */
+  garden(78);
+  lying(10, 130, { seed: 23, y0: 0.74 });
+  pile(130, true);
+  front();
+  countdownNumeral(c, W, H, '3', { y: 0.36, size: 0.34, pop: 1.08 });
+  orb(0, hold(0.29, 0.74)); orb(0, hold(0.35, 0.78), 0.5);
+  orb(1, hold(0.70, 0.78)); orb(1, hold(0.77, 0.74), 0.5);
+  orb(2, hold(0.43, 0.46)); orb(2, hold(0.57, 0.46), 0.5);
+  hud(78, [47, 41, 36], { words: { icon: 'fallenleaf', text: 'Get ready to jump!', t: 3 }, card: 'jump' });
+} else {
+  /* the burst: the pile blows apart, leaves thrown high and wide, the sleepy hedgehog pops out of it; arms up */
+  garden(82);
+  lying(8, 20, { seed: 29, y0: 0.76 });
+  pile(45);
+  hedgehog(c, W * 0.47, H * 0.82, U * 1.45, { t: 0.5, yawn: 0.8, lean: -0.05 });
+  burstLeaves(c, W, H, W * 0.5, H * 0.8, { n: 190, k: 0.6, seed: 7, height: 1.05 });
+  landBurst(c, W * 0.5, H * 0.86, 3 * U, 0.3, 5);
+  front();
+  orb(0, path(0.26, 0.60, 0.26, 0.40, 16)); orb(0, path(0.34, 0.62, 0.34, 0.44, 16), 0.5);
+  orb(1, path(0.74, 0.62, 0.74, 0.42, 16)); orb(1, path(0.82, 0.60, 0.82, 0.40, 16), 0.5);
+  orb(2, path(0.46, 0.50, 0.46, 0.28, 16)); orb(2, path(0.56, 0.50, 0.56, 0.26, 16), 0.5);
+  hud(82, [47, 41, 36], { words: { icon: 'fallenleaf', text: 'JUMP IN!', t: 3 }, card: 'jump' });
+}
+window.__ready = true;
+</script>
+</body></html>
