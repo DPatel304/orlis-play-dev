@@ -335,3 +335,16 @@ test('the creator kit: a sandboxed game says what to show in How to play, and it
   assert.match(rt, /how: call\('howTo'\)/);
   assert.match(sb, /startStep\(dt, W, H\)\{ this\._ask\(dt, W, H, 'idle'\); \}/); assert.match(sb, /howTo\(\)\{/);
 });
+
+/* 0096 (owner, 2026-12-03): "When the screen shows 'ready set go', I want the avatars and instructions to be gone completely, so that all you see is ready set go." */
+test('Ready Set GO! stand alone: How to play (Cubo, the line, the avatars) has faded away completely before Ready... stamps in', async () => {
+  const { StartRun, START } = await import('../src/games/round-start.js');
+  const run = new StartRun({ how: true, own: false });
+  const at = (t) => { run.t = t; return run.howAlpha; };
+  assert.equal(at(1), 1, 'How to play is up');
+  assert.ok(at(run.times.ready - START.howOut / 2) < 1 && at(run.times.ready - START.howOut / 2) > 0, 'fading just before Ready');
+  assert.equal(at(run.times.ready), 0, 'gone by Ready');
+  assert.equal(at(run.times.set), 0, 'gone through Set');
+  const own = new StartRun({ how: true, own: true }); own.t = 3;
+  assert.equal(own.howAlpha, 1, 'a game with its own countdown (Rocket Race) keeps How to play up to its GO');
+});

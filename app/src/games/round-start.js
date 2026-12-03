@@ -33,7 +33,8 @@ export const START = {
   goLift: 0.35,              /* ...over this long */
   clear: 0.4,                /* the blur and veil clear this fast on GO */
   away: 0.5,                 /* the name, card, line and avatars fly away this fast */
-  dock: 0.5,                 /* how long the name, card and line take to move up and shrink when Ready... begins */
+  dock: 0.5,                 /* (no longer used for docking: 0096 clears How to play before Ready...) */
+  howOut: 0.35,              /* How to play (Cubo, the line, the avatars) fades away completely this long before Ready... stamps in, so only Ready Set GO! is on screen (owner, 2026-12-03, 0096) */
   blurPx: 11,                /* the same blur as the results stage's */
   riseAt: 0.7,               /* the avatars begin to rise this long after the world appears (the first; each next one a little later) */
   riseStep: 0.12, rise: 0.6,
@@ -124,6 +125,8 @@ export class StartRun {
   get into(){ const T = this.times; return T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0; }
   /* the cover's own opacity over the live game: 1 until GO, then it crosses into the game */
   get coverAlpha(){ return this.t < this.times.go ? 1 : 1 - easeInOut((this.t - this.times.go) / START.coverOut); }
+  /* How to play's own opacity: 1, then 0 just before Ready... (0096: Ready Set GO! stand alone). A game with its own countdown (Rocket Race) keeps them up to its GO. */
+  get howAlpha(){ const T = this.times; return T.own ? 1 : 1 - clamp((this.t - T.ready) / START.howOut + 1); }
   /* 0 before GO, 1 when Cubo, the line and the avatars have gone */
   get away(){ return this.t < this.times.go ? 0 : easeIn((this.t - this.times.go) / START.away); }
   /* the HUD (clock, faces) comes in as the world clears */
@@ -264,7 +267,7 @@ export function drawStartWorld(c, W, H, run, env = {}){
   c.fillStyle = palAlpha('shade.ink', 0.34 * ve); c.fillRect(0, 0, W, H);
   /* the floor under the avatars (the results stage's), while they are there */
   if (run.how && env.kids && env.kids.length && run.away < 1){
-    const rise = easeInOut((t - 0.6) / 0.6), a = rise * (1 - run.away), fy = 800 * k.k + k.oy;
+    const rise = easeInOut((t - 0.6) / 0.6), a = rise * (1 - run.away) * run.howAlpha, fy = 800 * k.k + k.oy;
     const g = c.createLinearGradient(0, fy, 0, H); g.addColorStop(0, palAlpha('shade.ink', 0)); g.addColorStop(0.3, palAlpha('shade.ink', 0.26 * a)); g.addColorStop(1, palAlpha('shade.ink', 0.46 * a));
     c.fillStyle = g; c.fillRect(0, fy, W, H - fy);
   }
@@ -276,13 +279,13 @@ export function drawStartOver(c, W, H, run, env = {}){
   const { k, ox, oy } = frameOf(W, H), t = run.t, T = run.times, hw = env.how || run.hw || {};
   c.save(); c.translate(ox, oy); c.scale(k, k);
   const away = run.away;
-  if (run.how && away < 1){
-    /* where Cubo and the line are: big in the middle for How to play, smaller and higher once Ready... begins (the words need the middle) */
-    const dk = T.own ? 0 : easeInOut((t - T.ready) / START.dock);
+  if (run.how && away < 1 && run.howAlpha > 0){
+    /* where Cubo and the line are: big in the middle for How to play (0096: they no longer dock up for Ready...; they fade away before it) */
+    const dk = 0, ha = run.howAlpha;
     const cuboH = lerp(SIZE.cuboH[0], SIZE.cuboH[1], dk), cuboY = lerp(SIZE.cuboBase[0], SIZE.cuboBase[1], dk);
     const lineY = lerp(SIZE.lineY[0], SIZE.lineY[1], dk), lineS = lerp(SIZE.lineS[0], SIZE.lineS[1], dk);
     /* they fly off on GO: up and out, speeding up. The words fade first, so GO!'s overshoot never lands on them. */
-    const fly = away, al = 1 - clamp((away - 0.35) / 0.65), lineAl = 1 - clamp((t - T.go) / 0.12);
+    const fly = away, al = (1 - clamp((away - 0.35) / 0.65)) * ha, lineAl = (1 - clamp((t - T.go) / 0.12)) * ha;
     const ck = clamp((t - 0.4) / 0.6), lk = clamp((t - 1.0) / 0.35);
 
     /* Cubo, doing the game's first move in a loop (the move card's own drawings, at the card's own beat); a game with no move: he waves */
