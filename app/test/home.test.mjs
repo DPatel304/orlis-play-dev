@@ -1,30 +1,33 @@
 /* Home's rows (decisions 0055, 0097 - the calmer Home, after 0058): Play (Play again, then the family's games, the latest played first), New for you (two picks, then
-   Discover) and Create (made games, then open slots); who may create; where focus starts and how it moves; what the hero says; the Discover page's rows. */
+   Discover) and Get moving / Play as a team / Head to head / Wind down (fixed mood rows, 0098) and Made by us (made games, then open slots); who may create; where focus starts and how it moves; what the hero says; the Discover page's rows. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeRows, discoverRows, playItems, newForYou, createItems, mayCreate, CREATE_MIN, FRESH_PICKS, tabsFor, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
+import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, CREATE_MIN, MAKE_SLOTS, ROW_ORDER, LAYOUT, FRESH_PICKS, tabsFor, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
 
 const g = (id, name, more = {}) => ({ id, name, ...more });
 const POOL = [g('pop-party', 'Pop Party', { secs: 120 }), g('sky-painter', 'Sky Painter', { secs: 120 }), g('leaf-pile', 'Leaf Pile', { secs: 120 }), g('sleepy-bear', 'Sleepy Bear', { secs: 180 })];
 const GET = [g('comet', 'Comet Catch', { discover: { id: 'comet' } }), g('bubble', 'Bubble Dash', { discover: { id: 'bubble' } })];
 const gids = (items) => items.map(i => i.g ? i.g.id : i.kind);
+const MPOOL = [g('pop-party', 'Pop Party', { moods: ['move', 'versus'] }), g('sky-painter', 'Sky Painter', { moods: ['team', 'calm'] }), g('leaf-pile', 'Leaf Pile', { moods: ['move', 'versus'] }), g('keep-it-up', 'Keep It Up', { moods: ['team'] })];
 const plain = (ids) => ids.map(id => POOL.find(x => x.id === id));
 
 /* ---- the rows (0097) ---- */
-test('Home\'s rows, top to bottom: Play, New for you (picks, then the Discover tile), Create; no Featured, My library or Made by us any more', () => {
+test('Home\'s rows, top to bottom (0098): Play, New for you (picks, then the Discover tile), the four moods, Made by us; no Featured or My library any more', () => {
   const play = playItems({ pool: POOL });
-  const rows = homeRows({ play, fresh: [{ kind: 'get', g: GET[0] }, { kind: 'get', g: GET[1] }], discover: true, create: createItems({}) });
-  assert.deepEqual(rows.map(r => r.title), ['Play', 'New for you', 'Create']);
-  assert.deepEqual(rows.map(r => r.id), ['play', 'fresh', 'create']);
+  const rows = homeRows({ play, fresh: [{ kind: 'get', g: GET[0] }, { kind: 'get', g: GET[1] }], discover: true, all: true, moods: moodItems({ pool: MPOOL }), made: madeItems({}) });
+  assert.deepEqual(rows.map(r => r.title), ['Play', 'New for you', 'Get moving', 'Play as a team', 'Head to head', 'Wind down', 'Made by us']);
+  assert.deepEqual(rows.map(r => r.id), ['play', 'fresh', 'move', 'team', 'versus', 'calm', 'made']);
+  assert.deepEqual(rows[0].items.slice(-1).map(i => i.kind), ['all'], 'Play ends with the All games tile');
   assert.deepEqual(rows[1].items.map(i => i.kind), ['get', 'get', 'discover'], 'the two picks, then the way to Discover');
-  assert.ok(!rows.some(r => ['featured', 'games', 'made'].includes(r.id)));
+  assert.ok(!rows.some(r => ['featured', 'games', 'create'].includes(r.id)));
 });
 
-test('a row with nothing in it is not shown; no picks: New for you is just the Discover tile; no Create row for one who does not create; Testing only while a creator has a game on this TV', () => {
+test('a row with nothing in it is not shown; no picks: New for you is just the Discover tile; no Made by us row with nothing in it; Testing only while a creator has a game on this TV', () => {
   assert.deepEqual(homeRows({ play: playItems({ pool: POOL }) }).map(r => r.id), ['play']);
   assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), discover: true }).map(r => r.id), ['play', 'fresh']);
   assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), discover: true })[1].items.map(i => i.kind), ['discover']);
-  assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), create: null }).map(r => r.id), ['play']);
+  assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), made: null }).map(r => r.id), ['play']);
+  assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), made: [] }).map(r => r.id), ['play']);
   assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), testing: [{ id: 'x', name: 'X' }] }).map(r => r.id), ['play', 'testing']);
   assert.deepEqual(homeRows({}).map(r => r.id), []);
 });
@@ -99,15 +102,19 @@ test('New for you: a pick is not the same game as the tile right above it in Pla
 });
 
 const made = (n) => Array.from({ length: n }, (_, i) => g('m' + i, 'Made ' + i, { made: { creation: { id: 'm' + i } } }));
-test('the Create row: the family\'s made games first, then open slots to make three tiles; with three made or more, all of them and one open slot at the end', () => {
-  assert.equal(CREATE_MIN, 3);
-  const kinds = (n) => createItems({ made: made(n) }).map(i => i.kind === 'slot' ? 'slot' : i.g.id);
+test('Made by us (0098; 0097\'s Create row): the family\'s made games first, then open slots to make three tiles; the slots are full at three made games and no open slot is shown', () => {
+  assert.equal(CREATE_MIN, 3); assert.equal(MAKE_SLOTS, 3);
+  const kinds = (n, o = {}) => madeItems({ made: made(n), ...o }).map(i => i.kind === 'slot' ? 'slot' : i.g.id);
   assert.deepEqual(kinds(0), ['slot', 'slot', 'slot']);
   assert.deepEqual(kinds(1), ['m0', 'slot', 'slot']);
   assert.deepEqual(kinds(2), ['m0', 'm1', 'slot']);
-  assert.deepEqual(kinds(3), ['m0', 'm1', 'm2', 'slot'], 'three made: one open slot more');
-  assert.deepEqual(kinds(5), ['m0', 'm1', 'm2', 'm3', 'm4', 'slot']);
-  assert.ok(createItems({ made: made(2) }).slice(0, 2).every(i => i.kind === 'game' && i.made), 'a made game keeps its made marker (the maker\'s face on its tile)');
+  assert.deepEqual(kinds(3), ['m0', 'm1', 'm2'], 'the slots are full: an open slot would only lead to "slots full", so none');
+  assert.deepEqual(kinds(5), ['m0', 'm1', 'm2', 'm3', 'm4']);
+  assert.deepEqual(kinds(1, { slots: 5 }).length, 3, 'with more slots the rule is the same: three tiles at least');
+  assert.deepEqual(kinds(3, { slots: 5 }), ['m0', 'm1', 'm2', 'slot'], 'with room left, one open slot after three or more made');
+  assert.deepEqual(kinds(0, { open: false }), [], 'a player who may not make games sees no open slot');
+  assert.deepEqual(kinds(2, { open: false }), ['m0', 'm1'], 'but still the made games');
+  assert.ok(madeItems({ made: made(2) }).slice(0, 2).every(i => i.kind === 'game' && i.made), 'a made game keeps its made marker (the maker\'s face on its tile)');
 });
 
 test('an open slot\'s hero says "Make a game" with a one-line blurb, and opening it means making a game', () => {
@@ -115,9 +122,12 @@ test('an open slot\'s hero says "Make a game" with a one-line blurb, and opening
   assert.equal(h.name, 'Make a game'); assert.ok(h.line.length > 10 && !/\n/.test(h.line)); assert.equal(h.players, null); assert.equal(h.cta.label, 'Make a game');
 });
 
-test('only a grown-up in the Player app who is let in may make games from Home; a child, a profile waiting, the Creator app and a mode without Create do not (0097)', () => {
+test('anyone in the Player app who is let in may make games from Home, a child too, unless the profile\'s "Can make games" is off; a profile waiting, the Creator app and a mode without Create may not (0098)', () => {
   assert.equal(mayCreate({}), true);
-  assert.equal(mayCreate({ kid: true }), false, 'a child plays');
+  assert.equal(mayCreate({ kid: true }), true, 'kids make games too (the picture maker)');
+  assert.equal(mayCreate({ canMake: undefined }), true, 'no flag on the profile: allowed');
+  assert.equal(mayCreate({ canMake: true }), true);
+  assert.equal(mayCreate({ canMake: false }), false, 'switched off for this child');
   assert.equal(mayCreate({ waiting: true }), false);
   assert.equal(mayCreate({ creatorApp: true, modeTabs: ['create', 'pro'] }), false);
   assert.equal(mayCreate({ modeTabs: ['home', 'store'] }), false);
@@ -132,7 +142,7 @@ test('the Create page\'s own tabs (0055, 0057): Play and Create in the Player ap
 });
 
 test('focus starts back on the pick made this session, else on the first tile of Play (Play again)', () => {
-  const rows = homeRows({ play: playItems({ pool: POOL }), fresh: [{ kind: 'get', g: GET[0] }], discover: true, create: createItems({}) });
+  const rows = homeRows({ play: playItems({ pool: POOL }), fresh: [{ kind: 'get', g: GET[0] }], discover: true, made: madeItems({}) });
   assert.deepEqual(startFocus(rows, { session: 'leaf-pile', last: 'pop-party' }), { row: 0, col: 2 });
   assert.deepEqual(startFocus(rows, { last: 'sleepy-bear' }), { row: 0, col: 0 }, 'the game played last no longer moves the start');
   assert.deepEqual(startFocus(rows, { session: 'gone', last: 'also-gone' }), { row: 0, col: 0 });
@@ -146,7 +156,7 @@ test('focus starts back on the pick made this session, else on the first tile of
 });
 
 test('focus: left and right stay in the row; up and down change row and keep the column last used there', () => {
-  const rows = homeRows({ play: playItems({ pool: POOL }), fresh: [{ kind: 'get', g: GET[0] }, { kind: 'get', g: GET[1] }], discover: true, create: createItems({}) });
+  const rows = homeRows({ play: playItems({ pool: POOL }), fresh: [{ kind: 'get', g: GET[0] }, { kind: 'get', g: GET[1] }], discover: true, made: madeItems({}) });
   const mem = {};
   assert.equal(step(rows, { row: 0, col: 0 }, 'left', mem), null);
   assert.deepEqual(step(rows, { row: 0, col: 2 }, 'right', mem), { row: 0, col: 3 });
@@ -179,7 +189,7 @@ test('the hero (0046): no title, one line, players as lo and hi (no time), a lab
 
 
 test('the hero is big on every row of Home (the page scrolls under it, 0097); on Discover only the first row keeps it big', () => {
-  const rows = homeRows({ play: playItems({ pool: POOL }), discover: true, create: createItems({}), testing: [{ id: 'x', name: 'X' }] });
+  const rows = homeRows({ play: playItems({ pool: POOL }), discover: true, made: madeItems({}), testing: [{ id: 'x', name: 'X' }] });
   assert.equal(PLAY_BIG, Infinity);
   for (let r = 0; r < rows.length; r++) assert.equal(bigHero({ row: r, col: 0 }, rows, PLAY_BIG), true, 'row ' + r);
   assert.equal(bigHero({ row: 1, col: 0 }, rows), false, 'the default is the first row only (Discover)');
@@ -213,3 +223,55 @@ test('how you play (0052, trimmed): players, then PlayPad / PlayPad optional; no
   assert.deepEqual(howYouPlay(null), []);
 });
 
+
+/* ---- the fixed mood rows (0098) ---- */
+test('the rows are in one fixed order, the same for every family and every visit', () => {
+  assert.deepEqual(ROW_ORDER, ['play', 'fresh', 'move', 'team', 'versus', 'calm', 'made', 'testing']);
+  const build = (played) => homeRows({ play: playItems({ pool: MPOOL, played }), fresh: [], discover: true, all: true, moods: moodItems({ pool: MPOOL, played }), made: madeItems({}), testing: [{ id: 'x', name: 'X' }] }).map(r => r.id);
+  const a = build({}), b = build({ 'sky-painter': 5 }), c = build({ 'leaf-pile': 9, 'keep-it-up': 4 });
+  assert.deepEqual(a, ['play', 'fresh', 'move', 'team', 'versus', 'calm', 'made', 'testing']);
+  assert.deepEqual(b, a); assert.deepEqual(c, a);
+  /* not by time of day */
+  const real = Date.now; try { Date.now = () => new Date('2026-12-03T03:00:00').getTime(); assert.deepEqual(build({}), a); Date.now = () => new Date('2026-12-03T15:00:00').getTime(); assert.deepEqual(build({}), a); } finally { Date.now = real; }
+});
+
+test('a mood row holds the games with that mood, the most recently played first, then the rest by name (stable); a game with two moods is in both rows', () => {
+  const ids = (m, o = {}) => moodItems({ pool: MPOOL, ...o })[m].map(i => i.g.id);
+  assert.deepEqual(ids('move'), ['leaf-pile', 'pop-party'], 'nothing played: by name');
+  assert.deepEqual(ids('move', { played: { 'pop-party': 5 } }), ['pop-party', 'leaf-pile'], 'the played one first');
+  assert.deepEqual(ids('move', { played: { 'pop-party': 5, 'leaf-pile': 9 } }), ['leaf-pile', 'pop-party'], 'the latest played first');
+  assert.deepEqual(ids('move', { played: { 'pop-party': 5 }, last: 'leaf-pile' }), ['leaf-pile', 'pop-party'], 'the game last played counts as the latest');
+  assert.deepEqual(ids('team'), ['keep-it-up', 'sky-painter']);
+  assert.deepEqual(ids('versus'), ['leaf-pile', 'pop-party']);
+  assert.deepEqual(ids('calm'), ['sky-painter']);
+  /* stable: the same input, the same order, whatever order the pool came in */
+  assert.deepEqual(moodItems({ pool: [...MPOOL].reverse() }).move.map(i => i.g.id), ids('move'));
+  assert.deepEqual(moodItems({ pool: MPOOL, played: { 'pop-party': 5 } }), moodItems({ pool: MPOOL, played: { 'pop-party': 5 } }));
+  /* a game with no moods, or only unknown ones, is in no mood row */
+  const odd = [g('a', 'A'), g('b', 'B', { moods: ['sleepy'] })];
+  assert.deepEqual(Object.values(moodItems({ pool: odd })).flat(), []);
+});
+
+test('a mood row with no games is left out, and so is a row with nothing in it', () => {
+  const only = moodItems({ pool: [g('x', 'X', { moods: ['calm'] })] });
+  const rows = homeRows({ play: playItems({ pool: POOL }), moods: only });
+  assert.deepEqual(rows.map(r => r.id), ['play', 'calm']);
+  assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), moods: moodItems({ pool: POOL }) }).map(r => r.id), ['play'], 'no game has a mood: no mood rows');
+});
+
+test('the All games tile ends the Play row, only when asked; it opens the All games page', () => {
+  assert.deepEqual(homeRows({ play: playItems({ pool: POOL }), all: true })[0].items.at(-1), { kind: 'all' });
+  assert.ok(homeRows({ play: playItems({ pool: POOL }) })[0].items.every(i => i.kind === 'game'));
+  const h = heroOf({ kind: 'all' });
+  assert.equal(h.name, 'All games'); assert.ok(h.line.length > 10); assert.equal(h.cta.label, 'Open');
+  /* coming back from the page, focus starts on that tile */
+  const rows = homeRows({ play: playItems({ pool: POOL }), all: true, fresh: [{ kind: 'get', g: GET[0] }] });
+  assert.deepEqual(startFocus(rows, { all: true }), { row: 0, col: POOL.length });
+  assert.deepEqual(startFocus(rows, {}), { row: 0, col: 0 });
+});
+
+test('the first tile never covers its row\'s title: the title band is taller than a lit tile\'s rise, ring and bob', () => {
+  assert.ok(LAYOUT.reach > 3 && LAYOUT.reach < 6, 'reach ' + LAYOUT.reach);
+  assert.ok(LAYOUT.clearance >= 1, 'the ring of a lit first tile ends at least a unit under the words: ' + LAYOUT.clearance);
+  assert.ok(LAYOUT.band + LAYOUT.tileW * 10 / 16 <= LAYOUT.rowH, 'the band and the tile fit in a row\'s height');
+});

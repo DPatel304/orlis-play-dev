@@ -12,7 +12,7 @@
    tries it (in Orlis Play's Store, "Waiting for your OK") and approves it,
    or declines it with a note for the creator. Approved, it goes into the
    Store, made by the creator's family. */
-import { readOrlis, writeOrlis, manifestOf, sha256, COVER_MAX, UNSAFE_COVER } from './orlis-file.js';
+import { readOrlis, writeOrlis, manifestOf, sha256, COVER_MAX, UNSAFE_COVER, MOODS, validMoods } from './orlis-file.js';
 import { badWords } from './words.js';
 import { Fail, Raw } from './http.js';
 import { now } from './db.js';
@@ -104,6 +104,9 @@ export function checkGame(bytes){
     else if (rawCover.length > COVER_MAX) problems.push('its cover picture is too big');
     else if (UNSAFE_COVER.test(rawCover)) problems.push('its cover has more than shapes in it (no words, links or images)');
   }
+  /* its moods: a list of the fixed ones (decision 0098) */
+  const rawMoods = (() => { try { return JSON.parse(parts['manifest.json'].toString('utf8')).moods; } catch { return undefined; } })();
+  if (rawMoods !== undefined && !validMoods(rawMoods)) problems.push(`its moods must be a list from ${MOODS.join(', ')}`);
   if (problems.length) throw new Fail(400, 'checks', `It didn't pass the checks: ${problems.join('; ')}.`, );
   return { parts, manifest: m };
 }
@@ -177,7 +180,7 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
             try {
               const data = await files.get(fileOf(r.id)); if (!data) return {};
               const m = manifestOf(readOrlis(data));
-              return { game: { icon: m.icon, blurb: m.blurb, about: m.about, players: m.players, uses: m.uses, ages: m.ages, tags: m.tags, howto: m.howto } };
+              return { game: { moods: m.moods, icon: m.icon, blurb: m.blurb, about: m.about, players: m.players, uses: m.uses, ages: m.ages, tags: m.tags, howto: m.howto } };
             } catch { return {}; }
           };
           return { submissions: await Promise.all(rows.map(async r => ({ ...out(r), ...(await details(r)) }))) };
@@ -202,7 +205,7 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
         q('UPDATE submissions SET tried_at = ? WHERE id = ?').run(now(), r.id);
         return { ok: true };
       }],
-      ['POST', '/api/submissions/:id/approve', async ({ headers, ip, params }) => {
+      ['POST', '/api/submissions/:id/approve', async ({ headers, ip, params, body }) => {
         const me = owner(headers, ip);
         const r = q("SELECT * FROM submissions WHERE id = ? AND status = 'waiting'").get(params.id);
         const data = r && await files.get(fileOf(r.id));
@@ -214,6 +217,11 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
         const raw = JSON.parse(parts['manifest.json'].toString('utf8'));
         delete raw.made;
         raw.by = familyName(r.account_id);
+        /* the owner can set the game's moods when approving (decision 0098): their list replaces the maker's; none sent leaves the maker's */
+        if (body && body.moods !== undefined){
+          if (!validMoods(body.moods)) throw new Fail(400, 'bad_moods', `Moods are a list from ${MOODS.join(', ')}.`);
+          raw.moods = body.moods;
+        }
         /* a starter game - one new games can start from - only if the owner
            made it, whatever the file says */
         const maker = q('SELECT role FROM accounts WHERE id = ?').get(r.account_id);

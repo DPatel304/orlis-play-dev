@@ -88,7 +88,7 @@ function sprite(e){
 const REST = 'Resting? Pterry glides on.';
 
 export default {
-  id: 'ptero-flight', unit: 'wonders', name: 'Pterry Flight', stars: 1, accent: color('earth.clay'),
+  id: 'ptero-flight', moods: ['move', 'calm'], unit: 'wonders', name: 'Pterry Flight', stars: 1, accent: color('earth.clay'),
   secs: ROUND, moves: ['steer', 'glide'],
   create(n){ return new PteroFlight(n); }
 };

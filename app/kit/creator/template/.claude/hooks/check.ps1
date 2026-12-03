@@ -60,6 +60,7 @@ else {
     if (-not $m.name -or $m.name.Length -gt 40) { $problems.Add('orlis.json: "name" is needed, up to 40 letters.') }
     if ($m.version -notmatch '^\d+\.\d+(\.\d+)?$') { $problems.Add('orlis.json: "version" must look like 0.1 or 1.2.') }
     if (-not $m.blurb) { $problems.Add('orlis.json: "blurb" is needed - one line saying what the game is.') }
+    if ($m.moods -and (@($m.moods | Where-Object { @('move', 'team', 'versus', 'calm') -notcontains $_ }).Count -gt 0 -or @($m.moods).Count -ne @($m.moods | Select-Object -Unique).Count)) { $problems.Add('orlis.json: "moods" is a list from move, team, versus, calm - none twice.') }
     if ($m.uses -and @('hands', 'body') -notcontains $m.uses) { $problems.Add('orlis.json: "uses" is "hands" or "body".') }
     if ($m.icon -and $m.icon.glyph -match '(?i)<\s*script|\bon\w+\s*=|javascript:|<\s*foreign|href|<\s*image') { $problems.Add('orlis.json: the icon picture must be simple shapes only.') }
   }

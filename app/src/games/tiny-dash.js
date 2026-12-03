@@ -15,7 +15,7 @@ import { art } from './tiny-dash-stages.js';
 
 export { ROUND };
 export default createRunGame({
-  id: 'tiny-dash', unit: 'points', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
+  id: 'tiny-dash', moods: ['move', 'team'], unit: 'points', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
   moves: ['run', 'jump', 'duck', 'lean'], fitsLineup: true,
   route, art
 });

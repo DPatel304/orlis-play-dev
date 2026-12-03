@@ -53,7 +53,7 @@ const readTime = (text) => text.trim().split(/\s+/).length * 0.4 + 0.7;
 export function makeStory(story){
   return {
     id: story.id, name: story.name, unit: 'stories', stars: 1, accent: color('fav.purple'), secs: 180, endless: true, passive: true,
-    moves: ['reach', 'jump', 'flap', 'squat'], store: { blurb: story.blurb },
+    moods: story.moods || [], moves: ['reach', 'jump', 'flap', 'squat'], store: { blurb: story.blurb },
     create(n){ return new Story(story, n); }
   };
 }

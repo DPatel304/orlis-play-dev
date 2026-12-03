@@ -45,7 +45,7 @@ const FIRST_DANCE = 9;
 const POINTS = [0, 11, 12, 15, 16, 23, 24];
 
 export default {
-  id: 'sleepy-bear', unit: 'stars', name: 'Sleepy Bear', stars: 1, accent: color('fur.brown'), secs: ROUND,
+  id: 'sleepy-bear', moods: ['move', 'versus'], unit: 'stars', name: 'Sleepy Bear', stars: 1, accent: color('fur.brown'), secs: ROUND,
   moves: ['dance'],
   create(n){ return new SleepyBear(n); }
 };

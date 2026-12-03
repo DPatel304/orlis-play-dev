@@ -95,7 +95,7 @@ const PAPER = color('shade.paper');
 export const SWEEP = 1.3, GIFT = 3.6, GALLERY_NO_GIFT = 2.0;
 
 export default {
-  id: 'sky-painter', unit: 'pictures', done: ['pictures', 'uncovered'], name: 'Sky Painter', stars: 1, accent: color('sky.high', 'shade'), secs: ROUND,
+  id: 'sky-painter', moods: ['team', 'calm'], unit: 'pictures', done: ['pictures', 'uncovered'], name: 'Sky Painter', stars: 1, accent: color('sky.high', 'shade'), secs: ROUND,
   moves: ['scrub'],
   create(n){ return new SkyPainter(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs sky-painter`) */

@@ -19,7 +19,7 @@ const SEND_GAP = 1 / 20;
 let lastView = null;                          /* the previous round's garden, freed when the next one is built */
 
 export default {
-  id: 'peekaboo', unit: 'rounds', name: 'Peekaboo Garden', stars: 2, accent: color('meadow.fresh'), secs: SECS, endless: true,
+  id: 'peekaboo', moods: ['versus'], unit: 'rounds', name: 'Peekaboo Garden', stars: 2, accent: color('meadow.fresh'), secs: SECS, endless: true,
   moves: ['arms'],
   seats: { tracked: [1, 2], pads: [1, 1] },
   pads: { program: '/pads/peekaboo/', need: 'view3d' },

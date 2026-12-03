@@ -14,7 +14,8 @@ The idea: {{idea}}
   from Orlis Play's ready-made words (the scene, the pieces, how things move, what happens when a hand touches them). No code,
   no drawing - the **orlis-game** skill lists every word.
 - **`orlis.json`** - what the Store shows: name, a one-line `blurb`, a longer
-  `about`, `players`, `uses` (`"hands"` or `"body"`), `ages`, `tags`, `howto`
+  `about`, `players`, `uses` (`"hands"` or `"body"`), `ages`, `tags`, `moods` (which Home rows it shows in: any of
+  `move`, `team`, `versus`, `calm`), `howto`
   (the moves), `icon` (two colours and a simple white SVG picture), and
   `cover` (a picture of the game, as an SVG - see the **orlis-game** skill).
 

@@ -29,7 +29,7 @@ let boundKeys = null;                              /* the one keydown listener (
 
 /* the game's own definition: the Run engine on the slice's route, in style A until a style is asked for */
 const base = createRunGame({
-  id: 'look-off', unit: 'points', name: 'Look-off', stars: 1, accent: color('touch.lagoon'),
+  id: 'look-off', moods: ['move'], unit: 'points', name: 'Look-off', stars: 1, accent: color('touch.lagoon'),
   moves: ['run', 'jump', 'duck'], fitsLineup: true,
   route: sliceRoute, art: artA
 });

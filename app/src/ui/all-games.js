@@ -1,0 +1,226 @@
+/* The All games page (decision 0098; the approved mock-up is docs/home/all-games-mock/): every game the family can play, by mood, on one page of tiles.
+
+   Opened by Home's All games tile. "All games" top left, a Back pill and Cubo's face (the profile sheet, as on Home) top right, and under the title the mood buttons (one per section, the one in view
+   lit; OK jumps to its section). The sections follow: Get moving, Play as a team, Head to head, Wind down, Made by us (a heading, a count and the tiles, PER_LINE across; an empty one is left out).
+   At the bottom a caption bar names the focused game with its one line. The ground is Home's dark ink with the focused game's art blurred behind. The focused tile lifts with its ring; its heading has a
+   band of its own, so the lift never covers it. A tile starts its game with the tile zoom (0095) from that very tile; Back is Home with its All games tile focused.
+   Calmer motion (0095): nothing lifts or travels; the ring shows, and the page jumps.
+
+   The sections and the focus rules are in all-games-model.js (tested). */
+import { GAMES, LABS } from '../games/index.js';
+import { testGamesOn } from './testing.js';
+import { button, onPick } from './cursor.js';
+import { screen, h, clearUI } from './screens.js';
+import { sfx, ambience } from '../audio/sound.js';
+import { remote } from './remote.js';
+import { account } from './account.js';
+import { faceOf } from './avatar-maker.js';
+import { appMode } from './mode.js';
+import { launch } from './launch.js';
+import { artOf, coverOf, makeShots } from './shots.js';
+import { icon } from './brand.js';
+import { iconEl } from './icons.js';
+import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
+import { calmerMotion } from './motion.js';
+import { reduced } from './chkit.js';
+import { color } from '../games/assets/palette.js';
+import { creations } from '../create/creations.js';
+import { madeGame, madeCover } from '../create/made-game.js';
+import { makerFace } from '../create/maker.js';
+import { needsTablet } from './home-model.js';
+import { sectionsOf, gridStep, PER_LINE } from './all-games-model.js';
+import { worldOf, remember, remembered, playedMap, hooks as homeHooks } from './home.js';
+
+const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
+/* each section's colour: its dot on the mood button and the bar before its heading */
+const DOT = { move: 'touch.tangerine', team: 'touch.mint', versus: 'touch.cherry', calm: 'touch.grape', made: 'touch.lagoon' };
+const BACK_KEYS = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
+
+export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
+  clearUI();
+  const s = screen('allgames' + (calmerMotion() ? ' calm' : ''));
+  const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
+  const labs = showHidden || (account.role === 'owner' && testGamesOn()) ? LABS : [];
+  const pool = GAMES.concat(labs).filter(g => (showHidden || !HIDDEN.has(g.id)));
+  const made = account.waiting || appMode.creator() ? [] : creations.items.map(madeGame);
+  const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered() });
+
+  /* ---------- the page ---------- */
+  const bg = h('div', 'agbg'), layers = [h('div', 'agl'), h('div', 'agl')];
+  bg.append(...layers);
+  const tint = h('div', 'agtint'), scrim = h('div', 'agscrim');
+  const view = h('div', 'agview'), inner = h('div', 'aginner'); view.appendChild(inner);
+  const head = h('div', 'aghead');
+  const title = h('div', 'agtitle'); title.textContent = 'All games';
+  const backBtn = button('', 'agback'); backBtn.querySelector('.lbl').innerHTML = `${icon('back')}<span>Back</span>`; backBtn.setAttribute('aria-label', 'Back');
+  const who = account.current;
+  const me = button('', 'hme agme');
+  me.querySelector('.lbl').replaceWith(h('span', 'hface'));
+  me.querySelector('.hface').appendChild(faceOf(who || {}, 160, { tile: false, bare: true }));
+  me.setAttribute('aria-label', who ? `${who.name}: profile, settings` : 'Menu');
+  const chipBar = h('div', 'agchips');
+  head.append(title, chipBar, backBtn, me);
+  const cap = h('div', 'agcap'), capBar = h('i', 'agacc'), capName = h('b'), capLine = h('span'), capNote = h('em');
+  cap.append(capBar, capName, capLine, capNote);
+  s.append(bg, tint, scrim, view, head, cap);
+  if (!sections.length){
+    const none = h('div', 'agnone'); none.textContent = 'No games yet.'; view.appendChild(none);
+  }
+
+  /* ---------- the tiles ---------- */
+  const tiles = [];          /* tiles[sec][idx] = { el, item, sec, idx } */
+  const chips = [];
+  const gamePic = (g) => g.made ? madeCover(g.made.creation, 960, 600) : (artOf(g) || null);
+  const paintTile = (t) => { const url = t.item.g && gamePic(t.item.g); if (url){ t.el.style.backgroundImage = `url(${url})`; t.el.classList.add('covered'); t.el.classList.remove('bare'); } };
+  const makeTile = (item) => {
+    const g = item.g, el = button('', 'htile game');
+    el.setAttribute('aria-label', `Play ${g.name}`);
+    el.querySelector('.lbl').replaceWith(h('span', 'hname'));
+    const ic = iconOf(g);
+    el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
+    el.querySelector('.hname').textContent = g.name;
+    if (g.name.length > 15) el.classList.add('hlong');
+    const t = { el, item };
+    paintTile(t);
+    if (!el.classList.contains('covered')) el.classList.add('bare');
+    if (item.made){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(g.made.makerId, 96)); el.appendChild(by); }
+    if (needsTablet(g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
+    return t;
+  };
+  sections.forEach((sec, si) => {
+    const el = h('section', 'agsec'), hd = h('h2'), grid = h('div', 'aggrid');
+    el.style.setProperty('--m', color(DOT[sec.id]));
+    hd.innerHTML = '<i></i>'; hd.append(sec.title); const n = h('small'); n.textContent = String(sec.items.length); hd.appendChild(n);
+    el.append(hd, grid); inner.appendChild(el);
+    tiles[si] = sec.items.map((item, idx) => {
+      const t = makeTile(item); t.sec = si; t.idx = idx; t.secEl = el; t.grid = grid;
+      onPick(t.el, () => activate(t));
+      t.el.addEventListener('mouseenter', () => { if (!going && !sheet) focusAt({ sec: si, idx }, { pointer: true }); });
+      t.el.addEventListener('remotefocus', () => focusAt({ sec: si, idx }, { remote: true }));
+      grid.appendChild(t.el);
+      return t;
+    });
+    const chip = button('', 'agchip'); { const word = h('span'); word.textContent = sec.title; chip.querySelector('.lbl').append(h('i'), word); } chip.style.setProperty('--m', color(DOT[sec.id]));
+    chip.setAttribute('aria-label', `${sec.title}: jump to it`);
+    onPick(chip, () => { sfx.select(); jump(si); });
+    chip.addEventListener('remotefocus', () => { pos = { chip: si }; litChip(si); });
+    chipBar.appendChild(chip); chips.push(chip);
+  });
+  const items = tiles.flat();
+  const at = (p) => tiles[p.sec][p.idx];
+
+  /* ---------- focus ---------- */
+  let sheet = null, going = null, pos = sections.length ? { sec: 0, idx: 0 } : { top: 'back' }, col = null, now = 0, scrollY = 0;
+  let bgIdx = 0, lastWorld = null, litEl = null, settle = null;
+  const openMe = () => {
+    if (sheet || going) return;
+    sheet = openProfileSheet({ onRecalibrate, onWho, onChanged: () => { if (onFresh) onFresh(); }, onClosed: () => { sheet = null; markPos(); } });
+  };
+  onPick(me, () => { sfx.select(); openMe(); });
+  onPick(backBtn, () => { if (going || sheet) return; sfx.back?.(); onBack(); });
+  const litChip = (k) => chips.forEach((c, i) => c.classList.toggle('now', i === k));
+  const setGround = (g) => {
+    const url = g ? worldOf(g) : null;
+    s.style.setProperty('--accent', g ? iconOf(g).cols[0] : 'var(--violet)');
+    if (url === lastWorld) return;
+    lastWorld = url; bgIdx ^= 1;
+    const on = layers[bgIdx], off = layers[bgIdx ^ 1];
+    on.style.backgroundImage = url ? `url(${url})` : '';
+    on.classList.add('on'); on.classList.remove('was'); off.classList.remove('on'); off.classList.add('was');
+    if (settle) clearTimeout(settle);
+    settle = setTimeout(() => { settle = null; layers.forEach(l => { if (!l.classList.contains('on')) l.classList.remove('was'); }); }, 600);
+  };
+  const paintCaption = (t) => {
+    const g = t.item.g, line = BLURB[g.id] || (g.store && g.store.blurb) || '';
+    capName.textContent = g.name; capLine.textContent = line; capNote.textContent = t.item.made ? 'Made by us' : '';
+  };
+  /* where the page rests for a tile: the first line of a section keeps its heading in view; a later line sits near the top; always clear of the header and the caption bar */
+  const restFor = (t) => {
+    const vh = view.clientHeight || 0;
+    if (!vh) return 0;
+    let pad = 0; try { pad = parseFloat(getComputedStyle(inner).paddingTop) || 0; } catch { pad = 0; }
+    const u = (view.clientWidth || 0) / 177.78;
+    const first = t.idx < PER_LINE;
+    const y = first ? t.secEl.offsetTop - pad : t.el.offsetTop - pad - 3 * u;
+    return Math.max(0, Math.min(inner.offsetHeight - vh, y));
+  };
+  const scrollTo = (y) => { scrollY = y; inner.style.transform = y ? `translateY(${-y}px)` : ''; };
+  const markPos = () => {
+    if (pos.sec !== undefined) remote.mark(at(pos).el);
+    else if (pos.chip !== undefined) remote.mark(chips[pos.chip]);
+    else remote.mark(pos.top === 'face' ? me : backBtn);
+  };
+  function focusAt(p, { pointer = false, remote: fromRemote = false, quiet = false } = {}){
+    const was = pos; pos = p;
+    items.forEach(t => t.el.classList.toggle('on', p.sec !== undefined && t.sec === p.sec && t.idx === p.idx));
+    if (p.sec !== undefined){
+      const t = at(p);
+      setGround(t.item.g); paintCaption(t); litChip(p.sec); scrollTo(restFor(t));
+      if (litEl && litEl !== t.el) litEl.style.translate = '';
+      litEl = reduced() || calmerMotion() ? null : t.el; litAt = now + 0.3;
+    } else if (p.chip !== undefined) litChip(p.chip);
+    else if (p.top) litChip(p.from !== undefined ? p.from : (was.sec !== undefined ? was.sec : was.chip || 0));
+    if (!quiet) markPos();
+    if (!quiet && JSON.stringify(was) !== JSON.stringify(p)){ if (!pointer) sfx.nav?.(); }
+  }
+  let litAt = 0;
+  /* a mood button: the page jumps to its section and its first tile is lit */
+  function jump(k){ col = null; focusAt({ sec: k, idx: 0 }, { remote: true }); }
+  if (sections.length) focusAt(pos, { quiet: true });
+
+  /* ---------- picking ---------- */
+  function activate(t){
+    if (going || sheet) return;
+    const g = t.item.g;
+    focusAt({ sec: t.sec, idx: t.idx }, { quiet: true });
+    sfx.select();
+    going = { t: 0, g };
+    remember(g.id, !!g.made);
+    homeHooks.pick(g.id);
+    /* the tile grows into the full-screen cover (0095): measured at its final size, so the page jumps to rest for that moment */
+    inner.classList.add('snap'); try { void inner.offsetWidth; } catch {}
+    launch.begin({ g, from: t.el, url: g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : coverOf(g), name: g.name });
+    inner.classList.remove('snap');
+  }
+
+  /* ---------- the remote and the keyboard ---------- */
+  const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  const keys = (e) => {
+    if (!s.isConnected || sheet || going || document.querySelector('.dim:not(.lost)')) return;
+    const stop = () => { e.preventDefault && e.preventDefault(); e.stopImmediatePropagation && e.stopImmediatePropagation(); document.body.classList.add('remote'); };
+    if (BACK_KEYS.includes(e.key)){ stop(); sfx.back?.(); onBack(); return; }
+    const dir = ARROWS[e.key];
+    if (!dir) return;
+    stop();
+    const to = gridStep(sections, pos, dir, col);
+    if (!to) return;
+    col = (dir === 'up' || dir === 'down') && pos.sec !== undefined && to.sec !== undefined ? (col == null ? pos.idx % PER_LINE : col) : null;
+    focusAt(to, { remote: true });
+  };
+  addEventListener('keydown', keys, true);
+
+  ambience.start();
+  /* the pictures still to make (one at a time, between frames) */
+  const stopShots = makeShots([...new Map(items.filter(t => !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()], (g) => items.forEach(t => { if (t.item.g.id === g.id) paintTile(t); }));
+  const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
+  if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
+  markPos();
+
+  return {
+    leave(){ clearTimeout(settle); stopShots(); removeEventListener('keydown', keys, true); },
+    get pos(){ return pos; },
+    get focus(){ return pos.sec !== undefined ? items.indexOf(at(pos)) : -1; },
+    /* (for the tests and the pictures) */
+    sections, items, chips, focusAt, jump, backBtn, me, caption: () => ({ name: capName.textContent, line: capLine.textContent, note: capNote.textContent }),
+    tileOf(id){ return (items.find(t => t.item.g.id === id) || { el: null }).el; },
+    tick(dt){
+      now += dt;
+      if (litEl){ const k = Math.max(0, Math.min(1, (now - litAt) / 0.4)), v = -0.4 * k * (0.5 - 0.5 * Math.cos((now - litAt) / 2.4 * Math.PI * 2)); litEl.style.translate = `0 calc(var(--u)*${v.toFixed(3)})`; }
+      if (going){
+        going.t += dt;
+        if (going.t >= LAUNCH){ ambience.stop(); const g = going.g; going = null; onPlay(g); }
+      }
+    },
+    draw(){}
+  };
+}

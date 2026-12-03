@@ -18,6 +18,7 @@ import { readOrlis, sha256 } from './orlis-file.js';
 import { sandboxed } from './sandbox.js';
 import { account } from './account.js';
 import { newer } from './store.js';
+import { cleanMoods } from './moods.js';
 
 const DB = 'orlis-library', STORE = 'games';
 const text = (u8) => new TextDecoder().decode(u8);
@@ -50,7 +51,8 @@ async function start(rec){
   if ((rec.manifest.kit || 1) !== KIT) throw Object.assign(new Error('built for another kit'), { stale: true });
   const g = await sandboxed(rec);
   /* what the Store said about it, for the home screen */
-  g.store = { version: rec.version, blurb: rec.manifest.blurb, icon: rec.manifest.icon, cover: rec.manifest.cover || '' };
+  g.store = { version: rec.version, blurb: rec.manifest.blurb, icon: rec.manifest.icon, cover: rec.manifest.cover || '', moods: cleanMoods(rec.manifest.moods) };
+  g.moods = cleanMoods(rec.manifest.moods);
   return g;
 }
 /* The games built into this app (read once, before any download is placed). A built-in game always wins: a copy of it downloaded

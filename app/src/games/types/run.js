@@ -43,7 +43,7 @@ void isMoment;
 /* A Run game from its definition: { id, name, unit, stars, accent, moves, fitsLineup, route (types/run-route.js makeRoute), art } */
 export function createRunGame(def){
   return {
-    id: def.id, unit: def.unit || 'points', name: def.name, stars: def.stars, accent: def.accent,
+    id: def.id, moods: def.moods || [], unit: def.unit || 'points', name: def.name, stars: def.stars, accent: def.accent,
     secs: def.route.ROUND, moves: def.moves, fitsLineup: def.fitsLineup !== false,      /* (fitsLineup: the playtest rig makes the game for the people in the line-up, as the shell does for those who joined) */
     create(n){ return new RunGame(def, n); },
     /* the pacing checker's timeline of this game's route (src/games/pacing.js) */

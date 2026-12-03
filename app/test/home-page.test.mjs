@@ -1,8 +1,9 @@
-/* The home page as built (ui/home.js), in the little DOM (the calmer Home, 0097): Play, New for you and Create, no logo and no tabs, the focused row big and the others small, the remote's
+/* The home page as built (ui/home.js), in the little DOM (the calmer Home, 0097; fixed mood rows, 0098): Play, New for you, Get moving, Play as a team, Head to head, Wind down and Made by us, no logo and no tabs, the focused row big and the others small, the remote's
    way to Cubo's face, focus and the backdrop that follows it, what each tile opens, the Discover page, and the profile sheet behind the profile face. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { LAYOUT } from '../src/ui/home-model.js';
 import { resetDom } from './harness/browser.mjs';
 resetDom();
 const El = document.createElement('div').constructor;
@@ -16,6 +17,7 @@ const press = (key) => { let stopped = false; const e = { key, preventDefault(){
 
 const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
 const { account } = await import('../src/ui/account.js');
+const { creations } = await import('../src/create/creations.js');
 const { week } = await import('../src/ui/week.js');
 const { appMode } = await import('../src/ui/mode.js');
 const { library } = await import('../src/ui/library.js');
@@ -32,7 +34,7 @@ function build(extra = {}){
   if (keptC != null) localStorage.setItem('orlis_calmer_motion', keptC);
   keyHandlers.length = 0;
   const calls = [];
-  const nav = extra.nav || { home: () => calls.push('home'), store: () => calls.push('store'), create: () => calls.push('create'), pro: () => calls.push('pro') };
+  const nav = extra.nav || { home: () => calls.push('home'), store: () => calls.push('store'), all: () => calls.push('all'), create: () => calls.push('create'), pro: () => calls.push('pro') };
   const page = (extra.discover ? discoverPage : menu)({ onPlay: (g) => calls.push('play:' + g.id), onRecalibrate(){}, onWho: () => calls.push('who'), ...extra, nav });
   return { ui, page, calls, s: q(ui, '.home') };
 }
@@ -55,9 +57,9 @@ const withKid = (fn) => {
 };
 const label = (t) => txt(t.querySelector('.hname'));
 
-test('Home (0097): no logo, no Play / Create tabs, no accent bar; the top is the hero, with the challenge pill and Cubo\'s face on the right; three rows: Play, New for you, Create', () => {
+test('Home (0097, 0098): no logo, no Play / Create tabs, no accent bar; the top is the hero, with the challenge pill and Cubo\'s face on the right; rows: Play, New for you, the four moods, Made by us', () => {
   const { s, page } = build();
-  assert.deepEqual(qa(s, '.hlab').map(txt), ['Play', 'New for you', 'Create']);
+  assert.deepEqual(qa(s, '.hlab').map(txt), ['Play', 'New for you', 'Get moving', 'Play as a team', 'Head to head', 'Wind down', 'Made by us']);
   assert.ok(!q(s, '.lg') && !q(s, '.hbrand') && !q(s, '.ptabs') && qa(s, '.ptab').length === 0, 'no logo and no tabs');
   assert.ok(!q(s, '.hacc'), 'no accent bar above the name');
   assert.ok(q(s, '.hhead') && q(s, '.hme'), 'the big name, and Cubo\'s face top right');
@@ -65,7 +67,8 @@ test('Home (0097): no logo, no Play / Create tabs, no accent bar; the top is the
   assert.ok(qa(s, '.htile.game').length >= 6, 'the games');
   assert.deepEqual(qa(s, '.htile.get').map(label), [], 'nothing featured here (no server): no Get tiles');
   assert.deepEqual(qa(s, '.htile.disc').map(label), ['Discover'], 'Discover is the New for you row\'s last tile');
-  assert.equal(qa(s, '.htile.slot').length, 3, 'the Create row: three open slots (nothing made yet)');
+  assert.deepEqual(qa(s, '.htile.allg').map(label), ['All games'], 'All games ends the Play row');
+  assert.equal(qa(s, '.htile.slot').length, 3, 'Made by us: three open slots (nothing made yet)');
   assert.deepEqual(qa(s, '.htile.slot').map(t => txt(t.querySelector('.hname'))), ['Make a game', 'Make a game', 'Make a game']);
   page.leave();
   /* Cubo's face is about 15% smaller than before (10.4 units to 8.84) and still the profile button */
@@ -98,7 +101,7 @@ test('Play: Play again (the game last played) first, then all the family\'s game
     assert.equal(order[0], 'keep-it-up', 'the last played leads');
     assert.deepEqual(order.slice(1, 3), ['rocket-race', 'pop-party'], 'then the most recently played');
     assert.equal(new Set(order).size, order.length, 'no game twice');
-    assert.ok(row.items.every(i => i.kind === 'game'), 'every tile plays');
+    assert.ok(row.items.slice(0, -1).every(i => i.kind === 'game'), 'every tile plays'); assert.equal(row.items.at(-1).kind, 'all', 'and the All games tile ends the row');
     assert.deepEqual(row.items.map(i => !!i.again), row.items.map((_, i) => i === 0), 'only the first says Play again');
     const tiles = qa(s, '.hrow')[0].children;
     assert.ok(q(tiles[0], '.getpill.again') && /Play again/.test(txt(q(tiles[0], '.getpill'))), 'a "Play again" pill on the thumbnail');
@@ -291,7 +294,8 @@ test('down from Play shows New for you (the hero still big); a featured game is 
   }));
 });
 
-test('Home scrolls and the focused row is the big one: its tiles full size, every other row smaller; rows above scroll off, the next only peeks; the hero stays big', () => {
+test('Home scrolls and the focused row is the big one: its tiles full size, every other row smaller; rows above scroll off, the next only peeks; the hero stays big', async () => {
+  const { rowY } = await import('../src/ui/home-model.js');
   const was = week.drafts;
   week.drafts = [{ id: 'd1', name: 'Draft', version: '1', sha256: 'x' }];
   try {
@@ -300,26 +304,26 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
     const ys = () => secs().map(x => +(+x.style.getPropertyValue('--y')).toFixed(1));
     const cur = () => secs().map(x => x.classList.contains('cur'));
     const away = () => secs().map(x => x.classList.contains('away'));
-    assert.equal(page.rows.length, 4, 'Play, New for you, Create, Testing');
-    assert.deepEqual(cur(), [true, false, false, false], 'Play is focused: it alone is full size');
-    assert.deepEqual(ys(), [52.4, 83.4, 108.2, 133], 'New for you only peeks at the bottom edge; the rest are below the screen');
-    assert.deepEqual(away(), [false, false, true, true]);
+    const N = page.rows.length;
+    assert.deepEqual(page.rows.map(r => r.id), ['play', 'fresh', 'move', 'team', 'versus', 'calm', 'made', 'testing']);
+    assert.deepEqual(cur(), page.rows.map((_, k) => k === 0), 'Play is focused: it alone is full size');
+    assert.deepEqual(ys(), page.rows.map((_, k) => +rowY(k, 0).toFixed(1)));
+    assert.deepEqual(away(), page.rows.map((_, k) => k > 1), 'New for you only peeks at the bottom edge; the rest are below the screen');
     assert.ok(secs()[1].classList.contains('peeking'));
     press('ArrowDown'); assert.deepEqual(page.pos.row, 1);
-    assert.deepEqual(cur(), [false, true, false, false], 'New for you grows, Play shrinks');
-    assert.deepEqual(ys(), [27.6, 52.4, 83.4, 108.2], 'Play scrolled up off screen; Create peeks');
-    assert.deepEqual(away(), [true, false, false, true]);
-    press('ArrowDown'); assert.deepEqual(page.pos, { row: 2, col: 0 });
-    assert.deepEqual(cur(), [false, false, true, false]);
-    assert.deepEqual(ys(), [2.8, 27.6, 52.4, 83.4]);
-    assert.ok(s.classList.contains('rest') && !s.classList.contains('scrolled'), 'the hero stays big above the focused row');
+    assert.deepEqual(cur(), page.rows.map((_, k) => k === 1), 'New for you grows, Play shrinks');
+    assert.deepEqual(ys(), page.rows.map((_, k) => +rowY(k, 1).toFixed(1)), 'Play scrolled up off screen; Get moving peeks');
+    assert.deepEqual(away(), page.rows.map((_, k) => k !== 1 && k !== 2));
+    for (let k = 2; k < N; k++){
+      press('ArrowDown'); assert.equal(page.pos.row, k);
+      assert.deepEqual(cur(), page.rows.map((_, j) => j === k));
+      assert.ok(s.classList.contains('rest') && !s.classList.contains('scrolled'), 'the hero stays big above the focused row');
+      assert.ok(!away()[k], 'the lit tile\'s row is in view');
+    }
     assert.ok(q(s, '.hhead').style.fontSize, 'and readable: its big name is shown');
-    assert.ok(!away()[page.pos.row], 'the lit tile\'s row is in view');
-    press('ArrowDown'); assert.deepEqual(page.pos.row, 3);
-    assert.deepEqual(cur(), [false, false, false, true]);
-    assert.deepEqual(away(), [true, true, true, false]);
-    press('ArrowUp'); press('ArrowUp'); press('ArrowUp'); assert.deepEqual(page.pos.row, 0);
-    assert.deepEqual(ys(), [52.4, 83.4, 108.2, 133], 'back up: Play is big again');
+    for (let k = 0; k < N; k++) press('ArrowUp');
+    assert.deepEqual(page.pos.row, 0);
+    assert.deepEqual(ys(), page.rows.map((_, k) => +rowY(k, 0).toFixed(1)), 'back up: Play is big again');
     /* the sizes and the slide are CSS: the focused row 1, the others 0.7 and a little dimmed, 0.3 s, transform and opacity only */
     const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
     assert.match(css, /\.home:not\(\.discover\) \.hrow\{[^}]*scale:\.7; opacity:\.72;[^}]*scale \.3s/, 'other rows: about 70% and dimmed, 0.3 s');
@@ -329,14 +333,14 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
   } finally { week.drafts = was; }
 });
 
-test('the rows\' places work for any number of rows: the focused row at 52.4, rows above off the top, the next peeking at 83.4, the rest further down', async () => {
-  const { rowY, rowShown, FOCUS_Y, PEEK_Y } = await import('../src/ui/home-model.js');
-  assert.equal(FOCUS_Y, 52.4); assert.equal(PEEK_Y, 83.4);
+test('the rows\' places work for any number of rows: the focused row at 51.4, rows above off the top, the next peeking at 82.4, the rest further down', async () => {
+  const { rowY, rowShown, FOCUS_Y, PEEK_Y, ROW_STEP } = await import('../src/ui/home-model.js');
+  assert.equal(FOCUS_Y, 51.4); assert.equal(PEEK_Y, 82.4);
   for (const f of [0, 3, 7]){
     const rows = Array.from({ length: 8 }, (_, k) => k);
-    assert.equal(rowY(f, f), 52.4);
-    assert.ok(rows.filter(k => k < f).every(k => rowY(k, f) < 52.4 && rowY(k, f) <= 27.6), 'above: scrolled up');
-    if (f < 7){ assert.equal(rowY(f + 1, f), 83.4); assert.ok(rowY(f + 2, f) >= 100, 'two below: off screen'); }
+    assert.equal(rowY(f, f), FOCUS_Y);
+    assert.ok(rows.filter(k => k < f).every(k => rowY(k, f) < FOCUS_Y && rowY(k, f) <= FOCUS_Y - ROW_STEP), 'above: scrolled up');
+    if (f < 7){ assert.equal(rowY(f + 1, f), PEEK_Y); assert.ok(rowY(f + 2, f) >= 100, 'two below: off screen'); }
     assert.deepEqual(rows.filter(k => rowShown(k, f)), f < 7 ? [f, f + 1] : [f]);
   }
 });
@@ -375,12 +379,14 @@ test('a long row (20+ tiles) slides sideways to keep the focused tile in view (s
   assert.match(home, /paintHero\(t\); layout\(\); slide\(t\);/, 'every focus move slides the row');
 });
 
-test('the Create row: made games first (with the maker\'s face), then open slots; an open slot is a frosted dashed tile whose hero says "Make a game" and which opens the Create page', () => {
+test('Made by us (0098), the last row: made games first (with the maker\'s face), then open slots; an open slot is a frosted dashed tile whose hero says "Make a game" and which opens the Create page', () => {
   const { s, page, calls } = build();
-  assert.equal(page.rows[2].title, 'Create');
-  assert.ok(page.rows[2].items.every(i => i.kind === 'slot'));
-  const t = page.items.find(x => x.row === 2 && x.col === 1);
-  page.focusAt({ row: 2, col: 1 });
+  const r = page.rows.findIndex(x => x.id === 'made');
+  assert.equal(r, page.rows.length - 1, 'it is the last row');
+  assert.equal(page.rows[r].title, 'Made by us');
+  assert.ok(page.rows[r].items.every(i => i.kind === 'slot'));
+  const t = page.items.find(x => x.row === r && x.col === 1);
+  page.focusAt({ row: r, col: 1 });
   assert.ok(t.el.classList.contains('slot') && t.el.classList.contains('on'));
   assert.ok(q(t.el, '.plus'), 'a plus in a soft disc');
   assert.equal(txt(q(s, '.hhead')), 'Make a game');
@@ -388,32 +394,62 @@ test('the Create row: made games first (with the maker\'s face), then open slots
   assert.equal(t.el.getAttribute('aria-label'), 'Make a game');
   assert.equal(qa(s, '.hhow').length, 0, 'no players line');
   t.el.dispatchEvent(new CustomEvent('pick'));
-  assert.deepEqual(calls, ['create'], 'it opens the Create page');
+  assert.deepEqual(calls, ['create'], 'it opens the picture maker (the Create page)');
   page.leave();
   const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
   assert.match(css, /\.btn\.htile\.slot\{[^}]*rgba\(255,255,255,\.10\)[^}]*backdrop-filter/, 'frosted');
   assert.match(css, /\.btn\.htile\.slot::before\{[^}]*dashed/, 'a dashed outline');
 });
 
-test('the Create row is only for a grown-up who may create: a child has none, nor the Creator app, nor a profile waiting; and with no Create page to open there is none', () => {
+test('Made by us shows for kids too (0098): the open slots open the picture maker, unless "Can make games" is off for that profile; made games show for everyone; slots full: no open slot', () => {
+  const made3 = [0, 1, 2].map(i => ({ id: 'local-' + i, name: 'Made ' + i, makerId: 'p1', picks: { things: [{ id: 'apple', job: 'collect' }], where: 'meadow' }, pending: true }));
   withKid(() => {
     const { s, page } = build();
-    assert.deepEqual(qa(s, '.hlab').map(txt), ['Play', 'New for you']);
-    assert.equal(qa(s, '.htile.slot').length, 0);
+    assert.deepEqual(qa(s, '.hlab').map(txt).slice(-1), ['Made by us'], 'a child has the row');
+    assert.equal(qa(s, '.htile.slot').length, 3, 'and its open slots');
     page.leave();
+    /* the profile's switch (another helper adds it): off, no open slots; no made games either: no row at all */
+    const prof = account.current; prof.canMake = false;
+    try {
+      const b = build();
+      assert.ok(!qa(b.s, '.hlab').some(l => txt(l) === 'Made by us') && qa(b.s, '.htile.slot').length === 0, 'switched off: nothing to make with');
+      b.page.leave();
+      /* with made games they still show, as tiles that play */
+      creations.replace(made3.slice(0, 2));
+      const c = build();
+      assert.deepEqual(qa(c.s, '.hlab').map(txt).slice(-1), ['Made by us']);
+      const row = c.page.rows.at(-1);
+      assert.deepEqual(row.items.map(i => i.kind), ['game', 'game'], 'made games, no open slot');
+      c.page.leave();
+    } finally { delete prof.canMake; creations.replace([]); }
+    prof.canMake = true;
+    try { const b = build(); assert.equal(qa(b.s, '.htile.slot').length, 3, 'switched on'); b.page.leave(); } finally { delete prof.canMake; }
   });
+  /* the family's slots full (three made): the made games, no open slot that would lead to "slots full" */
+  try {
+    creations.replace(made3);
+    const { s, page } = build();
+    assert.equal(qa(s, '.htile.slot').length, 0);
+    assert.deepEqual(page.rows.at(-1).items.map(i => i.kind), ['game', 'game', 'game']);
+    page.leave();
+  } finally { creations.replace([]); }
+});
+
+test('Made by us is not there in the Creator app, for a profile waiting, or with no Create page to open (no slot to show)', () => {
   const was = appMode.get;
   appMode.get = () => 'creator';
-  try { const { s, page } = build(); assert.ok(!qa(s, '.hlab').some(l => txt(l) === 'Create') && !qa(s, '.htile.slot').length); page.leave(); } finally { appMode.get = was; }
+  try { const { s, page } = build(); assert.ok(!qa(s, '.hlab').some(l => txt(l) === 'Made by us') && !qa(s, '.htile.slot').length); page.leave(); } finally { appMode.get = was; }
   const waitingBefore = account.state;
   try {
     account.state = { token: 't', account: { id: 'a', role: 'player', waiting: true }, profiles: [{ id: 'p1', accountId: 'a', name: 'Mia' }], current: 'p1' };
     const { s, page } = build();
-    assert.ok(!qa(s, '.hlab').some(l => ['Create', 'New for you'].includes(txt(l))), 'waiting to be let in: Play only');
+    assert.deepEqual(qa(s, '.hlab').map(txt), ['Play'], 'waiting to be let in: Play only (and no All games or mood rows)');
+    assert.ok(!qa(s, '.htile.allg').length);
     page.leave();
   } finally { account.state = waitingBefore; }
   const { s, page } = build({ nav: { home(){}, store(){} } });
-  assert.ok(!qa(s, '.hlab').some(l => txt(l) === 'Create'), 'nowhere for a slot to go: no row');
+  assert.ok(!qa(s, '.hlab').some(l => txt(l) === 'Made by us'), 'nowhere for a slot to go: no row');
+  assert.ok(!qa(s, '.htile.allg').length, 'and no All games page to open: no tile');
   page.leave();
 });
 
@@ -504,10 +540,11 @@ test('Discover: games already here are not listed (an update to one is, under Up
   } finally { library.installed.delete('s1'); library.installed.delete('s2'); library.updateFailed.clear(); }
 });
 
-test('a Create-less profile (a child) sees nothing about Create on Home', () => {
+test('a child sees the same fixed rows as everyone (0098: the same for every family), and no made games at the end of Play any more', () => {
+  const plainBuild = build(); const adult = plainBuild.page.rows.map(r => r.id); plainBuild.page.leave();
   withKid(() => {
     const { s, page } = build();
-    assert.ok(!qa(s, '.hlab').some(l => ['Create', 'Make a game', 'New to try'].includes(txt(l))));
+    assert.deepEqual(page.rows.map(r => r.id), adult, 'the same rows, in the same order');
     page.leave();
   });
 });
@@ -671,7 +708,7 @@ test('the top half is never empty: the highlighted game\'s art in two layers tha
 test('the big name sits over the art, one line, a little smaller the longer it is; the words rise in on each move', () => {
   const { s, page } = build();
   const sizeOf = () => +/\*([\d.]+)\)/.exec(q(s, '.hhead').style.fontSize)[1];
-  const short = page.rows[0].items.find(i => i.g.name.length <= 10), long = page.rows[0].items.find(i => i.g.name.length >= 16);
+  const short = page.rows[0].items.find(i => i.g && i.g.name.length <= 10), long = page.rows[0].items.find(i => i.g && i.g.name.length >= 16);
   page.focusAt({ row: 0, col: page.rows[0].items.indexOf(short) });
   assert.equal(sizeOf(), 11.5, 'a short name: the full size');
   assert.ok(q(s, '.hinfo').classList.contains('in'), 'the words rise in');
@@ -729,4 +766,64 @@ test('picking a game in Play or in New for you zooms from that very tile (launch
     assert.equal(page.tileOf('no-such-game'), null, 'a game that is not on the page has none: the way back fades instead');
     page.leave(); hooks.forget();
   } finally { launch.begin = was; }
+});
+
+/* ---- 0098: the fixed mood rows on the page, the All games tile, and the first tile clear of its title ---- */
+test('the mood rows on the page: each holds the games with that mood, the latest played first then by name; every built-in game has moods; the rows are the same for a child', () => {
+  hooks.forget();
+  withLast(null, () => {
+    const { s, page } = build();
+    const by = (id) => ids(page.rows.find(r => r.id === id));
+    /* the shown built-in games (the hidden ones are not on Home) */
+    assert.deepEqual(by('move'), ['pop-party', 'ptero-flight', 'leaf-pile', 'rocket-race'].sort((a, b) => ({ 'pop-party': 'Pop Party', 'ptero-flight': 'Pterry Flight', 'leaf-pile': 'Leaf Pile', 'rocket-race': 'Rocket Race' })[a].localeCompare(({ 'pop-party': 'Pop Party', 'ptero-flight': 'Pterry Flight', 'leaf-pile': 'Leaf Pile', 'rocket-race': 'Rocket Race' })[b])), 'Get moving: by name');
+    assert.deepEqual(by('team'), ['keep-it-up', 'sky-painter']);
+    assert.deepEqual(by('versus'), ['leaf-pile', 'pop-party', 'rocket-race']);
+    assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter']);
+    assert.ok(page.rows.filter(r => ['move', 'team', 'versus', 'calm'].includes(r.id)).every(r => r.items.every(i => i.kind === 'game')), 'only games, no extra tiles');
+    page.leave();
+  });
+  /* the one played last leads its rows */
+  withLast('rocket-race', () => {
+    const { page } = build();
+    assert.equal(ids(page.rows.find(r => r.id === 'move'))[0], 'rocket-race');
+    assert.equal(ids(page.rows.find(r => r.id === 'versus'))[0], 'rocket-race');
+    assert.equal(ids(page.rows.find(r => r.id === 'calm'))[0], 'ptero-flight', 'not a calm game: its rows keep their own order');
+    page.leave(); hooks.forget();
+  }, { 'rocket-race': 5 });
+});
+
+test('the All games tile opens the All games page; coming back, Home opens on that tile', () => {
+  const { s, page, calls } = build();
+  const col = page.rows[0].items.findIndex(i => i.kind === 'all');
+  assert.equal(col, page.rows[0].items.length - 1);
+  const t = page.items.find(x => x.row === 0 && x.col === col);
+  page.focusAt({ row: 0, col });
+  assert.equal(txt(q(s, '.hhead')), 'All games');
+  assert.equal(t.el.getAttribute('aria-label'), 'Open All games');
+  t.el.dispatchEvent(new CustomEvent('pick'));
+  assert.deepEqual(calls, ['all']);
+  page.leave();
+  hooks.backFromAll();
+  const again = build();
+  assert.deepEqual(again.page.pos, { row: 0, col }, 'back on the All games tile');
+  again.page.leave();
+  assert.deepEqual(build().page.pos, { row: 0, col: 0 }, 'only that once');
+});
+
+test('the first tile never covers its row\'s title (0098): every row\'s title has a band of its own; the lit tile\'s rise, growth and ring end below the words', () => {
+  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const band = +/\.home:not\(\.discover\) \.hlab\{ height:calc\(var\(--u\)\*([\d.]+)\); \}/.exec(css)[1];
+  assert.equal(band, LAYOUT.band, 'the CSS band is the one the layout rule counts on');
+  const lift = +/\.htile\.on\{[^}]*translateY\(calc\(var\(--u\)\*-([\d.]+)\)\) scale\(([\d.]+)\)/.exec(css)[1];
+  const scale = +/\.htile\.on\{[^}]*translateY\(calc\(var\(--u\)\*-[\d.]+\)\) scale\(([\d.]+)\)/.exec(css)[1];
+  const ring = +/\.htile\.on\{[^}]*0 0 0 calc\(var\(--u\)\*\.55\) #fff, 0 0 0 calc\(var\(--u\)\*([\d.]+)\)/.exec(css)[1];
+  assert.equal(lift, LAYOUT.lift); assert.equal(ring, LAYOUT.ring);
+  assert.ok(Math.abs((scale - 1) * (LAYOUT.tileW * 10 / 16) / 2 - LAYOUT.grow) < 0.05, 'the growth at the top edge');
+  /* each row's title: its text ends above the highest point of the lit first tile */
+  const text = LAYOUT.text, tileTop = band, ringTop = tileTop - lift - LAYOUT.grow - ring - LAYOUT.bob;
+  assert.ok(ringTop >= text, `the ring (${ringTop.toFixed(2)}) is below the title's words (${text}): clear by ${(ringTop - text).toFixed(2)} units`);
+  /* and on the page: every row has a title and a first tile in it, and the rows are placed by their title's top (rowY), the tiles a band below */
+  const { page } = build();
+  assert.ok(page.rows.every(r => r.title && r.items.length));
+  page.leave();
 });

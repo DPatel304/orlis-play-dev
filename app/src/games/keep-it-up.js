@@ -78,7 +78,7 @@ export const SQUASH = 0.035;
 export const SECOND_AFTER = 3, SECOND_ALONE = 8;
 
 export default {
-  id: 'keep-it-up', unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
+  id: 'keep-it-up', moods: ['team'], unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
   secs: ROUND, moves: ['bat', 'reach'],
   create(n){ return new KeepItUp(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs keep-it-up`), made from the same schedule the game runs */

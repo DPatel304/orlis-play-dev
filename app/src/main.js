@@ -20,7 +20,8 @@ import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
 import { toggleFullscreen, played as playedLately, BLURB } from './ui/menu.js';
-import { menu, discoverPage } from './ui/home.js';
+import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
+import { allGamesPage } from './ui/all-games.js';
 import { PAPER } from './ui/boot.js';
 import { remote, typing } from './ui/remote.js';
 import { account, welcome } from './ui/account.js';
@@ -92,11 +93,11 @@ const CAMERA = new Set(['starting', 'lineup', 'framing', 'join', 'play', 'outro'
 const BODY_PAGES = new Set(['create']);
 /* The pages that are the mouse's and the keyboard's: Home, the Store,
    Create, and signing in. */
-const HOMEY = new Set(['menu', 'store', 'create', 'pro', 'who']);
+const HOMEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who']);
 
 /* The pages that crossfade into each other (the tabs have their own slide) */
-const FADEY = new Set(['menu', 'store', 'create', 'pro', 'who', 'results']);
-const TABBY = new Set(['menu', 'store', 'create', 'pro']);
+const FADEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'results']);
+const TABBY = new Set(['menu', 'store', 'all', 'create', 'pro']);
 const INTO_GAME = new Set(['starting', 'lineup', 'framing', 'join', 'play']);
 /* (?fx=0 turns the page fades off - the rehearsals read the page, and two pages at once would confuse them) */
 const NOFX = /[?&]fx=0\b/.test(location.search);
@@ -170,7 +171,14 @@ function toMenu(arrive = false){
     onFresh: () => { if (mode === 'menu') toMenu(false); } }));
 }
 /* Where the Play and Create tabs, the Discover tile and the pages' Home buttons go. */
-function tabs(){ return { home: () => toMenu(false), store: toStore, create: () => toCreate(), pro: toPro }; }
+function tabs(){ return { home: () => toMenu(false), store: toStore, all: toAll, create: () => toCreate(), pro: toPro }; }
+/* All games (0098): every game the family can play, by mood. Back (its pill, the remote's Back) is Home with its All games tile focused. */
+function toAll(){
+  if (appMode.creator()) return toStart();
+  music.stop(); voice.hush();
+  go('all', () => allGamesPage({ onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), onBack: toMenuFromAll }));
+}
+function toMenuFromAll(){ homeHooks.backFromAll(); toMenu(false); }
 function toStore(){
   if (appMode.creator()) return toStart();
   music.stop(); voice.hush();
@@ -546,6 +554,7 @@ remote.install(() => {
   if (mode === 'play' && !lost){ if (paused){ paused.remove(); paused = null; cursor.reset(); } else openPause(); }
   else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
   else if (mode === 'results') toHomeFromGame();
+  else if (mode === 'all') toMenuFromAll();
   else if (mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
 });
 /* OK skips the results stage too, while Play again and Home are not there yet (once they are, the remote presses the one it is on) */
@@ -642,7 +651,7 @@ let last = 0;
 /* Seconds the owner plays a waiting game before it can be approved (the
    server's TRY_SECS). */
 const TRY_SECS = 20;
-const CALM = new Set(['boot', 'menu', 'store', 'create', 'pro', 'who', 'starting']);
+const CALM = new Set(['boot', 'menu', 'store', 'all', 'create', 'pro', 'who', 'starting']);
 const HOME_GAP = 1000 / 30 - 2, AWAY_GAP = 250;
 let lastFrame = 0, wasAway = false;
 /* In a game, draw on every vsync of a 60 Hz screen (a TV), and on every other vsync of a faster one (a 120 to 165 Hz laptop
@@ -942,7 +951,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   requestAnimationFrame(tick);
   pose.setVideo(video, { forceMouse: debug });
   window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
-  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
+  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
   show.camReady = true;
   await new Promise(res => {

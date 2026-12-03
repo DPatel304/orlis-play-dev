@@ -1,4 +1,11 @@
-/* The home page's rows and focus, with no DOM (so they can be tested): decisions 0055 and 0058 (after 0045's one page), made calmer by 0097.
+/* The home page's rows and focus, with no DOM (so they can be tested): decisions 0055 and 0058 (after 0045's one page), made calmer by 0097 and given fixed mood rows by 0098.
+
+   Home's rows, top to bottom, the same for every family and every visit (0098; never by the time of day). A mood row with no games, and a row with nothing in it, is left out:
+     play    "Play"          as 0097, ending with an "All games" tile (opens the All games page).
+     fresh   "New for you"   as 0097.
+     move, team, versus, calm   "Get moving", "Play as a team", "Head to head", "Wind down": the family's games with that mood (moods.js), the latest played first, then by name.
+     made    "Made by us"    the family's made games, then open "+ Make a game" slots (it was 0097's "Create" row, renamed and moved last).
+   (0097's description of the rows follows; its Create row is now `made`.)
 
    Play has up to three rows, top to bottom (0097; the old "Featured", "My library" and "Made by us" rows are gone, merged into these):
      play    "Play"          the game last played first, tagged "Play again"; then all the family's games (built in and installed from the Store), the
@@ -6,7 +13,7 @@
      fresh   "New for you"   two picks from the server's Featured rotation and the owner's pins (a game the family has not got, or has not played, first;
                              else games not played for a while), then the Discover tile (newForYou() makes the picks, homeRows() the row).
      create  "Create"        only for a grown-up who may create: the family's made games first (with the maker's face), then open "Make a game" slots,
-                             three tiles at least (createItems()). An open slot opens the Create page.
+                             three tiles at least (madeItems(), 0098). An open slot opens the Create page.
    A last, "Testing", comes only while a creator has put a game on this TV to try.
    There are no tabs and no logo on Home: Create and Discover are reached by their tiles, the profile by Cubo's face (tabsFor() still serves the Create page's own tabs).
    The Discover page (0055) uses the same rows and tiles: a row per category, from discoverRows().
@@ -14,17 +21,27 @@
    Focus is { row, col }. Left and right stay in the row; up and down change row, landing on the column last used there
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
-export const TITLES = { waiting: 'Waiting for your OK', play: 'Play', fresh: 'New for you', create: 'Create', testing: 'Testing', updates: 'Updates' };
+import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames } from './moods.js';
+export const TITLES = { waiting: 'Waiting for your OK', play: 'Play', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
+/* the fixed order of Home's rows (0098) */
+export const ROW_ORDER = ['play', 'fresh', ...MOODS, 'made', 'testing'];
+/* the family's make slots (decision 0056): with this many made games none is open */
+export const MAKE_SLOTS = 3;
 /* how many picks "New for you" holds before its Discover tile */
 export const FRESH_PICKS = 2;
-/* the least tiles in the Create row (made games and open slots together) */
+/* the least tiles in the Made by us row (made games and open slots together) */
 export const CREATE_MIN = 3;
 /* how many rows keep the big hero: all of Home's (the page scrolls under it, 0097); Discover keeps it for its first row only */
 export const PLAY_BIG = Infinity;
 
 /* Where each row sits (0097, the owner's "active row bigger"): the focused row `f` at FOCUS_Y (units of the screen's height), at full size; the rows above it scroll up, off screen;
    the row below it only peeks at the bottom edge (PEEK_Y: its title and the top of its small tiles); any further rows are below the screen. Works for any number of rows. */
-export const FOCUS_Y = 52.4, ROW_STEP = 24.8, PEEK_Y = 83.4;
+export const FOCUS_Y = 51.4, ROW_STEP = 26.4, PEEK_Y = 82.4;
+/* The first tile never covers its row's title (0098). Units of the screen's height. A row's title has its own band, `band` tall; the tiles start at its bottom. A lit tile rises `lift`, grows by
+   `grow` (at its top edge) and wears a `ring`; its gentle bob adds `bob`. What is above where it rests is therefore `reach`, and the words (`text` tall, at the top of the band) must end above that. */
+export const LAYOUT = { band: 11, text: 4.2, lift: 1.9, grow: 0.76, ring: 1.25, bob: 0.5, tileW: 24.4, rowH: 26.4,
+  get reach(){ return this.lift + this.grow + this.ring + this.bob; },
+  get clearance(){ return this.band - this.reach - this.text; } };
 export const rowY = (k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
@@ -73,30 +90,38 @@ export function newForYou({ slots = [], have = () => null, stand = () => null, p
   return out;
 }
 
-/* The Create row's tiles (0097): the family's made games first (each a game object, see create/made-game.js), then open slots ('slot') up to CREATE_MIN tiles;
-   with that many made games or more, all of them and one open slot after. */
-export function createItems({ made = [], min = CREATE_MIN } = {}){
+/* The Made by us row's tiles (0098; 0097's Create row): the family's made games first (each a game object, see create/made-game.js), then open slots ('slot') up to CREATE_MIN
+   tiles. `open` false (this player may not make games) shows the made games only. When the family's slots are full (MAKE_SLOTS made games) no open slot is shown: it would only lead
+   to "slots full". */
+export function madeItems({ made = [], min = CREATE_MIN, open = true, slots = MAKE_SLOTS } = {}){
   const items = made.map(g => ({ kind: 'game', g, made: true }));
-  const open = Math.max(1, min - items.length);
-  for (let i = 0; i < open; i++) items.push({ kind: 'slot' });
+  if (open && made.length < slots) for (let i = 0, n = Math.max(1, min - items.length); i < n; i++) items.push({ kind: 'slot' });
   return items;
 }
 
-/* The rows: play (playItems()), fresh (newForYou() picks, then the Discover tile when `discover`), create (createItems(), or null for a profile that does not create),
-   testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, create = null, testing = [] } = {}){
+/* The mood rows' items for Home (0098): { move: [...], team: [...], versus: [...], calm: [...] }, each the family's games with that mood (`pool`, hidden ones already left out, installed and built in,
+   and made ones with moods), the most recently played first, then by name. */
+export function moodItems({ pool = [], played = {}, last = null } = {}){
+  const out = {};
+  for (const m of MOODS) out[m] = moodGames(m, { pool, played, last }).map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) }));
+  return out;
+}
+
+/* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
+   (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [] } = {}){
   const rows = [];
-  if (play.length) rows.push({ id: 'play', title: TITLES.play, items: play });
+  if (play.length) rows.push({ id: 'play', title: TITLES.play, items: [...play, ...(all ? [{ kind: 'all' }] : [])] });
   if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
-  if (create && create.length) rows.push({ id: 'create', title: TITLES.create, items: create });
+  for (const m of MOODS) if (moods[m] && moods[m].length) rows.push({ id: m, title: TITLES[m], items: moods[m] });
+  if (made && made.length) rows.push({ id: 'made', title: TITLES.made, items: made });
   if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
   return rows;
 }
 
-/* May this profile make games from Home (0097)? A grown-up in the Player app, let in, with Create among the mode's pages. (Children play; 0097 replaces 0057's
-   "kids can create" for Home's Create row.) */
-export const mayCreate = ({ waiting = false, kid = false, creatorApp = false, modeTabs = ['home', 'store', 'create'] } = {}) => !waiting && !kid && !creatorApp && modeTabs.includes('create');
-
+/* May this player make games from Home's Made by us row (0098; 0097 had grown-ups only)? Anyone in the Player app who is let in, with Create among the mode's pages, unless the
+   current profile's "Can make games" is switched off (`canMake`, default true). The open slots open the picture maker (Create). */
+export const mayCreate = ({ waiting = false, creatorApp = false, modeTabs = ['home', 'store', 'create'], canMake = true } = {}) => !waiting && !creatorApp && modeTabs.includes('create') && canMake !== false;
 
 /* The Discover page's rows: the owner's games waiting for an OK (to try), then games to update, then a row per category (store.js layout()'s rows: { name, sub, list }). Every tile is a "get". */
 export function discoverRows({ waiting = [], updates = [], rows = [] } = {}){
@@ -117,9 +142,10 @@ export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home
 /* where focus starts: back on the game picked this session (coming home from a round), else the first tile of the first row, so Home
    opens on Play, on Play again (0097; it used to open on the game played last, in "Your games").
    A game can be in two rows now (Play and New for you): `sessionRow` (the row id it was picked in) says which one to return to, else the first.
-   `last` is still accepted and no longer used. */
-export function startFocus(rows, { session = null, sessionRow = null, last = null } = {}){
+   `all` (coming back from the All games page, 0098): the All games tile first. `last` is still accepted and no longer used. */
+export function startFocus(rows, { session = null, sessionRow = null, last = null, all = false } = {}){
   const find = (id, only) => { for (let r = 0; r < rows.length; r++){ if (only && rows[r].id !== only) continue; const c = rows[r].items.findIndex(it => it.kind === 'game' && it.g && it.g.id === id); if (c >= 0) return { row: r, col: c }; } return null; };
+  if (all){ for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all'); if (c >= 0) return { row: r, col: c }; } }
   return (session && ((sessionRow && find(session, sessionRow)) || find(session))) || { row: 0, col: 0 };
 }
 
@@ -149,6 +175,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
     return { name: g.name, line: blurb || (g.passive ? "A story" : ""), players, cta: item.kind === 'get' ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
   }
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
+  if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'test') return { name: item.d.name, line: item.d.asking ? 'On this TV, asking to publish' : 'On this TV to try', players: null, cta: { label: 'Try it', icon: 'play' } };
   return none;

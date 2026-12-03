@@ -8,8 +8,8 @@ import { start } from '../src/app.js';
 import { writeOrlis, readOrlis, manifestOf } from '../src/orlis-file.js';
 
 const ICON = { cols: ['#6366f1', '#c084fc'], glyph: '<circle cx="50" cy="50" r="30" fill="#fff"/>' };
-const game = (id, { version = '1.0', code = 'postMessage({ t: "ready" });', kit = 2, blurb = 'Flap to fly', icon = ICON, name = 'Bird Hoops', cover } = {}) =>
-  writeOrlis({ 'manifest.json': JSON.stringify({ format: 1, kit, id, name, version, blurb, players: [1, 4], icon, cover, by: 'Me, honest' }), 'game.js': code });
+const game = (id, { version = '1.0', code = 'postMessage({ t: "ready" });', kit = 2, blurb = 'Flap to fly', icon = ICON, name = 'Bird Hoops', cover, moods } = {}) =>
+  writeOrlis({ 'manifest.json': JSON.stringify({ format: 1, kit, id, name, version, blurb, players: [1, 4], icon, cover, moods, by: 'Me, honest' }), 'game.js': code });
 
 async function server(){
   const dataDir = mkdtempSync(join(tmpdir(), 'orlis-sub-'));
@@ -198,5 +198,38 @@ test("games come in only from a creator's app: the management page can't add one
   try {
     const r = await call('POST', '/api/submissions', game('bird-hoops'), null, { 'X-Orlis-Manage': s.manageKey });
     assert.equal(r.status, 401);
+  } finally { await s.close(); }
+});
+
+test('moods (0098): a manifest may name moods from the fixed set; anything else is refused; the owner can change them as they approve', async () => {
+  const { s, call, friend, owner } = await server();
+  try {
+    /* only the fixed set */
+    for (const bad of [['fast'], 'move', [1], ['move', 'move']]){
+      const r = await call('POST', '/api/submissions', game('bird-bad', { moods: bad }), friend);
+      assert.equal(r.status, 400, JSON.stringify(bad)); assert.match(r.message, /moods must be a list from move, team, versus, calm/);
+    }
+    /* accepted, and shown to the owner as the maker set them */
+    const a = await call('POST', '/api/submissions', game('bird-hoops', { moods: ['team', 'calm'] }), friend);
+    assert.equal(a.status, 201);
+    const key = { 'X-Orlis-Manage': s.manageKey };
+    const waiting = (await call('GET', '/api/submissions', null, null, key)).submissions.find(x => x.id === a.id);
+    assert.deepEqual(waiting.game.moods, ['team', 'calm']);
+    await call('POST', `/api/submissions/${a.id}/tried`, { secs: 30 }, owner);
+    /* the owner's list replaces the maker's; a list outside the set is refused and nothing is approved */
+    assert.equal((await call('POST', `/api/submissions/${a.id}/approve`, { moods: ['nap'] }, owner)).status, 400);
+    assert.equal((await call('POST', `/api/submissions/${a.id}/approve`, { moods: ['versus', 'move'] }, owner)).ok, true);
+    const entry = (await call('GET', '/api/store', null, owner)).games.find(x => x.id === 'bird-hoops');
+    assert.deepEqual(entry.moods, ['move', 'versus'], 'the owner\'s moods, in the fixed order');
+    /* no moods sent when approving keeps the maker's */
+    const b = await call('POST', '/api/submissions', game('bird-two', { moods: ['calm'] }), friend);
+    await call('POST', `/api/submissions/${b.id}/tried`, { secs: 30 }, owner);
+    assert.equal((await call('POST', `/api/submissions/${b.id}/approve`, null, owner)).ok, true);
+    assert.deepEqual((await call('GET', '/api/store', null, owner)).games.find(x => x.id === 'bird-two').moods, ['calm']);
+    /* a game with none has none */
+    const c = await call('POST', '/api/submissions', game('bird-three'), friend);
+    await call('POST', `/api/submissions/${c.id}/tried`, { secs: 30 }, owner);
+    await call('POST', `/api/submissions/${c.id}/approve`, null, owner);
+    assert.deepEqual((await call('GET', '/api/store', null, owner)).games.find(x => x.id === 'bird-three').moods, []);
   } finally { await s.close(); }
 });

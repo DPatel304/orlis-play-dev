@@ -261,7 +261,7 @@ const twoDoors = (first = false) => {
 };
 
 const def = {
-  id: 'last-known-position', name: 'Last Known Position', stars: 4, accent: '#3fd0ff', secs: 1200, endless: true,
+  id: 'last-known-position', moods: ['team', 'move'], name: 'Last Known Position', stars: 4, accent: '#3fd0ff', secs: 1200, endless: true,
   /* The moves it uses, shown as pictures on the home screen. */
   moves: ['lean', 'jump', 'duck', 'clap', 'hug'],
   /* Arms go up in every hop; holding them up a while is still a pause. */

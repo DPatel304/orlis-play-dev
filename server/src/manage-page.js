@@ -131,6 +131,7 @@ td.cb, th.cb{ width:34px; padding-right:0 }
 .q{ display:flex; gap:12px; align-items:center; padding:10px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap }
 .q:last-child{ border-bottom:0 }
 .q .w{ flex:1; min-width:180px; overflow-wrap:anywhere }
+.moods{ display:inline-flex; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--soft) } .moods label{ white-space:nowrap }
 .q small, .log small{ color:var(--faint) }
 .note{ padding:0 18px 12px; border-bottom:1px solid var(--line); display:grid; gap:8px }
 .note textarea{ width:100%; min-height:60px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical }
@@ -451,12 +452,34 @@ const SCRIPT = String.raw`
     var q = o.stats.queue.all; $('nq').textContent = q ? q : '';
     $('nf').textContent = fmt(o.stats.families.total); $('ng').textContent = fmt(o.stats.games);
   }
+  /* the moods a game is in (decision 0098): the maker's, the owner can change them as they publish. Boxes start empty; fillMoods ticks the maker's once it has them, and Publish sends them only then. */
+  var MOODS = [['move', 'Get moving'], ['team', 'Play as a team'], ['versus', 'Head to head'], ['calm', 'Wind down']];
+  function moodBox(id){
+    return '<span class="moods" data-for="' + esc(id) + '" title="Which Home rows it shows in. Starts as the maker chose.">' + MOODS.map(function(m){ return '<label><input type="checkbox" data-mood="' + m[0] + '" disabled> ' + m[1] + '</label>'; }).join(' ') + '</span>';
+  }
+  function fillMoods(){
+    var boxes = [].slice.call(document.querySelectorAll('.moods[data-for]:not([data-ready])'));
+    if (!boxes.length) return;
+    api('GET', '/api/submissions').then(function(r){
+      boxes.forEach(function(b){
+        var s = (r.submissions || []).filter(function(x){ return x.id === b.getAttribute('data-for'); })[0];
+        if (!s) return;
+        var on = (s.game && s.game.moods) || [];
+        [].forEach.call(b.querySelectorAll('input'), function(i){ i.checked = on.indexOf(i.getAttribute('data-mood')) >= 0; i.disabled = false; });
+        b.setAttribute('data-ready', '1');
+      });
+    }, function(){});
+  }
+  function pickedMoods(id){
+    var b = document.querySelector('.moods[data-for="' + id + '"][data-ready]');
+    return b ? [].filter.call(b.querySelectorAll('input'), function(i){ return i.checked; }).map(function(i){ return i.getAttribute('data-mood'); }) : null;
+  }
   function qrow(x){
     var when = ago(x.at);
     if (x.kind === 'join') return T('<div class="q"><span class="tag wait">join</span><div class="w"><b>{name}</b> · {family}<br><small>{email} · {when} · asked to join</small></div><button class="btn" data-act="join-ok" data-id="{id}">Approve</button><button class="btn no" data-act="join-no" data-id="{id}" data-sure="Decline? Click again">Decline</button></div>', { name: x.name || x.email, family: x.family, email: x.email, when: when, id: x.id });
     if (x.kind === 'beta') return T('<div class="q"><span class="tag wait">beta</span><div class="w"><b>{email}</b><br><small>asked on the beta page · {when} · not approved yet</small></div><button class="btn" data-act="beta-ok" data-email="{email}">Allow</button><button class="btn no" data-act="beta-no" data-email="{email}" data-sure="Decline? Click again">Decline</button></div>', { email: x.email, when: when });
-    return T('<div class="q" data-sub="{id}"><span class="tag new">game</span><div class="w"><b>{name}</b> <span class="id">{gid}@{ver}</span><br><small>by {family} · {when} · {size} · passed checks · {played}</small></div><button class="btn ghost" data-act="game-try">Try</button><button class="btn" data-act="game-publish" data-id="{id}" {!dis}>Publish</button><button class="btn no" data-act="game-reject" data-id="{id}">Reject&hellip;</button></div>',
-      { id: x.id, name: x.name, gid: x.gameId, ver: x.version, family: x.family, when: when, size: size(x.bytes), played: x.tried ? 'played ✓' : 'not played yet', dis: x.tried ? '' : 'disabled title="Play it first in Orlis Play (Try it, ' + TRY + ' seconds)"' });
+    return T('<div class="q" data-sub="{id}"><span class="tag new">game</span><div class="w"><b>{name}</b> <span class="id">{gid}@{ver}</span><br><small>by {family} · {when} · {size} · passed checks · {played}</small></div><button class="btn ghost" data-act="game-try">Try</button>{!moods}<button class="btn" data-act="game-publish" data-id="{id}" {!dis}>Publish</button><button class="btn no" data-act="game-reject" data-id="{id}">Reject&hellip;</button></div>',
+      { moods: moodBox(x.id), id: x.id, name: x.name, gid: x.gameId, ver: x.version, family: x.family, when: when, size: size(x.bytes), played: x.tried ? 'played ✓' : 'not played yet', dis: x.tried ? '' : 'disabled title="Play it first in Orlis Play (Try it, ' + TRY + ' seconds)"' });
   }
   function drawHome(o){
     var st = o.stats, wd = new Date().toLocaleDateString([], { weekday: 'short' });
@@ -470,7 +493,7 @@ const SCRIPT = String.raw`
       T('<div class="stat"><div class="k">Plays today</div><div class="v">{n}</div><div class="d {c}">{d}</div>{!s}</div>', { n: fmt(p.today), c: dcls, s: spark(o.series.plays, '#3da9ff'),
         d: delta == null ? 'none last ' + wd + ' by now' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta) + '% vs last ' + wd }) +
       T('<div class="stat"><div class="k">Queue</div><div class="v">{n}</div><div class="d flat">{j} joins · {g} games</div></div>', { n: fmt(st.queue.all), j: st.queue.joins, g: st.queue.games });
-    $('qmini').innerHTML = o.queue.items.length ? o.queue.items.map(qrow).join('') : '<div class="empty">All caught up.</div>';
+    $('qmini').innerHTML = o.queue.items.length ? o.queue.items.map(qrow).join('') : '<div class="empty">All caught up.</div>'; fillMoods();
     $('qall').textContent = 'All ' + st.queue.all + ' →'; $('gall').textContent = 'All ' + fmt(st.games) + ' →';
     $('logmini').innerHTML = o.activity.length ? o.activity.map(function(r){ return lrow(r); }).join('') : '<li><span class="m sub">Nothing yet.</span></li>';
     $('topg').innerHTML = o.top.length ? o.top.map(function(g){
@@ -622,6 +645,7 @@ const SCRIPT = String.raw`
     var b = [];
     if (g.status === 'review'){
       b.push('<button class="btn ghost" data-act="game-try">Try</button>');
+      b.push(moodBox(g.submission));
       b.push('<button class="btn" data-act="game-publish" data-id="' + esc(g.submission) + '"' + (g.tried ? '' : ' disabled title="Play it first in Orlis Play (Try it, ' + TRY + ' seconds)"') + '>Publish</button>');
       b.push('<button class="btn no" data-act="game-reject" data-id="' + esc(g.submission) + '">Reject&hellip;</button>');
       return b.join('');
@@ -651,6 +675,7 @@ const SCRIPT = String.raw`
       { idv: g.version === 'built in' ? esc(g.id) + ' (built in)' : esc(g.id) + '@' + esc(g.version), st: tag(g.status), cat: g.cat, maker: g.maker, plays: fmt(g.plays), fams: fmt(g.fams), size: g.bytes ? size(g.bytes) : '–', feat: g.slot ? 'slot ' + g.slot : 'no' });
     var c = g.cols && g.cols.length ? g.cols : ['#6d5efc', '#8b5cf6'];
     openPanel(esc(g.title), '<div class="coverbig" id="gcover" style="background-image:linear-gradient(135deg,' + esc(c[0]) + ',' + esc(c[1] || c[0]) + ')"></div>' + base + (g.status === 'review' ? '' : '<h3>Featured</h3>' + slotPicker(g)) + (gameActs(g) ? '<h3>Actions</h3><div class="acts">' + gameActs(g) + '</div>' : ''));
+    if (g.status === 'review') fillMoods();
     if (g.status !== 'review') api('GET', '/api/admin/games/' + enc(g.id)).then(function(d){
       if (!P || P.id !== g.key) return;
       var cu = coverUrl(d.cover); if (cu) $('gcover').style.backgroundImage = cu;
@@ -665,7 +690,7 @@ const SCRIPT = String.raw`
     var d = qdata, c = d.counts;
     $('qchips').innerHTML = [['all', 'All', c.all], ['joins', 'Join requests', c.joins], ['games', 'Games', c.games]].map(function(x){ return T('<button class="chip{!on}" data-qchip="{k}">{l} <b>{n}</b></button>', { k: x[0], l: x[1], n: x[2], on: qstat === x[0] ? ' on' : '' }); }).join('');
     var items = d.items.filter(function(x){ return qstat === 'all' || (qstat === 'games' ? x.kind === 'game' : x.kind !== 'game'); });
-    $('qfull').innerHTML = items.length ? items.map(qrow).join('') : '<div class="empty">' + (c.all ? 'Nothing of that kind.' : 'All caught up. New join requests and games show up here, and by the clock.') + '</div>';
+    $('qfull').innerHTML = items.length ? items.map(qrow).join('') : '<div class="empty">' + (c.all ? 'Nothing of that kind.' : 'All caught up. New join requests and games show up here, and by the clock.') + '</div>'; fillMoods();
     $('allowcard').hidden = !d.allowlist.length;
     $('allowcount').textContent = d.allowlist.length;
     $('allowlist').innerHTML = d.allowlist.map(function(x){ return esc(x.email) + ' <span class="id">' + (x.status === 'joined' ? 'joined' : x.sentAt ? 'emailed' : 'allowed') + '</span>'; }).join(' &nbsp;·&nbsp; ');
@@ -867,7 +892,7 @@ const SCRIPT = String.raw`
     'beta-ok': function(b){ return api('POST', '/api/beta/approve', { email: b.dataset.email }).then(function(r){ toast(r.sent ? 'Allowed, and the download link is sent.' : 'Allowed. ' + (r.why || '') + ' Their link: ' + (r.link || '')); after(); }); },
     'beta-no': function(b){ return api('POST', '/api/beta/decline', { email: b.dataset.email }).then(function(){ toast('Declined.'); after(); }); },
     'game-try': function(){ toast('Try it in Orlis Play: Discover, Waiting for your OK, Try it. Play ' + TRY + ' seconds, and Publish comes on.'); },
-    'game-publish': function(b){ b.textContent = 'Publishing…'; return api('POST', '/api/submissions/' + enc(b.dataset.id) + '/approve').then(function(){ toast('Published to Discover.'); closePanel(); after(); }, function(e){ b.textContent = 'Publish'; throw e; }); },
+    'game-publish': function(b){ b.textContent = 'Publishing…'; var mo = pickedMoods(b.dataset.id); return api('POST', '/api/submissions/' + enc(b.dataset.id) + '/approve', mo ? { moods: mo } : undefined).then(function(){ toast('Published to Discover.'); closePanel(); after(); }, function(e){ b.textContent = 'Publish'; throw e; }); },
     'game-reject': function(b){
       var host = b.closest('.q') || b.closest('.acts');
       if (host.nextElementSibling && host.nextElementSibling.dataset.note) return;

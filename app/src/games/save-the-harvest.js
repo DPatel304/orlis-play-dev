@@ -46,7 +46,7 @@ const LEAF = color('meadow.fresh'), LEAF_SHADE = color('meadow.fresh', 'shade');
 const WHEEL_COL = [color('touch.cherry', 'light'), color('touch.sunflower', 'light'), color('touch.bubblegum', 'light'), color('touch.grape', 'light'), color('touch.cherry', 'light'), color('touch.grape', 'light')];
 
 export default {
-  id: 'save-the-harvest', unit: 'fruit', name: 'Save the Harvest', stars: 1, accent: color('earth.brick'), secs: 150, endless: true,
+  id: 'save-the-harvest', moods: ['team'], unit: 'fruit', name: 'Save the Harvest', stars: 1, accent: color('earth.brick'), secs: 150, endless: true,
   moves: ['reach', 'jump', 'squat', 'flap'], keepSitters: true,
   create(n){ return new SaveTheHarvest(n); }
 };
