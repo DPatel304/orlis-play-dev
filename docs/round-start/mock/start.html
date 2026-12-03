@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Round start, mock-up</title>
+<!-- MOCK ONLY (nothing in the app changes). Served by render.mjs next to the app's dev server, so it can use the app's own modules, styles and font. -->
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/clean.css">
+<style>
+  html,body{ margin:0; width:1920px; height:1080px; overflow:hidden; background:#2f2b45; }
+  #c{ position:absolute; left:0; top:0; width:1920px; height:1080px; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+  import { drawStart, VARIANTS } from './start.mjs';
+  await document.fonts.load('900 100px Outfit'); await document.fonts.load('800 100px Outfit'); await document.fonts.load('700 100px Outfit'); await document.fonts.ready;
+  const c = document.getElementById('c').getContext('2d');
+  /* the pictures of the real play, loaded by render.mjs's route (r00000.jpg ...) */
+  const imgs = [];
+  for (let i = 0; i < 400; i++){
+    const im = new Image(); im.src = './real/r' + String(i).padStart(5, '0') + '.jpg';
+    try { await im.decode(); imgs.push(im); } catch { break; }
+  }
+  const real = { n: imgs.length, img: (i) => imgs[i] };
+  window.__frame = (name, t) => drawStart(c, VARIANTS[name], t, { real });
+  window.__variants = VARIANTS;
+  window.__real = imgs.length;
+  window.__ready = true;
+</script>
+</body></html>
