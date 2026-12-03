@@ -1,5 +1,5 @@
 # 0057: Create's screens for Phase 1; kids can create; voice commands paused
-Status: Accepted (2026-11-24)
+Status: Accepted (2026-11-24); Create Pro hidden behind a flag (0099)
 Date: 2026-11-24
 
 ## Context

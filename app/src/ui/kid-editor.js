@@ -53,11 +53,21 @@ export function editProfile(p, { self = false, onDone = () => {} } = {}){
     const row = h('div', 'favrow'); row.append(faceOf(p, 140), btn('Change avatar', () => { close(); openMaker(p, { onDone }); }, 'go'));
     card.appendChild(row);
   }
+  /* "Can make games" (0099): the picture maker is open to a child unless a grown-up switches it off here (on by default; saved with the name) */
+  let can = !p || p.canMake !== false;
+  if (p && !self){
+    const seg = h('div', 'seg'), CAN = [[true, 'On'], [false, 'Off']];
+    const mark = () => CAN.forEach(([v], i) => seg.children[i].classList.toggle('chosen', can === v));
+    for (const [v, label] of CAN) seg.appendChild(btn(label, () => { can = v; sfx.select?.(); mark(); }, 'mode'));
+    mark();
+    const r = h('div', 'favrow canmake'); r.append(h('span', 'setname', 'Can make games'), seg);
+    card.appendChild(r);
+  }
   if (!self) card.appendChild(h('p', 'fnote', 'Just a name and an avatar - nothing else is kept about a child.'));
   const go = async () => {
     const name = box.value.trim(); if (!name) return box.focus();
     try {
-      if (p){ await account.call('PATCH', `/api/profiles/${encodeURIComponent(p.id)}`, { name }); sfx.gold?.(); finish(); }
+      if (p){ await account.call('PATCH', `/api/profiles/${encodeURIComponent(p.id)}`, self ? { name } : { name, canMake: can }); sfx.gold?.(); finish(); }
       else {
         const made = await account.call('POST', '/api/profiles', { name, avatar: 'cube' });
         sfx.gold?.(); close();

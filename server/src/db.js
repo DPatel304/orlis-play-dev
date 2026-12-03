@@ -270,6 +270,10 @@ export const STEPS = [
     SELECT asset_id, status, COALESCE(note, ''), updated_at, updated_by FROM asset_pick_merge WHERE status IS NOT NULL OR COALESCE(note, '') <> '';
   DROP TABLE asset_pick_merge;
   DROP TABLE asset_pick_map;
+  `,
+  /* 18: "Can make games" (decision 0099): a grown-up can switch the picture maker off for a child's profile. On (1) for everyone to begin with. */
+  `
+  ALTER TABLE profiles ADD COLUMN can_make INTEGER NOT NULL DEFAULT 1;
   `
 ];
 

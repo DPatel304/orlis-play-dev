@@ -7,6 +7,7 @@ import { calmerMotion } from './ui/motion.js';
 import { toast } from './ui/toast.js';
 import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
+import { FLAGS } from './flags.js';
 import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE } from './games/round-end.js';
@@ -170,7 +171,7 @@ function toMenu(arrive = false){
     onFresh: () => { if (mode === 'menu') toMenu(false); } }));
 }
 /* Where the Play and Create tabs, the Discover tile and the pages' Home buttons go. */
-function tabs(){ return { home: () => toMenu(false), store: toStore, create: () => toCreate(), pro: toPro }; }
+function tabs(){ return { home: () => toMenu(false), store: toStore, create: () => toCreate(), ...(FLAGS.CREATE_PRO ? { pro: toPro } : {}) }; }
 function toStore(){
   if (appMode.creator()) return toStart();
   music.stop(); voice.hush();
@@ -190,10 +191,12 @@ addEventListener('orlisletin', () => {
 
 /* the Creator app's first page: Create Pro (for a grown-up creator), else Create */
 function toStart(){
-  if (account.signedIn && !account.isKid && ['creator', 'owner'].includes(account.role)) toPro(); else toCreate();
+  if (FLAGS.CREATE_PRO && account.signedIn && !account.isKid && ['creator', 'owner'].includes(account.role)) toPro(); else toCreate();
 }
 /* Create (decision 0057): everyone makes games from pictures here; opts.edit is the id of a game to change (from its results) */
 function toCreate(opts = {}){
+  /* (a child whose grown-up has switched "Can make games" off has no Create: back to Home, 0099) */
+  if (!account.canMake) return mode === 'menu' ? undefined : toMenu(false);
   go('create', () => createPage({ edit: opts && opts.edit || null, nav: tabs(), onPlay: toGame, onWho: () => toWho(false), onRecalibrate: toCalibration }));
 }
 /* the mode was switched (Settings, in a testing build): that mode's first page */
@@ -208,6 +211,8 @@ addEventListener('orlistesting', (e) => {
 });
 /* Create Pro: making games with Claude Code */
 function toPro(){
+  /* (hidden while Create Pro is off, 0099: whatever asked for it - an old link, a kept page - gets Create) */
+  if (!FLAGS.CREATE_PRO) return toCreate();
   go('pro', () => createPage({ pro: true, nav: tabs(), onPlay: toGame, onWho: () => toWho(false), onRecalibrate: toCalibration }));
 }
 
@@ -220,7 +225,7 @@ function toWho(arrive, glide = false){
   const PAGES = { menu: () => toMenu(false), store: toStore, create: toCreate, pro: toPro };
   const back = !arrive && PAGES[mode] ? PAGES[mode] : null;
   /* (a new creator who picked "Make my first game": straight to Create, where it's made) */
-  go('who', () => welcome(() => (account.state && account.state.firstGame === true ? toPro() : account.state && account.state.firstGame ? toCreate() : toMenu(arrive)), { auto: arrive, glide, onBack: back }));
+  go('who', () => welcome(() => (account.state && account.state.firstGame === true ? (FLAGS.CREATE_PRO ? toPro() : toMenu(arrive)) : account.state && account.state.firstGame ? toCreate() : toMenu(arrive)), { auto: arrive, glide, onBack: back }));
 }
 
 function toCalibration(){
@@ -491,14 +496,14 @@ function showResults(){
     const ownSay = { line: own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
     go('results', () => {
       hidePlayers();
-      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made ? () => toCreate({ edit: game.made.id }) : null,
+      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
         summary: ownSay, ownerLine, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
     go('results', () => results(game, () => { againNext = true; toGame(game); }, back, backLabel, summary, { total, kids: game.passive ? [] : kids,
       /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
-      change: game.made ? () => toCreate({ edit: game.made.id }) : null }));
+      change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null }));
     /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
     if (fadeResults && !NOFX){
       fadeResults = false;
@@ -951,7 +956,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   });
   await libraryReady;
   /* a creator's Test, at once: the Testing row on Play changes when one comes (and only then) */
-  watchTests({ onChange: () => { if (mode === 'menu') toMenu(false); } });
+  if (FLAGS.CREATE_PRO) watchTests({ onChange: () => { if (mode === 'menu') toMenu(false); } });
   /* Straight into the game being worked on; or from the intro to the home
      screen, its tiles flying out of the cube. */
   /* (this week's data first - a moment at most - so the first page already knows about the

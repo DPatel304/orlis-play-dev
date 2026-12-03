@@ -1,5 +1,5 @@
 # 0056: Create in Phase 1 is picture-built, with no AI
-Status: Accepted (2026-11-23)
+Status: Accepted (2026-11-23); Create Pro now a hidden flag (0099)
 Date: 2026-11-23
 
 ## Context

@@ -9,7 +9,12 @@
    built -> window.ORLIS_MODE) is locked to it: no way to change it. One that
    isn't - the Beta, and the app in a browser - is for testing, so Settings has
    a Mode switch (kept on this PC); until it's used, it's the Player app.
-   In a browser, ?mode=player or ?mode=creator picks it for that page. */
+   In a browser, ?mode=player or ?mode=creator picks it for that page.
+
+   While Create Pro is hidden (flags.js, decision 0099) the Creator app has nothing of its own: the mode is always Player, whatever the
+   build, the URL or a kept choice says, and Settings shows no switch. */
+import { FLAGS } from '../flags.js';
+
 export const MODES = { player: ['home', 'store', 'create'], creator: ['create', 'pro'] };
 
 const KEY = 'orlis_mode';
@@ -20,11 +25,11 @@ const kept = () => { try { const m = localStorage.getItem(KEY); return MODES[m] 
 export const appMode = {
   /* may the mode be switched here: only in a testing build (not one that was told its mode, and not a release) */
   canSwitch(){
-    if (built()) return false;
+    if (!FLAGS.CREATE_PRO || built()) return false;
     const label = typeof window !== 'undefined' && window.ORLIS_LABEL;
     return !label || !!label.beta;
   },
-  get(){ return built() || asked() || (this.canSwitch() ? kept() : null) || 'player'; },
+  get(){ if (!FLAGS.CREATE_PRO) return 'player'; return built() || asked() || (this.canSwitch() ? kept() : null) || 'player'; },
   set(mode){
     if (!this.canSwitch() || !MODES[mode]) return;
     try { localStorage.setItem(KEY, mode); } catch (e){}

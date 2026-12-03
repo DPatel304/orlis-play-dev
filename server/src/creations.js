@@ -2,7 +2,7 @@
    every TV in the house sees them. A creation is a description in the Orlis.play vocabulary (games/play/) plus the picks that made it,
    so the builder can open it again. No code is in it: only the vocabulary, checked here as the app checks it.
 
-   Three slots per household. Only that household's own grown-ups (and the profiles under them) can list, save or remove them. */
+   Children make games too (0099), unless a grown-up has switched "Can make games" off on their profile (profiles.can_make). Three slots per household. Only that household's own grown-ups (and the profiles under them) can list, save or remove them. */
 import { Fail } from './http.js';
 import { now } from './db.js';
 import { newId } from './secure.js';
@@ -41,8 +41,10 @@ export function creations(db, prov){
         const bad = badWords([name, ...strings(b.desc)].join(' '));
         if (bad.length) throw new Fail(400, 'bad_words', 'A word in that game is not for children.');
         /* the maker is one of the family's profiles */
-        const maker = q('SELECT p.id FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE p.id = ? AND x.household_id = ?').get(String(b.makerId || ''), a.household_id);
+        const maker = q('SELECT p.id, p.can_make AS canMake FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE p.id = ? AND x.household_id = ?').get(String(b.makerId || ''), a.household_id);
         if (!maker) throw new Fail(400, 'bad_maker', 'Who made it? Pick one of the family.');
+        /* a child whose grown-up has switched "Can make games" off (0099; a grown-up's own profile is never off) */
+        if (maker.canMake === 0) throw new Fail(403, 'cannot_make', 'Making games is switched off for this profile. A grown-up can switch it on.');
         const t = now();
         if (b.id !== undefined){
           const mine = q('SELECT id FROM creations WHERE id = ? AND household_id = ?').get(String(b.id), a.household_id);

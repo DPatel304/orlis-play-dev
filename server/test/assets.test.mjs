@@ -195,7 +195,7 @@ function oldDb(){
 const pick = (db, id, status, note, at) => db.prepare('INSERT INTO asset_picks (asset_id, status, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)').run(id, status, note, at, 'me');
 
 test('migration 17: picks on old per-colour ids move to the shape (most recent wins, notes joined), and running it again changes nothing', () => {
-  assert.equal(STEPS.length, 17);
+  assert.ok(STEPS.length >= 17);       /* (18 since 0099: the profiles' can_make; this test is about step 17) */
   const db = oldDb();
   pick(db, 'pop-balloon-cherry', 'keep', 'brighter', '2026-12-01T10:00:00Z');
   pick(db, 'pop-balloon-mint', 'not-now', 'smaller', '2026-12-01T12:00:00Z');

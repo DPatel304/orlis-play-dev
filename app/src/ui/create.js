@@ -30,6 +30,7 @@ import { PAPER } from './boot.js';
 import { appMode } from './mode.js';
 import { coverFor } from './shots.js';
 import { createMakePage } from './create-page.js';
+import { FLAGS } from '../flags.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -52,8 +53,8 @@ let lastTry = null;
 let firstFolder = null;
 
 export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, pro = false, edit = null }){
-  /* Create is the picture builder for everyone; only Create Pro is this page */
-  if (!pro) return createMakePage({ nav, onPlay, onWho, onRecalibrate, edit });
+  /* Create is the picture builder for everyone; only Create Pro is this page - and Create Pro is hidden while its flag is off (flags.js, 0099) */
+  if (!pro || !FLAGS.CREATE_PRO) return createMakePage({ nav, onPlay, onWho, onRecalibrate, edit });
   clearUI();
   const s = screen('tvhome createpage onhero');
   /* the Play and Create tabs (0055), for a grown-up in the Player app; else the Home button */

@@ -20,6 +20,7 @@ import { setup } from './setup.js';
 import { claudeChecklist } from './connect-claude.js';
 import { HOME_SERVER } from './home-server.js';
 import { logo, homeButton, icon } from './brand.js';
+import { FLAGS } from '../flags.js';
 
 import { iconHTML } from './icons.js';
 
@@ -49,6 +50,12 @@ export const account = {
     if (!me) return false;
     const first = all.find(p => p.accountId === me.accountId);
     return !!first && first.id !== me.id;
+  },
+  /* May this profile make games (the picture maker, 0099)? A grown-up always can; a child can unless a grown-up has switched "Can make games" off
+     for them (the server keeps it on the profile, `canMake`, on by default). */
+  get canMake(){
+    if (this.isKid){ const me = this.current; return !me || me.canMake !== false; }
+    return true;
   },
   get role(){ return this.state && this.state.account ? this.state.account.role : null; },
   set(patch){
@@ -319,7 +326,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
     if (r.account && r.account.waiting) return who();
     sfx.gold?.();
     /* someone joining with the Dev Kit, in the Windows app: setting it up first */
-    if (joined && r.account && r.account.devkit && setup.available) return ready();
+    if (FLAGS.CREATE_PRO && joined && r.account && r.account.devkit && setup.available) return ready();
     if (joined && r.account) return welcomeIn();
     who();
   };

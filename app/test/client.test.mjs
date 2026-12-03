@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -150,8 +150,11 @@ test('a game waiting for the owner\'s OK is played before it can be approved: th
   assert.ok(readFileSync(new URL('../src/ui/submissions.js', import.meta.url), 'utf8').includes('game.trial = g.submission'), 'Try it marks the game');
 });
 
-test('one app, modes by install: Player has Play, Discover and Create; Creator has Create and Create Pro; unset is Player', async () => {
+test('one app, modes by install: Player has Play, Discover and Create; Creator has Create and Create Pro; unset is Player (Create Pro and so the Creator app are hidden by a flag, 0099: on here)', async () => {
   const { MODES, appMode } = await import('../src/ui/mode.js');
+  const { FLAGS } = await import('../src/flags.js');
+  FLAGS.CREATE_PRO = true;               /* (0099: off in the app; this test is about the modes themselves, so it is turned on and back off) */
+  after(() => { FLAGS.CREATE_PRO = false; });
   assert.deepEqual(MODES.player, ['home', 'store', 'create']);
   assert.deepEqual(MODES.creator, ['create', 'pro']);
   assert.equal(Object.keys(MODES).length, 2);

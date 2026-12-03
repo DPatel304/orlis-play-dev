@@ -121,3 +121,56 @@ test('a game that is not in the vocabulary, or has words for grown-ups, is turne
     assert.equal(r.error, 'bad_game'); assert.match(r.message, /3 to 10/);
   } finally { await s.close(); }
 });
+
+test('"Can make games" (0099): on for every profile to begin with; a grown-up switches it off for a child, and the child can not save a game until it is on again', async () => {
+  const { s, call } = await rig();
+  try {
+    await call('POST', '/api/signup', grownUp('owner@example.com'));
+    const fam = await call('POST', '/api/signup', grownUp('mum@example.com', { family: 'The Lees' }));
+    const mum = fam.profiles[0];
+    assert.equal(mum.canMake, true, 'a grown-up always can');
+    const leo = await call('POST', '/api/profiles', { name: 'Leo', avatar: 'rocket' }, fam.token);
+    assert.equal(leo.canMake, true, 'a new child can, to begin with');
+    assert.equal((await call('GET', '/api/me', null, fam.token)).profiles.find(p => p.id === leo.id).canMake, true);
+
+    /* a child's game: kept in the family like any other */
+    assert.equal((await call('POST', '/api/creations', { ...game(), makerId: leo.id }, fam.token)).status, 201, 'a child makes a game');
+
+    /* off for Leo: refused for him, still fine for Mum; a game he had stays */
+    const off = await call('PATCH', `/api/profiles/${leo.id}`, { canMake: false }, fam.token);
+    assert.equal(off.canMake, false); assert.equal(off.name, 'Leo', 'the rest of the profile is as it was');
+    assert.equal((await call('GET', '/api/me', null, fam.token)).profiles.find(p => p.id === leo.id).canMake, false, 'sent with the profiles (the app reads canMake)');
+    const no = await call('POST', '/api/creations', { ...game(), name: 'Nope Nope Nope', makerId: leo.id }, fam.token);
+    assert.equal(no.status, 403); assert.equal(no.error, 'cannot_make');
+    assert.equal((await call('POST', '/api/creations', { ...game(), name: 'Mum Made This', makerId: mum.id }, fam.token)).status, 201, 'grown-ups are unaffected');
+    assert.equal((await call('GET', '/api/creations', null, fam.token)).creations.length, 2);
+
+    /* a rename keeps the switch; on again */
+    assert.equal((await call('PATCH', `/api/profiles/${leo.id}`, { name: 'Leo B' }, fam.token)).canMake, false);
+    assert.equal((await call('PATCH', `/api/profiles/${leo.id}`, { canMake: true }, fam.token)).canMake, true);
+    assert.equal((await call('POST', '/api/creations', { ...game(), name: 'Leo Is Back', makerId: leo.id }, fam.token)).status, 201);
+
+    /* only a grown-up's account changes it (children never sign in): another family's can not, a grown-up's own profile can not go off, and it is a yes or a no */
+    const other = await call('POST', '/api/signup', grownUp('dad@example.com', { family: 'The Pats' }));
+    assert.equal((await call('PATCH', `/api/profiles/${leo.id}`, { canMake: false }, other.token)).status, 404, 'not another family\'s child');
+    assert.equal((await call('PATCH', `/api/profiles/${leo.id}`, { canMake: false })).status, 401, 'not without signing in');
+    const own = await call('PATCH', `/api/profiles/${mum.id}`, { canMake: false }, fam.token);
+    assert.equal(own.status, 400); assert.equal(own.error, 'grownup_can_make');
+    assert.equal((await call('PATCH', `/api/profiles/${leo.id}`, { canMake: 'no' }, fam.token)).error, 'bad_can_make');
+  } finally { await s.close(); }
+});
+
+test('what a child makes goes through the word filter like anything else, and stays in the family', async () => {
+  const { s, call } = await rig();
+  try {
+    await call('POST', '/api/signup', grownUp('owner@example.com'));
+    const fam = await call('POST', '/api/signup', grownUp('mum@example.com', { family: 'The Lees' }));
+    const leo = await call('POST', '/api/profiles', { name: 'Leo', avatar: 'rocket' }, fam.token);
+    const bad = await call('POST', '/api/creations', { ...game(), name: 'Shit Catch Time', makerId: leo.id }, fam.token);
+    assert.equal(bad.status, 400); assert.equal(bad.error, 'bad_words');
+    const made = await call('POST', '/api/creations', { ...game(), makerId: leo.id }, fam.token);
+    assert.equal(made.status, 201);
+    const other = await call('POST', '/api/signup', grownUp('dad@example.com', { family: 'The Pats' }));
+    assert.deepEqual((await call('GET', '/api/creations', null, other.token)).creations, [], 'only its own family sees it');
+  } finally { await s.close(); }
+});

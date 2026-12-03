@@ -1,5 +1,5 @@
 # 0097: The calmer Home
-Status: Accepted (2026-12-03); amends 0086, 0055, 0057, 0058 and 0069's Featured row on Home
+Status: Accepted (2026-12-03); amends 0086, 0055, 0057, 0058 and 0069's Featured row on Home; its "a child has no Create row" is superseded by 0099
 Date: 2026-12-03
 
 ## Context

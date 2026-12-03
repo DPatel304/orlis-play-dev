@@ -6,7 +6,8 @@
 
    The last step saves the game into a slot (create/creations.js: the family's server, with a copy kept on this TV) and plays it full screen like
    any game. After its results: Play again, Change it (Cubo's Create again at Where, on that game's picks, saving back into the same slot) and Home.
-   Create Pro (grown-up creators, Claude Code) is another page (ui/create.js), still paused for everyone else.
+   Create Pro (grown-up creators, Claude Code) is another page (ui/create.js), hidden behind a flag (flags.js, 0099): this is the one way to make a game.
+   Children make games too, unless a grown-up has switched "Can make games" off for them (account.canMake).
 
    createMakePage({ nav, onPlay(game), onWho, onRecalibrate, edit: the id of a game to change }) -> the page's scene. */
 import { button, onPick } from './cursor.js';
@@ -65,6 +66,14 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
   if (account.waiting){
     const c = h('section', 'cnotice');
     c.append(h('div', 'cnico', icon('clock')), h('h1', '', 'Pending approval'), h('p', '', 'The owner has been told. As soon as they say yes, Create and Discover open up here by themselves.'), h('p', '', 'Meanwhile, the starter games are on Home.'));
+    stage.appendChild(c);
+    return scene;
+  }
+
+  /* a child whose grown-up has switched "Can make games" off: nothing to make here (nothing in the app leads here for them, 0099) */
+  if (!account.canMake){
+    const c = h('section', 'cnotice');
+    c.append(h('div', 'cnico', icon('pencil')), h('h1', '', 'Making games is off'), h('p', '', 'Ask a grown-up to switch on “Can make games” for you.'));
     stage.appendChild(c);
     return scene;
   }

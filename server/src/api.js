@@ -114,7 +114,8 @@ export function api(db, info, extra = () => [], manageKey = null){
   const householdOf = (a) => { const h = q('SELECT id, name FROM households WHERE id = ?').get(a.household_id); return h ? { ...h } : null; };
   /* the family's profiles: everyone's kids (and grown-ups) in the household */
   const lookOf = (t) => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
-  const profilesOf = (a) => q('SELECT p.id, p.name, p.avatar, p.look, p.account_id AS accountId FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE x.household_id = ? ORDER BY p.created_at, p.rowid').all(a.household_id).map(p => ({ ...p, look: lookOf(p.look) }));
+  /* (canMake: whether the picture maker is open to this profile, 0099 - a grown-up's own profile always is) */
+  const profilesOf = (a) => q('SELECT p.id, p.name, p.avatar, p.look, p.can_make AS canMake, p.account_id AS accountId FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE x.household_id = ? ORDER BY p.created_at, p.rowid').all(a.household_id).map(p => ({ ...p, canMake: p.canMake !== 0, look: lookOf(p.look) }));
   const ownProfiles = (accountId) => q('SELECT COUNT(*) AS n FROM profiles WHERE account_id = ?').get(accountId).n;
   /* a profile in the asker's family, or nothing */
   const familyProfile = (a, id) => q('SELECT p.* FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE p.id = ? AND x.household_id = ?').get(id, a.household_id);
@@ -232,7 +233,7 @@ export function api(db, info, extra = () => [], manageKey = null){
       if (profilesOf(a).length >= LIMITS.profiles) throw new Fail(400, 'full', `A family can have up to ${LIMITS.profiles} profiles.`);
       const p = { id: newId(), name: name(body.name), avatar: avatar(body.avatar), look: body.look === undefined ? null : look(body.look) };
       q('INSERT INTO profiles (id, account_id, name, avatar, look, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(p.id, a.id, p.name, p.avatar, p.look && JSON.stringify(p.look), now());
-      return [201, { ...p, accountId: a.id }];
+      return [201, { ...p, canMake: true, accountId: a.id }];
     }],
     ['PATCH', '/api/profiles/:id', ({ headers, params, body }) => {
       const a = who(headers, { waiting: true });   /* (their own family: fine while waiting) */
@@ -241,8 +242,16 @@ export function api(db, info, extra = () => [], manageKey = null){
       const n = body.name === undefined ? p.name : name(body.name);
       const v = body.avatar === undefined ? p.avatar : avatar(body.avatar);
       const l = body.look === undefined ? lookOf(p.look) : look(body.look);
-      q('UPDATE profiles SET name = ?, avatar = ?, look = ? WHERE id = ?').run(n, v, l && JSON.stringify(l), p.id);
-      return { id: p.id, name: n, avatar: v, look: l, accountId: p.account_id };
+      /* "Can make games" (0099): a grown-up's switch for a child. A grown-up's own profile - the first on their account - always can. */
+      let can = p.can_make !== 0;
+      if (body.canMake !== undefined){
+        if (typeof body.canMake !== 'boolean') throw new Fail(400, 'bad_can_make', 'Can make games is on or off.');
+        const theirs = q('SELECT id FROM profiles WHERE account_id = ? ORDER BY created_at, rowid LIMIT 1').get(p.account_id);
+        if (!body.canMake && theirs && theirs.id === p.id) throw new Fail(400, 'grownup_can_make', 'A grown-up can always make games.');
+        can = body.canMake;
+      }
+      q('UPDATE profiles SET name = ?, avatar = ?, look = ?, can_make = ? WHERE id = ?').run(n, v, l && JSON.stringify(l), can ? 1 : 0, p.id);
+      return { id: p.id, name: n, avatar: v, look: l, canMake: can, accountId: p.account_id };
     }],
     ['DELETE', '/api/profiles/:id', ({ headers, params }) => {
       const a = who(headers, { waiting: true });   /* (their own family: fine while waiting) */
