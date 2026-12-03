@@ -234,6 +234,10 @@ The plan for creating (decided):
 
 ## Later
 
+- **Phones games: a "get ready" screen on the tablet during the standard start** (0091). Today a phones game's tablet shows its default
+  state and hears nothing from the host until GO (Peekaboo, hidden). A get-ready screen there is a design choice for when a phones game is live.
+- **Game folders made in Create Pro before stamps (0090)** no longer list. If the owner has any worth keeping: a one-off grown-up
+  "Take over this game" (the server already returns the same stamp for the same family and game id).
 - **A living-room box**, if ever wanted: a dedicated device instead of the
   PC. VibeBox's board research (Orange Pi 5, about $108; Khadas VIM4, about
   $431) is the starting point.
