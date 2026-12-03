@@ -1,5 +1,5 @@
 # 0050: The intro sound is "soft bloom", and the name comes in a little later
-Status: Accepted (2026-11-23)
+Status: Superseded by 0089 (2026-12-03)
 Date: 2026-11-23
 
 ## Context

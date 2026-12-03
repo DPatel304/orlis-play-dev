@@ -94,6 +94,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Home opens on Featured: the last game played ("Play again"), the owner's three numbered slots (Play if owned, Get if not), empty slots filled with the family's own games to five, then a Discover tile. "My library" shows whole below it. ([0058](0058-featured-row-last-played-and-owner-slots.md), [0086](0086-home-art-hero-and-launch-sequence.md))
 - No Play button: picking the tile starts the game. The top half is never empty: the game's painted art (drifting slowly, cross-fading) with its big name, a two-line blurb and the players over it. ([0047](0047-home-without-play.md), [0086](0086-home-art-hero-and-launch-sequence.md))
 - Picking a game starts the launch sequence: two cubes hop into the Orlis logo on the Orlis sting (once per launch), the game's card under it until the game is ready, then a cross-fade. Reduced motion: a simple fade. ([0086](0086-home-art-hero-and-launch-sequence.md))
+- The order is logo, then card, then camera: the camera and tracker start only after the landing and once the card is painted. The sequence's clock caps each frame's step so a stall never skips it, the sting is never cancelled, and the card is the one screen that may freeze (moved by CSS only: glow, shimmer; no spinner or words). ([0089](0089-one-orlis-signature.md))
 - Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). ([0086](0086-home-art-hero-and-launch-sequence.md))
 - Home is driven by remote, keyboard and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
@@ -103,7 +104,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 ## Menus and the HUD
 - Menus are clean and modern: the two-squares logo and the Outfit font. Games stay painted and keep their own lettering. ([0045](0045-clean-menus-two-squares-outfit.md))
 - On every screen but Home, the logo's place is a big Home button. Pause is a card on the left. ([0045](0045-clean-menus-two-squares-outfit.md))
-- The intro sound is "soft bloom", with the name coming in at 1.6 s. ([0050](0050-intro-sound-soft-bloom.md))
+- The power-on intro is the launch signature: the same dark scene, hops, ring, sparks, "Orlis Play" lettering and Orlis launch sting as a game's launch (the old soft-bloom chord and light intro are gone). ([0089](0089-one-orlis-signature.md); replaces 0050)
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
 - The last ten seconds of a timed round: the clock grows (1.4 x), turns red and pops each second, with a soft tick for each second (the last three higher); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md))

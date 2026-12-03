@@ -68,12 +68,12 @@ Date: YYYY-MM-DD
 | 0042 | One character, many kids: every avatar is the same cube character; colour, face, topper, outfit, one extra | Accepted |
 | 0043 | Pop Party stays camera-only (replaces the Pop Party line of 0028) | Accepted |
 | 0044 | Everyone's profiles stay on the owner's server (nickname and avatar only; replaces 0011 and the profiles line of 0028) | Accepted |
-| 0045 | Clean menus: two squares logo, Outfit, one-page home; games keep their own lettering (replaces the kit's menu font, paper menus and Cubo-head mark) | Accepted |
+| 0045 | Clean menus: two squares logo, Outfit, one-page home; games keep their own lettering (replaces the kit's menu font, paper menus and Cubo-head mark) | Accepted (the intro's look and sound replaced by 0089) |
 | 0046 | A calmer home and HUD: the picture on the right, no hero title, players as an icon, the clock top right without a pill, hint words go after the start (replaces parts of 0045 and 0034) | Accepted (the hero parts replaced by 0086; the clock's last ten seconds amended by 0087) |
 | 0047 | Home without a Play button (pick the tile); players drawn as one or two figures; the description wraps on the left (replaces 0045's Play and 0046's players number) | Accepted (the description's place replaced by 0086) |
 | 0048 | Home: up to four player figures in a row (front one left, white); no "Your games" label; a smaller logo (replaces 0047's two-figure look) | Accepted |
 | 0049 | Home is remote, keyboard and mouse only; no hand mode, no camera on home (replaces 0045's hand-mode line and the 2026-11-23 hand dot) | Accepted |
-| 0050 | The intro sound is "soft bloom" (a warm chord, a soft landing note, two sparkles for the name); no wink ding; the name comes in at 1.6 s | Accepted |
+| 0050 | The intro sound is "soft bloom" (a warm chord, a soft landing note, two sparkles for the name); no wink ding; the name comes in at 1.6 s | Superseded by 0089 |
 | 0051 | Weekly challenges: shown by themselves only once a new week; the star pill glows for news; progress and stars on the results screen; a bolder, animated screen with sounds | Accepted |
 | 0052 | Home: players as an icon and a number; a "how you play" row (Move, Tablet, Phones, Sit back); the tablet icon is a tablet in a controller grip; a tablet mark on tiles (replaces 0048's figures) | Accepted |
 | 0053 | Two phases: a small PC beta with two families now (today's sign-in, a one-page guide, no new setup flow); Orlis as a box later (setup on the phone, an online service) | Accepted; its "sold as a box" line replaced by 0066 |
@@ -111,3 +111,4 @@ Date: YYYY-MM-DD
 | 0085 | Cubo may speak short recorded cues over a song (amends 0080): Rocket Race's countdown from 10 and FREEZE! | Accepted |
 | 0086 | Home with the game's art as the hero (big name, balanced blurb, Featured never thin, whole library, Cubo's idle faces) and the launch sequence (two cubes hop into the logo on the Orlis sting; replaces parts of 0046, 0047 and 0045's loading screen; amends 0058) | Accepted |
 | 0087 | The last ten seconds (the clock grows, turns red, pops, a tick a second) and "Finished!" (song stops, balloons pop, 2.5 s hold, outro, results fade in): one shared ending for every timed game (amends 0046) | Accepted |
+| 0089 | One Orlis signature: the power-on intro is the game-launch sequence (dark ground, cubes hop into the logo on the launch sting); a launch goes logo, then card, then camera; the clock caps its step so a stall never skips it; the sting is never cancelled; the card is the freeze screen, moved by CSS only (replaces 0045's intro and 0050; amends 0086's order) | Accepted |

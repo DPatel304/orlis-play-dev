@@ -1,5 +1,5 @@
 # 0045: Clean menus: the two squares logo, Outfit, one-page home; games keep their own lettering
-Status: Accepted (2026-11-23)
+Status: Accepted (2026-11-23); the intro's look and sound replaced by 0089 (2026-12-03)
 Date: 2026-11-23
 
 ## Context

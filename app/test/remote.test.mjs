@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetDom, FakeEl } from './harness/browser.mjs';
 import { remote } from '../src/ui/remote.js';
-import { boot, HOLD, BOOT, MERGE, NAME, WINK } from '../src/ui/boot.js';
+import { boot, HOLD_T, BOOT_T, SETTLE_T } from '../src/ui/boot.js';
+import { songPlayer } from '../src/audio/songs.js';
+import { STING, TIMES } from '../src/ui/launch.js';
+import { readFileSync } from 'node:fs';
 import { sfx } from '../src/audio/sound.js';
 
 /* A button laid out at (x, y), w x h. */
@@ -95,23 +98,55 @@ test('Back closes a small card (Create\'s, Family\'s) as a tap outside it does, 
   assert.equal(backs, 0, 'and the page behind stays');
 });
 
-test('the boot books its one intro sound at the start (none at the wink), and hands over without waiting for the camera', () => {
+/* (0089 replaced the old boot test: the power-on intro is the launch sequence - its scene, its clock, its sting - and no longer books the old warm chord) */
+test('the power-on intro is the launch signature: the launch scene and clock, the launch sting once, not the old chord; it hands over without waiting for the camera', () => {
   resetDom();
-  let chimed = 0, at = null; sfx.boot = (o) => { chimed++; at = o; };
-  const show = boot();
-  for (let k = 0; k < (WINK + 0.4) * 60; k++) show.tick(1 / 60);
-  assert.equal(chimed, 1, 'one sound, booked once');
-  assert.ok(Math.abs(at.merge - MERGE) < 0.05 && Math.abs(at.name - NAME) < 0.05, 'timed to the landing and the name');
-  assert.ok(NAME - MERGE >= 0.6, 'the name waits a moment after the squares land');
-  for (let k = 0; k < (HOLD - WINK - 0.4) * 60; k++) show.tick(1 / 60);
-  show.camReady = false;
-  for (let k = 0; k < 10 * 60; k++) show.tick(1 / 60);
-  assert.ok(!show.done && Math.abs(show.t - HOLD) < 1e-6, 'it can still hold on the cube, if asked to');
-  show.camReady = true;
-  for (let k = 0; k < (BOOT - HOLD + 0.1) * 60; k++) show.tick(1 / 60);
-  assert.ok(show.done);
-  delete sfx.boot;
-  assert.equal(boot().camReady, true, 'nothing to wait for now: the camera starts with a game');
+  let chimed = 0; const shots = [], real = { shot: songPlayer.shot, prep: songPlayer.prepareShot };
+  sfx.boot = () => { chimed++; }; songPlayer.shot = (id) => { shots.push(id); return true; }; songPlayer.prepareShot = () => {};
+  try {
+    const show = boot();
+    const land = TIMES.lead;
+    for (let k = 0; k < (land - 0.3) * 60; k++) show.tick(1 / 60);
+    assert.deepEqual(shots, [], 'the sting waits for the strike');
+    for (let k = 0; k < 0.4 * 60; k++) show.tick(1 / 60);
+    assert.deepEqual(shots, [STING], 'the launch sting, once, as the cubes land');
+    for (let k = 0; k < (HOLD_T - 0.1) * 60; k++) show.tick(1 / 60);
+    assert.deepEqual(shots, [STING], 'only once');
+    assert.equal(chimed, 0, 'the old chord is not played');
+    show.camReady = false;
+    for (let k = 0; k < 10 * 60; k++) show.tick(1 / 60);
+    assert.ok(!show.done && Math.abs(show.t - (land + HOLD_T)) < 1e-6, 'it can still hold on the logo, if asked to');
+    show.camReady = true;
+    for (let k = 0; k < (BOOT_T - HOLD_T + 0.1) * 60; k++) show.tick(1 / 60);
+    assert.ok(show.done);
+    show.leave();
+    assert.equal(boot().camReady, true, 'nothing to wait for now: the camera starts with a game');
+    /* the same code as the launch, not a copy */
+    const src = readFileSync(new URL('../src/ui/boot.js', import.meta.url), 'utf8');
+    assert.match(src, /launchScene\(\)/); assert.match(src, /new Signature\(/); assert.ok(!/sfx\./.test(src), 'no sound of its own');
+  } finally { delete sfx.boot; songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; }
+});
+
+test('the power-on intro: a click skips to the end (and a skip before the strike is silent); signing in next stops earlier, on the logo', () => {
+  resetDom();
+  const shots = [], real = { shot: songPlayer.shot, prep: songPlayer.prepareShot };
+  songPlayer.shot = (id) => { shots.push(id); return true; }; songPlayer.prepareShot = () => {};
+  const heard = {}, was = globalThis.addEventListener; globalThis.addEventListener = (t, f) => { heard[t] = f; };
+  try {
+    const show = boot();
+    for (let k = 0; k < 10; k++) show.tick(1 / 60);
+    heard.pointerdown();
+    show.tick(1 / 60);
+    assert.ok(show.done || show.sig.T >= HOLD_T - 1e-9, 'the click took it to the end of the sequence');
+    for (let k = 0; k < 60; k++) show.tick(1 / 60);
+    assert.ok(show.done);
+    assert.deepEqual(shots, [], 'skipped before the strike: no sound');
+    show.leave();
+    const s2 = boot({ settle: true });
+    for (let k = 0; k < (TIMES.lead + SETTLE_T + 0.2) * 60; k++) s2.tick(1 / 60);
+    assert.ok(s2.done && s2.sig.T < BOOT_T, 'settled for signing in, earlier than the hand-over to Home');
+    s2.leave();
+  } finally { globalThis.addEventListener = was; songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; }
 });
 
 /* Settings' Volume: a slider the remote can reach, and move with Left and Right in steps */

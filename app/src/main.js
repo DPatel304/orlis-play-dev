@@ -212,33 +212,34 @@ function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
   game = g;
-  if (usesPads(g)) preparePads(g); else stopPads();
   playedLately(g.id);
   ambience.stop();
   players = pose.cap;
-  /* The cover says what to do while the game gets ready (a twirling head says it's working); the game starts as it goes. */
+  /* The order (decision 0089): the logo sequence plays and lands on the sting; then the game's card settles and is painted (launch.landed() says so, two frames after the
+     card is in); ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the card is the one screen that may
+     freeze while it does (it moves by CSS alone). The cover stays until the camera is ready, then goes as the game starts. */
   if (launch.el) launch.card({ title: g.name, blurb: BLURB[g.id] || (g.store && g.store.blurb) || '' });
-  /* The cover the tile opened into stays up while the game gets ready - the
-     camera starts underneath it (the first time, a few seconds, while the body
-     tracker loads) and nothing is said about it. It's up at least until the logo
-     has landed on the sting and the card is in, so going in is never a blink. */
-  const MIN = launch.el ? launch.minMs : 0;     /* (the launch sequence's own: the landing and the sting always finish, 1.2 s after the strike) */
-  const wait = (ms) => new Promise(r => setTimeout(r, ms));
-  const settled = () => wait(Math.max(0, MIN - (performance.now() - launch.at)));
   const begin = () => {
     music.start(game.music);
     songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start with the round) */
     lineUpThenPlay();
   };
+  /* the preparation that can block (the phones' session) waits for the same moment as the camera */
+  const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };
   if (g.passive || pose.on || pose.mouse.active && pose.reason === 'debug'){
-    settled().then(() => { if (game === g && mode !== 'play') begin(); });
+    launch.landed().then(() => { if (game === g && mode !== 'play'){ prepare(); begin(); } });
     return;
   }
-  go('starting', () => null);
-  Promise.all([pose.wake().catch(() => {}), settled()]).then(() => {
-    if (mode !== 'starting' || game !== g) return;      /* (went somewhere else meanwhile) */
-    begin();
-  });
+  const start = () => {
+    prepare();
+    go('starting', () => null);                          /* (the camera wakes here: go() does it for 'starting') */
+    pose.wake().catch(() => {}).then(() => {
+      if (mode !== 'starting' || game !== g) return;      /* (went somewhere else meanwhile) */
+      begin();
+    });
+  };
+  if (!launch.el){ start(); return; }
+  launch.landed().then(() => { if (game === g && mode !== 'play') start(); });
 }
 
 /* Who's who, once a session, before the first game: a family of two or
@@ -570,7 +571,7 @@ function tick(now){
     audio.away(away);
     if (away && mode === 'play' && !lost) openPause();
   }
-  const gap = away ? AWAY_GAP : CALM.has(mode) ? HOME_GAP : 0;
+  const gap = away ? AWAY_GAP : CALM.has(mode) && mode !== 'boot' ? HOME_GAP : 0;     /* (the power-on intro, 0089, is drawn at every vsync like the launch it is) */
   if (gap && now - lastFrame < gap){ requestAnimationFrame(tick); return; }
   if (!gap && (++vsyncN % drawEvery())){ requestAnimationFrame(tick); return; }
   lastFrame = now;

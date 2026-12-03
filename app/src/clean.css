@@ -60,5 +60,16 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 .lscene .lcardwrap{ position:absolute; left:0; right:0; top:calc(var(--u)*58); display:flex; justify-content:center; opacity:0; }
 .lscene .loadcard{ background:var(--surface); }
 .lscene .lspark{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); margin:calc(var(--u)*-1.1) 0 0 calc(var(--u)*-1.1); border-radius:30%; opacity:0; }
-@media (prefers-reduced-motion: reduce){ .launchveil.away .lscene{ transform:none; } }
+/* the freeze screen (decision 0089): once the card is painted, JS stops drawing (the camera starting can block the main thread for seconds). It must look intentionally still and keep
+   moving by itself, so the only motion is compositor-only CSS: a glow breathing behind the card (opacity + transform), the logo's slow breath (transform), a soft shimmer sweeping the cover (transform). */
+.launchveil.still .lglow{ animation:lbreathe 3.4s ease-in-out infinite alternate; will-change:transform,opacity; }
+.launchveil.still .llogo{ animation:llogo 3.4s ease-in-out infinite alternate; will-change:transform; }
+.launchveil.still .lcv{ position:relative; overflow:hidden; }
+.launchveil.still .lcv::after{ content:''; position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.38) 50%, transparent 62%); transform:translateX(-120%); animation:lshimmer 3.6s ease-in-out .4s infinite; will-change:transform; }
+@keyframes lbreathe{ from{ opacity:.53; transform:scale(.97); } to{ opacity:.36; transform:scale(.91); } }
+@keyframes llogo{ from{ transform:scale(1.02) translateY(calc(var(--u)*-.48)); } to{ transform:scale(.98) translateY(calc(var(--u)*.48)); } }
+@keyframes lshimmer{ 0%{ transform:translateX(-120%); } 55%,100%{ transform:translateX(120%); } }
+/* the power-on intro is the same scene on the same dark veil (decision 0089); it is there from the first frame, no fade-in */
+.launchveil.bootveil{ animation:none; }
+@media (prefers-reduced-motion: reduce){ .launchveil.away .lscene{ transform:none; } .launchveil.still .lglow, .launchveil.still .llogo, .launchveil.still .lcv::after{ animation:none; } }
 
