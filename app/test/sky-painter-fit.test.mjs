@@ -179,15 +179,18 @@ test('a picture nobody is adding to is helped along after STALL seconds, from wh
 });
 
 test('the spreading is slow: a stuck picture takes a good while longer than the stall itself', () => {
-  players(1);
-  const g = skyPainter.create(1);
-  const h = pose.players[0].hands;
-  scrubPatch(g, 0.05, 0.4, 0.1, 0.9, 400, STARTED + 0.05);
-  assert.ok(g.covered >= STARTED, 'a start: ' + g.covered);
-  h.right = { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0 };
-  let t = 0;
-  while (!g.alive && t < 300){ g.step(DT, W, H); t += DT; }
-  assert.ok(g.alive > 0 && t > STALL + 10, 'finished after ' + t.toFixed(0) + ' s');
+  for (let pic = 0; pic < 20; pic++){        /* (every one of the twenty pictures: the paper's shape sets how fast the spread goes, the rng only a little) */
+    players(1);
+    const g = skyPainter.create(1); let s = (pic + 1) * 7919; g.rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    g.which = pic;
+    const h = pose.players[0].hands;
+    scrubPatch(g, 0.05, 0.4, 0.1, 0.9, 400, STARTED + 0.05);
+    assert.ok(g.covered >= STARTED, 'a start: ' + g.covered);
+    h.right = { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0 };
+    let t = 0;
+    while (!g.alive && t < 300){ g.step(DT, W, H); t += DT; }
+    assert.ok(g.alive > 0 && t > STALL + 10, `picture ${pic}: finished after ${t.toFixed(0)} s`);
+  }
 });
 
 test('a hand resting on one spot does not get a whole picture done for it', () => {
