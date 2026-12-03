@@ -42,12 +42,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 /* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
 .btn.hot{ --c:var(--who,var(--blue)); }
 
-/* ---------- loading: the game's name card (the launch sequence, ui/launch.js, puts it under the logo) ---------- */
-.loadcard{ display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*2) calc(var(--u)*5) calc(var(--u)*2) calc(var(--u)*2); background:var(--surface); border-radius:calc(var(--u)*3); box-shadow:var(--soft); max-width:88vw; }
-.loadcard .lcv{ flex:none; width:calc(var(--u)*26); aspect-ratio:16/10; border-radius:calc(var(--u)*2); background:var(--line) center/cover no-repeat; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(29,27,46,.25); }
-.loadcard b{ display:block; font:700 calc(var(--u)*7.6)/1 var(--ui); color:var(--ink); }
-.loadcard span{ display:block; margin-top:calc(var(--u)*.8); font:400 calc(var(--u)*4)/1.2 var(--ui); color:var(--ink-soft); }
-/* the launch sequence (ui/launch.js, the owner-approved mock docs/home/mock/): dark ground, the two cubes hop into the logo on the sting's strike, then the game's card under it */
+/* ---------- the signature (power-on only: decision 0095; the cubes' hops, the logo, the ring and sparks of 0089, on the paper ground of 0094; ui/launch.js drawSignature) ---------- */
 .lscene{ position:absolute; inset:0; transition:transform .8s var(--ease); }
 .launchveil.away .lscene{ transform:scale(1.1); }
 .lscene .lglow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
@@ -57,19 +52,32 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 .lscene .llogo .lg{ font-size:calc(var(--u)*13); }
 .lscene .llogo .lm{ overflow:visible; }
 .lscene .llogo b{ opacity:0; display:inline-block; white-space:nowrap; }
-.lscene .lcardwrap{ position:absolute; left:0; right:0; top:calc(var(--u)*58); display:flex; justify-content:center; opacity:0; }
-.lscene .loadcard{ background:var(--surface); }
+.lscene .lcardwrap{ display:none; }
 .lscene .lspark{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); margin:calc(var(--u)*-1.1) 0 0 calc(var(--u)*-1.1); border-radius:30%; opacity:0; }
-/* the freeze screen (decision 0089): once the card is painted, JS stops drawing (the camera starting can block the main thread for seconds). It must look intentionally still and keep
-   moving by itself, so the only motion is compositor-only CSS: a glow breathing behind the card (opacity + transform), the logo's slow breath (transform), a soft shimmer sweeping the cover (transform). */
-.launchveil.still .lglow{ animation:lbreathe 3.4s ease-in-out infinite alternate; will-change:transform,opacity; }
-.launchveil.still .llogo{ animation:llogo 3.4s ease-in-out infinite alternate; will-change:transform; }
-.launchveil.still .lcv{ position:relative; overflow:hidden; }
-.launchveil.still .lcv::after{ content:''; position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.38) 50%, transparent 62%); transform:translateX(-120%); animation:lshimmer 3.6s ease-in-out .4s infinite; will-change:transform; }
-@keyframes lbreathe{ from{ opacity:.53; transform:scale(.97); } to{ opacity:.36; transform:scale(.91); } }
-@keyframes llogo{ from{ transform:scale(1.02) translateY(calc(var(--u)*-.48)); } to{ transform:scale(.98) translateY(calc(var(--u)*.48)); } }
-@keyframes lshimmer{ 0%{ transform:translateX(-120%); } 55%,100%{ transform:translateX(120%); } }
-/* the power-on intro is the same scene on the same dark veil (decision 0089); it is there from the first frame, no fade-in */
+/* the power-on intro is the scene on the veil, there from the first frame, no fade-in */
 .launchveil.bootveil{ animation:none; }
-@media (prefers-reduced-motion: reduce){ .launchveil.away .lscene{ transform:none; } .launchveil.still .lglow, .launchveil.still .llogo, .launchveil.still .lcv::after{ animation:none; } }
+
+/* ---------- going into a game and back (decision 0095; ui/launch.js) ----------
+   One full-screen picture that grows out of the tile: a fixed element the size of the screen, scaled down onto the tile and clipped to its shape (clip-path: inset with the tile's corner radius),
+   animated by the Web Animations API to the whole screen (transform, clip-path, opacity: the browser's compositor, not JavaScript). Under it a veil of ink (opacity only), and Home itself
+   gets a little smaller (the `scale` property, since Home's own entrance uses `transform`). No blur filter on Home: Home's heat stays as in 0086. */
+.zoomveil{ position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:auto; background:transparent; }
+.zoomveil.away{ opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }
+.zoomveil .zveil{ position:absolute; inset:0; background:rgb(20,18,36); opacity:0; }
+.zoomveil .zc-in{ position:absolute; left:0; top:0; width:100vw; height:100vh; transform-origin:0 0; will-change:transform,opacity,clip-path; }
+.zoomveil .zc-pic{ position:absolute; inset:0; transform-origin:50% 50%; background:#14122a; }
+.zoomveil .zc-art{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+.zoomveil .zc-url{ background:#14122a center/cover no-repeat; }
+.zoomveil .zc-snap{ position:absolute; inset:0; }
+.zoomveil .zc-snap .uiclone{ position:fixed; inset:0; pointer-events:none; }
+/* the tile's own name and shade, as the tile has them, for the first half of the zoom (and the last of the way back) */
+.zoomveil .zc-face{ position:absolute; overflow:hidden; pointer-events:none; }
+.zoomveil .zc-shade{ position:absolute; left:0; right:0; bottom:0; height:62%; background:linear-gradient(0deg,rgba(20,18,36,.9),rgba(20,18,36,.55) 45%,rgba(20,18,36,0)); }
+.zoomveil .zc-face b{ position:absolute; display:block; font:700 36px/1.05 var(--ui); color:#fff; text-shadow:0 .1em .3em rgba(0,0,0,.4); text-wrap:balance; z-index:1; }
+/* the cover's very slow drift, 1.00 to 1.03: one compositor-only animation (transform), so it keeps moving when the main thread is blocked (the camera starting, 0089) */
+.zoomveil .zc-pic.hold{ animation:zdrift 16s linear forwards; will-change:transform; }
+@keyframes zdrift{ from{ transform:scale(1); } to{ transform:scale(1.03); } }
+/* Home recedes under the zoom: a little smaller (its own property: the entrance animation owns `transform`) */
+.screen.home{ transition:scale .75s cubic-bezier(.2,.8,.25,1); }
+body.zoomed .screen.home{ scale:.95; }
 

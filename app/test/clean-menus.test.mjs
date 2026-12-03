@@ -171,21 +171,17 @@ test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', (
   assert.ok(read('ui/account.js').includes("card.classList.add('whoscreen')"));
 });
 
-test('going into a game shows the launch sequence at once: no tile opening up first, the card in it from the start, one card however often it is asked for', async () => {
+/* (0095 changed this test: the launch is the tile zoom into the game's own full-screen cover, not the logo's sequence with a name card) */
+test('going into a game shows the zoom at once: the tile\'s cover grows to the screen (a picture on a veil), no logo, no name card, nothing first', async () => {
   const { launch } = await import('../src/ui/launch.js');
   launch.begin({ url: 'data:x', name: 'Pop Party', blurb: 'Reach up' });
-  assert.ok(launch.el.classList.contains('launchveil') && launch.el.querySelector('.lscene'), 'the sequence is up straight away');
-  assert.ok(launch.el.querySelector('.loadcard'), 'with the game\'s name card');
-  assert.ok(launch.el.classList.contains('hascard'), 'main.js and the round read hascard');
-  assert.ok(!launch.el.querySelector('.launchname'), 'no first screen (the tile\'s own cover and name)');
-  assert.ok(!launch.el.style.backgroundImage, 'no cover painted over the screen');
-  launch.card({ title: 'Pop Party' });
-  assert.equal(launch.el.querySelectorAll('.loadcard').length, 1, 'asking for the card again adds no second one');
-  assert.ok(launch.minMs >= 2500 && launch.minMs <= 3500, 'held at least until the landing and the sting are done: ' + launch.minMs);
+  assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-in'), 'the zoom is up straight away');
+  assert.ok(!launch.el.querySelector('.lscene') && !launch.el.querySelector('.loadcard') && !launch.el.querySelector('.llogo'), 'no logo and no card: the cover is the whole screen');
+  assert.ok(!launch.el.classList.contains('hascard'));
   launch.release(true);
   assert.equal(launch.el, null);
-  assert.ok(!/rect|launchname|launchdots/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no tile-opening code left');
-  assert.ok(!/rect:/.test(read('ui/home.js').match(/launch\.begin\(\{[^\n]*\}\);/)[0]), 'home does not pass the tile\'s place');
+  assert.ok(!/launchname|launchdots/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening code left');
+  assert.ok(/from: t\.el/.test(read('ui/home.js').match(/launch\.begin\(\{[^\n]*\}\);/)[0]), 'Home passes the tile that was picked: the zoom starts from its place');
 });
 
 test('a game\'s picture is never empty: the loading card falls back to its cover art when no shot is saved', async () => {

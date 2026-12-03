@@ -13,7 +13,7 @@ let saved = null;
 const load = () => { if (saved) return saved; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { saved = {}; } return saved; };
 const keep = () => { try { const ks = Object.keys(saved); while (ks.length > MAX) delete saved[ks.shift()]; localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 const images = new Map();
-const looks = (g) => (g.store && g.store.icon && g.store.icon.cols) || [g.accent || '#8b7cff', '#4cc3e8'];
+export const looks = (g) => (g.store && g.store.icon && g.store.icon.cols) || [g.accent || '#8b7cff', '#4cc3e8'];
 
 /* the cover (title on), as a data: URL, if there is one yet */
 export function shotOf(g){ const s = load()[keyOf(g)]; return (s && s.cover) || null; }

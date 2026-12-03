@@ -1,29 +1,33 @@
-/* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088).
+/* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088); its How to play is "Cubo shows you" (0095).
 
    First round of a game:  How to play (about 5 s, timed, it never waits for anyone)  ->  Ready... Set... GO!  ->  play.
    Play again:             Ready... Set... GO! over the blurred world (about 2.5 s)  ->  play.
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): How to play, and then ITS countdown is the GO (no Ready, Set, GO!).
 
-   How to play: the game's world drawn live behind the same blur and veil as the results stage, its name in the title style, the big move card animating the
-   game's first move, the game's one-line hint, and along the bottom each child who is there, as an avatar copying them through the camera (the arms read
-   bigger than the child's own: ARM_GAIN). Ready... Set... GO! stamp in with the lettering of "Finished!", three rising beeps and a bright horn on GO. On GO the
-   blur clears, everything flies away, THE GAME'S CLOCK, ITS SONG AND ITS MUSIC START: until then the shell does not step the game at all, so nobody can score.
+   How to play (0095, layout C of the owner-approved mock-up docs/launch/calm-mock/): the background is the game's COVER, the very picture that grew out of the tile and waited as the loading screen,
+   softened (blurred 11 px under the results stage's veil, its title fading out inside the blur): one picture from tile to GO. On it, nothing else but: Cubo, large in the middle, performing the
+   game's first move in a loop (the move card's own drawings: the same `cuboFigure`), the game's hint as one plain line under him (no bubble), and along the bottom each child who is there,
+   small, as an avatar copying them through the camera (the arms read bigger than the child's own: ARM_GAIN; no names). No game name (the cover had it), no move card, no HUD. A game with no
+   move has Cubo waving. When Ready... begins, Cubo and the line move up and shrink out of the way. A round with no cover (Play again, a game tried from Create) blurs the live world in
+   as before. On GO the blur clears and the cover crossfades into the live game.
+   Ready... Set... GO! stamp in with the lettering of "Finished!", three rising beeps and a bright horn on GO. THE GAME'S CLOCK, ITS SONG AND ITS MUSIC START on GO: until then the shell does not
+   step the game at all, so nobody can score.
 
-   Everything that decides something is pure and testable without a screen: timesFor (the timeline), StartRun (the clock and its sounds), howOf (what How to
-   play shows), Opening (the first move card and hint are not shown again over the opening of play), armsBigger, and drawStart*, which paint one frame as a
-   pure function of the run's time. It is a port of the owner-approved mock-up (docs/round-start/mock/start.mjs). All sizes are in a 1920 x 1080 picture,
-   scaled to the window. */
+   Everything that decides something is pure and testable without a screen: timesFor (the timeline), StartRun (the clock and its sounds), howOf (what How to play shows), Opening (the first
+   move card and hint are not shown again over the opening of play), armsBigger, and drawStart*, which paint one frame as a pure function of the run's time. All sizes are in a
+   1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
-import { body, blinkAt, figure } from '../ui/avatar-art.js';
-import { drawCard, POSES } from './figure.js';
-import { sayBubble, hud } from './hud.js';
+import { body, blinkAt, figure, cuboFigure } from '../ui/avatar-art.js';
+import { POSES } from './figure.js';
 import { lettering, standLandmarks, FONT, DESIGN_W, DESIGN_H } from './results-stage.js';
 
 /* ---------- the named numbers (seconds unless said) ---------- */
 export const START = {
   gap: 0.7,                  /* Ready... and Set... each hold this long; GO! is on its own timing */
   howReady: 5.4,             /* how long How to play lasts: Ready... begins this long after the world appears (the name drops in at 0.25 s, so about 5 s of it) */
-  howFadeIn: 0.55,           /* the world blurs in over this long (out of the launch cover's dark) */
+  howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
+  coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
+  coverOut: 0.5,             /* on GO the cover crossfades into the live game this fast */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
   goShown: 0.85,             /* GO! stays this long, then lifts away */
   goLift: 0.35,              /* ...over this long */
@@ -36,11 +40,10 @@ export const START = {
   stamp: { ready: 0.92, set: 1.0, go: 1.32 },   /* the lettering's size next to "Finished!" */
 };
 export const SIZE = {        /* the 1920 x 1080 picture */
-  nameY: [100, 58], nameS: [104, 70],            /* the game's name: [How to play, docked] */
-  cardK: [330, 190], cardY: [350, 200],          /* the move card's side and middle */
-  lineY: [602, 365], lineS: [2.0, 1.4],          /* the hint line's middle and scale (docked a little higher than the mock's, so GO!'s overshoot never touches it) */
+  cuboH: [560, 250], cuboBase: [745, 338],       /* Cubo: his height and his feet's line [How to play, docked] */
+  lineY: [822, 424], lineS: [58, 44],            /* the hint line's middle and size [How to play, docked] (docked a little higher than the lettering's top, so GO!'s overshoot never touches it) */
   lettersHow: 592, lettersAgain: 540,            /* where Ready... Set... GO! stamp in (the middle of the picture when there is no How to play above it) */
-  avatar: 255, base: 950, tagY: 1022, spacing: 480, maxRow: 1620,
+  avatar: 170, base: 1040, spacing: 330, maxRow: 1620,
 };
 /* The copied arms read bigger than the child's own (owner: the mock's reach was too subtle from a sofa): each arm's direction, measured from straight down,
    is multiplied by this (so a raised arm goes higher and an arm held out sideways comes up; straight down stays down), and the avatar is a little bigger than the mock's. */
@@ -48,9 +51,9 @@ export const ARM_GAIN = 1.7;
 
 /* ---------- the timeline ---------- */
 /* The moments of a start, in seconds since the world appeared. how: a How to play comes first. own: the game has its own countdown, so its GO is the end of How to play
-   (or at once, with no How to play). Every other moment is derived, so a test can name them. */
-export function timesFor({ how = true, own = false } = {}){
-  const fadeIn = how ? START.howFadeIn : own ? 0 : START.againReady;
+   (or at once, with no How to play). cover: the background is the launch cover, which softens a little slower. Every other moment is derived, so a test can name them. */
+export function timesFor({ how = true, own = false, cover = false } = {}){
+  const fadeIn = how ? (cover ? START.coverSoft : START.howFadeIn) : own ? 0 : START.againReady;
   const ready = how ? START.howReady : own ? 0 : START.againReady;
   if (own){
     const go = ready;
@@ -78,9 +81,10 @@ export function howOf(inst){
 /* ---------- the clock of a start, and its sounds ---------- */
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
 export class StartRun {
-  constructor({ how = true, own = false, sound = null } = {}){
+  constructor({ how = true, own = false, sound = null, cover = null } = {}){
     this.how = how; this.own = own; this.sound = sound || {};
-    this.times = timesFor({ how, own });
+    this.cover = cover || null;                                        /* (0095: the launch cover, taken over from ui/launch.js: its canvases, its soft copy, its drift) */
+    this.times = timesFor({ how, own, cover: !!cover });
     this.t = 0; this.fired = new Set(); this.arrived = new Map();       /* seat -> when its avatar began to rise */
     this.hw = { move: null, text: null };                              /* what How to play shows (the shell keeps it up to date until GO) */
   }
@@ -116,7 +120,11 @@ export class StartRun {
     const T = this.times, into = T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0, clear = this.t < T.go ? 0 : easeOut((this.t - T.go) / START.clear);
     return into * (1 - clear);
   }
-  /* 0 before GO, 1 when the name, card, line and avatars have gone */
+  /* how far the cover has softened (0..1, only ever up: the title is gone with it) */
+  get into(){ const T = this.times; return T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0; }
+  /* the cover's own opacity over the live game: 1 until GO, then it crosses into the game */
+  get coverAlpha(){ return this.t < this.times.go ? 1 : 1 - easeInOut((this.t - this.times.go) / START.coverOut); }
+  /* 0 before GO, 1 when Cubo, the line and the avatars have gone */
   get away(){ return this.t < this.times.go ? 0 : easeIn((this.t - this.times.go) / START.away); }
   /* the HUD (clock, faces) comes in as the world clears */
   get hudAlpha(){ return this.t < this.times.go ? 0 : easeOut((this.t - this.times.go) / START.clear); }
@@ -186,31 +194,16 @@ function layerCanvas(W, H){
   } catch { return null; }
 }
 
-function nameTag(c, text, x, y, size = 58, maxW = 440){
+/* one plain line of words: white, with the ink edge the name tags have (so it reads over any picture), no bubble, no icon */
+function plainLine(c, text, x, y, size, maxW = 1500){
   c.save(); c.font = `800 ${size}px ${FONT}`;
-  const w = c.measureText ? c.measureText(text).width : 0; if (w > maxW && w > 0) size = Math.max(26, Math.floor(size * maxW / w));
+  const w = c.measureText ? c.measureText(text).width : 0; if (w > maxW && w > 0) size = Math.floor(size * maxW / w);
   c.font = `800 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.shadowColor = palAlpha('shade.ink', 0.35); c.shadowBlur = size * 0.12; c.shadowOffsetY = size * 0.04;
   c.lineWidth = size * 0.2; c.strokeStyle = pal('shade.ink'); c.strokeText(text, x, y);
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
   c.fillStyle = pal('earth.snow'); c.fillText(text, x, y);
   c.restore();
-}
-/* the game's name in the title style (the home hero's: bold, white; here with the ink edge the name tags have, so it reads over any world) */
-function gameName(c, text, x, y, size){
-  c.save(); c.translate(x, y); c.font = `900 ${Math.round(size)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  const w = c.measureText ? c.measureText(text).width : 0; if (w > 1500 && w > 0){ size = size * 1500 / w; c.font = `900 ${Math.round(size)}px ${FONT}`; }
-  c.shadowColor = palAlpha('shade.ink', 0.4); c.shadowBlur = size * 0.14; c.shadowOffsetY = size * 0.06;
-  c.lineWidth = size * 0.2; c.strokeStyle = pal('shade.ink'); c.strokeText(text, 0, 0);
-  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
-  c.fillStyle = pal('earth.snow'); c.fillText(text, 0, 0);
-  c.restore();
-}
-/* the app's own hint bubble (hud.js sayBubble), drawn at a size and place of our choosing */
-function hint(c, W, H, text, icon, x, y, scale, alpha){
-  if (alpha <= 0 || !text) return;
-  const keep = [hud.introText, hud.introDone, hud.spoken, hud.quiet];
-  hud.introText = text; hud.introDone = true; hud.spoken = true; hud.quiet = false;       /* (it is not the round's first words arriving: no arrival move, no speech) */
-  c.save(); c.globalAlpha *= alpha; c.translate(x, y); c.scale(scale, scale); c.translate(-x, -y);
-  try { sayBubble(c, W, H, { icon: icon || '', text, t: 5, x: x / W, y: y / H, until: Infinity, row: 1 }); } finally { c.restore(); [hud.introText, hud.introDone, hud.spoken, hud.quiet] = keep; }
 }
 
 /* the picture's scale and corner for a window (W, H) */
@@ -232,12 +225,34 @@ function avatar(c, kid, x, base, S, t){
   try { body(c, x, base - bob, S, kid.look, t, 'stand', { face: { blink: blinkAt(t), look: null, talk: null }, still: false }); } catch { /* (nothing to draw) */ }
 }
 
+/* ---------- the cover (0095) ---------- */
+/* The launch cover, softening into How to play's background and crossing into the game on GO. run.cover: { art, cover, soft, w, h, scale, rate } from ui/launch.js takeCover(): the canvases
+   (1920 wide, the screen's own shape), the soft copy (the art blurred 11 px, made once before the camera started: no per-frame blur), and the drift where it had got to.
+   Three layers, all with the slow drift (it carries on from where the page's CSS drift was, so nothing jumps): the soft copy always (the base); the sharp art over it, fading out as the
+   soften comes in and back in as it clears on GO (so the title stays gone); and the sharp cover with its title over that, fading out with the soften only. Drawn as one picture over the
+   whole canvas. What is under it (the live game, from GO) shows as the whole cover's opacity falls (run.coverAlpha). */
+export function drawCover(c, W, H, run){
+  const cv = run.cover; if (!cv) return;
+  const a = run.coverAlpha; if (a <= 0) return;
+  const ve = run.veil, into = run.into;
+  const z = Math.min(1.08, (cv.scale || 1) + (cv.rate || 0) * run.t);
+  c.save(); c.globalAlpha = a;
+  c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-W / 2, -H / 2);
+  if (cv.soft){ c.drawImage(cv.soft, 0, 0, W, H); }
+  const sharp = 1 - easeInOut(ve);                           /* (0 while softened; back to 1 as the blur clears on GO) */
+  if (sharp > 0.002 || !cv.soft){ c.globalAlpha = a * (cv.soft ? sharp : 1); c.drawImage(cv.art, 0, 0, W, H); }
+  const title = 1 - easeInOut(into);                         /* (the title and the foot shade go inside the blur, and stay gone) */
+  if (title > 0.002 && cv.cover){ c.globalAlpha = a * title; c.drawImage(cv.cover, 0, 0, W, H); }
+  c.restore();
+}
+
 /* ---------- the drawing ---------- */
 /* The WORLD, blurred and veiled (what the shell draws instead of the game while the veil is up). env.backdrop: an image or canvas of the live game, or null; env.sway: a small slow drift
    for a world that does not move by itself. The floor shade under the avatars comes with it. */
 export function drawStartWorld(c, W, H, run, env = {}){
   const t = run.t, ve = run.veil, k = frameOf(W, H);
-  if (env.backdrop){
+  if (run.cover) drawCover(c, W, H, run);
+  else if (env.backdrop){
     const bl = START.blurPx * (W / DESIGN_W) * ve, sw = env.sway || 0;
     c.save();
     if ('filter' in c && bl > 0.1) c.filter = `blur(${bl.toFixed(2)}px)`;
@@ -249,46 +264,41 @@ export function drawStartWorld(c, W, H, run, env = {}){
   c.fillStyle = palAlpha('shade.ink', 0.34 * ve); c.fillRect(0, 0, W, H);
   /* the floor under the avatars (the results stage's), while they are there */
   if (run.how && env.kids && env.kids.length && run.away < 1){
-    const rise = easeInOut((t - 0.6) / 0.6), a = rise * (1 - run.away), fy = 760 * k.k + k.oy;
-    const g = c.createLinearGradient(0, fy, 0, H); g.addColorStop(0, palAlpha('shade.ink', 0)); g.addColorStop(0.3, palAlpha('shade.ink', 0.4 * a)); g.addColorStop(1, palAlpha('shade.ink', 0.62 * a));
+    const rise = easeInOut((t - 0.6) / 0.6), a = rise * (1 - run.away), fy = 800 * k.k + k.oy;
+    const g = c.createLinearGradient(0, fy, 0, H); g.addColorStop(0, palAlpha('shade.ink', 0)); g.addColorStop(0.3, palAlpha('shade.ink', 0.26 * a)); g.addColorStop(1, palAlpha('shade.ink', 0.46 * a));
     c.fillStyle = g; c.fillRect(0, fy, W, H - fy);
   }
 }
 
-/* What goes OVER the world and the HUD: the name, the move card, the line, the avatars, and Ready... Set... GO!. env: { name, how: { move, text, icon }, kids: [{ seat, name, look, lm }] } */
+/* What goes OVER the world and the HUD: Cubo doing the move, the line, the avatars, and Ready... Set... GO!. env: { how: { move, text, icon }, kids: [{ seat, name, look, lm }], calm }
+   (calm: Calmer motion, 0095: Cubo stands in the move's last drawing instead of doing it) */
 export function drawStartOver(c, W, H, run, env = {}){
   const { k, ox, oy } = frameOf(W, H), t = run.t, T = run.times, hw = env.how || run.hw || {};
   c.save(); c.translate(ox, oy); c.scale(k, k);
   const away = run.away;
   if (run.how && away < 1){
-    /* where the name, the card and the line are: big in the middle for How to play, smaller and higher once Ready... begins (the words need the middle) */
+    /* where Cubo and the line are: big in the middle for How to play, smaller and higher once Ready... begins (the words need the middle) */
     const dk = T.own ? 0 : easeInOut((t - T.ready) / START.dock);
-    const nameY = lerp(SIZE.nameY[0], SIZE.nameY[1], dk), nameS = lerp(SIZE.nameS[0], SIZE.nameS[1], dk);
-    const K = lerp(SIZE.cardK[0], SIZE.cardK[1], dk), cardY = lerp(SIZE.cardY[0], SIZE.cardY[1], dk);
+    const cuboH = lerp(SIZE.cuboH[0], SIZE.cuboH[1], dk), cuboY = lerp(SIZE.cuboBase[0], SIZE.cuboBase[1], dk);
     const lineY = lerp(SIZE.lineY[0], SIZE.lineY[1], dk), lineS = lerp(SIZE.lineS[0], SIZE.lineS[1], dk);
-    /* they fly off on GO: up and out, speeding up, a little turn on the card. The words fade first, so GO!'s overshoot never lands on them. */
+    /* they fly off on GO: up and out, speeding up. The words fade first, so GO!'s overshoot never lands on them. */
     const fly = away, al = 1 - clamp((away - 0.35) / 0.65), lineAl = 1 - clamp((t - T.go) / 0.12);
-    const nk = clamp((t - 0.25) / 0.5), ck = clamp((t - 0.55) / 0.55), lk = clamp((t - 1.05) / 0.35);
+    const ck = clamp((t - 0.4) / 0.6), lk = clamp((t - 1.0) / 0.35);
 
-    c.save(); c.globalAlpha = Math.min(1, nk * 3) * al;
-    c.translate(0, -fly * 520 + (1 - back(nk)) * -90);
-    gameName(c, env.name || '', DESIGN_W / 2, nameY, nameS * (0.8 + 0.2 * back(nk)));
+    /* Cubo, doing the game's first move in a loop (the move card's own drawings, at the card's own beat); a game with no move: he waves */
+    c.save(); c.globalAlpha = Math.min(1, ck * 3) * al;
+    const cs = 0.7 + 0.3 * back(ck);
+    c.translate(DESIGN_W / 2, cuboY - fly * 560); c.scale(cs, cs);
+    try { cuboFigure(c, 0, 0, cuboH, hw.move || 'wave', env.calm ? 0.6 : Math.max(0, t - 0.4), null, { arrows: true }); } catch { /* (a drawing problem never stops the start) */ }
     c.restore();
-
-    if (hw.move){
-      c.save(); c.globalAlpha = Math.min(1, ck * 3) * al;
-      const cs = 0.55 + 0.45 * back(ck), cdy = (1 - easeOut(ck)) * 70;
-      c.translate(DESIGN_W / 2 - fly * 340, cardY + cdy - fly * 640); c.rotate(-fly * 0.5); c.scale(cs, cs);
-      drawCard(c, hw.move, K, 0, 0, Math.max(0, t - 0.55));
-      c.restore();
-    }
+    /* the hint, one plain line */
     if (hw.text){
-      c.save(); c.translate(0, -fly * 420);
-      hint(c, DESIGN_W, DESIGN_H, hw.text, hw.icon, DESIGN_W / 2, lineY, lineS * (0.88 + 0.12 * back(lk)), lk * lineAl);
+      c.save(); c.globalAlpha = lk * lineAl; c.translate(0, -fly * 420);
+      plainLine(c, hw.text, DESIGN_W / 2, lineY, lineS * (0.9 + 0.1 * back(lk)));
       c.restore();
     }
 
-    /* the children along the bottom, copying them live */
+    /* the children along the bottom, copying them live, small (no names) */
     const kids = env.kids || [], xs = rowXs(kids.length);
     kids.forEach((kid, i) => {
       const at = run.arrived.has(kid.seat) ? run.arrived.get(kid.seat) : START.riseAt + i * START.riseStep;
@@ -296,7 +306,6 @@ export function drawStartOver(c, W, H, run, env = {}){
       const tt = t + i * 0.37;
       c.save(); c.globalAlpha = Math.min(1, rk * 2.5) * al;
       avatar(c, kid, xs[i], SIZE.base + rise, SIZE.avatar, tt);
-      nameTag(c, kid.name, xs[i], SIZE.tagY + rise);
       c.restore();
     });
   }

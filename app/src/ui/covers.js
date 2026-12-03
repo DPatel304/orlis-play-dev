@@ -348,7 +348,13 @@ export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc'
   const art = document.createElement('canvas'); art.width = w; art.height = h;
   const c = art.getContext && art.getContext('2d'); if (!c) return null;
   if (ART[g.id]){ try { ART[g.id](c, w, h); } catch (e){ return null; } }
-  else if (own){ try { c.drawImage(own, 0, 0, w, h); } catch (e){ return null; } }
+  else if (own){
+    try {
+      /* (cut to fill, never stretched: a 16:10 picture on a 16:9 screen loses a little off its top and bottom) */
+      const iw = own.naturalWidth || own.width || w, ih = own.naturalHeight || own.height || h, k = Math.max(w / iw, h / ih), sw = w / k, sh = h / k;
+      c.drawImage(own, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, h);
+    } catch (e){ return null; }
+  }
   else if (still){
     const sy = still.height * 0.26, sh = still.height - sy, sw = Math.min(still.width, sh * w / h), sx = (still.width - sw) / 2;
     c.drawImage(still, sx, sy, sw, sh * sw / (sh * w / h), 0, 0, w, h);

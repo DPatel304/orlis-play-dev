@@ -18,6 +18,7 @@ import { toast } from './toast.js';
 import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
+import { calmerMotion, setCalmerMotion } from './motion.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
    how many can play, Settings, and the profile sheet behind the profile face. */
@@ -255,6 +256,13 @@ function settings(onRecalibrate){
     mark();
     row('Display', seg, h('span', 'keyhint', 'F11'));
   } else row('Display', small('Full screen', () => toggleFullscreen()));
+  /* Orlis's own transitions (the tile zoom, the way back, the power-on signature, Cubo's demonstration) play whatever Windows' "Animation effects" says (0095); this turns them into crossfades */
+  { const seg = h('div', 'seg'), OO = [[false, 'Off'], [true, 'On']];
+    const mark = () => OO.forEach(([v], i) => seg.children[i].classList.toggle('chosen', calmerMotion() === v));
+    for (const [v, label] of OO) seg.appendChild(small(label, () => { if (calmerMotion() === v) return; sfx.select?.(); setCalmerMotion(v); mark(); }, 'mode'));
+    mark();
+    hint = 'Going into a game, coming back and the start screen fade instead of zooming and moving.';
+    row('Calmer motion', seg); }
 
   /* the app: its version and updates */
   group('App');

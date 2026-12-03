@@ -32,10 +32,10 @@ import { creations } from '../create/creations.js';
 import { FULL_LINE } from '../create/slots.js';
 import { madeGame, madeCover } from '../create/made-game.js';
 
-/* a saved game, played now: the loading cover, then the shell takes it like any game */
+/* a saved game, played now: the full-screen cover (it grows from the middle of the screen: there is no tile), then the shell takes it like any game */
 export function playMade(c, onPlay){
   const g = madeGame(c);
-  try { launch.begin({ url: madeCover(c, 960, 600, { title: true }), name: g.name, blurb: g.store.blurb }); } catch {}
+  try { launch.begin({ g, url: madeCover(c, 960, 600, { title: true }), name: g.name }); } catch {}
   onPlay(g);
 }
 

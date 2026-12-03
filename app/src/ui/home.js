@@ -335,8 +335,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     }
     going = { t: 0, g };
     if (!g.made) remember(g.id);
-    /* straight to the loading screen (a quick fade); it stays while the game gets ready */
-    launch.begin({ url: g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : coverOf(g), name: g.name, blurb: BLURB[g.id] || (g.store && g.store.blurb) || '' });
+    /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
+    launch.begin({ g, from: t.el, url: g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : coverOf(g), name: g.name });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {
@@ -414,6 +414,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     leave(){ left = true; clearTimeout(bakeT); clearTimeout(settle); stopShots(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
+    /* the element of a game's tile on this page, where it would shrink back to (0095): the one picked this session if it is on this page, else the first */
+    tileOf(id){
+      const all = items.filter(t => t.item.g && t.item.g.id === id);
+      return (all.find(t => t.row === pos.row && t.col === pos.col) || all[0] || { el: null }).el;
+    },
     /* (for the tests and the pictures) */
     focusAt, rows, items, tabs: tabEls, toTabs,
     tick(dt){
