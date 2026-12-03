@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- The All games page, a mock-up (2026-12-03). NOT a standalone page: render.mjs loads the real app (vite), then puts this file's <style>, markup and module script
+     into it, so the app's own CSS (the --u unit, Outfit, .btn, .htile, .getpill), covers.js, madeCover and the palette are the real ones. Run: node docs/home/all-games-mock/render.mjs -->
+<html><head><meta charset="utf-8"><title>All games (mock)</title>
+<style>
+.ag{ position:fixed; inset:0; z-index:50; overflow:hidden; background:var(--ink); color:#fff; font-family:var(--ui); }
+/* the ground: Home's dark ink under the focused game's own art, blurred and tinted by its accent, so every game gives the page its colour */
+.ag .ag-bg{ position:absolute; inset:-8%; background:center/cover no-repeat; filter:blur(calc(var(--u)*5)) saturate(1.1); opacity:.42; transform:scale(1.15); }
+.ag .ag-tint{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(29,27,46,.55) 0, color-mix(in srgb, var(--accent,var(--blue)) 16%, var(--ink)) 100%); opacity:.9; }
+.ag .ag-scrim{ position:absolute; inset:0; background:radial-gradient(120% 90% at 30% 20%, transparent 40%, rgba(20,18,36,.55) 100%); }
+.ag .ag-scroll{ position:absolute; left:0; right:0; top:0; will-change:transform; padding:calc(var(--u)*24) calc(var(--u)*5) calc(var(--u)*16); }
+.ag.nochips .ag-scroll{ padding-top:calc(var(--u)*15.5); }
+
+/* the slim header: title left; Back hint and Cubo's face right; the mood chips under the title (one variant only) */
+.ag .ag-head{ position:absolute; left:0; right:0; top:0; z-index:6; height:calc(var(--u)*22.5); pointer-events:none;
+  background:linear-gradient(180deg, #1d1b2e 0, #1d1b2e 80%, rgba(29,27,46,0) 100%); }
+.ag.nochips .ag-head{ height:calc(var(--u)*14); }
+.ag .ag-title{ color:#fff; position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*2.6); font:700 calc(var(--u)*6.4)/1 var(--ui); letter-spacing:-.015em; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.45); }
+.ag .ag-chips{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*11.4); display:flex; gap:calc(var(--u)*1.4); }
+.ag.nochips .ag-chips{ display:none; }
+.ag .ag-chip{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); height:calc(var(--u)*4.8); padding:0 calc(var(--u)*2.2) 0 calc(var(--u)*1.5); border-radius:999px; font:600 calc(var(--u)*2.5)/1 var(--ui); color:rgba(255,255,255,.88);
+  background:rgba(255,255,255,.09); box-shadow:inset 0 0 0 calc(var(--u)*.22) rgba(255,255,255,.22); }
+.ag .ag-chip i{ width:calc(var(--u)*1.5); height:calc(var(--u)*1.5); border-radius:50%; background:var(--m); }
+.ag .ag-chip.now{ background:rgba(255,255,255,.24); color:#fff; box-shadow:inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.8); }
+.ag .ag-back{ position:absolute; right:calc(var(--u)*17); top:calc(var(--u)*3.3); display:inline-flex; align-items:center; gap:calc(var(--u)*.9); height:calc(var(--u)*4.8); padding:0 calc(var(--u)*2.2) 0 calc(var(--u)*1.2); border-radius:999px;
+  background:rgba(255,255,255,.13); font:600 calc(var(--u)*2.5)/1 var(--ui); color:#fff; }
+.ag .ag-back svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+.ag .ag-me{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.2); width:calc(var(--u)*8.84); height:calc(var(--u)*8.84); filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(20,18,40,.35)); }
+.ag .ag-me canvas{ width:100%; height:100%; display:block; }
+
+/* a mood section: heading, then its tiles wrapping, 7 to a line */
+.ag .ag-sec{ margin-bottom:calc(var(--u)*3.6); }
+.ag .ag-sec h2{ color:#fff; margin:0 0 calc(var(--u)*2.4); display:flex; align-items:center; gap:calc(var(--u)*1.3); font:700 calc(var(--u)*3.9)/1.1 var(--ui); text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); }
+.ag .ag-sec h2 i{ width:calc(var(--u)*.9); height:calc(var(--u)*3.4); border-radius:999px; background:var(--m); }
+.ag .ag-sec h2 small{ color:#fff; font:500 calc(var(--u)*2.4)/1 var(--ui); opacity:.6; }
+.ag .ag-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:calc(var(--u)*2.2); }
+
+/* a tile: the real Home tile, smaller. --k (0 to 1) is how much it is focused: the lift, the white-and-accent ring and the glow all follow it */
+.ag .btn.htile{ width:auto; --k:0; position:relative; aspect-ratio:16/10; z-index:calc(1 + var(--z,0)); transition:none; border-radius:calc(var(--u)*1.9);
+  transform:translateY(calc(var(--u)*-1.7*var(--k))) scale(calc(1 + .08*var(--k)));
+  box-shadow:0 0 0 calc(var(--u)*.55) color-mix(in srgb, #fff calc(var(--k)*100%), transparent), 0 0 0 calc(var(--u)*1.2) color-mix(in srgb, var(--ac) calc(var(--k)*100%), transparent),
+    0 0 calc(var(--u)*5.5) calc(var(--u)*1.2) color-mix(in srgb, var(--ac) calc(var(--k)*58%), transparent), 0 calc(var(--u)*(.5 + 1.7*var(--k))) calc(var(--u)*(1.4 + 2*var(--k))) rgba(0,0,0,calc(.3 + .15*var(--k))); }
+.ag .btn.htile .hname{ left:calc(var(--u)*1.5); right:calc(var(--u)*1.5); bottom:calc(var(--u)*1.2); font-size:calc(var(--u)*3.1); }
+.ag .btn.htile.hlong .hname{ font-size:calc(var(--u)*2.6); }
+.ag .btn.htile .ag-glyph{ position:absolute; right:calc(var(--u)*1.6); top:calc(var(--u)*1.2); width:calc(var(--u)*8); height:calc(var(--u)*8); opacity:.92; filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(20,18,40,.3)); }
+.ag .btn.htile .ag-glyph .oicon{ width:100%; height:100%; display:block; }
+.ag .btn.htile .getpill{ font-size:calc(var(--u)*2.2); padding:calc(var(--u)*.4) calc(var(--u)*1.2) calc(var(--u)*.4) calc(var(--u)*.8); left:calc(var(--u)*1.2); right:auto; }
+
+/* the caption bar: the focused tile's name and one line, small, at the bottom of the screen */
+.ag .ag-cap{ position:absolute; left:0; right:0; bottom:0; z-index:6; height:calc(var(--u)*10.4); display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*1.2) calc(var(--u)*5) 0;
+  background:linear-gradient(0deg, rgba(20,18,36,.97) 0, rgba(20,18,36,.9) 70%, rgba(20,18,36,0) 100%); }
+.ag .ag-cap .ag-acc{ position:absolute; top:calc(var(--u)*1.6); left:calc(var(--u)*5); width:calc(var(--u)*5); height:calc(var(--u)*.7); border-radius:999px; background:var(--accent,var(--blue)); }
+.ag .ag-cap b{ color:#fff; font:700 calc(var(--u)*4)/1 var(--ui); white-space:nowrap; }
+.ag .ag-cap span{ color:#fff; font:500 calc(var(--u)*2.9)/1.2 var(--ui); opacity:.88; }
+.ag .ag-cap em{ color:#fff; margin-left:auto; font:600 calc(var(--u)*2.4)/1 var(--ui); font-style:normal; opacity:.75; white-space:nowrap; }
+</style></head>
+<body>
+<div class="ag" id="ag">
+  <div class="ag-bg"></div><div class="ag-tint"></div><div class="ag-scrim"></div>
+  <div class="ag-scroll"></div>
+  <div class="ag-head"><div class="ag-title">All games</div><div class="ag-chips"></div><div class="ag-back"></div><div class="ag-me"></div></div>
+  <div class="ag-cap"><div class="ag-acc"></div><b></b><span></span><em></em></div>
+</div>
+<script type="module">
+import { GAMES } from '/src/games/index.js';
+import { makeCover, generatedArt, hasArt } from '/src/ui/covers.js';
+import { madeCover } from '/src/create/made-game.js';
+import { BLURB, iconOf } from '/src/ui/menu.js';
+import { iconHTML } from '/src/ui/icons.js';
+import { icon } from '/src/ui/brand.js';
+import { faceOf } from '/src/ui/avatar-maker.js';
+import { color } from '/src/games/assets/palette.js';
+
+const W = 960, H = 600, jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.82); } catch { return null; } };
+const live = Object.fromEntries(GAMES.map(g => [g.id, g]));
+
+/* ---- the 24 games. Built-in (14): the real object and its real cover art (covers.js); where covers.js has none (Tower Defense, Peekaboo Garden, Save the Harvest) the app's own
+   fallback, a generated cover in the game's icon colours with its glyph, as Home's worldOf does. Made (5): the app's madeCover of a real recipe. Store (5): invented, generatedArt. ---- */
+const BUILT = ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight', 'stack-it-high', 'animal-gym', 'sleepy-bear', 'save-the-harvest', 'cubions-long-way-home', 'peekaboo', 'castle-defense', 'last-known-position'];
+const MADE = [
+  ['apple-catch', 'Apple Catch Party', { things: [{ id: 'apple', job: 'collect' }, { id: 'pear', job: 'collect' }], where: 'meadow' }, 'Catch the falling fruit together'],
+  ['bubble-bounce', 'Bubble Bounce', { things: [{ id: 'beachball', job: 'keepup' }], where: 'beach' }, 'Keep the big ball bouncing'],
+  ['snowball-stack', 'Snowball Stack', { things: [{ id: 'snowflake', job: 'stack' }], where: 'snow' }, 'Stack the snowballs as high as you can'],
+  ['firefly-catch', 'Firefly Catch', { things: [{ id: 'ladybug', job: 'collect' }, { id: 'star', job: 'collect' }], where: 'night' }, 'Catch the little lights before they hide'],
+  ['cupcake-tower', 'Cupcake Tower', { things: [{ id: 'cupcake', job: 'stack' }], where: 'sunset' }, 'Build the tallest cupcake tower']
+];
+const STORE = [
+  ['dino-stomp', 'Dino Stomp', ['#6fbf5f', '#f2c14e'], 'paw', 'Stomp like a dinosaur across the land'],
+  ['jelly-jump', 'Jelly Jump', ['#ff7eb3', '#8b7cff'], 'star', 'Wobble and jump to the top of the jelly'],
+  ['wiggle-worms', 'Wiggle Worms', ['#e0915b', '#6fc3c0'], 'leaf', 'Wiggle your arms and get your worm home'],
+  ['moon-hop', 'Moon Hop', ['#3b2f7a', '#e3a3c8'], 'star', 'Hop from crater to crater, nice and slow'],
+  ['pizza-pals', 'Pizza Pals', ['#e0603a', '#ffd35c'], 'apple', 'Add the toppings together, one by one']
+];
+const G = new Map();
+for (const id of BUILT){
+  const g = live[id]; if (!g) continue;
+  let url = null;
+  if (hasArt(id)){ const m = makeCover({ id, name: g.name }, { w: W, h: H }); url = m && jpeg(m.art); }
+  const ic = iconOf(g);
+  if (!url) url = jpeg(generatedArt(ic.cols, W, H));
+  G.set(id, { id, name: g.name, url, acc: ic.cols[0], blurb: BLURB[id] || '', glyph: hasArt(id) ? null : ic.glyph });
+}
+for (const [id, name, picks, blurb] of MADE) G.set(id, { id, name, url: madeCover({ id, name, picks }, W, H), acc: color('touch.lagoon'), blurb, made: true });
+for (const [id, name, cols, glyph, blurb] of STORE) G.set(id, { id, name, url: jpeg(generatedArt(cols, W, H)), acc: cols[0], blurb, glyph, store: true });
+
+/* ---- the mood sections (a game can be in more than one). How a game gets them: see README ---- */
+const MOODS = [
+  { id: 'move', name: 'Get moving', m: color('touch.tangerine'), games: ['pop-party', 'rocket-race', 'ptero-flight', 'animal-gym', 'sky-painter', 'keep-it-up', 'dino-stomp', 'jelly-jump', 'last-known-position', 'sleepy-bear', 'save-the-harvest'] },
+  { id: 'team', name: 'Play as a team', m: color('touch.mint'), games: ['keep-it-up', 'leaf-pile', 'castle-defense', 'save-the-harvest', 'stack-it-high', 'peekaboo', 'snowball-stack', 'pizza-pals', 'cupcake-tower', 'bubble-bounce'] },
+  { id: 'duel', name: 'Head to head', m: color('touch.cherry'), games: ['pop-party', 'rocket-race', 'save-the-harvest', 'apple-catch', 'bubble-bounce', 'sleepy-bear', 'wiggle-worms'] },
+  { id: 'calm', name: 'Wind down', m: color('touch.grape'), games: ['sky-painter', 'sleepy-bear', 'leaf-pile', 'cubions-long-way-home', 'peekaboo', 'firefly-catch', 'moon-hop'] },
+  { id: 'quick', name: 'Quick games', m: color('touch.sunflower'), games: ['pop-party', 'keep-it-up', 'apple-catch', 'bubble-bounce', 'cupcake-tower', 'firefly-catch', 'stack-it-high'] },
+  { id: 'made', name: 'Made by us', m: color('touch.lagoon'), games: ['apple-catch', 'bubble-bounce', 'snowball-stack', 'firefly-catch', 'cupcake-tower'] }
+];
+
+const root = document.getElementById('ag'), scroll = root.querySelector('.ag-scroll'), chips = root.querySelector('.ag-chips'), bg = root.querySelector('.ag-bg');
+root.querySelector('.ag-back').innerHTML = icon('back') + 'Back';
+root.querySelector('.ag-me').appendChild(faceOf({}, 160, { tile: false, bare: true }));
+const cap = { b: root.querySelector('.ag-cap b'), s: root.querySelector('.ag-cap span'), em: root.querySelector('.ag-cap em') };
+
+const tiles = [];   /* tiles[section][i] = element */
+MOODS.forEach((mo, si) => {
+  const sec = document.createElement('section'); sec.className = 'ag-sec'; sec.style.setProperty('--m', mo.m);
+  sec.innerHTML = `<h2><i></i>${mo.name}<small>${mo.games.length}</small></h2><div class="ag-grid"></div>`;
+  const grid = sec.querySelector('.ag-grid'); tiles[si] = [];
+  for (const id of mo.games){
+    const g = G.get(id);
+    const t = document.createElement('button'); t.className = 'btn htile game covered' + (g.name.length > 15 ? ' hlong' : ''); t.setAttribute('aria-label', g.name);
+    t.style.backgroundImage = `url(${g.url})`; t.style.setProperty('--ac', g.acc);
+    t.innerHTML = `${g.glyph ? `<span class="ag-glyph">${iconHTML(g.glyph, 192)}</span>` : ''}<span class="hname"></span>${g.store ? `<span class="getpill">${icon('get')}Get</span>` : ''}`;
+    t.querySelector('.hname').textContent = g.name; t._g = g; grid.appendChild(t); tiles[si].push(t);
+  }
+  scroll.appendChild(sec);
+  const c = document.createElement('span'); c.className = 'ag-chip'; c.style.setProperty('--m', mo.m); c.innerHTML = `<i></i>${mo.name}`; chips.appendChild(c);
+});
+
+const U = () => window.innerWidth / 177.78;
+const state = { scroll: 0, focus: [0, 0] };
+/* where the page rests for a focus: the first line of a section keeps its heading in view; a later line sits near the top. Always clear of the header and the caption bar */
+function target([si, i]){
+  const sec = scroll.children[si], t = tiles[si][i], grid = sec.querySelector('.ag-grid');
+  const first = t.offsetTop < grid.offsetTop + t.offsetHeight * 0.5;
+  const pad = parseFloat(getComputedStyle(scroll).paddingTop);
+  const y = first ? sec.offsetTop - pad + 1.2 * U() * 0 : sec.offsetTop + t.offsetTop - pad - 3 * U();
+  return Math.max(0, Math.min(scroll.scrollHeight - window.innerHeight, y));
+}
+function paint(){
+  const [si, i] = state.focus, g = tiles[si][i]._g;
+  scroll.style.transform = `translateY(${-state.scroll}px)`;
+  root.style.setProperty('--accent', g.acc);
+  bg.style.backgroundImage = `url(${g.url})`;
+  cap.b.textContent = g.name; cap.s.textContent = g.blurb;
+  cap.em.textContent = g.store ? 'Not on this PC yet: Get it' : g.made ? 'Made by us' : '';
+  [...chips.children].forEach((c, k) => c.classList.toggle('now', k === si));
+}
+function lit(map){
+  for (const row of tiles) for (const t of row){ const k = map.get(t) || 0; t.style.setProperty('--k', k); t.style.setProperty('--z', k > 0 ? 3 : 0); }
+}
+window.__ag = {
+  games: new Set(MOODS.flatMap(m => m.games)).size, lines: () => tiles.map(r => r.length),
+  setChips(on){ root.classList.toggle('nochips', !on); },
+  maxScroll: () => scroll.scrollHeight - window.innerHeight,
+  /* a still: focus [section, index], the page scrolled to rest on it (or at y px) */
+  still(focus, y = null){ state.focus = focus; state.scroll = y == null ? target(focus) : y; lit(new Map([[tiles[focus[0]][focus[1]], 1]])); paint(); },
+  /* the video: script = [[seconds, [section, index]], ...]; frame(t) draws time t (call with rising t): the ring and lift ease over 0.16 s, the scroll follows with an ease of 0.24 s */
+  video(script, fps = 30){
+    let s = 0, cur = null, from = null, tCh = 0;
+    this.frame = (t) => {
+      let at = 0, f = script[0][1]; for (const [ts, fo] of script) if (t >= ts){ f = fo; at = ts; }
+      if (!cur || cur[0] !== f[0] || cur[1] !== f[1]){ from = cur; cur = f; tCh = at; }
+      const k = Math.min(1, (t - tCh) / 0.16), e = k * k * (3 - 2 * k), map = new Map();
+      map.set(tiles[cur[0]][cur[1]], from ? e : 1); if (from) map.set(tiles[from[0]][from[1]], 1 - e);
+      s += (target(cur) - s) * (1 - Math.exp(-1 / fps / 0.24));
+      state.focus = cur; state.scroll = s; lit(map); paint();
+    };
+  }
+};
+window.__agReady = true;
+</script>
+</body></html>
