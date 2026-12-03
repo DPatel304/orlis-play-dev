@@ -8,6 +8,7 @@
   "uses": "hands",
   "ages": 4,
   "tags": [],
+  "moods": ["move"],
   "howto": [
     { "move": "reach", "title": "Reach", "line": "Catch the stars with your hands" }
   ],

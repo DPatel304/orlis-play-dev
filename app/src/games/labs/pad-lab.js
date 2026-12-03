@@ -9,7 +9,7 @@ export const ROUND = 60;
 const SPEED = 0.45;          /* screen widths a second at full stick */
 
 export default {
-  id: 'pad-lab', unit: 'dots', name: 'Phone stick (pad test)', stars: 1, accent: color('fav.sky'), secs: ROUND,
+  id: 'pad-lab', moods: ['move'], unit: 'dots', name: 'Phone stick (pad test)', stars: 1, accent: color('fav.sky'), secs: ROUND,
   moves: ['phone'], lab: true,
   seats: { tracked: [0, 2], pads: [1, 2] },
   pads: { program: '/pads/pad-lab/', need: 'controller' },

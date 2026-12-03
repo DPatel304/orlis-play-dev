@@ -42,7 +42,7 @@ const EVERY = [4.5, 6.5], FIRST = 1.6, STARTERS = 3;
 const HEAVY = 1.6;
 
 export default {
-  id: 'stack-it-high', unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
+  id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
   moves: ['lift'],
   create(n){ return new StackItHigh(n); }
 };

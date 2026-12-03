@@ -98,11 +98,18 @@ export function manifestOf(files){
     about: String(m.about || '').slice(0, 600),
     uses: USES.includes(m.uses) ? m.uses : '',
     ages: Number.isInteger(m.ages) && m.ages >= 2 && m.ages <= 18 ? m.ages : null,
+    /* its moods (decision 0098): which of the fixed rows it belongs to; only the fixed ones are kept (submissions.js refuses a file with any other) */
+    moods: cleanMoods(m.moods),
     tags: Array.isArray(m.tags) ? m.tags.filter(t => typeof t === 'string').map(t => t.slice(0, 20)).slice(0, 6) : [],
     howto: Array.isArray(m.howto) ? m.howto.filter(x => x && MOVES.includes(x.move)).slice(0, 5)
       .map(x => ({ move: x.move, title: String(x.title || '').slice(0, 24), line: String(x.line || '').slice(0, 60) })) : []
   };
 }
+/* The fixed moods (decision 0098): the categories every game is in, the same for every family. A manifest's `moods` is a list of these. */
+export const MOODS = ['move', 'team', 'versus', 'calm'];
+export const cleanMoods = (list) => (Array.isArray(list) ? MOODS.filter(x => list.includes(x)) : []);
+/* a whole, valid list: only the fixed moods, none twice */
+export const validMoods = (list) => Array.isArray(list) && list.every(x => MOODS.includes(x)) && new Set(list).size === list.length;
 /* what a game is played with, and the moves its page can picture */
 export const USES = ['hands', 'body'];
 export const MOVES = ['reach', 'jump', 'duck', 'squat', 'wave', 'run', 'dance', 'together'];

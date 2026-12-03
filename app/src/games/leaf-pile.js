@@ -84,7 +84,7 @@ const HEDGEHOG_AFTER = 0.45, POP_SECS = 0.7;
 const LEAF = 'fallenleaf', JUMP_IN = 'JUMP IN!';
 
 export default {
-  id: 'leaf-pile', unit: 'leaves', name: 'Leaf Pile', stars: 1, accent: color('autumn.amber'), secs: ROUND,
+  id: 'leaf-pile', moods: ['move', 'versus'], unit: 'leaves', name: 'Leaf Pile', stars: 1, accent: color('autumn.amber'), secs: ROUND,
   moves: ['sweep', 'jump'],
   create(n){ return new LeafPile(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs leaf-pile`) */

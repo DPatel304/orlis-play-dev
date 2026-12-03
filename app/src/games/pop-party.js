@@ -34,7 +34,7 @@ export const WARM = at(1);
    the one a two-year-old can play without being told anything - so nothing
    in it punishes: no lives, nothing to avoid, only things to chase. */
 export default {
-  id:'pop-party', unit: 'points', name:'Pop Party', stars:1, accent:color('fav.pink'), secs:ROUND,
+  id:'pop-party', moods: ['move', 'versus'], unit: 'points', name:'Pop Party', stars:1, accent:color('fav.pink'), secs:ROUND,
   /* The moves it uses, shown as pictures on the home screen. */
   moves: ['reach'],
   create(n){ return new PopParty(n); },

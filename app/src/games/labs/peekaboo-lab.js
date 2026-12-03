@@ -10,7 +10,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 
 export const ROUND = 90;
 export default {
-  id: 'peekaboo-lab', unit: 'finds', name: 'Peekaboo Garden (3D test)', stars: 1, accent: '#7fb069', secs: ROUND,
+  id: 'peekaboo-lab', moods: ['versus'], unit: 'finds', name: 'Peekaboo Garden (3D test)', stars: 1, accent: '#7fb069', secs: ROUND,
   moves: ['arms'], lab: true,
   create(n){ return new PeekabooLab(n); }
 };

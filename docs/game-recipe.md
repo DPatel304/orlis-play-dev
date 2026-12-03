@@ -24,6 +24,7 @@ A one-page brief with these parts, in this order:
    **Kit (0074):** 2D or 3D. Games that move through a space (Run) use the 3D kit; fixed-stage games (Catch/Pop, Freeze...) use the 2D kit. One kit per game, never mixed.
    **Phase 1 is 2D only (0076).** List the assets from the Orlis set (the kept assets on the management page) that the game uses, and any new candidates it needs.
 3. **Players:** 1-4, each in their own lane or space. It works for one 3-year-old alone.
+   **Moods (0098):** which of the four fixed Home rows the game is in, any of `move` (Get moving), `team` (Play as a team), `versus` (Head to head), `calm` (Wind down). A built-in game declares them as `moods: [...]` on its game object; a Store game in its `orlis.json` (the owner can change them when approving). Every game has at least one.
 4. **Moves:** the main move, plus at most 3 more, each with the move card it uses (run, reach, jump, duck, lean, side, arms up, squat, flap...).
 5. **Setting and colour plan:** the place, 6-7 zones (or phases), and each zone's 2-3 hues plus its one obstacle accent (0069 rules).
 6. **The timeline** (the heart of the brief). A table, one row per zone or set piece, covering 0:00-3:00. Each row gives:

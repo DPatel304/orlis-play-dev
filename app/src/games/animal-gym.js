@@ -46,7 +46,7 @@ export const BEAT = 2, STUCK = 8, CAP = 24, COOL = 20;
 export const T = { reachUp: 0.15, flapUp: 0.05, flapDown: 0.1, squatDown: 0.13, squatUp: 0.06, kneeUp: 0.2, lean: 0.1, handFast: 0.5 };
 
 export default {
-  id: 'animal-gym', unit: 'moves', name: 'Animal Gym', stars: 1, accent: color('touch.mint', 'shade'),
+  id: 'animal-gym', moods: ['move'], unit: 'moves', name: 'Animal Gym', stars: 1, accent: color('touch.mint', 'shade'),
   secs: ROUND, moves: ['jump', 'stretch', 'squat'], keepSitters: true,
   create(n){ return new AnimalGym(n); }
 };

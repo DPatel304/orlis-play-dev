@@ -24,7 +24,7 @@ export const MEADOW = 2000;
 export const AHEAD = 360;
 
 export default {
-  id: 'cubions-long-way-home', name: 'Cubion’s Long Way Home',
+  id: 'cubions-long-way-home', moods: ['calm'], name: 'Cubion’s Long Way Home',
   blurb: 'A funny story about a little cube learning to move.',
   beats: [
     /* page 1: the Cube Planet - and the first move, almost at once: be a cube */

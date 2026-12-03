@@ -39,7 +39,7 @@ export function idOf(name){
 
 /* What a copy keeps of the game it starts from: how it looks and plays in
    the Store - not who made it, its id or its version (it's a new game). */
-const KEPT = ['about', 'players', 'uses', 'ages', 'tags', 'howto', 'icon'];
+const KEPT = ['about', 'players', 'uses', 'ages', 'tags', 'moods', 'howto', 'icon'];
 
 /* A new game's folder. from: { name, game, manifest } - a game to start
    from instead of the starter (its own code, and its orlis.json). taken:

@@ -74,6 +74,7 @@ Not every frame: one when something happens.
   "uses": "body",                           // "hands" or "body"
   "ages": 3,                                // the youngest it's easy for
   "tags": ["Flying", "High energy"],        // up to 6. These sort it in Discover: "High energy", "Calm", "Music", "Dance", "Together"
+  "moods": ["move", "team"],               // which Home rows it is in: "move" (Get moving), "team" (Play as a team), "versus" (Head to head), "calm" (Wind down). Any of them, none twice. The owner can change them when approving.
   "howto": [ { "move": "wave", "title": "Flap", "line": "Flap your arms to fly up" } ],
   "icon": { "cols": ["#0ea5e9", "#6366f1"], "glyph": "<path d=\"...\" fill=\"#fff\"/>" },
   "cover": "<svg viewBox=\"0 0 160 100\" xmlns=\"http://www.w3.org/2000/svg\">...</svg>"

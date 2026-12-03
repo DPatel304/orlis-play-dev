@@ -181,7 +181,7 @@ export const WORDS = [
 ].sort((a, b) => a.at - b.at);
 
 export default {
-  id: 'rocket-race', unit: 'miles', done: ['miles', 'to the moon'], name: 'Rocket Race', stars: 1, accent: color('touch.tangerine'),
+  id: 'rocket-race', moods: ['move', 'versus'], unit: 'miles', done: ['miles', 'to the moon'], name: 'Rocket Race', stars: 1, accent: color('touch.tangerine'),
   secs: ROUND, moves: ['wiggle', 'freeze'],
   ownStart: true,         /* Cubo's countdown from 10 and "Blast off!" are this game's GO (0085, 0091): no Ready, Set, GO!; the song file starts with the countdown, so it starts when How to play ends */
   lastTicks: false,       /* Cubo counts the last seconds himself (0085): no tick under his voice (0087); the clock still grows and Finished! still comes */

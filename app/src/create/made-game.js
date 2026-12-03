@@ -13,6 +13,7 @@ import { sayBubble, goalBar, hudZones } from '../games/hud.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { color } from '../games/assets/palette.js';
+import { madeMoods } from '../ui/moods.js';
 import { build, clean, sentence, pieceInfo, bombOn, NAME_MAX } from './recipe.js';
 
 /* What the game was, for the results card (the same fields the built-in games use: unit, prop, done). One thing with one job says it plainly
@@ -63,7 +64,7 @@ export function madeGame(c){
   const env = { pose, sfx, assets, ui: { say: (cv, ...args) => sayBubble(cv, ...args), goal: (cv, ...args) => goalBar(cv, ...args), zones: hudZones }, colors: PLAYER_COLORS, max: MAX_PLAYERS, tuning: () => tuned('dodge') };      /* (the owner's tuning sliders, Settings > Tuning, read when a round is made) */
   const play = makePlay(spec, env);
   return {
-    id: 'made:' + c.id, name: c.name || spec.title || 'My game', unit: results.unit, prop: results.prop, done: results.done, accent: a, secs: play.secs, endless: play.endless,
+    id: 'made:' + c.id, moods: madeMoods({ picks }), name: c.name || spec.title || 'My game', unit: results.unit, prop: results.prop, done: results.done, accent: a, secs: play.secs, endless: play.endless,
     moves: spec.card ? [spec.card] : ['reach'], minPlayers: 1, maxPlayers: MAX_PLAYERS,
     store: { icon: { cols: [a, b] }, blurb: sentence(picks), version: c.updatedAt || '1' },
     made: { id: c.id, makerId: c.makerId || null, creation: c },

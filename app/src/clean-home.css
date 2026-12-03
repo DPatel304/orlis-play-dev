@@ -182,6 +182,66 @@ body.remote .htile.kfocus{ outline:none; }
 .home.calm .hsec{ transition:opacity var(--t-fast) var(--ease) !important; }
 .home.calm .hrow{ transition:opacity var(--t-fast) var(--ease) !important; }
 @media (prefers-reduced-motion: reduce){ .home:not(.discover) .hsec, .home:not(.discover) .hrow{ transition:opacity var(--t-fast) var(--ease); } }
-/* (the first tile of a row lifts over its label: the label gets its own band above the tiles) */
-.home:not(.discover) .hlab{ height:calc(var(--u)*9); }
 .btn.htile.slot.on{ box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.25) var(--accent,var(--violet)), 0 0 calc(var(--u)*6) calc(var(--u)*1.4) color-mix(in srgb, var(--accent,var(--violet)) 58%, transparent), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(0,0,0,.45); }
+
+/* ---------- 0098: the first tile never covers its row's title ----------
+   A lit tile rises 1.9 units, grows 10% (0.76 units at the top) and wears a 1.25-unit ring: about 4.4 units above where it rests, and the bob adds half a unit. Each row's title therefore has a band
+   of its own, LAYOUT.band units tall (home-model.js), the tiles starting at its bottom, so even the first tile's ring stays clear of the words. */
+.home:not(.discover) .hlab{ height:calc(var(--u)*11); }
+.home:not(.discover) .hsec{ height:calc(var(--u)*26.4); }
+/* the All games tile: a gradient with six small squares */
+.btn.htile.allg{ background:linear-gradient(135deg,var(--violet),var(--blue)); }
+.htile.allg .agrid{ position:absolute; right:calc(var(--u)*2.2); top:calc(var(--u)*1.8); width:calc(var(--u)*8.4); height:calc(var(--u)*5.6); display:grid; grid-template-columns:repeat(3,1fr); gap:calc(var(--u)*.7); }
+.htile.allg .agrid i{ display:block; border-radius:calc(var(--u)*.7); background:rgba(255,255,255,.85); } .htile.allg .agrid i:nth-child(odd){ background:#fff; } .htile.allg .agrid i:nth-child(3n){ background:rgba(255,255,255,.55); }
+.htile.allg .hname{ font-size:calc(var(--u)*4.6); }
+
+/* ---------- 0098: the All games page (ui/all-games.js; the mock-up is docs/home/all-games-mock/) ---------- */
+.screen.allgames{ display:block; padding:0; text-align:left; background:var(--ink); overflow:hidden; color:#fff; font-family:var(--ui); }
+.allgames .agbg{ position:absolute; inset:-8%; overflow:hidden; filter:blur(calc(var(--u)*5)) saturate(1.1); transform:scale(1.15); opacity:.42; }
+.allgames .agl{ position:absolute; inset:0; background:center/cover no-repeat; opacity:0; transition:opacity .5s var(--ease); }
+.allgames .agl.on{ opacity:1; z-index:2; } .allgames .agl.was{ opacity:1; transition:none; z-index:1; }
+.allgames .agtint{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(29,27,46,.55) 0, color-mix(in srgb, var(--accent,var(--blue)) 16%, var(--ink)) 100%); opacity:.9; pointer-events:none; }
+.allgames .agscrim{ position:absolute; inset:0; background:radial-gradient(120% 90% at 30% 20%, transparent 40%, rgba(20,18,36,.55) 100%); pointer-events:none; }
+.allgames .agview{ position:absolute; left:0; right:0; top:0; bottom:0; overflow:hidden; }
+.allgames .aginner{ position:relative; padding:calc(var(--u)*24) calc(var(--u)*5) calc(var(--u)*16); transition:transform .3s var(--ease); }
+.allgames .aginner.snap, .allgames .aginner.snap *{ transition:none !important; }
+.allgames .agnone{ margin-top:calc(var(--u)*20); font:600 calc(var(--u)*4)/1.2 var(--ui); opacity:.8; }
+.allgames .aghead{ position:absolute; left:0; right:0; top:0; z-index:6; height:calc(var(--u)*22.5); pointer-events:none; background:linear-gradient(180deg, #1d1b2e 0, #1d1b2e 80%, rgba(29,27,46,0) 100%); }
+.allgames .aghead > *{ pointer-events:auto; }
+.allgames .agtitle{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*2.6); font:700 calc(var(--u)*6.4)/1 var(--ui); letter-spacing:-.015em; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.45); }
+.allgames .agchips{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*11.4); display:flex; gap:calc(var(--u)*1.4); }
+.allgames .btn.agchip{ display:inline-flex; height:calc(var(--u)*4.8); padding:0 calc(var(--u)*2.2) 0 calc(var(--u)*1.5); border:0; border-radius:var(--pill); background:rgba(255,255,255,.09); color:rgba(255,255,255,.88); font:600 calc(var(--u)*2.5)/1 var(--ui);
+  box-shadow:inset 0 0 0 calc(var(--u)*.22) rgba(255,255,255,.22); transition:background var(--t-fast) var(--ease); }
+.allgames .btn.agchip .fill{ display:none; }
+.allgames .btn.agchip .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); }
+.allgames .btn.agchip i{ width:calc(var(--u)*1.5); height:calc(var(--u)*1.5); border-radius:50%; background:var(--m); }
+.allgames .btn.agchip.now{ background:rgba(255,255,255,.24); color:#fff; box-shadow:inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.8); }
+.allgames .btn.agchip:hover,.allgames .btn.agchip.hot,body.remote .allgames .btn.agchip.kfocus{ transform:none; background:rgba(255,255,255,.34); box-shadow:0 0 0 calc(var(--u)*.45) #fff, 0 0 0 calc(var(--u)*1) var(--m); }
+.allgames .btn.agback{ position:absolute; right:calc(var(--u)*17); top:calc(var(--u)*3.3); display:inline-flex; height:calc(var(--u)*4.8); padding:0 calc(var(--u)*2.2) 0 calc(var(--u)*1.2); border:0; border-radius:var(--pill); background:rgba(255,255,255,.13); color:#fff; font:600 calc(var(--u)*2.5)/1 var(--ui); box-shadow:none; }
+.allgames .btn.agback .fill{ display:none; }
+.allgames .btn.agback .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*.9); }
+.allgames .btn.agback svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+.allgames .btn.agback:hover,.allgames .btn.agback.hot,body.remote .allgames .btn.agback.kfocus{ transform:none; background:rgba(255,255,255,.3); box-shadow:0 0 0 calc(var(--u)*.45) #fff; }
+.allgames .btn.agme{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.2); }
+/* a mood section: a heading in a band of its own (so a lit first tile never covers it), then its tiles wrapping, 7 to a line */
+.allgames .agsec{ margin-bottom:calc(var(--u)*3.6); }
+.allgames .agsec h2{ color:#fff; margin:0 0 calc(var(--u)*5.4); display:flex; align-items:center; gap:calc(var(--u)*1.3); font:700 calc(var(--u)*3.9)/1.1 var(--ui); text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); }
+.allgames .agsec h2 i{ width:calc(var(--u)*.9); height:calc(var(--u)*3.4); border-radius:999px; background:var(--m); }
+.allgames .agsec h2 small{ font:500 calc(var(--u)*2.4)/1 var(--ui); opacity:.6; }
+.allgames .aggrid{ display:grid; grid-template-columns:repeat(7,1fr); gap:calc(var(--u)*2.2); }
+.allgames .btn.htile{ width:auto; border-radius:calc(var(--u)*1.9); }
+.allgames .btn.htile .hname{ left:calc(var(--u)*1.5); right:calc(var(--u)*1.5); bottom:calc(var(--u)*1.2); font-size:calc(var(--u)*3.1); }
+.allgames .btn.htile.hlong .hname{ font-size:calc(var(--u)*2.6); }
+.allgames .btn.htile.bare{ background:linear-gradient(135deg,var(--c1,var(--blue)),var(--c2,var(--violet))); }
+.allgames .btn.htile.on{ transform:translateY(calc(var(--u)*-1.7)) scale(1.08); box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.2) var(--accent,var(--blue)), 0 0 calc(var(--u)*5.5) calc(var(--u)*1.2) color-mix(in srgb, var(--accent,var(--blue)) 58%, transparent), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(0,0,0,.45); }
+.allgames.calm .btn.htile.on{ transform:none; }
+.allgames.calm .aginner{ transition:none; }
+.allgames .tabmark{ width:calc(var(--u)*4.2); height:calc(var(--u)*4.2); } .allgames .tabmark .oicon{ width:calc(var(--u)*3.1); height:calc(var(--u)*3.1); }
+/* the caption bar: the focused game's name and its one line, at the bottom */
+.allgames .agcap{ position:absolute; left:0; right:0; bottom:0; z-index:6; height:calc(var(--u)*10.4); display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*1.2) calc(var(--u)*5) 0; pointer-events:none;
+  background:linear-gradient(0deg, rgba(20,18,36,.97) 0, rgba(20,18,36,.9) 70%, rgba(20,18,36,0) 100%); }
+.allgames .agacc{ position:absolute; top:calc(var(--u)*1.6); left:calc(var(--u)*5); width:calc(var(--u)*5); height:calc(var(--u)*.7); border-radius:999px; background:var(--accent,var(--blue)); }
+.allgames .agcap b{ font:700 calc(var(--u)*4)/1 var(--ui); white-space:nowrap; }
+.allgames .agcap span{ font:500 calc(var(--u)*2.9)/1.2 var(--ui); opacity:.88; }
+.allgames .agcap em{ margin-left:auto; font:600 calc(var(--u)*2.4)/1 var(--ui); font-style:normal; opacity:.75; white-space:nowrap; }
+.allgames .buildstamp{ position:absolute; right:calc(var(--u)*5); bottom:calc(var(--u)*.5); font:400 calc(var(--u)*1.5) var(--ui); opacity:.45; z-index:7; }

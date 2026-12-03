@@ -38,7 +38,7 @@ import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { reduced } from './chkit.js';
 import { calmerMotion } from './motion.js';
-import { homeRows, discoverRows, playItems, newForYou, createItems, mayCreate, startFocus, step, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, PLAY_BIG } from './home-model.js';
+import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, PLAY_BIG } from './home-model.js';
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color } from '../games/assets/palette.js';
@@ -53,11 +53,11 @@ const WORLD = { w: 1600, h: 752 };     /* the hero's art: as wide as the hero (f
 let sessionPick = null;
 /* The game last played on this PC (the "Play again" tile in Featured, 0058): set when a round is started from Home. */
 const LAST = 'orlis.lastGame';
-const remembered = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
+export const remembered = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 /* When each game was last played here ({ id: ms }), for the Play row's order (0097) and for what is new to the family; the game last played is kept apart too (LAST). */
 const PLAYED = 'orlis.played';
-const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
-const remember = (id, made = false) => {
+export const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
+export const remember = (id, made = false) => {
   try { if (!made) localStorage.setItem(LAST, id); const m = playedMap(); m[id] = Date.now(); localStorage.setItem(PLAYED, JSON.stringify(m)); } catch {}
 };
 
@@ -65,7 +65,9 @@ const remember = (id, made = false) => {
 const worlds = new Map();
 const jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.78); } catch { return null; } };
 /* (the pictures can be stood in for, in the tests: hooks.world) */
-export const hooks = { world: null, forget(){ sessionPick = null; } };   /* (forget: the pick made this session, for the tests) */
+/* Coming back from the All games page (0098): Home opens on its All games tile; a game started there is the pick Home returns to. */
+let backFromAll = false;
+export const hooks = { world: null, forget(){ sessionPick = null; backFromAll = false; }, backFromAll(){ backFromAll = true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
 export function worldOf(g){
   if (hooks.world) return hooks.world(g);
   if (g.made) return madeWorld(g.made.creation);
@@ -104,9 +106,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const lastId = remembered(), played = playedMap();
   const makers = !discovering && !waiting && !appMode.creator();
   const madeGames = makers ? creations.items.map(madeGame) : [];
-  const canMake = makers && !!nav.create && mayCreate({ waiting, kid: account.isKid, creatorApp: appMode.creator(), modeTabs: appMode.tabs() });
-  const playPool = canMake ? pool : pool.concat(madeGames);
-  const play = playItems({ pool: playPool, played, last: lastId });
+  /* may this player make a game (0098): anyone, kids too, unless the current profile's "Can make games" is off (default on) */
+  const canMake = makers && !!nav.create && mayCreate({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs(), canMake: !(account.current && account.current.canMake === false) });
+  const play = playItems({ pool, played, last: lastId });
   const fresh = waiting || discovering ? [] : newForYou({
     slots: week.featuredSlots(),
     have: (id) => pool.find(g => g.id === id) || null,
@@ -125,7 +127,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), create: canMake ? createItems({ made: madeGames }) : null, testing: waiting ? [] : (week.drafts || []) });
+  } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool, played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = discovering ? 1 : PLAY_BIG;
 
   /* ---------- the page ---------- */
@@ -206,6 +208,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (item.again) el.insertAdjacentHTML('beforeend', `<span class="getpill again">${icon('play')}Play again</span>`);
       if (item.kind === 'try') el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('play')}Try it</span>`);
       if (item.kind === 'get') el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('get')}${item.update ? 'Update' : 'Get'}</span><span class="gotbar"><i></i></span>`);
+    } else if (item.kind === 'all'){
+      el.classList.add('allg'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
     } else if (item.kind === 'discover'){
       el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = 'Discover';
     } else if (item.kind === 'slot'){
@@ -232,7 +236,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   });
   const items = tiles.flat();
   /* ---------- focus ---------- */
-  let pos = startFocus(rows, { session: sessionPick && sessionPick.id, sessionRow: sessionPick && sessionPick.row });
+  let pos = startFocus(rows, { session: sessionPick && sessionPick.id, sessionRow: sessionPick && sessionPick.row, all: backFromAll });
+  backFromAll = false;
   const mem = {};
   let going = null, getting = false, bg = 0, lastWorld = null;
   const current = () => tiles[pos.row][pos.col];
@@ -333,6 +338,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     focusAt({ row: t.row, col: t.col }, { quiet: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
+    if (it.kind === 'all') return nav.all && nav.all();
     if (it.kind === 'slot') return nav.create && nav.create();
     if (it.kind === 'test') return tryDraft(it.d);
     if (it.kind === 'try') return trySent(it.g.discover);

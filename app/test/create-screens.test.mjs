@@ -19,7 +19,7 @@ const { madeGame, isMade, resultsOf, summaryOf } = await import('../src/create/m
 const { headless } = await import('../src/create/preview.js');
 const { createHome } = await import('../src/ui/create-home.js');
 const { createMakePage } = await import('../src/ui/create-page.js');
-const { tabsFor, homeRows, createItems, TITLES } = await import('../src/ui/home-model.js');
+const { tabsFor, homeRows, madeItems, TITLES } = await import('../src/ui/home-model.js');
 const { account } = await import('../src/ui/account.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -373,14 +373,14 @@ test('the results of a made game have Change it, Play again and Home', async () 
 });
 
 /* ---------- Play: the Create row (0097; it was "Made by us", 0057) ---------- */
-test('Home\'s Create row (0097) holds the family\'s made games first, with the maker\'s face, then open slots; only for a grown-up; a child finds the made games at the end of Play', () => {
-  assert.equal(TITLES.create, 'Create');
+test('Home\'s Made by us row (0098; 0097\'s Create row, last) holds the family\'s made games first, with the maker\'s face, then open slots; kids too; no open slot once the slots are full', () => {
+  assert.equal(TITLES.made, 'Made by us');
   const g = madeGame(game('c1', 'Apple Catch'));
-  const rows = homeRows({ play: [{ kind: 'game', g: { id: 'x', name: 'X' } }], discover: true, create: createItems({ made: [g] }) });
-  assert.deepEqual(rows.map(r => r.id), ['play', 'fresh', 'create'], 'after Play and New for you');
-  assert.equal(rows[2].title, 'Create'); assert.equal(rows[2].items[0].g, g);
+  const rows = homeRows({ play: [{ kind: 'game', g: { id: 'x', name: 'X' } }], discover: true, made: madeItems({ made: [g] }) });
+  assert.deepEqual(rows.map(r => r.id), ['play', 'fresh', 'made'], 'after Play and New for you');
+  assert.equal(rows[2].title, 'Made by us'); assert.equal(rows[2].items[0].g, g);
   assert.deepEqual(rows[2].items.map(i => i.kind), ['game', 'slot', 'slot']);
-  assert.deepEqual(homeRows({ play: [{ kind: 'game', g: { id: 'x', name: 'X' } }], discover: true }).map(r => r.id), ['play', 'fresh'], 'no Create row for one who does not create');
+  assert.deepEqual(homeRows({ play: [{ kind: 'game', g: { id: 'x', name: 'X' } }], discover: true }).map(r => r.id), ['play', 'fresh'], 'no Made by us row with nothing in it');
   /* the page: the row, its tile with the face, and it plays */
   hooks.world = (x) => 'world:' + x.id;
   const page = (list, who = 'p1') => {
@@ -392,12 +392,12 @@ test('Home\'s Create row (0097) holds the family\'s made games first, with the m
   };
   let { s, p, calls } = page([game('c1', 'Apple Catch', 'p1'), game('c2', 'Bee Pop', 'p2', one('bee'))]);
   const labels = qa(s, '.hlab').map(l => txt(l));
-  assert.deepEqual(labels.slice(-1), ['Create']); assert.ok(labels.indexOf('Play') < labels.indexOf('Create'));
+  assert.deepEqual(labels.slice(-1), ['Made by us']); assert.ok(labels.indexOf('Play') < labels.indexOf('Made by us'));
   const tiles = qa(s, '.htile').filter(t => qa(t, '.mkby').length);
   assert.equal(tiles.length, 2, 'each tile carries its maker\'s face');
   assert.equal(tiles.map(t => t.getAttribute('aria-label')).join('|'), 'Play Apple Catch|Play Bee Pop');
   assert.equal(qa(s, '.htile.slot').length, 1, 'two made games and one open slot: three tiles');
-  assert.ok(!labels.includes('Made by us'));
+  assert.ok(!labels.includes('Create'));
   const at = p.items.findIndex(t => t.item.g && t.item.g.id === 'made:c2'); assert.ok(at >= 0);
   p.focusAt({ row: p.items[at].row, col: p.items[at].col });
   assert.equal(p.items.filter(t => t.item.made).length, 2);
@@ -406,12 +406,17 @@ test('Home\'s Create row (0097) holds the family\'s made games first, with the m
   ({ s, p } = page([]));
   assert.equal(qa(s, '.htile.slot').length, 3, 'none made: three open slots');
   p.leave();
-  /* a child: no Create row; the made games are still theirs to play, at the end of Play */
+  /* three made: the slots are full, no open slot (it would only lead to "slots full") */
+  signedOut();
+  ({ s, p } = page([game('c1', 'Apple Catch', 'p1'), game('c2', 'Bee Pop', 'p2', one('bee')), game('c3', 'Cat Hop', 'p1')]));
+  assert.equal(qa(s, '.htile.slot').length, 0, 'slots full: no open slot'); assert.equal(p.rows.at(-1).items.length, 3);
+  p.leave();
+  /* a child has the row too (0098: kids make games with the picture maker), and the made games are in it, not at the end of Play */
   signedOut();
   ({ s, p } = page([game('c1', 'Apple Catch', 'p1')], 'p2'));
-  assert.ok(!qa(s, '.hlab').some(l => txt(l) === 'Create') && qa(s, '.htile.slot').length === 0);
-  const playRow = p.rows[0].items.map(i => i.g.id);
-  assert.equal(playRow[playRow.length - 1], 'made:c1', 'at the end of Play');
+  assert.deepEqual(qa(s, '.hlab').map(l => txt(l)).slice(-1), ['Made by us']); assert.equal(qa(s, '.htile.slot').length, 2, 'one made, two open slots');
+  assert.ok(!p.rows[0].items.some(i => i.g && i.g.made), 'not at the end of Play any more');
+  assert.equal(p.rows.at(-1).items[0].g.id, 'made:c1');
   p.leave();
   signedOut(); hooks.world = null;
   void calls;
