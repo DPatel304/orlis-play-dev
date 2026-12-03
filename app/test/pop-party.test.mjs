@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, timeline,
-  ROUND, FINALE, OPENING, WARM, BOUQUET, HOVER, AWAY, APPROACH, COMFY, NEAR_X } from '../src/games/pop-party.js';
+  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X } from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
+import { layoutDocks } from '../src/games/hud.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';
 
 function onePlayer(hand = { x:-1, y:-1 }){
@@ -470,7 +471,7 @@ test('the opening never sends a bunch, even when the dice say so', () => {
   } finally { Math.random = real; }
 });
 
-/* ---------- the bouquet ---------- */
+/* ---------- no bouquet (0088) ---------- */
 
 function twoPlayers(){
   pose.mouse.active = false;
@@ -481,122 +482,29 @@ function twoPlayers(){
     p.hands.right = { x: i ? 0.75 : 0.35, y: 0.5, vx: 0, vy: 0, speed: 0 };
   }
 }
-const finish = (inst) => {
-  let n = 0;
-  while (!inst.outro(1 / 60, 1920, 1080)){ if (++n > 60 * 20) throw new Error('the ending never finished'); }
-  return n / 60;
-};
 
-test('the round ends with everyone gathering a bouquet and floating away together', () => {
+test('Pop Party has no bouquet outro: a bunch\'s size would give the winner away (0088); Finished! and its burst are its moment', () => {
   twoPlayers();
   const inst = popParty.create(2);
-  inst.events = [];
-  for (let i = 0; i < 12; i++) inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
-  for (let i = 0; i < 3; i++) inst._hit(parked(inst, 0.5, 0.5), 1, 1920, 1080);
-  const secs = finish(inst);
-  assert.ok(secs > BOUQUET.liftAt && secs < 12, `the ending took ${secs.toFixed(1)}s`);
-  const [a, b] = inst.out.groups;
-  assert.equal(a.items.length, 12, "player one's bouquet is what they popped");
-  assert.equal(b.items.length, BOUQUET.least, 'a light round still gets a handful, so everyone flies');
-  assert.ok(a.lift > 1 && b.lift > 1, 'both should have floated off the top');
-  assert.equal(a.lift, b.lift, 'and together - nobody wins');
+  assert.equal(typeof inst.outro, 'undefined', 'the shell goes straight from the hold to the results stage');
+  assert.equal(typeof inst.finish, 'function'); assert.equal(typeof inst.holdStep, 'function');
+    /* the balloons popped are not kept for a bunch */
+  for (let i = 0; i < 5; i++) inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
+  assert.equal(inst.popped, undefined);
+  assert.equal(inst.out, undefined);
 });
 
-test('at lift-off the whole child rises with the bunch, not only the hand (1 to 4 players)', () => {
-  for (const n of [1, 2, 3, 4]){
-    pose.mouse.active = false;
-    for (let i = 0; i < n; i++){ const p = pose.players[i]; p.present = true; p.lm = null;
-      p.hands.left = { x: 0.2 + i * 0.2, y: 0.6, vx: 0, vy: 0, speed: 0 }; p.hands.right = { x: 0.3 + i * 0.2, y: 0.5, vx: 0, vy: 0, speed: 0 }; }
-    const inst = popParty.create(n);
-    inst.events = [];
-    for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) inst._hit(parked(inst, 0.5, 0.5), i, 1920, 1080);
-    /* Draws the ending and returns where each child's feet were put: the ground shadow each body starts with (centred on its base), in player order. */
-    const feet = () => {
-      const ys = [];
-      const c = new Proxy({}, { get(t, k){
-        if (k in t) return t[k];
-        if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop(){} });
-        if (k === 'measureText') return () => ({ width: 0 });
-        if (k === 'ellipse') return (x, y, rx, ry) => { if (Math.abs(ry / rx - 0.04 / 0.3) < 1e-6 && rx > 20) ys.push(y); };
-        return () => {};
-      }, set(t, k, v){ t[k] = v; return true; } });
-      inst._drawBouquets(c, 1920, 1080);
-      return ys.slice(0, n);
-    };
-    let before = null, mid = null, n2 = 0;
-    while (!inst.outro(1 / 60, 1920, 1080)){
-      n2++;
-      if (n2 === Math.round(60 * BOUQUET.liftAt)) before = feet();
-      if (n2 === Math.round(60 * (BOUQUET.liftAt + 1.5))) mid = feet();
-      if (n2 > 60 * 20) throw new Error('the ending never finished');
-    }
-    const groups = inst.out.groups;
-    assert.equal(groups.length, n);
-    for (const g of groups){
-      assert.ok(g.lift > 1, 'it floated off the top');
-      assert.ok(g.bodyBase < 0, `player ${g.who + 1}: the feet are at ${g.bodyBase.toFixed(2)}, still on screen or the ground`);
-      assert.ok(g.ay - g.lift < 0, 'and the hand with them');
-    }
-    assert.equal(before.length, n, 'a body was drawn for every player');
-    before.forEach((y, i) => assert.ok(mid[i] < y - 100, `player ${i + 1} of ${n}: the body should have risen with the bunch (${y} to ${mid[i]})`));
-    feet().forEach((y, i) => assert.ok(y < 0, `player ${i + 1} of ${n}: the body is left at y=${y}`));
-  }
-});
-
-test('in a game for two with one child there, only they get a bouquet', () => {
-  onePlayer();
+test('Pop Party shows no per-player numbers with company, and keeps a lone child\'s (0088)', () => {
+  twoPlayers();
   const inst = popParty.create(2);
-  inst.events = [];
-  for (let i = 0; i < 6; i++) inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
-  finish(inst);
-  assert.equal(inst.out.groups.length, 1);
-  assert.equal(inst.out.groups[0].who, 0);
-});
-
-test('bouquet balloons keep the colours that were popped', () => {
-  twoPlayers();
-  const inst = popParty.create(1);
-  inst.events = [];
-  const hues = [0, 48, 135, 215, 270, 325];
-  for (const hue of hues){ const b = parked(inst, 0.5, 0.5); b.hue = hue; inst._hit(b, 0, 1920, 1080); }
-  inst.outro(1 / 60, 1920, 1080);
-  assert.deepEqual(inst.out.groups[0].items.map(b => b.hue), hues);
-});
-
-test('a huge round makes a big bouquet that still fits on screen', () => {
-  twoPlayers();
-  const inst = popParty.create(1);
-  inst.events = [];
-  for (let i = 0; i < 300; i++) inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
-  for (let i = 0; i < 60 * 3.5; i++) inst.outro(1 / 60, 1920, 1080);   /* gathered, not yet lifting */
-  const g = inst.out.groups[0];
-  assert.equal(g.items.length, BOUQUET.most);
-  const top = Math.min(...g.items.map(b => b.y - b.r));
-  assert.ok(top > -0.08, `the top of the bunch is at ${top.toFixed(2)}, off the screen`);
-});
-
-test('bouquet balloons are never mistaken for teeny ones', () => {
-  twoPlayers();
-  const inst = popParty.create(1);
-  inst.events = [];
-  for (let i = 0; i < 300; i++) inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
-  inst.outro(1 / 60, 1920, 1080);
-  /* The teeny halo is a ring at least twice a balloon's radius; nothing that
-     big should be drawn around a bouquet balloon, however small they get. */
-  const rings = [];
-  const c = new Proxy({}, {
-    get(t, k){
-      if (k in t) return t[k];
-      if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop(){} });
-      if (k === 'arc') return (x, y, r) => rings.push(r);
-      return () => {};
-    },
-    set(t, k, v){ t[k] = v; return true; }
-  });
-  const g = inst.out.groups[0];
-  for (const b of g.items) inst._balloon(c, b, 1920, 1080);
-  const biggest = Math.max(...rings) / 1080;
-  assert.ok(biggest < g.items[0].r * 2, `a ring ${(biggest / g.items[0].r).toFixed(1)}x the balloon was drawn`);
+  for (let i = 0; i < 5; i++) inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
+  const spec = inst.hud();
+  assert.ok(spec.score[0] > 0, 'the game still counts');
+  const both = layoutDocks(1920, 1080, spec, { players: [0, 1] }).filter(p => p.kind === 'score');
+  assert.equal(both.length, 2, 'the face pills stay');
+  assert.ok(both.every(p => p.style === 'faces'), 'faces only');
+  const alone = layoutDocks(1920, 1080, spec, { players: [0] }).filter(p => p.kind === 'score');
+  assert.equal(alone[0].style, 'face');
 });
 
 test('the giant carries no number', () => {

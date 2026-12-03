@@ -390,6 +390,8 @@ class StackItHigh {
     return [a, b].filter(Boolean).join(' ') || null;
   }
   value(){ return this.stacked; }
+  /* one team number: the results stage (0088) gives everyone one shared stand and "We did it!" */
+  teamTotal(){ return this.stacked; }
 }
 
 /* a shuffled copy (the same kinds of block come round, in a new order each time) */

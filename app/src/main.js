@@ -27,8 +27,9 @@ import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
 import { createPage } from './ui/create.js';
 import { boot as bootShow } from './ui/boot.js';
-import { calibration, results, pauseOverlay, stillOverlay,
+import { calibration, results, resultsStage, pauseOverlay, stillOverlay,
          clearUI, drawSkeletons } from './ui/screens.js';
+import { planFrom } from './games/results-stage.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer } from './audio/songs.js';
 import { voice } from './audio/voice.js';
@@ -100,6 +101,8 @@ function go(next, build){
   /* (a page with something to tidy away first - the Store's previews) */
   if (scene && scene.leave) scene.leave();
   const was = mode;
+  /* (the game is drawn with its players again, unless this is the results stage's own page: 0088) */
+  showPlayers();
   /* the old page stays a moment, fading out under the new one fading in */
   const ui = document.getElementById('ui');
   const ghosts = ui && !NOFX && FADEY.has(was) && FADEY.has(next) && !(TABBY.has(was) && TABBY.has(next)) ? [...ui.children] : [];
@@ -130,6 +133,11 @@ function go(next, build){
     setTimeout(() => { ghosts.forEach(g => g.remove()); ui.classList.remove('paging'); }, 380);
   }
 }
+
+/* The results stage (0088) hides the game's own players behind the blurred backdrop (the children stand on the stands): a shared flag the shared hand orbs and
+   bodies honour, and the game's own hook for a figure it draws itself (Rocket Race's rockets). Anything that leaves the stage puts them back. */
+function hidePlayers(){ fxState.hidePlayers = true; try { inst && inst.resultsView && inst.resultsView(true); } catch {} }
+function showPlayers(){ if (!fxState.hidePlayers) return; fxState.hidePlayers = false; try { inst && inst.resultsView && inst.resultsView(false); } catch {} }
 
 /* The menus are quiet: music belongs to playing, so it starts when a game is
    picked and fades away on the way back out. */
@@ -410,9 +418,10 @@ function showResults(){
   let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
   /* the owner also sees how smoothly it ran, to compare games and machines without any tools */
+  let ownerLine = '';
   if (account.role === 'owner' && !game.passive){
     const smooth = joinLine(smoothness(frameMs, inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : ''), inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '');
-    if (smooth) summary = { line: joinLine(summary && summary.line, smooth), best: summary && summary.best };
+    if (smooth){ ownerLine = smooth; summary = { line: joinLine(summary && summary.line, smooth), best: summary && summary.best }; }
   }
   /* told to the family's server, for this week's challenges (not a game
      being tried out - from Create, or waiting for the owner's OK) */
@@ -422,16 +431,33 @@ function showResults(){
   /* each child's face, name and count (in seat order; the counts only when the game's tally lines up with who played) */
   const seats = [...joined].filter(i => i < players).sort((x, y) => x - y);
   let rows = []; try { rows = inst.tally(); } catch {}
-  const kids = seats.map((i, k) => ({ i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: rows.length === seats.length && !rows[k].quiet ? Number(rows[k].value) || 0 : null,
+  const kids = seats.map((i, k) => ({ i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: rows.length === seats.length && !rows[k].quiet && !rows[k].health ? Number(rows[k].value) || 0 : null,
     health: rows.length === seats.length && rows[k].health ? rows[k].health : null }));
-  go('results', () => results(game, () => toGame(game), game.back || toMenu, game.back ? 'Back to Create' : 'Home', summary, { total, kids: game.passive ? [] : kids,
-    /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
-    change: game.made ? () => toCreate({ edit: game.made.id }) : null }));
-  /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
-  if (fadeResults && !NOFX){
+  const back = game.back || toMenu, backLabel = game.back ? 'Back to Create' : 'Home';
+  /* the results stage (0088) for every game that tallies: who stands, and which ending (winner, tie, team, a child alone), is planFrom's; a story, or a round
+     nobody played, keeps the plain card */
+  let winner = null; try { winner = inst.winner ? inst.winner() : null; } catch {}
+  const plan = planFrom({ kids: kids.map(k => ({ seat: k.i, name: k.name, look: k.look, color: k.color, value: k.value })), total, passive: !!game.passive,
+    team: typeof inst.teamTotal === 'function', winner });
+  if (plan){
     fadeResults = false;
-    const ui = document.getElementById('ui');
-    try { if (ui && ui.animate) ui.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RESULTS_FADE * 1000, easing: 'ease-out' }); } catch {}
+    const ownSay = { line: own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
+    go('results', () => {
+      hidePlayers();
+      return resultsStage(game, plan, { onAgain: () => toGame(game), onMenu: back, back: backLabel, change: game.made ? () => toCreate({ edit: game.made.id }) : null,
+        summary: ownSay, ownerLine, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
+        backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
+    });
+  } else {
+    go('results', () => results(game, () => toGame(game), back, backLabel, summary, { total, kids: game.passive ? [] : kids,
+      /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
+      change: game.made ? () => toCreate({ edit: game.made.id }) : null }));
+    /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
+    if (fadeResults && !NOFX){
+      fadeResults = false;
+      const ui = document.getElementById('ui');
+      try { if (ui && ui.animate) ui.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RESULTS_FADE * 1000, easing: 'ease-out' }); } catch {}
+    }
   }
   /* (a challenge this round moved shows on the results screen once the server has answered - if that is still the page up) */
   if (toldWeek) deliverRoundNews(toldWeek, () => (mode === 'results' ? scene : null));
@@ -471,7 +497,12 @@ function openPause(){
    the scores or the camera check, home. */
 remote.install(() => {
   if (mode === 'play' && !lost){ if (paused){ paused.remove(); paused = null; cursor.reset(); } else openPause(); }
+  else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
   else if (mode === 'results' || mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
+});
+/* OK skips the results stage too, while Play again and Home are not there yet (once they are, the remote presses the one it is on) */
+addEventListener('keydown', (e) => {
+  if (mode === 'results' && scene && scene.skip && ['Enter', 'NumpadEnter', ' ', 'Select', 'Accept'].includes(e.key) && !typing(e)) scene.skip();
 });
 
 /* Nobody stops the game by stepping out of view (owner, 2026-12-01): the round keeps playing, and the face of anyone the camera can't
@@ -632,7 +663,7 @@ function tick(now){
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
-  if ((mode === 'play' || mode === 'outro' || mode === 'results') && inst) inst.draw(c, W, H);
+  if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
   if (mode === 'play' && inst && !paused) drawMoveCard(c, W, H, dt);      /* (not under the pause card) */
 
   /* A scene can navigate during its own tick - the title's wave ends by
@@ -649,7 +680,9 @@ function tick(now){
   remote.sync();
   drawHUD();
   oc.clearRect(0, 0, W, H);
-  if ((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) cursor.draw(oc, W, H);
+  /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */
+  const stageWaits = mode === 'results' && scene && scene.stage && !scene.run.buttonsOn;
+  if (((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits) cursor.draw(oc, W, H);
   drawPerf(dt);
   drawTrackInfo();
   drawTwoCamCalib();

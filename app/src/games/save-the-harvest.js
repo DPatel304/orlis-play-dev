@@ -303,5 +303,7 @@ class SaveTheHarvest {
   /* a team game: nobody wins against anybody */
   winner(){ return this.players >= 2 ? 0 : null; }
   value(){ return this.picked.apple + this.picked.pear + this.picked.berry; }
+  /* one team number: the results stage (0088) gives everyone one shared stand and "We did it!" */
+  teamTotal(){ return this.value(); }
   summary(){ return this.win ? 'You saved the whole harvest together!' : this.phase === 'end' && this.value() > 0 ? `You saved ${this.value()} fruit!` : null; }
 }

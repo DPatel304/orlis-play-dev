@@ -123,9 +123,8 @@ test('Pop Party: at Finished! every balloon still in the sky pops, over a third 
   /* and a hand on a balloon in the hold does nothing: holdStep never reads the hands */
   for (let i = 0; i < 60 * 3; i++) inst.holdStep(1 / 60, W, H);
   assert.deepEqual(inst.score, score);
-  /* then the bouquet outro runs as before, and finishes */
-  let n = 0; while (!inst.outro(1 / 60, W, H)){ if (++n > 60 * 20) throw new Error('the outro never finished'); }
-  assert.ok(inst.out.groups.length >= 1);
+  /* and there is no bouquet outro any more (0088): the hold is followed by the results stage */
+  assert.equal(typeof inst.outro, 'undefined');
 });
 
 test('a game with no finish hook is simply held: the shell calls them only if they are there', () => {

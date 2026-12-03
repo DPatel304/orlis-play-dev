@@ -23,7 +23,10 @@ export const scores = {
    shared layer rather than being reinvented per game. */
 /* While the pause card is up the game's own state stays as it is, but its bursts, sparks and "+1" pop-ups (frozen mid-air) are not
    drawn: main.js sets hidden each frame, and every effects layer (Juice here, Bursts and the sparks in ui/) checks it. */
-export const fxState = { hidden: false };
+export const fxState = { hidden: false, hidePlayers: false };
+/* hidePlayers (0088): the results stage is up and the live game is only its blurred backdrop - the children stand on the stands, so the game draws no player
+   (no hand orbs or bodies from ui/avatars.js, which honours this; a game that draws a figure of its own, like Rocket Race's rockets, honours it too, or says so
+   with the optional hook `resultsView(on)` the shell calls). */
 
 export class Juice {
   constructor(){ this.bits = []; this.pops = []; this.shake = 0; }

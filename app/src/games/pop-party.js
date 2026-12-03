@@ -9,9 +9,6 @@ import * as J from '../ui/juice.js';
 import { Scene } from './pop-party-scene.js';
 import { reaches } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
-import { crew } from '../ui/crew.js';
-import { body } from '../ui/avatar-art.js';
-import { rowX, FIG } from '../ui/results-row.js';
 import { BURST_SECS } from './round-end.js';
 import { ANIMALS, animalParts, animalCol, touches, drawAnimal } from './pop-party-animals.js';
 
@@ -128,10 +125,6 @@ const PARADE_SPEED = 0.16, PARADE_GAP = 0.075;
 export const ANIMAL_WORTH = 15;
 const ANIMAL_SOUNDS = { dog: 'bark', giraffe: 'squeak', elephant: 'toot' };
 const STR_N = 7;
-/* The bouquet: everyone gets at least `least` balloons and at most `most`;
-   they gather over `gather` seconds, and everyone lifts off at `liftAt`.
-   `reach` is how far above the hand the bunch floats. */
-export const BOUQUET = { least: 5, most: 40, gather: 2.5, liftAt: 4.1, reach: 0.1 };
 
 function pick(table){
   let r = Math.random() * table.reduce((s, e) => s + e.w, 0);
@@ -168,9 +161,7 @@ class PopParty {
     this.bt = { on: false, n: 0, pulse: 0, accent: 0 };
     this.waiting = []; this.lastBeat = beatAt(0, SONG).beat; this.jfx = null; this.endDone = false;
     this.avatars = new Avatars();
-    /* Every balloon each player pops, by colour: the bouquet they take home. */
-    this.popped = Array.from({ length: MAX_PLAYERS }, () => []);
-    this.out = null; this.fin = null;
+    this.fin = null;
   }
 
   step(dt, W, H){
@@ -498,7 +489,6 @@ class PopParty {
     const px = b.x * W, py = b.y * H, r = b.r * H;
     const col = b.kind === 'rainbow' ? null : bitCol(b.hue);
 
-    this.popped[who].push(b.kind === 'rainbow' ? -1 : b.hue);
     this.combo[who] = this.comboT[who] > 0 ? this.combo[who] + 1 : 1;
     this.comboT[who] = 1.3;
     const c = this.combo[who];
@@ -564,7 +554,8 @@ class PopParty {
   /* ---------- the finish (0087) ----------
      The clock hit 0: the shell calls finish() once, the song has stopped and "Finished!" is up. Every balloon still in the sky pops at once - the
      usual pop (ring, shards, confetti, a pop sound) but no score - staggered over BURST_SECS so it reads as a burst, not one frame. The shell then
-     calls holdStep() each frame for the hold (nobody can pop or score now) until the bouquet outro takes over. */
+     calls holdStep() each frame for the hold (nobody can pop or score now), and then each frame of the results stage behind the blur (0088: the meadow keeps moving).
+     There is no bouquet outro any more (0088): a bunch's size would give the winner away; "Finished!" and its burst of balloons are Pop Party's moment. */
   finish(W, H){
     if (this.fin) return;
     const all = [...this.balloons, ...this.waiting].filter(b => !b.dead);
@@ -599,114 +590,6 @@ class PopParty {
     this.scene.pop(b.x, b.kind === 'rainbow' ? (Math.random() * 360) | 0 : b.hue);
     if (b.str && b.str.length) this.fx.push({ k:'string', pts:b.str.map(p => ({ ...p })), age:0, life:0.9 });
     if (k % 3 === 0 || b.giant) this._confetti(px, py, H);
-  }
-
-  /* ---------- the bouquet ----------
-     When the round ends, every balloon each player popped floats back and
-     gathers into a bouquet in their hand, then everyone lifts off together
-     and floats away. Nobody wins: a bigger bunch is just a bigger bunch, and
-     everyone gets at least a handful so everyone flies. The shell runs this
-     until it returns true, then shows the scores. */
-  outro(dt, W, H){
-    if (!this.out){ this._startOutro(W, H); this.bt.on = false; this.bt.pulse = this.bt.accent = 0; }   /* (the song has stopped: the beat with it) */
-    const o = this.out;
-    o.t += dt; this.t += dt;
-    this.scene.step(dt, { t: this.t, p: 1, storm: false, wind: this.wind, joy: 1,
-                          look: this._look(), rainbow: true });
-    this.j.step(dt); this._stepFx(dt, H); this._stepAnimal(dt, W, H);
-    if (this.jfx) this.jfx.step(dt);
-    this.avatars.step(dt, this.players);
-
-    /* Whatever was still in the sky drifts off out of the way. */
-    for (const b of this.balloons){ b.by -= 0.5 * dt; b.y = b.by; this._string(b, W, H); }
-    this.balloons = this.balloons.filter(b => b.y > -0.6);
-
-    const lift = o.t < BOUQUET.liftAt ? 0 : Math.pow(o.t - BOUQUET.liftAt, 1.6) * 0.18;
-    if (lift && !o.lifted){ o.lifted = true; sfx.liftoff(); }
-    for (const g of o.groups){
-      const a = this._anchor(g.who, W, H);
-      g.ax += (a.x - g.ax) * Math.min(1, dt * 5); g.ay += (a.y - g.ay) * Math.min(1, dt * 5);
-      g.lift = lift;
-      g.bodyBase = FIG.base - lift;   /* the child's feet: the whole child rises with the bunch */
-      g.items.forEach((b, k) => {
-        if (o.t >= b.arrive && !b.arrived){ b.arrived = true; sfx.gather(k); }
-        const u = Math.max(0, Math.min(1, (o.t - b.arrive) / 0.9)), e = 1 - Math.pow(1 - u, 3);
-        const tx = g.ax + b.sx + Math.sin(o.t * 1.3 + g.who) * 0.01 * (lift ? 2 : 1);
-        const ty = g.ay - BOUQUET.reach - g.R + b.sy - lift;
-        b.x = b.fx + (tx - b.fx) * e; b.y = b.fy + (ty - b.fy) * e;
-        b.tilt = Math.sin(o.t * 1.6 + k) * 0.08;
-      });
-    }
-    return o.t > BOUQUET.liftAt + 4.5;
-  }
-
-  _startOutro(W, H){
-    this.out = { t: 0, lifted: false, groups: [] };
-    /* A bunch for everyone who played - not for a place nobody stood in.
-       With three or four, each bunch is a little smaller so they all fit. */
-    const who = [];
-    for (let i = 0; i < this.players; i++) if (pose.players[i].present || this.popped[i].length) who.push(i);
-    const most = who.length > 2 ? Math.round(BOUQUET.most * 0.6) : BOUQUET.most;
-    for (const i of who){
-      let hues = this.popped[i].map(h => h < 0 ? (Math.random() * 360) | 0 : h);
-      while (hues.length < BOUQUET.least) hues.push(HUES[(Math.random() * HUES.length) | 0]);
-      if (hues.length > most){
-        const step = hues.length / most;
-        hues = Array.from({ length: most }, (_, k) => hues[Math.floor(k * step)]);
-      }
-      /* Smaller balloons for a bigger bunch, so it still fits on screen;
-         laid out on a sunflower spiral, which packs a round bunch evenly. */
-      const n = hues.length, r = 0.036 * Math.min(1, Math.sqrt(20 / n)) * (who.length > 2 ? 0.8 : 1), R = r * 1.2 * Math.sqrt(n);
-      const a = this._anchor(i, W, H);
-      const items = hues.map((hue, k) => {
-        const rr = Math.sqrt((k + 0.5) / n) * R, ang = k * 2.39996;
-        const b = this._make(0.1 + Math.random() * 0.8);
-        Object.assign(b, { hue, kind: 'normal', r, giant: false, wob: 0, bouquet: true,
-          sx: Math.cos(ang) * rr * (9 / 16), sy: Math.sin(ang) * rr * 0.9,
-          fx: 0.08 + Math.random() * 0.84, fy: 1.1 + Math.random() * 0.1,
-          arrive: 0.4 + (k / n) * BOUQUET.gather, arrived: false });
-        b.x = b.fx; b.y = b.fy;
-        return b;
-      });
-      this.out.groups.push({ who: i, items, R, ax: a.x, ay: a.y, lift: 0 });
-    }
-  }
-
-  /* Where a player holds their bouquet: they stand in a row across the meadow, in seat order, each in their own place (the same places
-     their chips have under them on the results card, ui/results-row.js), so with four nobody stands on anybody and nobody is behind the
-     card; the knot is at their hand. */
-  _anchor(i, W = 1920, H = 1080){
-    const here = pose.players.slice(0, this.players).map((q, j) => j).filter(j => pose.players[j].present || this.popped[j].length);
-    const n = Math.max(1, here.length), k = Math.max(0, here.indexOf(i));
-    return { x: rowX(k, Math.min(4, n), W, H), y: FIG.base - FIG.h * 0.45 };
-  }
-
-  _drawBouquets(c, W, H){
-    /* Each child stands in the meadow as their avatar, holding the strings
-       - so the bunch isn't floating on its own. */
-    /* The strings and balloons first, then the child over them, then the knot in their hand on top - so the strings run up behind
-       the child to the knot instead of across their face. The whole child is lifted with the bunch, swaying a little. */
-    const swayOf = (g) => g.lift ? Math.sin(this.out.t * 1.7 + g.who * 1.3) * 0.006 * Math.min(1, g.lift * 6) : 0;
-    for (const g of this.out.groups){
-      const ax = (g.ax + swayOf(g)) * W, ay = (g.ay - g.lift) * H;
-      c.strokeStyle = alpha('shade.shadow', 0.5); c.lineWidth = Math.max(1, H * 0.0016);
-      c.beginPath();
-      for (const b of g.items){
-        if (b.y > 1.05) continue;
-        c.moveTo(b.x * W, (b.y + b.r * 1.1) * H); c.lineTo(ax, ay);
-      }
-      c.stroke();
-      for (const b of g.items) this._balloon(c, b, W, H);
-    }
-    for (const g of this.out.groups){
-      const h = H * FIG.h, x = (g.ax + swayOf(g)) * W, base = (g.bodyBase ?? FIG.base) * H;
-      c.save(); c.globalAlpha = 1; c.fillStyle = color('shade.ink');
-      try { body(c, x, base, h, crew.lookOf(g.who), this.out.t + g.who, 'stand'); } catch (e){ /* never break the ending over a drawing */ }
-      c.restore();
-      /* The knot the strings are gathered into, in the player's colour, in their hand. */
-      c.fillStyle = PLAYER_COLORS[g.who];
-      c.beginPath(); c.arc((g.ax + swayOf(g)) * W, (g.ay - g.lift) * H, Math.max(5, H * 0.012), 0, 6.2832); c.fill();
-    }
   }
 
   _paradeOn(){ return this.balloons.some(b => b.parade); }
@@ -779,7 +662,6 @@ class PopParty {
     an.popT = 0;
     this.avatars.hit(an.x, an.y, who);
     this.score[who] += ANIMAL_WORTH;
-    this.popped[who].push(an.hue);
     this.scene.pop(an.x, an.hue);
     sfx[ANIMAL_SOUNDS[an.kind]](); this.j.kick(10);
     this.j.pop(an.x * W, an.y * H - H * 0.12, '+' + ANIMAL_WORTH, PLAYER_COLORS[who]);
@@ -821,10 +703,8 @@ class PopParty {
     if (shook) c.restore();
     if (this.jfx) this.jfx.draw(c);
     this._drawSlow(c, W, H);
-    /* At the end the hands are holding bouquets; otherwise they go on top
-       of everything, so a child never loses them. */
-    if (this.out) this._drawBouquets(c, W, H);
-    else this.avatars.drawMitts(c, W, H, this.players);
+    /* The hands go on top of everything, so a child never loses them (and are gone behind the results stage, 0088: the children are on the stands). */
+    this.avatars.drawMitts(c, W, H, this.players);
   }
 
   /* a soft shadow on the grass under a balloon: smaller and fainter the higher it floats, leaning away from the sun
@@ -879,7 +759,7 @@ class PopParty {
     c.beginPath(); c.arc(-r * 0.2, -r * 0.7, r * 0.05, 0, 6.2832); c.fill();
     c.restore();
 
-    if (b.r < SIZES[1].r[0] && !b.bouquet){
+    if (b.r < SIZES[1].r[0]){
       const pulse = 0.5 + 0.5 * Math.sin(this.t * 6 + b.ph);
       c.strokeStyle = alpha('earth.snow', 0.45 + pulse * 0.4);
       c.lineWidth = Math.max(2, H * 0.003);
@@ -942,7 +822,7 @@ class PopParty {
   hud(){
     /* the score pills (face and number), and in the first seconds what to do (the shell eases the words away a few seconds after the start) */
     return { score: this.score, showLives: false, scoreStyle: 'face',
-      words: this.out ? null : { icon: 'balloon', text: 'Pop the balloons!', t: this.t } };
+      words: { icon: 'balloon', text: 'Pop the balloons!', t: this.t } };
   }
   /* No pausing by gesture: reaching up with both hands is how you pop the
      high ones. The remote's Back still pauses it; stepping out of view
@@ -977,7 +857,7 @@ class PopParty {
      0:38  "hook again": a rainbow balloon (changes colour, sparkles, worth 5)
      0:52  "sides", ZONE 3 (dusk), TWIST: the rainbow parade marches across
      1:04  "build": a second balloon animal
-     1:18  "final hook", FINALE, TWIST: the balloon storm, with confetti (the sky fills); afterwards the bouquet: everyone's balloons gather and lift off
+     1:18  "final hook", FINALE, TWIST: the balloon storm, with confetti (the sky fills); afterwards "Finished!" and the results stage (0088)
      1:28  a second rainbow balloon in the storm
    Surprises are 12-14 s apart (the first at 0:14, the last 2 s before the end); twists come every 26 s, with the sky turning from morning to dusk as each zone begins. */
 export const SCHEDULE = [
@@ -1014,7 +894,7 @@ export function planEvents(){
    Which kind is which: popping a balloon IS the main move (reach), so the sky's own balloons are not listed; each beat is an ASK of
    that move (kind 'action': a balloon comes up for you to reach, with its cue 2 s ahead). A balloon needs no new move, so none is
    'busy' - 'busy' is for things that keep players occupied without asking for a move, and nothing here is that. Every scheduled surprise
-   (animal, giant, rainbow, parade, storm) is a 'surprise'. The celebration is the finale zone running to the end (then the bouquet). */
+   (animal, giant, rainbow, parade, storm) is a 'surprise'. The celebration is the finale zone running to the end (then "Finished!" and the results stage). */
 export function timeline(){
   const moments = [], cues = [];
   for (const t of BEATS){ moments.push({ t, move: 'reach', kind: 'action' }); cues.push({ t: t - BEAT.lead, move: 'reach' }); }

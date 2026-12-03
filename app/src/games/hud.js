@@ -13,6 +13,7 @@
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
      badge   (14,9,5,1)   one badge, as wide as its contents                    hud().badge   { icon, value, bump }
    Also: hud().score (per player; the shell draws the pills), scoreStyle ('face' | 'big' | 'faces'), hideScore, hideClock, words { icon, text, t, until }.
+   With two or more players the pills are always faces only, whatever scoreStyle says (0088): the numbers come at the end, on the results stage. A child playing alone keeps theirs.
    scoreText (optional, per player): the words to print on a pill instead of the number (Rocket Race: miles with commas, 238,900); score stays the number, and a pill with
    text does not bounce when it changes (an odometer that counts all the time would bounce all the time). A pill that is too wide for its place sets its number smaller.
    Six piece types only: score pill, chip, bar, meter, badge, portrait-with-notice. Icons are painted library icons (assets/icons.js) named by id.
@@ -328,11 +329,15 @@ function at(W, H, dock, dc = 0, dr = 0, cs = null, rs = null){
   return { x: b.x + p, y: b.y + p, w: b.w - 2 * p, h: b.h - 2 * p };
 }
 
+/* Are per-player score numbers drawn in play? Only for a child playing alone: with company the pills are faces only (decision 0088). */
+export const numbersShown = (players) => players <= 1;
+
 /* Everything the game asked for, laid out: a list of pieces { key, kind, rect, ... }, in the order they are drawn. A piece a game does not ask for is
    not here (its cells are the game's world), and what goes beyond a dock's cap is dropped. Pure: no canvas. env: { players: [ids], now } */
 export function layoutDocks(W, H, spec, env = {}){
   const out = [], s = spec || {}, ids = (env.players || []).slice(0, CAPS.scores);
-  const style = s.scoreStyle || 'face', showScores = !s.hideScore || style === 'faces';
+  /* No per-player numbers while two or more children play (0088: nobody finds out who is winning until the results); a child playing alone still sees theirs. The faces stay. */
+  const asked = s.scoreStyle || 'face', style = numbersShown(ids.length) ? asked : 'faces', showScores = !s.hideScore || asked === 'faces';
   if (!s.hideClock) out.push({ key: 'clock', kind: 'clock', anchor: true });
   let scoreRows = 0;
   if (showScores && ids.length){
