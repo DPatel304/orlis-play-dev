@@ -9,7 +9,7 @@ import { pose } from '../src/tracking/pose.js';
 
 const logCanvas = (log = []) => new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 60 }) : (...a) => { log.push([k, a]); }, set: (_, k, v) => { log.push(['set:' + k, v]); return true; } });
 
-test('the clock is plain above 10 s, and in the last ten it grows (about 1.4 x), turns red and pops each second', () => {
+test('the clock is plain above 10 s, and in the last ten it grows (CLOCK_GROW), turns red and pops each second', () => {
   for (const left of [90, 30.5, 12, 10.5]){ const s = clockStyle(left); assert.deepEqual([s.last, s.scale, s.red], [false, 1, false], `${left} s left`); }
   const eased = clockStyle(10 - 0.5);                       /* half a second in: grown all the way, nearly */
   assert.ok(eased.last && eased.red && eased.scale >= CLOCK_GROW, 'grown and red at 9.5 s');

@@ -492,8 +492,8 @@ export const sfx = {
      over the song, which it never ducks. */
   lastTick(n = 10){
     const high = n <= 3;
-    blip({ freq: high ? 1320 : 880, dur: 0.07, type: 'triangle', gain: high ? 0.26 : 0.17 });
-    blip({ freq: high ? 1980 : 1320, dur: 0.04, type: 'sine', gain: high ? 0.1 : 0.06 });
+    blip({ freq: high ? 1320 : 880, dur: 0.07, type: 'triangle', gain: high ? 0.52 : 0.34 });   /* (owner, 2026-12-03: twice as loud) */
+    blip({ freq: high ? 1980 : 1320, dur: 0.04, type: 'sine', gain: high ? 0.2 : 0.12 });
   },
   /* "Finished!" (0087): a short cheerful horn fanfare (three bright notes and a held one) with a bell on top. */
   finished(){
@@ -502,12 +502,12 @@ export const sfx = {
       const t = t0 + d, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
       o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
       f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2600, t + 0.06);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
-      g.gain.setValueAtTime(0.2, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.03);   /* (twice as loud, owner 2026-12-03) */
+      g.gain.setValueAtTime(0.4, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
       o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.15);
     });
-    [79, 84, 88].forEach((m, i) => bell(m, t0 + 0.42 + i * 0.07, 0.07, 0.5, master));
-    hiss({ dur: 0.35, gain: 0.08, hp: 4000, delay: 0.42 });
+    [79, 84, 88].forEach((m, i) => bell(m, t0 + 0.42 + i * 0.07, 0.14, 0.5, master));
+    hiss({ dur: 0.35, gain: 0.16, hp: 4000, delay: 0.42 });
   },
   /* The giraffe: the squeak of a twisted balloon, twice. */
   squeak(){

@@ -10,7 +10,7 @@ import { color as pal, alpha as palAlpha } from './assets/palette.js';
 
 export const LAST_SECS = 10;            /* the last ten seconds: the clock changes and ticks */
 export const HIGH_TICKS = 3;            /* the last three ticks (3, 2, 1) are higher and louder */
-export const CLOCK_GROW = 1.4;          /* how much bigger the clock is in the last ten seconds */
+export const CLOCK_GROW = 2.8;          /* how much bigger the clock is in the last ten seconds (owner, 2026-12-03: double the first 1.4) */
 export const CLOCK_GROW_SECS = 0.3;     /* ...eased in over this long */
 export const CLOCK_POP = 0.22;          /* the extra scale a whole-second pop adds at its start (on top of the grown clock) */
 export const CLOCK_POP_DECAY = 7;       /* how fast the pop dies away (per second; e^-k t) */
