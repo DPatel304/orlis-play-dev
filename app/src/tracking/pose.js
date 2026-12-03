@@ -228,6 +228,7 @@ export const pose = {
   ready:false, usingCamera:false, reason:'', detail:'', activeId:'',
   players:Array.from({ length: MAX_PLAYERS }, (_, i) => blank(i)),
   cap:PLAYING,               /* how many places can fill (see PLAYING) */
+  admit:null,                /* null: any free place may fill. A Set of places (seats) once a round has begun: only those may fill (the children who were there at GO; a later arrival waits for the next round, 0091) */
   personCount:0,             /* players: people in the game */
   seenCount:0,               /* everyone the camera can see, watchers too */
   /* Measured, not declared. "Will it run on a Pi" is a question about these
@@ -1137,7 +1138,8 @@ export const pose = {
     }
     for (const c of cands) if (!c.hit) c.miss += dt;
     this._cands = cands.filter(c => c.miss < 0.25);
-    const free = this.players.filter((p, i) => !p.present && i < this.cap);
+    /* (late joiners wait, 0091: once a round's GO has happened `admit` names the places that may fill; a stranger who walks in takes none and is not a player until the next round) */
+    const free = this.players.filter((p, i) => !p.present && i < this.cap && (!this.admit || this.admit.has(i)));
     const joiners = this._cands.filter(c => c.hit && c.seen >= JOIN_AFTER).map(c => c.hit).sort((a, b) => a.x - b.x);
     for (const d of joiners) this._cands = this._cands.filter(c => c.hit !== d);
     /* Someone who left a moment ago and is back (their clothes the same) gets their own place, and colour, back. With Tell players apart

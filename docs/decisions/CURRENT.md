@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03 (0088).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03 (0091).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -110,6 +110,9 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
 - The last ten seconds of a timed round: the clock grows (2.8 x), turns red and pops each second, with a tick for each second (the last three higher; twice as loud as first built); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
+- Every round starts the same way, in every game: How to play (the first round of a game; about 5 s: the live world blurred, the game's name, the big move card, the game's one-line hint, and each child as an avatar copying them, the arms drawn bigger), then Ready... Set... GO! (three rising beeps and a horn). The game's clock, its song and its music start on GO and nobody can score before. Play again skips How to play. ([0091](0091-the-standard-round-start.md))
+- The first move card and hint are not shown again over the opening of play; later ones come in as always. Rocket Race has no Ready, Set, GO!: its own countdown from 10 and "Blast off!" are its GO (its song starts with the countdown). ([0091](0091-the-standard-round-start.md), [0085](0085-cubo-recorded-cues.md))
+- Someone who walks in after GO waits for the next round (they are not in the round or on the results); during How to play newcomers are still in; a child already playing who steps out keeps their place. ([0091](0091-the-standard-round-start.md))
 - At 0 the song stops and "Finished!" stamps in with a short fanfare; players can no longer score; the screen holds 2.5 s. A game that hides its clock ends as before. Pop Party pops every balloon left at "Finished!"; it has no bouquet outro (a game's own outro moment, if any, stays under about 3 s). ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
 - Then the results stage, the same in every game that tallies: the live game blurs behind, a stand rises for each child with their avatar copying them through the camera, the numbers count up over about 4 s as the stands grow (lowest score stops first, ties together), then a spotlight, a crown and "Winner!" ("It's a tie!" with a crown each; "We did it!" on one shared stand for team games; "Great job!" for a child alone), confetti, and Play again and Home about a second later (not selectable before). A grown-up can skip with the remote's Back or OK. Stories keep the plain card. ([0088](0088-the-results-stage.md))
 - Player pills keep a fixed order and show each kid's avatar face with a colour ring. ([0034](0034-hud-anchors-and-docks.md))

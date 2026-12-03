@@ -136,7 +136,7 @@ name the dock and Orlis Play places, sizes and spaces the piece.
 FIXED (same in every game)
 clock          top centre           (automatic)                             numbers and a thin ring that empties
 hint words     under the clock      "hint": "Pop the balloons!", "hintIcon": "balloon"   a painted icon and at most four words
-move card      bottom left          "card": "reach", "cardFor": 8           which move Cubo shows (reach, jump, squat, flap...); it tucks away by itself
+move card      bottom left          "card": "reach", "cardFor": 8           which move Cubo shows (reach, jump, squat, flap...); it tucks away by itself. The first card and hint are shown big on the "How to play" screen before the round (then Ready, Set, GO!) and not again over the opening of play
 DOCKS (a game may use or leave empty)
 goal           under the clock      "goal": { "score": 40 }                 fills as points come in; three stars light up
 scores         top left (corner)    (automatic)                             a paper pill with each child's face, their colour as a ring; with two or more players no numbers show (they are for the end)
