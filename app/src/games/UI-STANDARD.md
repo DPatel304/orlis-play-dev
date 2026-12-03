@@ -40,7 +40,7 @@ A game may give an anchor back (no clock) but never move it. Anchors never dim.
 
 | Anchor | Cells (col, row, wide, tall) | What a game does |
 |---|---|---|
-| Clock | 16, 0, 4, 1 (top right, 0046) | nothing: set the round length (`secs`); `hideClock: true` to give it back. No pill: a thin sun-coloured ring that empties and the numbers (cherry under 10 s), right-aligned to the margin, with a soft white glow. |
+| Clock | 16, 0, 4, 1 (top right, 0046) | nothing: set the round length (`secs`); `hideClock: true` to give it back. No pill: a thin sun-coloured ring that empties and the numbers right-aligned to the margin, with a soft white glow. In the last ten seconds it grows (1.4 x), turns cherry red and pops each second, with a tick sound, and "Finished!" follows at 0 (0087; the hooks are in `docs/game-recipe.md`). |
 | Hint words | 6, 1, 8, 1 (row 0 when there is no goal); drawn at most 6 cells wide, centred | `words: { icon, text, t, until }`: a painted icon and at most four words, e.g. `{ icon: 'balloon', text: 'Pop the balloons!' }`. The first words of a round arrive big, dock, and are said aloud once; with no `until` of their own they ease away about 4 s after they dock (`HINT_SECS`) and come back (small) only when the text changes. |
 | Move card | 1, 7, 3, 3 | answer `card()` with a move name, or `null`. A paper card with the strongest ink border and the block-limb Cubo. It tucks away by itself: the first time a move is asked it stays 6 s, the same move asked again 3 s, and it comes back only for a different move. |
 

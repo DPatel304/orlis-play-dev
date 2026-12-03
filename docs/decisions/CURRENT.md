@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-11-30.
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03.
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -106,6 +106,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The intro sound is "soft bloom", with the name coming in at 1.6 s. ([0050](0050-intro-sound-soft-bloom.md))
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
+- The last ten seconds of a timed round: the clock grows (1.4 x), turns red and pops each second, with a soft tick for each second (the last three higher); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md))
+- At 0 the song stops and "Finished!" stamps in with a short fanfare; players can no longer score; the screen holds 2.5 s, then the game's outro (if any), then the results fade in over 0.5 s. A game that hides its clock ends as before. Pop Party pops every balloon left at "Finished!". ([0087](0087-last-ten-seconds-and-finished.md))
 - Player pills keep a fixed order and show each kid's avatar face with a colour ring. ([0034](0034-hud-anchors-and-docks.md))
 
 ## Accounts, kids' data and safety

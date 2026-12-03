@@ -69,7 +69,7 @@ Date: YYYY-MM-DD
 | 0043 | Pop Party stays camera-only (replaces the Pop Party line of 0028) | Accepted |
 | 0044 | Everyone's profiles stay on the owner's server (nickname and avatar only; replaces 0011 and the profiles line of 0028) | Accepted |
 | 0045 | Clean menus: two squares logo, Outfit, one-page home; games keep their own lettering (replaces the kit's menu font, paper menus and Cubo-head mark) | Accepted |
-| 0046 | A calmer home and HUD: the picture on the right, no hero title, players as an icon, the clock top right without a pill, hint words go after the start (replaces parts of 0045 and 0034) | Accepted (the hero parts replaced by 0086) |
+| 0046 | A calmer home and HUD: the picture on the right, no hero title, players as an icon, the clock top right without a pill, hint words go after the start (replaces parts of 0045 and 0034) | Accepted (the hero parts replaced by 0086; the clock's last ten seconds amended by 0087) |
 | 0047 | Home without a Play button (pick the tile); players drawn as one or two figures; the description wraps on the left (replaces 0045's Play and 0046's players number) | Accepted (the description's place replaced by 0086) |
 | 0048 | Home: up to four player figures in a row (front one left, white); no "Your games" label; a smaller logo (replaces 0047's two-figure look) | Accepted |
 | 0049 | Home is remote, keyboard and mouse only; no hand mode, no camera on home (replaces 0045's hand-mode line and the 2026-11-23 hand dot) | Accepted |
@@ -110,3 +110,4 @@ Date: YYYY-MM-DD
 | 0084 | A game may have its own sound (amends 0080); Rocket Race's is an arcade breakbeat at 140 bpm with a high, cheerful male tenor | Accepted |
 | 0085 | Cubo may speak short recorded cues over a song (amends 0080): Rocket Race's countdown from 10 and FREEZE! | Accepted |
 | 0086 | Home with the game's art as the hero (big name, balanced blurb, Featured never thin, whole library, Cubo's idle faces) and the launch sequence (two cubes hop into the logo on the Orlis sting; replaces parts of 0046, 0047 and 0045's loading screen; amends 0058) | Accepted |
+| 0087 | The last ten seconds (the clock grows, turns red, pops, a tick a second) and "Finished!" (song stops, balloons pop, 2.5 s hold, outro, results fade in): one shared ending for every timed game (amends 0046) | Accepted |

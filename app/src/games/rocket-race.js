@@ -180,6 +180,7 @@ export const WORDS = [
 export default {
   id: 'rocket-race', unit: 'miles', done: ['miles', 'to the moon'], name: 'Rocket Race!', stars: 1, accent: color('touch.tangerine'),
   secs: ROUND, moves: ['wiggle', 'freeze'],
+  lastTicks: false,       /* Cubo counts the last seconds himself (0085): no tick under his voice (0087); the clock still grows and Finished! still comes */
   create(n){ return new RocketRace(n); },
   /* the pacing checker's timeline (src/games/pacing.js; `node tools/pacing-check.mjs rocket-race`), made from the same schedule the game runs */
   timeline(){ return timeline(); }

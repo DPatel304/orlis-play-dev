@@ -8,6 +8,7 @@ import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
 import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
+import { RoundEnd, finishedStamp, RESULTS_FADE } from './games/round-end.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
 import { switchOn } from './tracking/switches.js';
@@ -354,6 +355,8 @@ function startRound(){
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
   played = 0;
+  /* the last ten seconds, "Finished!" and the hold before the end (0087); a game that hides its clock, or has none, ends as before */
+  fadeResults = false; roundEnd = makeRoundEnd();
   /* (a game that sets its own music level from the start) */
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
   /* a game with its own song (0080): it starts with the round's first moment, and the clock below keeps it in step */
@@ -363,6 +366,19 @@ function startRound(){
 
 /* A game can end on a moment of its own before the scores - Pop Party's
    bouquets - and the shell runs it until it says it's done. */
+let roundEnd = null, fadeResults = false;
+/* The clock hit 0 in a game that shows its clock (0087): the song stops, the fanfare sounds, the game bursts what is left (inst.finish) and the
+   screen holds on "Finished!" (inst.holdStep keeps its effects moving, nothing scores) before endRound below. */
+function makeRoundEnd(){
+  let spec = null; try { spec = inst.hud(); } catch {}
+  if (game.endless || spec && spec.hideClock) return null;
+  return new RoundEnd({
+    tick: (n) => sfx.lastTick?.(n),
+    finished: () => { songPlayer.stop(); music.intensity(0.25); sfx.finished?.(); try { inst.finish?.(W, H); } catch {} },
+    hold: (dt) => { try { inst.holdStep?.(dt, W, H); } catch {} },
+    end: () => { fadeResults = true; endRound(); },
+  }, { ticks: game.lastTicks !== false });
+}
 function endRound(){
   if (roundPads){ roundPads.dispose(); roundPads = null; }
   if (padsRt) padsRt.end();
@@ -410,6 +426,12 @@ function showResults(){
   go('results', () => results(game, () => toGame(game), game.back || toMenu, game.back ? 'Back to Create' : 'Home', summary, { total, kids: game.passive ? [] : kids,
     /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
     change: game.made ? () => toCreate({ edit: game.made.id }) : null }));
+  /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
+  if (fadeResults && !NOFX){
+    fadeResults = false;
+    const ui = document.getElementById('ui');
+    try { if (ui && ui.animate) ui.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RESULTS_FADE * 1000, easing: 'ease-out' }); } catch {}
+  }
   /* (a challenge this round moved shows on the results screen once the server has answered - if that is still the page up) */
   if (toldWeek) deliverRoundNews(toldWeek, () => (mode === 'results' ? scene : null));
 }
@@ -511,10 +533,10 @@ function drawIntro(){
    look, bounces what changes and dims what has been still for 3 s (UI-STANDARD.md). */
 function drawHUD(){
   if (mode !== 'play' || !inst) return;
-  if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }
-  const spec = inst.hud(), ids = [...joined].filter(i => i < players).sort();
+  if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }  const spec = inst.hud(), ids = [...joined].filter(i => i < players).sort();
   drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => !!(pose.players[i] && pose.players[i].present),
     clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now() });
+  if (roundEnd && roundEnd.holding) finishedStamp(c, W, H, roundEnd.t);   /* "Finished!", over everything the game drew (0087) */
   c.textAlign = 'start'; c.textBaseline = 'alphabetic';
 }
 
@@ -578,6 +600,8 @@ function tick(now){
       introLeft -= dt;
       const n = Math.ceil(Math.max(0, introLeft)); if (n !== introN && n >= 1 && n <= 3){ introN = n; sfx.tick?.(); }
       if (introLeft <= 0){ sfx.select?.(); if (veilIntro){ veilIntro = false; launch.release(); } }
+    } else if (roundEnd && roundEnd.holding){
+      roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
     inst.step(dt, W, H);
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's smoothness line on the results) */
@@ -601,7 +625,9 @@ function tick(now){
       : roundLeft <= 10 ? 1
       : done < 30 ? 0.15
       : 0.2 + 0.72 * Math.min(1, (done - 30) / Math.max(1, game.secs - 40)));
-    if (roundLeft <= 0 || inst.over) endRound();
+    if (inst.over) endRound();
+    else if (roundEnd) roundEnd.step(dt, roundLeft);      /* the last ten seconds' ticks, then Finished! and its hold, then endRound (0087) */
+    else if (roundLeft <= 0) endRound();
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();

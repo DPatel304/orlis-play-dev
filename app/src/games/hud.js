@@ -21,6 +21,7 @@ import { slot, block, gridOf, SLOTS } from './grid.js';
 import { portrait } from '../ui/avatar-art.js';
 import { assets } from './assets/index.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
+import { clockStyle } from './round-end.js';
 import { iconOf, splitHint } from './assets/legacy-emoji.js';
 export const hud = { quiet: false };
 
@@ -293,13 +294,19 @@ function noticePill(c, r, text){
 export function clockPill(c, W, H, secsLeft, total = 0){
   const cs = slot(W, H, 'clock'), t = Math.max(0, Math.ceil(secsLeft));
   const text = t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : String(t);
-  const h = cs.h, font = `700 ${Math.round(h * 0.62)}px ${FONT}`;
-  c.save(); c.font = font;
+  const h = cs.h, font = `700 ${Math.round(h * 0.62)}px ${FONT}`, st = clockStyle(secsLeft);
+  c.save();
+  /* the last ten seconds (0087): bigger, red and popping each second; it grows about its top right corner, so it stays inside the right margin */
+  if (st.scale !== 1){ const ax = cs.x + cs.w, ay = cs.cy - h * 0.3; c.translate(ax, ay); c.scale(st.scale, st.scale); c.translate(-ax, -ay); }
+  c.font = font;
   const right = cs.x + cs.w, tw = c.measureText(text).width, rr = h * 0.27, rx = right - tw - h * 0.3 - rr, ry = cs.cy, k = total > 0 ? Math.min(1, Math.max(0, secsLeft / total)) : 1;
-  c.shadowColor = palAlpha('earth.snow', 0.9);   /* (white, soft) */ c.shadowBlur = h * 0.25;
+  c.shadowColor = palAlpha('earth.snow', 0.9);   /* (white, soft) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
   c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();
-  if (k > 0.001){ c.strokeStyle = pal('ui.gold'); c.beginPath(); c.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + k * 6.2832); c.stroke(); }
-  c.font = font; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = t <= 10 ? pal('touch.cherry', 'shade') : INK();
+  if (k > 0.001){ c.strokeStyle = st.red ? pal('touch.cherry') : pal('ui.gold'); c.beginPath(); c.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + k * 6.2832); c.stroke(); }
+  c.font = font; c.textAlign = 'right'; c.textBaseline = 'middle';
+  /* (a white edge round the red numbers, so they read on a dark sky and a bright one) */
+  if (st.last){ c.lineJoin = 'round'; c.lineWidth = h * 0.12; c.strokeStyle = pal('earth.snow'); c.strokeText(text, right, cs.cy + h * 0.04); }
+  c.fillStyle = st.red ? pal('touch.cherry', 'shade') : INK();
   c.fillText(text, right, cs.cy + h * 0.04);
   c.restore();
 }

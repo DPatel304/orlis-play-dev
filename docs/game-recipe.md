@@ -47,6 +47,10 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 - Art: flat toys and props in the house style, baked rooms and sprites, drawing cost at or below Pop Party's.
 - The 2D kit (fixed-stage games, 0074): one entry point, `app/src/kit2d/index.js`, and its guide `docs/kit-2d.md` (palette rules, each piece, speed rules).
 - Wiring: the game starts in LABS (owner-only test games). It moves to Home only when the owner approves.
+- **The end of the round is the shell's (0087), free for every timed game that shows its clock** (no `hideClock`, not `endless`): the last ten seconds (the clock grows, turns red, pops, a tick a second), then "Finished!" and a 2.5 s hold, then the game's own `outro(dt, W, H)` if it has one (it returns true when done), then the results fading in. A game does nothing for this. Two optional hooks, both called only if the game has them (`app/src/games/round-end.js` has the numbers):
+  - `finish(W, H)` once, the moment "Finished!" appears and the song stops: start a burst (Pop Party pops every balloon left, spread over `BURST_SECS` = 0.3 s).
+  - `holdStep(dt, W, H)` each frame of the hold in place of `step`: keep effects moving, take no input and score nothing. A game without it is simply frozen on its last frame.
+  A game whose own recorded cue counts the last seconds sets `lastTicks: false` on its game object (Rocket Race) to skip the ticks only.
 
 ## 4. The checks (before the owner sees it)
 | Check | Passes when |

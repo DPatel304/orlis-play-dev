@@ -12,6 +12,7 @@ import { Avatars } from '../ui/avatars.js';
 import { crew } from '../ui/crew.js';
 import { body } from '../ui/avatar-art.js';
 import { rowX, FIG } from '../ui/results-row.js';
+import { BURST_SECS } from './round-end.js';
 import { ANIMALS, animalParts, animalCol, touches, drawAnimal } from './pop-party-animals.js';
 
 /* Pop Party plays its own song (0080) and the game follows it: the round is as long as the song, and every stage and surprise lands on
@@ -169,7 +170,7 @@ class PopParty {
     this.avatars = new Avatars();
     /* Every balloon each player pops, by colour: the bouquet they take home. */
     this.popped = Array.from({ length: MAX_PLAYERS }, () => []);
-    this.out = null;
+    this.out = null; this.fin = null;
   }
 
   step(dt, W, H){
@@ -558,6 +559,46 @@ class PopParty {
     const a = Math.random() * 6.2832, d = r * (0.9 + Math.random() * 0.6);
     this.fx.push({ k:'spark', x:x + Math.cos(a) * d, y:y + Math.sin(a) * d,
       s:r * (0.12 + Math.random() * 0.12), age:0, life:0.5 });
+  }
+
+  /* ---------- the finish (0087) ----------
+     The clock hit 0: the shell calls finish() once, the song has stopped and "Finished!" is up. Every balloon still in the sky pops at once - the
+     usual pop (ring, shards, confetti, a pop sound) but no score - staggered over BURST_SECS so it reads as a burst, not one frame. The shell then
+     calls holdStep() each frame for the hold (nobody can pop or score now) until the bouquet outro takes over. */
+  finish(W, H){
+    if (this.fin) return;
+    const all = [...this.balloons, ...this.waiting].filter(b => !b.dead);
+    this.waiting = [];
+    this.fin = { t: 0, queue: all.map((b, i) => ({ b, at: all.length > 1 ? BURST_SECS * ((i * 0.618) % 1) : 0, k: i })).sort((x, y) => x.at - y.at) };
+    this.bt.on = false; this.bt.pulse = this.bt.accent = 0;
+    this._confetti(W * 0.5, H * 0.18, H);
+  }
+  holdStep(dt, W, H){
+    if (!this.fin) this.finish(W, H);
+    const f = this.fin;
+    f.t += dt; this.t += dt;
+    while (f.queue.length && f.queue[0].at <= f.t){ const { b, k } = f.queue.shift(); this._burst(b, k, W, H); }
+    this.scene.step(dt, { t: this.t, p: 1, storm: false, wind: this.wind, joy: 1, look: this._look(), rainbow: true });
+    this.j.step(dt); this._stepFx(dt, H); this._stepAnimal(dt, W, H);
+    if (this.jfx) this.jfx.step(dt);
+    this.avatars.step(dt, this.players);
+    this.balloons = this.balloons.filter(b => !b.dead);
+  }
+  /* one balloon bursting at the finish: the pop's picture and sound, no points */
+  _burst(b, k, W, H){
+    b.dead = true;
+    const px = b.x * W, py = b.y * H, r = b.r * H, col = b.kind === 'rainbow' ? null : bitCol(b.hue);
+    if (k < 8) sfx.pop(clamp((b.r - 0.04) / 0.058, 0, 1), k);
+    this.fx.push({ k:'ring', x:px, y:py, r, age:0, life:0.35 });
+    const shards = 7;
+    for (let i = 0; i < shards; i++){
+      const a = (i / shards) * 6.2832 + Math.random() * 0.5, sp = (180 + Math.random() * 280) * (H / 1080);
+      this.fx.push({ k:'shard', x:px + Math.cos(a) * r * 0.5, y:py + Math.sin(a) * r * 0.5, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 120, rot:a, vr:(Math.random() - 0.5) * 18,
+        s:r * (0.13 + Math.random() * 0.14), col: col || bitCol(HUES[i % HUES.length]), age:0, life:0.5 + Math.random() * 0.3 });
+    }
+    this.scene.pop(b.x, b.kind === 'rainbow' ? (Math.random() * 360) | 0 : b.hue);
+    if (b.str && b.str.length) this.fx.push({ k:'string', pts:b.str.map(p => ({ ...p })), age:0, life:0.9 });
+    if (k % 3 === 0 || b.giant) this._confetti(px, py, H);
   }
 
   /* ---------- the bouquet ----------
