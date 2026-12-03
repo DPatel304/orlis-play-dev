@@ -130,11 +130,13 @@ off. Settings: the door's port is `internetPort` in settings.json (or
 
 ## The Store
 
-The games in the Store are the `.orlis` files in `Orlis Server data\games`.
-The server comes with **Pop Party** and puts it there the first time it runs.
-To add a game, put its `.orlis` file in that folder; to take one out of the
-Store, delete its file (it won't be put back). A newer version of a game
-replaces the older one. Orlis Play's Store lists them; downloading one puts it
+The games in the Store are the `.orlis` files in `Orlis Server data\games`
+that this server put there itself: **Pop Party** the first time it runs, and
+games you approve (or a family publishes to itself). Each carries this
+server's seal. A file you put in that folder by hand is ignored (decision
+0090): games get in by being made in Create and approved. To take one out of
+the Store, remove it on the management page (it won't be put back). A newer
+version of a game replaces the older one. Orlis Play's Store lists them; downloading one puts it
 on that PC's home screen, playable with the server off.
 
 ## Backups

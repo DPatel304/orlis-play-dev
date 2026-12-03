@@ -2,6 +2,16 @@
 
 Newest first. Date, package, what, and a suggestion.
 
+## 2026-12-03, 0090 (only our own games): what could not be closed, and two questions
+- **Game folders made before stamps.** Create Pro's folders made before this change have no `.orlis/made.json`, so they no longer list or open (the Windows app skips them). Nothing was built to carry them over, because any "adopt what is
+  here" step would bless a folder copied in yesterday just as it would one made last month. Suggestion: if the owner or the two testing families have games worth keeping, a one-off "Take over this game" (a grown-up picks the folder; the server
+  records a making for its id, `POST /api/making/start` already returns the same stamp for the same family and game id; `creating.rs` would need a write-once `.orlis/made.json` command). Say if you want it, or accept losing them.
+- **A creation kept on a TV before stamps** (the copy in the app's own storage) is not listed until the first time the app reaches the server (the server's list then has stamps); until then the "Made by us" row is empty on a TV that has
+  never been online since the update. Say if you want a one-time carry-over instead.
+- **Honest limits:** a PC administrator can still write `.orlis/made.json` for a folder only if they also hold a stamp the server gave this family (so only for a game id the family started), and the Store/draft seals and the secret live in
+  the server's own data folder and database: whoever runs the server can forge them. A stamp binds to the game's id, not its code, so a grown-up could put different code inside a folder that was started here; that is still checked (the same
+  checks as any game), sandboxed, and a family's draft stays in the family; reaching everyone still needs the owner's OK.
+
 ## 2026-11-28, tracking: Calm hands (a Settings > Testing switch, off by default)
 - **What it is:** a drawing-only second path from the same samples (`app/src/tracking/calm.js`, called from `pose.js` `_apply` / `at`). `p.lm` and `p.hands x, y` (every hit test and score) are never touched; the drawn
   hand is `hands.left.cx, cy` and the drawn body is `p.clm`. Readers: the play engine's orbs (`cx ?? dx ?? x`), `avatars.js` (orbs, `drawBodies` figures and silhouettes), `lineup.js` and `framing-check.js` silhouettes,

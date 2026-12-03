@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stampingCall } from './helpers/stamp.mjs';
 import { start } from '../src/app.js';
 import { writeOrlis, readOrlis, manifestOf } from '../src/orlis-file.js';
 
@@ -14,12 +15,13 @@ async function server(){
   const dataDir = mkdtempSync(join(tmpdir(), 'orlis-sub-'));
   const s = await start({ everyoneCreates: false, dataDir, port: 0, discoveryPort: false, starters: [{ name: 'pop-party.orlis', data: writeOrlis({ 'manifest.json': JSON.stringify({ format: 1, kit: 2, id: 'pop-party', name: 'Pop Party', version: '1.1', by: 'Orlis Play', blurb: 'x' }), 'game.js': 'x' }) }] });
   const base = `http://127.0.0.1:${s.port}`;
-  const call = async (method, path, body, token, extra = {}) => {
+  const plain = async (method, path, body, token, extra = {}) => {
     const file = Buffer.isBuffer(body);
     const r = await fetch(base + path, { method, headers: { 'Content-Type': file ? 'application/octet-stream' : 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra }, body: file ? body : body ? JSON.stringify(body) : undefined });
     const type = r.headers.get('content-type') || '';
     return type.includes('json') ? { status: r.status, ...(await r.json()) } : { status: r.status, bytes: Buffer.from(await r.arrayBuffer()) };
   };
+  const call = stampingCall(plain);
   const owner = await call('POST', '/api/signup', { email: 'deep@example.com', password: 'correct horse', name: 'Deep', adult: true, family: 'The Patels' });
   const inv = await call('POST', '/api/invites', { household: 'new', role: 'creator' }, owner.token);
   const friend = await call('POST', '/api/signup', { email: 'max@example.com', password: 'correct horse', name: 'Max', adult: true, invite: inv.code });

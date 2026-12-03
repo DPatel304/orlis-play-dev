@@ -303,7 +303,7 @@ export function requests(db, files, shop, sent, log = { add(){} }, notify = () =
         const r = q('SELECT * FROM requests WHERE id = ?').get(j.request_id);
         const asker = accountOf(r.account_id);
         let res;
-        try { res = await sent.accept(asker, raw, 'made from their request on the owner’s laptop'); }
+        try { res = await sent.accept(asker, raw, 'made from their request on the owner’s laptop', { trusted: true }); }
         catch (e){
           const why = e.message || 'it didn’t pass the checks';
           q("UPDATE jobs SET status = 'failed', finished_at = ?, error = ? WHERE id = ?").run(now(), why, j.id);

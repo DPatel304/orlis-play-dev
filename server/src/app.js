@@ -22,6 +22,7 @@ import { headsUp } from './heads.js';
 import { folderFiles } from './files.js';
 import { requests } from './requests.js';
 import { creations } from './creations.js';
+import { provenance } from './provenance.js';
 import { admin } from './admin.js';
 import { assetLibrary } from './assets.js';
 import { startup } from './startup.js';
@@ -62,13 +63,15 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   const info = { id: readFileSync(idFile, 'utf8').trim(), name: name || 'Orlis', version: VERSION, everyoneCreates, tailscaleJoin, approveJoins, publicUrl };
   /* its files (the Store's games, games sent in): the data folder, on the laptop - files.js */
   const keep = files || folderFiles(dataDir);
-  const shop = await store(keep, starters);
+  /* where a game came from, and who may say so (provenance.js, decision 0090) */
+  const prov = provenance(db, info.id);
+  const shop = await store(keep, starters, prov);
   const log = history(db);
   const week = weekly(db);
-  const sent = submissions(db, keep, shop, log);
-  const tv = drafts(db, keep, shop, log);
+  const sent = submissions(db, keep, shop, log, prov);
+  const tv = drafts(db, keep, shop, log, prov);
   const pair = pairing(db);
-  const made = creations(db);
+  const made = creations(db, prov);
   /* a note for the owner, by the clock (the cube shows it - supervisor.js) */
   const tell = notify || ((title, text) => console.log(`@@say ${String(title).replace(/[|\n]/g, ' ')}|${String(text).replace(/\n/g, ' ')}`));
   const asked = requests(db, keep, shop, sent, log, tell);
@@ -104,6 +107,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     ...sent.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),
     ...tv.routes(who),
     ...made.routes(who),
+    ...prov.routes(who),
     ...pair.routes(who),
     ...asked.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),
     /* the management page itself: only to this laptop */

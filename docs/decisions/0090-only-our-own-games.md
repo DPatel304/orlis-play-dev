@@ -1,0 +1,29 @@
+# 0090: Only built-in, Store-approved and home-made games; anything from outside is refused and never listed
+Status: Accepted (owner's rule, 2026-12-03)
+Date: 2026-12-03
+
+## Context
+Orlis is a children's platform. The owner's rule: the only games that may appear anywhere in the app (Home rows, My library, Create lists, anywhere a game can be started) are (a) the games built into the app, (b) games from the family's Orlis Server Store (approved by the owner, or published by the family to itself) and the family's own drafts being tested, and (c) games made in this family's own Create. A game file that arrives from outside (an emailed `.orlis`, a game folder copied onto the PC, a file dropped into the server's data folder, an upload through any endpoint that skips Create and the owner's OK) is **refused**: not listed, not playable, not shown with a warning. The owner chose "refused" over "open with a warning": "It shouldn't show up in the main menu at all."
+
+Until now the server's Store was "every `.orlis` file in the games folder", the family's draft list was "every file in the drafts folder", the Windows app listed "every folder in Documents\Orlis Play\Games", and any creator account could upload any `.orlis` file it had to the server. All sandboxed (0007, `docs/not-building.md`), but all open doors.
+
+## Decision
+**Provenance.** A game is only a game here if the family's own server says where it came from. The server holds a secret (a table in `orlis.db`, so a backup and a restore carry it) and signs with it (HMAC-SHA256):
+
+1. **A making's stamp (Create Pro, code games).** When Create starts a game, the app asks the server (`POST /api/making/start`, creators only); the server records the making (id, family, game id) and returns a stamp, HMAC(server id, family, making id, game id). The app writes it into the game's folder as `.orlis/made.json` (written once, never by Claude Code: the guard allows only `game.js` and `orlis.json`, and `game_write` refuses it) and puts it into the `.orlis` file's manifest (`made`) when the game is packed. Every upload (`POST /api/drafts`, `POST /api/submissions`) is refused with `not_made_here` (403) unless the stamp is the one this server gave this family for this game id. The stamp is dropped from the manifest when a game goes into the Store.
+2. **The owner's laptop (Request a game).** The maker hands a game back only for a job it took from the server's queue (`/api/jobs/:id/done`, owner key, local): that is the server's own making, so it is accepted without a stamp.
+3. **A creation's stamp (Create from pictures).** Each game from `/api/creations` carries `stamp` (HMAC of server id, family, creation id) and the server's id. The copy kept on the TV is a game only with a stamp from the server this family is signed in to (or a game just made in this very app and waiting to go up, with a `local-` id).
+4. **A seal on every file the server keeps.** A game in the Store (`games/`) or a family's drafts (`drafts/<family>/`) carries a `seal.json` part: HMAC(kind, scope, hash of manifest, hash of code), put there by the server when it adds the file the proper way (owner's approval, a family's publish, a starter game). A file without this server's seal is not in the Store, not a draft, not served, not publishable. The submissions folder is only read through database rows, so a stray file there is nothing.
+5. **In the app.** Create Pro lists and opens only folders whose stamp the family's server has confirmed (`/api/making/verify`); a confirmed stamp is remembered on the PC, so those games keep working with the server out of reach, and a never-confirmed one does not appear. The Windows app itself (`creating.rs`) lists and opens only folders holding a well-formed `.orlis/made.json`. A downloaded game kept in the Library notes the server it came from; one from another server is not started. There is no "open a game file": no file picker, no drop target, no `.orlis` file association (a test checks this).
+6. **The sandbox for everything that is not built in.** Store games, previews, drafts being tested, and a game being tried in Create all start only through `sandboxed()` (a sealed iframe, `allow-scripts` only, an empty origin, content policy `default-src 'none'`); games made from pictures are data run by the app's own engine, with nothing that turns text into code. Tests check that nothing else in the app builds frames, scripts or code from text, and that nothing but the Library adds to the list of games.
+
+**First start after this.** A server with no secret makes one and adopts the Store files already in its games folder once (the owner's own); after that nothing is adopted. Games already installed on a PC are kept (their records are marked as from this server at the next start).
+
+## Consequences
+- An emailed game file, a copied game folder, or a file dropped into any server folder does nothing. There is no setting to allow one; an owner who wants a game in the Store makes it in Create and approves it.
+- Create Pro needs the family's server to start a new game (it hands out the stamp). Games already made and confirmed keep working with the server off.
+- Folders made before this decision hold no stamp and so disappear from Create Pro until they are given one (see `docs/notes-for-opus.md`, 2026-12-03).
+- Not proof against the person who runs the server or the PC: a grown-up with the data folder and `orlis.db`, or a PC administrator, can forge anything here. The lock is for what arrives from outside and for mistakes, not for them. The owner's approval and the sandbox remain the safety for what is sent in.
+
+## Replaces
+Nothing is superseded. It narrows `server/README.md`'s "put its `.orlis` file in that folder" (now ignored) and the Store's "drop a file in and it's in the Store" (`server/src/store.js`).

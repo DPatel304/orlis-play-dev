@@ -8,9 +8,13 @@
                              the checks)
    check({ game, manifest }) the same rules the hook and the server check -
                              a list of what's wrong (empty: fine)
-   pack({ game, manifest })  the game as a .orlis file: orlis.json as the
+   pack({ game, manifest, made })
+                             the game as a .orlis file: orlis.json as the
                              manifest, and the Orlis runtime in front of the
-                             game's own code */
+                             game's own code. made: the stamp this family's
+                             server gave the game when Create started it
+                             ({ id, stamp }, from .orlis/made.json; decision
+                             0090) - the server refuses a file without it */
 import { RUNTIME, FORBIDDEN, DRAWING, COLOUR, WORDS, TEMPLATE } from './creator-kit.gen.js';
 import { parseGame, validate } from '../games/play/validate.js';
 import { playEnv } from '../games/play/env.js';
@@ -137,9 +141,11 @@ export function build({ game, manifest }){
   return { code, manifest: full };
 }
 
-export async function pack({ game, manifest }){
+export async function pack({ game, manifest, made = null }){
   const { code, manifest: full } = build({ game, manifest });
-  return { bytes: await writeOrlis({ 'manifest.json': JSON.stringify(full, null, 2), 'game.js': code }), manifest: full };
+  /* (the stamp goes in the file only: never in orlis.json, which Claude Code can change) */
+  const out = made && typeof made.id === 'string' && typeof made.stamp === 'string' ? { ...full, made: { id: made.id, stamp: made.stamp } } : full;
+  return { bytes: await writeOrlis({ 'manifest.json': JSON.stringify(out, null, 2), 'game.js': code }), manifest: full };
 }
 
 /* The next version after one: 0.1 -> 0.2, 1.9 -> 1.10. */

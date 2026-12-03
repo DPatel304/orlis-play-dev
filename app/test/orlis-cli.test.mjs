@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -32,6 +32,9 @@ test('the orlis command: connect once, then check, test, publish, status and tak
     const dir = mkdtempSync(join(tmpdir(), 'orlis-cli-game-'));
     const g = newGame({ name: 'Firefly Jar', idea: 'Catch fireflies in a jar' });
     writeFileSync(join(dir, 'game.js'), g.files['game.js']); writeFileSync(join(dir, 'orlis.json'), g.files['orlis.json']);
+    /* (Create starts a game with the family's server, which gives it a stamp kept in .orlis/made.json: decision 0090) */
+    const made = await call('POST', '/api/making/start', { gameId: g.id, name: 'Firefly Jar' }, me.token);
+    mkdirSync(join(dir, '.orlis'));
 
     /* not connected: it says what to do, and goes nowhere */
     let r = await run(['test'], dir, home);
@@ -53,6 +56,15 @@ test('the orlis command: connect once, then check, test, publish, status and tak
     assert.equal(r.code, 1); assert.match(r.err, /needs fixing first[\s\S]*internet/);
     assert.equal((await call('GET', '/api/drafts', null, me.token)).drafts.length, 0, 'nothing went to the TV');
     writeFileSync(join(dir, 'game.js'), good);
+
+    /* a game with no stamp (a folder copied from somewhere else) is not sent up, and says why */
+    r = await run(['test'], dir, home);
+    assert.equal(r.code, 1); assert.match(r.err, /wasn't made in Orlis Play's Create/);
+    assert.equal((await call('GET', '/api/drafts', null, me.token)).drafts.length, 0);
+    writeFileSync(join(dir, '.orlis', 'made.json'), JSON.stringify({ server: made.server, id: 'not-a-real-making', gameId: g.id, stamp: 'f'.repeat(40) }));
+    r = await run(['test'], dir, home);
+    assert.equal(r.code, 1); assert.match(r.err, /not made in this family/);
+    writeFileSync(join(dir, '.orlis', 'made.json'), JSON.stringify({ server: made.server, id: made.id, gameId: g.id, stamp: made.stamp }));
 
     /* publishing before testing says to test first */
     r = await run(['publish'], dir, home); assert.equal(r.code, 1); assert.match(r.err, /Test the game first/);

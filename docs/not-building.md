@@ -41,6 +41,7 @@ To add a line, there must be a decision record or an owner's answer behind it. T
 | Creators making new assets (pictures, colours outside the palette) | A description is only matched to what is in the kit; only the owner with Claude adds to the kit. "Request a picture" is the way to ask. Raw colour codes in game code: use `assets.color()` names | BACKLOG.md "Style kit"; 0040, 0041 |
 | "More depth" in Create: levels in a row, hearts, stars per level | Designed and mocked up, then shelved by the owner (2026-11-24) | BACKLOG.md "Create: more depth, no AI" |
 | A sound check, sound-delay setting or any correction for laggy speakers (Bluetooth, TV audio delay) | The owner (2026-12-01): not accounted for; people with laggy speakers live with it. Beat-synced games time the picture to when the sound is sent | Owner, 2026-12-01 |
+| "Open game file", sideloading, drag-and-drop or a folder of games from outside; an upload that skips Create and the owner's OK | Only built-in games, the family's own server's Store and drafts, and games made in this family's Create exist in the app. Anything else is refused and never listed, with no "open anyway" | 0090 |
 
 ## Not yet (Phase 2 or later)
 
