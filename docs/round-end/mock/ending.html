@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Round ending, mock-up</title>
+<!-- MOCK ONLY (nothing in the app changes). Served by render.mjs next to the app's dev server, so it can use the app's own modules, styles and font.
+     The buttons are the real results page's button row (render.mjs copies it from a real run into the bar below). -->
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/clean.css">
+<style>
+  html,body{ margin:0; width:1920px; height:1080px; overflow:hidden; background:#2f2b45; }
+  #c{ position:absolute; left:0; top:0; width:1920px; height:1080px; }
+  #mockui{ position:absolute; left:0; right:0; bottom:0; height:120px; display:flex; justify-content:center; align-items:center; opacity:0; --accent:%%ACCENT%%; }
+  /* the real results card is a white card on the left; here only its button row is used, along the bottom, on a soft cream bar so it reads on the dimmed world */
+  #mockui .bar{ transform:scale(.72); transform-origin:50% 50%; padding:16px 30px; border-radius:70px; background:rgba(250,246,236,.92); box-shadow:0 10px 40px rgba(20,14,50,.35); }
+  #mockui .btnrow{ margin:0; position:static; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="mockui"><div class="bar">%%BTNROW%%</div></div>
+<script type="module">
+  import { drawEnding, setBackground, SCENES, buttonsOpacity, revealOf, buttonsOf, endOf, countStart } from './ending.mjs';
+  const img = new Image(); img.src = './bg.jpg'; await img.decode(); setBackground(img);
+  await document.fonts.load('900 100px Outfit'); await document.fonts.load('800 100px Outfit'); await document.fonts.ready;
+  const c = document.getElementById('c').getContext('2d'), ui = document.getElementById('mockui');
+  /* one frame: scene name and the time since the blur began */
+  window.__frame = (name, t) => { drawEnding(c, SCENES[name], t); ui.style.opacity = String(buttonsOpacity(SCENES[name], t)); };
+  window.__times = (name) => ({ countStart, reveal: revealOf(SCENES[name]), buttons: buttonsOf(SCENES[name]), end: endOf(SCENES[name]) });
+  window.__ready = true;
+</script>
+</body></html>
