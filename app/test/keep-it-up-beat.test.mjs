@@ -1,4 +1,4 @@
-/* Keep It Up! moves to the beat of its song, as Pop Party does (test/pop-party-beat.test.mjs): new balls come in on a beat, the scenery bobs on it, balls
+/* Keep It Up moves to the beat of its song, as Pop Party does (test/pop-party-beat.test.mjs): new balls come in on a beat, the scenery bobs on it, balls
    in the air squash a hair, the last section throws a little confetti on its downbeats, and the end celebration lands on the song's last big hit.
    With reduced motion on, none of it happens. What counts (scoring, the schedule) is not touched: test/keep-it-up.test.mjs. */
 import test from 'node:test';

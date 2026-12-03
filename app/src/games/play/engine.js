@@ -7,7 +7,7 @@ import { MOVES, COLORS, LIMITS } from './vocabulary.js';
 import { HandFeel, FEEL } from '../../ui/handfeel.js';
 import { handsMode } from '../../ui/handsmode.js';
 import { reaches } from '../reach.js';
-import { fxState } from '../common.js';
+import { fxState, popLook, POP } from '../common.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HAND_REACH = 0.045, SWIPE = 0.45, FLOOR = 0.9, CEIL = 0.2;
@@ -340,7 +340,7 @@ class PlayRound {
     this.things = this.things.filter(t => !t.dead);
     this._tower(dt);
     for (const f of this.fx) f.age += dt; this.fx = this.fx.filter(f => f.age < 0.6);
-    for (const x of this.texts){ x.age += dt; x.y -= 0.07 * dt; } this.texts = this.texts.filter(x => x.age < 0.9);
+    for (const x of this.texts){ x.age += dt; x.y -= 0.07 * dt; } this.texts = this.texts.filter(x => x.age < POP.life);
     /* the goal */
     const g = this.spec.goal;
     if (g && !this.goalDone && this.total >= g.score){
@@ -400,7 +400,7 @@ class PlayRound {
     const add = (a, i) => { a[i] = Math.max(0, a[i] + n); };
     this.total = Math.max(0, this.total + n);
     if (who >= 0) add(this.score, who); else for (let i = 0; i < this.n; i++){ const p = this.env.pose.players[i]; if (p && p.present) add(this.score, i); }
-    this.texts.push({ x, y, text: (n < 0 ? '' : '+') + n, color: colour, age: 0 });
+    this.texts.push({ x, y, text: (n < 0 ? '' : '+') + n, color: (who >= 0 && this.env.colors && this.env.colors[who]) || colour, age: 0 });      /* (the shared score pop-up, in the player's colour: 0092) */
   }
 
   _fire(th, rule, who, hand){
@@ -520,7 +520,7 @@ class PlayRound {
       A.draw(c, f.piece, x * W, y * H, sz * H, { color: f.color ? hexOf(f.color, this.env) : undefined, rotate: k * 6.28, t: f.t });
     });
     if (!fxState.hidden) for (const f of this.fx) if (f.age >= 0) A.draw(c, f.kind, f.x * W, f.y * H, f.big ? H * 0.28 : f.size * H, { color: f.color, t: f.age / 0.6 });
-    if (!fxState.hidden) for (const x of this.texts) A.text(c, x.text, x.x * W, x.y * H, H * 0.05, { color: '#fff', outline: x.color, alpha: 1 });
+    if (!fxState.hidden) for (const x of this.texts){ const l = popLook(H, { age: x.age, level: 1 }); A.text(c, x.text, x.x * W, x.y * H, l.size, { color: x.color, pop: true, alpha: l.alpha }); }      /* (the shared score pop-up's look, through the library: 0092) */
     if (wob) c.restore();
     const hf = this.spec.hintFor ?? 8;
     if (this.hint) this.env.ui.say(c, W, H, { icon: this.hintIcon, text: this.hint, t: this.hintT, until: hf });

@@ -217,7 +217,7 @@ test('games: status, featured slot, plays and families in the last week, categor
     const all = await call('GET', '/api/admin/games?per=100&sort=title&dir=asc');
     assert.equal(all.status, 200);
     assert.deepEqual(all.rows.filter(g => g.version !== 'built in').map(g => g.title), ['Frog Hop', 'Leaf Pile', 'New Game', 'Pop Party', 'Rocket Garden']);
-    assert.deepEqual(all.rows.filter(g => g.version === 'built in').map(g => g.title).sort(), ['Keep It Up!', 'Pterry Flight', 'Rocket Race!', 'Sky Painter'], 'the games built into Orlis Play are listed too (a Store game of the same id stands for it)');
+    assert.deepEqual(all.rows.filter(g => g.version === 'built in').map(g => g.title).sort(), ['Keep It Up', 'Pterry Flight', 'Rocket Race', 'Sky Painter'], 'the games built into Orlis Play are listed too (a Store game of the same id stands for it)');
     const g = Object.fromEntries(all.rows.map(x => [x.title, x]));
     assert.deepEqual([g['Pop Party'].plays, g['Pop Party'].fams], [5, 2], 'plays and families in the last 7 days only');
     assert.deepEqual([g['Leaf Pile'].plays, g['Leaf Pile'].fams], [1, 1]);

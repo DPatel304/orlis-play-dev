@@ -103,9 +103,12 @@ export const assets = {
   text(c, str, x, y, size, o = {}){
     c = unwrap(c);
     const t = String(str == null ? '' : str).slice(0, 40), px = Math.max(8, Math.min(400, Number(size) || 24));
-    c.save(); c.font = `800 ${Math.round(px)}px "Segoe UI Variable Display","Segoe UI",-apple-system,Inter,system-ui,sans-serif`;
+    c.save(); c.font = o.pop ? `900 ${Math.round(px)}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif` : `800 ${Math.round(px)}px "Segoe UI Variable Display","Segoe UI",-apple-system,Inter,system-ui,sans-serif`;
     c.textAlign = o.align === 'left' || o.align === 'right' ? o.align : 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    if (o.outline){ c.lineWidth = px * 0.2; c.strokeStyle = o.outline; c.strokeText(t, x, y); }
+    if (o.alpha != null) c.globalAlpha *= Math.max(0, Math.min(1, +o.alpha || 0));
+    /* o.pop: the score pop-up's look (0092): the lettering's font with a cream and an ink edge, the same as games/common.js drawScorePop */
+    if (o.pop){ c.lineWidth = px * 0.26; c.strokeStyle = paletteColor('earth.snow'); c.strokeText(t, x, y); c.lineWidth = px * 0.13; c.strokeStyle = paletteColor('shade.ink'); c.strokeText(t, x, y); }
+    else if (o.outline){ c.lineWidth = px * 0.2; c.strokeStyle = o.outline; c.strokeText(t, x, y); }
     c.fillStyle = o.color || paletteColor('earth.snow'); c.fillText(t, x, y); c.restore();
   },
   list(kind){

@@ -9,6 +9,7 @@ import { appMode } from './ui/mode.js';
 import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE } from './games/round-end.js';
+import { MomentRun } from './games/moments.js';
 import { StartRun, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
@@ -151,6 +152,7 @@ function toMenu(arrive = false){
   /* (the Creator app has no Play: it starts on Create Pro) */
   if (appMode.creator()) return toStart();
   music.stop();
+  crew.thawColours();                                  /* (a child's colour is theirs for a whole round, 0092: Home lets it go) */
   /* and anything still being said - Nova mid-sentence, lines waiting their
      turn - stops too: the game's over, its voice goes with it */
   voice.hush();
@@ -361,8 +363,9 @@ function startRound(){
   stillUp = false; idle.reset();
   hud.quiet = false;
   veilIntro = !!launch.el && launch.el.classList.contains('hascard') && !game.passive;
-  introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
+  introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); moments.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
   joinLocked = false; pose.admit = null; opening = null;
+  crew.thawColours();                                  /* (How to play shows who is here now; the colours are frozen at GO, 0092) */
   if (roundPads){ roundPads.dispose(); roundPads = null; }
   inst = game.create(players, usesPads(game) && padsRt ? { pads: (roundPads = padsRt.forRound()) } : undefined);
   /* A game where squatting is a move keeps players who crouch or sit. */
@@ -385,6 +388,7 @@ function startRound(){
 /* GO (0091): the game's clock starts (the shell steps it from now), its music and its song begin, and the doors close: a child who comes in later waits for the next round. */
 function beginPlay(){
   pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
+  crew.freezeColours();                                /* (each child keeps one colour for the round, everywhere: the pill, the avatar, the orbs, the pop-ups, the stand: 0092) */
   joinLocked = true;
   if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
   showPlayers();
@@ -463,8 +467,13 @@ function showResults(){
   /* each child's face, name and count (in seat order; the counts only when the game's tally lines up with who played) */
   const seats = [...joined].filter(i => i < players).sort((x, y) => x - y);
   let rows = []; try { rows = inst.tally(); } catch {}
-  const kids = seats.map((i, k) => ({ i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: rows.length === seats.length && !rows[k].quiet && !rows[k].health ? Number(rows[k].value) || 0 : null,
-    health: rows.length === seats.length && rows[k].health ? rows[k].health : null }));
+  /* a child's row is the game's own "Player N" row; a game that labels them its own way (the hidden ones) still matches by place when it gives one row for each child. A child who joined at GO,
+     scored nothing and walked off has no row at all in most games: they stood in the round with 0, so their stand counts 0 (the others' numbers are not lost for it). */
+  const rowOf = (i, k) => rows.find(r => r.label === `Player ${i + 1}`) || (rows.length === seats.length ? rows[k] : null);
+  const counted = rows.some(r => !r.quiet && !r.health);
+  const kids = seats.map((i, k) => { const r = rowOf(i, k);
+    return { i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: r ? (!r.quiet && !r.health ? Number(r.value) || 0 : null) : counted ? 0 : null,
+      health: r && r.health ? r.health : null }; });
   const back = game.back || toMenu, backLabel = game.back ? 'Back to Create' : 'Home';
   /* the results stage (0088) for every game that tallies: who stands, and which ending (winner, tie, team, a child alone), is planFrom's; a story, or a round
      nobody played, keeps the plain card */
@@ -542,7 +551,7 @@ addEventListener('keydown', (e) => {
    a long while, the camera is started over once, in case it's what's wrong. ("Still there?" below is for the games that never end.) */
 function checkLost(dt){
   if (mode !== 'play' || game.passive){ empty = 0; stillUp = false; idle.reset(); if (lost){ lost.remove(); lost = null; } return; }
-  if (!joinLocked) pose.players.forEach((p, i) => { if (p.present) joined.add(i); });      /* (children who walk in after GO wait for the next round, 0091) */
+  if (!joinLocked || !pose.admit) pose.players.forEach((p, i) => { if (p.present) joined.add(i); });      /* (children who walk in after GO wait for the next round, 0091; but a room that was empty at GO has its door open in the tracker, and so here) */
   const anyone = pose.mouse.active || pose.players.some(p => p.present);
   if (anyone){ empty = 0; healed = false; } else empty += dt;
   checkStill(dt);
@@ -595,7 +604,9 @@ function drawIntro(){
 /* (nothing is said aloud: the computer's voice is never used in Orlis, owner 2026-12-01; hud.speak stays null) */
 /* The HUD: the game answers hud() with what it wants in each dock, and drawShellHud (games/hud.js) lays it out on the grid, draws the pieces in the kit's
    look, bounces what changes and dims what has been still for 3 s (UI-STANDARD.md). */
-function drawHUD(){
+/* Big moments (0092): a game says hud().moment = { text, t, warn }; the shell stamps it in the lettering of Finished! (smaller), with a warning sound just before */
+const moments = new MomentRun({ warn: () => sfx.momentWarn?.() });
+function drawHUD(dt = 0){
   if (mode !== 'play' || !inst) return;
   if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }
   if (start && !start.went) return;                  /* (before GO the start screen is all there is, 0091) */
@@ -605,7 +616,8 @@ function drawHUD(){
   drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => !!(pose.players[i] && pose.players[i].present),
     clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now() });
   c.restore();
-  if (roundEnd && roundEnd.holding) finishedStamp(c, W, H, roundEnd.t);   /* "Finished!", over everything the game drew (0087) */
+  if (roundEnd && roundEnd.holding){ moments.reset(); finishedStamp(c, W, H, roundEnd.t); }   /* "Finished!", over everything the game drew (0087), has the screen to itself */
+  else { moments.step(paused || padWait ? 0 : dt, spec.moment); moments.draw(c, W, H); }
   c.textAlign = 'start'; c.textBaseline = 'alphabetic';
 }
 
@@ -729,7 +741,7 @@ function tick(now){
   checkLost(dt);
   cursor.update(dt, document.getElementById('ui'));
   remote.sync();
-  drawHUD();
+  drawHUD(dt);
   if (startEnvNow && start) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
   oc.clearRect(0, 0, W, H);
   /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */

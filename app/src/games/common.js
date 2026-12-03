@@ -1,6 +1,8 @@
 /* Shared bits every game leans on: score storage, timers, and the little
    flourishes that make a hit feel like a hit. */
 
+import { color as palColor, alpha as palAlpha } from './assets/palette.js';
+
 const KEY = (id, n) => `orlis_best_${id}_${n}p`;
 
 export const scores = {
@@ -28,6 +30,44 @@ export const fxState = { hidden: false, hidePlayers: false };
    (no hand orbs or bodies from ui/avatars.js, which honours this; a game that draws a figure of its own, like Rocket Race's rockets, honours it too, or says so
    with the optional hook `resultsView(on)` the shell calls). */
 
+/* The scoring pop-up (0092): one look for every game. */
+export const POP_FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
+export const POP = { life: 0.9, max: 24, speed: 330, size: 0.056, grow: 0.16, levelBoost: 0.28 };
+/* "+9 x3", 9, "+3  x2" -> "+9", "+9", "+3": the number gained, never maths (a number of points is all a 3-year-old can be asked to read) */
+export function popText(v){
+  if (typeof v === 'number') return '+' + Math.round(v);
+  const t = String(v == null ? '' : v), m = /^\s*\+?\s*(\d+)/.exec(t);
+  return m ? '+' + m[1] : t.replace(/\s*[x\u00d7]\s*\d+/gi, '').trim();
+}
+/* the size and the opacity of a pop-up at its age (what drawScorePop draws; games made in Create draw through the asset library with the same numbers) */
+export function popLook(H, p){
+  const u = Math.min(1, Math.max(0, p.age / (p.life || POP.life))), lv = p.level || 1, e = Math.min(1, p.age / POP.grow), over = 1 + 1.7 * Math.pow(e - 1, 3) + 0.7 * Math.pow(e - 1, 2);
+  return { size: H * POP.size * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over), alpha: u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45) };
+}
+/* one pop-up, drawn at its own place: pops in over `grow` seconds with an overshoot, holds, fades over the last 45 %; level 2 and 3 are bigger and throw sparkles */
+export function drawScorePop(c, H, p){
+  const u = Math.min(1, Math.max(0, p.age / p.life)), lv = p.level || 1;
+  const e = Math.min(1, p.age / POP.grow), over = 1 + 1.7 * Math.pow(e - 1, 3) + 0.7 * Math.pow(e - 1, 2);   /* (easeOutBack: 0 at the start, a bump past 1, then 1) */
+  const size = H * POP.size * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over);
+  const a = u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45);
+  c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  if (lv > 1){ /* sparkles: a ring of little four-point stars that fly out and fade, in the player's colour */
+    const n = 4 + 2 * lv, out = size * (0.9 + 1.1 * Math.min(1, p.age / 0.45)), k = size * 0.16 * (1 - Math.min(1, p.age / 0.6));
+    c.fillStyle = p.color;
+    for (let i = 0; i < n; i++){
+      const t = i / n * 6.2832 + 0.4, sx = p.x + Math.cos(t) * out * 1.25, sy = p.y + Math.sin(t) * out * 0.8;
+      c.beginPath(); for (let q = 0; q < 8; q++){ const ang = q * Math.PI / 4, r = q % 2 ? k * 0.35 : k; c.lineTo(sx + Math.cos(ang) * r, sy + Math.sin(ang) * r); } c.closePath(); c.fill();
+    }
+  }
+  c.font = `900 ${Math.round(size)}px ${POP_FONT}`;
+  c.shadowColor = palAlpha('shade.ink', 0.3); c.shadowBlur = size * 0.1; c.shadowOffsetY = size * 0.04;
+  c.lineWidth = size * 0.26; c.strokeStyle = palColor('earth.snow'); c.strokeText(p.text, p.x, p.y);
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  c.lineWidth = size * 0.13; c.strokeStyle = palColor('shade.ink'); c.strokeText(p.text, p.x, p.y);
+  c.fillStyle = p.color; c.fillText(p.text, p.x, p.y);
+  c.restore();
+}
+
 export class Juice {
   constructor(){ this.bits = []; this.pops = []; this.shake = 0; }
   burst(x, y, color, n = 14, power = 1){
@@ -38,13 +78,21 @@ export class Juice {
                        r: 3 + Math.random() * 6 });
     }
   }
-  pop(x, y, text, color){ this.pops.push({ x, y, text, color, age: 0, life: 0.9 }); }
+  /* The one scoring pop-up of every game (0092): the points actually gained, as ONE number ("+9"), in the player's colour, in the lettering's font with its cream and
+     ink edge; it pops in, rises quickly and fades. A combo is told by size and sparkle (level 2, 3), never by words: a small child cannot read "x3".
+       j.score(x, y, points, { color, level })    color: the player's colour (PLAYER_COLORS[who]); a team's points have none (gold)
+       j.pop(x, y, text, color, level)            the same pop-up for a text a game already has: only its number is shown, never maths */
+  score(x, y, points, { color = null, level = 1 } = {}){ this.pop(x, y, popText(points), color, level); }
+  pop(x, y, text, color, level = 1){
+    this.pops.push({ x, y, text: popText(text), color: color || palColor('ui.gold'), level: Math.max(1, Math.min(3, level | 0 || 1)), age: 0, life: POP.life });
+    if (this.pops.length > POP.max) this.pops.shift();
+  }
   kick(amount = 8){ this.shake = Math.max(this.shake, amount); }
   step(dt){
     this.shake *= Math.pow(0.0015, dt);
     for (const b of this.bits){ b.age += dt; b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
     this.bits = this.bits.filter(b => b.age < b.life);
-    for (const p of this.pops){ p.age += dt; p.y -= 70 * dt; }
+    for (const p of this.pops){ p.age += dt; p.y -= POP.speed * Math.pow(Math.max(0, 1 - p.age / p.life), 2) * dt; }
     this.pops = this.pops.filter(p => p.age < p.life);
   }
   draw(c, H){
@@ -55,19 +103,7 @@ export class Juice {
       c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.2832); c.fill();
     }
     c.globalAlpha = 1;
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (const p of this.pops){
-      const k = p.age / p.life;
-      /* Solid while it is being read, then a quick fade. */
-      c.globalAlpha = k < 0.6 ? 1 : Math.max(0, (1 - k) / 0.4);
-      c.font = `900 ${Math.round(H * 0.045 * (1 + k * 0.4))}px ui-rounded, system-ui, sans-serif`;
-      /* White on a ring of the player's colour on a dark rim: whose point it
-         was stays obvious, and it reads against any sky. */
-      const lw = Math.max(4, H * 0.011);
-      c.lineWidth = lw * 1.9; c.strokeStyle = 'rgba(20,12,48,.9)'; c.strokeText(p.text, p.x, p.y);
-      c.lineWidth = lw; c.strokeStyle = p.color; c.strokeText(p.text, p.x, p.y);
-      c.fillStyle = '#fff'; c.fillText(p.text, p.x, p.y);
-    }
+    for (const p of this.pops) drawScorePop(c, H, p);
     c.globalAlpha = 1; c.textAlign = 'start'; c.textBaseline = 'alphabetic';
   }
   applyShake(c){

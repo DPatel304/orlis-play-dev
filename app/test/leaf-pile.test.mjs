@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pose } from '../src/tracking/pose.js';
+import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { readFileSync, existsSync } from 'node:fs';
 import leafPile, { bandOf, BAND, ROUND, PILE, GROW, GOLD, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline } from '../src/games/leaf-pile.js';
 import { COUNTDOWN_CUE, COUNTDOWN_CHOICE, COUNTDOWN_WORDS, CUES, cuesFor } from '../src/audio/cues.js';
@@ -81,7 +81,7 @@ test('at the end of the sweeping it is "JUMP IN!", and the whole pile bursts by 
   g.t = SWEEP_END - 0.1;
   g.step(DT, W, H); g.step(DT, W, H); g.step(DT, W, H);
   assert.ok(g.ready > 0, 'ready to jump in at the end');
-  assert.equal(g.say.text, 'JUMP IN!');
+  assert.equal(g.moment.cur.text, 'JUMP IN!', 'a big moment: the lettering, not the bubble'); assert.equal(g.hud().moment.text, 'JUMP IN!');
   assert.equal(g.piles, 0, 'not burst yet');
   for (let t = 0; t < JUMP_WAIT + 0.5; t += DT) g.step(DT, W, H);
   assert.equal(g.ready, 0); assert.equal(g.piles, 1); assert.equal(g.pile, 0); assert.equal(g.peak, 80);
@@ -261,9 +261,8 @@ test('each player\'s own count is the number on their score pill (face style, li
   assert.equal(g.winner(), 1, 'the winner is whoever has the most, like Pop Party');
   assert.deepEqual(g.tally().map(r => r.value), [2, 6]);
   assert.equal(g.value(), 6);
-  /* a golden leaf swept in sends a "+5" flying up to the pill */
-  assert.ok(g.fly.count() >= 1, 'a +5 flies up');
-  assert.equal(g.fly.items.find(i => i.on).text, '+5');
+  /* a golden leaf swept in pops up a "+5" in the sweeper's colour: the shared score pop-up (0092) */
+  assert.equal(g.j.pops.length, 1, 'a +5 pops up'); assert.equal(g.j.pops[0].text, '+5'); assert.equal(g.j.pops[0].color, PLAYER_COLORS[1]);
 });
 
 test('the golden leaves come down at 0:12 and 0:58, in a present player\'s reach band, and are swept in like any other leaf', () => {
@@ -273,7 +272,7 @@ test('the golden leaves come down at 0:12 and 0:58, in a present player\'s reach
   g.t = 11.9; g.step(DT, W, H); g.step(DT, W, H); g.step(DT, W, H);
   const gold = g.leaves.filter(L => L.gold);
   assert.equal(gold.length, 1, 'a golden leaf at 0:12');
-  assert.equal(g.say.text, 'A golden leaf! Worth 5!');
+  assert.equal(g.moment.cur.text, 'A golden leaf!'); assert.equal(g.moment.cur.warn, false, 'its own sound comes with it');
   const L = gold[0]; assert.ok(L.own === 0 || L.own === 1);
   const b = bandOf(pose.players[L.own]);
   assert.ok(L.rest >= b.top - 1e-9 && L.rest <= b.bottom + 1e-9, 'it will lie in its player\'s reach band');
@@ -284,7 +283,7 @@ test('the golden leaves come down at 0:12 and 0:58, in a present player\'s reach
   assert.equal(g.score[0], GOLD);
   g.t = 57.9; run(g, 0.3);
   assert.equal(g.leaves.filter(x => x.gold).length, 1, 'and another at 0:58');
-  assert.equal(g.say.text, 'Another golden leaf!');
+  assert.equal(g.moment.cur.text, 'Another golden leaf!');
 });
 
 test('the squirrel at 0:35 kicks a few leaves out of the pile - the pile gets smaller, nobody\'s count does', () => {
@@ -293,7 +292,7 @@ test('the squirrel at 0:35 kicks a few leaves out of the pile - the pile gets sm
   g.fallT = 99; g.pile = 40; g.kS = g._k(); g.score[0] = 20; g.score[1] = 15;
   g.t = 34.9;
   run(g, 0.3);
-  assert.ok(g.sq, 'the squirrel is running'); assert.equal(g.say.text, 'Oh! A cheeky squirrel!');
+  assert.ok(g.sq, 'the squirrel is running'); assert.equal(g.moment.cur.text, 'A cheeky squirrel!');
   run(g, 3.5);
   assert.ok(g.pile < 40 && g.pile >= 40 - 8, 'a few leaves out of the pile: ' + g.pile);
   assert.deepEqual(g.score.slice(0, 2), [20, 15], 'never taken off anyone\'s count');
@@ -349,10 +348,10 @@ test('Cubo\'s countdown: the recording starts so that JUMP lands at 1:20; the nu
   }
   assert.deepEqual(seen.map(s => s[0]), ['3', '2', '1', 'JUMP!']);
   seen.forEach(([, t], i) => assert.ok(Math.abs(t - (COUNT_AT + COUNTDOWN_WORDS[i])) < 2 * DT, `numeral ${i} lands on its word (${t} vs ${COUNT_AT + COUNTDOWN_WORDS[i]})`));
-  assert.ok(g.say.text === 'JUMP IN!' || g.piles > 0, 'JUMP IN! came at the JUMP');
+  assert.ok(g.moment.cur.text === 'JUMP IN!' || g.piles > 0, 'JUMP IN! came at the JUMP');
   assert.ok(NUM_SECS < 1.05, 'a numeral is gone before the next word');
   /* the banner itself: it goes up at 1:20 exactly */
-  const h = leafPile.create(1); h.fallT = 99; h.pile = 30; h.t = SWEEP_END - 0.1; run(h, 0.05); assert.notEqual(h.say.text, 'JUMP IN!'); run(h, 0.2); assert.equal(h.say.text, 'JUMP IN!');
+  const h = leafPile.create(1); h.fallT = 99; h.pile = 30; h.t = SWEEP_END - 0.1; run(h, 0.05); assert.notEqual(h.moment.cur && h.moment.cur.text, 'JUMP IN!'); run(h, 0.2); assert.equal(h.moment.cur.text, 'JUMP IN!');
 });
 
 test('the countdown cue is asked of the song player once, at COUNT_AT; silent and harmless when no round is playing', () => {

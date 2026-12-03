@@ -1,0 +1,54 @@
+{
+ "targets": {
+  "songLufs": -14,
+  "songTolerance": 1,
+  "truePeakMax": -1,
+  "cueLufs": -13,
+  "cueTolerance": 1,
+  "duck": 0.5
+ },
+ "songs": {
+  "keep-it-up": {
+   "lufs": -14,
+   "lra": 6,
+   "tp": -1.1
+  },
+  "leaf-pile": {
+   "lufs": -14.1,
+   "lra": 3.3,
+   "tp": -1.1
+  },
+  "pop-party": {
+   "lufs": -14,
+   "lra": 5.3,
+   "tp": -1.9
+  },
+  "rocket-race": {
+   "lufs": -14,
+   "lra": 11,
+   "tp": -1.3
+  },
+  "sky-painter": {
+   "lufs": -14,
+   "lra": 1.7,
+   "tp": -1.2
+  }
+ },
+ "cues": {
+  "leaf-pile-countdown": {
+   "lufs": -13.1,
+   "lra": 3.8,
+   "tp": -1.3
+  },
+  "leaf-pile-countdown-kids": {
+   "lufs": -13,
+   "lra": 3.9,
+   "tp": -1.3
+  },
+  "orlis-launch-sting": {
+   "lufs": -16.8,
+   "lra": 25.3,
+   "tp": -1.1
+  }
+ }
+}

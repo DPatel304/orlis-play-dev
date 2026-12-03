@@ -149,6 +149,7 @@ bar, meter, badge, portrait with a notice), and the icon in each is a library ic
 hud(){ return { score: this.score,                          // the corner's first row: a pill per player (the shell draws it)
   goal: 0.4,                                                // the goal dock, 0 to 1
   words: { icon: 'balloon', text: 'Pop them!', t: this.t }, // the hint words
+  moment: { text: 'Freeze!', t: this.sinceFreeze },          // a BIG moment (optional, below): the shell stamps it in big lettering
   corner: [ { icon: 'gem', value: 5 }, { icon: 'glowstar', fill: 0.6, color: 'gold' } ],   // chips (two to a row) and bars, under the scores
   top: { badges: [ { icon: 'crown', value: 2 } ] },         // up to three badges, or { portrait: 'cubo', notice: 'Over here!' }
   left: { icon: 'heartfull', fill: 0.75, color: 'rose' },   // one tall meter (right: the same)
@@ -160,6 +161,10 @@ With two or more players the pills are faces only, whatever you ask for: nobody 
 (a stand for each child that grows with their count, the crown and "Winner!", or "We did it!" for a team). A game gives `tally()` and `winner()` (or `teamTotal()` for one team number); it draws nothing of its own for the end.
 Bar colours are `gold`, `rose` or `indigo` (never a player's colour). Pieces that sit still for 3 seconds fade a little and come back when
 they change. Nothing a player has to touch goes under a dock that is in use (`Orlis.ui.zones(W, H, hud)` and `Orlis.ui.under(W, H, x, y, hud)`).
+
+**Two levels of words (0092).** *Hints* (`words`) are the small bubble: what to do, never over the action. A *big moment* (`moment: { text, t }`, `t` is the seconds since it began; `warn: false` when your own sound plays with it) is for the few things that change what the children do or must not be missed ("Freeze!", "Here it comes!"): Orlis Play stamps it in the big "Finished!" lettering a little smaller, in the upper middle, for about two seconds, with a short warning sound just before. Use it sparingly, and do not also put the same words in `words`. A game made from `Orlis.play` has hints only.
+
+**One score pop-up (0092).** Points popped up over the game are one number in the player's colour ("+9", never "+3 x3": many players can't read yet); the engine does this for `Orlis.play` games. A combo is told with size and sparkle, not words.
 
 Hint words are **a painted icon and at most four words**; many players can't read yet. The first words arrive big in the middle,
 shrink into place and are said aloud once. Colours mean one thing: a player's colour is always theirs, and orange arrows (the

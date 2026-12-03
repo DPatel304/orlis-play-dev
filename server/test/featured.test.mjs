@@ -40,7 +40,7 @@ test('a fresh server has no slots: the three come from the rotation, marked as s
 test('the owner sets and clears slots: any Store game or built-in game; unknown ids and bad slots refused; one game in one slot', async () => {
   const { s, call, me } = await fresh();
   try {
-    assert.deepEqual(await call('POST', '/api/featured/2', { id: 'rocket-race' }, me.token, false).then(r => [r.status, r.id, r.name, r.builtIn, r.slot]), [200, 'rocket-race', 'Rocket Race!', true, 2], 'a built-in game');
+    assert.deepEqual(await call('POST', '/api/featured/2', { id: 'rocket-race' }, me.token, false).then(r => [r.status, r.id, r.name, r.builtIn, r.slot]), [200, 'rocket-race', 'Rocket Race', true, 2], 'a built-in game');
     assert.equal((await call('POST', '/api/featured/1', { id: 'tide' })).status, 200, 'a Store game (with the manage key)');
     assert.deepEqual(s.db.prepare('SELECT slot, game_id FROM featured_slots ORDER BY slot').all().map(r => [r.slot, r.game_id]), [[1, 'tide'], [2, 'rocket-race']]);
     assert.equal((await call('POST', '/api/featured/3', { id: 'no-such-game' })).status, 404, 'an unknown id');
@@ -73,7 +73,7 @@ test('what the app reads: [slot 1, 2, 3] in order, each { id, name, builtIn, ...
     await call('POST', '/api/featured/3', { id: 'star' });
     const st = await call('GET', '/api/store', null, me.token, false);
     const [a, b, c] = st.featuredSlots;
-    assert.deepEqual([a.slot, a.id, a.name, a.builtIn, a.rotating], [1, 'rocket-race', 'Rocket Race!', true, false]);
+    assert.deepEqual([a.slot, a.id, a.name, a.builtIn, a.rotating], [1, 'rocket-race', 'Rocket Race', true, false]);
     assert.equal(a.version, undefined, 'a built-in game has no Store entry');
     assert.deepEqual([b.slot, b.rotating, b.builtIn], [2, true, false], 'slot 2 rotates');
     assert.ok(b.version && b.sha256 && b.icon, 'a rotating game is a whole Store entry');
@@ -122,11 +122,11 @@ test('slot changes go in the history (featured / unfeatured, with the slot), and
     await call('POST', '/api/featured/2', { id: 'keep-it-up' });
     await call('POST', '/api/featured/2', { id: null });
     const h = (await call('GET', '/api/history')).history.filter(x => x.what === 'featured' || x.what === 'unfeatured');
-    assert.deepEqual(h.map(x => [x.what, x.gameId, x.name, x.note]), [['unfeatured', 'keep-it-up', 'Keep It Up!', 'slot 2'], ['featured', 'keep-it-up', 'Keep It Up!', 'slot 2']]);
+    assert.deepEqual(h.map(x => [x.what, x.gameId, x.name, x.note]), [['unfeatured', 'keep-it-up', 'Keep It Up', 'slot 2'], ['featured', 'keep-it-up', 'Keep It Up', 'slot 2']]);
     await call('POST', '/api/featured/1', { id: 'rocket-race' });
     await call('POST', '/api/featured/3', { id: 'comet' });
     const g = await call('GET', '/api/admin/games?per=100');
-    assert.deepEqual(g.featuredNow.map(x => [x.slot, x.id, x.title, x.builtIn]), [[1, 'rocket-race', 'Rocket Race!', true], [2, null, null, false], [3, 'comet', 'Comet Catch', false]]);
+    assert.deepEqual(g.featuredNow.map(x => [x.slot, x.id, x.title, x.builtIn]), [[1, 'rocket-race', 'Rocket Race', true], [2, null, null, false], [3, 'comet', 'Comet Catch', false]]);
     const bear = g.rows.find(x => x.id === 'rocket-race');
     assert.deepEqual([bear.builtIn, bear.slot, bear.featured, bear.cat], [true, 1, true, 'Built in']);
     assert.equal((await call('GET', '/api/admin/games/rocket-race')).builtIn, true);
@@ -150,7 +150,7 @@ test('migration: the old on/off pins become slots in pin order (three at most); 
   again.close();
 });
 
-test('migration: a server in use with no pins starts with the owner\'s picks (Sky Painter, Keep It Up!, Stack It High); a brand-new one has none; pins win', () => {
+test('migration: a server in use with no pins starts with the owner\'s picks (Sky Painter, Keep It Up, Stack It High); a brand-new one has none; pins win', () => {
   const back = (file, { account, pins }) => {
     const db = openDb(file);
     db.exec('DROP TABLE featured_slots; CREATE TABLE featured (game_id TEXT PRIMARY KEY, pinned_at TEXT NOT NULL); UPDATE schema_version SET version = 14');

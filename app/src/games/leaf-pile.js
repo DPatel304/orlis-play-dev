@@ -32,8 +32,7 @@ import { COUNTDOWN_CUE, COUNTDOWN_WORDS } from '../audio/cues.js';
 import { JumpWatch, HOP } from '../tracking/jump.js';
 import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
-import { createFlyUps } from '../ui/juice.js';
-import { layoutDocks } from './hud.js';
+import { MomentSlot } from './moments.js';
 import { leaf, LEAF_COLS, star4, goldenLeaf, squirrel, hedgehog, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -106,9 +105,11 @@ export const SCHEDULE = [
   { at: 70, kind: 'bigpile' }
 ];
 /* the words of the round, and when (the first are the game's, the rest ride along with SCHEDULE; each is up for a few seconds) */
+/* (big moments, 0092: the lettering of Finished!, smaller, with a warning sound; a hint stays in the small bubble. `warn: false` where a sound of its own comes with it.
+   Moments here: the gust, "Get ready to jump!", JUMP IN!, a golden leaf, the squirrel and the leaf shower. Hints: "Sweep to the pile!", "What a pile!", "Wheee!".) */
 const WORDS = [
-  { at: GUST_WARN, text: 'Whoosh! A gust!', icon: 'wind' },
-  { at: 75.2, text: 'Get ready to jump!', icon: LEAF }
+  { at: GUST_WARN, text: 'Whoosh! A gust!', icon: 'wind', moment: true },
+  { at: 75.2, text: 'Get ready to jump!', icon: LEAF, moment: true }
 ];
 const EVENTS = [...SCHEDULE, ...WORDS.map(w => ({ at: w.at, kind: 'words', w }))].sort((a, b) => a.at - b.at);
 /* the stages (the brief's table), for the tests and the stills tool; the pacing zones below are the checker's (a zone lasts 25-35 s; 0:00-0:20 is too short to be one) */
@@ -191,8 +192,9 @@ class LeafPile {
     this.scene = new Scene(AUTUMN);
     this.scene.rainbowAt = SWEEP_END;         /* (the one rainbow of the round comes with JUMP IN!: it was at a random time) */
     this.avatars = new Avatars();
-    this.fly = null; this.flyH = 0;
+
     this.say = { icon: LEAF, text: 'Sweep to the pile!', t: 0 };
+    this.moment = new MomentSlot();
     this.numeral = null;
   }
 
@@ -250,11 +252,11 @@ class LeafPile {
     }
   }
   _fire(e){
-    if (e.kind === 'words'){ this._say(e.w.icon, e.w.text); if (e.w.at === GUST_WARN){ this.gustDir = Math.random() < 0.5 ? -1 : 1; } return; }
-    if (e.kind === 'golden'){ this._golden(); this._say('star', e.at < 30 ? 'A golden leaf! Worth 5!' : 'Another golden leaf!'); sfx.goldenAppears?.(); }
+    if (e.kind === 'words'){ if (e.w.moment) this.moment.say(e.w.text, { warn: e.w.warn !== false }); else this._say(e.w.icon, e.w.text); if (e.w.at === GUST_WARN){ this.gustDir = Math.random() < 0.5 ? -1 : 1; } return; }
+    if (e.kind === 'golden'){ this._golden(); this.moment.say(e.at < 30 ? 'A golden leaf!' : 'Another golden leaf!', { warn: false }); sfx.goldenAppears?.(); }
     else if (e.kind === 'gust'){ sfx.gust?.(); }
-    else if (e.kind === 'squirrel'){ this.sq = { t: 0, dir: Math.random() < 0.5 ? -1 : 1, kicked: false }; this._say(LEAF, 'Oh! A cheeky squirrel!'); sfx.chitter?.(); }
-    else if (e.kind === 'shower'){ this._say(LEAF, 'A leaf shower!'); sfx.leafSweep?.(12, 0.9); sfx.whoosh?.(); }
+    else if (e.kind === 'squirrel'){ this.sq = { t: 0, dir: Math.random() < 0.5 ? -1 : 1, kicked: false }; this.moment.say('A cheeky squirrel!', { warn: false }); sfx.chitter?.(); }
+    else if (e.kind === 'shower'){ this.moment.say('A leaf shower!', { warn: false }); sfx.leafSweep?.(12, 0.9); sfx.whoosh?.(); }
     else if (e.kind === 'bigpile'){ this._say(LEAF, 'What a pile!'); sfx.twinkle?.(); this.wob = 1; }
   }
   _say(icon, text){ this.say = { icon, text, t: 0 }; }
@@ -297,7 +299,7 @@ class LeafPile {
   }
 
   step(dt, W, H){
-    this.t += dt; this.say.t += dt;
+    this.t += dt; this.say.t += dt; this.moment.step(dt);
     this.j.step(dt);
     if (this.t >= ROUND) this.over = true;
     const aspect = W / H;
@@ -456,8 +458,6 @@ class LeafPile {
       if (u >= 0 && u < NUM_SECS) this.numeral = { text: n < 3 ? String(3 - n) : 'JUMP!', age: u, last: n === 3 };
     }
 
-    if (!this.fly || this.flyH !== H){ this.fly = createFlyUps({ scale: H / 1080 }); this.flyH = H; }
-    this.fly.step(dt);
 
     this.scene.step(dt, { t: this.t, p: 0.65 + 0.3 * Math.min(1, this.t / ROUND), storm: false, wind: 0.01 + 0.05 * this.windVis, joy: this.ready || this.piles ? 1 : 0.4, look: 0.5, rainbow: false });
     this.avatars.step(dt, this.players);
@@ -471,11 +471,7 @@ class LeafPile {
     /* the point goes to whoever swept it in, if they are still here: a player who has left has no place to credit (it is dropped) */
     if (L.who >= 0 && this._here(L.who)){
       this.score[L.who] += worth; this.swept[L.who]++; this.avatars.hit(L.x, L.y, L.who);
-      if (L.gold && this.fly){
-        const d = layoutDocks(W, H, { score: this.score, scoreStyle: 'face' }, { players: Array.from({ length: this.players }, (_, i) => i) }).find(x => x.key === 'p' + L.who);
-        const r = d && d.rect ? d.rect : { x: W * 0.08, y: H * 0.06, w: W * 0.1, h: H * 0.07 };
-        this.fly.spawn(L.x * W, (L.y - 0.06) * H, r.x + r.w * 0.8, r.y + r.h * 0.5, { text: '+' + GOLD, colorName: 'ui.gold', dur: 1.1, who: L.who });
-      }
+      if (L.gold) this.j.score(L.x * W, (L.y - 0.06) * H, GOLD, { color: PLAYER_COLORS[L.who], level: 2 });      /* (the shared score pop-up, in the sweeper's colour: 0092) */
     }
     this.wob = Math.min(1.2, this.wob + (L.gold ? 1 : 0.4));
     if (this.bursts.length < 8) this.bursts.push({ x: L.x, y: L.y, age: 0, seed: (this.pile * 7 + 3) % 29 + 1, big: L.gold });
@@ -492,7 +488,7 @@ class LeafPile {
   _milestone(){}
   _full(){
     this.ready = 0.001; this.jumped.clear();
-    this._say(LEAF, JUMP_IN);
+    this.moment.say(JUMP_IN, { warn: false });          /* (Cubo has just said JUMP, and the fanfare plays) */
     sfx.tada?.(0);
   }
   /* everyone jumped in: the pile bursts, and comes down all over */
@@ -558,7 +554,7 @@ class LeafPile {
       const land = Math.max(0, 1 - n.age / 0.25), pop = 1 + (n.last ? 0.2 : 0.28) * land * land, out = clamp((NUM_SECS - n.age) / 0.18, 0, 1);
       c.save(); c.globalAlpha = out; countdownNumeral(c, W, H, n.text, { y: 0.36, size: n.last ? 0.22 : 0.34, pop }); c.restore();
     }
-    if (this.fly) this.fly.draw(c);
+    this.j.draw(c, H);
     this.avatars.drawMitts(c, W, H, this.players);
   }
 
@@ -603,7 +599,7 @@ class LeafPile {
   /* How to play (0091): the first move and words, shown on the start screen (the jump card still comes later in the round) */
   howTo(){ return { move: 'sweep', text: 'Sweep to the pile!', icon: LEAF }; }
   /* the words, and each player's own count: the shell draws the score pills (a face and a number: 0083) */
-  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', words: this.say }; }
+  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', words: this.say, moment: this.moment.spec }; }
   /* arms go up a lot (and in the jump); Back on the remote still pauses */
   pausable(){ return false; }
   tally(){

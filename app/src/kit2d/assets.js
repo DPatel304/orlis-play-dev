@@ -129,7 +129,7 @@ for (const kind of ['cube', 'roof', 'dome']){
 }
 /* Keep It Up's beach ball */
 add('keep-ball', 'Beach ball', cat.toys, ['keep-it-up'], fit((c, S) => keepGame()._ballAt(c, S / 2, S / 2, S * 0.3, 0.4, null)));
-/* the sunny beach of the new Keep It Up! (look stills in docs/keep-it-up/, art in beach.js): candidates for the owner to keep or skip */
+/* the sunny beach of the new Keep It Up (look stills in docs/keep-it-up/, art in beach.js): candidates for the owner to keep or skip */
 add('beach-giant-ball', 'Giant beach ball', cat.toys, ['keep-it-up'], fit((c, S) => giantBall(c, S / 2, S / 2, S * 0.4, 0.4)), { desc: 'Two to three times the usual ball, batted together.' });
 add('beach-umbrella', 'Beach umbrella', cat.toys, ['keep-it-up'], fit((c, S) => umbrella(c, S / 2, S * 0.92, S * 0.9, -0.1)), { desc: 'Scenery, pale and calm, no edge.' });
 add('beach-sandcastle', 'Sandcastle', cat.toys, ['keep-it-up'], fit((c, S) => sandcastle(c, S / 2, S * 0.8, S * 0.6)), { desc: 'Scenery, low at the edge of the beach.' });

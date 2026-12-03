@@ -359,15 +359,15 @@ export const sfx = {
   /* The skull path: a big low drum hit and a dark chord. */
   stinger(){ blip({ freq: 90, to: 38, dur: 0.6, type: 'sine', gain: 0.5 }); hiss({ dur: 0.5, gain: 0.15, hp: 200, sweep: -100 });
     for (const f of [146.8, 174.6, 207.7]) blip({ freq: f, dur: 0.9, type: 'sawtooth', gain: 0.03, delay: 0.02 }); },
-  tick(){ blip({ freq: 1500, dur: 0.05, type: 'square', gain: 0.10 }); },
+  tick(){ blip({ freq: 1500, dur: 0.05, type: 'square', gain: 0.28 }); },      /* (0092: +9 dB: it was 13 dB under every other beep) */
   /* A gentle, rounded bloop with the faintest click and a touch of room.
      size 0 is the smallest balloon, 1 the biggest - bigger is lower and
      longer; combo is how far into a streak it is. */
   pop(size = 0.5, combo = 0){
     const f = (560 - size * 300) * lift(combo);
-    blip({ freq: f, to: f * 0.38, dur: 0.1 + size * 0.06, type: 'sine', gain: 0.32 });
-    hiss({ dur: 0.012, gain: 0.08, hp: 3200, type: 'bandpass', q: 1.2 });
-    verbHit(0.12);
+    blip({ freq: f, to: f * 0.38, dur: 0.1 + size * 0.06, type: 'sine', gain: 0.2 });      /* (0092: -4 dB, so the pop sits with the other action sounds) */
+    hiss({ dur: 0.012, gain: 0.05, hp: 3200, type: 'bandpass', q: 1.2 });
+    verbHit(0.08);
   },
   /* ---- Firefly Night ---- */
   /* A firefly caught: a tiny high bell, climbing with each one held. */
@@ -393,7 +393,7 @@ export const sfx = {
   },
   /* A firefly arriving in the sky as a star. */
   twinkle(){
-    bell(96 + PENT[(Math.random() * 5) | 0], ctx().currentTime, 0.025, 0.6, master);
+    bell(96 + PENT[(Math.random() * 5) | 0], ctx().currentTime, 0.07, 0.6, master);      /* (0092: +9 dB) */
   },
   /* ---- the lake ---- */
   /* A fish nibbling: a tiny tug on the line. */
@@ -401,7 +401,7 @@ export const sfx = {
   /* A splash: a fish on, or out of the water. */
   /* A chimebloom ringing: a soft bell note from a gentle scale, with its
      overtone, fading slowly - k how near. */
-  chime(k = 1){ const f = [784, 880, 1047, 1175, 1319, 1568][Math.floor(Math.random() * 6)]; blip({ freq: f, dur: 1.6, type: 'sine', gain: 0.03 * k }); blip({ freq: f * 2.76, dur: 0.6, type: 'sine', gain: 0.006 * k }); },
+  chime(k = 1){ const f = [784, 880, 1047, 1175, 1319, 1568][Math.floor(Math.random() * 6)]; blip({ freq: f, dur: 1.6, type: 'sine', gain: 0.06 * k }); blip({ freq: f * 2.76, dur: 0.6, type: 'sine', gain: 0.012 * k }); },      /* (0092: +6 dB) */
   splash(){ hiss({ dur: 0.35, gain: 0.12, hp: 900, sweep: -500, type: 'bandpass', q: 0.8 }); blip({ freq: 300, to: 140, dur: 0.18, type: 'sine', gain: 0.12 }); },
   /* ---- Moon Bounce ---- */
   /* Floating back down onto the moon: a soft, low bump. */
@@ -437,14 +437,14 @@ export const sfx = {
   /* A job done: a bright run of bells. */
   hooray(){
     const t = ctx().currentTime;
-    [0, 4, 7, 12, 16, 19].forEach((s, i) => bell(72 + s, t + i * 0.08, 0.06, 0.5, master));
+    [0, 4, 7, 12, 16, 19].forEach((s, i) => bell(72 + s, t + i * 0.08, 0.075, 0.5, master));      /* (0092: +2 dB) */
   },
   /* A flower standing back up, a note higher each time. */
   bloom(k = 0){ bell(79 + PENT[k % 5], ctx().currentTime, 0.05, 0.5, master); },
   /* A glockenspiel run up through the chord. */
   rainbow(){
     const t = ctx().currentTime, ch = music.chord();
-    [0, 1, 2, 3, 4, 5].forEach(i => bell(ch[i % 3] + 12 * (1 + Math.floor(i / 3)), t + i * 0.05, 0.09, 0.35, master));
+    [0, 1, 2, 3, 4, 5].forEach(i => bell(ch[i % 3] + 12 * (1 + Math.floor(i / 3)), t + i * 0.05, 0.07, 0.35, master));      /* (0092: -2 dB) */
     hiss({ dur: 0.5, gain: 0.05, hp: 7000 });
   },
   /* A short, soft "ouch": a little down-slide, not scary (n 2: the bar ran out - a longer wobble down). */
@@ -456,18 +456,18 @@ export const sfx = {
   /* A slap on the giant: a rubbery boing, a little higher each time. */
   boing(n = 1){
     const f = 150 * Math.pow(2, n / 6);
-    blip({ freq: f, to: f * 1.9, dur: 0.22, type: 'triangle', gain: 0.32 });
-    blip({ freq: f * 0.5, dur: 0.12, type: 'sine', gain: 0.25 });
+    blip({ freq: f, to: f * 1.9, dur: 0.22, type: 'triangle', gain: 0.16 });      /* (0092: -6 dB) */
+    blip({ freq: f * 0.5, dur: 0.12, type: 'sine', gain: 0.125 });
   },
   /* Into slow motion: everything sags downward. */
   slowmo(){
-    blip({ freq: 700, to: 70, dur: 1.0, type: 'sine', gain: 0.32 });
-    blip({ freq: 1050, to: 105, dur: 1.0, type: 'triangle', gain: 0.1 });
+    blip({ freq: 700, to: 70, dur: 1.0, type: 'sine', gain: 0.16 });      /* (0092: -6 dB) */
+    blip({ freq: 1050, to: 105, dur: 1.0, type: 'triangle', gain: 0.05 });
   },
   /* And back out: the same sweep, quick and upward. */
   speedup(){
-    blip({ freq: 90, to: 800, dur: 0.45, type: 'sine', gain: 0.28 });
-    hiss({ dur: 0.4, gain: 0.12, hp: 500, sweep: 4000 });
+    blip({ freq: 90, to: 800, dur: 0.45, type: 'sine', gain: 0.22 });      /* (0092: -2 dB) */
+    hiss({ dur: 0.4, gain: 0.095, hp: 500, sweep: 4000 });
   },
   /* A little marching fanfare on the glockenspiel, with a snare. */
   parade(){
@@ -483,10 +483,10 @@ export const sfx = {
   },
   /* Everyone lifting off: a rising whoosh into a bright strum and bells. */
   liftoff(){
-    hiss({ dur: 1.2, gain: 0.14, hp: 300, sweep: 5000 });
+    hiss({ dur: 1.2, gain: 0.11, hp: 300, sweep: 5000 });      /* (0092: -2 dB) */
     sfx.combo(3);
     const t = ctx().currentTime + 0.4, ch = music.chord();
-    [0, 1, 2, 3, 4, 5].forEach(i => bell(ch[i % 3] + 24 + 12 * Math.floor(i / 3), t + i * 0.09, 0.07, 0.5, master));
+    [0, 1, 2, 3, 4, 5].forEach(i => bell(ch[i % 3] + 24 + 12 * Math.floor(i / 3), t + i * 0.09, 0.055, 0.5, master));
   },
   /* The last ten seconds (0087): one short tick a second, 10 down to 1; the last three (3, 2, 1) higher and a little louder. It plays on the effects bus,
      over the song, which it never ducks. */
@@ -501,6 +501,14 @@ export const sfx = {
     const f = [660, 784, 1047][Math.max(0, Math.min(2, n - 1))], long = n >= 3;
     blip({ freq: f, dur: long ? 0.2 : 0.11, type: 'triangle', gain: long ? 0.55 : 0.4 });
     blip({ freq: f * 2, dur: long ? 0.12 : 0.06, type: 'sine', gain: long ? 0.2 : 0.12 });
+  },
+  /* A big moment's warning (0092): two quick rising notes, a fifth apart, just before its lettering lands ("Freeze!" is the exception: Cubo says it). In the family of the
+     ticks and the Ready, Set beeps (triangle with a sine an octave up), short, and at the same level as the first of them. */
+  momentWarn(){
+    blip({ freq: 784, dur: 0.09, type: 'triangle', gain: 0.4 });
+    blip({ freq: 1568, dur: 0.05, type: 'sine', gain: 0.12 });
+    blip({ freq: 1175, dur: 0.15, type: 'triangle', gain: 0.46, delay: 0.1 });
+    blip({ freq: 2350, dur: 0.08, type: 'sine', gain: 0.14, delay: 0.1 });
   },
   /* GO! (0091): a bright horn that LIFTS (three quick rising notes and a held one, shorter than the "Finished!" fanfare, which falls), with the third beep under it. */
   goHorn(){
@@ -547,14 +555,14 @@ export const sfx = {
   },
   /* The drumroll ends: a cymbal swell. */
   cymbal(){
-    hiss({ dur: 1.1, gain: 0.3, hp: 3500, sweep: 3500 });
-    blip({ freq: 120, to: 70, dur: 0.5, type: 'sine', gain: 0.3 });
+    hiss({ dur: 1.1, gain: 0.19, hp: 3500, sweep: 3500 });      /* (0092: -4 dB) */
+    blip({ freq: 120, to: 70, dur: 0.5, type: 'sine', gain: 0.19 });
   },
   /* The crown lands on the winner: a rubbery boing and a bright ding. */
   crownLand(){
-    blip({ freq: 210, to: 520, dur: 0.2, type: 'triangle', gain: 0.4 });
-    blip({ freq: 1568, dur: 0.4, type: 'triangle', gain: 0.45, delay: 0.08 });
-    blip({ freq: 2349, dur: 0.3, type: 'sine', gain: 0.18, delay: 0.1 });
+    blip({ freq: 210, to: 520, dur: 0.2, type: 'triangle', gain: 0.28 });      /* (0092: -3 dB) */
+    blip({ freq: 1568, dur: 0.4, type: 'triangle', gain: 0.32, delay: 0.08 });
+    blip({ freq: 2349, dur: 0.3, type: 'sine', gain: 0.13, delay: 0.1 });
   },
   /* "Winner!" (and "It's a tie!"): the finale's own horn fanfare, brighter and a little longer, with bells and a confetti pop. */
   winnerFanfare(){
@@ -574,9 +582,9 @@ export const sfx = {
   /* "We did it!" and "Great job!": a softer cheer sting - a rising glockenspiel run and a sparkle, no horn. */
   cheer(){
     const t = ctx().currentTime + 0.01;
-    [0, 4, 7, 12, 16].forEach((s, i) => bell(72 + s, t + i * 0.09, 0.14, 0.5, master));
-    [12, 16, 19].forEach((s, i) => bell(79 + s, t + 0.45 + i * 0.06, 0.1, 0.45, master));
-    hiss({ dur: 0.45, gain: 0.12, hp: 5500, delay: 0.4 });
+    [0, 4, 7, 12, 16].forEach((s, i) => bell(72 + s, t + i * 0.09, 0.11, 0.5, master));      /* (0092: -2 dB) */
+    [12, 16, 19].forEach((s, i) => bell(79 + s, t + 0.45 + i * 0.06, 0.08, 0.45, master));
+    hiss({ dur: 0.45, gain: 0.095, hp: 5500, delay: 0.4 });
   },
   /* The giraffe: the squeak of a twisted balloon, twice. */
   squeak(){
@@ -643,15 +651,15 @@ export const sfx = {
   },
   /* The giant balloon: a deep thump under the ordinary pop. */
   boom(){
-    blip({ freq: 110, to: 32, dur: 0.7, type: 'sine', gain: 0.6 });
-    hiss({ dur: 0.45, gain: 0.35, hp: 900, type: 'lowpass', q: 0.5 });
+    blip({ freq: 110, to: 32, dur: 0.7, type: 'sine', gain: 0.19 });      /* (0092: -10 dB, it was the loudest effect of any game's) */
+    hiss({ dur: 0.45, gain: 0.11, hp: 900, type: 'lowpass', q: 0.5 });
   },
   /* A swoosh into a bright strummed chord, a step higher for each level. */
   combo(level = 1){
-    hiss({ dur: 0.35, gain: 0.14, hp: 400, sweep: 5000 });
+    hiss({ dur: 0.35, gain: 0.11, hp: 400, sweep: 5000 });      /* (0092: -2 dB) */
     const t = ctx().currentTime + 0.22, ch = music.chord().map(m => m + 12 + 2 * (level - 1));
-    [...ch, ch[0] + 12].forEach((m, i) => pluck(m, t + i * 0.018, { kind: 'lead', gain: 0.3, verb: 0.25, dest: master }));
-    bell(ch[0] + 24, t + 0.08, 0.08, 0.4, master);
+    [...ch, ch[0] + 12].forEach((m, i) => pluck(m, t + i * 0.018, { kind: 'lead', gain: 0.24, verb: 0.25, dest: master }));
+    bell(ch[0] + 24, t + 0.08, 0.065, 0.4, master);
   },
   slice(){ hiss({ dur: 0.2, gain: 0.3, hp: 700, sweep: 5200 }); },
   /* Something huge, far off, taking a step: felt more than heard. */
@@ -669,7 +677,7 @@ export const sfx = {
                    gain:0.2, delay:i*0.13 })); },
   whoosh(){ hiss({ dur: 0.3, gain: 0.18, hp: 300, sweep: 2600 }); },
   /* A hand swept quickly through the air (ui/handfeel.js; k: 0 a brisk move .. 1 a very fast one): a soft, breathy whoosh, much quieter than a game's own sounds. The caller keeps a cooldown. */
-  handWhoosh(k = 0){ const v = Math.max(0, Math.min(1, k)); hiss({ dur: 0.26, gain: 0.03 + 0.05 * v, hp: 350, sweep: 1400, type: 'bandpass', q: 0.9 }); },
+  handWhoosh(k = 0){ const v = Math.max(0, Math.min(1, k)); hiss({ dur: 0.26, gain: 0.14 + 0.24 * v, hp: 350, sweep: 1400, type: 'bandpass', q: 0.9 }); },      /* (0092: +10 dB: it was far below every other effect) */
   /* A hand held on a target: a soft tone that climbs as the ring fills (k: 0 at the start .. 1 when it is picked). Call it a few times a second. */
   rise(k = 0){ const f = 330 * Math.pow(2, Math.max(0, Math.min(1, k)) * 1.5); blip({ freq: f, dur: 0.14, type: 'sine', gain: 0.07 }); blip({ freq: f * 2, dur: 0.1, type: 'sine', gain: 0.02 }); },
   /* The countdown before a made game starts: a short even beep, a longer higher one on the last. */
@@ -707,7 +715,7 @@ export const sfx = {
     hiss({ dur: 0.35, gain: 0.04, hp: 5000, sweep: 1500, type: 'bandpass', q: 1.4, delay: 0.05 });
   },
   /* A golden leaf coming down: a soft twinkle. */
-  goldenAppears(){ const t = ctx().currentTime + 0.01; [0, 7, 12].forEach((s, i) => bell(88 + s, t + i * 0.1, 0.04, 0.6, master)); },
+  goldenAppears(){ const t = ctx().currentTime + 0.01; [0, 7, 12].forEach((s, i) => bell(88 + s, t + i * 0.1, 0.07, 0.6, master)); },      /* (0092: +5 dB) */
   /* The squirrel: a quick chatter of high chirps and a scamper. */
   chitter(){
     for (let i = 0; i < 5; i++) blip({ freq: 1500 + (i % 2) * 380, to: 1100, dur: 0.05, type: 'square', gain: 0.035, delay: i * 0.07 });
@@ -726,7 +734,7 @@ export const sfx = {
   /* Snoring, softly: a slow rasp in, a whistle out. */
   snore(){ hiss({ dur: 0.7, gain: 0.05, hp: 250, type: 'lowpass', q: 0.8 }); blip({ freq: 700, to: 900, dur: 0.35, type: 'sine', gain: 0.03, delay: 0.75 }); },
   /* Falling asleep: a sleepy slide down. */
-  yawn(){ blip({ freq: 520, to: 260, dur: 0.6, type: 'sine', gain: 0.14 }); blip({ freq: 390, to: 200, dur: 0.5, type: 'sine', gain: 0.08, delay: 0.25 }); },
+  yawn(){ blip({ freq: 520, to: 260, dur: 0.6, type: 'sine', gain: 0.11 }); blip({ freq: 390, to: 200, dur: 0.5, type: 'sine', gain: 0.065, delay: 0.25 }); },      /* (0092: -2 dB) */
   scrap(){ hiss({ dur: 0.45, gain: 0.26, hp: 200, sweep: -150 }); blip({ freq: 140, to: 40, dur: 0.3, type: 'sawtooth', gain: 0.16 }); },
   /* A war drum: the monsters are coming. The last beat is the big one. */
   drum(big = false){
@@ -750,13 +758,13 @@ export const sfx = {
   /* The visor's display coming away: a soft electronic swish, down. */
   hudOff(){ blip({ freq: 1400, to: 300, dur: 0.45, type: 'sine', gain: 0.08 }); hiss({ dur: 0.4, gain: 0.04, hp: 3000, sweep: -2400 }); },
   /* A glimmerback, little and happy: a squeaky, bouncy "pip-pip!" - a little different each time. */
-  chirp(k = 0){ const f = 1100 + (k % 6) * 90; blip({ freq: f, to: f * 1.45, dur: 0.07, type: 'sine', gain: 0.09 }); blip({ freq: f * 1.2, to: f * 1.7, dur: 0.08, type: 'sine', gain: 0.08, delay: 0.1 }); },
+  chirp(k = 0){ const f = 1100 + (k % 6) * 90; blip({ freq: f, to: f * 1.45, dur: 0.07, type: 'sine', gain: 0.16 }); blip({ freq: f * 1.2, to: f * 1.7, dur: 0.08, type: 'sine', gain: 0.14, delay: 0.1 }); },      /* (0092: +5 dB) */
   /* A glimmerback calling to the herd: a soft, wobbly alien trill. */
   warble(k = 0.5){ const f = 700 + 500 * k; blip({ freq: f, to: f * 1.35, dur: 0.09, type: 'sine', gain: 0.05 }); blip({ freq: f * 1.3, to: f * 0.9, dur: 0.12, type: 'sine', gain: 0.05, delay: 0.08 }); blip({ freq: f * 1.1, to: f * 1.5, dur: 0.1, type: 'sine', gain: 0.04, delay: 0.19 }); },
   /* A pat on the suit: a soft, padded thump. */
   pat(){ blip({ freq: 210, to: 130, dur: 0.07, type: 'sine', gain: 0.22 }); hiss({ dur: 0.04, gain: 0.04, hp: 1200 }); },
   /* Springing up: a rising boing. */
-  spring(k = 0){ const f = 190 * Math.pow(2, k / 12); blip({ freq: f, to: f * 4.2, dur: 0.28, type: 'triangle', gain: 0.24 }); blip({ freq: f / 2, to: f * 1.6, dur: 0.24, type: 'sine', gain: 0.16 }); },
+  spring(k = 0){ const f = 190 * Math.pow(2, k / 12); blip({ freq: f, to: f * 4.2, dur: 0.28, type: 'triangle', gain: 0.17 }); blip({ freq: f / 2, to: f * 1.6, dur: 0.24, type: 'sine', gain: 0.11 });      /* (0092: -3 dB) */ },
   /* Ta-da: up and ready - a bright little two-note flourish. */
   tada(k = 0){ const f = 660 * Math.pow(2, k / 12); blip({ freq: f, dur: 0.1, type: 'square', gain: 0.06 }); blip({ freq: f * 1.5, dur: 0.22, type: 'square', gain: 0.06, delay: 0.1 }); blip({ freq: f * 1.5, dur: 0.22, type: 'sine', gain: 0.12, delay: 0.1 }); },
   /* A meter stopping short: uh-oh, falling. */
@@ -786,14 +794,14 @@ export const sfx = {
   /* A hand scrubbing: a short soft rub of noise that gets brighter and a touch louder the faster the hand goes (speed 0..1). */
   scrub(speed = 0.5){
     const v = Math.max(0, Math.min(1, speed));
-    hiss({ dur: 0.09 + 0.05 * (1 - v), gain: 0.025 + 0.05 * v, hp: 1100 + v * 3400, sweep: 500 + v * 900, type: 'bandpass', q: 0.7 + v * 0.5 });
+    hiss({ dur: 0.09 + 0.05 * (1 - v), gain: 0.06 + 0.12 * v, hp: 1100 + v * 3400, sweep: 500 + v * 900, type: 'bandpass', q: 0.7 + v * 0.5 });
   },
   /* A layer giving way: a crunch, and a sparkle on top (k 0, 1, 2: the deeper the layer, the higher the sparkle). */
   layerGone(k = 0){
-    hiss({ dur: 0.13, gain: 0.12, hp: 700, sweep: -350, type: 'bandpass', q: 0.9 });
-    blip({ freq: 190, to: 80, dur: 0.12, type: 'sine', gain: 0.16 });
+    hiss({ dur: 0.13, gain: 0.17, hp: 700, sweep: -350, type: 'bandpass', q: 0.9 });      /* (0092: +3 dB) */
+    blip({ freq: 190, to: 80, dur: 0.12, type: 'sine', gain: 0.23 });
     const t = ctx().currentTime + 0.04;
-    [0, 4, 9].forEach((st, i) => bell(88 + 3 * Math.min(2, k) + st, t + i * 0.05, 0.04, 0.4, master));
+    [0, 4, 9].forEach((st, i) => bell(88 + 3 * Math.min(2, k) + st, t + i * 0.05, 0.056, 0.4, master));
   },
   /* A tough patch breaking: a deep crack, a pop, and a bright little run of bells. */
   patchPop(){

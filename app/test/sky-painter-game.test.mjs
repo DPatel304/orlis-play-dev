@@ -191,7 +191,7 @@ test('when a picture is uncovered it comes alive with its own sound and a "+1", 
   } finally { sfx.liftoff = was; }
   assert.ok(g.alive > 0); assert.equal(g.done, 1);
   assert.deepEqual(said, ['liftoff'], 'the rocket blasts off with its own sound');
-  assert.equal(g.fly.count(), 1, 'a +1 flies to the count');
+  assert.equal(g.j.pops.length, 1, 'a +1 pops up'); assert.equal(g.j.pops[0].text, '+1');
   assert.match(g.hud().words.text, /Look - a rocket!/);
   const first = g._pic(), cover = g.cover.id;
   for (let t = 0; t < ALIVE + 0.1; t += DT) g.step(DT, W, H);
@@ -258,7 +258,7 @@ test('the finale: in the last 8 s everything clears in one sweep, a half-finishe
   g.t = ROUND - FINALE - 2.5 * DT; g.step(DT, W, H);
   assert.ok(!g.fin); g.step(DT, W, H); g.step(DT, W, H);
   assert.ok(g.fin, 'the finale has begun'); assert.equal(g.fin.gift, g._pic(), 'the half-finished picture is the gift');
-  assert.match(g.hud().words.text, /Everything clears/);
+  assert.match(g.hud().moment.text, /Everything clears/, 'a big moment, in the lettering');
   const heard = []; const was = sfx.fanfare; sfx.fanfare = () => heard.push('fanfare');
   try {
     for (let t = 0; t < SWEEP + 0.1; t += DT) g.step(DT, W, H);
@@ -266,7 +266,7 @@ test('the finale: in the last 8 s everything clears in one sweep, a half-finishe
     assert.equal(g.done, 2, 'the gift does not count');
     for (let t = 0; t < GIFT - SWEEP; t += DT) g.step(DT, W, H);
     assert.ok(g.fin.gal, 'the gallery is up');
-    assert.match(g.hud().words.text, /Look what we uncovered/);
+    assert.match(g.hud().moment.text, /Look what we uncovered/);
     assert.deepEqual(g.gallery, ['whale', 'rocket'], 'the gallery is what the team uncovered, the gift is not in it');
     assert.equal(g.hud().badge.value, 2);
   } finally { sfx.fanfare = was; }

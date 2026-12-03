@@ -230,7 +230,7 @@ export const STEPS = [
   INSERT INTO featured_slots (slot, game_id, set_at)
     SELECT n, game_id, pinned_at FROM (SELECT ROW_NUMBER() OVER (ORDER BY pinned_at, rowid) AS n, game_id, pinned_at FROM featured) WHERE n <= 3;
   /* the owner's starting picks (2026-11-24): a server already in use (it has accounts) with no pins to carry over gets Sky Painter,
-     Keep It Up! and Stack It High, so its owner sees them as soon as it updates. A brand-new server starts with none. */
+     Keep It Up and Stack It High, so its owner sees them as soon as it updates. A brand-new server starts with none. */
   INSERT INTO featured_slots (slot, game_id, set_at)
     SELECT n, g, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM (SELECT 1 AS n, 'sky-painter' AS g UNION ALL SELECT 2, 'keep-it-up' UNION ALL SELECT 3, 'stack-it-high')
     WHERE EXISTS (SELECT 1 FROM accounts) AND NOT EXISTS (SELECT 1 FROM featured);

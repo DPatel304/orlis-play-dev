@@ -1,4 +1,4 @@
-/* The sunny beach of Keep It Up! (docs/games/keep-it-up.md): every colour of the palette's `beach` group is at least 40 delta E (the bar of 0069) from every player
+/* The sunny beach of Keep It Up (docs/games/keep-it-up.md): every colour of the palette's `beach` group is at least 40 delta E (the bar of 0069) from every player
    band colour, so scenery and creatures are never taken for a player; the sea is a pale, soft blue-green that does not look like the object colour thing.teal; the scenery
    (sky, sea, sand, umbrella) is lighter and less vivid than every player and object colour. Distance is CIE76 delta E in Lab, as palette.test.mjs measures it. */
 import test from 'node:test';

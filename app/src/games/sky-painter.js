@@ -37,8 +37,9 @@ import { sfx } from '../audio/sound.js';
 import { Avatars } from '../ui/avatars.js';
 import { L } from '../tracking/pose-shared.js';
 import { hudZones } from './hud.js';
-import { createFx, createFlyUps } from '../ui/juice.js';
+import { createFx } from '../ui/juice.js';
 import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './sky-covers.js';
+import { MomentSlot } from './moments.js';
 import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './sky-pictures.js';
 import { toughPatch, chunkBurst, drawChunks, whatIsIt, gallery, galleryMetrics, doubleGlow } from '../kit2d/sky-painter-fx.js';
 
@@ -178,7 +179,7 @@ class SkyPainter {
     this.gallery = [];           /* the ids of the pictures uncovered, in order */
     this.fin = null;             /* the finale, once it starts: { t, gift: picture id or null } */
     this._ensureFx(1080);
-    this.j = new Juice();
+    this.j = new Juice(); this.moment = new MomentSlot();
     this.avatars = new Avatars();
     this.nextPic();
     this._fresh();
@@ -333,7 +334,7 @@ class SkyPainter {
 
   step(dt, W, H){
     this.t += dt; this._ensureFx(H);
-    this.j.step(dt);
+    this.j.step(dt); this.moment.step(dt);
     if (this.t >= this.span) this.over = true;
     const aspect = W / H;
     this._fit(W, H, dt);
@@ -366,7 +367,7 @@ class SkyPainter {
     for (const b of this.chunks){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; b.rot += b.vr * dt; b.a -= dt * 1.1; }
     this.chunks = this.chunks.filter(b => b.a > 0);
     for (const k of Object.keys(this.glows)){ this.glows[k].life -= dt; if (this.glows[k].life <= 0) delete this.glows[k]; }
-    this.fx.step(dt); this.fly.step(dt);
+    this.fx.step(dt);
     this.avatars.step(dt, this.players);
   }
 
@@ -375,7 +376,7 @@ class SkyPainter {
   _ensureFx(H){
     const sc = Math.max(0.3, H / 1080);
     if (this.fxScale === sc) return;
-    this.fxScale = sc; this.fx = createFx({ scale: sc, seed: 11, reduced: this.calm }); this.fly = createFlyUps({ scale: sc });
+    this.fxScale = sc; this.fx = createFx({ scale: sc, seed: 11, reduced: this.calm });
   }
 
   /* every hand wears away a stroke from where it was to where it is; where two hands scrub near each other each wears PAIR times as fast */
@@ -537,8 +538,8 @@ class SkyPainter {
     fanfare(sfx, this.cover);
     try { picOf(this._pic()).sound(sfx); } catch {}
     this.bits.push(...burst(this.cover, this.calm ? 10 : 36, this.rnd));
-    const f = this.fit || { x: W * 0.5, y: H * 0.5 }, b = hudZones(W, H).badge;
-    this.fly.spawn(f.x, f.y, b.x + b.w * 0.85, b.y + b.h * 0.5, { text: '+1', colorName: 'ui.gold', dur: 1.1 });
+    const f = this.fit || { x: W * 0.5, y: H * 0.5 };
+    this.j.score(f.x, f.y - H * 0.06, 1, { level: 2 });      /* (the shared score pop-up: the team's picture, so no player's colour: 0092) */
     this.fx.sparkle(f.x - W * 0.08, f.y - H * 0.05, 'touch.sunflower', 14); this.fx.sparkle(f.x + W * 0.1, f.y, 'earth.snow', 12);
     this.guess = null;
   }
@@ -551,6 +552,7 @@ class SkyPainter {
       galleryAt: half ? GIFT : this.alive ? Math.max(GALLERY_NO_GIFT, ALIVE - this.alive + 0.4) : GALLERY_NO_GIFT };
     this.guess = null;
     if (!this.alive) sfx.whoosh?.();
+    this.moment.say('Everything clears!', { warn: !!this.alive });          /* (a big moment, 0092; the sweep's whoosh comes with it unless a picture is coming alive) */
   }
   _finale(dt, W, H){
     const f = this.fin; f.t += dt;
@@ -560,7 +562,7 @@ class SkyPainter {
     if (f.t < SWEEP && !this.calm){ f.sweepFx += dt; while (f.sweepFx > 0.06){ f.sweepFx -= 0.06; const x = W * (f.t / SWEEP) * 1.1, y = H * (0.1 + this.rnd() * 0.8); this.fx.sparkle(x, y, this.rnd() < 0.5 ? 'earth.snow' : 'touch.sunflower', 4); } }
     /* the gallery: confetti, in three bursts a little apart */
     if (f.t >= f.galleryAt){
-      if (!f.gal){ f.gal = true; sfx.fanfare?.(); sfx.hooray?.(); }
+      if (!f.gal){ f.gal = true; sfx.fanfare?.(); sfx.hooray?.(); this.moment.say('Look what we uncovered!', { warn: false }); }
       f.confetti -= dt;
       if (f.confetti <= 0){ f.confetti = 1.3; for (const x of [0.25, 0.5, 0.76]) this.fx.confetti(W * x, H * 0.14, this.calm ? 10 : 60, 1.8); }
     }
@@ -708,7 +710,7 @@ class SkyPainter {
       whatIsIt(c, W * 0.2, H * 0.3, W * 0.3, H * 0.19, fit.x - W * 0.12, fit.y, { pop, t: g.t });
       c.restore();
     }
-    this.fly.draw(c);
+    this.j.draw(c, H);
     this.avatars.drawMitts(c, W, H, this.players);
   }
 
@@ -750,9 +752,9 @@ class SkyPainter {
   _words(){
     const f = this.fin, p = picOf(this._pic());
     let text, icon;
-    if (f && f.gal){ text = 'Look what we uncovered!'; icon = 'star'; }
+    if (f && f.gal){ text = 'Hooray!'; icon = 'star'; }
     else if (f && f.gift && f.t >= SWEEP){ text = `A gift - ${p.say}!`; icon = p.icon; }
-    else if (f){ text = 'Everything clears!'; icon = 'sparkles'; }
+    else if (f){ text = 'Wheee!'; icon = 'sparkles'; }
     else if (this.alive){ text = `Look - ${p.say}!`; icon = p.icon; }
     else { text = this.cover.hint; icon = this.cover.icon; }
     if (text !== this.sayText){ this.sayText = text; this.sayAt = this.t; }      /* (the words ease in when they change) */
@@ -762,7 +764,7 @@ class SkyPainter {
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'scrub' : null; }
   /* no goal bar (a picture is a surprise: nothing says how far there is to go); the badge is the team's number: the pictures uncovered so far */
-  hud(){ return { score: this.score, showLives: false, hideScore: true, words: this._words(), badge: { icon: 'star', value: this.done } }; }
+  hud(){ return { score: this.score, showLives: false, hideScore: true, words: this._words(), badge: { icon: 'star', value: this.done }, moment: this.moment.spec }; }
   /* big arm sweeps go everywhere; Back on the remote still pauses */
   pausable(){ return false; }
   /* one team number (owner): no per-player numbers on the results; the shell asks teamTotal() for the big count */

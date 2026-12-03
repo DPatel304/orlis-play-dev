@@ -1,8 +1,8 @@
-# Game Brief: Keep It Up! (beach)
+# Game Brief: Keep It Up (beach)
 
 Status: built (2026-12-01), in LABS for the owner. Timeline as data: `docs/games/keep-it-up-brief.json`; the game's own `timeline()` (made from its schedule) passes every pacing rule: `cd app && node tools/pacing-check.mjs keep-it-up`. Stills of each stage: `docs/keep-it-up/game/` (two of the finale, 07 and 07b/07c).
 
-1. **Name and pitch.** Keep It Up! Everyone keeps the beach balls in the air together on a sunny beach.
+1. **Name and pitch.** Keep It Up Everyone keeps the beach balls in the air together on a sunny beach.
 2. **Game type.** Keep it up. **Kit:** 2D (0076).
 3. **Players.** 1-4 on camera. **One shared ball for everyone** (the owner, 2026-12-01): anyone can bat any ball.
    - **No rules about who may hit (the owner, 2026-12-01):** anyone can hit any ball whenever, as often as they can reach it. Only gentle, invisible helpers: a ball drifts toward whoever has gone longest without a hit, a bat is aimed a little toward them, the rain's balls come down over the players in turn.

@@ -110,7 +110,7 @@ test('Rocket Race: its own countdown is its GO (no Ready, Set, GO!), and its son
   const s = recorder(), run = new StartRun({ how: true, own: true, sound: s });
   for (let i = 0; i < 60 * 8; i++) run.step(DT);
   assert.deepEqual(s.log, ['whoosh'], 'no Ready, Set, GO! beeps and no horn: Cubo\'s countdown is the GO');
-  const { c, t } = words(); drawStartOver(c, W, H, run, { name: 'Rocket Race!', how: howOf(rocketRace.create(2)), kids: [] });
+  const { c, t } = words(); drawStartOver(c, W, H, run, { name: 'Rocket Race', how: howOf(rocketRace.create(2)), kids: [] });
   assert.ok(!t.some(s => /Ready|Set|GO/.test(s)), 'no lettering');
   /* the song file: Cubo's countdown at 0 to 10 s, the song from "Blast off!": the round's first moment IS the countdown, so the game's clock and the song start together on GO */
   assert.equal(BLAST, 10); assert.equal(SPURTS[0].t0, 10);
@@ -171,7 +171,7 @@ test('no move card or hint covers the opening of play when How to play showed th
 test('the move card is not drawn, nor the HUD, before GO; the avatars, the line and the lettering are over everything', () => {
   assert.match(main, /if \(start && !start\.went\) return;\s*\/\* \(before GO the start screen is all there is/);
   assert.match(main, /&& \(!start \|\| start\.went\)\) drawMoveCard/);
-  assert.ok(main.indexOf('drawHUD();\n  if (startEnvNow && start) drawStartOver') > 0, 'drawn after the HUD');
+  assert.ok(main.indexOf('drawHUD(dt);\n  if (startEnvNow && start) drawStartOver') > 0, 'drawn after the HUD');
 });
 
 test('a child who walks in during How to play is in (an avatar rises for them); after GO nobody is added, and the door closes in the shell and in the tracker', () => {
@@ -181,7 +181,7 @@ test('a child who walks in during How to play is in (an avatar rises for them); 
   assert.ok(run.arrived.get(2) >= 3, 'the third rises when they are seen, not at the start');
   assert.equal(run.arrived.get(0), START.riseAt); assert.ok(Math.abs(run.arrived.get(1) - START.riseAt - START.riseStep) < 1e-9);
   /* the shell: joined fills only until GO */
-  assert.match(main, /if \(!joinLocked\) pose\.players\.forEach\(\(p, i\) => \{ if \(p\.present\) joined\.add\(i\); \}\)/);
+  assert.match(main, /if \(!joinLocked || !pose\.admit\) pose\.players\.forEach\(\(p, i\) => \{ if \(p\.present\) joined\.add\(i\); \}\)/);
   const begin = main.slice(main.indexOf('function beginPlay(){'), main.indexOf('function startEnv(){'));
   assert.match(begin, /joinLocked = true;\s*if \(joined\.size\) pose\.admit = new Set\(\[\.\.\.joined\]\)/);
   assert.match(main, /pose\.admit = null; start = null; opening = null;/, 'the doors are open again when the round is over');

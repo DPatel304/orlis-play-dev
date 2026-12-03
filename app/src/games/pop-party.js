@@ -526,12 +526,11 @@ class PopParty {
     }
     if (b.str.length) this.fx.push({ k:'string', pts:b.str.map(p => ({ ...p })), age:0, life:0.9 });
 
-    const label = mult > 1 ? `+${pts}  x${mult}` : '+' + pts;
-    this.j.pop(px, py, label, PLAYER_COLORS[who]);
+    this.j.score(px, py, pts, { color: PLAYER_COLORS[who], level: mult });      /* (the points gained, one number; a combo is a bigger, sparklier pop, never "x3": 0092) */
 
     if (b.parade && ++this.parade.popped === this.parade.total){
       this.score[who] += PARADE_BONUS;
-      this.j.pop(px, py - H * 0.08, '+' + PARADE_BONUS, PLAYER_COLORS[who]);
+      this.j.score(px, py - H * 0.08, PARADE_BONUS, { color: PLAYER_COLORS[who], level: 2 });
       sfx.combo(3);
     }
   }
@@ -664,7 +663,7 @@ class PopParty {
     this.score[who] += ANIMAL_WORTH;
     this.scene.pop(an.x, an.hue);
     sfx[ANIMAL_SOUNDS[an.kind]](); this.j.kick(10);
-    this.j.pop(an.x * W, an.y * H - H * 0.12, '+' + ANIMAL_WORTH, PLAYER_COLORS[who]);
+    this.j.score(an.x * W, an.y * H - H * 0.12, ANIMAL_WORTH, { color: PLAYER_COLORS[who], level: 2 });
   }
 
   _stepFx(dt, H){

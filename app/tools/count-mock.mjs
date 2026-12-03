@@ -1,4 +1,4 @@
-/* Renders the count-look mock-ups of Keep It Up! (tools/count-mock.html) to ../docs/keep-it-up/count-mock/<look>-<n>.jpg:
+/* Renders the count-look mock-ups of Keep It Up (tools/count-mock.html) to ../docs/keep-it-up/count-mock/<look>-<n>.jpg:
      node tools/count-mock.mjs [--out ../docs/keep-it-up/count-mock] [--quality 86]
    looks a, b, c, d; n = 1 steady (count 23), 2 just went up to 25 (mid-bounce), 3 the banner "25 in a row! Wow!" under the count. 1920 x 1080, each under 400 KB.
    Starts vite on port 6192 itself and stops it afterwards. Playwright is found through PLAYWRIGHT_PATH or /opt/node-tools/node_modules/playwright. */

@@ -370,7 +370,7 @@ test('the only words on screen are scores: nothing is announced in text', () => 
     inst.step(1 / 60, 1920, 1080);
   }
   assert.ok(texts.size > 3, 'the round should have scored plenty');
-  for (const t of texts) assert.match(t, /^\+\d+( {2}x\d)?$/, `"${t}" is words, not a score`);
+  for (const t of texts) assert.match(t, /^\+\d+$/, `"${t}" is not one plain number: no maths in a pop-up`);
   assert.equal('banner' in inst, false, 'there is no banner to show');
 });
 

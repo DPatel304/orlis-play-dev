@@ -103,7 +103,7 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
 
 1. **Keep targets out of the docks in use.** Nothing a player has to touch, catch, pop or read goes under the clock, the
    words, the scores, the move card or a dock the game fills. The shell draws on top, so it would be hidden.
-2. **Few words, and a picture.** One hint at a time, under the goal bar (or in its row when there is no goal), gone after about 7 seconds:
+2. **Few words, and a picture; two levels (0092).** Hints are the small bubble and must never cover the action. A big moment (`hud().moment = { text, t, warn }`) is stamped by the shell in the Finished! lettering at 0.6 x in the upper middle for about two seconds, with a warning sound just before (see `docs/game-recipe.md`). Hints: One hint at a time, under the goal bar (or in its row when there is no goal), gone after about 7 seconds:
    a painted icon and at most four words (`spoken()` is the voice). The first words of a round arrive big in the middle,
    shrink into place, and are said aloud once; later ones just appear. No other text during play. Short words a
    six-year-old can read, or none: a picture does the job better.
@@ -116,7 +116,7 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
    them (the shell does this whatever `scoreStyle` a game asks for); nobody finds out who is winning until the results stage counts the numbers up.
    A child playing alone keeps their number in the pill. A game whose count would climb into the hundreds (paint, distance) hides the score or shows
    progress instead (`goal`). A count that is the game itself (Keep It Up's, Sky Painter's pictures), the rockets' places in Rocket Race and in-world
-   pop-ups ("+3 x3") stay.
+   pop-ups ("+9": the shared score pop-up, one number in the player's colour, never maths) stay.
 6. **The move card** shows the move being asked for (see above). It stays big enough to read from the sofa (3 cells, about 26% of the
    screen's height; not under 20%).
 7. **Dock caps are the guard against clutter.** The busiest allowed screen is in `docs/hud-grid.html`; do not ask for more than a dock holds.

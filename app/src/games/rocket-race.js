@@ -1,4 +1,4 @@
-/* Rocket Race!: a wiggle race to the moon (Game Brief: docs/games/rocket-race.md; decisions 0079, 0083, 0084, 0085).
+/* Rocket Race: a wiggle race to the moon (Game Brief: docs/games/rocket-race.md; decisions 0079, 0083, 0084, 0085).
 
    Everybody has their own rocket, in its own lane (player order, left to right). The world is ONE tall sky the camera climbs through (kit2d/rocket.js
    rocketWorld: the pad and hills at the bottom slide away after lift-off, then clouds, high sky, space, and the moon's ground rises for the landing; the sky only
@@ -32,6 +32,7 @@
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
+import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
 import { SONG_DATA } from '../audio/songs/data.js';
 import { beatAt, pulseOf, secsPerBeat, SOFT } from '../audio/beat.js';
@@ -171,14 +172,16 @@ export const VISITS = [
 ];
 /* the banners (one at a time): the moves, the freezes, the flight */
 export const SAY_MIN = 1.6;
+/* Big moments (0092): the lettering of Finished!, smaller. FREEZE! is one, voiced by Cubo's recording (0085), so no warning sound; "Off to the moon!" is one, with the warning
+   sound. The spurts' words ("Wave your arms!") are hints, in the small bubble beside the move card. */
 export const WORDS = [
   ...SPURTS.map(s => ({ at: s.t0, text: s.text, icon: '' })),
-  ...FREEZES.map(f => ({ at: f.t0, text: 'Freeze!', icon: 'snowflake' })),
-  { at: FINALE, text: 'Off to the moon!', icon: 'rocket' }
+  ...FREEZES.map(f => ({ at: f.t0, text: 'Freeze!', icon: 'snowflake', moment: true, warn: false })),
+  { at: FINALE, text: 'Off to the moon!', icon: 'rocket', moment: true }
 ].sort((a, b) => a.at - b.at);
 
 export default {
-  id: 'rocket-race', unit: 'miles', done: ['miles', 'to the moon'], name: 'Rocket Race!', stars: 1, accent: color('touch.tangerine'),
+  id: 'rocket-race', unit: 'miles', done: ['miles', 'to the moon'], name: 'Rocket Race', stars: 1, accent: color('touch.tangerine'),
   secs: ROUND, moves: ['wiggle', 'freeze'],
   ownStart: true,         /* Cubo's countdown from 10 and "Blast off!" are this game's GO (0085, 0091): no Ready, Set, GO!; the song file starts with the countdown, so it starts when How to play ends */
   lastTicks: false,       /* Cubo counts the last seconds himself (0085): no tick under his voice (0087); the clock still grows and Finished! still comes */
@@ -270,7 +273,7 @@ class RocketRace {
     this.home = each(() => null);                     /* where the shoulders stand (a slow average), for a body with no hips in view */
     this.fast = each(() => 0);                        /* 0..1: how fast the rocket is going, for its speed lines */
     this.vs0 = {};                                    /* the camera's height when each visitor arrived */
-    this.lift = 0; this.say = null; this.pending = null;
+    this.lift = 0; this.say = null; this.pending = null; this.moment = new MomentSlot();
     this.stage = { kind: 'countdown' };
     this.beatOn = !reducedMotion(); this.bt = { on: false, pulse: 0, accent: 0 };
     this.j = new Juice(); this.fx = null; this.fws = []; this.fwBeat = null; this.rand = rng(23);
@@ -292,6 +295,7 @@ class RocketRace {
     dt = Math.min(dt, 0.1);
     this.t += dt;
     if (this.say) this.say.t += dt;
+    this.moment.step(dt);
     this.j.step(dt);
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 9 });
     this.fx.step(dt);
@@ -352,7 +356,7 @@ class RocketRace {
   _events(prevStage, W, H){
     const t = this.t, fire = (key) => { if (this.fired.has(key)) return false; this.fired.add(key); return true; };
     if (t >= BLAST && fire('blast')){ sfx.liftoff?.(); this.j.kick(7); this.flash = 0.5; }
-    for (let n = 0; n < WORDS.length; n++) if (t >= WORDS[n].at && fire('w' + n)) this._say(WORDS[n].text, WORDS[n].icon);
+    for (let n = 0; n < WORDS.length; n++) if (t >= WORDS[n].at && fire('w' + n)){ const w = WORDS[n]; if (w.moment) this.moment.say(w.text, { warn: w.warn !== false }); else this._say(w.text, w.icon); }
     if (this.pending && this.say && this.say.t >= SAY_MIN){ this.say = { ...this.pending, t: 0 }; this.pending = null; }
     for (let n = 0; n < FREEZES.length; n++) if (t >= FREEZES[n].t0 && fire('f' + n)){ this.flash = 1; this.j.kick(5); }
     /* the boosts: the rockets that are pushing flare, with a little gold */
@@ -407,7 +411,7 @@ class RocketRace {
     if (u >= 1 && !this.fired.has('landed')){
       this.fired.add('landed');
       this.landedAt = t;
-      this._say(`${nameOf(L)} lands on the moon!`, 'rocket');
+      this.moment.say(`${nameOf(L)} lands on the moon!`, { warn: false });          /* (the fanfare plays with it) */
       sfx.hooray?.(); sfx.fanfare?.(); this.j.kick(9);
       this._fireworks(W, H, true);
     }
@@ -605,7 +609,7 @@ class RocketRace {
   /* the score pills (face and miles, counting up), the one banner at a time */
   hud(){
     const score = Array.from({ length: MAX_PLAYERS }, (_, i) => Math.round(this.shown[i]));
-    return { score, scoreText: score.map(fmt), scoreStyle: 'face', showLives: false, words: this.say };
+    return { score, scoreText: score.map(fmt), scoreStyle: 'face', showLives: false, words: this.say, moment: this.moment.spec };
   }
   /* no pausing by gesture: waving your arms up high is the game */
   pausable(){ return false; }

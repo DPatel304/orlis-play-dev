@@ -1,4 +1,4 @@
-/* Renders the three look stills of the new Keep It Up! (sunny beach) from tools/keep-it-up-mock.html to ../docs/keep-it-up/:
+/* Renders the three look stills of the new Keep It Up (sunny beach) from tools/keep-it-up-mock.html to ../docs/keep-it-up/:
      node tools/keep-it-up-mock.mjs [--out ../docs/keep-it-up] [--quality 86]
    look-a-warmup.jpg, look-b-giant.jpg, look-c-rain.jpg (1920 x 1080, each under 400 KB: it lowers the quality until it fits).
    Starts vite on port 6191 itself and stops it afterwards. Playwright is found through PLAYWRIGHT_PATH or /opt/node-tools/node_modules/playwright. */

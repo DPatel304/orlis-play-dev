@@ -77,7 +77,7 @@ and clock), **Cubo's move cards**, **fly-ups, confetti and bursts**, the **palet
 ## The asset library
 
 Decision 0076: Phase 1 is 2D only, and the owner keeps a small set of assets they like, which new games are built from first (the "Orlis set").
-The **catalogue** is `app/src/kit2d/assets.js`: 43 cards (36 + 7 beach candidates for Keep It Up!, `app/src/kit2d/beach.js`), one per shape, each `{ id, name, category, from: [game ids], draw(c, w, h, colour), colours?, desc? }`,
+The **catalogue** is `app/src/kit2d/assets.js`: 43 cards (36 + 7 beach candidates for Keep It Up, `app/src/kit2d/beach.js`), one per shape, each `{ id, name, category, from: [game ids], draw(c, w, h, colour), colours?, desc? }`,
 drawn by code (kit pieces and the games' own drawers; the beach candidates are new art in `beach.js`). `draw` paints the asset centred and fitted in a w x h box on a
 transparent background (a scene is a whole 16:9 background). The owner sees the previews on the server's management page, **Assets**: Keep or
 Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines, with `[colours: blue, green, yellow, pink]` or `[colours: purple, orange, teal]` after a colourable one).

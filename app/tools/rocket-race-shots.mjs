@@ -1,4 +1,4 @@
-/* Rocket Race!, the real game in the real app (the shell, the HUD), played by the playtest rig's bodies (tools/playtest/rig.mjs, the 'rocket-race' brain: the called
+/* Rocket Race, the real game in the real app (the shell, the HUD), played by the playtest rig's bodies (tools/playtest/rig.mjs, the 'rocket-race' brain: the called
    move in each spurt, holding still in a freeze): stills at game times, and optionally a 1280 x 720 mp4 with the song's matching seconds muxed in.
    (Made from keep-it-up-beat-video.mjs, which says how the clock works.)
    The page's clock is virtual (moved by hand, two 60 Hz frames per picture, 30 pictures a second), and every picture is stamped with the game's

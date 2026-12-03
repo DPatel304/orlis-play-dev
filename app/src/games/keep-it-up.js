@@ -1,4 +1,4 @@
-/* Keep It Up!: a sunny beach, and everybody keeps the beach balls in the air together. A hand that meets a ball bats it back up; the longer
+/* Keep It Up: a sunny beach, and everybody keeps the beach balls in the air together. A hand that meets a ball bats it back up; the longer
    the whole team keeps them all up, the bigger the team count (top centre) grows, with a cheer at 10, 25 and 50.
 
    It plays its own song (0080) and follows it: the round is as long as the song (90 s, a short round, 0079) and every stage and surprise lands
@@ -27,11 +27,12 @@ import { slot, gridOf } from './grid.js';
 import { drawCount, countBottomB, countWidthB, POP_MAX } from '../kit2d/count-looks.js';
 import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
+import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
 import { SONG_DATA } from '../audio/songs/data.js';
 import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
 import { Avatars } from '../ui/avatars.js';
-import { createFx, createFlyUps } from '../ui/juice.js';
+import { createFx } from '../ui/juice.js';
 import { sprite } from '../ui/draw-cache.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from '../kit2d/beach.js';
 
@@ -77,7 +78,7 @@ export const SQUASH = 0.035;
 export const SECOND_AFTER = 3, SECOND_ALONE = 8;
 
 export default {
-  id: 'keep-it-up', unit: 'bounces', name: 'Keep It Up!', stars: 1, accent: color('touch.skyBlue'),
+  id: 'keep-it-up', unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
   secs: ROUND, moves: ['bat', 'reach'],
   create(n){ return new KeepItUp(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs keep-it-up`), made from the same schedule the game runs */
@@ -118,10 +119,12 @@ export const BEAT = { first: 16, every: 4, lead: 2 };
 export const BEATS = [];
 for (let t = BEAT.first; t <= ROUND - 2; t += BEAT.every) BEATS.push(t);
 /* The banners (text only, no spoken lines): the first words, one for the giant ball and one for the rain, each 2 s before. */
+/* Big moments (0092): "Here comes a big one!" and "It's raining balls!" (the lettering of Finished!, smaller, with the warning sound), and a new ball joining ("A second ball!",
+   with its own sound). Hints, in the small bubble: "Keep it up!", "N in a row! Wow!" and "Hooray!". */
 export const WORDS = [
   { at: 0, text: 'Keep it up!' },
-  { at: at(2) - 2, text: 'Here comes a big one!' },
-  { at: FINALE - 2, text: "It's raining balls!" },
+  { at: at(2) - 2, text: 'Here comes a big one!', moment: true },
+  { at: FINALE - 2, text: "It's raining balls!", moment: true },
   { at: ROUND - 2, text: 'Hooray!' }
 ];
 
@@ -165,8 +168,8 @@ class KeepItUp {
     this.t = 0; this.over = false;
     this.wind = 0;
     this.say = { icon: 'volleyball', text: WORDS[0].text, t: 0 };
-    this.j = new Juice();
-    this.fx = null; this.fly = null;
+    this.j = new Juice(); this.moment = new MomentSlot();
+    this.fx = null;
     this.avatars = new Avatars();
     this.crabX = 0.8;
   }
@@ -227,9 +230,9 @@ class KeepItUp {
     { const want = this._bannerUp() ? this._banner(W, H).bottom / H : 0, lo = this._countLow(H);   /* (the ceiling under the banner eases, so a ball is pressed down, not snapped) */
       if (want > 0 && this.banLow < lo) this.banLow = lo;
       this.banLow = want > this.banLow ? Math.min(want, this.banLow + CEIL_EASE * dt) : Math.max(want, this.banLow - CEIL_EASE * dt); if (this.banLow < 0.001) this.banLow = 0; }
-    this.j.step(dt);
-    if (!this.fx){ this.fx = createFx({ scale: H / 1080, seed: 5 }); this.fly = createFlyUps({ scale: 2.4 * H / 1080 }); }
-    this.fx.step(dt); this.fly.step(dt);
+    this.j.step(dt); this.moment.step(dt);
+    if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 5 });
+    this.fx.step(dt);
     this.onBeat = false;
     if (this.beatOn) this._onBeat(W, H);
     if (this.pendingSay && this.say.t >= SAY_MIN){ this.say = { icon: 'volleyball', text: this.pendingSay, t: 0 }; this.pendingSay = null; }
@@ -324,7 +327,7 @@ class KeepItUp {
   /* what happens at each time on the schedule: the banners, the surprises' sounds, the stages' balls */
   _events(here, W, H){
     for (let n = 0; n < WORDS.length; n++){
-      if (this.t >= WORDS[n].at && !this.fired.has('w' + n)){ this.fired.add('w' + n); if (n) this._say(WORDS[n].text); }
+      if (this.t >= WORDS[n].at && !this.fired.has('w' + n)){ this.fired.add('w' + n); if (n){ if (WORDS[n].moment) this.moment.say(WORDS[n].text); else this._say(WORDS[n].text); } }
     }
     for (let n = 0; n < SCHEDULE.length; n++){
       const s = SCHEDULE[n];
@@ -377,7 +380,7 @@ class KeepItUp {
   _let(b){
     if (b.wanted !== undefined) b.born = this.t;          /* (when it came in, for a ball that waited for its beat) */
     this.balls.push(b);
-    if (b.cheer){ this._say(b.cheer); b.cheer = null; }
+    if (b.cheer){ this.moment.say(b.cheer, { warn: false }); b.cheer = null; }          /* (its own sound plays: b.tada) */
     if (b.tada) sfx.tada?.(b.tada); if (b.boing) sfx.boing?.(b.boing);
   }
 
@@ -464,7 +467,7 @@ class KeepItUp {
     if (this.streak > this.best) this.best = this.streak;
     this.j.burst(b.x * W, b.y * H, PLAYER_COLORS[who], 6, 0.6);
     sfx.pop?.(0.5 + Math.min(1, this.streak / 40) * 0.6);
-    if (b.kind === 'giant') this.fly.spawn(b.x * W, b.y * H, b.x * W, b.y * H, { text: '+1', colorName: 'thing.orange', dur: 1 });
+    if (b.kind === 'giant') this.j.score(b.x * W, b.y * H, 1, { color: PLAYER_COLORS[who], level: 2 });      /* (the shared score pop-up, 0092) */
     const mile = MILESTONES.includes(this.streak) || (this.streak > 50 && this.streak % 25 === 0);
     this.popT = 0; this.popBig = mile;
     if (mile){
@@ -500,7 +503,6 @@ class KeepItUp {
     for (const b of this.balls) this._drawBall(c, b, W, H, here);
     this.j.draw(c, H);
     this.fx && this.fx.draw(c);
-    this.fly && this.fly.draw(c);
     this._breeze(c, W, H);
     if (shook) c.restore();
     this.avatars.drawMitts(c, W, H, this.players);
@@ -629,7 +631,7 @@ class KeepItUp {
     /* the banner sits just under the count (the shell's words take a `row`, in cells: 1 is under the goal bar) */
     const d = this.dims, words = { ...this.say };
     if (d){ const C = gridOf(d.W, d.H).C, ws = slot(d.W, d.H, 'words'); words.row = 1 + (this._banner(d.W, d.H).cy - ws.cy) / C; }
-    return { score: this.score, showLives: false, words };
+    return { score: this.score, showLives: false, words, moment: this.moment.spec };
   }
   tally(){
     const rows = [];

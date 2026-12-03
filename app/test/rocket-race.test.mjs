@@ -294,7 +294,7 @@ test('a tie has no winner, one player has none to beat, and a solo player flies 
 
 test('the banner names the one who lands: the profile\'s name when there is one, else the colour', () => {
   /* every banner the round puts up, in order, with the players' moves given */
-  const banners = (g, mv) => { const out = []; let last = null; while (g.t < ROUND - DT){ frame(g, mv); if (g.say && g.say.text !== last){ last = g.say.text; out.push(g.say.text); } } return out; };
+  const banners = (g, mv) => { const out = []; let last = null, lastM = null; while (g.t < ROUND - DT){ frame(g, mv); if (g.say && g.say.text !== last){ last = g.say.text; out.push(g.say.text); } if (g.moment.cur && g.moment.cur !== lastM){ lastM = g.moment.cur; out.push(g.moment.cur.text); } } return out; };
   players(2);
   const words = banners(rocketRace.create(2), [all(0.5), all(2)]);
   assert.ok(words.includes('Green lands on the moon!'), 'the second seat is the green rocket and it had the bigger push: ' + words.join(' | '));

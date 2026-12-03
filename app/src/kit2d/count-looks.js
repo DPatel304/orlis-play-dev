@@ -1,4 +1,4 @@
-/* Four looks for a big team count at the top centre of a game (the "in a row" count of Keep It Up!): mock-ups for the owner to choose from.
+/* Four looks for a big team count at the top centre of a game (the "in a row" count of Keep It Up): mock-ups for the owner to choose from.
    One drawer per look, all with the same call:  drawCount(c, W, H, 'a'|'b'|'c'|'d', n, { pop, t })  ->  { bottom }  (the lowest pixel the count reaches).
      a  a big white pill with a beach ball and the number, "in a row" small under it
      b  the bare giant number, thick white outline and a soft shadow (a countdown numeral), "in a row" small under it

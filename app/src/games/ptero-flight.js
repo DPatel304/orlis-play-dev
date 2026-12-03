@@ -18,6 +18,7 @@ import { assets } from './assets/index.js';
 import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
+import { MomentSlot } from './moments.js';
 import { L } from '../tracking/pose-shared.js';
 import { sfx } from '../audio/sound.js';
 import { Avatars } from '../ui/avatars.js';
@@ -140,7 +141,7 @@ class PteroFlight {
     this.nextAt = 4; this.nth = 0;
     this.say = { icon: 'dinosaur', text: 'Spread your arms!', t: 0 };
     this.hintUntil = 9;
-    this.j = new Juice();
+    this.j = new Juice(); this.moment = new MomentSlot();
     this.avatars = new Avatars();
   }
 
@@ -170,7 +171,7 @@ class PteroFlight {
   }
 
   step(dt, W, H){
-    this.t += dt; this.say.t += dt;
+    this.t += dt; this.say.t += dt; this.moment.step(dt);
     this.j.step(dt);
     if (this.t >= ROUND) this.over = true;
 
@@ -250,7 +251,7 @@ class PteroFlight {
       if (d < FIND && this.alt < FIND_ALT && !w.got){
         w.got = true; this.found.push(w.w);
         for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) this.score[i]++;
-        this.say = { text: `You found ${w.w.text}!`, t: 0, until: 4.5 };
+        this.moment.say(`You found ${w.w.text}!`, { warn: false });          /* (a big moment, 0092: hooray and a chime play with it) */
         sfx.hooray?.(); sfx.chime?.(1);
         for (let q = 0; q < 14; q++) this.j.burst(W * (0.3 + Math.random() * 0.4), H * (0.25 + Math.random() * 0.3), [color('touch.sunflower'), color('touch.bubblegum'), color('touch.mint'), color('touch.skyBlue')][q % 4], 4, 1);
       }
@@ -435,7 +436,7 @@ class PteroFlight {
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'flap', text: 'Spread your arms!', icon: 'dinosaur' }; }
   hud(){ return { score: this.score, showLives: false, goal: Math.min(1, this.found.length / GOAL),
-    words: { ...this.say, until: this.say.until || (this.say.text.startsWith('Spread') ? this.hintUntil : Infinity) } }; }
+    words: { ...this.say, until: this.say.until || (this.say.text.startsWith('Spread') ? this.hintUntil : Infinity) }, moment: this.moment.spec }; }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){

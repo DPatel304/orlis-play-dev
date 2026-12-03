@@ -4,7 +4,7 @@
 
    Reads  ../docs/songs/<id>.plan.json   (the sections and how long each is: the one source of truth for the song's times)
           ../docs/songs/audio/<id>.mp3   (the 192 kbps master, kept in docs)
-   Writes src/audio/songs/<id>.ogg       (Opus 96 kbps stereo, what the app ships; Vite bundles it, Tauri carries it, no network;
+   Writes src/audio/songs/<id>.ogg       (Opus 96 kbps stereo at -14 LUFS with a true peak of at most -1 dBTP, decision 0092; what the app ships; Vite bundles it, Tauri carries it, no network;
                                           made only if missing, or again with --encode)
           src/audio/songs/data.js        (every shipped song's length and section start times, made from the plans: don't edit by hand)
    test/songs.test.mjs checks data.js against the plan files and the mp3 against its declared length.
@@ -26,6 +26,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { normalise, TARGETS } from './loudness.mjs';
 
 const root = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
 const SONGS = root('src/audio/songs/'), DOCS = root('../docs/songs/');
@@ -271,7 +272,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
     const master = `${DOCS}audio/${id}.mp3`;
     if (!existsSync(master)) throw new Error(`no master at ${master}`);
     /* the .ogg is made when it is missing (or with --encode): making it again from the same master gives a different file for nothing */
-    if (encode || !existsSync(`${SONGS}${id}.ogg`)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', master, '-c:a', 'libopus', '-b:a', '96k', '-vbr', 'constrained', '-ac', '2', '-map_metadata', '-1', `${SONGS}${id}.ogg`]);
+    /* 0092: every song lands on -14 LUFS integrated with a true peak of at most -1 dBTP (tools/loudness.mjs: a gain, a limiter that gives its delay back so nothing moves in time,
+       the same Opus settings as before - 96 kbps, constrained VBR, stereo - and the result measured and corrected) */
+    if (encode || !existsSync(`${SONGS}${id}.ogg`)){
+      const r = normalise(master, `${SONGS}${id}.ogg`, { log: (m) => console.log(m) });
+      console.log(`  loudness: ${r.lufs} LUFS, true peak ${r.tp} dBTP (target ${TARGETS.songLufs} LUFS, at most ${TARGETS.truePeakMax} dBTP)`);
+    }
     const timesFile = `${DOCS}${id}.times.json`, times = existsSync(timesFile) ? JSON.parse(readFileSync(timesFile, 'utf8')) : null;
     const sections = times ? sectionsOfTimes(times) : sectionsOf(plan);
     /* a song with stage times: its grid is measured on the song stages joined (above); the last big hit on the whole file */

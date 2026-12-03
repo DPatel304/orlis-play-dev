@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { pose } from '../src/tracking/pose.js';
+import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM } from '../src/games/keep-it-up.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -274,7 +274,7 @@ test('at 0:26 a huge, slow, floaty ball arrives, and the other balls are few', (
   put(giant, { x: 0.5, y: 0.6, arrive: 0 });
   bat(g, 1, giant.x, giant.y + giant.r * 0.5);
   assert.equal(g.score[1], 1);
-  assert.ok(g.fly.count() > 0, 'a big +1');
+  assert.equal(g.j.pops.length, 1, 'a big +1'); assert.equal(g.j.pops[0].text, '+1'); assert.equal(g.j.pops[0].color, PLAYER_COLORS[1], 'in the batter\'s colour');
   assert.ok(giant.y >= 0.1 && giant.y <= GROUND - giant.r + 1e-9);
 });
 

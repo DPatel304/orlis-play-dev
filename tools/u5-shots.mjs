@@ -37,7 +37,7 @@ const SERVER = { url: 'http://orlis.test', name: 'The Parkers’ Orlis', id: 'sr
 const ME = { server: SERVER, token: 't', account: { id: 'a1', email: 'grown-up@family.example', role: 'owner', devkit: true }, household: { id: 'h1', name: 'The Parkers' }, profiles: PROFILES, current: 'p-mia' };
 const STORE = { featured: ['s-ptero', 's-keep', 's-gym'], games: [
   { id: 's-ptero', name: 'Pterry Flight', version: '1.0', blurb: 'Glide over a world of dinosaurs', icon: { cols: ['#e0915b', '#6fc3c0'], glyph: '' }, added: '2026-11-20T00:00:00Z' },
-  { id: 's-keep', name: 'Keep It Up!', version: '1.0', blurb: 'Keep the ball up in the air', icon: { cols: ['#4da3ff', '#ff7eb3'], glyph: '' }, added: '2026-11-19T00:00:00Z' },
+  { id: 's-keep', name: 'Keep It Up', version: '1.0', blurb: 'Keep the ball up in the air', icon: { cols: ['#4da3ff', '#ff7eb3'], glyph: '' }, added: '2026-11-19T00:00:00Z' },
   { id: 's-gym', name: 'Animal Gym', version: '1.0', blurb: 'Move like the animals', icon: { cols: ['#34b27b', '#ffd35c'], glyph: '' }, added: '2026-11-18T00:00:00Z' }] };
 
 const flags = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
@@ -84,7 +84,7 @@ if (want('home-rest') || want('home-focus') || want('home-scrolled') || want('ho
   /* (a profile face, and the games to get) */
   await page.evaluate(async () => { const w = window.__week; w.store = { featured: ['s-ptero', 's-keep', 's-gym'], games: [
     { id: 's-ptero', name: 'Pterry Flight', version: '1.0', blurb: 'Glide over a world of dinosaurs', icon: { cols: ['#e0915b', '#6fc3c0'], glyph: '' } },
-    { id: 's-keep', name: 'Keep It Up!', version: '1.0', blurb: 'Keep the ball up in the air', icon: { cols: ['#4da3ff', '#ff7eb3'], glyph: '' } },
+    { id: 's-keep', name: 'Keep It Up', version: '1.0', blurb: 'Keep the ball up in the air', icon: { cols: ['#4da3ff', '#ff7eb3'], glyph: '' } },
     { id: 's-gym', name: 'Animal Gym', version: '1.0', blurb: 'Move like the animals', icon: { cols: ['#34b27b', '#ffd35c'], glyph: '' } }] }; window.__home(); });
   await toHome(page); await sleep(page, 1500);
   if (want('home-rest')) { await shoot(page, 'home-rest'); }

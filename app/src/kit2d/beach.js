@@ -1,4 +1,4 @@
-/* The sunny beach of Keep It Up! (look stills: docs/games/keep-it-up.md and docs/keep-it-up/): new flat art in the house style, bright and clean.
+/* The sunny beach of Keep It Up (look stills: docs/games/keep-it-up.md and docs/keep-it-up/): new flat art in the house style, bright and clean.
    One base colour per object, shade and light by rule (color(name, 'shade' | 'light')), a thin ink edge only on characters and touchables (the beach
    balls, the seagull, the crab, the dolphin), never on scenery (the sky, sea, sand, umbrella and sandcastle). Palette by name only; the `beach` group
    of the palette holds the few colours the beach adds (0069, 0078). Scenery is calmer, lighter and less vivid than every player and object colour.

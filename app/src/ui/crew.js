@@ -48,7 +48,8 @@ export function makeCrew(n = MAX_PLAYERS){
        generic one for their place */
     personal: false,
     lookOf(i){
-      if (!this.personal) return normalizeLook(GENERIC[i % GENERIC.length]);
+      /* (one source of truth for a seat's colour: colourNames(), which a round freezes at GO, 0092) */
+      if (!this.personal) return { ...normalizeLook(GENERIC[i % GENERIC.length]), colour: this.colourNames()[i] };
       const p = this.profileOf(i);
       /* a profile with no look is Cubo; a guest is Cubo in the next free favourite (so guests are told apart) */
       /* (and a child who clashed on a colour is drawn in the one they play in, so the pill and the character match) */
@@ -58,10 +59,15 @@ export function makeCrew(n = MAX_PLAYERS){
     wantedOf(i){ const p = this.personal && this.profileOf(i); return p ? normalizeLook(p.look).colour : (this.personal ? null : GENERIC[i % GENERIC.length].colour); },
     nameOf(i){ const p = this.profileOf(i); return p ? p.name : null; },
     /* U8: who is playing decides every player's colour; only the app's own crew pushes it to PLAYER_COLORS (see sync) */
-    colourNames(){ return resolveColours(Array.from({ length: n }, (_, i) => this.wantedOf(i))); },
+    colourNames(){ return this.frozen ? this.frozen.slice() : resolveColours(Array.from({ length: n }, (_, i) => this.wantedOf(i))); },
     colorOf(i, fallback = null){ const nm = this.colourNames()[i]; return nm ? color('fav.' + nm) : fallback; },
     pushes: false,
-    sync(){ if (this.pushes) setPlayerColours(Array.from({ length: n }, (_, i) => this.wantedOf(i))); },
+    /* 0092: a child keeps one colour for the whole round. At GO the shell freezes the seats' colours (freezeColours): a child who steps out, or whose seat the
+       camera re-sorts, changes nobody's colour until the round is over (thawColours, as the next round or Home begins). */
+    frozen: null,
+    freezeColours(){ this.frozen = null; this.sync(); this.frozen = this.colourNames(); return this.frozen.slice(); },
+    thawColours(){ if (!this.frozen) return; this.frozen = null; this.sync(); },
+    sync(){ if (this.pushes && !this.frozen) setPlayerColours(Array.from({ length: n }, (_, i) => this.wantedOf(i))); },
     playerOf(id){ const i = this.seat.indexOf(id); return i < 0 ? null : i; },
     set(i, id){
       if (id != null){ const j = this.seat.indexOf(id); if (j >= 0 && j !== i) this.seat[j] = null; this.away.delete(id); }

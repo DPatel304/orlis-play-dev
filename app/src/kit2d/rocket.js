@@ -1,4 +1,4 @@
-/* The art of Rocket Race (look stills: docs/rocket-race/mock/): new flat art in the house style, soft and clean, as the beach of Keep It Up! (beach.js).
+/* The art of Rocket Race (look stills: docs/rocket-race/mock/): new flat art in the house style, soft and clean, as the beach of Keep It Up (beach.js).
    One base colour per object, shade and light by rule (color(name, 'shade' | 'light'), tone(hex, ...) for a player's colour), a thin ink edge only on the
    rockets and the things a player touches or wins (the rocket, the flag), never on scenery (sky, hills, clouds, planet, moon). Palette by name only.
    Player colours (0078) are on the rockets, flags and score pills and nowhere else: fireworks and confetti use the object colours (thing.purple,

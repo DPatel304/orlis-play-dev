@@ -1,4 +1,4 @@
-/* Keep It Up! on the beat of its song: a 1280 x 720 mp4 of the real app (the shell, the HUD) with the song's matching seconds muxed in, and stills.
+/* Keep It Up on the beat of its song: a 1280 x 720 mp4 of the real app (the shell, the HUD) with the song's matching seconds muxed in, and stills.
    The page's clock is virtual (moved by hand, two 60 Hz frames per picture, 30 pictures a second), and every picture is stamped with the game's
    own clock (the one the song follows), so the music is cut from exactly the seconds the pictures show: picture and beat line up.
      cd app && npx vite --port 6391 --strictPort &   then
