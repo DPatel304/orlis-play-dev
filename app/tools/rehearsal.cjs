@@ -33,7 +33,7 @@ const TAURI = `window.__fs = window.__fs || {}; window.__calls = [];
 window.__TAURI__ = { core: { invoke: async (c, a) => { __calls.push([c, a && (a.folder || a.name)]);
   if (c === 'setup_status') return { tailscale: { installed: true, state: 'on' }, claude: { installed: true, signedIn: true } };
   if (c === 'find_servers') return [{ url: '${S}', name: 'Home' }];
-  if (c === 'games_list') return Object.entries(__fs).map(([folder, f]) => ({ folder, manifest: f['orlis.json'], changed: f.at }));
+  if (c === 'games_list') return Object.entries(__fs).filter(([, f]) => f['.orlis/made.json']).map(([folder, f]) => ({ folder, manifest: f['orlis.json'], changed: f.at, made: JSON.parse(f['.orlis/made.json']) }));
   if (c === 'game_make'){ let n = a.name, k = 2; while (__fs[n]) n = a.name + ' ' + k++; __fs[n] = { ...a.files, at: Date.now() }; return n; }
   if (c === 'game_write'){ if (!__fs[a.folder]) throw 'no such game'; for (const k of Object.keys(a.files)) if (!k.startsWith('.claude/') && k !== '.orlis/preview.txt') throw 'not allowed'; Object.assign(__fs[a.folder], a.files); return null; }
   if (c === 'game_read') return { game: __fs[a.folder]['game.js'], manifest: __fs[a.folder]['orlis.json'] };

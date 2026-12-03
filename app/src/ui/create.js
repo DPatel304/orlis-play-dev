@@ -241,7 +241,7 @@ export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, 
         await making.setVersion(g.folder, nextVersion(was));
         now = await making.read(g.folder); m = JSON.parse(now.manifest);
       }
-      const { bytes } = await pack(now);
+      const { bytes } = await pack({ ...now, made: making.stampOf(g.folder) });
       return { bytes, m };
     } catch (e){ problem(card)(e); return null; }
   }

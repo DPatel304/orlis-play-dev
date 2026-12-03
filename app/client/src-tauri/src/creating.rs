@@ -6,6 +6,12 @@
 //! everything it reads or writes stays inside that folder. What it may write
 //! after the folder is made is Orlis Play's own part (.claude\, and the notes
 //! in .orlis\): the game itself is the creator's and Claude's.
+//!
+//! Only a game Create started counts (decision 0090): its folder holds
+//! .orlis/made.json, the stamp this family's server gave it, written once when
+//! the folder is made. A folder without one (copied from somewhere else, made
+//! by hand) is not listed, and none of the commands below will open it. The
+//! page then asks the server whether the stamp is this family's.
 
 use serde_json::{json, Value};
 use std::{collections::HashMap, fs, path::{Path, PathBuf}};
@@ -30,7 +36,23 @@ fn folder_name(name: &str) -> String {
     if s.is_empty() { "My game".into() } else { s }
 }
 
-/// One of the games' folders, by name (and only that: no paths).
+/// The stamp a game's folder carries (.orlis/made.json), if it has one that
+/// has the right shape: the server's id, the making's id, the game's id and
+/// the stamp itself. (Whether the stamp is really this family's is the
+/// server's to say: the page asks it.)
+fn made_of(dir: &Path) -> Option<Value> {
+    let text = fs::read_to_string(dir.join(".orlis").join("made.json")).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    let text_of = |k: &str| v.get(k).and_then(|x| x.as_str()).filter(|s| !s.is_empty() && s.len() <= 100);
+    let stamp = text_of("stamp")?;
+    if text_of("server").is_none() || text_of("id").is_none() || text_of("gameId").is_none() || stamp.len() != 40 || !stamp.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some(v)
+}
+
+/// One of the games' folders, by name (and only that: no paths) - and only
+/// one Create started (it carries a stamp).
 fn game_dir(app: &AppHandle, folder: &str) -> Result<PathBuf, String> {
     if folder.is_empty() || folder != folder_name(folder) || folder.contains("..") {
         return Err("That isn't one of the games.".into());
@@ -38,6 +60,9 @@ fn game_dir(app: &AppHandle, folder: &str) -> Result<PathBuf, String> {
     let dir = games_dir(app)?.join(folder);
     if !dir.join("orlis.json").is_file() {
         return Err("That game's folder isn't there any more.".into());
+    }
+    if made_of(&dir).is_none() {
+        return Err("That game wasn't made in Orlis Play's Create, so it can't be opened here.".into());
     }
     Ok(dir)
 }
@@ -76,6 +101,8 @@ pub fn games_list(app: AppHandle) -> Result<Vec<Value>, String> {
         let p = e.path();
         let Some(folder) = p.file_name().and_then(|n| n.to_str()).map(String::from) else { continue };
         let Ok(manifest) = fs::read_to_string(p.join("orlis.json")) else { continue };
+        // (a folder Create didn't start - no stamp - is not one of the games)
+        let Some(made) = made_of(&p) else { continue };
         let changed = ["game.js", "orlis.json"]
             .iter()
             .filter_map(|f| fs::metadata(p.join(f)).ok()?.modified().ok())
@@ -83,7 +110,7 @@ pub fn games_list(app: AppHandle) -> Result<Vec<Value>, String> {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        out.push(json!({ "folder": folder, "manifest": manifest, "changed": changed }));
+        out.push(json!({ "folder": folder, "manifest": manifest, "changed": changed, "made": made }));
     }
     out.sort_by_key(|v| std::cmp::Reverse(v["changed"].as_u64().unwrap_or(0)));
     Ok(out)
@@ -240,6 +267,24 @@ mod tests {
         assert_eq!(folder_name("a/b\\c:d*e?f"), "abcdef");
         assert_eq!(folder_name("  ..  "), "My game");
         assert_eq!(folder_name("...Dots..."), "Dots");
+    }
+
+    #[test]
+    fn only_a_folder_with_a_stamp_is_a_game() {
+        let d = std::env::temp_dir().join(format!("orlis-made-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join(".orlis")).unwrap();
+        assert!(made_of(&d).is_none(), "no made.json: not a game of ours");
+        let put = |text: &str| fs::write(d.join(".orlis").join("made.json"), text).unwrap();
+        put("not json");
+        assert!(made_of(&d).is_none());
+        put(r#"{"server":"a","id":"b","gameId":"c-d"}"#);
+        assert!(made_of(&d).is_none(), "no stamp");
+        put(r#"{"server":"a","id":"b","gameId":"c-d","stamp":"short"}"#);
+        assert!(made_of(&d).is_none(), "a stamp of the wrong shape");
+        put(r#"{"server":"a","id":"b","gameId":"c-d","stamp":"0123456789abcdef0123456789abcdef01234567"}"#);
+        assert!(made_of(&d).is_some());
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

@@ -8,7 +8,9 @@
              (reach), so the Player app downloads it and it shows under Play.
 
    The same checks as any game (checkGame) - the sandbox is the safety - but
-   no owner's OK: it never leaves the family. Sending a game on to everyone
+   no owner's OK: it never leaves the family. Only a game made in this family's
+   Create (its stamp, provenance.js) goes up, and what is kept carries the
+   server's seal: a file dropped in the folder by hand is not a draft (0090). Sending a game on to everyone
    (Discover) is a separate step, for later. */
 import { Fail, Raw } from './http.js';
 import { newer } from './store.js';
@@ -23,7 +25,7 @@ export const HERE_MS = 40 * 1000;
 /* a waiting request is answered, empty, after this long (the TV just asks again) */
 export const WAIT_MS = 45 * 1000;
 
-export function drafts(db, files, shop, log = { add(){} }){
+export function drafts(db, files, shop, log = { add(){} }, prov){
   const q = (sql) => db.prepare(sql);
   const keyOf = (household, id) => `drafts/${household}/${id}.orlis`;
   const prefix = (household) => `drafts/${household}/`;
@@ -58,6 +60,7 @@ export function drafts(db, files, shop, log = { add(){} }){
     for (const f of await files.list(prefix(a.household_id))){
       try {
         const data = await files.get(f.key); if (!data) continue;
+        if (!prov.sealed('draft', a.household_id, data)) continue;       /* (put there by hand: not a draft) */
         const m = manifestOf(readOrlis(data));
         const ask = asks(a.household_id).get(m.id);
         out.push({ id: m.id, name: m.name, version: m.version, blurb: m.blurb, icon: m.icon, cover: m.cover, bytes: data.length, sha256: sha256(data), updatedAt: new Date(f.modified).toISOString(), asking: !!ask && ask.sha === sha256(data) });
@@ -80,11 +83,12 @@ export function drafts(db, files, shop, log = { add(){} }){
         const a = creator(who(headers));
         if (!raw || !raw.length) throw new Fail(400, 'no_file', 'Send the game\'s .orlis file.');
         const { manifest: m } = checkGame(raw);
+        prov.checkMade(a, raw);
         await ownId(a, m);
         rate('test', a.household_id, GUARDRAILS.testsPerMinute, 60e3, 'tests');
         const had = (await mine(a)).some(d => d.id === m.id);
         if (!had && (await mine(a)).length >= LIMITS.drafts) throw new Fail(400, 'too_many', `You have ${LIMITS.drafts} games being tested already. Remove one first.`);
-        await files.put(keyOf(a.household_id, m.id), raw);
+        await files.put(keyOf(a.household_id, m.id), prov.seal('draft', a.household_id, raw));
         touch(a.household_id); asks(a.household_id).delete(m.id); bump(a.household_id);
         log.add(a, 'tested', { gameId: m.id, name: m.name, version: m.version, note: `${fromTool(a) ? 'by the laptop tool' : 'from the app'} · fingerprint ${sha256(raw).slice(0, 12)}` });
         return [201, { id: m.id, name: m.name, version: m.version }];
@@ -106,7 +110,7 @@ export function drafts(db, files, shop, log = { add(){} }){
       ['GET', '/api/drafts/:id/file', async ({ headers, params }) => {
         const a = who(headers);
         const data = await files.get(keyOf(a.household_id, params.id));
-        if (!data) throw new Fail(404, 'no_draft', 'That game isn\'t being tested.');
+        if (!data || !prov.sealed('draft', a.household_id, data)) throw new Fail(404, 'no_draft', 'That game isn\'t being tested.');
         return new Raw(data, `${params.id}.orlis`);
       }],
       /* "not now", on the TV: the question goes away */
@@ -128,7 +132,7 @@ export function drafts(db, files, shop, log = { add(){} }){
       ['POST', '/api/drafts/:id/publish', async ({ headers, params }) => {
         const a = creator(who(headers));
         const raw = await files.get(keyOf(a.household_id, params.id));
-        if (!raw) throw new Fail(404, 'no_draft', 'Test the game first: it isn\'t on the TV yet.');
+        if (!raw || !prov.sealed('draft', a.household_id, raw)) throw new Fail(404, 'no_draft', 'Test the game first: it isn\'t on the TV yet.');
         const { parts, manifest } = checkGame(raw);
         /* the laptop tool (Claude) can only ask: a grown-up presses Publish on the TV */
         if (GUARDRAILS.tvConfirmPublish && fromTool(a)){
@@ -143,6 +147,7 @@ export function drafts(db, files, shop, log = { add(){} }){
         const m = JSON.parse(parts['manifest.json'].toString('utf8'));
         m.by = familyName(a);
         m.starter = false;
+        delete m.made;
         const file = writeOrlis({ 'manifest.json': JSON.stringify(m, null, 2), 'game.js': parts['game.js'] });
         await shop.add(manifest.id, file);
         if (!inStore || q('SELECT 1 FROM reach WHERE game_id = ?').get(manifest.id)) q('INSERT OR REPLACE INTO reach (game_id, household_id) VALUES (?, ?)').run(manifest.id, a.household_id);

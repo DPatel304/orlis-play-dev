@@ -111,3 +111,4 @@ Date: YYYY-MM-DD
 | 0085 | Cubo may speak short recorded cues over a song (amends 0080): Rocket Race's countdown from 10 and FREEZE! | Accepted |
 | 0086 | Home with the game's art as the hero (big name, balanced blurb, Featured never thin, whole library, Cubo's idle faces) and the launch sequence (two cubes hop into the logo on the Orlis sting; replaces parts of 0046, 0047 and 0045's loading screen; amends 0058) | Accepted |
 | 0087 | The last ten seconds (the clock grows, turns red, pops, a tick a second) and "Finished!" (song stops, balloons pop, 2.5 s hold, outro, results fade in): one shared ending for every timed game (amends 0046) | Accepted |
+| 0090 | Only built-in, Store-approved and home-made games; anything from outside (an emailed file, a copied folder, a dropped file, an upload that skipped Create) is refused and never listed; provenance by stamps and seals made with a secret the family's server holds | Accepted |

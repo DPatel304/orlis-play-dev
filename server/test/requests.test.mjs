@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stampingCall } from './helpers/stamp.mjs';
 import { start } from '../src/app.js';
 import { maker, make } from '../src/maker.js';
 import { tidy, problems, sentence, promptFor } from '../src/requests.js';
@@ -13,13 +14,14 @@ async function fresh(){
   const dataDir = mkdtempSync(join(tmpdir(), 'orlis-req-'));
   const said = [];
   const s = await start({ dataDir, port: 0, discoveryPort: 0, name: 'Test Orlis', tailscaleJoin: () => true, notify: (t, x) => said.push([t, x]) });
-  const call = async (method, path, body, token, extra = {}) => {
+  const plain = async (method, path, body, token, extra = {}) => {
     const r = await fetch(`http://127.0.0.1:${s.port}${path}`, {
       method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra },
       body: body ? JSON.stringify(body) : undefined
     });
     return { status: r.status, ...(await r.json()) };
   };
+  const call = stampingCall(plain);
   const manage = (method, path, body) => call(method, path, body, null, { 'X-Orlis-Manage': s.manageKey });
   const owner = await call('POST', '/api/signup', grownUp('owner@example.com'));
   const bro = await call('POST', '/api/signup', grownUp('bro@example.com', { family: 'Uncle B' }));

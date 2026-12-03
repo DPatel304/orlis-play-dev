@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, unlinkSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../src/app.js';
@@ -56,18 +56,27 @@ test('downloading a game: signed in only, the file as it is', async () => {
   } finally { await s.close(); }
 });
 
-test('the owner adds a game by dropping its file in the games folder; a newer version wins', async () => {
-  const { s, call, token } = await fresh();
+test('a server meeting its own games folder for the first time adopts what is in it (once); the newer version wins', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'orlis-store-'));
+  mkdirSync(join(dataDir, 'games'));
+  /* (what an owner's folder looks like from before there were seals: files put there by hand) */
+  writeFileSync(join(dataDir, 'games', 'castle.orlis'), game('castle', '1.0', 'Castle'));
+  writeFileSync(join(dataDir, 'games', 'castle-new.orlis'), game('castle', '1.2', 'Castle'));
+  writeFileSync(join(dataDir, 'games', 'junk.orlis'), 'not a game');
+  const { s, call, token } = await fresh([], dataDir);
   try {
-    assert.equal((await call('GET', '/api/store', null, token)).games.length, 0);
-    writeFileSync(join(s.store.dir, 'castle.orlis'), game('castle', '1.0', 'Castle'));
-    writeFileSync(join(s.store.dir, 'castle-new.orlis'), game('castle', '1.2', 'Castle'));
-    writeFileSync(join(s.store.dir, 'junk.orlis'), 'not a game');
     const list = await call('GET', '/api/store', null, token);
     assert.deepEqual(list.games.map(g => [g.id, g.version]), [['castle', '1.2']], 'one entry, the newest; junk ignored');
+    assert.equal(s.store.adopted, 2);
     unlinkSync(join(s.store.dir, 'castle-new.orlis'));
     assert.equal((await call('GET', '/api/store', null, token)).games[0].version, '1.0');
+    /* from now on a file put there by hand is not adopted (decision 0090) */
+    writeFileSync(join(s.store.dir, 'later.orlis'), game('later', '1.0', 'Later'));
+    assert.deepEqual((await call('GET', '/api/store', null, token)).games.map(g => g.id), ['castle']);
   } finally { await s.close(); }
+  const again = await start({ dataDir, port: 0, discoveryPort: false });
+  try { assert.deepEqual((await again.store.games()).map(g => g.id), ['castle'], 'a restart adopts nothing more'); assert.equal(again.store.adopted, 0); }
+  finally { await again.close(); }
 });
 
 test('starter games: an update replaces an older one, but one the owner removed stays removed', async () => {

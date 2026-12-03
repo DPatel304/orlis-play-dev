@@ -109,7 +109,7 @@ export function checkGame(bytes){
 }
 
 /* (the files waiting are kept in the file store - files.js - under "submissions/") */
-export function submissions(db, files, shop, log = { add(){} }){
+export function submissions(db, files, shop, log = { add(){} }, prov){
   const q = (sql) => db.prepare(sql);
   const out = (r) => r && ({ id: r.id, gameId: r.game_id, name: r.name, version: r.version, bytes: r.bytes, state: r.status, note: r.note, createdAt: r.created_at, decidedAt: r.decided_at, tried: !!r.tried_at,
     ...(r.email ? { by: r.email, family: r.family, sha256: r.sha256 } : {}) });
@@ -121,10 +121,13 @@ export function submissions(db, files, shop, log = { add(){} }){
 
   /* A game file in, for the owner's OK, as sent by account a (a creator
      sending their own, or the owner's laptop sending one it made for them -
-     requests.js): the same checks either way. [status, the submission] */
-  async function accept(a, raw, note = null){
+     requests.js): the same checks either way. [status, the submission]
+     A game from a creator must have been made in that family's Create (its stamp, provenance.js, decision 0090). The one exception is
+     the owner's own laptop handing back a game for a job it took from the queue (trusted: the server's own making, requests.js). */
+  async function accept(a, raw, note = null, { trusted = false } = {}){
     if (!raw || !raw.length) throw new Fail(400, 'no_file', 'Send the game\'s .orlis file.');
     const { manifest: m } = checkGame(raw);
+    if (!trusted) prov.checkMade(a, raw);
     /* whose game this id is */
     const inStore = (await shop.games()).find(g => g.id === m.id);
     if (inStore && inStore.by === 'Orlis Play' && a.role !== 'owner') throw new Fail(409, 'taken', `"${m.id}" is one of Orlis Play's own games. Give your game an id of its own.`);
@@ -209,6 +212,7 @@ export function submissions(db, files, shop, log = { add(){} }){
         /* into the Store, made by the creator's family */
         const { parts, manifest } = checkGame(data);
         const raw = JSON.parse(parts['manifest.json'].toString('utf8'));
+        delete raw.made;
         raw.by = familyName(r.account_id);
         /* a starter game - one new games can start from - only if the owner
            made it, whatever the file says */

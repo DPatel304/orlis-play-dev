@@ -34,7 +34,7 @@ const save = (v) => { const f = settingsFile(); mkdirSync(dirname(f), { recursiv
 const game = () => {
   const dir = process.cwd();
   const read = (n) => existsSync(join(dir, n)) ? readFileSync(join(dir, n), 'utf8') : null;
-  return { dir, game: read('game.js'), manifest: read('orlis.json') };
+  return { dir, game: read('game.js'), manifest: read('orlis.json'), made: read('.orlis/made.json') };
 };
 
 async function call(method, path, { body, raw, quiet } = {}){
@@ -82,7 +82,10 @@ const commands = {
       const older = (() => { for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); return true; })();
       if (older){ m.version = nextVersion(was.version); writeFileSync(join(g.dir, 'orlis.json'), JSON.stringify(m, null, 2) + '\n'); g.manifest = JSON.stringify(m); say(`(Version is now ${m.version}, since ${was.version} is already published.)`); }
     }
-    const { bytes } = await pack({ game: g.game, manifest: g.manifest });
+    /* a game that Create started has the stamp this family's server gave it (.orlis/made.json); one that didn't can't go up (0090) */
+    let made = null; try { made = JSON.parse(g.made); } catch {}
+    if (!made || typeof made.id !== 'string' || typeof made.stamp !== 'string') stop('This game wasn\'t made in Orlis Play\'s Create, so it can\'t go on the TV. Make it in Create Pro (New game) and open it in Claude Code from there.');
+    const { bytes } = await pack({ game: g.game, manifest: g.manifest, made });
     const r = await call('POST', '/api/drafts', { raw: Buffer.from(bytes) });
     say(`${r.data.name} (version ${r.data.version}) is on the TV. On the TV: Play, then the Testing row.`);
   },

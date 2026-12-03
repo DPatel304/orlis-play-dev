@@ -5,7 +5,13 @@
    and the internet. Then the game joins the home screen.
 
    Only in the Windows app; elsewhere there's no Library and the games are
-   all built in. */
+   all built in.
+
+   Only what the family's own server handed out is kept (decision 0090): each
+   record notes which server it came from, and a record from another server
+   (or a game file that arrived some other way - there is no way to open one
+   here) is not started or listed. Every game started here, Store, preview,
+   draft or one being made, goes through sandboxed() and nothing else. */
 import { GAMES } from '../games/index.js';
 import { KIT } from '../kit.js';
 import { readOrlis, sha256 } from './orlis-file.js';
@@ -15,6 +21,10 @@ import { newer } from './store.js';
 
 const DB = 'orlis-library', STORE = 'games';
 const text = (u8) => new TextDecoder().decode(u8);
+/* the server this app is signed in to (null: not known, as in a browser or before sign-in) */
+const serverId = () => (account.state && account.state.server && account.state.server.id) || null;
+/* may this kept game be started here? (a record noting another server is not this family's) */
+export const fromHere = (rec, sid = serverId()) => !(rec && rec.server && sid && rec.server !== sid);
 
 function db(){
   return new Promise((ok, no) => {
@@ -72,7 +82,7 @@ async function fetchRec(entry, progress = () => {}){
   if (manifest.id !== entry.id) throw new Error('That game file isn\'t the one asked for.');
   if ((manifest.kit || 1) > KIT) throw new Error('This game needs a newer Orlis Play. Check for updates first.');
   if ((manifest.kit || 1) < KIT) throw new Error('This game was made for an older Orlis Play, and needs updating by its maker.');
-  return { id: manifest.id, version: manifest.version, sha256: entry.sha256, manifest, code: text(parts['game.js']), at: Date.now() };
+  return { id: manifest.id, version: manifest.version, sha256: entry.sha256, manifest, code: text(parts['game.js']), at: Date.now(), server: serverId() };
 }
 
 /* What autoUpdate uses to reach the Store and the sandbox (a test swaps these for stubs). */
@@ -96,7 +106,12 @@ export const library = {
     if (typeof indexedDB === 'undefined') return;
     let all = [];
     try { all = await tx('readonly', s => s.getAll()); } catch { return; }
+    const sid = serverId();
     for (const rec of all || []){
+      /* from another server: not this family's Store, so not started, not listed (and left alone in case the family goes back) */
+      if (!fromHere(rec, sid)){ this.failed.push(rec.id); continue; }
+      /* (a game kept before records noted their server: it came from this one) */
+      if (!rec.server && sid){ rec.server = sid; try { await tx('readwrite', st => st.put(rec)); } catch {} }
       /* a download of a game that is now built in: gone, the built-in one plays */
       if (isBuiltIn(rec.id)){ try { await tx('readwrite', st => st.delete(rec.id)); } catch {} continue; }
       try { place(await start(rec)); this.installed.set(rec.id, rec.version); }

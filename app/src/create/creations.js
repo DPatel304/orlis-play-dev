@@ -6,16 +6,24 @@
 
      creations.items        the family's games now (a copy kept here)       creations.refresh()   ask the server (true if the list changed)
      creations.save(game)   { id?, name, picks, makerId } -> the saved game   creations.remove(id)
-   A game: { id, name, makerId, picks, desc, createdAt, updatedAt, pending? } */
+   A game: { id, name, makerId, picks, desc, createdAt, updatedAt, stamp, server, pending? }
+
+   Only the family's own (decision 0090): each game the server hands out carries its stamp (HMAC of the server's secret, the family and the
+   game) and the server's id. A copy kept here that has none, or has another server's, is not one of the games (it is not listed, and so
+   not played); the only exception is a game made in this very app and still waiting to go up (`pending`, with a local- id). */
 import { account } from '../ui/account.js';
 import { build, clean, NAME_MAX } from './recipe.js';
 import { MAX_SLOTS, FULL_LINE } from './slots.js';
 
 const KEY = 'orlis.creations';
-const keyOf = () => KEY + ':' + ((account.state && account.state.household && account.state.household.id) || 'here');
-const readCache = () => { try { const r = JSON.parse(localStorage.getItem(keyOf())); return Array.isArray(r) ? r : []; } catch { return []; } };
-const writeCache = (list) => { try { localStorage.setItem(keyOf(), JSON.stringify(list)); } catch {} };
 const isLocal = (id) => String(id).startsWith('local-');
+const keyOf = () => KEY + ':' + ((account.state && account.state.household && account.state.household.id) || 'here');
+const serverOf = () => (account.state && account.state.server && account.state.server.id) || null;
+/* made in this app and not sent yet, or stamped by the server this family is on */
+export const ours = (c, sid = serverOf()) => !!c && typeof c === 'object' && typeof c.id === 'string'
+  && ((c.pending === true && isLocal(c.id)) || (/^[0-9a-f]{40}$/.test(String(c.stamp || '')) && typeof c.server === 'string' && (!sid || c.server === sid)));
+const readCache = () => { try { const r = JSON.parse(localStorage.getItem(keyOf())); return Array.isArray(r) ? r.filter(c => ours(c)) : []; } catch { return []; } };
+const writeCache = (list) => { try { localStorage.setItem(keyOf(), JSON.stringify(list)); } catch {} };
 const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const fail = (message, status = 0) => Object.assign(new Error(message), { status });
 

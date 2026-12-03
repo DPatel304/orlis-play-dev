@@ -12,11 +12,11 @@ import { playEnv } from '../../app/src/games/play/env.js';
 
 export const LIMITS = { slots: 3, name: [1, 40], picks: 2000, desc: 20000, things: 5 };
 
-export function creations(db){
+export function creations(db, prov){
   const q = (sql) => db.prepare(sql);
   const env = playEnv();
   const json = (t) => { try { return JSON.parse(t); } catch { return null; } };
-  const out = (r) => ({ id: r.id, name: r.name, makerId: r.maker_id, picks: json(r.picks) || {}, desc: json(r.description) || {}, createdAt: r.created_at, updatedAt: r.updated_at });
+  const out = (r) => ({ id: r.id, name: r.name, makerId: r.maker_id, picks: json(r.picks) || {}, desc: json(r.description) || {}, createdAt: r.created_at, updatedAt: r.updated_at, stamp: prov.creationStamp(r.household_id, r.id), server: prov.serverId });
   const list = (hh) => q('SELECT * FROM creations WHERE household_id = ? ORDER BY created_at, rowid').all(hh).map(out);
   /* every piece of text anywhere in a description (a word that isn't for children is turned away) */
   const strings = (v, acc = []) => { if (typeof v === 'string') acc.push(v); else if (Array.isArray(v)) v.forEach(x => strings(x, acc)); else if (v && typeof v === 'object') Object.values(v).forEach(x => strings(x, acc)); return acc; };

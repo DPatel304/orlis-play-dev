@@ -80,7 +80,7 @@ async function main(){
   the internet. If Windows asks, allow it on PRIVATE networks only.
 
   Games in the Store: ${(await s.store.games()).map(g => g.name).join(', ') || 'none yet'}
-  (add a game by putting its .orlis file in ${s.store.dir})
+  (games get in by Create and the owner's OK; a file put in ${s.store.dir} by hand is ignored)
 
   ${supervised ? 'Manage it: double-click the Orlis icon.' : `Manage it (on this laptop): ${s.manageUrl}`}
 
