@@ -1,0 +1,208 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Pop-out Home mock-up</title>
+<style>
+@font-face{ font-family:"Outfit"; font-weight:400; src:url(/src/fonts/outfit-Regular.woff2) format("woff2"); }
+@font-face{ font-family:"Outfit"; font-weight:700; src:url(/src/fonts/outfit-Bold.woff2) format("woff2"); }
+html,body{ margin:0; background:#0d0b1a; }
+#stage{ position:relative; width:1920px; height:1080px; overflow:hidden; font-family:"Outfit",system-ui,sans-serif; color:#fff; background:#1a1633; }
+#heroes canvas{ position:absolute; left:0; top:0; width:1920px; height:1080px; }
+#shade{ position:absolute; inset:0; background:
+  linear-gradient(180deg, rgba(14,10,34,.62) 0, rgba(14,10,34,.22) 190px, rgba(14,10,34,.12) 300px),
+  linear-gradient(rgba(18,12,42,.16), rgba(18,12,42,.16)),
+  linear-gradient(180deg, rgba(20,14,44,0) 330px, rgba(24,16,48,.62) 620px, rgba(26,16,50,.9) 1080px); }
+.nm{ position:absolute; left:50px; top:40px; font-weight:700; font-size:38px; letter-spacing:.2px; text-shadow:0 2px 10px rgba(10,6,30,.55), 0 1px 2px rgba(10,6,30,.5); white-space:nowrap; }
+#chips{ position:absolute; right:50px; top:34px; display:flex; align-items:center; gap:34px; }
+.chip{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:28px; text-shadow:0 2px 10px rgba(10,6,30,.55), 0 1px 2px rgba(10,6,30,.5); }
+.chip .oicon{ width:46px; height:46px; filter:drop-shadow(0 2px 6px rgba(10,6,30,.5)); }
+#face{ width:92px; height:92px; margin-left:6px; filter:drop-shadow(0 3px 8px rgba(10,6,30,.5)); }
+#face canvas{ width:92px; height:92px; display:block; }
+.big{ position:absolute; left:0; width:1920px; text-align:center; font-weight:700; font-size:250px; line-height:1; color:#fff; opacity:.42; white-space:nowrap; letter-spacing:-4px; pointer-events:none; }
+.lab{ position:absolute; left:50px; font-weight:700; font-size:30px; opacity:.7; text-shadow:0 2px 8px rgba(10,6,30,.5); white-space:nowrap; }
+.tw{ position:absolute; transform-origin:50% 100%; will-change:transform; }
+.tc{ position:absolute; inset:0; border-radius:26px; overflow:hidden; background:#2a2250; box-shadow:0 10px 26px rgba(8,4,24,.45); }
+.tc canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.ring{ position:absolute; inset:-5px; border-radius:31px; box-shadow:0 0 0 5px #fff, 0 0 34px 6px rgba(255,255,255,.35); opacity:0; pointer-events:none; }
+.dim{ position:absolute; inset:0; background:rgba(16,10,40,.22); }
+.po{ position:absolute; left:0; top:0; width:0; height:0; filter:drop-shadow(0 16px 12px rgba(8,4,28,.42)); pointer-events:none; }
+.po canvas{ position:absolute; left:0; top:0; will-change:transform; }
+</style></head>
+<body><div id="stage">
+  <div id="heroes"></div><div id="shade"></div>
+  <div id="names"></div>
+  <div id="chips"></div>
+  <div id="bigs"></div><div id="labs"></div><div id="tiles"></div>
+</div>
+<script type="module">
+import { makeCover, TITLES, styleOf } from '/src/ui/covers.js';
+import { iconEl } from '/src/ui/icons.js';
+import { faceOf } from '/src/ui/avatar-maker.js';
+import { rocketSky, rocket, smokeTrail } from '/src/kit2d/rocket.js';
+import { leaf } from '/src/kit2d/leaf-fx.js';
+import { PLAYER_COLORS } from '/src/tracking/pose-shared.js';
+import { color } from '/src/games/assets/palette.js';
+
+const NAMES = { 'pop-party': 'Pop Party', 'rocket-race': 'Rocket Race', 'keep-it-up': 'Keep It Up', 'leaf-pile': 'Leaf Pile', 'sky-painter': 'Sky Painter', 'ptero-flight': 'Pterry Flight',
+  'stack-it-high': 'Stack It High', 'animal-gym': 'Animal Gym', 'sleepy-bear': 'Sleepy Bear', 'tiny-dash': 'Tiny Dash' };
+const ROWS = [
+  { title: 'Play', items: ['pop-party', 'rocket-race', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'] },
+  { title: 'New for you', items: ['sky-painter', 'ptero-flight', 'stack-it-high', 'animal-gym', 'sleepy-bear', 'tiny-dash'] },
+  { title: 'Create', items: ['sleepy-bear', 'animal-gym', 'stack-it-high', 'tiny-dash', 'keep-it-up', 'leaf-pile'] },
+];
+const SHAPES = { sq: { w: 290, h: 290, gap: 16, top: 470 }, pt: { w: 280, h: 350, gap: 16, top: 430 } };
+const MINI = 0.69, LEFT = 50;
+const GRAPE = color('touch.grape', 'shade');
+
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const copy = (src) => { const c = mk(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; };
+const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/* ---- the Rocket Race cover, drawn for the shape asked (the same pieces and numbers as covers.js); vacant: the big rocket has stepped out, its smoke stays ---- */
+function rocketCover(W, H, vacant){
+  const cv = mk(W, H), c = cv.getContext('2d');
+  rocketSky(c, W, H, 'space');
+  for (const [i, x, y, s, fl] of [[2, 0.2, 0.34, 0.24, 0.8], [3, 0.74, 0.3, 0.26, 0.9], [0, 0.45, 0.5, 0.5, 1]]){
+    smokeTrail(c, W * x, H * y, H * s, 6, 1.7, i + 1);
+    if (vacant && i === 0) continue;
+    rocket(c, W * x, H * y, H * s, PLAYER_COLORS[i], { flame: fl, t: 0.2 * i, tilt: [0.12, -0.1, 0.05][[2, 3, 0].indexOf(i)] });
+  }
+  TITLES[styleOf('rocket-race')](c, W, H, 'Rocket Race', GRAPE);
+  return cv;
+}
+
+/* ---- the pop-out pieces: each a small canvas drawn once, then moved by CSS ---- */
+function balloon(r, col){
+  const w = Math.ceil(r * 2.8), h = Math.ceil(r * 5.4), cv = mk(w, h), c = cv.getContext('2d'), x = w / 2, y = r * 1.4;
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(2, r * .05); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x, y + r * 1.4); c.quadraticCurveTo(x + r * .5, y + r * 2.6, x - r * .1, y + r * 3.9); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r * 1.25);
+  c.bezierCurveTo(x + r * 1.25, y - r * 1.25, x + r * 1.1, y + r * .75, x, y + r * 1.2);
+  c.bezierCurveTo(x - r * 1.1, y + r * .75, x - r * 1.25, y - r * 1.25, x, y - r * 1.25); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.09)'; c.beginPath(); c.ellipse(x + r * .5, y, r * .4, r * .8, -.2, 0, 7); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x, y + r * 1.15); c.lineTo(x - r * .16, y + r * 1.45); c.lineTo(x + r * .16, y + r * 1.45); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(x - r * .42, y - r * .45, r * .16, r * .3, -.4, 0, 7); c.fill();
+  return { cv, ax: x, ay: y };
+}
+function leafPiece(sc, col, rot){ const cv = mk(150, 150), c = cv.getContext('2d'); leaf(c, 75, 75, sc, rot, col); return { cv, ax: 75, ay: 75 }; }
+function rocketPiece(S){
+  const w = Math.ceil(S * 1.7), h = Math.ceil(S * 1.75), cv = mk(w, h), c = cv.getContext('2d'), ax = w / 2, ay = S * .62;
+  rocket(c, ax, ay, S, PLAYER_COLORS[0], { flame: 1, t: 0.2, tilt: 0 });
+  return { cv, ax, ay };
+}
+/* sprites(T): { piece, a: [x, y, scale, rot] tucked in, b: [x, y, scale, rot] stepped out (tile pixels, x/y the piece's anchor), d: delay 0..1 } */
+const POP = {
+  'pop-party'(T){
+    const W = T.w, H = T.h;
+    return [[0.0, -10, 34, '#ff6b9d', -.18, .0], [0.3, -78, 46, '#ffd24a', .1, .05], [0.66, -112, 54, '#4aa8ff', -.06, .12], [0.98, -30, 36, '#53e59a', .16, .08]]
+      .map(([fx, ty, r, col, rot, d], i) => ({ piece: balloon(r, col), a: [W * (fx + (.5 - fx) * .5), H * .5, .35, 0], b: [W * fx, ty, 1, rot], d, bob: i }));
+  },
+  'rocket-race'(T){
+    return [{ piece: rocketPiece(200), a: [T.w * .45, T.h * .5, 145 / 200, .05], b: [T.w * .47, T.h * .02, 1, 0], d: 0, vacate: true, bob: 0 }];
+  },
+  'leaf-pile'(T){
+    const W = T.w, H = T.h, r = seeded(7), cols = ['#d9853b', '#ecb35a', '#a9522f', '#c9682e', '#e2a03f'];
+    const spots = [[.08, -34], [.22, -70], [.38, -46], [.52, -84], [.68, -52], [.82, -76], [.94, -30], [-.05, 30], [1.05, 14], [-.04, 120], [1.04, 100], [.3, -10], [.76, -8]];
+    return spots.map(([fx, ty], i) => ({ piece: leafPiece(1.3 + r() * 1.0, cols[i % 5], r() * 6.28), a: [W * (.3 + r() * .4), H * (.6 + r() * .2), .3, 0], b: [W * fx, ty, 1, (r() - .5) * 1.6], d: r() * .3, bob: i }));
+  },
+};
+
+/* ---- building ---- */
+const heroCache = new Map(), covers = new Map();
+function heroOf(id){
+  if (!heroCache.has(id)){
+    const m = makeCover({ id, name: NAMES[id] }, { w: 1920, h: 1080 });
+    heroCache.set(id, m ? m.art : mk(1920, 1080));
+  }
+  return heroCache.get(id);
+}
+function coverOf(id, mode, vacant){
+  const S = SHAPES[mode], key = id + mode + (vacant ? 'v' : '');
+  if (!covers.has(key)){
+    const W = S.w * 2, H = S.h * 2;
+    let cv;
+    if (id === 'rocket-race') cv = rocketCover(W, H, vacant);
+    else { const m = makeCover({ id, name: NAMES[id] }, { w: W, h: H }); cv = m && m.cover; }
+    covers.set(key, cv || mk(W, H));
+  }
+  return covers.get(key);
+}
+let built = null;
+function build(mode){
+  const S = SHAPES[mode];
+  for (const id of ['tiles', 'bigs', 'labs']) document.getElementById(id).textContent = '';
+  const tiles = [];
+  ROWS.forEach((row, r) => {
+    const big = document.createElement('div'); big.className = 'big'; big.textContent = row.title; document.getElementById('bigs').appendChild(big);
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = row.title; document.getElementById('labs').appendChild(lab);
+    row.big = big; row.lab = lab;
+    row.items.forEach((id, i) => {
+      const tw = document.createElement('div'); tw.className = 'tw'; tw.style.width = S.w + 'px'; tw.style.height = S.h + 'px';
+      const tc = document.createElement('div'); tc.className = 'tc';
+      tc.appendChild(copy(coverOf(id, mode, false)));
+      const dim = document.createElement('div'); dim.className = 'dim'; tc.appendChild(dim);
+      const t = { r, i, id, tw, dim, ring: document.createElement('div'), sprites: [], vac: null };
+      if (id === 'rocket-race'){ t.vac = copy(coverOf(id, mode, true)); t.vac.style.opacity = 0; tc.insertBefore(t.vac, dim); }
+      t.ring.className = 'ring'; tw.appendChild(tc); tw.appendChild(t.ring);
+      if (POP[id]){
+        const po = document.createElement('div'); po.className = 'po'; tw.appendChild(po);
+        t.sprites = POP[id](S).map(s => { const cv = copy(s.piece.cv); cv.style.opacity = 0; po.appendChild(cv); return { ...s, el: cv }; });
+      }
+      document.getElementById('tiles').appendChild(tw); tiles.push(t);
+    });
+  });
+  built = { mode, S, tiles };
+}
+let chipsDone = false;
+function chips(){
+  if (chipsDone) return; chipsDone = true;
+  const ch = document.getElementById('chips');
+  const a = document.createElement('div'); a.className = 'chip'; a.appendChild(iconEl('people', 96, '#ffffff')); a.append('1–4');
+  const b = document.createElement('div'); b.className = 'chip'; b.appendChild(iconEl('acrobat', 96)); b.append('Full body');
+  const f = document.createElement('div'); f.id = 'face'; f.appendChild(faceOf({ name: 'Mum' }, 184, { tile: false, bare: true }));
+  ch.append(a, b, f);
+}
+
+/* cfg: { mode 'sq'|'pt', row (the focused row), focus (column), prev (column being left, or null), p (0..1, how far the move has gone), t (seconds, for the bob) } */
+window.show = ({ mode = 'sq', row = 0, focus = 0, prev = null, p = 1, t = 0 }) => {
+  if (!built || built.mode !== mode) build(mode);
+  chips();
+  const { S, tiles } = built, e = ease(clamp(p));
+  /* the hero and the name: the one being left stays under, the new one fades in over it */
+  const fid = ROWS[row].items[focus], pid = prev === null ? null : ROWS[row].items[prev];
+  const ids = pid && pid !== fid ? [pid, fid] : [fid];
+  const heroes = document.getElementById('heroes'), names = document.getElementById('names');
+  if (heroes.dataset.ids !== ids.join()){
+    heroes.textContent = ''; names.textContent = ''; heroes.dataset.ids = ids.join();
+    for (const id of ids){ heroes.appendChild(copy(heroOf(id))); const n = document.createElement('div'); n.className = 'nm'; n.textContent = NAMES[id]; names.appendChild(n); }
+  }
+  [...heroes.children].forEach((cv, j) => { cv.style.opacity = j === 0 && ids.length > 1 ? 1 : (ids.length > 1 ? e : 1); });
+  [...names.children].forEach((n, j) => { n.style.opacity = ids.length > 1 ? (j === 0 ? 1 - e : e) : 1; });
+  ROWS.forEach((rw, r) => {
+    const d = r - row, sc = d === 0 ? 1 : MINI, top = d === 0 ? S.top : d === 1 ? 972 : d === 2 ? 1200 : -2000;
+    rw.big.style.display = d === 0 ? '' : 'none'; rw.big.style.top = (S.top - 205) + 'px'; rw.big.style.fontSize = rw.title.length > 6 ? '230px' : '250px';
+    rw.lab.style.display = d === 1 ? '' : 'none'; rw.lab.style.top = (top - 50) + 'px';
+    for (const tile of tiles.filter(x => x.r === r)){
+      const w = S.w * sc, h = S.h * sc, k = d !== 0 ? 0 : tile.i === focus ? e : tile.i === prev ? 1 - e : 0;
+      /* the box keeps its full size and is scaled about its bottom centre, so it is placed by where that centre ends up */
+      const x = LEFT + tile.i * (w + S.gap * sc);
+      tile.tw.style.left = (x + (w - S.w) / 2) + 'px'; tile.tw.style.top = (top + h - S.h) + 'px';
+      tile.tw.style.transform = `scale(${sc * (1 + 0.1 * k)}) translateY(${-10 * k}px)`;
+      tile.tw.style.zIndex = d === 0 ? (k > 0 ? 5 : 2) : 1;
+      tile.ring.style.opacity = k; tile.dim.style.opacity = d === 0 ? 1 - k : 1;
+      for (const s of tile.sprites){
+        const kk = ease(clamp((k - s.d) / (1 - s.d)));
+        const X = s.a[0] + (s.b[0] - s.a[0]) * kk, Y = s.a[1] + (s.b[1] - s.a[1]) * kk + Math.sin(t * 2.2 + s.bob * 1.7) * 5 * kk;
+        const SC = s.a[2] + (s.b[2] - s.a[2]) * kk, R = s.a[3] + (s.b[3] - s.a[3]) * kk;
+        s.el.style.transformOrigin = `${s.piece.ax}px ${s.piece.ay}px`;
+        s.el.style.transform = `translate(${X - s.piece.ax}px, ${Y - s.piece.ay}px) scale(${SC}) rotate(${R}rad)`;
+        s.el.style.opacity = s.vacate ? (k > 0.01 ? 1 : 0) : clamp(kk * 5);
+      }
+      if (tile.vac) tile.vac.style.opacity = k > 0.01 ? 1 : 0;
+    }
+  });
+  return true;
+};
+await document.fonts.load('700 40px Outfit'); await document.fonts.load('400 40px Outfit'); await document.fonts.ready;
+window.ready = true;
+</script></body></html>
