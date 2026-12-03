@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sky Painter, draw time</title></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* How long Sky Painter's draw() takes (0093: three see-through layers must not tank the frame rate): the game is played by scripted scrubbing hands for SECS seconds of game time (30 fps), every
+   frame is stepped and drawn on a 1920 x 1080 canvas, and the draw() calls are timed (headless Chromium, software drawing: the numbers mean something only against another run of the same page,
+   e.g. the game before and after a change). Result in window.__timing = { frames, mean, p50, p95, max, stepMean } (ms). Works on the game before 0093 too (it reads only cells/out).
+     tools/sky-painter-timing.html?secs=40&players=2&cover=frost */
+import { pose } from '../src/tracking/pose.js';
+import skyPainter from '../src/games/sky-painter.js';
+const W = 1920, H = 1080, DT = 1 / 30, cv = document.getElementById('c'), c = cv.getContext('2d');
+const q = new URLSearchParams(location.search), SECS = +(q.get('secs') || 40), N = +(q.get('players') || 2), COVER = q.get('cover') || 'frost';
+let seed = 7; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+pose.mouse.active = false;
+pose.players.forEach((p, i) => { p.present = i < N; p.lm = null; });
+const at = {};
+const setHand = (i, side, x, y) => {
+  const k = i + side, h = at[k] || (at[k] = { x, y }), dx = x - h.x, dy = y - h.y, d = Math.hypot(dx * 1.78, dy), max = 0.07;
+  if (d > max){ h.x += dx * max / d; h.y += dy * max / d; } else { h.x = x; h.y = y; }
+  pose.players[i].hands[side] = { x: h.x, y: h.y, vx: 0, vy: 0, speed: 0 };
+};
+const mem = {};
+function play(g){
+  const t = g.t;
+  for (let i = 0; i < N; i++){
+    const m = mem[i] || (mem[i] = { until: -1 });
+    if (t > m.until){
+      let best = null, bc = 1e9;
+      for (let k = 0; k < 40; k++){
+        const cc = Math.floor(Math.random() * g.cells.length); if (g.cells[cc] || g.out[cc]) continue;
+        const x = ((cc % 48) + 0.5) / 48, y = (((cc / 48) | 0) + 0.5) / 27, cost = Math.abs(x - (i + 0.5) / N) * (N > 1 ? 1.5 : 0.2) + Math.random() * 0.3;
+        if (cost < bc){ bc = cost; best = { x, y, two: Math.random() < 0.6 }; }
+      }
+      m.tgt = best || { x: 0.5, y: 0.6, two: true }; m.until = t + 1.2 + Math.random() * 1.3; m.ph = Math.random() * 6;
+    }
+    const tg = m.tgt, ph = t * 6.5 + m.ph;
+    setHand(i, 'right', tg.x + Math.sin(ph) * 0.1, tg.y + Math.cos(ph * 0.8) * 0.06);
+    if (tg.two) setHand(i, 'left', tg.x - 0.04 + Math.sin(ph + 1.3) * 0.1, tg.y + 0.03 + Math.cos(ph * 0.8 + 1.3) * 0.06); else setHand(i, 'left', 0.2 + 0.1 * i, 0.97);
+  }
+}
+const g = skyPainter.create(N); g.span = 1e9; g.useCover(COVER); g.step(DT, W, H);
+const draws = [], steps = [];
+for (let k = 0; k < SECS * 30; k++){
+  play(g);
+  const t0 = performance.now(); g.step(DT, W, H); const t1 = performance.now(); g.draw(c, W, H); c.getImageData(0, 0, 1, 1); const t2 = performance.now();   /* (the read forces the drawing to finish) */
+  steps.push(t1 - t0); if (k > 10) draws.push(t2 - t1);
+}
+draws.sort((a, b) => a - b);
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+window.__timing = { frames: draws.length, done: g.done, mean: +mean(draws).toFixed(2), p50: +draws[Math.floor(draws.length * 0.5)].toFixed(2), p95: +draws[Math.floor(draws.length * 0.95)].toFixed(2), max: +draws[draws.length - 1].toFixed(2), stepMean: +mean(steps).toFixed(3) };
+window.__ready = true;
+</script>
+</body></html>

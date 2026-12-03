@@ -63,7 +63,7 @@ test('wearing is by how far a hand travels: twice the way, twice the wear (and a
   const run = (len, frames = 30) => {
     players(1);
     const g = skyPainter.create(1), h = pose.players[0].hands.right;
-    g.step(DT, W, H); g.patches = []; g.shield.fill(0);
+    g.step(DT, W, H);
     h.x = 0.1; h.y = 0.5; g.step(DT, W, H); g.wear.fill(0);          /* (the hand has come to where it starts; the first move from where it was is not counted) */
     for (let k = 0; k <= frames; k++){ h.x = 0.1 + len * k / frames; h.y = 0.5; g.step(DT, W, H); }
     return g.wear.reduce((a, b, i) => a + (g.out[i] ? 0 : b), 0);

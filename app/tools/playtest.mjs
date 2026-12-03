@@ -728,11 +728,11 @@ if (opt('leaf')){
 }
 if (opt('sky')){
   /* Sky Painter's probe (docs/sky-painter/game/rig.md): pictures uncovered in one 90 s round, for a child alone (1c), an adult and a child (2m) and four players
-     (4m: two adults and two children), normal play (--hard: a hard-working team, always both hands, quick to the tough patches) (about 6 times in 10 both hands side by side, tough patches gone for with both hands), over the seeds.
+     (4m: two adults and two children), normal play (--hard: a hard-working team, always both hands) (about 6 times in 10 both hands side by side), over the seeds.
        node tools/playtest.mjs --sky [--lineups 1c,2m,4m] [--seeds 1,2,3,4,5,6,7,8] */
   const lus = String(opt('lineups', '1c,2m,4m')).split(','), sds = String(opt('seeds', '1,2,3,4,5,6,7,8')).split(',').map(Number);
   const rows = [];
-  if (opt('hard')) Object.assign(rig.SKY, { two: 1, patch: 0.6, hold: [0.7, 1.3], amp: [0.14, 0.09], rate: { child: 9, adult: 7 } });
+  if (opt('hard')) Object.assign(rig.SKY, { two: 1, hold: [0.7, 1.3], amp: [0.14, 0.09], rate: { child: 9, adult: 7 } });
   for (const lu of lus){
     const per = [], at = [], spreads = [], patches = [];
     for (const seed of sds){

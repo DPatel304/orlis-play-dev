@@ -246,29 +246,31 @@ function sand2(c, W, H, r){
 }
 
 /* ---------------------------------------------------------------- the covers */
-/* bits: what flies off a worn layer. kind: puff, soft, star, shard, drip, bubble, grain, chunk. col: palette names. size: in screen heights.
-   g: gravity (screen heights a second, squared; negative floats up). life: seconds. scrub: [kit sound, least, most seconds between]. */
+/* bits: what puffs off a worn layer (0093: only soft things - a puff, a soft glow, a sparkle, a bubble that floats up - small and quick, in the layer's own colours; nothing
+   heavy that falls: no clumps, grains, chunks or drips). kind: puff, soft, star, bubble. col: palette names. size: in screen heights. g: gravity (screen heights a second,
+   squared; negative floats up; never more than BIT_G_MAX). life: seconds. scrub: [kit sound, least, most seconds between]. */
+export const BIT_KINDS = ['puff', 'soft', 'star', 'bubble'], BIT_G_MAX = 0.05;
 export const COVERS = [
   { id: 'clouds', hint: 'Push the clouds away!', icon: 'cloudy', thick: [0.7, 0.6, 0.5], bake: [clouds0, clouds1, clouds2],
-    bits: [{ kind: 'puff', col: ['earth.snow', 'shade.light'], size: [0.025, 0.05], g: -0.02, life: 0.9, push: 0.5 },
-           { kind: 'soft', col: ['sky.mist', 'earth.snow'], size: [0.04, 0.08], g: -0.03, life: 1.0, push: 0.2 },
-           { kind: 'star', col: ['sky.sun', 'sky.sunGlow', 'earth.snow'], size: [0.012, 0.026], g: -0.05, life: 1.1, push: 0.1 }] },
+    bits: [{ kind: 'puff', col: ['earth.snow', 'shade.light'], size: [0.02, 0.04], g: -0.02, life: 0.6, push: 0.4 },
+           { kind: 'soft', col: ['sky.mist', 'earth.snow'], size: [0.035, 0.07], g: -0.03, life: 0.6, push: 0.2 },
+           { kind: 'star', col: ['sky.sun', 'sky.sunGlow', 'earth.snow'], size: [0.012, 0.026], g: -0.04, life: 0.7, push: 0.1 }] },
   { id: 'frost', hint: 'Wipe away the frost!', icon: 'snowflake', thick: [0.8, 0.55, 0.45], bake: [frost0, frost1, frost2],
-    bits: [{ kind: 'shard', col: ['earth.snow', 'sea.sunlit'], size: [0.008, 0.018], g: 0.35, life: 0.7, push: 0.4 },
-           { kind: 'soft', col: ['space.dust', 'earth.snow'], size: [0.03, 0.06], g: -0.02, life: 0.9, push: 0.15 },
-           { kind: 'drip', col: ['sea.sunlit', 'sea.far'], size: [0.008, 0.016], g: 0.55, life: 0.9, push: 0.05 }] },
+    bits: [{ kind: 'puff', col: ['earth.snow', 'sea.sunlit'], size: [0.014, 0.028], g: -0.01, life: 0.55, push: 0.35 },
+           { kind: 'soft', col: ['space.dust', 'earth.snow'], size: [0.03, 0.06], g: -0.02, life: 0.6, push: 0.15 },
+           { kind: 'star', col: ['sea.sunlit', 'earth.snow'], size: [0.01, 0.022], g: -0.02, life: 0.7, push: 0.05 }] },
   { id: 'snow', hint: 'Brush off the snow!', icon: 'snowball', thick: [0.6, 0.7, 0.5], bake: [snow0, snow1, snow2],
-    bits: [{ kind: 'puff', col: ['earth.snow', 'shade.light'], size: [0.02, 0.04], g: 0.1, life: 0.9, push: 0.45 },
-           { kind: 'chunk', col: ['earth.snow', 'shade.light', 'sea.sunlit'], size: [0.012, 0.024], g: 0.5, life: 0.7, push: 0.35 },
-           { kind: 'star', col: ['earth.snow', 'sea.sunlit'], size: [0.01, 0.022], g: 0.05, life: 0.9, push: 0.15 }] },
+    bits: [{ kind: 'puff', col: ['earth.snow', 'shade.light'], size: [0.02, 0.04], g: 0.02, life: 0.6, push: 0.4 },
+           { kind: 'puff', col: ['earth.snow', 'sea.sunlit'], size: [0.014, 0.03], g: 0.0, life: 0.55, push: 0.3 },
+           { kind: 'star', col: ['earth.snow', 'sea.sunlit'], size: [0.01, 0.022], g: 0.02, life: 0.7, push: 0.15 }] },
   { id: 'foam', hint: 'Scrub off the bubbles!', icon: 'bubbles', thick: [0.6, 0.7, 0.5], bake: [foam0, foam1, foam2],
-    bits: [{ kind: 'bubble', col: ['touch.lagoon', 'touch.bubblegum', 'touch.skyBlue'], size: [0.025, 0.055], g: -0.06, life: 1.0, push: 0.15 },
-           { kind: 'bubble', col: ['sea.sunlit', 'earth.snow'], size: [0.01, 0.022], g: -0.04, life: 0.8, push: 0.2 },
-           { kind: 'star', col: ['earth.snow', 'sea.sunlit', 'touch.lagoon'], size: [0.012, 0.026], g: 0, life: 0.8, push: 0.1 }] },
+    bits: [{ kind: 'bubble', col: ['touch.lagoon', 'touch.bubblegum', 'touch.skyBlue'], size: [0.022, 0.045], g: -0.05, life: 0.7, push: 0.15 },
+           { kind: 'bubble', col: ['sea.sunlit', 'earth.snow'], size: [0.01, 0.022], g: -0.04, life: 0.6, push: 0.2 },
+           { kind: 'star', col: ['earth.snow', 'sea.sunlit', 'touch.lagoon'], size: [0.012, 0.026], g: 0, life: 0.7, push: 0.1 }] },
   { id: 'sand', hint: 'Sweep away the sand!', icon: 'shell', thick: [0.7, 0.6, 0.5], bake: [sand0, sand1, sand2],
-    bits: [{ kind: 'grain', col: ['earth.path', 'earth.sand', 'earth.peach'], size: [0.004, 0.008], g: 0.7, life: 0.8, push: 0.7 },
-           { kind: 'chunk', col: ['earth.sand', 'earth.clay', 'earth.bark'], size: [0.008, 0.016], g: 0.8, life: 0.7, push: 0.5 },
-           { kind: 'star', col: ['ui.gold', 'sky.sunGlow', 'earth.snow'], size: [0.01, 0.022], g: 0.15, life: 0.9, push: 0.2 }] }
+    bits: [{ kind: 'puff', col: ['earth.path', 'earth.sand', 'earth.peach'], size: [0.016, 0.03], g: -0.01, life: 0.55, push: 0.45 },
+           { kind: 'soft', col: ['earth.sand', 'earth.peach', 'earth.snow'], size: [0.03, 0.055], g: -0.02, life: 0.6, push: 0.3 },
+           { kind: 'star', col: ['ui.gold', 'sky.sunGlow', 'earth.snow'], size: [0.01, 0.022], g: 0.0, life: 0.7, push: 0.2 }] }
 ];
 export const COVER_IDS = COVERS.map(c => c.id);
 
@@ -317,14 +319,10 @@ export function drawBit(c, b, W, H){
     case 'puff': for (const [dx, dy, s] of [[0, 0, 1], [0.7, 0.2, 0.7], [-0.7, 0.25, 0.75], [0.1, -0.5, 0.7]]) dot(c, x + dx * rad, y + dy * rad, rad * s * (0.7 + k * 0.6)); break;
     case 'soft': { const g = c.createRadialGradient(x, y, 0, x, y, rad * (1 + k)); g.addColorStop(0, b.col); g.addColorStop(1, alpha('earth.snow', 0)); c.fillStyle = g; c.globalAlpha = fade * 0.7; dot(c, x, y, rad * (1 + k)); break; }
     case 'star': { const s = rad * (0.6 + 0.4 * Math.abs(Math.sin(b.tw + b.age * 9))); spark(c, x, y, s); break; }
-    case 'shard': c.save(); c.translate(x, y); c.rotate(b.rot); c.beginPath(); c.moveTo(0, -rad); c.lineTo(rad * 0.45, 0); c.lineTo(0, rad); c.lineTo(-rad * 0.45, 0); c.closePath(); c.fill(); c.restore(); break;
-    case 'drip': c.beginPath(); c.ellipse(x, y, rad * 0.7, rad * 1.1, 0, 0, TAU); c.fill(); c.fillStyle = color('earth.snow'); dot(c, x - rad * 0.2, y - rad * 0.3, rad * 0.22); break;
     case 'bubble':
       if (k > 0.85){ c.lineWidth = Math.max(1.5, rad * 0.08); ring(c, x, y, rad * (1 + (k - 0.85) * 8)); }       /* it pops: a ring that grows */
       else { c.globalAlpha = fade * 0.35; dot(c, x, y, rad); c.globalAlpha = fade; c.lineWidth = Math.max(1.5, rad * 0.1); ring(c, x, y, rad); c.fillStyle = color('earth.snow'); dot(c, x - rad * 0.35, y - rad * 0.35, rad * 0.2); }
       break;
-    case 'grain': dot(c, x, y, Math.max(1.5, rad)); break;
-    case 'chunk': c.save(); c.translate(x, y); c.rotate(b.rot); c.beginPath(); c.roundRect ? c.roundRect(-rad, -rad * 0.7, rad * 2, rad * 1.4, rad * 0.4) : c.rect(-rad, -rad * 0.7, rad * 2, rad * 1.4); c.fill(); c.restore(); break;
   }
   c.globalAlpha = 1;
 }
