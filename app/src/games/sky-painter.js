@@ -4,20 +4,21 @@
 
    SCRUBBING. Any hand movement over the cover wears it away - big strokes, circles, even jiggling: how much is how far the hand travels over a spot (a
    hand resting on a spot does next to nothing). TWO HANDS are stronger: where two hands scrub near each other (both within PAIR_R of the same spot; they
-   need not touch, and they may be two players') each wears 1.5 times as fast, so the spot wears about three times faster than one hand alone. TOUGH PATCHES:
-   a few on every picture (an ice lump, a heap of sand, a glob of foam, by cover) that are TOUGH_THICK times as thick and give way TOUGH_PAIR/1.5 times
-   as fast to two hands; when one breaks it cracks and bursts into chunks and the bit of cover under it falls away.
+   need not touch, and they may be two players') each wears 1.5 times as fast, so the spot wears about three times faster than one hand alone. (0093: no tough
+   patches and no falling clumps any more: what is scrubbed away vanishes in a soft puff and a sparkle in the layer's colour.)
 
    THE COVERS (sky-covers.js): clouds, a frosty window, deep snow, car-wash foam, beach sand; a different one for each picture, in turn, never the same one
-   twice in a row. Each has three layers; each layer looks and sounds different as it goes. THE PICTURES (sky-pictures.js): twenty, in a shuffled order with no
+   twice in a row. Each has THREE LAYERS (0093), stacked: the top one opaque, the next noticeably see-through (LAYER_ALPHA), the last the most, so the picture
+   shows faintly through them and kids see their progress; a spot has to be worn through all three to show the picture. Each layer looks and sounds different as it goes. When
+   a layer is mostly worn away (LAYER_CLEAR of the paper) the rest of it melts away with a soft whoosh and a sparkle burst (no words: a hint-level beat, 0092). THE PICTURES (sky-pictures.js): twenty, in a shuffled order with no
    repeats in a round; each has its own little coming-alive animation and sound. Nothing says what a picture is (no outline, no hint) until it is uncovered...
    except "What is it?": when a picture is about half uncovered a big bubble pops up for a few seconds while everyone keeps scrubbing (nothing pauses).
 
    ONE TEAM NUMBER (owner, 2026-12-02): pictures uncovered, in the shell's badge. No per-player numbers on screen; what each hand wore away is kept inside
    (`score`, `mine`) for the tests and never shown. Nothing ever takes a point away. First person: the players are their hands, and every hand is a brush.
 
-   THE WORK IS FITTED TO THE PEOPLE. How many passes it takes to get through a cover scales with the number of players (one child alone and a family of four
-   each uncover about 3-4 pictures playing normally; a hard-working team 5 or more: tuned with the playtest rig, docs/sky-painter/game/rig.md), and the PICTURE
+   THE WORK IS FITTED TO THE PEOPLE. How many passes it takes to get through a cover scales with the number of players (a family of two or three uncovers about 2
+   pictures in a round, a child alone 1-2: tuned with the playtest rig, docs/sky-painter/game/rig.md), and the PICTURE
    is fitted to the shortest player's reach (it is placed and scaled to sit where they can reach). The COVER goes edge to edge, every layer, and the move card is drawn
    on top of it by the shell (no gap for it); only the paper the players can reach is counted (the cover above the shortest player's reach, `out`, is not needed:
    it thins by itself, see _thin, and clears with the rest when the picture is done).
@@ -36,12 +37,11 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { Avatars } from '../ui/avatars.js';
 import { L } from '../tracking/pose-shared.js';
-import { hudZones } from './hud.js';
 import { createFx } from '../ui/juice.js';
 import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './sky-covers.js';
 import { MomentSlot } from './moments.js';
 import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './sky-pictures.js';
-import { toughPatch, chunkBurst, drawChunks, whatIsIt, gallery, galleryMetrics, doubleGlow } from '../kit2d/sky-painter-fx.js';
+import { whatIsIt, gallery, galleryMetrics, doubleGlow } from '../kit2d/sky-painter-fx.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */
 export { whale, hotAir, butterfly };
@@ -52,10 +52,12 @@ export const ROUND = 90, FINALE = 8;
    cover rolls in (ROLL seconds to roll in; a hand can't wear it until it has) */
 export const BRUSH = 0.36, DONE = 0.8, ALIVE = 3, ROLL = 0.7;
 /* how thick the covers are: every layer's thickness (in the covers' table, in passes of a hand over a spot) times this, times the number of players (PLAYERS)
-   and less for more paper. 2026-12-02 (owner: scrubbing a lot harder): 2.5 times what it was (0.85), so a picture takes about 2.5 times the scrubbing; the stall help
-   (SPREAD) is scaled with it, so a picture nobody can finish is helped along as soon as before. Pictures a round: docs/sky-painter/game/rig.md */
-export const THICK = 2.125;
-/* ...more for more players (each extra player adds this share of one player's work), less for more paper (the share of the screen that is paper; a child alone has about half) */
+   and less for more paper. 2026-12-03 (0093, owner: three layers, harder to get through but with progress to see): there are no tough patches any more, so the three
+   layers carry the whole work; tuned with the playtest rig (docs/sky-painter/game/rig.md); the stall help (SPREAD) is scaled with it */
+export const THICK = 2.0;
+/* THE THREE LAYERS (0093): how much each shows when it is whole (layer 1 opaque, 2 more see-through, 3 the most, so the picture shows faintly through them), the share of
+   the paper that has to be through a layer for the rest of it to melt away (LAYER_CLEAR; the last layer's is the picture's own DONE), and how long that melt takes */
+export const LAYER_ALPHA = [1, 0.68, 0.4], LAYER_CLEAR = 0.65, LAYER_MELT = 0.7;
 export const PLAYERS = 1.8;
 const AREA0 = 1.6, AREA1 = 1.2;
 /* HOW MUCH OF A PICTURE IS UNCOVERED counts the paper where the picture is in full, and the paper round it (a grown-up alone has the whole sky, a child half of it) only AROUND
@@ -64,9 +66,6 @@ const AREA0 = 1.6, AREA1 = 1.2;
    scrubbing for this when it moved at least PAIR_MIN (screen heights) this frame (camera noise on a resting hand is not scrubbing). */
 export const AROUND = 0.12, MARGIN = 1.15;
 export const PAIR = 1.5, PAIR_R = 0.15, PAIR_MIN = 0.006;
-/* TOUGH PATCHES: a few per picture, TOUGH_THICK times the thickness of the cover (in passes), and TOUGH_PAIR per hand when two hands are on one (5 in all: 3 times
-   faster again than the plain pairing). r: their radius (screen heights). */
-export const PATCHES = [3, 4], TOUGH_THICK = 3, TOUGH_PAIR = 2.5, PATCH_R = [0.075, 0.1];
 /* "What is it?": when this share of the paper is clear (half of DONE, about) the bubble pops up for GUESS_SECS */
 /* how far the unreachable top of the cover thins by itself (the share of its top layer) as the picture is uncovered */
 export const THIN = 0.8;
@@ -74,7 +73,7 @@ export const GUESS = 0.4, GUESS_SECS = 3;
 /* if nobody has worn anything through anywhere new for STALL seconds (a layer worn through, FRESH of them, is what counts), the wearing spreads from
    what's clear by itself, like watercolour, but slowly (SPREAD passes a second) - so a child alone, or one who stays in one spot, still sees the
    picture through, after a real effort */
-export const STALL = 12, FRESH = 3, SPREAD = 1.125;      /* (SPREAD was 0.45 with the covers 2.5 times thinner) */
+export const STALL = 12, FRESH = 3, SPREAD = 1.05;      /* (SPREAD follows THICK: 0.45 at THICK 0.85, 1.125 at 2.125, 1.05 at 2.0) */
 /* a hand that wore away at least this many cells' worth helped with a picture (kept inside, never shown) */
 export const HELPED = 60;
 /* the spreading only helps once a picture has really been started: this share of the paper is clear (a resting hand does nothing like it) */
@@ -89,8 +88,6 @@ export const GRID = [48, 27];
 export const PICTURES = PIC_IDS;
 export const COVER_IDS = COVERS.map(c => c.id);
 export const LAYERS = 3;
-/* the kind of tough patch each cover has: an ice lump, a heap of sand, a glob of foam (a dense cloud is a puff of foam) */
-export const PATCH_KIND = { clouds: 'foam', frost: 'ice', snow: 'ice', foam: 'foam', sand: 'sand' };
 /* how many bits fly at most (fewer when the person wants less motion) */
 const BITS = 110, BITS_CALM = 24;
 const PAPER = color('shade.paper');
@@ -107,19 +104,18 @@ export default {
 
 /* ----------------------------------------------------------------------------------------------------------------------------------------
    THE PACING TIMELINE (0070, 0079). Sky Painter has no fixed schedule of pictures (a picture comes in the moment the last is uncovered), so the checker is
-   given the NOMINAL round: a team that does ~4 pictures at ~20 s each. Scrubbing is the main move and is asked all the time; an "ask" every 4 s is the next
-   thing to scrub (each picture has 3-4 tough patches, and the last push to finish), cued 2 s ahead (a patch shows its crack line; the covers wear thin). A
-   surprise lands about every 10 s: "What is it?" half way through each picture (10, 31, 52, 72 s), a reveal as each picture comes alive (21, 42, 62 s); the
-   celebration is the finale from 82 s (the sweep, the gift, the gallery; nobody has to scrub in it). The zones are three stretches of 25 s and the finale zone (the last 15 s: the
-   last picture's push, then the celebration). Nothing in the checker had to be bent for an open-ended game: the nominal round is a normal one.
+   given the NOMINAL round: a team that does ~2 pictures at ~36 s each (0093: three layers a picture). Scrubbing is the main move and is asked all the time; an "ask" every 4 s is
+   the next thing to scrub, cued 2 s ahead (the layer in front wears thin). A surprise lands about every 10 s: a layer breaks away (10 and 22 s into each picture: a soft
+   whoosh and a sparkle burst), "What is it?" at about half uncovered (28 s), a reveal as the picture comes alive (36 s); the celebration is the finale from 82 s (the sweep, the
+   gift, the gallery; nobody has to scrub in it). The zones are three stretches of 25 s and the finale zone (the last 15 s: the last picture's push, then the celebration).
    ---------------------------------------------------------------------------------------------------------------------------------------- */
 export const SCHEDULE = [
-  { at: 10, kind: 'what-is-it' }, { at: 21, kind: 'reveal' }, { at: 31, kind: 'what-is-it' }, { at: 42, kind: 'reveal' },
-  { at: 52, kind: 'what-is-it' }, { at: 62, kind: 'reveal' }, { at: 72, kind: 'what-is-it' }
+  { at: 10, kind: 'layer-gone' }, { at: 22, kind: 'layer-gone' }, { at: 28, kind: 'what-is-it' }, { at: 36, kind: 'reveal' },
+  { at: 46, kind: 'layer-gone' }, { at: 58, kind: 'layer-gone' }, { at: 64, kind: 'what-is-it' }, { at: 72, kind: 'reveal' }
 ];
 export const ZONES = [
   { id: 'first-pictures', t0: 0, t1: 25, kind: 'zone', energy: 'warm' },
-  { id: 'tough-patches', t0: 25, t1: 50, kind: 'zone', energy: 'build' },
+  { id: 'second-layer', t0: 25, t1: 50, kind: 'zone', energy: 'build' },
   { id: 'full-speed', t0: 50, t1: 75, kind: 'zone', energy: 'peak' },
   { id: 'sweep-and-gallery', t0: 75, t1: ROUND, kind: 'finale', energy: 'finale' }
 ];
@@ -172,7 +168,6 @@ class SkyPainter {
     this.alive = 0;              /* seconds since it came alive (0: still covered) */
     this.last = {};              /* each hand's last place */
     this.bits = [];              /* the bits flying off the cover */
-    this.chunks = [];            /* the chunks bursting off a tough patch that gave way */
     this.glows = {};             /* where two hands scrub together, for the glow */
     this.calm = wantsCalm();     /* reduced motion: fewer bits */
     this.queue = []; this.coverIx = -1; this.pics = 0; this.history = [];
@@ -219,7 +214,6 @@ class SkyPainter {
     this.cells = new Uint8Array(GRID[0] * GRID[1]);   /* 1: worn all the way through, or not paper (see _fit) */
     this.ink = new Uint8Array(this.cells.length);     /* 1: worn through by a hand or by the spreading */
     this.out = new Uint8Array(this.cells.length);     /* 1: not paper - already shows the sky; nobody has to wear it */
-    this.shield = new Uint8Array(this.cells.length);  /* 1: under a tough patch that still stands (it cannot be worn until the patch breaks) */
     this.wear = new Float64Array(this.cells.length);  /* how much each cell has been scrubbed (passes of a hand), up to cum[2] */
     this.started = [0, 0, 0];                         /* cells where each layer has started to wear (not counting what isn't paper) */
     this.live = this.cells.length;                    /* how many cells of paper there are */
@@ -232,7 +226,8 @@ class SkyPainter {
     this.top = 0; this.fit = null; this.age = 0;
     this.wl = [0, 0, 0]; this.snd = 0; this.snd2 = 0; this.due = {}; this.acts = {}; this.shown = 0;
     this.crossed = 0; this.crunchT = 0.25; this.crossLayer = 0;
-    this.patches = [];                                 /* the tough patches (see _patches) */
+    this.gone = [-1, -1, -1];                          /* for each layer: seconds since the rest of it melted away (-1: still on; 0093) */
+    this.wcl = [0, 0];                                 /* the paper (by what it counts for) worn through layer 1, and through layer 2 */
     this.guess = null; this.guessed = false;           /* the "What is it?" bubble: { t } while it is up */
     this.roll = this.pics > 1 ? 0 : ROLL;              /* the cover rolling in (the first one is there already) */
     this.cvFresh = true;                              /* (the canvases make this picture's covers) */
@@ -250,7 +245,6 @@ class SkyPainter {
     let here = 0; for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) here++;
     const k = this.k.thick * (1 + PLAYERS * (Math.max(1, here) - 1)) * (AREA0 - AREA1 * area), th = this.cover.thick.map(v => v * k);
     this.cum = [th[0], th[0] + th[1], th[0] + th[1] + th[2]];
-    for (const p of this.patches || []){ if (p.hp >= p.hp0 - 1e-9) p.hp = p.hp0 = this.cum[2] * TOUGH_THICK; }
   }
 
   /* Fit the paper to who's playing: the picture is placed and scaled to sit where the shortest player can reach (its top is the highest they can reach);
@@ -270,20 +264,20 @@ class SkyPainter {
     const [gx, gy] = GRID, row = Math.round(want * gy), top = row / gy;
     const key = W + 'x' + H, f = this.fit;
     if (f && f.key === key && (this.age > REFIT || Math.abs(row - f.row) < 2 || this.age - f.at < 1)) return;
-    /* (the move card draws on top of the cover and leaves no gap in it: only the card's corner is kept clear of tough patches) */
-    const card = hudZones(W, H).card, cr = (card.x + card.w) / W + 0.01, ct = card.y / H - 0.01;
+    /* (the move card draws on top of the cover and leaves no gap in it) */
     const away = (c) => (((c / gx) | 0) + 0.5) / gy < top;
     let live = 0; for (let c = 0; c < this.out.length; c++) if (!away(c)) live++;
     this._thicken(live / this.out.length);
-    const T = this.cum[2], lo = [0, this.cum[0], this.cum[1]];
-    this.live = 0; this.painted = 0; this.started = [0, 0, 0];
+    const T = this.cum[2];
+    this.live = 0; this.painted = 0;
+    this._raise();
     for (let c = 0; c < this.out.length; c++){
       const gone = away(c);
       /* (cover nobody can reach stays on the screen, whole: it is not counted, and thins by itself, see _thin) */
       /* (a hand can still wear it, and whatever was worn stays worn) */
       if (this.ink[c]) this.wear[c] = T; else if (!gone && this.wear[c] >= T){ this.ink[c] = 1; }
       this.out[c] = gone ? 1 : 0; this.cells[c] = this.wear[c] >= T ? 1 : 0;
-      if (!gone){ this.live++; if (this.ink[c]) this.painted++; for (let j = 0; j < 3; j++) if (this.wear[c] > lo[j]) this.started[j]++; }
+      if (!gone){ this.live++; if (this.ink[c]) this.painted++; }
     }
     this.top = top;
     /* the picture: as big as the paper allows (never bigger than it always was), centred on the paper's height */
@@ -298,38 +292,8 @@ class SkyPainter {
       this.wt[c] = Math.abs(x - 0.5) <= bx && y >= by0 && y <= by1 ? 1 : AROUND;
       if (!this.out[c]){ this.wsum += this.wt[c]; if (this.ink[c]) this.wpaint += this.wt[c]; }
     }
-    this._patches(W, H, cr, ct);
+    this._recount();
     this.refit = true;                /* (the covers are rubbed out again for the new paper, and the picture made again) */
-  }
-
-  /* The tough patches: a few on the picture's paper, spread apart, never under the move card, none broken yet (if the paper is fitted again in the
-     picture's first seconds they are placed again, unless one has been hit). */
-  _patches(W, H, cr, ct){
-    if (this.patches.some(p => p.hp < p.hp0 - 1e-9 || p.broke)) return this._shield(W / H);
-    const n = this.players >= 3 ? PATCHES[1] : PATCHES[0], top = this.top, fit = this.fit, out = [];
-    const kind = PATCH_KIND[this.cover.id] || 'foam', aspect = W / H;
-    for (let tries = 0; out.length < n && tries < 80; tries++){
-      const r = PATCH_R[0] + this.rnd() * (PATCH_R[1] - PATCH_R[0]);
-      const x = 0.5 + (this.rnd() - 0.5) * 0.56, y = fit.y / H + (this.rnd() - 0.5) * 0.46;
-      if (y - r < top + 0.02 || y + r > BOTTOM - 0.02 || x - r / aspect < 0.03 || x + r / aspect > 0.97) continue;
-      if (x - r / aspect < cr && y + r > ct) continue;
-      const min = tries < 40 ? 0.24 : 0.16;
-      if (out.some(q => Math.hypot((q.x - x) * aspect, q.y - y) < Math.max(min, q.r + r + 0.04))) continue;
-      out.push({ x, y, r, kind, seed: 1 + Math.floor(this.rnd() * 90), hp: 1, hp0: 1, broke: 0, who: -1 });
-    }
-    out.forEach(p => { p.hp = p.hp0 = this.cum[2] * TOUGH_THICK; });
-    this.patches = out; this._shield(aspect);
-  }
-  /* which cells a standing patch covers */
-  _shield(aspect){
-    const [gx, gy] = GRID; this.shield.fill(0);
-    for (const p of this.patches){
-      if (p.broke) continue;
-      for (let c = 0; c < this.shield.length; c++){
-        const x = ((c % gx) + 0.5) / gx, y = (((c / gx) | 0) + 0.5) / gy;
-        if (Math.hypot((x - p.x) * aspect, y - p.y) < p.r * 0.95) this.shield[c] = 1;
-      }
-    }
   }
 
   step(dt, W, H){
@@ -355,17 +319,15 @@ class SkyPainter {
       if (this.handNew - this.mark >= FRESH){ this.still = 0; this.mark = this.handNew; } else this.still += dt;
       if (this.still > STALL && this.covered >= STARTED) this._spread(dt);
       this._thin();
+      this._layers(W, H);
       /* about half uncovered: "What is it?" */
       if (!this.guessed && this.covered >= GUESS){ this.guessed = true; this.guess = { t: 0 }; sfx.pop?.(0.6, 0); sfx.rise?.(0.5); }
       if (this.covered >= DONE) this._uncovered(W, H);
     }
     if (this.guess){ this.guess.t += dt; if (this.guess.t > GUESS_SECS || this.alive) this.guess = null; }
-    for (const p of this.patches) if (p.broke) p.broke += dt;
-    this.patches = this.patches.filter(p => !p.broke || p.broke < 0.8);
+    for (let j = 0; j < 3; j++) if (this.gone[j] >= 0) this.gone[j] += dt;
     for (const b of this.bits) stepBit(b, dt);
     this.bits = this.bits.filter(b => b.age < b.life);
-    for (const b of this.chunks){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; b.rot += b.vr * dt; b.a -= dt * 1.1; }
-    this.chunks = this.chunks.filter(b => b.a > 0);
     for (const k of Object.keys(this.glows)){ this.glows[k].life -= dt; if (this.glows[k].life <= 0) delete this.glows[k]; }
     this.fx.step(dt);
     this.avatars.step(dt, this.players);
@@ -439,19 +401,50 @@ class SkyPainter {
   /* add wear to a cell, and what follows: layers worn through, the cell clear, whose it is (who: the player, or -1 for the spreading) */
   _wear(who, n, w, hand){
     const T = this.cum, wb = this.wear[n];
-    if (this.shield[n] || wb >= T[2] || !(w > 0)) return;
+    if (wb >= T[2] || !(w > 0)) return;
     const wa = Math.min(T[2], wb + w), eff = wa - wb, lb = this.layerOf(wb), la = this.layerOf(wa);
     this.wear[n] = wa; this.wl[lb] += eff; this.dirty.add(n);
     if (hand) hand.l[lb] += eff;
     if (this.out[n]){ if (wa >= T[2]) this.cells[n] = 1; return; }     /* (cover above everyone's reach: it wears and sounds like the rest, but is not counted) */
     if (wb <= 0 && wa > 0) this.started[0]++;
-    if (wb <= T[0] && wa > T[0]) this.started[1]++;
-    if (wb <= T[1] && wa > T[1]) this.started[2]++;
+    if (wb < T[0] && wa >= T[0]){ this.started[1]++; this.wcl[0] += this.wt[n]; }
+    if (wb < T[1] && wa >= T[1]){ this.started[2]++; this.wcl[1] += this.wt[n]; }
     if (who >= 0){ this.mine[who] += eff / T[2]; this.handNew += la - lb; }
     if (la > lb && who >= 0){ this.crossed += la - lb; this.crossLayer = Math.min(2, la - 1); }
     if (la === 3){
       this.cells[n] = 1; this.ink[n] = 1; this.painted++; this.wpaint += this.wt[n];
       if (who >= 0) this.score[who]++; else this.spreadN++;
+    }
+  }
+
+  /* the layers that have melted away stay gone, whatever the cover's thickness is made again to be (the paper is fitted again in a picture's first seconds) */
+  _raise(){
+    for (let j = 0; j < 2; j++) if (this.gone[j] >= 0) for (let c = 0; c < this.wear.length; c++) if (this.wear[c] < this.cum[j]) this.wear[c] = this.cum[j];
+  }
+  /* how far each layer is worn, counted again from the wear: the cells where it has started (not counting what isn't paper), and the paper through layers 1 and 2 */
+  _recount(){
+    const T = this.cum; this.started = [0, 0, 0]; this.wcl = [0, 0];
+    for (let c = 0; c < this.wear.length; c++){
+      if (this.out[c]) continue;
+      const w = this.wear[c];
+      if (w > 0) this.started[0]++;
+      if (w >= T[0]){ this.started[1]++; this.wcl[0] += this.wt[c]; }
+      if (w >= T[1]){ this.started[2]++; this.wcl[1] += this.wt[c]; }
+    }
+  }
+  /* THE LAYERS (0093): when a layer is mostly worn through (LAYER_CLEAR of the paper), the rest of it melts away with a soft whoosh and a sparkle burst (no words: a hint-level
+     beat, 0092). The last layer's end is the picture's own: it is uncovered at DONE. */
+  _layers(W, H){
+    for (let j = 0; j < 2; j++){
+      if (this.gone[j] >= 0 || !this.wsum || this.wcl[j] / this.wsum < LAYER_CLEAR) continue;
+      if (j === 1 && this.gone[0] < 0) continue;
+      this.gone[j] = 0;
+      for (let c = 0; c < this.wear.length; c++) if (this.wear[c] < this.cum[j]) this.wear[c] = this.cum[j];
+      this._recount();
+      sfx.whoosh?.(); sfx.twinkle?.();
+      const f = this.fit || { x: W * 0.5, y: H * 0.5 };
+      for (let k = 0; k < (this.calm ? 3 : 8); k++) this.fx.sparkle(f.x + (this.rnd() - 0.5) * W * 0.6, f.y + (this.rnd() - 0.5) * H * 0.5, k % 2 ? 'earth.snow' : 'touch.sunflower', 5);
+      this.bits.push(...burst(this.cover, this.calm ? 8 : 24, this.rnd));
     }
   }
 
@@ -500,35 +493,8 @@ class SkyPainter {
         if (d2 >= 1) continue;
         this._wear(who, cy * gx + cx, per * (1 - d2) * mult, s);
       }
-      /* a tough patch under the brush: worn down much more slowly (two hands on it: TOUGH_PAIR each) */
-      for (const p of this.patches){
-        if (p.broke) continue;
-        const reach = p.r + r * 0.6, mx = (x - p.x) * aspect, my = y - p.y, d2 = (mx * mx + my * my) / (reach * reach);
-        if (d2 >= 1) continue;
-        p.hp -= per * (1 - d2) * (mult > 1 ? TOUGH_PAIR : 1); p.who = who;
-        if (p.hp <= 0) this._breakPatch(p, who, aspect);
-      }
     }
     s.act = { x: x1, y: y1, dx: (x1 - x0) * 30, dy: (y1 - y0) * 30, l: s.l, mult };
-  }
-
-  /* a tough patch gives way: it cracks and bursts into chunks, with a pop, and the bit of cover under it falls away */
-  _breakPatch(p, who, aspect){
-    p.hp = 0; p.broke = 0.0001; this.chunkKind = p.kind;
-    sfx.patchPop?.();
-    const [gx] = GRID, W = 1920, H = 1080, px = p.x * W, py = p.y * H, rr = p.r * H;
-    for (const b of chunkBurst(px, py, rr, p.kind, p.seed, this.calm ? 6 : 14)){
-      const a = Math.atan2(b.y - py + rr * 0.2, b.x - px) , v = rr * (2.2 + this.rnd() * 2.2);
-      this.chunks.push({ ...b, x: p.x, y: p.y, s: b.s / H, vx: Math.cos(a) * v / W * 1.2, vy: Math.sin(a) * v / H - 0.35 * p.r / 0.09, g: 1.5 + this.rnd() * 0.5, vr: (this.rnd() - 0.5) * 10, a: 1.1 });
-    }
-    this.bits.push(...burst(this.cover, this.calm ? 6 : 18, this.rnd).map(b => ({ ...b, x: p.x + (b.x - 0.5) * p.r * 2.4 / aspect, y: p.y + (b.y - 0.5) * p.r * 2.2 })));
-    this._shield(aspect);
-    /* the cover under it falls away: every cell it hid is worn right through (the hand that broke it gets the credit) */
-    const [, gy] = GRID;
-    for (let c = 0; c < this.cells.length; c++){
-      const x = ((c % gx) + 0.5) / gx, y = (((c / gx) | 0) + 0.5) / gy;
-      if (Math.hypot((x - p.x) * aspect, y - p.y) < p.r * 0.95) this._wear(who, c, this.cum[2] - this.wear[c] + 1e-9, null);
-    }
   }
 
   /* the picture is uncovered: it comes alive, with its own sound, and a "+1" flies to the count */
@@ -604,12 +570,12 @@ class SkyPainter {
       this.texOk[k] = true;
     }
     for (let j = 0; j < 3; j++){
-      if (!this.texOk[j] || this.visOk[j] || !cv.tex[j]) continue;
+      if (!this.texOk[j] || this.visOk[j] || !cv.tex[j] || this.gone[j] >= LAYER_MELT) continue;
       const c = cv.vis[j].getContext('2d'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.drawImage(cv.tex[j], 0, 0);
       this.visOk[j] = true; this.drawn[j].fill(0);
       for (let n = 0; n < this.cells.length; n++) this.dirty.add(n);        /* (everything worn so far is rubbed out of it again) */
     }
-    if (!this.subOk && (this.painted > 0 || this.fin) && !this.alive){
+    if (!this.subOk && (this.started[0] > 0 || this.painted > 0 || this.fin) && !this.alive){
       const c = cv.sub.getContext('2d'); c.clearRect(0, 0, W, H);
       paint(c, W, H, this._pic(), this.t, 0, this.fit || { s: H / 900, x: W * 0.5, y: H * 0.45 }); this.subOk = true;
     }
@@ -620,7 +586,7 @@ class SkyPainter {
     if (!this.dirty.size) return;
     const cv = this.cv, [gx, gy] = GRID, cw = W / gx, ch = H / gy, R = cv.R;
     for (let j = 0; j < 3; j++){
-      if (!this.visOk[j]) continue;
+      if (!this.visOk[j] || this.gone[j] >= 0) continue;        /* (a layer that is melting away is not rubbed out any more) */
       const c = cv.vis[j].getContext('2d'), dr = this.drawn[j]; c.globalCompositeOperation = 'destination-out';
       for (const n of this.dirty){
         const p = this.prog(this.wear[n], j), q = p >= 1 ? 7 : Math.floor(p * 6), d = dr[n];
@@ -633,34 +599,6 @@ class SkyPainter {
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     this.dirty.clear();
-  }
-
-  /* a standing patch, drawn once into a little canvas of its own and copied every frame */
-  _patchSprite(p, W, H){
-    const rr = Math.round(p.r * H), key = p.kind + rr + '|' + p.seed;
-    this.sprites = this.sprites || {};
-    if (this.sprites[key] === undefined){
-      const w = Math.ceil(rr * 3.2), h = Math.ceil(rr * 3.2), cv = canvas(w, h);
-      if (cv) toughPatch(cv.getContext('2d'), w / 2, h * 0.42, rr, p.kind, { seed: p.seed });
-      this.sprites[key] = cv ? { cv: cv.canvas || cv, w, h, cx: w / 2, cy: h * 0.42 } : null;
-    }
-    return this.sprites[key];
-  }
-  _drawPatches(c, W, H, melt){
-    for (const p of this.patches){
-      const x = p.x * W, y = p.y * H, rr = p.r * H;
-      if (p.broke){
-        const u = Math.min(1, p.broke / 0.35);
-        c.save(); c.globalAlpha = Math.max(0, 1 - Math.max(0, p.broke - 0.3) / 0.45) * (1 - melt);
-        toughPatch(c, x, y, rr, p.kind, { seed: p.seed, broken: Math.max(0.05, u) });
-        c.restore();
-      } else if (melt < 1){
-        const sp = this._patchSprite(p, W, H);
-        c.globalAlpha = 1 - melt;
-        if (sp) c.drawImage(sp.cv, x - sp.cx, y - sp.cy); else toughPatch(c, x, y, rr, p.kind, { seed: p.seed });
-        c.globalAlpha = 1;
-      }
-    }
   }
 
   draw(c, W, H){
@@ -679,17 +617,21 @@ class SkyPainter {
       const gift = f && f.gift && f.t >= SWEEP, giftAge = gift ? f.t - SWEEP : 0;
       if (this.alive) paint(c, W, H, pic, this.t, this.alive, fit);
       else if (gift) paint(c, W, H, pic, this.t, giftAge + 0.001, fit);
-      else if ((this.painted > 0 || f) && this.subOk){ c.drawImage(cv.sub, 0, 0); this.shown++; }
+      else if ((this.started[0] > 0 || this.painted > 0 || f) && this.subOk){ c.drawImage(cv.sub, 0, 0); this.shown++; }
       /* the covers, the deepest layer first (a layer only matters once the one above has begun to wear; when it's alive they melt away; in the finale they sweep off) */
       if (melt < 1 && !(f && f.t >= SWEEP)){
         c.save();
         if (f && !this.alive){ const u = Math.min(1, f.t / SWEEP), sx = W * (u * 1.25 - 0.1); c.beginPath(); c.moveTo(sx, 0); c.lineTo(W, 0); c.lineTo(W, H); c.lineTo(sx - H * 0.25, H); c.closePath(); c.clip(); }
         else if (this.roll < ROLL){ c.translate(0, -H * (1 - easeOut(this.roll / ROLL))); }
-        c.globalAlpha = 1 - melt;
-        for (let j = 2; j >= 0; j--) if (this.visOk[j] && (j === 0 || this.started[j - 1] > 0)) c.drawImage(cv.vis[j], 0, 0);
+        /* (the covers, the deepest first, each as see-through as its layer is (LAYER_ALPHA); a layer that has melted away fades out) */
+        for (let j = 2; j >= 0; j--){
+          if (!this.visOk[j]) continue;
+          const fade = this.gone[j] < 0 ? 1 : Math.max(0, 1 - this.gone[j] / LAYER_MELT);
+          if (fade <= 0) continue;
+          c.globalAlpha = (1 - melt) * LAYER_ALPHA[j] * fade;
+          c.drawImage(cv.vis[j], 0, 0);
+        }
         c.globalAlpha = 1;
-        if (!f || this.alive) this._drawPatches(c, W, H, melt);
-        else if (f.t < SWEEP) this._drawPatches(c, W, H, 0);
         c.restore();
       }
       } else this._gallery(c, W, H);
@@ -699,7 +641,6 @@ class SkyPainter {
       c.globalAlpha = 1;
       for (const g of Object.values(this.glows)){ c.globalAlpha = Math.min(1, g.life / 0.12); doubleGlow(c, g.x * W, g.y * H, H * 0.1, this.t * 3); }
       c.globalAlpha = 1;
-      if (this.chunks.length) drawChunks(c, this.chunks.map(b => ({ ...b, x: b.x * W, y: b.y * H, s: b.s * H, a: Math.min(1, b.a) })), this.chunkKind || 'sand');
       this.fx.draw(c);
     }
     c.globalAlpha = 1;

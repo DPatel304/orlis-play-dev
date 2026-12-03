@@ -1,12 +1,12 @@
 /* Sky Painter, the rebuild to the Game Brief (docs/games/sky-painter.md, owner approved 2026-12-02): a 90 s round that passes the short-round pacing rules, one team
-   number (pictures uncovered), two hands wear three times faster than one, tough patches that crack and burst, "What is it?" at about half uncovered, a reveal for
+   number (pictures uncovered), two hands wear three times faster than one, (0093: no tough patches; three see-through layers: test/sky-painter-layers.test.mjs) "What is it?" at about half uncovered, a reveal for
    each picture, the finale (a sweep, a gift that does not count, the gallery), twenty pictures in a shuffled order, the scrub move card, and stepping out of view
    never stopping the game (0083). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { sfx } from '../src/audio/sound.js';
-import skyPainter, { ROUND, FINALE, DONE, ALIVE, ROLL, GUESS, GUESS_SECS, GRID, PAIR, PAIR_R, TOUGH_PAIR, TOUGH_THICK, PATCH_KIND, SWEEP, GIFT, PICTURES, COVER_IDS, timeline } from '../src/games/sky-painter.js';
+import skyPainter, { ROUND, FINALE, DONE, ALIVE, ROLL, GUESS, GUESS_SECS, GRID, PAIR, PAIR_R, SWEEP, GIFT, PICTURES, COVER_IDS, timeline } from '../src/games/sky-painter.js';
 import { PICS, PIC_IDS, picOf, paint } from '../src/games/sky-pictures.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { hudZones } from '../src/games/hud.js';
@@ -21,12 +21,11 @@ function players(n){
   });
 }
 const set = (i, side, x, y) => { pose.players[i].hands[side] = { x, y, vx: 0, vy: 0, speed: 0 }; };
-/* a game with the hands put where they start, and no tough patch in the way */
-function fresh(n = 1, patches = false){
+/* a game with the hands put where they start */
+function fresh(n = 1){
   players(n);
   const g = skyPainter.create(n);
   g.step(DT, W, H);
-  if (!patches){ g.patches = []; g.shield.fill(0); }
   return g;
 }
 const wornTotal = (g) => g.wear.reduce((a, b, i) => a + (g.out[i] ? 0 : b), 0);
@@ -101,65 +100,7 @@ test('any movement over the cover wears it: strokes, circles and jiggling all co
   assert.ok(still < 0.05, 'standing still does not: ' + still);
 });
 
-test('tough patches: three or four on every picture, on the paper, apart, none under the move card, of the kind that goes with the cover', () => {
-  for (const n of [1, 2, 4]) for (const id of COVER_IDS){
-    players(n); const g = skyPainter.create(n); g.useCover(id); g.step(DT, W, H);
-    assert.ok(g.patches.length >= 2 && g.patches.length <= 4, `${n} players, ${id}: ${g.patches.length} patches`);
-    const card = hudZones(W, H).card;
-    for (const p of g.patches){
-      assert.equal(p.kind, PATCH_KIND[id]); assert.ok(['ice', 'sand', 'foam'].includes(p.kind));
-      assert.ok(p.y - p.r >= g.top, 'on the paper'); assert.ok(p.x > 0 && p.x < 1 && p.y < 1);
-      assert.ok(!(p.x * W < card.x + card.w && p.y * H + p.r * H > card.y), 'not under the move card');
-      assert.ok(p.hp0 > g.cum[2] * (TOUGH_THICK - 0.01), 'much thicker than the cover: ' + (p.hp0 / g.cum[2]).toFixed(1) + ' times');
-    }
-    for (let i = 0; i < g.patches.length; i++) for (let j = i + 1; j < g.patches.length; j++) assert.ok(Math.hypot((g.patches[i].x - g.patches[j].x) * W / H, g.patches[i].y - g.patches[j].y) > 0.15, 'apart');
-  }
-  assert.deepEqual(PATCH_KIND, { clouds: 'foam', frost: 'ice', snow: 'ice', foam: 'foam', sand: 'sand' });
-});
-
-test('a tough patch gives way far faster to two hands than to one, and breaks in a burst: chunks fly, there is a pop, and the cover under it falls away', () => {
-  const run = (two) => {
-    players(1); const g = skyPainter.create(1); let sd = 12345; g.rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };      /* (the same patches every time) */
-    g.useCover('sand'); g.step(DT, W, H);
-    const p = g.patches[0], pops = []; const was = sfx.patchPop; sfx.patchPop = () => pops.push(g.t);
-    try {
-      let t = 0, c = 0, hp1 = null, hp2 = null;
-      for (; t < 60 && !p.broke; t += DT){
-        c += DT; const f = (Math.sin(c * 7) + 1) / 2, x = p.x - 0.04 + 0.08 * f, y = p.y;
-        set(0, 'right', x, y); if (two) set(0, 'left', x + 0.04, y + 0.04); else set(0, 'left', 0.5, 0.97);
-        g.step(DT, W, H);
-        if (hp1 === null && t > 0.85) hp1 = p.hp; if (hp2 === null && t > 1.05) hp2 = p.hp;      /* (a new cover rolls in for 0.7 s first) */
-      }
-      return { t, g, p, pops, rate: hp1 !== null && hp2 !== null ? (hp1 - hp2) / 0.2 : null };
-    } finally { sfx.patchPop = was; }
-  };
-  const one = run(false), two = run(true);
-  assert.ok(one.p.broke && two.p.broke, 'both break in the end');
-  assert.ok(one.rate > 0 && two.rate > 0, 'both wear it down while it stands');
-  assert.ok(two.rate / one.rate > 3.5 && two.rate / one.rate < 6.5, `two hands wear it down ${(two.rate / one.rate).toFixed(1)} times as fast as one (TOUGH_PAIR ${TOUGH_PAIR} each: 5 in all)`);
-  assert.ok(one.t > two.t * 1.8, 'so it takes one hand much longer');
-  const g = two.g, p = two.p;
-  assert.equal(two.pops.length, 1, 'one pop');
-  assert.ok(g.chunks.length >= 6, 'it bursts into chunks: ' + g.chunks.length);
-  /* the cells it hid are worn right through */
-  const [gx, gy] = GRID; let under = 0, clear = 0;
-  for (let c = 0; c < g.cells.length; c++){ const x = ((c % gx) + 0.5) / gx, y = (((c / gx) | 0) + 0.5) / gy; if (Math.hypot((x - p.x) * W / H, y - p.y) < p.r * 0.9){ under++; if (g.cells[c]) clear++; } }
-  assert.ok(under > 3 && clear === under, `the bit of cover under it is clear: ${clear} of ${under}`);
-  assert.ok(g.painted >= under);
-  /* the chunks fall and fade; the patch is gone after a moment */
-  for (let k = 0; k < 40; k++) g.step(DT, W, H);
-  assert.equal(g.patches.includes(p), false, 'the broken patch is gone');
-  assert.equal(g.chunks.length, 0, 'and the chunks have fallen');
-});
-
-test('a standing patch protects the cover under it: it cannot be worn until the patch breaks', () => {
-  players(1); const g = skyPainter.create(1); g.step(DT, W, H);
-  const p = g.patches[0]; assert.ok(p);
-  const [gx, gy] = GRID, c = Math.floor(p.y * gy) * gx + Math.floor(p.x * gx);
-  assert.equal(g.shield[c], 1);
-  g._wear(0, c, 5);
-  assert.equal(g.wear[c], 0, 'a shielded cell does not wear');
-});
+/* (0093: the tough patches' tests - where they sit, two hands breaking them, the cover they shield - are gone with the patches: the owner found the clumps awkward) */
 
 test('"What is it?" pops up when about half is uncovered, stays about 3 s, once per picture, and nothing pauses', () => {
   const g = fresh(1);
@@ -296,7 +237,7 @@ test('the finale with nothing half-finished (or a picture just coming alive): no
   assert.ok(h.fin.gal);
 });
 
-test('draws the whole round without trouble (scrub, patches, bubble, reveal, finale, gallery) on canvases', () => {
+test('draws the whole round without trouble (scrub, layers, bubble, reveal, finale, gallery) on canvases', () => {
   const log = []; const mk = () => { const ctx = new Proxy({ log }, { get(t, k){ if (k in t) return t[k]; if (k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern') return () => ({ addColorStop(){} }); if (k === 'measureText') return () => ({ width: 10 }); return (...a) => { log.push(k); }; }, set(t, k, v){ t[k] = v; return true; } }); return { width: 1, height: 1, getContext: () => ctx }; };
   const was = document.createElement; document.createElement = (tag) => tag === 'canvas' ? mk() : was.call(document, tag);
   try {

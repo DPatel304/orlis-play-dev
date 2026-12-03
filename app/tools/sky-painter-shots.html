@@ -12,8 +12,9 @@
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
 /* Stills of the REAL Sky Painter (src/games/sky-painter.js, not the mock-up): the game is played by scripted hands, stepped at 30 fps, and drawn with the shell's HUD over it.
-     tools/sky-painter-shots.html?view=scrub    about 0:08, frosty window, one player scrubbing with both hands on one spot, another with one hand, a tough patch standing
-     ?view=tough    a tough patch of sand just cracking and bursting under two hands
+     tools/sky-painter-shots.html?view=scrub    about 0:08, frosty window, one player scrubbing with both hands on one spot, another with one hand
+     ?view=k1 .. k5 the three layers (0093, docs/sky-painter/layers/): k1 a fresh cover, k2 mid-scrub in layer 1 with puffs, k3 layer 2 (see-through), k4 layer 3 (the picture
+                    faintly there), k5 revealed; ?view=video      a clip's frames, stepped by window.__advance(n) (tools/sky-painter-layers-video.mjs)
      ?view=guess    about half uncovered: the "What is it?" bubble
      ?view=reveal   a picture just uncovered, coming alive
      ?view=finale   the last seconds of a round of four: the gallery of what the team uncovered, with confetti
@@ -52,10 +53,10 @@ const shown = (g, left) => {
   drawShellHud(c, W, H, g.hud(), { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left, total: ROUND } });
   const card = g.card(); if (card) figureCard(c, W, H, card, 1.1, { age: 1.1, left: Infinity });
 };
-const frame = (g) => { g.draw(c, W, H); shown(g, Math.max(0, ROUND - g.t)); };
+const frame = (g) => { for (let k = 0; k < 4; k++) g.draw(c, W, H); shown(g, Math.max(0, ROUND - g.t)); };      /* (the covers' textures are made a layer a frame: drawn a few times, as the game is) */
 
-/* the people: each one picks a place that is still covered (near their own part of the paper) and scrubs it for a second or two, both hands side by side about 6 times in 10, or goes for a tough
-   patch with both hands (the playtest's normal play, tools/playtest/rig.mjs) */
+/* the people: each one picks a place that is still covered (near their own part of the paper) and scrubs it for a second or two, both hands side by side about 6 times in 10, 
+   spot with both hands (the playtest's normal play, tools/playtest/rig.mjs) */
 const mem = {};
 function play(g, n){
   const t = g.t;
@@ -63,9 +64,7 @@ function play(g, n){
     const m = mem[i] || (mem[i] = { until: -1 });
     if (t > m.until){
       let best = null, bc = 1e9;
-      const pats = g.patches.filter(p => !p.broke);
-      if (pats.length && Math.random() < 0.4){ const p = pats[Math.floor(Math.random() * pats.length)]; best = { x: p.x, y: p.y, two: true }; }
-      else for (let k = 0; k < 40; k++){
+      for (let k = 0; k < 40; k++){
         const c = Math.floor(Math.random() * g.cells.length); if (g.cells[c] || g.out[c]) continue;
         const x = ((c % 48) + 0.5) / 48, y = (((c / 48) | 0) + 0.5) / 27, cost = Math.abs(x - (i + 0.5) / n) * (n > 1 ? 1.5 : 0.2) + Math.random() * 0.3;
         if (cost < bc){ bc = cost; best = { x, y, two: Math.random() < 0.6 }; }
@@ -94,16 +93,21 @@ if (view === 'scrub'){
     setHand(0, 'right', cx + Math.sin(t * 7) * 0.05, cy + Math.cos(t * 5.6) * 0.04); setHand(0, 'left', cx + 0.045 + Math.sin(t * 7 + 1.4) * 0.05, cy + 0.03 + Math.cos(t * 5.6 + 1.4) * 0.04);
     g.step(DT, W, H); g.hud();
   }
-} else if (view === 'tough'){
-  g = start(2, 'sand', 'octopus');
-  /* P0 goes for the first tough patch with both hands, and the shot is the moment it gives way */
-  let broke = -1;
-  for (let k = 0; k < 30 * 80 && broke < 6; k++){
-    play(g, 2); const p = g.patches[0], t = g.t;
-    if (p && !p.broke){ setHand(0, 'right', p.x + Math.sin(t * 7) * 0.05, p.y + Math.cos(t * 5.6) * 0.04); setHand(0, 'left', p.x + 0.04 + Math.sin(t * 7 + 1.4) * 0.05, p.y + 0.03 + Math.cos(t * 5.6 + 1.4) * 0.04); }
-    g.step(DT, W, H); g.hud();
-    if (broke >= 0) broke++; else if (g.patches.some(q => q.broke)) broke = 0;
-  }
+} else if (/^k[1-5]$/.test(view) || view === 'video'){
+  /* (0093) the same cover, picture and people for every still: a frosty window over the castle, two people scrubbing */
+  people(2); child(0, 0.35); child(1, 0.65); g = skyPainter.create(2); g.which = PIC_IDS.indexOf(q.get('pic') || 'castle'); g.picQueue = g.picQueue.filter(i => i !== g.which); g.useCover(q.get('cover') || 'frost'); g.step(DT, W, H);
+  const share = (x, j) => x.wcl[j] / x.wsum;
+  const stages = {
+    k1: (x) => x.t > 1.1,
+    k2: (x) => share(x, 0) > 0.3 && x.bits.length > 10,
+    k3: (x) => x.gone[0] > 0.35 && x.gone[1] < 0 && x.bits.length > 6,
+    k4: (x) => x.gone[1] > 0.35 && x.alive === 0 && x.bits.length > 6,
+    k5: (x) => x.alive > 0.6
+  };
+  if (view === 'video'){
+    /* a clip: window.__advance(n) plays n frames (30 fps) of one cover going through all three layers and coming alive, and draws; tools/sky-painter-layers-video.mjs takes the frames */
+    window.__advance = (n) => { for (let k = 0; k < n; k++){ play(g, 2); g.step(DT, W, H); g.hud(); } frame(g); return { t: g.t, alive: g.alive, gone: g.gone.slice(), covered: g.covered }; };
+  } else go(g, 2, stages[view], 140);
 } else if (view === 'guess'){
   g = start(2, 'foam', 'turtle'); go(g, 2, (x) => x.guess && x.guess.t > 1.2);
 } else if (view === 'reveal'){

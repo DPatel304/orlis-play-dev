@@ -38,3 +38,21 @@ look). 24 seeds, normal play, pictures a round (mean, min-max), first picture do
 | 4m, two grown-ups and two children | 3.7 (3-4), 17 s | 1.3 (1-2), 39 s |
 
 Hard-working (12 seeds): 4.1 / 3.9 / 4.3 before, 2.0 / 1.8 / 1.9 after. A lone child still finishes at least one picture in every seed (1-2, mean 1.8); the stall help is unchanged in time.
+
+
+## 2026-12-03 (0093): three see-through layers, no tough patches
+
+The owner found the tough patches' clumps awkward and asked for three layers a picture, each more see-through, harder but with progress to see. Changes: the tough patches (and the rig's
+going for them) are gone; the three layers are drawn at 1, 0.68 and 0.4 (`LAYER_ALPHA`); a layer melts away when 0.65 of the paper is through it (`LAYER_CLEAR`); `THICK` 2.125 -> 2.0 and `SPREAD`
+1.125 -> 1.05 with it. 24 seeds, normal play (`node tools/playtest.mjs --sky --lineups 1c,2m,3m,4m --seeds 1,...,24`), pictures a round (mean, min-max), first picture done at (median):
+
+| line-up | before (0092 build) | after |
+|---|---|---|
+| 1c, one child | 1.8 (1-2), 36 s | 2.1 (2-3), 30 s |
+| 2m, a grown-up and a child | 1.2 (1-2), 43 s | 2.0 (1-2), 30 s |
+| 3m, two grown-ups and a child | 1.1 (1-2), 44 s | 2.0 (2-2), 31 s |
+| 4m, two grown-ups and two children | 1.3 (1-2), 39 s | 2.0 (2-2), 30 s |
+
+Hard-working (`--hard`, 12 seeds): 1c 2.0 -> 2.9, 2m 1.8 -> 2.6, 4m 1.9 -> 2.8 (before and after, 12 seeds). The target was about 2 for a family of two or three. Draw time (`node tools/sky-painter-timing.mjs`,
+headless Chromium, 30 s of play, five covers): 9.4 ms before, 10.1 ms after on average (p95 15.6 -> 17.6 ms); the three layers are all drawn every frame now.
+The rig's people scrub a spot for 1.2-2.5 s whatever the layer, so one spot goes through all three layers in one visit; children who sweep the whole picture will see the layers go in waves.

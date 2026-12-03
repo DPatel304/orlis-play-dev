@@ -103,7 +103,6 @@ test('a layer wears through in order: the top one first, then the next, then the
   for (const id of COVER_IDS){
     const g = skyPainter.create(1); g.useCover(id);
     const h = pose.players[0].hands; h.right = { x: 0.5, y: 0.7, vx: 0, vy: 0, speed: 0 }; g.step(DT, W, H);
-    g.patches = []; g.shield.fill(0);                  /* (no tough patch over the cell) */
     const cell = (Math.floor(0.7 * GRID[1])) * GRID[0] + Math.floor(0.5 * GRID[0]);
     assert.ok(!g.out[cell]);
     const seen = []; let t = 0;
@@ -124,7 +123,7 @@ test('one sweep does not take a whole cover off: some of it comes off the middle
     players(kids);
     const g = skyPainter.create(kids);
     const h = pose.players[0].hands;
-    g.step(DT, W, H); g.patches = []; g.shield.fill(0);          /* (no tough patch in the way) */
+    g.step(DT, W, H);
     for (let k = 0; k <= 12; k++){ h.right = { x: 0.2 + 0.6 * k / 12, y: 0.7, vx: 1, vy: 0, speed: 1 }; g.step(DT, W, H); }
     assert.ok(g.painted < g.live * 0.2, kids + ': one go leaves most of the paper covered: ' + g.painted + ' of ' + g.live);
     assert.ok(g.covered < 0.3);

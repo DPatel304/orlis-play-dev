@@ -116,7 +116,6 @@ test('progress counts only the reachable picture area; the unreachable top is no
   players(1); body(0, 0.62, 0.15);
   const g = skyPainter.create(1); g.step(DT, W, H);
   const [gx, gy] = GRID;
-  g.shield.fill(0);
   for (let c = 0; c < gx * gy; c++) if (!g.out[c]) g._wear(0, c, g.cum[2] + 1);
   assert.ok(g.covered >= 1 - 1e-9, 'all the reachable paper is clear: ' + g.covered);
   const topCell = 2 * gx + 5;
@@ -126,7 +125,7 @@ test('progress counts only the reachable picture area; the unreachable top is no
   assert.equal(g.painted + 0, g.live, 'painted counts only paper');
   /* alive: the whole cover melts (draw's melt is for every layer: no cell is exempt) */
   const draw = readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8');
-  assert.match(draw, /c\.globalAlpha = 1 - melt;\s*for \(let j = 2; j >= 0; j--\)/, 'every layer, the whole canvas, melts');
+  assert.match(draw, /for \(let j = 2; j >= 0; j--\)\{[^}]*c\.globalAlpha = \(1 - melt\) \* LAYER_ALPHA\[j\]/, 'every layer, the whole canvas, melts (0093: each at its own see-through-ness)');
 });
 
 test('the cover above everyone\'s reach thins slowly by itself as the picture is uncovered, and is never worn right through', () => {
@@ -141,11 +140,11 @@ test('the cover above everyone\'s reach thins slowly by itself as the picture is
 }); 
 
 /* owner 2026-12-02: scrubbing a lot harder. The covers are 2.5 times as thick as they were (THICK was 0.85, now 2.125): the hand travel (in screen heights) a spot of cover takes
-   to wear right through, with a small back-and-forth scrub of one hand on it (small strokes, so the count is not coarse), and the whole picture (tough patches left out). */
+   to wear right through, with a small back-and-forth scrub of one hand on it (small strokes, so the count is not coarse), and the whole picture. */
 function travelToWearThrough(thick){
   players(1); body(0, 0.62, 0.15);
   const g = skyPainter.create(1); g.k.thick = thick; g._fresh();
-  g.step(DT, W, H); g.patches = []; g._shield(W / H); g.roll = 99;      /* (the cover has rolled in) */
+  g.step(DT, W, H); g.roll = 99;      /* (the cover has rolled in) */
   const h = pose.players[0].hands, [gx, gy] = GRID, cell = Math.floor(0.75 * gy) * gx + Math.floor(0.5 * gx);
   let travel = 0, x = 0.5;
   for (let n = 0; n < 40000 && g.wear[cell] < g.cum[2]; n++){

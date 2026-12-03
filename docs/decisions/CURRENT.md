@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03 (0092).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03 (0093).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -65,6 +65,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Peekaboo Garden (one hider on a phone, camera seekers on the TV) stays built but is not in the beta. ([0072](0072-no-peekaboo-in-the-beta.md))
 - Peekaboo's phone view is a guided camera, not first person. A round is 90 seconds. ([0039](0039-3d-moves-like-a-paper-stage.md), [0031](0031-peekaboo-garden-architecture.md))
 - The other games (Save the Harvest, Storytime, Animal Gym, Sky Painter, Sleepy Bear, Pterry Flight, a runner) are the roadmap, finished after release. ([0021](0021-phase1-six-games.md), [0022](0022-phase1-one-perfect-game.md))
+- Sky Painter hides every picture under three see-through layers (opaque, about 2/3, about 2/5), each worn through in turn; a mostly-worn layer melts away with a soft whoosh and sparkles (no words); there are no tough patches or falling clumps, only soft puffs and sparkles; a family of two or three uncovers about 2 pictures in 90 s. ([0093](0093-sky-painter-three-see-through-layers.md))
 - Last Known Position and Tower Defense are not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
 - Every game is safe for any age: cartoon effects only, no harm, no gore, nothing frightening. The age tag is advice, not a lock. ([0013](0013-safety-floor.md))
 - The FPS is the owner's own store game, family-safe. No free camera, first person or open worlds in the kit for now. ([0039](0039-3d-moves-like-a-paper-stage.md))
