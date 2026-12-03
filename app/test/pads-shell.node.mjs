@@ -48,6 +48,9 @@ test('a phone joins with the pictures on the TV card, Start, the stick moves the
   assert.equal(await tv.page.evaluate(() => window.__pads.session.phase), 'playing');
   await until(() => tv.page.evaluate(() => Object.keys(window.__round().dots).length === 1), 5000, 'the join to reach the game');
 
+  /* the standard start (0091/0095): the game is not stepped until GO (How to play ~5.4 s, then Ready, Set, GO), so wait for GO before driving the stick
+     (added when the start arrived; before it the game stepped at once and the stick wait below covered it) */
+  await until(() => tv.page.evaluate(() => { const s = window.__start && window.__start(); return !s || !!s.went; }), 60000, 'GO of the standard start');
   /* the stick moves the dot */
   const x0 = await dotX(tv);
   await stick(sam, 1, 0);
