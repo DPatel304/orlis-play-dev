@@ -73,7 +73,7 @@ export const GUESS = 0.4, GUESS_SECS = 3;
 /* if nobody has worn anything through anywhere new for STALL seconds (a layer worn through, FRESH of them, is what counts), the wearing spreads from
    what's clear by itself, like watercolour, but slowly (SPREAD passes a second) - so a child alone, or one who stays in one spot, still sees the
    picture through, after a real effort */
-export const STALL = 12, FRESH = 3, SPREAD = 1.05;      /* (SPREAD follows THICK: 0.45 at THICK 0.85, 1.125 at 2.125, 1.05 at 2.0) */
+export const STALL = 12, FRESH = 3, SPREAD = 0.8;      /* (0.45 at THICK 0.85, 1.125 at 2.125; 0.8 now: the layers' melt no longer fires from the spread alone, so a stuck picture takes its own slow time) */
 /* a hand that wore away at least this many cells' worth helped with a picture (kept inside, never shown) */
 export const HELPED = 60;
 /* the spreading only helps once a picture has really been started: this share of the paper is clear (a resting hand does nothing like it) */
@@ -435,6 +435,7 @@ class SkyPainter {
   /* THE LAYERS (0093): when a layer is mostly worn through (LAYER_CLEAR of the paper), the rest of it melts away with a soft whoosh and a sparkle burst (no words: a hint-level
      beat, 0092). The last layer's end is the picture's own: it is uncovered at DONE. */
   _layers(W, H){
+    if (this.still > STALL) return;      /* (not while the stall help is the only progress: the beat rewards scrubbing, it must not shortcut the slow spread) */
     for (let j = 0; j < 2; j++){
       if (this.gone[j] >= 0 || !this.wsum || this.wcl[j] / this.wsum < LAYER_CLEAR) continue;
       if (j === 1 && this.gone[0] < 0) continue;
