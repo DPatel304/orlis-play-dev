@@ -8,12 +8,13 @@
    cream with a dark outline (one family), each with its own tilt, layout
    and a touch of the game's colour. */
 import { assets } from '../games/assets/index.js';
-import { color } from '../games/assets/palette.js';
+import { color, alpha } from '../games/assets/palette.js';
 import { poster } from './posters.js';
-import { Scene } from '../games/pop-party-scene.js';
+import { Scene, drawBalloon } from '../games/pop-party-scene.js';
 import { bearHead } from '../games/sleepy-bear.js';
 import { whale, background, hotAir } from '../games/sky-painter.js';
 import { leaf, AUTUMN } from '../games/leaf-pile.js';
+import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
@@ -28,7 +29,29 @@ const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 429496729
 const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const TAU = Math.PI * 2;
 
-/* ---------- the art: W x H (16:10), no words ---------- */
+/* Pterry, big, from behind (the cover's, and the pop-out's): (x, y) the middle of the body, `span` the wing half-span, H the height the proportions follow, `rot` a tilt */
+export function pterry(c, x, y, span, H, rot = 0){
+  c.save(); c.translate(x, y); c.rotate(rot);
+  for (const side of [-1, 1]){
+    c.fillStyle = '#e9915b'; c.beginPath(); c.moveTo(side * span * 0.06, 0);
+    c.quadraticCurveTo(side * span * 0.6, -H * 0.2, side * span * 1.05, -H * 0.06);
+    c.quadraticCurveTo(side * span * 0.8, H * 0.02, side * span * 0.7, H * 0.09);
+    c.quadraticCurveTo(side * span * 0.4, H * 0.02, side * span * 0.25, H * 0.1);
+    c.quadraticCurveTo(side * span * 0.12, H * 0.06, side * span * 0.06, H * 0.1); c.closePath(); c.fill();
+    c.strokeStyle = '#2d6a78'; c.lineWidth = H * 0.012; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(side * span * 0.06, 0); c.quadraticCurveTo(side * span * 0.6, -H * 0.2, side * span * 1.05, -H * 0.06); c.stroke();
+  }
+  c.fillStyle = '#2d6a78'; c.beginPath(); c.ellipse(0, H * 0.04, span * 0.13, H * 0.1, 0, 0, TAU); c.fill();
+  c.fillStyle = '#7cc6c0'; c.beginPath(); c.ellipse(0, H * 0.07, span * 0.07, H * 0.06, 0, 0, TAU); c.fill();
+  c.fillStyle = '#2d6a78'; c.beginPath(); c.ellipse(0, -H * 0.09, span * 0.07, H * 0.06, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(-span * 0.03, -H * 0.12); c.lineTo(0, -H * 0.22); c.lineTo(span * 0.05, -H * 0.11); c.closePath(); c.fill();
+  c.restore();
+}
+
+/* ---------- the art: W x H, no words ----------
+   Any shape: the hero is 16:9, the Discover banner and the old tiles 16:10, and Home's and All games' tiles are square (0100). Each is drawn from H (and W) so the composition holds in a square.
+   `o.vacant` (0100): the cover without the piece that steps out of it on a lit tile (the game's `popout` recipe, below): Rocket Race without its big rocket, Sky Painter without its hot-air balloon,
+   Keep It Up without its big ball (its shadow stays), Pterry Flight without Pterry. */
 const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
@@ -43,7 +66,7 @@ const ART = {
     for (let i = 0; i < 10; i++){ const a = i / 10 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * H * 0.05, y + Math.sin(a) * H * 0.05); c.lineTo(x + Math.cos(a) * H * 0.1, y + Math.sin(a) * H * 0.1); c.stroke(); }
   },
   'last-known-position': (c, W, H) => poster({ id: 'last-known-position' })(c, W, H, 2),
-  'sky-painter': (c, W, H) => {
+  'sky-painter': (c, W, H, o = {}) => {
     background(c, W, H, 'whale');
     /* broad strokes of paint, still wet */
     const strokes = [['#ff7aa8', 0.08, 0.7, 0.3, 0.42], ['#ffd25a', 0.05, 0.4, 0.28, 0.2], ['#79b3aa', 0.12, 0.88, 0.42, 0.72], ['#a98bff', 0.2, 0.18, 0.46, 0.08]];
@@ -53,7 +76,7 @@ const ART = {
       c.beginPath(); c.moveTo(W * x0, H * y0); c.quadraticCurveTo(W * (x0 + x1) / 2, H * (Math.min(y0, y1) - 0.12), W * x1, H * y1); c.stroke();
     }
     c.globalAlpha = 1;
-    hotAir(c, W * 0.14, H * 0.3, H / 1500, false);
+    if (!o.vacant) hotAir(c, W * 0.14, H * 0.3, H / 1500, false);
     whale(c, W * 0.6, H * 0.5, H / 560, false, 0.6);
   },
   /* Tiny Dash: three tiny runners dashing over the rug of a giant playroom, balls rolling at them, sweets falling (the game's own scene, 9.4 seconds into a round played perfectly) */
@@ -98,25 +121,26 @@ const ART = {
       c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.35 : r; c.lineTo(W * x + Math.cos(a) * q * H, H * y + Math.sin(a) * q * H); } c.closePath(); c.fill();
     }
   },
-  'rocket-race': (c, W, H) => {
+  'rocket-race': (c, W, H, o = {}) => {
     /* three rockets (the first three player colours) racing up through the sky to the stars, the big one in front with its smoke behind it */
     rocketSky(c, W, H, 'space');
     for (const [i, x, y, s, fl] of [[2, 0.2, 0.34, 0.24, 0.8], [3, 0.74, 0.3, 0.26, 0.9], [0, 0.45, 0.5, 0.5, 1]]){
       smokeTrail(c, W * x, H * y, H * s, 6, 1.7, i + 1);
+      if (o.vacant && i === 0) continue;
       rocket(c, W * x, H * y, H * s, PLAYER_COLORS[i], { flame: fl, t: 0.2 * i, tilt: [0.12, -0.1, 0.05][[2, 3, 0].indexOf(i)] });
     }
   },
-  'keep-it-up': (c, W, H) => {
+  'keep-it-up': (c, W, H, o = {}) => {
     /* the sunny beach (sun in its hat, umbrella, sandcastle, sea), a seagull gliding over it, and three beach balls in the air at lively angles, the big one in front;
        two hands (player colours) have just batted them up */
     beachScene(c, W, H, { warm: 0.4 });
     const sp = sunPose(W, H, null), R = H * 0.36 * 0.28;
     hat(c, sp.x, sp.y - R * 0.9, R, 0.06);
     seagull(c, W * 0.3, H * 0.2, H * 0.26, 0.55, 1);
-    const ball = (x, y, r, spin, rot) => { ballShadow(c, x, H * 0.8, r, 0.8); bakedBall(c, x, y, r, spin, rot); };
+    const ball = (x, y, r, spin, rot, gone) => { ballShadow(c, x, H * 0.8, r, 0.8); if (!gone) bakedBall(c, x, y, r, spin, rot); };
     ball(W * 0.15, H * 0.4, H * 0.1, 1.1, -0.5);
     ball(W * 0.88, H * 0.36, H * 0.115, 2.4, 0.6);
-    ball(W * 0.52, H * 0.4, H * 0.24, 0.6, 0.3);
+    ball(W * 0.52, H * 0.4, H * 0.24, 0.6, 0.3, o.vacant);
     /* the orbs, a hand each, under the balls they just hit */
     for (const [i, x, y, vx, vy] of [[0, 0.3, 0.64, 0.5, -1.2], [3, 0.76, 0.6, -0.4, -1.1]])
       drawOrb(c, W, H, { x, y, vx, vy, speed: Math.hypot(vx, vy), t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
@@ -126,7 +150,7 @@ const ART = {
       c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? pr * 0.35 : pr; c.lineTo(W * px + Math.cos(a) * q * H, H * py + Math.sin(a) * q * H); } c.closePath(); c.fill();
     }
   },
-  'ptero-flight': (c, W, H) => {
+  'ptero-flight': (c, W, H, o = {}) => {
     /* a sunset sky, far mountains, a smoking volcano and a pterodactyl gliding over the trees */
     const g = c.createLinearGradient(0, 0, 0, H * 0.62); g.addColorStop(0, '#6a4f9b'); g.addColorStop(1, '#ffb56b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     const sun = c.createRadialGradient(W * 0.22, H * 0.46, H * 0.02, W * 0.22, H * 0.46, H * 0.5); sun.addColorStop(0, 'rgba(255,240,200,.95)'); sun.addColorStop(1, 'rgba(255,240,200,0)');
@@ -138,22 +162,7 @@ const ART = {
     assets.draw(c, 'volcano', W * 0.78, H * 0.63, H * 0.3);
     assets.draw(c, 'palm', W * 0.12, H * 0.8, H * 0.2); assets.draw(c, 'pinetree', W * 0.3, H * 0.76, H * 0.2); assets.draw(c, 'dinosaur', W * 0.5, H * 0.78, H * 0.2);
     /* the pterodactyl, big, from behind, over it all */
-    c.save(); c.translate(W * 0.5, H * 0.42); c.rotate(-0.12);
-    const span = W * 0.3;
-    for (const side of [-1, 1]){
-      c.fillStyle = '#e9915b'; c.beginPath(); c.moveTo(side * span * 0.06, 0);
-      c.quadraticCurveTo(side * span * 0.6, -H * 0.2, side * span * 1.05, -H * 0.06);
-      c.quadraticCurveTo(side * span * 0.8, H * 0.02, side * span * 0.7, H * 0.09);
-      c.quadraticCurveTo(side * span * 0.4, H * 0.02, side * span * 0.25, H * 0.1);
-      c.quadraticCurveTo(side * span * 0.12, H * 0.06, side * span * 0.06, H * 0.1); c.closePath(); c.fill();
-      c.strokeStyle = '#2d6a78'; c.lineWidth = H * 0.012; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(side * span * 0.06, 0); c.quadraticCurveTo(side * span * 0.6, -H * 0.2, side * span * 1.05, -H * 0.06); c.stroke();
-    }
-    c.fillStyle = '#2d6a78'; c.beginPath(); c.ellipse(0, H * 0.04, span * 0.13, H * 0.1, 0, 0, TAU); c.fill();
-    c.fillStyle = '#7cc6c0'; c.beginPath(); c.ellipse(0, H * 0.07, span * 0.07, H * 0.06, 0, 0, TAU); c.fill();
-    c.fillStyle = '#2d6a78'; c.beginPath(); c.ellipse(0, -H * 0.09, span * 0.07, H * 0.06, 0, 0, TAU); c.fill();
-    c.beginPath(); c.moveTo(-span * 0.03, -H * 0.12); c.lineTo(0, -H * 0.22); c.lineTo(span * 0.05, -H * 0.11); c.closePath(); c.fill();
-    c.restore();
+    if (!o.vacant) pterry(c, W * 0.5, H * 0.42, W * 0.3, H, -0.12);
   },
   /* Cubion's Long Way Home: the little blue cube on Earth's meadow, wobbling with a grin, the giraffe, bunny, frog and bird round him, and the square Cube Planet far up in the sky */
   'cubions-long-way-home': (c, W, H) => {
@@ -199,6 +208,70 @@ const ART = {
   }
 };
 export const hasArt = (id) => !!ART[id];
+
+/* ---------- pop-outs (0100) ----------
+   A game's cover recipe may carry a `popout`: pieces of its art that step out of the tile when the tile is lit (Home draws them as a separate layer over the tile, never clipped by it, easing in and out
+   in about 0.25 s; Calmer motion: not at all). A game with no `popout` (hidden games, Store games, made games) simply grows and shows its ring.
+     popoutOf(id)  ->  { pieces, vacate } | null
+        pieces   1 to 13 of { w, h, ax, ay, draw(c, W, H), tucked, out, delay, vacate }
+                   w, h      the piece's picture, as fractions of the tile's width (it is drawn once at the screen's own resolution: draw gets the canvas's pixel size W x H)
+                   ax, ay    the point of the picture that the poses place, as fractions of the picture (its middle, or where a balloon's knot is)
+                   tucked    where it sits while the tile is not lit, inside the tile: { x, y, scale, rot }, x and y as fractions of the tile (from its top left), rot in radians
+                   out       where it stands when the tile is lit: the same four numbers; y below 0 is above the tile's top edge (keep it above about -0.4 for the piece's top, and off the title lettering)
+                   delay     0 to 1, a share of the 0.25 s, so pieces leave one after another
+                   vacate    true for a piece that is also in the cover: it shows only while the tile is lit, and the tile then shows the vacant cover (below) so it never shows twice
+        vacate   true: the cover also has a vacant variant (`makeCover(g, { vacant: true })`: the art drawn without the piece that steps out)
+   Drawn with the game's own kit parts (a balloon from pop-party-scene.js, the rocket from kit2d/rocket.js, a leaf from kit2d/leaf-fx.js, the beach ball from kit2d/beach.js, the hot-air balloon from
+   games/sky-pictures.js, Pterry from this file), at the same outline weight as the cover. */
+const balloonPiece = (r, col, rot, x, y, delay) => ({
+  w: r * 2.8, h: r * 5.4, ax: 0.5, ay: 1.4 / 5.4, delay,
+  draw(c, W){
+    const k = W / 2.8, cx = W / 2, cy = 1.4 * k;
+    c.strokeStyle = alpha('earth.snow', 0.75); c.lineWidth = Math.max(2, k * 0.05); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx, cy + k * 1.4); c.quadraticCurveTo(cx + k * 0.5, cy + k * 2.6, cx - k * 0.1, cy + k * 3.9); c.stroke();
+    c.save(); c.translate(cx, cy); drawBalloon(c, k, color(col)); c.restore();
+  },
+  tucked: { x: x + (0.5 - x) * 0.5, y: 0.5, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
+});
+const POPOUT = {
+  /* four balloons rise past the top of the tile (the outer two hang over its sides) */
+  'pop-party': { pieces: [[0.0, -10, 34, 'touch.bubblegum', -0.18, 0], [0.3, -78, 46, 'touch.sunflower', 0.1, 0.05], [0.66, -112, 54, 'touch.skyBlue', -0.06, 0.12], [0.98, -30, 36, 'touch.mint', 0.16, 0.08]]
+    .map(([x, y, r, col, rot, d]) => balloonPiece(r / 290, col, rot, x, y / 290, d)) },
+  /* the big rocket of the cover blasts out above, its flame hanging over the tile; the cover without it (vacate) shows meanwhile */
+  'rocket-race': { vacate: true, pieces: [{
+    w: 1.17, h: 1.2, ax: 0.5, ay: 0.62 / 1.75, vacate: true, delay: 0,
+    draw(c, W, H){ const S = H / 1.75; rocket(c, W / 2, S * 0.62, S, PLAYER_COLORS[0], { flame: 1, t: 0, tilt: 0 }); },
+    tucked: { x: 0.45, y: 0.5, scale: 0.5 / 0.69, rot: 0.05 }, out: { x: 0.47, y: 0.02, scale: 1, rot: 0 }
+  }] },
+  /* thirteen leaves spill over the top and the sides from the pile */
+  'leaf-pile': { pieces: (() => {
+    const r = seeded(7);
+    return [[0.08, -34], [0.22, -70], [0.38, -46], [0.52, -84], [0.68, -52], [0.82, -76], [0.94, -30], [-0.05, 30], [1.05, 14], [-0.04, 120], [1.04, 100], [0.3, -10], [0.76, -8]].map(([x, y], i) => {
+      const sc = 1.3 + r() * 1.0, rot = r() * TAU, col = LEAF_COLS[i % LEAF_COLS.length], tx = 0.3 + r() * 0.4, ty = 0.6 + r() * 0.2, spin = (r() - 0.5) * 1.6, delay = r() * 0.3;
+      return { w: 0.52, h: 0.52, ax: 0.5, ay: 0.5, delay, draw(c, W, H){ leaf(c, W / 2, H / 2, sc * W / 150, rot, col); },
+        tucked: { x: tx, y: ty, scale: 0.3, rot: 0 }, out: { x, y: y / 290, scale: 1, rot: spin } };
+    });
+  })() },
+  /* the big beach ball bounces up out of the frame (its shadow stays on the sand) */
+  'keep-it-up': { vacate: true, pieces: [{
+    w: 0.56, h: 0.56, ax: 0.5, ay: 0.5, vacate: true, delay: 0,
+    draw(c, W, H){ bakedBall(c, W / 2, H / 2, W * 0.43, 0.6, 0.3); },
+    tucked: { x: 0.52, y: 0.4, scale: 1, rot: 0 }, out: { x: 0.56, y: -0.15, scale: 1.05, rot: 0.9 }
+  }] },
+  /* the hot-air balloon floats up out of the corner (Sky Painter's painting is in the sky; the whale stays) */
+  'sky-painter': { vacate: true, pieces: [{
+    w: 0.36, h: 0.38, ax: 0.5, ay: 240 / 570, vacate: true, delay: 0,
+    draw(c, W, H){ const s = W / 540; hotAir(c, W / 2, 240 * s, s, false); },
+    tucked: { x: 0.14, y: 0.3, scale: 1, rot: 0 }, out: { x: 0.2, y: -0.1, scale: 1.7, rot: 0.08 }
+  }] },
+  /* Pterry flies up out of the top of the tile */
+  'ptero-flight': { vacate: true, pieces: [{
+    w: 0.72, h: 0.42, ax: 0.5, ay: 0.55, vacate: true, delay: 0,
+    draw(c, W, H){ const T = W / 0.72; pterry(c, W / 2, H * 0.55, T * 0.3, T, -0.12); },
+    tucked: { x: 0.5, y: 0.42, scale: 1, rot: -0.12 }, out: { x: 0.5, y: -0.06, scale: 1.3, rot: 0.12 }
+  }] }
+};
+export const popoutOf = (id) => POPOUT[id] || null;
 
 /* ---------- the titles: five styles, one family ---------- */
 const INK = '#16161d';
@@ -343,11 +416,11 @@ export function svgImage(svg){
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   });
 }
-export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc', w = 960, h = 600 } = {}){
+export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc', w = 960, h = 600, vacant = false } = {}){
   if (typeof document === 'undefined') return null;
   const art = document.createElement('canvas'); art.width = w; art.height = h;
   const c = art.getContext && art.getContext('2d'); if (!c) return null;
-  if (ART[g.id]){ try { ART[g.id](c, w, h); } catch (e){ return null; } }
+  if (ART[g.id]){ try { ART[g.id](c, w, h, { vacant }); } catch (e){ return null; } }
   else if (own){
     try {
       /* (cut to fill, never stretched: a 16:10 picture on a 16:9 screen loses a little off its top and bottom) */

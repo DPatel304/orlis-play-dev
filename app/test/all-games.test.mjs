@@ -216,7 +216,8 @@ test('the first tile of a section never covers its heading: the heading has a ba
   const lift = +/\.allgames \.btn\.htile\.on\{ transform:translateY\(calc\(var\(--u\)\*-([\d.]+)\)\) scale\(([\d.]+)\)/.exec(css)[1];
   const scale = +/\.allgames \.btn\.htile\.on\{ transform:translateY\(calc\(var\(--u\)\*-[\d.]+\)\) scale\(([\d.]+)\)/.exec(css)[1];
   const ring = +/\.allgames \.btn\.htile\.on\{[^}]*0 0 0 calc\(var\(--u\)\*\.55\) #fff, 0 0 0 calc\(var\(--u\)\*([\d.]+)\)/.exec(css)[1];
-  const tileH = (167.78 - 6 * 2.2) / 7 * 10 / 16, reach = lift + (scale - 1) * tileH / 2 + ring + 0.4;
+  /* (0100: the tiles are square now, so a tile is as tall as it is wide; it was 16:10) */
+  const tileH = (167.78 - 6 * 2.2) / 7, reach = lift + (scale - 1) * tileH / 2 + ring + 0.4;
   assert.ok(gap - reach >= 1, `the heading's gap (${gap}) clears the lit tile's reach (${reach.toFixed(2)}) by a unit`);
 });
 

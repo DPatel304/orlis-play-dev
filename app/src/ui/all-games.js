@@ -17,7 +17,9 @@ import { account } from './account.js';
 import { faceOf } from './avatar-maker.js';
 import { appMode } from './mode.js';
 import { launch } from './launch.js';
-import { artOf, coverOf, makeShots } from './shots.js';
+import { coverOf, makeShots } from './shots.js';
+import { squareOf, makeSquare, makeSquares } from './squares.js';
+import { hasArt } from './covers.js';
 import { icon } from './brand.js';
 import { iconEl } from './icons.js';
 import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
@@ -70,10 +72,10 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   /* ---------- the tiles ---------- */
   const tiles = [];          /* tiles[sec][idx] = { el, item, sec, idx } */
   const chips = [];
-  const gamePic = (g) => g.made ? madeCover(g.made.creation, 960, 600) : (artOf(g) || null);
-  const paintTile = (t) => { const url = t.item.g && gamePic(t.item.g); if (url){ t.el.style.backgroundImage = `url(${url})`; t.el.classList.add('covered'); t.el.classList.remove('bare'); } };
+  /* the same square covers as Home's (0100, ui/squares.js): the title lettering is in the art, so the tile has no label of its own once it is painted */
+  const paintTile = (t) => { const e = t.item.g && squareOf(t.item.g); if (e && e.cover){ t.el.style.backgroundImage = `url(${e.cover})`; t.el.classList.add('covered'); t.el.classList.remove('bare'); } };
   const makeTile = (item) => {
-    const g = item.g, el = button('', 'htile game');
+    const g = item.g, el = button('', 'htile game sq');
     el.setAttribute('aria-label', `Play ${g.name}`);
     el.querySelector('.lbl').replaceWith(h('span', 'hname'));
     const ic = iconOf(g);
@@ -201,13 +203,16 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
 
   ambience.start();
   /* the pictures still to make (one at a time, between frames) */
-  const stopShots = makeShots([...new Map(items.filter(t => !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()], (g) => items.forEach(t => { if (t.item.g.id === g.id) paintTile(t); }));
+  const gamesHere = [...new Map(items.filter(t => !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
+  const repaint = (g) => items.forEach(t => { if (t.item.g.id === g.id) paintTile(t); });
+  const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });
+  const sqq = makeSquares(gamesHere, repaint);
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
   markPos();
 
   return {
-    leave(){ clearTimeout(settle); stopShots(); removeEventListener('keydown', keys, true); },
+    leave(){ clearTimeout(settle); stopShots(); sqq.stop(); removeEventListener('keydown', keys, true); },
     get pos(){ return pos; },
     get focus(){ return pos.sec !== undefined ? items.indexOf(at(pos)) : -1; },
     /* (for the tests and the pictures) */

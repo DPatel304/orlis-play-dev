@@ -6,7 +6,7 @@ import { sfx, music } from '../audio/sound.js';
 import { songFor } from '../audio/songs.js';
 import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
 import * as J from '../ui/juice.js';
-import { Scene } from './pop-party-scene.js';
+import { Scene, drawBalloon } from './pop-party-scene.js';
 import { reaches } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
 import { BURST_SECS } from './round-end.js';
@@ -738,24 +738,7 @@ class PopParty {
       for (let k = 0; k <= 6; k++) fill.addColorStop(k / 6, `hsl(${(k * 60 + this.t * 120) % 360} 95% 60%)`);
     } else fill = b.col || balloonCol(b.hue);   /* (b.col: only the asset library sets it, to draw the balloon in a band colour) */
 
-    c.fillStyle = fill;
-    c.beginPath();
-    c.moveTo(r * 0.12, r * 1.18); c.lineTo(-r * 0.12, r * 1.18); c.lineTo(0, r * 0.96);
-    c.closePath(); c.fill();
-
-    balloonPath(c, r); c.fill();
-    /* Cel-shaded, like everything else: one flat shadow tone on the right,
-       the sun being up on the left. */
-    c.save(); balloonPath(c, r); c.clip();
-    c.fillStyle = alpha('shade.shadow', 0.2);
-    c.beginPath(); c.ellipse(r * 0.62, r * 0.35, r * 0.85, r * 1.25, 0, 0, 6.2832); c.fill();
-    const rim = c.createLinearGradient(-r, 0, -r * 0.72, 0); rim.addColorStop(0, alpha('sky.sun', 0.6)); rim.addColorStop(1, alpha('sky.sun', 0));   /* a warm light along the sunny edge */
-    c.fillStyle = rim; c.fillRect(-r * 1.1, -r * 1.3, r * 0.5, r * 2.6);
-    c.restore();
-
-    c.fillStyle = alpha('earth.snow', 0.8);
-    c.beginPath(); c.ellipse(-r * 0.38, -r * 0.42, r * 0.13, r * 0.26, 0.5, 0, 6.2832); c.fill();
-    c.beginPath(); c.arc(-r * 0.2, -r * 0.7, r * 0.05, 0, 6.2832); c.fill();
+    drawBalloon(c, r, fill);       /* (the knot, the body, its cel shading and shine: pop-party-scene.js, which the covers' pop-outs draw from too) */
     c.restore();
 
     if (b.r < SIZES[1].r[0]){
@@ -907,14 +890,6 @@ export function timeline(){
   for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: [] }, cues };
-}
-
-function balloonPath(c, r){
-  c.beginPath();
-  c.moveTo(0, -r);
-  c.bezierCurveTo(r * 1.1, -r, r * 1.1, r * 0.45, 0, r);
-  c.bezierCurveTo(-r * 1.1, r * 0.45, -r * 1.1, -r, 0, -r);
-  c.closePath();
 }
 
 function rope(c, pts){

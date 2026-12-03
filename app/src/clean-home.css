@@ -187,8 +187,8 @@ body.remote .htile.kfocus{ outline:none; }
 /* ---------- 0098: the first tile never covers its row's title ----------
    A lit tile rises 1.9 units, grows 10% (0.76 units at the top) and wears a 1.25-unit ring: about 4.4 units above where it rests, and the bob adds half a unit. Each row's title therefore has a band
    of its own, LAYOUT.band units tall (home-model.js), the tiles starting at its bottom, so even the first tile's ring stays clear of the words. */
-.home:not(.discover) .hlab{ height:calc(var(--u)*11); }
-.home:not(.discover) .hsec{ height:calc(var(--u)*26.4); }
+.home:not(.discover) .hlab{ height:calc(var(--u)*9.5); }
+.home:not(.discover) .hsec{ height:calc(var(--u)*26.7); }
 /* the All games tile: a gradient with six small squares */
 .btn.htile.allg{ background:linear-gradient(135deg,var(--violet),var(--blue)); }
 .htile.allg .agrid{ position:absolute; right:calc(var(--u)*2.2); top:calc(var(--u)*1.8); width:calc(var(--u)*8.4); height:calc(var(--u)*5.6); display:grid; grid-template-columns:repeat(3,1fr); gap:calc(var(--u)*.7); }
@@ -245,3 +245,70 @@ body.remote .htile.kfocus{ outline:none; }
 .allgames .agcap span{ font:500 calc(var(--u)*2.9)/1.2 var(--ui); opacity:.88; }
 .allgames .agcap em{ margin-left:auto; font:600 calc(var(--u)*2.4)/1 var(--ui); font-style:normal; opacity:.75; white-space:nowrap; }
 .allgames .buildstamp{ position:absolute; right:calc(var(--u)*5); bottom:calc(var(--u)*.5); font:400 calc(var(--u)*1.5) var(--ui); opacity:.45; z-index:7; }
+
+/* ---------- 0100: the pop-out Home (the approved mock-up is docs/home/pop-mock/) ----------
+   Square tiles with the title lettering in the art, no text label; the lit game's art fills the screen, dimmed; the top is the name, small, with the players next to it; Play has no title; a lit tile grows
+   10% about its bottom middle with a white ring, and, if its game's cover recipe has a pop-out, pieces of its art step out over it. Discover keeps the older 16:10 look (.home.discover). */
+.home:not(.discover) .hbgart{ height:100%; }
+.home:not(.discover) .hbgart::after{ display:none; }
+.home:not(.discover) .htint{ display:none; }
+/* the dimming (the mock-up's 16%, a little more, plus a shade at the top for the name and one from the row down so the tiles and the small titles stand out) */
+.home:not(.discover) .hscrim{
+  background:
+    linear-gradient(180deg,rgba(14,10,34,.62) 0,rgba(14,10,34,.24) calc(var(--u)*17.6),rgba(14,10,34,.14) calc(var(--u)*27.8)),
+    linear-gradient(rgba(18,12,42,.2),rgba(18,12,42,.2)),
+    linear-gradient(180deg,rgba(20,14,44,0) calc(var(--u)*30.5),rgba(24,16,48,.62) calc(var(--u)*57.4),rgba(26,16,50,.9) calc(var(--u)*100)); }
+.home:not(.discover) .hfade{ display:none; }
+
+/* the top: the focused game's name, small, top left (Outfit 38 px at 1080, white, a soft shadow), the players icon and number right next to it */
+.home:not(.discover) .hinfo{ left:calc(var(--u)*4.63); top:calc(var(--u)*3.7); bottom:auto; width:auto; max-width:calc(var(--u)*110); display:flex; align-items:center; gap:calc(var(--u)*2.4); transition:none; }
+.home:not(.discover) .hhead{ font:700 calc(var(--u)*3.52)/1 var(--ui); letter-spacing:.02em; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.55), 0 calc(var(--u)*.1) calc(var(--u)*.2) rgba(10,6,30,.5); }
+.home:not(.discover) .hblurb{ display:none; }
+.home:not(.discover) .hhows{ margin:0; font:700 calc(var(--u)*2.6)/1 var(--ui); opacity:1; flex-wrap:nowrap; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.55), 0 calc(var(--u)*.1) calc(var(--u)*.2) rgba(10,6,30,.5); }
+.home:not(.discover) .hh-players .oicon{ width:1.75em; height:1.75em; margin:-.4em 0; }
+/* (no games at all: the one line and its button, as before, lower on the screen) */
+.home:not(.discover) .hinfo.hempty{ display:block; top:calc(var(--u)*36); width:calc(var(--u)*66); }
+.home:not(.discover) .hinfo.hempty .hblurb{ display:block; margin:0; font-size:calc(var(--u)*4.4); }
+
+/* the rows: a row's --y is where its TILES begin; its title (not Play's: there is none) sits in a band above them, above the pop-outs so no piece covers it */
+.home:not(.discover) .hlab{ position:absolute; left:0; top:calc(var(--u)*-9.5); z-index:6; pointer-events:none; font-size:calc(var(--u)*2.8); font-weight:700; transition:top .3s var(--ease), opacity .3s var(--ease); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); white-space:nowrap; }
+.home:not(.discover) .hsec:not(.cur) .hlab{ top:calc(var(--u)*-4.6); }
+.home:not(.discover) .hrow{ gap:calc(var(--u)*1.5); }
+.home.calm:not(.discover) .hlab{ transition:opacity var(--t-fast) var(--ease); }
+
+/* the square tile: 26.7 units (288 px at 1080, six across), the cover in the button's own background (the pop-out layer is a child, so the button does not clip) */
+.home:not(.discover) .btn.htile{ width:calc(var(--u)*26.7); aspect-ratio:1/1; border-radius:calc(var(--u)*2.2); overflow:visible; transform-origin:50% 100%;
+  box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
+.home:not(.discover) .htile.sq .hname{ font-size:calc(var(--u)*3.2); }
+/* the name is in the art: kept for screen readers, not drawn (a tile without a cover yet, and the open slot, All games and Discover tiles, show theirs) */
+.home:not(.discover) .htile.covered .hname{ position:absolute; left:0; bottom:0; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.home:not(.discover) .htile.covered::before{ display:none; }
+.home:not(.discover) .htile .tdim{ position:absolute; inset:0; border-radius:inherit; background:rgba(16,10,40,.22); pointer-events:none; transition:opacity .25s var(--ease); z-index:1; }
+.home:not(.discover) .htile.on .tdim{ opacity:0; }
+.home:not(.discover) .htile.on{ z-index:3; transform:translateY(calc(var(--u)*-.93)) scale(1.1);
+  box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
+.btn.htile.slot.on, .home:not(.discover) .btn.htile.slot.on{ box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
+.home:not(.discover) .htile.hot,.home:not(.discover) .htile.lit{ transform:translateY(calc(var(--u)*-.93)) scale(1.1); }
+.home:not(.discover) .gotbar{ border-radius:0 0 calc(var(--u)*2.2) calc(var(--u)*2.2); overflow:hidden; }
+/* Calmer motion: the tile does not grow or rise, it wears the ring */
+.home.calm:not(.discover) .htile.on{ transform:none; }
+.home.calm:not(.discover) .htile{ transition:box-shadow var(--t-fast) var(--ease); }
+
+/* the pop-out: a layer over the tile, drawn above its cover and not clipped; each piece eases from its tucked pose (--t0, inside the tile, small, clear) to its stepped-out pose (--t1) in 0.25 s with its own
+   short delay (--d); a piece that is also in the cover (.vac) shows only while the tile is lit, with the tile's vacant cover (.tvac) under it, so it never shows twice. Moving the pieces is the browser's. */
+.home:not(.discover) .popl{ position:absolute; left:0; top:0; width:0; height:0; z-index:2; pointer-events:none; filter:drop-shadow(0 calc(var(--u)*1.5) calc(var(--u)*1.1) rgba(8,4,28,.42)); transition:opacity .15s linear; }
+.home:not(.discover) .popl .pp{ position:absolute; display:block; opacity:0; transform:var(--t0); transition:transform .25s cubic-bezier(.2,.9,.3,1.12) var(--d,0s), opacity .1s linear var(--d,0s); }
+.home:not(.discover) .htile.on .popl.go .pp{ opacity:1; transform:var(--t1); }
+.home:not(.discover) .popl .pp.vac{ transition:transform .25s cubic-bezier(.2,.9,.3,1.12) var(--d,0s), opacity 0s linear .25s; }
+.home:not(.discover) .htile.on .popl .pp.vac{ opacity:1; transition-delay:var(--d,0s), 0s; }
+.home:not(.discover) .htile .tvac{ position:absolute; inset:0; border-radius:inherit; background:center/cover no-repeat; opacity:0; transition:opacity 0s linear .25s; pointer-events:none; }
+.home:not(.discover) .htile.on .tvac{ opacity:1; transition-delay:0s; }
+.home.launching:not(.discover) .popl{ opacity:0; }
+.home.calm .popl, .home.calm .tvac{ display:none; }
+
+/* ---------- 0100: the All games tiles are the same square covers as Home (7 across), the title lettering in the art ---------- */
+.allgames .btn.htile{ aspect-ratio:1/1; }
+.allgames .btn.htile.covered .hname{ position:absolute; left:0; bottom:0; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.allgames .btn.htile.covered::before{ display:none; }
+/* the "Play again" tag is the word Play on a tile: gone (the game last played is still first in the row, and the tile still says it to screen readers) */
+.home:not(.discover) .htile.again .getpill.again{ display:none; }

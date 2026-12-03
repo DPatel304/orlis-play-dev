@@ -1,0 +1,74 @@
+/* Square covers for the tiles of Home and All games (decision 0100): a game's cover art drawn square, its own title lettering inside the art (covers.js, the same five styles), no separate label.
+
+     squareSize()            the pixel size to draw them at: twice the tile's size on screen (1:1 tile about 290 px at 1920 x 1080, so 576), and more as the screen grows, so 4K stays crisp
+     squareOf(g)             { cover, vacant, generated } | null: the cover as a data: URL (JPEG), `vacant` the cover without the piece that pops out of it (a game whose recipe has one), if it is made yet
+     makeSquare(g)           make it now (drawn once, kept in memory by game, version, name and size)
+     makeSquares(games, cb)  make the missing ones one at a time between frames, cb(g) as each is ready; { stop() }
+
+   A built-in game draws its own art in the square (covers.js); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
+   generated art in its look's colours, with the title on it as every cover has. A generated stand-in gives way to the real picture once that has been saved. */
+import { makeCover, hasArt, generatedArt, popoutOf } from './covers.js';
+import { shotImage, looks } from './shots.js';
+import { madeCover } from '../create/made-game.js';
+
+/* Home's tile, in units of the screen's height / 100 (clean-home.css --tile): 26.7 units is 288 px at 1080 high, so six fit across with 1.5-unit gaps */
+export const TILE_U = 26.7;
+const screenH = () => (typeof innerHeight === 'number' && innerHeight > 0 ? innerHeight : 1080);
+const ratio = () => (typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1);
+export function squareSize(){
+  const px = TILE_U * screenH() * ratio() / 100 * 2;
+  return Math.max(384, Math.min(1536, Math.round(px / 32) * 32));
+}
+
+const kept = new Map();
+const keyOf = (g, size) => `${g.id}@${(g.store && g.store.version) || ''}@${g.name}@${size}`;
+const url = (cv) => { try { return cv.toDataURL('image/jpeg', 0.86); } catch { return null; } };
+
+export function squareOf(g, size = squareSize()){
+  if (!g) return null;
+  if (g.made && g.made.creation){
+    const u = madeCover(g.made.creation, size, size, { title: true });
+    return u ? { cover: u, vacant: null, generated: false } : null;
+  }
+  const e = kept.get(keyOf(g, size));
+  if (!e) return null;
+  return e.generated && !hasArt(g.id) && shotImage(g) ? null : e;      /* (the real picture has arrived: make it again) */
+}
+
+export function makeSquare(g, size = squareSize()){
+  if (!g || typeof document === 'undefined') return null;
+  if (g.made && g.made.creation) return squareOf(g, size);
+  const had = squareOf(g, size); if (had) return had;
+  let made = null, vac = null, generated = false;
+  try {
+    if (hasArt(g.id)){
+      made = makeCover(g, { w: size, h: size });
+      const rec = popoutOf(g.id);
+      if (made && rec && rec.vacate){ const v = makeCover(g, { w: size, h: size, vacant: true }); vac = v && url(v.cover); }
+    } else {
+      const im = shotImage(g);
+      generated = !im;
+      made = makeCover(g, { art: im || generatedArt(looks(g), size, size), accent: g.accent, w: size, h: size });
+    }
+  } catch { made = null; }
+  const cover = made && url(made.cover);
+  if (!cover) return null;
+  const e = { cover, vacant: vac, generated };
+  kept.set(keyOf(g, size), e);
+  return e;
+}
+export const forgetSquares = () => kept.clear();
+
+export function makeSquares(games, onReady = () => {}, { size = squareSize(), gap = 120 } = {}){
+  const todo = games.filter(g => g && !squareOf(g, size));
+  let stopped = false, timer = null;
+  const next = () => {
+    timer = null;
+    if (stopped || !todo.length) return;
+    const g = todo.shift();
+    try { if (makeSquare(g, size)) onReady(g); } catch { /* (a cover that cannot be drawn leaves the tile's gradient) */ }
+    timer = setTimeout(next, gap);
+  };
+  timer = setTimeout(next, 0);
+  return { stop(){ stopped = true; if (timer) clearTimeout(timer); } };
+}

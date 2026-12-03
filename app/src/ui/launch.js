@@ -213,9 +213,17 @@ export class ZoomClock {
 /* the tile's name and shade as they look on the tile, for the zoom to start from (the tile's own look gives way to the cover's lettering): the visible region's own box in the element's units */
 function tileFace(tile, rect, geo){
   try {
+    const box = `left:${geo.insX}px;top:${geo.insY}px;right:${geo.insX}px;bottom:${geo.insY}px`;
+    /* a square tile (0100: Home's and All games') is one picture with its title lettering in it: the zoom starts from that very picture, cut to the tile's shape (the vacant cover when a pop-out is
+       standing over it), and it gives way to the full-screen cover as the lettering of that comes in */
+    if (tile.classList && tile.classList.contains('sq') && tile.classList.contains('covered')){
+      const vac = tile.classList.contains('on') && tile.querySelector && tile.querySelector('.tvac');
+      const src = (vac && vac.style && vac.style.backgroundImage) || (tile.style && tile.style.backgroundImage);
+      if (src){ const f = div('zc-face zc-sq'); f.style.cssText = `${box};background:${src} center/cover no-repeat`; return f; }
+    }
     const name = tile.querySelector && tile.querySelector('.hname'); if (!name) return null;
     const own = rect.width / (tile.offsetWidth || rect.width) || 1;           /* (the tile's own size on screen: it is lifted, 1.1) */
-    const f = div('zc-face'), box = `left:${geo.insX}px;top:${geo.insY}px;right:${geo.insX}px;bottom:${geo.insY}px`;
+    const f = div('zc-face');
     f.style.cssText = box;
     if (tile.classList && tile.classList.contains('covered')) f.appendChild(div('zc-shade'));
     const b = div('', 'b'); b.textContent = name.textContent;

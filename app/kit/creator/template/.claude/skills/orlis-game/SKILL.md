@@ -99,6 +99,20 @@ and `g`; gradients are fine (`<linearGradient>` inside `<defs>`, used as
 scripts. Keep it under 12,000 letters. Inside the JSON it's one line, so use
 single quotes for the SVG's attributes (`fill='#fff'`) to avoid escaping.
 
+Home and the All games page show a cover as a **square** tile, cut from the
+middle of the wide picture with the name on it, so keep the main thing in the
+**middle** of the picture (the middle 100 x 100 of the 160 x 100), not out at
+the sides.
+
+**Pop-out (optional, not in the Store file yet).** On Home the lit tile of
+Orlis's own six games lets a piece of its picture step out over the row (the
+balloons, the rocket, the beach ball). That is an optional `popout` in a game's
+cover recipe in Orlis Play's code (pieces drawn with the game's own parts, each
+with a tucked and a stepped-out place, and a vacant cover when the piece is also
+in the picture; `docs/game-recipe.md` in the Orlis repository). A game in the
+Store has no `popout` field yet, so its tile just grows with a ring: leave it
+out of `orlis.json`.
+
 ## Good games for little ones
 
 - One idea, obvious in the first five seconds.

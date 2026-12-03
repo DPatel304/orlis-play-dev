@@ -59,7 +59,9 @@ const label = (t) => txt(t.querySelector('.hname'));
 
 test('Home (0097, 0098): no logo, no Play / Create tabs, no accent bar; the top is the hero, with the challenge pill and Cubo\'s face on the right; rows: Play, New for you, the four moods, Made by us', () => {
   const { s, page } = build();
-  assert.deepEqual(qa(s, '.hlab').map(txt), ['Play', 'New for you', 'Get moving', 'Play as a team', 'Head to head', 'Wind down', 'Made by us']);
+  /* (0100: the first row, Play, has no title; every other row keeps a small one) */
+  assert.deepEqual(qa(s, '.hlab').map(txt), ['New for you', 'Get moving', 'Play as a team', 'Head to head', 'Wind down', 'Made by us']);
+  assert.equal(qa(s, '.hsec').length, 7, 'seven rows, Play without a title');
   assert.ok(!q(s, '.lg') && !q(s, '.hbrand') && !q(s, '.ptabs') && qa(s, '.ptab').length === 0, 'no logo and no tabs');
   assert.ok(!q(s, '.hacc'), 'no accent bar above the name');
   assert.ok(q(s, '.hhead') && q(s, '.hme'), 'the big name, and Cubo\'s face top right');
@@ -239,8 +241,8 @@ test('at rest Home opens on Play with New for you peeking under it; a game there
   assert.ok(s.classList.contains('rest'), 'New for you still has the big hero');
   assert.equal(hero(s), first.name);
   assert.deepEqual(lit(s), [first.name]);
-  assert.ok(txt(q(s, '.hblurb')).length > 3, 'one line');
-  assert.equal(txt(q(s, '.hhead')), first.name, 'the game\'s big name is in the top half');
+  assert.equal(txt(q(s, '.hblurb')), '', 'no blurb on Home (0100: the top is the name and the players only)');
+  assert.equal(txt(q(s, '.hhead')), first.name, 'the game\'s name is at the top left');
   const pl = q(s, '.hhow.hh-players');
   assert.ok(pl && /^(\d player|\d to \d players|\d players)/.test(pl.getAttribute('aria-label')), 'players: the people icon and the number, on the how-you-play row');
   assert.ok(!/min|sec/.test(txt(q(s, '.hinfo'))), 'no time');
@@ -279,7 +281,7 @@ test('down from Play shows New for you (the hero still big); a featured game is 
     assert.equal(txt(q(s, '.hhead')), 'Comet Catch', 'its big name');
     assert.equal(hero(s), 'Comet Catch');
     assert.equal(q(s, '.htile.on').getAttribute('aria-label'), 'Get Comet Catch');
-    assert.equal(txt(q(s, '.hblurb')), 'Catch comets');
+    assert.equal(txt(q(s, '.hblurb')), '', 'no blurb (0100)');
     assert.deepEqual(layersOn(s).length, 1);
     press('ArrowRight');   /* (the remote's nearest-tile move is remote.js's; the page's own keys leave it alone) */
     assert.deepEqual(page.pos, { row: 1, col: 0 });
@@ -287,7 +289,7 @@ test('down from Play shows New for you (the hero still big); a featured game is 
     assert.equal(hero(s), 'Discover', 'the Discover tile: its name in the hero');
     assert.equal(txt(q(s, '.hhead')), 'Discover');
     assert.equal(q(s, '.htile.on').getAttribute('aria-label'), 'Open Discover');
-    assert.equal(txt(q(s, '.hblurb')), 'Every game your family can get');
+    assert.equal(txt(q(s, '.hblurb')), '', 'no blurb (0100)');
     press('ArrowUp');
     assert.deepEqual(page.pos.row, 0);
     page.leave();
@@ -320,7 +322,7 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
       assert.ok(s.classList.contains('rest') && !s.classList.contains('scrolled'), 'the hero stays big above the focused row');
       assert.ok(!away()[k], 'the lit tile\'s row is in view');
     }
-    assert.ok(q(s, '.hhead').style.fontSize, 'and readable: its big name is shown');
+    assert.ok(txt(q(s, '.hhead')).length > 2, 'and readable: its name is shown at the top left');
     for (let k = 0; k < N; k++) press('ArrowUp');
     assert.deepEqual(page.pos.row, 0);
     assert.deepEqual(ys(), page.rows.map((_, k) => +rowY(k, 0).toFixed(1)), 'back up: Play is big again');
@@ -333,9 +335,9 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
   } finally { week.drafts = was; }
 });
 
-test('the rows\' places work for any number of rows: the focused row at 51.4, rows above off the top, the next peeking at 82.4, the rest further down', async () => {
+test('the rows\' places work for any number of rows: the focused tiles at 43.5, rows above off the top, the next peeking at 90, the rest further down', async () => {
   const { rowY, rowShown, FOCUS_Y, PEEK_Y, ROW_STEP } = await import('../src/ui/home-model.js');
-  assert.equal(FOCUS_Y, 51.4); assert.equal(PEEK_Y, 82.4);
+  assert.equal(FOCUS_Y, 43.5); assert.equal(PEEK_Y, 90);   /* (0100: a row's y is where its square tiles begin) */
   for (const f of [0, 3, 7]){
     const rows = Array.from({ length: 8 }, (_, k) => k);
     assert.equal(rowY(f, f), FOCUS_Y);
@@ -390,7 +392,7 @@ test('Made by us (0098), the last row: made games first (with the maker\'s face)
   assert.ok(t.el.classList.contains('slot') && t.el.classList.contains('on'));
   assert.ok(q(t.el, '.plus'), 'a plus in a soft disc');
   assert.equal(txt(q(s, '.hhead')), 'Make a game');
-  assert.match(txt(q(s, '.hblurb')), /Pick a few things/);
+  assert.equal(txt(q(s, '.hblurb')), '', 'no blurb (0100)');
   assert.equal(t.el.getAttribute('aria-label'), 'Make a game');
   assert.equal(qa(s, '.hhow').length, 0, 'no players line');
   t.el.dispatchEvent(new CustomEvent('pick'));
@@ -443,7 +445,8 @@ test('Made by us is not there in the Creator app, for a profile waiting, or with
   try {
     account.state = { token: 't', account: { id: 'a', role: 'player', waiting: true }, profiles: [{ id: 'p1', accountId: 'a', name: 'Mia' }], current: 'p1' };
     const { s, page } = build();
-    assert.deepEqual(qa(s, '.hlab').map(txt), ['Play'], 'waiting to be let in: Play only (and no All games or mood rows)');
+    assert.deepEqual(qa(s, '.hsec').length, 1, 'waiting to be let in: Play only (and no All games or mood rows)');
+    assert.deepEqual(qa(s, '.hlab').map(txt), [], 'Play has no title (0100)');
     assert.ok(!qa(s, '.htile.allg').length);
     page.leave();
   } finally { account.state = waitingBefore; }
@@ -705,15 +708,31 @@ test('the top half is never empty: the highlighted game\'s art in two layers tha
   page.leave();
 });
 
-test('the big name sits over the art, one line, a little smaller the longer it is; the words rise in on each move', () => {
+/* (0100 replaces the old test of the big name: "the big name sits over the art, one line, a little smaller the longer it is". The name is now small and one size, top left, the players next to it.) */
+test('the top (0100): the focused game\'s name, small, top left, with the players icon and number right next to it on the same line; no blurb, no "Full body", no other icon; the words rise in on each move', () => {
   const { s, page } = build();
-  const sizeOf = () => +/\*([\d.]+)\)/.exec(q(s, '.hhead').style.fontSize)[1];
-  const short = page.rows[0].items.find(i => i.g && i.g.name.length <= 10), long = page.rows[0].items.find(i => i.g && i.g.name.length >= 16);
-  page.focusAt({ row: 0, col: page.rows[0].items.indexOf(short) });
-  assert.equal(sizeOf(), 11.5, 'a short name: the full size');
+  const first = page.rows[0].items.find(i => i.g && i.g.name.length <= 10), second = page.rows[0].items.find(i => i.g && i !== first);
+  page.focusAt({ row: 0, col: page.rows[0].items.indexOf(first) });
+  assert.ok(!q(s, '.hhead').style.fontSize, 'one fixed size: the CSS\'s (about 38 px at 1080), not scaled by the name\'s length');
   assert.ok(q(s, '.hinfo').classList.contains('in'), 'the words rise in');
-  assert.equal(txt(q(s, '.hhead')), short.g.name);
-  if (long){ page.focusAt({ row: 0, col: page.rows[0].items.indexOf(long) }); assert.ok(sizeOf() < 11.5 && sizeOf() >= 6.5, 'a long name is smaller: ' + sizeOf()); }
+  assert.equal(txt(q(s, '.hhead')), first.g.name);
+  /* the players are in the same box as the name, right after it, and are the only thing after it */
+  const info = q(s, '.hinfo');
+  assert.deepEqual(info.children.map(c => c.className.split(' ')[0]), ['hhead', 'hblurb', 'hhows', 'hmeta'], 'the name, then the players, on one line');
+  assert.deepEqual(qa(s, '.hhow').map(e => e.className), ['hhow hh-players'], 'players only');
+  assert.match(qa(s, '.hhow')[0].getAttribute('aria-label'), /player/);
+  assert.equal(txt(q(s, '.hblurb')), '');
+  assert.ok(!/full body/i.test(txt(info)) && !qa(s, '.hh-tablet').length && !qa(s, '.hh-body').length, 'no "Full body" and no PlayPad icon');
+  assert.ok(!/(min|sec)\b/.test(txt(info)));
+  page.focusAt({ row: 0, col: page.rows[0].items.indexOf(second) });
+  assert.equal(txt(q(s, '.hhead')), second.g.name);
+  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.home:not\(\.discover\) \.hinfo\{[^}]*left:calc\(var\(--u\)\*4\.63\); top:calc\(var\(--u\)\*3\.7\);[^}]*display:flex; align-items:center;/, 'the name and the players on one line, top left');
+  assert.match(css, /\.home:not\(\.discover\) \.hhead\{ font:700 calc\(var\(--u\)\*3\.52\)\/1 var\(--ui\);/, '38 px at 1080 high, Outfit');
+  assert.match(css, /\.home:not\(\.discover\) \.hblurb\{ display:none; \}/, 'no blurb');
+  /* the top right is Cubo's face alone (and the weekly pill when it is shown), nothing else */
+  const sys = q(s, '.hsys');
+  assert.ok(sys && sys.children.every(c => /hme|chpill|pill/.test(c.className)), 'only the pill and Cubo\'s face: ' + sys.children.map(c => c.className).join(' | '));
   page.leave();
 });
 
@@ -810,20 +829,29 @@ test('the All games tile opens the All games page; coming back, Home opens on th
   assert.deepEqual(build().page.pos, { row: 0, col: 0 }, 'only that once');
 });
 
-test('the first tile never covers its row\'s title (0098): every row\'s title has a band of its own; the lit tile\'s rise, growth and ring end below the words', () => {
+test('the first tile never covers its row\'s title (0098, measured again for the square tiles of 0100): every titled row\'s title has a band of its own; the lit tile\'s rise, growth and ring end below the words', () => {
   const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
   const band = +/\.home:not\(\.discover\) \.hlab\{ height:calc\(var\(--u\)\*([\d.]+)\); \}/.exec(css)[1];
   assert.equal(band, LAYOUT.band, 'the CSS band is the one the layout rule counts on');
-  const lift = +/\.htile\.on\{[^}]*translateY\(calc\(var\(--u\)\*-([\d.]+)\)\) scale\(([\d.]+)\)/.exec(css)[1];
-  const scale = +/\.htile\.on\{[^}]*translateY\(calc\(var\(--u\)\*-[\d.]+\)\) scale\(([\d.]+)\)/.exec(css)[1];
-  const ring = +/\.htile\.on\{[^}]*0 0 0 calc\(var\(--u\)\*\.55\) #fff, 0 0 0 calc\(var\(--u\)\*([\d.]+)\)/.exec(css)[1];
+  assert.match(css, /\.home:not\(\.discover\) \.hlab\{ position:absolute; left:0; top:calc\(var\(--u\)\*-9\.5\);/, 'the title sits a band above its tiles');
+  /* (0100: the tile grows about its bottom middle, so the top edge rises by the whole 10%, and the ring is the one white ring) */
+  const rule = /\.home:not\(\.discover\) \.htile\.on\{ z-index:3; transform:translateY\(calc\(var\(--u\)\*-([\d.]+)\)\) scale\(([\d.]+)\);\s*box-shadow:0 0 0 calc\(var\(--u\)\*([\d.]+)\) #fff/.exec(css);
+  const lift = +rule[1], scale = +rule[2], ring = +rule[3];
   assert.equal(lift, LAYOUT.lift); assert.equal(ring, LAYOUT.ring);
-  assert.ok(Math.abs((scale - 1) * (LAYOUT.tileW * 10 / 16) / 2 - LAYOUT.grow) < 0.05, 'the growth at the top edge');
+  assert.ok(Math.abs((scale - 1) * LAYOUT.tileW - LAYOUT.grow) < 0.05, 'the growth at the top edge');
+  assert.match(css, /\.home:not\(\.discover\) \.btn\.htile\{ width:calc\(var\(--u\)\*26\.7\); aspect-ratio:1\/1;[^}]*transform-origin:50% 100%;/, 'square, grown about its bottom middle');
+  assert.equal(LAYOUT.tileW, 26.7);
   /* each row's title: its text ends above the highest point of the lit first tile */
   const text = LAYOUT.text, tileTop = band, ringTop = tileTop - lift - LAYOUT.grow - ring - LAYOUT.bob;
   assert.ok(ringTop >= text, `the ring (${ringTop.toFixed(2)}) is below the title's words (${text}): clear by ${(ringTop - text).toFixed(2)} units`);
-  /* and on the page: every row has a title and a first tile in it, and the rows are placed by their title's top (rowY), the tiles a band below */
-  const { page } = build();
-  assert.ok(page.rows.every(r => r.title && r.items.length));
+  assert.ok(LAYOUT.clearance > 1, 'with a unit to spare');
+  /* a row that is not the focused one has a smaller band (its tiles do not rise), and the next row's title still ends above its tiles */
+  assert.match(css, /\.home:not\(\.discover\) \.hsec:not\(\.cur\) \.hlab\{ top:calc\(var\(--u\)\*-4\.6\); \}/);
+  assert.ok(LAYOUT.peekBand >= LAYOUT.text + 1);
+  /* and on the page: every row has a first tile; every row but Play has a title, in a label of its own */
+  const { page, s } = build();
+  assert.ok(page.rows.every(r => r.items.length));
+  assert.equal(qa(s, '.hlab').length, page.rows.length - 1, 'one title per row but Play');
+  assert.ok(!q(qa(s, '.hsec')[0], '.hlab'), 'Play has none');
   page.leave();
 });

@@ -34,15 +34,19 @@ export const CREATE_MIN = 3;
 /* how many rows keep the big hero: all of Home's (the page scrolls under it, 0097); Discover keeps it for its first row only */
 export const PLAY_BIG = Infinity;
 
-/* Where each row sits (0097, the owner's "active row bigger"): the focused row `f` at FOCUS_Y (units of the screen's height), at full size; the rows above it scroll up, off screen;
-   the row below it only peeks at the bottom edge (PEEK_Y: its title and the top of its small tiles); any further rows are below the screen. Works for any number of rows. */
-export const FOCUS_Y = 51.4, ROW_STEP = 26.4, PEEK_Y = 82.4;
-/* The first tile never covers its row's title (0098). Units of the screen's height. A row's title has its own band, `band` tall; the tiles start at its bottom. A lit tile rises `lift`, grows by
-   `grow` (at its top edge) and wears a `ring`; its gentle bob adds `bob`. What is above where it rests is therefore `reach`, and the words (`text` tall, at the top of the band) must end above that. */
-export const LAYOUT = { band: 11, text: 4.2, lift: 1.9, grow: 0.76, ring: 1.25, bob: 0.5, tileW: 24.4, rowH: 26.4,
+/* Where each row sits (0097, the owner's "active row bigger"; the numbers are from 0100's square tiles): a row's `y` is where its TILES begin (units of the screen's height / 100). The focused row `f`
+   at FOCUS_Y, at full size; the rows above it scroll up, off screen; the row below it only peeks at the bottom edge (PEEK_Y: its small title and the top of its small tiles); any further rows are below
+   the screen. Works for any number of rows. The tiles are square: 26.7 units, six across at 1920 x 1080 (288 px). */
+export const FOCUS_Y = 43.5, ROW_STEP = 46.5, PEEK_Y = 90;
+/* The first tile never covers its row's title (0098, measured again for 0100). Units of the screen's height. A row's title has its own band, `band` tall, above its tiles (the Play row, the first, has
+   no title and no band). A lit tile rises `lift`, grows by `grow` (at its top edge: it grows about its bottom middle) and wears a `ring`; its gentle bob adds `bob`. What is above where it rests is
+   therefore `reach`, and the words (`text` tall, at the top of the band) must end above that. `peekBand`: the band of a row that is not the focused one (its tiles are small and do not rise). */
+export const LAYOUT = { band: 9.5, text: 3, lift: 0.93, grow: 2.67, ring: 0.46, bob: 0.5, tileW: 26.7, rowH: 26.7, peekBand: 4.6,
   get reach(){ return this.lift + this.grow + this.ring + this.bob; },
   get clearance(){ return this.band - this.reach - this.text; } };
-export const rowY = (k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
+/* does the row show its title on Home (0100)? The first row, Play, has none: it is simply the first thing there. Every other row keeps a small title above its tiles. */
+export const titled = (row) => !!row && row.id !== 'play';
+export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
 

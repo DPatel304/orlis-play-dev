@@ -13,6 +13,11 @@
    Home is driven by the remote, keyboard and mouse only (arrows move, OK picks, a click plays). No hand mode: no pointing, no waving
    and no camera here (decision 0049); the cursor is off on this page.
 
+   The look of Home since decision 0100 (the approved mock-up docs/home/pop-mock/): the tiles are SQUARE covers with the game's own title lettering inside the art (ui/squares.js; no text label on a
+   tile), six across at 1920 x 1080; the focused game's art fills the whole screen behind, dimmed; the top is only the focused game's name, small, top left, with the players icon and "1-4" right next to
+   it, and Cubo's face top right (no blurb, no "Full body"); the first row, Play, has no title, the others a small one above their tiles. A lit tile grows 10% about its bottom middle with the white
+   ring and, for a game whose cover recipe has a `popout` (covers.js; ui/popout.js), pieces of its art step out over it (Calmer motion: only the ring). Discover keeps the older 16:10 look below.
+
    The rows and focus live in home-model.js (tested). */
 import { GAMES, LABS, STARTER_GAMES } from '../games/index.js';
 import { testGamesOn } from './testing.js';
@@ -38,7 +43,10 @@ import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { reduced } from './chkit.js';
 import { calmerMotion } from './motion.js';
-import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, PLAY_BIG } from './home-model.js';
+import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { squareOf, makeSquare, makeSquares } from './squares.js';
+import { popLayer } from './popout.js';
+import { popoutOf } from './covers.js';
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color } from '../games/assets/palette.js';
@@ -47,7 +55,8 @@ import { madeGame, madeCover, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
-const WORLD = { w: 1600, h: 752 };     /* the hero's art: as wide as the hero (full width, 78 units of the 100 high) */
+const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
+const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
 
 /* The pick made this session ({ id, row }): coming back (from a game, or another page) it's still the one (in the row it was picked in). */
 let sessionPick = null;
@@ -89,6 +98,9 @@ export const discoverPage = (opts) => build(opts, 'discover');
 
 function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh = null }, kind){
   const discovering = kind === 'discover';
+  const square = !discovering;        /* (Home's look since 0100; Discover keeps its older 16:10 tiles) */
+  const calm = calmerMotion();        /* Calmer motion (0095, Settings > Screen): no pop-out, only the ring */
+  let ready = false;                  /* (the page is built: a tile painted from now on may need its pop-out) */
   clearUI();
   const s = screen('home rest' + (discovering ? ' discover' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
 
@@ -172,6 +184,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
   if (empty){
+    info.classList.add('hempty');
     blurb.textContent = discovering ? nothing : 'Get your first game: Pop Party is waiting for you in Discover.';
     if (!discovering && nav.store){   /* the one button on Home */
       const open = button('', 'hplay ringed');
@@ -186,17 +199,30 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const tiles = [];                                   /* tiles[row][col] = { el, item, pic } */
   /* the tile's picture is the art without its painted title: the tile carries its own readable name (HTML, over a soft shade) */
   const gamePic = (g) => g.made ? madeCover(g.made.creation, 960, 600) : (artOf(g) || null);
+  /* Home's tiles are square covers with the title lettering in the art (0100, ui/squares.js); Discover's keep the 16:10 art with the name as words over it */
   const paintTile = (t) => {
-    const url = t.item.g && gamePic(t.item.g);
-    if (url){ t.el.style.backgroundImage = `url(${url})`; t.el.classList.add('covered'); }
+    if (!square){
+      const url = t.item.g && gamePic(t.item.g);
+      if (url){ t.el.style.backgroundImage = `url(${url})`; t.el.classList.add('covered'); }
+      return;
+    }
+    const e = t.item.g ? squareOf(t.item.g) : null;
+    if (!e || !e.cover) return;
+    t.sq = e;
+    t.el.style.backgroundImage = `url(${e.cover})`; t.el.classList.add('covered');
+    if (t.vac) t.vac.style.backgroundImage = e.vacant ? `url(${e.vacant})` : '';
+    if (ready && t.el.classList.contains('on')) popOn(t);      /* (lit before its cover was ready: its pop-out starts now) */
   };
   const makeTile = (item) => {
-    const el = button('', 'htile ' + item.kind);
+    const el = button('', 'htile ' + item.kind + (square ? ' sq' : ''));
+    if (square) el.appendChild(h('i', 'tdim'));
     const hero = heroOf(item);
     if (hero.cta) el.setAttribute('aria-label', item.kind === 'slot' ? hero.name : `${item.again ? 'Play again' : hero.cta.label} ${hero.name}`);
     if (item.again) el.classList.add('again');
     el.querySelector('.lbl').replaceWith(h('span', 'hname'));
     const t = { el, item };
+    /* a game whose pop-out piece is also in its cover has a vacant cover that shows, under the piece, while the tile is lit (clean-home.css .tvac; painted by paintTile) */
+    if (square && !calm && item.kind === 'game' && item.g && !item.g.made && popoutOf(item.g.id) && popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
     if (item.kind === 'game' || item.kind === 'get' || item.kind === 'try'){
       const ic = iconOf(item.g);
       el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
@@ -224,7 +250,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   rows.forEach((r, ri) => {
     const sec = h('section', 'hsec'), lab = h('div', 'hlab'), row = h('div', 'hrow');
-    lab.textContent = r.title; sec.append(lab, row); rowsEl.appendChild(sec);
+    /* the first row, Play, has no title on Home (0100); every other row, and every Discover row, has one */
+    lab.textContent = r.title; if (discovering || titled(r)) sec.append(lab); sec.append(row); rowsEl.appendChild(sec);
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
@@ -242,6 +269,32 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   let going = null, getting = false, bg = 0, lastWorld = null;
   const current = () => tiles[pos.row][pos.col];
   const currentEl = () => current().el;
+  ready = true;
+
+  /* The pop-out (0100): the lit tile of a game whose cover recipe has a `popout` gets a layer of pieces over it (ui/popout.js), built when it is first lit once its square cover is there (the vacant
+     cover too, for a piece that is also in the cover) and dropped POP_OFF seconds after it loses the light, when the pieces have eased back. The motion itself is CSS on `.htile.on`. Calmer motion:
+     no layer at all, only the ring. A game with no recipe (hidden, Store, made) just grows. */
+  const popped = new Set();
+  function popOn(t){
+    if (!square || calm || !t) return;
+    if (t.pop){ t.pop.off = null; return; }
+    const g = t.item.g;
+    if (!g || t.item.kind !== 'game' || g.made || !t.sq) return;
+    const layer = popLayer(g.id); if (!layer) return;
+    t.pop = { ...layer, off: null };
+    t.el.appendChild(layer.el); popped.add(t);
+    try { void layer.el.offsetWidth; } catch {}               /* (the tucked look is laid out first, so the step out is a transition) */
+    layer.el.classList.add('go');
+  }
+  function syncPops(lit){
+    for (const t of popped) if (t !== lit && t.pop && t.pop.off == null) t.pop.off = clock + POP_OFF;
+    popOn(lit);
+  }
+  const dropPops = () => {
+    for (const t of [...popped]) if (t.pop && t.pop.off != null && clock >= t.pop.off){
+      t.pop.el.remove(); t.pop = null; popped.delete(t);
+    }
+  };
 
   /* The art cross-fades: the new picture fades in over the old one, which stays whole under it until the new one is fully there (so there is never a dip to the dark between two
      pictures); each drifts the other way (a pan and a zoom, hpan in clean-home.css; `was` keeps the one leaving where it is). */
@@ -272,6 +325,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (litEl){
       const k = Math.max(0, Math.min(1, (clock - litAt) / 0.4)), v = -0.5 * k * (0.5 - 0.5 * Math.cos((clock - litAt) / 2.4 * Math.PI * 2));
       litEl.style.translate = `0 calc(var(--u)*${v.toFixed(3)})`;
+      /* the pop-out's pieces bob a little too, each out of step with the others (about 0.45 unit, 5 px at 1080) */
+      const lt = items.find(x => x.el === litEl);
+      if (lt && lt.pop) for (const pc of lt.pop.pieces) pc.el.style.translate = `0 calc(var(--u)*${(Math.sin(clock * 2.2 + pc.phase) * 0.45 * k).toFixed(3)})`;
     }
   }
   /* the name, the line and the players come in with a short rise each time the highlight moves */
@@ -282,14 +338,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   function paintHero(t){
     const it = t.item, hero = heroOf(it, { blurb: it.g ? (BLURB[it.g.id] || (it.g.store && it.g.store.blurb) || '') : '', cap: pose.cap });
-    blurb.textContent = hero.line;
+    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover keeps its big name, its line and its "how you play" row. */
+    blurb.textContent = square ? '' : hero.line;
     /* the big name: one line, a little smaller the longer it is (it must never run to a second line up into the logo) */
     head.textContent = hero.name;
-    head.style.fontSize = `calc(var(--u)*${Math.max(6.5, Math.min(11.5, 153 / Math.max(1, hero.name.length))).toFixed(2)})`;
+    if (!square) head.style.fontSize = `calc(var(--u)*${Math.max(6.5, Math.min(11.5, 153 / Math.max(1, hero.name.length))).toFixed(2)})`;
     riseIn();
-    /* the "how you play" row on its own line: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here */
+    /* the "how you play" row: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here. On Home only the players (0100). */
     how.textContent = '';
-    for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }) : []){
+    for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }).filter(x => !square || x.id === 'players') : []){
       const e = h('span', 'hhow hh-' + x.id); e.appendChild(iconEl(x.icon, x.icon === 'tabletgrip' ? 128 : 96, color('earth.snow'))); e.append(x.text);
       if (x.label) e.setAttribute('aria-label', x.label);
       how.appendChild(e);
@@ -323,6 +380,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const was = pos; pos = p; mem[p.row] = p.col;
     items.forEach(t => t.el.classList.toggle('on', t.row === p.row && t.col === p.col));
     const t = current();
+    syncPops(t);
     paintHero(t); layout(); slide(t);
     if (litEl && litEl !== t.el) litEl.style.translate = '';
     litEl = still ? null : t.el; litAt = clock + 0.3;       /* (the bob starts a moment after the lift) */
@@ -351,6 +409,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       getting = false; t.el.classList.remove('getting');
     }
     going = { t: 0, g };
+    s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
     /* the zoom measures the tile at its final, full size and place: a row still growing or sliding is put there at once for the measuring (no transitions for that moment) */
@@ -382,6 +441,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* up from the first row reaches Cubo's face (the profile button); down from there goes back */
   const toFace = () => {
     items.forEach(x => x.el.classList.remove('on'));
+    syncPops(null);
     remote.mark(me); sfx.nav();
   };
   const keys = (e) => {
@@ -417,7 +477,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const bakeNext = () => { bakeT = null; const g = toBake.shift(); if (!g || left) return; try { worldOf(g); } catch {} bakeT = setTimeout(bakeNext, 600); };
   bakeT = setTimeout(bakeNext, 1800);
   /* the pictures still to make (one at a time, between frames) */
-  const stopShots = makeShots([...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()], (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); }));
+  const gamesHere = [...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
+  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); });
+  /* Discover: the 16:10 covers, as before. Home: the square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
+     has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
+  const stopShots = makeShots(square ? gamesHere.filter(g => !hasArt(g.id)) : gamesHere, (g) => { if (square) makeSquare(g); repaint(g); });
+  const lead = items[0] && pos ? current().item.g : null;
+  const sqq = square ? makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint) : null;
   /* this week's challenge cards, on arriving (only the first time in a new challenge week, 0051) */
   let holdArrive = false;
   if (!discovering && !waiting && ch && ch.challenges && ch.challenges.length && splashWanted(ch)){
@@ -428,7 +494,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 
   return {
-    leave(){ left = true; clearTimeout(bakeT); clearTimeout(settle); stopShots(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
+    leave(){ left = true; clearTimeout(bakeT); clearTimeout(settle); stopShots(); if (sqq) sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
     /* the element of a game's tile on this page, where it would shrink back to (0095): the one picked this session if it is on this page, else the first */
@@ -440,6 +506,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     focusAt, rows, items, toFace,
     tick(dt){
       clock += dt;
+      if (popped.size) dropPops();
       if (!still && clock - lastMove >= 0.19){ lastMove = clock; drift(); }
       if (going){
         going.t += dt;
