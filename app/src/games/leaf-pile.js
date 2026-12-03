@@ -600,6 +600,8 @@ class LeafPile {
 
   /* the move card: which move the card in the corner shows right now, or null for none: a sweep at the start, then out of the way of the leaves; the jump from just before Cubo's countdown ends */
   card(){ return this.t < 8 ? 'sweep' : this.t >= JUMP_CARD_AT ? 'jump' : null; }
+  /* How to play (0091): the first move and words, shown on the start screen (the jump card still comes later in the round) */
+  howTo(){ return { move: 'sweep', text: 'Sweep to the pile!', icon: LEAF }; }
   /* the words, and each player's own count: the shell draws the score pills (a face and a number: 0083) */
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', words: this.say }; }
   /* arms go up a lot (and in the jump); Back on the remote still pauses */

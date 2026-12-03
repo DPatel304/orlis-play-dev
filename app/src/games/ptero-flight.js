@@ -432,6 +432,8 @@ class PteroFlight {
 
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'flap' : null; }
+  /* How to play (0091): the first move and words, shown on the start screen */
+  howTo(){ return { move: 'flap', text: 'Spread your arms!', icon: 'dinosaur' }; }
   hud(){ return { score: this.score, showLives: false, goal: Math.min(1, this.found.length / GOAL),
     words: { ...this.say, until: this.say.until || (this.say.text.startsWith('Spread') ? this.hintUntil : Infinity) } }; }
   tally(){

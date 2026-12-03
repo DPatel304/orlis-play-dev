@@ -819,6 +819,13 @@ class PopParty {
      can't see that player; the round plays on. */
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds, then get out of the way of the balloons) */
   card(){ return this.t < 8 ? 'reach' : null; }
+  /* How to play (0091): the move and the words the round starts with (shown on the start screen, not again over the opening of play) */
+  howTo(){ return { move: 'reach', text: 'Pop the balloons!', icon: 'balloon' }; }
+  /* the world drifts behind How to play and Ready, Set, GO! (the round's own clock `t` does not move, nothing is popped, nothing scores) */
+  startStep(dt){
+    this.idleT = (this.idleT || 0) + dt;
+    this.scene.step(dt, { t: this.idleT, p: 0, storm: false, wind: 0, joy: 0, look: this._look(), rainbow: false });
+  }
   hud(){
     /* the score pills (face and number), and in the first seconds what to do (the shell eases the words away a few seconds after the start) */
     return { score: this.score, showLives: false, scoreStyle: 'face',

@@ -366,6 +366,8 @@ class StackItHigh {
 
   /* the move card: both arms lifting, for the first few seconds */
   card(){ return this.t < 8 ? 'lift' : null; }
+  /* How to play (0091): the first move and words, shown on the start screen */
+  howTo(){ return { move: 'lift', text: 'Lift with both hands!', icon: 'block' }; }
   hud(){ return { score: this.score, showLives: false, words: this.say }; }
   /* lifting a block with both arms is how you play; Back on the remote pauses */
   pausable(){ return false; }

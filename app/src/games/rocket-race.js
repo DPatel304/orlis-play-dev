@@ -180,6 +180,7 @@ export const WORDS = [
 export default {
   id: 'rocket-race', unit: 'miles', done: ['miles', 'to the moon'], name: 'Rocket Race!', stars: 1, accent: color('touch.tangerine'),
   secs: ROUND, moves: ['wiggle', 'freeze'],
+  ownStart: true,         /* Cubo's countdown from 10 and "Blast off!" are this game's GO (0085, 0091): no Ready, Set, GO!; the song file starts with the countdown, so it starts when How to play ends */
   lastTicks: false,       /* Cubo counts the last seconds himself (0085): no tick under his voice (0087); the clock still grows and Finished! still comes */
   create(n){ return new RocketRace(n); },
   /* the pacing checker's timeline (src/games/pacing.js; `node tools/pacing-check.mjs rocket-race`), made from the same schedule the game runs */
@@ -592,6 +593,8 @@ class RocketRace {
   }
 
   /* ---------- the shell's side ---------- */
+  /* How to play (0091): the first move (the arms) and its words, shown on the start screen; the countdown that follows is the game's own GO */
+  howTo(){ return { move: SPURTS[0].card, text: SPURTS[0].text, icon: SPURTS[0].icon || '' }; }
   /* the move card: the called move in a spurt, the shiver in a freeze, from the last second of the countdown until the finale */
   card(){
     const st = this.stage;

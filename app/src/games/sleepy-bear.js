@@ -244,6 +244,8 @@ class SleepyBear {
 
   /* the move card: which move the card in the corner shows right now, or null for none (dancing, then frozen) */
   card(){ return this.phase === 'dance' ? 'dance' : 'freeze'; }
+  /* How to play (0091): the first move and words, shown on the start screen */
+  howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote' }; }
   hud(){ return { score: this.score, showLives: false, words: this.say }; }
   /* both hands up is a dance move here; Back on the remote still pauses */
   pausable(){ return false; }

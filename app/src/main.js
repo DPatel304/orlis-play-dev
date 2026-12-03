@@ -9,6 +9,7 @@ import { appMode } from './ui/mode.js';
 import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE } from './games/round-end.js';
+import { StartRun, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
 import { switchOn } from './tracking/switches.js';
@@ -69,6 +70,11 @@ addEventListener('resize', resize); resize();
 let scene = null, mode = 'boot';
 let game = null, inst = null, players = 1, roundLeft = 0, played = 0;
 let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
+/* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
+   from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
+   is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
+let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
+const startBackdrop = backdropPainter();
 let stillUp = false;      /* the "Still there?" card is what `lost` holds (it goes when someone moves, not just when someone is seen) */
 const idle = new IdleWatch();
 /* Phones (S1): the session for a game that uses them, this round's handle on it for the game, and the "Waiting for <name>'s phone" pill */
@@ -97,7 +103,7 @@ const NOFX = /[?&]fx=0\b/.test(location.search);
 const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
-  if (next !== 'play') pose.look();
+  if (next !== 'play'){ pose.look(); pose.admit = null; start = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
   /* (a page with something to tidy away first - the Store's previews) */
   if (scene && scene.leave) scene.leave();
   const was = mode;
@@ -220,6 +226,7 @@ function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
   game = g;
+  playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   playedLately(g.id);
   ambience.stop();
   players = pose.cap;
@@ -228,8 +235,7 @@ function toGame(g){
      freeze while it does (it moves by CSS alone). The cover stays until the camera is ready, then goes as the game starts. */
   if (launch.el) launch.card({ title: g.name, blurb: BLURB[g.id] || (g.store && g.store.blurb) || '' });
   const begin = () => {
-    music.start(game.music);
-    songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start with the round) */
+    songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start on GO; the music and the song start there, 0091) */
     lineUpThenPlay();
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
@@ -336,7 +342,8 @@ let introLeft = 0, introN = 0, veilIntro = false;   /* (veilIntro: the card and 
    for every game: it slides in when the move changes and out when there is none. */
 const moveCard = cardTucker();
 function drawMoveCard(c, W, H, dt){
-  const want = !hud.quiet && inst && inst.card ? inst.card() : null;
+  let want = !hud.quiet && inst && inst.card ? inst.card() : null;
+  if (opening) want = opening.card(want);      /* (the move How to play showed is not shown again over the opening of play, 0091) */
   const k = moveCard.step(want, !paused && introLeft <= 0 ? dt : 0);
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
 }
@@ -354,7 +361,8 @@ function startRound(){
   stillUp = false; idle.reset();
   hud.quiet = false;
   veilIntro = !!launch.el && launch.el.classList.contains('hascard') && !game.passive;
-  introLeft = 0; introN = 0;      /* (no countdown: the cover goes and the game's on) */ moveCard.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
+  introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
+  joinLocked = false; pose.admit = null; opening = null;
   if (roundPads){ roundPads.dispose(); roundPads = null; }
   inst = game.create(players, usesPads(game) && padsRt ? { pads: (roundPads = padsRt.forRound()) } : undefined);
   /* A game where squatting is a move keeps players who crouch or sit. */
@@ -366,11 +374,35 @@ function startRound(){
   played = 0;
   /* the last ten seconds, "Finished!" and the hold before the end (0087); a game that hides its clock, or has none, ends as before */
   fadeResults = false; roundEnd = makeRoundEnd();
+  /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
+     score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
+  start = new StartRun({ how: !playAgain, own: !!game.ownStart, sound: StartRun.soundOf(sfx) });
+  start.hw = howOf(inst);
+  go('play', null);
+  hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
+  if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
+}
+/* GO (0091): the game's clock starts (the shell steps it from now), its music and its song begin, and the doors close: a child who comes in later waits for the next round. */
+function beginPlay(){
+  pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
+  joinLocked = true;
+  if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
+  showPlayers();
+  /* what How to play showed is not shown again over the opening of play (the game's own first words would arrive big in the middle: they have arrived) */
+  opening = new Opening(start ? start.hw : null);
+  if (start && start.hw && start.hw.text){ hud.introText = start.hw.text; hud.introDone = true; hud.spoken = true; }
+  music.start(game.music);
   /* (a game that sets its own music level from the start) */
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
   /* a game with its own song (0080): it starts with the round's first moment, and the clock below keeps it in step */
   songPlayer.start(game.id);
-  go('play', null);
+}
+/* who stands along the bottom of How to play: the children seen so far (a child who walks in during How to play gets an avatar), copying them through the camera */
+function startEnv(){
+  const seats = game.passive ? [] : [...joined].filter(i => i < players).sort((x, y) => x - y);
+  seats.forEach((i, k) => start.arrive(i, k));
+  return { name: game.name, how: start.hw, kids: seats.map(i => { const p = pose.players[i];
+    return { seat: i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), lm: p && p.present ? (p.clm || p.lm || null) : null }; }) };
 }
 
 /* A game can end on a moment of its own before the scores - Pop Party's
@@ -444,12 +476,12 @@ function showResults(){
     const ownSay = { line: own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
     go('results', () => {
       hidePlayers();
-      return resultsStage(game, plan, { onAgain: () => toGame(game), onMenu: back, back: backLabel, change: game.made ? () => toCreate({ edit: game.made.id }) : null,
+      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made ? () => toCreate({ edit: game.made.id }) : null,
         summary: ownSay, ownerLine, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
-    go('results', () => results(game, () => toGame(game), back, backLabel, summary, { total, kids: game.passive ? [] : kids,
+    go('results', () => results(game, () => { againNext = true; toGame(game); }, back, backLabel, summary, { total, kids: game.passive ? [] : kids,
       /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
       change: game.made ? () => toCreate({ edit: game.made.id }) : null }));
     /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
@@ -477,7 +509,7 @@ function checkPause(dt){
      hands up pauses only a game that asks for it (pauseHold, in seconds) -
      in most, reaching up is part of play - and a game can say it means
      something else right now (copying a giraffe, say). */
-  if (mode !== 'play' || paused || !game.pauseHold || (inst && inst.pausable && !inst.pausable())) { handsUp = 0; return; }
+  if (mode !== 'play' || paused || (start && !start.went) || !game.pauseHold || (inst && inst.pausable && !inst.pausable())) { handsUp = 0; return; }
   const any = pose.players.slice(0, players).some(handsAboveHead);
   handsUp = any ? handsUp + dt : 0;
   if (handsUp >= game.pauseHold){ handsUp = 0; openPause(); }
@@ -510,7 +542,7 @@ addEventListener('keydown', (e) => {
    a long while, the camera is started over once, in case it's what's wrong. ("Still there?" below is for the games that never end.) */
 function checkLost(dt){
   if (mode !== 'play' || game.passive){ empty = 0; stillUp = false; idle.reset(); if (lost){ lost.remove(); lost = null; } return; }
-  pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
+  if (!joinLocked) pose.players.forEach((p, i) => { if (p.present) joined.add(i); });      /* (children who walk in after GO wait for the next round, 0091) */
   const anyone = pose.mouse.active || pose.players.some(p => p.present);
   if (anyone){ empty = 0; healed = false; } else empty += dt;
   checkStill(dt);
@@ -520,7 +552,7 @@ function checkLost(dt){
    and moving for that long. Nothing is lost - the game just stops stepping - and the card goes when someone moves or steps back in.
    Not during a cutscene (the game says so with cutscene()), a countdown, the pause card or a waiting phone. */
 function checkStill(dt){
-  if (!game.idleAfter || paused || padWait || introLeft > 0 || (inst && inst.cutscene && inst.cutscene())){ if (!stillUp) idle.reset(); return; }
+  if (!game.idleAfter || paused || padWait || (start && !start.went) || introLeft > 0 || (inst && inst.cutscene && inst.cutscene())){ if (!stillUp) idle.reset(); return; }
   idle.after = game.idleAfter;
   const moved = idle.step(dt, pose.players, players, pose.mouse);
   if (stillUp){ if (moved){ closeStill(); } return; }
@@ -565,9 +597,14 @@ function drawIntro(){
    look, bounces what changes and dims what has been still for 3 s (UI-STANDARD.md). */
 function drawHUD(){
   if (mode !== 'play' || !inst) return;
-  if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }  const spec = inst.hud(), ids = [...joined].filter(i => i < players).sort();
+  if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }
+  if (start && !start.went) return;                  /* (before GO the start screen is all there is, 0091) */
+  let spec = inst.hud(); const ids = [...joined].filter(i => i < players).sort();
+  if (opening) spec = opening.words(spec);           /* (the words How to play showed are not shown again over the opening of play) */
+  c.save(); if (start) c.globalAlpha = start.hudAlpha;            /* (the clock and the faces come in as the blur clears) */
   drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => !!(pose.players[i] && pose.players[i].present),
     clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now() });
+  c.restore();
   if (roundEnd && roundEnd.holding) finishedStamp(c, W, H, roundEnd.t);   /* "Finished!", over everything the game drew (0087) */
   c.textAlign = 'start'; c.textBaseline = 'alphabetic';
 }
@@ -628,10 +665,16 @@ function tick(now){
   else if (inst && !paused && !lost && !padWait) songPlayer.resume(); else songPlayer.pause();
   if (mode === 'play' && inst && !paused && !lost && !padWait){
     crewTick(dt);
+    /* the start (0091): its clock runs while the game's does not; GO starts the game's own */
+    if (start && !start.done){ if (start.step(dt)) beginPlay(); }
     if (introLeft > 0){
       introLeft -= dt;
       const n = Math.ceil(Math.max(0, introLeft)); if (n !== introN && n >= 1 && n <= 3){ introN = n; sfx.tick?.(); }
       if (introLeft <= 0){ sfx.select?.(); if (veilIntro){ veilIntro = false; launch.release(); } }
+    } else if (start && !start.went){
+      /* How to play, Ready, Set: the game is not stepped (its clock `t` stays at 0, nobody can score); what it shows as How to play is kept up to date, and its world may drift a little */
+      start.hw = howOf(inst);
+      try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
     } else if (roundEnd && roundEnd.holding){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
@@ -663,8 +706,16 @@ function tick(now){
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
-  if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
-  if (mode === 'play' && inst && !paused) drawMoveCard(c, W, H, dt);      /* (not under the pause card) */
+  if (start && start.done) start = null;
+  const startEnvNow = mode === 'play' && inst && start ? startEnv() : null;
+  if (startEnvNow && start.veil > 0.002){
+    /* the world behind How to play and Ready, Set, GO!: the live game, blurred and veiled (the same as the results stage's), clearing on GO */
+    const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
+    if (!bg){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
+    drawStartWorld(c, W, H, start, { backdrop: bg, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
+  }
+  else if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
+  if (mode === 'play' && inst && !paused && (!start || start.went)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor before GO: How to play has the card, 0091) */
 
   /* A scene can navigate during its own tick - the title's wave ends by
      opening the menu - which leaves `scene` null before the draw. Hold the
@@ -679,6 +730,7 @@ function tick(now){
   cursor.update(dt, document.getElementById('ui'));
   remote.sync();
   drawHUD();
+  if (startEnvNow && start) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
   oc.clearRect(0, 0, W, H);
   /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */
   const stageWaits = mode === 'results' && scene && scene.stage && !scene.run.buttonsOn;
@@ -865,7 +917,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   requestAnimationFrame(tick);
   pose.setVideo(video, { forceMouse: debug });
   window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
-  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause() }; window.__round = () => inst; window.__finish = () => { roundLeft = 0; }; window.__library = library;
+  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
   show.camReady = true;
   await new Promise(res => {

@@ -622,6 +622,8 @@ class KeepItUp {
 
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'reach' : null; }
+  /* How to play (0091): the first move and words, shown on the start screen */
+  howTo(){ return { move: 'reach', text: WORDS[0].text, icon: 'volleyball' }; }
   /* the count is the game's own (_count), top centre in every stage, the ball rain too; hud() only places the banner under it */
   hud(){
     /* the banner sits just under the count (the shell's words take a `row`, in cells: 1 is under the goal bar) */

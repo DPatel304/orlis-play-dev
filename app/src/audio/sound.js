@@ -495,6 +495,27 @@ export const sfx = {
     blip({ freq: high ? 1320 : 880, dur: 0.07, type: 'triangle', gain: high ? 0.52 : 0.34 });   /* (owner, 2026-12-03: twice as loud) */
     blip({ freq: high ? 1980 : 1320, dur: 0.04, type: 'sine', gain: high ? 0.2 : 0.12 });
   },
+  /* Ready... Set... GO! (0091): three rising beeps in the family of lastTick, a little softer and rounder than the high last-three ticks (n 1 low, 2 a step up, 3 the highest and a
+     little longer). Same level as the doubled ticks and horn: loud enough over the room. */
+  readyBeep(n = 1){
+    const f = [660, 784, 1047][Math.max(0, Math.min(2, n - 1))], long = n >= 3;
+    blip({ freq: f, dur: long ? 0.2 : 0.11, type: 'triangle', gain: long ? 0.55 : 0.4 });
+    blip({ freq: f * 2, dur: long ? 0.12 : 0.06, type: 'sine', gain: long ? 0.2 : 0.12 });
+  },
+  /* GO! (0091): a bright horn that LIFTS (three quick rising notes and a held one, shorter than the "Finished!" fanfare, which falls), with the third beep under it. */
+  goHorn(){
+    const c = ctx(), t0 = c.currentTime + 0.01;
+    [[72, 0, 0.1], [76, 0.08, 0.1], [79, 0.16, 0.1], [84, 0.24, 0.55]].forEach(([m, d, dur]) => {
+      const t = t0 + d, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(1000, t); f.frequency.linearRampToValueAtTime(3000, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.025);
+      g.gain.setValueAtTime(0.4, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.15);
+    });
+    [84, 88, 91].forEach((m, i) => bell(m, t0 + 0.24 + i * 0.06, 0.12, 0.5, master));
+    hiss({ dur: 0.3, gain: 0.14, hp: 4500, delay: 0.24 });
+  },
   /* "Finished!" (0087): a short cheerful horn fanfare (three bright notes and a held one) with a bell on top. */
   finished(){
     const c = ctx(), t0 = c.currentTime + 0.01;

@@ -42,7 +42,7 @@ A game may give an anchor back (no clock) but never move it. Anchors never dim.
 |---|---|---|
 | Clock | 16, 0, 4, 1 (top right, 0046) | nothing: set the round length (`secs`); `hideClock: true` to give it back. No pill: a thin sun-coloured ring that empties and the numbers right-aligned to the margin, with a soft white glow. In the last ten seconds it grows (2.8 x), turns cherry red and pops each second, with a tick sound, and "Finished!" follows at 0 (0087; the hooks are in `docs/game-recipe.md`). |
 | Hint words | 6, 1, 8, 1 (row 0 when there is no goal); drawn at most 6 cells wide, centred | `words: { icon, text, t, until }`: a painted icon and at most four words, e.g. `{ icon: 'balloon', text: 'Pop the balloons!' }`. The first words of a round arrive big, dock, and are said aloud once; with no `until` of their own they ease away about 4 s after they dock (`HINT_SECS`) and come back (small) only when the text changes. |
-| Move card | 1, 7, 3, 3 | answer `card()` with a move name, or `null`. A paper card with the strongest ink border and the block-limb Cubo. It tucks away by itself: the first time a move is asked it stays 6 s, the same move asked again 3 s, and it comes back only for a different move. |
+| Move card | 1, 7, 3, 3 | answer `card()` with a move name, or `null`. The game's first move is shown big on How to play (0091) and not again over the opening of play: the card comes back for a different move. Give How to play the first move and words with the optional `howTo()` (`{ move, text, icon }`); without it `card()` and the hint words at the start are used. A paper card with the strongest ink border and the block-limb Cubo. It tucks away by itself: the first time a move is asked it stays 6 s, the same move asked again 3 s, and it comes back only for a different move. |
 
 ## Docks (a game chooses what goes; each has a cap)
 
@@ -123,12 +123,13 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
 8. **Same motion.** Things slide in in about 0.45 s and out in about 0.3 s. Numbers bounce when they go up. Nothing flashes
    or strobes. Pop-up messages ("Star earned") drop in below the clock, never over it or the hint words.
 9. **Same sounds.** The same cheer, tick and whoosh for the same events everywhere.
-10. **The cover, pause and results show Cubo.** The cover that opens from the tile carries the how-to card and counts 3, 2, 1
-    once the camera is ready (Cubo marches while it starts); pause shows him frozen; results show him cheering (`ui/cubo.js`).
+10. **The cover, pause and results show Cubo.** The cover that opens from the tile carries the game's card and waits for the camera (Cubo marches while it starts;
+    the start of the round itself is item 12); pause shows him frozen; results show him cheering (`ui/cubo.js`).
 11. **Results are the shell's (0088).** A game gives `tally()`, `winner()` and optionally `summary()` or `teamTotal()`; the HUD goes away, the live game
     is only a blurred backdrop, and the shell draws the results stage (stands, count-up, crown, "Winner!", Play again and Home). Nothing of the game's own
     players is drawn behind it: the shell's flag hides the hand orbs and bodies, and a game that draws figures itself honours `resultsView(on)`. Stories keep the plain card.
-12. **Player pills stay in a fixed order** (player 1 first); they are not re-ordered by where children stand.
+12. **The start is the shell's (0091).** How to play (the first round: the game's name, the move card, the hint, the children as avatars), then Ready... Set... GO!; the game's clock, song and music start on GO and the shell does not step the game before it. A game may give `howTo()`, `startStep(dt, W, H)` and `ownStart` (see `docs/game-recipe.md`). The first move card and hint are not drawn again over the opening of play. A child who walks in after GO waits for the next round.
+13. **Player pills stay in a fixed order** (player 1 first); they are not re-ordered by where children stand.
 
 ## Games made in Create
 
