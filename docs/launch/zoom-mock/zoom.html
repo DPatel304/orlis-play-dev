@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Zoom launch, mock-up</title>
+<!-- MOCK ONLY (nothing in the app changes). Served by render.mjs next to the app's dev server, so it can use the app's own modules, styles and font. -->
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/clean.css">
+<style>
+  html,body{ margin:0; width:1920px; height:1080px; overflow:hidden; background:#16161d; }
+  #c{ position:absolute; left:0; top:0; width:1920px; height:1080px; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+  import { drawInto, drawBack, W, H, intoEnd, BACK_END, LAND, DISSOLVE_AT, ZOOM_AT, SHRINK_AT, gameName } from './zoom.mjs';
+  await document.fonts.load('900 100px Outfit'); await document.fonts.load('800 100px Outfit'); await document.fonts.load('700 100px Outfit'); await document.fonts.ready;
+  const cfg = window.__cfg;                                   /* { tile: {x,y,w,h,r} } from render.mjs (measured on the real Home) */
+  const load = async (src) => { const im = new Image(); im.src = src; await im.decode(); return im; };
+  const mk = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+
+  /* the cover, full bleed at 1920x1080, from the app's own covers.js: the painted art, the dark foot (shade) and the title lettering, as three layers.
+     TITLES draws the shade (a fillRect) and then the words (fillText/strokeText): the layers are made by blocking the other kind of drawing. */
+  const { makeCover, TITLES, styleOf } = await import('/src/ui/covers.js');
+  const g = { id: 'pop-party', name: 'Pop Party' };
+  const made = makeCover(g, { w: W, h: H });
+  const layer = (blocked) => {
+    const cv = mk(), ctx = cv.getContext('2d');
+    const prox = new Proxy(ctx, { get(t, k){ const v = t[k]; return typeof v === 'function' ? (blocked.includes(k) ? () => {} : v.bind(t)) : v; }, set(t, k, v){ t[k] = v; return true; } });
+    TITLES[styleOf(g.id)](prox, W, H, g.name, '#ff4f93');    /* (#ff4f93 is COLS['pop-party'] in covers.js, which does not export it) */
+    return cv;
+  };
+  const shade = layer(['fillText', 'strokeText']), title = layer(['fillRect']);
+  /* check: art + shade + title is the cover covers.js makes */
+  const sum = mk(), sc = sum.getContext('2d'); sc.drawImage(made.art, 0, 0); sc.drawImage(shade, 0, 0); sc.drawImage(title, 0, 0);
+  const A1 = sc.getImageData(0, 0, W, H).data, A2 = made.cover.getContext('2d').getImageData(0, 0, W, H).data; let worst = 0;
+  for (let i = 0; i < A1.length; i += 4 * 97) worst = Math.max(worst, Math.abs(A1[i] - A2[i]), Math.abs(A1[i + 1] - A2[i + 1]), Math.abs(A1[i + 2] - A2[i + 2]));
+  window.__layerDiff = worst;
+
+  const box = (cv) => {                                       /* the box around what is drawn on a layer */
+    const d = cv.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 200){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  const titleBox = box(title);
+  const nameCv = mk(); gameName(nameCv.getContext('2d'), 'Pop Party', W / 2, 100, 104);
+  const nameBox = box(nameCv);
+
+  const imgs = [];
+  for (let i = 0; i < 400; i++){ try { imgs.push(await load('./real/r' + String(i).padStart(5, '0') + '.jpg')); } catch { break; } }
+  const A = { plate: await load('./home.png'), results: await load('./results.jpg'), tile: cfg.tile, art: made.art, shade, title, titleBox, nameBox,
+              real: { n: imgs.length, img: (i) => imgs[i] } };
+  const c = document.getElementById('c').getContext('2d');
+  window.__frame = (what, t) => (what === 'into' ? drawInto : drawBack)(c, t, A);
+  window.__times = { INTO_END: intoEnd(A), BACK_END, LAND, DISSOLVE_AT, ZOOM_AT, SHRINK_AT };
+  window.__info = { titleBox, nameBox, real: imgs.length };
+  window.__ready = true;
+</script>
+</body></html>
