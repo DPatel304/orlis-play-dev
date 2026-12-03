@@ -1,68 +1,102 @@
-/* The home page's rows and focus, with no DOM (so they can be tested): decisions 0055 and 0058 (after 0045's one page).
+/* The home page's rows and focus, with no DOM (so they can be tested): decisions 0055 and 0058 (after 0045's one page), made calmer by 0097.
 
-   Play has two rows, top to bottom:
-     featured  "Featured"     left to right (0058): the game last played on this PC, tagged "Play again" (skipped when nothing has been played,
-                              or it is already in a slot); then the owner's slots #1 to #3 - a game on this PC is a normal tile that plays (a
-                              built-in one counts as on this PC), one that is not is a Get tile (with download progress); a slot the owner left
-                              empty holds a game from the weekly rotation; then the Discover tile, which opens the Discover page
-                              (featuredItems() makes the games, homeRows() the row)
-     games     "My library"   the games on this PC (owner, 2026-11-24: was "Your games")
-   A third, "Made by us" (0056, 0057), holds the games the family made in Create (with the maker's face on each tile); there is no row until there is one.
+   Play has up to three rows, top to bottom (0097; the old "Featured", "My library" and "Made by us" rows are gone, merged into these):
+     play    "Play"          the game last played first, tagged "Play again"; then all the family's games (built in and installed from the Store), the
+                             one played most recently first, the never-played last. No game twice (playItems()).
+     fresh   "New for you"   two picks from the server's Featured rotation and the owner's pins (a game the family has not got, or has not played, first;
+                             else games not played for a while), then the Discover tile (newForYou() makes the picks, homeRows() the row).
+     create  "Create"        only for a grown-up who may create: the family's made games first (with the maker's face), then open "Make a game" slots,
+                             three tiles at least (createItems()). An open slot opens the Create page.
    A last, "Testing", comes only while a creator has put a game on this TV to try.
-   The top tabs (Play, Create) are not rows: tabsFor() says whether they show, and the page keeps their focus.
+   There are no tabs and no logo on Home: Create and Discover are reached by their tiles, the profile by Cubo's face (tabsFor() still serves the Create page's own tabs).
    The Discover page (0055) uses the same rows and tiles: a row per category, from discoverRows().
 
    Focus is { row, col }. Left and right stay in the row; up and down change row, landing on the column last used there
-   (clamped to the row's length). Up from the first row goes to the tabs (home.js), when there are tabs. */
+   (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
-export const TITLES = { waiting: 'Waiting for your OK', featured: 'Featured', games: 'My library', made: 'Made by us', testing: 'Testing', updates: 'Updates' };
-export const FEATURED_MAX = 3;
-export const SLOT_COUNT = 3;
-/* the least games in Featured before its Discover tile: empty slots are filled from the family's own games up to this many (0058, then the owner's 2026-12-02 look) */
-export const FEATURED_MIN = 5;
-/* how many rows keep the big hero (Play's two; Discover keeps it for its first row only) */
-export const PLAY_BIG = 2;
+export const TITLES = { waiting: 'Waiting for your OK', play: 'Play', fresh: 'New for you', create: 'Create', testing: 'Testing', updates: 'Updates' };
+/* how many picks "New for you" holds before its Discover tile */
+export const FRESH_PICKS = 2;
+/* the least tiles in the Create row (made games and open slots together) */
+export const CREATE_MIN = 3;
+/* how many rows keep the big hero: all of Home's (the page scrolls under it, 0097); Discover keeps it for its first row only */
+export const PLAY_BIG = Infinity;
 
-/* The games in Featured, before the Discover tile (decision 0058), as row items:
-     last   the game last played on this PC (an id), or null          -> { kind: 'game', g, again: true }   (the "Play again" tile)
-     slots  the server's three slots, in order: [{ id, name, builtIn, rotating, ...store entry }]  (week.featuredSlots())
-     have   (id) -> the game object if it is on this PC (built in or downloaded), else null
-     stand  (slot) -> a stand-in game for a slot's game that is not on this PC (it knows its Discover entry), else null (nothing to get: skipped)
-   fill   the family's own games (game objects, library order), used to fill the row up to `min` (FEATURED_MIN) games: never one already in the row.
-   The Play again tile goes first, unless nothing was played, the game is not on this PC any more, or it is in a slot (no game twice). */
-export function featuredItems({ last = null, slots = [], have = () => null, stand = () => null, fill = [], min = FEATURED_MIN } = {}){
-  const out = [];
-  const list = slots.slice(0, SLOT_COUNT);
-  const again = last && !list.some(s => s && s.id === last) ? have(last) : null;
-  if (again) out.push({ kind: 'game', g: again, again: true });
-  list.forEach((s, i) => {
-    if (!s) return;
+/* Where each row sits (0097, the owner's "active row bigger"): the focused row `f` at FOCUS_Y (units of the screen's height), at full size; the rows above it scroll up, off screen;
+   the row below it only peeks at the bottom edge (PEEK_Y: its title and the top of its small tiles); any further rows are below the screen. Works for any number of rows. */
+export const FOCUS_Y = 52.4, ROW_STEP = 24.8, PEEK_Y = 83.4;
+export const rowY = (k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
+/* is the row in view at all (the focused one, and the one that peeks under it)? */
+export const rowShown = (k, f) => k === f || k === f + 1;
+
+/* The Play row's games (0097): `pool` the family's games on this PC (game objects, library order), `played` { id: when it was last played } (a number; larger is later),
+   `last` the id of the game last played (it leads, tagged "Play again", even with no time kept for it). Then the games played, the latest first; then the never-played,
+   in library order. A game is in the row once. */
+export function playItems({ pool = [], played = {}, last = null } = {}){
+  const at = (g) => (g.id === last ? Infinity : (played[g.id] > 0 ? played[g.id] : 0));
+  const seen = new Set(), games = pool.filter(g => g && !seen.has(g.id) && seen.add(g.id));
+  const idx = new Map(games.map((g, i) => [g.id, i]));
+  games.sort((a, b) => (at(b) - at(a)) || (idx.get(a.id) - idx.get(b.id)));
+  const lead = games.length > 0 && at(games[0]) === Infinity;
+  return games.map((g, i) => (lead && i === 0 ? { kind: 'game', g, again: true } : { kind: 'game', g }));
+}
+
+/* The two picks in "New for you" (0097), as row items, before the Discover tile:
+     slots   the server's Featured slots, in order (the owner's pins, an empty slot filled from the weekly rotation): [{ id, name, builtIn, rotating, ...store entry }]
+     have    (id) -> the game object if it is on this PC, else null
+     stand   (slot) -> a stand-in game for a slot's game that is not on this PC (a Get tile), else null (nothing to get)
+     pool    the family's games on this PC; played { id: when }; last: the game last played (it leads the Play row, so it is not offered again)
+   Order of choice: a featured game the family has not got (a Get), or has but never played, in the slot order; then a game on this PC never played; then a featured
+   game already played; then the games played longest ago. Fewer than two to offer: fewer picks (just Discover if nothing).
+     play    the Play row's items: a pick is never the game right above it (the same column of the Play row) when another will do. */
+export function newForYou({ slots = [], have = () => null, stand = () => null, pool = [], played = {}, last = null, count = FRESH_PICKS, play = [] } = {}){
+  const cands = [], seen = new Set();
+  const add = (item) => { if (item.g && !seen.has(item.g.id) && item.g.id !== last){ seen.add(item.g.id); cands.push(item); } };
+  const never = (id) => !(played[id] > 0) && id !== last;
+  const feats = slots.slice(0, 3).map((s, i) => {
+    if (!s) return null;
     const g = have(s.id);
-    if (g) out.push({ kind: 'game', g, slot: i + 1, rotating: !!s.rotating });
-    else { const st = stand(s); if (st) out.push({ kind: 'get', g: st, slot: i + 1, rotating: !!s.rotating }); }
-  });
-  /* never thin (owner, 2026-12-02): slots left empty are filled with the family's own games, in library order, none twice, up to `min` games in the row */
-  const shown = new Set(out.map(it => it.g && it.g.id));
-  for (const g of fill){
-    if (out.length >= min) break;
-    if (!g || shown.has(g.id)) continue;
-    shown.add(g.id); out.push({ kind: 'game', g, filler: true });
+    if (g) return { rank: never(s.id) ? 1 : 3, item: { kind: 'game', g, slot: i + 1, rotating: !!s.rotating } };
+    const st = stand(s);
+    return st ? { rank: 0, item: { kind: 'get', g: st, slot: i + 1, rotating: !!s.rotating } } : null;
+  }).filter(Boolean);
+  const tier = (r) => feats.filter(f => f.rank === r).forEach(f => add(f.item));
+  tier(0); tier(1);
+  pool.filter(g => never(g.id)).forEach(g => add({ kind: 'game', g, filler: true }));
+  tier(3);
+  pool.filter(g => !never(g.id)).sort((a, b) => (played[a.id] || 0) - (played[b.id] || 0)).forEach(g => add({ kind: 'game', g, filler: true }));
+  const out = [];
+  for (let i = 0; i < count && cands.length; i++){
+    const above = play[i] && play[i].g && play[i].g.id, k = cands.findIndex(c => c.g.id !== above);
+    out.push(cands.splice(k < 0 ? 0 : k, 1)[0]);
   }
   return out;
 }
 
-/* pool: the games on this PC (shown in the order given); featuredItems: the Featured row's games (featuredItems() above; the older `featured`, a list of
-   Discover games to get, is still taken and made into Get tiles); discover: whether Discover has a page to open (the Discover tile); made: the family's
-   own games from Create (each a game object, see create/made-game.js); testing: games a creator is trying on this TV. */
-export function homeRows({ pool = [], featured = [], featuredItems: lead = null, discover = false, made = [], testing = [] } = {}){
+/* The Create row's tiles (0097): the family's made games first (each a game object, see create/made-game.js), then open slots ('slot') up to CREATE_MIN tiles;
+   with that many made games or more, all of them and one open slot after. */
+export function createItems({ made = [], min = CREATE_MIN } = {}){
+  const items = made.map(g => ({ kind: 'game', g, made: true }));
+  const open = Math.max(1, min - items.length);
+  for (let i = 0; i < open; i++) items.push({ kind: 'slot' });
+  return items;
+}
+
+/* The rows: play (playItems()), fresh (newForYou() picks, then the Discover tile when `discover`), create (createItems(), or null for a profile that does not create),
+   testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
+export function homeRows({ play = [], fresh = [], discover = false, create = null, testing = [] } = {}){
   const rows = [];
-  const fresh = lead || featured.slice(0, FEATURED_MAX).map(g => ({ kind: 'get', g }));
-  if (fresh.length || discover) rows.push({ id: 'featured', title: TITLES.featured, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
-  if (pool.length) rows.push({ id: 'games', title: TITLES.games, items: pool.map(g => ({ kind: 'game', g })) });
-  if (made.length) rows.push({ id: 'made', title: TITLES.made, items: made.map(g => ({ kind: 'game', g, made: true })) });
+  if (play.length) rows.push({ id: 'play', title: TITLES.play, items: play });
+  if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
+  if (create && create.length) rows.push({ id: 'create', title: TITLES.create, items: create });
   if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
   return rows;
 }
+
+/* May this profile make games from Home (0097)? A grown-up in the Player app, let in, with Create among the mode's pages. (Children play; 0097 replaces 0057's
+   "kids can create" for Home's Create row.) */
+export const mayCreate = ({ waiting = false, kid = false, creatorApp = false, modeTabs = ['home', 'store', 'create'] } = {}) => !waiting && !kid && !creatorApp && modeTabs.includes('create');
+
 
 /* The Discover page's rows: the owner's games waiting for an OK (to try), then games to update, then a row per category (store.js layout()'s rows: { name, sub, list }). Every tile is a "get". */
 export function discoverRows({ waiting = [], updates = [], rows = [] } = {}){
@@ -73,7 +107,7 @@ export function discoverRows({ waiting = [], updates = [], rows = [] } = {}){
   return out;
 }
 
-/* Which tabs show along the top (decisions 0055, 0057): Play and Create, for everyone in the Player app - children make games too; none for a profile
+/* Which tabs show along the top of the Create page (decisions 0055, 0057; not on Home any more, 0097): Play and Create, for everyone in the Player app - children make games too; none for a profile
    still waiting to be let in, or in the Creator app. modeTabs: appMode.tabs(). (`kid` is still accepted and means nothing.) */
 export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home', 'store', 'create'] } = {}){
   if (waiting || creatorApp || !modeTabs.includes('create') || !modeTabs.includes('home')) return [];
@@ -81,8 +115,8 @@ export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home
 }
 
 /* where focus starts: back on the game picked this session (coming home from a round), else the first tile of the first row, so Home
-   opens on Featured with My library peeking in below it (owner, 2026-11-24; it used to open on the game played last, in "Your games").
-   A game can be in two rows now (Featured and My library): `sessionRow` (the row id it was picked in) says which one to return to, else the first.
+   opens on Play, on Play again (0097; it used to open on the game played last, in "Your games").
+   A game can be in two rows now (Play and New for you): `sessionRow` (the row id it was picked in) says which one to return to, else the first.
    `last` is still accepted and no longer used. */
 export function startFocus(rows, { session = null, sessionRow = null, last = null } = {}){
   const find = (id, only) => { for (let r = 0; r < rows.length; r++){ if (only && rows[r].id !== only) continue; const c = rows[r].items.findIndex(it => it.kind === 'game' && it.g && it.g.id === id); if (c >= 0) return { row: r, col: c }; } return null; };
@@ -114,6 +148,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
     const players = g.passive ? null : { lo, hi };
     return { name: g.name, line: blurb || (g.passive ? "A story" : ""), players, cta: item.kind === 'get' ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
   }
+  if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'test') return { name: item.d.name, line: item.d.asking ? 'On this TV, asking to publish' : 'On this TV to try', players: null, cta: { label: 'Try it', icon: 'play' } };
   return none;

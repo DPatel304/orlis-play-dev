@@ -1,13 +1,14 @@
-/* Home (Play) and Discover, one page builder (decisions 0045 to 0049, 0055; the approved mockup is docs/screens-mockup.html).
+/* Home and Discover, one page builder (decisions 0045 to 0049, 0055; the approved mockup is docs/screens-mockup.html).
 
    The top half is never empty (owner, 2026-12-02, the approved mock-up docs/home/mock/): the focused game's big painted art (its cover art without the painted title)
    drifts slowly (a pan and zoom) and cross-fades as the highlight moves, with the game's big name, its balanced two-line blurb and how many play. The art is baked
-   once per game (worldOf), and the slow drift is a CSS animation of an already drawn picture, in steps no finer than the 30 frames a second Home draws at. Under it,
-   Play's two rows, both whole on screen: "Featured" (0058: the game last played, tagged Play again, the owner's three slots, then the Discover tile) and "My library" (under it, whole). The Play and Create tabs
-   sit beside the logo (for everyone, children too: 0057); up from the first row reaches them, left and right move between them, OK picks, down goes back.
+   once per game (worldOf), and the slow drift is a CSS animation of an already drawn picture, in steps no finer than the 30 frames a second Home draws at.
+   Home (0097, the calmer Home): no logo, no tabs and no accent bar; the top is the hero and, top right, the challenge pill and Cubo's face (the profile button).
+   Under the hero, rows of full-size tiles, two whole at a time; the page scrolls (the rows slide up, smoothly) to bring the focused row into view while the hero stays
+   big: "Play" (Play again first, then the family's games, the latest played first), "New for you" (two picks, then the Discover tile) and, for a grown-up who may
+   create, "Create" (the family's made games first, then open "Make a game" slots; an open slot opens the Create page). Up from the first row reaches Cubo's face.
    The Discover page is the same page with a row per category (rows, tiles and hero are the very same) and a Home button instead of the
-   tabs. Moving to a row below the big ones (down) shrinks the hero to a banner. The profile face, top right, opens Profile, Settings and
-   Sign out.
+   face; there moving to a row below the first shrinks the hero to a banner. The profile face opens Profile, Settings and Sign out.
 
    Home is driven by the remote, keyboard and mouse only (arrows move, OK picks, a click plays). No hand mode: no pointing, no waving
    and no camera here (decision 0049); the cursor is off on this page.
@@ -36,9 +37,9 @@ import { iconEl } from './icons.js';
 import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { reduced } from './chkit.js';
-import { homeRows, discoverRows, featuredItems, tabsFor, startFocus, step, heroOf, bigHero, howYouPlay, needsTablet, PLAY_BIG } from './home-model.js';
+import { calmerMotion } from './motion.js';
+import { homeRows, discoverRows, playItems, newForYou, createItems, mayCreate, startFocus, step, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, PLAY_BIG } from './home-model.js';
 import { layout as storeLayout, newer } from './store.js';
-import { brandBar } from './tabs.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
@@ -53,7 +54,12 @@ let sessionPick = null;
 /* The game last played on this PC (the "Play again" tile in Featured, 0058): set when a round is started from Home. */
 const LAST = 'orlis.lastGame';
 const remembered = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
-const remember = (id) => { try { localStorage.setItem(LAST, id); } catch {} };
+/* When each game was last played here ({ id: ms }), for the Play row's order (0097) and for what is new to the family; the game last played is kept apart too (LAST). */
+const PLAYED = 'orlis.played';
+const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
+const remember = (id, made = false) => {
+  try { if (!made) localStorage.setItem(LAST, id); const m = playedMap(); m[id] = Date.now(); localStorage.setItem(PLAYED, JSON.stringify(m)); } catch {}
+};
 
 /* ---------- the worlds: each game's wide painted picture, made once ---------- */
 const worlds = new Map();
@@ -82,7 +88,7 @@ export const discoverPage = (opts) => build(opts, 'discover');
 function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh = null }, kind){
   const discovering = kind === 'discover';
   clearUI();
-  const s = screen('home rest' + (discovering ? ' discover' : '') + (arrive ? ' arrive' : ''));
+  const s = screen('home rest' + (discovering ? ' discover' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
 
   /* ---------- what's here ---------- */
   const waiting = account.waiting;
@@ -93,36 +99,34 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const standIn = (e) => ({ id: e.id, name: e.name, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'), store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '' }, discover: e });
   const games = waiting ? [] : ((week.store && week.store.games) || []);
   const notHere = (e) => !library.installed.has(e.id);
-  /* Featured (0058): the game last played here ("Play again"), the owner's three slots (a game on this PC plays, one not here is a Get), then Discover */
-  const lead = waiting ? [] : featuredItems({
-    last: remembered(),
+  /* Play's rows (0097): Play (the game last played first, then the family's games, the latest played first), New for you (two picks, then Discover), and Create (a grown-up's made
+     games, then open slots). The family's own made games are in Create for a grown-up who may create; a child, who has no Create row, finds them at the end of Play. */
+  const lastId = remembered(), played = playedMap();
+  const makers = !discovering && !waiting && !appMode.creator();
+  const madeGames = makers ? creations.items.map(madeGame) : [];
+  const canMake = makers && !!nav.create && mayCreate({ waiting, kid: account.isKid, creatorApp: appMode.creator(), modeTabs: appMode.tabs() });
+  const playPool = canMake ? pool : pool.concat(madeGames);
+  const play = playItems({ pool: playPool, played, last: lastId });
+  const fresh = waiting || discovering ? [] : newForYou({
     slots: week.featuredSlots(),
     have: (id) => pool.find(g => g.id === id) || null,
     stand: (s) => s.builtIn || !s.version ? null : standIn(s),
-    fill: pool.filter(g => !g.made)        /* (Featured is never thin: slots left empty are filled with the family's own games) */
+    pool, played, last: lastId, play
   });
-  /* the tabs (Play, Create): grown-ups in the Player app only */
-  const tabIds = discovering ? [] : tabsFor({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs() });
   let rows, nothing = '';
   if (discovering){
     const have = library.installed;
     const upd = games.filter(e => have.has(e.id) && library.updateFailed.has(e.id) && newer(e.version, have.get(e.id))).map(e => ({ ...standIn(e), update: true }));
-    const fresh = games.filter(notHere);
-    const cats = storeLayout(fresh).rows;
+    const unseen = games.filter(notHere);
+    const cats = storeLayout(unseen).rows;
     /* (a game that fits no category still shows: the last row) */
     const placed = new Set(cats.flatMap(r => r.list.map(e => e.id)));
-    const rest = fresh.filter(e => !placed.has(e.id));
+    const rest = unseen.filter(e => !placed.has(e.id));
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else rows = homeRows({ pool, featuredItems: lead, discover: !!nav.store && !waiting && !appMode.creator(), testing: waiting ? [] : (week.drafts || []) });
+  } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), create: canMake ? createItems({ made: madeGames }) : null, testing: waiting ? [] : (week.drafts || []) });
   const bigRows = discovering ? 1 : PLAY_BIG;
-  /* the family's own games from Create (0057): the third row, "Made by us" */
-  if (!discovering && !waiting && !appMode.creator()){
-    const madeRow = homeRows({ made: creations.items.map(madeGame) }).find(r => r.id === 'made');
-    const at = rows.findIndex(r => r.id === 'testing');
-    if (madeRow) rows.splice(at < 0 ? rows.length : at, 0, madeRow);
-  }
 
   /* ---------- the page ---------- */
   const bgwrap = h('div', 'hbgwrap');
@@ -131,9 +135,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
-  const tabEls = [];
-  if (discovering) top.appendChild(homeButton(() => nav.home && nav.home()));
-  else { const bar = brandBar({ tabs: tabIds, current: 'play', nav: { play: nav.home, create: nav.create }, light: true }); top.appendChild(bar.el); tabEls.push(...bar.tabs); }
+  if (discovering) top.appendChild(homeButton(() => nav.home && nav.home()));      /* (Home has no logo and no tabs, 0097: its top is the hero, and Cubo's face on the right) */
   const sys = h('div', 'hsys');
   /* this week's challenges, as a small pill beside the profile face */
   const ch = week.challenges;
@@ -159,8 +161,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (!discovering) top.appendChild(sys);
 
   const info = h('div', 'hinfo');
-  const acc = h('div', 'hacc'), head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
-  info.append(acc, head, blurb, how, meta);
+  const head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
+  info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
@@ -189,7 +191,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const makeTile = (item) => {
     const el = button('', 'htile ' + item.kind);
     const hero = heroOf(item);
-    if (hero.cta) el.setAttribute('aria-label', `${item.again ? 'Play again' : hero.cta.label} ${hero.name}`);
+    if (hero.cta) el.setAttribute('aria-label', item.kind === 'slot' ? hero.name : `${item.again ? 'Play again' : hero.cta.label} ${hero.name}`);
     if (item.again) el.classList.add('again');
     el.querySelector('.lbl').replaceWith(h('span', 'hname'));
     const t = { el, item };
@@ -206,6 +208,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (item.kind === 'get') el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('get')}${item.update ? 'Update' : 'Get'}</span><span class="gotbar"><i></i></span>`);
     } else if (item.kind === 'discover'){
       el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = 'Discover';
+    } else if (item.kind === 'slot'){
+      /* an open slot in Create: a frosted tile, a dashed outline, a plus in a soft disc, "Make a game" (0097) */
+      el.classList.add('slot'); el.querySelector('.hname').textContent = 'Make a game';
+      el.insertAdjacentHTML('beforeend', '<span class="plus" aria-hidden="true"></span>');
     } else if (item.kind === 'test'){
       el.classList.add('mk', 'm3'); el.querySelector('.hname').textContent = item.d.name;
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');
@@ -289,12 +295,16 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
-    /* the rows: at rest the first two rows both show, whole; scrolled, the lit row and the one after fill the page below the banner) */
-    const first = big ? 0 : Math.max(1, r - 1);
+    /* the rows (0097): Home keeps its big hero and the focused row at full size, the other rows smaller (.cur is the big one); the rows above scroll up off screen, the one below only
+       peeks at the bottom edge, any more are below the screen (rowY: any number of rows). Each row's place is its --y, and moves with a smooth slide. Discover is as it was:
+       the first two rows at rest; scrolled, the lit row and the one after fill the page below the banner. */
+    const first = discovering ? (big ? 0 : Math.max(1, r - 1)) : Math.max(0, r - 1);
     rowsEl.style.setProperty('--first', first);
     tiles.forEach((rowTiles, k) => {
-      rowTiles[0].sec.classList.toggle('away', big ? k > 1 : k < first);
-      rowTiles[0].sec.classList.remove('peek');
+      const sec = rowTiles[0].sec;
+      if (!discovering){ sec.style.setProperty('--y', rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1); }
+      else sec.classList.toggle('away', big ? k > 1 : k < first);
+      sec.classList.remove('peek');
     });
   }
   function slide(t){
@@ -323,6 +333,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     focusAt({ row: t.row, col: t.col }, { quiet: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
+    if (it.kind === 'slot') return nav.create && nav.create();
     if (it.kind === 'test') return tryDraft(it.d);
     if (it.kind === 'try') return trySent(it.g.discover);
     let g = it.g;
@@ -334,9 +345,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       getting = false; t.el.classList.remove('getting');
     }
     going = { t: 0, g };
-    if (!g.made) remember(g.id);
+    remember(g.id, !!g.made);
     /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
+    /* the zoom measures the tile at its final, full size and place: a row still growing or sliding is put there at once for the measuring (no transitions for that moment) */
+    rowsEl.classList.add('snap'); try { void rowsEl.offsetWidth; } catch {}
     launch.begin({ g, from: t.el, url: g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : coverOf(g), name: g.name });
+    rowsEl.classList.remove('snap');
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {
@@ -359,29 +373,26 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* ---------- the remote's up and down (left and right are remote.js's: the nearest tile that way) ---------- */
   const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const inTop = () => !!remote.cur && !!remote.cur.closest && remote.cur.closest('.htop') === top;
-  const toTabs = () => {
-    const t = tabEls.find(b => b.classList.contains('cur')) || tabEls[0];
+  /* up from the first row reaches Cubo's face (the profile button); down from there goes back */
+  const toFace = () => {
     items.forEach(x => x.el.classList.remove('on'));
-    remote.mark(t); sfx.nav();
+    remote.mark(me); sfx.nav();
   };
   const keys = (e) => {
     const dir = ARROWS[e.key];
     if (!dir || !s.isConnected || sheet || going || document.querySelector('.dim:not(.lost)')) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; };
-    /* on the top bar: Left and Right go from tab to tab (past the last, the remote's own nearest-button takes over: the profile face),
-       Down goes back into the page, Up stays */
+    /* on the top (the challenge pill and Cubo's face): Left and Right are the remote's own nearest-button, Down goes back into the page, Up stays */
     if (inTop()){
-      const i = tabEls.indexOf(remote.cur);
       if (dir === 'down'){ stop(); focusAt(pos, { remote: true, quiet: true }); }
       else if (dir === 'up') stop();
-      else if (i >= 0 && (dir === 'left' || i < tabEls.length - 1)){ stop(); const to = tabEls[i + (dir === 'left' ? -1 : 1)]; if (to){ remote.mark(to); sfx.nav(); } }
       return;
     }
     if (dir === 'left' || dir === 'right') return;   /* (remote.js: the nearest tile that way) */
     const to = step(rows, pos, dir, mem);
     stop();
     if (to) focusAt(to, { remote: true });
-    else if (dir === 'up' && tabEls.length) toTabs();
+    else if (dir === 'up' && !discovering) toFace();
   };
   addEventListener('keydown', keys, true);
 
@@ -420,7 +431,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       return (all.find(t => t.row === pos.row && t.col === pos.col) || all[0] || { el: null }).el;
     },
     /* (for the tests and the pictures) */
-    focusAt, rows, items, tabs: tabEls, toTabs,
+    focusAt, rows, items, toFace,
     tick(dt){
       clock += dt;
       if (!still && clock - lastMove >= 0.19){ lastMove = clock; drift(); }

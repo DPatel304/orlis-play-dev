@@ -35,7 +35,7 @@
 .home .htop{ position:absolute; left:0; right:0; top:0; height:calc(var(--u)*15); z-index:5; }
 .hbrand{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*2.6); display:flex; align-items:center; gap:calc(var(--u)*4.2); z-index:6; }
 .hsys{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.6); display:flex; align-items:center; gap:calc(var(--u)*2); }
-.btn.hme{ width:calc(var(--u)*10.4); height:calc(var(--u)*10.4); padding:0; border:0; border-radius:28%; background:transparent; box-shadow:none; overflow:visible; filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(20,18,40,.35)); transition:transform var(--t-fast) var(--ease-pop), width var(--t-base) var(--ease), height var(--t-base) var(--ease); }
+.btn.hme{ width:calc(var(--u)*8.84); height:calc(var(--u)*8.84); padding:0; border:0; border-radius:28%; background:transparent; box-shadow:none; overflow:visible; filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(20,18,40,.35)); transition:transform var(--t-fast) var(--ease-pop), width var(--t-base) var(--ease), height var(--t-base) var(--ease); }
 .btn.hme .lbl,.hface{ display:block; width:100%; height:100%; } .hface canvas,.hface .avface{ width:100%; height:100%; display:block; }
 .btn.hme:hover,.btn.hme.hot,body.remote .btn.hme.kfocus{ transform:scale(1.1); }
 .btn.hme .fill{ display:none; }
@@ -46,9 +46,8 @@
 .home.scrolled .hinfo{ bottom:calc(var(--u)*58); }
 .hinfo.in{ animation:hrisein .42s var(--ease) both; } @keyframes hrisein{ from{ opacity:0; transform:translateY(calc(var(--u)*1.4)); } }
 @media (prefers-reduced-motion: reduce){ .hinfo.in{ animation:none; } }
-.hacc{ width:calc(var(--u)*9); height:calc(var(--u)*1); border-radius:var(--pill); margin-bottom:calc(var(--u)*2.4); background:var(--accent,var(--blue)); }
 .hhead{ font:700 calc(var(--u)*11.5)/1 var(--ui); color:#fff; letter-spacing:-.015em; white-space:nowrap; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.45); }
-.home.scrolled .hacc,.home.scrolled .hhead{ display:none; }
+.home.scrolled .hhead{ display:none; }
 .hblurb{ margin:calc(var(--u)*2.2) 0 0; font:500 calc(var(--u)*4.4)/1.28 var(--ui); color:#fff; opacity:.94; text-wrap:balance; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); transition:font-size var(--t-base) var(--ease); }
 .hblurb:empty{ display:none; }
 .home.scrolled .hblurb{ margin-top:0; }
@@ -75,8 +74,9 @@
 /* the rows */
 .hrows{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*(58.6 - 25.2 * var(--first,0))); width:calc(var(--u)*172); transition:top var(--t-slow) var(--ease); z-index:3; }
 .home.scrolled .hrows{ top:calc(var(--u)*(46.8 - 25.2 * var(--first,1))); }
-/* at rest (the mock-up): Featured and My library both whole on screen, 24.8 units apart, the first label at 52.4 */
-.home.rest .hrows{ top:calc(var(--u)*52.4); }
+/* at rest: two rows whole on screen, 24.8 units apart, the first shown label at 52.4. Home scrolls (0097): --first is the row at the top of the two, and the rows slide up by a row each time
+   the focus moves down past the pair (smoothly, the .hrows transition), so the lit row is always whole, never clipped */
+.home.rest .hrows{ top:calc(var(--u)*(52.4 - 24.8 * var(--first,0))); }
 .home.arrive .hrows{ animation:hrise .7s var(--ease) both; } @keyframes hrise{ from{ opacity:0; transform:translateY(calc(var(--u)*4)); } }
 .hsec{ height:calc(var(--u)*25.2); transition:opacity var(--t-base) var(--ease); } .hsec.away{ opacity:0; pointer-events:none; }
 .home.rest .hsec{ height:calc(var(--u)*24.8); }
@@ -156,3 +156,32 @@ body.remote .htile.kfocus{ outline:none; }
 .gamessheet .gameslist{ display:block; }
 .gamessheet .gamesnone{ margin:calc(var(--u)*3) calc(var(--u)*1); font:500 calc(var(--u)*3.6)/1.3 var(--ui); color:var(--ink-soft); }
 .gamessheet .btn.gamerm.sure{ background:var(--ink); color:#fff; }
+
+/* an open slot in the Create row (0097): the size of a game tile, frosted, a dashed outline, a plus in a soft disc, "Make a game" under it */
+.btn.htile.slot{ background:rgba(255,255,255,.10); -webkit-backdrop-filter:blur(calc(var(--u)*1.2)); backdrop-filter:blur(calc(var(--u)*1.2)); box-shadow:none; overflow:visible; }
+.btn.htile.slot::before{ content:''; position:absolute; inset:0; border-radius:inherit; border:calc(var(--u)*.35) dashed rgba(255,255,255,.55); pointer-events:none; }
+.htile.slot .plus{ position:absolute; left:50%; top:41%; width:calc(var(--u)*7.6); height:calc(var(--u)*7.6); transform:translate(-50%,-50%); border-radius:50%; background:rgba(255,255,255,.2); }
+.htile.slot .plus::before,.htile.slot .plus::after{ content:''; position:absolute; left:50%; top:50%; background:#fff; border-radius:calc(var(--u)*.3); transform:translate(-50%,-50%); }
+.htile.slot .plus::before{ width:calc(var(--u)*3.6); height:calc(var(--u)*.7); } .htile.slot .plus::after{ width:calc(var(--u)*.7); height:calc(var(--u)*3.6); }
+.htile.slot .hname{ left:0; right:0; bottom:calc(var(--u)*1.7); text-align:center; font-size:calc(var(--u)*2.9); font-weight:600; color:rgba(255,255,255,.9); }
+.btn.htile.slot.on{ background:rgba(255,255,255,.2); }
+.htile.slot.on .plus{ background:#fff; } .htile.slot.on .plus::before,.htile.slot.on .plus::after{ background:var(--violet); }
+
+/* Home's rows (0097, "the active row bigger"): every row is placed by its --y (units of the screen height; home.js rowY): the focused row (.cur) at full size at 52.4, the rows above it
+   scrolled up off screen, the one below (.peeking) only peeking at the bottom edge, small and a little dimmed, any more below the screen. Moving the focus grows one row and shrinks the other
+   in 0.3 s (the individual `scale` property, so the row's own sideways slide, a transform, is left alone; and opacity). Discover keeps its older stacking. */
+.home:not(.discover) .hrows{ top:0 !important; height:0; }
+.home:not(.discover) .hsec{ position:absolute; left:0; top:calc(var(--u)*var(--y,100)); height:calc(var(--u)*24.8); width:calc(var(--u)*172); transition:top .3s var(--ease), opacity .3s var(--ease); }
+.home:not(.discover) .hrow{ transform-origin:0 0; scale:.7; opacity:.72; transition:transform var(--t-base) var(--ease), scale .3s var(--ease), opacity .3s var(--ease); }
+.home:not(.discover) .hsec.cur .hrow{ scale:1; opacity:1; }
+.home:not(.discover) .hsec:not(.cur) .hlab{ opacity:.72; transition:opacity .3s var(--ease); }
+.home:not(.discover) .hsec.cur .hlab{ opacity:1; transition:opacity .3s var(--ease); }
+/* the zoom into a game measures the tile at its final size: for that moment nothing is in transition */
+.hrows.snap, .hrows.snap *{ transition:none !important; }
+/* Calmer motion (0095, Settings > Screen): the rows do not travel or grow; a quick crossfade of their light instead */
+.home.calm .hsec{ transition:opacity var(--t-fast) var(--ease) !important; }
+.home.calm .hrow{ transition:opacity var(--t-fast) var(--ease) !important; }
+@media (prefers-reduced-motion: reduce){ .home:not(.discover) .hsec, .home:not(.discover) .hrow{ transition:opacity var(--t-fast) var(--ease); } }
+/* (the first tile of a row lifts over its label: the label gets its own band above the tiles) */
+.home:not(.discover) .hlab{ height:calc(var(--u)*9); }
+.btn.htile.slot.on{ box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.25) var(--accent,var(--violet)), 0 0 calc(var(--u)*6) calc(var(--u)*1.4) color-mix(in srgb, var(--accent,var(--violet)) 58%, transparent), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(0,0,0,.45); }
