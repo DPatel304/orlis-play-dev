@@ -40,7 +40,7 @@ A game may give an anchor back (no clock) but never move it. Anchors never dim.
 
 | Anchor | Cells (col, row, wide, tall) | What a game does |
 |---|---|---|
-| Clock | 16, 0, 4, 1 (top right, 0046) | nothing: set the round length (`secs`); `hideClock: true` to give it back. No pill: a thin sun-coloured ring that empties and the numbers right-aligned to the margin, with a soft white glow. In the last ten seconds it grows (1.4 x), turns cherry red and pops each second, with a tick sound, and "Finished!" follows at 0 (0087; the hooks are in `docs/game-recipe.md`). |
+| Clock | 16, 0, 4, 1 (top right, 0046) | nothing: set the round length (`secs`); `hideClock: true` to give it back. No pill: a thin sun-coloured ring that empties and the numbers right-aligned to the margin, with a soft white glow. In the last ten seconds it grows (2.8 x), turns cherry red and pops each second, with a tick sound, and "Finished!" follows at 0 (0087; the hooks are in `docs/game-recipe.md`). |
 | Hint words | 6, 1, 8, 1 (row 0 when there is no goal); drawn at most 6 cells wide, centred | `words: { icon, text, t, until }`: a painted icon and at most four words, e.g. `{ icon: 'balloon', text: 'Pop the balloons!' }`. The first words of a round arrive big, dock, and are said aloud once; with no `until` of their own they ease away about 4 s after they dock (`HINT_SECS`) and come back (small) only when the text changes. |
 | Move card | 1, 7, 3, 3 | answer `card()` with a move name, or `null`. A paper card with the strongest ink border and the block-limb Cubo. It tucks away by itself: the first time a move is asked it stays 6 s, the same move asked again 3 s, and it comes back only for a different move. |
 
@@ -112,9 +112,11 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
    - A player's colour is always theirs: blue, orange, green, purple (`PLAYER_COLORS`), as the ring round their face, their hand marker and
      results row, in every game.
    - Orange arrows mean "move this way", and nothing else is that orange. Bar colours are never a player's colour.
-5. **A score is a number.** A whole number a child can follow, in the player's pill. A game whose count would climb into the hundreds
-   (paint, distance) hides the score or shows progress instead (`goal`). A game with no winner shows the **faces-only row**
-   (`scoreStyle: 'faces'`, `hideScore: true`): who is playing and whether the camera sees them, no numbers.
+5. **No score numbers while two or more children play (0088).** The pills in the corner are faces only: who is playing and whether the camera sees
+   them (the shell does this whatever `scoreStyle` a game asks for); nobody finds out who is winning until the results stage counts the numbers up.
+   A child playing alone keeps their number in the pill. A game whose count would climb into the hundreds (paint, distance) hides the score or shows
+   progress instead (`goal`). A count that is the game itself (Keep It Up's, Sky Painter's pictures), the rockets' places in Rocket Race and in-world
+   pop-ups ("+3 x3") stay.
 6. **The move card** shows the move being asked for (see above). It stays big enough to read from the sofa (3 cells, about 26% of the
    screen's height; not under 20%).
 7. **Dock caps are the guard against clutter.** The busiest allowed screen is in `docs/hud-grid.html`; do not ask for more than a dock holds.
@@ -123,8 +125,9 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
 9. **Same sounds.** The same cheer, tick and whoosh for the same events everywhere.
 10. **The cover, pause and results show Cubo.** The cover that opens from the tile carries the how-to card and counts 3, 2, 1
     once the camera is ready (Cubo marches while it starts); pause shows him frozen; results show him cheering (`ui/cubo.js`).
-11. **Results are the shell's.** A game gives `tally()`, `winner()` and optionally `summary()`; the HUD goes away on the results screen,
-    so nothing from the game sits behind "Well played!".
+11. **Results are the shell's (0088).** A game gives `tally()`, `winner()` and optionally `summary()` or `teamTotal()`; the HUD goes away, the live game
+    is only a blurred backdrop, and the shell draws the results stage (stands, count-up, crown, "Winner!", Play again and Home). Nothing of the game's own
+    players is drawn behind it: the shell's flag hides the hand orbs and bodies, and a game that draws figures itself honours `resultsView(on)`. Stories keep the plain card.
 12. **Player pills stay in a fixed order** (player 1 first); they are not re-ordered by where children stand.
 
 ## Games made in Create
@@ -141,7 +144,7 @@ a test checks the skill still lists every move card.
 - Last Known Position (a story game) uses the corner for the team's level and XP (`hud().panel`, with old emoji icons the shell turns into
   library icons), but has its own boss health, floor pips, Nova and a lesson card, which count as its own world; it is not moved onto the docks
   yet (the owner may delete it). Castle Defense shows how it is doing in the world (hearts, pennants) and has no HUD to move.
-- Pop Party shows the faces-only row on purpose (nobody wins). Sky Painter hides its score (it counts painted cells) and shows the sky painted as its goal.
+- Sky Painter hides its score (it counts painted cells) and shows the sky painted as its goal.
 - The Cubion story (`story-player.js`) shows no score and no clock; its captions are its own world.
 - The pad lab (`labs/pad-lab.js`) is an experiment: it asks for hint words only.
 

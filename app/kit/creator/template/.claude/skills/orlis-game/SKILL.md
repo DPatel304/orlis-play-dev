@@ -139,7 +139,7 @@ hint words     under the clock      "hint": "Pop the balloons!", "hintIcon": "ba
 move card      bottom left          "card": "reach", "cardFor": 8           which move Cubo shows (reach, jump, squat, flap...); it tucks away by itself
 DOCKS (a game may use or leave empty)
 goal           under the clock      "goal": { "score": 40 }                 fills as points come in; three stars light up
-scores         top left (corner)    (automatic)                             a paper pill with each child's face, their colour as a ring
+scores         top left (corner)    (automatic)                             a paper pill with each child's face, their colour as a ring; with two or more players no numbers show (they are for the end)
 ```
 
 A hand-written game (`Orlis.run`) can ask for more docks from `hud()`; the pieces are always one of six kinds (score pill, chip,
@@ -156,6 +156,8 @@ hud(){ return { score: this.score,                          // the corner's firs
   badge: { icon: 'firework', value: 3 } }; }                    // one badge, bottom right
 ```
 
+With two or more players the pills are faces only, whatever you ask for: nobody finds out who is winning until the end, when Orlis Play shows the results stage
+(a stand for each child that grows with their count, the crown and "Winner!", or "We did it!" for a team). A game gives `tally()` and `winner()` (or `teamTotal()` for one team number); it draws nothing of its own for the end.
 Bar colours are `gold`, `rose` or `indigo` (never a player's colour). Pieces that sit still for 3 seconds fade a little and come back when
 they change. Nothing a player has to touch goes under a dock that is in use (`Orlis.ui.zones(W, H, hud)` and `Orlis.ui.under(W, H, x, y, hud)`).
 

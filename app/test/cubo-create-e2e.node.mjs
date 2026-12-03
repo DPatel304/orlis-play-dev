@@ -125,7 +125,18 @@ async function playThenChange(s, how, saved){
   await until(() => s.page.evaluate(() => !!window.__round() && window.__round().t > 0.5), 15000, 'the round to run');
   await s.page.evaluate(() => window.__finish());
   await s.modeIs('results', 20000);
+  await skipStage(s);
   await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].map(b => b.textContent.trim()).join('|') === 'Play again|Change it|Home'), 8000, 'the scores card');
+}
+/* The results are the results stage now (0088): Play again, Change it and Home come about 10 s after the clock and cannot be chosen before. A grown-up skips
+   with the remote's OK (what these runs do, so they need not wait for the count-up); the buttons are then enabled at once. */
+async function skipStage(s){
+  await until(() => s.page.evaluate(() => !!document.querySelector('.screen.rstage')), 8000, 'the results stage');
+  assert.equal(await s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].every(b => b.disabled)), true, 'the buttons are not there to choose before the reveal');
+  await s.keys('Enter');
+  await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].every(b => !b.disabled)), 8000, 'the buttons after the skip');
+  /* (a remote in use highlights the first button a frame or two later: wait for that, as it did when the card simply appeared) */
+  for (let i = 0; i < 20 && await s.page.evaluate(() => document.body.classList.contains('remote') && !document.querySelector('.screen .btn.kfocus')); i++) await new Promise(r => setTimeout(r, 50));
 }
 
 /* ======================================================================================================================================== */
@@ -227,7 +238,7 @@ for (const [w, h] of SIZES){
     assert.ok(count(await said(s), DEMO.hold) <= 1 && count(await said(s), DEMO.arms) <= 1, 'each gesture shown at most once');
     await playThenChange(s, 'remote', saved);
     const mk = await mark(s);
-    await s.keys('ArrowDown', 'Enter');                              /* Change it */
+    await s.keys('ArrowRight', 'Enter');                             /* Change it (the results stage's buttons are in one row on a bar, 0088: they were a column on the old card, where it was ArrowDown) */
     await s.modeIs('create'); await s.stepIs('where');
     assert.equal(await s.bubble(), LINES.where);
     assert.ok(!(await saidSince(s, mk)).includes(DEMO.arms) || count(await said(s), DEMO.arms) <= 1, 'Cubo does not show arms up a second time');
@@ -242,7 +253,8 @@ for (const [w, h] of SIZES){
     assert.equal(posts(s), 2); assert.equal(s.fake.store.creations.length, 1, 'saved back into the same slot, not a second one');
     assert.equal(s.fake.store.creations[0].id, saved.id);
     await s.page.evaluate(() => window.__finish()); await s.modeIs('results', 20000);
-    await s.keys('ArrowDown', 'ArrowRight', 'Enter');                /* Home */
+    await skipStage(s);
+    await s.keys('ArrowRight', 'ArrowRight', 'Enter');               /* Home (one row now: Play again, Change it, Home; 0088) */
     await s.modeIs('menu', 15000);
     noErrors(s);
     await s.ctx.close();

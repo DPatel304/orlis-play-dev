@@ -64,3 +64,17 @@
 .gkids[data-n="3"] .gkid b,.gkids[data-n="4"] .gkid b{ font-size:calc(var(--u)*4.6); }
 /* the results card sits high enough that the figures standing in the row below it are never behind it */
 .screen.end.gamecard .gcard{ top:33%; }
+
+/* ---------- the results stage (decision 0088): only the way on lives in the page; the stands, the numbers and the lettering are drawn on the canvas ----------
+   The buttons sit on a cream bar along the bottom (so Play again, the dark one, reads over the dimmed world), a little smaller than on the cards; the round's own
+   line and the owner's smoothness line are on its left, a challenge this round moved is on its right. All of it fades in after the reveal (results-stage.js). */
+.screen.rstage{ display:block; padding:0; background:none; text-align:left; font-family:var(--ui); color:#fff; }
+.rstage .rfoot{ position:absolute; left:2vw; right:2vw; bottom:1.2vh; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:2vw; }
+.rstage .rinfo{ justify-self:start; display:flex; flex-direction:column; align-items:flex-start; gap:.8vh; min-width:0; }
+.rstage .rbar{ --u:calc(min(1vh,.5625vw)*.72); padding:calc(var(--u)*2) calc(var(--u)*3.6); border-radius:calc(var(--u)*8); background:rgba(250,246,236,.92); box-shadow:0 1vh 4vh rgba(20,14,50,.35); }
+.rstage .rbar .btnrow{ flex-wrap:nowrap; margin:0; position:static; }
+.rstage .rline{ margin:0; font:700 2.4vh/1.15 var(--ui); color:#fff; text-shadow:0 .2vh .9vh rgba(20,14,50,.75); }
+.rstage .rowner{ margin:0; font:600 1.5vh/1.2 var(--ui); color:rgba(255,255,255,.72); text-shadow:0 .2vh .6vh rgba(20,14,50,.7); }
+.rstage .rbest{ margin-left:0; }
+.rstage .chnews{ justify-self:end; max-width:100%; }
+.rstage .chnews.has{ margin-top:0; }

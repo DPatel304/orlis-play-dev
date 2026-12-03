@@ -129,5 +129,15 @@ export function bodies({ lineup = '1c', seed = 1 } = {}){
   for (let i = 0; i < 40; i++){ world.step(1 / 30, null, null); feeder.step(world, 1 / 30); }
   return pose.players.map(p => p.present);
 }
+/* The bodies keep moving after the round (the results stage's avatars copy them, 0088; tools/results-stage-shots.mjs): the same people, each waving both arms up in turn
+   (cheer: true) or standing as the idle stance has them. Call it once a picture, with the seconds that went by. */
+const CHEER = { act(ctx, p, now){
+  const up = Math.sin(now * 4.5 + p.idx * 1.7) > 0, headTop = p.J.topY ?? p.J.shY - 0.1, sh = p.J.shY, R = p.armLen * p.k;
+  p.L.goal(p.J.lSh.x - 0.02, up ? headTop - R * 0.5 : sh + R * 0.55, now); p.R.goal(p.J.rSh.x + 0.02, up ? sh + R * 0.55 : headTop - R * 0.5, now);
+} };
+export function live(dt, cheer = true){
+  if (!world) return;
+  world.step(dt, cheer ? CHEER : null, ctx); feeder.step(world, dt);
+}
 /* everyone walks out of the picture */
 export function nobody(){ clearInterval(timer); resetPose(pose); pose.players.forEach(p => { p.present = false; }); }

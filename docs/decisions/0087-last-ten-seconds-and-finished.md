@@ -1,5 +1,5 @@
 # 0087: The last ten seconds and "Finished!": a shared ending for every timed round
-Status: Accepted (2026-12-03); amends 0046 (the clock)
+Status: Accepted (2026-12-03); amends 0046 (the clock); amended by 0088 (the clock is 2.8 x, the ticks and horn twice as loud, Pop Party's bouquet outro removed, the results are the results stage)
 Date: 2026-12-03
 
 ## Context

@@ -102,6 +102,7 @@ export class Avatars {
      strongly the silhouettes show. looks(i): a player's avatar, to draw them
      as it - posed as they are - instead of a silhouette. */
   drawBodies(c, W, H, players, lift = [], alpha = 0.32, looks = null){
+    if (fxState.hidePlayers) return;           /* (behind the results stage the children are on the stands, 0088) */
     const people = [];
     for (let i = 0; i < players; i++){
       const p = pose.players[i];
@@ -160,6 +161,7 @@ export class Avatars {
   }
 
   drawMitts(c, W, H, players){
+    if (fxState.hidePlayers) return;           /* (behind the results stage the children are on the stands, 0088) */
     /* (Settings > Testing > Hands on screen: only what is drawn changes) */
     const way = handsMode();
     if (way !== 'orb') return this._drawOtherWay(c, W, H, players, way);

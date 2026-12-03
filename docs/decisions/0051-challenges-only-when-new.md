@@ -1,5 +1,5 @@
 # 0051: Weekly challenges show up when there is news; a bolder, livelier challenges screen
-Status: Accepted (2026-11-23)
+Status: Accepted (2026-11-23); its results screen is amended by 0088 (the results stage; the challenge line sits beside the buttons)
 Date: 2026-11-23
 
 ## Context

@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03.
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03 (0088).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -45,7 +45,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 
 ## Music
 - The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak; for now nothing is spoken. ([0082](0082-no-computer-voice.md))
-- Pop Party shows each player's score as a number. Stepping out of the camera's view never stops a game: the round plays on and that player's face goes grey. ([0083](0083-pop-party-score-and-off-camera.md))
+- Stepping out of the camera's view never stops a game: the round plays on and that player's face goes grey. ([0083](0083-pop-party-score-and-off-camera.md))
+- No per-player score numbers in play when two or more children play: the corner pills are faces only (a child alone keeps their number; a game's own count, rockets' places and pop-ups stay). The numbers come at the end. ([0088](0088-the-results-stage.md), supersedes 0083's numbered score)
 - A game may have its own sound; the Orlis sound stays the default. Rocket Race's is a fast arcade breakbeat with a high, cheerful male voice. ([0084](0084-rocket-race-own-sound.md))
 - Cubo may speak short recorded cues where a song can't carry them: Rocket Race's countdown from 10 and FREEZE!. Everything else is sung. ([0085](0085-cubo-recorded-cues.md))
 - Each game has its own song, as long as its round, in one Orlis sound: happy kids' pop-rock, one warm solo female singer, simple repeatable lyrics. Songs and singing only: no spoken cues or cheers over them. The game's stages follow the song. Made with ElevenLabs Music, shipped as files. ([0080](0080-one-song-per-game.md))
@@ -106,8 +107,9 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The intro sound is "soft bloom", with the name coming in at 1.6 s. ([0050](0050-intro-sound-soft-bloom.md))
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
-- The last ten seconds of a timed round: the clock grows (1.4 x), turns red and pops each second, with a soft tick for each second (the last three higher); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md))
-- At 0 the song stops and "Finished!" stamps in with a short fanfare; players can no longer score; the screen holds 2.5 s, then the game's outro (if any), then the results fade in over 0.5 s. A game that hides its clock ends as before. Pop Party pops every balloon left at "Finished!". ([0087](0087-last-ten-seconds-and-finished.md))
+- The last ten seconds of a timed round: the clock grows (2.8 x), turns red and pops each second, with a tick for each second (the last three higher; twice as loud as first built); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
+- At 0 the song stops and "Finished!" stamps in with a short fanfare; players can no longer score; the screen holds 2.5 s. A game that hides its clock ends as before. Pop Party pops every balloon left at "Finished!"; it has no bouquet outro (a game's own outro moment, if any, stays under about 3 s). ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
+- Then the results stage, the same in every game that tallies: the live game blurs behind, a stand rises for each child with their avatar copying them through the camera, the numbers count up over about 4 s as the stands grow (lowest score stops first, ties together), then a spotlight, a crown and "Winner!" ("It's a tie!" with a crown each; "We did it!" on one shared stand for team games; "Great job!" for a child alone), confetti, and Play again and Home about a second later (not selectable before). A grown-up can skip with the remote's Back or OK. Stories keep the plain card. ([0088](0088-the-results-stage.md))
 - Player pills keep a fixed order and show each kid's avatar face with a colour ring. ([0034](0034-hud-anchors-and-docks.md))
 
 ## Accounts, kids' data and safety

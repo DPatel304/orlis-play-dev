@@ -62,13 +62,3 @@ test('Last Known Position: four crew share the corridor, and each can lean round
 });
 
 
-test('Pop Party: a bouquet for each of four, each small enough to fit', () => {
-  row(4);
-  const inst = popParty.create(4);
-  inst.events = [];
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 40; k++){ const b = inst._make(0.5); Object.assign(b, { by: 0.5, rise: 0, r: 0.06, worth: 1, kind: 'normal' }); inst._hit(b, i, W, H); }
-  inst.outro(DT, W, H);
-  assert.equal(inst.out.groups.length, 4);
-  assert.deepEqual(inst.out.groups.map(g => g.who), [0, 1, 2, 3]);
-  assert.ok(inst.out.groups.every(g => g.items.length < 40), 'trimmed to fit four');
-});

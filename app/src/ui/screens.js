@@ -8,6 +8,7 @@ import { looks } from './menu.js';
 import { resultWords } from './units.js';
 import { showNews } from './chnews.js';
 import { color } from '../games/assets/palette.js';
+import { ResultsStage, draw as drawStage, buttonsOpacity } from '../games/results-stage.js';
 
 const ui = () => document.getElementById('ui');
 
@@ -216,6 +217,82 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
   const chNews = h('div', 'chnews'); c.appendChild(chNews);
   let stopNews = () => {};
   return { tick(){}, draw(){}, news(moves){ stopNews(); chNews.textContent = ''; stopNews = showNews(chNews, moves); }, leave(){ stopNews(); } };
+}
+
+/* ---------- the results stage (decision 0088) ----------
+   The shared ending of every game that tallies: the live game as a blurred backdrop, a stand for each player with their avatar on it, the count-up, the
+   spotlight and the crown, and then Play again and Home (games/results-stage.js has the plan, the timings and the drawing; this is the page around it).
+   The canvas is drawn by the scene's draw(); the page itself holds only the bar of buttons along the bottom, which fades in after the reveal and cannot be chosen
+   before then. A grown-up can skip straight to the end (skip(), which main.js gives to the remote's Back and OK, and a click on the picture).
+     plan:   planFrom() (games/results-stage.js)
+     o:      { onAgain, onMenu, back, change, summary: { line, best }, ownerLine, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
+   Returns the scene main.js runs: { stage, tick(dt), draw(c, W, H), skip(), news(moves), leave() }. */
+export function resultsStage(game, plan, o = {}){
+  const s = screen('rstage');
+  s.style.setProperty('--accent', game.accent);
+  const stage = new ResultsStage(plan, { sound: o.sound || sfx });
+  const foot = h('div', 'rfoot');
+  const info = h('div', 'rinfo');
+  const sum = o.summary || {};
+  if (sum.best){ const b = h('span', 'newbest rbest'); b.append(propIcon('star', 96, {}, 'bestico'), 'New best!'); info.appendChild(b); }
+  if (sum.line){ const l = h('p', 'rline'); l.textContent = sum.line; info.appendChild(l); }
+  if (o.ownerLine){ const l = h('p', 'rowner'); l.textContent = o.ownerLine; info.appendChild(l); }
+  /* the buttons, on a cream bar so Play again (dark) reads over the dimmed world; the same big buttons with the hand ring as everywhere */
+  const bar = h('div', 'rbar'), row = h('div', 'btnrow');
+  const again = bigButton('again', 'Play again', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
+  const home = bigButton('house', o.back || 'Home', 'ghost', () => { if (stage.buttonsOn) o.onMenu && o.onMenu(); });
+  row.append(again);
+  const buttons = [again, home];
+  if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); row.appendChild(ch); buttons.push(ch); }
+  row.appendChild(home);
+  bar.appendChild(row);
+  /* (a challenge this round moved, 0051: a compact card by the bar, added when the server has said) */
+  const chNews = h('div', 'chnews');
+  foot.append(info, bar, chNews);
+  s.appendChild(foot);
+  /* nothing can be chosen before the buttons come: disabled buttons are skipped by the hand, the remote and the keyboard alike */
+  let enabled = false;
+  const gate = () => {
+    const on = stage.buttonsOn;
+    if (on === enabled) return;
+    enabled = on; buttons.forEach(b => { b.disabled = !on; });
+    foot.style.pointerEvents = on ? 'auto' : 'none';
+  };
+  buttons.forEach(b => { b.disabled = true; });
+  foot.style.pointerEvents = 'none'; foot.style.opacity = '0';
+  s.addEventListener('pointerdown', (e) => { if (!(e.target && e.target.closest && e.target.closest('.btn'))) scene.skip(); });
+  /* the live game, drawn small into a picture of its own each frame (the blur is soft, so half size costs nothing you can see) */
+  let off = null, offC = null;
+  const backdropOf = (W, H) => {
+    if (!o.backdrop) return null;
+    try {
+      const w = Math.max(2, Math.round(W / 2)), hh = Math.max(2, Math.round(H / 2));
+      if (!off || off.width !== w || off.height !== hh){ off = document.createElement('canvas'); off.width = w; off.height = hh; offC = off.getContext('2d'); }
+      if (!offC) return null;
+      offC.setTransform(w / W, 0, 0, hh / H, 0, 0); offC.clearRect(0, 0, W, H);
+      o.backdrop.draw(offC, W, H);
+      return off;
+    } catch (e){ return null; }
+  };
+  let stopNews = () => {};
+  const scene = {
+    stage: true, plan, run: stage,
+    tick(dt){
+      stage.step(dt);
+      try { o.backdrop && o.backdrop.step && o.backdrop.step(dt); } catch (e){ /* (the backdrop is only a picture) */ }
+      gate(); foot.style.opacity = String(buttonsOpacity(plan, stage.t));
+    },
+    draw(c, W, H){
+      const bg = backdropOf(W, H);
+      if (!bg){ c.fillStyle = color('night.shade'); c.fillRect(0, 0, W, H); }
+      drawStage(c, W, H, stage, { backdrop: bg, poseOf: o.poseOf, sway: o.backdrop && o.backdrop.sway != null ? o.backdrop.sway : 1 });
+    },
+    /* a grown-up skips: straight to the end state (true if there was something to skip) */
+    skip(){ const did = stage.skip(); if (did){ gate(); foot.style.opacity = '1'; } return did; },
+    news(moves){ stopNews(); chNews.textContent = ''; stopNews = showNews(chNews, moves); },
+    leave(){ stopNews(); }
+  };
+  return scene;
 }
 
 /* ---------- pause ---------- */

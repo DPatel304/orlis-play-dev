@@ -1,5 +1,5 @@
 # 0083: Pop Party shows a numbered score; stepping off camera never stops a game
-Status: Accepted (2026-12-01); supersedes 0034's "games without a winner (Pop Party) show a faces-only row"
+Status: Accepted in part (2026-12-01); supersedes 0034's "games without a winner (Pop Party) show a faces-only row"; the numbered score is superseded by 0088 (faces only in play, numbers at the end); stepping off camera never stops a game still stands
 Date: 2026-12-01
 
 ## Context

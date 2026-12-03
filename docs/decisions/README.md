@@ -74,7 +74,7 @@ Date: YYYY-MM-DD
 | 0048 | Home: up to four player figures in a row (front one left, white); no "Your games" label; a smaller logo (replaces 0047's two-figure look) | Accepted |
 | 0049 | Home is remote, keyboard and mouse only; no hand mode, no camera on home (replaces 0045's hand-mode line and the 2026-11-23 hand dot) | Accepted |
 | 0050 | The intro sound is "soft bloom" (a warm chord, a soft landing note, two sparkles for the name); no wink ding; the name comes in at 1.6 s | Accepted |
-| 0051 | Weekly challenges: shown by themselves only once a new week; the star pill glows for news; progress and stars on the results screen; a bolder, animated screen with sounds | Accepted |
+| 0051 | Weekly challenges: shown by themselves only once a new week; the star pill glows for news; progress and stars on the results screen; a bolder, animated screen with sounds | Accepted; the results screen amended by 0088 |
 | 0052 | Home: players as an icon and a number; a "how you play" row (Move, Tablet, Phones, Sit back); the tablet icon is a tablet in a controller grip; a tablet mark on tiles (replaces 0048's figures) | Accepted |
 | 0053 | Two phases: a small PC beta with two families now (today's sign-in, a one-page guide, no new setup flow); Orlis as a box later (setup on the phone, an online service) | Accepted; its "sold as a box" line replaced by 0066 |
 | 0054 | The controller is the "Orlis PlayPad" ("PlayPad" on screen); two-tone icon with a see-through screen; people icon A (replaces 0052's "Tablet" label and icon) | Accepted |
@@ -106,8 +106,9 @@ Date: YYYY-MM-DD
 | 0080 | One song per game in one Orlis sound (kids pop-rock, solo female singer, simple repeatable lyrics); songs and singing only, no spoken cues or cheers; made with ElevenLabs Music | Accepted |
 | 0081 | Downloaded games update themselves in the background when the app starts (old copy kept until the new one is checked; never mid-round; built-ins never replaced) | Accepted |
 | 0082 | The computer's voice (text-to-speech) is never used anywhere in Orlis, store games included; only recorded audio may speak | Accepted |
-| 0083 | Pop Party shows a numbered score (supersedes 0034's faces-only row); stepping off camera never stops a game, the face just goes grey | Accepted |
+| 0083 | Pop Party shows a numbered score (supersedes 0034's faces-only row); stepping off camera never stops a game, the face just goes grey | Accepted in part; the numbered score superseded by 0088 |
 | 0084 | A game may have its own sound (amends 0080); Rocket Race's is an arcade breakbeat at 140 bpm with a high, cheerful male tenor | Accepted |
 | 0085 | Cubo may speak short recorded cues over a song (amends 0080): Rocket Race's countdown from 10 and FREEZE! | Accepted |
 | 0086 | Home with the game's art as the hero (big name, balanced blurb, Featured never thin, whole library, Cubo's idle faces) and the launch sequence (two cubes hop into the logo on the Orlis sting; replaces parts of 0046, 0047 and 0045's loading screen; amends 0058) | Accepted |
-| 0087 | The last ten seconds (the clock grows, turns red, pops, a tick a second) and "Finished!" (song stops, balloons pop, 2.5 s hold, outro, results fade in): one shared ending for every timed game (amends 0046) | Accepted |
+| 0087 | The last ten seconds (the clock grows, turns red, pops, a tick a second) and "Finished!" (song stops, balloons pop, 2.5 s hold, outro, results fade in): one shared ending for every timed game (amends 0046) | Accepted; amended by 0088 (clock 2.8 x, louder ticks and horn, no Pop Party bouquet) |
+| 0088 | The results stage: no per-player numbers in play (faces only); after Finished! the game blurs and stands rise with live avatars, numbers count up as the stands grow, a spotlight and crown with "Winner!" ("It's a tie!", "We did it!", "Great job!"), then Play again and Home; no Pop Party bouquet (supersedes 0083's numbered score; amends 0087 and 0051) | Accepted |

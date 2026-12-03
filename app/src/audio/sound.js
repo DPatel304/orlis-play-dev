@@ -509,6 +509,54 @@ export const sfx = {
     [79, 84, 88].forEach((m, i) => bell(m, t0 + 0.42 + i * 0.07, 0.14, 0.5, master));
     hiss({ dur: 0.35, gain: 0.16, hp: 4000, delay: 0.42 });
   },
+  /* ---- the results stage (0088): the count-up, the reveal and the lettering. The levels are those of lastTick and finished (0087, doubled): loud enough over the room. ---- */
+  /* One hit of the drumroll under the count (k 0..1: how hard; the stage plays them faster and harder with two numbers left): a soft low thump and a snare-ish tick. */
+  drumHit(k = 0.3){
+    const v = Math.max(0, Math.min(1, k));
+    blip({ freq: 190, to: 105, dur: 0.07, type: 'triangle', gain: 0.26 + 0.24 * v });
+    hiss({ dur: 0.05, gain: 0.1 + 0.2 * v, hp: 1800, type: 'bandpass', q: 0.8 });
+  },
+  /* A number has stopped: a short high "ding", a little higher for each rank (rank 0 the lowest .. of - 1 the leader), the leader's a bigger bell with a shimmer. */
+  countDing(rank = 0, of = 1, leader = false){
+    const m = 79 + Math.round(rank * 12 / Math.max(1, of)) + rank;           /* (a step up per rank, from G5) */
+    const f = 440 * Math.pow(2, (m - 69) / 12);
+    blip({ freq: f, dur: 0.26, type: 'triangle', gain: leader ? 0.6 : 0.5 });
+    blip({ freq: f * 2, dur: 0.16, type: 'sine', gain: 0.2 });
+    if (leader){ [0, 4, 7].forEach((s, i) => bell(m + 12 + s, ctx().currentTime + i * 0.05, 0.12, 0.5, master)); hiss({ dur: 0.25, gain: 0.12, hp: 5000 }); }
+  },
+  /* The drumroll ends: a cymbal swell. */
+  cymbal(){
+    hiss({ dur: 1.1, gain: 0.3, hp: 3500, sweep: 3500 });
+    blip({ freq: 120, to: 70, dur: 0.5, type: 'sine', gain: 0.3 });
+  },
+  /* The crown lands on the winner: a rubbery boing and a bright ding. */
+  crownLand(){
+    blip({ freq: 210, to: 520, dur: 0.2, type: 'triangle', gain: 0.4 });
+    blip({ freq: 1568, dur: 0.4, type: 'triangle', gain: 0.45, delay: 0.08 });
+    blip({ freq: 2349, dur: 0.3, type: 'sine', gain: 0.18, delay: 0.1 });
+  },
+  /* "Winner!" (and "It's a tie!"): the finale's own horn fanfare, brighter and a little longer, with bells and a confetti pop. */
+  winnerFanfare(){
+    const c = ctx(), t0 = c.currentTime + 0.01;
+    [[72, 0, 0.13], [76, 0.14, 0.13], [79, 0.28, 0.13], [84, 0.42, 1.2]].forEach(([m, d, dur]) => {
+      const t = t0 + d, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(1100, t); f.frequency.linearRampToValueAtTime(3200, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.03);
+      g.gain.setValueAtTime(0.4, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.15);
+    });
+    [84, 88, 91, 96].forEach((m, i) => bell(m, t0 + 0.42 + i * 0.07, 0.16, 0.5, master));
+    hiss({ dur: 0.5, gain: 0.2, hp: 4000, delay: 0.42 });
+    blip({ freq: 900, to: 300, dur: 0.12, type: 'square', gain: 0.12, delay: 0.42 });         /* (the confetti pop) */
+  },
+  /* "We did it!" and "Great job!": a softer cheer sting - a rising glockenspiel run and a sparkle, no horn. */
+  cheer(){
+    const t = ctx().currentTime + 0.01;
+    [0, 4, 7, 12, 16].forEach((s, i) => bell(72 + s, t + i * 0.09, 0.14, 0.5, master));
+    [12, 16, 19].forEach((s, i) => bell(79 + s, t + 0.45 + i * 0.06, 0.1, 0.45, master));
+    hiss({ dur: 0.45, gain: 0.12, hp: 5500, delay: 0.4 });
+  },
   /* The giraffe: the squeak of a twisted balloon, twice. */
   squeak(){
     const c = ctx();

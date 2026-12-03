@@ -493,15 +493,17 @@ class RocketRace {
     });
   }
 
+  /* the shell calls this when the results stage goes up (on) or the game is left: the rockets are the players, and the children stand on the stands (0088) */
+  resultsView(on){ this.hidePlayers = !!on; }
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t, seats = this._seats();
     this._sky(c, W, H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    this._rushes(c, W, H);
+    if (!this.hidePlayers) this._rushes(c, W, H);
     this._visitors(c, W, H);
-    this._flags(c, W, H);
-    for (const i of seats) this._rocket(c, i, W, H);
+    if (!this.hidePlayers) this._flags(c, W, H);
+    if (!this.hidePlayers) for (const i of seats) this._rocket(c, i, W, H);      /* (the rockets are the players: not drawn behind the results stage, 0088) */
     for (const f of this.fws){ const k = (t - f.t0) / 1.6; if (k >= 0 && k < 1) firework(c, f.x * W, f.y * H, f.r * H, f.name, k); }
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
