@@ -185,11 +185,11 @@ test('reduced motion: no hops, ring, sparks or breathing - the logo fades in wit
 });
 
 /* (0089 changed this test: main.js no longer holds the game for a wall-clock minimum; it waits for launch.landed(), the sequence's own clock + the card painted) */
-test('main.js waits for the sequence (launch.landed()), and the veil is dark with the logo (the old paper loading screen is gone)', () => {
+test('main.js waits for the sequence (launch.landed()), and the veil is paper with the logo (owner, 2026-12-03, 0094: the signature on white again; it was dark under 0089)', () => {
   const main = readFileSync(here('../src/main.js'), 'utf8');
   assert.match(main, /launch\.landed\(\)\.then/);
   const veil = readFileSync(here('../src/style.css'), 'utf8').match(/\.launchveil\{[^}]*\}/)[0];
-  assert.match(veil, /background:var\(--ink\)/);
+  assert.match(veil, /background:var\(--paper\)/);     /* (rewritten for 0094: the owner asked for the white ground back; this checked the dark one) */
   /* the cross-fade into the game only runs if the veil's fade-in does not hold its end state: with fill-mode both, removing the animation made the veil vanish at once (found by tools/launch-fade-probe.mjs) */
   assert.match(veil, /animation:fadein var\(--t-base\) ease;/, 'no fill-mode on the fade-in');
   assert.match(readFileSync(here('../src/style.css'), 'utf8'), /\.launchveil\.away\{[^}]*opacity:0;[^}]*transition:opacity var\(--t-slow\) ease/);

@@ -106,7 +106,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 ## Menus and the HUD
 - Menus are clean and modern: the two-squares logo and the Outfit font. Games stay painted and keep their own lettering. ([0045](0045-clean-menus-two-squares-outfit.md))
 - On every screen but Home, the logo's place is a big Home button. Pause is a card on the left. ([0045](0045-clean-menus-two-squares-outfit.md))
-- The power-on intro is the launch signature: the same dark scene, hops, ring, sparks, "Orlis Play" lettering and Orlis launch sting as a game's launch (the old soft-bloom chord and light intro are gone). ([0089](0089-one-orlis-signature.md); replaces 0050)
+- The power-on intro is the launch signature: the same scene on the paper ground (0094), hops, ring, sparks, "Orlis Play" lettering and Orlis launch sting as a game's launch (the old soft-bloom chord and light intro are gone). ([0089](0089-one-orlis-signature.md); replaces 0050)
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
 - The last ten seconds of a timed round: the clock grows (2.8 x), turns red and pops each second, with a tick for each second (the last three higher; twice as loud as first built); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))

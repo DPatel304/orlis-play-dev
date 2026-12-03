@@ -67,7 +67,7 @@ const SPARKS = ['touch.skyBlue', 'touch.bubblegum', 'fav.purple', 'earth.snow', 
 export function launchScene(){
   const el = h('div', 'lscene');
   const glow = h('div', 'lglow'), ring = h('div', 'lring'), logoWrap = h('div', 'llogo'), card = h('div', 'lcardwrap');
-  const lg = h('span', 'lg light',
+  const lg = h('span', 'lg',   /* (ink and the gradient, on the paper ground: owner, 2026-12-03) */
     '<svg class="lm" viewBox="0 0 100 100" aria-hidden="true"><g class="cb"><rect class="sq-b" x="4" y="40" width="56" height="56" rx="15"/></g>' +
     '<g class="cv"><g transform="rotate(10 66 34)"><rect class="sq-v" x="40" y="8" width="52" height="52" rx="14"/></g></g></svg><b>Orlis <i>Play</i></b>');
   logoWrap.appendChild(lg);

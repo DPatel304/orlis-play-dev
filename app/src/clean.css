@@ -51,8 +51,8 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 .lscene{ position:absolute; inset:0; transition:transform .8s var(--ease); }
 .launchveil.away .lscene{ transform:scale(1.1); }
 .lscene .lglow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
-  background:radial-gradient(closest-side, rgba(139,92,246,.75), rgba(61,169,255,.42) 45%, rgba(61,169,255,0) 100%); opacity:0; }
-.lscene .lring{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*30); height:calc(var(--u)*30); margin:calc(var(--u)*-15) 0 0 calc(var(--u)*-15); border-radius:50%; border:calc(var(--u)*.8) solid #fff; opacity:0; }
+  background:radial-gradient(closest-side, rgba(139,92,246,.32), rgba(61,169,255,.18) 45%, rgba(61,169,255,0) 100%); opacity:0; }
+.lscene .lring{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*30); height:calc(var(--u)*30); margin:calc(var(--u)*-15) 0 0 calc(var(--u)*-15); border-radius:50%; border:calc(var(--u)*.8) solid rgba(139,92,246,.45); opacity:0; }
 .lscene .llogo{ position:absolute; left:0; right:0; top:calc(var(--u)*37); height:0; display:flex; justify-content:center; align-items:center; }
 .lscene .llogo .lg{ font-size:calc(var(--u)*13); }
 .lscene .llogo .lm{ overflow:visible; }

@@ -1,5 +1,5 @@
 # 0089: One Orlis signature for power-on and every game launch; logo, then card, then camera
-Status: Accepted (2026-12-03); replaces 0045's intro (the light two squares and the warm chord, with 0050's "soft bloom" sound); amends 0086's launch order
+Status: Accepted (2026-12-03), its dark ground amended by 0094; replaces 0045's intro (the light two squares and the warm chord, with 0050's "soft bloom" sound); amends 0086's launch order
 Date: 2026-12-03
 
 ## Context
