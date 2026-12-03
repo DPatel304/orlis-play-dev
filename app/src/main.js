@@ -3,6 +3,7 @@ import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art
 import { week } from './ui/week.js';
 import { deliverRoundNews } from './ui/chnews.js';
 import { launch } from './ui/launch.js';
+import { calmerMotion } from './ui/motion.js';
 import { toast } from './ui/toast.js';
 import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
@@ -146,6 +147,12 @@ function go(next, build){
 function hidePlayers(){ fxState.hidePlayers = true; try { inst && inst.resultsView && inst.resultsView(true); } catch {} }
 function showPlayers(){ if (!fxState.hidePlayers) return; fxState.hidePlayers = false; try { inst && inst.resultsView && inst.resultsView(false); } catch {} }
 
+/* The way back (0095): Home's button, on the results stage or on the pause card, shrinks the screen into the game's tile on Home (the zoom reversed). A game made in Create goes back to Create. */
+function toHomeFromGame(){
+  const g = game, snap = g && !g.back && (mode === 'results' || mode === 'play') ? launch.snapshot() : null;
+  toMenu(false);
+  if (snap && mode === 'menu') launch.shrink({ snap, g, tile: scene && scene.tileOf ? scene.tileOf(g.id) : null });
+}
 /* The menus are quiet: music belongs to playing, so it starts when a game is
    picked and fades away on the way back out. */
 function toMenu(arrive = false){
@@ -220,10 +227,8 @@ function toCalibration(){
   go('calibrate', () => calibration(toMenu));
 }
 
-/* Into the game: the tile you picked opens into a cover that says what to do and counts 3, 2, 1
-   once the camera is ready, then the game starts as the cover goes. Every game has room for four, and whoever is there plays: another
-   child can step in partway through, and anyone can step out, without
-   anything stopping. */
+/* Into the game: the tile you picked grows into the game's own cover, full screen (0095), which is the loading screen: it waits there until the camera is ready, then softens into How to play.
+   Every game has room for four, and whoever is there plays: another child can step in partway through, and anyone can step out, without anything stopping. */
 function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
@@ -232,13 +237,12 @@ function toGame(g){
   playedLately(g.id);
   ambience.stop();
   players = pose.cap;
-  /* The order (decision 0089): the logo sequence plays and lands on the sting; then the game's card settles and is painted (launch.landed() says so, two frames after the
-     card is in); ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the card is the one screen that may
-     freeze while it does (it moves by CSS alone). The cover stays until the camera is ready, then goes as the game starts. */
-  if (launch.el) launch.card({ title: g.name, blurb: BLURB[g.id] || (g.store && g.store.blurb) || '' });
+  /* The order (decisions 0089 and 0095): the tile zooms and lands on the sting; the cover is painted (launch.landed() says so, two frames after it landed, with its soft copy made);
+     ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the cover is the one screen that may freeze while it does
+     (it moves by CSS alone). The cover stays until the camera is ready (and has been up for its least time), then softens into How to play. */
   const begin = () => {
     songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start on GO; the music and the song start there, 0091) */
-    lineUpThenPlay();
+    launch.held().then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
   const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };
@@ -339,7 +343,7 @@ function crewTick(dt){
   for (const { i } of crew.popped()){ const p = crew.profileOf(i); if (p && MAKING) namePop(p); }
 }
 
-let introLeft = 0, introN = 0, veilIntro = false;   /* (veilIntro: the card and the countdown are on the launch cover, not drawn over the game) */
+let introLeft = 0, introN = 0, veilIntro = false;   /* (the old 3-2-1 over the game: nothing starts it any more, 0091) */
 /* The move card: a game says which move to show (inst.card(), or null for none) and the shell draws it, the same way
    for every game: it slides in when the move changes and out when there is none. */
 const moveCard = cardTucker();
@@ -362,7 +366,6 @@ function startRound(){
   joined = new Set();
   stillUp = false; idle.reset();
   hud.quiet = false;
-  veilIntro = !!launch.el && launch.el.classList.contains('hascard') && !game.passive;
   introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); moments.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
   joinLocked = false; pose.admit = null; opening = null;
   crew.thawColours();                                  /* (How to play shows who is here now; the colours are frozen at GO, 0092) */
@@ -371,7 +374,10 @@ function startRound(){
   /* A game where squatting is a move keeps players who crouch or sit. */
   pose.keepSitters = !!game.keepSitters;
   pose.look(players);
-  launch.release();                                    /* (the cover goes as the game starts) */
+  /* the cover (0095): the shell takes the picture over for How to play's background and paints it on the game's canvas; the page's copy goes once that is painted (one picture, no jump). With no cover
+     (Play again, a game tried from Create, a story's own) the world blurs in as before. */
+  const cover = !playAgain && launch.el ? launch.takeCover() : null;
+  if (!cover) launch.release();
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
   played = 0;
@@ -379,7 +385,7 @@ function startRound(){
   fadeResults = false; roundEnd = makeRoundEnd();
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
-  start = new StartRun({ how: !playAgain, own: !!game.ownStart, sound: StartRun.soundOf(sfx) });
+  start = new StartRun({ how: !playAgain, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
   start.hw = howOf(inst);
   go('play', null);
   hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
@@ -405,7 +411,7 @@ function beginPlay(){
 function startEnv(){
   const seats = game.passive ? [] : [...joined].filter(i => i < players).sort((x, y) => x - y);
   seats.forEach((i, k) => start.arrive(i, k));
-  return { name: game.name, how: start.hw, kids: seats.map(i => { const p = pose.players[i];
+  return { name: game.name, how: start.hw, calm: calmerMotion(), kids: seats.map(i => { const p = pose.players[i];
     return { seat: i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), lm: p && p.present ? (p.clm || p.lm || null) : null }; }) };
 }
 
@@ -474,7 +480,7 @@ function showResults(){
   const kids = seats.map((i, k) => { const r = rowOf(i, k);
     return { i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: r ? (!r.quiet && !r.health ? Number(r.value) || 0 : null) : counted ? 0 : null,
       health: r && r.health ? r.health : null }; });
-  const back = game.back || toMenu, backLabel = game.back ? 'Back to Create' : 'Home';
+  const back = game.back || toHomeFromGame, backLabel = game.back ? 'Back to Create' : 'Home';
   /* the results stage (0088) for every game that tallies: who stands, and which ending (winner, tie, team, a child alone), is planFrom's; a story, or a round
      nobody played, keeps the plain card */
   let winner = null; try { winner = inst.winner ? inst.winner() : null; } catch {}
@@ -527,7 +533,7 @@ function openPause(){
   if (paused) return;
   paused = pauseOverlay(game, game.endless ? null : roundLeft,
     () => { paused.remove(); paused = null; cursor.reset(); },
-    () => { paused.remove(); paused = null; roundDone(); (game.back || toMenu)(); },
+    () => { paused.remove(); paused = null; roundDone(); (game.back || toHomeFromGame)(); },
     game.back ? 'Back to Create' : 'Home');
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
@@ -539,7 +545,8 @@ function openPause(){
 remote.install(() => {
   if (mode === 'play' && !lost){ if (paused){ paused.remove(); paused = null; cursor.reset(); } else openPause(); }
   else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
-  else if (mode === 'results' || mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
+  else if (mode === 'results') toHomeFromGame();
+  else if (mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
 });
 /* OK skips the results stage too, while Play again and Home are not there yet (once they are, the remote presses the one it is on) */
 addEventListener('keydown', (e) => {
@@ -568,7 +575,7 @@ function checkStill(dt){
   if (!idle.idle) return;
   if (lost){ lost.remove(); lost = null; }
   stillUp = true;
-  lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); (game.back || toMenu)(); }, game.back ? 'Back to Create' : 'Home');
+  lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); (game.back || toHomeFromGame)(); }, game.back ? 'Back to Create' : 'Home');
   sfx.whoosh();
 }
 function closeStill(){ if (lost){ lost.remove(); lost = null; } stillUp = false; idle.reset(); cursor.reset(); }
@@ -720,7 +727,13 @@ function tick(now){
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
   if (start && start.done) start = null;
   const startEnvNow = mode === 'play' && inst && start ? startEnv() : null;
-  if (startEnvNow && start.veil > 0.002){
+  if (startEnvNow && start.cover && start.coverAlpha > 0){
+    /* the cover is the world behind How to play (softened) and, from GO, crosses into the live game under it (0095) */
+    if (start.coverAlpha < 1) inst.draw(c, W, H);
+    drawStartWorld(c, W, H, start, { kids: startEnvNow.kids });
+    if (launch.el) launch.drop();                      /* (the page's copy of the same picture goes: this frame has it) */
+  }
+  else if (startEnvNow && start.veil > 0.002){
     /* the world behind How to play and Ready, Set, GO!: the live game, blurred and veiled (the same as the results stage's), clearing on GO */
     const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
     if (!bg){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }

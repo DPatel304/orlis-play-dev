@@ -1,9 +1,11 @@
 /* The standard start of every round (decision 0091): How to play, Ready... Set... GO!, the game's clock and song on GO, play again, Rocket Race's own countdown,
-   late joiners wait. The shell's choices are pure here (round-start.js); main.js's wiring is read from its source, as the other shell tests do. */
+   late joiners wait. The shell's choices are pure here (round-start.js); main.js's wiring is read from its source, as the other shell tests do.
+   0095 changed How to play to layout C, "Cubo shows you" (docs/launch/calm-mock/): no game name, no move card, no bubble; Cubo doing the move, the hint as one plain line, the children small along
+   the bottom with no names; its background is the launch cover softening. The tests that asserted the old name / card / names are changed below, each with a note. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { StartRun, START, timesFor, howOf, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld } from '../src/games/round-start.js';
+import { StartRun, START, SIZE, timesFor, howOf, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
 import leafPile from '../src/games/leaf-pile.js';
@@ -100,7 +102,7 @@ test('play again skips How to play: Ready, Set, GO! over the blurred world; the 
   assert.ok(t.some(s => s.startsWith('Ready')), 'Ready... is up at 1 s');
   const first = new StartRun({ how: true, sound: recorder() }); first.step(2);
   const w2 = words(); drawStartOver(w2.c, W, H, first, { name: 'Pop Party', how: { move: 'reach', text: 'Pop the balloons!' }, kids: [] });
-  assert.ok(w2.t.includes('Pop Party'), 'the first round has its How to play');
+  assert.ok(w2.t.includes('Pop the balloons!') && !w2.t.includes('Pop Party'), 'the first round has its How to play (0095: the line, and no name: it was on the cover)');
 });
 
 test('Rocket Race: its own countdown is its GO (no Ready, Set, GO!), and its song file starts with the countdown, so there is no second one', () => {
@@ -232,18 +234,96 @@ test('the blur and the veil come in over the start and clear fast on GO; the nam
   run.step(START.goShown + START.goLift + 0.1); assert.ok(run.done);
 });
 
-test('How to play draws the world, the game\'s name, the line, and each child\'s name along the bottom; rowXs centres them', () => {
+test('How to play (0095, layout C) draws the line and the children small along the bottom, with no game name and no child\'s name; rowXs centres them (changed from 0091: it drew the name and the names)', () => {
   const run = new StartRun({ how: true, sound: recorder() }); run.step(3);
   const { c, t } = words();
   const kids = [0, 1, 2].map(i => ({ seat: i, name: ['Maya', 'Leo', 'Ava'][i], look: null, lm: null }));
   kids.forEach((k, i) => run.arrive(k.seat, i));
   drawStartWorld(c, W, H, run, { backdrop: null, kids });
   drawStartOver(c, W, H, run, { name: 'Pop Party', how: { move: null, text: 'Pop the balloons!' }, kids });
-  for (const s of ['Pop Party', 'Maya', 'Leo', 'Ava']) assert.ok(t.includes(s), s);
-  const xs = rowXs(3); assert.deepEqual(xs.map(Math.round), [480, 960, 1440]);
+  assert.ok(t.includes('Pop the balloons!'), 'the one plain line');
+  for (const s of ['Pop Party', 'Maya', 'Leo', 'Ava']) assert.ok(!t.includes(s), 'not drawn: ' + s);
+  const xs = rowXs(3); assert.deepEqual(xs.map(Math.round), [630, 960, 1290]);
   assert.equal(Math.round(rowXs(1)[0]), 960); assert.ok(rowXs(4).every(x => x > 100 && x < 1820));
+  assert.ok(SIZE.avatar <= 200, 'the children are small'); assert.ok(SIZE.cuboH[0] >= 500, 'and Cubo is large');
   /* GO!'s lettering is the biggest: the lettering is drawn at 1.32 of Finished!'s size, Ready 0.92, Set 1.0 */
   assert.deepEqual([START.stamp.ready, START.stamp.set, START.stamp.go], [0.92, 1.0, 1.32]);
+});
+
+/* a canvas that counts what is drawn on it, so a test can tell Cubo is on the screen (kids: none) */
+const counting = () => { const n = { paths: 0, texts: [] }; const c = new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 60 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'fill' || k === 'stroke' ? () => { n.paths++; } : k === 'fillText' || k === 'strokeText' ? (s) => { n.texts.push(String(s)); } : () => {}, set: () => true }); return { c, n }; };
+
+test('How to play shows Cubo large in the middle doing the game\'s first move (the move card\'s own drawings), the hint as one line under him, nothing else: no card, no bubble, no name, no HUD (0095)', () => {
+  const src = readFileSync(new URL('../src/games/round-start.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/drawCard|sayBubble|gameName|nameTag/.test(src), 'no card, no bubble, no name in the code');
+  assert.match(src, /cuboFigure\(c, 0, 0, cuboH, hw\.move \|\| 'wave'/, 'Cubo, in the game\'s first move, or waving');
+  const run = new StartRun({ how: true, sound: recorder() }); run.step(3);
+  const withMove = counting(); drawStartOver(withMove.c, W, H, run, { how: { move: 'reach', text: 'Pop the balloons!' }, kids: [] });
+  assert.ok(withMove.n.paths > 15, 'Cubo is drawn: ' + withMove.n.paths);
+  assert.deepEqual(withMove.n.texts, ['Pop the balloons!', 'Pop the balloons!'], 'and the line (outline, then fill): no bubble, no icon, no name');
+  /* a game with no move: Cubo waves (still drawn) */
+  const none = counting(); drawStartOver(none.c, W, H, run, { how: { move: null, text: null }, kids: [] });
+  assert.ok(none.n.paths > 15, 'no move: Cubo waves'); assert.deepEqual(none.n.texts, []);
+  /* every move the cards support can be shown */
+  for (const move of ['reach', 'sweep', 'scrub', 'flap', 'jump', 'wave', 'run', 'dance', 'freeze', 'lift', 'clap', 'hug', 'squat', 'march', 'lean', 'duck', 'side', 'stomp']){
+    const r = new StartRun({ how: true, sound: recorder() }); r.step(2.5); const k = counting(); drawStartOver(k.c, W, H, r, { how: { move, text: null }, kids: [] });
+    assert.ok(k.n.paths > 15, move + ' is drawn');
+  }
+  /* nothing else on screen: the shell draws no HUD before GO */
+  assert.match(main, /if \(start && !start\.went\) return;/);
+});
+
+test('Cubo\'s demonstration loops with the move card\'s own beat; Calmer motion stands him in the move\'s last drawing instead', () => {
+  /* the same drawing at the same phase of the loop, a different one a drawing later: four drawings at 5 a second, so a loop is 0.8 s */
+  const at = (t, calm = false) => { const r = new StartRun({ how: true, sound: recorder() }); r.step(t); const k = counting(); drawStartOver(k.c, W, H, r, { how: { move: 'jump', text: null }, kids: [], calm }); return k.n.paths; };
+  assert.equal(at(3.0), at(3.0 + 0.8), 'a loop of four drawings is 0.8 s');
+  assert.ok(new Set([3.0, 3.2, 3.4, 3.6].map(t => at(t))).size > 1, 'and the drawings differ within it');
+  assert.equal(new Set([3.0, 3.2, 3.4, 3.6].map(t => at(t, true))).size, 1, 'Calmer motion: the same drawing all the time');
+  assert.match(main, /calm: calmerMotion\(\)/);
+});
+
+test('the cover is the background (0095): it softens over 0.8 s (the title fading inside the blur), stays softened through Ready and Set, clears on GO and crosses into the live game over 0.5 s', () => {
+  assert.equal(START.coverSoft, 0.8); assert.equal(START.coverOut, 0.5);
+  assert.equal(timesFor({ how: true, cover: true }).fadeIn, 0.8); assert.equal(timesFor({ how: true }).fadeIn, START.howFadeIn, 'with no cover the world blurs in as before');
+  const cover = { art: { id: 'art' }, cover: { id: 'cover' }, soft: { id: 'soft' }, w: 1920, h: 1080, scale: 1.01, rate: 0.002 };
+  const run = new StartRun({ how: true, sound: recorder(), cover });
+  assert.equal(run.cover, cover); assert.equal(run.into, 0); assert.equal(run.veil, 0); assert.equal(run.coverAlpha, 1);
+  /* what is drawn, with the alpha each is drawn at */
+  const log = (r) => { const out = []; let alpha = 1; const stack = [];
+    const c = new Proxy({}, { get: (_, k) => k === 'drawImage' ? (im) => out.push([im.id, +alpha.toFixed(3)]) : k === 'save' ? () => stack.push(alpha) : k === 'restore' ? () => { alpha = stack.pop(); } : () => {}, set: (_, k, v) => { if (k === 'globalAlpha') alpha = v; return true; } });
+    drawCover(c, W, H, r); return out; };
+  const l0 = log(run); assert.deepEqual(l0.map(x => x[0]), ['soft', 'art', 'cover'], 'at the start: the sharp cover on top, whole');
+  assert.ok(l0.every(x => x[1] > 0.99));
+  run.step(0.3); const mid = log(run); assert.ok(mid.find(x => x[0] === 'cover')[1] < 0.9 && mid.find(x => x[0] === 'cover')[1] > 0.05, 'on the way: the title is going: ' + JSON.stringify(mid));
+  run.step(1.2); const soft = log(run);
+  assert.deepEqual(soft.map(x => x[0]), ['soft'], 'softened: only the soft copy (the sharp art and the title are gone)');
+  assert.ok(run.veil > 0.99 && run.into > 0.99);
+  while (run.t < run.times.go - 1e-6) run.step(DT);
+  assert.equal(run.coverAlpha, 1, 'the cover stays whole through Ready and Set');
+  assert.deepEqual(log(run).map(x => x[0]), ['soft']);
+  run.step(0.25); assert.ok(run.veil < 0.5, 'the blur is clearing');
+  const clearing = log(run); assert.ok(clearing.some(x => x[0] === 'art'), 'the sharp art comes back as it clears'); assert.ok(!clearing.some(x => x[0] === 'cover'), 'but the title does not: it is gone for good');
+  assert.ok(run.coverAlpha < 1 && run.coverAlpha > 0, 'and the cover is crossing into the game');
+  run.step(START.coverOut); assert.equal(run.coverAlpha, 0, 'the game is all there is');
+  assert.deepEqual(log(run), [], 'nothing of the cover is drawn once it has crossed');
+  /* the drift carries on from where the page's drift had got to */
+  const r2 = new StartRun({ how: true, sound: recorder(), cover }); r2.step(1);
+  const seen = []; const c2 = new Proxy({}, { get: (_, k) => k === 'scale' ? (x) => seen.push(x) : () => {}, set: () => true }); drawCover(c2, W, H, r2);
+  assert.ok(Math.abs(seen[0] - (1.01 + 0.002 * 1)) < 1e-9, 'it starts at the page\'s scale and keeps the same slow rate: ' + seen[0]);
+  /* a round with no cover draws no cover */
+  const none = new StartRun({ how: true, sound: recorder() }); assert.equal(none.cover, null); assert.deepEqual(log(none), []);
+});
+
+test('main.js wiring of the cover (0095): the shell takes the picture over as the round is made, paints it on the game\'s canvas, then drops the page\'s copy (one picture, no jump); the live game is drawn only once the cover starts to cross', () => {
+  const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
+  assert.match(startRound, /const cover = !playAgain && launch\.el \? launch\.takeCover\(\) : null;\s*if \(!cover\) launch\.release\(\);/);
+  assert.match(startRound, /new StartRun\(\{ how: !playAgain, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
+  const tick = main.slice(main.indexOf('if (startEnvNow && start.cover && start.coverAlpha > 0){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.went)) drawMoveCard"));
+  assert.ok(tick.indexOf('if (start.coverAlpha < 1) inst.draw(c, W, H);') < tick.indexOf('drawStartWorld(c, W, H, start'), 'the live game goes under the cover');
+  assert.ok(tick.indexOf('drawStartWorld(c, W, H, start') < tick.indexOf('launch.drop()'), 'the page\'s copy goes only after the canvas has the same picture');
+  assert.ok(!/backdrop/.test(tick.slice(0, tick.indexOf('else if (startEnvNow && start.veil'))), 'the cover path draws no live backdrop (no per-frame game render under How to play)');
+  assert.match(main, /else if \(startEnvNow && start\.veil > 0\.002\)/, 'a round with no cover blurs the live world in as before');
+  assert.match(main, /const startEnvNow = mode === 'play' && inst && start \? startEnv\(\) : null;/);
 });
 
 test('a passive game, a story, shows How to play without avatars (no camera, nobody to copy)', () => {

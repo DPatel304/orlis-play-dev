@@ -1076,7 +1076,7 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 #ui.paging > .screen:not(.ghost){ animation:pagein var(--t-base) ease both; }
 @keyframes pagein{ from{ opacity:0; } to{ opacity:1; } }
 
-/* going into a game: the loading screen fades in at once (its look is in clean.css), stays while the game is made ready, then fades away */
+/* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in clean.css) */
 .launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper);   /* (owner, 2026-12-03: the signature on white again, as it used to be) */ overflow:hidden; animation:fadein var(--t-base) ease; }
 .launchveil.away{ animation:none; opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }
 canvas.cubo{ display:block; }

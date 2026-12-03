@@ -562,3 +562,30 @@ test('Cubo\'s idle face: started for the profile face when it can redraw (and no
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
   assert.match(home, /startIdleFace\(\{ redraw: [^\n]*reduced: reduced\(\), enabled: !!faceCv\.redraw \}\)/);
 });
+
+/* (0095) the tile zoom starts from the tile that was picked, whichever row it is in; and Home can say where a game's tile is, for the way back to shrink into */
+test('picking a game in Featured or in My library zooms from that very tile (launch.begin gets its element); tileOf(id) finds a game\'s tile', async () => {
+  const { launch } = await import('../src/ui/launch.js');
+  const seen = [], was = launch.begin;
+  launch.begin = (o) => { seen.push(o); };
+  try {
+    hooks.forget();
+    for (const row of [0, 1]){
+      const { page } = build();       /* (a pick closes the page to more picks: a fresh page for each row) */
+      const col = page.rows[row].items.findIndex(i => i.g && i.kind === 'game');
+      const tile = page.items.find(t => t.row === row && t.col === col);
+      page.focusAt({ row, col });
+      tile.el.dispatchEvent(new CustomEvent('pick'));
+      const o = seen[seen.length - 1];
+      assert.ok(o && o.from === tile.el, `row ${row}: the zoom begins from the tile that was picked`);
+      assert.equal(o.g.id, tile.item.g.id, 'and it is that game\'s cover');
+      page.leave();
+    }
+    const { page } = build();
+    const id = page.rows[1].items.find(i => i.g).g.id;
+    page.focusAt({ row: 1, col: 0 });
+    assert.ok(page.tileOf(id), 'the tile is found');
+    assert.equal(page.tileOf('no-such-game'), null, 'a game that is not on the page has none: the way back fades instead');
+    page.leave(); hooks.forget();
+  } finally { launch.begin = was; }
+});

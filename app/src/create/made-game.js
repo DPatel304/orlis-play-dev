@@ -123,6 +123,24 @@ function paint(c, picks, W, H){
   if (p.golden && gold) assets.draw(c, gold.id, 0.9 * W, 0.2 * H, 0.2 * H, { color: color('ui.gold'), rotate: 0.2 });
   if (p.bomb && bombOn(p)) assets.draw(c, 'rock', 0.1 * W, 0.78 * H, 0.17 * H, {});
 }
+/* the game's name painted on a picture the way the built-in covers carry theirs; a long name goes on two lines, split at the space nearest the middle */
+function paintTitle(c, creation, w, h){
+  const name = String(creation.name).slice(0, NAME_MAX), mid = Math.floor(name.length / 2);
+  const cut = name.length > 16 ? [...name.matchAll(/ /g)].map(m => m.index).sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid))[0] : undefined;
+  const lines = cut === undefined ? [name] : [name.slice(0, cut), name.slice(cut + 1)];
+  const size = Math.min(h * 0.15, (w * 0.9) / (Math.max(...lines.map(l => l.length)) * 0.56));
+  lines.forEach((l, i) => assets.text(c, l, w * 0.05, h * (0.88 - (lines.length - 1 - i) * 0.17), size, { align: 'left', color: color('earth.snow'), outline: color('shade.ink') }));
+}
+/* the cover as two pictures, any size (0095: the full-screen loading cover): { art } without the title and { cover } with it, as canvases; null where nothing can be drawn */
+export function madeCoverLayers(creation, w = 1920, h = 1080){
+  try {
+    const a = canvasFor(w, h), b = canvasFor(w, h); if (!a || !b) return null;
+    paint(a.c, creation.picks, w, h);
+    b.c.drawImage(a.cv, 0, 0);
+    if (creation.name) paintTitle(b.c, creation, w, h);
+    return { art: a.cv, cover: b.cv };
+  } catch { return null; }
+}
 /* the tile's picture; with `title`, the game's name painted on it the way the built-in covers carry theirs (Play's tiles), else bare (Create's slots show the name themselves) */
 export function madeCover(creation, w = 960, h = 600, { title = false } = {}){
   const key = keyOf(creation, 'cover' + w + (title ? 't' : '')) + (title ? creation.name : '');
@@ -132,14 +150,7 @@ export function madeCover(creation, w = 960, h = 600, { title = false } = {}){
     const t = canvasFor(w, h);
     if (t){
       paint(t.c, creation.picks, w, h);
-      if (title && creation.name){
-        /* a long name goes on two lines, split at the space nearest the middle */
-        const name = String(creation.name).slice(0, NAME_MAX), mid = Math.floor(name.length / 2);
-        const cut = name.length > 16 ? [...name.matchAll(/ /g)].map(m => m.index).sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid))[0] : undefined;
-        const lines = cut === undefined ? [name] : [name.slice(0, cut), name.slice(cut + 1)];
-        const size = Math.min(h * 0.15, (w * 0.9) / (Math.max(...lines.map(l => l.length)) * 0.56));
-        lines.forEach((l, i) => assets.text(t.c, l, w * 0.05, h * (0.88 - (lines.length - 1 - i) * 0.17), size, { align: 'left', color: color('earth.snow'), outline: color('shade.ink') }));
-      }
+      if (title && creation.name) paintTitle(t.c, creation, w, h);
       url = t.cv.toDataURL('image/jpeg', 0.82);
     }
   } catch { url = null; }

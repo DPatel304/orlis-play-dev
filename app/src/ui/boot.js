@@ -1,7 +1,7 @@
-/* The app turning on: Orlis Play's intro, and it is THE Orlis signature (decision 0089): exactly the launch sequence's picture, motion and sound - a dark ground, the two cubes' three
-   hops from far apart landing on the strike, the ring, the sparks, the "Orlis Play" lettering - and the launch sting (orlis-launch-sting). It is the same code as a game's launch
-   (ui/launch.js: Signature for the clock and the sting, drawSignature for the picture; ui/brand.js: launchScene), without the game's card, so the two can never drift apart.
-   About three seconds, then it hands over to the home screen (or to signing in): the dark scene fades away as that arrives.
+/* The app turning on: Orlis Play's intro, and it is THE Orlis signature (decisions 0089 and 0094, on the paper ground; since 0095 it plays ONLY here: a game's launch is the tile zoom now): the two cubes'
+   three hops from far apart landing on the strike, the ring, the sparks, the "Orlis Play" lettering - and the launch sting (orlis-launch-sting). Its picture and clock are ui/launch.js's (Signature for the
+   clock and the sting, drawSignature for the picture; ui/brand.js: launchScene). It plays whatever Windows' "Animation effects" says; only Settings > Calmer motion makes it the logo fading in (0095).
+   About three seconds, then it hands over to the home screen (or to signing in): the scene fades away as that arrives.
    (camReady: the intro can wait, still, for something to be ready before it hands over - nothing does now; the camera waits for a game.)
    A click or a key skips to the end (no sound if the strike had not come yet; a sting already ringing is left to ring). */
 import { screen, clearUI } from './screens.js';

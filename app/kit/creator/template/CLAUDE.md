@@ -73,7 +73,7 @@ the library), say so plainly to the grown-up - it can be asked for - and offer t
   skies, far hills fading out): use its scenes and pieces as they are. Lots of room. Words in cream rounded "pill" cards.
 - **The shared screen.** Every Orlis game has the same edges (the clock top centre, the scores top left with each child's face, the move card
   bottom left, a goal bar and the hint words under the clock) and the engine fills them in: say them with `"hint"`, `"card"` and
-  `"goal"`. Every round starts the same way (the engine does it): a How to play screen shows your game's name, its `"card"` and its `"hint"` big, then Ready, Set, GO!, and the game's clock starts on GO - so the first card and hint are not shown again over the opening of play. Hint words are **a painted icon and a few words** - `"hint": "Pop the balloons!", "hintIcon": "balloon"` (the icon is a piece
+  `"goal"`. Every round starts the same way (the engine does it): a How to play screen shows Cubo large, doing your game's first move (its `"card"`; a game with no card has him wave), and your `"hint"` as one plain line under him, with the children small along the bottom copying them (no game name: the cover had it), then Ready, Set, GO!, and the game's clock starts on GO - so the first card and hint are not shown again over the opening of play. Hint words are **a painted icon and a few words** - `"hint": "Pop the balloons!", "hintIcon": "balloon"` (the icon is a piece
   from the library; never an emoji) - because many players can't read yet. The skill has the whole layout.
 - **Colours by name.** Colours come from the Orlis palette, like `"color": "touch.mint"` (the skill lists them). Never a colour
   code such as `#ff9a55`, `rgb(...)` or `hsl(...)`: the checks turn it back.
