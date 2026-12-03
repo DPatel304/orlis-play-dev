@@ -73,7 +73,8 @@ test('5. Play again keeps the same hider (same phone, same seat) and the tablet 
   await P.hands([{ seat: 0, x: 25, z: 26 }, { seat: 1, x: 5, z: 26 }]);
   await P.setT(3.9);                                       /* (the TV draws in software here: skip most of the 4 s reveal) */
   await P.tv.page.getByText('Play again').first().waitFor({ timeout: T(45000) });
-  await P.tv.page.getByText('Play again').first().click();
+  /* (the buttons come on only when the results stage has played out, 0088: on a software-drawn TV that takes a while, so the click's own wait is long) */
+  await P.tv.page.getByText('Play again').first().click({ timeout: T(120000) });
   /* the same phones are already in: the new round starts by itself, with no join card */
   let sawCard = false;
   await until(async () => {
@@ -81,6 +82,8 @@ test('5. Play again keeps the same hider (same phone, same seat) and the tablet 
     const s = await P.state().catch(() => null); return s && s.phase === 'hide' && s.result == null && s.t < 3;
   }, 40000, 'a new round');
   assert.equal(sawCard, false, 'Play again never showed the join card');
+  /* (a Play again round has Ready, Set, GO! too, 0091: the game is not stepped until GO, so the checks below that need it moving wait for it) */
+  await P.tv.page.waitForFunction(() => { const s = window.__start && window.__start(); return !s || s.went; }, null, { timeout: T(60000), polling: 250 });
   const s = await P.state();
   assert.equal(s.hiderSeat, seatBefore, 'the same hider');
   assert.equal(await P.tab.page.evaluate(() => localStorage.getItem('orlis.pad.device')), devBefore, 'the same phone, no new join');

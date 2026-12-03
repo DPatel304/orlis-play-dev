@@ -41,6 +41,9 @@ export async function startPair({ scale = 1, hiderWho = 'ola' } = {}) {
   await tab.page.waitForFunction(() => document.body.dataset.program === 'on', null, { timeout: T(30000) });
   await tv.page.locator('.joinstart').click();
   await until(() => tv.page.evaluate(() => { const r = window.__round && window.__round(); return !!(r && r.round && r.round.state); }), 15000, 'the round to start');
+  /* The standard start (0091): the game is not stepped, and so sends the tablet nothing, until GO (How to play about 5.4 s + Ready, Set about 1.4 s of the START's own clock,
+     which a software-drawn TV runs at a few frames a second: dt is capped per frame). So wait for GO itself, with a deadline that grows with the load, and only then for the tablet. */
+  await tv.page.waitForFunction(() => { const s = window.__start && window.__start(); return !s || s.went; }, null, { timeout: T(120000), polling: 250 });
   await tab.page.waitForFunction(() => window.__pk && window.__pk.net.seen, null, { timeout: T(30000) });
   const pair = {
     rig, tv, tab,
