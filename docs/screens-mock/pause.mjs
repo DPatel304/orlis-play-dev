@@ -11,9 +11,16 @@ const PAUSE_CSS = `
 .screen.pmock{ display:flex; align-items:center; justify-content:center; padding:0; text-align:center; font-family:var(--ui); color:#fff; background:rgba(26,20,52,.30); -webkit-backdrop-filter:none; backdrop-filter:none; }
 .pm{ display:flex; flex-direction:column; align-items:center; gap:0; margin-top:calc(var(--u)*-2); }
 .pm .gbcubo{ position:relative; right:auto; bottom:auto; top:auto; width:calc(var(--u)*17); height:calc(var(--u)*19); margin-bottom:calc(var(--u)*1.2); filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.4) rgba(8,4,28,.4)); }
-/* the round-start lettering (Ready... / Finished!): a warm yellow with a dark outline and a white edge, smaller than Ready */
-.pm .word{ position:relative; isolation:isolate; font:800 calc(var(--u)*15)/1.05 var(--ui); letter-spacing:.005em; color:#ecce52; text-shadow:${ring(1.15, '#2d2a48')}; filter:drop-shadow(0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45)); padding:0 calc(var(--u)*2); }
-.pm .word::before{ content:attr(data-t); position:absolute; left:calc(var(--u)*2); top:0; z-index:-1; color:#fff; text-shadow:${ring(3.3, '#fff')}; }
+/* The words Orlis itself says (Paused, Still there?) are in the logo's colours, so they never read as a game's own big moment (Ready, GO, Finished!, Winner and the
+   moments are yellow, 0087/0091/0092). Look A: the logo's blue to violet gradient, an ink outline and a white edge. Look B: white, a violet outline and a soft blue glow. */
+.pm .word{ position:relative; isolation:isolate; font:800 calc(var(--u)*15)/1.05 var(--ui); letter-spacing:.005em; padding:0 calc(var(--u)*2); filter:drop-shadow(0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45)); }
+.pm .word span{ display:block; background:linear-gradient(120deg,#3da9ff 15%,#8b5cf6 85%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.pm .word::before, .pm .word::after{ content:attr(data-t); position:absolute; left:calc(var(--u)*2); top:0; z-index:-1; color:#fff; }
+.pm .word::before{ text-shadow:${ring(3.3, '#fff')}; }
+.pm .word::after{ text-shadow:${ring(1.15, '#2d2a48')}; }
+.pm.lookB .word span{ background:none; color:#fff; }
+.pm.lookB .word::before{ text-shadow:${ring(3.3, 'rgba(61,169,255,.55)')}; filter:blur(calc(var(--u)*.6)); }
+.pm.lookB .word::after{ text-shadow:${ring(1.4, '#6d3fe0')}; }
 .screen.pmock::before{ content:''; position:absolute; left:0; right:0; top:0; height:15vh; -webkit-backdrop-filter:blur(3.5vh) brightness(1.08); backdrop-filter:blur(3.5vh) brightness(1.08); -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent); mask-image:linear-gradient(180deg,#000 55%,transparent); }
 .pm .gname{ margin:calc(var(--u)*1.4) 0 0; font:700 calc(var(--u)*3.2)/1.1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.1) rgba(20,14,50,.7); }
 .pm .gline{ margin:calc(var(--u)*.6) 0 0; font:600 calc(var(--u)*2.4)/1.2 var(--ui); color:rgba(255,255,255,.85); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(20,14,50,.7); }
@@ -40,17 +47,17 @@ export async function pause(b, shot) {
   for (let g = 0; g < 4000; g++) { const s = await start(); if (!s || s.went) break; await tick(); }
   await pump(60 * 25);
 
-  const restyle = (title, line) => p.evaluate(({ title, line }) => {
+  const restyle = (title, line, look = '') => p.evaluate(({ title, line, look }) => {
     const s = document.querySelector('.screen.pause'), h = (t, c, x) => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
     const name = s.querySelector('h3') && s.querySelector('.gk') ? window.__game().name : window.__game().name;
     const row = s.querySelector('.btnrow'), cubo = s.querySelector('.gbcubo');
     s.className = 'screen pmock'; s.replaceChildren();
-    const pm = h('div', 'pm'), word = h('div', 'word', title); word.dataset.t = title;
+    const pm = h('div', 'pm' + (look ? ' ' + look : '')), word = h('div', 'word'); word.dataset.t = title; word.append(h('span', '', title));
     const bar = h('div', 'rbar'); bar.append(row);
     pm.append(cubo, word, h('div', 'gname', name));
     if (line) pm.append(h('div', 'gline', line));
     pm.append(bar); s.append(pm);
-  }, { title, line });
+  }, { title, line, look });
 
   /* 1. Paused */
   await p.evaluate(() => window.__go.openPause());
@@ -60,6 +67,11 @@ export async function pause(b, shot) {
   await pump(30);
   await p.waitForTimeout(500);
   await shot(p, 'p1-pause.jpg');
+  const name = await p.evaluate(() => window.__game().name);
+  const row = await p.evaluate(() => { document.querySelector('.pm').classList.add('lookB'); });
+  await pump(5); await p.waitForTimeout(300);
+  await shot(p, 'p1-pause-b.jpg');
+  await p.evaluate(() => document.querySelector('.pm').classList.remove('lookB'));
 
   /* 2. Still there? (the real overlay, opened the way main.js opens it) */
   await p.evaluate(() => document.querySelector('.screen.pmock').remove());
