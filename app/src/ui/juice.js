@@ -245,15 +245,14 @@ export function createFx({ scale = 1, seed = 1, reduced = false } = {}){
         if (s) c.drawImage(s, Math.round(x[i] - sz / 2), Math.round(y[i] - sz / 2), sz, sz);
         else { c.fillStyle = hexes[col[i]]; c.beginPath(); c.arc(x[i], y[i], sz / 2, 0, TAU); c.fill(); }
       } else {                                         /* stars and confetti turn */
-        const co = Math.cos(rot[i]), si = Math.sin(rot[i]);
-        c.setTransform(co, si, -si, co, x[i], y[i]);
+        c.save(); c.translate(x[i], y[i]); c.rotate(rot[i]);      /* (under the caller's transform: the pixel-ratio scale, or a half-size backdrop's) */
         if (kd === 2) {                                /* confetti flips: its height follows a spin so it looks to tumble in 3D */
           const fl = Math.cos(age[i] * 9 + i);
           const w = sz, h = sz * 0.55 * (0.25 + 0.75 * Math.abs(fl));
           if (s) c.drawImage(s, -w / 2, -h / 2, w, h); else { c.fillStyle = hexes[col[i]]; c.fillRect(-w / 2, -h / 2, w, h); }
         } else if (s) c.drawImage(s, -sz / 2, -sz / 2, sz, sz);
         else { c.fillStyle = hexes[col[i]]; c.fillRect(-sz / 3, -sz / 3, sz * 0.66, sz * 0.66); }
-        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.restore();
       }
     }
     c.globalAlpha = ga;
@@ -263,9 +262,9 @@ export function createFx({ scale = 1, seed = 1, reduced = false } = {}){
   S.pool = POOL;
   return S;
 }
-/* NOTE on draw(): the transform is put back to the identity after each turned particle, so call draw with the identity (screen) transform, before
-   or after the camera offset, as you want them to move with the world or with the screen. */
 
+/* NOTE on draw(): particles are drawn under whatever transform the caller has (the screen's pixel-ratio scale, a half-size backdrop's, a camera offset) and leave it as they found it
+   (a turned one is drawn between save and restore). Never reset it to the identity: that threw the scale away and drew the rest of the frame small in a corner. */
 /* ====================================================================== score fly-up */
 /* "+1" flying from where a thing was caught to the player's score pill, on a curve (a bow up and out, then in), with a pop at the start and a shrink at the
    end. fly = createFlyUps({ scale }): fly.spawn(x0, y0, x1, y1, { text, color, dur, delay, who }), fly.step(dt, onArrive(who, text)), fly.draw(c). The "+1" is a

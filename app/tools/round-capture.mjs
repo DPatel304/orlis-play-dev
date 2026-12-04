@@ -1,0 +1,79 @@
+/* A whole round of any live game, captured frame by frame (capture only: changes no app code), to look for pictures drawn inside pictures.
+     PORT=6411 node tools/round-capture.mjs <game-id> <lineup e.g. 1m|4m> [--every 0.5] [--out dir] [--size 960x540]
+   The real app (vite) on a page whose clock is moved by hand; the tools/playtest bodies stand in for the children (the game's own brain).
+   One jpeg every `every` seconds of play, a denser run through the start, "Finished!" and the results stage, and one whenever the mode or stage changes. */
+import { spawn } from 'node:child_process';
+import { dirname, resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { launch } from './draw-common.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
+const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
+const [ID, LINEUP] = argv.filter((a, i) => !a.startsWith('--') && !(argv[i - 1] || '').startsWith('--'));
+const EVERY = +opt('every', 0.5), OUT = resolve(opt('out', '/tmp/rr-capture/' + ID + '-' + LINEUP));
+const [VW, VH] = String(opt('size', '960x540')).split('x').map(Number), VPORT = Number(process.env.PORT || 6411);
+const BASE = `http://127.0.0.1:${VPORT}/`, sleep = (ms) => new Promise(r => setTimeout(r, ms));
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+let vite = null;
+try { if (!(await fetch(BASE)).ok) throw 0; } catch (e) {
+  vite = spawn('npx', ['vite', '--port', String(VPORT), '--strictPort', '--host', '127.0.0.1'], { cwd: app, stdio: 'ignore', detached: true });
+  for (let i = 0; ; i++){ try { if ((await fetch(BASE)).ok) break; } catch (e2) { /* not up */ } if (i > 120) throw new Error('vite did not start'); await sleep(500); }
+}
+process.on('exit', () => { if (vite) try { process.kill(-vite.pid); } catch (e) { /* gone */ } });
+const VIRTUAL = () => {
+  let now = 1000, id = 1; const timers = new Map(); let rafs = [];
+  let a = 1; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  performance.now = () => now; Date.now = () => 1.7e12 + now;
+  window.setTimeout = (fn, ms = 0, ...r) => { const i = id++; timers.set(i, { fn, at: now + Math.max(0, +ms || 0), r, every: 0 }); return i; };
+  window.setInterval = (fn, ms = 0, ...r) => { const i = id++; timers.set(i, { fn, at: now + Math.max(1, +ms || 0), r, every: Math.max(1, +ms || 0) }); return i; };
+  window.clearTimeout = window.clearInterval = (i) => { timers.delete(i); };
+  window.requestAnimationFrame = (cb) => { const i = id++; rafs.push([i, cb]); return i; };
+  window.cancelAnimationFrame = (i) => { rafs = rafs.filter(r => r[0] !== i); };
+  window.__pump = (frames = 1) => {
+    for (let f = 0; f < frames; f++){
+      now += 1000 / 60;
+      for (;;){ let best = null, bi = 0; for (const [i, t] of timers) if (t.at <= now && (!best || t.at < best.at || (t.at === best.at && i < bi))){ best = t; bi = i; } if (!best) break; if (best.every) best.at += best.every; else timers.delete(bi); try { best.fn(...best.r); } catch (e) { console.error(e); } }
+      const run = rafs; rafs = []; for (const [, cb] of run){ try { cb(now); } catch (e) { console.error(e); } }
+    }
+  };
+};
+const b = await launch(), p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: +opt('dpr', 1) });
+p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
+await p.addInitScript(`(${VIRTUAL})()`);
+await p.goto(BASE + `?game=${ID}&splash=0`);
+const pump = (n) => p.evaluate((n) => window.__pump(n), n);
+for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
+for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 'starting', 'lineup'].includes(window.__mode()))); i++){ await pump(5); await p.waitForTimeout(10); }
+await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); });
+const started = p.evaluate(({ lineup, id }) => window.__ptm.start({ lineup, seed: 1, id }), { lineup: LINEUP, id: ID });
+let done = false; started.then(() => { done = true; });
+let n = 0; const log = [];
+const shot = async (label) => {
+  const t = await p.evaluate(() => { const r = window.__round && window.__round(); return r ? +(r.t || 0).toFixed(2) : -1; });
+  const name = `${String(n).padStart(4, '0')}-${label}-t${t}.jpg`; await p.screenshot({ path: join(OUT, name), type: 'jpeg', quality: 78 }); log.push(name); n++;
+};
+for (let i = 0; i < 4000 && !done; i++){
+  await pump(2); await p.evaluate(() => { const s = window.__start && window.__start(); if (!s || !s.went) window.__ptm.live(1 / 30); });
+  if (i % 5 === 0) await shot('start');
+  await p.waitForTimeout(1);
+}
+await started;
+let nextAt = 0, lastMode = '', lastStage = '', tail = 0;
+for (let g = 0; g < 40000; g++){
+  await pump(2);
+  const S = await p.evaluate(() => {
+    const r = window.__round(), md = window.__mode(), sc = window.__scene && window.__scene(), s = window.__start && window.__start();
+    if ((!s || !s.went) || md === 'results') window.__ptm.live(1 / 30);
+    const gm = window.__game();
+    return { t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
+  });
+  const late = S.md === 'results' || S.over || (S.secs && S.t >= S.secs - 0.5);
+  if (S.md !== lastMode || S.stage !== lastStage){ lastMode = S.md; lastStage = S.stage; await shot('change-' + S.md + '-' + S.stage); nextAt = S.t + EVERY; continue; }
+  if (late ? g % 5 === 0 : S.t >= nextAt){ await shot(late ? 'late-' + S.md : 'tick'); nextAt = S.t + EVERY; }
+  if (S.md === 'results' && ++tail > 700) break;
+  if (S.md !== 'play' && S.md !== 'starting' && S.md !== 'results') break;
+}
+writeFileSync(join(OUT, 'log.json'), JSON.stringify(log, null, 1));
+console.log('frames', n, OUT);
+await b.close(); process.exit(0);

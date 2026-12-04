@@ -61,13 +61,39 @@ test('particle pools: caps hold, and a burst storm does not grow anything', () =
 });
 
 test('particles draw with a fake canvas and restore the alpha; reduced mode is smaller; the same seed makes the same puff', () => {
-  const rec = (l) => ({ globalAlpha: 1, drawImage(...x){ l.push(x.slice(1).join()); }, fillRect(...x){ l.push(x.join()); }, beginPath(){}, arc(){}, fill(){}, setTransform(...x){ l.push(x.join()); }, set fillStyle(v){} });
+  const rec = (l) => ({ globalAlpha: 1, drawImage(...x){ l.push(x.slice(1).join()); }, fillRect(...x){ l.push(x.join()); }, beginPath(){}, arc(){}, fill(){}, setTransform(...x){ l.push(x.join()); }, save(){}, restore(){}, translate(){}, rotate(){}, set fillStyle(v){} });
   const fx = J.createFx({ seed: 3 }), low = J.createFx({ seed: 3, reduced: true });
   fx.sparkle(1, 1); fx.confetti(1, 1); low.sparkle(1, 1); low.confetti(1, 1);
   assert.ok(low.count() < fx.count() / 2);
   const l0 = []; const c = rec(l0); fx.step(0.1); fx.draw(c); assert.equal(c.globalAlpha, 1); assert.ok(l0.length > 0);
   const a = J.createFx({ seed: 5 }), b = J.createFx({ seed: 5 }); a.sparkle(1, 1); b.sparkle(1, 1); a.step(0.2); b.step(0.2);
   const pa = [], pb = []; a.draw(rec(pa)); b.draw(rec(pb)); assert.deepEqual(pa, pb);
+});
+
+/* Rocket Race "picture in picture" (owner, 2026-12-04): fx.draw put the transform back to the IDENTITY after each turned particle (confetti, stars). The shell's canvas
+   runs under a pixel-ratio scale, and the results / How to play backdrops draw the game into a half-size canvas under a scale: the identity threw that scale away, so the
+   rest of the frame (and every later frame) was drawn small in the corner: a second, smaller copy of the scene. A drawer must leave the caller's transform as it found it. */
+test('particles are drawn under the caller\'s transform and leave it as they found it (no reset to the identity)', () => {
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const mk = (base) => {
+    let m = base.slice(); const stack = [], seen = [];
+    const at = (x, y, w, h) => seen.push({ x: m[0] * (x + w / 2) + m[2] * (y + h / 2) + m[4], y: m[1] * (x + w / 2) + m[3] * (y + h / 2) + m[5], k: Math.hypot(m[0], m[1]) });
+    return { globalAlpha: 1, fillStyle: '', seen, get m(){ return m; },
+      save(){ stack.push(m.slice()); }, restore(){ m = stack.pop() || m; },
+      translate(x, y){ m = mul(m, [1, 0, 0, 1, x, y]); }, rotate(a){ m = mul(m, [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]); }, scale(x, y){ m = mul(m, [x, 0, 0, y, 0, 0]); },
+      setTransform(a, b, cc, d, e, f){ m = [a, b, cc, d, e, f]; },
+      drawImage(img, x, y, w, h){ at(x, y, w, h); }, fillRect(x, y, w, h){ at(x, y, w, h); }, beginPath(){}, arc(){}, fill(){} };
+  };
+  for (const base of [[2, 0, 0, 2, 0, 0], [0.5, 0, 0, 0.5, 0, 0], [1.5, 0, 0, 1.5, 10, 20]]){
+    const fx = J.createFx({ seed: 11 });
+    for (let i = 0; i < 6; i++){ fx.confetti(300, 200, 28, 1); fx.sparkle(300, 200, 'ui.gold', 8); }
+    fx.step(0.1);
+    const c = mk(base); fx.draw(c);
+    assert.ok(c.seen.length > 0);
+    assert.deepEqual(c.m.map((v) => +v.toFixed(9)), base.map((v) => +v.toFixed(9)), 'the transform after the draw is the one before it: ' + base);
+    for (const s of c.seen) assert.ok(Math.abs(s.k - base[0]) < 1e-9, 'every particle is drawn under the caller\'s scale ' + base[0]);
+    for (const s of c.seen){ const px = (s.x - base[4]) / base[0], py = (s.y - base[5]) / base[0]; assert.ok(px > 0 && px < 900 && py > 0 && py < 700, 'a particle lands near where it was made, not at a doubled or halved spot'); }
+  }
 });
 
 test('fly-ups arrive at the target, once each, within their time; the pill bump rises then rests', () => {
