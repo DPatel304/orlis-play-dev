@@ -40,6 +40,7 @@ export function createCourseGame(def){
     id: def.id, moods: def.moods || [], unit: 'seconds', name: def.name, stars: def.stars || 1, accent: def.accent,
     secs: def.course.cap, moves: ['run', 'jump', 'duck', 'climb'], fitsLineup: def.fitsLineup !== false,
     /* the shell (main.js): the round ends at the finish line (0103), the clock is hidden, "Finished!" and the results stage still come from the shell, and the fastest wins */
+    noHands: !!def.noHands,       /* (0110: the shell draws no hand orbs while it is played) */
     finishLine: true, lowerWins: true, resultFormat: 'time', lastTicks: false,
     create(n, opts){ return new CourseGame(def, n, opts); },
     /* the pacing checker's timeline of this course (src/games/pacing.js) */

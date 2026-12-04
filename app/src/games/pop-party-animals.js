@@ -10,7 +10,7 @@ import { color, alpha } from './assets/palette.js';
 
 export const ANIMALS = {
   dog: {
-    size: 0.17, speed: 0.1, y0: [0.58, 0.66], hues: [0, 28, 135, 215, 270, 325],
+    size: 0.17, speed: 0.1, y0: [0.58, 0.66], hues: [0, 28, 135, 175, 215, 325],
     /* Trots with a hop. */
     bob: (a) => Math.abs(Math.sin(a * 4.2)) * 0.06,
     parts(a){
@@ -52,7 +52,7 @@ export const ANIMALS = {
   },
 
   elephant: {
-    size: 0.2, speed: 0.065, y0: [0.6, 0.66], hues: [205, 280, 330],
+    size: 0.2, speed: 0.065, y0: [0.6, 0.66], hues: [205, 330],
     /* A heavy, rolling plod, trunk swinging. */
     bob: (a) => Math.abs(Math.sin(a * 3.5)) * 0.015,
     parts(a){
