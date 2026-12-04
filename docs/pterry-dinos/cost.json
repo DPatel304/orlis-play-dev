@@ -1,0 +1,50 @@
+{
+ "longneck": {
+  "calm": 0.094,
+  "calmBaked": 0.003,
+  "reaction": 0.075,
+  "reactionBaked": 0.0027
+ },
+ "trikes": {
+  "calm": 0.117,
+  "calmBaked": 0.003,
+  "reaction": 0.127,
+  "reactionBaked": 0.003
+ },
+ "napper": {
+  "calm": 0.145,
+  "calmBaked": 0.0065,
+  "reaction": 0.197,
+  "reactionBaked": 0.0222
+ },
+ "roarer": {
+  "calm": 0.116,
+  "calmBaked": 0.0022,
+  "reaction": 0.073,
+  "reactionBaked": 0.0022
+ },
+ "pteros": {
+  "calm": 0.249,
+  "calmBaked": 0.0028,
+  "reaction": 0.533,
+  "reactionBaked": 0.004
+ },
+ "duckbill": {
+  "calm": 0.083,
+  "calmBaked": 0.0025,
+  "reaction": 0.16,
+  "reactionBaked": 0.0113
+ },
+ "roller": {
+  "calm": 0.098,
+  "calmBaked": 0.0148,
+  "reaction": 0.192,
+  "reactionBaked": 0.0117
+ },
+ "runner": {
+  "calm": 0.075,
+  "calmBaked": 0.0072,
+  "reaction": 0.085,
+  "reactionBaked": 0.0025
+ }
+}
