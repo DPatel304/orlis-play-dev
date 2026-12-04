@@ -289,7 +289,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* A row's title never sits under a pop-out piece (popout.js titleShift): when the lit tile is the first of its row and its pieces would cover the title, the title slides right, clear of them
      (`--tx`, in units, eased by the CSS); every other title stays at the left. */
   function clearTitles(lit){
-    if (!square) return;
+    /* (every tile is square now, Discover too: 0102) */
     tiles.forEach((rowTiles, k) => {
       const lab = rowTiles[0].sec.querySelector('.hlab');
       if (!lab) return;
