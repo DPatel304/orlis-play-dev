@@ -18,6 +18,9 @@ const PAUSE_CSS = `
 .pm .word::before, .pm .word::after{ content:attr(data-t); position:absolute; left:calc(var(--u)*2); top:0; z-index:-1; color:#fff; }
 .pm .word::before{ text-shadow:${ring(3.3, '#fff')}; }
 .pm .word::after{ text-shadow:${ring(1.15, '#2d2a48')}; }
+.pm.lookC .word span{ background:none; color:#fff; }
+.pm.lookC .word::before{ text-shadow:none; }
+.pm.lookC .word::after{ text-shadow:${ring(1.3, '#1d1b2e')}; }
 .pm.lookB .word span{ background:none; color:#fff; }
 .pm.lookB .word::before{ text-shadow:${ring(3.3, 'rgba(61,169,255,.55)')}; filter:blur(calc(var(--u)*.6)); }
 .pm.lookB .word::after{ text-shadow:${ring(1.4, '#6d3fe0')}; }
@@ -71,7 +74,10 @@ export async function pause(b, shot) {
   const row = await p.evaluate(() => { document.querySelector('.pm').classList.add('lookB'); });
   await pump(5); await p.waitForTimeout(300);
   await shot(p, 'p1-pause-b.jpg');
-  await p.evaluate(() => document.querySelector('.pm').classList.remove('lookB'));
+  await p.evaluate(() => { const m = document.querySelector('.pm'); m.classList.remove('lookB'); m.classList.add('lookC'); });
+  await pump(5); await p.waitForTimeout(300);
+  await shot(p, 'p1-pause-c.jpg');
+  await p.evaluate(() => document.querySelector('.pm').classList.remove('lookC'));
 
   /* 2. Still there? (the real overlay, opened the way main.js opens it) */
   await p.evaluate(() => document.querySelector('.screen.pmock').remove());
