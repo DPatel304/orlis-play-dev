@@ -149,8 +149,13 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.disc .dm{ position:absolute; right:calc(var(--u)*2.2); top:calc(var(--u)*1.8); width:calc(var(--u)*8.4); height:calc(var(--u)*8.4); filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(20,18,40,.25)); }
 .htile.disc .dm .sq-b{ fill:#fff; } .htile.disc .dm .sq-v{ fill:rgba(255,255,255,.55); stroke:none; }
 .htile.disc .hname{ font-size:calc(var(--u)*4.6); }
-/* the Discover page: the home look, no profile face (the Home button is where the logo sits) */
-.home.discover .htop > .btn.homebtn{ z-index:6; }
+/* the Discover page (0102): Home's own page and rules (rows, square tiles, the small top, Cubo's face); only its way back is its own, a small frosted "Home" pill top left with the name and
+   the players right after it, and Store covers carry a small cream "Get" badge. (`.disco` is Discover's page; the `:not(.discover)` below is Home's rules, which it now takes too.) */
+.home.disco .htop > .btn.homebtn{ z-index:6; }      /* (the frosted pill itself is `.btn.homebtn.frost`, clean-make.css) */
+/* the "Get" (and "Try it") badge on a square cover: small, in the top right corner, a cream pill */
+.home .htile.sq .getpill{ left:auto; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); padding:calc(var(--u)*.35) calc(var(--u)*1.2) calc(var(--u)*.35) calc(var(--u)*.8); font:700 calc(var(--u)*1.9)/1.2 var(--ui); background:var(--paper); color:var(--ink); z-index:3; box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(8,4,24,.35); gap:calc(var(--u)*.4); }
+.home .htile.sq .getpill svg.i{ width:calc(var(--u)*2.1); height:calc(var(--u)*2.1); }
+.home .htile.sq.on .getpill{ background:#fff; }
 
 /* Games on this TV (ui/mygames.js): a list in the Settings sheet's look, a Remove on each; the second press asks "Sure?" */
 .gamessheet .gameslist{ display:block; }
@@ -169,7 +174,7 @@ body.remote .htile.kfocus{ outline:none; }
 
 /* Home's rows (0097, "the active row bigger"): every row is placed by its --y (units of the screen height; home.js rowY): the focused row (.cur) at full size at 52.4, the rows above it
    scrolled up off screen, the one below (.peeking) only peeking at the bottom edge, small and a little dimmed, any more below the screen. Moving the focus grows one row and shrinks the other
-   in 0.3 s (the individual `scale` property, so the row's own sideways slide, a transform, is left alone; and opacity). Discover keeps its older stacking. */
+   in 0.3 s (the individual `scale` property, so the row's own sideways slide, a transform, is left alone; and opacity). Discover takes the same rules (0102). */
 .home:not(.discover) .hrows{ top:0 !important; height:0; }
 .home:not(.discover) .hsec{ position:absolute; left:0; top:calc(var(--u)*var(--y,100)); height:calc(var(--u)*24.8); width:calc(var(--u)*172); transition:top .3s var(--ease), opacity .3s var(--ease); }
 .home:not(.discover) .hrow{ transform-origin:0 0; scale:.7; opacity:.72; transition:transform var(--t-base) var(--ease), scale .3s var(--ease), opacity .3s var(--ease); }
@@ -248,7 +253,7 @@ body.remote .htile.kfocus{ outline:none; }
 
 /* ---------- 0100: the pop-out Home (the approved mock-up is docs/home/pop-mock/) ----------
    Square tiles with the title lettering in the art, no text label; the lit game's art fills the screen, dimmed; the top is the name, small, with the players next to it; Play has no title; a lit tile grows
-   10% about its bottom middle with a white ring, and, if its game's cover recipe has a pop-out, pieces of its art step out over it. Discover keeps the older 16:10 look (.home.discover). */
+   10% about its bottom middle with a white ring, and, if its game's cover recipe has a pop-out, pieces of its art step out over it. Discover is the same page (0102). */
 .home:not(.discover) .hbgart{ height:100%; }
 .home:not(.discover) .hbgart::after{ display:none; }
 .home:not(.discover) .htint{ display:none; }
@@ -312,3 +317,6 @@ body.remote .htile.kfocus{ outline:none; }
 .allgames .btn.htile.covered::before{ display:none; }
 /* the "Play again" tag is the word Play on a tile: gone (the game last played is still first in the row, and the tile still says it to screen readers) */
 .home:not(.discover) .htile.again .getpill.again{ display:none; }
+
+/* Discover (0102): the name and the players start after the Home pill (after Home's own top rule, so it wins) */
+.home.disco:not(.discover) .hinfo{ left:calc(var(--u)*25.5); }

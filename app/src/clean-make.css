@@ -11,40 +11,59 @@
 .btn.chero,.btn.cslot{ border:0; font-family:var(--ui); color:var(--ink); }
 .btn.chero .fill,.btn.cslot .fill{ display:none; }
 
-/* ---------- the home ---------- */
-.btn.chero{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*15); right:calc(var(--u)*5); height:calc(var(--u)*40); padding:0; border-radius:calc(var(--u)*3); background:var(--grad); color:#fff; text-align:left; overflow:hidden;
-  box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 0 0 calc(var(--u)*1.4) var(--blue), 0 calc(var(--u)*1) calc(var(--u)*3) rgba(29,27,46,.25); }
-.btn.chero .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; padding:calc(var(--u)*5); }
-.chcubo{ position:absolute; right:calc(var(--u)*14); top:calc(var(--u)*1); width:calc(var(--u)*38); height:calc(var(--u)*38); filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.6) rgba(20,18,40,.3)); }
+/* ---------- the home (0102: the landing in the new Home look) ----------
+   A dark screen with a soft, dimmed meadow behind (create-page.js draws the kit's scene once), no tabs and no logo (only the small Home pill), Cubo large on the right, waving, "Make a game" big and "Raise both
+   arms to start" under it, then "Our games  N of 3" and the family's slots as Home's square tiles: a made game shows its cover with its name in the art, an open slot is Home's frosted "+ Make a game". */
+.cland .chome{ color:#fff; }
+.cbg{ position:absolute; inset:0; background:center/cover no-repeat var(--ink); z-index:0; transform:scale(1.04); }
+.cscrim{ position:absolute; inset:0; z-index:1; background:
+  linear-gradient(180deg,rgba(14,10,34,.55) 0,rgba(14,10,34,.2) calc(var(--u)*18),rgba(14,10,34,.14) calc(var(--u)*30)),
+  linear-gradient(rgba(18,12,42,.12),rgba(18,12,42,.12)),
+  linear-gradient(180deg,rgba(20,14,44,0) calc(var(--u)*38),rgba(24,16,48,.6) calc(var(--u)*62),rgba(26,16,50,.9) calc(var(--u)*100)); }
+.cland .cstage{ z-index:2; }
+.cland .ctop{ display:none; }
+.cland .csys{ right:calc(var(--u)*4.4); top:calc(var(--u)*3.3); }
+.btn.homebtn.frost{ position:absolute; z-index:6; left:calc(var(--u)*4.63); top:calc(var(--u)*3); height:calc(var(--u)*6); padding:0 calc(var(--u)*2.6) 0 calc(var(--u)*1.6);
+  background:rgba(255,255,255,.2); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(8,4,24,.3); -webkit-backdrop-filter:blur(calc(var(--u)*1)); backdrop-filter:blur(calc(var(--u)*1)); }
+.btn.homebtn.frost .fill{ display:none; }
+.btn.homebtn.frost .lbl{ color:#fff; font:700 calc(var(--u)*2.6)/1 var(--ui); gap:calc(var(--u)*.6); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.55); }
+.btn.homebtn.frost svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+.btn.homebtn.frost:hover,.btn.homebtn.frost.hot{ background:rgba(255,255,255,.3); }
+.btn.chero{ position:absolute; left:calc(var(--u)*5); right:calc(var(--u)*5); top:calc(var(--u)*5); height:calc(var(--u)*56); padding:0; border-radius:calc(var(--u)*3); background:none; color:#fff; text-align:left; overflow:visible; box-shadow:none; }
+.btn.chero .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:0 0 0 calc(var(--u)*1); }
+.chcubo{ position:absolute; right:calc(var(--u)*10); top:calc(var(--u)*-1); width:calc(var(--u)*60); height:calc(var(--u)*60); filter:drop-shadow(0 calc(var(--u)*1.4) calc(var(--u)*2.4) rgba(8,4,28,.5)); }
 .chcubo canvas{ position:relative; width:100%; height:100%; display:block; }
 /* the ring that fills round Cubo while both arms are up */
-.chring{ position:absolute; inset:calc(var(--u)*-1.6); border-radius:50%; background:conic-gradient(#fff var(--arms,0%), rgba(255,255,255,.22) 0); -webkit-mask:radial-gradient(circle, transparent 66%, #000 67%); mask:radial-gradient(circle, transparent 66%, #000 67%); opacity:.9; }
-.chtext b{ display:block; font:700 calc(var(--u)*9)/1 var(--ui); }
-.chtext span{ display:block; margin-top:calc(var(--u)*1.4); max-width:44ch; font:500 calc(var(--u)*3.6)/1.3 var(--ui); opacity:.94; }
-.btn.chero.full{ background:linear-gradient(135deg,#4b4580,var(--ink)); }
-/* The banner fills the screen's width, so the remote's focus must not grow it like a small button (style.css: scale(1.07), which put it 9 px past
-   both edges and cut its ring): the same gentle 1.5% as a hover, and its own white and blue ring. */
-body.remote .btn.chero.kfocus:not(.tvtile):not(.play){ transform:scale(1.015); border-color:transparent;
-  box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 0 0 calc(var(--u)*1.4) var(--blue), 0 calc(var(--u)*1) calc(var(--u)*3) rgba(29,27,46,.25); }
-.btn.chero:hover,.btn.chero.hot,body.remote .btn.chero.kfocus{ transform:scale(1.015); }
+.chring{ position:absolute; inset:calc(var(--u)*-1.6); border-radius:50%; background:conic-gradient(#fff var(--arms,0%), rgba(255,255,255,.22) 0); -webkit-mask:radial-gradient(circle, transparent 66%, #000 67%); mask:radial-gradient(circle, transparent 66%, #000 67%); opacity:.55; }
+.chtext b{ display:block; font:800 calc(var(--u)*12.5)/1 var(--ui); letter-spacing:-.015em; color:#fff; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2.2) rgba(10,6,30,.5); }
+.chtext span{ display:block; margin-top:calc(var(--u)*2.2); max-width:44ch; font:500 calc(var(--u)*3.6)/1.2 var(--ui); color:#fff; opacity:.95; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(10,6,30,.5); }
+/* The landing banner is no card any more: the remote's focus is Cubo's ring and the lit first tile, not a box, so a focused banner does not grow */
+.btn.chero:hover,.btn.chero.hot,body.remote .btn.chero.kfocus:not(.tvtile):not(.play){ transform:none; box-shadow:none; border-color:transparent; }
 .btn.chero.shake{ animation:cshake .45s var(--ease); }
 @keyframes cshake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(calc(var(--u)*-1.2)); } 40%{ transform:translateX(calc(var(--u)*1.2)); } 60%{ transform:translateX(calc(var(--u)*-.7)); } 80%{ transform:translateX(calc(var(--u)*.7)); } }
+.btn.chero.full .chtext b{ opacity:.8; }
 
-
-.crowlab{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*61); display:flex; gap:calc(var(--u)*2); align-items:baseline; color:var(--ink); }
-.crowlab b{ font:700 calc(var(--u)*3.8)/1 var(--ui); } .crowlab small{ font:500 calc(var(--u)*2.8)/1 var(--ui); color:var(--ink-soft); }
-.cslots{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*66.5); display:flex; gap:calc(var(--u)*2.6); }
-.btn.cslot{ position:relative; width:calc(var(--u)*38); aspect-ratio:16/10; padding:0; border-radius:calc(var(--u)*2.4); overflow:hidden; background:center/cover no-repeat var(--line); box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.2) rgba(29,27,46,.25); }
-.btn.cslot .cslotname{ position:absolute; left:calc(var(--u)*1.8); bottom:calc(var(--u)*1.5); right:calc(var(--u)*8); text-align:left; color:#fff; font:700 calc(var(--u)*3)/1.08 var(--ui); text-shadow:0 0 3px rgba(0,0,0,.7), 0 2px 8px rgba(0,0,0,.55); }
+.crowlab{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*53.8); display:flex; gap:calc(var(--u)*2); align-items:baseline; color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); }
+.crowlab b{ font:700 calc(var(--u)*2.8)/1 var(--ui); } .crowlab small{ font:500 calc(var(--u)*2.2)/1 var(--ui); color:#fff; opacity:.8; }
+.cslots{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*63.5); display:flex; gap:calc(var(--u)*1.5); }
+.btn.cslot{ position:relative; width:calc(var(--u)*26.7); aspect-ratio:1/1; padding:0; border-radius:calc(var(--u)*2.2); overflow:visible; background:center/cover no-repeat var(--line); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); transform-origin:50% 100%; }
+/* the name is in the cover's art: kept for screen readers, not drawn */
+.btn.cslot .cslotname{ position:absolute; left:0; bottom:0; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .btn.cslot .cslotname,.btn.cslot .lbl{ display:block; }
-.cby{ position:absolute; right:calc(var(--u)*1.4); top:calc(var(--u)*1.4); width:calc(var(--u)*7); height:calc(var(--u)*7); filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(20,18,40,.4)); }
-.cby canvas,.mkby canvas{ width:100%; height:100%; display:block; }
-.cwait{ position:absolute; left:calc(var(--u)*1.4); top:calc(var(--u)*1.4); padding:calc(var(--u)*.5) calc(var(--u)*1.4); border-radius:var(--pill); background:rgba(255,255,255,.9); font:600 calc(var(--u)*2)/1 var(--ui); color:var(--ink); }
-.btn.cslot.empty{ background:transparent; box-shadow:none; border:calc(var(--u)*.45) dashed #b9bccd; color:var(--ink-soft); }
-.btn.cslot.empty .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u)*.8); font:600 calc(var(--u)*3.2)/1.2 var(--ui); }
-.cplus svg.i{ width:calc(var(--u)*6); height:calc(var(--u)*6); }
-.btn.cslot:hover,.btn.cslot.hot,body.remote .btn.cslot.kfocus{ transform:scale(1.04); box-shadow:0 0 0 calc(var(--u)*.6) #fff, 0 0 0 calc(var(--u)*1.2) var(--violet), 0 calc(var(--u)*1) calc(var(--u)*2.4) rgba(29,27,46,.3); }
-.btn.cslot.empty:hover,.btn.cslot.empty.hot,body.remote .btn.cslot.empty.kfocus{ background:#fff; border-color:var(--violet); color:var(--violet); box-shadow:none; }
+.btn.cslot.full::after{ content:''; position:absolute; inset:0; border-radius:inherit; background:rgba(16,10,40,.22); pointer-events:none; transition:opacity .25s var(--ease); }
+.cby{ display:none; }
+.cwait{ position:absolute; left:calc(var(--u)*1.4); top:calc(var(--u)*1.4); padding:calc(var(--u)*.5) calc(var(--u)*1.4); border-radius:var(--pill); background:rgba(255,255,255,.9); font:600 calc(var(--u)*2)/1 var(--ui); color:var(--ink); z-index:2; }
+/* an open slot: Home's own frosted tile, a dashed outline, a plus in a soft disc, "Make a game" */
+.btn.cslot.empty{ background:rgba(255,255,255,.10); -webkit-backdrop-filter:blur(calc(var(--u)*1.2)); backdrop-filter:blur(calc(var(--u)*1.2)); box-shadow:none; border:0; color:rgba(255,255,255,.92); }
+.btn.cslot.empty::before{ content:''; position:absolute; inset:0; border-radius:inherit; border:calc(var(--u)*.35) dashed rgba(255,255,255,.55); pointer-events:none; }
+.btn.cslot.empty .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u)*1.4); font:600 calc(var(--u)*2.9)/1.2 var(--ui); color:rgba(255,255,255,.92); }
+.btn.cslot.empty .cplus{ display:grid; place-items:center; width:calc(var(--u)*7.6); height:calc(var(--u)*7.6); border-radius:50%; background:rgba(255,255,255,.2); color:#fff; }
+.cplus svg.i{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); }
+/* the lit slot (the mouse, the remote, the hand): Home's lit tile, grown 10% about its bottom middle with the white ring */
+.btn.cslot:hover,.btn.cslot.hot,body.remote .btn.cslot.kfocus,.btn.cslot.lit{ z-index:3; transform:translateY(calc(var(--u)*-.93)) scale(1.1); box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
+.btn.cslot:hover::after,.btn.cslot.hot::after,body.remote .btn.cslot.kfocus::after,.btn.cslot.lit::after{ opacity:0; }
+.btn.cslot.empty:hover,.btn.cslot.empty.hot,body.remote .btn.cslot.empty.kfocus,.btn.cslot.empty.lit{ background:rgba(255,255,255,.2); color:#fff; border-color:transparent; }
+.btn.cslot.empty:hover .cplus,.btn.cslot.empty.hot .cplus,body.remote .btn.cslot.empty.kfocus .cplus,.btn.cslot.empty.lit .cplus{ background:#fff; color:var(--violet); }
 
 /* a game opened from its slot: Play, Change, Remove */
 .fpop.cgamepop{ width:calc(var(--u)*86); padding:calc(var(--u)*3.2); }

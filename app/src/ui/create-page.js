@@ -15,7 +15,7 @@ import { screen, h, clearUI } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { topBar } from './tabs.js';
-import { icon } from './brand.js';
+import { icon, homeButton } from './brand.js';
 import { toast } from './toast.js';
 import { faceOf } from './avatar-maker.js';
 import { openProfileSheet } from './menu.js';
@@ -32,6 +32,7 @@ import { pose } from '../tracking/pose.js';
 import { creations } from '../create/creations.js';
 import { FULL_LINE } from '../create/slots.js';
 import { madeGame, madeCover } from '../create/made-game.js';
+import { assets } from '../games/assets/index.js';
 
 /* a saved game, played now: the full-screen cover (it grows from the middle of the screen: there is no tile), then the shell takes it like any game */
 export function playMade(c, onPlay){
@@ -88,6 +89,17 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
   const sys = h('div', 'csys'); sys.appendChild(me);
   stage.appendChild(sys);
 
+  /* the landing (0102): a dark screen with the kit's meadow, softly dimmed, behind; a small Home pill (no tabs, no logo) */
+  s.classList.add('cland');
+  const bg = h('div', 'cbg'), scrim = h('div', 'cscrim');
+  try {
+    const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+    const cx = cv.getContext && cv.getContext('2d');
+    if (cx){ assets.scene(cx, 1280, 720, 'meadow', { t: 1.2, p: 0.35 }); bg.style.backgroundImage = `url(${cv.toDataURL('image/jpeg', 0.85)})`; }
+  } catch { /* (the picture behind is only a picture: the dark screen stays) */ }
+  s.append(bg, scrim);      /* (behind the stage by their z-index) */
+  const pill = homeButton(() => nav.home && nav.home(), 'Home', 'back'); pill.classList.add('frost');
+  stage.appendChild(pill);
   const body = h('div', 'cview');
   stage.appendChild(body);
   let home = null, studio = null, gone = false, check = null;
@@ -124,7 +136,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
       onStep: (step) => {
         const start = step === 'start';
         if (home) home.classList.toggle('hide', !start);
-        bar.el.classList.toggle('hide', !start); sys.classList.toggle('hide', !start);
+        bar.el.classList.toggle('hide', !start); sys.classList.toggle('hide', !start); pill.classList.toggle('hide', !start); bg.classList.toggle('hide', !start); scrim.classList.toggle('hide', !start);
         if (start) markBanner();
       }
     });

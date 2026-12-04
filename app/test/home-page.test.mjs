@@ -496,23 +496,50 @@ test('what each tile opens: the Discover tile goes to Discover; a game goes thro
   page.leave();
 });
 
-test('Discover is its own page: the Home button where the logo sits (no tabs, no profile face), rows by category, a Get on every tile', () => {
-  withWeek({ featured: ['s1'], games: SAMPLE }, () => {
+test('Discover (0102) is Home\'s own page: the Home pill top left, Cubo\'s face, Home\'s rows and square tiles with a small Get badge, the first row "New"', () => {
+  withWeek({ featured: ['s1'], games: SAMPLE.map(g => ({ ...g, added: new Date().toISOString() })) }, () => {
     const { s, page, calls } = build({ discover: true });
-    assert.ok(s.classList.contains('discover'));
-    assert.ok(q(s, '.homebtn') && !q(s, '.ptab') && !q(s, '.lg') && !q(s, '.hme'), 'Home button, no tabs');
+    assert.ok(s.classList.contains('home') && s.classList.contains('disco') && !s.classList.contains('discover'), 'the Home page, not a look of its own');
+    assert.ok(q(s, '.homebtn') && q(s, '.homebtn').classList.contains('frost') && !q(s, '.ptab') && !q(s, '.lg'), 'the Home pill, no tabs');
+    assert.ok(q(s, '.hme'), 'Cubo\'s face on the right, as on Home');
     q(s, '.homebtn').dispatchEvent(new CustomEvent('pick'));
     assert.deepEqual(calls, ['home']);
-    assert.ok(qa(s, '.hlab').length >= 1);
+    assert.equal(txt(qa(s, '.hlab')[0]), 'New', 'the first row is "New" (not "New this week")');
+    assert.equal(page.rows[0].title, 'New');
     const tiles = qa(s, '.htile');
-    assert.deepEqual(tiles.map(label).sort(), SAMPLE.map(x => x.name).sort().filter(n => tiles.map(label).includes(n)));
-    assert.ok(tiles.length >= 4 && tiles.every(t => t.classList.contains('get') && q(t, '.getpill') && q(t, '.gotbar')), 'every game: Get, with progress');
+    assert.ok(tiles.length >= 4 && tiles.every(t => t.classList.contains('sq') && t.classList.contains('get') && q(t, '.getpill') && q(t, '.gotbar') && q(t, '.tdim')), 'the same square tiles as Home, each with a Get badge and its progress');
     assert.equal(q(s, '.htile.on').getAttribute('aria-label').split(' ')[0], 'Get');
-    assert.ok(txt(q(s, '.hblurb')).length > 2, 'the focused game\'s description');
-    press('ArrowDown'); press('ArrowUp');
-    assert.ok(page.pos.row === 0);
+    assert.equal(txt(q(s, '.hblurb')), '', 'no blurb: the name and players at the top, as Home (0100)');
+    assert.ok(qa(s, '.hsec')[0].classList.contains('cur') && qa(s, '.hsec')[0].style.getPropertyValue('--y') == 43.5, 'rows are placed by Home\'s rowY');
     page.leave();
   });
+});
+
+test('Discover (0102): the keys behave as on Home: arrows move in the row and between rows, L and R (PageUp / PageDown) jump rows, up from the first row reaches Cubo\'s face, B (Escape) goes Home', () => {
+  const games = ['a', 'b', 'c', 'd', 'e'].map((x, i) => ({ id: 'd' + x, name: 'Game ' + x, version: '1.0', blurb: 'x', icon: { cols: ['#111111', '#222222'] }, tags: i < 3 ? ['High energy'] : ['Calm'], added: new Date().toISOString() }));
+  withWeek({ featured: [], games }, () => {
+    const { s, page } = build({ discover: true });
+    assert.ok(page.rows.length >= 2, 'a row for New and one for each category');
+    assert.deepEqual(page.pos, { row: 0, col: 0 });
+    press('ArrowRight');         /* (remote.js moves left and right; the page itself answers up and down) */
+    press('ArrowDown'); assert.equal(page.pos.row, 1, 'down: the next row');
+    press('ArrowUp'); assert.equal(page.pos.row, 0);
+    press('PageDown'); assert.deepEqual(page.pos, { row: 1, col: 0 }, 'R jumps a whole row down, to its first tile');
+    press('PageUp'); assert.deepEqual(page.pos, { row: 0, col: 0 }, 'L jumps back up');
+    press('ArrowUp'); assert.ok(!qa(s, '.htile').some(t => t.classList.contains('on')), 'up from the first row: the face is lit, as on Home');
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    assert.match(main, /else if \(mode === 'calibrate' \|\| mode === 'join' \|\| mode === 'framing' \|\| mode === 'store'\) toMenu\(\);/, 'Back (Escape, a controller\'s B) on Discover goes to Home');
+    page.leave();
+  });
+});
+
+test('Discover (0102) is built on Home\'s code: no separate 16:10 tile, no "discovering" layout, the Discover CSS is the Home pill and badge only', () => {
+  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  assert.ok(!/const square = /.test(home) && !/artOf\(g\)/.test(home) && !/gamePic/.test(home), 'one tile: the square cover');
+  assert.ok(!/first = discovering/.test(home) && !/sec\.classList\.toggle\('away', big \? k > 1/.test(home), 'one row layout');
+  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.home \.htile\.sq \.getpill\{[^}]*right:calc\(var\(--u\)\*1\.2\); top:calc\(var\(--u\)\*1\.2\)/, 'a small Get badge in the top right corner');
+  assert.ok(!/\.home\.discover\b(?!\))/.test(css.replace(/:not\(\.discover\)/g, '')), 'no old .home.discover rules');
 });
 
 test('Discover: games already here are not listed (an update to one is, under Updates); with nothing to get it says so', () => {
@@ -608,7 +635,7 @@ test('Discover, for the owner: a first row "Waiting for your OK" with Try it on 
       const t = q(s, '.htile.try');
       assert.ok(t && /Try it/.test(txt(q(t, '.getpill'))), 'a Try it pill');
       assert.equal(q(s, '.htile.on').getAttribute('aria-label'), 'Try it Wave Bot');
-      assert.match(txt(q(s, '.hblurb')), /Sent by The Lees.*approve it on the management page/);
+      assert.equal(txt(q(s, '.hblurb')), '', 'the line is not drawn any more: Discover has Home\'s small top (0102)');
       page.leave();
     });
     asRole('creator', () => {
@@ -749,7 +776,7 @@ test('the tiles: a picture without its painted title, the name over it as words 
   for (const t of qa(s, '.htile')){ const n = t.querySelector('.hname'); if (n) assert.equal(t.classList.contains('hlong'), txt(n).length > 15, 'hlong only for names over 15 letters: ' + txt(n)); }
   assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /if \(item\.g\.name\.length > 15\) el\.classList\.add\('hlong'\)/, 'long names get hlong');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
-  assert.ok(/artOf\(g\)/.test(home), 'tiles use the art, not the titled cover');
+  assert.ok(/squareOf\(t\.item\.g\)/.test(home), 'tiles use the square cover with its title in the art (0100)');
   assert.match(css, /\.hfade\{/, 'a fade at the right edge');
   assert.match(css, /\.home \.buildstamp\{[^}]*left:auto; right:calc\(var\(--u\)\*5\); bottom:calc\(var\(--u\)\*\.5\)/, 'the dev stamp small, bottom right, below the tiles');
   page.leave();

@@ -55,8 +55,8 @@ export function tok(name, fallback = 'white'){
 }
 
 /* A big Home button, in the logo's place (top left) on every screen but Home. */
-export function homeButton(fn, label = 'Home'){
-  const b = onPick(button(`${icon('house')}<span>${label}</span>`, 'homebtn'), () => { sfx.select?.(); fn(); });
+export function homeButton(fn, label = 'Home', glyph = 'house'){
+  const b = onPick(button(`${icon(glyph)}<span>${label}</span>`, 'homebtn'), () => { sfx.select?.(); fn(); });
   b.setAttribute('aria-label', label);
   return b;
 }

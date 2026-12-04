@@ -35,7 +35,7 @@ import { toast } from './toast.js';
 import { splashWanted, showChallenges, challengePill } from './challenges.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
-import { shotOf, artOf, coverOf, shotImage, makeShots } from './shots.js';
+import { shotOf, coverOf, shotImage, makeShots } from './shots.js';
 import { makeCover, generatedArt, hasArt } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
@@ -98,11 +98,10 @@ export const discoverPage = (opts) => build(opts, 'discover');
 
 function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh = null }, kind){
   const discovering = kind === 'discover';
-  const square = !discovering;        /* (Home's look since 0100; Discover keeps its older 16:10 tiles) */
   const calm = calmerMotion();        /* Calmer motion (0095, Settings > Screen): no pop-out, only the ring */
   let ready = false;                  /* (the page is built: a tile painted from now on may need its pop-out) */
   clearUI();
-  const s = screen('home rest' + (discovering ? ' discover' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
+  const s = screen('home rest' + (discovering ? ' disco' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
 
   /* ---------- what's here ---------- */
   const waiting = account.waiting;
@@ -140,7 +139,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool, played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
-  const bigRows = discovering ? 1 : PLAY_BIG;
+  const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
   const bgwrap = h('div', 'hbgwrap');
@@ -149,7 +148,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
-  if (discovering) top.appendChild(homeButton(() => nav.home && nav.home()));      /* (Home has no logo and no tabs, 0097: its top is the hero, and Cubo's face on the right) */
+  if (discovering) { const hb = homeButton(() => nav.home && nav.home(), 'Home', 'back'); hb.classList.add('frost'); top.appendChild(hb); }      /* (Discover's way back: a small "Home" pill, top left, the name and the players right after it; Cubo's face on the right as on Home) */
   const sys = h('div', 'hsys');
   /* this week's challenges, as a small pill beside the profile face */
   const ch = week.challenges;
@@ -172,7 +171,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   onPick(me, () => { sfx.select(); openMe(); });
   sys.appendChild(me);
-  if (!discovering) top.appendChild(sys);
+  top.appendChild(sys);
 
   const info = h('div', 'hinfo');
   const head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
@@ -197,15 +196,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
 
   /* ---------- tiles ---------- */
   const tiles = [];                                   /* tiles[row][col] = { el, item, pic } */
-  /* the tile's picture is the art without its painted title: the tile carries its own readable name (HTML, over a soft shade) */
-  const gamePic = (g) => g.made ? madeCover(g.made.creation, 960, 600) : (artOf(g) || null);
-  /* Home's tiles are square covers with the title lettering in the art (0100, ui/squares.js); Discover's keep the 16:10 art with the name as words over it */
+  /* Every tile, Home's and Discover's, is a square cover with the title lettering in the art (0100, ui/squares.js; Discover is built on the same rows and tiles, 0102) */
   const paintTile = (t) => {
-    if (!square){
-      const url = t.item.g && gamePic(t.item.g);
-      if (url){ t.el.style.backgroundImage = `url(${url})`; t.el.classList.add('covered'); }
-      return;
-    }
     const e = t.item.g ? squareOf(t.item.g) : null;
     if (!e || !e.cover) return;
     t.sq = e;
@@ -214,15 +206,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (ready && t.el.classList.contains('on')) popOn(t);      /* (lit before its cover was ready: its pop-out starts now) */
   };
   const makeTile = (item) => {
-    const el = button('', 'htile ' + item.kind + (square ? ' sq' : ''));
-    if (square) el.appendChild(h('i', 'tdim'));
+    const el = button('', 'htile ' + item.kind + ' sq');
+    el.appendChild(h('i', 'tdim'));
     const hero = heroOf(item);
     if (hero.cta) el.setAttribute('aria-label', item.kind === 'slot' ? hero.name : `${item.again ? 'Play again' : hero.cta.label} ${hero.name}`);
     if (item.again) el.classList.add('again');
     el.querySelector('.lbl').replaceWith(h('span', 'hname'));
     const t = { el, item };
     /* a game whose pop-out piece is also in its cover has a vacant cover that shows, under the piece, while the tile is lit (clean-home.css .tvac; painted by paintTile) */
-    if (square && !calm && item.kind === 'game' && item.g && !item.g.made && popoutOf(item.g.id) && popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
+    if (!calm && item.kind === 'game' && item.g && !item.g.made && popoutOf(item.g.id) && popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
     if (item.kind === 'game' || item.kind === 'get' || item.kind === 'try'){
       const ic = iconOf(item.g);
       el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
@@ -276,7 +268,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
      no layer at all, only the ring. A game with no recipe (hidden, Store, made) just grows. */
   const popped = new Set();
   function popOn(t){
-    if (!square || calm || !t) return;
+    if (calm || !t) return;
     if (t.pop){ t.pop.off = null; return; }
     const g = t.item.g;
     if (!g || t.item.kind !== 'game' || g.made || !t.sq) return;
@@ -338,15 +330,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   function paintHero(t){
     const it = t.item, hero = heroOf(it, { blurb: it.g ? (BLURB[it.g.id] || (it.g.store && it.g.store.blurb) || '') : '', cap: pose.cap });
-    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover keeps its big name, its line and its "how you play" row. */
-    blurb.textContent = square ? '' : hero.line;
-    /* the big name: one line, a little smaller the longer it is (it must never run to a second line up into the logo) */
+    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102). */
+    blurb.textContent = '';
     head.textContent = hero.name;
-    if (!square) head.style.fontSize = `calc(var(--u)*${Math.max(6.5, Math.min(11.5, 153 / Math.max(1, hero.name.length))).toFixed(2)})`;
     riseIn();
     /* the "how you play" row: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here. On Home only the players (0100). */
     how.textContent = '';
-    for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }).filter(x => !square || x.id === 'players') : []){
+    for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }).filter(x => x.id === 'players') : []){
       const e = h('span', 'hhow hh-' + x.id); e.appendChild(iconEl(x.icon, x.icon === 'tabletgrip' ? 128 : 96, color('earth.snow'))); e.append(x.text);
       if (x.label) e.setAttribute('aria-label', x.label);
       how.appendChild(e);
@@ -357,15 +347,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
-    /* the rows (0097): Home keeps its big hero and the focused row at full size, the other rows smaller (.cur is the big one); the rows above scroll up off screen, the one below only
-       peeks at the bottom edge, any more are below the screen (rowY: any number of rows). Each row's place is its --y, and moves with a smooth slide. Discover is as it was:
-       the first two rows at rest; scrolled, the lit row and the one after fill the page below the banner. */
-    const first = discovering ? (big ? 0 : Math.max(1, r - 1)) : Math.max(0, r - 1);
-    rowsEl.style.setProperty('--first', first);
+    /* the rows (0097): the focused row at full size, the other rows smaller (.cur is the big one); the rows above scroll up off screen, the one below only
+       peeks at the bottom edge, any more are below the screen (rowY: any number of rows). Each row's place is its --y, and moves with a smooth slide. Discover is the same. */
+    rowsEl.style.setProperty('--first', Math.max(0, r - 1));
     tiles.forEach((rowTiles, k) => {
       const sec = rowTiles[0].sec;
-      if (!discovering){ sec.style.setProperty('--y', rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1); }
-      else sec.classList.toggle('away', big ? k > 1 : k < first);
+      sec.style.setProperty('--y', rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1);
       sec.classList.remove('peek');
     });
   }
@@ -467,7 +454,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const to = step(rows, pos, dir, mem);
     stop();
     if (to) focusAt(to, { remote: true });
-    else if (dir === 'up' && !discovering) toFace();
+    else if (dir === 'up') toFace();
   };
   addEventListener('keydown', keys, true);
 
@@ -488,11 +475,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* the pictures still to make (one at a time, between frames) */
   const gamesHere = [...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
   const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); });
-  /* Discover: the 16:10 covers, as before. Home: the square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
+  /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
-  const stopShots = makeShots(square ? gamesHere.filter(g => !hasArt(g.id)) : gamesHere, (g) => { if (square) makeSquare(g); repaint(g); });
+  const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });
   const lead = items[0] && pos ? current().item.g : null;
-  const sqq = square ? makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint) : null;
+  const sqq = makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint);
   /* this week's challenge cards, on arriving (only the first time in a new challenge week, 0051) */
   let holdArrive = false;
   if (!discovering && !waiting && ch && ch.challenges && ch.challenges.length && splashWanted(ch)){
@@ -503,7 +490,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 
   return {
-    leave(){ left = true; clearTimeout(bakeT); clearTimeout(settle); stopShots(); if (sqq) sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
+    leave(){ left = true; clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
     /* the element of a game's tile on this page, where it would shrink back to (0095): the one picked this session if it is on this page, else the first */

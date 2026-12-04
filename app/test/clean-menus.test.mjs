@@ -10,7 +10,7 @@ const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const { twoSquares, logo, icon, ICON_NAMES, homeButton, launchScene, GAME_PROP } = await import('../src/ui/brand.js');
-const { results, pauseOverlay } = await import('../src/ui/screens.js');
+const { results, pauseOverlay, stillOverlay } = await import('../src/ui/screens.js');
 const { resultWords, countText } = await import('../src/ui/units.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
@@ -134,6 +134,27 @@ test('pause: a card on the left with the name, the time left, a Who\'s who slot 
   const endless = pauseOverlay(GAME, null, () => {}, () => {});
   assert.ok(!endless.querySelector('.gleft'), 'no clock for an endless game');
   assert.ok(read('main.js').includes(".querySelector('.pwho').appendChild(whoRow("), 'who\'s who goes in the card');
+});
+
+test('pause and "Still there?" (0102): Orlis\'s own word in the shared white-and-ink lettering (not the games\' yellow), the game\'s name and line, Keep playing and Home on the cream bar; the game is blurred behind and its HUD is not drawn', () => {
+  const ui2 = resetDom(); El.prototype.getContext = () => null;
+  const p = pauseOverlay(GAME, 64, () => {}, () => {}, 'Home');
+  assert.equal(all(p, 'orlis-word').length, 1, 'the word is the shared .orlis-word');
+  assert.equal(all(p, 'orlis-word')[0].getAttribute('data-t'), 'Paused'); assert.equal(text(p.querySelector('.orlis-word')), 'Paused');
+  assert.ok(p.querySelector('.rbar') && p.querySelector('.rbar').querySelector('.btnrow'), 'the buttons on the results stage\'s cream bar');
+  assert.ok(p.querySelector('.gbcubo'), 'Cubo above');
+  const st = stillOverlay(GAME, () => {}, () => {}, 'Home');
+  assert.equal(st.querySelector('.orlis-word').getAttribute('data-t'), 'Still there?');
+  assert.equal(text(st.querySelector('h3')), 'Pop Party'); assert.match(text(st.querySelector('.gleft')), /Wave or step back in to carry on/);
+  const css = read('clean-screens.css').split('/* ---------- 0102: Orlis')[1];
+  assert.match(css, /\.orlis-word span\{[^}]*color:var\(--surface\)/, 'white');
+  assert.match(css, /\.orlis-word::after\{[^}]*color:var\(--ink\); text-shadow:/, 'a rounded ink outline (a ring of shadows)');
+  assert.ok(!/sunflower|gradient|--grad|--blue|--violet/.test(css.split('/* ---------- 0102: the pause card')[0]), 'no gradient, glow or yellow in the word');
+  const scr = read('ui/screens.js');
+  assert.ok(!/sunflower|lettering\(/.test(scr.slice(scr.indexOf('function pauseCard'), scr.indexOf('/* ---------- lost player'))), 'not the yellow round-start lettering');
+  const main = read('main.js');
+  assert.match(main, /function drawHUD\(dt = 0\)\{\s*if \(mode !== 'play' \|\| !inst\) return;\s*if \(paused \|\| stillUp\) return;/, 'no corner faces or clock under the card');
+  assert.match(main, /else if \(mode === 'play' && inst && \(paused \|\| stillUp\)\)\{[\s\S]*?startBackdrop\(W, H[\s\S]*?drawStartWorld\(c, W, H, \{ t: 0, veil: 1/, 'the game blurred behind');
 });
 
 test('U6: Edit child has no emoji picture picker (the avatar maker is the picture); a new child goes on to the maker', () => {

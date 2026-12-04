@@ -2,7 +2,6 @@
 .screen.gamecard{ display:block; padding:0; text-align:left; background:none; font-family:var(--ui); color:var(--ink); }
 .screen.dim.pause.gamecard{ background:rgba(29,27,46,.4); -webkit-backdrop-filter:none; backdrop-filter:none; }
 .gcard{ position:absolute; left:calc(var(--u)*5); top:50%; transform:translateY(-50%); width:calc(var(--u)*79); max-width:92vw; padding:calc(var(--u)*4) calc(var(--u)*5) calc(var(--u)*5.4); background:var(--surface); border-radius:calc(var(--u)*3); box-shadow:var(--soft); animation:cardin var(--t-base) var(--ease) both; }
-.pause .gcard{ left:calc(var(--u)*7); width:calc(var(--u)*102); }
 @keyframes cardin{ from{ opacity:0; transform:translateY(-46%); } }
 .gk{ font:700 calc(var(--u)*2.9) var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); }
 .newbest{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); margin-left:calc(var(--u)*1.6); padding:calc(var(--u)*.5) calc(var(--u)*2) calc(var(--u)*.5) calc(var(--u)*.8); border-radius:var(--pill); background:var(--paper); font:700 calc(var(--u)*3.2) var(--ui); letter-spacing:0; text-transform:none; color:var(--ink); vertical-align:middle; }
@@ -28,8 +27,6 @@
 .btn.cbtn.ghost{ background:var(--surface); color:var(--ink); }
 .btn.cbtn:hover,.btn.cbtn.hot,body.remote .btn.cbtn.kfocus{ transform:scale(1.04); box-shadow:0 0 0 calc(var(--u)*.6) var(--who,var(--blue)), var(--soft); }
 .btn.cbtn.ringed.hot{ transform:scale(1.04); box-shadow:var(--soft); }
-.pause .btnrow{ margin-top:calc(var(--u)*3.4); }
-.pause .btn.cbtn{ font-size:calc(var(--u)*4.6); padding:calc(var(--u)*2.2) calc(var(--u)*5.4); }
 .gbcubo{ position:absolute; right:calc(var(--u)*12); bottom:calc(var(--u)*3); top:auto; width:calc(var(--u)*61); height:calc(var(--u)*66); pointer-events:none; z-index:1; }
 /* who's who: each child's face and name in their colour */
 .whorow{ margin-top:calc(var(--u)*1.4); }
@@ -78,3 +75,23 @@
 .rstage .rbest{ margin-left:0; }
 .rstage .chnews{ justify-self:end; max-width:100%; }
 .rstage .chnews.has{ margin-top:0; }
+
+/* ---------- 0102: Orlis's own words ----------
+   `.orlis-word` is the one shared lettering for words Orlis itself says (Paused, Still there?, and later sign-in, error and settings headings): Outfit 800, white, with a rounded dark ink outline (--ink) and only a soft
+   drop shadow. Yellow lettering is the game talking (Ready, Set, GO, Finished!, Winner!, 0087, 0091, 0092). Built by screens.js `orlisWord(text)`: <div class="orlis-word" data-t="Paused"><span>Paused</span></div>
+   (the outline is the word drawn again behind it in a ring of shadows, because a text stroke has sharp corners). To change the look everywhere, change only these rules. */
+.orlis-word{ position:relative; isolation:isolate; font:800 calc(var(--u)*15)/1.05 var(--ui); letter-spacing:.005em; padding:0 calc(var(--u)*2); filter:drop-shadow(0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45)); }
+.orlis-word span{ display:block; color:var(--surface); }
+.orlis-word::after{ content:attr(data-t); position:absolute; left:calc(var(--u)*2); top:0; z-index:-1; color:var(--ink); text-shadow:calc(var(--u)*1.30) calc(var(--u)*0.00) .12px var(--ink),calc(var(--u)*1.28) calc(var(--u)*0.20) .12px var(--ink),calc(var(--u)*1.24) calc(var(--u)*0.40) .12px var(--ink),calc(var(--u)*1.16) calc(var(--u)*0.59) .12px var(--ink),calc(var(--u)*1.05) calc(var(--u)*0.76) .12px var(--ink),calc(var(--u)*0.92) calc(var(--u)*0.92) .12px var(--ink),calc(var(--u)*0.76) calc(var(--u)*1.05) .12px var(--ink),calc(var(--u)*0.59) calc(var(--u)*1.16) .12px var(--ink),calc(var(--u)*0.40) calc(var(--u)*1.24) .12px var(--ink),calc(var(--u)*0.20) calc(var(--u)*1.28) .12px var(--ink),calc(var(--u)*0.00) calc(var(--u)*1.30) .12px var(--ink),calc(var(--u)*-0.20) calc(var(--u)*1.28) .12px var(--ink),calc(var(--u)*-0.40) calc(var(--u)*1.24) .12px var(--ink),calc(var(--u)*-0.59) calc(var(--u)*1.16) .12px var(--ink),calc(var(--u)*-0.76) calc(var(--u)*1.05) .12px var(--ink),calc(var(--u)*-0.92) calc(var(--u)*0.92) .12px var(--ink),calc(var(--u)*-1.05) calc(var(--u)*0.76) .12px var(--ink),calc(var(--u)*-1.16) calc(var(--u)*0.59) .12px var(--ink),calc(var(--u)*-1.24) calc(var(--u)*0.40) .12px var(--ink),calc(var(--u)*-1.28) calc(var(--u)*0.20) .12px var(--ink),calc(var(--u)*-1.30) calc(var(--u)*0.00) .12px var(--ink),calc(var(--u)*-1.28) calc(var(--u)*-0.20) .12px var(--ink),calc(var(--u)*-1.24) calc(var(--u)*-0.40) .12px var(--ink),calc(var(--u)*-1.16) calc(var(--u)*-0.59) .12px var(--ink),calc(var(--u)*-1.05) calc(var(--u)*-0.76) .12px var(--ink),calc(var(--u)*-0.92) calc(var(--u)*-0.92) .12px var(--ink),calc(var(--u)*-0.76) calc(var(--u)*-1.05) .12px var(--ink),calc(var(--u)*-0.59) calc(var(--u)*-1.16) .12px var(--ink),calc(var(--u)*-0.40) calc(var(--u)*-1.24) .12px var(--ink),calc(var(--u)*-0.20) calc(var(--u)*-1.28) .12px var(--ink),calc(var(--u)*-0.00) calc(var(--u)*-1.30) .12px var(--ink),calc(var(--u)*0.20) calc(var(--u)*-1.28) .12px var(--ink),calc(var(--u)*0.40) calc(var(--u)*-1.24) .12px var(--ink),calc(var(--u)*0.59) calc(var(--u)*-1.16) .12px var(--ink),calc(var(--u)*0.76) calc(var(--u)*-1.05) .12px var(--ink),calc(var(--u)*0.92) calc(var(--u)*-0.92) .12px var(--ink),calc(var(--u)*1.05) calc(var(--u)*-0.76) .12px var(--ink),calc(var(--u)*1.16) calc(var(--u)*-0.59) .12px var(--ink),calc(var(--u)*1.24) calc(var(--u)*-0.40) .12px var(--ink),calc(var(--u)*1.28) calc(var(--u)*-0.20) .12px var(--ink); }
+
+/* ---------- 0102: the pause card and "Still there?" in the new Home look ----------
+   The game blurred behind (main.js, as results and How to play do), Cubo small above, the big word, the game's name and the time left (or the card's own line), Keep playing (dark) and Home on the results
+   stage's cream bar. The game's HUD is not drawn under it (main.js drawHUD). */
+.screen.dim.pause.gamecard{ display:flex; align-items:center; justify-content:center; background:rgba(26,20,52,.30); }
+.pause .gcard{ position:static; left:auto; top:auto; transform:none; width:auto; max-width:none; padding:0; background:none; border-radius:0; box-shadow:none; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; margin-top:calc(var(--u)*-2); }
+.pause .gbcubo{ position:relative; right:auto; bottom:auto; top:auto; width:calc(var(--u)*17); height:calc(var(--u)*19); margin-bottom:calc(var(--u)*1.2); filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.4) rgba(8,4,28,.4)); }
+.pause .gcard h3{ margin:calc(var(--u)*1.4) 0 0; font:700 calc(var(--u)*3.2)/1.1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.1) rgba(20,14,50,.7); }
+.pause .gleft{ margin:calc(var(--u)*.6) 0 0; font:600 calc(var(--u)*2.4)/1.2 var(--ui); color:rgba(255,255,255,.85); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(20,14,50,.7); }
+.pause .pwho{ margin-top:calc(var(--u)*2); }
+.pause .rbar{ --u:calc(min(1vh,.5625vw)*.9); margin-top:calc(var(--u)*4.4); padding:calc(var(--u)*2) calc(var(--u)*3.6); border-radius:calc(var(--u)*8); background:rgba(250,246,236,.94); box-shadow:0 1vh 4vh rgba(20,14,50,.35); }
+.pause .rbar .btnrow{ flex-wrap:nowrap; margin:0; gap:calc(var(--u)*2.4); }

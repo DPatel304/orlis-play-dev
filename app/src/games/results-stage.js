@@ -187,10 +187,9 @@ export function lettering(c, W, H, t, text, cy, sizeK = 1){
   c.translate(W / 2, cy); c.rotate(-0.045 * (1 - ease)); c.scale(over, over);
   c.font = `900 ${Math.round(size)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   c.shadowColor = palAlpha('shade.ink', 0.35); c.shadowBlur = size * 0.12; c.shadowOffsetY = size * 0.05;
-  c.lineWidth = size * 0.2; c.strokeStyle = pal('earth.snow'); c.strokeText(text, 0, 0);
+  c.lineWidth = size * 0.16; c.strokeStyle = pal('shade.ink'); c.strokeText(text, 0, 0);       /* (0102: all big lettering is white with a rounded ink outline and a soft drop shadow; the CSS .orlis-word is the same) */
   c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
-  c.lineWidth = size * 0.1; c.strokeStyle = pal('shade.ink'); c.strokeText(text, 0, 0);
-  c.fillStyle = pal('touch.sunflower'); c.fillText(text, 0, 0);
+  c.fillStyle = pal('earth.snow'); c.fillText(text, 0, 0);
   c.restore();
 }
 
