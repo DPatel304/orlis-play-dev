@@ -302,10 +302,7 @@ tasks.shell = async () => {
     await p.waitForFunction(() => window.__mode && window.__mode() === 'who', null, { timeout: 60000 });
     await p.waitForSelector('button.who:not(.add)', { timeout: 20000 }); await p.waitForTimeout(2500);
     await p.click('button.who >> text=Mia');
-    await p.waitForTimeout(250); await shotTo(p, '0107-handover-to-home', 'handover-challenges-dealing', 'Picking Mia on "Who\'s playing?": a quarter of a second later, the week\'s challenge cards already being dealt (the first open of a new week).');
-    await p.waitForSelector('.chsplash', { timeout: 20000 }).catch(() => console.log('no challenges splash'));
-    await p.waitForTimeout(3800); await shotTo(p, '0108-challenges-splash', 'challenges-first-open-of-the-week', 'The first time the app opens in a new week: "This week\'s challenges" comes up by itself right after Who\'s playing (three cards dealt, "Press any key to play").');
-    await p.keyboard.press('Space'); await p.waitForTimeout(500); await shotTo(p, '0109-challenges-leaving', 'challenges-flying-to-pill', 'The challenge cards flying up to the pill as a key is pressed.');
+    await p.waitForTimeout(250); await shotTo(p, '0107-handover-to-home', 'handover-to-home', 'Picking Mia on "Who\'s playing?": a quarter of a second later, Home arriving (the weekly challenges are gone, 0106).');
     await p.waitForTimeout(800);
     await homeReady(p);
     /* (the family's made games come from the server a moment after Home is up, and Home is made again) */

@@ -3,7 +3,7 @@
    The top half is never empty (owner, 2026-12-02, the approved mock-up docs/home/mock/): the focused game's big painted art (its cover art without the painted title)
    drifts slowly (a pan and zoom) and cross-fades as the highlight moves, with the game's big name, its balanced two-line blurb and how many play. The art is baked
    once per game (worldOf), and the slow drift is a CSS animation of an already drawn picture, in steps no finer than the 30 frames a second Home draws at.
-   Home (0097, the calmer Home): no logo, no tabs and no accent bar; the top is the hero and, top right, the challenge pill and Cubo's face (the profile button).
+   Home (0097, the calmer Home): no logo, no tabs and no accent bar; the top is the hero and, top right, Cubo's face (the profile button).
    Under the hero, rows of full-size tiles, two whole at a time; the page scrolls (the rows slide up, smoothly) to bring the focused row into view while the hero stays
    big: "Play" (Play again first, then the family's games, the latest played first), "New for you" (two picks, then the Discover tile) and, for a grown-up who may
    create, "Create" (the family's made games first, then open "Make a game" slots; an open slot opens the Create page). Up from the first row reaches Cubo's face.
@@ -32,7 +32,8 @@ import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library } from './library.js';
 import { toast } from './toast.js';
-import { splashWanted, showChallenges, challengePill } from './challenges.js';
+import { wardrobe } from './gifts.js';
+import { present as drawPresent, PAPERS } from './gift-art.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
 import { shotOf, coverOf, shotImage, makeShots } from './shots.js';
@@ -41,9 +42,9 @@ import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
 import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
-import { reduced } from './chkit.js';
+import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -128,6 +129,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     stand: (s) => s.builtIn || !s.version ? null : standIn(s),
     pool, played, last: lastId, play
   });
+  /* the week's gifts (0106, 0107): the very top row while a present is unopened. Each is on its game's cover; a game the family does not have is a Get tile; the third is for any game. */
+  const giftTiles = discovering || waiting || appMode.creator() || !account.signedIn ? [] : giftItems({
+    gifts: week.gifts && week.gifts.gifts, owned: wardrobe(),
+    have: (id) => pool.find(g => g.id === id) || null,
+    stand: (id) => { const e = ((week.store && week.store.games) || []).find(x => x.id === id); return e && e.version ? standIn(e) : null; }
+  });
   let rows, nothing = '';
   if (discovering){
     const have = library.installed;
@@ -140,7 +147,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  } else rows = homeRows({ gifts: giftTiles, play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
@@ -152,10 +159,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const top = h('div', 'htop');
   if (discovering) { const hb = homeButton(() => nav.home && nav.home(), 'Home', 'back'); hb.classList.add('frost'); top.appendChild(hb); }      /* (Discover's way back: a small "Home" pill, top left, the name and the players right after it; Cubo's face on the right as on Home) */
   const sys = h('div', 'hsys');
-  /* this week's challenges, as a small pill beside the profile face */
-  const ch = week.challenges;
-  const pill = !discovering && !appMode.creator() && account.signedIn && !waiting && ch && ch.challenges && ch.challenges.length ? challengePill(ch) : null;
-  if (pill) sys.appendChild(pill);
   const who = account.current;
   const me = button('', 'hme');
   me.querySelector('.lbl').replaceWith(h('span', 'hface'));
@@ -207,6 +210,22 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (t.vac) t.vac.style.backgroundImage = e.vacant ? `url(${e.vacant})` : '';
     if (ready && t.el.classList.contains('on')) popOn(t);      /* (lit before its cover was ready: its pop-out starts now) */
   };
+  /* a wrapped present with the silhouette of what is inside on its tag, in an object colour (purple, orange, teal; never a band colour), drawn once on a small canvas over the tile */
+  const presentEl = (gift) => {
+    const cv = h('canvas', 'gpres'); cv.width = cv.height = 320; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'A present');
+    const c2 = cv.getContext && cv.getContext('2d');
+    if (c2){ try { drawPresent(c2, 160, 292, 190, { paper: PAPERS[((gift.n || 1) - 1) % PAPERS.length], item: gift.item, shadow: false }); } catch { /* (a present that cannot be drawn is an empty spot) */ } }
+    return cv;
+  };
+  /* the three mini covers behind the any-game present: the first games the family has */
+  const fanEl = (games) => {
+    const fan = h('span', 'gfan'); fan.setAttribute('aria-hidden', 'true');
+    games.slice(0, 3).forEach((g, k) => { const m = h('i'); m.setAttribute('data-k', String(k)); fan.appendChild(m); });
+    fillFan(fan, games);
+    return fan;
+  };
+  /* (a mini cover is there once its square cover is made: repaint() calls this again as each one is) */
+  const fillFan = (fan, games) => [...fan.children].forEach((m, k) => { const e = games[k] && squareOf(games[k]); if (e && e.cover) m.style.backgroundImage = `url(${e.cover})`; });
   const makeTile = (item) => {
     const el = button('', 'htile ' + item.kind + ' sq');
     el.appendChild(h('i', 'tdim'));
@@ -217,7 +236,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const t = { el, item };
     /* a game whose pop-out piece is also in its cover has a vacant cover that shows, under the piece, while the tile is lit (clean-home.css .tvac; painted by paintTile) */
     if (!calm && item.kind === 'game' && item.g && !item.g.made && popoutOf(item.g.id) && popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
-    if (item.kind === 'game' || item.kind === 'get' || item.kind === 'try'){
+    if (item.kind === 'game' || item.kind === 'get' || item.kind === 'try' || (item.kind === 'gift' && item.g)){
       const ic = iconOf(item.g);
       el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
       el.querySelector('.hname').textContent = item.g.name;
@@ -227,7 +246,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (needsTablet(item.g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
       if (item.again) el.insertAdjacentHTML('beforeend', `<span class="getpill again">${icon('play')}Play again</span>`);
       if (item.kind === 'try') el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('play')}Try it</span>`);
-      if (item.kind === 'get') el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('get')}${item.update ? 'Update' : 'Get'}</span><span class="gotbar"><i></i></span>`);
+      if (item.kind === 'get' || item.get) el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('get')}${item.update ? 'Update' : 'Get'}</span><span class="gotbar"><i></i></span>`);
+      if (item.kind === 'gift'){ el.classList.add('gift'); el.querySelector('.hname').textContent = ''; el.appendChild(presentEl(item.gift)); }
+    } else if (item.kind === 'gift'){
+      /* the present for any game: a plain Orlis tile with a fan of mini covers behind the present (no words) */
+      el.classList.add('gift', 'any', 'mk'); el.querySelector('.hname').textContent = '';
+      el.appendChild(fanEl(pool)); el.appendChild(presentEl(item.gift));
     } else if (item.kind === 'all'){
       el.classList.add('allg'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
     } else if (item.kind === 'discover'){
@@ -404,11 +428,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (it.kind === 'discover') return nav.store && nav.store();
     if (it.kind === 'all') return nav.all && nav.all();
     if (it.kind === 'slot') return nav.create && nav.create();
+    /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
+    if (it.kind === 'gift' && it.any) return nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
     if (it.kind === 'test') return tryDraft(it.d);
     if (it.kind === 'try') return trySent(it.g.discover);
     let g = it.g;
     /* one from Discover is got first, with its progress on the tile */
-    if (it.kind === 'get'){
+    if (it.kind === 'get' || (it.kind === 'gift' && it.get)){
       getting = true; t.el.classList.add('getting');
       try { g = await library.install(g.discover, (p) => { const pct = `${Math.round(p * 100)}%`; t.el.style.setProperty('--got', pct); t.el.dataset.got = pct; }); sfx.gold?.(); }
       catch (e){ getting = false; t.el.classList.remove('getting'); t.el.style.removeProperty('--got'); toast(e.message || 'That didn’t download. Try again.', { bad: true }); return; }
@@ -463,7 +489,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       return;
     }
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; };
-    /* on the top (the challenge pill and Cubo's face): Left and Right are the remote's own nearest-button, Down goes back into the page, Up stays */
+    /* on the top (Cubo's face): Left and Right are the remote's own nearest-button, Down goes back into the page, Up stays */
     if (inTop()){
       if (dir === 'down'){ stop(); focusAt(pos, { remote: true, quiet: true }); }
       else if (dir === 'up') stop();
@@ -481,12 +507,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   focusAt(pos, { quiet: true });
   slide(current());
   ambience.start();
-  /* this week's featured, challenges and the family's made games, fresh from the server (shown again if they changed - not mid-pick). An answer that comes while Home is held for the
-     challenge cards waits (`stale`) and redraws Home when they leave, so "Made by us" is never left empty on a first arrival; the redraw keeps the focus (sessionPick, or the All games tile). */
-  let stale = false;
+  /* this week's featured, gifts and the family's made games, fresh from the server (shown again if they changed - not mid-pick); the redraw keeps the focus (sessionPick, or the All games tile). */
   const freshAnswer = (changed) => {
     if (!changed || !onFresh || going || getting || !s.isConnected) return;
-    if (holdArrive){ stale = true; return; }
     if (rows[pos.row]) keepAt = { id: rows[pos.row].id, col: pos.col, at: Date.now() };
     onFresh();
   };
@@ -501,18 +524,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   bakeT = setTimeout(bakeNext, 1800);
   /* the pictures still to make (one at a time, between frames) */
   const gamesHere = [...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
-  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); });
+  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, pool); } });
   /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
   const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });
   const lead = items[0] && pos ? current().item.g : null;
   const sqq = makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint);
-  /* this week's challenge cards, on arriving (only the first time in a new challenge week, 0051) */
-  let holdArrive = false;
-  if (!discovering && !waiting && ch && ch.challenges && ch.challenges.length && splashWanted(ch)){
-    holdArrive = true;
-    showChallenges(ch, { auto: true, first: true, from: pill, onClosed: () => { holdArrive = false; if (stale){ stale = false; freshAnswer(true); } } });
-  }
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 

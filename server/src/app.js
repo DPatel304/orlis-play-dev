@@ -116,7 +116,9 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
       return new Page(managePage());
     }],
     ...shop.routes(who, owner, log, reach, week),
-    ...week.routes(who, owner, log, async (id) => { const g = (await shop.games()).find(x => x.id === id); return g ? g.name : null; }, heads),
+    ...week.routes(who, owner, log, async (id) => { const g = (await shop.games()).find(x => x.id === id); return g ? g.name : null; }, heads,
+      /* the Store games this family may see (as /api/store's list is): this week's featured games, which the gifts are tied to, come from them */
+      async (a) => (await shop.games()).filter(g => a.role === 'owner' || reach.canSee(a, g.id)).map(({ file, ...g }) => g)),
     ...club.routes(owner),
     /* the server's name, as families see it - the owner's to change (kept in
        settings.json, so it stays after a restart) */

@@ -1,7 +1,6 @@
 import './old-names.js';   /* (first: the old Astra Park settings, moved to their Orlis names) */
 import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
 import { week } from './ui/week.js';
-import { deliverRoundNews } from './ui/chnews.js';
 import { launch } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 import { toast } from './ui/toast.js';
@@ -53,6 +52,11 @@ import { screenLight } from './ui/screenlight.js';
 import { padWaitPill } from './ui/pause-pill.js';
 import { IdleWatch } from './session/idle.js';
 import { normalizeLook } from './ui/look.js';
+import { GiftRun, giftAllowed } from './games/gift-present.js';
+import { presentFor, unlock, wear as saveWear, profileById, flushPending } from './ui/gifts.js';
+import { normWear, slotOf } from './ui/gift-rules.js';
+import { showUnwrap } from './ui/unwrap.js';
+import { keepOut } from './ui/keepout.js';
 
 const stage = document.getElementById('stage');
 const c = stage.getContext('2d');
@@ -79,6 +83,10 @@ let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
 let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
+/* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
+   after the results), and the unwrap while it is up (ui/unwrap.js). */
+let giftRun = null, giftPop = null, pendingUnwrap = null, unwrapUp = null, resultsT = 0;
+account.beforeRefresh = flushPending;      /* (what a child did while the server was out of reach goes up before the family is read again) */
 const startBackdrop = backdropPainter();
 let stillUp = false;      /* the "Still there?" card is what `lost` holds (it goes when someone moves, not just when someone is seen) */
 const idle = new IdleWatch();
@@ -111,6 +119,8 @@ function go(next, build){
   if (next !== 'play'){ pose.look(); pose.admit = null; start = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
   /* (a page with something to tidy away first - the Store's previews) */
   if (scene && scene.leave) scene.leave();
+  if (next !== 'results'){ pendingUnwrap = null; if (unwrapUp) unwrapUp.close(); }
+  if (next !== 'play') giftRun = null;
   const was = mode;
   /* (the game is drawn with its players again, unless this is the results stage's own page: 0088) */
   showPlayers();
@@ -169,7 +179,7 @@ function toMenu(arrive = false){
   if (mode === 'results' || mode === 'play' || mode === 'outro') sfx.back();
   pose.keepSitters = false;
   go('menu', () => menu({ onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), nav: tabs(), arrive,
-    /* (this week's featured games and challenges came in, or changed: shown) */
+    /* (this week's featured games and gifts came in, or changed: shown) */
     onFresh: () => { if (mode === 'menu') toMenu(false); } }));
 }
 /* Where the Play and Create tabs, the Discover tile and the pages' Home buttons go. */
@@ -388,6 +398,7 @@ function startRound(){
   hud.quiet = false;
   introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); moments.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
   joinLocked = false; pose.admit = null; opening = null;
+  giftRun = null; giftPop = null;
   crew.thawColours();                                  /* (How to play shows who is here now; the colours are frozen at GO, 0092) */
   if (roundPads){ roundPads.dispose(); roundPads = null; }
   inst = game.create(players, usesPads(game) && padsRt ? { pads: (roundPads = padsRt.forRound()) } : undefined);
@@ -426,6 +437,10 @@ function beginPlay(){
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
   /* a game with its own song (0080): it starts with the round's first moment, and the clock below keeps it in step */
   songPlayer.start(game.id);
+  /* this week's present (0106): at most one a round. A featured game's own present comes first; the "any game" present only in a round of a game with none of its own (gift-rules.js). Not in a story,
+     nor a game being tried out from Create or waiting for the owner's OK. */
+  const gift = !game.passive && !game.trial && !game.back ? presentFor(game.id) : null;
+  giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
 /* who stands along the bottom of How to play: the children seen so far (a child who walks in during How to play gets an avatar), copying them through the camera */
 function startEnv(){
@@ -469,6 +484,8 @@ function roundDone(){
 
 function showResults(){
   roundDone();
+  if (giftRun){ giftRun.cancel(); giftRun = null; }      /* (a present still floating is not opened: it may come in another round) */
+  if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
   music.intensity(0.2);
   /* Bests are still kept - the menu tiles show them - just not announced. */
   const n = Math.max(1, joined.size), before = scores.best(game.id, n);
@@ -482,10 +499,8 @@ function showResults(){
   lastReport = makeReport();
   /* how smoothly it ran is the owner's, kept quietly for Settings > Testing > Last round (it was a line on the results screen; the family's screen has no numbers on it) */
   if (account.isOwner && !game.passive) rememberRound({ game: game.name, ms: frameMs, mode: inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : '', extra: inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '' });
-  /* told to the family's server, for this week's challenges (not a game
-     being tried out - from Create, or waiting for the owner's OK) */
-  const toldWeek = !game.back && !game.trial && !game.passive && !game.made
-    ? week.played({ gameId: game.id, value: inst.value(), secs: Math.round(played), players: Math.max(1, joined.size) }) : null;
+  /* told to the family's server, for the management page's numbers (not a game being tried out - from Create, or waiting for the owner's OK) */
+  if (!game.back && !game.trial && !game.passive && !game.made) week.played({ gameId: game.id, value: inst.value(), secs: Math.round(played), players: Math.max(1, joined.size) });
   /* (a game being tried goes back where it came from: Create) */
   /* each child's face, name and count (in seat order; the counts only when the game's tally lines up with who played) */
   const seats = [...joined].filter(i => i < players).sort((x, y) => x - y);
@@ -523,8 +538,6 @@ function showResults(){
       try { if (ui && ui.animate) ui.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RESULTS_FADE * 1000, easing: 'ease-out' }); } catch {}
     }
   }
-  /* (a challenge this round moved shows on the results screen once the server has answered - if that is still the page up) */
-  if (toldWeek) deliverRoundNews(toldWeek, () => (mode === 'results' ? scene : null));
 }
 
 /* ---------- pause by gesture ----------
@@ -560,6 +573,7 @@ function openPause(){
 /* The remote's Back: in a game, pause it (Back again carries on); from
    the scores or the camera check, home. */
 remote.install(() => {
+  if (unwrapUp){ unwrapUp.skip(); return; }        /* (Back skips the unwrap, it does not leave the results) */
   if (mode === 'play' && !lost){ if (paused){ paused.remove(); paused = null; cursor.reset(); } else openPause(); }
   else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
   else if (mode === 'results') toHomeFromGame();
@@ -572,7 +586,7 @@ addEventListener('keydown', (e) => { if (e.key === 'GamepadStart' && mode === 'p
 installGamepad({ allow: () => !(mode === 'play' && !paused && !lost) });
 /* OK skips the results stage too, while Play again and Home are not there yet (once they are, the remote presses the one it is on) */
 addEventListener('keydown', (e) => {
-  if (mode === 'results' && scene && scene.skip && ['Enter', 'NumpadEnter', ' ', 'Select', 'Accept'].includes(e.key) && !typing(e)) scene.skip();
+  if (mode === 'results' && !unwrapUp && scene && scene.skip && ['Enter', 'NumpadEnter', ' ', 'Select', 'Accept'].includes(e.key) && !typing(e)) scene.skip();
 });
 
 /* Nobody stops the game by stepping out of view (owner, 2026-12-01): the round keeps playing, and the face of anyone the camera can't
@@ -656,6 +670,53 @@ function drawHUD(dt = 0){
 
 /* A game can paint any sky it likes; the numbers on top of it must still
    read from the sofa: white frosted pills, edged in the player's colour. */
+
+/* ---------- the weekly gifts (0106, 0107) ---------- */
+/* the hands in view, as the hand orbs have them (shares of the picture): the present pops on these */
+function giftHands(){
+  const out = [];
+  for (let i = 0; i < players; i++){
+    const p = pose.players[i];
+    if (!p || !p.present) continue;
+    for (const hd of pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right]){
+      if (!hd || hd.x < -0.05 || hd.x > 1.05 || hd.y < -0.05 || hd.y > 1.05 || keepOut(hd.x, hd.y)) continue;
+      out.push({ x: hd.cx ?? hd.x, y: hd.cy ?? hd.y, seat: i });
+    }
+  }
+  return out;
+}
+/* each frame of a round: the present floats in at a calm moment, a reach pops it, else it drifts to a hand (drawn on the shell's own layer over the game; the game knows nothing of it) */
+function stepGift(dt){
+  if (!giftRun) return;
+  if (mode !== 'play' || !inst){ giftRun = null; return; }
+  const holding = !!(roundEnd && roundEnd.holding), over = !!inst.over || fadeResults;
+  const still = !!paused || stillUp || !!padWait || !!lost;
+  if (holding || over) giftRun.cancel();         /* ("Finished!" and the results have the screen to themselves) */
+  const hands = giftHands();
+  const allowed = giftAllowed({ playing: true, paused: still, started: !start || start.went, holding, over, roundLeft, played, endless: !!game.endless, moment: moments.showing, hands: hands.length });
+  giftRun.step(dt, { allowed, hands, roundLeft, endless: !!game.endless, paused: still, W, H });
+  if (!still) giftRun.draw(oc, W, H);
+  if (giftRun.done) giftRun = null;               /* (one a round: it is not made again until the next round) */
+}
+/* After the results (the stage's way on is ready, or a plain card has been up a moment), a popped present is unwrapped: the burst, then the child's Cubo in the item. The buttons wait for it. */
+function startUnwrapWhenReady(dt){
+  if (mode === 'results') resultsT += dt; else resultsT = 0;
+  if (!pendingUnwrap || unwrapUp || mode !== 'results' || !scene) return;
+  if (!(scene.stage ? scene.run && scene.run.buttonsOn : resultsT > 1.6)) return;
+  const u = pendingUnwrap; pendingUnwrap = null;
+  const slot = slotOf(u.item);
+  /* whoever popped it, when it is known; else any child (the one playing, else the family's first) */
+  const popper = u.seat >= 0 ? crew.profileOf(u.seat) : null;
+  const child = popper || account.current || ((account.state && account.state.profiles) || [])[0] || null;
+  const fresh = child ? profileById(child.id) || child : null;
+  const worn = normWear(fresh && fresh.wear);
+  /* the new item goes on (in its own spot); it stays on them afterwards if that spot was free */
+  const look = { ...(u.seat >= 0 && joined.has(u.seat) ? crew.lookOf(u.seat) : normalizeLook(child && child.look)), wear: { ...worn, ...(slot ? { [slot]: u.item } : {}) } };
+  if (child && slot && !worn[slot]) saveWear(child.id, { ...worn, [slot]: u.item });
+  const held = scene;
+  if (held.hold) held.hold(true);
+  unwrapUp = showUnwrap({ item: u.item, look, wrap: (u.n || 1) - 1, still: calmerMotion(), onDone: () => { unwrapUp = null; if (held.hold) held.hold(false); } });
+}
 
 /* ---------- loop ---------- */
 let last = 0;
@@ -789,9 +850,11 @@ function tick(now){
   drawHUD(dt);
   if (startEnvNow && start) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
   oc.clearRect(0, 0, W, H);
+  stepGift(dt);
+  startUnwrapWhenReady(dt);
   /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */
   const stageWaits = mode === 'results' && scene && scene.stage && !scene.run.buttonsOn;
-  if (((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits) cursor.draw(oc, W, H);
+  if (((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits && !unwrapUp) cursor.draw(oc, W, H);      /* (no hand orbs over the unwrap) */
   drawPerf(dt);
   drawTrackInfo();
   drawTwoCamCalib();
@@ -974,6 +1037,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   requestAnimationFrame(tick);
   pose.setVideo(video, { forceMouse: debug });
   window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
+  window.__gift = () => ({ run: giftRun, pop: giftPop, pending: pendingUnwrap, unwrap: unwrapUp });   /* (a handle for tests and stills) */
   window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause(), openStill: () => openStill() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
   show.camReady = true;
@@ -987,7 +1051,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   /* Straight into the game being worked on; or from the intro to the home
      screen, its tiles flying out of the cube. */
   /* (this week's data first - a moment at most - so the first page already knows about the
-     challenge cards, and they come up straight after the logo, with no glimpse of Play) */
+     gifts row, and it is there straight after the logo, with no glimpse of Play without it) */
   if (account.signedIn) await Promise.race([week.refresh({ force: true }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
   /* Downloaded games update themselves, quietly, one at a time (0081). Never while that game is being played: its swap waits for the round to end. */
   if (account.signedIn && week.store) library.autoUpdate(week.store.games, {

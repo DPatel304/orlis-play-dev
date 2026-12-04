@@ -794,8 +794,9 @@ export const sfx = {
   },
   /* The two little sparkles of the intro's name, on their own (decision 0051: whenever a star appears). */
   sparkles(){ sparkles(0); },
-  /* This week's challenges (0051), all quiet: a card landing, a block filling (p 0..1 of the way: higher the further on), a small happy chime. */
-  cardLand(){ hiss({ dur: 0.24, gain: 0.04, hp: 500, sweep: 2200 }); },
+  /* The weekly gifts (0106, 0107), all soft: a present floating in (a rustle and one high bell), and the burst when it opens (a pop, a rush and a rising run of bells). */
+  giftIn(){ hiss({ dur: 0.3, gain: 0.035, hp: 600, sweep: 2600 }); const t = ctx().currentTime + 0.05; bell(88, t, 0.045, 0.5, master); },
+  giftPop(){ blip({ freq: 220, to: 90, dur: 0.12, type: 'triangle', gain: 0.2 }); hiss({ dur: 0.5, gain: 0.1, hp: 500, sweep: 3600 }); const t = ctx().currentTime + 0.05; [0, 4, 7, 12, 16].forEach((x, i) => bell(79 + x, t + i * 0.08, 0.06, 0.6, master)); },
   /* ---- Sky Painter (the sounds of scrubbing a cover away) ---- */
   /* A hand scrubbing: a short soft rub of noise that gets brighter and a touch louder the faster the hand goes (speed 0..1). */
   scrub(speed = 0.5){
@@ -826,7 +827,6 @@ export const sfx = {
   hoot(){
     for (const d of [0, 0.38]){ blip({ freq: 330, to: 290, dur: 0.3, type: 'sine', gain: 0.18, delay: d }); blip({ freq: 495, to: 430, dur: 0.28, type: 'sine', gain: 0.04, delay: d }); }
   },
-  blockTick(p = 0){ blip({ freq: 520 * Math.pow(2, Math.max(0, Math.min(1, p))), dur: 0.07, type: 'sine', gain: 0.06 }); },
   happy(){ const t = ctx().currentTime + 0.02; bell(79, t, 0.05, 0.5, master); bell(86, t + 0.12, 0.04, 0.5, master); },
   /* Moving along the shelf. */
   nav(){ blip({ freq: 520, to: 640, dur: 0.07, type: 'sine', gain: 0.1 }); hiss({ dur: 0.08, gain: 0.03, hp: 2400 }); },

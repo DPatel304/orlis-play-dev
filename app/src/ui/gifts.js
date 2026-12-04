@@ -1,0 +1,75 @@
+/* The family's wardrobe and what each child wears (decisions 0106, 0107): the part that talks to the account and the server. The rules are in gift-rules.js.
+
+     gifts.week                  the week's gifts as the server last said (ui/week.js sets it): { week, ends, gifts: [{ n, item, slot, game, opened }], wardrobe }
+     wardrobe()                  the item ids the family has (from the household kept in the account: works offline from the last sync)
+     left()                      the week's gifts still to open (what Home's row shows)
+     presentFor(gameId)          the present that may drop in a round of that game, or null
+     wearOf(profileId)           what that child wears: { hat, face, neck, back }
+     unlock(item, gameId)        a present was opened: the item joins the wardrobe (here at once, on the server when it can be reached); answers true if it was new
+     wear(profileId, wear)       what that child wears, kept on their profile (here at once, on the server when it can be reached)
+     flushPending()              what was done while the server was out of reach goes up (account.refresh calls it first)
+
+   Nothing here needs a grown-up: a child opens, puts on and takes off by themselves (0106). */
+import { account } from './account.js';
+import { crew } from './crew.js';
+import { giftsLeft, presentFor as rulePresent, normWear, known, slotOf, pendingEmpty } from './gift-rules.js';
+
+export const gifts = { week: null };
+
+export const wardrobe = () => {
+  const s = account.state, w = s && s.household && s.household.wardrobe;
+  return Array.isArray(w) ? w.filter(known) : [];
+};
+export const left = () => giftsLeft(gifts.week && gifts.week.gifts, wardrobe());
+export const presentFor = (gameId) => (account.signedIn ? rulePresent(gifts.week && gifts.week.gifts, gameId, wardrobe()) : null);
+export const profileById = (id) => ((account.state && account.state.profiles) || []).find(p => p.id === id) || null;
+export const wearOf = (profileId) => normWear((profileById(profileId) || {}).wear);
+
+/* the round's crew holds the family's profiles as they were at the start: a change shows in the next frame's characters */
+const syncCrew = () => { try { crew.profiles = crew.profiles.map(p => profileById(p.id) || p); } catch { /* (no crew yet) */ } };
+const pending = () => { const p = (account.state && account.state.pending) || {}; return { unlocks: [...(p.unlocks || [])], wear: { ...(p.wear || {}) } }; };
+const setPending = (p) => account.set({ pending: pendingEmpty(p) ? null : p });
+/* out of reach (no answer at all), as opposed to the server saying no */
+const offline = (e) => !e || e.status === 0 || e.status === undefined;
+
+export async function unlock(item, gameId = null){
+  if (!known(item) || !account.signedIn) return false;
+  const have = wardrobe();
+  if (have.includes(item)) return false;
+  const s = account.state;
+  account.set({ household: { ...(s.household || {}), wardrobe: [...have, item] } });
+  if (gifts.week) gifts.week.gifts = (gifts.week.gifts || []).map(g => (g.item === item ? { ...g, opened: true } : g));
+  syncCrew();
+  try { await account.call('POST', '/api/wardrobe/unlock', { item, gameId }); }
+  catch (e){ if (offline(e)){ const p = pending(); if (!p.unlocks.includes(item)) p.unlocks.push(item); setPending(p); } }
+  return true;
+}
+
+export async function wear(profileId, next){
+  const w = normWear(next), s = account.state;
+  if (!s || !profileById(profileId)) return w;
+  account.set({ profiles: s.profiles.map(p => (p.id === profileId ? { ...p, wear: w } : p)) });
+  syncCrew();
+  /* the grown-up's profile and a child's are all patched the same way: it is the family's account that is signed in (0044) */
+  try { await account.call('PATCH', `/api/profiles/${encodeURIComponent(profileId)}`, { wear: w }); }
+  catch (e){ if (offline(e)){ const p = pending(); p.wear[profileId] = w; setPending(p); } }
+  return w;
+}
+
+export async function flushPending(){
+  const p = pending();
+  if (pendingEmpty(p) || !account.signedIn) return;
+  const keep = { unlocks: [], wear: {} };
+  for (const item of p.unlocks){
+    try { await account.call('POST', '/api/wardrobe/unlock', { item }); }
+    catch (e){ if (offline(e)) keep.unlocks.push(item); }          /* (the server said no: this week's gifts are not that any more; it is let go) */
+  }
+  for (const [id, w] of Object.entries(p.wear)){
+    if (keep.unlocks.length){ keep.wear[id] = w; continue; }         /* (an item the server has not heard of yet cannot be worn there) */
+    try { await account.call('PATCH', `/api/profiles/${encodeURIComponent(id)}`, { wear: w }); }
+    catch (e){ if (offline(e)) keep.wear[id] = w; }
+  }
+  setPending(keep);
+}
+
+export { slotOf };

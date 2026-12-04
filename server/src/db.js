@@ -274,6 +274,21 @@ export const STEPS = [
   /* 18: "Can make games" (decision 0099): a grown-up can switch the picture maker off for a child's profile. On (1) for everyone to begin with. */
   `
   ALTER TABLE profiles ADD COLUMN can_make INTEGER NOT NULL DEFAULT 1;
+  `,
+  /* 19: weekly gifts replace weekly challenges (decisions 0106, 0107). The trophies the challenges won are not used any more, so the table goes (the plays stay: the
+     management page's numbers read them). A family's wardrobe is the accessories it has unlocked, shared by every child (item_id is an id in gifts.js ITEMS; week is the
+     Monday the gift was given, which is how a week's gifts stay the same after one is opened); each child's worn items (hat, face, neck, back) are stored on their profile. */
+  `
+  DROP TABLE IF EXISTS trophies;
+  CREATE TABLE wardrobe (
+    household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+    item_id      TEXT NOT NULL,
+    week         TEXT NOT NULL,
+    game_id      TEXT,
+    at           TEXT NOT NULL,
+    PRIMARY KEY (household_id, item_id)
+  );
+  ALTER TABLE profiles ADD COLUMN wear TEXT;
   `
 ];
 

@@ -34,6 +34,7 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **Create** (`app/src/create/`, `app/src/ui/cubo-create.js`): Cubo's Create, a game made with your body, guided by Cubo (0060, 0061): reach-and-hold to pick, arms up to go on,
   in the comfort zone. What is picked becomes a *description* of a game (`create/recipe.js`) that the one shared Play engine runs (`app/src/games/play/`), so a made game is data,
   not code (0056, 0057, 0059).
+- **Weekly gifts** (0106, 0107): the server's week (`server/src/gifts.js`, `weekly.js`) picks three accessories a week (two with the featured games, one for any game) and keeps the family's wardrobe; each child's worn items are on their profile. The app keeps both with the family (`ui/gifts.js`, offline from the last sync). The shell floats the present into any round (`games/gift-present.js`, on its own layer, popped on the tracker's hands), `ui/unwrap.js` opens it after the results, `ui/wardrobe.js` is Customise Cubo, and the character draws what a child wears itself (`ui/avatar-art.js` with `ui/accessories.js`), so every avatar path shows it.
 - **Hands on screen** (`app/src/ui/handfeel.js`, `avatars.js`): each hand is a smoothed glow orb with a trail, impact burst, pull toward targets and hover glow (0062).
 - **The kit** (`app/src/games/assets`, the creator kit): the closed library of pictures, behaviours and stage pieces that every
   game draws from.

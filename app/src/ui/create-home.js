@@ -12,7 +12,7 @@ import { h, screen } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { icon } from './brand.js';
 import { cuboFigure } from './avatar-art.js';
-import { reduced } from './chkit.js';
+import { reduced } from './reduced.js';
 import { madeCover } from '../create/made-game.js';
 import { makerFace, makerName } from '../create/maker.js';
 import { slotsOf, usedOf, MAX_SLOTS, makeCard, FULL_LINE } from '../create/slots.js';

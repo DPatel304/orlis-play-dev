@@ -20,6 +20,8 @@ import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
 import { calmerMotion, setCalmerMotion } from './motion.js';
 import { lastRound } from './smoothness.js';
+import { openWardrobe } from './wardrobe.js';
+import { icon as drawAccessoryIcon } from './accessories.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
    how many can play, Settings, and the profile sheet behind the profile face. */
@@ -161,7 +163,16 @@ export function openProfileSheet({ onRecalibrate, onWho, onClosed, onChanged } =
   face.appendChild(faceOf(who || {}, 160));
   const nm = h('b'); nm.textContent = who ? who.name : 'Orlis Play'; words.appendChild(nm);
   if (family){ const f = h('span'); f.textContent = family; words.appendChild(f); }
-  head.append(face, words); card.appendChild(head);
+  /* Cubo's face is the way to Customise Cubo (0106, 0107): the wardrobe, a picture and a tiny hat on it, no words; every child can open it (no grown-up gate) */
+  if (who && account.signedIn){
+    const wb = onPick(button('', 'hsface hsface-btn'), () => { sfx.select(); shut(); openWardrobe({ profile: who, onClosed: () => onClosed && onClosed() }); });
+    wb.querySelector('.lbl').appendChild(faceOf(who, 160)); wb.setAttribute('aria-label', 'Customise Cubo');
+    const hat = document.createElement('canvas'); hat.className = 'hsbadge'; hat.width = hat.height = 96; hat.setAttribute('aria-hidden', 'true');
+    try { const hc = hat.getContext && hat.getContext('2d'); if (hc){ hc.fillStyle = color('shade.card'); hc.beginPath(); hc.arc(48, 48, 46, 0, 7); hc.fill(); hc.strokeStyle = color('shade.ink'); hc.lineWidth = 4; hc.stroke(); drawAccessoryIcon(hc, 'party-hat', 48, 50, 62); } } catch { /* (no badge) */ }
+    wb.appendChild(hat);
+    head.append(wb, words);
+  } else head.append(face, words);
+  card.appendChild(head);
   const esc = (e) => { if (e.key === 'Escape'){ e.preventDefault(); sfx.back(); shut(); } };
   const shut = () => { if (!open.isConnected) return; open.remove(); removeEventListener('keydown', esc, true); onClosed && onClosed(); };
   addEventListener('keydown', esc, true);

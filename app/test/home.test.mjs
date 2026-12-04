@@ -226,7 +226,7 @@ test('how you play (0052, trimmed): players, then PlayPad / PlayPad optional; no
 
 /* ---- the fixed mood rows (0098) ---- */
 test('the rows are in one fixed order, the same for every family and every visit', () => {
-  assert.deepEqual(ROW_ORDER, ['play', 'fresh', 'move', 'team', 'versus', 'calm', 'made', 'testing']);
+  assert.deepEqual(ROW_ORDER, ['gifts', 'play', 'fresh', 'move', 'team', 'versus', 'calm', 'made', 'testing'], 'the weekly gifts row (0106) is first when there is one; the rest are as before');
   const build = (played) => homeRows({ play: playItems({ pool: MPOOL, played }), fresh: [], discover: true, all: true, moods: moodItems({ pool: MPOOL, played }), made: madeItems({}), testing: [{ id: 'x', name: 'X' }] }).map(r => r.id);
   const a = build({}), b = build({ 'sky-painter': 5 }), c = build({ 'leaf-pile': 9, 'keep-it-up': 4 });
   assert.deepEqual(a, ['play', 'fresh', 'move', 'team', 'versus', 'calm', 'made', 'testing']);

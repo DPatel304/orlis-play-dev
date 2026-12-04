@@ -49,11 +49,13 @@ export function makeCrew(n = MAX_PLAYERS){
     personal: false,
     lookOf(i){
       /* (one source of truth for a seat's colour: colourNames(), which a round freezes at GO, 0092) */
-      if (!this.personal) return { ...normalizeLook(GENERIC[i % GENERIC.length]), colour: this.colourNames()[i] };
-      const p = this.profileOf(i);
+      /* what the child wears (0106, 0107) is on their profile, whoever's seat this is known to be: a child the camera cannot tell (a guest) wears nothing. The wear is the same object
+         from frame to frame, so a drawing that is kept by its look keeps it. */
+      const p = this.profileOf(i), wear = p && p.wear ? p.wear : null;
+      if (!this.personal) return { ...normalizeLook(GENERIC[i % GENERIC.length]), colour: this.colourNames()[i], ...(wear ? { wear } : {}) };
       /* a profile with no look is Cubo; a guest is Cubo in the next free favourite (so guests are told apart) */
       /* (and a child who clashed on a colour is drawn in the one they play in, so the pill and the character match) */
-      return { ...normalizeLook(p && p.look), colour: this.colourNames()[i] };
+      return { ...normalizeLook(p && p.look), colour: this.colourNames()[i], ...(wear ? { wear } : {}) };
     },
     /* the favourite (by name) player i asked for with their avatar: null for a guest */
     wantedOf(i){ const p = this.personal && this.profileOf(i); return p ? normalizeLook(p.look).colour : (this.personal ? null : GENERIC[i % GENERIC.length].colour); },

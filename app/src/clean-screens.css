@@ -64,7 +64,7 @@
 
 /* ---------- the results stage (decision 0088): only the way on lives in the page; the stands, the numbers and the lettering are drawn on the canvas ----------
    The buttons sit on a cream bar along the bottom (so Play again, the dark one, reads over the dimmed world), a little smaller than on the cards; the round's own
-   line and the owner's smoothness line are on its left, a challenge this round moved is on its right. All of it fades in after the reveal (results-stage.js). */
+   line and the owner's smoothness line are on its left. All of it fades in after the reveal (results-stage.js). */
 .screen.rstage{ display:block; padding:0; background:none; text-align:left; font-family:var(--ui); color:#fff; }
 .rstage .rfoot{ position:absolute; left:2vw; right:2vw; bottom:1.2vh; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:2vw; }
 .rstage .rinfo{ justify-self:start; display:flex; flex-direction:column; align-items:flex-start; gap:.8vh; min-width:0; }
@@ -72,8 +72,6 @@
 .rstage .rbar .btnrow{ flex-wrap:nowrap; margin:0; position:static; }
 .rstage .rline{ margin:0; font:700 2.4vh/1.15 var(--ui); color:#fff; text-shadow:0 .2vh .9vh rgba(20,14,50,.75); }
 .rstage .rbest{ margin-left:0; }
-.rstage .chnews{ justify-self:end; max-width:100%; }
-.rstage .chnews.has{ margin-top:0; }
 
 /* ---------- 0102: Orlis's own words ----------
    `.orlis-word` is the one shared lettering for words Orlis itself says (Paused, Still there?, and later sign-in, error and settings headings): Outfit 800, white, with a rounded dark ink outline (--ink) and only a soft

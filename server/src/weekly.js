@@ -4,12 +4,11 @@
    (builtin.js). A slot left empty takes a Discover game from the rotation, a new few every Monday. Older apps read the plain list of
    Discover ids ("featured" in /api/store: the slotted ones first, then the rotation); newer ones read "featuredSlots" (featuredSlots() below).
 
-   Challenges: three goals a week the family reaches together, made of the
-   rounds everyone plays (each Orlis Play tells the server when a round
-   ends: which game, how long). Reaching one wins the family a star. They
-   reset every Monday; nothing is lost for missing a week. */
+   Gifts (decisions 0106, 0107; they replaced the weekly challenges): three accessories a week for Cubo, two tied to the week's first two featured games and one for any game
+   (gifts.js). A family's wardrobe is what it has opened; a missed gift comes back, because the rotation prefers items the family has not got. */
 import { Fail } from './http.js';
 import { builtIn } from './builtin.js';
+import { weekGifts, itemOf } from './gifts.js';
 
 export const SLOTS = 3;
 
@@ -31,28 +30,8 @@ export function featuredIds(ids, pins = [], now = new Date(), n = 3){
   return [...pinned, ...rest.slice(k), ...rest.slice(0, k)].slice(0, n);
 }
 
-/* The games every Orlis Play has, for challenges about one game. */
+/* The games every Orlis Play has (for the management page's names). */
 export const BUILT_IN = [['pop-party', 'Pop Party'], ['sky-painter', 'Sky Painter'], ['leaf-pile', 'Leaf Pile'], ['sleepy-bear', 'Sleepy Bear'], ['stack-it-high', 'Stack It High']];
-
-/* This week's three: a game to play a few rounds of, some different games, and a few rounds of a second game.
-   (No "minutes moving together" challenge: owner, 2026-11-25, decision 0065.) */
-export function challenges(now = new Date()){
-  const w = weekIndex(now), pool = BUILT_IN;
-  const [a, an] = pool[w % pool.length], [b, bn] = pool[(w + 2) % pool.length];
-  return [
-    { id: `rounds-${a}`, kind: 'rounds', game: a, need: 5, title: `Play 5 rounds of ${an}` },
-    { id: 'different', kind: 'different', need: 4, title: 'Play 4 different games' },
-    { id: `rounds-${b}`, kind: 'rounds', game: b, need: 3, title: `Play 3 rounds of ${bn}` }
-  ];
-}
-/* How far the family's got, from this week's rounds. */
-export function progress(list, plays){
-  return list.map(c => {
-    const have = c.kind === 'rounds' ? plays.filter(p => p.game_id === c.game).length
-      : new Set(plays.map(p => p.game_id)).size;
-    return { ...c, have: Math.min(have, c.need), done: have >= c.need };
-  });
-}
 
 export function weekly(db, { now = () => new Date() } = {}){
   const q = (s) => db.prepare(s);
@@ -94,10 +73,20 @@ export function weekly(db, { now = () => new Date() } = {}){
       return e ? { slot: i + 1, rotating: true, ...e, builtIn: false } : null;
     }).filter(Boolean);
   };
+  /* This week's gifts for a family, and its wardrobe: { week, ends, gifts: [{ n, item, slot, game, opened }], wardrobe: [item ids] }.
+     The two game gifts go on the first two of this week's featured games (the owner's pins, then the rotation) that the family can see. */
+  const giftsOf = (a, entries) => {
+    const from = weekStart(now()), week = from.toISOString().slice(0, 10);
+    const rows = q('SELECT item_id, week FROM wardrobe WHERE household_id = ?').all(a.household_id);
+    const before = new Set(rows.filter(r => r.week !== week).map(r => r.item_id)), have = new Set(rows.map(r => r.item_id));
+    const featured = featuredSlots(entries).map(x => x.id);
+    const gifts = weekGifts({ weekIdx: weekIndex(now()), before, featured }).map(g => ({ ...g, opened: have.has(g.item) }));
+    return { week, ends: new Date(from.getTime() + 7 * DAY).toISOString(), gifts, wardrobe: rows.map(r => r.item_id) };
+  };
   return {
-    pins, slots, setSlot, featuredSlots,
+    pins, slots, setSlot, featuredSlots, giftsOf,
     featured: (ids) => featuredIds(ids, pins(), now()),
-    routes(who, owner, log, gameName = () => null, heads = () => {}){
+    routes(who, owner, log, gameName = () => null, heads = () => {}, visible = async () => []){
       /* slot N gets game id (or is emptied: id null): the game must be a built-in one or one in the Store; it goes in the history */
       const put = async (me, slotText, id) => {
         const n = Number(slotText);
@@ -140,17 +129,22 @@ export function weekly(db, { now = () => new Date() } = {}){
           }
           return { ok: true };
         }],
-        /* this week's challenges, and how far the family's got */
-        ['GET', '/api/challenges', ({ headers }) => {
+        /* this week's three gifts and the family's wardrobe (gifts.js; visible(a): the Store games this family may see, as /api/store sends them) */
+        ['GET', '/api/gifts', async ({ headers }) => {
           const a = who(headers, { waiting: true });
-          const from = weekStart(now()), to = new Date(from.getTime() + 7 * DAY);
-          const plays = q('SELECT game_id, secs FROM plays WHERE household_id = ? AND at >= ? AND at < ?').all(a.household_id, from.toISOString(), to.toISOString());
-          const list = progress(challenges(now()), plays);
-          const week = from.toISOString().slice(0, 10);
-          for (const c of list) if (c.done) q('INSERT OR IGNORE INTO trophies (household_id, week, challenge_id, at) VALUES (?, ?, ?, ?)').run(a.household_id, week, c.id, now().toISOString());
-          /* (stars; the table is still called trophies, and the answer keeps that name too, for older apps) */
-          const stars = q('SELECT COUNT(*) AS n FROM trophies WHERE household_id = ?').get(a.household_id).n;
-          return { week, ends: to.toISOString(), challenges: list, stars, trophies: stars };
+          return giftsOf(a, await visible(a));
+        }],
+        /* a present was opened in a round: the item joins the family's wardrobe (it must be one of this week's three; opening it again changes nothing) */
+        ['POST', '/api/wardrobe/unlock', async ({ headers, body }) => {
+          const a = who(headers, { waiting: true });
+          const item = String((body && body.item) || '');
+          if (!itemOf(item)) throw new Fail(400, 'bad_item', 'That is not something Cubo can wear.');
+          const mine = giftsOf(a, await visible(a));
+          const gift = mine.gifts.find(g => g.item === item);
+          if (!gift) throw new Fail(400, 'not_this_week', 'That is not one of this week\'s gifts.');
+          const had = q('SELECT 1 FROM wardrobe WHERE household_id = ? AND item_id = ?').get(a.household_id, item);
+          if (!had) q('INSERT INTO wardrobe (household_id, item_id, week, game_id, at) VALUES (?, ?, ?, ?, ?)').run(a.household_id, item, mine.week, gift.game, now().toISOString());
+          return { ok: true, item, fresh: !had };
         }],
         /* the owner puts a game in Featured slot N (1 to 3) - { id }, a Discover game or a built-in one - or empties it ({ id: null }, or DELETE) */
         ['POST', '/api/featured/:slot', async ({ headers, params, body, ip }) => put(owner(headers, ip), params.slot, body && body.id)],

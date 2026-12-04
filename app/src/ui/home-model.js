@@ -22,9 +22,10 @@
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames } from './moods.js';
-export const TITLES = { waiting: 'Waiting for your OK', play: 'Play', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
+import { giftRow } from './gift-rules.js';
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
 /* the fixed order of Home's rows (0098) */
-export const ROW_ORDER = ['play', 'fresh', ...MOODS, 'made', 'testing'];
+export const ROW_ORDER = ['gifts', 'play', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
 export const MAKE_SLOTS = 3;
 /* how many picks "New for you" holds before its Discover tile */
@@ -45,7 +46,7 @@ export const LAYOUT = { band: 9.5, text: 3, lift: 0.93, grow: 2.67, ring: 0.46, 
   get reach(){ return this.lift + this.grow + this.ring + this.bob; },
   get clearance(){ return this.band - this.reach - this.text; } };
 /* does the row show its title on Home (0100)? The first row, Play, has none: it is simply the first thing there. Every other row keeps a small title above its tiles. */
-export const titled = (row) => !!row && row.id !== 'play';
+export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts';
 export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
@@ -94,6 +95,23 @@ export function newForYou({ slots = [], have = () => null, stand = () => null, p
   return out;
 }
 
+/* The gifts row's tiles (0106, 0107), the very top of Home while a week's presents are unopened: one tile for each present left, each on the cover of its game ('gift' with that game, or a
+   'get' one when the family does not have it: `get: true`), and the "any game" present on a plain Orlis tile (`any: true`, no game). Nothing is said in words.
+     gifts   the week's gifts, as the server sent them ([{ n, item, slot, game, opened }]); owned: the ids in the family's wardrobe
+     have    (id) -> the game object if it is on this PC, else null;  stand  (id) -> a stand-in game for one in Discover that is not here (a Get tile), else null (no tile for that present)
+   The row is empty (so not shown) once every present is opened. */
+export function giftItems({ gifts = [], owned = [], have = () => null, stand = () => null } = {}){
+  const out = [];
+  for (const gift of giftRow(gifts, owned)){
+    if (gift.any){ out.push({ kind: 'gift', any: true, gift }); continue; }
+    const g = have(gift.game);
+    if (g){ out.push({ kind: 'gift', g, gift }); continue; }
+    const st = stand(gift.game);
+    if (st) out.push({ kind: 'gift', g: st, gift, get: true });
+  }
+  return out;
+}
+
 /* The Made by us row's tiles (0098; 0097's Create row): the family's made games first (each a game object, see create/made-game.js), then open slots ('slot') up to CREATE_MIN
    tiles. `open` false (this player may not make games) shows the made games only. When the family's slots are full (MAKE_SLOTS made games) no open slot is shown: it would only lead
    to "slots full". */
@@ -113,8 +131,9 @@ export function moodItems({ pool = [], played = {}, last = null } = {}){
 
 /* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [] } = {}){
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [] } = {}){
   const rows = [];
+  if (gifts.length) rows.push({ id: 'gifts', title: TITLES.gifts, items: gifts });
   if (play.length) rows.push({ id: 'play', title: TITLES.play, items: [...play, ...(all ? [{ kind: 'all' }] : [])] });
   if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
   for (const m of MOODS) if (moods[m] && moods[m].length) rows.push({ id: m, title: TITLES[m], items: moods[m] });
@@ -179,10 +198,11 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
     const g = item.g, by = g.discover && g.discover.by;
     return { name: g.name, line: `${by ? `Sent by ${by}. ` : ''}Play it for 20 seconds with Try it, then approve it on the management page.`, players: null, cta: { label: 'Try it', icon: 'play' } };
   }
-  if (item.kind === 'game' || item.kind === 'get'){
+  if (item.kind === 'gift' && item.any) return { name: 'Any game', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'game' || item.kind === 'get' || item.kind === 'gift'){
     const g = item.g, lo = Math.min(g.minPlayers || 1, cap), hi = Math.min(g.maxPlayers || 4, cap);
     const players = g.passive ? null : { lo, hi };
-    return { name: g.name, line: blurb || (g.passive ? "A story" : ""), players, cta: item.kind === 'get' ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
+    return { name: g.name, line: blurb || (g.passive ? "A story" : ""), players, cta: item.kind === 'get' || item.get ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
   }
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };

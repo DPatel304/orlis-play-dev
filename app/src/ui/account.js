@@ -21,6 +21,7 @@ import { claudeChecklist } from './connect-claude.js';
 import { HOME_SERVER } from './home-server.js';
 import { logo, homeButton, icon } from './brand.js';
 import { FLAGS } from '../flags.js';
+import { applyPending } from './gift-rules.js';
 
 import { iconHTML } from './icons.js';
 
@@ -84,8 +85,12 @@ export const account = {
     const s = this.state;
     if (!s || !s.token || !s.server) return;
     try {
+      /* (what was done while the server was out of reach - a present opened, something put on - goes up first: ui/gifts.js) */
+      if (typeof this.beforeRefresh === 'function') await this.beforeRefresh().catch(() => {});
       const me = await call(s.server.url, 'GET', '/api/me', null, s.token);
-      this.set({ account: me.account, household: me.household || null, profiles: me.profiles });
+      /* (what still waits to go up is laid over the server's answer, so nothing a child did vanishes for a moment) */
+      const mine = applyPending(me, this.state && this.state.pending);
+      this.set({ account: me.account, household: mine.household || null, profiles: mine.profiles });
     } catch (e){ if (e.status === 401) this.signOut(); }
   },
   call: async (method, path, body) => {

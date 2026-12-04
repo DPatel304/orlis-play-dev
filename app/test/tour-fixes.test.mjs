@@ -87,35 +87,27 @@ test('a made game whose recipe maps to moods is in the mood rows on Home and the
   } finally { creations.replace(was); }
 });
 
-test('Home redraws when the server\'s answer comes in while it is held for the challenge cards: it waits for them to leave, then draws again, keeping focus where it is', async () => {
-  const wasR = creations.refresh, wasW = week.refresh, wasC = week.challenges;
+test('Home redraws when the server\'s answer comes in (the weekly challenge cards that used to hold it are gone, 0106): once, straight away, keeping focus where it is', async () => {
+  const wasR = creations.refresh, wasW = week.refresh;
   const wasSearch = globalThis.location && globalThis.location.search;
   globalThis.location = { protocol: 'http:', href: 'http://localhost/', search: '' };
-  const kit = await import('../src/ui/chkit.js');
-  kit.forgetMemory();
-  week.challenges = { week: '2026-11-30', ends: '2026-12-08T00:00:00.000Z', stars: 0, challenges: [{ id: 'rounds', kind: 'rounds', title: 'Play 3 rounds', need: 3, have: 0 }] };
   let answer; creations.refresh = () => new Promise(r => { answer = r; }); week.refresh = () => Promise.resolve(false);
   try {
     await as('pM', async () => {
       hooks.forget();
       let fresh = 0;
       const { ui, page } = build({ arrive: true, onFresh: () => { fresh++; } });
-      assert.ok(q(ui, '.chsplash'), 'the challenge cards are up: Home is held for them');
+      assert.ok(!q(ui, '.chsplash') && !q(ui, '.chpill'), 'no challenge cards and no star pill any more');
       const allCol = page.rows[0].items.findIndex(i => i.kind === 'all');
       page.focusAt({ row: 0, col: allCol }, { remote: true });          /* (the All games tile, which the player moved to meanwhile: not a game, so only the redraw's own memory can keep it) */
       answer(true); await sleep(20);
-      assert.equal(fresh, 0, 'the answer came while Home was held: no redraw under the cards');
-      press('Enter'); await sleep(50);
-      assert.equal(fresh, 0, 'the cards are flying up to the pill: still no redraw');
-      await sleep(1400);                                                  /* they are gone */
-      assert.ok(!q(ui, '.chsplash'));
-      assert.equal(fresh, 1, 'they left: Home is drawn again, once');
+      assert.equal(fresh, 1, 'the answer came: Home is drawn again, once');
       page.leave();
       const again = build();                                              /* (the redraw main.js does for onFresh) */
       assert.deepEqual(again.page.pos, { row: 0, col: allCol }, 'the tile that was lit is lit on the new page');
       again.page.leave();
     });
-  } finally { creations.refresh = wasR; week.refresh = wasW; week.challenges = wasC; if (wasSearch !== undefined) globalThis.location.search = wasSearch; }
+  } finally { creations.refresh = wasR; week.refresh = wasW; if (wasSearch !== undefined) globalThis.location.search = wasSearch; }
 });
 
 test('the owner\'s rows are for the owner playing, not for a child on the owner\'s account: waiting games in Discover, Settings\' tracking and testing rows (owner-only today and for all other profiles)', () => {

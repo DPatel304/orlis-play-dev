@@ -25,7 +25,9 @@ export const CLASS_TOLERANCE = 5;
 /* [name, arguments as the games call it, class] */
 export const GROUPS = {
   shell: [['lastTick', [10], 'beep'], ['lastTick', [2], 'beep'], ['readyBeep', [1], 'beep'], ['readyBeep', [3], 'beep'], ['momentWarn', [], 'beep'], ['goHorn', [], 'horn'], ['finished', [], 'horn'],
-    ['tick', [], 'beep'], ['select', [], 'touch'], ['back', [], 'touch'], ['whoosh', [], 'touch'], ['gold', [], 'reward']],
+    ['tick', [], 'beep'], ['select', [], 'touch'], ['back', [], 'touch'], ['whoosh', [], 'touch'], ['gold', [], 'reward'],
+    /* the weekly gifts (0106, 0107): the present floating in, and opening */
+    ['giftIn', [], 'touch'], ['giftPop', [], 'reward']],
   results: [['drumHit', [0.4], 'touch'], ['countDing', [1, 3, false], 'reward'], ['cymbal', [], 'reward'], ['crownLand', [], 'reward'], ['winnerFanfare', [], 'horn'], ['cheer', [], 'reward']],
   'pop-party': [['pop', [0.6, 0], 'touch'], ['combo', [1], 'reward'], ['rainbow', [], 'reward'], ['boom', [], 'reward'], ['boing', [1], 'touch'], ['parade', [], 'reward'], ['slowmo', [], 'reward'], ['speedup', [], 'reward']],
   'rocket-race': [['liftoff', [], 'reward'], ['handWhoosh', [0.7], 'bed'], ['squeak', [], 'touch'], ['fanfare', [], 'reward'], ['hooray', [], 'reward'], ['pop', [0.6, 0], 'touch']],

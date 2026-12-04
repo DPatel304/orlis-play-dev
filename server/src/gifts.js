@@ -1,0 +1,48 @@
+/* The weekly gifts (decisions 0106 and 0107): three accessories a week, two tied to the week's featured games and one for any game.
+
+   ITEMS is the library, in the ORDER the rotation takes them in (hat, eyes and neck pieces mixed, so three in a row are usually three different spots). The server cannot import the
+   app, so this is the one copy it keeps; app/test/gifts-items.test.mjs checks it against app/src/ui/accessories.js (a spot is 'hat', 'face' (the eyes), 'neck' or 'back').
+
+   The week's three are the first three items in the rotation (it moves on by three every Monday) that the family did not already have BEFORE this week: a gift missed in an earlier
+   week is simply still unowned, so it comes round again; and what the family opens this week stays one of this week's three (it is only "owned" for the weeks after). Nobody is
+   handed the same item twice and no item appears twice in a week. */
+export const ITEMS = [
+  { id: 'party-hat', slot: 'hat' }, { id: 'round-glasses', slot: 'face' }, { id: 'bow-tie', slot: 'neck' },
+  { id: 'sun-hat', slot: 'hat' }, { id: 'star-glasses', slot: 'face' }, { id: 'cape', slot: 'back' },
+  { id: 'leaf-crown', slot: 'hat' }, { id: 'heart-glasses', slot: 'face' }, { id: 'scarf', slot: 'neck' },
+  { id: 'beanie', slot: 'hat' }, { id: 'cowboy-hat', slot: 'hat' }, { id: 'chef-hat', slot: 'hat' }
+];
+export const SPOTS = ['hat', 'face', 'neck', 'back'];
+export const GIFTS = 3;          /* a week's gifts */
+export const GAME_GIFTS = 2;     /* of which tied to a featured game (the rest are for any game) */
+export const itemOf = (id) => ITEMS.find(i => i.id === id) || null;
+
+/* This week's items: before: the Set of item ids the family had before this week; weekIdx: a number per week (weekly.js weekIndex) */
+export function weekItems(weekIdx, before = new Set(), n = GIFTS){
+  const start = ((weekIdx * GIFTS) % ITEMS.length + ITEMS.length) % ITEMS.length;
+  const order = ITEMS.slice(start).concat(ITEMS.slice(0, start));
+  return order.filter(i => !before.has(i.id)).slice(0, n).map(i => i.id);
+}
+
+/* The week's gifts: [{ n: 1.., item, slot (the spot), game: a featured game's id | null (any game) }]. featured: the ids of this week's featured games, in order (fewer than two are fine:
+   the other gifts are for any game). */
+export function weekGifts({ weekIdx, before = new Set(), featured = [] } = {}){
+  return weekItems(weekIdx, before).map((item, k) => ({ n: k + 1, item, slot: itemOf(item).slot, game: k < GAME_GIFTS && featured[k] ? featured[k] : null }));
+}
+
+/* a worn set as given (from the app), checked: { hat, face, neck, back } each an item of that spot or null/missing; own: the Set of ids the family may wear. Throws a string (the reason) on a bad one. */
+export function wearOf(v, own = null){
+  if (v === null || v === undefined) return {};
+  if (typeof v !== 'object' || Array.isArray(v)) throw 'bad_wear';
+  const out = {};
+  for (const k of Object.keys(v)){
+    if (!SPOTS.includes(k)) throw 'bad_wear';
+    const id = v[k];
+    if (id === null || id === undefined || id === '') continue;
+    const it = itemOf(id);
+    if (!it || it.slot !== k) throw 'bad_wear';
+    if (own && !own.has(id)) throw 'not_owned';
+    out[k] = id;
+  }
+  return out;
+}

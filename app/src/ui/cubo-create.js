@@ -20,7 +20,7 @@ import { voice } from '../audio/voice.js';
 import { icon } from './brand.js';
 import { iconHTML } from './icons.js';
 import { cuboFigure } from './avatar-art.js';
-import { reduced } from './chkit.js';
+import { reduced } from './reduced.js';
 import { magnet } from './magnet.js';
 import { assets } from '../games/assets/index.js';
 import { alpha as paletteAlpha } from '../games/assets/palette.js';

@@ -15,6 +15,7 @@
 import { color, alpha } from '../games/assets/palette.js';
 import { PARTS, CUBO, normalizeLook, surprise as randomLook } from './look.js';
 import { POSES, FRAMES, frameAt } from '../games/figure.js';
+import { wornOf, hatRoom, drawBackLayer, drawTorsoFront, drawHeadFront } from './accessories.js';
 
 export { PARTS };
 export const surprise = randomLook;
@@ -254,8 +255,10 @@ export function head(c, x, y, r, look, t = 0, { back = false, bare = false, face
   }
   const was = live; if (face) live = { blink: !!face.blink, look: face.look || [0, 0], talk: null };
   try {
+    /* what the child wears (0106): hats and glasses are drawn in the head's own frame, inside the paper cut (the box has room above for a hat, and for a wide brim) */
+    const wear = wornOf(look), up = hatRoom(wear) ? S * 0.4 : 0, wide = hatRoom(wear) ? S * 0.2 : 0;
     c.save(); c.translate(x, y - hh / 2);
-    paper(c, [-hw / 2 - S * 0.03, -S * 0.2, hw + S * 0.06, S * 0.2 + hh + S * 0.03], S, (cc) => drawHead(cc, a, S, back, t), bare);
+    paper(c, [-hw / 2 - S * 0.03 - wide, -S * 0.2 - up, hw + S * 0.06 + wide * 2, S * 0.2 + up + hh + S * 0.03], S, (cc) => { drawHead(cc, a, S, back, t); if (wear) drawHeadFront(cc, wear, S, back); }, bare);
     c.restore();
   } finally { live = was; }
 }
@@ -452,7 +455,7 @@ export function poseBounds(pose, arrows = true){
 /* opts.arrows: he is showing a move to copy (a move card, a story beat that says "do this"): a bold arrow beside each straight, stretched-out arm
    (freeze, the arms-up V, a cheer, a reach, a flap), parallel to it, makes the reach read bigger than the stubby arms. Acting in a story beat has none. */
 export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false } = {}){
-  const a0 = resolve(look), S = h, { hh, bw, bh } = SIZE(S);
+  const a0 = resolve(look), S = h, { hh, bw, bh } = SIZE(S), wear = wornOf(look);
   /* (the arrows' pulse is drawn in steps of a twelfth of a second: no one can see the steps, and the same picture comes round again and again,
      so the paper cut keeps it) */
   const tq = Math.round(t * 12) / 12;
@@ -473,17 +476,19 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
   c.save(); c.translate(x + dx, base);
   const sq = rg.squash || 0; if (sq && !rg.sqIn) c.scale(1 + sq * 0.7, 1 - sq);      /* (stomp and crouch squash inside the cut: a squashed canvas cannot use the kept cut, 10 ms instead of 0.3) */
   live = alive;
-  paper(c, [-S * 0.75, -S * 1.3, S * 1.5, S * 1.34], S, (cc) => {
+  const room = hatRoom(wear) ? 0.36 : 0;      /* (a hat stands up over the head: the paper cut's box has room for it) */
+  paper(c, [-S * 0.75, -S * (1.3 + room), S * 1.5, S * (1.34 + room)], S, (cc) => {
     if (sq && rg.sqIn) cc.scale(1 + sq * 0.7, 1 - sq);
     const lean = () => { if (rot){ cc.translate(0, hipY); cc.rotate(rot); cc.translate(0, -hipY); } };
-    cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); cc.restore(); cc.restore();
+    cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); if (wear) drawBackLayer(cc, wear, S); cc.restore(); cc.restore();
     [-1, 1].forEach((d, i) => { const l = rg.legs[i]; drawLeg(cc, a, S, d * lx, hipY, l.a1, l.a2, l.s * rg.k); });
     cc.save(); lean();
     const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0, rg.arms[i].fs, back));
     if (!rg.armsFront && !rg.armsOver) arms();
     cc.save(); cc.translate(0, torsoTop); drawTorso(cc, a, S, bw, bh); cc.restore();
     if (rg.armsFront) arms();
-    cc.save(); cc.translate(0, headTop); drawHead(cc, a, S, back, t); cc.restore();
+    cc.save(); cc.translate(0, headTop); drawHead(cc, a, S, back, t); if (wear) drawHeadFront(cc, wear, S, back); cc.restore();
+    if (wear){ cc.save(); cc.translate(0, torsoTop); drawTorsoFront(cc, wear, S, back); cc.restore(); }      /* (a neck piece follows the torso's lean, a hat or glasses the head) */
     if (rg.armsOver) arms();
     if (arrows) [-1, 1].forEach((d, i) => { const r = rg.arms[i];
       if (rg.sho || rg.mark === 'ice' || Math.abs(r.a1 - r.a2) > 1 || Math.abs(r.a1) < 55) return;
@@ -570,8 +575,12 @@ export function portrait(c, x, y, s, look, t = 0, { tile = true, bare = false, f
     c.beginPath(); c.roundRect ? c.roundRect(x - s / 2, y - s / 2, s, s, s * 0.22) : c.rect(x - s / 2, y - s / 2, s, s);
     c.fillStyle = a.light; c.fill(); c.clip();
   }
-  /* just the cube head, floating (owner, 2026-11-23: no shoulders peeking in at the bottom) */
-  head(c, x, y, s * 0.4, look, t, { bare, face });
+  /* just the cube head, floating (owner, 2026-11-23: no shoulders peeking in at the bottom). A child wearing a hat gets the head a little smaller and lower, so the hat is in the picture too. */
+  const wear = wornOf(look);
+  if (hatRoom(wear)){
+    const F = tile ? s / 2 : s / 2.4, q = F * 1.411;       /* F: half the frame; q: the head's size here (hat and head fill 0.92 of the frame) */
+    head(c, x, y + q * 0.287, q * 0.4, look, t, { bare, face });
+  } else head(c, x, y, s * 0.4, look, t, { bare, face });
   c.restore();
 }
 
@@ -599,7 +608,7 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
   const nose = seen(NOSE) ? P(NOSE) : [ms[0], ms[1] - sw * 0.8];
   const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
   const S = D / 0.475, { hh, bw, bh } = SIZE(S);
-  const a = resolve(look);
+  const a = resolve(look), wear = wornOf(look);
   /* which of their sides is on the left of the picture */
   const sl = ls[0] <= rs[0] ? -1 : 1;
   const cs = Math.cos(lean), sn = Math.sin(lean);
@@ -627,14 +636,16 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
   const tilt = seen(L_EYE) && seen(R_EYE) ? Math.atan2(P(R_EYE)[1] - P(L_EYE)[1], P(R_EYE)[0] - P(L_EYE)[0]) : 0;
   const tip = Math.abs(tilt) > Math.PI / 2 ? tilt - Math.sign(tilt) * Math.PI : tilt;
   c.save(); c.translate(ox, oy);
-  paper(c, [-S, -S * 0.95, S * 2, S * 1.4], S, (cc) => {
+  const room = hatRoom(wear) ? 0.4 : 0;
+  paper(c, [-S, -S * (0.95 + room), S * 2, S * (1.4 + room)], S, (cc) => {
     cc.save();
     /* the cape, then the legs and feet, the arms, the torso, the head */
-    cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawCape(cc, a, S, bw, bh); cc.restore();
+    cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawCape(cc, a, S, bw, bh); if (wear) drawBackLayer(cc, wear, S); cc.restore();
     for (const l of legs) drawLeg(cc, a, S, l.j[0], l.j[1], l.a1, l.a2);
     for (const ar of arms) drawArm(cc, a, S, ar.j[0], ar.j[1], ar.a1, ar.a2, ar.left);
     cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawTorso(cc, a, S, bw, bh); cc.restore();
-    cc.save(); cc.rotate(lean); cc.translate(0, -bh - hh / 2 + S * 0.015); cc.rotate(tip * 0.8); cc.translate(0, -hh / 2); drawHead(cc, a, S, false, t); cc.restore();
+    cc.save(); cc.rotate(lean); cc.translate(0, -bh - hh / 2 + S * 0.015); cc.rotate(tip * 0.8); cc.translate(0, -hh / 2); drawHead(cc, a, S, false, t); if (wear) drawHeadFront(cc, wear, S); cc.restore();
+    if (wear){ cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawTorsoFront(cc, wear, S); cc.restore(); }
     cc.restore();
   }, false, false);
   c.restore();

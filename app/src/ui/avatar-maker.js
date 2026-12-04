@@ -32,10 +32,12 @@ function pic(size, fn, cls = 'avpic'){
 /* opts.bare: no cream paper edge, only the black outline. The canvas has redraw(face) to show an expression (see avatar-art.js head), redraw() for the rest face. */
 export function faceOf(profile, size = 48, { tile = true, bare = false } = {}){
   /* always the character's real face: the old picture icons (AVATARS) drew Cubo as a blank blue block (owner, 2026-12-01) */
-  const look = plainWhileOff(normalizeLook(profile && profile.look));
+  /* (what the child wears, 0106: on their profile, or on a look a game's crew made for them) */
+  const wear = (profile && (profile.wear || (profile.look && profile.look.wear))) || null;
+  const look = { ...plainWhileOff(normalizeLook(profile && profile.look)), ...(wear ? { wear } : {}) };
   return pic(size, (c, s, face = null) => portrait(c, s / 2, s / 2, tile ? s : s * 1.2, look, 1.3, { tile, bare, face }), 'avface');
 }
-/* while the avatar maker is off (0073, 0075), a face is the plain cube in its colour: no accessories, outfit or extras */
+/* while the avatar maker is off (0073, 0075), a face is the plain cube in its colour: no outfit or extras (what a child wears from the weekly gifts, 0106, is added by faceOf) */
 const plainWhileOff = (look) => MAKING ? look : { ...look, top: 'none', outfit: 'plain', extra: 'none' };
 /* put their face in place of an element's emoji picture (.av) */
 export function withFace(el, profile, size){

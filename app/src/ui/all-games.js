@@ -24,7 +24,7 @@ import { icon } from './brand.js';
 import { iconEl } from './icons.js';
 import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { calmerMotion } from './motion.js';
-import { reduced } from './chkit.js';
+import { reduced } from './reduced.js';
 import { color } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { madeGame, madeCover } from '../create/made-game.js';

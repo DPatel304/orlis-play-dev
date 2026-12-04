@@ -14,7 +14,15 @@
      halo(c, id, g)                   the thin cream paper edge round an item that sticks out past the head (draw it BEFORE the body, so the head covers it)
      icon(c, id, cx, cy, size, o)     the item alone, centred in a square of side `size` (tiles, presents); o.silhouette = a palette name draws only its shape
      dress(c, ids, x, base, S, drawBody, rig)   the order of it all: halos and back layers, drawBody(), then front layers
-   Nothing here changes the app yet: avatar-art.js does not call it. The mock-up (docs/gifts-mock/) and, later, the build use it. */
+   Since the build (0106, 0107) avatar-art.js draws what a child wears: look.wear is { hat, face, neck, back } (an item id each, one per spot, "eyes" being `face` here), and the character's
+   own drawing (body, figure, head, portrait) calls the three layer functions below INSIDE its paper cut, so the cream edge, the lean and the cache key are the figure's:
+
+     wornOf(look)                      the look's worn items, checked: { hat?, face?, neck?, back? } (null when it wears nothing)
+     drawBackLayer(c, wear, S)         what hangs behind the body (the cape); the canvas is in the TORSO frame (origin: the middle of the torso's top edge)
+     drawTorsoFront(c, wear, S, back)  neck pieces and the cape's collar; the canvas in the torso frame (back: seen from behind: only the cape)
+     drawHeadFront(c, wear, S, back)   hats and glasses; the canvas is in the HEAD frame (origin: the middle of the head's top edge), so they tip with the head
+     hatRoom(wear)                     does anything stand up over the head (a hat), so a drawing leaves room for it
+   Glasses sit LOWER than the eye line (EYE_DROP, a fraction of the character's height) and their lenses are see-through, so Cubo's eyes and every face the kit draws still show. */
 import { color } from '../games/assets/palette.js';
 
 export const ACCESSORIES = [
@@ -63,7 +71,11 @@ const heart = (c, cx, cy, s) => {
   c.bezierCurveTo(cx + s * 0.95, cy - s * 1.0, cx + s * 1.5, cy - s * 0.05, cx, cy + s * 0.9); c.closePath();
 };
 /* where the character's eyes are (avatar-art drawHead): a little left of the middle, a little over half way down the head */
-const eyes = (g) => { const ex = g.hw * 0.2, off = -g.hw * 0.04; return { xs: [-ex + off, ex + off], y: g.headTop + g.hh * 0.5 }; };
+/* Glasses sit a bit lower than the eyes (owner, 2026-12-04): Cubo's eyes (a tall oval centred half way down the head, avatar-art drawHead) and the brows of a gasp or a wink stay above the frames,
+   and the smaller expressions show through the see-through lenses. EYE_DROP is how far lower the glasses' centre is than the eye line, as a fraction of the character's height. */
+export const EYE_DROP = 0.07;
+const eyes = (g) => { const ex = g.hw * 0.2, off = -g.hw * 0.04; return { xs: [-ex + off, ex + off], y: g.headTop + g.hh * 0.5 + g.S * EYE_DROP }; };
+export const eyeSpot = eyes;
 
 /* ---------- the drawers: (c, g, layer), the canvas at the character's feet ---------- */
 const DRAW = {
@@ -139,7 +151,7 @@ const DRAW = {
   },
   /* big round orange frames and light lenses */
   'round-glasses'(c, g){
-    const u = g.u, e = eyes(g), R = 8.6 * u; c.save(); c.lineCap = 'round';
+    const u = g.u, e = eyes(g), R = 7.6 * u; c.save(); c.lineCap = 'round';
     c.beginPath(); c.moveTo(e.xs[0] - R, e.y - 0.5 * u); c.lineTo(-g.hw / 2 - 0.5 * u, e.y - 3 * u); c.moveTo(e.xs[1] + R, e.y - 0.5 * u); c.lineTo(g.hw / 2 + 0.5 * u, e.y - 3 * u);
     c.strokeStyle = INK(); c.lineWidth = 2.6 * u; c.stroke(); c.strokeStyle = color('earth.bark'); c.lineWidth = 1.2 * u; c.stroke();
     c.beginPath(); c.arc((e.xs[0] + e.xs[1]) / 2, e.y - 4.4 * u, (e.xs[1] - e.xs[0]) / 2 - R + 3.8 * u, Math.PI * 1.1, Math.PI * 1.9);
@@ -151,17 +163,18 @@ const DRAW = {
   },
   /* sunglasses with a star-shaped dark lens */
   'star-glasses'(c, g){
-    const u = g.u, e = eyes(g), R = 9.6 * u, cx = [e.xs[0] - 0.4 * u, e.xs[1] + 0.4 * u]; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    const u = g.u, e = eyes(g), R = 8.6 * u, cx = [e.xs[0] - 0.4 * u, e.xs[1] + 0.4 * u]; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
     c.beginPath(); c.moveTo(cx[0] - R * 0.9, e.y - 2 * u); c.lineTo(-g.hw / 2 - 0.5 * u, e.y - 3.5 * u); c.moveTo(cx[1] + R * 0.9, e.y - 2 * u); c.lineTo(g.hw / 2 + 0.5 * u, e.y - 3.5 * u);
     c.moveTo(cx[0] + R * 0.5, e.y - 1 * u); c.lineTo(cx[1] - R * 0.5, e.y - 1 * u); c.strokeStyle = INK(); c.lineWidth = 2.4 * u; c.stroke();
-    cx.forEach(x => { star(c, x, e.y - 0.6 * u, R, R * 0.5); paint(c, g, 'fur.charcoal');
-      star(c, x, e.y - 0.6 * u, R * 0.6, R * 0.3); c.fillStyle = color('fur.charcoal', 'light'); c.globalAlpha = 0.5; c.fill(); c.globalAlpha = 1;
+    cx.forEach(x => { star(c, x, e.y - 0.6 * u, R, R * 0.5); c.save(); c.globalAlpha = 0.5; c.fillStyle = color('fur.charcoal'); c.fill(); c.restore();     /* (see-through: Cubo's eyes show through, 0107) */
+      c.strokeStyle = INK(); c.lineWidth = line(g); c.lineJoin = 'round'; c.stroke();
+      star(c, x, e.y - 0.6 * u, R * 0.6, R * 0.3); c.fillStyle = color('fur.charcoal', 'light'); c.globalAlpha = 0.3; c.fill(); c.globalAlpha = 1;
       c.strokeStyle = color('earth.snow'); c.lineWidth = 1.7 * u; c.beginPath(); c.moveTo(x - R * 0.3, e.y - R * 0.16); c.lineTo(x - R * 0.12, e.y - R * 0.46); c.stroke(); });
     c.restore();
   },
   /* heart-shaped glasses in purple */
   'heart-glasses'(c, g){
-    const u = g.u, e = eyes(g), s = 9.3 * u, cx = [e.xs[0] - 1.6 * u, e.xs[1] + 1.6 * u]; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    const u = g.u, e0 = eyes(g), e = { xs: e0.xs, y: e0.y - 1.8 * u }, s = 8.3 * u, cx = [e.xs[0] - 1.6 * u, e.xs[1] + 1.6 * u]; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
     c.beginPath(); c.moveTo(cx[0] - s * 1.3, e.y - 1 * u); c.lineTo(-g.hw / 2 - 0.5 * u, e.y - 3 * u); c.moveTo(cx[1] + s * 1.3, e.y - 1 * u); c.lineTo(g.hw / 2 + 0.5 * u, e.y - 3 * u);
     c.moveTo(cx[0] + s * 0.9, e.y - 1.5 * u); c.lineTo(cx[1] - s * 0.9, e.y - 1.5 * u);
     c.strokeStyle = INK(); c.lineWidth = 2.6 * u; c.stroke(); c.strokeStyle = color('thing.purple'); c.lineWidth = 1.2 * u; c.stroke();
@@ -258,7 +271,8 @@ const cache = new Map();
 const mk = (w, h) => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
 function sprite(id){
   if (cache.has(id)) return cache.get(id);
-  const S = 220, W = 520, H = 660, cv = mk(W, H), c = cv.getContext('2d', { willReadFrequently: true });
+  const S = 220, W = 520, H = 660, cv = mk(W, H), c = cv.getContext && cv.getContext('2d', { willReadFrequently: true });
+  if (!c || !c.getImageData){ cache.set(id, null); return null; }          /* (no canvas to measure with: no picture, never an error) */
   const g = anchors(S); c.translate(W / 2, H - 70);
   for (const layer of (id === 'cape' ? ['back', 'icon'] : layersOf(id))) drawAccessory(c, id, g, layer);
   const d = c.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
@@ -268,11 +282,50 @@ function sprite(id){
 }
 export function icon(c, id, cx, cy, size, { silhouette = null, alpha = 1 } = {}){
   if (!DRAW[id]) return;
-  const s = sprite(id), k = size / Math.max(s.w, s.h);
+  const s = sprite(id); if (!s) return;
+  const k = size / Math.max(s.w, s.h);
   let src = s.cv, sx = s.x0, sy = s.y0;
   if (silhouette){
     const t = mk(s.w, s.h), tc = t.getContext('2d'); tc.drawImage(s.cv, s.x0, s.y0, s.w, s.h, 0, 0, s.w, s.h);
     tc.globalCompositeOperation = 'source-in'; tc.fillStyle = color(silhouette); tc.fillRect(0, 0, s.w, s.h); src = t; sx = 0; sy = 0;
   }
   c.save(); c.globalAlpha *= alpha; c.imageSmoothingQuality = 'high'; c.drawImage(src, sx, sy, s.w, s.h, cx - s.w * k / 2, cy - s.h * k / 2, s.w * k, s.h * k); c.restore();
+}
+
+/* ---------- what a look wears, drawn by the character (avatar-art.js) ---------- */
+export const SPOTS = ['hat', 'face', 'neck', 'back'];
+const slotOf = (id) => { const a = ACCESSORIES.find(x => x.id === id); return a ? a.slot : null; };
+const worn = new WeakMap();
+/* { hat?, face?, neck?, back? } of the items a look wears (each of its own spot, one for each); null when none. A look is cached by its wear object. */
+export function wornOf(look){
+  const w = look && typeof look === 'object' ? look.wear : null;
+  if (!w || typeof w !== 'object') return null;
+  const hit = worn.get(w); if (hit !== undefined) return hit;
+  const out = {}; let n = 0;
+  for (const k of SPOTS) if (typeof w[k] === 'string' && slotOf(w[k]) === k){ out[k] = w[k]; n++; }
+  const r = n ? out : null;
+  worn.set(w, r); return r;
+}
+export const hatRoom = (wear) => !!(wear && wear.hat);
+/* how far each hat stands up over the head, as a fraction of the character's height (a crown that lands on a winner's head sits on top of it, results-stage.js) */
+const HAT_UP = { 'party-hat': 0.32, 'sun-hat': 0.2, 'leaf-crown': 0.22, beanie: 0.21, 'cowboy-hat': 0.21, 'chef-hat': 0.32 };
+export const hatHeight = (wear) => (wear && wear.hat && HAT_UP[wear.hat]) || 0;
+/* the anchors in a frame whose origin is the head's top edge (headTop 0) or the torso's top edge (torsoTop 0) */
+const inHead = (S) => ({ ...anchors(S), headTop: 0 });
+const inTorso = (S) => ({ ...anchors(S), torsoTop: 0 });
+export function drawBackLayer(c, wear, S){
+  if (!wear || !wear.back) return;
+  if (layersOf(wear.back).includes('back')) drawAccessory(c, wear.back, inTorso(S), 'back');
+}
+export function drawTorsoFront(c, wear, S, back = false){
+  if (!wear) return;
+  const g = inTorso(S);
+  if (wear.back) drawAccessory(c, wear.back, g, 'front');                      /* (the cape's collar first: a bow tie or a scarf sits over it) */
+  if (!back && wear.neck) drawAccessory(c, wear.neck, g, 'front');
+}
+export function drawHeadFront(c, wear, S, back = false){
+  if (!wear) return;
+  const g = inHead(S);
+  if (!back && wear.face) drawAccessory(c, wear.face, g, 'front');
+  if (wear.hat) drawAccessory(c, wear.hat, g, 'front');
 }

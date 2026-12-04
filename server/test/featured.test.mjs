@@ -139,7 +139,7 @@ test('migration: the old on/off pins become slots in pin order (three at most); 
   const db = openDb(file);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM featured_slots').get().n, 0, 'fresh: none');
   /* put the database back as it was at step 14, with four pins */
-  db.exec('DROP TABLE featured_slots; ALTER TABLE profiles DROP COLUMN can_make; CREATE TABLE featured (game_id TEXT PRIMARY KEY, pinned_at TEXT NOT NULL); UPDATE schema_version SET version = 14');
+  db.exec('DROP TABLE featured_slots; DROP TABLE wardrobe; ALTER TABLE profiles DROP COLUMN wear; ALTER TABLE profiles DROP COLUMN can_make; CREATE TABLE featured (game_id TEXT PRIMARY KEY, pinned_at TEXT NOT NULL); UPDATE schema_version SET version = 14');
   const pin = db.prepare('INSERT INTO featured (game_id, pinned_at) VALUES (?, ?)');
   pin.run('third', '2026-11-03T00:00:00Z'); pin.run('first', '2026-11-01T00:00:00Z'); pin.run('second', '2026-11-02T00:00:00Z'); pin.run('fourth', '2026-11-04T00:00:00Z');
   db.close();
@@ -153,7 +153,7 @@ test('migration: the old on/off pins become slots in pin order (three at most); 
 test('migration: a server in use with no pins starts with the owner\'s picks (Sky Painter, Keep It Up, Stack It High); a brand-new one has none; pins win', () => {
   const back = (file, { account, pins }) => {
     const db = openDb(file);
-    db.exec('DROP TABLE featured_slots; ALTER TABLE profiles DROP COLUMN can_make; CREATE TABLE featured (game_id TEXT PRIMARY KEY, pinned_at TEXT NOT NULL); UPDATE schema_version SET version = 14');
+    db.exec('DROP TABLE featured_slots; DROP TABLE wardrobe; ALTER TABLE profiles DROP COLUMN wear; ALTER TABLE profiles DROP COLUMN can_make; CREATE TABLE featured (game_id TEXT PRIMARY KEY, pinned_at TEXT NOT NULL); UPDATE schema_version SET version = 14');
     if (account){
       db.prepare("INSERT INTO households (id, name, created_at) VALUES ('h1', 'The Patels', '2026-01-01T00:00:00Z')").run();
       db.prepare("INSERT INTO accounts (id, email, password_hash, role, created_at, household_id, pending, slots) VALUES ('a1', 'o@example.com', 'x', 'owner', '2026-01-01T00:00:00Z', 'h1', 0, 3)").run();

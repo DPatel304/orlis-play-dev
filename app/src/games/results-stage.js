@@ -9,6 +9,7 @@
    Time `t` is in seconds since the stage began (the end of the "Finished!" hold); all sizes are in a 1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha, tone } from './assets/palette.js';
 import { body, blinkAt, figure } from '../ui/avatar-art.js';
+import { hatHeight } from '../ui/accessories.js';
 
 export const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
 export const DESIGN_W = 1920, DESIGN_H = 1080;
@@ -419,7 +420,7 @@ export function draw(c, W, H, stage, env = {}){
     if (plan.kind === 'players') for (const tg of lit){
       const a = reveal - T.crownAt;
       if (a >= 0){
-        const f = clamp(a / T.crownFall), restY = tg.top + 22, wC = SIZE.avatar * 0.5;
+        const f = clamp(a / T.crownFall), restY = tg.top + 22 - hatHeight(plan.entries[tg.i] && plan.entries[tg.i].look && plan.entries[tg.i].look.wear) * SIZE.avatar, wC = SIZE.avatar * 0.5;      /* (a winner in a hat is crowned on top of it, 0107) */
         let yy, rot;
         if (a < T.crownFall){ yy = restY - 520 * (1 - f * f); rot = -0.35 * (1 - f); }
         else { const b = a - T.crownFall; yy = restY - Math.abs(Math.sin(b * Math.PI * 3.1)) * 70 * Math.exp(-4.2 * b); rot = 0.12 * Math.exp(-4 * b) * Math.sin(b * 22); }

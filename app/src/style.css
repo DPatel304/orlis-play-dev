@@ -945,8 +945,6 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 .btn.slock{ position:relative; }
 .btn.slock.getting .sthumb{ animation:getpulse 1s ease-in-out infinite; }
 @keyframes getpulse{ 50%{ opacity:.6 } }
-/* this week's family challenges */
-.shelf.challenges h3{ display:flex; align-items:baseline; gap:1.2vw; }
 /* a tile with a still of the game itself: the picture, and no icon over it */
 .sthumb.shot{ background-size:cover; background-position:center; }
 .sthumb.shot .g{ display:none; }
@@ -971,103 +969,9 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 
 /* ---- Play: the Discover, See all and Make a game tiles, drawn like the covers ---- */
 
-/* ---- This week's challenges: the pill, and the big cards ---- */
-.btn.chpill{ display:inline-flex; align-items:center; gap:.7vh; font-size:2.1vh; padding:.9vh 1.8vh; border-radius:999px; background:rgba(255,255,255,.92); color:#16161d; box-shadow:0 .4vh 1.6vh rgba(20,24,50,.18); border:none; font-weight:600; }
-.btn.chpill .lbl{ display:inline-flex; align-items:center; gap:.7vh; }
-.btn.chpill b{ color:#5b4ce6; font-weight:700; } .btn.chpill i{ font-style:normal; color:#6b6f80; font-weight:500; }
-.btn.chpill.alldone{ background:#fff4d6; } .btn.chpill.alldone b{ color:#a16207; }
-.btn.chpill:hover, .btn.chpill.hot{ transform:none; box-shadow:0 .4vh 1.6vh rgba(20,24,50,.18), 0 0 0 .4vh #6d5efc; }
-.btn.chpill.pop{ animation:chpop var(--t-slow) var(--ease-pop) both; }
-@keyframes chpop{ 0%{ transform:scale(1) } 40%{ transform:scale(1.22) } 100%{ transform:scale(1) } }
-.screen.chsplash{ display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(236,238,248,.66); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); transition:background var(--t-base) ease, backdrop-filter var(--t-base) ease; animation:fadein var(--t-base) ease both; }
-.screen.chsplash.leaving{ background:rgba(236,238,248,0); backdrop-filter:blur(0); -webkit-backdrop-filter:blur(0); pointer-events:none; }
-.chsplash h2{ margin:0 0 .6vh; font-size:5.4vh; letter-spacing:-.02em; color:#16161d; transition:opacity var(--t-base); }
-.chsplash .chsub{ margin:0 0 5vh; font-size:2.6vh; color:#5b5f6e; transition:opacity var(--t-base); }
-.chsplash.leaving h2, .chsplash.leaving .chsub, .chsplash.leaving .chhint, .chsplash.leaving .chgo{ opacity:0; }
-.chsplash .chtrophies{ display:inline-flex; align-items:center; gap:.6vh; margin-left:1.4vh; vertical-align:middle; padding:.3vh 1.2vh; border-radius:99px; background:#fff4d6; color:#a16207; font-size:.85em; font-weight:600; }
-.chsplash .chhint{ margin:4.4vh 0 0; font-size:2.2vh; color:#6b6f80; transition:opacity var(--t-base); }
-.chsplash .btn.chgo{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-/* ---- the challenge cards, like game tiles (0051): colour and a big icon on top, chunky blocks below ---- */
-.chbigrow{ display:flex; gap:2.6vw; align-items:flex-start; }
-.chbig{ --ca:#6d5efc; --cb:#a78bfa; --blk:#6d5efc; width:26vw; background:#fff; border-radius:4vh; overflow:hidden; box-shadow:0 2vh 6vh rgba(40,30,110,.24); display:flex; flex-direction:column; animation:chdeal .8s linear both; }
-.chbig.c1{ --ca:#0ea5e9; --cb:#38bdf8; --blk:#0ea5e9; } .chbig.c2{ --ca:#f97316; --cb:#fb923c; --blk:#f97316; }
-.chbig:nth-child(1){ rotate:-1.4deg; } .chbig:nth-child(3){ rotate:1.4deg; }
-@keyframes chdeal{
-  0%{ opacity:0; transform:translateY(60vh) scale(.6) rotate(8deg); animation-timing-function:cubic-bezier(.3,.7,.4,1); }
-  55%{ opacity:1; transform:translateY(-2.6vh) scale(1.04) rotate(0); animation-timing-function:ease-in-out; }
-  75%{ transform:translateY(.9vh) scale(.99); }
-  100%{ opacity:1; transform:none; }
-}
-.chtop{ position:relative; height:25vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,var(--ca),var(--cb)); }
-.chtop::after{ content:''; position:absolute; inset:auto 0 0 0; height:42%; background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.14)); }
-.chbig .chic{ font-size:17vh; line-height:0; display:block; filter:drop-shadow(0 1.2vh 1.6vh rgba(20,24,50,.28)); position:relative; z-index:1; }
-.chbig .chic .oicon{ width:1em; height:1em; display:block; }
-.chbody{ padding:2.4vh 3vh 3vh; display:flex; flex-direction:column; gap:1.8vh; }
-.chbig .chtt{ font-size:3.3vh; font-weight:750; line-height:1.15; color:#16161d; min-height:7.6vh; }
-.chblocks{ display:flex; gap:.6vh; height:5vh; }
-.chblocks i{ flex:1; border-radius:1vh; background:#e6e8f1; box-shadow:inset 0 -.5vh 0 rgba(20,24,50,.07); }
-.chblocks i.on{ background:var(--blk); box-shadow:inset 0 -.6vh 0 rgba(0,0,0,.2), inset 0 .5vh 0 rgba(255,255,255,.28); animation:chblk .32s var(--ease-pop) both; }
-.chblocks i.half{ background:linear-gradient(90deg,var(--blk) 50%,#e6e8f1 50%); }
-@keyframes chblk{ 0%{ transform:scale(.6,.3); } 100%{ transform:none; } }
-.chnum{ font-size:2.7vh; font-weight:600; color:#5b5f6e; }
-.chnum b{ font-size:4.6vh; color:#16161d; font-variant-numeric:tabular-nums; }
-/* finished: gold, with the stamped star */
-.chbig.done{ background:#fff7dd; box-shadow:0 2vh 6vh rgba(160,110,0,.34), 0 0 0 .6vh #ffd24d; }
-.chbig.done .chtop{ background:linear-gradient(135deg,#f5a800,#ffd45c); }
-.chbig.done{ --blk:#f2a900; }
-.chbig.done .chnum b{ color:#a16207; }
-.chstamp{ position:absolute; top:1.4vh; right:1.4vh; z-index:2; width:13vh; height:13vh; display:flex; align-items:center; justify-content:center; pointer-events:none; }
-.chstamp .chstar{ opacity:0; transform:scale(3.2) rotate(-28deg); filter:drop-shadow(0 .8vh 1.2vh rgba(120,70,0,.35)); }
-.chstamp.on .chstar{ opacity:1; transform:none; animation:chstampin .55s cubic-bezier(.3,1.5,.5,1) both; }
-@keyframes chstampin{ 0%{ opacity:0; transform:scale(3.2) rotate(-28deg); } 55%{ opacity:1; transform:scale(.86) rotate(5deg); } 100%{ opacity:1; transform:none; } }
-.chstamp .spk{ position:absolute; left:50%; top:50%; width:1.3vh; height:1.3vh; margin:-.65vh; border-radius:50%; background:#ffe27a; opacity:0; }
-.chstamp.on .spk{ animation:chspk .8s .22s ease-out both; }
-@keyframes chspk{ 0%{ opacity:1; transform:rotate(var(--a)) translateY(-3vh) scale(1.2); } 100%{ opacity:0; transform:rotate(var(--a)) translateY(-10vh) scale(.1); } }
-/* the week: seven dots, past days filled, today ringed */
-.chweek{ display:flex; align-items:center; gap:2.4vh; margin-top:3.6vh; }
-.chdays{ display:flex; gap:1.3vh; }
-.chday{ width:3.8vh; height:3.8vh; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:1.8vh; font-weight:700; color:#6b6f80; background:#fff; box-shadow:inset 0 0 0 .3vh #d3d6e4; }
-.chday.past{ background:#6d5efc; color:#fff; box-shadow:none; }
-.chday.today{ background:#fff; color:#5b4ce6; box-shadow:inset 0 0 0 .5vh #6d5efc, 0 0 0 .5vh rgba(109,94,252,.25); }
-.chweek b{ font-size:2.5vh; color:#4b4f60; font-weight:650; }
-.chsplash .chsub{ margin-bottom:3.6vh; }
-.chsplash .chhint{ margin-top:3vh; }
-/* the pill: a soft pulsing glow when there is news; the number ticks when the cards settle in */
-.btn.chpill.news{ animation:chglow 2.4s ease-in-out infinite; }
-@keyframes chglow{
-  0%,100%{ box-shadow:0 .4vh 1.6vh rgba(20,24,50,.18), 0 0 0 .3vh rgba(255,200,61,.55), 0 0 1.4vh .4vh rgba(255,200,61,.35); }
-  50%{ box-shadow:0 .4vh 1.6vh rgba(20,24,50,.18), 0 0 0 .6vh rgba(255,200,61,.95), 0 0 3.2vh 1vh rgba(255,200,61,.6); }
-}
-.btn.chpill b.tick{ display:inline-block; animation:chtick .5s var(--ease-pop) both; }
-@keyframes chtick{ 0%{ transform:translateY(60%); opacity:0; } 100%{ transform:none; opacity:1; } }
-/* the results screen's line (compact, under the buttons) */
-.chnews{ display:flex; flex-direction:column; gap:1vh; margin-top:0; }
-.chnews.has{ margin-top:2.2vh; }
-.chmove{ --blk:#6d5efc; position:relative; display:flex; align-items:center; gap:1.4vh; padding:.9vh 1.6vh; border-radius:2.2vh; background:rgba(236,238,248,.85); animation:chdeal2 .5s var(--ease-pop) both; }
-.chmove.c1{ --blk:#0ea5e9; } .chmove.c2{ --blk:#f97316; }
-@keyframes chdeal2{ from{ opacity:0; transform:translateY(1.6vh); } to{ opacity:1; transform:none; } }
-.chmove .chmic{ flex:none; font-size:4.6vh; line-height:0; } .chmove .chmic .oicon{ width:1em; height:1em; display:block; }
-.chmove .chmtt{ flex:1 1 auto; min-width:0; font-size:2.1vh; font-weight:650; color:#16161d; line-height:1.15; }
-.chmove .chblocks{ flex:none; width:14vh; height:2.4vh; gap:.4vh; } .chmove .chblocks i{ border-radius:.6vh; }
-.chmove .chmnum{ flex:none; min-width:8vh; font-size:2vh; font-weight:700; color:#5b5f6e; text-align:right; font-variant-numeric:tabular-nums; }
-.chmove.finished{ background:#fff3c9; box-shadow:0 0 0 .4vh #ffd24d; --blk:#f2a900; }
-.chmove .chstamp{ position:relative; top:auto; right:auto; width:7vh; height:7vh; flex:none; margin:-1.4vh -.6vh -1.4vh 0; }
-@media (prefers-reduced-motion: reduce){
-  .chbig, .chmove{ animation:none; }
-  .chblocks i.on, .chstamp.on .chstar, .btn.chpill b.tick{ animation:none; }
-  .chstamp.on .spk{ animation:none; opacity:0; }
-  .btn.chpill.news{ animation:none; box-shadow:0 .4vh 1.6vh rgba(20,24,50,.18), 0 0 0 .5vh rgba(255,200,61,.9), 0 0 2.6vh .8vh rgba(255,200,61,.5); }
-}
-@media (prefers-reduced-motion: reduce){ .btn.chpill.pop{ animation:none; } }
 
 /* ---- the top bar: three columns, so what's on the right pushes the tabs over instead of covering them ---- */
-@media (max-width: 1300px){ .btn.chpill i{ display:none; } }
 
-/* stars */
-.btn.chpill .starico{ display:inline-flex; } .btn.chpill .starico svg{ display:block; filter:drop-shadow(0 .2vh .4vh rgba(180,120,0,.4)); }
-.btn.chpill.pop .starico{ animation:starspin var(--t-slow) var(--ease-pop) both; }
-@keyframes starspin{ 0%{ transform:scale(1) rotate(0) } 45%{ transform:scale(1.7) rotate(144deg) } 100%{ transform:scale(1) rotate(360deg) } }
-@media (prefers-reduced-motion: reduce){ .btn.chpill.pop .starico{ animation:none; } }
 
 /* ---- transitions ---- */
 /* pages crossfade: the old one stays a moment, fading out under the new one fading in */
@@ -1084,11 +988,6 @@ canvas.cubo{ display:block; }
 .gbcubo canvas{ width:100%; height:100%; filter:drop-shadow(0 1.2vh 2.4vh rgba(10,10,40,.35)); }
 @media (prefers-reduced-motion: reduce){  .screen.ghost{ animation:none; display:none; } #ui.paging > .screen:not(.ghost){ animation:none; } }
 
-/* the first arrival: a plain page, so the logo goes straight to the challenge cards (and out to Play) */
-.screen.chsplash.first{ background:#f3f4f7; backdrop-filter:none; -webkit-backdrop-filter:none; animation:none; }
-.screen.chsplash.first.leaving{ background:rgba(243,244,247,0); }
-/* (every screen fades in by itself; this one mustn't - Play would show through while it did) */
-#ui > .screen.chsplash.first{ animation:none; }
 
 /* Settings: the speaker beside the volume bar is the mute */
 .btn.setbtn.spk{ width:4.4vh; height:4.4vh; min-width:0; padding:0; border-radius:50%; border:none; background:transparent; color:#3b3e4d; }

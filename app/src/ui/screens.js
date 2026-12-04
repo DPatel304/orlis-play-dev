@@ -6,7 +6,6 @@ import { icon, propIcon, GAME_PROP } from './brand.js';
 import { faceOf } from './avatar-maker.js';
 import { looks } from './menu.js';
 import { resultWords } from './units.js';
-import { showNews } from './chnews.js';
 import { color } from '../games/assets/palette.js';
 import { ResultsStage, draw as drawStage, buttonsOpacity } from '../games/results-stage.js';
 
@@ -213,10 +212,7 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
     s.appendChild(crewEl);
   }
   sfx.fanfare();
-  /* a weekly challenge this round moved (0051): one compact line under the buttons, added when the server has said (so it never moves them) */
-  const chNews = h('div', 'chnews'); c.appendChild(chNews);
-  let stopNews = () => {};
-  return { tick(){}, draw(){}, news(moves){ stopNews(); chNews.textContent = ''; stopNews = showNews(chNews, moves); }, leave(){ stopNews(); } };
+  return { tick(){}, draw(){}, leave(){} };
 }
 
 /* ---------- the results stage (decision 0088) ----------
@@ -245,14 +241,12 @@ export function resultsStage(game, plan, o = {}){
   if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); row.appendChild(ch); buttons.push(ch); }
   row.appendChild(home);
   bar.appendChild(row);
-  /* (a challenge this round moved, 0051: a compact card by the bar, added when the server has said) */
-  const chNews = h('div', 'chnews');
-  foot.append(info, bar, chNews);
+  foot.append(info, bar);
   s.appendChild(foot);
   /* nothing can be chosen before the buttons come: disabled buttons are skipped by the hand, the remote and the keyboard alike */
-  let enabled = false;
+  let enabled = false, held = false;      /* (held: the unwrap of a present popped in the round is on top, 0106: the buttons wait for it) */
   const gate = () => {
-    const on = stage.buttonsOn;
+    const on = stage.buttonsOn && !held;
     if (on === enabled) return;
     enabled = on; buttons.forEach(b => { b.disabled = !on; });
     foot.style.pointerEvents = on ? 'auto' : 'none';
@@ -273,13 +267,12 @@ export function resultsStage(game, plan, o = {}){
       return off;
     } catch (e){ return null; }
   };
-  let stopNews = () => {};
   const scene = {
     stage: true, plan, run: stage,
     tick(dt){
       stage.step(dt);
       try { o.backdrop && o.backdrop.step && o.backdrop.step(dt); } catch (e){ /* (the backdrop is only a picture) */ }
-      gate(); foot.style.opacity = String(buttonsOpacity(plan, stage.t));
+      gate(); foot.style.opacity = held ? '0' : String(buttonsOpacity(plan, stage.t));
     },
     draw(c, W, H){
       const bg = backdropOf(W, H);
@@ -287,9 +280,10 @@ export function resultsStage(game, plan, o = {}){
       drawStage(c, W, H, stage, { backdrop: bg, poseOf: o.poseOf, sway: o.backdrop && o.backdrop.sway != null ? o.backdrop.sway : 1 });
     },
     /* a grown-up skips: straight to the end state (true if there was something to skip) */
-    skip(){ const did = stage.skip(); if (did){ gate(); foot.style.opacity = '1'; } return did; },
-    news(moves){ stopNews(); chNews.textContent = ''; stopNews = showNews(chNews, moves); },
-    leave(){ stopNews(); }
+    skip(){ const did = stage.skip(); if (did){ gate(); foot.style.opacity = held ? '0' : '1'; } return did; },
+    /* the unwrap (ui/unwrap.js) holds the way on while it is up; the buttons come back when it is over */
+    hold(on){ held = !!on; gate(); if (held) foot.style.opacity = '0'; },
+    leave(){}
   };
   return scene;
 }

@@ -26,6 +26,7 @@ import { Fail, isLocal, isTailscale } from './http.js';
 import { now } from './db.js';
 import { history } from './history.js';
 import { look } from './looks.js';
+import { wearOf } from './gifts.js';
 import { hashPassword, checkPassword, burnTime, newToken, hashToken, newId, newInviteCode, tidyInvite } from './secure.js';
 
 export const LIMITS = {
@@ -111,11 +112,15 @@ export function api(db, info, extra = () => [], manageKey = null){
 
   /* ---------- what's sent back ---------- */
   const accountOut = (a) => ({ id: a.id, email: a.email, role: a.role, devkit: a.role === 'owner' || !!a.devkit, waiting: !!a.pending, createdAt: a.created_at });
-  const householdOf = (a) => { const h = q('SELECT id, name FROM households WHERE id = ?').get(a.household_id); return h ? { ...h } : null; };
+  /* (wardrobe: the accessories the family has unlocked, shared by every child: weekly gifts, 0106 and 0107) */
+  const wardrobeOf = (householdId) => q('SELECT item_id FROM wardrobe WHERE household_id = ? ORDER BY at, rowid').all(householdId).map(r => r.item_id);
+  const householdOf = (a) => { const h = q('SELECT id, name FROM households WHERE id = ?').get(a.household_id); return h ? { ...h, wardrobe: wardrobeOf(a.household_id) } : null; };
+  /* what a child wears: { hat, face, neck, back } (an item id each, or missing), as stored on their profile */
+  const wornOf = (t) => { try { const w = t ? JSON.parse(t) : null; return w && typeof w === 'object' ? wearOf(w) : {}; } catch { return {}; } };
   /* the family's profiles: everyone's kids (and grown-ups) in the household */
   const lookOf = (t) => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
   /* (canMake: whether the picture maker is open to this profile, 0099 - a grown-up's own profile always is) */
-  const profilesOf = (a) => q('SELECT p.id, p.name, p.avatar, p.look, p.can_make AS canMake, p.account_id AS accountId FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE x.household_id = ? ORDER BY p.created_at, p.rowid').all(a.household_id).map(p => ({ ...p, canMake: p.canMake !== 0, look: lookOf(p.look) }));
+  const profilesOf = (a) => q('SELECT p.id, p.name, p.avatar, p.look, p.wear, p.can_make AS canMake, p.account_id AS accountId FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE x.household_id = ? ORDER BY p.created_at, p.rowid').all(a.household_id).map(p => ({ ...p, canMake: p.canMake !== 0, look: lookOf(p.look), wear: wornOf(p.wear) }));
   const ownProfiles = (accountId) => q('SELECT COUNT(*) AS n FROM profiles WHERE account_id = ?').get(accountId).n;
   /* a profile in the asker's family, or nothing */
   const familyProfile = (a, id) => q('SELECT p.* FROM profiles p JOIN accounts x ON x.id = p.account_id WHERE p.id = ? AND x.household_id = ?').get(id, a.household_id);
@@ -233,7 +238,7 @@ export function api(db, info, extra = () => [], manageKey = null){
       if (profilesOf(a).length >= LIMITS.profiles) throw new Fail(400, 'full', `A family can have up to ${LIMITS.profiles} profiles.`);
       const p = { id: newId(), name: name(body.name), avatar: avatar(body.avatar), look: body.look === undefined ? null : look(body.look) };
       q('INSERT INTO profiles (id, account_id, name, avatar, look, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(p.id, a.id, p.name, p.avatar, p.look && JSON.stringify(p.look), now());
-      return [201, { ...p, canMake: true, accountId: a.id }];
+      return [201, { ...p, wear: {}, canMake: true, accountId: a.id }];
     }],
     ['PATCH', '/api/profiles/:id', ({ headers, params, body }) => {
       const a = who(headers, { waiting: true });   /* (their own family: fine while waiting) */
@@ -250,8 +255,14 @@ export function api(db, info, extra = () => [], manageKey = null){
         if (!body.canMake && theirs && theirs.id === p.id) throw new Fail(400, 'grownup_can_make', 'A grown-up can always make games.');
         can = body.canMake;
       }
-      q('UPDATE profiles SET name = ?, avatar = ?, look = ?, can_make = ? WHERE id = ?').run(n, v, l && JSON.stringify(l), can ? 1 : 0, p.id);
-      return { id: p.id, name: n, avatar: v, look: l, canMake: can, accountId: p.account_id };
+      /* what the child wears (0106, 0107): one item for each spot, only from the family's wardrobe; no grown-up's say is needed, a child changes it from Cubo's face */
+      let worn = wornOf(p.wear);
+      if (body.wear !== undefined){
+        try { worn = wearOf(body.wear, new Set(wardrobeOf(a.household_id))); }
+        catch (why){ throw new Fail(400, why === 'not_owned' ? 'not_owned' : 'bad_wear', why === 'not_owned' ? 'The family does not have that yet.' : 'Cubo cannot wear that there.'); }
+      }
+      q('UPDATE profiles SET name = ?, avatar = ?, look = ?, can_make = ?, wear = ? WHERE id = ?').run(n, v, l && JSON.stringify(l), can ? 1 : 0, JSON.stringify(worn), p.id);
+      return { id: p.id, name: n, avatar: v, look: l, wear: worn, canMake: can, accountId: p.account_id };
     }],
     ['DELETE', '/api/profiles/:id', ({ headers, params }) => {
       const a = who(headers, { waiting: true });   /* (their own family: fine while waiting) */
