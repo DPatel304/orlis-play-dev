@@ -34,7 +34,7 @@ test('Mirror Cubo is in LABS only: the owner\'s test games, never a game on Home
   assert.ok(Array.isArray(mirrorCubo.moods) && mirrorCubo.moods.length);
   assert.doesNotMatch(mirrorCubo.name, /!\s*$/);
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
-  assert.match(home, /owner' && testGamesOn\(\)[^\n]*LABS/, 'Home shows LABS only to the owner with Test games on');
+  assert.match(home, /account\.isOwner && testGamesOn\(\)\)[^\n]*LABS/, 'Home shows LABS only to the owner playing, with Test games on (0105)');
 });
 
 /* ---------------------------------------------------------------- the limb mapping */
