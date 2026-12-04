@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ninja Course look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look stills of Ninja Course (the BACKYARD look), for the owner to approve before anything is built: a mock-up, not the game (no game logic).
+   Three 1920 x 1080 frames from the 2D kit (src/kit2d/index.js) and the backyard art in tools/ninja-course-art.js, palette by name only:
+     tools/ninja-course-mock.html?frame=n1   one player mid-course, the ghost ahead, a flag with a split, the obstacles to come
+     tools/ninja-course-mock.html?frame=n2   four lanes at the laundry-line duck bar
+     tools/ninja-course-mock.html?frame=n3   the close-up: climbing the cardboard-box wall
+   tools/ninja-course-mock.mjs screenshots them into docs/ninja-course/. window.__ready is set when the frame is drawn. */
+import { color, alpha, installPaperCut, body, crew, drawShellHud, createFx } from '../src/kit2d/index.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+import * as A from './ninja-course-art.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const frame = (new URLSearchParams(location.search).get('frame') || 'n1').toLowerCase();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+
+/* a player (or a ghost: the same character, see through) standing on `base` at x, S the character's size (its height is 0.875 S) */
+function runner(i, x, base, S, t, pose, o = {}){
+  c.save();
+  if (o.ghost) c.globalAlpha = 0.4;
+  if (o.rot){ c.translate(x, base); c.rotate(o.rot); c.translate(-x, -base); }
+  body(c, x, base, S, crew.lookOf(i), t, pose, { still: true, ...(o.opts || {}) });
+  c.restore();
+}
+/* the shell's HUD over the scene: the players' faces, the course progress (the goal bar), the clock, a hint */
+function hud(players, progress, secs, words){
+  drawShellHud(c, W, H, { scoreStyle: 'faces', goal: progress, words: { icon: 'acrobat', text: words, t: 3 } },
+    { players, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: secs, total: 75 } });
+}
+
+/* ---------- n1: one player mid-course ---------- */
+if (frame === 'n1'){
+  const GY = 905, K = 0.88;
+  A.sky(c, W, 640);
+  A.sun(c, 330, 150, 64);
+  A.cloud(c, 840, 190, 120); A.cloud(c, 1320, 110, 90); A.cloud(c, 1790, 300, 100);
+  A.tree(c, 1700, 650, 245);
+  A.house(c, 0, 640, 400, 800);
+  A.window_(c, 410, 480, 150, 180);
+  A.drainpipe(c, 600, 410, 800);
+  A.door(c, 36, 800, 130, 250);
+  A.fence(c, 640, W, 540, 805);
+  A.cat(c, 960, 540, 150, 1, 1, 0.3);
+  A.lawn(c, W, 790, H);
+  A.track(c, W, 842, 968);
+  A.hose(c, W, 1022, 9, 17);
+  A.warmLight(c, W, H, 330, 150);
+  /* the course ahead */
+  A.hurdle(c, 965, GY, K, 0);
+  A.hurdle(c, 1160, GY, K, 1);
+  A.boxWall(c, 1310, GY, 104, 4);
+  A.beam(c, 1715, GY, 270, 120, -0.012);
+  /* the checkpoint flag the player has just crossed, with its split */
+  A.flag(c, 250, GY, 330, 0.7);
+  A.splitSign(c, 250, 478, '0.8 behind');
+  /* the ghost (the best run) a little ahead, then the player */
+  runner(0, 728, GY, 285, 0.2, 'run', { ghost: true });
+  A.puff(c, 405, GY - 18, 32, 0.75); A.puff(c, 350, GY - 10, 20, 0.5);
+  runner(0, 530, GY, 285, 0.05, 'run');
+  hud([0], 0.34, 47, 'Jump!');
+}
+
+/* ---------- n2: four players, four lanes, the laundry-line duck bar ---------- */
+if (frame === 'n2'){
+  const FAV = ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'], LH = 240, TOP = 120, S = 215;
+  A.sky(c, W, TOP + 40);
+  A.sun(c, 640, 52, 40);
+  A.cloud(c, 1000, 56, 70); A.cloud(c, 1560, 80, 60);
+  /* each lane has its own camera on its own player, so the runners stand in a column and each bar is somewhere else */
+  const lanes = [
+    { bar: 700, off: -46, pose: 'crouch', t: 0.15, ghost: { x: 905, pose: 'run', t: 0.2 } },                 /* ducking under it right now */
+    { bar: 1080, off: 56, pose: 'run', t: 0.05, ghost: { x: 880, pose: 'run', t: 0.25 } },                   /* coming up to it, the bar swinging his way */
+    { bar: 250, off: 20, pose: 'cheer', t: 0.15, ghost: { x: 560, pose: 'run', t: 0.1 } },                      /* just past it */
+    { bar: 800, off: 100, pose: 'lean', t: 0.05, rot: -0.34, stumble: true, ghost: { x: 980, pose: 'run', t: 0.2 } }   /* clipped it: a comic stumble, no restart */
+  ];
+  const RX = 640;
+  lanes.forEach((L, i) => {
+    const y0 = TOP + i * LH, gy = y0 + 208, lineY = gy - 205;
+    c.save(); c.beginPath(); c.rect(0, i ? y0 : 0, W, LH + (i ? 0 : y0)); c.clip();
+    c.fillStyle = A.lg(c, 0, y0, 0, y0 + 90, [[0, color('sky.low')], [1, color('earth.peach', 'light')]]); c.fillRect(0, y0, W, 96);
+    if (i === 0){ A.tree(c, 1540, y0 + 172, 118); }
+    A.fence(c, 0, W, y0 + 52, y0 + 172, [0.5]);
+    if (i === 0) A.cat(c, 1240, y0 + 52, 100, 1, 1, 0.3);
+    A.lawn(c, W, y0 + 168, y0 + LH);
+    c.fillStyle = alpha('earth.snow', 0.75); for (let x = 0; x < W; x += 76) c.fillRect(x, y0 + 232, 46, 4);
+    c.fillStyle = color('meadow.deep'); c.globalAlpha = 0.5; c.fillRect(0, y0 + LH - 4, W, 4); c.globalAlpha = 1;
+    A.flag(c, 60, gy, 150, 0.5, FAV[i]);
+    /* the laundry line: two posts, a line and two sheets; then the runners; then the swinging bar in front */
+    A.post(c, L.bar - 310, gy + 2, 205); A.post(c, L.bar + 310, gy + 2, 205);
+    A.line(c, L.bar - 310, L.bar + 310, lineY - 2, 10);
+    A.sheet(c, L.bar - 255, lineY + 2, 118, 104, 0.05, 'sea.sunlit'); A.sheet(c, L.bar + 135, lineY + 4, 118, 96, -0.04, 'earth.peach');
+    L.run = () => {
+      const g = L.ghost; runner(i, g.x, gy, S, g.t, g.pose, { ghost: true });
+      if (L.stumble){ A.puff(c, RX - 78, gy - 14, 24, 0.8); A.puff(c, RX + 74, gy - 10, 17, 0.6); }
+      runner(i, RX, gy, S, L.t, L.pose, { rot: L.rot || 0 });
+      if (L.stumble){ A.sparkle4(c, RX - 78, gy - 200, 20, 'ui.gold'); A.sparkle4(c, RX + 6, gy - 236, 15, 'ui.gold'); A.sparkle4(c, RX + 84, gy - 190, 18, 'ui.gold'); }
+    };
+    L.run();
+    A.noodleBar(c, L.bar, lineY, 40, 210, L.off, 'thing.orange');
+    c.restore();
+  });
+  A.warmLight(c, W, H, 640, 52);
+  drawShellHud(c, W, H, { scoreStyle: 'faces', words: { icon: 'acrobat', text: 'Duck!', t: 3 } },
+    { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: 41, total: 75 } });
+}
+
+/* ---------- n3: the big moment, climbing the cardboard-box wall ---------- */
+if (frame === 'n3'){
+  const GY = 960, U = 190, X0 = 500, S = 450;
+  A.sky(c, W, 760);
+  A.sun(c, 270, 240, 105);
+  A.cloud(c, 1010, 240, 190); A.cloud(c, 1560, 120, 120);
+  A.tree(c, 1700, 830, 250);
+  A.fence(c, 0, W, 590, 840, [0.3, 0.78], 2);
+  A.lawn(c, W, 830, H);
+  A.track(c, W, 905, 1010);
+  A.hose(c, W, 1054, 8, 24, 1.2);
+  A.warmLight(c, W, H, 270, 240);
+  const GRIPS = [[598, 618], [906, 518], [966, 426], [1298, 328]];
+  A.boxWall(c, X0, GY, U, 4, 5, GRIPS);
+  /* the flag on top of the wall, and the cat who has come to watch */
+  A.flag(c, X0 + U * 4.5, GY - 4 * U, 175, 0.6);
+  A.cat(c, X0 + U * 0.85, GY - 4 * U + 3, 150, 1, 1, 0.3);
+  /* the ghost, a row higher; then the player, alternate hands in the slots, feet on the first row's ledge */
+  const PX = X0 + U * 1.5, PB = GY - U + 14, GX = X0 + U * 3.5, GB = GY - 2 * U + 14;
+  GRIPS.forEach(([x, y]) => A.grip(c, x, y));
+  runner(0, GX, GB, S, 0.8, 'dance', { ghost: true });
+  runner(0, PX, PB, S, 0.05, 'dance');
+  A.puff(c, PX - 150, PB - 6, 34, 0.8); A.puff(c, PX + 190, PB - 2, 24, 0.7);
+  A.sparkle4(c, PX - 280, PB - 360, 26, 'ui.gold'); A.sparkle4(c, PX + 330, PB - 330, 18, 'ui.gold');
+  drawShellHud(c, W, H, { scoreStyle: 'faces', words: { icon: 'acrobat', text: 'Climb!', t: 3 } },
+    { players: [0], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: 33, total: 75 } });
+}
+window.__ready = true;
+</script>
+</body></html>
