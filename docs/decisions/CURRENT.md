@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0105).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0106).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -43,7 +43,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - One base colour per object. Shade and highlight come by rule. Gradients only in big backgrounds. Chunky shapes. ([0041](0041-style-rules-one-colour-per-object.md))
 - 2D kit: a thin ink edge on characters and touchables only, never on scenery; the 3D kit has no outlines. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
 - Every player is the same cube character; no skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
-- Phase 1: four players in the four band colours (blue, green, yellow, pink), the plain cube character told apart by colour alone: no accessories, no hair, no cheeks. All customising waits for the avatar maker in Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md), [0075](0075-no-accessories-no-cheeks.md))
+- Phase 1: four players in the four band colours (blue, green, yellow, pink), the plain cube character told apart by colour alone: no hair, no cheeks; accessories only from the weekly gifts (0106), never in a band colour. Other customising waits for the avatar maker in Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md), [0075](0075-no-accessories-no-cheeks.md))
 
 ## Music
 - The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak; for now nothing is spoken. ([0082](0082-no-computer-voice.md))
@@ -109,7 +109,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A game controller (the 8BitDo Micro, any Gamepad-API pad) drives the menus like the remote: D-pad and left stick move, A is OK and B is Back by the button's label (Nintendo-layout pads told by id; unknown = standard; no swap setting), Start pauses a game, Select opens the profile, L and R jump a row on Home and a section on All games. During play only Start and B count. ([0101](0101-controllers-drive-the-menus.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
 - The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))
-- Weekly challenges are three games-played challenges. They come up by themselves only the first time the app opens in a new week. The star pill glows for news. Made games never count. ([0051](0051-challenges-only-when-new.md), [0065](0065-no-minutes-challenge.md))
+- Weekly gifts, not challenges: three wrapped accessories a week on Home (silhouettes on featured games' covers), each popped in a round of its game (drawn by the shell; it drifts to a hand if no one reaches; the third opens from any game), unwrapped after the results. Accessories only (no skins), never in a band colour; one shared family wardrobe; missed gifts come back; Customise Cubo from Cubo's face. ([0106](0106-weekly-gifts-unlock-cubo-accessories.md))
 
 ## Menus and the HUD
 - "The owner" in the app is the owner playing: the owner-role account's own grown-up profile. A child (or another grown-up) on the owner's PC never sees Discover's Waiting for your OK, the Testing rows in Settings (Tuning, Speed check, Two cameras, Record tracking, Show tracking details, Last round and the rest) or the owner's keys. The owner's smoothness numbers are not on the results screen: Settings > Testing > Last round holds them. ([0105](0105-the-owner-is-who-is-playing-and-other-tour-fixes.md))

@@ -1,5 +1,5 @@
 # 0075: Phase 1 players wear no accessories; the 3D face has no cheeks
-Status: Accepted (2026-11-30); supersedes 0073's accessories
+Status: Accepted in part; its "no accessories in Phase 1" is superseded by 0106 (weekly gifts: accessories, never in a band colour); no cheeks stands
 Date: 2026-11-30
 
 ## Context

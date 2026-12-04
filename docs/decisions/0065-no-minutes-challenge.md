@@ -1,5 +1,5 @@
 # 0065: Weekly challenges have no "minutes" challenge, and games made in Create never count
-Status: Accepted (2026-11-25)
+Status: Superseded by 0106 (weekly gifts replace weekly challenges, 2026-12-04)
 Date: 2026-11-25
 
 ## Context

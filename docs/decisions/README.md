@@ -74,7 +74,7 @@ Date: YYYY-MM-DD
 | 0048 | Home: up to four player figures in a row (front one left, white); no "Your games" label; a smaller logo (replaces 0047's two-figure look) | Accepted |
 | 0049 | Home is remote, keyboard and mouse only; no hand mode, no camera on home (replaces 0045's hand-mode line and the 2026-11-23 hand dot) | Accepted; a game controller counts as a remote (0101) |
 | 0050 | The intro sound is "soft bloom" (a warm chord, a soft landing note, two sparkles for the name); no wink ding; the name comes in at 1.6 s | Superseded by 0089 |
-| 0051 | Weekly challenges: shown by themselves only once a new week; the star pill glows for news; progress and stars on the results screen; a bolder, animated screen with sounds | Accepted; the results screen amended by 0088 |
+| 0051 | Weekly challenges: shown by themselves only once a new week; the star pill glows for news; progress and stars on the results screen; a bolder, animated screen with sounds | Superseded by 0106 |
 | 0052 | Home: players as an icon and a number; a "how you play" row (Move, Tablet, Phones, Sit back); the tablet icon is a tablet in a controller grip; a tablet mark on tiles (replaces 0048's figures) | Accepted |
 | 0053 | Two phases: a small PC beta with two families now (today's sign-in, a one-page guide, no new setup flow); Orlis as a box later (setup on the phone, an online service) | Accepted; its "sold as a box" line replaced by 0066 |
 | 0054 | The controller is the "Orlis PlayPad" ("PlayPad" on screen); two-tone icon with a see-through screen; people icon A (replaces 0052's "Tablet" label and icon) | Accepted |
@@ -88,7 +88,7 @@ Date: YYYY-MM-DD
 | 0062 | Players' hands are glow orbs everywhere, smoothed, with a trail on fast moves, impact bursts, pull toward targets (drawing only), hover glow and a whoosh | Accepted |
 | 0063 | Dodge games made in Create: no points; each player has a health bar that goes down on a hit, empties to a short dizzy spell (never out), things drift toward people (replaces 0059's Dodge rule) | Superseded by 0064 |
 | 0064 | Dodge (made in Create): a hit takes a tenth of the health bar; an empty bar puts that player out for the round; the round ends on time or when everyone is out; no score (replaces 0063) | Accepted |
-| 0065 | Weekly challenges: no "minutes moving together" challenge (three about games played); games made in Create never count | Accepted |
+| 0065 | Weekly challenges: no "minutes moving together" challenge (three about games played); games made in Create never count | Superseded by 0106 |
 | 0066 | No box to buy: Orlis runs on the family's Windows PC (HDMI or in-home streaming to the TV); one webcam always works (free); two identical webcams + coloured silicone bands recommended; every add-on optional and found automatically; Orlis sells its own bands, recommends the rest; a camera bar only later (supersedes 0003) | Accepted |
 | 0067 | Keep the software stack (Tauri/WebView2, JavaScript games, MediaPipe in the app, Node + SQLite, sealed packages); drawing fixed in our code; a native tracking helper only if the home trial shows two webcams struggle | Accepted |
 | 0068 | The beta installer is not code-signed; the welcome email shows testers past the Windows warning (update signing key unchanged) | Accepted |
@@ -98,7 +98,7 @@ Date: YYYY-MM-DD
 | 0072 | Peekaboo Garden (phones) is not in the beta: hidden from Home and the featurable list; code kept | Accepted |
 | 0073 | Phase 1 players are four band colours (blue, green, yellow, pink); no hair; the avatar maker waits for Phase 2 (four crew looks); runners from behind show no hands | Accepted in part; no accessories (0075) |
 | 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted; Phase 1 is 2D only (0076) |
-| 0075 | Phase 1 players wear no accessories (told apart by colour alone); the 3D face has no cheeks; customising waits for Phase 2 | Accepted |
+| 0075 | Phase 1 players wear no accessories (told apart by colour alone); the 3D face has no cheeks; customising waits for Phase 2 | Accepted in part (accessories: 0106) |
 | 0076 | Phase 1 is 2D only (3D kit, Tiny Dash and the look-off paused); an asset library on the management page where the owner keeps the few assets new games reuse | Accepted |
 | 0077 | Colourable assets are one asset per shape, in the four band colours only (blue, green, yellow, pink); games' catchables decided per game | Accepted in part; colours for things set by 0078 |
 | 0078 | Player colours are for players only; colourable things use three object colours far from them: purple, orange, teal | Accepted |
@@ -129,3 +129,4 @@ Date: YYYY-MM-DD
 | 0103 | A new game type, Course: a fixed side-on obstacle course in the 2D kit, raced against your own ghost (each profile's best run); no fail, mastery by time (speed capped, a stopped child keeps walking); the round ends at the finish line (no countdown, 0087 amended for the type) and the fastest wins (0088 amended); first game Ninja Course, the backyard (run, jump, duck, climb) | Accepted |
 | 0104 | Calm games end gently: no red clock or ticks, the music winds down (amends 0087 for the `calm` mood); Pterry Flight becomes cozy exploring: a together result, fewer and smaller overlays, about eight different dinosaurs that react, a living world, finds drawn from a pool of about 20 with rare ones, wings that follow the arms; no Dino Journal (amends 0088 for Pterry Flight) | Accepted |
 | 0105 | The owner's things are for the owner playing (not a child on the owner's PC: Waiting for your OK, the tracking and testing rows); the smoothness line leaves the results screen for Settings > Last round; made games are in their mood rows; titles slide clear of pop-outs; a soft backing under the last-ten-seconds clock; the packaged Pop Party loads (amends 0055, 0087, 0098, 0100) | Accepted |
+| 0106 | Weekly gifts replace weekly challenges: three wrapped accessories a week on Home (silhouettes, on featured games' covers), popped in a round of that game (shell-drawn; drifts to a hand if missed; the third opens from any game), unwrapped after the results; accessories only, never in a band colour; a shared family wardrobe; missed gifts come back; Customise Cubo returns (supersedes 0051, 0065; 0075 and 0073 in part) | Accepted |
