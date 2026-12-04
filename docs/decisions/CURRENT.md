@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0109).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0110).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -26,6 +26,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Up to 4 players are tracked by camera. Games see seats, never "the person at the camera". ([0004](0004-seats.md), [0028](0028-sessions-and-seats-in-code.md))
 - Tracking runs in its own worker whenever a 3D game runs on the TV. ([0029](0029-drawing-2d-painter-and-three-js.md))
 - Hands are glow orbs in the player's colour: smoothed, a short trail on fast moves, impact bursts, a pull toward targets (drawing only), hover glow and a whoosh. ([0062](0062-hands-are-glow-orbs.md))
+- Ninja Course draws no hand orbs (a whole-body game: nothing is touched); Pop Party has no purple balloons. ([0110](0110-no-purple-balloons-no-hand-dots-in-ninja-course.md))
 - A player who steps out of the camera's view greys out in their pill and returns in colour when seen. ([0034](0034-hud-anchors-and-docks.md))
 - Home does not use the camera. It starts only for games, their scores and the camera check. ([0049](0049-home-is-remote-and-mouse-only.md))
 
