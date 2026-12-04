@@ -19,10 +19,10 @@ const vgrad = (c, y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0,
 /* ---------- the rocket ----------
    (x, y) the middle of the body, s its height (nose to nozzle is 0.8 s; the flame hangs below). `tint` is the player's colour (a hex from PLAYER_COLORS).
    flame 0..1: how big the fire is (0 = engine off); t: seconds, for the flicker. tilt: radians (a wobble). One shape for every player. */
-export function rocket(c, x, y, s, tint, { flame = 0, t = 0, tilt = 0 } = {}){
+export function rocket(c, x, y, s, tint, { flame = 0, t = 0, tilt = 0, heat = 0 } = {}){
   c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s);
   const lw = 0.014, shade = tone(tint, 'shade'), light = tone(tint, 'light');
-  if (flame > 0) rocketFlame(c, 0, 0.3, flame, t);
+  if (flame > 0) rocketFlame(c, 0, 0.3, flame, t, heat);
   /* the fins, behind the body, a touch in shade */
   for (const d of [-1, 1]){
     c.beginPath(); c.moveTo(d * 0.13, -0.06); c.quadraticCurveTo(d * 0.3, 0.06, d * 0.33, 0.33);
@@ -31,7 +31,10 @@ export function rocket(c, x, y, s, tint, { flame = 0, t = 0, tilt = 0 } = {}){
   }
   /* the nozzle */
   c.beginPath(); c.moveTo(-0.075, 0.28); c.lineTo(0.075, 0.28); c.lineTo(0.095, 0.345); c.quadraticCurveTo(0, 0.37, -0.095, 0.345); c.closePath();
-  c.fillStyle = color('shade.mid'); c.fill(); edge(c, lw);
+  c.fillStyle = color('shade.mid'); c.fill();
+  if (heat > 0.02){ c.fillStyle = alpha('fav.red', Math.min(1, heat * 1.1)); c.fill(); c.fillStyle = alpha('ui.gold', clamp((heat - 0.55) / 0.45, 0, 1) * 0.55); c.fill(); }   /* red-hot: the nozzle glows (engine heat, never a player colour) */
+  edge(c, lw);
+  if (heat > 0.02) heatGlow(c, heat, t);
   /* the body: a round nose, soft sides, a flat base with round corners */
   const body = () => { c.beginPath(); c.moveTo(0, -0.5); c.bezierCurveTo(0.17, -0.38, 0.215, -0.12, 0.19, 0.19); c.quadraticCurveTo(0.185, 0.3, 0.1, 0.3);
     c.lineTo(-0.1, 0.3); c.quadraticCurveTo(-0.185, 0.3, -0.19, 0.19); c.bezierCurveTo(-0.215, -0.12, -0.17, -0.38, 0, -0.5); c.closePath(); };
@@ -40,6 +43,7 @@ export function rocket(c, x, y, s, tint, { flame = 0, t = 0, tilt = 0 } = {}){
   c.fillStyle = light; c.beginPath(); c.rect(-0.3, -0.6, 0.6, 0.27); c.fill();                                   /* a light nose cap */
   c.fillStyle = alpha('shade.shadow', 0.14); c.beginPath(); c.ellipse(0.2, 0.0, 0.1, 0.5, 0, 0, TAU); c.fill();  /* the shade side */
   c.fillStyle = shade; c.fillRect(-0.3, 0.17, 0.6, 0.045);                                                        /* a band above the base */
+  if (heat > 0.02){ const hg = c.createLinearGradient(0, 0.3, 0, 0.08); hg.addColorStop(0, alpha('thing.orange', 0.95 * heat)); hg.addColorStop(0.5, alpha('thing.orange', 0.5 * heat)); hg.addColorStop(1, alpha('thing.orange', 0)); c.fillStyle = hg; c.fillRect(-0.3, 0.05, 0.6, 0.26); }   /* the base glows hot */
   c.fillStyle = alpha('earth.snow', 0.5); c.beginPath(); c.ellipse(-0.115, -0.04, 0.03, 0.17, 0.05, 0, TAU); c.fill();   /* the shine */
   c.restore();
   body(); edge(c, lw * 1.3);
@@ -50,11 +54,55 @@ export function rocket(c, x, y, s, tint, { flame = 0, t = 0, tilt = 0 } = {}){
   c.restore();
 }
 /* the fire under a rocket: a teardrop of orange, gold inside, white at the heart. (x, y) the nozzle, in the rocket's own units when called from rocket() */
-export function rocketFlame(c, x, y, k, t = 0){
+export function rocketFlame(c, x, y, k, t = 0, heat = 0){
   const f = 1 + 0.07 * Math.sin(t * 31) + 0.04 * Math.sin(t * 17 + 1), len = (0.07 + 0.78 * clamp(k, 0, 1)) * f, wid = 0.075 + 0.06 * clamp(k, 0, 1);
   const drop = (l, w, col) => { c.beginPath(); c.moveTo(x - w, y); c.bezierCurveTo(x - w * 1.05, y + l * 0.45, x - w * 0.35, y + l * 0.8, x, y + l);
     c.bezierCurveTo(x + w * 0.35, y + l * 0.8, x + w * 1.05, y + l * 0.45, x + w, y); c.closePath(); c.fillStyle = col; c.fill(); };
+  if (heat > 0.02) drop(len * (1 + 0.12 * heat), wid * (1 + 0.15 * heat), alpha('fav.red', 0.55 + 0.4 * heat));        /* a hotter flame: a red edge round the orange */
   drop(len, wid, color('thing.orange')); drop(len * 0.72, wid * 0.7, color('ui.gold')); drop(len * 0.4, wid * 0.4, color('earth.snow'));
+}
+/* The glow of a hot engine, in the rocket's own units (the nozzle is at (0, 0.3)): a small soft ball of red-hot light that flickers, under the body (drawn before it, so only
+   the part below shows) and round the nozzle. heat 0..1. Cheap: one small radial gradient. */
+export function heatGlow(c, heat, t = 0){
+  const r = (0.3 + 0.36 * heat) * (1 + 0.06 * Math.sin(t * 23)), g = c.createRadialGradient(0, 0.4, 0, 0, 0.4, r);
+  g.addColorStop(0, alpha('ui.gold', 0.95 * heat)); g.addColorStop(0.3, alpha('fav.red', 0.85 * heat)); g.addColorStop(0.65, alpha('fav.red', 0.35 * heat)); g.addColorStop(1, alpha('fav.red', 0));
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0.4, r, 0, TAU); c.fill();
+}
+/* Steam from a hot engine: round white puffs that rise from the base up each side of the rocket, more and bigger the hotter it is. (x, y) the rocket's middle, s its height,
+   heat 0..1, t seconds, seed so each rocket's puffs differ. */
+export function engineSteam(c, x, y, s, heat, t, seed = 1){
+  if (heat < 0.04) return;
+  const n = 2 + Math.round(5 * heat), r = rng(seed * 7 + 3); c.save();
+  for (let i = 0; i < n; i++){
+    const u = (t * (0.55 + 0.5 * heat) + i / n + r() * 0.3) % 1, d = i % 2 ? 1 : -1, w = r();
+    const px = x + d * s * (0.2 + 0.28 * u + 0.05 * w), py = y + s * (0.3 - 0.85 * u), pr = s * (0.045 + 0.1 * u) * (0.8 + 0.5 * heat), a = Math.min(1, heat * 1.5) * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.05));
+    c.fillStyle = alpha('shade.light', 0.35 * a); c.beginPath(); c.arc(px + pr * 0.15, py + pr * 0.3, pr, 0, TAU); c.fill();
+    c.fillStyle = alpha('earth.snow', 0.92 * a); c.beginPath(); c.arc(px, py, pr, 0, TAU); c.arc(px - d * pr * 0.8, py + pr * 0.25, pr * 0.65, 0, TAU); c.fill();
+  }
+  if (heat > 0.45){      /* sparks of heat flick out round the nozzle */
+    for (let i = 0; i < 5; i++){
+      const u = (t * 1.7 + i * 0.21 + r() * 0.2) % 1, d = (i % 2 ? 1 : -1), px = x + d * s * (0.12 + 0.3 * u), py = y + s * (0.36 - 0.1 * u + 0.5 * u * u);
+      c.fillStyle = alpha(i % 2 ? 'ui.gold' : 'thing.orange', (1 - u) * Math.min(1, (heat - 0.35) * 2)); c.beginPath(); c.arc(px, py, s * 0.022 * (1 - 0.5 * u), 0, TAU); c.fill();
+    }
+  }
+  c.restore();
+}
+/* The cool-down puff and shimmer: k 0..1 over the moment an engine cools: a ring of big soft steam puffs bursts out round the nozzle, and a few little snowflakes
+   twinkle up and fade (cool light blue, not a player colour's blue: pale). (x, y) the rocket's middle, s its height. */
+export function coolPuff(c, x, y, s, k){
+  if (k <= 0 || k >= 1) return;
+  const e = 1 - Math.pow(1 - k, 2), a = 1 - Math.pow(k, 3); c.save();
+  for (let i = 0; i < 8; i++){
+    const ang = Math.PI * (0.02 + 0.96 * i / 7), d = s * (0.12 + 0.55 * e), px = x + Math.cos(ang) * d * 1.25, py = y + s * 0.36 - Math.sin(ang) * d * 0.75 + s * 0.1 * (i % 2), pr = s * (0.11 + 0.1 * e);
+    c.fillStyle = alpha('shade.light', 0.3 * a); c.beginPath(); c.arc(px + pr * 0.15, py + pr * 0.3, pr, 0, TAU); c.fill();
+    c.fillStyle = alpha('earth.snow', 0.97 * a); c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+  }
+  for (let i = 0; i < 4; i++){
+    const ang = [-0.7, 0.35, 1.0, -0.2][i], d = s * (0.3 + 0.1 * i), u = clamp(k * 1.25 - i * 0.07, 0, 1);
+    if (u <= 0 || u >= 1) continue;
+    c.globalAlpha = Math.sin(Math.PI * u); library.draw(c, 'snowflake', x + Math.sin(ang) * d * 1.2, y + s * 0.25 - u * s * 0.5 - Math.cos(ang) * d * 0.3, s * (0.26 - 0.03 * i), { color: color('earth.snow') });
+  }
+  c.restore();
 }
 /* soft smoke puffs: a trail hanging below a rocket (x, y is the nozzle; s the rocket's height; n puffs; len how far down, in rocket heights). Calm white-lilac, no edge */
 export function smokeTrail(c, x, y, s, n = 6, len = 1.6, seed = 1){

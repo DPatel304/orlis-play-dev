@@ -682,6 +682,21 @@ export const sfx = {
   noodle(k = 1){ hiss({ dur: 0.28, gain: 0.9 * k, hp: 450, sweep: 1500, type: 'bandpass', q: 1.1 }); blip({ freq: 260, to: 170, dur: 0.2, type: 'triangle', gain: 0.1 * k }); },
   /* ...the sprinkler bursting on: a long wet hiss with a few quick ticks of the arm turning. */
   sprinkler(){ hiss({ dur: 0.8, gain: 0.065, hp: 2600, type: 'bandpass', q: 0.6 }); hiss({ dur: 0.6, gain: 0.032, hp: 1200, sweep: 2600, type: 'bandpass', q: 0.7, delay: 0.05 }); [0.1, 0.22, 0.34].forEach(d => blip({ freq: 420, to: 330, dur: 0.05, type: 'square', gain: 0.012, delay: d })); },
+  /* Rocket Race's engines heating up before a freeze: a hot sizzle that swells and climbs for `dur` seconds, with crackles that come faster, and a thin rising whine. */
+  sizzle(dur = 2){
+    const c = ctx(), t = c.currentTime, s = noise(), f = c.createBiquadFilter(), g = c.createGain();
+    s.loop = true; f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(6500, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045, t + dur * 0.92); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.1);
+    for (let i = 0; i < 12; i++){ const u = Math.pow(i / 12, 1.6); hiss({ dur: 0.025, gain: 0.005 + 0.01 * u, hp: 3500 + 2500 * u, type: 'bandpass', q: 2, delay: dur * (0.1 + 0.85 * u) }); }
+    blip({ freq: 520, to: 1500, dur, type: 'triangle', gain: 0.002 });
+  },
+  /* ...and cooling down in the freeze: a long soft steam hiss that falls away, with two tiny cold chimes (k 0..1, how loud). */
+  coolHiss(k = 1){
+    const v = Math.max(0, Math.min(1, k));
+    hiss({ dur: 1.2, gain: 0.045 * v, hp: 4200, sweep: -2200, type: 'bandpass', q: 0.7 }); hiss({ dur: 0.7, gain: 0.025 * v, hp: 1500, sweep: 1200, type: 'bandpass', q: 0.8 });
+    [1568, 2093].forEach((f, i) => blip({ freq: f, dur: 0.5, type: 'sine', gain: 0.007 * v, delay: 0.12 + i * 0.11 }));
+  },
   /* A hand swept quickly through the air (ui/handfeel.js; k: 0 a brisk move .. 1 a very fast one): a soft, breathy whoosh, much quieter than a game's own sounds. The caller keeps a cooldown. */
   handWhoosh(k = 0){ const v = Math.max(0, Math.min(1, k)); hiss({ dur: 0.26, gain: 0.14 + 0.24 * v, hp: 350, sweep: 1400, type: 'bandpass', q: 0.9 }); },      /* (0092: +10 dB: it was far below every other effect) */
   /* A hand held on a target: a soft tone that climbs as the ring fills (k: 0 at the start .. 1 when it is picked). Call it a few times a second. */

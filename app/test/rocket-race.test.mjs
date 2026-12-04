@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pose } from '../src/tracking/pose.js';
+import { sfx } from '../src/audio/sound.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { crew } from '../src/ui/crew.js';
 import rocketRace, {
   SPURTS, FREEZES, BLAST, FINALE, ROUND, MOON, RATE, SOFT_TO, SPURT_SECS, BOOSTS, BOOST_LEAD, WORDS, SAY_MIN, LANDED, FLY_AT, LAND_SECS, VISITS, WOBBLE, GRACE,
   CALLED_SHARE, ANY, CALLED, POINT_MAX, laneX, milesOf, thrustOf, readMotion, shoulders, nameOf, timeline, gridOf,
+  HEAT_LEAD, COOL_STILL, COOL_SECS, HEAT_OFF,
   Y_FAST, Y_SLOW, SEP_FRAC, LEAN_FULL, BAND_LANE, BAND_ALONE, LANE_GAP, SIZE_FLY, leanUnit, torsoLean, spread
 } from '../src/games/rocket-race.js';
 import { WORLD, worldClouds, CLOUD_LAYERS, skyColorAt } from '../src/kit2d/rocket.js';
@@ -535,4 +537,58 @@ test('sky visitors have one source: the baked sky bands draw none, and the game 
   for (const kind of ['birds', 'plane', 'satellite', 'planet']) assert.equal(VISITS.filter((x) => x.kind === kind).length, 1, kind + ' flies once');
   const sorted = [...VISITS].sort((a, b) => a.at - b.at);
   sorted.forEach((v, i) => { if (i) assert.ok(v.at >= sorted[i - 1].at + sorted[i - 1].len, 'visitors do not overlap'); });
+});
+
+
+/* ---- cool the engines: the reason for a freeze (heat builds before it, a still rocket cools in it, a moving one stays hot) ---- */
+test('cool the engines: every engine heats up in the HEAT_LEAD seconds before each freeze, and is cool at other times', () => {
+  for (const f of FREEZES){
+    players(2); const g = rocketRace.create(2), mv = moving(1.5), hs = [];
+    runTo(g, f.t0 - HEAT_LEAD - 0.3, mv);
+    assert.deepEqual(g.heat.slice(0, 2), [0, 0], 'cool well before the cue');
+    while (g.t < f.t0 - 0.02){ frame(g, mv); hs.push(g.heat[0]); }
+    for (let n = 1; n < hs.length; n++) assert.ok(hs[n] >= hs[n - 1] - 1e-9, 'heat only builds before the freeze');
+    assert.ok(hs.at(-1) > 0.95, 'red-hot as FREEZE! arrives: ' + hs.at(-1));
+    const mid = hs[Math.round(hs.length / 2)]; assert.ok(mid > 0.3 && mid < 0.7, 'it builds, not jumps: ' + mid);
+    assert.ok(g.heat[1] > 0.95, 'every rocket heats, not one');
+  }
+  /* cool in the countdown, a spurt's middle, and the finale */
+  players(1); const g = rocketRace.create(1), mv = moving(1.5);
+  runTo(g, BLAST - 0.5, mv); assert.equal(g.heat[0], 0);
+  runTo(g, SPURTS[1].t0 + 3, mv); assert.equal(g.heat[0], 0);
+  runTo(g, FINALE + 2, mv); assert.equal(g.heat[0], 0);
+});
+
+test('cool the engines: a still rocket cools in the freeze (with a puff and a hiss), a moving one stays red-hot and puffing', () => {
+  const f = FREEZES[1], heard = [];
+  const keep = { sizzle: sfx.sizzle, coolHiss: sfx.coolHiss }; sfx.sizzle = (d) => heard.push(['sizzle', d]); sfx.coolHiss = (k) => heard.push(['hiss', k]);
+  try {
+    players(3); const g = rocketRace.create(3), mv = [all(1.5), all(1.5), all(1.5)];
+    runTo(g, f.t0 - 0.03, mv);
+    assert.deepEqual(heard.filter(h => h[0] === 'sizzle').length, 2, 'a sizzle for each freeze so far (and this one) ');
+    const still = [{}, all(2), {}];                                 /* seats 0 and 2 stop, seat 1 keeps wiggling */
+    runTo(g, f.t0 + 0.5, still); assert.ok(g.heat[0] > 0.3 && g.heat[0] < 1, 'cooling has begun: ' + g.heat[0]);
+    runTo(g, f.t0 + COOL_SECS + 0.8, still);
+    assert.ok(g.heat[0] < 0.01 && g.heat[2] < 0.01, 'the still rockets are cool');
+    assert.equal(g.heat[1], 1, 'the moving rocket is still red-hot');
+    const hisses = heard.filter(h => h[0] === 'hiss' && true);
+    assert.ok(hisses.length >= 2 && hisses[0][1] > hisses[1][1], 'each cooling engine hisses once, the first loudest: ' + JSON.stringify(hisses));
+    runTo(g, f.t1 - 0.05, still); assert.equal(g.heat[1], 1, 'it stays hot all the freeze, however long');
+    /* it draws, hot and cooling, without trouble */
+    const c = canvas(); g.puffK[0] = 0.4; g.draw(c, W, H);
+    /* the race carries on: a moment later every engine is cool and the push is as ever */
+    runTo(g, f.t1 + HEAT_OFF + 0.1, mv); assert.deepEqual(g.heat.slice(0, 3), [0, 0, 0], 'cool again after the freeze');
+    runTo(g, SPURTS[2].t0 + 3, mv); assert.ok(g.thrust[1] > 0.3, 'back to racing');
+  } finally { Object.assign(sfx, keep); }
+});
+
+test('cool the engines: a mover who stops starts cooling then; heat is a picture only and changes no miles', () => {
+  const f = FREEZES[0];
+  const play = (heatOn) => { players(2); const g = rocketRace.create(2), mv = moving(1.6); if (!heatOn) g._heat = () => {}; runTo(g, f.t1 + 3, mv); return g; };
+  const a = play(true), b = play(false);
+  assert.deepEqual(a.raw, b.raw); assert.deepEqual(a.miles, b.miles); assert.deepEqual(a.pos.map(q => q.y), b.pos.map(q => q.y));
+  players(1); const g = rocketRace.create(1), go = moving(1.6);
+  runTo(g, f.t0 + 1.5, go); assert.equal(g.heat[0], 1);
+  runTo(g, f.t0 + 1.5 + COOL_SECS + 0.6, [{}]); assert.ok(g.heat[0] < 0.01, 'it cooled once they stopped');
+  assert.ok(COOL_STILL < WOBBLE, 'still is stiller than a wobble');
 });
