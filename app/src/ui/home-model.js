@@ -163,6 +163,12 @@ export function step(rows, pos, dir, mem = {}){
   return null;
 }
 
+/* A whole row up or down (a controller's L and R, 0101): the first tile of the row above or below; null at the first or last row. */
+export function jumpRow(rows, pos, dir){
+  const r = pos.row + (dir === 'up' ? -1 : 1);
+  return r >= 0 && r < rows.length && rows[r].items.length ? { row: r, col: 0 } : null;
+}
+
 /* The hero for whatever is focused (decision 0046): no title (the lit tile shows the name; `name` is for screen readers), one line, how many
    play (`players`: { lo, hi } or null, drawn as one figure or two; no time), and `cta` (what picking it does: it names the tile for screen readers
    and the hand's "Wave to ..."; there is no Play button). cap: how many players this PC can seat. */

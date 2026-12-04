@@ -25,6 +25,7 @@ import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
 import { PAPER } from './ui/boot.js';
 import { remote, typing } from './ui/remote.js';
+import { installGamepad } from './ui/gamepad.js';
 import { account, welcome } from './ui/account.js';
 import { smoothness, joinLine } from './ui/smoothness.js';
 import { buildReport, gpuName } from './ui/perfreport.js';
@@ -562,6 +563,10 @@ remote.install(() => {
   else if (mode === 'all') toMenuFromAll();
   else if (mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
 });
+/* A game controller (0101) presses the keys the remote does. Start pauses a game (and carries on from the pause card): the remote's Back, in a game only.
+   While a round is being played (no pause card or still-there card up) the camera plays and only Start and B count: the sticks and the other buttons do nothing. */
+addEventListener('keydown', (e) => { if (e.key === 'GamepadStart' && mode === 'play' && !lost) remote.back && remote.back(); });
+installGamepad({ allow: () => !(mode === 'play' && !paused && !lost) });
 /* OK skips the results stage too, while Play again and Home are not there yet (once they are, the remote presses the one it is on) */
 addEventListener('keydown', (e) => {
   if (mode === 'results' && scene && scene.skip && ['Enter', 'NumpadEnter', ' ', 'Select', 'Accept'].includes(e.key) && !typing(e)) scene.skip();

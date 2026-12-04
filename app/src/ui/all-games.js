@@ -191,6 +191,15 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
     if (!s.isConnected || sheet || going || document.querySelector('.dim:not(.lost)')) return;
     const stop = () => { e.preventDefault && e.preventDefault(); e.stopImmediatePropagation && e.stopImmediatePropagation(); document.body.classList.add('remote'); };
     if (BACK_KEYS.includes(e.key)){ stop(); sfx.back?.(); onBack(); return; }
+    if (e.key === 'GamepadSelect'){ stop(); sfx.select?.(); openMe(); return; }
+    if (e.key === 'PageUp' || e.key === 'PageDown'){      /* a controller's L and R (0101): the section above or below, its first tile */
+      stop();
+      const k = pos.sec !== undefined ? pos.sec : pos.chip;
+      if (k === undefined) return;
+      const to = k + (e.key === 'PageUp' ? -1 : 1);
+      if (to >= 0 && to < sections.length) jump(to);
+      return;
+    }
     const dir = ARROWS[e.key];
     if (!dir) return;
     stop();

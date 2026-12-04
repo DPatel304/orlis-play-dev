@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-03 (0100).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0101).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -101,7 +101,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Picking a game zooms that tile's cover to fill the screen (0.75 s, the Orlis sting as it lands); the rest of Home recedes under a veil (no blur). The full-screen cover (the game's art and its own title, drifting very slowly) is the loading screen until the camera is ready, then it softens into How to play; no title glide. Home's button on the results or pause card shrinks the screen back into the game's tile. ([0095](0095-the-way-into-a-game.md), replaces the launch of [0086](0086-home-art-hero-and-launch-sequence.md))
 - The order is zoom, then cover, then camera: the camera and tracker start only after the cover has landed and is painted (two frames), and the cover is held at least 1.2 s. The zoom's clock caps each frame's step so a stall never skips it, the sting is never cancelled, and the cover is the one screen that may freeze (moved by CSS only: a slow drift of transform; no spinner or words). ([0095](0095-the-way-into-a-game.md), [0089](0089-one-orlis-signature.md))
 - Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). ([0086](0086-home-art-hero-and-launch-sequence.md))
-- Home is driven by remote, keyboard and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md))
+- Home is driven by remote, keyboard, game controller and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md), [0101](0101-controllers-drive-the-menus.md))
+- A game controller (the 8BitDo Micro, any Gamepad-API pad) drives the menus like the remote: D-pad and left stick move, A is OK and B is Back by the button's label (Nintendo-layout pads told by id; unknown = standard; no swap setting), Start pauses a game, Select opens the profile, L and R jump a row on Home and a section on All games. During play only Start and B count. ([0101](0101-controllers-drive-the-menus.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
 - The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))
 - Weekly challenges are three games-played challenges. They come up by themselves only the first time the app opens in a new week. The star pill glows for news. Made games never count. ([0051](0051-challenges-only-when-new.md), [0065](0065-no-minutes-challenge.md))

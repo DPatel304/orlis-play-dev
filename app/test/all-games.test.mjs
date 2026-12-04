@@ -236,3 +236,18 @@ test('a family\'s made games are under Made by us, installed games are everywher
   assert.ok(!qa(s, '.agchip').some(c => txt(c) === 'Made by us'), 'none made: no section, no button');
   page.leave();
 });
+
+test('a controller (0101): L and R jump a section, Select opens the profile sheet', () => {
+  const { ui, page } = build();
+  assert.deepEqual(page.pos, { sec: 0, idx: 0 });
+  press('PageDown'); assert.deepEqual(page.pos, { sec: 1, idx: 0 });
+  press('PageDown'); assert.deepEqual(page.pos, { sec: 2, idx: 0 });
+  press('PageUp'); press('PageUp'); assert.deepEqual(page.pos, { sec: 0, idx: 0 });
+  press('PageUp'); assert.deepEqual(page.pos, { sec: 0, idx: 0 }, 'nothing above the first section');
+  for (let k = 0; k < page.sections.length + 2; k++) press('PageDown');
+  assert.equal(page.pos.sec, page.sections.length - 1, 'and none past the last');
+  assert.ok(!q(ui, '.hsheetwrap'));
+  press('GamepadSelect');
+  assert.ok(q(ui, '.hsheetwrap'), 'Select opens the profile sheet');
+  page.leave();
+});

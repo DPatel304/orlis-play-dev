@@ -43,7 +43,7 @@ import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { reduced } from './chkit.js';
 import { calmerMotion } from './motion.js';
-import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -446,7 +446,16 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   const keys = (e) => {
     const dir = ARROWS[e.key];
-    if (!dir || !s.isConnected || sheet || going || document.querySelector('.dim:not(.lost)')) return;
+    const pad = e.key === 'GamepadSelect' || e.key === 'PageUp' || e.key === 'PageDown';   /* a controller's Select, L and R (0101) */
+    if (!(dir || pad) || !s.isConnected || sheet || going || document.querySelector('.dim:not(.lost)')) return;
+    if (pad){
+      e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++;
+      if (e.key === 'GamepadSelect'){ sfx.select?.(); openMe(); return; }
+      if (inTop()) return;
+      const to = jumpRow(rows, pos, e.key === 'PageUp' ? 'up' : 'down');
+      if (to) focusAt(to, { remote: true });
+      return;
+    }
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; };
     /* on the top (the challenge pill and Cubo's face): Left and Right are the remote's own nearest-button, Down goes back into the page, Up stays */
     if (inTop()){

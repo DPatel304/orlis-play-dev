@@ -34,7 +34,7 @@ To add a line, there must be a decision record or an owner's answer behind it. T
 | A "minutes" weekly challenge; made games counting toward challenges | Challenges are about which games a family plays, never time spent. Rounds of games made in Create are not reported to the server | 0065 (0051 for how challenges show up) |
 | Phone seats in Pop Party | It stays camera-only; phones are for games that need them (Peekaboo Garden's hider). The built work is kept in `docs/shelved/s2-pop-party-phones.patch`, not merged | 0043 |
 | Kids' profiles moved onto the family's PC | They stay on the owner's server. Before a public launch the owner checks children's-privacy rules with a lawyer. Shelved: `docs/shelved/s3-kids-on-the-box.patch` | 0044 |
-| Hand or motion navigation on Home, or the camera running on Home | Home is remote, keyboard and mouse only; the camera starts only for games, scores and the camera check | 0049 |
+| Hand or motion navigation on Home, or the camera running on Home | Home is remote, keyboard, game controller and mouse only; the camera starts only for games, scores and the camera check | 0049, 0101 |
 | The challenges screen coming up on every app start | Only the first time in a new challenge week | 0051 |
 | A toon-shaded 3D redraw of Pop Party; a fully paper-only look | Pop Party stays painted; the look is two siblings (painted 2D, painted-style 3D) | 0037, 0038 |
 | Faked 3D (raycast, pseudo-3D, billboards) for views that need a free camera | Rejected by the owner: no free camera is a deal-breaker. Flat games stay painted 2D; free-camera games use real 3D | BACKLOG.md "Faked 3D: rejected" |

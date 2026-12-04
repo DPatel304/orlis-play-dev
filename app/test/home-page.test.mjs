@@ -855,3 +855,21 @@ test('the first tile never covers its row\'s title (0098, measured again for the
   assert.ok(!q(qa(s, '.hsec')[0], '.hlab'), 'Play has none');
   page.leave();
 });
+
+test('a controller (0101): L and R jump a whole row (to its first tile), Select opens the profile sheet, and a sheet open keeps the page still', () => {
+  const { ui, page } = build();
+  page.focusAt({ row: 0, col: 2 });
+  press('PageDown'); assert.deepEqual(page.pos, { row: 1, col: 0 }, 'R: the next row, its first tile');
+  press('PageDown'); assert.deepEqual(page.pos, { row: 2, col: 0 });
+  press('PageUp'); press('PageUp'); assert.deepEqual(page.pos, { row: 0, col: 0 });
+  press('PageUp'); assert.deepEqual(page.pos, { row: 0, col: 0 }, 'no row above the first');
+  const last = page.rows.length - 1;
+  page.focusAt({ row: last, col: 0 });
+  press('PageDown'); assert.deepEqual(page.pos, { row: last, col: 0 }, 'nor below the last');
+  assert.ok(!q(ui, '.hsheetwrap'));
+  press('GamepadSelect');
+  assert.ok(q(ui, '.hsheetwrap'), 'Select opens the profile sheet');
+  page.focusAt({ row: 1, col: 0 }); press('PageUp');
+  assert.deepEqual(page.pos, { row: 1, col: 0 }, 'a sheet open: the page keeps still');
+  page.leave();
+});
