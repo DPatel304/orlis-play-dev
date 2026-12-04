@@ -1,5 +1,5 @@
 # 0107: Weekly gifts: the owner's details (four at once, shown everywhere, glasses lower, never two presents in a round) and how they were built
-Status: Accepted (owner, 2026-12-04, the answers to 0106's open questions); details 0106
+Status: Accepted (owner, 2026-12-04, the answers to 0106's open questions); details 0106; hidden behind a flag until Phase 2 by 0109
 Date: 2026-12-04
 
 ## Context

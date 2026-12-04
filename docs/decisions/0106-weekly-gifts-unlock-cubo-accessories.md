@@ -1,5 +1,5 @@
 # 0106: Weekly gifts replace weekly challenges: three wrapped accessories a week, unlocked by playing, worn by Cubo; a shared family wardrobe; accessories only
-Status: Accepted (owner, 2026-12-04); supersedes 0051 and 0065 (weekly challenges), 0075's "no accessories in Phase 1" and 0073's "no avatar maker until Phase 2" (for accessories only)
+Status: Accepted (owner, 2026-12-04); supersedes 0051 and 0065 (weekly challenges), 0075's "no accessories in Phase 1" and 0073's "no avatar maker until Phase 2" (for accessories only); hidden behind a flag until Phase 2 by 0109
 Date: 2026-12-04
 
 ## Context
