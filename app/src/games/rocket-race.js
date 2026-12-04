@@ -21,6 +21,11 @@
    (act and called both top out at 1), so a grown-up cannot simply outrun a child. The legs are the hips and shoulders bouncing (knees and feet
    are often out of view), a jump is a quick up and down of the head and hips.
 
+   COOL THE ENGINES (the reason for a freeze). In the HEAT_LEAD s before each FREEZE! every rocket's engine heats up: the nozzle and the flame glow red-hot, steam puffs grow and a
+   sizzle rises. On FREEZE! the engines must cool: a rocket whose player holds still cools (the glow fades over COOL_SECS, a hiss and a puff of steam with a little snowflake shimmer);
+   one whose player keeps moving stays hot and keeps puffing, and cools the moment they stop. It is picture and sound only: nothing is scored or lost for it. When the freeze ends
+   any engine still hot eases back to normal (HEAT_OFF s) as the race carries on. `heat[i]` is 0 (normal) to 1 (red-hot).
+
    FREEZES are a breather: the engines go off, the rockets hover. Wobble and your rocket sputters a funny puff; nothing is lost and there is
    no bonus for holding still. Height never goes down.
 
@@ -40,7 +45,7 @@ import { createFx } from '../ui/juice.js';
 import { crew } from '../ui/crew.js';
 import { FAVS } from '../ui/look.js';
 import { assets } from './assets/index.js';
-import { rocketWorld, WORLD, rocket, smokeTrail, sputter, flagPole, firework, FIREWORK_COLORS, bird, plane, satellite, ringedPlanet } from '../kit2d/rocket.js';
+import { rocketWorld, WORLD, rocket, smokeTrail, sputter, engineSteam, coolPuff, flagPole, firework, FIREWORK_COLORS, bird, plane, satellite, ringedPlanet } from '../kit2d/rocket.js';
 
 /* ---------- the song's stages ---------- */
 const SONG = SONG_DATA['rocket-race'];
@@ -162,6 +167,8 @@ export const BOOSTS = [
 ];
 /* a freeze is cued BOOST_LEAD s ahead too: frost creeps in from the edges */
 export const FROST_LEAD = 2;
+/* the engines heat up over the same lead; a player moving less than COOL_STILL shoulder widths a second (smoothed) is "still" and cools in COOL_SECS; a hot engine eases off in HEAT_OFF s after the freeze */
+export const HEAT_LEAD = FROST_LEAD, COOL_STILL = 0.8, COOL_SECS = 1.2, HEAT_OFF = 0.7, COOL_PUFF_SECS = 0.9;
 /* the leader's flight in the finale: it leaves the pack at FLY_AT, lands LAND_SECS later; the rest arrive one after another, later */
 export const FLY_AT = FINALE + 0.2, LAND_SECS = 3.2, ARRIVE_GAP = 0.8, ARRIVE_FROM = FINALE + 1.2;
 export const LANDED = +(FLY_AT + LAND_SECS).toFixed(3);
@@ -278,6 +285,8 @@ class RocketRace {
     this.beatOn = !reducedMotion(); this.bt = { on: false, pulse: 0, accent: 0 };
     this.j = new Juice(); this.fx = null; this.fws = []; this.fwBeat = null; this.rand = rng(23);
     this.flash = 0; this.frost = 0; this.fwNext = null;
+    this.heat = each(() => 0);                        /* 0..1: how hot the engine glows (cool in the countdown and after a freeze) */
+    this.puffK = each(() => 0);                       /* 0 = none, else 0..1 through the cool-down puff */
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
@@ -341,6 +350,7 @@ class RocketRace {
         this.sputAt[i] = this.t; this.sput[i] = 0.001; sfx.squeak?.();
       }
       this.boost[i] = Math.max(0, this.boost[i] - dt / 0.6);
+      this._heat(i, dt, here, sm.any, st);
     }
 
     this._events(prevStage, W, H);
@@ -352,6 +362,25 @@ class RocketRace {
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt / 0.55);
   }
 
+  /* an engine's heat: it builds before a freeze, and in the freeze it falls while its player is still (and climbs again if they move); out of a freeze it eases off */
+  _heat(i, dt, here, moved, st){
+    const t = this.t;
+    let build = 0;
+    for (const f of FREEZES) if (t >= f.t0 - HEAT_LEAD && t < f.t0) build = (t - (f.t0 - HEAT_LEAD)) / HEAT_LEAD;
+    if (build > 0) this.heat[i] = Math.max(this.heat[i], clamp(build, 0, 1));
+    else if (st.kind === 'freeze'){
+      if (!this.fired.has('hot' + st.k)){ this.fired.add('hot' + st.k); this.heat[i] = 1; }            /* (the first frame of the freeze: red-hot, whatever the frame rate) */
+      const still = !here || moved < COOL_STILL;
+      this.heat[i] = clamp(this.heat[i] + (still ? -dt : dt) / COOL_SECS, 0, 1);
+      const key = 'cool' + st.k + '_' + i;
+      if (still && here && this.heat[i] < 0.85 && !this.fired.has(key)){
+        this.fired.add(key); this.puffK[i] = 0.0001;
+        sfx.coolHiss?.(this.fired.has('hiss' + st.k) ? 0.45 : 0.85); this.fired.add('hiss' + st.k);   /* (the first to cool is the loudest: a crowd does not pile up) */
+      }
+    } else this.heat[i] = Math.max(0, this.heat[i] - dt / HEAT_OFF);
+    if (this.puffK[i] > 0){ this.puffK[i] += dt / COOL_PUFF_SECS; if (this.puffK[i] >= 1) this.puffK[i] = 0; }
+  }
+
   /* what happens at each time: launch, banners, freezes, boosts, visitors */
   _events(prevStage, W, H){
     const t = this.t, fire = (key) => { if (this.fired.has(key)) return false; this.fired.add(key); return true; };
@@ -359,6 +388,7 @@ class RocketRace {
     for (let n = 0; n < WORDS.length; n++) if (t >= WORDS[n].at && fire('w' + n)){ const w = WORDS[n]; if (w.moment) this.moment.say(w.text, { warn: w.warn !== false }); else this._say(w.text, w.icon); }
     if (this.pending && this.say && this.say.t >= SAY_MIN){ this.say = { ...this.pending, t: 0 }; this.pending = null; }
     for (let n = 0; n < FREEZES.length; n++) if (t >= FREEZES[n].t0 && fire('f' + n)){ this.flash = 1; this.j.kick(5); }
+    for (let n = 0; n < FREEZES.length; n++) if (t >= FREEZES[n].t0 - HEAT_LEAD && t < FREEZES[n].t0 && fire('sz' + n)) sfx.sizzle?.(HEAT_LEAD);      /* the engines sizzle as they heat up */
     /* the boosts: the rockets that are pushing flare, with a little gold */
     for (let n = 0; n < BOOSTS.length; n++) if (t >= BOOSTS[n] && fire('b' + n)){
       let any = false;
@@ -564,7 +594,10 @@ class RocketRace {
         c.save(); c.strokeStyle = alpha('earth.snow', a); c.lineWidth = Math.max(3, H * 0.006); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.restore();
       }
     }
-    rocket(c, x, y, s, PLAYER_COLORS[i], { flame: q.landed ? 0 : q.flame, t: t + i * 0.37, tilt: q.tilt });
+    const hot = this.heat[i];
+    rocket(c, x, y, s, PLAYER_COLORS[i], { flame: q.landed ? 0 : q.flame, t: t + i * 0.37, tilt: q.tilt, heat: hot });
+    if (hot > 0.04) engineSteam(c, x, y, s, hot, t, i + 1);
+    if (this.puffK[i] > 0) coolPuff(c, x, y, s, this.puffK[i]);
     if (this.sput[i] > 0) sputter(c, x, y, s, this.sput[i] / SPUTTER_LEN);
     if (this.boost[i] > 0.05){ c.save(); c.strokeStyle = alpha('ui.gold', this.boost[i] * 0.8); c.lineWidth = Math.max(3, H * 0.007); c.beginPath(); c.arc(x, y, s * (0.55 + 0.6 * (1 - this.boost[i])), 0, TAU); c.stroke(); c.restore(); }
   }
