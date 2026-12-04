@@ -832,7 +832,7 @@ function tick(now){
     drawStartWorld(c, W, H, { t: 0, veil: 1, cover: null, how: false, away: 1 }, { backdrop: bg, sway: 0 });
   }
   else if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
-  if (mode === 'play' && inst && !paused && (!start || start.went)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor before GO: How to play has the card, 0091) */
+  if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor until GO! has lifted: Ready, Set, GO stand alone, 0096; then the card, 0109) */
 
   /* A scene can navigate during its own tick - the title's wave ends by
      opening the menu - which leaves `scene` null before the draw. Hold the

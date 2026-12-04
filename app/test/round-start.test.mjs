@@ -163,7 +163,7 @@ test('the hint is not drawn again over the opening of play, but the first move c
 
 test('the move card is not drawn, nor the HUD, before GO; the avatars, the line and the lettering are over everything', () => {
   assert.match(main, /if \(start && !start\.went\) return;\s*\/\* \(before GO the start screen is all there is/);
-  assert.match(main, /&& \(!start \|\| start\.went\)\) drawMoveCard/);
+  assert.match(main, /&& \(!start \|\| start\.done\)\) drawMoveCard/);
   assert.ok(main.indexOf('drawHUD(dt);\n  if (startEnvNow && start) drawStartOver') > 0, 'drawn after the HUD');
 });
 
@@ -309,7 +309,7 @@ test('main.js wiring of the cover (0095): the shell takes the picture over as th
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.match(startRound, /const cover = !playAgain && launch\.el \? launch\.takeCover\(\) : null;\s*if \(!cover\) launch\.release\(\);/);
   assert.match(startRound, /new StartRun\(\{ how: !playAgain, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
-  const tick = main.slice(main.indexOf('if (startEnvNow && start.cover && start.coverAlpha > 0){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.went)) drawMoveCard"));
+  const tick = main.slice(main.indexOf('if (startEnvNow && start.cover && start.coverAlpha > 0){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard"));
   assert.ok(tick.indexOf('if (start.coverAlpha < 1) inst.draw(c, W, H);') < tick.indexOf('drawStartWorld(c, W, H, start'), 'the live game goes under the cover');
   assert.ok(tick.indexOf('drawStartWorld(c, W, H, start') < tick.indexOf('launch.drop()'), 'the page\'s copy goes only after the canvas has the same picture');
   assert.ok(!/backdrop/.test(tick.slice(0, tick.indexOf('else if (startEnvNow && start.veil'))), 'the cover path draws no live backdrop (no per-frame game render under How to play)');
@@ -338,4 +338,9 @@ test('Ready Set GO! stand alone: How to play (Cubo, the line, the avatars) has f
   assert.equal(at(run.times.set), 0, 'gone through Set');
   const own = new StartRun({ how: true, own: true }); own.t = 3;
   assert.equal(own.howAlpha, 1, 'a game with its own countdown (Rocket Race) keeps How to play up to its GO');
+});
+
+test('the first move card comes after GO! has lifted (0096: Ready, Set, GO stand alone; 0109: then the card)', () => {
+  assert.match(main, /if \(mode === 'play' && inst && !paused && \(!start \|\| start\.done\)\) drawMoveCard\(c, W, H, dt\);/);
+  assert.doesNotMatch(main, /start\.went\)\) drawMoveCard/);
 });
