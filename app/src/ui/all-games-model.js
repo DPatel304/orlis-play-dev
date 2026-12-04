@@ -17,7 +17,8 @@ export const PER_LINE = 7;
 export const SECTION_IDS = [...MOODS, 'made'];
 
 export function sectionsOf({ pool = [], made = [], played = {}, last = null } = {}){
-  const by = moodItems({ pool, played, last });
+  /* the family's made games with moods (from their recipe, 0098's madeMoods) are in the mood sections too, as well as in Made by us */
+  const by = moodItems({ pool: pool.concat(made), played, last });
   const out = [];
   for (const m of MOODS) if (by[m].length) out.push({ id: m, title: MOOD_TITLES[m], items: by[m] });
   const mine = made.map(g => ({ kind: 'game', g, made: true }));

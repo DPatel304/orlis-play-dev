@@ -52,6 +52,12 @@ async function layoutProblems(s){
       ...pick('.ccq', 'question'), ...pick('.ccmpill', 'meter'), ...pick('.ccmend', 'end'), ...pick('.ccwheel', 'wheel'), ...pick('.ccgo', 'go')
     ];
     const out = [], W = innerWidth, H = innerHeight;
+    /* Cubo's head is never covered by the tray (owner, 2026-12-04): he stands at 10.5% of the width, 34 units tall from his feet (u = a 177.78th of the width) */
+    const u = W / 177.78, head = { left: W * 0.105 - 17 * u, right: W * 0.105 + 17 * u, top: H * 0.975 - 34.2 * u, bottom: H };
+    for (const a of things.filter(x => x.name.startsWith('tray'))){
+      const w = Math.min(a.r.right, head.right) - Math.max(a.r.left, head.left), hh = Math.min(a.r.bottom, head.bottom) - Math.max(a.r.top, head.top);
+      if (w > 3 && hh > 3) out.push(`${a.name} covers Cubo's head by ${Math.round(w)}x${Math.round(hh)}`);
+    }
     for (const a of things){
       if (a.r.left < -1 || a.r.top < -1 || a.r.right > W + 1 || a.r.bottom > H + 1) out.push(`${a.name} off the screen`);
       for (const b of things){

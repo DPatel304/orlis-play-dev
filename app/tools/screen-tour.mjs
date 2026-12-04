@@ -168,6 +168,38 @@ const focus = async (p, row, col, wait = 1400) => { await p.evaluate(([r, c]) =>
 const rowsOf = (p) => p.evaluate(() => window.__scene().rows.map(r => ({ title: r.title, items: r.items.map(i => i.g ? i.g.id : i.kind) })));
 
 
+/* The measuring check (owner, 2026-12-04): a lit first tile's pop-out never covers its row's small title. For every live game, put it first in every titled row it is in (a game played last leads the
+   mood rows it belongs to), light that first tile and measure, in the real page, the title's box against every piece of the pop-out (each piece's canvas box, a margin of 2 px). Any overlap fails the tour. */
+const LIVE = ['pop-party', 'rocket-race', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'];
+async function titlesClear(p){
+  const bad = []; let n = 0;
+  const was = await p.evaluate(() => [localStorage.getItem('orlis.played'), localStorage.getItem('orlis.lastGame')]);
+  for (const id of LIVE){
+    await p.evaluate((id) => { const m = JSON.parse(localStorage.getItem('orlis.played') || '{}'); m[id] = Date.now() + 1e7; localStorage.setItem('orlis.played', JSON.stringify(m)); localStorage.setItem('orlis.lastGame', id); window.__home(); }, id);
+    await homeReady(p);
+    const rows = await rowsOf(p);
+    for (let k = 0; k < rows.length; k++){
+      if (rows[k].title === 'Play' || rows[k].items[0] !== id) continue;
+      await focus(p, k, 0, 1100);
+      const r = await p.evaluate((k) => {
+        const lab = [...document.querySelectorAll('.screen.home .hsec')][k].querySelector('.hlab'), t = lab.getBoundingClientRect(), hits = [];
+        for (const pc of document.querySelectorAll('.screen.home .htile.on .popl .pp')){
+          const b = pc.getBoundingClientRect();
+          if (b.width && b.left < t.right + 2 && b.right > t.left - 2 && b.top < t.bottom + 2 && b.bottom > t.top - 2) hits.push([Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]);
+        }
+        return { title: lab.textContent, box: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)], pieces: document.querySelectorAll('.screen.home .htile.on .popl .pp').length, hits };
+      }, k);
+      n++;
+      if (r.hits.length || !r.pieces) bad.push(`${id} first in "${r.title}": title ${r.box}, ${r.pieces} pieces, overlapping ${JSON.stringify(r.hits)}`);
+      else console.log('title clear:', id, 'in', r.title, 'at', r.box.join(','));
+    }
+  }
+  await p.evaluate(([pl, last]) => { if (pl != null) localStorage.setItem('orlis.played', pl); if (last != null) localStorage.setItem('orlis.lastGame', last); }, was);
+  console.log('titles clear check:', n, 'cases');
+  if (!n) throw new Error('titles clear check: no case was measured');
+  if (bad.length) throw new Error('a pop-out covers a row title:\n' + bad.join('\n'));
+}
+
 /* a signed-in page, at Home, as one of the family */
 async function atHome(current, opts = {}){
   const { query = '?debug', ...rest } = opts;
@@ -293,6 +325,7 @@ tasks.shell = async () => {
     for (let i = 0; i < 4; i++){ await focus(p, 2 + i, 0); await shotTo(p, `0${207 + i}-home-${NAMES[i]}`, `home-mood-${NAMES[i]}`, `Home, the "${['Get moving', 'Play as a team', 'Head to head', 'Wind down'][i]}" mood row focused.`); }
     await focus(p, 6, 0); await shotTo(p, '0211-home-made-by-us-game', 'home-made-by-us-game', 'Home, "Made by us": the game Mia just made, lit.');
     await focus(p, 6, 1); await shotTo(p, '0212-home-made-by-us-slot', 'home-made-by-us-open-slot', 'Home, "Made by us": an open "Make a game" slot lit.');
+    await titlesClear(p);
     await ctx.close(); }
   /* ---- 4. Profile sheet, Settings (top, bottom), Games on this TV, the kid editor with "Can make games", the weekly challenges ---- */
   const APPSTUB = () => {

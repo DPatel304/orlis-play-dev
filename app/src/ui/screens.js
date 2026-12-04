@@ -225,7 +225,7 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
    The canvas is drawn by the scene's draw(); the page itself holds only the bar of buttons along the bottom, which fades in after the reveal and cannot be chosen
    before then. A grown-up can skip straight to the end (skip(), which main.js gives to the remote's Back and OK, and a click on the picture).
      plan:   planFrom() (games/results-stage.js)
-     o:      { onAgain, onMenu, back, change, summary: { line, best }, ownerLine, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
+     o:      { onAgain, onMenu, back, change, summary: { line, best }, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
    Returns the scene main.js runs: { stage, tick(dt), draw(c, W, H), skip(), news(moves), leave() }. */
 export function resultsStage(game, plan, o = {}){
   const s = screen('rstage');
@@ -236,7 +236,6 @@ export function resultsStage(game, plan, o = {}){
   const sum = o.summary || {};
   if (sum.best){ const b = h('span', 'newbest rbest'); b.append(propIcon('star', 96, {}, 'bestico'), 'New best!'); info.appendChild(b); }
   if (sum.line){ const l = h('p', 'rline'); l.textContent = sum.line; info.appendChild(l); }
-  if (o.ownerLine){ const l = h('p', 'rowner'); l.textContent = o.ownerLine; info.appendChild(l); }
   /* the buttons, on a cream bar so Play again (dark) reads over the dimmed world; the same big buttons with the hand ring as everywhere */
   const bar = h('div', 'rbar'), row = h('div', 'btnrow');
   const again = bigButton('again', 'Play again', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });

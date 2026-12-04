@@ -58,6 +58,14 @@ export const account = {
     return true;
   },
   get role(){ return this.state && this.state.account ? this.state.account.role : null; },
+  /* Is the owner playing? The signed-in account has the owner role (it is the family that runs the Orlis server) AND the profile playing is that account's own grown-up, not a child's or another
+     grown-up's. The tracking and testing rows in Settings, the owner's waiting games and the owner's keys are for this, never for a child who is playing on the owner's PC (the account's role
+     alone says who signed in, not who is playing). No profile chosen yet: the account's role decides. */
+  get isOwner(){
+    if (this.role !== 'owner' || this.isKid) return false;
+    const me = this.current, acc = this.state && this.state.account;
+    return !me || !acc || !me.accountId || me.accountId === acc.id;
+  },
   set(patch){
     const was = this.waiting;
     this.state = { ...(this.state || {}), ...patch }; save(this.state);
@@ -231,6 +239,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
         i.dataset.pw = '1';
         wrap.append(i, eye); l.appendChild(wrap);
       } else l.appendChild(i);
+      if (opts.help) l.appendChild(h('small', 'fhelp', opts.help));       /* (one short line of what the box is for, under it) */
       f.appendChild(l);
     }
     const go = button(label, 'go');
@@ -341,7 +350,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
       form([
         ['email', 'Your email', 'email', 'email'],
         ['password', 'Password (8+ characters)', 'password', 'new-password'],
-        ['name', 'Username', 'text']
+        ['name', 'Username', 'text', null, { help: USERNAME_HELP }]
       ], 'Create account', async (v) => finish(await call(sv.url, 'POST', '/api/signup', { ...v, adult: true, device: device() }))),
       grownups(), msg);
   }
@@ -387,9 +396,9 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
     show(h('h2', '', 'Make an account'), h('p', 'lede', esc(email)),
       form([
         ['email', '', 'email', 'username', { value: email, hidden: true }],
-        ...(free ? [] : [['invite', 'Invite code (from the owner)', 'text']]),
+        ...(free ? [] : [['invite', 'Invite code', 'text', null, { help: INVITE_HELP }]]),
         ['password', 'Password (8+ characters)', 'password', 'new-password'],
-        ['name', 'Username', 'text']
+        ['name', 'Username', 'text', null, { help: USERNAME_HELP }]
       ], 'Create account', async (v) => finish(await call(sv.url, 'POST', '/api/signup', { ...v, adult: true, device: device() }), true)),
       grownups(), msg, another(sv, email));
   }
@@ -452,4 +461,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
   return frontScene({ glide });
 }
 
+/* what the two boxes of "Make an account" are for (one short line under each) */
+export const INVITE_HELP = 'Ask the owner of your family’s Orlis for it.';
+export const USERNAME_HELP = 'The name your family sees for you on “Who’s playing?”.';
 const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

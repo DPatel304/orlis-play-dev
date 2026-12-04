@@ -31,7 +31,7 @@ export const PACKAGES = {
   'pop-party': {
     entry: 'src/games/pop-party.js',
     manifest: {
-      id: 'pop-party', name: 'Pop Party', version: '1.3', by: 'Orlis Play',
+      id: 'pop-party', name: 'Pop Party', version: '1.4', by: 'Orlis Play',
       blurb: 'Reach up and pop the balloons before they float away',
       about: 'Balloons drift up from the bottom of the screen. Reach up, swat them, and pop as many as you can before they float away. Gold balloons are worth double, and everyone can play at once.',
       players: [1, 4], uses: 'hands', ages: 3, tags: ['Party', 'Together'],
@@ -56,7 +56,14 @@ const standIns = {
   }
 };
 
-export async function buildOrlis(id){
+/* The address `import.meta.url` stands for in a packaged game. A plain script (iife) has no module address, so esbuild leaves `import.meta` empty, and the songs and cues registries
+   (audio/songs.js, audio/cues.js), which name their files with `new URL('./songs/x.ogg', import.meta.url)`, would throw "Failed to construct URL: Invalid URL" the moment the game loads.
+   Inside the sandbox nothing is fetched from these addresses (the app plays a game's song and cues itself, by the game's id, and the game only reads their times), so a made-up
+   address that resolves is all that is needed. */
+export const SANDBOX_BASE = 'orlis-sandbox://game/game.js';
+
+/* The game bundled with the runtime into one script (no files written). */
+export async function bundleGame(id){
   const pkg = PACKAGES[id];
   if (!pkg) throw new Error(`no package called ${id} (have: ${Object.keys(PACKAGES).join(', ')})`);
   const out = await build({
@@ -65,9 +72,14 @@ export async function buildOrlis(id){
       resolveDir: root, loader: 'js'
     },
     bundle: true, format: 'iife', target: 'es2020',
-    minify: true, write: false, legalComments: 'none', plugins: [standIns], logLevel: 'warning'
+    minify: true, write: false, legalComments: 'none', plugins: [standIns], logLevel: 'warning',
+    define: { 'import.meta.url': JSON.stringify(SANDBOX_BASE) }
   });
-  const code = out.outputFiles[0].text;
+  return { pkg, code: out.outputFiles[0].text };
+}
+
+export async function buildOrlis(id){
+  const { pkg, code } = await bundleGame(id);
   const manifest = { format: FORMAT, kit: KIT, ...pkg.manifest };
   const file = writeOrlis({ 'manifest.json': JSON.stringify(manifest, null, 2), 'game.js': code });
   manifestOf(readOrlis(file));                       /* (it reads back, or this throws) */

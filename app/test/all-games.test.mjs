@@ -229,7 +229,11 @@ test('a family\'s made games are under Made by us, installed games are everywher
     const made = page.sections.at(-1);
     assert.equal(made.title, 'Made by us'); assert.equal(made.items.length, 1);
     assert.deepEqual(qa(s, '.agchip').map(txt).at(-1), 'Made by us');
-    assert.ok(!page.sections.slice(0, -1).some(x => x.items.some(i => i.made)), 'made games only there');
+    /* a made game whose recipe maps to moods is also in those sections (0098's madeMoods, as the owner asked on 2026-12-04): a Collect game that is Together (a recipe\'s default) is in Get moving and Play as a team */
+    const inMood = page.sections.slice(0, -1).filter(x => x.items.some(i => i.made)).map(x => x.id);
+    assert.deepEqual(inMood, ['move', 'team'], 'Apple Catch (Collect, Together by default) is in Get moving and Play as a team as well');
+    const tile = page.sections.find(x => x.id === 'move').items.find(i => i.made);
+    assert.equal(tile.g.id, 'made:local-1'); assert.ok(tile.made, 'a made tile (with its maker\'s face)');
     page.leave();
   } finally { creations.replace(was); }
   const { s, page } = build();

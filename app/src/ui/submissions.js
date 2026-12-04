@@ -6,7 +6,7 @@ import { account } from './account.js';
 import { library } from './library.js';
 
 /* the owner (and only the owner) sees waiting games */
-export const seesWaiting = () => !!(account.signedIn && account.role === 'owner' && !account.waiting);
+export const seesWaiting = () => !!(account.signedIn && account.isOwner && !account.waiting);
 
 /* the server's waiting submissions, as entries shaped like Discover's (their own icon and words, and what to do about it) */
 export function waitingEntries(submissions = []){

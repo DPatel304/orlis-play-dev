@@ -8,7 +8,7 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('Settings > Testing has the tracking switches, for the owner, in this order, with a plain name and one hint each', () => {
   const menu = src('../src/ui/menu.js');
-  const owner = menu.slice(menu.indexOf("account.role === 'owner'"), menu.indexOf('s.appendChild(card);'));
+  const owner = menu.slice(menu.indexOf('account.isOwner'), menu.indexOf('s.appendChild(card);'));
   const rows = [['appearance', 'Recognise players by clothes'], ['zoom', 'Look closer at small players'], ['apart', 'Tell players apart better'], ['steady', 'Steadier hands'], ['calm', 'Calm hands'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
     ['light', 'Lighting tips'], ['screenlight', 'Brighten the screen in dark rooms'], ['camera', 'Sharper camera'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];
   let at = -1;
@@ -33,7 +33,7 @@ test('the switches are off by default, kept like the other Testing switches, and
 
 test('the tracking details are drawn only for the owner with the switch on, and the readout is small', () => {
   const main = src('../src/main.js');
-  assert.match(main, /function drawTrackInfo\(\)\{\s*if \(account\.role !== 'owner' \|\| !pose\.infoOn\(\)\) return;/);
+  assert.match(main, /function drawTrackInfo\(\)\{\s*if \(!account\.isOwner \|\| !pose\.infoOn\(\)\) return;/);
   assert.match(main, /drawPerf\(dt\);\s*drawTrackInfo\(\);/);
   const info = pose.trackInfo();
   assert.deepEqual(Object.keys(info).sort(), ['apart', 'bandMs', 'bands', 'calm', 'camera', 'clothes', 'cropMs', 'handMs', 'hands', 'light', 'record', 'rows', 'steady', 'zoom']);

@@ -86,7 +86,7 @@ test('only the drawing changes: picking and pointing never ask which way hands a
 
 test('Settings > Testing has the choice for the owner, and H does it in play', () => {
   const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
-  assert.match(menu, /account\.role === 'owner'[\s\S]{0,400}Hands on screen/);
+  assert.match(menu, /account\.isOwner[\s\S]{0,400}Hands on screen/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /e\.key === 'h'[^\n]*account\.role === 'owner'[^\n]*cycleHands/);
+  assert.match(main, /e\.key === 'h'[^\n]*account\.isOwner[^\n]*cycleHands/);
 });

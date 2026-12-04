@@ -27,7 +27,7 @@ import { PAPER } from './ui/boot.js';
 import { remote, typing } from './ui/remote.js';
 import { installGamepad } from './ui/gamepad.js';
 import { account, welcome } from './ui/account.js';
-import { smoothness, joinLine } from './ui/smoothness.js';
+import { rememberRound } from './ui/smoothness.js';
 import { buildReport, gpuName } from './ui/perfreport.js';
 import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
@@ -328,7 +328,7 @@ function preparePads(g){
   padsAgain = false;
   stopPads();
   /* the app's hub; in the browser dev build (or for the owner) the Node hub, with ?padhub=<port>:<key> */
-  const config = padHub({ search: location.search, allowDev: DEV || account.role === 'owner' });
+  const config = padHub({ search: location.search, allowDev: DEV || account.isOwner });
   padsRt = createPads({ game: g, people: () => peopleFrom(family()), config });
   padsRt.pause.on(onPadPause);
   padsRt.connect();
@@ -354,6 +354,12 @@ function crewTick(dt){
     const i = pose.players.findIndex(p => p.present);
     if (i >= 0){ crew.set(i, crew.profiles[0].id); crew.lined = true; }
   }
+  /* A family of several, no line-up (Phase 1, 0073): one person on camera is the child who picked "Who's playing?", so their stand says their name. With two or more on camera it cannot tell who is who
+     (it never looks at the picture), so the others stay "Player N" until the line-up is back. */
+  else if (!crew.lined && !MAKING && crew.profiles.length > 1 && account.current && crew.playerOf(account.current.id) == null){
+    const here = pose.players.map((p, i) => p.present ? i : -1).filter(i => i >= 0);
+    if (here.length === 1 && crew.of(here[0]) == null) crew.set(here[0], account.current.id);
+  }
   for (const { i } of crew.popped()){ const p = crew.profileOf(i); if (p && MAKING) namePop(p); }
 }
 
@@ -367,7 +373,7 @@ function drawMoveCard(c, W, H, dt){
   const k = moveCard.step(want, !paused && introLeft <= 0 ? dt : 0);
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
 }
-/* How smoothly a round ran: every frame's time, kept for the owner's results line (the real games and the experiments, side by side). */
+/* How smoothly a round ran: every frame's time, kept for the owner's Settings line (the real games and the experiments, side by side). */
 const frameMs = [];
 let lastReport = '';
 function makeReport(){
@@ -473,12 +479,8 @@ function showResults(){
   const own = inst.summary ? inst.summary(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null;      /* (a game can say it its own way) */
   let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
-  /* the owner also sees how smoothly it ran, to compare games and machines without any tools */
-  let ownerLine = '';
-  if (account.role === 'owner' && !game.passive){
-    const smooth = joinLine(smoothness(frameMs, inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : ''), inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '');
-    if (smooth){ ownerLine = smooth; summary = { line: joinLine(summary && summary.line, smooth), best: summary && summary.best }; }
-  }
+  /* how smoothly it ran is the owner's, kept quietly for Settings > Testing > Last round (it was a line on the results screen; the family's screen has no numbers on it) */
+  if (account.isOwner && !game.passive) rememberRound({ game: game.name, ms: frameMs, mode: inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : '', extra: inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '' });
   /* told to the family's server, for this week's challenges (not a game
      being tried out - from Create, or waiting for the owner's OK) */
   const toldWeek = !game.back && !game.trial && !game.passive && !game.made
@@ -506,7 +508,7 @@ function showResults(){
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
-        summary: ownSay, ownerLine, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
+        summary: ownSay, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
@@ -691,7 +693,7 @@ function tick(now){
   /* Brighten the screen in dark rooms (Settings > Testing): the room's brightness from the camera, a veil on the screen eased in and out */
   { const li = pose.lightLook(); screenLight.step(dt, mode, li ? li.mean : null); }
   /* Record tracking (Settings > Testing; points only): kept while a round is playing */
-  if (account.role === 'owner') pose.recordRound(mode === 'play' && !paused && game ? { game: game.id, lineup: players } : null);
+  if (account.isOwner) pose.recordRound(mode === 'play' && !paused && game ? { game: game.id, lineup: players } : null);
 
   /* paper, under the menus; dark under a game while it loads */
   c.fillStyle = mode === 'play' || mode === 'outro' || mode === 'results' || mode === 'starting' || mode === 'framing' ? '#0d0b1a' : PAPER;
@@ -717,7 +719,7 @@ function tick(now){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
     inst.step(dt, W, H);
-    if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's smoothness line on the results) */
+    if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's "Last round" line in Settings) */
     roundLeft -= dt; played += dt;
     songPlayer.follow(played);
     /* the owner trying a game that's waiting for their OK: once they've
@@ -823,7 +825,7 @@ function drawPerf(dt){
    size (share of the picture's height), Z when the closer look has been at them lately (Z+ if it found them), and how well their clothes
    match what was learned (1.00 is the same) - for trying the camera at home (docs/tracking-trial.md). Nothing is drawn when it is off. */
 function drawTrackInfo(){
-  if (account.role !== 'owner' || !pose.infoOn()) return;
+  if (!account.isOwner || !pose.infoOn()) return;
   let info; try { info = pose.trackInfo(); } catch (e){ return; }
   const pad = Math.max(8, H * 0.015), lh = Math.max(13, H * 0.022);
   const rows = ['zoom ' + info.zoom + (info.cropMs ? ' ' + info.cropMs.toFixed(0) + 'ms' : ''), 'clothes ' + (info.clothes ? 'on' : 'off') + ', apart ' + (info.apart ? 'on' : 'off') + ', steady ' + (info.steady ? 'on' : 'off') + (info.calm ? ', calm on' : '')];
@@ -862,7 +864,7 @@ function drawTrackInfo(){
 /* Two cameras: the walk-around-and-wave step (Settings > Testing > Two cameras > Calibrate): a banner at the top while it runs, and what it found when it is over */
 let calibShown = null;
 function drawTwoCamCalib(){
-  if (account.role !== 'owner' || !pose.twocam) return;
+  if (!account.isOwner || !pose.twocam) return;
   const tc = pose.twocam, now = performance.now(), st = tc.calibrationState(now);
   if (!st && tc.lastRun && tc.lastRun !== calibShown){
     calibShown = tc.lastRun;
@@ -884,11 +886,11 @@ addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') showPerf = !showPerf;
   /* G runs the 3D check (which graphics chip, how fast a plain 3D scene is) and copies the result - for the owner */
   /* Shift+G switches camera tracking between the main thread and a separate worker, and restarts the page (to compare in the 3D check) */
-  if (e.key === 'G' && e.shiftKey && account.role === 'owner' && mode !== 'play'){
+  if (e.key === 'G' && e.shiftKey && account.isOwner && mode !== 'play'){
     try { const on = localStorage.getItem('orlis_trackworker') === '1'; localStorage.setItem('orlis_trackworker', on ? '0' : '1'); toast(`Camera tracking: ${on ? 'main thread' : 'separate worker'}. Restarting…`, { ms: 2500 }); setTimeout(() => location.reload(), 1200); } catch (err){}
     return;
   }
-  if ((e.key === 'g' || e.key === 'G') && account.role === 'owner' && mode !== 'play'){
+  if ((e.key === 'g' || e.key === 'G') && account.isOwner && mode !== 'play'){
     toast('3D check: about 20 seconds…', { ms: 3000 });
     import('./stage/gpucheck.js').then((m) => m.gpuCheck()).then((text) => {
       (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject()).catch(() => {});
@@ -896,9 +898,9 @@ addEventListener('keydown', (e) => {
     }, () => toast('The 3D check could not run.', { ms: 4000 }));
   }
   /* H cycles how hands are shown on screen (glow orb, body outline, glow), for trying - the owner's */
-  if ((e.key === 'h' || e.key === 'H') && account.role === 'owner' && !e.ctrlKey && !e.metaKey && !e.altKey){ cycleHands(); toast(`Hands on screen: ${handsName()}`, { ms: 1800 }); }
+  if ((e.key === 'h' || e.key === 'H') && account.isOwner && !e.ctrlKey && !e.metaKey && !e.altKey){ cycleHands(); toast(`Hands on screen: ${handsName()}`, { ms: 1800 }); }
   /* R copies a performance report for the last round (or the one being played) to paste to the assistant - for the owner */
-  if ((e.key === 'r' || e.key === 'R') && account.role === 'owner'){
+  if ((e.key === 'r' || e.key === 'R') && account.isOwner){
     const text = mode === 'play' || !lastReport ? makeReport() : lastReport;
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Performance report copied. Paste it to Claude.', { ms: 4000 }), () => toast('Could not copy the report.', { ms: 4000 }));
   }

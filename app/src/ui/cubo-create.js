@@ -311,7 +311,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       ui.meterQ = null;
     },
     name(){
-      ui.wheel = onPick(button('<span class="ccwheeltip">Hold to spin</span>', 'ccwheel'), () => dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }));
+      ui.wheel = onPick(button('<span class="ccwheeltip">Jump to spin!</span>', 'ccwheel'), () => dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }));
       ui.wheel.setAttribute('aria-label', 'Spin the names'); ui.wheel.setAttribute('data-t', 'wheel');
       layer.appendChild(ui.wheel);
       addTouch(ui.wheel, () => { sfx.whoosh?.(); dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }); });
@@ -478,11 +478,20 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     const zoneH = (z.bottom - z.top) * sh, size = clamp(zoneH * 0.85, sw * 0.07, sw * 0.105);
     /* the tray, at the side of the player's reach (the other side if there is no room) */
     const pad = sh * 0.012, head = sh * 0.075;
-    const top = Math.max(sh * 0.17, z.top * sh), avail = z.floor * sh - top - head - pad * 6;
-    const cell = clamp(avail / 2, 28, sw * 0.07), gap = pad, pw = cell * 3 + gap * 2 + pad * 2;
+    const top = Math.max(sh * 0.17, z.top * sh);
+    /* Cubo's head is never covered (owner, 2026-12-04): his place is fixed for this step (CUBO_X) and he is 34 units tall from his feet; a tray that would reach down to him stops above his head
+       (its slots a little smaller), checked once the tray's place across is known */
+    const u = b.w / 177.78, cx = b.x + b.w * (CUBO_X.what), headTop = b.y + b.h * 0.975 - 34.2 * u, half = 17 * u;
+    const fit = (floor) => { const av = floor - top - head - pad * 6, c = clamp(av / 2, 28, sw * 0.07); return { cell: c, pw: c * 3 + pad * 2 + pad * 2 }; };
+    let { cell, pw } = fit(z.floor * sh);
     let tx = (z.x + z.half * 0.85) * sw;
     if (tx + pw > sw * 0.985) tx = (z.x - z.half * 0.85) * sw - pw;
     tx = clamp(tx, sw * 0.012, sw * 0.988 - pw);
+    if (tx < cx + half && tx + pw > cx - half && top + head + pad * 6 + cell * 2 > headTop - pad){
+      ({ cell, pw } = fit(headTop - pad));
+      tx = clamp(tx, sw * 0.012, sw * 0.988 - pw);
+    }
+    const gap = pad;
     const th = head + pad * 6 + cell * 2;      /* (a clear gap between Groups and the first slots: a hand reaching for one must not touch the other) */
     place(ui.tray, tx - b.x, top - b.y, pw, th);
     ui.tray.style.setProperty('--cell', `${Math.round(cell)}px`); ui.tray.style.setProperty('--gap', `${Math.round(gap)}px`);

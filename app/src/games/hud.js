@@ -301,6 +301,12 @@ export function clockPill(c, W, H, secsLeft, total = 0){
   if (st.scale !== 1){ const ax = cs.x + cs.w, ay = cs.cy - h * 0.5;   /* (about its top right corner: it grows down and left, never off the screen) */ c.translate(ax, ay); c.scale(st.scale, st.scale); c.translate(-ax, -ay); }
   c.font = font;
   const right = cs.x + cs.w, tw = c.measureText(text).width, rr = h * 0.27, rx = right - tw - h * 0.3 - rr, ry = cs.cy, k = total > 0 ? Math.min(1, Math.max(0, secsLeft / total)) : 1;
+  /* the last ten seconds: a soft white backing under the ring and the numbers (owner, 2026-12-04), so the grown red clock reads over a balloon, a cloud or a bright sky alike */
+  if (st.last){
+    const bx = rx - rr - h * 0.62, bw = right + h * 0.3 - bx;
+    c.save(); c.shadowColor = palAlpha('earth.snow', 0.6); c.shadowBlur = h * 0.4; c.fillStyle = palAlpha('earth.snow', 0.62);
+    c.beginPath(); c.roundRect(bx, cs.cy - h * 0.62, bw, h * 1.24, h * 0.62); c.fill(); c.restore();
+  }
   c.shadowColor = palAlpha('earth.snow', 0.9);   /* (white, soft) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
   c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();
   if (k > 0.001){ c.strokeStyle = st.red ? pal('touch.cherry') : pal('ui.gold'); c.beginPath(); c.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + k * 6.2832); c.stroke(); }

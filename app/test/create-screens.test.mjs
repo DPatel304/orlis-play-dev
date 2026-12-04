@@ -393,14 +393,16 @@ test('Home\'s Made by us row (0098; 0097\'s Create row, last) holds the family\'
   let { s, p, calls } = page([game('c1', 'Apple Catch', 'p1'), game('c2', 'Bee Pop', 'p2', one('bee'))]);
   const labels = qa(s, '.hlab').map(l => txt(l));
   assert.deepEqual(labels.slice(-1), ['Made by us']); assert.ok(labels.indexOf('Play') < labels.indexOf('Made by us'));
-  const tiles = qa(s, '.htile').filter(t => qa(t, '.mkby').length);
+  /* (a made game with moods is in the mood rows too, since 2026-12-04: this row is the last one) */
+  const tiles = p.items.filter(t => t.row === p.rows.length - 1).map(t => t.el).filter(t => qa(t, '.mkby').length);
   assert.equal(tiles.length, 2, 'each tile carries its maker\'s face');
+  assert.ok(qa(s, '.htile').filter(t => qa(t, '.mkby').length).length > 2, 'and the same games are in their mood rows, with the face');
   assert.equal(tiles.map(t => t.getAttribute('aria-label')).join('|'), 'Play Apple Catch|Play Bee Pop');
   assert.equal(qa(s, '.htile.slot').length, 1, 'two made games and one open slot: three tiles');
   assert.ok(!labels.includes('Create'));
   const at = p.items.findIndex(t => t.item.g && t.item.g.id === 'made:c2'); assert.ok(at >= 0);
   p.focusAt({ row: p.items[at].row, col: p.items[at].col });
-  assert.equal(p.items.filter(t => t.item.made).length, 2);
+  assert.equal(p.items.filter(t => t.item.made && t.row === p.rows.length - 1).length, 2, 'two in Made by us (and in their mood rows too, 2026-12-04)');
   p.leave();
   signedOut();
   ({ s, p } = page([]));

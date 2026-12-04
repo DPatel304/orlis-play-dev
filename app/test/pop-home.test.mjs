@@ -320,3 +320,35 @@ test('the tile zoom starts from a square tile: the full-size element sits exactl
   assert.match(read('ui/launch.js'), /const size = coverSize\(W, H\)/);
   assert.ok(ZOOM.secs === 0.75);
 });
+
+test('a pop-out never covers a row title (owner, 2026-12-04): for every title and every live game first in a row, the title slides clear of every stepped-out piece, and stays at the left when nothing is in its way', async () => {
+  const { titleShift, pieceBoxes, TITLE } = await import('../src/ui/popout.js');
+  const { TITLES } = await import('../src/ui/home-model.js');
+  let moved = 0;
+  for (const id of LIVE) for (const [rowId, title] of Object.entries(TITLES).filter(([k]) => !['play', 'waiting', 'updates'].includes(k))){
+    const width = title.length * 1.7, dx = titleShift(id, { width });
+    assert.ok(dx >= 0 && dx < 60, `${id} / ${rowId}: a sane shift (${dx})`);
+    if (dx > 0) moved++;
+    const y0 = TITLE.top, y1 = TITLE.top + TITLE.text;
+    for (const b of pieceBoxes(popoutOf(id))){
+      const meets = b.t < y1 && b.b > y0 && b.l < dx + width && b.r > dx;
+      assert.ok(!meets, `${id} / ${rowId}: no piece box (${b.l.toFixed(1)}..${b.r.toFixed(1)}, ${b.t.toFixed(1)}..${b.b.toFixed(1)}) meets the title at ${dx} (${y0}..${y1})`);
+    }
+  }
+  assert.ok(moved > 0, 'some pop-outs do reach the title (so the check means something)');
+  assert.equal(titleShift('sleepy-bear'), 0, 'a game with no pop-out leaves the title alone');
+  /* on the page: lit first in a titled row, the title carries the shift (--tx); lit anywhere else, none; the Play row has no title */
+  forgetSquares(); warm(); hooks.forget();
+  const { s, page } = home();
+  try {
+    page.rows.forEach((r, k) => {
+      if (r.id === 'play') return;
+      const lab = () => qa(s, '.hlab').find(l => l._text === r.title);
+      page.focusAt({ row: k, col: 0 });
+      const g = r.items[0].g, want = g && r.items[0].kind === 'game' ? titleShift(g.id, { width: r.title.length * 1.7 }) : 0;
+      assert.equal(Number(lab().getAttribute('data-tx')), want, `${r.id}: first tile lit, the title is where the shift says`);
+      if (r.items.length > 1){ page.focusAt({ row: k, col: 1 }); assert.equal(Number(lab().getAttribute('data-tx')), 0, `${r.id}: a middle tile lit, the title stays left`); }
+    });
+  } finally { page.leave(); }
+  assert.match(read('clean-home.css'), /\.hlab\{[^}]*translate:calc\(var\(--u\)\*var\(--tx,0\)\) 0;/);
+});

@@ -34,6 +34,20 @@ test('clockPill draws the last ten seconds bigger and red, about its right edge 
   assert.notEqual(fills(last).pop(), fills(plain).pop(), 'red numbers');
 });
 
+test('the last ten seconds have a soft white backing under the clock, drawn first (so a balloon behind it never takes the red numbers); the plain clock has none (owner, 2026-12-04)', () => {
+  const plain = [], last = [];
+  clockPill(logCanvas(plain), 1920, 1080, 40, 90); clockPill(logCanvas(last), 1920, 1080, 6.4, 90);
+  const pads = (l) => l.filter(([k]) => k === 'roundRect');
+  assert.equal(pads(plain).length, 0, 'no backing above 10 s');
+  assert.equal(pads(last).length, 1, 'one soft pill in the last ten');
+  const [x, y, w, hh, r] = pads(last)[0][1];
+  assert.ok(w > hh * 1.5 && r >= hh / 2 - 0.01, 'a pill, wider than tall, fully rounded');
+  const firstStroke = last.findIndex(([k]) => k === 'stroke'), firstText = last.findIndex(([k]) => k === 'fillText');
+  assert.ok(last.findIndex(([k]) => k === 'roundRect') < firstStroke && last.findIndex(([k]) => k === 'roundRect') < firstText, 'under the ring and the numbers');
+  const [, right, textY] = last.find(([k]) => k === 'fillText')[1];
+  assert.ok(x + w >= right && x < right - hh * 0.5 && y < textY && y + hh > textY, 'it covers the numbers and the ring');
+});
+
 test('one tick per second, only in the last ten, 10 down to 1, the last three higher', () => {
   const ticks = []; let left = 25;
   for (let prev = left; left > 0; ){ prev = left; left = Math.max(0, left - 1 / 60); const n = tickFor(prev, left); if (n) ticks.push(n); }

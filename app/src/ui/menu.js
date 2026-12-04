@@ -19,6 +19,7 @@ import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
 import { calmerMotion, setCalmerMotion } from './motion.js';
+import { lastRound } from './smoothness.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
    how many can play, Settings, and the profile sheet behind the profile face. */
@@ -312,7 +313,7 @@ function settings(onRecalibrate){
   }
 
   /* how hands show on screen, for trying (H while playing does the same) */
-  if (account.role === 'owner'){
+  if (account.isOwner){
     const seg = h('div', 'seg');
     const mark = () => HANDS.forEach(([m], i) => seg.children[i].classList.toggle('chosen', handsMode() === m));
     for (const [m, name] of HANDS) seg.appendChild(small(name, () => { sfx.select?.(); setHandsMode(m); mark(); }, 'hands'));
@@ -338,6 +339,9 @@ function settings(onRecalibrate){
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning(); }, 'hands'));
     hint = 'Plays each game for 20 seconds with test players and reports how smoothly it ran here.';
     row('Speed check', small('Start', () => { sfx.select?.(); s.remove(); openSpeedCheck(); }, 'hands'));
+    /* how the last round ran (it was a line on the results screen; the family's screen has no numbers on it now) */
+    hint = lastRound.line ? `${lastRound.game ? lastRound.game + ': ' : ''}${lastRound.line}.` : 'Play a game and its smoothness shows here.';
+    row('Last round', h('span', 'keyhint lastround', lastRound.fps ? `Ran at ${lastRound.fps} frames a second` : 'No round yet'));
     /* the camera's two trial features, and the small tracking readout (docs/tracking-trial.md): each off unless turned on, kept on this PC */
     for (const [key, name, tip] of [
       ['appearance', 'Recognise players by clothes', 'Helps the camera keep players apart when they cross or stand close.'],
