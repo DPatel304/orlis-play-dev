@@ -1,0 +1,270 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "hurdles",
+   "t0": 0,
+   "t1": 33,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "laundry",
+   "t0": 33,
+   "t1": 65,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "sprinkler",
+   "t0": 65,
+   "t1": 75,
+   "kind": "setpiece",
+   "energy": "peak"
+  },
+  {
+   "id": "wall",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 17,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 21,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 25,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 29,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 33,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 37,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 41,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 45,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 48,
+   "move": "duck",
+   "kind": "action"
+  },
+  {
+   "t": 52,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 56,
+   "move": "duck",
+   "kind": "action"
+  },
+  {
+   "t": 60,
+   "move": "duck",
+   "kind": "action"
+  },
+  {
+   "t": 64,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 68,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 72,
+   "move": "duck",
+   "kind": "action"
+  },
+  {
+   "t": 75,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 78,
+   "move": "climb",
+   "kind": "action"
+  },
+  {
+   "t": 81,
+   "move": "climb",
+   "kind": "action"
+  },
+  {
+   "t": 84,
+   "move": "climb",
+   "kind": "action"
+  },
+  {
+   "t": 87,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 89,
+   "move": "celebrate",
+   "kind": "action"
+  },
+  {
+   "t": 8,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 21,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 34,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 47,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 60,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 70,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 84,
+   "move": "none",
+   "kind": "surprise"
+  }
+ ],
+ "moves": {
+  "main": "run",
+  "extra": [
+   "jump",
+   "duck",
+   "climb"
+  ]
+ },
+ "cues": [
+  {
+   "t": 15,
+   "move": "jump"
+  },
+  {
+   "t": 19,
+   "move": "jump"
+  },
+  {
+   "t": 23,
+   "move": "jump"
+  },
+  {
+   "t": 27,
+   "move": "jump"
+  },
+  {
+   "t": 31,
+   "move": "jump"
+  },
+  {
+   "t": 35,
+   "move": "jump"
+  },
+  {
+   "t": 39,
+   "move": "jump"
+  },
+  {
+   "t": 43,
+   "move": "jump"
+  },
+  {
+   "t": 46,
+   "move": "duck"
+  },
+  {
+   "t": 50,
+   "move": "jump"
+  },
+  {
+   "t": 54,
+   "move": "duck"
+  },
+  {
+   "t": 58,
+   "move": "duck"
+  },
+  {
+   "t": 62,
+   "move": "jump"
+  },
+  {
+   "t": 66,
+   "move": "jump"
+  },
+  {
+   "t": 70,
+   "move": "duck"
+  },
+  {
+   "t": 73,
+   "move": "jump"
+  },
+  {
+   "t": 76,
+   "move": "climb"
+  },
+  {
+   "t": 79,
+   "move": "climb"
+  },
+  {
+   "t": 82,
+   "move": "climb"
+  },
+  {
+   "t": 85,
+   "move": "jump"
+  },
+  {
+   "t": 87,
+   "move": "celebrate"
+  }
+ ]
+}
