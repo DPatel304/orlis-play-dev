@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { body, figure, head, portrait } from '../src/ui/avatar-art.js';
-import { ACCESSORIES, anchors, drawAccessory, wornOf, EYE_DROP, eyeSpot, drawHeadFront } from '../src/ui/accessories.js';
+import { ACCESSORIES, anchors, drawAccessory, wornOf, EYE_DROP, eyeSpot, drawHeadFront, layersOf, hatHeight } from '../src/ui/accessories.js';
 import { color, PALETTE } from '../src/games/assets/palette.js';
 import { PARTS, normalizeLook } from '../src/ui/look.js';
 import { ITEMS } from '../../server/src/gifts.js';
@@ -146,7 +146,7 @@ test('an accessory is never in a player\'s band colour (blue, green, yellow, pin
 
 test('a child who wears nothing is drawn exactly as before, and an unknown item is ignored (no crash, no clutter)', () => {
   const a = rec(), b = rec(), c = rec();
-  body(a.ctx, 0, 0, 400, BASE, 0, 'stand', { still: true }); body(b.ctx, 0, 0, 400, { ...BASE, wear: {} }, 0, 'stand', { still: true }); body(c.ctx, 0, 0, 400, { ...BASE, wear: { hat: 'jetpack', neck: 'party-hat' } }, 0, 'stand', { still: true });
+  body(a.ctx, 0, 0, 400, BASE, 0, 'stand', { still: true }); body(b.ctx, 0, 0, 400, { ...BASE, wear: {} }, 0, 'stand', { still: true }); body(c.ctx, 0, 0, 400, { ...BASE, wear: { hat: 'unicorn-horn', neck: 'party-hat' } }, 0, 'stand', { still: true });
   assert.equal(a.fills.length, b.fills.length); assert.equal(a.fills.length, c.fills.length);
   const l = normalizeLook({ colour: 'pink' }); assert.equal(l.wear, undefined, 'the stored look has no wear: it is on the profile');
 });
@@ -159,4 +159,27 @@ test('the results stands, How to play and the crew hand the child\'s look (with 
   assert.equal(plan.entries[1].look.wear, undefined, 'a child without items is unchanged');
   const stand = rec(); body(stand.ctx, 0, 0, 300, plan.entries[0].look, 0, 'stand', { still: false });
   for (const n of ['thing.purple', 'fur.charcoal', 'thing.teal']) assert.ok(stand.styles.has(color(n)), `drawn on the stand: ${n}`);
+});
+
+test('the library is 30: every spot covered, every item draws on its own, hats and glasses leave the face clear, and each hat has its height (the second library of 18)', () => {
+  const by = (s) => ACCESSORIES.filter(a => a.slot === s).length;
+  assert.equal(ACCESSORIES.length, 30); assert.deepEqual([by('hat'), by('face'), by('neck'), by('back')], [14, 7, 5, 4]);
+  assert.equal(new Set(ACCESSORIES.map(a => a.id)).size, 30, 'no id twice');
+  const S = 400, g = anchors(S), gh = { ...g, headTop: 0 }, gt = { ...g, torsoTop: 0 }, u = S / 100;
+  for (const a of ACCESSORIES){
+    for (const layer of layersOf(a.id)){
+      const r = rec(); assert.doesNotThrow(() => drawAccessory(r.ctx, a.id, a.slot === 'hat' || a.slot === 'face' ? gh : gt, layer), `${a.id}/${layer}`);
+      if (layer === 'back' || a.slot !== 'back') assert.ok(r.fills.length > 0, `${a.id} draws something`);
+    }
+    if (a.slot === 'hat') assert.ok(hatHeight({ hat: a.id }) > 0, `${a.id} has a height (a winner's crown sits on top of it)`);
+    /* a hat or glasses never paint over the eyes and mouth (the middle of the face, 15 to 38 down the head) unless see-through; and both keep to the paper cut's box */
+    if (a.slot === 'hat' || a.slot === 'face'){
+      const r = rec(); drawAccessory(r.ctx, a.id, gh, 'front');
+      for (const f of r.fills.filter(f => f.box)){
+        const onFace = f.box.x1 > -19 * u && f.box.x0 < 19 * u && f.box.y1 > 15 * u && f.box.y0 < 38 * u;
+        if (onFace) assert.ok(f.alpha < 0.7, `${a.id}: a fill over the eyes or mouth is see-through (alpha ${f.alpha})`);
+        assert.ok(f.box.x0 >= -46 * u && f.box.x1 <= 46 * u && f.box.y0 >= -60 * u, `${a.id}: inside the paper cut's box`);
+      }
+    }
+  }
 });

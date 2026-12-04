@@ -1,10 +1,11 @@
 /* Stills of the BUILT weekly gifts (decisions 0106, 0107), from the real app: docs/gifts-built/. Capture only; nothing in the app changes.
-     node tools/gifts-built-shots.mjs [--only home,round,unwrap,wardrobe,wear,glasses] [--out ../docs/gifts-built]   (run from app/)
+     node tools/gifts-built-shots.mjs [--only home,home-more,round,unwrap,wardrobe,wear,glasses] [--out ../docs/gifts-built]   (run from app/)
    home      b1-home-gifts      Home the first time the app opens in a new week: the gifts row at the very top
    round     b2-present-round   a real Pop Party round, a present floating in at a calm moment, a child's hand orb under it (the shell draws it)
    unwrap    b3-unwrap-burst, b4-unwrap-pose   the unwrap after the results, played by the real page (the burst, then Cubo in the item)
    wardrobe  b5-wardrobe        Customise Cubo, opened from Cubo's face in the profile sheet
    wear      b6-how-to-play-four-items, b7-results-stands   a child wearing four items on How to play and on the results stands
+   home-more more/m3-home-row   the gifts row with three of the second library's items (bunny ears, a snorkel mask, butterfly wings)
    glasses   b8-glasses         the three pairs of glasses at the new height on every face the kit draws (a canvas page: tools/gifts-built.html)
    Uses vite on port 6411 and a temp Orlis Server with a faked family (docs/screens-mock/world.mjs), and the page's own virtual clock for the rounds. Playwright: PLAYWRIGHT_PATH or /opt/node-tools. */
 import http from 'node:http';
@@ -68,6 +69,16 @@ async function main(){
       await p.waitForTimeout(800);
       console.log('rows', await p.evaluate(() => [...document.querySelectorAll('.hsec')].map(s => s.querySelectorAll('.htile').length)));
       await shot(p, 'b1-home-gifts.jpg');
+      await ctx.close();
+    }
+    /* the second library (tools/gifts-more-shots.mjs makes m1, m2 and m4): the real Home with three of the new items in this week's gifts row (the server's answer for GET /api/gifts is bent to say them) */
+    if (want('home-more')){
+      mkdirSync(join(OUT, 'more'), { recursive: true });
+      const NEW = [['bunny-ears', 'hat'], ['snorkel-mask', 'face'], ['butterfly-wings', 'back']];
+      const route = (ctx) => ctx.route(/\/api\/gifts$/, async (r) => { const res = await r.fetch(), j = await res.json(); j.gifts = j.gifts.map((g, i) => ({ ...g, item: NEW[i][0], slot: NEW[i][1] })); await r.fulfill({ response: res, json: j }); });
+      const { ctx, p } = await appPage(b, w, { current: 'Mia', played: PLAYED, route });
+      await p.waitForTimeout(800);
+      await shot(p, 'more/m3-home-row.jpg');
       await ctx.close();
     }
     /* canvas stills (tools/gifts-built.html, served by vite): the glasses on a sweep of faces, and four items at once */

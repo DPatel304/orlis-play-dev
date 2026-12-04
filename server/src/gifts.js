@@ -10,7 +10,14 @@ export const ITEMS = [
   { id: 'party-hat', slot: 'hat' }, { id: 'round-glasses', slot: 'face' }, { id: 'bow-tie', slot: 'neck' },
   { id: 'sun-hat', slot: 'hat' }, { id: 'star-glasses', slot: 'face' }, { id: 'cape', slot: 'back' },
   { id: 'leaf-crown', slot: 'hat' }, { id: 'heart-glasses', slot: 'face' }, { id: 'scarf', slot: 'neck' },
-  { id: 'beanie', slot: 'hat' }, { id: 'cowboy-hat', slot: 'hat' }, { id: 'chef-hat', slot: 'hat' }
+  { id: 'beanie', slot: 'hat' }, { id: 'cowboy-hat', slot: 'hat' }, { id: 'chef-hat', slot: 'hat' },
+  /* the second library (18 more, weeks 5 to 10): three a week, mixed spots again */
+  { id: 'pirate-hat', slot: 'hat' }, { id: 'snorkel-mask', slot: 'face' }, { id: 'tie', slot: 'neck' },
+  { id: 'butterfly-wings', slot: 'back' }, { id: 'wizard-hat', slot: 'hat' }, { id: 'cat-eye-glasses', slot: 'face' },
+  { id: 'propeller-cap', slot: 'hat' }, { id: 'medal', slot: 'neck' }, { id: 'bunny-ears', slot: 'hat' },
+  { id: 'ski-goggles', slot: 'face' }, { id: 'viking-helmet', slot: 'hat' }, { id: 'jetpack', slot: 'back' },
+  { id: 'top-hat', slot: 'hat' }, { id: 'flower-lei', slot: 'neck' }, { id: 'headphones', slot: 'hat' },
+  { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' }
 ];
 export const SPOTS = ['hat', 'face', 'neck', 'back'];
 export const GIFTS = 3;          /* a week's gifts */

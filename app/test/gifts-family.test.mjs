@@ -56,7 +56,7 @@ test('opening a present puts the item in the family\'s wardrobe at once (shared 
   assert.deepEqual(calls.at(-1).slice(0, 2), ['POST', '/api/wardrobe/unlock']); assert.equal(calls.at(-1)[2].item, 'party-hat');
   assert.deepEqual(gifts.left().map(g => g.item), ['star-glasses', 'scarf'], 'the gifts still to open');
   assert.equal(await gifts.unlock('party-hat'), false, 'already opened');
-  assert.equal(await gifts.unlock('jetpack'), false, 'not an item');
+  assert.equal(await gifts.unlock('unicorn-horn'), false, 'not an item');
   /* any child of the family can wear it: it is on the household, not on one profile */
   await gifts.wear('pM', { hat: 'party-hat' }); await gifts.wear('pK', { hat: 'party-hat' });
   assert.deepEqual(gifts.wearOf('pM'), { hat: 'party-hat' }); assert.deepEqual(gifts.wearOf('pK'), { hat: 'party-hat' });

@@ -61,7 +61,7 @@ test('one item for each of the four spots: a new hat takes the old hat off; the 
   assert.deepEqual(w, { hat: 'party-hat', face: 'star-glasses', neck: 'bow-tie', back: 'cape' }, 'four at once, one for each spot');
   w = toggled(w, 'sun-hat'); assert.deepEqual(w, { hat: 'sun-hat', face: 'star-glasses', neck: 'bow-tie', back: 'cape' }, 'the new hat replaces the old: one hat');
   w = toggled(w, 'sun-hat'); assert.deepEqual(w, { face: 'star-glasses', neck: 'bow-tie', back: 'cape' }, 'OK on the worn one takes it off');
-  assert.deepEqual(toggled({}, 'jetpack'), {}, 'not an item');
+  assert.deepEqual(toggled({}, 'unicorn-horn'), {}, 'not an item');
   assert.deepEqual(normWear({ hat: 'bow-tie', face: 'star-glasses', nope: 'x', neck: 3 }), { face: 'star-glasses' }, 'only known items in their own spot');
   assert.deepEqual(normWear(null), {});
   /* every item of the library has a spot among the four, and every spot has an item */
@@ -72,7 +72,7 @@ test('one item for each of the four spots: a new hat takes the old hat off; the 
 test('what was done while the server was out of reach is laid over what it says, so nothing a child did vanishes', () => {
   const me = { household: { id: 'h', wardrobe: ['party-hat'] }, profiles: [{ id: 'a', name: 'Mia', wear: {} }, { id: 'b', name: 'Leo', wear: { hat: 'party-hat' } }] };
   assert.deepEqual(applyPending(me, null), me);
-  const mine = applyPending(me, { unlocks: ['scarf', 'party-hat', 'jetpack'], wear: { a: { neck: 'scarf' } } });
+  const mine = applyPending(me, { unlocks: ['scarf', 'party-hat', 'unicorn-horn'], wear: { a: { neck: 'scarf' } } });
   assert.deepEqual(mine.household.wardrobe, ['party-hat', 'scarf'], 'the item is in the wardrobe; no duplicate; not-an-item dropped');
   assert.deepEqual(mine.profiles[0].wear, { neck: 'scarf' }); assert.deepEqual(mine.profiles[1].wear, { hat: 'party-hat' }, 'another child is untouched');
   assert.ok(pendingEmpty(null) && pendingEmpty({ unlocks: [], wear: {} }) && !pendingEmpty({ unlocks: ['x'] }));

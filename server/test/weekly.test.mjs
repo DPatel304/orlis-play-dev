@@ -36,9 +36,9 @@ test('a week picks three different items; no item twice in a week; a new three n
   assert.equal(weekIndex(new Date(2026, 11, 14, 1)), weekIndex(new Date(2026, 11, 7)) + 1);
 });
 
-test('every item comes round within four weeks for a family with nothing (the library is 12, three a week)', () => {
+test('every item comes round within ten weeks for a family with nothing (the library is 30, three a week)', () => {
   const seen = new Set();
-  for (let k = 0; k < 4; k++) for (const id of weekItems(3000 + k, new Set())) seen.add(id);
+  for (let k = 0; k < ITEMS.length / GIFTS; k++) for (const id of weekItems(3000 + k, new Set())) seen.add(id);
   assert.equal(seen.size, ITEMS.length);
 });
 
@@ -51,10 +51,10 @@ test('missed gifts come back: the rotation prefers what the family has not got, 
   }
   /* a family that missed a whole week still gets it later: collect over weeks and nothing stays missing */
   const got = new Set(had);
-  for (let k = 0; k < 6; k++) for (const id of weekItems(3000 + k, got)) got.add(id);
+  for (let k = 0; k < 14; k++) for (const id of weekItems(3000 + k, got)) got.add(id);
   assert.equal(got.size, ITEMS.length, 'everything comes round in the end');
   /* when a family has nearly everything, fewer gifts (never a repeat); with everything, none */
-  const nearly = new Set(ITEMS.slice(0, 10).map(i => i.id));
+  const nearly = new Set(ITEMS.slice(0, ITEMS.length - 2).map(i => i.id));
   assert.equal(weekItems(3000, nearly).length, 2);
   assert.equal(weekItems(3000, new Set(ITEMS.map(i => i.id))).length, 0);
 });
@@ -138,7 +138,7 @@ test('a family starts with nothing; the week has three gifts; opening one puts i
     /* an item that is not this week's, or not an item at all, is refused */
     const other = ITEMS.find(i => !g.gifts.some(x => x.item === i.id)).id;
     assert.equal((await call('POST', '/api/wardrobe/unlock', { item: other }, me.token)).status, 400);
-    assert.equal((await call('POST', '/api/wardrobe/unlock', { item: 'jetpack' }, me.token)).status, 400);
+    assert.equal((await call('POST', '/api/wardrobe/unlock', { item: 'unicorn-horn' }, me.token)).status, 400);
     assert.equal((await call('POST', '/api/wardrobe/unlock', { item: g.gifts[0].item })).status, 401, 'signed in only');
     const open = await call('POST', '/api/wardrobe/unlock', { item: g.gifts[0].item }, me.token);
     assert.deepEqual([open.ok, open.fresh], [true, true]);
@@ -187,7 +187,7 @@ test('the real week: opening this week\'s gift keeps it in this week\'s three; n
   assert.ok(next.gifts.every(g => g.item !== first.gifts[0].item), 'not what they have');
   assert.ok(next.gifts.every(g => !g.opened));
   const seen = new Set(next.gifts.map(g => g.item));
-  for (let k = 2; k < 8; k++){ day = new Date(2026, 11, 2 + 7 * k, 10); for (const g of wk().giftsOf(a, []).gifts) seen.add(g.item); }
+  for (let k = 2; k < 16; k++){ day = new Date(2026, 11, 2 + 7 * k, 10); for (const g of wk().giftsOf(a, []).gifts) seen.add(g.item); }
   for (const missed of first.gifts.slice(1)) assert.ok(seen.has(missed.item), `${missed.item}, missed in the first week, comes back`);
   assert.ok(!seen.has(first.gifts[0].item), 'and what they opened never does');
   db.close();

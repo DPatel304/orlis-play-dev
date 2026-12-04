@@ -71,11 +71,12 @@ export async function startWorld(){
 
 const TAURI = () => { window.__TAURI__ = { core: { invoke: async (c) => { if (c === 'find_servers') return window.__servers || []; throw new Error('no ' + c); } } }; };
 /* a page of the real app, signed in as one of the family (an owner: Mum; a kid: Mia) */
-export async function appPage(b, w, { current = 'Mia', played = null, query = '?debug' } = {}){
+export async function appPage(b, w, { current = 'Mia', played = null, query = '?debug', route = null } = {}){
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   await ctx.addInitScript(({ fam, played, servers }) => { try { localStorage.setItem('orlis.account', JSON.stringify(fam)); localStorage.setItem('orlis.beta', '1'); localStorage.setItem('orlis.lastGame', 'pop-party'); if (played) localStorage.setItem('orlis.played', JSON.stringify(played)); } catch (e) {} window.__servers = servers; },
     { fam: w.fam(w.profile(current).id), played, servers: [{ url: SERVER, name: w.hello.name, id: w.hello.id }] });
   await ctx.addInitScript(TAURI);
+  if (route) await route(ctx);                    /* (a caller may bend an answer of the server before the page asks, ctx.route) */
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('pageerror', String(e).slice(0, 200)));
   await p.goto(BASE + query);
   await p.waitForFunction(() => window.__mode && ['who', 'menu'].includes(window.__mode()), null, { timeout: 60000 });
