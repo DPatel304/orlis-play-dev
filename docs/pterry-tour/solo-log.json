@@ -1,0 +1,2777 @@
+{
+ "tag": "solo",
+ "lineup": "1c",
+ "events": [
+  {
+   "t": 0.07,
+   "kind": "words",
+   "text": "Spread your arms!"
+  },
+  {
+   "t": 0.07,
+   "kind": "scenery-volcano",
+   "text": "volcano at 15.2 ahead, -4.5 across"
+  },
+  {
+   "t": 0.07,
+   "kind": "scenery-volcano",
+   "text": "volcano at 11.5 ahead, 6.9 across"
+  },
+  {
+   "t": 0.07,
+   "kind": "scenery-lake",
+   "text": "lake at 21.1 ahead, 11.1 across"
+  },
+  {
+   "t": 0.07,
+   "kind": "scenery-lake",
+   "text": "lake at 16.8 ahead, 13.8 across"
+  },
+  {
+   "t": 0.2,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, 2 across"
+  },
+  {
+   "t": 0.67,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, 3.4 across"
+  },
+  {
+   "t": 1.17,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -18 across"
+  },
+  {
+   "t": 1.57,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 11.5 across"
+  },
+  {
+   "t": 2.53,
+   "kind": "words",
+   "text": "Resting? Pterry glides on."
+  },
+  {
+   "t": 2.63,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, 6.4 across"
+  },
+  {
+   "t": 3.97,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -3.6 across"
+  },
+  {
+   "t": 4.03,
+   "kind": "wonder-appears",
+   "text": "a smoking volcano"
+  },
+  {
+   "t": 6.53,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -10.2 across"
+  },
+  {
+   "t": 8.23,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.8 ahead, 6.4 across"
+  },
+  {
+   "t": 8.43,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 8.7 across"
+  },
+  {
+   "t": 8.73,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -11.3 across"
+  },
+  {
+   "t": 8.73,
+   "kind": "scenery-lake",
+   "text": "lake at 12.4 ahead, -11.1 across"
+  },
+  {
+   "t": 8.97,
+   "kind": "scenery-volcano",
+   "text": "volcano at 16.6 ahead, -14.9 across"
+  },
+  {
+   "t": 9.03,
+   "kind": "words",
+   "text": "Fly through the sparkly rings!"
+  },
+  {
+   "t": 9.47,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -0.4 across"
+  },
+  {
+   "t": 9.7,
+   "kind": "found",
+   "text": "a smoking volcano"
+  },
+  {
+   "t": 9.7,
+   "kind": "moment-stamp",
+   "text": "You found a smoking volcano!"
+  },
+  {
+   "t": 10.37,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -11.9 across"
+  },
+  {
+   "t": 10.63,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 8.8 across"
+  },
+  {
+   "t": 11.77,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -5.6 across"
+  },
+  {
+   "t": 12.2,
+   "kind": "scenery-lake",
+   "text": "lake at 21.7 ahead, -16.6 across"
+  },
+  {
+   "t": 12.37,
+   "kind": "scenery-lake",
+   "text": "lake at 21.8 ahead, -5.6 across"
+  },
+  {
+   "t": 12.43,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, -7.4 across"
+  },
+  {
+   "t": 13.9,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -0.2 across"
+  },
+  {
+   "t": 14.47,
+   "kind": "scenery-lake",
+   "text": "lake at 21.8 ahead, -3.1 across"
+  },
+  {
+   "t": 14.67,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 18.9 ahead, 16.9 across"
+  },
+  {
+   "t": 16.43,
+   "kind": "wonder-appears",
+   "text": "a long-necked dinosaur"
+  },
+  {
+   "t": 16.43,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 16.7 across"
+  },
+  {
+   "t": 16.87,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.8 ahead, 16.9 across"
+  },
+  {
+   "t": 19.1,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, 7.4 across"
+  },
+  {
+   "t": 19.63,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -11.2 across"
+  },
+  {
+   "t": 19.63,
+   "kind": "scenery-volcano",
+   "text": "volcano at 22 ahead, -1.1 across"
+  },
+  {
+   "t": 19.83,
+   "kind": "scenery-volcano",
+   "text": "volcano at 22 ahead, -0.1 across"
+  },
+  {
+   "t": 21.63,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, 7.5 across"
+  },
+  {
+   "t": 21.83,
+   "kind": "found",
+   "text": "a long-necked dinosaur"
+  },
+  {
+   "t": 21.83,
+   "kind": "moment-stamp",
+   "text": "You found a long-necked dinosaur!"
+  },
+  {
+   "t": 22.3,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -2.7 across"
+  },
+  {
+   "t": 23.7,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.9 ahead, -18.6 across"
+  },
+  {
+   "t": 24.57,
+   "kind": "scenery-volcano",
+   "text": "volcano at 22 ahead, -5.4 across"
+  },
+  {
+   "t": 26.27,
+   "kind": "scenery-volcano",
+   "text": "volcano at 22 ahead, 9.2 across"
+  },
+  {
+   "t": 26.97,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -0.2 across"
+  },
+  {
+   "t": 27.4,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 18.5 across"
+  },
+  {
+   "t": 27.67,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, 8 across"
+  },
+  {
+   "t": 27.97,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, 10.6 across"
+  },
+  {
+   "t": 28.33,
+   "kind": "scenery-lake",
+   "text": "lake at 21.8 ahead, 18.5 across"
+  },
+  {
+   "t": 29.27,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.9 ahead, -10.7 across"
+  },
+  {
+   "t": 29.87,
+   "kind": "wonder-appears",
+   "text": "a nest of eggs"
+  },
+  {
+   "t": 30.2,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 20.5 ahead, 18.2 across"
+  },
+  {
+   "t": 30.43,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.7 ahead, -12.6 across"
+  },
+  {
+   "t": 31.47,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.7 ahead, 15.2 across"
+  },
+  {
+   "t": 33.23,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.8 ahead, 9.7 across"
+  },
+  {
+   "t": 33.37,
+   "kind": "scenery-lake",
+   "text": "lake at 19.2 ahead, -17.3 across"
+  },
+  {
+   "t": 34.73,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.8 ahead, 14.1 across"
+  },
+  {
+   "t": 35.07,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, 5.2 across"
+  },
+  {
+   "t": 35.33,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -13.2 across"
+  },
+  {
+   "t": 35.53,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -6.9 across"
+  },
+  {
+   "t": 35.93,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, 8 across"
+  },
+  {
+   "t": 36.83,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 20 ahead, -18 across"
+  },
+  {
+   "t": 37.67,
+   "kind": "scenery-lake",
+   "text": "lake at 21.8 ahead, 10.2 across"
+  },
+  {
+   "t": 39.03,
+   "kind": "scenery-lake",
+   "text": "lake at 21.8 ahead, 14.5 across"
+  },
+  {
+   "t": 41.5,
+   "kind": "wonder-appears",
+   "text": "a big friendly roarer"
+  },
+  {
+   "t": 46.8,
+   "kind": "found",
+   "text": "a big friendly roarer"
+  },
+  {
+   "t": 46.8,
+   "kind": "moment-stamp",
+   "text": "You found a big friendly roarer!"
+  },
+  {
+   "t": 47.97,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -8 across"
+  },
+  {
+   "t": 48.27,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -13.4 across"
+  },
+  {
+   "t": 51.8,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, -0.6 across"
+  },
+  {
+   "t": 53,
+   "kind": "wonder-appears",
+   "text": "giant flowers"
+  },
+  {
+   "t": 53.73,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 7.8 across"
+  },
+  {
+   "t": 53.77,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, -7.9 across"
+  },
+  {
+   "t": 56.37,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, 14.6 across"
+  },
+  {
+   "t": 56.7,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.9 ahead, -9.9 across"
+  },
+  {
+   "t": 57.73,
+   "kind": "words",
+   "text": "Resting? Pterry glides on."
+  },
+  {
+   "t": 57.73,
+   "kind": "scenery-volcano",
+   "text": "volcano at 22 ahead, -18.9 across"
+  },
+  {
+   "t": 57.77,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.8 ahead, 12.5 across"
+  },
+  {
+   "t": 58.43,
+   "kind": "found",
+   "text": "giant flowers"
+  },
+  {
+   "t": 58.43,
+   "kind": "moment-stamp",
+   "text": "You found giant flowers!"
+  },
+  {
+   "t": 58.73,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -1.7 across"
+  },
+  {
+   "t": 58.83,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.9 ahead, -13.6 across"
+  },
+  {
+   "t": 58.97,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -10.7 across"
+  },
+  {
+   "t": 59.4,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -4.2 across"
+  },
+  {
+   "t": 59.5,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -3 across"
+  },
+  {
+   "t": 60.33,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -11.9 across"
+  },
+  {
+   "t": 60.9,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, 14.8 across"
+  },
+  {
+   "t": 61.87,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 9.4 across"
+  },
+  {
+   "t": 62.73,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, -2.6 across"
+  },
+  {
+   "t": 64.73,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 22 ahead, 10.4 across"
+  },
+  {
+   "t": 65.3,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -19 across"
+  },
+  {
+   "t": 66.4,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.9 ahead, 13.2 across"
+  },
+  {
+   "t": 66.53,
+   "kind": "wonder-appears",
+   "text": "a sunbathing lizard"
+  },
+  {
+   "t": 67.2,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, 7 across"
+  },
+  {
+   "t": 70.13,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.8 ahead, -12.9 across"
+  },
+  {
+   "t": 70.57,
+   "kind": "scenery-lake",
+   "text": "lake at 16.1 ahead, 14.4 across"
+  },
+  {
+   "t": 70.97,
+   "kind": "scenery-volcano",
+   "text": "volcano at 21.2 ahead, 18.9 across"
+  },
+  {
+   "t": 72.57,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -6.1 across"
+  },
+  {
+   "t": 73.2,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.6 ahead, -18.6 across"
+  },
+  {
+   "t": 73.93,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.6 ahead, -17 across"
+  },
+  {
+   "t": 74.13,
+   "kind": "scenery-lake",
+   "text": "lake at 22 ahead, -10.2 across"
+  },
+  {
+   "t": 74.13,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -2 across"
+  },
+  {
+   "t": 74.9,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -7.2 across"
+  },
+  {
+   "t": 76.47,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -12.5 across"
+  },
+  {
+   "t": 76.67,
+   "kind": "scenery-dinosaur",
+   "text": "dinosaur at 21.9 ahead, -6.3 across"
+  },
+  {
+   "t": 78.03,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -12.3 across"
+  },
+  {
+   "t": 78.77,
+   "kind": "scenery-lake",
+   "text": "lake at 21.9 ahead, -3.8 across"
+  },
+  {
+   "t": 79,
+   "kind": "wonder-appears",
+   "text": "the tallest palm tree"
+  },
+  {
+   "t": 82.97,
+   "kind": "found",
+   "text": "the tallest palm tree"
+  },
+  {
+   "t": 82.97,
+   "kind": "moment-stamp",
+   "text": "You found the tallest palm tree!"
+  }
+ ],
+ "sfx": [
+  [
+   0,
+   "whoosh"
+  ],
+  [
+   0,
+   "readyBeep"
+  ],
+  [
+   0,
+   "readyBeep"
+  ],
+  [
+   0,
+   "readyBeep"
+  ],
+  [
+   0,
+   "goHorn"
+  ],
+  [
+   9.583333333333053,
+   "chime"
+  ],
+  [
+   9.699999999999726,
+   "hooray"
+  ],
+  [
+   9.699999999999726,
+   "chime"
+  ],
+  [
+   10.499999999999766,
+   "chime"
+  ],
+  [
+   11.349999999999808,
+   "chime"
+  ],
+  [
+   12.183333333333183,
+   "chime"
+  ],
+  [
+   13.46666666666658,
+   "chime"
+  ],
+  [
+   13.46666666666658,
+   "twinkle"
+  ],
+  [
+   21.816666666667615,
+   "hooray"
+  ],
+  [
+   21.816666666667615,
+   "chime"
+  ],
+  [
+   27.266666666667867,
+   "chime"
+  ],
+  [
+   28.083333333334487,
+   "chime"
+  ],
+  [
+   28.983333333334436,
+   "chime"
+  ],
+  [
+   30.83333333333433,
+   "chime"
+  ],
+  [
+   46.0166666666668,
+   "chime"
+  ],
+  [
+   46.0166666666668,
+   "twinkle"
+  ],
+  [
+   46.38333333333345,
+   "chime"
+  ],
+  [
+   46.80000000000009,
+   "hooray"
+  ],
+  [
+   46.80000000000009,
+   "chime"
+  ],
+  [
+   47.483333333333384,
+   "chime"
+  ],
+  [
+   54.133333333333006,
+   "chime"
+  ],
+  [
+   58.43333333333328,
+   "hooray"
+  ],
+  [
+   58.43333333333328,
+   "chime"
+  ],
+  [
+   64.20000000000199,
+   "chime"
+  ],
+  [
+   65.18333333333527,
+   "chime"
+  ],
+  [
+   65.18333333333527,
+   "twinkle"
+  ],
+  [
+   66.03333333333522,
+   "chime"
+  ],
+  [
+   80.0000000000011,
+   "lastTick"
+  ],
+  [
+   81.00000000000104,
+   "lastTick"
+  ],
+  [
+   82.00000000000098,
+   "lastTick"
+  ],
+  [
+   82.96666666666759,
+   "hooray"
+  ],
+  [
+   82.96666666666759,
+   "chime"
+  ],
+  [
+   83.00000000000092,
+   "lastTick"
+  ],
+  [
+   84.00000000000087,
+   "lastTick"
+  ],
+  [
+   84.93333333333415,
+   "chime"
+  ],
+  [
+   85.00000000000081,
+   "lastTick"
+  ],
+  [
+   86.00000000000075,
+   "lastTick"
+  ],
+  [
+   87.0000000000007,
+   "lastTick"
+  ],
+  [
+   87.46666666666734,
+   "chime"
+  ],
+  [
+   88.00000000000064,
+   "lastTick"
+  ],
+  [
+   88.36666666666729,
+   "chime"
+  ],
+  [
+   89.00000000000058,
+   "lastTick"
+  ],
+  [
+   90.00000000000053,
+   "whoosh"
+  ]
+ ],
+ "samples": [
+  {
+   "t": 0.1,
+   "alt": 2.6,
+   "head": 0,
+   "bank": 0,
+   "pitch": 0,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 2
+  },
+  {
+   "t": 1,
+   "alt": 2.62,
+   "head": 0.02,
+   "bank": 0.05,
+   "pitch": 0.03,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 2,
+   "volcanoes": 2
+  },
+  {
+   "t": 2,
+   "alt": 2.69,
+   "head": 0.07,
+   "bank": 0.1,
+   "pitch": 0.07,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 3,
+   "alt": 2.81,
+   "head": 0.15,
+   "bank": 0.12,
+   "pitch": 0.1,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 4,
+   "volcanoes": 0
+  },
+  {
+   "t": 4,
+   "alt": 2.97,
+   "head": 0.23,
+   "bank": 0.11,
+   "pitch": 0.14,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 4,
+   "volcanoes": 0
+  },
+  {
+   "t": 5,
+   "alt": 3.18,
+   "head": 0.17,
+   "bank": -0.14,
+   "pitch": 0.16,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 6,
+   "alt": 3.16,
+   "head": 0.09,
+   "bank": -0.08,
+   "pitch": -0.12,
+   "wing": {
+    "0": 0.94,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 7,
+   "alt": 2.94,
+   "head": 0.01,
+   "bank": -0.17,
+   "pitch": -0.17,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 8,
+   "alt": 2.79,
+   "head": -0.17,
+   "bank": -0.38,
+   "pitch": -0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 9,
+   "alt": 2.79,
+   "head": -0.46,
+   "bank": -0.4,
+   "pitch": 0.02,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 0,
+   "gathered": 0,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 2
+  },
+  {
+   "t": 10,
+   "alt": 2.79,
+   "head": -0.66,
+   "bank": -0.12,
+   "pitch": -0.02,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 1,
+   "wonders": 0,
+   "treats": 4,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 2,
+   "volcanoes": 1
+  },
+  {
+   "t": 11,
+   "alt": 2.79,
+   "head": -0.64,
+   "bank": 0.19,
+   "pitch": 0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 2,
+   "wonders": 0,
+   "treats": 3,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 12,
+   "alt": 2.91,
+   "head": -0.41,
+   "bank": 0.41,
+   "pitch": 0.13,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 3,
+   "wonders": 0,
+   "treats": 2,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 13,
+   "alt": 3.07,
+   "head": 0.02,
+   "bank": 0.73,
+   "pitch": 0.08,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 4,
+   "wonders": 0,
+   "treats": 1,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 14,
+   "alt": 3.07,
+   "head": 0.42,
+   "bank": 0.46,
+   "pitch": -0.1,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 15,
+   "alt": 2.9,
+   "head": 0.73,
+   "bank": 0.36,
+   "pitch": -0.13,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 16,
+   "alt": 2.79,
+   "head": 0.86,
+   "bank": -0.01,
+   "pitch": 0.06,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 17,
+   "alt": 2.6,
+   "head": 0.78,
+   "bank": -0.13,
+   "pitch": -0.54,
+   "wing": {
+    "0": 0.15,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 18,
+   "alt": 2.31,
+   "head": 0.45,
+   "bank": -0.36,
+   "pitch": -0.08,
+   "wing": {
+    "0": 0.34,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 19,
+   "alt": 2.38,
+   "head": 0.38,
+   "bank": 0.13,
+   "pitch": 0.11,
+   "wing": {
+    "0": 0.97,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 20,
+   "alt": 2.53,
+   "head": 0.59,
+   "bank": 0.41,
+   "pitch": 0.1,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 2
+  },
+  {
+   "t": 21,
+   "alt": 2.63,
+   "head": 0.84,
+   "bank": 0.26,
+   "pitch": 0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 1,
+   "gathered": 5,
+   "wonders": 1,
+   "treats": 4,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 1,
+   "volcanoes": 2
+  },
+  {
+   "t": 22,
+   "alt": 2.65,
+   "head": 0.86,
+   "bank": -0.06,
+   "pitch": 0.07,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 3,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 2
+  },
+  {
+   "t": 23,
+   "alt": 2.91,
+   "head": 0.79,
+   "bank": 0.12,
+   "pitch": 0.14,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 2,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 24,
+   "alt": 2.91,
+   "head": 0.89,
+   "bank": 0.21,
+   "pitch": -0.24,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 6,
+   "puffs": 1,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 25,
+   "alt": 2.37,
+   "head": 1.11,
+   "bank": 0.36,
+   "pitch": -0.41,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 2,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 26,
+   "alt": 2.05,
+   "head": 1.33,
+   "bank": 0.22,
+   "pitch": -0.06,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 27,
+   "alt": 2.09,
+   "head": 1.37,
+   "bank": -0.14,
+   "pitch": 0.08,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 5,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 28,
+   "alt": 2.21,
+   "head": 1.15,
+   "bank": -0.42,
+   "pitch": 0.12,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 6,
+   "wonders": 0,
+   "treats": 4,
+   "puffs": 1,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 29,
+   "alt": 2.49,
+   "head": 0.99,
+   "bank": 0.09,
+   "pitch": 0.3,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 8,
+   "wonders": 0,
+   "treats": 2,
+   "puffs": 1,
+   "dinos": 2,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 30,
+   "alt": 3,
+   "head": 1.31,
+   "bank": 0.65,
+   "pitch": 0.31,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 8,
+   "wonders": 1,
+   "treats": 2,
+   "puffs": 1,
+   "dinos": 2,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 31,
+   "alt": 3.14,
+   "head": 1.59,
+   "bank": -0.17,
+   "pitch": -0.05,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 1,
+   "puffs": 0,
+   "dinos": 4,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 32,
+   "alt": 3.06,
+   "head": 1.16,
+   "bank": -0.79,
+   "pitch": -0.06,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 33,
+   "alt": 2.98,
+   "head": 0.67,
+   "bank": -0.59,
+   "pitch": -0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 34,
+   "alt": 2.92,
+   "head": 0.31,
+   "bank": -0.53,
+   "pitch": -0.03,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 4,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 35,
+   "alt": 2.56,
+   "head": 0.01,
+   "bank": -0.12,
+   "pitch": -0.55,
+   "wing": {
+    "0": 0.15,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 36,
+   "alt": 2.46,
+   "head": -0.12,
+   "bank": -0.2,
+   "pitch": 0.12,
+   "wing": {
+    "0": 0.01,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 4,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 37,
+   "alt": 2.65,
+   "head": -0.34,
+   "bank": -0.61,
+   "pitch": 0.13,
+   "wing": {
+    "0": 0.83,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 4,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 38,
+   "alt": 2.76,
+   "head": -0.84,
+   "bank": -0.75,
+   "pitch": 0.04,
+   "wing": {
+    "0": 0.99,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 39,
+   "alt": 2.79,
+   "head": -1.35,
+   "bank": -0.71,
+   "pitch": 0.01,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 40,
+   "alt": 2.82,
+   "head": -1.84,
+   "bank": -0.7,
+   "pitch": 0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 41,
+   "alt": 2.84,
+   "head": -2.31,
+   "bank": -0.6,
+   "pitch": -0.01,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 2
+  },
+  {
+   "t": 42,
+   "alt": 2.83,
+   "head": -2.59,
+   "bank": -0.31,
+   "pitch": -0.01,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 43,
+   "alt": 2.8,
+   "head": -2.74,
+   "bank": -0.16,
+   "pitch": -0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 44,
+   "alt": 2.76,
+   "head": -2.82,
+   "bank": -0.07,
+   "pitch": 0,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 0,
+   "volcanoes": 3
+  },
+  {
+   "t": 45,
+   "alt": 2.65,
+   "head": -2.86,
+   "bank": 0,
+   "pitch": -0.33,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 46,
+   "alt": 2.6,
+   "head": -2.85,
+   "bank": -0.01,
+   "pitch": 0.41,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 2,
+   "gathered": 9,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 47,
+   "alt": 2.65,
+   "head": -2.85,
+   "bank": -0.12,
+   "pitch": -0.26,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 11,
+   "wonders": 0,
+   "treats": 3,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 48,
+   "alt": 2.9,
+   "head": -2.92,
+   "bank": -0.02,
+   "pitch": 0.51,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 0,
+   "treats": 2,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 49,
+   "alt": 2.83,
+   "head": -2.99,
+   "bank": -0.08,
+   "pitch": -0.46,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 0,
+   "treats": 2,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 50,
+   "alt": 2.87,
+   "head": -3,
+   "bank": -0.04,
+   "pitch": 0.43,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 0,
+   "treats": 6,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 51,
+   "alt": 2.97,
+   "head": -3.12,
+   "bank": -0.21,
+   "pitch": -0.35,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 4,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 52,
+   "alt": 2.94,
+   "head": -3.28,
+   "bank": -0.24,
+   "pitch": 0.27,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 53,
+   "alt": 2.59,
+   "head": -3.4,
+   "bank": -0.15,
+   "pitch": -0.5,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 54,
+   "alt": 2.73,
+   "head": -3.53,
+   "bank": -0.19,
+   "pitch": 0.44,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 12,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 55,
+   "alt": 2.66,
+   "head": -3.64,
+   "bank": -0.07,
+   "pitch": -0.55,
+   "wing": {
+    "0": 0.28,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 13,
+   "wonders": 1,
+   "treats": 4,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 56,
+   "alt": 2.11,
+   "head": -3.57,
+   "bank": 0.18,
+   "pitch": -0.23,
+   "wing": {
+    "0": 0.01,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 13,
+   "wonders": 1,
+   "treats": 4,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 0
+  },
+  {
+   "t": 57,
+   "alt": 1.83,
+   "head": -3.49,
+   "bank": 0.02,
+   "pitch": -0.19,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 13,
+   "wonders": 1,
+   "treats": 3,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 1
+  },
+  {
+   "t": 58,
+   "alt": 1.58,
+   "head": -3.54,
+   "bank": 0,
+   "pitch": -0.17,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 3,
+   "gathered": 13,
+   "wonders": 1,
+   "treats": 1,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 3
+  },
+  {
+   "t": 59,
+   "alt": 1.36,
+   "head": -3.46,
+   "bank": 0.06,
+   "pitch": -0.15,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 13,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 2
+  },
+  {
+   "t": 60,
+   "alt": 1.49,
+   "head": -3.45,
+   "bank": -0.03,
+   "pitch": 0.31,
+   "wing": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 13,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 2,
+   "lakes": 2,
+   "volcanoes": 2
+  },
+  {
+   "t": 61,
+   "alt": 2.04,
+   "head": -3.52,
+   "bank": -0.22,
+   "pitch": 0.53,
+   "wing": {
+    "0": 0.72,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 13,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 3,
+   "volcanoes": 0
+  },
+  {
+   "t": 62,
+   "alt": 2.7,
+   "head": -3.74,
+   "bank": -0.39,
+   "pitch": 0.33,
+   "wing": {
+    "0": 0.99,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 13,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 63,
+   "alt": 2.87,
+   "head": -4,
+   "bank": -0.35,
+   "pitch": -0.05,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 13,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 4,
+   "lakes": 2,
+   "volcanoes": 1
+  },
+  {
+   "t": 64,
+   "alt": 2.67,
+   "head": -4.21,
+   "bank": -0.14,
+   "pitch": -0.22,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 13,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 65,
+   "alt": 2.37,
+   "head": -4.25,
+   "bank": -0.04,
+   "pitch": -0.15,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 14,
+   "wonders": 0,
+   "treats": 3,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 66,
+   "alt": 2.29,
+   "head": -4.15,
+   "bank": 0.28,
+   "pitch": 0.03,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 15,
+   "wonders": 0,
+   "treats": 1,
+   "puffs": 0,
+   "dinos": 3,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 67,
+   "alt": 2.52,
+   "head": -4.09,
+   "bank": 0.01,
+   "pitch": 0.15,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 2,
+   "lakes": 0,
+   "volcanoes": 1
+  },
+  {
+   "t": 68,
+   "alt": 2.65,
+   "head": -3.95,
+   "bank": 0.34,
+   "pitch": 0.06,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 69,
+   "alt": 2.74,
+   "head": -3.64,
+   "bank": 0.63,
+   "pitch": 0.06,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 70,
+   "alt": 2.8,
+   "head": -3.16,
+   "bank": 0.7,
+   "pitch": 0.04,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 71,
+   "alt": 2.8,
+   "head": -2.65,
+   "bank": 0.65,
+   "pitch": -0.11,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 72,
+   "alt": 2.59,
+   "head": -2.29,
+   "bank": 0.5,
+   "pitch": -0.14,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 73,
+   "alt": 2.43,
+   "head": -1.86,
+   "bank": 0.66,
+   "pitch": -0.13,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 74,
+   "alt": 2.44,
+   "head": -1.39,
+   "bank": 0.71,
+   "pitch": 0.09,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 1,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 75,
+   "alt": 2.69,
+   "head": -0.97,
+   "bank": 0.28,
+   "pitch": 0.39,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 4,
+   "volcanoes": 0
+  },
+  {
+   "t": 76,
+   "alt": 3.39,
+   "head": -0.9,
+   "bank": 0,
+   "pitch": 0.54,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 4,
+   "volcanoes": 0
+  },
+  {
+   "t": 77,
+   "alt": 4.17,
+   "head": -0.88,
+   "bank": 0.04,
+   "pitch": 0.57,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 78,
+   "alt": 4.32,
+   "head": -0.88,
+   "bank": 0,
+   "pitch": -0.47,
+   "wing": {
+    "0": 0.15,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 79,
+   "alt": 4.12,
+   "head": -0.79,
+   "bank": 0.16,
+   "pitch": -0.03,
+   "wing": {
+    "0": 0.01,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 1,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 80,
+   "alt": 4.01,
+   "head": -0.69,
+   "bank": 0.06,
+   "pitch": -0.33,
+   "wing": {
+    "0": 0.64,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 0,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 1
+  },
+  {
+   "t": 81,
+   "alt": 3.36,
+   "head": -0.69,
+   "bank": -0.05,
+   "pitch": -0.52,
+   "wing": {
+    "0": 0.98,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 3,
+   "volcanoes": 1
+  },
+  {
+   "t": 82,
+   "alt": 2.62,
+   "head": -0.71,
+   "bank": -0.02,
+   "pitch": -0.52,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 4,
+   "gathered": 16,
+   "wonders": 1,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 5,
+   "volcanoes": 0
+  },
+  {
+   "t": 83,
+   "alt": 2.13,
+   "head": -0.74,
+   "bank": -0.08,
+   "pitch": 0.01,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 84,
+   "alt": 2.24,
+   "head": -0.66,
+   "bank": 0.32,
+   "pitch": -0.03,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 16,
+   "wonders": 0,
+   "treats": 5,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 85,
+   "alt": 2.16,
+   "head": -0.35,
+   "bank": 0.45,
+   "pitch": -0.05,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 17,
+   "wonders": 0,
+   "treats": 4,
+   "puffs": 0,
+   "dinos": 0,
+   "lakes": 0,
+   "volcanoes": 0
+  },
+  {
+   "t": 86,
+   "alt": 2.15,
+   "head": -0.19,
+   "bank": -0.25,
+   "pitch": 0.05,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 17,
+   "wonders": 0,
+   "treats": 4,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 0
+  },
+  {
+   "t": 87,
+   "alt": 2.34,
+   "head": -0.61,
+   "bank": -0.7,
+   "pitch": 0.23,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 17,
+   "wonders": 0,
+   "treats": 4,
+   "puffs": 1,
+   "dinos": 1,
+   "lakes": 1,
+   "volcanoes": 1
+  },
+  {
+   "t": 88,
+   "alt": 2.82,
+   "head": -0.93,
+   "bank": -0.2,
+   "pitch": 0.37,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 18,
+   "wonders": 0,
+   "treats": 3,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 2,
+   "volcanoes": 1
+  },
+  {
+   "t": 89,
+   "alt": 3.17,
+   "head": -0.92,
+   "bank": 0.13,
+   "pitch": 0.1,
+   "wing": {
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "found": 5,
+   "gathered": 19,
+   "wonders": 0,
+   "treats": 0,
+   "puffs": 1,
+   "dinos": 0,
+   "lakes": 1,
+   "volcanoes": 1
+  }
+ ],
+ "scenery": {
+  "volcano": 18,
+  "lake": 43,
+  "dinosaur": 30
+ },
+ "perf": {
+  "lastT": 89.9666666666672,
+  "drawMs": {
+   "n": 5398,
+   "mean": 0.39,
+   "p95": 0.6,
+   "max": 8.9
+  },
+  "stepMs": {
+   "n": 5398,
+   "mean": 0.2,
+   "p95": 0.3,
+   "max": 3.9
+  }
+ },
+ "results": {
+  "times": {
+   "countStart": 0.8,
+   "countEnd": 4,
+   "reveal": 4.45,
+   "crown": 5.4,
+   "lettering": 5.3,
+   "buttons": 6.3,
+   "buttonsDone": 6.8,
+   "end": 9
+  },
+  "text": "You found 5 wonders and 19 sparkles! Play again Home"
+ },
+ "frames": 3129,
+ "finalT": 90.00000000000053,
+ "stills": [
+  "01-pre-home-tile-focused.jpg",
+  "02-pre-tile-zoom-midway.jpg",
+  "03-pre-cover.jpg",
+  "04-pre-how-to-play.jpg",
+  "05-t00-start-howto.jpg",
+  "06-t00-start-ready.jpg",
+  "07-t00-start-set.jpg",
+  "08-t00.jpg",
+  "09-t01-words-Spread-your-arms.jpg",
+  "10-t01-scenery-volcano.jpg",
+  "11-t03.jpg",
+  "12-t03-words-Resting-Pterry-glides.jpg",
+  "13-t05-wonder-appears-a-smoking-volcano.jpg",
+  "14-t06.jpg",
+  "15-t09.jpg",
+  "16-t09-scenery-volcano.jpg",
+  "17-t10-words-Fly-through-the-sparkl.jpg",
+  "18-t10-gathered-1.jpg",
+  "19-t10-find-a-smoking-volcano.jpg",
+  "20-t10-moment-stamp.jpg",
+  "21-t11-after-find.jpg",
+  "22-t12.jpg",
+  "23-t14-gathered-5.jpg",
+  "24-t15-scenery-dinosaur.jpg",
+  "25-t15.jpg",
+  "26-t17-wonder-appears-a-long-necked-dinosaur.jpg",
+  "27-t18.jpg",
+  "28-t21-scenery-volcano.jpg",
+  "29-t21.jpg",
+  "30-t22-find-a-long-necked-dinosaur.jpg",
+  "31-t22-moment-stamp.jpg",
+  "32-t23-after-find.jpg",
+  "33-t24.jpg",
+  "34-t25-scenery-volcano.jpg",
+  "35-t27.jpg",
+  "36-t29-scenery-dinosaur.jpg",
+  "37-t30.jpg",
+  "38-t31-wonder-appears-a-nest-of-eggs.jpg",
+  "39-t33.jpg",
+  "40-t34-scenery-dinosaur.jpg",
+  "41-t36.jpg",
+  "42-t39.jpg",
+  "43-t42.jpg",
+  "44-t42-wonder-appears-a-big-friendly-roarer.jpg",
+  "45-t45.jpg",
+  "46-t46-gathered-10.jpg",
+  "47-t47-find-a-big-friendly-roarer.jpg",
+  "48-t47-moment-stamp.jpg",
+  "49-t48.jpg",
+  "50-t48-after-find.jpg",
+  "51-t49-scenery-dinosaur.jpg",
+  "52-t51.jpg",
+  "53-t54-wonder-appears-giant-flowers.jpg",
+  "54-t54.jpg",
+  "55-t57.jpg",
+  "56-t58-scenery-volcano.jpg",
+  "57-t58-words-Resting-Pterry-glides.jpg",
+  "58-t59-find-giant-flowers.jpg",
+  "59-t59-moment-stamp.jpg",
+  "60-t60-after-find.jpg",
+  "61-t60.jpg",
+  "62-t63.jpg",
+  "63-t64-scenery-dinosaur.jpg",
+  "64-t65-gathered-15.jpg",
+  "65-t66.jpg",
+  "66-t67-wonder-appears-a-sunbathing-lizard.jpg",
+  "67-t69.jpg",
+  "68-t71-scenery-volcano.jpg",
+  "69-t72.jpg",
+  "70-t75.jpg",
+  "71-t78-scenery-dinosaur.jpg",
+  "72-t78.jpg",
+  "73-t80-wonder-appears-the-tallest-palm-tree.jpg",
+  "74-t80-last-ten-begin.jpg",
+  "75-t81.jpg",
+  "76-t83-last-ten.jpg",
+  "77-t83-find-the-tallest-palm-tree.jpg",
+  "78-t84-moment-stamp.jpg",
+  "79-t84.jpg",
+  "80-t84-after-find.jpg",
+  "81-t86-last-ten.jpg",
+  "82-t87.jpg",
+  "83-t89-last-ten.jpg",
+  "84-t90-finished-hold.jpg",
+  "85-t90-results-blur-rise.jpg",
+  "86-t90-results-counting.jpg",
+  "87-t90-results-reveal.jpg",
+  "88-t90-results-buttons.jpg"
+ ]
+}
