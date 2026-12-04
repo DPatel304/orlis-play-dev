@@ -31,7 +31,7 @@ const flag = (over, fn) => { const was = { ...FLAGS }; Object.assign(FLAGS, over
 const page = (opts = {}) => { const ui = resetDom(); El.prototype.getContext = () => null; const scene = createPage({ nav: { home(){}, create(){} }, onPlay(){}, ...opts }); return { ui, scene }; };
 
 test('the flags: Create Pro and Request a game are off, in one place', () => {
-  assert.deepEqual({ ...FLAGS }, { CREATE_PRO: false, REQUEST_A_GAME: false });
+  assert.deepEqual({ ...FLAGS }, { CREATE_PRO: false, REQUEST_A_GAME: false, GIFTS: false });
 });
 
 test('Create Pro off: the Creator app mode, its switch and its page are out of reach', () => {

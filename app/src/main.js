@@ -379,7 +379,6 @@ let introLeft = 0, introN = 0, veilIntro = false;   /* (the old 3-2-1 over the g
 const moveCard = cardTucker();
 function drawMoveCard(c, W, H, dt){
   let want = !hud.quiet && inst && inst.card ? inst.card() : null;
-  if (opening) want = opening.card(want);      /* (the move How to play showed is not shown again over the opening of play, 0091) */
   const k = moveCard.step(want, !paused && introLeft <= 0 ? dt : 0);
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
 }
@@ -439,7 +438,7 @@ function beginPlay(){
   songPlayer.start(game.id);
   /* this week's present (0106): at most one a round. A featured game's own present comes first; the "any game" present only in a round of a game with none of its own (gift-rules.js). Not in a story,
      nor a game being tried out from Create or waiting for the owner's OK. */
-  const gift = !game.passive && !game.trial && !game.back ? presentFor(game.id) : null;
+  const gift = FLAGS.GIFTS && !game.passive && !game.trial && !game.back ? presentFor(game.id) : null;
   giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
 /* who stands along the bottom of How to play: the children seen so far (a child who walks in during How to play gets an avatar), copying them through the camera */

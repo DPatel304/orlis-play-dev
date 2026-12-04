@@ -20,6 +20,7 @@ import { toggled, SPOTS, normWear } from './gift-rules.js';
 import { normalizeLook, PARTS } from './look.js';
 import { color } from '../games/assets/palette.js';
 import { reduced } from './reduced.js';
+import { FLAGS } from '../flags.js';
 
 /* the owned items, by spot (head, eyes, neck, back), each spot in the library's order */
 export function tilesOf(owned){
@@ -40,7 +41,7 @@ function pic(size, cls, fn){
 
 export function openWardrobe({ profile, onClosed = () => {} } = {}){
   const s = screen('dim wardrobe'); s.style.zIndex = 6;
-  const owned = wardrobe(), items = tilesOf(owned), coming = comingCount(owned);
+  const owned = FLAGS.GIFTS ? wardrobe() : [], items = FLAGS.GIFTS ? tilesOf(owned) : [], coming = FLAGS.GIFTS ? comingCount(owned) : 0;
   const base = { ...normalizeLook(profile && profile.look), top: 'none', outfit: 'plain', extra: 'none' };
   let worn = wearOf(profile && profile.id) || normWear(profile && profile.wear);
   /* Cubo's colour (0108): the saved one, and the swatch the light is on (what Cubo shows while it is on a swatch) */

@@ -13,6 +13,7 @@
 
    Nothing here needs a grown-up: a child opens, puts on and takes off by themselves (0106). */
 import { account } from './account.js';
+import { FLAGS } from '../flags.js';
 import { crew } from './crew.js';
 import { giftsLeft, presentFor as rulePresent, normWear, known, slotOf, pendingEmpty, lookWith } from './gift-rules.js';
 import { normalizeLook, PARTS } from './look.js';
@@ -20,11 +21,12 @@ import { normalizeLook, PARTS } from './look.js';
 export const gifts = { week: null };
 
 export const wardrobe = () => {
+  if (!FLAGS.GIFTS) return [];                       /* (0109: no accessories while the gifts are hidden) */
   const s = account.state, w = s && s.household && s.household.wardrobe;
   return Array.isArray(w) ? w.filter(known) : [];
 };
 export const left = () => giftsLeft(gifts.week && gifts.week.gifts, wardrobe());
-export const presentFor = (gameId) => (account.signedIn ? rulePresent(gifts.week && gifts.week.gifts, gameId, wardrobe()) : null);
+export const presentFor = (gameId) => (FLAGS.GIFTS && account.signedIn ? rulePresent(gifts.week && gifts.week.gifts, gameId, wardrobe()) : null);
 export const profileById = (id) => ((account.state && account.state.profiles) || []).find(p => p.id === id) || null;
 export const wearOf = (profileId) => normWear((profileById(profileId) || {}).wear);
 
@@ -36,7 +38,7 @@ const setPending = (p) => account.set({ pending: pendingEmpty(p) ? null : (Objec
 const offline = (e) => !e || e.status === 0 || e.status === undefined;
 
 export async function unlock(item, gameId = null){
-  if (!known(item) || !account.signedIn) return false;
+  if (!FLAGS.GIFTS || !known(item) || !account.signedIn) return false;
   const have = wardrobe();
   if (have.includes(item)) return false;
   const s = account.state;
@@ -76,11 +78,13 @@ export async function flushPending(){
   const p = pending();
   if (pendingEmpty(p) || !account.signedIn) return;
   const keep = { unlocks: [], wear: {}, colour: {} };
-  for (const item of p.unlocks){
+  /* (0109: with the gifts hidden nothing about them is sent; it waits, kept, until they come back) */
+  if (!FLAGS.GIFTS){ keep.unlocks.push(...p.unlocks); Object.assign(keep.wear, p.wear); }
+  for (const item of FLAGS.GIFTS ? p.unlocks : []){
     try { await account.call('POST', '/api/wardrobe/unlock', { item }); }
     catch (e){ if (offline(e)) keep.unlocks.push(item); }          /* (the server said no: this week's gifts are not that any more; it is let go) */
   }
-  for (const [id, w] of Object.entries(p.wear)){
+  for (const [id, w] of FLAGS.GIFTS ? Object.entries(p.wear) : []){
     if (keep.unlocks.length){ keep.wear[id] = w; continue; }         /* (an item the server has not heard of yet cannot be worn there) */
     try { await account.call('PATCH', `/api/profiles/${encodeURIComponent(id)}`, { wear: w }); }
     catch (e){ if (offline(e)) keep.wear[id] = w; }

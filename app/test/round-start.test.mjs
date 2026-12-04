@@ -142,32 +142,23 @@ test('How to play shows each game\'s first move and words: the game\'s howTo(), 
   for (const g of GAMES){ if (g.passive) continue; const h = howOf(g.create(2)); assert.ok(h && 'move' in h && 'text' in h, g.id); }
 });
 
-test('no move card or hint covers the opening of play when How to play showed them; later moves and words still come', () => {
-  const o = new Opening({ move: 'reach', text: 'Pop the balloons!' });
-  assert.equal(o.card('reach'), null, 'the same move: no card');
-  assert.equal(o.card(null), null);
-  assert.equal(o.card('reach'), null, 'asked again later with nothing else between: still the move they were shown');
-  assert.equal(o.card('freeze'), 'freeze', 'a different move comes in');
-  assert.equal(o.card('reach'), 'reach', 'and after that the same move is a card as always');
+test('the hint is not drawn again over the opening of play, but the first move card is (0109); later words still come', () => {
   const o2 = new Opening({ move: 'reach', text: 'Pop the balloons!' });
   const spec = { score: [], words: { text: 'Pop the balloons!', t: 0 } };
   assert.equal(o2.words(spec).words, null, 'the same words: gone');
   const next = { score: [], words: { text: 'Giant balloon!', t: 0 } };
   assert.equal(o2.words(next).words.text, 'Giant balloon!', 'new words arrive');
   assert.equal(o2.words(spec).words.text, 'Pop the balloons!', 'and once released the old words are words like any');
-  /* Leaf Pile: the sweep card is How to play's; the jump card still slides in later */
-  pose.players.forEach((p, i) => { p.present = i < 2; });
-  const lp = leafPile.create(2), lo = new Opening(howOf(lp));
-  assert.equal(lo.card(lp.card()), null, 'the sweep, at the start');
-  lp.t = 100; assert.equal(lo.card(lp.card()), lp.card() && 'jump', 'the jump later');
-  /* a game whose card goes quiet between asks (Rocket Race: none until the last second of the countdown) keeps its first card away */
-  const rr = rocketRace.create(2), ro = new Opening(howOf(rr));
-  assert.equal(ro.card(null), null); rr.t = BLAST - 0.5; assert.equal(ro.card(rr.card()), null, 'the arms card is How to play\'s');
-  /* an Opening with nothing shown is a no-op */
-  const none = new Opening({ move: null, text: null }); assert.equal(none.card('reach'), 'reach'); assert.equal(none.words(spec), spec);
-  /* the shell uses both */
-  assert.match(main, /want = opening\.card\(want\)/); assert.match(main, /spec = opening\.words\(spec\)/);
+  /* 0109: the move card is never held back: Opening has no card(), and the shell asks the game's card() straight */
+  assert.equal(typeof o2.card, 'undefined', 'Opening no longer suppresses the first move card');
+  const none = new Opening({ move: null, text: null }); assert.equal(none.words(spec), spec);
+  assert.ok(!/opening\.card\(/.test(main), 'the shell does not pass the card through the opening');
+  assert.match(main, /let want = !hud\.quiet && inst && inst\.card \? inst\.card\(\) : null;/);
+  assert.match(main, /spec = opening\.words\(spec\)/);
   assert.match(main, /opening = new Opening\(start \? start\.hw : null\)/);
+  /* every game that shows a move in How to play has that same move as its card() at the start of play: so the card slides in after GO */
+  pose.players.forEach((p, i) => { p.present = i < 2; });
+  const lp = leafPile.create(2); assert.equal(lp.card(), howOf(lp).move, 'Leaf Pile: the sweep card is the first card');
 });
 
 test('the move card is not drawn, nor the HUD, before GO; the avatars, the line and the lettering are over everything', () => {

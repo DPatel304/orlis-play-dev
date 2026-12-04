@@ -33,6 +33,7 @@ import { appMode } from './mode.js';
 import { library } from './library.js';
 import { toast } from './toast.js';
 import { wardrobe } from './gifts.js';
+import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from './gift-art.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
@@ -130,7 +131,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     pool, played, last: lastId, play
   });
   /* the week's gifts (0106, 0107): the very top row while a present is unopened. Each is on its game's cover; a game the family does not have is a Get tile; the third is for any game. */
-  const giftTiles = discovering || waiting || appMode.creator() || !account.signedIn ? [] : giftItems({
+  const giftTiles = !FLAGS.GIFTS || discovering || waiting || appMode.creator() || !account.signedIn ? [] : giftItems({
     gifts: week.gifts && week.gifts.gifts, owned: wardrobe(),
     have: (id) => pool.find(g => g.id === id) || null,
     stand: (id) => { const e = ((week.store && week.store.games) || []).find(x => x.id === id); return e && e.version ? standIn(e) : null; }

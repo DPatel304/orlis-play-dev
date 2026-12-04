@@ -8,6 +8,7 @@ import { appMode } from './mode.js';
 import { newer } from './store.js';
 import { seesWaiting, waitingEntries } from './submissions.js';
 import { flushPending, gifts } from './gifts.js';
+import { FLAGS } from '../flags.js';
 
 export const week = {
   store: null,          /* { games, featured } */
@@ -26,7 +27,7 @@ export const week = {
     await flushPending().catch(() => {});
     const [st, gf, wt] = await Promise.all([
       account.waiting ? null : account.call('GET', '/api/store').catch(() => null),
-      account.call('GET', '/api/gifts').catch(() => null),
+      FLAGS.GIFTS ? account.call('GET', '/api/gifts').catch(() => null) : null,
       seesWaiting() ? account.call('GET', '/api/submissions?all=1').catch(() => null) : null
     ]);
     if (st) this.store = st;

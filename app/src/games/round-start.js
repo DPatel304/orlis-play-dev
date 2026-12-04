@@ -14,7 +14,7 @@
    step the game at all, so nobody can score.
 
    Everything that decides something is pure and testable without a screen: timesFor (the timeline), StartRun (the clock and its sounds), howOf (what How to play shows), Opening (the first
-   move card and hint are not shown again over the opening of play), armsBigger, and drawStart*, which paint one frame as a pure function of the run's time. All sizes are in a
+   hint is not shown again over the opening of play; the first move card is, 0109), armsBigger, and drawStart*, which paint one frame as a pure function of the run's time. All sizes are in a
    1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 import { body, blinkAt, figure, cuboFigure } from '../ui/avatar-art.js';
@@ -133,20 +133,13 @@ export class StartRun {
   get hudAlpha(){ return this.t < this.times.go ? 0 : easeOut((this.t - this.times.go) / START.clear); }
 }
 
-/* ---------- the first move card and hint are not shown again over the opening of play ---------- */
-/* How to play showed the game's first move and its first words (`how`). In the opening of play the shell does not draw them again: the move card stays away while the game still asks
-   for that same move, the words while they are still those words. As soon as the game asks for a DIFFERENT move or says DIFFERENT words, they are free: from then on
-   cards and words slide in as they always did (Leaf Pile's jump, Rocket Race's other heats, a freeze). */
+/* ---------- the first words are not shown again over the opening of play ---------- */
+/* How to play showed the game's first words (`how`). In the opening of play the shell does not draw them again while they are still those words; as soon as the game says DIFFERENT words
+   they are free. The first MOVE CARD is NOT held back (0109): the game's first card slides in after GO as any later card does, even though How to play just showed the same move. */
 export class Opening {
   constructor(how){
-    this.move = how && how.move || null; this.text = how && how.text || null;
-    this.moveFree = !this.move; this.textFree = !this.text;
-  }
-  /* the move the shell should draw a card for, given what the game wants now (a string, or null for none) */
-  card(want){
-    if (this.moveFree) return want;
-    if (want && want !== this.move){ this.moveFree = true; return want; }
-    return null;
+    this.text = how && how.text || null;
+    this.textFree = !this.text;
   }
   /* the game's hud() answer, without the words that How to play already showed */
   words(spec){

@@ -15,6 +15,8 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopPropagation(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
+const { FLAGS } = await import('../src/flags.js');
+FLAGS.GIFTS = true;             /* (0109: the gifts are hidden in the app; these tests are about the gifts themselves, so they turn it on for their own process) */
 const { account } = await import('../src/ui/account.js');
 const gifts = await import('../src/ui/gifts.js');
 const { week } = await import('../src/ui/week.js');
