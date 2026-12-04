@@ -59,3 +59,7 @@ Course flow for the brief: six obstacles with a stretch between each, about 60 t
 6. **The pendulum and the monkey bars** are not drawn yet. The pendulum is a teddy-bear sack on a rope; do you want it harmless-looking and silly (as drawn in the list) or something else, such as a swinging bucket?
 7. **Pacing against 0070.** Six obstacles means six different body moves; 0070 allows a main move plus at most 3 more, and a new move at most every 30 to 45 s. A 60 to 90 s course with six new moves would break both. The Game Brief has to choose: fewer distinct moves (the hurdles, the duck bar and the beam repeat), a longer round, or the owner allows an exception for this game.
 8. **The cat** is the one extra character. A cat is fine for the stills; should it do anything in the game (blink, swish its tail, sit in a different place each round)?
+
+## The side-on character (build step 1 of 0103)
+
+The cube character in profile (run, jump, duck, climb, stumble, cheer, walk, and the ghost) is drawn in `app/src/kit2d/figure-side.js`; its stills, a short clip and notes are in `side/` (`side/README.md`). They replace the front-facing runner of these three look stills.
