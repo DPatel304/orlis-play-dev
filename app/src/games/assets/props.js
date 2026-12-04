@@ -14,8 +14,9 @@ const wash = (c, col, a) => { const g = c.globalAlpha; c.fillStyle = col; c.glob
 const shadeWash = (c) => wash(c, SHADOW, 0.2), lightWash = (c, a = 0.45) => wash(c, SNOW, a);
 const flat = (c, col) => { c.fillStyle = col; c.fill(); };
 
-export const BALLOON_COLORS = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.grape', 'touch.bubblegum'].map(n => pal(n));
-const WEDGES = BALLOON_COLORS.slice(0, 6);
+/* no grape (purple) balloon: purple is a player colour (0108, 0110). The beach ball's six wedges are its own list and keep theirs */
+export const BALLOON_COLORS = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.bubblegum'].map(n => pal(n));
+const WEDGES = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.grape'].map(n => pal(n));
 
 export const PROPS = {
   /* [id]: [name, tags, aspect, draw] */

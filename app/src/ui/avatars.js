@@ -161,6 +161,7 @@ export class Avatars {
   }
 
   drawMitts(c, W, H, players){
+    if (fxState.noHands) return;               /* (a whole-body game, like Ninja Course, shows no hand dots: 0110) */
     if (fxState.hidePlayers) return;           /* (behind the results stage the children are on the stands, 0088) */
     /* (Settings > Testing > Hands on screen: only what is drawn changes) */
     const way = handsMode();

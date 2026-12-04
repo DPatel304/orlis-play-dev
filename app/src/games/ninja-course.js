@@ -16,5 +16,5 @@ import { art } from './ninja-course-stages.js';
 export { COURSE };
 export default createCourseGame({
   id: 'ninja-course', moods: ['move', 'versus'], name: 'Ninja Course', stars: 1, accent: color('thing.orange'),
-  course: COURSE, art
+  course: COURSE, art, noHands: true      /* (run, jump, duck, climb: nothing is touched, so no hand dots, 0110) */
 });
