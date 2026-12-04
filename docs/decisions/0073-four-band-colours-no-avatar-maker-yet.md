@@ -1,5 +1,5 @@
 # 0073: Phase 1 players are four band colours (blue, green, yellow, pink), with no hair and no avatar maker until Phase 2
-Status: Accepted in part (2026-11-30); the accessories are removed by 0075; its "no avatar maker until Phase 2" is superseded for accessories by 0106
+Status: Accepted in part (2026-11-30); the accessories are removed by 0075; its "no avatar maker until Phase 2" is superseded for accessories by 0106; amended by 0108 (players pick from five colours; purple leaves the object colours)
 Date: 2026-11-30
 
 ## Context

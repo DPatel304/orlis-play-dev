@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0107).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0108).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -44,6 +44,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - 2D kit: a thin ink edge on characters and touchables only, never on scenery; the 3D kit has no outlines. The sun is upper left in both looks. ([0038](0038-two-looks-one-family.md), [0041](0041-style-rules-one-colour-per-object.md))
 - Every player is the same cube character; no skin tones. Cubo is the blue one. ([0042](0042-one-character-many-kids.md))
 - Phase 1: four players in the four band colours (blue, green, yellow, pink), the plain cube character told apart by colour alone: no hair, no cheeks; accessories only from the weekly gifts (0106), never in a band colour. Other customising waits for the avatar maker in Phase 2. ([0073](0073-four-band-colours-no-avatar-maker-yet.md), [0075](0075-no-accessories-no-cheeks.md))
+- Each child picks Cubo's colour from five: blue, green, yellow, pink, purple. In a round the profile chosen in Who's playing? keeps its colour; the others take the nearest free one, frozen from GO. Objects never use a player colour: orange, teal and one object-only colour (not purple). ([0108](0108-pick-your-colour-from-five.md))
 
 ## Music
 - The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak; for now nothing is spoken. ([0082](0082-no-computer-voice.md))
