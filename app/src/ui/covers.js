@@ -17,6 +17,7 @@ import { leaf, AUTUMN } from '../games/leaf-pile.js';
 import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
+import ninjaCourse from '../games/ninja-course.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
@@ -83,6 +84,15 @@ const ART = {
   'tiny-dash': (c, W, H) => {
     const g = tinyDash.create(3); g.auto = true; g.warp(9.4);
     const s = H / 1080; c.save(); c.translate((W - 1920 * s) / 2, 0); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
+  },
+  /* Ninja Course: the backyard from the runner's lane, mid-jump over a cushion hurdle with the see-through ghost close behind (the game's own scene, played perfectly to 14.15 s, no HUD) */
+  'ninja-course': (c, W, H) => {
+    /* (a ghost a stride ahead: positions over time, as the game keeps them) */
+    const ghost = { v: 1, time: 70, hz: 10, s: Array.from({ length: 720 }, (_, k) => [Math.round((k / 10 * 1.2 + 1.1) * 100) / 100, 0, 0]) };
+    const g = ninjaCourse.create(1, { store: { raceOf: () => ghost, save: () => ({}), board: () => [], addBoard: () => [], load: () => null } }); g.auto = true; g.autoRun = 0.9; g.noHud = true; g.sxShare = 0.4; g.gyShare = 0.6; g.warp(14.15);
+    /* a wide tile shows the whole scene; a square one is the runner, the hurdle and the ghost close up */
+    const wide = W / H > 1.4, s = H / 1080, tx = wide ? (W - 1920 * s) / 2 : W * 0.3 - 768 * s, ty = 0;
+    c.save(); c.translate(tx, ty); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

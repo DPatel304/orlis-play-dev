@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ninja Course play</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; max-width:100vw; max-height:100vh; aspect-ratio:16/9; width:min(100vw, 177.78vh); height:auto; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The Ninja Course round, the real game class (src/games/ninja-course.js) played without a body (its `auto` mode), with the shell's HUD and Cubo's move card drawn over it: for the stills of every
+   zone (tools/ninja-course-built-shots.mjs), the draw bench and a look at any second of the round.
+
+     tools/ninja-course-play.html?t=40&players=2       held at second 40 (&shot=1: nothing else on the page)
+     &run=0.9          the run level of the perfect player (1 for the fastest, 0 for a walk)    &miss=1  the players do nothing (nobody moves: the no-fail round)
+     &ghost=1          a ghost to race (a perfect run a little slower than this one)             &best=1  the ghost is slower, so this run is a new best
+   window.__play: { seek(t), draw(t?), game() } ; window.__bench: { step, seek, draw } for the bench. */
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
+import { figureCard } from '../src/games/figure.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { crew } from '../src/ui/crew.js';
+import ninjaCourse from '../src/games/ninja-course.js';
+import { COURSE } from '../src/games/ninja-course-route.js';
+import { makeGhostStore, memoryStorage } from '../src/games/types/course-route.js';
+import { MomentRun } from '../src/games/moments.js';
+
+const q = new URLSearchParams(location.search);
+const NP = Math.max(1, Math.min(4, +q.get('players') || 1));
+const cv = document.getElementById('c');
+let c = cv.getContext('2d');
+const W = 1920, H = 1080;
+let g = null;
+/* a ghost to race: the perfect run at a run level (a faster one is a new best) */
+function ghostRun(level){
+  const store = makeGhostStore(memoryStorage());
+  const r = ninjaCourse.create(1, { store }); r.auto = true; r.autoRun = level; r.W = W; r.H = H;
+  while (!r.over) r.step(1 / 30, W, H);
+  return { store, run: store.raceOf(COURSE.id, null) };
+}
+function fresh(){
+  let store = null;
+  if (q.get('ghost') || q.get('best')){
+    store = makeGhostStore(memoryStorage());
+    const gr = ghostRun(q.get('best') ? 0.2 : 0.9);
+    store.save(COURSE.id, null, { time: gr.run.time, s: gr.run.s });
+  }
+  g = ninjaCourse.create(NP, store ? { store } : undefined); g.auto = true; g.autoRun = +(q.get('run') || (q.get('best') ? 0.9 : q.get('ghost') ? 0.45 : 0.9)); g.W = W; g.H = H;
+  if (NP > 1 && !q.get('same')) g.autoRuns = [0.9, 0.7, 0.55, 0.4];      /* (the lanes at their own paces, as real players are) */
+  if (q.get('miss')) g.auto = 'idle';
+  if (q.get('cover')) g.noHud = true;
+  return g;
+}
+fresh();
+const present = () => true;
+if (!q.get('intro')) shellHud.introText = '(skipped)';        /* (the round's first words arrive big in the shell; the pictures want them docked) */
+const mom = new MomentRun();
+function paint(cx = c){
+  const prev = c; c = cx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  g.draw(c, W, H);
+  if (!q.get('cover')){
+    const spec = g.hud();
+    drawShellHud(c, W, H, spec, { players: [...Array(NP).keys()], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present, now: 5000 + g.t * 1000, clock: { left: 0, total: 90 } });
+    const want = g.card();
+    if (want) figureCard(c, W, H, want, g.t, { age: 2, left: Infinity });
+    if (q.get('moment')){ mom.step(1 / 30, spec.moment); mom.draw(c, W, H); }
+  }
+  c = prev;
+}
+function seek(t){ if (t < g.t) fresh(); g.warp(t); return g.t; }
+/* play on until the test is true of the game (a tool's: the runner has reached a place), at most 130 s, then 30 steps more so the effects are alive */
+function until(test, back = 1.0){ fresh(); let n = 0; while (!g.over && n++ < 130 * 30 && !test(g)) g.step(1 / 30, W, H); return g.t; }
+window.__play = { seek, until, draw: (t) => { if (t != null) seek(t); if (q.get('moment')) for (let i = 0; i < 24; i++) mom.step(1 / 30, g.hud().moment); paint(); }, game: () => g, fresh, paint, mom };
+window.__bench = { step(dt){ g.step(dt, W, H); }, seek(t){ seek(t); }, draw(cx){ paint(cx); } };
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit'), document.fonts.load('800 20px Outfit')]).catch(() => {});
+seek(+q.get('t') || 0);
+paint();
+window.__ready = true;
+document.body.style.background = color('shade.ink');
+</script>
+</body></html>

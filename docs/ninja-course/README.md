@@ -63,3 +63,7 @@ Course flow for the brief: six obstacles with a stretch between each, about 60 t
 ## The side-on character (build step 1 of 0103)
 
 The cube character in profile (run, jump, duck, climb, stumble, cheer, walk, and the ghost) is drawn in `app/src/kit2d/figure-side.js`; its stills, a short clip and notes are in `side/` (`side/README.md`). They replace the front-facing runner of these three look stills.
+
+## The built game
+
+The first build (LABS only) is described in `built/README.md`, with stills of every zone, the "New best!" moment, the results stage and a full round video (`built/round.mp4`).

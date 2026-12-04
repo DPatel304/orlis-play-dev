@@ -442,13 +442,14 @@ let roundEnd = null, fadeResults = false;
    screen holds on "Finished!" (inst.holdStep keeps its effects moving, nothing scores) before endRound below. */
 function makeRoundEnd(){
   let spec = null; try { spec = inst.hud(); } catch {}
-  if (game.endless || spec && spec.hideClock) return null;
+  /* (a Course game, 0103, hides its clock and ends at the finish line, but still has "Finished!" and the hold: game.finishLine, no last-ten-seconds ticks) */
+  if (game.endless || spec && spec.hideClock && !game.finishLine) return null;
   return new RoundEnd({
     tick: (n) => sfx.lastTick?.(n),
     finished: () => { songPlayer.stop(); music.intensity(0.25); sfx.finished?.(); try { inst.finish?.(W, H); } catch {} },
     hold: (dt) => { try { inst.holdStep?.(dt, W, H); } catch {} },
     end: () => { fadeResults = true; endRound(); },
-  }, { ticks: game.lastTicks !== false });
+  }, { ticks: game.lastTicks !== false && !game.finishLine });
 }
 function endRound(){
   if (roundPads){ roundPads.dispose(); roundPads = null; }
@@ -501,7 +502,7 @@ function showResults(){
      nobody played, keeps the plain card */
   let winner = null; try { winner = inst.winner ? inst.winner() : null; } catch {}
   const plan = planFrom({ kids: kids.map(k => ({ seat: k.i, name: k.name, look: k.look, color: k.color, value: k.value })), total, passive: !!game.passive,
-    team: typeof inst.teamTotal === 'function', winner });
+    team: typeof inst.teamTotal === 'function', winner, lowerWins: !!game.lowerWins, format: game.resultFormat || null });
   if (plan){
     fadeResults = false;
     const ownSay = { line: own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
@@ -547,7 +548,7 @@ function checkPause(dt){
 }
 function openPause(){
   if (paused) return;
-  paused = pauseOverlay(game, game.endless ? null : roundLeft,
+  paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
     () => { paused.remove(); paused = null; cursor.reset(); },
     () => { paused.remove(); paused = null; roundDone(); (game.back || toHomeFromGame)(); },
     game.back ? 'Back to Create' : 'Home');
@@ -744,7 +745,8 @@ function tick(now){
       : roundLeft <= 10 ? 1
       : done < 30 ? 0.15
       : 0.2 + 0.72 * Math.min(1, (done - 30) / Math.max(1, game.secs - 40)));
-    if (inst.over) endRound();
+    if (inst.over && !(roundEnd && game.finishLine)) endRound();
+    else if (roundEnd && game.finishLine) roundEnd.step(dt, inst.over ? 0 : 1);      /* (the finish line, not the clock, ends the round: "Finished!" when the game says it is over, 0103) */
     else if (roundEnd) roundEnd.step(dt, roundLeft);      /* the last ten seconds' ticks, then Finished! and its hold, then endRound (0087) */
     else if (roundLeft <= 0) endRound();
     }

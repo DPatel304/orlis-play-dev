@@ -1,0 +1,129 @@
+{
+ "positive_global_styles": [
+  "happy kids pop-rock",
+  "bright strummed electric and acoustic guitars",
+  "live drums",
+  "bouncy funky bass line",
+  "light horn stabs",
+  "tambourine",
+  "118 bpm",
+  "major key",
+  "one solo female lead singer",
+  "warm, smiling, clear diction",
+  "simple melody within one octave, middle range",
+  "danceable",
+  "sunny backyard summer afternoon feel"
+ ],
+ "negative_global_styles": [
+  "choir",
+  "backing vocals",
+  "kids voices",
+  "harmonies",
+  "autotune",
+  "rap",
+  "dark",
+  "aggressive",
+  "distorted"
+ ],
+ "sections": [
+  {
+   "section_name": "Intro (0:00, the run-up: run on the spot)",
+   "duration_ms": 15000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "easy jogging groove",
+    "short count-in on drums",
+    "ends with a 2-second instrumental drum break with no vocals"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Run, run, run on the spot,",
+    "Run, run, run on the spot,",
+    "Here we go round the backyard!"
+   ]
+  },
+  {
+   "section_name": "Verse (0:15, the cushion hurdles: jump every 4 s)",
+   "duration_ms": 18000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "bouncy",
+    "a hop on every fourth beat",
+    "ends with a 2-second instrumental drum break with no vocals"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Cushions in a pile, jump!",
+    "Cushions in a pile, jump!",
+    "Over you go, one, two, three,",
+    "Ninja, ninja, jump with me!"
+   ]
+  },
+  {
+   "section_name": "Chorus (0:33, the laundry line: jump and duck)",
+   "duration_ms": 32000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "fuller band",
+    "ends with a 2-second instrumental drum break with no vocals"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Ninja, ninja, run the course!",
+    "Ninja, ninja, run the course!",
+    "Jump, jump, duck, duck,",
+    "Under the noodle, go!",
+    "Ninja, ninja, run the course!",
+    "Ninja, ninja, run the course!",
+    "Faster, faster, run, run, run!"
+   ]
+  },
+  {
+   "section_name": "Break (1:05, the sprinkler: a splashy set piece)",
+   "duration_ms": 10000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "playful, splashy, sparse",
+    "a little rising build into the next section",
+    "ends with a 2-second instrumental drum break with no vocals"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Splash, splash, sprinkler,",
+    "Hop the water, duck the spray!"
+   ]
+  },
+  {
+   "section_name": "Last chorus (1:15, the wall and the pool: the big finish)",
+   "duration_ms": 15000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "full energy",
+    "big final chord, no fade"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Climb, climb, up the wall,",
+    "Slide down, splash in the pool!",
+    "Ninja, ninja, run the course!"
+   ]
+  }
+ ]
+}

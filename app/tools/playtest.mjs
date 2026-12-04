@@ -362,6 +362,36 @@ const PROBES = {
       }
     };
   },
+  'ninja-course'(ctx){
+    /* the backyard course (a Course game, 0103): did everyone finish (before the 90 s cap, or carried), each person's time and stars, how many of the obstacles they cleared (clean), took late or stumbled over,
+       the pulls up the wall, and what the detectors saw that nobody did (false triggers: a jump no call asked for, a duck no call asked for, in seconds) */
+    const persons = ctx.world.persons, st = persons.map(() => ({ lastLift: -9, jumps: 0, falseJumps: 0, falseDuckSecs: 0, askedDuck: -9, runSum: 0, runN: 0, pace: 0 }));
+    return {
+      frame(dt, t){
+        const g = ctx.inst;
+        persons.forEach((p, i) => {
+          const slot = p.slot; if (slot < 0 || slot >= g.players) return;
+          const q = g.inp[slot], s = st[i], r = g.R[slot], cue = g.cueFor(slot);
+          if (p.lift > 0.001) s.lastLift = t;
+          if (r.phase === 'run'){ s.runSum += q.run; s.runN++; }
+          if (opt('ncdebug') && Math.abs(t - Math.round(t / 3) * 3) < dt / 2 && i === 0) console.log(`   t=${t.toFixed(0)} x=${r.x.toFixed(1)} v=${r.v.toFixed(2)} run=${q.run.toFixed(2)} state=${p.state} present=${q.present} phase=${r.phase} runPh=${(p.mem.runPh || 0).toFixed(0)} cmdKl=${(p.cmd.kl || 0).toFixed(2)} amp.march=${p.amp.march} watch=${JSON.stringify(g.run.out[0] && { ok: g.run.out[0].ok, feet: g.run.out[0].feet, steps: +g.run.out[0].steps.toFixed(1), stopped: g.run.out[0].stopped, total: g.run.out[0].total })} scale=${(pose.players[0].scale || 0).toFixed(3)} y=${(p.cur && p.cur.crouch || 0).toFixed(2)}/${(p.cur && p.cur.bend || 0).toFixed(2)} sx=${p.sx.toFixed(2)} h=${p.h.toFixed(2)}`);
+          const asked = (h, a, b) => cue.some(c => c.handle === h && c.dtA > a && c.dtA < b);
+          if (q.jump){ s.jumps++; if (t - s.lastLift > 1.0 && !asked('jump', -2, 3) && r.phase === 'run') s.falseJumps++; }
+          if (asked('duck', -2, 3)) s.askedDuck = t;
+          if (q.duck && t - s.askedDuck > 1.2 && p.cur.crouch < 0.2 && p.cur.bend < 0.2 && r.phase === 'run') s.falseDuckSecs += dt;
+        });
+      },
+      finish(t){
+        const g = ctx.inst, n = persons.length;
+        const per = persons.map((p, i) => { const slot = p.slot < 0 ? i : p.slot, s = st[i], r = g.R[slot], off = g.offered[slot] || 0, ok = g.cleared[slot] || 0;
+          return { who: p.name, idx: i, slot, finished: r.finishT != null && !r.carried, carried: !!r.carried, time: r2(r.time), finishedAt: r2(r.finishT), stars: r.stars, obstaclesOffered: off, clean: ok, late: g.lates[slot] || 0, stumbles: g.stumbles[slot] || 0,
+            cleanPct: r2(100 * ok / Math.max(1, off)), meanRun: r2(s.runSum / Math.max(1, s.runN)), pulls: r.wall.pulls, wallSecs: r2(r.wall.top > 0 ? (g.t - r.wall.arrive) : null), hopsMade: p.stats.hops, jumpsSeen: s.jumps, falseJumps: s.falseJumps, falseDuckSecs: r2(s.falseDuckSecs) }; });
+        const off = per.reduce((a, b) => a + b.obstaclesOffered, 0), ok = per.reduce((a, b) => a + b.clean, 0);
+        return { completed: per.every(x => x.finished), allDone: per.every(x => x.finished || x.carried), obstaclesOffered: off, obstaclesClean: ok, cleanPct: r2(100 * ok / Math.max(1, off)), perPerson: per,
+          times: per.map(x => x.time), winner: g.winner(), zonesEntered: g.entered };
+      }
+    };
+  },
   'cubions-long-way-home'(ctx){
     const cards = []; let cur = null, lastCardEnd = 0, longestGap = 0;
     return {
@@ -501,6 +531,8 @@ function runOne(gid, lineup, seed, o = {}){
       longestStuck = Math.max(longestStuck, stuckFor);
     }
     probe.frame(DT, t, step);
+    if (opt('rundebug') && inst.inp && step % 90 === 0) console.log(`   t=${t.toFixed(0)} run=${inst.inp[0].run.toFixed(2)} watch=${JSON.stringify(inst.run.out[0] && { steps: +inst.run.out[0].steps.toFixed(1), total: inst.run.out[0].total })} scale=${(pose.players[0].scale || 0).toFixed(3)} state=${world.persons[0].state} st=${JSON.stringify(inst.run.st[0] && { env: +inst.run.st[0].env.toFixed(3), dhp: +inst.run.st[0].dhp.toFixed(3), lvl: +inst.run.st[0].level.toFixed(3), unsure: +inst.run.st[0].unsure.toFixed(2), side: inst.run.st[0].side, evs: inst.run.st[0].ev.length })} cmd=${JSON.stringify(world.persons[0].cmd)}`);
+    if (opt('dhdebug') && inst.inp && t > 20 && t < 22 && step % 2 === 0){ const s = inst.run.st[0]; console.log(`   t=${t.toFixed(2)} dhp=${s.dhp.toFixed(3)} lvl=${s.level.toFixed(3)} side=${s.side} still=${s.still.toFixed(2)} quiet=${s.quiet.toFixed(2)} unsure=${s.unsure.toFixed(2)} kl=${world.persons[0].cmd.kl.toFixed(2)} kr=${world.persons[0].cmd.kr.toFixed(2)}`); }
     if (step % 3 === 0) orbSample(orbs, inst, step % 30 === 0 ? inst : null);
     if (step % 90 === 0 && !nonFin){ nonFin = nonFinite(inst, gid); }
     if (inst.over || (!game.endless && t >= game.secs)){ ended = inst.over ? 'over' : 'time'; { const f = feelOf(inst); orbs.burstsAtOver = f ? f.bursts.alive : null; } break; }

@@ -592,6 +592,78 @@
     "rms": -26.7,
     "secs": 1.2
    }
+  ],
+  "ninja-course": [
+   {
+    "name": "boing",
+    "args": [
+     0.5
+    ],
+    "cls": "touch",
+    "peak": -13.7,
+    "rms": -30.6,
+    "secs": 0.12
+   },
+   {
+    "name": "noodle",
+    "args": [
+     0.7
+    ],
+    "cls": "touch",
+    "peak": -19,
+    "rms": -35.6,
+    "secs": 0.13
+   },
+   {
+    "name": "thump",
+    "args": [
+     0.7
+    ],
+    "cls": "touch",
+    "peak": -16.1,
+    "rms": -30.4,
+    "secs": 0.09
+   },
+   {
+    "name": "sprinkler",
+    "args": [],
+    "cls": "bed",
+    "peak": -30,
+    "rms": -41.7,
+    "secs": 0.37
+   },
+   {
+    "name": "splash",
+    "args": [],
+    "cls": "touch",
+    "peak": -20,
+    "rms": -34.3,
+    "secs": 0.13
+   },
+   {
+    "name": "meow",
+    "args": [],
+    "cls": "touch",
+    "peak": -21.2,
+    "rms": -34.2,
+    "secs": 0.32
+   },
+   {
+    "name": "whoosh",
+    "args": [],
+    "cls": "touch",
+    "peak": -17.1,
+    "rms": -30.9,
+    "secs": 0.17
+   },
+   {
+    "name": "select",
+    "args": [],
+    "cls": "touch",
+    "peak": -15.8,
+    "rms": -31.3,
+    "secs": 0.2
+   }
   ]
  }
 }
