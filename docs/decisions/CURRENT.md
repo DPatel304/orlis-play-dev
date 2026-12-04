@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0101).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0104).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -69,6 +69,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Last Known Position and Tower Defense are not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
 - Every game is safe for any age: cartoon effects only, no harm, no gore, nothing frightening. The age tag is advice, not a lock. ([0013](0013-safety-floor.md))
 - The FPS is the owner's own store game, family-safe. No free camera, first person or open worlds in the kit for now. ([0039](0039-3d-moves-like-a-paper-stage.md))
+- Course is a game type: a fixed side-on course in the 2D kit, raced against your own ghost (each profile's best run, on this PC); no fail, mastery by time; the fastest wins. Ninja Course (the backyard: run, jump, duck, climb) is the first. ([0103](0103-a-course-game-type-and-ninja-course.md))
+- Pterry Flight is cozy exploring: a together result, about eight different dinosaurs that react, a living world, finds drawn from a pool that changes every flight (some rare), no journal kept between rounds. ([0104](0104-calm-games-end-gently-and-pterry-flight-explores.md))
 
 ## Players, seats and phones
 - Up to 8 players: up to 4 tracked, the rest on phones or tablets. A game says what it needs. ([0004](0004-seats.md))
@@ -115,6 +117,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
 - The last ten seconds of a timed round: the clock grows (2.8 x), turns red and pops each second, with a tick for each second (the last three higher; twice as loud as first built); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
+- Calm games (the `calm` mood) end gently: the clock stays soft (no growing, red or ticks) and the music winds down; "Finished!" still comes, softly. A Course game hides the countdown and ends at the finish line. ([0104](0104-calm-games-end-gently-and-pterry-flight-explores.md), [0103](0103-a-course-game-type-and-ninja-course.md))
 - Every round starts the same way, in every game: How to play (the first round of a game; about 5 s: the cover softened behind, Cubo large in the middle doing the game's first move, the hint as one plain line, the children small along the bottom as avatars copying them, the arms drawn bigger; no name, card or bubble), then Ready... Set... GO! (three rising beeps and a horn). The game's clock, its song and its music start on GO and nobody can score before. Play again skips How to play. ([0095](0095-the-way-into-a-game.md), [0091](0091-the-standard-round-start.md))
 - Ready… Set… GO! stand alone: Cubo, the hint and the avatars fade away completely just before Ready… (0096); Rocket Race keeps How to play up to its own countdown's GO.
 - The first move card and hint are not shown again over the opening of play; later ones come in as always. Rocket Race has no Ready, Set, GO!: its own countdown from 10 and "Blast off!" are its GO (its song starts with the countdown). ([0091](0091-the-standard-round-start.md), [0085](0085-cubo-recorded-cues.md))
