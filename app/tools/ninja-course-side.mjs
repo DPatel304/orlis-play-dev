@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const dir = resolve(process.cwd(), opt('out', resolve(app, '../docs/ninja-course/side'))), q0 = +opt('quality', 90), only = opt('only', '').split(',').filter(Boolean);
-const NAMES = { s1: 's1-poses.jpg', s2: 's2-run-cycle.jpg', s3: 's3-in-course.jpg', s4: 's4-four-lanes.jpg', s5: 's5-front-vs-side.jpg', s6: 's6-sequences.jpg' };
+const NAMES = { s1: 's1-poses.jpg', s2: 's2-run-cycle.jpg', s3: 's3-in-course.jpg', s4: 's4-four-lanes.jpg', s5: 's5-front-vs-side.jpg', s6: 's6-sequences.jpg', s7: 's7-before-after.jpg' };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');
 

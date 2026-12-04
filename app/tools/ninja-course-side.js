@@ -1,11 +1,12 @@
-/* The side-on character stills of Ninja Course (build step 1 of 0103: the art, for the owner to look at; no game engine). Drawn from the 2D kit
+/* The three-quarter character stills of Ninja Course (build step 1 of 0103: the art, for the owner to look at; no game engine). Drawn from the 2D kit
    (src/kit2d/index.js), the new side-on figure (src/kit2d/figure-side.js) and the backyard art (tools/ninja-course-art.js); palette by name only.
      tools/ninja-course-side.html?frame=s1   every pose, in blue, labelled, and the ghost
      ...?frame=s2   the run cycle (8 stills) and all four colours running
      ...?frame=s3   the n1 scene again, with the side-on runner and his ghost
      ...?frame=s4   the n2 scene again (four lanes at the laundry-line duck bar)
-     ...?frame=s5   the front-on character next to the side-on one
+     ...?frame=s5   the front-on character next to the three-quarter one
      ...?frame=s6   (extra) the jump, the stumble, the climb and the duck as sequences of stills
+     ...?frame=s7   before / after: the old full-profile figure next to the three-quarter one, large, in blue
      ...?frame=video   a page that draws any moment of the 5 s clip: window.__frame(t), window.__secs
      ...?frame=dbg   poses side by side, for looking while working (&poses=run,jump&p=0.1,0.5&S=420)
    tools/ninja-course-side.mjs screenshots them into docs/ninja-course/side/. window.__ready is set when the frame is drawn. */
@@ -13,6 +14,7 @@ import { color, alpha, installPaperCut, body, crew, drawShellHud } from '../src/
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 import { drawSide, LOOPS, RUN_FRAMES } from '../src/kit2d/figure-side.js';
+import { drawSide as drawProfileOld } from './figure-side-profile-old.js';   /* the first, full-profile figure, kept only for the s7 before/after */
 import * as A from './ninja-course-art.js';
 
 installPaperCut();
@@ -66,11 +68,12 @@ if (frame === 's1'){
   const S = 250, row1 = 615, row2 = 980, cw = W / 4;
   const cells = [
     ['Run', 'run', 0.125, row1], ['Jump', 'jump', 0.46, row1, { h: 0.5 }], ['Duck', 'duck', 0.5, row1], ['Climb', 'climb', 0.08, row1],
-    ['Stumble', 'stumble', 0.56, row2, { t: 0.5 }], ['Cheer', 'cheer', 0.38, row2], ['Walk', 'walk', 0.12, row2], ['Ghost (see-through)', 'run', 0.375, row2, { ghost: true }]
+    ['Stumble', 'stumble', 0.56, row2, { t: 0.5 }], ['Cheer (turns to the TV)', 'cheer', 0.38, row2, { front: true }], ['Walk', 'walk', 0.12, row2], ['Ghost (see-through)', 'run', 0.375, row2, { ghost: true }]
   ];
   cells.forEach(([name, pose, p, y, o], i) => {
     const x = (i % 4 + 0.5) * cw;
-    if (o && o.ghost){ standing(x + 90, y, S, 0, pose, 0, { p: 0.875, ghost: true }); standing(x - 55, y, S, 0, pose, 0, { p }); }
+    if (o && o.front){ body(c, x, y, S, look(0), 0.38 * 0.8, 'cheer'); }
+    else if (o && o.ghost){ standing(x + 90, y, S, 0, pose, 0, { p: 0.875, ghost: true }); standing(x - 55, y, S, 0, pose, 0, { p }); }
     else standing(x, y, S, 0, pose, o && o.t || 0, { p, ...(o || {}) });
   });
   cells.forEach(([name, , , y], i) => label(name, (i % 4 + 0.5) * cw, y + 48, 34));
@@ -170,7 +173,7 @@ if (frame === 's5'){
   const S = 410, y1 = 690;
   body(c, 600, y1, S, look(0), 0, 'stand', { still: true });
   standing(1320, y1, S, 0, 'stand', 0, { p: 0.25 });
-  label('Front-on (today)', 600, y1 + 72, 42); label('Side-on (new)', 1320, y1 + 72, 42);
+  label('Front-on (today)', 600, y1 + 72, 42); label('Three-quarter (new)', 1320, y1 + 72, 42);
   /* a row of all four colours, front and side, small */
   const S2 = 165, y2 = 1035;
   [0, 1, 2, 3].forEach((i) => {
@@ -189,6 +192,20 @@ if (frame === 's6'){
   for (let i = 0; i < 4; i++) standing(x0 + i * dx, rows[2], S, 0, 'climb', 0, { p: i / 4 });
   for (let i = 0; i < 4; i++) standing(x0 + (i + 4) * dx + 40, rows[2], S, 0, 'duck', 0, { p: [0.02, 0.12, 0.5, 0.9][i] });
   label('Jump', 120, rows[0] - 90, 34); label('Stumble', 120, rows[1] - 90, 34); label('Climb', x0 + 1.5 * dx, rows[2] + 52, 34); label('Duck', x0 + 5.5 * dx + 40, rows[2] + 52, 34);
+}
+
+/* ---------- s7: before and after: the first full-profile figure and the three-quarter one, large, in blue ---------- */
+if (frame === 's7'){
+  A.sky(c, W, 1000);
+  A.sun(c, 250, 120, 60);
+  A.cloud(c, 900, 120, 110); A.cloud(c, 1500, 90, 90);
+  A.fence(c, 0, W, 420, 840);
+  A.lawn(c, W, 826, H);
+  A.warmLight(c, W, H, 250, 120);
+  const S = 800, y1 = 1005;
+  drawProfileOld(c, 520, y1, S, look(0), 'stand', 0, { p: 0.25 });
+  standing(1400, y1, S, 0, 'stand', 0, { p: 0.25 });
+  label('Before: full profile', 520, 60, 46); label('After: three-quarter', 1400, 60, 46);
 }
 
 /* ---------- video: the run cycle and a jump over a cushion hurdle, with the ghost a little ahead ---------- */

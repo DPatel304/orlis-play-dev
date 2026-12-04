@@ -1,6 +1,8 @@
-/* The side-on cube character (decision 0103, point 9): the same plain cube character as the 2D kit's front-on and from-behind figure (ui/avatar-art.js),
-   drawn in profile, facing right, for the Course type (Ninja Course). Same cube head (rounded corners, a light top edge, a shaded side), the same short boxy
-   torso with no neck, the same straight block arms (light square hands) and legs (dark feet), the same tall oval eye with its white shine and the same
+/* The three-quarter cube character (decision 0103, point 9; turned from full profile to three-quarter on the owner's word, 2026-12-04): the same plain cube
+   character as the 2D kit's front-on and from-behind figure (ui/avatar-art.js), heading right but turned about 35 degrees toward the viewer: the head shows its
+   narrowed front face (BOTH eyes, the far one narrower, the smile shifted right) and a darker slice of its right side; the near limbs are in front, the far ones
+   a little smaller, darker and behind. (The file keeps its name and exports from the first, full-profile version.) For the Course type (Ninja Course).
+   Same cube head (rounded corners, a light top edge, a shaded side), the same short boxy torso with no neck, the same straight block arms (light square hands) and legs (dark feet), the same tall oval eyes with their white shine and the same
    soft smile, the same thin ink edge and the paper cut round it. No accessories (0075) and no cheeks. Palette by name only (0040); no network; no deps.
 
      drawSide(c, x, base, S, look, pose, t, opts)    one figure, feet at (x, base), S its size (as `body` in avatar-art.js: it stands 0.875 S tall)
@@ -10,7 +12,7 @@
    Poses: run, jump, duck, climb, stumble, cheer, walk, stand. A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
    seconds; one-shots (jump, duck, stumble) run once over LOOPS[pose] seconds and hold their last drawing.
    opts: p (use this phase or progress, 0..1, instead of t), steps (draw in this many stills a cycle, like stop-motion: run uses RUN_FRAMES),
-   ghost (the same art, about 40% see-through, as ONE layer so the limbs do not show through each other), alpha, dir (-1 faces left), fx (false: no puff or stars),
+   ghost (the same art, 50% see-through, as ONE layer so the limbs do not show through each other), alpha, dir (-1 faces left), fx (false: no puff or stars),
    h (jump height, in S, default 0.62), shadow (false: no ground shadow). Returns the rig it drew.
    Limbs are two blocks that share one outline, so a knee or an elbow bends without a seam (as in avatar-art.js). Angles: 0 is straight down, plus is
    towards the right (the way he faces); an arm at 180 points straight up. */
@@ -22,10 +24,12 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (k) => k * k * (3 - 2 * k);
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const INK = () => color('shade.ink');
+/* how solid the ghost is (the owner's choice, 2026-12-04: 50%) */
+const GHOST = 0.5;
 
 /* the body, in fractions of S (the front-on figure's own numbers where there is one: its head 0.46 x 0.42, torso 0.28 tall, legs 0.19, arms 0.255) */
-const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.35, torsoH: 0.28, torsoR: 0.075, thigh: 0.1, shin: 0.1, legW: 0.15, shoeL: 0.19, shoeH: 0.054,
-  upper: 0.115, fore: 0.145, armW: 0.115, hand: 0.07, blockR: 0.03, line: 0.016, hipX: 0.03 };
+const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.37, torsoH: 0.28, torsoR: 0.075, thigh: 0.1, shin: 0.1, legW: 0.15, shoeL: 0.19, shoeH: 0.054,
+  upper: 0.115, fore: 0.145, armW: 0.115, hand: 0.07, blockR: 0.03, line: 0.016, hipX: 0.075, shX: 0.15, farK: 0.95, torsoSide: 0.09 };
 
 /* ---------- the poses ---------- */
 export const RUN_FRAMES = 8;
@@ -114,8 +118,8 @@ function duckRig(p){
 }
 /* climb: hand over hand up a wall on his right: the near hand reaches high, the knee on the far side comes up for the next ledge; then the other way round */
 function climbRig(p){
-  const A = { ...legs([76, -8, 10], [-10, -12, 30]), ...arms([66, 88], [126, 150]), rot: 10, hrot: -24, hdx: -0.01, gx: 0.3, gy: -0.6, lift: 0, mouth: 'open', eyes: 'look' };
-  const Bp = { ...legs([-10, -12, 30], [78, -8, 10]), ...arms([126, 150], [66, 88]), rot: 10, hrot: -24, hdx: -0.01, gx: 0.3, gy: -0.6, lift: 0, mouth: 'open', eyes: 'look' };
+  const A = { ...legs([76, -8, 10], [-10, -12, 30]), ...arms([78, 112], [196, 206]), rot: 8, hrot: -16, hdx: -0.01, gx: 0.3, gy: -0.6, lift: 0, mouth: 'open', eyes: 'look' };
+  const Bp = { ...legs([-10, -12, 30], [78, -8, 10]), ...arms([136, 150], [46, 104]), rot: 8, hrot: -16, hdx: -0.01, gx: 0.3, gy: -0.6, lift: 0, mouth: 'open', eyes: 'look' };
   return keyed([[0, A], [0.5, Bp], [1, A]], p);
 }
 /* stumble: the comic no-fail trip: a foot catches, he tips forward with his arms flung out, hands down, a puff, stars; then he pushes up, shakes it off and is ready again */
@@ -134,7 +138,7 @@ function stumbleRig(p){
 /* cheer at the finish: arms up in a V, a little hop (two a cycle?) one hop: crouch, spring, float, land */
 function cheerRig(p){
   const s = Math.sin(p * TAU);
-  const up = { ...legs([-4, -10], [10, -4]), ...arms([250 + 6 * s, 254 + 8 * s], [186 - 5 * s, 191 - 7 * s]) };
+  const up = { ...legs([-4, -10], [10, -4]), ...arms([142 - 5 * s, 148 - 7 * s], [214 + 5 * s, 218 + 7 * s]) };
   return keyed([
     [0.00, { ...up, sparks: 0, lift: 0, sy: 0.94, sx: 1.04, rot: 2, hrot: -6, eyes: 'happy', mouth: 'open' }],
     [0.30, { ...up, ...legs([30, -30, 20], [24, -26, 20]), sparks: 1, lift: 0.15, sy: 1.05, sx: 0.97, rot: -3, hrot: -8, eyes: 'happy', mouth: 'open' }],
@@ -164,7 +168,7 @@ const rr = (g, x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, Math.m
 const mix = (c1, c2, k) => { if (!/^#[0-9a-f]{6}$/i.test(c1) || !/^#[0-9a-f]{6}$/i.test(c2)) return c1; const A = parseInt(c1.slice(1), 16), Bc = parseInt(c2.slice(1), 16), ch = (sh) => Math.round(((A >> sh) & 255) * (1 - k) + ((Bc >> sh) & 255) * k); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
 const colours = (look) => {
   const L = normalizeLook(look), name = 'fav.' + L.colour, base = color(name), shade = color(name, 'shade');
-  return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), eyes: L.face.eyes, mouth: L.face.mouth };
+  return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), side: mix(base, shade, 0.55), eyes: L.face.eyes, mouth: L.face.mouth };
 };
 
 /* one block of a limb: from its joint (px, py), turned th degrees, from y0 to y1 along its length, w wide; pass 'ink' = only the outline (drawn double so
@@ -213,82 +217,97 @@ function arm(g, S, sx, sy, a1, a2, fill, hand){
   limb(g, S, sx, sy, a1, a2, S * B.upper, S * B.fore, S * B.armW, fill, { col: hand, len: S * B.hand });
 }
 
-/* the head: the front-on head's cube (top light edge, shaded side) with the face on the side he faces: ONE tall oval eye with its shine, and the smile
-   curling up the front. Origin: the middle of the head's top edge. */
+/* the head, turned three-quarters (about 35 degrees toward us): the front-on head's cube with its front face narrowed and shifted to the right (the way he runs),
+   and a slice of his right side showing on the left, a little darker. BOTH eyes are on the front face: the near one (left) full size, the far one (right)
+   a little narrower and closer to the edge; the smile sits between them, shifted right too. Origin: the middle of the head's top edge. */
+const HEAD3 = { w: 0.5, side: 0.135, eyeGap: 0.074, far: 0.72, shift: 0.016 };
 function head(g, S, C, rig, t){
-  const hw = S * B.headW, hh = S * B.headH, hx = -hw / 2, q = hw * B.headR, ink = INK();
+  const hw = S * HEAD3.w, hh = S * B.headH, hx = -hw / 2, q = S * B.headW * B.headR, ink = INK(), sw = S * HEAD3.side, xs = hx + sw, fw = hw - sw, fcx = xs + fw / 2;
   g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
   g.fillStyle = C.base; rr(g, hx, 0, hw, hh, q); g.fill();
   g.save(); rr(g, hx, 0, hw, hh, q); g.clip();
+  g.fillStyle = C.side; g.fillRect(hx, 0, sw, hh);
+  g.fillStyle = C.shade; g.fillRect(hx + hw - fw * 0.13, 0, fw * 0.13, hh);
   g.fillStyle = C.light; g.fillRect(hx, 0, hw, hh * 0.14);
-  g.fillStyle = C.shade; g.fillRect(hx + hw * 0.88, 0, hw * 0.12, hh);
+  g.strokeStyle = alpha('shade.ink', 0.6); g.lineWidth = S * 0.01; g.lineCap = 'butt'; g.beginPath(); g.moveTo(xs, hh * 0.14); g.lineTo(xs, hh); g.stroke();
   g.restore();
   g.strokeStyle = ink; g.lineWidth = S * B.line; rr(g, hx, 0, hw, hh, q); g.stroke();
-  /* the face, on the right half; the eye and mouth keep to the same heights as on the front-on face (the eyes at the middle, the mouth a fifth below) */
-  const ex = hw * 0.215 + rig.gx * S * 0.012, ey = hh * 0.5 + rig.gy * S * 0.02, rx = S * 0.036, ry = S * 0.056, er = S * 0.05;
+  /* the face on the front face; the eyes at the middle of the head's height and the mouth a fifth below, as on the front-on face */
+  const ey = hh * 0.5 + rig.gy * S * 0.02, er = S * 0.05, rx = er * 0.64, ry = er * 0.98, gx = rig.gx * S * 0.012;
+  const nx = fcx + S * HEAD3.shift - S * HEAD3.eyeGap + gx, fx = fcx + S * HEAD3.shift + S * HEAD3.eyeGap * 0.9 + gx;   /* the near and the far eye */
   g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = S * 0.014;
-  const oval = (k) => { g.beginPath(); g.ellipse(ex, ey, rx * k, ry * k, 0, 0, TAU); g.fill(); g.fillStyle = color('earth.snow'); g.beginPath(); g.arc(ex - rx * k * 0.3, ey - ry * k * 0.34, rx * k * 0.4, 0, TAU); g.fill(); g.fillStyle = ink; };
-  const blink = (t % 4.3) > 4.18;
-  let eyes = rig.eyes === 'look' ? (C.eyes === 'happy' ? 'happy' : 'open') : rig.eyes;
-  if (blink && eyes === 'open') eyes = 'shut';
-  if (eyes === 'open') oval(1);
-  else if (eyes === 'wide') oval(1.2);
-  else if (eyes === 'happy'){ g.beginPath(); g.arc(ex, ey + er * 0.45, er * 0.85, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
-  else if (eyes === 'shut'){ g.beginPath(); g.moveTo(ex - rx, ey); g.lineTo(ex + rx, ey); g.stroke(); }
-  else if (eyes === 'swirl'){
-    g.fillStyle = color('earth.snow'); g.beginPath(); g.arc(ex, ey, ry * 1.12, 0, TAU); g.fill(); g.stroke(); g.fillStyle = ink;
+  const oval = (cx, sx, k) => { g.beginPath(); g.ellipse(cx, ey, rx * sx * k, ry * k, 0, 0, TAU); g.fill(); g.fillStyle = color('earth.snow'); g.beginPath(); g.ellipse(cx - rx * sx * k * 0.3, ey - ry * k * 0.34, rx * sx * k * 0.4, rx * k * 0.4, 0, 0, TAU); g.fill(); g.fillStyle = ink; };
+  const arc = (cx, sx) => { g.save(); g.translate(cx, 0); g.scale(sx, 1); g.beginPath(); g.arc(0, ey + er * 0.45, er * 0.85, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.restore(); };
+  const shut = (cx, sx) => { g.beginPath(); g.moveTo(cx - rx * sx, ey); g.lineTo(cx + rx * sx, ey); g.stroke(); };
+  const swirl = (cx, sx) => {
+    const R = ry * 1.0; g.save(); g.translate(cx, ey); g.scale(sx, 1);
+    g.fillStyle = color('earth.snow'); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.stroke(); g.fillStyle = ink;
     g.lineWidth = S * 0.011; g.beginPath();
-    for (let i = 0; i <= 26; i++){ const a = i / 26 * 3.4 * Math.PI * 2 + t * 6, r = ry * 0.95 * (i / 26); i ? g.lineTo(ex + Math.cos(a) * r, ey + Math.sin(a) * r) : g.moveTo(ex, ey); }
-    g.stroke();
-  }
-  /* the mouth: a smile on the side face, curling up at the front edge */
-  const mx = hw * 0.2, my = hh * 0.75, m = rig.mouth === 'look' ? 'smile' : rig.mouth;
-  g.lineWidth = S * 0.014;
-  if (m === 'smile'){ g.beginPath(); g.arc(mx, my - S * 0.03, S * 0.054, Math.PI * 0.18, Math.PI * 0.74); g.stroke(); }
-  if (m === 'grin'){ g.beginPath(); g.moveTo(mx - S * 0.056, my - S * 0.026); g.quadraticCurveTo(mx + S * 0.012, my + S * 0.11, mx + S * 0.08, my - S * 0.034); g.closePath(); g.fill(); }
+    for (let i = 0; i <= 26; i++){ const a = i / 26 * 3.4 * Math.PI * 2 + t * 6, r = R * 0.85 * (i / 26); i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(0, 0); }
+    g.stroke(); g.restore();
+  };
+  const blink = (t % 4.3) > 4.18, FS = HEAD3.far;
+  let eyes = rig.eyes === 'look' ? (C.eyes === 'happy' ? 'happy' : C.eyes === 'wink' ? 'wink' : 'open') : rig.eyes;
+  if (blink && (eyes === 'open' || eyes === 'wink')) eyes = 'shut';
+  if (eyes === 'open'){ oval(nx, 1, 1); oval(fx, FS, 1); }
+  else if (eyes === 'wide'){ oval(nx, 1, 1.15); oval(fx, FS, 1.15); }
+  else if (eyes === 'happy'){ arc(nx, 1); arc(fx, FS); }
+  else if (eyes === 'wink'){ oval(nx, 1, 1); arc(fx, FS); }
+  else if (eyes === 'shut'){ shut(nx, 1); shut(fx, FS); }
+  else if (eyes === 'swirl'){ swirl(nx, 1); swirl(fx, FS); }
+  /* the mouth: the front-on mouths a little narrower, between and a touch right of the eyes */
+  const mx = (nx + fx) / 2 + S * 0.01, my = hh * 0.5 + hh * 0.22, m = rig.mouth === 'look' ? 'smile' : rig.mouth;
+  g.save(); g.translate(mx, 0); g.scale(0.9, 1); g.translate(-mx, 0); g.lineWidth = S * 0.014;
+  if (m === 'smile'){ g.beginPath(); g.arc(mx, my - S * 0.025, S * 0.052, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
+  if (m === 'grin'){ g.beginPath(); g.moveTo(mx - S * 0.065, my - S * 0.012); g.quadraticCurveTo(mx, my + S * 0.07, mx + S * 0.065, my - S * 0.012); g.closePath(); g.fill(); }
   if (m === 'open'){
-    g.beginPath(); g.moveTo(mx - S * 0.06, my - S * 0.03); g.quadraticCurveTo(mx + S * 0.01, my - S * 0.012, mx + S * 0.082, my - S * 0.04);
-    g.quadraticCurveTo(mx + S * 0.08, my + S * 0.08, mx + S * 0.01, my + S * 0.08); g.quadraticCurveTo(mx - S * 0.055, my + S * 0.075, mx - S * 0.06, my - S * 0.03); g.closePath(); g.fill();
-    g.save(); g.clip(); g.fillStyle = color('touch.bubblegum', 'light'); g.beginPath(); g.ellipse(mx + S * 0.01, my + S * 0.085, S * 0.036, S * 0.03, 0, 0, TAU); g.fill(); g.restore(); g.fillStyle = ink;
+    g.beginPath(); g.moveTo(mx - S * 0.075, my - S * 0.03); g.quadraticCurveTo(mx, my - S * 0.015, mx + S * 0.075, my - S * 0.03);
+    g.quadraticCurveTo(mx + S * 0.06, my + S * 0.075, mx, my + S * 0.075); g.quadraticCurveTo(mx - S * 0.06, my + S * 0.075, mx - S * 0.075, my - S * 0.03); g.closePath(); g.fill();
+    g.save(); g.clip(); g.fillStyle = color('touch.bubblegum', 'light'); g.beginPath(); g.ellipse(mx, my + S * 0.08, S * 0.036, S * 0.032, 0, 0, TAU); g.fill(); g.restore(); g.fillStyle = ink;
   }
-  if (m === 'o'){ g.beginPath(); g.ellipse(mx + S * 0.03, my + S * 0.008, S * 0.022, S * 0.032, 0, 0, TAU); g.fill(); }
+  if (m === 'o'){ g.beginPath(); g.ellipse(mx, my, S * 0.02, S * 0.028, 0, 0, TAU); g.fill(); }
   if (m === 'wob'){ g.beginPath(); g.moveTo(mx - S * 0.05, my); g.bezierCurveTo(mx - S * 0.025, my - S * 0.03, mx - S * 0.005, my + S * 0.03, mx + S * 0.02, my); g.bezierCurveTo(mx + S * 0.04, my - S * 0.026, mx + S * 0.06, my + S * 0.02, mx + S * 0.08, my - S * 0.004); g.stroke(); }
+  g.restore();
   g.restore();
 }
 
 /* the whole figure, flat, around the origin (the middle of the feet on the ground); returns where the hip is (for the effects) */
 function figure(g, S, C, rig, t){
   const dropOf = (a1, a2, f) => footDrop(S, a1, a2, f);
-  const planted = Math.max(dropOf(rig.la1, rig.la2, rig.lf), dropOf(rig.ra1, rig.ra2, rig.rf));
+  const planted = Math.max(dropOf(rig.la1, rig.la2, rig.lf) * B.farK, dropOf(rig.ra1, rig.ra2, rig.rf));
   const hipY = -(planted + rig.lift * S) / 1;
-  const hx = S * B.hipX, torsoTop = hipY - S * B.torsoH;
+  const hx = S * B.hipX, torsoTop = hipY - S * B.torsoH, FK = B.farK;
   g.save();
-  g.translate(0, 0);
   if (rig.sx !== 1 || rig.sy !== 1) g.scale(rig.sx, rig.sy);
-  /* the far arm and leg first (behind the body), a touch darker */
+  /* three-quarter: the near side (his right, on our left) is a little larger and in front, the far side (his left, on our right) a little smaller, darker and behind */
+  const small = (px, py, fn) => { g.save(); g.translate(px, py); g.scale(FK, FK); g.translate(-px, -py); fn(); g.restore(); };
   const lean = () => { g.translate(0, hipY); g.rotate(rig.rot * DEG); g.translate(0, -hipY); };
   g.save(); lean();
-  const shx = -S * 0.005, shy = torsoTop + S * 0.07;
-  arm(g, S, shx, shy, rig.fa1, rig.fa2, C.far, mix(C.light, color('shade.ink'), 0.1));
+  const shy = torsoTop + S * 0.07, fsx = S * B.shX, nsx = -S * B.shX * 0.9;
+  small(fsx, shy, () => arm(g, S, fsx, shy, rig.fa1, rig.fa2, C.far, mix(C.light, color('shade.ink'), 0.1)));
   g.restore();
-  /* legs: they hang from the hips and do not lean with the torso */
-  leg(g, S, -hx, hipY, rig.la1, rig.la2, rig.lf, C.far);
-  leg(g, S, hx, hipY, rig.ra1, rig.ra2, rig.rf, C.shade);
+  /* legs: they hang from the hips and do not lean with the torso; the far one first */
+  small(hx, hipY, () => leg(g, S, hx, hipY, rig.la1, rig.la2, rig.lf, C.far));
+  leg(g, S, -hx, hipY, rig.ra1, rig.ra2, rig.rf, C.shade);
   g.save(); lean();
-  /* the torso */
-  const tw = S * B.torsoD, th = S * B.torsoH;
+  /* the torso: its front, and a darker slice of its right side on the left */
+  const tw = S * B.torsoD, th = S * B.torsoH, ts = S * B.torsoSide;
   g.save(); g.translate(0, torsoTop);
   g.fillStyle = C.base; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.fill();
-  g.save(); rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.clip(); g.fillStyle = alpha('shade.shadow', 0.18); g.fillRect(tw * 0.22, 0, tw * 0.4, th); g.restore();
+  g.save(); rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.clip();
+  g.fillStyle = C.side; g.fillRect(-tw / 2, 0, ts, th);
+  g.fillStyle = alpha('shade.shadow', 0.18); g.fillRect(tw * 0.3, 0, tw * 0.2, th);
+  g.strokeStyle = INK(); g.lineWidth = S * 0.011; g.beginPath(); g.moveTo(-tw / 2 + ts, th * 0.08); g.lineTo(-tw / 2 + ts, th); g.stroke();
+  g.restore();
   g.strokeStyle = INK(); g.lineWidth = S * B.line; g.lineJoin = 'round'; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.stroke();
   g.restore();
   /* the head, on top; it tilts about the middle of its base */
-  const hh = S * B.headH, headTop = torsoTop + S * 0.015 - hh + rig.hdy * S, cx = rig.hdx * S + S * 0.02;
+  const hh = S * B.headH, headTop = torsoTop + S * 0.015 - hh + rig.hdy * S, cx = rig.hdx * S + S * 0.03;
   g.save(); g.translate(cx, headTop + hh); g.rotate(rig.hrot * DEG); g.translate(0, -hh);
   head(g, S, C, rig, t);
   g.restore();
   /* the near arm, in front of everything */
-  arm(g, S, S * 0.005, shy, rig.na1, rig.na2, C.base, C.light);
+  arm(g, S, nsx, shy, rig.na1, rig.na2, C.base, C.light);
   g.restore();
   g.restore();
   const R = rig.rot * DEG, ddx = cx, ddy = headTop + hh / 2 - hipY;
@@ -348,7 +367,7 @@ export function drawSide(c, x, base, S, look, pose = 'stand', t = 0, o = {}){
   if (steps) p = Math.floor(p * steps + 1e-6) / steps;
   const rig = sideRig(pose, p, o), C = colours(look), dir = o.dir === -1 ? -1 : 1, fx = o.fx !== false;
   const m = c.getTransform ? c.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) || 1 : 1, k = Math.min(3, Math.max(0.25, sc * Math.abs(dir)));
-  const al = (o.ghost ? 0.4 : 1) * (o.alpha == null ? 1 : o.alpha);
+  const al = (o.ghost ? GHOST : 1) * (o.alpha == null ? 1 : o.alpha);
   c.save(); c.translate(x, base); if (dir === -1) c.scale(-1, 1);
   /* the shadow on the ground: it shrinks and fades as he rises */
   if (o.shadow !== false){
