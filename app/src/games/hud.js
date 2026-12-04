@@ -303,9 +303,9 @@ export function clockPill(c, W, H, secsLeft, total = 0){
   const right = cs.x + cs.w, tw = c.measureText(text).width, rr = h * 0.27, rx = right - tw - h * 0.3 - rr, ry = cs.cy, k = total > 0 ? Math.min(1, Math.max(0, secsLeft / total)) : 1;
   /* the last ten seconds: a soft white backing under the ring and the numbers (owner, 2026-12-04), so the grown red clock reads over a balloon, a cloud or a bright sky alike */
   if (st.last){
-    const bx = rx - rr - h * 0.62, bw = right + h * 0.3 - bx;
-    c.save(); c.shadowColor = palAlpha('earth.snow', 0.6); c.shadowBlur = h * 0.4; c.fillStyle = palAlpha('earth.snow', 0.62);
-    c.beginPath(); c.roundRect(bx, cs.cy - h * 0.62, bw, h * 1.24, h * 0.62); c.fill(); c.restore();
+    const bx = rx - rr - h * 0.42, bw = right + h * 0.08 - bx;      /* (it stops at the right margin: the clock grows about its top right corner, so nothing of it leaves the screen) */
+    c.save(); c.shadowColor = palAlpha('earth.snow', 0.5); c.shadowBlur = h * 0.3; c.fillStyle = palAlpha('earth.snow', 0.55);
+    c.beginPath(); c.roundRect(bx, cs.cy - h * 0.5, bw, h * 1.0, h * 0.5); c.fill(); c.restore();
   }
   c.shadowColor = palAlpha('earth.snow', 0.9);   /* (white, soft) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
   c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();

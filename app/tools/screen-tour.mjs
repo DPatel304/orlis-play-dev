@@ -170,11 +170,11 @@ const rowsOf = (p) => p.evaluate(() => window.__scene().rows.map(r => ({ title: 
 
 /* The measuring check (owner, 2026-12-04): a lit first tile's pop-out never covers its row's small title. For every live game, put it first in every titled row it is in (a game played last leads the
    mood rows it belongs to), light that first tile and measure, in the real page, the title's box against every piece of the pop-out (each piece's canvas box, a margin of 2 px). Any overlap fails the tour. */
-const LIVE = ['pop-party', 'rocket-race', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'];
+const POPPERS = ['pop-party', 'rocket-race', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'];
 async function titlesClear(p){
   const bad = []; let n = 0;
   const was = await p.evaluate(() => [localStorage.getItem('orlis.played'), localStorage.getItem('orlis.lastGame')]);
-  for (const id of LIVE){
+  for (const id of POPPERS){
     await p.evaluate((id) => { const m = JSON.parse(localStorage.getItem('orlis.played') || '{}'); m[id] = Date.now() + 1e7; localStorage.setItem('orlis.played', JSON.stringify(m)); localStorage.setItem('orlis.lastGame', id); window.__home(); }, id);
     await homeReady(p);
     const rows = await rowsOf(p);
@@ -395,10 +395,11 @@ tasks.shell = async () => {
   if (want('discover')) { const { ctx, p } = await atHome('Mia');
     await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
     await p.evaluate(() => window.__go.toStore()); await p.waitForTimeout(4000);
-    console.log('discover rows', JSON.stringify(await rowsOf(p)));
+    const drows = await rowsOf(p); console.log('discover rows', JSON.stringify(drows));
+    const GR = Math.max(0, drows.findIndex(r => r.title !== 'Waiting for your OK'));      /* (a child has no Waiting for your OK row, 0102: the first row is games to get) */
     await shotTo(p, '0501-discover-top', 'discover-top', 'Discover (the app store) in Home\'s look: the first row of games not on this PC yet.');
-    await focus(p, 1, 0, 1800); await shotTo(p, '0502-discover-game-focused', 'discover-store-game-focused', 'Discover, a Store game focused (Balloon Bash): its Get badge and name.');
-    await p.evaluate(() => { const s = window.__scene(); const it = s.items.find(x => x.row === 1 && x.col === 0); it.el.dispatchEvent(new CustomEvent('pick')); });
+    await focus(p, GR, 0, 1800); await shotTo(p, '0502-discover-game-focused', 'discover-store-game-focused', 'Discover, a Store game focused (Balloon Bash): its Get badge and name.');
+    await p.evaluate((r) => { const s = window.__scene(); const it = s.items.find(x => x.row === r && x.col === 0); it.el.dispatchEvent(new CustomEvent('pick')); }, GR);
     await p.waitForTimeout(120); await shotTo(p, '0503-discover-get-zoom', 'discover-get-tile-zoom', 'The Get flow: a Store game\'s tile picked (Balloon Bash) - it downloads to this PC and the tile zooms to fill the screen.');
     await p.waitForTimeout(900); await shotTo(p, '0504-discover-get-cover', 'discover-get-cover', 'Get, the download done: the new game\'s cover (its own title lettering) fills the screen and the game starts, like any game.');
     await p.waitForTimeout(1800); await shotTo(p, '0505-discover-get-how-to-play', 'discover-get-how-to-play', 'Get, then the first round: Cubo\'s How to play for the newly downloaded game.');
