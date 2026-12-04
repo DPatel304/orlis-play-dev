@@ -33,7 +33,9 @@ export const GROUPS = {
     ['spring', [1], 'touch'], ['twinkle', [], 'touch'], ['tada', [2], 'reward'], ['yawn', [], 'touch'], ['hooray', [], 'reward']],
   'sky-painter': [['scrub', [0.7], 'bed'], ['layerGone', [1], 'reward'], ['patchPop', [], 'reward'], ['rise', [0.5], 'bed'], ['pop', [0.6, 0], 'touch'], ['fanfare', [], 'reward'], ['hooray', [], 'reward'], ['whoosh', [], 'touch']],
   'keep-it-up': [['pop', [1], 'touch'], ['splash', [], 'touch'], ['chirp', [2], 'touch'], ['squeak', [], 'touch'], ['boing', [1], 'touch'], ['tada', [0], 'reward'], ['hooray', [], 'reward'], ['whoosh', [], 'touch']],
-  'ptero-flight': [['chime', [1], 'touch'], ['twinkle', [], 'touch'], ['boing', [1], 'touch'], ['hooray', [], 'reward']]
+  'ptero-flight': [['chime', [1], 'touch'], ['twinkle', [], 'touch'], ['boing', [1], 'touch'], ['hooray', [], 'reward']],
+  /* Ninja Course (0103): the cushion boing, the noodle's whoosh, the cardboard thump, the sprinkler's hiss, the splash, the cat's meow (a new best), the split flag's chime */
+  'ninja-course': [['boing', [0.5], 'touch'], ['noodle', [0.7], 'touch'], ['thump', [0.7], 'touch'], ['sprinkler', [], 'bed'], ['splash', [], 'touch'], ['meow', [], 'touch'], ['whoosh', [], 'touch'], ['select', [], 'touch']]
 };
 
 const dbs = (x) => 20 * Math.log10(Math.max(1e-9, x));

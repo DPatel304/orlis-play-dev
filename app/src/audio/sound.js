@@ -676,6 +676,12 @@ export const sfx = {
             blip({ freq: 330 * Math.pow(2, s/12), dur: 0.42, type:'sawtooth',
                    gain:0.2, delay:i*0.13 })); },
   whoosh(){ hiss({ dur: 0.3, gain: 0.18, hp: 300, sweep: 2600 }); },
+  /* Ninja Course (0103): a pull up the cardboard wall: a dull, short thump (k: how hard). */
+  thump(k = 1){ blip({ freq: 150, to: 68, dur: 0.14, type: 'sine', gain: 0.34 * k }); hiss({ dur: 0.07, gain: 0.12 * k, hp: 700, type: 'bandpass', q: 0.8 }); },
+  /* ...the pool noodle on the laundry line, whooshing over a ducked head: a soft, foamy swish. */
+  noodle(k = 1){ hiss({ dur: 0.28, gain: 0.9 * k, hp: 450, sweep: 1500, type: 'bandpass', q: 1.1 }); blip({ freq: 260, to: 170, dur: 0.2, type: 'triangle', gain: 0.1 * k }); },
+  /* ...the sprinkler bursting on: a long wet hiss with a few quick ticks of the arm turning. */
+  sprinkler(){ hiss({ dur: 0.8, gain: 0.065, hp: 2600, type: 'bandpass', q: 0.6 }); hiss({ dur: 0.6, gain: 0.032, hp: 1200, sweep: 2600, type: 'bandpass', q: 0.7, delay: 0.05 }); [0.1, 0.22, 0.34].forEach(d => blip({ freq: 420, to: 330, dur: 0.05, type: 'square', gain: 0.012, delay: d })); },
   /* A hand swept quickly through the air (ui/handfeel.js; k: 0 a brisk move .. 1 a very fast one): a soft, breathy whoosh, much quieter than a game's own sounds. The caller keeps a cooldown. */
   handWhoosh(k = 0){ const v = Math.max(0, Math.min(1, k)); hiss({ dur: 0.26, gain: 0.14 + 0.24 * v, hp: 350, sweep: 1400, type: 'bandpass', q: 0.9 }); },      /* (0092: +10 dB: it was far below every other effect) */
   /* A hand held on a target: a soft tone that climbs as the ring fills (k: 0 at the start .. 1 when it is picked). Call it a few times a second. */

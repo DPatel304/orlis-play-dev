@@ -550,6 +550,11 @@ export function doMove(p, move, now, dt){
     const up = u < 0.55;
     const gy = up ? headTop - p.armLen * p.k * 0.45 : sh + p.armLen * p.k * 0.5;
     p.L.goal(p.J.lSh.x - 0.015, gy, now); p.R.goal(p.J.rSh.x + 0.015, gy, now);
+  } else if (move === 'climb'){
+    /* climbing a wall (Ninja Course): the hands reach up in turn, one well above the head while the other comes down, a reach every half cycle */
+    const T = per(1.0, 1.3), u = (cyc % T) / T, left = u < 0.5;
+    const up = headTop - p.armLen * p.k * 0.55, down = sh + p.armLen * p.k * 0.4;
+    p.L.goal(p.J.lSh.x - 0.015, left ? up : down, now); p.R.goal(p.J.rSh.x + 0.015, left ? down : up, now);
   } else if (move === 'flap'){
     const T = per(0.55, 0.8), u = (cyc % T) / T, up = u < 0.5;
     const gy = up ? sh - p.armLen * p.k * 0.8 : sh + p.armLen * p.k * 0.55;
@@ -982,6 +987,33 @@ export const BRAINS = {
       if (tr){ const d = dec(tr); if (d.go) p.cmd.lean = tr.off * 0.9 * p.amp.lean; }
       /* the toy box: arms up and a hop for joy */
       if (zone === 'finish' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
+    }
+  },
+  /* ------------------------------------------------------------ Ninja Course (the backyard, a Course game, 0103): run on the spot, jump the cushion hurdles and the sprinkler's arcs when Cubo calls, duck the noodle and the spray, climb
+     the box wall hand over hand, jump into the pool. A child misses a call now and then (one in ten), a grown-up seldom; each call is decided once, with its own timing. */
+  'ninja-course': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
+      if (slot < 0 || slot >= g.players){ p.state = 'idle'; p.releaseHands(now); return; }
+      p.state = 'on';
+      const r = g.R[slot], ch = p.isChild;
+      m.dec = m.dec || {};
+      const cue = g.cueFor(slot).filter(c => c.state === 0);
+      const dec = (c) => { const key = c.handle + '@' + c.k + '@' + Math.round((g.t + c.dtA) * 10); if (!(key in m.dec)) m.dec[key] = { go: p.rng() < (ch ? 0.9 : 0.97), early: (p.rng() - 0.5) * (ch ? 0.5 : 0.3) }; return m.dec[key]; };
+      const near = (h, a, b) => cue.find(c => c.handle === h && c.dtA > a && c.dtA < b);
+      if (r.phase === 'wall'){ doMove(p, 'climb', now, dt); return; }                  /* the wall: hand over hand */
+      if (r.finishT != null){ doMove(p, 'reach', now, dt); return; }                   /* in the pool: arms up for joy */
+      const tired = ch && g.t > 60 && Math.floor(g.t / 9 + p.idx) % 4 === 0;
+      const du = near('duck', -0.75, p.delay + 0.75);
+      if (!du || !dec(du).go) doMove(p, tired ? 'jog' : 'run', now, dt); else p.releaseHands(now);
+      if (p.mem.runPh != null) p.cmd.lean = 0.25 * p.amp.lean * Math.sin(p.mem.runPh);
+      for (const c of cue){
+        if (c.handle !== 'jump') continue;
+        const d = dec(c), key = 'j' + c.k + Math.round((g.t + c.dtA) * 10);
+        if (!d.go || m.jumped === key) continue;
+        if (c.dtA < p.delay + 0.75 + d.early){ m.jumped = key; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+      }
+      if (du){ const d = dec(du); if (d.go){ p.cmd.crouch = 0.9 * p.amp.squat; p.cmd.hold = false; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); } }
     }
   },
   /* ------------------------------------------------------------ Keep It Up: get under the ball */

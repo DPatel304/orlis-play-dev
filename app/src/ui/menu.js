@@ -41,6 +41,7 @@ export const BLURB = {
   'peekaboo': 'One hides with the PlayPad, the rest hunt with a lantern!',
   'cubions-long-way-home': 'A funny story about a little cube learning to move.',
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
+  'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
   'look-off': 'A short run in four graphics styles. Keys 1 to 4 change the look while you play.'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
@@ -60,6 +61,7 @@ export const ICONS = {
   'save-the-harvest': { cols: ['#e0603a', '#ffd35c'], glyph: 'apple' },
   'cubions-long-way-home': { cols: ['#7b6cf6', '#f2b8ff'], glyph: 'book' },
   'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
+  'ninja-course': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'sprint' },
   'look-off': { cols: [color('touch.bubblegum'), color('touch.lagoon')], glyph: 'sprint' }
 };
 const GLYPHS = {
