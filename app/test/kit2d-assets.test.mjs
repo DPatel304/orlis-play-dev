@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, CATEGORIES } from '../src/kit2d/assets.js';
-import { DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
+import { PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 import { CATALOGUE as SERVED, PICTURES } from '../../server/src/assets-catalogue.gen.js';
 
 const src = readFileSync(fileURLToPath(new URL('../src/kit2d/assets.js', import.meta.url)), 'utf8');
@@ -20,10 +20,10 @@ test('every asset has a stable kebab-case id, a name, a known category, the game
     assert.ok(Array.isArray(a.from) && a.from.length && a.from.every(g => /^[a-z-]+$/.test(g)), a.id);
     assert.equal(typeof a.draw, 'function');
   }
-  /* a colourable asset names its colour set (0078): the four player colours for what is a player, the three object colours for a thing */
-  const PLAYER = DEFAULT_PLAYER_FAVS.map(n => 'fav.' + n), THING = ['thing.purple', 'thing.orange', 'thing.teal'];
-  for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, PLAYER, id + ': the four player colours, in order');
-  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, THING, 'the balloon: the three object colours, purple first');
+  /* a colourable asset names its colour set (0078, 0108): the five player colours for what is a player, the three object colours for a thing */
+  const PLAYER = PLAYER_FAVS.map(n => 'fav.' + n), THING = ['thing.orange', 'thing.teal', 'thing.cocoa'];
+  for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, PLAYER, id + ': the five player colours, in order');
+  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, THING, 'the balloon: the three object colours, orange first (purple is a player colour now)');
   for (const a of CATALOGUE) assert.ok(!a.colours || [PLAYER.join(), THING.join()].includes(a.colours.join()), a.id + ': a colour set is the player colours or the object colours, nothing mixed');
   assert.ok(!CATALOGUE.some(a => /^(pop-balloon-|crew-|orb-)|^cubo$/.test(a.id)), 'one asset per shape: no per-colour ids');
   for (const c of CATEGORIES) assert.ok(CATALOGUE.some(a => a.category === c), 'nothing in ' + c);
@@ -43,8 +43,8 @@ test('the catalogue file has no raw colour codes, no network, fetch or eval', ()
     assert.ok(!bad.test(code), 'found ' + bad);
 });
 
-test('the catalogue takes the band colours from the tracker\'s list, not a copy', () => {
-  assert.match(code, /import \{ DEFAULT_PLAYER_FAVS \} from '\.\.\/tracking\/pose-shared\.js'/);
-  assert.ok(!/\['sky', 'green', 'yellow', 'pink'\]/.test(code));
+test('the catalogue takes the player colours from the tracker\'s list, not a copy', () => {
+  assert.match(code, /import \{ PLAYER_FAVS \} from '\.\.\/tracking\/pose-shared\.js'/);
+  assert.ok(!/\['sky', 'green', 'yellow', 'pink'/.test(code));
   assert.ok(!/fav\.(?:sky|green|yellow|pink)/.test(code), 'player colours are for players: only the character and the hand orb take them, from the tracker\'s list');
 });

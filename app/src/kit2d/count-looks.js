@@ -24,7 +24,7 @@ function sparkle(c, x, y, r, col, rot = 0){
 /* a ring of sparkles round (cx, cy), flying out as pop goes 0 to 1 and fading at the end */
 function sparkles(c, cx, cy, rx, ry, pop, s){
   if (pop <= 0 || pop >= 1) return;
-  const cols = ['ui.gold', 'earth.snow', 'thing.orange', 'thing.teal', 'thing.purple', 'ui.gold', 'earth.snow', 'ui.go'];
+  const cols = ['ui.gold', 'earth.snow', 'thing.orange', 'thing.teal', 'earth.peach', 'ui.gold', 'earth.snow', 'ui.go'];
   c.save(); c.globalAlpha = Math.min(1, (1 - pop) * 2.2);
   for (let k = 0; k < 12; k++){
     const a = k * TAU / 12 + 0.3, e = 1 + 0.35 * Math.sin(pop * Math.PI / 2), wob = k % 2 ? 1.12 : 0.92;

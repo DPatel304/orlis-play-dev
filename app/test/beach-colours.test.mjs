@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PALETTE } from '../src/games/assets/palette.js';
-import { DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
+import { PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 
 const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -20,9 +20,9 @@ test('the beach group names the colours the stills use', () => {
   assert.deepEqual(Object.keys(PALETTE.beach), ['sky', 'skyLow', 'sea', 'sand', 'sandDeep', 'umbrella', 'crab', 'gull', 'beak']);
 });
 
-test('every beach colour is at least ' + MIN_DE + ' delta E from every player band colour', () => {
-  assert.equal(DEFAULT_PLAYER_FAVS.length, 4);
-  for (const [k, v] of Object.entries(PALETTE.beach)) for (const f of DEFAULT_PLAYER_FAVS){
+test('every beach colour is at least ' + MIN_DE + ' delta E from every one of the five player colours (0108)', () => {
+  assert.equal(PLAYER_FAVS.length, 5);
+  for (const [k, v] of Object.entries(PALETTE.beach)) for (const f of PLAYER_FAVS){
     const d = dE(v, PALETTE.fav[f]);
     assert.ok(d >= MIN_DE, `beach.${k} ${v} is only ${d.toFixed(1)} from fav.${f} ${PALETTE.fav[f]}`);
   }
@@ -36,7 +36,7 @@ test('the sea is pale and soft, at least ' + MIN_DE + ' delta E from thing.teal,
 });
 
 test('the beach scenery is lighter and less vivid than every player and object colour', () => {
-  const players = DEFAULT_PLAYER_FAVS.map(n => PALETTE.fav[n]), things = Object.values(PALETTE.thing);
+  const players = PLAYER_FAVS.map(n => PALETTE.fav[n]), things = Object.values(PALETTE.thing);
   for (const k of SCENERY) for (const v of [...players, ...things]){
     assert.ok(lab(PALETTE.beach[k])[0] > lab(v)[0], `beach.${k} is not lighter than ${v}`);
     assert.ok(chroma(PALETTE.beach[k]) < chroma(v) - 10, `beach.${k} is not clearly less vivid than ${v}`);

@@ -22,7 +22,7 @@ const fract = (v) => v - Math.floor(v);
 const INK = color('shade.ink'), SNOW = color('earth.snow');
 let EDGE = 2.2;                         /* the ink edge, in this drawer's units (about 2 pixels at the smallest size, 2.2 units otherwise) */
 
-/* a palette name with its shade and light: 'thing.purple', or a toned one: 'thing.purple.shade' */
+/* a palette name with its shade and light: 'thing.cocoa', or a toned one: 'thing.cocoa.shade' */
 const PAL = new Map();
 function pal(name){
   let p = PAL.get(name);
@@ -99,11 +99,11 @@ function begin(c, x, y, size, flip){
 }
 
 /* ====================================================================================================================================
-   1. THE LONG-NECK (lilac): munching at the treetops; when you pass it lifts its head high out of the leaves and watches you go by
+   1. THE LONG-NECK (cocoa brown): munching at the treetops; when you pass it lifts its head high out of the leaves and watches you go by
    ==================================================================================================================================== */
 export function drawLongneck(c, x, y, size, pose = 0, t = 0, flip = false){
   const p = ease(pose); begin(c, x, y, size, flip);
-  const L = 'thing.purple', sway = Math.sin(t * 1.7), wag = Math.sin(t * 2.1);
+  const L = 'thing.cocoa', sway = Math.sin(t * 1.7), wag = Math.sin(t * 2.1);
   /* the tree it eats from, behind it */
   part(c, R(60, -50, 8, 52, 3), 'earth.bark', { edge: false, k: 2 });
   /* far legs, tail, body, near legs */

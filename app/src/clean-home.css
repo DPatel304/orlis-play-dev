@@ -335,7 +335,15 @@ body.remote .htile.kfocus{ outline:none; }
 .screen.wardrobe{ display:block; padding:0; background:#0d0a22; text-align:left; overflow:hidden; font-family:var(--ui); color:#fff; }
 .wardrobe .wdbg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
 .wardrobe .wdname{ position:absolute; left:calc(var(--u)*6); top:calc(var(--u)*4.4); font:700 calc(var(--u)*6)/1.1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.6) rgba(10,6,34,.55); }
-.wardrobe .wdcubo{ position:absolute; left:50%; top:calc(var(--u)*2); transform:translateX(-50%); height:calc(var(--u)*70); width:calc(var(--u)*62.2); display:block; filter:drop-shadow(0 calc(var(--u)*1.4) calc(var(--u)*2) rgba(8,4,24,.4)); }
+.wardrobe .wdcubo{ position:absolute; left:50%; top:calc(var(--u)*1); transform:translateX(-50%); height:calc(var(--u)*61); width:calc(var(--u)*54.2); display:block; filter:drop-shadow(0 calc(var(--u)*1.4) calc(var(--u)*2) rgba(8,4,24,.4)); }
+/* the colour row (0108): five round swatches under Cubo, picture only; the lit one is Cubo's colour live, a tick on the one he has */
+.wardrobe .wdcolours{ position:absolute; left:50%; top:calc(var(--u)*63.4); transform:translateX(-50%); display:flex; gap:calc(var(--u)*2.6); align-items:center; z-index:2; }
+.wardrobe .wdsw{ position:relative; flex:none; width:calc(var(--u)*7); height:calc(var(--u)*7); min-width:0; padding:0; border:0; border-radius:50%; overflow:visible;
+  background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 46%), var(--sw); box-shadow:0 0 0 calc(var(--u)*.45) rgba(255,255,255,.9), 0 calc(var(--u)*.7) calc(var(--u)*1.6) rgba(8,4,24,.45); transition:transform .22s var(--ease,ease), box-shadow .22s var(--ease,ease); }
+.wardrobe .btn.wdsw .fill{ display:none; } .wardrobe .btn.wdsw .lbl{ display:none; } .wardrobe .btn.wdsw.kfocus{ outline:none; }
+.wardrobe .wdsw.wdlit{ z-index:3; transform:scale(1.22); box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 calc(var(--u)*1.6) calc(var(--u)*2.6) rgba(8,4,24,.5); }
+.wardrobe .wdsw .wdtick{ position:absolute; right:calc(var(--u)*-1); top:calc(var(--u)*-1); width:calc(var(--u)*3.4); height:calc(var(--u)*3.4); border-radius:50%; background:var(--go,#2fbf71); color:#fff; box-shadow:0 0 0 calc(var(--u)*.3) #fff; display:none; place-items:center; z-index:4; }
+.wardrobe .wdsw.wdworn .wdtick{ display:grid; }
 .wardrobe .wdstrip{ position:absolute; left:0; right:0; bottom:calc(var(--u)*6.5); height:calc(var(--u)*19); }
 .wardrobe .wdrow{ position:absolute; left:calc(var(--u)*6); bottom:0; display:flex; align-items:flex-end; gap:calc(var(--u)*2); transition:transform .35s var(--ease,ease); }
 .wardrobe .wdtile{ flex:none; position:relative; width:calc(var(--u)*16.6); height:calc(var(--u)*16.6); aspect-ratio:1/1; padding:0; border:0; border-radius:calc(var(--u)*2.2); overflow:visible; transform-origin:50% 100%;

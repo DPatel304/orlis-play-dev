@@ -20,7 +20,7 @@ The picture of it all is `docs/kit2d/sheet.jpg`, drawn from the kit's entry poin
 2. **One base colour per object.** The shade and the highlight come from the base by rule (`color(name, 'shade')`, `tone`), not picked by hand.
 3. **A thin ink edge on characters and touchables only.** Scenery has no edge (0041).
 4. **Runners and players are the boldest things on screen.** Scenery is calmer than what you play with; touchables use the bright `touch` colours and nothing else does.
-5. **Player colours are for players only (0078).** The four band colours (`fav.sky`, `fav.green`, `fav.yellow`, `fav.pink`) belong to what IS a player: the character, the hand orbs, the score pills. A colourable thing (a balloon, a prop) uses the object colours `thing.purple`, `thing.orange`, `thing.teal` (`app/test/thing-colours.test.mjs` keeps them 40 delta E from every band colour).
+5. **Player colours are for players only (0078).** The five player colours (`fav.sky`, `fav.green`, `fav.yellow`, `fav.pink`, `fav.purple`: a child picks one in the wardrobe, 0108) belong to what IS a player: the character, the hand orbs, the score pills. A colourable thing (a balloon, a prop) uses the object colours `thing.orange`, `thing.teal`, `thing.cocoa` (`app/test/thing-colours.test.mjs` keeps them 40 delta E from every player colour and from each other).
 6. **One obstacle accent per world.** It is far from every player colour and every touchable (`app/test/tiny-dash-colours.test.mjs`).
 7. **Bright and clean.** No grain, no texture, no gradient inside an object (gradients only in big backgrounds, and bake those).
 8. **Never show the camera's picture.** Everything is drawn from numbers and palette names.
@@ -81,15 +81,15 @@ Decision 0076: Phase 1 is 2D only, and the owner keeps a small set of assets the
 The **catalogue** is `app/src/kit2d/assets.js`: 43 cards (36 + 7 beach candidates for Keep It Up, `app/src/kit2d/beach.js`), one per shape, each `{ id, name, category, from: [game ids], draw(c, w, h, colour), colours?, desc? }`,
 drawn by code (kit pieces and the games' own drawers; the beach candidates are new art in `beach.js`). `draw` paints the asset centred and fitted in a w x h box on a
 transparent background (a scene is a whole 16:9 background). The owner sees the previews on the server's management page, **Assets**: Keep or
-Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines, with `[colours: blue, green, yellow, pink]` or `[colours: purple, orange, teal]` after a colourable one).
+Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines, with `[colours: blue, green, yellow, pink, purple]` or `[colours: orange, teal, cocoa]` after a colourable one).
 The picks live in the server's database (table `asset_picks`, one per asset id) and so in its backups. The file sits beside the kit's index and is imported by its own path (the index is plain re-exports only).
 
 - **Colourable assets (0077, 0078):** one shape is one card. Its entry has `colours`, a colour set as full palette names, and `draw` gets the chosen one (also a full name) as its fourth argument.
-  There are two sets. What IS a player keeps the four player colours: `crew` (the cube character; Cubo is the blue one) and `hand-orb` have `['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink']`
-  (taken from `DEFAULT_PLAYER_FAVS` in `tracking/pose-shared.js`, never copied), shown as Blue, Green, Yellow, Pink. A thing uses the three object colours: `balloon` has
-  `['thing.purple', 'thing.orange', 'thing.teal']`, shown as Purple, Orange, Teal, purple by default. The balloon animals stay fixed because their drawer takes an hue, not a palette colour.
+  There are two sets. What IS a player keeps the five player colours: `crew` (the cube character; Cubo is the blue one) and `hand-orb` have `['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink', 'fav.purple']`
+  (taken from `PLAYER_FAVS` in `tracking/pose-shared.js`, never copied), shown as Blue, Green, Yellow, Pink, Purple. A thing uses the three object colours: `balloon` has
+  `['thing.orange', 'thing.teal', 'thing.cocoa']`, shown as Orange, Teal, Cocoa, orange by default. The balloon animals stay fixed because their drawer takes an hue, not a palette colour.
   On the page a colourable card has one dot per colour of its own set under the picture; the detail panel shows them all side by side. The previews are one picture per colour, keyed
-  `id@fav.sky`, `id@thing.purple` ... in the generated module; the PNG route's `?colour=` takes the short key in that asset's set (`sky`, `purple`; another set's key is a 404).
+  `id@fav.sky`, `id@thing.cocoa` ... in the generated module; the PNG route's `?colour=` takes the short key in that asset's set (`sky`, `cocoa`; another set's key is a 404).
   (To draw the balloon in another colour, `_balloon` in Pop Party accepts an optional `b.col`; the game never sets it, so the game looks as before.)
 - **Add a candidate:** add one `add('some-id', 'Name', cat.toys, ['game-id'], fit((c, S) => existingDrawer(c, S / 2, S * 0.9, S * 0.8)))` line
   (a colourable one: `fit((c, S, colour) => ...)` and a last argument `colourable`, or `{ colours: THING_COLOURS }` for a thing).

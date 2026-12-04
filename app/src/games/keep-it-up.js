@@ -473,7 +473,7 @@ class KeepItUp {
     if (mile){
       this._say(`${this.streak} in a row! Wow!`);
       this.j.kick(8); sfx.hooray?.();
-      for (let k = 0; k < (this.stage === 3 ? 6 : 16); k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.purple'), color('thing.orange'), color('thing.teal'), color('earth.snow')][k % 4], 4, 1);
+      for (let k = 0; k < (this.stage === 3 ? 6 : 16); k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.orange'), color('thing.teal'), color('ui.gold'), color('earth.snow')][k % 4], 4, 1);
     }
   }
 

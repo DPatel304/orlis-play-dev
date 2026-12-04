@@ -11,8 +11,8 @@ const INK = () => color('shade.ink');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const edge = (c, w) => { c.strokeStyle = INK(); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
 
-/* ---------- the beach ball (the kept `keep-ball` look, in the object colours of 0078): white with purple, orange and teal panels ---------- */
-export const BALL_PANELS = ['earth.snow', 'thing.purple', 'earth.snow', 'thing.orange', 'earth.snow', 'thing.teal'];
+/* ---------- the beach ball (the kept `keep-ball` look, in the object colours of 0078): white with orange and teal panels (purple left the object colours in 0108) ---------- */
+export const BALL_PANELS = ['earth.snow', 'thing.orange', 'earth.snow', 'thing.teal', 'earth.snow', 'thing.orange'];
 /* centred on (x, y), radius r; `spin` turns the panels round the middle, `tilt` leans the whole ball. Six wedges from the middle (the kept look),
    three of them white and three coloured, a white cap, a flat shade crescent, a shine and a thin ink edge */
 export function beachBall(c, x, y, r, spin = 0.4, tilt = 0.35){

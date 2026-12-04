@@ -1,12 +1,13 @@
 /* Customise Cubo, the wardrobe (decisions 0106, 0107; the look is the approved mock-up's g6, docs/gifts-mock/): opened from Cubo's face in the profile sheet. The dark Home look, picture only (the child's
-   name is the one word), Cubo big in the middle wearing what is lit, and one row of square tiles that runs on past the edge as Home's rows do: the family's unlocked items by spot (head, eyes, neck, back), then a
-   few wrapped boxes for what is still to come (a wrapped box, never a silhouette: it only says "more is coming").
+   name is the one word), Cubo big in the middle wearing what is lit, a row of five colour swatches under him (0108: blue, green, yellow, pink, purple; the lit swatch is Cubo's colour live, OK picks it), and one
+   row of square tiles that runs on past the edge as Home's rows do: the family's unlocked items by spot (head, eyes, neck, back), then a few wrapped boxes for what is still to come (a wrapped box, never a
+   silhouette: it only says "more is coming").
 
    The lit tile is previewed on Cubo live; OK wears it, or takes it off if it is already worn there; one for each spot (a new hat takes the old one off). It is saved on the child's profile at once
    (ui/gifts.js: here at once, on the server when it can be reached). A child does it all by themselves: remote, keyboard, controller (0101) and the mouse; no grown-up, nothing to read.
 
      openWardrobe({ profile, onClosed })  -> the layer
-   The tiles are real buttons, so the remote's arrows, OK and Back work as on every page (remote.js; the Back button is `.btn.close`). */
+   The swatches and the tiles are real buttons, so the remote's arrows, OK and Back work as on every page (remote.js; the Back button is `.btn.close`). */
 import { screen, h } from './screens.js';
 import { button, onPick } from './cursor.js';
 import { sfx } from '../audio/sound.js';
@@ -14,9 +15,10 @@ import { remote } from './remote.js';
 import { body } from './avatar-art.js';
 import { ACCESSORIES, icon as drawIcon } from './accessories.js';
 import { present, nightBackdrop, PAPERS } from './gift-art.js';
-import { wardrobe, wear as saveWear, wearOf } from './gifts.js';
+import { wardrobe, wear as saveWear, wearOf, colourOf, setColour } from './gifts.js';
 import { toggled, SPOTS, normWear } from './gift-rules.js';
-import { normalizeLook } from './look.js';
+import { normalizeLook, PARTS } from './look.js';
+import { color } from '../games/assets/palette.js';
 import { reduced } from './reduced.js';
 
 /* the owned items, by spot (head, eyes, neck, back), each spot in the library's order */
@@ -41,6 +43,8 @@ export function openWardrobe({ profile, onClosed = () => {} } = {}){
   const owned = wardrobe(), items = tilesOf(owned), coming = comingCount(owned);
   const base = { ...normalizeLook(profile && profile.look), top: 'none', outfit: 'plain', extra: 'none' };
   let worn = wearOf(profile && profile.id) || normWear(profile && profile.wear);
+  /* Cubo's colour (0108): the saved one, and the swatch the light is on (what Cubo shows while it is on a swatch) */
+  let colour = profile && profile.id ? colourOf(profile.id) : base.colour, litColour = null;
   let lit = null, justPressed = null, closed = false, raf = 0, t0 = 0;
 
   /* the dark Home look: the night meadow, drawn once */
@@ -53,21 +57,40 @@ export function openWardrobe({ profile, onClosed = () => {} } = {}){
   /* a small caret over the lit tile: what is on it is what Cubo wears */
   const caret = h('i', 'wdcaret');
   const row = h('div', 'wdrow'), strip = h('div', 'wdstrip'); strip.appendChild(row); s.appendChild(strip); row.appendChild(caret);
+  /* the colour row: five round swatches under Cubo, picture only (a tick on the one that is his) */
+  const swrow = h('div', 'wdcolours'); swrow.setAttribute('role', 'group'); s.appendChild(swrow);
 
-  /* what Cubo wears now: the child's wear, with the lit item tried on (unless it was only just pressed) */
+  /* what Cubo wears now: the child's wear, with the lit item tried on (unless it was only just pressed, or the light is on a colour swatch) */
   const preview = () => (lit && justPressed !== lit ? { ...worn, ...Object.fromEntries([[ACCESSORIES.find(a => a.id === lit).slot, lit]]) } : worn);
+  /* the colour Cubo shows: the lit swatch while the light is on the swatches, else the saved colour */
+  const shownColour = () => (litColour || colour);
   const drawCubo = (time = 0) => {
     if (!cc) return;
     cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, cubo.width, cubo.height);
-    try { body(cc, cubo.width / 2, cubo.height * 0.95, cubo.height * 0.86, { ...base, wear: preview() }, reduced() ? 0 : time, 'stand', { still: reduced() }); } catch { /* (nothing to draw) */ }
+    try { body(cc, cubo.width / 2, cubo.height * 0.95, cubo.height * 0.86, { ...base, colour: shownColour(), wear: preview() }, reduced() ? 0 : time, 'stand', { still: reduced() }); } catch { /* (nothing to draw) */ }
   };
 
-  const tiles = [];
+  const tiles = [], swatches = [];
+  const markColours = () => swatches.forEach(w => { w.el.classList.toggle('wdlit', w.name === litColour); w.el.classList.toggle('wdworn', w.name === colour); });
+  /* the light moves onto a swatch: Cubo shows that colour, and nothing is tried on while it is there */
+  function setLitColour(name, { quiet = false } = {}){
+    if (litColour === name && lit === null) return;
+    litColour = name; lit = null; justPressed = null;
+    markColours(); mark(); drawCubo(performance.now() / 1000 - t0);
+    if (!quiet) sfx.nav && sfx.nav();
+  }
+  function pressColour(name){
+    colour = name; litColour = name; lit = null; justPressed = null;
+    sfx.pop ? sfx.pop(0.5, 0) : sfx.select && sfx.select();
+    markColours(); mark(); drawCubo(performance.now() / 1000 - t0);
+    if (profile && profile.id) setColour(profile.id, name).then(c => { if (c && PARTS.colour.includes(c) && !closed){ colour = c; markColours(); } });
+    return name;
+  }
   const mark = () => tiles.forEach(t => { t.el.classList.toggle('wdlit', t.id === lit); t.el.classList.toggle('wdworn', worn[ACCESSORIES.find(a => a.id === t.id).slot] === t.id); });
   function setLit(id, { quiet = false } = {}){
     if (lit === id) return;
-    lit = id; justPressed = null;
-    mark(); drawCubo(performance.now() / 1000 - t0);
+    lit = id; justPressed = null; litColour = null;
+    markColours(); mark(); drawCubo(performance.now() / 1000 - t0);
     const t = tiles.find(x => x.id === id);
     if (t){
       /* the row slides so the lit tile is always in view, with room to see what is next */
@@ -87,6 +110,16 @@ export function openWardrobe({ profile, onClosed = () => {} } = {}){
     saveWear(profile.id, worn).then(w => { worn = w; mark(); });
     return slot;
   }
+
+  PARTS.colour.forEach(name => {
+    const el = button('', 'wdsw'); el.setAttribute('aria-label', name === 'sky' ? 'blue' : name); el.style.setProperty('--sw', color('fav.' + name)); el.style.setProperty('--swd', color('fav.' + name, 'shade'));
+    el.insertAdjacentHTML('beforeend', '<span class="wdtick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>');
+    onPick(el, () => pressColour(name));
+    el.addEventListener('remotefocus', () => setLitColour(name));
+    el.addEventListener('mouseenter', () => setLitColour(name, { quiet: true }));
+    swrow.appendChild(el); swatches.push({ el, name });
+  });
+  markColours();
 
   items.forEach(id => {
     const el = button('', 'wdtile'); el.setAttribute('aria-label', id.replace(/-/g, ' '));
@@ -119,9 +152,10 @@ export function openWardrobe({ profile, onClosed = () => {} } = {}){
   t0 = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000;
   /* Cubo breathes (a still when motion is reduced) */
   const loop = (now) => { if (closed) return; drawCubo(now / 1000 - t0); raf = requestAnimationFrame(loop); };
-  if (items.length) setLit(tiles.find(t => Object.values(worn).includes(t.id))?.id || items[0], { quiet: true }); else drawCubo(0);
-  if (items.length) remote.mark(tiles.find(t => t.id === lit).el);
+  /* the light starts on something worn, else the first item; with no items yet, on Cubo's own colour */
+  if (items.length) setLit(tiles.find(t => Object.values(worn).includes(t.id))?.id || items[0], { quiet: true }); else setLitColour(colour, { quiet: true });
+  remote.mark(items.length ? tiles.find(t => t.id === lit).el : swatches.find(w => w.name === colour).el);
   if (typeof requestAnimationFrame === 'function' && !reduced()) raf = requestAnimationFrame(loop);
-  s.__wardrobe = { get worn(){ return worn; }, get lit(){ return lit; }, tiles, setLit, press, close, preview, drawCubo };
+  s.__wardrobe = { get worn(){ return worn; }, get lit(){ return lit; }, get colour(){ return colour; }, get litColour(){ return litColour; }, get shown(){ return shownColour(); }, tiles, swatches, setLit, setLitColour, press, pressColour, close, preview, drawCubo };
   return s;
 }

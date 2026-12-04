@@ -787,8 +787,8 @@ const SCRIPT = String.raw`
   function loadAssetCount(){
     return api('GET', '/api/admin/assets?status=kept').then(function(r){ AS.kept = r.kept; AS.of = r.of; drawAssetCount(); }, function(){});
   }
-  /* a colourable asset (0077, 0078) is one card with a dot for each colour of its own set, by full palette name: the four player colours (character, hand orb) or the three object colours (balloon) */
-  var DOTS = { 'fav.sky': ['Blue', '#3da9ff'], 'fav.green': ['Green', '#22c55e'], 'fav.yellow': ['Yellow', '#facc15'], 'fav.pink': ['Pink', '#ff5d8f'], 'thing.purple': ['Purple', '#a855f7'], 'thing.orange': ['Orange', '#ff8a3d'], 'thing.teal': ['Teal', '#14b8a6'] };
+  /* a colourable asset (0077, 0078) is one card with a dot for each colour of its own set, by full palette name: the five player colours (character, hand orb) or the three object colours (balloon) */
+  var DOTS = { 'fav.sky': ['Blue', '#3da9ff'], 'fav.green': ['Green', '#22c55e'], 'fav.yellow': ['Yellow', '#facc15'], 'fav.pink': ['Pink', '#ff5d8f'], 'fav.purple': ['Purple', '#a855f7'], 'thing.orange': ['Orange', '#ff8a3d'], 'thing.teal': ['Teal', '#14b8a6'], 'thing.cocoa': ['Cocoa', '#803f1e'] };
   function colourOf(a){ return a.colours && a.colours.length ? (AS.col[a.id] || a.colours[0]) : ''; }
   function dots(a){
     if (!a.colours || !a.colours.length) return '';

@@ -12,7 +12,7 @@ import { planFrom } from '../src/games/results-stage.js';
 
 const BASE = { colour: 'sky', face: { eyes: 'dot', mouth: 'smile' }, top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' };
 const FOUR = { hat: 'sun-hat', face: 'star-glasses', neck: 'scarf', back: 'cape' };
-const SIG = { 'sun-hat': 'earth.path', 'star-glasses': 'fur.charcoal', scarf: 'thing.orange', cape: 'thing.purple' };
+const SIG = { 'sun-hat': 'earth.path', 'star-glasses': 'fur.charcoal', scarf: 'thing.orange', cape: 'thing.cocoa' };
 
 /* a drawing context that remembers what is painted: each fill's colour, shape's box, alpha and how much the canvas was turned at that moment */
 function rec(){
@@ -44,7 +44,7 @@ test('the character draws what a child wears: four items at once, each of its ow
   for (const [id, n] of Object.entries(SIG)) assert.ok(dressed.styles.has(color(n)), `${id} is drawn (${n})`);
   /* one for each spot: two hats cannot both be worn (the look can only say one for a spot) */
   const two = rec(); body(two.ctx, 0, 0, 400, { ...BASE, wear: { hat: 'party-hat', face: 'bow-tie' } }, 0, 'stand', { still: true });
-  assert.ok(two.styles.has(color('thing.purple')), 'a hat is drawn'); assert.equal(wornOf({ wear: { hat: 'party-hat', face: 'bow-tie' } }).face, undefined, 'a bow tie is not glasses: ignored');
+  assert.ok(two.styles.has(color('thing.teal')), 'a hat is drawn (the party hat: teal and orange stripes)'); assert.equal(wornOf({ wear: { hat: 'party-hat', face: 'bow-tie' } }).face, undefined, 'a bow tie is not glasses: ignored');
   assert.equal(wornOf({ wear: {} }), null); assert.equal(wornOf(null), null); assert.deepEqual(wornOf({ wear: FOUR }), FOUR);
 });
 
@@ -58,7 +58,7 @@ test('items are drawn in every avatar path: body, figure (the camera-posed playe
     const a = rec(); draw(a.ctx, look);
     assert.ok(a.styles.has(color('earth.path')), `${name}: the hat`); assert.ok(a.styles.has(color('fur.charcoal')), `${name}: the glasses`);
     /* a head alone (the face on Home, the pills) wears only what is on the head; a body wears all four */
-    if (name === 'body' || name === 'figure'){ assert.ok(a.styles.has(color('thing.orange')), `${name}: the scarf`); assert.ok(a.styles.has(color('thing.purple')), `${name}: the cape`); }
+    if (name === 'body' || name === 'figure'){ assert.ok(a.styles.has(color('thing.orange')), `${name}: the scarf`); assert.ok(a.styles.has(color('thing.cocoa')), `${name}: the cape`); }
     else assert.equal(a.styles.has(color('thing.orange')), false, `${name}: a head alone has no scarf`);
     const b = rec(); draw(b.ctx, BASE);
     assert.equal(b.styles.has(color('earth.path')), false, `${name}: nothing without it`);
@@ -77,7 +77,7 @@ test('neck and back items follow the torso\'s lean, hats and glasses follow the 
   const rotOf = (r, name) => r.fills.filter(f => f.style === color(name)).map(f => f.rot);
   const bigger = (r, n) => Math.max(...rotOf(r, n).map(Math.abs));
   assert.ok(bigger(turned, 'thing.orange') > 0.1, 'the scarf leans with the torso'); assert.ok(bigger(turned, 'thing.orange') > bigger(upright, 'thing.orange') + 0.1);
-  assert.ok(bigger(turned, 'thing.purple') > 0.1, 'and the cape'); assert.ok(bigger(turned, 'earth.path') > 0.1, 'the hat leans with the body too (and tips with the head)');
+  assert.ok(bigger(turned, 'thing.cocoa') > 0.1, 'and the cape'); assert.ok(bigger(turned, 'earth.path') > 0.1, 'the hat leans with the body too (and tips with the head)');
   /* the head's tilt: tilted eyes turn the head, and the hat and glasses with it */
   const tilt = lean(0.5); Object.assign(tilt[2], { x: 0.48, y: 0.18 }); Object.assign(tilt[5], { x: 0.52, y: 0.23 });
   const tipped = rec(); figure(tipped.ctx, tilt, 1920, 1080, { ...BASE, wear: FOUR }, 0);
@@ -85,7 +85,7 @@ test('neck and back items follow the torso\'s lean, hats and glasses follow the 
   assert.ok(Math.abs(bigger(tipped, 'thing.orange') - bigger(upright, 'thing.orange')) < 0.02, 'but the scarf does not tip with the head');
   /* the body's own lean (the sweeping pose) */
   const sweep = rec(); body(sweep.ctx, 0, 0, 400, { ...BASE, wear: FOUR }, 0, 'sweep', { still: true });
-  assert.ok(bigger(sweep, 'thing.orange') > 0.05 && bigger(sweep, 'thing.purple') > 0.05, 'in a leaning pose the neck and back items lean');
+  assert.ok(bigger(sweep, 'thing.orange') > 0.05 && bigger(sweep, 'thing.cocoa') > 0.05, 'in a leaning pose the neck and back items lean');
 });
 
 test('glasses sit lower than the eye line, so the eyes and every expression the kit draws still show above and through them (0107)', () => {
@@ -122,22 +122,23 @@ test('glasses sit lower than the eye line, so the eyes and every expression the 
   }
 });
 
-test('an accessory is never in a player\'s band colour (blue, green, yellow, pink), nor drawn from the favourites at all (0075, 0106)', () => {
+test('an accessory is never in one of the five player colours (blue, green, yellow, pink, purple), nor drawn from the favourites at all (0075, 0106, 0108)', () => {
   const src = readFileSync(new URL('../src/ui/accessories.js', import.meta.url), 'utf8');
-  const names = [...new Set([...src.matchAll(/color\('([a-z]+\.[a-zA-Z]+)'/g)].map(m => m[1]))];
+  /* every palette name the drawers write: in color('...') and as the name handed to paint(), tint and the like (a quoted group.name that is in the palette) */
+  const names = [...new Set([...src.matchAll(/'([a-z]+)\.([a-zA-Z]+)'/g)].filter(m => PALETTE[m[1]] && PALETTE[m[1]][m[2]]).map(m => m[1] + '.' + m[2]))];
   assert.ok(names.length > 10, 'the colours the drawers use: ' + names.length);
-  /* CIE Lab, delta E (the bar of 0069 and 0078: at least 40 from every band colour) */
+  /* CIE Lab, delta E (the bar of 0069, 0078 and 0108: at least 40 from every one of the five player colours) */
   const lab = (hex) => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     const x = (0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.95047, y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], z = (0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.08883;
     const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))]; };
   const dE = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
-  const BAND = ['sky', 'green', 'yellow', 'pink'].map(n => PALETTE.fav[n]);
+  const BAND = ['sky', 'green', 'yellow', 'pink', 'purple'].map(n => PALETTE.fav[n]);
   const NEUTRAL = new Set(['earth.snow', 'shade.ink', 'shade.card', 'shade.light', 'shade.paper', 'shade.shadow']);
   for (const n of names){
     assert.ok(!n.startsWith('fav.'), `${n} is a favourite: those are for players only`);
     const [grp, key] = n.split('.'), hex = PALETTE[grp] && PALETTE[grp][key]; assert.ok(hex, `${n} is in the palette (a name, not a code)`);
     if (NEUTRAL.has(n)) continue;
-    for (const b of BAND) assert.ok(dE(hex, b) >= 40, `${n} is ${dE(hex, b).toFixed(1)} from a band colour`);
+    for (const b of BAND) assert.ok(dE(hex, b) >= 40, `${n} is ${dE(hex, b).toFixed(1)} from a player colour`);
   }
   assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no raw colour codes');
   /* and the server's library is the app's */
@@ -158,7 +159,7 @@ test('the results stands, How to play and the crew hand the child\'s look (with 
   assert.equal(plan.entries[0].look.wear, wear, 'the stand\'s avatar is the look with its wear');
   assert.equal(plan.entries[1].look.wear, undefined, 'a child without items is unchanged');
   const stand = rec(); body(stand.ctx, 0, 0, 300, plan.entries[0].look, 0, 'stand', { still: false });
-  for (const n of ['thing.purple', 'fur.charcoal', 'thing.teal']) assert.ok(stand.styles.has(color(n)), `drawn on the stand: ${n}`);
+  for (const n of ['thing.cocoa', 'fur.charcoal', 'thing.teal']) assert.ok(stand.styles.has(color(n)), `drawn on the stand: ${n}`);
 });
 
 test('the library is 30: every spot covered, every item draws on its own, hats and glasses leave the face clear, and each hat has its height (the second library of 18)', () => {

@@ -3,8 +3,10 @@
    The week's three gifts come from the server (GET /api/gifts, server/src/gifts.js): [{ n, item, slot, game, opened }], `game` the id of a featured game the present is tied to, or null for "any game".
    The family's wardrobe (the item ids it has opened, shared by every child) is kept in the account's household (`household.wardrobe`), what each child wears on their profile (`profile.wear`:
    { hat, face, neck, back }, an item id each: "face" is the eyes), both brought up to date with /api/me and kept for offline like the rest of the family's data. Things done while the
-   server was out of reach wait in `pending` ({ unlocks: [item], wear: { profileId: wear } }) and go up when it is back; until then they are laid over what the server last said (applyPending). */
+   server was out of reach wait in `pending` ({ unlocks: [item], wear: { profileId: wear }, colour: { profileId: favourite } }) and go up when it is back; until then they are laid over what the server last said (applyPending).
+   A child's colour (0108) is the favourite on their profile's look (look.colour), one of the five player colours; it is picked in the wardrobe and kept the same way as what they wear. */
 import { ACCESSORIES } from './accessories.js';
+import { PARTS, normalizeLook, storable } from './look.js';
 
 export const SPOTS = ['hat', 'face', 'neck', 'back'];
 export const slotOf = (id) => { const a = ACCESSORIES.find(x => x.id === id); return a ? a.slot : null; };
@@ -52,6 +54,14 @@ export function applyPending(me, pending){
   const un = (pending.unlocks || []).filter(known), wr = pending.wear || {};
   if (out.household && un.length) out.household = { ...out.household, wardrobe: [...new Set([...(out.household.wardrobe || []), ...un])] };
   if (Array.isArray(out.profiles) && Object.keys(wr).length) out.profiles = out.profiles.map(p => (wr[p.id] ? { ...p, wear: normWear(wr[p.id]) } : p));
+  const co = pending.colour || {};
+  if (Array.isArray(out.profiles) && Object.keys(co).length) out.profiles = out.profiles.map(p => (PARTS.colour.includes(co[p.id]) ? { ...p, look: lookWith(p.look, co[p.id]) } : p));
   return out;
 }
-export const pendingEmpty = (p) => !p || (!(p.unlocks || []).length && !Object.keys(p.wear || {}).length);
+export const pendingEmpty = (p) => !p || (!(p.unlocks || []).length && !Object.keys(p.wear || {}).length && !Object.keys(p.colour || {}).length);
+
+/* a profile's look with its colour set to one of the five player colours (anything else leaves it as it was); a complete, plain look, as the server stores it */
+export function lookWith(look, colour){
+  const l = storable(look);
+  return PARTS.colour.includes(colour) ? { ...l, colour } : l;
+}

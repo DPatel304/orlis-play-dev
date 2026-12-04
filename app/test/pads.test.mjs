@@ -82,15 +82,17 @@ test('people: the household with looks, then Guest (drawn as Cubo); old looks ar
   assert.equal(p[2].avatar, null); assert.equal(p[2].favourite, undefined);
   assert.deepEqual(p[3], { id: 'guest', name: 'Guest', avatar: null });
   assert.equal(peopleFrom(null).length, 1);
-  assert.equal(peopleFrom([{ id: 'k', name: 'Old', look: { color: '#ea5353', eyes: 'happy', hair: 'short' } }])[0].favourite, 'red', 'a look from before the one character');
+  assert.equal(peopleFrom([{ id: 'k', name: 'Old', look: { color: '#ea5353', eyes: 'happy', hair: 'short' } }])[0].favourite, 'pink', 'a look from before the one character (red is not a player colour any more: the nearest of the five)');
 });
 test('colours for phones: the favourite if free, else the nearest free one, a guest the next free', () => {
   assert.equal(colourFor({ favourite: 'pink' }, []), 'pink');
   const c = colourFor({ favourite: 'pink' }, ['pink']); assert.notEqual(c, 'pink');
   assert.equal(colourFor({ favourite: 'sky' }, ['orange', 'sky']) === 'sky', false);
   const g = colourFor({}, ['sky']); assert.notEqual(g, 'sky');
-  assert.equal(colourFor({ id: 'guest' }, ['sky', 'orange', 'green', 'purple']), 'yellow');
-  assert.ok(colourFor({ favourite: 'red' }, ['sky', 'orange', 'green', 'purple', 'pink', 'yellow', 'teal', 'red']), 'even with nothing free');
+  assert.equal(colourFor({ id: 'guest' }, ['sky', 'green', 'purple']), 'yellow');
+  assert.equal(colourFor({ favourite: 'purple' }, ['sky', 'purple']), colourFor({ favourite: 'purple' }, ['purple', 'sky']), 'the nearest free one, whatever the order');
+  assert.ok(colourFor({ favourite: 'purple' }, ['sky', 'green', 'yellow', 'pink', 'purple']), 'even with nothing free');
+  assert.ok(['sky', 'green', 'yellow', 'pink', 'purple'].includes(colourFor({ favourite: 'red' }, [])), 'a colour that is not one of the five is a guest\'s');
 });
 
 /* ---------- the game API ---------- */

@@ -1,8 +1,8 @@
 /* The art of Rocket Race (look stills: docs/rocket-race/mock/): new flat art in the house style, soft and clean, as the beach of Keep It Up (beach.js).
    One base colour per object, shade and light by rule (color(name, 'shade' | 'light'), tone(hex, ...) for a player's colour), a thin ink edge only on the
    rockets and the things a player touches or wins (the rocket, the flag), never on scenery (sky, hills, clouds, planet, moon). Palette by name only.
-   Player colours (0078) are on the rockets, flags and score pills and nowhere else: fireworks and confetti use the object colours (thing.purple,
-   thing.orange, thing.teal) and the palette's gold and pink. Scenery is calmer, lighter and less vivid than every player colour (0069).
+   Player colours (0078) are on the rockets, flags and score pills and nowhere else: fireworks and confetti use the object colours (thing.orange, thing.teal,
+   white) and the palette's gold and pink. Scenery is calmer, lighter and less vivid than every player colour (0069).
    Each drawer paints one thing, centred or based on (x, y), with a size s; the big static skies are baked once per size (docs/draw-speed.md).
    Nothing here knows about the game: a mock-up (app/tools/rocket-race-mock.html) calls these, and the real game can later. */
 import { color, alpha, tone, sprite } from './index.js';
@@ -97,7 +97,7 @@ export function flagPole(c, x, y, s, tint, flutter = 0.3){
   c.restore();
 }
 /* a firework burst: spokes with round tips, soft, in the object colours (never a player's colour). (x, y) the middle, r its reach, k 0..1 how far it has grown */
-export const FIREWORK_COLORS = ['thing.orange', 'thing.teal', 'thing.purple', 'ui.gold', 'ui.go'];
+export const FIREWORK_COLORS = ['thing.orange', 'thing.teal', 'earth.snow', 'ui.gold', 'ui.go'];
 export function firework(c, x, y, r, name = 'ui.gold', k = 0.7){
   const R = r * (0.35 + 0.65 * clamp(k, 0, 1)), a = 1 - Math.max(0, k - 0.65) / 0.35, n = 14;
   c.save(); c.translate(x, y); c.lineCap = 'round'; c.globalAlpha = clamp(a, 0, 1);

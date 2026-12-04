@@ -160,7 +160,7 @@ function ball(c, G, i, M, t){
   c.save(); c.beginPath(); c.rect(0, 0, M.w, fy + 26 * M.kv * 0 + 6); c.clip();         /* (it drops behind the fence at the end) */
   c.translate(x, y); c.rotate(u * 9);
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
-  for (let q = 0; q < 3; q++){ c.fillStyle = color(q === 1 ? 'thing.orange' : 'thing.purple'); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, q * TAU / 3 - 0.2, q * TAU / 3 + 0.5); c.closePath(); c.fill(); }
+  for (let q = 0; q < 3; q++){ c.fillStyle = color(q === 1 ? 'thing.orange' : 'thing.cocoa'); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, q * TAU / 3 - 0.2, q * TAU / 3 + 0.5); c.closePath(); c.fill(); }
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, r * 0.22, 0, TAU); c.fill();
   c.restore();
 }
@@ -320,7 +320,7 @@ function drawLane(G, c, i, L){
   const fx0 = px(0.9); if (fx0 > -80) A.flag(c, fx0, M.gy, 150 * M.k, 0.5 + 0.3 * Math.sin(t * 3), 'fav.' + crew.colourNames()[i]);
   for (const f of G.C.flags){
     const x = px(f.x); if (x < -120 || x > M.w + 260) continue;
-    A.flag(c, x, M.gy, 160 * M.k, 0.4 + 0.3 * Math.sin(t * 3 + f.x), 'thing.purple');
+    A.flag(c, x, M.gy, 160 * M.k, 0.4 + 0.3 * Math.sin(t * 3 + f.x), 'thing.cocoa');
     if (r.sign && r.sign.id === f.id && r.splits.some(s => s.id === f.id)) sign(c, M, Math.max(x, 470 * M.k), M.gy - 184 * M.k - clamp((470 * M.k - x) / (220 * M.k), 0, 1) * 270 * M.k, r.sign, G.t - r.sign.at);
   }
   PR('laundry', c, () => laundry(c, G, i, M, cam, t));

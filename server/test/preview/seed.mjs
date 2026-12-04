@@ -17,7 +17,7 @@ export function seed(dir, { families = 2500, plays = 200000, games = 150, now = 
   const SUR = ['Lee', 'Garcia', 'Patel', 'Nguyen', 'Smith', 'Kim', 'Okafor', 'Rossi', 'Müller', 'Silva', 'Cohen', 'Haddad', 'Jensen', 'Tanaka', 'Brown', 'Martin', 'Novak', 'Ahmed', 'Wilson', 'Dubois', 'Kowalski', 'Singh', 'Moreau', 'Costa', 'Ibrahim', 'Larsen', 'Schmidt', 'Reyes', 'Walker', 'Chen'];
   const FIRST = ['Sam', 'Ana', 'Ivy', 'Leo', 'Maya', 'Noah', 'Zoe', 'Eli', 'Mia', 'Omar', 'Lena', 'Theo', 'Ruby', 'Kai', 'Nora', 'Ben', 'Aria', 'Max', 'Lily', 'Finn', 'Sofia', 'Jude', 'Isla', 'Ravi'];
   const AVATARS = ['cube', 'rocket', 'star', 'moon', 'balloon', 'fish', 'dino', 'cat', 'dog', 'owl', 'bee', 'leaf'];
-  const COLOURS = ['sky', 'orange', 'green', 'purple', 'pink', 'yellow', 'teal', 'red'];
+  const COLOURS = ['sky', 'green', 'purple', 'pink', 'yellow'];
   const iso = (ms) => new Date(ms).toISOString();
   const db = openDb(join(dir, 'orlis.db'));
   const hash = hashPassword('correct horse');

@@ -15,7 +15,7 @@
    The kit's index (index.js) is plain re-exports only (app/test/kit2d.test.mjs), so this file sits beside it and is imported by its own path:
    import { CATALOGUE } from '../kit2d/assets.js'. */
 import { color, alpha, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
-import { DEFAULT_PLAYER_FAVS } from '../tracking/pose-shared.js';
+import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 import popParty from '../games/pop-party.js';
 import keepItUp from '../games/keep-it-up.js';
 import { Scene } from '../games/pop-party-scene.js';
@@ -65,15 +65,15 @@ const scene = (paint) => (c, w, h) => {
 
 const list = [];
 const add = (id, name, category, from, draw, extra = {}) => { list.push({ id, name, category, from, draw, ...extra }); };
-const COLOURS = DEFAULT_PLAYER_FAVS.map(n => 'fav.' + n);     /* the four player colours (0073): sky = blue, green, yellow, pink; for players only (0078) */
-const THING_COLOURS = ['purple', 'orange', 'teal'].map(n => 'thing.' + n);     /* the three object colours (0078), for colourable things; purple is the default */
+const COLOURS = PLAYER_FAVS.map(n => 'fav.' + n);     /* the five player colours (0073, 0108): sky = blue, green, yellow, pink, purple; for players only (0078) */
+const THING_COLOURS = ['orange', 'teal', 'cocoa'].map(n => 'thing.' + n);     /* the three object colours (0078, 0108), for colourable things; orange is the default */
 const colourable = { colours: COLOURS };
 const cat = { chars: 'Characters', play: 'Balloons & animals', toys: 'Toys & props', nature: 'Nature & sky', fx: 'Effects', scenes: 'Scenes' };
 
 /* ---------- Characters: the crew (plain, no accessories: 0075), one asset in the four band colours; Cubo is the blue one ---------- */
 const CREW_GAMES = ['pop-party', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'animal-gym', 'save-the-harvest'];
 add('crew', 'Crew character', cat.chars, CREW_GAMES, fit((c, S, colour) => {
-  const g = GENERIC[Math.max(0, COLOURS.indexOf(colour))], look = normalizeLook(g);
+  const at = Math.max(0, COLOURS.indexOf(colour)), g = at < GENERIC.length ? GENERIC[at] : { ...GENERIC[0], colour: colour.slice(4), face: { eyes: 'happy', mouth: 'smile' } }, look = normalizeLook(g);
   body(c, S / 2, S * 0.9, S * 0.8, look, 0, 'stand', { still: true });
 }), { ...colourable, desc: 'Cubo is the blue one.' });
 

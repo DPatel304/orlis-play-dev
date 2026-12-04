@@ -180,7 +180,7 @@ export function hurdle(c, x, gy, scale = 1, kind = 0){
     cushion(c, x, gy, 230 * k, 96 * k, 'thing.teal', 0);
     cushion(c, x + 8 * k, gy - 84 * k, 176 * k, 78 * k, 'thing.orange', -0.04);
   } else {                    /* three cushions, taller */
-    cushion(c, x, gy, 240 * k, 98 * k, 'thing.purple', 0);
+    cushion(c, x, gy, 240 * k, 98 * k, 'thing.cocoa', 0);
     cushion(c, x - 6 * k, gy - 86 * k, 196 * k, 88 * k, 'thing.teal', 0.03);
     cushion(c, x + 10 * k, gy - 166 * k, 150 * k, 70 * k, 'thing.orange', -0.05);
   }
@@ -214,7 +214,7 @@ function box(c, x, y, w, h, i, o = {}){
     c.globalAlpha = 1;
   }
   if (o.print === 'smile'){
-    c.strokeStyle = color('thing.purple'); c.lineWidth = h * 0.04; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = color('thing.cocoa'); c.lineWidth = h * 0.04; c.lineCap = 'round'; c.lineJoin = 'round';
     const cx = x + w * 0.5, cy = y + h * 0.78, r = h * 0.12;
     c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
     c.beginPath(); c.arc(cx - r * 0.38, cy - r * 0.2, h * 0.012, 0, TAU); c.moveTo(cx + r * 0.38 + h * 0.012, cy - r * 0.2); c.arc(cx + r * 0.38, cy - r * 0.2, h * 0.012, 0, TAU); c.stroke();
@@ -288,8 +288,8 @@ export function plank(c, x, y, len, thick, rot = 0){
 /* the beam: a plank on two buckets over a paddling pool. Centre x, ground gy; the plank is `rise` above the ground */
 export function beam(c, x, gy, len = 340, rise = 132, wob = 0){
   pool(c, x, gy + 4, len * 0.9, 118);
-  bucket(c, x - len / 2 + 22, gy, 84, rise, 'thing.purple');
-  bucket(c, x + len / 2 - 22, gy, 84, rise, 'thing.purple');
+  bucket(c, x - len / 2 + 22, gy, 84, rise, 'thing.cocoa');
+  bucket(c, x + len / 2 - 22, gy, 84, rise, 'thing.cocoa');
   plank(c, x, gy - rise - 10, len + 36, 30, wob);
 }
 
@@ -313,7 +313,7 @@ export function sheet(c, x, lineY, w, h, sway = 0, tone = 'earth.snow'){
   c.fillStyle = color(tone, 'shade'); c.globalAlpha = 0.5; c.fillRect(w * 0.9, 0, w * 0.1, h + 20); c.globalAlpha = 1;
   c.fillStyle = alpha('sky.sunGlow', 0.5); c.fillRect(0, 0, w * 0.1, h + 20);
   c.restore();
-  c.fillStyle = color('thing.purple'); for (const px of [w * 0.1, w * 0.84]){ rr(c, px - 6, -8, 12, 26, 4); c.fill(); }
+  c.fillStyle = color('thing.cocoa'); for (const px of [w * 0.1, w * 0.84]){ rr(c, px - 6, -8, 12, 26, 4); c.fill(); }
   c.restore();
 }
 export function line(c, x0, x1, y, sag = 12){
@@ -336,7 +336,7 @@ export function noodleBar(c, x, lineY, drop, len = 250, off = 0, name = 'thing.t
 }
 
 /* ---------- a pennant flag on a garden cane (a checkpoint) ---------- */
-export function flag(c, x, gy, h, wave = 0, name = 'thing.purple'){
+export function flag(c, x, gy, h, wave = 0, name = 'thing.cocoa'){
   c.save();
   c.fillStyle = alpha('shade.shadow', 0.12); c.beginPath(); c.ellipse(x + 10, gy + 2, 26, 6, 0, 0, TAU); c.fill();
   c.fillStyle = color('earth.bark'); rr(c, x - 4, gy - h, 8, h, 3); c.fill();

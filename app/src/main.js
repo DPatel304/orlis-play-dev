@@ -294,7 +294,7 @@ function family(){
   return me ? [me, ...list.filter(p => p.id !== me.id)] : list;
 }
 function lineUpThenPlay(){
-  crew.profiles = family(); crew.personal = MAKING; crew.sync();
+  crew.profiles = family(); crew.personal = MAKING; crew.setChosen(account.current ? account.current.id : null);   /* (the child picked in "Who's playing?" keeps their colour in the round, 0108) */
   /* (while everyone plays as the generic avatars, there's nobody to line up) */
   if (!MAKING || crew.lined || crew.profiles.length < 2){ afterLineUp(); return; }
   launch.release();                                    /* (the line-up is a screen of its own) */

@@ -288,6 +288,60 @@ test("a profile's avatar: its look saved, checked, and sent with the profiles", 
   } finally { await s.close(); }
 });
 
+test("a child's colour is one of five (0108): the profile's look.colour takes blue, green, yellow, pink and purple, and nothing else; it is kept, sent, and changes nothing else about the profile", async () => {
+  const { s, call } = await fresh();
+  try {
+    const me = await call('POST', '/api/signup', grownUp('colour@example.com'));
+    const kid = await call('POST', '/api/profiles', { name: 'Ellie', avatar: 'star' }, me.token);
+    const NEW = { colour: 'sky', face: { eyes: 'star', mouth: 'grin' }, top: 'cap', outfit: 'overalls', outfitColour: 'ui.gold', extra: 'glasses' };
+    for (const colour of ['sky', 'green', 'yellow', 'pink', 'purple']){
+      const r = await call('PATCH', `/api/profiles/${kid.id}`, { look: { ...NEW, colour } }, me.token);
+      assert.equal(r.look.colour, colour, colour + ' is a colour a child can pick');
+    }
+    for (const colour of ['red', 'orange', 'teal', 'brown', '', 7, '#a855f7', null]){
+      const r = await call('PATCH', `/api/profiles/${kid.id}`, { look: { ...NEW, colour } }, me.token);
+      assert.equal(r.error, 'bad_look', String(colour) + ' is not one of the five');
+    }
+    assert.equal((await call('POST', '/api/profiles', { name: 'Max', avatar: 'dog', look: { ...NEW, colour: 'red' } }, me.token)).error, 'bad_look', 'nor on a new profile');
+    const mine = (await call('GET', '/api/me', null, me.token)).profiles.find(p => p.id === kid.id);
+    assert.equal(mine.look.colour, 'purple', 'the last good pick is what is stored and sent');
+    /* picking a colour touches nothing else: what the child wears (0107) stays */
+    const ok = await call('PATCH', `/api/profiles/${kid.id}`, { wear: {} }, me.token);
+    assert.deepEqual(ok.wear, {}); assert.equal(ok.look.colour, 'purple', 'a wear-only change leaves the colour');
+    /* the app's five and the server's are the same list */
+    const { PLAYER_FAVS } = await import('../../app/src/tracking/pose-shared.js');
+    const { PARTS } = await import('../src/looks.js');
+    assert.deepEqual(PARTS.colour, PLAYER_FAVS);
+  } finally { await s.close(); }
+});
+
+test('migration 20 (0108): a colour saved before the five (orange, teal, red) becomes the nearest of them; the five, a profile with no look and an old-style look are left alone', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { openDb, STEPS } = await import('../src/db.js');
+  const { mkdtempSync: tmp } = await import('node:fs');
+  const file = join(tmp(join(tmpdir(), 'orlis-old20-')), 'orlis.db');
+  const first = openDb(file); first.close();
+  const db = new DatabaseSync(file);
+  db.exec("UPDATE schema_version SET version = 19");
+  const ins = (id, look) => db.prepare("INSERT INTO profiles (id, account_id, name, avatar, look, created_at) VALUES (?, 'a-old', ?, 'cube', ?, '2026-01-01')").run(id, id, look);
+  db.exec("INSERT INTO households (id, name, created_at) VALUES ('h-old', 'Old', '2026-01-01'); INSERT INTO accounts (id, email, password_hash, role, created_at, household_id) VALUES ('a-old', 'old@example.com', 'x', 'owner', '2026-01-01', 'h-old')");
+  const FACE = { face: { eyes: 'dot', mouth: 'smile' }, top: 'none' };
+  ins('orange', JSON.stringify({ colour: 'orange', ...FACE })); ins('teal', JSON.stringify({ colour: 'teal', ...FACE })); ins('red', JSON.stringify({ colour: 'red', ...FACE }));
+  ins('purple', JSON.stringify({ colour: 'purple', ...FACE })); ins('sky', JSON.stringify({ colour: 'sky', ...FACE })); ins('none', null);
+  ins('oldstyle', JSON.stringify({ color: '#14b8a6', eyes: 'dots' })); ins('junk', 'not json');
+  db.close();
+  const after = openDb(file);
+  assert.equal(after.prepare('SELECT version FROM schema_version').get().version, STEPS.length);
+  const colour = (id) => { const r = after.prepare('SELECT look FROM profiles WHERE id = ?').get(id).look; try { return JSON.parse(r).colour; } catch { return r; } };
+  assert.equal(colour('orange'), 'pink'); assert.equal(colour('teal'), 'green'); assert.equal(colour('red'), 'pink');
+  assert.equal(colour('purple'), 'purple'); assert.equal(colour('sky'), 'sky');
+  assert.equal(after.prepare("SELECT look FROM profiles WHERE id = 'none'").get().look, null);
+  assert.equal(JSON.parse(after.prepare("SELECT look FROM profiles WHERE id = 'orange'").get().look).face.eyes, 'dot', 'the rest of the look is untouched');
+  assert.equal(JSON.parse(after.prepare("SELECT look FROM profiles WHERE id = 'oldstyle'").get().look).color, '#14b8a6', 'an old-style look is carried over by the app, as before');
+  assert.equal(after.prepare("SELECT look FROM profiles WHERE id = 'junk'").get().look, 'not json');
+  after.close();
+});
+
 test('Tailscale addresses are told apart from everything else', async () => {
   const { isTailscale } = await import('../src/http.js');
   for (const ip of ['100.64.0.1', '100.101.102.103', '100.127.255.254', '::ffff:100.88.1.2', 'fd7a:115c:a1e0::1234']) assert.equal(isTailscale(ip), true, ip);

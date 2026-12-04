@@ -1,9 +1,11 @@
-/* Decision 0078: player colours are for players only. Every object colour (`thing.*`, what colourable things like the balloon use) is at least
-   40 delta E (the bar of 0069) from every player band colour (`fav.*` in DEFAULT_PLAYER_FAVS), so a thing is never taken for a player's. */
+/* Decisions 0078 and 0108: player colours are for players only. A child picks Cubo's colour from five (blue, green, yellow, pink, purple: PLAYER_FAVS), and every object colour (`thing.*`,
+   what colourable things like the balloon, a cushion or a present's paper use) is at least 40 delta E (the bar of 0069) from every one of the five, and from the other object colours,
+   so a thing is never taken for a player's and the object colours stay clearly apart. Purple left the object colours in 0108; cocoa, a warm cardboard brown, took its place. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PALETTE } from '../src/games/assets/palette.js';
-import { DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
+import { DEFAULT_PLAYER_FAVS, PLAYER_FAVS } from '../src/tracking/pose-shared.js';
+import { FAVS, PARTS } from '../src/ui/look.js';
 
 const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -12,14 +14,38 @@ const lab = (h) => { const [r, g, b] = rgbOf(h).map(lin); const x = (0.4124 * r 
 const dE = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot(...p.map((v, i) => v - q[i])); };
 const MIN_DE = 40;
 
-test('the thing group is purple, orange and teal', () => {
-  assert.deepEqual(Object.keys(PALETTE.thing), ['purple', 'orange', 'teal']);
+test('there are five player colours (blue, green, yellow, pink, purple) and the first four are the defaults for guests and seats', () => {
+  assert.deepEqual(PLAYER_FAVS, ['sky', 'green', 'yellow', 'pink', 'purple']);
+  assert.deepEqual(DEFAULT_PLAYER_FAVS, ['sky', 'green', 'yellow', 'pink'], 'a family that never picks sees no change');
+  assert.deepEqual(FAVS, PLAYER_FAVS, 'the pickable set is the five');
+  assert.deepEqual(PARTS.colour, PLAYER_FAVS);
+  for (const gone of ['red', 'orange', 'teal']) assert.ok(!FAVS.includes(gone), gone + ' is not a player colour');
 });
 
-test('every thing colour is at least ' + MIN_DE + ' delta E from every band colour', () => {
-  assert.equal(DEFAULT_PLAYER_FAVS.length, 4);
-  for (const [tk, tv] of Object.entries(PALETTE.thing)) for (const k of DEFAULT_PLAYER_FAVS){
+test('the five player colours are at least ' + MIN_DE + ' delta E from each other', () => {
+  for (const a of PLAYER_FAVS) for (const b of PLAYER_FAVS) if (a < b){
+    const d = dE(PALETTE.fav[a], PALETTE.fav[b]);
+    assert.ok(d >= MIN_DE, `fav.${a} and fav.${b} are only ${d.toFixed(1)} apart`);
+  }
+});
+
+test('the thing group is orange, teal and cocoa: purple is a player colour now', () => {
+  assert.deepEqual(Object.keys(PALETTE.thing), ['orange', 'teal', 'cocoa']);
+  assert.ok(!('purple' in PALETTE.thing));
+});
+
+test('every thing colour is at least ' + MIN_DE + ' delta E from every one of the five player colours', () => {
+  assert.equal(PLAYER_FAVS.length, 5);
+  for (const [tk, tv] of Object.entries(PALETTE.thing)) for (const k of PLAYER_FAVS){
     const d = dE(tv, PALETTE.fav[k]);
     assert.ok(d >= MIN_DE, `thing.${tk} ${tv} is only ${d.toFixed(1)} from fav.${k} ${PALETTE.fav[k]}`);
+  }
+});
+
+test('the three object colours are clearly different from each other (at least ' + MIN_DE + ' delta E)', () => {
+  const names = Object.keys(PALETTE.thing);
+  for (const a of names) for (const b of names) if (a < b){
+    const d = dE(PALETTE.thing[a], PALETTE.thing[b]);
+    assert.ok(d >= MIN_DE, `thing.${a} and thing.${b} are only ${d.toFixed(1)} apart`);
   }
 });

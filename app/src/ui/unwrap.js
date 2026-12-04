@@ -16,7 +16,7 @@ const W = 1920, H = 1080;
 export const UNWRAP = { burst: 1.0, settle: 1.9, hold: 5.6, fade: 0.45, skipAfter: 1.1 };
 const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-const CONF = ['thing.purple', 'thing.orange', 'thing.teal', 'earth.snow', 'earth.peach', 'ui.gold'];
+const CONF = ['thing.cocoa', 'thing.orange', 'thing.teal', 'earth.snow', 'earth.peach', 'ui.gold'];
 
 /* the confetti: fixed by a seed, so each piece's place is a function of the time */
 function makeConfetti(n, seed){

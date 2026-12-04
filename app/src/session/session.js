@@ -2,6 +2,7 @@
    Pure logic: no DOM, no WebSocket. It is fed hub events (open, close, message) and calls `send(to, m)` / `send.close(to)`.
    Clock, rng, storage (through the trust store) and transport are all injected, so it is unit-tested with fakes. */
 import { PALETTE } from '../games/assets/palette.js';
+import { FAVS as PLAYER_FAVS } from '../ui/look.js';
 
 /* The pictures a join can use: asset ids that both the TV card and the pad page can draw. */
 export const PICTURE_POOL = ['balloon', 'cat', 'star', 'sun', 'fish', 'tree', 'moon', 'house', 'kite', 'tent', 'bear', 'rocket'];
@@ -9,7 +10,7 @@ export const MAX_WRONG = 5;          /* wrong picture tries before a wait */
 export const WAIT_MS = 60000;        /* how long new phones wait after that */
 export const OFFER_END_MS = 120000;  /* paused this long: the TV offers to end the round */
 
-const FAVS = Object.keys(PALETTE.fav);
+const FAVS = PLAYER_FAVS;       /* the five player colours (0108) */
 
 /* Until the avatar work lands (U8): the person's favourite if free, else the first free favourite, else their favourite anyway.
    `who` is { id, name, avatar, favourite }; `taken` is the list of fav names already in use. */

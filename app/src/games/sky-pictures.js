@@ -220,7 +220,7 @@ function castle(c, x, y, s, t, a){
   if (a) for (let i = 0; i < 8; i++) P.star(-240 + i * 70 + Math.sin(a * 2 + i) * 10, -260 - Math.abs(Math.sin(a * 3 + i * 0.8)) * 70, 16, i % 2 ? color('ui.gold') : color('earth.snow'));
 }
 function octopus(c, x, y, s, t, a){
-  const P = pens(c, x, y, s), body = color('thing.purple'), dk = tone(body, 'shade'), sw = a ? 2.4 : 1;
+  const P = pens(c, x, y, s), body = color('thing.orange'), dk = tone(body, 'shade'), sw = a ? 2.4 : 1;
   for (let i = 0; i < 8; i++){                                                                                                       /* eight curly arms */
     const u = (i - 3.5) / 3.5, bx = u * 105, ph = Math.sin(t * 3 * sw + i), top = 70;
     const pts = [bx, top, bx + u * 40 + ph * 14, top + 70, bx + u * 150 - ph * 18, top + 125, bx + u * 190 + ph * 22 + u * 12, top + 100 + Math.abs(u) * 20];

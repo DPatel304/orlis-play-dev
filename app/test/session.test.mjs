@@ -196,7 +196,8 @@ test('4. colourFor is the injected function and sees the taken colours', () => {
 test('4. the default colour is the favourite, else the first free favourite', () => {
   assert.equal(defaultColourFor({ favourite: 'pink' }, []), 'pink');
   assert.equal(defaultColourFor({ favourite: 'pink' }, ['pink']), 'sky');
-  assert.equal(defaultColourFor({}, ['sky']), 'orange');
+  assert.equal(defaultColourFor({}, ['sky']), 'green', 'the first free of the five (0108)');
+  assert.equal(defaultColourFor({ favourite: 'red' }, []), 'sky', 'red is not a player colour any more');
 });
 
 /* ---------- 5. ready ---------- */

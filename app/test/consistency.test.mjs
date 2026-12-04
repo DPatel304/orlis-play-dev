@@ -47,10 +47,10 @@ test('Phase 1 (every child a crew character): a seat is one colour in the pill, 
 
 test('with favourites on: a clash is settled the same way everywhere (the lower seat keeps it, the other gets the nearest free colour), and a round freezes it', () => {
   const c = makeCrew(); c.pushes = true; c.personal = true;
-  c.profiles = [{ id: 'ava', name: 'Ava', look: { colour: 'pink' } }, { id: 'ben', name: 'Ben', look: { colour: 'pink' } }, { id: 'cat', name: 'Cat', look: { colour: 'teal' } }];
+  c.profiles = [{ id: 'ava', name: 'Ava', look: { colour: 'pink' } }, { id: 'ben', name: 'Ben', look: { colour: 'pink' } }, { id: 'cat', name: 'Cat', look: { colour: 'purple' } }];
   c.set(0, 'ava'); c.set(1, 'ben'); c.set(2, 'cat');
   allSame(c, 'a clash');
-  assert.equal(c.colorOf(0), color('fav.pink'), 'the lower seat keeps pink'); assert.notEqual(c.colorOf(1), color('fav.pink')); assert.equal(c.colorOf(2), color('fav.teal'));
+  assert.equal(c.colorOf(0), color('fav.pink'), 'the lower seat keeps pink'); assert.notEqual(c.colorOf(1), color('fav.pink')); assert.equal(c.colorOf(2), color('fav.purple'));
   const set = c.freezeColours(); assert.equal(set.length, 4);
   const before = [0, 1, 2, 3].map(i => colourOf(c, i));
   /* Ava steps out of view (her seat is forgotten) and Ben's seat is re-sorted: nobody's colour changes until the round is over */

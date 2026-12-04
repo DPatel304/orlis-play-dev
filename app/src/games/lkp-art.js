@@ -16,6 +16,7 @@
    on the floor - lane -1 its left edge, 1 its right - into the screen;
    heights are screen heights at the crew, scaled by P's k with distance. */
 
+import { color } from './assets/palette.js';
 import { worldCrew, worldBeast, worldRobot } from './lkp-cast.js';
 import { drawWorld, finish, worldBlocker, worldBeam, worldGap, worldCrystal, worldFountain } from './lkp-world.js';
 import { worldFork, worldDepot, worldPiece, worldSweeper, worldSweepBar } from './lkp-places.js';
@@ -216,7 +217,7 @@ export function drawFountain(c, W, H, rel, lane, t, len = 0.45){
 
 export const DOORS = [-0.72, 0.72];
 /* Each kind of door: its colour and its sign. */
-const DOOR_LOOK = { elite: ['#e5484d', 'skull'], combat: ['#e5484d', 'skull'], traps: ['#f59e0b', 'spikes'], mystery: ['#a855f7', 'mystery'] };
+const DOOR_LOOK = { elite: ['#e5484d', 'skull'], combat: ['#e5484d', 'skull'], traps: ['#f59e0b', 'spikes'], mystery: [color('thing.teal'), 'mystery'] };
 /* Two doors in a wall across the floor - kinds says which is which - each
    with its sign over it, the votes in front as dots in the voters'
    colours, and the chosen one opening. */

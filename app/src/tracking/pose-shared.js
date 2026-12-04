@@ -27,4 +27,6 @@ export const PLAYING = 4;
 /* The player colours are favourites (0040), by default the first four; player-colours.js re-fills this one array in place when it is known
    who is playing (U8), so every game that reads PLAYER_COLORS[i] gets that player's avatar colour. */
 export const DEFAULT_PLAYER_FAVS = ['sky', 'green', 'yellow', 'pink'];   /* the four wristband colours (decision 0073) */
+/* The colours a child can pick for their Cubo (decision 0108): the four above and purple. In a round the chosen profile keeps its colour and the others take the nearest free one (player-colours.js). */
+export const PLAYER_FAVS = [...DEFAULT_PLAYER_FAVS, 'purple'];
 export const PLAYER_COLORS = DEFAULT_PLAYER_FAVS.map(n => color('fav.' + n));

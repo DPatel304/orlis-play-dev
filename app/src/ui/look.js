@@ -7,9 +7,10 @@
    normalizeLook(): their favourite colour, the nearest face, a hair piece for their hair. Nothing here draws, so the server's tests and
    the phone page can use it. */
 import { PALETTE } from '../games/assets/palette.js';
+import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 
 export const PARTS = {
-  colour: ['sky', 'orange', 'green', 'purple', 'pink', 'yellow', 'teal', 'red'],
+  colour: [...PLAYER_FAVS],   /* the five player colours a child picks from (0108); red, orange and teal are not player colours */
   eyes: ['dot', 'happy', 'wide', 'wink', 'sleepy', 'star'],
   mouth: ['smile', 'grin', 'o', 'cat', 'tongue'],
   top: ['none', 'cap', 'beanie', 'bow', 'crown', 'phones', 'ears', 'flower'],   /* no hair for now (owner, 2026-11-30, decision 0073) */
@@ -17,8 +18,8 @@ export const PARTS = {
   outfitColour: ['shade.card', 'shade.ink', 'ui.gold', 'ui.go', 'touch.skyBlue', 'touch.mint', 'earth.path', 'earth.plumRoof'],
   extra: ['none', 'glasses', 'scarf', 'cape', 'freckles', 'cheeks']
 };
-/* the favourites, in the order a guest picks the next free one */
-export const FAVS = Object.keys(PALETTE.fav);
+/* the player colours, in the order a guest picks the next free one (0108: blue, green, yellow, pink, purple) */
+export const FAVS = PARTS.colour;
 
 /* Cubo is the blue one with the default face */
 export const CUBO = Object.freeze({ colour: 'sky', face: Object.freeze({ eyes: 'dot', mouth: 'smile' }), top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' });
@@ -46,7 +47,8 @@ export function nearestFav(hex, among = FAVS){
   return best;
 }
 /* a favourite from whatever was stored: its name, or a colour code (the nearest one) */
-const favOf = (v) => (PARTS.colour.includes(v) ? v : nearestFav(v));
+/* (a favourite saved before 0108 that is no longer a player colour - orange, teal or red - becomes the nearest of the five) */
+const favOf = (v) => (PARTS.colour.includes(v) ? v : PALETTE.fav[v] ? nearestFav(PALETTE.fav[v]) : nearestFav(v));
 
 /* ---- carrying old looks over (0042) ---- */
 const OLD_EYES = { dots: 'dot', happy: 'happy', sparkle: 'star', wink: 'wink' };

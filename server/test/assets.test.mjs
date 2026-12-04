@@ -28,15 +28,15 @@ test('the generated catalogue has unique kebab-case ids, a picture each, and rea
   const ids = CATALOGUE.map(a => a.id);
   assert.ok(ids.length >= 30 && ids.length <= 45, 'about 38: ' + ids.length);
   assert.equal(new Set(ids).size, ids.length);
-  /* a picture each: id for a fixed asset, id@colour for a colourable one (one asset per shape, in the four band colours: 0077) */
+  /* a picture each: id for a fixed asset, id@colour for a colourable one (one asset per shape, in the five player colours: 0077) */
   assert.deepEqual(Object.keys(PICTURES).sort(), CATALOGUE.flatMap(a => a.colours.length ? a.colours.map(c => a.id + '@' + c) : [a.id]).sort());
-  for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'], id);
-  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, ['thing.purple', 'thing.orange', 'thing.teal'], 'the balloon takes the object colours (0078)');
+  for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink', 'fav.purple'], id);
+  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, ['thing.orange', 'thing.teal', 'thing.cocoa'], 'the balloon takes the object colours (0078, 0108)');
   assert.ok(!ids.some(id => /^(pop-balloon-|crew-|orb-)|^cubo$/.test(id)), 'no per-colour ids left');
   for (const a of CATALOGUE){
     assert.match(a.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(a.name && a.category && a.from.length, a.id);
-    assert.ok(a.colours.length === 0 || a.colours.length === 3 || a.colours.length === 4, a.id);
+    assert.ok(a.colours.length === 0 || a.colours.length === 3 || a.colours.length === 5, a.id);
     for (const key of a.colours.length ? a.colours.map(c => a.id + '@' + c) : [a.id]){
       const png = Buffer.from(PICTURES[key], 'base64');
       assert.equal(png.subarray(1, 4).toString(), 'PNG');
@@ -159,19 +159,20 @@ test('a colourable asset\'s picture takes the short key of a colour in its own s
   try {
     const fixed = CATALOGUE.find(a => !a.colours.length).id;
     const dflt = await call('GET', '/api/admin/assets/balloon.png');
-    assert.deepEqual(dflt.buf, Buffer.from(PICTURES['balloon@thing.purple'], 'base64'), 'the balloon is purple by default');
-    for (const c of ['purple', 'orange', 'teal']) assert.deepEqual((await call('GET', `/api/admin/assets/balloon.png?colour=${c}`)).buf, Buffer.from(PICTURES['balloon@thing.' + c], 'base64'), c);
-    assert.notDeepEqual(Buffer.from(PICTURES['balloon@thing.purple'], 'base64'), Buffer.from(PICTURES['balloon@thing.teal'], 'base64'));
-    for (const c of ['sky', 'green', 'yellow', 'pink']) assert.deepEqual((await call('GET', `/api/admin/assets/crew.png?colour=${c}`)).buf, Buffer.from(PICTURES['crew@fav.' + c], 'base64'), c);
+    assert.deepEqual(dflt.buf, Buffer.from(PICTURES['balloon@thing.orange'], 'base64'), 'the balloon is orange by default');
+    for (const c of ['orange', 'teal', 'cocoa']) assert.deepEqual((await call('GET', `/api/admin/assets/balloon.png?colour=${c}`)).buf, Buffer.from(PICTURES['balloon@thing.' + c], 'base64'), c);
+    assert.notDeepEqual(Buffer.from(PICTURES['balloon@thing.orange'], 'base64'), Buffer.from(PICTURES['balloon@thing.teal'], 'base64'));
+    for (const c of ['sky', 'green', 'yellow', 'pink', 'purple']) assert.deepEqual((await call('GET', `/api/admin/assets/crew.png?colour=${c}`)).buf, Buffer.from(PICTURES['crew@fav.' + c], 'base64'), c);
     assert.deepEqual((await call('GET', '/api/admin/assets/crew.png')).buf, Buffer.from(PICTURES['crew@fav.sky'], 'base64'), 'the crew is blue by default');
     assert.equal((await call('GET', '/api/admin/assets/balloon.png?colour=sky')).status, 404, 'a player colour is not a balloon colour');
-    assert.equal((await call('GET', '/api/admin/assets/crew.png?colour=purple')).status, 404, 'an object colour is not a player colour');
+    assert.equal((await call('GET', '/api/admin/assets/crew.png?colour=cocoa')).status, 404, 'an object colour is not a player colour');
+    assert.equal((await call('GET', '/api/admin/assets/balloon.png?colour=purple')).status, 404, 'purple is a player colour now, not a balloon colour (0108)');
     assert.equal((await call('GET', '/api/admin/assets/balloon.png?colour=red')).status, 404);
     assert.equal((await call('GET', `/api/admin/assets/${fixed}.png?colour=sky`)).status, 404);
     assert.equal((await call('GET', `/api/admin/assets/${fixed}.png`)).status, 200);
     const rows = (await call('GET', '/api/admin/assets')).json.rows;
-    assert.deepEqual(rows.find(r => r.id === 'crew').colours, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink']);
-    assert.deepEqual(rows.find(r => r.id === 'balloon').colours, ['thing.purple', 'thing.orange', 'thing.teal']);
+    assert.deepEqual(rows.find(r => r.id === 'crew').colours, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink', 'fav.purple']);
+    assert.deepEqual(rows.find(r => r.id === 'balloon').colours, ['thing.orange', 'thing.teal', 'thing.cocoa']);
     assert.deepEqual(rows.find(r => r.id === fixed).colours, []);
   } finally { await s.close(); }
 });
@@ -182,7 +183,7 @@ test('"copy for Claude" marks a colourable asset with its colours', async () => 
     await call('POST', '/api/admin/assets/balloon', { status: 'keep', note: 'rounder' });
     await call('POST', '/api/admin/assets/crew', { status: 'keep' });
     const a = CATALOGUE.find(x => x.id === 'balloon'), c = CATALOGUE.find(x => x.id === 'crew');
-    assert.equal((await call('GET', '/api/admin/assets.txt')).buf.toString(), `${c.id} - ${c.name} (${c.category}) [colours: blue, green, yellow, pink]\nballoon - ${a.name} (${a.category}) - rounder [colours: purple, orange, teal]\n`);
+    assert.equal((await call('GET', '/api/admin/assets.txt')).buf.toString(), `${c.id} - ${c.name} (${c.category}) [colours: blue, green, yellow, pink, purple]\nballoon - ${a.name} (${a.category}) - rounder [colours: orange, teal, cocoa]\n`);
   } finally { await s.close(); }
 });
 

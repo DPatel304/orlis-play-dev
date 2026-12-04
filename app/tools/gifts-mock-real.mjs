@@ -43,12 +43,12 @@ async function g2(b, w, out, Q){
       const cv = document.createElement('canvas'); cv.width = cv.height = 640; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;'; t.appendChild(cv);
       const c = cv.getContext('2d');
       if (fan){
-        t.style.backgroundImage = 'none'; t.style.background = `linear-gradient(150deg, ${color('thing.purple', 'shade')}, ${color('night.hills')})`;
+        t.style.backgroundImage = 'none'; t.style.background = `linear-gradient(150deg, ${color('thing.cocoa', 'shade')}, ${color('night.hills')})`;
         covers.forEach((im, i) => { if (!im) return; c.save(); c.translate(320 + (i - 1) * 190, 230 + Math.abs(i - 1) * 30); c.rotate((i - 1) * 0.22); c.shadowColor = color('night.shade') + '99'; c.shadowBlur = 24; c.shadowOffsetY = 10; art.rr(c, -118, -118, 236, 236, 26); c.fillStyle = color('earth.snow'); c.fill(); c.shadowColor = 'transparent'; c.save(); art.rr(c, -118, -118, 236, 236, 26); c.clip(); c.drawImage(im, -118, -118, 236, 236); c.restore(); c.lineWidth = 7; c.strokeStyle = color('shade.ink'); art.rr(c, -118, -118, 236, 236, 26); c.stroke(); c.restore(); });
       }
       art.present(c, 320, fan ? 590 : yb, fan ? 270 : size, { paper, item, tilt, glow: 0.2 });
     };
-    dress(t1, 'party-hat', 'thing.purple', -0.07);
+    dress(t1, 'party-hat', 'thing.cocoa', -0.07);
     dress(t2, 'star-glasses', 'thing.orange', 0.06, false, 425, 290);
     dress(t3, 'sun-hat', 'thing.teal', -0.04, true);
     [t1, t2, t3].forEach(t => { t.style.position = t.style.position || ''; });
@@ -90,7 +90,7 @@ async function g3(b, out, Q){
     c.globalAlpha = 1;
     /* a soft glow behind the present, and sparkles */
     const g = c.createRadialGradient(px, py - 120, 20, px, py - 120, 260); g.addColorStop(0, color('earth.snow') + 'aa'); g.addColorStop(1, color('earth.snow') + '00'); c.fillStyle = g; c.beginPath(); c.arc(px, py - 120, 260, 0, 7); c.fill();
-    art.present(c, px, py, 190, { paper: 'thing.purple', item: 'party-hat', tilt: -0.08, shadow: false });
+    art.present(c, px, py, 190, { paper: 'thing.cocoa', item: 'party-hat', tilt: -0.08, shadow: false });
     art.sparkle(c, px - 150, py - 200, 24, 'earth.snow', 0.2); art.sparkle(c, px + 140, py - 250, 30, 'earth.snow', 0); art.sparkle(c, px + 170, py - 110, 18, 'earth.snow', 0.3);
     window.__hand = [hx, hy];
   });

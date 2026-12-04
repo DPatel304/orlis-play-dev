@@ -247,6 +247,83 @@ test('Cubo\'s face in the profile sheet opens the wardrobe, for every child (no 
   q(ui, '.wardrobe').__wardrobe.close();
 });
 
+/* ---------- the wardrobe's colour row (0108) ---------- */
+test('the wardrobe\'s colour row: five picture-only swatches (blue, green, yellow, pink, purple) as real buttons; the lit swatch is Cubo\'s colour live; OK picks it and it is saved on the profile', async () => {
+  fresh(); account.state.household.wardrobe = ['party-hat', 'sun-hat']; calls.length = 0;
+  resetDom(); El.prototype.getContext = () => null;
+  const layer = openWardrobe({ profile: account.state.profiles[1] });
+  const w = layer.__wardrobe;
+  assert.deepEqual(w.swatches.map(x => x.name), ['sky', 'green', 'yellow', 'pink', 'purple']);
+  assert.equal(qa(layer, '.wdsw').length, 5); assert.ok(qa(layer, '.wdsw').every(e => e.tagName === 'BUTTON'), 'a real button each (remote, keyboard, controller, mouse)');
+  assert.deepEqual(w.swatches.map(x => x.el.getAttribute('aria-label')), ['blue', 'green', 'yellow', 'pink', 'purple']);
+  assert.equal(txt(layer).replace(/<[^>]*>/g, '').trim(), 'Mia', 'still no word but the child\'s name: the swatches are pictures');
+  assert.equal(w.colour, 'sky', 'Cubo is blue until the child picks');
+  assert.ok(w.swatches.find(x => x.name === 'sky').el.classList.contains('wdworn'), 'a tick on the colour Cubo has');
+  /* the light moves onto a swatch: Cubo shows it live, but nothing is saved and no item is tried on */
+  w.setLitColour('purple');
+  assert.equal(w.shown, 'purple'); assert.equal(w.colour, 'sky', 'only previewed'); assert.equal(w.lit, null, 'no item is tried on while the light is on a colour');
+  assert.deepEqual(w.preview(), {}); assert.equal(calls.length, 0, 'nothing sent yet'); assert.equal(gifts.colourOf('pK'), 'sky');
+  /* OK picks it */
+  w.swatches.find(x => x.name === 'purple').el.dispatchEvent({ type: 'pick' }); await sleep(10);
+  assert.equal(w.colour, 'purple'); assert.equal(gifts.colourOf('pK'), 'purple', 'kept on the child\'s profile');
+  assert.equal(account.state.profiles[1].look.colour, 'purple');
+  const sent = calls.at(-1); assert.deepEqual(sent.slice(0, 2), ['PATCH', '/api/profiles/pK']); assert.equal(sent[2].look.colour, 'purple');
+  assert.ok(!('wear' in sent[2]), 'the look alone: what Cubo wears is not touched');
+  assert.equal(sent[2].look.face.eyes, 'dot', 'a complete look, as the server stores it');
+  assert.ok(w.swatches.find(x => x.name === 'purple').el.classList.contains('wdworn') && !w.swatches.find(x => x.name === 'sky').el.classList.contains('wdworn'), 'the tick moved');
+  /* back to the items: Cubo is purple, and the item is tried on over it */
+  w.setLit('party-hat'); assert.equal(w.litColour, null); assert.equal(w.shown, 'purple', 'Cubo keeps his new colour'); assert.deepEqual(w.preview(), { hat: 'party-hat' });
+  /* the crew and the next round read it */
+  assert.equal(crew.profiles.find(p => p.id === 'pK').look.colour, 'purple', 'the round\'s crew sees the pick at once');
+  w.close();
+});
+
+test('the colour row by remote, keyboard and controller (0101): Up from the items to the swatches, Left and Right along them, OK picks, Down back to the items; with no items the light starts on Cubo\'s colour', async () => {
+  fresh(); account.state.household.wardrobe = ['party-hat', 'sun-hat']; calls.length = 0;
+  resetDom(); El.prototype.getContext = () => null;
+  const layer = openWardrobe({ profile: account.state.profiles[1] });
+  const w = layer.__wardrobe;
+  w.swatches.forEach((x, i) => { x.el.rect = { left: 800 + i * 70, top: 700, width: 60, height: 60 }; });
+  w.tiles.forEach((t, i) => { t.el.rect = { left: 100 + i * 200, top: 800, width: 180, height: 180 }; });
+  q(layer, '.btn.close').rect = { left: 1700, top: 40, width: 70, height: 70 };
+  const key = (k) => remote.key({ key: k, preventDefault(){}, target: null });
+  remote.mark(w.tiles[1].el); w.setLit('sun-hat');
+  key('ArrowUp'); assert.ok(w.litColour, 'Up lights a swatch'); assert.equal(w.lit, null);
+  const at = w.swatches.findIndex(x => x.name === w.litColour);
+  key('ArrowRight'); assert.equal(w.litColour, w.swatches[Math.min(4, at + 1)].name, 'Right: the next swatch, and Cubo shows it');
+  key('ArrowLeft'); key('ArrowLeft'); key('ArrowLeft'); key('ArrowLeft'); key('ArrowLeft'); assert.equal(w.litColour, 'sky', 'Left to the first');
+  key('ArrowRight'); key('Enter'); await sleep(10);
+  assert.equal(w.colour, 'green', 'OK picks the lit swatch'); assert.equal(calls.at(-1)[2].look.colour, 'green');
+  key('ArrowDown'); assert.ok(w.lit, 'Down comes back to the items'); assert.equal(w.litColour, null); assert.equal(w.shown, 'green');
+  w.close();
+  /* no items yet: the colour row is the whole screen, and the light starts on Cubo's own colour */
+  fresh(); resetDom(); El.prototype.getContext = () => null;
+  const bare = openWardrobe({ profile: account.state.profiles[1] }).__wardrobe;
+  assert.equal(bare.litColour, 'sky', 'the light starts on Cubo\'s colour'); assert.equal(bare.lit, null);
+  bare.close();
+});
+
+test('the colour row offline: the pick is kept here at once, waits with what else is waiting, is laid over the server\'s answer, and goes up when the server is back', async () => {
+  fresh(); calls.length = 0; online = false;
+  try {
+    await gifts.setColour('pK', 'pink');
+    assert.equal(gifts.colourOf('pK'), 'pink', 'here at once');
+    assert.deepEqual(account.state.pending, { unlocks: [], wear: {}, colour: { pK: 'pink' } }, 'kept to send later');
+    const me = { account: account.state.account, household: { id: 'h', name: 'The Patels', wardrobe: [] }, profiles: FAMILY.map(p => ({ ...p })) };
+    const wasFetch = globalThis.fetch; globalThis.fetch = async () => ({ ok: true, json: async () => me });
+    const was = account.beforeRefresh; account.beforeRefresh = async () => {};
+    try { await account.refresh(); } finally { globalThis.fetch = wasFetch; account.beforeRefresh = was; }
+    assert.equal(gifts.colourOf('pK'), 'pink', 'the server\'s answer never undoes it meanwhile');
+    online = true; calls.length = 0;
+    await gifts.flushPending();
+    assert.deepEqual(calls.map(c => [c[0], c[1]]), [['PATCH', '/api/profiles/pK']]); assert.equal(calls[0][2].look.colour, 'pink');
+    assert.equal(account.state.pending, null, 'nothing waits any more');
+    /* a colour that is not one of the five is not taken (and not sent) */
+    calls.length = 0; await gifts.setColour('pK', 'red'); await gifts.setColour('pK', 'teal');
+    assert.equal(gifts.colourOf('pK'), 'pink'); assert.equal(calls.length, 0);
+  } finally { online = true; }
+});
+
 /* ---------- the unwrap ---------- */
 test('the unwrap: a burst, then Cubo in the item; no words; a skip after a moment; it ends by itself and then hands the screen back', () => {
   resetDom(); El.prototype.getContext = () => null;

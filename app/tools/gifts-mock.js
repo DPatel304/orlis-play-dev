@@ -35,10 +35,10 @@ function g1(x0 = 0, y0 = 0, w = W, h = H, { small = false } = {}){
 }
 
 /* the third present is "any game": a stack of mini covers on a plain Orlis tile (drawn into the Home still by the tool; kept here for the sheet) */
-const MINI = ['thing.purple', 'thing.orange', 'thing.teal'];
+const MINI = ['thing.cocoa', 'thing.orange', 'thing.teal'];
 function anyGameTile(x, y, s){
   c.save(); c.translate(x, y);
-  rr(c, 0, 0, s, s, s * 0.08); const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, color('thing.purple', 'shade')); g.addColorStop(1, color('night.dusk')); c.fillStyle = g; c.fill();
+  rr(c, 0, 0, s, s, s * 0.08); const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, color('thing.cocoa', 'shade')); g.addColorStop(1, color('night.dusk')); c.fillStyle = g; c.fill();
   MINI.forEach((p, i) => { c.save(); c.translate(s * (0.5 + (i - 1) * 0.19), s * (0.46 + Math.abs(i - 1) * 0.05)); c.rotate((i - 1) * 0.2); rr(c, -s * 0.16, -s * 0.16, s * 0.32, s * 0.32, s * 0.04); c.fillStyle = color(p); c.fill(); c.lineWidth = s * 0.012; c.strokeStyle = INK(); c.stroke(); c.restore(); });
   c.restore();
 }
@@ -64,11 +64,11 @@ function g4(){
   streamer(c, [[bx - 80, mouth - 10], [bx - 200, mouth - 330], [bx - 130, mouth - 520], [bx - 230, mouth - 640], [bx - 330, mouth - 600], [bx - 330, mouth - 520]], 34, { col: 'shade.card' });
   streamer(c, [[bx + 90, mouth - 10], [bx + 190, mouth - 340], [bx + 150, mouth - 540], [bx + 260, mouth - 650], [bx + 350, mouth - 600]], 34, { col: 'thing.orange' });
   /* the lid, flung up and away */
-  c.save(); c.translate(280, 350); c.rotate(-0.55); present(c, 0, 0, 250, { paper: 'thing.purple', tag: false, bow: true, shadow: false }); c.restore();
+  c.save(); c.translate(280, 350); c.rotate(-0.55); present(c, 0, 0, 250, { paper: 'thing.cocoa', tag: false, bow: true, shadow: false }); c.restore();
   /* the box with its flaps out, Cubo popping up out of it wearing the new item, then the front of the box over Cubo's feet */
-  present(c, bx, by, S, { paper: 'thing.purple', tag: false, open: true });
+  present(c, bx, by, S, { paper: 'thing.cocoa', tag: false, open: true });
   cubo(c, bx, by - 105, 540, { colour: 'pink', face: 'joy', items: ['party-hat'], pose: 'cheer' });
-  c.save(); c.beginPath(); c.rect(0, mouth - 6, W, 600); c.clip(); present(c, bx, by, S, { paper: 'thing.purple', tag: false, open: true, shadow: false }); c.restore();
+  c.save(); c.beginPath(); c.rect(0, mouth - 6, W, 600); c.clip(); present(c, bx, by, S, { paper: 'thing.cocoa', tag: false, open: true, shadow: false }); c.restore();
   pops(bx, mouth - 60, 400, 500, 13);
   [[bx - 400, by - 620, 46, 0.2], [bx + 420, by - 700, 54, 0], [bx - 620, by - 330, 36, 0.4], [bx + 650, by - 330, 40, 0.1], [bx + 250, by - 900, 34, 0.3], [bx - 230, by - 940, 38, 0]].forEach(([x, y, r, a]) => sparkle(c, x, y, r, 'earth.snow', a));
 }
@@ -80,8 +80,8 @@ function g5(){
   /* a soft pool of light on the floor under Cubo */
   c.save(); const fg = c.createRadialGradient(bx, by, 10, bx, by, 380); fg.addColorStop(0, color('earth.snow') + '66'); fg.addColorStop(1, color('earth.snow') + '00'); c.fillStyle = fg; c.beginPath(); c.ellipse(bx, by, 420, 70, 0, 0, 7); c.fill(); c.restore();
   /* the emptied box and its lid on the floor, a ribbon between */
-  c.save(); c.translate(bx + 520, by + 6); c.rotate(0.06); present(c, 0, 0, 250, { paper: 'thing.purple', tag: false, open: true }); c.restore();
-  c.save(); c.translate(bx - 560, by + 14); c.rotate(-0.3); present(c, 0, 0, 200, { paper: 'thing.purple', tag: false, bow: true, shadow: false }); c.restore();
+  c.save(); c.translate(bx + 520, by + 6); c.rotate(0.06); present(c, 0, 0, 250, { paper: 'thing.cocoa', tag: false, open: true }); c.restore();
+  c.save(); c.translate(bx - 560, by + 14); c.rotate(-0.3); present(c, 0, 0, 200, { paper: 'thing.cocoa', tag: false, bow: true, shadow: false }); c.restore();
   streamer(c, [[bx - 420, by - 24], [bx - 300, by - 70], [bx - 230, by - 30], [bx - 160, by - 62]], 30, { col: 'thing.orange' });
   streamer(c, [[bx + 400, by - 30], [bx + 300, by - 80], [bx + 240, by - 30]], 30, { col: 'thing.teal' });
   cubo(c, bx, by - 20, 640, { colour: 'pink', face: 'wink', items: ['party-hat'], pose: 'wave', t: 0.1 });

@@ -58,10 +58,25 @@ export function makeCrew(n = MAX_PLAYERS){
       return { ...normalizeLook(p && p.look), colour: this.colourNames()[i], ...(wear ? { wear } : {}) };
     },
     /* the favourite (by name) player i asked for with their avatar: null for a guest */
-    wantedOf(i){ const p = this.personal && this.profileOf(i); return p ? normalizeLook(p.look).colour : (this.personal ? null : GENERIC[i % GENERIC.length].colour); },
+    wantedOf(i){
+      /* 0108: the profile chosen in "Who's playing?" plays in the colour its child picked (Cubo's own blue until they pick); everyone else asks for their seat's colour and takes the nearest free one on a clash */
+      if (i === this.chosenSeat()){ const me = this.profiles.find(p => p.id === this.chosen); return normalizeLook(me && me.look).colour; }
+      const p = this.personal && this.profileOf(i); return p ? normalizeLook(p.look).colour : (this.personal ? null : GENERIC[i % GENERIC.length].colour);
+    },
+    /* the profile picked in "Who's playing?" (the app sets it; null with nobody signed in) and the seat it plays in: the seat the camera has put it in; before the camera can say (nobody is lined up, 0073),
+       the first seat that has someone in it and nobody's name on it, else the first seat nobody holds */
+    chosen: null,
+    chosenSeat(){
+      if (this.chosen == null || !this.profiles.some(p => p.id === this.chosen)) return -1;
+      const at = this.seat.indexOf(this.chosen);
+      if (at >= 0) return at;
+      const here = this.seat.findIndex((id, i) => id == null && this.was[i]);
+      return here >= 0 ? here : this.seat.findIndex(id => id == null);
+    },
+    setChosen(id){ this.chosen = id == null ? null : id; this.sync(); },
     nameOf(i){ const p = this.profileOf(i); return p ? p.name : null; },
     /* U8: who is playing decides every player's colour; only the app's own crew pushes it to PLAYER_COLORS (see sync) */
-    colourNames(){ return this.frozen ? this.frozen.slice() : resolveColours(Array.from({ length: n }, (_, i) => this.wantedOf(i))); },
+    colourNames(){ return this.frozen ? this.frozen.slice() : resolveColours(Array.from({ length: n }, (_, i) => this.wantedOf(i)), n, this.chosenSeat()); },
     colorOf(i, fallback = null){ const nm = this.colourNames()[i]; return nm ? color('fav.' + nm) : fallback; },
     pushes: false,
     /* 0092: a child keeps one colour for the whole round. At GO the shell freezes the seats' colours (freezeColours): a child who steps out, or whose seat the
@@ -69,7 +84,7 @@ export function makeCrew(n = MAX_PLAYERS){
     frozen: null,
     freezeColours(){ this.frozen = null; this.sync(); this.frozen = this.colourNames(); return this.frozen.slice(); },
     thawColours(){ if (!this.frozen) return; this.frozen = null; this.sync(); },
-    sync(){ if (this.pushes && !this.frozen) setPlayerColours(Array.from({ length: n }, (_, i) => this.wantedOf(i))); },
+    sync(){ if (this.pushes && !this.frozen) setPlayerColours(Array.from({ length: n }, (_, i) => this.wantedOf(i)), this.chosenSeat()); },
     playerOf(id){ const i = this.seat.indexOf(id); return i < 0 ? null : i; },
     set(i, id){
       if (id != null){ const j = this.seat.indexOf(id); if (j >= 0 && j !== i) this.seat[j] = null; this.away.delete(id); }

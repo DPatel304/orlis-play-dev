@@ -44,7 +44,7 @@ export function rays(c, x, y, R, n = 14, a0 = 0, alpha = 0.16){
 }
 
 /* ---------- confetti and sparkles (in object colours; never a player's) ---------- */
-const CONF = ['thing.purple', 'thing.orange', 'thing.teal', 'earth.snow', 'earth.peach', 'ui.gold'];
+const CONF = ['thing.cocoa', 'thing.orange', 'thing.teal', 'earth.snow', 'earth.peach', 'ui.gold'];
 export function confetti(c, n, box, seed = 3, { fromX = null, fromY = null, spread = 1, scale = 1 } = {}){
   const r = rnd(seed);
   for (let i = 0; i < n; i++){
@@ -66,7 +66,7 @@ export function sparkle(c, x, y, r, col = 'earth.snow', rot = 0){
 /* ---------- the wrapped present ----------
    (cx, cy): the middle of the box's bottom edge; s: the box's width. o.paper: a palette name (an object colour); o.item: the accessory whose silhouette is on the tag;
    o.tilt radians; o.lid: 0 shut .. 1 flung (the lid lifts and tips); o.bow: draw the bow (default). Returns nothing. */
-export function present(c, cx, cy, s, { paper = 'thing.purple', item = null, tilt = 0, lid = 0, bow = true, tag = true, shadow = true, glow = 0, ribbon = 'shade.card', open = false } = {}){
+export function present(c, cx, cy, s, { paper = 'thing.cocoa', item = null, tilt = 0, lid = 0, bow = true, tag = true, shadow = true, glow = 0, ribbon = 'shade.card', open = false } = {}){
   const bh = s * 0.7, lh = s * 0.24, lw = s * 1.1, lw2 = lw / 2, ink = INK(), lwid = Math.max(3, s * 0.03);
   c.save(); c.translate(cx, cy);
   if (shadow){ c.fillStyle = color('shade.shadow') + '33'; c.beginPath(); c.ellipse(0, s * 0.02, s * 0.62, s * 0.075, 0, 0, 7); c.fill(); }
@@ -124,10 +124,10 @@ export function streamer(c, pts, w, { col = 'shade.card' } = {}){
   c.translate(w * 0.2, w * 0.12); path(); c.strokeStyle = color(col, 'shade'); c.lineWidth = w * 0.3; c.stroke();
   c.restore();
 }
-export const PAPERS =['thing.purple', 'thing.orange', 'thing.teal'];
+export const PAPERS =['thing.cocoa', 'thing.orange', 'thing.teal'];
 
 /* ---------- a tile (Home's look, square) for the wardrobe: an item on a soft card ---------- */
-export function itemTile(c, x, y, s, id, { lit = false, locked = false, paper = 'thing.purple', t = 0 } = {}){
+export function itemTile(c, x, y, s, id, { lit = false, locked = false, paper = 'thing.cocoa', t = 0 } = {}){
   c.save(); c.translate(x, y); c.lineJoin = 'round';
   c.fillStyle = color('shade.shadow') + '55'; c.save(); c.filter = 'blur(10px)'; rr(c, 6, 14, s, s, s * 0.11); c.fill(); c.restore();
   rr(c, 0, 0, s, s, s * 0.11); c.fillStyle = locked ? color('night.farHills') : color('shade.card'); c.fill();

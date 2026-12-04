@@ -289,6 +289,12 @@ export const STEPS = [
     PRIMARY KEY (household_id, item_id)
   );
   ALTER TABLE profiles ADD COLUMN wear TEXT;
+  `,
+  /* 20: each child picks Cubo's colour from five (decision 0108: blue, green, yellow, pink, purple). The colour is the profile's existing look.colour, so there is no new column; a colour saved
+     before that is no longer one of the five (orange, teal, red) becomes the nearest of them, as the app does (ui/look.js nearestFav): orange and red pink, teal green. */
+  `
+  UPDATE profiles SET look = json_set(look, '$.colour', CASE json_extract(look, '$.colour') WHEN 'orange' THEN 'pink' WHEN 'red' THEN 'pink' WHEN 'teal' THEN 'green' END)
+    WHERE look IS NOT NULL AND json_valid(look) AND json_extract(look, '$.colour') IN ('orange', 'red', 'teal');
   `
 ];
 

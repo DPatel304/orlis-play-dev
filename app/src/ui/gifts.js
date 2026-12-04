@@ -7,12 +7,15 @@
      wearOf(profileId)           what that child wears: { hat, face, neck, back }
      unlock(item, gameId)        a present was opened: the item joins the wardrobe (here at once, on the server when it can be reached); answers true if it was new
      wear(profileId, wear)       what that child wears, kept on their profile (here at once, on the server when it can be reached)
+     colourOf(profileId)         that child's colour, one of the five player colours (look.colour; Cubo's blue until they pick)
+     setColour(profileId, name)  the colour that child picked (0108), kept on their profile the same way
      flushPending()              what was done while the server was out of reach goes up (account.refresh calls it first)
 
    Nothing here needs a grown-up: a child opens, puts on and takes off by themselves (0106). */
 import { account } from './account.js';
 import { crew } from './crew.js';
-import { giftsLeft, presentFor as rulePresent, normWear, known, slotOf, pendingEmpty } from './gift-rules.js';
+import { giftsLeft, presentFor as rulePresent, normWear, known, slotOf, pendingEmpty, lookWith } from './gift-rules.js';
+import { normalizeLook, PARTS } from './look.js';
 
 export const gifts = { week: null };
 
@@ -27,8 +30,8 @@ export const wearOf = (profileId) => normWear((profileById(profileId) || {}).wea
 
 /* the round's crew holds the family's profiles as they were at the start: a change shows in the next frame's characters */
 const syncCrew = () => { try { crew.profiles = crew.profiles.map(p => profileById(p.id) || p); } catch { /* (no crew yet) */ } };
-const pending = () => { const p = (account.state && account.state.pending) || {}; return { unlocks: [...(p.unlocks || [])], wear: { ...(p.wear || {}) } }; };
-const setPending = (p) => account.set({ pending: pendingEmpty(p) ? null : p });
+const pending = () => { const p = (account.state && account.state.pending) || {}; return { unlocks: [...(p.unlocks || [])], wear: { ...(p.wear || {}) }, colour: { ...(p.colour || {}) } }; };
+const setPending = (p) => account.set({ pending: pendingEmpty(p) ? null : (Object.keys(p.colour || {}).length ? p : { unlocks: p.unlocks, wear: p.wear }) });   /* (a colour waits only when there is one) */
 /* out of reach (no answer at all), as opposed to the server saying no */
 const offline = (e) => !e || e.status === 0 || e.status === undefined;
 
@@ -56,10 +59,23 @@ export async function wear(profileId, next){
   return w;
 }
 
+export const colourOf = (profileId) => normalizeLook((profileById(profileId) || {}).look).colour;
+
+export async function setColour(profileId, name){
+  const s = account.state, p = profileById(profileId);
+  if (!s || !p || !PARTS.colour.includes(name)) return colourOf(profileId);
+  const look = lookWith(p.look, name);
+  account.set({ profiles: s.profiles.map(x => (x.id === profileId ? { ...x, look } : x)) });
+  syncCrew();
+  try { await account.call('PATCH', `/api/profiles/${encodeURIComponent(profileId)}`, { look }); }
+  catch (e){ if (offline(e)){ const q = pending(); q.colour[profileId] = name; setPending(q); } }
+  return name;
+}
+
 export async function flushPending(){
   const p = pending();
   if (pendingEmpty(p) || !account.signedIn) return;
-  const keep = { unlocks: [], wear: {} };
+  const keep = { unlocks: [], wear: {}, colour: {} };
   for (const item of p.unlocks){
     try { await account.call('POST', '/api/wardrobe/unlock', { item }); }
     catch (e){ if (offline(e)) keep.unlocks.push(item); }          /* (the server said no: this week's gifts are not that any more; it is let go) */
@@ -68,6 +84,11 @@ export async function flushPending(){
     if (keep.unlocks.length){ keep.wear[id] = w; continue; }         /* (an item the server has not heard of yet cannot be worn there) */
     try { await account.call('PATCH', `/api/profiles/${encodeURIComponent(id)}`, { wear: w }); }
     catch (e){ if (offline(e)) keep.wear[id] = w; }
+  }
+  for (const [id, name] of Object.entries(p.colour || {})){
+    const mine = profileById(id);
+    try { await account.call('PATCH', `/api/profiles/${encodeURIComponent(id)}`, { look: lookWith(mine && mine.look, name) }); }
+    catch (e){ if (offline(e)) keep.colour[id] = name; }
   }
   setPending(keep);
 }
