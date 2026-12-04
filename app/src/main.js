@@ -592,6 +592,9 @@ function checkStill(dt){
   const moved = idle.step(dt, pose.players, players, pose.mouse);
   if (stillUp){ if (moved){ closeStill(); } return; }
   if (!idle.idle) return;
+  openStill();
+}
+function openStill(){
   if (lost){ lost.remove(); lost = null; }
   stillUp = true;
   lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); (game.back || toHomeFromGame)(); }, game.back ? 'Back to Create' : 'Home');
@@ -634,6 +637,7 @@ function drawIntro(){
 const moments = new MomentRun({ warn: () => sfx.momentWarn?.() });
 function drawHUD(dt = 0){
   if (mode !== 'play' || !inst) return;
+  if (paused || stillUp) return;                    /* (the pause card and "Still there?" have the screen: no corner faces or clock under them, 0102) */
   if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }
   if (start && !start.went) return;                  /* (before GO the start screen is all there is, 0091) */
   let spec = inst.hud(); const ids = [...joined].filter(i => i < players).sort();
@@ -757,6 +761,11 @@ function tick(now){
     const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
     if (!bg){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
     drawStartWorld(c, W, H, start, { backdrop: bg, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
+  }
+  else if (mode === 'play' && inst && (paused || stillUp)){
+    /* under the pause card and "Still there?" the game is blurred and veiled, as behind How to play and the results (0102) */
+    const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
+    drawStartWorld(c, W, H, { t: 0, veil: 1, cover: null, how: false, away: 1 }, { backdrop: bg, sway: 0 });
   }
   else if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
   if (mode === 'play' && inst && !paused && (!start || start.went)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor before GO: How to play has the card, 0091) */
@@ -961,7 +970,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   requestAnimationFrame(tick);
   pose.setVideo(video, { forceMouse: debug });
   window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
-  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
+  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause(), openStill: () => openStill() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
   show.camReady = true;
   await new Promise(res => {

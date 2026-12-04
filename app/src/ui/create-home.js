@@ -15,7 +15,7 @@ import { cuboFigure } from './avatar-art.js';
 import { reduced } from './chkit.js';
 import { madeCover } from '../create/made-game.js';
 import { makerFace, makerName } from '../create/maker.js';
-import { slotsOf, slotsLine, makeCard, FULL_LINE } from '../create/slots.js';
+import { slotsOf, usedOf, MAX_SLOTS, makeCard, FULL_LINE } from '../create/slots.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -51,7 +51,7 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
     }
     const c = s.c, b = onPick(button('', 'cslot full'), () => { sfx.select(); open(c); });
     b.setAttribute('aria-label', `${c.name}: play, change or remove`);
-    const url = madeCover(c);
+    const url = madeCover(c, 720, 720, { title: true });      /* (a square cover with its name in the art, as Home's tiles, 0100) */
     if (url) b.style.backgroundImage = `url(${url})`;
     b.querySelector('.lbl').replaceWith(h('span', 'cslotname'));
     b.querySelector('.cslotname').textContent = c.name;
@@ -90,9 +90,9 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
   function draw(){
     const card = makeCard(list);
     hero.classList.toggle('full', card.full);
-    heroText.innerHTML = `<b>${esc(card.title)}</b><span>${esc(card.line)}</span>`;
+    heroText.innerHTML = `<b>Make a game</b><span>${esc(card.full ? card.line : 'Raise both arms to start')}</span>`;      /* (0102: the landing's own words; the builder's spoken line is the flow's) */
     hero.setAttribute('aria-label', card.full ? `Make a game. ${card.line}` : 'Make a game');
-    lab.querySelector('small').textContent = slotsLine(list);
+    lab.querySelector('small').textContent = `${usedOf(list)} of ${MAX_SLOTS}`;
     slots.innerHTML = '';
     for (const s of slotsOf(list)) slots.appendChild(slotButton(s));
   }

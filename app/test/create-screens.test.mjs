@@ -194,8 +194,8 @@ test('the Create home: three slots, Make a game starts the builder, and a full f
   assert.equal(qa(home, '.cslot.full').length, 2); assert.equal(qa(home, '.cslot.empty').length, 1);
   assert.equal(qa(home, '.cslot.full').map(s => s.getAttribute('aria-label')).join('|'), 'Apple Catch: play, change or remove|Bee Pop: play, change or remove');
   assert.equal(qa(qa(home, '.cslot.full')[1], '.cby').length, 1, 'the maker\'s face on the tile');
-  assert.match(txt(q(home, '.crowlab')), /2 of 3 slots used/);
-  assert.match(txt(q(home, '.chero')), /Cubo(&#39;|')s Create/); assert.match(txt(q(home, '.chero')), /Raise both arms to start/);
+  assert.match(txt(q(home, '.crowlab')), /Our games.*2 of 3$/, '"Our games  2 of 3" (0102)');
+  assert.match(txt(q(home, '.chero')), /Make a game/); assert.match(txt(q(home, '.chero')), /Raise both arms to start/);   /* (0102: the landing's own words) */
   assert.equal(qa(home, '.cministep').length, 0, 'no Pick, Play, Change a step tiles'); assert.equal(qa(home, '.chow').length, 0, 'no How it works card');
   pickEl(q(home, '.chero')); assert.deepEqual(calls, ['make']);
   pickEl(q(home, '.cslot.empty')); assert.deepEqual(calls, ['make', 'make'], 'an empty slot makes one too');

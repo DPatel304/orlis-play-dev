@@ -327,7 +327,7 @@ test('mouse only: clicks on the big targets, start to a saved, playing game, Cha
   await s.stepIs('start');
   assert.equal(await s.visible('.chero'), true);
   assert.equal(await s.page.locator('.cslot.full').count(), 1, 'the game is in its slot');
-  await s.page.locator('.ptab', { hasText: 'Play' }).click();
+  await s.page.locator('.cstage .btn.homebtn').click();                /* (the small Home pill: the landing has no tabs now, 0102) */
   await s.modeIs('menu');
   noErrors(s);
   await s.ctx.close();

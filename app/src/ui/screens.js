@@ -301,31 +301,32 @@ export function resultsStage(game, plan, o = {}){
    left: seconds left in the round (none for an endless game). */
 export function pauseOverlay(game, left, onResume, onQuit, back = 'Home'){
   const line = left == null || !isFinite(left) ? '' : `${Math.floor(left / 60)}:${String(Math.max(0, Math.floor(left % 60))).padStart(2, '0')} left`;
-  const { s, c } = card('dim pause');
-  s.style.setProperty('--accent', game.accent);
-  c.append(h('div', 'gk', 'Paused'));
-  const title = h('h3'); title.textContent = game.name; c.appendChild(title);
-  if (line){ const p = h('p', 'gleft'); p.textContent = line; c.appendChild(p); }
-  c.appendChild(h('div', 'pwho'));
-  const row = h('div', 'btnrow');
-  row.append(bigButton('play', 'Keep playing', 'go', onResume), bigButton('house', back, 'ghost', onQuit));
-  c.appendChild(row);
-  const hero = h('div', 'gbcubo'); s.appendChild(hero); cubo(hero, { pose: 'freeze' });      /* Cubo holds still */
-  return s;
+  return pauseCard('Paused', game, line, onResume, onQuit, back);
 }
 
 /* "Still there?": the pause card's look, for a game that nobody has moved in for a minute. The game waits (main.js); the card goes
    by itself when someone steps in or moves, and Keep playing / Home are there for a hand or the remote. */
 export function stillOverlay(game, onResume, onQuit, back = 'Home'){
-  const { s, c } = card('dim pause still');
+  return pauseCard('Still there?', game, 'Wave or step back in to carry on', onResume, onQuit, back, 'still');
+}
+
+/* The words Orlis itself says, in one lettering, white with an ink outline (decision 0102; clean-screens.css `.orlis-word`). One shared lettering: sign-in, error and settings headings use it later. */
+export function orlisWord(text){
+  const w = h('div', 'orlis-word'); w.setAttribute('data-t', text); w.appendChild(h('span', '', text));
+  return w;
+}
+/* (0102) Cubo small above, the big word, the game's name and the line (the time left, or the card's own), then Keep playing (dark) and Home on the results stage's cream bar. */
+function pauseCard(word, game, line, onResume, onQuit, back, extra = ''){
+  const { s, c } = card('dim pause' + (extra ? ' ' + extra : ''));
   s.style.setProperty('--accent', game.accent);
-  c.append(h('div', 'gk', 'Paused'));
-  const title = h('h3'); title.textContent = 'Still there?'; c.appendChild(title);
-  const p = h('p', 'gleft'); p.textContent = 'Wave or step back in to carry on.'; c.appendChild(p);
-  const row = h('div', 'btnrow');
+  const hero = h('div', 'gbcubo'); c.appendChild(hero); cubo(hero, { pose: 'freeze' });      /* Cubo holds still */
+  c.appendChild(orlisWord(word));
+  const title = h('h3'); title.textContent = game.name; c.appendChild(title);
+  if (line){ const p = h('p', 'gleft'); p.textContent = line; c.appendChild(p); }
+  c.appendChild(h('div', 'pwho'));
+  const row = h('div', 'btnrow'), bar = h('div', 'rbar');
   row.append(bigButton('play', 'Keep playing', 'go', onResume), bigButton('house', back, 'ghost', onQuit));
-  c.appendChild(row);
-  const hero = h('div', 'gbcubo'); s.appendChild(hero); cubo(hero, { pose: 'freeze' });
+  bar.appendChild(row); c.appendChild(bar);
   return s;
 }
 
