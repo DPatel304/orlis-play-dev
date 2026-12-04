@@ -71,7 +71,6 @@
 .rstage .rbar{ --u:calc(min(1vh,.5625vw)*.72); padding:calc(var(--u)*2) calc(var(--u)*3.6); border-radius:calc(var(--u)*8); background:rgba(250,246,236,.92); box-shadow:0 1vh 4vh rgba(20,14,50,.35); }
 .rstage .rbar .btnrow{ flex-wrap:nowrap; margin:0; position:static; }
 .rstage .rline{ margin:0; font:700 2.4vh/1.15 var(--ui); color:#fff; text-shadow:0 .2vh .9vh rgba(20,14,50,.75); }
-.rstage .rowner{ margin:0; font:600 1.5vh/1.2 var(--ui); color:rgba(255,255,255,.72); text-shadow:0 .2vh .6vh rgba(20,14,50,.7); }
 .rstage .rbest{ margin-left:0; }
 .rstage .chnews{ justify-self:end; max-width:100%; }
 .rstage .chnews.has{ margin-top:0; }

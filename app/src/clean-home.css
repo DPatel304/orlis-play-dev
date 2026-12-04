@@ -276,7 +276,7 @@ body.remote .htile.kfocus{ outline:none; }
 .home:not(.discover) .hinfo.hempty .hblurb{ display:block; margin:0; font-size:calc(var(--u)*4.4); }
 
 /* the rows: a row's --y is where its TILES begin; its title (not Play's: there is none) sits in a band above them, above the pop-outs so no piece covers it */
-.home:not(.discover) .hlab{ position:absolute; left:0; top:calc(var(--u)*-9.5); z-index:6; pointer-events:none; font-size:calc(var(--u)*2.8); font-weight:700; transition:top .3s var(--ease), opacity .3s var(--ease); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); white-space:nowrap; }
+.home:not(.discover) .hlab{ position:absolute; left:0; top:calc(var(--u)*-9.5); z-index:6; pointer-events:none; font-size:calc(var(--u)*2.8); font-weight:700; transition:top .3s var(--ease), opacity .3s var(--ease), translate .3s var(--ease); translate:calc(var(--u)*var(--tx,0)) 0; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); white-space:nowrap; }
 .home:not(.discover) .hsec:not(.cur) .hlab{ top:calc(var(--u)*-4.6); }
 .home:not(.discover) .hrow{ gap:calc(var(--u)*1.5); }
 .home.calm:not(.discover) .hlab{ transition:opacity var(--t-fast) var(--ease); }

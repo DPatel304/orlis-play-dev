@@ -45,7 +45,7 @@ import { reduced } from './chkit.js';
 import { calmerMotion } from './motion.js';
 import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
-import { popLayer } from './popout.js';
+import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
@@ -76,7 +76,9 @@ const jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.78); } catch { 
 /* (the pictures can be stood in for, in the tests: hooks.world) */
 /* Coming back from the All games page (0098): Home opens on its All games tile; a game started there is the pick Home returns to. */
 let backFromAll = false;
-export const hooks = { world: null, forget(){ sessionPick = null; backFromAll = false; }, backFromAll(){ backFromAll = true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
+/* Home drawn again because the server's answer came (onFresh): the tile lit now ({ id: its row's id, col, at: when }; good for two seconds, so a redraw that never came cannot move focus later) stays lit on the new page, whatever kind of tile it is. */
+let keepAt = null;
+export const hooks = { world: null, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(){ backFromAll = true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
 export function worldOf(g){
   if (hooks.world) return hooks.world(g);
   if (g.made) return madeWorld(g.made.creation);
@@ -106,7 +108,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* ---------- what's here ---------- */
   const waiting = account.waiting;
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
-  const labs = showHidden || (account.role === 'owner' && testGamesOn()) ? LABS : [];   /* (the test games: Settings > Testing > Test games) */
+  const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];   /* (the test games: Settings > Testing > Test games) */
   const pool = GAMES.concat(labs).filter(g => (showHidden || !HIDDEN.has(g.id)) && (!waiting || STARTER_GAMES.includes(g.id)));
   /* Discover's games not on this PC yet: a stand-in each that knows its entry (this week's featured first) */
   const standIn = (e) => ({ id: e.id, name: e.name, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'), store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '' }, discover: e });
@@ -138,7 +140,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool, played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  } else rows = homeRows({ play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
@@ -257,6 +259,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* ---------- focus ---------- */
   let pos = startFocus(rows, { session: sessionPick && sessionPick.id, sessionRow: sessionPick && sessionPick.row, all: backFromAll });
   backFromAll = false;
+  if (keepAt && Date.now() - keepAt.at < 2000){ const r = rows.findIndex(x => x.id === keepAt.id); if (r >= 0) pos = { row: r, col: Math.min(keepAt.col, rows[r].items.length - 1) }; keepAt = null; }
   const mem = {};
   let going = null, getting = false, bg = 0, lastWorld = null;
   const current = () => tiles[pos.row][pos.col];
@@ -281,6 +284,22 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   function syncPops(lit){
     for (const t of popped) if (t !== lit && t.pop && t.pop.off == null) t.pop.off = clock + POP_OFF;
     popOn(lit);
+    clearTitles(lit);
+  }
+  /* A row's title never sits under a pop-out piece (popout.js titleShift): when the lit tile is the first of its row and its pieces would cover the title, the title slides right, clear of them
+     (`--tx`, in units, eased by the CSS); every other title stays at the left. */
+  function clearTitles(lit){
+    if (!square) return;
+    tiles.forEach((rowTiles, k) => {
+      const lab = rowTiles[0].sec.querySelector('.hlab');
+      if (!lab) return;
+      let dx = 0;
+      if (lit && !calm && lit.row === k && lit.col === 0 && titled(rows[k]) && lit.item.kind === 'game' && !lit.item.g.made){
+        const w = lab.offsetWidth && innerHeight ? lab.offsetWidth / (innerHeight / 100) : rows[k].title.length * 1.7;
+        dx = titleShift(lit.item.g.id, { width: w });
+      }
+      lab.style.setProperty('--tx', String(dx)); lab.setAttribute('data-tx', String(dx));
+    });
   }
   const dropPops = () => {
     for (const t of [...popped]) if (t.pop && t.pop.off != null && clock >= t.pop.off){
@@ -462,9 +481,17 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   focusAt(pos, { quiet: true });
   slide(current());
   ambience.start();
-  /* this week's featured and challenges, fresh from the server (shown again if they changed - not mid-pick) */
-  if (onFresh && !discovering && !waiting && account.signedIn) creations.refresh().then((changed) => { if (changed && !going && !getting && !holdArrive && s.isConnected) onFresh(); }, () => {});
-  if (onFresh) week.refresh().then(changed => { if (changed && !going && !getting && !holdArrive && s.isConnected) onFresh(); }, () => {});
+  /* this week's featured, challenges and the family's made games, fresh from the server (shown again if they changed - not mid-pick). An answer that comes while Home is held for the
+     challenge cards waits (`stale`) and redraws Home when they leave, so "Made by us" is never left empty on a first arrival; the redraw keeps the focus (sessionPick, or the All games tile). */
+  let stale = false;
+  const freshAnswer = (changed) => {
+    if (!changed || !onFresh || going || getting || !s.isConnected) return;
+    if (holdArrive){ stale = true; return; }
+    if (rows[pos.row]) keepAt = { id: rows[pos.row].id, col: pos.col, at: Date.now() };
+    onFresh();
+  };
+  if (onFresh && !discovering && !waiting && account.signedIn) creations.refresh().then((changed) => freshAnswer(changed), () => {});
+  if (onFresh) week.refresh().then(changed => freshAnswer(changed), () => {});
   /* the launch sting is opened now, so it plays on time when a game is picked */
   try { songPlayer.prepareShot(STING); } catch {}
   /* the other games' big art, baked one at a time while nobody is waiting (each only once: worldOf keeps it), so moving the highlight never stops to paint */
@@ -484,7 +511,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   let holdArrive = false;
   if (!discovering && !waiting && ch && ch.challenges && ch.challenges.length && splashWanted(ch)){
     holdArrive = true;
-    showChallenges(ch, { auto: true, first: true, from: pill, onLeave: () => { holdArrive = false; } });
+    showChallenges(ch, { auto: true, first: true, from: pill, onClosed: () => { holdArrive = false; if (stale){ stale = false; freshAnswer(true); } } });
   }
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));

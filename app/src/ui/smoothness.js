@@ -1,5 +1,5 @@
-/* How smoothly a round ran, from every frame's time in milliseconds. Shown to the owner on the results screen, so games and
-   machines can be compared without any tools: the average rate, and how bad the slowest 5% of frames were (a stutter shows there). */
+/* How smoothly a round ran, from every frame's time in milliseconds. Kept for the owner (not on the results screen any more: the family's screen is not the place for it) and shown quietly in
+   Settings > Testing > "Last round", so games and machines can be compared without any tools: the average rate, and how bad the slowest 5% of frames were (a stutter shows there). */
 export function smoothness(ms, mode){
   if (!ms || ms.length < 60) return '';
   const sorted = ms.slice().sort((a, b) => a - b);
@@ -17,4 +17,13 @@ export function joinLine(...parts){
     out = out ? out + (/[.!?…]$/.test(out) ? ' ' : '. ') + t : t;
   }
   return out.replace(/(?<!\.)\.\.(?!\.)/g, '.');
+}
+
+/* The last round's smoothness, kept in memory for Settings (the owner's "Last round ran at N frames a second"): { game, fps, line } or empty before a round. */
+export const lastRound = { game: '', fps: 0, line: '' };
+export function rememberRound({ game = '', ms = [], mode = '', extra = '' } = {}){
+  const line = joinLine(smoothness(ms, mode), extra);
+  const avg = ms && ms.length >= 60 ? ms.reduce((a, b) => a + b, 0) / ms.length : 0;
+  lastRound.game = line ? game : ''; lastRound.fps = line && avg > 0 ? Math.round(1000 / avg) : 0; lastRound.line = line;
+  return lastRound;
 }

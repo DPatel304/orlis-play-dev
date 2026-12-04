@@ -192,19 +192,8 @@ The real app at 1920x1080, as a family sees it, captured 2026-12-04 by `app/tool
 Not fixed: listed for review (the number is the still).
 
 - #004: while "Who's playing?" arrives, the faint "Orlis Play" signature lettering still shows through behind the family name and "Who's playing?" line.
-- #016, #019, #020, #021: the lit first tile's pop-out art (wing, beach ball, balloons) covers the row's small title ("New for you", "Play as a team", "Head to head", "Wind down"); 0098 says a lit first tile never covers its row title.
-- #012: a small "dev" label sits bottom right of Home, All games and Discover in this build.
-- #022: on the first arrival after Who's playing on a PC with nothing cached, "Made by us" shows three open slots, not the made game, until Home is rebuilt (the server answer arrives while Home is held for arrival and is not re-drawn); the tool had to call Home again. Worth checking on a real first launch.
-- #022, #024-#027: a made game (a Collect game) appears only in "Made by us" and at the end of All games, never in a mood row ("Get moving" etc.) though 0098 says made games get moods from the recipe where it maps.
-- #042: a child's profile on the owner's account sees the owner's "Waiting for your OK" row with "Try it" tiles and text "approve it on the management page" in Discover.
-- #034, #035: Settings as a child shows the same long list as the owner, including camera/tracking rows (Tuning, Speed check, Two cameras, Record tracking, Show tracking details); the page was opened with ?debug, so check whether this is debug-only. #031 for the owner is a long wall of tracking toggles.
-- #052: in Create > What, the "Groups" tray card sits over Cubo's head.
-- #056: the Name step's wheel caption says "Hold to spin" while Cubo's line says "Jump to spin! Arms up to keep it!".
-- #061, results stills #099-#118: the stands say "Player 1/2/3", not the children's profile names (here the bodies are scripted, and the made-game still is a mouse player, so check what a real signed-in family sees).
-- #061: a tiny "Smoothness: 58 frames a second..." line shows bottom-left of the results page (owner's line).
 - #121: the red error pop-up is very small and thin for a TV (text about 13 px high at 1080).
 - #120: the pause card sits upper left of centre with Cubo bottom right; CLAUDE.md/0045 say "a card on the left".
 - #043, #044: Discover's page body under the hero is near-white while the rest of Home is dark; the tile zoom starts from that bright page.
-- #072: Pop Party's last-ten-seconds clock "4" can sit on top of a balloon and its ring is hard to see against the pink sky.
-- Store packaging: kit/build-orlis.mjs on the packaged Pop Party warns that import.meta is empty in the iife bundle (songs.js, cues.js); a downloaded copy of that bundle stalled at 60% with "Failed to construct URL: Invalid URL" in this harness (built-in Pop Party always wins, so a family would not see it, but the package looks broken). The tour's Store games are the creator-kit example games under other names instead.
-- #005-#007: a new account's form asks for "Username" (the profile name) and an invite code with no explanation on the card.
+- #012: the small "dev" label bottom right is the build stamp: it shows "dev" only on the unstamped dev server and the build's date and commit on the Windows app's Beta; a release build never shows it (checked in the code and by a test).
+- Fixed after the first tour (2026-12-04, decision 0105; the stills were taken again): pop-outs over row titles (#016-#021: the title now slides clear), made games in the mood rows (#022, #024-#027), "Made by us" empty on a first arrival (#022), the owner's Waiting for your OK row for a child (#042), the tracking and testing wall in Settings for a child (#031-#035: it was the account's owner role, not ?debug), Create's Groups tray over Cubo's head (#052) and "Hold to spin" against "Jump to spin!" (#056), the results-screen smoothness line (#061, now Settings > Last round), the last-ten-seconds clock on a balloon (#072), the Make an account explanations (#005-#007) and the packaged Pop Party's "Invalid URL". Still open from that tour: the stands name only a child alone on camera; with two or more it says Player N (no line-up in Phase 1, 0073).

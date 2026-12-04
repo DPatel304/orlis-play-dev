@@ -42,7 +42,7 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   clearUI();
   const s = screen('allgames' + (calmerMotion() ? ' calm' : ''));
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
-  const labs = showHidden || (account.role === 'owner' && testGamesOn()) ? LABS : [];
+  const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];
   const pool = GAMES.concat(labs).filter(g => (showHidden || !HIDDEN.has(g.id)));
   const made = account.waiting || appMode.creator() ? [] : creations.items.map(madeGame);
   const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered() });

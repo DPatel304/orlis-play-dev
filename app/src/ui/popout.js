@@ -42,3 +42,36 @@ export function popLayer(id){
 }
 /* each piece's own phase in the gentle bob (so they do not rise and fall together) */
 const piecePhase = (p) => (p.out.x * 7.3 + p.out.y * 3.1) % 6.2832;
+
+/* The title and the pop-out never meet (owner, 2026-12-04; 0098's "a focused first tile never covers its title", now also for the pieces): the first tile's pieces (balloons, a ball, wings) step out over
+   the row's small title, which sits above the tile's left edge. Where they would, the title slides right until it is clear of every piece it would touch, and slides back when the tile loses the light.
+   `titleShift(id, { width })` is in page units: how far the title must move (0: clear already). It uses the recipe's stepped-out poses, the lit tile's rise and growth and the bob, so it needs no measuring
+   (the test DOM has no layout), and it is generous: each piece's whole picture box, turned and grown as its pose says, counts. width: the title's text width (units). */
+export const TITLE = { top: -9.5, text: 3.4, gap: 1.6, lift: 0.93, grow: 1.1, bob: 0.5 };      /* (clean-home.css .hlab: top -9.5 above the tile, 2.8 font; .htile.on: rise .93, scale 1.1 about the bottom middle) */
+export function pieceBoxes(rec){
+  const W = TILE_U;
+  return rec.pieces.map((p) => {
+    const o = p.out, pw = p.w * W, ph = p.h * W, ax = o.x * W, ay = o.y * W;       /* the anchor's place on the tile (units) */
+    const c = Math.cos(o.rot), s = Math.sin(o.rot);
+    const xs = [], ys = [];
+    for (const [cx, cy] of [[0, 0], [pw, 0], [0, ph], [pw, ph]]){
+      const dx = (cx - p.ax * pw) * o.scale, dy = (cy - p.ay * ph) * o.scale;
+      xs.push(ax + dx * c - dy * s); ys.push(ay + dx * s + dy * c);
+    }
+    /* the lit tile grows about its bottom middle and rises (the layer is its child) */
+    const gx = (x) => W / 2 + (x - W / 2) * TITLE.grow, gy = (y) => W + (y - W) * TITLE.grow - TITLE.lift - TITLE.bob;
+    return { l: gx(Math.min(...xs)), r: gx(Math.max(...xs)), t: gy(Math.min(...ys)), b: gy(Math.max(...ys)) };
+  });
+}
+export function titleShift(id, { width = 20 } = {}){
+  const rec = popoutOf(id);
+  if (!rec) return 0;
+  const y0 = TITLE.top, y1 = TITLE.top + TITLE.text;               /* the words' band, from the tile's top (units; up is negative) */
+  const boxes = pieceBoxes(rec).filter(b => b.t < y1 && b.b > y0);
+  let shift = 0;
+  for (let again = true, n = 0; again && n < 12; n++){            /* (sliding past one piece can meet the next: go on until clear) */
+    again = false;
+    for (const b of boxes) if (b.l < shift + width + TITLE.gap && b.r > shift){ shift = b.r + TITLE.gap; again = true; }
+  }
+  return +shift.toFixed(2);
+}
