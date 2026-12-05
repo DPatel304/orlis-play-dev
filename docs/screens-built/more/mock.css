@@ -1,0 +1,71 @@
+/* MOCK-UP: the proposed look laid on the OLD markup (headings approximated with a text stroke; the build uses the shared .orlis-word). Becomes the real rules in clean-*.css. */
+:root{ --glass-lo:rgba(255,255,255,.12); --glass:rgba(255,255,255,.2); --glass-hi:rgba(255,255,255,.3); --dusk:rgba(26,20,52,.62); --cream:rgba(250,246,236,.94); --shade:rgba(20,14,44,.7); }
+
+/* Settings */
+.screen.dim.setscreen{ background:var(--shade); -webkit-backdrop-filter:blur(calc(var(--u)*2.4)); backdrop-filter:blur(calc(var(--u)*2.4)); color:var(--surface); }
+.setsheet .sethead h2{ color:var(--surface); -webkit-text-stroke:calc(var(--u)*1.3) var(--ink); paint-order:stroke fill; font-weight:800; font-size:calc(var(--u)*11); text-shadow:0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45); }
+.setsheet .setgroup{ color:var(--surface); opacity:.8; }
+.setsheet .setrow{ background:var(--glass-lo); box-shadow:none; }
+.setname{ color:var(--surface); } .sethint{ color:var(--surface); opacity:.75; } .setval{ color:var(--surface); } .keyhint{ color:var(--surface); opacity:.8; }
+.setslider{ accent-color:var(--surface); }
+.btn.setbtn{ background:var(--glass); color:var(--surface); }
+.btn.setbtn .fill{ display:none; }
+.btn.setbtn.hot,.btn.setbtn:hover,body.remote .btn.setbtn.kfocus{ background:var(--glass-hi); box-shadow:0 0 0 calc(var(--u)*.5) var(--surface), 0 0 0 calc(var(--u)*1.1) var(--who,var(--violet)); }
+.btn.setbtn.go,.btn.setbtn.go:hover{ background:var(--cream); color:var(--ink); }
+.btn.setbtn.danger{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); }
+.btn.setbtn.flink{ color:var(--surface); opacity:.8; }
+.setctl .btn.setbtn.spk{ background:var(--glass); }
+.seg{ background:var(--glass-lo); } .seg .btn.setbtn{ background:transparent; }
+.seg .btn.setbtn.chosen{ background:var(--cream); color:var(--ink); }
+.setcard,.setcard.trustcard{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); }
+.setsheet .setcard{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.trow{ background:var(--glass-lo); }
+.speedtable th,.speedtable td{ background:var(--glass-lo); } .speedtable td.sp-smooth{ color:var(--p3); } .speedtable td.sp-bumpy{ color:var(--gold); } .speedtable td.sp-slow{ color:var(--bad); }
+.speedintro p,.tunehelp{ color:var(--surface); }
+
+/* the profile sheet */
+.screen.dim.hsheetwrap{ background:rgba(20,14,44,.35); }
+.hsheet{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
+.hsface{ background:var(--glass); }
+.hswords b{ color:var(--surface); } .hswords span{ color:var(--surface); opacity:.8; }
+.btn.sheetitem{ background:var(--glass-lo); color:var(--surface); box-shadow:none; } .btn.sheetitem .fill{ display:none; }
+.btn.sheetitem:hover,.btn.sheetitem.hot,body.remote .btn.sheetitem.kfocus{ background:var(--glass-hi); box-shadow:0 0 0 calc(var(--u)*.5) var(--surface), 0 0 0 calc(var(--u)*1.1) var(--who,var(--violet)); }
+.hsfoot{ color:var(--surface); opacity:.7; }
+
+/* sign-in, make an account, the finding screens */
+.screen.dim.account{ background:rgba(20,14,44,.42); }
+.screen.account .acctcard{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
+.screen.account .acctcard h2{ color:var(--surface); -webkit-text-stroke:calc(var(--u)*1.3) var(--ink); paint-order:stroke fill; font-weight:800; font-size:calc(var(--u)*11); text-shadow:0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45); }
+.screen.account .acctcard .lede{ color:var(--surface); opacity:.85; }
+.acctform label.field:focus-within{ border-color:var(--violet); box-shadow:0 0 0 calc(var(--u)*.6) var(--surface), 0 0 0 calc(var(--u)*1.4) var(--violet); }
+.acctcard .acctform .btn.go,.acctcard .btn.wide{ background:var(--cream); color:var(--ink); } .acctcard .acctform .btn.go.busy::after{ border-top-color:var(--ink); }
+.acctcard .btn.link{ color:var(--surface); opacity:.85; } .acctcard .btn.link:hover,.acctcard .btn.link.hot{ color:var(--surface); opacity:1; }
+.acctcard .grownups{ color:var(--surface); opacity:.75; }
+.acctcard .btn.cardicon{ background:var(--glass); color:var(--surface); }
+.acctcard .btn.cardicon:hover,.acctcard .btn.cardicon.hot,body.remote .acctcard .btn.cardicon.kfocus{ background:var(--glass-hi); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.5) var(--surface); }
+.acctcard .formmsg{ background:var(--glass-lo); color:var(--surface); }
+.acctcard .formmsg.bad{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.3) var(--bad); }
+.acctcard:has(.formmsg.bad) .acctform label.field{ border-color:var(--bad); }
+.finding{ color:var(--surface); } .finding .dots i{ background:var(--surface); }
+.screen.account .napcubo .z{ color:var(--surface); }
+.acctcard .setupstep{ background:var(--glass-lo); } .acctcard .setuptype summary{ color:var(--surface); }
+/* Who's playing? */
+.btn.who .av,.btn.who canvas.avface{ border-radius:calc(var(--u)*5); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); background:var(--glass); }
+.btn.who:hover,.btn.who.hot,body.remote .btn.who.kfocus{ transform:translateY(calc(var(--u)*-.93)) scale(1.1); }
+.btn.who:hover .av,.btn.who:hover canvas.avface,.btn.who.hot .av,.btn.who.hot canvas.avface,body.remote .btn.who.kfocus .av,body.remote .btn.who.kfocus canvas.avface{ box-shadow:0 0 0 calc(var(--u)*.46) var(--surface), 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
+.btn.who.add .av{ background:var(--glass-lo); border:calc(var(--u)*.35) dashed rgba(255,255,255,.55); }
+.screen.account .acctcard.whoscreen .whotitle{ color:var(--surface); -webkit-text-stroke:calc(var(--u)*1.3) var(--ink); paint-order:stroke fill; font-weight:800; text-shadow:0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45); }
+.btn.whoedit{ background:var(--glass); color:var(--surface); box-shadow:none; -webkit-text-stroke:0; }
+
+/* the small cards over a page */
+.screen.fpopwrap{ background:rgba(26,20,52,.3); }
+.fpop{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); }
+.fpop h2{ color:var(--surface); } .fpop .fnote{ color:var(--surface); opacity:.8; } .fpop .ferr{ color:var(--surface); }
+.fpop .btn.setbtn{ background:var(--glass); color:var(--surface); } .fpop .btn.setbtn.go{ background:var(--cream); color:var(--ink); }
+.fpop .btn.setbtn.danger{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); }
+.fpop .finput,.fpop input.finput,.fpop textarea.finput{ background:var(--surface); }
+
+/* the one pop-up */
+.toast{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); font:700 calc(var(--u)*2.9)/1.3 var(--ui); padding:calc(var(--u)*1.7) calc(var(--u)*3.2); border-radius:calc(var(--u)*3); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
+.toast.bad{ background:color-mix(in srgb,var(--bad) 32%,rgba(26,20,52,.82)); box-shadow:0 0 0 calc(var(--u)*.35) var(--bad), 0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); color:var(--surface); }
+.toast.bad::before{ content:'!'; display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-right:.6em; border-radius:50%; background:var(--bad); color:var(--ink); font-weight:800; vertical-align:middle; }

@@ -11,7 +11,7 @@
    browser, the tests - there's no account step at all. */
 import { frontScene } from './front.js';
 import { button, onPick } from './cursor.js';
-import { screen, h, clearUI } from './screens.js';
+import { screen, h, clearUI, orlisWord, setWord } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { withFace, faceOf } from './avatar-maker.js';
 import { CUBO } from './look.js';
@@ -205,7 +205,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
      (front.js), and everything else on one white card in the middle */
   const card = h('div', 'acctcard' + (glide ? ' glide' : ''));
   let top = logo({ size: 'calc(var(--u)*6.4)', light: true });
-  if (onBack){ top = homeButton(() => { sfx.back?.(); onBack(); }); top.classList.add('close'); }      /* (the remote's Back presses it) */
+  if (onBack){ top = homeButton(() => { sfx.back?.(); onBack(); }); top.classList.add('close', 'frost'); }      /* (the remote's Back presses it) */
   s.append(top, card);
   /* (a screen that keeps checking - the setup checklist - stops when another's shown) */
   let watching = null;
@@ -301,13 +301,13 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
     notFound();
   }
   function choose(list){
-    show(h('h2', '', 'Which Orlis server?'), ...list.map(sv => onPick(button(sv.name, 'wide'), () => connect(sv))));
+    show(orlisWord('Which Orlis server?', 'h2'), ...list.map(sv => onPick(button(sv.name, 'wide'), () => connect(sv))));
   }
   /* Not found: most likely no internet just now. It keeps trying by itself,
      and connects as soon as the server answers (no typed address: owner, 2026-11-24). */
   async function notFound(){
     let words = notFoundWords(await net.online());
-    const head = h('h2', '', words.heading), lede = h('p', 'lede', words.lede);
+    const head = orlisWord(words.heading, 'h2'), lede = h('p', 'lede', words.lede);
     /* asleep: Cubo dozing above the heading, eyes shut, a few z's drifting up (owner, 2026-11-24) */
     const nap = sleepyCubo(); nap.hidden = !words.asleep;
     show(nap, head, lede,
@@ -321,7 +321,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
       /* (still not there: say again which it is - the words may have changed) */
       words = notFoundWords(await net.online());
       if (!s.contains(me)) return;
-      head.textContent = words.heading; lede.textContent = words.lede; nap.hidden = !words.asleep;
+      setWord(head, words.heading); lede.textContent = words.lede; nap.hidden = !words.asleep;
       watching = setTimeout(tick, 8000);
     };
     watching = setTimeout(tick, 8000);
@@ -350,7 +350,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
      pressing Create account is the yes). Kids play on profiles. */
   const grownups = () => h('p', 'grownups', 'For grown-ups (18+).');
   function setupOwner(sv){
-    show(h('h2', '', 'Set up Orlis Play'),
+    show(orlisWord('Set up Orlis Play', 'h2'),
       h('p', 'lede', `A new server: "${sv.name}". The first account is the owner's - yours.`),
       form([
         ['email', 'Your email', 'email', 'email'],
@@ -373,14 +373,14 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
         return r.exists ? signIn(sv, email.trim()) : join(sv, email.trim());
       });
     f.classList.add('getin');
-    show(h('h2', '', 'Sign in'), h('p', 'lede', `To ${esc(sv.name || 'your Orlis')}`), f, msg);
+    show(orlisWord('Sign in', 'h2'), h('p', 'lede', `To ${esc(sv.name || 'your Orlis')}`), f, msg);
   }
   /* the card's corner icons: back (top-left), help (top-right) - small, so
      the form is what you see */
   const corner = (label, cls, title, fn) => { const b = onPick(button(label, 'cardicon ' + cls), fn); b.title = title; b.setAttribute('aria-label', title); return b; };
   const another = (sv, email) => corner(icon('back'), 'back', 'Use a different email', () => { sfx.back?.(); getIn(sv, email); });
   function signIn(sv, email){
-    show(h('h2', '', 'Sign in'), h('p', 'lede', `To ${esc(sv.name || 'your Orlis')}`),
+    show(orlisWord('Sign in', 'h2'), h('p', 'lede', `To ${esc(sv.name || 'your Orlis')}`),
       form([
         ['email', 'Email', 'email', 'username', { value: email }],
         ['password', 'Password', 'password', 'current-password']
@@ -391,14 +391,14 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
   }
   /* a forgotten password: whoever runs the server sets a new one */
   function forgot(sv, email){
-    show(h('h2', '', 'Forgot your password?'),
+    show(orlisWord('Forgot your password?', 'h2'),
       h('p', 'lede', 'Ask whoever runs your Orlis server to give you a new one.'),
       h('p', 'lede small', 'If that’s you: on the server’s laptop, right-click the Orlis icon by the clock, then <b>Manage Orlis Server</b> › Families › <b>New password</b>.'),
       corner(icon('back'), 'back', 'Back to sign in', () => { sfx.back?.(); signIn(sv, email); }));
   }
   function join(sv, email){
     const free = sv.invite === false;
-    show(h('h2', '', 'Make an account'), h('p', 'lede', esc(email)),
+    show(orlisWord('Make an account', 'h2'), h('p', 'lede', esc(email)),
       form([
         ['email', '', 'email', 'username', { value: email, hidden: true }],
         ...(free ? [] : [['invite', 'Invite code', 'text', null, { help: INVITE_HELP }]]),
@@ -412,7 +412,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
      installs it), then a first game, made and ready to try in a moment. */
   /* 2a: a new grown-up - straight on to making their first game, or later */
   function welcomeIn(){
-    show(h('h2', '', 'You’re in!'),
+    show(orlisWord('You’re in!', 'h2'),
       onPick(button('Make a game', 'wide'), () => { sfx.select(); account.set({ firstGame: 'make' }); who(); }),
       onPick(button('Later', 'link'), () => { sfx.back?.(); who(); }));
   }
@@ -420,7 +420,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
   function ready(){
     const first = onPick(button('Make my first game', 'wide'), () => { sfx.select(); check.stop(); account.set({ firstGame: true }); who(); });
     const check = claudeChecklist({ onConnected: () => first.classList.add('glow') });
-    show(h('h2', '', 'You’re in!'),
+    show(orlisWord('You’re in!', 'h2'),
       h('p', 'lede', 'Set up your Dev Kit:'),
       check.el, msg, first,
       onPick(button('Later', 'link'), () => { sfx.back?.(); check.stop(); who(); }));
@@ -450,8 +450,8 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
     if (grown && (account.state.profiles || []).length < 8) tiles.appendChild(onPick(button(`<span class="av">${icon('plus')}</span><span class="nm">Add</span>`, 'who add'), () => { sfx.select(); editProfile(null, { onDone: changed }); }));
     /* the family's name is the title (no "Who's playing?": the faces say it) */
     const fam = account.state.household && account.state.household.name;
-    const title = h('h2', 'whotitle', esc(fam || 'Who\u2019s playing?'));
-    if (grown){ const pen = onPick(button(icon('pencil'), 'whoedit title'), () => { sfx.select(); renameFamily({ onDone: changed }); }); pen.title = 'The family’s name'; pen.setAttribute('aria-label', 'Change the family’s name'); title.appendChild(pen); }
+    const title = orlisWord(fam || 'Who\u2019s playing?', 'h2'); title.classList.add('whotitle');
+    if (grown){ const pen = onPick(button(icon('pencil'), 'whoedit title'), () => { sfx.select(); renameFamily({ onDone: changed }); }); pen.title = 'The family’s name'; pen.setAttribute('aria-label', 'Change the family’s name'); title.firstChild.appendChild(pen); }
     const nodes = [
       /* opened from inside the app: a way back (Escape does it too, through the Back key) */
       title, fam ? h('p', 'whosub', 'Who\u2019s playing?') : null, tiles,

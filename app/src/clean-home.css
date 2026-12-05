@@ -116,17 +116,17 @@ body.remote .htile.kfocus{ outline:none; }
 .hfade{ position:absolute; right:0; top:calc(var(--u)*77); bottom:0; width:calc(var(--u)*9); z-index:4; pointer-events:none; background:linear-gradient(90deg,rgba(29,27,46,0),rgba(29,27,46,.8)); }
 .home.scrolled .hfade{ display:none; }
 
-/* the profile sheet, behind the profile face */
-.screen.dim.hsheetwrap{ background:rgba(29,27,46,.35); display:block; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
-.hsheet{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*16); width:calc(var(--u)*56); padding:calc(var(--u)*2.6); background:var(--surface); border-radius:calc(var(--u)*3); box-shadow:var(--soft); text-align:left; animation:popin var(--t-base) var(--ease) both; }
+/* the profile sheet, behind the profile face (0102 look: frosted dark, white lettering, Home's lit-tile ring; tokens in clean-screens.css) */
+.screen.dim.hsheetwrap{ background:var(--veil); display:block; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.hsheet{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*16); width:calc(var(--u)*56); padding:calc(var(--u)*2.6); background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); border-radius:calc(var(--u)*3); box-shadow:var(--lift); text-align:left; animation:popin var(--t-base) var(--ease) both; }
 .hshead{ display:flex; align-items:center; gap:calc(var(--u)*2); padding:calc(var(--u)*.6) calc(var(--u)*.6) calc(var(--u)*2); }
-.hsface{ display:block; width:calc(var(--u)*9); height:calc(var(--u)*9); border-radius:28%; overflow:hidden; background:var(--paper); flex:none; } .hsface canvas{ width:100%; height:100%; display:block; }
-.hswords b{ display:block; font:700 calc(var(--u)*4.6)/1.1 var(--ui); color:var(--ink); } .hswords span{ display:block; font-size:calc(var(--u)*3.2); color:var(--ink-soft); }
-.btn.sheetitem{ display:flex; width:100%; justify-content:flex-start; margin-top:calc(var(--u)*1); padding:calc(var(--u)*1.9) calc(var(--u)*2.2); border:0; border-radius:calc(var(--u)*2); background:var(--paper); color:var(--ink); font:700 calc(var(--u)*4) var(--ui); }
+.hsface{ display:block; width:calc(var(--u)*9); height:calc(var(--u)*9); border-radius:28%; overflow:hidden; background:var(--glass); flex:none; } .hsface canvas{ width:100%; height:100%; display:block; }
+.hswords b{ display:block; font:700 calc(var(--u)*4.6)/1.1 var(--ui); color:var(--surface); } .hswords span{ display:block; font-size:calc(var(--u)*3.2); color:var(--surface); opacity:.8; }
+.btn.sheetitem{ display:flex; width:100%; justify-content:flex-start; margin-top:calc(var(--u)*1); padding:calc(var(--u)*1.9) calc(var(--u)*2.2); border:0; border-radius:calc(var(--u)*2); background:var(--glass-lo); color:var(--surface); box-shadow:none; font:700 calc(var(--u)*4) var(--ui); }
 .btn.sheetitem .lbl{ display:flex; align-items:center; gap:calc(var(--u)*2); } .btn.sheetitem svg.i{ width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); }
-.btn.sheetitem .fill{ background:var(--grad); opacity:.18; }
-.btn.sheetitem:hover,.btn.sheetitem.hot,body.remote .btn.sheetitem.kfocus{ background:#fff; box-shadow:0 0 0 calc(var(--u)*.5) var(--who,var(--blue)); transform:none; }
-.hsfoot{ margin:calc(var(--u)*2) calc(var(--u)*.6) 0; font-size:calc(var(--u)*2.4); color:var(--ink-soft); text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.btn.sheetitem .fill{ display:none; }
+.btn.sheetitem:hover,.btn.sheetitem.hot,body.remote .btn.sheetitem.kfocus{ background:var(--glass-hi); box-shadow:var(--ring-lit); transform:none; }
+.hsfoot{ margin:calc(var(--u)*2) calc(var(--u)*.6) 0; font-size:calc(var(--u)*2.4); color:var(--surface); opacity:.7; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 /* the Play and Create tabs, beside the logo (0055): the current one a white pill with its icon, the other quiet; Outfit 600, the logo text's size */
 .ptabs{ display:flex; align-items:center; gap:calc(var(--u)*1.2); }
