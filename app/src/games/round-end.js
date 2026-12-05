@@ -17,6 +17,7 @@ export const CLOCK_POP_DECAY = 7;       /* how fast the pop dies away (per secon
 export const FINISHED_HOLD = 2.5;       /* seconds the "Finished!" screen holds before the outro or the results */
 export const FINISHED_STAMP = 0.35;     /* seconds "Finished!" takes to stamp in */
 export const RESULTS_FADE = 0.5;        /* seconds the results take to fade in over the end of the round */
+export const CLOCK_SLACK = 0.5;         /* a game's own `over` within this many seconds of the clock reaching 0 (or after it) is the clock's end: "Finished!" still comes (the shell's clock decides) */
 export const BURST_SECS = 0.3;          /* a game's finish burst (Pop Party's balloons) is spread over this long */
 
 /* The whole second the clock reads (it shows the ceiling: 0.2 s left reads 1). */
@@ -82,4 +83,16 @@ export class RoundEnd {
       if (this.t >= FINISHED_HOLD){ this.phase = 'ended'; this.h.end?.(); }
     }
   }
+}
+
+/* One frame of a round's end decision, the shell's (main.js) and testable. `over` is the game's own flag, `left` the shell clock's seconds left.
+   Returns true when the round ends this frame with no "Finished!" (a game that ended early on purpose, or a game with no end to show);
+   otherwise it advances the RoundEnd. A game that sets `over` at (or just before, or after) the round length must not beat the clock to the
+   end and skip "Finished!" and its hold: its `over` then only counts as the clock reaching 0. A finish-line game (0103) ends when the game says. */
+export function roundEndFrame(re, { over, left, dt, finishLine = false }){
+  if (re && finishLine){ re.step(dt, over ? 0 : 1); return false; }
+  if (!re) return !!over || left <= 0;
+  if (over && left > CLOCK_SLACK) return true;
+  re.step(dt, over ? Math.min(left, 0) : left);
+  return false;
 }

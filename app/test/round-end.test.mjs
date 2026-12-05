@@ -2,10 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { clockStyle, tickFor, tickHigh, RoundEnd, finishedStamp, LAST_SECS, CLOCK_GROW, FINISHED_HOLD, RESULTS_FADE, BURST_SECS, HIGH_TICKS } from '../src/games/round-end.js';
+import { clockStyle, tickFor, tickHigh, RoundEnd, finishedStamp, LAST_SECS, CLOCK_GROW, FINISHED_HOLD, RESULTS_FADE, BURST_SECS, HIGH_TICKS, CLOCK_SLACK, roundEndFrame } from '../src/games/round-end.js';
 import { clockPill } from '../src/games/hud.js';
 import popParty from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
+import stackItHigh from '../src/games/stack-it-high.js';
+import skyPainter from '../src/games/sky-painter.js';
 
 const logCanvas = (log = []) => new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 60 }) : (...a) => { log.push([k, a]); }, set: (_, k, v) => { log.push(['set:' + k, v]); return true; } });
 
@@ -144,4 +146,51 @@ test('Pop Party: at Finished! every balloon still in the sky pops, over a third 
 test('a game with no finish hook is simply held: the shell calls them only if they are there', () => {
   const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(src.includes('inst.finish?.(') && src.includes('inst.holdStep?.('));
+});
+
+/* the shell's round loop in miniature (main.js): the real game stepped, the shell's clock run down beside it, the end decided by roundEndFrame.
+   `oldRule` is the loop before the fix: a game's own `over` ended the round at once, so a game that set it at the round length beat the clock. */
+function realRound(game, { oldRule = false } = {}){
+  onePlayer();
+  const inst = game.create(1), W = 1920, H = 1080, log = [];
+  const re = new RoundEnd({ finished: () => log.push('finished'), end: () => log.push('hold-over') });
+  let left = game.secs, endedNoFinish = false;
+  for (let i = 0; i < 60 * (game.secs + 20) && !endedNoFinish && !log.includes('hold-over'); i++){
+    if (re.holding){ re.step(1 / 60, 0); continue; }
+    inst.step(1 / 60, W, H); left -= 1 / 60;
+    if (oldRule){ if (inst.over) endedNoFinish = true; else re.step(1 / 60, left); }
+    else if (roundEndFrame(re, { over: !!inst.over, left, dt: 1 / 60 })) endedNoFinish = true;
+  }
+  return { log, endedNoFinish, inst };
+}
+for (const [name, game] of [['Stack It High', stackItHigh], ['Sky Painter', skyPainter]]){
+  test(name + ': its own `over` at the round length used to beat the shell clock and skip Finished! (the race), and no longer does', () => {
+    const before = realRound(game, { oldRule: true });
+    assert.ok(before.inst.over, 'the game does set over at the round length');
+    assert.equal(before.endedNoFinish, true, 'old rule: the round ended with no Finished!');
+    assert.ok(!before.log.includes('finished'));
+    const after = realRound(game);
+    assert.equal(after.endedNoFinish, false);
+    assert.deepEqual(after.log, ['finished', 'hold-over'], 'the clock decides: Finished!, then the hold');
+  });
+}
+
+test('roundEndFrame: an early `over` ends at once, one within the slack of the clock (or after it) is the clock, a finish-line game ends when it says', () => {
+  const mk = () => { const log = []; return { log, re: new RoundEnd({ finished: () => log.push('finished') }) }; };
+  let a = mk();
+  assert.equal(roundEndFrame(a.re, { over: true, left: 40, dt: 1 / 60 }), true, 'everything collected, 40 s early: ends on purpose');
+  assert.deepEqual(a.log, []);
+  a = mk(); assert.equal(roundEndFrame(a.re, { over: true, left: CLOCK_SLACK - 0.01, dt: 1 / 60 }), false); assert.deepEqual(a.log, ['finished'], 'just before the clock: Finished!');
+  a = mk(); assert.equal(roundEndFrame(a.re, { over: true, left: -0.2, dt: 1 / 60 }), false); assert.deepEqual(a.log, ['finished'], 'after the clock too');
+  a = mk(); assert.equal(roundEndFrame(a.re, { over: false, left: 5, dt: 1 / 60 }), false); assert.deepEqual(a.log, [], 'running');
+  a = mk(); assert.equal(roundEndFrame(a.re, { over: true, left: 40, dt: 1 / 60, finishLine: true }), false); assert.deepEqual(a.log, ['finished'], 'finish line (0103): Finished! when the game says');
+  assert.equal(roundEndFrame(null, { over: true, left: 40, dt: 1 / 60 }), true, 'a game with no end to show (clock hidden) ends when it says');
+  assert.equal(roundEndFrame(null, { over: false, left: 0, dt: 1 / 60 }), true);
+  assert.equal(roundEndFrame(null, { over: false, left: 3, dt: 1 / 60 }), false);
+});
+
+test('main.js decides the end through roundEndFrame (no game flag ends a timed round by itself)', () => {
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(/roundEndFrame\(roundEnd, \{ over: !!inst\.over/.test(src));
+  assert.ok(!/if \(inst\.over && !\(roundEnd/.test(src), 'the old rule is gone');
 });

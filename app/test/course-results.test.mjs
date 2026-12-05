@@ -90,7 +90,7 @@ test('the shell: a finishLine game keeps "Finished!" and its hold, hides the clo
   const main = read('main.js');
   assert.match(main, /spec && spec\.hideClock && !game\.finishLine/, 'a finish-line game still has the end of the round, though its clock is hidden');
   assert.match(main, /ticks: game\.lastTicks !== false && !game\.finishLine/);
-  assert.match(main, /inst\.over && !\(roundEnd && game\.finishLine\)/);
+  assert.match(main, /roundEndFrame\(roundEnd, \{ over: !!inst\.over, left: roundLeft, dt, finishLine: !!game\.finishLine \}\)/, 'the finish line, not the clock, ends the round (roundEndFrame)');
   assert.match(main, /lowerWins: !!game\.lowerWins, format: game\.resultFormat/);
   assert.match(main, /pauseOverlay\(game, game\.endless \|\| game\.finishLine \? null : roundLeft/, 'no "time left" on the pause card');
   assert.equal(ninja.finishLine, true); assert.equal(ninja.lowerWins, true); assert.equal(ninja.lastTicks, false); assert.equal(ninja.resultFormat, 'time');

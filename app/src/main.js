@@ -9,7 +9,7 @@ import { appMode } from './ui/mode.js';
 import { FLAGS } from './flags.js';
 import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
-import { RoundEnd, finishedStamp, RESULTS_FADE } from './games/round-end.js';
+import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun } from './games/moments.js';
 import { StartRun, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
@@ -806,10 +806,8 @@ function tick(now){
       : roundLeft <= 10 ? 1
       : done < 30 ? 0.15
       : 0.2 + 0.72 * Math.min(1, (done - 30) / Math.max(1, game.secs - 40)));
-    if (inst.over && !(roundEnd && game.finishLine)) endRound();
-    else if (roundEnd && game.finishLine) roundEnd.step(dt, inst.over ? 0 : 1);      /* (the finish line, not the clock, ends the round: "Finished!" when the game says it is over, 0103) */
-    else if (roundEnd) roundEnd.step(dt, roundLeft);      /* the last ten seconds' ticks, then Finished! and its hold, then endRound (0087) */
-    else if (roundLeft <= 0) endRound();
+    /* the end (0087, 0103): the shell's clock decides for a timed game that shows it; a game's own `over` at the round length must not skip "Finished!" (roundEndFrame, round-end.js) */
+    if (roundEndFrame(roundEnd, { over: !!inst.over, left: roundLeft, dt, finishLine: !!game.finishLine })) endRound();
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
