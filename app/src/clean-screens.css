@@ -92,3 +92,21 @@
 .pause .pwho{ margin-top:calc(var(--u)*2); }
 .pause .rbar{ --u:calc(min(1vh,.5625vw)*.9); margin-top:calc(var(--u)*4.4); padding:calc(var(--u)*2) calc(var(--u)*3.6); border-radius:calc(var(--u)*8); background:rgba(250,246,236,.94); box-shadow:0 1vh 4vh rgba(20,14,50,.35); }
 .pause .rbar .btnrow{ flex-wrap:nowrap; margin:0; gap:calc(var(--u)*2.4); }
+
+/* ---------- 0102 family: the frosted tokens the last screens share (Settings, the profile sheet, sign-in and its cards, the pop-up) ----------
+   The same values Home, Create and the pause card already use (the frosted pill 0.2, the dimmed scrim, the cream bar, the tile shadow); named once here so a change is one edit.
+   --glass-lo a resting row, --glass a resting button, --glass-hi a lit one; --dusk a frosted card, --shade a full-screen sheet over a dimmed Home, --veil a light dim over a world; --cream the way on;
+   --lift a card's shadow; --ring-lit the lit ring (white, then violet; a pointing hand's colour in --who when there is one). */
+:root{
+  --glass-lo:rgba(255,255,255,.12); --glass:rgba(255,255,255,.2); --glass-hi:rgba(255,255,255,.3);
+  --dusk:rgba(26,20,52,.86); --shade:rgba(20,14,44,.72); --veil:rgba(20,14,44,.42); --cream:rgba(250,246,236,.94);
+  --lift:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42);
+  --ring-lit:0 0 0 calc(var(--u)*.5) var(--surface), 0 0 0 calc(var(--u)*1.1) var(--who,var(--violet));
+}
+
+/* ---------- 0102 family: the one pop-up (toast.js) ----------
+   A frosted dark pill under the top bar, white Outfit. News is plain; a problem (.bad) keeps its red: a red ring round the pill, a red "!" disc before the words, the pill tinted with --bad. */
+.toast{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); font:700 calc(var(--u)*2.9)/1.3 var(--ui); padding:calc(var(--u)*1.7) calc(var(--u)*3.2); border-radius:calc(var(--u)*3); box-shadow:var(--lift); }
+.toast.bad{ background:color-mix(in srgb,var(--bad) 32%,rgba(26,20,52,.82)); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.35) var(--bad), var(--lift); }
+.toast.bad::before{ content:'!'; display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-right:.6em; border-radius:50%; background:var(--bad); color:var(--ink); font-weight:800; vertical-align:middle; }
+.ferr{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.3) var(--bad); }

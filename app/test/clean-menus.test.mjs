@@ -212,3 +212,25 @@ test('a game\'s picture is never empty: the loading card falls back to its cover
   const src = read('ui/shots.js').match(/export function coverOf[\s\S]*?\n}\n/)[0];
   assert.ok(src.includes('shotOf(g)') && src.includes('makeCover(g)') && src.includes('generatedArt'), 'saved shot, else its own art, else a generated one');
 });
+
+test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {
+  const { orlisWord, setWord } = await import('../src/ui/screens.js');
+  const w = orlisWord('Sign in', 'h2');
+  assert.equal(w.tagName.toLowerCase(), 'h2'); assert.ok(w.classList.contains('orlis-word')); assert.equal(w.getAttribute('data-t'), 'Sign in'); assert.equal(text(w), 'Sign in');
+  setWord(w, 'Make an account'); assert.equal(w.getAttribute('data-t'), 'Make an account'); assert.equal(text(w), 'Make an account');
+  assert.equal(orlisWord('Paused').tagName.toLowerCase(), 'div', 'the default is still a div');
+  assert.match(read('ui/menu.js'), /orlisWord\('Settings', 'h2'\)/, 'Settings heading');
+  assert.ok(!/h\('h2'/.test(read('ui/account.js')), 'every account heading is the shared lettering');
+  assert.match(read('ui/account.js'), /orlisWord\(fam \|\| /, 'the family name on Who\'s playing?');
+  assert.match(read('ui/menu.js'), /classList\.add\('close', 'frost'\)/, 'Settings has the frosted Home pill');
+  const scr = read('clean-screens.css');
+  for (const t of ['--glass-lo', '--glass', '--glass-hi', '--dusk', '--shade', '--veil', '--cream', '--lift', '--ring-lit']) assert.ok(scr.includes(t + ':'), t + ' is named once in clean-screens.css');
+  for (const f of ['clean-settings.css', 'clean-account.css']){
+    const css = read(f);
+    assert.ok(!/(acctcard|setcard|\.fpop|\.hsheet)\{[^}]*background:var\(--surface\)/.test(css), f + ': no heavy white card');
+    assert.ok(!/#be123c|#fff1f2|#fecdd3|#f43f5e/.test(css), f + ': a problem is --bad, not a raw red');
+  }
+  assert.match(scr, /\.toast\.bad\{[^}]*var\(--bad\)/, 'the problem pop-up keeps its red');
+  assert.match(scr, /\.toast\.bad::before\{ content:'!'/, 'with a red ! disc');
+  assert.match(read('clean-account.css'), /acctform label\.field:focus-within\{[^}]*var\(--violet\)/, 'a lit sign-in box has a clear ring');
+});

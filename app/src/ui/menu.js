@@ -1,5 +1,5 @@
 import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
+import { screen, h, orlisWord } from './screens.js';
 import { audio, sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { appMode } from './mode.js';
@@ -206,10 +206,10 @@ function settings(onRecalibrate){
   const s = overlay(); s.classList.add('setscreen', 'setsheet');
   const card = h('div', 'setcard');
   const close = () => { sfx.back?.(); s.remove(); };
-  const home = homeButton(close); home.classList.add('close');          /* (the remote's Back presses it) */
+  const home = homeButton(close); home.classList.add('close', 'frost');          /* (the remote's Back presses it; the frosted "Home" pill of the new look) */
   s.appendChild(home);
   const head = h('div', 'sethead');
-  head.append(h('h2', '', 'Settings'));
+  head.append(orlisWord('Settings', 'h2'));
   card.appendChild(head);
   /* one setting a row: its name on the left, its control on the right */
   /* (the Creator app can't play: no volume to set) */

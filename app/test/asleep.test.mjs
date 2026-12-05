@@ -33,5 +33,5 @@ test('a call that cannot connect says Orlis is asleep, with status 0', async () 
 
 test('the can\'t-find screen re-checks online or asleep on each retry', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../src/ui/account.js', import.meta.url), 'utf8');
-  assert.ok(/words = notFoundWords\(await net\.online\(\)\);\s*if \(!s\.contains\(me\)\) return;\s*head\.textContent/.test(src));
+  assert.ok(/words = notFoundWords\(await net\.online\(\)\);\s*if \(!s\.contains\(me\)\) return;\s*setWord\(head, words\.heading\)/.test(src));
 });

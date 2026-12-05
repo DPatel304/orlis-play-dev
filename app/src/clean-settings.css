@@ -1,59 +1,62 @@
-/* ---------- Settings (a full-screen sheet), and the small cards over pages ---------- */
-.screen.dim.setscreen{ background:var(--paper); -webkit-backdrop-filter:none; backdrop-filter:none; display:block; padding:0; text-align:left; overflow-y:auto; font-family:var(--ui); color:var(--ink); }
-.screen.dim.setscreen:not(.setsheet){ background:rgba(29,27,46,.4); display:flex; align-items:center; justify-content:center; overflow:hidden; }
-.setcard{ width:min(92vw, calc(var(--u)*95)); padding:calc(var(--u)*3.4) calc(var(--u)*4) calc(var(--u)*2.4); border-radius:calc(var(--u)*3); background:var(--surface); color:var(--ink); box-shadow:var(--soft); font:400 calc(var(--u)*3.4)/1.3 var(--ui); text-align:left; animation:popin var(--t-base) var(--ease) both; }
-.setsheet .setcard{ width:min(94vw, calc(var(--u)*125)); margin:calc(var(--u)*17) auto calc(var(--u)*8); background:transparent; box-shadow:none; padding:0; animation:none; }
-.setsheet .sethead{ margin:0 0 calc(var(--u)*3); } .setsheet .sethead h2{ font:700 calc(var(--u)*9)/1 var(--ui); margin:0; }
-.setsheet .setgroup{ margin:calc(var(--u)*4) 0 calc(var(--u)*1.4); font:700 calc(var(--u)*2.9) var(--ui); letter-spacing:.14em; color:var(--ink-soft); text-transform:uppercase; }
+/* ---------- Settings (a full-screen sheet), and the small cards over pages ----------
+   0102 look (owner, 2026-12-04/05): Home (or what is under the sheet) dimmed and blurred behind, frosted rows, white lettering, the heading in Orlis's own lettering (.orlis-word), the chosen button on a cream bar,
+   the lit one ringed in white and violet. Only the tokens of clean-screens.css (--glass-lo, --glass, --glass-hi, --dusk, --shade, --cream, --ring-lit, --lift) and the palette. */
+.screen.dim.setscreen{ background:var(--shade); -webkit-backdrop-filter:blur(calc(var(--u)*2.4)); backdrop-filter:blur(calc(var(--u)*2.4)); display:block; padding:0; text-align:left; overflow-y:auto; font-family:var(--ui); color:var(--surface); }
+.screen.dim.setscreen:not(.setsheet){ background:rgba(26,20,52,.30); -webkit-backdrop-filter:none; backdrop-filter:none; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.setcard{ width:min(92vw, calc(var(--u)*95)); padding:calc(var(--u)*3.4) calc(var(--u)*4) calc(var(--u)*2.4); border-radius:calc(var(--u)*3); background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); box-shadow:var(--lift); font:400 calc(var(--u)*3.4)/1.3 var(--ui); text-align:left; animation:popin var(--t-base) var(--ease) both; }
+.setsheet .setcard{ width:min(94vw, calc(var(--u)*125)); margin:calc(var(--u)*17) auto calc(var(--u)*8); background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; padding:0; animation:none; }
+.setsheet .sethead{ margin:0 0 calc(var(--u)*3); } .setsheet .sethead .orlis-word{ font-size:calc(var(--u)*11); margin:0; padding:0; } .setsheet .sethead .orlis-word::after{ left:0; }
+.setsheet .setgroup{ margin:calc(var(--u)*4) 0 calc(var(--u)*1.4); font:700 calc(var(--u)*2.9) var(--ui); letter-spacing:.14em; color:var(--surface); opacity:.8; text-transform:uppercase; }
 .setsheet .setgroup:first-of-type{ margin-top:0; }
-.setsheet .setrow{ display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u)*3); min-height:calc(var(--u)*11); padding:calc(var(--u)*1.6) calc(var(--u)*3.4); margin-top:calc(var(--u)*1); border:0; border-radius:calc(var(--u)*2.4); background:var(--surface); box-shadow:var(--soft-sm); }
+.setsheet .setrow{ display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u)*3); min-height:calc(var(--u)*11); padding:calc(var(--u)*1.6) calc(var(--u)*3.4); margin-top:calc(var(--u)*1); border:0; border-radius:calc(var(--u)*2.4); background:var(--glass-lo); box-shadow:none; }
 .setsheet .setgroup + .setrow{ margin-top:0; }
-.setname{ font:700 calc(var(--u)*4) var(--ui); color:var(--ink); display:flex; flex-direction:column; gap:calc(var(--u)*.4); }
-.sethint{ font:600 calc(var(--u)*2.8) var(--ui); color:var(--ink-soft); }
+.setname{ font:700 calc(var(--u)*4) var(--ui); color:var(--surface); display:flex; flex-direction:column; gap:calc(var(--u)*.4); }
+.sethint{ font:600 calc(var(--u)*2.8) var(--ui); color:var(--surface); opacity:.75; }
 .setctl{ gap:calc(var(--u)*1.4); }
-.setslider{ width:min(34vw, calc(var(--u)*40)); accent-color:var(--blue); height:calc(var(--u)*3); }
-.setval{ min-width:calc(var(--u)*9); font:700 calc(var(--u)*3.6) var(--ui); color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; }
-body.remote .setslider.kfocus{ outline:calc(var(--u)*.6) solid var(--blue); outline-offset:calc(var(--u)*.8); border-radius:calc(var(--u)*2); }
-.btn.setbtn{ font-family:var(--ui); padding:calc(var(--u)*1.3) calc(var(--u)*3); font-size:calc(var(--u)*3.4); font-weight:700; border:0; border-radius:var(--pill); background:var(--paper); color:var(--ink); box-shadow:none; }
-.btn.setbtn .fill{ background:var(--grad); opacity:.18; }
-.btn.setbtn.hot,.btn.setbtn:hover,body.remote .btn.setbtn.kfocus{ background:var(--surface); box-shadow:0 0 0 calc(var(--u)*.5) var(--who,var(--blue)); transform:none; border-color:transparent; }
-.btn.setbtn.go{ background:var(--ink); color:#fff; border:0; }
-.btn.setbtn.go:hover{ background:var(--ink); }
-.btn.setbtn.danger{ background:#fff1f2; color:#be123c; }
-.btn.setbtn.flink{ background:transparent; color:var(--ink-soft); }
-.setctl .btn.setbtn{ min-width:calc(var(--u)*17); } .setctl .btn.setbtn.spk{ min-width:0; width:calc(var(--u)*7); height:calc(var(--u)*7); background:var(--paper); }
+.setslider{ width:min(34vw, calc(var(--u)*40)); accent-color:var(--surface); height:calc(var(--u)*3); }
+.setval{ min-width:calc(var(--u)*9); font:700 calc(var(--u)*3.6) var(--ui); color:var(--surface); text-align:right; font-variant-numeric:tabular-nums; }
+body.remote .setslider.kfocus{ outline:calc(var(--u)*.6) solid var(--surface); outline-offset:calc(var(--u)*.8); border-radius:calc(var(--u)*2); }
+.btn.setbtn{ font-family:var(--ui); padding:calc(var(--u)*1.3) calc(var(--u)*3); font-size:calc(var(--u)*3.4); font-weight:700; border:0; border-radius:var(--pill); background:var(--glass); color:var(--surface); box-shadow:none; }
+.btn.setbtn .fill{ display:none; }
+.btn.setbtn.hot,.btn.setbtn:hover,body.remote .btn.setbtn.kfocus{ background:var(--glass-hi); box-shadow:var(--ring-lit); transform:none; border-color:transparent; }
+.btn.setbtn.go,.btn.setbtn.go:hover{ background:var(--cream); color:var(--ink); border:0; }
+.btn.setbtn.danger{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); }
+.btn.setbtn.flink{ background:transparent; color:var(--surface); opacity:.8; }
+.setctl .btn.setbtn{ min-width:calc(var(--u)*17); } .setctl .btn.setbtn.spk{ min-width:0; width:calc(var(--u)*7); height:calc(var(--u)*7); background:var(--glass); }
 .btn.setbtn.spk svg{ width:calc(var(--u)*4); height:calc(var(--u)*4); }
-.seg{ background:var(--paper); padding:calc(var(--u)*.5); gap:calc(var(--u)*.5); } .seg .btn.setbtn{ background:transparent; min-width:calc(var(--u)*17); white-space:nowrap; }
-.seg .btn.setbtn.chosen{ background:var(--ink); color:#fff; box-shadow:none; }
-.btn.mode.chosen{ border-color:transparent; box-shadow:none; }
-.keyhint{ font-size:calc(var(--u)*3); color:var(--ink-soft); font-weight:700; opacity:1; }
+.seg{ background:var(--glass-lo); padding:calc(var(--u)*.5); gap:calc(var(--u)*.5); } .seg .btn.setbtn{ background:transparent; min-width:calc(var(--u)*17); white-space:nowrap; }
+.seg .btn.setbtn.chosen{ background:var(--cream); color:var(--ink); box-shadow:none; }
+.seg .btn.setbtn.hot:not(.chosen),.seg .btn.setbtn:hover:not(.chosen),body.remote .seg .btn.setbtn.kfocus:not(.chosen){ background:var(--glass-hi); }
+.seg .btn.setbtn.chosen.hot,.seg .btn.setbtn.chosen:hover,body.remote .seg .btn.setbtn.chosen.kfocus{ background:var(--cream); box-shadow:var(--ring-lit); }
+.btn.mode.chosen{ border-color:transparent; }
+.keyhint{ font-size:calc(var(--u)*3); color:var(--surface); opacity:.8; font-weight:700; }
 /* the other cards that share .setcard (Discover's game page, Trusted phones, soon pages) */
-.setcard h2{ font-family:var(--ui); }
-.setcard.trustcard{ background:var(--surface); color:var(--ink); font-family:var(--ui); }
-.trow{ background:var(--paper); border:0; border-radius:calc(var(--u)*2); }
-.btn.setbtn.trustrm{ border:0; background:var(--paper); color:var(--ink); }
+.setcard h2{ font-family:var(--ui); color:var(--surface); }
+.setcard.trustcard{ background:var(--dusk); color:var(--surface); font-family:var(--ui); }
+.trow{ background:var(--glass-lo); border:0; border-radius:calc(var(--u)*2); }
+.btn.setbtn.trustrm{ border:0; background:var(--glass); color:var(--surface); }
 /* the small cards over a page: bigger type at TV size */
 .fpop{ width:min(92vw, calc(var(--u)*92)); padding:calc(var(--u)*3.4) calc(var(--u)*4) calc(var(--u)*3); font-size:calc(var(--u)*3.4); }
 .fpop h2{ font-size:calc(var(--u)*5.6); margin:0 0 calc(var(--u)*2); }
-.fpop .fnote{ color:var(--ink-soft); } .fpop .ferr{ color:#be123c; }
+.fpop .fnote{ color:var(--surface); opacity:.8; } .fpop .ferr{ color:var(--surface); }
 .fbtns{ gap:calc(var(--u)*1.6); }
 
 /* Settings > Tuning (owner): the sliders, each with its value, where it started, and a Reset */
-.tunehelp{ font:600 calc(var(--u)*3) var(--ui); color:var(--ink-soft); margin:0 0 calc(var(--u)*2); }
+.tunehelp{ font:600 calc(var(--u)*3) var(--ui); color:var(--surface); opacity:.8; margin:0 0 calc(var(--u)*2); }
 .tunebar{ display:flex; align-items:center; gap:calc(var(--u)*2); margin-bottom:calc(var(--u)*2); }
-.tunestatus{ font:700 calc(var(--u)*3) var(--ui); color:var(--ink-soft); }
+.tunestatus{ font:700 calc(var(--u)*3) var(--ui); color:var(--surface); opacity:.8; }
 .tunerow .setctl{ display:flex; align-items:center; flex:0 0 auto; }
 .tunerow .setname{ flex:1 1 auto; min-width:0; }
 .tunerow .setslider{ width:calc(var(--u)*24); flex:0 0 auto; }
 .tunerow .setctl{ width:calc(var(--u)*74); justify-content:flex-end; }
 .tunerow .tuneval{ flex:1 1 auto; min-width:0; white-space:nowrap; display:flex; flex-direction:column; align-items:flex-end; line-height:1.1; }
-.tunerow .tuneval small{ font:600 calc(var(--u)*2.2) var(--ui); color:var(--ink-soft); }
-.tunerow .tunewas{ min-width:calc(var(--u)*11); white-space:nowrap; font:600 calc(var(--u)*2.8) var(--ui); color:var(--ink-soft); }
-.tunerow.changed{ box-shadow:inset calc(var(--u)*.8) 0 0 var(--blue), var(--soft-sm); }
+.tunerow .tuneval small{ font:600 calc(var(--u)*2.2) var(--ui); color:var(--surface); opacity:.75; }
+.tunerow .tunewas{ min-width:calc(var(--u)*11); white-space:nowrap; font:600 calc(var(--u)*2.8) var(--ui); color:var(--surface); opacity:.75; }
+.tunerow.changed{ box-shadow:inset calc(var(--u)*.8) 0 0 var(--violet); }
 .tunerow .btn.setbtn{ min-width:calc(var(--u)*12); padding-left:calc(var(--u)*2); padding-right:calc(var(--u)*2); }
 
 /* Settings > Testing > Speed check (owner): the progress panel over the game, and the result card */
-.speedintro p{ font:600 calc(var(--u)*3.4)/1.4 var(--ui); color:var(--ink); margin:0 0 calc(var(--u)*1.6); max-width:calc(var(--u)*90); }
+.speedintro p{ font:600 calc(var(--u)*3.4)/1.4 var(--ui); color:var(--surface); margin:0 0 calc(var(--u)*1.6); max-width:calc(var(--u)*90); }
 .speedpanel{ position:fixed; z-index:50; right:calc(var(--u)*3); bottom:calc(var(--u)*3); width:calc(var(--u)*50); padding:calc(var(--u)*2.4); border-radius:calc(var(--u)*2.4); background:rgba(29,27,46,.88); color:#fff; font:600 calc(var(--u)*2.8)/1.35 var(--ui); display:flex; flex-direction:column; gap:calc(var(--u)*1); }
 .speedpanel b{ font-size:calc(var(--u)*3.6); }
 .speedpanel .spbar{ display:block; height:calc(var(--u)*1.2); border-radius:calc(var(--u)*.6); background:rgba(255,255,255,.2); overflow:hidden; }
@@ -61,10 +64,10 @@ body.remote .setslider.kfocus{ outline:calc(var(--u)*.6) solid var(--blue); outl
 .speedpanel .spkey{ opacity:.7; }
 .speedpanel .spstop{ align-self:flex-start; font:700 calc(var(--u)*2.8) var(--ui); padding:calc(var(--u)*.8) calc(var(--u)*2.4); border:0; border-radius:999px; background:#fff; color:#1d1b2e; cursor:pointer; }
 .speedtable table{ width:100%; border-collapse:separate; border-spacing:0 calc(var(--u)*.6); font:600 calc(var(--u)*2.9) var(--ui); }
-.speedtable th,.speedtable td{ padding:calc(var(--u)*1) calc(var(--u)*1.6); background:var(--surface); text-align:right; font-variant-numeric:tabular-nums; }
-.speedtable thead th{ background:transparent; color:var(--ink-soft); font-size:calc(var(--u)*2.4); text-align:right; }
+.speedtable th,.speedtable td{ padding:calc(var(--u)*1) calc(var(--u)*1.6); background:var(--glass-lo); text-align:right; font-variant-numeric:tabular-nums; }
+.speedtable thead th{ background:transparent; color:var(--surface); opacity:.8; font-size:calc(var(--u)*2.4); text-align:right; }
 .speedtable th:first-child,.speedtable td:first-child{ text-align:left; border-radius:calc(var(--u)*1.4) 0 0 calc(var(--u)*1.4); }
 .speedtable td:last-child{ border-radius:0 calc(var(--u)*1.4) calc(var(--u)*1.4) 0; }
 .speedtable td small{ display:block; font-size:calc(var(--u)*2.1); opacity:.8; }
-.speedtable td.sp-smooth{ color:#047857; } .speedtable td.sp-bumpy{ color:#b45309; } .speedtable td.sp-slow{ color:#be123c; } .speedtable td.spna{ color:var(--ink-soft); }
-.speedtext{ white-space:pre-wrap; font:500 calc(var(--u)*2.3)/1.4 ui-monospace,Consolas,monospace; background:var(--surface); padding:calc(var(--u)*2); border-radius:calc(var(--u)*2); color:var(--ink); max-height:calc(var(--u)*70); overflow:auto; user-select:text; }
+.speedtable td.sp-smooth{ color:var(--p3); } .speedtable td.sp-bumpy{ color:var(--gold); } .speedtable td.sp-slow{ color:var(--bad); } .speedtable td.spna{ color:var(--surface); opacity:.7; }
+.speedtext{ white-space:pre-wrap; font:500 calc(var(--u)*2.3)/1.4 ui-monospace,Consolas,monospace; background:var(--glass-lo); padding:calc(var(--u)*2); border-radius:calc(var(--u)*2); color:var(--surface); max-height:calc(var(--u)*70); overflow:auto; user-select:text; }

@@ -303,11 +303,13 @@ export function stillOverlay(game, onResume, onQuit, back = 'Home'){
   return pauseCard('Still there?', game, 'Wave or step back in to carry on', onResume, onQuit, back, 'still');
 }
 
-/* The words Orlis itself says, in one lettering, white with an ink outline (decision 0102; clean-screens.css `.orlis-word`). One shared lettering: sign-in, error and settings headings use it later. */
-export function orlisWord(text){
-  const w = h('div', 'orlis-word'); w.setAttribute('data-t', text); w.appendChild(h('span', '', text));
+/* The words Orlis itself says, in one lettering, white with an ink outline (decision 0102; clean-screens.css `.orlis-word`). One shared lettering: Paused, Still there?, Settings, the sign-in headings and the family's name on "Who's playing?" use it (the text is set as text, never as markup).
+   A heading passes its own tag ('h2') so it stays a heading; setWord() changes the words of one already drawn. */
+export function orlisWord(text, tag = 'div'){
+  const w = h(tag, 'orlis-word'); const s = h('span'); s.textContent = text; w.setAttribute('data-t', text); w.appendChild(s);
   return w;
 }
+export function setWord(w, text){ w.setAttribute('data-t', text); const s = w.querySelector('span'); if (s) s.firstChild ? (s.firstChild.nodeValue = text) : (s.textContent = text); }
 /* (0102) Cubo small above, the big word, the game's name and the line (the time left, or the card's own), then Keep playing (dark) and Home on the results stage's cream bar. */
 function pauseCard(word, game, line, onResume, onQuit, back, extra = ''){
   const { s, c } = card('dim pause' + (extra ? ' ' + extra : ''));
