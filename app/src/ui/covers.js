@@ -208,7 +208,7 @@ const ART = {
     at('cube', -0.5, 0, 1, 1, 'touch.lagoon', 'star'); at('cube', 0.55, 0, 1, 1, 'touch.mint', 'heart');
     at('plank', 0.02, 1, 2.8, 0.45, 'touch.sunflower', 'dot');
     at('roof', 0.02, 1.45, 1.8, 0.9, 'touch.cherry', 'dot');
-    at('arch', -2.3, 0, 1.8, 1.0, 'touch.grape', 'dot'); at('dome', 2.4, 0, 1.55, 0.78, 'touch.tangerine', 'dot');
+    at('arch', -2.3, 0, 1.8, 1.0, 'thing.cocoa', 'dot'); at('dome', 2.4, 0, 1.55, 0.78, 'touch.tangerine', 'dot');
     /* and the next one coming down, big and slow */
     drawBlock(c, W * 0.38, H * 0.4, 'pillar', u * 0.5, u * 1.3, -0.12, 'touch.bubblegum', 'dot');
     c.fillStyle = '#fff6c8';

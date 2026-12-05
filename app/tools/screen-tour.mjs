@@ -573,7 +573,7 @@ tasks.results = async () => {
 /* ================================================================== MISC: pause, errors, framing, join card ================================================================== */
 tasks.misc = async () => {
   /* the pause card (the remote's Back in play), and a face greyed out (someone out of view) */
-  await round({ id: 'pop-party', lineup: '3m', what: async (r) => {
+  if (want('pause')) await round({ id: 'pop-party', lineup: '3m', what: async (r) => {
     await r.toGo(); await r.pump(60 * 25);
     await r.p.evaluate(() => { const q = window.__pose.players[1]; Object.defineProperty(q, 'present', { get: () => false, set(){} }); });
     await r.pump(40);
@@ -613,7 +613,7 @@ tasks.misc = async () => {
     for (const [k, w] of [['1506', 6000], ['1507', 5000]]){ await p.waitForTimeout(w); console.log('framing probe mode', await mode(p)); await shotTo(p, `${k}-framing-${k}`, `line-up-or-framing-${k}`, `After picking a game with the camera check switched on (?framing=1): what shows (mode ${await mode(p)}).`); }
     await ctx.close(); }
   /* a phone game's join card (Peekaboo Garden is hidden from Home; reached with ?hidden=1) */
-  if (want('join')) { const { ctx, p } = await atHome('Mia', { query: '?debug&hidden=1' });
+  if (want('join')) { const { ctx, p } = await atHome('Mia', { query: '?debug&hidden=1&padhub=47880:tour&padhost=192.168.1.20' });   /* the Windows app gets its pad hub from Tauri (window.__ORLIS_PAD_HUB__); the browser tour has none, so say where it is or the card has no address to draw as a QR */
     await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     const names = await p.evaluate(() => window.__scene().items.map((i, ix) => [ix, i.item && i.item.g ? i.item.g.id : (i.item && i.item.kind)]));
     console.log('hidden items', JSON.stringify(names).slice(0, 400));

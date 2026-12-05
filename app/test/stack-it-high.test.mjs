@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock } from '../src/games/stack-it-high.js';
-import { SHAPES, SHAPE_NAMES, GROUND, FADE_SECS, CEILING } from '../src/games/stack-blocks.js';
+import { SHAPES, SHAPE_NAMES, PAINTS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
 
@@ -41,6 +41,14 @@ test('the game has no rocket, no towers and no goal: a sandbox with a three minu
   assert.ok(!g.over);
   g.t = ROUND - 0.1; g.step(DT, W, H); g.step(DT, W, H); g.step(DT, W, H);
   assert.ok(g.over, 'the round is over at three minutes');
+});
+
+test('no block is purple: purple is a player colour (0108), so the arch is cocoa and the paints leave out grape', () => {
+  const all = [...Object.values(SHAPES).map(s => s.col), ...PAINTS];
+  for (const col of all) assert.notEqual(col, 'touch.grape', 'no touch.grape block');
+  assert.ok(!PAINTS.includes('touch.grape'));
+  assert.equal(SHAPES.arch.col, 'thing.cocoa');
+  for (const col of all){ const [g, n] = col.split('.'); assert.ok(PALETTE[g] && PALETTE[g][n], col + ' is a palette name'); }
 });
 
 test('the blocks are big, painted in palette colours, and there are six shapes', () => {

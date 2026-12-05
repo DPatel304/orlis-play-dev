@@ -32,11 +32,11 @@ function blit(c, key, w, h, ox, oy, x, y, paint){
   else { c.save(); c.translate(x, y); paint(c); c.restore(); }
 }
 /* the lane's own measures */
-function metrics(L, n, i, u = 1){
+export function metrics(L, n, i, u = 1){
   /* every size here is in the 1920 x 1080 picture's pixels times the lane's scale (L.k) times u, how big the real picture is next to that one (a smaller window is the same picture smaller) */
   const k = L.k * u, gy = L.gy, avail = gy - L.y;
   const kv = Math.min(L.k, (avail / u - 14) / 380) * u;           /* the backdrop's vertical scale (squeezed in a short lane) */
-  return { k, u, gy, kv, S: RUNNER * k, px: PXU * k, sx: 0, house: avail >= 600 * kv, w: L.w, y0: L.y, y1: L.y + L.h, n, i };
+  return { k, u, gy, kv, S: RUNNER * k, px: PXU * k, sx: 0, house: avail >= 600 * kv, w: L.w, y0: L.y, y1: L.y + L.h, top: L.top || 0, n, i };
 }
 
 /* ---------- the backdrop ---------- */
@@ -354,13 +354,22 @@ function sign(c, M, x, y, s, age){
   A.splitSign(c, x, y - 90, s.text);
   c.restore();
 }
+/* where the finish card's middle goes (a = how far into its arrival it is, 0 to 1): above the runner's head, as long as the whole card fits under the top of its lane (the top lane's top is the hud chips' band, M.top);
+   in the crowded lanes of 3 and 4 players it does not, so the card goes beside the runner, over the pool, at a height that keeps all of it inside the lane. (w, h) is the card at its own size, before the lane's scale M.k. */
+export function finishCardAt(M, w, h, a = 1){
+  const k = M.k, lo = M.y0 + M.top + h / 2 * k + 6 * k;
+  let x = M.sx, y = M.gy - 380 * k;
+  if (y < lo){ x = M.sx + (0.42 * RUNNER + w / 2 + 12) * k; y = Math.min(Math.max(M.gy - 130 * k, lo), M.gy - h / 2 * k - 4 * k); }
+  return { x, y: Math.max(y - (1 - smooth(a)) * 40 * k, lo) };        /* (it rises into place, and never above the lane's top) */
+}
 /* the finish: the time and the stars on a flag over the pool */
 function finishSign(c, G, i, M, r){
   if (G.noHud) return;
   const age = G.t - r.finishT, a = clamp(age / 0.4, 0, 1); if (a <= 0) return;
-  const x = M.sx, k = M.k, y = M.gy - 380 * k - (1 - smooth(a)) * 40 * k, text = clock(r.time);
-  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(k * (0.9 + 0.1 * smooth(a)), k * (0.9 + 0.1 * smooth(a)));
+  const k = M.k, text = clock(r.time);
   c.font = '800 66px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif'; const tw = c.measureText(text).width, w = tw + 120, h = 150;
+  const { x, y } = finishCardAt(M, w, h, a);
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(k * (0.9 + 0.1 * smooth(a)), k * (0.9 + 0.1 * smooth(a)));
   c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.roundRect(-w / 2 + 5, -h / 2 + 9, w, h, 36); c.fill();
   c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 36); c.fill(); c.strokeStyle = color('shade.ink'); c.lineWidth = 5; c.stroke();
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.ink'); c.fillText(text, 0, -22);

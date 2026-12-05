@@ -30,12 +30,12 @@ export const SHAPES = {
   plank:  { w: 0.50, h: 0.075, rect: true, col: 'touch.sunflower' },
   pillar: { w: 0.085, h: 0.22, rect: true, col: 'touch.bubblegum' },
   roof:   { w: 0.30, h: 0.15, col: 'touch.cherry' },
-  arch:   { w: 0.30, h: 0.17, hole: 0.075, col: 'touch.grape' },
+  arch:   { w: 0.30, h: 0.17, hole: 0.075, col: 'thing.cocoa' },
   dome:   { w: 0.26, h: 0.13, col: 'touch.mint' }
 };
 export const SHAPE_NAMES = Object.keys(SHAPES);
 /* the paints a block may wear: the one of its shape most of the time, another now and then so a heap is not one colour each */
-export const PAINTS = ['touch.lagoon', 'touch.sunflower', 'touch.bubblegum', 'touch.cherry', 'touch.grape', 'touch.mint', 'touch.tangerine', 'touch.skyBlue'];
+export const PAINTS = ['touch.lagoon', 'touch.sunflower', 'touch.bubblegum', 'touch.cherry', 'touch.mint', 'touch.tangerine', 'touch.skyBlue'];
 
 /* how high the block's top is (above its bottom) at `dx` from its middle */
 export function topH(b, dx){
