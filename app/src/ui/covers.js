@@ -10,7 +10,8 @@
 import { assets } from '../games/assets/index.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { poster } from './posters.js';
-import { Scene, drawBalloon } from '../games/pop-party-scene.js';
+import { Scene } from '../games/pop-party-scene.js';
+import { drawLook, objectColours } from '../games/balloon-look.js';
 import { bearHead } from '../games/sleepy-bear.js';
 import { whale, background, hotAir } from '../games/sky-painter.js';
 import { leaf, AUTUMN } from '../games/leaf-pile.js';
@@ -57,7 +58,7 @@ const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
     /* a balloon popping, front and centre */
-    const x = W * 0.6, y = H * 0.42, cols = ['#ff6b9d', '#ffd24a', '#4aa8ff', '#53e59a', '#b06bff'];
+    const x = W * 0.6, y = H * 0.42, cols = [...objectColours(), color('earth.snow')];
     for (let i = 0; i < 46; i++){
       const a = hash(i, 3) * TAU, d = H * (0.08 + hash(i, 5) * 0.26);
       c.save(); c.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8); c.rotate(a * 2);
@@ -205,12 +206,12 @@ const ART = {
     /* a little building of big painted blocks: two cubes, a plank across them, an arch beside, a roof on top, and a dome */
     const u = H * 0.17, ground = H * 0.97, x0 = W * 0.72;
     const at = (kind, dx, bottom, w, h, col, mark, rot = 0) => drawBlock(c, x0 + dx * u, ground - (bottom + h / 2) * u, kind, w * u, h * u, rot, col, mark);
-    at('cube', -0.5, 0, 1, 1, 'touch.lagoon', 'star'); at('cube', 0.55, 0, 1, 1, 'touch.mint', 'heart');
-    at('plank', 0.02, 1, 2.8, 0.45, 'touch.sunflower', 'dot');
-    at('roof', 0.02, 1.45, 1.8, 0.9, 'touch.cherry', 'dot');
-    at('arch', -2.3, 0, 1.8, 1.0, 'thing.cocoa', 'dot'); at('dome', 2.4, 0, 1.55, 0.78, 'touch.tangerine', 'dot');
+    at('cube', -0.5, 0, 1, 1, 'thing.teal', 'stars'); at('cube', 0.55, 0, 1, 1, 'thing.scarlet', 'dots');
+    at('plank', 0.02, 1, 2.8, 0.45, 'thing.orange', 'band');
+    at('roof', 0.02, 1.45, 1.8, 0.9, 'thing.scarlet', 'stripes');
+    at('arch', -2.3, 0, 1.8, 1.0, 'thing.cocoa', 'dots'); at('dome', 2.4, 0, 1.55, 0.78, 'thing.teal', 'band');
     /* and the next one coming down, big and slow */
-    drawBlock(c, W * 0.38, H * 0.4, 'pillar', u * 0.5, u * 1.3, -0.12, 'touch.bubblegum', 'dot');
+    drawBlock(c, W * 0.38, H * 0.4, 'pillar', u * 0.5, u * 1.3, -0.12, 'thing.orange', 'stars');
     c.fillStyle = '#fff6c8';
     for (const [x, y, r] of [[0.75, 0.12, 0.03], [0.46, 0.2, 0.02], [0.8, 0.32, 0.018]]){
       c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.35 : r; c.lineTo(W * x + Math.cos(a) * q * H, H * y + Math.sin(a) * q * H); } c.closePath(); c.fill();
@@ -233,19 +234,19 @@ export const hasArt = (id) => !!ART[id];
         vacate   true: the cover also has a vacant variant (`makeCover(g, { vacant: true })`: the art drawn without the piece that steps out)
    Drawn with the game's own kit parts (a balloon from pop-party-scene.js, the rocket from kit2d/rocket.js, a leaf from kit2d/leaf-fx.js, the beach ball from kit2d/beach.js, the hot-air balloon from
    games/sky-pictures.js, Pterry from this file), at the same outline weight as the cover. */
-const balloonPiece = (r, col, rot, x, y, delay) => ({
+const balloonPiece = (r, look, rot, x, y, delay) => ({
   w: r * 2.8, h: r * 5.4, ax: 0.5, ay: 1.4 / 5.4, delay,
   draw(c, W){
     const k = W / 2.8, cx = W / 2, cy = 1.4 * k;
     c.strokeStyle = alpha('earth.snow', 0.75); c.lineWidth = Math.max(2, k * 0.05); c.lineCap = 'round';
     c.beginPath(); c.moveTo(cx, cy + k * 1.4); c.quadraticCurveTo(cx + k * 0.5, cy + k * 2.6, cx - k * 0.1, cy + k * 3.9); c.stroke();
-    c.save(); c.translate(cx, cy); drawBalloon(c, k, color(col)); c.restore();
+    c.save(); c.translate(cx, cy); drawLook(c, k, look, k * 8); c.restore();
   },
   tucked: { x: x + (0.5 - x) * 0.5, y: 0.5, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
 });
 const POPOUT = {
   /* four balloons rise past the top of the tile (the outer two hang over its sides) */
-  'pop-party': { pieces: [[0.0, -10, 34, 'touch.bubblegum', -0.18, 0], [0.3, -78, 46, 'touch.sunflower', 0.1, 0.05], [0.66, -112, 54, 'touch.skyBlue', -0.06, 0.12], [0.98, -30, 36, 'touch.mint', 0.16, 0.08]]
+  'pop-party': { pieces: [[0.0, -10, 34, { c: 3, p: 'dots', c2: 0 }, -0.18, 0], [0.3, -78, 46, { c: 0, p: 'stripes', c2: 1 }, 0.1, 0.05], [0.66, -112, 54, { c: 1, p: 'stars', c2: 0 }, -0.06, 0.12], [0.98, -30, 36, { c: 2, p: 'cap', c2: 0 }, 0.16, 0.08]]
     .map(([x, y, r, col, rot, d]) => balloonPiece(r / 290, col, rot, x, y / 290, d)) },
   /* the big rocket of the cover blasts out above, its flame hanging over the tile; the cover without it (vacate) shows meanwhile */
   'rocket-race': { vacate: true, pieces: [{

@@ -20,10 +20,10 @@ test('every asset has a stable kebab-case id, a name, a known category, the game
     assert.ok(Array.isArray(a.from) && a.from.length && a.from.every(g => /^[a-z-]+$/.test(g)), a.id);
     assert.equal(typeof a.draw, 'function');
   }
-  /* a colourable asset names its colour set (0078, 0108): the five player colours for what is a player, the three object colours for a thing */
-  const PLAYER = PLAYER_FAVS.map(n => 'fav.' + n), THING = ['thing.orange', 'thing.teal', 'thing.cocoa'];
+  /* a colourable asset names its colour set (0078, 0108): the five player colours for what is a player, the four object colours for a thing */
+  const PLAYER = PLAYER_FAVS.map(n => 'fav.' + n), THING = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
   for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, PLAYER, id + ': the five player colours, in order');
-  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, THING, 'the balloon: the three object colours, orange first (purple is a player colour now)');
+  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, THING, 'the balloon: the four object colours, orange first (0111: scarlet joined)');
   for (const a of CATALOGUE) assert.ok(!a.colours || [PLAYER.join(), THING.join()].includes(a.colours.join()), a.id + ': a colour set is the player colours or the object colours, nothing mixed');
   assert.ok(!CATALOGUE.some(a => /^(pop-balloon-|crew-|orb-)|^cubo$/.test(a.id)), 'one asset per shape: no per-colour ids');
   for (const c of CATEGORIES) assert.ok(CATALOGUE.some(a => a.category === c), 'nothing in ' + c);

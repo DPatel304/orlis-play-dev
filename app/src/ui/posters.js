@@ -5,6 +5,7 @@
    you get, with a few of the game's things moving in front: balloons bobbing
    for Pop Party and the castle. A game without a poster gets a soft wash of its accent colour. */
 import { Scene } from '../games/pop-party-scene.js';
+import { lookFor, drawLook } from '../games/balloon-look.js';
 import { P as lkpP, RUN as LKP_RUN, drawCorridor, drawBeam, drawCrystal, drawCrew as drawSpaceCrew, setPalette as setLkpPalette } from '../games/lkp-art.js';
 import { LEVELS } from '../games/lkp-levels.js';
 import { finish as finishLkp } from '../games/lkp-world.js';
@@ -17,10 +18,9 @@ const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 429496729
 
 function popParty(){
   const scene = new Scene();
-  const HUES = ['#ff6b9d', '#4aa8ff', '#ffd24a', '#53e59a', '#b06bff', '#ff9f45', '#4ad6d6'];
   const balloons = Array.from({ length: 9 }, (_, i) => ({
     x: 0.08 + (i / 8) * 0.84 + (hash(i, 3) - 0.5) * 0.06, y: 0.2 + hash(i, 5) * 0.42,
-    r: i === 4 ? 0.17 : i === 7 ? 0.05 : 0.08 + hash(i, 7) * 0.04, col: HUES[i % HUES.length], ph: hash(i, 11) * 6.28
+    r: i === 4 ? 0.17 : i === 7 ? 0.05 : 0.08 + hash(i, 7) * 0.04, look: lookFor(i * 5 + 1), ph: hash(i, 11) * 6.28
   }));
   return (c, W, H, t) => {
     scene.step(1 / 60, { t, p: 0.35, storm: false, wind: 0, joy: 0.3, look: 0.5, rainbow: false });
@@ -32,14 +32,7 @@ function popParty(){
       c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1, H * 0.005);
       c.beginPath(); c.moveTo(x, y + r);
       c.quadraticCurveTo(x + r * 0.4 * Math.sin(t + b.ph), y + r * 2, x, y + r * 3); c.stroke();
-      c.fillStyle = b.col;
-      c.beginPath();
-      c.moveTo(x, y - r);
-      c.bezierCurveTo(x + r * 1.1, y - r, x + r * 1.1, y + r * 0.45, x, y + r);
-      c.bezierCurveTo(x - r * 1.1, y + r * 0.45, x - r * 1.1, y - r, x, y - r);
-      c.fill();
-      c.fillStyle = 'rgba(255,255,255,.45)';
-      c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.4, r * 0.16, r * 0.26, -0.4, 0, 6.2832); c.fill();
+      c.save(); c.translate(x, y); drawLook(c, r, b.look, H); c.restore();       /* (the game's own balloon, in the object colours with a pattern: 0111) */
     }
   };
 }

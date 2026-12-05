@@ -84,8 +84,9 @@ test('every piece draws (a canvas of its own size, from the game\'s own kit part
   });
   assert.equal(typeof pterry, 'function');
   const src = read('ui/covers.js');
-  assert.match(src, /import \{ Scene, drawBalloon \} from '\.\.\/games\/pop-party-scene\.js'/, 'the balloon is the Pop Party scene\'s own, not a copy');
-  assert.match(read('games/pop-party.js'), /import \{ Scene, drawBalloon \} from '\.\/pop-party-scene\.js'/, 'and the game draws its balloons with the same function');
+  assert.match(src, /import \{ Scene \} from '\.\.\/games\/pop-party-scene\.js'/, 'the scene is Pop Party\'s own, not a copy');
+  assert.match(src, /import \{ drawLook, objectColours \} from '\.\.\/games\/balloon-look\.js'/, 'the balloon is the game\'s own look (0111: object colours with patterns), not a copy');
+  assert.match(read('games/pop-party.js'), /import \{[^}]*drawLook[^}]*\} from '\.\/balloon-look\.js'/, 'and the game draws its balloons with the same function');
   assert.match(src, /import \{ rocket[^}]*\} from '\.\.\/kit2d\/rocket\.js'/); assert.match(src, /bakedBall/); assert.match(src, /hotAir/);
 });
 

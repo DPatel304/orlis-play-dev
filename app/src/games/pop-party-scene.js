@@ -138,7 +138,7 @@ export class Scene {
   }
 
   /* A flower comes up in the meadow under every pop, in the balloon's
-     colour. Over five minutes the meadow becomes a record of the round. */
+     colour (a colour code, or a hue for the balloon animals). Over five minutes the meadow becomes a record of the round. */
   pop(x, hue){
     this.flowers.push({ x: Math.max(0.02, Math.min(0.98, x + (Math.random() - 0.5) * 0.04)),
                         y: 0.905 + Math.random() * 0.075, hue, age: 0, s: 0.8 + Math.random() * 0.5 });
@@ -420,7 +420,7 @@ export class Scene {
     }
     c.stroke();
     for (const [hx, hy, r, f] of heads){
-      c.fillStyle = `hsl(${f.hue} 85% 65%)`;
+      c.fillStyle = typeof f.hue === 'string' ? f.hue : `hsl(${f.hue} 85% 65%)`;
       c.beginPath();
       for (let i = 0; i < 5; i++){
         const a = i * 1.2566 + f.x * 7, px = hx + Math.cos(a) * r, py = hy + Math.sin(a) * r;

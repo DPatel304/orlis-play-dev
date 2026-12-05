@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock } from '../src/games/stack-it-high.js';
-import { SHAPES, SHAPE_NAMES, PAINTS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-blocks.js';
+import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
 
@@ -43,12 +43,21 @@ test('the game has no rocket, no towers and no goal: a sandbox with a three minu
   assert.ok(g.over, 'the round is over at three minutes');
 });
 
-test('no block is purple: purple is a player colour (0108), so the arch is cocoa and the paints leave out grape', () => {
+test('every block colour is a thing (object) colour (0111): no touch colour, no player colour, no purple; the arch stays cocoa', () => {
   const all = [...Object.values(SHAPES).map(s => s.col), ...PAINTS];
-  for (const col of all) assert.notEqual(col, 'touch.grape', 'no touch.grape block');
-  assert.ok(!PAINTS.includes('touch.grape'));
+  for (const col of all){
+    const [g, n] = col.split('.');
+    assert.equal(g, 'thing', col + ' is an object colour');
+    assert.ok(PALETTE.thing[n], col + ' is a palette name');
+  }
+  assert.deepEqual(PAINTS, ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet']);
   assert.equal(SHAPES.arch.col, 'thing.cocoa');
-  for (const col of all){ const [g, n] = col.split('.'); assert.ok(PALETTE[g] && PALETTE[g][n], col + ' is a palette name'); }
+  /* every block a round makes, in every paint and with every pattern */
+  const g = start(1);
+  const seen = new Set(), marks = new Set();
+  for (let i = 0; i < 300; i++){ g.spawnT = 0; g.step(DT, W, H); for (const b of g.blocks){ seen.add(b.col); marks.add(b.mark); } g.yard.blocks.length = 0; g.bag = []; }
+  for (const col of seen) assert.match(col, /^thing\.(orange|teal|cocoa|scarlet)$/, 'a block in ' + col);
+  for (const m of marks) assert.ok(MARKS.includes(m), 'a known pattern: ' + m);
 });
 
 test('the blocks are big, painted in palette colours, and there are six shapes', () => {
@@ -58,7 +67,7 @@ test('the blocks are big, painted in palette colours, and there are six shapes',
   assert.ok(SHAPES.plank.w > 2.5 * SHAPES.cube.w, 'a long plank');
   /* a block of every shape can be painted */
   const calls = []; const c = new Proxy({}, { get: (_, k) => (...a) => { calls.push(k); }, set: () => true });
-  for (const k of SHAPE_NAMES) drawBlock(c, 100, 100, k, SHAPES[k].w * H, SHAPES[k].h * H, 0, SHAPES[k].col, 'star');
+  for (const k of SHAPE_NAMES) for (const m of MARKS) drawBlock(c, 100, 100, k, SHAPES[k].w * H, SHAPES[k].h * H, 0, SHAPES[k].col, m);
   assert.ok(calls.includes('fill'));
 });
 

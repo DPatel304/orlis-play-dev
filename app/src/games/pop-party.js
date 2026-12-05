@@ -6,7 +6,8 @@ import { sfx, music } from '../audio/sound.js';
 import { songFor } from '../audio/songs.js';
 import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
 import * as J from '../ui/juice.js';
-import { Scene, drawBalloon } from './pop-party-scene.js';
+import { Scene } from './pop-party-scene.js';
+import { lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT } from './balloon-look.js';
 import { reaches } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
 import { BURST_SECS } from './round-end.js';
@@ -104,18 +105,9 @@ export const MOTIONS = {
   drift:  { w:0.18, at:(b, a) => [b.dir * a * 0.045 + Math.sin(a * b.f + b.ph) * 0.015, 0] }
 };
 
-/* Decision 0110: purple is a player colour (0108), so no balloon is purple. HUES lost its 270 (grape), the parade stops at blue, and the
-   rainbow balloon's colours skip the purple band (210 to 330 degrees). */
-export const HUES = [0, 28, 48, 135, 175, 215, 325];
-/* The balloons are the master palette's touchables (palette.js, decision 0040), one per hue. Mint and Lagoon are softened there, so the
-   bits that fly out of those two follow the same softer tones. */
-const BALLOON = { 0: 'cherry', 28: 'tangerine', 48: 'sunflower', 135: 'mint', 175: 'lagoon', 215: 'skyBlue', 325: 'bubblegum' };
-const TONE = { 135: [140, 55, 55], 175: [188, 66, 47] };
-export const PURPLE_BAND = [210, 330];
-/* any hue in 0..360 mapped onto the colours with the purple band taken out (the rainbow balloon cycles through these) */
-export const noPurple = (h) => { h = ((h % 360) + 360) % 360; const w = PURPLE_BAND[1] - PURPLE_BAND[0], u = h * (360 - w) / 360; return u < PURPLE_BAND[0] ? u : u + w; };
-export const balloonCol = (hue) => BALLOON[hue] ? PALETTE.touch[BALLOON[hue]] : `hsl(${hue} 78% 62%)`;
-const bitCol = (hue) => TONE[hue] ? `hsl(${TONE[hue][0]} ${TONE[hue][1] + 10}% ${TONE[hue][2] - 2}%)` : `hsl(${hue} 88% 58%)`;
+/* Decisions 0110 and 0111: a balloon is never in a player colour (and so never purple): it is the game's own glossy balloon in one of the four object colours (orange, teal, cocoa, scarlet) with a white
+   pattern or a two-tone cap for variety (balloon-look.js). Each balloon carries its `look`; the pieces that fly out of it, its flower and its confetti are in the colours of that look. */
+const bitCol = (look) => lookBit(look);
 
 /* Popping the giant slows the world to this fraction for SLOW_SECS. */
 export const SLOW = 0.3, SLOW_SECS = 5;
@@ -123,7 +115,8 @@ export const SLOW = 0.3, SLOW_SECS = 5;
 /* The parade: a line of balloons in rainbow order marching across the sky,
    worth a bonus to whoever pops every one. */
 export const PARADE_N = 12, PARADE_BONUS = 20;
-export const PARADE_HUES = Array.from({ length: PARADE_N }, (_, i) => Math.round(i * 215 / (PARADE_N - 1)));
+/* the looks of the parade, head to tail: the four colours in turn, each pattern in turn, so no two neighbours match */
+export const PARADE_LOOKS = Array.from({ length: PARADE_N }, (_, i) => lookFor(i % 4 + 4 * (1 + i % 6)));
 const PARADE_SPEED = 0.16, PARADE_GAP = 0.075;
 
 /* A balloon animal walks across the lower sky; one touch pops it, part by
@@ -358,7 +351,7 @@ class PopParty {
     return {
       x0: x, x: null, wx: 0, by: 1.15 + Math.random() * 0.05, y: 1.2, tilt: 0,
       r: rand(size.r) * this.k.size, rise: rand(size.rise), worth: rainbow ? 5 : size.worth,
-      hue: HUES[(Math.random() * HUES.length) | 0],
+      look: randomLook(),
       motion, dir, f: 1.2 + Math.random() * 1.4, ph: Math.random() * 6.28,
       kind: rainbow ? 'rainbow' : 'normal', age: 0, dead: false, str: [], sp: 1
     };
@@ -437,7 +430,7 @@ class PopParty {
 
   _giant(){
     const b = this._make(0.5 + (Math.random() - 0.5) * 0.2);
-    Object.assign(b, { giant: true, kind: 'normal', r: GIANT_R, rise: 0.075, worth: 25,
+    Object.assign(b, { giant: true, kind: 'normal', look: { c: 3, p: 'stripes', c2: 0 }, r: GIANT_R, rise: 0.075, worth: 25,
                        motion: 'float', f: 0.5, by: 1.05 + GIANT_R,
                        slaps: 0, inside: new Set(), wob: 0, upT: 0, sp: 1 });
     return b;
@@ -493,7 +486,7 @@ class PopParty {
     b.dead = true;
     this.avatars.hit(b.x, b.y, who);
     const px = b.x * W, py = b.y * H, r = b.r * H;
-    const col = b.kind === 'rainbow' ? null : bitCol(b.hue);
+    const cols = b.kind === 'rainbow' ? objectColours() : [bitCol(b.look)];
 
     this.combo[who] = this.comboT[who] > 0 ? this.combo[who] + 1 : 1;
     this.comboT[who] = 1.3;
@@ -516,14 +509,14 @@ class PopParty {
       const a = (i / shards) * 6.2832 + Math.random() * 0.5, s = (180 + Math.random() * 280) * (H / 1080);
       this.fx.push({ k:'shard', x:px + Math.cos(a) * r * 0.5, y:py + Math.sin(a) * r * 0.5,
         vx:Math.cos(a) * s, vy:Math.sin(a) * s - 120, rot:a, vr:(Math.random() - 0.5) * 18,
-        s:r * (0.13 + Math.random() * 0.14), col: col || `hsl(${(i * 60) % 360} 90% 60%)`,
+        s:r * (0.13 + Math.random() * 0.14), col: cols[i % cols.length],
         age:0, life:0.5 + Math.random() * 0.3 });
     }
-    this.scene.pop(b.x, b.kind === 'rainbow' ? noPurple(Math.random() * 360) | 0 : b.hue);
-    if (b.kind === 'rainbow') this._confetti(px, py, H);
+    this.scene.pop(b.x, cols[(Math.random() * cols.length) | 0]);
+    if (b.kind === 'rainbow') this._confetti(px, py, H, cols);
     if (b.giant){
-      for (let k = 0; k < 3; k++) this._confetti(px + (k - 1) * r * 0.6, py, H);
-      for (let k = 0; k < 6; k++) this.scene.pop(b.x + (k - 2.5) * 0.05, HUES[k]);
+      for (let k = 0; k < 3; k++) this._confetti(px + (k - 1) * r * 0.6, py, H, objectColours());
+      for (let k = 0; k < 6; k++) this.scene.pop(b.x + (k - 2.5) * 0.05, color(OBJECT[k % 4]));
       sfx.boom(); this.j.kick(34);
       this.slowT = SLOW_SECS;
       sfx.slowmo(); music.dream(SLOW_SECS);
@@ -541,12 +534,12 @@ class PopParty {
     }
   }
 
-  _confetti(x, y, H){
+  _confetti(x, y, H, cols = objectColours()){
     for (let i = 0; i < 46; i++){
       const a = Math.random() * 6.2832, s = (150 + Math.random() * 520) * (H / 1080);
       this.fx.push({ k:'conf', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 260,
         rot:Math.random() * 6, vr:(Math.random() - 0.5) * 14, w:H * 0.012, h:H * 0.006,
-        col:`hsl(${(Math.random() * 360) | 0} 95% 62%)`, ph:Math.random() * 6, age:0, life:1.6 });
+        col:cols[(Math.random() * cols.length) | 0], ph:Math.random() * 6, age:0, life:1.6 });
     }
   }
 
@@ -583,18 +576,18 @@ class PopParty {
   /* one balloon bursting at the finish: the pop's picture and sound, no points */
   _burst(b, k, W, H){
     b.dead = true;
-    const px = b.x * W, py = b.y * H, r = b.r * H, col = b.kind === 'rainbow' ? null : bitCol(b.hue);
+    const px = b.x * W, py = b.y * H, r = b.r * H, cols = b.kind === 'rainbow' ? objectColours() : [bitCol(b.look)];
     if (k < 8) sfx.pop(clamp((b.r - 0.04) / 0.058, 0, 1), k);
     this.fx.push({ k:'ring', x:px, y:py, r, age:0, life:0.35 });
     const shards = 7;
     for (let i = 0; i < shards; i++){
       const a = (i / shards) * 6.2832 + Math.random() * 0.5, sp = (180 + Math.random() * 280) * (H / 1080);
       this.fx.push({ k:'shard', x:px + Math.cos(a) * r * 0.5, y:py + Math.sin(a) * r * 0.5, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 120, rot:a, vr:(Math.random() - 0.5) * 18,
-        s:r * (0.13 + Math.random() * 0.14), col: col || bitCol(HUES[i % HUES.length]), age:0, life:0.5 + Math.random() * 0.3 });
+        s:r * (0.13 + Math.random() * 0.14), col: cols[i % cols.length], age:0, life:0.5 + Math.random() * 0.3 });
     }
-    this.scene.pop(b.x, b.kind === 'rainbow' ? noPurple(Math.random() * 360) | 0 : b.hue);
+    this.scene.pop(b.x, cols[(Math.random() * cols.length) | 0]);
     if (b.str && b.str.length) this.fx.push({ k:'string', pts:b.str.map(p => ({ ...p })), age:0, life:0.9 });
-    if (k % 3 === 0 || b.giant) this._confetti(px, py, H);
+    if (k % 3 === 0 || b.giant) this._confetti(px, py, H, cols);
   }
 
   _paradeOn(){ return this.balloons.some(b => b.parade); }
@@ -614,9 +607,9 @@ class PopParty {
     this.parade = { total: PARADE_N, popped: 0, escaped: 0 };
     for (let i = 0; i < PARADE_N; i++){
       const b = this._make();
-      /* Red at the head through to blue at the tail (no violet: 0110). */
+      /* the four colours in turn, a pattern for each (0111) */
       Object.assign(b, { parade: { dir, idx: i }, kind: 'normal', r: 0.06, worth: 2, rise: 0,
-        hue: PARADE_HUES[i],
+        look: PARADE_LOOKS[i],
         x0: dir > 0 ? -0.06 - i * PARADE_GAP : 1.06 + i * PARADE_GAP, by: this._paradeY() });
       b.x = b.x0; b.y = b.by;
       this.balloons.push(b);
@@ -738,13 +731,10 @@ class PopParty {
     const bt = this.bt, sq = bt.on ? 0.028 * bt.accent : 0, wob = bt.on ? Math.sin(bt.n * Math.PI + b.ph) * 0.035 : 0;
     c.save(); c.translate(x, y); c.rotate(b.tilt + wob); c.scale(br * (1 + 0.08 * near) * (1 + sq), (2 - br) * (1 + 0.08 * near) * (1 - sq));
 
-    let fill;
-    if (b.kind === 'rainbow'){
-      fill = c.createLinearGradient(-r, -r, r, r);
-      for (let k = 0; k <= 6; k++) fill.addColorStop(k / 6, `hsl(${noPurple(k * 60 + this.t * 120)} 95% 60%)`);
-    } else fill = b.col || balloonCol(b.hue);   /* (b.col: only the asset library sets it, to draw the balloon in a band colour) */
-
-    drawBalloon(c, r, fill);       /* (the knot, the body, its cel shading and shine: pop-party-scene.js, which the covers' pop-outs draw from too) */
+    /* (the knot, the body, its shading and shine, and its pattern: balloon-look.js; the rainbow one moves, so it is painted fresh, the others are stamped from a sprite. b.col: only the asset library
+       sets it, to a palette name of an object colour) */
+    if (b.kind === 'rainbow') paintRainbow(c, r, this.t);
+    else drawLook(c, r, b.col ? lookOfColour(b.col) : b.look, H);
     c.restore();
 
     if (b.r < SIZES[1].r[0]){

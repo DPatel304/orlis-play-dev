@@ -19,6 +19,7 @@ import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 import popParty from '../games/pop-party.js';
 import keepItUp from '../games/keep-it-up.js';
 import { Scene } from '../games/pop-party-scene.js';
+import { lookOfColour } from '../games/balloon-look.js';
 import { AUTUMN, leaf } from '../games/leaf-pile.js';
 import { bearHead } from '../games/sleepy-bear.js';
 import { drawBlock } from '../games/stack-it-high.js';
@@ -66,7 +67,7 @@ const scene = (paint) => (c, w, h) => {
 const list = [];
 const add = (id, name, category, from, draw, extra = {}) => { list.push({ id, name, category, from, draw, ...extra }); };
 const COLOURS = PLAYER_FAVS.map(n => 'fav.' + n);     /* the five player colours (0073, 0108): sky = blue, green, yellow, pink, purple; for players only (0078) */
-const THING_COLOURS = ['orange', 'teal', 'cocoa'].map(n => 'thing.' + n);     /* the three object colours (0078, 0108), for colourable things; orange is the default */
+const THING_COLOURS = ['orange', 'teal', 'cocoa', 'scarlet'].map(n => 'thing.' + n);     /* the four object colours (0078, 0108, 0111), for colourable things; orange is the default */
 const colourable = { colours: COLOURS };
 const cat = { chars: 'Characters', play: 'Balloons & animals', toys: 'Toys & props', nature: 'Nature & sky', fx: 'Effects', scenes: 'Scenes' };
 
@@ -78,12 +79,12 @@ add('crew', 'Crew character', cat.chars, CREW_GAMES, fit((c, S, colour) => {
 }), { ...colourable, desc: 'Cubo is the blue one.' });
 
 /* ---------- Balloons & animals ---------- */
-/* Pop Party's balloon, in the three object colours (0078; the game draws its own in eight touch colours and keeps them for now) */
+/* Pop Party's balloon, in the four object colours (0078, 0111: the game's own glossy balloon, the same one it draws, with the colour's own shading) */
 let pp = null, ki = null;
 const popGame = () => pp || (pp = popParty.create(1));
 const keepGame = () => ki || (ki = keepItUp.create(1));
 add('balloon', 'Balloon', cat.play, ['pop-party'], fit((c, S, colour) => {
-  const r = S * 0.28, b = { x: 0.5, y: 0.5, r: r / S, hue: 0, col: color(colour), kind: 'normal', tilt: 0, ph: 0, bouquet: true };
+  const r = S * 0.28, b = { x: 0.5, y: 0.5, r: r / S, look: lookOfColour(colour), col: colour, kind: 'normal', tilt: 0, ph: 0, bouquet: true };
   /* (the balloon is drawn in a box S high, so its radius in screen heights is r / S) */
   popGame().t = 0; popGame()._balloon(c, b, S, S, 0);
 }, THING_COLOURS[0]), { colours: THING_COLOURS });
@@ -124,7 +125,7 @@ for (const kind of ['cube', 'roof', 'dome']){
   const s = SHAPES[kind];
   add('stack-' + kind, BLOCK_NAMES[kind] || kind + ' block', cat.toys, ['stack-it-high'], fit((c, S) => {
     const k = S * 0.6 / Math.max(s.w, s.h) / 2.2;
-    drawBlock(c, S / 2, S / 2, kind, s.w * k * 2.2, s.h * k * 2.2, 0, s.col, 'dot');
+    drawBlock(c, S / 2, S / 2, kind, s.w * k * 2.2, s.h * k * 2.2, 0, s.col, 'dots');
   }));
 }
 /* Keep It Up's beach ball */

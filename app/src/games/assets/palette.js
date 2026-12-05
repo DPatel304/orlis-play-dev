@@ -9,8 +9,8 @@ export const PALETTE = {
   /* favourites: a child's colour is one of five (blue = sky, green, yellow, pink, purple: 0108), their player colour (pills, hands, lanterns). Red, orange and teal stay here for the colours other code names, but are not player colours */
   fav: { sky: '#3da9ff', orange: '#ff8a3d', green: '#22c55e', purple: '#a855f7', pink: '#ff5d8f', yellow: '#facc15', teal: '#14b8a6', red: '#ef4444' },
   /* object colours (decisions 0078, 0108): what colourable THINGS (a balloon, a prop) use; player colours (fav: blue, green, yellow, pink, purple) are for players only. Each is at least 40 delta E from
-     every player colour (test/thing-colours.test.mjs). Purple left this group when it became a player colour (0108); cocoa, a warm chestnut brown, took its place (55 or more from every player colour, 46 from orange) */
-  thing: { orange: '#ff8a3d', teal: '#14b8a6', cocoa: '#803f1e' },
+     every player colour (test/thing-colours.test.mjs). Purple left this group when it became a player colour (0108); cocoa, a warm chestnut brown, took its place (55 or more from every player colour, 46 from orange). Scarlet joined in 0111: a saturated red (56 from pink, 42 from orange; the softer #ef4444 failed at 34) */
+  thing: { orange: '#ff8a3d', teal: '#14b8a6', cocoa: '#803f1e', scarlet: '#ff1a1a' },
   /* the painted sky and light */
   sky: { high: '#8fc0e2', mid: '#9fc8e6', low: '#cfe0e6', horizon: '#e9eee6', mist: '#e4ebe6', sun: '#fff4cf', sunGlow: '#ffe2a0' },
   /* the evening sky: the three colours Pop Party's sunset needs beyond the sky and earth groups (high blue, deep blue-violet, rose) */

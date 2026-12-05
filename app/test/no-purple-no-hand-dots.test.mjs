@@ -1,7 +1,6 @@
-/* Decision 0110: Pop Party has no purple balloons (purple is a player colour since 0108), and Ninja Course (a whole-body game, nothing is touched) draws no hand orbs.
-   The balloon colours are checked against fav.purple at the 40 delta E bar of 0069 (the Lab method of thing-colours.test.mjs). Pop Party's other balloon colours stay as they
-   are (0110, 0078: they change when Pop Party is rebuilt), so they are NOT checked against the other four player colours here: cherry, sunflower, mint, skyBlue and bubblegum
-   are near pink, yellow, green, blue and pink (reported to the owner). */
+/* Decisions 0110 and 0111: Pop Party has no purple balloons (purple is a player colour since 0108), and since 0111 no balloon is in a touch or a player colour at all: every balloon (normal, parade,
+   giant, rainbow, library) is one of the four object colours (thing.*, each 40 delta E or more from all five player colours: thing-colours.test.mjs). Ninja Course (a whole-body game, nothing is touched) draws no hand orbs.
+   The balloon animals keep their own hues (0111 is about balloons), checked against fav.purple at the 40 delta E bar of 0069 (the Lab method of thing-colours.test.mjs). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,8 +8,8 @@ import { resetDom } from './harness/browser.mjs';
 resetDom();
 const { PALETTE } = await import('../src/games/assets/palette.js');
 const PP = await import('../src/games/pop-party.js');
+const BL = await import('../src/games/balloon-look.js');
 const { ANIMALS, animalCol } = await import('../src/games/pop-party-animals.js');
-const { BALLOON_COLORS } = await import('../src/games/assets/props.js');
 const { GAMES, LABS } = await import('../src/games/index.js');
 const { fxState } = await import('../src/games/common.js');
 const { Avatars } = await import('../src/ui/avatars.js');
@@ -27,35 +26,53 @@ const toRgb = (c) => { if (c[0] === '#') return hexRgb(c); const m = /hsl\(([\d.
 const dE = (a, b) => { const p = labOf(toRgb(a)), q = labOf(toRgb(b)); return Math.hypot(...p.map((v, i) => v - q[i])); };
 const PURPLE = PALETTE.fav.purple, MIN_DE = 40;
 
-test('Pop Party has no balloon colour within ' + MIN_DE + ' delta E of fav.purple: every hue a balloon, a parade balloon, a balloon animal, a rainbow balloon or its flower can have', () => {
-  assert.ok(!PP.HUES.includes(270), 'grape (270) is not a balloon hue');
-  const seen = [];
-  for (const h of PP.HUES) seen.push(['balloon ' + h, PP.balloonCol(h)]);
-  for (const h of PP.PARADE_HUES) seen.push(['parade ' + h, PP.balloonCol(h)]);
-  for (const [k, def] of Object.entries(ANIMALS)) for (const h of def.hues){ seen.push([k + ' ' + h, animalCol({ hue: h }, false)]); seen.push([k + ' far ' + h, animalCol({ hue: h }, true)]); }
-  for (let t = 0; t < 360; t += 3) seen.push(['rainbow ' + t, `hsl(${PP.noPurple(t)} 95% 60%)`]);
-  for (const h of [...PP.HUES, ...PP.PARADE_HUES, ...Object.values(ANIMALS).flatMap(a => a.hues)]) seen.push(['flower ' + h, `hsl(${h} 85% 65%)`]);
-  assert.ok(seen.length > 100);
-  for (const [what, col] of seen){
-    const d = dE(col, PURPLE);
-    assert.ok(d >= MIN_DE, `${what} ${col} is only ${d.toFixed(1)} from fav.purple ${PURPLE}`);
+/* the colours every kind of balloon can have, as palette names: a normal balloon (every colour, every pattern's cap), the parade, the giant, the rainbow's bands, the library balloon */
+function balloonColours(){
+  const names = new Set();
+  for (let i = 0; i < 4 * 7 * 3; i++) for (const n of BL.lookColours(BL.lookFor(i))) names.add(n);
+  for (let i = 0; i < 400; i++) for (const n of BL.lookColours(BL.randomLook())) names.add(n);
+  for (const l of PP.PARADE_LOOKS) for (const n of BL.lookColours(l)) names.add(n);
+  for (const n of BL.OBJECT) names.add(n);
+  const inst = PP.default.create(1);
+  for (const n of BL.lookColours(inst._giant().look)) names.add(n);
+  return [...names];
+}
+
+test('no Pop Party balloon (normal, parade, giant, rainbow, library) is in a touch colour or a player colour: every colour is a thing colour, at least 40 delta E from fav.purple', () => {
+  const names = balloonColours();
+  assert.ok(names.length >= 4);
+  for (const n of names){
+    const [g, k] = n.split('.');
+    assert.equal(g, 'thing', n + ' is a thing (object) colour');
+    assert.ok(PALETTE.thing[k], n);
+    const d = dE(PALETTE.thing[k], PURPLE);
+    assert.ok(d >= MIN_DE, `${n} is only ${d.toFixed(1)} from fav.purple ${PURPLE}`);
   }
+  assert.deepEqual(BL.OBJECT, ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet']);
+  assert.ok(!('HUES' in PP) && !('noPurple' in PP) && !('balloonCol' in PP), 'the hue-wheel balloons are gone (0111)');
+  /* the rainbow balloon's bands are the four object colours, as hard bands (nothing in between) */
+  assert.deepEqual(BL.objectColours(), BL.OBJECT.map(n => PALETTE.thing[n.slice(6)]));
+  /* the balloon animals keep their own hues (not touched by 0111), and still keep clear of purple */
+  const seen = [];
+  for (const [k, def] of Object.entries(ANIMALS)) for (const h of def.hues){ seen.push([k + ' ' + h, animalCol({ hue: h }, false)]); seen.push([k + ' far ' + h, animalCol({ hue: h }, true)]); }
+  for (const [what, col] of seen){ const d = dE(col, PURPLE); assert.ok(d >= MIN_DE, `${what} ${col} is only ${d.toFixed(1)} from fav.purple ${PURPLE}`); }
 });
 
-test('the parade runs red to blue (no violet tail) and the library balloon and the Play example balloon lose their grape too', () => {
-  assert.equal(PP.PARADE_HUES.length, PP.PARADE_N);
-  assert.equal(PP.PARADE_HUES[0], 0);
-  assert.ok(Math.max(...PP.PARADE_HUES) <= 215);
-  assert.ok(!BALLOON_COLORS.includes(PALETTE.touch.grape), 'the asset library balloon has no grape');
-  assert.equal(BALLOON_COLORS.length, 6);
+test('the parade is the four colours in turn with a pattern each, and the library balloon has no touch colour', () => {
+  assert.equal(PP.PARADE_LOOKS.length, PP.PARADE_N);
+  PP.PARADE_LOOKS.forEach((l, i) => { if (i) assert.notDeepEqual(l, PP.PARADE_LOOKS[i - 1], 'neighbours differ'); assert.ok(l.c >= 0 && l.c < 4); });
+  assert.ok(new Set(PP.PARADE_LOOKS.map(l => l.c)).size === 4, 'all four colours are in the parade');
   assert.ok(!/touch\.grape/.test(read('../src/games/play/examples.js')), 'the Play balloon example has no grape');
-  assert.ok(PP.PURPLE_BAND[0] >= 200 && PP.PURPLE_BAND[1] <= 330, 'the rainbow balloon skips the purple band only');
 });
 
-test('the other balloon colours are unchanged (cherry, tangerine, sunflower, mint, lagoon, skyBlue, bubblegum)', () => {
-  assert.deepEqual(PP.HUES, [0, 28, 48, 135, 175, 215, 325]);
-  const names = ['cherry', 'tangerine', 'sunflower', 'mint', 'lagoon', 'skyBlue', 'bubblegum'];
-  PP.HUES.forEach((h, i) => assert.equal(PP.balloonCol(h), PALETTE.touch[names[i]]));
+test('every balloon a round makes has a look of the object colours, and the asset library draws its balloon in them too', () => {
+  const inst = PP.default.create(1);
+  const seen = new Set();
+  for (let i = 0; i < 2000; i++){ const b = inst._make(); assert.ok(b.look && !('hue' in b), 'a balloon has a look, not a hue'); for (const n of BL.lookColours(b.look)) seen.add(n); }
+  assert.deepEqual([...seen].sort(), [...BL.OBJECT].sort());
+  const src = read('../src/kit2d/assets.js');
+  assert.match(src, /THING_COLOURS = \['orange', 'teal', 'cocoa', 'scarlet'\]/);
+  assert.ok(!/touch\.(?:cherry|tangerine|sunflower|mint|lagoon|skyBlue|bubblegum|grape)/.test(src.slice(src.indexOf("add('balloon'"), src.indexOf("add('balloon'") + 600)), 'the library balloon is not drawn in a touch colour');
 });
 
 function fakeCanvas(log = []){

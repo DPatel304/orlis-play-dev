@@ -286,13 +286,13 @@ test('popping the giant slows the world, but not the round clock', () => {
   assert.ok(y1 - b.by > 0.2 * 0.95, 'speed should be back to normal afterwards');
 });
 
-test('the parade is a rainbow line that marches across, not up', () => {
+test('the parade is a line of the four colours that marches across, not up', () => {
   const inst = quiet();
   inst._parade();
   const line = inst.balloons.filter(b => b.parade);
   assert.equal(line.length, PARADE_N);
-  const hues = line.map(b => b.hue);
-  assert.deepEqual(hues, [...hues].sort((a, b) => a - b), 'hues should run in rainbow order');
+  assert.ok(line.every(b => b.look && b.look.c >= 0 && b.look.c < 4), 'every parade balloon wears one of the four object colours (0111)');
+  assert.deepEqual(new Set(line.map(b => b.look.c)).size, 4, 'the parade shows all four colours');
 
   run(inst, 4);
   const ys = line.map(b => b.y), xs = line.map(b => b.x);

@@ -31,12 +31,12 @@ test('the generated catalogue has unique kebab-case ids, a picture each, and rea
   /* a picture each: id for a fixed asset, id@colour for a colourable one (one asset per shape, in the five player colours: 0077) */
   assert.deepEqual(Object.keys(PICTURES).sort(), CATALOGUE.flatMap(a => a.colours.length ? a.colours.map(c => a.id + '@' + c) : [a.id]).sort());
   for (const id of ['crew', 'hand-orb']) assert.deepEqual(CATALOGUE.find(a => a.id === id).colours, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink', 'fav.purple'], id);
-  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, ['thing.orange', 'thing.teal', 'thing.cocoa'], 'the balloon takes the object colours (0078, 0108)');
+  assert.deepEqual(CATALOGUE.find(a => a.id === 'balloon').colours, ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'], 'the balloon takes the four object colours (0078, 0108, 0111)');
   assert.ok(!ids.some(id => /^(pop-balloon-|crew-|orb-)|^cubo$/.test(id)), 'no per-colour ids left');
   for (const a of CATALOGUE){
     assert.match(a.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(a.name && a.category && a.from.length, a.id);
-    assert.ok(a.colours.length === 0 || a.colours.length === 3 || a.colours.length === 5, a.id);
+    assert.ok(a.colours.length === 0 || a.colours.length === 4 || a.colours.length === 5, a.id);
     for (const key of a.colours.length ? a.colours.map(c => a.id + '@' + c) : [a.id]){
       const png = Buffer.from(PICTURES[key], 'base64');
       assert.equal(png.subarray(1, 4).toString(), 'PNG');
@@ -160,7 +160,7 @@ test('a colourable asset\'s picture takes the short key of a colour in its own s
     const fixed = CATALOGUE.find(a => !a.colours.length).id;
     const dflt = await call('GET', '/api/admin/assets/balloon.png');
     assert.deepEqual(dflt.buf, Buffer.from(PICTURES['balloon@thing.orange'], 'base64'), 'the balloon is orange by default');
-    for (const c of ['orange', 'teal', 'cocoa']) assert.deepEqual((await call('GET', `/api/admin/assets/balloon.png?colour=${c}`)).buf, Buffer.from(PICTURES['balloon@thing.' + c], 'base64'), c);
+    for (const c of ['orange', 'teal', 'cocoa', 'scarlet']) assert.deepEqual((await call('GET', `/api/admin/assets/balloon.png?colour=${c}`)).buf, Buffer.from(PICTURES['balloon@thing.' + c], 'base64'), c);
     assert.notDeepEqual(Buffer.from(PICTURES['balloon@thing.orange'], 'base64'), Buffer.from(PICTURES['balloon@thing.teal'], 'base64'));
     for (const c of ['sky', 'green', 'yellow', 'pink', 'purple']) assert.deepEqual((await call('GET', `/api/admin/assets/crew.png?colour=${c}`)).buf, Buffer.from(PICTURES['crew@fav.' + c], 'base64'), c);
     assert.deepEqual((await call('GET', '/api/admin/assets/crew.png')).buf, Buffer.from(PICTURES['crew@fav.sky'], 'base64'), 'the crew is blue by default');
@@ -172,7 +172,7 @@ test('a colourable asset\'s picture takes the short key of a colour in its own s
     assert.equal((await call('GET', `/api/admin/assets/${fixed}.png`)).status, 200);
     const rows = (await call('GET', '/api/admin/assets')).json.rows;
     assert.deepEqual(rows.find(r => r.id === 'crew').colours, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink', 'fav.purple']);
-    assert.deepEqual(rows.find(r => r.id === 'balloon').colours, ['thing.orange', 'thing.teal', 'thing.cocoa']);
+    assert.deepEqual(rows.find(r => r.id === 'balloon').colours, ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet']);
     assert.deepEqual(rows.find(r => r.id === fixed).colours, []);
   } finally { await s.close(); }
 });
@@ -183,7 +183,7 @@ test('"copy for Claude" marks a colourable asset with its colours', async () => 
     await call('POST', '/api/admin/assets/balloon', { status: 'keep', note: 'rounder' });
     await call('POST', '/api/admin/assets/crew', { status: 'keep' });
     const a = CATALOGUE.find(x => x.id === 'balloon'), c = CATALOGUE.find(x => x.id === 'crew');
-    assert.equal((await call('GET', '/api/admin/assets.txt')).buf.toString(), `${c.id} - ${c.name} (${c.category}) [colours: blue, green, yellow, pink, purple]\nballoon - ${a.name} (${a.category}) - rounder [colours: orange, teal, cocoa]\n`);
+    assert.equal((await call('GET', '/api/admin/assets.txt')).buf.toString(), `${c.id} - ${c.name} (${c.category}) [colours: blue, green, yellow, pink, purple]\nballoon - ${a.name} (${a.category}) - rounder [colours: orange, teal, cocoa, scarlet]\n`);
   } finally { await s.close(); }
 });
 

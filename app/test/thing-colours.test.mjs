@@ -1,6 +1,6 @@
 /* Decisions 0078 and 0108: player colours are for players only. A child picks Cubo's colour from five (blue, green, yellow, pink, purple: PLAYER_FAVS), and every object colour (`thing.*`,
    what colourable things like the balloon, a cushion or a present's paper use) is at least 40 delta E (the bar of 0069) from every one of the five, and from the other object colours,
-   so a thing is never taken for a player's and the object colours stay clearly apart. Purple left the object colours in 0108; cocoa, a warm cardboard brown, took its place. */
+   so a thing is never taken for a player's and the object colours stay clearly apart. Purple left the object colours in 0108; cocoa, a warm cardboard brown, took its place; scarlet joined in 0111. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PALETTE } from '../src/games/assets/palette.js';
@@ -29,8 +29,9 @@ test('the five player colours are at least ' + MIN_DE + ' delta E from each othe
   }
 });
 
-test('the thing group is orange, teal and cocoa: purple is a player colour now', () => {
-  assert.deepEqual(Object.keys(PALETTE.thing), ['orange', 'teal', 'cocoa']);
+test('the thing group is orange, teal, cocoa and scarlet (0111): purple is a player colour now', () => {
+  assert.deepEqual(Object.keys(PALETTE.thing), ['orange', 'teal', 'cocoa', 'scarlet']);
+  assert.equal(PALETTE.thing.scarlet, '#ff1a1a', 'a saturated scarlet: the softer #ef4444 is only 34 from pink');
   assert.ok(!('purple' in PALETTE.thing));
 });
 
@@ -42,7 +43,7 @@ test('every thing colour is at least ' + MIN_DE + ' delta E from every one of th
   }
 });
 
-test('the three object colours are clearly different from each other (at least ' + MIN_DE + ' delta E)', () => {
+test('the four object colours are clearly different from each other (at least ' + MIN_DE + ' delta E)', () => {
   const names = Object.keys(PALETTE.thing);
   for (const a of names) for (const b of names) if (a < b){
     const d = dE(PALETTE.thing[a], PALETTE.thing[b]);

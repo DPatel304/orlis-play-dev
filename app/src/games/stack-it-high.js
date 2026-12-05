@@ -21,7 +21,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { Scene } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
-import { Yard, SHAPES, SHAPE_NAMES, PAINTS, GROUND, topH, liftAt, FADE_SECS } from './stack-blocks.js';
+import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './stack-blocks.js';
 
 export const ROUND = 180;
 /* both hands must stay on a block this long (seconds) before it is yours; a hand counts as on it within NEAR (picture heights) of its edge */
@@ -256,7 +256,7 @@ class StackItHigh {
     }
     if (!best){ this.bag.push(kind); this.spawnT = 0.7; const old = y.idle(); if (old) y.fadeOut(old); return; }      /* (no room: the ground is full) */
     const prev = this.lastCol, col = Math.random() < 0.7 ? s.col : PAINTS[(Math.random() * PAINTS.length) | 0];
-    const b = y.add(kind, best.X, null, { col: col === prev ? s.col : col, mark: ['star', 'heart', 'dot'][(Math.random() * 3) | 0], extra: { sky: true, used: false } });
+    const b = y.add(kind, best.X, null, { col: col === prev ? s.col : col, mark: MARKS[(Math.random() * MARKS.length) | 0], extra: { sky: true, used: false } });
     b.vy = 0.05; this.lastCol = b.col;
     this.spawned++;
     this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1));
@@ -418,8 +418,9 @@ function shapePath(c, kind, wp, hp, hole){
     if (kind === 'arch'){ const q = hole * (wp / SHAPES.arch.w); c.moveTo(-q, h); c.arc(0, h, q, Math.PI, 2 * Math.PI); c.closePath(); }
   }
 }
+const MARK_ALIAS = { star: 'stars', dot: 'dots', heart: 'stars' };
 /* a painted block: flat colour, a shaded underside and side, a light edge on top, and a little mark. Used by the game and the cover. */
-export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dot', { glow = null, alphaK = 1 } = {}){
+export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dots', { glow = null, alphaK = 1 } = {}){
   const s = SHAPES[kind];
   c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha *= alphaK;
   const base = color(col), shade = color(col, 'shade'), light = color(col, 'light');
@@ -430,24 +431,29 @@ export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dot', { glow 
   c.fillStyle = shade; c.globalAlpha *= 0.55; c.fillRect(wp * 0.22, -hp, wp, hp * 2); c.fillRect(-wp, hp * 0.3, wp * 2, hp);
   c.globalAlpha = (c.globalAlpha / 0.55) * 0.6; c.fillStyle = light; c.fillRect(-wp * 0.5, -hp * 0.5, wp, Math.max(2, hp * 0.07));
   c.restore();
-  /* a mark on its face */
-  c.fillStyle = alpha('earth.snow', 0.85);
-  const m = Math.min(wp, hp);
-  if (kind === 'cube'){
-    if (mark === 'star'){ c.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? m * 0.1 : m * 0.24; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); }
-    else if (mark === 'heart'){ const q = m; c.beginPath(); c.moveTo(0, q * 0.16); c.bezierCurveTo(-q * 0.31, -q * 0.05, -q * 0.15, -q * 0.29, 0, -q * 0.13); c.bezierCurveTo(q * 0.15, -q * 0.29, q * 0.31, -q * 0.05, 0, q * 0.16); c.fill(); }
-    else { c.beginPath(); c.arc(0, 0, m * 0.17, 0, 6.2832); c.fill(); }
-  } else if (kind === 'plank'){
-    const n = wp > hp ? 3 : 1; for (let k = 0; k < n; k++){ c.beginPath(); c.arc((k - (n - 1) / 2) * wp * 0.28, 0, hp * 0.16, 0, 6.2832); c.fill(); }
-  } else if (kind === 'pillar'){
-    for (const f of [-0.3, 0.3]) c.fillRect(-wp * 0.36, hp * f - hp * 0.02, wp * 0.72, hp * 0.04);
-  } else if (kind === 'roof'){
-    c.beginPath(); c.arc(0, hp * 0.18, hp * 0.12, 0, 6.2832); c.fill();
-  } else if (kind === 'dome'){
-    c.beginPath(); c.arc(0, hp * 0.05, hp * 0.12, 0, 6.2832); c.fill();
-  } else if (kind === 'arch'){
-    c.beginPath(); c.arc(0, -hp * 0.3, hp * 0.08, 0, 6.2832); c.fill();
+  /* a white pattern on its face: stripes, dots, stars or a band, fewer and larger on a small block (0111) */
+  c.save(); path(); c.clip('evenodd');
+  c.fillStyle = alpha('earth.snow', 0.88);
+  const m = Math.min(wp, hp), cy = kind === 'roof' ? hp * 0.2 : kind === 'dome' ? hp * 0.1 : kind === 'arch' ? -hp * 0.25 : 0;
+  const how = MARK_ALIAS[mark] || mark;
+  if (how === 'stripes'){
+    const n = Math.max(2, Math.min(7, Math.round(wp / (m * 0.5)) | 1)), gap = wp / (n + 1), sw = Math.min(gap * 0.4, m * 0.09);
+    for (let k = 1; k <= n; k++) c.fillRect(-wp / 2 + gap * k - sw / 2, -hp, sw, hp * 2);
+  } else if (how === 'band'){
+    c.fillRect(-wp, cy - m * 0.1, wp * 2, m * 0.2);
+  } else if (how === 'stars'){
+    const n = Math.max(1, Math.min(4, Math.round(wp / (m * 1.1)))), gap = wp / n, q = m * (n > 1 ? 0.2 : 0.24);
+    for (let k = 0; k < n; k++){
+      const x = -wp / 2 + gap * (k + 0.5);
+      c.beginPath(); for (let j = 0; j < 10; j++){ const a = -Math.PI / 2 + j * Math.PI / 5, d = j % 2 ? q * 0.45 : q; c.lineTo(x + Math.cos(a) * d, cy + Math.sin(a) * d); } c.closePath(); c.fill();
+    }
+  } else {
+    const n = Math.max(1, Math.min(5, Math.round(wp / (m * 0.6)))), gap = wp / n, rd = m * (n > 1 ? 0.09 : 0.17), rows = hp > m * 0.9 && kind !== 'roof' ? 2 : 1;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++){
+      c.beginPath(); c.arc(-wp / 2 + gap * (k + 0.5) + (r ? gap * 0.25 : 0), cy + (rows > 1 ? (r - 0.5) * hp * 0.4 : 0), rd, 0, 6.2832); c.fill();
+    }
   }
+  c.restore();
   c.restore();
 }
 /* one block of the yard, with the sway, the wobble and the glow of whoever is carrying it or is about to */

@@ -177,7 +177,7 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
 });
 
 test('every object colour is one of the three, and none of them is a player colour', () => {
-  for (const n of ['orange', 'teal', 'cocoa']) assert.ok(PALETTE.thing[n], n);
+  for (const n of ['orange', 'teal', 'cocoa', 'scarlet']) assert.ok(PALETTE.thing[n], n);
   for (const [k, v] of Object.entries(PALETTE.thing)) for (const f of PLAYER_FAVS) assert.notEqual(v.toLowerCase(), PALETTE.fav[f].toLowerCase(), `thing.${k} is fav.${f}`);
   assert.equal(color('thing.purple'), '#8a80b0', 'purple is not an object colour any more: asking for it gives the calm fallback, never the player\'s purple');
 });
