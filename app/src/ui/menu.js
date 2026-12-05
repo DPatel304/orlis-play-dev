@@ -11,7 +11,6 @@ import { HANDS, handsMode, setHandsMode } from './handshow.js';
 import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, lookoffStyle, setLookoffStyle } from './testing.js';
 import { KEYS as LOOK_KEYS, NAMES as LOOK_NAMES } from '../lookoff/styles.js';
 import { setCamPlace } from '../tracking/switches.js';
-import { mayManageGames, openGames } from './mygames.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
 import { toast } from './toast.js';
@@ -19,6 +18,7 @@ import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
 import { calmerMotion, setCalmerMotion } from './motion.js';
+import { reduced } from './reduced.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
 import { icon as drawAccessoryIcon } from './accessories.js';
@@ -173,15 +173,21 @@ export function openProfileSheet({ onRecalibrate, onWho, onClosed, onChanged } =
     head.append(wb, words);
   } else head.append(face, words);
   card.appendChild(head);
-  const esc = (e) => { if (e.key === 'Escape'){ e.preventDefault(); sfx.back(); shut(); } };
-  const shut = () => { if (!open.isConnected) return; open.remove(); removeEventListener('keydown', esc, true); onClosed && onClosed(); };
+  const esc = (e) => { if (e.key === 'Escape'){ e.preventDefault(); sfx.back(); shut(true); } };
+  /* closing: picking a row hands the screen to the next page, so the sheet just goes; Escape or a click outside fades it out as it faded in (a snap away read as a glitch, owner 2026-12-05).
+     Home is told at once (its focus ring comes back under the fading veil) and the sheet's layer goes after the fade */
+  let closing = false;
+  const shut = (fade = false) => {
+    if (closing || !open.isConnected) return;
+    closing = true; removeEventListener('keydown', esc, true);
+    if (fade === true && typeof setTimeout === 'function' && !reduced()){ open.classList.add('out'); setTimeout(() => open.remove(), 180); } else open.remove();
+    onClosed && onClosed();
+  };
   addEventListener('keydown', esc, true);
   const item = (name, label, fn, cls = '') => card.appendChild(onPick(button(`${icon(name)}<span>${label}</span>`, 'sheetitem ' + cls), () => { sfx.select(); shut(); fn(); }));
   if (account.signedIn && onWho) item('person', 'Profile', () => onWho());
   item('gear', 'Settings', () => settings(onRecalibrate));
-  /* (grown-ups look after the games downloaded to this TV: Remove) */
-  if (mayManageGames()) item('tv', 'Games on this TV', () => openGames({ onChanged }));
-  if (account.signedIn) item('out', 'Sign out', () => { sfx.back?.(); account.signOut(); location.reload(); });
+  /* (no "Games on this TV" and no Sign out here, owner 2026-12-05: Sign out lives in the profile sheet; mygames.js is kept, unreached) */
   /* in the Windows app, a way out */
   const app = appWindow();
   if (app) item('close', 'Exit', () => app.close());
@@ -190,7 +196,7 @@ export function openProfileSheet({ onRecalibrate, onWho, onClosed, onChanged } =
   const bits = [info ? `Orlis Play ${info.label ? info.label() : info.version}` : '', account.signedIn ? account.state.account.email : ''].filter(Boolean);
   if (bits.length){ const f = h('div', 'hsfoot'); f.textContent = bits.join(' · '); card.appendChild(f); }
   open.appendChild(card);
-  open.addEventListener('pointerdown', (e) => { if (e.target === open){ sfx.back(); shut(); } });
+  open.addEventListener('pointerdown', (e) => { if (e.target === open){ sfx.back(); shut(true); } });
   return open;
 }
 
@@ -302,13 +308,11 @@ function settings(onRecalibrate){
     row('Updates', up, h('span', 'keyhint', `Orlis Play ${appInfo.label ? appInfo.label() : appInfo.version}`));
   }
 
-  /* phones that joined a game before (grown-ups: the list, and Remove) */
-  group('Phones');
-  const phones = createTrust().list().length;
-  row('Trusted phones', h('span', 'keyhint', phones ? `${phones} phone${phones === 1 ? '' : 's'}` : 'none yet'), small('See the list', () => { sfx.select?.(); openTrustedPhones(); }));
-
   /* testing only */
   group('Testing');
+  /* phones that joined a game before (grown-ups: the list, and Remove) */
+  const phones = createTrust().list().length;
+  row('Trusted phones', h('span', 'keyhint', phones ? `${phones} phone${phones === 1 ? '' : 's'}` : 'none yet'), small('See the list', () => { sfx.select?.(); openTrustedPhones(); }));
   /* the mode, for testing (a build that was told its mode has no switch) */
   if (appMode.canSwitch()){
     const seg = h('div', 'seg');

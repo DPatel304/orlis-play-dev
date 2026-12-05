@@ -111,11 +111,12 @@ test('updates: the Update button and a slow check both show "Updating"; the beta
   assert.ok(wf.indexOf('upload "$TAG" "$UPD"') < wf.indexOf('upload "$TAG" latest.json'), 'the update file goes up last');
 });
 
-test('Home is one page with no tabs; the profile sheet keeps Profile, Settings, Sign out (and Exit in the app)', () => {
+test('Home is one page with no tabs; the profile sheet keeps Profile, Settings (and Exit in the app); Sign out is in the profile sheet of account.js', () => {
   const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
   const tabs = readFileSync(new URL('../src/ui/tabs.js', import.meta.url), 'utf8');
-  for (const w of ["'Profile'", "'Settings'", "'Sign out'", "'Exit'"]) assert.ok(menu.includes(`item(`) && menu.includes(w), w);
+  for (const w of ["'Profile'", "'Settings'", "'Exit'"]) assert.ok(menu.includes(`item(`) && menu.includes(w), w);
+  assert.ok(!menu.includes("'Sign out'") && !menu.includes("'Games on this TV'"), 'the menu has neither (owner 2026-12-05)');
   assert.ok(!/\\u\{1F/.test(menu + tabs + home), 'line icons, not emoji');
   assert.ok(!tabs.includes("'Discover'") && !tabs.includes("'Create Pro'"), 'no tabs along the top any more');
   assert.ok(tabs.includes('homeButton'), 'every other page has the big Home button where the logo sits');

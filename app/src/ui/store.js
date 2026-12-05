@@ -1,5 +1,5 @@
 /* Discover's categories (decision 0055). The Discover page itself is home.js's discoverPage() (Home's own hero and rows); the owner's
-   "Waiting for your OK" row and Try it are in submissions.js, and removing a downloaded game is in mygames.js (the profile sheet).
+   "Waiting for your OK" row and Try it are in submissions.js, and removing a downloaded game is in mygames.js (code kept; no menu reaches it since 2026-12-05).
    What is left here is the sorting: which games go in which row, and "is this version newer". */
 
 export const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

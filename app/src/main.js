@@ -105,9 +105,12 @@ const BODY_PAGES = new Set(['create']);
    Create, and signing in. */
 const HOMEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who']);
 
-/* The pages that crossfade into each other (the tabs have their own slide) */
+/* The pages that crossfade into each other (Create and Create Pro are paper-coloured pages that just appear: no crossfade between the tab pages, except among the dark three below) */
 const FADEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'results']);
 const TABBY = new Set(['menu', 'store', 'all', 'create', 'pro']);
+/* Home, Discover and All games are dark, full-screen pages (hero art on ink). Between them the old page is kept under the new one and stays whole until the new one has faded in over it
+   (`.ghost.hold`, style.css): without that the page was cleared at once and the new one rose out of the paper-white page behind it, a white flash both ways (owner, 2026-12-05) */
+const DARKPAGE = new Set(['menu', 'store', 'all']);
 const INTO_GAME = new Set(['starting', 'lineup', 'framing', 'join', 'play']);
 /* (?fx=0 turns the page fades off - the rehearsals read the page, and two pages at once would confuse them) */
 const NOFX = /[?&]fx=0\b/.test(location.search);
@@ -126,7 +129,8 @@ function go(next, build){
   showPlayers();
   /* the old page stays a moment, fading out under the new one fading in */
   const ui = document.getElementById('ui');
-  const ghosts = ui && !NOFX && FADEY.has(was) && FADEY.has(next) && !(TABBY.has(was) && TABBY.has(next)) ? [...ui.children] : [];
+  const held = DARKPAGE.has(was) && DARKPAGE.has(next) && was !== next;
+  const ghosts = ui && !NOFX && FADEY.has(was) && FADEY.has(next) && (held || !(TABBY.has(was) && TABBY.has(next))) ? [...ui.children] : [];
   if (!INTO_GAME.has(next)) launch.release(true);
   mode = next;
   /* (phones stay for the rounds of one game - starting, the join card, playing, the scores - and go with anything else) */
@@ -148,10 +152,10 @@ function go(next, build){
   const made = build ? build() : null;
   if (mode === next) scene = made;
   if (ghosts.length && ui){
-    ghosts.forEach(g => g.classList.add('ghost'));
+    ghosts.forEach(g => g.classList.add('ghost', ...(held ? ['hold'] : [])));
     ui.prepend(...ghosts);
     ui.classList.add('paging');
-    setTimeout(() => { ghosts.forEach(g => g.remove()); ui.classList.remove('paging'); }, 380);
+    setTimeout(() => { ghosts.forEach(g => g.remove()); ui.classList.remove('paging'); }, held ? 440 : 380);   /* (a held page goes only when the new one is whole) */
   }
 }
 
