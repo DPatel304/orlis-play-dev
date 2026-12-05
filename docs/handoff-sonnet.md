@@ -18,6 +18,7 @@ You are building parts of Orlis from written specs. Opus designs and reviews; yo
 - **Do not change a decision.** If a spec is ambiguous, a decision looks wrong, or a package grows beyond its row, stop and write the
   question in `docs/notes-for-opus.md` (date, package, question, your suggestion), tell the owner, and pick a different package.
 - Keep to the spec's names and message shapes; if you must add a field, add it to the spec in the same commit and note it for Opus.
+- Capture stills at devicePixelRatio 2 as well as 1 (`--dpr 2` on `app/tools/screen-tour.mjs` and `app/tools/round-capture.mjs`, which also prints "transform drift frames"; `deviceScaleFactor: 2` in your own scripts): most Windows TVs and laptops run at 125 to 200 %, and drawing bugs that only show there hid for months (`docs/rocket-race-pip/`, `docs/dpr-sweep/`). A canvas draw must leave the transform as it found it (`app/test/dpr-transform.test.mjs` checks every game).
 - Kid-friendly, few words, big touch targets on phones; nothing visually questionable.
 - Report faithfully: what you ran, what passed, what you could not test (for example a real iPhone).
 - Commit and push to `main` after each package (or a meaningful part of one). Commit messages end with

@@ -63,7 +63,6 @@ export function goldenLeaf(c, x, y, s, rot = -0.3, t = 0){
   star4(c, x - 46 * s, y - 14 * s, 14 * s * (0.8 + 0.2 * Math.sin(ph + 2)), color('sky.sun'), 0.5);
   star4(c, x + 58 * s, y + 20 * s, 12 * s * (0.8 + 0.2 * Math.sin(ph + 4)), color('earth.snow'), 0.1);
   star4(c, x - 10 * s, y - 62 * s, 10 * s, color('sky.sunGlow'), 0.4);
-  c.restore();
 }
 
 /* ---------- the squirrel ---------- */
