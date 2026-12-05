@@ -1,5 +1,5 @@
 # 0110: Pop Party has no purple balloons; Ninja Course draws no hand dots
-Status: Accepted (owner, 2026-12-04); amends 0078 (Pop Party's touch colours, kept until a rebuild) and 0062 (hand orbs) for Ninja Course
+Status: Accepted (owner, 2026-12-04); amends 0078 (Pop Party's touch colours, kept until a rebuild) and 0062 (hand orbs) for Ninja Course; amended by 0111 (Pop Party rebuilt: patterned balloons in the object colours)
 Date: 2026-12-04
 
 ## Decision

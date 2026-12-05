@@ -1,5 +1,5 @@
 # 0078: Things in the world never use a player's colour; colourable things use purple, orange or teal
-Status: Accepted (2026-12-01); supersedes 0077's colours for things; amended by 0108 (players pick from five colours; purple leaves the object colours)
+Status: Accepted (2026-12-01); supersedes 0077's colours for things; amended by 0108 (players pick from five colours; purple leaves the object colours); amended by 0111 (scarlet is a fourth object colour)
 Date: 2026-12-01
 
 ## Context

@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-04 (0102-0110).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-05 (0102-0111).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -26,7 +26,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Up to 4 players are tracked by camera. Games see seats, never "the person at the camera". ([0004](0004-seats.md), [0028](0028-sessions-and-seats-in-code.md))
 - Tracking runs in its own worker whenever a 3D game runs on the TV. ([0029](0029-drawing-2d-painter-and-three-js.md))
 - Hands are glow orbs in the player's colour: smoothed, a short trail on fast moves, impact bursts, a pull toward targets (drawing only), hover glow and a whoosh. ([0062](0062-hands-are-glow-orbs.md))
-- Ninja Course draws no hand orbs (a whole-body game: nothing is touched); Pop Party has no purple balloons. ([0110](0110-no-purple-balloons-no-hand-dots-in-ninja-course.md))
+- Ninja Course draws no hand orbs (a whole-body game: nothing is touched); Pop Party has no purple balloons. ([0110](0110-no-purple-balloons-no-hand-dots-in-ninja-course.md)) Pop Party's balloons and Stack It High's blocks are the four object colours with white patterns (stripes, dots, stars, hearts, bands, two-tone) for variety; the giant and rainbow balloon too. ([0111](0111-patterned-balloons-and-scarlet.md))
 - A player who steps out of the camera's view greys out in their pill and returns in colour when seen. ([0034](0034-hud-anchors-and-docks.md))
 - Home does not use the camera. It starts only for games, their scores and the camera check. ([0049](0049-home-is-remote-and-mouse-only.md))
 
@@ -36,7 +36,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Two kits: the 2D kit, and a soft, cute 3D kit (rounded, soft light, no outlines). Each game uses one: games that move through a space (Tiny Dash) in 3D, fixed-stage games (Pop Party) in 2D. Palette, character, HUD and effects are shared. ([0074](0074-two-kits-2d-and-soft-3d.md), [0038](0038-two-looks-one-family.md))
 - Phase 1 is 2D only. The 3D kit, Tiny Dash and the look-off stay in LABS, paused. ([0076](0076-phase-1-is-2d-and-an-asset-library.md))
 - The Orlis set: a few assets the owner keeps in the Assets section of the management page. New games reuse them first; new assets enter only once the owner keeps them. ([0076](0076-phase-1-is-2d-and-an-asset-library.md))
-- The four band colours belong to players only (character, hand orbs, pills). Colourable things (balloons, future catchables) use three object colours far from them: orange, teal, cocoa (purple left them in 0108). One asset per shape. ([0078](0078-object-colours-never-player-colours.md), [0077](0077-four-colours-for-colourable-assets.md))
+- The four band colours belong to players only (character, hand orbs, pills). Colourable things (balloons, future catchables) use four object colours far from them: orange, teal, cocoa, scarlet (purple left them in 0108; scarlet #ff1a1a joined in 0111). One asset per shape. ([0111](0111-patterned-balloons-and-scarlet.md), [0078](0078-object-colours-never-player-colours.md), [0077](0077-four-colours-for-colourable-assets.md))
 - Game types are 2D, 2.5D and, much later, true 3D. ([0039](0039-3d-moves-like-a-paper-stage.md))
 - Run games are real 3D in the 3D kit. Other 2.5D ideas keep the paper stage. ([0074](0074-two-kits-2d-and-soft-3d.md), [0039](0039-3d-moves-like-a-paper-stage.md))
 - One master palette. Games use colour names, never raw codes. Touchables are the brightest things. ([0040](0040-the-master-palette.md))
