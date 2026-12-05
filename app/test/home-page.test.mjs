@@ -579,7 +579,7 @@ test('a child sees the same fixed rows as everyone (0098: the same for every fam
   });
 });
 
-test('the profile face opens the sheet: who is playing and their family, then Profile, Settings, Games on this TV (grown-ups) and Sign out', () => {
+test('the profile face opens the sheet: who is playing and their family, then Profile and Settings (Sign out is in the profile sheet; Games on this TV and Sign out left the menu, 2026-12-05)', () => {
   const was = account.state;
   try {
     account.state = { token: 't', account: { id: 'a', email: 'grown-up@family.example', role: 'owner' }, household: { name: 'The Parkers' }, profiles: [{ id: 'p1', accountId: 'a', name: 'Mia' }], current: 'p1' };
@@ -588,7 +588,7 @@ test('the profile face opens the sheet: who is playing and their family, then Pr
     const sheet = q(ui, '.hsheetwrap');
     assert.ok(sheet && sheet.classList.contains('dim'), 'a sheet over Home');
     assert.equal(txt(q(sheet, '.hswords')), 'MiaThe Parkers', 'their name, then the family');
-    assert.deepEqual(qa(sheet, '.sheetitem').map(b => (/<span>([^<]*)<\/span>/.exec(b.innerHTML) || [])[1]), ['Profile', 'Settings', 'Games on this TV', 'Sign out']);
+    assert.deepEqual(qa(sheet, '.sheetitem').map(b => (/<span>([^<]*)<\/span>/.exec(b.innerHTML) || [])[1]), ['Profile', 'Settings']);
     assert.ok(txt(q(sheet, '.hsfoot')).includes('grown-up@family.example'));
     page.leave();
   } finally { account.state = was; }
@@ -656,7 +656,7 @@ test('Try it plays the game from the sandbox and marks it as the trial of that s
   } finally { library.preview = was; }
 });
 
-test('Games on this TV: the profile sheet offers it to grown-ups only; the list has a Remove (asks "Sure?" first) for each downloaded game', async () => {
+test('Games on this TV: the menu no longer offers it (owner 2026-12-05); the list (code kept) has a Remove (asks "Sure?" first) for each downloaded game', async () => {
   const { gamesOnTv, openGames, mayManageGames } = await import('../src/ui/mygames.js');
   library.installed.set('pop-party', '1.0'); library.installed.set('s9', '1.0');
   const removed = [], was = library.remove;
@@ -667,7 +667,7 @@ test('Games on this TV: the profile sheet offers it to grown-ups only; the list 
     withKid(() => assert.equal(mayManageGames(), false, 'a child'));
     const labels = (open) => { const ui = resetDom(); El.prototype.getContext = () => null; open(); return qa(ui, '.sheetitem').map(b => (/<span>([^<]*)<\/span>/.exec(b.innerHTML) || [])[1]); };
     const { openProfileSheet } = await import('../src/ui/menu.js');
-    assert.ok(asRole('owner', () => labels(() => openProfileSheet({}))).includes('Games on this TV'));
+    assert.ok(!asRole('owner', () => labels(() => openProfileSheet({}))).includes('Games on this TV'), 'not in the menu, not even for the owner');
     assert.ok(!withKid(() => labels(() => openProfileSheet({}))).includes('Games on this TV'), 'a child does not see it');
 
     const ui = resetDom(); El.prototype.getContext = () => null;

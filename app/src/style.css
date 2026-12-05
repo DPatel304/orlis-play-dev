@@ -976,11 +976,14 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 
 
 /* ---- transitions ---- */
-/* pages crossfade: the old one stays a moment, fading out under the new one fading in */
-.screen.ghost{ pointer-events:none; animation:pageout var(--t-base) ease both; }
+/* pages crossfade: the old one stays a moment, fading out under the new one fading in.
+   (These rules need the `#ui >` of `#ui > .screen` above or that one wins: until 2026-12-05 the "ghost" re-ran screenin, faded IN from nothing, and the paging class coming off
+   swapped the new page's animation name, so it started again from nothing: the white flash. The new page keeps the one animation, screenin, and only its length changes.) */
+#ui > .screen.ghost{ pointer-events:none; animation:pageout var(--t-base) ease both; }
 @keyframes pageout{ to{ opacity:0; } }
-#ui.paging > .screen:not(.ghost){ animation:pagein var(--t-base) ease both; }
-@keyframes pagein{ from{ opacity:0; } to{ opacity:1; } }
+/* a dark page kept whole under the next dark page (Home, Discover, All games): the new one fades in over it, then it is removed: never the paper behind them */
+#ui > .screen.ghost.hold{ animation:none; opacity:1; }
+#ui.paging > .screen:not(.ghost){ animation-duration:var(--t-base); }
 
 /* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in clean.css) */
 .launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper);   /* (owner, 2026-12-03: the signature on white again, as it used to be) */ overflow:hidden; animation:fadein var(--t-base) ease; }
@@ -988,7 +991,7 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 canvas.cubo{ display:block; }
 .gbcubo{ position:absolute; right:7vw; top:6vh; width:36vh; height:36vh; pointer-events:none; z-index:1; }
 .gbcubo canvas{ width:100%; height:100%; filter:drop-shadow(0 1.2vh 2.4vh rgba(10,10,40,.35)); }
-@media (prefers-reduced-motion: reduce){  .screen.ghost{ animation:none; display:none; } #ui.paging > .screen:not(.ghost){ animation:none; } }
+@media (prefers-reduced-motion: reduce){  #ui > .screen.ghost{ animation:none; display:none; } #ui.paging > .screen:not(.ghost){ animation:none; } }
 
 
 /* Settings: the speaker beside the volume bar is the mute */
