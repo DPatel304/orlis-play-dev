@@ -731,6 +731,8 @@ textarea.finput{ border-radius:1.4vh; resize:none; font-family:inherit; line-hei
 
 /* ---------- avatars: faces, and the avatar maker ---------- */
 canvas.avface{ display:block; border-radius:22%; }
+/* (a face's canvas is drawn at size x pixel ratio; with no rule of its own it was shown at that many CSS pixels: twice as big at 200 %. :where has no weight, so every sized place still wins) */
+:where(canvas.avface, canvas.avpic){ width:var(--avsz,auto); height:var(--avsz,auto); }
 .btn.who canvas.avface{ width:clamp(48px, 8.6vh, 118px); height:clamp(48px, 8.6vh, 118px); }
 .favrow{ display:flex; align-items:center; gap:2vh; margin:1.6vh 0; }
 .favrow canvas.avface{ width:12vh; height:12vh; background:#f1f2f7; }

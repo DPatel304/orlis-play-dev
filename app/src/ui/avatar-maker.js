@@ -24,6 +24,7 @@ function pic(size, fn, cls = 'avpic'){
   const cv = document.createElement('canvas'); cv.className = cls;
   const k = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
   cv.width = cv.height = Math.round(size * k);
+  cv.style.setProperty('--avsz', size + 'px');     /* (its size on the page, whatever the pixel ratio: style.css gives a canvas with no size of its own this, so a face on a 2x screen is not twice as big) */
   const c = cv.getContext && cv.getContext('2d');
   if (c){ c.scale(k, k); fn(c, size); cv.redraw = (...a) => { c.clearRect(0, 0, size, size); fn(c, size, ...a); }; }
   return cv;

@@ -1,5 +1,7 @@
 /* A whole round of any live game, captured frame by frame (capture only: changes no app code), to look for pictures drawn inside pictures.
-     PORT=6411 node tools/round-capture.mjs <game-id> <lineup e.g. 1m|4m> [--every 0.5] [--out dir] [--size 960x540]
+     PORT=6411 node tools/round-capture.mjs <game-id> <lineup e.g. 1m|4m> [--every 0.5] [--out dir] [--size 960x540] [--dpr 2]
+   --dpr 1.25|1.5|2 is the pixel ratio of the page (most Windows TVs and laptops: 125-200 %; a drawing bug that only shows there hid for months). With any dpr the run also checks, after every pumped frame,
+   that the shell's canvas transform is still the pixel-ratio scale the shell set (canvas pixels / css pixels): a draw that leaves it changed (the Rocket Race picture-in-picture) is counted and the exit code is 2.
    The real app (vite) on a page whose clock is moved by hand; the tools/playtest bodies stand in for the children (the game's own brain).
    One jpeg every `every` seconds of play, a denser run through the start, "Finished!" and the results stage, and one whenever the mode or stage changes. */
 import { spawn } from 'node:child_process';
@@ -48,26 +50,30 @@ for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 's
 await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); });
 const started = p.evaluate(({ lineup, id }) => window.__ptm.start({ lineup, seed: 1, id }), { lineup: LINEUP, id: ID });
 let done = false; started.then(() => { done = true; });
-let n = 0; const log = [];
+let n = 0; const log = []; let drift = 0, driftAt = null;
+const checkT = async (where) => { const r = await p.evaluate(() => { const s = document.getElementById('stage'), t = s.getContext('2d').getTransform(), k = s.width / innerWidth; return { ok: Math.abs(t.a - k) < 1e-6 && Math.abs(t.d - k) < 1e-6 && !t.b && !t.c && !t.e && !t.f, t: [t.a, t.b, t.c, t.d, t.e, t.f].map(v => +v.toFixed(3)), k: +k.toFixed(3) }; }); if (!r.ok){ drift++; if (!driftAt){ driftAt = where + ' transform ' + r.t + ' expected scale ' + r.k; console.log('TRANSFORM DRIFT', driftAt); } } };
 const shot = async (label) => {
   const t = await p.evaluate(() => { const r = window.__round && window.__round(); return r ? +(r.t || 0).toFixed(2) : -1; });
   const name = `${String(n).padStart(4, '0')}-${label}-t${t}.jpg`; await p.screenshot({ path: join(OUT, name), type: 'jpeg', quality: 78 }); log.push(name); n++;
 };
 for (let i = 0; i < 4000 && !done; i++){
   await pump(2); await p.evaluate(() => { const s = window.__start && window.__start(); if (!s || !s.went) window.__ptm.live(1 / 30); });
-  if (i % 5 === 0) await shot('start');
+  if (i % 5 === 0){ await shot('start'); await checkT('start frame ' + i); }
   await p.waitForTimeout(1);
 }
 await started;
-let nextAt = 0, lastMode = '', lastStage = '', tail = 0;
+let nextAt = 0, lastMode = '', lastStage = '', tail = 0, startN = 0;
 for (let g = 0; g < 40000; g++){
   await pump(2);
   const S = await p.evaluate(() => {
     const r = window.__round(), md = window.__mode(), sc = window.__scene && window.__scene(), s = window.__start && window.__start();
     if ((!s || !s.went) || md === 'results') window.__ptm.live(1 / 30);
     const gm = window.__game();
-    return { t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
+    return { starting: !!(s && !s.went), t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
   });
+  await checkT('game frame ' + g + ' t=' + S.t + ' mode ' + S.md);
+  /* How to play, Ready / Set / GO!: the round's clock stands still, so a picture every second of the game's own time (30 steps of 1/30) */
+  if (S.starting){ if (startN++ % 30 === 0) await shot('howto-ready-go'); continue; }
   const late = S.md === 'results' || S.over || (S.secs && S.t >= S.secs - 0.5);
   if (S.md !== lastMode || S.stage !== lastStage){ lastMode = S.md; lastStage = S.stage; await shot('change-' + S.md + '-' + S.stage); nextAt = S.t + EVERY; continue; }
   if (late ? g % 5 === 0 : S.t >= nextAt){ await shot(late ? 'late-' + S.md : 'tick'); nextAt = S.t + EVERY; }
@@ -75,5 +81,5 @@ for (let g = 0; g < 40000; g++){
   if (S.md !== 'play' && S.md !== 'starting' && S.md !== 'results') break;
 }
 writeFileSync(join(OUT, 'log.json'), JSON.stringify(log, null, 1));
-console.log('frames', n, OUT);
-await b.close(); process.exit(0);
+console.log('frames', n, OUT, 'transform drift frames', drift);
+await b.close(); process.exit(drift ? 2 : 0);

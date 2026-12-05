@@ -1,6 +1,6 @@
 /* The screen tour: stills of every screen of the REAL app, as a family sees it, into ../docs/tour/ (numbered JPEGs at 1920x1080, quality 80), an INDEX.md and contact sheets.
    Capture only: it changes no app code.
-     node tools/screen-tour.mjs [--only shell,games,results,server] [--finalize]
+     node tools/screen-tour.mjs [--only shell,games,results,server] [--dpr 2] [--out dir] [--finalize]   (--dpr 1.25 / 1.5 / 2 is the Windows scaling; use TOUR_RAW and --out to keep it apart from the 1x tour)
    What it drives:
      - the real Orlis Server (../server) started in a temp data folder, with a family made through its API: Mum (the owner, a grown-up), Cubo and Mia (kids);
      - the real app (vite, port 6399) with a stub window.__TAURI__ so the Windows app's account screens exist (sign-in, "Who's playing?"), the fake camera flags, and the scripted bodies of
@@ -17,10 +17,11 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, readdi
 import { tmpdir } from 'node:os';
 import { launch } from './draw-common.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..'), repo = resolve(app, '..'), OUT = resolve(repo, 'docs/tour');
+const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..'), repo = resolve(app, '..');
 const RAW = process.env.TOUR_RAW || join(tmpdir(), 'orlis-tour-raw');
 const argv = process.argv.slice(2);
 const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
+const OUT = resolve(opt('out', resolve(repo, 'docs/tour'))), DPR = +opt('dpr', 1);   /* --dpr 1.25|1.5|2: the pixel ratio of the page (Windows TVs and laptops use 125-200 %) */
 const ONLY = (opt('only', 'shell,games,results,misc,server')).split(',');
 const VW = 1920, VH = 1080, VPORT = Number(process.env.TOUR_VITE || 6399), SPORT = Number(process.env.TOUR_SERVER || 47871);
 const BASE = `http://127.0.0.1:${VPORT}/`, SERVER = `http://127.0.0.1:${SPORT}`;
@@ -143,7 +144,7 @@ const TAURI = () => { window.__TAURI__ = { core: { invoke: async (c) => { if (c 
 
 /* a page of the real app in the Windows shell's clothes. opts: current (profile name signed in as, or null for "Who's playing?"), signedIn, played (id -> time), gate (hold the boot signature) */
 async function shellPage({ current = null, signedIn = true, played = null, gate = null, extra = null, fresh = false } = {}){
-  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR });
   await ctx.addInitScript(({ fam, signedIn, played, gate, servers }) => {
     try {
       if (signedIn) localStorage.setItem('orlis.account', JSON.stringify(fam));
@@ -164,7 +165,12 @@ const shotTo = async (p, key, title, desc, clip) => { await p.screenshot({ path:
 const mode = (p) => p.evaluate(() => window.__mode && window.__mode());
 const homeReady = async (p) => { await p.waitForFunction(() => document.querySelector('.screen.home .htile'), null, { timeout: 90000 }); await p.evaluate(() => document.fonts.ready);
   await p.waitForFunction(() => [...document.querySelectorAll('.screen.home .htile.game')].slice(0, 6).every(t => t.classList.contains('covered')), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1500); };
-const focus = async (p, row, col, wait = 1400) => { await p.evaluate(([r, c]) => window.__scene().focusAt({ row: r, col: c }, { remote: true }), [row, col]); await p.waitForTimeout(wait); };
+const focus = async (p, row, col, wait = 1400) => {
+  for (let i = 0; i < 4; i++){          /* (a Home that is being made again, or a busy machine: wait for the scene that has focusAt) */
+    if (await p.evaluate(([r, c]) => { const s = window.__scene && window.__scene(); if (!s || !s.focusAt) return false; s.focusAt({ row: r, col: c }, { remote: true }); return true; }, [row, col])) break;
+    await p.waitForTimeout(1500);
+  }
+  await p.waitForTimeout(wait); };
 const rowsOf = (p) => p.evaluate(() => window.__scene().rows.map(r => ({ title: r.title, items: r.items.map(i => i.g ? i.g.id : i.kind) })));
 
 
@@ -201,6 +207,8 @@ async function titlesClear(p){
 }
 
 /* a signed-in page, at Home, as one of the family */
+/* (the weekly challenges are gone, 0106: a Space on Home now STARTS the lit game, so it is pressed only if a challenges screen is really up) */
+const dismissWeek = async (p) => { if (await p.evaluate(() => !!document.querySelector('.chscreen, .chpill'))) await p.keyboard.press('Space'); };
 async function atHome(current, opts = {}){
   const { query = '?debug', ...rest } = opts;
   const { ctx, p } = await shellPage({ current, played: PLAYED, ...rest });
@@ -369,15 +377,15 @@ tasks.shell = async () => {
     await shotTo(p, '0411-add-profile', 'add-profile', 'Add a profile: the new child\'s name and avatar maker.');
     await ctx.close(); }
   /* the weekly challenges: the pill and its screen */
-  if (want('challenges')) { const { ctx, p } = await atHome('Mia');
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(2500);
+  if (want('challenges') && process.env.TOUR_STEP) {   /* (the weekly challenges are gone, 0106: only when asked for by name) */ const { ctx, p } = await atHome('Mia');
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(2500);
     await shotTo(p, '0412-challenge-pill', 'challenges-pill-on-home', 'Home\'s top right: the challenge pill ("0 of 3 this week") beside Cubo\'s face.', { x: 1400, y: 0, width: 520, height: 140 });
     await p.click('.chpill'); await p.waitForTimeout(3800);
     await shotTo(p, '0413-challenges-screen', 'challenges-screen', 'The pill opened: "This week\'s challenges" (three games-played cards, the week\'s days, "Press any key to close").');
     await ctx.close(); }
   /* ---- 3. All games ---- */
   if (want('all')) { const { ctx, p } = await atHome('Mia');
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(() => window.__go.toAll()); await p.waitForTimeout(3500);
     await shotTo(p, '0301-all-games-top', 'all-games-top', 'All games, top: the mood buttons across the top (Get moving, Play as a team, ...), the first section of square tiles, Back and Cubo\'s face.');
     const secs = await p.evaluate(() => [...document.querySelectorAll('.agsec h2')].map(h => h.textContent));
@@ -390,7 +398,7 @@ tasks.shell = async () => {
 
   /* ---- 5. Discover / Store: top, a game page, the Get flow ---- */
   if (want('discover')) { const { ctx, p } = await atHome('Mia');
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(() => window.__go.toStore()); await p.waitForTimeout(4000);
     const drows = await rowsOf(p); console.log('discover rows', JSON.stringify(drows));
     const GR = Math.max(0, drows.findIndex(r => r.title !== 'Waiting for your OK'));      /* (a child has no Waiting for your OK row, 0105: the first row is games to get) */
@@ -404,7 +412,7 @@ tasks.shell = async () => {
   /* ---- 7. Launch: the tile zoom, the cover, softening, How to play, Ready, Set, GO! (the real page, in real time; three scripted people in view) ---- */
   const launchPage = async (id = 'pop-party') => {
     const { ctx, p } = await atHome('Mia');
-    await p.waitForTimeout(2500); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(2500); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(async () => {
       window.__ptm = await import('/tools/playtest/page.mjs'); window.__ptm.bodies({ lineup: '3m', seed: 1 });
       setInterval(() => window.__ptm.live(1 / 30), 33);
@@ -464,7 +472,7 @@ const VIRTUAL = () => {
 };
 /* one game, from a fresh page (no account: the games do not need one), to the moment its round has been made. what(rig) takes the pictures. */
 async function round({ id, lineup, seed = 1, what }){
-  const p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+  const p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR });
   p.on('pageerror', e => { errs.push(String(e)); console.log('pageerror', e.message.slice(0, 300)); });
   await p.addInitScript(`(${VIRTUAL})()`);
   await p.goto(BASE + `?game=${id}&splash=0`);
@@ -578,7 +586,7 @@ tasks.misc = async () => {
   } });
   /* a red error pop-up (the toast), over Home; and a wrong password */
   if (want('errors')) { const { ctx, p } = await atHome('Mia');
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Slots are full. Remove a game to make room.', { bad: true }); });
     await p.waitForTimeout(700); await shotTo(p, '1503-error-toast', 'error-pop-up-red', 'A red error pop-up (the toast with bad: true, here with the "slots full" words) over Home.');
     await ctx.close(); }
@@ -593,20 +601,20 @@ tasks.misc = async () => {
   if (want('errors')) { const { ctx, p } = await atHome('Mum', { extra: () => {
       window.orlisApp = { version: '0.9.4', label: () => '0.9.4 (beta)', nameOf: (v) => v, checkUpdate: async () => ({ available: true, version: '0.9.5' }), installUpdate: async () => {} };
       window.orlisDisplay = { mode: 'bigpicture', set: async () => {} }; } });
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.click('.screen.home .hme'); await p.waitForTimeout(700); await p.click('.sheetitem >> text=Settings'); await p.waitForTimeout(1000);
     await p.click('.setbtn >> text=Check for updates'); await p.waitForTimeout(1500);
     await shotTo(p, '1505-settings-update-found', 'settings-update-available', 'Settings, App row, after "Check for updates" found a newer version (stand-in for the Windows updater: the button now reads "Update to 0.9.5").');
     await ctx.close(); }
   /* the framing check (off by default: ?framing=1) */
   if (want('framing')) { const { ctx, p } = await atHome('Mia', { query: '?framing=1' });
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(() => { const s = window.__scene(); s.items[0].el.dispatchEvent(new CustomEvent('pick')); });
     for (const [k, w] of [['1506', 6000], ['1507', 5000]]){ await p.waitForTimeout(w); console.log('framing probe mode', await mode(p)); await shotTo(p, `${k}-framing-${k}`, `line-up-or-framing-${k}`, `After picking a game with the camera check switched on (?framing=1): what shows (mode ${await mode(p)}).`); }
     await ctx.close(); }
   /* a phone game's join card (Peekaboo Garden is hidden from Home; reached with ?hidden=1) */
   if (want('join')) { const { ctx, p } = await atHome('Mia', { query: '?debug&hidden=1' });
-    await p.waitForTimeout(3000); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     const names = await p.evaluate(() => window.__scene().items.map((i, ix) => [ix, i.item && i.item.g ? i.item.g.id : (i.item && i.item.kind)]));
     console.log('hidden items', JSON.stringify(names).slice(0, 400));
     const ix = names.find(n => /peekaboo/.test(n[1]));
@@ -619,7 +627,7 @@ tasks.misc = async () => {
 /* ================================================================== SERVER: the management page ================================================================== */
 tasks.server = async () => {
   const key = readFileSync(join(dataDir, 'manage.key'), 'utf8').trim();
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: opt('dpr') ? DPR : 1.5 });
   const p = await ctx.newPage(); p.on('pageerror', e => { errs.push(String(e)); console.log('pageerror', String(e).slice(0, 200)); });
   await p.goto(SERVER + '/manage'); await p.waitForTimeout(1500);
   await shotTo(p, '1601-manage-no-key', 'manage-page-without-the-key', 'The management page opened without the owner key (an address with no ?k=): what a visitor sees.');

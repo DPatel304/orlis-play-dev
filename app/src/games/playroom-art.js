@@ -384,7 +384,9 @@ export function put(c2, P, name, X, Z, o = {}){
 export function putXY(c2, name, x, y, px){
   const sp = toySprite(name); if (!sp) return;
   const f = px / sp.u;
-  if (x + sp.w * f < 0 || x - sp.w * f > c2.canvas.width) return;
+  /* (the canvas's width is in its own pixels, x is in the units of the transform it is drawn under: a pixel-ratio scale of 2 or a half-size backdrop would cull the wrong toys) */
+  const k = (c2.getTransform && c2.getTransform().a) || 1;
+  if (x + sp.w * f < 0 || x - sp.w * f > c2.canvas.width / k) return;
   c2.drawImage(sp.cv, x - sp.ox * f, y - sp.oy * f, sp.w * f, sp.h * f);
 }
 function liveToy(c2, P, T, X, Z, o, a){
