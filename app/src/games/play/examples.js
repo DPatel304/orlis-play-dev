@@ -13,7 +13,7 @@ export const CATCH = {
 export const POP = {
   secs: 90, scene: 'meadow', hint: 'Pop the balloons!', hintIcon: 'balloon', hintFor: 8, card: 'reach', cardFor: 8,
   things: [{
-    piece: 'balloon', color: ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.bubblegum'], size: 0.12, sway: 0.03,
+    piece: 'balloon', color: ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'], size: 0.12, sway: 0.03,
     appears: { every: 0.9, everyEnd: 0.4, from: 'bottom', max: 10 }, moves: 'rise', speed: 0.11,
     rules: [{ when: 'touched', then: ['pop', 'score', { sound: 'pop' }, 'vanish'] }]
   }]

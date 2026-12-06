@@ -621,7 +621,7 @@ class PopParty {
     const def = ANIMALS[kind], dir = Math.random() < 0.5 ? 1 : -1;
     this.animal = { kind, dir, x: dir > 0 ? -0.2 : 1.2, age: 0, popT: -1, popped: 0,
                     y0: def.y0[0] + Math.random() * (def.y0[1] - def.y0[0]), y: def.y0[0],
-                    hue: def.hues[(Math.random() * def.hues.length) | 0] };
+                    colour: def.colours[(Math.random() * def.colours.length) | 0] };
     sfx[ANIMAL_SOUNDS[kind]]();
   }
 
@@ -660,7 +660,7 @@ class PopParty {
     an.popT = 0;
     this.avatars.hit(an.x, an.y, who);
     this.score[who] += ANIMAL_WORTH;
-    this.scene.pop(an.x, an.hue);
+    this.scene.pop(an.x, animalCol(an, false));
     sfx[ANIMAL_SOUNDS[an.kind]](); this.j.kick(10);
     this.j.score(an.x * W, an.y * H - H * 0.12, ANIMAL_WORTH, { color: PLAYER_COLORS[who], level: 2 });
   }

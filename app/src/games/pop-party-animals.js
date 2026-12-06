@@ -7,10 +7,14 @@
    the middle of its body; `dir` mirrors them for walking left. */
 
 import { color, alpha } from './assets/palette.js';
+import { OBJECT } from './balloon-look.js';
+
+/* Each animal is one object colour (0078, 0111), picked by palette name from its own list: shade and highlight come from the colour by rule, as on the balloons.
+   The dog may be any of the four; the giraffe is orange (cocoa spots); the elephant teal, scarlet or cocoa. No player colour, no raw code. */
 
 export const ANIMALS = {
   dog: {
-    size: 0.17, speed: 0.1, y0: [0.58, 0.66], hues: [0, 28, 135, 175, 215, 325],
+    size: 0.17, speed: 0.1, y0: [0.58, 0.66], colours: OBJECT,
     /* Trots with a hop. */
     bob: (a) => Math.abs(Math.sin(a * 4.2)) * 0.06,
     parts(a){
@@ -31,7 +35,7 @@ export const ANIMALS = {
   },
 
   giraffe: {
-    size: 0.15, speed: 0.075, y0: [0.64, 0.68], hues: [42], spots: true,
+    size: 0.15, speed: 0.075, y0: [0.64, 0.68], colours: ['thing.orange'], spots: true,
     /* An unhurried, long-legged walk. */
     bob: (a) => Math.abs(Math.sin(a * 3)) * 0.02,
     parts(a){
@@ -52,7 +56,7 @@ export const ANIMALS = {
   },
 
   elephant: {
-    size: 0.2, speed: 0.065, y0: [0.6, 0.66], hues: [205, 330],
+    size: 0.2, speed: 0.065, y0: [0.6, 0.66], colours: ['thing.teal', 'thing.scarlet', 'thing.cocoa'],
     /* A heavy, rolling plod, trunk swinging. */
     bob: (a) => Math.abs(Math.sin(a * 3.5)) * 0.015,
     parts(a){
@@ -96,7 +100,8 @@ export function touches(an, hx, hy, W, H){
   return false;
 }
 
-export const animalCol = (an, far) => `hsl(${an.hue} ${far ? 72 : 85}% ${far ? 46 : 60}%)`;
+/* the colour of a part: the body colour, or its shade for the far legs, or its highlight (for an ear) */
+export const animalCol = (an, far, tone) => color(an.colour, tone || (far ? 'shade' : undefined));
 
 export function drawAnimal(c, an, W, H){
   const parts = animalParts(an, W, H);
@@ -104,13 +109,13 @@ export function drawAnimal(c, an, W, H){
   for (let i = an.popped; i < parts.length; i++){
     const p = parts[i];
     const [x1, y1] = p.a, [x2, y2] = p.b;
-    c.strokeStyle = `hsl(${an.hue} 70% 30%)`; c.lineWidth = p.w + Math.max(3, H * 0.004);
+    c.strokeStyle = color('shade.shadow'); c.lineWidth = p.w + Math.max(3, H * 0.004);
     c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-    c.strokeStyle = p.ear ? `hsl(${an.hue} 80% 72%)` : animalCol(an, p.far);
+    c.strokeStyle = p.ear ? animalCol(an, false, 'light') : animalCol(an, p.far);
     c.lineWidth = p.w;
     c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
     if (p.spots){
-      c.fillStyle = 'hsl(25 70% 38%)';
+      c.fillStyle = color('thing.cocoa');
       for (const k of [0.2, 0.45, 0.7]){
         c.beginPath(); c.arc(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k + p.w * 0.12, p.w * 0.16, 0, 6.2832); c.fill();
       }

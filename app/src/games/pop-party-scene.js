@@ -138,7 +138,7 @@ export class Scene {
   }
 
   /* A flower comes up in the meadow under every pop, in the balloon's
-     colour (a colour code, or a hue for the balloon animals). Over five minutes the meadow becomes a record of the round. */
+     colour (a colour code, the animal's own colour for a balloon animal). Over five minutes the meadow becomes a record of the round. */
   pop(x, hue){
     this.flowers.push({ x: Math.max(0.02, Math.min(0.98, x + (Math.random() - 0.5) * 0.04)),
                         y: 0.905 + Math.random() * 0.075, hue, age: 0, s: 0.8 + Math.random() * 0.5 });

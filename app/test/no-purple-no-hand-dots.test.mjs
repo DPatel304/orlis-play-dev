@@ -1,6 +1,7 @@
 /* Decisions 0110 and 0111: Pop Party has no purple balloons (purple is a player colour since 0108), and since 0111 no balloon is in a touch or a player colour at all: every balloon (normal, parade,
    giant, rainbow, library) is one of the four object colours (thing.*, each 40 delta E or more from all five player colours: thing-colours.test.mjs). Ninja Course (a whole-body game, nothing is touched) draws no hand orbs.
-   The balloon animals keep their own hues (0111 is about balloons), checked against fav.purple at the 40 delta E bar of 0069 (the Lab method of thing-colours.test.mjs). */
+   The balloon animals and the Create balloon prop follow the same rule (0111 item 4): each animal is one object colour by palette name, and every BALLOON_COLORS entry is one of the four; none is a player colour
+   (checked at the 40 delta E bar of 0069, the Lab method of thing-colours.test.mjs). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -52,10 +53,6 @@ test('no Pop Party balloon (normal, parade, giant, rainbow, library) is in a tou
   assert.ok(!('HUES' in PP) && !('noPurple' in PP) && !('balloonCol' in PP), 'the hue-wheel balloons are gone (0111)');
   /* the rainbow balloon's bands are the four object colours, as hard bands (nothing in between) */
   assert.deepEqual(BL.objectColours(), BL.OBJECT.map(n => PALETTE.thing[n.slice(6)]));
-  /* the balloon animals keep their own hues (not touched by 0111), and still keep clear of purple */
-  const seen = [];
-  for (const [k, def] of Object.entries(ANIMALS)) for (const h of def.hues){ seen.push([k + ' ' + h, animalCol({ hue: h }, false)]); seen.push([k + ' far ' + h, animalCol({ hue: h }, true)]); }
-  for (const [what, col] of seen){ const d = dE(col, PURPLE); assert.ok(d >= MIN_DE, `${what} ${col} is only ${d.toFixed(1)} from fav.purple ${PURPLE}`); }
 });
 
 test('the parade is the four colours in turn with a pattern each, and the library balloon has no touch colour', () => {
@@ -101,4 +98,33 @@ test('only Ninja Course says noHands; the shell reads the flag each frame while 
   assert.match(read('../src/main.js'), /fxState\.noHands = !!\(game && game\.noHands && mode === 'play'\)/);
   const cursorLine = read('../src/main.js').match(/cursor\.draw\(oc, W, H\)/g);
   assert.equal(cursorLine.length, 1, 'the shell cursor (pause card, menus) is still drawn by the one existing line');
+});
+
+test('every balloon animal is one object colour by name (no hue, no raw code, no player colour), and so is every Create balloon prop colour', async () => {
+  const { PLAYER_FAVS } = await import('../src/tracking/pose-shared.js');
+  const { BALLOON_COLORS, BALLOON_COLOUR_NAMES } = await import('../src/games/assets/props.js');
+  const players = PLAYER_FAVS.map(k => PALETTE.fav[k]), seen = [];
+  for (const [k, def] of Object.entries(ANIMALS)){
+    assert.ok(!('hues' in def) && def.colours.length >= 1, k + ' has colours, not hues');
+    for (const n of def.colours){
+      assert.ok(BL.OBJECT.includes(n), `${k}: ${n} is one of the four object colours`);
+      const an = { kind: k, colour: n };
+      for (const [what, col] of [['body', animalCol(an, false)], ['far', animalCol(an, true)], ['ear', animalCol(an, false, 'light')]]) seen.push([`${k} ${n} ${what}`, col]);
+    }
+  }
+  for (const [what, col] of seen) for (const pc of players) assert.ok(dE(col, pc) >= 25, `${what} ${col} is only ${dE(col, pc).toFixed(1)} from a player colour ${pc}`);
+  for (const [k, def] of Object.entries(ANIMALS)) for (const n of def.colours) for (const pc of players) assert.ok(dE(PALETTE.thing[n.slice(6)], pc) >= MIN_DE, `${k} ${n} is too near a player colour`);
+  /* a walking animal is given one of its own colours (never a hue) */
+  const inst = PP.default.create(1);
+  for (const kind of Object.keys(ANIMALS)){ inst.animal = null; inst._animal(kind); assert.ok(ANIMALS[kind].colours.includes(inst.animal.colour), kind); assert.ok(!('hue' in inst.animal)); }
+  /* the Create balloon prop */
+  assert.deepEqual(BALLOON_COLOUR_NAMES, BL.OBJECT, 'the four object colours, in the same order');
+  assert.equal(BALLOON_COLORS.length, 4);
+  BALLOON_COLOUR_NAMES.forEach((n, i) => { assert.equal(BALLOON_COLORS[i], PALETTE.thing[n.slice(6)]); for (const pc of players) assert.ok(dE(BALLOON_COLORS[i], pc) >= MIN_DE, `${n} is too near a player colour`); });
+  /* an older saved game that names a touch colour for its balloons still validates (colours are looked up by name, never by index) */
+  const { validate } = await import('../src/games/play/validate.js');
+  const { POP } = await import('../src/games/play/examples.js');
+  const old = { ...POP, things: [{ ...POP.things[0], color: ['touch.cherry', 'touch.mint'] }] };
+  const { playEnv } = await import('../src/games/play/env.js');
+  assert.deepEqual(validate(old, playEnv()), []);
 });

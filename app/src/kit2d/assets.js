@@ -88,11 +88,11 @@ add('balloon', 'Balloon', cat.play, ['pop-party'], fit((c, S, colour) => {
   /* (the balloon is drawn in a box S high, so its radius in screen heights is r / S) */
   popGame().t = 0; popGame()._balloon(c, b, S, S, 0);
 }, THING_COLOURS[0]), { colours: THING_COLOURS });
-/* the balloon animals: a dog, a giraffe, an elephant (one colour each, as the game picks them: their drawer takes an hue, not a palette colour, so they stay fixed) */
-for (const [kind, hue, name] of [['dog', 28, 'Balloon dog'], ['giraffe', 48, 'Balloon giraffe'], ['elephant', 215, 'Balloon elephant']]){
+/* the balloon animals: a dog, a giraffe, an elephant (one object colour each, by palette name, as the game picks them) */
+for (const [kind, colour, name] of [['dog', 'thing.scarlet', 'Balloon dog'], ['giraffe', 'thing.orange', 'Balloon giraffe'], ['elephant', 'thing.teal', 'Balloon elephant']]){
   add('pop-animal-' + kind, name, cat.play, ['pop-party'], fit((c, S) => {
     if (!ANIMALS[kind]) return;
-    drawAnimal(c, { kind, x: 0.5, y: 0.62, dir: 1, age: 0.6, hue, popped: 0 }, S, S);
+    drawAnimal(c, { kind, x: 0.5, y: 0.62, dir: 1, age: 0.6, colour, popped: 0 }, S, S);
   }));
 }
 /* the Animal Gym coaches (each its own animal, at rest) */

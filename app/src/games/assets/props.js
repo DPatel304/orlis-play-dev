@@ -14,8 +14,10 @@ const wash = (c, col, a) => { const g = c.globalAlpha; c.fillStyle = col; c.glob
 const shadeWash = (c) => wash(c, SHADOW, 0.2), lightWash = (c, a = 0.45) => wash(c, SNOW, a);
 const flat = (c, col) => { c.fillStyle = col; c.fill(); };
 
-/* no grape (purple) balloon: purple is a player colour (0108, 0110). The beach ball's six wedges are its own list and keep theirs */
-export const BALLOON_COLORS = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.bubblegum'].map(n => pal(n));
+/* the balloon prop is in the four object colours, never a player colour (0078, 0111); orange is the default. Nothing indexes into this list: a made game names its colour
+   (a palette name, or a #rrggbb), so a game saved with an older balloon colour still draws it. The beach ball's six wedges are its own list and keep theirs */
+export const BALLOON_COLOUR_NAMES = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
+export const BALLOON_COLORS = BALLOON_COLOUR_NAMES.map(n => pal(n));
 const WEDGES = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.grape'].map(n => pal(n));
 
 export const PROPS = {
