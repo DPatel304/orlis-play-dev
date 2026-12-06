@@ -40,19 +40,43 @@ const VIRTUAL = () => {
 };
 const b = await launch();
 
+/* the built stills (colour only, option A): the real reveal of a game, by case; a tie is the stage itself drawn on a canvas (a tie cannot be steered in a real game) */
+const CASES = {
+  winner: { id: 'pop-party', lineup: '3m' }, team: { tie: true, team: true }, solo: { id: 'pop-party', lineup: '1c' }, tie: { tie: true }
+};
+const CASE = opt('case', null);
+
+async function tieStill(team){
+  const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: DPR });
+  p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
+  await p.goto(URL + '?splash=0');
+  await p.evaluate(async (team) => {
+    const m = await import('/src/games/results-stage.js');
+    const kid = (seat, name, color, value) => ({ seat, name, look: { colour: 'sky' }, color, value });
+    const plan = team ? m.planFrom({ kids: [kid(0, 'Maya', '#3da9ff', null), kid(1, 'Leo', '#4ade80', null), kid(2, 'Ava', '#facc15', null)], total: 12, team: true }) : m.planFrom({ kids: [kid(0, 'Maya', '#3da9ff', 3), kid(1, 'Leo', '#4ade80', 9), kid(2, 'Ava', '#facc15', 9)], winner: -1 });
+    const st = new m.ResultsStage(plan); st.t = m.timesOf(plan).reveal + m.T.lettersAt + 1.2;
+    document.body.innerHTML = '<canvas id="tie" width="' + 1920 * devicePixelRatio + '" height="' + 1080 * devicePixelRatio + '" style="width:1920px;height:1080px;display:block"></canvas>';
+    const cv = document.getElementById('tie'), c = cv.getContext('2d'); c.scale(devicePixelRatio, devicePixelRatio);
+    m.draw(c, 1920, 1080, st, { backdrop: null, poseOf: () => null });
+  }, !!team);
+  await p.screenshot({ path: join(OUT, `${team ? 'team' : 'tie'}${SUF}.jpg`), type: 'jpeg', quality: 88 }); console.log('still tie', DPR);
+  await p.close();
+}
+
 async function one(key){
-  const o = OPTIONS[key];
+  if (CASE === 'tie' || CASE === 'team') return tieStill(CASE === 'team');
+  const o = CASE ? { file: CASE, names: ['Maya', 'Leo', 'Ava'], ...CASES[CASE] } : OPTIONS[key];
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: DPR });
   p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
   await p.addInitScript(`(${VIRTUAL})()`);
-  await p.goto(URL + '?game=pop-party&splash=0');
+  await p.goto(URL + '?game=' + (o.id || 'pop-party') + '&splash=0');
   const pump = (n) => p.evaluate((n) => window.__pump(n), n);
   for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
   for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 'starting', 'lineup'].includes(window.__mode()))); i++){ await pump(5); await p.waitForTimeout(10); }
   /* the tool-only override: names and colours set on the page's crew object */
   await p.evaluate(({ names, cols }) => { const c = window.__crew; c.nameOf = (i) => names[i] || null; c.colourNames = () => cols.slice(); }, { names: o.names, cols: COLOURS });
   await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); });
-  const started = p.evaluate(() => window.__ptm.start({ lineup: '3m', seed: 1, id: 'pop-party' }));
+  const started = p.evaluate((o) => window.__ptm.start({ lineup: o.lineup || '3m', seed: 1, id: o.id || 'pop-party' }), { lineup: o.lineup, id: o.id });
   let done = false; started.then(() => { done = true; });
   for (let i = 0; i < 4000 && !done; i++){ await pump(2); await p.evaluate(() => { const s = window.__start && window.__start(); if (!s || !s.went) window.__ptm.live(1 / 30); }); await p.waitForTimeout(1); }
   await started;
@@ -92,5 +116,5 @@ async function tags(p, names){
   }, names);
 }
 
-for (const k of ONLY) await one(k);
+for (const k of (CASE ? [CASE] : ONLY)) await one(k);
 await b.close();

@@ -38,7 +38,7 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   standW: 380, standGap: 40, teamW: 880,
   standMin: 140, standGrow: 205,   /* a stand is at least standMin tall and grows up to standGrow more for the leader */
   avatar: 250,               /* the avatars' size (their height is 0.875 of it) */
-  nameY: 914, nameSize: 72, numberSize: 110, teamNumberSize: 190,
+  numberSize: 110, teamNumberSize: 190,
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
 export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!' };
@@ -247,16 +247,6 @@ function bigNumber(c, text, x, y, size, maxW, pop = 1, glow = 0){
   c.fillStyle = pal('earth.snow'); c.fillText(text, 0, 0);
   c.restore();
 }
-function nameTag(c, text, x, y, maxW){
-  c.save(); let size = SIZE.nameSize; c.font = `800 ${size}px ${FONT}`;
-  const wid = c.measureText ? c.measureText(text).width : 0;
-  if (wid > maxW && wid > 0){ size = Math.max(28, Math.floor(size * maxW / wid)); }
-  c.font = `800 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  c.lineWidth = Math.round(size * 0.19); c.strokeStyle = pal('shade.ink'); c.strokeText(text, x, y);
-  c.fillStyle = pal('earth.snow'); c.fillText(text, x, y);
-  c.restore();
-}
-
 /* the crown (sunflower gold, the ink edge, three jewels); (x, y) is the middle of its bottom edge, w its width */
 function crown(c, x, y, w, rot = 0){
   const h = w * 0.78;
@@ -378,7 +368,6 @@ export function draw(c, W, H, stage, env = {}){
     const settle = cs.since[ix], pop = counting && settle > 0 ? 1 + 0.26 * Math.exp(-6 * settle) * Math.cos(2 * Math.PI * 2.6 * settle) : 1;
     const glow = tense ? 0.55 + 0.45 * Math.sin(t * 12 + L.i) : 0;
     if (plan.numbers) bigNumber(c, plan.format === 'time' ? timeText(v) : numText(v), L.x + sx, SIZE.floor - h + (team ? 120 : 98) + sy, team ? SIZE.teamNumberSize : SIZE.numberSize, L.w * 0.9, pop * (tense ? 1.04 : 1), Math.max(0, glow));
-    nameTag(c, team ? teamName(plan) : plan.entries[solo ? 0 : L.i].name, L.x, SIZE.nameY, L.w + SIZE.standGap * 0.8);
     /* the avatars stand on the top: team = all of them across the one stand */
     const who = team ? plan.entries.map((e, j) => ({ j, x: L.x + (j - (plan.entries.length - 1) / 2) * Math.min(300, (L.w - 160) / Math.max(1, plan.entries.length - 1)) })) : [{ j: ix, x: L.x }];
     for (const a of who){
@@ -437,12 +426,6 @@ export function draw(c, W, H, stage, env = {}){
     c.restore();
   }
 }
-
-const teamName = (plan) => {
-  const n = plan.entries.map(e => e.name);
-  if (n.length === 2) return `${n[0]} and ${n[1]}`;
-  return n.length > 2 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0];
-};
 
 /* One avatar on a stand: the child's own pose when the camera has them (figure(), moved onto the stand), else standing calmly (a gentle bob and blink, no sadness).
    The stage's coordinates are the 1920 x 1080 picture, and the child's landmarks are moved into it (the picture's transform is already on c). */

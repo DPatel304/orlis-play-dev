@@ -243,7 +243,8 @@ test('every kind of ending draws at every moment, in the 1920 x 1080 picture and
     draw(fakeCanvas(log), 1920, 1080, st, {});
     const written = log.filter(([k]) => k === 'fillText').map(([, a]) => a[0]);
     assert.ok(written.includes(plan.words), `${name}: the lettering "${plan.words}" is written`);
-    for (const e of plan.entries) assert.ok(written.includes(e.name) || plan.kind === 'team', `${name}: ${e.name} is under their stand`);
+    for (const e of plan.entries) assert.ok(!written.some(w => String(w).includes(e.name)), `${name}: no name lettering for ${e.name} (colour only, solo, 2+ and team)`);
+    assert.ok(!written.some(w => /\band\b/.test(String(w)) && w !== plan.words), `${name}: no joined team line`);
   }
   assert.equal(plans.players.words, 'Winner!'); assert.equal(plans.tie.words, "It's a tie!"); assert.equal(plans.team.words, 'We did it!'); assert.equal(plans.solo.words, 'Great job!');
 });
@@ -339,5 +340,6 @@ test('the stage\'s numbers are named constants in one module, readable across a 
   for (const k of ['rise', 'blurPx', 'countLast', 'countSingle', 'curve', 'gap', 'spot', 'crownAt', 'lettersAt', 'buttonsAfter', 'buttonsFade']) assert.equal(typeof T[k], 'number', k);
   assert.equal(T.blurPx, 11); assert.equal(T.curve, 2.2); assert.equal(T.countLast, 4.0);
   const { SIZE } = RS;
-  assert.ok(SIZE.nameSize >= 60 && SIZE.numberSize >= 100, 'at 1920 x 1080 the names and numbers are big');
+  assert.ok(SIZE.numberSize >= 100, 'at 1920 x 1080 the numbers are big');
+  assert.equal(SIZE.nameSize, undefined, 'no name size: the stands carry no names');
 });
