@@ -7,6 +7,7 @@
      faceOf(profile, size)            an element for their face: their character's portrait (while making is off, the plain cube with no accessories: 0075) */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
+import { fadeOutLayer } from './transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { body, head, portrait } from './avatar-art.js';
@@ -128,7 +129,7 @@ export function openMaker(profile, { onDone = () => {} } = {}){
   }
   fill();
 
-  const close = () => { cancelAnimationFrame(raf); s.remove(); removeEventListener('keydown', esc, true); };
+  const close = () => { cancelAnimationFrame(raf); fadeOutLayer(s); removeEventListener('keydown', esc, true); };
   const esc = (e) => { if (e.key === 'Escape'){ e.preventDefault(); sfx.back?.(); close(); } };
   addEventListener('keydown', esc, true);
   const say = h('span', 'avsay', '');

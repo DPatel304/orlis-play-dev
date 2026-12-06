@@ -14,6 +14,7 @@
 import { toast } from './toast.js';
 import { button, onPick } from './cursor.js';
 import { screen, h, clearUI } from './screens.js';
+import { fadeOutLayer } from './transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { setup, claudeConnected } from './setup.js';
@@ -105,7 +106,7 @@ export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, 
 
   /* a small card in the middle, over the page (as on Family) */
   function popup(...parts){
-    closePop();
+    if (pop){ pop.remove(); pop = null; }          /* (one at a time: a new card replaces the old at once) */
     pop = screen('dim fpopwrap'); pop.style.zIndex = 6;
     const card = h('div', 'fpop');
     card.append(...parts);
@@ -113,7 +114,7 @@ export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, 
     pop.addEventListener('pointerdown', (e) => { if (e.target === pop){ sfx.back?.(); closePop(); } });
     return card;
   }
-  function closePop(){ if (pop){ pop.remove(); pop = null; } }
+  function closePop(){ if (pop){ fadeOutLayer(pop); pop = null; } }
   const problem = (card) => (e) => { card.querySelector('.ferr')?.remove(); card.appendChild(h('p', 'ferr', esc(e.message || 'That didn’t work.'))); };
 
   /* What a new game can start from: starter games only - Star Catch (it

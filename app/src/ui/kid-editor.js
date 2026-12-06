@@ -8,6 +8,7 @@
    invite. Nothing else is kept about a child: a name and a picture. */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
+import { fadeOutLayer } from './transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { openMaker, faceOf } from './avatar-maker.js';
@@ -21,7 +22,7 @@ function popup(...parts){
   const card = h('div', 'fpop');
   card.append(...parts);
   wrap.appendChild(card);
-  const close = () => { wrap.remove(); removeEventListener('keydown', esc_, true); };
+  const close = () => { fadeOutLayer(wrap); removeEventListener('keydown', esc_, true); };
   const esc_ = (e) => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); sfx.back?.(); close(); } };
   addEventListener('keydown', esc_, true);
   wrap.addEventListener('pointerdown', (e) => { if (e.target === wrap){ sfx.back?.(); close(); } });

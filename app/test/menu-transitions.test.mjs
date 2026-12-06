@@ -57,11 +57,11 @@ test('Settings: Trusted phones is a row under Testing (no Phones group any more)
     assert.equal(flow[at + 1], 'Trusted phones', 'its first row: ' + flow);
     const row = card.children.find(c => /setrow/.test(c.className) && /Trusted phones/.test(txt(c)));
     assert.ok(/See the list/.test(txt(row)), 'with its button (it opens trusted-phones.js; menu.js wires openTrustedPhones to it)');
-    assert.ok(/openTrustedPhones\(\)/.test(read('ui/menu.js')));
+    assert.ok(/openTrustedPhones\(\{ under: s \}\)/.test(read("ui/menu.js")));
   });
 });
 
-test('the profile sheet fades out on Escape and on a click outside (it faded in), and goes at once when a row is picked', async () => {
+test('the profile sheet fades out on Escape, on a click outside and when a row is picked (it faded in: 0.2 s every way)', async () => {
   await as('owner', async () => {
     const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0;
     let closed = 0;
@@ -79,7 +79,9 @@ test('the profile sheet fades out on Escape and on a click outside (it faded in)
     await sleep(260);
     const sheet3 = openProfileSheet({ onClosed: () => closed++ });
     qa(sheet3, '.sheetitem').find(b => labelOf(b) === 'Settings').dispatchEvent(new CustomEvent('pick'));
-    assert.ok(!sheet3.isConnected, 'picking a row hands the screen over: the sheet is gone with no fade');
+    assert.ok(sheet3.classList.contains('out'), 'picking a row fades the sheet as the next screen fades in (no cut)');
+    await sleep(260);
+    assert.ok(!sheet3.isConnected, 'and it is gone when the fade is over');
     qa(ui, '.setscreen').forEach(e => e.remove());
   });
 });
@@ -92,11 +94,11 @@ test('the page change CSS: the ghost and the new page keep their animations (no 
   assert.ok(!/animation:\s*pagein/.test(css), 'the new page keeps screenin while paging (a new animation name starts it again from nothing when .paging comes off)');
   assert.ok(/#ui\.paging > \.screen:not\(\.ghost\)\{\s*animation-duration:/.test(css), 'paging only changes its length');
   assert.ok(!/(^|\n)\.screen\.ghost\{/.test(css), 'no bare .screen.ghost animation rule: #ui > .screen would beat it');
-  /* Home, Discover and All games hold the old page until the new one is whole */
-  assert.ok(/DARKPAGE = new Set\(\['menu', 'store', 'all'\]\)/.test(main) && /held \? \['hold'\]/.test(main), 'go() holds the dark pages');
-  /* the sheet's own fade-out beats #ui > .screen too, and honours reduced motion */
-  assert.ok(/#ui > \.screen\.dim\.hsheetwrap\.out\{[^}]*animation:hsveilout/.test(home));
-  assert.ok(/prefers-reduced-motion: reduce\)\{[^}]*hsheetwrap[^}]*animation:none/.test(home));
+  /* every full page holds the old page until the new one is whole (Home, Discover, All games, Create, Profile out of ...) */
+  assert.ok(/PAGES = new Set\(\['menu', 'store', 'all', 'create', 'pro', 'who', 'calibrate'\]\)/.test(main) && /held \? \['hold'\]/.test(main), 'go() holds the pages');
+  /* the sheet's own card fade-out, and the reduced-motion setting keeps the fade (it takes away the rise only) */
+  assert.ok(/#ui > \.screen\.dim\.hsheetwrap\.out \.hsheet\{[^}]*animation:hscardout/.test(home));
+  assert.ok(/prefers-reduced-motion: reduce\)\{[^}]*hsheetwrap[^}]*animation-name:screenin/.test(home));
 });
 
 test('Settings: the Testing group (Trusted phones and the rest) is shown to the owner only (owner, 2026-12-06)', () => {

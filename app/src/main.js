@@ -3,6 +3,7 @@ import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art
 import { week } from './ui/week.js';
 import { launch } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
+import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
 import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
@@ -105,12 +106,12 @@ const BODY_PAGES = new Set(['create']);
    Create, and signing in. */
 const HOMEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who']);
 
-/* The pages that crossfade into each other (Create and Create Pro are paper-coloured pages that just appear: no crossfade between the tab pages, except among the dark three below) */
-const FADEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'results']);
-const TABBY = new Set(['menu', 'store', 'all', 'create', 'pro']);
-/* Home, Discover and All games are dark, full-screen pages (hero art on ink). Between them the old page is kept under the new one and stays whole until the new one has faded in over it
-   (`.ghost.hold`, style.css): without that the page was cleared at once and the new one rose out of the paper-white page behind it, a white flash both ways (owner, 2026-12-05) */
-const DARKPAGE = new Set(['menu', 'store', 'all']);
+/* The pages that crossfade into each other (and the results page, which fades out over the old one as before) */
+const FADEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'results', 'calibrate']);
+/* Every full page changes the same way (ui/transition.js, 0.3 s ease-out): the old page is held whole under the new one, which fades in over it, then the old one goes. Never the paper behind them */
+const PAGES = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'calibrate']);
+/* (a page that is a veil over the painted world, not a page of its own, cannot hold the old one under it: it would show through; there the old page fades out as the veil comes in) */
+const VEIL_PAGE = new Set(['who', 'calibrate']);
 const INTO_GAME = new Set(['starting', 'lineup', 'framing', 'join', 'play']);
 /* (?fx=0 turns the page fades off - the rehearsals read the page, and two pages at once would confuse them) */
 const NOFX = /[?&]fx=0\b/.test(location.search);
@@ -123,15 +124,23 @@ function go(next, build){
   /* (a page with something to tidy away first - the Store's previews) */
   if (scene && scene.leave) scene.leave();
   if (next !== 'results'){ pendingUnwrap = null; if (unwrapUp) unwrapUp.close(); }
-  if (next !== 'play') giftRun = null;
+  if (next !== 'play'){ giftRun = null; pauseVeil = 0; }
   const was = mode;
   /* (the game is drawn with its players again, unless this is the results stage's own page: 0088) */
   showPlayers();
   /* the old page stays a moment, fading out under the new one fading in */
   const ui = document.getElementById('ui');
-  const held = DARKPAGE.has(was) && DARKPAGE.has(next) && was !== next;
-  const ghosts = ui && !NOFX && FADEY.has(was) && FADEY.has(next) && (held || !(TABBY.has(was) && TABBY.has(next))) ? [...ui.children] : [];
+  const held = PAGES.has(was) && PAGES.has(next) && was !== next && !VEIL_PAGE.has(next);
+  const ghosts = ui && !NOFX && FADEY.has(was) && FADEY.has(next) && was !== next ? [...ui.children] : [];
+  /* leaving a page that is a veil over the painted world (Who's playing?): the world is on the stage canvas, which Home is about to repaint, so the held page takes a copy of it with it (else it goes pale under its veil) */
+  if (ghosts.length && VEIL_PAGE.has(was)){
+    try {
+      const st = document.getElementById('stage'), top = ghosts[ghosts.length - 1];
+      if (st && st.width && top){ const cv = document.createElement('canvas'); cv.width = st.width; cv.height = st.height; cv.className = 'ghostworld'; const cx = cv.getContext('2d'); if (cx){ cx.drawImage(st, 0, 0); cx.fillStyle = getComputedStyle(top).backgroundColor; cx.fillRect(0, 0, cv.width, cv.height); top.style.background = 'transparent'; top.insertBefore(cv, top.firstChild); } }
+    } catch {}
+  }
   if (!INTO_GAME.has(next)) launch.release(true);
+  if (next !== 'starting' && next !== 'play') launch.dropFrom();
   mode = next;
   /* (phones stay for the rounds of one game - starting, the join card, playing, the scores - and go with anything else) */
   dropWait();
@@ -155,7 +164,7 @@ function go(next, build){
     ghosts.forEach(g => g.classList.add('ghost', ...(held ? ['hold'] : [])));
     ui.prepend(...ghosts);
     ui.classList.add('paging');
-    setTimeout(() => { ghosts.forEach(g => g.remove()); ui.classList.remove('paging'); }, held ? 440 : 380);   /* (a held page goes only when the new one is whole) */
+    setTimeout(() => { ghosts.forEach(g => g.remove()); ui.classList.remove('paging'); }, PAGE_MS + (held ? 60 : 30));   /* (a held page goes only when the new one is whole) */
   }
 }
 
@@ -262,6 +271,7 @@ function toGame(g){
   if (appMode.creator()) return;
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
+  if (playAgain && mode === 'results') launch.holdFrom(launch.snapshot());       /* (the stage is held while the round is made, then crossfades to the blurred world: no cut) */
   playedLately(g.id);
   ambience.stop();
   players = pose.cap;
@@ -422,6 +432,7 @@ function startRound(){
   start = new StartRun({ how: !playAgain, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
   start.hw = howOf(inst);
   go('play', null);
+  launch.fadeFrom(PAGE_MS);
   hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
   if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
 }
@@ -562,11 +573,12 @@ function checkPause(dt){
   handsUp = any ? handsUp + dt : 0;
   if (handsUp >= game.pauseHold){ handsUp = 0; openPause(); }
 }
+let pauseVeil = 0;      /* how blurred the game is under the pause card and "Still there?": 0 to 1, eased over the overlay's length */
 function openPause(){
   if (paused) return;
   paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
-    () => { paused.remove(); paused = null; cursor.reset(); },
-    () => { paused.remove(); paused = null; roundDone(); (game.back || toHomeFromGame)(); },
+    () => { fadeOutLayer(paused); paused = null; cursor.reset(); },
+    () => { fadeOutLayer(paused); paused = null; roundDone(); (game.back || toHomeFromGame)(); },
     game.back ? 'Back to Create' : 'Home');
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
@@ -577,7 +589,7 @@ function openPause(){
    the scores or the camera check, home. */
 remote.install(() => {
   if (unwrapUp){ unwrapUp.skip(); return; }        /* (Back skips the unwrap, it does not leave the results) */
-  if (mode === 'play' && !lost){ if (paused){ paused.remove(); paused = null; cursor.reset(); } else openPause(); }
+  if (mode === 'play' && !lost){ if (paused){ fadeOutLayer(paused); paused = null; cursor.reset(); } else openPause(); }
   else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
   else if (mode === 'results') toHomeFromGame();
   else if (mode === 'all') toMenuFromAll();
@@ -620,7 +632,7 @@ function openStill(){
   lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); (game.back || toHomeFromGame)(); }, game.back ? 'Back to Create' : 'Home');
   sfx.whoosh();
 }
-function closeStill(){ if (lost){ lost.remove(); lost = null; } stillUp = false; idle.reset(); cursor.reset(); }
+function closeStill(){ if (lost){ fadeOutLayer(lost); lost = null; } stillUp = false; idle.reset(); cursor.reset(); }
 const EMPTY_HEAL = 20;
 let healed = false;
 
@@ -816,6 +828,7 @@ function tick(now){
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
   if (start && start.done) start = null;
+  pauseVeil = mode === 'play' && (paused || stillUp) ? Math.min(1, pauseVeil + dt / OVERLAY_S) : Math.max(0, pauseVeil - dt / OVERLAY_S);
   const startEnvNow = mode === 'play' && inst && start ? startEnv() : null;
   if (startEnvNow && start.cover && start.coverAlpha > 0){
     /* the cover is the world behind How to play (softened) and, from GO, crosses into the live game under it (0095) */
@@ -829,10 +842,10 @@ function tick(now){
     if (!bg){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
     drawStartWorld(c, W, H, start, { backdrop: bg, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
   }
-  else if (mode === 'play' && inst && (paused || stillUp)){
-    /* under the pause card and "Still there?" the game is blurred and veiled, as behind How to play and the results (0102) */
+  else if (mode === 'play' && inst && pauseVeil > 0.002){
+    /* under the pause card and "Still there?" the game is blurred and veiled, as behind How to play and the results (0102); the blur eases in and out with the card (0.2 s, transition.js), never in one frame */
     const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
-    drawStartWorld(c, W, H, { t: 0, veil: 1, cover: null, how: false, away: 1 }, { backdrop: bg, sway: 0 });
+    drawStartWorld(c, W, H, { t: 0, veil: pauseVeil, cover: null, how: false, away: 1 }, { backdrop: bg, sway: 0 });
   }
   else if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
   if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor until GO! has lifted: Ready, Set, GO stand alone, 0096; then the card, 0109) */

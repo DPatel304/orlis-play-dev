@@ -202,7 +202,7 @@ test('the wardrobe: the lit tile is previewed on Cubo; OK wears it, OK again tak
   assert.deepEqual(w.preview(), { face: 'star-glasses' }, 'and Cubo shows it off (it is not tried on again until the light moves)');
   /* the remote's Back presses the .close button; Escape closes it too */
   q(layer, '.btn.close').dispatchEvent({ type: 'pick' });
-  assert.equal(closed, 1); assert.ok(!layer.isConnected);
+  assert.equal(closed, 1); assert.ok(layer.classList.contains('out'), 'it fades out (0.2 s), not cut'); await new Promise(r => setTimeout(r, 260)); assert.ok(!layer.isConnected);
   const again = openWardrobe({ profile: account.state.profiles[1], onClosed: () => closed++ });
   assert.equal(again.__wardrobe.lit, 'star-glasses', 'it opens on something worn');
   press('Escape'); assert.equal(closed, 2);
@@ -245,7 +245,7 @@ test('Cubo\'s face in the profile sheet opens the wardrobe, for every child (no 
   const face = q(sheet, '.hsface-btn');
   assert.ok(face && face.tagName === 'BUTTON', 'the face is a button');
   face.dispatchEvent({ type: 'pick' });
-  assert.ok(q(ui, '.wardrobe'), 'the wardrobe is open'); assert.ok(!q(ui, '.hsheetwrap'), 'the sheet made way');
+  assert.ok(q(ui, '.wardrobe'), 'the wardrobe is open'); assert.ok(!q(ui, '.hsheetwrap') || q(ui, '.hsheetwrap').classList.contains('out'), 'the sheet made way (it fades out as the wardrobe fades in)');
   q(ui, '.wardrobe').__wardrobe.close();
 });
 

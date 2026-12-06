@@ -3,6 +3,7 @@
    "Copy my tuning" puts the changed values on the clipboard as plain text for the owner to paste to the assistant. Kept on this PC only
    (tracking/tuning.js); nothing is sent anywhere. */
 import { screen, h } from './screens.js';
+import { fadeOutLayer, placeOver } from './transition.js';
 import { button, onPick } from './cursor.js';
 import { homeButton } from './brand.js';
 import { sfx } from '../audio/sound.js';
@@ -13,10 +14,11 @@ import { copyText } from './clip.js';
 const num = (v) => String(+(+v).toFixed(4));
 const build = () => typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 
-export function openTuning(){
+export function openTuning({ under = null } = {}){
   const s = screen('dim'); s.style.zIndex = 5; s.classList.add('setscreen', 'setsheet', 'tunescreen');
   const card = h('div', 'setcard');
-  const close = () => { sfx.back?.(); s.remove(); };
+  const close = () => { sfx.back?.(); fadeOutLayer(s); };
+  placeOver(s, under);          /* (it replaces Settings, which comes back as this closes) */
   const home = homeButton(close); home.classList.add('close');
   s.appendChild(home);
   const head = h('div', 'sethead'); head.append(h('h2', '', 'Tuning'));

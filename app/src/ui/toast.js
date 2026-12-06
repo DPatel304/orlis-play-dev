@@ -3,6 +3,7 @@
    wrong (red), on every page, like the problems under the sign-in card.
    A newer note replaces the one showing. */
 import { iconHTML } from './icons.js';
+import { OVERLAY_MS } from './transition.js';
 let showing = null;
 
 export function toast(text, { bad = false, ms = bad ? 6000 : 3500, icon = '' } = {}){
@@ -14,6 +15,6 @@ export function toast(text, { bad = false, ms = bad ? 6000 : 3500, icon = '' } =
   if (icon){ t.innerHTML = iconHTML(icon, 96); t.appendChild(document.createTextNode(' ' + text)); } else t.textContent = text;
   document.body.appendChild(t);
   showing = t;
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); if (showing === t) showing = null; }, 350); }, ms);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); if (showing === t) showing = null; }, OVERLAY_MS + 20); }, ms);
   return t;
 }

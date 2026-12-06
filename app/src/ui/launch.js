@@ -14,6 +14,7 @@
      launch.release(now)  the cover goes (a fade, or at once): for a screen that is not How to play (the line-up, the phones' join card)
      launch.snapshot()    the screen as it is now, to be shrunk away (the results stage, a paused game)
      launch.shrink({ snap, g, tile })     the way back: the snapshot shrinks into the game's tile on Home (0.65 s); Home un-dims. No tile on screen: it fades.
+     launch.holdFrom(snap) / fadeFrom(ms) / dropFrom()   Play again: the results stage held over the round's start, then crossfaded away
      launch.seek(T)       (stills and tests) stop the clock and put the zoom at T seconds after its landing (negative: before it)
 
    Only transform, opacity and clip-path move, by the browser's own animation engine (the Web Animations API), so a blocked main thread cannot stop them. The corners: the cover is a full-screen
@@ -415,6 +416,22 @@ export const launch = {
       setTimeout(end, ms + 60);
     });
   },
+  /* Play again: the results stage is held (a copy of it, over everything) while the round's own screens are made under it, then it crossfades to the blurred world (PAGE_MS, ease-out); the blur
+     then clears as it always did. A cut from the stage to the world was the one hard edge on that path (transition audit, 2026-12-06). */
+  holdFrom(snap){
+    this.dropFrom();
+    if (!snap) return;
+    const root = this.again = div('zoomveil again'); root.style.pointerEvents = 'none';
+    root.appendChild(snap); document.body.appendChild(root);
+  },
+  fadeFrom(ms){
+    const root = this.again; if (!root) return;
+    this.again = null;
+    const a = canAnimate(root) ? (() => { try { return root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }); } catch { return null; } })() : null;
+    setTimeout(() => drop(root), ms + 60);
+    if (!a){ root.style.transition = 'opacity ' + ms + 'ms ease-out'; root.style.opacity = '0'; }
+  },
+  dropFrom(){ const r = this.again; this.again = null; drop(r); },
   dropBack(){ const b = this.back; this.back = null; if (b){ for (const a of this.anims) { try { a.cancel(); } catch { /* (gone) */ } } this.anims = []; drop(b); } },
 
   /* for stills and tests: stop the clock and put the zoom at T seconds after its landing (negative: before it) */

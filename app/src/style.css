@@ -3,7 +3,7 @@
    --t-base  tabs, panels, popups, things coming in
    --t-slow  the banner, big scene changes
    --ease    the one ease-out; --ease-pop only for a bouncy pop-in */
-:root{ --t-fast:.2s; --t-base:.4s; --t-slow:.65s; --ease:cubic-bezier(.2,.8,.25,1); --ease-pop:cubic-bezier(.2,.9,.3,1.3); --ease-inout:cubic-bezier(.5,0,.2,1); }
+:root{ --t-fast:.2s; --t-base:.4s; --t-slow:.65s; --t-page:.3s; --t-overlay:.2s; --ease:cubic-bezier(.2,.8,.25,1); --ease-pop:cubic-bezier(.2,.9,.3,1.3); --ease-inout:cubic-bezier(.5,0,.2,1); }
 /* Read from across a living room: everything is sized against viewport height,
    because a 10-foot interface has no business using fixed pixels. */
 /* Fredoka: round and warm, and readable from the sofa. Bundled - inlined
@@ -502,7 +502,8 @@ body.remote .btn.kfocus:not(.tvtile):not(.play){ outline:none; transform:scale(1
 .hero{ height:37vh; }
 .btn.tvtile, .btn.tvtile.hot{ box-shadow:none; border:none; background:transparent; }
 /* the corner menu: a round button with three bars, and a little card under it */
-@keyframes popin{ from{ opacity:0; transform:scale(.92) translateY(-1vh) } to{ opacity:1; transform:none } }
+@keyframes popin{ from{ opacity:0; transform:scale(.97) translateY(-.6vh) } to{ opacity:1; transform:none } }
+@media (prefers-reduced-motion: reduce){ @keyframes popin{ from{ opacity:0 } to{ opacity:1 } } }
 /* the game icons: the cube's style - a rounded square in two colours with a
    soft shine, and a simple white picture */
 .btn.tvtile{ width:12vw; }
@@ -575,7 +576,7 @@ body.remote .btn.kfocus:not(.tvtile):not(.play){ outline:none; transform:scale(1
 .setcard{
   width:min(92vw, 40em); padding:2.2vh 2.6vh 1.2vh; border-radius:2.8vh; background:#fff; color:#16161d;
   box-shadow:0 2.4vh 6vh rgba(30,40,90,.18), 0 0 0 1px rgba(20,24,50,.05);
-  font-size:clamp(14px, 2.3vh, 26px); text-align:left; animation:popin var(--t-fast) var(--ease) both;
+  font-size:clamp(14px, 2.3vh, 26px); text-align:left; animation:popin var(--t-overlay) ease-out both;
 }
 .sethead{ display:flex; align-items:center; justify-content:space-between; margin-bottom:1vh; }
 .sethead h2{ margin:0; font-size:1.5em; }
@@ -617,7 +618,7 @@ body.titled #ui > .screen{ top:34px; }
 
 /* ---------- smooth screen changes ----------
    Each screen and window fades in rather than snapping. */
-#ui > .screen{ animation:screenin var(--t-fast) ease both; }
+#ui > .screen{ animation:screenin var(--t-overlay) ease-out both; }
 #ui > .screen.boot{ animation:none; }
 @keyframes screenin{ from{ opacity:0 } }
 
@@ -738,7 +739,7 @@ canvas.avface{ display:block; border-radius:22%; }
 .favrow canvas.avface{ width:12vh; height:12vh; background:#f1f2f7; }
 .avmaker{ display:flex; align-items:center; justify-content:center; }
 .avcard{ display:flex; width:min(94vw, 150vh); height:min(88vh, 70vw); background:#faf6ec; color:#2f2b45; border-radius:3.4vh;
-  box-shadow:0 3vh 8vh rgba(52,40,96,.28); overflow:hidden; animation:popin var(--t-fast) var(--ease) both; font-size:clamp(14px, 2.3vh, 26px); }
+  box-shadow:0 3vh 8vh rgba(52,40,96,.28); overflow:hidden; animation:popin var(--t-overlay) ease-out both; font-size:clamp(14px, 2.3vh, 26px); }
 .avleft{ flex:0 0 38%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:2vh; background:#f3ecdc; }
 .avstage{ width:100%; flex:1; min-height:0; }
 .avname{ font-size:1.8em; font-weight:700; margin-top:.4vh; }
@@ -917,10 +918,10 @@ canvas.avface{ display:block; border-radius:22%; }
   position:fixed; left:50%; top:calc(var(--safe) + 7.5vh); z-index:60; transform:translateX(-50%);
   max-width:min(90vw, 36em); width:max-content; padding:.75em 1.4em; border-radius:1.3em;
   background:rgba(255,255,255,.96); color:#24242e; font-family:var(--sys); font-weight:600; font-size:clamp(13px, 2.1vh, 24px); line-height:1.4; text-align:center;
-  box-shadow:0 1vh 3.4vh rgba(30,40,90,.18); animation:toastin var(--t-base) ease-out both; pointer-events:none;
+  box-shadow:0 1vh 3.4vh rgba(30,40,90,.18); animation:toastin var(--t-overlay) ease-out both; pointer-events:none;
 }
 .toast.bad{ background:#fff1f2; color:#be123c; box-shadow:0 0 0 1px #fecdd3, 0 1vh 3vh rgba(190,18,60,.14); }
-.toast.out{ animation:toastout var(--t-base) ease-in both; }
+.toast.out{ animation:toastout var(--t-overlay) ease-out both; }
 @keyframes toastin{ from{ opacity:0; transform:translate(-50%, -1.6vh) } to{ opacity:1; transform:translate(-50%, 0) } }
 @keyframes toastout{ to{ opacity:0; transform:translate(-50%, -1.6vh) } }
 .ferr{
@@ -979,11 +980,17 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 /* pages crossfade: the old one stays a moment, fading out under the new one fading in.
    (These rules need the `#ui >` of `#ui > .screen` above or that one wins: until 2026-12-05 the "ghost" re-ran screenin, faded IN from nothing, and the paging class coming off
    swapped the new page's animation name, so it started again from nothing: the white flash. The new page keeps the one animation, screenin, and only its length changes.) */
-#ui > .screen.ghost{ pointer-events:none; animation:pageout var(--t-base) ease both; }
+#ui > .screen.ghost{ pointer-events:none; animation:pageout var(--t-page) ease-out both; }
 @keyframes pageout{ to{ opacity:0; } }
 /* a dark page kept whole under the next dark page (Home, Discover, All games): the new one fades in over it, then it is removed: never the paper behind them */
 #ui > .screen.ghost.hold{ animation:none; opacity:1; }
-#ui.paging > .screen:not(.ghost){ animation-duration:var(--t-base); }
+#ui.paging > .screen:not(.ghost){ animation-duration:var(--t-page); animation-timing-function:ease-out; }
+/* an overlay going out fades with the same length it came in with (transition.js: fadeOutLayer); one that another replaced (Settings under Trusted phones) is hidden, and fades back when the top one closes */
+#ui > .screen.out{ animation:screenout var(--t-overlay) ease-out both; pointer-events:none; }
+#ui > .screen.under{ animation:screenout var(--t-overlay) ease-in both; pointer-events:none; }
+@keyframes screenout{ to{ opacity:0; visibility:hidden; } }
+/* the copy of the screen that shrinks away (launch.snapshot) is a clone: its pages must not play their entrances again (they restarted from nothing and the card was gone in one frame) */
+.uiclone, .uiclone *{ animation:none !important; }
 
 /* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in clean.css) */
 .launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper);   /* (owner, 2026-12-03: the signature on white again, as it used to be) */ overflow:hidden; animation:fadein var(--t-base) ease; }
@@ -991,7 +998,8 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 canvas.cubo{ display:block; }
 .gbcubo{ position:absolute; right:7vw; top:6vh; width:36vh; height:36vh; pointer-events:none; z-index:1; }
 .gbcubo canvas{ width:100%; height:100%; filter:drop-shadow(0 1.2vh 2.4vh rgba(10,10,40,.35)); }
-@media (prefers-reduced-motion: reduce){  #ui > .screen.ghost{ animation:none; display:none; } #ui.paging > .screen:not(.ghost){ animation:none; } }
+/* the operating system's reduced-motion setting takes away movement, never the fade: the page and overlay crossfades stay (no scale, no slide) */
+@media (prefers-reduced-motion: reduce){ .screen.home{ animation-name:screenin; } }
 
 
 /* Settings: the speaker beside the volume bar is the mute */
@@ -1126,3 +1134,10 @@ body.remote .btn.slock.kfocus:not(.tvtile):not(.play){ outline:none; box-shadow:
 .btn.setbtn.trustall{ border:none; background:transparent; color:#b03462; padding-left:0; }
 .trustnone{ padding:1em .2em; color:#8a8499; }
 svg.star .s1{ fill:#ffc83d; stroke:#ffc83d; } svg.star .s2{ fill:#ffe27a; }
+/* the operating system's reduced-motion setting: the toast's slide goes, its fade stays */
+@media (prefers-reduced-motion: reduce){
+  @keyframes toastin{ from{ opacity:0; transform:translate(-50%, 0) } to{ opacity:1; transform:translate(-50%, 0) } }
+  @keyframes toastout{ from{ opacity:1; transform:translate(-50%, 0) } to{ opacity:0; transform:translate(-50%, 0) } }
+}
+/* the painted world a veil page (Who's playing?) was drawn over, copied under it while it is held for the next page to fade in over it (main.js go) */
+.screen > canvas.ghostworld{ position:absolute; left:0; top:0; width:100%; height:100%; z-index:-1; pointer-events:none; }

@@ -2,6 +2,7 @@
    (Esc stops), and one result card with the plain-text report, copied for the owner to paste to the assistant. The runner and the report are
    in speedcheck.js. Nothing is sent anywhere. */
 import { screen, h } from './screens.js';
+import { fadeOutLayer, placeOver } from './transition.js';
 import { button, onPick } from './cursor.js';
 import { homeButton } from './brand.js';
 import { sfx } from '../audio/sound.js';
@@ -14,11 +15,12 @@ const small = (label, fn, cls = '') => onPick(button(label, 'setbtn ' + cls), fn
 const esc = (t) => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 let running = false;
 
-export function openSpeedCheck(){
+export function openSpeedCheck({ under = null, reopen = null } = {}){
   if (running) return null;
   const s = screen('dim'); s.style.zIndex = 5; s.classList.add('setscreen', 'setsheet', 'speedscreen');
   const card = h('div', 'setcard');
-  const close = () => { sfx.back?.(); s.remove(); };
+  const close = () => { sfx.back?.(); fadeOutLayer(s); };           /* (Settings, which it replaced, fades back as it goes) */
+  placeOver(s, under);
   const home = homeButton(close); home.classList.add('close');
   s.appendChild(home);
   const head = h('div', 'sethead'); head.append(h('h2', '', 'Speed check'));
@@ -29,12 +31,12 @@ export function openSpeedCheck(){
     <p>Last, a 3D check: the playroom with four runners, drawn in 3D for about ${SECS_3D} seconds, to see whether this PC runs 3D smoothly.</p>
     <p>Keep this window in front and leave the computer alone. At the end you get one card, and the report is copied: paste it to Claude. Nothing is sent anywhere.</p>`;
   const bar = h('div', 'tunebar');
-  bar.append(small('Start', () => { sfx.select?.(); s.remove(); go(); }, 'go'), small('Not now', close));
+  bar.append(small('Start', () => { sfx.select?.(); if (under) under.remove(); fadeOutLayer(s); go(reopen); }, 'go'), small('Not now', close));
   card.append(head, body, bar); s.appendChild(card);
   return s;
 }
 
-async function go(){
+async function go(reopen = null){
   running = true;
   const panel = h('div', 'speedpanel'); panel.setAttribute('role', 'status');
   panel.innerHTML = '<b>Speed check</b><span class="spwhat">Starting…</span><span class="spbar"><i></i></span><span class="spleft"></span><span class="spkey">Press Esc to stop</span>';
@@ -56,14 +58,14 @@ async function go(){
   catch (e){ err = e; }
   removeEventListener('keydown', onKey, true); panel.remove(); running = false;
   if (err){ toast(`Speed check could not run: ${err.message || err}`, { ms: 6000, bad: true }); return; }
-  showResult(res, halted);
+  showResult(res, halted, reopen);
 }
 
 /* the result card: a row a game, camera off and on side by side, and the report to copy */
-export function showResult(res, stopped = false){
+export function showResult(res, stopped = false, reopen = null){
   const s = screen('dim'); s.style.zIndex = 5; s.classList.add('setscreen', 'setsheet', 'speedscreen', 'speedresult');
   const card = h('div', 'setcard');
-  const close = () => { sfx.back?.(); s.remove(); };
+  const close = () => { sfx.back?.(); fadeOutLayer(s); if (reopen) reopen(); };      /* (back to Settings, where it started) */
   const home = homeButton(close); home.classList.add('close');
   s.appendChild(home);
   const head = h('div', 'sethead'); head.append(h('h2', '', stopped ? 'Speed check (stopped)' : 'Speed check'));

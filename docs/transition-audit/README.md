@@ -1,6 +1,6 @@
 # Transition audit (2026-12-06)
 
-The owner asked: "check all transitions from one screen or menu to another, and make sure they all look smooth and there is consistency." This is the evidence only: **no app code was changed.**
+The owner asked: "check all transitions from one screen or menu to another, and make sure they all look smooth and there is consistency." The first part below is the evidence from before the fix (nothing was changed when it was written); **the "After" section at the end is the same tool run on the fixed app.**
 
 - Tool: `app/tools/transition-audit-shots.mjs` (real app, vite, headless Chromium 1920x1080, a recorded video per scenario cut into 25 frames a second = 40 ms; the family is faked in page storage, no Orlis Server, so Discover shows "Loading Discover..."). Run `node tools/transition-audit-shots.mjs [--dpr 2] [--only boot,signin,home,sheet,game,pause,results,again,home-back,calm,reduced]`.
 - Filmstrips: `docs/transition-audit/strips/<id>-dpr1.jpg` (dpr 2 for the Home, sheet and boot ones too: `-dpr2.jpg`). Four columns, left to right and top down; the stamp on each frame is the time since the press (80 ms apart, 160 ms for the four longer ones: `cover-to-how-to-play`, `how-to-play-to-ready-set-go`, `go-to-play`, `results-to-play-again`; the overview `finished-to-results-stage-overview` is 320 ms).
@@ -78,3 +78,32 @@ Duration and easing are the code's; "through" is what the picture goes through; 
 - **Dialogs:** the Create pop-up (`fpopwrap`, `create.js:109`), the kid editor, the gift unwrap and the "who's playing" name pop-up need a server or gifts, which this tool does not have.
 - **Sign-in, setup and error screens:** the sign-in page was reached only as far as "This laptop isn't online / Try again" (faked Windows app, no server); the connect and Claude steps (`setup.js`) were not.
 - Remote, hand and keyboard moves all end in the same `pick` event, so only the click and Escape paths were filmed.
+
+
+## After (the one standard, 2026-12-06)
+
+The standard (`app/src/ui/transition.js`, `--t-page` and `--t-overlay` in `style.css`): a **page change** is one crossfade, 0.3 s ease-out, the old page held whole under the new one and then removed; an **overlay** (sheet, Settings and its sub-pages, wardrobe, pause card, "Still there?", pop-ups, toasts) fades in **and out** over 0.2 s; one overlay at a time (a sub-page replaces Settings, Escape closes the top one and shows the one under it); blur eases in and out with its card (pause) or crossfades (Results to Play again, the shrink home); the operating system's reduced-motion setting and Calmer motion take away movement, never the fades.
+
+Run: `node tools/transition-audit-shots.mjs [--dpr 2] [--only ...]` (now also covers Calmer motion and the OS setting over every page and menu, and counts **paper** frames (about 236 grey) and **flat** frames (one flat colour) as well as white and black). Strips: `docs/transition-audit/after/strips/`, numbers `after/metrics-dpr1.json`, `-dpr2.json` (dpr 2: Home, sheet, Settings, boot). Contact sheet of the 12 that were off: `before-after.jpg` (top before, bottom after).
+
+**Result, normal, Calmer motion and OS reduced motion (dpr 1; dpr 2 agrees): white 0, paper 0, flat 0, black 0 on every transition; dip 0 everywhere; no movement after a fade except the signature's covers (row 1, unchanged, exempt).** The counter's `snap` still reads 1 or 2 on short fades: they are 0.2 s fades filmed at 25 frames a second in software GL (a heavy backdrop blur or the wardrobe's canvas drops frames); the DOM was sampled by hand (opacity 1, 0.3, 0 over 150 ms for Settings and the wardrobe) and the strips show the in-between frames.
+
+| # | From to | Before | After |
+|---|---|---|---|
+| 7, 8 | Home to Create, Create to Home | paper white frame, snap | held crossfade 0.3 s, no white (`home-to-create`, `create-to-home`) |
+| 11 | Sheet to Settings | one frame of Home, dip | the sheet fades under Settings as it fades in |
+| 12 | Settings closes | cut | fades 0.2 s |
+| 13, 15, 17 | Settings to Trusted phones, Tuning, Speed check | stacked, text overlapping, Speed check dropped Settings | replaces Settings (it fades out under, hidden), no overlap after 0.2 s |
+| 14, 16, 18 | their closes | cut; Escape did nothing on Trusted phones; Speed check went Home | fade 0.2 s back to Settings; Escape works on all three (the result card of Speed check also returns to Settings) |
+| 20 | Profile to Home | light grey wash, rows slid up after | Profile held (with its painted world copied under its veil) while Home fades in over it; Home's rows no longer rise (`hrise` removed) |
+| 22 | Wardrobe closes | cut | fades 0.2 s |
+| 30, 32 | Pause card / "Still there?" Keep playing | cut, blur dropped in one frame | card fades 0.2 s and the blur eases out with it (`pauseVeil`) |
+| 31, 36 | Pause / Results to Home (shrink) | blur and card dropped in one frame, then the shrink | the copied screen keeps its card (the clone replayed the card's entrance from nothing and hid it) and the blur/card fade out during the shrink |
+| 35 | Results to Play again | cut from the stage to the blurred world | the stage is held (a copy) and crossfades 0.3 s to the blurred world, then it unblurs as before |
+| 39, 40 | Home and Discover with the OS reduced motion | paper-grey frames, snaps, movement after | the same crossfade as normal (no scale or slide kept, fades kept) |
+| 41 | Sheet with the OS reduced motion | cut | fades |
+| 9, 10 | Sheet opens, closes | 0.2 s in, 0.18 s out | 0.2 s both ways (stays smooth) |
+| 24 | Toast | 0.4 s in, 0.35 s out | 0.2 s both ways |
+| 1-6, 19, 21, 25-29, 33, 34, 37, 38 | boot, Home with Discover and All games, sheet to Profile, wardrobe in, the launch, the start, Finished, results stage, Calmer motion | smooth | smooth, unchanged (the signature, tile zoom, cover hold, Ready, Set, GO and the results stage's own choreography are exempt) |
+
+Not reached (as before): the camera check (no way in), "Still there?" (a minute of nobody moving, two test games), the Create/kid-editor/gift pop-ups (they need a server; their code path is the same `fadeOutLayer`), the sign-in steps past "not online". Home's covers still paint in over about a second after boot and Discover's rows after the server answers: the covers are made lazily one at a time between frames (`ui/squares.js`) and making them all before the fade would block the page change; left as is, see the report.

@@ -154,7 +154,7 @@ test('pause and "Still there?" (0102): Orlis\'s own word in the shared white-and
   assert.ok(!/sunflower|lettering\(/.test(scr.slice(scr.indexOf('function pauseCard'), scr.indexOf('/* ---------- lost player'))), 'not the yellow round-start lettering');
   const main = read('main.js');
   assert.match(main, /function drawHUD\(dt = 0\)\{\s*if \(mode !== 'play' \|\| !inst\) return;\s*if \(paused \|\| stillUp\) return;/, 'no corner faces or clock under the card');
-  assert.match(main, /else if \(mode === 'play' && inst && \(paused \|\| stillUp\)\)\{[\s\S]*?startBackdrop\(W, H[\s\S]*?drawStartWorld\(c, W, H, \{ t: 0, veil: 1/, 'the game blurred behind');
+  assert.match(main, /else if \(mode === 'play' && inst && pauseVeil > 0\.002\)\{[\s\S]*?startBackdrop\(W, H[\s\S]*?drawStartWorld\(c, W, H, \{ t: 0, veil: pauseVeil/, 'the game blurred behind (eased in and out with the card)');
 });
 
 test('U6: Edit child has no emoji picture picker (the avatar maker is the picture); a new child goes on to the maker', () => {

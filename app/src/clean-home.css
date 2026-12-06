@@ -77,7 +77,7 @@
 /* at rest: two rows whole on screen, 24.8 units apart, the first shown label at 52.4. Home scrolls (0097): --first is the row at the top of the two, and the rows slide up by a row each time
    the focus moves down past the pair (smoothly, the .hrows transition), so the lit row is always whole, never clipped */
 .home.rest .hrows{ top:calc(var(--u)*(52.4 - 24.8 * var(--first,0))); }
-.home.arrive .hrows{ animation:hrise .7s var(--ease) both; } @keyframes hrise{ from{ opacity:0; transform:translateY(calc(var(--u)*4)); } }
+/* (no entrance of its own: Home fades in with the page change and nothing moves after it, transition.js) */
 .hsec{ height:calc(var(--u)*25.2); transition:opacity var(--t-base) var(--ease); } .hsec.away{ opacity:0; pointer-events:none; }
 .home.rest .hsec{ height:calc(var(--u)*24.8); }
 .home.rest .hlab{ height:calc(var(--u)*5); }
@@ -119,9 +119,9 @@ body.remote .htile.kfocus{ outline:none; }
 /* the profile sheet, behind the profile face (0102 look: frosted dark, white lettering, Home's lit-tile ring; tokens in clean-screens.css) */
 .screen.dim.hsheetwrap{ background:var(--veil); display:block; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
 /* it fades in with its veil (the page fade, style.css) and fades out the same way (menu.js shut): the card rises a little as it comes, never a pop */
-#ui > .screen.dim.hsheetwrap.out{ animation:hsveilout .18s var(--ease) both; pointer-events:none; } @keyframes hsveilout{ to{ opacity:0; } }
-.hsheetwrap .hsheet{ animation:hscard var(--t-fast) var(--ease) both; } @keyframes hscard{ from{ opacity:0; transform:translateY(calc(var(--u)*-1.2)); } }
-@media (prefers-reduced-motion: reduce){ #ui > .screen.dim.hsheetwrap, .hsheetwrap .hsheet{ animation:none; } }
+#ui > .screen.dim.hsheetwrap.out .hsheet{ animation:hscardout var(--t-overlay) ease-out both; } @keyframes hscardout{ to{ opacity:0; transform:translateY(calc(var(--u)*-1.2)); } }
+.hsheetwrap .hsheet{ animation:hscard var(--t-overlay) ease-out both; } @keyframes hscard{ from{ opacity:0; transform:translateY(calc(var(--u)*-1.2)); } }
+@media (prefers-reduced-motion: reduce){ .hsheetwrap .hsheet{ animation-name:screenin; } #ui > .screen.dim.hsheetwrap.out .hsheet{ animation-name:screenout; } }
 .hsheet{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*16); width:calc(var(--u)*56); padding:calc(var(--u)*2.6); background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); border-radius:calc(var(--u)*3); box-shadow:var(--lift); text-align:left; animation:popin var(--t-base) var(--ease) both; }
 .hshead{ display:flex; align-items:center; gap:calc(var(--u)*2); padding:calc(var(--u)*.6) calc(var(--u)*.6) calc(var(--u)*2); }
 .hsface{ display:block; width:calc(var(--u)*9); height:calc(var(--u)*9); border-radius:28%; overflow:hidden; background:var(--glass); flex:none; } .hsface canvas{ width:100%; height:100%; display:block; }

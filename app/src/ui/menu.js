@@ -18,7 +18,7 @@ import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
 import { calmerMotion, setCalmerMotion } from './motion.js';
-import { reduced } from './reduced.js';
+import { fadeOutLayer, placeOver } from './transition.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
 import { icon as drawAccessoryIcon } from './accessories.js';
@@ -173,14 +173,14 @@ export function openProfileSheet({ onRecalibrate, onWho, onClosed, onChanged } =
     head.append(wb, words);
   } else head.append(face, words);
   card.appendChild(head);
-  const esc = (e) => { if (e.key === 'Escape'){ e.preventDefault(); sfx.back(); shut(true); } };
+  const esc = (e) => { if (e.key === 'Escape'){ e.preventDefault(); sfx.back(); shut(); } };
   /* closing: picking a row hands the screen to the next page, so the sheet just goes; Escape or a click outside fades it out as it faded in (a snap away read as a glitch, owner 2026-12-05).
      Home is told at once (its focus ring comes back under the fading veil) and the sheet's layer goes after the fade */
   let closing = false;
-  const shut = (fade = false) => {
+  const shut = () => {
     if (closing || !open.isConnected) return;
     closing = true; removeEventListener('keydown', esc, true);
-    if (fade === true && typeof setTimeout === 'function' && !reduced()){ open.classList.add('out'); setTimeout(() => open.remove(), 180); } else open.remove();
+    fadeOutLayer(open);              /* (every way out fades, 0.2 s: a row picked too, as the next screen fades in over it; the OS's reduced-motion setting keeps it, transition.js) */
     onClosed && onClosed();
   };
   addEventListener('keydown', esc, true);
@@ -196,7 +196,7 @@ export function openProfileSheet({ onRecalibrate, onWho, onClosed, onChanged } =
   const bits = [info ? `Orlis Play ${info.label ? info.label() : info.version}` : '', account.signedIn ? account.state.account.email : ''].filter(Boolean);
   if (bits.length){ const f = h('div', 'hsfoot'); f.textContent = bits.join(' · '); card.appendChild(f); }
   open.appendChild(card);
-  open.addEventListener('pointerdown', (e) => { if (e.target === open){ sfx.back(); shut(true); } });
+  open.addEventListener('pointerdown', (e) => { if (e.target === open){ sfx.back(); shut(); } });
   return open;
 }
 
@@ -211,7 +211,7 @@ function settings(onRecalibrate){
   /* a full-screen sheet (TV size), the big Home button where the logo sits */
   const s = overlay(); s.classList.add('setscreen', 'setsheet');
   const card = h('div', 'setcard');
-  const close = () => { sfx.back?.(); s.remove(); };
+  const close = () => { sfx.back?.(); fadeOutLayer(s); };
   const home = homeButton(close); home.classList.add('close', 'frost');          /* (the remote's Back presses it; the frosted "Home" pill of the new look) */
   s.appendChild(home);
   const head = h('div', 'sethead');
@@ -313,7 +313,7 @@ function settings(onRecalibrate){
   group('Testing');
   /* phones that joined a game before (grown-ups: the list, and Remove) */
   const phones = createTrust().list().length;
-  row('Trusted phones', h('span', 'keyhint', phones ? `${phones} phone${phones === 1 ? '' : 's'}` : 'none yet'), small('See the list', () => { sfx.select?.(); openTrustedPhones(); }));
+  row('Trusted phones', h('span', 'keyhint', phones ? `${phones} phone${phones === 1 ? '' : 's'}` : 'none yet'), small('See the list', () => { sfx.select?.(); openTrustedPhones({ under: s }); }));
   /* the mode, for testing (a build that was told its mode has no switch) */
   if (appMode.canSwitch()){
     const seg = h('div', 'seg');
@@ -322,7 +322,7 @@ function settings(onRecalibrate){
     for (const [m, name] of modes){
       seg.appendChild(small(name, () => {
         if (appMode.get() === m) return;
-        sfx.select(); appMode.set(m); s.remove();
+        sfx.select(); appMode.set(m); fadeOutLayer(s);
       }, 'mode'));
     }
     mark();
@@ -342,7 +342,7 @@ function settings(onRecalibrate){
     /* the test games (Peekaboo Garden's 3D test, the phone stick's pad test) stay out of My library unless this is on */
     const tseg = h('div', 'seg'), TG = [[false, 'Hidden'], [true, 'Shown']];
     const tmark = () => TG.forEach(([v], i) => tseg.children[i].classList.toggle('chosen', testGamesOn() === v));
-    for (const [v, name] of TG) tseg.appendChild(small(name, () => { if (testGamesOn() === v) return; sfx.select?.(); setTestGames(v); s.remove(); }, 'hands'));
+    for (const [v, name] of TG) tseg.appendChild(small(name, () => { if (testGamesOn() === v) return; sfx.select?.(); setTestGames(v); fadeOutLayer(s); }, 'hands'));
     tmark();
     hint = 'Adds the 3D and phone-stick test games to My library.';
     row('Test games', tseg);
@@ -355,9 +355,9 @@ function settings(onRecalibrate){
     row('Look-off style', lseg);
     /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
     hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
-    row('Tuning', small('Open', () => { sfx.select?.(); openTuning(); }, 'hands'));
+    row('Tuning', small('Open', () => { sfx.select?.(); openTuning({ under: s }); }, 'hands'));
     hint = 'Plays each game for 20 seconds with test players and reports how smoothly it ran here.';
-    row('Speed check', small('Start', () => { sfx.select?.(); s.remove(); openSpeedCheck(); }, 'hands'));
+    row('Speed check', small('Start', () => { sfx.select?.(); openSpeedCheck({ under: s, reopen: () => settings(onRecalibrate) }); }, 'hands'));
     /* how the last round ran (it was a line on the results screen; the family's screen has no numbers on it now) */
     hint = lastRound.line ? `${lastRound.game ? lastRound.game + ': ' : ''}${lastRound.line}.` : 'Play a game and its smoothness shows here.';
     row('Last round', h('span', 'keyhint lastround', lastRound.fps ? `Ran at ${lastRound.fps} frames a second` : 'No round yet'));
@@ -404,7 +404,7 @@ function settings(onRecalibrate){
           sfx.select?.();
           if (!trackingSwitchOn('twocam')){ toast('Turn Two cameras on first.', { ms: 3000, bad: true }); return; }
           if (!pose.twoCamCalibrate()){ toast('The second camera is not ready. Start a game or the camera check first.', { ms: 4000, bad: true }); return; }
-          s.remove();
+          fadeOutLayer(s);
           toast('Stand in view of both cameras. Walk around and wave for 20 seconds.', { ms: 5000 });
         }, 'hands'));
         more.push(small('Reset calibration', () => { sfx.select?.(); pose.twoCamReset(); toast('Calibration forgotten: back to two cameras 1 m apart, side by side.', { ms: 3500 }); }, 'hands'));

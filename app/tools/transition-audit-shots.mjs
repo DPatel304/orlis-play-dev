@@ -19,8 +19,8 @@ import { launch as browser } from './draw-common.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
-const DPR = +opt('dpr', 1), PORT = +opt('port', 6457), OUT = resolve(opt('out', resolve(app, '../docs/transition-audit')));
-const ONLY = opt('only', 'boot,signin,home,sheet,game,pause,results,again,home-back').split(',');
+const DPR = +opt('dpr', 1), PORT = +opt('port', 6457), OUT = resolve(opt('out', resolve(app, '../docs/transition-audit/after')));
+const ONLY = opt('only', 'boot,signin,home,sheet,game,pause,results,again,home-back,calm,reduced').split(',');
 const base = `http://127.0.0.1:${PORT}/`;
 const work = join(tmpdir(), `orlis-ta-${DPR}`); rmSync(work, { recursive: true, force: true }); mkdirSync(work, { recursive: true });
 mkdirSync(join(OUT, 'strips'), { recursive: true });
@@ -86,6 +86,7 @@ async function scenario(name, { account = true, init = null, tauri = false, calm
 
 const mean = (g) => { let s = 0; for (const v of g) s += v; return s / g.length; };
 const frac = (g, f) => { let s = 0; for (const v of g) if (f(v)) s++; return s / g.length; };
+const spread = (g) => { const m = mean(g); let s = 0; for (const v of g) s += (v - m) * (v - m); return Math.sqrt(s / g.length); };
 const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
 
 function analyse(sname, dir, fdir, G, m){
@@ -96,14 +97,16 @@ function analyse(sname, dir, fdir, G, m){
   for (let i = Math.max(1, mk - 12); i < Math.min(G.length, mk + 24); i++) if (dist(G[i], G[i - 1]) > 1.2){ i0 = i; break; }
   const iEnd = Math.min(G.length - 1, i0 + Math.round(dur * 25));
   const A = G[Math.max(0, i0 - 2)], B = G[iEnd];
-  const D = dist(A, B), mA = mean(A), mB = mean(B), wA = frac(A, v => v > 235), wB = frac(B, v => v > 235), kA = frac(A, v => v < 30), kB = frac(B, v => v < 30);
-  let white = 0, black = 0, snap = 0, rev = 0, runs = 0, jump = 0, last = i0, firstSettled = -1;
+  const pA = frac(A, v => v > 226 && v < 252), pB = frac(B, v => v > 226 && v < 252), D = dist(A, B), mA = mean(A), mB = mean(B), wA = frac(A, v => v > 235), wB = frac(B, v => v > 235), kA = frac(A, v => v < 30), kB = frac(B, v => v < 30);
+  let paper = 0, flat = 0, white = 0, black = 0, snap = 0, rev = 0, runs = 0, jump = 0, last = i0, firstSettled = -1;
   let pmax = 0, state = 0, pmin = 1, inRun = false;
   const lo = Math.min(mA, mB), hi = Math.max(mA, mB), series = [];
   for (let i = i0; i <= iEnd; i++){
     const g = G[i], d = i > 0 ? dist(g, G[i - 1]) : 0, mu = mean(g);
     const dA = dist(g, A), dB = dist(g, B), p = dA + dB < 1 ? 1 : dA / (dA + dB);
     if (frac(g, v => v > 235) > 0.5 && wA < 0.5 && wB < 0.5) white++;
+    if (frac(g, v => v > 226 && v < 252) > 0.5 && pA < 0.5 && pB < 0.5) paper++;                 /* (the paper colour is about 236 grey: not caught by > 235 alone) */
+    if (spread(g) < 6 && spread(A) >= 6 && spread(B) >= 6) flat++;                                  /* (a frame that is one flat colour while the picture before and after are not) */
     if (frac(g, v => v < 30) > 0.5 && kA < 0.5 && kB < 0.5) black++;
     if (D > 6 && d > Math.max(14, 0.5 * D)) snap++;
     if (d > 2.5) last = i;
@@ -116,7 +119,7 @@ function analyse(sname, dir, fdir, G, m){
     series.push([+((i - i0) * 0.04).toFixed(2), +mu.toFixed(0), +d.toFixed(1), +p.toFixed(2)]);
   }
   const stable = last >= iEnd - 1 ? `>${dur}s` : `${((last - i0) * 0.04).toFixed(2)}s`;
-  const rec = { id: m.id, scenario: sname, dpr: DPR, press: +(i0 / 25).toFixed(2), whiteFrames: white, blackFrames: black, snap, dip: Math.max(rev, runs > 1 ? runs - 1 : 0), dipRuns: runs, reversals: rev, jump, stable, change: +D.toFixed(1), meanA: +mA.toFixed(0), meanB: +mB.toFixed(0), note: m.note || '' };
+  const rec = { id: m.id, scenario: sname, dpr: DPR, press: +(i0 / 25).toFixed(2), whiteFrames: white, paperFrames: paper, flatFrames: flat, blackFrames: black, snap, dip: Math.max(rev, runs > 1 ? runs - 1 : 0), dipRuns: runs, reversals: rev, jump, stable, change: +D.toFixed(1), meanA: +mA.toFixed(0), meanB: +mB.toFixed(0), note: m.note || '' };
   results.push(rec);
   /* the filmstrip */
   const start = Math.max(0, i0 - Math.round(pre * 25));
@@ -126,10 +129,69 @@ function analyse(sname, dir, fdir, G, m){
   const cols = 4, layout = idx.map((_, k) => `${(k % cols) * 480}_${Math.floor(k / cols) * 270}`).join('|');
   const chain = filt.join(';') + ';' + idx.map((_, k) => `[v${k}]`).join('') + `xstack=inputs=${idx.length}:layout=${layout}[o]`;
   try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', chain, '-map', '[o]', '-frames:v', '1', '-q:v', '3', join(OUT, 'strips', `${m.id}-dpr${DPR}.jpg`)]); } catch (e) { console.log('  strip failed', m.id, String(e.message).slice(0, 160)); }
-  console.log(`  ${m.id}: white ${white} black ${black} snap ${snap} dip ${rec.dip} (runs ${runs}, reversals ${rev}) jump ${jump} stable ${stable} change ${D.toFixed(0)}`);
+  console.log(`  ${m.id}: white ${white} paper ${paper} flat ${flat} black ${black} snap ${snap} dip ${rec.dip} (runs ${runs}, reversals ${rev}) jump ${jump} stable ${stable} change ${D.toFixed(0)}`);
 }
 
 /* ---------- the scenarios ---------- */
+const homeBody = async (T, P = '') => {
+    const p = T.p;
+    T.mark(P + 'home-to-discover', { dur: 1.6 }); await p.evaluate(() => window.__scene().items.find(i => i.item && i.item.kind === 'discover').el.dispatchEvent(new CustomEvent('pick'))); await T.wait(2400);
+    T.mark(P + 'discover-to-home', { dur: 1.6 }); await T.pick('.homebtn'); await T.wait(2400);
+    T.mark(P + 'home-to-all-games', { dur: 1.6 }); await T.pick('.htile.allg'); await T.wait(2400);
+    T.mark(P + 'all-games-to-home', { dur: 1.6 }); await T.pick('.agback'); await T.wait(2400);
+    /* Home to Create (a "Make a game" slot) and back */
+    if (await T.has('.htile.slot')){
+      T.mark(P + 'home-to-create', { dur: 1.6 }); await T.pick('.htile.slot'); await T.wait(2600);
+      console.log('  create page buttons:', JSON.stringify(await T.names()).slice(0, 500));
+      const m = await T.mode(); console.log('  mode after the slot:', m);
+      const back = (await T.has('.homebtn')) ? '.homebtn' : null;
+      if (back){ T.mark(P + 'create-to-home', { dur: 1.6 }); await T.pick(back); await T.wait(2400); }
+      else { T.mark(P + 'create-to-home', { dur: 1.6 }); await p.keyboard.press('Escape'); await T.wait(2400); }
+    } else T.skip(P + 'home-to-create', 'no Make a game slot on Home');
+  };
+
+const sheetBody = async (T, P = '') => {
+    const p = T.p;
+    T.mark(P + 'sheet-open', { dur: 1.2 }); await T.pick('.hme'); await T.wait(1600);
+    T.mark(P + 'sheet-close-escape', { dur: 1.2 }); await p.keyboard.press('Escape'); await T.wait(1600);
+    await T.pick('.hme'); await T.wait(1200);
+    T.mark(P + 'sheet-close-click-outside', { dur: 1.2 }); await p.mouse.click(300, 800); await T.wait(1600);
+    /* sheet to Settings, Settings closed */
+    await T.pick('.hme'); await T.wait(1200);
+    T.mark(P + 'sheet-to-settings', { dur: 1.6 }); await T.pick('.sheetitem', 'Settings'); await T.wait(2200);
+    console.log('  settings buttons:', JSON.stringify(await T.names()).slice(0, 900));
+    console.log('  settings rows:', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('.setscreen .setbtn')].map(e => e.textContent.trim()))));
+    /* Settings sub-pages: Trusted phones (See the list), Tuning (Open), Speed check (Start): the last two only in the owner's testing build */
+    for (const [id, re] of [['trusted-phones', '^\\s*See the list'], ['tuning', '^\\s*Open'], ['speed-check', '^\\s*Start']]){
+      if (!(await T.has('.setscreen .setbtn', re))){ T.skip(P + 'settings-to-' + id, 'no such row in Settings in this build (owner-only Testing group)'); continue; }
+      T.mark(P + 'settings-to-' + id, { dur: 1.6 }); await T.pick('.setscreen .setbtn', re); await T.wait(2200);
+      const n = await p.evaluate(() => document.querySelectorAll('.setscreen').length);
+      T.mark(P + id + '-close', { dur: 1.6 }); await p.keyboard.press('Escape'); await T.wait(1800);          /* (Escape: Trusted phones, Tuning and Speed check each go back to Settings) */
+      if (!(await T.has('.setscreen .setbtn', '^\\s*See the list|Full screen'))){ await T.pick('.hme'); await T.wait(900); await T.pick('.sheetitem', 'Settings'); await T.wait(1500); }
+    }
+    T.mark(P + 'settings-close', { dur: 1.2 }); await p.keyboard.press('Escape'); await T.wait(1800);
+    /* the sheet to Profile (Who's playing?) and back */
+    await T.pick('.hme'); await T.wait(1200);
+    if (await T.has('.sheetitem', 'Profile')){
+      T.mark(P + 'sheet-to-profile', { dur: 1.6 }); await T.pick('.sheetitem', 'Profile'); await T.wait(2600);
+      console.log('  profile page buttons:', JSON.stringify(await T.names()).slice(0, 500));
+      T.mark(P + 'profile-to-home', { dur: 1.6 }); await p.keyboard.press('Escape'); await T.wait(2400);
+      if (!(await T.has('.screen.home .htile'))){ T.mark(P + 'profile-pick-to-home', { dur: 1.6 }); await T.pick('.btn.who'); await T.wait(2400); }
+    } else T.skip(P + 'sheet-to-profile', 'no Profile row');
+    /* Customise Cubo */
+    if (!(await T.has('.screen.home .htile'))) await T.wait(1500);
+    await T.pick('.hme'); await T.wait(1200);
+    if (await T.has('.hsface-btn')){
+      T.mark(P + 'sheet-to-wardrobe', { dur: 1.6 }); await T.pick('.hsface-btn'); await T.wait(2600);
+      T.mark(P + 'wardrobe-close', { dur: 1.6 }); await T.pick('.wdclose'); await T.wait(2000);
+    } else { T.skip(P + 'sheet-to-wardrobe', 'no Customise Cubo face on the sheet'); await p.keyboard.press('Escape'); await T.wait(800); }
+    T.skip(P + 'settings-to-camera-check', 'no way in: onRecalibrate is passed to the profile sheet and Settings but nothing calls it (the camera check screen is built by calibration() in ui/screens.js, reached only through toCalibration in main.js)');
+    /* a toast */
+    T.mark(P + 'toast-in-out', { dur: 4.6, stride: 4, n: 16, note: 'in 0.4 s, 3.5 s, out 0.35 s' });
+    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Sent!', { ms: 2500 }); }); await T.wait(4200);
+    T.mark(P + 'toast-bad-in-out', { dur: 4.6, stride: 4, n: 16 });
+    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Something went wrong', { bad: true, ms: 2500 }); }); await T.wait(4200);
+  };
 const S = {
   /* power-on signature to Home */
   boot: () => scenario('boot', { home: false, query: '?debug' }, async (T) => {
@@ -146,66 +208,8 @@ const S = {
     await T.wait(3000);
     console.log('  sign-in screen buttons:', JSON.stringify(await T.names()).slice(0, 400));
   }),
-  /* Home to and from the pages */
-  home: () => scenario('home', {}, async (T) => {
-    const p = T.p;
-    T.mark('home-to-discover', { dur: 1.6 }); await p.evaluate(() => window.__scene().items.find(i => i.item && i.item.kind === 'discover').el.dispatchEvent(new CustomEvent('pick'))); await T.wait(2400);
-    T.mark('discover-to-home', { dur: 1.6 }); await T.pick('.homebtn'); await T.wait(2400);
-    T.mark('home-to-all-games', { dur: 1.6 }); await T.pick('.htile.allg'); await T.wait(2400);
-    T.mark('all-games-to-home', { dur: 1.6 }); await T.pick('.agback'); await T.wait(2400);
-    /* Home to Create (a "Make a game" slot) and back */
-    if (await T.has('.htile.slot')){
-      T.mark('home-to-create', { dur: 1.6 }); await T.pick('.htile.slot'); await T.wait(2600);
-      console.log('  create page buttons:', JSON.stringify(await T.names()).slice(0, 500));
-      const m = await T.mode(); console.log('  mode after the slot:', m);
-      const back = (await T.has('.homebtn')) ? '.homebtn' : null;
-      if (back){ T.mark('create-to-home', { dur: 1.6 }); await T.pick(back); await T.wait(2400); }
-      else { T.mark('create-to-home', { dur: 1.6 }); await p.keyboard.press('Escape'); await T.wait(2400); }
-    } else T.skip('home-to-create', 'no Make a game slot on Home');
-  }),
-  /* the profile sheet, Settings, Profile, Customise Cubo, the camera check, a toast */
-  sheet: () => scenario('sheet', {}, async (T) => {
-    const p = T.p;
-    T.mark('sheet-open', { dur: 1.2 }); await T.pick('.hme'); await T.wait(1600);
-    T.mark('sheet-close-escape', { dur: 1.2 }); await p.keyboard.press('Escape'); await T.wait(1600);
-    await T.pick('.hme'); await T.wait(1200);
-    T.mark('sheet-close-click-outside', { dur: 1.2 }); await p.mouse.click(300, 800); await T.wait(1600);
-    /* sheet to Settings, Settings closed */
-    await T.pick('.hme'); await T.wait(1200);
-    T.mark('sheet-to-settings', { dur: 1.6 }); await T.pick('.sheetitem', 'Settings'); await T.wait(2200);
-    console.log('  settings buttons:', JSON.stringify(await T.names()).slice(0, 900));
-    console.log('  settings rows:', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('.setscreen .setbtn')].map(e => e.textContent.trim()))));
-    /* Settings sub-pages: Trusted phones (See the list), Tuning (Open), Speed check (Start): the last two only in the owner's testing build */
-    for (const [id, re] of [['trusted-phones', '^\\s*See the list'], ['tuning', '^\\s*Open'], ['speed-check', '^\\s*Start']]){
-      if (!(await T.has('.setscreen .setbtn', re))){ T.skip('settings-to-' + id, 'no such row in Settings in this build (owner-only Testing group)'); continue; }
-      T.mark('settings-to-' + id, { dur: 1.6 }); await T.pick('.setscreen .setbtn', re); await T.wait(2200);
-      const n = await p.evaluate(() => document.querySelectorAll('.setscreen').length);
-      T.mark(id + '-close', { dur: 1.6 }); await T.pick(id === 'trusted-phones' ? '.setclose' : id === 'tuning' ? '.tunescreen .close' : '.speedscreen .close'); await T.wait(1800);
-      if (!(await T.has('.setscreen .setbtn', '^\\s*See the list|Full screen'))){ await T.pick('.hme'); await T.wait(900); await T.pick('.sheetitem', 'Settings'); await T.wait(1500); }
-    }
-    T.mark('settings-close', { dur: 1.2 }); await T.pick('.setscreen .close'); await T.wait(1800);
-    /* the sheet to Profile (Who's playing?) and back */
-    await T.pick('.hme'); await T.wait(1200);
-    if (await T.has('.sheetitem', 'Profile')){
-      T.mark('sheet-to-profile', { dur: 1.6 }); await T.pick('.sheetitem', 'Profile'); await T.wait(2600);
-      console.log('  profile page buttons:', JSON.stringify(await T.names()).slice(0, 500));
-      T.mark('profile-to-home', { dur: 1.6 }); await p.keyboard.press('Escape'); await T.wait(2400);
-      if (!(await T.has('.screen.home .htile'))){ T.mark('profile-pick-to-home', { dur: 1.6 }); await T.pick('.btn.who'); await T.wait(2400); }
-    } else T.skip('sheet-to-profile', 'no Profile row');
-    /* Customise Cubo */
-    if (!(await T.has('.screen.home .htile'))) await T.wait(1500);
-    await T.pick('.hme'); await T.wait(1200);
-    if (await T.has('.hsface-btn')){
-      T.mark('sheet-to-wardrobe', { dur: 1.6 }); await T.pick('.hsface-btn'); await T.wait(2600);
-      T.mark('wardrobe-close', { dur: 1.6 }); await T.pick('.wdclose'); await T.wait(2000);
-    } else { T.skip('sheet-to-wardrobe', 'no Customise Cubo face on the sheet'); await p.keyboard.press('Escape'); await T.wait(800); }
-    T.skip('settings-to-camera-check', 'no way in: onRecalibrate is passed to the profile sheet and Settings but nothing calls it (the camera check screen is built by calibration() in ui/screens.js, reached only through toCalibration in main.js)');
-    /* a toast */
-    T.mark('toast-in-out', { dur: 4.6, stride: 4, n: 16, note: 'in 0.4 s, 3.5 s, out 0.35 s' });
-    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Sent!', { ms: 2500 }); }); await T.wait(4200);
-    T.mark('toast-bad-in-out', { dur: 4.6, stride: 4, n: 16 });
-    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Something went wrong', { bad: true, ms: 2500 }); }); await T.wait(4200);
-  }),
+  home: () => scenario('home', {}, (T) => homeBody(T)),
+  sheet: () => scenario('sheet', {}, (T) => sheetBody(T)),
   /* Home tile to game: zoom, cover, How to play, Ready Set GO */
   game: () => scenario('game', { }, async (T) => {
     const p = T.p, st = () => p.evaluate(() => { const s = window.__start && window.__start(), r = window.__round && window.__round(); return { mode: window.__mode(), zoom: document.querySelectorAll('.zoomveil:not(.back)').length, held: !!document.querySelector('.zc-pic.hold'), start: s ? { t: s.t, went: s.went, go: s.times.go, ready: s.times.ready, cover: !!s.cover, how: s.how } : null, clock: r ? r.t : null }; });
@@ -271,21 +275,16 @@ const S = {
     T.mark('results-to-home-shrink', { dur: 1.8, pre: 0.2, note: 'the screen shrinks into the tile (0.65 s)' });
     await T.pick('button, .btn', '^\\s*Home'); await T.until(async () => (await T.mode()) === 'menu', 'home', 8000); await T.wait(1800);
   }),
-  /* the same page changes with Calmer motion on, and with the OS asking for reduced motion */
+  /* the same page changes and menus with Calmer motion on, and with the OS asking for reduced motion */
   calm: () => scenario('calm', { calm: true }, async (T) => {
     const p = T.p;
-    T.mark('calm-home-to-discover', { dur: 1.6 }); await p.evaluate(() => window.__scene().items.find(i => i.item && i.item.kind === 'discover').el.dispatchEvent(new CustomEvent('pick'))); await T.wait(2400);
-    T.mark('calm-discover-to-home', { dur: 1.6 }); await T.pick('.homebtn'); await T.wait(2400);
+    await homeBody(T, 'calm-'); await sheetBody(T, 'calm-');
     await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); window.__ptm.bodies({ lineup: '3m', seed: 1 }); setInterval(() => window.__ptm.live(1 / 30), 33); });
     T.mark('calm-home-tile-to-cover', { dur: 1.6 }); await p.evaluate(() => window.__scene().items[0].el.dispatchEvent(new CustomEvent('pick')));
     await T.until(async () => { const r = await p.evaluate(() => window.__round && window.__round()); return r && r.t >= 3; }, 'play', 60000);
   }),
   reduced: () => scenario('reduced', { reduced: true }, async (T) => {
-    const p = T.p;
-    T.mark('osreduced-home-to-discover', { dur: 1.6 }); await p.evaluate(() => window.__scene().items.find(i => i.item && i.item.kind === 'discover').el.dispatchEvent(new CustomEvent('pick'))); await T.wait(2400);
-    T.mark('osreduced-discover-to-home', { dur: 1.6 }); await T.pick('.homebtn'); await T.wait(2400);
-    T.mark('osreduced-sheet-open', { dur: 1.2 }); await T.pick('.hme'); await T.wait(1500);
-    T.mark('osreduced-sheet-close', { dur: 1.2 }); await p.keyboard.press('Escape'); await T.wait(1500);
+    await homeBody(T, 'osreduced-'); await sheetBody(T, 'osreduced-');
   })
 };
 

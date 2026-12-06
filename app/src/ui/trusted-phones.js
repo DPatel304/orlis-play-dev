@@ -6,6 +6,7 @@
      phoneRows(entries, profiles, now)   the list as plain rows (tested) */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
+import { fadeOutLayer, placeOver } from './transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { createTrust } from '../session/trust.js';
@@ -41,13 +42,14 @@ export function forgetPhone(token, trust = createTrust()) {
   return rt ? rt.session.forget(token) : trust.remove(token);
 }
 
-export function openTrustedPhones({ trust = createTrust() } = {}) {
+export function openTrustedPhones({ trust = createTrust(), under = null } = {}) {
   const s = screen('dim setscreen trusted');
   s.style.zIndex = 6;
   const card = h('div', 'setcard trustcard');
-  const close = () => { sfx.back?.(); s.remove(); };
+  const close = () => { sfx.back?.(); fadeOutLayer(s); };
+  placeOver(s, under);          /* (it replaces Settings: Settings fades out under it and comes back when this closes) */
   const head = h('div', 'sethead');
-  head.append(h('div', '', '<div class="sk">Settings</div><h2>Trusted phones</h2>'), onPick(button('✕', 'setclose'), close));
+  head.append(h('div', '', '<div class="sk">Settings</div><h2>Trusted phones</h2>'), onPick(button('✕', 'setclose close'), close));      /* ('close': Escape, the remote's Back, presses it) */
   card.appendChild(head);
   card.appendChild(h('p', 'trustsay', 'Phones that joined before come straight back. Remove one to make it use the pictures again.'));
   const list = h('div', 'trustlist');

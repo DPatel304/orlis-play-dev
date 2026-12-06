@@ -9,6 +9,7 @@
      openWardrobe({ profile, onClosed })  -> the layer
    The swatches and the tiles are real buttons, so the remote's arrows, OK and Back work as on every page (remote.js; the Back button is `.btn.close`). */
 import { screen, h } from './screens.js';
+import { fadeOutLayer } from './transition.js';
 import { button, onPick } from './cursor.js';
 import { sfx } from '../audio/sound.js';
 import { remote } from './remote.js';
@@ -147,7 +148,7 @@ export function openWardrobe({ profile, onClosed = () => {} } = {}){
     sfx.back && sfx.back();
     if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
     removeEventListener('keydown', esc, true);
-    s.remove(); onClosed();
+    fadeOutLayer(s); onClosed();            /* (it fades out as it faded in, 0.2 s, transition.js) */
   }
   addEventListener('keydown', esc, true);
   t0 = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000;
