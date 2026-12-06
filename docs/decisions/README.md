@@ -135,3 +135,4 @@ Date: YYYY-MM-DD
 | 0109 | The weekly gifts are hidden behind `FLAGS.GIFTS` (off) until Phase 2: no row, no present, no unwrap, the wardrobe shows only colours (code kept); every game shows its first move card after GO even though How to play just showed it (amends 0106, 0107, 0091, 0095) | Accepted |
 | 0110 | Pop Party has no purple balloons (purple is a player colour, 0108); Ninja Course draws no hand dots (nothing is touched) (amends 0078, 0062) | Accepted |
 | 0111 | Balloons and blocks get their variety from patterns; scarlet `#ff1a1a` joins the object colours (orange, teal, cocoa, scarlet); Pop Party balloons are the glossy balloon with white patterns in those four, the giant and rainbow too; Stack It High blocks follow (amends 0078, 0110) | Accepted |
+| 0112 | The results stands show colour, not names: no name under any stand (two or more, alone, or the team stand); a child is told by their stand's colour (amends 0088) | Accepted |

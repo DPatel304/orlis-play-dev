@@ -1,5 +1,5 @@
 # 0088: The results stage: no numbers in play, then stands that grow, a spotlight and a crown
-Status: Accepted (2026-12-03); supersedes 0083's numbered score; amends 0087 (clock size, ticks and horn, the bouquet) and 0051 (the results screen)
+Status: Accepted (2026-12-03); supersedes 0083's numbered score; amends 0087 (clock size, ticks and horn, the bouquet) and 0051 (the results screen); stand names amended by 0112
 Date: 2026-12-03
 
 ## Context

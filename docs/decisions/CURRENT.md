@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-05 (0102-0111).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-06 (0102-0112).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -136,6 +136,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Songs are -14 LUFS integrated (within 1 LU) with a true peak of at most -1 dBTP; recorded cues are -13 LUFS over the song ducked to half; synthesised effects are in line by class (`tools/loudness.mjs`, `tools/sfx-levels.mjs`). ([0092](0092-one-consistent-look-across-the-live-games.md))
 - At 0 the song stops and "Finished!" stamps in with a short fanfare; players can no longer score; the screen holds 2.5 s. A game that hides its clock ends as before. Pop Party pops every balloon left at "Finished!"; it has no bouquet outro (a game's own outro moment, if any, stays under about 3 s). ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
 - Then the results stage, the same in every game that tallies: the live game blurs behind, a stand rises for each child with their avatar copying them through the camera, the numbers count up over about 4 s as the stands grow (lowest score stops first, ties together), then a spotlight, a crown and "Winner!" ("It's a tie!" with a crown each; "We did it!" on one shared stand for team games; "Great job!" for a child alone), confetti, and Play again and Home about a second later (not selectable before). A grown-up can skip with the remote's Back or OK. Stories keep the plain card. ([0088](0088-the-results-stage.md))
+- No name is drawn on the results stage: no name under any stand (two or more, alone, or the team stand), never "Player N". A child is told by their stand's colour. ([0112](0112-results-stands-show-colour-not-names.md), amends [0088](0088-the-results-stage.md))
 - Player pills keep a fixed order and show each kid's avatar face with a colour ring. ([0034](0034-hud-anchors-and-docks.md))
 
 ## Accounts, kids' data and safety
