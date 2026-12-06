@@ -136,3 +136,4 @@ Date: YYYY-MM-DD
 | 0110 | Pop Party has no purple balloons (purple is a player colour, 0108); Ninja Course draws no hand dots (nothing is touched) (amends 0078, 0062) | Accepted |
 | 0111 | Balloons and blocks get their variety from patterns; scarlet `#ff1a1a` joins the object colours (orange, teal, cocoa, scarlet); Pop Party balloons are the glossy balloon with white patterns in those four, the giant and rainbow too; Stack It High blocks follow (amends 0078, 0110) | Accepted |
 | 0112 | The results stands show colour, not names: no name under any stand (two or more, alone, or the team stand); a child is told by their stand's colour (amends 0088) | Accepted |
+| 0113 | One standard for every screen and menu transition: pages crossfade over the held old page in 0.3 s, overlays fade in and out in 0.2 s and never cut, one overlay at a time with Back returning, blur always eased, reduced motion and Calmer motion keep the fades; two durations in one place | Accepted |
