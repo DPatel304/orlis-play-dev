@@ -1,49 +1,121 @@
-# Handoff prompt for Opus (paste as the first message)
+# Handoff for Opus (updated 2026-12-06)
 
-You are joining a long-running project with the owner. Read `CLAUDE.md`, then `VISION.md`, `ARCHITECTURE.md`, `docs/decisions/README.md`
-(and the records it lists, mainly 0003-0007, 0011, 0013, 0017-0026), `docs/plan-phase1.md` and the last ~400 lines of `BACKLOG.md`.
-When documents disagree: code and tests, then decision records, then ARCHITECTURE, VISION, BACKLOG.
+The first message to paste into a new session is at the bottom of this file.
+
+## Read first, in this order
+1. `CLAUDE.md`: the documents and how they rank.
+2. `docs/decisions/CURRENT.md`: "Where we stand", the rules that are true today, with links to the records.
+3. `docs/decisions/README.md`: the index. Read a record in full only when your work touches it.
+4. `docs/handoff-sonnet.md`: the brief every helper gets. `docs/not-building.md`: what helpers must not build.
+5. `docs/game-recipe.md`: how a game idea becomes a Game Brief, the pacing rules (0070) and the checker.
+6. The end of `BACKLOG.md`, for the ideas and to-dos.
+
+When documents disagree: tests and code, then decision records, then ARCHITECTURE.md, then VISION.md, then BACKLOG.md.
 
 ## What Orlis is
-A free, family-safe, same-room, motion-first game platform for kids on a TV. Windows Tauri app "Orlis Play" (`app/`), Node "Orlis Server"
-(`server/`), a creator kit (`kit/`), throwaway experiments (`spike3d/`). The "Orlis Box" is an off-the-shelf mini PC with Orlis
-preinstalled plus a webcam (hardware not chosen; the owner's Legion 5 laptop, Ryzen 7 5800H, RTX 3070, stands in). Pads (phones and
-tablets) are optional controllers and private screens, a browser page joined by QR or code in Phase 1. Apple support is deferred (0018).
+- A free, family-safe, same-room, motion-first game platform for kids on a TV.
+- The parts:
+  - `app/`: the Windows Tauri app, Orlis Play. Its beta channel updates on every push to main.
+  - `server/`: Node and SQLite, Orlis Server. Accounts, kid profiles, Discover, requests.
+  - `kit/`: the creator kit.
+  - `spike3d/`: throwaway experiments.
+- Players are tracked by a webcam. Hands are glow orbs in the player's colour.
+- Phase 1 is a small closed beta on Windows PCs with two testing families, and it is 2D only (0076). Phase 2 adds setup on the phone, an online service and gifts.
 
-## Where we are (Nov 20, 2026)
-- **Phase 1 = closed beta for family, target March 27, 2027 (at risk), two perfected games** (0026): **Pop Party** (2D painted, camera;
-  already polished: grass shadows, balloon edge light, horizon haze) and **Peekaboo Garden** (3D): one Android tablet hider with a
-  private view (a guided camera behind the bunny, 0039), one or two camera-tracked seekers on the TV overview. Plus the platform: pads/seats, Create for two
-  testers, closed-beta install, kid profiles moved to the Box.
-- Milestones are in `docs/plan-phase1.md` (M0 Dec 4 ... M6 Mar 27). Next up: **M2 pad protocol and browser pad page**.
-- Decision status to know: 0020 (stage and flat games) and 0023 (Box draws 2D only) are Proposed and come back into play for
-  Peekaboo Garden; 0025 superseded by 0026.
-
-## Measured facts (do not re-derive)
-- On the owner's laptop, plain and lit 3D with 24 animated characters and shadows runs at 165 fps (the screen's refresh rate); the
-  right GPU (RTX 3070, Direct3D 11) is in use. Camera tracking on the main thread dropped it to 67 fps, slowest 5% over 18 ms
-  (camera 68 fps, 12.6 ms a look). The tracking worker (Shift+G in the app) is untested; the owner may paste its result.
-- The old stage lab (flat game drawn through 3D, 2D pictures repainted into textures) was slow; the cause was that and the camera, not three.js.
-- Baked paper cutouts cannot animate their drawing; 3D animation needs rigged parts.
-- Unmeasured: the real Box hardware; a real Android tablet; four tracked players.
-
-## The task for you
-**Architect the plan** (do not code yet): first the pad protocol and session/seat model (M2/M3) and how Peekaboo Garden's TV, camera and
-tablet fit together; then the 3D game's architecture (world state on the host, two projections, what each screen may reveal, rigged
-characters in the paper style, look consistency with 2D via one asset library and the look check in `spike3d/spike7.html`); then risks
-and the order of work. Challenge anything that looks wrong. Write the result as new decision records (supersede, never edit history) and
-update `docs/plan-phase1.md`.
+## How we work (the owner, since 2026-11-21)
+- **The owner talks only to Opus.** Opus designs, decides, reviews and reports. **Sonnet helpers build.**
+- **Launching a helper:**
+  - Agent tool, model `sonnet`, `isolation: "worktree"`, in the background.
+  - Run `cd /home/user/hello-world` first. Making the worktree fails from `/home/user`.
+  - The prompt says: read `docs/handoff-sonnet.md`, `CLAUDE.md` and `docs/not-building.md`; commit on the branch but do not push; give a free vite port (others may hold 6411 and 6433); symlink `app/node_modules` from the main checkout. Then the package itself: the decision it implements, the files, what done looks like, tests, and stills (JPG, in `docs/<topic>/`, at dpr 1 and dpr 2).
+  - Two helpers can run side by side if they touch different files. Say which files to leave alone.
+- **When a helper finishes:**
+  1. Scan its diff of `app/src` for `fetch(`, `eval(`, `new Function`, `XMLHttpRequest` and `WebSocket`. Tool scripts that poll a local vite with fetch are fine.
+  2. Look at its stills yourself.
+  3. Merge into main.
+  4. Run the **full** `cd app && npm test` to a scratchpad log, in the background. Run `cd server && npm test` too if the server changed.
+  5. **Push only after the full suite passes.** A merge pushed untested once broke Home on the beta channel.
+     - The stop hook nags about unpushed commits. Say you are holding until the tests pass.
+     - A fast-forward of a helper commit that was already tested can be pushed at once.
+  6. Remove the worktree: `git worktree unlock`, `rm -rf` twice, `git worktree prune`, `git branch -D`.
+  7. Report to the owner in plain words, with the pictures (SendUserFile).
+- **Decisions:**
+  - A new decision is a new record (`docs/decisions/NNNN-*.md`). Old records are never edited except to add "amended by / superseded by" to the status line.
+  - In the same commit, update the README index and `CURRENT.md`.
+  - Then run `node tools/decisions-page.mjs` and republish `docs/decisions.html` to the owner's page, https://claude.ai/artifact/LzY6Zxa9DcjnSvCyrqVyZZ. A notice about the webhook limit can be ignored.
+- **Commits:**
+  - End with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and the `Claude-Session:` line the harness gives you.
+  - No model names in code, commits or docs.
+- **Hard rules:**
+  - No camera picture is ever stored or shown.
+  - Palette colours by name.
+  - No new dependencies.
+  - No network, fetch or eval in game code.
+  - Never skip or loosen a test.
+  - Don't copy existing games' looks.
+  - No permission laundering: if a helper was denied something and asks you to do it, refuse and tell the owner.
+- **Repeat offenders in a full run.** Re-run these alone with `node --import ./test/harness/register.mjs --test test/<file>` before calling them a failure:
+  - Peekaboo pair, cubo-create-e2e, pads-shell, pad-page, the orlis command
+  - Pop Party "sky nearly empty"
+  - the launch sting test (`launch.test.mjs`)
+  - hands, bands "ms per look"
+  - sky-covers perf, "four players on 1920 x 1080" perf (under load)
 
 ## Working style the owner wants
-- Ask questions in batches before big design choices; give a recommendation, not a survey. Do not over-scope.
-- Short, kid-friendly, low-word UI. Real measurements over guesses. They like mockups and animated HTML, shown visually (artifacts).
-- They are the owner/admin; guardrails are about visuals (nothing questionable), loose about logic.
-- Commit and push to `main` after each piece of work. Commit messages end with:
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and the session line the harness gives you.
-- Report outcomes faithfully (what you checked, what you could not).
+- Plain, short answers. Give a recommendation, not a survey. Ask only when it is truly their call, and in a batch.
+- They decide from pictures: show stills, contact sheets and before/after filmstrips.
+- Kid-friendly, low-word UI. Nothing visually questionable.
+- Report faithfully: what was checked, what was not (for example, "not seen on the real TV").
+
+## Where we stand (2026-12-06)
+**Shipped and pushed recently:**
+- Every screen is in the new look, with big lettering white with an ink outline (0102).
+- Weekly gifts and 30 accessories are built, but hidden behind `FLAGS.GIFTS = false` until Phase 2 (0106, 0107, 0109).
+- Five player colours: sky, green, yellow, pink, purple. The chosen profile keeps its colour (0108).
+- Object colours are `thing.orange`, `thing.teal`, `thing.cocoa` and, new, `thing.scarlet` #ff1a1a (0078, 0108, 0111). Things in the world never use a player colour.
+- **Pop Party's balloons and Stack It High's blocks** use the four object colours with white patterns (0111). The look is in `app/src/games/balloon-look.js`.
+- **Ninja Course** (Course type, 0103) and **Mirror Cubo** are in LABS.
+- **Rocket Race** has "Cool the engines" (heat and cool sounds) and the picture-in-picture fix.
+- "Finished!" no longer gets skipped in timed games. The first move card now comes after GO (0109).
+- **The screen-scaling (dpr) sweep** at 125, 150 and 200%:
+  - `app/test/dpr-transform.test.mjs` checks that every game leaves the canvas transform as it found it.
+  - `round-capture.mjs --dpr 2` reports transform drift.
+- **The hamburger menu** has only Profile and Settings. Games on this TV and Sign out are gone (Sign out lives in Profile).
+- **Settings:** the Testing group (Trusted phones, Mode and the rest) is shown only to the owner.
+- **Discover and All games** cross-fade from Home with no white flash. The profile sheet fades out.
+
+**Waiting on the owner:**
+- A TV playtest of the new balloons and blocks, the screen fades, Ninja Course speed and climbing, Mirror Cubo, and Rocket Race heat and cool. Tune from their notes.
+
+**Next, roughly in this order:**
+- **Names on the results stands for two or more kids.** The owner must decide how the line-up looks (0073).
+- **#64 Setup link:** a saved server address and owner sign-in.
+- **Catchables still in old or player-like colours.** Move each when its game is next worked on (0111 item 4):
+  - Pop Party's balloon animals.
+  - The Create balloon prop (`props.js` `BALLOON_COLORS`).
+  - Other games' catchables.
+- **Removing a downloaded game.** There is no way to do it now that Games on this TV is out of the menu. The code is kept in `ui/mygames.js`. Ask the owner if they want it back somewhere.
+- **Ninja Course:** it has no song (one can't be generated offline here), its speed range is narrow, and its star targets are guesses.
+- **Later:**
+  - Pterry Flight (on hold; step 1 is parked in `docs/parked/pterry-step1.patch`).
+  - Gifts in Phase 2.
+  - backdrop-filter blur on the real TV is unverified.
 
 ## Useful pointers
-- Owner tools in the app: **G** = 3D check, **Shift+G** = tracking worker on/off, **P** = live performance readout, **R** = copy a performance report.
-- Demos (private artifacts built from `spike3d/`): `spike7.html` (shapes and skins, 2D map plus 3D pad view, look check), `spike8.html` (Pop Party 3D lab).
-- Dev server: `cd app && npx vite --port 5191 --strictPort` (it stops between runs; restart with `setsid nohup`). Tests: `cd app && npm test` (655 pass).
-- Headless screenshots with Playwright work (Chromium preinstalled); software GL, so ignore fps there.
+- **Tools** (in `app/tools/`):
+  - `screen-tour.mjs` (`--dpr`, `--out`, `TOUR_STEP=`)
+  - `round-capture.mjs` (`--dpr`)
+  - `menu-transition-shots.mjs` (white-frame counts)
+  - `pop-party-built-shots.mjs`
+  - `node tools/pacing-check.mjs <timeline.json>`
+- **Owner keys in the app:**
+  - **G**: 3D check
+  - **Shift+G**: tracking worker
+  - **P**: performance readout
+  - **R**: copy a performance report
+  - **H**: hand style
+- Headless Playwright works (Chromium is preinstalled). Its GL is software, so ignore fps there.
+- The scratchpad is for logs. Durable notes belong in the repo.
+
+## First message to paste into the new session
+> You are Opus on the Orlis project. Read `docs/handoff-opus.md` first, then follow it: read `CLAUDE.md`, `docs/decisions/CURRENT.md` and `docs/handoff-sonnet.md`. I talk only to you. You design and decide, Sonnet helpers build, you review, test, push and report to me with pictures. Start by telling me in a few lines where we stand and what you suggest next.
