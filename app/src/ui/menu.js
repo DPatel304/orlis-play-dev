@@ -308,7 +308,8 @@ function settings(onRecalibrate){
     row('Updates', up, h('span', 'keyhint', `Orlis Play ${appInfo.label ? appInfo.label() : appInfo.version}`));
   }
 
-  /* testing only */
+  /* testing only: the whole Testing group is the owner's alone (owner, 2026-12-06); kids and other grown-ups see no Testing heading */
+  if (account.isOwner){
   group('Testing');
   /* phones that joined a game before (grown-ups: the list, and Remove) */
   const phones = createTrust().list().length;
@@ -327,6 +328,7 @@ function settings(onRecalibrate){
     mark();
     hint = 'Family plays games on the TV. Creator is for making them.';
     row('Mode', seg);
+  }
   }
 
   /* how hands show on screen, for trying (H while playing does the same) */

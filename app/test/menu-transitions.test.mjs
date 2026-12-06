@@ -98,3 +98,18 @@ test('the page change CSS: the ghost and the new page keep their animations (no 
   assert.ok(/#ui > \.screen\.dim\.hsheetwrap\.out\{[^}]*animation:hsveilout/.test(home));
   assert.ok(/prefers-reduced-motion: reduce\)\{[^}]*hsheetwrap[^}]*animation:none/.test(home));
 });
+
+test('Settings: the Testing group (Trusted phones and the rest) is shown to the owner only (owner, 2026-12-06)', () => {
+  for (const role of ['member']){
+    as(role, () => {
+      const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0;
+      const sheet = openProfileSheet({});
+      const settings = qa(sheet, '.sheetitem').find(b => labelOf(b) === 'Settings');
+      if (!settings) return;                       /* (a profile with no Settings sees no Testing either) */
+      settings.dispatchEvent(new CustomEvent('pick'));
+      const card = q(ui, '.setcard');
+      const flow = card.children.filter(c => /setgroup|setrow/.test(c.className)).map(c => (/setgroup/.test(c.className) ? '#' + txt(c) : txt(q(c, '.setname'))));
+      assert.ok(!flow.includes('#Testing') && !flow.includes('Trusted phones'), `${role}: ${flow}`);
+    });
+  }
+});
