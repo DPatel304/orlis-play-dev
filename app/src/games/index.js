@@ -25,6 +25,7 @@ import colourItIn from './colour-it-in.js';
 import bunnyBlanket from './bunny-blanket.js';
 import rowingRace from './rowing-race.js';
 import whiteWater from './white-water.js';
+import glowBeats from './glow-beats.js';
 import lookOff from '../lookoff/look-off.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
@@ -43,7 +44,8 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
 /* (Bunny Blanket, a team-up game (docs/bunny-blanket/README.md): two children hold one blanket between them; a test game until the owner has played it) */
 /* (River Row, a paddling race (docs/rowing-race/README.md): a test game to compare with Rocket Race on the TV; not on Home) */
 /* (White Water, a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
-export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, bunnyBlanket, rowingRace, whiteWater, lookOff];
+/* (Glow Beats, a move-to-music rhythm game (docs/glow-beats/README.md): glowing pads in each child's colour, tapped on the beat of its own song; a test game until the owner has played it) */
+export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, bunnyBlanket, rowingRace, whiteWater, glowBeats, lookOff];
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */

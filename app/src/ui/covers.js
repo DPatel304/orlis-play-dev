@@ -24,6 +24,7 @@ import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.j
 import { lookFor } from '../games/balloon-look.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, buoy as wwBuoy } from '../kit2d/raft.js';
 import { riverWorld, boat as rowBoat, wake as rowWake, splash as rowSplash, duck as rowDuck, bladeAt as rowBlade } from '../kit2d/rowing.js';
+import { party as gbParty, drawPad as gbPad } from '../kit2d/glow-party.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
@@ -137,6 +138,17 @@ const ART = {
     wwDuck(c, W * 0.5, H * 0.58, H * 0.07, 1);
     wwWake(c, cx, cy, s, 0.8, 0.5, 1);
     wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
+  },
+  /* Glow Beats: the glow party on the road: a glowing road running to the horizon with its posts, arches at three distances, speed streaks, and a ring of glowing pads in the four player colours round one big star pad */
+  'glow-beats': (c, W, H) => {
+    gbParty(c, W, H, { t: 0.12, grid: { bpm: 120, firstBeat: 0.026 }, reduced: false, wild: 0.8, calm: 0, moon: 1,
+      road: { D: 40.35, s: 2.4, arches: [{ z: 1.45, kind: 'arch', a: 1, ci: 0 }, { z: 3.3, kind: 'arch', a: 1, ci: 1 }, { z: 6.4, kind: 'arch', a: 1, ci: 2 }, { z: 10.5, kind: 'arch', a: 1, ci: 0 }] } });
+    const R = H * 0.11, cx = W * 0.5, cy = H * 0.52;
+    gbPad(c, cx, cy, R * 1.35, PLAYER_COLORS[2], { k: 1, kind: 'star' });
+    for (const [i, a] of [[0, -2.5], [1, -0.64], [3, 2.5], [2, 0.64]]){
+      const rr = R * 2.3;
+      gbPad(c, cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr * 0.85, R * (i % 2 ? 0.85 : 1), PLAYER_COLORS[i], { k: 1, kind: i === 3 ? 'gold' : 'pad', u: i === 1 ? 0.55 : null });
+    }
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

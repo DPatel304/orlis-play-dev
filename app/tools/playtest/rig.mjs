@@ -1117,6 +1117,25 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Glow Beats: each hand goes to the next pad of its side and reaches it on the beat (a human's timing: a reaction time and a wobble of its own for each pad) */
+  'glow-beats': {
+    act(ctx, p, now, dt){
+      const LEADK = 0.12, g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const mine = g.padsFor(seat), jit = p.mem.jit || (p.mem.jit = new Map());
+      const sideOf = (pad) => /left/.test(pad.ev.pos) ? 'l' : /right/.test(pad.ev.pos) ? 'r' : (pad.ev.beat % 2 ? 'r' : 'l');
+      let busy = 0;
+      for (const side of ['l', 'r']){
+        const Hd = side === 'l' ? p.L : p.R, cand = mine.filter(q => sideOf(q) === side).sort((a, b) => a.beatT - b.beatT)[0];
+        if (!cand){ Hd.release(now); continue; }
+        if (!jit.has(cand)) jit.set(cand, (p.rng() - 0.5) * (p.isChild ? 0.34 : 0.2) + (p.isChild ? 0.05 : 0));
+        const lead = p.delay + LEADK + jit.get(cand);
+        if (g.t >= cand.beatT - lead){ Hd.goal(cand.x, cand.y, now); busy++; }       /* (the game's own clock: the pads' times are in it) */
+        else Hd.release(now);
+      }
+      if (!busy) p.state = 'idle';
+    }
+  },
+
   /* ------------------------------------------------------------ Bunny Blanket: hold the blanket with your neighbour, under the next bunny */
   'bunny-blanket': {
     act(ctx, p, now, dt){

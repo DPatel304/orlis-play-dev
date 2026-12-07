@@ -47,6 +47,7 @@ export const BLURB = {
   'colour-it-in': 'Paint a giant picture with your arms - and watch it come alive',
   'bunny-blanket': 'Hold a picnic blanket together and catch the bunnies floating down',
   'white-water': 'Everybody paddles one oar of one big raft - lean together to steer through the rapids!',
+  'glow-beats': 'Tap the glowing pads right on the beat of the song',
   'rowing-race': 'Paddle side to side to row your boat down the river - and race to the dock!',
   'look-off': 'A short run in four graphics styles. Keys 1 to 4 change the look while you play.'
 };
@@ -71,6 +72,7 @@ export const ICONS = {
   'colour-it-in': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'brush' },
   'bunny-blanket': { cols: [color('thing.scarlet'), color('thing.orange')], glyph: 'paw' },
   'white-water': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'boat' },
+  'glow-beats': { cols: [color('touch.grape'), color('touch.bubblegum')], glyph: 'note' },
   'rowing-race': { cols: [color('touch.lagoon'), color('touch.skyBlue')], glyph: 'boat' },
   'look-off': { cols: [color('touch.bubblegum'), color('touch.lagoon')], glyph: 'sprint' }
 };
