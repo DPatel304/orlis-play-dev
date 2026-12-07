@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-06 (0102-0113).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-07 (0102-0114).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -95,6 +95,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - 3 slots per family. Made games stay in the family, in a "Made by us" row. When slots are full, Create says so. ([0056](0056-create-phase1-picture-built.md), [0057](0057-create-screens-phase1.md))
 - Only library pieces, existing worlds and first-person games. No drawing and no free text. ([0056](0056-create-phase1-picture-built.md))
 - Only three kinds of game exist anywhere in the app: built in, from the family's own server (the Store the owner approves, the family's own drafts), and made in this family's own Create. A game from outside (an emailed file, a copied folder, a file dropped on the PC or in the server's folders, an upload that skipped Create) is refused and never listed, with no warning shown. The family's server stamps every game started in Create and seals every file it keeps; there is no "open a game file". Everything that is not built in runs in the sandbox. ([0090](0090-only-our-own-games.md))
+- A made game has a shape: a warm-up (first quarter), one announced surprise at the half ("Golden rush!", "Here they come!", "Watch out!", "Another one!"), a busier finale ("Last bit!"); the face pills and a hint line like the built-in games; no song of its own. The build screens are TV-sized and alike (Where as cards, the lit card like Home's, the arms chip naming the next step); slots full is said once, and Home's Made by us row ends in a Slots full tile. ([0114](0114-made-games-get-a-round-shape-and-tv-sized-create.md))
 - Dodge games have no score. Each hit takes a tenth of the health bar. An empty bar puts that player out for the round. The round ends on time or when everyone is out. ([0064](0064-dodge-out-when-empty.md))
 - Voice commands are paused. No subscription in Phase 1. Publishing to Discover, creator credit and asset submissions wait for Phase 2. ([0057](0057-create-screens-phase1.md), [0056](0056-create-phase1-picture-built.md))
 
