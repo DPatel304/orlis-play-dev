@@ -534,7 +534,10 @@ function showResults(){
     team: typeof inst.teamTotal === 'function', winner, lowerWins: !!game.lowerWins, format: game.resultFormat || null });
   if (plan){
     fadeResults = false;
-    const ownSay = { line: own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
+    /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */
+    let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null; } catch {}
+    if (head) plan.words = head;
+    const ownSay = { line: head ? '' : own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,

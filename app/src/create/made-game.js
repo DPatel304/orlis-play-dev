@@ -13,6 +13,7 @@ import { sayBubble, goalBar, hudZones } from '../games/hud.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { color } from '../games/assets/palette.js';
+import { lookFor } from '../games/balloon-look.js';
 import { madeMoods } from '../ui/moods.js';
 import { build, clean, sentence, pieceInfo, bombOn, NAME_MAX } from './recipe.js';
 
@@ -61,7 +62,7 @@ const accentOf = (scene) => (ACCENT[scene] || ACCENT.meadow).map(n => color(n));
 export function madeGame(c){
   const picks = clean(c.picks || {}), spec = c.desc && typeof c.desc === 'object' && Array.isArray(c.desc.things) ? c.desc : build(picks);
   const [a, b] = accentOf(spec.scene), results = resultsOf(picks);
-  const env = { pose, sfx, assets, ui: { say: (cv, ...args) => sayBubble(cv, ...args), goal: (cv, ...args) => goalBar(cv, ...args), zones: hudZones }, colors: PLAYER_COLORS, max: MAX_PLAYERS, tuning: () => tuned('dodge') };      /* (the owner's tuning sliders, Settings > Tuning, read when a round is made) */
+  const env = { pose, sfx, assets, ui: { say: (cv, ...args) => sayBubble(cv, ...args), goal: (cv, ...args) => goalBar(cv, ...args), zones: hudZones }, colors: PLAYER_COLORS, max: MAX_PLAYERS, shellWords: true, tuning: () => tuned('dodge') };      /* (the owner's tuning sliders, Settings > Tuning, read when a round is made) */
   const play = makePlay(spec, env);
   return {
     id: 'made:' + c.id, moods: madeMoods({ picks }), name: c.name || spec.title || 'My game', unit: results.unit, prop: results.prop, done: results.done, accent: a, secs: play.secs, endless: play.endless,
@@ -86,6 +87,8 @@ export function madeGame(c){
       round.summary = (_n, nameOf) => round.health
         ? healthLine(Array.from({ length: n }, (_x, i) => i).filter(i => round.seen[i] || round.out[i]).map(i => ({ i, out: round.out[i], at: round.outAt[i] })), nameOf || undefined)
         : summaryOf(picks, round.counts);
+      /* the stage's own big words (0088): a Dodge game where nobody went out says it large, where the stage's words are ("Everybody made it!", not the small line under the stands) */
+      round.headline = (_n, nameOf) => { if (!round.health) return null; const line = round.summary(_n, nameOf); return line === 'Everybody made it!' ? line : null; };
       round.winner = () => {
         if (round.health) return null;
         const there = round.score.slice(0, n).map((_s, i) => i).filter(i => round.score[i] > 0 || (pose.players[i] && pose.players[i].present));
@@ -118,7 +121,7 @@ function paint(c, picks, W, H){
   const from = others.length ? others : p.things;
   SPOTS.forEach(([x, y, s], i) => {
     const t = from[i % from.length];
-    assets.draw(c, t.id, x * W, (t.job === 'keepup' ? Math.min(y, 0.42) : y) * H, s * H * (n > 3 ? 0.85 : 1), { rotate: (i - 2) * 0.18, shadow: t.job === 'keepup' });
+    assets.draw(c, t.id, x * W, (t.job === 'keepup' ? Math.min(y, 0.42) : y) * H, s * H * (n > 3 ? 0.85 : 1), { rotate: (i - 2) * 0.18, shadow: t.job === 'keepup', ...(t.id === 'balloon' ? { look: lookFor(5 * i) } : {}) });       /* (a balloon is in the object colours with a pattern, as in play: 0111) */
   });
   const gold = p.things.find(t => t.job === 'collect');
   if (p.golden && gold) assets.draw(c, gold.id, 0.9 * W, 0.2 * H, 0.2 * H, { color: color('ui.gold'), rotate: 0.2 });

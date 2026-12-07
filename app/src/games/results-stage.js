@@ -39,7 +39,7 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   standMin: 140, standGrow: 205,   /* a stand is at least standMin tall and grows up to standGrow more for the leader */
   avatar: 250,               /* the avatars' size (their height is 0.875 of it) */
   numberSize: 110, teamNumberSize: 190,
-  lettersY: 110, lettersK: 0.66, lettersLongK: 0.56   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
+  lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
 export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!' };
 
@@ -422,7 +422,7 @@ export function draw(c, W, H, stage, env = {}){
     if (plan.kind === 'players') for (const tg of lit) confetti(c, DESIGN_W, DESIGN_H, tm.reveal + T.crownAt + T.crownFall, t, cols, tg.x, tg.top - 40);
     else confetti(c, DESIGN_W, DESIGN_H, tm.reveal + 0.3, t, cols, DESIGN_W / 2, SIZE.floor - 400);
     /* the big lettering, in the same style as "Finished!" */
-    if (reveal >= T.lettersAt) lettering(c, DESIGN_W, DESIGN_H, reveal - T.lettersAt, plan.words, SIZE.lettersY, plan.words.length > 9 ? SIZE.lettersLongK : SIZE.lettersK);
+    if (reveal >= T.lettersAt) lettering(c, DESIGN_W, DESIGN_H, reveal - T.lettersAt, plan.words, SIZE.lettersY, plan.words.length > 14 ? SIZE.lettersXLongK : plan.words.length > 9 ? SIZE.lettersLongK : SIZE.lettersK);
     c.restore();
   }
 }

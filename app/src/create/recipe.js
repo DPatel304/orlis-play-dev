@@ -214,7 +214,18 @@ const BALLS = [1, 1, 1, 1, 2, 3, 3];       /* keep up: how many balls each playe
 const BALL_SIZE = [1.3, 1.2, 1.1, 1, 0.9, 0.8, 0.7]; /* keep up: a faster game is a smaller ball (speed) */
 export const FLOAT_BACK = 1;               /* keep up: seconds before a popped ball floats back in */
 export const TOWER = 6;                    /* stack: blocks in a full tower */
-const HINT = { collect: 'Catch the', dodge: 'Dodge the', stack: 'Stack the' };
+/* the one plain line of what to do, said the same on How to play and at the start of play (up to four words: 0070): from the first thing's job and how many things share it */
+export function hintOf(picks){
+  const p = clean(picks), job0 = p.things[0].job, same = p.things.filter(t => t.job === job0), plural = (t) => piece(t.id).plural.toLowerCase(), n = same.length;
+  if (job0 === 'keepup') return 'Keep it up!';
+  if (job0 === 'dodge') return n === 1 ? `Dodge the ${plural(same[0])}!` : 'Dodge them all!';
+  if (job0 === 'stack') return n === 1 ? `Stack the ${plural(same[0])}!` : 'Stack them up!';
+  if (n === 1) return `Catch the ${plural(same[0])}!`;
+  const two = `Catch ${plural(same[0])} and ${plural(same[1])}!`;
+  return n === 2 && wordCount(two) <= 4 ? two : n === 2 ? 'Catch them both!' : 'Catch them all!';
+}
+/* the shape of a round (0079; engine.js SHAPE): the surprise halfway and what it says, by the game's job */
+const SURPRISE = { collect: ['rush', 'Golden rush!'], stack: ['rush', 'Here they come!'], dodge: ['wave', 'Watch out!'], keepup: ['extra', 'Another one!'] };
 const FROM = { fall: 'top', rise: 'bottom', drift: undefined };
 const MOVE_OF = (t) => t.job === 'dodge' ? 'seek' : t.job === 'keepup' ? 'bounce' : t.job === 'stack' ? 'fall' : FLOATERS.has(t.id) ? 'rise' : 'fall';
 
@@ -227,10 +238,14 @@ export function build(picks){
   const health = p.things.every(t => t.job === 'dodge');
   const game = {
     title: p.name || names[0], secs: lim('secs', p.minutes * 60), scene: p.where, ...(health ? { health: true } : {}),
-    hint: first.job === 'keepup' ? 'Keep it up!' : `${HINT[first.job]} ${firstPiece.plural}!`, hintIcon: first.id, hintFor: 6, card: moveOf(p), cardFor: 8,
+    hint: hintOf(p), hintIcon: first.id, hintFor: 6, card: moveOf(p), cardFor: 8,
     ...(p.mode === 'together' ? { team: true } : {}), things: []
   };
-  const appears = (e, m, from, extra = {}) => ({ every: lim('every', round3(e)), everyEnd: lim('every', round3(e * 0.7)), max: lim('max', m), ...(from ? { from } : {}), ...extra });
+  /* the round has a shape (engine.js SHAPE): the same rate all through the middle (the engine speeds it up at the end), a surprise halfway, and only the main thing at first */
+  const [surprise, say] = SURPRISE[first.job], gold = p.golden && goldenOn(p), warm = p.minutes * 60 * 0.25;
+  game.shape = { surprise, say: surprise === 'rush' && first.job === 'collect' && !gold ? 'Here they come!' : say, finale: 'Last bit!', ...(p.speed <= 1 ? { gentle: true } : {}) };
+  const late = (t) => t.job !== first.job ? { after: warm } : {};
+  const appears = (e, m, from, extra = {}) => ({ every: lim('every', round3(e)), everyEnd: lim('every', round3(e)), max: lim('max', m), ...(from ? { from } : {}), ...extra });
   const moving = (move, extra) => ({
     ...extra, size: lim('size', round3(extra.size ?? size)), moves: move, speed: lim('speed', round3(BASE[move] * SPEED_X[p.speed])), ...(move === 'fall' || move === 'rise' ? { sway: 0.02 } : {})
   });
@@ -243,7 +258,7 @@ export function build(picks){
          fair for a child beside a grown-up); each touch bats it up; one that drops pops, and a new one floats in a moment later */
       const balls = keepers > 1 ? 1 : BALLS[p.many], s = lim('size', round3(size * BALL_SIZE[p.speed]));
       game.things.push({
-        name, piece: t.id, size: s, moves: 'bounce', spins: true, each: true, appears: { every: 1, everyEnd: 1, max: balls, from: 'anywhere', wait: FLOAT_BACK },
+        name, piece: t.id, size: s, moves: 'bounce', spins: true, each: true, ...late(t), appears: { every: 1, everyEnd: 1, max: balls, from: 'anywhere', wait: FLOAT_BACK },
         rules: [{ when: 'touched', then: ['kickUp', 'score', { sound: 'pop' }] }, { when: 'lands', then: ['pop', { sound: 'plop' }, 'vanish'] }]
       });
       continue;
@@ -256,18 +271,18 @@ export function build(picks){
       dodge: [{ when: 'touched', then: health ? ['pop', { hurt: 1 }, 'vanish'] : ['pop', { score: -1 }, { sound: 'ouch' }, 'wobble', 'vanish'] }],
       stack: [{ when: 'touched', then: [{ stack: TOWER }, 'score', { sound: 'whoosh' }, 'vanish'] }]
     }[t.job];
-    game.things.push(moving(move, { name, piece: t.id, appears: appears(e, m, FROM[move]), rules }));
+    game.things.push(moving(move, { name, piece: t.id, ...late(t), appears: appears(e, m, FROM[move]), rules }));
   }
 
   /* specials: a golden one (a Collect thing worth 5), a bomb to avoid */
   if (p.golden && goldenOn(p)){
     const t = p.things.find(x => x.job === 'collect'), move = MOVE_OF(t), e = rate(move) * 4, m = most;
-    game.things.push(moving(move, { name: 'golden', piece: t.id, color: 'gold', size: size * 1.25, spins: true, appears: appears(e, Math.max(1, Math.round(m / 6)), FROM[move]),
+    game.things.push(moving(move, { name: 'golden', piece: t.id, color: 'gold', size: size * 1.25, spins: true, after: warm, rush: 3, appears: appears(e, Math.max(1, Math.round(m / 6)), FROM[move]),
       rules: [{ when: 'touched', then: ['sparkle', 'pop', { score: 5 }, { sound: 'gold' }, 'vanish'] }] }));
   }
   if (p.bomb && bombOn(p)){
     const e = rate('fall') * 2.5, m = most;
-    game.things.push(moving('fall', { name: 'bomb', piece: 'bomb', appears: appears(e, Math.max(1, Math.round(m / 3)), 'top'),
+    game.things.push(moving('fall', { name: 'bomb', piece: 'bomb', after: warm, appears: appears(e, Math.max(1, Math.round(m / 3)), 'top'),
       rules: [{ when: 'touched', then: health ? ['pop', { hurt: 2 }, 'vanish'] : ['pop', { score: -3 }, { sound: 'plop' }, 'wobble', 'vanish'] }] }));
   }
   return game;

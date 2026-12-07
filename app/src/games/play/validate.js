@@ -31,6 +31,15 @@ export function validate(spec, env){
   if (spec.hint !== undefined){ if (typeof spec.hint !== 'string' || !spec.hint.trim()) bad('the game: "hint" is a few words, like "Catch the stars!" (with "hintIcon": "glowstar" for the picture).'); else if (words(spec.hint) > 4) bad(`the game: the hint "${spec.hint}" is more than four words - up to four words, and a painted icon from the library in "hintIcon".`); }
   if (spec.hintIcon !== undefined && (typeof spec.hintIcon !== 'string' || !env.has(spec.hintIcon))) unknown('icon in the library', spec.hintIcon, env.pieceNames || [], 'the game: "hintIcon"');
   if (spec.hintFor !== undefined) num(spec.hintFor, 'hintFor', 'the game');
+  if (spec.shape !== undefined){
+    const sh = spec.shape, SU = ['rush', 'wave', 'extra'];
+    if (!sh || typeof sh !== 'object' || Array.isArray(sh)) bad('the game: "shape" is { "surprise": "rush", "say": "Golden rush!", "finale": "Last bit!" }.');
+    else {
+      for (const k of Object.keys(sh)) if (!['surprise', 'say', 'finale', 'gentle'].includes(k)) unknown('shape setting', k, ['surprise', 'say', 'finale', 'gentle'], 'the game: "shape"');
+      if (sh.surprise !== undefined && !SU.includes(sh.surprise)) unknown('surprise', sh.surprise, SU, 'the game: "shape"');
+      for (const k of ['say', 'finale']) if (sh[k] !== undefined && (typeof sh[k] !== 'string' || !sh[k].trim() || words(sh[k]) > 4)) bad(`the game: shape "${k}" is up to four words, like "Last bit!".`);
+    }
+  }
   if (spec.health !== undefined && spec.health !== true && spec.health !== false) bad('the game: "health" is true or false.');
   if (spec.card !== undefined && !env.poses.includes(spec.card)) unknown('move', spec.card, env.poses, 'the game: "card"');
   if (spec.cardFor !== undefined) num(spec.cardFor, 'cardFor', 'the game');
@@ -51,6 +60,8 @@ export function validate(spec, env){
       if (t.speed !== undefined) num(t.speed, 'speed', where);
       if (t.sway !== undefined) num(t.sway, 'sway', where);
       if (t.count !== undefined) num(t.count, 'count', where);
+      if (t.after !== undefined && !(isNum(t.after) && t.after >= 0 && t.after <= 600)) bad(where + ': "after" is a number of seconds, 0 to 600.');
+      if (t.rush !== undefined && !(isNum(t.rush) && t.rush >= 1 && t.rush <= 6)) bad(where + ': "rush" is a number from 1 to 6.');
       const moves = t.moves ?? 'stay';
       if (!(moves in MOVES)) unknown('movement', moves, Object.keys(MOVES), where + ': "moves"');
       if (t.each !== undefined && t.each !== true && t.each !== false) bad(where + ': "each" is true or false.');

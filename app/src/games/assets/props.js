@@ -5,6 +5,7 @@
    (o.color for the ones that take a colour; o.t for the ones that move). Widths follow from `aspect` in the table. */
 import { color as pal, alpha as palAlpha } from './palette.js';
 import { drawOrb, drawTrail } from '../../ui/handfeel.js';
+import { paintLook } from '../balloon-look.js';
 const INK = pal('shade.ink'), SHADOW = pal('shade.shadow'), SNOW = pal('earth.snow');
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 const outline = (c, s, w = 0.045) => { c.lineWidth = s * w; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); };
@@ -43,6 +44,13 @@ export const PROPS = {
     c.beginPath(); c.arc(0, 0, r, 0, 7); outline(c, s, 0.04);
   }],
   balloon: ['Balloon', 'thing party', 0.8, (c, s, o) => {
+    /* a game that gives it a look ({ c, p, c2 }: balloon-look.js, 0111) gets the glossy balloon in an object colour with a pattern, as in Pop Party; the string hangs below it */
+    if (o.look){
+      const r = s * 0.4;
+      c.strokeStyle = pal('shade.mid'); c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(0, r * 1.2); c.quadraticCurveTo(-s * 0.08, s * 0.7, 0, s * 0.95); c.stroke();
+      c.save(); c.translate(0, -s * 0.08); paintLook(c, r, o.look, s < 150); c.restore();       /* (painted straight, not stamped from a sprite: a game in the sandbox may not make pictures as it runs) */
+      return;
+    }
     const col = o.color || BALLOON_COLORS[0], w = s * 0.8, h = s * 0.82;
     c.strokeStyle = pal('shade.mid'); c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(0, h * 0.5); c.quadraticCurveTo(-s * 0.08, s * 0.7, 0, s * 0.95); c.stroke();
     c.fillStyle = col; c.beginPath(); c.ellipse(0, -s * 0.08, w / 2, h / 2, 0, 0, 7); c.fill();

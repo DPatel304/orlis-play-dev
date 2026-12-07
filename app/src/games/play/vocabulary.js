@@ -55,6 +55,7 @@ export const GAME_KEYS = {
   hint: 'the hint words: up to four words', hintIcon: 'a painted icon from the library shown beside the hint ("glowstar", "balloon"...)', hintFor: 'seconds the hint stays (then it fades)', card: 'the move card shown bottom left',
   cardFor: 'seconds the move card stays', team: 'true: everyone scores together (no score pills)', goal: '{ "score": 30, "ends": true } fills the goal bar; ends: true finishes the round at the goal',
   health: 'true: a Dodge game with no score - each player has a health bar, full at the start, shown where the score would be. A "hurt" takes a chunk off it. An empty bar puts that player out for the rest of the round (their hands grey and stop counting, and nothing heads for them). The round ends on time, or when everybody playing is out, and the results show each bar as it ended, or Out and how long they lasted',
+  shape: '{ "surprise": "rush" | "wave" | "extra", "say": "Golden rush!", "finale": "Last bit!", "gentle": true } gives the round a shape: slow and few things for the first quarter, the normal flow, a surprise halfway (rush: five seconds of more things, and things with a "rush" come that many times as often; wave: a short thick wave, then a breather; extra: one more ball for each player), and the busiest part for the last quarter (gentle: not hurried then). "say" and "finale" are big words shown as the surprise and the busy part begin (a few words)',
   things: 'the things in the game (a list)', title: 'a name for the game (optional)'
 };
 export const THING_KEYS = {
@@ -62,6 +63,7 @@ export const THING_KEYS = {
   size: 'height, as a share of the screen (0.02 to 0.4)', speed: 'how fast it moves', sway: 'side-to-side wobble as it moves (0 to 0.2)', spins: 'true: it turns as it goes',
   count: 'how many at the start (static things)', at: '{ "x": 0.5, "y": 0.8 } where it starts', appears: '{ "every": 1.2, "from": "top", "max": 8, "everyEnd": 0.6, "wait": 1 } more keep coming (wait: the least seconds before one takes the place of a thing that has gone)',
   each: 'true, for a ball (moves "bounce"): one for every player, floating in their own part of the screen - only that player can bat it, and it goes up only as high as that player can reach ("appears.max" is how many each, up to 3; "wait" how long before a dropped one floats back)',
+  after: 'seconds before it first comes (so a game can start with its main thing alone)', rush: 'during a rush (see "shape") it comes this many times as often (1 to 6)',
   moves: 'one of the movements', rules: 'a list of { "when": trigger, "then": [results] }', flips: 'true: faces the way it moves'
 };
 export const LIMITS = { secs: [20, 600], size: [0.02, 0.4], speed: [0, 1], every: [0.08, 30], max: [1, 40], count: [1, 30], sway: [0, 0.2], hintFor: [1, 60], cardFor: [1, 600], tower: [3, 10], wait: [0.2, 10] };

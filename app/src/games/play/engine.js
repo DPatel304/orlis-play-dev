@@ -8,6 +8,7 @@ import { HandFeel, FEEL } from '../../ui/handfeel.js';
 import { handsMode } from '../../ui/handsmode.js';
 import { reaches } from '../reach.js';
 import { fxState, popLook, POP } from '../common.js';
+import { lookFor } from '../balloon-look.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HAND_REACH = 0.045, SWIPE = 0.45, FLOOR = 0.9, CEIL = 0.2;
@@ -43,6 +44,18 @@ const SEEK_TURN = 0.35, SEEK_COMMIT = 0.3, SEEK_LIFE = 14;
 /* the tower a "stack" builds (as in Stack It High): one block's size (screen heights), where its ground is, where across the picture it stands,
    how long a block flies to it, how many blocks make a full one by default, and the bonus a full one is worth as it blasts off */
 const BLOCK = 0.075, GROUND = 0.93, TOWER_X = 0.5, FLY = 0.5, FULL = 6, BONUS = 5;
+/* The shape of a round (decision 0079; a made game's "shape" key). Fractions of the round (60 s: warm-up 0 to 15 s, the normal flow, a surprise at 30 s, the busiest part from 45 s) and the
+   numbers of each part: how often things come (rate), how fast they go (speed), how many may be on the screen at once (max). The surprise is one of three: a rush (a few seconds of more things,
+   and the things with a "rush" come that many times as often), a wave (a short thick wave, then a breather) or one more ball for each player. A "gentle" game (Snail) is not hurried at the end. */
+export const SHAPE = {
+  warm: 0.25, surprise: 0.5, finale: 0.75,
+  warmRate: 0.5, warmSpeed: 0.8, warmMax: 0.6,
+  finRate: 1.5, finGentleRate: 1.2, finSpeed: 1.15, finGentleSpeed: 1, finMax: 1.4,
+  rushSecs: 5, rushRate: 2, rushMax: 1.5,
+  waveSecs: 3, waveRate: 2, waveMax: 1.4, breatherSecs: 3, breatherRate: 0.25,
+  momentFor: 3          /* a moment is sent to the shell this long */
+};
+const FLAT = { rate: 1, speed: 1, max: 1, rush: false, extra: 0, finale: false, phase: 'middle' };
 /* a colour word (red), a palette name (touch.mint, from the master palette via assets.color) or a #rrggbb */
 const hexOf = (c, env) => COLORS[c] || (typeof c === 'string' && c.includes('.') && env && env.assets && env.assets.color ? env.assets.color(c) : c);
 
@@ -60,7 +73,7 @@ class PlayRound {
       const move = t.moves || 'stay';
       /* (fair: something to touch that falls or floats - a Dodge thing is not made bigger or slower for a short player, who is smaller to hit already) */
       const fair = (move === 'fall' || move === 'rise') && (t.rules || []).some(r => (r.when === 'touched' || r.when === 'swiped') && !r.then.some(isLoss));
-      return { ...t, id: i, move, sz: t.size ?? 0.09, sp: t.speed ?? MOVES[move].speed, timer: 0.4, fair, each: t.each === true && move === 'bounce' };
+      return { ...t, id: i, move, sz: t.size ?? 0.09, sp: t.speed ?? MOVES[move].speed, timer: 0.4, fair, each: t.each === true && move === 'bounce', after: t.after ?? 0, rush: t.rush ?? 1 };
     });
     this.score = Array.from({ length: env.max }, () => 0); this.total = 0;
     this.things = []; this.fx = []; this.texts = [];
@@ -73,9 +86,10 @@ class PlayRound {
     this.health = spec.health === true;
     const z = () => Array.from({ length: env.max }, () => 0);
     this.hp = Array.from({ length: env.max }, () => 1); this.safe = z(); this.flash = z(); this.out = Array.from({ length: env.max }, () => false); this.outAt = Array.from({ length: env.max }, () => null); this.hits = z(); this.allOut = false;
+    this.mom = null; this.shown = {}; this.looks = 0;       /* (the big moment now, what has been announced, the balloons made so far: each its own look) */
     this.aspect = 16 / 9; this.zones = []; this._zoneKey = ''; this.t = 0;
     this._refreshZones(1920, 1080);
-    this.over = false; this.hint = spec.hint || null; this.hintIcon = spec.hintIcon || ''; this.hintT = 0; this.goalDone = false; this.endIn = -1; this.cheering = 0;
+    this.flow = FLAT; this.over = false; this.hint = spec.hint || null; this.hintIcon = spec.hintIcon || ''; this.hintT = 0; this.goalDone = false; this.endIn = -1; this.cheering = 0;
     /* what's there from the start */
     this.defs.forEach((d, k) => { if (!d.appears){ const c = d.count ?? 1; for (let i = 0; i < c; i++) this._make(d, d.at ? { ...d.at } : c === 1 ? { x: 0.5, y: d.move === 'bounce' ? 0.4 : 0.5 } : { x: 0.15 + this.rnd() * 0.7, y: 0.3 + this.rnd() * 0.3 }); } });
   }
@@ -175,8 +189,8 @@ class PlayRound {
   /* every player here has their ball (up to "appears.max" of them): one floats in a moment after one is lost, and a player who is gone takes theirs with them */
   _balls(dt){
     for (const d of this.defs){
-      if (!d.each) continue;
-      const per = clamp((d.appears && d.appears.max) ?? 1, 1, 3), wait = d.appears && d.appears.wait != null ? d.appears.wait : 1;
+      if (!d.each || this.t < d.after) continue;
+      const fl = this.flow, per = Math.min(clamp((d.appears && d.appears.max) ?? 1, 1, 3), fl.phase === 'warm' ? 1 : 3) + fl.extra, wait = (d.appears && d.appears.wait != null ? d.appears.wait : 1) * (fl.finale ? 0.5 : 1);
       for (let i = 0; i < this.n; i++){
         const key = d.id + ':' + i, p = this.env.pose.players[i], mine = this.things.filter(t => t.d === d && t.owner === i && !t.dead);
         if (!p || !p.present){ this.eachGone[key] = (this.eachGone[key] || 0) + dt; if (this.eachGone[key] > GONE) for (const t of mine) t.dead = true; continue; }
@@ -257,6 +271,9 @@ class PlayRound {
     const pieces = Array.isArray(d.piece) ? d.piece : [d.piece], cols = d.color === undefined ? [null] : Array.isArray(d.color) ? d.color : [d.color];
     const th = { d, x, y, vx: 0, vy: 0, rot: 0, spin: d.spins ? (r() - 0.5) * 3 : 0, sz, owner: fair && (from === 'top' || from === 'bottom') && !at ? this.laneOwner : null, resv: RESERVE, piece: pieces[(r() * pieces.length) | 0], color: cols[(r() * cols.length) | 0],
       age: 0, ph: r() * 6.28, dir, cool: 0, base: y, dead: false, fired: {}, tx: x, ty: y, tt: 0, sp: Math.min(d.sp * (0.8 + r() * 0.4), fair && this.low ? Math.max(0.05, (this.low.bottom - this.low.top) / BAND_SECS) : 9), flip: false, pop, leaving: 0 };
+    th.sp *= this.flow.speed;
+    /* a balloon is in the object colours with a pattern (0111), each its own; a colour the game asks for is kept */
+    if (th.piece === 'balloon' && th.color == null) th.look = lookFor(5 * this.looks++);
     if (d.move === 'seek'){
       /* it heads for a player, a turn each (the one who has had the fewest first) */
       th.target = this._nextTarget(); const tg = this._seekTarget(th);
@@ -281,17 +298,18 @@ class PlayRound {
     this.t += dt; this.hintT += dt; this.cheering = Math.max(0, this.cheering - dt); this.wob = Math.max(0, this.wob - dt);
     const aspect = W / H, secs = this.spec.endless ? 600 : (this.spec.secs ?? 90);
     this._refreshZones(W, H); this._reaches(dt); if (this.health) this._healthStep(dt);
+    this.flow = this._flow(secs); this._announce(dt, secs);
     if (this.endIn >= 0){ this.endIn -= dt; if (this.endIn <= 0) this.over = true; }
     else if (!this.spec.endless && this.t >= secs) this.over = true;
     /* more keep coming */
     this._balls(dt);
     for (const d of this.defs){
-      if (!d.appears || d.each) continue;
-      d.timer -= dt * this._pace();
+      if (!d.appears || d.each || this.t < d.after) continue;
+      d.timer -= dt * this._pace() * this.flow.rate * (this.flow.rush ? d.rush : 1);
       if (d.timer > 0) continue;
       const a = d.appears, e0 = a.every, e1 = a.everyEnd ?? a.every;
       d.timer = (e0 + (e1 - e0) * clamp(this.t / secs, 0, 1)) * this.k.every;
-      if (this.things.filter(x => x.d === d && !x.dead).length < (a.max ?? 8)) this._make(d);
+      if (this.things.filter(x => x.d === d && !x.dead).length < Math.max(1, Math.round((a.max ?? 8) * this.flow.max * (this.flow.rush ? Math.sqrt(d.rush) : 1)))) this._make(d);
     }
     const hands = this._hands();
     /* the orbs follow the hands; what a hand can touch (a good thing, never a thing to dodge) draws it a little toward that thing */
@@ -347,6 +365,34 @@ class PlayRound {
       this.goalDone = true; this._celebrate();
       if (g.ends) this.endIn = 2.5;
     }
+  }
+
+  /* ---------- the shape of the round ---------- */
+  /* how the round is going now (a game with no "shape" is flat: the same all through) */
+  _flow(secs){
+    const sh = this.spec.shape, S = SHAPE;
+    if (!sh || typeof sh !== 'object') return FLAT;
+    const t = this.t, f = t / secs, at = S.surprise * secs, since = t - at, out = { ...FLAT };
+    if (f < S.warm){ out.phase = 'warm'; out.rate = S.warmRate; out.speed = S.warmSpeed; out.max = S.warmMax; }
+    else if (f >= S.finale){ out.phase = 'finale'; out.finale = true; out.rate = sh.gentle ? S.finGentleRate : S.finRate; out.speed = sh.gentle ? S.finGentleSpeed : S.finSpeed; out.max = S.finMax; }
+    if (since >= 0 && f < S.finale){
+      if (sh.surprise === 'extra') out.extra = 1;
+      else if (sh.surprise === 'rush' && since < S.rushSecs){ out.rate *= S.rushRate; out.max *= S.rushMax; out.rush = true; }
+      else if (sh.surprise === 'wave'){
+        if (since < S.waveSecs){ out.rate *= S.waveRate; out.max *= S.waveMax; }
+        else if (since < S.waveSecs + S.breatherSecs) out.rate *= S.breatherRate;
+      }
+    } else if (since >= 0 && sh.surprise === 'extra') out.extra = 1;       /* (a ball once given is kept for the rest of the round) */
+    return out;
+  }
+  /* the big moments: the surprise at its time and the finale at its, each said once (hud().moment, 0092) */
+  _announce(dt, secs){
+    const sh = this.spec.shape; if (!sh || typeof sh !== 'object') return;
+    if (this.mom) this.mom.t += dt;
+    const say = (key, text) => { if (this.shown[key] || !text) return; this.shown[key] = true; this.mom = { text, t: 0 }; };
+    if (this.t >= SHAPE.surprise * secs) say('surprise', sh.say);
+    if (this.t >= SHAPE.finale * secs) say('finale', sh.finale);
+    if (this.mom && this.mom.t > SHAPE.momentFor) this.mom = null;
   }
 
   /* a thing a hand is meant to touch: one with a touched or swiped rule that is not a loss (a thing to dodge is not a target) */
@@ -511,7 +557,7 @@ class PlayRound {
       if (th.resv > 0 && th.owner != null && this._live(th) && this._here(th.owner)) A.draw(c, 'dot', th.x * W, th.y * H, th.sz * H * 1.7, { color: this.env.colors[th.owner], alpha: 0.5 * Math.min(1, th.resv / 0.3) });
       /* (growing in below the shell's areas, or going as it floats up into them) */
       const born = th.pop ? ease(th.age / POPIN) : 1, gone = th.leaving > 0 ? 1 - th.leaving / LEAVE : 1;
-      A.draw(c, th.piece, th.x * W, th.y * H, th.sz * H * (1 + FEEL.hoverGrow * k) * (0.4 + 0.6 * born), { color: th.color ? hexOf(th.color, this.env) : undefined, rotate: th.rot, flip: th.flip, t: th.age, shadow: th.d.move === 'bounce', ...(born < 1 || gone < 1 ? { alpha: born * gone } : {}) });
+      A.draw(c, th.piece, th.x * W, th.y * H, th.sz * H * (1 + FEEL.hoverGrow * k) * (0.4 + 0.6 * born), { color: th.color ? hexOf(th.color, this.env) : undefined, ...(th.look ? { look: th.look } : {}), rotate: th.rot, flip: th.flip, t: th.age, shadow: th.d.move === 'bounce', ...(born < 1 || gone < 1 ? { alpha: born * gone } : {}) });
     }
     /* blocks on their way to the tower */
     this.fliers.forEach((f, i) => {
@@ -523,7 +569,7 @@ class PlayRound {
     if (!fxState.hidden) for (const x of this.texts){ const l = popLook(H, { age: x.age, level: 1 }); A.text(c, x.text, x.x * W, x.y * H, l.size, { color: x.color, pop: true, alpha: l.alpha }); }      /* (the shared score pop-up's look, through the library: 0092) */
     if (wob) c.restore();
     const hf = this.spec.hintFor ?? 8;
-    if (this.hint) this.env.ui.say(c, W, H, { icon: this.hintIcon, text: this.hint, t: this.hintT, until: hf });
+    if (this.hint && !this.env.shellWords) this.env.ui.say(c, W, H, { icon: this.hintIcon, text: this.hint, t: this.hintT, until: hf });
     if (this.spec.goal) this.env.ui.goal(c, W, H, clamp(this.total / this.spec.goal.score, 0, 1));
     /* the players' hands, last, on top of everything */
     const glow = this.feel.list();
@@ -537,7 +583,13 @@ class PlayRound {
   card(){ const s = this.spec; return s.card && (s.cardFor == null || this.t < s.cardFor) ? s.card : null; }
   /* (unused: the areas this game gives back to its world - it has no badge, and the move card is only there for a while - so nothing keeps out of them) */
   hud(){
-    const h = { score: this.score, showLives: false, hideScore: !!this.spec.team || this.health, unused: this.card() ? ['badge'] : ['badge', 'card'] };
+    const h = { score: this.score, showLives: false, hideScore: this.health || (!!this.spec.team && !this.env.shellWords), unused: this.card() ? ['badge'] : ['badge', 'card'] };
+    /* the shell draws the words (How to play shows them, and the opening of play does not show them again: 0091), and the big moments (0092) */
+    if (this.env.shellWords){
+      h.scoreStyle = 'face';
+      if (this.hint) h.words = { icon: this.hintIcon, text: this.hint, t: this.hintT, until: this.spec.hintFor ?? 8 };
+      if (this.mom) h.moment = { text: this.mom.text, t: this.mom.t, warn: true };
+    }
     /* a Dodge game: a health bar each, where the score pill would be (fill 1 is full; hit: the flash of a hit, 1 to 0; out: the bar ran out) */
     if (this.health) h.health = Array.from({ length: this.env.max }, (_, i) => ({ fill: this.hp[i], hit: this.flash[i], out: this.out[i] }));
     return h;
