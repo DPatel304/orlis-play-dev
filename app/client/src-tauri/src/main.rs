@@ -12,8 +12,8 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{path::Path, sync::Mutex, time::{Duration, Instant}};
-use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder};
+use std::{path::Path, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Arc, Mutex}, time::{Duration, Instant}};
+use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 mod creating;
@@ -36,6 +36,13 @@ const WINDOW_SIZE: (f64, f64) = (1280.0, 720.0);
 const UPDATE_WAIT: Duration = Duration::from_secs(4);
 /// The "Updating" window stays up at least this long, so it can be read.
 const SPLASH_AT_LEAST: Duration = Duration::from_millis(1800);
+/// Asking GitHub whether there's a newer version gives up after this long.
+const CHECK_AT_MOST: Duration = Duration::from_secs(30);
+/// The download gives up if nothing new has come in for this long (a
+/// stalled connection), or if it has taken this long altogether - and the
+/// game carries on as it was, so "Updating" can never stay up for good.
+const STALLED: Duration = Duration::from_secs(20);
+const DOWNLOAD_AT_MOST: Duration = Duration::from_secs(8 * 60);
 
 /// A newer version found after the game had opened, waiting for the game to
 /// say now's a good moment (the home screen, not mid-round).
@@ -92,13 +99,24 @@ fn main() {
 
 /// Is there a newer version? (None offline, too.)
 async fn find_update(app: AppHandle) -> Option<Update> {
-    app.updater().ok()?.check().await.ok().flatten()
+    check(&app).await.ok().flatten()
+}
+
+/// Ask whether there's a newer version, giving up after CHECK_AT_MOST.
+async fn check(app: &AppHandle) -> Result<Option<Update>, String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    match tokio::time::timeout(CHECK_AT_MOST, updater.check()).await {
+        Ok(found) => found.map_err(|e| e.to_string()),
+        Err(_) => Err("no answer from the update server".into()),
+    }
 }
 
 /// Update to it: the game's window goes, a small one says "Updating - back
 /// in a moment" with how far along (client/updating.html), and once it's
 /// downloaded the installer takes over and starts the new version. On a
-/// failure the game comes back as it was.
+/// failure the game comes back as it was - and that includes a download
+/// that stalls or drags on (STALLED, DOWNLOAD_AT_MOST), and someone closing
+/// the "Updating" window (Alt+F4): that skips this update for now.
 async fn run_update(app: &AppHandle, found: Update) -> Result<(), String> {
     let shown = Instant::now();
     let splash = WebviewWindowBuilder::new(app, "updating", WebviewUrl::App("updating.html".into()))
@@ -111,6 +129,17 @@ async fn run_update(app: &AppHandle, found: Update) -> Result<(), String> {
         .center()
         .build()
         .ok();
+    let skipped = Arc::new(AtomicBool::new(false));
+    if let Some(w) = &splash {
+        let skipped = skipped.clone();
+        w.on_window_event(move |e| {
+            if let WindowEvent::CloseRequested { api, .. } = e {
+                // (closed below, with the game shown, so the app never ends up with no window)
+                api.prevent_close();
+                skipped.store(true, Ordering::SeqCst);
+            }
+        });
+    }
     let main = app.get_webview_window("main");
     if let Some(w) = &main {
         let _ = w.hide();
@@ -121,33 +150,56 @@ async fn run_update(app: &AppHandle, found: Update) -> Result<(), String> {
         }
     };
     let mut got: u64 = 0;
-    let bytes = found
-        .download(
-            |chunk, total| {
-                got += chunk as u64;
-                if let Some(t) = total.filter(|t| *t > 0) {
-                    show(got as f64 / t as f64);
-                }
-            },
-            || show(1.0),
-        )
-        .await;
+    // when the last bytes came in, in ms since the window showed
+    let heard = AtomicU64::new(0);
+    let download = found.download(
+        |chunk, total| {
+            heard.store(shown.elapsed().as_millis() as u64, Ordering::Relaxed);
+            got += chunk as u64;
+            if let Some(t) = total.filter(|t| *t > 0) {
+                show(got as f64 / t as f64);
+            }
+        },
+        || show(1.0),
+    );
+    let watch = async {
+        loop {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            let now = shown.elapsed();
+            if skipped.load(Ordering::SeqCst) {
+                return "skipped (the Updating window was closed)".to_string();
+            }
+            if now.saturating_sub(Duration::from_millis(heard.load(Ordering::Relaxed))) > STALLED {
+                return "the download stalled".to_string();
+            }
+            if now > DOWNLOAD_AT_MOST {
+                return "the download took too long".to_string();
+            }
+        }
+    };
+    let bytes: Result<Vec<u8>, String> = tokio::select! {
+        b = download => b.map_err(|e| e.to_string()),
+        why = watch => Err(why),
+    };
     // (long enough to read, however quick the download)
-    if let Some(left) = SPLASH_AT_LEAST.checked_sub(shown.elapsed()) {
-        tokio::time::sleep(left).await;
+    if bytes.is_ok() {
+        if let Some(left) = SPLASH_AT_LEAST.checked_sub(shown.elapsed()) {
+            tokio::time::sleep(left).await;
+        }
     }
-    match bytes.and_then(|b| found.install(b)) {
+    match bytes.and_then(|b| found.install(b).map_err(|e| e.to_string())) {
         Ok(()) => app.restart(),
         Err(e) => {
             eprintln!("update failed, carrying on with this version: {e}");
             if let Some(w) = &splash {
-                let _ = w.close();
+                // destroy, not close: closing is what's held off above
+                let _ = w.destroy();
             }
             if let Some(w) = &main {
                 let _ = w.show();
                 let _ = w.set_focus();
             }
-            Err(e.to_string())
+            Err(e)
         }
     }
 }
@@ -243,7 +295,7 @@ fn set_display_mode(app: AppHandle, mode: String) -> Result<String, String> {
 #[tauri::command]
 async fn check_update(app: AppHandle) -> Result<serde_json::Value, String> {
     let current = app.package_info().version.to_string();
-    let found = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let found = check(&app).await?;
     Ok(match found {
         Some(u) => serde_json::json!({ "available": true, "version": u.version, "current": current }),
         None => serde_json::json!({ "available": false, "current": current }),
@@ -258,7 +310,7 @@ async fn install_update(app: AppHandle, pending: tauri::State<'_, Pending>) -> R
     let kept = pending.0.lock().unwrap().take();
     let found = match kept {
         Some(u) => u,
-        None => app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?
+        None => check(&app).await?
             .ok_or_else(|| "already up to date".to_string())?,
     };
     run_update(&app, found).await
