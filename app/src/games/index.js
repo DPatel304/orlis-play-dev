@@ -23,6 +23,7 @@ import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course.js';
 import colourItIn from './colour-it-in.js';
 import bunnyBlanket from './bunny-blanket.js';
+import rowingRace from './rowing-race.js';
 import lookOff from '../lookoff/look-off.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
@@ -39,7 +40,8 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
 /* (Colour It In, a calm colouring book painted with the arms: a test game too, until the owner has played it) */
 /* (Bunny Blanket, a team-up game (docs/bunny-blanket/README.md): two children hold one blanket between them; a test game until the owner has played it) */
-export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, bunnyBlanket, lookOff];
+/* (River Row, a paddling race (docs/rowing-race/README.md): a test game to compare with Rocket Race on the TV; not on Home) */
+export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, bunnyBlanket, rowingRace, lookOff];
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */

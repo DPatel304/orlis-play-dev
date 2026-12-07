@@ -22,6 +22,7 @@ import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as colourCover } from '../games/colour-it-in.js';
 import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
+import { riverWorld, boat as rowBoat, wake as rowWake, splash as rowSplash, duck as rowDuck, bladeAt as rowBlade } from '../kit2d/rowing.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
@@ -113,6 +114,18 @@ const ART = {
     for (const [k, dx, dy] of [[0, -0.42, 1.55], [1, 0, 1.85], [2, 0.42, 1.55]]) balloonOn(c, cx - H * 0.3 + dx * H * 0.2, H * 0.36 - dy * H * 0.2, H * 0.04, lookFor(k * 7 + 1), cx - H * 0.3 + (k - 1) * H * 0.064, H * 0.36 - H * 0.124, H);
     bigBear(c, cx - H * 0.3, H * 0.36, H * 0.2, { wobble: -0.06 });
     for (const [p, i] of [[A, 0], [B, 1]]) drawOrb(c, W, H, { x: p.x / W, y: p.y / H, vx: 0, vy: 0, speed: 0, t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
+  },
+  /* River Row: two boats side by side on the river, paddles dipping on opposite sides, a wake behind, a duck */
+  'rowing-race': (c, W, H) => {
+    riverWorld(c, W, H, 0.3, { t: 1, lanes: [0.5], pads: 1 });
+    const s = H * 0.5, cx = W * 0.6;
+    rowDuck(c, W * 0.5, H * 0.14, s * 0.2, 0.2, 0.4, false);
+    for (const [x, y, i, a] of [[cx - s * 0.6, H * 0.5, 0, -0.9], [cx + s * 0.6, H * 0.45, 1, 0.9]]){
+      rowWake(c, x, y, s, 0.7, 1);
+      rowBoat(c, x, y, s, PLAYER_COLORS[i], { paddle: a, tilt: a * 0.03, t: 1, lean: a });
+      const bl = rowBlade(a), side = a < 0 ? -1 : 1;
+      rowSplash(c, x + (side < 0 ? bl.lx : bl.rx) * s, y + (side < 0 ? bl.ly : bl.ry) * s, s * 0.9, 0.35, side);
+    }
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

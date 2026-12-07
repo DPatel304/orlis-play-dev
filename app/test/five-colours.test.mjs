@@ -161,6 +161,7 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/games/hud.js': 'the pill\'s fallback colour before a player has one',
     'src/games/story-player.js': 'a story card\'s accent',
     'src/games/rocket-race.js': 'the name of the player\'s colour from PLAYER_COLORS',
+    'src/games/rowing-race.js': 'the name of the player\'s colour from PLAYER_COLORS (as Rocket Race)',
     'src/kit2d/figure-side.js': 'the character\'s own colour from its look',
     'src/kit2d/assets.js': 'the crew and hand-orb assets, in the five player colours',
     'src/kit3d/character.js': 'the character\'s own colour from its look', 'src/kit3d/geo.js': 'the character\'s own colour from its look', 'src/kit3d/run-art.js': 'the runner, from the crew\'s look',

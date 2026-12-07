@@ -1088,6 +1088,19 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ River Row: paddle side to side, both hands together, the hands' middle swinging across the body */
+  'rowing-race': {
+    act(ctx, p, now, dt){
+      p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      /* some effort that comes and goes (a slow swell, a different one for each player), so the boats paddle at different rates */
+      const keen = (p.isChild ? 1.1 : 0.85) * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.4 + p.idx * 2.3)));
+      p.mem.padPh = (p.mem.padPh || p.idx * 0.9) + dt * keen * (p.isChild ? 1.0 : 0.75) * 2 * Math.PI / 1.3;
+      const x = Math.sin(p.mem.padPh), reach = p.armLen * p.k * (0.5 + 0.35 * keen) / A, cx = (p.J.lSh.x + p.J.rSh.x) / 2;
+      const gy = p.J.shY + p.armLen * p.k * (0.45 + 0.25 * Math.cos(p.mem.padPh));       /* down and back on each side: the hands dip as they go across */
+      p.L.goal(cx + x * reach - 0.02, gy, now); p.R.goal(cx + x * reach + 0.02, gy, now);
+    }
+  },
+
   /* ------------------------------------------------------------ Bunny Blanket: hold the blanket with your neighbour, under the next bunny */
   'bunny-blanket': {
     act(ctx, p, now, dt){
