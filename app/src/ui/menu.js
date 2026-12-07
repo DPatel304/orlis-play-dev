@@ -45,6 +45,7 @@ export const BLURB = {
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
   'colour-it-in': 'Paint a giant picture with your arms - and watch it come alive',
+  'bunny-blanket': 'Hold a picnic blanket together and catch the bunnies floating down',
   'look-off': 'A short run in four graphics styles. Keys 1 to 4 change the look while you play.'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
@@ -66,6 +67,7 @@ export const ICONS = {
   'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
   'ninja-course': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'sprint' },
   'colour-it-in': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'brush' },
+  'bunny-blanket': { cols: [color('thing.scarlet'), color('thing.orange')], glyph: 'paw' },
   'look-off': { cols: [color('touch.bubblegum'), color('touch.lagoon')], glyph: 'sprint' }
 };
 const GLYPHS = {
