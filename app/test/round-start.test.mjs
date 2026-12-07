@@ -273,48 +273,36 @@ test('Cubo\'s demonstration loops with the move card\'s own beat; Calmer motion 
   assert.match(main, /calm: calmerMotion\(\)/);
 });
 
-test('the cover is the background (0095): it softens over 0.8 s (the title fading inside the blur), stays softened through Ready and Set, clears on GO and crosses into the live game over 0.5 s', () => {
-  assert.equal(START.coverSoft, 0.8); assert.equal(START.coverOut, 0.5);
-  assert.equal(timesFor({ how: true, cover: true }).fadeIn, 0.8); assert.equal(timesFor({ how: true }).fadeIn, START.howFadeIn, 'with no cover the world blurs in as before');
-  const cover = { art: { id: 'art' }, cover: { id: 'cover' }, soft: { id: 'soft' }, w: 1920, h: 1080, scale: 1.01, rate: 0.002 };
-  const run = new StartRun({ how: true, sound: recorder(), cover });
-  assert.equal(run.cover, cover); assert.equal(run.into, 0); assert.equal(run.veil, 0); assert.equal(run.coverAlpha, 1);
-  /* what is drawn, with the alpha each is drawn at */
-  const log = (r) => { const out = []; let alpha = 1; const stack = [];
-    const c = new Proxy({}, { get: (_, k) => k === 'drawImage' ? (im) => out.push([im.id, +alpha.toFixed(3)]) : k === 'save' ? () => stack.push(alpha) : k === 'restore' ? () => { alpha = stack.pop(); } : () => {}, set: (_, k, v) => { if (k === 'globalAlpha') alpha = v; return true; } });
-    drawCover(c, W, H, r); return out; };
-  const l0 = log(run); assert.deepEqual(l0.map(x => x[0]), ['soft', 'art', 'cover'], 'at the start: the sharp cover on top, whole');
-  assert.ok(l0.every(x => x[1] > 0.99));
-  run.step(0.3); const mid = log(run); assert.ok(mid.find(x => x[0] === 'cover')[1] < 0.9 && mid.find(x => x[0] === 'cover')[1] > 0.05, 'on the way: the title is going: ' + JSON.stringify(mid));
-  run.step(1.2); const soft = log(run);
-  assert.deepEqual(soft.map(x => x[0]), ['soft'], 'softened: only the soft copy (the sharp art and the title are gone)');
-  assert.ok(run.veil > 0.99 && run.into > 0.99);
-  while (run.t < run.times.go - 1e-6) run.step(DT);
-  assert.equal(run.coverAlpha, 1, 'the cover stays whole through Ready and Set');
-  assert.deepEqual(log(run).map(x => x[0]), ['soft']);
-  run.step(0.25); assert.ok(run.veil < 0.5, 'the blur is clearing');
-  const clearing = log(run); assert.ok(clearing.some(x => x[0] === 'art'), 'the sharp art comes back as it clears'); assert.ok(!clearing.some(x => x[0] === 'cover'), 'but the title does not: it is gone for good');
-  assert.ok(run.coverAlpha < 1 && run.coverAlpha > 0, 'and the cover is crossing into the game');
-  run.step(START.coverOut); assert.equal(run.coverAlpha, 0, 'the game is all there is');
-  assert.deepEqual(log(run), [], 'nothing of the cover is drawn once it has crossed');
-  /* the drift carries on from where the page's drift had got to */
-  const r2 = new StartRun({ how: true, sound: recorder(), cover }); r2.step(1);
-  const seen = []; const c2 = new Proxy({}, { get: (_, k) => k === 'scale' ? (x) => seen.push(x) : () => {}, set: () => true }); drawCover(c2, W, H, r2);
-  assert.ok(Math.abs(seen[0] - (1.01 + 0.002 * 1)) < 1e-9, 'it starts at the page\'s scale and keeps the same slow rate: ' + seen[0]);
-  /* a round with no cover draws no cover */
+test('the Orlis backdrop is the background (0117): drawn whole and plain (no blur, no veil, no floor shade) through How to play, Ready and Set, then on GO it fades into the live game over the standard page fade', () => {
+  assert.equal(START.coverOut, 0.3, 'the standard page fade (ui/transition.js PAGE_S)');
+  const art = { id: 'backdrop' }, cover = { art, cover: null, soft: null, w: 1920, h: 1080, scale: 1, rate: 0, backdrop: true };
+  const log = (r, fn = drawCover) => { const out = []; let alpha = 1; const stack = [];
+    const c = new Proxy({}, { get: (_, k) => k === 'drawImage' ? (im) => out.push([im.id, +alpha.toFixed(3)]) : k === 'fillRect' ? () => out.push(['fill', +alpha.toFixed(3)]) : k === 'createLinearGradient' ? () => ({ addColorStop(){} }) : k === 'save' ? () => stack.push(alpha) : k === 'restore' ? () => { alpha = stack.pop(); } : () => {}, set: (_, k, v) => { if (k === 'globalAlpha') alpha = v; return true; } });
+    fn(c, W, H, r, { kids: [{ seat: 0 }] }); return out; };
+  for (const how of [true, false]){
+    const run = new StartRun({ how, sound: recorder(), cover });
+    assert.deepEqual(log(run), [['backdrop', 1]], 'the backdrop, whole');
+    while (run.t < run.times.go - 1e-6){ run.step(DT); assert.deepEqual(log(run, drawStartWorld), [['backdrop', 1]], 'only the backdrop: nothing laid over it (' + run.t.toFixed(2) + ')'); }
+    run.step(0.15); const mid = log(run)[0][1]; assert.ok(mid > 0.05 && mid < 0.95, 'fading into the game: ' + mid);
+    run.step(0.2); assert.deepEqual(log(run), [], 'the game is all there is');
+  }
+  /* a round with no picture draws none */
   const none = new StartRun({ how: true, sound: recorder() }); assert.equal(none.cover, null); assert.deepEqual(log(none), []);
 });
 
-test('main.js wiring of the cover (0095): the shell takes the picture over as the round is made, paints it on the game\'s canvas, then drops the page\'s copy (one picture, no jump); the live game is drawn only once the cover starts to cross', () => {
+test('main.js wiring of the backdrop (0117): every round takes it (Play again too; from the line-up or the join card it fades in first), paints it on the game\'s canvas, then drops the page\'s copy; the live game is drawn only once it starts to fade', () => {
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
-  assert.match(startRound, /const cover = !playAgain && launch\.el \? launch\.takeCover\(\) : null;\s*if \(!cover\) launch\.release\(\);/);
+  assert.match(startRound, /if \(!launch\.el\) launch\.begin\(\{ under: launch\.snapshot\(\), sting: false, hold: 0 \}\);\s*const cover = launch\.takeCover\(\);/);
+  assert.ok(!/playAgain && launch\.el|launch\.release\(\)|fadeFrom/.test(startRound), 'no round goes without it');
   assert.match(startRound, /new StartRun\(\{ how: !playAgain, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
   const tick = main.slice(main.indexOf('if (startEnvNow && start.cover && start.coverAlpha > 0){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard"));
-  assert.ok(tick.indexOf('if (start.coverAlpha < 1) inst.draw(c, W, H);') < tick.indexOf('drawStartWorld(c, W, H, start'), 'the live game goes under the cover');
+  assert.ok(tick.indexOf('if (start.coverAlpha < 1) inst.draw(c, W, H);') < tick.indexOf('drawStartWorld(c, W, H, start'), 'the live game goes under the backdrop as it fades');
   assert.ok(tick.indexOf('drawStartWorld(c, W, H, start') < tick.indexOf('launch.drop()'), 'the page\'s copy goes only after the canvas has the same picture');
-  assert.ok(!/backdrop/.test(tick.slice(0, tick.indexOf('else if (startEnvNow && start.veil'))), 'the cover path draws no live backdrop (no per-frame game render under How to play)');
-  assert.match(main, /else if \(startEnvNow && start\.veil > 0\.002\)/, 'a round with no cover blurs the live world in as before');
   assert.match(main, /const startEnvNow = mode === 'play' && inst && start \? startEnv\(\) : null;/);
+  /* the backdrop itself: soft Orlis colours and the logo, top centre (clear of Cubo, the line, the lettering and the avatars) */
+  const bd = readFileSync(new URL('../src/ui/backdrop.js', import.meta.url), 'utf8');
+  assert.match(bd, /'Orlis '/); assert.match(bd, /'Play'/); assert.match(bd, /tok\('--blue'/); assert.match(bd, /tok\('--violet'/);
+  assert.ok(SIZE.cuboBase[0] - SIZE.cuboH[0] > 92 + 46, 'the logo sits above Cubo\'s head');
 });
 
 test('a passive game, a story, shows How to play without avatars (no camera, nobody to copy)', () => {

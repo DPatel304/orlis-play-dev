@@ -1,15 +1,16 @@
-/* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088); its How to play is "Cubo shows you" (0095).
+/* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088); its How to play is "Cubo shows you" (0095); its background is the Orlis backdrop (0117).
 
    First round of a game:  How to play (about 5 s, timed, it never waits for anyone)  ->  Ready... Set... GO!  ->  play.
-   Play again:             Ready... Set... GO! over the blurred world (about 2.5 s)  ->  play.
+   Play again:             Ready... Set... GO! on the Orlis backdrop (about 2.5 s)  ->  play.
+   Every round starts on the same plain branded screen, the Orlis backdrop (ui/backdrop.js), never on a picture of the game: the owner (2026-12-07) found Ready... Set... GO! over the blurred
+   game "flipped" to a game that looked different. On GO the backdrop fades into the live game (the standard page fade, ui/transition.js PAGE_S).
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): How to play, and then ITS countdown is the GO (no Ready, Set, GO!).
 
-   How to play (0095, layout C of the owner-approved mock-up docs/launch/calm-mock/): the background is the game's COVER, the very picture that grew out of the tile and waited as the loading screen,
-   softened (blurred 11 px under the results stage's veil, its title fading out inside the blur): one picture from tile to GO. On it, nothing else but: Cubo, large in the middle, performing the
+   How to play (0095, layout C of the owner-approved mock-up docs/launch/calm-mock/): the background is the Orlis backdrop, the very screen that faded in and waited as the loading screen
+   (0117; it was the game's softened cover). On it, nothing else but: Cubo, large in the middle, performing the
    game's first move in a loop (the move card's own drawings: the same `cuboFigure`), the game's hint as one plain line under him (no bubble), and along the bottom each child who is there,
    small, as an avatar copying them through the camera (the arms read bigger than the child's own: ARM_GAIN; no names). No game name (the cover had it), no move card, no HUD. A game with no
-   move has Cubo waving. When Ready... begins, Cubo and the line move up and shrink out of the way. A round with no cover (Play again, a game tried from Create) blurs the live world in
-   as before. On GO the blur clears and the cover crossfades into the live game.
+   move has Cubo waving. How to play fades away before Ready... (0096). On GO the backdrop fades into the live game.
    Ready... Set... GO! stamp in with the lettering of "Finished!", three rising beeps and a bright horn on GO. THE GAME'S CLOCK, ITS SONG AND ITS MUSIC START on GO: until then the shell does not
    step the game at all, so nobody can score.
 
@@ -20,6 +21,7 @@ import { color as pal, alpha as palAlpha } from './assets/palette.js';
 import { body, blinkAt, figure, cuboFigure } from '../ui/avatar-art.js';
 import { POSES } from './figure.js';
 import { lettering, standLandmarks, FONT, DESIGN_W, DESIGN_H } from './results-stage.js';
+import { PAGE_S } from '../ui/transition.js';
 
 /* ---------- the named numbers (seconds unless said) ---------- */
 export const START = {
@@ -27,7 +29,7 @@ export const START = {
   howReady: 5.4,             /* how long How to play lasts: Ready... begins this long after the world appears (the name drops in at 0.25 s, so about 5 s of it) */
   howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
-  coverOut: 0.5,             /* on GO the cover crossfades into the live game this fast */
+  coverOut: PAGE_S,          /* on GO the Orlis backdrop fades into the live game this fast: the standard page fade (0117) */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
   goShown: 0.85,             /* GO! stays this long, then lifts away */
   goLift: 0.35,              /* ...over this long */
@@ -221,6 +223,8 @@ function avatar(c, kid, x, base, S, t){
   try { body(c, x, base - bob, S, kid.look, t, 'stand', { face: { blink: blinkAt(t), look: null, talk: null }, still: false }); } catch { /* (nothing to draw) */ }
 }
 
+/* ---------- the picture behind the start: the Orlis backdrop (0117; it was the launch cover, 0095) ----------
+   run.cover.backdrop: the plain backdrop (no soft copy, no title): drawn as it is, fading into the live game on GO. The layers below are kept for a cover-like picture. */
 /* ---------- the cover (0095) ---------- */
 /* The launch cover, softening into How to play's background and crossing into the game on GO. run.cover: { art, cover, soft, w, h, scale, rate } from ui/launch.js takeCover(): the canvases
    (1920 wide, the screen's own shape), the soft copy (the art blurred 11 px, made once before the camera started: no per-frame blur), and the drift where it had got to.
@@ -247,7 +251,7 @@ export function drawCover(c, W, H, run){
    for a world that does not move by itself. The floor shade under the avatars comes with it. */
 export function drawStartWorld(c, W, H, run, env = {}){
   const t = run.t, ve = run.veil, k = frameOf(W, H);
-  if (run.cover) drawCover(c, W, H, run);
+  if (run.cover){ drawCover(c, W, H, run); if (run.cover.backdrop) return; }     /* (0117: the Orlis backdrop is plain already: no veil, no floor shade over it) */
   else if (env.backdrop){
     const bl = START.blurPx * (W / DESIGN_W) * ve, sw = env.sway || 0;
     c.save();

@@ -17,7 +17,7 @@ import { account } from './account.js';
 import { faceOf } from './avatar-maker.js';
 import { appMode } from './mode.js';
 import { launch } from './launch.js';
-import { coverOf, makeShots } from './shots.js';
+import { makeShots } from './shots.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { hasArt } from './covers.js';
 import { icon } from './brand.js';
@@ -27,7 +27,7 @@ import { calmerMotion } from './motion.js';
 import { reduced } from './reduced.js';
 import { color } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
-import { madeGame, madeCover } from '../create/made-game.js';
+import { madeGame } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { needsTablet } from './home-model.js';
 import { sectionsOf, gridStep, PER_LINE } from './all-games-model.js';
@@ -179,10 +179,8 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
     going = { t: 0, g };
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);
-    /* the tile grows into the full-screen cover (0095): measured at its final size, so the page jumps to rest for that moment */
-    inner.classList.add('snap'); try { void inner.offsetWidth; } catch {}
-    launch.begin({ g, from: t.el, url: g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : coverOf(g), name: g.name });
-    inner.classList.remove('snap');
+    /* the standard way into a game (0117): the Orlis backdrop fades in over the page */
+    launch.begin();
   }
 
   /* ---------- the remote and the keyboard ---------- */

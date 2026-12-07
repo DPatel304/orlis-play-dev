@@ -179,7 +179,7 @@ test('Back: the pill and the remote\'s Back (Escape, Backspace) return to Home',
   for (const key of ['Escape', 'Backspace']){ r = build(); press(key); assert.deepEqual(r.calls, ['back'], key); r.page.leave(); }
 });
 
-test('choosing a tile starts that game with the tile zoom from that very tile, and Home will find it again', async () => {
+test('choosing a tile starts that game the standard way in (0117: launch.begin with nothing of the game), and Home will find it again', async () => {
   const { launch } = await import('../src/ui/launch.js');
   const seen = [], was = launch.begin; launch.begin = (o) => { seen.push(o); };
   try {
@@ -189,9 +189,8 @@ test('choosing a tile starts that game with the tile zoom from that very tile, a
     const t = page.items.find(x => x.sec === 2 && x.idx === 1);
     t.el.dispatchEvent(new CustomEvent('pick'));
     assert.equal(seen.length, 1);
-    assert.equal(seen[0].from, t.el, 'the zoom begins from the tile that was picked');
-    assert.equal(seen[0].g.id, t.item.g.id);
-    assert.ok(!q(s, '.aginner').classList.contains('snap'), 'the page lets go of the snap after measuring');
+    assert.equal(seen[0], undefined, 'no tile, no game picture');
+    assert.ok(!q(s, '.aginner').classList.contains('snap'));
     assert.equal(localStorage.getItem('orlis.lastGame'), t.item.g.id, 'it is recorded as played');
     page.tick(0.1); assert.deepEqual(calls, []);
     page.tick(0.2); assert.deepEqual(calls, ['play:' + t.item.g.id], 'then the game starts');

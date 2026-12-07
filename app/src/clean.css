@@ -57,27 +57,14 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 /* the power-on intro is the scene on the veil, there from the first frame, no fade-in */
 .launchveil.bootveil{ animation:none; }
 
-/* ---------- going into a game and back (decision 0095; ui/launch.js) ----------
-   One full-screen picture that grows out of the tile: a fixed element the size of the screen, scaled down onto the tile and clipped to its shape (clip-path: inset with the tile's corner radius),
-   animated by the Web Animations API to the whole screen (transform, clip-path, opacity: the browser's compositor, not JavaScript). Under it a veil of ink (opacity only), and Home itself
-   gets a little smaller (the `scale` property, since Home's own entrance uses `transform`). No blur filter on Home: Home's heat stays as in 0086. */
+/* ---------- going into a game and back (decision 0117; ui/launch.js) ----------
+   One plain branded screen, the Orlis backdrop (ui/backdrop.js), fades in over whatever is on screen and away to whatever comes next: the standard page crossfade (--t-page), opacity only.
+   Under it, while it fades in or out, a snapshot of the screen it is leaving (.zc-under). No zoom, no veil, no shrink. */
 .zoomveil{ position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:auto; background:transparent; }
-.zoomveil.away{ opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }
-.zoomveil .zveil{ position:absolute; inset:0; background:rgb(20,18,36); opacity:0; }
-.zoomveil .zc-in{ position:absolute; left:0; top:0; width:100vw; height:100vh; transform-origin:0 0; will-change:transform,opacity,clip-path; }
-.zoomveil .zc-pic{ position:absolute; inset:0; transform-origin:50% 50%; background:#14122a; }
+.zoomveil.away{ opacity:0; pointer-events:none; transition:opacity var(--t-page) ease-out; }
+.zoomveil .zc-pic{ position:absolute; inset:0; will-change:opacity; }
+.zoomveil .zc-pic.zc-plain{ background:linear-gradient(135deg,#e3f1ff,#ece4ff); }
 .zoomveil .zc-art{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
-.zoomveil .zc-url{ background:#14122a center/cover no-repeat; }
 .zoomveil .zc-snap{ position:absolute; inset:0; }
 .zoomveil .zc-snap .uiclone{ position:fixed; inset:0; pointer-events:none; }
-/* the tile's own name and shade, as the tile has them, for the first half of the zoom (and the last of the way back) */
-.zoomveil .zc-face{ position:absolute; overflow:hidden; pointer-events:none; }
-.zoomveil .zc-shade{ position:absolute; left:0; right:0; bottom:0; height:62%; background:linear-gradient(0deg,rgba(20,18,36,.9),rgba(20,18,36,.55) 45%,rgba(20,18,36,0)); }
-.zoomveil .zc-face b{ position:absolute; display:block; font:700 36px/1.05 var(--ui); color:#fff; text-shadow:0 .1em .3em rgba(0,0,0,.4); text-wrap:balance; z-index:1; }
-/* the cover's very slow drift, 1.00 to 1.03: one compositor-only animation (transform), so it keeps moving when the main thread is blocked (the camera starting, 0089) */
-.zoomveil .zc-pic.hold{ animation:zdrift 16s linear forwards; will-change:transform; }
-@keyframes zdrift{ from{ transform:scale(1); } to{ transform:scale(1.03); } }
-/* Home recedes under the zoom: a little smaller (its own property: the entrance animation owns `transform`) */
-.screen.home{ transition:scale .75s cubic-bezier(.2,.8,.25,1); }
-body.zoomed .screen.home{ scale:.95; }
 

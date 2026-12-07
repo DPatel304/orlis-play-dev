@@ -3,8 +3,8 @@
        then it is removed. Never paper white, black or a grey wash; nothing keeps moving after the fade ends.
      Overlay (profile sheet, Settings and its sub-pages, wardrobe, pause card, "Still there?", dialogs, toasts): in AND out with the same 0.2 s fade. One overlay at a time:
        a sub-page of Settings replaces Settings (it goes under, hidden), and Back closes the top one and shows the one it came from.
-   The two lengths live here and in style.css (`--t-page`, `--t-overlay`: the same numbers; test/transitions.test.mjs keeps them equal). Exempt: the power-on signature (0089), the tile zoom and the cover hold (0095),
-   Ready, Set, GO!, and the results stage's own choreography (0088).
+   The two lengths live here and in style.css (`--t-page`, `--t-overlay`: the same numbers; test/transitions.test.mjs keeps them equal). Exempt: the power-on signature (0089),
+   Ready, Set, GO!, and the results stage's own choreography (0088). The way into and out of a game (0117, ui/launch.js) is this page fade, through the Orlis backdrop.
    The operating system's reduced-motion setting and Calmer motion take away movement (slides, scales, zoom, drift) and keep these fades: neither turns a fade into a cut. */
 export const PAGE_S = 0.3, OVERLAY_S = 0.2;
 export const PAGE_MS = PAGE_S * 1000, OVERLAY_MS = OVERLAY_S * 1000;
