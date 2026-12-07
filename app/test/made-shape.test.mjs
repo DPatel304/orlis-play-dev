@@ -1,5 +1,5 @@
-/* A made game plays like a real Orlis game (0079 short rounds, 0088 faces, 0092 big moments, 0109 the start, 0111 balloon colours): a round with a shape
-   (a slow start, the normal flow, a surprise at 30 s, the busiest part from 45 s), the shared player pills, one plain hint line on How to play and in play,
+/* A made game plays like a real Orlis game (0079 short rounds, 0115 every round 90 s, 0088 faces, 0092 big moments, 0109 the start, 0111 balloon colours): a round with a shape
+   (a slow start to 15 s, the normal flow, a surprise at 35 s and again at 55 s, the busiest part the last 15 s, from 75 s), the shared player pills, one plain hint line on How to play and in play,
    Keep up's balloons in the object colours with patterns, and Dodge's "Everybody made it!" in the stage's own words. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,8 +40,8 @@ test('every recipe game has a shape and still passes the checks', () => {
 
 test('Collect: a slow start, the normal flow, the busiest part (about 1.5 times the middle) at the end', () => {
   const { r, made } = round(one('apple', 'collect', { golden: false }));
-  upTo(r, 60);
-  const warm = between(made, 2, 15) / 13, mid = between(made, 16, 29) / 13, fin = between(made, 46, 60) / 14;
+  upTo(r, 90);
+  const warm = between(made, 2, 15) / 13, mid = between(made, 16, 34) / 18, fin = between(made, 76, 90) / 14;
   assert.ok(warm < mid * 0.75, `warm-up ${warm.toFixed(2)}/s is well under the middle ${mid.toFixed(2)}/s`);
   assert.ok(fin > mid * 1.3 && fin < mid * 1.8, `finale ${fin.toFixed(2)}/s is about 1.5 x the middle ${mid.toFixed(2)}/s`);
 });
@@ -49,48 +49,54 @@ test('Collect: a slow start, the normal flow, the busiest part (about 1.5 times 
 test('the warm-up is only the main move: golden ones, bombs and other jobs wait for 15 s', () => {
   const picks = { ...one('apple', 'collect', { golden: true, bomb: true }), things: [{ id: 'apple', job: 'collect' }, { id: 'bee', job: 'dodge' }] };
   const { r, made } = round(picks);
-  upTo(r, 60);
+  upTo(r, 90);
   for (const name of ['golden', 'bomb', 'dodge-bee']) assert.equal(between(made, 0, 15, name), 0, name + ' not before 15 s');
-  assert.ok(between(made, 15, 60, 'dodge-bee') > 0 && between(made, 15, 60, 'golden') > 0, 'but they come after');
+  assert.ok(between(made, 15, 90, 'dodge-bee') > 0 && between(made, 15, 90, 'golden') > 0, 'but they come after');
 });
 
-test('big moments: the surprise at 30 s and "Last bit!" at 45 s, each once, for each kind', () => {
+test('big moments: the surprise at 35 s and 55 s (Keep up: once) and "Last bit!" at 75 s, for each kind', () => {
   const says = { collect: 'Golden rush!', stack: 'Here they come!', dodge: 'Watch out!', keepup: 'Another one!' };
   for (const [job, say] of Object.entries(says)){
     const { r } = round(one(job === 'dodge' ? 'bee' : job === 'keepup' ? 'balloon' : job === 'stack' ? 'mapleleaf' : 'apple', job), job === 'dodge' ? 4 : 2);
     const seen = [];
-    while (r.t < 59){ r.step(DT, W, H); const m = r.hud().moment; if (m && !seen.some(x => x.text === m.text)) seen.push({ text: m.text, at: r.t }); }
-    assert.deepEqual(seen.map(x => x.text), [say, 'Last bit!'], job);
-    assert.ok(Math.abs(seen[0].at - 30) < 0.2 && Math.abs(seen[1].at - 45) < 0.2, `${job}: at ${seen.map(x => x.at.toFixed(1))}`);
-    upTo(r, 49); assert.ok(r.hud().moment == null || r.hud().moment.text === 'Last bit!');
+    while (r.t < 89){ r.step(DT, W, H); const m = r.hud().moment, last = seen[seen.length - 1]; if (m && (!last || last.text !== m.text || r.t - last.at > SHAPE.momentFor + 1)) seen.push({ text: m.text, at: r.t }); }
+    const want = job === 'keepup' ? [[say, 35], ['Last bit!', 75]] : [[say, 35], [say, 55], ['Last bit!', 75]];
+    assert.deepEqual(seen.map(x => x.text), want.map(w => w[0]), job);
+    assert.ok(want.every(([, at], i) => Math.abs(seen[i].at - at) < 0.2), `${job}: at ${seen.map(x => x.at.toFixed(1))}`);
+    upTo(r, 79); assert.ok(r.hud().moment == null || r.hud().moment.text === 'Last bit!');
   }
 });
 
-test('Collect and Stack: the rush at 30 s is five seconds of more things, golden ones most of all', () => {
+test('Collect and Stack: the rush at 35 s and 55 s is five seconds of more things, golden ones most of all', () => {
   const { r, made } = round(one('apple', 'collect'));
-  upTo(r, 44);
-  const before = between(made, 22, 29) / 7, rush = between(made, 30, 35) / 5;
-  assert.ok(rush > before * 1.4, `rush ${rush.toFixed(2)}/s vs ${before.toFixed(2)}/s before`);
-  assert.ok(between(made, 30, 35, 'golden') > between(made, 22, 27, 'golden'), 'more golden ones');
-  const s = round(one('mapleleaf', 'stack')); upTo(s.r, 40);
-  assert.ok(between(s.made, 30, 35) / 5 > between(s.made, 22, 29) / 7 * 1.4, 'Stack too');
+  upTo(r, 70);
+  for (const at of [35, 55]){
+    const before = between(made, at - 8, at - 1) / 7, rush = between(made, at, at + 5) / 5;
+    assert.ok(rush > before * 1.4, `${at} s: rush ${rush.toFixed(2)}/s vs ${before.toFixed(2)}/s before`);
+  }
+  assert.ok(between(made, 35, 40, 'golden') > between(made, 27, 32, 'golden'), 'more golden ones');
+  const s = round(one('mapleleaf', 'stack')); upTo(s.r, 65);
+  for (const at of [35, 55]) assert.ok(between(s.made, at, at + 5) / 5 > between(s.made, at - 8, at - 1) / 7 * 1.4, 'Stack too, at ' + at);
 });
 
-test('Dodge: a short thick wave at 30 s, then a 3 s breather that is not empty', () => {
+test('Dodge: a short thick wave at 35 s and 55 s, each followed by a 3 s breather that is not empty', () => {
   const { r, made } = round(one('bee', 'dodge'), 4);
-  upTo(r, 40);
-  const mid = between(made, 18, 29) / 11, wave = between(made, 30, 33) / 3, breather = between(made, 33, 36) / 3;
-  assert.ok(wave > mid * 1.3, `wave ${wave.toFixed(2)}/s vs ${mid.toFixed(2)}/s`);
-  assert.ok(breather < mid * 0.7, `breather ${breather.toFixed(2)}/s`);
+  upTo(r, 65);
+  const mid = between(made, 18, 34) / 16;
+  for (const at of [35, 55]){
+    const wave = between(made, at, at + 3) / 3, breather = between(made, at + 3, at + 6) / 3;
+    assert.ok(wave > mid * 1.3, `${at} s: wave ${wave.toFixed(2)}/s vs ${mid.toFixed(2)}/s`);
+    assert.ok(breather < mid * 0.7, `${at} s: breather ${breather.toFixed(2)}/s`);
+  }
 });
 
-test('Keep up: from 30 s each player can have one more ball, and the warm-up has one at a time', () => {
+test('Keep up: from 35 s each player can have one more ball (only one more, all round), and the warm-up has one at a time', () => {
   const { r } = round(one('balloon', 'keepup', { many: 5 }), 2);       /* (three balls each in the usual flow) */
   const most = { warm: 0, mid: 0, after: 0 };
-  while (r.t < 58){
+  while (r.t < 88){
     r.step(DT, W, H);
     const k = Math.max(...[0, 1].map(i => r.things.filter(t => t.owner === i && !t.dead).length));
-    const ph = r.t < 15 ? 'warm' : r.t < 30 ? 'mid' : 'after'; most[ph] = Math.max(most[ph], k);
+    const ph = r.t < 15 ? 'warm' : r.t < 35 ? 'mid' : 'after'; most[ph] = Math.max(most[ph], k);
   }
   assert.equal(most.warm, 1);
   assert.equal(most.mid, 3);
@@ -101,7 +107,7 @@ test('Snail stays gentle at the end: not faster, and not hurried as much', () =>
   const snail = round(one('apple', 'collect', { speed: 0, many: 3 })), usual = round(one('apple', 'collect', { speed: 3, many: 3 }));
   assert.equal(snail.r.spec.shape.gentle, true);
   assert.equal(usual.r.spec.shape.gentle, undefined);
-  upTo(snail.r, 50); upTo(usual.r, 50);
+  upTo(snail.r, 80); upTo(usual.r, 80);
   assert.equal(snail.r.flow.speed, SHAPE.finGentleSpeed); assert.equal(usual.r.flow.speed, SHAPE.finSpeed);
   assert.ok(snail.r.flow.rate < usual.r.flow.rate);
 });
@@ -110,9 +116,9 @@ test('no dead air over 3 seconds, in any kind, and the round is the same every t
   for (const [id, job] of [['apple', 'collect'], ['bee', 'dodge'], ['balloon', 'keepup'], ['mapleleaf', 'stack']]){
     const { r, made } = round(one(id, job), 2);
     let empty = 0, worst = 0;
-    while (r.t < 59){ r.step(DT, W, H); empty = r.things.some(t => !t.dead) ? 0 : empty + DT; worst = Math.max(worst, empty); }
+    while (r.t < 89){ r.step(DT, W, H); empty = r.things.some(t => !t.dead) ? 0 : empty + DT; worst = Math.max(worst, empty); }
     assert.ok(worst <= 3, `${job}: ${worst.toFixed(1)} s with nothing on the screen`);
-    const again = round(one(id, job), 2); upTo(again.r, 59);
+    const again = round(one(id, job), 2); upTo(again.r, 89);
     assert.deepEqual(again.made, made, job + ' is deterministic');
   }
 });

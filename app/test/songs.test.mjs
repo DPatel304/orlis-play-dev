@@ -61,10 +61,10 @@ test('a song with its own stage times: Rocket Race\'s sections are the stages of
   const tm = times('rocket-race'), d = SONG_DATA['rocket-race'];
   assert.ok(tm, 'there is a times file');
   assert.deepEqual(d.sections.map(s => [s.name, s.t0]), tm.stages.map(s => [s.name, s.from]));
-  assert.equal(d.secs, 98.1);
+  assert.equal(d.secs, 90, 'every game is a 90 s round');
   /* the song's own times are the cuts: a stage's start in the file less its start in the inner song is the countdown plus the freezes passed */
   const st = songStages(tm);
-  assert.deepEqual(st.map(s => [s.stage, s.offset]), [['arms', 10], ['legs', 14], ['jumps', 18], ['body', 22], ['finale', 26]]);
+  assert.deepEqual(st.map(s => [s.stage, s.offset]), [['arms', 10], ['legs', 13], ['jumps', 16], ['body', 19], ['finale', 22]]);
   assert.deepEqual(st.map(s => s.inner0), [0, ...tm.songCuts]);
   /* the stage lengths in the file are the inner song's lengths (the freezes are the only addition) */
   st.slice(1, -1).forEach((s, k) => assert.ok(Math.abs((s.t1 - s.t0) - (tm.songCuts[k + 1] - tm.songCuts[k])) < 1e-6, `${s.stage} is as long in the file as in the song`));
@@ -76,7 +76,7 @@ test('a song with its own stage times: Rocket Race\'s sections are the stages of
   /* the freezes and the countdown have no grid (the music is not playing) */
   for (const s of tm.stages.filter(s => s.name === 'freeze' || s.name === 'countdown')) assert.ok(!d.grids.some(g => g.t0 < s.to && g.t1 > s.from), `${s.name} at ${s.from} has no grid`);
   /* the last big hit is in the finale */
-  assert.ok(d.lastHit > 89 && d.lastHit < 98.1);
+  assert.ok(d.lastHit > 81.3 && d.lastHit < 90);
 });
 
 test('Pop Party follows the song: its round is the song, and its stages and surprises are on the song\'s sections', () => {

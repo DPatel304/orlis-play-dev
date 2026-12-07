@@ -46,7 +46,7 @@ test('the menus: four jobs, up to five things, pieces that exist in the library,
   assert.equal(choices.move, undefined, 'no "Your move" any more: the job says how you play');
   for (const j of JOBS) assert.ok(env0.poses.includes(moveOf({ things: [{ id: 'apple', job: j }] })), j + ' has a move card');
   assert.equal(choices.rules.speed.steps, 7); assert.equal(choices.rules.many.steps, 7); assert.equal(choices.rules.speed.labels.length, 7); assert.equal(choices.rules.many.labels.length, 7);
-  assert.deepEqual(choices.rules.minutes.options, [1, 2, 3]);
+  assert.equal(choices.rules.minutes, undefined, 'no round length to pick: every game is 90 s (0115)');
   assert.deepEqual(choices.rules.mode.map(m => m.id), ['together', 'versus']);
   assert.deepEqual(choices.rules.specials.map(m => m.id), ['golden', 'bomb']);
 });
@@ -65,7 +65,7 @@ test('every thing in every job, in every world, builds a game that passes valida
     const p = randomPicks(r), g = build(p);
     assert.deepEqual(validate(g, env0), [], JSON.stringify(p)); n++;
     assert.ok(g.things.length >= p.things.length && g.things.length <= p.things.length + 2, 'a thing each, and at most a golden one and a bomb');
-    assert.equal(g.secs, p.minutes * 60);
+    assert.equal(g.secs, 90, 'every made game is 90 s (0115)');
     for (const t of g.things){ assert.ok(t.size >= LIMITS.size[0] && t.size <= LIMITS.size[1]); if (t.appears) assert.ok(t.appears.max >= 1 && t.appears.max <= LIMITS.max[1] && t.appears.every >= LIMITS.every[0] && t.appears.every <= LIMITS.every[1]); }
     assert.ok(g.hint.split(/\s+/).length <= 4, g.hint);
   }
@@ -77,7 +77,7 @@ test('every speed, how many, size and length is in the limits, and they change t
     const things = ['apple', 'bee', 'star', 'fish', 'pear'].slice(0, n).map(id => ({ id, job }));
     const g = build({ ...defaultPicks(), things, speed, many, size, minutes, golden: true, bomb: true });
     assert.deepEqual(validate(g, env0), [], `${job} ${speed} ${many}`);
-    assert.equal(g.secs, minutes * 60);
+    assert.equal(g.secs, 90, 'whatever an old game\'s minutes said');
     assert.ok(g.things.reduce((a, t) => a + (t.appears ? t.appears.max : 0), 0) <= 60, 'never more than the engine holds');
   }
   /* seven stops, the middle one the usual; speed 0.3x to 3x, how many 1 to 25 */
@@ -334,7 +334,6 @@ const CASES = [
   ['slower', 'speed', 2], ['slow down please', 'speed', 2], ['can you make it slower', 'speed', 2],
   ['more', 'many', 4], ['more apples', 'many', 4], ['lots more please', 'many', 4], ['fewer', 'many', 2], ['less', 'many', 2], ['fewer please', 'many', 2],
   ['bigger', 'size', 3], ['make them bigger', 'size', 3], ['smaller', 'size', 1], ['tiny', 'size', 1],
-  ['longer', 'minutes', 2], ['make it longer', 'minutes', 2], ['more time', 'minutes', 2],
   ['make it night', 'where', 'night'], ['night please', 'where', 'night'], ['make it snowy', 'where', 'snow'], ['make it a beach', 'where', 'beach'], ['beach', 'where', 'beach'], ['make it evening', 'where', 'sunset'], ['sunset', 'where', 'sunset'], ['make it autumn', 'where', 'autumn'],
   ['add a bomb', 'bomb', true], ['bomb please', 'bomb', true], ['race', 'mode', 'versus'], ['who wins', 'mode', 'versus'], ['lets race', 'mode', 'versus']
 ];
@@ -397,8 +396,8 @@ test('voice: limits are never passed, however many times it is said', () => {
   assert.equal(said('faster', 20).speed, 6); assert.equal(said('slower', 20).speed, 0);
   assert.equal(said('more', 20).many, 6); assert.equal(said('fewer', 20).many, 0);
   assert.equal(said('bigger', 20).size, 4); assert.equal(said('smaller', 20).size, 0);
-  assert.equal(said('longer', 20).minutes, 3); assert.equal(said('shorter', 20).minutes, 1);
+  for (const phrase of ['longer', 'make it longer', 'more time', 'shorter']) assert.ok(voice(defaultPicks(), phrase).unknown, phrase + ': the round is always 90 s (0115)');
   const top = voice(said('faster', 20), 'faster'); assert.deepEqual(top.changed, []); assert.ok(!top.unknown); assert.equal(top.atLimit, 'Faster');
-  for (const phrase of ['faster', 'more', 'bigger', 'longer', 'slower', 'fewer', 'smaller', 'shorter']) for (const job of JOBS)
+  for (const phrase of ['faster', 'more', 'bigger', 'slower', 'fewer', 'smaller']) for (const job of JOBS)
     assert.deepEqual(validate(build(said(phrase, 12, { ...picksOf(['apple', job], ['bee', 'dodge']), golden: true, bomb: true })), env0), [], phrase + job);
 });

@@ -24,7 +24,8 @@ import { Scene } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './stack-blocks.js';
 
-export const ROUND = 180;
+/* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
+export const ROUND = 90;
 /* both hands must stay on a block this long (seconds) before it is yours; a hand counts as on it within NEAR (picture heights) of its edge */
 export const GRAB_SECS = 0.3, NEAR = 0.05;
 /* hands further apart than the block's width plus this let it go; a hand this far below the block's bottom has dropped it; hands
@@ -38,7 +39,9 @@ const TILT = 0.5, TILT_SECS = 0.35;
    (seconds) between new ones (the first few come quicker) */
 export const capFor = (n) => 10 + 2 * Math.max(1, n);
 const UNUSED = (n) => 2 + Math.max(1, n);
-const EVERY = [4.5, 6.5], FIRST = 1.6, STARTERS = 3;
+const EVERY = [3.5, 5], FIRST = 1.6, STARTERS = 3;
+/* the finale: in the last FINALE seconds the blocks come this much quicker (the share of the usual wait) */
+export const FINALE = 15, FINALE_EVERY = 0.75;
 /* a held block may not go quicker than this (picture heights a second): it is heavy */
 const HEAVY = 1.6;
 /* the feel of a block (drawing only, nothing here changes what counts): how hard it squashes as it lands (landSquash's power, by landing speed), and the
@@ -264,7 +267,7 @@ class StackItHigh {
     const b = y.add(kind, best.X, null, { col: col === prev ? s.col : col, mark: MARKS[(Math.random() * MARKS.length) | 0], extra: { sky: true, used: false } });
     b.vy = 0.05; this.lastCol = b.col;
     this.spawned++;
-    this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1));
+    this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1)) * (this.t >= ROUND - FINALE ? FINALE_EVERY : 1);
   }
 
   /* a block came to rest */

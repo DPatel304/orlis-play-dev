@@ -11,7 +11,7 @@
 
    Body tracking only: the hands are the tracker's wrists (p.hands), as in every game. No camera picture is drawn. No new song: the Orlis sound plays.
 
-   THE ROUND (a short round, 0079: 120 s): pictures one after another, about 30 s each for a child alone; the last FINALE seconds colour in what is left of
+   THE ROUND (a short round, 0079: 90 s, the owner's answer to "2 or 3 minutes?"): pictures one after another, about 25-30 s each for a child alone (two or three in the round); the last FINALE seconds colour in what is left of
    the picture on screen as a gift (it does not count) and then show every picture the family coloured, framed, with soft confetti.
 
    The pictures are data (colour-pictures.js): regions in a 1920 x 1080 design space. Each space keeps its own small canvas of brush strokes, drawn clipped
@@ -27,7 +27,7 @@ import { Reach } from './reach.js';
 import { PICTURES, PICTURE_IDS, pictureOf, DW, DH, regionAt, regionMap, regionBox, regionPath, detailPath, groupTransform } from './colour-pictures.js';
 
 /* the round (a short round, 0079) and its finale */
-export const ROUND = 120, FINALE = 15;
+export const ROUND = 90, FINALE = 15;
 /* the brush: its radius in design pixels (of 1080 high); a space fills in once FILL of the part of it the players can reach is painted (FILL_MORE more
    for each player after the first, up to FILL_MAX: a family has more brushes; with the playtest rig a child alone colours 3-4 pictures, a grown-up
    alone 2, a family of four about 4) */
@@ -58,25 +58,25 @@ export default {
 };
 
 /* ----------------------------------------------------------------------------------------------------------------------------------------
-   THE PACING TIMELINE (0070, 0079). Pictures come one after another, so the checker gets the nominal round: a child alone colours a picture in about 30 s.
-   Painting is the main move and is asked all the time; an "ask" every 4 s is the next space to fill (cued 2 s ahead: the space is half painted). The
-   surprises: the out-of-reach spaces fill themselves in at half a picture (15 s in), the picture comes alive at 30 s; the celebration is the finale
-   (the gift, then the gallery) from 105 s. Zones: three of 35 s and the finale (the last 15 s).
+   THE PACING TIMELINE (0070, 0079). Pictures come one after another, so the checker gets the nominal round: a picture is coloured in in about 25 s (PER_PICTURE; 75 s of play, then the finale).
+   Painting is the main move and is asked all the time (so the first 15 s teach it, 0079); an "ask" every 4 s is the next space to fill (cued 2 s ahead: the space is half painted). The
+   surprises: the out-of-reach spaces fill themselves in at half a picture (12.5 s in), the picture comes alive at 25 s, so one about every 12.5 s; the celebration is the finale
+   (the gift, then the gallery) from 75 s. Zones: three pictures of 25 s and the finale (the last 15 s).
    ---------------------------------------------------------------------------------------------------------------------------------------- */
-export const PER_PICTURE = 30;
+export const PER_PICTURE = 25;
 export const ZONES = [
-  { id: 'first-picture', t0: 0, t1: 35, kind: 'zone', energy: 'warm' },
-  { id: 'second-picture', t0: 35, t1: 70, kind: 'zone', energy: 'build' },
-  { id: 'third-picture', t0: 70, t1: 105, kind: 'zone', energy: 'peak' },
-  { id: 'gift-and-gallery', t0: 105, t1: ROUND, kind: 'finale', energy: 'finale' }
+  { id: 'first-picture', t0: 0, t1: 25, kind: 'zone', energy: 'warm' },
+  { id: 'second-picture', t0: 25, t1: 50, kind: 'zone', energy: 'build' },
+  { id: 'third-picture', t0: 50, t1: 75, kind: 'zone', energy: 'peak' },
+  { id: 'gift-and-gallery', t0: 75, t1: ROUND, kind: 'finale', energy: 'finale' }
 ];
 export function timeline(){
   const moments = [], cues = [];
   for (let t = 4; t <= ROUND - FINALE - 2; t += 4){ moments.push({ t, move: 'scrub', kind: 'action' }); cues.push({ t: t - 2, move: 'scrub' }); }
   for (let p = 0; p * PER_PICTURE < ROUND - FINALE; p++){
     const t0 = p * PER_PICTURE;
-    if (t0 + 15 < ROUND - FINALE) moments.push({ t: t0 + 15, move: 'magic-fill', kind: 'surprise' });
-    if (t0 + 30 <= ROUND - FINALE) moments.push({ t: t0 + 30, move: 'comes-alive', kind: 'surprise' });
+    if (t0 + PER_PICTURE / 2 < ROUND - FINALE) moments.push({ t: t0 + PER_PICTURE / 2, move: 'magic-fill', kind: 'surprise' });
+    if (t0 + PER_PICTURE <= ROUND - FINALE) moments.push({ t: t0 + PER_PICTURE, move: 'comes-alive', kind: 'surprise' });
   }
   moments.push({ t: ROUND - FINALE, move: 'celebrate', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);

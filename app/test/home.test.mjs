@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, CREATE_MIN, MAKE_SLOTS, ROW_ORDER, LAYOUT, FRESH_PICKS, tabsFor, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
 
 const g = (id, name, more = {}) => ({ id, name, ...more });
-const POOL = [g('pop-party', 'Pop Party', { secs: 120 }), g('sky-painter', 'Sky Painter', { secs: 120 }), g('leaf-pile', 'Leaf Pile', { secs: 120 }), g('sleepy-bear', 'Sleepy Bear', { secs: 180 })];
+const POOL = [g('pop-party', 'Pop Party', { secs: 120 }), g('sky-painter', 'Sky Painter', { secs: 120 }), g('leaf-pile', 'Leaf Pile', { secs: 120 }), g('sleepy-bear', 'Sleepy Bear', { secs: 90 })];
 const GET = [g('comet', 'Comet Catch', { discover: { id: 'comet' } }), g('bubble', 'Bubble Dash', { discover: { id: 'bubble' } })];
 const gids = (items) => items.map(i => i.g ? i.g.id : i.kind);
 const MPOOL = [g('pop-party', 'Pop Party', { moods: ['move', 'versus'] }), g('sky-painter', 'Sky Painter', { moods: ['team', 'calm'] }), g('leaf-pile', 'Leaf Pile', { moods: ['move', 'versus'] }), g('keep-it-up', 'Keep It Up', { moods: ['team'] })];

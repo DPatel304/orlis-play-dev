@@ -31,8 +31,8 @@ function stand(g, kind, X){
 /* both hands of player i on either side of a block, level with its middle */
 const grip = (g, i, b, dx = b.w / 2) => hands(i, b.X - dx, b.Y, b.X + dx, b.Y);
 
-test('the game has no rocket, no towers and no goal: a sandbox with a three minute round', () => {
-  assert.equal(ROUND, 180); assert.equal(stackItHigh.secs, 180);
+test('the game has no rocket, no towers and no goal: a sandbox with a 90 s round', () => {
+  assert.equal(ROUND, 90); assert.equal(stackItHigh.secs, 90);
   const g = start(1);
   assert.equal(g.towers, undefined); assert.equal(g.lanes, undefined);
   assert.equal(g.hud().goal, undefined, 'no goal bar');
@@ -40,7 +40,7 @@ test('the game has no rocket, no towers and no goal: a sandbox with a three minu
   assert.equal(g.card(), 'lift'); assert.ok(POSE_NAMES.includes('lift'), 'Cubo has a lifting move');
   assert.ok(!g.over);
   g.t = ROUND - 0.1; g.step(DT, W, H); g.step(DT, W, H); g.step(DT, W, H);
-  assert.ok(g.over, 'the round is over at three minutes');
+  assert.ok(g.over, 'the round is over at 90 s');
 });
 
 test('every block colour is a thing (object) colour (0111): no touch colour, no player colour, no purple; the arch stays cocoa', () => {

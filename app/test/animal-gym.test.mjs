@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import animalGym, { WARMUP, ORDER, BEAT, STUCK, CAP, COOL, ROUND, REPS, triesOf } from '../src/games/animal-gym.js';
+import animalGym, { WARMUP, ORDER, BEAT, STUCK, CAP, COOL, ROUND, REPS, TEACH, SETS, triesOf } from '../src/games/animal-gym.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 /* a standing player: nose, shoulders, hips, knees, wrists - in screen shares, 0.3 body size */
@@ -15,11 +15,13 @@ const stand = () => {
   return { present: true, lm, scale: 0.3, centre: { x: 0.5, y: 0.45 }, hands: { left: { speed: 0 }, right: { speed: 0 } } };
 };
 
-test('the workout is three minutes: a warm-up, the animals in turn, and a cool-down for the last COOL seconds', () => {
-  assert.equal(ROUND, 180);
+test('the workout is a 90 s short round (0079): a warm-up, three animals in turn, and a cool-down for the last 15 s', () => {
+  assert.equal(ROUND, 90); assert.equal(animalGym.secs, 90);
+  assert.equal(COOL, 15, 'the finale is the last 15 s');
+  assert.ok(ORDER.length <= 3 && TEACH <= 15 && SETS >= 2, 'at most three moves besides the main one; the first 15 s teach the main move only');
   assert.equal(WARMUP, 'reach');
   assert.equal(new Set(ORDER).size, ORDER.length, 'a different move each time round');
-  assert.ok(COOL >= 15 && COOL <= 25);
+  assert.ok(CAP <= 15, 'no stretch is long for a 90 s round');
   assert.ok(BEAT >= 1 && BEAT <= 3, 'a short well-done beat');
   assert.ok(STUCK < CAP);
 });
@@ -100,7 +102,18 @@ test('everyone fills one bar; when it is full the coach cheers, and shortly afte
   while (g.seg === 0 && t < filledAt + BEAT + 1){ g.step(DT, W, H); t += DT; }
   assert.equal(g.seg, 1, 'on to the next animal');
   assert.ok(t - filledAt >= BEAT - 0.1 && t - filledAt <= BEAT + 0.3, 'after the beat, not before and not long after: ' + (t - filledAt));
-  assert.equal(g.move, ORDER[0]); assert.ok(g.fill < 0.3, 'a fresh bar');
+  assert.ok(g.fill < 0.3, 'a fresh bar');
+  assert.ok(t < TEACH ? g.move === 'reach' : g.move === ORDER[0], 'the first ' + TEACH + ' s are the main move only');
+});
+
+test('the animals come in order, each for SETS bars, after the first TEACH seconds of reaching; at least SETS bars apart', () => {
+  asMice(2);
+  const g = animalGym.create(2);
+  let t = 0, last = g.move; const firsts = [{ m: last, t: 0 }];
+  while (t < ROUND - COOL - 0.2){ g.step(DT, W, H); t += DT; if (g.move !== last){ last = g.move; firsts.push({ m: last, t }); } }
+  assert.deepEqual(firsts.map(f => f.m), ['reach', ...ORDER], 'the stretch, then each animal once');
+  assert.ok(firsts[1].t >= TEACH - 0.1, 'the first animal after the teaching: ' + firsts[1].t.toFixed(1));
+  for (let i = 2; i < firsts.length; i++) assert.ok(firsts[i].t - firsts[i - 1].t >= SETS * BEAT, 'new moves are spaced out (these mice fill a bar in a few seconds; a family takes about 10 s): ' + (firsts[i].t - firsts[i - 1].t).toFixed(1));
 });
 
 test('a move that is not being seen (no try at all) does not hold everyone up: on after STUCK seconds', () => {
@@ -133,7 +146,7 @@ test('the cool-down fills the last COOL seconds, and the round is the full ROUND
   assert.equal(g.cool, false);
   while (t < ROUND - COOL + 0.3){ g.step(DT, W, H); t += DT; }
   assert.equal(g.cool, true); assert.equal(g.move, 'reach'); assert.equal(g.say.text, 'Slow stretch…');
-  assert.ok(animals >= 10, 'more animals than the old eight: ' + animals);
+  assert.ok(animals >= 6, 'bars come one after another in 75 s: ' + animals);
   const stay = g.seg;
   while (t < ROUND - 0.5){ g.step(DT, W, H); t += DT; }
   assert.equal(g.seg, stay, 'the cool-down is one stretch'); assert.equal(g.over, false);

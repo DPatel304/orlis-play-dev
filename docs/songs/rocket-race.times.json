@@ -1,18 +1,20 @@
 {
- "note": "Rocket Race's song as assembled by rocket-race-assemble.py. Times in seconds of the shipped file. songCuts are in the generated song's own time (where each spurt ends, in a gap between sung lines).",
+ "note": "Rocket Race's song as assembled by rocket-race-assemble.py. Times in seconds of the shipped file. The round is 90 s (owner, 2026-12-07). songStart and songEnd: the part of the generated song that is used (seconds of the generated song; the start is on a beat, 8 beats in, so the wordless intro is shorter, and the end is in the silent tail). songCuts are in the time of that trimmed song (where each spurt ends, in a gap between sung lines: 18, 33, 48 and 63 s of the generated song).",
  "blastOff": 10.0,
- "freezeSecs": 4.0,
- "songCuts": [18.0, 33.0, 48.0, 63.0],
+ "freezeSecs": 3.0,
+ "songStart": 3.68,
+ "songEnd": 71.68,
+ "songCuts": [14.32, 29.32, 44.32, 59.32],
  "stages": [
   { "name": "countdown", "from": 0.0, "to": 10.0 },
-  { "name": "arms", "from": 10.0, "to": 28.0 },
-  { "name": "freeze", "from": 28.0, "to": 32.0 },
-  { "name": "legs", "from": 32.0, "to": 47.0 },
-  { "name": "freeze", "from": 47.0, "to": 51.0 },
-  { "name": "jumps", "from": 51.0, "to": 66.0 },
-  { "name": "freeze", "from": 66.0, "to": 70.0 },
-  { "name": "body", "from": 70.0, "to": 85.0 },
-  { "name": "freeze", "from": 85.0, "to": 89.0 },
-  { "name": "finale", "from": 89.0, "to": 98.1 }
+  { "name": "arms", "from": 10.0, "to": 24.32 },
+  { "name": "freeze", "from": 24.32, "to": 27.32 },
+  { "name": "legs", "from": 27.32, "to": 42.32 },
+  { "name": "freeze", "from": 42.32, "to": 45.32 },
+  { "name": "jumps", "from": 45.32, "to": 60.32 },
+  { "name": "freeze", "from": 60.32, "to": 63.32 },
+  { "name": "body", "from": 63.32, "to": 78.32 },
+  { "name": "freeze", "from": 78.32, "to": 81.32 },
+  { "name": "finale", "from": 81.32, "to": 90.0 }
  ]
 }

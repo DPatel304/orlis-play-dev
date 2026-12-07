@@ -74,7 +74,7 @@ test('kids get the Play and Create tabs; Create Pro stays out of it', () => {
 test('the made game plays on the real engine, and tells the shell what it needs', () => {
   const g = madeGame(game('c9', 'Bee Dodge', 'p1', one('bee', 'dodge')));
   assert.equal(g.id, 'made:c9'); assert.equal(g.name, 'Bee Dodge'); assert.ok(isMade(g)); assert.ok(!isMade({ id: 'pop-party' }));
-  assert.equal(g.secs, 60); assert.ok(g.accent && g.store.blurb.startsWith('Dodge the bees'));
+  assert.equal(g.secs, 90, 'every made game is 90 s (0115)'); assert.ok(g.accent && g.store.blurb.startsWith('Dodge the bees'));
   const round = g.create(2);
   for (const k of ['step', 'draw', 'hud', 'value', 'card', 'tally', 'winner', 'summary']) assert.equal(typeof round[k], 'function', k);
   for (let t = 0; t < 3; t += 1 / 30) round.step(1 / 30, 1920, 1080);

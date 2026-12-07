@@ -44,11 +44,13 @@ const SEEK_TURN = 0.35, SEEK_COMMIT = 0.3, SEEK_LIFE = 14;
 /* the tower a "stack" builds (as in Stack It High): one block's size (screen heights), where its ground is, where across the picture it stands,
    how long a block flies to it, how many blocks make a full one by default, and the bonus a full one is worth as it blasts off */
 const BLOCK = 0.075, GROUND = 0.93, TOWER_X = 0.5, FLY = 0.5, FULL = 6, BONUS = 5;
-/* The shape of a round (decision 0079; a made game's "shape" key). Fractions of the round (60 s: warm-up 0 to 15 s, the normal flow, a surprise at 30 s, the busiest part from 45 s) and the
+/* The shape of a round (decisions 0079 and 0115; a made game's "shape" key). Fractions of the round (made games are 90 s: warm-up 0 to 15 s, the normal flow, the surprise at 35 s and again
+   at 55 s, the busiest part the last 15 s, from 75 s; a moment about every 20 s) and the
    numbers of each part: how often things come (rate), how fast they go (speed), how many may be on the screen at once (max). The surprise is one of three: a rush (a few seconds of more things,
-   and the things with a "rush" come that many times as often), a wave (a short thick wave, then a breather) or one more ball for each player. A "gentle" game (Snail) is not hurried at the end. */
+   and the things with a "rush" come that many times as often), a wave (a short thick wave, then a breather) or one more ball for each player (Keep up: only at the first one, so a
+   child never has more than one extra ball; the second surprise is not said). A "gentle" game (Snail) is not hurried at the end. */
 export const SHAPE = {
-  warm: 0.25, surprise: 0.5, finale: 0.75,
+  warm: 15 / 90, surprises: [35 / 90, 55 / 90], finale: 75 / 90,
   warmRate: 0.5, warmSpeed: 0.8, warmMax: 0.6,
   finRate: 1.5, finGentleRate: 1.2, finSpeed: 1.15, finGentleSpeed: 1, finMax: 1.4,
   rushSecs: 5, rushRate: 2, rushMax: 1.5,
@@ -372,7 +374,9 @@ class PlayRound {
   _flow(secs){
     const sh = this.spec.shape, S = SHAPE;
     if (!sh || typeof sh !== 'object') return FLAT;
-    const t = this.t, f = t / secs, at = S.surprise * secs, since = t - at, out = { ...FLAT };
+    const t = this.t, f = t / secs, out = { ...FLAT };
+    /* the latest surprise so far (a ball is added only once: Keep up's surprise is at the first one) */
+    const past = S.surprises.filter(x => t >= x * secs), at = (sh.surprise === 'extra' ? S.surprises[0] : past[past.length - 1] ?? S.surprises[0]) * secs, since = t - at;
     if (f < S.warm){ out.phase = 'warm'; out.rate = S.warmRate; out.speed = S.warmSpeed; out.max = S.warmMax; }
     else if (f >= S.finale){ out.phase = 'finale'; out.finale = true; out.rate = sh.gentle ? S.finGentleRate : S.finRate; out.speed = sh.gentle ? S.finGentleSpeed : S.finSpeed; out.max = S.finMax; }
     if (since >= 0 && f < S.finale){
@@ -390,7 +394,7 @@ class PlayRound {
     const sh = this.spec.shape; if (!sh || typeof sh !== 'object') return;
     if (this.mom) this.mom.t += dt;
     const say = (key, text) => { if (this.shown[key] || !text) return; this.shown[key] = true; this.mom = { text, t: 0 }; };
-    if (this.t >= SHAPE.surprise * secs) say('surprise', sh.say);
+    SHAPE.surprises.forEach((x, i) => { if (this.t >= x * secs && (i === 0 || sh.surprise !== 'extra')) say('surprise' + i, sh.say); });
     if (this.t >= SHAPE.finale * secs) say('finale', sh.finale);
     if (this.mom && this.mom.t > SHAPE.momentFor) this.mom = null;
   }

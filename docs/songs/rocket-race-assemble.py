@@ -1,7 +1,9 @@
 """Rocket Race's song, assembled (decisions 0084, 0085): Cubo's countdown, the song (voice turned up), and four FREEZE! stops.
    python3 docs/songs/rocket-race-assemble.py   ->   docs/songs/audio/rocket-race.mp3 (the master; build-song encodes the shipped .ogg)
    Parts in audio/rocket-race-parts/: song.mp3 (the music service's song, plan rocket-race.plan.json), its vocals.mp3 and music.mp3
-   (stem separation), and Cubo's lines in cubo/ (text to speech, docs/songs/voices.md). Needs ffmpeg and numpy. Times: rocket-race.times.json."""
+   (stem separation), and Cubo's lines in cubo/ (text to speech, docs/songs/voices.md). Needs ffmpeg and numpy. Times: rocket-race.times.json.
+   The round is 90 s (owner, 2026-12-07): the song is used from songStart to songEnd (the groove's long wordless intro and the silent tail are shortened),
+   songCuts are in the time of that trimmed song, and each freeze is freezeSecs long."""
 import subprocess, json, os, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.join(HERE, 'audio', 'rocket-race-parts')
 R = 44100
@@ -19,6 +21,8 @@ T = json.load(open(os.path.join(HERE, 'rocket-race.times.json')))
 rng = np.random.default_rng(7)
 # the song: the voice twice as loud, the music a little under (owner, 2026-12-02)
 v = load('vocals.mp3'); mus = load('music.mp3'); L = min(len(v), len(mus)); song = v[:L] * 2.0 + mus[:L] * 0.7
+s0, s1 = int(T.get('songStart', 0) * R), int(T['songEnd'] * R) if 'songEnd' in T else L
+song = song[s0:s1].copy(); song[:int(0.015 * R)] = fade(song[:int(0.015 * R)], True); song[-int(0.2 * R):] = fade(song[-int(0.2 * R):], False)   # (starts on a beat, ends in the silent tail)
 # the countdown: one number a second, all at one level; BLAST OFF! louder, the song starting under it; an engine rumble swelling
 PRE = T['blastOff']; pre = np.zeros((int((PRE + 3) * R), 2), np.float32); t = np.arange(len(pre)) / R
 k = np.ones(400) / 400; rum = np.convolve(np.convolve(rng.standard_normal(len(pre)), k, 'same'), k, 'same')

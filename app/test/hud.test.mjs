@@ -28,16 +28,11 @@ test('every game says what its score counts, for the line on the results', async
   for (const g of GAMES) if (g.id !== 'last-known-position') assert.ok(g.unit, `${g.id} has a unit`);
 });
 
-test('every timed game is three minutes, so the games feel the same (Tower Defense has no clock: it runs until the castle falls)', async () => {
-  const { GAMES } = await import('../src/games/index.js');
-  for (const g of GAMES){
-    if (g.id === 'last-known-position' || g.endless) continue;
-    if (g.id === 'pop-party') { assert.equal(g.secs, 90, 'Pop Party is a short round of 90 s (0079)'); continue; }
-    if (g.id === 'keep-it-up') { assert.equal(g.secs, 90, 'Keep It Up is a short round of 90 s, as long as its song (0079, 0080)'); continue; }
-    if (g.id === 'rocket-race') { assert.equal(g.secs, 98.1, 'Rocket Race is a short round as long as its song: Cubo\'s countdown and four freezes make it 98.1 s (0079, 0085)'); continue; }
-    if (g.id === 'ptero-flight') { assert.equal(g.secs, 90, 'Pterry Flight is a minute and a half (the playtest: arms out for 3 minutes was too long)'); continue; }
-    if (g.id === 'sky-painter') { assert.equal(g.secs, 90, 'Sky Painter is a short round of 90 s (0079; the owner, 2026-12-02: it was 180 s, rewritten to the new round)'); continue; }
-    if (g.id === 'leaf-pile') { assert.equal(g.secs, 90, 'Leaf Pile is a short round of 90 s (0079; the owner, 2026-12-02: it was 180 s, rewritten to the new round)'); continue; }
-    assert.equal(g.secs, 180, `${g.id} is 3 minutes`);
+test('every timed game is a 90 s round, so the games feel the same (0115; endless games such as Tower Defense have no clock)', async () => {
+  const { GAMES, LABS } = await import('../src/games/index.js');
+  /* (the owner-only measuring tools are not rounds: Look-off is one short Run game shown in four styles) */
+  for (const g of [...GAMES, ...LABS]){
+    if (g.endless || g.id === 'look-off') continue;
+    assert.equal(g.secs, 90, `${g.id} is a 90 s round`);
   }
 });

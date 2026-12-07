@@ -51,7 +51,7 @@ test('the pad lab is an owner-only lab with a manifest the session understands',
   assert.ok(LABS.includes(padLab) && !GAMES.includes(padLab));
   assert.deepEqual(padLab.seats, { tracked: [0, 2], pads: [1, 2] });
   assert.deepEqual(padLab.pads, { program: '/pads/pad-lab/', need: 'controller' });
-  assert.equal(padLab.requiredPads, 1);
+  assert.equal(padLab.requiredPads, 1); assert.equal(padLab.secs, 90, 'every game is a 90 s round');
 });
 
 /* ---------- where the hub is ---------- */

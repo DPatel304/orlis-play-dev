@@ -5,7 +5,7 @@
 import { assets } from '../assets/index.js';
 import { color, alpha } from '../assets/palette.js';
 
-export const ROUND = 60;
+export const ROUND = 90;           /* every game is a 90 s round (owner, 2026-12): a pad test has no pacing of its own, the dots are free to move the whole time */
 const SPEED = 0.45;          /* screen widths a second at full stick */
 
 export default {

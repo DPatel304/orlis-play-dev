@@ -9,11 +9,11 @@
    Miles (the score) come from movement exactly as before. One race, four spurts, one winner.
 
    THE SONG. The round is the song's file (docs/songs/rocket-race.times.json, through audio/songs/data.js): Cubo's countdown from 10 at 0-10 s
-   (the song starts on "Blast off!"), then four spurts, each ended by a FREEZE! (the music cut dead, 4 s of quiet), then the finale. The game's
+   (the song starts on "Blast off!"), then four spurts, each ended by a FREEZE! (the music cut dead, 3 s of quiet), then the finale. The round is 90 s like every game's (owner, 2026-12-07). The game's
    clock is the master; the shell keeps the song in step with it. Every time below is read from those stages.
      0:00  countdown: the rockets on the pad, big numbers in time with Cubo, engines building
-     0:10  spurt 1, ARMS (18 s)      0:28 freeze     0:32  spurt 2, LEGS     0:47 freeze     0:51  spurt 3, JUMPS
-     1:06  freeze                    1:10  spurt 4, WHOLE BODY               1:25 freeze     1:29  the finale
+     0:10  spurt 1, ARMS (14.3 s)    0:24.3 freeze   0:27.3 spurt 2, LEGS   0:42.3 freeze   0:45.3 spurt 3, JUMPS
+     1:00.3 freeze                   1:03.3 spurt 4, WHOLE BODY              1:18.3 freeze   1:21.3 the finale (to 1:30)
 
    HOW A ROCKET FLIES. Each player's movement is measured from their body's points, against THEIR OWN size (the width of their shoulders), so a
    small child going wild beats a grown-up going gently. Mostly ANY movement flies the rocket (the two fastest points); the called move counts a
@@ -77,7 +77,7 @@ export const MOON = 238900;
 export const TRACK = { x: 0.955, y0: 0.22, y1: 0.84, w: 0.016, r: 0.085 };
 export const RATE = 4600, SOFT_FROM = 0.8 * MOON, SOFT_TO = 0.97 * MOON;
 export const milesOf = (raw) => raw <= SOFT_FROM ? raw : SOFT_FROM + (SOFT_TO - SOFT_FROM) * (1 - Math.exp(-(raw - SOFT_FROM) / (SOFT_TO - SOFT_FROM)));
-/* the push that fills the 63 s of spurts at full strength gets (just) short of the soft top; one moving well (0.8 on average) gets near the moon */
+/* the push that fills the 59 s of spurts at full strength gets (just) short of the soft top; one moving well (0.8 on average) gets near the moon */
 export const SPURT_SECS = SPURTS.reduce((a, s) => a + (s.t1 - s.t0), 0);
 
 /* ---------- movement ---------- */
@@ -161,11 +161,11 @@ export function readMotion(p, prev, dt, size){
 /* ---------- the schedule: what happens when ---------- */
 /* a time moved to the nearest beat of the song's grid in that stage (the grid is trusted: build-song measured it; with none the time stays) */
 const snap = (t, name) => { const g = gridOf(name); if (!g) return t; const spb = secsPerBeat(g); return +(g.firstBeat + Math.round((t - g.firstBeat) / spb) * spb).toFixed(3); };
-/* BOOSTS: four in a spurt (the first a few seconds into the arms), one as the finale starts, each on a beat of the song. A ring closes on each rocket
+/* BOOSTS: four in a spurt (three in the arms, which is a little shorter, the first a few seconds in), one as the finale starts, each on a beat of the song. A ring closes on each rocket
    for BOOST_LEAD s (the cue) and pops: the rockets that are moving flare. It is only a flourish: it never changes a player's miles. */
 export const BOOST_LEAD = 2;
 export const BOOSTS = [
-  ...SPURTS.flatMap((s, k) => (k ? [0.5, 4, 7.5, 11] : [4.5, 8, 11.5, 15]).map(o => snap(s.t0 + o, s.name))),
+  ...SPURTS.flatMap((s, k) => (k ? [0.5, 4, 7.5, 11] : [3.5, 7, 10.5]).map(o => snap(s.t0 + o, s.name))),
   snap(FINALE + 0.5, 'finale')
 ];
 /* a freeze is cued BOOST_LEAD s ahead too: frost creeps in from the edges */
@@ -177,7 +177,7 @@ export const FLY_AT = FINALE + 0.2, LAND_SECS = 3.2, ARRIVE_GAP = 0.8, ARRIVE_FR
 export const LANDED = +(FLY_AT + LAND_SECS).toFixed(3);
 /* visitors in the sky (scenery that passes whatever the height): birds in the first spurt, the plane in the second, the satellite in the third, the planet in the fourth */
 export const VISITS = [
-  { kind: 'birds', at: SPURTS[0].t0 + 9, len: 8 }, { kind: 'plane', at: SPURTS[1].t0 + 7, len: 9 },
+  { kind: 'birds', at: SPURTS[0].t0 + 7, len: 8 }, { kind: 'plane', at: SPURTS[1].t0 + 7, len: 9 },
   { kind: 'satellite', at: SPURTS[2].t0 + 7, len: 9 }, { kind: 'planet', at: SPURTS[3].t0 + 7, len: 10 }
 ];
 /* the banners (one at a time): the moves, the freezes, the flight */
@@ -204,9 +204,9 @@ export default {
    each spurt (arms, legs, jumps, whole body) is a way of wiggling, not a new move to learn, so they are not listed as new moves. The one
    other move is "freeze" (hold still). Each BOOST is an ask of the main move (its ring is the cue, BOOST_LEAD ahead); each freeze is an ask of
    "freeze" (cued by frost FROST_LEAD ahead). The zones are the places of the round, which cannot be shorter than 25 s: launch (the countdown, the arms
-   spurt and its freeze), the climb (legs, freeze, jumps), the run to the moon (the freeze, the whole body, the freeze, the leader's flight) and the
-   landing. The four 4 s freezes sit inside the zones: a freeze is an ask, not a rest. */
-export const ZONE_EDGES = [0, FREEZES[0].t1, FREEZES[2].t0, LANDED - 1.4];
+   spurt and its freeze), the climb (legs, freeze, most of the jumps), the run to the moon (the end of the jumps, the freeze, the whole body, the freeze, the leader's flight; it starts 3 s before
+   the third freeze so that each zone is 25 s or more in a 90 s round) and the landing. The four 3 s freezes sit inside the zones: a freeze is an ask, not a rest. */
+export const ZONE_EDGES = [0, FREEZES[0].t1, FREEZES[2].t0 - 3, LANDED - 1.4];
 export function timeline(){
   const moments = [], cues = [];
   for (const t of BOOSTS){ moments.push({ t, move: 'wiggle', kind: 'action' }); cues.push({ t: +(t - BOOST_LEAD).toFixed(3), move: 'wiggle' }); }

@@ -41,7 +41,7 @@ test('Colour It In is a test game: in LABS only, calm, with a cover, a blurb and
   assert.equal(byId('colour-it-in'), game);
   assert.deepEqual(game.moods, ['calm']);
   assert.equal(game.name, 'Colour It In');
-  assert.equal(game.secs, ROUND); assert.ok(ROUND >= 60 && ROUND <= 120, 'a short round (0079)');
+  assert.equal(game.secs, ROUND); assert.equal(ROUND, 90, 'every game is a 90 s round'); assert.equal(FINALE, 15); assert.ok(ROUND >= 60 && ROUND <= 120, 'a short round (0079)');
   assert.equal(game.lastTicks, false, 'no ticks in the last ten seconds (0104)');
   assert.ok(BLURB['colour-it-in'] && ICONS['colour-it-in'] && hasArt('colour-it-in'), 'a blurb, an icon and cover art');
   assert.equal(hasSong('colour-it-in'), false);
@@ -53,6 +53,7 @@ test('its timeline passes the pacing checker (0070, a short round 0079)', () => 
   assert.ok(r.ok, JSON.stringify(r.rules.filter(x => x.status === 'fail').map(x => [x.id, x.notes])));
   assert.equal(r.warns, 0, 'no warnings');
   assert.equal(game.timeline().secs, ROUND);
+  const tl = timeline(); assert.equal(tl.short, true); assert.deepEqual(tl.zones.map(z => [z.t0, z.t1]), [[0, 25], [25, 50], [50, 75], [75, 90]], 'three pictures of 25 s, then the finale (the last 15 s)');
 });
 
 /* ---------------------------------------------------------------- the pictures */

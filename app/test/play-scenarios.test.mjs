@@ -140,7 +140,8 @@ function play(g, game, kids, secs, script = () => {}, opts = {}){
   }
   finite(g, game.id);
 }
-const fresh = (n, game) => { const kids = [kid(0, 0.3), kid(1, 0.7)]; kids.forEach((k, i) => { k.here = i < n; }); apply(kids, DT); return [game.create(2), kids]; };
+const fresh = (n, game) => { held = false;   /* (a game before this one may have been left mid-freeze by a test that stops short of the end) */
+  const kids = [kid(0, 0.3), kid(1, 0.7)]; kids.forEach((k, i) => { k.here = i < n; }); apply(kids, DT); return [game.create(2), kids]; };
 /* (a pushed leaf, a carried block or a thrown balloon can land after its
    kid has gone - credit for their own sweep, a moment later) */
 const LATE = { 'leaf-pile': true, 'pop-party': false, 'stack-it-high': true, 'sleepy-bear': false, 'sky-painter': false };

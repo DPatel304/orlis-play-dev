@@ -86,7 +86,7 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 ### The timeline format and the pacing checker
 The Game Brief's timeline (part 2, item 6) is also plain data, so a machine can check it. `app/src/games/pacing.js` defines the format and the rules; every number is a named constant (`PACING`) taken from 0070.
 ```
-{ secs: 180, short: false,           // the round (180; `short: true` is the 60-120 s profile of 0079, see below; 120-240 only with lengthReason: 'why'; then it is a warning, else a failure)
+{ secs: 90, short: true,             // the round (90 for every game, 0115; the old profile was 180; `short: true` is the 60-120 s profile of 0079, see below; 120-240 only with lengthReason: 'why'; then it is a warning, else a failure)
   zones:   [ { id, t0, t1, kind, energy, main? } ],
            // kind: 'zone' (25-35 s) | 'setpiece' (at most 10 s) | 'rest' (15-25 s) | 'finale' (the last 20 s)
            // energy: 'warm' | 'build' | 'peak' | 'rest' | 'finale'.  main: true where the main move is what they do (default: true for zone and finale, false for rest and setpiece)
@@ -98,7 +98,7 @@ Zones must run from 0 to `secs` with no gaps. The rules (`node tools/pacing-chec
 
 | Rule | Passes when |
 |---|---|
-| Length | 180 s (120-240 s only with a reason: a warning; outside it fails); a short round (`short: true`, 0079) 60-120 s |
+| Length | **90 s for every game (0115)**, as a short round (`short: true`, 0079). The checker still knows the old 180 s profile (120-240 s only with a reason) for a game the owner makes long again by a new record |
 | Action spacing | an action every 3-5 s while active (rests and set pieces excepted; the first 20 s teach the main move); a gap over 5 s fails, under 2 s is crowded |
 | Surprises | no gap over 15 s (the start and the end count); under 10 s is a warning |
 | Zone lengths | zones 25-35 s, set pieces at most 10 s |
