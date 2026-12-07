@@ -102,14 +102,17 @@ test('New for you: a pick is not the same game as the tile right above it in Pla
 });
 
 const made = (n) => Array.from({ length: n }, (_, i) => g('m' + i, 'Made ' + i, { made: { creation: { id: 'm' + i } } }));
-test('Made by us (0098; 0097\'s Create row): the family\'s made games first, then open slots to make three tiles; the slots are full at three made games and no open slot is shown', () => {
+test('Made by us (0098; 0097\'s Create row): the family\'s made games first, then open slots to make three tiles; the slots are full at three made games and a "Slots full" tile takes the open slots\' place', () => {
   assert.equal(CREATE_MIN, 3); assert.equal(MAKE_SLOTS, 3);
   const kinds = (n, o = {}) => madeItems({ made: made(n), ...o }).map(i => i.kind === 'slot' ? 'slot' : i.g.id);
   assert.deepEqual(kinds(0), ['slot', 'slot', 'slot']);
   assert.deepEqual(kinds(1), ['m0', 'slot', 'slot']);
   assert.deepEqual(kinds(2), ['m0', 'm1', 'slot']);
-  assert.deepEqual(kinds(3), ['m0', 'm1', 'm2'], 'the slots are full: an open slot would only lead to "slots full", so none');
-  assert.deepEqual(kinds(5), ['m0', 'm1', 'm2', 'm3', 'm4']);
+  assert.deepEqual(kinds(3), ['m0', 'm1', 'm2', 'slot'], 'the slots are full: no open slot, but one "full" tile that shows how to make another');
+  assert.equal(madeItems({ made: made(3) }).at(-1).full, true, 'it is marked full');
+  assert.ok(madeItems({ made: made(2) }).every(i => !i.full), 'an open slot is not full');
+  assert.deepEqual(kinds(5), ['m0', 'm1', 'm2', 'm3', 'm4', 'slot']);
+  assert.deepEqual(kinds(3, { open: false }), ['m0', 'm1', 'm2'], 'a player who may not make games gets no tile at all');
   assert.deepEqual(kinds(1, { slots: 5 }).length, 3, 'with more slots the rule is the same: three tiles at least');
   assert.deepEqual(kinds(3, { slots: 5 }), ['m0', 'm1', 'm2', 'slot'], 'with room left, one open slot after three or more made');
   assert.deepEqual(kinds(0, { open: false }), [], 'a player who may not make games sees no open slot');

@@ -47,6 +47,7 @@ class FakeEl {
   }
 
   get isConnected(){ let n = this; while (n.parent) n = n.parent; return n === document._root; }
+  get parentNode(){ return this.parent; }
   get className(){ return this._class; }
   set className(v){ this._class = String(v == null ? '' : v); }
 

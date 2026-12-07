@@ -213,7 +213,7 @@ test('the Create home: three slots, Make a game starts the builder, and a full f
   assert.match(txt(q(full, '.chero')), /Your slots are full - remove one to make another/);
   assert.ok(q(full, '.chero').classList.contains('full'));
   pickEl(q(full, '.chero'));
-  assert.ok(!calls.includes('MAKE'), 'the builder does not start'); assert.deepEqual(said, [FULL_LINE]);
+  assert.ok(!calls.includes('MAKE'), 'the builder does not start'); assert.deepEqual(said, [], 'the landing’s own line says it once: no toast repeats it');
   /* removing one frees a slot: the card offers to make again */
   full.update([game('a'), game('b')]);
   assert.equal(qa(full, '.cslot.empty').length, 1); assert.ok(!q(full, '.chero').classList.contains('full'));
@@ -253,26 +253,30 @@ test('Cubo’s Create walks the steps on the screen: big things to touch, Cubo�
   /* where */
   cc.event({ t: 'ok' }); assert.equal(cc.step, 'where');
   assert.match(txt(q(cc, '.cctext')), /Where shall we play/, 'Cubo says the step’s line');
+  assert.equal(txt(q(cc, '.cctitle')), 'Where shall we play?', 'and it is on the screen once, big'); assert.equal(txt(q(cc, '.cchint')), 'Hold one to choose it', 'with one plain line of hint');
+  assert.equal(txt(q(cc, '.ccarmstext')), 'Arms up: Game', 'the chip says what comes next');
   assert.equal(qa(cc, '.ccsd').length, 5, 'step dots across the top: Where, Game, What, Rules, Name');
   assert.ok(qa(cc, '.ccsd')[0].classList.contains('on'));
-  assert.equal(qa(cc, '.ccpeek').length, 2, 'the previous and next worlds peek in at the sides');
+  assert.equal(qa(cc, '.ccwcard').length, choices.where.length, 'the worlds are big cards like the game’s and the groups’ (four show at a time)');
+    assert.ok(qa(cc, '.ccwcard')[0].classList.contains('on'), 'the chosen one is lit');
   cc.event({ t: 'key', key: 'right' }); assert.equal(cc.state.worldIx, 1);
-  assert.match(txt(q(cc, '.ccworld')), new RegExp(choices.where[1].label));
-  pickEl(q(cc, '.ccpeek.left')); assert.equal(cc.state.worldIx, 0, 'a hand held on a peek (here a pick) slides it in');
+  assert.ok(qa(cc, '.ccwcard')[1].classList.contains('on') && !qa(cc, '.ccwcard')[0].classList.contains('on'));
+  assert.match(txt(qa(cc, '.ccwcard')[1]), new RegExp(choices.where[1].label));
+  pickEl(qa(cc, '.ccwcard')[0]); assert.equal(cc.state.worldIx, 0, 'a hand held on a card (here a pick) chooses that world; arms up goes on');
   cc.event({ t: 'key', key: 'right' });
   cc.event({ t: 'arms' }); assert.equal(cc.step, 'game');
   /* the game: four big cards, each a single touch */
   assert.equal(qa(cc, '.cccard').length, 4);
   assert.deepEqual(qa(cc, '.cccard').map(b => b.getAttribute('aria-label')), ['Collect', 'Dodge', 'Keep up', 'Stack']);
   pickEl(qa(cc, '.cccard')[1]); assert.equal(cc.step, 'what'); assert.equal(cc.state.job, 'dodge');
-  assert.match(txt(q(cc, '.cctext')), /What shall we dodge/);
+  assert.match(txt(q(cc, '.cctext')), /What shall we dodge/); assert.equal(txt(q(cc, '.cctitle')), 'What shall we dodge?'); assert.equal(txt(q(cc, '.cchint')), 'Hold one to open it');
   /* what: five group tiles; a group opens its parade; the tray */
   assert.deepEqual(qa(cc, '.cctile').map(b => b.getAttribute('aria-label')), ['Food', 'Animals', 'Sky', 'Toys', 'Nature']);
   assert.equal(qa(cc, '.ccfloat').length, 0, 'no parade until a group is open');
   pickEl(qa(cc, '.cctile')[1]); assert.equal(cc.state.group, 'animals');
   assert.equal(qa(cc, '.ccfloat').length, choices.what[1].pieces.length, 'the group’s things float by');
   pickEl(qa(cc, '.ccfloat')[0]); assert.deepEqual(cc.state.tray, ['bee'], 'touching one in the parade grabs it'); cc.event({ t: 'take', id: 'bee' });
-  pickEl(q(cc, '.ccgroups')); assert.equal(cc.state.group, null, 'the Groups target goes back to the tiles'); pickEl(qa(cc, '.cctile')[1]);
+  pickEl(q(cc, '.ccgroups')); assert.equal(cc.state.group, null, 'the “Other things” target goes back to the tiles'); assert.ok(!/Groups/.test(txt(q(cc, '.cctray'))) && /Other things/.test(txt(q(cc, '.ccgroups'))), 'no confusing “Groups” heading'); pickEl(qa(cc, '.cctile')[1]);
   cc.event({ t: 'grab', id: 'bee' }); cc.event({ t: 'grab', id: 'frog' });
   assert.equal(qa(cc, '.cctrayslot').filter(b => !b.classList.contains('empty')).length, 2, 'two in the tray');
   assert.match(txt(q(cc, '.cctray')), /2 of 5/);
@@ -281,9 +285,9 @@ test('Cubo’s Create walks the steps on the screen: big things to touch, Cubo�
   cc.event({ t: 'arms' }); assert.equal(cc.step, 'rules');
   /* rules: one question at a time on a tall meter of seven stops */
   assert.equal(qa(cc, '.ccmstop').length, 7);
-  assert.match(txt(q(cc, '.ccq')), /How fast/);
+  assert.equal(txt(q(cc, '.cctitle')), 'How fast?'); assert.equal(txt(q(cc, '.ccarmstext')), 'Arms up: How many');
   pickEl(byLabel(cc, 'How fast: Rocket')); assert.equal(cc.state.picks.speed, 6); assert.equal(cc.state.q, 'many', 'set: on to the next question');
-  assert.match(txt(q(cc, '.ccq')), /How many/);
+  assert.equal(txt(q(cc, '.cctitle')), 'How many?'); assert.equal(txt(q(cc, '.ccarmstext')), 'Arms up: Name', 'the how-many chip says what comes next (the name), not play');
   pickEl(byLabel(cc, 'How many: A storm')); assert.equal(cc.state.picks.many, 6);
   assert.match(txt(q(cc, '.ccq')), /A storm/);
   cc.event({ t: 'arms' }); assert.equal(cc.step, 'name');
@@ -411,7 +415,7 @@ test('Home\'s Made by us row (0098; 0097\'s Create row, last) holds the family\'
   /* three made: the slots are full, no open slot (it would only lead to "slots full") */
   signedOut();
   ({ s, p } = page([game('c1', 'Apple Catch', 'p1'), game('c2', 'Bee Pop', 'p2', one('bee')), game('c3', 'Cat Hop', 'p1')]));
-  assert.equal(qa(s, '.htile.slot').length, 0, 'slots full: no open slot'); assert.equal(p.rows.at(-1).items.length, 3);
+  assert.equal(qa(s, '.htile.slot').length, 1, 'slots full: one "Slots full" tile instead of the open slots'); assert.ok(qa(s, '.htile.slot')[0].classList.contains('full')); assert.equal(p.rows.at(-1).items.length, 4);
   p.leave();
   /* a child has the row too (0098: kids make games with the picture maker), and the made games are in it, not at the end of Play */
   signedOut();

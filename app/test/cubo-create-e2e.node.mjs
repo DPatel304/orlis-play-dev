@@ -47,7 +47,7 @@ async function layoutProblems(s){
     const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.closest('.hide') && getComputedStyle(e).display !== 'none' ? r : null; };
     const pick = (sel, name) => [...document.querySelectorAll(`.cc ${sel}`)].map((e, i) => ({ name: `${name}${i}`, r: vis(e) })).filter(x => x.r);
     const things = [
-      ...pick('.ccbubble', 'bubble'), ...pick('.ccback', 'back'), ...pick('.ccarms', 'arms'), ...pick('.ccsteps', 'steps'), ...pick('.ccworld', 'world'),
+      ...pick('.ccbubble', 'bubble'), ...pick('.ccback', 'back'), ...pick('.ccarms', 'arms'), ...pick('.ccsteps', 'steps'), ...pick('.ccwcard', 'world'),
       ...pick('.cccard', 'card'), ...pick('.cctile', 'tile'), ...pick('.cctray', 'tray'), ...pick('.ccfloat', 'float'),
       ...pick('.ccq', 'question'), ...pick('.ccmpill', 'meter'), ...pick('.ccmend', 'end'), ...pick('.ccwheel', 'wheel'), ...pick('.ccgo', 'go')
     ];
@@ -161,10 +161,10 @@ for (const [w, h] of SIZES){
     assert.equal(await s.bubble(), LINES.where);
     await ready(s);
     await noOverlaps(s, 'where'); await assertInReach(s, 'where (default zone)');
-    /* Where: left and right slide the carousel; the name follows */
+    /* Where: left and right move the lit world card */
     await s.keys('ArrowRight', 'ArrowRight');
     await focusIs(s, 'world', 2, 'where');
-    assert.equal(await s.text('.ccworld'), await s.page.evaluate(async () => (await import('/src/create/recipe.js')).choices.where[2].label));
+    assert.equal(await s.text('.ccwcard.on'), await s.page.evaluate(async () => (await import('/src/create/recipe.js')).choices.where[2].label));
     await s.keys('ArrowLeft'); assert.equal((await st(s)).worldIx, 1);
     await s.keys('Escape'); await s.stepIs('start');
     assert.equal(await s.visible('.chero'), true, 'the start screen is back');
@@ -278,10 +278,9 @@ test('mouse only: clicks on the big targets, start to a saved, playing game, Cha
   assert.equal(count(await said(s), LINES.where), 1);
   await ready(s);
   await noOverlaps(s, 'where (mouse)');
-  await s.click('.ccpeek.right'); assert.equal((await st(s)).worldIx, 1);
-  await s.click('.ccpeek.right'); assert.equal((await st(s)).worldIx, 2);
-  await s.click('.ccpeek.left'); assert.equal((await st(s)).worldIx, 1);
-  await until(async () => (await s.carousel()).t >= 1, 5000, 'the carousel to settle');
+  await s.click('.ccwcard', 1); assert.equal((await st(s)).worldIx, 1);
+  await s.click('.ccwcard', 2); assert.equal((await st(s)).worldIx, 2);
+  await s.click('.ccwcard', 1); assert.equal((await st(s)).worldIx, 1);
   await s.click('.ccback'); await s.stepIs('start');
   await s.click('.chero'); await s.stepIs('where');
   assert.equal((await st(s)).worldIx, 1);
@@ -373,7 +372,7 @@ async function bodyFlow(s, { how }){
     await until(async () => (await s.step()) === 'where', 12000, 'arms up to start');
     await b.armsDown(0);
   }
-  /* Where: Cubo shows arms up, once; the carousel; reach toward a peek and hold, and it slides */
+  /* Where: Cubo shows arms up, once; a row of world cards; reach toward one and hold, and it is the world chosen (arms up goes on) */
   await ready(s);
   await waitSaid(s, DEMO.arms);
   assert.equal(count(await said(s), LINES.where), 1); assert.equal(count(await said(s), DEMO.arms), 1);
@@ -382,24 +381,22 @@ async function bodyFlow(s, { how }){
   assert.equal(z.body, true, 'the zone follows the body');
   await assertInReach(s, 'where'); await noOverlaps(s, 'where');
   await s.shot('where');
-  const w0 = (await st(s)).worldIx;
-  await b.reachNear('.ccpeek.right');
-  await until(async () => (await s.holding()), 8000, 'a ring round the hand on the next world');
+  const w0 = (await st(s)).worldIx, target = (w0 + 2) % 6;
+  await b.reachNear(`.cc [data-t="world-${target}"]`);
+  await until(async () => (await s.holding()), 8000, 'a ring round the hand on a world card');
   const hd = await s.holding(); assert.ok(hd.k > 0 && hd.k < 1);
   await s.shot('where-hold');
-  const seen = [];
-  await until(async () => { const c = await s.carousel(); seen.push(c.pos); return (await st(s)).worldIx !== w0 && c.t >= 1; }, 12000, 'the world to slide in');
+  await until(async () => (await st(s)).worldIx === target, 12000, 'the held world to be chosen');
   await b.release(0);
-  assert.equal((await st(s)).worldIx, (w0 + 1) % 6);
-  assert.ok(seen.some(p => p > w0 + 0.05 && p < w0 + 0.95) || (await s.sfx()).whoosh > 0, 'it slid (eased), with a whoosh');
+  assert.equal((await st(s)).worldIx, target);
   assert.ok((await s.sfx()).whoosh >= 1, 'a whoosh');
   assert.ok((await s.sfx()).rise.length >= 2, 'a rising tone while the hand held');
-  await s.shot('where-peeks');
-  /* stepping sideways still slides it */
+  await s.shot('where-cards');
+  /* stepping sideways still changes it */
   await b.walk(0, 0.3 + 0.0); await b.walk(0, 0.7);
-  await until(async () => (await st(s)).worldIx >= 4, 8000, 'walking right to slide the carousel on');
+  await until(async () => (await st(s)).worldIx >= 4, 8000, 'walking right to move on the worlds');
   await b.walk(0, 0.58);
-  /* arms up chooses (the world settles first: the slide that the walk back set going) */
+  /* arms up chooses (the world settles first) */
   await s.pageWait(1.5);
   const world = (await st(s)).worldIx;
   await b.armsUp(0, true);
@@ -535,7 +532,7 @@ async function bodyFlow(s, { how }){
   noErrors(s);
 }
 for (const [w, h] of SIZES){
-  test(`body only (${w}x${h}), a grown-up: reach and hold, arms up, the carousel, the parade, a raised hand on the meter, a jump - to a saved, playing game`, async () => {
+  test(`body only (${w}x${h}), a grown-up: reach and hold, arms up, the world cards, the parade, a raised hand on the meter, a jump - to a saved, playing game`, async () => {
     const s = await rig.open({ w, h, profiles: ONE });
     await bodyFlow(s, { how: 'hold-cubo' });
     await s.ctx.close();

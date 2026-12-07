@@ -15,7 +15,7 @@ import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { madeCover } from '../create/made-game.js';
 import { makerFace, makerName } from '../create/maker.js';
-import { slotsOf, usedOf, MAX_SLOTS, makeCard, FULL_LINE } from '../create/slots.js';
+import { slotsOf, usedOf, MAX_SLOTS, makeCard } from '../create/slots.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -26,7 +26,7 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
   /* ---------- the big card ---------- */
   function make(){
     const card = makeCard(list);
-    if (!card.starts){ nope(); say(FULL_LINE); return; }
+    if (!card.starts){ nope(); return; }      /* (the landing's own line says why, once: no toast repeats it) */
     sfx.select(); onMake();
   }
   const hero = onPick(button('', 'chero'), make);

@@ -113,11 +113,11 @@ export function giftItems({ gifts = [], owned = [], have = () => null, stand = (
 }
 
 /* The Made by us row's tiles (0098; 0097's Create row): the family's made games first (each a game object, see create/made-game.js), then open slots ('slot') up to CREATE_MIN
-   tiles. `open` false (this player may not make games) shows the made games only. When the family's slots are full (MAKE_SLOTS made games) no open slot is shown: it would only lead
-   to "slots full". */
+   tiles. `open` false (this player may not make games) shows the made games only. When the family's slots are full (MAKE_SLOTS made games) a last "full" tile (`full: true`) shows how to make another: remove one in Create. */
 export function madeItems({ made = [], min = CREATE_MIN, open = true, slots = MAKE_SLOTS } = {}){
   const items = made.map(g => ({ kind: 'game', g, made: true }));
   if (open && made.length < slots) for (let i = 0, n = Math.max(1, min - items.length); i < n; i++) items.push({ kind: 'slot' });
+  else if (open) items.push({ kind: 'slot', full: true });      /* (full: one tile that says so and opens Create, where a game can be removed) */
   return items;
 }
 
@@ -204,6 +204,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
     const players = g.passive ? null : { lo, hi };
     return { name: g.name, line: blurb || (g.passive ? "A story" : ""), players, cta: item.kind === 'get' || item.get ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
   }
+  if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };
