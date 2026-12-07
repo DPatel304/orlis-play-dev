@@ -5,6 +5,7 @@
    Each drawer paints one thing, centred or based on (x, y), with a size s; every one saves and restores the canvas state, so the transform is left exactly as it was found
    (test/dpr-transform.test.mjs). Nothing here knows about the game. */
 import { color, alpha, tone } from './index.js';
+import { head as avatarHead } from '../ui/avatar-art.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -59,9 +60,10 @@ function rider(c, seat, tint, o, t){
   const sx = seat.x + lean * 0.028, sy = seat.y + (o.wob || 0), lift = cheer * 0.03;
   /* the body: a chunky vest in the player's colour, leaning a little with the child */
   c.save(); c.translate(sx, sy + 0.035); c.rotate(lean * 0.2);
-  ell(c, 0.012, 0.012, 0.108, 0.092); c.fillStyle = alpha('shade.shadow', 0.2); c.fill();
-  ell(c, 0, 0, 0.1, 0.086); c.fillStyle = tint; c.fill(); edge(c, lw);
-  c.save(); ell(c, 0, 0, 0.1, 0.086); c.clip();
+  const torso = (dx = 0, dy = 0) => { c.beginPath(); c.roundRect(-0.092 + dx, -0.078 + dy, 0.184, 0.156, 0.04); };
+  torso(0.012, 0.012); c.fillStyle = alpha('shade.shadow', 0.2); c.fill();
+  torso(); c.fillStyle = tint; c.fill(); edge(c, lw);
+  c.save(); torso(); c.clip();
   c.fillStyle = alpha('shade.shadow', 0.16); ell(c, 0.09, 0.03, 0.06, 0.12); c.fill();
   c.fillStyle = light; c.globalAlpha = 0.5; ell(c, -0.04, -0.05, 0.05, 0.022, -0.3); c.fill(); c.globalAlpha = 1;
   c.fillStyle = shade; c.fillRect(-0.012, -0.1, 0.024, 0.2);                                              /* the zip */
@@ -92,19 +94,25 @@ function rider(c, seat, tint, o, t){
     c.strokeStyle = shade; c.lineWidth = 0.042; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(h.x, h.y); c.stroke();
     c.beginPath(); c.arc(h.x, h.y, 0.027, 0, TAU); c.fillStyle = color('earth.peach'); c.fill(); edge(c, lw * 0.8);
   }
-  /* the head, from behind and above: a round helmet in the player's colour with a white stripe, two ears */
+  /* the head: the child's own Orlis character (the cube head with its face, as on their score pill), turned to the camera so each child can find
+     "that's me"; leaning with them, looking up and grinning when they cheer. Without a look (a test, an old caller): the plain round helmet. */
+  if (o.look){
+    const hx = sx + lean * 0.012, hy = sy - 0.07 - lift * 0.6, face = cheer > 0.05 ? { mouth: 'grin', look: [0, -0.4] } : null;
+    /* (drawn in plain pixels: the character's paper cut is cached by its size on screen, so the raft's own tiny, squashed units are taken out first) */
+    c.save(); c.translate(hx, hy); c.rotate(lean * 0.22);
+    const m = c.getTransform(), kx = Math.hypot(m.a, m.b), ky = Math.hypot(m.c, m.d);
+    c.scale(1 / kx, 1 / ky); const px = Math.sqrt(kx * ky);
+    avatarHead(c, 0, 0, 0.088 * px, o.look, t, face ? { face } : {});
+    c.restore();
+    return;
+  }
   c.save(); c.translate(sx + lean * 0.01, sy - 0.035 - lift * 0.5); c.rotate(lean * 0.25);
-  for (const e of [-1, 1]){ c.beginPath(); c.arc(e * 0.078, 0.01, 0.024, 0, TAU); c.fillStyle = color('earth.peach'); c.fill(); edge(c, lw * 0.8); }
   c.beginPath(); c.arc(0, 0, 0.082, 0, TAU); c.fillStyle = tint; c.fill(); edge(c, lw);
   c.save(); c.beginPath(); c.arc(0, 0, 0.082, 0, TAU); c.clip();
   c.fillStyle = alpha('shade.shadow', 0.16); ell(c, 0.06, 0.03, 0.05, 0.1); c.fill();
   c.fillStyle = color('earth.snow'); c.fillRect(-0.014, -0.09, 0.028, 0.18);
   c.restore();
-  c.fillStyle = alpha('earth.snow', 0.75); ell(c, -0.035, -0.04, 0.026, 0.014, -0.5); c.fill();
-  if (cheer > 0.05){ /* a happy face looking up */
-    c.fillStyle = INK(); c.beginPath(); c.arc(-0.03, 0.01, 0.009, 0, TAU); c.arc(0.03, 0.01, 0.009, 0, TAU); c.fill();
-    c.strokeStyle = INK(); c.lineWidth = 0.008; c.beginPath(); c.arc(0, 0.025, 0.02, 0.15, Math.PI - 0.15); c.stroke();
-  }
+  c.restore();
   c.restore();
 }
 /* The raft. (x, y) its middle, s its length (bow up). o: { riders: [{ tint, ang, lean, wob, cheer }] left to right, tilt (radians, the turn), roll: -1..1, a little sideways squash, t, bump: 0..1 a squash after a knock, n: how many seats }.
@@ -138,7 +146,7 @@ export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift 
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, -0.472, 0.032, 0, TAU); c.fill(); edge(c, lw * 0.8);
   /* the riders */
   const seats = seatsFor(riders.length);
-  riders.forEach((r, j) => rider(c, seats[j], r.tint, { ang: r.ang || 0, lean: r.lean || 0, wob: r.wob || 0, cheer: r.cheer || 0 }, t));
+  riders.forEach((r, j) => rider(c, seats[j], r.tint, { ang: r.ang || 0, lean: r.lean || 0, wob: r.wob || 0, cheer: r.cheer || 0, look: r.look || null }, t));
   c.restore();
 }
 

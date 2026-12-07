@@ -30,6 +30,9 @@ import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/be
 import { hat } from '../games/keep-it-up.js';
 import { drawOrb } from '../ui/handfeel.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
+import { GENERIC } from './crew.js';
+import { normalizeLook } from './look.js';
+const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { cuboFigure } from './avatar-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -137,7 +140,7 @@ const ART = {
     wwGem(c, W * 0.34, H * 0.2, H * 0.042, 1, 0); wwGem(c, W * 0.5, H * 0.4, H * 0.042, 1, 1); wwGem(c, W * 0.6, H * 0.1, H * 0.042, 1, 2);
     wwDuck(c, W * 0.5, H * 0.58, H * 0.07, 1);
     wwWake(c, cx, cy, s, 0.8, 0.5, 1);
-    wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
+    wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], look: GENERIC_LOOK(i), ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
   },
   /* Glow Beats: the glow party on the road: a glowing road running to the horizon with its posts, arches at three distances, speed streaks, and a ring of glowing pads in the four player colours round one big star pad */
   'glow-beats': (c, W, H) => {

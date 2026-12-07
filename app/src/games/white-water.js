@@ -27,6 +27,8 @@ import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
 import { createFx } from '../ui/juice.js';
 import { crew } from '../ui/crew.js';
+/* the child's own Orlis character (their profile's look, else the generic one in their colour), for their rider's head */
+const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 import { FAVS } from '../ui/look.js';
 import { torsoLean, leanUnit } from './rocket-race.js';
 import { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from './rowing-race.js';
@@ -591,7 +593,7 @@ class WhiteWater {
     noseWave(c, x, y, S, k * f, t);
     steerChevrons(c, x, y, S, this.steer, t);
     const riders = this.order.map((i) => ({
-      tint: PLAYER_COLORS[i], ang: this.ang[i], lean: clamp(this.lean[i] + Math.sin(t * 22 + i) * this.wob * 0.6, -1, 1),
+      tint: PLAYER_COLORS[i], look: lookOf(i), ang: this.ang[i], lean: clamp(this.lean[i] + Math.sin(t * 22 + i) * this.wob * 0.6, -1, 1),
       wob: Math.sin(t * 14 + i * 2) * 0.012 * this.wob + (this.cheer > 0.5 ? Math.abs(Math.sin(t * 9 + i)) * -0.012 * this.cheer : 0), cheer: this.cheer
     }));
     raft(c, x, y, S, { riders, tilt: this.tilt, t, bump: this.bumpK, lift: this.lift });
