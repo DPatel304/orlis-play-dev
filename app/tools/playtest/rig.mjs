@@ -1088,6 +1088,45 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Bunny Blanket: hold the blanket with your neighbour, under the next bunny */
+  'bunny-blanket': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst; p.mem.now = now;
+      const team = ctx.world.persons.filter(q => !q.role && q.present).sort((a, b) => a.sx - b.sx), k = team.indexOf(p), n = team.length;
+      if (k < 0){ idleStance(p, now, null); return; }
+      const lanes = Math.max(1, n - 1), segs = g.segs || [];
+      const bear = g.items.find(b => b.kind === 'bear' && b.state === 'fall');
+      const half = bear ? Math.max(0.1, bear.need * 0.6) : 0.11;                       /* half the blanket's width: wider for the bear */
+      const centre = (j) => { const s = segs[j]; return s ? (s.A.x + s.B.x) / 2 : n === 1 ? p.sx : (team[j].sx + team[Math.min(n - 1, j + 1)].sx) / 2; };
+      /* a pair holds it level, at the shorter one's chest (a grown-up bends down to the child's height) */
+      const chestOf = (q) => q.restShY() + q.armLen * q.k * 0.35, held = (j) => n === 1 ? chestOf(p) : Math.max(chestOf(team[j]), chestOf(team[Math.min(n - 1, j + 1)]));
+      /* what blanket j goes for: the bear (the blanket nearest him), else its own bunny closest to landing, else whatever falls nearest; up high, the flyer */
+      const target = (j) => {
+        if (bear){ let nb = 0, nd = 9; for (let q = 0; q < lanes; q++){ const d = Math.abs(centre(q) - bear.x); if (d < nd){ nd = d; nb = q; } } if (nb === j) return { x: bear.x, y: held(j) }; }
+        let best = null, by = -9;
+        for (const b of g.items){
+          if (b.state !== 'fall' || b.kind === 'bear') continue;
+          if (b.kind === 'high'){ if (Math.abs(b.x - centre(j)) < 0.45) return { x: centre(j), y: b.baseY }; continue; }
+          const mine = b.lane === j || b.lane < 0 || lanes === 1, y = b.y + (mine ? 1 : 0);
+          if (y > by && Math.abs(b.x - centre(j)) < (mine ? 0.6 : 0.2)){ by = y; best = b; }
+        }
+        return best ? { x: best.x, y: held(j) } : { x: centre(j), y: held(j) };
+      };
+      const goals = [];                                                                  /* [side, x, y] */
+      if (n === 1){ const t = target(0), hw = Math.min(half, p.armLen * p.k * 0.8 / A); goals.push(['l', t.x - hw, t.y], ['r', t.x + hw, t.y]); }
+      else {
+        if (k > 0){ const t = target(k - 1); goals.push(['l', t.x + half, t.y]); }
+        if (k < n - 1){ const t = target(k); goals.push(['r', t.x - half, t.y]); }
+      }
+      p.state = 'on';
+      const gx = goals.reduce((a, q) => a + q[1], 0) / goals.length, side0 = goals.length === 1 ? goals[0][0] : null;
+      const body = side0 === 'r' ? gx - p.armLen * p.k * 0.55 / A : side0 === 'l' ? gx + p.armLen * p.k * 0.55 / A : gx;
+      if (Math.abs(body - p.sx) > 0.05) p.walkTo(body);
+      for (const [side, x, y] of goals) p.approach(clamp(x, 0.03, 0.97), clamp(y, 0.12, 0.9), now, { hand: side, allowHop: false });
+      if (side0) p.other(side0).release(now);
+    }
+  },
+
   /* ------------------------------------------------------------ Pterry Flight: wings out, tilt to steer */
   'ptero-flight': {
     act(ctx, p, now, dt){
