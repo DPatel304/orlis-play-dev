@@ -5,8 +5,9 @@
    nobody is trying) or the animal has had CAP seconds, it changes anyway. Nothing to
    lose, no wrong moves: a try is a try.
 
-   Three minutes: a warm-up stretch, as many animals as fit (they come as fast as the family fills the bars; about a dozen and
-   a half), and the last COOL seconds are a slow cool-down stretch to finish, so the round is always ROUND seconds long.
+   A 90 s short round (0079): a warm-up stretch (the main move, reach, for the first TEACH seconds), then three animals (a hop, a
+   flap, a squat), each for SETS bars, so a new move comes about every 25-30 s, and the last COOL seconds are a slow cool-down
+   stretch to finish (the finale), so the round is always ROUND seconds long.
 
    The moves are the body's, from the camera's landmarks (a jump uses the jump watch the other games use). With no
    landmarks - the mouse, in testing - a fast hand counts as a try, so the game can still be played. */
@@ -27,7 +28,7 @@ import { poseAt, drawCoach, coachUnit } from './animal-coaches.js';
 const GROUND = 0.79, SHARE = 0.5;
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
-export const ROUND = 180;
+export const ROUND = 90;
 /* tries per player that fill one animal's bar */
 export const REPS = 6;
 export const MOVES = {
@@ -38,12 +39,13 @@ export const MOVES = {
   march: { animal: 'elephant', name: 'Elephant', text: 'Lift your knees!' },
   lean:  { animal: 'penguin', name: 'Penguin', text: 'Wobble side to side!' }
 };
-/* the warm-up is a stretch; then the animals come round in this order, over and over (a hop first, then a different move each
-   time); the last COOL seconds of the round are a slow stretch */
-export const WARMUP = 'reach', ORDER = ['jump', 'flap', 'squat', 'march', 'lean'];
+/* the warm-up is a stretch, and it goes on at least TEACH seconds (the main move only); then the animals come in this order, each
+   for SETS bars (a hop first, then a different move each time; at most three, with the stretch the main move: 0079); the last
+   COOL seconds of the round are a slow stretch */
+export const WARMUP = 'reach', ORDER = ['jump', 'flap', 'squat'], TEACH = 15, SETS = 3;
 /* seconds of "well done" between a full bar and the next animal; with no try at all for STUCK seconds, or after CAP seconds
    however it is going, on to the next animal; the cool-down */
-export const BEAT = 2, STUCK = 8, CAP = 24, COOL = 20;
+export const BEAT = 2, STUCK = 6, CAP = 14, COOL = 15;
 /* thresholds, in body sizes (pose's scale) */
 export const T = { reachUp: 0.15, flapUp: 0.05, flapDown: 0.1, squatDown: 0.13, squatUp: 0.06, kneeUp: 0.2, lean: 0.1, handFast: 0.5 };
 
@@ -132,12 +134,15 @@ class AnimalGym {
     this._enter(0);
   }
 
-  /* the move of the i-th animal: the warm-up, then the animals in turn (the cool-down is a stretch too) */
-  static moveOf(i, cool = false){ return cool || i <= 0 ? WARMUP : ORDER[(i - 1) % ORDER.length]; }
-  get move(){ return AnimalGym.moveOf(Math.max(0, this.seg), this.cool); }
+  /* the move of the n-th bar after the warm-up: each animal for SETS bars, in turn (the cool-down is a stretch too) */
+  static moveOf(n){ return ORDER[Math.min(ORDER.length - 1, Math.floor(n / SETS))]; }
+  get move(){ return this.cool ? WARMUP : this.mv; }
 
   _enter(i, cool = false){
     this.seg = i; this.segT = 0; this.fill = 0; this.cheered = false; this.cheerT = 0; this.quiet = 0; this.cool = cool;
+    /* the warm-up goes on (another bar of it) until TEACH seconds are gone; then the animals */
+    if (i <= 0 || (!cool && this.t < TEACH)) this.mv = WARMUP;
+    else if (!cool){ this.mv = AnimalGym.moveOf(this.n || 0); this.n = (this.n || 0) + 1; }
     this.st.forEach((s, k) => { for (const key of Object.keys(s)) delete s[key]; });
     const mv = this.move;
     this.say = cool ? { icon: 'giraffe', text: 'Slow stretch…', t: 0 } : { icon: MOVES[mv].animal, text: MOVES[mv].text, t: 0 };
@@ -197,7 +202,7 @@ class AnimalGym {
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `800 ${Math.round(H * 0.045)}px Inter, Segoe UI, sans-serif`; c.fillStyle = color('shade.ink');
     c.fillText(m.name, W * 0.5, H * 0.855);
-    /* where we are in the workout: a track that fills as the minutes go, with the animals done so far as dots on it */
+    /* where we are in the workout: a track that fills as the round goes, with the animals done so far as dots on it */
     const tw = W * 0.26, tx = W * 0.5 - tw / 2, ty = H * 0.92, th = H * 0.014, k = Math.min(1, this.t / ROUND);
     c.fillStyle = alpha('earth.snow', 0.8); c.beginPath(); c.roundRect(tx, ty - th / 2, tw, th, th / 2); c.fill();
     c.fillStyle = color('touch.mint', 'shade'); c.beginPath(); c.roundRect(tx, ty - th / 2, Math.max(th, tw * k), th, th / 2); c.fill();

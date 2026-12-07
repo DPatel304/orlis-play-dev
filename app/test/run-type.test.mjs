@@ -14,7 +14,7 @@ const status = (r, id) => r.rules.find(x => x.id === id).status;
 test('Tiny Dash is a Run game: the engine, its route (data) and its art', () => {
   assert.equal(typeof tinyDash.create, 'function'); assert.equal(typeof tinyDash.timeline, 'function');
   assert.equal(tinyDash.secs, ROUND); assert.equal(route.ROUND, ROUND);
-  assert.deepEqual(tinyDash.moves, ['run', 'jump', 'duck', 'lean']);
+  assert.deepEqual(tinyDash.moves, ['run', 'jump', 'duck']);
   for (const z of ZONES) assert.equal(typeof art.stages[z.id], 'function', 'a stage drawer for ' + z.id);
   for (const z of ZONES) assert.ok(['zone', 'setpiece', 'rest', 'finale'].includes(z.kind) && ['warm', 'build', 'peak', 'rest', 'finale'].includes(z.energy), z.id);
   const g = tinyDash.create(2);
@@ -33,7 +33,7 @@ test('the timeline of the route: zones, an action for every ask (treats and the 
   assert.equal(tl.moments.find(m => m.move === 'celebrate').t, CELEBRATE);
   assert.equal(tl.cues.length, asks.length);
   assert.equal(tl.moves.main, 'run');
-  assert.deepEqual(tl.moves.extra, ['jump', 'duck', 'lean']);
+  assert.deepEqual(tl.moves.extra, ['jump', 'duck']); assert.equal(tl.short, true, 'a short round (0079)');
   for (const m of asks){
     const move = MOVE_OF[HANDLE[m.k]];
     assert.ok(tl.moments.some(x => x.kind === 'action' && x.t === m.at && x.move === move), `${m.k} at ${m.at}`);
@@ -44,7 +44,7 @@ test('the timeline of the route: zones, an action for every ask (treats and the 
   assert.deepEqual(runTimeline(route), tl);
 });
 
-test('Tiny Dash under the 0070 rules: the pacing checker passes every rule, with no warnings (3:00, two rests, 25-35 s zones, an action every 3-5 s, a surprise every 10-15 s, three extra moves)', () => {
+test('Tiny Dash under the 0070 rules: the pacing checker passes every rule, with no warnings (1:30 short round 0079: no rests, the finale the last 15 s, an action every 3-5 s, a surprise every 10-15 s, two extra moves)', () => {
   const r = checkTimeline(tinyDash.timeline());
   for (const x of r.rules) assert.equal(x.status, 'pass', x.id + ': ' + JSON.stringify(x.notes));
   assert.equal(r.ok, true); assert.equal(r.warns, 0);

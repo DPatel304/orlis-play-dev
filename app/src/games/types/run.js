@@ -71,7 +71,7 @@ export function runTimeline(route){
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   const main = route.moves && route.moves.main || 'run';
   for (const m of moments.filter(x => x.kind === 'action')) if (m.move !== main && !extra.includes(m.move)) extra.push(m.move);
-  return { secs: route.ROUND, zones, moments, moves: { main, extra }, cues };
+  return { secs: route.ROUND, ...(route.short ? { short: true } : {}), zones, moments, moves: { main, extra }, cues };   /* (`short: true` on the route: a short round, 0079) */
 }
 
 class RunGame {

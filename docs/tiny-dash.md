@@ -6,11 +6,27 @@ Written 2026-11-29; moved to a kid's playroom 2026-11-30 (the owner rejected the
 
 Files: Tiny Dash is a game of the **Run type** (since 2026-11-30): the reusable engine is `app/src/games/types/run.js` (with `types/run-route.js`), and Tiny Dash is data and art on top of it: the flat toolkit and the toys `app/src/games/playroom-art.js`, the zones' scenes `playroom-zones.js`, the zones' stage drawers `tiny-dash-stages.js`, the route (plain data) `tiny-dash-route.js`, the game (only the wiring) `tiny-dash.js`, detectors in `app/src/tracking/` (`run-in-place.js`, `lean.js`, `arms-up.js`, `duck.js`, `side-step.js`, `jump.js`), tests `run-type` (the engine, the timeline, a second game from data), `pacing` (the checker), `tiny-dash-route`, `tiny-dash-colours` (the accent rule), `tiny-dash-jump`, `lean`, `arms-up`, `duck-step`, `run-in-place`. In `LABS` only (Settings > Testing > Test games); not on Home. The round: `docs/tiny-dash/playroom/round/` (JPEG, 1920 x 1080, one for each zone and the first transition, plus the results, and `greyscale-round.jpg`, the same pictures in greyscale). Tools: `app/tools/tiny-dash-play.html` (any second of the round), `tiny-dash-round-shots.mjs`, `tiny-dash-bench.mjs` (draw time of every zone), `tiny-dash-hitch.mjs` (hitches in a straight play-through), `tiny-dash-video.mjs`.
 
+## 0. The 90-second round (owner, 2026-12: every game is a 90-second round)
+
+Tiny Dash is now a **short round of 1:30** (0079: `short: true`, no rests, the first 15 s teach running only, the finale is the last 15 s). `node tools/pacing-check.mjs tiny-dash` passes every rule. The route (zones, moments and surprises in `app/src/games/tiny-dash-route.js`):
+
+| Time | Zone (kind / energy) | Play | New move, surprise |
+|---|---|---|---|
+| 0:00-0:25 | Start (zone / warm) | tumble out of the crayon box, warm-up run across the rug, sweets and stars to run through | first jump (a ball) at 0:18, its card at 0:16; the tumble (0:00.7), a teddy waves (0:12) |
+| 0:25-0:51 | Rug race (zone / build) | jump the balls and fallen crayons about every 4 s, treats between | a ball bounces across the back of the room (0:24.5), the toy train toots by (0:38) |
+| 0:51-1:01 | The train bridge (set piece / peak) | the toy train crosses over the bridge as they pass under it | **duck** at 0:56 (card 0:54, 38 s after the first jump's card), the train starts across (0:52) |
+| 1:01-1:11 | Along the shelf (set piece / build) | jump the gaps between the books, duck the swinging mobile | the cuckoo pops out of the clock (1:04) |
+| 1:11-1:15 | The blanket slide (set piece / finale) | "Wheee!" | |
+| 1:15-1:23 | Final dash (finale) | jump a ball, a shower of sweets, a last ball | the toy box grows ahead (1:17) |
+| 1:23-1:30 | Toy-box finish (finale) | everyone jumps into the toy box, confetti, celebration at 1:25.35 | |
+
+Two extra moves (jump, duck) plus run. **Cut from the 3:00 route** to make 90 s: the toy train ride and the balloon float (the two rests), block city (the lean) and under the bed. Their art, the lean detector and the moment kinds are still in the code, unused, so a longer route could bring them back; the shelf now follows the bridge directly (a cut, not the balloon float's rise). The sections below still describe the 3:00 route (the table in section 1, the rig results, the pacing report); they were measured before this change and need a fresh run.
+
 ## 1. The playroom look and route
 
 Look (the flat look; decisions 0038 to 0041, the five style rules): flat fills only. Every object is one palette colour, one shade tone as a hard crescent on its lower right and one soft highlight on its upper left (`obj` in `playroom-art.js`, from `assets.color(name)`, `(name, 'shade')`, `(name, 'light')`); no gradient inside an object, no grain, no texture; gradients only in the big background layers (a wall's wash, the floor's fade to the horizon, one light band of haze at the far wall's foot). Fewer, bigger, chunkier objects with simple silhouettes. The light is the window's, upper left, everywhere. The thin ink edge only on the runners and the things to catch (never on scenery or obstacles). Palette by name only (the `zone` group, plus `toy.steel`, `toy.cream`, `fur.charcoal` and the `touch` colours for the treats). The world is measured in runner heights (RH, a runner is 1 RH and 0.235 of the screen) with real perspective for floors and face-on sprites for toys (the paper-stage idea of decision 0039).
 
-**The route (fixed order, 3:00 exactly; each zone starts on its second; `node tools/pacing-check.mjs tiny-dash` passes every rule on it):**
+**The route of the 3:00 round, kept for reference; replaced by the 90 s one in section 0 (fixed order, 3:00 exactly; each zone starts on its second; `node tools/pacing-check.mjs tiny-dash` passes every rule on it):**
 
 | Time | Zone (kind / energy) | Play | New move, surprise |
 |---|---|---|---|

@@ -132,7 +132,7 @@ test('keep-it-up: its first beat is confirmed by where the loudest onsets and th
   assert.ok(Math.min(frac, 1 - frac) < 0.05, `the first strong low onset at ${first.toFixed(3)} s is ${frac.toFixed(2)} of a beat from the grid`);
 });
 
-/* Rocket Race: the file has Cubo's countdown in front and a 4 s freeze after each spurt, so the grid is per stage (docs/songs/rocket-race.times.json) */
+/* Rocket Race: the file has Cubo's countdown in front and a 3 s freeze after each spurt, so the grid is per stage (docs/songs/rocket-race.times.json) */
 const timesOf = (id) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../docs/songs/${id}.times.json`, import.meta.url)), 'utf8'));
 test('rocket-race: the song stages joined measure as data.js says, and every full stage of the file agrees with its own grid', () => {
   const tm = timesOf('rocket-race'), d = SONG_DATA['rocket-race'], all = decodeMono(master('rocket-race')), per = 60 / d.bpm;
@@ -144,11 +144,11 @@ test('rocket-race: the song stages joined measure as data.js says, and every ful
   assert.equal(d.lastHit, measureBeats(all, SR, 140).lastHit);
   assert.deepEqual(d.sections, sectionsOfTimes(tm));
   /* the proof that the shifting is right: measure each stage of the shipped file ALONE (not through the joined song) and compare with its grid;
-     the 15 s stages are long enough to measure (the 9 s finale is not: its half beat can win), a little tolerance for the measurement itself (40 ms) */
-  for (const g of d.grids.filter(g => g.t1 - g.t0 >= 14)){
+     the 15 s stages are long enough to measure (the 14.3 s arms and the 8.7 s finale are not: their half beat can win), a little tolerance for the measurement itself (40 ms) */
+  for (const g of d.grids.filter(g => g.t1 - g.t0 >= 14.9)){
     const seg = all.slice(Math.round(g.t0 * SR), Math.round(g.t1 * SR)), one = measureBeats(seg, SR, 140);
     assert.ok(off(one.firstBeat, g.firstBeat - g.t0, per) < 0.04, `${g.stage}: its own first beat ${one.firstBeat.toFixed(3)} against the grid's ${(g.firstBeat - g.t0).toFixed(3)} (mod a beat)`);
   }
-  /* the offsets are the countdown plus 4 s a freeze: 10, 14, 18, 22, 26 */
-  assert.deepEqual(songStages(tm).map(s => s.offset), [10, 14, 18, 22, 26]);
+  /* the offsets are the countdown plus 3 s a freeze: 10, 13, 16, 19, 22 */
+  assert.deepEqual(songStages(tm).map(s => s.offset), [10, 13, 16, 19, 22]);
 });

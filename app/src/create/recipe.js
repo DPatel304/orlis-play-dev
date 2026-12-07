@@ -2,7 +2,7 @@
    in the Orlis.play vocabulary - no AI, no free text, no DOM.
 
    A game is up to five THINGS (the builder gives them all one job; the model can hold a job for each), each with a JOB (Collect, Dodge, Keep up, Stack), in a place (a world), and a few
-   rules (speed, how many, size, minutes, together or who wins, a golden one, a bomb).
+   rules (speed, how many, size, together or who wins, a golden one, a bomb). Every made game is a 90 s round (ROUND_SECS, decision 0115).
 
      choices                 the menus the screens show (jobs, what, where, rules)
      defaultPicks()          a first pick, so a game runs from the first second
@@ -14,7 +14,7 @@
      voice(picks, phrase)    -> { picks, changed: ['Faster'] } or { picks, changed: [], unknown: true }; a fixed phrase map
      VOICE_PHRASES           what voice() knows, for the screen to show
 
-   picks = { things: [{ id: 'apple', job: 'collect' }, ...1 to 5], where, speed 0..6, many 0..6, size 0..4, minutes 1|2|3, mode, golden, bomb, name? }
+   picks = { things: [{ id: 'apple', job: 'collect' }, ...1 to 5], where, speed 0..6, many 0..6, size 0..4, minutes (kept from before 0115, no longer used), mode, golden, bomb, name? }
    Before 0059 a game was { how, what, ... }: clean() turns that into one thing with the matching job (and its 5-stop speed and how many onto the 7 stops), so old creations still open and play.
    There is no move to pick: how you play is the job's (moveOf). */
 import { LIMITS } from '../games/play/vocabulary.js';
@@ -70,12 +70,11 @@ export const choices = {
   maxThings: MAX_THINGS,
   what: WHAT.map(c => ({ id: c.id, label: c.label, pieces: c.pieces.map(p => ({ ...p })) })),
   where: WHERE,
-  /* the rules: speed and how many are 5 steps (0 to 4), round length is minutes */
+  /* the rules: speed and how many are 7 steps, size 5 (the round is always ROUND_SECS: no length to pick, 0115) */
   rules: {
     speed: { steps: STOPS.speed, labels: ['Snail', 'Very slow', 'Slow', 'Medium', 'Quick', 'Fast', 'Rocket'], icons: ['snail', 'rocket'] },
     many: { steps: STOPS.many, labels: ['One', 'A couple', 'A few', 'Some', 'Lots', 'Loads', 'A storm'], icons: ['few', 'lots'] },
     size: { steps: STOPS.size, labels: ['Tiny', 'Small', 'Medium', 'Big', 'Huge'], voiceOnly: true },
-    minutes: { options: [1, 2, 3] },
     mode: [{ id: 'together', label: 'Together', icon: 'together' }, { id: 'versus', label: 'Who wins?', icon: 'versus' }],
     specials: [{ id: 'golden', label: 'Golden one', line: 'worth 5', icon: 'golden' }, { id: 'bomb', label: 'A bomb', line: 'to avoid', icon: 'bomb' }]
   }
@@ -84,6 +83,8 @@ export const choices = {
 export const pieceInfo = (id) => { const p = piece(id); return p ? { ...p } : null; };
 
 /* ---------- picks ---------- */
+/* every made game is a 90 s round, like every Orlis game (decision 0115) */
+export const ROUND_SECS = 90, WARM_SECS = 15;        /* (WARM_SECS: engine.js SHAPE.warm of the round: only the main thing comes before it) */
 export const defaultPicks = () => ({ things: [{ id: 'apple', job: 'collect' }], where: 'meadow', speed: 3, many: 3, size: 2, minutes: 1, mode: 'together', golden: true, bomb: false });
 const step = (v, d, key) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? clamp(n, 0, STOPS[key] - 1) : d; };
 /* (a game from before 0059 had 5 stops of speed and how many; they land on the same places on the 7) */
@@ -224,7 +225,7 @@ export function hintOf(picks){
   const two = `Catch ${plural(same[0])} and ${plural(same[1])}!`;
   return n === 2 && wordCount(two) <= 4 ? two : n === 2 ? 'Catch them both!' : 'Catch them all!';
 }
-/* the shape of a round (0079; engine.js SHAPE): the surprise halfway and what it says, by the game's job */
+/* the shape of a round (0079, 0115; engine.js SHAPE): the surprise (at 35 s and again at 55 s) and what it says, by the game's job */
 const SURPRISE = { collect: ['rush', 'Golden rush!'], stack: ['rush', 'Here they come!'], dodge: ['wave', 'Watch out!'], keepup: ['extra', 'Another one!'] };
 const FROM = { fall: 'top', rise: 'bottom', drift: undefined };
 const MOVE_OF = (t) => t.job === 'dodge' ? 'seek' : t.job === 'keepup' ? 'bounce' : t.job === 'stack' ? 'fall' : FLOATERS.has(t.id) ? 'rise' : 'fall';
@@ -237,12 +238,12 @@ export function build(picks){
   /* a game of Dodge things only has no score: each player has a health bar (decisions 0063 and 0064: an empty bar puts that player out); with other jobs mixed in, a Dodge thing costs a point */
   const health = p.things.every(t => t.job === 'dodge');
   const game = {
-    title: p.name || names[0], secs: lim('secs', p.minutes * 60), scene: p.where, ...(health ? { health: true } : {}),
+    title: p.name || names[0], secs: ROUND_SECS, scene: p.where, ...(health ? { health: true } : {}),
     hint: hintOf(p), hintIcon: first.id, hintFor: 6, card: moveOf(p), cardFor: 8,
     ...(p.mode === 'together' ? { team: true } : {}), things: []
   };
-  /* the round has a shape (engine.js SHAPE): the same rate all through the middle (the engine speeds it up at the end), a surprise halfway, and only the main thing at first */
-  const [surprise, say] = SURPRISE[first.job], gold = p.golden && goldenOn(p), warm = p.minutes * 60 * 0.25;
+  /* the round has a shape (engine.js SHAPE): the same rate all through the middle (the engine speeds it up at the end), a surprise twice in the middle, and only the main thing in the warm-up */
+  const [surprise, say] = SURPRISE[first.job], gold = p.golden && goldenOn(p), warm = WARM_SECS;
   game.shape = { surprise, say: surprise === 'rush' && first.job === 'collect' && !gold ? 'Here they come!' : say, finale: 'Last bit!', ...(p.speed <= 1 ? { gentle: true } : {}) };
   const late = (t) => t.job !== first.job ? { after: warm } : {};
   const appears = (e, m, from, extra = {}) => ({ every: lim('every', round3(e)), everyEnd: lim('every', round3(e)), max: lim('max', m), ...(from ? { from } : {}), ...extra });
@@ -304,8 +305,6 @@ const COMMANDS = [
   { say: 'fewer', keys: ['fewer', 'less', 'few', 'lower'], label: 'Fewer', does: nudge('many', -1, 'Fewer'), when: (t) => !has(t, 'golden', 'gold', 'bomb') },
   { say: 'bigger', keys: ['bigger', 'big', 'larger', 'large', 'huge', 'giant', 'grow'], label: 'Bigger', does: nudge('size', +1, 'Bigger') },
   { say: 'smaller', keys: ['smaller', 'small', 'tiny', 'shrink', 'smallest'], label: 'Smaller', does: nudge('size', -1, 'Smaller') },
-  { say: 'longer', keys: ['longer', 'long'], label: 'Longer', does: (p) => p.minutes >= 3 ? null : { ...p, minutes: p.minutes + 1, __label: 'Longer' } },
-  { say: 'shorter', keys: ['shorter', 'short'], label: 'Shorter', does: (p) => p.minutes <= 1 ? null : { ...p, minutes: p.minutes - 1, __label: 'Shorter' } },
   { say: 'make it night', keys: ['night', 'dark', 'starry', 'bedtime', 'moonlit'], label: 'Night', does: setKey('where', 'night', 'Night') },
   { say: 'make it snowy', keys: ['snowy', 'snow', 'winter', 'cold', 'icy'], label: 'Snowy', does: setKey('where', 'snow', 'Snowy') },
   { say: 'make it a beach', keys: ['beach', 'sea', 'seaside', 'summer', 'sandy', 'seashore'], label: 'Beach', does: setKey('where', 'beach', 'Beach') },
@@ -327,7 +326,6 @@ export const VOICE_PHRASES = [
   { group: 'Speed', say: ['faster', 'slower'] },
   { group: 'How many', say: ['more', 'fewer'] },
   { group: 'Size', say: ['bigger', 'smaller'] },
-  { group: 'Round', say: ['longer', 'shorter'] },
   { group: 'World', say: ['make it night', 'make it snowy', 'make it a beach', 'make it evening', 'make it autumn', 'make it day'] },
   { group: 'Specials', say: ['add a golden one', 'no golden one', 'add a bomb', 'no bomb'] },
   { group: 'Players', say: ['together', 'race', 'who wins'] },
@@ -336,7 +334,8 @@ export const VOICE_PHRASES = [
 ];
 
 const norm = (phrase) => String(phrase ?? '').toLowerCase().replace(/[’']/g, '').replace(/keep it up|keep up/g, ' keepup ').replace(/ice cream/g, 'icecream').replace(/glow star/g, 'glowstar').replace(/beach ball/g, 'beachball').replace(/soccer ball/g, 'soccerball').replace(/maple leaf/g, 'mapleleaf')
-  .replace(/get rid of/g, ' remove ').replace(/take away/g, ' remove ').replace(/turn off/g, ' remove ').replace(/more time|longer time|extra time/g, ' longer ').replace(/less time|shorter time/g, ' shorter ').replace(/speed up/g, ' faster ').replace(/slow down/g, ' slower ')
+  .replace(/more time|longer time|extra time|less time|shorter time|\blonger\b|\bshorter\b/g, ' ')    /* (every round is 90 s, 0115: asking for a longer one changes nothing) */
+  .replace(/get rid of/g, ' remove ').replace(/take away/g, ' remove ').replace(/turn off/g, ' remove ').replace(/speed up/g, ' faster ').replace(/slow down/g, ' slower ')
   .replace(/[^a-z0-9 ]+/g, ' ').trim();
 
 export function voice(picks, phrase){

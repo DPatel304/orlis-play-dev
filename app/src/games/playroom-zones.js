@@ -179,7 +179,7 @@ function fxFor(name, t, rel){
   if (name === 'teddy' && Math.abs(t - 12.0) < 3.5 && rel > 5 && rel < 40) return 'wave';
   if (name.startsWith('tower') && Math.abs(t - 88.5) < 2.5 && rel > 8 && rel < 40) return 'wobble';
   if (name === 'dust' && Math.abs(t - 111.5) < 2.5 && rel > 6 && rel < 32) return 'sneeze';
-  if (name === 'clock' && Math.abs(t - 153.0) < 2.5 && rel > 6 && rel < 34) return 'cuckoo';
+  if (name === 'clock' && Math.abs(t - 64.0) < 2.5 && rel > 6 && rel < 34) return 'cuckoo';
   return null;
 }
 function drawFx(c2, P, fx, name, X, Z, opt, t, rel){
@@ -293,7 +293,7 @@ export function stageFloor(c2, W, H, id, S){
   }
   return st;
 }
-const BED_FRONT = zone('city').base + zone('city').dist + 2;     /* where the bed's front stands in the floor world (S): the hem passes over the runners 2 RH into the bed's zone */
+const BED_FRONT = zone('city') ? zone('city').base + zone('city').dist + 2 : Infinity;   /* (the 90 s route has no block city or bed: the hem is then never drawn) */     /* where the bed's front stands in the floor world (S): the hem passes over the runners 2 RH into the bed's zone */
 function bedFront(c2, W, H, P, dx, Zh){
   const k = P.k(Zh); if (!(k > 0)) return;
   const X = (x) => sxP(P, x, k), Y = (y) => syP(P, y, k), xa = X(-TUNNEL), xb = X(TUNNEL), ya = Y(4.1), yb = Y(0), a = 1 - smooth(Zh, 50, 62);

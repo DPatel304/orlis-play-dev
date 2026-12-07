@@ -26,12 +26,15 @@ import { sfx, music } from '../audio/sound.js';
 import { Scene } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 
-export const ROUND = 180;
+/* a 90 s short round (0079): dance first (the main move, taught from the start), then a freeze every 10 s or so, and a quicker finale */
+export const ROUND = 90;
 /* how long the dancing goes between freezes (a range, so it can't be
    timed), how long a freeze lasts, and the grace at its start - nobody
    stops on the exact beat. GRACE is longer than a reaction (a child 0.25-0.6 s, a
    grown-up 0.4-0.8 s, then arms to slow down), so a player who is trying gets the star. */
-export const DANCE = [6, 11], FREEZE = [3.5, 5], GRACE = 1.5;
+export const DANCE = [5, 8], FREEZE = [3.5, 5], GRACE = 1.5;
+/* the finale (the last FINALE seconds of the round): the dances between freezes are shorter, so the freezes come quicker */
+export const FINALE = 15, DANCE_FINALE = [3.5, 5.5];
 /* "was dancing": moving at least DANCING (screen widths a second) for DANCED seconds in the last few (the count leaks away
    with a time constant of DANCE_MEMORY) before the music stopped */
 export const DANCING = 0.2, DANCED = 0.6, DANCE_MEMORY = 3;
@@ -40,8 +43,8 @@ export const WOBBLE_SHOW = 1.3;
 /* movement, in screen widths a second: under STILL is frozen, over WOBBLE
    is a wobble the bear notices (between: nearly - no frost yet, no grumble) */
 export const STILL = 0.06, WOBBLE = 0.2;
-/* the first dance is longer, to get going */
-const FIRST_DANCE = 9;
+/* the first dance is longer, to get going (the first freeze is the first surprise) */
+const FIRST_DANCE = 7;
 /* the feel (drawing only): FREEZE! comes as a big moment (0092) for this long into a freeze (s), the bear's head jumps this much as it wakes, and a star earned
    pops up over the player's head and floats away over STAR_SECS */
 export const FREEZE_WORD = 2.2, BEAR_JUMP = 0.14, STAR_SECS = 1.5;
@@ -127,7 +130,8 @@ class SleepyBear {
       this.bear.snore -= dt;
       if (this.bear.snore <= 0){ this.bear.snore = 3 + Math.random() * 2; sfx.snore?.(); }
       for (let i = 0; i < this.players; i++) this.frost[i] = Math.max(0, this.frost[i] - dt * 2);
-      if (this.left <= 0 && !this.over) this._freeze();
+      /* (no freeze that the round would cut short) */
+      if (this.left <= 0 && !this.over){ if (ROUND - this.t >= FREEZE[0] + 1) this._freeze(); else this.left = 1; }
     } else {
       const graced = this.inPhase > GRACE;
       /* the bear's eye opens */
@@ -182,7 +186,8 @@ class SleepyBear {
     }
     if (still) sfx.gold?.(); else sfx.yawn?.();
     this.phase = 'dance'; this.inPhase = 0;
-    this.left = DANCE[0] + Math.random() * (DANCE[1] - DANCE[0]);
+    const D = this.t >= ROUND - FINALE ? DANCE_FINALE : DANCE;
+    this.left = D[0] + Math.random() * (D[1] - D[0]);
     music.hold(false);
     this.say = still ? { text: 'Hooray! Dance!', t: 0 } : { icon: 'musicnote', text: 'Dance!', t: 0 };
   }

@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-07 (0102-0114).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-07 (0102-0115).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -56,11 +56,11 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Each game has its own song, as long as its round, in one Orlis sound: happy kids' pop-rock, one warm solo female singer, simple repeatable lyrics. Songs and singing only: no spoken cues or cheers over them. The game's stages follow the song. Made with ElevenLabs Music, shipped as files. ([0080](0080-one-song-per-game.md))
 
 ## Pacing and game length
-- A round is 3:00. The allowed range is 2:00 to 4:00, for a stated reason. Story adventures are a separate kind. ([0070](0070-three-minute-rounds-and-pacing.md))
-- Short rounds of 60 to 120 s are allowed when the owner chooses: no rests, a 15 s warm-up and a 15 s finale; the other layers hold. Pop Party is 90 s. ([0079](0079-short-rounds.md))
+- Every timed game is a 90 s round: built-in, LABS and made in Create. Games with no clock (Tower Defense, Save the Harvest, Peekaboo Garden, Last Known Position, the stories) are not changed. ([0115](0115-every-round-is-90-seconds.md), supersedes the length in [0070](0070-three-minute-rounds-and-pacing.md) and [0079](0079-short-rounds.md))
+- Every round uses the short-round layers: no rests, the first 15 s teach the main move only, the finale is the last 15 s; the other layers below hold. ([0079](0079-short-rounds.md), [0115](0115-every-round-is-90-seconds.md))
 - Actions every 3 to 5 s. A surprise every 10 to 15 s. A zone or twist every 25 to 35 s. ([0070](0070-three-minute-rounds-and-pacing.md))
-- A new move to learn at most every 30 to 45 s. At most 3 moves plus the main one. The first 20 s teach the main move only. ([0070](0070-three-minute-rounds-and-pacing.md))
-- Two rests of about 20 s, around 1:00 and 2:10. Never more than 3 s of dead air. ([0070](0070-three-minute-rounds-and-pacing.md))
+- A new move to learn at most every 30 to 45 s. At most 3 moves plus the main one. ([0070](0070-three-minute-rounds-and-pacing.md))
+- Never more than 3 s of dead air. ([0070](0070-three-minute-rounds-and-pacing.md))
 - Always a finale and a celebration. No fail screen. ([0070](0070-three-minute-rounds-and-pacing.md))
 - Every game is planned as a Game Brief (`docs/game-recipe.md`) that passes these rules. The pacing checker is still to be built. ([0070](0070-three-minute-rounds-and-pacing.md))
 
@@ -95,7 +95,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - 3 slots per family. Made games stay in the family, in a "Made by us" row. When slots are full, Create says so. ([0056](0056-create-phase1-picture-built.md), [0057](0057-create-screens-phase1.md))
 - Only library pieces, existing worlds and first-person games. No drawing and no free text. ([0056](0056-create-phase1-picture-built.md))
 - Only three kinds of game exist anywhere in the app: built in, from the family's own server (the Store the owner approves, the family's own drafts), and made in this family's own Create. A game from outside (an emailed file, a copied folder, a file dropped on the PC or in the server's folders, an upload that skipped Create) is refused and never listed, with no warning shown. The family's server stamps every game started in Create and seals every file it keeps; there is no "open a game file". Everything that is not built in runs in the sandbox. ([0090](0090-only-our-own-games.md))
-- A made game has a shape: a warm-up (first quarter), one announced surprise at the half ("Golden rush!", "Here they come!", "Watch out!", "Another one!"), a busier finale ("Last bit!"); the face pills and a hint line like the built-in games; no song of its own. The build screens are TV-sized and alike (Where as cards, the lit card like Home's, the arms chip naming the next step); slots full is said once, and Home's Made by us row ends in a Slots full tile. ([0114](0114-made-games-get-a-round-shape-and-tv-sized-create.md))
+- A made game is 90 s, with no length to pick, and has a shape: a warm-up (0 to 15 s), an announced surprise at 35 s and again at 55 s ("Golden rush!", "Here they come!", "Watch out!"; Keep up's "Another one!" only at 35 s), a busier finale for the last 15 s ("Last bit!"); the face pills and a hint line like the built-in games; no song of its own. The build screens are TV-sized and alike (Where as cards, the lit card like Home's, the arms chip naming the next step); slots full is said once, and Home's Made by us row ends in a Slots full tile. ([0114](0114-made-games-get-a-round-shape-and-tv-sized-create.md), [0115](0115-every-round-is-90-seconds.md))
 - Dodge games have no score. Each hit takes a tenth of the health bar. An empty bar puts that player out for the round. The round ends on time or when everyone is out. ([0064](0064-dodge-out-when-empty.md))
 - Voice commands are paused. No subscription in Phase 1. Publishing to Discover, creator credit and asset submissions wait for Phase 2. ([0057](0057-create-screens-phase1.md), [0056](0056-create-phase1-picture-built.md))
 

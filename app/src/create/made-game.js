@@ -15,7 +15,7 @@ import { sfx } from '../audio/sound.js';
 import { color } from '../games/assets/palette.js';
 import { lookFor } from '../games/balloon-look.js';
 import { madeMoods } from '../ui/moods.js';
-import { build, clean, sentence, pieceInfo, bombOn, NAME_MAX } from './recipe.js';
+import { build, clean, sentence, pieceInfo, bombOn, NAME_MAX, ROUND_SECS } from './recipe.js';
 
 /* What the game was, for the results card (the same fields the built-in games use: unit, prop, done). One thing with one job says it plainly
    ("apples caught", "bounces"); things sharing a job say "things caught"; a mix is counted in points, with the main (first) thing as the icon,
@@ -60,7 +60,9 @@ const ACCENT = { meadow: ['meadow.fresh', 'sky.high'], night: ['fav.purple', 'ni
 const accentOf = (scene) => (ACCENT[scene] || ACCENT.meadow).map(n => color(n));
 
 export function madeGame(c){
-  const picks = clean(c.picks || {}), spec = c.desc && typeof c.desc === 'object' && Array.isArray(c.desc.things) ? c.desc : build(picks);
+  const picks = clean(c.picks || {}), kept = c.desc && typeof c.desc === 'object' && Array.isArray(c.desc.things) ? c.desc : build(picks);
+  /* every made game is a 90 s round (0115), one saved before then (60, 120 or 180 s) too */
+  const spec = kept.endless ? kept : { ...kept, secs: ROUND_SECS };
   const [a, b] = accentOf(spec.scene), results = resultsOf(picks);
   const env = { pose, sfx, assets, ui: { say: (cv, ...args) => sayBubble(cv, ...args), goal: (cv, ...args) => goalBar(cv, ...args), zones: hudZones }, colors: PLAYER_COLORS, max: MAX_PLAYERS, shellWords: true, tuning: () => tuned('dodge') };      /* (the owner's tuning sliders, Settings > Tuning, read when a round is made) */
   const play = makePlay(spec, env);

@@ -238,7 +238,7 @@ test('miles: a family moving well gets near the moon by the last spurt, a perfec
   assert.ok(at(1) < SOFT_TO && at(1) < MOON, 'even a perfect mover cannot arrive before the finale');
   assert.equal(milesOf(0), 0); assert.equal(milesOf(1234), 1234, 'exactly the effort at first');
   let last = 0; for (let r = 0; r < 600000; r += 997){ const m = milesOf(r); assert.ok(m > last - 1e-9 && m <= SOFT_TO); last = m; }
-  assert.equal(SPURT_SECS, 63);
+  assert.ok(Math.abs(SPURT_SECS - 59.32) < 1e-6, `the spurts add up to 59.32 s (14.32 + 3 x 15): ${SPURT_SECS}`);
   /* in the game: everyone wiggling hard all through the spurts (the called move too) is near the moon, not on it */
   players(1);
   const g = rocketRace.create(1);
@@ -325,7 +325,7 @@ test('the rockets are on the pad in the countdown and fly up at the launch; ever
   const pad = [0, 1, 2, 3].map(i => g.pos[i].y); assert.ok(pad.every(y => Math.abs(y - pad[0]) < 1e-9 && y > 0.7), 'on the pad');
   assert.ok(g.pos[0].flame > 0.1 && g.pos[0].flame < 0.4, 'engines idling');
   runTo(g, 9.9, moving(0)); assert.ok(g.pos[0].flame > 0.3, 'building');
-  runTo(g, 25, [all(2.4), all(0.6), all(0.1), {}]);
+  runTo(g, 22, [all(2.4), all(0.6), all(0.1), {}]);
   assert.ok(g.pos[0].y < g.pos[1].y && g.pos[1].y < g.pos[2].y, 'faster, higher up');
   for (let i = 0; i < 4; i++){ assert.ok(g.pos[i].y >= Y_FAST - 0.02 && g.pos[i].y <= Y_SLOW + 0.02, 'every rocket stays on the screen: ' + g.pos[i].y); assert.ok(g.pos[i].x > 0.05 && g.pos[i].x < 0.95); }
   assert.ok(g.pos[0].flame > 0.8 && g.pos[3].flame < 0.5, 'a bigger push is a bigger fire');
@@ -497,7 +497,7 @@ test('speed sets the height on screen: fast rides high, slow sinks, never off th
 test('everything draws without a mistake: the countdown, the spurts, the freezes (with a wobble), the flight and the landing', () => {
   players(4);
   const g = rocketRace.create(4), c = canvas();
-  const marks = [1, 3.4, 9.95, 10.4, 20, 27.5, 28.3, 30, 38, 49, 60, 69, 72, 86, 89.5, 91, 93, 95, 97.9];
+  const marks = [1, 3.4, 9.95, 10.4, 20, 24.5, 27.5, 28.3, 30, 38, 44, 50, 60.5, 62, 70, 78.5, 80, 82, 84, 85.5, 87, 89, 89.9];
   const mv = [all(2.4), all(1.2), all(0.4), all(2)];
   for (const m of marks){ runTo(g, m, mv); assert.doesNotThrow(() => g.draw(c, W, H), `draws at ${m}`); }
   assert.ok(g.fws.length > 0, 'fireworks at the end');
@@ -513,7 +513,7 @@ test('the pacing check passes with the short-round profile, and the boosts and c
   assert.deepEqual(tl.zones.map(z => z.id), ['launch', 'the-climb', 'to-the-moon', 'landing']);
   assert.ok(tl.zones.at(-1).t0 >= ROUND - 15 && tl.zones.at(-1).kind === 'finale');
   /* the schedule is the game's: a ring cue BOOST_LEAD before each boost, frost before each freeze, the visits in their spurts */
-  assert.equal(BOOSTS.length, 17);
+  assert.equal(BOOSTS.length, 16);   /* three in the arms (14.3 s), four in each other spurt, one at the finale */
   for (const b of BOOSTS) assert.ok(tl.cues.some(c => c.move === 'wiggle' && Math.abs(b - c.t - BOOST_LEAD) < 1e-9));
   for (const f of FREEZES) assert.ok(tl.moments.some(m => m.move === 'freeze' && m.kind === 'action' && m.t === f.t0));
   VISITS.forEach((v, k) => assert.ok(v.at > SPURTS[k].t0 && v.at + v.len < SPURTS[k].t1 + 3, v.kind + ' is in its spurt'));

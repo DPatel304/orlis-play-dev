@@ -34,7 +34,7 @@ export const TUNING = [
   ['leaf-pile.reach', 'Sweep reach', 'How near a leaf a hand must be to push it.', S(0.09, 0.04, 0.2, 0.01, 'screen heights')],
   ['leaf-pile.leaves', 'Leaves at the start', 'How many leaves are on the ground when a round starts.', S(46, 20, 120, 2, 'leaves')],
 
-  ['stack-it-high.every', 'Blocks arrive every', 'How long between new blocks (1 is the usual 4.5 to 6.5 s).', S(1, 0.4, 2.5, 0.05, 'x')],
+  ['stack-it-high.every', 'Blocks arrive every', 'How long between new blocks (1 is the usual 3.5 to 5 s).', S(1, 0.4, 2.5, 0.05, 'x')],
   ['stack-it-high.grab', 'Time to grab a block', 'How long a hand must hold on a block to pick it up.', S(0.3, 0.1, 1, 0.05, 's')],
   ['stack-it-high.heavy', 'Heavy block speed limit', 'How fast a carried block may be moved.', S(1.6, 0.8, 3, 0.1, 'heights/s')],
 
