@@ -16,7 +16,7 @@ Settings > Testing > **Test games** on (owner only). It shows in your games as *
 
 ## The round (1:30, checked by the pacing rules)
 
-Every game is a 90-second round (the owner's rule), so it is held to the short-round profile (0079): the first 15 s teach the main move, new moves come at least 30 s apart, the finale is the last 15 s, and no rests are needed.
+Every game is a 90-second round (decision 0115), so it is held to the short-round profile (0079): the first 15 s teach the main move, new moves come at least 30 s apart, the finale is the last 15 s, and no rests are needed.
 
 | Time | Part |
 |---|---|

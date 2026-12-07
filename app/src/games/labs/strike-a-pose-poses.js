@@ -102,7 +102,7 @@ export function drawnAngles(b){
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the round */
-/* A 1:30 round (the owner's rule: every game is 90 s; the short-round profile, 0079: the first 15 s teach the main move, the finale is the last 15 s,
+/* A 1:30 round (0115: every game is 90 s, on the short-round profile of 0079: the first 15 s teach the main move, the finale is the last 15 s,
    new moves at least 30 s apart, no rests needed). Planned, not rolled: the zones, the walls on a steady beat, the surprises at their times; only WHICH shape
    of a family comes is random. Two moves join the main one (reach), so each gets 30 s to settle: lean, then the leg-out shapes. (The squat shapes stay in
    POSES and are judged the same way, but a 90 s round has no room to teach a third move.)

@@ -7,7 +7,7 @@
    their colour (long block arms and a big head, so a shape reads from the sofa), posed by the camera, standing at the front of their own path. Only the DIRECTIONS of their arms, legs and lean are used, never where
    they stand or how tall they are, so a small child and a grown-up fit the same hole. Up to four children, a path each, all getting the same shapes at once.
 
-   The round (strike-a-pose-poses.js): 1:30 (every game is 90 s; the short-round profile, 0079). Reach shapes to start; lean, then side shapes join one at a
+   The round (strike-a-pose-poses.js): 1:30 (0115: every game is 90 s, on 0079's short-round profile). Reach shapes to start; lean, then side shapes join one at a
    time; golden walls; a faster finale. A fit is a star (a golden wall two). The most stars wins; one child alone keeps their count (0088).
    Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the garden, the walls). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
