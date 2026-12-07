@@ -19,7 +19,7 @@
    (no dancing in the few seconds before the music stopped) gets no star.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
 import { color, alpha } from './assets/palette.js';
-import { Juice, clamp } from './common.js';
+import { Juice, clamp, fxState } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS, headOf } from '../tracking/pose.js';
 import { sfx, music } from '../audio/sound.js';
@@ -42,6 +42,9 @@ export const WOBBLE_SHOW = 1.3;
 export const STILL = 0.06, WOBBLE = 0.2;
 /* the first dance is longer, to get going */
 const FIRST_DANCE = 9;
+/* the feel (drawing only): FREEZE! comes as a big moment (0092) for this long into a freeze (s), the bear's head jumps this much as it wakes, and a star earned
+   pops up over the player's head and floats away over STAR_SECS */
+export const FREEZE_WORD = 2.2, BEAR_JUMP = 0.14, STAR_SECS = 1.5;
 const POINTS = [0, 11, 12, 15, 16, 23, 24];
 
 export default {
@@ -87,13 +90,16 @@ class SleepyBear {
     this.noteT = 0;
     this.say = { icon: 'musicnote', text: 'Dance!', t: 0 };
     this.j = new Juice();
+    this.stars = [];               /* the stars just earned, floating up over their players' heads (drawing only) */
     this.scene = new Scene();
     this.avatars = new Avatars();
   }
 
   step(dt, W, H){
-    this.t += dt;
+    this.t += dt; this.dims = { W, H };
     this.j.step(dt);
+    for (const st of this.stars) st.t += dt;
+    this.stars = this.stars.filter(st => st.t < STAR_SECS);
     this.inPhase += dt;
     this.say.t += dt;
 
@@ -159,15 +165,20 @@ class SleepyBear {
     this.caught.fill(false);
     for (let i = 0; i < MAX_PLAYERS; i++) this.danced[i] = this.act[i] >= DANCED;
     music.hold(true);
-    sfx.startle?.();
-    this.say = { icon: 'snowflake', text: 'Freeze!', t: 0 };
+    sfx.startle?.(); this.j.kick(7);
+    this.say = { text: '', t: 0 };               /* (FREEZE! is the big moment now, hud().moment: no small bubble under it) */
   }
   _dance(){
     /* everyone who held still gets a star */
     let still = 0;
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
-      if (p && p.present && this.danced[i] && !this.caught[i] && this.frost[i] > 0.6){ this.score[i]++; still++; }
+      if (p && p.present && this.danced[i] && !this.caught[i] && this.frost[i] > 0.6){
+        this.score[i]++; still++;
+        const h = p.lm ? headOf(p.lm) : { x: p.centre.x, y: p.centre.y - 0.2 };
+        this.stars.push({ i, x: h.x, y: h.y - 0.12, t: 0 });
+        this.j.burst(h.x * (this.dims ? this.dims.W : 1920), (h.y - 0.12) * (this.dims ? this.dims.H : 1080), color('ui.gold'), 14, 0.9);
+      }
     }
     if (still) sfx.gold?.(); else sfx.yawn?.();
     this.phase = 'dance'; this.inPhase = 0;
@@ -183,8 +194,10 @@ class SleepyBear {
 
   draw(c, W, H){
     this.scene.drawBack(c, W, H);
+    const shook = this.j.applyShake(c);           /* (the little jolt as the music stops) */
     this._cave(c, W, H);
     this._notes(c, W, H);
+    if (shook) c.restore();
     this.scene.drawFront(c, W, H);
     /* the hands: glow orbs, with frost round them when frozen */
     this.avatars.drawMitts(c, W, H, this.players);
@@ -201,6 +214,16 @@ class SleepyBear {
       const h = p.lm ? headOf(p.lm) : { x: p.centre.x, y: p.centre.y - 0.2 };
       wobbleTag(c, W, H, h.x, h.y, PLAYER_COLORS[i], Math.min(1, this.wob[i] * 4, (WOBBLE_SHOW - this.wob[i]) * 6 + 0.3), this.t);
     }
+    /* the stars just earned: a big gold star pops in over the head, floats up and fades */
+    for (const st of fxState.hidden ? [] : this.stars){
+      const u = st.t / STAR_SECS, k = st.t < 0.35 ? 1 + 0.25 * Math.sin(st.t / 0.35 * Math.PI) : 1;   /* (an overshoot as it pops in) */
+      const grow = Math.min(1, st.t / 0.18), r = H * 0.06 * grow * k, x = st.x * W, y = (st.y - 0.08 * u) * H;
+      c.save(); c.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3; c.translate(x, y); c.rotate(Math.sin(st.t * 5) * 0.12);
+      c.beginPath(); for (let q = 0; q < 10; q++){ const ang = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; c.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } c.closePath();
+      c.fillStyle = color('ui.gold'); c.lineJoin = 'round'; c.lineWidth = Math.max(2, H * 0.006); c.strokeStyle = color('shade.ink'); c.fill(); c.stroke();
+      c.restore();
+    }
+    this.j.draw(c, H);
   }
 
   /* the bear's hill, with the cave and the bear in it, on the right */
@@ -214,7 +237,8 @@ class SleepyBear {
     const b = this.bear;
     /* rolling over: a tip to the side and back */
     const tip = Math.sin(b.roll * Math.PI) * 0.35;
-    c.save(); c.translate(cx - W * 0.01, base - 80 * s); c.rotate(tip);
+    const jump = this.phase === 'freeze' && this.inPhase < 0.45 ? Math.sin(this.inPhase / 0.45 * Math.PI) * BEAR_JUMP : 0;   /* (it wakes with a start) */
+    c.save(); c.translate(cx - W * 0.01, base - 80 * s); c.rotate(tip); c.scale(1 + jump, 1 + jump);
     bearHead(c, 0, 0, 0.85 * s, b, this.t);
     c.restore();
     c.fillStyle = color('fur.brown'); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(cx - W * 0.01 + d * 120 * s, base - 2 * s, 46 * s, 22 * s, 0, 0, Math.PI * 2); c.fill(); }
@@ -246,7 +270,10 @@ class SleepyBear {
   card(){ return this.phase === 'dance' ? 'dance' : 'freeze'; }
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote' }; }
-  hud(){ return { score: this.score, showLives: false, words: this.say }; }
+  hud(){
+    const moment = this.phase === 'freeze' && this.inPhase < FREEZE_WORD && !this.over ? { text: 'Freeze!', t: this.inPhase, warn: false } : null;   /* (its own sound: the startle) */
+    return { score: this.score, showLives: false, words: this.say, moment };
+  }
   /* both hands up is a dance move here; Back on the remote still pauses */
   pausable(){ return false; }
   tally(){

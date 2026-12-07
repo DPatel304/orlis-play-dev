@@ -14,7 +14,8 @@
    camera pans across what everyone built and the results say how many blocks tall the tallest thing was.
    First person: the players are their hands. */
 import { color, alpha } from './assets/palette.js';
-import { Juice, fxState } from './common.js';
+import { Juice, fxState, POP_FONT } from './common.js';
+import { landSquash, boing, createFx } from '../ui/juice.js';
 import { tuned } from '../tracking/tuning.js';
 import { reaches } from './reach.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
@@ -40,6 +41,10 @@ const UNUSED = (n) => 2 + Math.max(1, n);
 const EVERY = [4.5, 6.5], FIRST = 1.6, STARTERS = 3;
 /* a held block may not go quicker than this (picture heights a second): it is heavy */
 const HEAVY = 1.6;
+/* the feel of a block (drawing only, nothing here changes what counts): how hard it squashes as it lands (landSquash's power, by landing speed), and the
+   new-height marker: a gold badge with the height pops up on the top block each time the tallest thing gets taller (from 2 blocks), for MARK.life seconds */
+export const LAND = { squash: 0.55, fast: 0.6 };
+export const MARK = { from: 2, life: 1.8 };
 
 export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
@@ -268,6 +273,7 @@ class StackItHigh {
       const b = e.b;
       if (e.speed > 0.2){
         sfx.thud?.(); this.j.kick(1.2 + e.speed * 2);
+        b.landT = 0; b.landK = Math.min(1, e.speed / LAND.fast);
         const bottom = (b.Y + b.h / 2) * 1;
         for (let k = 0; k < 7; k++) this.fx.push({ X: b.X + (Math.random() - 0.5) * b.w, Y: bottom - 0.004, vx: (k % 2 ? 1 : -1) * (0.04 + Math.random() * 0.1), vy: -0.02 - Math.random() * 0.05, life: 0.7 + Math.random() * 0.4, age: 0, r: 0.012 + Math.random() * 0.012 });
         b.wob = Math.max(b.wob, 0.05 + e.speed * 0.1);
@@ -288,10 +294,14 @@ class StackItHigh {
         this.peak = tall;
         if (tall >= 3 && this._present() < 2) this.say = { icon: 'block', text: `${tall} blocks tall!`, t: 0 };
         if (tall >= 3) sfx.pop?.(0.6 + tall * 0.1);
+        if (tall >= MARK.from) this.mark = { id: b.id, n: tall, t: 0 };
       }
     }
   }
   _tidy(dt){
+    for (const b of this.blocks) if (b.landT != null){ b.landT += dt; if (b.landT > 0.5) b.landT = null; }
+    if (this.mark){ this.mark.t += dt; if (this.mark.t > MARK.life) this.mark = null; }
+    if (this.sparks) this.sparks.step(dt);
     for (const f of this.fx){ f.age += dt; f.X += f.vx * dt; f.Y += f.vy * dt; f.vx *= Math.pow(0.2, dt); }
     this.fx = this.fx.filter(f => f.age < f.life);
     /* a block that is held by a player who is gone, or any that has strayed out of the world, falls back in */
@@ -362,6 +372,26 @@ class StackItHigh {
       c.beginPath(); c.arc(f.X * H, f.Y * H, H * f.r * (1 + f.age * 2.2), 0, 6.2832); c.fill();
     }
     c.globalAlpha = 1;
+    if (!fxState.hidden) this._mark(c, H);
+  }
+  /* the new-height marker: a gold badge with the tower's height pops in over its top block (with a burst of gold stars), floats a little and fades */
+  _mark(c, H){
+    const m = this.mark, b = m && this.blocks.find(q => q.id === m.id);
+    if (!b || b.held != null || b.fade) return;
+    if (!this.sparks) this.sparks = createFx({ scale: H / 1080, seed: 7 });
+    const x = (b.X + b.nx) * H, top = (b.Y - b.h / 2) * H, R = H * 0.06;
+    if (!m.burst){ m.burst = true; this.sparks.sparkle(x, top - R * 1.6, 'ui.gold', 14); }
+    const u = m.t / MARK.life, k = boing(m.t, 0.4), y = top - R * 1.6 - H * 0.03 * u, a = u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25;
+    this.sparks.draw(c);
+    if (k <= 0.01) return;
+    c.save(); c.globalAlpha = Math.max(0, a); c.translate(x, y); c.scale(k, k);
+    c.fillStyle = color('ui.gold'); c.strokeStyle = color('shade.ink'); c.lineWidth = R * 0.14;
+    c.beginPath(); c.arc(0, 0, R, 0, 6.2832); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-R * 0.3, R * 0.95); c.lineTo(0, R * 1.45); c.lineTo(R * 0.3, R * 0.95); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, 0, R * 0.93, 0, 6.2832); c.fill();
+    c.fillStyle = color('earth.snow'); c.font = `900 ${Math.round(R * 1.25)}px ${POP_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = R * 0.22; c.strokeText(String(m.n), 0, R * 0.06); c.fillText(String(m.n), 0, R * 0.06);
+    c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
   }
 
   /* the move card: both arms lifting, for the first few seconds */
@@ -462,7 +492,9 @@ function drawPiece(c, b, H, t, holder, near = 0){
   const rot = b.ang + b.wob * 0.9 + (b.spinAng || 0) + (b.state === 'slide' ? b.dir * Math.min(0.3, b.spin * 0.4) : 0);
   /* the corner it turns about is its bottom: tilt there, not at the middle */
   const bx = x, by = y + b.h * H / 2;
-  c.save(); c.translate(bx, by); c.rotate(rot); if (near > 0) c.scale(1 + 0.08 * near, 1 + 0.08 * near); c.translate(-bx, -by);
+  c.save(); c.translate(bx, by); c.rotate(rot); if (near > 0) c.scale(1 + 0.08 * near, 1 + 0.08 * near);
+  if (b.landT != null){ const s = landSquash(b.landT, LAND.squash * (0.4 + 0.6 * (b.landK || 0))); c.scale(s.sx, s.sy); }   /* (landing: squashes about its base and springs back) */
+  c.translate(-bx, -by);
   let glow = null;
   if (holder != null) glow = PLAYER_COLORS[holder];
   else if (near > 0.2) glow = color('sky.sunGlow');

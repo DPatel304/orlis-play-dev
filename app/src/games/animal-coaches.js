@@ -95,7 +95,7 @@ export function poseAt(animal, t, o = {}){
   if (o.reduced) for (const k of Object.keys(REST)) q[k] = REST[k] + (q[k] - REST[k]) * 0.7;
   /* a try that has just counted: a tiny hop */
   const tk = clamp(o.tryK || 0, 0, 1);
-  q.lift += 0.045 * tk;
+  q.lift += 0.075 * tk;
   /* the flourish blends in over a fifth of a second */
   if (o.joy != null && o.joy >= 0){
     const f = flourish(animal, o.joy), k = smooth(o.joy / 0.25) * (o.reduced ? 0.7 : 1);

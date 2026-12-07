@@ -392,13 +392,14 @@ export function pieceState(key, sig, now, number = null){
   return { bump: Math.max(0, 1 - (now - p.bumped) / 450), alpha: now - p.changed > IDLE_SECS * 1000 ? IDLE_ALPHA : 1 };
 }
 
-/* Draw the whole HUD for one frame. spec: the game's hud(). env: { players: [ids shown], colors: [by player], lookOf(i), present(i), clock: { left, total }, now } */
+/* Draw the whole HUD for one frame. spec: the game's hud(). env: { players: [ids shown], colors: [by player], lookOf(i), present(i), clock: { left, total }, now, hideWords } */
 export function drawShellHud(c, W, H, spec, env = {}){
   const now = env.now != null ? env.now : performance.now(), pieces = layoutDocks(W, H, spec, env), C = unit(W, H);
   c.save(); c.textBaseline = 'top';
   for (const p of pieces){
     if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0); continue; }
-    if (p.kind === 'words'){ sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
+    if (p.kind === 'words'){ if (env.hideWords) continue;   /* (a big moment is up, 0092: its lettering has the upper middle, so the small bubble steps aside until it goes) */
+      sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
     const sig = p.kind === 'score' ? (p.text != null ? p.text : p.value) : p.kind === 'health' ? Math.round((p.fill || 0) * 50) + ':' + (p.out ? 1 : 0) : p.kind === 'bar' || p.kind === 'meter' || p.kind === 'goal' ? Math.round((p.fill || 0) * 50) : p.kind === 'chip' || p.kind === 'badge' ? p.value : p.kind === 'portrait' || p.kind === 'notice' ? (p.notice || p.text || '') : '';
     const st = pieceState(p.key, sig, now, typeof p.value === 'number' && p.text == null ? p.value : null), bump = p.bump != null ? Math.max(p.bump, st.bump) : st.bump, r = p.rect;
     c.save(); c.globalAlpha *= p.kind === 'portrait' || p.kind === 'notice' || p.kind === 'health' ? 1 : st.alpha;   /* (the health bars never dim: they are what the game is about) */

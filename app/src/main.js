@@ -679,7 +679,7 @@ function drawHUD(dt = 0){
   if (opening) spec = opening.words(spec);           /* (the words How to play showed are not shown again over the opening of play) */
   c.save(); if (start) c.globalAlpha = start.hudAlpha;            /* (the clock and the faces come in as the blur clears) */
   drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => !!(pose.players[i] && pose.players[i].present),
-    clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now() });
+    clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now(), hideWords: moments.showing });
   c.restore();
   if (roundEnd && roundEnd.holding){ moments.reset(); finishedStamp(c, W, H, roundEnd.t); }   /* "Finished!", over everything the game drew (0087), has the screen to itself */
   else { moments.step(paused || padWait ? 0 : dt, spec.moment); moments.draw(c, W, H); }

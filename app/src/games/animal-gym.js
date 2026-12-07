@@ -11,7 +11,9 @@
    The moves are the body's, from the camera's landmarks (a jump uses the jump watch the other games use). With no
    landmarks - the mouse, in testing - a fast hand counts as a try, so the game can still be played. */
 import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
+import { Juice, fxState } from './common.js';
+import { createFlyUps, createFx } from '../ui/juice.js';
+import { slot } from './grid.js';
 import { tuned } from '../tracking/tuning.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { L } from '../tracking/pose-shared.js';
@@ -147,6 +149,7 @@ class AnimalGym {
     if (this.cheered) this.cheerT += dt; else this.quiet += dt;
     this.j.step(dt);
     this.pulse = Math.max(0, this.pulse - dt * 3);
+    if (this.fly){ this.fly.step(dt, () => { const g = barEnd(W, H, this.fill); this.sparks.sparkle(g.x, g.y, 'ui.gold', 8); }); this.sparks.step(dt); }
     if (this.t >= ROUND){ this.over = true; }
     /* the next animal: soon after the bar is full, or when this one has had its time; the last COOL seconds are the stretch */
     if (!this.cool && this.t >= ROUND - COOL) this._enter(this.seg + 1, true);
@@ -165,7 +168,10 @@ class AnimalGym {
       this.fill = Math.min(1, this.fill + n / (this.k.reps * Math.max(1, present)));
       this.pulse = 1;
       const c = p.centre || { x: 0.5, y: 0.5 };
-      this.j.pop(c.x * W, (c.y - 0.15) * H, '+1', PLAYER_COLORS[i]);
+      /* (drawing only) the "+1" (gold: the bar is everyone's) flies from the player into the energy bar at the top, which sparkles as it lands */
+      if (!this.fly){ this.fly = createFlyUps({ scale: H / 1080 }); this.sparks = createFx({ scale: H / 1080, seed: 3 }); }
+      const g = barEnd(W, H, this.fill);
+      this.fly.spawn(c.x * W, (c.y - 0.15) * H, g.x, g.y, { text: '+1', colorName: 'ui.gold', dur: 0.7 });
       sfx.pop?.(0.5 + this.fill * 0.6);
     }
     if (this.fill >= 1 && !this.cheered){
@@ -200,6 +206,7 @@ class AnimalGym {
     this.j.draw(c, H);
     if (shook) c.restore();
     this.avatars.drawMitts(c, W, H, this.players);
+    if (this.fly && !fxState.hidden){ this.fly.draw(c); this.sparks.draw(c); }
   }
 
   /* the move card: which move the card in the corner shows right now, or null for none (the move he is on, all round) */
@@ -222,4 +229,10 @@ class AnimalGym {
     return best.length > 1 ? -1 : best[0];
   }
   value(){ return this.score.slice(0, this.players).reduce((a, b) => a + b, 0); }
+}
+
+/* where the goal bar's gold ends (hud.js goalBar's track: inset by 0.4 of its height each side) */
+function barEnd(W, H, fill){
+  const g = slot(W, H, 'goal'), f = Math.min(1, Math.max(0, fill));
+  return { x: g.x + g.h * 0.4 + (g.w - g.h * 0.8) * f, y: g.y + g.h / 2 };
 }

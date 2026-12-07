@@ -32,7 +32,7 @@ import { sfx } from '../audio/sound.js';
 import { SONG_DATA } from '../audio/songs/data.js';
 import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
 import { Avatars } from '../ui/avatars.js';
-import { createFx } from '../ui/juice.js';
+import { createFx, landSquash } from '../ui/juice.js';
 import { sprite } from '../ui/draw-cache.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from '../kit2d/beach.js';
 
@@ -74,6 +74,9 @@ export const SAY_MIN = 1.6;
 export const POP_SECS = 0.32, POP_BIG_SECS = 0.9, BANNER_GAP = 0.04, CEIL_EASE = 0.4;
 /* the beat: how much a ball in the air squashes on it (a share of its size, a bar's first beat full), and the little confetti on the last section's downbeats */
 export const SQUASH = 0.035;
+/* a bat (drawing only): how flat the ball squashes against the hand (landSquash's power), how long the ring in the batter's colour flies out (s), and how
+   long the ball's own feel lasts (s) */
+export const HIT_FEEL = { squash: 0.9, ring: 0.3, life: 0.5 };
 /* the breezy stage's second ball joins this long after the stage starts (alone: later) */
 export const SECOND_AFTER = 3, SECOND_ALONE = 8;
 
@@ -267,6 +270,7 @@ class KeepItUp {
 
     for (const b of this.balls){
       b.cool = Math.max(0, b.cool - dt);
+      if (b.hitT != null){ b.hitT += dt; if (b.hitT > HIT_FEEL.life) b.hitT = null; }
       b.show = Math.min(1, b.show + dt * 2.5);
       if (b.fade > 0){ b.fade += dt / 1.2; b.vy = -0.12; b.vx *= Math.pow(0.5, dt); b.y += b.vy * dt; b.x += b.vx * dt; if (b.fade >= 1) b.gone = true; continue; }
 
@@ -447,7 +451,7 @@ class KeepItUp {
   _next(){ return MILESTONES.find(m => m > this.streak) || (Math.floor(this.streak / 25) + 1) * 25; }
 
   _hit(b, who, h, here, quiet, W, H){
-    b.cool = COOL;
+    b.cool = COOL; b.hitT = 0; b.hitWho = who;      /* (drawing only: the ball's squash and the ring where it was hit, HIT_FEEL) */
     this.avatars.hit(b.x, b.y, who);
     /* up to the top of the shortest player's reach, no faster than RALLY with company (LIFT alone): the ball is always where they can meet it */
     const cap = here.length >= 2 ? RALLY : LIFT, to = this._apexOf(b, here);
@@ -544,8 +548,16 @@ class KeepItUp {
     if (k < 0.999){ c.scale(k, k); if (b.fade > 0) c.globalAlpha = 1 - b.fade; }
     /* on the beat a ball in the air squashes a hair (a little wider, a little shorter), a bar's first beat more */
     if (this.bt.on && b.arrive <= 0){ const sq = SQUASH * this.bt.accent; c.scale(1 + sq, 1 - sq); }
+    /* a bat: the ball flattens against the hand and springs back round (landSquash: flattest at once, round by 0.5 s); none with reduced motion */
+    if (b.hitT != null && this.beatOn){ const s = landSquash(b.hitT, b.kind === 'giant' ? HIT_FEEL.squash * 0.7 : HIT_FEEL.squash); c.scale(s.sx, s.sy); }
     bakedBall(c, 0, 0, r, b.id * 0.9, b.rot);
     c.restore();
+    /* ...and a ring in the batter's colour flies out from it, fading */
+    if (b.hitT != null && b.hitT < HIT_FEEL.ring){
+      const u = b.hitT / HIT_FEEL.ring, e = 1 - (1 - u) * (1 - u);
+      c.save(); c.globalAlpha = 0.85 * (1 - u); c.strokeStyle = PLAYER_COLORS[b.hitWho] || color('earth.snow');
+      c.lineWidth = Math.max(2, H * 0.012 * (1 - u)); c.beginPath(); c.arc(x, y, r * k * (1.05 + 0.75 * e), 0, TAU); c.stroke(); c.restore();
+    }
   }
 
   /* the smiling sun (baked into the beach) wears a hat until the breeze takes it at 0:52, and winks at the celebration */

@@ -69,6 +69,13 @@ When documents disagree: tests and code, then decision records, then ARCHITECTUR
 
 ## Where we stand (2026-12-06)
 **Shipped and pushed recently:**
+- **Gameplay feel pass** (2026-12-07, drawing only: nothing counts differently; stills in `docs/gameplay-feel/`):
+  - Keep It Up: the ball squashes on a bat, with a ring in the batter's colour. For every game, the small hint bubble steps aside while a big moment is up (`hideWords` in `drawShellHud`).
+  - Stack It High: blocks squash as they land; a gold badge with the height pops on the top block when the tallest thing grows.
+  - Rocket Race: a slim track to the moon on the right edge shows each rocket's share of the way (`TRACK`).
+  - Sleepy Bear: FREEZE! is a big moment, the bear jumps awake, a gold star pops over each child who held still. In the simulated round nobody earned a star: check the stillness on the TV.
+  - Animal Gym: each try's "+1" flies into the energy bar and sparkles; the coach hops higher.
+  - Leaf Pile: leaves lying where they can be swept have the touchable ink edge and a soft shadow (`leaf(..., edge)`).
 - Every screen is in the new look, with big lettering white with an ink outline (0102).
 - Weekly gifts and 30 accessories are built, but hidden behind `FLAGS.GIFTS = false` until Phase 2 (0106, 0107, 0109).
 - Five player colours: sky, green, yellow, pink, purple. The chosen profile keeps its colour (0108).

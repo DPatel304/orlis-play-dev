@@ -20,8 +20,11 @@ export const rng = (seed = 1) => { let a = seed * 9301 + 49297; const next = () 
 export const LEAF_COLS = [color('autumn.amber'), color('autumn.rust'), color('ui.gold', 'shade'), color('earth.clay'), color('autumn.amber', 'shade'), color('earth.brick')];
 
 /* a leaf: pointed at both ends, lit on top, its shadow side underneath, a vein (the leaf of the whole game: games/leaf-pile.js, the covers and the asset library draw it from here too) */
-export function leaf(c, x, y, s, rot, col){
+/* edge: a thin ink edge and a soft shadow under it (0038: touchables have an ink edge): a leaf you can sweep, told apart from the pile and the scenery */
+export function leaf(c, x, y, s, rot, col, edge = false){
+  if (edge){ c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(x + 3 * s, y + 6 * s, 21 * s, 8 * s, 0, 0, 6.2832); c.fill(); }
   c.save(); c.translate(x, y); c.rotate(rot);
+  if (edge){ c.strokeStyle = color('shade.ink'); c.lineWidth = 3.2 * s; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-20 * s, 0); c.quadraticCurveTo(0, -14 * s, 22 * s, 0); c.quadraticCurveTo(0, 14 * s, -20 * s, 0); c.closePath(); c.stroke(); }
   c.fillStyle = col;
   c.beginPath(); c.moveTo(-20 * s, 0); c.quadraticCurveTo(0, -14 * s, 22 * s, 0); c.quadraticCurveTo(0, 14 * s, -20 * s, 0); c.fill();
   c.fillStyle = alpha('shade.shadow', 0.18);

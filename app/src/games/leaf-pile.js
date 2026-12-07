@@ -564,7 +564,7 @@ class LeafPile {
     if (L.gold){ goldenLeaf(c, x, y, U * 1.9, -0.35 + Math.sin(this.t * 2 + L.ph) * 0.08, this.t); return; }
     const sp = Math.hypot(L.vx, L.vy);
     if (L.air || L.z > 0.002 || sp > 0.06) leafFlip(c, x, y, s, L.rot, L.col, { flip: Math.cos(L.fl), trail: L.vy < -0.35 ? Math.min(30, -L.vy * 40) * U : 0, dx: L.vx || 0.01, dy: L.vy });
-    else leaf(c, x, y, s, L.rot, L.col);
+    else leaf(c, x, y, s, L.rot, L.col, true);           /* (lying where it can be swept: the ink edge of a touchable, 0038) */
   }
 
   /* the pile: a mound of leaves, growing and wobbling as leaves land; bouncing when it's ready */

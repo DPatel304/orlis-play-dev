@@ -72,6 +72,9 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
    the way it is exactly the effort, then it eases toward SOFT_TO and never reaches it, so nobody can arrive before the finale and nobody ties by
    hitting a ceiling. */
 export const MOON = 238900;
+/* the way to the moon (drawing only, 0088 lets rockets' places show): a slim track up the right edge, the moon at its top, each player's little rocket on it at
+   their share of the way (their odometer). x is the track's middle, y0..y1 its top and bottom (shares of the picture); a rocket's mark is r heights across. */
+export const TRACK = { x: 0.955, y0: 0.22, y1: 0.84, w: 0.016, r: 0.085 };
 export const RATE = 4600, SOFT_FROM = 0.8 * MOON, SOFT_TO = 0.97 * MOON;
 export const milesOf = (raw) => raw <= SOFT_FROM ? raw : SOFT_FROM + (SOFT_TO - SOFT_FROM) * (1 - Math.exp(-(raw - SOFT_FROM) / (SOFT_TO - SOFT_FROM)));
 /* the push that fills the 63 s of spurts at full strength gets (just) short of the soft top; one moving well (0.8 on average) gets near the moon */
@@ -544,7 +547,32 @@ class RocketRace {
     if (this.fx) this.fx.draw(c);
     if (shook) c.restore();
     this._frost(c, W, H);
+    if (!this.hidePlayers) this._track(c, W, H);
     this._countdown(c, W, H);
+  }
+
+  /* the way to the moon: who is ahead, without a number. It fades in after blast-off and out as the finale's flights begin. */
+  _track(c, W, H){
+    const t = this.t, seats = this._seats().filter(i => this.seen[i]);
+    const a = clamp((t - BLAST - 1) / 0.8, 0, 1) * (this.t >= FLY_AT ? clamp(1 - (t - FLY_AT) / 0.6, 0, 1) : 1);
+    if (a <= 0.01 || !seats.length) return;
+    const x = TRACK.x * W, y0 = TRACK.y0 * H, y1 = TRACK.y1 * H, w = TRACK.w * H, r = TRACK.r * H;
+    c.save(); c.globalAlpha = a;
+    c.fillStyle = alpha('earth.snow', 0.28); c.strokeStyle = alpha('earth.snow', 0.55); c.lineWidth = Math.max(1.5, H * 0.002);
+    c.beginPath(); c.roundRect(x - w / 2, y0, w, y1 - y0, w / 2); c.fill(); c.stroke();
+    /* the moon at the top, the earth's green at the bottom */
+    c.fillStyle = color('night.moon'); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(2, H * 0.003);
+    c.beginPath(); c.arc(x, y0 - r * 0.45, r * 0.55, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = color('space.rock'); for (const [dx, dy, rr] of [[-0.18, -0.1, 0.13], [0.2, 0.12, 0.1], [0.02, 0.26, 0.07]]){ c.beginPath(); c.arc(x + dx * r, y0 - r * 0.45 + dy * r, rr * r, 0, TAU); c.fill(); }
+    c.fillStyle = color('meadow.fresh'); c.beginPath(); c.arc(x, y1 + r * 0.1, r * 0.32, 0, TAU); c.fill(); c.stroke();
+    /* the rockets: a tie sits side by side; the one ahead is drawn last (on top) */
+    const order = seats.slice().sort((p, q) => this.shown[p] - this.shown[q]);
+    order.forEach((i, j) => {
+      const u = clamp(this.shown[i] / MOON, 0, 1), y = y1 - (y1 - y0) * u, near = order.filter(o => Math.abs(this.shown[o] - this.shown[i]) / MOON < 0.04);
+      const dx = near.length > 1 ? (near.indexOf(i) - (near.length - 1) / 2) * r * 0.36 : 0;
+      rocket(c, x + dx, y, r, PLAYER_COLORS[i], { flame: this.stage.kind === 'spurt' ? 0.5 + 0.5 * this.boost[i] : 0, t: t + i * 0.37 });
+    });
+    c.restore();
   }
 
   /* the world: one tall sky, the camera climbing through it (the pad, clouds, high sky, space, then the moon's ground rising for the landing) */
