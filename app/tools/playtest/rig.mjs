@@ -888,6 +888,43 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Colour It In: paint the white parts of the spaces still open, a spot at a time (a hand or both,
+     scrubbing round the spot); nothing to do while the picture comes alive or the page turns */
+  'colour-it-in': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, pg = g.page; p.mem.now = now;
+      const [gx, gy] = [96, 54];
+      if (!pg || g.phase !== 'paint' || g.fin){ p.state = 'wait'; p.releaseHands(now); return; }
+      if (!p.mem.tgt || now > p.mem.until || pg.painted[p.mem.tgt.k]){
+        let best = null, bc = 1e9;
+        for (let n = 0; n < 50; n++){
+          const cx = Math.floor(p.rng() * gx), cy = Math.floor(p.rng() * gy), k = cy * gx + cx, ri = pg.map[k];
+          if (ri < 0 || pg.painted[k] || !pg.reach[k]) continue;
+          const s = pg.regions[ri]; if (s.r.fixed || s.flood >= 0) continue;
+          const tx = (cx + 0.5) / gx, ty = (cy + 0.5) / gy, r = p.reach(tx, ty);
+          if (r.kind === 'no') continue;
+          const walk = Math.max(0, Math.abs(tx - p.sx) * A - p.armLen * p.k * 0.8);
+          if (walk > 0.7) continue;
+          const cost = walk * 1.5 + (r.kind === 'hop' ? 0.4 : 0) + (r.kind === 'bend' ? 0.25 : 0) + p.rng() * 0.2 + Math.hypot((tx - p.L.x) * A, ty - p.L.y) * 0.3;
+          if (cost < bc){ bc = cost; best = { tx, ty, k }; }
+        }
+        if (best){ p.mem.tgt = best; p.mem.until = now + between(p.rng, 1.2, 2.6); p.mem.ph = 0; p.mem.two = p.rng() < 0.5; }
+        else { p.mem.tgt = null; p.state = 'idle'; p.mem.until = now + 0.5; idleStance(p, now, 0.5); return; }
+      }
+      const t = p.mem.tgt; p.state = 'on';
+      p.mem.ph += dt * (p.isChild ? 7 : 6);
+      const wob = Math.sin(p.mem.ph) * 0.045, wob2 = Math.cos(p.mem.ph * 0.8) * 0.035;
+      if (p.mem.two){
+        p.approach(clamp(t.tx - 0.04 + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: 'l' });
+        p.approach(clamp(t.tx + 0.04 - wob * 0.8, 0.02, 0.98), clamp(t.ty - wob2 * 1.3, 0.02, 0.98), now, { hand: 'r' });
+      } else {
+        const side = p.reach(t.tx, t.ty).side;
+        p.approach(clamp(t.tx + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: side });
+        p.other(side).release(now);
+      }
+    }
+  },
+
   /* ------------------------------------------------------------ Sky Painter: sweep the blank parts, a place at a time (0093: no tough patches).
      Normal play (the playtest probe, `node tools/playtest.mjs --sky`): about 6 times in 10 both hands scrub side by side (the owner's pitch: scrub with both
      hands), the rest one hand; nobody stands in one place longer than a few seconds. */

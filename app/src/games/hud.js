@@ -292,10 +292,11 @@ function noticePill(c, r, text){
 
 /* The clock (0046): a thin sun-coloured ring that empties as the time runs out, and the numbers, top right, ending at the right margin. No pill: a soft white
    glow behind them lets them read on any background (an anchor: it never dims). */
-export function clockPill(c, W, H, secsLeft, total = 0){
+export function clockPill(c, W, H, secsLeft, total = 0, soft = false){
   const cs = slot(W, H, 'clock'), t = Math.max(0, Math.ceil(secsLeft));
   const text = t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : String(t);
-  const h = cs.h, font = `700 ${Math.round(h * 0.62)}px ${FONT}`, st = clockStyle(secsLeft);
+  /* (soft: a calm game's clock, 0104: it never grows, turns red or pops) */
+  const h = cs.h, font = `700 ${Math.round(h * 0.62)}px ${FONT}`, st = soft ? { last: false, scale: 1, pop: 0, red: false } : clockStyle(secsLeft);
   c.save();
   /* the last ten seconds (0087): bigger, red and popping each second; it grows about its top right corner, so it stays inside the right margin */
   if (st.scale !== 1){ const ax = cs.x + cs.w, ay = cs.cy - h * 0.5;   /* (about its top right corner: it grows down and left, never off the screen) */ c.translate(ax, ay); c.scale(st.scale, st.scale); c.translate(-ax, -ay); }
@@ -397,7 +398,7 @@ export function drawShellHud(c, W, H, spec, env = {}){
   const now = env.now != null ? env.now : performance.now(), pieces = layoutDocks(W, H, spec, env), C = unit(W, H);
   c.save(); c.textBaseline = 'top';
   for (const p of pieces){
-    if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0); continue; }
+    if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0, !!spec.softClock); continue; }
     if (p.kind === 'words'){ if (env.hideWords) continue;   /* (a big moment is up, 0092: its lettering has the upper middle, so the small bubble steps aside until it goes) */
       sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
     const sig = p.kind === 'score' ? (p.text != null ? p.text : p.value) : p.kind === 'health' ? Math.round((p.fill || 0) * 50) + ':' + (p.out ? 1 : 0) : p.kind === 'bar' || p.kind === 'meter' || p.kind === 'goal' ? Math.round((p.fill || 0) * 50) : p.kind === 'chip' || p.kind === 'badge' ? p.value : p.kind === 'portrait' || p.kind === 'notice' ? (p.notice || p.text || '') : '';
