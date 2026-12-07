@@ -109,22 +109,20 @@ const wall = (page, fn) => page.evaluate(`window.__round().walls.find(${fn})`);
 
 if (SETS.includes('one')){
   const { ctx, page } = await round('1c', [{ lead: 0.9, x: 0.5 }], { howTo: true });
-  const w1 = await page.evaluate(() => window.__round().walls[1]);
+  /* in time order: the page clock only goes forward */
+  const peek = await wall(page, 'w => w.peek');
+  await at(page, 'peek-through', peek.t - 2.3);
+  const w1 = await wall(page, `w => w.t > ${peek.t} && !w.peek && !w.gold`);
   await at(page, 'one-wall-coming', w1.t - 2.4);
   await at(page, 'one-getting-into-shape', w1.t - 0.3);
   await at(page, 'one-in-the-hole', w1.t + 0.1);
   await at(page, 'one-whoosh-past', w1.t + 0.45);
-  const peek = await wall(page, 'w => w.peek');
-  await at(page, 'peek-through', peek.t - 2.3);
-  const gold = await wall(page, 'w => w.gold && w.t < 140');
+  await at(page, 'new-shape-lean', 20.0);
+  const gold = await wall(page, 'w => w.gold && w.t < 60');
   await at(page, 'golden-wall', gold.t + 0.1);
-  await at(page, 'new-shape-lean', 32.0);
-  await at(page, 'bubble-break', 57.6);
-  await at(page, 'bubble-break-later', 66);
-  await at(page, 'squat-shape', 79.8);
-  await at(page, 'side-shape', 111.8);
-  await at(page, 'golden-walls-set-piece', 151.2);
-  await at(page, 'last-bit', 160.9);
+  await at(page, 'side-shape', 52.8);
+  await at(page, 'golden-walls-set-piece', 66.2);
+  await at(page, 'last-bit', 75.9);
   await results(page, 'results-one');
   await ctx.close();
 }

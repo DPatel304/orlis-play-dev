@@ -102,44 +102,35 @@ export function drawnAngles(b){
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the round */
-/* A 3:00 round (0070), planned, not rolled: the zones, the walls on a steady beat, the surprises at their times; only WHICH shape of a family comes is random.
-     0:00  Warm-up: reach shapes only (Y, T, goal posts, one arm up)                      the first 20 s teach the main move only
-     0:28  Lean: banana shapes join (new move at 0:30)
-     0:56  Rest: Bubble break. Big bubbles drift up the lanes; nothing to fit
-     1:16  Squat: frog shapes join (new move at 1:18)
-     1:44  Side: star and kick shapes join (new move at 1:50)
-     2:10  Rest: Bubble break again
-     2:30  Golden walls (a set piece: every wall is gold and worth two)
-     2:40  Last bit! Walls come faster, every shape; the celebration runs to the end
+/* A 1:30 round (the owner's rule: every game is 90 s; the short-round profile, 0079: the first 15 s teach the main move, the finale is the last 15 s,
+   new moves at least 30 s apart, no rests needed). Planned, not rolled: the zones, the walls on a steady beat, the surprises at their times; only WHICH shape
+   of a family comes is random. Two moves join the main one (reach), so each gets 30 s to settle: lean, then the leg-out shapes. (The squat shapes stay in
+   POSES and are judged the same way, but a 90 s round has no room to teach a third move.)
+     0:00  Warm-up: reach shapes (Y, T, goal posts, one arm up); lean (banana shapes) joins at 0:21
+     0:30  Side: star and kick shapes join (new move at 0:53)
+     1:05  Golden walls (a set piece: every wall is gold and worth two)
+     1:15  Last bit! Walls come faster, every shape; the celebration runs to the end
    A wall takes APPROACH seconds from the far end of the path to the child; its cue (the hole lights up, a whoosh) is CUE seconds before it arrives. */
-export const ROUND = 180, APPROACH = 3.4, CUE = 2, EVERY = 4, FAST = 3, BUBBLE_EVERY = 2.5;
+export const ROUND = 90, APPROACH = 3.4, CUE = 2, EVERY = 4, FAST = 3;
 export const ZONES = [
-  { id: 'warm',   t0: 0,   t1: 28,  kind: 'zone',     energy: 'warm',   moves: ['reach'] },
-  { id: 'lean',   t0: 28,  t1: 56,  kind: 'zone',     energy: 'build',  moves: ['lean', 'reach'] },
-  { id: 'rest1',  t0: 56,  t1: 76,  kind: 'rest',     energy: 'rest',   moves: [] },
-  { id: 'squat',  t0: 76,  t1: 104, kind: 'zone',     energy: 'build',  moves: ['squat', 'reach', 'lean'] },
-  { id: 'side',   t0: 104, t1: 130, kind: 'zone',     energy: 'peak',   moves: ['side', 'squat', 'reach', 'lean'] },
-  { id: 'rest2',  t0: 130, t1: 150, kind: 'rest',     energy: 'rest',   moves: [] },
-  { id: 'gold',   t0: 150, t1: 160, kind: 'setpiece', energy: 'peak',   moves: ['reach', 'lean', 'squat', 'side'], gold: true, main: true },
-  { id: 'finale', t0: 160, t1: 180, kind: 'finale',   energy: 'finale', moves: ['reach', 'lean', 'squat', 'side'] }
+  { id: 'warm',   t0: 0,  t1: 30, kind: 'zone',     energy: 'warm' ,  moves: ['reach', 'lean'] },
+  { id: 'side',   t0: 30, t1: 65, kind: 'zone',     energy: 'peak',   moves: ['side', 'reach', 'lean'] },
+  { id: 'gold',   t0: 65, t1: 75, kind: 'setpiece', energy: 'peak',   moves: ['reach', 'lean', 'side'], gold: true, main: true },
+  { id: 'finale', t0: 75, t1: 90, kind: 'finale',   energy: 'finale', moves: ['reach', 'lean', 'side'] }
 ];
 export const zoneAt = (t) => ZONES.find(z => t >= z.t0 && t < z.t1) || ZONES[ZONES.length - 1];
-/* the first wall of each new family: the new move comes in on it (its card, a big moment) */
-export const NEW_MOVE_AT = { lean: 33, squat: 80, side: 112 };
-/* when the walls arrive: on a steady beat of EVERY seconds through the zones (none in the rests), the set piece's two, then every FAST seconds in the finale */
+/* the first wall of each new family: the new move comes in on it (its card, a big moment); only families already taught are picked */
+export const NEW_MOVE_AT = { lean: 21, side: 53 };
+/* when the walls arrive: on a steady beat of EVERY seconds, the set piece's two, then every FAST seconds in the finale */
 export const BEATS = [];
-for (let t = 5; t < 56; t += EVERY) BEATS.push(t);
-for (let t = 80; t < 130; t += EVERY) BEATS.push(t);
-BEATS.push(152, 156);
-for (let t = 160; t <= ROUND - 1.5; t += FAST) BEATS.push(t);
-/* the surprises, about every 12 s: on a wall (peek: a friendly animal peeks through the hole as it comes; golden: worth two, sparkling; wobble: a jelly wall) or in a rest
-   (a rainbow bubble). The zone and set-piece starts are surprises too. */
+for (let t = 5; t < 65; t += EVERY) BEATS.push(t);
+BEATS.push(66, 70);
+for (let t = 75; t <= ROUND - 1.5; t += FAST) BEATS.push(t);
+/* the surprises, about every 12 s: on a wall (peek: a friendly animal peeks through the hole as it comes; golden: worth two, sparkling; wobble: a jelly
+   wall). The new moves and the set piece are surprises too. */
 export const SURPRISES = [
-  { t: 15, kind: 'peek' }, { t: 27, kind: 'golden' }, { t: 39, kind: 'wobble' }, { t: 51, kind: 'peek' },
-  { t: 62, kind: 'rainbow' }, { t: 74, kind: 'rainbow' },
-  { t: 86, kind: 'golden' }, { t: 98, kind: 'wobble' }, { t: 122, kind: 'peek' },
-  { t: 136, kind: 'rainbow' },
-  { t: 150, kind: 'goldrush' }, { t: 160, kind: 'lastbit' }, { t: 170, kind: 'peek' }
+  { t: 9, kind: 'peek' }, { t: 30, kind: 'golden' }, { t: 41, kind: 'wobble' },
+  { t: 65, kind: 'goldrush' }, { t: 75, kind: 'lastbit' }, { t: 83, kind: 'peek' }
 ];
 export const WALL_SURPRISES = new Set(['peek', 'golden', 'wobble']);
 export const PEEKERS = ['duck', 'bunny', 'frog', 'penguin', 'cat'];
@@ -180,15 +171,14 @@ export function planWalls(rnd = Math.random){
 
 /* The pacing checker's timeline (src/games/pacing.js; `node tools/pacing-check.mjs strike-a-pose`), made from the same plan the game runs.
    Fitting a hole IS the main move's ask, so every wall is an 'action' for its family's move with its cue CUE seconds ahead; the wall surprises count when the
-   wall can be seen coming (CUE before it arrives); in a rest a bubble drifts up every BUBBLE_EVERY seconds ('busy': something to watch, no move asked). */
+   wall can be seen coming (CUE before it arrives); the round has no rests (a short round needs none, 0079). */
 export function timeline(walls = planWalls(seededRandom(7))){
   const moments = [], cues = [];
   for (const w of walls){ moments.push({ t: w.t, move: w.move, kind: 'action' }); cues.push({ t: w.cue, move: w.move }); if (w.surprise) moments.push({ t: Math.round((w.t - CUE) * 100) / 100, move: w.surprise, kind: 'surprise' }); }
   for (const s of SURPRISES) if (!WALL_SURPRISES.has(s.kind)) moments.push({ t: s.t, move: s.kind, kind: 'surprise' });
-  for (const z of ZONES) if (z.kind === 'rest') for (let t = z.t0 + 1.5; t < z.t1; t += BUBBLE_EVERY) moments.push({ t, move: 'bubble', kind: 'busy', dur: 1 });
   moments.push({ t: ROUND - 2, move: 'celebrate', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
-  return { secs: ROUND, zones: ZONES.map(({ id, t0, t1, kind, energy, main }) => ({ id, t0, t1, kind, energy, ...(main != null ? { main } : {}) })), moments, moves: { main: 'reach', extra: ['lean', 'squat', 'side'] }, cues };
+  return { secs: ROUND, short: true, zones: ZONES.map(({ id, t0, t1, kind, energy, main }) => ({ id, t0, t1, kind, energy, ...(main != null ? { main } : {}) })), moments, moves: { main: 'reach', extra: ['lean', 'side'] }, cues };
 }
 
 /* a small seeded random source (for the timeline and the tests: the same plan every time) */

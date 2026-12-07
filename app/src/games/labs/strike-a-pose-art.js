@@ -248,18 +248,7 @@ export function peeker(c, id, x, y, r, k, t){
   c.restore();
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ bubbles and stars */
-export function bubble(c, x, y, r, t, rainbow = false){
-  c.save();
-  c.fillStyle = alpha('earth.snow', 0.16); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-  c.lineWidth = Math.max(2, r * 0.07);
-  if (rainbow){
-    const cols = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.grape'];
-    cols.forEach((n, i) => { c.strokeStyle = alpha(n, 0.75); c.beginPath(); c.arc(x, y, r * (1 - i * 0.035), t * 0.6 + i, t * 0.6 + i + Math.PI * 1.2); c.stroke(); });
-  } else { c.strokeStyle = alpha('earth.snow', 0.85); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
-  c.fillStyle = alpha('earth.snow', 0.9); c.beginPath(); c.ellipse(x - r * 0.38, y - r * 0.4, r * 0.18, r * 0.1, -0.7, 0, TAU); c.fill();
-  c.restore();
-}
+/* ------------------------------------------------------------------------------------------------------------------ stars */
 export function star(c, x, y, r, r2 = r * 0.45){
   c.beginPath(); for (let q = 0; q < 10; q++){ const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r2 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill();
 }

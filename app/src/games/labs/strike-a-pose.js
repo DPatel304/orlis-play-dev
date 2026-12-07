@@ -7,26 +7,26 @@
    their colour (long block arms and a big head, so a shape reads from the sofa), posed by the camera, standing at the front of their own path. Only the DIRECTIONS of their arms, legs and lean are used, never where
    they stand or how tall they are, so a small child and a grown-up fit the same hole. Up to four children, a path each, all getting the same shapes at once.
 
-   The round (strike-a-pose-poses.js): 3:00 (0070). Reach shapes to start; lean, squat and side shapes join one at a time; two bubble breaks; golden walls; a
-   faster finale. A fit is a star (a golden wall two). The most stars wins; one child alone keeps their count (0088).
-   Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the garden, the walls, the bubbles). The shapes and the
+   The round (strike-a-pose-poses.js): 1:30 (every game is 90 s; the short-round profile, 0079). Reach shapes to start; lean, then side shapes join one at a
+   time; golden walls; a faster finale. A fit is a star (a golden wall two). The most stars wins; one child alone keeps their count (0088).
+   Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the garden, the walls). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { color, alpha } from '../assets/palette.js';
 import { Juice, fxState } from '../common.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
-import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, BUBBLE_EVERY, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawKid, peeker, bubble, dizzy, HORIZON, FEET } from './strike-a-pose-art.js';
+import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawKid, peeker, dizzy, HORIZON, FEET } from './strike-a-pose-art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
 export const HOLD = 0.32, PASS = 0.3, WINDOW = 0.7, DIZZY = 1.1, LANE_GRACE = 2;
-const MOVE_WORDS = { lean: 'Lean!', squat: 'Squat!', side: 'Leg out!' };
+const MOVE_WORDS = { lean: 'Lean!', side: 'Leg out!' };
 
 export default {
   id: 'strike-a-pose', moods: ['move', 'versus'], unit: 'stars', name: 'Strike a Pose', stars: 1, accent: color('thing.teal'), secs: ROUND,
-  moves: ['reach', 'lean', 'squat', 'side'], lab: true,
+  moves: ['reach', 'lean', 'side'], lab: true,
   timeline(){ return timeline(); },
   create(n){ return new StrikeAPose(n); }
 };
@@ -48,7 +48,6 @@ class StrikeAPose {
     this.t = 0; this.over = false; this.run = 0;
     this.walls = planWalls().map((w, k) => ({ ...w, colour: k, state: 'coming', result: null, baked: null, bakedFor: null, cued: false }));
     this.surprises = SURPRISES.filter(s => !WALL_SURPRISES.has(s.kind)).map(s => ({ ...s, done: false }));
-    this.bubbles = []; this.bubbleT = 0;
     this.j = new Juice();
     this.moment = new MomentSlot();
     this.say = { icon: 'acrobat', text: 'Make the shape!', t: 0 };
@@ -93,19 +92,11 @@ class StrikeAPose {
       this.squash[i] = Math.max(0, this.squash[i] - dt * 2.5);
     }
     if (next) this._cardMove = next.move;
-    /* bubbles in the rests; a hand can pop them, for fun */
-    if (z.kind === 'rest' && !this.over){
-      this.bubbleT -= dt;
-      if (this.bubbleT <= 0){ this.bubbleT = BUBBLE_EVERY * (0.7 + Math.random() * 0.4); this._addBubble(false); }
-    }
-    for (const b of this.bubbles){ b.age += dt; b.y -= b.vy * dt; b.x += Math.sin(b.age * 1.3 + b.ph) * 0.0006; }
-    this._popBubbles();
-    this.bubbles = this.bubbles.filter(b => b.y > -0.15 && !b.popped);
     if (this.t >= ROUND && !this.over) this.over = true;
   }
   /* the How to play and Ready, Set: the garden drifts */
   startStep(dt){ this.j.step(dt); }
-  holdStep(dt){ this.j.step(dt); for (const b of this.bubbles){ b.age += dt; b.y -= b.vy * dt; } }
+  holdStep(dt){ this.j.step(dt); }
 
   _next(){ return this.walls.find(w => w.state === 'coming' && this.t >= w.t - APPROACH) || null; }
 
@@ -153,35 +144,13 @@ class StrikeAPose {
     if (fits) (w.gold ? sfx.gold : sfx.combo || sfx.gold)?.(); else if (w.result) sfx.boing?.();
   }
   _enterZone(z){
-    if (z.kind === 'rest'){ this.say = { icon: 'bubbles', text: 'Bubble break!', t: 0 }; this.moment.say('Bubble break!', { warn: false }); sfx.chime?.(); }
-    else if (z.id === 'gold'){ this.say = { icon: 'glowstar', text: 'Golden walls!', t: 0 }; }
+    if (z.id === 'gold'){ this.say = { icon: 'glowstar', text: 'Golden walls!', t: 0 }; }
     else if (z.kind === 'finale'){ this.say = { icon: 'acrobat', text: 'Faster!', t: 0 }; }
     else this.say = { icon: 'acrobat', text: 'Make the shape!', t: 0 };
   }
   _surprise(s){
-    if (s.kind === 'rainbow'){ this._addBubble(true); sfx.rainbow?.(); }
-    else if (s.kind === 'goldrush'){ this.moment.say('Golden walls!'); sfx.goldenAppears?.(); }
+    if (s.kind === 'goldrush'){ this.moment.say('Golden walls!'); sfx.goldenAppears?.(); }
     else if (s.kind === 'lastbit'){ this.moment.say('Last bit!'); }
-  }
-  _addBubble(rainbow){
-    const k = Math.floor(Math.random() * this.lanes);
-    const x = (k + 0.2 + Math.random() * 0.6) / this.lanes;
-    this.bubbles.push({ x, y: 1.08, vy: 0.09 + Math.random() * 0.04, r: (rainbow ? 0.11 : 0.06 + Math.random() * 0.03) * Math.min(1, 2 / this.lanes + 0.3), ph: Math.random() * 6, age: 0, rainbow, popped: false });
-  }
-  _popBubbles(){
-    if (!this.bubbles.length) return;
-    const A = (this.W || 1920) / (this.H || 1080);
-    for (let i = 0; i < this.players; i++){
-      const p = pose.players[i];
-      if (!p || !p.present || !p.hands) continue;
-      for (const h of [p.hands.left, p.hands.right]){
-        if (!h) continue;
-        for (const b of this.bubbles) if (!b.popped && b.age > 0.6 && Math.hypot((h.x - b.x) * A, h.y - b.y) < b.r){
-          b.popped = true; sfx.pop?.();
-          this.j.burst(b.x * this.W, b.y * this.H, b.rainbow ? color('ui.gold') : color('earth.snow'), 10, 0.7);
-        }
-      }
-    }
   }
 
   /* ------------------------------------------------------------------------------------------------ drawing */
@@ -189,8 +158,6 @@ class StrikeAPose {
     const lanes = this.lanes, L = laneSizes(W, H, lanes), hz = H * HORIZON;
     backdrop(c, W, H, this.t, lanes, { run: this.run });
     const shook = this.j.applyShake(c);
-    /* the bubbles behind everything that stands on the path */
-    for (const b of this.bubbles) bubble(c, b.x * W, b.y * H, b.r * H, this.t, b.rainbow);
     /* walls still coming, far ones first; then the children; then the walls at them or going past */
     const coming = [], front = [];
     for (const w of this.walls){

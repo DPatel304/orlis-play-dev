@@ -25,7 +25,8 @@ test('Strike a Pose is a test game (LABS), owner only, never on Home; whole body
   assert.doesNotMatch(readFileSync(new URL('../src/games/labs/strike-a-pose.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/, 'the children are their own characters on the path, never hand orbs');
   assert.deepEqual(strikeAPose.moods, ['move', 'versus']);
   assert.doesNotMatch(strikeAPose.name, /!/);
-  assert.equal(strikeAPose.secs, 180);
+  assert.equal(strikeAPose.secs, 90, 'every game is a 90 s round');
+  assert.equal(strikeAPose.timeline().short, true, 'held to the short-round profile (0079)');
   assert.ok(BLURB['strike-a-pose'] && ICONS['strike-a-pose'], 'a blurb and an icon');
 });
 
@@ -89,22 +90,22 @@ test('the round meets the pacing rules (0070): no rule fails', () => {
   assert.equal(strikeAPose.timeline().secs, ROUND);
 });
 
-test('the plan: walls only in zones, set piece and finale; a new family first on its own wall; rests are bubble breaks; golden, peek and wobble walls', () => {
+test('the plan: walls only in zones, set piece and finale; a new family first on its own wall; golden, peek and wobble walls', () => {
   for (const seed of [1, 2, 3, 99]){
     const walls = planWalls(seededRandom(seed));
     for (const w of walls){
       const z = ZONES.find(q => w.t >= q.t0 && w.t < q.t1);
-      assert.ok(z && z.kind !== 'rest', `a wall at ${w.t} is not in a rest`);
+      assert.ok(z, `a wall at ${w.t} is in the round`);
       assert.ok(POSES[w.id]);
     }
     for (const [mv, at] of Object.entries(NEW_MOVE_AT)){
       const first = walls.find(w => w.move === mv);
       assert.equal(first.t, at, `${mv} first at ${at}`); assert.ok(first.fresh);
     }
-    assert.ok(walls.filter(w => w.t < 20).every(w => w.move === 'reach'), 'the first 20 s are reach shapes only');
+    assert.ok(walls.filter(w => w.t < 17).every(w => w.move === 'reach'), 'the first 15 s are reach shapes only (with the cue for the next)');
     for (let k = 1; k < walls.length; k++) assert.notEqual(walls[k].id, walls[k - 1].id, 'never the same shape twice in a row');
-    assert.ok(walls.some(w => w.peek) && walls.some(w => w.wobble) && walls.filter(w => w.gold).length >= 4);
-    assert.ok(walls.filter(w => w.t >= 150 && w.t < 160).every(w => w.gold), 'golden walls in the set piece');
+    assert.ok(walls.some(w => w.peek) && walls.some(w => w.wobble) && walls.filter(w => w.gold).length >= 3);
+    assert.ok(walls.filter(w => w.t >= 65 && w.t < 75).every(w => w.gold), 'golden walls in the set piece');
   }
 });
 
@@ -126,7 +127,7 @@ function playRound(players, who){
   g.draw(c, W, H);
   return g;
 }
-test('a child who makes every shape fits every wall (a golden wall is two); a child who just stands gets nothing; the round ends at 3:00', () => {
+test('a child who makes every shape fits every wall (a golden wall is two); a child who just stands gets nothing; the round ends at 1:30', () => {
   const walls = planWalls(seededRandom(5)).length;
   const g = playRound(2, (i, id) => i === 0 && id ? anglesOf(id) : STAND);
   assert.equal(g.over, true);
@@ -143,7 +144,7 @@ test('getting into the shape just before the wall arrives still fits (a moment e
 });
 test('four children: four lanes, each judged on its own; draw() survives the results stage', () => {
   const g = playRound(4, (i, id) => (id && i % 2 === 0 ? anglesOf(id) : STAND));
-  assert.ok(g.score[0] > 30 && g.score[2] > 30 && g.score[1] === 0 && g.score[3] === 0);
+  assert.ok(g.score[0] > 15 && g.score[2] > 15 && g.score[1] === 0 && g.score[3] === 0);
   assert.equal(new Set(g.laneOf.slice(0, 4)).size, 4, 'four lanes');
   assert.equal(g.winner(), -1, 'a tie between the two who fitted');
   g.holdStep(1 / 30, W, H); g.draw(fakeCanvas(), W, H);
