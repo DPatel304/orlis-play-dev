@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-07 (0102-0115).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-07 (0102-0116).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -72,6 +72,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Sky Painter hides every picture under three see-through layers (opaque, about 2/3, about 2/5), each worn through in turn; a mostly-worn layer melts away with a soft whoosh and sparkles (no words); there are no tough patches or falling clumps, only soft puffs and sparkles; a family of two or three uncovers about 2 pictures in 90 s. ([0093](0093-sky-painter-three-see-through-layers.md))
 - Last Known Position and Tower Defense are not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
 - Every game is safe for any age: cartoon effects only, no harm, no gore, nothing frightening. The age tag is advice, not a lock. ([0013](0013-safety-floor.md))
+- New games are original ideas: their own name, characters, art, music and levels; a genre or mechanic is fine, a remake of a commercial game is not. A new game plays the Orlis music unless the owner asks for a song. Games read the body only (shoulders, hips, wrists, knees): no finger or hand-shape detection. Every new game follows the `new-orlis-game` skill (`.claude/skills/new-orlis-game/SKILL.md`): brief and mockups approved first, LABS first, 90 s, full tests. A game gets a decision record only when it settles something beyond itself. ([0116](0116-the-rules-for-making-a-new-game.md))
 - The FPS is the owner's own store game, family-safe. No free camera, first person or open worlds in the kit for now. ([0039](0039-3d-moves-like-a-paper-stage.md))
 - Course is a game type: a fixed side-on course in the 2D kit, raced against your own ghost (each profile's best run, on this PC); no fail, mastery by time; the fastest wins. Ninja Course (the backyard: run, jump, duck, climb) is the first. ([0103](0103-a-course-game-type-and-ninja-course.md))
 - Pterry Flight is cozy exploring: a together result, about eight different dinosaurs that react, a living world, finds drawn from a pool that changes every flight (some rare), no journal kept between rounds. ([0104](0104-calm-games-end-gently-and-pterry-flight-explores.md))

@@ -1,0 +1,87 @@
+---
+name: new-orlis-game
+description: Use whenever you design, mock up, build or rework an Orlis game (a new built-in or LABS game, a new game type, or a big change to how a game plays). Holds the owner's standing rules and the steps from an idea to LABS.
+---
+
+# Making an Orlis game
+
+The owner's rules for every new game, and the order to work in. The how-to is in the docs
+linked below; this page is the rulebook. If a request conflicts with a rule here, stop and
+ask the owner before building. A rule changes only by a new decision record.
+
+## Read first
+- `CLAUDE.md`, `docs/decisions/CURRENT.md` (what is in force), `docs/not-building.md`.
+- `docs/game-recipe.md`: the Game Brief, the game types, the shell hooks, the checks.
+  Where it still says 3:00 rounds or rests, 0115 wins: every round is 90 s.
+- A recent game's README as the model: `docs/white-water/README.md`, `docs/bunny-blanket/README.md`.
+
+## The rules (hard)
+1. **90-second rounds** for every timed game (0115), with the short-round layers (0079):
+   no rests, the first 15 s teach the main move only, the finale is the last 15 s, an
+   action every 3-5 s, a surprise every 10-15 s, at most 3 extra moves 30 s apart, never
+   more than 3 s of dead air. `node tools/pacing-check.mjs <id>` must pass.
+2. **Original ideas only** (0116). A new name, characters, art, music and levels. A genre or
+   a mechanic is fine (catching, rafting, racing); a remake of a commercial game or its look
+   is not, even renamed. If the idea came from an existing game, say so in the brief and
+   say what makes ours different.
+3. **Mockups before building.** The Game Brief and 2-3 look stills of the key moments (plus
+   a mockup of any new screen), shown to the owner as a private artifact. Build nothing
+   until the owner says yes.
+4. **LABS first.** A new game goes in `LABS` in `app/src/games/index.js`, never `GAMES`
+   (the owner finds it in Settings > Testing > Test games). It reaches Home only when the
+   owner has played it and says so.
+5. **No new song unless the owner asks for one** (0116). The Orlis music plays. When a song
+   is asked for: 0080 (original, no artist or show named, made with ElevenLabs Music, built
+   with `node tools/build-song.mjs --encode <id>`). Reuse existing sound effects; a new one
+   goes in `tools/sfx-levels.mjs`. No spoken cues, never the computer's voice (0082).
+6. **Kid-safe and nothing lost** (0013, 0070). Cartoon effects only, nothing frightening.
+   A miss costs nothing: a knock is a soft boing, a missed thing floats away happily,
+   nobody is out, nobody restarts. No fail screen. No score numbers in play when two or
+   more children play (0088).
+7. **Body tracking only** (0116). Moves are read from body points (shoulders, hips, wrists,
+   knees) with the existing detectors and move cards. No finger or hand-shape detection,
+   no hand gestures; reaching and touching with a hand still counts. A whole-body game
+   where nothing is touched sets `noHands: true` (0110). The camera picture is never
+   shown, kept or sent.
+8. **Results show colour only** (0112). The shell's results stage does the ending: the game
+   gives `tally()`, `winner()` and, for a team game, `teamTotal()`. Never draw names or an
+   ending of your own.
+9. **The standard flow and transitions.** The way in, How to play, Ready Set GO (0091,
+   0095), the last ten seconds and Finished! (0087) and the results (0088) are the shell's:
+   the game does nothing for them. Any screen or overlay change uses `ui/transition.js`
+   and its two durations (0113). No fades, timings or countdowns of your own.
+10. **The Orlis look.** One kit (2D in Phase 1, 0074/0076); reuse the Orlis set first;
+    palette colours by name; player colours only for players, things in the four object
+    colours (0078, 0111); hints and big moments as 0092; a game's name has no "!".
+11. **Nothing on the not-building list**, ever (`docs/not-building.md`).
+
+## The steps
+1. **Brief.** Write the Game Brief (`game-recipe.md` part 2) at 90 s, with its timeline as
+   a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
+2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
+   Put any feedback back into the brief.
+3. **Build** on its own branch: mostly data for its game type, new art in the game's own
+   art file, the cover recipe in `ui/covers.js`, registered in `LABS`. A new detector, a
+   new move or a new game type is an engine change: ask first.
+4. **Check.** All must pass; never skip or loosen a test:
+   - `node tools/pacing-check.mjs <id>`;
+   - the game's own `app/test/<id>.test.mjs`;
+   - the full suites, `cd app && npm test` and `cd server && npm test` (re-run the known
+     flaky ones alone before calling them a failure, see `docs/handoff-opus.md`);
+   - stills at pixel ratio 1 and 2 (`app/tools/round-capture.mjs --dpr 2`, no transform drift);
+   - the playtest rig for 1c, 2m and 4m, and the other games' rig results unchanged.
+5. **Write it up** in `docs/<id>/README.md`, in the shape of White Water's: pitch, brief,
+   timeline table, how the motion is read, where it is, not checked yet, pictures.
+6. **Record it only if it settles something beyond the game** (0116): a new rule, a change
+   to a shared system (a game type, detector or shell hook), or replacing a game. Then write
+   a new record, update the README index and `CURRENT.md` in the same commit, run
+   `node tools/decisions-page.mjs` and republish the owner's decisions page. Otherwise the
+   game's README is its record.
+7. **Report** to the owner with stills, a full-round video, the rig numbers, 3-5 things to
+   try on the TV, and plainly what was not checked (for example, not seen on the real TV).
+
+## Stop and ask the owner when
+- the idea is close to an existing commercial game;
+- it needs a new song, a new asset outside the Orlis set, a new move, detector or game type;
+- a rule above would have to bend to make it work;
+- a test can only pass by loosening it.
