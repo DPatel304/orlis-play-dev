@@ -1,7 +1,8 @@
 # The game recipe: from a paragraph to an Orlis game
 
 The owner writes a short paragraph. Claude turns it into a **Game Brief**, the owner approves it, and the game is built from a game type and checked automatically. Rules this recipe follows:
-- length and pacing: decision 0070;
+- length and pacing: decisions 0070, 0079 and 0115 (every round is 90 s, on the short-round layers);
+- the owner's rules for a new game and the steps in order: the `new-orlis-game` skill (`.claude/skills/new-orlis-game/SKILL.md`, 0116);
 - the look: 0038-0041, 0069 and 0074 (one of two kits: 2D or soft 3D; the bright clean palette, runners boldest, one obstacle accent);
 - no-fail and no-camera-picture: unchanged;
 - what not to build: `docs/not-building.md`.
@@ -28,16 +29,16 @@ A one-page brief with these parts, in this order:
    **Moods (0098):** which of the four fixed Home rows the game is in, any of `move` (Get moving), `team` (Play as a team), `versus` (Head to head), `calm` (Wind down). A built-in game declares them as `moods: [...]` on its game object; a Store game in its `orlis.json` (the owner can change them when approving). Every game has at least one.
 4. **Moves:** the main move, plus at most 3 more, each with the move card it uses (run, reach, jump, duck, lean, side, arms up, squat, flap...).
 5. **Setting and colour plan:** the place, 6-7 zones (or phases), and each zone's 2-3 hues plus its one obstacle accent (0069 rules).
-6. **The timeline** (the heart of the brief). A table, one row per zone or set piece, covering 0:00-3:00. Each row gives:
+6. **The timeline** (the heart of the brief). A table, one row per zone or set piece, covering 0:00-1:30 (every round is 90 s, 0115). Each row gives:
    - the time;
    - the zone;
    - what happens;
    - the actions and their spacing;
    - the surprise;
    - which move is new (if any);
-   - the energy (warm-up, build, peak, rest, finale).
-7. **Rests:** the two rests (around 1:00 and 2:10, about 20 s each), and what makes them calm (a ride, a float, a slow drift).
-8. **Finale and celebration:** the last 20 s and the ending moment.
+   - the energy (warm-up, build, peak, finale).
+7. **Warm-up:** the first 15 s teach the main move only (0079). A 90 s round has no rests.
+8. **Finale and celebration:** the last 15 s and the ending moment.
 9. **Scoring:** what earns points, plus the team or personal goal. Never a penalty that ends play.
 10. **Sounds and the song:** the cues, about 2 s ahead, and the **song plan** (0080): the song's sections with their lengths and lyrics, planned from the timeline so each stage and surprise lands on a section start (`docs/songs/<game>.plan.json`; how it becomes a song in the game: `docs/kit-2d.md`, "Songs in games"). Songs and singing only: no spoken cues, no Cubo cheers.
 11. **Risks:** anything hard to track or hard to draw. Anything that could break the rules.
@@ -75,7 +76,7 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 ## 4. The checks (before the owner sees it)
 | Check | Passes when |
 |---|---|
-| Pacing checker | `node tools/pacing-check.mjs <game-id>` (or a timeline file) meets every 0070 rule (layers, rests, new moves, dead air, cue lead); see below |
+| Pacing checker | `node tools/pacing-check.mjs <game-id>` (or a timeline file) meets every rule for a 90 s short round (0070 layers, 0079 short profile, 0115; new moves, dead air, cue lead); see below |
 | Colour test | The accents are far from player and catchable colours; floors are calmer than the runners; touch colours only on catchables |
 | Lanes | No prop in any lane for 1-4 players, except deliberate obstacles |
 | Drawing cost | Every zone and transition is at or below Pop Party in the same run; no hitches over 45 ms |
@@ -94,7 +95,7 @@ The Game Brief's timeline (part 2, item 6) is also plain data, so a machine can 
   moves:   { main: 'run', extra: ['jump', 'duck', 'lean'] },   // by the name of the move card
   cues:    [ { t, move } ] }                 // when Cubo's card and call go up
 ```
-Zones must run from 0 to `secs` with no gaps. The rules (`node tools/pacing-check.mjs rules` prints the table):
+Zones must run from 0 to `secs` with no gaps. **Every game today is a 90 s short round (0115): read the table below together with the short-round table after it, which replaces its Length, Rests, Warm-up and Finale rows.** The table below is the checker's full rule set, including the old 3:00 profile it still knows (`node tools/pacing-check.mjs rules` prints it):
 
 | Rule | Passes when |
 |---|---|
@@ -144,4 +145,4 @@ The owner gets stills of every zone, a full-round video, the rig numbers and 3-5
 - **Paragraph:** "Players are tiny and run through a giant playroom: out of a crayon box, along the rug, through a block city, under the bed, up the bookshelf, a ride on the toy train, and a jump into the toy box."
 - **Type:** Run.
 - **Moves:** run (main), jump, duck, lean. Treats are collected by running (or leaning) through them: no reach, no side-step, no whistle.
-- **Timeline (the 3:00 round, 2026-11-30):** see `docs/tiny-dash.md`; `node tools/pacing-check.mjs tiny-dash` passes every rule. It is the worked example of 0070: a 25 s warm-up with the main move only (jump first asked at 0:24), jump, duck and lean introduced 30 s apart (0:24, 0:55, 1:27), two calm rests (the toy train ride at 1:00 where nothing is asked, the balloon float at 2:10 where stars are leaned for), zones of 25 s, set pieces of 10 s or less, an action every 4 to 4.5 s, a surprise every 10 to 13.5 s (a teddy waves, a ball bounces across the back, the toy train toots by, a block tower wobbles, a dust bunny sneezes...), a finale in the last 20 s.
+- **Timeline:** cut to 90 s by 0115 (start, rug, bridge, shelf, slide, dash, finish; jump at 0:18, duck at 0:56; the train, block city, under the bed, the balloon float and lean are gone). What follows describes the earlier 3:00 round (2026-11-30), kept as the example of the long profile: see `docs/tiny-dash.md`; `node tools/pacing-check.mjs tiny-dash` passes every rule. It is the worked example of 0070: a 25 s warm-up with the main move only (jump first asked at 0:24), jump, duck and lean introduced 30 s apart (0:24, 0:55, 1:27), two calm rests (the toy train ride at 1:00 where nothing is asked, the balloon float at 2:10 where stars are leaned for), zones of 25 s, set pieces of 10 s or less, an action every 4 to 4.5 s, a surprise every 10 to 13.5 s (a teddy waves, a ball bounces across the back, the toy train toots by, a block tower wobbles, a dust bunny sneezes...), a finale in the last 20 s.
