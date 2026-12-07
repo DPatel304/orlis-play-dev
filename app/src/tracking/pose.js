@@ -12,6 +12,7 @@ import { ARMS, BAND_PX, MAX_BAND_CROPS, wristWindow, bodyBlobs, bandsSeen, bandC
 import { handRegion, fitHand, takeRun, newFit, ease, palmFrom, gripNow, pickHands, HAND_PX, HOLD_MS, NEAR } from './hands.js';
 import { Recorder } from './recorder.js';
 import { steadyFilter, led } from './steady.js';
+import { sureness, quieted } from './unseen.js';
 import { newCalm, calmSample, calmPalm, calmHeld, calmDraw, calmPoint, calmInfo, palmWeight } from './calm.js';
 import { frameRateIdeal, describeTrack, fpsPlan, exposurePlan, MIN_LOOK_GAP_MS } from './camera.js';
 import { meanLuminance, estimateLight } from './lighting.js';
@@ -1517,11 +1518,14 @@ export const pose = {
       }
       if (!done) for (let i = 0; i < lm.length; i++){
         const f = (p.filt ||= [])[i] ||= { x: {}, y: {}, z: {} };
-        p.lm[i].x = oneEuro(f.x, lm[i].x, dt);
-        p.lm[i].y = oneEuro(f.y, lm[i].y, dt);
+        /* a point the camera can't see (low confidence, or past the picture's edge) is smoothed hard so its guesses don't shiver (unseen.js);
+           a clearly seen one exactly as before */
+        const q = quieted(sureness(lm[i]), smoothing.min, smoothing.beta);
+        p.lm[i].x = oneEuro(f.x, lm[i].x, dt, q.cutoff, q.beta);
+        p.lm[i].y = oneEuro(f.y, lm[i].y, dt, q.cutoff, q.beta);
         /* Depth too - nearer the camera is smaller - for leaning toward or
            away from the screen. */
-        p.lm[i].z = oneEuro(f.z, lm[i].z ?? 0, dt);
+        p.lm[i].z = oneEuro(f.z, lm[i].z ?? 0, dt, q.cutoff, q.beta);
         p.lm[i].v  = lm[i].v;
       }
     }

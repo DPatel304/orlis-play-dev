@@ -18,6 +18,7 @@
 
    Everything is a plain function of numbers; pose.js calls steadyFilter in place of its own loop and, if it throws, runs its own loop.  */
 import { L } from './pose-shared.js';
+import { sureness, quieted } from './unseen.js';
 
 export const REF_TORSO = 0.2;                 /* the torso (picture heights) the filter's BETA was tuned for: between a child's and a grown-up's */
 export const VIS_LO = 0.3, VIS_HI = 0.9, MIN_SCALE = 0.35;
@@ -80,9 +81,11 @@ export function steadyFilter(p, lm, dt, { oneEuro, MIN_CUTOFF, BETA, sizeOf }){
       } else { st.held[i] = 0; st.last[i] = { x, y }; }
     }
     const vs = clamp((m[i].v - VIS_LO) / (VIS_HI - VIS_LO), 0, 1), cut = MIN_CUTOFF * (MIN_SCALE + (1 - MIN_SCALE) * vs);
-    p.lm[i].x = oneEuro(f.x, x, dt, cut, beta);
-    p.lm[i].y = oneEuro(f.y, y, dt, cut, beta);
-    p.lm[i].z = oneEuro(f.z, m[i].z ?? 0, dt, cut, beta);
+    /* and a point that is only a guess or past the picture's edge is quieted as in the usual filter (unseen.js), on top of the scaling above */
+    const q = quieted(sureness(lm[i]), cut, beta);
+    p.lm[i].x = oneEuro(f.x, x, dt, q.cutoff, q.beta);
+    p.lm[i].y = oneEuro(f.y, y, dt, q.cutoff, q.beta);
+    p.lm[i].z = oneEuro(f.z, m[i].z ?? 0, dt, q.cutoff, q.beta);
     p.lm[i].v = lm[i].v;
   }
 }
