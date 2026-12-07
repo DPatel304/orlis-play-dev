@@ -1101,6 +1101,22 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ White Water: the team paddles one raft, each their own oar (the hands' middle swinging side to side), and they all lean toward the next gem / away from rocks */
+  'white-water': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const keen = (p.isChild ? 1.1 : 0.85) * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.4 + p.idx * 2.3)));
+      p.mem.padPh = (p.mem.padPh || p.idx * 0.9) + dt * keen * (p.isChild ? 1.0 : 0.75) * 2 * Math.PI / 1.3;
+      const x = Math.sin(p.mem.padPh), reach = p.armLen * p.k * (0.5 + 0.35 * keen) / A, cx = (p.J.lSh.x + p.J.rSh.x) / 2;
+      const gy = p.J.shY + p.armLen * p.k * (0.45 + 0.25 * Math.cos(p.mem.padPh));
+      p.L.goal(cx + x * reach - 0.02, gy, now); p.R.goal(cx + x * reach + 0.02, gy, now);
+      /* the lean: toward where the next treasure is (a child a little keener than a grown-up, each a little late and a little off) */
+      const aim = g && typeof g.aim === 'function' ? g.aim() : 0.5, err = (aim - g.x) / 0.1, mine = Math.max(-1, Math.min(1, err));
+      p.mem.leanNow = (p.mem.leanNow || 0) + (mine - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3 : 2.2));
+      p.cmd.lean = p.mem.leanNow * 0.9 * p.amp.lean;
+    }
+  },
+
   /* ------------------------------------------------------------ Bunny Blanket: hold the blanket with your neighbour, under the next bunny */
   'bunny-blanket': {
     act(ctx, p, now, dt){

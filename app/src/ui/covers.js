@@ -22,6 +22,7 @@ import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as colourCover } from '../games/colour-it-in.js';
 import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
+import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, buoy as wwBuoy } from '../kit2d/raft.js';
 import { riverWorld, boat as rowBoat, wake as rowWake, splash as rowSplash, duck as rowDuck, bladeAt as rowBlade } from '../kit2d/rowing.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
@@ -126,6 +127,16 @@ const ART = {
       const bl = rowBlade(a), side = a < 0 ? -1 : 1;
       rowSplash(c, x + (side < 0 ? bl.lx : bl.rx) * s, y + (side < 0 ? bl.ly : bl.ry) * s, s * 0.9, 0.35, side);
     }
+  },
+  /* White Water: one orange raft with four riders, a paddle each, steering through a pair of slalom buoys, gems and a rubber duck ahead */
+  'white-water': (c, W, H) => {
+    riverWorld(c, W, H, 0.4, { t: 1, rapids: 0.5, lanes: [] });
+    const s = H * 0.62, cx = W * 0.73, cy = H * 0.5;
+    wwBuoy(c, W * 0.5, H * 0.2, H * 0.04, 'thing.scarlet', 1); wwBuoy(c, W * 0.93, H * 0.2, H * 0.04, 'thing.teal', 1);
+    wwGem(c, W * 0.34, H * 0.2, H * 0.042, 1, 0); wwGem(c, W * 0.5, H * 0.4, H * 0.042, 1, 1); wwGem(c, W * 0.6, H * 0.1, H * 0.042, 1, 2);
+    wwDuck(c, W * 0.5, H * 0.58, H * 0.07, 1);
+    wwWake(c, cx, cy, s, 0.8, 0.5, 1);
+    wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

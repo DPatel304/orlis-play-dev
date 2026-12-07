@@ -90,7 +90,7 @@ export const GLIDE = { drag: 1.1, cap: 1 };
 export const FLOW_SHARE = 0.3;
 export const SIDE = { lo: 0.8, full: 4 }, ANY = { lo: 0.5, full: 2.2 };
 export const POINT_MAX = 8;
-const ramp = (v, r) => { const u = Math.max(0, Math.min(1, (v - r.lo) / (r.full - r.lo))); return u * u * (3 - 2 * u); };
+export const ramp = (v, r) => { const u = Math.max(0, Math.min(1, (v - r.lo) / (r.full - r.lo))); return u * u * (3 - 2 * u); };
 const vis = (k) => !!k && (k.v ?? k.visibility ?? 1) > 0.4;
 const POINTS = [0, 11, 12, 15, 16, 23, 24];
 export function shoulders(lm){
@@ -99,7 +99,7 @@ export function shoulders(lm){
   return w > 0.02 ? w : null;
 }
 /* the hands' middle, or null: the wrists seen, else the hands the tracker keeps */
-function handsMid(p){
+export function handsMid(p){
   if (p.lm){ const a = vis(p.lm[15]) ? p.lm[15] : null, b = vis(p.lm[16]) ? p.lm[16] : null; if (a && b) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; if (a || b){ const q = a || b; return { x: q.x, y: q.y }; } return null; }
   const h = p.hands; return h && h.left && h.right ? { x: (h.left.x + h.right.x) / 2, y: (h.left.y + h.right.y) / 2 } : null;
 }
