@@ -106,8 +106,8 @@ export const SCHEDULE = [
 ];
 /* the words of the round, and when (the first are the game's, the rest ride along with SCHEDULE; each is up for a few seconds) */
 /* (big moments, 0092: the lettering of Finished!, smaller, with a warning sound; a hint stays in the small bubble. `warn: false` where a sound of its own comes with it.
-   Moments here: "Get ready to jump!", JUMP IN!, the squirrel and the leaf shower. Hints: "Sweep to the pile!", "What a pile!", "Wheee!".
-   The flurries and the gust have no words (owner, 2026-12-07): the falling leaves and the wind's streaks and whoosh say it.) */
+   Moments here: "Get ready to jump!", JUMP IN! and the squirrel. Hints: "Sweep to the pile!", "What a pile!", "Wheee!".
+   The flurries, the gust and the leaf shower have no words (owner, 2026-12-07): the falling leaves, the shaking tree and the wind's streaks and whoosh say it.) */
 const WORDS = [
   { at: 75.2, text: 'Get ready to jump!', icon: LEAF, moment: true }
 ];
@@ -258,7 +258,7 @@ class LeafPile {
     if (e.kind === 'flurry'){ this._flurry(); sfx.leafSweep?.(3, 0.3); }
     else if (e.kind === 'gust'){ sfx.gust?.(); }
     else if (e.kind === 'squirrel'){ this.sq = { t: 0, dir: Math.random() < 0.5 ? -1 : 1, kicked: false }; this.moment.say('A cheeky squirrel!', { warn: false }); sfx.chitter?.(); }
-    else if (e.kind === 'shower'){ this.moment.say('A leaf shower!', { warn: false }); sfx.leafSweep?.(12, 0.9); sfx.whoosh?.(); }
+    else if (e.kind === 'shower'){ sfx.leafSweep?.(12, 0.9); sfx.whoosh?.(); }
     else if (e.kind === 'bigpile'){ this._say(LEAF, 'What a pile!'); sfx.twinkle?.(); this.wob = 1; }
   }
   _say(icon, text){ this.say = { icon, text, t: 0 }; }

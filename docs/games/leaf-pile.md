@@ -19,7 +19,7 @@ Status: built (2026-12-02), to this brief: `app/src/games/leaf-pile.js` (90 s), 
 
 7. **Rests.** None (short round).
 8. **Finale.** "3, 2, 1... JUMP!" (on screen; whether Cubo shouts it, 0085, is the owner's call), a bigger burst than today, a long leaf rain, the hedgehog.
-9. **Scoring (owner, 2026-12-02).** Each player's own count of leaves swept in, as a number on their score pill (0083), like Pop Party; every leaf counts one (the golden leaf, worth 5, was taken out on 2026-12-07: it is a cozy game, and the golden leaf and the gust no longer have words on screen). Nothing ever takes away (the squirrel's kicked leaves are not taken off anyone).
+9. **Scoring (owner, 2026-12-02).** Each player's own count of leaves swept in, as a number on their score pill (0083), like Pop Party; every leaf counts one (the golden leaf, worth 5, was taken out on 2026-12-07: it is a cozy game, and the golden leaf, the gust and the leaf shower no longer have words on screen; the squirrel keeps its words). Nothing ever takes away (the squirrel's kicked leaves are not taken off anyone).
 10. **Sounds and music.** Satisfying sweeping: big fluttery leaf flips, a crunchy rustle that grows with bigger sweeps, little bursts as leaves land on the pile, the pile wobbling and growing. **Music (owner):** a cozy autumn instrumental, no lyrics; its own sound (0084).
 11. **Assets.** Today's leaves, trees and pile; new: golden leaf, squirrel, hedgehog, wind streaks.
 12. **Risks.** The gust must not blow leaves out of children's reach; leaves always settle in a player's reach band.
