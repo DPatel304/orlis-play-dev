@@ -31,7 +31,7 @@ export const GROUPS = {
   results: [['drumHit', [0.4], 'touch'], ['countDing', [1, 3, false], 'reward'], ['cymbal', [], 'reward'], ['crownLand', [], 'reward'], ['winnerFanfare', [], 'horn'], ['cheer', [], 'reward']],
   'pop-party': [['pop', [0.6, 0], 'touch'], ['combo', [1], 'reward'], ['rainbow', [], 'reward'], ['boom', [], 'reward'], ['boing', [1], 'touch'], ['parade', [], 'reward'], ['slowmo', [], 'reward'], ['speedup', [], 'reward']],
   'rocket-race': [['liftoff', [], 'reward'], ['handWhoosh', [0.7], 'bed'], ['squeak', [], 'touch'], ['fanfare', [], 'reward'], ['hooray', [], 'reward'], ['pop', [0.6, 0], 'touch'], ['sizzle', [2], 'bed'], ['coolHiss', [1], 'bed']],
-  'leaf-pile': [['leafSweep', [8, 0.8], 'bed'], ['leafLand', [0.5], 'bed'], ['leafBurst', [], 'reward'], ['golden', [], 'reward'], ['goldenAppears', [], 'reward'], ['gust', [], 'bed'], ['chitter', [], 'bed'],
+  'leaf-pile': [['leafSweep', [8, 0.8], 'bed'], ['leafLand', [0.5], 'bed'], ['leafBurst', [], 'reward'], ['gust', [], 'bed'], ['chitter', [], 'bed'],
     ['spring', [1], 'touch'], ['twinkle', [], 'touch'], ['tada', [2], 'reward'], ['yawn', [], 'touch'], ['hooray', [], 'reward']],
   'sky-painter': [['scrub', [0.7], 'bed'], ['layerGone', [1], 'reward'], ['patchPop', [], 'reward'], ['rise', [0.5], 'bed'], ['pop', [0.6, 0], 'touch'], ['fanfare', [], 'reward'], ['hooray', [], 'reward'], ['whoosh', [], 'touch']],
   'keep-it-up': [['pop', [1], 'touch'], ['splash', [], 'touch'], ['chirp', [2], 'touch'], ['squeak', [], 'touch'], ['boing', [1], 'touch'], ['tada', [0], 'reward'], ['hooray', [], 'reward'], ['whoosh', [], 'touch']],

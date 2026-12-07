@@ -343,8 +343,8 @@
      0.8
     ],
     "cls": "bed",
-    "peak": -24,
-    "rms": -41.5,
+    "peak": -19.8,
+    "rms": -41.3,
     "secs": 0.18
    },
    {
@@ -353,8 +353,8 @@
      0.5
     ],
     "cls": "bed",
-    "peak": -22,
-    "rms": -38.4,
+    "peak": -22.5,
+    "rms": -38.5,
     "secs": 0.06
    },
    {
@@ -364,22 +364,6 @@
     "peak": -8.6,
     "rms": -22,
     "secs": 1.28
-   },
-   {
-    "name": "golden",
-    "args": [],
-    "cls": "reward",
-    "peak": -18.3,
-    "rms": -27.7,
-    "secs": 1.06
-   },
-   {
-    "name": "goldenAppears",
-    "args": [],
-    "cls": "reward",
-    "peak": -20.7,
-    "rms": -28.5,
-    "secs": 0.98
    },
    {
     "name": "gust",

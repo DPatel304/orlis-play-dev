@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { readFileSync, existsSync } from 'node:fs';
-import leafPile, { bandOf, BAND, ROUND, PILE, GROW, GOLD, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline } from '../src/games/leaf-pile.js';
+import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline } from '../src/games/leaf-pile.js';
 import { COUNTDOWN_CUE, COUNTDOWN_CHOICE, COUNTDOWN_WORDS, CUES, cuesFor } from '../src/audio/cues.js';
 import { createSongPlayer } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -229,11 +229,12 @@ test('a leaf swept in by a player who has since left is not credited to their em
 const here = (p) => new URL(p, import.meta.url);
 const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); };
 /* put a leaf right on the pile as if player `who` had swept it in */
-const drop = (g, who, gold = false) => { g.leaves = []; g._leaf(true); Object.assign(g.leaves[0], { x: PILE.x, y: PILE.y, who, gold }); g.fallT = 99; g.step(DT, W, H); };
+const drop = (g, who) => { g.leaves = []; g._leaf(true); Object.assign(g.leaves[0], { x: PILE.x, y: PILE.y, who }); g.fallT = 99; g.step(DT, W, H); };
 
-test('the schedule is the brief: warm-up, gust, leaf shower, big pile, JUMP IN; two golden leaves, a gust, a squirrel; and the pacing checker passes', () => {
+test('the schedule is the brief: warm-up, gust, leaf shower, big pile, JUMP IN; two gentle flurries (no golden leaf: owner, 2026-12-07), a gust, a squirrel; and the pacing checker passes', () => {
   assert.deepEqual(STAGES.map(s => [s.id, s.t0, s.t1]), [['warm-up', 0, 20], ['gust', 20, 45], ['leaf-shower', 45, 70], ['big-pile', 70, 80], ['jump-in', 80, 90]]);
-  assert.deepEqual(SCHEDULE.filter(e => e.kind === 'golden').map(e => e.at), [12, 58], 'golden leaves at 0:12 and 0:58');
+  assert.deepEqual(SCHEDULE.filter(e => e.kind === 'flurry').map(e => e.at), [12, 58], 'flurries at 0:12 and 0:58');
+  assert.ok(!SCHEDULE.some(e => e.kind === 'golden'), 'no golden leaf: a cozy game');
   assert.equal(SCHEDULE.find(e => e.kind === 'squirrel').at, 35, 'the squirrel at 0:35');
   assert.equal(SCHEDULE.find(e => e.kind === 'shower').at, 45);
   assert.ok(GUST_AT >= 20 && GUST_AT + GUST_LEN <= 45, 'the gust blows inside its stage');
@@ -245,7 +246,7 @@ test('the schedule is the brief: warm-up, gust, leaf shower, big pile, JUMP IN; 
   assert.deepEqual(tl.moves, { main: 'sweep', extra: ['jump'] });
 });
 
-test('each player\'s own count is the number on their score pill (face style, like Pop Party); a golden leaf counts five; nothing ever takes away', () => {
+test('each player\'s own count is the number on their score pill (face style, like Pop Party); every leaf counts one; nothing ever takes away', () => {
   players(2);
   const g = leafPile.create(2);
   assert.equal(g.hud().scoreStyle, 'face');
@@ -254,36 +255,34 @@ test('each player\'s own count is the number on their score pill (face style, li
   g.t = 20;
   drop(g, 0); drop(g, 0); drop(g, 1);
   assert.deepEqual(g.score.slice(0, 2), [2, 1]);
-  drop(g, 1, true);
-  assert.deepEqual(g.score.slice(0, 2), [2, 1 + GOLD], 'a golden leaf is worth 5');
-  assert.equal(GOLD, 5);
-  assert.equal(g.pile, 3 + GOLD, 'and it is five leaves of pile');
-  assert.equal(g.winner(), 1, 'the winner is whoever has the most, like Pop Party');
-  assert.deepEqual(g.tally().map(r => r.value), [2, 6]);
-  assert.equal(g.value(), 6);
-  /* a golden leaf swept in pops up a "+5" in the sweeper's colour: the shared score pop-up (0092) */
-  assert.equal(g.j.pops.length, 1, 'a +5 pops up'); assert.equal(g.j.pops[0].text, '+5'); assert.equal(g.j.pops[0].color, PLAYER_COLORS[1]);
+  assert.equal(g.pile, 3, 'a leaf of pile each');
+  assert.equal(g.winner(), 0, 'the winner is whoever has the most, like Pop Party');
+  assert.deepEqual(g.tally().map(r => r.value), [2, 1]);
+  assert.equal(g.value(), 2);
+  assert.equal(g.j.pops.length, 0, 'no bonus pop-ups');
 });
 
-test('the golden leaves come down at 0:12 and 0:58, in a present player\'s reach band, and are swept in like any other leaf', () => {
+test('the flurries at 0:12 and 0:58: a handful of ordinary leaves drift down in present players\' reach bands, with no words and no bonus', () => {
   players(2);
   const g = leafPile.create(2);
-  g.fallT = 99;
+  g.fallT = 99; g.leaves = [];
   g.t = 11.9; g.step(DT, W, H); g.step(DT, W, H); g.step(DT, W, H);
-  const gold = g.leaves.filter(L => L.gold);
-  assert.equal(gold.length, 1, 'a golden leaf at 0:12');
-  assert.equal(g.moment.cur.text, 'A golden leaf!'); assert.equal(g.moment.cur.warn, false, 'its own sound comes with it');
-  const L = gold[0]; assert.ok(L.own === 0 || L.own === 1);
-  const b = bandOf(pose.players[L.own]);
-  assert.ok(L.rest >= b.top - 1e-9 && L.rest <= b.bottom + 1e-9, 'it will lie in its player\'s reach band');
-  /* it is swept in by a hand like any leaf */
-  g.leaves = [L]; L.air = false; L.y = 0.86; L.x = 0.3; g.fallT = 99;       /* (swept in from low down, as test 1 does) */
+  const fl = g.leaves.filter(L => L.air);
+  assert.equal(fl.length, FLURRY, 'a flurry of leaves at 0:12');
+  assert.ok(!g.moment.cur, 'no words for it');
+  for (const L of fl){
+    assert.ok(L.own === 0 || L.own === 1);
+    const b = bandOf(pose.players[L.own]);
+    assert.ok(L.rest >= b.top - 1e-9 && L.rest <= b.bottom + 1e-9, 'each will lie in its player\'s reach band');
+  }
+  /* one is swept in like any leaf, and counts one */
+  const L = fl[0]; g.leaves = [L]; L.air = false; L.y = 0.86; L.x = 0.3; L.vx = L.vy = 0; g.fallT = 99;
   sweep(g, 0, L.x, L.y);
   for (let k = 0; k < 150 && !g.score[0]; k++) g.step(DT, W, H);
-  assert.equal(g.score[0], GOLD);
-  g.t = 57.9; run(g, 0.3);
-  assert.equal(g.leaves.filter(x => x.gold).length, 1, 'and another at 0:58');
-  assert.equal(g.moment.cur.text, 'Another golden leaf!');
+  assert.equal(g.score[0], 1);
+  g.leaves = []; g.t = 57.9; run(g, 0.3);
+  assert.ok(g.leaves.filter(L => L.air).length >= FLURRY, 'and another at 0:58');
+  assert.ok(!g.moment.cur || !/golden|gold/i.test(g.moment.cur.text), 'and no words for it either');
 });
 
 test('the squirrel at 0:35 kicks a few leaves out of the pile - the pile gets smaller, nobody\'s count does', () => {
@@ -443,9 +442,9 @@ test('a bigger sweep sounds crunchier: the sweep sound is told how many leaves a
     assert.equal(calls.length, 2, 'one sound a sweep');
     assert.ok(calls[1] >= 6 && calls[1] > calls[0], `a sweep of many leaves (${calls[1]}) tells it more than a sweep of one (${calls[0]})`);
   } finally { sfx.leafSweep = real; }
-  /* and the sound itself grows with it: more crackles, louder (checked on the synth's own numbers) */
+  /* and the sound itself grows with it: longer, denser crunching, louder (checked on the synth's own numbers) */
   const src = readFileSync(here('../src/audio/sound.js'), 'utf8');
-  assert.match(src, /leafSweep\(n = 1, speed = 0\.5\)/); assert.match(src, /crackles = 2 \+ Math\.round\(big \* 4\)/);
+  assert.match(src, /leafSweep\(n = 1, speed = 0\.5\)/); assert.match(src, /leafCrunch\(\{ dur: 0\.16 \+ big \* 0\.2 \+ v \* 0\.05, rate: 110 \+ big \* 260/);
 });
 
 test('leaves are drawn bigger (about 1.45x) in autumn colours by name, never a player\'s colour (0078); the pile\'s shadow is light', () => {
@@ -481,7 +480,7 @@ test('over a whole round nobody\'s count ever goes down, and the sweepers\' coun
   const g = leafPile.create(2);
   const prev = [0, 0];
   for (let t = 0; t < ROUND + 1; t += DT){
-    const L = g.leaves.find(x => !x.air && !x.gold && Math.abs(x.x - 0.5) > 0.1);
+    const L = g.leaves.find(x => !x.air && Math.abs(x.x - 0.5) > 0.1);
     if (L && Math.floor(t * 30) % 20 === 0) sweep(g, (Math.floor(t) % 2), L.x, L.y); else g.step(DT, W, H);
     for (let i = 0; i < 2; i++){ assert.ok(g.score[i] >= prev[i], 'went down'); prev[i] = g.score[i]; }
   }

@@ -113,6 +113,59 @@ function hiss({ dur = 0.18, gain = 0.25, hp = 900, delay = 0, sweep = 0, type = 
   s.start(t); s.stop(t + dur + 0.02);
 }
 
+/* Dry leaves crunching, built sample by sample (a hiss through one filter is what made the old sweep sound fake). A real crunch is hundreds of tiny
+   cracks, each a click that rings for a millisecond or two at its own pitch, coming in little clusters with very uneven loudness (most faint, a few
+   sharp), over a soft papery shuffle of leaves sliding on leaves. So: `rate` cracks a second on average, bunched by a wobbling density; each one a
+   short decaying burst of noise through its own resonance (1.2-7 kHz, lower and fuller as `low` 0..1 grows); the shuffle under them follows how busy
+   the cracks are. Fresh randomness every call, so no two sweeps are alike. */
+function leafCrunch({ dur = 0.25, rate = 200, gain = 0.6, low = 0, delay = 0 }){
+  const c = ctx(), sr = c.sampleRate, t = c.currentTime + delay;
+  const n = Math.max(1, Math.floor(sr * (dur + 0.03))), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  const busy = new Float32Array(n);
+  /* the cracks: a Poisson stream, its rate wobbling (clusters), under an envelope that comes in fast and tails off */
+  const env = (x) => Math.min(1, x / 0.025) * Math.pow(Math.max(0, 1 - x / dur), 0.7);
+  const ph = Math.random() * 6.28, wob = 9 + Math.random() * 10;
+  let x = 0;
+  for (;;){
+    x += -Math.log(1 - Math.random()) / rate;
+    if (x >= dur) break;
+    const dens = 0.35 + 0.65 * Math.max(0, Math.sin(ph + x * wob * 6.283)) ** 2;
+    if (Math.random() > dens) continue;
+    const e = env(x); if (e <= 0.01) continue;
+    const big = Math.random() < 0.08;                                                  /* (a few sharp snaps among many little ticks) */
+    const amp = e * (big ? 0.6 + 0.4 * Math.random() : 0.05 + 0.3 * Math.random() ** 2.5);
+    const f = (big ? 1200 + 2400 * Math.random() : 1800 + 5200 * Math.random()) * (1 - 0.35 * low);
+    const q = 1.2 + 2.5 * Math.random(), len = Math.floor(sr * (0.0004 + 0.0022 * Math.random() + (big ? 0.002 : 0)));
+    const ring = Math.floor(sr * 0.004), s0 = Math.floor(x * sr);
+    /* a two-pole band-pass (RBJ) on a decaying noise burst */
+    const w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+    const b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < len + ring && s0 + i < n; i++){
+      const xi = i < len ? (Math.random() * 2 - 1) * Math.exp(-4 * i / len) : 0;
+      const y = b0 * xi + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = xi; y2 = y1; y1 = y;
+      d[s0 + i] += amp * y * 3;
+    }
+    for (let i = 0; i < len * 6 && s0 + i < n; i++) busy[s0 + i] += amp;
+  }
+  /* the shuffle: noise, softly high-passed, following how busy the cracks are (smoothed) */
+  let sm = 0, lp = 0, prev = 0;
+  const k = 1 - Math.exp(-1 / (sr * 0.012));
+  for (let i = 0; i < n; i++){
+    sm += (Math.min(1, busy[i] * 2) - sm) * k;
+    const r = Math.random() * 2 - 1; lp += (r - lp) * 0.35;
+    const hpv = lp - prev; prev = lp;
+    d[i] += hpv * sm * (0.35 + 0.25 * low) * env(i / sr);
+  }
+  const s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = buf; s.playbackRate.value = 0.94 + Math.random() * 0.12;
+  hp.type = 'highpass'; hp.frequency.value = 450; hp.Q.value = 0.5;
+  g.gain.value = gain;
+  s.connect(hp); hp.connect(g); g.connect(master);
+  s.start(t);
+}
+
 /* A kalimba note: a plucked metal tine - the note, a faint octave, and the
    quick bright 'tink' of the tine itself - in a small warm room. */
 let kalRoom = null;
@@ -712,17 +765,16 @@ export const sfx = {
   /* Leaves swished along the grass: a short, dry rustle. */
   rustle(){ hiss({ dur: 0.18 + Math.random() * 0.1, gain: 0.07, hp: 2400 + Math.random() * 1500, type: 'bandpass', q: 0.7 }); },
   /* ---- Leaf Pile (a sweep through the leaves, leaves landing, the gust, a golden leaf, the squirrel, the jump) ---- */
-  /* A sweep through the leaves: a crunchy rustle that grows with the sweep - n leaves pushed at once (1 to 12 or so) and the hand's speed (0..1): a few dry
-     crackles, more and lower and louder the bigger the sweep. */
+  /* A sweep through the leaves: dry leaves crunching (leafCrunch, below) - n leaves pushed at once (1 to 12 or so) and the hand's speed (0..1): longer, denser,
+     a little lower and louder the bigger the sweep. (2026-12-07: was filtered noise hisses, which the owner found too fake.) */
   leafSweep(n = 1, speed = 0.5){
-    const big = Math.max(0, Math.min(1, (n - 1) / 9)), v = Math.max(0, Math.min(1, speed)), crackles = 2 + Math.round(big * 4);
-    for (let i = 0; i < crackles; i++) hiss({ dur: 0.05 + Math.random() * 0.05 + big * 0.04, gain: (0.04 + 0.05 * big + 0.02 * v) * (1 - i * 0.08), hp: 2600 - big * 1100 + Math.random() * 1600, type: 'bandpass', q: 0.8 + big * 0.5, delay: i * (0.03 + Math.random() * 0.03) });
-    hiss({ dur: 0.16 + big * 0.14, gain: 0.03 + 0.05 * big, hp: 900 + v * 700, sweep: 500, type: 'bandpass', q: 0.6 });
+    const big = Math.max(0, Math.min(1, (n - 1) / 9)), v = Math.max(0, Math.min(1, speed));
+    leafCrunch({ dur: 0.16 + big * 0.2 + v * 0.05, rate: 110 + big * 260 + v * 60, gain: 0.15 + 0.1 * big + 0.05 * v, low: big });
   },
-  /* A leaf landing on the pile: a small soft thud and a crisp crackle; k 0..1 is how big the pile is (a bigger pile thuds lower). */
+  /* A leaf landing on the pile: a small soft thud and a few crisp crackles; k 0..1 is how big the pile is (a bigger pile thuds lower). */
   leafLand(k = 0.3){
     blip({ freq: 210 - 80 * Math.max(0, Math.min(1, k)), to: 90, dur: 0.1, type: 'sine', gain: 0.1 });
-    hiss({ dur: 0.07, gain: 0.07, hp: 2800 + Math.random() * 900, type: 'bandpass', q: 1 });
+    leafCrunch({ dur: 0.07, rate: 160, gain: 0.14, low: 0.2 });
   },
   /* The gust: a long soft whoosh that swells and fades, and a high whistle of wind. */
   gust(){
