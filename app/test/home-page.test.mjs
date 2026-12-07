@@ -427,12 +427,15 @@ test('Made by us shows for kids too (0098): the open slots open the picture make
     prof.canMake = true;
     try { const b = build(); assert.equal(qa(b.s, '.htile.slot').length, 3, 'switched on'); b.page.leave(); } finally { delete prof.canMake; }
   });
-  /* the family's slots full (three made): the made games, no open slot that would lead to "slots full" */
+  /* the family's slots full (three made): the made games, then one "Slots full" tile (a picture of three full squares) that opens Create, where a game can be removed */
   try {
     creations.replace(made3);
-    const { s, page } = build();
-    assert.equal(qa(s, '.htile.slot').length, 0);
-    assert.deepEqual(page.rows.at(-1).items.map(i => i.kind), ['game', 'game', 'game']);
+    const { s, page, calls } = build();
+    assert.equal(qa(s, '.htile.slot').length, 1); assert.equal(qa(s, '.htile.slot.full').length, 1);
+    assert.deepEqual(page.rows.at(-1).items.map(i => i.kind), ['game', 'game', 'game', 'slot']);
+    const t = qa(s, '.htile.slot.full')[0];
+    assert.equal(txt(t.querySelector('.hname')), 'Slots full'); assert.equal(qa(q(t, '.sfull'), 'i').length, 3, 'three full squares, no plus'); assert.ok(!q(t, '.plus'));
+    t.dispatchEvent(new CustomEvent('pick')); assert.deepEqual(calls, ['create'], 'it opens Create (the landing says what to do)');
     page.leave();
   } finally { creations.replace([]); }
 });

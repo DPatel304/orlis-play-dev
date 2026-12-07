@@ -285,7 +285,7 @@ function helpers(s){
     async pageWait(secs, label = ''){ const t0 = await h.clock(); await until(async () => (await h.clock()) - t0 >= secs, Math.max(4000, secs * 3000), `${secs} s of the page's own time ${label}`); },
     zone: () => page.evaluate(() => { const c = document.querySelector('.cc'); return c ? c.zone : null; }),
     /* every target on the page now: name, rect (shares of the picture) */
-    targets: () => page.evaluate(() => [...document.querySelectorAll('.cc [data-t]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.closest('.hide') && getComputedStyle(e).display !== 'none'; })
+    targets: () => page.evaluate(() => [...document.querySelectorAll('.cc [data-t]:not(.orlis-word)')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.closest('.hide') && getComputedStyle(e).display !== 'none'; })
       .map(e => { const r = e.getBoundingClientRect(); return { name: e.dataset.t, x: r.left / innerWidth, y: r.top / innerHeight, w: r.width / innerWidth, h: r.height / innerHeight }; })),
     /* how far the player's arm has to go to a target (see reachInfo in the page's body) */
     reachInfo: (sel, nth = 0, i = 0, side = 'r') => page.evaluate(([i, sel, nth, side]) => window.__body.reachInfo(i, sel, nth, side), [i, sel, nth, side]),
@@ -295,7 +295,6 @@ function helpers(s){
     async hearLog(){ return page.evaluate(() => window.__said || []); },
     sfx: () => page.evaluate(() => window.__sfx),
     holding: () => page.evaluate(() => { const c = document.querySelector('.cc'); return c ? c.holding : null; }),
-    carousel: () => page.evaluate(() => document.querySelector('.cc').carousel),
     state: () => page.evaluate(() => { const c = document.querySelector('.cc'); return c ? JSON.parse(JSON.stringify(c.state)) : null; }),
     body: {
       add: (i, o) => page.evaluate(([i, o]) => window.__body.add(i, o), [i, o]),

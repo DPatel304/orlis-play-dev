@@ -373,3 +373,7 @@ body.remote .htile.kfocus{ outline:none; }
 /* the unwrap: the burst and Cubo in the new item, full screen, no words */
 .screen.unwrap{ display:block; padding:0; background:#0b0820; overflow:hidden; }
 .unwrap .unwrapcv{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+/* the Made by us row with all three slots used (0057): a "Slots full" tile, three full little squares for the picture; it opens Create, where a game can be removed */
+.htile.slot.full .sfull{ position:absolute; left:50%; top:41%; display:flex; gap:calc(var(--u)*1); transform:translate(-50%,-50%); }
+.htile.slot.full .sfull i{ display:block; width:calc(var(--u)*5.2); height:calc(var(--u)*5.2); border-radius:calc(var(--u)*1.2); background:rgba(255,255,255,.85); }

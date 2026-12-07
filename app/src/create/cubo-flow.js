@@ -43,6 +43,21 @@ export const DEMO_AT = { where: 'arms', game: 'hold' };
 export const lineFor = (state) => state.step === 'what' ? `What shall we ${VERB[state.job] || 'play with'}? Hold one to open it!`
   : state.step === 'rules' ? LINES[state.q || 'speed'] : (LINES[state.step] || '');
 
+/* What each step puts on the screen (the same look on every step, 0102): a big question line (TITLES), one plain line of hint (HINTS), and the chip's words.
+   They are shorter than what Cubo says (LINES): the screen shows them, he says his. */
+export const TITLES = { where: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast?', many: 'How many?', name: 'Pick a name!' };
+export const HINTS = { where: 'Hold one to choose it', game: 'Hold one to pick it', tiles: 'Hold one to open it', parade: 'Hold a thing to pick it', speed: 'Raise a hand, then hold still', many: 'Raise a hand, then hold still', name: 'Jump to spin' };
+export const titleFor = (state) => state.step === 'what' ? `What shall we ${VERB[state.job] || 'play with'}?`
+  : state.step === 'rules' ? TITLES[state.q || 'speed'] : (TITLES[state.step] || '');
+export const hintFor = (state) => state.step === 'what' ? (state.group ? HINTS.parade : HINTS.tiles)
+  : state.step === 'rules' ? HINTS[state.q || 'speed'] : (HINTS[state.step] || '');
+/* the "Arms up" chip, one pattern on every step: "Arms up: " and the word of what comes next ("play!" on the last step). null: no chip on this step. */
+export const ARMS_NEXT = { where: 'Game', what: 'Rules', speed: 'How many', many: 'Name', name: 'play!' };
+export const armsChip = (state) => {
+  const k = state.step === 'rules' ? (state.q === 'many' ? 'many' : 'speed') : state.step;
+  return ARMS_NEXT[k] ? `Arms up: ${ARMS_NEXT[k]}` : null;
+};
+
 const clampi = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = (v, n) => ((v % n) + n) % n;
 

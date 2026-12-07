@@ -259,8 +259,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = 'Discover';
     } else if (item.kind === 'slot'){
       /* an open slot in Create: a frosted tile, a dashed outline, a plus in a soft disc, "Make a game" (0097) */
-      el.classList.add('slot'); el.querySelector('.hname').textContent = 'Make a game';
-      el.insertAdjacentHTML('beforeend', '<span class="plus" aria-hidden="true"></span>');
+      el.classList.add('slot'); el.querySelector('.hname').textContent = item.full ? 'Slots full' : 'Make a game';
+      /* all three slots used: three little full squares (and one to take away) instead of the plus */
+      if (item.full){
+        const sf = h('span', 'sfull'); sf.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 3; i++) sf.appendChild(h('i'));
+        el.appendChild(sf); el.classList.add('full');
+      } else el.insertAdjacentHTML('beforeend', '<span class="plus" aria-hidden="true"></span>');
     } else if (item.kind === 'test'){
       el.classList.add('mk', 'm3'); el.querySelector('.hname').textContent = item.d.name;
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');

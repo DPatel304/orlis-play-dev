@@ -30,9 +30,9 @@ import { framingCheck } from './framing-check.js';
 import { frameOf } from './framing.js';
 import { pose } from '../tracking/pose.js';
 import { creations } from '../create/creations.js';
-import { FULL_LINE } from '../create/slots.js';
 import { madeGame, madeCover } from '../create/made-game.js';
 import { assets } from '../games/assets/index.js';
+import { OVERLAY_MS as FADE_MS } from './transition.js';
 
 /* a saved game, played now: the full-screen cover (it grows from the middle of the screen: there is no tile), then the shell takes it like any game */
 export function playMade(c, onPlay){
@@ -58,7 +58,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
     draw(c, W, H){
       if (check && check.draw){ check.draw(c, W, H); return; }
       c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
-      if (studio && studio.active) studio.draw(c, W, H);
+      if (studio) studio.draw(c, W, H);      /* (it draws nothing on the start screen, but holds the world a moment while the landing fades in) */
     },
     leave(){ end(); removeEventListener('keydown', keys, true); }
   };
@@ -102,10 +102,10 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
   stage.appendChild(pill);
   const body = h('div', 'cview');
   stage.appendChild(body);
-  let home = null, studio = null, gone = false, check = null;
+  let home = null, studio = null, gone = false, check = null, fadeT = 0;
   const say = (text, bad = false) => toast(text, { bad });
 
-  function end(){ gone = true; if (check){ try { check.leave && check.leave(); } catch {} check = null; } if (studio){ studio.dispose(); studio = null; } if (home) home.closePop(); }
+  function end(){ gone = true; clearTimeout(fadeT); if (check){ try { check.leave && check.leave(); } catch {} check = null; } if (studio){ studio.dispose(); studio = null; } if (home) home.closePop(); }
   function showHome({ quiet = false } = {}){
     if (studio){ studio.dispose(); studio = null; }
     body.innerHTML = '';
@@ -131,13 +131,21 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
       creation, full: creations.full, say,
       onPlay: (saved) => { if (!gone) playMade(saved, onPlay); },
       onExit: () => { if (creation || !home) showHome(); else studio.event({ t: 'back' }); },
-      onFull: () => { if (home) home.nope(); say(FULL_LINE); },
+      onFull: () => { if (home) home.nope(); },      /* (the landing says it once; Cubo says it aloud) */
       onStart: () => begin(),
       onStep: (step) => {
-        const start = step === 'start';
-        if (home) home.classList.toggle('hide', !start);
-        bar.el.classList.toggle('hide', !start); sys.classList.toggle('hide', !start); pill.classList.toggle('hide', !start); bg.classList.toggle('hide', !start); scrim.classList.toggle('hide', !start);
-        if (start) markBanner();
+        const start = step === 'start', land = [pill, bg, scrim, bar.el, sys, home].filter(Boolean);
+        clearTimeout(fadeT);
+        if (start){
+          /* back to the landing: it fades in over the world (0113: 0.2 s, never a cut) */
+          land.forEach((el) => { const was = el.classList.contains('hide'); el.classList.remove('hide', 'fading'); if (was) el.classList.add('fadein'); });
+          fadeT = setTimeout(() => land.forEach((el) => el.classList.remove('fadein')), FADE_MS + 30);
+          markBanner();
+        } else if (land.some((el) => !el.classList.contains('hide'))){
+          /* into the steps: the landing fades out over the world, then is taken away */
+          land.forEach((el) => { el.classList.remove('fadein'); if (!el.classList.contains('hide')) el.classList.add('fading'); });
+          fadeT = setTimeout(() => land.forEach((el) => { el.classList.remove('fading'); el.classList.add('hide'); }), FADE_MS);
+        }
       }
     });
     if (home) studio.useHome(home);

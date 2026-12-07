@@ -84,3 +84,8 @@
 .htile .mkby canvas{ display:block; width:100%; height:100%; }
 
 @media (prefers-reduced-motion: reduce){ .btn.cslot:hover{ transform:none; } .btn.chero.shake{ animation:none; } }
+
+/* 0113: the landing and the steps change by a 0.2 s crossfade over the painted world, never a cut */
+.cland .fading{ opacity:0; pointer-events:none; transition:opacity var(--t-overlay, .2s) ease-out; }
+.cland .fadein{ animation:cfadein var(--t-overlay, .2s) ease-out both; }
+@keyframes cfadein{ from{ opacity:0; } to{ opacity:1; } }

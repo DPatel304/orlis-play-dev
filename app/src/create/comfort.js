@@ -15,7 +15,7 @@ import { Reach } from '../games/reach.js';
 import { L } from '../tracking/pose-shared.js';
 
 export const ASPECT = 16 / 9;
-export const DEFAULT_ZONE = { x: 0.5, top: 0.3, bottom: 0.6, floor: 0.8, half: 0.3, arm: 0.3, body: false };
+export const DEFAULT_ZONE = { x: 0.5, top: 0.3, bottom: 0.5, floor: 0.55, half: 0.3, arm: 0.3, body: false };      /* (nobody to look at: about where a standing grown-up's hips are) */
 export const TAU_Y = 0.9, TAU_X = 0.5;             /* seconds the zone takes to follow a body, up and down, and sideways */
 export const DEAD = 0.01;                          /* the zone does not move for less than this (picture shares): tracker jitter never moves a target */
 export const TOP_LIMIT = 0.14;                     /* the zone never reaches above this (the step dots and the corner targets are there) */
@@ -77,13 +77,18 @@ export function rowOf(z, n, { minW = 0.075, maxW = 0.13, gap = 0.012 } = {}){
 }
 
 /* the rows' place up and down (shares of the picture's height): 'cards' are tall, from the head down toward the hips; 'tiles' sit at shoulder height */
-export function cardsBand(z, kind = 'cards'){
+export const ROW_TOP = TOP_LIMIT + 0.04;           /* rows start no higher than this (a lit card grows a little, and the corner targets are above) */
+export const LIT_GROWTH = 0.022;
+export const CARD_H = 0.4, TILE_H = 0.36;       /* the tallest a row of cards, or of tiles, is (shares of the picture's height: big enough to hold on from the sofa) */
+export function cardsBand(z, kind = 'cards', { maxBottom = 1 } = {}){
+  const floor = z.floor - LIT_GROWTH;                /* (the lit card grows a tenth: its edge still stays above the hips) */
   if (kind === 'tiles'){
-    const h = Math.min(0.3, Math.max(0.2, z.bottom - z.top)), mid = (z.top + z.bottom) / 2;
-    const y = clamp(mid - h / 2, TOP_LIMIT, z.floor - h);
+    const h = Math.max(0.2, Math.min(TILE_H, floor - ROW_TOP)), mid = (z.top + z.bottom) / 2;
+    let y = clamp(mid - h / 2, ROW_TOP, floor - h);
+    y = Math.max(ROW_TOP, Math.min(y, maxBottom - h));      /* (the page may keep a row clear of Cubo's head) */
     return { y, h };
   }
-  const h = Math.max(0.2, Math.min(0.34, z.floor - z.top)), y = Math.max(TOP_LIMIT, Math.min(z.top, z.floor - h));   /* (never below the hips) */
+  const h = Math.max(0.2, Math.min(CARD_H, floor - ROW_TOP)), y = Math.max(ROW_TOP, Math.min(z.top, floor - h, maxBottom - h));   /* (never below the hips) */
   return { y, h };
 }
 

@@ -14,7 +14,7 @@
    same targets. The remote works on every step (arrows, OK, Back), with one visible focus. Stepping sideways still slides Where's carousel; a jump
    (Name only) spins the names. */
 import { button, onPick } from './cursor.js';
-import { h } from './screens.js';
+import { h, orlisWord, setWord } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { voice } from '../audio/voice.js';
 import { icon } from './brand.js';
@@ -40,12 +40,13 @@ const REMOTE_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arr
 const OK_KEYS = new Set(['Enter', 'NumpadEnter', ' ', 'Select', 'Accept']);
 export const BACK_KEYS = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
 const GROUP_COLOUR = { food: 'touch.tangerine', animals: 'touch.mint', sky: 'touch.skyBlue', toys: 'touch.bubblegum', nature: 'touch.lagoon' };
-const ARMS_TEXT = { where: 'Arms up to choose', what: 'Arms up when done', rules: 'Arms up to accept', name: 'Arms up to keep it' };
 const CUBO_X = { where: 0.105, game: 0.105, what: 0.105, rules: 0.105, name: 0.105, play: 0.5 };
 const WALKED = 0.04;               /* screen widths the hips must move to count as walking (tracker jitter and swaying are far less) */
 const LOCK = 0.9;                  /* seconds after a step opens before a hand can touch anything (it is probably still where the last pick was) */
 const COUNT_EVERY = 0.75;          /* seconds a number of the 3-2-1 stays */
-const SLIDE = 0.6;                 /* seconds the carousel takes to slide one world over */
+/* the rows of big targets (shares of the picture's width): the ends of a row must stay within a child's arm, so the cards are as wide as that allows */
+const WORLD_ROW = { minW: 0.14, maxW: 0.16, gap: 0.012 }, TILE_ROW = { minW: 0.1, maxW: 0.12, gap: 0.008 };
+const FADE = 0.2;                  /* seconds a step's things fade in or out (0113: --t-overlay) */
 const RISE_EVERY = 0.12;           /* seconds between the notes of the rising tone while a hand holds */
 const PARADE_SPEED = 0.028;        /* screen widths a second the parade floats */
 const SPEED_MULT = [0.3, 0.5, 0.75, 1, 1.5, 2.2, 3];          /* the Rules background: how fast things move at each speed stop */
@@ -122,7 +123,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   let touch = [], layer = null, ui = {}, pops = [], lastHip = null, moving = 0, flying = [];
   let nameShow = 0, nameGoal = 0, nameIxSeen = 0, toldLine = '', zone = comfort.z, holding = null, riseAt = 0, count = null, namedCards = new Set();
   let handsNow = [], meterY = null, lastMeterStop = null;
-  const car = { pos: 0, from: 0, goal: 0, t: 1 };
+  let holdWorld = 0;                       /* (the clock until which the world is still drawn after the flow goes back to the start: the landing fades in over it) */
   const par = { ph: 0, goal: null, page: 0, pageT: 0 };
   /* Cubo: where he stands (a share of the box's width), and what he is doing */
   const cubo = { x: 0.1, tx: 0.1, act: null, later: null };
@@ -139,12 +140,17 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   const armsText = h('span', 'ccarmstext');
   arms.querySelector('.lbl').append(h('span', 'ccarmsicon', '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="12" r="5" fill="currentColor"/><path d="M24 18v14M24 22L12 8M24 22L36 8M24 32l-7 12M24 32l7 12" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'), armsText);
   arms.setAttribute('aria-label', 'Arms up'); arms.setAttribute('data-t', 'arms');
+  /* the one look of every step (0102): the question as a big white word with an ink outline, and one plain line of hint under it, beside Cubo */
+  const heading = h('div', 'cchead'), title = orlisWord(''), hint = h('div', 'cchint');
+  title.classList.add('cctitle'); heading.append(title, hint);
   const steps = h('div', 'ccsteps');
   const stepDots = F.DOTS.map((id) => { const d = h('span', 'ccsd'); d.append(h('i'), h('b', '', id[0].toUpperCase() + id.slice(1))); steps.appendChild(d); return d; });
-  root.append(bubble, back, arms, steps);
+  root.append(bubble, heading, back, arms, steps);
 
   function speak(line, force = false){
-    toldLine = line; bubbleText.textContent = line; bubble.classList.toggle('on', !!line);
+    toldLine = line; bubbleText.textContent = line;
+    /* the step's own line is on the screen as the big question (and said aloud); the bubble is for what is not: Cubo's demos and short remarks */
+    bubble.classList.toggle('on', !!line && line !== F.lineFor(st));
     if (!line) return;
     try { voice.say(line, 'nova'); } catch {}
     cubo.talkUntil = clock + 2.4 + line.length * 0.05;
@@ -176,7 +182,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     for (const f of r.fx) run(f);
     if (st.step !== was) opened(was);
     else {
-      if (st.step === 'where' && st.worldIx !== wasWorld) slide(wasWorld, st.worldIx);
+      if (st.step === 'where' && st.worldIx !== wasWorld) sfx.whoosh?.();
       paint();
     }
   }
@@ -228,23 +234,27 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   function addTouch(el, fn){ touch.push({ el, fn }); return el; }
 
   function opened(was){
-    if (layer){ layer.remove(); layer = null; }
+    if (layer){
+      /* 0113: the last step's things fade out as the next fade in (0.2 s): they are handed to a ghost beside the screen, so nothing of them is left to touch or to find */
+      const old = layer; layer = null; const ghost = root.parentNode ? h('div', 'cc ccghost') : null;
+      if (ghost){ old.remove(); ghost.appendChild(old); old.classList.add('out'); root.parentNode.appendChild(ghost); setTimeout(() => ghost.remove(), FADE * 1000 + 30); } else old.remove();
+    }
     touch = []; ui = {}; dwell.reset(); dwell.block(); meterDwell.reset(); meterDwell.block(); lock = LOCK; lastHip = null; moving = 0; flying = []; holding = null;
     namedCards = new Set(); meterY = null; lastMeterStop = null; par.goal = null; par.ph = 0; par.page = 0; par.pageT = 0;
     root.setAttribute('data-locked', '');
     root.setAttribute('data-step', st.step);
     onStep(st.step, was);
     root.classList.toggle('hide', st.step === 'start');
+    if (st.step === 'start') holdWorld = clock + FADE + 0.1;
     layer = h('div', 'cclayer cc-' + st.step);
     root.appendChild(layer);
     BUILD[st.step] && BUILD[st.step]();
     if (st.step !== 'start' && st.step !== 'play') addTouch(back, () => { sfx.back?.(); dispatch({ t: 'back' }); });
-    if (ARMS_TEXT[st.step]) addTouch(arms, () => dispatch({ t: 'arms' }));
+    if (F.armsChip({ ...st, q: 'speed' })) addTouch(arms, () => dispatch({ t: 'arms' }));
     /* Cubo walks in from the left to where he stands for this step */
     cubo.tx = CUBO_X[st.step] ?? 0.1;
     cubo.x = still ? cubo.tx : (st.step === 'play' ? cubo.x : cubo.tx - 0.13);
     if (st.step === 'name') react('jump');
-    if (st.step === 'where'){ car.pos = car.goal = car.from = st.worldIx; car.t = 1; }
     paint();
   }
   /* a game being changed opens at Where with Cubo showing "arms up" (a flow that starts there has no earlier step to do it) */
@@ -252,15 +262,17 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
 
   const BUILD = {
     where(){
-      const mk = (cls, label, ic, step) => {
-        const b = onPick(button(`<span class="ccpeekin">${icon(ic)}</span>`, `ccpeek ${cls}`), () => dispatch({ t: 'world', ix: wrapN(st.worldIx + step, F.WORLDS.length) }));
-        b.setAttribute('aria-label', label); b.setAttribute('data-t', 'peek-' + cls);
-        addTouch(b, () => { sfx.whoosh?.(); dispatch({ t: 'world', ix: wrapN(st.worldIx + step, F.WORLDS.length) }); });
-        return b;
-      };
-      ui.world = h('div', 'ccworld');
-      ui.peekL = mk('left', 'Previous world', 'back', -1); ui.peekR = mk('right', 'Next world', 'play', 1);
-      layer.append(ui.world, ui.peekL, ui.peekR);
+      /* the worlds as a row of big cards, like the game's and the groups': the chosen one is lit (it grows and wears the white ring) and fills the screen behind */
+      ui.worlds = [];
+      choices.where.forEach((w, i) => {
+        const b = onPick(button('', 'ccwcard'), () => dispatch({ t: 'world', ix: i }));
+        b.setAttribute('aria-label', w.label); b.setAttribute('data-t', 'world-' + i);
+        const lbl = b.querySelector('.lbl'); lbl.className = 'lbl cccardin';
+        const cv = document.createElement('canvas'); cv.width = 300; cv.height = 400; cv.setAttribute('aria-hidden', 'true');
+        lbl.append(cv, h('span', 'cccardtext', `<b>${w.label}</b>`));
+        layer.appendChild(b); ui.worlds.push({ b, cv, id: w.id, drawn: false });
+        addTouch(b, () => { sfx.whoosh?.(); dispatch({ t: 'world', ix: i }); });
+      });
     },
     game(){
       ui.cards = [];
@@ -288,16 +300,16 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
         return b;
       });
       ui.tray = h('div', 'cctray');
-      ui.groupsBtn = onPick(button('<span>Groups</span>', 'ccgroups'), () => dispatch({ t: 'ungroup' }));
-      ui.groupsBtn.setAttribute('aria-label', 'Back to the groups'); ui.groupsBtn.setAttribute('data-t', 'groups');
+      ui.groupsBtn = onPick(button(`${icon('back')}<span>Other things</span>`, 'ccgroups'), () => dispatch({ t: 'ungroup' }));
+      ui.groupsBtn.setAttribute('aria-label', 'Pick from another group'); ui.groupsBtn.setAttribute('data-t', 'groups');
       ui.trayCount = h('small', '');
       ui.trayKey = ''; ui.slots = []; ui.items = new Map(); ui.paradeFor = null; ui.parade = [];
       layer.append(ui.tray, ui.groupsBtn);
       addTouch(ui.groupsBtn, () => dispatch({ t: 'ungroup' }));
     },
     rules(){
-      ui.q = h('div', 'ccq'); ui.qword = h('em'); ui.qtip = h('small', '', 'Hold still to set it');
-      ui.q.append(h('b'), ui.qword, ui.qtip);
+      ui.q = h('div', 'ccq'); ui.qword = orlisWord('');      /* (the answer so far, big: "Quick"; the question and the hint are the heading) */
+      ui.q.append(ui.qword);
       ui.mpill = h('div', 'ccmpill'); ui.mfill = h('i'); ui.mpill.appendChild(ui.mfill);
       ui.stops = [];
       const r = choices.rules.speed;
@@ -311,7 +323,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       ui.meterQ = null;
     },
     name(){
-      ui.wheel = onPick(button('<span class="ccwheeltip">Jump to spin!</span>', 'ccwheel'), () => dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }));
+      ui.wheel = onPick(button('', 'ccwheel'), () => dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }));
       ui.wheel.setAttribute('aria-label', 'Spin the names'); ui.wheel.setAttribute('data-t', 'wheel');
       layer.appendChild(ui.wheel);
       addTouch(ui.wheel, () => { sfx.whoosh?.(); dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }); });
@@ -322,16 +334,17 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
 
   /* what changes with the state, not the step */
   function paint(){
-    const showArms = !!ARMS_TEXT[st.step] && !(st.step === 'what' && (!st.group || !st.tray.length));
+    const chip = F.armsChip(st), showArms = !!chip && !(st.step === 'what' && (!st.group || !st.tray.length));
     arms.classList.toggle('hide', !showArms);
-    armsText.textContent = st.step === 'rules' && st.q === 'many' ? 'Arms up to play' : (ARMS_TEXT[st.step] || '');
+    if (chip) armsText.textContent = chip;
+    const tt = F.titleFor(st);
+    heading.classList.toggle('hide', !tt);
+    if (tt){ setWord(title, tt); hint.textContent = F.hintFor(st); }
     back.classList.toggle('hide', st.step === 'play' || st.step === 'start');
     steps.classList.toggle('hide', !F.DOTS.includes(st.step));
     const at = F.DOTS.indexOf(st.step);
     stepDots.forEach((d, i) => { d.classList.toggle('on', i === at); d.classList.toggle('done', i < at); });
-    if (st.step === 'where'){
-      ui.world.textContent = choices.where[st.worldIx].label;
-    }
+    if (st.step === 'where'){ ui.worlds.forEach((w, i) => w.b.classList.toggle('on', i === st.worldIx)); }
     if (st.step === 'game'){ ui.cards.forEach((c, i) => c.b.classList.toggle('want', i === st.gameIx)); }
     if (st.step === 'what'){
       const open = !!st.group;
@@ -342,9 +355,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     }
     if (st.step === 'rules'){
       const r = choices.rules[st.q];
-      ui.q.querySelector('b').textContent = st.q === 'speed' ? 'How fast?' : 'How many?';
-      ui.qword.textContent = r.labels[st.picks[st.q]];
-      ui.qtip.textContent = st.q === 'many' && st.manySet ? 'Arms up to play!' : 'Hold still to set it';
+      setWord(ui.qword, r.labels[st.picks[st.q]]);
       if (ui.meterQ !== st.q){
         ui.meterQ = st.q;
         ui.endA.innerHTML = PICTURES[r.icons[0]]; ui.endB.innerHTML = PICTURES[r.icons[1]];
@@ -363,7 +374,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     lit = null;
     if (!f) return;
     let el = null;
-    if (f.zone === 'world') el = ui.world;
+    if (f.zone === 'world') el = ui.worlds[f.item].b;
     else if (f.zone === 'card') el = ui.cards[f.item].b;
     else if (f.zone === 'tiles') el = ui.tiles[f.item];
     else if (f.zone === 'parade') el = ui.parade[f.item] && ui.parade[f.item].el;
@@ -376,7 +387,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     lit = el; el.classList.add('sel'); el.setAttribute('data-zone', f.zone); el.setAttribute('data-item', String(f.item));
     /* the parade comes round to a thing the remote has lit */
     const key = f.zone + f.item + st.group;
-    if (f.zone === 'parade' && key !== litKey && ui.lane) par.goal = phaseFor(f.item);
+    if (f.zone === 'parade' && key !== litKey){ if (ui.lane) par.goal = phaseFor(f.item); else par.want = f.item; }      /* (a parade not yet laid out brings it round as soon as it is) */
     litKey = key;
   }
   /* the tray: what has been picked so far (hold a hand on one to put it back) */
@@ -446,19 +457,18 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     const sw = VW(), sh = VH();
     const X = (s) => s * sw - b.x, Y = (s) => s * sh - b.y;
     const step = st.step;
+    /* Cubo's head is never covered (owner, 2026-12-04): the rows end above it (he is 34 units tall from his feet) */
+    const u = b.w / 177.78, headTop = b.y + b.h * 0.975 - 34.2 * u, maxBottom = (headTop - sh * 0.012) / sh;
     if (step === 'where'){
-      /* the peeks: the edge slices of the next and previous worlds, reaching in toward the player so a hand can get there */
-      const band = cardsBand(z, 'cards'), reachIn = clamp(z.x - z.half * 0.6, 0.1, 0.42), inL = reachIn, inR = 1 - clamp((1 - z.x) - z.half * 0.6, 0.1, 0.42);
-      place(ui.peekL, X(0), Y(band.y), inL * sw, band.h * sh);
-      place(ui.peekR, X(inR), Y(band.y), (1 - inR) * sw, band.h * sh);
-      const cardB = carouselBox(b);
-      place(ui.world, cardB.x + cardB.w / 2 - cardB.w * 0.2, cardB.y + cardB.h + b.h * 0.018, cardB.w * 0.4, b.h * 0.085);
+      /* the worlds as big cards, four at a time like the game's: the window slides along as the chosen one (lit) moves on (six in a row would put the ends out of a child's reach) */
+      const row = rowOf(z, 4, WORLD_ROW), band = cardsBand(z, 'cards', { maxBottom }), n = ui.worlds.length, start = clamp(st.worldIx - 1, 0, n - 4);
+      ui.worlds.forEach((c, i) => { const k = i - start, vis = k >= 0 && k < 4; c.b.classList.toggle('hide', !vis); if (vis) place(c.b, X(row[k].x), Y(band.y), row[k].w * sw, band.h * sh); });
     } else if (step === 'game'){
-      const row = rowOf(z, 4, { minW: 0.1, maxW: 0.17, gap: 0.015 }), band = cardsBand(z, 'cards');
+      const row = rowOf(z, 4, WORLD_ROW), band = cardsBand(z, 'cards', { maxBottom });
       ui.cards.forEach((c, i) => place(c.b, X(row[i].x), Y(band.y), row[i].w * sw, band.h * sh));
     } else if (step === 'what'){
       if (!st.group){
-        const row = rowOf(z, 5, { minW: 0.07, maxW: 0.13, gap: 0.006 }), band = cardsBand(z, 'tiles');
+        const row = rowOf(z, 5, TILE_ROW), band = cardsBand(z, 'tiles', { maxBottom });
         ui.tiles.forEach((t, i) => place(t, X(row[i].x), Y(band.y), row[i].w * sw, band.h * sh));
       } else layoutParade(b, z, X, Y, sw, sh);
     } else if (step === 'rules'){
@@ -468,24 +478,23 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       place(ui.wheel, wb.x - b.x, wb.y - b.y, wb.w, wb.h);
     }
   }
-  function carouselBox(b){ return { x: b.w * 0.1, y: b.h * 0.14, w: b.w * 0.8, h: b.h * 0.56 }; }
   function wheelBox(z, sw, sh){
-    const w = sw * 0.5, hh = sh * 0.3, cx = clamp(z.x, 0.3, 0.7) * sw, mid = (z.top + z.bottom) / 2 * sh;
+    const w = sw * 0.62, hh = Math.max(sh * 0.26, Math.min(sh * 0.42, (z.floor - 0.182) * sh)), cx = clamp(z.x, 0.34, 0.66) * sw, mid = (z.top + z.bottom) / 2 * sh;
     const y = clamp(mid - hh / 2, Math.max(TOP_LIMIT, 0.17) * sh, Math.max(0.17 * sh, z.floor * sh - hh));   /* (below the corner targets) */
     return { x: cx - w / 2, y, w, h: hh };
   }
   function layoutParade(b, z, X, Y, sw, sh){
-    const zoneH = (z.bottom - z.top) * sh, size = clamp(zoneH * 0.85, sw * 0.07, sw * 0.105);
+    const zoneH = (z.bottom - z.top) * sh, size = clamp(zoneH * 1.0, sw * 0.1, sw * 0.13);
     /* the tray, at the side of the player's reach (the other side if there is no room) */
-    const pad = sh * 0.012, head = sh * 0.075;
-    const top = Math.max(sh * 0.17, z.top * sh);
+    const pad = sh * 0.012, head = sh * 0.1;
+    const top = sh * 0.17;      /* (the tray starts under the corner targets: head to chest, wherever the player stands) */
     /* Cubo's head is never covered (owner, 2026-12-04): his place is fixed for this step (CUBO_X) and he is 34 units tall from his feet; a tray that would reach down to him stops above his head
        (its slots a little smaller), checked once the tray's place across is known */
     const u = b.w / 177.78, cx = b.x + b.w * (CUBO_X.what), headTop = b.y + b.h * 0.975 - 34.2 * u, half = 17 * u;
-    const fit = (floor) => { const av = floor - top - head - pad * 6, c = clamp(av / 2, 28, sw * 0.07); return { cell: c, pw: c * 3 + pad * 2 + pad * 2 }; };
-    let { cell, pw } = fit(z.floor * sh);
-    let tx = (z.x + z.half * 0.85) * sw;
-    if (tx + pw > sw * 0.985) tx = (z.x - z.half * 0.85) * sw - pw;
+    const fit = (floor) => { const av = floor - top - head - pad * 6, c = clamp(av / 2, 28, sw * 0.085); return { cell: c, pw: c * 3 + pad * 2 + pad * 2 }; };
+    let { cell, pw } = fit((z.body ? z.floor : 0.8) * sh);      /* (with no body to look at, the tray may use the room: nobody reaches for it) */
+    let tx = (z.x + z.half * 0.35) * sw;      /* (its near edge close to the player: the far slots of a bigger tray must still be within an arm, a child's too) */
+    if (tx + pw > sw * 0.985) tx = (z.x - z.half * 0.35) * sw - pw;
     tx = clamp(tx, sw * 0.012, sw * 0.988 - pw);
     if (tx < cx + half && tx + pw > cx - half && top + head + pad * 6 + cell * 2 > headTop - pad){
       ({ cell, pw } = fit(headTop - pad));
@@ -499,17 +508,18 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     /* the lane the things float along: the rest of the width, away from the tray */
     const side = tx > z.x * sw ? 'left' : 'right';
     const x0 = side === 'left' ? sw * 0.03 : tx + pw + sw * 0.02, x1 = side === 'left' ? tx - sw * 0.02 : sw * 0.97;
-    const S = size * 1.35, n = ui.parade.length, laneW = Math.max(size, x1 - x0), C = Math.max(n * S, laneW + S);
-    const yc = (z.top + z.bottom) / 2 * sh;
-    ui.lane = { x0: x0 - b.x, w: laneW, size, step: S, cycle: C, y: yc - b.y - size / 2 };
+    const laneW0 = Math.max(0, x1 - x0), sz = Math.max(sw * 0.07, Math.min(size, laneW0 / (3 * 1.3 + 1.05)));      /* (at least three things show at once, whatever the room) */
+    const S = sz * 1.3, n = ui.parade.length, laneW = Math.max(sz, laneW0), C = Math.max(n * S, laneW + S);
+    const yc = Math.min((z.top + z.bottom) / 2 * sh, headTop - pad - size / 2);      /* (never over Cubo's head) */
+    ui.lane = { x0: x0 - b.x, w: laneW, size: sz, step: S, cycle: C, y: yc - b.y - sz / 2 };
   }
   function layoutMeter(b, z, X, Y, sw, sh){
-    const mb = meterBand(z), top = mb.top * sh, bot = mb.bottom * sh, wm = clamp(sw * 0.06, 54, 110);
+    const mb = meterBand(z), top = mb.top * sh, bot = mb.bottom * sh, wm = clamp(sw * 0.09, 100, 180);
     let mx = (z.x + Math.max(0.15, z.half * 0.9 + 0.05)) * sw;
     if (mx + wm > sw * 0.96) mx = (z.x - Math.max(0.15, z.half * 0.9 + 0.05)) * sw - wm;
     mx = clamp(mx, sw * 0.04, sw * 0.96 - wm);
     ui.meter = { x: mx, w: wm, top, bottom: bot };
-    const stopS = Math.min(wm * 0.7, (bot - top) / 7);
+    const stopS = Math.min(wm * 0.7, (bot - top) / 6);
     place(ui.mpill, mx - b.x, top - b.y - stopS * 0.8, wm, bot - top + stopS * 1.6);
     const n = ui.stops.length;
     ui.stops.forEach((s, i) => {
@@ -518,13 +528,13 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     });
     const v = st.picks[st.q];
     ui.mfill.style.height = `${Math.round(100 * (v / (n - 1)))}%`;
-    const iconS = Math.min(sw * 0.075, 120);
+    const iconS = Math.min(sw * 0.075, 150);
     const toward = mx > z.x * sw ? mx - iconS * 1.1 : mx + wm + iconS * 0.1;           /* (the icons are on the side toward the player) */
     place(ui.endA, toward - b.x, bot - iconS * 0.5 - b.y, iconS, iconS);
     place(ui.endB, toward - b.x, top - iconS * 0.5 - b.y, iconS, iconS);
     /* the question and its word: on the player's other side from the meter */
-    const qw = sw * 0.22, qh = sh * 0.24, meterRight = mx > z.x * sw;
-    let qx = meterRight ? (z.x - z.half) * sw - qw - sw * 0.02 : (z.x + z.half) * sw + sw * 0.02;
+    const qw = sw * 0.26, qh = sh * 0.2, meterRight = mx > z.x * sw;
+    let qx = meterRight ? toward - qw - sw * 0.03 : toward + iconS + sw * 0.03;
     qx = clamp(qx, sw * 0.02, sw * 0.98 - qw);
     place(ui.q, qx - b.x, Math.max(sh * 0.17, mb.top * sh) - b.y, qw, qh);
   }
@@ -546,7 +556,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     handsNow = body.hands.filter(p => p.active).map(p => ({ x: p.x * sw, y: p.y * sh, sx: p.x, sy: p.y, ...(p.cx !== undefined ? { cx: p.cx, cy: p.cy } : null) }));
 
     /* both arms up goes on from here (only for the steps that use it) */
-    if (body.arms && lock <= 0 && ARMS_TEXT[st.step] && !arms.classList.contains('hide') && st.step !== 'play'){ dispatch({ t: 'arms' }); return; }
+    if (body.arms && lock <= 0 && F.armsChip(st) && !arms.classList.contains('hide') && st.step !== 'play'){ dispatch({ t: 'arms' }); return; }
     arms.style.setProperty('--k', `${Math.round(body.armsProgress * 100)}%`);
     arms.classList.toggle('rising', body.armsProgress > 0 && lock <= 0);
 
@@ -617,8 +627,8 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   /* what each step does with the body besides touching */
   function stepExtras(dt, b, z, body, seen){
     if (st.step === 'where'){
-      /* the carousel slides on its own clock */
-      if (car.t < 1){ car.t = Math.min(1, car.t + dt / SLIDE); car.pos = car.from + (car.goal - car.from) * (still ? 1 : ease(car.t)); if (still) car.t = 1; }
+      /* the cards' pictures (each world once, the chosen one alive) */
+      drawWorldCards();
       /* walk across the picture and the world follows (a body that has been still leaves the world where it is: the remote's choice stays) */
       if (body.hipX != null){
         if (lastHip == null) lastHip = body.hipX;
@@ -659,6 +669,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   /* the parade floats along its lane, looping; a remote with a thing lit holds it still */
   function moveParade(dt){
     const L = ui.lane, n = ui.parade.length, vw = VW();
+    if (par.want != null){ par.ph = phaseFor(par.want); par.goal = null; par.want = null; }      /* (the first look: it is already there, not on its way) */
     const parked = document.body.classList.contains('remote') && !handsNow.length;
     if (par.goal != null){
       const d = wrapDelta(par.goal - par.ph, L.cycle);
@@ -701,13 +712,6 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     }
     flying = flying.filter(f => !f.done);
   }
-  /* the carousel slides (an easing animation and a whoosh) */
-  function slide(from, to){
-    const d = wrapDelta(to - from, F.WORLDS.length);
-    car.from = car.pos; car.goal = car.goal + d; car.t = still ? 1 : 0;
-    if (still) car.pos = car.goal;
-    sfx.whoosh?.();
-  }
   /* the 3-2-1 before the game */
   function runCount(dt){
     if (!count || st.step !== 'play') return;
@@ -741,14 +745,11 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
 
   /* ---------- drawing on the main canvas: the painted world, the carousel, Cubo ---------- */
   function draw(c, W, H){
-    if (gone || st.step === 'start') return;
+    if (gone || (st.step === 'start' && clock >= holdWorld)) return;
     const b = box(), u = b.w / 177.78;
-    if (st.step === 'where') drawCarousel(c, W, H, b, u);
-    else {
-      const world = st.picks.where;
-      assets.scene(c, W, H, world, { t: clock, p: 0.3 });
-      if (st.step === 'rules') drawRulesBackdrop(c, b, u);
-    }
+    assets.scene(c, W, H, st.picks.where, { t: clock, p: 0.3 });      /* (on the way back to the start the world is held while the landing fades in over it) */
+    if (st.step === 'start') return;
+    if (st.step === 'rules') drawRulesBackdrop(c, b, u);
     if (st.step === 'name') drawNames(c, b, u);
     for (const p of pops) drawPop(c, b, u, p);
     drawCubo(c, b, u);
@@ -764,29 +765,19 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     c.strokeStyle = col('ui.gold'); c.beginPath(); c.arc(x, y, rad, -Math.PI / 2, -Math.PI / 2 + holding.k * 6.2832); c.stroke();
     c.restore();
   }
-  function drawCarousel(c, W, H, b, u){
-    const n = F.WORLDS.length, cb = carouselBox(b), gap = cb.w * 0.025, stride = cb.w + gap;
-    const base = Math.floor(car.pos);
-    const k = cb.w / b.w;
-    c.fillStyle = col('shade.paper'); c.fillRect(0, 0, W, H);
-    /* a soft backdrop of the world being chosen */
-    c.save(); c.globalAlpha = 0.5; assets.scene(c, W, H, F.WORLDS[wrapN(Math.round(car.pos), n)], { t: clock, p: 0.3 }); c.restore();
-    c.save(); c.globalAlpha = 0.55; c.fillStyle = col('earth.snow'); c.fillRect(0, 0, W, H); c.restore();
-    for (let off = -2; off <= 3; off++){
-      const idx = base + off, cx = b.x + b.w / 2 + (idx - car.pos) * stride, x0 = cx - cb.w / 2, y0 = b.y + cb.y;
-      if (x0 > b.x + b.w || x0 + cb.w < b.x) continue;
-      const id = F.WORLDS[wrapN(idx, n)], cur = Math.abs(idx - car.pos) < 0.5;
-      c.save();
-      rrect(c, x0, y0, cb.w, cb.h, u * 3.4); c.clip();
-      /* the world, scaled to the card's width and cropped to its height */
-      c.save(); c.translate(x0, y0 - 0.1 * b.h * k); c.scale(k, k);
-      assets.scene(c, b.w, b.h, id, { t: clock, p: 0.3 });
-      c.restore();
-      ambient(c, id, x0, y0, cb.w, cb.h, clock, still);
-      if (!cur){ c.fillStyle = al('shade.ink', 0.28); c.fillRect(x0, y0, cb.w, cb.h); }
-      c.restore();
-      c.save(); rrect(c, x0, y0, cb.w, cb.h, u * 3.4); c.lineWidth = u * (cur ? 1.1 : 0.6); c.strokeStyle = cur ? col('earth.snow') : al('earth.snow', 0.7); c.stroke(); c.restore();
-    }
+  /* a world's card: its picture cropped to the card, drifting things in the chosen one (the others are drawn once) */
+  function drawWorldCards(){
+    if (!ui.worlds) return;
+    ui.worlds.forEach((w, i) => {
+      const on = i === st.worldIx;
+      if (w.drawn && !(on && !still) && !(w.wasOn !== on)) return;
+      const g = w.cv.getContext && w.cv.getContext('2d'); if (!g) return;
+      w.drawn = true; w.wasOn = on;
+      const cw = w.cv.width, ch = w.cv.height, sw_ = ch * 16 / 9, T = on ? clock : 0.4;
+      g.clearRect(0, 0, cw, ch);
+      g.save(); g.translate(-(sw_ - cw) / 2, 0); assets.scene(g, sw_, ch, w.id, { t: T, p: 0.3 }); g.restore();
+      if (on) ambient(g, w.id, 0, 0, cw, ch, clock, still);
+    });
   }
   function drawCubo(c, b, u){
     const hh = 36 * u, base = b.y + b.h * 0.975, x = b.x + b.w * cubo.x;
@@ -820,7 +811,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
      rects in the same pixels the canvas draws in: the floating things keep out of them */
   function uiRects(){
     const out = [];
-    for (const el of [back, arms, steps, bubble, ui.q, ui.mpill, ui.wheel]){
+    for (const el of [back, arms, steps, bubble, heading, ui.q, ui.mpill, ui.wheel]){
       if (!el || !el.getBoundingClientRect || el.hidden) continue;
       const r = el.getBoundingClientRect();
       if (r && r.width > 0 && r.height > 0) out.push(r);
@@ -841,7 +832,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     const ids = (st.picks.things || []).map(t => t.id), mult = SPEED_MULT[st.picks.speed] ?? 1, T = still ? 0 : clock;
     if (!ids.length) return;
     const many = st.q === 'many' ? MANY_SHOWN[st.picks.many] ?? 4 : 6;
-    const size = u * 9, left = b.x + b.w * 0.2, right = b.x + b.w * 0.97, rects = uiRects();
+    const size = u * 13, left = b.x + b.w * 0.2, right = b.x + b.w * 0.97, rects = uiRects();
     for (let i = 0; i < many; i++){
       const lane = i % 5, a = (i * 0.618) % 1, id = ids[i % ids.length];
       const run = st.q === 'many' ? 0.03 + a * 0.01 : 0.05;
@@ -875,7 +866,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     rrect(c, cx - ww / 2, cy - row * 2.2, ww, row * 4.4, u * 4); c.fillStyle = col('earth.snow'); c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1; c.clip();
     for (let k = -2; k <= 2; k++){
       const name = names[(((at + k) % n) + n) % n], y = cy + (k - off) * row, d = Math.abs(k - off);
-      const px = row * (d < 0.5 ? 0.62 : 0.42);
+      const px = row * (d < 0.5 ? 0.74 : 0.5);
       c.globalAlpha = Math.max(0, 1 - d * 0.42);
       c.font = `700 ${px}px Fredoka, "Outfit", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       let size = px; while (c.measureText(name).width > ww * 0.92 && size > 10){ size -= 1; c.font = `700 ${size}px Fredoka, "Outfit", system-ui, sans-serif`; }
@@ -885,7 +876,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     c.restore();
     /* the pointer: the one in the middle is the one kept */
     c.save(); c.fillStyle = col('ui.go'); const ax = cx - ww / 2 - u * 1.2;
-    c.beginPath(); c.moveTo(ax - u * 4, cy - u * 3.4); c.lineTo(ax + u * 2, cy); c.lineTo(ax - u * 4, cy + u * 3.4); c.closePath(); c.fill(); c.restore();
+    c.beginPath(); c.moveTo(ax - u * 5.5, cy - u * 4.6); c.lineTo(ax + u * 2.5, cy); c.lineTo(ax - u * 5.5, cy + u * 4.6); c.closePath(); c.fill(); c.restore();
   }
 
   /* the little Cubos on the game cards (a card's Cubo moves while a hand is near it) */
@@ -909,7 +900,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   addEventListener('keydown', keys, true);
 
   Object.defineProperties(root, { state: { get: () => st }, step: { get: () => st.step }, active: { get: () => st.step !== 'start' }, zone: { get: () => ({ ...zone }) }, clock: { get: () => clock },
-    holding: { get: () => (holding ? { ...holding } : null) }, carousel: { get: () => ({ pos: car.pos, goal: car.goal, t: car.t }) } });
+    holding: { get: () => (holding ? { ...holding } : null) } });
   return Object.assign(root, {
     tick: tickAll, draw, event: dispatch,
     /* the page gives the start screen it shows, so arms-up can fill its ring */
