@@ -20,6 +20,7 @@ import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as colourCover } from '../games/colour-it-in.js';
+import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
@@ -98,6 +99,8 @@ const ART = {
     const wide = W / H > 1.4, s = H / 1080, tx = wide ? (W - 1920 * s) / 2 : W * 0.3 - 768 * s, ty = 0;
     c.save(); c.translate(tx, ty); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
   },
+  /* Strike a Pose: Cubo standing in the hole of a big wall, its rim glowing gold, another wall coming down the path behind */
+  'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });
     s.drawBack(c, W, H); s.drawFront(c, W, H);

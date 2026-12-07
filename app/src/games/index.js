@@ -19,6 +19,7 @@ import peekaboo from './peekaboo.js';
 import peekabooLab from './labs/peekaboo-lab.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
+import strikeAPose from './labs/strike-a-pose.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course.js';
 import colourItIn from './colour-it-in.js';
@@ -37,7 +38,8 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
 /* (Look-off: the same short Run game in four graphics styles, switched live with the keys 1 to 4: src/lookoff/README.md) */
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
 /* (Colour It In, a calm colouring book painted with the arms: a test game too, until the owner has played it) */
-export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, lookOff];
+/* (Strike a Pose: fit through the shape on the wall coming down your path; a test game until the owner has played it) */
+export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, lookOff, strikeAPose];
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */

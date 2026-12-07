@@ -45,6 +45,7 @@ export const BLURB = {
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
   'colour-it-in': 'Paint a giant picture with your arms - and watch it come alive',
+  'strike-a-pose': 'Make the shape on the wall with your body and fit right through it!',
   'look-off': 'A short run in four graphics styles. Keys 1 to 4 change the look while you play.'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
@@ -66,6 +67,7 @@ export const ICONS = {
   'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
   'ninja-course': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'sprint' },
   'colour-it-in': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'brush' },
+  'strike-a-pose': { cols: [color('touch.lagoon'), color('touch.sunflower')], glyph: 'pose' },
   'look-off': { cols: [color('touch.bubblegum'), color('touch.lagoon')], glyph: 'sprint' }
 };
 const GLYPHS = {
@@ -82,6 +84,7 @@ const GLYPHS = {
   book: '<path d="M50 28c-9-8-22-10-34-7v52c12-3 25-1 34 7 9-8 22-10 34-7V21c-12-3-25-1-34 7z" fill="#fff"/><path d="M50 28v52" stroke="#000" stroke-opacity=".18" stroke-width="3"/>',
   wing: '<path d="M50 52C40 36 22 30 8 34c10 4 16 12 18 22 6-6 14-8 24-4zM50 52c10-16 28-22 42-18-10 4-16 12-18 22-6-6-14-8-24-4z" fill="#fff"/><ellipse cx="50" cy="58" rx="7" ry="14" fill="#fff"/><path d="M46 44l4-16 4 16z" fill="#fff"/>',
   ball: '<circle cx="50" cy="50" r="34" fill="#fff"/><path d="M50 16v68M16 50h68M26 26l48 48M74 26L26 74" stroke="#000" stroke-opacity=".16" stroke-width="4" fill="none"/><circle cx="50" cy="50" r="7" fill="#000" opacity=".14"/>',
+  pose: '<rect x="14" y="10" width="72" height="80" rx="10" fill="white" opacity=".35"/><circle cx="50" cy="26" r="9" fill="white"/><path d="M50 38v24M50 44L30 26M50 44l20-18M50 62l-14 20M50 62l14 20" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
   sprint: '<circle cx="58" cy="22" r="10" fill="white"/><path d="M52 36h14l6 18-10 6 8 22h-10l-8-18-8 12-10-6 14-22z" fill="white"/><path d="M18 40h16M12 54h20M20 68h14" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".8"/>',
   tower: '<path d="M30 30h8v-8h8v8h8v-8h8v8h8v14H30z" fill="#fff"/><path d="M34 44h32v36H34z" fill="#fff"/><path d="M45 80V64a5 5 0 0 1 10 0v16z" fill="#000" opacity=".15"/>'
 };
