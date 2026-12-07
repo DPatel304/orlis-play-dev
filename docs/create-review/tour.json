@@ -1,0 +1,632 @@
+{
+ "stills": [
+  {
+   "n": 1,
+   "ord": 1,
+   "name": "home-create-row",
+   "file": "01-home-create-row.jpg",
+   "label": "Home scrolled to the Create row: three Make a game slots (the focus is on the first)"
+  },
+  {
+   "n": 2,
+   "ord": 2,
+   "name": "create-landing",
+   "file": "02-create-landing.jpg",
+   "label": "Create landing: Make a game banner, Cubo, three family slots"
+  },
+  {
+   "n": 3,
+   "ord": 3,
+   "name": "where-meadow",
+   "file": "03-where-meadow.jpg",
+   "label": "Where: the world carousel, first world (Meadow), its neighbours peeking"
+  },
+  {
+   "n": 4,
+   "ord": 4,
+   "name": "game-kinds",
+   "file": "04-game-kinds.jpg",
+   "label": "The game kind step: four cards Collect, Dodge, Keep up, Stack"
+  },
+  {
+   "n": 5,
+   "ord": 5,
+   "name": "what-groups",
+   "file": "05-what-groups.jpg",
+   "label": "What: the five group tiles"
+  },
+  {
+   "n": 6,
+   "ord": 6,
+   "name": "what-parade-food",
+   "file": "06-what-parade-food.jpg",
+   "label": "What: food parade"
+  },
+  {
+   "n": 7,
+   "ord": 7,
+   "name": "what-first-pick",
+   "file": "07-what-first-pick.jpg",
+   "label": "What: first pick flying to the tray"
+  },
+  {
+   "n": 8,
+   "ord": 8,
+   "name": "what-tray",
+   "file": "08-what-tray.jpg",
+   "label": "What: the tray with 3 things picked"
+  },
+  {
+   "n": 9,
+   "ord": 9,
+   "name": "what-done-focus",
+   "file": "09-what-done-focus.jpg",
+   "label": "What: remote focus on the \"done\" button"
+  },
+  {
+   "n": 10,
+   "ord": 10,
+   "name": "rules-speed",
+   "file": "10-rules-speed.jpg",
+   "label": "Rules: how fast (default stop shown)"
+  },
+  {
+   "n": 11,
+   "ord": 11,
+   "name": "rules-speed-set",
+   "file": "11-rules-speed-set.jpg",
+   "label": "Rules: speed raised 1 stop(s)"
+  },
+  {
+   "n": 12,
+   "ord": 12,
+   "name": "rules-many",
+   "file": "12-rules-many.jpg",
+   "label": "Rules: how many (the background shows the result)"
+  },
+  {
+   "n": 13,
+   "ord": 13,
+   "name": "rules-many-set",
+   "file": "13-rules-many-set.jpg",
+   "label": "Rules: how many raised 1 stop(s)"
+  },
+  {
+   "n": 14,
+   "ord": 14,
+   "name": "name-wheel",
+   "file": "14-name-wheel.jpg",
+   "label": "Name: the wheel of goofy names"
+  },
+  {
+   "n": 15,
+   "ord": 15,
+   "name": "name-spun",
+   "file": "15-name-spun.jpg",
+   "label": "Name: after one spin (Right)"
+  },
+  {
+   "n": 16,
+   "ord": 16,
+   "name": "play-countdown",
+   "file": "16-play-countdown.jpg",
+   "label": "Play: the 3-2-1 with Cubo (saving the game)"
+  },
+  {
+   "n": 17,
+   "ord": 17,
+   "name": "collect-start-howto",
+   "file": "17-collect-start-howto.jpg",
+   "label": "collect: the start, How to play"
+  },
+  {
+   "n": 18,
+   "ord": 18,
+   "name": "collect-start-ready",
+   "file": "18-collect-start-ready.jpg",
+   "label": "collect: the start, Ready"
+  },
+  {
+   "n": 19,
+   "ord": 19,
+   "name": "collect-start-set",
+   "file": "19-collect-start-set.jpg",
+   "label": "collect: the start, Set"
+  },
+  {
+   "n": 20,
+   "ord": 20,
+   "name": "collect-start-go",
+   "file": "20-collect-start-go.jpg",
+   "label": "collect: the start, GO!"
+  },
+  {
+   "n": 21,
+   "ord": 21,
+   "name": "collect-go",
+   "file": "21-collect-go.jpg",
+   "label": "collect: the first moment of play"
+  },
+  {
+   "n": 22,
+   "ord": 22,
+   "name": "collect-early",
+   "file": "22-collect-early.jpg",
+   "label": "collect early (t=9s, {\"score\":[6,10],\"hp\":[1,1],\"onScreen\":5})"
+  },
+  {
+   "n": 23,
+   "ord": 23,
+   "name": "collect-mid",
+   "file": "23-collect-mid.jpg",
+   "label": "collect middle (t=32s, {\"score\":[26,49],\"hp\":[1,1],\"onScreen\":4})"
+  },
+  {
+   "n": 24,
+   "ord": 24,
+   "name": "collect-late",
+   "file": "24-collect-late.jpg",
+   "label": "collect late (t=56s, {\"score\":[49,85],\"hp\":[1,1],\"onScreen\":6})"
+  },
+  {
+   "n": 25,
+   "ord": 25,
+   "name": "collect-finishing",
+   "file": "25-collect-finishing.jpg",
+   "label": "collect: the end of the round"
+  },
+  {
+   "n": 26,
+   "ord": 26,
+   "name": "collect-results",
+   "file": "26-collect-results.jpg",
+   "label": "collect: results (after the stage)"
+  },
+  {
+   "n": 27,
+   "ord": 27,
+   "name": "collect-results-2",
+   "file": "27-collect-results-2.jpg",
+   "label": "collect: results, a few seconds later"
+  },
+  {
+   "n": 28,
+   "ord": 28,
+   "name": "collect-results-3",
+   "file": "28-collect-results-3.jpg",
+   "label": "collect: results, ten seconds in (buttons)"
+  },
+  {
+   "n": 29,
+   "ord": 29,
+   "name": "dodge-start-howto",
+   "file": "29-dodge-start-howto.jpg",
+   "label": "dodge: the start, How to play"
+  },
+  {
+   "n": 30,
+   "ord": 30,
+   "name": "dodge-start-go",
+   "file": "30-dodge-start-go.jpg",
+   "label": "dodge: the start, GO!"
+  },
+  {
+   "n": 31,
+   "ord": 31,
+   "name": "dodge-go",
+   "file": "31-dodge-go.jpg",
+   "label": "dodge: the first moment of play"
+  },
+  {
+   "n": 32,
+   "ord": 32,
+   "name": "dodge-early",
+   "file": "32-dodge-early.jpg",
+   "label": "dodge early (t=9s, {\"score\":[0,0],\"hp\":[0.9,1],\"onScreen\":3})"
+  },
+  {
+   "n": 33,
+   "ord": 33,
+   "name": "dodge-mid",
+   "file": "33-dodge-mid.jpg",
+   "label": "dodge middle (t=32s, {\"score\":[0,0],\"hp\":[0.7000000000000001,0.7000000000000001],\"onScreen\":4})"
+  },
+  {
+   "n": 34,
+   "ord": 34,
+   "name": "dodge-late",
+   "file": "34-dodge-late.jpg",
+   "label": "dodge late (t=57s, {\"score\":[0,0],\"hp\":[0.6000000000000001,0.5000000000000001],\"onScreen\":4})"
+  },
+  {
+   "n": 35,
+   "ord": 35,
+   "name": "dodge-finishing",
+   "file": "35-dodge-finishing.jpg",
+   "label": "dodge: the end of the round"
+  },
+  {
+   "n": 36,
+   "ord": 36,
+   "name": "dodge-results",
+   "file": "36-dodge-results.jpg",
+   "label": "dodge: results (after the stage)"
+  },
+  {
+   "n": 37,
+   "ord": 37,
+   "name": "dodge-results-2",
+   "file": "37-dodge-results-2.jpg",
+   "label": "dodge: results, a few seconds later"
+  },
+  {
+   "n": 38,
+   "ord": 38,
+   "name": "dodge-results-3",
+   "file": "38-dodge-results-3.jpg",
+   "label": "dodge: results, ten seconds in (buttons)"
+  },
+  {
+   "n": 39,
+   "ord": 39,
+   "name": "keepup-start-howto",
+   "file": "39-keepup-start-howto.jpg",
+   "label": "keepup: the start, How to play"
+  },
+  {
+   "n": 40,
+   "ord": 40,
+   "name": "keepup-start-go",
+   "file": "40-keepup-start-go.jpg",
+   "label": "keepup: the start, GO!"
+  },
+  {
+   "n": 41,
+   "ord": 41,
+   "name": "keepup-go",
+   "file": "41-keepup-go.jpg",
+   "label": "keepup: the first moment of play"
+  },
+  {
+   "n": 42,
+   "ord": 42,
+   "name": "keepup-early",
+   "file": "42-keepup-early.jpg",
+   "label": "keepup early (t=9s, {\"score\":[4,6],\"hp\":[1,1],\"onScreen\":2})"
+  },
+  {
+   "n": 43,
+   "ord": 43,
+   "name": "keepup-mid",
+   "file": "43-keepup-mid.jpg",
+   "label": "keepup middle (t=32s, {\"score\":[20,21],\"hp\":[1,1],\"onScreen\":2})"
+  },
+  {
+   "n": 44,
+   "ord": 44,
+   "name": "keepup-late",
+   "file": "44-keepup-late.jpg",
+   "label": "keepup late (t=56s, {\"score\":[34,37],\"hp\":[1,1],\"onScreen\":2})"
+  },
+  {
+   "n": 45,
+   "ord": 45,
+   "name": "keepup-finishing",
+   "file": "45-keepup-finishing.jpg",
+   "label": "keepup: the end of the round"
+  },
+  {
+   "n": 46,
+   "ord": 46,
+   "name": "keepup-results",
+   "file": "46-keepup-results.jpg",
+   "label": "keepup: results (after the stage)"
+  },
+  {
+   "n": 47,
+   "ord": 47,
+   "name": "keepup-results-2",
+   "file": "47-keepup-results-2.jpg",
+   "label": "keepup: results, a few seconds later"
+  },
+  {
+   "n": 48,
+   "ord": 48,
+   "name": "keepup-results-3",
+   "file": "48-keepup-results-3.jpg",
+   "label": "keepup: results, ten seconds in (buttons)"
+  },
+  {
+   "n": 49,
+   "ord": 49,
+   "name": "stack-start-howto",
+   "file": "49-stack-start-howto.jpg",
+   "label": "stack: the start, How to play"
+  },
+  {
+   "n": 50,
+   "ord": 50,
+   "name": "stack-start-go",
+   "file": "50-stack-start-go.jpg",
+   "label": "stack: the start, GO!"
+  },
+  {
+   "n": 51,
+   "ord": 51,
+   "name": "stack-go",
+   "file": "51-stack-go.jpg",
+   "label": "stack: the first moment of play"
+  },
+  {
+   "n": 52,
+   "ord": 52,
+   "name": "stack-early",
+   "file": "52-stack-early.jpg",
+   "label": "stack early (t=9s, {\"score\":[3,3],\"hp\":[1,1],\"onScreen\":2})"
+  },
+  {
+   "n": 53,
+   "ord": 53,
+   "name": "stack-mid",
+   "file": "53-stack-mid.jpg",
+   "label": "stack middle (t=32s, {\"score\":[11,26],\"hp\":[1,1],\"onScreen\":1})"
+  },
+  {
+   "n": 54,
+   "ord": 54,
+   "name": "stack-late",
+   "file": "54-stack-late.jpg",
+   "label": "stack late (t=56s, {\"score\":[37,34],\"hp\":[1,1],\"onScreen\":2})"
+  },
+  {
+   "n": 55,
+   "ord": 55,
+   "name": "stack-finishing",
+   "file": "55-stack-finishing.jpg",
+   "label": "stack: the end of the round"
+  },
+  {
+   "n": 56,
+   "ord": 56,
+   "name": "stack-results",
+   "file": "56-stack-results.jpg",
+   "label": "stack: results (after the stage)"
+  },
+  {
+   "n": 57,
+   "ord": 57,
+   "name": "stack-results-2",
+   "file": "57-stack-results-2.jpg",
+   "label": "stack: results, a few seconds later"
+  },
+  {
+   "n": 58,
+   "ord": 58,
+   "name": "stack-results-3",
+   "file": "58-stack-results-3.jpg",
+   "label": "stack: results, ten seconds in (buttons)"
+  },
+  {
+   "n": 59,
+   "ord": 59,
+   "name": "builtin-popparty-howto",
+   "file": "59-builtin-popparty-howto.jpg",
+   "label": "built-in Pop Party for comparison: the start, How to play"
+  },
+  {
+   "n": 60,
+   "ord": 60,
+   "name": "builtin-popparty-go",
+   "file": "60-builtin-popparty-go.jpg",
+   "label": "built-in Pop Party for comparison: the start, GO!"
+  },
+  {
+   "n": 61,
+   "ord": 61,
+   "name": "builtin-popparty-mid",
+   "file": "61-builtin-popparty-mid.jpg",
+   "label": "built-in Pop Party for comparison: a moment of play (t=26s)"
+  },
+  {
+   "n": 62,
+   "ord": 62,
+   "name": "builtin-popparty-results",
+   "file": "62-builtin-popparty-results.jpg",
+   "label": "built-in Pop Party for comparison: results"
+  },
+  {
+   "n": 63,
+   "ord": 63,
+   "name": "builtin-popparty-results-3",
+   "file": "63-builtin-popparty-results-3.jpg",
+   "label": "built-in Pop Party for comparison: results, thirteen seconds in"
+  },
+  {
+   "n": 64,
+   "ord": 64,
+   "name": "home-made-by-us",
+   "file": "64-home-made-by-us.jpg",
+   "label": "Home with 3 made games: a Made by us row, no Make a game slot left"
+  },
+  {
+   "n": 65,
+   "ord": 65,
+   "name": "create-landing-full",
+   "file": "65-create-landing-full.jpg",
+   "label": "Create landing with three games made (a Made-by-us row of three)"
+  },
+  {
+   "n": 66,
+   "ord": 66,
+   "name": "slots-full",
+   "file": "66-slots-full.jpg",
+   "label": "Slots full: pressing Make a game with 3 games made"
+  }
+ ],
+ "facts": {
+  "presses": {
+   "collect": [
+    "Home: 6xDown + OK",
+    "OK (start)",
+    "Enter",
+    "OK (world)",
+    "Enter",
+    "Enter",
+    "OK (group)",
+    "Enter",
+    "ArrowRight",
+    "Enter",
+    "ArrowRight",
+    "Enter",
+    "ArrowDown",
+    "ArrowDown",
+    "Enter",
+    "OK (done)",
+    "ArrowUp",
+    "Enter",
+    "ArrowUp",
+    "Enter",
+    "OK x2 (rules)",
+    "ArrowRight",
+    "Enter",
+    "OK (keep name)"
+   ],
+   "dodge": [
+    "Home: 6xDown + OK",
+    "OK (start)",
+    "ArrowRight",
+    "Enter",
+    "OK (world)",
+    "ArrowRight",
+    "Enter",
+    "ArrowRight",
+    "Enter",
+    "OK (group)",
+    "Enter",
+    "ArrowRight",
+    "Enter",
+    "ArrowDown",
+    "ArrowDown",
+    "Enter",
+    "OK (done)",
+    "Enter",
+    "Enter",
+    "OK x2 (rules)",
+    "Enter",
+    "OK (keep name)"
+   ],
+   "keepup": [
+    "Home: 6xDown + OK",
+    "OK (start)",
+    "ArrowRight",
+    "ArrowRight",
+    "Enter",
+    "OK (world)",
+    "ArrowRight",
+    "ArrowRight",
+    "Enter",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowRight",
+    "Enter",
+    "OK (group)",
+    "Enter",
+    "ArrowDown",
+    "ArrowDown",
+    "Enter",
+    "OK (done)",
+    "Enter",
+    "Enter",
+    "OK x2 (rules)",
+    "Enter",
+    "OK (keep name)"
+   ],
+   "stack": [
+    "Home: 6xDown + OK",
+    "OK (start)",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowRight",
+    "Enter",
+    "OK (world)",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowRight",
+    "Enter",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowRight",
+    "ArrowRight",
+    "Enter",
+    "OK (group)",
+    "Enter",
+    "ArrowRight",
+    "Enter",
+    "ArrowDown",
+    "ArrowDown",
+    "Enter",
+    "OK (done)",
+    "Enter",
+    "Enter",
+    "OK x2 (rules)",
+    "Enter",
+    "OK (keep name)"
+   ]
+  },
+  "seconds": {
+   "collect": {
+    "landingToPlayMode": 23.8,
+    "homeToPlayMode": 27.9
+   },
+   "dodge": {
+    "landingToPlayMode": 17.6,
+    "homeToPlayMode": 20.4
+   },
+   "keepup": {
+    "landingToPlayMode": 17.5,
+    "homeToPlayMode": 20.4
+   },
+   "stack": {
+    "landingToPlayMode": 19.6,
+    "homeToPlayMode": 22.4
+   }
+  },
+  "notes": [
+   "collect: 6 Down presses on Home, slot focused: true",
+   "collect: name kept \"Super Apple Pear Mix-Up\", picks {\"where\":\"meadow\",\"speed\":4,\"many\":4}",
+   "collect: start times {\"how\":true,\"own\":false,\"fadeIn\":0.8,\"ready\":5.4,\"set\":6.1000000000000005,\"go\":6.800000000000001,\"done\":8}",
+   "collect: [{\"t\":9.266599999999976,\"over\":false,\"score\":[6,10],\"hp\":[1,1],\"things\":5},{\"t\":31.81660000000073,\"over\":false,\"score\":[26,49],\"hp\":[1,1],\"things\":4},{\"t\":56.36659999999939,\"over\":false,\"score\":[49,85],\"hp\":[1,1],\"things\":6}]",
+   "dodge: 6 Down presses on Home, slot focused: true",
+   "dodge: name kept \"Jolly Bee Dodge Party\", picks {\"where\":\"night\",\"speed\":3,\"many\":3}",
+   "dodge: start times {\"how\":true,\"own\":false,\"fadeIn\":0.8,\"ready\":5.4,\"set\":6.1000000000000005,\"go\":6.800000000000001,\"done\":8}",
+   "dodge: [{\"t\":9.483299999999979,\"over\":false,\"score\":[0,0],\"hp\":[0.9,1],\"things\":3},{\"t\":32.116500000000734,\"over\":false,\"score\":[0,0],\"hp\":[0.7000000000000001,0.7000000000000001],\"things\":4},{\"t\":56.6831999999994,\"over\":false,\"score\":[0,0],\"hp\":[0.6000000000000001,0.5000000000000001],\"things\":4}]",
+   "keepup: 6 Down presses on Home, slot focused: true",
+   "keepup: name kept \"Mega Balloon Keep-Up Time\", picks {\"where\":\"beach\",\"speed\":3,\"many\":3}",
+   "keepup: start times {\"how\":true,\"own\":false,\"fadeIn\":0.8,\"ready\":5.4,\"set\":6.1000000000000005,\"go\":6.800000000000001,\"done\":8}",
+   "keepup: [{\"t\":9.26669999999998,\"over\":false,\"score\":[4,6],\"hp\":[1,1],\"things\":2},{\"t\":31.83320000000074,\"over\":false,\"score\":[20,21],\"hp\":[1,1],\"things\":2},{\"t\":56.3997999999994,\"over\":false,\"score\":[34,37],\"hp\":[1,1],\"things\":2}]",
+   "stack: 6 Down presses on Home, slot focused: true",
+   "stack: name kept \"Mega Maple Leaf Stack Attack\", picks {\"where\":\"snow\",\"speed\":3,\"many\":3}",
+   "stack: start times {\"how\":true,\"own\":false,\"fadeIn\":0.8,\"ready\":5.4,\"set\":6.1000000000000005,\"go\":6.800000000000001,\"done\":8}",
+   "stack: [{\"t\":9.316499999999976,\"over\":false,\"score\":[3,3],\"hp\":[1,1],\"things\":2},{\"t\":31.883300000000734,\"over\":false,\"score\":[11,26],\"hp\":[1,1],\"things\":1},{\"t\":56.43329999999941,\"over\":false,\"score\":[37,34],\"hp\":[1,1],\"things\":2}]",
+   "full: 0 Down presses on Home, slot focused: false"
+  ],
+  "fast": {
+   "presses": "18 (6 Down on Home + 12)",
+   "Home_arrows": 6,
+   "create_presses": 12,
+   "seconds_from_the_OK_on_the_Make_a_game_slot": {
+    "create page open": 0.1,
+    "where": 0.7,
+    "game": 0.7,
+    "what": 0.8,
+    "group opened": 1.2,
+    "one thing taken": 1.5,
+    "rules": 1.6,
+    "name": 1.9,
+    "3-2-1 begins": 2,
+    "game screen (How to play)": 6.3,
+    "GO": 13.2
+   }
+  }
+ }
+}
