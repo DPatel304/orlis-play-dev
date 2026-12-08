@@ -16,7 +16,7 @@ export const COURSE = makeCourse({
     { id: 'hurdles', t0: 0, t1: 33, x0: 0, x1: 33, kind: 'zone', energy: 'warm', hint: ['acrobat', 'Run on the spot!'] },
     { id: 'laundry', t0: 33, t1: 65, x0: 33, x1: 65, kind: 'zone', energy: 'build', hint: ['acrobat', 'Jump and duck!'] },
     { id: 'sprinkler', t0: 65, t1: 75, x0: 65, x1: 75, kind: 'setpiece', energy: 'peak', hint: ['acrobat', 'Splash! Jump and duck!'] },
-    { id: 'wall', t0: 75, t1: 90, x0: 75, x1: 81, kind: 'finale', energy: 'finale', hint: ['acrobat', 'Climb the wall!'] }
+    { id: 'wall', t0: 75, t1: 90, x0: 75, x1: 81, kind: 'finale', energy: 'finale', hint: ['acrobat', 'Climb the net!'] }
   ],
   obstacles: [
     hurdle(17, 0), hurdle(20, 1), hurdle(23, 0), hurdle(26, 1), hurdle(29, 0),
@@ -36,13 +36,13 @@ export const COURSE = makeCourse({
   flags: [{ id: 'f1', x: 31 }, { id: 'f2', x: 62 }],
   /* the scenery's surprises: t for the pacing checker, x where the runner is when they happen (`on` names a moment that is not a place: the climber at the top) */
   surprises: [
-    { t: 8, x: 8, what: 'the cat stretches on the fence' },
-    { t: 21, x: 21, what: 'a ball bounces over the fence' },
-    { t: 34, x: 34, what: 'a bird lands on the laundry line' },
-    { t: 47, x: 47, what: 'a sheet flaps up' },
-    { t: 60, x: 60, what: 'the cat moves to the top of the wall' },
+    { t: 8, x: 8, what: 'the owl stretches its wings' },
+    { t: 21, x: 21, what: 'a butterfly flutters by' },
+    { t: 34, x: 34, what: 'a bird lands on the rope' },
+    { t: 47, x: 47, what: 'a leaf garland rustles' },
+    { t: 60, x: 60, what: 'the owl flies to the treehouse' },
     { t: 70, x: 70, what: 'the sprinkler bursts on' },
-    { t: 84, on: 'top', what: 'the cat cheers from the wall' }
+    { t: 84, on: 'top', what: 'the owl cheers from the treehouse' }
   ],
   celebrate: 89,
   stars: [76, 66]       /* (80 and 74 until 2026-12-08: a perfect run is now about 63 s, the rig's adults about 71 to 74 s) */

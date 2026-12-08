@@ -1,4 +1,8 @@
-# Ninja Course: the backyard look (mock-up)
+# Ninja Course
+
+**The look now (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`): treehouse decks round big trunks joined by rope bridges with nets, logs to jump, a rope with leafy garlands and swinging padded bars to duck, the water spouts, a climbing net up to the treehouse, the slide and the jump into a leaf pile; an owl watches in place of the cat. The course, the moves and the rules are unchanged. The backyard look below is the first one, kept as history.
+
+# The backyard look (mock-up, the first look)
 
 Look stills for a new game idea, **Ninja Course**, in the look the owner chose on 2026-12-04: a homemade backyard obstacle course. This is a mock-up only: no game, no app code changed. Phase 1 is 2D only (0076), so everything is drawn in the 2D kit.
 
