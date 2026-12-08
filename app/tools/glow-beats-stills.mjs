@@ -19,6 +19,10 @@ const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--
 const ID = 'glow-beats', [LINEUP] = argv.filter((a, i) => !a.startsWith('--') && !(argv[i - 1] || "").startsWith("--"));
 const COVER = opt('cover', null) && resolve(opt('cover', null));          /* --cover <file.jpg>: just the cover (the home screen's art and title, 1280 x 720) */
 const ATS = String(opt('at', '')).split(',').filter(Boolean).map(Number).sort((a, b) => a - b), RESULTS = argv.includes('--results');
+const PERFECT = argv.includes('--perfect');      /* --perfect: staged "ideal children": after the rig moves, each child's hand is put on the pad that is due on its beat (for pictures of Perfect and Together!) */
+const TOG = argv.includes('--together');          /* --together: a picture 0.5 s after each "Together!" the rig's children earn (the first four) */
+const TOGMAX = +opt('togmax', 4);
+const TOGFROM = +opt('togfrom', 0);               /* --togfrom <s>: only Together! moments from this second on */
 const EVERY = +opt('every', 0.5), OUT = resolve(opt('out', '/tmp/rr-capture/' + ID + '-' + LINEUP));
 const [VW, VH] = String(opt('size', '960x540')).split('x').map(Number), VPORT = Number(process.env.PORT || 6411);
 const BASE = `http://127.0.0.1:${VPORT}/`, sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -75,22 +79,24 @@ for (let i = 0; i < 4000 && !done; i++){
   await p.waitForTimeout(1);
 }
 await started;
-let nextAt = 0, lastMode = '', lastStage = '', tail = 0, startN = 0;
+let togSeen = 0, togDue = null, togShots = 0, nextAt = 0, lastMode = '', lastStage = '', tail = 0, startN = 0;
 for (let g = 0; g < 40000; g++){
   await pump(2);
-  const S = await p.evaluate(() => {
+  const S = await p.evaluate((perfect) => {
     const r = window.__round(), md = window.__mode(), sc = window.__scene && window.__scene(), s = window.__start && window.__start();
     if ((!s || !s.went) || md === 'results') window.__ptm.live(1 / 30);
-    const gm = window.__game();
-    return { starting: !!(s && !s.went), t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
-  });
+    const gm = window.__round();
+    if (perfect && gm && gm._hands && !gm.__perfect){ gm.__perfect = true; const real = gm._hands.bind(gm); gm._hands = (i) => { const pad = gm.pads.filter(q => q.i === i && q.state === 'live').sort((x, y) => x.beatT - y.beatT)[0]; return pad && pad.beatT - gm.t < 0.06 && pad.beatT - gm.t > -0.12 ? [['R', { x: pad.x, y: pad.y }]] : real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]); }; }
+    return { sc: gm && gm.score ? gm.score.join('/') + ' perf ' + gm.perfects.join('/') : '', tog: gm ? gm.togethers : 0, starting: !!(s && !s.went), t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
+  }, PERFECT);
   await checkT('game frame ' + g + ' t=' + S.t + ' mode ' + S.md);
   /* How to play, Ready / Set / GO!: the round's clock stands still, so a picture every second of the game's own time (30 steps of 1/30) */
   if (S.starting) continue;
   const late = S.md === 'results' || S.over || (S.secs && S.t >= S.secs - 0.5);
   if (S.md !== lastMode || S.stage !== lastStage){ lastMode = S.md; lastStage = S.stage; }
+  if (TOG && S.md === 'play'){ if (S.tog > togSeen){ togSeen = S.tog; if (S.t >= TOGFROM) togDue = S.t + 0.45; } if (togDue != null && S.t >= togDue && togShots < TOGMAX){ togDue = null; togShots++; await shot('together'); } if (togShots >= TOGMAX) break; }
   if (ATS.length && S.md === 'play' && S.t >= ATS[0]){ await shot('at'); ATS.shift(); }
-  if (!ATS.length && !RESULTS) break;
+  if (!ATS.length && !RESULTS && !TOG) break;
   if (S.md === 'results'){ tail++; if (RESULTS && (tail === 150 || tail === 330)) await shot('results'); if (tail > 340 || !RESULTS) break; }
   if (S.md !== 'play' && S.md !== 'starting' && S.md !== 'results') break;
 }
