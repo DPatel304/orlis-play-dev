@@ -111,11 +111,11 @@ test('Rocket Race: FREEZE! is a big moment, voiced by Cubo (no warning sound), "
   assert.deepEqual(hints.slice(0, 4), ['Wave your arms!', 'Run on the spot!', 'Jump, jump, jump!', 'Wiggle everything!']);
 });
 
-test('Leaf Pile: "Get ready to jump!", JUMP IN! and the squirrel are big moments; the golden leaf, the gust and the leaf shower have no words (owner, 2026-12-07); "Sweep to the pile!" stays a hint', () => {
+test('Leaf Pile: "Get ready to jump!", and JUMP IN! are big moments; the golden leaf, the gust, the leaf shower (owner, 2026-12-07) and the squirrel (2026-12-08) have no words; "Sweep to the pile!" stays a hint', () => {
   const { moments, hints } = playRound(leafPile);
   const texts = moments.map(m => m.text);
-  for (const t of ['Get ready to jump!', 'JUMP IN!', 'A cheeky squirrel!']) assert.ok(texts.includes(t), t + ' in ' + texts.join(' | '));
-  for (const t of [...texts, ...hints]) assert.ok(!/golden|gust|wind|shower/i.test(t), 'no words for the golden leaf, the gust or the leaf shower: ' + t);
+  for (const t of ['Get ready to jump!', 'JUMP IN!']) assert.ok(texts.includes(t), t + ' in ' + texts.join(' | '));
+  for (const t of [...texts, ...hints]) assert.ok(!/golden|gust|wind|shower|squirrel/i.test(t), 'no words for the golden leaf, the gust, the leaf shower or the squirrel: ' + t);
   assert.equal(moments.find(m => m.text === 'Get ready to jump!').warn, true);
   assert.equal(moments.find(m => m.text === 'JUMP IN!').warn, false, 'Cubo has just said JUMP and the fanfare plays');
   assert.equal(hints[0], 'Sweep to the pile!');

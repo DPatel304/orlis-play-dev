@@ -291,7 +291,7 @@ test('the squirrel at 0:35 kicks a few leaves out of the pile - the pile gets sm
   g.fallT = 99; g.pile = 40; g.kS = g._k(); g.score[0] = 20; g.score[1] = 15;
   g.t = 34.9;
   run(g, 0.3);
-  assert.ok(g.sq, 'the squirrel is running'); assert.equal(g.moment.cur.text, 'A cheeky squirrel!');
+  assert.ok(g.sq, 'the squirrel is running'); assert.ok(!g.moment.cur, 'no words for it (owner, 2026-12-08)');
   run(g, 3.5);
   assert.ok(g.pile < 40 && g.pile >= 40 - 8, 'a few leaves out of the pile: ' + g.pile);
   assert.deepEqual(g.score.slice(0, 2), [20, 15], 'never taken off anyone\'s count');
