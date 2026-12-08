@@ -1,13 +1,13 @@
 /* Leaf Pile: an autumn afternoon, rebuilt to the Game Brief (docs/games/leaf-pile.md; owner approved 2026-12-02; the look stills are docs/leaf-pile/mock/ and docs/leaf-pile/game/).
    Leaves lie all over the grass and keep drifting down from the trees; sweep them with your hands into the pile in the middle. The pile grows with every leaf, and at
-   the end everyone JUMPS IN: the pile bursts into the air and rains down all over you, and a sleepy hedgehog pops out of it.
+   the end everyone JUMPS IN: the pile bursts into the air and rains down all over you.
 
    A 90 SECOND ROUND (a short round, 0079). The schedule (SCHEDULE below; `timeline()` for the pacing checker is made from the same list):
      0:00  warm-up      leaves on the grass, a few drifting down; sweep them in                   0:12 a little flurry of leaves drifts down
      0:20  gust         a gust of wind scatters the leaves sideways (blowing 0:22-0:28)           0:35 a squirrel darts through and kicks a few leaves out of the pile
      0:45  leaf shower  the big tree shakes and leaves rain down                                  0:58 another little flurry
      1:10  big pile     the pile is huge; Cubo's countdown (a recording, 0085) starts at 1:16.9: "THREE! TWO! ONE! JUUUMP!", one word a second, the numerals 3, 2, 1 on screen
-     1:20  JUMP IN!     everyone jumps; the pile bursts high and rains down for the rest of the round; the sleepy hedgehog pops out of it; celebration
+     1:20  JUMP IN!     everyone jumps; the pile bursts high and rains down for the rest of the round; celebration (no hedgehog: owner, 2026-12-08)
    The computer's voice is never used (0082): Cubo's words are a recording (audio/cues.js), played over the music (audio/songs.js: the music is turned down a little under it).
    The song has no sections and the game does not follow it (0084).
 
@@ -33,7 +33,7 @@ import { JumpWatch, HOP } from '../tracking/jump.js';
 import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 import { MomentSlot } from './moments.js';
-import { leaf, LEAF_COLS, star4, squirrel, hedgehog, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
+import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
 export { leaf };
@@ -77,8 +77,6 @@ export const SQ_SECS = 3.4, SQ_KICK = 7;
 export const COUNT_AT = SWEEP_END - COUNTDOWN_WORDS[3], NUM_SECS = 0.95;
 /* the card for the jump comes up this long before it (the countdown builds) */
 export const JUMP_CARD_AT = SWEEP_END - 2.5;
-/* the hedgehog pops out of the pile this long after it bursts, and takes POP_SECS to do it */
-const HEDGEHOG_AFTER = 0.45, POP_SECS = 0.7;
 
 /* (the words when the pile is big enough: the move card shows a jump while they're up) */
 const LEAF = 'fallenleaf', JUMP_IN = 'JUMP IN!';
@@ -164,7 +162,6 @@ export function bandOf(p){
 
 const bell = (t, a, b) => t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const easeOutBack = (u) => { const c1 = 1.9, c3 = c1 + 1; u = clamp(u, 0, 1); return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
 
 class LeafPile {
   /* is that player standing in their place now (a player who has left has no place to credit) */
@@ -181,7 +178,7 @@ class LeafPile {
     this.pile = 0; this.piles = 0; this.peak = 0; this.finale = 0; this.kS = 0;      /* (piles: 1 once it has burst; kS: the size it is drawn at, eased) */
     this.ready = 0;             /* seconds since JUMP IN! (0: not yet, or already burst) */
     this.jumped = new Set();
-    this.burstT = 0; this.burstAge = 99; this.hedgeAge = -1;
+    this.burstT = 0; this.burstAge = 99;
     this.fallT = 1;
     this.ev = 0; this.cued = false;
     this.t = 0; this.over = false;
@@ -257,7 +254,7 @@ class LeafPile {
     if (e.kind === 'gustWarn'){ this.gustDir = Math.random() < 0.5 ? -1 : 1; return; }
     if (e.kind === 'flurry'){ this._flurry(); sfx.leafSweep?.(3, 0.3); }
     else if (e.kind === 'gust'){ sfx.gust?.(); }
-    else if (e.kind === 'squirrel'){ this.sq = { t: 0, dir: Math.random() < 0.5 ? -1 : 1, kicked: false }; this.moment.say('A cheeky squirrel!', { warn: false }); sfx.chitter?.(); }
+    else if (e.kind === 'squirrel'){ this.sq = { t: 0, dir: Math.random() < 0.5 ? -1 : 1, kicked: false }; sfx.chitter?.(); }
     else if (e.kind === 'shower'){ sfx.leafSweep?.(12, 0.9); sfx.whoosh?.(); }
     else if (e.kind === 'bigpile'){ this._say(LEAF, 'What a pile!'); sfx.twinkle?.(); this.wob = 1; }
   }
@@ -437,12 +434,10 @@ class LeafPile {
       if ((here && this.jumped.size >= here) || this.ready > JUMP_WAIT) this._burst();
     } else this.jumps.step(dt, pose.players, this.players);
     this.burstT = Math.max(0, this.burstT - dt);
-    /* after the burst, the leaves rain down for a long time and the hedgehog pops out; the round ends when its time does (ROUND) */
+    /* after the burst, the leaves rain down for a long time; the round ends when its time does (ROUND) */
     if (this.piles){
       this.finale += dt; this.burstAge += dt;
       if (!this.wheee && this.finale >= 1.6){ this.wheee = true; this._say(LEAF, 'Wheee!'); }
-      if (this.hedgeAge < 0 && this.finale >= HEDGEHOG_AFTER){ this.hedgeAge = 0; sfx.yawn?.(); }
-      if (this.hedgeAge >= 0) this.hedgeAge += dt;
       /* more leaves from the sky for a few seconds (a long rain) */
       if (this.finale < 5 && Math.random() < dt * 14){ const L = this._leaf(false, Math.random(), -0.05); if (L){ L.vx = (Math.random() - 0.5) * 0.1; L.spin = (Math.random() - 0.5) * 6; } }
     }
@@ -484,7 +479,7 @@ class LeafPile {
   /* how big the pile is, 0 to 1: a little with every leaf, never quite full (and never nothing, once the round has got going) */
   _k(){ return Math.max(1 - Math.exp(-this.pile / GROW), PILE_FLOOR * Math.min(1, this.t / PILE_BY)); }
   /* how far from its middle a leaf has to be to count as in (screen heights) */
-  _pileR(){ return 0.04 + this.kS * 0.22; }
+  _pileR(){ return 0.04 + this.kS * 0.28; }
   /* (the words as the pile grows were today's; the brief's banners are on the schedule now) */
   _milestone(){}
   _full(){
@@ -517,12 +512,6 @@ class LeafPile {
     const sorted = [...this.leaves].sort((a, b) => a.y - b.y);
     for (const L of sorted) if (!L.air && L.y < PILE.y) this._drawLeaf(c, L, W, H, U);
     this._pile(c, W, H, this.piles ? 0.2 : this.kS);
-    if (this.hedgeAge >= 0){
-      const u = clamp(this.hedgeAge / POP_SECS, 0, 1), e = easeOutBack(u);
-      c.save(); c.beginPath(); c.rect(0, 0, W, H * 0.9); c.clip();
-      hedgehog(c, W * 0.47, H * 0.82 + (1 - e) * H * 0.2, U * 1.45, { t: this.hedgeAge, yawn: 0.5 + 0.4 * Math.sin(this.hedgeAge * 2), lean: -0.05 });
-      c.restore();
-    }
     for (const L of sorted) if (!L.air && L.y >= PILE.y) this._drawLeaf(c, L, W, H, U);
     const q = this.sq;
     if (q) this._squirrel(c, W, H, U, q);
@@ -569,17 +558,18 @@ class LeafPile {
 
   /* the pile: a mound of leaves, growing and wobbling as leaves land; bouncing when it's ready */
   _pile(c, W, H, k = this._k()){
-    const r = (0.035 + k * 0.28) * H, cx = PILE.x * W, cy = PILE.y * H;
+    /* (owner, 2026-12-08: it can get much bigger - about twice as tall as before at its biggest, its top two thirds of the way up the picture; it grows up more than out) */
+    const r = (0.035 + k * 0.36) * H, rh = (0.035 + k * 0.62) * H / 1.1, cx = PILE.x * W, cy = PILE.y * H;
     const bounce = this.ready ? Math.abs(Math.sin(this.t * 6)) * H * 0.008 : 0;
     /* (a light soft shadow under it: it was a heavy dark one) */
     c.fillStyle = alpha('shade.shadow', 0.065); c.beginPath(); c.ellipse(cx + r * 0.2, cy + r * 0.1, r * 1.45, r * 0.26, 0, 0, 6.2832); c.fill();
-    const n = 14 + Math.round(k * 230), wob = (this.wob || 0) * 0.05 * Math.sin((this.t || 0) * 24);
+    const n = 14 + Math.round(k * 420), ls = 1 + k * 0.7, wob = (this.wob || 0) * 0.05 * Math.sin((this.t || 0) * 24);
     c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8); c.translate(-cx, -cy);
     /* (the same scatter every frame: a small good generator - the old one left rows in a big pile) */
     let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     for (let i = 0; i < n; i++){
       const a = R() * Math.PI, rr = Math.sqrt(R());
-      leaf(c, cx + Math.cos(a) * r * 1.35 * rr, cy - Math.sin(a) * r * 1.1 * rr - bounce * rr, (1.15 + R() * 0.5) * H / 900, R() * 6.28, COLS[i % COLS.length]);
+      leaf(c, cx + Math.cos(a) * r * 1.35 * rr, cy - Math.sin(a) * rh * 1.1 * rr - bounce * rr, (1.15 + R() * 0.5) * ls * H / 900, R() * 6.28, COLS[i % COLS.length]);
     }
     c.restore();
   }

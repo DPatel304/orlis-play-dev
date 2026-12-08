@@ -121,13 +121,11 @@ export const ZONES = [
 export const BEAT = { first: 16, every: 4, lead: 2 };
 export const BEATS = [];
 for (let t = BEAT.first; t <= ROUND - 2; t += BEAT.every) BEATS.push(t);
-/* The banners (text only, no spoken lines): the first words, one for the giant ball and one for the rain, each 2 s before. */
-/* Big moments (0092): "Here comes a big one!" and "It's raining balls!" (the lettering of Finished!, smaller, with the warning sound), and a new ball joining ("A second ball!",
-   with its own sound). Hints, in the small bubble: "Keep it up!", "N in a row! Wow!" and "Hooray!". */
+/* The banners (text only, no spoken lines): the first words and the ending. The giant ball and the rain come with no caption
+   (owner, 2026-12-08: fewer words on screen; they speak for themselves). A new ball joining is a big moment (0092, "A second ball!", with its
+   own sound). Hints, in the small bubble: "Keep it up!", "N in a row! Wow!" and "Hooray!". */
 export const WORDS = [
   { at: 0, text: 'Keep it up!' },
-  { at: at(2) - 2, text: 'Here comes a big one!', moment: true },
-  { at: FINALE - 2, text: "It's raining balls!", moment: true },
   { at: ROUND - 2, text: 'Hooray!' }
 ];
 

@@ -143,3 +143,4 @@ Date: YYYY-MM-DD
 | 0117 | One standard way into and out of every game: whatever is on screen fades (0.3 s) to the Orlis backdrop (a soft Orlis wash and the logo), How to play and Ready Set GO! happen on it, it fades into the game after GO; leaving fades to it and on to the next screen; no game is previewed, no zoom or shrink (replaces 0095's zoom, cover and shrink) | Accepted |
 | 0118 | On GO the Orlis backdrop fades into the game over 0.7 s on a gentle curve, instead of the 0.3 s page fade (amends 0117) | Accepted |
 | 0119 | Four test games leave LABS: Peekaboo Garden's 3D test, Look-off and Colour It In are removed; Phone stick stays only as the pad tests' fixture, in no list; the 3D kit stays (amends 0074, 0076) | Accepted |
+| 0120 | Keep It Up has no caption before the giant ball or the ball rain; every game's results count-up is soft rising pentatonic plinks instead of a noise drumroll (amends 0088, 0092) | Accepted |

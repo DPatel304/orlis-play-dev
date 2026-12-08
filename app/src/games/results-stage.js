@@ -141,7 +141,7 @@ export const buttonsOpacity = (plan, t) => easeOut((t - timesOf(plan).buttons) /
 export const numText = (v) => { const n = Math.max(0, Math.round(v)); return n >= 1000 ? n.toLocaleString('en-US') : String(n); };
 
 /* ---------- the clock of the stage, and its sounds ---------- */
-/* A drumroll hit every this-many seconds through the count; faster with two left (the hits get louder and closer). */
+/* A tick of the count-up every this-many seconds (sfx.drumHit: a soft plink climbing a pentatonic scale, 0120; it was a noise drumroll); faster with two left (the ticks get louder and closer). */
 export const DRUM = { every: 0.1, everyTense: 0.055 };
 /* sound: { whoosh, drumHit(k 0..1), countDing(rank, of, leader), cymbal, crownLand, winnerFanfare, cheer }: sfx has them all; a test passes a recorder. */
 export class ResultsStage {

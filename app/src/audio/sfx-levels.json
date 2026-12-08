@@ -138,9 +138,9 @@
      0.4
     ],
     "cls": "touch",
-    "peak": -14.1,
-    "rms": -31.6,
-    "secs": 0.05
+    "peak": -16.3,
+    "rms": -32.4,
+    "secs": 0.07
    },
    {
     "name": "countDing",
