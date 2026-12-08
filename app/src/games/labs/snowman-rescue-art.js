@@ -39,10 +39,10 @@ export function flake(c, x, y, r, name = SNOW, w = 0){
 
 /* ================= the board's geometry ================= */
 /* the loop's ellipse for a W x H picture */
-export function boardOf(W, H){ const u = H / 1080; return { cx: W / 2, cy: H * 0.5, rx: Math.min(W * 0.335, 643 * u), ry: 275 * u, u }; }
+export function boardOf(W, H){ const u = H / 1080; return { cx: W / 2, cy: H * 0.565, rx: Math.min(W * 0.4, 770 * u), ry: 318 * u, u }; }
 /* where space i of n sits: space 0 at the front; i counts round the loop front, left, back, right. k is the perspective size (0.8 at the back, 1 at the front) */
 export function spaceAt(B, i, n){ const a = Math.PI / 2 + i / n * TAU; return { x: B.cx + Math.cos(a) * B.rx, y: B.cy + Math.sin(a) * B.ry, k: 0.8 + 0.2 * (Math.sin(a) + 1) / 2 }; }
-export const TILE_R = 68;    /* a front space's radius at 1080 p */
+export const TILE_R = 84;    /* a front space's radius at 1080 p (the board fills the screen: the owner wants it front and centre) */
 
 /* ================= the village square (baked) ================= */
 function pine(g, x, base, h){
@@ -69,11 +69,13 @@ export function square(c, W, H){
   const img = baked(c, 'sr-square|' + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
     village(g, W, H, 0.25);
     const B = boardOf(W, H), u = B.u;
-    g.strokeStyle = alpha(SHADOW, 0.6); g.lineWidth = 70 * u; g.beginPath(); g.ellipse(B.cx, B.cy + 10 * u, B.rx, B.ry, 0, 0, TAU); g.stroke();
-    g.strokeStyle = alpha('sky.high', 0.5); g.lineWidth = 8 * u; g.setLineDash([4 * u, 26 * u]); g.lineCap = 'round'; g.beginPath(); g.ellipse(B.cx, B.cy + 10 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+    /* the loop: a packed-snow road with a clear ink edge, so the board reads at a glance from the sofa */
+    const road = (w, col) => { g.strokeStyle = col; g.lineWidth = w * u; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); };
+    road(176, alpha(SHADOW, 0.45)); road(150, INK()); road(138, color('sky.low')); road(96, color(SNOW));
+    g.strokeStyle = alpha('sky.high', 0.6); g.lineWidth = 9 * u; g.setLineDash([4 * u, 28 * u]); g.lineCap = 'round'; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
     /* the snowman's stage in the middle */
-    g.fillStyle = alpha(SHADOW, 0.55); g.beginPath(); g.ellipse(B.cx, B.cy + 116 * u, 230 * u, 62 * u, 0, 0, TAU); g.fill();
-    g.strokeStyle = alpha('sky.high', 0.7); g.lineWidth = 6 * u; g.setLineDash([2 * u, 18 * u]); g.beginPath(); g.ellipse(B.cx, B.cy + 116 * u, 230 * u, 62 * u, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.fillStyle = alpha(SHADOW, 0.55); g.beginPath(); g.ellipse(B.cx, B.cy + 128 * u, 250 * u, 66 * u, 0, 0, TAU); g.fill();
+    g.strokeStyle = alpha('sky.high', 0.7); g.lineWidth = 6 * u; g.setLineDash([2 * u, 18 * u]); g.beginPath(); g.ellipse(B.cx, B.cy + 128 * u, 250 * u, 66 * u, 0, 0, TAU); g.stroke(); g.setLineDash([]);
   });
   c.drawImage(img, 0, 0, W, H);
 }

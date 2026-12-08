@@ -173,7 +173,7 @@ class SnowmanRescue {
       if (who != null){ this._give(who, 1); for (const i of jumps) if (i !== who && i < MAX_PLAYERS) this._give(i, 0.5); }
       this.face = this.b.roll(); this.hops = this.b.hopsFor(this.face); this.rolls++;
       this._phase('rolling'); sfx.whoosh?.(); this._kick(2);
-      if (this.fx){ const x = this._kidX(this.active) * this.W; this.fx.sparkle(x, this.H * 0.4, 'earth.snow', 14); }
+      if (this.fx){ const d = this._dieXY(); this.fx.sparkle(d.x, d.y, 'earth.snow', 14); }
     }
   }
   _kidX(i){ const p = pose.players[i]; if (p && p.present && p.centre) return clamp(p.centre.x, 0.08, 0.92); const s = this._seats(), k = Math.max(0, s.indexOf(i)); return s.length === 1 ? 0.5 : 0.15 + 0.7 * k / (s.length - 1); }
@@ -250,8 +250,8 @@ class SnowmanRescue {
     const t = this.t > 0 ? this.t : this.idle;
     this._drawScene(c, W, H, this.scene, t);
     if (this.fade && this.fade.from !== this.scene){ c.save(); c.globalAlpha = 1 - ease(this.fade.k); this._drawScene(c, W, H, this.fade.from, t, true); c.restore(); }
-    if (!this.hidePlayers && this.scene !== 'board') this.avatars.drawBodies(c, W, H, this.players, [], 0.32);
     if (this.scene === 'board' && !this.hidePlayers) this._drawFront(c, W, H, t);
+    if (!this.hidePlayers) this._drawMirror(c, W, H);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
     if (shook) c.restore();
@@ -261,13 +261,25 @@ class SnowmanRescue {
     if (scene === 'melt') return this._drawMelt(c, W, H, t, old);
     this._drawBoard(c, W, H, t, old);
   }
-  _snowmanAt(B){ return { x: B.cx, base: B.cy + 118 * B.u, s: 330 * B.u }; }
-  _basketXY(){ const B = boardOf(this.W, this.H); return { x: B.cx + 215 * B.u, y: B.cy + 128 * B.u }; }
+  _snowmanAt(B){ return { x: B.cx, base: B.cy + 130 * B.u, s: 345 * B.u }; }
+  _basketXY(){ const B = boardOf(this.W, this.H); return { x: B.cx + 250 * B.u, y: B.cy + 146 * B.u }; }
+  /* the children, small, in a little window top left (the owner: the board front and centre, the Cubos less prominent); a ring in their colour under whoever's turn it is */
+  _mirrorBox(W, H){ const u = H / 1080, k = 0.21; return { x: 26 * u, y: 26 * u, k, w: W * k, h: H * k, u }; }
+  _drawMirror(c, W, H){
+    const m = this._mirrorBox(W, H), u = m.u;
+    c.save(); c.fillStyle = alpha('shade.card', 0.82); c.strokeStyle = color('shade.ink'); c.lineWidth = 5 * u;
+    const r = 22 * u; c.beginPath(); c.moveTo(m.x + r, m.y); c.arcTo(m.x + m.w, m.y, m.x + m.w, m.y + m.h, r); c.arcTo(m.x + m.w, m.y + m.h, m.x, m.y + m.h, r); c.arcTo(m.x, m.y + m.h, m.x, m.y, r); c.arcTo(m.x, m.y, m.x + m.w, m.y, r); c.closePath(); c.fill(); c.stroke(); c.clip();
+    if (this.scene === 'board' && ['roll', 'rolling', 'show', 'choose', 'hop'].includes(this.phase)){
+      c.strokeStyle = PLAYER_COLORS[this.active]; c.lineWidth = 6 * u; c.beginPath(); c.ellipse(m.x + this._kidX(this.active) * m.w, m.y + m.h * 0.94, 34 * u, 8 * u, 0, 0, Math.PI * 2); c.stroke();
+    }
+    c.translate(m.x, m.y); c.scale(m.k, m.k); this.avatars.drawBodies(c, W, H, this.players, [], 0.75);
+    c.restore();
+  }
+  /* the die sits inside the loop, on the side of the child whose turn it is (left of the snowman for one child) */
+  _dieXY(){ const B = boardOf(this.W, this.H), s = this._kidX(this.active) > 0.55 ? 1 : -1; return { x: B.cx + s * 430 * B.u, y: B.cy - 30 * B.u }; }
   _drawBoard(c, W, H, t, old){
     const B = boardOf(W, H), u = B.u, n = SPACES.length, b = this.b;
     square(c, W, H);
-    /* the children's soft shapes go under the board's pieces, so every piece stays clear (the owner: the pieces must be obvious) */
-    if (!old && !this.hidePlayers) this.avatars.drawBodies(c, W, H, this.players, [], 0.32);
     const choosing = this.phase === 'choose' && !old, ways = choosing ? [b.landing(this.hops, 1), b.landing(this.hops, -1)] : [];
     const need = b.next, order = SPACES.map((_, i) => i).sort((a, z) => spaceAt(B, a, n).y - spaceAt(B, z, n).y);
     const tileOf = (i) => { const p = spaceAt(B, i, n), kind = SPACES[i], lit = need && kind === need ? 1 : 0; space(c, kind, p.x, p.y, TILE_R * u * p.k, { lit, dim: choosing && !ways.includes(i), target: ways.includes(i), t: t + i * 0.3 }); };
@@ -296,27 +308,23 @@ class SnowmanRescue {
   }
   /* in front of the children's shapes: the die, the way cards, the spotlight on whose turn it is, the wave cloud */
   _drawFront(c, W, H, t){
-    const u = H / 1080, b = this.b, ax = this._kidX(this.active) * W;
-    if (['roll', 'rolling', 'show', 'choose', 'hop'].includes(this.phase)){
-      /* the spotlight under the child whose turn it is, in their colour */
-      c.save(); c.globalAlpha *= 0.85; c.strokeStyle = PLAYER_COLORS[this.active]; c.lineWidth = 10 * u; c.beginPath(); c.ellipse(ax, H * 0.965, 130 * u, 26 * u, 0, 0, Math.PI * 2); c.stroke(); c.restore();
-    }
+    const u = H / 1080, b = this.b, B = boardOf(W, H), dz = this._dieXY(), ax = dz.x;
     if (this.phase === 'roll'){
-      const hint = this.pt > HINT_AT ? Math.abs(Math.sin(t * 6)) : 0, y = H * 0.4 - hint * 30 * u;
+      const hint = this.pt > HINT_AT ? Math.abs(Math.sin(t * 6)) : 0, y = dz.y - hint * 30 * u;
       die(c, ax, y, 90 * u, null, { spin: Math.sin(t * 2) * 0.1, glowK: 0.6 + hint * 0.4 });
       c.fillStyle = color('shade.card'); c.strokeStyle = color('shade.ink'); c.lineWidth = 5 * u; c.beginPath(); c.arc(ax + 90 * u, y - 80 * u, 44 * u, 0, Math.PI * 2); c.fill(); c.stroke();
       jumpIcon(c, ax + 90 * u, y - 78 * u, 0.72 * u);
     } else if (this.phase === 'rolling'){
-      const k = this.pt / ROLL_SECS, y = H * 0.4 - Math.sin(k * Math.PI) * 120 * u;
+      const k = this.pt / ROLL_SECS, y = dz.y - Math.sin(k * Math.PI) * 120 * u;
       die(c, ax, y, (90 + 40 * Math.sin(k * Math.PI)) * u, k > 0.7 ? this.face : null, { spin: (1 - k) * 12 });
     } else if (this.phase === 'show'){
-      die(c, ax, H * 0.4, 130 * u, this.face, {});
-      for (let q = 0; q < 4; q++) sparkle(c, ax - 150 * u + q * 100 * u, H * 0.4 - 160 * u - (q % 2) * 30 * u, 16 * u, q % 2 ? 'earth.snow' : 'ui.gold', t * 2 + q);
+      die(c, ax, dz.y, 130 * u, this.face, {});
+      for (let q = 0; q < 4; q++) sparkle(c, ax - 150 * u + q * 100 * u, dz.y - 160 * u - (q % 2) * 30 * u, 16 * u, q % 2 ? 'earth.snow' : 'ui.gold', t * 2 + q);
     } else if (this.phase === 'choose'){
-      die(c, W * 0.5, H * 0.9, 60 * u, this.face, {});
-      const want = b.best(this.hops), cx = Math.max(120 * u, W * 0.075);
+      die(c, B.cx - 300 * u, B.cy + 170 * u, 52 * u, this.face, {});
+      const want = b.best(this.hops);
       for (const [k, s] of [[0, -1], [1, 1]]){ const d = this._dirOfSide(s), i = b.landing(this.hops, d), lead = d === want && b.worth(i) >= 2;
-        wayCard(c, s < 0 ? cx : W - cx, H * 0.48, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
+        wayCard(c, B.cx + s * 430 * u, B.cy - 30 * u, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
     } else if (this.phase === 'wave'){
       c.fillStyle = alpha('shade.ink', 0.15); c.fillRect(0, 0, W, H);
       const seats = this._seats(), x = W * 0.5, y = H * 0.4, r = 190 * u, bob = Math.sin(t * 3) * 10 * u;
