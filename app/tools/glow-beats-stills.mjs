@@ -86,7 +86,8 @@ for (let g = 0; g < 40000; g++){
     const r = window.__round(), md = window.__mode(), sc = window.__scene && window.__scene(), s = window.__start && window.__start();
     if ((!s || !s.went) || md === 'results') window.__ptm.live(1 / 30);
     const gm = window.__round();
-    if (perfect && gm && gm._hands && !gm.__perfect){ gm.__perfect = true; const real = gm._hands.bind(gm); gm._hands = (i) => { const pad = gm.pads.filter(q => q.i === i && q.state === 'live').sort((x, y) => x.beatT - y.beatT)[0]; return pad && pad.beatT - gm.t < 0.06 && pad.beatT - gm.t > -0.12 ? [['R', { x: pad.x, y: pad.y }]] : real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]); }; }
+    if (gm && gm.clock && gm.clock.player){ gm.clock.player = null; }       /* (the beat clock is the frame clock here: the page's clock is virtual) */
+    if (perfect && gm && gm._hands && !gm.__perfect){ gm.__perfect = true; const real = gm._hands.bind(gm); gm._hands = (i) => { const pad = gm.pads.filter(q => q.i === i && q.state === 'live').sort((x, y) => x.beatT - y.beatT)[0]; return pad && pad.beatT - gm.bt < 0.06 && pad.beatT - gm.bt > -0.12 ? [['R', { x: pad.x, y: pad.y }]] : real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]); }; }
     return { sc: gm && gm.score ? gm.score.join('/') + ' perf ' + gm.perfects.join('/') : '', tog: gm ? gm.togethers : 0, starting: !!(s && !s.went), t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
   }, PERFECT);
   await checkT('game frame ' + g + ' t=' + S.t + ' mode ' + S.md);
