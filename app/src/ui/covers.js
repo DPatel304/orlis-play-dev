@@ -20,6 +20,7 @@ import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
+import { coverArt as mirrorMeArt } from '../games/labs/mirror-me-art.js';
 import { coverArt as lostAlienShipArt } from '../games/labs/lost-alien-ship-art.js';
 import { coverArt as snowmanRescueArt } from '../games/labs/snowman-rescue-art.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
@@ -112,6 +113,8 @@ const ART = {
   },
   /* Strike a Pose: Cubo standing in the hole of a big wall, its rim glowing gold, another wall coming down the path behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
+  /* Mirror Me: Cubo's cut-out on the podium between two fairground mirrors, a pink and a green kid copying his pose, their outlines glowing gold */
+  'mirror-me': (c, W, H) => mirrorMeArt(c, W, H),
   /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
   'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),
   /* Treasure Trail: the beach, Pebble the otter holding the map open, the treasure chest half in the sand and glinting, two children cheering (the game's own pieces) */

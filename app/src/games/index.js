@@ -18,6 +18,7 @@ import peekaboo from './peekaboo.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
 import strikeAPose from './labs/strike-a-pose.js';
+import mirrorMe from './labs/mirror-me.js';
 import lostAlienShip from './labs/lost-alien-ship.js';
 import snowmanRescue from './labs/snowman-rescue.js';
 import tinyDash from './tiny-dash.js';
@@ -52,7 +53,7 @@ export const GAMES = [popParty, sleepyBear, leafPile, stackItHigh, skyPainter, a
 /* (Treasure Trail, a choose-your-way story (docs/treasure-trail/README.md): lean and jump to pick the way, one way to the treasure, silly endings send you back to the beach; a test game until the owner has played it) */
 /* (Tumble Town, a 3D chain-reaction game in a candy town (docs/tumble-town/README.md): crank, run on the spot and arms up wind and fire a trebuchet, lean to steer the ball, and the town tumbles like dominoes; no timer; a test game until the owner has played it) */
 /* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
-export const LABS = [mirrorCubo, tinyDash, ninjaCourse, whiteWater, glowBeats, bigSwing, paintPlane, strikeAPose, moveTrain, appleCatch, lostAlienShip, treasureTrail, tumbleTown, snowmanRescue];
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, whiteWater, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, treasureTrail, tumbleTown, snowmanRescue];
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */
