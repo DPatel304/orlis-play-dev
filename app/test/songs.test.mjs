@@ -98,7 +98,8 @@ test('Pop Party follows the song: its round is the song, and its stages and surp
 
 test('only a game with a song has one: Pop Party, Keep It Up and Rocket Race, every other game and the home screen stay silent', () => {
   assert.equal(hasSong('pop-party'), true);
-  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile', 'glow-beats'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
+  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile', 'glow-beats', 'ninja-course'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
+  assert.equal(hasSong('ninja-course'), true, 'Ninja Course has its instrumental (owner, 2026-12-08)');
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);
   assert.equal(songFor('constructor'), null, 'a name from Object.prototype is not a song');

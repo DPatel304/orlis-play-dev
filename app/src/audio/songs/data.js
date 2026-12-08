@@ -238,5 +238,12 @@ export const SONG_DATA = {
     "secs": 8
    }
   ]
+ },
+ "ninja-course": {
+  "secs": 90,
+  "bpm": 153.332,
+  "firstBeat": 0.034,
+  "lastHit": 83.64,
+  "sections": []
  }
 };

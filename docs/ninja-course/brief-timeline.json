@@ -33,17 +33,32 @@
  ],
  "moments": [
   {
+   "t": 8,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
    "t": 17,
    "move": "jump",
    "kind": "action"
   },
   {
-   "t": 21,
+   "t": 20,
    "move": "jump",
    "kind": "action"
   },
   {
-   "t": 25,
+   "t": 21,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 23,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 26,
    "move": "jump",
    "kind": "action"
   },
@@ -53,12 +68,22 @@
    "kind": "action"
   },
   {
-   "t": 33,
+   "t": 32,
    "move": "jump",
    "kind": "action"
   },
   {
-   "t": 37,
+   "t": 34,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 35,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 38,
    "move": "jump",
    "kind": "action"
   },
@@ -68,9 +93,14 @@
    "kind": "action"
   },
   {
-   "t": 45,
+   "t": 44,
    "move": "jump",
    "kind": "action"
+  },
+  {
+   "t": 47,
+   "move": "none",
+   "kind": "surprise"
   },
   {
    "t": 48,
@@ -78,13 +108,18 @@
    "kind": "action"
   },
   {
-   "t": 52,
+   "t": 51,
    "move": "jump",
    "kind": "action"
   },
   {
-   "t": 56,
+   "t": 54,
    "move": "duck",
+   "kind": "action"
+  },
+  {
+   "t": 57,
+   "move": "jump",
    "kind": "action"
   },
   {
@@ -93,7 +128,12 @@
    "kind": "action"
   },
   {
-   "t": 64,
+   "t": 60,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
+   "t": 63,
    "move": "jump",
    "kind": "action"
   },
@@ -101,6 +141,11 @@
    "t": 68,
    "move": "jump",
    "kind": "action"
+  },
+  {
+   "t": 70,
+   "move": "none",
+   "kind": "surprise"
   },
   {
    "t": 72,
@@ -128,6 +173,11 @@
    "kind": "action"
   },
   {
+   "t": 84,
+   "move": "none",
+   "kind": "surprise"
+  },
+  {
    "t": 87,
    "move": "jump",
    "kind": "action"
@@ -136,41 +186,6 @@
    "t": 89,
    "move": "celebrate",
    "kind": "action"
-  },
-  {
-   "t": 8,
-   "move": "none",
-   "kind": "surprise"
-  },
-  {
-   "t": 21,
-   "move": "none",
-   "kind": "surprise"
-  },
-  {
-   "t": 34,
-   "move": "none",
-   "kind": "surprise"
-  },
-  {
-   "t": 47,
-   "move": "none",
-   "kind": "surprise"
-  },
-  {
-   "t": 60,
-   "move": "none",
-   "kind": "surprise"
-  },
-  {
-   "t": 70,
-   "move": "none",
-   "kind": "surprise"
-  },
-  {
-   "t": 84,
-   "move": "none",
-   "kind": "surprise"
   }
  ],
  "moves": {
@@ -187,11 +202,15 @@
    "move": "jump"
   },
   {
-   "t": 19,
+   "t": 18,
    "move": "jump"
   },
   {
-   "t": 23,
+   "t": 21,
+   "move": "jump"
+  },
+  {
+   "t": 24,
    "move": "jump"
   },
   {
@@ -199,11 +218,15 @@
    "move": "jump"
   },
   {
-   "t": 31,
+   "t": 30,
    "move": "jump"
   },
   {
-   "t": 35,
+   "t": 33,
+   "move": "jump"
+  },
+  {
+   "t": 36,
    "move": "jump"
   },
   {
@@ -211,7 +234,7 @@
    "move": "jump"
   },
   {
-   "t": 43,
+   "t": 42,
    "move": "jump"
   },
   {
@@ -219,19 +242,23 @@
    "move": "duck"
   },
   {
-   "t": 50,
+   "t": 49,
    "move": "jump"
   },
   {
-   "t": 54,
+   "t": 52,
    "move": "duck"
+  },
+  {
+   "t": 55,
+   "move": "jump"
   },
   {
    "t": 58,
    "move": "duck"
   },
   {
-   "t": 62,
+   "t": 61,
    "move": "jump"
   },
   {

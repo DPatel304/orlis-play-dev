@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ninja Course: new look options</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Ninja Course: NEW LOOK OPTIONS (owner, 2026-12-08: "looks boring as heck ... maybe rooftops of high rises and mid-rises instead?"). A mock-up only, no game logic, for the owner to pick from
+   before anything is built. Same course, same moves (run, jump, duck, climb), new worlds. Palette by name only; the runner is the side-on cube character (kit2d/figure-side.js).
+     ?frame=r1   Rooftop Run (day): mid-rise rooftops joined by railed bridges with safety nets, high-rises behind; AC units to jump, a swinging sign to duck, the water tower to climb
+     ?frame=r2   Rooftop Run (sunset): the high-rise version, glass skybridges, window-washer platform to duck, rooftop garden
+     ?frame=t1   Treetop Trail: rope bridges with nets between treehouses, log hurdles, a low branch to duck, a climbing net
+     ?frame=k1   Giant Toy Room: running across a giant desk and shelves, block towers to jump, a hanging mobile to duck, a book stack to climb
+     ?frame=r4   Rooftop Run with four players (stacked lanes)
+   window.__ready is set when the frame is drawn. */
+import { color, alpha, installPaperCut, crew, drawShellHud } from '../src/kit2d/index.js';
+import { drawSide } from '../src/kit2d/figure-side.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+import * as A from './ninja-course-art.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const frame = (new URLSearchParams(location.search).get('frame') || 'r1').toLowerCase();
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+const TAU = Math.PI * 2;
+
+/* ---------- small helpers (sun upper left: light on the left of a shape, shade on the right) ---------- */
+const fill = (name, t) => { c.fillStyle = color(name, t); };
+function rr(x, y, w, h, r){ c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function box(x, y, w, h, name, r = 6, side = 0.18){
+  fill(name); rr(x, y, w, h, r);
+  fill(name, 'shade'); c.save(); c.beginPath(); c.roundRect(x, y, w, h, r); c.clip(); c.fillRect(x + w * (1 - side), y, w * side + 1, h); c.restore();
+  fill(name, 'light'); c.fillRect(x + r, y + 3, Math.max(0, w * 0.5), Math.max(3, h * 0.05));
+}
+function grad(y0, y1, stops){ const g = c.createLinearGradient(0, y0, 0, y1); for (const [t, n, a] of stops) g.addColorStop(t, a == null ? color(n) : alpha(n, a)); return g; }
+function skyFill(y1, stops){ c.fillStyle = grad(0, y1, stops); c.fillRect(0, 0, W, y1); }
+function runner(i, x, base, S, pose, p, o = {}){ drawSide(c, x, base, S, crew.lookOf(i), pose, 0, { p, ...o }); }
+function speed(x, y, S, n = 4){ c.save(); c.strokeStyle = alpha('earth.snow', 0.85); c.lineCap = 'round'; for (let k = 0; k < n; k++){ const yy = y - S * (0.2 + k * 0.16), len = S * (0.55 - k * 0.07); c.lineWidth = Math.max(4, S * 0.022); c.beginPath(); c.moveTo(x - S * 0.42 - (k % 2) * S * 0.12, yy); c.lineTo(x - S * 0.42 - len - (k % 2) * S * 0.12, yy); c.stroke(); } c.restore(); }
+function hud(players, goal, secs, words){
+  drawShellHud(c, W, H, { scoreStyle: 'faces', goal, words: { icon: 'acrobat', text: words, t: 3 } },
+    { players, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: secs, total: 90 } });
+}
+/* a city block seen from the side: a tower with window rows (far ones paler, near ones bolder) */
+function tower(x, top, w, base, name, win, o = {}){
+  box(x, top, w, base - top, name, o.r || 4, 0.22);
+  const cols = o.cols || Math.max(2, Math.round(w / 46)), rows = Math.floor((base - top - 24) / (o.rowH || 54)), gw = w / cols;
+  c.fillStyle = typeof win === 'string' ? color(win) : win;
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++){ if (o.lit && ((r * 7 + q * 3 + x) % 5 === 0)) continue; c.fillRect(Math.round(x + q * gw + gw * 0.22), Math.round(top + 22 + r * (o.rowH || 54)), Math.round(gw * 0.56), Math.round((o.rowH || 54) * 0.5)); }
+  if (o.cap){ fill(o.cap); c.fillRect(x - 6, top - 10, w + 12, 14); }
+}
+/* the rooftop the runner is on: parapet, a bright railing, the facade with windows going down out of the picture */
+function roof(x0, x1, gy, wall, trim, win){
+  box(x0, gy, x1 - x0, H - gy + 10, wall, 0, 0.12);
+  fill(trim); c.fillRect(x0 - 8, gy - 4, x1 - x0 + 16, 26); fill(trim, 'shade'); c.fillRect(x0 - 8, gy + 18, x1 - x0 + 16, 6);
+  c.fillStyle = color(win); for (let y = gy + 60; y < H; y += 92) for (let x = x0 + 40; x < x1 - 60; x += 120) rr(x, y, 64, 56, 6);
+}
+function railing(x0, x1, gy, h, name){
+  c.save(); c.strokeStyle = color(name); c.lineCap = 'round'; c.lineWidth = 9;
+  c.beginPath(); c.moveTo(x0, gy - h); c.lineTo(x1, gy - h); c.stroke();
+  c.lineWidth = 6; c.beginPath(); c.moveTo(x0, gy - h * 0.5); c.lineTo(x1, gy - h * 0.5); c.stroke();
+  c.lineWidth = 7; for (let x = x0; x <= x1 + 1; x += 70){ c.beginPath(); c.moveTo(x, gy); c.lineTo(x, gy - h); c.stroke(); }
+  c.restore();
+}
+/* a railed bridge between two roofs with a soft safety net under it (nobody can fall: the gap is bridged and netted) */
+function bridge(x0, x1, gy, deck, rail, net){
+  /* the net, sagging below the deck */
+  c.save(); c.strokeStyle = alpha(net, 0.9); c.lineWidth = 4;
+  const sag = 70; for (let k = 0; k <= 10; k++){ const x = x0 + (x1 - x0) * k / 10; c.beginPath(); c.moveTo(x, gy + 22); c.quadraticCurveTo(x, gy + 22 + sag * Math.sin(Math.PI * k / 10), x, gy + 22 + sag * Math.sin(Math.PI * k / 10)); c.stroke(); }
+  for (let r = 0; r < 4; r++){ c.beginPath(); c.moveTo(x0, gy + 22); for (let k = 0; k <= 20; k++){ const u = k / 20, x = x0 + (x1 - x0) * u; c.lineTo(x, gy + 22 + sag * Math.sin(Math.PI * u) * (r + 1) / 4); } c.stroke(); }
+  c.restore();
+  box(x0 - 10, gy - 6, x1 - x0 + 20, 30, deck, 6, 0.1);
+  railing(x0, x1, gy - 6, 92, rail);
+}
+function bird(x, y, s){ fill('shade.light'); c.beginPath(); c.ellipse(x, y, s, s * 0.7, 0, 0, TAU); c.fill(); fill('earth.snow'); c.beginPath(); c.arc(x + s * 0.7, y - s * 0.5, s * 0.45, 0, TAU); c.fill(); fill('earth.peach'); c.beginPath(); c.moveTo(x + s * 1.1, y - s * 0.55); c.lineTo(x + s * 1.45, y - s * 0.45); c.lineTo(x + s * 1.1, y - s * 0.35); c.fill(); fill('shade.ink'); c.beginPath(); c.arc(x + s * 0.8, y - s * 0.6, s * 0.09, 0, TAU); c.fill(); }
+/* an air-conditioning box on the roof (the hurdle: jump) */
+function acUnit(x, gy, w, h, name){
+  box(x - w / 2, gy - h, w, h, name, 10, 0.2);
+  fill(name, 'shade'); c.beginPath(); c.arc(x - w * 0.12, gy - h * 0.5, h * 0.32, 0, TAU); c.fill();
+  c.save(); c.strokeStyle = color(name, 'light'); c.lineWidth = 5; for (let k = 0; k < 3; k++){ const a = k * TAU / 3 + 0.4; c.beginPath(); c.moveTo(x - w * 0.12, gy - h * 0.5); c.lineTo(x - w * 0.12 + Math.cos(a) * h * 0.28, gy - h * 0.5 + Math.sin(a) * h * 0.28); c.stroke(); } c.restore();
+  fill('shade.mid'); c.fillRect(x - w / 2 + 8, gy - 6, w - 16, 6);
+}
+/* the water tower on legs (the climb), with a ladder */
+function waterTower(x, gy, s){
+  c.save(); c.strokeStyle = color('room.woodDark'); c.lineWidth = 10 * s;
+  for (const dx of [-60, 60]){ c.beginPath(); c.moveTo(x + dx * s, gy); c.lineTo(x + dx * 0.8 * s, gy - 180 * s); c.stroke(); }
+  c.lineWidth = 6 * s; c.beginPath(); c.moveTo(x - 58 * s, gy - 60 * s); c.lineTo(x + 52 * s, gy - 150 * s); c.moveTo(x + 58 * s, gy - 60 * s); c.lineTo(x - 52 * s, gy - 150 * s); c.stroke(); c.restore();
+  box(x - 90 * s, gy - 360 * s, 180 * s, 185 * s, 'room.wood', 18 * s, 0.22);
+  fill('room.woodDeep'); for (let k = 0; k < 3; k++) c.fillRect(x - 92 * s, gy - (330 - k * 60) * s, 184 * s, 7 * s);
+  fill('thing.orange'); c.beginPath(); c.moveTo(x - 104 * s, gy - 358 * s); c.lineTo(x, gy - 440 * s); c.lineTo(x + 104 * s, gy - 358 * s); c.closePath(); c.fill();
+  fill('thing.orange', 'shade'); c.beginPath(); c.moveTo(x, gy - 440 * s); c.lineTo(x + 104 * s, gy - 358 * s); c.lineTo(x + 30 * s, gy - 358 * s); c.closePath(); c.fill();
+  c.save(); c.strokeStyle = color('thing.teal'); c.lineWidth = 6 * s; c.beginPath(); c.moveTo(x - 120 * s, gy); c.lineTo(x - 120 * s, gy - 360 * s); c.moveTo(x - 82 * s, gy); c.lineTo(x - 82 * s, gy - 360 * s); c.stroke();
+  for (let y = gy - 20 * s; y > gy - 360 * s; y -= 34 * s){ c.beginPath(); c.moveTo(x - 120 * s, y); c.lineTo(x - 82 * s, y); c.stroke(); } c.restore();
+}
+/* a swinging shop sign on a gantry between two antennas (the duck) */
+function signBar(x, gy, top, w, swing, name){
+  c.save(); c.strokeStyle = color('shade.mid'); c.lineWidth = 9;
+  for (const dx of [-w / 2 - 60, w / 2 + 60]){ c.beginPath(); c.moveTo(x + dx, gy); c.lineTo(x + dx, top - 20); c.stroke(); fill('thing.orange'); c.beginPath(); c.arc(x + dx, top - 26, 9, 0, TAU); c.fill(); }
+  c.beginPath(); c.moveTo(x - w / 2 - 60, top); c.lineTo(x + w / 2 + 60, top); c.stroke();
+  c.lineWidth = 4; c.beginPath(); c.moveTo(x - w * 0.3, top); c.lineTo(x - w * 0.3 + swing, top + 70); c.moveTo(x + w * 0.3, top); c.lineTo(x + w * 0.3 + swing, top + 70); c.stroke(); c.restore();
+  c.save(); c.translate(x + swing, top + 70); c.rotate(swing * 0.002); box(-w / 2, 0, w, 74, name, 18, 0.15);
+  fill('earth.snow'); c.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 12 : 26; c.lineTo(Math.cos(a) * r, 38 + Math.sin(a) * r); } c.closePath(); c.fill(); c.fillRect(-w * 0.4, 33, w * 0.22, 10); c.fillRect(w * 0.18, 33, w * 0.22, 10); c.restore();
+}
+
+/* ======================= r1: Rooftop Run (day, mid-rises) ======================= */
+if (frame === 'r1' || frame === 'r4lane'){
+  const GY = 860;
+  skyFill(GY, [[0, 'sky.high'], [0.7, 'sky.low'], [1, 'sky.horizon']]);
+  A.sun(c, 300, 140, 62);
+  A.cloud(c, 820, 170, 110); A.cloud(c, 1420, 90, 86); A.cloud(c, 1820, 250, 96);
+  /* far high-rises, pale with the haze */
+  const far = [[60, 300, 150], [230, 180, 120], [380, 260, 170], [590, 120, 130], [760, 230, 160], [960, 90, 140], [1140, 200, 170], [1340, 150, 120], [1490, 250, 160], [1680, 140, 150]];
+  for (const [x, top, w] of far) tower(x, top, w, GY + 40, 'zone.cityFar', alpha('earth.snow', 0.55), { rowH: 46 });
+  /* the mid-rises nearer, warmer */
+  const mid = [[-40, 520, 260, 'earth.peach'], [300, 470, 220, 'zone.cityWood'], [920, 500, 240, 'earth.sand'], [1500, 455, 260, 'earth.peach']];
+  for (const [x, top, w, n] of mid) tower(x, top, w, GY + 60, n, color('sky.mid'), { rowH: 60, cap: 'shade.light' });
+  A.warmLight(c, W, H, 300, 140);
+  /* the runner's rooftops: two mid-rise roofs joined by a railed bridge with a net under it */
+  roof(-20, 1020, GY, 'earth.brick', 'shade.paper', 'sky.mid');
+  roof(1290, W + 20, GY, 'room.rugDeep', 'shade.paper', 'sky.low');
+  /* the gap under the bridge is a low, friendly courtyard roof with a garden: never a drop */
+  box(1020, GY + 90, 270, H, 'earth.sand', 0, 0.15); fill('meadow.fresh'); for (let x = 1040; x < 1290; x += 46){ c.beginPath(); c.arc(x, GY + 92, 26, Math.PI, TAU); c.fill(); }
+  bridge(1020, 1290, GY, 'room.wood', 'thing.teal', 'shade.mid');
+  railing(-20, 1020, GY - 4, 84, 'thing.teal'); railing(1290, W + 20, GY - 4, 84, 'thing.teal');
+  /* rooftop life: planters, a pigeon */
+  box(40, GY - 70, 150, 70, 'room.woodDark', 8); for (const [dx, s] of [[70, 40], [115, 52], [160, 36]]){ fill('meadow.fresh'); c.beginPath(); c.arc(40 + dx, GY - 74, s, Math.PI, TAU); c.fill(); }
+  bird(1560, GY - 106, 18); bird(1620, GY - 104, 16);
+  /* the obstacles: AC units to hop, a swinging sign to duck, the water tower to climb */
+  acUnit(830, GY, 160, 112, 'thing.teal');
+  signBar(1155, GY, 520, 250, 26, 'thing.orange');
+  acUnit(1480, GY, 150, 104, 'thing.teal');
+  waterTower(1770, GY, 0.95);
+  A.flag(c, 260, GY, 240, 0.7, 'thing.cocoa'); A.splitSign(c, 260, 520, '0.6 ahead');
+  /* the runner, flying over the AC unit, the ghost behind */
+  runner(0, 470, GY, 270, 'run', 0.3, { ghost: true });
+  speed(760, GY - 30, 285, 3);
+  runner(0, 800, GY - 30, 285, 'jump', 0.45);
+  hud([0], 0.42, 52, 'Jump!');
+}
+
+/* ======================= r2: Rooftop Run (sunset, high-rises) ======================= */
+if (frame === 'r2'){
+  const GY = 880;
+  skyFill(GY, [[0, 'dusk.deep'], [0.45, 'dusk.rose'], [0.85, 'sky.sunGlow'], [1, 'sky.sun']]);
+  fill('sky.sun'); c.beginPath(); c.arc(1460, 560, 120, 0, TAU); c.fill(); c.fillStyle = alpha('sky.sunGlow', 0.35); c.beginPath(); c.arc(1460, 560, 200, 0, TAU); c.fill();
+  /* far towers against the sunset, lit windows */
+  const far = [[0, 260, 140], [170, 140, 120], [330, 300, 150], [520, 80, 120], [700, 220, 140], [880, 160, 130], [1060, 330, 150], [1650, 110, 130], [1810, 260, 140]];
+  for (const [x, top, w] of far) tower(x, top, w, GY + 40, 'dusk.high', color('sky.sunGlow'), { rowH: 44, lit: true });
+  /* the near high-rises: the runner is on top of them, the glass skybridge between */
+  roof(-20, 860, GY, 'night.dusk', 'shade.paper', 'sky.sunGlow');
+  roof(1180, W + 20, GY, 'dusk.deep', 'shade.paper', 'sky.sunGlow');
+  /* glass skybridge: a tube with a deck, see-through walls */
+  box(860, GY + 24, 320, H, 'dusk.high', 0, 0.2); c.fillStyle = color('sky.sunGlow'); for (let y = GY + 70; y < H; y += 80) for (let x = 890; x < 1160; x += 90) rr(x, y, 50, 44, 6);
+  box(850, GY - 8, 340, 30, 'shade.light', 6);
+  c.fillStyle = alpha('sky.low', 0.35); rr(850, GY - 230, 340, 222, 110); c.save(); c.strokeStyle = color('earth.snow'); c.lineWidth = 8; c.beginPath(); c.roundRect(850, GY - 230, 340, 222, [110, 110, 0, 0]); c.stroke(); c.lineWidth = 4; for (let x = 920; x < 1190; x += 70){ c.beginPath(); c.moveTo(x, GY - 8); c.lineTo(x, GY - 218); c.stroke(); } c.restore();
+  railing(-20, 850, GY - 4, 84, 'thing.orange'); railing(1190, W + 20, GY - 4, 84, 'thing.orange');
+  /* a helipad H painted on the roof, a rooftop garden and fairy lights */
+  c.save(); c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = 8; c.beginPath(); c.ellipse(1600, GY + 12, 170, 18, 0, 0, TAU); c.stroke(); c.restore();
+  c.save(); c.strokeStyle = color('shade.ink'); c.lineWidth = 2; c.beginPath(); c.moveTo(0, GY - 180); c.quadraticCurveTo(400, GY - 120, 840, GY - 190); c.stroke(); c.restore();
+  for (let k = 0; k < 18; k++){ const u = k / 17, x = u * 840, y = GY - 180 + (1 - (2 * u - 1) ** 2) * 50 - u * 10; c.fillStyle = color(k % 2 ? 'room.fairy' : 'sky.sunGlow'); c.beginPath(); c.arc(x, y + 8, 9, 0, TAU); c.fill(); }
+  /* the window-washer's platform, swinging on its two cables: duck under it */
+  const wx = 560, wy = GY - 255;
+  c.save(); c.strokeStyle = color('shade.ink'); c.lineWidth = 4; c.beginPath(); c.moveTo(wx - 130, 0); c.lineTo(wx - 110, wy); c.moveTo(wx + 130, 0); c.lineTo(wx + 150, wy); c.stroke(); c.restore();
+  box(wx - 160, wy, 340, 52, 'thing.orange', 10); box(wx - 160, wy - 60, 22, 64, 'thing.orange'); box(wx + 158, wy - 60, 22, 64, 'thing.orange'); fill('thing.orange'); c.fillRect(wx - 160, wy - 64, 340, 12);
+  /* skylight domes to hop, the next tower's roof */
+  for (const x of [1350, 1760]){ box(x - 80, GY - 60, 160, 60, 'shade.light', 8); c.fillStyle = alpha('sky.low', 0.9); c.beginPath(); c.ellipse(x, GY - 60, 74, 56, 0, Math.PI, TAU); c.fill(); c.fillStyle = alpha('earth.snow', 0.8); c.beginPath(); c.ellipse(x - 26, GY - 88, 16, 10, -0.5, 0, TAU); c.fill(); }
+  runner(0, 260, GY, 250, 'run', 0.6, { ghost: true });
+  runner(0, 560, GY, 285, 'duck', 0.42);
+  speed(560, GY - 10, 285, 3);
+  hud([0], 0.61, 31, 'Duck!');
+}
+
+/* ======================= t1: Treetop Trail ======================= */
+if (frame === 't1'){
+  const GY = 800;
+  skyFill(H, [[0, 'sky.high'], [0.55, 'sky.low'], [1, 'meadow.haze']]);
+  A.sun(c, 260, 130, 58); A.cloud(c, 900, 130, 100); A.cloud(c, 1560, 190, 90);
+  /* the far canopy, then the big trunks */
+  for (let k = 0; k < 14; k++){ const x = k * 150 - 30, y = 420 + (k * 53 % 90); fill('meadow.far'); c.beginPath(); c.arc(x, y, 130, 0, TAU); c.fill(); }
+  fill('meadow.far'); c.fillRect(0, 420, W, H);
+  for (let k = 0; k < 12; k++){ const x = k * 170 + 40, y = 560 + (k * 37 % 70); fill('meadow.soft'); c.beginPath(); c.arc(x, y, 120, 0, TAU); c.fill(); }
+  fill('meadow.soft'); c.fillRect(0, 560, W, H);
+  A.warmLight(c, W, H, 260, 130);
+  for (const [x, w] of [[120, 120], [960, 140], [1760, 130]]){ box(x - w / 2, 250, w, H - 250, 'earth.bark', 0, 0.3); }
+  /* treehouse platforms round the trunks */
+  for (const [x, w] of [[120, 380], [1760, 380]]){ box(x - w / 2, GY, w, 34, 'room.wood', 8); railing(x - w / 2, x + w / 2, GY, 80, 'room.woodDark'); }
+  box(960 - 190, GY, 380, 34, 'room.wood', 8);
+  /* treehouse behind on the right trunk */
+  box(1620, GY - 600, 280, 200, 'room.woodLight', 10); box(1600, GY - 404, 320, 22, 'room.wood', 6); fill('thing.teal'); c.beginPath(); c.moveTo(1600, GY - 596); c.lineTo(1760, GY - 680); c.lineTo(1920, GY - 596); c.closePath(); c.fill(); fill('shade.ink'); rr(1700, GY - 540, 80, 80, 12);
+  /* rope bridges with nets between the platforms */
+  for (const [x0, x1] of [[310, 770], [1150, 1570]]){
+    c.save(); c.strokeStyle = alpha('earth.path', 0.95); c.lineWidth = 4;
+    for (let k = 0; k <= 12; k++){ const u = k / 12, x = x0 + (x1 - x0) * u, d = Math.sin(Math.PI * u) * 40; c.beginPath(); c.moveTo(x, GY + d + 20); c.lineTo(x, GY + d + 20 + 60); c.stroke(); }
+    c.beginPath(); for (let k = 0; k <= 20; k++){ const u = k / 20, x = x0 + (x1 - x0) * u; c.lineTo(x, GY + 80 + Math.sin(Math.PI * u) * 70); } c.stroke(); c.restore();
+    for (let k = 0; k < 14; k++){ const u = (k + 0.5) / 14, x = x0 + (x1 - x0) * u, d = Math.sin(Math.PI * u) * 40; box(x - 14, GY + d - 4, 28, 22, 'room.woodLight', 4); }
+    c.save(); c.strokeStyle = color('autumn.hay'); c.lineWidth = 8; c.beginPath(); c.moveTo(x0, GY - 90); c.quadraticCurveTo((x0 + x1) / 2, GY - 30, x1, GY - 90); c.stroke(); c.lineWidth = 4;
+    for (let k = 1; k < 8; k++){ const u = k / 8, x = x0 + (x1 - x0) * u, top = GY - 90 + Math.sin(Math.PI * u) * 30, bot = GY + Math.sin(Math.PI * u) * 40; c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot); c.stroke(); } c.restore();
+  }
+  /* the obstacles: a log hurdle on the platform, a low branch to duck, a climbing net up the next trunk */
+  for (const x of [1030]){ fill('room.woodDark'); rr(x - 70, GY - 70, 140, 70, 34); fill('room.woodLight'); c.beginPath(); c.ellipse(x - 62, GY - 35, 18, 34, 0, 0, TAU); c.fill(); }
+  fill('earth.bark'); c.save(); c.translate(870, GY - 260); c.rotate(-0.08); rr(-30, -24, 520, 48, 24); c.restore();
+  for (const [x, y] of [[960, GY - 300], [1120, GY - 300], [1260, GY - 320]]){ fill('meadow.fresh'); c.beginPath(); c.arc(x, y, 60, 0, TAU); c.fill(); fill('meadow.leaf'); c.beginPath(); c.arc(x + 20, y + 14, 40, 0, TAU); c.fill(); }
+  c.save(); c.strokeStyle = color('thing.orange'); c.lineWidth = 6; for (let k = 0; k < 6; k++){ c.beginPath(); c.moveTo(1640 + k * 36, GY); c.lineTo(1660 + k * 30, GY - 380); c.stroke(); } for (let y = GY - 40; y > GY - 380; y -= 46){ c.beginPath(); c.moveTo(1640, y); c.lineTo(1840, y); c.stroke(); } c.restore();
+  /* a squirrel-free forest: a bird and leaves */
+  bird(1500, 330, 20);
+  for (const [x, y, r] of [[520, 300, 12], [700, 220, 9], [1350, 420, 11]]){ fill('meadow.fresh'); c.beginPath(); c.ellipse(x, y, r * 1.6, r, 0.6, 0, TAU); c.fill(); }
+  A.flag(c, 220, GY, 220, 0.6, 'thing.cocoa');
+  runner(0, 420, GY + 22, 250, 'run', 0.2, { ghost: true });
+  speed(620, GY + 34, 285);
+  runner(0, 620, GY + 34, 285, 'run', 0.55);
+  hud([0], 0.28, 64, 'Run!');
+}
+
+/* ======================= k1: Giant Toy Room ======================= */
+if (frame === 'k1'){
+  const GY = 830;
+  fill('room.wall'); c.fillRect(0, 0, W, H); fill('room.wallLight'); c.fillRect(0, 0, W, 60);
+  /* a giant window with daylight, posters, a shelf */
+  box(1180, 90, 560, 420, 'earth.snow', 14); c.fillStyle = grad(110, 490, [[0, 'sky.high'], [1, 'sky.low']]); rr(1205, 115, 510, 370, 10); fill('earth.snow'); c.fillRect(1455, 115, 12, 370); c.fillRect(1205, 295, 510, 12);
+  A.cloud(c, 1330, 200, 60); A.cloud(c, 1600, 260, 50);
+  box(200, 140, 260, 200, 'room.rugCream', 10); fill('thing.teal'); c.beginPath(); c.arc(330, 240, 60, 0, TAU); c.fill(); fill('ui.gold'); c.beginPath(); c.arc(330, 240, 26, 0, TAU); c.fill();
+  /* the desk top the runner is on, then a bookshelf top to the right (joined by a ruler bridge) */
+  box(-20, GY, 1060, 46, 'room.wood', 6, 0.1); box(0, GY + 46, 70, H, 'room.woodDark', 0); box(960, GY + 46, 70, H, 'room.woodDark', 0);
+  box(1320, GY, 620, 46, 'room.woodLight', 6, 0.1); box(1320, GY + 46, 600, H, 'room.wood', 0, 0.2);
+  fill('room.woodDeep'); for (const y of [GY + 160]) c.fillRect(1320, y, 600, 16);
+  for (let k = 0; k < 9; k++){ const n = ['thing.teal', 'thing.orange', 'room.rugRust', 'room.rugGold'][k % 4]; box(1340 + k * 62, GY + 70, 50, 86 - (k % 3) * 10, n, 4); }
+  /* a ruler laid across as a bridge, with a pencil rail */
+  box(1020, GY - 4, 320, 28, 'room.rugGold', 4); fill('room.woodDeep'); for (let x = 1036; x < 1330; x += 20) c.fillRect(x, GY - 4, 3, x % 100 < 20 ? 14 : 8);
+  /* obstacles: a block tower to hop, a hanging mobile to duck, a book stack to climb */
+  for (const [x, w] of [[760, 110]]){ box(x - w / 2, GY - 100, w, 100, 'thing.teal', 10); box(x - w / 2 + 10, GY - 180, w - 20, 80, 'thing.orange', 10); fill('earth.snow'); c.font = '700 54px Fredoka'; c.textAlign = 'center'; c.fillText('A', x, GY - 30); c.fillText('B', x, GY - 118); }
+  c.save(); c.strokeStyle = color('shade.ink'); c.lineWidth = 3; c.beginPath(); c.moveTo(1180, 0); c.lineTo(1180, 470); c.stroke(); c.lineWidth = 6; c.beginPath(); c.moveTo(1040, 470); c.lineTo(1320, 470); c.stroke(); c.lineWidth = 3;
+  for (const [x, n, s] of [[1060, 'thing.orange', 50], [1180, 'thing.teal', 62], [1300, 'thing.orange', 50]]){ c.beginPath(); c.moveTo(x, 470); c.lineTo(x, 560); c.stroke(); fill(n); c.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? s * 0.45 : s; c.lineTo(x + Math.cos(a) * r, 560 + s + Math.sin(a) * r); } c.closePath(); c.fill(); } c.restore();
+  for (let k = 0; k < 5; k++){ const n = ['thing.teal', 'room.rugRust', 'thing.orange', 'room.rugGold', 'thing.teal'][k]; box(1640 - k * 6, GY - 70 - k * 70, 240 + k * 4, 70, n, 6, 0.08); fill('earth.snow'); c.fillRect(1650 - k * 6, GY - 70 - k * 70 + 30, 220, 8); }
+  /* a teddy watching from the shelf */
+  fill('toy.teddy'); c.beginPath(); c.arc(1440, GY - 70, 62, 0, TAU); c.fill(); c.beginPath(); c.arc(1440, GY - 160, 46, 0, TAU); c.fill(); c.beginPath(); c.arc(1405, GY - 198, 16, 0, TAU); c.arc(1475, GY - 198, 16, 0, TAU); c.fill(); fill('shade.ink'); c.beginPath(); c.arc(1425, GY - 166, 6, 0, TAU); c.arc(1455, GY - 166, 6, 0, TAU); c.fill();
+  /* desk life: a giant pencil, crayons */
+  c.save(); c.translate(200, GY - 22); box(0, 0, 360, 24, 'room.rugGold', 4); fill('earth.sand'); c.beginPath(); c.moveTo(360, 0); c.lineTo(410, 12); c.lineTo(360, 24); c.fill(); c.restore();
+  A.flag(c, 120, GY, 220, 0.6, 'thing.cocoa');
+  runner(0, 330, GY - 22, 240, 'run', 0.4, { ghost: true });
+  speed(560, GY, 285);
+  runner(0, 560, GY, 285, 'run', 0.2);
+  hud([0], 0.5, 45, 'Jump!');
+}
+
+/* ======================= r4: Rooftop Run with four players ======================= */
+if (frame === 'r4'){
+  const TOP = 120, LH = Math.floor((H - TOP) / 4), S = 205;
+  skyFill(H, [[0, 'sky.high'], [1, 'sky.low']]);
+  const poses = [['jump', 0.12, 0], ['run', 0.2, 0], ['duck', 0.42, 0], ['run', 0.7, 0]];
+  const things = [[700, 'ac'], [980, 'sign'], [640, 'sign'], [1240, 'ac']];
+  for (let i = 0; i < 4; i++){
+    const y0 = TOP + i * LH, gy = y0 + LH - 40;
+    c.save(); c.beginPath(); c.rect(0, i ? y0 : 0, W, LH + (i ? 0 : y0)); c.clip();
+    skyFill(H, [[0, 'sky.high'], [1, 'sky.low']]);
+    for (let k = 0; k < 12; k++){ const x = ((k * 173 + i * 90) % 2100) - 100, top = y0 + 20 + (k * 41 % 70); tower(x, top, 120, gy, 'zone.cityFar', alpha('earth.snow', 0.5), { rowH: 30, cols: 3 }); }
+    roof(-20, W + 20, gy, ['earth.sand', 'room.rugDeep', 'earth.clay', 'dusk.deep'][i], 'shade.paper', 'sky.mid');
+    railing(-20, W + 20, gy - 4, 56, 'thing.teal');
+    const [tx, kind] = things[i];
+    if (kind === 'ac') acUnit(tx, gy, 120, 80, 'thing.teal');
+    A.flag(c, 70, gy, 130, 0.5, ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'][i]);
+    runner(i, 880, gy, S * 0.9, 'run', 0.3, { ghost: true });
+    const [pose, p, lift] = poses[i];
+    speed(640, gy + lift, S, 3);
+    runner(i, 640, gy + lift, S, pose, p);
+    if (kind === 'sign'){ c.save(); c.translate(0, 0); const top = gy - 210; c.strokeStyle = color('shade.mid'); c.lineWidth = 6; c.beginPath(); c.moveTo(tx - 220, top); c.lineTo(tx + 220, top); c.stroke(); c.restore(); c.save(); c.translate(tx, top + 40); box(-130, 0, 260, 50, 'thing.orange', 12); c.restore(); }
+    c.restore();
+  }
+  drawShellHud(c, W, H, { scoreStyle: 'faces', words: { icon: 'acrobat', text: 'Jump and duck!', t: 3 } },
+    { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: 41, total: 90 } });
+}
+window.__ready = true;
+</script>
+</body></html>
