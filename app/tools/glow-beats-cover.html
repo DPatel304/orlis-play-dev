@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Glow Beats cover</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:400; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700 900; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{margin:0;background:#2f2b45}canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+/* The Glow Beats cover as the home screen draws it (art from ui/covers.js + the title), 1280 x 720: used by tools/glow-beats-stills.mjs --cover */
+import { installPaperCut } from '../src/kit2d/index.js';
+import { makeCover } from '../src/ui/covers.js';
+installPaperCut();
+await document.fonts.load('900 40px Outfit'); await document.fonts.load('400 40px Outfit');
+const c = document.getElementById('c').getContext('2d'), m = makeCover({ id: 'glow-beats', name: 'Glow Beats' }, { w: 1280, h: 720 });
+c.drawImage(m.cover, 0, 0, 1280, 720);
+window.__ready = true;
+</script></body></html>

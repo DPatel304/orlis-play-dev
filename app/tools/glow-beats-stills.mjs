@@ -1,5 +1,6 @@
 /* Glow Beats' stills: round-capture.mjs (same page, same rig bodies, same transform check) taking a picture only at the times asked for.
      PORT=6411 node tools/glow-beats-stills.mjs <lineup e.g. 1c|2m|4m> --at 3.1,12,33.4,52 [--out dir] [--size 1280x720] [--dpr 2] [--results]
+     PORT=6411 node tools/glow-beats-stills.mjs --cover /tmp/0-cover.jpg
    --results also takes pictures in the results stage. (Original header:)
    A whole round of any live game, captured frame by frame (capture only: changes no app code), to look for pictures drawn inside pictures.
      PORT=6411 node tools/round-capture.mjs <game-id> <lineup e.g. 1m|4m> [--every 0.5] [--out dir] [--size 960x540] [--dpr 2]
@@ -16,11 +17,12 @@ import { launch } from './draw-common.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const ID = 'glow-beats', [LINEUP] = argv.filter((a, i) => !a.startsWith('--') && !(argv[i - 1] || "").startsWith("--"));
+const COVER = opt('cover', null) && resolve(opt('cover', null));          /* --cover <file.jpg>: just the cover (the home screen's art and title, 1280 x 720) */
 const ATS = String(opt('at', '')).split(',').filter(Boolean).map(Number).sort((a, b) => a - b), RESULTS = argv.includes('--results');
 const EVERY = +opt('every', 0.5), OUT = resolve(opt('out', '/tmp/rr-capture/' + ID + '-' + LINEUP));
 const [VW, VH] = String(opt('size', '960x540')).split('x').map(Number), VPORT = Number(process.env.PORT || 6411);
 const BASE = `http://127.0.0.1:${VPORT}/`, sleep = (ms) => new Promise(r => setTimeout(r, ms));
-rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+if (COVER) mkdirSync(dirname(COVER), { recursive: true }); else { rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true }); }
 let vite = null;
 try { if (!(await fetch(BASE)).ok) throw 0; } catch (e) {
   vite = spawn('npx', ['vite', '--port', String(VPORT), '--strictPort', '--host', '127.0.0.1'], { cwd: app, stdio: 'ignore', detached: true });
@@ -44,6 +46,13 @@ const VIRTUAL = () => {
     }
   };
 };
+if (COVER){
+  const b0 = await launch(), p0 = await b0.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }); const errs = [];
+  p0.on('pageerror', e => errs.push(String(e))); p0.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p0.goto(BASE + 'tools/glow-beats-cover.html'); await p0.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+  await p0.locator('#c').screenshot({ path: COVER, type: 'jpeg', quality: 86 }); console.log(COVER, errs.length ? 'ERRORS ' + errs.join(' | ') : 'no page errors');
+  await b0.close(); process.exit(errs.length ? 1 : 0);
+}
 const b = await launch(), p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: +opt('dpr', 1) });
 p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
 await p.addInitScript(`(${VIRTUAL})()`);
