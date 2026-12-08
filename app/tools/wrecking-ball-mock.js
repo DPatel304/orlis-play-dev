@@ -1,7 +1,7 @@
 /* The canvas stills of the Wrecking Ball City mock-up (a chain-reaction game, LABS idea): see tools/wrecking-ball-mock.mjs. Mock-up only: nothing here is in the app.
-   Seen from behind the child: a friendly toy crane's arm crosses the top of the picture and its big soft ball hangs on a chain over a toy-block street.
-   The child sways side to side with their hands together (the ball swings with them, bigger each sway), raises both arms to let go, and the ball
-   bowls down the street into towers of toy blocks that topple into each other. No people anywhere: the city is toy blocks. Every colour is a palette name. */
+   Seen from high behind the child: a toy crane's boom at the bottom whirls a big friendly ball as the child cranks their arms; a jump lets it go and it races
+   down a long road to a busy junction far away, where real-looking buildings (glass towers, brick, offices, water towers, spires) topple into each other.
+   Nobody is in the city. A small 3D painter projects the buildings. Every colour is a palette name. */
 import { color, alpha } from '../src/games/assets/palette.js';
 import { body, portrait } from '../src/ui/avatar-art.js';
 import { POSES, FRAMES, figureCard } from '../src/games/figure.js';
@@ -9,8 +9,8 @@ import { lettering } from '../src/games/results-stage.js';
 import '../src/ui/paper-cut.js';
 
 /* swaying poses for the mock-up only (move-card format; the app's poses are untouched): both hands together, held out to one side at chest height */
-POSES.swayL = () => ({ lean: -0.18, arms: [[[-0.55, -0.15], [-0.75, -0.42]], [[0.05, -0.2], [-0.62, -0.45]]] });
-POSES.swayR = () => ({ lean: 0.18, arms: [[[-0.05, -0.2], [0.62, -0.45]], [[0.55, -0.15], [0.75, -0.42]]] });
+//POSES.swayL = () => ({ lean: -0.18, arms: [[[-0.55, -0.15], [-0.75, -0.42]], [[0.05, -0.2], [-0.62, -0.45]]] });
+//POSES.swayR = () => ({ lean: 0.18, arms: [[[-0.05, -0.2], [0.62, -0.45]], [[0.55, -0.15], [0.75, -0.42]]] });
 POSES.letGo = () => ({ arms: [[[-0.35, -0.75], [-0.3, -1.25]], [[0.35, -0.75], [0.3, -1.25]]] });
 for (const k of ['swayL', 'swayR', 'letGo']) FRAMES[k] = [[0, 'grin']];
 
@@ -23,96 +23,8 @@ const OBJ = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
 const look = (colour, eyes = 'dot', mouth = 'smile') => ({ colour, face: { eyes, mouth }, top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' });
 const rr = (x, y, w, h, q) => { c.beginPath(); c.roundRect(x, y, w, h, q); };
 const rnd = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const HOR = H * 0.36, BASE = H * 0.97;
-const depth = (y) => (y - HOR) / (H - HOR);                       /* 0 at the horizon, 1 at the bottom edge */
-const halfRoad = (y) => W * 0.025 + W * 0.25 * depth(y);
-
-/* ---------- the sky, the play-mat ground and the street ---------- */
-function cloud(x, y, s, col = 'earth.snow'){
-  c.fillStyle = color(col);
-  for (const [dx, dy, r] of [[0, 0, 1], [0.9, 0.15, 0.75], [-0.85, 0.2, 0.7], [0.35, -0.45, 0.7]]){ c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); }
-  rr(x - 1.3 * s, y + 0.05 * s, 2.9 * s, 0.85 * s, 0.42 * s); c.fill();
-}
-function sky(dusk){
-  const g = c.createLinearGradient(0, 0, 0, HOR);
-  g.addColorStop(0, color(dusk ? 'dusk.deep' : 'sky.high')); g.addColorStop(0.65, color(dusk ? 'dusk.rose' : 'sky.mid')); g.addColorStop(1, color(dusk ? 'sky.sunGlow' : 'sky.horizon'));
-  c.fillStyle = g; c.fillRect(0, 0, W, HOR + 2);
-  const sun = c.createRadialGradient(W * 0.1, H * 0.1, 0, W * 0.1, H * 0.1, H * 0.35);
-  sun.addColorStop(0, alpha('sky.sunGlow', 0.9)); sun.addColorStop(0.25, alpha('sky.sun', 0.55)); sun.addColorStop(1, alpha('sky.sun', 0));
-  c.fillStyle = sun; c.fillRect(0, 0, W, HOR);
-  if (!dusk){ c.fillStyle = color('sky.sun'); c.beginPath(); c.arc(W * 0.1, H * 0.1, H * 0.055, 0, 7); c.fill(); }
-  cloud(W * 0.3, H * 0.2, H * 0.03); cloud(W * 0.78, H * 0.24, H * 0.026); cloud(W * 0.92, H * 0.12, H * 0.02);
-  /* far hills over the toy city */
-  c.fillStyle = color(dusk ? 'dusk.high' : 'meadow.far'); c.beginPath(); c.moveTo(0, HOR - H * 0.05);
-  c.bezierCurveTo(W * 0.25, HOR - H * 0.11, W * 0.45, HOR - H * 0.03, W * 0.6, HOR - H * 0.08); c.bezierCurveTo(W * 0.8, HOR - H * 0.13, W * 0.92, HOR - H * 0.05, W, HOR - H * 0.07); c.lineTo(W, HOR); c.lineTo(0, HOR); c.fill();
-}
-function ground(){
-  c.fillStyle = color('meadow.lawn'); c.fillRect(0, HOR, W, H - HOR);
-  /* the play-mat's soft squares, fanning out */
-  c.save(); c.beginPath(); c.rect(0, HOR, W, H - HOR); c.clip(); c.strokeStyle = alpha('meadow.haze', 0.45); c.lineWidth = 3;
-  for (let k = -12; k <= 12; k++){ c.beginPath(); c.moveTo(W / 2 + k * W * 0.04, HOR); c.lineTo(W / 2 + k * W * 0.45, H); c.stroke(); }
-  for (let y = HOR + 8, s = 10; y < H; s *= 1.35, y += s){ c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-  c.restore();
-  /* the street: a soft grey-violet road with white dashes and cream kerbs */
-  const yb = H * 1.02;
-  c.fillStyle = color('shade.light'); c.beginPath(); c.moveTo(W / 2 - halfRoad(HOR), HOR); c.lineTo(W / 2 + halfRoad(HOR), HOR); c.lineTo(W / 2 + halfRoad(yb), yb); c.lineTo(W / 2 - halfRoad(yb), yb); c.fill();
-  c.strokeStyle = color('shade.paper'); c.lineWidth = 10;
-  for (const d of [-1, 1]){ c.beginPath(); c.moveTo(W / 2 + d * halfRoad(HOR), HOR); c.lineTo(W / 2 + d * halfRoad(yb), yb); c.stroke(); }
-  c.fillStyle = color('earth.snow');
-  for (let y = HOR + 6, s = 8; y < H; s *= 1.28, y += s * 2){ const k = depth(y); c.beginPath(); c.moveTo(W / 2 - 2 - 6 * k, y); c.lineTo(W / 2 + 2 + 6 * k, y); c.lineTo(W / 2 + 2 + 6 * k, y + s); c.lineTo(W / 2 - 2 - 6 * k, y + s); c.fill(); }
-}
-/* a traffic-cone-style marker (orange and white), size by depth */
-function cone(x, y, s){
-  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, s * 0.06);
-  c.beginPath(); c.moveTo(x - s * 0.35, y); c.lineTo(x - s * 0.08, y - s); c.lineTo(x + s * 0.08, y - s); c.lineTo(x + s * 0.35, y); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = color('earth.snow'); c.fillRect(x - s * 0.22, y - s * 0.55, s * 0.44, s * 0.14);
-  c.fillStyle = color('thing.orange', 'shade'); rr(x - s * 0.5, y - s * 0.06, s, s * 0.12, s * 0.04); c.fill();
-}
-
-/* ---------- toy blocks and towers ---------- */
-/* one toy block, bottom centre at (0, 0) of the current transform: a front face, a top sliver and a painted mark (stars, dots, a window square, an arch) */
-function block(w, h, col, deco = 'none', top = true){
-  c.lineJoin = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, w * 0.035);
-  if (top){ c.fillStyle = color(col, 'light'); c.beginPath(); c.moveTo(-w / 2, -h); c.lineTo(-w / 2 + w * 0.12, -h - w * 0.14); c.lineTo(w / 2 + w * 0.12, -h - w * 0.14); c.lineTo(w / 2, -h); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = color(col, 'shade'); c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, -h); c.lineTo(w / 2 + w * 0.12, -h - w * 0.14); c.lineTo(w / 2 + w * 0.12, -w * 0.14); c.closePath(); c.fill(); c.stroke(); }
-  c.fillStyle = color(col); rr(-w / 2, -h, w, h, w * 0.06); c.fill(); c.stroke();
-  const m = Math.min(w, h);
-  c.fillStyle = alpha('earth.snow', 0.92);
-  if (deco === 'star') starAt(0, -h / 2, m * 0.3, alpha('earth.snow', 0.92));
-  else if (deco === 'dots'){ for (const [dx, dy] of [[-0.22, -0.3], [0.22, -0.3], [-0.22, -0.7], [0.22, -0.7], [0, -0.5]]){ c.beginPath(); c.arc(dx * w, dy * h, m * 0.08, 0, 7); c.fill(); } }
-  else if (deco === 'window'){ for (const dx of [-0.22, 0.22]) for (const dy of [-0.3, -0.7]){ rr(dx * w - m * 0.12, dy * h - m * 0.12, m * 0.24, m * 0.24, m * 0.05); c.fill(); } }
-  else if (deco === 'arch'){ c.fillStyle = alpha('shade.shadow', 0.35); c.beginPath(); c.moveTo(-w * 0.25, 0); c.lineTo(-w * 0.25, -h * 0.4); c.arc(0, -h * 0.4, w * 0.25, Math.PI, 0); c.lineTo(w * 0.25, 0); c.fill(); }
-  else if (deco === 'stripe'){ c.fillRect(-w / 2 + 2, -h * 0.58, w - 4, h * 0.16); }
-}
-function roof(w, col){
-  c.fillStyle = color(col); c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, w * 0.035);
-  c.beginPath(); c.moveTo(-w * 0.55, 0); c.lineTo(0, -w * 0.55); c.lineTo(w * 0.55, 0); c.closePath(); c.fill(); c.stroke();
-}
+const BASE = H * 0.97;
 function starAt(x, y, r, fill){ c.fillStyle = fill; c.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } c.closePath(); c.fill(); }
-/* a tower: a list of blocks [w, h, colour index, deco] (sizes in units of s) and an optional roof; tilt in radians about its bottom corner on the tilting side */
-const SPECS = [
-  [[1, 0.8, 1, 'window'], [0.85, 0.8, 0, 'window'], [0.85, 0.8, 1, 'window'], [0.7, 0.55, 3, 'star'], 'roof2'],
-  [[1.1, 0.9, 2, 'arch'], [1.1, 0.6, 0, 'dots'], [0.75, 0.75, 1, 'window'], [0.75, 0.75, 3, 'window']],
-  [[0.9, 0.7, 0, 'window'], [0.9, 0.7, 3, 'stripe'], [0.9, 0.7, 1, 'window'], [0.9, 0.7, 0, 'window'], [0.6, 0.5, 2, 'star'], 'roof1'],
-  [[1.2, 0.7, 1, 'arch'], [0.9, 0.9, 3, 'window'], 'roof0'],
-  [[0.8, 0.8, 3, 'window'], [0.8, 0.8, 2, 'dots'], [0.8, 0.8, 0, 'window'], [0.8, 0.8, 1, 'window'], [0.8, 0.8, 3, 'window'], [0.55, 0.45, 0, 'star']]
-];
-function tower(x, base, s, spec, tilt = 0, gold = -1){
-  c.save(); c.translate(x, base);
-  if (tilt){ const w0 = spec[0][0] * s; c.translate(Math.sign(tilt) * w0 / 2, 0); c.rotate(tilt); c.translate(-Math.sign(tilt) * w0 / 2, 0); }
-  c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(0, 0, spec[0][0] * s * 0.75, s * 0.12, 0, 0, 7); c.fill();
-  let y = 0, wTop = s;
-  spec.forEach((b, k) => {
-    c.save(); c.translate(0, y);
-    if (typeof b === 'string') roof(wTop, OBJ[+b.slice(4)]);
-    else { const col = k === gold ? 'ui.gold' : OBJ[b[2]]; block(b[0] * s, b[1] * s, col, k === gold ? 'star' : b[3], k === spec.length - 1 || typeof spec[k + 1] === 'string'); y -= b[1] * s; wTop = b[0] * s; }
-    c.restore();
-  });
-  c.restore();
-}
-/* a loose block flying through the air */
-function flyer(x, y, s, col, a, deco = 'none'){ c.save(); c.translate(x, y + s * 0.4); c.rotate(a); block(s, s * 0.8, col, deco); c.restore(); }
-/* a soft white puff of dust (snow-white, never smoke) */
 function puff(x, y, s, a = 0.9){ c.fillStyle = alpha('earth.snow', a); for (const [dx, dy, r] of [[0, 0, 1], [0.8, 0.2, 0.7], [-0.8, 0.25, 0.75], [0.3, -0.5, 0.65], [-0.4, -0.4, 0.55]]){ c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); } }
 function sparkle(x, y, s, col){ c.fillStyle = col; c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s); c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s); c.fill(); }
 function confetti(seed, n, x0, y0, x1, y1){
@@ -128,37 +40,6 @@ function partyBurst(x, y, s){
   for (let k = 0; k < 36; k++){ const a = r() * 7, d = s * (1.3 + r() * 1.4); c.save(); c.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8); c.rotate(r() * 6); c.fillStyle = color(cols[k % cols.length]); c.fillRect(-s * 0.09, -s * 0.04, s * 0.18, s * 0.08); c.restore(); }
 }
 
-/* the city: towers on both sides of the street and a few across its far end; `hit` maps a tower index to a tilt (toppling) */
-const CITY = [
-  /* [side, ground y (fraction of H), spec, gold block index or -1] */
-  [-1, 0.70, 0, -1], [1, 0.71, 1, -1], [-1, 0.60, 2, -1], [1, 0.61, 4, 2], [-1, 0.52, 1, -1], [1, 0.53, 3, -1], [-1, 0.46, 4, -1], [1, 0.465, 0, -1], [0, 0.43, 2, -1], [0, 0.425, 3, 0]
-];
-function city({ hit = {}, gone = [], scale = 1, extra = null } = {}){
-  const order = CITY.map((t, k) => [t, k]).sort((a, b) => a[0][1] - b[0][1]);
-  for (const [[side, fy, spec, gold], k] of order){
-    if (gone.includes(k)) continue;
-    const y = H * fy, s = H * 0.26 * depth(y) * scale;
-    const x = side === 0 ? W / 2 + (k === 8 ? -1 : 1) * s * 0.6 : W / 2 + side * (halfRoad(y) + s * 0.75);
-    tower(x, y, s, SPECS[spec], hit[k] || 0, gold);
-    if (extra) extra(k, x, y, s);
-  }
-}
-
-/* ---------- the crane, the chain and the ball ---------- */
-const PIVOT = [W * 0.5, H * 0.075];
-/* the crane's arm: a lattice jib in orange coming in from the top left, a pulley over the pivot */
-function crane(big = false){
-  const y0 = PIVOT[1], th = big ? 46 : 36;
-  c.save(); c.lineJoin = 'round';
-  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 4;
-  c.beginPath(); c.moveTo(-40, y0 - th - 30); c.lineTo(PIVOT[0] + 70, y0 - th / 2); c.lineTo(PIVOT[0] + 70, y0 + th / 2); c.lineTo(-40, y0 + th - 10); c.closePath(); c.fill(); c.stroke();
-  c.strokeStyle = color('thing.orange', 'shade'); c.lineWidth = 6;
-  for (let x = 0; x < PIVOT[0] + 40; x += 70){ const yt = y0 - th / 2 - (1 - x / (PIVOT[0] + 70)) * 26, yb = y0 + th / 2 - (1 - x / (PIVOT[0] + 70)) * 4; c.beginPath(); c.moveTo(x, yt + 6); c.lineTo(x + 35, yb - 6); c.lineTo(x + 70, yt + 6); c.stroke(); }
-  /* the pulley */
-  c.fillStyle = color('fur.charcoal'); c.strokeStyle = INK(); c.lineWidth = 4; c.beginPath(); c.arc(PIVOT[0], PIVOT[1] + 6, 26, 0, 7); c.fill(); c.stroke();
-  c.fillStyle = color('shade.light'); c.beginPath(); c.arc(PIVOT[0], PIVOT[1] + 6, 9, 0, 7); c.fill();
-  c.restore();
-}
 function chain(x0, y0, x1, y1, k = 1){
   const n = Math.max(6, Math.round(Math.hypot(x1 - x0, y1 - y0) / (26 * k))), a = Math.atan2(y1 - y0, x1 - x0);
   for (let j = 0; j < n; j++){
@@ -188,54 +69,6 @@ function ball(x, y, r, i, { face = 'grin', spin = 0, hook = true } = {}){
   c.restore();
 }
 /* the ball on its chain at angle a (radians from straight down), with the swing's arc and a power ring around it */
-function swingBall(a, L, r, i, { arc = true, power = 0, k = 1 } = {}){
-  const x = PIVOT[0] + Math.sin(a) * L, y = PIVOT[1] + Math.cos(a) * L;
-  if (arc){
-    c.save(); c.setLineDash([16, 18]); c.lineCap = 'round'; c.strokeStyle = alpha('earth.snow', 0.85); c.lineWidth = 7;
-    c.beginPath(); c.arc(PIVOT[0], PIVOT[1], L, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62); c.stroke(); c.restore();
-    /* motion lines behind the ball */
-    c.save(); c.strokeStyle = alpha('fav.' + SEATS[i ?? 0], 0.5); c.lineCap = 'round';
-    for (let j = 1; j <= 3; j++){ c.lineWidth = r * (0.35 - j * 0.07); c.beginPath(); c.arc(PIVOT[0], PIVOT[1], L + (j - 2) * r * 0.45, Math.PI / 2 - a + Math.sign(a) * 0.08, Math.PI / 2 - a + Math.sign(a) * (0.08 + 0.14 * j), a < 0); c.stroke(); }
-    c.restore();
-  }
-  chain(PIVOT[0], PIVOT[1] + 6, x - Math.sin(a) * r * 1.05, y - Math.cos(a) * r * 1.05, k);
-  if (power){
-    c.save(); c.lineCap = 'round'; c.strokeStyle = alpha('earth.snow', 0.85); c.lineWidth = r * 0.16; c.beginPath(); c.arc(x, y, r * 1.35, 0, 7); c.stroke();
-    c.strokeStyle = i == null ? color('ui.gold') : PC(i); c.lineWidth = r * 0.12; c.beginPath(); c.arc(x, y, r * 1.35, -Math.PI / 2, -Math.PI / 2 + power * Math.PI * 2); c.stroke(); c.restore();
-    if (power >= 1) for (const [dx, dy] of [[-1.6, -0.8], [1.6, -0.9], [1.7, 0.7], [-1.5, 1.0]]) sparkle(x + dx * r, y + dy * r, r * 0.22, color('ui.gold'));
-  }
-  c.save(); c.translate(x, y); c.rotate(-a); ball(0, 0, r, i); c.restore();
-  return [x, y];
-}
-
-
-/* the winch hub hanging from the crane: cranking your arms spins it, and the ball whirls round it in a big loop, faster as the energy fills.
-   hub (x, y), loop radius R, the ball at angle a (0 = straight down, going round clockwise), energy 0..1 fills the loop's ring in the child's colour */
-function whirl(hx, hy, R, r, a, i, energy, { k = 1, ghosts = 3 } = {}){
-  chain(PIVOT[0], PIVOT[1] + 6, hx, hy - 34 * k, k);
-  /* the loop: a white dashed track, filled round in the child's colour as the energy builds */
-  c.save(); c.lineCap = 'round';
-  c.setLineDash([18, 16]); c.strokeStyle = alpha('earth.snow', 0.8); c.lineWidth = 8 * k; c.beginPath(); c.arc(hx, hy, R, 0, 7); c.stroke(); c.setLineDash([]);
-  c.strokeStyle = i == null ? alpha('ui.gold', 0.85) : alpha('fav.' + SEATS[i], 0.8); c.lineWidth = 16 * k; c.beginPath(); c.arc(hx, hy, R, Math.PI / 2, Math.PI / 2 + energy * Math.PI * 2); c.stroke();
-  c.restore();
-  const P = (u) => [hx - Math.sin(u) * R, hy + Math.cos(u) * R];
-  /* speed: ghost balls and swoosh lines behind it */
-  c.save(); c.lineCap = 'round';
-  for (let j = 1; j <= 3; j++){ c.strokeStyle = alpha('earth.snow', 0.75 - j * 0.18); c.lineWidth = r * (0.5 - j * 0.1); c.beginPath(); c.arc(hx, hy, R + (j - 2) * r * 0.5, Math.PI / 2 + a - 0.15 - 0.35 * j * (0.4 + energy), Math.PI / 2 + a - 0.15); c.stroke(); }
-  c.restore();
-  for (let g = ghosts; g >= 1; g--){ const [x, y] = P(a - g * 0.32 * (0.5 + energy)); c.save(); c.globalAlpha = 0.18 + 0.08 * (ghosts - g); c.fillStyle = color('fur.charcoal'); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); }
-  const [x, y] = P(a);
-  c.strokeStyle = INK(); c.lineWidth = 9 * k; c.beginPath(); c.moveTo(hx, hy); c.lineTo(x, y); c.stroke(); c.strokeStyle = color('shade.mid'); c.lineWidth = 5 * k; c.stroke();
-  /* the hub: a teal wheel with spokes, blurred round */
-  c.save(); c.translate(hx, hy); c.rotate(a * 2);
-  c.fillStyle = color('thing.teal'); c.strokeStyle = INK(); c.lineWidth = 4 * k; c.beginPath(); c.arc(0, 0, 40 * k, 0, 7); c.fill(); c.stroke();
-  c.strokeStyle = color('thing.teal', 'light'); c.lineWidth = 7 * k; for (let s2 = 0; s2 < 4; s2++){ c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(-30 * k, 0); c.lineTo(30 * k, 0); c.stroke(); }
-  c.fillStyle = color('fur.charcoal'); c.beginPath(); c.arc(0, 0, 11 * k, 0, 7); c.fill(); c.restore();
-  c.save(); c.translate(x, y); c.rotate(a); ball(0, 0, r, i, { face: energy > 0.8 ? 'o' : 'grin', hook: false }); c.restore();
-  if (energy >= 0.95) for (const [dx, dy] of [[-1, -1], [1, -1.1], [1.1, 0.9], [-1.05, 1]]) sparkle(hx + dx * R * 0.8, hy + dy * R * 0.8, r * 0.3, color('ui.gold'));
-  return [x, y];
-}
-
 /* ---------- the HUD (shell look: faces top left, clock top right, the move card bottom left) ---------- */
 function pills(n, score = null, dim = []){
   for (let i = 0; i < n; i++){
@@ -274,7 +107,7 @@ function chainCount(x, y, n, s = 1){
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, 58, 0, 7); c.fill();
   c.font = `900 64px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK(); c.fillText(String(n), 0, 2);
   /* little tumbling blocks round it instead of a word */
-  for (const [a, col] of [[-2.4, 0], [-0.7, 1], [2.5, 3]]){ c.save(); c.translate(Math.cos(a) * 100, Math.sin(a) * 100); c.rotate(a); block(28, 24, OBJ[col], 'none', false); c.restore(); }
+  for (const [a, col] of [[-2.4, 0], [-0.7, 1], [2.5, 3]]){ c.save(); c.translate(Math.cos(a) * 100, Math.sin(a) * 100); c.rotate(a); c.fillStyle = color(OBJ[col]); c.strokeStyle = INK(); c.lineWidth = 3; c.fillRect(-14, -12, 28, 24); c.strokeRect(-14, -12, 28, 24); c.fillStyle = color('sky.low'); c.fillRect(-8, -6, 6, 6); c.fillRect(2, -6, 6, 6); c.restore(); }
   c.restore();
 }
 const card = (pose) => figureCard(c, W, H, pose, 0.4, { age: 2 });
@@ -293,114 +126,319 @@ function sway(x, y, h, i, dir){
   for (let k = 0; k < 3; k++){ c.strokeStyle = alpha('fav.' + SEATS[i], 0.6 - k * 0.17); c.lineWidth = h * (0.045 - k * 0.01); c.beginPath(); c.ellipse(x, y + k * h * 0.05, h * (0.7 - k * 0.07), h * 0.16, 0, dir < 0 ? Math.PI * 1.05 : Math.PI * 1.6, dir < 0 ? Math.PI * 1.4 : Math.PI * 1.95); c.stroke(); }
   c.restore();
 }
-function scene({ dusk = false, hit, gone, extra, cones = true } = {}){
-  sky(dusk); ground();
-  if (cones) for (const [d, y] of [[-1, 0.86], [1, 0.88], [-1, 0.78], [1, 0.79]]){ const yy = H * y; cone(W / 2 + d * (halfRoad(yy) - 40 * depth(yy)), yy, 60 * depth(yy)); }
-  city({ hit, gone, extra });
+
+/* ---------- a tiny 3D painter for the city (mock-up only): world x right, y up, z away from the child; boxes and roofs projected by one camera ---------- */
+let CAM = null;
+const camera = (o) => ({ x: 0, y: 75, z: -10, pitch: 0.2, f: 1050, cx: W / 2, cy: H / 2, ...o });
+function P3([x, y, z]){
+  const dx = x - CAM.x, dy = y - CAM.y, dz = z - CAM.z, cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch);
+  const yc = dy * cp + dz * sp, zc = dz * cp - dy * sp;
+  return [CAM.cx + CAM.f * dx / zc, CAM.cy - CAM.f * yc / zc, zc];
+}
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+function poly(pts, fill, edge = true){
+  const s = pts.map(P3); if (s.some(p => p[2] < 1)) return;
+  c.beginPath(); s.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = fill; c.fill();
+  if (edge){ c.strokeStyle = alpha('shade.ink', 0.55); c.lineWidth = Math.max(0.6, Math.min(2.2, CAM.f * 0.18 / s[0][2])); c.lineJoin = 'round'; c.stroke(); }
+}
+/* rotations for toppling: about a line through pivot q along x (fall forward/back) or along z (fall sideways) */
+function rotX(q, a){ const C = Math.cos(a), S = Math.sin(a); return (p) => { const y = p[1] - q[1], z = p[2] - q[2]; return [p[0], q[1] + y * C - z * S, q[2] + y * S + z * C]; }; }
+function rotZ(q, a){ const C = Math.cos(a), S = Math.sin(a); return (p) => { const x = p[0] - q[0], y = p[1] - q[1]; return [q[0] + x * C - y * S, q[1] + x * S + y * C, p[2]]; }; }
+function rotY(q, a){ const C = Math.cos(a), S = Math.sin(a); return (p) => { const x = p[0] - q[0], z = p[2] - q[2]; return [q[0] + x * C + z * S, p[1], q[2] - x * S + z * C]; }; }
+const ID = (p) => p;
+/* one box with the building's look: faces shaded by the sun (upper left), windows painted onto its walls */
+const FACES = { front: [0, 1, 3, 2], right: [1, 5, 7, 3], left: [4, 0, 2, 6], back: [5, 4, 6, 7], top: [2, 3, 7, 6] };
+function box(x0, y0, z0, x1, y1, z1, lk, T = ID, { windows = true } = {}){
+  const V = []; for (let k = 0; k < 8; k++) V.push(T([k & 1 ? x1 : x0, k & 2 ? y1 : y0, k & 4 ? z1 : z0]));
+  const ctr = T([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]), cam = [CAM.x, CAM.y, CAM.z];
+  for (const [name, f] of Object.entries(FACES)){
+    const q = f.map(i => V[i]), fc = lerp3(lerp3(q[0], q[1], 0.5), lerp3(q[3], q[2], 0.5), 0.5);
+    let n = cross(sub(q[1], q[0]), sub(q[3], q[0])); if (dot(n, sub(fc, ctr)) < 0) n = n.map(v => -v);
+    if (dot(n, sub(cam, fc)) <= 0) continue;
+    const tone = name === 'top' ? 'light' : name === 'right' || name === 'back' ? 'shade' : null;
+    poly(q, tone ? color(lk.base, tone) : color(lk.base));
+    if (windows && name !== 'top' && lk.win) facade(q, name, lk, Math.abs(x1 - x0), Math.abs(z1 - z0), Math.abs(y1 - y0));
+  }
+}
+/* windows on one wall q = [bottom-left, bottom-right, top-right, top-left]; the pattern by style */
+function facade(q, name, lk, wx, wz, wh){
+  const wide = name === 'front' || name === 'back' ? wx : wz, at = (u, v) => lerp3(lerp3(q[0], q[1], u), lerp3(q[3], q[2], u), v);
+  const shade = name === 'right' || name === 'back', win = color(lk.win, shade ? 'shade' : null);
+  const floors = Math.max(1, Math.floor(wh / (lk.floor || 5))), cols = Math.max(1, Math.round(wide / (lk.bay || 4.5)));
+  const v0 = lk.ground ? 1 : 0;
+  if (lk.style === 'glass'){
+    /* a glass tower: thin light mullions over a sky-reflecting wall, a diagonal glint */
+    poly([at(0.04, 0.02), at(0.96, 0.02), at(0.96, 0.98), at(0.04, 0.98)], win, false);
+    for (let j = 1; j < cols; j++){ const u = j / cols; poly([at(u - 0.006, 0.02), at(u + 0.006, 0.02), at(u + 0.006, 0.98), at(u - 0.006, 0.98)], color(lk.base, 'light'), false); }
+    for (let r = 1; r < floors; r += 2){ const v = r / floors; poly([at(0.04, v - 0.004), at(0.96, v - 0.004), at(0.96, v + 0.004), at(0.04, v + 0.004)], color(lk.base, 'light'), false); }
+    if (!shade) poly([at(0.15, 0.55), at(0.3, 0.55), at(0.6, 0.98), at(0.45, 0.98)], alpha('earth.snow', 0.28), false);
+    return;
+  }
+  if (lk.style === 'bands'){
+    for (let r = v0; r < floors; r++){ const a = r / floors, b = (r + 0.62) / floors; poly([at(0.05, a + 0.15 / floors), at(0.95, a + 0.15 / floors), at(0.95, b), at(0.05, b)], win, false); }
+    return;
+  }
+  for (let r = v0; r < floors; r++) for (let j = 0; j < cols; j++){
+    const u0 = (j + 0.24) / cols, u1 = (j + 0.76) / cols, a = (r + 0.2) / floors, b = (r + (lk.style === 'tall' ? 0.85 : 0.72)) / floors;
+    if (lk.frame) poly([at(u0 - 0.02, a - 0.012), at(u1 + 0.02, a - 0.012), at(u1 + 0.02, b + 0.012), at(u0 - 0.02, b + 0.012)], color(lk.frame), false);
+    poly([at(u0, a), at(u1, a), at(u1, b), at(u0, b)], win, false);
+    if (lk.balcony && r % 1 === 0) poly([at(u0 - 0.04, a - 0.01), at(u1 + 0.04, a - 0.01), at(u1 + 0.04, a + 0.22 / floors), at(u0 - 0.04, a + 0.22 / floors)], color(lk.balcony, shade ? 'shade' : null), false);
+  }
+  if (lk.ground){ /* a shopfront: big window and an awning */
+    poly([at(0.08, 0.02 / floors), at(0.92, 0.02 / floors), at(0.92, 0.7 / floors), at(0.08, 0.7 / floors)], color('sky.low', shade ? 'shade' : null), false);
+    poly([at(0.04, 0.72 / floors), at(0.96, 0.72 / floors), at(0.96, 0.95 / floors), at(0.04, 0.95 / floors)], color(lk.awning || 'thing.scarlet'), false);
+  }
+}
+function pyramid(x0, y0, z0, x1, z1, h, col, T = ID){
+  const a = T([x0, y0, z0]), b = T([x1, y0, z0]), d = T([x1, y0, z1]), e = T([x0, y0, z1]), top = T([(x0 + x1) / 2, y0 + h, (z0 + z1) / 2]);
+  const cam = [CAM.x, CAM.y, CAM.z], ctr = T([(x0 + x1) / 2, y0 + h / 3, (z0 + z1) / 2]);
+  for (const [p, q, tone] of [[a, b, null], [b, d, 'shade'], [d, e, 'shade'], [e, a, 'light']]){
+    const fc = lerp3(lerp3(p, q, 0.5), top, 0.33); let n = cross(sub(q, p), sub(top, p)); if (dot(n, sub(fc, ctr)) < 0) n = n.map(v => -v);
+    if (dot(n, sub(cam, fc)) > 0) poly([p, q, top], color(col, tone));
+  }
+}
+/* the looks: real-looking buildings in the bright palette (never a player colour) */
+const LOOKS = {
+  glassBlue: { style: 'glass', base: 'sea.far', win: 'sea.sunlit' },
+  glassTeal: { style: 'glass', base: 'thing.teal', win: 'sea.sunlit' },
+  office: { style: 'bands', base: 'shade.paper', win: 'sea.far', floor: 4.5 },
+  brick: { base: 'earth.brick', win: 'sky.low', frame: 'earth.snow', floor: 5, bay: 4 },
+  brickShop: { base: 'earth.brick', win: 'sky.low', frame: 'earth.snow', floor: 5, bay: 4, ground: true, awning: 'thing.teal' },
+  peach: { base: 'earth.peach', win: 'sea.far', balcony: 'earth.snow', floor: 4.5, bay: 5 },
+  sand: { style: 'tall', base: 'earth.sand', win: 'shade.mid', frame: 'shade.paper', floor: 6, bay: 3.5 },
+  orange: { base: 'thing.orange', win: 'sky.low', floor: 5, bay: 4.5, ground: true, awning: 'thing.cocoa' },
+  cocoa: { base: 'thing.cocoa', win: 'room.glow', frame: 'earth.sand', floor: 5, bay: 4 },
+  scarlet: { style: 'bands', base: 'thing.scarlet', win: 'sky.low', floor: 5 },
+  gold: { base: 'ui.gold', win: 'room.glow', frame: 'earth.snow', floor: 5, bay: 4 },
+  plain: { base: 'shade.line' }
+};
+/* one building: a body, maybe setback tiers, and something on the roof (a water tower, an antenna, a spire, roof boxes, a dome-ish hat) */
+function building(b, T = ID){
+  const { x, z, w, d, h, look, tiers = [], roof = 'boxes' } = b, lk = LOOKS[look];
+  box(x, 0, z, x + w, h, z + d, lk, T);
+  let X0 = x, X1 = x + w, Z0 = z, Z1 = z + d, Y = h;
+  for (const [inset, th, tl] of tiers){ X0 += inset; X1 -= inset; Z0 += inset; Z1 -= inset; box(X0, Y, Z0, X1, Y + th, Z1, LOOKS[tl || look], T); Y += th; }
+  const mx = (X0 + X1) / 2, mz = (Z0 + Z1) / 2, rw = X1 - X0;
+  c.save();
+  if (roof === 'water'){ for (const [lx, lz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(mx + lx * 1.6 - 0.25, Y, mz + lz * 1.6 - 0.25, mx + lx * 1.6 + 0.25, Y + 3, mz + lz * 1.6 + 0.25, LOOKS.cocoa, T, { windows: false });
+    box(mx - 2.2, Y + 3, mz - 2.2, mx + 2.2, Y + 7, mz + 2.2, { base: 'room.wood' }, T, { windows: false }); pyramid(mx - 2.4, Y + 7, mz - 2.4, mx + 2.4, mz + 2.4, 2, 'room.woodDark', T); }
+  else if (roof === 'spire'){ pyramid(X0, Y, Z0, X1, Z1, rw * 1.2, 'shade.light', T); }
+  else if (roof === 'antenna'){ box(mx - 0.4, Y, mz - 0.4, mx + 0.4, Y + rw * 0.9, mz + 0.4, { base: 'shade.mid' }, T, { windows: false }); box(mx - 1.5, Y, mz - 1.5, mx + 1.5, Y + 2, mz + 1.5, { base: 'shade.light' }, T, { windows: false }); }
+  else if (roof === 'boxes'){ box(X0 + rw * 0.15, Y, Z0 + 1, X0 + rw * 0.45, Y + 1.8, Z0 + 3.5, { base: 'shade.light' }, T, { windows: false }); box(X1 - rw * 0.35, Y, Z1 - 4, X1 - rw * 0.1, Y + 2.5, Z1 - 1, { base: 'shade.light' }, T, { windows: false }); }
+  else if (roof === 'pyramid'){ pyramid(X0 - 0.5, Y, Z0 - 0.5, X1 + 0.5, Z1 + 0.5, rw * 0.45, 'thing.teal', T); }
+  else if (roof === 'star'){ const p = P3(T([mx, Y + 6, mz])); starAt(p[0], p[1], CAM.f * 4.5 / p[2], color('ui.gold')); }
+  c.restore();
+}
+/* the city around a T-junction far down the road: a row straight ahead (where the ball arrives) and blocks on both sides, taller towers behind */
+const CITY3 = [
+  /* the row facing the road's end */
+  { x: -64, z: 334, w: 20, d: 18, h: 30, look: 'brickShop', roof: 'water' },
+  { x: -42, z: 332, w: 16, d: 16, h: 58, look: 'glassTeal', roof: 'antenna' },
+  { x: -24, z: 334, w: 22, d: 18, h: 38, look: 'peach', tiers: [[3, 8]], roof: 'boxes' },
+  { x: 0, z: 333, w: 18, d: 18, h: 44, look: 'gold', roof: 'star' },
+  { x: 20, z: 334, w: 20, d: 18, h: 72, look: 'glassBlue', tiers: [[3, 14], [3, 10]], roof: 'spire' },
+  { x: 42, z: 333, w: 18, d: 18, h: 34, look: 'orange', roof: 'water' },
+  { x: 62, z: 335, w: 22, d: 18, h: 50, look: 'office', roof: 'boxes' },
+  /* left block, by the road, before the junction */
+  { x: -40, z: 262, w: 22, d: 30, h: 26, look: 'orange', roof: 'boxes' },
+  { x: -42, z: 226, w: 24, d: 30, h: 46, look: 'sand', tiers: [[3, 10]], roof: 'pyramid' },
+  { x: -70, z: 250, w: 24, d: 40, h: 64, look: 'glassBlue', roof: 'antenna' },
+  /* right block */
+  { x: 18, z: 262, w: 20, d: 30, h: 34, look: 'brick', roof: 'water' },
+  { x: 18, z: 228, w: 24, d: 30, h: 22, look: 'cocoa', roof: 'boxes' },
+  { x: 44, z: 240, w: 26, d: 48, h: 56, look: 'scarlet', tiers: [[3, 12]], roof: 'boxes' },
+  /* behind: tall towers that make it a city */
+  { x: -100, z: 380, w: 26, d: 26, h: 110, look: 'glassBlue', tiers: [[4, 20]], roof: 'antenna' },
+  { x: -58, z: 375, w: 24, d: 24, h: 84, look: 'office', roof: 'boxes' },
+  { x: -20, z: 385, w: 28, d: 28, h: 128, look: 'glassTeal', tiers: [[4, 18], [4, 12]], roof: 'spire' },
+  { x: 24, z: 380, w: 24, d: 24, h: 94, look: 'sand', tiers: [[3, 14]], roof: 'pyramid' },
+  { x: 62, z: 378, w: 26, d: 26, h: 116, look: 'glassBlue', roof: 'antenna' },
+  { x: 104, z: 372, w: 24, d: 24, h: 70, look: 'peach', roof: 'water' },
+  { x: -140, z: 340, w: 26, d: 30, h: 48, look: 'brick', roof: 'water' },
+  { x: 100, z: 336, w: 26, d: 26, h: 40, look: 'scarlet', roof: 'boxes' },
+  { x: -112, z: 300, w: 22, d: 26, h: 30, look: 'cocoa', roof: 'boxes' },
+  { x: 92, z: 286, w: 24, d: 26, h: 36, look: 'orange', roof: 'water' }
+];
+/* the ground: lawn, the long road (the run-up), the junction with its crossing, pavements, far skyline, trees and cones along the run-up */
+function world({ dusk = false, tall = false } = {}){
+  const hz = P3([0, 0, 5000])[1];
+  const g = c.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, color(dusk ? 'dusk.deep' : 'sky.high')); g.addColorStop(0.7, color(dusk ? 'dusk.rose' : 'sky.mid')); g.addColorStop(1, color(dusk ? 'sky.sunGlow' : 'sky.horizon'));
+  c.fillStyle = g; c.fillRect(0, 0, W, hz + 2);
+  if (!dusk){ const sun = c.createRadialGradient(W * 0.1, H * 0.08, 0, W * 0.1, H * 0.08, H * 0.3); sun.addColorStop(0, alpha('sky.sunGlow', 0.9)); sun.addColorStop(1, alpha('sky.sun', 0)); c.fillStyle = sun; c.fillRect(0, 0, W, hz); }
+  /* a far skyline, hazy */
+  const r = rnd(9); c.fillStyle = alpha(dusk ? 'dusk.high' : 'sky.low', 0.95);
+  for (let x = -40; x < W + 40;){ const w = 40 + r() * 70, h = 20 + r() * 90; c.fillRect(x, hz - h, w - 6, h + 2); x += w; }
+  c.fillStyle = color(dusk ? 'meadow.leaf' : 'meadow.grass'); c.fillRect(0, hz, W, H - hz);
+  poly([[-400, 0, 200], [400, 0, 200], [400, 0, 900], [-400, 0, 900]], color('shade.line'), false);
+  const road = color('shade.inkSoft');
+  const z0 = CAM.z + 4; poly([[-12, 0, z0], [12, 0, z0], [12, 0, 322], [-12, 0, 322]], road, false);
+  poly([[-400, 0, 300], [400, 0, 300], [400, 0, 324], [-400, 0, 324]], road, false);
+  for (let z = Math.ceil((CAM.z + 6) / 16) * 16; z < 290; z += 16) poly([[-0.5, 0.01, z], [0.5, 0.01, z], [0.5, 0.01, z + 8], [-0.5, 0.01, z + 8]], color('earth.snow'), false);
+  for (let x = -10; x <= 10; x += 3.2) poly([[x, 0.01, 290], [x + 1.6, 0.01, 290], [x + 1.6, 0.01, 298], [x, 0.01, 298]], color('earth.snow'), false);
+  for (const s of [-1, 1]) poly([[s * 12, 0.01, z0], [s * 14, 0.01, z0], [s * 14, 0.01, 300], [s * 12, 0.01, 300]], color('shade.paper'), false);
+  /* trees and cones along the run-up */
+  const tree = (x, z) => { const b = P3([x, 0, z]), t = P3([x, 9, z]), s = CAM.f / b[2]; c.fillStyle = color('room.woodDark'); c.fillRect(b[0] - s * 0.5, t[1], s, b[1] - t[1]); c.fillStyle = color('meadow.deep'); c.beginPath(); c.arc(t[0], t[1], s * 4.2, 0, 7); c.fill(); c.fillStyle = color('meadow.leaf'); c.beginPath(); c.arc(t[0] - s * 1.2, t[1] - s * 1.3, s * 2.6, 0, 7); c.fill(); };
+  const cone3 = (x, z) => { const b = P3([x, 0, z]), s = CAM.f * 2.2 / b[2]; cone(b[0], b[1], s); };
+  const items = [];
+  for (let z = 40; z < 220; z += 30){ items.push([z, () => tree(-30 - (z % 60) * 0.2, z)], [z + 15, () => tree(32 + (z % 45) * 0.2, z + 15)]); }
+  for (let z = 10; z < 280; z += 22){ items.push([z, () => cone3(-13, z)], [z + 11, () => cone3(13, z + 11)]); }
+  items.filter(([z]) => z > CAM.z + 12).sort((a, b) => b[0] - a[0]).forEach(([, f]) => f());
+}
+function cone(x, y, s){
+  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = Math.max(1, s * 0.06);
+  c.beginPath(); c.moveTo(x - s * 0.35, y); c.lineTo(x - s * 0.08, y - s); c.lineTo(x + s * 0.08, y - s); c.lineTo(x + s * 0.35, y); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('earth.snow'); c.fillRect(x - s * 0.22, y - s * 0.55, s * 0.44, s * 0.14);
+}
+/* the city, drawn far to near; `fall` maps a building index to a topple { ax: 'x'|'z', a } (about its far or side base edge) */
+function city3({ fall = {}, gone = [], extra = [] } = {}){
+  const list = CITY3.map((b, k) => ({ b, k })).filter(o => !gone.includes(o.k)).concat(extra.map((b, k) => ({ b, k: 'e' + k })));
+  const dist = (b) => { const p = [b.x + b.w / 2, 0, b.z + b.d / 2]; return Math.hypot(p[0] - CAM.x, p[2] - CAM.z); };
+  list.sort((a, b) => dist(b.b) - dist(a.b));
+  for (const { b, k } of list){
+    const f = fall[k]; let T = ID;
+    if (f) T = f.ax === 'x' ? rotX([0, 0, f.a > 0 ? b.z + b.d : b.z], f.a) : rotZ([f.a > 0 ? b.x : b.x + b.w, 0, 0], f.a);
+    building(b, T);
+  }
+}
+/* a tumbling chunk of building (with windows) at a world point */
+function chunk(x, y, z, s, look, a1, a2){ const T = (p) => rotY([x, y, z], a2)(rotX([x, y, z], a1)(p)); box(x - s, y - s * 0.7, z - s * 0.6, x + s, y + s * 0.7, z + s * 0.6, LOOKS[look], T); }
+function puff3(x, y, z, s, a = 0.9){ const p = P3([x, y, z]); puff(p[0], p[1], CAM.f * s / p[2], a); }
+
+
+/* the crane: a chunky orange boom rising from the bottom right to the winch hub, which the cranking spins */
+function boom(hx, hy, k = 1){
+  c.save(); c.lineJoin = 'round';
+  const bx = W * 0.86, by = H + 20, w0 = 70 * k, w1 = 30 * k, a = Math.atan2(hy - by, hx - bx), nx = -Math.sin(a), ny = Math.cos(a);
+  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 4;
+  c.beginPath(); c.moveTo(bx + nx * w0, by + ny * w0); c.lineTo(hx + nx * w1, hy + ny * w1); c.lineTo(hx - nx * w1, hy - ny * w1); c.lineTo(bx - nx * w0, by - ny * w0); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = color('thing.orange', 'shade'); c.lineWidth = 7 * k; const L = Math.hypot(hx - bx, hy - by), n = Math.floor(L / (70 * k));
+  for (let j = 0; j < n; j++){ const u0 = j / n, u1 = (j + 0.5) / n, u2 = (j + 1) / n, wa = w0 + (w1 - w0) * u0, wb = w0 + (w1 - w0) * u1, wc = w0 + (w1 - w0) * u2;
+    const pt = (u, s, ww) => [bx + (hx - bx) * u + nx * ww * s * 0.7, by + (hy - by) * u + ny * ww * s * 0.7];
+    c.beginPath(); c.moveTo(...pt(u0, 1, wa)); c.lineTo(...pt(u1, -1, wb)); c.lineTo(...pt(u2, 1, wc)); c.stroke(); }
+  c.restore();
+}
+/* the winch hub on the boom's end: cranking your arms spins it, and the ball whirls round it, faster as the energy fills; the loop fills in the child's colour */
+function whirl(hx, hy, R, r, a, i, energy, { k = 1, ghosts = 3 } = {}){
+  boom(hx, hy, k);
+  c.save(); c.lineCap = 'round';
+  c.setLineDash([18, 16]); c.strokeStyle = alpha('earth.snow', 0.8); c.lineWidth = 8 * k; c.beginPath(); c.arc(hx, hy, R, 0, 7); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = i == null ? alpha('ui.gold', 0.9) : alpha('fav.' + SEATS[i], 0.85); c.lineWidth = 16 * k; c.beginPath(); c.arc(hx, hy, R, Math.PI / 2, Math.PI / 2 + energy * Math.PI * 2); c.stroke();
+  c.restore();
+  const Pt = (u) => [hx - Math.sin(u) * R, hy + Math.cos(u) * R];
+  c.save(); c.lineCap = 'round';
+  for (let j = 1; j <= 3; j++){ c.strokeStyle = alpha('earth.snow', 0.75 - j * 0.18); c.lineWidth = r * (0.5 - j * 0.1); c.beginPath(); c.arc(hx, hy, R + (j - 2) * r * 0.5, Math.PI / 2 + a - 0.15 - 0.35 * j * (0.4 + energy), Math.PI / 2 + a - 0.15); c.stroke(); }
+  c.restore();
+  for (let g = ghosts; g >= 1; g--){ const [x, y] = Pt(a - g * 0.32 * (0.5 + energy)); c.save(); c.globalAlpha = 0.16 + 0.08 * (ghosts - g); c.fillStyle = color('fur.charcoal'); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); }
+  const [x, y] = Pt(a);
+  chain(hx, hy, x + Math.sin(a) * r, y - Math.cos(a) * r, k * 0.8);
+  c.save(); c.translate(hx, hy); c.rotate(a * 2);
+  c.fillStyle = color('thing.teal'); c.strokeStyle = INK(); c.lineWidth = 4 * k; c.beginPath(); c.arc(0, 0, 40 * k, 0, 7); c.fill(); c.stroke();
+  c.strokeStyle = color('thing.teal', 'light'); c.lineWidth = 7 * k; for (let s2 = 0; s2 < 4; s2++){ c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(-30 * k, 0); c.lineTo(30 * k, 0); c.stroke(); }
+  c.fillStyle = color('fur.charcoal'); c.beginPath(); c.arc(0, 0, 11 * k, 0, 7); c.fill(); c.restore();
+  c.save(); c.translate(x, y); c.rotate(a); ball(0, 0, r, i, { face: energy > 0.8 ? 'o' : 'grin', hook: false }); c.restore();
+  if (energy >= 0.95) for (const [dx, dy] of [[-1, -1], [1, -1.1], [1.1, 0.9], [-1.05, 1]]) sparkle(hx + dx * R * 0.8, hy + dy * R * 0.8, r * 0.3, color('ui.gold'));
+}
+/* the ball rolling down the road at world z, with a trail in the child's colour back toward the crane */
+function rolling3(z, i, r = 7){
+  const p = P3([0, r, z]), s = CAM.f * r / p[2];
+  c.save(); c.lineCap = 'round';
+  const back = P3([0, r, Math.max(CAM.z + 25, z - 90)]);
+  const g = c.createLinearGradient(back[0], back[1], p[0], p[1]); g.addColorStop(0, alpha('fav.' + SEATS[i], 0)); g.addColorStop(1, alpha('fav.' + SEATS[i], 0.6));
+  c.strokeStyle = g; c.lineWidth = s * 1.6; c.beginPath(); c.moveTo(back[0], back[1]); c.lineTo(p[0], p[1]); c.stroke();
+  c.restore();
+  c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(p[0], p[1] + s * 0.95, s * 1.1, s * 0.3, 0, 0, 7); c.fill();
+  ball(p[0], p[1], s, i, { face: 'grin', spin: 0.4, hook: false });
+}
+const FAR = () => camera({});
+const NEAR = () => camera({ x: 0, y: 130, z: 175, pitch: 0.5, f: 1050, cy: H * 0.42 });
+/* the falling picture used by the cover and the chain frame */
+const CHAIN_FALL = { 3: { ax: 'x', a: 0.55 }, 2: { ax: 'z', a: 0.5 }, 4: { ax: 'z', a: -0.35 }, 1: { ax: 'z', a: 0.28 }, 5: { ax: 'z', a: -0.62 }, 15: { ax: 'x', a: 0.12 } };
+function aftermath(){
+  /* chunks, puffs and the gold building's confetti burst */
+  const r = rnd(4), looks = ['brickShop', 'glassTeal', 'peach', 'orange', 'glassBlue', 'gold'];
+  for (let k = 0; k < 18; k++) chunk(-50 + r() * 100, 12 + r() * 50, 315 + r() * 25, 1.6 + r() * 2.2, looks[k % looks.length], r() * 3, r() * 3);
+  for (const [x, z, s] of [[-30, 326, 5], [12, 330, 6], [38, 328, 5], [-56, 330, 4], [62, 332, 4]]) puff3(x, 2, z, s, 0.85);
+  const g = P3([9, 40, 340]); partyBurst(g[0], g[1], CAM.f * 9 / g[2]);
 }
 
 /* ---------- the frames ---------- */
 const frames = {
-  /* the cover: the ball bonks a tower, blocks fly, a golden party block bursts */
   cover(){
-    scene({ hit: { 3: 0.5, 5: 0.25, 1: 0.15 }, gone: [7] });
-    partyBurst(W * 0.74, H * 0.38, 70);
-    for (const [x, y, s, k, a, d] of [[0.82, 0.28, 70, 1, 0.6, 'window'], [0.9, 0.42, 56, 3, -0.4, 'star'], [0.66, 0.2, 52, 0, 1.2, 'window'], [0.95, 0.2, 46, 2, 2.1, 'dots'], [0.71, 0.5, 40, 3, 0.3, 'none']]) flyer(W * x, H * y, s, OBJ[k], a, d);
-    puff(W * 0.68, H * 0.55, 60); puff(W * 0.83, H * 0.62, 50);
-    crane();
-    chain(PIVOT[0], PIVOT[1] + 6, W * 0.62, H * 0.42);
-    c.save(); c.translate(W * 0.655, H * 0.47); c.rotate(-0.8); ball(0, 0, 105, 1, { face: 'grin' }); c.restore();
-    kid(1, W * 0.33, H * 0.42, 'jump', { eyes: 'happy', mouth: 'grin', t: 0.5 });
-    lettering(c, W, H, 2, 'Wrecking Ball City', H * 0.25, 0.72);
-    confetti(3, 30, W * 0.55, H * 0.15, W, H * 0.6);
+    CAM = NEAR(); world(); city3({ fall: CHAIN_FALL }); aftermath();
+    const b = P3([-2, 12, 318]); ball(b[0], b[1], CAM.f * 7 / b[2], 1, { face: 'o', spin: -0.3, hook: false });
+    lettering(c, W, H, 2, 'Wrecking Ball City', H * 0.2, 0.72);
+    kid(1, W * 0.12, H * 0.36, 'jump', { eyes: 'happy', mouth: 'grin', t: 0.5 });
+    confetti(3, 40, W * 0.3, H * 0.1, W * 0.9, H * 0.55);
   },
-  /* one child alone, the first move (0:06): sway side to side, the ball swings with you, bigger each sway; the ring fills */
+  /* 1. crank your arms (0:06): the crane far back, the long road, the city waiting at the junction */
   solo(){
-    scene();
-    crane();
-    const h = H * 0.4, x = W * 0.5;
-    whirl(W * 0.5, H * 0.36, H * 0.17, 62, 2.2, 0, 0.65);
-    kid(0, x, h, 'scrub', { mouth: 'grin', t: 0.3 }); rolling(x, BASE - h * 0.62, h, 0);
+    CAM = FAR(); world(); city3();
+    whirl(W * 0.6, H * 0.74, H * 0.13, 56, 2.2, 0, 0.65);
+    kid(0, W * 0.34, H * 0.38, 'scrub', { mouth: 'grin', t: 0.3 }); rolling(W * 0.34, BASE - H * 0.38 * 0.62, H * 0.38, 0);
     pills(1, '0'); clock('1:24'); hint('Crank your arms!');
     card('scrub');
   },
-  /* the second move (0:27): the ring is full, both arms up and the ball lets go and flies down the street */
+  /* 2. jump to let go (0:27): the ball races down the long road toward the junction */
   letgo(){
-    scene();
-    crane();
-    /* the empty hook swinging back, the ball flying off down the street, shrinking as it goes, a trail in the child's colour */
-    chain(PIVOT[0], PIVOT[1] + 6, W * 0.5, H * 0.36 - 34);
-    c.save(); c.translate(W * 0.5, H * 0.36); c.fillStyle = color('thing.teal'); c.strokeStyle = INK(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 40, 0, 7); c.fill(); c.stroke(); c.fillStyle = color('fur.charcoal'); c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.restore();
-    c.strokeStyle = INK(); c.lineWidth = 9; c.beginPath(); c.moveTo(W * 0.5, H * 0.36); c.lineTo(W * 0.56, H * 0.5); c.stroke(); c.strokeStyle = color('shade.mid'); c.lineWidth = 5; c.stroke();
-    c.save(); c.lineCap = 'round'; c.strokeStyle = alpha('fav.' + SEATS[0], 0.55); c.lineWidth = 60; c.beginPath(); c.moveTo(W * 0.6, H * 0.54); c.quadraticCurveTo(W * 0.6, H * 0.5, W * 0.565, H * 0.44); c.stroke();
-    c.strokeStyle = alpha('earth.snow', 0.85); c.lineWidth = 20; c.stroke(); c.restore();
-    c.save(); c.setLineDash([10, 16]); c.strokeStyle = alpha('earth.snow', 0.9); c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(W * 0.565, H * 0.44); c.quadraticCurveTo(W * 0.56, H * 0.42, W * 0.58, H * 0.46); c.stroke(); c.restore();
-    ball(W * 0.56, H * 0.43, 46, 0, { face: 'o', spin: 0.3, hook: false });
-    const h = H * 0.44, x = W * 0.42;
-    kid(0, x, h, 'jump', { eyes: 'happy', mouth: 'grin', t: 0.5 });
+    CAM = FAR(); world(); city3();
+    rolling3(150, 0, 7);
+    boom(W * 0.6, H * 0.74);
+    c.save(); c.translate(W * 0.6, H * 0.74); c.fillStyle = color('thing.teal'); c.strokeStyle = INK(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 40, 0, 7); c.fill(); c.stroke(); c.fillStyle = color('fur.charcoal'); c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.restore();
+    chain(W * 0.6, H * 0.74, W * 0.57, H * 0.86, 0.8);
+    const x = W * 0.34, h = H * 0.38;
     c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, BASE + 6, h * 0.22, 14, 0, 0, 7); c.fill();
+    kid(0, x, h, 'jump', { eyes: 'happy', mouth: 'grin', t: 0.5 });
     for (const [dx, dy] of [[-0.3, -0.2], [0.3, -0.2], [-0.38, -0.5], [0.38, -0.5]]) sparkle(x + dx * h, BASE + dy * h, 20, color('ui.gold'));
     pills(1, '640'); clock('1:03');
-    moment('Jump!', H * 0.24);
+    moment('Jump!', H * 0.22);
     card('jump');
   },
-  /* the chain reaction (0:52, one child): towers topple into each other, a golden party block bursts, the chain count climbs, the score with it */
+  /* 3. the chain reaction (0:52): the view flies down to the junction; buildings topple into their neighbours, the gold building bursts, the count climbs */
   chain(){
-    scene({ hit: { 0: -0.2, 2: 0.38, 4: 0.55, 3: -0.45, 5: -0.3, 6: 0.2 }, gone: [1] , extra: (k, x, y, s) => { if (k === 2 || k === 4) puff(x + s * 0.6, y - s * 0.1, s * 0.35, 0.8); } });
-    partyBurst(W * 0.68, H * 0.37, 62);
-    for (const [x, y, s, k, a, d] of [[0.36, 0.33, 50, 1, 0.8, 'window'], [0.3, 0.45, 44, 0, -0.5, 'star'], [0.44, 0.28, 36, 3, 1.4, 'dots'], [0.75, 0.25, 48, 2, 0.4, 'window'], [0.82, 0.4, 40, 3, -1.1, 'none'], [0.6, 0.22, 30, 0, 2.2, 'window']]) flyer(W * x, H * y, s, OBJ[k], a, d);
-    ball(W * 0.47, H * 0.5, 50, 0, { face: 'grin', spin: -0.4, hook: false });
-    puff(W * 0.5, H * 0.56, 40, 0.85);
-    crane();
-    chain(PIVOT[0], PIVOT[1] + 6, W * 0.5, H * 0.3);
-    pop(W * 0.68, H * 0.24, '+500', 0, 80); pop(W * 0.33, H * 0.25, '+60', 0, 54); pop(W * 0.82, H * 0.5, '+40', 0, 46);
-    chainCount(W * 0.86, H * 0.2, 14);
-    const h = H * 0.42; kid(0, W * 0.5, h, 'cheer', { eyes: 'happy', mouth: 'grin' });
+    CAM = NEAR(); world(); city3({ fall: CHAIN_FALL }); aftermath();
+    const b = P3([-2, 7, 316]); ball(b[0], b[1], CAM.f * 7 / b[2], 0, { face: 'grin', spin: -0.3, hook: false });
+    const q = (x, y, z) => P3([x, y, z]);
+    pop(...q(9, 62, 340).slice(0, 2), '+500', 0, 80); pop(...q(-40, 50, 330).slice(0, 2), '+120', 0, 56); pop(...q(48, 46, 330).slice(0, 2), '+90', 0, 52);
+    chainCount(W * 0.88, H * 0.3, 14);
     pills(1, '2,180'); clock('0:38');
   },
-  /* turns with four children (0:40): one child up in the spotlight swaying, the others on the bench, a "Next" tag; nobody's numbers */
+  /* four children taking turns (0:40): the one up cranks in a soft spotlight, the others on the bench */
   turns(){
-    scene({ cones: false });
-    crane();
-    const x = W * 0.42, h = H * 0.46;
-    c.fillStyle = alpha('sky.sun', 0.3); c.beginPath(); c.moveTo(x - 110, H * 0.3); c.lineTo(x + 110, H * 0.3); c.lineTo(x + 360, H); c.lineTo(x - 360, H); c.fill();
-    whirl(x, H * 0.34, H * 0.15, 56, 4.1, 2, 0.4, { ghosts: 2 });
+    CAM = FAR(); world(); city3();
+    const x = W * 0.3, h = H * 0.4;
+    c.fillStyle = alpha('sky.sun', 0.3); c.beginPath(); c.moveTo(x - 90, H * 0.42); c.lineTo(x + 90, H * 0.42); c.lineTo(x + 300, H); c.lineTo(x - 300, H); c.fill();
+    whirl(W * 0.55, H * 0.7, H * 0.12, 52, 4.1, 2, 0.4, { ghosts: 2 });
     kid(2, x, h, 'scrub', { mouth: 'grin', t: 0.6 }); rolling(x, BASE - h * 0.62, h, 2);
+    pills(4, null, [0, 1, 3]); clock('0:50');
     /* the bench on the right */
-    c.fillStyle = color('room.woodDark'); rr(W * 0.7, BASE - 120, W * 0.28, 26, 8); c.fill(); rr(W * 0.72, BASE - 100, 18, 100, 6); c.fill(); rr(W * 0.95, BASE - 100, 18, 100, 6); c.fill();
-    for (const [k, i] of [[0, 3], [1, 0], [2, 1]]) body(c, W * 0.75 + k * 165, BASE - 30, H * 0.24, look(SEATS[i], k === 0 ? 'wide' : 'happy', 'smile'), 0, k === 0 ? 'wave' : 'cheer', { back: true });
-    c.save(); c.font = `800 34px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.card'); rr(W * 0.75 - 55, BASE - 345, 110, 50, 25); c.fill(); c.strokeStyle = PC(3); c.lineWidth = 5; c.stroke(); c.fillStyle = INK(); c.fillText('Next', W * 0.75, BASE - 320); c.restore();
-    pills(4, null, [0, 1, 3]); clock('0:50'); card('scrub');
-  },
-  /* the finale (1:15): the Tall Tower at the end of the street, one giant ball, all four sway together and let go together */
-  finale(){
-    sky(true); ground();
-    for (const [d, y] of [[-1, 0.86], [1, 0.88]]){ const yy = H * y; cone(W / 2 + d * (halfRoad(yy) - 40 * depth(yy)), yy, 60 * depth(yy)); }
-    city({ gone: [8, 9] });
-    /* the Tall Tower: a giant stack of blocks with a golden star on top */
-    const s = H * 0.11; tower(W * 0.5, H * 0.43, s, [[1.6, 0.9, 1, 'arch'], [1.4, 0.8, 0, 'window'], [1.4, 0.8, 3, 'window'], [1.2, 0.8, 1, 'window'], [1.2, 0.8, 2, 'dots'], [1.0, 0.8, 0, 'window'], [0.8, 0.7, 3, 'star'], 'roof1']);
-    starAt(W * 0.5, H * 0.43 - s * 6.5, 30, color('ui.gold'));
-    for (const [x, y, col] of [[0.2, 0.14, 'fav.pink'], [0.82, 0.1, 'ui.gold'], [0.68, 0.22, 'fav.sky']]){ c.save(); c.strokeStyle = color(col); c.lineCap = 'round'; c.lineWidth = 5; for (let k = 0; k < 14; k++){ const a = k * Math.PI / 7; c.beginPath(); c.moveTo(W * x + Math.cos(a) * 30, H * y + Math.sin(a) * 30); c.lineTo(W * x + Math.cos(a) * 85, H * y + Math.sin(a) * 85); c.stroke(); } c.restore(); }
-    crane(true);
-    whirl(W * 0.5, H * 0.33, H * 0.19, 105, 1.2, null, 0.85, { k: 1.4 });
-    for (let i = 0; i < 4; i++){ const x = W * (0.3 + i * 0.205), h = H * 0.32; kid(i, x, h, 'scrub', { mouth: 'grin', t: 0.2 + i * 0.15 }); rolling(x, BASE - h * 0.62, h, i); }
-    pills(4); clock('0:12');
-    moment('Everybody crank!', H * 0.6);
+    c.fillStyle = color('room.woodDark'); rr(W * 0.7, BASE - 110, W * 0.28, 24, 8); c.fill(); rr(W * 0.72, BASE - 92, 16, 92, 6); c.fill(); rr(W * 0.95, BASE - 92, 16, 92, 6); c.fill();
+    for (const [k, i] of [[0, 3], [1, 0], [2, 1]]) body(c, W * 0.75 + k * 150, BASE - 26, H * 0.22, look(SEATS[i], k === 0 ? 'wide' : 'happy', 'smile'), 0, k === 0 ? 'wave' : 'cheer', { back: true });
+    c.save(); c.font = `800 34px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.card'); rr(W * 0.75 - 55, BASE - H * 0.22 - 116, 110, 50, 25); c.fill(); c.strokeStyle = PC(3); c.lineWidth = 5; c.stroke(); c.fillStyle = INK(); c.fillText('Next', W * 0.75, BASE - H * 0.22 - 91); c.restore();
     card('scrub');
   },
-  /* all of them small on one sheet, with labels */
+  /* the finale (1:15): dusk, the giant Tall Tower at the road's end, one giant ball, everyone cranks together */
+  finale(){
+    CAM = FAR(); world({ dusk: true });
+    city3({ gone: [3], extra: [{ x: -20, z: 336, w: 40, d: 34, h: 170, look: 'gold', tiers: [[5, 40, 'glassTeal'], [5, 26, 'gold']], roof: 'star' }] });
+    for (const [x, y, col] of [[0.2, 0.12, 'fav.pink'], [0.82, 0.1, 'ui.gold'], [0.66, 0.2, 'fav.sky']]){ c.save(); c.strokeStyle = color(col); c.lineCap = 'round'; c.lineWidth = 5; for (let k = 0; k < 14; k++){ const a = k * Math.PI / 7; c.beginPath(); c.moveTo(W * x + Math.cos(a) * 30, H * y + Math.sin(a) * 30); c.lineTo(W * x + Math.cos(a) * 85, H * y + Math.sin(a) * 85); c.stroke(); } c.restore(); }
+    whirl(W * 0.62, H * 0.56, H * 0.13, 84, 1.2, null, 0.85, { k: 1.25 });
+    for (let i = 0; i < 4; i++){ const x = W * (0.3 + i * 0.205), h = H * 0.27; kid(i, x, h, 'scrub', { mouth: 'grin', t: 0.2 + i * 0.15 }); rolling(x, BASE - h * 0.62, h, i); }
+    pills(4); clock('0:12');
+    card('scrub');
+  },
   sheet(im){
     c.fillStyle = color('shade.ink'); c.fillRect(0, 0, W, H);
-    const order = [['cover', 'Cover'], ['solo', '1. Crank your arms: power up'], ['letgo', '2. Jump: let go'], ['chain', '3. The chain reaction'], ['turns', 'Four children: take turns'], ['finale', 'Finale: everybody crank']];
+    const order = [['cover', 'Cover'], ['solo', '1. Crank your arms: power up'], ['letgo', '2. Jump: let go, down the long road'], ['chain', '3. The chain reaction at the junction'], ['turns', 'Four children: take turns'], ['finale', 'Finale: everybody crank']];
     const cw = 590, ch = 332, gx = 40;
-    c.font = `800 44px ${FONT}`; c.fillStyle = color('shade.card'); c.textBaseline = 'top'; c.fillText('Wrecking Ball City: mock-up stills (a chain-reaction game for LABS)', 40, 60);
-    order.forEach(([k, label], n) => {
-      const col = n % 3, row = Math.floor(n / 3), x = gx + col * (cw + gx), y = 170 + row * (ch + 90);
-      if (im[k]) c.drawImage(im[k], x, y, cw, ch);
-      c.font = `700 30px ${FONT}`; c.fillStyle = color('shade.card'); c.textBaseline = 'top'; c.fillText(label, x + 6, y + ch + 12);
-    });
+    c.font = `800 44px ${FONT}`; c.fillStyle = color('shade.card'); c.textBaseline = 'top'; c.fillText('Wrecking Ball City: mock-up stills, round 2', 40, 60);
+    order.forEach(([k, label], n) => { const col = n % 3, row = Math.floor(n / 3), x = gx + col * (cw + gx), y = 170 + row * (ch + 90); if (im[k]) c.drawImage(im[k], x, y, cw, ch); c.font = `700 30px ${FONT}`; c.fillStyle = color('shade.card'); c.textBaseline = 'top'; c.fillText(label, x + 6, y + ch + 12); });
   }
 };
+
 
 window.__draw = async (name, im) => { c.clearRect(0, 0, W, H); c.save(); await frames[name](im || {}); c.restore(); };
 await document.fonts.load(`800 40px ${FONT}`); await document.fonts.ready;
