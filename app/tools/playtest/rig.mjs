@@ -1322,23 +1322,31 @@ export const BRAINS = {
 
   /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
      They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
-  /* ------------------------------------------------------------ Tumble Town: when it is your shot, crank your arms while the shot cranks, run on the spot while it runs,
-     and raise both arms when it asks (a child notices a moment late). The bench rests and watches. In the finale everybody does all three */
+  /* ------------------------------------------------------------ Tumble Town (3D, no timer): when it is your shot, crank your arms at the winch, run on the spot in the wheel, raise both arms when it asks
+     (a child notices a moment late), lean to curve the ball in the flight (a way picked each shot, a little late, then held), and hop now and then in the crash to rumble the town.
+     Walking between the stations, and the bench, rest */
   'tumble-town': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; m.now = now; p.cmd.hold = false; p.cmd.lean = 0;
-      const ph = g.phase(), finale = !!(g.shot && g.shot.finale), mine = g.upSeat() === seat || (finale && seat >= 0 && seat < g.players);
-      if (!mine){ p.state = 'idle'; p.releaseHands(now); return; }
+      if (g.upSeat() !== seat || !g.shot){ p.state = 'idle'; p.releaseHands(now); return; }
       p.state = 'on';
-      const sk = g.shot ? g.shot.k : -1;
-      if (ph === 'crank'){
-        /* a new shot: the hands come up from the sides and start rolling from where they are (left hand on the left), not from where the last turn ended */
-        if (m.crankShot !== sk){ m.crankShot = sk; p.mem.movePh = p.isChild ? 0.35 : 0.45; }
-        m.upAt = null; doMove(p, 'crank', now, dt);
-      } else if (ph === 'run' && !(g.shot.hasArms && g.t >= g.shot.rEnd - 1.0)){ m.upAt = null; doMove(p, 'run', now, dt); }
-      else if (ph === 'run' || ph === 'arms'){
-        if (m.upAt == null) m.upAt = now + p.delay + (p.isChild ? 0.35 : 0.2) + p.rng() * 0.35;
-        if (now >= m.upAt) doMove(p, 'armsup', now, dt); else doMove(p, 'run', now, dt);
+      const ph = g.phase(), sk = g.shot.k;
+      if (m.ttShot !== sk){ m.ttShot = sk; m.upAt = null; m.leanTo = (p.rng() < 0.5 ? -1 : 1) * (0.5 + 0.5 * p.rng()); m.leanAt = null; m.jumpAt = null; m.crankPh = p.isChild ? 0.35 : 0.45; p.mem.movePh = m.crankPh; }
+      if (ph === 'crank') doMove(p, 'crank', now, dt);
+      else if (ph === 'run') doMove(p, 'run', now, dt);
+      else if (ph === 'arms'){
+        if (m.upAt == null) m.upAt = now + p.delay + (p.isChild ? 0.45 : 0.25) + p.rng() * 0.4;
+        if (now >= m.upAt) doMove(p, 'armsup', now, dt); else p.releaseHands(now);
+      } else if (ph === 'fling') doMove(p, 'armsup', now, dt);
+      else if (ph === 'fly'){
+        p.releaseHands(now);
+        if (m.leanAt == null) m.leanAt = now + p.delay + 0.6 + p.rng() * 1.5;
+        m.leanNow = (m.leanNow || 0) + ((now >= m.leanAt ? m.leanTo : 0) - (m.leanNow || 0)) * Math.min(1, dt * 2.5);
+        p.cmd.lean = m.leanNow * 0.9 * p.amp.lean;
+      } else if (ph === 'crash' || ph === 'settled'){
+        /* a hop every few seconds: it rumbles the town near the front of the chain */
+        p.releaseHands(now); if (m.jumpAt == null) m.jumpAt = now + 2 + p.rng() * 2;
+        if (now >= m.jumpAt){ m.jumpAt = now + 3 + p.rng() * 4; p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); }
       } else { m.upAt = null; p.releaseHands(now); }
     }
   },

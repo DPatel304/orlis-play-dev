@@ -35,9 +35,9 @@ export { POINTS };
 const play = (f) => { try { f(); } catch (e){ /* no sound */ } };
 
 /* the timings of a shot, in seconds: the walks between the stations; each stage runs until its bar is full (then a beat to enjoy it), at least `min` and at most `max` (nothing is lost: the stage ends by itself) */
-export const TIMES = { walk1: 1.6, walk2: 1.8, walk3: 1.6, crankMin: 2.5, crankMax: 9, runMin: 2.5, runMax: 9, armsMax: 6, armsBeat: 0.35, fullBeat: 0.5, fling: 0.5, fly: FLY_SECS, cut: PAGE_S };
+export const TIMES = { walk1: 1.6, walk2: 1.8, walk3: 1.6, crankMin: 2.5, crankMax: 9, runMin: 2.5, runMax: 12, armsMax: 6, armsBeat: 0.35, fullBeat: 0.5, fling: 0.5, fly: FLY_SECS, cut: PAGE_S };
 /* the power: the crank's turns that fill the spin bar, the seconds of all-out running that fill the speed bar, wild waving's share a second, and the weakest a shot can be */
-export const ENERGY = { turns: 5, wave: 0.12, runFill: 4.5, min: 0.3, armsQuick: 2, armsSlow: 6 };
+export const ENERGY = { turns: 5, wave: 0.12, runFill: 4, min: 0.3, armsQuick: 2, armsSlow: 6 };
 /* how many shots each child takes: 1 child 3, 2 children 2 each, 3 or 4 children 1 each (a round never ends after one minute) */
 export const shotsEach = (n) => (n <= 1 ? 3 : n === 2 ? 2 : 1);
 export const shotsFor = (n) => shotsEach(n) * Math.max(1, n);

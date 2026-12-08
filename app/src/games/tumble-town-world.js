@@ -15,11 +15,11 @@ import * as CANNON from 'cannon-es';
 export const TAU = Math.PI * 2;
 export const TOWN = { z0: 290, z1: 480, x: 85 };
 export const SET = { V1: [-41, 358], ROCKET: [10, 420], V2: [52, 456], GOLD: [0, 466], LAND: [0, 297] };
-export const BALL_R = 1.3, FLY_SECS = 10, PEAK = 95, STEER_MAX = 10;
+export const BALL_R = 1.3, FLY_SECS = 10, PEAK = 95, STEER_MAX = 8;
 /* how big the town is at each quality tier of the governor (fewer buildings and trimmings; the chain stays) */
 export const DENSITY = [1, 0.7, 0.45, 0.3, 0.2];
 /* what each thing is worth (the shooter's own score; nothing is lost, 0013) */
-export const POINTS = { building: 100, step: 25, popper: 150, volcano1: 400, rocket: 300, volcano2: 800, gold: 1000 };
+export const POINTS = { building: 100, step: 10, popper: 150, volcano1: 400, rocket: 300, volcano2: 800, gold: 1000 };
 
 const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -172,7 +172,7 @@ export class Town {
   flightStep(dt, lean = 0){
     const f = this.flight; if (!f || f.done) return f;
     f.t += dt; f.lean = lean; f.leanS += (lean - f.leanS) * (1 - Math.exp(-dt * 6));
-    f.steerV += (-f.leanS * 2.2 - f.steerV) * (1 - Math.exp(-dt * 1.5)); f.steerX += f.steerV * dt;
+    f.steerV += (-f.leanS * 1.3 - f.steerV) * (1 - Math.exp(-dt * 1.5)); f.steerX += f.steerV * dt;
     if (Math.abs(f.steerX) > STEER_MAX){ f.steerX = Math.sign(f.steerX) * STEER_MAX; if (f.steerX * f.steerV > 0) f.steerV = 0; }
     const u = clamp(f.t / FLY_SECS, 0, 1); f.u = u;
     f.pos.x = f.from.x + (f.land.x - f.from.x) * u + f.steerX;
@@ -299,7 +299,7 @@ export class Town {
         if (o.popper && !o.popped) o.popped = this.s + 0.12;
         if (o.bld && !o.bld.hit){
           const B = o.bld; B.hit = true; this._fx('puff', B.x, 1.5, B.z, 4); this._fx('burst', B.x, B.h * 0.6, B.z, 14, 0.7); this.shake = Math.max(this.shake, 0.35);
-          this._score('building', POINTS.building + POINTS.step * Math.min(40, this.chain), B.x, B.z); this.out.push({ kind: 'hit', x: B.x, z: B.z, big: !!B.first });
+          this._score('building', POINTS.building + POINTS.step * Math.min(25, this.chain), B.x, B.z); this.out.push({ kind: 'hit', x: B.x, z: B.z, big: !!B.first });
           if (this.s - this.lastMinor > 1.1){ this.lastMinor = this.s; this.events.push({ p: { x: B.x, y: B.h * 0.35, z: B.z }, s0: this.s, dur: 1.0, slow: false, minor: true }); this.punch = Math.max(this.punch, 0.4); }
         }
       }

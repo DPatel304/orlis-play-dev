@@ -128,15 +128,20 @@ export function createTownArt(look = LOOK){
   }
 
   /* ---------- the town's pieces: one InstancedMesh per kind ---------- */
-  const unitBox = () => { const g = shapes.rbox(1, 1, 1, 0.15, 2).toNonIndexed(); whiten(g); return g; };
-  const unitBall = () => { const g = shapes.sphere(1, 18, 12).toNonIndexed(); whiten(g); return g; };
+  /* the town's pieces are drawn a hundred or a thousand at a time, so their shapes are lighter than the scenery's (fewer segments: about 110 triangles for a block, 120 for a ball) */
+  const r1 = (p, w, h, d, c, o = {}, r = 0.12) => p.add(shapes.rbox(w, h, d, Math.min(r, Math.min(w, h, d) * 0.3), 1), typeof c === 'string' ? tint(c) : c, o);
+  const s1 = (p, r, c, o = {}) => p.add(shapes.sphere(r, 10, 7), typeof c === 'string' ? tint(c) : c, o);
+  const y1 = (p, rt, rb, h, c, o = {}) => p.add(shapes.cyl(rt, rb, h, 10), typeof c === 'string' ? tint(c) : c, o);
+  const o1 = (p, r, h, c, o = {}) => p.add(shapes.cone(r, h, 10), typeof c === 'string' ? tint(c) : c, o);
+  const unitBox = () => { const g = shapes.rbox(1, 1, 1, 0.15, 1).toNonIndexed(); whiten(g); return g; };
+  const unitBall = () => { const g = shapes.sphere(1, 10, 7).toNonIndexed(); whiten(g); return g; };
   function whiten(g){ const n = g.attributes.position.count, a = new Float32Array(n * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); }
   const DECO = {
-    icing: (p, w, h, d) => { R(p, w * 1.04, h * 0.12, d * 1.04, 'earth.snow', { y: h * 0.47 }, 0.08); for (let k = 0; k < 4; k++) Sp(p, Math.min(w, d) * 0.08, 'earth.snow', { x: (k / 3 - 0.5) * w * 0.8, y: h * 0.38, z: -d * 0.52 }); },
-    lid: (p, w, h, d) => R(p, w * 0.8, h * 0.15, d * 0.85, col('thing.cocoa', 'light'), { y: h * 0.5 }, 0.05),
-    sprink: (p, w, h, d) => { const q = rngOf(w * 13 + h * 7 + d); for (let k = 0; k < 6; k++) R(p, 0.12, 0.12, 0.45, ['thing.scarlet', 'thing.teal', 'ui.gold'][k % 3], { x: (q() - 0.5) * w * 0.8, y: h / 2 + 0.05, z: (q() - 0.5) * d * 0.8, ry: q() * 3 }, 0.04); }
+    icing: (p, w, h, d) => { r1(p, w * 1.04, h * 0.12, d * 1.04, 'earth.snow', { y: h * 0.47 }, 0.08); for (let k = 0; k < 4; k++) s1(p, Math.min(w, d) * 0.08, 'earth.snow', { x: (k / 3 - 0.5) * w * 0.8, y: h * 0.38, z: -d * 0.52 }); },
+    lid: (p, w, h, d) => r1(p, w * 0.8, h * 0.15, d * 0.85, col('thing.cocoa', 'light'), { y: h * 0.5 }, 0.05),
+    sprink: (p, w, h, d) => { const q = rngOf(w * 13 + h * 7 + d); for (let k = 0; k < 6; k++) r1(p, 0.12, 0.12, 0.45, ['thing.scarlet', 'thing.teal', 'ui.gold'][k % 3], { x: (q() - 0.5) * w * 0.8, y: h / 2 + 0.05, z: (q() - 0.5) * d * 0.8, ry: q() * 3 }, 0.04); }
   };
-  const winDeco = (c) => (p, w, h, d) => { for (const sx of [-0.25, 0.25]) R(p, w * 0.22, h * 0.36, 0.08, c, { x: sx * w, y: 0.02, z: -d / 2 - 0.02 }, 0.05); };
+  const winDeco = (c) => (p, w, h, d) => { for (const sx of [-0.25, 0.25]) r1(p, w * 0.22, h * 0.36, 0.08, c, { x: sx * w, y: 0.02, z: -d / 2 - 0.02 }, 0.05); };
   /* what a descriptor (games/tumble-town-world.js) draws as: { key, geo, mat, scale(o) -> [sx, sy, sz], colour } */
   function kindOf(desc){
     const f = desc.split('|');
@@ -144,18 +149,18 @@ export function createTownArt(look = LOOK){
     switch (f[0]){
       case 'box': { const [w, h, d] = [+f[1], +f[2], +f[3]];
         if (!f[5]){ key = 'plain'; geo = unitBox; sc = [w, h, d]; colour = tint(f[4]); }
-        else geo = () => { const p = new Parts(); R(p, w, h, d, f[4], {}, Math.min(0.25, Math.min(w, h, d) * 0.15)); (f[5].startsWith('win:') ? winDeco(f[5].slice(4)) : DECO[f[5]])(p, w, h, d); return p.build(); };
+        else geo = () => { const p = new Parts(); r1(p, w, h, d, f[4], {}, Math.min(0.25, Math.min(w, h, d) * 0.15)); (f[5].startsWith('win:') ? winDeco(f[5].slice(4)) : DECO[f[5]])(p, w, h, d); return p.build(); };
         break; }
       case 'ball': key = 'ball'; geo = unitBall; sc = [+f[1], +f[1], +f[1]]; colour = tint(f[2]); break;
       case 'gum': key = 'gum'; geo = unitBall; sc = [+f[2], +f[2], +f[2]]; colour = col(['thing.scarlet', 'ui.gold', 'thing.teal', 'earth.snow', 'thing.orange', 'dusk.rose'][+f[1]]); break;
       case 'lava': key = 'lava'; geo = unitBall; sc = [+f[1], +f[1], +f[1]]; mat = S.lavaMat; colour = WHITE; break;
       case 'domino': { const [w, h] = [+f[1], +f[2]], odd = f[3] === '1'; key = 'domino' + f[3]; sc = [w, h, 1];
-        geo = () => { const p = new Parts(); R(p, 1, 1, 0.5, odd ? 'thing.cocoa' : 'zone.bookRose', {}, 0.06); R(p, 0.84, 0.12, 0.54, 'earth.snow', { y: 0.2 }, 0.03); R(p, 0.84, 0.12, 0.54, 'earth.snow', { y: -0.2 }, 0.03); return p.build(); }; break; }
-      case 'cone': geo = () => { const p = new Parts(); CO(p, +f[1], +f[2], f[3], {}); return p.build(); }; break;
-      case 'macaron': geo = () => { const j = +f[1], p = new Parts(); CY(p, 1.5, 1.5, 0.55, ['dusk.rose', 'thing.teal', 'ui.gold', 'zone.bookSage'][j], { y: 0.3 }); CY(p, 1.35, 1.35, 0.35, 'zone.cream', { y: -0.1 }); return p.build(); }; break;
-      case 'lamp': geo = () => { const p = new Parts(); CY(p, 0.2, 0.2, 5, 'earth.snow', {}); CY(p, 1.2, 1.2, 0.4, f[1], { y: 2.8, rx: Math.PI / 2 }); return p.build(); }; break;
-      case 'popper': geo = () => { const p = new Parts(); CY(p, 1.0, 1.3, 2.2, 'thing.scarlet', { y: -0.8 }); Sp(p, 1.5, 'earth.snow', { y: 1.0 }); for (let k = 0; k < 9; k++){ const a = k * 2.4, e = (k % 3) * 0.45 - 0.2; Sp(p, 0.4, ['thing.scarlet', 'ui.gold', 'thing.teal', 'thing.orange'][k % 4], { x: Math.cos(a) * 1.0, y: 1.0 + e, z: Math.sin(a) * 1.0 }); } Sp(p, 0.35, 'ui.gold', { y: 2.6 }); return p.build(); }; break;
-      case 'gold': geo = () => { const p = new Parts(); CY(p, 2.6, 2.0, 3.2, 'ui.gold', {}); Sp(p, 2.6, 'zone.cream', { y: 1.9, sy: 0.7 }); Sp(p, 0.7, 'thing.scarlet', { y: 3.4 }); return p.build(); }; break;
+        geo = () => { const p = new Parts(); r1(p, 1, 1, 0.5, odd ? 'thing.cocoa' : 'zone.bookRose', {}, 0.06); r1(p, 0.84, 0.12, 0.54, 'earth.snow', { y: 0.2 }, 0.03); r1(p, 0.84, 0.12, 0.54, 'earth.snow', { y: -0.2 }, 0.03); return p.build(); }; break; }
+      case 'cone': geo = () => { const p = new Parts(); o1(p, +f[1], +f[2], f[3], {}); return p.build(); }; break;
+      case 'macaron': geo = () => { const j = +f[1], p = new Parts(); y1(p, 1.5, 1.5, 0.55, ['dusk.rose', 'thing.teal', 'ui.gold', 'zone.bookSage'][j], { y: 0.3 }); y1(p, 1.35, 1.35, 0.35, 'zone.cream', { y: -0.1 }); return p.build(); }; break;
+      case 'lamp': geo = () => { const p = new Parts(); y1(p, 0.2, 0.2, 5, 'earth.snow', {}); y1(p, 1.2, 1.2, 0.4, f[1], { y: 2.8, rx: Math.PI / 2 }); return p.build(); }; break;
+      case 'popper': geo = () => { const p = new Parts(); y1(p, 1.0, 1.3, 2.2, 'thing.scarlet', { y: -0.8 }); s1(p, 1.5, 'earth.snow', { y: 1.0 }); for (let k = 0; k < 9; k++){ const a = k * 2.4, e = (k % 3) * 0.45 - 0.2; s1(p, 0.4, ['thing.scarlet', 'ui.gold', 'thing.teal', 'thing.orange'][k % 4], { x: Math.cos(a) * 1.0, y: 1.0 + e, z: Math.sin(a) * 1.0 }); } s1(p, 0.35, 'ui.gold', { y: 2.6 }); return p.build(); }; break;
+      case 'gold': geo = () => { const p = new Parts(); y1(p, 2.6, 2.0, 3.2, 'ui.gold', {}); s1(p, 2.6, 'zone.cream', { y: 1.9, sy: 0.7 }); s1(p, 0.7, 'thing.scarlet', { y: 3.4 }); return p.build(); }; break;
       default: break;
     }
     return { key, geo, sc, colour, mat };

@@ -483,15 +483,22 @@ PROBES['paint-plane'] = (ctx) => {
   };
 };
 
-/* Tumble Town: shots taken, the chain of each shot (counted at the end: a chain goes on into the next shot), golden cupcakes, the spin, speed and power each shot
-   went with, how it let go, and each seat's score */
+/* Tumble Town (3D, no timer): each shot's power (the spin, speed and arms-up bars), how it was thrown, where the ball landed (x, with the lean), the chain it started (things scored) and the set pieces that went off
+   (volcano 1, the soda rocket, volcano 2, the golden cupcake), how long each shot's crash took, and each seat's score; also the picture's draw calls, triangles and the quality tier it settled on */
 PROBES['tumble-town'] = (ctx) => {
-  const all = []; let k = -1;
+  const all = []; let k = -1, calls = 0, tris = 0, n = 0, tier = 0, kinds = 0, bodies = 0, awake = 0, peakAwake = 0;
   return {
-    frame(){ const g = ctx.inst; if (g.shot && g.shot.k !== k){ k = g.shot.k; all.push(g.shot); } },
-    finish(){ const g = ctx.inst, shots = all.map(s => ({ who: s.who, spin: r2(s.E1), speed: r2(s.E2), E: r2(s.E), chain: s.chain, letGo: s.how || '-', ...(s.finale ? { finale: true } : {}) }));
+    frame(){
+      const g = ctx.inst; if (g.shot && g.shot.k !== k){ k = g.shot.k; all.push(g.shot); }
+      const art = g.artArt; if (art && art.renderer){ const i = art.info(); calls = Math.max(calls, i.calls); tris = Math.max(tris, i.triangles); tier = i.tier; kinds = i.kinds; n++; }
+      if (g.town){ bodies = Math.max(bodies, g.town.bodyCount); if (g.shot && g.shot.phase === 'crash'){ awake = g.town.awakeCount; peakAwake = Math.max(peakAwake, awake); } }
+    },
+    finish(){
+      const g = ctx.inst, shots = all.map(s => { const T = g.done[s.k] || {}; return { who: s.who, spin: r2(s.E1), speed: r2(s.E2), arms: r2(s.E3), power: r2(s.power ?? s.E), how: s.how || '-', landX: s.flight ? r2(s.flight.landX) : null, landZ: s.flight ? r2(s.flight.land.z) : null, scored: s.chain, pts: s.pts, crashSecs: r2(s.crashT), done: !!g.done[s.k], chain: T.chain }; });
       const per = {}; for (let i = 0; i < 4; i++) if (g.seen[i]) per[i] = { score: g.score[i], shots: g.shots[i], toppled: g.toppled[i], golds: g.golds[i], bestChain: g.best[i] };
-      return { shots: shots.length, avgChain: r2(shots.reduce((a, s) => a + s.chain, 0) / Math.max(1, shots.length)), avgEnergy: r2(shots.reduce((a, s) => a + s.E, 0) / Math.max(1, shots.length)), perSlot: per, detail: shots }; }
+      const T = g.town, info = T ? T.info() : null;
+      return { shots: shots.length, finished: g.done.length, over: !!g.over, avgPower: r2(shots.reduce((a, s) => a + (s.power || 0), 0) / Math.max(1, shots.length)), perSlot: per, lastTown: info ? { v1: info.v1, rocket: info.rocket, v2: info.v2, gold: info.gold, hit: info.hit, pops: info.pops, bodies: info.bodies } : null, draw: { calls, triangles: tris, tier, kinds, frames: n, maxBodies: bodies, peakAwake }, detail: shots };
+    }
   };
 };
 
@@ -554,7 +561,7 @@ function runOne(gid, lineup, seed, o = {}){
   const probe = (PROBES[gid] || (() => ({ frame(){}, finish(){ return {}; } })))(ctx);
   const n = world.persons.length;
   const stat = world.persons.map(p => ({ score: 0, firstPoint: null, lastPoint: 0, longestNoPoints: 0, present: 0, lost: 0, wasPresent: p.present, scoreWhileAway: 0, offTarget: 0, longestOff: 0, curOff: 0 }));
-  const limit = game.endless ? (gid === 'save-the-harvest' ? 340 : 420) : game.secs + 5;
+  const limit = game.endless ? (gid === 'save-the-harvest' ? 340 : gid === 'tumble-town' ? 900 : 420) : game.secs + 5;
   /* a second hop detector looking on (the games' own is HOP): a detection with no real hop in the second before is a false jump */
   const { JumpWatch: JW, HOP: HOPP } = jumpMod, obs = new JW(JP || HOPP), jstat = world.persons.map(() => ({ jumps: 0, false: 0, lastLift: -9 }));
   let prev = inst.score ? inst.score.slice() : [], step = 0, t = 0, issues = [], scoreDown = 0, scoreAbsent = 0, absentWhy = [], stuckFor = 0, longestStuck = 0, lastSum = 0, nonFin = null;
