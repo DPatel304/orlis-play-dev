@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Big Swing cover</title>
+<style>@font-face{ font-family:"Outfit"; font-weight:700 900; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); } body{margin:0;background:#2f2b45}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Big Swing's cover at two shapes (the square Home tile and a wide one), for docs/big-swing/stills (tools/big-swing-mock.mjs serves it: --page big-swing-cover.html) */
+import { installPaperCut } from '../src/kit2d/index.js';
+import { makeCover } from '../src/ui/covers.js';
+
+installPaperCut();
+await document.fonts.load('900 40px Outfit');
+const c = document.getElementById('c').getContext('2d'), g = { id: 'big-swing', name: 'Big Swing', accent: '#ff8a3d' };
+window.__draw = async () => {
+  c.fillStyle = '#2f2b45'; c.fillRect(0, 0, 1920, 1080);
+  const sq = makeCover(g, { w: 900, h: 900 }); c.drawImage(sq.cover, 60, 90, 900, 900);
+  const wide = makeCover(g, { w: 880, h: 495 }); c.drawImage(wide.cover, 1000, 292, 880, 495);
+};
+window.__ready = true;
+</script></body></html>

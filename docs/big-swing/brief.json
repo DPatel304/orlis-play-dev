@@ -1,0 +1,280 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "first-swings",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "balloon-sky",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "golden-balls",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "everybody-swing",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 3,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 7,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 11,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 12,
+   "move": "puppy",
+   "kind": "surprise"
+  },
+  {
+   "t": 15,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 19,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 23,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 25,
+   "move": "balloons",
+   "kind": "surprise"
+  },
+  {
+   "t": 27,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 31,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 35,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 37,
+   "move": "seagull",
+   "kind": "surprise"
+  },
+  {
+   "t": 39,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 43,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 47,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 50,
+   "move": "golden-balls",
+   "kind": "surprise"
+  },
+  {
+   "t": 51,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 55,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 59,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 62,
+   "move": "balloon-bunch",
+   "kind": "surprise"
+  },
+  {
+   "t": 63,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 67,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 71,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 75,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 75,
+   "move": "giant-ball",
+   "kind": "surprise"
+  },
+  {
+   "t": 79,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 83,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 84,
+   "move": "fireworks",
+   "kind": "surprise"
+  },
+  {
+   "t": 87,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 88,
+   "move": "celebrate",
+   "kind": "surprise"
+  }
+ ],
+ "moves": {
+  "main": "sweep",
+  "extra": []
+ },
+ "cues": [
+  {
+   "t": 1,
+   "move": "sweep"
+  },
+  {
+   "t": 5,
+   "move": "sweep"
+  },
+  {
+   "t": 9,
+   "move": "sweep"
+  },
+  {
+   "t": 13,
+   "move": "sweep"
+  },
+  {
+   "t": 17,
+   "move": "sweep"
+  },
+  {
+   "t": 21,
+   "move": "sweep"
+  },
+  {
+   "t": 25,
+   "move": "sweep"
+  },
+  {
+   "t": 29,
+   "move": "sweep"
+  },
+  {
+   "t": 33,
+   "move": "sweep"
+  },
+  {
+   "t": 37,
+   "move": "sweep"
+  },
+  {
+   "t": 41,
+   "move": "sweep"
+  },
+  {
+   "t": 45,
+   "move": "sweep"
+  },
+  {
+   "t": 49,
+   "move": "sweep"
+  },
+  {
+   "t": 53,
+   "move": "sweep"
+  },
+  {
+   "t": 57,
+   "move": "sweep"
+  },
+  {
+   "t": 61,
+   "move": "sweep"
+  },
+  {
+   "t": 65,
+   "move": "sweep"
+  },
+  {
+   "t": 69,
+   "move": "sweep"
+  },
+  {
+   "t": 73,
+   "move": "sweep"
+  },
+  {
+   "t": 77,
+   "move": "sweep"
+  },
+  {
+   "t": 81,
+   "move": "sweep"
+  },
+  {
+   "t": 85,
+   "move": "sweep"
+  }
+ ]
+}

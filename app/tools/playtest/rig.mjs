@@ -1099,6 +1099,21 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Big Swing: hold the bat by the back shoulder, and as your ball comes in swing the hands across the body (a human's timing:
+     a reaction time and a wobble of its own for each ball; a child sometimes swings far too early or not at all) */
+  'big-swing': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const b = g && typeof g.nextBall === 'function' ? g.nextBall(seat) : null, jit = p.mem.jit || (p.mem.jit = new Map());
+      if (b && !jit.has(b)) jit.set(b, (p.rng() - 0.5) * (p.isChild ? 0.7 : 0.35) + (p.isChild && p.rng() < 0.12 ? 2 : 0));
+      const cx = (p.J.lSh.x + p.J.rSh.x) / 2, reach = p.armLen * p.k * 0.75 / A, gy = p.J.shY + p.armLen * p.k * 0.45;
+      const swingAt = b ? b.tA - p.delay - 0.15 + jit.get(b) : Infinity;
+      const side = b && g.t >= swingAt && g.t < swingAt + 0.6 ? -1 : 1;
+      p.L.goal(cx + side * reach - 0.02, gy, now); p.R.goal(cx + side * reach + 0.02, gy, now);
+      if (!b) p.state = 'idle';
+    }
+  },
+
   /* ------------------------------------------------------------ Bunny Blanket: hold the blanket with your neighbour, under the next bunny */
   'bunny-blanket': {
     act(ctx, p, now, dt){

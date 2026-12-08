@@ -24,6 +24,7 @@ import ninjaCourse from './ninja-course.js';
 import bunnyBlanket from './bunny-blanket.js';
 import whiteWater from './white-water.js';
 import glowBeats from './glow-beats.js';
+import bigSwing from './big-swing.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
@@ -40,7 +41,8 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
 /* (White Water, a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
 /* (Glow Beats, a move-to-music rhythm game (docs/glow-beats/README.md): glowing pads in each child's colour, tapped on the beat of its own song; a test game until the owner has played it) */
 /* (Strike a Pose: fit through the shape on the wall coming down your path; a test game until the owner has played it) */
-export const LABS = [mirrorCubo, tinyDash, ninjaCourse, bunnyBlanket, whiteWater, glowBeats, strikeAPose];
+/* (Big Swing, a baseball batting game (docs/big-swing/README.md): every child bats at once, Lobbo the toy pitching machine lobs a ball to each, swing to hit it; a test game until the owner has played it) */
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, bunnyBlanket, whiteWater, glowBeats, bigSwing, strikeAPose];
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */
