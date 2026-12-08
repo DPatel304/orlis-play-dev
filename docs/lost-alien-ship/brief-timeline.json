@@ -1,0 +1,301 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "wires",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "fuel",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "antenna",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "blast-off",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 2,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 5.5,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 8,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 9,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 12.5,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 16,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 19.5,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 20,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 23,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 27,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 30.5,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 32,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 34,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 37.5,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 41,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 44,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 44.5,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 48,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 52.5,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 55,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 57,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 61,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 64.5,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 66,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 68,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 72,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 75.5,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 78,
+   "move": "watch",
+   "kind": "surprise"
+  },
+  {
+   "t": 79,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 82.5,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 86,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 87,
+   "move": "celebrate",
+   "kind": "surprise"
+  }
+ ],
+ "moves": {
+  "main": "reach",
+  "extra": [
+   "jump",
+   "lean"
+  ]
+ },
+ "cues": [
+  {
+   "t": 0,
+   "move": "reach"
+  },
+  {
+   "t": 3.5,
+   "move": "reach"
+  },
+  {
+   "t": 7,
+   "move": "reach"
+  },
+  {
+   "t": 10.5,
+   "move": "reach"
+  },
+  {
+   "t": 14,
+   "move": "reach"
+  },
+  {
+   "t": 17.5,
+   "move": "reach"
+  },
+  {
+   "t": 21,
+   "move": "reach"
+  },
+  {
+   "t": 25,
+   "move": "jump"
+  },
+  {
+   "t": 28.5,
+   "move": "jump"
+  },
+  {
+   "t": 32,
+   "move": "reach"
+  },
+  {
+   "t": 35.5,
+   "move": "jump"
+  },
+  {
+   "t": 39,
+   "move": "jump"
+  },
+  {
+   "t": 42.5,
+   "move": "reach"
+  },
+  {
+   "t": 46,
+   "move": "jump"
+  },
+  {
+   "t": 50.5,
+   "move": "reach"
+  },
+  {
+   "t": 55,
+   "move": "lean"
+  },
+  {
+   "t": 59,
+   "move": "lean"
+  },
+  {
+   "t": 62.5,
+   "move": "reach"
+  },
+  {
+   "t": 66,
+   "move": "lean"
+  },
+  {
+   "t": 70,
+   "move": "lean"
+  },
+  {
+   "t": 73.5,
+   "move": "jump"
+  },
+  {
+   "t": 77,
+   "move": "reach"
+  },
+  {
+   "t": 80.5,
+   "move": "jump"
+  },
+  {
+   "t": 84,
+   "move": "jump"
+  }
+ ]
+}
