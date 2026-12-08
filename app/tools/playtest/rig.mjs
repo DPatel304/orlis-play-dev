@@ -628,6 +628,10 @@ export function doMove(p, move, now, dt){
     /* a clap in rhythm (Move Train): the hands out at the sides of the chest, then snapped together, a clap every period */
     const T = per(0.9, 1.2), u = (cyc % T) / T, gy = sh + p.armLen * p.k * 0.3, cx = (p.J.lSh.x + p.J.rSh.x) / 2, out = Math.abs(p.J.rSh.x - p.J.lSh.x) * 0.9;
     if (u < 0.6){ p.L.goal(cx - out, gy, now); p.R.goal(cx + out, gy, now); } else { p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
+  } else if (move === 'crank'){
+    /* the wheels on the bus (Tumble Town): the hands roll round each other in front of the chest, opposite each other on a small circle, a turn a period */
+    const T = per(0.7, 0.9), a = 2 * Math.PI * cyc / T, cx = (p.J.lSh.x + p.J.rSh.x) / 2, cy = sh + p.armLen * p.k * 0.35, rx = p.armLen * p.k * 0.22 / A, ry = p.armLen * p.k * 0.22;
+    p.L.goal(cx + rx * Math.cos(a), cy + ry * Math.sin(a), now); p.R.goal(cx - rx * Math.cos(a), cy - ry * Math.sin(a), now);
   } else if (move === 'jump'){
     const T = per(1.1, 1.6);
     const n = Math.floor(cyc / T);
@@ -1292,6 +1296,27 @@ export const BRAINS = {
 
   /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
      They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
+  /* ------------------------------------------------------------ Tumble Town: when it is your shot, crank your arms while the shot cranks, run on the spot while it runs,
+     and raise both arms when it asks (a child notices a moment late). The bench rests and watches. In the finale everybody does all three */
+  'tumble-town': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; m.now = now; p.cmd.hold = false; p.cmd.lean = 0;
+      const ph = g.phase(), finale = !!(g.shot && g.shot.finale), mine = g.upSeat() === seat || (finale && seat >= 0 && seat < g.players);
+      if (!mine){ p.state = 'idle'; p.releaseHands(now); return; }
+      p.state = 'on';
+      const sk = g.shot ? g.shot.k : -1;
+      if (ph === 'crank'){
+        /* a new shot: the hands come up from the sides and start rolling from where they are (left hand on the left), not from where the last turn ended */
+        if (m.crankShot !== sk){ m.crankShot = sk; p.mem.movePh = p.isChild ? 0.35 : 0.45; }
+        m.upAt = null; doMove(p, 'crank', now, dt);
+      } else if (ph === 'run' && !(g.shot.hasArms && g.t >= g.shot.rEnd - 1.0)){ m.upAt = null; doMove(p, 'run', now, dt); }
+      else if (ph === 'run' || ph === 'arms'){
+        if (m.upAt == null) m.upAt = now + p.delay + (p.isChild ? 0.35 : 0.2) + p.rng() * 0.35;
+        if (now >= m.upAt) doMove(p, 'armsup', now, dt); else doMove(p, 'run', now, dt);
+      } else { m.upAt = null; p.releaseHands(now); }
+    }
+  },
+
   'move-train': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.cmd.hold = false;

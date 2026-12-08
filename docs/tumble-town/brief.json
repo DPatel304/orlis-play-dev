@@ -1,0 +1,301 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "sweet-street",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "gingerbread-lane",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "golden-cupcakes",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "candy-castle",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 1,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 3.9,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 6.8,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 9.7,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 10,
+   "move": "pigeons",
+   "kind": "surprise"
+  },
+  {
+   "t": 14.5,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 17.942,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 21.383,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 22,
+   "move": "balloon",
+   "kind": "surprise"
+  },
+  {
+   "t": 24.825,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 29.625,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 33.067,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 35,
+   "move": "wobble",
+   "kind": "surprise"
+  },
+  {
+   "t": 36.508,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 39.95,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 44.75,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 48,
+   "move": "train",
+   "kind": "surprise"
+  },
+  {
+   "t": 48.158,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 51.567,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 54.975,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 59.875,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 60,
+   "move": "balloons",
+   "kind": "surprise"
+  },
+  {
+   "t": 63.283,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 66.692,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 70.1,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 72,
+   "move": "confetti",
+   "kind": "surprise"
+  },
+  {
+   "t": 75,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 78.033,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 81.067,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 82,
+   "move": "fireworks",
+   "kind": "surprise"
+  },
+  {
+   "t": 84.1,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 88,
+   "move": "celebrate",
+   "kind": "surprise"
+  }
+ ],
+ "moves": {
+  "main": "scrub",
+  "extra": [
+   "run",
+   "reach"
+  ]
+ },
+ "cues": [
+  {
+   "t": -1,
+   "move": "scrub"
+  },
+  {
+   "t": 1.9,
+   "move": "scrub"
+  },
+  {
+   "t": 4.8,
+   "move": "scrub"
+  },
+  {
+   "t": 7.7,
+   "move": "scrub"
+  },
+  {
+   "t": 12.5,
+   "move": "scrub"
+  },
+  {
+   "t": 15.942,
+   "move": "scrub"
+  },
+  {
+   "t": 19.383,
+   "move": "run"
+  },
+  {
+   "t": 22.825,
+   "move": "run"
+  },
+  {
+   "t": 27.625,
+   "move": "scrub"
+  },
+  {
+   "t": 31.067,
+   "move": "scrub"
+  },
+  {
+   "t": 34.508,
+   "move": "run"
+  },
+  {
+   "t": 37.95,
+   "move": "run"
+  },
+  {
+   "t": 42.75,
+   "move": "scrub"
+  },
+  {
+   "t": 46.158,
+   "move": "scrub"
+  },
+  {
+   "t": 49.567,
+   "move": "run"
+  },
+  {
+   "t": 52.975,
+   "move": "reach"
+  },
+  {
+   "t": 57.875,
+   "move": "scrub"
+  },
+  {
+   "t": 61.283,
+   "move": "scrub"
+  },
+  {
+   "t": 64.692,
+   "move": "run"
+  },
+  {
+   "t": 68.1,
+   "move": "reach"
+  },
+  {
+   "t": 73,
+   "move": "scrub"
+  },
+  {
+   "t": 76.033,
+   "move": "scrub"
+  },
+  {
+   "t": 79.067,
+   "move": "run"
+  },
+  {
+   "t": 82.1,
+   "move": "reach"
+  }
+ ]
+}

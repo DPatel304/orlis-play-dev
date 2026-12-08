@@ -51,7 +51,8 @@ export const BLURB = {
   'move-train': 'A train grows a carriage a round, each with a move. Pick the next move, then copy the whole train!',
   'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
-  'treasure-trail': 'Lean and jump to choose the way, and help Pebble find the treasure'
+  'treasure-trail': 'Lean and jump to choose the way, and help Pebble find the treasure',
+  'tumble-town': 'Crank your arms, run on the spot, then arms up to send a jawbreaker into the candy town'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
@@ -79,7 +80,8 @@ export const ICONS = {
   'move-train': { cols: [color('toy.red'), color('toy.blue')], glyph: 'sprint' },
   'apple-catch': { cols: [color('thing.scarlet'), color('meadow.fresh')], glyph: 'apple' },
   'lost-alien-ship': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'rocket' },
-  'treasure-trail': { cols: [color('ui.gold'), color('thing.teal')], glyph: 'sprint' }
+  'treasure-trail': { cols: [color('ui.gold'), color('thing.teal')], glyph: 'sprint' },
+  'tumble-town': { cols: [color('thing.orange'), color('sea.far')], glyph: 'ball' }
 };
 const GLYPHS = {
   balloon: '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>',

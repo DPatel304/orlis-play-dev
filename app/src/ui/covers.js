@@ -27,6 +27,7 @@ import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
 import { ballpark as bsPark, lobbo as bsLobbo, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
 import { cover as mtCover } from '../games/move-train-art.js';
+import { coverScene as ttCover } from '../kit2d/tumble-town.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
@@ -192,6 +193,8 @@ const ART = {
   },
   /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */
   'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
+  /* Tumble Town: the junction mid-tumble from above: buildings tipping into each other, the gold building bursting, the ball in the middle of it */
+  'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });
     s.drawBack(c, W, H); s.drawFront(c, W, H);

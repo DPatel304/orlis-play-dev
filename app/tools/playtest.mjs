@@ -483,6 +483,18 @@ PROBES['twinkle-sky'] = (ctx) => {
   };
 };
 
+/* Tumble Town: shots taken, the chain of each shot (counted at the end: a chain goes on into the next shot), golden cupcakes, the spin, speed and power each shot
+   went with, how it let go, and each seat's score */
+PROBES['tumble-town'] = (ctx) => {
+  const all = []; let k = -1;
+  return {
+    frame(){ const g = ctx.inst; if (g.shot && g.shot.k !== k){ k = g.shot.k; all.push(g.shot); } },
+    finish(){ const g = ctx.inst, shots = all.map(s => ({ who: s.who, spin: r2(s.E1), speed: r2(s.E2), E: r2(s.E), chain: s.chain, letGo: s.how || '-', ...(s.finale ? { finale: true } : {}) }));
+      const per = {}; for (let i = 0; i < 4; i++) if (g.seen[i]) per[i] = { score: g.score[i], shots: g.shots[i], toppled: g.toppled[i], golds: g.golds[i], bestChain: g.best[i] };
+      return { shots: shots.length, avgChain: r2(shots.reduce((a, s) => a + s.chain, 0) / Math.max(1, shots.length)), avgEnergy: r2(shots.reduce((a, s) => a + s.E, 0) / Math.max(1, shots.length)), perSlot: per, detail: shots }; }
+  };
+};
+
 /* Move Train: stars per try (a child present at a carriage's turn is a try), the misses that wobbled a carriage, the picks the driver made against Cubo's, how long the train got, the golden stars, stars per seat */
 PROBES['move-train'] = (ctx) => ({
   frame(){},
