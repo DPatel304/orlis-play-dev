@@ -55,7 +55,7 @@ export default {
 };
 
 /* how far a hit goes (metres), from how well it was timed (q 0..1, 1 = right on the ball) and a roll of the dice r 0..1; past the fence is a home run */
-export const distanceOf = (q, r) => Math.round(14 + 62 * Math.pow(clamp(q, 0, 1), 1.2) + (r - 0.5) * 12);
+export const distanceOf = (q, r) => Math.round(16 + 66 * Math.pow(clamp(q, 0, 1), 0.9) + (r - 0.5) * 12);
 
 class BigSwing {
   constructor(players){
