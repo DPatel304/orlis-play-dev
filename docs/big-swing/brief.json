@@ -1,0 +1,296 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "first-swings",
+   "t0": 0,
+   "t1": 27,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "run-the-bases",
+   "t0": 27,
+   "t1": 35,
+   "kind": "setpiece",
+   "energy": "build",
+   "main": false
+  },
+  {
+   "id": "balloon-sky",
+   "t0": 35,
+   "t1": 65,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "golden-ball",
+   "t0": 65,
+   "t1": 75,
+   "kind": "setpiece",
+   "energy": "peak"
+  },
+  {
+   "id": "everybody-swing",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 3,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 7,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 11,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 12,
+   "move": "dog",
+   "kind": "surprise"
+  },
+  {
+   "t": 15,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 19,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 23,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 27,
+   "move": "home-run-trot",
+   "kind": "surprise"
+  },
+  {
+   "t": 29,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 31,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 33,
+   "move": "run",
+   "kind": "action"
+  },
+  {
+   "t": 37,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 40,
+   "move": "seagull",
+   "kind": "surprise"
+  },
+  {
+   "t": 41,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 45,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 49,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 51,
+   "move": "balloon-bunch",
+   "kind": "surprise"
+  },
+  {
+   "t": 53,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 57,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 61,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 61,
+   "move": "pop-fly",
+   "kind": "surprise"
+  },
+  {
+   "t": 67,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 67,
+   "move": "golden-ball",
+   "kind": "surprise"
+  },
+  {
+   "t": 70,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 73,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 77,
+   "move": "giant-ball",
+   "kind": "surprise"
+  },
+  {
+   "t": 78,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 82,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 86,
+   "move": "sweep",
+   "kind": "action"
+  },
+  {
+   "t": 86,
+   "move": "fireworks",
+   "kind": "surprise"
+  },
+  {
+   "t": 88,
+   "move": "celebrate",
+   "kind": "surprise"
+  }
+ ],
+ "moves": {
+  "main": "sweep",
+  "extra": [
+   "run",
+   "reach"
+  ]
+ },
+ "cues": [
+  {
+   "t": 1,
+   "move": "sweep"
+  },
+  {
+   "t": 5,
+   "move": "sweep"
+  },
+  {
+   "t": 9,
+   "move": "sweep"
+  },
+  {
+   "t": 13,
+   "move": "sweep"
+  },
+  {
+   "t": 17,
+   "move": "sweep"
+  },
+  {
+   "t": 21,
+   "move": "sweep"
+  },
+  {
+   "t": 27,
+   "move": "run"
+  },
+  {
+   "t": 29,
+   "move": "run"
+  },
+  {
+   "t": 31,
+   "move": "run"
+  },
+  {
+   "t": 35,
+   "move": "sweep"
+  },
+  {
+   "t": 39,
+   "move": "sweep"
+  },
+  {
+   "t": 43,
+   "move": "sweep"
+  },
+  {
+   "t": 47,
+   "move": "sweep"
+  },
+  {
+   "t": 51,
+   "move": "sweep"
+  },
+  {
+   "t": 55,
+   "move": "sweep"
+  },
+  {
+   "t": 59,
+   "move": "reach"
+  },
+  {
+   "t": 65,
+   "move": "sweep"
+  },
+  {
+   "t": 68,
+   "move": "sweep"
+  },
+  {
+   "t": 71,
+   "move": "sweep"
+  },
+  {
+   "t": 76,
+   "move": "sweep"
+  },
+  {
+   "t": 80,
+   "move": "sweep"
+  },
+  {
+   "t": 84,
+   "move": "sweep"
+  }
+ ]
+}
