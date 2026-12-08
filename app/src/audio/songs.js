@@ -192,6 +192,9 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     get failed(){ return failed; },
     get current(){ return el; },
     get time(){ return el ? el.currentTime : 0; },
+    /* The position of the song AS IT IS RUNNING (seconds), for a game that puts things on its beat (Glow Beats' beat clock, audio/beat-clock.js); null whenever it is not really running: no song, not started,
+       paused, failed, not decoded enough yet, ended, or in the middle of a seek. A game then falls back on its own clock. Reading it changes nothing. */
+    get heard(){ return el && wanted && !paused && !failed && !el.paused && !el.ended && el.readyState >= 2 && !el.seeking && Number.isFinite(el.currentTime) ? el.currentTime : null; },
     get resyncs(){ return resyncs; }
   };
 }
