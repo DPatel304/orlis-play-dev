@@ -1189,10 +1189,10 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Twinkle Sky (a Scroll game): step under the next thing coming down, step aside from a raindrop
-     now and then, and reach up with both arms when the Super Star is ready (a child notices a second or two late). Each body stays near where it stood: a child
+  /* ------------------------------------------------------------ Paint Plane (a Scroll game): step under the next thing coming down, step aside from a grey drop
+     now and then, and reach up with both arms when the Rainbow Burst is ready (a child notices a second or two late). Each body stays near where it stood: a child
      in a living room steps about, it does not run across the room */
-  'twinkle-sky': {
+  'paint-plane': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot, m = p.mem; m.now = now;
       if (seat < 0 || seat >= g.players){ idleStance(p, now, null); return; }

@@ -1,8 +1,9 @@
-# Paint Plane: fly toy planes over a grey town and paint its real colours back (mock-up stage)
+# Paint Plane: fly toy planes over a grey town and paint its real colours back (LABS)
 
-Status: **brief and look stills only, not built.** The owner's answers (2026-12-08): Paint Plane **replaces** Twinkle Sky (same
-Scroll type, decision 0121), and the paint brings back the town's **real** colours (red roofs, green trees, blue pond), not the
-children's own colours. Build nothing until the owner says yes to these stills.
+Status: **built, in LABS** (Settings > Testing > Test games), replacing Twinkle Sky (decision 0124; the Scroll type, 0121). The owner's
+answers (2026-12-08): Paint Plane **replaces** Twinkle Sky, and the paint brings back the town's **real** colours (red roofs, green trees,
+blue pond), not the children's own colours; keep the Big Balloon's face; different enough from Sky Painter; planes half the size and
+closer to the bottom; more variety below (four places in a round).
 
 **Pitch.** Each child flies a little toy plane up over a sleepy town that has lost its colour, seen from above, at the bottom of
 the screen. Step side to side and your plane follows you; it drops paint by itself. Where paint lands, the town gets its real colours
@@ -44,20 +45,41 @@ fly and aim. The menu lines will need to keep them apart.
 ## Timeline (90 s, `brief-timeline.json`; `node tools/pacing-check.mjs ../docs/paint-plane/brief-timeline.json` passes all 11 rules)
 | Time | Zone | What happens | New move | Energy |
 |---|---|---|---|---|
-| 0:00 | Grey streets | Rows of grey houses scroll down; step to line up and paint them. 0:11 Triple paint. 0:21 the golden fountain. | side | warm |
-| 0:25 | Park and pond | Trees, the pond, gardens, drizzle clouds in zig-zags. 0:32 a parade of grey cars. 0:34 the first Rainbow Burst. 0:43 a Buddy plane. | reach up | build |
-| 0:50 | Big Balloon | 0:54 the Big Balloon drifts in; paint fills the bar a stripe at a time. 0:58 a Rainbow Burst on it. 1:05 it giggles. | | peak |
-| 1:15 | Painted town | 1:16 the balloon is all colour and wakes up; a last Rainbow Burst; 1:27 the camera rises over the whole painted town. | | finale |
+| 0:00 | Town | Houses, shops, trees and cars scroll down; step to line up and paint them. 0:11 Triple paint. 0:21 the golden fountain. | side | warm |
+| 0:25 | Park and river | Trees, ponds, flower beds, playgrounds, drizzle clouds in zig-zags. 0:32 a parade of ducklings. About 0:34 the first Rainbow Burst. 0:43 a Buddy plane. | reach up | build |
+| 0:50 | Farm | Barns, hay, cows, tractors. 0:54 the Big Balloon drifts in; paint fills the bar a stripe at a time. 1:05 it giggles. | | peak |
+| 1:15 | Fairground | 1:16 the balloon is all colour and wakes up; the whole town turns colour; ice-cream carts all over; a last Rainbow Burst; 1:27 hooray. | | finale |
 
-## Mock-ups
+## As built (where it differs from the brief above)
+- **Four places, not one town** (owner: "add variety"): town streets 0:00 (houses, shops, trees, cars; streets with crossings and parked cars, gardens with pools, sheds and washing lines), park and river 0:25 (trees, ponds, flower beds, playgrounds, drizzle clouds, a winding river with bridges; 0:32 a parade of ducklings instead of cars), farm 0:50 (barns, hay bales, cows, tractors, fields in strips, sheep; the Big Balloon arrives here), fairground 1:15 (tents, roundabouts; ice-cream carts all over after the balloon wakes). The ground that comes into view belongs to the place whose things arrive with it.
+- **Planes half the size, low** (owner): `pod: { y: 0.92, k: half of the type's }`. The plane's tail stays on screen.
+- **Paint patches:** a painted thing on the ground also brings back the ground round it (a splat of the real ground: lawn, river, fields, with the garden things in it). When the Big Balloon wakes at 1:16, all of the ground and every thing turns colour over two seconds.
+- **The Rainbow Burst** charges from 15 landed drops alone, 13 with two, 12 with three, 10 with four (smaller than Twinkle Sky's 17/15/14/14: the rig gave too few with four).
+- **The type gained** (all optional, Twinkle Sky's behaviour unchanged): `spec.pod`, `ground: true` kinds, `superWord`, `superHint`, `dropTint`; a thing records `by`, `doneAt` and `lastSeat`.
+- The rig, `node tools/playtest.mjs --games paint-plane --lineups 1c,2m,3m,4m --seeds 1,2,3 --fresh`: almost every child fired **2 or 3** Rainbow Bursts (with four, now and then one child fires 1 and charges a second too late, at about 1:28); the Big Balloon woke in every run (1:10-1:16); every child scored; the longest stretch with no point anywhere 2.6-7.6 s; bumps 0-4.
+- `node tools/pacing-check.mjs paint-plane` passes all 11 rules. Tests: `app/test/paint-plane.test.mjs` (17). Full suites pass (app 2238, server 157).
+
+## How the motion is read
+- Steering: the hips' middle (`reach.js`, smoothed), spread about the picture's middle by 1.6; the plane follows in about 0.1 s. Body points only.
+- Arms up: `tracking/arms-up.js` (both wrists over the head for 0.2 s). No hand orbs (`noHands: true`).
+
+## Where it is
+- The game: `app/src/games/paint-plane.js`; its art: `app/src/games/paint-plane-art.js`; the type: `app/src/games/types/scroll.js`; the cover in `app/src/ui/covers.js`; the rig's player and probe in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
+
+## Not checked yet
+- The real TV and real children: whether the grey reads as "waiting for paint" and not just dull, how far they step, whether 2-3 Rainbow Bursts feels right.
+- The shell's move card (bottom left) covers the leftmost plane while it shows; worse now the planes are lower.
+- Pixel ratio 2 stills were not taken for this build (the capture tool's long ratio-2 runs timed out for Twinkle Sky); the 960 x 540 round video and 1920 x 1080 stills are at ratio 1.
+
+## Pictures
+`stills/`: four children over the town, the park, the farm with the Big Balloon, a Rainbow Burst, two over the fairground, the results. A full round (two players) is in the project files as `orlis/paint-plane/paint-plane-round.mp4`.
+
+## Mock-ups (before the build)
 `mockups/`: cover, solo (one child: step to steer, a roof gets its colour back, their count), four (four planes, splats in real colours
 with each child's ring, a buddy gift, triple paint), burst (Rainbow Burst), bump (a grey drop, boing), boss (the Big Balloon half
 coloured, the shared bar), finale (the whole town from higher up), sheet. Drawn by `app/tools/paint-plane-mock.mjs` (run from `app/`);
 the timeline by `make-timeline.mjs`.
 
-## When it is built
-Twinkle Sky leaves LABS in the same change (its game and art files go; the Scroll type stays), with a new decision record for the replacement.
-
-## Open questions for the owner
-- The Big Balloon has a sleepy face that wakes up. Keep the face, or a plain balloon?
-- The finale shows the whole town from higher up, under the shell's Finished! and results. Fine as the last 3 s?
+## The owner's answers to the mock-up questions
+- The Big Balloon's sleepy face: keep. Sky Painter overlap: different enough.
+- The finale's camera rise over the town was not built; instead the whole town turns colour when the balloon wakes.

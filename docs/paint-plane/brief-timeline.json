@@ -3,28 +3,28 @@
  "short": true,
  "zones": [
   {
-   "id": "grey-streets",
+   "id": "town",
    "t0": 0,
    "t1": 25,
    "kind": "zone",
    "energy": "warm"
   },
   {
-   "id": "park-and-pond",
+   "id": "park",
    "t0": 25,
    "t1": 50,
    "kind": "zone",
    "energy": "build"
   },
   {
-   "id": "big-balloon",
+   "id": "farm",
    "t0": 50,
    "t1": 75,
    "kind": "zone",
    "energy": "peak"
   },
   {
-   "id": "painted-town",
+   "id": "fair",
    "t0": 75,
    "t1": 90,
    "kind": "finale",
@@ -88,7 +88,7 @@
    "t": 32,
    "move": "watch",
    "kind": "surprise",
-   "what": "car-parade"
+   "what": "duck-parade"
   },
   {
    "t": 34,

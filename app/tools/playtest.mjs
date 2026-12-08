@@ -466,8 +466,8 @@ PROBES['big-swing'] = (ctx) => ({
     return { ballsOffered: hit + miss, hitShare: r2(hit / Math.max(1, hit + miss)), perSlot: per }; }
 });
 
-/* Twinkle Sky (a Scroll game): each slot's score, how many Super Stars it fired and when they charged, raindrop bumps, and whether Grumbles beamed */
-PROBES['twinkle-sky'] = (ctx) => {
+/* Paint Plane (a Scroll game): each slot's score, how many Rainbow Bursts it fired and when they charged, grey-drop bumps, and whether the Big Balloon woke */
+PROBES['paint-plane'] = (ctx) => {
   const per = {}, was = {};
   return {
     frame(dt, t){

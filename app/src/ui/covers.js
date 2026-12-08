@@ -21,7 +21,6 @@ import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { coverArt as lostAlienShipArt } from '../games/labs/lost-alien-ship-art.js';
-import { lookFor } from '../games/balloon-look.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
 import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
@@ -37,7 +36,8 @@ import { GENERIC } from './crew.js';
 import { normalizeLook } from './look.js';
 const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { cuboFigure, body as charBody } from './avatar-art.js';
-import { sky as tsSky, grumbles as tsGrumbles, balloon as tsBalloon, grump as tsGrump, pod as tsPod, shot as tsShot } from '../games/twinkle-sky-art.js';
+import { ground as ppGround, townThing as ppThing, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, blob as ppBlob } from '../games/paint-plane-art.js';
+import { zoneAt as ppZoneAt } from '../games/paint-plane.js';
 import * as TT from '../games/treasure-trail-art.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch-art.js';
 
@@ -179,16 +179,17 @@ const ART = {
     gbPad(c, W * 0.76, H * 0.5, R * 0.95, gbCols.gold, { k: 1, kind: 'gold' });
     gbBurst(c, W * 0.15, H * 0.25, R * 0.8, PLAYER_COLORS[0], 0.3); gbBurst(c, W * 0.71, H * 0.2, R * 0.7, PLAYER_COLORS[3], 0.3);
   },
-  /* Twinkle Sky: two star-pods flying up the day sky firing stars, balloons and a cheered-up cloud, Grumbles pouting at the top (the game's own pieces) */
-  'twinkle-sky': (c, W, H) => {
-    tsSky(c, W, H, 3, { storm: 0.3 });
-    const cx = W / 2, s = H;
-    tsGrumbles(c, cx, s * 0.2, s * 0.13, 0.3, 0.4);
-    [[-0.36, 0.42, 4], [0.34, 0.36, 9], [-0.16, 0.5, 14], [0.2, 0.55, 19]].forEach(([dx, y, n]) => tsBalloon(c, cx + dx * s, y * s, s * 0.05, lookFor(n)));
-    tsGrump(c, cx + s * 0.02, s * 0.44, s * 0.06, { happy: true });
-    for (const [i, dx] of [[0, -0.2], [3, 0.2]]){
-      for (let k = 0; k < 3; k++) tsShot(c, cx + dx * s, s * (0.66 - k * 0.09), s * 0.022, PLAYER_COLORS[i], k);
-      tsPod(c, cx + dx * s, s * 0.84, s * 0.15, { tint: PLAYER_COLORS[i], look: { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, tilt: dx * 0.3, t: 0.3 });
+  /* Paint Plane: the grey town from above with two planes painting it back, a patch of real colour round the painted things, the Big Balloon half coloured (the game's own pieces) */
+  'paint-plane': (c, W, H) => {
+    const wy = 1.2, s = H, cx = W / 2;
+    ppGround(c, W, H, wy, ppZoneAt, true);
+    const things = [['house', -0.42, 0.62, 0.075, true, 2], ['tree', -0.2, 0.5, 0.06, true, 1], ['shop', 0.22, 0.6, 0.075, true, 4], ['house', 0.44, 0.45, 0.07, false, 3], ['tree', -0.5, 0.32, 0.055, false, 5], ['car', 0.05, 0.7, 0.05, false, 1]];
+    c.save(); c.beginPath(); for (const [, dx, y, r, on, id] of things) if (on) ppBlob(c, cx + dx * s, y * s, r * s * 2, id); c.clip(); ppGround(c, W, H, wy, ppZoneAt, false); c.restore();
+    for (const [kind, dx, y, r, on, id] of things) ppThing(c, kind, cx + dx * s, y * s, r * s, { id }, { painted: on });
+    ppBalloon(c, cx, s * 0.26, s * 0.13, { painted: 4, mood: 0.6, t: 1 });
+    for (const [i, dx] of [[0, -0.22], [3, 0.22]]){
+      for (let k = 0; k < 3; k++) ppDrop(c, cx + dx * s, s * (0.7 - k * 0.08), s * 0.016, PLAYER_COLORS[i]);
+      ppPlane(c, cx + dx * s, s * 0.86, s * 0.1, { tint: PLAYER_COLORS[i], look: { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, tilt: dx * 0.3, t: 0.3 });
     }
   },
   /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */

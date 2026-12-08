@@ -1,4 +1,4 @@
-# Twinkle Sky: fly up the sky, pop balloons with stars and cheer up a grumpy cloud (LABS)
+# Twinkle Sky: fly up the sky, pop balloons with stars and cheer up a grumpy cloud (replaced by Paint Plane, 0124)
 
 Status: **built, in LABS** (Settings > Testing > Test games). The first game of the Scroll type (decision 0121). The owner's answers to the mock-up questions (2026-12-08): free movement, each child's own score, a reusable type, arms up only; the Super Star two or three times a round, filled by landed stars.
 
@@ -72,3 +72,6 @@ No name, ship, enemy, level or look from any existing game.
 
 ## Mock-ups (before the build)
 `mockups/`: cover, solo, four, super, bump, boss, finale, sheet. Drawn by `app/tools/twinkle-sky-mock.mjs`; the brief's timeline by `make-timeline.mjs`.
+
+## Replaced
+Twinkle Sky was replaced by Paint Plane on 2026-12-08 (decision 0124): same Scroll type, a new theme. Its game, art and test were removed; this page and its pictures stay as the record.
