@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>River friends mock-up</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:400; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700 900; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<script type="importmap">{"imports":{"@mediapipe/tasks-vision":"data:text/javascript,export const FilesetResolver={};export const PoseLandmarker={};export const HandLandmarker={};export default {};"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+import { riverWorld } from '../src/kit2d/rowing.js';
+import { raft } from '../src/kit2d/raft.js';
+import { color, alpha, GENERIC, normalizeLook } from '../src/kit2d/index.js';
+import { FRIENDS } from '../src/kit2d/river-friends.js';
+const q = new URLSearchParams(location.search), frame = q.get('frame') || 'sheet', cv = document.getElementById('c'), c = cv.getContext('2d');
+await document.fonts.load('800 40px Outfit'); await document.fonts.load('400 40px Outfit');
+const T = 1.3, label = (txt, x, y, px) => { c.font = `800 ${px}px Outfit`; c.textAlign = 'center'; c.fillStyle = color('shade.ink'); c.fillText(txt, x, y); };
+const riders = ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'].map((n, i) => ({ tint: n, look: normalizeLook(GENERIC[i]), ang: 0.3 * Math.sin(i * 2 + 1) }));
+if (frame === 'sheet'){
+  const W = 2400, H = 1500; cv.width = W; cv.height = H;
+  riverWorld(c, W, H, 0, { t: T, rapids: 0.25 });
+  const big = 330, xs = [380, 940, 1500, 2080];
+  FRIENDS.forEach(([n, fn, name], i) => {
+    const row = i < 4 ? 0 : 1, col = row ? i - 4 : i, x = row ? [600, 1200, 1800][col] : xs[col], y = row ? 790 : 320;
+    fn(c, x, y, big * 1.25, { t: T }); label(name, x, y + (i === 3 ? 285 : 245), 54);
+  });
+  /* row 3: game-scale previews (half size) beside the four-rider raft */
+  c.fillStyle = alpha('earth.snow', 0.55); c.fillRect(40, 1060, W - 80, 400);
+  label('In the game (half size) next to the four-rider raft', W / 2, 1110, 40);
+  const cw = (W - 80) / 7;
+  FRIENDS.forEach(([n, fn, name], i) => {
+    const cx = 40 + cw * (i + 0.5), ry = 1265;
+    raft(c, cx - cw * 0.17, ry + 10, 215, { riders, t: T });
+    fn(c, cx + cw * 0.2, ry - 10, 150, { t: T });
+    label(name, cx, 1452, 34);
+  });
+} else {
+  const W = 600, H = 450; cv.width = W; cv.height = H;
+  riverWorld(c, W, H, 0, { t: T, rapids: 0.25 });
+  const f = FRIENDS.find(a => a[0] === frame); f[1](c, W / 2 - (frame === "crocA" ? 40 : 0), H / 2 + 10, 400, { t: T });
+}
+window.__ready = true;
+</script>
+</body></html>
