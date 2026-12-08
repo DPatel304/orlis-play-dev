@@ -489,7 +489,7 @@ class GlowBeats {
         drawPad(c, x, y, r, col, { k, u: past < 0.12 ? Math.min(u, 1) : null, pulse, kind: p.kind, ring: 'earth.snow' });
       } else if (p.state === 'hit'){
         drawPad(c, x, y, r, col, { k: 1, fade: 0.7 + 0.3 * p.hitK, kind: p.kind });
-        hexBurst(c, x, y, r, PLAYER_COLORS[p.i], clamp(p.hitK * 0.9, 0, 0.99), spread);
+        hexBurst(c, x, y, r * 0.8, PLAYER_COLORS[p.i], clamp(p.hitK * 1.5, 0, 0.99), spread);
       } else drawPad(c, x, y, r, col, { k: 1, fade: p.hitK, kind: p.kind });
     }
     for (const w of this.words) ratingWord(c, w.x, w.y, H * 0.032, w.text, w.col, w.age);

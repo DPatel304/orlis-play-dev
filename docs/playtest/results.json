@@ -50035,6 +50035,480 @@
     "estTotalNoVoice": 220.5
    },
    "jitter": 0.0018
+  },
+  {
+   "game": "glow-beats",
+   "lineup": "1c",
+   "seed": 1,
+   "mode": "assist",
+   "cap": 4,
+   "roundSecs": 90.03,
+   "outroSecs": 0,
+   "ended": "over",
+   "nominalSecs": 90,
+   "value": 230,
+   "tally": [
+    {
+     "label": "Player 1",
+     "value": 230
+    }
+   ],
+   "winner": null,
+   "summary": "You lit up 99 pads!",
+   "players": [
+    {
+     "who": "child",
+     "idx": 0,
+     "startX": 0.52,
+     "heightPic": 0.46,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 230,
+     "perMin": 153.28,
+     "firstPoint": 2.07,
+     "longestNoPoints": 6.9,
+     "onShare": 0.52,
+     "idleShare": 0.34,
+     "waitShare": 0,
+     "lapseShare": 0.13,
+     "longestOffTarget": 6.9,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.09,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 86.26,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.17
+    }
+   ],
+   "childMeanPerMin": 153.28,
+   "adultMeanPerMin": null,
+   "childMeanScore": 230,
+   "adultMeanScore": null,
+   "topTied": false,
+   "spread": 0,
+   "issues": {
+    "nonFinite": null,
+    "scoreWentDown": 0,
+    "scoreWhileAbsent": 0,
+    "scoreWhileAbsentWhy": [],
+    "longestSecondsNoScoreAnywhere": 6.9,
+    "roundEndedEarly": null,
+    "neverEnded": false,
+    "anyoneNeverJoined": false
+   },
+   "orbs": {
+    "samples": 900,
+    "orbFrames": 1800,
+    "underHud": 57,
+    "maxOrbs": 2,
+    "minGapPx": null,
+    "tooClose": 0,
+    "colourClash": 0,
+    "burstsAtOver": 0,
+    "burstsMax": 76,
+    "underHudShare": 0.03,
+    "tooCloseShare": 0
+   },
+   "watchers": [],
+   "game_": {
+    "padsOffered": 131,
+    "hitShare": 0.76,
+    "rated": {
+     "perfect": 49,
+     "great": 22,
+     "good": 28
+    },
+    "perSlot": {
+     "0": {
+      "hit": 99,
+      "missed": 32
+     }
+    },
+    "team": {
+     "total": 230,
+     "goal": 200,
+     "stars": 3,
+     "togethers": 0,
+     "bonus": 0
+    }
+   },
+   "jitter": 0.0018
+  },
+  {
+   "game": "glow-beats",
+   "lineup": "2m",
+   "seed": 1,
+   "mode": "assist",
+   "cap": 4,
+   "roundSecs": 90.03,
+   "outroSecs": 0,
+   "ended": "over",
+   "nominalSecs": 90,
+   "value": 574,
+   "tally": [
+    {
+     "label": "Player 1",
+     "value": 263
+    },
+    {
+     "label": "Player 2",
+     "value": 256
+    }
+   ],
+   "winner": null,
+   "summary": "Together you lit up 220 pads!",
+   "players": [
+    {
+     "who": "adult",
+     "idx": 0,
+     "startX": 0.37,
+     "heightPic": 0.74,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 263,
+     "perMin": 175.27,
+     "firstPoint": 2.1,
+     "longestNoPoints": 5.93,
+     "onShare": 0.76,
+     "idleShare": 0.23,
+     "waitShare": 0,
+     "lapseShare": 0.01,
+     "longestOffTarget": 5.93,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.23,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 91.62,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0
+    },
+    {
+     "who": "child",
+     "idx": 1,
+     "startX": 0.64,
+     "heightPic": 0.42,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.72,
+     "score": 256,
+     "perMin": 170.6,
+     "firstPoint": 2.1,
+     "longestNoPoints": 6.93,
+     "onShare": 0.57,
+     "idleShare": 0.31,
+     "waitShare": 0,
+     "lapseShare": 0.11,
+     "longestOffTarget": 6.93,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.12,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 93.87,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.17
+    }
+   ],
+   "childMeanPerMin": 170.6,
+   "adultMeanPerMin": 175.27,
+   "childMeanScore": 256,
+   "adultMeanScore": 263,
+   "topTied": false,
+   "spread": 7,
+   "issues": {
+    "nonFinite": null,
+    "scoreWentDown": 0,
+    "scoreWhileAbsent": 0,
+    "scoreWhileAbsentWhy": [],
+    "longestSecondsNoScoreAnywhere": 5.93,
+    "roundEndedEarly": null,
+    "neverEnded": false,
+    "anyoneNeverJoined": false
+   },
+   "orbs": {
+    "samples": 900,
+    "orbFrames": 3600,
+    "underHud": 418,
+    "maxOrbs": 4,
+    "minGapPx": 200.79,
+    "tooClose": 0,
+    "colourClash": 0,
+    "burstsAtOver": 0,
+    "burstsMax": 143,
+    "underHudShare": 0.12,
+    "tooCloseShare": 0
+   },
+   "watchers": [],
+   "game_": {
+    "padsOffered": 262,
+    "hitShare": 0.84,
+    "rated": {
+     "perfect": 110,
+     "great": 50,
+     "good": 60
+    },
+    "perSlot": {
+     "0": {
+      "hit": 116,
+      "missed": 15
+     },
+     "1": {
+      "hit": 104,
+      "missed": 27
+     }
+    },
+    "team": {
+     "total": 574,
+     "goal": 400,
+     "stars": 3,
+     "togethers": 11,
+     "bonus": 55
+    }
+   },
+   "jitter": 0.0018
+  },
+  {
+   "game": "glow-beats",
+   "lineup": "4m",
+   "seed": 1,
+   "mode": "assist",
+   "cap": 4,
+   "roundSecs": 90.03,
+   "outroSecs": 0,
+   "ended": "over",
+   "nominalSecs": 90,
+   "value": 1043,
+   "tally": [
+    {
+     "label": "Player 1",
+     "value": 275
+    },
+    {
+     "label": "Player 2",
+     "value": 260
+    },
+    {
+     "label": "Player 3",
+     "value": 230
+    },
+    {
+     "label": "Player 4",
+     "value": 233
+    }
+   ],
+   "winner": null,
+   "summary": "Together you lit up 464 pads!",
+   "players": [
+    {
+     "who": "adult",
+     "idx": 0,
+     "startX": 0.26,
+     "heightPic": 0.74,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 275,
+     "perMin": 183.27,
+     "firstPoint": 2.1,
+     "longestNoPoints": 6.83,
+     "onShare": 0.74,
+     "idleShare": 0.25,
+     "waitShare": 0,
+     "lapseShare": 0.01,
+     "longestOffTarget": 6.83,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.22,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 91.78,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0
+    },
+    {
+     "who": "child",
+     "idx": 1,
+     "startX": 0.37,
+     "heightPic": 0.42,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.55,
+     "score": 260,
+     "perMin": 173.27,
+     "firstPoint": 2.1,
+     "longestNoPoints": 6.83,
+     "onShare": 0.51,
+     "idleShare": 0.37,
+     "waitShare": 0,
+     "lapseShare": 0.12,
+     "longestOffTarget": 6.97,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.12,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 89.98,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.27
+    },
+    {
+     "who": "child",
+     "idx": 2,
+     "startX": 0.69,
+     "heightPic": 0.41,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.55,
+     "score": 230,
+     "perMin": 153.28,
+     "firstPoint": 1.97,
+     "longestNoPoints": 6.1,
+     "onShare": 0.49,
+     "idleShare": 0.39,
+     "waitShare": 0,
+     "lapseShare": 0.12,
+     "longestOffTarget": 6.1,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.05,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 94.6,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0
+    },
+    {
+     "who": "adult",
+     "idx": 3,
+     "startX": 0.78,
+     "heightPic": 0.75,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 0.99,
+     "score": 233,
+     "perMin": 155.28,
+     "firstPoint": 2.2,
+     "longestNoPoints": 5.87,
+     "onShare": 0.74,
+     "idleShare": 0.23,
+     "waitShare": 0,
+     "lapseShare": 0.03,
+     "longestOffTarget": 6.43,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0.21,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 89.72,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0
+    }
+   ],
+   "childMeanPerMin": 163.28,
+   "adultMeanPerMin": 169.28,
+   "childMeanScore": 245,
+   "adultMeanScore": 254,
+   "topTied": false,
+   "spread": 45,
+   "issues": {
+    "nonFinite": null,
+    "scoreWentDown": 0,
+    "scoreWhileAbsent": 0,
+    "scoreWhileAbsentWhy": [],
+    "longestSecondsNoScoreAnywhere": 5.87,
+    "roundEndedEarly": null,
+    "neverEnded": false,
+    "anyoneNeverJoined": false
+   },
+   "orbs": {
+    "samples": 900,
+    "orbFrames": 7200,
+    "underHud": 724,
+    "maxOrbs": 8,
+    "minGapPx": 53.61,
+    "tooClose": 0,
+    "colourClash": 0,
+    "burstsAtOver": 0,
+    "burstsMax": 150,
+    "underHudShare": 0.1,
+    "tooCloseShare": 0
+   },
+   "watchers": [],
+   "game_": {
+    "padsOffered": 524,
+    "hitShare": 0.89,
+    "rated": {
+     "perfect": 173,
+     "great": 124,
+     "good": 167
+    },
+    "perSlot": {
+     "0": {
+      "hit": 121,
+      "missed": 10
+     },
+     "1": {
+      "hit": 116,
+      "missed": 15
+     },
+     "2": {
+      "hit": 113,
+      "missed": 18
+     },
+     "3": {
+      "hit": 114,
+      "missed": 17
+     }
+    },
+    "team": {
+     "total": 1043,
+     "goal": 800,
+     "stars": 3,
+     "togethers": 9,
+     "bonus": 45
+    }
+   },
+   "jitter": 0.0018
   }
  ],
  "admission": [
@@ -50676,7 +51150,7 @@
   }
  ],
  "meta": {
-  "made": "2026-11-24",
+  "made": "2026-12-08",
   "dt": 0.03333333333333333,
   "picture": [
    1920,
