@@ -71,7 +71,7 @@ export class Town {
     w.defaultContactMaterial.friction = 0.6; w.defaultContactMaterial.restitution = 0.12;
     w.addBody(new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), quaternion: new CANNON.Quaternion().setFromEuler(-Math.PI / 2, 0, 0) }));
     this.pieces = []; this.buildings = []; this.dom = []; this.poppers = []; this.lavaBalls = []; this.lineDots = [];
-    this.s = 0; this.ts = 1; this.landed = false; this.landedAt = null; this.events = []; this.hitsLog = []; this.out = []; this.active = [];
+    this.s = 0; this.ts = 1; this.landed = false; this.landedAt = null; this.events = []; this.hitsLog = []; this.out = []; this.fx = []; this.active = [];
     this.shake = 0; this.punch = 0; this.lastMinor = -9; this.front = { x: SET.LAND[0], y: 2, z: SET.LAND[1] };
     this.goneGold = false; this.goldAt = null; this.cStart = 0; this.chain = 0; this.mile = {}; this.nextId = 1; this.cur = null;
     this.flight = null; this.ball = null;
@@ -193,7 +193,7 @@ export class Town {
   }
 
   /* ---------- the crash's effects (the art draws them) and big moments (the camera takes them) ---------- */
-  _fx(kind, x, y, z, a, b, c){ this.out.push({ kind: 'fx', fx: kind, x, y, z, a, b, c }); }
+  _fx(kind, x, y, z, a, b, c){ this.fx.push({ fx: kind, x, y, z, a, b, c }); }
   _big(x, y, z, dur = 2.0, slow = true){ this.events.push({ p: { x, y, z }, s0: this.s, dur, slow }); this.shake = Math.max(this.shake, 1.4); this.punch = 1; }
   _score(what, pts, x, z){ this.chain++; this.out.push({ kind: 'score', what, pts, chain: this.chain, x, z }); }
   /* a small push around a point (wakes and tips what is nearby) */
@@ -209,7 +209,7 @@ export class Town {
   _lava(from, to, tf, r = 0.9, gum = false, ci = 0){
     const b = new CANNON.Body({ mass: 4, shape: new CANNON.Sphere(r), position: new CANNON.Vec3(from.x, from.y, from.z) });
     b.velocity.set((to.x - from.x) / tf, (to.y - from.y + 9 * tf * tf) / tf, (to.z - from.z) / tf); this.world.addBody(b);
-    const o = { id: this.nextId++, desc: gum ? 'gum|' + (ci % 6) + '|' + r : 'lava|' + r, b, bld: null, moved: true, lava: true, gum, vis: true }; this.pieces.push(o); this.lavaBalls.push(o); return o;
+    const o = { id: this.nextId++, dieAt: this.s + (gum ? 5 : 9), desc: gum ? 'gum|' + (ci % 6) + '|' + r : 'lava|' + r, b, bld: null, moved: true, lava: true, gum, vis: true }; this.pieces.push(o); this.lavaBalls.push(o); return o;
   }
   _erupt(V, nLava, extra = []){
     V.gone = true; V.at = this.s; const top = { x: V.x, y: 8.4 * V.s + 1, z: V.z }, rnd = this.rnd;
@@ -275,7 +275,7 @@ export class Town {
 
   /* ---------- one step of the crash (dt in real seconds; the crash runs on its own slow-motion clock) ---------- */
   step(dt){
-    this.active.length = 0;
+    this.active.length = 0; if (this.fx.length > 400) this.fx.length = 0; if (this.out.length > 400) this.out.length = 0;
     /* slow motion for half a second at each big moment */
     let ts = 1; for (const e of this.events){ const a = this.s - e.s0; if (e.slow && a < 1.0) ts = Math.min(ts, a < 0.45 ? 0.32 : 0.32 + (a - 0.45) / 0.55 * 0.68); }
     this.ts = ts; const sdt = dt * ts;
@@ -290,6 +290,8 @@ export class Town {
     const Z = CANNON.Body.SLEEPING;
     for (const o of this.pieces){
       const b = o.b;
+      if (o.lava && !o.gone && this.s > o.dieAt){ o.gone = true; o.vis = false; o.dirty = true; this.world.removeBody(b); }
+      if (o.gone && !o.dirty) continue;
       if (b.sleepState === Z && !o.lava && !o.dirty) continue;
       o.dirty = false; this.active.push(o);
       if (!o.moved && !o.line && (b.velocity.length() > 1.6 || b.angularVelocity.length() > 1.6)){

@@ -27,7 +27,6 @@ import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
 import { ballpark as bsPark, lobbo as bsLobbo, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
 import { cover as mtCover } from '../games/move-train-art.js';
-import { coverScene as ttCover } from '../kit2d/tumble-town.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
@@ -197,7 +196,7 @@ const ART = {
   },
   /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */
   'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
-  /* Tumble Town: the junction mid-tumble from above: buildings tipping into each other, the gold building bursting, the ball in the middle of it */
+  /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });
@@ -552,4 +551,43 @@ export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc'
   cc.drawImage(art, 0, 0);
   try { TITLES[styleOf(g.id)](cc, w, h, g.name || '', COLS[g.id] || accent); } catch (e){}
   return { art, cover };
+}
+
+
+/* the cover of Tumble Town, painted flat (the game itself is 3D: this is only its picture on Home): the candy meadow, a volcano, a row of towers tipping over one into the next, the ball, a gold burst */
+function ttCover(c, W, H, band){
+  const g = c.createLinearGradient(0, 0, 0, H * 0.62); g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('zone.bookRose')); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = color('zone.rugTeal'); c.fillRect(0, H * 0.6, W, H * 0.4);
+  c.fillStyle = color('zone.cream'); c.beginPath(); c.moveTo(W * 0.1, H * 0.62); c.lineTo(W * 0.9, H * 0.62); c.lineTo(W * 1.05, H); c.lineTo(-W * 0.05, H); c.closePath(); c.fill();
+  const u = H / 100, base = H * 0.76;
+  /* hills of gumdrops */
+  [['thing.scarlet', 0.1, 0.1], ['ui.gold', 0.3, 0.07], ['thing.teal', 0.62, 0.09], ['dusk.rose', 0.9, 0.08]].forEach(([n, x, r]) => { c.fillStyle = color(n); c.beginPath(); c.ellipse(W * x, H * 0.6, H * r * 1.4, H * r, 0, Math.PI, 0); c.fill(); });
+  /* the volcano */
+  c.fillStyle = color('thing.cocoa'); c.beginPath(); c.moveTo(W * 0.64, base); c.lineTo(W * 0.69, H * 0.4); c.lineTo(W * 0.79, H * 0.4); c.lineTo(W * 0.84, base); c.closePath(); c.fill();
+  c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(W * 0.74, H * 0.4, W * 0.05, H * 0.012, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = color('earth.snow'); for (const [dx, dy, r] of [[0, -0.12, 0.05], [0.04, -0.2, 0.06], [-0.03, -0.28, 0.05]]){ c.globalAlpha = 0.85; c.beginPath(); c.arc(W * (0.74 + dx), H * (0.4 + dy), H * r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
+  /* the towers, tipping one into the next */
+  const cols = ['earth.clay', 'zone.bookRose', 'thing.teal', 'earth.peach', 'zone.cream'];
+  for (let i = 0; i < 6; i++){
+    const x = W * (0.1 + i * 0.075), w = H * 0.07, h = H * (0.16 + (i % 3) * 0.04), tip = Math.max(0, (i - 1) * 0.16);
+    c.save(); c.translate(x + w, base); c.rotate(tip); c.translate(-w, 0);
+    c.fillStyle = color(cols[i % cols.length]); c.beginPath(); c.roundRect(0, -h, w, h, u * 0.8); c.fill();
+    c.fillStyle = color('earth.snow'); c.fillRect(0, -h, w, u * 1.2);
+    c.fillStyle = color('thing.scarlet'); c.beginPath(); c.arc(w / 2, -h - u * 0.8, u * 1.2, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  /* the ball, with the child's band, and a streak behind it */
+  const bx = W * 0.2, by = H * 0.52, br = H * 0.11;
+  c.fillStyle = color('earth.snow'); c.globalAlpha = 0.35; c.beginPath(); c.ellipse(bx - br * 1.7, by + br * 0.4, br * 1.6, br * 0.5, -0.25, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill();
+  c.fillStyle = color('thing.scarlet'); for (let k = 0; k < 4; k++){ c.beginPath(); c.moveTo(bx, by); c.arc(bx, by, br, k * Math.PI / 2, k * Math.PI / 2 + Math.PI / 4); c.closePath(); c.fill(); }
+  c.strokeStyle = band; c.lineWidth = br * 0.28; c.beginPath(); c.arc(bx, by, br * 0.9, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
+  c.fillStyle = color('shade.ink'); for (const dx of [-0.3, 0.3]){ c.beginPath(); c.arc(bx + br * dx, by - br * 0.1, br * 0.09, 0, Math.PI * 2); c.fill(); }
+  c.strokeStyle = color('shade.ink'); c.lineWidth = br * 0.06; c.beginPath(); c.arc(bx, by + br * 0.05, br * 0.28, 0.2, Math.PI - 0.2); c.stroke();
+  /* a gold cupcake bursting at the end, and sprinkles everywhere */
+  const gx = W * 0.5, gy = H * 0.5; c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(gx, gy, H * 0.045, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = color('ui.gold'); c.lineWidth = u * 0.7; c.lineCap = 'round';
+  for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2; c.beginPath(); c.moveTo(gx + Math.cos(a) * H * 0.07, gy + Math.sin(a) * H * 0.07); c.lineTo(gx + Math.cos(a) * H * 0.11, gy + Math.sin(a) * H * 0.11); c.stroke(); }
+  const sp = ['thing.scarlet', 'thing.teal', 'ui.gold', 'earth.snow', 'thing.orange', 'dusk.rose'];
+  for (let k = 0; k < 40; k++){ const a = (k * 2.399) % (Math.PI * 2), d = 0.05 + ((k * 0.37) % 1) * 0.3; c.save(); c.translate(W * (0.5 + Math.cos(a) * d * 0.8), H * (0.4 + Math.sin(a) * d * 0.7)); c.rotate(k); c.fillStyle = color(sp[k % 6]); c.fillRect(-u * 0.9, -u * 0.25, u * 1.8, u * 0.5); c.restore(); }
 }
