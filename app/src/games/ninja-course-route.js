@@ -2,11 +2,11 @@
    (the owner-approved Game Brief, 2026-12-04): a short round (0079) of 90 s, four zones, an action every 4 s, a surprise every 10 to 13 s, the sprinkler as the set piece and the wall as the finale.
 
    Distances are in u, how far a walking runner goes in a second (course-route.js), so a place's x is also the second a walk reaches it and the brief's times are these numbers:
-     hurdles  0-33    cushion piles every 4 s from 0:17 (the first 15 s teach running; jump is the first new move)
-     laundry  33-65   the pool noodle on the line (duck, new at 0:48), hurdles mixed in
+     hurdles  0-33    cushion piles every 3 s from 0:17 (the first 15 s teach running; jump is the first new move; every 4 s until 2026-12-08, when the owner asked for a faster course)
+     laundry  33-65   the pool noodle on the line (duck, new at 0:48), a hurdle between each pair of noodles
      sprinkler 65-75  a set piece: the low arc, the high spray, the low arc
      wall     75-     the box wall (climb, new at 1:18: three rows of two pulls), the slide down, the jump into the paddling pool
-   A runner who runs hard goes 20% faster than a walk (the cap), so a clean run takes about 70 to 76 s and a walk with every obstacle cleared about 89 s. */
+   A runner who runs hard goes 35% faster than a walk (the cap), so a clean run takes about 62 to 68 s and a walk with every obstacle cleared about 89 s. */
 import { makeCourse } from './types/course-route.js';
 
 const hurdle = (x, variant) => ({ k: 'hurdle', handle: 'jump', x, at: x, variant });
@@ -19,13 +19,14 @@ export const COURSE = makeCourse({
     { id: 'wall', t0: 75, t1: 90, x0: 75, x1: 81, kind: 'finale', energy: 'finale', hint: ['acrobat', 'Climb the wall!'] }
   ],
   obstacles: [
-    hurdle(17, 0), hurdle(21, 1), hurdle(25, 0), hurdle(29, 1),
-    hurdle(33, 0), hurdle(37, 1), hurdle(41, 0), hurdle(45, 1),
+    hurdle(17, 0), hurdle(20, 1), hurdle(23, 0), hurdle(26, 1), hurdle(29, 0),
+    hurdle(32, 1), hurdle(35, 0), hurdle(38, 1), hurdle(41, 0), hurdle(44, 1),
     { k: 'noodle', handle: 'duck', x: 48, at: 48, off: 0.0 },
-    hurdle(52, 0),
-    { k: 'noodle', handle: 'duck', x: 56, at: 56, off: 0.6 },
+    hurdle(51, 0),
+    { k: 'noodle', handle: 'duck', x: 54, at: 54, off: 0.6 },
+    hurdle(57, 1),
     { k: 'noodle', handle: 'duck', x: 60, at: 60, off: 0.3 },
-    hurdle(64, 1),
+    hurdle(63, 0),
     { k: 'arc', handle: 'jump', x: 68, at: 68 },
     { k: 'spray', handle: 'duck', x: 72, at: 72 },
     { k: 'arc', handle: 'jump', x: 75, at: 75 },
@@ -44,6 +45,6 @@ export const COURSE = makeCourse({
     { t: 84, on: 'top', what: 'the cat cheers from the wall' }
   ],
   celebrate: 89,
-  stars: [80, 74]
+  stars: [76, 66]       /* (80 and 74 until 2026-12-08: a perfect run is now about 63 s, the rig's adults about 71 to 74 s) */
 });
 export const COURSE_ID = COURSE.id;

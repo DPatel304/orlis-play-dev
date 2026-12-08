@@ -16,15 +16,14 @@ import pteroFlight from './ptero-flight.js';
 import saveTheHarvest from './save-the-harvest.js';
 import { makeStory } from './story-player.js';
 import peekaboo from './peekaboo.js';
-import peekabooLab from './labs/peekaboo-lab.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
 import strikeAPose from './labs/strike-a-pose.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course.js';
-import colourItIn from './colour-it-in.js';
 import bunnyBlanket from './bunny-blanket.js';
-import lookOff from '../lookoff/look-off.js';
+import whiteWater from './white-water.js';
+import glowBeats from './glow-beats.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
@@ -36,13 +35,17 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
-/* (Look-off: the same short Run game in four graphics styles, switched live with the keys 1 to 4: src/lookoff/README.md) */
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
-/* (Colour It In, a calm colouring book painted with the arms: a test game too, until the owner has played it) */
-/* (Strike a Pose: fit through the shape on the wall coming down your path; a test game until the owner has played it) */
 /* (Bunny Blanket, a team-up game (docs/bunny-blanket/README.md): two children hold one blanket between them; a test game until the owner has played it) */
-export const LABS = [peekabooLab, padLab, mirrorCubo, tinyDash, ninjaCourse, colourItIn, bunnyBlanket, lookOff, strikeAPose];
-export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id);
+/* (White Water, a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
+/* (Glow Beats, a move-to-music rhythm game (docs/glow-beats/README.md): glowing pads in each child's colour, tapped on the beat of its own song; a test game until the owner has played it) */
+/* (Strike a Pose: fit through the shape on the wall coming down your path; a test game until the owner has played it) */
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, bunnyBlanket, whiteWater, glowBeats, strikeAPose];
+/* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
+   pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
+   It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */
+const FIXTURES = [padLab];
+export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */
 export const STARTER_GAMES = ['pop-party', 'sky-painter'];

@@ -30,14 +30,14 @@ import { framingCheck } from './framing-check.js';
 import { frameOf } from './framing.js';
 import { pose } from '../tracking/pose.js';
 import { creations } from '../create/creations.js';
-import { madeGame, madeCover } from '../create/made-game.js';
+import { madeGame } from '../create/made-game.js';
 import { assets } from '../games/assets/index.js';
 import { OVERLAY_MS as FADE_MS } from './transition.js';
 
-/* a saved game, played now: the full-screen cover (it grows from the middle of the screen: there is no tile), then the shell takes it like any game */
+/* a saved game, played now: the standard way in (0117: the Orlis backdrop fades in), then the shell takes it like any game */
 export function playMade(c, onPlay){
   const g = madeGame(c);
-  try { launch.begin({ g, url: madeCover(c, 960, 600, { title: true }), name: g.name }); } catch {}
+  try { launch.begin(); } catch {}
   onPlay(g);
 }
 

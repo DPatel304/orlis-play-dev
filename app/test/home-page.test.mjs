@@ -347,19 +347,18 @@ test('the rows\' places work for any number of rows: the focused tiles at 43.5, 
   }
 });
 
-test('the zoom into a game measures the tile at its full size: a pick on a row that is still growing snaps the rows for that moment, then lets them go', async () => {
+test('picking a game begins the standard way in (0117): launch.begin() with nothing of the game, and no measuring of the tile', async () => {
   const { launch } = await import('../src/ui/launch.js');
   const begin = launch.begin; const seen = [];
   const { page, s } = build();
-  launch.begin = (o) => { seen.push({ snap: q(s, '.hrows').classList.contains('snap'), cur: o.from && o.from.closest ? true : false }); };
+  launch.begin = (o) => { seen.push(o); };
   try {
     const f = page.rows[1].items.findIndex(i => i.kind === 'game' || i.kind === 'get');
     const t = page.items.find(x => x.row === 1 && x.col === f);
     if (t.item.kind === 'game'){
       t.el.dispatchEvent(new CustomEvent('pick'));
-      assert.equal(seen.length, 1); assert.equal(seen[0].snap, true, 'no transition while the tile is measured');
-      assert.equal(q(s, '.hrows').classList.contains('snap'), false, 'and normal after');
-      assert.ok(qa(s, '.hsec')[1].classList.contains('cur'), 'its row is the big one by then');
+      assert.equal(seen.length, 1); assert.equal(seen[0], undefined, 'no tile, no game picture');
+      assert.equal(q(s, '.hrows').classList.contains('snap'), false);
     }
   } finally { launch.begin = begin; page.leave(); hooks.forget(); }
 });
@@ -691,7 +690,7 @@ test('Games on this TV: the menu no longer offers it (owner 2026-12-05); the lis
   } finally { library.remove = was; library.installed.delete('pop-party'); library.installed.delete('s9'); }
 });
 
-/* the owner's test games (Peekaboo Garden's 3D test, the phone stick's pad test): in My library only with Settings > Testing > Test games on */
+/* the owner's test games (LABS, e.g. Mirror Cubo's tracking test and Ninja Course): in My library only with Settings > Testing > Test games on */
 test('Play shows the test games only when the owner has Test games on', async () => {
   const { setTestGames, testGamesOn } = await import('../src/ui/testing.js');
   /* (the page is built the way build() does, but with the switch set after the little DOM's storage is cleared) */
@@ -701,11 +700,12 @@ test('Play shows the test games only when the owner has Test games on', async ()
     const n = qa(q(ui, '.home'), '.htile').map(label).join('|'); page.leave(); return n;
   });
   try {
-    assert.ok(!/3D test|pad test/.test(names('owner', false)), 'off: not in Play');
+    assert.ok(!/tracking test|Ninja Course/.test(names('owner', false)), 'off: not in Play');
     assert.equal(testGamesOn(), false);
     const on = names('owner', true); assert.equal(testGamesOn(), true);
-    assert.ok(/Peekaboo Garden \(3D test\)/.test(on) && /Phone stick \(pad test\)/.test(on), 'on: both are there');
-    assert.ok(!/3D test|pad test/.test(names('creator', true)), 'on, but not the owner: still not shown');
+    assert.ok(/Mirror Cubo \(tracking test\)/.test(on) && /Ninja Course/.test(on), 'on: both are there');
+    assert.ok(!/3D test|pad test|Look-off|Colour It In/.test(on), 'the games dropped from LABS (0119) are not there');
+    assert.ok(!/tracking test|Ninja Course/.test(names('creator', true)), 'on, but not the owner: still not shown');
   } finally { setTestGames(false); }
 });
 
@@ -791,28 +791,26 @@ test('Cubo\'s idle face: started for the profile face when it can redraw (and no
 });
 
 /* (0095) the tile zoom starts from the tile that was picked, whichever row it is in; and Home can say where a game's tile is, for the way back to shrink into */
-test('picking a game in Play or in New for you zooms from that very tile (launch.begin gets its element); tileOf(id) finds a game\'s tile', async () => {
+test('picking a game in Play or in New for you begins the launch; tileOf(id) finds a game\'s tile', async () => {
   const { launch } = await import('../src/ui/launch.js');
-  const seen = [], was = launch.begin;
-  launch.begin = (o) => { seen.push(o); };
+  let n = 0; const was = launch.begin;
+  launch.begin = () => { n++; };
   try {
     hooks.forget();
-    for (const row of [0, 1]){      /* (Play, and New for you: the row is made full size before the zoom measures the tile) */
+    for (const row of [0, 1]){
       const { page } = build();       /* (a pick closes the page to more picks: a fresh page for each row) */
       const col = page.rows[row].items.findIndex(i => i.g && i.kind === 'game');
       const tile = page.items.find(t => t.row === row && t.col === col);
       page.focusAt({ row, col });
-      tile.el.dispatchEvent(new CustomEvent('pick'));
-      const o = seen[seen.length - 1];
-      assert.ok(o && o.from === tile.el, `row ${row}: the zoom begins from the tile that was picked`);
-      assert.equal(o.g.id, tile.item.g.id, 'and it is that game\'s cover');
+      const before = n; tile.el.dispatchEvent(new CustomEvent('pick'));
+      assert.equal(n, before + 1, `row ${row}: the launch begins`);
       page.leave();
     }
     const { page } = build();
     const id = page.rows[1].items.find(i => i.g).g.id;
     page.focusAt({ row: 1, col: 0 });
     assert.ok(page.tileOf(id), 'the tile is found');
-    assert.equal(page.tileOf('no-such-game'), null, 'a game that is not on the page has none: the way back fades instead');
+    assert.equal(page.tileOf('no-such-game'), null);
     page.leave(); hooks.forget();
   } finally { launch.begin = was; }
 });

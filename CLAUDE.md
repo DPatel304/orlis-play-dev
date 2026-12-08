@@ -7,6 +7,7 @@
   When a record is added or changes status, update `docs/decisions/CURRENT.md` ("Where we stand") in the same commit.
 - `BACKLOG.md` - ideas and to-dos, plus decisions made before the records existed.
 - `docs/game-recipe.md` - how a paragraph becomes an Orlis game (Game Brief, pacing rules 0070, checks).
+- `.claude/skills/new-orlis-game/SKILL.md` - the owner's rules and steps for making any new game (0116). Follow it for every new or reworked game.
 - `docs/not-building.md` - what helpers must not build, with the decision behind each line. Read it before taking a package.
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
 - `app/src/kit3d/` and `docs/kit-3d.md` - the 3D kit (0074): how to write a Run game's art in soft 3D.

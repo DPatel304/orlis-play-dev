@@ -1,4 +1,4 @@
-/* The pad lab (owner only; plan package S1): the smallest game that uses a phone. The phone's stick moves a dot on the TV.
+/* The pad lab (plan package S1; a test fixture only since 0119, in no list: the pad tests open it with ?game=pad-lab): the smallest game that uses a phone. The phone's stick moves a dot on the TV.
    It exists to prove the game API for pads end to end (docs/specs/session.md, "The game API for pads"): the manifest says what it needs
    (`seats`, `pads`, `requiredPads`), the shell hands `create(players, { pads })` the pads object, and the pad program is
    `app/pads/pad-lab/pad.js`, served by the hub at /pads/pad-lab/pad.js. */

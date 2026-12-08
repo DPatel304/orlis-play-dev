@@ -1,7 +1,7 @@
 import './old-names.js';   /* (first: the old Astra Park settings, moved to their Orlis names) */
 import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
 import { week } from './ui/week.js';
-import { launch } from './ui/launch.js';
+import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
@@ -140,7 +140,6 @@ function go(next, build){
     } catch {}
   }
   if (!INTO_GAME.has(next)) launch.release(true);
-  if (next !== 'starting' && next !== 'play') launch.dropFrom();
   mode = next;
   /* (phones stay for the rounds of one game - starting, the join card, playing, the scores - and go with anything else) */
   dropWait();
@@ -173,12 +172,16 @@ function go(next, build){
 function hidePlayers(){ fxState.hidePlayers = true; try { inst && inst.resultsView && inst.resultsView(true); } catch {} }
 function showPlayers(){ if (!fxState.hidePlayers) return; fxState.hidePlayers = false; try { inst && inst.resultsView && inst.resultsView(false); } catch {} }
 
-/* The way back (0095): Home's button, on the results stage or on the pause card, shrinks the screen into the game's tile on Home (the zoom reversed). A game made in Create goes back to Create. */
-function toHomeFromGame(){
-  const g = game, snap = g && !g.back && (mode === 'results' || mode === 'play') ? launch.snapshot() : null;
-  toMenu(false);
-  if (snap && mode === 'menu') launch.shrink({ snap, g, tile: scene && scene.tileOf ? scene.tileOf(g.id) : null });
+/* The way out of a game (0117), the same for every game: the screen fades to the Orlis backdrop, holds a moment, and fades to the next screen (built beneath it). Home's button on the
+   results stage, the pause card and "Still there?" goes Home; a game made in Create goes back to Create the same way. */
+function leaveGame(to){
+  const snap = game && (mode === 'results' || mode === 'play' || mode === 'outro') ? launch.snapshot() : null;
+  to();
+  if (snap) launch.leave({ snap });
 }
+function toHomeFromGame(){ leaveGame(() => toMenu(false)); }
+/* Home, or (a game made in Create) back to Create */
+function exitGame(){ const back = game && game.back; if (back) leaveGame(back); else toHomeFromGame(); }
 /* The menus are quiet: music belongs to playing, so it starts when a game is
    picked and fades away on the way back out. */
 function toMenu(arrive = false){
@@ -264,20 +267,21 @@ function toCalibration(){
   go('calibrate', () => calibration(toMenu));
 }
 
-/* Into the game: the tile you picked grows into the game's own cover, full screen (0095), which is the loading screen: it waits there until the camera is ready, then softens into How to play.
+/* Into the game (0117): the Orlis backdrop has faded in (launch.begin, from Home, All games, Create or a preview); it is the loading screen and waits until the camera is ready, then How to play
+   and Ready... Set... GO! happen on it.
    Every game has room for four, and whoever is there plays: another child can step in partway through, and anyone can step out, without anything stopping. */
 function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
-  if (playAgain && mode === 'results') launch.holdFrom(launch.snapshot());       /* (the stage is held while the round is made, then crossfades to the blurred world: no cut) */
+  if (playAgain && mode === 'results') launch.begin({ sting: false, hold: FADE.holdAgain });       /* (Play again: the stage fades to the Orlis backdrop, the same way in as any game, 0117) */
   playedLately(g.id);
   ambience.stop();
   players = pose.cap;
-  /* The order (decisions 0089 and 0095): the tile zooms and lands on the sting; the cover is painted (launch.landed() says so, two frames after it landed, with its soft copy made);
-     ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the cover is the one screen that may freeze while it does
-     (it moves by CSS alone). The cover stays until the camera is ready (and has been up for its least time), then softens into How to play. */
+  /* The order (decisions 0089 and 0117): the backdrop fades in and lands on the sting; it is painted (launch.landed() says so, two frames after it landed);
+     ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the backdrop is the one screen that may freeze while it does
+     (it does not move). It stays until the camera is ready (and has been up for its least time), then How to play begins on it. */
   const begin = () => {
     songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start on GO; the music and the song start there, 0091) */
     launch.held().then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); });
@@ -418,10 +422,10 @@ function startRound(){
   /* A game where squatting is a move keeps players who crouch or sit. */
   pose.keepSitters = !!game.keepSitters;
   pose.look(players);
-  /* the cover (0095): the shell takes the picture over for How to play's background and paints it on the game's canvas; the page's copy goes once that is painted (one picture, no jump). With no cover
-     (Play again, a game tried from Create, a story's own) the world blurs in as before. */
-  const cover = !playAgain && launch.el ? launch.takeCover() : null;
-  if (!cover) launch.release();
+  /* the Orlis backdrop (0117): every round starts on it. The shell takes the picture over and paints it on the game's canvas; the page's copy goes once that is painted (one picture, no jump).
+     Coming from a screen that is not the backdrop (the line-up, the phones' join card), it fades in over a copy of that screen first. */
+  if (!launch.el) launch.begin({ under: launch.snapshot(), sting: false, hold: 0 });
+  const cover = launch.takeCover();
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
   played = 0;
@@ -432,7 +436,6 @@ function startRound(){
   start = new StartRun({ how: !playAgain, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
   start.hw = howOf(inst);
   go('play', null);
-  launch.fadeFrom(PAGE_MS);
   hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
   if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
 }
@@ -526,7 +529,7 @@ function showResults(){
   const kids = seats.map((i, k) => { const r = rowOf(i, k);
     return { i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: r ? (!r.quiet && !r.health ? Number(r.value) || 0 : null) : counted ? 0 : null,
       health: r && r.health ? r.health : null }; });
-  const back = game.back || toHomeFromGame, backLabel = game.back ? 'Back to Create' : 'Home';
+  const back = exitGame, backLabel = game.back ? 'Back to Create' : 'Home';
   /* the results stage (0088) for every game that tallies: who stands, and which ending (winner, tie, team, a child alone), is planFrom's; a story, or a round
      nobody played, keeps the plain card */
   let winner = null; try { winner = inst.winner ? inst.winner() : null; } catch {}
@@ -581,7 +584,7 @@ function openPause(){
   if (paused) return;
   paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
     () => { fadeOutLayer(paused); paused = null; cursor.reset(); },
-    () => { fadeOutLayer(paused); paused = null; roundDone(); (game.back || toHomeFromGame)(); },
+    () => { fadeOutLayer(paused); paused = null; roundDone(); exitGame(); },
     game.back ? 'Back to Create' : 'Home');
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
@@ -632,7 +635,7 @@ function checkStill(dt){
 function openStill(){
   if (lost){ lost.remove(); lost = null; }
   stillUp = true;
-  lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); (game.back || toHomeFromGame)(); }, game.back ? 'Back to Create' : 'Home');
+  lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); exitGame(); }, game.back ? 'Back to Create' : 'Home');
   sfx.whoosh();
 }
 function closeStill(){ if (lost){ fadeOutLayer(lost); lost = null; } stillUp = false; idle.reset(); cursor.reset(); }

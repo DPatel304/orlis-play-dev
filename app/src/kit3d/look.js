@@ -1,5 +1,5 @@
 /* THE LOOK of the 3D kit, as plain data: soft light, a rim glow, soft shadows, rounded shapes, pastel tints of palette colours, fog for a little air in the distance, squishy runners. No outlines, ever
-   (decision 0074): the edges come from the rim light and the soft shadows. This is the look-off's style D, made into the kit. Everything the shared builders (toys.js, character.js, director.js) need to know is here,
+   (decision 0074): the edges come from the rim light and the soft shadows. This is the look-off's style D (the look-off was removed in 0119), made into the kit. Everything the shared builders (toys.js, character.js, director.js) need to know is here,
    and nothing else in the kit names a look. Colours are palette names (assets.color); `tint` may lighten them (the pastels) but never invents one. */
 import { makeCam } from './mapping.js';
 import { col, pastel } from './geo.js';

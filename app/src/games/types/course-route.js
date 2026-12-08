@@ -21,7 +21,7 @@
 
 export const SPEED = {
   walk: 1.0,          /* u a second: the pace of a child who is not running at all (so everyone finishes) */
-  max: 1.2,           /* the cap: running faster than this earns nothing */
+  max: 1.35,          /* the cap: running faster than this earns nothing (1.2 until 2026-12-08; the owner found the course slow, so running hard now earns a clearly faster run) */
   full: 0.8,          /* the run-in-place level (RunWatch.run, 0..1) that is full speed */
   tau: 0.35           /* seconds a runner takes to speed up or slow down to the pace the legs ask for */
 };

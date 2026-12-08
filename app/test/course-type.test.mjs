@@ -51,13 +51,13 @@ test('the pace is capped, and a child who is not running at all still walks', ()
   near(still.R[0].x, SPEED.walk * 13, 0.1, 'a child who has stopped keeps walking');
 });
 
-test('a perfect run: every obstacle clean, nobody slowed, the finish in about 70 to 78 seconds; the round ends a moment after, with the cheer', () => {
+test('a perfect run: every obstacle clean, nobody slowed, the finish in about 58 to 68 seconds (the faster course, 2026-12-08); the round ends a moment after, with the cheer', () => {
   const g = play(1, true);
   const r = g.R[0];
   assert.equal(g.over, true); assert.equal(g.stumbles[0], 0); assert.equal(g.lates[0], 0);
   const all = COURSE.obstacles.length; assert.equal(g.offered[0], all, 'every obstacle dealt with');
   assert.equal(g.cleared[0], all);
-  assert.ok(r.time > 66 && r.time < 78, 'time ' + r.time);
+  assert.ok(r.time > 58 && r.time < 68, 'time ' + r.time);
   assert.ok(r.stars === 3, 'a perfect run is 3 stars: ' + r.stars);
   near(g.t - r.finishT, TAIL, 0.1, 'the round goes on TAIL seconds after the last finish');
   assert.equal(g.tally()[0].value, r.time); assert.equal(g.winner(), null);
@@ -93,12 +93,13 @@ test('timing: clean costs nothing, a late jump a little, a miss the comic stumbl
   assert.equal(late.o.s[0], 3, 'late');
   assert.equal(miss.o.s[0], 4, 'missed');
   assert.ok(early.o.s[0] === 3 || early.o.s[0] === 4, 'jumped too early is not clean: ' + early.o.s[0]);
-  /* what they cost: the distance lost by the time the next hurdle (x 21) is met (all the other hurdles are missed alike, so compare the first only) */
+  /* what they cost: the distance lost by the time the next hurdle (x 20) is met (all the other hurdles are missed alike, so compare the first only) */
   const at = (g) => g.mile.find(m => m.k === 'hurdle');
   assert.equal(at(clean.g).ok, true); assert.equal(at(late.g).ok, false); assert.equal(at(miss.g).ok, false);
   /* a miss slows the runner to a crawl for COST.stumble.secs: the distance lost against a clean one is about secs * (1 - k) * pace */
   const lostAfter = (a, b) => a.g.R[0].x - b.g.R[0].x;
-  const probe = (lead) => { const g = make().create(1); g.auto = 'manual'; g.inp[0].run = 1; const arrive = 17 / SPEED.max; let pressed = false; while (g.t < arrive + 3){ g.inp[0].run = 1; if (lead != null && !pressed && g.t >= arrive - lead - 0.05){ g.inp[0].jump = true; pressed = true; } g.step(1 / 30, 1920, 1080); } return g.R[0].x; };
+  const probe = (lead) => { const g = make().create(1); g.auto = 'manual'; g.inp[0].run = 1; const arrive = 17 / SPEED.max; let pressed = false; while (g.t < arrive + 1.8){       /* (before the next hurdle, 3 u on: at full pace it is met 2.2 s later) */
+     g.inp[0].run = 1; if (lead != null && !pressed && g.t >= arrive - lead - 0.05){ g.inp[0].jump = true; pressed = true; } g.step(1 / 30, 1920, 1080); } return g.R[0].x; };
   const c = probe(0.6), l = probe(0.1), m = probe(null);
   near((c - m) / SPEED.max, COST.stumble.secs * (1 - COST.stumble.k), 0.25, 'a stumble costs about a second');
   assert.ok(c - l > 0.05 && c - l < c - m, 'a late jump costs less than a miss, more than nothing: ' + [c, l, m]);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, timeline,
-  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X } from '../src/games/pop-party.js';
+  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE } from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';
@@ -108,15 +108,15 @@ test('the sky starts nearly empty and fills up as the round goes', () => {
     inst.step(1 / 60, 1920, 1080);
     most = Math.max(most, count()); seen += count() > 0;
   }
-  assert.ok(most >= 3 && most <= 4, `the opening should show a few balloons, got ${most}`);
+  assert.ok(most >= Math.ceil(3 * MORE) && most <= Math.ceil(3 * MORE) + 1, `the opening should show a few balloons, got ${most}`);   /* (MORE: the owner's 1.5x, 2026-12-08) */
   assert.ok(seen > OPENING * 60 * 0.9, 'and there should always be something to reach for');
 
   for (let i = 0; i < 25 * 60; i++) inst.step(1 / 60, 1920, 1080);   /* (a 90 s round: the sky fills over about 63 s now, so the middle is earlier) */
   const midway = count();
   for (let i = 0; i < (FINALE - OPENING - 25) * 60; i++) inst.step(1 / 60, 1920, 1080);
   const late = count();
-  assert.ok(midway >= 5 && midway <= 11, `part-way in: ${midway} balloons`);
-  assert.ok(late >= 12, `expected a crowded sky just before the storm, got ${late}`);
+  assert.ok(midway >= Math.round(5 * MORE) && midway <= Math.round(11 * MORE), `part-way in: ${midway} balloons`);
+  assert.ok(late >= 12 * MORE, `expected a crowded sky just before the storm, got ${late}`);
 });
 
 test('teeny balloons are a fifth of an ordinary one, and still catchable', () => {
@@ -467,7 +467,7 @@ test('the opening never sends a bunch, even when the dice say so', () => {
       inst.step(1 / 60, 1920, 1080);
       most = Math.max(most, inst.balloons.filter(b => !b.giant).length);
     }
-    assert.equal(most, 3, 'just the few at the start, no bunch');
+    assert.equal(most, Math.ceil(3 * MORE), 'just the few at the start, no bunch');
   } finally { Math.random = real; }
 });
 

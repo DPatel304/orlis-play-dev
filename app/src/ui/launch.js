@@ -1,36 +1,31 @@
-/* Going into a game, and coming back out (decision 0095, the owner-approved mock-ups docs/launch/zoom-mock/ and docs/launch/calm-mock/, 2026-12-03).
+/* Going into a game, and coming back out (decision 0117, which replaces 0095's tile zoom, cover and shrink; owner, 2026-12-07: "more generic and standard").
 
-   The way in is one picture that grows: picking a tile makes THAT TILE's cover grow, smoothly (0.75 s), from its place on Home to fill the screen edge to edge. The rest of Home recedes under a
-   veil. The Orlis launch sting strikes as it lands. The full-screen cover IS the loading screen (the game's art, full-bleed, with its own title lettering and a very slow drift) and stays until the
-   camera is ready; then it softens into How to play's background (that part is the shell's, games/round-start.js, drawn from the same cover). The Orlis signature (the cubes, the logo)
-   is for power-on only (ui/boot.js); a game launch never shows it.
+   The way in, for every game (built-in, LABS, sandboxed, downloaded, made in Create) and from every screen (Home, Create, a store preview, the results stage on Play again, the line-up, the
+   phones' join card): whatever is on screen fades (the standard page crossfade, ui/transition.js PAGE_S) to ONE plain branded screen, the Orlis backdrop (ui/backdrop.js: a soft Orlis wash
+   and the logo). The Orlis launch sting strikes as it lands. It is the loading screen: it stays, unmoving, until the camera is ready. Then the shell paints the same picture on the game's
+   canvas, and How to play and Ready... Set... GO! happen on it (games/round-start.js); after GO it fades into the game. No game is previewed (no cover, no blurred world), so nothing "flips".
+   The way out (Home, Back to Create): the game fades to the same backdrop, it holds a moment, and it fades to the next screen. The Orlis signature (the cubes' hops) is for power-on only (ui/boot.js).
 
-     launch.begin({ g, from, url, name })  the zoom, at once. g: the game (its cover is made at full screen size: ui/cover-full.js); from: the tile's element (the zoom starts from its place;
-                                           none: from the middle of the screen, fading in); url: a picture to use when there is no g (tests, odd callers). The sting plays once, here.
-     launch.landed()      a promise: the cover has landed AND is painted (two animation frames after it landed) and its soft copy is made. main.js starts the camera only after it (0089).
-     launch.held()        a promise: it has been held HOLD seconds after landing (so the cover is always seen, however quick the camera is)
-     launch.takeCover()   the shell takes the picture over (the cover's canvases, its soft copy, the drift's scale now): the shell paints it on the game's canvas, then drops this one
-     launch.drop()        the shell has painted the cover: the page's copy goes at once (the pictures are the same, so nothing jumps)
-     launch.release(now)  the cover goes (a fade, or at once): for a screen that is not How to play (the line-up, the phones' join card)
-     launch.snapshot()    the screen as it is now, to be shrunk away (the results stage, a paused game)
-     launch.shrink({ snap, g, tile })     the way back: the snapshot shrinks into the game's tile on Home (0.65 s); Home un-dims. No tile on screen: it fades.
-     launch.holdFrom(snap) / fadeFrom(ms) / dropFrom()   Play again: the results stage held over the round's start, then crossfaded away
-     launch.seek(T)       (stills and tests) stop the clock and put the zoom at T seconds after its landing (negative: before it)
+     launch.begin({ under, sting, hold })  the fade in, at once. under: a snapshot to fade from when the screen is about to be cleared; sting: play the launch sting (not on Play again)
+     launch.landed()      a promise: the backdrop is in AND painted (two animation frames after). main.js starts the camera only after it (0089).
+     launch.held()        a promise: it has been held its least time after landing
+     launch.takeCover()   the picture for the shell to paint (always one, launch or not)
+     launch.drop()        the shell has painted it: the page's copy goes (once its own fade is over)
+     launch.release(now)  the backdrop goes (the standard fade, or at once): for a screen that is not a round's start (the line-up, the phones' join card)
+     launch.snapshot()    the screen as it is now (to fade from)
+     launch.leave({ snap })   the way out: snap fades to the backdrop, it holds, it fades to the screen built beneath it
+     launch.seek(T)       (stills and tests) stop the clock and put the fade at T seconds after its landing (negative: before it)
 
-   Only transform, opacity and clip-path move, by the browser's own animation engine (the Web Animations API), so a blocked main thread cannot stop them. The corners: the cover is a full-screen
-   element scaled down to the tile's size with a clip-path (an inset, with the tile's corner radius) that opens to the whole screen as it lands, so the corners go square exactly as the edges
-   arrive. The cover's freeze safety (0089): once it has landed nothing on it is moved by JavaScript; its only motion is one compositor-only CSS drift (transform), so it keeps moving while
-   the camera starts and the main thread is blocked. The shell may take the picture over only when the camera is ready.
-
-   The clock (0089, kept): the sting is started from the zoom's own clock, which advances by each frame's time with the step capped (CAP, 1/30 s), so a stall of the main thread pauses it
-   instead of skipping it, and nothing cancels the sting. Orlis's own transitions play whatever Windows' "Animation effects" says (0095); Settings > Calmer motion makes them crossfades
-   (ui/motion.js): the zoom and the shrink become a 0.3 s fade, the drift stops.
+   Only opacity moves, by the browser's own animation engine (the Web Animations API), so a blocked main thread cannot stop it. The clock (0089, kept): the sting is started from the launch's
+   own clock, which advances by each frame's time with the step capped (CAP, 1/30 s), so a stall pauses it instead of skipping it, and nothing cancels the sting. These are fades already, so
+   Calmer motion (ui/motion.js) changes nothing here.
 
    The power-on intro (ui/boot.js) is the Signature (below): its picture and clock, in the same file as it always was (decision 0089's signature, on white by 0094). */
 import { songPlayer } from '../audio/songs.js';
 import { STING_STRIKE } from '../audio/cues.js';
 import { calmerMotion } from './motion.js';
-import { fullCover } from './cover-full.js';
+import { orlisBackdrop } from './backdrop.js';
+import { PAGE_S, PAGE_MS } from './transition.js';
 
 export const STING = 'orlis-launch-sting';
 /* the power-on signature's seconds: from its start to the landing, the cubes' three hops before it (holdAfter only counts frames for Signature.painted) */
@@ -137,63 +132,23 @@ export class Signature {
 
 
 
-/* ======================= the tile zoom, the cover, and the way back (decision 0095) ======================= */
-/* seconds: the tile grows to the screen; the way back; the crossfade of Calmer motion; the least the cover is held after landing; and the numbers of the look */
-export const ZOOM = {
-  secs: 0.75, back: 0.65, fade: 0.3, hold: 1.2,
-  ease: 'cubic-bezier(.2,.8,.25,1.14)',          /* ease-out with a small overshoot (about 3 per cent) at the end */
-  easeBack: 'cubic-bezier(.4,0,.2,1)',           /* the way back: ease in and out */
-  veil: 0.62,                                    /* how dark the rest of Home goes (ink, opacity: no blur filter, Home's heat stays as in 0086) */
-  away: 0.95,                                    /* ...and how much smaller it gets while it recedes */
-  drift: 1.03, driftSecs: 16,                    /* the cover's very slow drift: 1.00 to 1.03 over this long, one compositor-only CSS animation */
-  faceOut: 0.5, titleIn: [0.5, 0.9],            /* parts of the zoom: the tile's own name has gone by here; the cover's title fades in over these */
-  soft: 11                                       /* the blur's size in the 1920 x 1080 picture: the same as the start screen's and the results stage's (round-start.js START.blurPx) */
-};
-
-/* where the full-size element starts, so that it exactly covers the tile: it is scaled to the tile's height (or width, whichever is the tighter) and its sides (or top and bottom) are
-   clipped to the tile's shape, with the tile's corner radius (in the element's own units, so on screen it is the tile's). rect: the tile's box on screen; W, H: the screen. */
-export function zoomGeometry(rect, W, H, radius = 0){
-  const s0 = Math.max(rect.width / W, rect.height / H) || 1;
-  const insX = Math.max(0, (W - rect.width / s0) / 2), insY = Math.max(0, (H - rect.height / s0) / 2);
-  return { s0, insX, insY, tx: rect.left - insX * s0, ty: rect.top - insY * s0, r: radius / s0 };
-}
-const frameTransform = (g) => `translate(${g.tx.toFixed(2)}px, ${g.ty.toFixed(2)}px) scale(${g.s0.toFixed(5)})`;
-const frameClip = (g) => `inset(${g.insY.toFixed(2)}px ${g.insX.toFixed(2)}px round ${g.r.toFixed(2)}px)`;
-const IDENTITY = { transform: 'translate(0px, 0px) scale(1)', clipPath: 'inset(0px 0px round 0px)' };
+/* ======================= the way into a game and back out: one fade through the Orlis backdrop (decision 0117) ======================= */
+/* seconds: every fade to and from the backdrop is the standard page crossfade (ui/transition.js PAGE_S); the least the backdrop is held after a launch's fade (so it reads as a beat,
+   however quick the camera), and after Play again's; and how long it is held on the way out before the next screen fades in */
+export const FADE = { secs: PAGE_S, hold: 0.8, holdAgain: 0.25, holdOut: 0.15 };
 
 const div = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const canAnimate = (e) => !!e && typeof e.animate === 'function';
 const screenSize = () => ({ W: Math.max(1, innerWidth || 1920), H: Math.max(1, innerHeight || 1080) });
-/* the picture that is made for this screen's own shape (1920 wide), so nothing is cut or stretched */
-const coverSize = (W, H) => ({ w: 1920, h: Math.max(800, Math.min(1600, Math.round(1920 * H / W))) });
+/* the backdrop is made for this screen's own shape (1920 wide), so nothing is cut or stretched */
+const pictureSize = (W, H) => ({ w: 1920, h: Math.max(800, Math.min(1600, Math.round(1920 * H / W))) });
 
-/* The soft copy of the art (blurred 11 px in the 1920 x 1080 picture, made at half size: the blur is soft, so half size costs nothing you can see), made once, before the camera starts,
-   so the cover can soften with two cheap draws and no per-frame filter. The art is drawn a little large (the blur must not pull the edge in from transparent). */
-export function bakeSoft(art){
-  try {
-    if (!art || typeof document === 'undefined') return null;
-    const cw = Math.max(2, Math.round(art.width / 2)), ch = Math.max(2, Math.round(art.height / 2));
-    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-    const c = cv.getContext && cv.getContext('2d'); if (!c) return null;
-    const px = ZOOM.soft * cw / 1920;                      /* (11 px in a 1920 picture is 5.5 px in this half-size one) */
-    const z = 1.06;
-    c.save();
-    if ('filter' in c) c.filter = `blur(${px.toFixed(2)}px)`;
-    c.translate(cw / 2, ch / 2); c.scale(z, z); c.drawImage(art, -cw / 2, -ch / 2, cw, ch);
-    c.restore();
-    if (!('filter' in c)){                                  /* (a web view with no canvas filter: a few down-and-up steps soften it as well) */
-      for (let k = 0; k < 3; k++){ const w = Math.max(2, Math.round(cw / 6)), h = Math.max(2, Math.round(ch / 6)); const t = document.createElement('canvas'); t.width = w; t.height = h; const tc = t.getContext('2d'); tc.drawImage(cv, 0, 0, w, h); c.clearRect(0, 0, cw, ch); c.drawImage(t, 0, 0, cw, ch); }
-    }
-    return cv;
-  } catch { return null; }
-}
-
-/* The zoom's own clock and sting (decision 0089's rule, kept): it advances by each frame's time with the step capped (CAP), so a stall pauses it instead of skipping it; the sting is
-   started once, when the clock reaches the strike (a hair early for the audio element's start-up), and nothing cancels it. T is seconds after the landing (negative before it). */
+/* The launch's own clock and sting (decision 0089's rule, kept): it advances by each frame's time with the step capped (CAP), so a stall pauses it instead of skipping it; the sting is
+   started once, when the clock reaches the strike (a hair early for the audio element's start-up), and nothing cancels it. T is seconds after the backdrop is fully in (negative before). */
 export class ZoomClock {
-  constructor(lead = ZOOM.secs){
-    this.lead = lead; this.T = -lead; this.stung = false; this.muted = false; this.after = 0;
-    try { songPlayer.prepareShot(STING); } catch (e) { /* (no sound is no reason to stop) */ }
+  constructor(lead = FADE.secs, { sting = true } = {}){
+    this.lead = lead; this.T = -lead; this.stung = false; this.muted = !sting; this.after = 0;
+    if (sting){ try { songPlayer.prepareShot(STING); } catch (e) { /* (no sound is no reason to stop) */ } }
     this.step();
   }
   get elapsed(){ return this.T + this.lead; }
@@ -205,105 +160,50 @@ export class ZoomClock {
     if (!this.stung && !this.muted && this.T >= -(STING_STRIKE + AUDIO_EARLY)){ this.stung = true; try { songPlayer.shot(STING); } catch (e) { /* (silent) */ } }
     if (this.T >= 0) this.after++;
   }
-  /* it has landed */
+  /* the backdrop is fully in */
   get landed(){ return this.T >= 0; }
-  /* it has landed and two frames have gone by since (so the cover is painted) */
+  /* it is in and two frames have gone by since (so it is painted) */
   get painted(){ return this.after >= 3; }
 }
-
-/* the tile's name and shade as they look on the tile, for the zoom to start from (the tile's own look gives way to the cover's lettering): the visible region's own box in the element's units */
-function tileFace(tile, rect, geo){
-  try {
-    const box = `left:${geo.insX}px;top:${geo.insY}px;right:${geo.insX}px;bottom:${geo.insY}px`;
-    /* a square tile (0100: Home's and All games') is one picture with its title lettering in it: the zoom starts from that very picture, cut to the tile's shape (the vacant cover when a pop-out is
-       standing over it), and it gives way to the full-screen cover as the lettering of that comes in */
-    if (tile.classList && tile.classList.contains('sq') && tile.classList.contains('covered')){
-      const vac = tile.classList.contains('on') && tile.querySelector && tile.querySelector('.tvac');
-      const src = (vac && vac.style && vac.style.backgroundImage) || (tile.style && tile.style.backgroundImage);
-      if (src){ const f = div('zc-face zc-sq'); f.style.cssText = `${box};background:${src} center/cover no-repeat`; return f; }
-    }
-    const name = tile.querySelector && tile.querySelector('.hname'); if (!name) return null;
-    const own = rect.width / (tile.offsetWidth || rect.width) || 1;           /* (the tile's own size on screen: it is lifted, 1.1) */
-    const f = div('zc-face');
-    f.style.cssText = box;
-    if (tile.classList && tile.classList.contains('covered')) f.appendChild(div('zc-shade'));
-    const b = div('', 'b'); b.textContent = name.textContent;
-    const nr = name.getBoundingClientRect(), cs = getComputedStyle(name), fs = (parseFloat(cs.fontSize) || 36) * own / geo.s0;
-    b.style.cssText = `left:${(nr.left - rect.left) / geo.s0}px;top:${(nr.top - rect.top) / geo.s0}px;width:${nr.width / geo.s0}px;font-size:${fs.toFixed(2)}px`;
-    f.appendChild(b);
-    return f;
-  } catch { return null; }
-}
 const drop = (e) => { try { if (e && typeof e.remove === 'function') e.remove(); } catch { /* (gone already) */ } };
-const driftScale = (pic) => { try { const m = /matrix\(([-\d.e]+)/.exec(getComputedStyle(pic).transform || ''); return m ? parseFloat(m[1]) || 1 : 1; } catch { return 1; } };
 
 export const launch = {
-  el: null, at: 0, g: null, layers: null, clock: null, run: null, ready: null, heldP: null, fallback: null, calm: false, back: null, pic: null, anims: [], soft: null, lead: ZOOM.secs,
+  el: null, at: 0, clock: null, run: null, ready: null, heldP: null, fallback: null, back: null, pic: null, anims: [], lead: FADE.secs, art: null, pending: null,
 
   /* the sting has played for this launch */
   get played(){ return !!(this.clock && this.clock.stung); },
-  /* the least wall time of a launch with no stutter: the zoom and the hold after it (for the stills' tools) */
-  get minMs(){ return (this.lead + ZOOM.hold) * 1000; },
+  /* the least wall time of a launch with no stutter: the fade and the hold after it (for the stills' tools) */
+  get minMs(){ return (this.lead + FADE.hold) * 1000; },
 
-  begin({ g = null, from = null, url = null, name = '' } = {}){
+  /* The way in, for every game and from every screen: the Orlis backdrop fades in over whatever is on screen (PAGE_S). under: a snapshot of the screen to fade from (launch.snapshot()), for a
+     screen that is about to be cleared (the results stage on Play again, the line-up, the phones' join card); from Home nothing is needed, Home stays where it is under the fade.
+     sting: the Orlis launch sting strikes as the backdrop lands (a pick from Home, from Create, from a store preview; not Play again). hold: the least time it stays after landing.
+     (g, from and url are accepted and ignored: no game is previewed any more, 0117.) */
+  begin({ under = null, sting = true, hold = FADE.hold } = {}){
     this.release(true); this.dropBack();
-    const { W, H } = screenSize(), calm = this.calm = calmerMotion();
-    const size = coverSize(W, H);
-    this.g = g; this.layers = g ? fullCover(g, size) : null; this.soft = null;
-    const root = div('zoomveil'), veil = div('zveil'), inn = div('zc-in'), pic = this.pic = div('zc-pic');
-    /* the pictures: the art, the tile's own name (while it is a tile), and the cover with its title (fades in as it grows) */
-    const L = this.layers;
-    let art, cover = null;
-    if (L){ art = L.art; cover = L.cover; for (const cv of [art, cover]){ cv.className = 'zc-art'; cv.removeAttribute('style'); } }
-    else { art = div('zc-art zc-url'); if (url) art.style.backgroundImage = `url(${url})`; }
-    pic.appendChild(art);
-    /* where it starts: the tile, or (no tile) the middle of the screen */
-    let geo = null, rect = null;
-    if (from && from.getBoundingClientRect && !calm){
-      rect = from.getBoundingClientRect();
-      if (rect.width > 4 && rect.height > 4){
-        const own = rect.width / (from.offsetWidth || rect.width) || 1;
-        let r = 0; try { r = (parseFloat(getComputedStyle(from).borderTopLeftRadius) || 0) * own; } catch { r = 0; }
-        geo = zoomGeometry(rect, W, H, r);
-      }
-    }
-    const face = geo && from ? tileFace(from, rect, geo) : null;
-    if (face) pic.appendChild(face);
-    if (cover){ cover.classList.add('zc-title'); pic.appendChild(cover); }
-    inn.appendChild(pic); root.append(veil, inn);
+    const { W, H } = screenSize();
+    const size = pictureSize(W, H);
+    const root = div('zoomveil'), pic = this.pic = div('zc-pic');
+    const art = this.art = orlisBackdrop(size);
+    if (art){ const cv = div('zc-art', 'canvas'); cv.width = art.width; cv.height = art.height; try { cv.getContext('2d').drawImage(art, 0, 0); } catch { /* (no canvas in the tests' little DOM) */ } pic.appendChild(cv); }
+    else pic.classList.add('zc-plain');
+    if (under){ under.classList.add('zc-under'); root.appendChild(under); }
+    root.appendChild(pic);
     document.body.appendChild(root);
     this.el = root; this.at = performance.now();
-    const lead = this.lead = calm ? ZOOM.fade : ZOOM.secs;
-    if (!calm) document.body.classList.add('zoomed');
-    /* the animations (Web Animations: transform, clip-path and opacity, run by the browser, off the main thread) */
+    const lead = this.lead = FADE.secs, ms = lead * 1000;
     const anims = this.anims = [];
-    const add = (e, kf, o) => { if (!canAnimate(e)) return null; try { const a = e.animate(kf, { fill: 'both', ...o }); anims.push(a); return a; } catch { return null; } };
-    const ms = lead * 1000;
-    add(veil, [{ opacity: 0 }, { opacity: ZOOM.veil }], { duration: ms, easing: 'cubic-bezier(.1,.7,.3,1)' });      /* (quick: Home's edges, where it has shrunk away, are dark by then) */
-    if (calm){
-      add(inn, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
-      if (cover) cover.style.opacity = 1;
-    } else if (geo){
-      add(inn, [{ transform: frameTransform(geo), clipPath: frameClip(geo) }, IDENTITY], { duration: ms, easing: ZOOM.ease });
-      if (face) add(face, [{ opacity: 1 }, { opacity: 0 }], { duration: ms * ZOOM.faceOut, easing: 'linear' });
-      if (cover){ cover.style.opacity = 0; add(cover, [{ opacity: 0 }, { opacity: 1 }], { duration: ms * (ZOOM.titleIn[1] - ZOOM.titleIn[0]), delay: ms * ZOOM.titleIn[0], easing: 'ease-in-out' }); }
-    } else {
-      /* no tile (a game tried from Create, a store preview): it grows from the middle of the screen, fading in */
-      inn.style.transformOrigin = '50% 50%';
-      add(inn, [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ms, easing: ZOOM.ease });
-      if (cover) cover.style.opacity = 1;
-    }
-    /* the clock: the sting is started from it, and "painted" is two frames after it lands. Once painted the JS stops (the cover is the freeze screen). */
-    this.clock = new ZoomClock(lead);
+    if (canAnimate(pic)){ try { anims.push(pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out', fill: 'both' })); } catch { /* (no animation: it is simply there) */ } }
+    /* the clock: the sting is started from it, and "painted" is two frames after the fade ends. Then the JS stops: the backdrop does not move, so it may freeze while the camera starts. */
+    this.clock = new ZoomClock(lead, { sting });
     let done; const ready = new Promise((r) => { done = r; });
     const run = this.run = { on: true, done };
     this.ready = ready;
     let heldDone; this.heldP = new Promise((r) => { heldDone = r; });
     const finish = () => {
       run.on = false; if (this.fallback){ clearInterval(this.fallback); this.fallback = null; }
-      if (!calm) pic.classList.add('hold');                     /* (the slow drift starts: CSS only) */
-      this.soft = this.layers ? bakeSoft(this.layers.art) : null;
-      const left = Math.max(0, ZOOM.hold - this.clock.T);
+      if (under) drop(under);                                   /* (what it faded from is covered now) */
+      const left = Math.max(0, hold - this.clock.T);
       setTimeout(() => heldDone(true), left * 1000);
       run.done(true);
     };
@@ -323,34 +223,41 @@ export const launch = {
     }
   },
 
-  /* resolves once the cover has landed, is painted, and its soft copy is made; at once when there is no launch cover */
+  /* resolves once the backdrop is in and painted; at once when there is none */
   landed(){ return this.el && this.ready ? this.ready : Promise.resolve(true); },
-  /* resolves once the cover has been there for the least time (ZOOM.hold after landing); at once when there is none */
+  /* resolves once the backdrop has been there for its least time after landing; at once when there is none */
   held(){ return this.el && this.heldP ? this.heldP : Promise.resolve(true); },
 
-  /* The shell takes the picture over (How to play's background): the cover's canvases, the soft copy, and where the drift has got to. null: nothing to take (a launch with no picture of
-     its own, or none at all). The page's copy stays up until the shell has painted the same picture (drop()). */
+  /* The shell takes the picture over (the background of How to play and Ready... Set... GO!, drawn on the game's canvas): the backdrop itself (no blur, no title: it is already plain). Always
+     a picture, launch or not, so every round starts on the same screen. The page's copy stays up until the shell has painted it AND its own fade is over (drop()). */
   takeCover(){
-    const L = this.layers; if (!this.el || !L) return null;
-    return { art: L.art, cover: L.cover, soft: this.soft || bakeSoft(L.art), w: L.w, h: L.h,
-      scale: this.calm ? 1 : driftScale(this.pic), rate: this.calm ? 0 : (ZOOM.drift - 1) / ZOOM.driftSecs };
+    const { W, H } = screenSize();
+    const art = this.el && this.art ? this.art : orlisBackdrop(pictureSize(W, H));
+    if (!art) return null;
+    return { art, cover: null, soft: null, w: art.width, h: art.height, scale: 1, rate: 0, backdrop: true };
   },
-  drop(){ this.release(true); },
+  /* the shell has painted the backdrop: the page's copy goes (at once if it is fully in, else as soon as its fade is over: nothing is cut short) */
+  drop(){
+    if (!this.el) return;
+    if (this.clock && this.clock.landed){ this.release(true); return; }
+    if (this.pending) return;
+    const el = this.el;
+    this.pending = this.landed().then(() => { this.pending = null; if (this.el === el) this.release(true); });
+  },
 
-  /* the cover goes: a fade (a screen that is not How to play comes up), or at once */
+  /* the backdrop goes: the standard fade (a screen that is not a round's start comes up: the line-up, the phones' join card), or at once */
   release(now = false){
     const el = this.el; if (!el) return;
-    this.el = null; this.pic = null;
+    this.el = null; this.pic = null; this.pending = null;
     if (this.fallback){ clearInterval(this.fallback); this.fallback = null; }
     const run = this.run; this.run = null;
-    document.body.classList.remove('zoomed');
     if (now){ if (run) run.on = false; for (const a of this.anims) { try { a.cancel(); } catch { /* (gone) */ } } this.anims = []; drop(el); return; }
     el.classList.add('away');
-    setTimeout(() => { if (run) run.on = false; drop(el); }, 800);
+    setTimeout(() => { if (run) run.on = false; drop(el); }, PAGE_MS + 80);
   },
 
   /* ---- the way back ---- */
-  /* the screen as it is now (the results stage, a paused game): the game's canvas, copied, and the page's own things, cloned. It is shrunk away into the tile. */
+  /* the screen as it is now (the results stage, a paused game, a page about to be cleared): the game's canvas, copied, and the page's own things, cloned */
   snapshot(){
     try {
       const wrap = div('zc-snap');
@@ -366,75 +273,34 @@ export const launch = {
     } catch { return null; }
   },
 
-  /* The snapshot shrinks into the game's tile (0.65 s, the zoom reversed); Home, built beneath it, un-dims as it lands. tile: the tile's element on the Home that was just built, or null (it is
-     not on screen): then the snapshot simply fades (and gets a little smaller). Calmer motion: a 0.3 s crossfade. Resolves when it is over. */
-  shrink({ snap = null, g = null, tile = null } = {}){
+  /* The way out of a game (Home, Back to Create; from the results stage, the pause card, "Still there?"): the snapshot of the game fades to the Orlis backdrop (PAGE_S), the backdrop holds a
+     moment, then fades away to the next screen, which was built beneath it (PAGE_S). The same for every game; no zoom, no shrink, no sound. Resolves when it is over. */
+  leave({ snap = null } = {}){
     this.release(true); this.dropBack();
-    const { W, H } = screenSize(), calm = calmerMotion();
-    const root = this.back = div('zoomveil back'), veil = div('zveil'), inn = div('zc-in'), pic = div('zc-pic');
-    veil.style.opacity = ZOOM.veil;
-    const L = g ? fullCover(g, coverSize(W, H)) : null;
-    if (L){ L.art.className = 'zc-art'; L.art.removeAttribute('style'); pic.appendChild(L.art); }
-    /* where it shrinks to: the tile where Home has put it (Home's own entrance is switched off so the box is the final one) */
-    let geo = null, rect = null;
-    const home = (tile && tile.closest && tile.closest('.screen')) || document.querySelector('#ui > .screen.home');
-    if (home){ home.style.animation = 'none'; home.style.transition = 'none'; }
-    if (tile && tile.getBoundingClientRect && !calm){
-      rect = tile.getBoundingClientRect();
-      if (rect.width > 4 && rect.height > 4 && rect.right > 0 && rect.bottom > 0 && rect.left < W && rect.top < H){
-        const own = rect.width / (tile.offsetWidth || rect.width) || 1;
-        let r = 0; try { r = (parseFloat(getComputedStyle(tile).borderTopLeftRadius) || 0) * own; } catch { r = 0; }
-        geo = zoomGeometry(rect, W, H, r);
-      }
-    }
-    const face = geo ? tileFace(tile, rect, geo) : null;
-    if (face){ face.style.opacity = 0; pic.appendChild(face); }
-    if (snap){ snap.classList.add('zc-fade'); pic.appendChild(snap); }
-    inn.appendChild(pic); root.append(veil, inn);
+    const { W, H } = screenSize();
+    const root = this.back = div('zoomveil back'), pic = div('zc-pic');
+    root.style.pointerEvents = 'none';
+    const art = orlisBackdrop(pictureSize(W, H));
+    if (art){ const cv = div('zc-art', 'canvas'); cv.width = art.width; cv.height = art.height; try { cv.getContext('2d').drawImage(art, 0, 0); } catch { /* (tests) */ } pic.appendChild(cv); }
+    else pic.classList.add('zc-plain');
+    if (snap){ snap.classList.add('zc-under'); root.appendChild(snap); }
+    root.appendChild(pic);
     document.body.appendChild(root);
-    if (!calm) document.body.classList.add('zoomed');
-    try { void document.body.offsetWidth; } catch { /* (no layout in the tests' little DOM) */ }
-    if (home) home.style.transition = '';                       /* (Home was put at its receded size at once; now its transition is back, and un-dimming it is animated) */
-    const lead = calm ? ZOOM.fade : geo ? ZOOM.back : 0.45, ms = lead * 1000;
+    const ms = PAGE_MS, hold = FADE.holdOut * 1000, total = ms * 2 + hold;
     const anims = this.anims = [];
     const add = (e, kf, o) => { if (!canAnimate(e)) return null; try { const a = e.animate(kf, { fill: 'both', ...o }); anims.push(a); return a; } catch { return null; } };
-    add(veil, [{ opacity: ZOOM.veil }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out' });
-    if (calm){
-      add(inn, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out' });
-    } else if (geo){
-      add(inn, [IDENTITY, { transform: frameTransform(geo), clipPath: frameClip(geo) }], { duration: ms, easing: ZOOM.easeBack });
-      if (snap) add(snap, [{ opacity: 1 }, { opacity: 0 }], { duration: ms * 0.5, easing: 'ease-in-out' });
-      if (face) add(face, [{ opacity: 0 }, { opacity: 1 }], { duration: ms * 0.4, delay: ms * 0.55, easing: 'ease-in-out' });
-    } else {
-      inn.style.transformOrigin = '50% 50%';
-      add(inn, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.94)' }], { duration: ms, easing: ZOOM.easeBack });
-    }
-    document.body.classList.remove('zoomed');                  /* (Home comes back up: its own transition, in clean.css) */
+    add(pic, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
+    if (snap) add(snap, [{ opacity: 1 }, { opacity: 1, offset: ms / total }, { opacity: 0, offset: Math.min(1, (ms + 1) / total) }, { opacity: 0 }], { duration: total, easing: 'linear' });
+    add(root, [{ opacity: 1 }, { opacity: 1, offset: (ms + hold) / total }, { opacity: 0 }], { duration: total, easing: 'ease-out' });
     return new Promise((resolve) => {
       let over = false;
       const end = () => { if (over) return; over = true; if (this.back === root) this.back = null; drop(root); this.anims = []; resolve(true); };
-      setTimeout(end, ms + 60);
+      setTimeout(end, total + 60);
     });
   },
-  /* Play again: the results stage is held (a copy of it, over everything) while the round's own screens are made under it, then it crossfades to the blurred world (PAGE_MS, ease-out); the blur
-     then clears as it always did. A cut from the stage to the world was the one hard edge on that path (transition audit, 2026-12-06). */
-  holdFrom(snap){
-    this.dropFrom();
-    if (!snap) return;
-    const root = this.again = div('zoomveil again'); root.style.pointerEvents = 'none';
-    root.appendChild(snap); document.body.appendChild(root);
-  },
-  fadeFrom(ms){
-    const root = this.again; if (!root) return;
-    this.again = null;
-    const a = canAnimate(root) ? (() => { try { return root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }); } catch { return null; } })() : null;
-    setTimeout(() => drop(root), ms + 60);
-    if (!a){ root.style.transition = 'opacity ' + ms + 'ms ease-out'; root.style.opacity = '0'; }
-  },
-  dropFrom(){ const r = this.again; this.again = null; drop(r); },
   dropBack(){ const b = this.back; this.back = null; if (b){ for (const a of this.anims) { try { a.cancel(); } catch { /* (gone) */ } } this.anims = []; drop(b); } },
 
-  /* for stills and tests: stop the clock and put the zoom at T seconds after its landing (negative: before it) */
+  /* for stills and tests: stop the clock and put the fade at T seconds after its landing (negative: before it) */
   seek(T){
     if (this.run) this.run.on = false;
     if (this.clock) this.clock.T = T;

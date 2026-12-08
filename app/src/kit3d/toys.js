@@ -1,4 +1,4 @@
-/* The toys of the 3D look-off: block towers, a teddy from spheres, stacking rings, a dollhouse, a crayon box, a toy train and its track, the toy box, the beach ball, the crayon, the arch bridge and the treats.
+/* The toys of the 3D kit (first made for the look-off, removed in 0119): block towers, a teddy from spheres, stacking rings, a dollhouse, a crayon box, a toy train and its track, the toy box, the beach ball, the crayon, the arch bridge and the treats.
    All built in code from boxes, rounded boxes, spheres and cylinders; each toy is ONE merged geometry with vertex colours (one draw call). Sizes are in RH (a runner is 1 RH tall), x across, y up, and -z ahead
    (the scene's own axes: see mapping.js). `look` (looks.js) decides the rounding, the segments and the tint, so C's chunky bevelled toys and D's pillows are the same code with other numbers. */
 import * as THREE from 'three';

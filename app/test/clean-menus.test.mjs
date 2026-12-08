@@ -193,24 +193,15 @@ test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', (
 });
 
 /* (0095 changed this test: the launch is the tile zoom into the game's own full-screen cover, not the logo's sequence with a name card) */
-test('going into a game shows the zoom at once: the tile\'s cover grows to the screen (a picture on a veil), no logo, no name card, nothing first', async () => {
+test('going into a game shows the Orlis backdrop at once (0117): one plain picture, no zoom, no logo scene, no name card, nothing of the game', async () => {
   const { launch } = await import('../src/ui/launch.js');
-  launch.begin({ url: 'data:x', name: 'Pop Party', blurb: 'Reach up' });
-  assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-in'), 'the zoom is up straight away');
-  assert.ok(!launch.el.querySelector('.lscene') && !launch.el.querySelector('.loadcard') && !launch.el.querySelector('.llogo'), 'no logo and no card: the cover is the whole screen');
-  assert.ok(!launch.el.classList.contains('hascard'));
+  launch.begin();
+  assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-pic'), 'the backdrop is up straight away');
+  assert.ok(!launch.el.querySelector('.zc-in') && !launch.el.querySelector('.lscene') && !launch.el.querySelector('.loadcard') && !launch.el.querySelector('.llogo'), 'no zoom, no logo scene and no card');
   launch.release(true);
   assert.equal(launch.el, null);
-  assert.ok(!/launchname|launchdots/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening code left');
-  assert.ok(/from: t\.el/.test(read('ui/home.js').match(/launch\.begin\(\{[^\n]*\}\);/)[0]), 'Home passes the tile that was picked: the zoom starts from its place');
-});
-
-test('a game\'s picture is never empty: the loading card falls back to its cover art when no shot is saved', async () => {
-  const shots = await import('../src/ui/shots.js');
-  assert.equal(typeof shots.coverOf, 'function');
-  assert.ok(/coverOf\(g\)/.test(read('ui/home.js').match(/launch\.begin\(\{[^\n]*\}\);/)[0]), 'the launch uses coverOf, not the saved shot alone');
-  const src = read('ui/shots.js').match(/export function coverOf[\s\S]*?\n}\n/)[0];
-  assert.ok(src.includes('shotOf(g)') && src.includes('makeCover(g)') && src.includes('generatedArt'), 'saved shot, else its own art, else a generated one');
+  assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
+  assert.match(read('ui/home.js'), /launch\.begin\(\);/, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {

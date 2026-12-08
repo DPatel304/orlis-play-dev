@@ -19,15 +19,20 @@ import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
-import { coverArt as colourCover } from '../games/colour-it-in.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
+import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, buoy as wwBuoy } from '../kit2d/raft.js';
+import { riverWorld } from '../kit2d/rowing.js';
+import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';
 import { drawOrb } from '../ui/handfeel.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
+import { GENERIC } from './crew.js';
+import { normalizeLook } from './look.js';
+const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { cuboFigure } from './avatar-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -72,8 +77,6 @@ const ART = {
     for (let i = 0; i < 10; i++){ const a = i / 10 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * H * 0.05, y + Math.sin(a) * H * 0.05); c.lineTo(x + Math.cos(a) * H * 0.1, y + Math.sin(a) * H * 0.1); c.stroke(); }
   },
   'last-known-position': (c, W, H) => poster({ id: 'last-known-position' })(c, W, H, 2),
-  /* Colour It In: the butterfly, half coloured in, a wet stroke on its wing */
-  'colour-it-in': (c, W, H) => colourCover(c, W, H),
   'sky-painter': (c, W, H, o = {}) => {
     background(c, W, H, 'whale');
     /* broad strokes of paint, still wet */
@@ -116,6 +119,28 @@ const ART = {
     for (const [k, dx, dy] of [[0, -0.42, 1.55], [1, 0, 1.85], [2, 0.42, 1.55]]) balloonOn(c, cx - H * 0.3 + dx * H * 0.2, H * 0.36 - dy * H * 0.2, H * 0.04, lookFor(k * 7 + 1), cx - H * 0.3 + (k - 1) * H * 0.064, H * 0.36 - H * 0.124, H);
     bigBear(c, cx - H * 0.3, H * 0.36, H * 0.2, { wobble: -0.06 });
     for (const [p, i] of [[A, 0], [B, 1]]) drawOrb(c, W, H, { x: p.x / W, y: p.y / H, vx: 0, vy: 0, speed: 0, t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
+  },
+  /* White Water: one orange raft with four riders, a paddle each, steering through a pair of slalom buoys, gems and a rubber duck ahead */
+  'white-water': (c, W, H) => {
+    riverWorld(c, W, H, 0.4, { t: 1, rapids: 0.5, lanes: [] });
+    const s = H * 0.62, cx = W * 0.73, cy = H * 0.5;
+    wwBuoy(c, W * 0.5, H * 0.2, H * 0.04, 'thing.scarlet', 1); wwBuoy(c, W * 0.93, H * 0.2, H * 0.04, 'thing.teal', 1);
+    wwGem(c, W * 0.34, H * 0.2, H * 0.042, 1, 0); wwGem(c, W * 0.5, H * 0.4, H * 0.042, 1, 1); wwGem(c, W * 0.6, H * 0.1, H * 0.042, 1, 2);
+    wwDuck(c, W * 0.5, H * 0.58, H * 0.07, 1);
+    wwWake(c, cx, cy, s, 0.8, 0.5, 1);
+    wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], look: GENERIC_LOOK(i), ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
+  },
+  /* Glow Beats: the glow party on a winding, rolling road: it bends to the left and climbs, with its posts and arches along the curve, a rush of speed streaks, and glowing HEX pads (object colours:
+     orange pads, a gold double-points hex, one big teal hex) with two hits bursting in players' colours */
+  'glow-beats': (c, W, H) => {
+    gbParty(c, W, H, { t: 0.12, grid: { bpm: 120, firstBeat: 0.026 }, reduced: false, wild: 0.8, calm: 0, moon: 1,
+      road: { D: 40.35, s: 2.4, shape: (d, o) => { o.c = -1; o.v = 0.12; return o; },
+        arches: [{ z: 1.6, kind: 'arch', a: 1, ci: 0 }, { z: 3.5, kind: 'arch', a: 1, ci: 1 }, { z: 6.4, kind: 'arch', a: 1, ci: 2 }, { z: 10.5, kind: 'arch', a: 1, ci: 0 }] } });
+    const R = H * 0.095;
+    gbPad(c, W * 0.5, H * 0.33, R * 1.25, gbCols.giant, { k: 1, kind: 'giant', u: 0.72 });
+    gbPad(c, W * 0.24, H * 0.5, R * 0.9, gbCols.pad, { k: 1, kind: 'pad', u: 0.55 });
+    gbPad(c, W * 0.76, H * 0.5, R * 0.95, gbCols.gold, { k: 1, kind: 'gold' });
+    gbBurst(c, W * 0.15, H * 0.25, R * 0.8, PLAYER_COLORS[0], 0.3); gbBurst(c, W * 0.71, H * 0.2, R * 0.7, PLAYER_COLORS[3], 0.3);
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

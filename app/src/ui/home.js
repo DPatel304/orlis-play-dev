@@ -37,7 +37,7 @@ import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from './gift-art.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
-import { shotOf, coverOf, shotImage, makeShots } from './shots.js';
+import { shotOf, shotImage, makeShots } from './shots.js';
 import { makeCover, generatedArt, hasArt } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
@@ -53,7 +53,7 @@ import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
-import { madeGame, madeCover, madeWorld } from '../create/made-game.js';
+import { madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
@@ -449,10 +449,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
-    /* the zoom measures the tile at its final, full size and place: a row still growing or sliding is put there at once for the measuring (no transitions for that moment) */
-    rowsEl.classList.add('snap'); try { void rowsEl.offsetWidth; } catch {}
-    launch.begin({ g, from: t.el, url: g.made ? madeCover(g.made.creation, 960, 600, { title: true }) : coverOf(g), name: g.name });
-    rowsEl.classList.remove('snap');
+    /* the standard way into a game (0117): the Orlis backdrop fades in over Home */
+    launch.begin();
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {

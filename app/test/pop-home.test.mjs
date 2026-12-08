@@ -20,7 +20,6 @@ const { popoutOf, makeCover, hasArt, pterry } = await import('../src/ui/covers.j
 const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/squares.js');
 const { popLayer } = await import('../src/ui/popout.js');
 const { LAYOUT, FOCUS_Y } = await import('../src/ui/home-model.js');
-const { launch, zoomGeometry, ZOOM } = await import('../src/ui/launch.js');
 const { setCalmerMotion } = await import('../src/ui/motion.js');
 const { GAMES } = await import('../src/games/index.js');
 const { songPlayer } = await import('../src/audio/songs.js');
@@ -276,50 +275,6 @@ test('All games: the same square covers, seven across, the sections, mood button
     assert.match(css, /\.allgames \.btn\.htile\{ aspect-ratio:1\/1; \}/);
     assert.match(css, /\.allgames \.btn\.htile\.covered \.hname\{[^}]*clip-path:inset\(50%\)/, 'no label on a painted tile');
   } finally { page.leave(); }
-});
-
-test('the tile zoom starts from a square tile: the full-size element sits exactly on it (box and corner radius), the tile\'s own square picture is the first face and gives way to the full cover; the cover itself stays 16:9', () => {
-  const W = 1920, H = 1080, tile = { left: 100, top: 470, width: 317, height: 317, right: 417, bottom: 787 }, r = 24;
-  const g = zoomGeometry(tile, W, H, r);
-  const vis = { left: g.tx + g.insX * g.s0, top: g.ty + g.insY * g.s0, right: g.tx + (W - g.insX) * g.s0, bottom: g.ty + (H - g.insY) * g.s0 };
-  for (const [k, v] of Object.entries({ left: tile.left, top: tile.top, right: tile.right, bottom: tile.bottom })) assert.ok(Math.abs(vis[k] - v) < 0.01, `${k}: ${vis[k]} is the tile's ${v}`);
-  assert.ok(Math.abs(g.r * g.s0 - r) < 1e-9, 'the corner radius on screen is the tile\'s');
-  assert.ok(g.insX > 0 && g.insY === 0, 'a square tile on a 16:9 screen: the sides are clipped (a lot), the top and bottom not, nothing is stretched');
-  assert.ok(Math.abs(g.s0 - 317 / 1080) < 1e-9, 'scaled to the tile\'s height');
-  /* the whole thing at the corners: the clip's inset on each side and the radius, in the element's own units, are what the tile's square needs */
-  assert.ok(Math.abs((W - 2 * g.insX) * g.s0 - tile.width) < 0.01, 'the open part of the clip is square on screen');
-  /* with the page's animations: transform, clip-path and opacity only, from the tile; its face is the tile's picture */
-  const animated = [], gcs = globalThis.getComputedStyle, wasInner = [globalThis.innerWidth, globalThis.innerHeight];
-  globalThis.getComputedStyle = () => ({ borderTopLeftRadius: '24px', fontSize: '40px', getPropertyValue: () => '10.8' });
-  const was = El.prototype.animate;
-  El.prototype.animate = function (kf, opts){ animated.push({ el: this, kf, opts }); return { cancel(){}, pause(){}, set currentTime(v){} }; };
-  const real = { shot: songPlayer.shot, prep: songPlayer.prepareShot }; songPlayer.shot = () => true; songPlayer.prepareShot = () => {};
-  const wasRaf = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = () => 0;
-  try {
-    const mk = (withVacant) => {
-      const tl = document.createElement('div'); tl.className = 'htile game sq covered on'; tl.rect = tile; Object.defineProperty(tl, 'offsetWidth', { value: 288 });
-      tl.style.backgroundImage = 'url(data:image/jpeg;base64,SQUARE)';
-      const nm = document.createElement('span'); nm.className = 'hname'; nm.textContent = 'Rocket Race'; nm.rect = { left: 0, top: 0, width: 1, height: 1 }; tl.appendChild(nm);
-      if (withVacant){ const v = document.createElement('i'); v.className = 'tvac'; v.style.backgroundImage = 'url(data:image/jpeg;base64,VACANT)'; tl.appendChild(v); }
-      return tl;
-    };
-    launch.begin({ url: 'data:x', name: 'Rocket Race', from: mk(false) });
-    let face = launch.el.querySelector('.zc-face');
-    assert.ok(face && face.className.includes('zc-sq') && /SQUARE/.test(face.style.cssText), 'the first look is the tile\'s own square cover');
-    assert.ok(!face.querySelector('b'), 'with no separate name on it');
-    const inn = animated.find(a => a.el.className === 'zc-in');
-    assert.equal(inn.opts.duration, 750); assert.match(inn.kf[0].clipPath, /^inset\(/); assert.equal(inn.kf[1].clipPath, 'inset(0px 0px round 0px)', 'it ends square, edge to edge');
-    assert.ok(animated.some(a => a.el === face && a.kf[1].opacity === 0), 'the face gives way');
-    for (const p of new Set(animated.flatMap(a => a.kf.flatMap(f => Object.keys(f))))) assert.ok(['transform', 'clipPath', 'opacity'].includes(p), 'compositor properties only: ' + p);
-    launch.release(true); animated.length = 0;
-    /* a tile whose pop-out is standing: the zoom starts from the vacant cover, so the rocket is not in the tile twice */
-    launch.begin({ url: 'data:x', name: 'Rocket Race', from: mk(true) });
-    face = launch.el.querySelector('.zc-face'); assert.ok(/VACANT/.test(face.style.cssText) && !/SQUARE/.test(face.style.cssText));
-    launch.release(true);
-  } finally { El.prototype.animate = was; if (was === undefined) delete El.prototype.animate; globalThis.getComputedStyle = gcs; if (gcs === undefined) delete globalThis.getComputedStyle; songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; globalThis.requestAnimationFrame = wasRaf; launch.release(true); void wasInner; }
-  /* the full cover stays full-bleed 16:9 (cover-full.js is untouched by the square tiles) */
-  assert.match(read('ui/launch.js'), /const size = coverSize\(W, H\)/);
-  assert.ok(ZOOM.secs === 0.75);
 });
 
 test('a pop-out never covers a row title (owner, 2026-12-04): for every title and every live game first in a row, the title slides clear of every stepped-out piece, and stays at the left when nothing is in its way', async () => {

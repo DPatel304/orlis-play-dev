@@ -888,43 +888,6 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Colour It In: paint the white parts of the spaces still open, a spot at a time (a hand or both,
-     scrubbing round the spot); nothing to do while the picture comes alive or the page turns */
-  'colour-it-in': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst, pg = g.page; p.mem.now = now;
-      const [gx, gy] = [96, 54];
-      if (!pg || g.phase !== 'paint' || g.fin){ p.state = 'wait'; p.releaseHands(now); return; }
-      if (!p.mem.tgt || now > p.mem.until || pg.painted[p.mem.tgt.k]){
-        let best = null, bc = 1e9;
-        for (let n = 0; n < 50; n++){
-          const cx = Math.floor(p.rng() * gx), cy = Math.floor(p.rng() * gy), k = cy * gx + cx, ri = pg.map[k];
-          if (ri < 0 || pg.painted[k] || !pg.reach[k]) continue;
-          const s = pg.regions[ri]; if (s.r.fixed || s.flood >= 0) continue;
-          const tx = (cx + 0.5) / gx, ty = (cy + 0.5) / gy, r = p.reach(tx, ty);
-          if (r.kind === 'no') continue;
-          const walk = Math.max(0, Math.abs(tx - p.sx) * A - p.armLen * p.k * 0.8);
-          if (walk > 0.7) continue;
-          const cost = walk * 1.5 + (r.kind === 'hop' ? 0.4 : 0) + (r.kind === 'bend' ? 0.25 : 0) + p.rng() * 0.2 + Math.hypot((tx - p.L.x) * A, ty - p.L.y) * 0.3;
-          if (cost < bc){ bc = cost; best = { tx, ty, k }; }
-        }
-        if (best){ p.mem.tgt = best; p.mem.until = now + between(p.rng, 1.2, 2.6); p.mem.ph = 0; p.mem.two = p.rng() < 0.5; }
-        else { p.mem.tgt = null; p.state = 'idle'; p.mem.until = now + 0.5; idleStance(p, now, 0.5); return; }
-      }
-      const t = p.mem.tgt; p.state = 'on';
-      p.mem.ph += dt * (p.isChild ? 7 : 6);
-      const wob = Math.sin(p.mem.ph) * 0.045, wob2 = Math.cos(p.mem.ph * 0.8) * 0.035;
-      if (p.mem.two){
-        p.approach(clamp(t.tx - 0.04 + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: 'l' });
-        p.approach(clamp(t.tx + 0.04 - wob * 0.8, 0.02, 0.98), clamp(t.ty - wob2 * 1.3, 0.02, 0.98), now, { hand: 'r' });
-      } else {
-        const side = p.reach(t.tx, t.ty).side;
-        p.approach(clamp(t.tx + wob, 0.02, 0.98), clamp(t.ty + wob2 * 1.6, 0.02, 0.98), now, { hand: side });
-        p.other(side).release(now);
-      }
-    }
-  },
-
   /* ------------------------------------------------------------ Sky Painter: sweep the blank parts, a place at a time (0093: no tough patches).
      Normal play (the playtest probe, `node tools/playtest.mjs --sky`): about 6 times in 10 both hands scrub side by side (the owner's pitch: scrub with both
      hands), the rest one hand; nobody stands in one place longer than a few seconds. */
@@ -1085,6 +1048,54 @@ export const BRAINS = {
       if (r.kind === 'walk') p.walkTo(best.x);
       p.approach(best.x, best.yHit - 0.02, now, { hand: r.side, allowHop: false });
       p.other(r.side).release(now);
+    }
+  },
+
+  /* ------------------------------------------------------------ River Row: paddle side to side, both hands together, the hands' middle swinging across the body */
+  'rowing-race': {
+    act(ctx, p, now, dt){
+      p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      /* some effort that comes and goes (a slow swell, a different one for each player), so the boats paddle at different rates */
+      const keen = (p.isChild ? 1.1 : 0.85) * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.4 + p.idx * 2.3)));
+      p.mem.padPh = (p.mem.padPh || p.idx * 0.9) + dt * keen * (p.isChild ? 1.0 : 0.75) * 2 * Math.PI / 1.3;
+      const x = Math.sin(p.mem.padPh), reach = p.armLen * p.k * (0.5 + 0.35 * keen) / A, cx = (p.J.lSh.x + p.J.rSh.x) / 2;
+      const gy = p.J.shY + p.armLen * p.k * (0.45 + 0.25 * Math.cos(p.mem.padPh));       /* down and back on each side: the hands dip as they go across */
+      p.L.goal(cx + x * reach - 0.02, gy, now); p.R.goal(cx + x * reach + 0.02, gy, now);
+    }
+  },
+
+  /* ------------------------------------------------------------ White Water: the team paddles one raft, each their own oar (the hands' middle swinging side to side), and they all lean toward the next gem / away from rocks */
+  'white-water': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const keen = (p.isChild ? 1.1 : 0.85) * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.4 + p.idx * 2.3)));
+      p.mem.padPh = (p.mem.padPh || p.idx * 0.9) + dt * keen * (p.isChild ? 1.0 : 0.75) * 2 * Math.PI / 1.3;
+      const x = Math.sin(p.mem.padPh), reach = p.armLen * p.k * (0.5 + 0.35 * keen) / A, cx = (p.J.lSh.x + p.J.rSh.x) / 2;
+      const gy = p.J.shY + p.armLen * p.k * (0.45 + 0.25 * Math.cos(p.mem.padPh));
+      p.L.goal(cx + x * reach - 0.02, gy, now); p.R.goal(cx + x * reach + 0.02, gy, now);
+      /* the lean: toward where the next treasure is (a child a little keener than a grown-up, each a little late and a little off) */
+      const aim = g && typeof g.aim === 'function' ? g.aim() : 0.5, err = (aim - g.x) / 0.1, mine = Math.max(-1, Math.min(1, err));
+      p.mem.leanNow = (p.mem.leanNow || 0) + (mine - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3 : 2.2));
+      p.cmd.lean = p.mem.leanNow * 0.9 * p.amp.lean;
+    }
+  },
+
+  /* ------------------------------------------------------------ Glow Beats: each hand goes to the next pad of its side and reaches it on the beat (a human's timing: a reaction time and a wobble of its own for each pad) */
+  'glow-beats': {
+    act(ctx, p, now, dt){
+      const LEADK = 0.12, g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const mine = g.padsFor(seat), jit = p.mem.jit || (p.mem.jit = new Map());
+      const sideOf = (pad) => /left/.test(pad.ev.pos) ? 'l' : /right/.test(pad.ev.pos) ? 'r' : (pad.ev.beat % 2 ? 'r' : 'l');
+      let busy = 0;
+      for (const side of ['l', 'r']){
+        const Hd = side === 'l' ? p.L : p.R, cand = mine.filter(q => sideOf(q) === side).sort((a, b) => a.beatT - b.beatT)[0];
+        if (!cand){ Hd.release(now); continue; }
+        if (!jit.has(cand)) jit.set(cand, (p.rng() - 0.5) * (p.isChild ? 0.34 : 0.2) + (p.isChild ? 0.05 : 0));
+        const lead = p.delay + LEADK + jit.get(cand);
+        if (g.t >= cand.beatT - lead){ Hd.goal(cand.x, cand.y, now); busy++; }       /* (the game's own clock: the pads' times are in it) */
+        else Hd.release(now);
+      }
+      if (!busy) p.state = 'idle';
     }
   },
 

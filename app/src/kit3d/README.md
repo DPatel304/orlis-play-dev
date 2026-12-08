@@ -1,6 +1,6 @@
 # The 3D kit
 
-Soft and cute real 3D (three.js) for games that move through a space, like Tiny Dash (decision 0074). It is the look-off's style D made into a kit: soft light, a rim glow, soft shadows, rounded shapes, pastel tints of palette colours. **No outlines.** A game uses this kit or the 2D kit, never both. The full guide, in plain English, is `docs/kit-3d.md`; this page is the map of the files.
+Soft and cute real 3D (three.js) for games that move through a space, like Tiny Dash (decision 0074). It is the look-off's style D made into a kit (the look-off itself was removed in decision 0119): soft light, a rim glow, soft shadows, rounded shapes, pastel tints of palette colours. **No outlines.** A game uses this kit or the 2D kit, never both. The full guide, in plain English, is `docs/kit-3d.md`; this page is the map of the files.
 
 | file | what it is |
 |---|---|
@@ -16,7 +16,7 @@ Soft and cute real 3D (three.js) for games that move through a space, like Tiny 
 | `bench.js` | The scene the Speed check's 3D step draws (the playroom rug, four runners). |
 | `index.js` | One import for all of it. |
 
-Not in the kit: style C of the look-off (toon shading, outlines). It stays in `src/lookoff/` and plugs into the director through hooks a look may carry (`makeLit`, `makeInk`, `buildRunner`, `poseRunner`).
+Not in the kit: style C of the look-off (toon shading, outlines). It was removed with the look-off (0119); the director still takes the hooks a look may carry (`makeLit`, `makeInk`, `buildRunner`, `poseRunner`), and the old code is in git history.
 
 The rules, checked by `test/kit3d.test.mjs`: palette colours by name only (never a colour code), no network, no `eval`, no model or texture files (everything is built in code), the camera's picture is never touched, it loads in Node with no WebGL, and `dispose()` frees everything.
 

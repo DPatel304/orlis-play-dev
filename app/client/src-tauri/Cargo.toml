@@ -14,7 +14,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-updater = "2"
 serde_json = { version = "1", features = ["preserve_order"] }
-tokio = { version = "1", features = ["time"] }
+tokio = { version = "1", features = ["time", "macros"] }
 orlis-pad-hub = { path = "pad-hub" }
 
 [profile.release]

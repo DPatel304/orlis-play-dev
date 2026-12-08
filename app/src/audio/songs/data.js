@@ -190,5 +190,60 @@ export const SONG_DATA = {
   "firstBeat": 0.087,
   "lastHit": 81.7,
   "sections": []
+ },
+ "glow-beats": {
+  "secs": 90,
+  "bpm": 119.998,
+  "firstBeat": 0.026,
+  "lastHit": 87.78,
+  "sections": [
+   {
+    "name": "Intro",
+    "t0": 0,
+    "secs": 8
+   },
+   {
+    "name": "Hook",
+    "t0": 8,
+    "secs": 14
+   },
+   {
+    "name": "Build",
+    "t0": 22,
+    "secs": 8
+   },
+   {
+    "name": "Drop",
+    "t0": 30,
+    "secs": 14
+   },
+   {
+    "name": "Breakdown",
+    "t0": 44,
+    "secs": 14
+   },
+   {
+    "name": "Build 2",
+    "t0": 58,
+    "secs": 8
+   },
+   {
+    "name": "Final drop",
+    "t0": 66,
+    "secs": 16
+   },
+   {
+    "name": "Ending",
+    "t0": 82,
+    "secs": 8
+   }
+  ]
+ },
+ "ninja-course": {
+  "secs": 90,
+  "bpm": 153.332,
+  "firstBeat": 0.034,
+  "lastHit": 83.64,
+  "sections": []
  }
 };

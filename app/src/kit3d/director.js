@@ -1,4 +1,4 @@
-/* The 3D look-off's director: builds one look's scene once (floor and rug, the wall with its window and sky, the laps of toy scenery, the pools of balls, crayons, the bridge, treats, particles, runners), and each frame
+/* The 3D kit's director (first made for the look-off, removed in 0119): builds one look's scene once (floor and rug, the wall with its window and sky, the laps of toy scenery, the pools of balls, crayons, the bridge, treats, particles, runners), and each frame
    places everything where the Run engine says it is (mapping.js), renders it into the ONE offscreen WebGL canvas and copies that onto the game's 2D canvas.
    The scene's draw calls stay low: the scenery is three merged laps (one mesh each, vertex colours), the treats are instanced, the lit materials are shared; the runners are a handful of meshes each (+ their hulls in C).
    `build()` makes only three.js objects (no WebGL), so it runs in Node for the tests; `initGL()` makes the renderer. */

@@ -4,7 +4,7 @@ Status: spec for implementation (Opus, 2026-11-23). Builds on: the rules (`docs/
 decisions 0031 (how it is built) and 0039 (2.5D: real 3D stage, painted pieces that flip like cards, guided camera; Peekaboo is a proof of
 concept: it must play start to finish without bugs; depth and polish beyond the look are not required), the design
 `docs/games/peekaboo-garden.md` (owner decisions: silent hiding, one hider keeps the tablet, busiest hand is the lantern, own character,
-sneaking allowed, no buzz), the hider mockup `docs/games/peekaboo-hider.html`, the TV measurement lab `app/src/games/labs/peekaboo-lab.js`,
+sneaking allowed, no buzz), the hider mockup `docs/games/peekaboo-hider.html`, the TV measurement lab `app/src/games/labs/peekaboo-lab.js` (removed in 0119, in git history),
 and the pads API at the end of `docs/specs/session.md`. Characters are the one block-limb character (`app/src/ui/avatar-art.js`).
 
 ## The game (K4): `app/src/games/peekaboo.js`

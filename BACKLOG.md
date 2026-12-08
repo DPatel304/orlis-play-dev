@@ -755,6 +755,7 @@ Owner-only game "Peekaboo Garden (3D test)" (`app/src/games/labs/peekaboo-lab.js
 garden at dusk from a fixed three-quarter view; each tracked player's hand is a lantern (ray from the TV camera onto the ground); a pretend
 hider (paper bunny) hops between hiding places and shows only when lit; bushes rustle. The 3D is its own canvas under the 2D canvas (no copy).
 To measure: play a round with the tracking worker off, then on (Shift+G on home), pressing R at the end of each; paste both reports.
+Removed from LABS on 2026-12-08 (0119); the code is in git history.
 
 ## Phase 2 idea: an AI-made game every month (owner, 2026-11-20)
 Most of the machinery exists: the maker (`server/src/maker.js`) takes a "make this game" job from the queue, builds it with Claude

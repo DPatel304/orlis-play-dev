@@ -121,6 +121,7 @@ test('every live game pops its points through the one helper (j.score or j.pop, 
   for (const g of ['pop-party', 'leaf-pile', 'sky-painter', 'keep-it-up']){
     const src = read(`../src/games/${g}.js`);
     assert.doesNotMatch(src, /createFlyUps/, g + ' has no pop-up of its own');
+    if (g === 'leaf-pile') continue;      /* (Leaf Pile has no score pop-ups at all since the golden leaf went (owner, 2026-12-07): every leaf is one, counted on the pill) */
     assert.match(src, /this\.j\.score\(/, g + ' scores through Juice');
   }
   for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight']){

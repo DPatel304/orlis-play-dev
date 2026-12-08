@@ -1,4 +1,4 @@
-/* The look-off's 3D mapping: the Run engine's world (runner heights, "RH") to the 3D scene, and the camera. Pure maths, no three.js, no canvas: the tests load it in plain Node.
+/* The 3D kit's mapping (first made for the look-off, removed in 0119): the Run engine's world (runner heights, "RH") to the 3D scene, and the camera. Pure maths, no three.js, no canvas: the tests load it in plain Node.
 
    THE ENGINE'S WORLD. X across (0 the middle; a runner's lane is `lanesFor(n)[i] * LANE`), Y up, Z ahead of the runners (the runners stand at Z = 0). A thing that comes at runner i is `rel` RH ahead of
    them, with rel = game._dtA(o, i) * speedOf(zone): it reaches the runner (rel = 0) at the very frame the engine judges it (run.js `_obstacles`: d <= 0). The scenery stands at world distances S (the
