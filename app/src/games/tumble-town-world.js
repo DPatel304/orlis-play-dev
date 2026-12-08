@@ -1,0 +1,361 @@
+/* Tumble Town's town and its crash: the layout, the cannon-es world, the domino machine and the set pieces (no three.js, so a whole shot runs in Node: test/tumble-town.test.mjs).
+   Docs: docs/tumble-town/README.md. The mockup this comes from: spike3d/tumble-trebuchet/v2/.
+
+   THE CHAIN. Dominoes are DRIVEN, not free physics (a free domino run stalls in cannon-es): each is a KINEMATIC body that tips on its front edge with th'' = 1.5 g / h sin th, and when it
+   reaches the next one the next starts with about 85 % of its speed. Dominoes do not collide with each other (group 2) but they push everything else. Everything else is free physics,
+   asleep until something moving hits it, so a landing never wakes the town. The set pieces go off when a moving body reaches them or a domino line ends:
+     the ball bowls a shop -> run A (three feeders A1..A3 below it, so any lean starts it) -> volcano 1 erupts, its lava lands on buildings, run B starts, run C 4.5 s later
+     -> run B reaches the soda rocket, which flies to volcano 2 -> volcano 2 erupts big -> the golden cupcake goes 1.6 s after (the finale; run C and the lava reach it too).
+   Gumball machines pop when bumped and shove their neighbours.
+
+   WHAT A PIECE IS: { id, desc, b (a cannon body), bld (its building), moved, ... }. `desc` says how to draw it ("box|w|h|d|colour|deco", "ball|r|colour", ...): the art (kit3d/tumble-town.js) reads it.
+   WHAT THE WORLD TELLS OUTSIDE: `town.out` (events to drain: score, sound and effects), `town.events` (the camera's big moments), `town.active` (the pieces that moved this step: the art copies only those). */
+import * as CANNON from 'cannon-es';
+
+export const TAU = Math.PI * 2;
+export const TOWN = { z0: 290, z1: 480, x: 85 };
+export const SET = { V1: [-41, 358], ROCKET: [10, 420], V2: [52, 456], GOLD: [0, 466], LAND: [0, 297] };
+export const BALL_R = 1.3, FLY_SECS = 10, PEAK = 95, STEER_MAX = 10;
+/* how big the town is at each quality tier of the governor (fewer buildings and trimmings; the chain stays) */
+export const DENSITY = [1, 0.7, 0.45, 0.3, 0.2];
+/* what each thing is worth (the shooter's own score; nothing is lost, 0013) */
+export const POINTS = { building: 100, step: 25, popper: 150, volcano1: 400, rocket: 300, volcano2: 800, gold: 1000 };
+
+const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* a smooth line through points ([x, z]) cut into equal steps of `gap` (a Catmull-Rom spline, then walked along by length) */
+export function spline(pts, gap){
+  const P = [pts[0], ...pts, pts[pts.length - 1]], dense = [];
+  for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < 24; k++){
+    const u = k / 24, u2 = u * u, u3 = u2 * u, a = P[i - 1], b = P[i], c = P[i + 1], d = P[i + 2];
+    dense.push([0, 1].map(j => 0.5 * ((2 * b[j]) + (-a[j] + c[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u2 + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * u3)));
+  }
+  dense.push(pts[pts.length - 1]);
+  const out = [dense[0]]; let acc = 0;
+  for (let i = 1; i < dense.length; i++){
+    let seg = Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]), from = dense[i - 1];
+    while (acc + seg >= gap){
+      const k = (gap - acc) / seg, q = [from[0] + (dense[i][0] - from[0]) * k, from[1] + (dense[i][1] - from[1]) * k];
+      out.push(q); seg -= gap - acc; acc = 0; from = q;
+    }
+    acc += seg;
+  }
+  return out;
+}
+
+/* the domino lines: A (three feeders so any lean starts it), B (to the rocket), C (the long way round to the cupcake) */
+export const LINES = {
+  A: [[0, 311], [0, 318], [-6, 326], [-18, 334], [-30, 342], [-38, 353]],
+  A1: [[-9, 311], [-8, 316], [-4, 320], [0, 322]],
+  A2: [[9, 311], [8, 316], [4, 320], [0, 322]],
+  B: [[-42, 370], [-40, 382], [-28, 392], [-10, 396], [4, 404], [8, 413]],
+  C: [[-56, 362], [-66, 374], [-70, 392], [-62, 412], [-46, 428], [-30, 442], [-18, 454], [-9, 461]]
+};
+const MAIN = ['A', 'A1', 'A2', 'B', 'C'];
+
+/* a piece's descriptor (the art builds it): box w h d colour deco | ball r colour | cone r h colour | macaron j | lamp colour | popper | gold | domino w h odd */
+const D = {
+  box: (w, h, d, c, deco) => `box|${w}|${h}|${d}|${c}|${deco || ''}`,
+  ball: (r, c) => `ball|${r}|${c}`,
+  cone: (r, h, c) => `cone|${r}|${h}|${c}`,
+  domino: (w, h, odd) => `domino|${w}|${h}|${odd ? 1 : 0}`
+};
+
+export class Town {
+  /* tier: the governor's quality tier (0 best); seed: the layout's jitter (a new one each shot) */
+  constructor({ tier = 0, seed = 7 } = {}){
+    this.tier = tier; this.dens = DENSITY[Math.min(tier, DENSITY.length - 1)]; this.rnd = seeded(seed);
+    this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
+    const w = this.world; w.allowSleep = true; w.broadphase = new CANNON.SAPBroadphase(w); w.solver.iterations = 10;
+    w.defaultContactMaterial.friction = 0.6; w.defaultContactMaterial.restitution = 0.12;
+    w.addBody(new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), quaternion: new CANNON.Quaternion().setFromEuler(-Math.PI / 2, 0, 0) }));
+    this.pieces = []; this.buildings = []; this.dom = []; this.poppers = []; this.lavaBalls = []; this.lineDots = [];
+    this.s = 0; this.ts = 1; this.landed = false; this.landedAt = null; this.events = []; this.hitsLog = []; this.out = []; this.active = [];
+    this.shake = 0; this.punch = 0; this.lastMinor = -9; this.front = { x: SET.LAND[0], y: 2, z: SET.LAND[1] };
+    this.goneGold = false; this.goldAt = null; this.cStart = 0; this.chain = 0; this.mile = {}; this.nextId = 1; this.cur = null;
+    this.flight = null; this.ball = null;
+    this._build();
+  }
+
+  /* ---------- building the town ---------- */
+  _piece(desc, shape, mass, x, y, z, ry = 0){
+    const b = new CANNON.Body({ mass, shape, position: new CANNON.Vec3(x, y, z) });
+    b.quaternion.setFromEuler(0, ry, 0); b.sleepSpeedLimit = 0.35; b.sleepTimeLimit = 0.5; b.allowSleep = true;
+    this.world.addBody(b); b.sleep();
+    const o = { id: this.nextId++, desc, b, bld: this.cur, moved: false, vis: true, scaleXYZ: null };
+    this.pieces.push(o); if (this.cur) this.cur.parts.push(o); return o;
+  }
+  _box(w, h, d, c, x, y, z, deco, ry = 0){ return this._piece(D.box(w, h, d, c, deco), new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)), w * h * d * 0.45, x, y, z, ry); }
+  _ball(r, c, mass, x, y, z){ return this._piece(D.ball(r, c), new CANNON.Sphere(r), mass, x, y, z); }
+  _kind(k, x, z){
+    const T = this;
+    switch (k){
+      case 0: { let y = 0; for (let j = 0; j < 3; j++){ const w = 5 - j * 0.9, h = 2.4; T._box(w, h, w, j % 2 ? 'zone.bookRose' : 'zone.cream', x, y + h / 2, z, 'icing'); y += h; } T._ball(0.7, 'thing.scarlet', 1, x, y + 0.7, z); return y; }
+      case 1: { for (let j = 0; j < 4; j++) T._box(4.2, 2.6, 4.2, 'earth.clay', x, 1.3 + j * 2.6, z, j === 3 ? 'icing' : 'win:' + (j % 2 ? 'thing.teal' : 'thing.scarlet')); return 10.4; }
+      case 2: { for (let j = 0; j < 5; j++) T._box(1.8, 2.2, 1.8, j % 2 ? 'earth.snow' : 'thing.scarlet', x, 1.1 + j * 2.2, z); return 11; }
+      case 3: { for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) T._box(2.3, 1.6, 4.6, 'thing.cocoa', x + (i - 0.5) * 2.35, 0.8 + j * 1.6, z, 'lid'); return 4.8; }
+      case 4: { for (let j = 0; j < 6; j++) T._box(3.4, 1.4, 3.4, ['thing.teal', 'earth.snow'][j % 2], x, 0.7 + j * 1.4, z, j === 5 ? 'icing' : ''); return 8.4; }
+      case 5: { for (let j = 0; j < 4; j++) T._box(3.6, 1.8, 3.6, 'earth.peach', x, 0.9 + j * 1.8, z, 'win:thing.orange'); T._piece(D.cone(2.4, 2.4, 'thing.scarlet'), new CANNON.Sphere(1.2), 1.5, x, 8.3, z); return 9.5; }
+      case 6: { for (let j = 0; j < 8; j++) T._piece(`macaron|${j % 4}`, new CANNON.Box(new CANNON.Vec3(1.2, 0.48, 1.2)), 1.2, x, 0.5 + j * 0.97, z); return 7.8; }
+      case 7: { T._box(3.2, 5, 3.2, 'zone.cream', x, 2.5, z, 'win:thing.scarlet'); for (let j = 0; j < 3; j++) T._ball(1.6, ['dusk.rose', 'zone.bookSage', 'earth.snow'][j], 2, x, 6.6 + j * 3.1, z); return 14; }
+      default: { for (let j = 0; j < 5; j++) T._box(5.6, 1.2, 1.0, j % 2 ? 'earth.sand' : 'zone.bookRose', x, 0.6 + j * 1.2, z, 'sprink'); for (let j = 0; j < 5; j++) T._box(1.0, 1.2, 5.6, j % 2 ? 'zone.bookRose' : 'earth.sand', x + 3.3, 0.6 + j * 1.2, z + 2.3, 'sprink'); return 6; }
+    }
+  }
+  _build(){
+    const rnd = this.rnd, T = this, keep = (p = 1) => rnd() < this.dens * p || p >= 1 && this.dens >= 1;
+    /* the domino lines (chocolate and wafer bars) that snake through the town between the set pieces */
+    for (const k of MAIN){
+      const pts = spline(LINES[k], 2.7);
+      pts.forEach((q, i) => {
+        if (i === pts.length - 1) return;
+        const nx = pts[i + 1], ry = Math.atan2(nx[0] - q[0], nx[1] - q[1]), big = k === 'A';
+        const wide = big ? Math.round(Math.max(2.6, 9 - i * 1.1) * 2) / 2 : k === 'A1' || k === 'A2' ? 3 : 2.6, h = big ? Math.round(Math.min(4.4, 2.6 + i * 0.3) * 5) / 5 : 4.4;
+        T.cur = null;
+        const o = T._piece(D.domino(wide, h, i % 2), new CANNON.Box(new CANNON.Vec3(wide / 2, h / 2, 0.25)), wide * h * 0.2, q[0], h / 2, q[1], ry), b = o.b;
+        o.line = k; b.type = CANNON.Body.KINEMATIC; b.mass = 0; b.updateMassProperties(); b.collisionFilterGroup = 2; b.collisionFilterMask = 0xffff & ~2; b.wakeUp(); b.allowSleep = false;
+        const f = [Math.sin(ry), Math.cos(ry)];
+        T.dom.push({ o, P: [q[0] + f[0] * 0.25, q[1] + f[1] * 0.25], ry, h, th: 0, w: 0, state: 0, line: k, idx: i, gap: 2.7 });
+        T.lineDots.push([q[0], q[1]]);
+      });
+    }
+    /* the set pieces (static until they go off) */
+    const vol = (x, z, s) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Cylinder(3 * s, 6.5 * s, 8 * s, 12), position: new CANNON.Vec3(x, 4 * s, z) }); this.world.addBody(b); return { x, z, s, gone: false, at: null, b }; };
+    this.V1 = vol(SET.V1[0], SET.V1[1], 1.0); this.V2 = vol(SET.V2[0], SET.V2[1], 1.5);
+    this.rocket = { x: SET.ROCKET[0], z: SET.ROCKET[1], on: -1, done: false, v2At: 0, pos: { x: SET.ROCKET[0], y: 0, z: SET.ROCKET[1] }, dir: { x: 0, y: 1, z: 0 }, shake: 0, b: new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.3, 4, 1.3)), position: new CANNON.Vec3(SET.ROCKET[0], 4, SET.ROCKET[1]) }) };
+    this.world.addBody(this.rocket.b);
+    /* the golden cupcake castle: the last thing to go */
+    this.cur = { x: SET.GOLD[0], z: SET.GOLD[1], h: 16, parts: [], hit: false, big: true }; this.buildings.push(this.cur); this.castle = this.cur;
+    for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) for (let j = 0; j < 4; j++) this._box(2.2, 2.4, 2.2, j % 2 ? 'ui.gold' : 'zone.cream', SET.GOLD[0] + dx, 1.2 + j * 2.4, SET.GOLD[1] + dz, j === 3 ? 'icing' : '');
+    this.gold = this._piece('gold', new CANNON.Box(new CANNON.Vec3(2.6, 1.6, 2.6)), 8, SET.GOLD[0], 1.6, SET.GOLD[1]);
+    /* the buildings fill the town, kept clear of the lines and the set pieces */
+    for (let z = TOWN.z0 + 4; z <= TOWN.z1; z += 11) for (let x = -TOWN.x; x <= TOWN.x; x += 11){
+      const jx = x + (rnd() - 0.5) * 2.5, jz = z + (rnd() - 0.5) * 2.5, kind = Math.floor(rnd() * 9), pass = rnd();
+      if (!this._clear(jx, jz) || (pass > this.dens && this.dens < 1)) continue;
+      this.cur = { x: jx, z: jz, h: 0, parts: [], hit: false }; this.cur.h = this._kind(kind, jx, jz); this.buildings.push(this.cur);
+    }
+    /* the first things the ball meets: three little gingerbread shops at the end of the plaza (any lean bowls one over) just in front of the first dominoes */
+    for (const sx of [-9, 0, 9]){
+      this.cur = { x: sx, z: 305, h: 5, parts: [], hit: false, first: true }; this.buildings.push(this.cur);
+      for (let j = 0; j < 2; j++) for (let i = -1; i <= 1; i++) this._box(2, 2, 2, j ? 'earth.peach' : 'earth.clay', sx + i * 2.05, 1 + j * 2, 305, 'win:thing.teal');
+      this._piece(D.cone(3.6, 2.4, 'thing.scarlet'), new CANNON.Sphere(1.4), 1, sx, 5.4, 305);
+    }
+    this.cur = null;
+    /* gumball machines: anything that bumps one makes it pop, spraying gumballs and shoving its neighbours */
+    for (const b of this.buildings.slice()){
+      if (b.big || b.first || b.z < 312 || rnd() > 0.22 || rnd() > Math.max(0.35, this.dens)) continue;
+      const x = b.x + 4.6, z = b.z + 1; if (!this._clear(x, z)) continue;
+      const pb = this._piece('popper', new CANNON.Box(new CANNON.Vec3(1.2, 1.9, 1.2)), 2, x, 1.9, z); pb.popper = true; this.poppers.push(pb);
+    }
+    /* gumballs and lollipop lamps along the streets */
+    for (let k = 0; k < 90; k++){ const x = -TOWN.x + rnd() * TOWN.x * 2, z = TOWN.z0 + rnd() * (TOWN.z1 - TOWN.z0); if (!this._clear(x, z) || rnd() > this.dens) continue; this._ball(0.8, ['thing.scarlet', 'thing.teal', 'ui.gold', 'thing.orange'][k % 4], 0.8, x, 0.8, z); }
+    for (let k = 0; k < 40; k++){ const x = -TOWN.x + rnd() * TOWN.x * 2, z = TOWN.z0 + rnd() * (TOWN.z1 - TOWN.z0); if (!this._clear(x, z) || rnd() > this.dens) continue; this._piece('lamp|' + ['dusk.rose', 'thing.teal', 'ui.gold'][k % 3], new CANNON.Box(new CANNON.Vec3(0.3, 3, 0.3)), 0.6, x, 3, z); }
+    void keep;
+  }
+  _clear(x, z){
+    if (Math.hypot(x - SET.LAND[0], z - SET.LAND[1]) < 16) return false;
+    for (const [k, [sx, sz]] of Object.entries(SET)) if (Math.hypot(x - sx, z - sz) < (k === 'V2' ? 13 : k === 'GOLD' ? 10 : 8)) return false;
+    for (const [dx, dz] of this.lineDots) if (Math.hypot(x - dx, z - dz) < 5.2) return false;
+    return true;
+  }
+  get bodyCount(){ return this.world.bodies.length; }
+  get awakeCount(){ let n = 0; for (const o of this.pieces) if (o.b.sleepState !== CANNON.Body.SLEEPING && o.b.type !== CANNON.Body.KINEMATIC) n++; return n; }
+
+  /* ---------- the flight: ten seconds, steered by leaning ---------- */
+  /* start the flight from `from` ({x,y,z}); power 0..1 picks where in the plaza the ball comes down (z) and how fast it hits the ground */
+  startFlight(from, power = 0.5){
+    const p = clamp(power, 0, 1), land = { x: SET.LAND[0], y: BALL_R * 1.4, z: 294 + 9 * p };
+    this.flight = { from: { x: from.x, y: from.y, z: from.z }, land, power: p, t: 0, steerX: 0, steerV: 0, lean: 0, leanS: 0, u: 0, done: false, vz: 10 + 12 * p, pos: { x: from.x, y: from.y, z: from.z }, ring: { x: land.x, z: land.z } };
+    return this.flight;
+  }
+  /* advance the flight by dt with the steer (-1..1, + toward the screen's right as the child sees it: that is -x in the world) */
+  flightStep(dt, lean = 0){
+    const f = this.flight; if (!f || f.done) return f;
+    f.t += dt; f.lean = lean; f.leanS += (lean - f.leanS) * (1 - Math.exp(-dt * 6));
+    f.steerV += (-f.leanS * 2.2 - f.steerV) * (1 - Math.exp(-dt * 1.5)); f.steerX += f.steerV * dt;
+    if (Math.abs(f.steerX) > STEER_MAX){ f.steerX = Math.sign(f.steerX) * STEER_MAX; if (f.steerX * f.steerV > 0) f.steerV = 0; }
+    const u = clamp(f.t / FLY_SECS, 0, 1); f.u = u;
+    f.pos.x = f.from.x + (f.land.x - f.from.x) * u + f.steerX;
+    f.pos.y = f.from.y + (f.land.y - f.from.y) * u + 4 * PEAK * u * (1 - u);
+    f.pos.z = f.from.z + (f.land.z - f.from.z) * u;
+    f.ring.x = clamp(f.land.x + f.steerX + f.steerV / 1.5, -STEER_MAX - 2, STEER_MAX + 2); f.ring.z = f.land.z;
+    if (u >= 1) this._land(f);
+    return f;
+  }
+  _land(f){
+    f.done = true; this.landed = true; this.landedAt = this.s; f.landX = f.pos.x;
+    const b = new CANNON.Body({ mass: 60, shape: new CANNON.Sphere(BALL_R * 1.4), linearDamping: 0.15, angularDamping: 0.2 });
+    b.position.set(f.pos.x, f.land.y, f.land.z); b.velocity.set(f.steerV, -5, f.vz); b.angularVelocity.set(10, 0, 0); this.world.addBody(b);
+    this.ball = { b }; this.ballPiece = { id: 0, desc: 'ball', b, bld: null, moved: true, isBall: true, vis: true }; this.pieces.push(this.ballPiece);
+    this.out.push({ kind: 'landed', x: f.pos.x, z: f.land.z });
+    this._fx('burst', f.pos.x, 1, f.land.z, 70, 1); this._fx('puff', f.pos.x, 1.5, f.land.z, 7);
+    this._big(f.pos.x, 2, f.land.z + 6, 1.6);
+  }
+
+  /* ---------- the crash's effects (the art draws them) and big moments (the camera takes them) ---------- */
+  _fx(kind, x, y, z, a, b, c){ this.out.push({ kind: 'fx', fx: kind, x, y, z, a, b, c }); }
+  _big(x, y, z, dur = 2.0, slow = true){ this.events.push({ p: { x, y, z }, s0: this.s, dur, slow }); this.shake = Math.max(this.shake, 1.4); this.punch = 1; }
+  _score(what, pts, x, z){ this.chain++; this.out.push({ kind: 'score', what, pts, chain: this.chain, x, z }); }
+  /* a small push around a point (wakes and tips what is nearby) */
+  impulseAround(x, y, z, R, k){
+    for (const o of this.pieces){
+      const b = o.b; if (b.mass === 0) continue;
+      const dx = b.position.x - x, dy = b.position.y - y, dz = b.position.z - z, r = Math.hypot(dx, dy, dz); if (r > R || r < 0.1) continue;
+      const f = k * b.mass * (1 - r / R); b.wakeUp(); b.applyImpulse(new CANNON.Vec3(dx / r * f, Math.abs(dy / r) * f * 0.4 + f * 0.6, dz / r * f));
+    }
+  }
+  /* the shooter jumps: the town near the front of the chain rumbles (a small impulse) */
+  rumble(){ if (!this.landed || this.goneGold) return false; const F = this.cur ? this.cur.p : this.front; this.impulseAround(F.x, 0.5, F.z, 14, 2.2); this.shake = Math.max(this.shake, 0.5); this.out.push({ kind: 'rumble', x: F.x, z: F.z }); return true; }
+  _lava(from, to, tf, r = 0.9, gum = false, ci = 0){
+    const b = new CANNON.Body({ mass: 4, shape: new CANNON.Sphere(r), position: new CANNON.Vec3(from.x, from.y, from.z) });
+    b.velocity.set((to.x - from.x) / tf, (to.y - from.y + 9 * tf * tf) / tf, (to.z - from.z) / tf); this.world.addBody(b);
+    const o = { id: this.nextId++, desc: gum ? 'gum|' + (ci % 6) + '|' + r : 'lava|' + r, b, bld: null, moved: true, lava: true, gum, vis: true }; this.pieces.push(o); this.lavaBalls.push(o); return o;
+  }
+  _erupt(V, nLava, extra = []){
+    V.gone = true; V.at = this.s; const top = { x: V.x, y: 8.4 * V.s + 1, z: V.z }, rnd = this.rnd;
+    this._big(V.x, 6 * V.s, V.z, 2.4);
+    for (let k = 0; k < 4; k++) this._fx('puff', V.x + (rnd() - 0.5) * 4, top.y + k * 2.5, V.z + (rnd() - 0.5) * 4, 6 + k * 2, 2.2);
+    this._fx('burst', top.x, top.y, top.z, 160, 1.3);
+    this.impulseAround(V.x, 1, V.z, 13 * V.s, 9);
+    const first = V === this.V1;
+    this.mile[first ? 'v1' : 'v2'] = this.s; this.out.push({ kind: 'erupt', which: first ? 1 : 2, x: V.x, z: V.z });
+    this._score(first ? 'volcano1' : 'volcano2', first ? POINTS.volcano1 : POINTS.volcano2, V.x, V.z);
+    if (first){ this._startLine('B', 0, 2); this.cStart = this.s + 4.5; }
+    const near = this.buildings.filter(b => { const d = Math.hypot(b.x - V.x, b.z - V.z); return !b.hit && !b.big && d > 9 * V.s && d < 46 * V.s; }).sort(() => rnd() - 0.5).slice(0, nLava);
+    for (const b of [...near, ...extra]){ const d = Math.hypot(b.x - V.x, b.z - V.z); this._lava(top, { x: b.x, y: (b.h || 6) * 0.55, z: b.z }, 1.1 + d / 32); }
+  }
+  _burstGold(){
+    if (!this.V2.gone || this.s < this.V2.at + 1.6 || this.goneGold) return;
+    this.goneGold = true; this.goldAt = this.s; this.mile.gold = this.s; const g = this.gold.b.position;
+    this._big(g.x, 4, g.z, 3.2); this._fx('burst', g.x, g.y + 2, g.z, 320, 1.8);
+    for (let k = 0; k < 5; k++) this._fx('puff', g.x + (this.rnd() - 0.5) * 8, 2 + k * 2, g.z + (this.rnd() - 0.5) * 8, 8, 2);
+    this.impulseAround(g.x, 0.5, g.z, 18, 14);
+    this.gold.vis = false; this.gold.dirty = true; this.world.removeBody(this.gold.b);
+    this.out.push({ kind: 'gold', x: g.x, z: g.z }); this._score('gold', POINTS.gold, g.x, g.z);
+  }
+  _rocketGo(){
+    const R = this.rocket; if (R.on >= 0) return;
+    R.on = this.s; this.mile.rocket = this.s; this.world.removeBody(R.b); this._big(R.x, 4, R.z, 1.6); this._fx('puff', R.x, 1, R.z, 6);
+    this.out.push({ kind: 'rocket', x: R.x, z: R.z }); this._score('rocket', POINTS.rocket, R.x, R.z);
+  }
+
+  /* ---------- the dominoes ---------- */
+  lineOf(k){ return this.dom.filter(d => d.line === k); }
+  _startLine(k, from = 0, w = 1.4){ const d = this.lineOf(k)[from]; if (d && d.state === 0){ d.state = 1; d.w = w; if (k === 'A') this.mile.a = this.mile.a ?? this.s; this.out.push({ kind: 'domino', line: k }); } }
+  _dominoes(dt){
+    const DOM = this.dom;
+    for (let i = 0; i < DOM.length; i++){
+      const d = DOM[i], nx = DOM[i + 1] && DOM[i + 1].line === d.line ? DOM[i + 1] : null;
+      if (d.state === 1){
+        d.w += 1.5 * 18 / d.h * Math.sin(Math.max(0.05, d.th)) * dt; d.th += d.w * dt;
+        const hit = Math.asin(Math.min(1, (d.gap - 0.5) / d.h));
+        if (nx && nx.state === 0 && d.th >= hit){ nx.state = 1; nx.w = Math.max(1.5, d.w * 0.85); d.w *= 0.35; }
+        const lim = nx ? (nx.state === 0 ? hit : Math.min(Math.PI / 2 - 0.2, nx.th + hit)) : Math.PI / 2 - 0.02;
+        if (d.th >= lim){ d.th = lim; if (!nx || nx.state === 2 || lim >= Math.PI / 2 - 0.21){ d.state = nx ? d.state : 2; } d.w = 0; if (!nx && !d.done){ d.done = true; this._lineDone(d.line); } }
+        if (nx && nx.state === 2 && d.th >= Math.PI / 2 - 0.21) d.state = 2;
+      }
+      if (d.state === 0) continue;
+      /* the tip: a rotation about the front-bottom edge, which is along the domino's own width axis */
+      const ax = [Math.cos(d.ry), 0, -Math.sin(d.ry)], th = d.th, ct = Math.cos(th), st = Math.sin(th);
+      const q = axisQuat(ax, th, d.ry);
+      /* the centre: (0, h/2, -0.25) turned by the tip and then by the heading, plus the edge point */
+      const c0 = [0, d.h / 2, -0.25], c = rotAxis(rotY(c0, d.ry), ax, ct, st);
+      const cx = c[0] + d.P[0], cy = c[1], cz = c[2] + d.P[1], b = d.o.b;
+      if (dt > 0) b.velocity.set((cx - b.position.x) / dt, (cy - b.position.y) / dt, (cz - b.position.z) / dt);
+      b.angularVelocity.set(ax[0] * d.w, 0, ax[2] * d.w); b.position.set(cx, cy, cz); b.quaternion.set(q[0], q[1], q[2], q[3]);
+      d.o.dirty = true;
+      if (d.state === 2 && !d.rest){ d.rest = true; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); }
+    }
+  }
+  _lineDone(k){
+    if (k === 'A' || k === 'A1' || k === 'A2'){ if (k !== 'A') this._startLine('A', 0, 1.8); if (k === 'A' && !this.V1.gone) this._erupt(this.V1, Math.round(16 * Math.max(0.5, this.dens))); }
+    if (k === 'B' && this.rocket.on < 0) this._rocketGo();
+    if (k === 'C') this.mile.c = this.s;
+  }
+
+  /* ---------- one step of the crash (dt in real seconds; the crash runs on its own slow-motion clock) ---------- */
+  step(dt){
+    this.active.length = 0;
+    /* slow motion for half a second at each big moment */
+    let ts = 1; for (const e of this.events){ const a = this.s - e.s0; if (e.slow && a < 1.0) ts = Math.min(ts, a < 0.45 ? 0.32 : 0.32 + (a - 0.45) / 0.55 * 0.68); }
+    this.ts = ts; const sdt = dt * ts;
+    this.shake *= Math.exp(-dt * 5); this.punch *= Math.exp(-dt * 3);
+    if (!this.landed) return;
+    this.s += sdt;
+    if (this.cStart && this.s > this.cStart){ this.cStart = 0; this._startLine('C', 0, 2); }
+    /* a nudge if nothing the ball did started the chain (a weak shot still starts it: nothing is lost) */
+    if (this.mile.a == null && this.s > 3.5) this._startLine('A', 0, 1.6);
+    this._dominoes(sdt); this.world.step(1 / 120, sdt, 6);
+    if (!this.goneGold && this.V2.gone && this.s > this.V2.at + 2.6) this._burstGold();
+    const Z = CANNON.Body.SLEEPING;
+    for (const o of this.pieces){
+      const b = o.b;
+      if (b.sleepState === Z && !o.lava && !o.dirty) continue;
+      o.dirty = false; this.active.push(o);
+      if (!o.moved && !o.line && (b.velocity.length() > 1.6 || b.angularVelocity.length() > 1.6)){
+        o.moved = true; this.hitsLog.push({ x: b.position.x, y: b.position.y, z: b.position.z, s: this.s }); if (this.hitsLog.length > 40) this.hitsLog.shift();
+        if (o.popper && !o.popped) o.popped = this.s + 0.12;
+        if (o.bld && !o.bld.hit){
+          const B = o.bld; B.hit = true; this._fx('puff', B.x, 1.5, B.z, 4); this._fx('burst', B.x, B.h * 0.6, B.z, 14, 0.7); this.shake = Math.max(this.shake, 0.35);
+          this._score('building', POINTS.building + POINTS.step * Math.min(40, this.chain), B.x, B.z); this.out.push({ kind: 'hit', x: B.x, z: B.z, big: !!B.first });
+          if (this.s - this.lastMinor > 1.1){ this.lastMinor = this.s; this.events.push({ p: { x: B.x, y: B.h * 0.35, z: B.z }, s0: this.s, dur: 1.0, slow: false, minor: true }); this.punch = Math.max(this.punch, 0.4); }
+        }
+      }
+      if (o.lava && !o.gum && !o.splat && b.position.y < 1.2){ o.splat = true; this._fx('puff', b.position.x, 1, b.position.z, 2.5, 1, 'lava'); }
+      /* the set pieces go off when something moving reaches them */
+      if (o.moved && b.mass > 0 && (b.velocity.length() > 1.0 || b.angularVelocity.length() > 1.0)){
+        const px = b.position.x, pz = b.position.z;
+        if (!this.V1.gone && Math.hypot(px - this.V1.x, pz - this.V1.z) < 7.6) this._erupt(this.V1, Math.round(16 * Math.max(0.5, this.dens)));
+        if (b.type !== CANNON.Body.KINEMATIC) for (const d of this.dom) if (d.state === 0 && Math.abs(px - d.o.b.position.x) < 2.6 && Math.abs(pz - d.o.b.position.z) < 2.6 && b.position.y < d.h + 1){ d.state = 1; d.w = 1.6; if (d.line === 'A') this.mile.a = this.mile.a ?? this.s; this.out.push({ kind: 'domino', line: d.line }); }
+        if (this.rocket.on < 0 && Math.hypot(px - SET.ROCKET[0], pz - SET.ROCKET[1]) < 3.6) this._rocketGo();
+        if (!this.goneGold && b !== this.gold.b && Math.hypot(px - this.gold.b.position.x, pz - this.gold.b.position.z) < 4.2) this._burstGold();
+      }
+    }
+    if (!this.goneGold && this.gold.b.velocity.length() > 1.5) this._burstGold();
+    for (const o of this.poppers) if (o.popped && !o.gone && this.s > o.popped){
+      o.gone = true; const p = o.b.position; o.vis = false; o.dirty = true; this.world.removeBody(o.b);
+      this._fx('burst', p.x, p.y + 1, p.z, 50, 1); this._fx('puff', p.x, 1.5, p.z, 5); this.impulseAround(p.x, 0.5, p.z, 12, 8); this.shake = Math.max(this.shake, 0.8); this.punch = Math.max(this.punch, 0.5);
+      for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; this._lava({ x: p.x, y: 2.5, z: p.z }, { x: p.x + Math.cos(a) * 9, y: 1, z: p.z + Math.sin(a) * 9 }, 0.9, 0.55, true, k); }
+      this._score('popper', POINTS.popper, p.x, p.z); this.out.push({ kind: 'pop', x: p.x, z: p.z });
+      if (this.s - this.lastMinor > 0.8){ this.lastMinor = this.s; this.events.push({ p: { x: p.x, y: 2, z: p.z }, s0: this.s, dur: 1.1, slow: false, minor: true }); }
+    }
+    /* the soda rocket: fizzes up and over the town and lands at the big volcano's foot */
+    const R = this.rocket;
+    if (R.on >= 0 && !R.done){
+      const u = clamp((this.s - R.on - 0.5) / 2.6, 0, 1), A = { x: SET.ROCKET[0], z: SET.ROCKET[1] }, B = { x: SET.V2[0] - 7, z: SET.V2[1] - 9 };
+      const at = (k) => ({ x: A.x + (B.x - A.x) * k, y: 4 * 48 * k * (1 - k), z: A.z + (B.z - A.z) * k });
+      if (this.s - R.on < 0.5){ Object.assign(R.pos, { x: A.x, y: Math.sin(this.s * 80) * 0.15, z: A.z }); Object.assign(R.dir, { x: 0, y: 1, z: 0 }); this._fx('puff', A.x + (this.rnd() - 0.5) * 2, 0.6, A.z + (this.rnd() - 0.5) * 2, 2, 0.8, 'fizz'); }
+      else { const p = at(u), q = at(Math.min(1, u + 0.02)); Object.assign(R.pos, p); const l = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) || 1; Object.assign(R.dir, { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }); this._fx('puff', p.x, p.y, p.z, 2.2, 1.2, 'fizz'); }
+      if (this.s - R.on > 0.6 && this.s - R.on < 3.0 && !this.events.some(e => e.follow)) this.events.push({ p: R.pos, s0: this.s, dur: 2.4, slow: false, follow: true });
+      if (u >= 1){ R.done = true; R.gone = true; this._fx('burst', B.x, 2, B.z, 120, 1.2); this._fx('puff', B.x, 2, B.z, 8, 1.8, 'fizz'); this.impulseAround(B.x, 0.5, B.z, 12, 10); this._big(B.x, 3, B.z, 1.2); R.v2At = this.s + 0.5; this.out.push({ kind: 'rocketLand', x: B.x, z: B.z }); }
+    }
+    if (R.v2At && !this.V2.gone && this.s > R.v2At) this._erupt(this.V2, Math.round(34 * Math.max(0.5, this.dens)), [this.castle, this.castle]);
+  }
+  /* where the front of the chain is: the tipping end of the first line still going (not an average of two lines: that puts the camera between them) */
+  leadPoint(){
+    for (const k of ['A', 'A1', 'A2', 'B', 'C']){
+      if (k === 'B' && this.rocket.on >= 0) continue;
+      const l = this.dom.filter(d => d.line === k && d.state === 1).at(-1); if (l) return { x: l.o.b.position.x, y: 1.5, z: l.o.b.position.z };
+    }
+    return null;
+  }
+  /* the crash is over: the golden cupcake has gone and things have settled (or it has gone on far too long) */
+  get settled(){ return this.landed && ((this.goneGold && this.s > this.goldAt + 5.5) || this.s > 70); }
+  /* what the tests and the report read */
+  info(){
+    return { s: this.s, v1: !!this.V1.gone, rocket: this.rocket.on >= 0, v2: !!this.V2.gone, gold: this.goneGold, hit: this.buildings.filter(b => b.hit).length, buildings: this.buildings.length, pops: this.poppers.filter(o => o.gone).length,
+      poppers: this.poppers.length, moved: this.pieces.filter(o => o.moved).length, awake: this.awakeCount, bodies: this.bodyCount, chain: this.chain, mile: { ...this.mile } };
+  }
+}
+
+/* ---- small vector helpers (no three.js) ---- */
+function axisQuat(ax, th, ry){
+  const s = Math.sin(th / 2), c = Math.cos(th / 2), qa = [ax[0] * s, ax[1] * s, ax[2] * s, c], sy = Math.sin(ry / 2), cy = Math.cos(ry / 2), qy = [0, sy, 0, cy];
+  /* qa * qy */
+  return [qa[3] * qy[0] + qa[0] * qy[3] + qa[1] * qy[2] - qa[2] * qy[1], qa[3] * qy[1] - qa[0] * qy[2] + qa[1] * qy[3] + qa[2] * qy[0], qa[3] * qy[2] + qa[0] * qy[1] - qa[1] * qy[0] + qa[2] * qy[3], qa[3] * qy[3] - qa[0] * qy[0] - qa[1] * qy[1] - qa[2] * qy[2]];
+}
+function rotAxis(v, a, c, s){ /* Rodrigues */
+  const d = a[0] * v[0] + a[1] * v[1] + a[2] * v[2], cr = [a[1] * v[2] - a[2] * v[1], a[2] * v[0] - a[0] * v[2], a[0] * v[1] - a[1] * v[0]];
+  return [v[0] * c + cr[0] * s + a[0] * d * (1 - c), v[1] * c + cr[1] * s + a[1] * d * (1 - c), v[2] * c + cr[2] * s + a[2] * d * (1 - c)];
+}
+function rotY(v, ry){ const c = Math.cos(ry), s = Math.sin(ry); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; }
