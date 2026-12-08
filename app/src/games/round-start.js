@@ -3,7 +3,7 @@
    First round of a game:  How to play (about 5 s, timed, it never waits for anyone)  ->  Ready... Set... GO!  ->  play.
    Play again:             Ready... Set... GO! on the Orlis backdrop (about 2.5 s)  ->  play.
    Every round starts on the same plain branded screen, the Orlis backdrop (ui/backdrop.js), never on a picture of the game: the owner (2026-12-07) found Ready... Set... GO! over the blurred
-   game "flipped" to a game that looked different. On GO the backdrop fades into the live game (the standard page fade, ui/transition.js PAGE_S).
+   game "flipped" to a game that looked different. On GO the backdrop fades gently into the live game (0.7 s, 0118).
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): How to play, and then ITS countdown is the GO (no Ready, Set, GO!).
 
    How to play (0095, layout C of the owner-approved mock-up docs/launch/calm-mock/): the background is the Orlis backdrop, the very screen that faded in and waited as the loading screen
@@ -21,7 +21,6 @@ import { color as pal, alpha as palAlpha } from './assets/palette.js';
 import { body, blinkAt, figure, cuboFigure } from '../ui/avatar-art.js';
 import { POSES } from './figure.js';
 import { lettering, standLandmarks, FONT, DESIGN_W, DESIGN_H } from './results-stage.js';
-import { PAGE_S } from '../ui/transition.js';
 
 /* ---------- the named numbers (seconds unless said) ---------- */
 export const START = {
@@ -29,7 +28,7 @@ export const START = {
   howReady: 5.4,             /* how long How to play lasts: Ready... begins this long after the world appears (the name drops in at 0.25 s, so about 5 s of it) */
   howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
-  coverOut: PAGE_S,          /* on GO the Orlis backdrop fades into the live game this fast: the standard page fade (0117) */
+  coverOut: 0.7,             /* on GO the Orlis backdrop fades into the live game this slowly, on a gentle curve (0118: the 0.3 s page fade of 0117 felt abrupt here) */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
   goShown: 0.85,             /* GO! stays this long, then lifts away */
   goLift: 0.35,              /* ...over this long */
@@ -126,7 +125,7 @@ export class StartRun {
   /* how far the cover has softened (0..1, only ever up: the title is gone with it) */
   get into(){ const T = this.times; return T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0; }
   /* the cover's own opacity over the live game: 1 until GO, then it crosses into the game */
-  get coverAlpha(){ return this.t < this.times.go ? 1 : 1 - easeInOut((this.t - this.times.go) / START.coverOut); }
+  get coverAlpha(){ return this.t < this.times.go ? 1 : 1 - smooth((this.t - this.times.go) / START.coverOut); }
   /* How to play's own opacity: 1, then 0 just before Ready... (0096: Ready Set GO! stand alone). A game with its own countdown (Rocket Race) keeps them up to its GO. */
   get howAlpha(){ const T = this.times; return T.own ? 1 : 1 - clamp((this.t - T.ready) / START.howOut + 1); }
   /* 0 before GO, 1 when Cubo, the line and the avatars have gone */
@@ -179,6 +178,7 @@ export function armsBigger(lm, gain = ARM_GAIN, W = DESIGN_W, H = DESIGN_H){
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const easeIn = (x) => Math.pow(clamp(x), 2.2);
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };     /* (a gentle in and out: no steep middle) */
 const easeInOut = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const back = (x) => { x = clamp(x); const s = 1.70158; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };   /* ease-out with a small overshoot */
 const lerp = (a, b, k) => a + (b - a) * k;

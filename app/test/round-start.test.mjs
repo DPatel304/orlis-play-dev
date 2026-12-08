@@ -273,8 +273,8 @@ test('Cubo\'s demonstration loops with the move card\'s own beat; Calmer motion 
   assert.match(main, /calm: calmerMotion\(\)/);
 });
 
-test('the Orlis backdrop is the background (0117): drawn whole and plain (no blur, no veil, no floor shade) through How to play, Ready and Set, then on GO it fades into the live game over the standard page fade', () => {
-  assert.equal(START.coverOut, 0.3, 'the standard page fade (ui/transition.js PAGE_S)');
+test('the Orlis backdrop is the background (0117): drawn whole and plain (no blur, no veil, no floor shade) through How to play, Ready and Set, then on GO it fades gently into the live game (0.7 s, 0118)', () => {
+  assert.equal(START.coverOut, 0.7, 'a gentle fade (0118)');
   const art = { id: 'backdrop' }, cover = { art, cover: null, soft: null, w: 1920, h: 1080, scale: 1, rate: 0, backdrop: true };
   const log = (r, fn = drawCover) => { const out = []; let alpha = 1; const stack = [];
     const c = new Proxy({}, { get: (_, k) => k === 'drawImage' ? (im) => out.push([im.id, +alpha.toFixed(3)]) : k === 'fillRect' ? () => out.push(['fill', +alpha.toFixed(3)]) : k === 'createLinearGradient' ? () => ({ addColorStop(){} }) : k === 'save' ? () => stack.push(alpha) : k === 'restore' ? () => { alpha = stack.pop(); } : () => {}, set: (_, k, v) => { if (k === 'globalAlpha') alpha = v; return true; } });
@@ -283,8 +283,9 @@ test('the Orlis backdrop is the background (0117): drawn whole and plain (no blu
     const run = new StartRun({ how, sound: recorder(), cover });
     assert.deepEqual(log(run), [['backdrop', 1]], 'the backdrop, whole');
     while (run.t < run.times.go - 1e-6){ run.step(DT); assert.deepEqual(log(run, drawStartWorld), [['backdrop', 1]], 'only the backdrop: nothing laid over it (' + run.t.toFixed(2) + ')'); }
-    run.step(0.15); const mid = log(run)[0][1]; assert.ok(mid > 0.05 && mid < 0.95, 'fading into the game: ' + mid);
-    run.step(0.2); assert.deepEqual(log(run), [], 'the game is all there is');
+    run.step(0.1); const early = log(run)[0][1]; assert.ok(early > 0.9, 'it starts gently: ' + early);
+    run.step(0.25); const mid = log(run)[0][1]; assert.ok(mid > 0.3 && mid < 0.7, 'halfway into the game: ' + mid);
+    run.step(0.4); assert.deepEqual(log(run), [], 'the game is all there is');
   }
   /* a round with no picture draws none */
   const none = new StartRun({ how: true, sound: recorder() }); assert.equal(none.cover, null); assert.deepEqual(log(none), []);
