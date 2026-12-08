@@ -68,5 +68,5 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 - The sounds have not been heard together.
 
 ## Pictures
-`stills/`: `9-*` are the rework (the plate view, the wind-up, the camera following a hit, the flag). The earlier stills (0 to 8) are the first build.
-`big-swing-round.mp4`: the rework, two rig children, a whole game. `mockups/`: the first mock-ups as reviewed.
+`stills/`: `9a` to `9d` are the rework (the plate view, the wind-up, the camera following two hits). The earlier stills (0 to 8) are the first build.
+`big-swing-round.mp4`: the rework, two rig children, the first 80 s (the rig player swings a little early, so its hits land in left field and none clears the fence here). `mockups/`: the first mock-ups as reviewed.
