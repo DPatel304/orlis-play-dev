@@ -20,6 +20,7 @@ A one-page brief with these parts, in this order:
    - **Keep it up**.
    - **Freeze** (Sleepy Bear).
    - **Fly** (Pterry Flight).
+   - **Scroll** (Twinkle Sky, 0121): a gentle vertical scroller in the 2D kit. Each child's flyer sits along the bottom right above where they stand and fires stars by itself; waves of things drift down in shapes; soft drops only bounce; gift stars; arms up for a Super Star charged by your own landed stars; a big friend at the end who is cheered up, never beaten. Data plus art given to `createScrollGame` (`app/src/games/types/scroll.js`).
    - **Course** (Ninja Course, 0103): a fixed side-on obstacle course in the 2D kit, run on the spot, raced against your own ghost; the score is the time, the fastest wins, the round ends at the finish line. See "Making a Course game" below.
 
    A new type is a separate, bigger decision.

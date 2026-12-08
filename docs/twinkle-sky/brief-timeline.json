@@ -134,7 +134,7 @@
   },
   {
    "t": 58,
-   "move": "clap",
+   "move": "reach",
    "kind": "action"
   },
   {
@@ -150,7 +150,7 @@
   },
   {
    "t": 66,
-   "move": "clap",
+   "move": "side",
    "kind": "action"
   },
   {
@@ -171,7 +171,7 @@
   },
   {
    "t": 78,
-   "move": "clap",
+   "move": "side",
    "kind": "action"
   },
   {
@@ -199,8 +199,7 @@
  "moves": {
   "main": "side",
   "extra": [
-   "reach",
-   "clap"
+   "reach"
   ]
  },
  "cues": [
@@ -262,7 +261,7 @@
   },
   {
    "t": 56,
-   "move": "clap"
+   "move": "reach"
   },
   {
    "t": 60,
@@ -270,7 +269,7 @@
   },
   {
    "t": 64,
-   "move": "clap"
+   "move": "side"
   },
   {
    "t": 68,
@@ -282,7 +281,7 @@
   },
   {
    "t": 76,
-   "move": "clap"
+   "move": "side"
   },
   {
    "t": 80,
