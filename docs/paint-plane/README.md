@@ -63,15 +63,17 @@ cleared, fewer words, the boss not overlapping things after the fight, and a 3-m
 - **Rig** (`node tools/playtest.mjs --games paint-plane --lineups 1c,2m,3m,4m --seeds 1,2,3 --fresh`): each child fired 3-6 Rainbow Bursts, mostly 4-5 (the 2-3 per 90 s the owner set); the balloon woke every run (2:40-2:46); every child scored; the longest stretch with no point 5-9 s (in the calm stretches).
 - `node tools/pacing-check.mjs paint-plane` passes all 11 rules of the full 3:00 profile (two rests). Tests: `app/test/paint-plane.test.mjs` (19).
 
+- **Lean to steer** (owner, decision 0128): the move card and How to play show a lean; the rig, leaning toward the next thing, still gives each child 3-6 Rainbow Bursts a round (mostly 4-5).
+
 ## How the motion is read
-- Steering: the hips' middle (`reach.js`, smoothed), spread about the picture's middle by 1.6; the plane follows in about 0.1 s. Body points only.
+- Steering: **lean to steer** (owner, 2026-12-08; decision 0128): `tracking/lean.js` (the shoulders' middle against the hips', in body widths, with a dead zone so standing and swaying do nothing). A full lean glides the plane 0.75 of the screen's width a second; upright, it stays where it is; stepping sideways without leaning does not steer. Body points only. (The first builds steered by where the child stood, from the hips; the brief above still says so.)
 - Arms up: `tracking/arms-up.js` (both wrists over the head for 0.2 s). No hand orbs (`noHands: true`).
 
 ## Where it is
 - The game: `app/src/games/paint-plane.js`; its art: `app/src/games/paint-plane-art.js`; the type: `app/src/games/types/scroll.js`; the cover in `app/src/ui/covers.js`; the rig's player and probe in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
 ## Not checked yet
-- The real TV and real children: whether the grey reads as "waiting for paint" and not just dull, how far they step, whether 2-3 Rainbow Bursts feels right.
+- The real TV and real children: whether the grey reads as "waiting for paint" and not just dull, how far they lean and whether the glide speed suits them, whether 2-3 Rainbow Bursts feels right.
 - The shell's move card (bottom left) covers the leftmost plane while it shows; worse now the planes are lower.
 - Whether three minutes without a clock holds a family, and whether the smaller drops are too hard for the youngest (the rig aims well).
 - Pixel ratio 2 stills were not taken for this build (the capture tool's long ratio-2 runs timed out for Twinkle Sky); the 960 x 540 round video and 1920 x 1080 stills are at ratio 1.

@@ -1,5 +1,5 @@
 /* Paint Plane (LABS; brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121), replacing Twinkle Sky (decisions 0124, 0125).
-   Each child flies a little toy plane up over a town that has lost its colour, seen from above; step to steer, the plane lets small paint drops
+   Each child flies a little toy plane up over a town that has lost its colour, seen from above; lean to steer (owner), the plane lets small paint drops
    fly by itself. Everything flying over the town is either gloom to paint or a gift: grey, glum balloons, kites, blimps and drizzle clouds burst
    into their real colours when painted, smile and float off. The ground below starts grey and brightens as each place's gloom is cleared. Drizzle
    clouds drip slow grey drops that only bounce you. Gifts: triple paint, a buddy plane. A child's own landed paint charges their Rainbow Burst
@@ -83,7 +83,7 @@ export function lightOf(g){
 }
 
 export const SPEC = {
-  id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, finishLine: true, hideClock: true,
+  id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
   zones: ZONES,
   beats: { first: 2, every: 4, last: 174, skip: calm },
   busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'kite' })),
@@ -106,7 +106,7 @@ export const SPEC = {
   words: [],
   quiet: true,
   celebrate: 176.5,
-  hint: (n) => n > 1 ? 'Step to steer your plane!' : 'Step to steer!',
+  hint: (n) => n > 1 ? 'Lean to steer your plane!' : 'Lean to steer!',
   summary: (n) => n > 1 ? 'Together you painted the whole town' : 'You painted the whole town',
   art: {
     sky(g, c, W, H){ ground(c, W, H, wyOf(g), zoneAt, lightOf(g)); },

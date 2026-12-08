@@ -32,6 +32,8 @@ function players(xs, ups = []){
     p.hands.left = { x: x - 0.07, y: 0.6, vx: 0, vy: 0, speed: 0 }; p.hands.right = { x: x + 0.07, y: 0.6, vx: 0, vy: 0, speed: 0 };
   });
 }
+/* every present body leans: the shoulders move d across the picture, the hips stay */
+function leanAll(d){ pose.players.forEach(p => { if (!p.present) return; for (const k of [L.L_SHOULDER, L.R_SHOULDER, L.NOSE, L.L_ELBOW, L.R_ELBOW, L.L_WRIST, L.R_WRIST]) p.lm[k] = { ...p.lm[k], x: p.lm[k].x + d }; }); }
 const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); };
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 /* a fresh game with the beats, gifts and surprises turned off, for one thing at a time */
@@ -42,7 +44,7 @@ test('it is a Labs game, not on Home yet, whole-body, with its own name', () => 
   assert.ok(!GAMES.some(g => g.id === 'paint-plane'));
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
   assert.equal(game.noHands, true, 'nothing is touched: no hand orbs (0110)');
-  assert.deepEqual(game.moves, ['side', 'reach']);
+  assert.deepEqual(game.moves, ['lean', 'reach']);
 });
 
 test('the planes are half the size of the type\'s pods and fly low at the bottom of the screen (owner)', () => {
@@ -52,16 +54,22 @@ test('the planes are half the size of the type\'s pods and fly low at the bottom
   assert.ok(g.pod.y * H + g.podK() * H * 0.8 * 0.75 < H, 'the tail stays on screen');
 });
 
-test('each flyer sits above where its child stands (spread about the middle), and follows when they step', () => {
-  players([0.35, 0.65]);
-  const g = quiet(2);
-  run(g, 1.5);
-  assert.ok(g.pods[0].x < 0.5 && g.pods[1].x > 0.5);
-  assert.ok(Math.abs(g.pods[0].x - (0.5 - 0.15 * POD.gain)) < 0.03, 'gain about the middle: ' + g.pods[0].x);
-  players([0.55, 0.65]);
-  run(g, 2);
-  assert.ok(g.pods[0].x > 0.55, 'it followed the step: ' + g.pods[0].x);
-  assert.ok(Math.abs(g.bodyFor(g.pods[1].x) - 0.65) < 0.02);
+test('lean to steer (owner): leaning glides the plane that way, standing upright it stays, and stepping sideways alone does not steer', () => {
+  assert.deepEqual(game.moves, ['lean', 'reach']);
+  assert.equal(game.timeline().moves.main, 'lean');
+  players([0.5]);
+  const g = quiet(1);
+  run(g, 1);
+  assert.equal(g.card(), 'lean'); assert.equal(g.howTo().move, 'lean'); assert.match(g.howTo().text, /Lean/);
+  const x0 = g.pods[0].x;
+  players([0.6]); run(g, 1);
+  assert.ok(Math.abs(g.pods[0].x - x0) < 0.02, 'a step is not a lean: ' + g.pods[0].x);
+  leanAll(0.12); run(g, 1);
+  assert.ok(g.pods[0].x > x0 + 0.2, 'leaning to the picture\'s right glides right: ' + g.pods[0].x);
+  const x1 = g.pods[0].x; players([0.6]); run(g, 1);
+  assert.ok(Math.abs(g.pods[0].x - x1) < 0.06, 'upright: it stays');
+  leanAll(-0.12); run(g, 3);
+  assert.ok(g.pods[0].x < 0.15, 'and back the other way, to the edge: ' + g.pods[0].x);
 });
 
 test('small paint drops (owner: more challenging) burst a grey balloon into colour for the child whose drop it was; it smiles and floats away', () => {

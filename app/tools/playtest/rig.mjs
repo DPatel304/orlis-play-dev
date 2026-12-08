@@ -19,6 +19,7 @@ import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
 
 export const W = 1920, H = 1080, A = 16 / 9;
+const LEAN_SIGN = 1;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, k) => a + (b - a) * k;
 export function mulberry32(seed){
@@ -1198,21 +1199,24 @@ export const BRAINS = {
   /* ------------------------------------------------------------ Paint Plane (a Scroll game): step under the next thing coming down, step aside from a grey drop
      now and then, and reach up with both arms when the Rainbow Burst is ready (a child notices a second or two late). Each body stays near where it stood: a child
      in a living room steps about, it does not run across the room */
+  /* (the rig's cmd.lean is the body's own lean; on the mirrored picture that is the other way) */
   'paint-plane': {
     act(ctx, p, now, dt){
-      const g = ctx.inst, seat = p.slot, m = p.mem; m.now = now;
+      const g = ctx.inst, seat = p.slot, m = p.mem; m.now = now; p.cmd.lean = 0;
       if (seat < 0 || seat >= g.players){ idleStance(p, now, null); return; }
       p.state = 'on';
-      if (m.home == null) m.home = p.sx;
-      const roam = g.players > 2 ? 0.1 : 0.16;
+      /* lean to steer: lean toward the next thing to paint (or away from a grey drop), upright when under it */
       if (m.next == null || now >= m.next){
         m.next = now + (p.isChild ? 0.55 : 0.4) + p.rng() * 0.35;
         let x = g.aimFor(seat);
         const d = g.dropNear(seat);
         if (d && p.rng() < (p.isChild ? 0.45 : 0.8)) x = g.pods[seat].x + (d.x <= g.pods[seat].x ? 0.12 : -0.12);
-        m.goal = clamp(g.bodyFor(x), m.home - roam, m.home + roam);
+        m.goal = x;
       }
-      if (Math.abs(m.goal - p.sx) > 0.02) p.walkTo(m.goal);
+      const err = (m.goal ?? g.pods[seat].x) - g.pods[seat].x;
+      const want = Math.abs(err) < 0.015 ? 0 : clamp(err * 12, -1, 1) * 0.9 * LEAN_SIGN;
+      m.leanNow = (m.leanNow || 0) + (want - (m.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3 : 5));
+      p.cmd.lean = m.leanNow * p.amp.lean;
       if (g.superReady(seat)){ if (m.readyAt == null) m.readyAt = now + (p.isChild ? 1.2 : 0.7) + p.rng() * 1.2; }
       else m.readyAt = null;
       if (m.readyAt != null && now >= m.readyAt) doMove(p, 'reach', now, dt); else p.releaseHands(now);

@@ -15,7 +15,7 @@
        kinds: { [kind]: { hp, pts, r, vy, drips?, cheers? } }, gifts: [{ at, kind }], superStar: { from, hits, plan: [the seconds the checker reads] },
        boss: { at, fullBy, perHit, points }, shower: { from, gap, kind }, surprises: [{ at, kind }], words: [{ at, text, moment? }],
        celebrate, hint, howTo, art, short? (false: a full 3:00 round with rests, 0070), beats.skip?(t) (no wave: a calm stretch), busy?, finishLine?, hideClock?,
-       pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
+       steer? ('side': the flyer sits above where the child stands; 'lean': it glides while they lean, tracking/lean.js), pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
        dropTint? (a palette name); boss.leave? (once happy he floats up and away, so nothing overlaps him) }
    A kind with ground: true sits on the scrolling ground (Paint Plane's houses): it does not bob, and once done it stays where it is and scrolls
    on with the ground (th.done, th.by the seat whose shot finished it, th.doneAt when), so the art can draw it finished.
@@ -28,6 +28,7 @@ import { color } from '../assets/palette.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { reaches } from '../reach.js';
 import { ArmsUpWatch } from '../../tracking/arms-up.js';
+import { LeanWatch } from '../../tracking/lean.js';
 import { MomentSlot } from '../moments.js';
 import { sfx } from '../../audio/sound.js';
 import { createFx } from '../../ui/juice.js';
@@ -53,12 +54,15 @@ export const GIFT = { vy: 0.16, r: 0.045 };
 /* the Super Star: how fast it rises, where it bursts, the share of the boss's bar it fills, its size */
 export const SUPER = { vy: 1.3, burstY: 0.42, boss: 0.12, r: 0.09 };
 /* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
+/* steering by leaning (spec.steer 'lean'): a full lean moves the flyer LEAN.speed widths a second; upright, it stays where it is */
+export const LEAN = { speed: 0.75 };
+/* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
 export const BOSS = { y: 0.36, enter: 2.5, s: 0.2 };
 
 export function createScrollGame(spec){
   const game = {
     id: spec.id, moods: spec.moods || ['move'], unit: spec.unit || 'points', name: spec.name, stars: spec.stars || 1, accent: spec.accent,
-    secs: spec.secs, moves: ['side', 'reach'], noHands: true, type: 'scroll', finishLine: !!spec.finishLine,
+    secs: spec.secs, moves: [spec.steer === 'lean' ? 'lean' : 'side', 'reach'], noHands: true, type: 'scroll', finishLine: !!spec.finishLine,
     create(n){ return new ScrollGame(spec, n); },
     timeline(){ return timelineOf(spec); }
   };
@@ -77,13 +81,13 @@ export const superAsks = (spec) => { const out = [], b = beatsOf(spec); for (con
    into view), except the beats where the Super Star is ready (arms up, cued when it charges); every scheduled surprise is a surprise. */
 export function timelineOf(spec){
   const moments = [], cues = [], ups = superAsks(spec);
-  for (const t of beatsOf(spec)){ const move = ups.includes(t) ? 'reach' : 'side'; moments.push({ t, move, kind: 'action' }); cues.push({ t: t - 2, move }); }
+  for (const t of beatsOf(spec)){ const move = ups.includes(t) ? 'reach' : (spec.steer === 'lean' ? 'lean' : 'side'); moments.push({ t, move, kind: 'action' }); cues.push({ t: t - 2, move }); }
   for (const s of spec.surprises) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
   moments.push({ t: spec.celebrate, move: 'celebrate', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   for (const b of busyOf(spec)) moments.push({ t: b.t, move: 'watch', kind: 'busy', dur: 2 });
   moments.sort((a, b) => a.t - b.t);
-  return { secs: spec.secs, short: spec.short !== false, zones: spec.zones.map(z => ({ ...z })), moments, moves: { main: 'side', extra: ['reach'] }, cues };
+  return { secs: spec.secs, short: spec.short !== false, zones: spec.zones.map(z => ({ ...z })), moments, moves: { main: spec.steer === 'lean' ? 'lean' : 'side', extra: ['reach'] }, cues };
 }
 
 /* where a wave's things start, relative to (cx, 0): [dx, dy] for each, in widths and heights (dy up is negative: they come in later) */
@@ -107,7 +111,7 @@ class ScrollGame {
     this.t = 0; this.over = false;
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.popped = Array.from({ length: MAX_PLAYERS }, () => 0);
-    this.reach = reaches(MAX_PLAYERS); this.armsUp = new ArmsUpWatch();
+    this.reach = reaches(MAX_PLAYERS); this.armsUp = new ArmsUpWatch(); this.leanW = new LeanWatch(); this.steer = spec.steer || 'side';
     this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, tilt: 0, lastX: 0.5 }));
     this.things = []; this.shots = []; this.drops = []; this.gifts = []; this.supers = []; this.pops = []; this.splashes = [];
     this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.turn = 0;
@@ -134,6 +138,7 @@ class ScrollGame {
     const here = this._present();
     if (t < 1 && here.length && !this.spec.quiet) this.say.text = this.spec.hint(here.length);
     this.armsUp.step(dt, pose.players, this.players);
+    if (this.steer === 'lean') this.leanW.step(dt, pose.players, this.players);
     for (let i = 0; i < this.players; i++){ const p = pose.players[i]; if (p && p.present) this.reach[i].step(dt, p, pose.mouse.active); }
     this._pods(dt, here);
     this._events(here, W, H);
@@ -150,8 +155,11 @@ class ScrollGame {
     for (const i of here){
       const pd = this.pods[i], r = this.reach[i];
       const bx = pose.mouse.active && i === 0 ? pose.mouse.x : r.ready ? r.x : pose.players[i].centre.x;
-      const want = clamp(0.5 + (bx - 0.5) * POD.gain, POD.edge, 1 - POD.edge);
-      if (!pd.seen){ pd.x = want; pd.seen = true; }
+      const there = clamp(0.5 + (bx - 0.5) * POD.gain, POD.edge, 1 - POD.edge);
+      if (!pd.seen){ pd.x = there; pd.seen = true; pd.want = there; }
+      /* leaning: the flyer glides while the child leans (the mouse still puts it where it points); stepping: it sits above where they stand */
+      let want = there;
+      if (this.steer === 'lean' && !(pose.mouse.active && i === 0)){ const ln = this.leanW.out[i]; pd.want = clamp((pd.want ?? pd.x) + (ln && ln.ok ? ln.lean : 0) * LEAN.speed * dt, POD.edge, 1 - POD.edge); want = pd.want; }
       pd.lastX = pd.x; pd.x += (want - pd.x) * k;
       pd.tilt += (clamp((pd.x - pd.lastX) / Math.max(dt, 1e-3) * 0.6, -0.3, 0.3) - pd.tilt) * Math.min(1, dt * 8);
       pd.bump = Math.max(0, pd.bump - dt); pd.triple = Math.max(0, pd.triple - dt); pd.buddy = Math.max(0, pd.buddy - dt);
@@ -419,11 +427,11 @@ class ScrollGame {
 
   /* the move card: step at first; arms up while a child's Super Star is ready */
   card(){
-    if (this.t < 6) return 'side';
+    if (this.t < 6) return this.steer === 'lean' ? 'lean' : 'side';
     if (this._present().some(i => this._ready(i))) return 'reach';
     return null;
   }
-  howTo(){ return { move: 'side', text: this.spec.hint(this._present().length || 1), icon: '' }; }
+  howTo(){ return { move: this.steer === 'lean' ? 'lean' : 'side', text: this.spec.hint(this._present().length || 1), icon: '' }; }
   hud(){
     const goal = this.boss && this.boss.state !== 'in' ? clamp(this.cheer, 0, 1) : null;
     const ready = this._present().some(i => this._ready(i));
