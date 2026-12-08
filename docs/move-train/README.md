@@ -1,6 +1,6 @@
 # Move Train: copy the growing chain of moves (brief, mockups only)
 
-Status: **approved by the owner (2026-12-07): build it in LABS.** Name chosen by the owner. Owner's answers: the cards stay face up, the driver picks the new move, the train stops at 6 carriages (the default; the owner did not change it). Pass the Beat (the other idea) is dropped.
+Status: **built in LABS (2026-12-08), not yet seen on a real TV.** Approved by the owner 2026-12-07. Name chosen by the owner. Owner's answers: the cards stay face up, the driver picks the new move, the train stops at 6 carriages (the default; the owner did not change it). Pass the Beat (the other idea) is dropped.
 
 **Pitch.** A toy train puffs across a meadow, Cubo at the controls. Every carriage carries one move card. Each round a new carriage
 rolls in and hooks on the back: Cubo hops down and shows its move, then everyone does the WHOLE train from the front, carriage by
@@ -39,19 +39,42 @@ and the whole family plays it together as one team.
 - **Setting:** a sunny meadow with a toy railway. Carriages in the object colours (orange, teal, cocoa); the engine in toy red and
   blue; player colours only on flags, stars, spotlights and the children.
 
-## Timeline (90 s, `brief-timeline.json`; `node tools/pacing-check.mjs ../docs/move-train/brief-timeline.json` passes all 11 rules)
+## Timeline (as built, 90 s; `timeline()` in `app/src/games/move-train.js`, checked by `node tools/pacing-check.mjs move-train`)
+Eleven rounds of pick, roll in, copy and hook on, then the Full steam round (the whole train twice) and the celebration. The surprises are tied to round starts, so they sit a little off the brief's round numbers.
 | Time | Zone | What happens | New move | Energy |
 |---|---|---|---|---|
-| 0:00 | Station | The train arrives. Clap chains of 1, 2, 3, 4. 0:12 the driver changes. | clap | warm |
-| 0:21 | Station | A jump carriage hooks on. 0:24 the first tunnel. | jump | warm |
-| 0:25 | Meadow | Chains of 5 and 6, beat 0.8 s. From about 0:35 the oldest carriage uncouples as each new one hooks on. 0:36 a golden carriage. 0:48 a cow on the track. | | build |
-| 0:50 | Hills | Beat 0.7 s. A reach-up carriage hooks on. 1:00 "Faster!". 1:10 over a bridge. | reach up | peak |
-| 1:15 | Full steam | 1:20 Full steam! the whole train at 0.6 s, twice. 1:27 the celebration toot and confetti. | | finale |
+| 0:00 | Station | The train arrives. Clap chains of 1, 2, 3, 4. 0:11.7 the driver changes. | clap | warm |
+| 0:21 | Station | The jump carriage is offered alone (round 3, the pick ends 0:21.0). | jump | warm |
+| 0:25 | Meadow | Beat 0.8 s. 0:29 the first tunnel ("?" cards, "Tunnel!"). 0:37.6 a golden carriage (double stars). 0:46.9 the first uncoupling (round 6, the chain is at the cap of 6). 0:48 a cow on the track. | | build |
+| 0:50 | Hills | Beat 0.7 s. 0:54 to 0:56 the reach-up carriage is offered alone (round 7). 1:00 "Faster!". 1:10 over a bridge (5.5 s). | reach up | peak |
+| 1:20 | Full steam | "Full steam!" the whole train twice at 0.6 s. 1:27.8 the celebration (confetti, hooray). | | finale |
 
 ## The owner's answers (2026-12-07)
 1. Cards stay face up (only the tunnel hides them).
 2. The train stops at 6 carriages.
 3. The driver picks the new move.
 
+## How the motion is read
+- **Existing detectors only, nothing new in the engine.** Clap: `ClapWatch` per seat (hands together, as in the Clap games). Jump: one `JumpWatch` for the room, set to the HOP size, so a small child's hop counts and a stray hop costs nothing (a move is only ever credited, never punished). Reach up: one `ArmsUpWatch` for the room; it counts if the arms are held up while the carriage is lit. A `CrankWatch` per seat is read too, so a child waving a clap-ish motion is not lost.
+- **Pick phase (2 s):** the first offered move the DRIVER does becomes the carriage; otherwise Cubo picks the glowing default. The driver is the child in seat order among those present at GO; a child alone is always the driver.
+- **Copy phase:** each carriage lights one per beat from the front with a beat ring. A matching move by a child, from `0.15 s` before the beat to `0.15 s` after the ring closes (plus a `0.1 s` tracking delay), takes the nearest unclaimed matching carriage window and drops a star in that child's colour. A miss is one wobble, a puff and `boing`; nothing is taken away and the chain never restarts.
+- **Mouse stand-in:** one click is a clap, a quick up-flick a jump, held high an arm raise, so the game can be played without a camera.
+
+## Where it is
+- The game `app/src/games/move-train.js` (schedule `build()`/`SCHED`, `phaseAt`, `timeline()`); the art `app/src/games/move-train-art.js` (2D kit, palette names only); tests `app/test/move-train.test.mjs` (18);
+  the rig's brain `app/tools/playtest/rig.mjs` (`move-train`: a queue of timed moves on the game's own `asks()`, recall 0.9 child / 0.97 adult minus 0.025 per carriage beyond 3) and `PROBES['move-train']` in `app/tools/playtest.mjs`; the cover in `app/src/ui/covers.js`; the tile and blurb in `app/src/ui/menu.js`; registered in `LABS` only in `app/src/games/index.js`.
+- `app/test/no-purple-no-hand-dots.test.mjs`: the `noHands` allow-list now lists `move-train` as well (the brief requires `noHands: true`).
+- `node tools/playtest.mjs --games move-train --lineups 1c,2m,4m --seeds 1 --out /tmp/move-train.json`
+
+## Not checked yet
+- **On the real TV with real children and a camera.** The rig claps cleanly (about 70 to 80 % detected) and jumps (about 90 %); real small children may clap off the beat, hop low, or not raise their arms high enough for the arms-up reading.
+- Whether 2.0 s is enough for a driver to choose by doing; whether children understand that doing a move is the pick.
+- Whether four children standing close can be told apart by the clap detector; the credit goes to the nearest unclaimed carriage window, not to a specific seat.
+- Memory load: a chain of 6 at 0.6 s a beat in the finale may be a lot for the youngest; the cards stay face up except in the tunnel.
+- Sound: nothing was listened to on a speaker (honk, twinkle, boing, hooray are the existing sfx). Frame rate on the TV (headless timings mean nothing).
+- The pacing check passes with three "too busy" warnings on surprise gaps (0:11.7, 0:21, 0:29.1, 0:37.6 are close together), a deliberate choice for the early build-up.
+- The cow crosses on the grass between the train and the children; not seen on a real screen.
+
 ## Pictures
+`stills/`: 1 one child picking, Cubo shows a new move (pixel ratio 2), 2 four children copying (new driver), 3 a miss (the orange carriage wobbles and puffs), 4 the tunnel ("?" cards), 5 Full steam (speed lines), 6 the results. Transform drift: 0 frames in every run (1x and dpr 2).
 `mockups/`: cover, solo (Cubo shows the new move), four (everyone copies), miss, tunnel, finale, sheet. Drawn by `app/tools/move-train-mock.mjs`.

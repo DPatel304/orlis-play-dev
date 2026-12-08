@@ -624,6 +624,10 @@ export function doMove(p, move, now, dt){
     if (p.mem.jumpN !== n){ p.mem.jumpN = n; p.hop(K.jumpM * (0.7 + 0.6 * p.rng()) * p.amp.jump); }
     p.cmd.fast = 4; p.cmd.kl = u > 0.03 && u < 0.38 ? 0.7 : 0; p.cmd.kr = u > 0.08 && u < 0.43 ? 0.7 : 0;
     p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
+  } else if (move === 'clap'){
+    /* a clap in rhythm (Move Train): the hands out at the sides of the chest, then snapped together, a clap every period */
+    const T = per(0.9, 1.2), u = (cyc % T) / T, gy = sh + p.armLen * p.k * 0.3, cx = (p.J.lSh.x + p.J.rSh.x) / 2, out = Math.abs(p.J.rSh.x - p.J.lSh.x) * 0.9;
+    if (u < 0.6){ p.L.goal(cx - out, gy, now); p.R.goal(cx + out, gy, now); } else { p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
   } else if (move === 'jump'){
     const T = per(1.1, 1.6);
     const n = Math.floor(cyc / T);
@@ -1225,6 +1229,51 @@ export const BRAINS = {
       p.state = 'on';
       const m = { reach: 'reach', jump: 'jump', flap: 'flap', squat: 'squat' }[card];
       if (m) doMove(p, m, now, dt);
+    }
+  },
+
+  /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
+     They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
+  'move-train': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.cmd.hold = false;
+      const m = p.mem.mt || (p.mem.mt = { seen: new Set(), q: [], cur: null, pickR: -1 }), ask = g.asks(seat, 1.4), ch = p.isChild;
+      /* the pick: when it is my turn, choose one of the cards a moment after they float up */
+      if (ask.pick && ask.pick.length && m.pickR !== g.ri){
+        m.pickR = g.ri;
+        m.q.push({ move: ask.pick[Math.floor(p.rng() * ask.pick.length)], at: g.t + p.delay + (ch ? 0.3 : 0.2) + p.rng() * (ch ? 0.7 : 0.5), pick: true });
+      }
+      /* the carriages about to light: do the move when its ring closes (if I remember) */
+      for (const s of ask.slots){
+        const key = g.ri + ':' + s.id; if (m.seen.has(key)) continue; m.seen.add(key);
+        const n = g.R.n, pr = Math.max(0.6, (ch ? 0.9 : 0.97) - 0.025 * Math.max(0, n - 3));
+        if (p.rng() < pr) m.q.push({ move: s.move, at: s.at + (ch ? 0.06 : -0.02) + (p.rng() - 0.4) * (ch ? 0.3 : 0.16) });
+      }
+      m.q.sort((a, b) => a.at - b.at);
+      /* the next thing to do starts as soon as the one before is done (a clap is done a moment after the hands meet) */
+      /* (the body does what it is told about p.delay later, as a person who sees the ring coming starts a little early: the clock here is the game's, ahead by that delay) */
+      const gt = g.t + p.delay;
+      if (m.cur && (gt > m.cur.at + 0.6 || (m.q.length && gt > m.cur.at + 0.12 && gt > m.q[0].at - 0.5))) m.cur = null;
+      if (!m.cur && m.q.length && gt >= m.q[0].at - 0.5) m.cur = m.q.shift();
+      const c = m.cur;
+      if (!c){ p.state = 'idle'; p.releaseHands(now); return; }
+      const ph = gt - c.at, sh = p.J.shY, cx = (p.J.lSh.x + p.J.rSh.x) / 2, sw = Math.abs(p.J.rSh.x - p.J.lSh.x);
+      p.state = 'on';
+      if (c.move === 'clap'){
+        const gy = sh + p.armLen * p.k * 0.3;
+        if (ph < -0.45){ p.releaseHands(now); }
+        else if (ph < 0){ p.L.goal(cx - sw * 0.9, gy, now); p.R.goal(cx + sw * 0.9, gy, now); }
+        else if (ph < 0.3){ p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
+        else m.cur = null;
+      } else if (c.move === 'jump'){
+        if (ph >= -0.12 && !c.hopped){ c.hopped = true; p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); }
+        p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
+        if (ph > 0.5) m.cur = null;
+      } else if (c.move === 'reach'){
+        if (ph < -0.45){ p.releaseHands(now); }
+        else if (ph < 0.45){ const gy = p.J.topY - p.armLen * p.k * 0.6; p.L.goal(p.J.lSh.x - 0.015, gy, now); p.R.goal(p.J.rSh.x + 0.015, gy, now); }
+        else m.cur = null;
+      } else m.cur = null;
     }
   }
 };

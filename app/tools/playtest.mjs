@@ -483,6 +483,16 @@ PROBES['twinkle-sky'] = (ctx) => {
   };
 };
 
+/* Move Train: stars per try (a child present at a carriage's turn is a try), the misses that wobbled a carriage, the picks the driver made against Cubo's, how long the train got, the golden stars, stars per seat */
+PROBES['move-train'] = (ctx) => ({
+  frame(){},
+  finish(){
+    const g = ctx.inst, tries = g.chances || 0;
+    return { rounds: g.R ? g.R.r + 1 : 0, chain: g.chain.length, uncoupled: Math.max(0, (g.picks || []).length - g.chain.length), tries, stars: g.credits, starShare: r2(g.credits / Math.max(1, tries)), wobbles: g.misses, goldStars: g.golds,
+      picksByDriver: (g.picks || []).filter(p => p.byDriver).length, picksByCubo: (g.picks || []).filter(p => !p.byDriver).length, perSeat: g.score.map((x, i) => g.seen[i] ? x : null), team: g.teamTotal(), };
+  }
+});
+
 /* a Dodge game has a health bar each and no score (decision 0064): how many hits each player took, whether and when (seconds into the round) they went out, and where their bar stood at the end */
 const dodgeProbe = (ctx) => {
   const base = madeProbe(ctx);
