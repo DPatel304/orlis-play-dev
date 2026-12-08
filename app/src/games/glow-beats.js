@@ -60,8 +60,9 @@ export const LEAD_BEATS = 2;
 export const WINDOWS = { perfect: 0.12, great: 0.25, good: 0.45 };
 export const POINTS = { perfect: 3, great: 2, good: 1 };
 export const COMBO_AT = [8, 16];
-export const HIT_K = 1.25;                  /* a touch counts this far from the pad's middle, in pad radii: generous for little hands */
+export const HIT_K = 1.25, HIT_K_CROWD = 1.5;                  /* a touch counts this far from the pad's middle, in pad radii: generous for little hands */
 export const MISS_FADE = 0.4;
+export const HIT_FADE = 0.35;               /* a hit pad's ghost (and its burst) is gone this soon */
 /* The tracker reports a hand later than it was there: the camera hands over a picture about every 33 ms (30 looks a second; the longest gap 42 ms: docs/two-cameras.md) and a look takes about 25 to 35 ms
    (docs/tracking-trial.md, docs/ir-pose-test.md), so the hand the game reads is about 70 to 80 ms old (the drawn orb is a little further behind again, tracking/calm.js delayMax 0.12 s). A child who puts
    their hand on the pad exactly on the beat is read that much late, so every touch from a tracked hand is judged TRACK_DELAY earlier. The mouse has no such delay. */
@@ -128,6 +129,24 @@ const CHART = (() => {
   return out.sort((a, b) => a.beatTime - b.beatTime || (a.pos < b.pos ? -1 : 1));
 })();
 export function buildChart(seat = 0){ return CHART.map(e => ({ ...e })); }
+/* CROWDED rounds (3 or 4 children, each with a narrow lane): fewer things at once beats more. The same chart, thinned in ONE way for everybody: a double (one each side) becomes one pad, and the pads
+   alternate left, right, left, right (every pad on its beat), at two heights (beside the shoulder, then lower: an arm below it) so a pad never comes up where the one before it is still fading.
+   Still one shared chart: every child's copy of a beat is the same pad in the same place round their own body. CROWD_N: this many children or more are "crowded". */
+export const CROWD_N = 3;
+const CROWD = (() => {
+  const m = new Map(); let n = 0, sway = 0;
+  for (const e of CHART){
+    if (e.kind === 'double'){ if (m.has(e.beat)) continue; }
+    let pos = e.pos, kind = e.kind;
+    if (kind === 'double' || kind === 'pad' || kind === 'gold' || kind === 'soft'){ pos = ((n >> 1) % 2 ? 'down-' : '') + (n % 2 ? 'right' : 'left'); n++; if (kind === 'double') kind = 'pad'; }
+    else if (kind === 'sway') pos = 'low-' + (sway++ % 2 ? 'right' : 'left');
+    m.set(e.beat, { ...e, pos, kind, pair: null });
+  }
+  m.delete(SEC[7] + 2);          /* (the ending: the one pad before the giant one goes, so the giant one has the lane to itself) */
+  return m;
+})();
+export const crowdChart = () => [...CROWD.values()].map(e => ({ ...e }));
+export const CUE_FAR = { crowd: 0.36 };          /* (a crowded lane's cue closes in from 1.5 x the pad, not 2.1 x) */
 export const GIANT_AT = beatTime(SEC[7] + 4);
 export const CELEBRATE_AT = 86;
 
@@ -136,18 +155,19 @@ export const moveOf = (ev) => ev.kind === 'sway' ? 'lean' : 'reach';
 
 /* ---------- where a pad goes ----------
    rc: a child's reach { x, top, bottom, arm } (reach.js: shares of the picture; arm in picture heights); lane: { lo, hi } the child's own side-to-side space. Pure. Returns { x, y } as shares. */
-export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = null, paired = false){
+export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = null, paired = false, crowd = false){
   const arm = rc.arm, shoulder = rc.top + ARM_UP * arm, dx = (f) => f * arm / aspect, s = /left/.test(pos) ? -1 : 1;
   let x = rc.x, y;
-  if (pos === 'left' || pos === 'right'){ x += s * dx(0.8); y = shoulder - 0.05 * arm; }
+  if (pos === 'left' || pos === 'right'){ x += s * dx(0.8); y = shoulder + (crowd ? 0.1 : -0.05) * arm; }      /* (a crowded round's upper slot sits a little lower: out of the middle band where "Together!" stamps) */
   else if (pos === 'high-left' || pos === 'high-right'){ x += s * dx(0.62); y = shoulder - 0.55 * arm; }
   else if (pos === 'centre'){ y = shoulder - 0.1 * arm; }            /* (in front of the chest) */
+  else if (pos === 'down-left' || pos === 'down-right'){ x += s * dx(0.6); y = shoulder + 1.0 * arm; }       /* (a crowded round's lower slot: a hanging arm's length below the shoulder, a little in from the upper one: 0.9 of an arm below it, so a pad never comes up on top of the one before it, and the hand can still reach it) */
   else { x += s * dx(1.0); y = shoulder + 0.8 * arm; }        /* low-left, low-right */
   const rMin = r || (PAD_R[kind] || 0.07);          /* (r: the pad's real radius, when it has been made smaller for a narrow lane) */
   /* (never up under the clock, the scores and the hint words: the pad's top edge stays below 0.13) */
   y = clamp(y, Math.max(rc.top + 0.02, 0.13 + rMin), rc.bottom - 0.05);
   if (lane){
-    const m = rMin / aspect + (r ? 0.004 : 0.01);
+    const m = crowd ? 1.1 * (1.14 + CUE_FAR.crowd) * rMin / aspect + 0.004 : rMin / aspect + (r ? 0.004 : 0.01);      /* (a crowded lane keeps the pad's whole closing cue inside it) */
     /* one of a double pair: the two pads keep a clear gap between them, on either side of the middle of the child's space */
     if (paired){ const mid = (lane.lo + lane.hi) / 2, half = 1.2 * rMin / aspect; x = s < 0 ? Math.min(x, mid - half) : Math.max(x, mid + half); }
     x = clamp(x, Math.min(lane.lo + m, lane.hi - m), Math.max(lane.hi - m, lane.lo + m));
@@ -231,7 +251,7 @@ class GlowBeats {
     this.score = each(() => 0); this.combo = each(() => 0); this.hits = each(() => 0); this.perfects = each(() => 0); this.misses = each(() => 0);
     this.reach = reaches(MAX_PLAYERS);
     this.chart = buildChart(); this.ptr = each(() => 0);                /* (one shared chart: every child's pointer walks the same list) */
-    this.pads = []; this.words = []; this.pairs = new Map(); this.groups = new Map(); this.fw = [];
+    this.pads = []; this.words = []; this.crowdAt = new Map(); this.pairs = new Map(); this.groups = new Map(); this.fw = [];
     this.total = 0; this.bonus = 0; this.seen = each(() => false); this.stars = 0; this.togetherAt = -99; this.togethers = 0; this.line = [];
     this.t = 0; this.idle = 0; this.over = false; this.fired = new Set(); this.fin = false; this.hidePlayers = false;
     this.W = 1920; this.H = 1080;
@@ -311,34 +331,40 @@ class GlowBeats {
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
       const chart = this.chart;
       while (this.ptr[i] < chart.length && chart[this.ptr[i]].beatTime - lead <= t){
-        const ev = chart[this.ptr[i]++];
+        let ev = chart[this.ptr[i]++];
         if (!this._here(i) || t > ev.beatTime + WINDOWS.good || this.fin) continue;
+        /* a crowded round (3 or 4 children here when the beat's first copy comes up) is thinned for everybody alike: a double is one pad, the pads alternate sides (CROWD) */
+        let crowd = this.crowdAt.get(ev.beat);
+        if (crowd === undefined){ let n = 0; for (let q = 0; q < Math.min(this.players, MAX_PLAYERS); q++) if (this._here(q)) n++; crowd = n >= CROWD_N; this.crowdAt.set(ev.beat, crowd); }
+        if (crowd){ if ((ev.kind === 'double' && ev.pos === 'right') || !CROWD.has(ev.beat)) continue; ev = CROWD.get(ev.beat); }
         const rc = this.reach[i], p = pose.players[i], body = rc.ready ? rc : { x: p.centre ? p.centre.x : (i + 0.5) / this.players, top: 0.3, bottom: 0.85, arm: 0.2 };
         const kind = ev.kind === 'double' ? 'pad' : ev.kind === 'sway' ? 'pad' : ev.kind;
         /* (the pads are made smaller in a narrow lane; a double pair smaller still, so its two pads never touch: 4.4 radii fit in the lane) */
         const lane = this._lane(i), dbl = ev.pair != null, r0 = PAD_R[kind] || 0.072, laneW = (lane.hi - lane.lo) * aspect;
-        const sc = Math.min(clamp(body.arm / 0.24, 0.85, 1.1), Math.max(dbl ? 0.4 : 0.6, laneW * (dbl ? 0.19 : 0.225) / r0));
-        const pos = padPos(body, ev.pos, aspect, lane, kind, r0 * sc, dbl);
+        /* (crowded: the pad and its whole closing cue fit its lane (counted from the body to the nearer edge, twice), with room for the pad beside it (6.8 radii), and the two slots one above the other stay clear (0.31 of an arm a radius)) */
+        const sc = crowd ? Math.max(0.2, Math.min(clamp(body.arm / 0.24, 0.85, 1.1), 2 * Math.max(0.05, Math.min(body.x - lane.lo, lane.hi - body.x)) * aspect / (kind === 'giant' ? 3.6 : 6.8) / r0, 0.31 * body.arm / r0))
+          : Math.min(clamp(body.arm / 0.24, 0.85, 1.1), Math.max(dbl ? 0.4 : 0.6, laneW * (dbl ? 0.19 : 0.225) / r0));
+        const pos = padPos(body, ev.pos, aspect, lane, kind, r0 * sc, dbl, crowd);
         let pair = null;
         if (ev.pair != null){ const key = i + ':' + ev.pair; pair = this.pairs.get(key); if (!pair){ pair = { used: new Set() }; this.pairs.set(key, pair); } }
         /* the same pad for every child: one group for a beat (all the copies of it, for every child that is here) */
         let grp = this.groups.get(ev.beat);
         if (!grp){ let n = 0; for (let q = 0; q < Math.min(this.players, MAX_PLAYERS); q++) if (this._here(q)) n++; grp = { beat: ev.beat, n, pads: [], seats: new Set(), hits: 0, failed: false, said: false }; this.groups.set(ev.beat, grp); }
-        const pad = { i, ev, kind, x: pos.x, y: pos.y, r: (PAD_R[kind] || 0.072) * sc, beatT: ev.beatTime, appearT: t, state: 'live', age: 0, hitK: 0, pair, group: grp, gold: ev.kind === 'gold', giant: ev.kind === 'giant', was: new Set(), stay: new Set() };
+        const pad = { i, ev, kind, x: pos.x, y: pos.y, r: (PAD_R[kind] || 0.072) * sc, beatT: ev.beatTime, appearT: t, state: 'live', age: 0, hitK: 0, pair, group: grp, crowd, gold: ev.kind === 'gold', giant: ev.kind === 'giant', was: new Set(), stay: new Set() };
         grp.pads.push(pad); grp.seats.add(i);
         for (const [side, h] of this._hands(i)) if (this._inside(pad, h, W, H)){ pad.was.add(i + side); pad.stay.add(i + side); }
         this.pads.push(pad);
       }
     }
   }
-  _inside(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < pad.r * HIT_K; }
+  _inside(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < pad.r * (pad.crowd ? HIT_K_CROWD : HIT_K); }
 
   /* a touch is judged by its time from the pad's beat */
   _judge(dt, W, H){
     const t = this.t, mouse = pose.mouse.active, used = new Set(), late = mouse ? 0 : TRACK_DELAY;
     for (const pad of this.pads){
       pad.age += dt;
-      if (pad.state === 'hit'){ pad.hitK = Math.min(1, pad.hitK + dt / 0.45); continue; }
+      if (pad.state === 'hit'){ pad.hitK = Math.min(1, pad.hitK + dt / HIT_FADE); continue; }
       if (pad.state === 'miss'){ pad.hitK = Math.min(1, pad.hitK + dt / MISS_FADE); continue; }
     }
     /* (the pad nearest its beat first: a hand on two pads at once, one still in its late window, scores the one it is playing) */
@@ -374,7 +400,11 @@ class GlowBeats {
     const c = this.combo[i], level = c >= COMBO_AT[1] ? 3 : c >= COMBO_AT[0] ? 2 : 1;
     const x = pad.x * W, y = pad.y * H, R = pad.r * H, col = PLAYER_COLORS[i];
     /* (the pop-up starts below POP_TOP: it rises about 100 px, so it never climbs into the score pills and the clock at the top) */
-    this.j.score(x, Math.max(y - R * 1.45, H * 0.15 + 100), pts, { color: col, level });
+    /* (one pop-up per child at a time, a little smaller in a crowded round, and inside the child's own lane) */
+    const ln = this._lane(i), px = clamp(x, (ln.lo + 0.03) * W, (ln.hi - 0.03) * W);
+    this.j.pops = this.j.pops.filter(q => q.who !== i);
+    this.j.score(px, Math.max(y - R * 1.45, H * 0.15 + 100), pts, { color: col, level: pad.crowd ? Math.min(level, 2) : level });
+    const pop = this.j.pops[this.j.pops.length - 1]; if (pop){ pop.who = i; if (pad.crowd) pop.k = 0.8; }
     this._word(pad, rating, x, y, R, W, H);
     this.avatars.hit(pad.x, pad.y, i);
     if (this.fx && (pad.gold || pad.giant)) this.fx.sparkle(x, y, 'ui.gold', pad.giant ? 24 : 10);
@@ -405,17 +435,18 @@ class GlowBeats {
   }
   /* the rating word: ONE per child at a time (a new one replaces the old, they never stack), small, put below the pad, or beside it, wherever it is clear of every pad that is up */
   _word(pad, rating, x, y, R, W, H){
-    const size = H * 0.032, w = size * 0.62 * RATING_WORD[rating].length, h = size * 1.1, live = this.pads.filter(p => p.state === 'live' && p !== pad);
+    const ln = this._lane(pad.i), lo = Math.max(0, ln.lo * W), hi = Math.min(W, ln.hi * W);
+    const size = H * (pad.crowd ? 0.027 : 0.032), w = size * 0.62 * RATING_WORD[rating].length, h = size * 1.1, live = this.pads.filter(p => p.state === 'live' && p !== pad);
     const tries = [[0, 1.45], [0, -1.45 - 0.9], [1.35, 0.5], [-1.35, 0.5]];
     let at = null;
     for (const [dx, dy] of tries){
-      const wx = clamp(x + dx * (R + w * 0.5), w * 0.5 + 4, W - w * 0.5 - 4), wy = clamp(y + dy * R, H * 0.2, H - h);
+      const wx = clamp(x + dx * (R + w * 0.5), lo + w * 0.5 + 2, Math.max(lo + w * 0.5 + 2, hi - w * 0.5 - 2)), wy = clamp(y + dy * R, H * 0.2, H - h);
       const clear = live.every(p => { const px = p.x * W, py = p.y * H, rr = p.r * H * 1.3; return Math.abs(wx - px) > w * 0.5 + rr || Math.abs(wy - py) > h * 0.5 + rr; });
       if (!at) at = { x: wx, y: wy };       /* (the first place, if none is clear) */
       if (clear){ at = { x: wx, y: wy }; break; }
     }
     this.words = this.words.filter(q => q.i !== pad.i);
-    this.words.push({ x: at.x, y: at.y, text: RATING_WORD[rating], col: color(RATING_COL[rating]), age: 0, i: pad.i });
+    this.words.push({ x: at.x, y: at.y, size, text: RATING_WORD[rating], col: color(RATING_COL[rating]), age: 0, i: pad.i });
   }
   /* the giant pad bursts everything */
   _giantBurst(W, H){
@@ -456,7 +487,7 @@ class GlowBeats {
     if (!this.fin) this.finish(W, H);
     dt = Math.min(dt, 0.1); this.t += dt; this.W = W; this.H = H;
     this.j.step(dt); this.fx && this.fx.step(dt);
-    for (const p of this.pads){ p.age += dt; p.hitK = Math.min(1, p.hitK + dt / 0.45); }
+    for (const p of this.pads){ p.age += dt; p.hitK = Math.min(1, p.hitK + dt / (p.state === 'hit' ? HIT_FADE : 0.45)); }
     this.pads = this.pads.filter(p => p.age < 1.2);
     for (const w of this.words) w.age += dt;
     this.words = this.words.filter(w => w.age < 0.85);
@@ -479,20 +510,20 @@ class GlowBeats {
     /* the shared chart, made visible: a dashed gold line joins the copies of the next pad that is coming (when two or more children play) */
     this._shareLine(c, W, H);
     /* the pads: the ones about to be hit last, so the soonest is on top. A pad is a thing: an object colour (never a child's); the child's colour is in the burst, the word and the pop-up */
-    const beatT = this.t, spread = this.players >= 3 ? 0.75 : 1;
+    const beatT = this.t;
     const pads = this.pads.slice().sort((a, b) => b.beatT - a.beatT);
     for (const p of pads){
-      const col = PAD_COLS[p.kind] || PAD_COLS.pad, x = p.x * W, y = p.y * H, r = p.r * H, k = clamp(p.age / 0.18, 0, 1);
+      const col = PAD_COLS[p.kind] || PAD_COLS.pad, x = p.x * W, y = p.y * H, r = p.r * H, k = clamp(p.age / 0.18, 0, 1), cueFar = p.crowd ? CUE_FAR.crowd : undefined, spread = p.crowd ? 0.42 : this.players >= 3 ? 0.75 : 1;
       if (p.state === 'live'){
         const lead = p.beatT - p.appearT, u = lead > 0.001 ? clamp((beatT - p.appearT) / lead, 0, 1.2) : 1, past = beatT - p.beatT;
         const pulse = past >= 0 ? Math.max(0, 1 - past / 0.25) : 0;
-        drawPad(c, x, y, r, col, { k, u: past < 0.12 ? Math.min(u, 1) : null, pulse, kind: p.kind, ring: 'earth.snow' });
+        drawPad(c, x, y, r, col, { k, u: past < 0.12 ? Math.min(u, 1) : null, pulse, kind: p.kind, ring: p.kind === 'gold' ? 'ui.gold' : 'earth.snow', cueFar });
       } else if (p.state === 'hit'){
-        drawPad(c, x, y, r, col, { k: 1, fade: 0.7 + 0.3 * p.hitK, kind: p.kind });
-        hexBurst(c, x, y, r * 0.8, PLAYER_COLORS[p.i], clamp(p.hitK * 1.5, 0, 0.99), spread);
+        drawPad(c, x, y, r, col, { k: 1, fade: Math.min(1, 0.45 + 0.55 * p.hitK * 1.3), kind: p.kind });
+        hexBurst(c, x, y, r * 0.8, PLAYER_COLORS[p.i], clamp(p.hitK * 1.15, 0, 0.99), spread);
       } else drawPad(c, x, y, r, col, { k: 1, fade: p.hitK, kind: p.kind });
     }
-    for (const w of this.words) ratingWord(c, w.x, w.y, H * 0.032, w.text, w.col, w.age);
+    for (const w of this.words) ratingWord(c, w.x, w.y, w.size || H * 0.032, w.text, w.col, w.age);
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
     if (shook) c.restore();
@@ -510,7 +541,7 @@ class GlowBeats {
     if (same.length < 2) return;
     const lead = next.beatT - next.appearT, u = lead > 0.001 ? clamp((this.t - next.appearT) / lead, 0, 1) : 1;
     c.save(); c.setLineDash([H * 0.018, H * 0.02]); c.lineCap = 'round'; c.lineJoin = 'round';
-    c.globalAlpha = 0.25 + 0.45 * u; c.strokeStyle = color('ui.gold'); c.lineWidth = Math.max(3, H * 0.0055);
+    const crowd = same.length >= 3; c.globalAlpha = crowd ? 0.14 + 0.2 * u : 0.25 + 0.45 * u; c.strokeStyle = color('ui.gold'); c.lineWidth = Math.max(3, H * (crowd ? 0.004 : 0.0055));
     c.beginPath(); same.forEach((p, k) => k ? c.lineTo(p.x * W, p.y * H) : c.moveTo(p.x * W, p.y * H)); c.stroke();
     c.restore();
   }
