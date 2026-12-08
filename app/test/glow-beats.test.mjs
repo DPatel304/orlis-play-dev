@@ -146,7 +146,7 @@ test('pads lie inside each child\'s own reach band, beside their own body: a sma
         const lane = g._lane(i), pos = padPos(rc, e.pos, W / H, lane, e.kind, null, e.pair != null && e.move !== 'clap'), r = (PAD_R[e.kind] || 0.07);
         assert.ok(pos.y >= rc.top - 1e-9 && pos.y <= rc.bottom + 1e-9, `size ${size} seat ${i} ${e.pos}: y ${pos.y.toFixed(2)} in ${rc.top.toFixed(2)}..${rc.bottom.toFixed(2)}`);
         assert.ok(pos.x >= lane.lo && pos.x <= lane.hi, `${e.pos} in the child's own lane`);
-        assert.ok(Math.abs(pos.x - rc.x) <= FAR * rc.arm / (W / H) + 0.03, `${e.pos} within arm's length sideways: ${Math.abs(pos.x - rc.x).toFixed(3)} for an arm of ${rc.arm.toFixed(2)}`);
+        assert.ok(Math.abs(pos.x - rc.x) <= Math.max(FAR * rc.arm / (W / H), lane.hi - lane.lo) + 0.03, `${e.pos} within the child's own lane sideways (the owner: pads spread over the whole TV, a step out and back): ${Math.abs(pos.x - rc.x).toFixed(3)} for an arm of ${rc.arm.toFixed(2)}`);
         assert.ok(r > 0);
       }
     }
@@ -769,7 +769,7 @@ test('a sweep: a ribbon from a start pad to an end pad two beats on; hit both, a
       g.step(DT, W, H);
     }
     assert.ok(sawEnd, 'the end pad comes up when the light starts'); const B = rib.endPad; assert.ok(B);
-    if (!follow){ hand(0, 'right', B.x, B.y); g.step(DT, W, H); }
+    hand(0, 'right', B.x, B.y); g.step(DT, W, H);      /* (the hand arrives on the end pad: with the pads spread to the lane's edge a long ribbon moves fast, so the light's last bit is a big jump) */
     to(g, rib.endT + 0.6);
     return { g, A, B, rib };
   };

@@ -236,8 +236,8 @@ export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = 
   y = clamp(y, Math.max(rc.top + 0.02, 0.13 + rMin), rc.bottom - 0.05);
   if (lane){
     const m = crowd ? 1.1 * (1.14 + CUE_FAR.crowd) * rMin / aspect + 0.004 : rMin / aspect + (r ? 0.004 : 0.01);      /* (a crowded lane keeps the pad's whole closing cue inside it) */
-    /* a reach that would run out of the child's own space is scaled to fit it (the farthest, FAR arms, lands on the lane's edge; the others keep their order, so two moves never land on one spot) */
-    if (!crowd){ const avail = s < 0 ? rc.x - (lane.lo + m) : lane.hi - m - rc.x, need = dx(FAR); if (avail > 0 && avail < need) x = rc.x + dx(o[0]) * avail / need; }
+    /* the reaches are scaled so the farthest (FAR arms) lands on the lane's edge, for a small child and a tall one alike (the owner wants the pads all over the TV; the others keep their order, so two moves never land on one spot) */
+    if (!crowd){ const avail = s < 0 ? rc.x - (lane.lo + m) : lane.hi - m - rc.x, need = dx(FAR); if (avail > 0) x = rc.x + dx(o[0]) * avail / need; }      /* (the owner: spread over the whole TV, so the farthest reach always lands at the lane's edge, nearer or farther than FAR arms; a step out and back) */
     /* one of a double pair: the two pads keep a clear gap between them, on either side of the middle of the child's space */
     if (paired && crowd) x = rc.x + s * Math.max(Math.abs(dx(o[0])), 1.5 * rMin / aspect);        /* (a crowded pair: one pad each side of the body, at least 3 radii apart) */
     else if (paired){ const half = 1.2 * rMin / aspect, room = m + half, mid = lane.hi - lane.lo < 2 * room + 2 * half ? (lane.lo + lane.hi) / 2 : clamp(rc.x, lane.lo + room, lane.hi - room); x = s < 0 ? Math.min(x, mid - half) : Math.max(x, mid + half); }
