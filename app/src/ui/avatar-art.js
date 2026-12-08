@@ -206,6 +206,27 @@ function scrubHand(ar, sx, sy, S){
   const u = [Math.sin(ar.a1 * DEG), Math.cos(ar.a1 * DEG)], v = [Math.sin(ar.a2 * DEG), Math.cos(ar.a2 * DEG)], fs = ar.fs == null ? 1 : ar.fs;
   return [sx + (u[0] * 0.0675 + v[0] * 0.1325 * fs) * S, sy + (u[1] * 0.0675 + v[1] * 0.1325 * fs) * S];
 }
+/* the paddle in the paddle card: a wooden shaft through both hands, a T-grip at the top, the blade (an object colour) down in the water at the low end, a few drops flying */
+function drawPaddle(x, rg, S, shx, shy){
+  const hL = scrubHand(rg.arms[0], -shx, shy, S), hR = scrubHand(rg.arms[1], shx, shy, S), sg = rg.side || 1;
+  const low = sg > 0 ? hR : hL, high = sg > 0 ? hL : hR, n = Math.hypot(low[0] - high[0], low[1] - high[1]) || 1;
+  const ux = (low[0] - high[0]) / n, uy = (low[1] - high[1]) / n;            /* along the shaft, toward the blade */
+  const top = [high[0] - ux * S * 0.1, high[1] - uy * S * 0.1], end = [low[0] + ux * S * (rg.dip ? 0.3 : 0.2), low[1] + uy * S * (rg.dip ? 0.3 : 0.2)];
+  x.save(); x.lineCap = 'round';
+  x.strokeStyle = INK(); x.lineWidth = S * 0.05; x.beginPath(); x.moveTo(top[0], top[1]); x.lineTo(end[0], end[1]); x.stroke();
+  x.strokeStyle = color('earth.bark', 'light'); x.lineWidth = S * 0.03; x.beginPath(); x.moveTo(top[0], top[1]); x.lineTo(end[0], end[1]); x.stroke();
+  x.save(); x.translate(top[0], top[1]); x.rotate(Math.atan2(uy, ux) + Math.PI / 2); x.fillStyle = color('earth.bark', 'light'); x.strokeStyle = INK(); x.lineWidth = S * 0.016;
+  x.beginPath(); x.roundRect(-S * 0.06, -S * 0.02, S * 0.12, S * 0.04, S * 0.02); x.fill(); x.stroke(); x.restore();
+  x.save(); x.translate(end[0], end[1]); x.rotate(Math.atan2(uy, ux) - Math.PI / 2); x.fillStyle = color('thing.orange'); x.strokeStyle = INK(); x.lineWidth = S * 0.018;
+  x.beginPath(); x.ellipse(0, S * 0.07, S * 0.065, S * 0.13, 0, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore();
+  /* the splash: drops flying up off the blade, when it is in the water */
+  if (rg.dip){
+    x.fillStyle = color('sea.sunlit'); x.strokeStyle = INK(); x.lineWidth = S * 0.012;
+    [[0.1, -0.02, 0.03], [0.2, -0.09, 0.024], [0.06, -0.14, 0.02]].forEach(([ox, oy, r], j) => { const f = ((rg.frame || 0) + j) % 2 * 0.02;
+      x.beginPath(); x.arc(end[0] + sg * (ox + f) * S, end[1] + (oy - f) * S + S * 0.12, r * S, 0, Math.PI * 2); x.fill(); x.stroke(); });
+  }
+  x.restore();
+}
 /* a leg, hanging from the hip joint (hx, hy) at the bottom edge of the torso; s shortens it (a squat, a lifted foot); a1 the thigh, a2 the shin */
 function drawLeg(x, a, S, hx, hy, a1, a2, s = 1){
   const L = S * BODY.legLen * s, w = S * BODY.legW;
@@ -343,6 +364,13 @@ const MOVES = {
      marks along the ground ahead of him - three swoosh lines and a few little leaves tumbling - say "swoosh" */
   sweep: (i) => { const p = P('sweep', i), s = Lp(-1, 1, p);
     return rig({ k: 0.88, headDrop: 0.06, rot: 0.2 * s, sho: { x: 0.2, y: 0.15 }, armsFront: true, mark: 'sweep', frame: i, arms: [AR(38 * s, 92 * s, 0.95), AR(38 * s, 92 * s, 0.95)] }); },
+  /* paddling a raft (White Water): standing, both hands on one paddle held across his front, the blade dipping on one side, then swung over to the other
+     (four stills: dip left, across, dip right, across); the paddle is drawn under his hands, and a splash flies up where the blade is in the water */
+  paddle: (i) => { const f = i % 4, sg = f === 0 ? -1 : f === 2 ? 1 : f === 1 ? 1 : -1, dip = f % 2 === 0;
+    /* dip: the hand on the blade's side low toward it, the other high across (it holds the top grip); across: both hands at the chest, the paddle level */
+    const up = dip ? [-sg * 130, -sg * 160] : [-sg * 70, -sg * 110], low = dip ? [sg * 35, sg * 55] : [sg * 70, sg * 110];
+    const arms = sg > 0 ? [AR(up[0], up[1], 0.85), AR(low[0], low[1], 0.95)] : [AR(low[0], low[1], 0.95), AR(up[0], up[1], 0.85)];
+    return rig({ k: dip ? 0.92 : 0.97, rot: (dip ? 0.16 : 0.05) * sg, sho: { x: 0.2, y: 0.12 }, armsFront: true, mark: 'paddle', frame: i, side: sg, dip, arms }); },
   scrub: (i) => { const a = P('scrub', i) * 2 * Math.PI, f = Math.cos(a), g = Math.sin(a);
     return rig({ sho: { x: 0.2, y: 0.09 }, armsFront: true, mark: 'scrub', frame: i, arms: [AR(-62 + 8 * g, 95 + 62 * f, 0.8 + 0.2 * g), AR(62 - 8 * g, -95 - 62 * f, 0.8 + 0.2 * g)] }); }
 };
@@ -494,7 +522,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
     const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0, rg.arms[i].fs, back));
     if (!rg.armsFront && !rg.armsOver) arms();
     cc.save(); cc.translate(0, torsoTop); drawTorso(cc, a, S, bw, bh); cc.restore();
-    if (rg.armsFront) arms();
+    if (rg.armsFront){ if (rg.mark === 'paddle') drawPaddle(cc, rg, S, shx, shy); arms(); }
     cc.save(); cc.translate(0, headTop); drawHead(cc, a, S, back, t); if (wear) drawHeadFront(cc, wear, S, back); cc.restore();
     if (wear){ cc.save(); cc.translate(0, torsoTop); drawTorsoFront(cc, wear, S, back); cc.restore(); }      /* (a neck piece follows the torso's lean, a hat or glasses the head) */
     if (rg.armsOver) arms();

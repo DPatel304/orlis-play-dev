@@ -67,3 +67,9 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 - The falls are the climax: at 1:10 (`SURGE_AT`) the river suddenly runs about twice as fast, white streaks race past the raft, the roar and spray
   pulse, the mist of the falls billows up at the top and the current funnels the raft to the middle. Over the lip it hangs in the air longer and
   lands with a bigger splash and shake, then the river eases back for the coin shower and the dock.
+
+## 2026-12-08 (later): the owner's TV notes
+- No steering arrows ahead of the raft. No pull: a treasure is only collected when the raft itself touches it (a smaller reach than before).
+- No progress line on the right. The top bar is the way to the finish: the goal bar's paper with a little river inside, a finish flag at its end
+  and a small raft riding along it (`hud().goal = { fill, journey: 'raft' }`, the shell's `journeyBar` in hud.js). No stars.
+- How to play shows Cubo paddling (a new `paddle` move card: both hands on one paddle, dipping on one side, then the other), not sweeping leaves.

@@ -35,8 +35,8 @@ const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; }
 import { FAVS } from '../ui/look.js';
 import { torsoLean, leanUnit } from './rocket-race.js';
 import { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from './rowing-race.js';
-import { riverWorld, fishJump, dock, mist, riverLine, finishMark, splash } from '../kit2d/rowing.js';
-import { raft, seatsFor, bladeNow, raftWake, noseWave, steerChevrons, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../kit2d/raft.js';
+import { riverWorld, fishJump, dock, mist, splash } from '../kit2d/rowing.js';
+import { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../kit2d/raft.js';
 
 export const ROUND = 90;
 /* the stages: the run, the chute, the boulders, the crocodile, the wave train, the falls (the finale) */
@@ -54,7 +54,7 @@ export const ZONES = [
    falls for arms up. */
 export const BEAT = { first: 4, every: 4, lead: 2, last: 84 };
 export const BEATS = []; for (let t = BEAT.first; t <= BEAT.last; t += BEAT.every) BEATS.push(t);
-export const moveAt = (t) => (t >= 22 && t <= 44 ? 'lean' : t === 76 ? 'reach' : 'sweep');
+export const moveAt = (t) => (t >= 22 && t <= 44 ? 'lean' : t === 76 ? 'reach' : 'paddle');
 /* the surprises (none of them asks for a move) */
 export const SCHEDULE = [
   { at: 7, kind: 'wave' },
@@ -208,7 +208,7 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
 export default {
   id: 'white-water', moods: ['team', 'move'], unit: 'treasures', done: ['collected', 'treasures'], name: 'White Water', stars: 1, accent: color('thing.orange'),
-  secs: ROUND, moves: ['sweep', 'lean', 'reach'],
+  secs: ROUND, moves: ['paddle', 'lean', 'reach'],
   create(n){ return new WhiteWater(n); },
   timeline(){ return timeline(); }
 };
@@ -220,7 +220,7 @@ export function timeline(){
   for (const t of BEATS){ const move = moveAt(t); moments.push({ t, move, kind: 'action' }); cues.push({ t: +(t - BEAT.lead).toFixed(3), move }); }
   for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
-  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'sweep', extra: ['lean', 'reach'] }, cues };
+  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'paddle', extra: ['lean', 'reach'] }, cues };
 }
 
 class WhiteWater {
@@ -469,9 +469,8 @@ class WhiteWater {
         if (!o.hit && o.y < 1 && ((px - rx) / hw) ** 2 + ((py - ry) / hl) ** 2 < 1){ o.hit = true; if (o.kind === 'rock' || o.kind === 'log') this._bump(o, px, py, W, H); else this._boink(o, px, py, W, H); }
         continue;
       }
-      /* a treasure: the raft collects it when it touches it (a gentle pull as it comes near, so a child is rewarded for being nearly there) */
-      if (py > ry - 0.38 * H && py < ry && Math.abs(px - rx) < 0.2 * W) o.x += (this.x - o.x) * Math.min(1, dt * 1.3);
-      const rad = o.r * H, tx = (px - rx) / (0.36 * S + rad), ty = (py - ry) / (0.44 * S + rad);
+      /* a treasure: the raft collects it only when the raft itself touches it (no pull: the owner found it far too easy, 2026-12-08) */
+      const rad = o.r * H, tx = (px - rx) / (0.3 * S + rad * 0.8), ty = (py - ry) / (0.42 * S + rad * 0.8);
       if (tx * tx + ty * ty < 1) this._collect(o, px, py, W, H);
     }
     this.items = this.items.filter(o => o.y < 1.2 && o.x > -0.3 && o.x < 1.3 && !(o.state === 1 && o.k > 0.6));
@@ -592,7 +591,6 @@ class WhiteWater {
     if (shook) c.restore();
     mist(c, W, H, this.mistK * (this.landedAt ? 0 : 1), t);
     if (this.flash > 0){ c.save(); c.globalAlpha = this.flash * 0.3; c.fillStyle = color('earth.snow'); c.fillRect(0, 0, W, H); c.restore(); }
-    if (!this.hidePlayers) this._track(c, W, H);
   }
 
   _creatures(c, W, H){
@@ -652,7 +650,6 @@ class WhiteWater {
     const f = this.t >= GLIDE_AT ? 1 - ease((t - GLIDE_AT) / GLIDE_SECS) : 1;
     raftWake(c, x, y, S, k * f, this.steer, t, this.fall && this.fall.t < 1.6 ? 0.8 : 0);
     noseWave(c, x, y, S, k * f, t);
-    steerChevrons(c, x, y, S, this.steer, t);
     const riders = this.order.map((i) => ({
       tint: PLAYER_COLORS[i], look: lookOf(i), ang: this.ang[i], lean: clamp(this.lean[i] + Math.sin(t * 22 + i) * this.wob * 0.6, -1, 1),
       wob: Math.sin(t * 14 + i * 2) * 0.012 * this.wob + (this.cheer > 0.5 ? Math.abs(Math.sin(t * 9 + i)) * -0.012 * this.cheer : 0), cheer: this.cheer, grin: this.grin > 0.05 ? 1 : 0
@@ -665,33 +662,19 @@ class WhiteWater {
   }
 
   /* the river line: how far down the river the raft is, no numbers: one raft marker, the finish flag at the top */
-  _track(c, W, H){
-    const t = this.t, a = clamp((t - 1) / 0.8, 0, 1) * (t >= GLIDE_AT ? clamp(1 - (t - GLIDE_AT) / 0.8, 0, 1) : 1);
-    if (a <= 0.01) return;
-    const x = TRACK.x * W, y0 = TRACK.y0 * H, y1 = TRACK.y1 * H, w = TRACK.w * H, r = TRACK.r * H, u = clamp(t / LANDED, 0, 1), y = y1 - (y1 - y0) * u;
-    c.save(); c.globalAlpha = a;
-    riverLine(c, x, y0, y1, w, H, t);
-    finishMark(c, x, y0 - r * 0.55, r * 0.8, t);
-    c.fillStyle = color('meadow.fresh'); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(2, H * 0.003); c.beginPath(); c.arc(x, y1 + r * 0.1, r * 0.3, 0, TAU); c.fill(); c.stroke();
-    /* the little raft */
-    c.save(); c.translate(x, y); c.beginPath(); c.ellipse(0, 0, r * 0.62, r * 0.82, 0, 0, TAU); c.fillStyle = color('thing.orange'); c.fill(); c.lineWidth = Math.max(2, H * 0.003); c.stroke();
-    c.beginPath(); c.ellipse(0, 0, r * 0.32, r * 0.5, 0, 0, TAU); c.fillStyle = color('earth.path'); c.fill(); c.stroke(); c.restore();
-    c.restore();
-  }
-
   /* ---------- the shell's side ---------- */
   holdStep(dt){ this.j.step(dt); this.fx && this.fx.step(dt); }
   /* How to play (0091): the move and its words */
-  howTo(){ return { move: 'sweep', text: this._firstWords(), icon: '' }; }
+  howTo(){ return { move: 'paddle', text: this._firstWords(), icon: '' }; }
   _firstWords(){ return this._seats().length === 1 ? 'Paddle and lean to steer!' : 'Paddle together!'; }
   /* the move card: the paddle at the start, the lean as the chute begins, arms up for the falls */
   card(){
     const t = this.t;
-    return t < 9 ? 'sweep' : t >= STAGES[1] + 1 && t < STAGES[1] + 10 ? 'lean' : t >= FINALE - 0.5 && t < FINALE + 4 ? 'reach' : null;
+    return t < 9 ? 'paddle' : t >= STAGES[1] + 1 && t < STAGES[1] + 10 ? 'lean' : t >= FINALE - 0.5 && t < FINALE + 4 ? 'reach' : null;
   }
   hud(){
     const score = Array.from({ length: MAX_PLAYERS }, (_, i) => Math.round(this.shown[i]));
-    return { score, scoreText: score.map(fmt), scoreStyle: 'face', showLives: false, goal: clamp(this.total / GOAL, 0, 1), words: this.say, moment: this.moment.spec };
+    return { score, scoreText: score.map(fmt), scoreStyle: 'face', showLives: false, goal: { fill: clamp(this.t / LANDED, 0, 1), journey: 'raft' }, words: this.say, moment: this.moment.spec };
   }
   pausable(){ return false; }
   tally(){

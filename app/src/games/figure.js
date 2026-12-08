@@ -48,6 +48,8 @@ export const POSES = {
   scrub:  (p) => { const a = p * 6.2832; return { arms: [[[-0.5, -0.1], [-0.3 + 0.28 * Math.cos(a), -0.42 + 0.2 * Math.sin(a)]], [[0.5, -0.1], [0.3 - 0.28 * Math.cos(a), -0.42 + 0.2 * Math.sin(a)]]] }; },
   /* sweeping leaves with both arms: bent over a little, both hands low and together, swooshing from one side across to the other (p: how far across, 0..1) */
   sweep:  (p) => ({ yOff: 0.1, lean: L(-0.3, 0.3, p), arms: [[[L(-0.75, -0.2, p), 0.2], [L(-1.0, -0.4, p), 0.5]], [[L(-0.2, 0.75, p), 0.2], [L(-0.35, 1.0, p), 0.5]]] }),
+  /* paddling a raft: both hands on one paddle, dipping it on one side, then across to the other (p: 0 the left, 1 the right) */
+  paddle: (p) => ({ lean: L(-0.25, 0.25, p), arms: [[[L(-0.7, -0.1, p), -0.05], [L(-0.95, -0.25, p), 0.35]], [[L(0.1, 0.7, p), -0.05], [L(0.25, 0.95, p), 0.35]]] }),
   side:   (p) => ({ lean: L(0, 0.25, p), arms: [[[-0.6, -0.25], [-0.25, 0.0]], [[0.6, -0.25], [0.25, 0.0]]],
     legs: [[[-0.15, 0.32], [-0.2, 0.7]], [[L(0.25, 0.6, p), 0.32], [L(0.3, 0.95, p), 0.7]]] }),
 };
@@ -72,7 +74,8 @@ export const FRAMES = {
   freeze: [[0, 'wow'], [1, 'wow'], [0, 'wow'], [1, 'wow']],
   side:   [[0, 'smile'], [0.5, 'smirk'], [1, 'smirk'], [1, 'smirk']],
   scrub:  [[0, 'grin'], [0.25, 'smile'], [0.5, 'grin'], [0.75, 'joy']],                 /* a quarter of the way round the circle each drawing */
-  sweep:  [[0, 'grin'], [0.35, 'smile'], [0.7, 'joy'], [1, 'grin']],                    /* wound up on the left, then across to the right in three drawings, and again (a sweep goes one way, then comes back for the next) */
+  sweep:  [[0, 'grin'], [0.35, 'smile'], [0.7, 'joy'], [1, 'grin']],
+  paddle: [[0, 'grin'], [0.5, 'smile'], [1, 'joy'], [0.5, 'smile']],                   /* dip on the left, across, dip on the right, across */                    /* wound up on the left, then across to the right in three drawings, and again (a sweep goes one way, then comes back for the next) */
 };
 /* which drawing a move is on at time t (seconds since it began) */
 export const frameAt = (pose, t) => { const f = FRAMES[pose] || FRAMES.freeze, i = Math.floor(Math.max(0, t) * MOTION.fps) % f.length; return { i, p: f[i][0], face: f[i][1] }; };

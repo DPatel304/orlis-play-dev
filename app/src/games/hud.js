@@ -121,6 +121,34 @@ export function goalBar(c, W, H, k, { x = null, y = null, r = null } = {}){
   c.restore();
 }
 
+/* The journey bar (White Water, 2026-12-08): the goal bar's paper and place, but a game's way to the finish instead of a score to fill. Inside, a little
+   stretch of the game's own river with a finish flag at its end, and a small raft riding along it to show how far the team has come; no stars.
+   k: how far, 0 to 1. kind: 'raft' (the only one so far). `hud().goal = { fill, journey: 'raft' }` asks for it. */
+export function journeyBar(c, W, H, k, { x = null, y = null, r = null, kind = 'raft' } = {}){
+  if (hud.quiet) return;
+  const gs = r || slot(W, H, 'goal'), C = unit(W, H), h = gs.h, w = gs.w, bx = (x === null ? gs.x : W * x - w / 2), by = y === null ? gs.y : H * y - h / 2;
+  const f = Math.min(1, Math.max(0, k)), th = h * 0.46, tx = bx + h * 0.38, tw = w - h * 1.05, ty = by + (h - th) / 2, lw = Math.max(1.5, C * 0.035);
+  c.save();
+  paper(c, bx, by, w, h, h / 2, C * 0.05);
+  /* the river: water, its banks' ink line, two white ripples drifting along */
+  c.save(); c.beginPath(); c.roundRect(tx, ty, tw, th, th / 2); c.fillStyle = pal('sea.sunlit'); c.fill(); c.clip();
+  c.fillStyle = pal('sea.far'); c.globalAlpha = 0.45; c.fillRect(tx, ty + th * 0.62, tw, th * 0.38); c.globalAlpha = 1;
+  c.strokeStyle = pal('earth.snow'); c.lineWidth = Math.max(1.2, th * 0.09); c.lineCap = 'round';
+  for (let m = 0; m < 7; m++){ const sx = tx + tw * (m + 0.3) / 7, sy = ty + th * (m % 2 ? 0.34 : 0.66); c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + th * 0.35, sy - th * 0.16, sx + th * 0.7, sy); c.stroke(); }
+  c.restore();
+  c.strokeStyle = INK(); c.lineWidth = lw; c.beginPath(); c.roundRect(tx, ty, tw, th, th / 2); c.stroke();
+  /* the finish flag at the end */
+  const fx = bx + w - h * 0.42, fy0 = by + h * 0.16, fy1 = by + h * 0.84, fw = h * 0.3, fh = h * 0.24;
+  c.strokeStyle = INK(); c.lineWidth = lw; c.beginPath(); c.moveTo(fx - fw / 2, fy0); c.lineTo(fx - fw / 2, fy1); c.stroke();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++){ c.fillStyle = (i + j) % 2 ? pal('shade.ink') : pal('earth.snow'); c.fillRect(fx - fw / 2 + i * fw / 3, fy0 + j * fh / 2, fw / 3, fh / 2); }
+  c.strokeRect(fx - fw / 2, fy0, fw, fh);
+  /* the little raft: an orange ring seen from above, riding the river at k */
+  const rx = tx + th * 0.55 + (tw - th * 1.1) * f, ry = ty + th / 2, rw = th * 0.95, rh = th * 0.7;
+  c.fillStyle = pal('thing.orange'); c.beginPath(); c.ellipse(rx, ry, rw, rh, 0, 0, Math.PI * 2); c.fill(); c.lineWidth = lw; c.stroke();
+  c.fillStyle = pal('earth.path'); c.beginPath(); c.ellipse(rx, ry, rw * 0.55, rh * 0.45, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.restore();
+}
+
 /* ---------- the standard screen: where everything lives (see UI-STANDARD.md) ---------- */
 
 /* The shell's areas, as rectangles in pixels for a screen W by H, worked out from the grid (grid.js). A game keeps anything
@@ -365,7 +393,7 @@ export function layoutDocks(W, H, spec, env = {}){
     if (r.fill !== undefined){ if (k % 2){ row++; k = 0; } if (row >= CAPS.cornerRows) break; out.push({ key: 'c' + out.length, kind: 'bar', ...r, rect: at(W, H, 'corner', 0, row, 6, 1) }); row++; k = 0; }
     else { out.push({ key: 'c' + out.length, kind: 'chip', ...r, rect: at(W, H, 'corner', (k % 2) * 3, row, 3, 1) }); k++; if (k === 2){ row++; k = 0; } }
   }
-  if (s.goal != null && s.goal !== false) out.push({ key: 'goal', kind: 'goal', fill: typeof s.goal === 'object' ? s.goal.fill : s.goal, rect: at(W, H, 'goal') });
+  if (s.goal != null && s.goal !== false) out.push({ key: 'goal', kind: 'goal', fill: typeof s.goal === 'object' ? s.goal.fill : s.goal, journey: typeof s.goal === 'object' ? s.goal.journey || null : null, rect: at(W, H, 'goal') });
   if (s.words && s.words.text) out.push({ key: 'words', kind: 'words', anchor: true, row: s.goal != null && s.goal !== false ? 1 : 0, ...s.words });
   const t = s.top;
   if (t && t.portrait){
@@ -410,7 +438,7 @@ export function drawShellHud(c, W, H, spec, env = {}){
       case 'face': scorePill(c, r.x, r.y, r.h, env.colors ? env.colors[p.player] : pal('fav.sky'), 0, 0, { look: env.lookOf ? env.lookOf(p.player) : null }, { style: 'faces', present: env.present ? env.present(p.player) : true }); break;
       case 'chip': chip(c, r.x, r.y, r.h, { icon: p.icon, value: p.value, bump, w: r.w }); break;
       case 'bar': statusBar(c, r.x, r.y, r.h, { icon: p.icon, fill: p.fill, color: p.color, w: r.w }); break;
-      case 'goal': goalBar(c, W, H, p.fill, { r }); break;
+      case 'goal': if (p.journey) journeyBar(c, W, H, p.fill, { r, kind: p.journey }); else goalBar(c, W, H, p.fill, { r }); break;
       case 'meter': meter(c, r, p); break;
       case 'portrait': noticePortrait(c, r, { ...p, t: now / 1000 }, { C }); break;
       case 'notice': noticePill(c, r, p.text); break;

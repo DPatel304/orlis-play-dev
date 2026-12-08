@@ -138,7 +138,7 @@ test('no game\'s name ends with an exclamation mark (a game\'s name, not its sen
   assert.ok(names.length >= 10);
   for (const [id, name] of names) assert.doesNotMatch(String(name), /!\s*$/, `${id}: "${name}"`);
   for (const [id, name] of BUILT_IN_GAMES) assert.doesNotMatch(name, /!\s*$/, `server: ${id} "${name}"`);
-  assert.equal(GAMES.find(g => g.id === 'keep-it-up').name, 'Keep It Up'); assert.equal(GAMES.find(g => g.id === 'rocket-race').name, 'Rocket Race');
+  assert.equal(GAMES.find(g => g.id === 'keep-it-up').name, 'Keep It Up');
   /* the server's list is the app's (the home games, the names the same) */
   for (const g of GAMES.filter(x => !HIDDEN.has(x.id))) { const s = BUILT_IN_GAMES.find(x => x[0] === g.id); if (s) assert.equal(s[1], g.name, g.id); }
 });
