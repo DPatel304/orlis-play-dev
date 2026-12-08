@@ -20,6 +20,7 @@ import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
+import { coverArt as lostAlienShipArt } from '../games/labs/lost-alien-ship-art.js';
 import { lookFor } from '../games/balloon-look.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
 import { riverWorld } from '../kit2d/rowing.js';
@@ -109,6 +110,8 @@ const ART = {
   },
   /* Strike a Pose: Cubo standing in the hole of a big wall, its rim glowing gold, another wall coming down the path behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
+  /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
+  'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),
   /* Apple Catch: the orchard, two children's characters holding the one wicker basket, an apple dropping in, a golden apple and another falling from the canopy (the game's own pieces) */
   'apple-catch': (c, W, H) => {
     acOrchard(c, W, H, 0, 0);

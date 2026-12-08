@@ -1,6 +1,26 @@
-# Lost Alien Ship: Game Brief (mock-up stage, not built)
+# Lost Alien Ship: a LABS game
 
-**Status:** brief and look stills for the owner's review. Nothing is built yet (0116 step 2).
+**Status:** built, in LABS (Settings > Testing > Test games, or `?game=lost-alien-ship`). The owner approved the mock-ups on 2026-12-08 with these answers: shared wires, plain jumps, one team lean, Zib and the look as drawn, and **no 90-second limit** ("change it to what makes sense. There doesn't necessarily have to be a timer at all"): decision [0122](../decisions/0122-lost-alien-ship-has-no-clock.md).
+
+## How it plays (as built)
+There is **no clock**. Each room opens as soon as it is solved, then the next room fades in.
+1. **Wires (reach).** Plugs light by the children's hands. One child alone stretches between their own two plugs. With two or more, each wire hangs between two neighbours (a plug by each one's inner hand), so every wire needs two friends; a touched end stays lit until the other is touched. Three sets (shoulder height, up high, a little lower) light the door's three lamps. The plugs follow the children's hands until touched. Zib's pet peeps out of a vent.
+2. **Fuel (jump).** A springy pump under each child; every jump squashes it and a blob of fuel rides the pipe into the big shared tank (10 jumps alone, 22 for four). Half full, a big bubble bursts into little ones; full, Zib does a loop and the door opens.
+3. **Antenna (lean).** Home, a smiling ringed planet, sits to one side of the big screen. The dish follows the team's average lean; while the beam is on home the ring round it fills. Three homes (right, left, far right) open the way out. The dish boings after the first one, and home waves each time.
+4. **Blast off (jump).** Out in the garden, jumps light the five lamps of the engine gauge (6 jumps alone, 12 for four). Full, the ship lifts off, hovers while Zib waves from the dome, and flies away. Then the shell's results: one team stand, "We did it!".
+
+**Nothing gets stuck.** After 3 s with nothing happening a hint appears by itself: a dotted ghost hand drifts to a waiting plug, the pumps glow and Zib bounces, a big curved arrow shows the way to lean, or the gauge's next lamp twinkles. A few seconds later the game helps: a plug floats to the nearest hand, the dish turns by itself, the tank and the gauge fill slowly on their own. A plug nobody reaches plugs itself in at 14 s. A round where nobody moves at all still ends, in about 2 min 20 s.
+
+**How the moves are read:** the existing detectors only (0116). Any hand of anyone lights any plug (`TOUCH`, 0.085 of the screen height); jumps from `JumpWatch` with the light `HOP` settings; the lean from `LeanWatch`, averaged over everyone. The children show as Pop Party's see-through silhouettes in their colours, with their hand orbs. With the mouse: the pointer is a hand, a click is a jump, the pointer's side is the lean.
+
+**Code:** `app/src/games/labs/lost-alien-ship.js` (rules), `lost-alien-ship-art.js` (Zib, the ship, the rooms, the cover), test `app/test/lost-alien-ship.test.mjs`, playtest brain in `app/tools/playtest/rig.mjs`.
+
+**Checked:** the game's tests (10); the full suites; the real app with the playtest bodies, one child (pixel ratio 1 and 2) and four (a family of 2 grown-ups and 2 children), both played to the results with no drawing drift. The rig's family took about 39 s, one child about 53 s; real children will be slower.
+
+**Not checked yet:** a real camera, real children, the real TV. In particular: how long a family really takes; whether two children find the wire between them; whether leaning together is clear with no words; whether 3 sets of wires and 10 to 22 jumps feel right.
+
+## The original brief (from the mock-up stage)
+The brief below is as it was shown with the mock-ups. Where it talks about a 90 s timeline, decision 0122 replaced it: the rooms now open when solved.
 
 ## 1. Name and pitch
 **Lost Alien Ship.** A friendly little alien called Zib has crash-landed in someone's back garden. The team climbs aboard and mends the ship room by room with their bodies (plug the wires, pump the fuel, aim the antenna at home), then everyone jumps to blast off and Zib waves goodbye.
@@ -52,6 +72,14 @@ No new song (0116): the Orlis music plays. Existing effects: a pop for a plug, a
 - **Leaning together:** the dish follows the team's average lean, so one child leaning the wrong way only slows it. A child alone steers it by themselves.
 - **Jumping on a pump** is a plain jump (the existing detector), not a jumping jack (that would be a new detector).
 - New art is a fair amount (alien, ship, three rooms); drawing cost must stay at or below Pop Party's.
+
+## Pictures from the built game (playtest bodies, not real children)
+| | |
+|---|---|
+| ![](stills/1-wires-four.jpg) Wires, four (shared) | ![](stills/2-fuel-four.jpg) Fuel, four |
+| ![](stills/3-antenna-four.jpg) Antenna, four | ![](stills/4-blast-off-four.jpg) Blast off |
+| ![](stills/6-wires-one-dpr2.jpg) Wires, one child (pixel ratio 2) | ![](stills/7-fuel-one-dpr2.jpg) Fuel, one child (pixel ratio 2) |
+| ![](stills/5-results-four.jpg) Results: one team stand | |
 
 ## Pictures (mock-ups, synthetic, not the game)
 Made with `node tools/lost-alien-ship-mock.mjs` (in `app/`). 

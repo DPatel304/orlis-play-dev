@@ -1245,6 +1245,36 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Lost Alien Ship: in the wires room each body reaches for the plugs by its own hands (the left one with the left hand), a little late;
+     in the fuel room and the finale they hop every so often (children keener); in the antenna room everyone leans toward home, each a little late and a little off. */
+  'lost-alien-ship': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, a = g.asks(); p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      if (a.room === 'wires'){
+        p.cmd.lean = 0;
+        const mine = a.plugs.filter(q => q.owner === seat);
+        if (!mine.length){ p.releaseHands(now); p.state = 'idle'; return; }
+        if (p.mem.seenAt == null || p.mem.set !== g.set){ p.mem.set = g.set; p.mem.seenAt = now + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.6; }
+        if (now < p.mem.seenAt){ p.releaseHands(now); return; }
+        const q = mine[0], side = q.x < p.sx ? 'l' : 'r';
+        p.approach(q.x, q.y, now, { hand: side });
+        if (mine[1]){ const q2 = mine[1], s2 = q2.x < p.sx ? 'l' : 'r'; if (s2 !== side) p.approach(q2.x, q2.y, now, { hand: s2 }); }
+        return;
+      }
+      if (a.room === 'antenna'){
+        p.releaseHands(now);
+        const err = Math.max(-1, Math.min(1, (a.home - a.aim) / 0.25 + Math.sign(a.home) * 0.6));
+        p.mem.leanNow = (p.mem.leanNow || 0) + (err - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 2.5 : 2));
+        p.cmd.lean = p.mem.leanNow * 0.95 * p.amp.lean;
+        return;
+      }
+      p.cmd.lean = 0;
+      const every = p.isChild ? 0.8 : 1.1;
+      if (now >= (p.mem.hopAt || 0)){ p.mem.hopAt = now + every * (0.8 + 0.5 * p.rng()); p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); }
+      p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now);
+    }
+  },
+
   /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
      They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
   'move-train': {
