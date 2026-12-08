@@ -458,6 +458,14 @@ PROBES['glow-beats'] = (ctx) => {
   };
 };
 
+/* Big Swing: balls pitched, hit and missed, per player slot */
+PROBES['big-swing'] = (ctx) => ({
+  frame(){},
+  finish(){ const g = ctx.inst, per = {}; let hit = 0, miss = 0;
+    for (let i = 0; i < 4; i++) if (g.hits[i] || g.misses[i]){ per[i] = { hit: g.hits[i], missed: g.misses[i], score: g.score[i] }; hit += g.hits[i]; miss += g.misses[i]; }
+    return { ballsOffered: hit + miss, hitShare: r2(hit / Math.max(1, hit + miss)), perSlot: per }; }
+});
+
 /* a Dodge game has a health bar each and no score (decision 0064): how many hits each player took, whether and when (seconds into the round) they went out, and where their bar stood at the end */
 const dodgeProbe = (ctx) => {
   const base = madeProbe(ctx);

@@ -386,8 +386,16 @@ export function stompRig(t){
   const puff = s === 3 ? { d: f, v: 1 } : s === 0 && step > 0 ? { d: -f, v: 0.4 } : null;
   return rig({ k: STOMP.k[s], squash: STOMP.squash[s], sqIn: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
 }
+/* holding a bat (Big Swing, seen from behind): ready (hands by the back shoulder), mid-swing (arms out to the left), the follow-through; new names, used by no move card */
+const BAT = {
+  'bat-ready': () => rig({ arms: [AR(43, 148), AR(12, -163)] }),
+  'bat-swing': () => rig({ rot: -0.05, arms: [AR(-17, -106), AR(-45, -102)] }),
+  'bat-through': () => rig({ rot: 0.07, arms: [AR(37, 127), AR(25, -141)] })
+};
+export const BAT_POSES = Object.keys(BAT);
 function rigOf(pose, t, idle){
   if (pose === 'stomp') return stompRig(t);
+  if (BAT[pose]) return BAT[pose]();
   if (pose in ARMS){
     const f = ARMS[pose];
     return rig({ arms: [f(-1, t) || AR(), f(1, t) || AR()] });

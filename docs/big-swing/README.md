@@ -44,5 +44,34 @@ bases, pop fly) as they were reviewed.
 - Timing: the window has to be generous for a 3-year-old (the ball hangs in the ring for about a second; any sweep through it counts).
 - Four kids swinging side by side need room: four lanes only where the room allows, as every 4-player game.
 
+## How the swing is read
+- Each child's swing uses River Row's stroke reading (`rowing-race.js`: `swingOf`, `paddleStep`, `readFlow`), in the child's OWN shoulder widths, so a small child
+  and a grown-up count the same: a sweep of the hands' middle from one side of the body to the other is a swing, and so is any fast sideways move of the hands
+  (`SWING.fast`, 3.2 shoulder widths a second). At most one swing every 0.35 s.
+- A swing hits the child's own ball if it comes from 0.6 s before the ball reaches the ring to 0.5 s after (`PITCH.early`, `PITCH.late`): a generous second.
+  A swing at any other time does nothing; a ball nobody swings at bounces past with a boing and costs nothing.
+- Nothing is touched on the screen, so no hand orbs are drawn (`noHands: true`, 0110). No new detector, move or sound.
+- The batter's bat follows the child's own swing: ready by the back shoulder, out across the body as they swing, then the follow-through, with a swoosh in their colour.
+
+## Where it is
+- `app/src/games/big-swing.js`: the game (schedule, pitches, swing reading, scoring, words, `timeline()`, `tally()`, `winner()`).
+- `app/src/kit2d/ballpark.js`: the art (ballpark baked once per size, Lobbo, bat, batter, balls, ring, burst, boing, puppy, seagull, fireworks).
+- `app/src/ui/avatar-art.js`: three new bat-holding poses (`bat-ready`, `bat-swing`, `bat-through`) for any character; no other pose changed.
+- `app/src/ui/covers.js` (`ART['big-swing']`), `app/src/ui/menu.js` (blurb and icon), `app/src/games/index.js` (`LABS`).
+- `app/test/big-swing.test.mjs`; the playtest rig's player (`tools/playtest/rig.mjs`) and probe (`tools/playtest.mjs`); `app/tools/big-swing-stills.mjs`.
+- In the app: Settings > Testing > Test games > Big Swing.
+
+## Checks
+- `node tools/pacing-check.mjs big-swing`: 10 rules pass, 1 warning (surprises at 1:15 and 1:24 are 9 s apart).
+- `test/big-swing.test.mjs`: 9 pass.
+- Playtest rig (seed 1): 1c 19 of 22 balls hit (86 %), score 40; 2m 40 of 44 (91 %), 42 and 36; 4m 79 of 88 (90 %), 45, 36, 31, 45.
+  No score went down, nobody scored while out of view, the longest stretch with nobody scoring was 3.7 s with four players.
+- Stills at pixel ratio 1 and 2: no transform drift.
+
+## Not checked yet
+- Not played on the real TV with a real camera: how generous the swing window feels for a 3-year-old, and whether a small wiggle can count as a swing.
+- The sounds (crack, boing, puppy's bark) only by name, not heard together.
+
 ## Pictures
-`mockups/`: cover, solo, four (recommended), turns (the alternative), bases, popfly, finale, sheet. Made by `app/tools/big-swing-mock.mjs` (canvas, mock-up only).
+`stills/`: the built game (1 child, 4 children in Balloon sky, Golden balls and the finale, the results, the cover, a still at pixel ratio 2).
+`mockups/`: the reviewed mock-ups: cover, solo, four, turns, bases, popfly, finale, sheet (made by `app/tools/big-swing-mock.mjs`; turns, bases and popfly were dropped).
