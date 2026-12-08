@@ -1,0 +1,370 @@
+/* Snowman Rescue (LABS, a co-op board game for 1-4; its brief: docs/snowman-rescue/README.md, decision 0125). The team's sledge goes round a snowy loop of 18 spaces;
+   each space holds a snowman part (two of each: big ball, middle ball, head, carrot, coal, scarf, hat), a snow cloud (two) or a puddle (one). A friendly sun climbs its track along the top.
+   A TURN (one child's, round the children in seat order; a child alone takes every turn):
+     1. ROLL: anyone jumps and the snowflake die bursts up (everyone may jump: all the jumps count, the first one rolls). Faces: 1, 2 or 3 snowflakes (hop that many)
+        or a SUN (the sun climbs a step, and the sledge still hops one space, so a turn is never wasted). Half the faces are suns.
+     2. CHOOSE: the child whose turn it is leans left or right; a card at each side shows where that way lands; holding the lean fills a gold ring and the sledge goes.
+     3. LAND: a part the snowman needs next pops onto it; a part it needs later waits in the basket by the snowman and hops on when its turn comes; a part it already has
+        just bounces. A snow cloud pushes the sun back a step. A puddle: splosh, the snowman slips and its top accessory (hat, then scarf) floats off.
+   ONCE A TRY, when the sun is three steps from noon, EVERYONE WAVES: a big cloud and a meter in each child's colour; full, the cloud puffs over the sun and it slides back.
+   WIN: the hat goes on before noon: the snowman comes alive and dances, then the game ends (the shell's Finished! and results, one team stand).
+   MELT: the sun reaches noon: the snowman sinks into a happy puddle ("blub"), snow falls, and a new try starts straight away. No fail screen, no words. Each melt takes one
+   pair of sun faces off the die for the next try, so a family always gets there (after three melts it cannot melt). (The melt is the owner's exception to "nothing lost", 0125.)
+   NO CLOCK (0125): `endless` for the shell. Nothing can get stuck: the die bounces after HINT_AT and rolls itself after AUTO_AT; the needed way's card bounces after HINT_AT
+   and fills by itself after HELP_AT; the wave meter fills by itself after HELP_AT.
+   THE MOVES are read by the existing detectors only (0116): JumpWatch (HOP), LeanWatch, WaveWatch (one a child). A whole-body game: no hand orbs (noHands, 0110).
+   With the MOUSE: a click is a jump, the pointer's side is the lean, wiggling the pointer waves. */
+import { color, alpha } from '../assets/palette.js';
+import { Juice, clamp } from '../common.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
+import { sfx } from '../../audio/sound.js';
+import { createFx } from '../../ui/juice.js';
+import { Avatars } from '../../ui/avatars.js';
+import { JumpWatch, HOP } from '../../tracking/jump.js';
+import { LeanWatch } from '../../tracking/lean.js';
+import { WaveWatch, handsFrom } from '../../tracking/wave.js';
+import { PAGE_S } from '../../ui/transition.js';
+import { boardOf, spaceAt, TILE_R, square, village, snowfall, sunTrack, sun, cloudPuff, snowman, melted, space, piece, sledge, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './snowman-rescue-art.js';
+
+const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
+const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+
+/* ---------- the rules ---------- */
+export const SPACES = ['start', 'big', 'head', 'carrot', 'cloud', 'middle', 'hat', 'coal', 'scarf', 'big', 'puddle', 'carrot', 'middle', 'hat', 'cloud', 'head', 'scarf', 'coal'];
+export const PARTS = ['big', 'middle', 'head', 'carrot', 'coal', 'scarf', 'hat'];      /* in the order they go on */
+export const ACCESSORIES = 2;                                                        /* the last two (scarf, hat) are what a puddle can take */
+export const SUN_STEPS = 5;                                                          /* sunrise .. noon (tuned with the test's simulation: a family that follows the gold glow 4 times in 5 wins the first try about 3 times in 4) */
+export const WAVE_AT = SUN_STEPS - 3;                                                /* the sun this close to noon calls the cloud (once a try) */
+export const FACES = [1, 2, 3, 1, 2, 3, 'sun', 'sun', 'sun', 'sun', 'sun'];        /* the die (half suns); each melt takes SUN_OFF suns off for the next try */
+export const SUN_OFF = 2;
+export const HINT_AT = 3, HELP_AT = 7, AUTO_AT = 8;                                  /* seconds: the hint, the help, and the die rolling by itself */
+export const HOLD = 1.0;                                                             /* seconds of leaning one way to choose it */
+export const WAVE_TURNS = 8;                                                         /* wave turns a child (the meter is the team's share) */
+export const ROLL_SECS = 0.9, SHOW_SECS = 0.8, SUN_SECS = 0.9, HOP_SECS = 0.34, LAND_SECS = 1.5, PUFF_SECS = 1.6;
+export const WIN_SECS = 6, MELT_SECS = 4.5, AGAIN_SECS = 1.2;
+/* a typical game (for the music's build-up and the playtest rig): about four minutes */
+export const TYPICAL = 240;
+
+export default {
+  id: 'snowman-rescue', name: 'Snowman Rescue', moods: ['team', 'move'], unit: 'stars', stars: 1, accent: color('sky.high'),
+  endless: true, secs: TYPICAL, noHands: true,
+  moves: ['jump', 'lean', 'wave'],
+  create(n){ return new SnowmanRescue(n); }
+};
+
+/* The pure board rules (no drawing, no detectors), so the tests can play thousands of games. rng: a () => [0, 1) */
+export class Board {
+  constructor(rng = Math.random, { steps = SUN_STEPS, faces = FACES } = {}){ this.rng = rng; this.steps = steps; this.allFaces = faces; this.tries = 0; this.reset(); }
+  /* a new try: each melt so far has taken SUN_OFF sun faces off the die (5, 3, 1, then none: the third melt is the last there can be) */
+  reset(){ this.at = 0; this.parts = 0; this.waiting = []; this.sun = 0; this.cloudUsed = false; let keep = Math.max(0, this.allFaces.filter(f => f === 'sun').length - SUN_OFF * this.tries); this.faces = this.allFaces.filter(f => f !== 'sun' || keep-- > 0); }
+  get next(){ return this.parts < PARTS.length ? PARTS[this.parts] : null; }
+  roll(){ return this.faces[Math.floor(this.rng() * this.faces.length) % this.faces.length]; }
+  hopsFor(face){ return face === 'sun' ? 1 : face; }
+  landing(hops, dir){ return ((this.at + dir * hops) % SPACES.length + SPACES.length) % SPACES.length; }
+  /* is this space worth landing on now: 2 the needed part, 1 a part for later or a cloud, 0 nothing, -1 a puddle that takes something */
+  worth(i){
+    const k = SPACES[i];
+    if (k === 'puddle') return this.parts > PARTS.length - ACCESSORIES ? -1 : 0;
+    if (k === 'cloud') return this.sun > 0 ? 1 : 0;
+    const p = PART_OF[k]; if (!p) return 0;
+    if (p === this.parts + 1) return 2;
+    return p > this.parts + 1 && !this.waiting.includes(k) ? 1 : 0;
+  }
+  /* how many spaces from i to the nearest space with the part the snowman needs next (either way round) */
+  gap(i){ const need = this.next, n = SPACES.length; let best = n; if (!need) return 0; SPACES.forEach((k, j) => { if (k === need){ const d = Math.abs(j - i); best = Math.min(best, d, n - d); } }); return best; }
+  /* the better way for these hops: the needed part if it can be reached, else whatever lands better, else the way that gets nearer the needed part (what the gold glow shows): -1 or 1 */
+  best(hops){ const L = this.landing(hops, 1), R = this.landing(hops, -1), sc = (i) => this.worth(i) * 10 - this.gap(i); return sc(L) >= sc(R) ? 1 : -1; }
+  sunStep(d){ this.sun = clamp(this.sun + d, 0, this.steps); return this.sun; }
+  /* the sledge lands on space i; what happened: { kind, put: [parts put on], saved, lost, sunBack } */
+  land(i){
+    this.at = i; const k = SPACES[i], out = { kind: k, put: [], saved: null, lost: null, sunBack: false, have: false };
+    if (k === 'cloud'){ if (this.sun > 0){ this.sun--; out.sunBack = true; } return out; }
+    if (k === 'puddle'){ if (this.parts > PARTS.length - ACCESSORIES){ this.parts--; out.lost = PARTS[this.parts]; } return out; }
+    const p = PART_OF[k]; if (!p) return out;
+    if (p === this.parts + 1){ this.parts++; out.put.push(k); while (this.parts < PARTS.length && this.waiting.includes(PARTS[this.parts])){ const w = PARTS[this.parts]; this.waiting = this.waiting.filter(x => x !== w); this.parts++; out.put.push(w); } }
+    else if (p > this.parts + 1 && !this.waiting.includes(k)){ this.waiting.push(k); out.saved = k; }
+    else out.have = true;
+    return out;
+  }
+  get won(){ return this.parts >= PARTS.length; }
+  get melted(){ return this.sun >= this.steps; }
+  melt(){ this.tries++; this.reset(); }
+}
+
+class SnowmanRescue {
+  constructor(players){
+    this.players = players;
+    const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
+    this.score = each(() => 0); this.seen = each(() => false); this.total = 0;
+    this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.waves = each(() => new WaveWatch()); this.clicks = pose.mouse.clicks || 0;
+    this.avatars = new Avatars(); this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
+    this.t = 0; this.idle = 0; this.over = false; this.hidePlayers = false; this.W = 1920; this.H = 1080;
+    this.b = new Board();
+    this.turn = -1; this.active = 0; this.phase = 'roll'; this.pt = 0; this.face = null; this.hops = 0; this.dir = 0; this.fill = [0, 0]; this.helped = 0;
+    this.from = 0; this.hopK = 0; this.landed = null; this.fly = []; this.sunShown = 0; this.sunFrom = 0;
+    this.waveShare = each(() => 0); this.waveTurns = each(() => 0); this.puffT = -9;
+    this.endT = 0; this.scene = 'board'; this.fade = null; this.splash = -9; this.lostThing = null; this.lostAt = -9;
+    this.cardMove = 'jump'; this.cardUntil = 3; this.leanShown = false; this.rolls = 0;
+    this._nextTurn(true);
+  }
+  _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
+  get present(){ const out = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i)) out.push(i); return out; }
+  _kick(n){ if (!this.reduced) this.j.kick(n); }
+  _give(i, v = 1){ if (i >= 0 && i < MAX_PLAYERS) this.score[i] += v; this.total += v; }
+  /* the seats in the game (here now, else everyone who has been, else seat 0) */
+  _seats(){ const p = this.present; if (p.length) return p; const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s.length ? s : [0]; }
+  _nextTurn(first = false){
+    const seats = this._seats();
+    if (first) this.active = seats[0];
+    else { const after = seats.filter(s => s > this.active); this.active = after.length ? after[0] : seats[0]; }
+    this.turn++; this._phase('roll'); this.face = null; this.fill = [0, 0]; this.helped = 0;
+  }
+  _phase(p){ this.phase = p; this.pt = 0; }
+
+  step(dt, W, H){
+    dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this.pt += dt;
+    this.j.step(dt);
+    if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 31, reduced: this.reduced });
+    this.fx.step(dt);
+    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i)) this.seen[i] = true;
+    this.avatars.targets([]); this.avatars.step(dt, this.players);
+    if (this.fade){ this.fade.k += dt / PAGE_S; if (this.fade.k >= 1) this.fade = null; }
+    /* the sun on its track glides to where it is */
+    this.sunShown += (this.b.sun - this.sunShown) * Math.min(1, dt * 4);
+    const jumps = this._jumps(dt), lean = this._lean(dt);
+    for (const f of this.fly) f.k += dt / 0.9;
+    this.fly = this.fly.filter(f => f.k < 1);
+    switch (this.phase){
+      case 'roll': this._roll(dt, jumps); break;
+      case 'rolling': if (this.pt >= ROLL_SECS){ this._phase('show'); sfx.pop?.(); if (this.face === 'sun'){ this.b.sunStep(1); sfx.rise?.(); } } break;
+      case 'show': if (this.pt >= SHOW_SECS + (this.face === 'sun' ? SUN_SECS : 0)){ if (this.b.melted) return this._melt(); this._phase('choose'); if (!this.leanShown){ this.leanShown = true; this.cardMove = 'lean'; this.cardUntil = this.t + 2.5; } } break;
+      case 'choose': this._choose(dt, lean); break;
+      case 'hop': this._hop(dt); break;
+      case 'land': if (this.pt >= LAND_SECS) this._afterLand(); break;
+      case 'wave': this._wave(dt); break;
+      case 'puff': if (this.pt >= PUFF_SECS) this._nextTurn(); break;
+      case 'win': if (this.pt >= WIN_SECS) this.over = true; break;
+      case 'melt': if (this.pt >= MELT_SECS){ this.b.melt(); this.sunShown = 0; this._to('board'); this._phase('again'); } break;
+      case 'again': if (this.pt >= AGAIN_SECS){ this.turn = -1; this._nextTurn(true); } break;
+    }
+    void jumps;
+  }
+  _to(scene){ this.fade = { k: 0, from: this.scene }; this.scene = scene; }
+
+  /* jumps this frame (the seats), from the jump detector, or a click with the mouse */
+  _jumps(dt){
+    if (pose.mouse.active){ const c = pose.mouse.clicks || 0, did = c > this.clicks; this.clicks = c; return did ? [this.present[0] ?? 0] : []; }
+    return this.jw.step(dt, pose.players, Math.min(this.players, MAX_PLAYERS));
+  }
+  /* the lean that chooses: the child whose turn it is (if they cannot be seen, the team's average); the mouse's side */
+  _lean(dt){
+    if (pose.mouse.active) return clamp((pose.mouse.x - 0.5) * 2.5, -1, 1);
+    const out = this.lw.step(dt, pose.players, Math.min(this.players, MAX_PLAYERS)), me = out[this.active];
+    if (me && me.ok) return me.lean;
+    const ls = []; for (const i of this.present){ const o = out[i]; if (o && o.ok) ls.push(o.lean); }
+    return ls.length ? ls.reduce((s, v) => s + v, 0) / ls.length : 0;
+  }
+
+  /* ---------- 1. roll ---------- */
+  _roll(dt, jumps){
+    if (this.pt < 0.4) return;                                   /* (a breath after the last turn) */
+    const who = jumps.find(i => i >= 0 && i < MAX_PLAYERS);
+    if (who != null || this.pt >= AUTO_AT){
+      if (who != null){ this._give(who, 1); for (const i of jumps) if (i !== who && i < MAX_PLAYERS) this._give(i, 0.5); }
+      this.face = this.b.roll(); this.hops = this.b.hopsFor(this.face); this.rolls++;
+      this._phase('rolling'); sfx.whoosh?.(); this._kick(2);
+      if (this.fx){ const x = this._kidX(this.active) * this.W; this.fx.sparkle(x, this.H * 0.4, 'earth.snow', 14); }
+    }
+  }
+  _kidX(i){ const p = pose.players[i]; if (p && p.present && p.centre) return clamp(p.centre.x, 0.08, 0.92); const s = this._seats(), k = Math.max(0, s.indexOf(i)); return s.length === 1 ? 0.5 : 0.15 + 0.7 * k / (s.length - 1); }
+
+  /* ---------- 2. choose ---------- */
+  _choose(dt, lean){
+    const want = this.b.best(this.hops), helping = this.pt >= HELP_AT;
+    const side = lean > 0.35 ? 1 : lean < -0.35 ? -1 : 0;          /* lean right (+) = the right card; the right card is the way round to the right (dir -1 on the loop) */
+    for (const [k, s] of [[0, -1], [1, 1]]){
+      const on = side === s || (helping && side === 0 && this._dirOfSide(s) === want);
+      this.fill[k] = on ? this.fill[k] + dt / (helping && side !== s ? HOLD * 2 : HOLD) : Math.max(0, this.fill[k] - dt * 2);
+      if (this.fill[k] >= 1){ this.dir = this._dirOfSide(s); this.from = this.b.at; this.hopK = 0; this._phase('hop'); sfx.select?.(); if (side === s) this._give(this.active, 1); return; }
+    }
+  }
+  /* the screen's left card (-1) goes round the loop the +1 way (front, then left), the right card (+1) the -1 way */
+  _dirOfSide(s){ return -s; }
+  _sideOfDir(d){ return -d; }
+
+  /* ---------- 3. hop and land ---------- */
+  _hop(dt){
+    const before = Math.floor(this.hopK); this.hopK += dt / HOP_SECS;
+    if (Math.floor(this.hopK) > before && this.hopK < this.hops) sfx.tick?.();
+    if (this.hopK >= this.hops){ this.hopK = this.hops; this._land(this.b.landing(this.hops, this.dir)); }
+  }
+  _land(i){
+    const r = this.b.land(i); this.landed = r; this._phase('land');
+    const B = boardOf(this.W, this.H), p = spaceAt(B, i, SPACES.length);
+    if (r.put.length){
+      r.put.forEach((k, j) => this.fly.push({ kind: k, from: j === 0 ? { x: p.x, y: p.y } : this._basketXY(), k: -j * 0.35, slot: PART_OF[k] }));
+      sfx.pop?.(); sfx.chime?.(); this._give(this.active, r.put.length); this._kick(3);
+      if (this.fx) this.fx.sparkle(p.x, p.y - 40 * B.u, 'ui.gold', 14);
+    } else if (r.saved){ this.fly.push({ kind: r.saved, from: { x: p.x, y: p.y }, k: 0, slot: 0 }); sfx.pop?.(); this._give(this.active, 1); }
+    else if (r.kind === 'cloud'){ sfx.whoosh?.(); if (r.sunBack) this._give(this.active, 1); }
+    else if (r.kind === 'puddle'){ this.splash = this.t; sfx.splash?.(); this._kick(3); if (r.lost){ this.lostThing = r.lost; this.lostAt = this.t; sfx.boing?.(0.8); } }
+    else if (r.have){ sfx.boing?.(0.5); }
+  }
+  _afterLand(){
+    if (this.b.won) return this._win();
+    if (!this.b.cloudUsed && this.b.sun >= WAVE_AT){ this.b.cloudUsed = true; this._phase('wave'); this.waveShare.fill(0); for (const w of this.waves) w.turns = 0; this.cardMove = 'wave'; this.cardUntil = this.t + 2.5; sfx.gust?.(); return; }
+    this._nextTurn();
+  }
+
+  /* ---------- everyone waves: the cloud ---------- */
+  _wave(dt){
+    const seats = this._seats();
+    if (pose.mouse.active){
+      const hs = handsFrom(pose, Math.min(this.players, MAX_PLAYERS)).filter(h => h.who === seats[0]);
+      this.waveTurns[seats[0]] += this.waves[seats[0]].step(dt, hs);
+    } else {
+      const all = handsFrom(pose, Math.min(this.players, MAX_PLAYERS));
+      for (const i of this.present){ const got = this.waves[i].step(dt, all.filter(h => h.who === i)); if (got){ this.waveTurns[i] += got; this._give(i, 0.25 * got); if (got) sfx.twinkle?.(); } }
+    }
+    for (const i of seats){ const target = this.waveTurns[i] / WAVE_TURNS + (this.pt >= HELP_AT ? (this.pt - HELP_AT) / 6 : 0); this.waveShare[i] = Math.min(1, Math.max(this.waveShare[i], target)); }
+    const team = seats.reduce((s, i) => s + this.waveShare[i], 0) / seats.length;
+    if (team >= 1 || seats.every(i => this.waveShare[i] >= 1)){
+      this.b.sunStep(-1); this.puffT = this.t; this._phase('puff'); sfx.whoosh?.(); sfx.chime?.(); this._kick(4);
+      if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.35, 24, 1);
+    }
+  }
+
+  /* ---------- the endings ---------- */
+  _win(){ this._phase('win'); this._to('win'); sfx.hooray?.(); sfx.tada?.(); this._kick(6); for (const i of this._seats()) this._give(i, 1);
+    if (this.fx) for (const [x, y] of [[0.2, 0.35], [0.5, 0.25], [0.8, 0.35]]) this.fx.confetti(this.W * x, this.H * y, 40, 1.3); }
+  _melt(){ this._phase('melt'); this._to('melt'); sfx.splash?.(); sfx.noodle?.(); }
+
+  /* ---------- the end: the shell's results stage (0088) ---------- */
+  holdStep(dt, W, H){ dt = Math.min(dt, 0.1); this.t += dt; this.pt += dt; this.W = W; this.H = H; this.j.step(dt); this.fx && this.fx.step(dt); }
+  startStep(dt){ this.idle += dt; }
+  resultsView(on){ this.hidePlayers = !!on; }
+
+  /* ---------- drawing ---------- */
+  draw(c, W, H){
+    const shook = this.j.applyShake ? this.j.applyShake(c) : false;
+    const t = this.t > 0 ? this.t : this.idle;
+    this._drawScene(c, W, H, this.scene, t);
+    if (this.fade && this.fade.from !== this.scene){ c.save(); c.globalAlpha = 1 - ease(this.fade.k); this._drawScene(c, W, H, this.fade.from, t, true); c.restore(); }
+    if (!this.hidePlayers && this.scene !== 'board') this.avatars.drawBodies(c, W, H, this.players, [], 0.32);
+    if (this.scene === 'board' && !this.hidePlayers) this._drawFront(c, W, H, t);
+    if (this.fx) this.fx.draw(c);
+    this.j.draw(c, H);
+    if (shook) c.restore();
+  }
+  _drawScene(c, W, H, scene, t, old = false){
+    if (scene === 'win') return this._drawWin(c, W, H, t);
+    if (scene === 'melt') return this._drawMelt(c, W, H, t, old);
+    this._drawBoard(c, W, H, t, old);
+  }
+  _snowmanAt(B){ return { x: B.cx, base: B.cy + 118 * B.u, s: 330 * B.u }; }
+  _basketXY(){ const B = boardOf(this.W, this.H); return { x: B.cx + 215 * B.u, y: B.cy + 128 * B.u }; }
+  _drawBoard(c, W, H, t, old){
+    const B = boardOf(W, H), u = B.u, n = SPACES.length, b = this.b;
+    square(c, W, H);
+    /* the children's soft shapes go under the board's pieces, so every piece stays clear (the owner: the pieces must be obvious) */
+    if (!old && !this.hidePlayers) this.avatars.drawBodies(c, W, H, this.players, [], 0.32);
+    const choosing = this.phase === 'choose' && !old, ways = choosing ? [b.landing(this.hops, 1), b.landing(this.hops, -1)] : [];
+    const need = b.next, order = SPACES.map((_, i) => i).sort((a, z) => spaceAt(B, a, n).y - spaceAt(B, z, n).y);
+    const tileOf = (i) => { const p = spaceAt(B, i, n), kind = SPACES[i], lit = need && kind === need ? 1 : 0; space(c, kind, p.x, p.y, TILE_R * u * p.k, { lit, dim: choosing && !ways.includes(i), target: ways.includes(i), t: t + i * 0.3 }); };
+    for (const i of order) if (spaceAt(B, i, n).y < B.cy + 40 * u) tileOf(i);
+    /* the snowman, the basket and anything flying to it */
+    const sm = this._snowmanAt(B), flying = this.fly.filter(f => f.slot && f.k < 1).length, shownParts = b.parts - flying;
+    const lostK = this.lostThing && this.t - this.lostAt < 1.6 ? (this.t - this.lostAt) / 1.6 : -1;
+    snowman(c, sm.x, sm.base, sm.s, shownParts, { next: shownParts + 1, t, face: lostK >= 0 ? 'oops' : 'smile' });
+    if (lostK >= 0){ const k = ease(lostK), x = sm.x + k * 260 * u, y = sm.base - sm.s * 0.6 - Math.sin(k * Math.PI) * 140 * u + k * 160 * u; c.save(); c.globalAlpha *= 1 - Math.max(0, (lostK - 0.7) / 0.3); piece(c, this.lostThing, x, y, 60 * u, {}); c.restore(); }
+    const bk = this._basketXY(), waiting = b.waiting.filter(k => !this.fly.some(f => f.kind === k && !f.slot));
+    if (waiting.length || this.fly.some(f => !f.slot)) basket(c, bk.x, bk.y, u, waiting);
+    for (const f of this.fly){ if (f.k <= 0) continue; const k = ease(f.k), to = f.slot ? { x: sm.x, y: sm.base - sm.s * (f.slot <= 3 ? [0.21, 0.52, 0.76][f.slot - 1] : 0.75) } : { x: bk.x, y: bk.y - 30 * u };
+      const x = f.from.x + (to.x - f.from.x) * k, y = f.from.y + (to.y - f.from.y) * k - Math.sin(k * Math.PI) * 180 * u; piece(c, f.kind, x, y, 60 * u * (1 - 0.3 * k), {}); }
+    for (const i of order) if (spaceAt(B, i, n).y >= B.cy + 40 * u) tileOf(i);
+    if (choosing) for (const d of [1, -1]) hopPath(c, B, n, b.at, this.hops, d, 0.9);
+    /* the sledge: on its space, or hopping along the loop */
+    let sp = spaceAt(B, b.at, n), hop = 0;
+    if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n, n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n, n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f, k: a.k + (z.k - a.k) * f }; hop = Math.sin(f * Math.PI); }
+    const seats = this._seats(), riders = [this.active, ...seats.filter(s => s !== this.active)].map(s => PLAYER_COLORS[s]);
+    sledge(c, sp.x + 6 * u, sp.y - 22 * u, 0.85 * sp.k * u, riders, { hop });
+    if (this.phase === 'land' && this.landed && this.landed.kind === 'puddle' && !old){ const k = clamp((this.t - this.splash) / 0.8, 0, 1), p = spaceAt(B, b.at, n); c.save(); c.globalAlpha *= 1 - k; c.fillStyle = color('sea.sunlit'); c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * u; for (let q = 0; q < 8; q++){ const a = Math.PI * (1.05 + q * 0.12), d = (60 + k * 90) * u; c.beginPath(); c.ellipse(p.x + Math.cos(a) * d, p.y - 30 * u + Math.sin(a) * d * 0.9, 10 * u, 16 * u, a + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
+    /* the sun's track; in the puff the cloud slides over the sun */
+    const cloudK = this.phase === 'puff' ? ease((this.t - this.puffT) / 0.6) * (1 - ease((this.t - this.puffT - 1.0) / 0.6)) : 0;
+    sunTrack(c, W, H, old ? b.sun : this.sunShown, SUN_STEPS, { cloud: cloudK, t, warm: b.sun >= SUN_STEPS - 2 ? 1 : 0 });
+    if (this.phase === 'again' && !old) snowfall(c, W, H, t, 60, 1 - this.pt / AGAIN_SECS);
+  }
+  /* in front of the children's shapes: the die, the way cards, the spotlight on whose turn it is, the wave cloud */
+  _drawFront(c, W, H, t){
+    const u = H / 1080, b = this.b, ax = this._kidX(this.active) * W;
+    if (['roll', 'rolling', 'show', 'choose', 'hop'].includes(this.phase)){
+      /* the spotlight under the child whose turn it is, in their colour */
+      c.save(); c.globalAlpha *= 0.85; c.strokeStyle = PLAYER_COLORS[this.active]; c.lineWidth = 10 * u; c.beginPath(); c.ellipse(ax, H * 0.965, 130 * u, 26 * u, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    if (this.phase === 'roll'){
+      const hint = this.pt > HINT_AT ? Math.abs(Math.sin(t * 6)) : 0, y = H * 0.4 - hint * 30 * u;
+      die(c, ax, y, 90 * u, null, { spin: Math.sin(t * 2) * 0.1, glowK: 0.6 + hint * 0.4 });
+      c.fillStyle = color('shade.card'); c.strokeStyle = color('shade.ink'); c.lineWidth = 5 * u; c.beginPath(); c.arc(ax + 90 * u, y - 80 * u, 44 * u, 0, Math.PI * 2); c.fill(); c.stroke();
+      jumpIcon(c, ax + 90 * u, y - 78 * u, 0.72 * u);
+    } else if (this.phase === 'rolling'){
+      const k = this.pt / ROLL_SECS, y = H * 0.4 - Math.sin(k * Math.PI) * 120 * u;
+      die(c, ax, y, (90 + 40 * Math.sin(k * Math.PI)) * u, k > 0.7 ? this.face : null, { spin: (1 - k) * 12 });
+    } else if (this.phase === 'show'){
+      die(c, ax, H * 0.4, 130 * u, this.face, {});
+      for (let q = 0; q < 4; q++) sparkle(c, ax - 150 * u + q * 100 * u, H * 0.4 - 160 * u - (q % 2) * 30 * u, 16 * u, q % 2 ? 'earth.snow' : 'ui.gold', t * 2 + q);
+    } else if (this.phase === 'choose'){
+      die(c, W * 0.5, H * 0.9, 60 * u, this.face, {});
+      const want = b.best(this.hops), cx = Math.max(120 * u, W * 0.075);
+      for (const [k, s] of [[0, -1], [1, 1]]){ const d = this._dirOfSide(s), i = b.landing(this.hops, d), lead = d === want && b.worth(i) >= 2;
+        wayCard(c, s < 0 ? cx : W - cx, H * 0.48, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
+    } else if (this.phase === 'wave'){
+      c.fillStyle = alpha('shade.ink', 0.15); c.fillRect(0, 0, W, H);
+      const seats = this._seats(), x = W * 0.5, y = H * 0.4, r = 190 * u, bob = Math.sin(t * 3) * 10 * u;
+      waveMeter(c, x, y + bob, r + 60 * u, u, seats.map(s => PLAYER_COLORS[s]), seats.map(s => this.waveShare[s]));
+      cloudPuff(c, x, y + bob, r, { face: 'puff' });
+    } else if (this.phase === 'puff'){
+      const k = ease((this.t - this.puffT) / 0.8), x = W * 0.5 + (W * 0.36 + this.sunShown * W * 0.54 / SUN_STEPS - W * 0.5) * k, y = H * 0.4 + (104 * u - H * 0.4) * k;
+      c.save(); c.globalAlpha *= 1 - k * 0.8; cloudPuff(c, x, y, (190 - 140 * k) * u, { face: 'puff' }); c.restore();
+    }
+  }
+  _drawWin(c, W, H, t){
+    const u = H / 1080;
+    village(c, W, H, 0.58);
+    c.save(); c.globalAlpha *= 0.5; sun(c, W * 0.86, H * 0.2, 70 * u, { face: 'sleepy' }); c.restore(); cloudPuff(c, W * 0.83, H * 0.24, 100 * u, { face: 'smile' });
+    snowman(c, W * 0.5, H * 0.95, 700 * u, PARTS.length, { alive: true, dance: 1, face: 'joy', ghost: false, t });
+    snowfall(c, W, H, t, 40);
+  }
+  _drawMelt(c, W, H, t, old){
+    const u = H / 1080, k = old ? 1 : clamp(this.pt / 1.6, 0, 1);
+    village(c, W, H, 0.6);
+    sun(c, W * 0.5, H * 0.24, 130 * u, { shades: true });
+    melted(c, W * 0.5, H * 0.8, 640 * u, k, t);
+    if (!old && this.pt > MELT_SECS - 1.2) snowfall(c, W, H, t, 60, (this.pt - (MELT_SECS - 1.2)) / 1.2);
+  }
+
+  /* ---------- the shell's side ---------- */
+  card(){ return this.t < this.cardUntil ? this.cardMove : null; }
+  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go' }; }
+  hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'face', showLives: false, words: null, hideClock: true }; }
+  tally(){
+    const rows = [];
+    for (let i = 0; i < this.players; i++){
+      if (!this.score[i] && !this.seen[i]) continue;
+      rows.push({ label: `Player ${i + 1}`, value: Math.round(this.score[i]), color: PLAYER_COLORS[i], quiet: true });
+    }
+    return rows;
+  }
+  winner(){ return null; }
+  teamTotal(){ return Math.round(this.total); }
+  value(){ return Math.round(this.total); }
+  summary(n){ return `${n > 1 ? 'Together you' : 'You'} built the snowman!`; }
+
+  /* for the playtest rig and the tests: what is being asked now */
+  asks(){
+    if (this.phase === 'roll') return { phase: 'roll', move: 'jump', active: this.active };
+    if (this.phase === 'choose'){ const want = this.b.best(this.hops); return { phase: 'choose', move: 'lean', active: this.active, side: this._sideOfDir(want) }; }
+    if (this.phase === 'wave') return { phase: 'wave', move: 'wave' };
+    return { phase: this.phase, move: null, active: this.active };
+  }
+}
+void BALLS;

@@ -20,6 +20,7 @@ import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
 import strikeAPose from './labs/strike-a-pose.js';
 import lostAlienShip from './labs/lost-alien-ship.js';
+import snowmanRescue from './labs/snowman-rescue.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course.js';
 import whiteWater from './white-water.js';
@@ -50,7 +51,8 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
 /* (Apple Catch, a team lean game (docs/apple-catch/README.md): everyone's character holds one basket, the team's lean steers it under falling apples; Bunny Blanket reworked as lean-only, and it replaced Bunny Blanket in Labs on 2026-12-08 (the owner's choice; bunny-blanket.js stays, listed nowhere); a test game until the owner has played it) */
 /* (Treasure Trail, a choose-your-way story (docs/treasure-trail/README.md): lean and jump to pick the way, one way to the treasure, silly endings send you back to the beach; a test game until the owner has played it) */
 /* (Tumble Town, a chain-reaction game in a candy town (docs/tumble-town/README.md): crank your arms to whirl a jawbreaker on a crane, run on the spot to roll the crane forward, arms up to let it go into the town; a test game until the owner has played it) */
-export const LABS = [mirrorCubo, tinyDash, ninjaCourse, whiteWater, glowBeats, bigSwing, paintPlane, strikeAPose, moveTrain, appleCatch, lostAlienShip, treasureTrail, tumbleTown];
+/* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, whiteWater, glowBeats, bigSwing, paintPlane, strikeAPose, moveTrain, appleCatch, lostAlienShip, treasureTrail, tumbleTown, snowmanRescue];
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */

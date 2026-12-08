@@ -21,6 +21,7 @@ import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { coverArt as lostAlienShipArt } from '../games/labs/lost-alien-ship-art.js';
+import { coverArt as snowmanRescueArt } from '../games/labs/snowman-rescue-art.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
 import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
@@ -127,6 +128,8 @@ const ART = {
     [0, 1].forEach((i, k) => { const x = LW * (k ? 0.86 : 0.17), feet = 1080 * 0.99; charBody(c, x, feet, 380, GENERIC_LOOK(i), 0, 'cheer', { still: true }); });
     c.restore();
   },
+  /* Snowman Rescue: the finished snowman come alive in the snowy village square, dancing, the sun peeking from behind a cloud (the game's own pieces) */
+  'snowman-rescue': (c, W, H) => snowmanRescueArt(c, W, H),
   /* Apple Catch: the orchard, two children's characters holding the one wicker basket, an apple dropping in, a golden apple and another falling from the canopy (the game's own pieces) */
   'apple-catch': (c, W, H) => {
     acOrchard(c, W, H, 0, 0);

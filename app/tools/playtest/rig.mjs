@@ -1294,6 +1294,32 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Snowman Rescue: when it is time to roll, the child whose turn it is hops (the others sometimes hop too, children keener);
+     when it is time to choose, the child whose turn it is leans toward the way with the part the snowman needs (a child picks the other way now and then); when the cloud comes,
+     everyone waves both hands high, side to side (children faster). Each a little late. */
+  'snowman-rescue': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, a = g.asks(); p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const mine = a.active === seat;
+      if (p.mem.phase !== a.phase || p.mem.turn !== g.turn){ p.mem.phase = a.phase; p.mem.turn = g.turn; p.mem.at = now + p.delay + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.8; p.mem.wrong = p.rng() < (p.isChild ? 0.2 : 0.1); p.mem.hopped = false; }
+      const ready = now >= p.mem.at;
+      if (a.phase === 'wave'){
+        const f = p.isChild ? 2.6 : 2.0, sw = Math.sin(now * f * Math.PI * 2 + p.idx) * 0.07;
+        if (ready){ p.L.goal(p.J.lSh.x - 0.04 + sw, p.J.shY - p.armLen * p.k * 0.55, now); p.R.goal(p.J.rSh.x + 0.04 + sw, p.J.shY - p.armLen * p.k * 0.55, now); }
+        p.cmd.lean = 0; return;
+      }
+      p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.9, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.9, now);
+      if (a.phase === 'roll'){ p.cmd.lean = 0; if (ready && !p.mem.hopped && (mine || p.rng() < (p.isChild ? 0.02 : 0.005))){ p.mem.hopped = true; p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); } return; }
+      if (a.phase === 'choose' && mine && ready){
+        const want = (p.mem.wrong ? -1 : 1) * a.side;
+        p.mem.leanNow = (p.mem.leanNow || 0) + (want - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3 : 2.5));
+        p.cmd.lean = p.mem.leanNow * 0.95 * p.amp.lean; return;
+      }
+      p.mem.leanNow = (p.mem.leanNow || 0) * Math.max(0, 1 - dt * 4); p.cmd.lean = p.mem.leanNow * p.amp.lean;
+      if (!mine) p.state = 'idle';
+    }
+  },
+
   /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
      They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
   /* ------------------------------------------------------------ Tumble Town: when it is your shot, crank your arms while the shot cranks, run on the spot while it runs,
