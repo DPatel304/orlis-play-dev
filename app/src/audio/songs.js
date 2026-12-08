@@ -26,7 +26,9 @@ export const SONGS = {
   /* Leaf Pile's: a cozy autumn instrumental, no sections, no beat sync (0084); Cubo's countdown plays over it as a cue (cues.js) */
   'leaf-pile': { src: new URL('./songs/leaf-pile.ogg', import.meta.url).href, ...SONG_DATA['leaf-pile'] },
   /* Glow Beats' (a Labs rhythm game): an original kids' dance-pop song, 120 bpm, sections Intro / Hook / Build / Drop / Breakdown / Build 2 / Final drop / Ending; the game's chart lands on its beat grid */
-  'glow-beats': { src: new URL('./songs/glow-beats.ogg', import.meta.url).href, ...SONG_DATA['glow-beats'] }
+  'glow-beats': { src: new URL('./songs/glow-beats.ogg', import.meta.url).href, ...SONG_DATA['glow-beats'] },
+  /* Ninja Course's (a Labs course game): an upbeat action instrumental, no vocals, no sections, no beat sync (as Leaf Pile, 0084); the round ends at the finish line and the song stops with it */
+  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'] }
 };
 
 export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;

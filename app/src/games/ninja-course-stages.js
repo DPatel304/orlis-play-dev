@@ -6,7 +6,7 @@
    obstacles in the three object colours (0078) and cardboard. Everything that repeats is baked once and copied (docs/draw-speed.md): the sky, the lawn, a fence tile, the house, a tree, a hurdle,
    the wall, the pool; the moving things (clouds, water, the noodle, the cat) are a few shapes each.
 
-   A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 420 px for each u of the course. A lane of four is k 0.75 and the backdrop is
+   A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
    squeezed to fit under its top, as in docs/ninja-course/side/s4. */
 import { color, alpha, sprite, crew, body } from '../kit2d/index.js';
 import { drawSide } from '../kit2d/figure-side.js';
@@ -14,7 +14,8 @@ import * as A from './ninja-course-art.js';
 import { SX } from './types/course.js';
 import { SPEED, CODE_POSE, ghostAt, clock, CLIMB } from './types/course-route.js';
 
-export const PXU = 420;               /* pixels for each u of the course, at the one-player scale */
+export const PXU = 600;               /* pixels for each u of the course, at the one-player scale (420 until 2026-12-08: the owner found it slow, so the ground now rushes by about 40% faster) */
+const POOL_W = 630;                   /* the paddling pool's width at the one-player scale (it was 1.5 u at the old 420 px: kept the same size when the ground sped up) */
 export const RUNNER = 285;            /* the runner's size S (it stands 0.875 S tall) */
 export const U_BOX = 190;             /* a cardboard box's size (a wall row) */
 const PAR = 0.6;                      /* the fence, the house and the trees are further away: they slide by at this share of the ground's speed */
@@ -225,13 +226,13 @@ function wallAndPool(c, G, i, M, cam, t, look){
     if (G.surpriseAge(i, 4) != null || cam > 52) A.cat(c, cx, top + 3 - up * 60 * k, 150 * k, 1, 1 - 0.5 * up, 0.3 + up * 4);
   }
   /* the pool (the front of it is drawn over the runner's legs) */
-  const poolX = px(pool.finish), pw = 1.5 * M.px, ph = 150 * k;
+  const poolX = px(pool.finish), pw = POOL_W * k, ph = 150 * k;
   if (poolX > -pw && poolX < M.w + pw){
     blit(c, `nc:pool:${k.toFixed(2)}`, Math.ceil(pw + 80), Math.ceil(ph + 60), pw / 2 + 40, ph + 30, poolX, M.gy + 4, (g) => A.pool(g, 0, 0, pw, ph));
   }
 }
 function poolFront(c, G, i, M, cam){
-  const pool = G.C.obstacles.find(o => o.k === 'pool'), k = M.k, poolX = M.sx + (pool.finish - cam) * M.px, pw = 1.5 * M.px, ph = 150 * k;
+  const pool = G.C.obstacles.find(o => o.k === 'pool'), k = M.k, poolX = M.sx + (pool.finish - cam) * M.px, pw = POOL_W * k, ph = 150 * k;
   if (poolX < -pw || poolX > M.w + pw) return;
   const s = sprite(`nc:pool:${k.toFixed(2)}`, Math.ceil(pw + 80), Math.ceil(ph + 60), (g) => { g.translate(pw / 2 + 40, ph + 30); A.pool(g, 0, 0, pw, ph); });
   const wy = ph * 0.66;       /* the water's level above the pool's foot: the front wall is everything below it */

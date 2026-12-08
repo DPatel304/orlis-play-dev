@@ -45,10 +45,13 @@ New tests: `climb.test.mjs` (7), `course-type.test.mjs` (21), `course-results.te
 4. Play twice: the second round should show a faded ghost of your first run and the split signs at the flags; beat it for "New best!".
 5. Stand still at the start: the runner walks slowly. Does it feel fair that nobody can fail?
 
+## Faster, with music (owner, 2026-12-08)
+
+The owner found the course slow and boring. Changed: the ground scrolls about 40% faster (600 px a u, was 420), running hard is worth 35% over a walk (was 20%), the cushion hurdles come every 3 s (was 4) and the laundry line alternates noodle and hurdle. A perfect run is now about 63 s (was 72); stars are 76 s and 66 s (were 80 and 74). A child standing still still walks and finishes at about 89 s. Rig (1c, 2m, 4m, seeds 1-3): every run finished, times 70.7 to 85.2 s, clean 62 to 95% per person. It now has its own music: an upbeat instrumental, no vocals, about 153 bpm (`docs/songs/ninja-course.plan.json`). The stills and the video in this folder are from before this change.
+
 ## Open questions for the owner
 
 - Speed range is small (walking finishes in about 83 - 88 s, running about 70 - 76 s), and an idle walker is carried at the 90 s cap. Widen it?
 - Star targets are 80 s and 74 s; tune after real play.
-- No song: it cannot be generated offline. The plan is `docs/songs/ninja-course.plan.json`.
 - Known existing limit, not fixed: the rig's child body sometimes loses RunWatch for a moment (RunWatch limitation, unchanged).
 - Baseline, not mine: `npm test` has `square is not defined` in `home.js` and a few flaky tests (peekaboo-pair, cubo-create-e2e, peekaboo-tv).
