@@ -1064,7 +1064,7 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ White Water: the team paddles one raft, each their own oar (the hands' middle swinging side to side), and they all lean toward the next gem / away from rocks */
+  /* ------------------------------------------------------------ White Water (all rapids): the team paddles one raft, each their own oar, and they all lean toward the next gem or boinkable (the crocodile too), clear of rocks and logs */
   'white-water': {
     act(ctx, p, now, dt){
       const g = ctx.inst; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;

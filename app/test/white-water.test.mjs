@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS } from '../src/games/white-water.js';
+import game, { timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { seatsFor, oarGeom } from '../src/kit2d/raft.js';
@@ -43,7 +43,7 @@ test('it is a Labs team game, not on Home, a 90 s short round', () => {
 test('the round meets the pacing rules (0070, short round 0079)', () => {
   const r = checkTimeline(timeline());
   assert.ok(r.ok !== false && !(r.fails && r.fails.length), JSON.stringify(r.fails || r).slice(0, 400));
-  assert.equal(STAGES[4], FINALE);
+  assert.equal(STAGES[5], FINALE);
 });
 
 test('the seats: one child in the middle with a cross paddle, two one each side, three and four two on the left', () => {
@@ -107,10 +107,10 @@ test('slalom gates are a bonus for passing between the buoys', () => {
 
 test('the course: cues come in from the top, the goal is reachable and not trivial', () => {
   assert.ok(COURSE.length > 80 && COURSE[0].at >= 1);
-  assert.ok(MAX_POINTS > GOAL * 1.4 && MAX_POINTS < GOAL * 3, `${MAX_POINTS} for a goal of ${GOAL}`);
+  assert.ok(MAX_POINTS > GOAL * 1.6 && MAX_POINTS < GOAL * 3.2, `${MAX_POINTS} for a goal of ${GOAL}`);
   for (const o of COURSE){ assert.ok(o.x >= 0.15 && o.x <= 0.85, `${o.kind} ${o.x}`); }
   assert.deepEqual(buildCourse(), COURSE, 'the same river every time');
-  assert.equal(GATE_T.length, 6);
+  assert.equal(GATE_T.length, 5);
 });
 
 test('one team: winner is null, results are shared, the falls and the dock end the round', () => {
@@ -140,4 +140,54 @@ test('every stage draws, for one to four players, and leaves the transform and t
     for (let t = 0; t < ROUND; t += 0.5){ run(g, 0.5, { hz: 0.8, lean: () => Math.sin(g.t) * 0.6 }); assert.doesNotThrow(() => g.draw(c, W, H), `n=${n} t=${t}`); }
     g.resultsView(true); assert.doesNotThrow(() => g.draw(c, W, H));
   }
+});
+
+test('it is all rapids: the water is never calm, from GO to the falls', () => {
+  for (let t = 0; t <= 76; t += 0.5) assert.ok(rapidsAt(t) >= 0.6, `t=${t}: ${rapidsAt(t)}`);
+  assert.ok(rapidsAt(0) < rapidsAt(30), 'a little gentler at the start');
+  players(2); const g = game.create(2); run(g, 3, { hz: 0.8 });
+  assert.ok(g.rapids > 0.55 && g.v > 0.24, `the fast current from the first seconds: rapids ${g.rapids.toFixed(2)} v ${g.v.toFixed(2)}`);
+  for (const bad of ['calm', 'pool', 'whale', 'rainbow', 'lily']) assert.ok(!game.timeline().zones.some(z => z.id.includes(bad)), bad);
+  run(g, 65, { hz: 0.8 }); assert.ok(g.rough > 0.5, 'the wave train is the roughest');
+});
+
+test('there are many boinkables across the whole round: five bouncy kinds and the crocodile, and no whale', () => {
+  const kinds = new Set(COURSE.filter(o => BOINKABLE.includes(o.kind)).map(o => o.kind));
+  assert.deepEqual([...kinds].sort(), [...BOINKABLE].sort());
+  assert.equal(COURSE.filter(o => o.kind === 'croc').length, 1);
+  const n = COURSE.filter(o => BOINKABLE.includes(o.kind) && o.kind !== 'croc');
+  assert.ok(n.length >= 28, `${n.length} boinkables`);
+  for (let t = 0; t < 70; t += 15) assert.ok(n.filter(o => o.at >= t && o.at < t + 15).length >= 4, `some in ${t}..${t + 15}`);
+  assert.ok(COURSE.some(o => o.kind === 'rock') && COURSE.some(o => o.kind === 'log'), 'rocks and logs as before');
+  for (const w of WORDS) assert.ok(!/whale/i.test(w.text) && !/calm|rainbow/i.test(w.text), w.text);
+  assert.ok(WORDS.some(w => w.text === 'A friendly crocodile!'));
+  assert.ok(!SCHEDULE.some(s => /whale|rainbow|ducks|frog/.test(s.kind)));
+  assert.ok(Object.values(POPS).every(x => typeof x === 'string'));
+});
+
+test('a boink: a big BOING, squash and bounce, the thing bounces off and floats on, the team gets its points; it is a goal', () => {
+  for (const kind of BOINKABLE.filter(k => k !== 'croc')){
+    players(2); const g = game.create(2); run(g, 1, { who: () => false });
+    const before = g.total; g.items.push({ kind, x: g.x + 0.02, y: 0.66, r: 0.045, state: 0, k: 0, rot: 0 });
+    let top = 0, vx = 0; for (let i = 0; i < 20; i++){ run(g, DT, { who: () => false }); top = Math.max(top, Math.abs(g.sq)); vx = Math.max(vx, Math.abs(g.vx)); }
+    const o = g.items.find(q => q.kind === kind);
+    assert.equal(g.total, before + POINTS[kind], `${kind} is worth ${POINTS[kind]}`); assert.equal(g.boinks, 1);
+    assert.ok(top > 0.04, `${kind}: the raft squashes (${top.toFixed(2)})`); assert.ok(g.grin > 0 && vx > 0.05, 'the raft bounces and the riders grin');
+    assert.equal(o.state, 3, 'the thing is boinked'); assert.ok(o.bvx !== 0 && o.jel > 0, 'and bounces away, wobbling');
+    run(g, 0.3, { who: () => false }); assert.equal(g.total, before + POINTS[kind], 'it is boinked once only');
+  }
+  players(1); const g = game.create(1); run(g, 1, { who: () => false });
+  const s0 = g.total; g.items.push({ kind: 'rock', x: g.x, y: 0.68, r: 0.05, state: 0, k: 0 }); run(g, 0.5, { who: () => false });
+  assert.equal(g.total, s0, 'a rock is worth nothing and takes nothing');
+});
+
+test('the crocodile: friendly, boinkable for a big bounce, yawns and pops out gems', () => {
+  assert.equal(POINTS.croc, 5);
+  players(2); const g = game.create(2); run(g, 1, { who: () => false });
+  const t0 = g.total; g.items.push({ kind: 'croc', x: g.x, y: 0.5, len: 0.3, dir: 1, drift: 0, r: 0.06, state: 0, k: 0, yawn: 0, yawned: false, laugh: 0 });
+  const gemsBefore = g.items.filter(o => o.kind === 'gem').length;
+  run(g, 1.3, { who: () => false });
+  const c = g.items.find(o => o.kind === 'croc');
+  assert.ok(g.total >= t0 + 5, 'it was boinked'); assert.ok(c && c.popped, 'it yawned and popped out gems');
+  assert.ok(g.items.filter(o => o.kind === 'gem').length + g.gems >= gemsBefore + CROC_GEMS - 1);
 });

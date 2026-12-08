@@ -22,7 +22,7 @@ import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
-import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, buoy as wwBuoy } from '../kit2d/raft.js';
+import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
 import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
 import { ballpark as bsPark, lobbo as bsLobbo, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
@@ -122,13 +122,14 @@ const ART = {
     bigBear(c, cx - H * 0.3, H * 0.36, H * 0.2, { wobble: -0.06 });
     for (const [p, i] of [[A, 0], [B, 1]]) drawOrb(c, W, H, { x: p.x / W, y: p.y / H, vx: 0, vy: 0, speed: 0, t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
   },
-  /* White Water: one orange raft with four riders, a paddle each, steering through a pair of slalom buoys, gems and a rubber duck ahead */
+  /* White Water: all rapids: one orange raft with four riders, a paddle each, in fast white water, a friendly crocodile in a party hat, a beach ball, a swim ring, a rubber duck and gems ahead */
   'white-water': (c, W, H) => {
-    riverWorld(c, W, H, 0.4, { t: 1, rapids: 0.5, lanes: [] });
+    riverWorld(c, W, H, 0.4, { t: 1, rapids: 1, lanes: [] });
     const s = H * 0.62, cx = W * 0.73, cy = H * 0.5;
-    wwBuoy(c, W * 0.5, H * 0.2, H * 0.04, 'thing.scarlet', 1); wwBuoy(c, W * 0.93, H * 0.2, H * 0.04, 'thing.teal', 1);
-    wwGem(c, W * 0.34, H * 0.2, H * 0.042, 1, 0); wwGem(c, W * 0.5, H * 0.4, H * 0.042, 1, 1); wwGem(c, W * 0.6, H * 0.1, H * 0.042, 1, 2);
-    wwDuck(c, W * 0.5, H * 0.58, H * 0.07, 1);
+    wwCroc(c, W * 0.3, H * 0.2, Math.min(W * 0.36, H * 0.75), { t: 2, dir: 1, yawn: 0 });
+    wwBall(c, W * 0.52, H * 0.46, H * 0.07, 1, 1, { rot: 0.4 }); wwRing(c, W * 0.9, H * 0.18, H * 0.065, 1, 1, { rot: 0.2 });
+    wwGem(c, W * 0.14, H * 0.52, H * 0.042, 1, 0); wwGem(c, W * 0.22, H * 0.84, H * 0.042, 1, 1); wwGem(c, W * 0.6, H * 0.1, H * 0.042, 1, 2);
+    wwDuck(c, W * 0.38, H * 0.66, H * 0.07, 1);
     wwWake(c, cx, cy, s, 0.8, 0.5, 1);
     wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], look: GENERIC_LOOK(i), ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
   },

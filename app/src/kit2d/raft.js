@@ -97,7 +97,7 @@ function rider(c, seat, tint, o, t){
   /* the head: the child's own Orlis character (the cube head with its face, as on their score pill), turned to the camera so each child can find
      "that's me"; leaning with them, looking up and grinning when they cheer. Without a look (a test, an old caller): the plain round helmet. */
   if (o.look){
-    const hx = sx + lean * 0.012, hy = sy - 0.07 - lift * 0.6, face = cheer > 0.05 ? { mouth: 'grin', look: [0, -0.4] } : null;
+    const hx = sx + lean * 0.012, hy = sy - 0.07 - lift * 0.6, face = cheer > 0.05 ? { mouth: 'grin', look: [0, -0.4] } : o.grin ? { mouth: 'grin', look: [0, -0.1] } : null;
     /* (drawn in plain pixels: the character's paper cut is cached by its size on screen, so the raft's own tiny, squashed units are taken out first) */
     c.save(); c.translate(hx, hy); c.rotate(lean * 0.22);
     const m = c.getTransform(), kx = Math.hypot(m.a, m.b), ky = Math.hypot(m.c, m.d);
@@ -115,10 +115,10 @@ function rider(c, seat, tint, o, t){
   c.restore();
   c.restore();
 }
-/* The raft. (x, y) its middle, s its length (bow up). o: { riders: [{ tint, ang, lean, wob, cheer }] left to right, tilt (radians, the turn), roll: -1..1, a little sideways squash, t, bump: 0..1 a squash after a knock, n: how many seats }.
+/* The raft. (x, y) its middle, s its length (bow up). o: { riders: [{ tint, ang, lean, wob, cheer, grin }] left to right, tilt (radians, the turn), t, bump: 0..1 a shiver after a knock, squash: -1..1 a squash (wider and flatter) or stretch after a BOING, lift }.
    The riders are drawn in the seats `seatsFor(riders.length)`; with no riders the raft is empty. */
-export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift = 0, tint = 'thing.orange' } = {}){
-  c.save(); c.translate(x, y); c.rotate(tilt); const sq = 1 + 0.05 * bump * Math.sin(t * 30), sc = 1 + lift; c.scale(s * sc * (2 - sq), s * sc * sq);
+export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift = 0, squash = 0, tint = 'thing.orange' } = {}){
+  c.save(); c.translate(x, y); c.rotate(tilt); const sq = 1 + 0.05 * bump * Math.sin(t * 30), sc = 1 + lift; c.scale(s * sc * (2 - sq) * (1 + squash), s * sc * sq * (1 - squash));
   const lw = 0.014, base = color(tint), shade = color(tint, 'shade'), light = color(tint, 'light');
   /* its shadow on the water */
   c.save(); c.translate(0.035 + lift * 0.1, 0.03 + lift * 0.1); hullPath(c); c.fillStyle = alpha('sea.shade', 0.32 - lift * 0.4); c.fill(); c.restore();
@@ -146,7 +146,7 @@ export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift 
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, -0.472, 0.032, 0, TAU); c.fill(); edge(c, lw * 0.8);
   /* the riders */
   const seats = seatsFor(riders.length);
-  riders.forEach((r, j) => rider(c, seats[j], r.tint, { ang: r.ang || 0, lean: r.lean || 0, wob: r.wob || 0, cheer: r.cheer || 0, look: r.look || null }, t));
+  riders.forEach((r, j) => rider(c, seats[j], r.tint, { ang: r.ang || 0, lean: r.lean || 0, wob: r.wob || 0, cheer: r.cheer || 0, grin: r.grin || 0, look: r.look || null }, t));
   c.restore();
 }
 
@@ -319,5 +319,138 @@ export function boulder(c, x, y, r, big = 0, t = 0){
   c.save(); c.clip(); c.fillStyle = color('earth.bark', 'light'); ell(c, -r * 0.25, -r * 0.35, r * 0.75, r * 0.45, -0.3); c.fill(); c.fillStyle = alpha('shade.shadow', 0.22); ell(c, r * 0.4, r * 0.4, r * 0.8, r * 0.4); c.fill(); c.restore();
   c.strokeStyle = alpha('shade.ink', 0.35); c.lineWidth = lw * 0.6; c.beginPath(); c.moveTo(-r * 0.2, -r * 0.1); c.lineTo(r * 0.1, r * 0.3); c.moveTo(r * 0.35, -r * 0.35); c.lineTo(r * 0.55, -r * 0.05); c.stroke();
   c.fillStyle = alpha('earth.snow', 0.85); c.beginPath(); c.arc(-r * 0.5, r * 0.8, r * 0.18, 0, TAU); c.arc(r * 0.1, r * 0.9, r * 0.22, 0, TAU); c.arc(r * 0.6, r * 0.75, r * 0.15, 0, TAU); c.fill();
+  c.restore();
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------ the boinkables
+   Bouncy things to bump into (White Water, all rapids): each is drawn centred on (x, y) with a radius r (pixels), a = its alpha, and o = { rot: radians, jelly: 0..1 a wobble after a boink }.
+   Object colours only (touch, toy, thing, earth), an ink edge like the gems, a soft shadow and a little glow so they read on the white water. */
+export const BOINKABLES = ['ball', 'ring', 'barrel', 'duck', 'bumper'];
+const jelly = (c, k, t) => { if (k > 0.01){ const w = k * 0.18 * Math.sin(t * 30); c.scale(1 + w, 1 - w); } };
+const soft = (c, r) => { ell(c, r * 0.18, r * 0.75, r * 1.0, r * 0.45); c.fillStyle = alpha('sea.shade', 0.3); c.fill(); ell(c, 0, 0, r * 1.45, r * 1.45); c.fillStyle = alpha('earth.snow', 0.2); c.fill(); };
+/* a beach ball: six wedges of bright colour round a white cap, a shine */
+export function beachBall(c, x, y, r, t = 0, a = 1, { rot = 0, jelly: jk = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(t * 2.4 + x * 0.01) * r * 0.06); c.globalAlpha *= a; jelly(c, jk, t); const lw = Math.max(1.5, r * 0.08);
+  soft(c, r);
+  const cols = ['touch.cherry', 'earth.snow', 'touch.tangerine', 'earth.snow', 'touch.lagoon', 'earth.snow'];
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
+  for (let m = 0; m < 6; m++){ c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r * 1.05, rot + m * TAU / 6, rot + (m + 1) * TAU / 6); c.closePath(); c.fillStyle = color(cols[m]); c.fill(); }
+  c.fillStyle = alpha('shade.shadow', 0.16); ell(c, r * 0.4, r * 0.35, r * 0.8, r * 0.9); c.fill();
+  c.restore();
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); edge(c, lw);
+  c.beginPath(); c.arc(0, 0, r * 0.2, 0, TAU); c.fillStyle = color('earth.snow'); c.fill(); edge(c, lw * 0.7);
+  c.fillStyle = alpha('earth.snow', 0.75); ell(c, -r * 0.38, -r * 0.5, r * 0.22, r * 0.12, -0.6); c.fill();
+  c.restore();
+}
+/* an inflatable ring (a swim ring): a fat tube striped red and white, the water showing through its hole */
+export function swimRing(c, x, y, r, t = 0, a = 1, { rot = 0, jelly: jk = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(t * 2.2 + x * 0.01) * r * 0.06); c.globalAlpha *= a; jelly(c, jk, t); const lw = Math.max(1.5, r * 0.07);
+  soft(c, r);
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = color('thing.scarlet'); c.fill();
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
+  for (let m = 0; m < 8; m += 2){ c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r * 1.05, rot + m * TAU / 8, rot + (m + 1) * TAU / 8); c.closePath(); c.fillStyle = color('earth.snow'); c.fill(); }
+  c.fillStyle = alpha('shade.shadow', 0.14); ell(c, r * 0.4, r * 0.4, r * 0.8, r * 0.9); c.fill();
+  c.restore();
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); edge(c, lw);
+  /* the hole: the water, with the ring's inner shade */
+  c.beginPath(); c.arc(0, 0, r * 0.46, 0, TAU); c.fillStyle = color('sea.sunlit'); c.fill(); c.fillStyle = alpha('sea.shade', 0.35); c.fill(); edge(c, lw);
+  c.beginPath(); c.arc(0, 0, r * 0.46, Math.PI * 0.1, Math.PI * 0.9); c.strokeStyle = alpha('earth.snow', 0.8); c.lineWidth = lw * 1.2; c.stroke();
+  c.strokeStyle = alpha('earth.snow', 0.8); c.lineWidth = lw * 1.4; c.beginPath(); c.arc(0, 0, r * 0.78, Math.PI * 1.15, Math.PI * 1.45); c.stroke();
+  c.restore();
+}
+/* a floating barrel, its lid seen from above: pale planks, two dark iron hoops round the edge, a bung, a white splash at the foot */
+export function barrel(c, x, y, r, t = 0, a = 1, { rot = 0, jelly: jk = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(t * 1.9 + x * 0.01) * r * 0.07); c.rotate(Math.sin(t * 1.3 + x * 0.02) * 0.08); c.globalAlpha *= a; jelly(c, jk, t); const lw = Math.max(1.5, r * 0.07);
+  soft(c, r);
+  c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = lw; ell(c, 0, r * 0.18, r * 1.2, r * 1.05); c.stroke();
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = color('earth.bark', 'light'); c.fill();
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip(); c.rotate(rot * 0.3);
+  c.strokeStyle = alpha('earth.bark', 0.55); c.lineWidth = lw * 0.7; for (let m = -2; m <= 2; m++){ c.beginPath(); c.moveTo(m * r * 0.4, -r); c.lineTo(m * r * 0.4, r); c.stroke(); }
+  c.restore();
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.save(); c.clip(); c.fillStyle = alpha('shade.shadow', 0.18); ell(c, r * 0.45, r * 0.4, r * 0.8, r * 0.95); c.fill(); c.restore();
+  for (const k of [0.82, 0.58]){ c.beginPath(); c.arc(0, 0, r * k, 0, TAU); c.strokeStyle = color('thing.cocoa'); c.lineWidth = r * 0.1; c.stroke(); }
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); edge(c, lw);
+  c.beginPath(); c.arc(r * 0.18, -r * 0.12, r * 0.1, 0, TAU); c.fillStyle = color('thing.cocoa'); c.fill(); edge(c, lw * 0.6);
+  c.fillStyle = alpha('earth.snow', 0.6); ell(c, -r * 0.4, -r * 0.45, r * 0.2, r * 0.1, -0.6); c.fill();
+  c.restore();
+}
+/* a bouncy buoy (a bumper): a fat sea-blue float with a white band, a rope loop on top and a happy face */
+export function bumper(c, x, y, r, t = 0, a = 1, { rot = 0, jelly: jk = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(t * 2.8 + x * 0.01) * r * 0.08); c.globalAlpha *= a; jelly(c, jk, t); const lw = Math.max(1.5, r * 0.08);
+  soft(c, r);
+  c.strokeStyle = alpha('earth.snow', 0.65); c.lineWidth = lw; ell(c, 0, r * 0.2, r * 1.25, r * 1.05); c.stroke();
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = color('touch.lagoon'); c.fill();
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
+  c.fillStyle = color('earth.snow'); c.fillRect(-r, -r * 0.2, r * 2, r * 0.4);
+  c.fillStyle = alpha('shade.shadow', 0.16); ell(c, r * 0.45, r * 0.4, r * 0.8, r * 0.95); c.fill();
+  c.restore();
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); edge(c, lw);
+  c.strokeStyle = INK(); c.lineWidth = lw * 2.2; c.beginPath(); c.arc(0, -r * 1.02, r * 0.26, Math.PI * 0.05, Math.PI * 0.95, true); c.stroke();
+  c.strokeStyle = color('earth.snow'); c.lineWidth = lw * 1.2; c.beginPath(); c.arc(0, -r * 1.02, r * 0.26, Math.PI * 0.05, Math.PI * 0.95, true); c.stroke();
+  c.fillStyle = INK(); c.beginPath(); c.arc(-r * 0.3, -r * 0.45, r * 0.08, 0, TAU); c.arc(r * 0.3, -r * 0.45, r * 0.08, 0, TAU); c.fill();
+  c.strokeStyle = INK(); c.lineWidth = lw * 0.9; c.beginPath(); c.arc(0, -r * 0.45, r * 0.3, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
+  c.fillStyle = alpha('earth.snow', 0.75); ell(c, -r * 0.45, -r * 0.7, r * 0.18, r * 0.1, -0.6); c.fill();
+  c.restore();
+}
+/* the friendly crocodile floating across the river, its head to the right (dir 1) or the left (-1). len is its length in pixels.
+   The body lies flat on the water seen from above, the head is turned up to us with its goofy face. o: { t, dir, yawn 0..1 (a big yawn, the mouth wide), laugh 0..1 (eyes shut, laughing, shaking), jelly }.
+   Friendly: a round snout, big eyes, a wide grin with no teeth (just two little round nubs), a little party hat. */
+export function crocodile(c, x, y, len, { t = 0, dir = 1, yawn = 0, laugh = 0, jelly: jk = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(t * 1.6) * len * 0.008); c.scale(len * dir, len); c.rotate(Math.sin(t * 1.1) * 0.03 + Math.sin(t * 38) * 0.015 * laugh);
+  if (jk > 0.01){ const w = jk * 0.08 * Math.sin(t * 28); c.scale(1 + w, 1 - w); }
+  const lw = 0.011, base = color('meadow.fresh'), shade = color('meadow.fresh', 'shade'), light = color('meadow.fresh', 'light');
+  /* ripples and the shadow on the water */
+  c.strokeStyle = alpha('earth.snow', 0.65); c.lineWidth = 0.01; ell(c, -0.02, 0.02, 0.56, 0.2); c.stroke();
+  ell(c, -0.02, 0.07, 0.5, 0.16); c.fillStyle = alpha('sea.shade', 0.3); c.fill();
+  /* the tail, wagging */
+  const wag = Math.sin(t * 3.2) * 0.07 + laugh * Math.sin(t * 24) * 0.02;
+  c.beginPath(); c.moveTo(-0.2, -0.085); c.bezierCurveTo(-0.32, -0.085 + wag * 0.4, -0.44, -0.05 + wag * 1.2, -0.58, 0.0 + wag * 2.4); c.bezierCurveTo(-0.46, 0.06 + wag * 1.2, -0.32, 0.1 + wag * 0.4, -0.2, 0.105); c.closePath();
+  c.fillStyle = base; c.fill(); edge(c, lw);
+  c.save(); c.clip(); c.fillStyle = shade; for (let m = 0; m < 4; m++){ c.beginPath(); c.ellipse(-0.27 - m * 0.075, 0.008 + wag * (0.3 + 0.4 * m) * 0.7, 0.02 - m * 0.003, 0.03 - m * 0.005, 0, 0, TAU); c.fill(); } c.restore();
+  /* the four stubby legs, paddling a little */
+  for (const [lx, ly, ph] of [[0.1, -0.12, 0], [0.1, 0.14, 2], [-0.14, -0.12, 3], [-0.14, 0.14, 1]]){
+    const pad = Math.sin(t * 5 + ph) * 0.015, side = ly < 0 ? -1 : 1;
+    c.beginPath(); c.ellipse(lx + pad, ly + side * 0.045, 0.045, 0.06, side * 0.3, 0, TAU); c.fillStyle = base; c.fill(); edge(c, lw);
+    c.fillStyle = light; for (const f of [-1, 0, 1]){ c.beginPath(); c.arc(lx + pad + f * 0.026, ly + side * 0.095, 0.014, 0, TAU); c.fill(); }
+  }
+  /* the body: a long tapering back with bumpy scutes, a pale belly */
+  c.beginPath(); c.moveTo(0.3, -0.04); c.bezierCurveTo(0.24, -0.165, -0.02, -0.17, -0.22, -0.1); c.bezierCurveTo(-0.3, -0.07, -0.3, 0.1, -0.22, 0.12); c.bezierCurveTo(-0.02, 0.18, 0.24, 0.17, 0.3, 0.1); c.closePath();
+  c.fillStyle = base; c.fill(); edge(c, lw * 1.2);
+  c.save(); c.clip(); c.fillStyle = alpha('shade.shadow', 0.16); ell(c, 0.0, 0.17, 0.5, 0.1); c.fill(); c.fillStyle = alpha('earth.snow', 0.28); ell(c, 0.02, -0.1, 0.3, 0.025, -0.04); c.fill(); c.restore();
+  c.fillStyle = shade; for (let m = 0; m < 6; m++){ const bx = 0.2 - m * 0.075, w = m % 2 ? 0.02 : 0.028; c.beginPath(); c.ellipse(bx, 0.013, w, 0.045 - m * 0.002, 0, 0, TAU); c.fill(); }
+  /* the head: big and round, turned up to us */
+  c.save(); c.translate(0.37, 0.0);
+  c.beginPath(); c.ellipse(0, 0.02, 0.17, 0.155, 0, 0, TAU); c.fillStyle = base; c.fill(); edge(c, lw * 1.3);
+  c.save(); c.beginPath(); c.ellipse(0, 0.02, 0.17, 0.155, 0, 0, TAU); c.clip(); c.fillStyle = alpha('shade.shadow', 0.14); ell(c, 0.08, 0.12, 0.2, 0.12); c.fill(); c.fillStyle = alpha('earth.snow', 0.3); ell(c, -0.07, -0.07, 0.07, 0.03, -0.5); c.fill(); c.restore();
+  /* the eye bumps on top, big and friendly */
+  for (const d of [-1, 1]){
+    const ex = d * 0.075, ey = -0.1;
+    c.beginPath(); c.arc(ex, ey, 0.062, 0, TAU); c.fillStyle = base; c.fill(); edge(c, lw);
+    if (laugh > 0.3){ c.strokeStyle = INK(); c.lineWidth = lw * 1.8; c.beginPath(); c.arc(ex, ey + 0.012, 0.034, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    else {
+      c.beginPath(); c.arc(ex, ey, 0.044, 0, TAU); c.fillStyle = color('earth.snow'); c.fill(); edge(c, lw * 0.7);
+      const look = Math.sin(t * 0.9) * 0.008; c.beginPath(); c.arc(ex + 0.008 + look, ey + 0.008, 0.021, 0, TAU); c.fillStyle = INK(); c.fill();
+      c.beginPath(); c.arc(ex + 0.002 + look, ey + 0.001, 0.0075, 0, TAU); c.fillStyle = color('earth.snow'); c.fill();
+    }
+  }
+  /* the snout, the nostrils, rosy cheeks */
+  c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 0.05, -0.02, 0.011, 0.015, 0, 0, TAU); c.fill(); }
+  c.fillStyle = alpha('touch.tangerine', 0.4); for (const d of [-1, 1]){ ell(c, d * 0.125, 0.04, 0.026, 0.016); c.fill(); }
+  /* the mouth: a goofy grin (a big round yawn when it yawns, a wide laugh when it laughs) with two little round nubs */
+  const open = Math.max(yawn, laugh * 0.7);
+  if (open > 0.05){
+    c.beginPath(); c.ellipse(0, 0.075, 0.075 + 0.04 * open, 0.02 + 0.07 * open, 0, 0, TAU); c.fillStyle = color('earth.bark', 'shade'); c.fill(); edge(c, lw);
+    c.save(); c.beginPath(); c.ellipse(0, 0.075, 0.075 + 0.04 * open, 0.02 + 0.07 * open, 0, 0, TAU); c.clip(); c.fillStyle = color('touch.cherry'); ell(c, 0, 0.075 + 0.05 * open, 0.06, 0.04 * open + 0.01); c.fill(); c.restore();
+  } else {
+    c.strokeStyle = INK(); c.lineWidth = lw * 1.5; c.beginPath(); c.moveTo(-0.115, 0.045); c.quadraticCurveTo(0, 0.145, 0.115, 0.045); c.stroke();
+    c.fillStyle = color('earth.snow'); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 0.06, 0.098, 0.011, 0, TAU); c.fill(); c.lineWidth = lw * 0.6; c.stroke(); }
+  }
+  /* a little party hat between the eyes */
+  c.save(); c.translate(0.0, -0.15); c.rotate(-0.12 + Math.sin(t * 2) * 0.03);
+  c.beginPath(); c.moveTo(-0.045, 0.02); c.lineTo(0.0, -0.11); c.lineTo(0.045, 0.02); c.closePath(); c.fillStyle = color('thing.teal'); c.fill(); edge(c, lw);
+  c.fillStyle = color('touch.sunflower'); c.beginPath(); c.moveTo(-0.028, -0.025); c.lineTo(0.028, -0.025); c.lineTo(0.02, -0.055); c.lineTo(-0.02, -0.055); c.closePath(); c.fill();
+  c.beginPath(); c.arc(0, -0.115, 0.016, 0, TAU); c.fillStyle = color('earth.snow'); c.fill(); edge(c, lw * 0.7);
+  c.restore();
+  c.restore();
   c.restore();
 }

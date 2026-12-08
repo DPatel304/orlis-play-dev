@@ -1,24 +1,27 @@
-/* White Water (LABS, a team game; its brief: docs/white-water/README.md): the whole team rides ONE round raft down a sunny river. Everybody is in charge of ONE paddle, and then you
-   lean together to turn.
+/* White Water (LABS, a team game; its brief: docs/white-water/README.md): the whole team rides ONE round raft down a fast, bouncy river. Everybody is in charge of ONE paddle, and then you lean
+   together to turn. It is ALL RAPIDS, from GO to the falls: the fast current, the boats bobbing and rocking, white water, spray and mist; no calm stretch.
 
    THE SEATS are the children, left to right as they stand: one child sits in the middle and paddles either side (River Row's sweep); two children, one each side; three or four,
    two on the left (front, back) and the rest on the right. Each rider is in their own colour (helmet, vest, paddle blade) and their paddle follows THEIR OWN child's sweep, with
    a splash, so every child can see "that's me".
    PADDLE = SPEED. Each child's strokes (River Row's reading: the hands' middle swinging to either side of the body, in the child's OWN shoulder widths, capped, with a glide)
    drive their own oar. The raft's speed is the team's push AVERAGED, not added up: one child alone at full effort goes as fast as four, and a grown-up cannot out-paddle a child.
-   A slow current always carries the raft: nobody ever stops. A child who steps out of view just stops paddling (the others carry on).
+   A current always carries the raft: nobody ever stops. A child who steps out of view just stops paddling (the others carry on).
    LEAN TOGETHER = STEER. The raft slides and turns across the river with the team's AVERAGE torso lean (Rocket Race's reading, smoothed): everybody leaning the same way turns it
    crisply, leaning different ways cancels out. The raft tilts, every rider leans as its own child does, and chevrons ahead of the bow and a bent wake show the turn.
-   THINGS ON THE RIVER (cued as they float in from the top, about 2 to 4 s ahead): gems and gold coins and rubber ducks to steer through, pairs of slalom buoys to pass
-   between (a bonus), rocks and logs to steer round. Bumping one is never a loss: a soft BOING, the raft spins a little and bounces off, the riders wobble, nothing is taken away.
-   Treasures go to a rider on their side of the raft (the one with the fewest so far); the team's total fills one goal bar with three stars (like Bunny Blanket), and the results are one shared stand ("We did it!").
+   THINGS ON THE RIVER (cued as they float in from the top, about 2 to 4 s ahead): gems and gold coins to steer through, pairs of slalom buoys to pass between (a bonus), BOINKABLES
+   (a beach ball, a swim ring, a barrel, a big squeaky rubber duck, a bouncy buoy, and the crocodile) that the raft bounces off with a big BOING, worth points: boinking is a goal, not a
+   mistake; and rocks and logs, which only knock the raft aside (a soft boing, nothing taken away).
+   Each treasure and boink goes to a rider on their side of the raft (the one with the fewest so far); the team's total fills one goal bar with three stars (like Bunny Blanket), and
+   the results are one shared stand ("We did it!").
 
    The round (90 s, a short round, 0079; no song of its own, the Orlis music plays, like Bunny Blanket):
-     0:00  CALM START   gems and a few rubber ducks on a gentle river, a family of ducks swims across (0:07), a frog hops over the lily pads (0:17)
-     0:25  THE BEND     "Lean to turn!" slalom buoys swing left and right ("Lean left!", "Lean right!") with a trail of gems between them; a friendly whale (0:38)
-     0:50  THE RAPIDS   "Rapids!" white water, the raft bounces and sprays, rocks and logs to steer round with a gem trail on each side; a big wave (1:00)
-     1:03  THE POOL     a calm breather: gems and ducks, friendly fish jumping, a rainbow (1:10)
-     1:15  THE FALLS    "Hold on!" the river tips over a little waterfall: a big splash, everybody cheers; then a shower of gold coins to the finish dock (1:25), the celebration
+     0:00  THE RUN        straight into the rapids (a little gentler, wide gaps): gems, a few boinkables ("Boink everything!" 0:12), a first rock; a wave (0:07)
+     0:20  THE CHUTE      "Lean to turn!" five slalom gates swing left and right ("Lean left!", "Lean right!") with gems between them and a boinkable beside each; a smoother tongue (0:38)
+     0:40  THE BOULDERS   a rock or log with gems on one side and something boinkable on the other, again and again
+     0:55  THE CROCODILE  "A friendly crocodile!" it floats across the river in a party hat; boink it (BOING, it laughs, 5 points) or it yawns and gems pop out (0:57)
+     1:05  THE WAVE TRAIN "Big waves!" the roughest water: big waves lift the raft every few seconds, rocks and boinkables from side to side
+     1:15  THE FALLS      "Hold on!" the river tips over a little waterfall: a big splash, everybody cheers; then a shower of gold coins to the finish dock (1:25), the celebration
    Nothing is lost: a rock never takes a point away, and the river carries the raft to the dock whatever happens. winner() is null: it is one team. */
 import { color, alpha } from './assets/palette.js';
 import { Juice } from './common.js';
@@ -32,58 +35,69 @@ const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; }
 import { FAVS } from '../ui/look.js';
 import { torsoLean, leanUnit } from './rocket-race.js';
 import { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from './rowing-race.js';
-import { riverWorld, duck, frog, whale, fishJump, dock, mist, rainbow, lilyPad, riverLine, finishMark, splash, ripple } from '../kit2d/rowing.js';
-import { raft, seatsFor, bladeNow, raftWake, noseWave, steerChevrons, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar } from '../kit2d/raft.js';
+import { riverWorld, fishJump, dock, mist, riverLine, finishMark, splash } from '../kit2d/rowing.js';
+import { raft, seatsFor, bladeNow, raftWake, noseWave, steerChevrons, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, beachBall, swimRing, barrel, bumper, crocodile } from '../kit2d/raft.js';
 
 export const ROUND = 90;
-/* the stages: the calm start, the bend, the rapids, the pool, the falls (the finale) */
-export const STAGES = [0, 25, 50, 63, 75];
-export const FINALE = STAGES[4];
+/* the stages: the run, the chute, the boulders, the crocodile, the wave train, the falls (the finale) */
+export const STAGES = [0, 20, 40, 55, 65, 75];
+export const FINALE = STAGES[5];
+/* (the pacing document's zones: a zone is 25-35 s, a set piece at most 10 s; the stages above are finer) */
 export const ZONES = [
-  { id: 'calm-start', t0: 0, t1: 25, kind: 'zone', energy: 'warm' },
-  { id: 'the-bend', t0: 25, t1: 50, kind: 'zone', energy: 'build' },
-  { id: 'rapids-and-pool', t0: 50, t1: FINALE, kind: 'zone', energy: 'peak' },
+  { id: 'the-run-and-the-chute', t0: 0, t1: 30, kind: 'zone', energy: 'warm' },
+  { id: 'the-chute-and-the-boulders', t0: 30, t1: STAGES[3], kind: 'zone', energy: 'peak' },
+  { id: 'the-crocodile', t0: STAGES[3], t1: STAGES[4], kind: 'setpiece', energy: 'build', main: true },
+  { id: 'the-wave-train', t0: STAGES[4], t1: FINALE, kind: 'setpiece', energy: 'peak', main: true },
   { id: 'the-falls', t0: FINALE, t1: ROUND, kind: 'finale', energy: 'finale' }
 ];
-/* a beat every BEAT.every s: what the team is asked (cued BEAT.lead s ahead by the gems and buoys floating into view). The paddle is always on; the bend asks for the lean, the
+/* a beat every BEAT.every s: what the team is asked (cued BEAT.lead s ahead by the gems and buoys floating into view). The paddle is always on; the chute asks for the lean, the
    falls for arms up. */
 export const BEAT = { first: 4, every: 4, lead: 2, last: 84 };
 export const BEATS = []; for (let t = BEAT.first; t <= BEAT.last; t += BEAT.every) BEATS.push(t);
-export const moveAt = (t) => (t >= 28 && t <= 48 ? 'lean' : t === 76 ? 'reach' : 'sweep');
+export const moveAt = (t) => (t >= 22 && t <= 44 ? 'lean' : t === 76 ? 'reach' : 'sweep');
 /* the surprises (none of them asks for a move) */
 export const SCHEDULE = [
-  { at: 7, kind: 'ducks' },
-  { at: 17, kind: 'frog' },
-  { at: 27, kind: 'bend' },
-  { at: 38, kind: 'whale' },
-  { at: 50, kind: 'rapids' },
-  { at: 60, kind: 'wave' },
-  { at: 70, kind: 'rainbow' },
+  { at: 7, kind: 'wave' },
+  { at: 18, kind: 'chute' },
+  { at: 30, kind: 'wave' },
+  { at: 41, kind: 'boulders' },
+  { at: 55, kind: 'croc' },
+  { at: 66, kind: 'waves' },
   { at: 80, kind: 'falls' },
   { at: ROUND - 5, kind: 'celebrate' }
 ];
-/* Big moments (0092), a second or two before the stage, and the hints in the small bubble */
+/* the big waves of the wave train: each lifts the raft (a hop and a spray) */
+export const WAVE_T = [66, 69, 72];
+/* Big moments (0092), a second or two before the stage, and the hints in the small bubble. EVERY caption in the game is here (the owner may cut some) */
 export const WORDS = [
   { at: 0, text: 'Paddle together!', icon: '' },
+  { at: 1, text: 'Rapids!', moment: true },
   { at: 8, text: 'Catch the gems!', icon: '' },
+  { at: 12, text: 'Boink everything!', icon: '' },
   { at: STAGES[1] - 1.5, text: 'Lean to turn!', moment: true },
-  { at: 27.6, text: 'Lean left!', moment: true },
-  { at: 31.6, text: 'Lean right!', moment: true },
-  { at: 38, text: 'A friendly whale!', icon: '' },
-  { at: STAGES[2] - 1.5, text: 'Rapids!', moment: true },
-  { at: 55, text: 'Steer round the rocks!', icon: '' },
-  { at: STAGES[3] - 1, text: 'A calm pool', moment: true },
-  { at: 70, text: 'Look, a rainbow!', icon: '' },
+  { at: 22.6, text: 'Lean left!', moment: true },
+  { at: 26.6, text: 'Lean right!', moment: true },
+  { at: STAGES[2] - 1.5, text: 'Boulders!', moment: true },
+  { at: 43, text: 'Steer round the rocks!', icon: '' },
+  { at: STAGES[3] + 0.5, text: 'A friendly crocodile!', icon: '' },
+  { at: STAGES[4] - 1, text: 'Big waves!', moment: true },
   { at: FINALE, text: 'Hold on!', moment: true },
   { at: ROUND - 5, text: 'Hooray!', icon: '' }
 ];
+/* the other words on the screen, made by the game as things happen (also here, in one place) */
+export const POPS = { boing: 'Boing!', fall: 'Wheee!', stars: 'Three stars!', landed: 'We made it!' };
 export const SAY_MIN = 1.6;
 
 /* ---------- the goal ---------- */
-/* the team's goal bar fills at this many points (its three stars at a third, two thirds and full); a gem is 1, a rubber duck 2, a slalom gate 3 */
-export const GOAL = 75;
+/* the team's goal bar fills at this many points (its three stars at a third, two thirds and full); a gem is 1, a boinkable 2 to 5 (the crocodile 5), a slalom gate 3 */
+export const GOAL = 80;
 export const MILESTONES = [GOAL / 3, GOAL * 2 / 3, GOAL];
-export const POINTS = { gem: 1, coin: 1, duck: 2, gate: 3 };
+export const POINTS = { gem: 1, coin: 1, ball: 2, ring: 2, bumper: 2, barrel: 3, duck: 3, croc: 5, gate: 3 };
+/* the things that bounce the raft with a BOING and are worth points (the bounciest first) */
+export const BOINKABLE = ['ball', 'ring', 'barrel', 'duck', 'bumper', 'croc'];
+const isBoink = (k) => BOINKABLE.includes(k);
+/* how big each is (a share of the screen's height) */
+const R = { gem: 0.026, coin: 0.026, ball: 0.045, ring: 0.05, barrel: 0.046, duck: 0.058, bumper: 0.047 };
 /* the way down the river (drawing only: how far, no numbers): a slim river line up the right edge, the finish flag at its top, one raft marker */
 export const TRACK = { x: 0.955, y0: 0.22, y1: 0.84, w: 0.016, r: 0.09 };
 
@@ -94,59 +108,71 @@ const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 export const SIZE = 0.46, RAFT_Y = 0.7, X_MIN = 0.2, X_MAX = 0.8, STOP_Y = 0.46;
-/* the river's speed (screens of height a second): the current's V0 plus V1 at the team's full push; the rapids are faster, the pool slower */
-export const SPEED = { v0: 0.21, v1: 0.15, rapids: 0.28, pool: 0.15, spawnY: -0.14 };
+/* the river's speed (screens of height a second): the current's V0 plus V1 at the team's full push, times the rapids' extra: it is ALL rapids, a little gentler for the first seconds */
+export const SPEED = { v0: 0.21, v1: 0.15, rapids: 0.28, spawnY: -0.14 };
+/* how rough the water is at a time, 0..1 (the rapids' fast current, the bobbing and the white water): gentler to start, a smoother tongue between the chute and the boulders and after the
+   crocodile, never calm */
+export const rapidsAt = (t) => t < 20 ? 0.6 + 0.3 * ease(t / 20) : t < 37.5 ? 1 : t < 41 ? 0.75 : t < STAGES[3] ? 1 : t < STAGES[4] ? 0.82 : 1;
 /* the steering: at the full lean the raft slides STEER.vx (screens of width) a second, and takes STEER.rate to answer; the lean of the team is the average of the children here */
 export const STEER = { vx: 0.46, rate: 6, gain: 1.25, tilt: 0.3 };
 /* the finale: the lip arrives LIP_AT, the shower follows the drop, the dock slides in at DOCK_AT and the raft glides to it from GLIDE_AT */
 export const LIP_AT = 76.5, DOCK_AT = 85.3, DOCK_SECS = 3.5, DOCK_Y = 0.2, GLIDE_AT = 86.2, GLIDE_SECS = 3.2, SHOWER_GAP = 0.34, SHOWER_FROM = 0.9;
 export const LANDED = +(GLIDE_AT + GLIDE_SECS).toFixed(3);
-export const GATE_GAP = 0.3, GATE_T = [26.5, 30.5, 34.5, 38.5, 42.5, 46.5], GATE_X = [0.3, 0.7, 0.3, 0.7, 0.36, 0.5];
+export const GATE_GAP = 0.3, GATE_T = [22.5, 26.5, 30.5, 34.5, 38.5], GATE_X = [0.3, 0.7, 0.3, 0.7, 0.42];
+/* the crocodile's yawn pops out this many gems */
+export const CROC_GEMS = 3;
 
 /* The course: everything that floats in from the top, each at the time it appears (it is a river, the rest follows from the raft's speed). Pure, for the tests.
-   { at, kind: 'gem' | 'duck' | 'rock' | 'log' | 'gate' | 'lip', x (share of W), gem: 0..2, len (a log, share of W) } */
+   { at, kind: 'gem' | 'ball' | 'ring' | 'barrel' | 'duck' | 'bumper' | 'croc' | 'rock' | 'log' | 'gate' | 'lip', x (share of W), gem: 0..2, len (a log, share of W) } */
 export function buildCourse(){
   const out = [], add = (at, o) => out.push({ at: +at.toFixed(3), ...o });
-  /* the calm start: gems on a gentle wiggle, a rubber duck off to one side now and then */
-  const ducks1 = [6.5, 12.5, 18.5, 23.5];
-  for (let t = 2, k = 0; t < 25; t += 1.5, k++){
-    const x = 0.5 + 0.15 * Math.sin(t * 0.45);
-    if (ducks1.some(d => Math.abs(d - t) < 1.1)) continue;
-    add(t, { kind: 'gem', x, gem: k % 3 });
+  const bnc = ['ball', 'ring', 'duck', 'bumper', 'barrel'];
+  /* the run: gems on a gentle wiggle, a boinkable off to one side every 3 s or so, a first rock with a gem on each side */
+  const run = [[3, 'ball', 0.27], [6.5, 'ring', 0.73], [10, 'duck', 0.3], [13.5, 'bumper', 0.7], [18.5, 'barrel', 0.28]];
+  for (let t = 2, k = 0; t < 20; t += 1.5, k++){
+    if (run.some(r => Math.abs(r[0] - t) < 1.1) || Math.abs(t - 16.5) < 1.0) continue;
+    add(t, { kind: 'gem', x: 0.5 + 0.15 * Math.sin(t * 0.45), gem: k % 3 });
   }
-  ducks1.forEach((t, k) => add(t, { kind: 'duck', x: [0.32, 0.68, 0.38, 0.62][k] }));
-  /* the bend: slalom buoys swing left and right, with a trail of gems through them */
+  run.forEach(([t, kind, x]) => add(t, { kind, x }));
+  add(16.5, { kind: 'rock', x: 0.5, big: 0 }); add(16, { kind: 'gem', x: 0.28, gem: 0 }); add(16.5, { kind: 'gem', x: 0.29, gem: 1 }); add(16, { kind: 'gem', x: 0.72, gem: 2 }); add(16.5, { kind: 'gem', x: 0.71, gem: 0 });
+  /* the chute: slalom gates swing left and right, with a trail of gems through them and a boinkable beside each swing */
   GATE_T.forEach((t, k) => add(t, { kind: 'gate', x: GATE_X[k] }));
   const pathX = (t) => {
     if (t <= GATE_T[0]) return 0.5 + (GATE_X[0] - 0.5) * ease((t - (GATE_T[0] - 3)) / 3);
     for (let k = 0; k + 1 < GATE_T.length; k++) if (t <= GATE_T[k + 1]) return GATE_X[k] + (GATE_X[k + 1] - GATE_X[k]) * ease((t - GATE_T[k]) / (GATE_T[k + 1] - GATE_T[k]));
     return GATE_X[GATE_X.length - 1];
   };
-  for (let t = 24.5, k = 0; t <= 49.5; t += 0.85, k++) if (!GATE_T.some(g => Math.abs(g - t) < 0.3)) add(t, { kind: 'gem', x: pathX(t), gem: k % 3 });
-  /* the rapids: a rock (or a log) in the middle of the river with a trail of gems on each side of it, so the team picks a side */
-  for (let m = 0; m < 9; m++){
-    const t = 51 + 2.7 * m, c = 0.5 + 0.2 * Math.sin(m * 1.9 + 0.5), isLog = m % 3 === 2, off = isLog ? 0.24 : 0.2;
+  const bounce = [20.8]; add(20.8, { kind: 'ring', x: 0.74 });
+  for (let k = 0; k + 1 < GATE_T.length; k++){ const t = GATE_T[k] + 2, side = GATE_X[k + 1] > 0.5 ? -1 : 1; bounce.push(t); add(t, { kind: bnc[(k + 1) % bnc.length], x: clamp(0.5 + side * 0.24, 0.22, 0.78) }); }
+  for (let t = 20.5, k = 0; t <= 40.5; t += 0.85, k++) if (!GATE_T.some(g => Math.abs(g - t) < 0.3) && !bounce.some(g => Math.abs(g - t) < 0.5)) add(t, { kind: 'gem', x: pathX(t), gem: k % 3 });
+  /* the boulders: a rock (or a log) in the middle with gems down one side and something to boink down the other, again and again */
+  for (let m = 0; m < 8; m++){
+    const t = 41.5 + 1.75 * m, c = 0.5 + 0.2 * Math.sin(m * 1.9 + 0.5), isLog = m % 3 === 2, off = isLog ? 0.24 : 0.2, s = c < 0.5 ? 1 : -1;
     if (isLog) add(t, { kind: 'log', x: c, len: 0.2 }); else add(t, { kind: 'rock', x: c, big: m % 2 });
-    for (const [d, i] of [[-1, 0], [1, 1]]) for (const dt of [-0.55, 0, 0.55]){
-      if (dt === 0 && m % 3 === 1 && i === 0) add(t, { kind: 'duck', x: clamp(c + d * off, 0.22, 0.78) });
-      else add(t + dt, { kind: 'gem', x: clamp(c + d * off, 0.22, 0.78), gem: (m + i) % 3 });
-    }
-    if (m % 2 === 0) add(t + 1.35, { kind: 'rock', x: m % 4 === 0 ? 0.2 : 0.8, big: 0 });
+    for (const dt of [-0.55, 0, 0.55]) add(t + dt, { kind: 'gem', x: clamp(c + s * off, 0.22, 0.78), gem: (m + dt * 2 + 3) % 3 | 0 });
+    add(t + 0.1, { kind: bnc[(m + 2) % bnc.length], x: Math.max(0.22, clamp(c - s * 0.19, 0.2, 0.8)) });
+    if (m % 2 === 1) add(t + 0.95, { kind: bnc[(m + 4) % bnc.length], x: m % 4 === 1 ? 0.78 : 0.22 });
   }
-  /* the pool: gems on a lazy S and a couple of ducks, the river slows down for a breather */
-  for (let t = 63.5, k = 0; t < 75; t += 1.2, k++){
-    if (Math.abs(t - 67) < 0.7 || Math.abs(t - 72) < 0.7) continue;
-    add(t, { kind: 'gem', x: 0.5 + 0.22 * Math.sin(t * 0.6), gem: k % 3 });
+  /* the crocodile floats across the river (it comes in on the left, head toward the middle; its caption rises beside its head), with gems down the clear side; then a smoother tongue of gems and boinkables */
+  add(55.3, { kind: 'croc', x: 0.25, dir: 1 });
+  for (let t = 56.2, k = 0; t <= 59.2; t += 0.75, k++) add(t, { kind: 'gem', x: 0.74, gem: k % 3 });
+  for (let t = 59.8, k = 0; t < 64.6; t += 0.9, k++) add(t, { kind: 'gem', x: 0.5 + 0.22 * Math.sin(t * 0.9), gem: k % 3 });
+  add(60.2, { kind: 'ball', x: 0.78 }); add(62.2, { kind: 'bumper', x: 0.24 }); add(64, { kind: 'ring', x: 0.76 });
+  /* the wave train: a rock on one side, a boinkable on the other, a gem between, swinging from side to side every 1.5 s */
+  for (let k = 0; k < 7; k++){
+    const t = 65.6 + 1.5 * k, xr = k % 2 ? 0.7 : 0.3;
+    if (k % 3 === 2) add(t, { kind: 'log', x: xr, len: 0.18 }); else add(t, { kind: 'rock', x: xr, big: k % 2 });
+    add(t + 0.75, { kind: bnc[(k + 3) % bnc.length], x: 1 - xr });
+    add(t + 0.4, { kind: 'gem', x: 0.5, gem: k % 3 }); add(t + 1.1, { kind: 'gem', x: 0.5 + (k % 2 ? 0.1 : -0.1), gem: (k + 1) % 3 });
   }
-  add(67, { kind: 'duck', x: 0.62 }); add(72, { kind: 'duck', x: 0.38 });
   /* the falls: the lip of the little waterfall; the coin shower after it is made as the raft goes over */
   add(LIP_AT, { kind: 'lip', x: 0.5 });
   return out.sort((a, b) => a.at - b.at);
 }
 export const COURSE = buildCourse();
-/* the most points the course could give (the shower is about SHOWER_MAX coins) */
+/* the most points the course could give (the shower is about SHOWER_MAX coins, the crocodile's yawn CROC_GEMS gems) */
 export const SHOWER_MAX = 11;
-export const MAX_POINTS = COURSE.reduce((a, o) => a + (POINTS[o.kind] || 0), 0) + SHOWER_MAX;
+export const MAX_POINTS = COURSE.reduce((a, o) => a + (POINTS[o.kind] || 0), 0) + SHOWER_MAX + CROC_GEMS;
 
 /* ---------- movement ---------- */
 export { newPaddler, paddleStep, swingOf };
@@ -233,13 +259,14 @@ class WhiteWater {
     this.fall = null; this.showerAt = null; this.showerN = 0; this.lipY = null; this.lipPassed = false;
     this.say = { icon: '', text: WORDS[0].text, t: 0 }; this.pending = null; this.moment = new MomentSlot();
     this.j = new Juice(); this.fx = null; this.rand = rng(31); this.reduced = reducedMotion();
-    this.sfxAt = -9; this.flash = 0; this.rapids = 0; this.mistK = 0; this.rain = 0; this.pads = 1; this.poolK = 0; this.dockU = 0; this.landedAt = null; this.celebrated = null;
+    this.sfxAt = -9; this.flash = 0; this.rapids = rapidsAt(0); this.rough = 0; this.mistK = 0.3; this.dockU = 0; this.landedAt = null; this.celebrated = null;
     this.anchor = {}; this.hidePlayers = false; this.ry = RAFT_Y; this.avgThrust = 0; this.boingAt = -9;
+    this.sq = 0; this.sqV = 0; this.pop = 0; this.grin = 0; this.boinks = 0; this.boinkAt = -9; this.waveN = 0;
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
-  stageAt(t = this.t){ return t < STAGES[1] ? 'calm' : t < STAGES[2] ? 'bend' : t < STAGES[3] ? 'rapids' : t < FINALE ? 'pool' : 'falls'; }
+  stageAt(t = this.t){ return t < STAGES[1] ? 'run' : t < STAGES[2] ? 'chute' : t < STAGES[3] ? 'boulders' : t < STAGES[4] ? 'croc' : t < FINALE ? 'waves' : 'falls'; }
 
   step(dt, W, H){
     dt = Math.min(dt, 0.1); this.dt = dt; this.W = W; this.H = H;
@@ -313,9 +340,13 @@ class WhiteWater {
     /* a knock's spin springs back */
     this.spin += this.spinV * dt; this.spinV += (-this.spin * 70 - this.spinV * 6) * dt;
     this.bumpK = Math.max(0, this.bumpK - dt / 0.6); this.wob = Math.max(0, this.wob - dt / 1.6); this.slow = Math.max(0, this.slow - dt / 0.7); this.hop = Math.max(0, this.hop - dt / 0.8);
-    this.bob += dt * (2.2 + 4.5 * rap);
-    this.dy = Math.sin(this.bob) * (0.003 + 0.007 * rap) + Math.sin(this.bob * 1.9) * 0.004 * rap;
-    const rollRap = Math.sin(this.bob * 0.9) * (0.012 + 0.03 * rap);
+    const rg = this.rough;
+    this.bob += dt * (2.2 + 4.5 * rap + 1.5 * rg);
+    this.dy = Math.sin(this.bob) * (0.003 + 0.007 * rap + 0.006 * rg) + Math.sin(this.bob * 1.9) * 0.004 * (rap + rg);
+    const rollRap = Math.sin(this.bob * 0.9) * (0.012 + 0.03 * rap + 0.025 * rg);
+    /* the squash after a BOING: a spring (wide and flat, then tall and thin, then still) */
+    this.sq += this.sqV * dt; this.sqV += (-this.sq * 170 - this.sqV * 9) * dt; this.sq = clamp(this.sq, -0.22, 0.22);
+    this.pop = Math.max(0, this.pop - dt / 0.5); this.grin = Math.max(0, this.grin - dt / 1.4);
     this.tilt = clamp(this.vx / STEER.vx, -1, 1) * STEER.tilt + this.spin + rollRap;
     /* the falls' lift and the big wave's hop */
     let lift = 0, cheer = 0;
@@ -326,10 +357,11 @@ class WhiteWater {
       if (u >= 0.55 && !this.fall.hit){ this.fall.hit = true; this._plunge(W, H); }
     }
     if (this.hop > 0) lift += 0.06 * Math.sin((1 - this.hop) * Math.PI);
+    if (this.pop > 0) lift += 0.07 * Math.sin((1 - this.pop) * Math.PI);
     this.lift = lift; this.cheer = Math.max(cheer, this.celebrated != null && this.t < this.celebrated + 3 ? 0.9 : 0, this.landedAt != null ? 1 : 0);
   }
   _plunge(W, H){
-    sfx.splash?.(); sfx.whoosh?.(); this.j.kick(14); this.flash = 0.6; this.moment.say('Wheee!', { warn: false });
+    sfx.splash?.(); sfx.whoosh?.(); this.j.kick(14); this.flash = 0.6; this.moment.say(POPS.fall, { warn: false });
     const S = SIZE * H, x = this.x * W, y = this.ry * H;
     this.rings.push({ x, y: y + S * 0.1, r: S * 1.4, k: 0, len: 0.9 }, { x, y: y + S * 0.1, r: S * 0.9, k: 0, len: 0.7 });
     if (this.fx){ this.fx.confetti(x, y - S * 0.2, 24, 1.1); for (const d of [-1, 1]) this.fx.dust(x + d * S * 0.3, y, d, 'earth.snow', 6); }
@@ -369,23 +401,23 @@ class WhiteWater {
       const s = SCHEDULE[n];
       if (t < s.at || !fire('s' + n)) continue;
       this.anchor[s.kind] = this.scroll;
-      if (s.kind === 'ducks') sfx.quack?.();
-      else if (s.kind === 'frog') sfx.plop?.();
-      else if (s.kind === 'bend') sfx.whoosh?.();
-      else if (s.kind === 'whale'){ sfx.chime?.(1); this.whaleX = this.rand() < 0.5 ? 0.11 : 0.89; }
-      else if (s.kind === 'rapids'){ sfx.whoosh?.(); this.j.kick(4); this.flash = 0.35; }
-      else if (s.kind === 'wave'){ sfx.whoosh?.(); this.hop = 1; this.j.kick(6); this.flash = 0.25; this._spray(W, H, 10); }
-      else if (s.kind === 'rainbow') sfx.rainbow?.();
+      if (s.kind === 'wave') this._wave(W, H);
+      else if (s.kind === 'chute'){ sfx.whoosh?.(); this.j.kick(3); }
+      else if (s.kind === 'boulders'){ sfx.whoosh?.(); this.j.kick(3); }
+      else if (s.kind === 'croc') sfx.chime?.(1);
+      else if (s.kind === 'waves') this._wave(W, H);
       else if (s.kind === 'celebrate') this._celebrate(W, H);
     }
+    /* the wave train's other big waves */
+    for (const wt of WAVE_T.slice(1)) if (t >= wt && fire('wt' + wt)) this._wave(W, H);
     const lerpTo = (cur, want, rate, dt) => cur + (want - cur) * Math.min(1, rate * dt);
     const d = this.dt || 1 / 60;
-    this.rapids = lerpTo(this.rapids, t >= STAGES[2] - 0.5 && t < STAGES[3] ? 1 : 0, 2.2, d);
-    this.mistK = lerpTo(this.mistK, (t >= STAGES[2] && t < STAGES[3]) || (this.lipY != null && this.lipY > -0.1 && !this.landedAt) ? 1 : 0, 0.9, d);
-    this.rain = lerpTo(this.rain, t >= 70 && t < 80 ? 1 : 0, 1.4, d);
-    this.pads = lerpTo(this.pads, t < 30 ? 1 : 0, 1.2, d);
-    this.poolK = lerpTo(this.poolK, t >= STAGES[3] && t < FINALE ? 1 : 0, 1.4, d);
+    this.rapids = lerpTo(this.rapids, rapidsAt(t), 2.2, d);
+    this.rough = lerpTo(this.rough, t >= STAGES[4] - 0.5 && t < LIP_AT ? 1 : 0, 2, d);
+    this.mistK = lerpTo(this.mistK, (this.lipY != null && this.lipY > -0.1 && !this.landedAt) ? 1 : t >= 3 ? 0.3 + 0.5 * this.rapids : 0.3, 0.9, d);
   }
+  /* a big wave lifts the raft: a hop, a shake and a spray */
+  _wave(W, H){ sfx.whoosh?.(); this.hop = 1; this.j.kick(6); this.flash = 0.25; this._spray(W, H, 10); }
   _celebrate(W, H){
     if (this.celebrated != null) return;
     this.celebrated = this.t;
@@ -406,26 +438,33 @@ class WhiteWater {
     this.push += (this.avgThrust - this.push) * Math.min(1, dt * 2.5);
     this.dockU = t >= DOCK_AT ? ease((t - DOCK_AT) / DOCK_SECS) : 0;
     const f = t >= GLIDE_AT ? 1 - 0.85 * ease((t - GLIDE_AT) / (GLIDE_SECS * 0.8)) : 1;
-    this.v = (SPEED.v0 + SPEED.v1 * this.push) * (1 + SPEED.rapids * this.rapids) * (1 - SPEED.pool * this.poolK) * (1 - 0.45 * ease(this.slow)) * f;
+    this.v = (SPEED.v0 + SPEED.v1 * this.push) * (1 + SPEED.rapids * this.rapids) * (1 - 0.45 * ease(this.slow)) * f;
     const dy = this.v * dt; this.scroll += dy;
     /* what floats in */
     while (this.next < COURSE.length && COURSE[this.next].at <= t){ this._spawn(COURSE[this.next]); this.next++; }
     if (this.showerAt != null) while (this.showerAt <= t && this.showerAt < DOCK_AT - 0.5){
       this.items.push({ kind: 'coin', x: 0.5 + 0.28 * Math.sin(this.showerN * 0.62), y: SPEED.spawnY, r: 0.026, state: 0, k: 0 }); this.showerN++; this.showerAt += SHOWER_GAP;
     }
-    const S = SIZE * H, rx = this.x * W, ry = (this.ry + this.dy) * H, aspect = W / H;
+    const S = SIZE * H, rx = this.x * W, ry = (this.ry + this.dy) * H;
     for (const o of this.items){
       o.y += dy;
-      if (o.kind === 'lip'){ this.lipY = o.y; if (o.y >= RAFT_Y - 0.02 && !this.lipPassed){ this.lipPassed = true; this.fall = { t: 0, hit: false }; sfx.whoosh?.(); this._say('Wheee!'); } continue; }
-      if (o.state === 2 || o.state === 1) { o.k += dt; continue; }
+      if (o.kind === 'lip'){ this.lipY = o.y; if (o.y >= RAFT_Y - 0.02 && !this.lipPassed){ this.lipPassed = true; this.fall = { t: 0, hit: false }; sfx.whoosh?.(); this._say(POPS.fall); } continue; }
+      /* a thing that was boinked (or popped out of the crocodile) slides off and slows down */
+      if (o.bvx || o.bvy){ o.x += o.bvx * dt; o.y += o.bvy * dt; const dr = Math.exp(-dt * 1.7); o.bvx *= dr; o.bvy *= dr; if (Math.abs(o.bvx) < 0.003 && Math.abs(o.bvy) < 0.003) o.bvx = o.bvy = 0; }
+      if (o.spin) o.rot = (o.rot || 0) + o.spin * dt, o.spin *= Math.exp(-dt * 1.2);
+      if (o.jel > 0) o.jel = Math.max(0, o.jel - dt / 0.9);
+      if (o.state === 2 || o.state === 1 || o.state === 3){ o.k += dt; if (o.kind === 'croc') this._croc(o, dt, W, H); continue; }
       const px = o.x * W, py = o.y * H;
       if (o.kind === 'gate'){
         if (py >= ry){ o.state = 2; o.k = 0; const ok = Math.abs(rx - px) < (GATE_GAP / 2) * W - 0.12 * S; o.ok = ok; if (ok) this._passGate(o, W, H); else o.miss = true; }
         continue;
       }
-      if (o.kind === 'rock' || o.kind === 'log'){
-        const hw = o.kind === 'log' ? (o.len * W) / 2 + 0.26 * S : 0.28 * S + o.r * H, hl = o.kind === 'log' ? 0.34 * S + o.thick * H / 2 : 0.34 * S + o.r * H * 0.8;
-        if (!o.hit && o.y < 1 && ((px - rx) / hw) ** 2 + ((py - ry) / hl) ** 2 < 1){ o.hit = true; this._bump(o, px, py, W, H); }
+      if (o.kind === 'croc') this._croc(o, dt, W, H);
+      if (o.kind === 'rock' || o.kind === 'log' || isBoink(o.kind)){
+        const wide = o.kind === 'log' || o.kind === 'croc', len = o.len;
+        const hw = wide ? (len * W) / 2 + (o.kind === 'croc' ? 0.12 : 0.26) * S : 0.28 * S + o.r * H + (o.kind === 'rock' ? 0 : 0.02 * S);
+        const hl = o.kind === 'log' ? 0.34 * S + o.thick * H / 2 : o.kind === 'croc' ? 0.3 * S + len * W * 0.13 : 0.34 * S + o.r * H * 0.8;
+        if (!o.hit && o.y < 1 && ((px - rx) / hw) ** 2 + ((py - ry) / hl) ** 2 < 1){ o.hit = true; if (o.kind === 'rock' || o.kind === 'log') this._bump(o, px, py, W, H); else this._boink(o, px, py, W, H); }
         continue;
       }
       /* a treasure: the raft collects it when it touches it (a gentle pull as it comes near, so a child is rewarded for being nearly there) */
@@ -433,26 +472,43 @@ class WhiteWater {
       const rad = o.r * H, tx = (px - rx) / (0.36 * S + rad), ty = (py - ry) / (0.44 * S + rad);
       if (tx * tx + ty * ty < 1) this._collect(o, px, py, W, H);
     }
-    this.items = this.items.filter(o => o.y < 1.2 && !(o.state === 1 && o.k > 0.6));
+    this.items = this.items.filter(o => o.y < 1.2 && o.x > -0.3 && o.x < 1.3 && !(o.state === 1 && o.k > 0.6));
   }
   _spawn(c){
-    const o = { kind: c.kind, x: c.x, y: SPEED.spawnY, r: 0.026, state: 0, k: 0, gem: c.gem || 0 };
-    if (c.kind === 'duck') o.r = 0.04;
-    else if (c.kind === 'rock'){ o.r = c.big ? 0.056 : 0.045; o.y = SPEED.spawnY - 0.04; o.tint = c.big ? 1 : 0; }
+    const o = { kind: c.kind, x: c.x, y: SPEED.spawnY, r: R[c.kind] || 0.026, state: 0, k: 0, gem: c.gem || 0 };
+    if (c.kind === 'rock'){ o.r = c.big ? 0.056 : 0.045; o.y = SPEED.spawnY - 0.04; o.tint = c.big ? 1 : 0; }
     else if (c.kind === 'log'){ o.len = c.len; o.thick = 0.05; o.ang = (c.x - 0.5) * 0.3; o.y = SPEED.spawnY - 0.04; }
     else if (c.kind === 'gate'){ o.r = 0.03; o.y = SPEED.spawnY - 0.03; }
+    else if (c.kind === 'croc'){ o.len = 0.3; o.dir = c.dir || 1; o.drift = 0.02 * o.dir; o.r = 0.06; o.y = SPEED.spawnY - 0.1; o.yawn = 0; o.yawned = false; o.laugh = 0; }
+    else if (isBoink(c.kind)){ o.rot = (c.x * 7) % TAU; o.y = SPEED.spawnY - 0.03; }
     this.items.push(o);
+  }
+  /* the crocodile: it drifts across the river, and as it comes in view it YAWNS (its mouth wide) and three gems pop out of it */
+  _croc(o, dt, W, H){
+    if (o.state === 0 && !o.hit) o.x = clamp(o.x + o.drift * dt, 0.18, 0.82);
+    if (!o.yawned && o.y > 0.16){ o.yawned = true; o.yawnT = 0; }
+    if (o.yawnT != null){
+      o.yawnT += dt; o.yawn = Math.sin(clamp(o.yawnT / 1.8, 0, 1) * Math.PI) ** 0.6;
+      if (!o.popped && o.yawnT > 0.7){
+        o.popped = true; sfx.chime?.(2);
+        const hx = o.x + o.dir * o.len * 0.38;
+        for (let m = 0; m < CROC_GEMS; m++) this.items.push({ kind: 'gem', x: hx, y: o.y + 0.02, r: R.gem, state: 0, k: 0, gem: m, bvx: o.dir * (0.1 + 0.07 * m) + (m - 1) * 0.03, bvy: 0.1 + 0.05 * m });
+        if (this.fx) this.fx.sparkle(hx * W, o.y * H, 'ui.gold', 8);
+      }
+      if (o.yawnT > 1.8){ o.yawnT = null; o.yawn = 0; }
+    }
+    if (o.laugh > 0) o.laugh = Math.max(0, o.laugh - dt / 1.4);
   }
   _collect(o, px, py, W, H){
     o.state = 1; o.k = 0;
     const riders = this._riders(W, H), who = riders.length ? shareTo(riders, this.score, px, py, this.x * W) : null, pts = POINTS[o.kind] || 1;
     this.total += pts; if (who != null) this.score[who] += pts;
-    if (o.kind === 'duck') this.ducks = (this.ducks || 0) + 1; else this.gems++;
+    this.gems++;
     const r = riders.find(q => q.i === who) || { x: this.x * W, y: this.ry * H };
     this.flyers.push({ x: px, y: py, tx: r.x, ty: r.y, k: 0, kind: o.kind, gem: o.gem });
-    if (this.fx){ this.fx.sparkle(px, py, o.kind === 'duck' ? 'toy.yellow' : 'ui.gold', o.kind === 'duck' ? 10 : 7); }
+    if (this.fx){ this.fx.sparkle(px, py, 'ui.gold', 7); }
     this.j.score(r.x, r.y - SIZE * H * 0.2, pts, { color: who != null ? PLAYER_COLORS[who] : null });
-    if (o.kind === 'duck') sfx.quack?.(); else sfx.chime?.(1);
+    sfx.chime?.(1);
     this._stars();
   }
   _passGate(o, W, H){
@@ -466,16 +522,42 @@ class WhiteWater {
   }
   _stars(){
     const n = MILESTONES.filter(m => this.total >= m).length;
-    if (n > this.stars){ this.stars = n; sfx.fanfare?.(); this.j.kick(5); if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.12, 24, 1); if (n === 3 && !this.said3){ this.said3 = true; this._say('Three stars!', ''); } }
+    if (n > this.stars){ this.stars = n; sfx.fanfare?.(); this.j.kick(5); if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.12, 24, 1); if (n === 3 && !this.said3){ this.said3 = true; this._say(POPS.stars, ''); } }
   }
   /* a knock: a soft boing, the raft spins a little and slides off, the riders wobble; nothing is lost */
   _bump(o, px, py, W, H){
     const dir = Math.sign(this.x * W - px) || (this.rand() < 0.5 ? -1 : 1);
     this.vx += dir * 0.5; this.spinV += dir * 5; this.bumpK = 1; this.wob = 1; this.slow = 1;
     sfx.boing?.(1); this.j.kick(3);
-    if (this.t - this.boingAt > 2){ this.boingAt = this.t; this.j.pop?.(px, py - SIZE * H * 0.2, 'Boing!', color('ui.gold'), 1); }
+    if (this.t - this.boingAt > 2){ this.boingAt = this.t; this.j.pop?.(px, py - SIZE * H * 0.2, POPS.boing, color('ui.gold'), 1); }
     this.rings.push({ x: px, y: py, r: SIZE * H * 0.7, k: 0, len: 0.6 });
     if (this.fx) this.fx.dust(px, py, dir, 'earth.snow', 5);
+  }
+
+  /* a BOINK: the raft squashes and bounces off a bouncy thing with a big BOING; the thing wobbles, bounces away and floats on; the riders grin; the team gets its points */
+  _boink(o, px, py, W, H){
+    const rx = this.x * W, dir = Math.sign(rx - px) || (this.rand() < 0.5 ? -1 : 1), S = SIZE * H, pts = POINTS[o.kind] || 1;
+    this.vx += dir * 0.85; this.spinV += dir * 7; this.bumpK = 1; this.wob = 1; this.pop = 1; this.sqV = 3.4; this.grin = 1; this.boinks++;
+    this.j.kick(o.kind === 'croc' ? 7 : 4);
+    /* the thing: wobbles, tumbles and bounces off, then floats on down the river (the crocodile just laughs and shakes) */
+    o.state = 3; o.k = 0; o.jel = 1;
+    if (o.kind === 'croc') o.laugh = 1;
+    else { o.bvx = -dir * 0.5; o.bvy = -0.2; o.spin = -dir * 7; }
+    const riders = this._riders(W, H), who = riders.length ? shareTo(riders, this.score, px, py, rx) : null;
+    this.total += pts; if (who != null) this.score[who] += pts;
+    const r = riders.find(q => q.i === who) || { x: rx, y: this.ry * H };
+    this.j.score(r.x, r.y - S * 0.2, pts, { color: who != null ? PLAYER_COLORS[who] : null });
+    const hitX = (px + rx) / 2, hitY = (py + (this.ry + this.dy) * H) / 2;
+    this.rings.push({ x: hitX, y: hitY, r: S * 0.8, k: 0, len: 0.55, gold: true }, { x: hitX, y: hitY, r: S * 0.5, k: 0, len: 0.4 });
+    if (this.fx){ this.fx.sparkle(hitX, hitY, 'ui.gold', 12); this.fx.dust(hitX, hitY, dir, 'earth.snow', 4); }
+    if (this.t - this.boingAt > 2.5){ this.boingAt = this.t; this.j.pop?.(hitX, hitY - S * 0.22, POPS.boing, color('ui.gold'), 1); }
+    /* the sound: one every 0.22 s at most, and its own for each thing */
+    if (this.t - this.boinkAt > 0.22){
+      this.boinkAt = this.t;
+      const k = o.kind;
+      if (k === 'duck') sfx.squeak?.(); else if (k === 'ring') sfx.spring?.(2); else if (k === 'barrel') sfx.pop?.(0.8, 0); else if (k === 'croc'){ sfx.boing?.(4); sfx.chime?.(1); } else sfx.boing?.(k === 'bumper' ? 3 : 1);
+    }
+    this._stars();
   }
 
   /* the finale: the dock slides in, the raft glides to it and the river stops */
@@ -483,7 +565,7 @@ class WhiteWater {
     const t = this.t;
     if (t >= LANDED && !this.fired.has('landed')){
       this.fired.add('landed'); this.landedAt = t;
-      this.moment.say('We made it!', { warn: false });
+      this.moment.say(POPS.landed, { warn: false });
       sfx.hooray?.(); sfx.fanfare?.(); this.j.kick(8);
       for (const x of [0.25, 0.75]) this.fx.confetti(W * x, H * 0.3, 40, 1.2);
     }
@@ -494,7 +576,7 @@ class WhiteWater {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t;
-    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: this.pads, dusk: 0, lanes: [] });
+    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 0, dusk: 0, lanes: [] });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._creatures(c, W, H);
     this._things(c, W, H, false);
@@ -506,49 +588,21 @@ class WhiteWater {
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
     if (shook) c.restore();
-    rainbow(c, W, H, this.rain);
     mist(c, W, H, this.mistK * (this.landedAt ? 0 : 1), t);
     if (this.flash > 0){ c.save(); c.globalAlpha = this.flash * 0.3; c.fillStyle = color('earth.snow'); c.fillRect(0, 0, W, H); c.restore(); }
     if (!this.hidePlayers) this._track(c, W, H);
   }
 
-  _slide(kind, from = -0.2){ const a = this.anchor[kind]; return a == null ? null : from + (this.scroll - a); }
-
   _creatures(c, W, H){
-    const t = this.t, S = SCHEDULE;
-    /* the duck family swims across in the calm start */
-    const ys = this._slide('ducks', 0.1);
-    if (ys != null && t < S[0].at + 20){
-      const u = clamp((t - S[0].at) / 10, 0, 1.2), y = Math.min(1.15, ys + 0.1);
-      if (y > -0.1 && y < 1.15) for (let m = 0; m < 4; m++){
-        const x = W * (-0.1 + 1.2 * u - m * 0.045), yy = H * (y + Math.sin(u * 7 + m) * 0.012 + (m ? 0.01 * m : 0)), a = Math.cos(u * 7 + m) * 0.08;
-        duck(c, x, yy, H * (m ? 0.06 : 0.1), a, t + m, m > 0);
-        ripple(c, x, yy + H * 0.01, H * (m ? 0.035 : 0.06), 0.35, 2);
-      }
-    }
-    /* the frog hops along the lily pads by the bank */
-    const fy = this._slide('frog', 0.0);
-    if (fy != null && t < S[1].at + 14){
-      const u = (t - S[1].at) / 8, n = 4, seg = clamp(u, 0, 0.999) * n, i0 = Math.floor(seg), hop = ease(seg - i0), hopK = seg - i0;
-      const px = (m) => (m % 2 ? 0.145 : 0.1), py = (m) => fy + m * 0.15;
-      const x0 = px(i0), x1 = px(i0 + 1), y0 = py(i0), y1 = py(i0 + 1);
-      for (let m = 0; m <= n; m++) if (py(m) > -0.1 && py(m) < 1.1) lilyPad(c, px(m) * W, py(m) * H, H * 0.05, m, m === 2, 1);
-      if (u < 1.05){ const xx = (x0 + (x1 - x0) * hop) * W, yy = (y0 + (y1 - y0) * hop) * H; if (yy > -H * 0.1 && yy < H * 1.1) frog(c, xx, yy, H * 0.05, -Math.PI / 2 + 0.2, hopK > 0.2 && hopK < 0.8 ? (hopK - 0.2) / 0.6 : 0); }
-    }
-    /* the whale rises by the bank, spouts and sinks */
-    const wy = this._slide('whale', 0.05);
-    if (wy != null && t >= S[3].at && t < S[3].at + 8){
-      const k = (t - S[3].at) / 8;
-      whale(c, W * (this.whaleX || 0.89), H * Math.min(0.52, 0.3 + Math.max(0, wy) * 0.4), H * 0.4, k, t, -Math.PI / 2);
-    }
-    /* friendly fish jump in the rapids and the pool */
-    if (this.rapids > 0.5 || this.poolK > 0.5) for (let m = 0; m < 3; m++){
-      const k = ((t * 0.3 + m * 0.37) % 1);
-      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.14 + 0.05 * m : 0.86 - 0.05 * m), H * (0.28 + 0.17 * m), H * 0.1, k * 2, m % 2 ? 1 : -1, 'beach.crab');
+    const t = this.t;
+    /* friendly fish jump by the banks in the white water */
+    for (let m = 0; m < 2; m++){
+      const k = ((t * 0.3 + m * 0.5) % 1);
+      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.14 + 0.05 * m : 0.86 - 0.05 * m), H * (0.28 + 0.2 * m), H * 0.1, k * 2, m % 2 ? 1 : -1, 'beach.crab');
     }
   }
 
-  /* what floats on the river: before the raft is drawn (gems, ducks, coins, rocks) or after it (nothing over it but the buoys' flags) */
+  /* what floats on the river: before the raft is drawn (gems, boinkables, coins, rocks, the crocodile) or after it (nothing over it but the buoys' flags) */
   _things(c, W, H, over){
     const t = this.t;
     for (const o of this.items){
@@ -561,10 +615,15 @@ class WhiteWater {
       if (o.kind === 'gate') continue;
       if (y < -H * 0.15 || y > H * 1.12) continue;
       if (o.state === 1) continue;
-      const a = clamp((o.y + 0.12) / 0.14, 0, 1);
+      const a = clamp((o.y + 0.12) / 0.14, 0, 1), opt = { rot: (o.rot || 0) + (o.state === 0 ? t * 0.3 : 0), jelly: o.jel || 0 };
       if (o.kind === 'gem') gem(c, x, y, o.r * H, t, o.gem, a);
       else if (o.kind === 'coin') coin(c, x, y, o.r * H, t, a);
-      else if (o.kind === 'duck') rubberDuck(c, x, y, o.r * H, t, a);
+      else if (o.kind === 'duck'){ c.save(); c.translate(x, y); if (o.rot && o.state === 3) c.rotate(o.rot * 0.35); if (o.jel > 0.01){ const w = o.jel * 0.15 * Math.sin(t * 30); c.scale(1 + w, 1 - w); } rubberDuck(c, 0, 0, o.r * H, t, a); c.restore(); }
+      else if (o.kind === 'ball') beachBall(c, x, y, o.r * H, t, a, opt);
+      else if (o.kind === 'ring') swimRing(c, x, y, o.r * H, t, a, opt);
+      else if (o.kind === 'barrel') barrel(c, x, y, o.r * H, t, a, opt);
+      else if (o.kind === 'bumper') bumper(c, x, y, o.r * H, t, a, opt);
+      else if (o.kind === 'croc') crocodile(c, x, y, o.len * W, { t, dir: o.dir, yawn: o.yawn || 0, laugh: o.laugh || 0, jelly: o.jel || 0 });
       else if (o.kind === 'rock') boulder(c, x, y, o.r * H, o.tint, t);
       else if (o.kind === 'log') log(c, x, y, o.len * W, o.thick * H, o.ang, t);
     }
@@ -577,8 +636,8 @@ class WhiteWater {
     if (o.ok && o.k < 1) gateStar(c, x, y - H * 0.04, H * 0.09, o.k);
   }
   _flyer(c, f, H){
-    const u = ease(f.k), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u - Math.sin(u * Math.PI) * H * 0.08, r = H * (f.kind === 'duck' ? 0.04 : 0.026) * (1 - 0.55 * u);
-    if (f.kind === 'duck') rubberDuck(c, x, y, r, this.t); else if (f.kind === 'coin') coin(c, x, y, r, this.t); else gem(c, x, y, r, this.t, f.gem);
+    const u = ease(f.k), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u - Math.sin(u * Math.PI) * H * 0.08, r = H * 0.026 * (1 - 0.55 * u);
+    if (f.kind === 'coin') coin(c, x, y, r, this.t); else gem(c, x, y, r, this.t, f.gem);
   }
 
   _structures(c, W, H){
@@ -594,9 +653,9 @@ class WhiteWater {
     steerChevrons(c, x, y, S, this.steer, t);
     const riders = this.order.map((i) => ({
       tint: PLAYER_COLORS[i], look: lookOf(i), ang: this.ang[i], lean: clamp(this.lean[i] + Math.sin(t * 22 + i) * this.wob * 0.6, -1, 1),
-      wob: Math.sin(t * 14 + i * 2) * 0.012 * this.wob + (this.cheer > 0.5 ? Math.abs(Math.sin(t * 9 + i)) * -0.012 * this.cheer : 0), cheer: this.cheer
+      wob: Math.sin(t * 14 + i * 2) * 0.012 * this.wob + (this.cheer > 0.5 ? Math.abs(Math.sin(t * 9 + i)) * -0.012 * this.cheer : 0), cheer: this.cheer, grin: this.grin > 0.05 ? 1 : 0
     }));
-    raft(c, x, y, S, { riders, tilt: this.tilt, t, bump: this.bumpK, lift: this.lift });
+    raft(c, x, y, S, { riders, tilt: this.tilt, t, bump: this.bumpK, lift: this.lift, squash: this.sq });
     /* the splashes where a paddle goes in */
     for (const i of this.order) for (const sp of this.splashes[i]){
       const q = this._at(sp.x, sp.y, W, H); splash(c, q.x, q.y, S * 0.9, sp.k, sp.side);
@@ -623,10 +682,10 @@ class WhiteWater {
   /* How to play (0091): the move and its words */
   howTo(){ return { move: 'sweep', text: this._firstWords(), icon: '' }; }
   _firstWords(){ return this._seats().length === 1 ? 'Paddle and lean to steer!' : WORDS[0].text; }
-  /* the move card: the paddle at the start, the lean as the bend begins, arms up for the falls */
+  /* the move card: the paddle at the start, the lean as the chute begins, arms up for the falls */
   card(){
     const t = this.t;
-    return t < 9 ? 'sweep' : t >= STAGES[1] - 2 && t < STAGES[1] + 7 ? 'lean' : t >= FINALE - 0.5 && t < FINALE + 4 ? 'reach' : null;
+    return t < 9 ? 'sweep' : t >= STAGES[1] + 1 && t < STAGES[1] + 10 ? 'lean' : t >= FINALE - 0.5 && t < FINALE + 4 ? 'reach' : null;
   }
   hud(){
     const score = Array.from({ length: MAX_PLAYERS }, (_, i) => Math.round(this.shown[i]));
