@@ -1,15 +1,16 @@
-/* Glow Beats: a Labs rhythm game. The song is registered and the chart lands exactly on its beat grid (the same every round), the timing windows give Perfect / Great / Good and a late or missed pad
-   costs nothing, the pads lie inside each child's own reach band, a double pad needs a hand on each side, scoring / winner / tally for one to four, a child who steps out never stops the
-   game, the round meets the pacing rules, and every section draws with the transform and the save stack balanced. */
+/* Glow Beats: a Labs rhythm game and a team game. The song is registered and the chart lands exactly on its beat grid (the same every round), it is ONE SHARED chart (every child's copy of a pad is at the same beat
+   and the same place round their own body, hit only by that child), the timing windows give Perfect / Great / Good and a late or missed pad costs nothing, the pads lie inside each child's own reach band, a double
+   pad needs a hand on each side, "Together!" needs every child present, the team has one total (winner null, quiet rows), a child who steps out never stops the game, the round meets the pacing rules, the
+   road's bends and hills are a pure function of its distance, and every section draws with the transform and the save stack balanced. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { buildChart, padPos, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, LEAD_BEATS, TRACK_DELAY, beatTime, GOLD_FROM, GIANT_AT, STAGES, FINALE, moveOf, SCHEDULE } from '../src/games/glow-beats.js';
+import game, { buildChart, padPos, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, LEAD_BEATS, TRACK_DELAY, beatTime, GOLD_FROM, GIANT_AT, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, TOGETHER_BONUS, TOGETHER_GAP, WORDS } from '../src/games/glow-beats.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
 import { beatAt } from '../src/audio/beat.js';
-import { PAD_R, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, party } from '../src/kit2d/glow-party.js';
+import { PAD_R, PAD_COLS, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, SHAPE, party, roadShapeAt, roadLine } from '../src/kit2d/glow-party.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SONG = songFor('glow-beats');
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
@@ -41,7 +42,7 @@ function hitNext(g, i, off = 0, side = 'right'){
 
 test('it is a Labs game, not on Home, a 90 s round with its own song, a name with no "!"', () => {
   assert.ok(LABS.some(g => g.id === 'glow-beats')); assert.ok(!GAMES.some(g => g.id === 'glow-beats'));
-  assert.equal(game.secs, 90); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['move', 'versus']); assert.equal(game.unit, 'points');
+  assert.equal(game.secs, 90); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['move', 'team']); assert.equal(game.unit, 'points');
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
   assert.ok(hasSong('glow-beats') && SONG.secs === 90 && SONG.sections.length === 8);
   assert.deepEqual(STAGES, SONG.sections.map(s => s.t0)); assert.equal(FINALE, SONG.sections[7].t0);
@@ -52,14 +53,14 @@ test('the round meets the pacing rules (0070, short round 0079)', () => {
   assert.ok(r.ok && !r.fails, JSON.stringify(r.rules.filter(x => x.status === 'fail')).slice(0, 500));
   const tl = timeline(), acts = tl.moments.filter(m => m.kind === 'action');
   assert.ok(acts.length >= 20 && acts.every(a => tl.cues.some(c => c.move === a.move && Math.abs(a.t - c.t - 2) < 2e-3)));
-  assert.equal(tl.moves.main, 'reach'); assert.deepEqual(tl.moves.extra, ['lift', 'lean']);
+  assert.equal(tl.moves.main, 'reach'); assert.deepEqual(tl.moves.extra, ['lean']);
   assert.ok(acts.filter(a => a.t < 15).every(a => a.move === 'reach'), 'only the main move in the first 15 s');
 });
 
 test('the chart lands exactly on the song\'s beat grid and is the same every time', () => {
   for (const seat of [0, 1, 2, 3]){
     const c = buildChart(seat);
-    assert.deepEqual(buildChart(seat), c, 'deterministic');
+    assert.deepEqual(buildChart(seat), c, 'deterministic'); assert.deepEqual(c, buildChart(0), 'the same chart for every seat');
     for (const e of c){
       const b = beatAt(e.beatTime, SONG);
       assert.ok(Math.abs(b.phase) < 1e-3 || Math.abs(b.phase - 1) < 1e-3, `seat ${seat} beat ${e.beat} at ${e.beatTime} is on the grid (phase ${b.phase})`);
@@ -71,20 +72,21 @@ test('the chart lands exactly on the song\'s beat grid and is the same every tim
   /* the sections: pads start on the song's own section beats */
   const c = buildChart(0), at = (b) => c.filter(e => e.beat === b);
   assert.equal(SEC[1], 16); assert.ok(at(SEC[1]).length === 1 && at(SEC[1])[0].kind === 'pad');
-  assert.ok(at(SEC[2])[0].kind === 'star' && at(SEC[2])[0].pos === 'over-head', 'arms up arrives with the build');
+  assert.ok(at(SEC[2])[0].kind === 'pad' && /^high-/.test(at(SEC[2])[0].pos), 'the build starts with a pad up high');
+  assert.ok(c.every(e => e.kind !== 'star' && e.pos !== 'over-head'), 'no star pad and nothing over the head');
+  assert.ok(at(SEC[5]).length === 2 && at(SEC[5]).every(e => e.kind === 'double') && at(SEC[5]).map(e => e.pos).sort().join() === 'left,right', 'build 2 opens with a double, one each side');
   assert.ok(at(SEC[3]).length === 2 && at(SEC[3]).every(e => e.kind === 'double'), 'a double pad on the drop');
   assert.ok(c.some(e => e.kind === 'soft') && c.some(e => e.kind === 'sway' && /^low-/.test(e.pos)), 'the breakdown has soft pads, then the sway');
   assert.ok(c.filter(e => e.kind === 'gold').every(e => e.beat >= GOLD_FROM) && c.some(e => e.kind === 'gold'));
-  assert.ok(Math.abs(GIANT_AT - 84) < 0.1 && c.filter(e => e.kind === 'giant').length === 1);
+  assert.ok(Math.abs(GIANT_AT - 84) < 0.1 && c.filter(e => e.kind === 'giant').length === 1 && c.find(e => e.kind === 'giant').pos === 'centre');
   /* the first 15 s: only the main move */
   assert.ok(c.filter(e => e.beatTime < 15).every(e => moveOf(e) === 'reach'));
-  /* an odd seat starts on the other side */
-  assert.notEqual(buildChart(1)[0].pos, c[0].pos);
-  /* the new moves come at least 30 s apart */
-  const first = (m) => Math.min(...c.filter(e => moveOf(e) === m).map(e => e.beatTime));
-  assert.ok(first('lean') - first('lift') >= 30 - 1e-6, `${first('lift')} then ${first('lean')}`);
-  for (const e of c) assert.ok(['left', 'right', 'high-left', 'high-right', 'over-head', 'low-left', 'low-right'].includes(e.pos), e.pos);
+  /* the one new move is the lean, after the first 15 s; arms up is gone */
+  assert.ok(c.every(e => ['reach', 'lean'].includes(moveOf(e))) && !c.some(e => moveOf(e) === 'lift'));
+  assert.ok(Math.min(...c.filter(e => moveOf(e) === 'lean').map(e => e.beatTime)) >= 30);
+  for (const e of c) assert.ok(['left', 'right', 'high-left', 'high-right', 'centre', 'low-left', 'low-right'].includes(e.pos), e.pos);
   assert.ok(c.filter(e => /^low-/.test(e.pos)).every(e => e.beat >= SEC[4]), 'the low pads are the breakdown\'s only');
+  assert.deepEqual(Object.keys(PAD_R), ['pad', 'soft', 'gold', 'giant']); assert.ok(Object.values(PAD_COLS).every(n => /^(thing|ui)\./.test(n)), 'pads are in object colours (and gold)');
   assert.ok(actions().length > 20);
 });
 
@@ -192,12 +194,13 @@ test('scoring, winner and tally for one to four children', () => {
     players(n); const g = game.create(n); to(g, 2);
     for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) if (i === 0 || k === 0) hitNext(g, i, 0);
     assert.equal(g.tally().length, n); assert.ok(g.tally().every(r => r.color && r.label && Number.isFinite(r.value)));
-    assert.ok(g.score[0] > 0); assert.equal(g.value(), Math.max(...g.score.slice(0, n)));
-    if (n === 1) assert.equal(g.winner(), null);
-    else assert.equal(g.winner(), g.score[0] > Math.max(...g.score.slice(1, n)) ? 0 : -1);
+    assert.ok(g.score[0] > 0);
+    assert.equal(g.winner(), null, 'a team: nobody beats anybody'); assert.ok(g.tally().every(r => r.quiet === true));
+    assert.equal(g.teamTotal(), Math.round(g.score.slice(0, n).reduce((a, b) => a + b, 0) + g.bonus)); assert.equal(g.value(), g.teamTotal());
     assert.ok(/lit up/.test(g.summary(n)));
+    assert.equal(g.hud().goal, Math.min(1, g.total / (GOAL_PER_CHILD * n))); assert.equal(g.goal, GOAL_PER_CHILD * n);
   }
-  players(2); const t = game.create(2); to(t, 2); assert.equal(t.winner(), -1, 'a tie is -1 (nobody has scored)');
+  players(2); const t = game.create(2); to(t, 2); assert.equal(t.winner(), null); assert.equal(t.teamTotal(), 0); assert.equal(t.summary(2), null);
 });
 
 test('a child stepping out never stops the game, and coming back they get pads again; nobody new joins after the start', () => {
@@ -217,11 +220,11 @@ test('the hud, the move card, the how-to and the shell hooks', () => {
   players(2); const g = game.create(2); to(g, 2);
   const h = g.hud(); assert.equal(h.score.length, 4); assert.ok(h.words && h.words.text); assert.equal(g.card(), 'reach');
   assert.deepEqual(g.howTo(), { move: 'reach', text: 'Tap the pads on the beat!' }); assert.equal(g.pausable(), false);
-  to(g, 21); assert.equal(g.card(), 'lift'); to(g, 25.5); assert.equal(g.card(), 'lift');
+  to(g, 21); assert.equal(g.card(), null); to(g, 25.5); assert.equal(g.card(), null);
   to(g, 28.2); assert.equal(g.hud().moment && g.hud().moment.text, 'Get ready!');
   to(g, 31); assert.equal(g.card(), null); to(g, 52); assert.equal(g.card(), 'lean');
-  to(g, 58.2); assert.equal(g.hud().moment && g.hud().moment.text, 'Hands up!'); to(g, 59); assert.equal(g.card(), 'lift');
-  assert.ok(['reach', 'lift', 'lean'].every(m => game.moves.includes(m)));
+  to(g, 58.2); assert.ok(!g.hud().moment || g.hud().moment.text !== 'Hands up!'); to(g, 59); assert.equal(g.card(), null);
+  assert.deepEqual(game.moves, ['reach', 'lean']); assert.ok(!WORDS.some(w => /hands up/i.test(w.text)), 'no "Hands up!" words');
   for (const f of ['startStep', 'finish', 'holdStep', 'resultsView', 'tally', 'winner', 'value', 'summary', 'howTo', 'card', 'hud']) assert.equal(typeof g[f], 'function', f);
   /* finish() and holdStep() keep the effects moving and score nothing */
   const sc = g.score.slice(); g.finish(W, H); for (let k = 0; k < 40; k++) g.holdStep(DT, W, H); assert.deepEqual(g.score, sc);
@@ -236,7 +239,7 @@ test('the surprises fall on the song\'s sections and the effects follow them; no
   to(g, 50); assert.ok(g.moonK > 0.8 && g.wild < 0.2);
   to(g, 68); assert.ok(g.fw.length > 0 || g.fired.size > 0); to(g, 80); assert.ok(g.wild > 0.8);
   /* the giant pad: one for each child, and hitting it bursts everything */
-  to(g, GIANT_AT - 0.4); const giants = g.pads.filter(p => p.giant && p.state === 'live'); assert.equal(giants.length, 4);
+  to(g, GIANT_AT - 0.4); const giants = g.pads.filter(p => p.giant && p.state === 'live'); assert.equal(giants.length, 4); assert.ok(giants.every(p => p.ev.pos === 'centre' && p.kind === 'giant'));
   away(0); to(g, GIANT_AT - DT); hand(0, 'right', giants[0].x, giants[0].y); const f0 = g.flashK; g.step(DT, W, H);
   assert.equal(giants[0].state, 'hit'); assert.ok(g.giantHit === 1 && g.flashK >= f0);
   to(g, 91); assert.ok(g.over);
@@ -335,4 +338,134 @@ test('the two pads of a double never touch each other, even in the narrowest lan
       const lane = g._lane(i); for (const p of two) assert.ok(p.x >= lane.lo - 1e-9 && p.x <= lane.hi + 1e-9);
     }
   }
+});
+
+/* ---------------------------------------------------------------------------------------------------------------------------- the team game: one shared chart, "Together!", one goal */
+/* every child's hand on their own copy of the next group of pads (all at once, `off` seconds from the beat); returns the pads */
+function hitGroup(g, seats, off = TRACK_DELAY + 0.02){
+  for (const i of seats) away(i);
+  const ahead = (i) => g.padsFor(i).filter(p => !p.pair && p.beatT > g.t + 0.45).sort((x, y) => x.beatT - y.beatT)[0];       /* (the next one that is still ahead) */
+  for (let k = 0; k < 40 && !(seats.every(ahead)); k++) g.step(DT, W, H);
+  const first = ahead(seats[0]); assert.ok(first, 'a pad is up');
+  const mine = seats.map(ahead);
+  assert.ok(mine.every(p => p && Math.abs(p.beatT - first.beatT) < 1e-6), 'every child has a copy of the same beat');
+  to(g, first.beatT + off - DT);
+  seats.forEach((i, k) => hand(i, 'right', mine[k].x, mine[k].y)); g.step(DT, W, H);
+  return mine;
+}
+
+test('one shared chart: every child gets their own copy of the same pad at the same beat, in the same place round their own body (a small child and a tall one)', () => {
+  const kinds = [[0.6, 1, 1.35], [1, 1, 1]];
+  for (const sizes of kinds){
+    players(3); pose.players.slice(0, 3).forEach((p, i) => { const sz = sizes[i] || 1; p.lm[11].y = 0.4; p.lm[12].y = 0.4; p.lm[23].y = 0.4 + 0.3 * sz; p.lm[24].y = 0.4 + 0.3 * sz; });
+    const g = game.create(3); step(g, 3);
+    let groups = 0;
+    for (const t of [4, 9, 12.4, 25, 31, 37, 47, 54, 60, 70, 76, 84]){
+      to(g, t);
+      const byBeat = new Map(); for (const p of g.pads) if (p.state === 'live'){ const k = p.ev.beat + ':' + p.ev.pos; byBeat.set(k, (byBeat.get(k) || []).concat(p)); }
+      for (const [k, list] of byBeat){
+        assert.deepEqual(list.map(p => p.i).sort(), [0, 1, 2], `${k}: one copy for every child`);
+        assert.ok(list.every(p => p.ev.beatTime === list[0].ev.beatTime && p.ev.pos === list[0].ev.pos && p.ev.kind === list[0].ev.kind && p.beatT === list[0].beatT), 'the same beat, place and kind');
+        /* the place is the child's own: padPos of their own reach, lane and size */
+        for (const p of list){ const rc = g.reach[p.i], pos = padPos(rc, p.ev.pos, W / H, g._lane(p.i), p.kind === 'double' || p.kind === 'sway' ? 'pad' : p.kind, p.r, p.pair != null); assert.ok(Math.abs(pos.x - p.x) < 1e-9 && Math.abs(pos.y - p.y) < 1e-9, `${k} seat ${p.i} at its own place`); }
+        /* "left" is left of the body for everyone, "right" right of it */
+        for (const p of list){ const bx = g.reach[p.i].x; if (/left/.test(p.ev.pos)) assert.ok(p.x < bx, 'left of the body'); if (/right/.test(p.ev.pos)) assert.ok(p.x > bx, 'right of the body'); }
+        groups++;
+      }
+    }
+    assert.ok(groups >= 12);
+  }
+  /* the copies differ in place only because the bodies do: two children of one size and height have mirrored places */
+  players(2); const h = game.create(2); to(h, 3); const [a, b] = [h.padsFor(0)[0], h.padsFor(1)[0]]; assert.ok(a && b && a.ev === b.ev && Math.abs(a.y - b.y) < 1e-6 && a.x !== b.x);
+});
+
+test('a child can only hit their own copy: a hand on a neighbour\'s pad scores nothing', () => {
+  players(2); const g = game.create(2); to(g, 3);
+  const p0 = g.padsFor(0).sort((a, b) => a.beatT - b.beatT)[0], p1 = g.padsFor(1).find(p => p.beatT === p0.beatT);
+  assert.ok(p0 && p1 && Math.hypot((p0.x - p1.x) * W / H, p0.y - p1.y) > p0.r * 3, 'the two copies are far apart');
+  away(0); away(1); to(g, p0.beatT - DT);
+  hand(1, 'right', p0.x, p0.y); hand(1, 'left', p0.x, p0.y); g.step(DT, W, H);       /* child 1's hands on child 0's pad, on the beat */
+  to(g, p0.beatT + 0.2); assert.equal(p0.state, 'live'); assert.equal(g.score[0], 0); assert.equal(g.score[1], 0);
+  /* and child 0's hand on child 1's pad: nothing either */
+  away(1); hand(0, 'right', p1.x, p1.y); g.step(DT, W, H); assert.equal(p1.state, 'live'); assert.equal(g.score[1], 0);
+  /* each child's hand on their own copy scores for that child */
+  players(2); const h = game.create(2); to(h, 3); const mine = hitGroup(h, [0, 1]); assert.ok(mine.every(p => p.state === 'hit')); assert.ok(h.score[0] > 0 && h.score[1] > 0);
+});
+
+test('Together! fires only when EVERY child that is here hits their copy of the same beat (Perfect or Great); once every few bars; with a small team bonus', () => {
+  const said = (g) => g.moment.cur && g.moment.cur.text === 'Together!';
+  players(3); const g = game.create(3); to(g, 3);
+  hitGroup(g, [0, 1, 2]); assert.ok(said(g), 'all three hit the same beat'); assert.equal(g.moment.cur.warn, false); assert.equal(g.togethers, 1);
+  assert.equal(g.bonus, TOGETHER_BONUS); assert.equal(g.total, g.score[0] + g.score[1] + g.score[2] + TOGETHER_BONUS, 'the bonus is the team\'s, not a child\'s');
+  assert.equal(g.hud().moment.text, 'Together!');
+  /* rate-limited: the very next beat, hit by everyone again, is not another Together!, nor another bonus */
+  to(g, g.t + 0.6); g.moment.cur = null; hitGroup(g, [0, 1, 2]); assert.ok(!said(g)); assert.equal(g.togethers, 1); assert.equal(g.bonus, TOGETHER_BONUS);
+  /* after the gap it can again */
+  to(g, g.t + TOGETHER_GAP); hitGroup(g, [0, 1, 2]); assert.ok(said(g)); assert.equal(g.togethers, 2);
+  /* one child missing the beat (or hitting it only Good) is not together */
+  players(3); const h = game.create(3); to(h, 3); hitGroup(h, [0, 1]); assert.ok(!said(h), 'the third child did not hit');
+  players(3); const k = game.create(3); to(k, 3); hitGroup(k, [0, 1, 2], -0.4); assert.ok(!said(k), 'a Good touch is not together');
+  assert.ok(k.score[0] > 0, 'but it still scored');
+  /* only the children that are HERE are needed */
+  players(3); pose.players[2].present = false; const m = game.create(3); to(m, 3); hitGroup(m, [0, 1]); assert.ok(said(m), 'every child present: two of two');
+  /* one child alone just plays: never a Together! */
+  players(1); const s = game.create(1); to(s, 3); hitGroup(s, [0]); assert.ok(!said(s)); assert.equal(s.togethers, 0); assert.equal(s.bonus, 0); assert.ok(s.score[0] > 0);
+  /* a double (two pads for each child) is together only when every pad of every child was hit */
+  players(2); const d = game.create(2); to(d, beatTime(SEC[3]) - 0.4); const pads = d.padsFor(0).concat(d.padsFor(1)).filter(p => p.ev.kind === 'double');
+  assert.equal(pads.length, 4); away(0); away(1); to(d, pads[0].beatT - DT);
+  const byChild = (i) => pads.filter(p => p.i === i).sort((x, y) => x.x - y.x);
+  for (const i of [0, 1]){ hand(i, 'left', byChild(i)[0].x, byChild(i)[0].y); hand(i, 'right', byChild(i)[1].x, byChild(i)[1].y); } d.step(DT, W, H);
+  assert.ok(pads.every(p => p.state === 'hit') && said(d), 'all four pads of the double, Perfect: together');
+});
+
+test('the team: one total and one goal bar with three stars, the stars light at a third, two thirds and full; nothing is lost', () => {
+  players(2); const g = game.create(2); to(g, 3);
+  assert.equal(g.hud().goal, 0); const seen = []; const goal = GOAL_PER_CHILD * 2;
+  for (const f of [0.34, 0.7, 1.2]){ g.total = goal * f; g._stars(); seen.push(g.stars); }
+  assert.deepEqual(seen, [1, 2, 3]); assert.equal(g.hud().goal, 1);
+  /* the goal grows with the team: a child alone needs half of two children's */
+  const goalOf = (n) => { players(n); const q = game.create(4); step(q, 0.5); return q.goal; };          /* (the shell makes the game for four seats: the children in view are the team) */
+  assert.equal(goalOf(1), GOAL_PER_CHILD); assert.equal(goalOf(2), GOAL_PER_CHILD * 2); assert.equal(goalOf(4), GOAL_PER_CHILD * 4);
+  /* an idle round still ends, and nothing is taken away */
+  players(4); const idle = game.create(4); for (let t = 0; t < 95; t++){ for (let i = 0; i < 4; i++) away(i); step(idle, 1); }
+  assert.ok(idle.over && idle.teamTotal() === 0 && idle.winner() === null);
+});
+
+/* ---------------------------------------------------------------------------------------------------------------------------- the road's bends and hills */
+test('the road\'s bends and hills are a pure function of its distance, driven by the song\'s sections, and stay inside sane bounds', () => {
+  const stopD = roadDist(90, SONG), dOf = (i) => roadDist(SONG.sections[i].t0, SONG), zs = []; for (let z = 1; z <= 16; z += 0.5) zs.push(z);
+  /* pure: the same answer every time, whatever was asked before */
+  const a = [], b = []; for (let d = -5; d <= stopD + 10; d += 0.37) a.push(roadShapeAt(d, SONG));
+  roadLine(40, SONG, zs); roadLine(200, SONG, zs); for (let d = -5; d <= stopD + 10; d += 0.37) b.push(roadShapeAt(d, SONG));
+  assert.deepEqual(a, b);
+  assert.deepEqual(roadLine(75.5, SONG, zs), roadLine(75.5, SONG, zs));
+  /* curvature stays within -1..1, smooth (no jumps between neighbouring steps) */
+  for (let k = 1; k < a.length; k++){ assert.ok(Math.abs(a[k].c) <= 1 && Math.abs(a[k].v) <= 1); assert.ok(Math.abs(a[k].c - a[k - 1].c) < 0.12 && Math.abs(a[k].v - a[k - 1].v) < 0.12, `smooth at ${k}`); }
+  /* the picture: the road's middle stays on the screen and its height never sends it into the sky or off the bottom, for every distance of the round and every z shown */
+  let maxX = 0, minY = 9, maxY = 0, left = false, right = false, crest = false;
+  for (let D = -3; D <= stopD + 2; D += 1.3){
+    const L = roadLine(D, SONG, zs);
+    for (const p of L){ assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y)); maxX = Math.max(maxX, Math.abs(p.x)); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); if (p.x < -0.1) left = true; if (p.x > 0.1) right = true; }
+    const ys = L.map(p => p.y), top = Math.min(...ys); if (ys.slice(ys.indexOf(top) + 1).some(y => y > top + 0.03)) crest = true;     /* (the road beyond the highest point is lower: a crest) */
+    assert.ok(Math.abs(L[0].x) < 0.05 && L[0].y > 0.88 && L[0].y < 1.1, 'the road under the camera is nearly straight and level');
+  }
+  assert.ok(maxX <= SHAPE.xMax + 1e-9 && minY > 0.2 && maxY < 1.1, `x ${maxX.toFixed(2)} y ${minY.toFixed(2)}..${maxY.toFixed(2)}`);
+  assert.ok(left && right, 'it bends both ways'); assert.ok(crest, 'there are crests that hide the road beyond them');
+  /* by section: gentle in the intro and hook, swoopy in the drops, ONE long slow curve in the breakdown, level and straight at the end */
+  const peak = (i, f) => { let m = 0; for (let d = dOf(i); d < dOf(i + 1); d += 0.25) m = Math.max(m, Math.abs(roadShapeAt(d, SONG)[f])); return m; };
+  assert.ok(peak(0, 'c') < 0.35 && peak(1, 'c') < 0.45 && peak(1, 'v') < 0.2, 'gentle in the intro and the hook');
+  assert.ok(peak(3, 'c') > 0.7 && peak(6, 'c') > 0.8 && peak(3, 'c') > 2 * peak(0, 'c'), 'swoopy in the drops');
+  const sign = []; for (let d = dOf(4) + 4; d < dOf(5) - 4; d += 0.25) sign.push(Math.sign(roadShapeAt(d, SONG).c)); assert.ok(sign.every(s => s === sign[0] || s === 0), 'the breakdown is one long curve (one side)');
+  for (let d = stopD - 6; d <= stopD + 20; d += 0.5){ const o = roadShapeAt(d, SONG); assert.ok(Math.abs(o.c) < 1e-9 && Math.abs(o.v) < 1e-9, 'straight and level into the finish arch at ' + d); }
+  for (const p of roadLine(stopD, SONG, zs)){ assert.ok(Math.abs(p.x) < 1e-9); assert.ok(Math.abs(p.y - (ROAD.y0 + (1 - ROAD.y0) / p.z)) < 1e-9, 'the stopped road is the flat road'); }
+  /* a song with no sections has a straight, level road */
+  assert.deepEqual(roadShapeAt(30, { bpm: 120, firstBeat: 0 }), { c: 0, v: 0 });
+});
+
+test('reduced motion: the road is a still, gently bent picture (nothing moves between times), straight at the finish arch', () => {
+  const r1 = roadAt(20, SONG, true), r2 = roadAt(21.7, SONG, true);
+  assert.equal(r1.D, 0); assert.equal(r1.s, 0); const o = { c: 0, v: 0 };
+  assert.ok(r1.shape(0, o).c !== 0 && Math.abs(r1.shape(0, o).c) < 0.4 && r1.shape(5, o).c === r2.shape(5, o).c && r1.shape(0, o).v === 0, 'a gentle fixed bend, no hills');
+  assert.ok(roadAt(86, SONG, true).shape(0, o).c === 0, 'straight at the ending');
+  const L1 = roadLine(0, SONG, [2, 6, 12], r1.shape), L2 = roadLine(0, SONG, [2, 6, 12], r2.shape); assert.deepEqual(L1, L2); assert.ok(L1[2].x !== 0);
 });
