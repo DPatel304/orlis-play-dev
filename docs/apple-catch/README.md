@@ -11,7 +11,7 @@ show each cubo holding the same bucket". The name is the owner's ("Apple Catch w
 is different because the whole team holds and steers one basket together, each child as their own character.
 
 ## The Game Brief
-- **Type:** Catch (fixed stage, 2D kit). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games). Bunny Blanket is still in LABS beside it.
+- **Type:** Catch (fixed stage, 2D kit). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games). It replaced Bunny Blanket in LABS on 2026-12-08 (the owner's choice); Bunny Blanket's module stays, listed nowhere, and Apple Catch reuses its butterfly.
 - **Moves:** lean (the `lean` card), and nothing else. Nothing is touched, so the game sets `noHands: true` (0110) and no hand dots are drawn.
 - **Round:** 90 s, a short round (0079). There is no song of its own (the Orlis music plays) and no captions in play except the first hint ("Lean to catch the apples" / "Lean together to catch the apples").
 - **Score:** an apple 1, a golden apple 3, the big golden apple 5. There is one goal bar with three stars, full at 25. The results are one shared stand ("We did it!"): `winner()` is null and `teamTotal()` is the points. Every catch counts for every child holding the basket.

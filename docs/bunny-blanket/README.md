@@ -1,4 +1,6 @@
-# Bunny Blanket: a team-up game (LABS)
+# Bunny Blanket: a team-up game (dropped from LABS)
+
+**2026-12-08: dropped from LABS for [Apple Catch](../apple-catch/README.md)**, its lean-only rework (the owner's choice). The module and its tests stay; the game is listed nowhere.
 
 **Pitch.** The children hold a picnic blanket between them and catch the bunnies that float down on balloons into a sunny meadow.
 

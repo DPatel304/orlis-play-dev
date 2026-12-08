@@ -21,8 +21,9 @@ const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); 
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 const pt = (x, y) => ({ x, y });
 
-test('it is a Labs game, not on Home yet', () => {
-  assert.ok(LABS.some(g => g.id === 'bunny-blanket'));
+/* (Bunny Blanket was dropped from Labs on 2026-12-08 for Apple Catch, its lean-only rework: the module stays, the game is listed nowhere) */
+test('it is listed nowhere (dropped for Apple Catch)', () => {
+  assert.ok(!LABS.some(g => g.id === 'bunny-blanket'));
   assert.ok(!GAMES.some(g => g.id === 'bunny-blanket'));
   assert.deepEqual(game.moods, ['team']);
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');

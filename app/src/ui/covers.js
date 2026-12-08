@@ -20,7 +20,6 @@ import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
-import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
 import { riverWorld } from '../kit2d/rowing.js';
@@ -110,20 +109,6 @@ const ART = {
   },
   /* Strike a Pose: Cubo standing in the hole of a big wall, its rim glowing gold, another wall coming down the path behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
-  /* Bunny Blanket: the picnic blanket held between two hand orbs, a bunny bouncing on it, another floating down on its balloon and the big bear coming (the game's own pieces) */
-  'bunny-blanket': (c, W, H) => {
-    const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.25, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: true });
-    s.drawBack(c, W, H); s.drawFront(c, W, H);
-    const cx = W / 2, A = { x: cx - H * 0.46, y: H * 0.7 }, B = { x: cx + H * 0.46, y: H * 0.66 }, pts = [];
-    for (let k = 0; k <= 22; k++){ const u = k / 22; pts.push({ x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u + 4 * H * 0.07 * u * (1 - u) }); }
-    blanket(c, pts, H * 0.05, H);
-    bunny(c, cx - H * 0.06, H * 0.755, H * 0.22, { coat: 'earth.snow', pose: 'sit', joy: 1, sx: 1.08, sy: 0.92 });
-    balloonOn(c, cx + H * 0.33, H * 0.08, H * 0.07, lookFor(8), cx + H * 0.25, H * 0.27, H, 0.4);
-    bunny(c, cx + H * 0.26, H * 0.44, H * 0.18, { coat: 'earth.peach', pose: 'hang', tilt: 0.06 });
-    for (const [k, dx, dy] of [[0, -0.42, 1.55], [1, 0, 1.85], [2, 0.42, 1.55]]) balloonOn(c, cx - H * 0.3 + dx * H * 0.2, H * 0.36 - dy * H * 0.2, H * 0.04, lookFor(k * 7 + 1), cx - H * 0.3 + (k - 1) * H * 0.064, H * 0.36 - H * 0.124, H);
-    bigBear(c, cx - H * 0.3, H * 0.36, H * 0.2, { wobble: -0.06 });
-    for (const [p, i] of [[A, 0], [B, 1]]) drawOrb(c, W, H, { x: p.x / W, y: p.y / H, vx: 0, vy: 0, speed: 0, t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
-  },
   /* Apple Catch: the orchard, two children's characters holding the one wicker basket, an apple dropping in, a golden apple and another falling from the canopy (the game's own pieces) */
   'apple-catch': (c, W, H) => {
     acOrchard(c, W, H, 0, 0);
