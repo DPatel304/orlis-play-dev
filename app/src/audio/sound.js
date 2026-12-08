@@ -201,6 +201,16 @@ function verbHit(amount){
   s.connect(g); g.connect(reverbIn); s.start(t); s.stop(t + 0.05);
 }
 
+/* the count-up's ticks climb these (C major pentatonic, C5 to G6) */
+const COUNT_STEPS = [72, 74, 76, 79, 81, 84, 86, 88, 91];
+/* a soft pluck: a sine with a 4 ms rise and an exponential ring of `dur` (no hard edge, so no click however fast they come) */
+function countPluck(freq, gain, dur){
+  const c = ctx(), t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+
 export const sfx = {
   /* A footstep: a soft boot on dirt - a low thud and a little scuff; k
      varies it so a run of them isn't one sound over and over. */
@@ -592,11 +602,15 @@ export const sfx = {
     hiss({ dur: 0.35, gain: 0.16, hp: 4000, delay: 0.42 });
   },
   /* ---- the results stage (0088): the count-up, the reveal and the lettering. The levels are those of lastTick and finished (0087, doubled): loud enough over the room. ---- */
-  /* One hit of the drumroll under the count (k 0..1: how hard; the stage plays them faster and harder with two numbers left): a soft low thump and a snare-ish tick. */
+  /* One tick of the count-up (k 0..1: how far on and how hard; the stage plays them faster and harder with two numbers left). It was a drumroll of noise
+     (a snare-ish hiss with a hard edge, ten a second): it grated (owner, 2026-12-08). Now a soft wooden "plink" that climbs a major pentatonic as the
+     count climbs (C5 up to G6, so every tick is in key and the last one leads into the ding), with a quiet low pulse under it: no noise, a 4 ms
+     attack (no click) and a quick ring. */
   drumHit(k = 0.3){
-    const v = Math.max(0, Math.min(1, k));
-    blip({ freq: 190, to: 105, dur: 0.07, type: 'triangle', gain: 0.26 + 0.24 * v });
-    hiss({ dur: 0.05, gain: 0.1 + 0.2 * v, hp: 1800, type: 'bandpass', q: 0.8 });
+    const v = Math.max(0, Math.min(1, k)), m = COUNT_STEPS[Math.round(v * (COUNT_STEPS.length - 1))], f = 440 * Math.pow(2, (m - 69) / 12);
+    countPluck(f, 0.14 + 0.1 * v, 0.11);
+    countPluck(f * 2, 0.025 + 0.02 * v, 0.05);
+    blip({ freq: 150, to: 95, dur: 0.08, type: 'sine', gain: 0.08 + 0.08 * v });
   },
   /* A number has stopped: a short high "ding", a little higher for each rank (rank 0 the lowest .. of - 1 the leader), the leader's a bigger bell with a shimmer. */
   countDing(rank = 0, of = 1, leader = false){

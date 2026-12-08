@@ -122,12 +122,12 @@ test('Leaf Pile: "Get ready to jump!", and JUMP IN! are big moments; the golden 
   assert.ok(!hints.includes('Get ready to jump!'), 'moments are not also hints');
 });
 
-test('Keep It Up: "Here comes a big one!" and "It\'s raining balls!" are big moments; "Keep it up!" and the cheers stay hints', () => {
+test('Keep It Up: no caption before the giant ball or the rain (owner, 2026-12-08); "Keep it up!" and the cheers stay hints', () => {
   const { moments, hints } = playRound(keepItUp);
   const texts = moments.map(m => m.text);
-  assert.ok(texts.includes('Here comes a big one!') && texts.includes("It's raining balls!"), texts.join(' | '));
-  assert.ok(moments.filter(m => m.text === 'Here comes a big one!' || m.text === "It's raining balls!").every(m => m.warn));
-  assert.equal(hints[0], 'Keep it up!'); assert.ok(!hints.includes('Here comes a big one!'));
+  assert.ok(!texts.includes('Here comes a big one!') && !texts.includes("It's raining balls!"), texts.join(' | '));
+  assert.ok(!hints.includes('Here comes a big one!') && !hints.includes("It's raining balls!"));
+  assert.equal(hints[0], 'Keep it up!');
 });
 
 test('Sky Painter: "Everything clears!" and "Look what we uncovered!" are big moments; what to do and what the picture is stay hints', () => {

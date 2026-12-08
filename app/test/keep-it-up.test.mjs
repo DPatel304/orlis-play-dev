@@ -110,9 +110,8 @@ test('the stages and the surprises are on the song\'s sections, read from the so
   assert.deepEqual(SCHEDULE.filter(s => s.twist).map(s => s.at), [26, 52, 78]);
   assert.deepEqual(ZONES.map(z => [z.t0, z.t1]), [[0, 26], [26, 52], [52, 78], [78, 90]]);
   assert.equal(ZONES[3].kind, 'finale');
-  /* the banners are text only: the three of the brief, plus the ending */
-  assert.deepEqual(WORDS.map(w => w.text), ['Keep it up!', 'Here comes a big one!', "It's raining balls!", 'Hooray!']);
-  assert.equal(WORDS[1].at, 24); assert.equal(WORDS[2].at, 76);
+  /* the banners are text only: the first words and the ending. No caption before the giant ball or the rain (owner, 2026-12-08) */
+  assert.deepEqual(WORDS.map(w => w.text), ['Keep it up!', 'Hooray!']);
 });
 
 test('its timeline, made from the same schedule, meets every pacing rule', () => {
