@@ -19,6 +19,7 @@ import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
+import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, buoy as wwBuoy } from '../kit2d/raft.js';
@@ -34,6 +35,7 @@ import { GENERIC } from './crew.js';
 import { normalizeLook } from './look.js';
 const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { cuboFigure } from './avatar-art.js';
+import { sky as tsSky, grumbles as tsGrumbles, balloon as tsBalloon, grump as tsGrump, pod as tsPod, shot as tsShot } from '../games/twinkle-sky-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 /* a seeded random sequence (for scatters that shouldn't line up) */
@@ -104,6 +106,8 @@ const ART = {
     const wide = W / H > 1.4, s = H / 1080, tx = wide ? (W - 1920 * s) / 2 : W * 0.3 - 768 * s, ty = 0;
     c.save(); c.translate(tx, ty); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
   },
+  /* Strike a Pose: Cubo standing in the hole of a big wall, its rim glowing gold, another wall coming down the path behind */
+  'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
   /* Bunny Blanket: the picnic blanket held between two hand orbs, a bunny bouncing on it, another floating down on its balloon and the big bear coming (the game's own pieces) */
   'bunny-blanket': (c, W, H) => {
     const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.25, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: true });
@@ -154,6 +158,18 @@ const ART = {
     gbPad(c, W * 0.24, H * 0.5, R * 0.9, gbCols.pad, { k: 1, kind: 'pad', u: 0.55 });
     gbPad(c, W * 0.76, H * 0.5, R * 0.95, gbCols.gold, { k: 1, kind: 'gold' });
     gbBurst(c, W * 0.15, H * 0.25, R * 0.8, PLAYER_COLORS[0], 0.3); gbBurst(c, W * 0.71, H * 0.2, R * 0.7, PLAYER_COLORS[3], 0.3);
+  },
+  /* Twinkle Sky: two star-pods flying up the day sky firing stars, balloons and a cheered-up cloud, Grumbles pouting at the top (the game's own pieces) */
+  'twinkle-sky': (c, W, H) => {
+    tsSky(c, W, H, 3, { storm: 0.3 });
+    const cx = W / 2, s = H;
+    tsGrumbles(c, cx, s * 0.2, s * 0.13, 0.3, 0.4);
+    [[-0.36, 0.42, 4], [0.34, 0.36, 9], [-0.16, 0.5, 14], [0.2, 0.55, 19]].forEach(([dx, y, n]) => tsBalloon(c, cx + dx * s, y * s, s * 0.05, lookFor(n)));
+    tsGrump(c, cx + s * 0.02, s * 0.44, s * 0.06, { happy: true });
+    for (const [i, dx] of [[0, -0.2], [3, 0.2]]){
+      for (let k = 0; k < 3; k++) tsShot(c, cx + dx * s, s * (0.66 - k * 0.09), s * 0.022, PLAYER_COLORS[i], k);
+      tsPod(c, cx + dx * s, s * 0.84, s * 0.15, { tint: PLAYER_COLORS[i], look: { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, tilt: dx * 0.3, t: 0.3 });
+    }
   },
   'leaf-pile': (c, W, H) => {
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });

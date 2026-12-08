@@ -52,7 +52,7 @@ test('the thin ink edge is for characters alone: only the cat and the runners ar
   const art = src('ninja-course-art.js');
   /* the ink is used by the cat (a character), the split sign's card (a sign, not scenery), and the small edge helper; no drawer of a prop, an obstacle or the scenery strokes it */
   const fnOf = (idx) => { const head = art.slice(0, idx).lastIndexOf('export function '); return head < 0 ? null : art.slice(head + 16, art.indexOf('(', head)); };
-  const allowed = new Set(['cat', 'splitSign']);
+  const allowed = new Set(['cat', 'owl', 'splitSign']);       /* (the owl is the treetop trail's watcher, 2026-12-08) */
   let n = 0;
   for (const m of art.matchAll(/INK\(\)/g)){ const fn = fnOf(m.index); if (fn == null) continue; n++; assert.ok(allowed.has(fn), `the ink in ${fn}()`); }
   assert.ok(n >= 3, 'the cat and the sign use it');

@@ -1,0 +1,443 @@
+/* The Scroll game type (a gentle vertical scroller; decision 0121; the first is Twinkle Sky, docs/twinkle-sky/README.md).
+
+   The sky slides down; each child's flyer sits along the bottom of the screen, right above where the child stands (free: step or lean and it
+   follows, so children spread out by themselves and may cross). It fires stars upward by itself. Waves of things drift down in shapes (a line,
+   a V, a zig-zag, a snake, a ring, a pair over each flyer); a star that lands pops one (or, for a sturdier thing, takes two). Some things drip
+   soft drops: a flyer that meets one gets a squash and a boing, and loses nothing. Gift stars float down: fly into one for a triple shot or a
+   star buddy. Each child's Super Star charges from their own stars that land (superStar.hits of them, counted from superStar.from: about
+   two or three a round); once charged, both arms up fires it, and it pops everything on screen.
+   Near the end a big friend arrives (the boss) who is cheered up, not beaten: every star that lands fills one shared bar, which always fills by
+   `boss.fullBy`; then the finale shower. Nobody is out, nothing is taken away, there is no fail. Each child keeps their own score (0088: the shell
+   shows faces only in play when two or more play; the winner on the results stage).
+
+   A Scroll game is data plus art, given to createScrollGame:
+     { id, name, moods, unit, accent, secs, zones, beats: { first, every, last }, waveAt(k, t) -> { shape, kind, n },
+       kinds: { [kind]: { hp, pts, r, vy, drips?, cheers? } }, gifts: [{ at, kind }], superStar: { from, hits, plan: [the seconds the checker reads] },
+       boss: { at, fullBy, perHit, points }, shower: { from, gap, kind }, surprises: [{ at, kind }], words: [{ at, text, moment? }],
+       celebrate, hint, howTo, art }
+   The art draws: sky(g, c, W, H), thing(g, c, th, x, y, r), pop(c, x, y, r, u, th), drop(c, x, y, r), splash(c, x, y, r, u), shot(c, x, y, r, fill, rot),
+   gift(c, x, y, r, kind, t), pod(c, x, y, k, o), buddy(c, x, y, r, t), superStar(c, x, y, r, rot), boss(g, c, x, y, s), front(g, c, W, H) (optional).
+   Positions are fractions of the picture (x of the width, y of the height); sizes and distances are in picture heights. Body points only
+   (the hips' middle, from reach.js, and both wrists over the head, from tracking/arms-up.js); never the camera's picture. */
+import { Juice } from '../common.js';
+import { color } from '../assets/palette.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
+import { reaches } from '../reach.js';
+import { ArmsUpWatch } from '../../tracking/arms-up.js';
+import { MomentSlot } from '../moments.js';
+import { sfx } from '../../audio/sound.js';
+import { createFx } from '../../ui/juice.js';
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
+
+/* the flyers: their line, size (picture heights; smaller with three or four), how the body's x maps to the screen (GAIN about the middle:
+   a child need not walk to the edge of the room to reach the edge of the sky), and how fast the flyer follows (seconds) */
+export const POD = { y: 0.84, k: [0.15, 0.15, 0.13, 0.12], gain: 1.6, edge: 0.08, tau: 0.12, hit: 0.055 };
+/* the shots: one every FIRE.every seconds, how fast they climb (heights a second), their size; the triple's spread (widths a second) */
+export const FIRE = { every: 0.3, vy: 1.5, r: 0.018, spread: 0.22, tripleFor: 8, buddyFor: 10 };
+/* things arrive: they slide down at their kind's vy and reach ARRIVE.y on their beat (they come into view about two seconds before: the cue) */
+export const ARRIVE = { y: 0.42, top: -0.1, bottom: 1.12 };
+/* drops: dripped by a sturdy thing every DRIP.every seconds while it is on screen and not yet cheered; how fast they fall; their size */
+export const DRIP = { every: 3.2, vy: 0.3, r: 0.022, bossEvery: 1.5 };
+/* a bump: how long the squash lasts */
+export const BUMP = { secs: 0.7 };
+/* gift stars: how fast they fall, their size */
+export const GIFT = { vy: 0.16, r: 0.045 };
+/* the Super Star: how fast it rises, where it bursts, the share of the boss's bar it fills, its size */
+export const SUPER = { vy: 1.3, burstY: 0.42, boss: 0.12, r: 0.09 };
+/* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
+export const BOSS = { y: 0.36, enter: 2.5, s: 0.2 };
+
+export function createScrollGame(spec){
+  const game = {
+    id: spec.id, moods: spec.moods || ['move'], unit: spec.unit || 'points', name: spec.name, stars: spec.stars || 1, accent: spec.accent,
+    secs: spec.secs, moves: ['side', 'reach'], noHands: true, type: 'scroll',
+    create(n){ return new ScrollGame(spec, n); },
+    timeline(){ return timelineOf(spec); }
+  };
+  return game;
+}
+
+/* the beats: a wave reaches the flyers' sky every `every` seconds from `first` to `last` */
+export const beatsOf = (spec) => { const out = []; for (let t = spec.beats.first; t <= spec.beats.last + 1e-9; t += spec.beats.every) out.push(+t.toFixed(3)); return out; };
+/* the Super Star's asks for the pacing checker: when a child who lands their stars at the usual rate has it charged (superStar.plan, measured
+   with the playtest rig), each moved onto the nearest beat */
+export const superAsks = (spec) => { const out = [], b = beatsOf(spec); for (const t of spec.superStar.plan){ const near = b.reduce((a, x) => Math.abs(x - t) < Math.abs(a - t) ? x : a, b[0]); if (!out.includes(near)) out.push(near); } return out; };
+
+/* The pacing checker's timeline (src/games/pacing.js, the short-round profile of 0079): each beat asks for the step (cued 2 s ahead: the wave comes
+   into view), except the beats where the Super Star is ready (arms up, cued when it charges); every scheduled surprise is a surprise. */
+export function timelineOf(spec){
+  const moments = [], cues = [], ups = superAsks(spec);
+  for (const t of beatsOf(spec)){ const move = ups.includes(t) ? 'reach' : 'side'; moments.push({ t, move, kind: 'action' }); cues.push({ t: t - 2, move }); }
+  for (const s of spec.surprises) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
+  moments.push({ t: spec.celebrate, move: 'celebrate', kind: 'surprise' });
+  moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
+  return { secs: spec.secs, short: true, zones: spec.zones.map(z => ({ ...z })), moments, moves: { main: 'side', extra: ['reach'] }, cues };
+}
+
+/* where a wave's things start, relative to (cx, 0): [dx, dy] for each, in widths and heights (dy up is negative: they come in later) */
+export function shapeOf(shape, n, cx, A = 16 / 9){
+  const out = [];
+  if (shape === 'line'){ for (let i = 0; i < n; i++) out.push([0.12 + 0.76 * (n === 1 ? 0.5 : i / (n - 1)) - cx, 0]); }
+  else if (shape === 'v'){ for (let i = 0; i < n; i++){ const k = Math.ceil(i / 2), d = i % 2 ? -1 : 1; out.push([d * k * 0.07, -k * 0.07]); } }
+  else if (shape === 'zig'){ for (let i = 0; i < n; i++) out.push([0.12 + 0.76 * (n === 1 ? 0.5 : i / (n - 1)) - cx, i % 2 ? -0.08 : 0]); }
+  else if (shape === 'snake'){ for (let i = 0; i < n; i++) out.push([Math.sin(i * 0.9) * 0.1, -i * 0.085]); }
+  else if (shape === 'ring'){ for (let i = 0; i < n; i++){ const a = i / n * TAU; out.push([Math.cos(a) * 0.09 / A * 1.6, Math.sin(a) * 0.09 - 0.09]); } }
+  else for (let i = 0; i < n; i++) out.push([(i - (n - 1) / 2) * 0.06, 0]);
+  return out;
+}
+
+class ScrollGame {
+  constructor(spec, players){
+    this.spec = spec; this.art = spec.art;
+    this.players = players;
+    this.secs = spec.secs;
+    this.rand = rng(spec.seed || 41);
+    this.t = 0; this.over = false;
+    this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.popped = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.reach = reaches(MAX_PLAYERS); this.armsUp = new ArmsUpWatch();
+    this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, tilt: 0, lastX: 0.5 }));
+    this.things = []; this.shots = []; this.drops = []; this.gifts = []; this.supers = []; this.pops = []; this.splashes = [];
+    this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.turn = 0;
+    this.boss = null; this.cheer = 0; this.showerN = 0; this.celebrated = null; this.bossFlush = 0; this.bossPts = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.say = { icon: '', text: spec.hint(1), t: 0 };
+    this.j = new Juice(); this.moment = new MomentSlot(); this.fx = null;
+    this.reduced = reducedMotion();
+    this.hidePlayers = false; this.superSaid = false;
+    this.dims = { W: 1920, H: 1080 };
+  }
+
+  _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
+  _present(){ const out = []; for (let i = 0; i < this.players; i++) if (this._here(i)) out.push(i); return out; }
+  podK(){ return POD.k[clamp(this.players, 1, 4) - 1]; }
+
+  step(dt, W, H){
+    this.t += dt; this.say.t += dt; this.dims = { W, H };
+    const t = this.t, A = W / H;
+    if (t >= this.secs) this.over = true;
+    this.j.step(dt); this.moment.step(dt);
+    if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 7, reduced: this.reduced });
+    this.fx.step(dt);
+    const here = this._present();
+    if (t < 1 && here.length) this.say.text = this.spec.hint(here.length);
+    this.armsUp.step(dt, pose.players, this.players);
+    for (let i = 0; i < this.players; i++){ const p = pose.players[i]; if (p && p.present) this.reach[i].step(dt, p, pose.mouse.active); }
+    this._pods(dt, here);
+    this._events(here, W, H);
+    this._waves(here, A);
+    this._fire(dt, here);
+    this._move(dt, A, W, H);
+    this._bossStep(dt, here, W, H);
+    this._shower(here);
+  }
+
+  /* each flyer follows its child: the hips' middle, spread about the middle of the picture by POD.gain */
+  _pods(dt, here){
+    const k = 1 - Math.exp(-dt / POD.tau);
+    for (const i of here){
+      const pd = this.pods[i], r = this.reach[i];
+      const bx = pose.mouse.active && i === 0 ? pose.mouse.x : r.ready ? r.x : pose.players[i].centre.x;
+      const want = clamp(0.5 + (bx - 0.5) * POD.gain, POD.edge, 1 - POD.edge);
+      if (!pd.seen){ pd.x = want; pd.seen = true; }
+      pd.lastX = pd.x; pd.x += (want - pd.x) * k;
+      pd.tilt += (clamp((pd.x - pd.lastX) / Math.max(dt, 1e-3) * 0.6, -0.3, 0.3) - pd.tilt) * Math.min(1, dt * 8);
+      pd.bump = Math.max(0, pd.bump - dt); pd.triple = Math.max(0, pd.triple - dt); pd.buddy = Math.max(0, pd.buddy - dt);
+      const ready = this._ready(i);
+      pd.glow += ((ready ? 1 : 0) - pd.glow) * Math.min(1, dt * 4);
+      const a = this.armsUp.out[i], up = !!(a && a.up);
+      pd.up += ((up ? 1 : 0) - pd.up) * Math.min(1, dt * 10);
+      if (ready && a && a.fired) this._super(i);
+    }
+  }
+  /* the Super Star: one big smiling star rises from the flyer and bursts mid-sky */
+  _ready(i){ return this.pods[i].charge >= 0.999 && this.t < this.secs - 0.5; }
+  /* a star of this child's landed: it charges their Super Star (from superStar.from: the warm-up teaches the step only) */
+  _charge(seat, w = 1){ if (this.t >= this.spec.superStar.from && !this.supers.some(s => s.seat === seat && !s.burst)) this.pods[seat].charge = Math.min(1, this.pods[seat].charge + w / this._hitsNeeded()); }
+  /* landed stars a charge takes: a number, or one for each number of players (a child alone has every target to themselves) */
+  _hitsNeeded(){ const h = this.spec.superStar.hits; return Array.isArray(h) ? h[clamp(this._present().length, 1, h.length) - 1] : h; }
+  _super(i){
+    const pd = this.pods[i];
+    pd.charge = 0; pd.supers++;
+    this.supers.push({ seat: i, x: pd.x, y: POD.y - this.podK() * 0.6, t: 0 });
+    sfx.whoosh?.(); sfx.sparkles?.();
+    if (!this.superSaid){ this.superSaid = true; this.moment.say('Super Star!', { warn: false }); }
+  }
+  _burst(s, W, H){
+    let pts = 0;
+    for (const th of this.things){ if (th.done || th.y < -0.05 || th.y > 1) continue; pts += this._pop(th, s.seat, W, H, true); }
+    for (const d of this.drops){ this.pops.push({ x: d.x, y: d.y, r: d.r * 1.4, u: 0, kind: 'drop' }); }
+    this.drops = [];
+    if (this.boss && this.boss.state === 'on'){ this.cheer = Math.min(1, this.cheer + SUPER.boss); pts += this.spec.boss.superPoints || 5; this.boss.flash = 1; }
+    this.score[s.seat] += pts - 0;
+    if (pts) this.j.score(s.x * W, SUPER.burstY * H, pts, { color: PLAYER_COLORS[s.seat], level: 3 });
+    this.fx.confetti(s.x * W, SUPER.burstY * H, 40, 1.2); this.j.kick(6); sfx.tada?.(1);
+  }
+
+  /* the words, the gifts and the surprises */
+  _events(here, W, H){
+    const sp = this.spec;
+    sp.words.forEach((w, n) => {
+      if (this.t < w.at || this.fired.has('w' + n)) return;
+      this.fired.add('w' + n);
+      if (w.at <= 0) return;
+      if (w.moment) this.moment.say(w.text); else this.say = { icon: '', text: w.text, t: 0 };
+    });
+    sp.gifts.forEach((g, n) => {
+      if (this.t < g.at || this.fired.has('g' + n)) return;
+      this.fired.add('g' + n);
+      /* over each child in turn (a gift for everyone: one per child, spread out) */
+      const seats = here.length ? here : [0];
+      for (const i of seats) this.gifts.push({ x: clamp(this.pods[i].x + (this.rand() - 0.5) * 0.1, 0.1, 0.9), y: ARRIVE.top, kind: g.kind, t: 0 });
+      sfx.giftIn?.();
+    });
+    sp.surprises.forEach((s, n) => {
+      if (this.t < s.at || this.fired.has('s' + n)) return;
+      this.fired.add('s' + n);
+      if (s.kind === 'boss') this._bossIn();
+      else if (s.kind === 'giggle' && this.boss){ this.boss.giggle = 1.6; sfx.happy?.(); }
+      else if (s.kind === 'beam' && this.boss){ this._beam(W, H); }
+      else if (s.kind === 'golden'){ const k = this.spec.kinds[s.thing]; for (const i of (here.length ? here : [0])) this._thing(s.thing, clamp(this.pods[i].x + (this.rand() - 0.5) * 0.12, 0.08, 0.92), this.t + 2.6, 0, k); sfx.goldenAppears?.(); }
+      else if (s.kind === 'snake'){ this._wave({ shape: 'snake', kind: s.thing || 'balloon', n: 9 }, here, this.t + 2.4, 16 / 9); sfx.twinkle?.(); }
+      else if (s.kind === 'rainbow'){ sfx.rainbow?.(); }
+    });
+    if (this.t >= sp.celebrate && this.celebrated == null){
+      this.celebrated = this.t;
+      for (const [x, y] of [[0.22, 0.35], [0.5, 0.25], [0.78, 0.35]]) this.fx.confetti(W * x, H * y, 50, 1.4);
+      this.j.kick(8); sfx.hooray?.();
+    }
+  }
+
+  /* the waves: each beat's wave is made so its middle reaches ARRIVE.y on its beat */
+  _waves(here, A){
+    const sp = this.spec;
+    this.beats.forEach((at, k) => {
+      if (this.waved.has(k)) return;
+      const w = sp.waveAt(k, at, this); if (!w){ this.waved.add(k); return; }
+      const kind = sp.kinds[w.kind], lead = (ARRIVE.y - ARRIVE.top) / kind.vy;
+      if (this.t < at - lead) return;
+      this.waved.add(k);
+      this._wave(w, here, at, A);
+    });
+  }
+  _wave(w, here, at, A){
+    const kind = this.spec.kinds[w.kind];
+    const seats = here.length ? here : [0];
+    if (w.shape === 'pair'){
+      for (const i of seats){ for (const d of [-1, 1]) this._thing(w.kind, clamp(this.pods[i].x + d * 0.045, 0.06, 0.94), at, 0, kind); }
+      return;
+    }
+    /* centred over the next child in turn, so everybody gets waves */
+    const seat = seats[this.turn++ % seats.length], cx = clamp(this.pods[seat].x, 0.18, 0.82);
+    for (const [dx, dy] of shapeOf(w.shape, w.n, cx, A)) this._thing(w.kind, clamp(cx + dx, 0.05, 0.95), at, dy, kind, w.shape === 'snake' ? cx : null);
+  }
+  _thing(kind, x, at, dy, k, snakeX = null){
+    const y = ARRIVE.y - k.vy * (at - this.t) + dy;
+    this.things.push({ id: this.nid++, kind, x, x0: x, y, vy: k.vy, r: k.r, hp: k.hp, pts: k.pts, t: 0, flash: 0, done: false, happy: false, drip: DRIP.every * (0.3 + this.rand() * 0.7), snakeX, ph: this.rand() * TAU });
+  }
+
+  /* every present flyer fires on its own */
+  _fire(dt, here){
+    for (const i of here){
+      const pd = this.pods[i];
+      pd.fire -= dt;
+      if (pd.fire > 0 || this.t >= this.secs) continue;
+      pd.fire += FIRE.every;
+      const y = POD.y - this.podK() * 0.62;
+      this.shots.push({ seat: i, x: pd.x, y, vx: 0, rot: this.rand() * TAU });
+      if (pd.triple > 0) for (const d of [-1, 1]) this.shots.push({ seat: i, x: pd.x, y, vx: d * FIRE.spread, rot: this.rand() * TAU });
+      if (pd.buddy > 0) this.shots.push({ seat: i, x: pd.x + this.podK() * 0.9 / (this.dims.W / this.dims.H), y: y - this.podK() * 0.5, vx: 0, rot: 0 });
+    }
+  }
+
+  _move(dt, A, W, H){
+    const k = this.podK(), here = this._present();
+    for (const th of this.things){
+      th.t += dt; th.flash = Math.max(0, th.flash - dt * 4);
+      if (th.happy){ th.y -= 0.2 * dt; th.x += Math.sin(th.t * 2 + th.ph) * 0.02 * dt; if (th.y < -0.2) th.gone = true; continue; }
+      th.y += th.vy * dt;
+      th.x = th.snakeX != null ? clamp(th.x0 + Math.sin(th.y * 9 + th.ph * 0) * 0.04, 0.04, 0.96) : th.x0 + Math.sin(th.t * 1.3 + th.ph) * 0.012;
+      if (th.y > ARRIVE.bottom) th.gone = true;
+      const kind = this.spec.kinds[th.kind];
+      if (kind.drips && !th.done && th.y > 0.02 && th.y < 0.7){ th.drip -= dt; if (th.drip <= 0){ th.drip = DRIP.every; this.drops.push({ x: th.x, y: th.y + th.r * 1.1, r: DRIP.r, vy: DRIP.vy }); } }
+    }
+    for (const s of this.shots){
+      s.y -= FIRE.vy * dt; s.x += s.vx * dt; s.rot += dt * 6;
+      if (s.y < -0.05 || s.x < -0.05 || s.x > 1.05){ s.gone = true; continue; }
+      for (const th of this.things){
+        if (th.done || th.happy) continue;
+        if (Math.hypot((th.x - s.x) * A, th.y - s.y) < th.r + FIRE.r){ s.gone = true; this._hit(th, s.seat, W, H); break; }
+      }
+      if (!s.gone && this.boss && this.boss.state === 'on'){
+        const b = this.boss, dx = (s.x - b.x) * A / (BOSS.s * 1.5), dy = (s.y - b.y) / (BOSS.s * 0.75);
+        if (dx * dx + dy * dy < 1){ s.gone = true; this._bossHit(s.seat); }
+      }
+    }
+    for (const d of this.drops){
+      d.y += d.vy * dt;
+      if (d.y > 1.05){ d.gone = true; continue; }
+      for (const i of here){
+        const pd = this.pods[i];
+        if (Math.hypot((pd.x - d.x) * A, POD.y - d.y) < POD.hit + d.r && pd.bump <= 0){ d.gone = true; pd.bump = BUMP.secs; this.splashes.push({ x: d.x, y: d.y, r: d.r, u: 0 }); sfx.boing?.(1); this.j.burst(d.x * W, d.y * H, color('sea.sunlit'), 6, 0.5); break; }
+      }
+    }
+    for (const g of this.gifts){
+      g.t += dt; g.y += GIFT.vy * dt; g.x += Math.sin(g.t * 2) * 0.01 * dt;
+      if (g.y > 1.05){ g.gone = true; continue; }
+      for (const i of here){
+        const pd = this.pods[i];
+        if (Math.hypot((pd.x - g.x) * A, POD.y - g.y) < k * 0.7 + GIFT.r){ g.gone = true; if (g.kind === 'triple') pd.triple = FIRE.tripleFor; else pd.buddy = FIRE.buddyFor; this.j.burst(g.x * W, g.y * H, color('ui.gold'), 12, 0.9); sfx.gold?.(); break; }
+      }
+    }
+    for (const s of this.supers){
+      s.t += dt; s.y -= SUPER.vy * dt;
+      if (s.y <= SUPER.burstY && !s.burst){ s.burst = true; this._burst(s, W, H); }
+      if (s.burst && s.t > 1.4) s.gone = true;
+    }
+    for (const p of this.pops){ p.u += dt * 2.2; if (p.u >= 1) p.gone = true; }
+    for (const p of this.splashes){ p.u += dt * 2.5; if (p.u >= 1) p.gone = true; }
+    const live = (a) => a.filter(o => !o.gone);
+    this.things = live(this.things); this.shots = live(this.shots); this.drops = live(this.drops); this.gifts = live(this.gifts); this.supers = live(this.supers); this.pops = live(this.pops); this.splashes = live(this.splashes);
+  }
+  _hit(th, seat, W, H){
+    th.hp--; th.flash = 1; this._charge(seat);
+    if (th.hp > 0){ sfx.pat?.(); return; }
+    this._pop(th, seat, W, H, false);
+  }
+  /* a thing popped (a balloon) or cheered (a cloud: it turns happy and floats away); its points to the child whose star it was */
+  _pop(th, seat, W, H, quiet){
+    const kind = this.spec.kinds[th.kind];
+    th.done = true;
+    if (kind.cheers){ th.happy = true; sfx.twinkle?.(); } else { th.gone = true; this.pops.push({ x: th.x, y: th.y, r: th.r, u: 0, kind: th.kind }); sfx.pop?.(0.7); }
+    this.popped[seat]++;
+    if (!quiet){ this.score[seat] += th.pts; this.j.score(th.x * W, (th.y - th.r * 1.5) * H, th.pts, { color: PLAYER_COLORS[seat], level: th.pts >= 3 ? 2 : 1 }); }
+    return th.pts;
+  }
+
+  /* ---------- the boss ---------- */
+  _bossIn(){ this.boss = { x: 0.5, y: -0.3, state: 'in', t: 0, flash: 0, giggle: 0, drip: 1 }; sfx.grumble?.(); }
+  _bossHit(seat){
+    const b = this.boss;
+    this.cheer = Math.min(1, this.cheer + this.spec.boss.perHit); b.flash = 1; this._charge(seat, this.spec.superStar.bossWeight ?? 1);
+    this.score[seat] += 1; this.bossPts[seat] += 1;
+  }
+  _bossStep(dt, here, W, H){
+    const b = this.boss; if (!b) return;
+    const sp = this.spec.boss;
+    b.t += dt; b.flash = Math.max(0, b.flash - dt * 5); b.giggle = Math.max(0, b.giggle - dt);
+    if (b.state === 'in'){ b.y = -0.3 + (BOSS.y + 0.3) * Math.min(1, b.t / BOSS.enter); if (b.t >= BOSS.enter) b.state = 'on'; }
+    if (b.state === 'on'){
+      b.x = 0.5 + Math.sin(b.t * 0.5) * 0.12;
+      /* the bar always fills by fullBy: the floor rises with time; stars fill it faster */
+      const floor = clamp((this.t - sp.at) / (sp.fullBy - sp.at), 0, 1) * 0.97;
+      this.cheer = Math.max(this.cheer, floor);
+      b.drip -= dt; if (b.drip <= 0){ b.drip = DRIP.bossEvery; this.drops.push({ x: clamp(b.x + (this.rand() - 0.5) * 0.3, 0.05, 0.95), y: b.y + BOSS.s * 0.7, r: DRIP.r, vy: DRIP.vy }); }
+      if (this.cheer >= 1 && !this.fired.has('beam')) this._beam(W, H);
+    }
+    if (b.state === 'happy'){ b.y += ((BOSS.y - 0.04) - b.y) * Math.min(1, dt * 2); b.x += (0.5 - b.x) * Math.min(1, dt * 2); }
+    /* the points from hits on him, shown together about twice a second in each child's colour */
+    this.bossFlush -= dt;
+    if (this.bossFlush <= 0){
+      this.bossFlush = 0.6;
+      for (let i = 0; i < MAX_PLAYERS; i++) if (this.bossPts[i]){ this.j.score((b.x + (i - 1.5) * 0.06) * W, (b.y + BOSS.s * 0.9) * H, this.bossPts[i], { color: PLAYER_COLORS[i] }); this.bossPts[i] = 0; }
+    }
+  }
+  _beam(W, H){
+    if (this.fired.has('beam') || !this.boss) return;
+    this.fired.add('beam'); this.cheer = 1; this.boss.state = 'happy'; this.boss.beamAt = this.t;
+    for (const d of this.drops) this.pops.push({ x: d.x, y: d.y, r: d.r * 1.4, u: 0, kind: 'drop' });
+    this.drops = [];
+    this.fx.confetti(this.boss.x * W, this.boss.y * H, 60, 1.6); this.j.kick(8); sfx.fanfare?.();
+  }
+  /* the finale shower: golden things over everybody once the boss is happy */
+  _shower(here){
+    const sh = this.spec.shower;
+    if (!this.boss || this.boss.state !== 'happy' || this.t >= this.secs - 2) return;
+    const from = this.boss.beamAt + 1;
+    while (this.t >= from + this.showerN * sh.gap){
+      const k = this.showerN++, u = (k * 0.618 + 0.13) % 1, kind = this.spec.kinds[sh.kind];
+      this.things.push({ id: this.nid++, kind: sh.kind, x: 0.08 + 0.84 * u, x0: 0.08 + 0.84 * u, y: ARRIVE.top - (k % 3) * 0.05, vy: kind.vy * 1.2, r: kind.r, hp: kind.hp, pts: kind.pts, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, ph: this.rand() * TAU });
+    }
+  }
+
+  /* ---------- drawing ---------- */
+  draw(c, W, H){
+    const A = W / H, k = this.podK() * H, art = this.art;
+    art.sky(this, c, W, H);
+    const shook = this.j.applyShake ? this.j.applyShake(c) : false;
+    if (this.boss) art.boss(this, c, this.boss.x * W, this.boss.y * H, BOSS.s * H);
+    for (const th of this.things) art.thing(this, c, th, th.x * W, th.y * H, th.r * H);
+    for (const p of this.pops) art.pop(c, p.x * W, p.y * H, p.r * H, p.u, p);
+    for (const d of this.drops) art.drop(c, d.x * W, d.y * H, d.r * H);
+    for (const g of this.gifts) art.gift(c, g.x * W, g.y * H, GIFT.r * H, g.kind, g.t);
+    for (const s of this.shots) art.shot(c, s.x * W, s.y * H, FIRE.r * H, PLAYER_COLORS[s.seat], s.rot);
+    if (!this.hidePlayers){
+      for (const i of this._present()){
+        const pd = this.pods[i], b = pd.bump > 0 ? Math.sin((1 - pd.bump / BUMP.secs) * Math.PI) : 0;
+        art.pod(c, pd.x * W, POD.y * H + b * k * 0.12, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, t: this.t });
+        if (pd.buddy > 0) art.buddy(c, (pd.x * W) + k * 0.9, POD.y * H - k * 0.5 + Math.sin(this.t * 4) * k * 0.06, k * 0.22, this.t);
+      }
+    }
+    for (const p of this.splashes) art.splash(c, p.x * W, p.y * H, p.r * H, p.u);
+    for (const s of this.supers) if (!s.burst || s.t < 1.4) art.superStar(c, s.x * W, (s.burst ? SUPER.burstY : s.y) * H, SUPER.r * H * (s.burst ? 1 + (s.t - (POD.y - SUPER.burstY) / SUPER.vy) * 0.6 : 1), s.t * 2, s);
+    if (art.front) art.front(this, c, W, H);
+    this.j.draw(c, H);
+    this.fx && this.fx.draw(c);
+    if (shook) c.restore();
+  }
+
+  holdStep(dt, W, H){
+    this.j.step(dt); this.fx && this.fx.step(dt); this.t += dt * 0.0;
+    for (const th of this.things) if (th.happy){ th.y -= 0.2 * dt; }
+    for (const p of this.pops){ p.u += dt * 2.2; } this.pops = this.pops.filter(p => p.u < 1);
+  }
+  resultsView(on){ this.hidePlayers = !!on; }
+
+  /* the move card: step at first; arms up while a child's Super Star is ready */
+  card(){
+    if (this.t < 6) return 'side';
+    if (this._present().some(i => this._ready(i))) return 'reach';
+    return null;
+  }
+  howTo(){ return { move: 'side', text: this.spec.hint(this._present().length || 1), icon: '' }; }
+  hud(){
+    const goal = this.boss && this.boss.state !== 'in' ? clamp(this.cheer, 0, 1) : null;
+    const ready = this._present().some(i => this._ready(i));
+    const words = ready && !this.fired.has('upSaid') ? (this.fired.add('upSaid'), this.say = { icon: '', text: 'Arms up for a Super Star!', t: 0 }) : this.say;
+    return { score: this.score, showLives: false, goal, words: { ...words }, moment: this.moment.spec };
+  }
+  tally(){
+    const rows = [];
+    for (let i = 0; i < this.players; i++){
+      if (!this.score[i] && !pose.players[i].present) continue;
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i] });
+    }
+    return rows;
+  }
+  winner(){
+    const played = this.score.slice(0, this.players).map((s, i) => i).filter(i => this.score[i] > 0 || pose.players[i].present);
+    if (played.length < 2) return null;
+    const top = Math.max(...played.map(i => this.score[i]));
+    const best = played.filter(i => this.score[i] === top);
+    return best.length > 1 ? -1 : best[0];
+  }
+  summary(n){ return this.boss && this.boss.state === 'happy' ? this.spec.summary(n) : null; }
+  value(){ return Math.max(...this.score.slice(0, this.players)); }
+
+  /* ---------- for the playtest rig and the tests ---------- */
+  /* what a flyer should line up under: the nearest thing coming down over the sky ahead of it, and any drop about to reach it */
+  aimFor(i){
+    const pd = this.pods[i];
+    let best = null, bd = 9;
+    for (const th of this.things){ if (th.done || th.happy || th.y < 0.05 || th.y > 0.7) continue; const d = Math.abs(th.x - pd.x) + (0.7 - th.y) * 0.3; if (d < bd){ bd = d; best = th; } }
+    if (!best && this.boss && this.boss.state === 'on') return this.boss.x + (i - 1.5) * 0.05;
+    return best ? best.x : pd.x;
+  }
+  dropNear(i){ const pd = this.pods[i]; return this.drops.find(d => d.y > POD.y - 0.25 && d.y < POD.y && Math.abs(d.x - pd.x) < 0.05) || null; }
+  superReady(i){ return this._ready(i); }
+  /* the screen x a flyer settles at for a body at picture x bx (the rig walks there) */
+  bodyFor(x){ return 0.5 + (x - 0.5) / POD.gain; }
+}

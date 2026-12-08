@@ -43,10 +43,12 @@ export const BLURB = {
   'cubions-long-way-home': 'A funny story about a little cube learning to move.',
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
+  'strike-a-pose': 'Make the shape on the wall with your body and fit right through it!',
   'bunny-blanket': 'Hold a picnic blanket together and catch the bunnies floating down',
   'white-water': 'Everybody paddles one oar of one big raft - lean together to steer through the rapids!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
-  'big-swing': 'Swing the bat and send the balls flying over the fence'
+  'big-swing': 'Swing the bat and send the balls flying over the fence',
+  'twinkle-sky': 'Fly a star-pod up the sky: pop balloons with stars and cheer up Grumbles the cloud!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
@@ -66,10 +68,12 @@ export const ICONS = {
   'cubions-long-way-home': { cols: ['#7b6cf6', '#f2b8ff'], glyph: 'book' },
   'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
   'ninja-course': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'sprint' },
+  'strike-a-pose': { cols: [color('touch.lagoon'), color('touch.sunflower')], glyph: 'pose' },
   'bunny-blanket': { cols: [color('thing.scarlet'), color('thing.orange')], glyph: 'paw' },
   'white-water': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'boat' },
   'glow-beats': { cols: [color('touch.grape'), color('touch.bubblegum')], glyph: 'note' },
-  'big-swing': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'ball' }
+  'big-swing': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'ball' },
+  'twinkle-sky': { cols: [color('touch.skyBlue'), color('touch.sunflower')], glyph: 'balloon' }
 };
 const GLYPHS = {
   balloon: '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>',
@@ -85,6 +89,7 @@ const GLYPHS = {
   book: '<path d="M50 28c-9-8-22-10-34-7v52c12-3 25-1 34 7 9-8 22-10 34-7V21c-12-3-25-1-34 7z" fill="#fff"/><path d="M50 28v52" stroke="#000" stroke-opacity=".18" stroke-width="3"/>',
   wing: '<path d="M50 52C40 36 22 30 8 34c10 4 16 12 18 22 6-6 14-8 24-4zM50 52c10-16 28-22 42-18-10 4-16 12-18 22-6-6-14-8-24-4z" fill="#fff"/><ellipse cx="50" cy="58" rx="7" ry="14" fill="#fff"/><path d="M46 44l4-16 4 16z" fill="#fff"/>',
   ball: '<circle cx="50" cy="50" r="34" fill="#fff"/><path d="M50 16v68M16 50h68M26 26l48 48M74 26L26 74" stroke="#000" stroke-opacity=".16" stroke-width="4" fill="none"/><circle cx="50" cy="50" r="7" fill="#000" opacity=".14"/>',
+  pose: '<rect x="14" y="10" width="72" height="80" rx="10" fill="white" opacity=".35"/><circle cx="50" cy="26" r="9" fill="white"/><path d="M50 38v24M50 44L30 26M50 44l20-18M50 62l-14 20M50 62l14 20" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
   sprint: '<circle cx="58" cy="22" r="10" fill="white"/><path d="M52 36h14l6 18-10 6 8 22h-10l-8-18-8 12-10-6 14-22z" fill="white"/><path d="M18 40h16M12 54h20M20 68h14" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".8"/>',
   tower: '<path d="M30 30h8v-8h8v8h8v-8h8v8h8v14H30z" fill="#fff"/><path d="M34 44h32v36H34z" fill="#fff"/><path d="M45 80V64a5 5 0 0 1 10 0v16z" fill="#000" opacity=".15"/>'
 };

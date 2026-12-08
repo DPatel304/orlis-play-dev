@@ -1,4 +1,6 @@
-# Ninja Course: new look options (mock-up, for the owner to pick)
+# Ninja Course: new look options
+
+**Chosen (owner, 2026-12-08): C, Treetop Trail.** It is built: see `../built/README.md`.
 
 The owner, 2026-12-08: "ninja course looks boring as heck ... let's mockup some different looks that are more interesting, maybe we can do rooftops of high rises and mid-rises instead?"
 

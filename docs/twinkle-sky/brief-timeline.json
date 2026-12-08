@@ -1,0 +1,295 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "sunny-sky",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "cloud-bank",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "grumbles",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "rainbow",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 2,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 6,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 10,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 11,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "triple-star"
+  },
+  {
+   "t": 14,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 18,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 21,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "super-star-glows"
+  },
+  {
+   "t": 22,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 26,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 30,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 32,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "balloon-snake"
+  },
+  {
+   "t": 34,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 38,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 42,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 43,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "star-buddy"
+  },
+  {
+   "t": 46,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 50,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 54,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 54,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "grumbles-arrives"
+  },
+  {
+   "t": 58,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 62,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 65,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "grumbles-giggles"
+  },
+  {
+   "t": 66,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 70,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 74,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 76,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "grumbles-smiles"
+  },
+  {
+   "t": 78,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 82,
+   "move": "reach",
+   "kind": "action"
+  },
+  {
+   "t": 86,
+   "move": "side",
+   "kind": "action"
+  },
+  {
+   "t": 86.5,
+   "move": "celebrate",
+   "kind": "surprise"
+  },
+  {
+   "t": 87,
+   "move": "watch",
+   "kind": "surprise",
+   "what": "rainbow-arch"
+  }
+ ],
+ "moves": {
+  "main": "side",
+  "extra": [
+   "reach"
+  ]
+ },
+ "cues": [
+  {
+   "t": 0,
+   "move": "side"
+  },
+  {
+   "t": 4,
+   "move": "side"
+  },
+  {
+   "t": 8,
+   "move": "side"
+  },
+  {
+   "t": 12,
+   "move": "side"
+  },
+  {
+   "t": 16,
+   "move": "side"
+  },
+  {
+   "t": 20,
+   "move": "reach"
+  },
+  {
+   "t": 24,
+   "move": "side"
+  },
+  {
+   "t": 28,
+   "move": "side"
+  },
+  {
+   "t": 32,
+   "move": "reach"
+  },
+  {
+   "t": 36,
+   "move": "side"
+  },
+  {
+   "t": 40,
+   "move": "side"
+  },
+  {
+   "t": 44,
+   "move": "reach"
+  },
+  {
+   "t": 48,
+   "move": "side"
+  },
+  {
+   "t": 52,
+   "move": "side"
+  },
+  {
+   "t": 56,
+   "move": "reach"
+  },
+  {
+   "t": 60,
+   "move": "side"
+  },
+  {
+   "t": 64,
+   "move": "side"
+  },
+  {
+   "t": 68,
+   "move": "reach"
+  },
+  {
+   "t": 72,
+   "move": "side"
+  },
+  {
+   "t": 76,
+   "move": "side"
+  },
+  {
+   "t": 80,
+   "move": "reach"
+  },
+  {
+   "t": 84,
+   "move": "side"
+  }
+ ]
+}
