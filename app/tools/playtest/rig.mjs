@@ -1093,7 +1093,7 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const LEADK = 0.12, g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
       const mine = g.padsFor(seat), jit = p.mem.jit || (p.mem.jit = new Map());
-      const sideOf = (pad) => /left/.test(pad.ev.pos) ? 'l' : /right/.test(pad.ev.pos) ? 'r' : (pad.ev.beat % 2 ? 'r' : 'l');
+      const sideOf = (pad) => /left|wave-[12]/.test(pad.ev.pos) ? 'l' : /right|wave-[34]/.test(pad.ev.pos) ? 'r' : (pad.ev.beat % 2 ? 'r' : 'l');
       let busy = 0;
       for (const side of ['l', 'r']){
         const Hd = side === 'l' ? p.L : p.R, cand = mine.filter(q => sideOf(q) === side).sort((a, b) => a.beatT - b.beatT)[0];

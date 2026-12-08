@@ -542,23 +542,55 @@ function paintHex(g, R, hex, kind){
   if (gold){ sparkle(g, R * 0.7, R * 0.55, R * 0.16); sparkle(g, R * 0.78, -R * 0.62, R * 0.11); }
 }
 
-/* one pad on the screen. col: a palette name (PAD_COLS) or a hex. o: { k 0..1 how far it has appeared, u 0..1 the approach (1 on its beat; <0 or undefined for no cue), pulse 0..1 (the pad swells on its beat),
-   fade 0..1 (1 = gone: a missed pad), kind, ring (the cue's colour name) } */
+/* THE CUE IN BEAT STEPS (the pad's closing outline). It does not shrink smoothly: it HOLDS big, then snaps in on each beat the pad passes, so a child feels the count "and-1, and-2, HIT":
+     m = the beats left until the pad's own beat (2 when it pops in, 1 on the next beat, 0 on its beat)
+     m > 1      big (1.14 + far)     faint and thin
+     1 >= m > 0 middle (1.14 + far / 2), snapped there on the beat m = 1
+     m <= 0     on the pad's edge (1.14), slammed there on its own beat, bright
+   Each step is a quick ease-out over SNAP_BEATS (0.2 of a beat: 0.1 s at 120 bpm); `reduced` takes each step at once (nothing eases or bounces, but it is just as on time).
+   Returns { sc: the outline's size in pad radii, a: its alpha, w: its thickness 0..1, hot: 1 on a step, falling to 0 (brightness) }. Pure. */
+export const SNAP_BEATS = 0.2;
+export const CUE_FAR = 1.0;
+export function cueStep(m, far = CUE_FAR, reduced = false){
+  const S0 = 1.14 + far, S1 = 1.14 + far * 0.5, S2 = 1.14, q = (e) => reduced ? 0 : (1 - clamp(e, 0, 1)) * (1 - clamp(e, 0, 1));
+  if (m > 1) return { sc: S0, a: 0.55, w: 0.25, hot: 0, stage: 0 };
+  if (m > 0){ const e = (1 - m) / SNAP_BEATS; return { sc: S1 + (S0 - S1) * q(e), a: 0.8, w: 0.6, hot: reduced ? 0 : 1 - clamp(e, 0, 1), stage: 1 }; }
+  const e = -m / SNAP_BEATS;
+  return { sc: S2 + (S1 - S2) * q(e), a: 1, w: 1, hot: reduced ? 0 : 1 - clamp(e, 0, 1), stage: 2 };
+}
+
+/* one pad on the screen. col: a palette name (PAD_COLS) or a hex. o: { k 0..1 how far it has appeared (the old slow fade), pop 0..1 (the quick pop-in with an overshoot, on the beat it appears: used instead of k),
+   u 0..1 the old smooth approach (<0 or undefined for no cue), cue { sc, a, w, hot } (the cue in beat steps, cueStep: used instead of u), pulse 0..1 (the pad swells on its beat), tick 0..1 (a small swell on every beat),
+   land 0..1 (a ring spreading out from the pad just after its beat: 0 = at once), fade 0..1 (1 = gone: a missed pad), kind, ring (the cue's colour name) } */
 export function drawPad(c, x, y, r, col, o){
-  const kind = PAD_R[o.kind] ? o.kind : 'pad', app = clamp(o.k == null ? 1 : o.k, 0, 1), fade = clamp(o.fade || 0, 0, 1), hex = /^#/.test(col) ? col : color(col);
-  if (app <= 0 || fade >= 1) return;
-  const back = 1 + 1.7 * Math.pow(app - 1, 3) + 0.7 * Math.pow(app - 1, 2);
-  const s = (0.55 + 0.45 * back) * (1 + 0.12 * (o.pulse || 0)) * (1 + 0.1 * fade), a = Math.min(1, app * 1.6) * (1 - fade);
+  const kind = PAD_R[o.kind] ? o.kind : 'pad', popped = o.pop != null, app = clamp(popped ? o.pop : o.k == null ? 1 : o.k, 0, 1), fade = clamp(o.fade || 0, 0, 1), hex = /^#/.test(col) ? col : color(col);
+  if ((app <= 0 && !popped) || fade >= 1 || (popped && o.pop < 0)) return;
+  /* (a pop: a quick grow from small with an overshoot, fully opaque at once; the old fade-in grows slowly) */
+  const back = popped ? 1 + 3.5 * Math.pow(app - 1, 3) + 2.5 * Math.pow(app - 1, 2) : 1 + 1.7 * Math.pow(app - 1, 3) + 0.7 * Math.pow(app - 1, 2);
+  const s = (popped ? 0.15 + 0.85 * back : 0.55 + 0.45 * back) * (1 + 0.12 * (o.pulse || 0) + 0.05 * (o.tick || 0)) * (1 + 0.1 * fade), a = (popped ? Math.min(1, 0.35 + app * 4) : Math.min(1, app * 1.6)) * (1 - fade);
   const rb = Math.max(8, Math.round(r / 4) * 4), K = scaleOf(c), pad = rb * (kind === 'gold' ? 2.6 : 2.3), size = pad * 2;
   c.save();
   c.translate(x, y);
-  /* the cue: the same outline, closing in onto the pad's edge exactly on the beat */
-  if (o.u != null && o.u >= 0 && o.u <= 1.0001 && fade <= 0){
-    const u = clamp(o.u, 0, 1), sc = 1.14 + (o.cueFar != null ? o.cueFar : kind === 'giant' ? 0.75 : 1.0) * (1 - u), w = r * (0.07 + 0.09 * u);
-    c.globalAlpha = (0.35 + 0.65 * u) * Math.min(1, app * 2); c.lineJoin = 'round';
-    c.beginPath(); hexPath(c, r, sc); c.strokeStyle = INK(); c.lineWidth = w + Math.max(2, r * 0.05); c.stroke();
-    c.strokeStyle = o.ring ? color(o.ring) : color('earth.snow'); c.lineWidth = w; c.stroke();
+  /* the cue: the same outline, closing in onto the pad's edge exactly on the beat (in beat steps; or, the old way, smoothly) */
+  let cue = null;
+  if (o.cue && fade <= 0){
+    const q = o.cue, bright = Math.min(1, (q.a || 1) + 0.35 * (q.hot || 0)), w = r * (0.06 + 0.09 * (q.w || 0) + 0.05 * (q.hot || 0));
+    cue = { sc: q.sc, al: bright * Math.min(1, app * 3), w };
+  } else if (o.u != null && o.u >= 0 && o.u <= 1.0001 && fade <= 0){
+    const u = clamp(o.u, 0, 1);
+    cue = { sc: 1.14 + (o.cueFar != null ? o.cueFar : kind === 'giant' ? 0.75 : 1.0) * (1 - u), al: (0.35 + 0.65 * u) * Math.min(1, app * 2), w: r * (0.07 + 0.09 * u) };
+  }
+  if (cue){
+    c.globalAlpha = cue.al; c.lineJoin = 'round';
+    c.beginPath(); hexPath(c, r, cue.sc); c.strokeStyle = INK(); c.lineWidth = cue.w + Math.max(2, r * 0.05); c.stroke();
+    c.strokeStyle = o.ring ? color(o.ring) : color('earth.snow'); c.lineWidth = cue.w; c.stroke();
     c.globalAlpha = 1;
+  }
+  /* the landing ring: on the beat a ring spreads out from the pad and fades (a pulse of light) */
+  if (o.land != null && o.land >= 0 && o.land < 1 && fade <= 0){
+    const e = 1 - (1 - o.land) * (1 - o.land);
+    c.globalAlpha = 0.7 * (1 - o.land); c.lineJoin = 'round'; c.beginPath(); hexPath(c, r, 1.12 + 0.55 * e);
+    c.strokeStyle = o.ring ? color(o.ring) : color('earth.snow'); c.lineWidth = r * (0.12 * (1 - o.land) + 0.02); c.stroke(); c.globalAlpha = 1;
   }
   c.globalAlpha = a;
   c.scale(s * r / rb, s * r / rb);
@@ -566,6 +598,22 @@ export function drawPad(c, x, y, r, col, o){
   if (sp) c.drawImage(sp, -pad, -pad, size, size);
   else paintHex(c, rb, hex, kind);
   if ((o.pulse || 0) > 0.6){ c.globalAlpha = 0.25 * (o.pulse || 0) * a; c.fillStyle = color('earth.snow'); c.beginPath(); hexPath(c, rb, 1); c.fill(); }
+  c.restore();
+}
+
+/* a light that runs down the road when a child hits a pad Perfect or Great: a bright band across the road, travelling away toward the horizon in a little under a second. list: [{ k 0..1, hex }] (k the
+   progress); D the road's distance now. Drawn in the same view as the road (so it follows its bends and hills). */
+export const PULSE_S = 0.8;
+export function roadPulses(c, W, H, D, grid, list){
+  if (!list || !list.length) return;
+  const zs = list.map(p => 1 + 11 * Math.pow(clamp(p.k, 0, 1), 1.4)), pts = roadLine(D, grid, zs);
+  c.save(); c.lineCap = 'round';
+  list.forEach((p, i) => {
+    const q = pts[i], k = clamp(p.k, 0, 1), z = zs[i], hw = W * ROAD.half / z, x = W / 2 + q.x * W, y = q.y * H, a = (1 - k) * (k < 0.08 ? k / 0.08 : 1);
+    if (a <= 0.01 || y > H + 4) return;
+    c.globalAlpha = 0.35 * a; c.strokeStyle = p.hex; c.lineWidth = Math.max(6, H * 0.05 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
+    c.globalAlpha = 0.9 * a; c.strokeStyle = color('earth.snow'); c.lineWidth = Math.max(2, H * 0.012 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
+  });
   c.restore();
 }
 

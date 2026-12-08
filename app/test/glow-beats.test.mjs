@@ -5,13 +5,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { buildChart, padPos, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, LEAD_BEATS, TRACK_DELAY, beatTime, GOLD_FROM, GIANT_AT, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, TOGETHER_BONUS, TOGETHER_GAP, WORDS, crowdChart, CUE_FAR, HIT_FADE } from '../src/games/glow-beats.js';
+import game, { POS, MIN_STEP, dist, AUDIO_OUT, POP_S, buildChart, padPos, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, LEAD_BEATS, TRACK_DELAY, beatTime, GOLD_FROM, GIANT_AT, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, TOGETHER_BONUS, TOGETHER_GAP, WORDS, crowdChart, CUE_FAR, HIT_FADE } from '../src/games/glow-beats.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
 import { beatAt } from '../src/audio/beat.js';
 import { color } from '../src/games/assets/palette.js';
-import { PAD_R, PAD_COLS, drawPad, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, SHAPE, party, roadShapeAt, roadLine } from '../src/kit2d/glow-party.js';
+import { BeatClock, SNAP, STALL } from '../src/audio/beat-clock.js';
+import { PAD_R, PAD_COLS, cueStep, SNAP_BEATS, drawPad, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, SHAPE, party, roadShapeAt, roadLine } from '../src/kit2d/glow-party.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SONG = songFor('glow-beats');
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
@@ -85,8 +86,8 @@ test('the chart lands exactly on the song\'s beat grid and is the same every tim
   /* the one new move is the lean, after the first 15 s; arms up is gone */
   assert.ok(c.every(e => ['reach', 'lean'].includes(moveOf(e))) && !c.some(e => moveOf(e) === 'lift'));
   assert.ok(Math.min(...c.filter(e => moveOf(e) === 'lean').map(e => e.beatTime)) >= 30);
-  for (const e of c) assert.ok(['left', 'right', 'high-left', 'high-right', 'centre', 'low-left', 'low-right'].includes(e.pos), e.pos);
-  assert.ok(c.filter(e => /^low-/.test(e.pos)).every(e => e.beat >= SEC[4]), 'the low pads are the breakdown\'s only');
+  for (const e of c) assert.ok(['left', 'right', 'high-left', 'high-right', 'centre', 'low-left', 'low-right', 'wave-1', 'wave-2', 'wave-3', 'wave-4'].includes(e.pos), e.pos);
+  assert.ok(c.filter(e => /^low-/.test(e.pos)).every(e => e.beat >= 32), 'no low pad in the first 16 s (side steps, then up high)');
   assert.deepEqual(Object.keys(PAD_R), ['pad', 'soft', 'gold', 'giant']); assert.ok(Object.values(PAD_COLS).every(n => /^(thing|ui)\./.test(n)), 'pads are in object colours (and gold)');
   assert.ok(actions().length > 20);
 });
@@ -355,7 +356,7 @@ function crowd(xs, sizes){
   });
 }
 const BODY = 1.1 * 1.12;            /* (a hex's corner is 1.1 radii out; a pad swells 12 % on its beat) */
-const cueR = (g, p) => { const lead = p.beatT - p.appearT, u = lead > 0 ? Math.min(1, Math.max(0, (g.t - p.appearT) / lead)) : 1; return 1.1 * p.r * (1.14 + CUE_FAR.crowd * (1 - u)); };
+const cueR = (g, p) => 1.1 * p.r * cueStep((p.beatT - g.bt) / SPB, CUE_FAR.crowd).sc;      /* (the cue closes in in beat steps: its size at this moment) */
 
 test('crowded round (3 or 4 children): pads and their closing cues never overlap each other or leave the child\'s lane, in any lane width and for small and tall children', () => {
   const lineups = [[0.125, 0.375, 0.625, 0.875], [0.2, 0.4, 0.6, 0.8], [0.3, 0.45, 0.6, 0.75], [1 / 6, 0.5, 5 / 6], [0.3, 0.5, 0.7], [0.36, 0.5, 0.64]];
@@ -556,4 +557,159 @@ test('reduced motion: the road is a still, gently bent picture (nothing moves be
   assert.ok(r1.shape(0, o).c !== 0 && Math.abs(r1.shape(0, o).c) < 0.4 && r1.shape(5, o).c === r2.shape(5, o).c && r1.shape(0, o).v === 0, 'a gentle fixed bend, no hills');
   assert.ok(roadAt(86, SONG, true).shape(0, o).c === 0, 'straight at the ending');
   const L1 = roadLine(0, SONG, [2, 6, 12], r1.shape), L2 = roadLine(0, SONG, [2, 6, 12], r2.shape); assert.deepEqual(L1, L2); assert.ok(L1[2].x !== 0);
+});
+
+/* ---------------------------------------------------------------------------------------------------------------------------- v3: on the beat, and a dance */
+const fake = (init = 0) => { const f = { pos: init, on: true, get heard(){ return this.on ? this.pos : null; } }; return f; };
+/* a frame of the shell: the song moves on by `real` seconds while the game's clock is told `dt` */
+const run = (clock, f, secs, { dt = DT, rate = 1 } = {}) => { for (let t = 0; t < secs - 1e-9; t += dt){ f.pos += dt * rate; clock.step(dt); } };
+
+test('the beat clock follows the song as it is heard (less AUDIO_OUT), smoothly, never backwards, and falls back on the frame clock', () => {
+  assert.ok(AUDIO_OUT > 0 && AUDIO_OUT <= 0.1, 'a named, small latency');
+  /* no song at all: it is the frame clock, exactly */
+  const none = new BeatClock(null); let sum = 0; for (let k = 0; k < 300; k++){ none.step(DT); sum += DT; } assert.equal(none.t, sum); assert.ok(!none.locked);
+  /* a song in step: the clock sits AUDIO_OUT behind it */
+  let f = fake(), c = new BeatClock(f); run(c, f, 4); assert.ok(c.locked); assert.ok(Math.abs(c.t - (f.pos - AUDIO_OUT)) < 0.002, `locked: ${c.t.toFixed(4)} vs ${(f.pos - AUDIO_OUT).toFixed(4)}`);
+  /* a song that LAGS behind the frames (the shell's clock runs on while the sound is late): the clock goes with the sound, in small steps, never backwards */
+  f = fake(); c = new BeatClock(f); run(c, f, 2); let last = c.t, worst = 0;
+  f.pos -= 0.06;                                           /* the song falls 60 ms behind */
+  for (let k = 0; k < 90; k++){ f.pos += DT; c.step(DT); assert.ok(c.t >= last, 'never backwards'); worst = Math.max(worst, Math.abs(c.t - last - DT)); last = c.t; }
+  assert.ok(Math.abs(c.t - (f.pos - AUDIO_OUT)) < 0.003, 'caught up with the sound'); assert.ok(worst <= 0.5 * DT + 1e-9, 'a correction is never more than half a frame: ' + worst);
+  /* a song that DRIFTS (runs a little slow, 1 %): the clock stays with it, and it is never more than a few ms off */
+  f = fake(); c = new BeatClock(f); let off = 0; for (let k = 0; k < 30 * 20; k++){ f.pos += DT * 0.99; c.step(DT); if (k > 60) off = Math.max(off, Math.abs(c.t - (f.pos - AUDIO_OUT))); } assert.ok(off < 0.02, 'drift: ' + off);
+  /* a small song that jitters (the audio clock moves in chunks of 10 ms): the clock does not follow the jitter */
+  f = fake(); c = new BeatClock(f); let prev = 0, maxJump = 0; for (let k = 0; k < 600; k++){ f.pos += DT; const heard = Math.floor(f.pos / 0.01) * 0.01; const g = { heard }; c.player = g; c.step(DT); if (k > 30) maxJump = Math.max(maxJump, Math.abs(c.t - prev - DT)); prev = c.t; } assert.ok(maxJump < 0.01, 'jitter: ' + maxJump);
+  /* a big jump (a resume, a seek: SNAP or more) is taken at once; after it the song is the truth */
+  f = fake(); c = new BeatClock(f); run(c, f, 2); f.pos += SNAP + 0.5; c.step(DT); f.pos += DT; assert.ok(Math.abs(c.t - (f.pos - DT - AUDIO_OUT)) < 0.002 && c.snaps >= 1);
+  /* paused (the song not running, `heard` null): the clock carries on with the frames, then takes the song up again smoothly */
+  f = fake(); c = new BeatClock(f); run(c, f, 2); f.on = false; const t0 = c.t; run(c, f, 1); assert.ok(Math.abs(c.t - (t0 + 1)) < 1e-9, 'free-running while the song is not running'); assert.ok(!c.locked);
+  f.on = true; run(c, f, 0.5); assert.ok(c.locked);
+  /* a song position that stands still (the audio never started): not trusted, the frame clock carries on */
+  f = fake(); c = new BeatClock(f); let st = 0; for (let k = 0; k < 60; k++){ c.step(DT); st += DT; } assert.ok(Math.abs(c.t - st) < 0.02 && STALL <= 0.5, 'a stuck song is ignored: ' + c.t);
+  assert.ok(!c.locked, 'and it is not locked');
+  /* a long frame is not clamped: the clock moves by the real dt */
+  const big = new BeatClock(null); big.step(0.5); assert.equal(big.t, 0.5);
+});
+
+test('the game\'s pads, cue, judging, road and lights all run on the beat clock: a song a little behind or ahead moves them with it', () => {
+  players(1);
+  /* the game's time when the song is 0.1 s behind the shell's (its sound is late): the pad is judged against the SOUND */
+  const f = fake(); const g = game.create(1); g.clock = new BeatClock(f);
+  for (let k = 0; k < 30 * 4; k++){ f.pos += DT; g.step(DT, W, H); }
+  assert.ok(Math.abs(g.bt - (f.pos - AUDIO_OUT)) < 0.002, 'the game reads the beat clock');
+  const lag = 0.1; f.pos -= lag; for (let k = 0; k < 30; k++){ f.pos += DT; g.step(DT, W, H); }
+  assert.ok(Math.abs(g.bt - (f.pos - AUDIO_OUT)) < 0.01 && g.t - g.bt > lag - 0.02, 'with the sound late, the game\'s beat time is behind its own clock: ' + (g.t - g.bt).toFixed(3));
+  /* the pad due next is judged by the beat clock: a hand on it at its beat AS HEARD (+ the tracker's delay) is Perfect */
+  away(0); const pad = g.padsFor(0).sort((a, b) => a.beatT - b.beatT)[0]; assert.ok(pad);
+  while (g.bt < pad.beatT + TRACK_DELAY - DT){ f.pos += DT; g.step(DT, W, H); }
+  hand(0, 'right', pad.x, pad.y); f.pos += DT; g.step(DT, W, H); assert.equal(pad.rating, 'perfect');
+  /* the road reads it too: with the song as heard 0.2 s later the road is further along */
+  const a = game.create(1), b = game.create(1), fa = fake(), fb = fake(); a.clock = new BeatClock(fa); b.clock = new BeatClock(fb);
+  for (let k = 0; k < 60; k++){ fa.pos += DT; fb.pos += DT; a.step(DT, W, H); b.step(DT, W, H); } fb.pos += 0.2; for (let k = 0; k < 30; k++){ fa.pos += DT; fb.pos += DT; a.step(DT, W, H); b.step(DT, W, H); }
+  assert.ok(b.bt - a.bt > 0.19 && b.bt - a.bt < 0.21, 'a song 0.2 s further along puts the whole game 0.2 s further along');
+  /* with no song (a test, muted) it is the game's own clock */
+  const n = game.create(1); step(n, 5); assert.ok(Math.abs(n.bt - n.t) < 1e-9);
+});
+
+test('a pad POPS IN exactly on a beat (two beats before its own), quickly, with an overshoot; reduced motion has no pop', () => {
+  players(1); const g = game.create(1), seen = new Set();
+  const first = buildChart(0)[0];
+  for (let t = 0; t < 40; t += DT){
+    g.step(DT, W, H);
+    for (const p of g.pads) if (!seen.has(p)){
+      seen.add(p);
+      const popT = p.beatT - LEAD_BEATS * SPB, ph = beatAt(popT, SONG).phase;
+      assert.ok(Math.abs(ph) < 1e-3 || Math.abs(ph - 1) < 1e-3, 'it pops in on a beat of the grid');
+      assert.ok(g.bt - popT >= -1e-9 && g.bt - popT < DT + 1e-6, `it appears on that beat (within a frame): ${(g.bt - popT).toFixed(4)}`);
+    }
+  }
+  assert.ok(seen.size > 10 && first.beatTime > 0);
+  /* the drawing: the size over its first 0.16 s overshoots and settles; reduced motion draws it full size at once */
+  const sizes = (reduced) => { players(1); const q = game.create(1); q.reduced = reduced; const out = []; const mk = () => { const sc = []; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : k === 'scale' ? (x) => { sc.push(x); return p; } : f, set: () => true, apply: () => p }); return { p, sc }; };
+    to(q, first.beatTime - LEAD_BEATS * SPB - 0.0001); for (let k = 0; k < 8; k++){ q.step(1 / 60, W, H); const m = mk(); q.draw(m.p, W, H); out.push(Math.max(0, ...m.sc.filter(v => v < 3 && v > 0.01))); } return out; };
+  const pop = sizes(false), still = sizes(true);
+  assert.ok(pop[0] < pop[pop.length - 1] * 0.9 || pop[1] < pop[pop.length - 1], 'it grows from small');
+  assert.ok(POP_S <= 0.2, 'quick: no slow fade');
+  assert.ok(Math.max(...still) - Math.min(...still) < 0.3 * Math.max(...still), 'reduced motion: no pop');
+});
+
+test('the cue closes in in BEAT STEPS: big, then middle on the next beat, then on the pad on its own beat; each step snaps; reduced motion steps at once', () => {
+  const far = 1.0, big = 1.14 + far, mid = 1.14 + far / 2, on = 1.14;
+  /* m = beats left */
+  assert.equal(cueStep(2, far).sc, big); assert.equal(cueStep(1.5, far).sc, big); assert.equal(cueStep(1.0001, far).sc, big, 'it holds until the beat');
+  assert.ok(cueStep(0.9, far).sc < big && cueStep(0.9, far).sc > mid, 'it snaps in on the next beat (quickly, not all at once)');
+  assert.ok(Math.abs(cueStep(1 - SNAP_BEATS, far).sc - mid) < 1e-9, 'and has arrived SNAP_BEATS after it'); assert.equal(cueStep(0.5, far).sc, mid); assert.equal(cueStep(0.0001, far).sc, mid, 'it holds until the pad\'s own beat');
+  assert.ok(cueStep(-0.05, far).sc < mid && cueStep(-0.05, far).sc > on); assert.equal(cueStep(-SNAP_BEATS, far).sc, on); assert.equal(cueStep(-0.5, far).sc, on);
+  assert.ok(cueStep(0.95, far).hot > 0.5 && cueStep(0.5, far).hot === 0 && cueStep(-0.01, far).hot > 0.9, 'a step is a bright flick');
+  /* exactly three sizes (two steps) over the pad's two beats, in a monotone fall */
+  let lastSc = Infinity; for (let m = 2; m > -0.5; m -= 0.01){ const sc = cueStep(m, far).sc; assert.ok(sc <= lastSc + 1e-12, 'never grows'); lastSc = sc; }
+  const held = new Set(); for (let m = 2; m > -0.5; m -= 0.01){ const sc = cueStep(m, far).sc; if (Math.abs(sc - big) < 1e-9 || Math.abs(sc - mid) < 1e-9 || Math.abs(sc - on) < 1e-9) held.add(Math.round(sc * 1000)); } assert.equal(held.size, 3);
+  /* reduced motion: the steps are instant, on time */
+  assert.equal(cueStep(1.0001, far, true).sc, big); assert.equal(cueStep(0.9999, far, true).sc, mid); assert.equal(cueStep(0.0001, far, true).sc, mid); assert.equal(cueStep(-0.0001, far, true).sc, on);
+  assert.equal(cueStep(0.95, far, true).hot, 0);
+  /* in the game: a live pad's cue is in step with the beat clock: the number of beats left is the clock's, never a frame count */
+  players(1); const g = game.create(1); to(g, 2.6); const pad = g.padsFor(0).sort((a, b) => a.beatT - b.beatT)[0]; assert.ok(pad);
+  const m0 = (pad.beatT - g.bt) / SPB; assert.ok(m0 > 0 && m0 < 2);
+  const sc = (m) => cueStep(m, 1.0).sc; assert.ok(sc(m0) >= on);
+});
+
+test('v3 chart: a DANCE. Neighbouring pads are at least 0.8 arm lengths apart (never two in a row in the same place), whole-body moves, calm sections every 2 beats, drops every beat', () => {
+  assert.equal(MIN_STEP, 0.8);
+  const c = buildChart(0), groups = [];
+  for (const e of c){ if (!groups.length || groups[groups.length - 1].beat !== e.beat) groups.push({ beat: e.beat, pos: [], kinds: [] }); groups[groups.length - 1].pos.push(e.pos); groups[groups.length - 1].kinds.push(e.kind); }
+  let min = 99;
+  for (let k = 1; k < groups.length; k++){
+    let d = Infinity; for (const a of groups[k].pos) for (const b of groups[k - 1].pos) d = Math.min(d, dist(a, b)); min = Math.min(min, d);
+    assert.ok(d >= MIN_STEP - 1e-9, `beats ${groups[k - 1].beat} ${groups[k - 1].pos} -> ${groups[k].beat} ${groups[k].pos} only ${d.toFixed(2)} arms apart`);
+    assert.notDeepEqual(groups[k].pos, groups[k - 1].pos, 'never two in a row in the same place');
+  }
+  assert.ok(min >= MIN_STEP - 1e-9);
+  /* the places are on the body: every place within a straight arm sideways, and not over the head (the highest is about half an arm over the shoulder) */
+  assert.ok(Object.values(POS).every(([x, y]) => Math.abs(x) <= 1.0 + 1e-9 && y >= -0.6 && y <= 1.0));
+  /* the moves are all there: a side step, the diagonal "disco point" (high one side, low the other), the wave across the body, up-up-down-down, clap then wide */
+  const seq = (from, n) => groups.filter(g => g.beat >= from).slice(0, n).map(g => g.pos.join('+')).join(' ');
+  assert.equal(seq(SEC[3] + 4, 4), 'low-right high-left low-left high-right', 'disco points');
+  assert.equal(seq(SEC[3] + 8, 4), 'wave-1 wave-2 wave-3 wave-4', 'the wave across the body, left to right');
+  assert.equal(seq(SEC[3] + 12, 4), 'left right left right', 'a side step');
+  assert.equal(seq(SEC[3] + 16, 4), 'high-left high-right low-left low-right', 'up, up, down, down');
+  assert.equal(seq(SEC[3], 4), 'left+right centre left+right centre', 'clap in the middle, then wide (both hands)');
+  /* the wave goes left to right across the body, up and down: each step at least 1 arm apart */
+  const wave = ['wave-1', 'wave-2', 'wave-3', 'wave-4']; for (let k = 1; k < 4; k++) assert.ok(dist(wave[k], wave[k - 1]) > 1 && POS[wave[k]][0] > POS[wave[k - 1]][0]);
+  /* calm sections: a pad every 2 beats; drops: every beat */
+  const beats = (a, b) => [...new Set(c.filter(e => e.beat >= a && e.beat < b).map(e => e.beat))];
+  const gaps = (l) => l.slice(1).map((k, i) => k - l[i]);
+  assert.ok(gaps(beats(4, SEC[2])).every(g => g === 2), 'the intro and the hook: every 2 beats');
+  assert.ok(gaps(beats(SEC[3], SEC[4])).every(g => g === 1) && gaps(beats(SEC[6], SEC[7])).every(g => g === 1), 'the drops: every beat');
+  assert.ok(gaps(beats(SEC[4], SEC[5])).every(g => g === 2), 'the breakdown: every 2 beats');
+  /* a 4 year old: nothing but the pads the game already has, no new move card */
+  assert.ok(c.every(e => ['reach', 'lean'].includes(moveOf(e))));
+});
+
+test('v3: neighbouring pads are far apart on the actual screen for a small child, a tall one and a lone child (the arm is the measure), and every one stays in the reach band and the lane', () => {
+  for (const size of [0.6, 1, 1.35]) for (const n of [1, 2]){
+    players(n, size); pose.players.slice(0, n).forEach(p => { p.lm[25] = { x: p.lm[23].x, y: 0.4 + 0.5 * size, v: 1 }; p.lm[26] = { x: p.lm[24].x, y: 0.4 + 0.5 * size, v: 1 }; });      /* (knees below the hips) */
+    const g = game.create(n); step(g, 4); const c = buildChart(0);
+    for (let i = 0; i < n; i++){
+      const rc = g.reach[i], lane = g._lane(i), at = (e) => padPos(rc, e.pos, W / H, lane, e.kind === 'double' || e.kind === 'sway' ? 'pad' : e.kind, null, e.pair != null);
+      let worst = 99, lo = 99;
+      for (let k = 1; k < c.length; k++){
+        if (c[k].beat === c[k - 1].beat) continue;
+        const prev = c.filter(e => e.beat === c[k - 1].beat), cur = c.filter(e => e.beat === c[k].beat); let d = Infinity;
+        for (const a of cur) for (const b of prev){ const pa = at(a), pb = at(b); d = Math.min(d, Math.hypot((pa.x - pb.x) * W / H, pa.y - pb.y) / rc.arm); }
+        worst = Math.min(worst, d);
+        for (const e of cur){ const p = at(e); lo = Math.min(lo, p.y - rc.top); assert.ok(p.y >= rc.top - 1e-9 && p.y <= rc.bottom + 1e-9 && p.x >= lane.lo && p.x <= lane.hi); }
+      }
+      /* (a pad squeezed against the top or bottom of a short child's band, or against the edge of a half-screen lane (two children), can come nearer: still a real step) */
+      assert.ok(worst >= (n === 1 ? 0.75 : 0.4), `size ${size} players ${n} seat ${i}: the nearest two neighbouring pads are ${worst.toFixed(2)} arms apart`);
+    }
+  }
+});
+
+test('v3: every Perfect or Great sends a light down the road (not in reduced motion); the camera and the pads\' hop use the beat clock and are still in reduced motion', () => {
+  players(1); const g = game.create(1); to(g, 2); hitNext(g, 0, TRACK_DELAY + 0.02); assert.ok(g.pulses.length >= 1, 'a pulse of light'); to(g, g.t + 1.2); assert.equal(g.pulses.length, 0, 'it is gone within a second');
+  players(1); const r = game.create(1); r.reduced = true; to(r, 2); hitNext(r, 0, TRACK_DELAY + 0.02); assert.equal(r.pulses.length, 0);
+  /* the camera: drawn at the beat and half a beat later the transform differs; with reduced motion it does not */
+  const calls = (reduced, t) => { players(1); const q = game.create(1); q.reduced = reduced; to(q, t); const log = []; const f = () => p; const p = new Proxy(f, { get: (tt, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : (...a) => { if (k === 'translate' || k === 'rotate') log.push(k + a.map(v => Math.round(v * 1e6)).join()); return p; }, set: () => true, apply: () => p }); q.draw(p, W, H); return log.slice(0, 3).join('|'); };
+  assert.notEqual(calls(false, beatTime(40)), calls(false, beatTime(40) + SPB / 2), 'the camera dips on the beat');
+  assert.equal(calls(true, beatTime(40)), calls(true, beatTime(40) + SPB / 2), 'still when reduced');
 });
