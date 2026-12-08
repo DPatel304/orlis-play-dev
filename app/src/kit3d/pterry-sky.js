@@ -340,7 +340,8 @@ export function createSkyArt(look = LOOK){
     (p) => { for (let k = 0; k < 8; k++) CY(p, 1.0 - k * 0.04, 1.1 - k * 0.04, 5, tint(k % 2 ? 'earth.bark' : 'earth.clay', 0.1), { x: k * 0.25, y: 2.5 + k * 5, rz: -0.02 }, 7); for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; CO(p, 2, 13, tint('meadow.leaf', 0.05), { x: 2 + Math.cos(a) * 5, y: 40, z: Math.sin(a) * 5, rz: Math.PI / 2 - 0.45, ry: -a, sz: 0.35 }, 5); } for (let k = 0; k < 3; k++) Sp(p, 1.1, tint('thing.cocoa', 0.1), { x: 2 + Math.cos(k * 2) * 1.2, y: 38.5, z: Math.sin(k * 2) * 1.2 }, 8, 6); },
     (p) => { p.add(shapes.rbox(34, 24, 16, 3, 2), tint('earth.clay', 0.2), { y: 12, z: -9 }); Sp(p, 15, tint('meadow.fresh', 0.1), { y: 24, z: -9, sx: 1.15, sy: 0.18, sz: 0.55 }); CY(p, 14, 14, 0.8, tint('sea.sunlit', 0.05), { y: 0.6, z: 5 }, 20); for (let k = 0; k < 6; k++) Sp(p, 2.2 + (k % 3), col('earth.snow'), { x: (k - 2.5) * 2.2, y: 1.6, z: 1.5 + (k % 2) * 1.5 }, 8, 6); }
   ];
-  const WONDER_SIZE = [1, 1.4, 2.2, 1.8, 1.8, 1.8, 1.3, 1.2];
+  /* each wonder's size: big enough to spot from high up, never taller than about 22, so Pterry (at least 21 over the land, and lower only to find it) never flies into one */
+  const WONDER_SIZE = [0.7, 0.75, 2.2, 1.1, 1.2, 1.8, 0.55, 0.9];
   function buildThings(){
     /* a fall of water for the waterfall wonder: a sheet with streaks that run down */
     S.fallTex = canvasTex(64, 128, (x) => { x.fillStyle = alpha('earth.snow', 1); x.fillRect(0, 0, 64, 128); for (let i = 0; i < 40; i++){ x.fillStyle = alpha('sea.sunlit', 0.25 + 0.4 * hash2(i, 5)); x.fillRect(hash2(i, 1) * 64, hash2(i, 2) * 128, 2 + 4 * hash2(i, 3), 20 + 50 * hash2(i, 4)); } });
@@ -376,7 +377,7 @@ export function createSkyArt(look = LOOK){
       banana: (p) => { for (let k = 0; k < 5; k++){ const a = (k - 2) * 0.32; Sp(p, 0.9 - Math.abs(k - 2) * 0.12, tint('touch.sunflower', 0.05), { x: Math.sin(a) * 3, y: -Math.cos(a) * 3 + 3, sx: 1.4 }, 8, 6); } },
       orange: (p) => { Sp(p, 2.2, tint('touch.tangerine', 0.05), {}, 12, 9); Sp(p, 0.7, tint('meadow.fresh', 0), { x: 0.6, y: 2.1, sy: 0.4 }, 6, 4); }
     };
-    S.fruit = {}; for (const [k, b] of Object.entries(FRUITS)){ S.fruit[k] = []; for (let i = 0; i < 4; i++){ const m = mesh(b); m.visible = false; S.fruit[k].push(m); } }
+    S.fruit = {}; for (const [k, b] of Object.entries(FRUITS)){ S.fruit[k] = []; for (let i = 0; i < 4; i++){ const m = mesh((p) => { const q = new Parts(); b(q); app(p, q, { sx: 0.7, sy: 0.7, sz: 0.7 }); }); m.visible = false; S.fruit[k].push(m); } }
     S.puffs = []; for (let i = 0; i < 4; i++){ const m = mesh((p) => app(p, cloudGeo(9 + i, 0.42))); m.visible = false; S.puffs.push(m); }
   }
 
