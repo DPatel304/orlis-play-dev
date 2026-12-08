@@ -10,10 +10,14 @@
                   'duck'   held while it passes over (the laundry line's noodle, a sprinkler's high spray)
                   'climb'  hands reaching up in turn (the wall: `rows`, `pulls` per row; the runner stops at it until the top, crosses it to `topX` and slides down to `slideTo`)
                   'pool'   the last jump, into the paddling pool (the finish: `finish` is where the splash lands)
+                  'balance' a beam from x to `x1`: arms held out to the sides while on it keeps the pace (arms down: a slow wobble, never a fall)
+                  'swing'  a gap from x to `x1` crossed on a vine: both arms up as the edge comes grabs it (no grab: the runner waits at the edge and is helped across)
                `at` is the second the checker reads for it (a number, or one for each pull of a climb)
      flags     [{ id, x }]   checkpoints: the split shows there
      surprises [{ t, what, x? }]   things that happen in the scenery (the cat stretches): t for the checker, x where the runner sees them
      celebrate seconds (the checker's) when the celebration starts
+     ground    (optional, the art's) the walkway's shape: its levels, stairs and slopes; the engine never reads it
+     newMoves  (optional) an owner-approved exception to the new-move rule (pacing.js): { extraMax, gap, decision, reason }
      stars     [two, three]  finish times (seconds) for 2 and 3 stars; a finish is always 1 star
 
    WORLD UNITS. A distance is in "u": how far a runner at the WALKING pace goes in a second, so a course's x is also the second the walk reaches it, and the timeline of the checker (which
@@ -50,17 +54,24 @@ export const CLIMB = { auto: 1.5, autoFirst: 2.0, top: 0.7, slide: 1.3 };
 export const TAIL = 2.2;
 /* a ghost is kept as a sample ten times a second: [x, lift, pose code] */
 export const GHOST_HZ = 10;
-export const POSE_CODE = { run: 0, jump: 1, duck: 2, climb: 3, stumble: 4, walk: 5, slide: 6, cheer: 7 };
+export const POSE_CODE = { run: 0, jump: 1, duck: 2, climb: 3, stumble: 4, walk: 5, slide: 6, cheer: 7, balance: 8, swing: 9 };
+/* the beam: the share of the time on it with the arms out that is clean (or late); arms down, the runner wobbles along at `wobble` of the pace */
+export const BALANCE = { clean: 0.6, late: 0.25, wobble: 0.6 };
+/* the vine: arms up seen up to `grab` seconds before the edge takes it in stride; at the edge a runner waits for arms up, and is helped across after `auto` seconds;
+   the swing itself takes `dur` seconds whatever the gap (a little quicker than a run) */
+export const SWING = { grab: 1.6, auto: 1.5, dur: 1.7 };
+/* the shared lane (2026-12-08, decision 0127): every runner in one picture. A runner who drops more than PACK.span u behind the front one is carried along by a breeze
+   (so nobody leaves the picture); a run that was carried is never kept as a best */
+export const PACK = { span: 4.6 };
 export const CODE_POSE = Object.fromEntries(Object.entries(POSE_CODE).map(([k, v]) => [v, k]));
-/* the lanes: where each of 1 to 4 lanes lies in a screen W x H (the top of the picture is the shell's: the clock's and the faces' row, so stacked lanes start under it) */
+/* THE PICTURE (decision 0127, 2026-12-08: it replaced 0103's stacked lanes): one picture that every runner shares, as wide as the screen, the camera following the pack.
+   k is the world scale against 0103's one-player picture: half of it (the owner asked to see twice as much), a little less again when two to four share it (they spread out);
+   gy is where the walkway runs at the camera's own level (the levels go up and down from there); top is the shell's band (the clock's and the faces' row). */
 export const TOP_GAP = 0.111;
-export function lanesOf(n, W, H){
+export const ZOOM = { one: 0.5, pack: 0.42 };
+export function sceneOf(n, W, H){
   n = Math.max(1, Math.min(4, n | 0 || 1));
-  if (n === 1) return [{ x: 0, y: 0, w: W, h: H, k: 1, gy: Math.round(H * 0.838), top: 0, index: 0, count: 1 }];
-  const top = Math.round(H * TOP_GAP), h = Math.floor((H - top) / n);
-  /* a lane's world scale: the runner is drawn at this share of the one-player size (a lane is as high as the runner is tall, as in docs/ninja-course/side/s4) */
-  const k = [1, 0.86, 0.78, 0.75][n - 1];
-  return Array.from({ length: n }, (_, i) => ({ x: 0, y: i ? top + i * h : 0, w: W, h: i ? h : top + h, k, top: i ? 0 : top, gy: top + i * h + Math.round(h * 0.867), index: i, count: n }));
+  return { x: 0, y: 0, w: W, h: H, k: n === 1 ? ZOOM.one : ZOOM.pack, gy: Math.round(H * 0.72), top: Math.round(H * TOP_GAP), index: 0, count: n };
 }
 
 /* ---------- a course from its description ---------- */
@@ -76,13 +87,15 @@ export function makeCourse(d){
 export function courseTimeline(course){
   const zones = course.zones.map(z => ({ id: z.id, t0: z.t0, t1: z.t1, kind: z.kind, energy: z.energy }));
   const moments = [], cues = [], extra = [];
-  const MOVE = { jump: 'jump', duck: 'duck', climb: 'climb', pool: 'jump' };
+  const MOVE = { jump: 'jump', duck: 'duck', climb: 'climb', pool: 'jump', balance: 'balance', swing: 'swing' };
   for (const o of course.obstacles) for (const t of o.ats){ moments.push({ t, move: MOVE[o.handle], kind: 'action' }); cues.push({ t: t - CUE_LEAD, move: MOVE[o.handle] }); }
   if (course.celebrate != null){ moments.push({ t: course.celebrate, move: 'celebrate', kind: 'action' }); cues.push({ t: course.celebrate - CUE_LEAD, move: 'celebrate' }); }
   for (const s of course.surprises) moments.push({ t: s.t, move: 'none', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t || (a.kind === b.kind ? 0 : a.kind === 'action' ? -1 : 1)); cues.sort((a, b) => a.t - b.t);
   for (const m of moments) if (m.kind === 'action' && m.move !== 'celebrate' && !extra.includes(m.move)) extra.push(m.move);
-  return { secs: course.cap, short: true, zones, moments, moves: { main: 'run', extra }, cues };
+  const tl = { secs: course.cap, short: true, zones, moments, moves: { main: 'run', extra }, cues };
+  if (course.newMoves) tl.newMoveRule = { ...course.newMoves };
+  return tl;
 }
 
 /* ---------- the ghost: positions over time only ---------- */

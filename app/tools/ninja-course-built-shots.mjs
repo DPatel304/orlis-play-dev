@@ -17,17 +17,19 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(opt('out', join(HERE, '../../docs/ninja-course/built')));
 /* [file, players, when (a test of the game g: the first moment it is true), extra query]. `ghost=1`: a faster ghost, the player a little behind; `best=1`: a slow ghost, so a new best */
 export const SHOTS = [
-  ['p1-01-start-hurdles', 1, 'g.t >= 0', ''], ['p1-02-hurdles-jump', 1, 'g.R[0].hop && g.R[0].x > 16.6', '&ghost=1'], ['p1-03-first-split-flag', 1, 'g.R[0].x >= 32.4', '&ghost=1'],
-  ['p1-04-laundry-line-and-hurdles', 1, 'g.R[0].x >= 36.4', '&ghost=1'], ['p1-05-laundry-noodle-duck', 1, 'g.R[0].crouch > 0.8 && g.R[0].x > 47.7', '&ghost=1'],
-  ['p1-06-second-split-flag', 1, 'g.R[0].x >= 63.4', '&ghost=1'], ['p1-07-sprinkler-arc-jump', 1, 'g.R[0].hop && g.R[0].x > 67.6', '&ghost=1'],
-  ['p1-08-sprinkler-spray-duck', 1, 'g.R[0].crouch > 0.8 && g.R[0].x > 71.7', '&ghost=1'], ['p1-09-wall-climb', 1, 'g.R[0].wall.rows >= 1.4', '&ghost=1'],
-  ['p1-10-wall-top-cat-cheers', 1, 'g.R[0].wall.top > 0.45', '&ghost=1'], ['p1-11-slide-down', 1, 'g.R[0].phase === \'slide\' && g.R[0].wall.slide > 0.95', '&ghost=1'],
-  ['p1-12-pool-jump', 1, 'g.R[0].hop && g.R[0].hop.pool && g.t - g.R[0].hop.t0 > 0.38', '&ghost=1'], ['p1-13-finish-splash-time-flag', 1, 'g.R[0].finishT != null && g.t - g.R[0].finishT > 0.9', '&ghost=1'],
-  ['p1-15-stumble-comic', 1, 'g.R[0].stumbleT > 0 && g.t - g.R[0].stumbleT > 0.55', '&miss=1&ghost=1'],
+  ['p1-01-start-stairs', 1, 'g.R[0].x >= 6.2', ''], ['p1-02-logs-jump', 1, 'g.R[0].hop && g.R[0].x > 18.6', '&ghost=1'], ['p1-03-first-split-flag', 1, 'g.R[0].x >= 32.4', '&ghost=1'],
+  ['p1-04-rope-bar-duck', 1, 'g.R[0].crouch > 0.8 && g.R[0].x > 37.7', '&ghost=1'], ['p1-05-balance-beam', 1, 'g.R[0].x >= 43.6', '&ghost=1'],
+  ['p1-06-vine-swing', 1, 'g.R[0].phase === \'swing\' && g.R[0].swing.u > 0.45', '&ghost=1'], ['p1-07-sprinkler-arc-jump', 1, 'g.R[0].hop && g.R[0].x > 67.6', '&ghost=1'],
+  ['p1-08-sprinkler-spray-duck', 1, 'g.R[0].crouch > 0.8 && g.R[0].x > 69.7', '&ghost=1'], ['p1-09-wall-climb', 1, 'g.R[0].wall.rows >= 1.4', '&ghost=1'],
+  ['p1-10-wall-top-owl-cheers', 1, 'g.R[0].wall.top > 0.45', '&ghost=1'], ['p1-11-slide-down', 1, 'g.R[0].phase === \'slide\' && g.R[0].wall.slide > 0.95', '&ghost=1'],
+  ['p1-12-pile-jump', 1, 'g.R[0].hop && g.R[0].hop.pool && g.t - g.R[0].hop.t0 > 0.38', '&ghost=1'], ['p1-13-finish-time-flag', 1, 'g.R[0].finishT != null && g.t - g.R[0].finishT > 0.9', '&ghost=1'],
+  ['p1-15-stumble-comic', 1, 'g.R[0].stumbleT > 0 && g.t - g.R[0].stumbleT > 0.55', '&miss=1&ghost=1'], ['p1-16-beam-wobble-arms-down', 1, 'g.R[0].x >= 43.2', '&miss=1'],
+  ['p1-17-vine-wait-reach', 1, 'g.R[0].phase === \'swingWait\' && g.t - g.R[0].swing.arrive > 0.5', '&miss=1'],
   ['p1-14-new-best-moment', 1, 'g.R[0].finishT != null && g.t - g.R[0].finishT > 0.7', '&best=1&moment=1'],
-  ['p4-01-start', 4, 'g.t >= 0', ''], ['p4-02-hurdles-jump', 4, 'g.R[0].hop && g.R[0].x > 24.6', ''], ['p4-03-laundry-noodle-duck', 4, 'g.R[0].crouch > 0.8 && g.R[0].x > 47.7', ''],
-  ['p4-04-sprinkler-spray-duck', 4, 'g.R[0].crouch > 0.8 && g.R[0].x > 71.7', ''], ['p4-05-wall', 4, 'g.R[0].wall.rows >= 1.4', ''], ['p4-06-pool-finish', 4, 'g.R[0].finishT != null && g.t - g.R[0].finishT > 0.9', ''],
-  ['p2-01-laundry', 2, 'g.R[0].crouch > 0.8 && g.R[0].x > 55.7', ''], ['p2-02-wall', 2, 'g.R[0].wall.rows >= 1.4', '']
+  ['p4-01-start', 4, 'g.t >= 0.5', ''], ['p4-02-logs-jump', 4, 'g.R[0].hop && g.R[0].x > 24.6', ''], ['p4-03-rope-bar-duck', 4, 'g.R[0].crouch > 0.8 && g.R[0].x > 37.7', ''],
+  ['p4-04-balance-beam', 4, 'g.R[0].x >= 45', ''], ['p4-05-vine', 4, 'g.R[0].phase === \'swing\' && g.R[0].swing.u > 0.5', ''],
+  ['p4-06-sprinkler-spray-duck', 4, 'g.R[0].crouch > 0.8 && g.R[0].x > 69.7', ''], ['p4-07-wall', 4, 'g.R[0].wall.rows >= 1.4', ''], ['p4-08-pile-finish', 4, 'g.R[0].finishT != null && g.t - g.R[0].finishT > 0.9', ''],
+  ['p2-01-rope', 2, 'g.R[0].crouch > 0.8 && g.R[0].x > 50.7', ''], ['p2-02-wall', 2, 'g.R[0].wall.rows >= 1.4', '']
 ];
 if (opt('list')){ for (const s of SHOTS) console.log(s[0]); process.exit(0); }
 mkdirSync(OUT, { recursive: true });

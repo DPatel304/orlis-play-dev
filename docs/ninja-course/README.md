@@ -1,6 +1,8 @@
 # Ninja Course
 
-**The look now (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`): treehouse decks round big trunks joined by rope bridges with nets, logs to jump, a rope with leafy garlands and swinging padded bars to duck, the water spouts, a climbing net up to the treehouse, the slide and the jump into a leaf pile; an owl watches in place of the cat. The course, the moves and the rules are unchanged. The backyard look below is the first one, kept as history.
+**The course now (owner, 2026-12-08, decision 0127): zoomed out 2x, up and down, five moves, one shared picture.** The walkway climbs stairs and sloped rope bridges between decks; a log or a padded bar comes every 2 s from 0:17; a balance beam (arms out, new at 0:43) and a vine across a gap (arms up, new at 0:58) join jump, duck and climb; two to four players run together in one picture that follows the pack. See `built/README.md` ("Zoomed out, ups and downs, five moves, one picture") and `brief-timeline.json`.
+
+**The look (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`): treehouse decks round big trunks joined by rope bridges with nets, logs to jump, a rope with leafy garlands and swinging padded bars to duck, the water spouts, a climbing net up to the treehouse, the slide and the jump into a leaf pile; an owl watches in place of the cat. The course, the moves and the rules are unchanged. The backyard look below is the first one, kept as history.
 
 # The backyard look (mock-up, the first look)
 

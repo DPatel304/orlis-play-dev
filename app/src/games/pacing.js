@@ -15,6 +15,8 @@
                                                    dur (optional): how long it keeps the players busy (a line of stars), used by the dead-air rule.
        moves:   { main, extra: [ ... ] }           the main move, and the others the game teaches (each by the name of its move card)
        cues:    [ { t, move } ]                    when Cubo's card and call go up for a move
+       newMoveRule: { extraMax, gap, decision, reason }   (optional) an exception to the new-move rule that the OWNER approved, written down as a decision record (`decision`):
+                                                   up to `extraMax` moves besides the main one, at least `gap` s apart. Without a decision and a reason it is ignored. (Ninja Course, 0127.)
      }
    Every number below is a named constant, taken from decision 0070. The checker never changes a timeline. */
 
@@ -164,7 +166,8 @@ const CHECKS = {
 
   newmove(tl){
     const out = [], main = tl.moves && tl.moves.main, extra = (tl.moves && tl.moves.extra) || [];
-    if (extra.length > P.EXTRA_MAX) out.push(note('fail', `${extra.length} extra moves (${extra.join(', ')}); at most ${P.EXTRA_MAX}`));
+    const ex = exceptionOf(tl), MAX = ex ? ex.extraMax : P.EXTRA_MAX, GAP = ex ? ex.gap : P.NEW_MOVE.lo;
+    if (extra.length > MAX) out.push(note('fail', `${extra.length} extra moves (${extra.join(', ')}); at most ${MAX}` + (ex ? ` (the exception of ${ex.decision})` : '')));
     /* when each move first shows (its first cue or its first moment) */
     const first = new Map();
     for (const e of [...(tl.cues || []), ...(tl.moments || []).filter(m => m.kind === 'action')]){
@@ -177,7 +180,7 @@ const CHECKS = {
     for (const [mv, t] of news) if (t < WARM - P.EPS) out.push(note('fail', `"${mv}" shows at ${mmss(t)}, in the first ${WARM} s (main move only)`, [t]));
     for (let i = 0; i + 1 < news.length; i++){
       const gap = news[i + 1][1] - news[i][1];
-      if (gap < P.NEW_MOVE.lo - P.EPS) out.push(note('fail', `new moves "${news[i][0]}" (${mmss(news[i][1])}) and "${news[i + 1][0]}" (${mmss(news[i + 1][1])}) are ${r1(gap)} s apart; at least ${P.NEW_MOVE.lo} s`, [news[i][1], news[i + 1][1]]));
+      if (gap < GAP - P.EPS) out.push(note('fail', `new moves "${news[i][0]}" (${mmss(news[i][1])}) and "${news[i + 1][0]}" (${mmss(news[i + 1][1])}) are ${r1(gap)} s apart; at least ${GAP} s` + (ex ? ` (the exception of ${ex.decision})` : ''), [news[i][1], news[i + 1][1]]));
     }
     return out;
   },
@@ -241,6 +244,12 @@ const CHECKS = {
   }
 };
 
+/* the owner's exception to the new-move rule, when the timeline has one that names its decision and its reason (else null): never looser than 5 moves or 10 s apart */
+export function exceptionOf(tl){
+  const e = tl && tl.newMoveRule;
+  if (!e || !e.decision || !e.reason || !num(e.extraMax) || !num(e.gap)) return null;
+  return { extraMax: Math.min(5, e.extraMax), gap: Math.max(10, e.gap), decision: String(e.decision), reason: String(e.reason) };
+}
 /* where the playing ends and the celebration begins: the first celebrate moment, else the end of the round */
 function endOfPlay(tl){
   const c = (tl.moments || []).filter(m => m.move === 'celebrate').map(m => m.t);
@@ -269,7 +278,7 @@ export function checkTimeline(tl){
     return { id: r.id, name: r.name, rule: r.rule, status, notes };
   });
   const count = (s) => rules.filter(r => r.status === s).length;
-  return { secs: tl && tl.secs, short: !!(tl && tl.short), rules, fails: count('fail'), warns: count('warn'), passes: count('pass'), ok: count('fail') === 0 };
+  return { secs: tl && tl.secs, short: !!(tl && tl.short), exception: exceptionOf(tl), rules, fails: count('fail'), warns: count('warn'), passes: count('pass'), ok: count('fail') === 0 };
 }
 
 const TAG = { pass: 'PASS', warn: 'WARN', fail: 'FAIL' };
@@ -281,6 +290,7 @@ export function formatReport(name, report, { all = false, max = 8 } = {}){
     for (const n of shown) lines.push(`        ${n.level === 'warn' ? 'warning' : 'broken'}: ${n.msg}`);
     if (shown.length < r.notes.length) lines.push(`        ... and ${r.notes.length - shown.length} more (--all lists them)`);
   }
+  if (report.exception) lines.push('', `Exception (decision ${report.exception.decision}): up to ${report.exception.extraMax} new moves, ${report.exception.gap} s apart. ${report.exception.reason}`);
   lines.push('', `${report.passes} rules pass, ${report.warns} with warnings, ${report.fails} fail.${report.ok ? ' The timeline meets 0070.' : ''}`);
   return lines.join('\n');
 }

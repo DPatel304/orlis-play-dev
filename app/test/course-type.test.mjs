@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createCourseGame } from '../src/games/types/course.js';
-import { SPEED, paceOf, COST, CUE_LEAD, TAIL, lanesOf, courseTimeline, recordSample, ghostAt, ghostTimeAt, splitAgainst, splitText, clock, starsFor, makeGhostStore, memoryStorage, POSE_CODE } from '../src/games/types/course-route.js';
+import { SPEED, paceOf, COST, CUE_LEAD, TAIL, sceneOf, ZOOM, PACK, SWING, BALANCE, courseTimeline, recordSample, ghostAt, ghostTimeAt, splitAgainst, splitText, clock, starsFor, makeGhostStore, memoryStorage, POSE_CODE } from '../src/games/types/course-route.js';
 import { COURSE } from '../src/games/ninja-course-route.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
-const art = { drawLane(){} };
+const art = { drawScene(){} };
 const make = (n = 1, store = makeGhostStore(memoryStorage())) => createCourseGame({ id: 'test-course', name: 'Test Course', course: COURSE, art, store });
 const play = (n, mode, store, secs = 200) => { const g = make(n, store).create(n); g.auto = mode; let i = 0; while (!g.over && i++ < secs * 30) g.step(1 / 30, 1920, 1080); return g; };
 const near = (a, b, e, msg) => assert.ok(Math.abs(a - b) <= e, `${msg || ''} ${a} vs ${b} (+-${e})`);
@@ -19,7 +19,7 @@ const brief = JSON.parse(readFileSync(fileURLToPath(new URL('../../docs/ninja-co
 test('the course is a Course game: the finish line ends the round, the fastest wins, a clock is not shown', () => {
   const g = make();
   assert.equal(g.finishLine, true); assert.equal(g.lowerWins, true); assert.equal(g.resultFormat, 'time'); assert.equal(g.secs, 90);
-  assert.deepEqual(g.moves, ['run', 'jump', 'duck', 'climb']);
+  assert.deepEqual(g.moves, ['run', 'jump', 'duck', 'climb', 'balance', 'swing']);
   const inst = g.create(2);
   assert.equal(inst.hud().hideClock, true); assert.equal(inst.hud().scoreStyle, 'faces');
   assert.equal(inst.value(), 0, 'the time is the score: no points for the shell\'s higher-is-better best');
@@ -34,6 +34,18 @@ test('the timeline is the owner-approved brief and passes the pacing checker wit
   for (const x of r.rules) assert.equal(x.status, 'pass', x.id + ': ' + JSON.stringify(x.notes));
   assert.equal(r.ok, true); assert.equal(r.warns, 0);
   assert.deepEqual(courseTimeline(COURSE), tl);
+  /* five moves besides the run (the owner's exception, 0127): jump, duck, the beam, the vine, the climb, each new one at least 12 s after the last */
+  assert.deepEqual(tl.moves.extra, ['jump', 'duck', 'balance', 'swing', 'climb']);
+  assert.equal(r.exception && r.exception.decision, '0127');
+  const firsts = tl.moves.extra.map(m => Math.min(...tl.cues.filter(c => c.move === m).map(c => c.t)));
+  for (let i = 1; i < firsts.length; i++) assert.ok(firsts[i] - firsts[i - 1] >= 12, 'new moves 12 s apart: ' + firsts);
+  /* without the exception, the same timeline breaks 0070's new-move rule: the exception is what lets it pass */
+  const plain = { ...tl }; delete plain.newMoveRule;
+  assert.equal(checkTimeline(plain).rules.find(x => x.id === 'newmove').status, 'fail');
+  /* something to jump or duck every 2 to 4 s once the logs begin (the owner asked for many more), never closer than 2 s */
+  const acts = tl.moments.filter(m => m.kind === 'action' && m.move !== 'celebrate').map(m => m.t).sort((a, b) => a - b);
+  assert.ok(acts.filter(t => t < 75).length >= 24, 'at least 24 things before the net: ' + acts.length);
+  for (let i = 1; i < acts.length; i++) assert.ok(acts[i] - acts[i - 1] >= 2 - 1e-9 && acts[i] - acts[i - 1] <= 5 + 1e-9, 'spacing at ' + acts[i]);
   /* the cue is CUE_LEAD ahead of every action, and the cue time is in the checker's 1.5-2.5 s window */
   assert.ok(CUE_LEAD >= 1.5 && CUE_LEAD <= 2.5);
 });
@@ -98,7 +110,7 @@ test('timing: clean costs nothing, a late jump a little, a miss the comic stumbl
   assert.equal(at(clean.g).ok, true); assert.equal(at(late.g).ok, false); assert.equal(at(miss.g).ok, false);
   /* a miss slows the runner to a crawl for COST.stumble.secs: the distance lost against a clean one is about secs * (1 - k) * pace */
   const lostAfter = (a, b) => a.g.R[0].x - b.g.R[0].x;
-  const probe = (lead) => { const g = make().create(1); g.auto = 'manual'; g.inp[0].run = 1; const arrive = 17 / SPEED.max; let pressed = false; while (g.t < arrive + 1.8){       /* (before the next hurdle, 3 u on: at full pace it is met 2.2 s later) */
+  const probe = (lead) => { const g = make().create(1); g.auto = 'manual'; g.inp[0].run = 1; const arrive = 17 / SPEED.max; let pressed = false; while (g.t < arrive + 1.2){       /* (before the next log, 2 u on: at full pace it is met 1.5 s later) */
      g.inp[0].run = 1; if (lead != null && !pressed && g.t >= arrive - lead - 0.05){ g.inp[0].jump = true; pressed = true; } g.step(1 / 30, 1920, 1080); } return g.R[0].x; };
   const c = probe(0.6), l = probe(0.1), m = probe(null);
   near((c - m) / SPEED.max, COST.stumble.secs * (1 - COST.stumble.k), 0.25, 'a stumble costs about a second');
@@ -145,25 +157,95 @@ test('the wall: the runner stops at it and climbs by pulls; a runner who pulls f
   assert.ok(fast.g.sur.find(s => s.on === 'top').at[0] != null, 'the cat cheers at the top');
 });
 
-test('lanes for 1 to 4 players: one big lane, or stacked lanes under the shell\'s row, each its own height and none overlapping', () => {
-  const one = lanesOf(1, 1920, 1080); assert.equal(one.length, 1); assert.equal(one[0].h, 1080); assert.ok(one[0].gy > 800 && one[0].gy < 1000);
-  for (const n of [2, 3, 4]){
-    const L = lanesOf(n, 1920, 1080); assert.equal(L.length, n);
-    for (let i = 1; i < n; i++){ assert.equal(L[i].y, L[i - 1].y + L[i - 1].h, 'lanes touch, never overlap'); }
-    assert.equal(L[n - 1].y + L[n - 1].h <= 1080, true);
-    for (const l of L){ assert.ok(l.gy > l.y && l.gy < l.y + l.h, `the ground line is inside its lane (n ${n})`); }
-    assert.ok(L[0].gy > 0.111 * 1080, 'the first lane\'s runner is under the shell\'s row');
+test('one picture for 1 to 4 players (0127): the whole screen, twice as far out as 0103\'s one-player lane, a little further for a pack', () => {
+  for (const n of [1, 2, 3, 4]){
+    const L = sceneOf(n, 1920, 1080);
+    assert.deepEqual([L.x, L.y, L.w, L.h], [0, 0, 1920, 1080]); assert.equal(L.count, n);
+    assert.ok(L.gy > 0.6 * 1080 && L.gy < 0.85 * 1080, 'the walkway is in the lower part of the picture');
+    assert.ok(L.top >= Math.round(0.111 * 1080) - 1, 'the shell\'s row is kept clear');
+    assert.equal(L.k, n === 1 ? ZOOM.one : ZOOM.pack);
   }
+  assert.equal(ZOOM.one, 0.5, 'zoomed out 2x'); assert.ok(ZOOM.pack < ZOOM.one);
 });
 
-test('each lane follows its own runner: two players at different paces are in different places, and each finishes; the order is the times', () => {
-  const g = make().create(2); g.auto = 'manual';
-  let i = 0; while (!g.over && i++ < 200 * 30){ g.inp[0].run = 1; g.inp[1].run = 0.2; g.step(1 / 30, 1920, 1080); }
-  assert.ok(g.R[0].x !== g.R[1].x || g.R[0].finishT != null);
+test('the pack shares the picture: two players at different paces both finish, the order is the times, and the one far behind is carried by the breeze, never more than PACK.span behind', () => {
+  const g = make().create(2); g.auto = true; g.autoRuns = [1, 0];       /* (both clear everything; one runs flat out, the other walks) */
+  let i = 0, worst = 0; while (!g.over && i++ < 200 * 30){ g.step(1 / 30, 1920, 1080); if (g.R[1].phase === 'run' && g.R[0].finishT == null) worst = Math.max(worst, g.R[0].x - g.R[1].x); }
+  assert.ok(worst <= PACK.span + 1e-6, 'never further behind than the span: ' + worst);
+  assert.ok(g.R[1].towT > 0, 'the slow one was carried a little');
   assert.equal(g.over, true);
   const t = g.tally(); assert.equal(t.length, 2);
   assert.ok(t[0].value <= t[1].value, 'the runner who ran is first: ' + JSON.stringify(t));
   assert.equal(g.winner(), 0);
+  /* one player alone is never carried */
+  const solo = make().create(1); solo.auto = 'manual'; i = 0; while (!solo.over && i++ < 200 * 30){ solo.inp[0].run = 0; solo.step(1 / 30, 1920, 1080); }
+  assert.equal(solo.R[0].towT, 0);
+});
+
+test('a run that the breeze carried is not kept as a best', () => {
+  const store = makeGhostStore(memoryStorage());
+  const g = make(2, store).create(2); g.auto = true; g.autoRuns = [0.9, 0];
+  let i = 0; while (!g.over && i++ < 200 * 30) g.step(1 / 30, 1920, 1080);
+  assert.ok(g.R[1].towT > 0.5);
+  const best = store.raceOf('backyard', null); assert.ok(best && Math.abs(best.time - g.R[0].time) < 0.06, 'the front runner\'s run is kept');
+  assert.ok(store.board('backyard').every(b => Math.abs(b.time - g.R[1].time) > 0.06), 'the carried one is not on the board');
+});
+
+test('the balance beam: arms out the whole way is clean at full pace; arms down wobbles along slower and is helped (no fall); arms out half the way is late', () => {
+  const beam = COURSE.obstacles.find(o => o.handle === 'balance');
+  const trial = (share) => {
+    const g = make().create(1); g.auto = 'manual'; g.R[0].x = beam.x - 0.5; g.R[0].v = SPEED.max; g.t = 40; for (const o of g.obs) if (o.x < beam.x) o.s[0] = 2;
+    let t0 = null, t1 = null;
+    for (let i = 0; i < 8 * 30; i++){
+      g.inp[0].run = 1;
+      const on = g.R[0].x >= beam.x && g.R[0].x < beam.x1, u = (g.R[0].x - beam.x) / (beam.x1 - beam.x);
+      if (on && t0 == null) t0 = g.t; if (!on && t0 != null && t1 == null) t1 = g.t;
+      g.inp[0].arms = u < share;
+      if (on) assert.equal(g._poseOf(g.R[0]), 'balance');
+      g.step(1 / 30, 1920, 1080);
+    }
+    return { st: g.obs.find(o => o.handle === 'balance').s[0], secs: t1 - t0, g };
+  };
+  const all = trial(1.1), none = trial(-1), half = trial(0.45);
+  assert.equal(all.st, 2, 'clean'); assert.equal(none.st, 4, 'helped across'); assert.equal(half.st, 3, 'late');
+  near(all.secs, (beam.x1 - beam.x) / SPEED.max, 0.15, 'arms out keeps the pace');
+  assert.ok(none.secs > all.secs * 1.4, 'arms down is a slow wobble: ' + none.secs + ' vs ' + all.secs);
+  assert.equal(none.g.R[0].phase, 'run', 'nobody falls');
+  assert.ok(BALANCE.wobble < 1 && BALANCE.wobble > 0.3);
+});
+
+test('the vine: arms up as the edge comes swings across in stride (clean); none, the runner waits at the edge and arms up then is late; nothing at all is helped across after SWING.auto', () => {
+  const vine = COURSE.obstacles.find(o => o.handle === 'swing');
+  const trial = (mode) => {
+    const g = make().create(1); g.auto = 'manual'; g.R[0].x = vine.x - 2.5; g.R[0].v = SPEED.max; g.t = 55; for (const o of g.obs) if (o.x < vine.x - 2.5) o.s[0] = 2;
+    let arrive = null, across = null;
+    for (let i = 0; i < 8 * 30; i++){
+      g.inp[0].run = 1;
+      const d = (vine.x - g.R[0].x) / SPEED.max;
+      if (g.R[0].phase === 'swingWait' && arrive == null) arrive = g.t;
+      g.inp[0].up = mode === 'stride' ? d < 0.8 : mode === 'late' ? g.R[0].phase === 'swingWait' && g.t - arrive > 0.6 : false;
+      const was = g.R[0].phase;
+      g.step(1 / 30, 1920, 1080);
+      if (was === 'swing' && g.R[0].phase === 'run' && across == null) across = g.t;
+    }
+    return { st: g.obs.find(o => o.handle === 'swing').s[0], arrive, across, g };
+  };
+  const stride = trial('stride'), late = trial('late'), none = trial('none');
+  assert.equal(stride.st, 2); assert.equal(stride.arrive, null, 'no stop at the edge');
+  assert.equal(late.st, 3); assert.ok(late.arrive != null);
+  assert.equal(none.st, 4); assert.ok(none.across - none.arrive >= SWING.auto + SWING.dur - 0.1, 'helped after a wait');
+  for (const x of [stride, late, none]) assert.ok(x.g.R[0].x >= vine.x1 - 1e-6, 'across the gap');
+  /* the swing is drawn as the swing pose, and Cubo shows the reach card while the runner waits */
+  const w = make().create(1); w.auto = 'manual'; w.R[0].x = vine.x - 0.05; w.R[0].v = SPEED.walk; w.t = 57; for (const o of w.obs) if (o.x < vine.x - 0.5) o.s[0] = 2;
+  for (let i = 0; i < 10; i++){ w.inp[0].run = 0; w.step(1 / 30, 1920, 1080); }
+  assert.equal(w.R[0].phase, 'swingWait'); assert.equal(w.look(0).pose, 'swing'); assert.equal(w.card(), 'reach'); assert.equal(w.hud().words.text, 'Reach for the vine!');
+});
+
+test('the beam asks for arms out on its card, the vine for a reach; the hud says so', () => {
+  const beam = COURSE.obstacles.find(o => o.handle === 'balance');
+  const g = make().create(1); g.auto = 'manual'; g.R[0].x = beam.x + 1; g.R[0].v = SPEED.walk; g.t = 43; for (const o of g.obs) if (o.x < beam.x) o.s[0] = 2;
+  g.step(1 / 30, 1920, 1080);
+  assert.equal(g.card(), 'flap'); assert.equal(g.hud().words.text, 'Arms out!');
 });
 
 test('stopping the round at the cap carries whoever is left, and everyone gets a time', () => {
@@ -256,13 +338,13 @@ test('the shell makes the game for every seat, but only those who are here at GO
   try {
     set(1);                                                                      /* seat 1 alone, in a game made for four */
     const g = make().create(4);
-    assert.deepEqual(g.seatList(), [1]); assert.equal(g.lanes().length, 1); assert.equal(g.lanes()[0].h, 1080);
+    assert.deepEqual(g.seatList(), [1]); assert.equal(g.lanes().length, 1); assert.equal(g.lanes()[0].h, 1080); assert.equal(g.lanes()[0].count, 1);
     g.step(1 / 30, 1920, 1080);                                                  /* the first step is after GO: the lanes are fixed */
     set(0, 1, 2);                                                                /* two more walk in later: they are not added */
     assert.deepEqual(g.seats, [1]); assert.equal(g.lanes().length, 1);
     assert.equal(g.tally().length, 1); assert.equal(g.tally()[0].label, 'Player 2');
     set(0, 2);
-    const h = make().create(4); assert.deepEqual(h.seatList(), [0, 2]); assert.equal(h.lanes().length, 2);
+    const h = make().create(4); assert.deepEqual(h.seatList(), [0, 2]); assert.equal(h.lanes().length, 1, 'one picture'); assert.equal(h.lanes()[0].count, 2);
     set();
     assert.deepEqual(make().create(4).seatList(), [0], 'nobody there: one lane for the first seat');
   } finally { set(); }
@@ -280,8 +362,9 @@ test('Ninja Course is a test game: in LABS (owner-only), not on Home or in All g
   assert.ok(g.timeline().secs === 90 && g.timeline().short === true);
 });
 
-test('the art draws every lane of 1 to 4 players at every second of a round without error and without leaving the canvas state changed (a recording canvas)', async () => {
+test('the art draws the picture of 1 to 4 players at every second of a round without error and without leaving the canvas state changed (a recording canvas)', async () => {
   const { art } = await import('../src/games/ninja-course-stages.js');
+  const make = (n) => createCourseGame({ id: 'test-course', name: 'Test Course', course: COURSE, art, store: makeGhostStore(memoryStorage()) });
   const calls = { save: 0, restore: 0 };
   const ctx = () => new Proxy({ globalAlpha: 1 }, { get(t, k){ if (k in t) return t[k]; if (k === 'measureText') return () => ({ width: 60 }); if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop(){} }); if (k === 'getTransform') return () => ({ a: 1, b: 0 }); if (k === 'save') return () => { calls.save++; }; if (k === 'restore') return () => { calls.restore++; }; return () => {}; }, set(t, k, v){ t[k] = v; return true; } });
   for (const n of [1, 2, 3, 4]){
@@ -289,22 +372,20 @@ test('the art draws every lane of 1 to 4 players at every second of a round with
     calls.save = calls.restore = 0;
     for (let i = 0; i < 100 * 30 && !g.over; i++){ g.step(1 / 30, 1920, 1080); if (i % 15 === 0) g.draw(ctx(), 1920, 1080); }
     assert.equal(calls.save, calls.restore, `balanced save and restore for ${n} players`);
-    assert.equal(typeof art.drawLane, 'function');
+    assert.equal(typeof art.drawScene, 'function');
   }
 });
 
-test('lanes are clear for 1 to 4 players: each lane is drawn clipped to its own rectangle (no prop of one lane is ever in another), the rectangles tile the screen, and a lane has the obstacles of its own runner only', () => {
+test('one picture for everyone: the art clips once, to the whole screen, and every runner of 1 to 4 is on it', async () => {
+  const { art, screenOf } = await import('../src/games/ninja-course-stages.js');
   for (const n of [1, 2, 3, 4]){
-    const g = make(n).create(n); g.auto = true;
+    const g = createCourseGame({ id: 'test-course', name: 'Test Course', course: COURSE, art, store: makeGhostStore(memoryStorage()) }).create(n); g.auto = true; g.autoRuns = [0.9, 0.6, 0.3, 0];
     const log = [], ctx = new Proxy({ globalAlpha: 1 }, { get(t, k){ if (k in t) return t[k]; if (k === 'measureText') return () => ({ width: 60 }); if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop(){} }); if (k === 'getTransform') return () => ({ a: 1, b: 0 }); return (...a) => { log.push([k, a]); }; }, set(t, k, v){ t[k] = v; return true; } });
     g.warp(40); g.draw(ctx, 1920, 1080);
     const clips = [];
     for (let i = 0; i < log.length; i++) if (log[i][0] === 'rect' && log[i + 1] && log[i + 1][0] === 'clip') clips.push(log[i][1].slice(0, 4));
-    assert.equal(clips.length, n, `${n} players: one clip for each lane`);
-    const L = lanesOf(n, 1920, 1080);
-    clips.forEach((r, i) => assert.deepEqual(r, [L[i].x, L[i].y, L[i].w, L[i].h]));
-    assert.equal(clips.reduce((a, r) => a + r[3], 0), 1080, 'the lanes together are the whole picture');
-    /* every runner has the same obstacles in the same places (the course is the same for everyone), each only its own state */
-    for (let i = 1; i < n; i++) assert.deepEqual(g.obs.map(o => o.x), g.obs.map(o => o.x));
+    assert.deepEqual(clips, [[0, 0, 1920, 1080]], `${n} players: one picture`);
+    /* every runner is on the screen (the breeze and the camera keep the pack in it) */
+    for (const i of g.seats){ const p = screenOf(g, i); assert.ok(p.sx > 0 && p.sx < 1920 && p.gy > 0.111 * 1080 && p.gy < 1080, `runner ${i} of ${n} on screen: ${JSON.stringify(p)}`); }
   }
 });

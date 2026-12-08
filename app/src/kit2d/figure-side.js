@@ -9,7 +9,7 @@
      sideRig(pose, p, opts)                          the pose alone: a rig of numbers (angles in degrees), for a game that wants to read joints
      POSES_SIDE, LOOPS, RUN_FRAMES                   the poses, how long each takes, and the run cycle's frame count
 
-   Poses: run, jump, duck, climb, stumble, cheer, walk, stand. A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
+   Poses: run, jump, duck, climb, stumble, cheer, walk, stand, balance (arms out on a beam), swing (hanging from a vine). A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
    seconds; one-shots (jump, duck, stumble) run once over LOOPS[pose] seconds and hold their last drawing.
    opts: p (use this phase or progress, 0..1, instead of t), steps (draw in this many stills a cycle, like stop-motion: run uses RUN_FRAMES),
    ghost (the same art, 50% see-through, as ONE layer so the limbs do not show through each other), alpha, dir (-1 faces left), fx (false: no puff or stars),
@@ -33,10 +33,10 @@ const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.37, torsoH: 0.28, to
 
 /* ---------- the poses ---------- */
 export const RUN_FRAMES = 8;
-export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand'];
+export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand', 'balance', 'swing'];
 /* seconds for one cycle (run, walk, climb, cheer, stand) or one go (jump, duck, stumble) */
-export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5 };
-const ONESHOT = { jump: true, duck: true, stumble: true };
+export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5, balance: 1.4, swing: 1.7 };
+const ONESHOT = { jump: true, duck: true, stumble: true, swing: true };
 
 /* every field of a rig; a pose names only the ones that differ.
    la, ra: the far and the near leg { thigh, shin } and lf, rf: that foot's tilt (plus = toe down); fa, na: the far and near arm { upper, forearm }.
@@ -148,6 +148,25 @@ function cheerRig(p){
   ], p);
 }
 
+/* balance: careful steps along a beam with both arms held out wide (seen side-on: the near arm out behind him and the far one out in front, so the stubby arms stick out past the body), the body tipping a little one way and the other */
+function balanceRig(p){
+  const w = p * TAU, s = Math.sin(w), c = Math.cos(w);
+  const leg = (sn, cs) => [18 * sn, 18 * sn - 16 * Math.max(0, cs) * Math.max(0, cs), 8 * Math.max(0, -sn)];
+  return mk({ ...legs(leg(-s, -c), leg(s, c)), ...arms([100 + 8 * s, 108 + 10 * s], [-100 + 8 * s, -108 + 10 * s]),
+    rot: 2 + 5 * s, hrot: -3 * s, lift: 0.004 * Math.abs(s), gx: 0.2, gy: 0.3, eyes: 'look', mouth: 'smile' });
+}
+/* swing: both hands up on the vine above; the legs trail at the take-off, tuck up as he sails over the gap and reach out for the landing (p 0..1 over the swing) */
+function swingRig(p){
+  const up = arms([166, 172], [-166, -172]);
+  return keyed([
+    [0.00, { ...up, ...legs([-18, -30, 20], [-6, -24, 16]), rot: -4, hrot: -10, gy: -0.6, eyes: 'look', mouth: 'open' }],
+    [0.25, { ...up, ...legs([40, -10, 10], [52, -6, 8]), rot: -10, hrot: -8, eyes: 'wide', mouth: 'grin' }],
+    [0.55, { ...up, ...legs([82, 10, 0], [92, 20, 0]), rot: -16, hrot: -6, eyes: 'wide', mouth: 'open' }],
+    [0.85, { ...up, ...legs([50, 30, 0], [58, 36, 0]), rot: -8, hrot: -4, eyes: 'happy', mouth: 'grin' }],
+    [1.00, { ...up, ...legs([30, 20, 0], [36, 24, 0]), rot: -4, hrot: -4, eyes: 'happy', mouth: 'grin' }]
+  ], p);
+}
+
 /* the pose a name gives at time t (seconds) or phase p (0..1) */
 export function sideRig(pose, p, o = {}){
   switch (pose){
@@ -158,6 +177,8 @@ export function sideRig(pose, p, o = {}){
     case 'climb': return climbRig(p);
     case 'stumble': return stumbleRig(p);
     case 'cheer': return cheerRig(p);
+    case 'balance': return balanceRig(p);
+    case 'swing': return swingRig(p);
     default: return standRig(p);
   }
 }

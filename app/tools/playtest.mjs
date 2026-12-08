@@ -385,7 +385,8 @@ const PROBES = {
         const g = ctx.inst, n = persons.length;
         const per = persons.map((p, i) => { const slot = p.slot < 0 ? i : p.slot, s = st[i], r = g.R[slot], off = g.offered[slot] || 0, ok = g.cleared[slot] || 0;
           return { who: p.name, idx: i, slot, finished: r.finishT != null && !r.carried, carried: !!r.carried, time: r2(r.time), finishedAt: r2(r.finishT), stars: r.stars, obstaclesOffered: off, clean: ok, late: g.lates[slot] || 0, stumbles: g.stumbles[slot] || 0,
-            cleanPct: r2(100 * ok / Math.max(1, off)), meanRun: r2(s.runSum / Math.max(1, s.runN)), pulls: r.wall.pulls, wallSecs: r2(r.wall.top > 0 ? (g.t - r.wall.arrive) : null), hopsMade: p.stats.hops, jumpsSeen: s.jumps, falseJumps: s.falseJumps, falseDuckSecs: r2(s.falseDuckSecs) }; });
+            cleanPct: r2(100 * ok / Math.max(1, off)), meanRun: r2(s.runSum / Math.max(1, s.runN)), pulls: r.wall.pulls,
+            beam: ['-', 'clean', 'clean', 'late', 'helped'][(g.obs.find(o => o.handle === 'balance') || { s: [] }).s[slot] || 0], vine: ['-', 'clean', 'clean', 'late', 'helped'][(g.obs.find(o => o.handle === 'swing') || { s: [] }).s[slot] || 0], towed: r2(r.towT || 0), wallSecs: r2(r.wall.top > 0 ? (g.t - r.wall.arrive) : null), hopsMade: p.stats.hops, jumpsSeen: s.jumps, falseJumps: s.falseJumps, falseDuckSecs: r2(s.falseDuckSecs) }; });
         const off = per.reduce((a, b) => a + b.obstaclesOffered, 0), ok = per.reduce((a, b) => a + b.clean, 0);
         return { completed: per.every(x => x.finished), allDone: per.every(x => x.finished || x.carried), obstaclesOffered: off, obstaclesClean: ok, cleanPct: r2(100 * ok / Math.max(1, off)), perPerson: per,
           times: per.map(x => x.time), winner: g.winner(), zonesEntered: g.entered };

@@ -272,3 +272,18 @@ test('short rounds: every other rule is unchanged (holes in the actions, surpris
   const c = shortGood(); c.cues.pop(); assert.equal(status(c, 'cues'), 'fail');
   const z = shortGood(); z.zones[1].t1 = 60; z.zones[2].t0 = 60; assert.equal(status(z, 'zones'), 'fail');
 });
+
+test('the owner\'s exception to the new-move rule (0127): read only with a decision and a reason, never looser than five moves 10 s apart', async () => {
+  const { checkTimeline, exceptionOf } = await import('../src/games/pacing.js');
+  const tl = { secs: 90, short: true, zones: [{ id: 'a', t0: 0, t1: 30, kind: 'zone', energy: 'warm' }, { id: 'b', t0: 30, t1: 60, kind: 'zone', energy: 'build' }, { id: 'c', t0: 60, t1: 75, kind: 'setpiece', energy: 'peak' }, { id: 'd', t0: 75, t1: 90, kind: 'finale', energy: 'finale' }],
+    moments: [], cues: [], moves: { main: 'run', extra: ['jump', 'duck', 'lean', 'reach'] } };
+  for (let t = 17, k = 0; t < 88; t += 3, k++){ const move = t < 30 ? 'jump' : t < 44 ? 'duck' : t < 58 ? 'lean' : 'reach'; tl.moments.push({ t, move, kind: 'action' }); tl.cues.push({ t: t - 2, move }); }
+  for (const t of [8, 20, 32, 44, 56, 68, 80]) tl.moments.push({ t, move: 'none', kind: 'surprise' });
+  tl.moments.push({ t: 89, move: 'celebrate', kind: 'action' }); tl.cues.push({ t: 87, move: 'celebrate' });
+  const rule = (x) => checkTimeline(x).rules.find(r => r.id === 'newmove').status;
+  assert.equal(rule(tl), 'fail', 'four moves 12-15 s apart break 0070');
+  assert.equal(rule({ ...tl, newMoveRule: { extraMax: 5, gap: 12, decision: '0127', reason: 'the owner asked' } }), 'pass');
+  assert.equal(rule({ ...tl, newMoveRule: { extraMax: 5, gap: 12 } }), 'fail', 'no decision, no reason: no exception');
+  assert.equal(exceptionOf({ newMoveRule: { extraMax: 9, gap: 2, decision: 'x', reason: 'y' } }).extraMax, 5);
+  assert.equal(exceptionOf({ newMoveRule: { extraMax: 9, gap: 2, decision: 'x', reason: 'y' } }).gap, 10);
+});

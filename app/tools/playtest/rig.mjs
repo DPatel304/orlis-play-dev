@@ -997,8 +997,8 @@ export const BRAINS = {
       if (zone === 'finish' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
     }
   },
-  /* ------------------------------------------------------------ Ninja Course (the backyard, a Course game, 0103): run on the spot, jump the cushion hurdles and the sprinkler's arcs when Cubo calls, duck the noodle and the spray, climb
-     the box wall hand over hand, jump into the pool. A child misses a call now and then (one in ten), a grown-up seldom; each call is decided once, with its own timing. */
+  /* ------------------------------------------------------------ Ninja Course (the treetops, a Course game, 0103/0127): run on the spot, jump the logs and the sprinkler's arcs when Cubo calls, duck the bars and the spray, arms out on
+     the beam, arms up for the vine, climb the net hand over hand, jump into the leaf pile. A child misses a call now and then (one in ten), a grown-up seldom; each call is decided once, with its own timing. */
   'ninja-course': {
     act(ctx, p, now, dt){
       const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
@@ -1022,6 +1022,12 @@ export const BRAINS = {
         if (c.dtA < p.delay + 0.75 + d.early){ m.jumped = key; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
       }
       if (du){ const d = dec(du); if (d.go){ p.cmd.crouch = 0.9 * p.amp.squat; p.cmd.hold = false; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); } }
+      /* the beam (0127): arms out to the sides, still running, from a moment before it until off the end */
+      const bm = cue.find(c => c.handle === 'balance' && c.dtA < p.delay + 0.5);
+      if (bm && dec(bm).go){ const reach = p.armLen * p.k * 0.92 / A; p.L.goal(p.J.lSh.x - reach, p.J.shY + p.armLen * p.k * 0.05, now); p.R.goal(p.J.rSh.x + reach, p.J.shY + p.armLen * p.k * 0.05, now); }
+      /* the vine: both arms up as the edge comes (a child who misses the call reaches up at the edge, when it waits there) */
+      const vn = near('swing', -0.3, p.delay + 1.2);
+      if (r.phase === 'swingWait' || (vn && dec(vn).go)){ const up = p.J.topY - p.armLen * p.k * 0.45; p.L.goal(p.J.lSh.x - 0.015, up, now); p.R.goal(p.J.rSh.x + 0.015, up, now); }
     }
   },
   /* ------------------------------------------------------------ Keep It Up: get under the ball */

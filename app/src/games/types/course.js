@@ -1,16 +1,18 @@
 /* The Course game type (decision 0103): a fixed obstacle course, seen side-on in the 2D kit, run on the spot, raced against your own ghost. A Course game is a course description (data: zones,
-   obstacles at distances, flags, surprises: see types/course-route.js) plus its art (what `def.art.drawLane` paints), given to `createCourseGame`. The engine owns the runners and their pace, the obstacles
+   obstacles at distances, flags, surprises: see types/course-route.js) plus its art (what `def.art.drawScene` paints), given to `createCourseGame`. The engine owns the runners and their pace, the obstacles
    with their timing, the no-fail rules, Cubo's cues, the lanes, the ghosts and the splits, the stars and the record board, and the hooks the playtest rig and the tools use. It also exports the course's
    TIMELINE (`game.timeline()`) in the pacing checker's format (src/games/pacing.js, decision 0070), so `node tools/pacing-check.mjs <game>` reads any Course game.
 
    THE ART (what a game passes as `def.art`; Ninja Course's is ninja-course-stages.js):
-     drawLane(game, c, i, lane)   paints one lane (its own camera on its own runner): lane is { x, y, w, h, k } (the rectangle and the world scale). The engine has clipped to the lane.
+     drawScene(game, c, scene)    paints the one picture every runner shares (0127; 0103's stacked lanes until 2026-12-08): scene is { x, y, w, h, k, gy, top, count } (the rectangle, the
+                                  world scale, the walkway's line, the shell's band). The art keeps the camera (it follows the pack). (drawLane(game, c, i, scene), the old hook, still works.)
+     screenOf(game, i)            optional: where runner i's feet are in the 1920 x 1080 picture { sx, gy, k } (the effects: a puff, a splash)
      warm(game, c, n)             optional: makes the baked pictures ready (called a few times at the start, off the picture)
-     step(game, dt)               optional: the scenery's own life (clouds, a bird); called every step
+     step(game, dt)               optional: the scenery's own life (clouds, a bird) and the camera; called every step
    and what a runner looks like is read from `game.look(i)` (the pose, its progress, how high, where, the ghost, the flags and signs): see `_look`.
 
    BODY. Detectors on body points only (src/tracking): run in place (RunWatch: the pace, capped; standing still is a slow walk), jump (JumpWatch: the stricter threshold while running, as Run), duck
-   (held: DuckWatch), climb (ClimbWatch: hands reaching up in turn). The glow orbs of ui/avatars.js are drawn over everything.
+   (held: DuckWatch), climb (ClimbWatch: hands reaching up in turn), the beam (ArmsOutWatch: both arms out to the sides), the vine (ArmsUpWatch: both arms up). The glow orbs of ui/avatars.js are drawn over everything.
 
    NO-FAIL. A runner who is slow, who stops or who misses things still finishes: a clean obstacle costs nothing, a late one a little (a short slowing), a miss is the comic stumble (about a second,
    a puff and stars); the climb helps a runner who makes no pulls; at the cap (the round's seconds) whoever is left is carried to the pool. Nobody falls out and nobody starts over.
@@ -22,13 +24,15 @@ import { RunWatch } from '../../tracking/run-in-place.js';
 import { JumpWatch, HOP as HOP_LIGHT } from '../../tracking/jump.js';
 import { DuckWatch } from '../../tracking/duck.js';
 import { ClimbWatch } from '../../tracking/climb.js';
+import { ArmsUpWatch } from '../../tracking/arms-up.js';
+import { ArmsOutWatch } from '../../tracking/arms-out.js';
 import { RUN_JUMP } from './run-route.js';
 import { Avatars } from '../../ui/avatars.js';
 import { crew } from '../../ui/crew.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { createFx } from '../../kit2d/index.js';
-import { SPEED, paceOf, COST, CUE_LEAD, HOP, JUMP, DUCK, CLIMB, TAIL, POSE_CODE, lanesOf, courseTimeline, recordSample, ghostAt, splitAgainst, splitText, clock, starsFor, makeGhostStore, FAMILY } from './course-route.js';
+import { SPEED, paceOf, COST, CUE_LEAD, HOP, JUMP, DUCK, CLIMB, TAIL, POSE_CODE, BALANCE, SWING, PACK, sceneOf, courseTimeline, recordSample, ghostAt, splitAgainst, splitText, clock, starsFor, makeGhostStore, FAMILY } from './course-route.js';
 
 const N = MAX_PLAYERS;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -38,7 +42,7 @@ const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 export function createCourseGame(def){
   return {
     id: def.id, moods: def.moods || [], unit: 'seconds', name: def.name, stars: def.stars || 1, accent: def.accent,
-    secs: def.course.cap, moves: ['run', 'jump', 'duck', 'climb'], fitsLineup: def.fitsLineup !== false,
+    secs: def.course.cap, moves: ['run', 'jump', 'duck', 'climb', 'balance', 'swing'], fitsLineup: def.fitsLineup !== false,
     /* the shell (main.js): the round ends at the finish line (0103), the clock is hidden, "Finished!" and the results stage still come from the shell, and the fastest wins */
     noHands: !!def.noHands,       /* (0110: the shell draws no hand orbs while it is played) */
     finishLine: true, lowerWins: true, resultFormat: 'time', lastTicks: false,
@@ -53,13 +57,14 @@ class CourseGame {
     this.def = def; this.C = def.course; this.art = def.art;
     this.players = Math.max(1, Math.min(N, players | 0 || 1));
     const n = this.players;
-    /* who has a lane: the seats that are here when the round starts (the shell makes the game for every seat, but one child alone gets one big lane, two to four stacked lanes) */
+    /* who has a lane: the seats that are here when the round starts (the shell makes the game for every seat; they all run in the one picture) */
     this.seats = Array.from({ length: n }, (_, i) => i); this.seated = false;
     this.store = (opts && opts.store) || def.store || makeGhostStore();
     this.t = 0; this.over = false; this.idle = 0; this.W = 1920; this.H = 1080; this.auto = false; this.autoRun = 0.9;
     /* the detectors (body points only) */
     this.run = new RunWatch(); this.jw = new JumpWatch(HOP_LIGHT); this.jws = new JumpWatch(RUN_JUMP); this.duckW = new DuckWatch(); this.climbW = new ClimbWatch();
-    this.inp = Array.from({ length: N }, () => ({ present: false, run: 0, jump: false, duck: false, pull: false }));
+    this.upW = new ArmsUpWatch(); this.outW = new ArmsOutWatch();
+    this.inp = Array.from({ length: N }, () => ({ present: false, run: 0, jump: false, duck: false, pull: false, up: false, arms: false }));
     /* the obstacles, and each runner's state for each */
     this.obs = this.C.obstacles.map(o => ({ ...o, s: Array.from({ length: N }, () => 0), ds: Array.from({ length: N }, () => 0) }));
     this.R = Array.from({ length: N }, (_, i) => this._newRunner(i));
@@ -77,7 +82,7 @@ class CourseGame {
     return {
       x: 0, v: this.C.obstacles.length ? SPEED.walk : 0, clk: 0, phase: 'run', t0: 0, away: 0, presentSecs: 0,
       hop: null, hopQ: null, air: 0, lift: 0, crouch: 0, slowT: 0, slowK: 1, stumbleT: -9, lateT: -9,
-      wall: { rows: 0, lastPull: 0, arrive: 0, top: 0, slide: 0, pulls: 0, phase: 0 }, finishT: null, carried: false, pen: 0, time: null,
+      wall: { rows: 0, lastPull: 0, arrive: 0, top: 0, slide: 0, pulls: 0, phase: 0 }, swing: { o: null, t0: 0, arrive: 0, u: 0 }, beam: { secs: 0, out: 0 }, towT: 0, finishT: null, carried: false, pen: 0, time: null,
       splits: [], sign: null, rec: { s: [] }, who, name: crew.nameOf(i) || null,
       ghost: this.store.raceOf(this.C.id, who), ghostFinal: null, beat: false, stars: 0, pool: 0
     };
@@ -88,7 +93,8 @@ class CourseGame {
   /* the seats that have a lane: those here at GO (before that, those here now: a child may still be walking in), at least one */
   _presentSeats(){ const out = []; for (let i = 0; i < this.players; i++) if (this._here(i)) out.push(i); return out.length ? out : [0]; }
   seatList(){ return this.seated ? this.seats : this._presentSeats(); }
-  lanes(W = this.W, H = this.H){ const L = lanesOf(this.seatList().length, W, H); if (this.gyShare != null && L.length === 1) L[0].gy = Math.round(H * this.gyShare); return L; }       /* (gyShare: the cover raises the ground line, so the title does not hide it) */
+  /* the one picture everyone shares (0127): a list of one, so a tool that walks "the lanes" still works */
+  lanes(W = this.W, H = this.H){ const L = sceneOf(this.seatList().length, W, H); if (this.gyShare != null) L.gy = Math.round(H * this.gyShare); if (this.kShare != null) L.k = this.kShare; return [L]; }       /* (gyShare: the cover raises the ground line, so the title does not hide it; kShare: it comes in close) */
   get zone(){ return this.C.zoneAt(Math.max(...this.seats.map(i => this.R[i].x))); }
 
   /* ---------- the step ---------- */
@@ -102,10 +108,21 @@ class CourseGame {
     if (this.art.step) this.art.step(this, dt);
     this._read(dt);
     for (const i of this.seats) this._runner(i, dt);
+    this._pack(dt);
     if (this.auto === 'manual') for (let i = 0; i < this.players; i++){ this.inp[i].jump = false; this.inp[i].pull = false; }
     this.avatars.step(dt, this.players);
     this._zone();
     this._ending(dt);
+  }
+  /* the shared picture (0127): a runner who drops more than PACK.span behind the front one is carried along by a breeze, so nobody leaves the picture (a run that was carried is not kept as a best) */
+  _pack(dt){
+    if (this.seats.length < 2) return;
+    const lead = Math.max(...this.seats.map(i => this.R[i].x));
+    for (const i of this.seats){
+      const r = this.R[i];
+      if (r.phase !== 'run' || r.finishT != null || lead - r.x <= PACK.span) continue;
+      r.x = lead - PACK.span; r.towT += dt; r.towAt = this.t;
+    }
   }
   /* the zone the front runner is in: its hint words take over */
   _zone(){
@@ -116,7 +133,7 @@ class CourseGame {
   _read(dt){
     const n = this.players, P = pose.players;
     if (!this.auto){
-      const r = this.run.step(dt, P, n), jh = this.jw.step(dt, P, n), js = this.jws.step(dt, P, n), dk = this.duckW.step(dt, P, n), cl = this.climbW.step(dt, P, n);
+      const r = this.run.step(dt, P, n), jh = this.jw.step(dt, P, n), js = this.jws.step(dt, P, n), dk = this.duckW.step(dt, P, n), cl = this.climbW.step(dt, P, n), up = this.upW.step(dt, P, n), ao = this.outW.step(dt, P, n);
       for (let i = 0; i < n; i++){
         const p = P[i], q = this.inp[i], present = !!p && p.present;
         q.present = present;
@@ -125,21 +142,26 @@ class CourseGame {
         q.jump = present && (q.run > 0.3 ? js.includes(i) : jh.includes(i));
         q.duck = present && !!dk[i].down;
         q.pull = present && !!cl[i].pull;
+        q.up = present && !!up[i].held;
+        q.arms = present && !!ao[i].held;
       }
     } else if (this.auto === 'idle'){
-      for (let i = 0; i < n; i++){ const q = this.inp[i]; q.present = true; q.run = 0; q.jump = q.duck = q.pull = false; }
+      for (let i = 0; i < n; i++){ const q = this.inp[i]; q.present = true; q.run = 0; q.jump = q.duck = q.pull = q.up = q.arms = false; }
     } else if (this.auto === 'manual'){
       /* a test's: here, the run level it set (`g.inp[i].run`), and the one-look events (jump, pull) and the held duck it set: the jump and the pull last one step */
       for (let i = 0; i < n; i++) this.inp[i].present = true;
     } else {
       for (let i = 0; i < n; i++){
-        const q = this.inp[i], r = this.R[i]; q.present = true; q.run = this.autoRuns && this.autoRuns[i] != null ? this.autoRuns[i] : this.autoRun; q.jump = false; q.duck = false; q.pull = false;
+        const q = this.inp[i], r = this.R[i]; q.present = true; q.run = this.autoRuns && this.autoRuns[i] != null ? this.autoRuns[i] : this.autoRun; q.jump = false; q.duck = false; q.pull = false; q.up = false; q.arms = false;
+        if (r.phase === 'swingWait') q.up = true;
         for (const o of this.obs){
           if (o.s[i] > 1 && o.handle !== 'climb') continue;
           const d = this._d(o, r);
           if ((o.handle === 'jump' || o.handle === 'pool') && o.s[i] === 0 && d <= 0.55 && d > 0.4) q.jump = true;
           if (o.handle === 'duck' && Math.abs(d) < 0.25 && o.s[i] === 0) q.duck = true;
           if (o.handle === 'climb' && r.phase === 'wall' && this.t - r.wall.lastPull > 0.4) q.pull = true;
+          if (o.handle === 'balance' && o.s[i] === 0 && r.x >= o.x - 0.3 && r.x <= o.x1) q.arms = true;
+          if (o.handle === 'swing' && o.s[i] === 0 && d <= 0.9 && d > -0.1) q.up = true;
         }
       }
     }
@@ -157,7 +179,8 @@ class CourseGame {
     /* the pace: the legs ask for one (capped; standing still is a walk), eased; slowed after a stumble or a late jump */
     const want = this.auto === 'idle' ? SPEED.walk : paceOf(here ? q.run : 0);
     r.v += (want - r.v) * Math.min(1, dt / SPEED.tau);
-    const k = r.slowT > 0 ? r.slowK : 1;
+    const beam = this._beamUnder(r);
+    const k = (r.slowT > 0 ? r.slowK : 1) * (beam && r.phase === 'run' && !(q.arms && here) ? BALANCE.wobble : 1);
     /* jump, duck */
     if (q.jump && here && r.phase === 'run') this._assignJump(i);
     if (r.hopQ && this.t >= r.hopQ.t0){ r.hop = r.hopQ; r.hopQ = null; sfx.boing?.(0.5); }
@@ -168,6 +191,16 @@ class CourseGame {
       const wall = this.obs.find(o => o.handle === 'climb');
       r.x += r.v * k * dt;
       r.clk += dt * clamp(r.v * k / 1.1, 0.25, 1.4);
+      /* the vine: arms up as the edge comes takes it in stride; at the edge without it, the runner waits there (and is helped across) */
+      const vine = this.obs.find(o => o.handle === 'swing' && (o.s[i] === 0 || o.s[i] === 1) && r.x >= o.x - SWING.grab * Math.max(SPEED.walk, r.v) - 0.05 && r.x < o.x1);
+      if (vine){
+        if (vine.s[i] === 0 && q.up && here){ vine.s[i] = 1; sfx.select?.(); }
+        if (r.x >= vine.x){
+          r.x = vine.x; r.hop = r.hopQ = null; r.air = r.lift = 0;
+          if (vine.s[i] === 1){ this._clear(i, vine); this._swing(i, vine); } else { r.phase = 'swingWait'; r.swing.o = vine; r.swing.arrive = this.t; }
+        }
+      }
+      if (beam && r.phase === 'run'){ r.beam.secs += dt; if (q.arms && here) r.beam.out += dt; }
       if (wall && wall.s[i] === 0 && r.x >= wall.x){ r.x = wall.x; r.phase = 'wall'; W.arrive = this.t; W.lastPull = this.t; W.rows = 0; wall.s[i] = 1; r.hop = r.hopQ = null; r.air = r.lift = 0; this._mile(i, 'wall', true); }
     } else if (r.phase === 'wall'){
       const wall = this.obs.find(o => o.handle === 'climb');
@@ -182,6 +215,14 @@ class CourseGame {
       W.slide += dt; const s = clamp(W.slide / CLIMB.slide, 0, 1);
       r.x = s < 0.4 ? wall.x + (wall.topX - wall.x) * smooth(s / 0.4) : wall.topX + (wall.slideTo - wall.topX) * ((s - 0.4) / 0.6);
       if (W.slide >= CLIMB.slide){ r.phase = 'run'; r.v = SPEED.walk; r.slowT = 0; this.fx.dust(this._lanePx(i).sx, this._lanePx(i).gy, 1); }
+    } else if (r.phase === 'swingWait'){
+      const o = r.swing.o;
+      if (q.up && here){ this._late(i, o); r.slowT = 0; this._swing(i, o); }
+      else if (this.t - r.swing.arrive >= SWING.auto){ this._helped(i, o); this._swing(i, o); }
+    } else if (r.phase === 'swing'){
+      const o = r.swing.o, u = clamp((this.t - r.swing.t0) / SWING.dur, 0, 1);
+      r.swing.u = u; r.x = o.x + (o.x1 - o.x) * smooth(u); r.clk += dt;
+      if (u >= 1){ r.phase = 'run'; r.x = o.x1; r.v = Math.max(r.v, SPEED.walk); this._land(i); sfx.boing?.(0.4); }
     }
     this._obstacles(i, dt);
     this._flags(i);
@@ -190,6 +231,12 @@ class CourseGame {
     if (r.phase === 'run' || r.phase === 'wall') this._finish(i);
     /* a runner stumbling (the pose is the art's: a second and a half of it, the slowing a second) */
   }
+  /* the balance beam under a runner, or null */
+  _beamUnder(r){ for (const o of this.obs) if (o.handle === 'balance' && r.x >= o.x && r.x < o.x1) return o; return null; }
+  /* off across the gap on the vine */
+  _swing(i, o){ const r = this.R[i]; r.phase = 'swing'; r.swing.o = o; r.swing.t0 = this.t; r.swing.u = 0; sfx.whoosh?.(); }
+  /* a move the runner did not make and was helped through (the vine, the beam): it counts as missed, and costs nothing more than the wait */
+  _helped(i, o){ o.s[i] = 4; this.offered[i]++; this.stumbles[i]++; this._mile(i, o.k, false); }
   _pull(i, auto){
     const r = this.R[i], W = r.wall, wall = this.obs.find(o => o.handle === 'climb');
     W.rows = Math.min(wall.rows, W.rows + 1 / wall.pulls); W.pulls++; W.lastPull = this.t; W.phase += 0.5;
@@ -219,8 +266,13 @@ class CourseGame {
     const r = this.R[i], q = this.inp[i];
     if (r.phase !== 'run') return;
     for (const o of this.obs){
-      if (o.handle === 'climb' || o.s[i] > 1 && o.s[i] !== 5 && o.s[i] !== 1) continue;
+      if (o.handle === 'climb' || o.handle === 'swing' || o.s[i] > 1 && o.s[i] !== 5 && o.s[i] !== 1) continue;
       const d = this._d(o, r);
+      if (o.handle === 'balance'){
+        /* the beam is scored as the runner steps off it: the share of the time on it with the arms out */
+        if (o.s[i] === 0 && r.x >= o.x1){ const share = r.beam.secs > 0 ? r.beam.out / r.beam.secs : 0; share >= BALANCE.clean ? this._clear(i, o) : share >= BALANCE.late ? (o.s[i] = 3, this.offered[i]++, this.lates[i]++, this._mile(i, o.k, false)) : this._helped(i, o); r.beam = { secs: 0, out: 0 }; }
+        continue;
+      }
       if (o.handle === 'duck'){
         if (o.s[i] >= 2) continue;
         if (Math.abs(d) <= DUCK.win && q.duck && q.present) o.ds[i] += dt;
@@ -268,8 +320,9 @@ class CourseGame {
   /* the screen place of a runner's feet (for the effects): the lane's own */
   /* where a runner's feet are in the 1920 x 1080 picture (the effects live in that picture: draw() scales it to the real one) */
   _lanePx(i){
-    const ls = lanesOf(this.seatList().length, 1920, 1080), L = ls[Math.max(0, this.seatList().indexOf(i))] || ls[0], k = L.k;
-    return { sx: 1920 * (this.sxShare != null ? this.sxShare : SX), gy: this.gyShare != null && ls.length === 1 ? Math.round(1080 * this.gyShare) : L.gy, k };
+    if (this.art.screenOf) return this.art.screenOf(this, i);
+    const L = sceneOf(this.seatList().length, 1920, 1080);
+    return { sx: 1920 * (this.sxShare != null ? this.sxShare : SX), gy: this.gyShare != null ? Math.round(1080 * this.gyShare) : L.gy, k: L.k };
   }
 
   /* ---------- the flags (splits) and the scenery's surprises ---------- */
@@ -295,9 +348,11 @@ class CourseGame {
     if (r.phase === 'done') return 'cheer';
     if (r.phase === 'wall') return 'climb';
     if (r.phase === 'slide') return 'slide';
+    if (r.phase === 'swing' || r.phase === 'swingWait') return 'swing';
     if (this.t - r.stumbleT < 1.5) return 'stumble';
     if (r.hop) return 'jump';
     if (r.crouch > 0.35) return 'duck';
+    if (this._beamUnder(r)) return 'balance';
     return r.v < SPEED.walk * 1.04 && r.slowT <= 0 ? 'walk' : 'run';
   }
   _ending(dt){
@@ -319,7 +374,7 @@ class CourseGame {
     if (this.committed) return; this.committed = true;
     for (const i of this.seats){
       const r = this.R[i];
-      if (r.carried || r.time == null || r.presentSecs < 0.6 * (r.finishT || 1) || this.auto === 'idle') continue;
+      if (r.carried || r.time == null || r.presentSecs < 0.6 * (r.finishT || 1) || this.auto === 'idle' || r.towT > 0.5) continue;
       const rec = { time: r.time, s: r.rec.s };
       r.saved = this.store.save(this.C.id, r.who, rec);
       this.store.addBoard(this.C.id, r.time, r.name || 'Guest');
@@ -341,11 +396,12 @@ class CourseGame {
     for (const i of this.seats){
       const r = this.R[i]; if (r.finishT != null || (!this.inp[i].present && !this.auto)) continue;
       if (r.phase === 'wall' && r.wall.rows < 3 - 1e-6){ const d = -0.01; if (!best || d < best.d) best = { handle: 'climb', k: 'wall', d }; continue; }
+      if (r.phase === 'swingWait'){ const d = -0.01; if (!best || d < best.d) best = { handle: 'swing', k: 'vine', d }; continue; }
       if (r.phase !== 'run') continue;
       for (const o of this.obs){
         if (o.s[i] > 0) continue;
         const d = this._d(o, r);
-        if (d > CUE_LEAD + 0.3 || d < (o.handle === 'duck' ? -0.4 : -0.1)) continue;
+        if (d > CUE_LEAD + 0.3 || d < (o.handle === 'duck' ? -0.4 : o.handle === 'balance' ? -(o.x1 - o.x) / SPEED.walk : -0.1)) continue;
         if (!best || d < best.d) best = { handle: o.handle === 'pool' ? 'jump' : o.handle, k: o.k, d };
         break;
       }
@@ -354,7 +410,7 @@ class CourseGame {
   }
   card(){
     const c = this._cue();
-    if (c) return { jump: 'jump', duck: 'duck', climb: 'reach' }[c.handle];
+    if (c) return { jump: 'jump', duck: 'duck', climb: 'reach', balance: 'flap', swing: 'reach' }[c.handle];
     return this.seats.some(i => this.R[i].finishT == null) ? 'stomp' : null;
   }
   howTo(){ return { move: 'stomp', text: 'Run on the spot!', icon: 'acrobat' }; }
@@ -362,7 +418,7 @@ class CourseGame {
     const c = this._cue();
     let words = this.say;
     if (c){
-      const text = { jump: 'Jump!', duck: 'Duck!', climb: 'Climb!' }[c.handle], icon = 'acrobat';
+      const text = { jump: 'Jump!', duck: 'Duck!', climb: 'Climb!', balance: 'Arms out!', swing: 'Reach for the vine!' }[c.handle], icon = 'acrobat';
       if (!this._cueWords || this._cueWords.text !== text) this._cueWords = { icon, text, t: 0 };
       words = { ...this._cueWords, until: 2.5 }; this._cueWords.t += 1 / 30;
     } else this._cueWords = null;
@@ -373,13 +429,10 @@ class CourseGame {
   /* ---------- the picture ---------- */
   draw(c, W, H){
     this.W = W; this.H = H;
-    const lanes = this.lanes(W, H), seats = this.seatList();
-    for (let k = 0; k < seats.length; k++){
-      const L = lanes[k];
-      c.save(); c.beginPath(); c.rect(L.x, L.y, L.w, L.h); c.clip();
-      this.art.drawLane(this, c, seats[k], L);
-      c.restore();
-    }
+    const L = this.lanes(W, H)[0], seats = this.seatList();
+    c.save(); c.beginPath(); c.rect(L.x, L.y, L.w, L.h); c.clip();
+    if (this.art.drawScene) this.art.drawScene(this, c, L); else this.art.drawLane(this, c, seats[0], L);
+    c.restore();
     c.save(); c.scale(W / 1920, H / 1080); this.fx.draw(c); c.restore();
     this.avatars.drawMitts(c, W, H, this.players);
   }
@@ -392,8 +445,9 @@ class CourseGame {
     else if (pose_ === 'stumble') p = clamp((this.t - r.stumbleT) / 1.5, 0, 1);
     else if (pose_ === 'climb') p = r.wall.phase % 1;
     else if (pose_ === 'slide') p = 0.5;
-    const aux = pose_ === 'jump' ? p : pose_ === 'duck' ? r.crouch : pose_ === 'stumble' ? p : pose_ === 'climb' ? r.wall.rows : pose_ === 'slide' ? clamp(r.wall.slide / CLIMB.slide, 0, 1) : pose_ === 'cheer' ? 0 : 0;
-    return { pose: stand ? 'stand' : pose_, p, t: tt, aux, lift: r.lift, away: !q.present && !this.auto, hopH: r.hop ? r.hop.h : 1, late: this.t - r.lateT < 0.6, x: r.x, rows: r.wall.rows, slide: r.phase === 'slide' ? clamp(r.wall.slide / CLIMB.slide, 0, 1) : 0, done: r.finishT != null };
+    else if (pose_ === 'swing') p = r.phase === 'swing' ? r.swing.u : 0;
+    const aux = pose_ === 'jump' ? p : pose_ === 'duck' ? r.crouch : pose_ === 'stumble' ? p : pose_ === 'climb' ? r.wall.rows : pose_ === 'slide' ? clamp(r.wall.slide / CLIMB.slide, 0, 1) : pose_ === 'swing' ? p : 0;
+    return { pose: stand ? 'stand' : pose_, p, t: tt, aux, lift: r.lift, away: !q.present && !this.auto, hopH: r.hop ? r.hop.h : 1, late: this.t - r.lateT < 0.6, x: r.x, rows: r.wall.rows, slide: r.phase === 'slide' ? clamp(r.wall.slide / CLIMB.slide, 0, 1) : 0, done: r.finishT != null, arms: !!(q.arms || this.auto === true), towed: r.towT > 0 && this.t - (r.towAt || 0) < 0.3 };
   }
   /* the runner's own running time on its lane (seconds): live, then stopped at the finish */
   timeOf(i){ const r = this.R[i]; return r.time != null ? r.time : this.t; }
@@ -435,7 +489,8 @@ class CourseGame {
   cueFor(i){
     const r = this.R[i], out = [];
     if (r.phase === 'wall') out.push({ k: 'wall', handle: 'climb', dtA: -0.1, state: r.wall.rows < 3 ? 0 : 2 });
-    if (r.phase === 'run') for (const o of this.obs){ if (o.s[i] > 0) continue; const d = this._d(o, r); if (d > -1.6 && d < 2.2) out.push({ k: o.k, handle: o.handle === 'pool' ? 'jump' : o.handle, dtA: d, state: o.s[i] }); }
+    if (r.phase === 'swingWait') out.push({ k: 'vine', handle: 'swing', dtA: -0.1, state: 0 });
+    if (r.phase === 'run') for (const o of this.obs){ if (o.s[i] > 0) continue; const d = this._d(o, r), back = o.handle === 'balance' ? -(o.x1 - o.x) / SPEED.walk - 0.2 : -1.6; if (d > back && d < 2.2) out.push({ k: o.k, handle: o.handle === 'pool' ? 'jump' : o.handle, dtA: d, state: o.s[i] }); }
     return out.sort((a, b) => a.dtA - b.dtA);
   }
   /* everything made ready (the speed bench times the round as it plays once everything is made) */

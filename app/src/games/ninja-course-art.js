@@ -580,3 +580,71 @@ export function butterfly(c, x, y, s, flap){
   c.fillStyle = color('fur.charcoal'); c.fillRect(-s * 0.06, -s * 0.5, s * 0.12, s);
   c.restore();
 }
+
+/* ---------- the ups and downs, the beam and the vine (2026-12-08, decision 0127) ---------- */
+/* wooden stairs from (x0, y0) to (x1, y1) (either way up), with a rail: whole steps about 46 k high */
+export function stairs(c, x0, y0, x1, y1, k, n){
+  const rise = Math.abs(y1 - y0), up = y1 < y0, w = (x1 - x0) / n, d = 30 * k;
+  /* the treads' heights (the runner's feet use the same steps: ninja-course-stages.js stepLevel) */
+  const yq = (q) => up ? y0 - (q + 1) * (rise / n) : y0 + q * (rise / n);
+  /* the staircase as one solid block of wood: stepped on top, a straight underside */
+  c.fillStyle = color('room.wood', 'shade'); c.beginPath(); c.moveTo(x0, y0 + d);
+  for (let q = 0; q < n; q++){ c.lineTo(x0 + q * w, yq(q)); c.lineTo(x0 + (q + 1) * w, yq(q)); }
+  c.lineTo(x1, y1 + d); c.closePath(); c.fill();
+  for (let q = 0; q < n; q++){
+    const y = yq(q), x = x0 + q * w;
+    c.fillStyle = color('room.wood'); rr(c, x - 1 * k, y - 4 * k, w + 2 * k, 16 * k, 4 * k); c.fill();
+    c.fillStyle = color('room.wood', 'light'); c.fillRect(x, y - 4 * k, w, 4 * k);
+  }
+  /* the rail along the far side (a rope on posts) */
+  c.save(); c.strokeStyle = color('autumn.hay'); c.lineCap = 'round'; c.lineWidth = Math.max(3, 7 * k);
+  const top = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 82 * k];
+  c.beginPath(); for (let q = 0; q <= 8; q++){ const [x, y] = top(q / 8); q ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  c.lineWidth = Math.max(2, 4 * k); for (let q = 0; q <= 4; q++){ const [x, y] = top(q / 4); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 82 * k); c.stroke(); }
+  c.restore();
+}
+/* the safety net under a gap (the beam, the vine): a soft bag of rope from x0 to x1, hung y below the walkway */
+export function safetyNet(c, x0, x1, y0, y1, k, drop = 150){
+  c.save(); c.strokeStyle = alpha('autumn.straw', 0.9); c.lineWidth = Math.max(2, 3 * k);
+  const yAt = (u) => y0 + (y1 - y0) * u + 40 * k;
+  for (let r = 1; r <= 3; r++){ c.beginPath(); for (let q = 0; q <= 24; q++){ const u = q / 24; c.lineTo(x0 + (x1 - x0) * u, yAt(u) + Math.sin(Math.PI * u) * drop * k * r / 3); } c.stroke(); }
+  for (let q = 1; q < 14; q++){ const u = q / 14; c.beginPath(); c.moveTo(x0 + (x1 - x0) * u, yAt(u)); c.lineTo(x0 + (x1 - x0) * u, yAt(u) + Math.sin(Math.PI * u) * drop * k); c.stroke(); }
+  c.restore();
+}
+/* the balance beam: a narrow round log from x0 to x1 at y (its top), with a teal pad at each end (an object colour, 0078) */
+export function balanceBeam(c, x0, x1, y, k){
+  const h = 22 * k;
+  c.fillStyle = alpha('shade.shadow', 0.12); c.fillRect(x0, y + h + 6 * k, x1 - x0, 8 * k);
+  c.fillStyle = color('earth.bark'); rr(c, x0, y - 2 * k, x1 - x0, h, h / 2); c.fill();
+  c.fillStyle = color('earth.bark', 'light'); c.globalAlpha = 0.6; rr(c, x0 + 6 * k, y, x1 - x0 - 12 * k, 6 * k, 3 * k); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = color('earth.bark', 'shade'); c.fillRect(x0 + 4 * k, y + h * 0.6, x1 - x0 - 8 * k, h * 0.3);
+  for (const x of [x0, x1]){ c.fillStyle = color('thing.teal'); rr(c, x - 14 * k, y - 8 * k, 28 * k, h + 14 * k, 8 * k); c.fill(); c.fillStyle = color('thing.teal', 'light'); c.fillRect(x - 10 * k, y - 6 * k, 6 * k, h + 8 * k); }
+}
+/* a vine hanging from (ax, ay) to (hx, hy) (where the hands hold it, or where its end hangs), leafy along its length */
+export function vine(c, ax, ay, hx, hy, k, sway = 0){
+  const mx = (ax + hx) / 2 + sway * 40 * k, my = (ay + hy) / 2;
+  c.save(); c.strokeStyle = color('meadow.deep'); c.lineCap = 'round'; c.lineWidth = Math.max(3, 12 * k);
+  c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, hx, hy); c.stroke();
+  c.strokeStyle = color('meadow.leaf'); c.lineWidth = Math.max(2, 5 * k); c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, hx, hy); c.stroke();
+  for (let q = 1; q < 7; q++){
+    const u = q / 7, x = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * mx + u * u * hx, y = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * my + u * u * hy, d = q % 2 ? 1 : -1;
+    c.fillStyle = color(q % 2 ? 'meadow.fresh' : 'meadow.leaf'); c.beginPath(); c.ellipse(x + d * 16 * k, y, 16 * k, 8 * k, d * 0.6, 0, TAU); c.fill();
+  }
+  c.restore();
+}
+/* the branch the vine hangs from: from a trunk at x0 out to x1 at height y */
+export function branch(c, x0, x1, y, k){
+  const th = 30 * k;
+  c.fillStyle = color('earth.bark'); c.beginPath(); c.moveTo(x0, y - th * 0.9); c.quadraticCurveTo((x0 + x1) / 2, y - th * 1.4, x1, y - th * 0.3); c.lineTo(x1, y + th * 0.3); c.quadraticCurveTo((x0 + x1) / 2, y - th * 0.2, x0, y + th * 0.9); c.closePath(); c.fill();
+  c.fillStyle = color('earth.bark', 'shade'); c.globalAlpha = 0.5; c.beginPath(); c.moveTo(x0, y + th * 0.3); c.quadraticCurveTo((x0 + x1) / 2, y + th * 0.1, x1, y + th * 0.1); c.lineTo(x1, y + th * 0.3); c.quadraticCurveTo((x0 + x1) / 2, y - th * 0.2 + th * 0.4, x0, y + th * 0.9); c.closePath(); c.fill(); c.globalAlpha = 1;
+  /* a leafy clump round the end, where the vine is tied */
+  for (const [dx, dy, r, col] of [[-90, -30, 70, 'meadow.leaf'], [20, -50, 84, 'meadow.fresh'], [100, -10, 62, 'meadow.leaf'], [-20, 10, 56, 'meadow.fresh'], [60, 30, 48, 'meadow.grass']]){ c.fillStyle = color(col); c.beginPath(); c.arc(x1 + dx * k, y + dy * k, r * k, 0, TAU); c.fill(); }
+}
+/* leaves blown along by the breeze that carries a runner who fell behind (the shared picture, 0127) */
+export function breeze(c, x, y, k, t){
+  for (let q = 0; q < 4; q++){
+    const u = (t * 1.6 + q / 4) % 1, lx = x - 80 * k - u * 220 * k, ly = y - (60 + 50 * q) * k + Math.sin(u * 9 + q) * 14 * k;
+    c.save(); c.globalAlpha = Math.sin(u * Math.PI) * 0.9; c.fillStyle = color(q % 2 ? 'meadow.fresh' : 'autumn.amber');
+    c.beginPath(); c.ellipse(lx, ly, 12 * k, 6 * k, u * 6 + q, 0, TAU); c.fill(); c.restore();
+  }
+}

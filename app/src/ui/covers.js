@@ -102,11 +102,11 @@ const ART = {
     const g = tinyDash.create(3); g.auto = true; g.warp(9.4);
     const s = H / 1080; c.save(); c.translate((W - 1920 * s) / 2, 0); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
   },
-  /* Ninja Course: the backyard from the runner's lane, mid-jump over a cushion hurdle with the see-through ghost close behind (the game's own scene, played perfectly to 14.15 s, no HUD) */
+  /* Ninja Course: the treetop trail close up, the runner mid-jump over a log with the see-through ghost a stride ahead (the game's own scene, played perfectly to 14.15 s, no HUD, at 0103's close-up scale) */
   'ninja-course': (c, W, H) => {
     /* (a ghost a stride ahead: positions over time, as the game keeps them) */
     const ghost = { v: 1, time: 70, hz: 10, s: Array.from({ length: 720 }, (_, k) => [Math.round((k / 10 * 1.2 + 1.1) * 100) / 100, 0, 0]) };
-    const g = ninjaCourse.create(1, { store: { raceOf: () => ghost, save: () => ({}), board: () => [], addBoard: () => [], load: () => null } }); g.auto = true; g.autoRun = 0.9; g.noHud = true; g.sxShare = 0.4; g.gyShare = 0.6; g.warp(14.15);
+    const g = ninjaCourse.create(1, { store: { raceOf: () => ghost, save: () => ({}), board: () => [], addBoard: () => [], load: () => null } }); g.auto = true; g.autoRun = 0.9; g.noHud = true; g.sxShare = 0.4; g.gyShare = 0.6; g.kShare = 1; g.warp(14.15);
     /* a wide tile shows the whole scene; a square one is the runner, the hurdle and the ghost close up */
     const wide = W / H > 1.4, s = H / 1080, tx = wide ? (W - 1920 * s) / 2 : W * 0.3 - 768 * s, ty = 0;
     c.save(); c.translate(tx, ty); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
