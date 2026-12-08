@@ -135,7 +135,7 @@ const ART = {
       c.save(); c.translate(W * x, H * y); drawLook(c, H * r, { c: k, p, c2: (k + 1) % 4 }, H); c.restore();
     }
     bsLobbo(c, W * 0.5, H * 0.53, H * 0.045, { puff: 0.6, t: 1 });
-    const x = W * 0.52, base = H * 0.98, h = H * 0.55;
+    const h = Math.min(H * 0.55, W * 0.45), x = Math.max(W * 0.52, h * 1.2), base = H * 0.98;
     bsTrail(c, x - h * 0.75, base - h * 0.5, W * 0.62, H * 0.12, W * 0.86, H * 0.2, H * 0.03, PLAYER_COLORS[1]);
     bsBall(c, W * 0.86, H * 0.2, H * 0.035, 0, 0.6);
     for (const [dx, dy] of [[-0.05, -0.03], [0.04, -0.05], [0.05, 0.03]]) bsSparkle(c, W * 0.86 + dx * H, H * 0.2 + dy * H, H * 0.016, color('earth.snow'));

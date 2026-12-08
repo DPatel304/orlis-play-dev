@@ -73,5 +73,6 @@ bases, pop fly) as they were reviewed.
 - The sounds (crack, boing, puppy's bark) only by name, not heard together.
 
 ## Pictures
-`stills/`: the built game (1 child, 4 children in Balloon sky, Golden balls and the finale, the results, the cover, a still at pixel ratio 2).
+`stills/`: the built game (1 child, 4 children in Balloon sky, Golden balls and the finale, the results, the cover, stills at pixel ratio 2). Stills come from `app/tools/big-swing-stills.mjs`; the cover tiles from `app/tools/big-swing-cover.html` (open it through the dev server).
+`big-swing-round.mp4`: a whole 90 s round with 4 rig children, then the results (10 frames a second, 0 transform drift frames).
 `mockups/`: the reviewed mock-ups: cover, solo, four, turns, bases, popfly, finale, sheet (made by `app/tools/big-swing-mock.mjs`; turns, bases and popfly were dropped).

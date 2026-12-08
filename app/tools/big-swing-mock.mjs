@@ -1,5 +1,5 @@
 /* Big Swing (a baseball game) mock-up stills: canvas drawings in tools/big-swing-mock.html, served by a tiny static server.
-   node tools/big-swing-mock.mjs [--out ../docs/big-swing/mockups] [--only cover,solo] [--frame solo --file /tmp/x.png]   (run from app/)
+   node tools/big-swing-mock.mjs [--out ../docs/big-swing/mockups] [--only cover,solo] [--frame solo --file /tmp/x.png] [--page big-swing-cover.html --frame cover --file x.jpg]   (run from app/)
    Mock-up only: nothing in the app changes. Playwright: PLAYWRIGHT_PATH or /opt/node-tools. */
 import http from 'node:http';
 import { dirname, resolve, extname, join } from 'node:path';
@@ -24,7 +24,7 @@ const errs = [];
 try {
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto(`http://127.0.0.1:${server.address().port}/tools/big-swing-mock.html`);
+  await p.goto(`http://127.0.0.1:${server.address().port}/tools/${opt('page', 'big-swing-mock.html')}`);
   await p.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
   const shot = async (f, path) => { await p.evaluate((f) => window.__draw(f), f); await p.locator('#c').screenshot(path.endsWith('.png') ? { path, type: 'png' } : { path, type: 'jpeg', quality: 90 }); console.log(path); };
   if (opt('frame', '')) await shot(opt('frame'), opt('file', '/tmp/bb/dbg.png'));
