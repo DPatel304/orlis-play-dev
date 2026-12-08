@@ -561,7 +561,7 @@ class GlowBeats {
         hexBurst(c, x, y, r * 0.8, PLAYER_COLORS[p.i], clamp(p.hitK * 1.15, 0, 0.99), spread);
       } else drawPad(c, x, y, r, col, { k: 1, fade: p.hitK, kind: p.kind });
     }
-    for (const w of this.words) ratingWord(c, w.x, w.y, w.size || H * 0.032, w.text, w.col, w.age);
+    /* (no rating words on screen: the owner wants no captions during play; a hit still bursts in the child's colour with its points) */
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
     if (shook) c.restore();
@@ -592,7 +592,8 @@ class GlowBeats {
   }
   howTo(){ return { move: 'reach', text: 'Tap the pads on the beat!' }; }
   hud(){
-    return { score: this.score.map(s => Math.round(s)), showLives: false, scoreStyle: 'face', goal: clamp(this.total / this.goal, 0, 1), words: this.say, moment: this.moment.spec };
+    /* (the owner, 2026-12-08: no goal bar, no hint words and no big-moment captions during play: only the pads, the music and the dancing; the team's goal still decides the stars on the results stage) */
+    return { score: this.score.map(s => Math.round(s)), showLives: false, scoreStyle: 'face' };
   }
   pausable(){ return false; }
   /* one row for each child who played, quiet: the numbers are the team's, the shell shows one shared stand (0088) */

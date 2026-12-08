@@ -200,7 +200,7 @@ test('scoring, winner and tally for one to four children', () => {
     assert.equal(g.winner(), null, 'a team: nobody beats anybody'); assert.ok(g.tally().every(r => r.quiet === true));
     assert.equal(g.teamTotal(), Math.round(g.score.slice(0, n).reduce((a, b) => a + b, 0) + g.bonus)); assert.equal(g.value(), g.teamTotal());
     assert.ok(/lit up/.test(g.summary(n)));
-    assert.equal(g.hud().goal, Math.min(1, g.total / (GOAL_PER_CHILD * n))); assert.equal(g.goal, GOAL_PER_CHILD * n);
+    assert.equal(g.hud().goal, undefined, 'no goal bar in play (the owner)'); assert.equal(g.goal, GOAL_PER_CHILD * n);
   }
   players(2); const t = game.create(2); to(t, 2); assert.equal(t.winner(), null); assert.equal(t.teamTotal(), 0); assert.equal(t.summary(2), null);
 });
@@ -220,10 +220,10 @@ test('a child stepping out never stops the game, and coming back they get pads a
 
 test('the hud, the move card, the how-to and the shell hooks', () => {
   players(2); const g = game.create(2); to(g, 2);
-  const h = g.hud(); assert.equal(h.score.length, 4); assert.ok(h.words && h.words.text); assert.equal(g.card(), 'reach');
+  const h = g.hud(); assert.equal(h.score.length, 4); assert.equal(h.words, undefined, 'no hint words in play (the owner)'); assert.equal(h.goal, undefined); assert.equal(h.moment, undefined); assert.equal(g.card(), 'reach');
   assert.deepEqual(g.howTo(), { move: 'reach', text: 'Tap the pads on the beat!' }); assert.equal(g.pausable(), false);
   to(g, 21); assert.equal(g.card(), null); to(g, 25.5); assert.equal(g.card(), null);
-  to(g, 28.2); assert.equal(g.hud().moment && g.hud().moment.text, 'Get ready!');
+  to(g, 28.2); assert.equal(g.hud().moment, undefined, 'no big-moment captions in play (the owner)');
   to(g, 31); assert.equal(g.card(), null); to(g, 52); assert.equal(g.card(), 'lean');
   to(g, 58.2); assert.ok(!g.hud().moment || g.hud().moment.text !== 'Hands up!'); to(g, 59); assert.equal(g.card(), null);
   assert.deepEqual(game.moves, ['reach', 'lean']); assert.ok(!WORDS.some(w => /hands up/i.test(w.text)), 'no "Hands up!" words');
@@ -486,7 +486,7 @@ test('Together! fires only when EVERY child that is here hits their copy of the 
   players(3); const g = game.create(3); to(g, 3);
   hitGroup(g, [0, 1, 2]); assert.ok(said(g), 'all three hit the same beat'); assert.equal(g.moment.cur.warn, false); assert.equal(g.togethers, 1);
   assert.equal(g.bonus, TOGETHER_BONUS); assert.equal(g.total, g.score[0] + g.score[1] + g.score[2] + TOGETHER_BONUS, 'the bonus is the team\'s, not a child\'s');
-  assert.equal(g.hud().moment.text, 'Together!');
+  assert.equal(g.hud().moment, undefined, 'Together! is counted, never shown');
   /* rate-limited: the very next beat, hit by everyone again, is not another Together!, nor another bonus */
   to(g, g.t + 0.6); g.moment.cur = null; hitGroup(g, [0, 1, 2]); assert.ok(!said(g)); assert.equal(g.togethers, 1); assert.equal(g.bonus, TOGETHER_BONUS);
   /* after the gap it can again */
@@ -509,9 +509,9 @@ test('Together! fires only when EVERY child that is here hits their copy of the 
 
 test('the team: one total and one goal bar with three stars, the stars light at a third, two thirds and full; nothing is lost', () => {
   players(2); const g = game.create(2); to(g, 3);
-  assert.equal(g.hud().goal, 0); const seen = []; const goal = GOAL_PER_CHILD * 2;
+  assert.equal(g.total, 0); const seen = []; const goal = GOAL_PER_CHILD * 2;
   for (const f of [0.34, 0.7, 1.2]){ g.total = goal * f; g._stars(); seen.push(g.stars); }
-  assert.deepEqual(seen, [1, 2, 3]); assert.equal(g.hud().goal, 1);
+  assert.deepEqual(seen, [1, 2, 3]); assert.ok(g.total >= g.goal);
   /* the goal grows with the team: a child alone needs half of two children's */
   const goalOf = (n) => { players(n); const q = game.create(4); step(q, 0.5); return q.goal; };          /* (the shell makes the game for four seats: the children in view are the team) */
   assert.equal(goalOf(1), GOAL_PER_CHILD); assert.equal(goalOf(2), GOAL_PER_CHILD * 2); assert.equal(goalOf(4), GOAL_PER_CHILD * 4);
