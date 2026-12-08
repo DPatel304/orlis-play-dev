@@ -49,6 +49,10 @@ New tests: `climb.test.mjs` (7), `course-type.test.mjs` (21), `course-results.te
 
 The owner found the course slow and boring. Changed: the ground scrolls about 40% faster (600 px a u, was 420), running hard is worth 35% over a walk (was 20%), the cushion hurdles come every 3 s (was 4) and the laundry line alternates noodle and hurdle. A perfect run is now about 63 s (was 72); stars are 76 s and 66 s (were 80 and 74). A child standing still still walks and finishes at about 89 s. Rig (1c, 2m, 4m, seeds 1-3): every run finished, times 70.7 to 85.2 s, clean 62 to 95% per person. It now has its own music: an upbeat instrumental, no vocals, about 153 bpm (`docs/songs/ninja-course.plan.json`). The stills and the video in this folder are from before this change.
 
+## The Treetop Trail look (owner, 2026-12-08)
+
+The owner picked option C of `../looks/`. Only the art changed (`ninja-course-stages.js`, `ninja-course-art.js`): the sky and two bands of treetops at their own speeds (the near band runs on under the walkway: leafy depths, never a drop), a trunk and a deck every 4 u with a rope bridge and a net between decks, logs for the cushion hurdles, a rope tied trunk to trunk with leafy garlands for the laundry line (the same swinging orange padded bars hang from it), the climbing net up the big trunk with the treehouse cabin on its deck and a teal slide, and a leaf pile for the paddling pool. The owl (thin ink edge, a character) stretches, flies to the treehouse and cheers in the cat's three moments; a butterfly replaces the ball. Hints and surprise names follow ("Climb the net!"). `tt-*.jpg` in this folder are the new look.
+
 ## Open questions for the owner
 
 - Speed range is small (walking finishes in about 83 - 88 s, running about 70 - 76 s), and an idle walker is carried at the 90 s cap. Widen it?

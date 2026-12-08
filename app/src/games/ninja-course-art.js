@@ -428,3 +428,155 @@ export function grip(c, x, y, w = 104){
   c.fillStyle = color('earth.bark'); c.globalAlpha = 0.6; rr(c, -w * 0.42, h * 0.05, w * 0.84, h * 0.38, h / 4); c.fill(); c.globalAlpha = 1;
   c.restore();
 }
+
+/* =====================================================================================================================================================
+   THE TREETOP TRAIL (owner, 2026-12-08: option C of docs/ninja-course/looks/): the course runs along treehouse platforms round big trunks, joined by rope
+   bridges with a net under each (nobody can fall). Logs to jump, a rope with leafy garlands and swinging padded bars to duck, the water spouts, a climbing
+   net up to the treehouse, the slide, and the jump into a big leaf pile. The owl watches (a character: the thin ink edge).
+   ===================================================================================================================================================== */
+
+/* a band of soft treetops: round crowns along the top edge (y0), filled solid below to y1. `seed` places the crowns; `name` the palette colour */
+export function canopy(c, w, y0, y1, r, name, seed = 3){
+  /* (the crowns wrap round: the band is a tile that is copied side by side with no seam) */
+  const R = rng(seed), crowns = [];
+  for (let x = 0; x < w - r * 0.6; x += r * (0.9 + R() * 0.5)) crowns.push([x, y0 + R() * r * 0.5, r * (0.8 + R() * 0.45)]);
+  c.fillStyle = color(name);
+  c.fillRect(0, y0, w, y1 - y0);
+  for (const [x, y, rr0] of crowns) for (const dx of [-w, 0, w]){ c.beginPath(); c.arc(x + dx, y, rr0, 0, TAU); c.fill(); }
+  /* a lit rim along the top left of each crown (the sun is upper left) */
+  c.strokeStyle = color(name, 'light'); c.globalAlpha = 0.35; c.lineWidth = r * 0.07; c.lineCap = 'round';
+  for (const [x, y, rr0] of crowns) for (const dx of [-w, 0, w]){ c.beginPath(); c.arc(x + dx, y, rr0 * 0.94, Math.PI * 1.1, Math.PI * 1.45); c.stroke(); }
+  c.globalAlpha = 1;
+}
+/* a big trunk from yTop to yBot, w wide, with two branch stubs; lit on the left */
+export function trunk(c, x, yTop, yBot, w){
+  c.fillStyle = color('earth.bark'); c.fillRect(x - w / 2, yTop, w, yBot - yTop);
+  c.fillStyle = color('earth.bark', 'shade'); c.globalAlpha = 0.8; c.fillRect(x + w * 0.12, yTop, w * 0.38, yBot - yTop); c.globalAlpha = 1;
+  c.fillStyle = color('earth.bark', 'light'); c.globalAlpha = 0.35; c.fillRect(x - w * 0.42, yTop, w * 0.12, yBot - yTop); c.globalAlpha = 1;
+  c.fillStyle = color('earth.bark', 'shade'); c.globalAlpha = 0.5;
+  for (const [dy, l] of [[0.22, 0.32], [0.5, 0.2], [0.78, 0.28]]){ rr(c, x - w * 0.2, yTop + (yBot - yTop) * dy, w * 0.08, (yBot - yTop) * l * 0.25, w * 0.04); c.fill(); }
+  c.globalAlpha = 1;
+}
+/* a treehouse deck: planks from x0 to x1 on the ground line gy, d deep (drawn below gy), with a low rail behind */
+export function deck(c, x0, x1, gy, d, k){
+  c.fillStyle = alpha('shade.shadow', 0.14); c.fillRect(x0 + 10 * k, gy + d, x1 - x0, 14 * k);
+  c.fillStyle = color('room.wood'); rr(c, x0, gy - 6 * k, x1 - x0, d + 6 * k, 6 * k); c.fill();
+  c.fillStyle = color('room.wood', 'light'); c.fillRect(x0 + 4 * k, gy - 6 * k, x1 - x0 - 8 * k, 6 * k);
+  c.fillStyle = color('room.woodDark'); c.globalAlpha = 0.5; for (let x = x0 + 60 * k; x < x1 - 10 * k; x += 60 * k) c.fillRect(x, gy + 2 * k, 3 * k, d - 6 * k); c.globalAlpha = 1;
+  c.fillStyle = color('room.wood', 'shade'); c.fillRect(x0, gy + d * 0.62, x1 - x0, d * 0.38);
+}
+/* a rope bridge from x0 to x1 on the ground line gy: slats, the side ropes, and the net under it */
+export function ropeBridge(c, x0, x1, gy, k){
+  const L = x1 - x0, sag = 26 * k, n = Math.max(4, Math.round(L / (58 * k)));
+  const yAt = (u) => gy + Math.sin(Math.PI * u) * sag;
+  /* the net below: a soft bag of rope */
+  c.save(); c.strokeStyle = alpha('autumn.straw', 0.9); c.lineWidth = Math.max(2, 3 * k);
+  for (let r = 1; r <= 3; r++){ c.beginPath(); for (let q = 0; q <= 24; q++){ const u = q / 24; c.lineTo(x0 + L * u, yAt(u) + 20 * k + Math.sin(Math.PI * u) * 110 * k * r / 3); } c.stroke(); }
+  for (let q = 1; q < 12; q++){ const u = q / 12; c.beginPath(); c.moveTo(x0 + L * u, yAt(u) + 20 * k); c.lineTo(x0 + L * u, yAt(u) + 20 * k + Math.sin(Math.PI * u) * 110 * k); c.stroke(); }
+  c.restore();
+  /* the slats */
+  for (let q = 0; q < n; q++){ const u = (q + 0.5) / n, x = x0 + L * u, y = yAt(u); c.fillStyle = color('room.woodLight'); rr(c, x - L / n * 0.4, y - 4 * k, L / n * 0.8, 20 * k, 4 * k); c.fill(); c.fillStyle = color('room.woodLight', 'shade'); c.fillRect(x - L / n * 0.4, y + 10 * k, L / n * 0.8, 6 * k); }
+  /* the two side ropes (the near one at knee height, low enough to see the runner) and the uprights */
+  c.save(); c.strokeStyle = color('autumn.hay'); c.lineCap = 'round';
+  c.lineWidth = Math.max(3, 7 * k); c.beginPath(); for (let q = 0; q <= 24; q++){ const u = q / 24; c.lineTo(x0 + L * u, yAt(u) - 78 * k + Math.sin(Math.PI * u) * 10 * k); } c.stroke();
+  c.lineWidth = Math.max(2, 4 * k); for (let q = 1; q < 8; q++){ const u = q / 8; c.beginPath(); c.moveTo(x0 + L * u, yAt(u) - 78 * k + Math.sin(Math.PI * u) * 10 * k); c.lineTo(x0 + L * u, yAt(u)); c.stroke(); }
+  c.restore();
+}
+/* a log lying across the way (the hurdle): x the middle, gy the ground; kind 0 a big log, kind 1 a log with a toadstool and a sprig */
+export function log(c, x, gy, scale = 1, kind = 0){
+  const w = 300 * scale, h = (kind ? 150 : 175) * scale, r = h / 2;
+  c.save(); c.translate(x, gy);
+  c.fillStyle = alpha('shade.shadow', 0.14); c.beginPath(); c.ellipse(w * 0.08, 4 * scale, w * 0.56, 14 * scale, 0, 0, TAU); c.fill();
+  c.fillStyle = color('thing.cocoa'); rr(c, -w / 2, -h, w, h, r); c.fill();
+  c.save(); rr(c, -w / 2, -h, w, h, r); c.clip();
+  c.fillStyle = color('thing.cocoa', 'shade'); c.fillRect(-w / 2, -h * 0.38, w, h * 0.38);
+  c.fillStyle = color('thing.cocoa', 'light'); c.globalAlpha = 0.5; c.fillRect(-w / 2, -h * 0.9, w, h * 0.12); c.globalAlpha = 1;
+  c.strokeStyle = color('thing.cocoa', 'shade'); c.lineWidth = 4 * scale; c.lineCap = 'round';
+  for (const [gx, gy0, gl] of [[-0.1, -0.62, 0.3], [0.08, -0.45, 0.22], [-0.25, -0.3, 0.18]]){ c.beginPath(); c.moveTo(w * gx, h * gy0); c.lineTo(w * (gx + gl), h * gy0); c.stroke(); }
+  c.restore();
+  /* the cut end on the left, lit: rings */
+  c.fillStyle = color('room.woodLight'); c.beginPath(); c.ellipse(-w / 2 + r * 0.32, -r, r * 0.36, r * 0.92, 0, 0, TAU); c.fill();
+  c.strokeStyle = color('room.wood'); c.lineWidth = 3 * scale; for (const q of [0.62, 0.32]){ c.beginPath(); c.ellipse(-w / 2 + r * 0.32, -r, r * 0.36 * q, r * 0.92 * q, 0, 0, TAU); c.stroke(); }
+  if (kind){
+    /* a toadstool on top and a fresh sprig */
+    c.fillStyle = color('earth.snow'); c.fillRect(w * 0.12, -h - 34 * scale, 14 * scale, 34 * scale);
+    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(w * 0.12 + 7 * scale, -h - 34 * scale, 34 * scale, 22 * scale, 0, Math.PI, TAU); c.fill();
+    c.fillStyle = color('earth.snow'); for (const [dx, dy] of [[-12, -12], [8, -18], [22, -8]]){ c.beginPath(); c.arc(w * 0.12 + (7 + dx) * scale, -h - (34 - dy) * scale, 4 * scale, 0, TAU); c.fill(); }
+    c.fillStyle = color('meadow.fresh'); for (const [dx, a] of [[-60, -0.5], [-44, 0.3]]){ c.save(); c.translate(dx * scale, -h + 2 * scale); c.rotate(a); c.beginPath(); c.ellipse(0, -16 * scale, 9 * scale, 18 * scale, 0, 0, TAU); c.fill(); c.restore(); }
+  }
+  c.restore();
+}
+/* a garland of leaves hanging from the rope (in place of the sheets): x its left end, y the rope, w wide, h how far it hangs */
+export function leafGarland(c, x, y, w, h, flap = 0, tone = 'meadow.fresh'){
+  const n = Math.max(4, Math.round(w / 22));
+  for (let q = 0; q < n; q++){
+    const u = q / (n - 1), lx = x + w * u, d = h * (0.55 + 0.45 * Math.sin(Math.PI * u)) * (1 - flap * 0.5), a = Math.sin(q * 1.7) * 0.3 - flap * 0.8;
+    c.fillStyle = color(q % 3 === 1 ? 'meadow.leaf' : tone);
+    c.save(); c.translate(lx, y + d); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 12, 22, 0, 0, TAU); c.fill(); c.restore();
+    c.fillStyle = color('meadow.deep'); c.fillRect(lx - 1, y, 2, d - 18);
+  }
+}
+/* the owl (a character: the thin ink edge), sitting at (x, gy), s its height; `blink` 0..1 closes the eyes, `wings` 0..1 lifts them (stretching, cheering) */
+export function owl(c, x, gy, s, blink = 0, wings = 0){
+  const lw = Math.max(2, s * 0.025);
+  c.save(); c.translate(x, gy); c.scale(s, s);
+  const fillEdge = (col, f) => { c.fillStyle = col; f(); c.fill(); c.save(); c.lineWidth = lw / s; c.strokeStyle = INK(); c.lineJoin = 'round'; c.stroke(); c.restore(); };
+  /* the wings, behind, lifted when stretching */
+  for (const d of [-1, 1]) fillEdge(color('fur.brown', 'shade'), () => { c.save(); c.translate(d * 0.28, -0.45); c.rotate(d * (0.25 + wings * 1.1)); c.beginPath(); c.ellipse(d * 0.06, 0.08 - wings * 0.12, 0.12, 0.3, 0, 0, TAU); c.restore(); });
+  /* the body: a round egg with ear tufts */
+  fillEdge(color('fur.brown'), () => { c.beginPath(); c.moveTo(-0.34, -0.02); c.bezierCurveTo(-0.42, -0.5, -0.3, -0.9, -0.24, -0.98); c.lineTo(-0.12, -0.86); c.quadraticCurveTo(0, -0.9, 0.12, -0.86); c.lineTo(0.24, -0.98); c.bezierCurveTo(0.3, -0.9, 0.42, -0.5, 0.34, -0.02); c.quadraticCurveTo(0, 0.04, -0.34, -0.02); c.closePath(); });
+  c.fillStyle = color('earth.sand'); c.beginPath(); c.ellipse(0, -0.26, 0.2, 0.24, 0, 0, TAU); c.fill();
+  c.strokeStyle = color('fur.brown', 'light'); c.lineWidth = 0.025; c.lineCap = 'round'; for (const [dx, dy] of [[-0.08, -0.32], [0.08, -0.32], [0, -0.2], [-0.1, -0.14], [0.1, -0.14]]){ c.beginPath(); c.arc(dx, dy, 0.04, 0.2, Math.PI - 0.2); c.stroke(); }
+  /* the face: two big eyes and a beak */
+  for (const ex of [-0.13, 0.13]){
+    fillEdge(color('earth.snow'), () => { c.beginPath(); c.arc(ex, -0.64, 0.12, 0, TAU); });
+    if (blink < 0.5){ c.fillStyle = INK(); c.beginPath(); c.arc(ex + 0.01, -0.63, 0.055, 0, TAU); c.fill(); c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(ex + 0.03, -0.66, 0.018, 0, TAU); c.fill(); }
+    else { c.strokeStyle = INK(); c.lineWidth = 0.03; c.beginPath(); c.arc(ex, -0.66, 0.07, 0.2, Math.PI - 0.2); c.stroke(); }
+  }
+  c.fillStyle = color('ui.gold'); c.beginPath(); c.moveTo(-0.05, -0.55); c.lineTo(0.05, -0.55); c.lineTo(0, -0.46); c.closePath(); c.fill();
+  /* the feet on the perch */
+  c.fillStyle = color('ui.gold'); for (const fx of [-0.12, 0.12]){ c.beginPath(); c.ellipse(fx, -0.01, 0.07, 0.03, 0, 0, TAU); c.fill(); }
+  c.restore();
+}
+/* the leaf pile at the end (the finish: the runner jumps in): x the middle, gy the ground, w wide, h high */
+export function leafPile(c, x, gy, w, h){
+  const R = rng(11), tones = ['autumn.amber', 'autumn.rust', 'autumn.straw', 'thing.orange', 'autumn.amber', 'meadow.fresh'];
+  c.save(); c.translate(x, gy);
+  c.fillStyle = alpha('shade.shadow', 0.14); c.beginPath(); c.ellipse(w * 0.06, 2, w * 0.56, h * 0.12, 0, 0, TAU); c.fill();
+  c.fillStyle = color('autumn.amber'); c.beginPath(); c.moveTo(-w / 2, 0); c.bezierCurveTo(-w * 0.42, -h * 1.05, w * 0.42, -h * 1.05, w / 2, 0); c.closePath(); c.fill();
+  c.save(); c.clip(); c.fillStyle = color('autumn.amber', 'shade'); c.globalAlpha = 0.55; c.beginPath(); c.ellipse(w * 0.5, -h * 0.2, w * 0.42, h * 1.1, 0, 0, TAU); c.fill(); c.globalAlpha = 1; c.restore();
+  for (let q = 0; q < 70; q++){
+    const u = R() * 2 - 1, top = -h * 0.78 * (1 - u * u), y = top + R() * (-top), lx = u * w * 0.46;
+    c.fillStyle = color(tones[q % tones.length]); c.save(); c.translate(lx, y); c.rotate(R() * TAU); c.beginPath(); c.ellipse(0, 0, 16, 9, 0, 0, TAU); c.fill(); c.restore();
+  }
+  c.restore();
+}
+/* the climbing net up the treehouse trunk: x0 its left, gy the ground, w wide, hgt high */
+export function climbNet(c, x0, gy, w, hgt, k){
+  c.save(); c.strokeStyle = color('thing.orange'); c.lineCap = 'round';
+  c.lineWidth = Math.max(3, 9 * k); c.beginPath(); c.moveTo(x0, gy); c.lineTo(x0, gy - hgt); c.moveTo(x0 + w, gy); c.lineTo(x0 + w, gy - hgt); c.stroke();
+  c.lineWidth = Math.max(2, 6 * k);
+  const cols = 6, rows = Math.max(3, Math.round(hgt / (62 * k)));
+  for (let q = 1; q < cols; q++){ c.beginPath(); c.moveTo(x0 + w * q / cols, gy); c.lineTo(x0 + w * q / cols, gy - hgt); c.stroke(); }
+  for (let r = 0; r <= rows; r++){ const y = gy - hgt * r / rows; c.beginPath(); c.moveTo(x0, y); for (let q = 1; q <= cols; q++) c.quadraticCurveTo(x0 + w * (q - 0.5) / cols, y + 10 * k, x0 + w * q / cols, y); c.stroke(); }
+  c.fillStyle = color('thing.orange', 'shade'); for (let r = 0; r <= rows; r++) for (let q = 0; q <= cols; q++){ c.beginPath(); c.arc(x0 + w * q / cols, gy - hgt * r / rows, 6 * k, 0, TAU); c.fill(); }
+  c.restore();
+}
+/* the treehouse cabin sitting on the deck at (x, gy): w wide */
+export function treehouse(c, x, gy, w, k){
+  const h = w * 0.62;
+  c.fillStyle = color('room.woodLight'); rr(c, x - w / 2, gy - h, w, h, 10 * k); c.fill();
+  c.fillStyle = color('room.woodLight', 'shade'); c.fillRect(x + w * 0.22, gy - h, w * 0.28, h);
+  c.fillStyle = color('room.wood'); for (let y = gy - h + 28 * k; y < gy; y += 30 * k) c.fillRect(x - w / 2, y, w, 3 * k);
+  c.fillStyle = color('thing.teal'); c.beginPath(); c.moveTo(x - w * 0.62, gy - h + 6 * k); c.lineTo(x, gy - h - w * 0.4); c.lineTo(x + w * 0.62, gy - h + 6 * k); c.closePath(); c.fill();
+  c.fillStyle = color('thing.teal', 'shade'); c.beginPath(); c.moveTo(x, gy - h - w * 0.4); c.lineTo(x + w * 0.62, gy - h + 6 * k); c.lineTo(x + w * 0.1, gy - h + 6 * k); c.closePath(); c.fill();
+  c.fillStyle = color('shade.shadow'); c.globalAlpha = 0.7; rr(c, x - w * 0.18, gy - h * 0.72, w * 0.3, h * 0.36, 10 * k); c.fill(); c.globalAlpha = 1;
+}
+/* a butterfly fluttering (a surprise): flap -1..1 */
+export function butterfly(c, x, y, s, flap){
+  c.save(); c.translate(x, y);
+  const o = 0.35 + 0.65 * Math.abs(flap);
+  for (const d of [-1, 1]){ c.fillStyle = color('autumn.amber'); c.beginPath(); c.ellipse(d * s * 0.5 * o, -s * 0.2, s * 0.5 * o, s * 0.45, 0, 0, TAU); c.fill(); c.fillStyle = color('autumn.straw'); c.beginPath(); c.ellipse(d * s * 0.4 * o, s * 0.28, s * 0.32 * o, s * 0.3, 0, 0, TAU); c.fill(); }
+  c.fillStyle = color('fur.charcoal'); c.fillRect(-s * 0.06, -s * 0.5, s * 0.12, s);
+  c.restore();
+}

@@ -466,6 +466,23 @@ PROBES['big-swing'] = (ctx) => ({
     return { ballsOffered: hit + miss, hitShare: r2(hit / Math.max(1, hit + miss)), perSlot: per }; }
 });
 
+/* Twinkle Sky (a Scroll game): each slot's score, how many Super Stars it fired and when they charged, raindrop bumps, and whether Grumbles beamed */
+PROBES['twinkle-sky'] = (ctx) => {
+  const per = {}, was = {};
+  return {
+    frame(dt, t){
+      const g = ctx.inst;
+      for (let i = 0; i < g.players; i++){
+        const pd = g.pods[i], r = per[i] = per[i] || { charged: [], fired: 0, bumps: 0 };
+        const ready = g.superReady(i); if (ready && !was['r' + i]) r.charged.push(r2(g.t)); was['r' + i] = ready;
+        if (pd.bump > 0 && !was['b' + i]) r.bumps++; was['b' + i] = pd.bump > 0;
+        r.fired = pd.supers;
+      }
+    },
+    finish(){ const g = ctx.inst; for (const i in per) per[i].score = g.score[i]; return { perSlot: per, beamed: !!(g.boss && g.boss.state === 'happy'), beamAt: g.boss && g.boss.beamAt != null ? r2(g.boss.beamAt) : null }; }
+  };
+};
+
 /* a Dodge game has a health bar each and no score (decision 0064): how many hits each player took, whether and when (seconds into the round) they went out, and where their bar stood at the end */
 const dodgeProbe = (ctx) => {
   const base = madeProbe(ctx);

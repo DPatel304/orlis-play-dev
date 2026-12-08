@@ -76,6 +76,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The FPS is the owner's own store game, family-safe. No free camera, first person or open worlds in the kit for now. ([0039](0039-3d-moves-like-a-paper-stage.md))
 - Course is a game type: a fixed side-on course in the 2D kit, raced against your own ghost (each profile's best run, on this PC); no fail, mastery by time; the fastest wins. Ninja Course (the backyard: run, jump, duck, climb) is the first. ([0103](0103-a-course-game-type-and-ninja-course.md))
 - Pterry Flight is cozy exploring: a together result, about eight different dinosaurs that react, a living world, finds drawn from a pool that changes every flight (some rare), no journal kept between rounds. ([0104](0104-calm-games-end-gently-and-pterry-flight-explores.md))
+- Scroll is a game type: a gentle vertical scroller in the 2D kit; each child's flyer follows where they stand and fires stars by itself; stars pop balloons and cheer clouds up, soft drops only bounce; arms up fires a Super Star charged by your own landed stars (2-3 a round); the boss is cheered up by one shared bar that always fills; own scores. Twinkle Sky is the first (LABS). ([0121](0121-a-scroll-game-type-and-twinkle-sky.md))
 
 ## Players, seats and phones
 - Up to 8 players: up to 4 tracked, the rest on phones or tablets. A game says what it needs. ([0004](0004-seats.md))

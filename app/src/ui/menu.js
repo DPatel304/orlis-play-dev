@@ -47,7 +47,8 @@ export const BLURB = {
   'bunny-blanket': 'Hold a picnic blanket together and catch the bunnies floating down',
   'white-water': 'Everybody paddles one oar of one big raft - lean together to steer through the rapids!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
-  'big-swing': 'Swing the bat and send the balls flying over the fence'
+  'big-swing': 'Swing the bat and send the balls flying over the fence',
+  'twinkle-sky': 'Fly a star-pod up the sky: pop balloons with stars and cheer up Grumbles the cloud!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
@@ -71,7 +72,8 @@ export const ICONS = {
   'bunny-blanket': { cols: [color('thing.scarlet'), color('thing.orange')], glyph: 'paw' },
   'white-water': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'boat' },
   'glow-beats': { cols: [color('touch.grape'), color('touch.bubblegum')], glyph: 'note' },
-  'big-swing': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'ball' }
+  'big-swing': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'ball' },
+  'twinkle-sky': { cols: [color('touch.skyBlue'), color('touch.sunflower')], glyph: 'balloon' }
 };
 const GLYPHS = {
   balloon: '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>',
