@@ -317,7 +317,7 @@ test('behind the stage the game draws no players: hand orbs and bodies are skipp
   assert.equal(count((c) => av.drawMitts(c, 1920, 1080, 1)), 0, 'and not behind the results stage');
   assert.equal(count((c) => av.drawBodies(c, 1920, 1080, 1)), 0);
   fxState.hidePlayers = false;
-  const rocket = GAMES.find(g => g.id === 'rocket-race').create(2);
+  const rocket = (await import('../src/games/rocket-race.js')).default.create(2);   /* (no longer in GAMES, 2026-12-08: the module stays) */
   assert.equal(typeof rocket.resultsView, 'function');
   let drawn = 0; rocket._rocket = () => { drawn++; };
   rocket.step(1 / 60, 1920, 1080); rocket.draw(fakeCanvas([]), 1920, 1080);

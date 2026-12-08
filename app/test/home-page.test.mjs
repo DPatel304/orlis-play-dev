@@ -101,7 +101,7 @@ test('Play: Play again (the game last played) first, then all the family\'s game
     assert.equal(row.title, 'Play');
     const order = ids(row);
     assert.equal(order[0], 'keep-it-up', 'the last played leads');
-    assert.deepEqual(order.slice(1, 3), ['rocket-race', 'pop-party'], 'then the most recently played');
+    assert.deepEqual(order.slice(1, 3), ['leaf-pile', 'pop-party'], 'then the most recently played');
     assert.equal(new Set(order).size, order.length, 'no game twice');
     assert.ok(row.items.slice(0, -1).every(i => i.kind === 'game'), 'every tile plays'); assert.equal(row.items.at(-1).kind, 'all', 'and the All games tile ends the row');
     assert.deepEqual(row.items.map(i => !!i.again), row.items.map((_, i) => i === 0), 'only the first says Play again');
@@ -109,11 +109,11 @@ test('Play: Play again (the game last played) first, then all the family\'s game
     assert.ok(q(tiles[0], '.getpill.again') && /Play again/.test(txt(q(tiles[0], '.getpill'))), 'a "Play again" pill on the thumbnail');
     assert.ok(tiles[0].classList.contains('again') && tiles[0].classList.contains('game'));
     assert.equal(tiles[0].getAttribute('aria-label'), 'Play again Keep It Up');
-    assert.equal(tiles[1].getAttribute('aria-label'), 'Play Rocket Race');
+    assert.equal(tiles[1].getAttribute('aria-label'), 'Play Leaf Pile');
     assert.equal(qa(s, '.htile.again').length, 1, 'one Play again tile');
     assert.deepEqual(page.pos, { row: 0, col: 0 }, 'Home opens on Play again');
     page.leave();
-  }, { 'keep-it-up': 3000, 'rocket-race': 2000, 'pop-party': 1000 });
+  }, { 'keep-it-up': 3000, 'leaf-pile': 2000, 'pop-party': 1000 });
   /* nothing played: library order, no Play again */
   withLast(null, () => {
     const { page } = build();
@@ -161,9 +161,10 @@ test('New for you: the server\'s Featured picks the family does not have first (
     page.leave();
   }), { 'pop-party': 1 });
   /* one Get only: the other pick is a featured game here, never played */
-  withLast('pop-party', () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'leaf-pile'), slot(2, 's1')] }, () => {
+  /* (keep-it-up: a game that is not the Play tile right above it, which a pick never repeats; with Rocket Race gone (2026-12-08) Leaf Pile is that tile) */
+  withLast('pop-party', () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'keep-it-up'), slot(2, 's1')] }, () => {
     const { page } = build();
-    assert.deepEqual(ids(page.rows[1]), ['s1', 'leaf-pile', 'discover']);
+    assert.deepEqual(ids(page.rows[1]), ['s1', 'keep-it-up', 'discover']);
     assert.equal(page.rows[1].items[1].kind, 'game'); assert.equal(page.rows[1].items[1].slot, 1);
     page.leave();
   }), { 'pop-party': 1 });
@@ -822,21 +823,21 @@ test('the mood rows on the page: each holds the games with that mood, the latest
     const { s, page } = build();
     const by = (id) => ids(page.rows.find(r => r.id === id));
     /* the shown built-in games (the hidden ones are not on Home) */
-    assert.deepEqual(by('move'), ['pop-party', 'ptero-flight', 'leaf-pile', 'rocket-race'].sort((a, b) => ({ 'pop-party': 'Pop Party', 'ptero-flight': 'Pterry Flight', 'leaf-pile': 'Leaf Pile', 'rocket-race': 'Rocket Race' })[a].localeCompare(({ 'pop-party': 'Pop Party', 'ptero-flight': 'Pterry Flight', 'leaf-pile': 'Leaf Pile', 'rocket-race': 'Rocket Race' })[b])), 'Get moving: by name');
+    assert.deepEqual(by('move'), ['leaf-pile', 'pop-party', 'ptero-flight'], 'Get moving: by name');
     assert.deepEqual(by('team'), ['keep-it-up', 'sky-painter']);
-    assert.deepEqual(by('versus'), ['leaf-pile', 'pop-party', 'rocket-race']);
+    assert.deepEqual(by('versus'), ['leaf-pile', 'pop-party']);
     assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter']);
     assert.ok(page.rows.filter(r => ['move', 'team', 'versus', 'calm'].includes(r.id)).every(r => r.items.every(i => i.kind === 'game')), 'only games, no extra tiles');
     page.leave();
   });
   /* the one played last leads its rows */
-  withLast('rocket-race', () => {
+  withLast('pop-party', () => {
     const { page } = build();
-    assert.equal(ids(page.rows.find(r => r.id === 'move'))[0], 'rocket-race');
-    assert.equal(ids(page.rows.find(r => r.id === 'versus'))[0], 'rocket-race');
+    assert.equal(ids(page.rows.find(r => r.id === 'move'))[0], 'pop-party');
+    assert.equal(ids(page.rows.find(r => r.id === 'versus'))[0], 'pop-party');
     assert.equal(ids(page.rows.find(r => r.id === 'calm'))[0], 'ptero-flight', 'not a calm game: its rows keep their own order');
     page.leave(); hooks.forget();
-  }, { 'rocket-race': 5 });
+  }, { 'pop-party': 5 });
 });
 
 test('the All games tile opens the All games page; coming back, Home opens on that tile', () => {

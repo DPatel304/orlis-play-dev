@@ -46,7 +46,6 @@ test('every game, built in or a lab (hidden ones too), has moods, from the fixed
   }
   const m = (id) => [...GAMES, ...LABS].find(x => x.id === id).moods;
   assert.deepEqual(m('pop-party'), ['move', 'versus']);
-  assert.deepEqual(m('rocket-race'), ['move', 'versus']);
   assert.deepEqual(m('leaf-pile'), ['move', 'versus']);
   assert.deepEqual(m('sky-painter'), ['team', 'calm']);
   assert.deepEqual(m('keep-it-up'), ['team']);

@@ -26,7 +26,7 @@ const { songPlayer } = await import('../src/audio/songs.js');
 hooks.world = (g) => `world:${g.id}`;
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
-const LIVE = ['pop-party', 'rocket-race', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'];
+const LIVE = ['pop-party', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'];
 
 /* canvases that remember what is drawn on them (enough for makeCover's art and titles), a data: URL each, for the time of `fn` */
 function withCanvases(fn){
@@ -47,7 +47,7 @@ function withCanvases(fn){
 const game = (id) => GAMES.find(x => x.id === id) || { id, name: id, accent: '#336699' };
 
 test('the six live games have a pop-out in their cover recipe, the others none (absent-safe); every piece has its tucked and stepped-out pose, none leaves the tile more than 0.7 above', () => {
-  const counts = { 'pop-party': 4, 'rocket-race': 1, 'keep-it-up': 1, 'leaf-pile': 13, 'sky-painter': 1, 'ptero-flight': 1 };
+  const counts = { 'pop-party': 4, 'keep-it-up': 1, 'leaf-pile': 13, 'sky-painter': 1, 'ptero-flight': 1 };
   for (const id of LIVE){
     const rec = popoutOf(id);
     assert.ok(rec && rec.pieces.length === counts[id], `${id}: ${rec && rec.pieces.length} pieces`);
@@ -64,7 +64,7 @@ test('the six live games have a pop-out in their cover recipe, the others none (
   }
   for (const id of ['tiny-dash', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'last-known-position', 'a-store-game', '']) assert.equal(popoutOf(id), null, id + ' has no pop-out: it just grows');
   /* the recipes that are also in the cover say so, and have a vacant cover */
-  for (const id of ['rocket-race', 'keep-it-up', 'sky-painter', 'ptero-flight']){ assert.equal(popoutOf(id).vacate, true, id); assert.ok(popoutOf(id).pieces.every(p => p.vacate === true)); }
+  for (const id of ['keep-it-up', 'sky-painter', 'ptero-flight']){ assert.equal(popoutOf(id).vacate, true, id); assert.ok(popoutOf(id).pieces.every(p => p.vacate === true)); }
   for (const id of ['pop-party', 'leaf-pile']){ assert.ok(!popoutOf(id).vacate); assert.ok(popoutOf(id).pieces.every(p => !p.vacate)); }
   /* the top of the screen's name (3.7 to 7.3 units) is never reached: the highest piece of the first row, lit, is lower than that by more than a unit */
   for (const id of LIVE){ const hi = Math.min(...popoutOf(id).pieces.map(p => (p.out.y - p.ay * p.h * p.out.scale))); assert.ok(FOCUS_Y + (hi - 0.1) * TILE_U > 3.7 + 3.52 + 1, id); }
@@ -173,7 +173,7 @@ test('pop-outs only on the lit tile: it gets a layer (and the vacant cover for a
     assert.ok(first.el.classList.contains('on') && first.item.g.id, 'the first tile is lit');
     assert.ok(first.el.classList.contains('covered') && first.el.style.backgroundImage.includes('data:image/jpeg'), 'its square cover is its picture');
     assert.equal(layers().length, popoutOf(first.item.g.id) ? 1 : 0, 'one layer at most: the lit tile\'s');
-    const rocket = tileOf(page, 'rocket-race');
+    const rocket = tileOf(page, 'keep-it-up');
     page.focusAt({ row: 0, col: rocket.col });
     assert.equal(layers().length, 2 - (popoutOf(first.item.g.id) ? 0 : 1), 'the lit tile has its layer; the one just left keeps its pieces while they ease back');
     assert.ok(rocket.el.children.some(c => c.className === 'popl go'), 'built, then let go (the step out is a transition)');
