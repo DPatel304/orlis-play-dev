@@ -118,7 +118,6 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 - **Mouse play:** the lean works with the mouse, the other stages do not (as before); the shot goes on by itself.
 
 ## Pictures
-`stills/` (1 kid at 960x540, pixel ratio 1, and at pixel ratio 2):
-- `00-start`, `01-crank`, `02-wheel`, `03-arms`, `04-fly-start`, `05-fly-top`, `06-fly-in`, `07-land`, `08-v1`, `09-rocket`, `10-v2`, `11-gold`, `12-end`.
+`stills/` (1 kid at 960x540, from `tools/tumble-town-stills.mjs`; `dpr1-t*.jpg` at pixel ratio 1 and `dpr2-t*.jpg` at pixel ratio 2, `t` = round seconds: 4 first walk, 14 crank, 28 arms up, 40 and 52 flight, 60 and 66 crash). The pixel-ratio-2 run found no canvas-transform drift. The same pictures are in the project files under `orlis/tumble-town/3d-dpr*`.
 
 A full-round video (one kid, no sound) is in the project files: `orlis/tumble-town/tumble-town-3d-round.mp4`. The mockup video is `orlis/tumble-town/trebuchet-mockup-v2.mp4`.
