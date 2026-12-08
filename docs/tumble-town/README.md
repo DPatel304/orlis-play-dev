@@ -1,109 +1,124 @@
-# Tumble Town: a candy town and a jawbreaker on a crane (LABS)
+# Tumble Town: a candy trebuchet and a town that tumbles like dominoes (LABS)
 
-**Pitch.** Dharmesh asked for a gentle, kid-safe game with the feel of a racing game's crash mode: a long run-up into a junction, a chain reaction, a score that keeps climbing, and a bonus trigger. His feedback along the way:
+**Pitch.** The owner asked for a gentle, kid-safe game with the feel of a racing game's crash mode: a run-up, a chain reaction that keeps going, and a big finish. His feedback along the way:
 - The start must be "more active... a lot of arm waving or some action that is tiring".
-- The gap to the buildings should be "much bigger. Think like crash mode", and the towers need "more variety".
-- On 2026-12-08: a candy theme ("Candy kingdom sounds better honestly"), and a launch that is "very active and fun and tiring". He said "Yes" to a three-stage power-up per shot and a team finale.
+- A candy theme ("Candy kingdom sounds better honestly") and three stages per shot.
+- On 2026-12-08 he approved the 3D mockup (`spike3d/tumble-trebuchet/v2/`, video `orlis/tumble-town/trebuchet-mockup-v2.mp4`) and decided:
+  - real 3D with crash physics (the first version was painted 2D);
+  - a candy-cane trebuchet seen from behind, and Cubo walking between three stations;
+  - a 10-second flight the child can curve by leaning;
+  - a town four times the size, where a landing does not flatten it but sets off a long **domino machine**: volcanoes, a soda rocket, popping gumball machines, a golden cupcake finale;
+  - **no timer**: each kid takes their own shot and the round ends when everybody has had their turn.
 
-The child stands in front of the TV. A crane on caterpillar tracks whirls a big, friendly peppermint jawbreaker. Far down a long chocolate road, a candy town waits at a junction. The child:
-1. cranks their arms to spin the jawbreaker,
-2. runs on the spot to roll the crane forward,
-3. raises both arms to let it go.
-
-The jawbreaker races down the road and knocks over the first buildings. Each building tips into its neighbours, and the chain grows in puffs of sugar and showers of sprinkles. Nobody is in the town, nothing crashes, and there are no vehicles.
-
-**Inspiration and what is different.** The feel comes from crash-junction modes in racing games. Ours has no cars, no crashes and no damage. It is a candy town seen from behind a crane: the child powers up with their body, and the buildings tip over like dominoes. The name, art and levels are our own. "Candy Kingdom" is not used as a name because it is the name of a place in the cartoon Adventure Time. The finale's building is called the Candy Castle.
-
-**Dharmesh's answers (2026-12-08).**
-1. Crank: wheels on the bus.
-2. Let go: raise both arms.
-3. Bench: kids rest and watch.
-4. Scores: each kid has their own.
-5. Name: Tumble Town.
-6. Then: Candy theme, three stages per shot, and a team finale.
+**Inspiration and what is different.** The feel comes from crash-junction modes in racing games. Ours has no cars, no crashes and no damage: a big peppermint jawbreaker with a friendly face flies over a candy meadow and the candy town tips over in puffs of sugar and showers of sprinkles. The name, art, music (none new) and levels are our own. "Candy Kingdom" is not used as a name because it is the name of a place in a cartoon.
 
 ## The Game Brief
-- **Type:** versus, turn-based. **Moods:** move, versus. **Players:** 1 to 4. LABS only. A 90 s short round (0079/0115). No song of its own. Existing sounds only: clank, gold, whoosh, thump, thud, pop, combo, spring, chirp, chime, choo, sparkles, hooray, rise. `noHands: true` (a whole-body game, rule 7).
-- **One shot.** About 10 s of all-out effort, then the tumble:
-  - **Crank** (`scrub` card): fills the spin bar (left rail, gold).
-  - **Run on the spot** (`run` card): fills the speed bar (right rail, rose) and rolls the crane forward up to 70 world units. A faster run means a quicker roll.
-  - **Arms up** (`reach` card): lets the jawbreaker go. If nobody raises their arms, it goes by itself.
-  - The shot's power is the mean of the two bars. It sets the first push of the chain.
-  - **Points:** 100 a building, plus 25 for each building before it in the chain. A golden cupcake (from 0:50) is worth 500 and knocks over everything near it. In the finale, the Candy Castle is worth 1000.
-- **Turns.** The same number of shots for everyone: 1 kid: 5, 2 kids: 6, 3 kids: 6, 4 kids: 4. The kid who is up stands in a soft spotlight. The others rest on the bench, with a "Next" tag over whoever is next. Only the kid who is up is read.
-- **Finale (1:15).** Dusk and the Candy Castle. Everybody cranks (to 1:19), everybody runs (to 1:23), then arms up: the jawbreaker goes when half or more have their arms up, and by itself at 1:24.5. One giant golden jawbreaker rolls in, and every kid gets the finale's points.
-- **Nothing lost.** Every shot happens and always knocks over at least one building. A child who does nothing still gets a weak shot.
-- **Art:** `app/src/kit2d/tumble-town.js`. A small 3D painter in canvas 2D with batched windows. The still town is baked once per layout.
-  - Buildings: gingerbread with icing and gumdrop windows, layer-cake towers with a cherry, candy-cane stripes and spires, chocolate blocks, mint stripes, peach sweet shops, wafer towers, strawberry blocks, golden cupcakes and the Candy Castle (four candy-cane towers).
-  - Scenery: lollipop trees, gumdrops along the road, candy hills, a chocolate road with icing lines.
-  - Object colours only, never a player colour on a building. The jawbreaker's band is the kid's colour.
+- **Type:** versus, turn-based, **no timer** (`endless: true`, like Treasure Trail and Peekaboo: `app/src/main.js`, "An endless game has no clock"; the round is over when the game says `over`). **Moods:** move, versus. **Players:** 1 to 4. LABS only. No new song (the Orlis music plays). No spoken cues. Existing sounds only. `noHands: true` (a whole-body game, rule 7). **Moves:** `scrub`, `run`, `reach`, `lean`, `jump`.
+- **One shot.** The child walks Cubo between three stations. Every stage ends by itself, so a child who does nothing still gets a (weak) shot:
 
-## Timeline (one kid; `brief.json`; every lineup's plan passes the checker, tested)
-| Time | Zone | What happens | Moves |
-|---|---|---|---|
-| 0:00 | Sweet Street | "Crank your arms!". The first shot is cranking only: the crane rolls forward by itself and the jawbreaker goes at 0:10. Birds lift off a roof (0:10). | crank |
-| 0:14.5 | | The second shot: crank, then "Run on the spot!" (from 0:19). A hot-air balloon goes by (0:22). | crank, run |
-| 0:25 | Gingerbread Lane | Shot 3 at 0:29.6. A building wobbles and boings back (0:35). | crank, run |
-| 0:44.8 | | Shot 4, with "Arms up!" (the first arms-up is 30 s after the first run). A candy train crosses the junction (0:48). | crank, run, arms up |
-| 0:50 | Golden Cupcakes | "Golden cupcakes!": one in every block. Shot 5 at 0:59.9. Balloons (1:00), confetti (1:12). | crank, run, arms up |
-| 1:15 | Candy Castle (finale) | "Everybody crank!", "Everybody run!", arms up, the giant jawbreaker. Fireworks (1:22), "Hooray!" (1:28). | all three, together |
+| Stage | What the child does | Move card | What it fills | Ends when |
+|---|---|---|---|---|
+| Winch | Roll the arms round each other ("the wheels on the bus") | `scrub` | spin bar (left rail, gold) | full, or after 9 s |
+| Hamster wheel | Run on the spot | `run` | speed bar (right rail, rose) | full, or after 12 s |
+| Release rope | Both arms up | `reach` | how fast they came up sets the throw (weakest 0.4 of it) | arms up, or after 6 s |
+| Flight (10 s) | **Lean** to curve the ball a few metres; a gold ring on the ground shows where it will land; a small corner picture of Cubo leaning stands in for the child | `lean` | where in the plaza it lands, and so which little shop it bowls first | the ball lands |
+| Crash (about 25 s of play) | **Jump** to rumble the town near the front of the chain (a small impulse that wakes and tips nearby pieces) | `jump` | nothing: it keeps the chain moving | the golden cupcake has burst and things have settled |
 
-Shot starts for other lineups:
-- **2 or 3 kids:** 1.0, 14.5, 26.6, 38.7, 50.8 (arms), 62.9 (arms).
-- **4 kids:** 1.0, 14.5, 34.7, 54.8 (arms).
+  The shot's **power** is the mean of the spin bar, the speed bar and the throw, at least 0.3. It sets how far the ball flies (where along the plaza it lands) and how hard it hits. A weak shot still reaches the town and still starts the chain, because nothing is lost (0013, 0070): the first things it meets are three little shops in front of the first dominoes, and if nothing moves 3.5 s after landing the first run starts by itself.
+- **The chain (the domino machine).**
+  1. The ball bowls over a shop and domino run A starts (three feeder lines below it, so any lean starts it).
+  2. Run A reaches **volcano 1**. It erupts, its lava lands on buildings, run B starts, and run C starts 4.5 s later.
+  3. Run B reaches the **soda rocket**, which flies to volcano 2.
+  4. **Volcano 2** has the big eruption.
+  5. Run C and the lava reach the **golden cupcake**. It is held until 1.6 s after volcano 2, so it is the finale.
+  - Along the way **gumball machines** pop when bumped and shove their neighbours. Each secondary crash gets its own impact and camera focus.
+- **Points** (each kid's own; nothing is lost): 100 a building, plus 10 for each thing in the chain before it (at most 250 more); gumball machine 150; volcano 1 400; soda rocket 300; volcano 2 800; golden cupcake 1,000. A full shot is worth roughly 30,000 to 60,000.
+- **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. Kids on the bench rest and watch (small, bottom right, with a "Next" tag over who is next); only the child who is up is read. The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
+- **Why no timer, and why one shot per kid (the owner's decision, 2026-12-08).** A shot is about a minute of effort, walking and watching a crash: it does not fit in a 90 s round, and a crash cut off at a clock would be a sad ending. So the game decides when it is over. The shots per group size keep a round from ending after one minute (1 kid 3 shots, 2 kids 2 each) and keep the wait short for the benches of 3 or 4 (1 shot each). A round is about 3 minutes with 1 kid, 4 minutes with 2 or 4.
+- **Look and physics.** Real 3D with the 3D kit (`app/src/kit3d/tumble-town.js`, decision 0074) and `cannon-es` 0.20.0 (MIT) for the physics. The town is about four times the 2D one: 49 to 236 buildings by quality tier and, at the top tier, about 1,650 bodies.
+  - **Dominoes are driven, not free physics.** cannon-es stalls long free domino runs, so each domino is a KINEMATIC body that tips on its front edge with `th'' = 1.5 g / h sin th`; when it reaches the next one the next starts with about 85 % of its speed. Dominoes do not collide with each other (collision group 2) but they push everything else.
+  - Everything else is free physics. Bodies start asleep and wake only when something moving hits them: a landing never wakes the town.
+  - The crash camera follows the front of one domino line, high and behind (height 25, distance 30; a low camera gets blocked by the towers). Big moments take it with about 0.5 s of slow motion (sim time scale 0.32), a shake and a lens punch; minor hits nudge it at most once every 0.8 to 1.1 s.
+  - Between shots the town is rebuilt behind the standard page fade (`ui/transition.js`, 0.3 s) over the last picture of the crash.
+- **Colours.** Object colours for the town and the trebuchet; the child's colour only on the ball's band (and Cubo). Cubo is the child's own cube in their band colour.
 
-The next shot starts 4.5 s after the jawbreaker lets go, while the last town is still tumbling. The view stays down 2.5 s into the next shot, then a new block springs up.
+## Timeline (no 90 s timeline: there is no clock)
+A shot, with a child who does everything at once (the rig's "eager" child). A slow or still child takes up to 9 + 12 + 6 s for the three stages.
 
-`node tools/pacing-check.mjs tumble-town` passes all 11 rules with no warnings, and so does the plan for 2, 3 and 4 kids. The timeline lists an action every 2.5 to 4 s all through each power-up, because the move goes on the whole time.
+| Time in the shot | Phase | What happens |
+|---|---|---|
+| 0:00 | Walk | Cubo walks to the winch (1.6 s). "Crank your arms!" |
+| 0:02 | Crank | The winch turns with the arms; the spin bar fills (about 5 s). |
+| 0:08 | Walk, run | Cubo hops into the wheel. "Run on the spot!" The wheel turns; the speed bar fills (about 5 to 9 s). |
+| 0:16 | Walk, arms up | Cubo walks to the release rope. "Arms up!" Raise both arms and the trebuchet throws (0.5 s). |
+| 0:20 | Flight | 10 s. "Lean to steer!" The ring on the ground slides as the child leans; the picture-in-picture shows Cubo leaning. |
+| 0:30 | Landing | The ball bowls a shop; dominoes start. "Jump!" |
+| 0:33 to 0:55 | Crash | Volcano 1, the rocket, volcano 2, the golden cupcake. About 25 s of play, 30 s of real time with the slow motion. |
+| 0:55 | Next | Page fade to the next kid's shot, or the shell's "Finished!" and results after the last. |
 
-**All the captions:** Crank your arms!, Run on the spot!, Arms up!, Golden cupcakes!, Everybody crank!, Everybody run!, Hooray!, plus the "Next" tag. The chain count badge is the game's own count.
+`node tools/pacing-check.mjs tumble-town` says "no timeline yet", as for Treasure Trail: the 90 s pacing rules are for timed games.
+
+**All the captions:** Crank your arms!, Run on the spot!, Arms up!, Lean to steer!, Jump!, plus the "Next" tag.
 
 ## How the motion is read
-- **Crank:** `CrankWatch` (tracking/gestures.js), the hands circling round each other. A turn fills `1/need` of the spin bar, where `need` is 3 to 7 turns depending on the stage length. Big wild waving fills it slowly too, so a toddler who flails still gets there.
-- **Run on the spot:** `RunWatch` (tracking/run-in-place.js, Tiny Dash's detector). Its `run` (0 to 1) is added up over time, and a full-out run fills the bar in 70% of the stage.
-- **Arms up:** `ArmsUpWatch` (tracking/arms-up.js), both wrists held over the head. It counts from 1 s before the run ends, when the card and a gold glow round the hub say so, until the end of the arms window (2 s).
-- The finale divides the turns and the run among everyone who is there, so one kid alone at full effort fills the bars as fast as four.
-- No new detector, move or game type. The pacing rules decide when the moves come in: only the main move in the first 15 s, and never two new moves within 30 s.
+- **Crank:** `CrankWatch` (tracking/gestures.js), the hands circling round each other. 5 turns fill the spin bar. Big wild waving fills it slowly too (`ENERGY.wave`), so a toddler who flails gets there.
+- **Run on the spot:** `RunWatch` (tracking/run-in-place.js, Tiny Dash's detector). Its `run` (0 to 1) is added up over time; 4 s of all-out running fills the bar.
+- **Arms up:** `ArmsUpWatch` (tracking/arms-up.js), both wrists held over the head. Quick (within 2 s) is a full throw, slow (6 s) or never is 0.4 of it.
+- **Lean:** Rocket Race's `torsoLean` / `leanUnit` through White Water's `leanOf` (shoulders against hips in shoulder widths; the mouse's side of the screen). A lean to the child's right curves the ball to the screen's right.
+- **Jump:** `JumpWatch` with the light `HOP` settings (tracking/jump.js): a jump by the shooter, at least 1 s into the crash, rumbles the town.
+- Only the child who is up is read. No new detector, move or game type. The camera's picture is never shown.
 
 ## Where it is
 - **Code:**
-  - The game: `app/src/games/tumble-town.js` (`shotPlan`, `timeline(n)`, `wordsFor`).
-  - The art: `app/src/kit2d/tumble-town.js`.
-  - Tests: `app/test/tumble-town.test.mjs` (10).
-  - The stills tool: `app/tools/tumble-town-stills.mjs`.
-  - The rig's brain: `app/tools/playtest/rig.mjs` (`tumble-town`, plus a new `crank` body move). The probe: `app/tools/playtest.mjs`.
-  - The LABS entry in `app/src/games/index.js`; the cover in `app/src/ui/covers.js`; the blurb and tile in `app/src/ui/menu.js`.
-- **Rig** (2 seeds): every shot fires; arms up lets go on every arms-up shot (one shot timed out in 1c seed 1).
+  - The town and its crash (no three.js; runs in Node): `app/src/games/tumble-town-world.js` (`Town`: layout, cannon-es world, dominoes, set pieces, the flight and its steering, the events the game scores).
+  - The game (turns, phases, detectors, HUD, shell hooks): `app/src/games/tumble-town.js`.
+  - The 3D scene (the one InstancedMesh per kind of piece, the cameras, Cubo, the particles): `app/src/kit3d/tumble-town.js`.
+  - The cover: `app/src/ui/covers.js` (`ttCover`, painted flat). The blurb and tile: `app/src/ui/menu.js`. The LABS entry: `app/src/games/index.js`.
+  - Tests: `app/test/tumble-town.test.mjs` (14, whole shots run headless in Node).
+  - The rig's brain (crank, run, arms up, lean, jump) and probe: `app/tools/playtest/rig.mjs`, `app/tools/playtest.mjs`. The video and stills tools: `app/tools/tumble-town-round.mjs`, `app/tools/tumble-town-stills.mjs`.
+  - The old 2D art (`app/src/kit2d/tumble-town.js`) and the old 90 s brief are gone: a game uses one kit.
+- **Rig** (2 seeds each; every shot fires, every round ends by itself):
 
-| Lineup | Average chain | Shot power | Scores |
-|---|---|---|---|
-| 1c | 9.8 to 10.3 | 0.74 to 0.84 | 14,500 to 15,500 |
-| 2m | 9.0 to 9.3 | 0.56 to 0.67 | adult 11,600 to 12,000, child 5,600 to 6,500 |
-| 4m | 8.4 to 9.6 | 0.56 to 0.70 | 3,700 to 6,800 |
+| Lineup | Shots | Round | Power | Scores |
+|---|---|---|---|---|
+| 1c | 3 (all finished) | 192 to 195 s | 0.99 to 1.0 | 95,600 to 96,200 |
+| 2m | 4 (2 each) | 263 to 265 s | 0.90 to 0.92 | adult 62,800 to 70,600, child 54,200 to 62,000 |
+| 4m | 4 (1 each) | 257 to 266 s | 0.87 to 0.99 | 19,600 to 42,400 |
 
-  Command: `node tools/playtest.mjs --games tumble-town --lineups 1c,2m,4m --seeds 1,2 --fresh --out /tmp/tt.json`. The other 30 games' rig results are unchanged with the new rig (compared run for run).
-- **Suites:** app 2,204 pass and server 157 pass. `no-purple-no-hand-dots` now lists `tumble-town` among the `noHands` games.
+  Every shot let go with arms up, reached volcano 1, the rocket, volcano 2 and the golden cupcake, and curved the ball by 1.5 to 8 m. Command: `node tools/playtest.mjs --games tumble-town --lineups 1c,2m,4m --seeds 1,2 --fresh --out /tmp/tt.json`.
+- **TV speed (the main risk).** The mockup drew about 1,800 bodies one by one. Now:
+  - **Draw calls:** every piece of the town is an instance. One InstancedMesh per kind of piece (34 kinds; plain boxes and balls share one each, scaled and tinted per instance), the scenery in a few merged meshes, the sprinkles, puffs and lava instanced. About 80 to 90 draw calls a frame in play (shadow pass included), 150 at the start with the whole land in view.
+  - **Triangles:** the scene holds about 205,000 static and 290,000 to 380,000 instanced; a frame draws about 730,000 to 890,000 including the shadow pass (the first version of the scene was 1.7 million; the pieces use 1-segment rounded boxes and 10 by 7 spheres).
+  - **Bodies** (the physics, headless in Node, one 30 fps step = four 1/120 sub-steps): see the table.
+  - **Only awake bodies** have their transform copied (peak about 340 to 540 awake of about 1,700).
+  - **Governor:** the kit's `Governor` and `TIERS` (shadows 1024, 512, off, pixel ratio 0.75, 0.5) drive the picture; the town's size follows the tier at the **next** shot's build (full, 70 %, 45 %, 30 %, 20 %). The chain stays whole at every tier.
+
+| Tier | Town | Bodies at build | Peak awake | Physics ms per 30 fps step (Node) | Chain reaches |
+|---|---|---|---|---|---|
+| 0 | full, 236 buildings | 1,643 | 340 | 13.4 | cupcake, ~63 buildings hit |
+| 1 | 170 | 1,185 | 123 | 9.2 | cupcake |
+| 2 | 106 | 771 | 113 | 6.1 | cupcake |
+| 3 | 76 | 593 | 66 | 3.5 | cupcake |
+| 4 | 49 | 425 | 61 | 2.2 | cupcake |
+
+  Headless frame times: see "Not checked yet" (a headless software renderer says only how tiers compare, not how a TV does).
+- **Suites:** see the commit message and the final report (app and server).
 
 ## Not checked yet
 - **On the TV with real children.** Nobody has played it yet:
-  - whether a 3 to 8 year old can crank, then switch to running, then raise both arms inside the time;
-  - whether the bars read clearly from the sofa;
-  - whether about 10 s of all-out effort a shot is tiring in a good way.
-- **4 kids:** each kid gets one long shot (about 16 s of work). Only the last kid's shot has the arms-up step, because the arms come in 30 s after the run (pacing rule 6). The 2-kid and 3-kid rounds give arms-up to two shots.
-- **Longest stretch with no new points:** about 12 to 19 s, between impacts in the 4-kid round. The town and the crane keep moving, but nobody scores in that time.
-- **The bench** sits over the crane's tracks at the bottom right with 2 to 4 kids. It reads fine in the stills, but the TV may show it as busy.
-- **Golden cupcakes** are hit in about one gold shot in two (there is no steering any more).
-- **Not watched or measured:** the sound (nothing was listened to on a speaker) and the frame rate on the TV.
-- **Pixel ratio:** the capture tool reports a transform "drift" at 1280x720 with pixel ratio 2. Big Swing shows the same, so it is the tool's rounding, not the game. At 960x540 with pixel ratio 2 there is no drift.
+  - whether a 3 to 8 year old can crank, run and raise their arms in turn, and whether the stages are the right length;
+  - whether a lean of a few metres feels steerable and the ring reads from the sofa;
+  - whether about 3 minutes with one kid (shots of about a minute each) is too long;
+  - whether jumping to rumble the town is found and fun.
+- **TV speed in real life.** The numbers above are from a headless software renderer (SwiftShader) and Node. They compare tiers; they do not say how a TV's graphics chip does. The first thing to look at on the TV is the speed check's 3D step (G in the app) and the picture's tier after a full shot.
+- **Sound** was not listened to on a speaker. It uses existing effects only (clank, gold, whoosh, thump, thud, pop, combo, boom, sparkles, tada, spring, liftoff).
+- **The picture-in-picture** (Cubo leaning, top right during the flight) stands in for the child and has the cupcake counterweight hidden on its own render layer; it was checked in stills only.
+- **Longest stretch with no new points:** about 35 s per shot (the stages, the walks and the flight). The HUD bars, Cubo and the camera keep moving.
+- **A child who leaves** during their shot: the shot goes on by itself at the weakest power (nothing is lost), then the next child is up.
+- **Mouse play:** the lean works with the mouse, the other stages do not (as before); the shot goes on by itself.
 
 ## Pictures
-`stills/` (1 kid at 1280x720; 4 kids at pixel ratio 2):
-1. `1-crank.jpg`
-2. `2-run.jpg`
-3. `3-tumble.jpg`
-4. `4-arms-up.jpg`
-5. `5-finale.jpg`
-6. `6-turns-4-kids.jpg`
-7. `7-finale-4-kids.jpg`
+`stills/` (1 kid at 960x540, pixel ratio 1, and at pixel ratio 2):
+- `00-start`, `01-crank`, `02-wheel`, `03-arms`, `04-fly-start`, `05-fly-top`, `06-fly-in`, `07-land`, `08-v1`, `09-rocket`, `10-v2`, `11-gold`, `12-end`.
 
-A full-round video (one kid, no sound) is in the project files: `orlis/tumble-town/tumble-town-candy-1-kid.mp4`. The older city mockups are in `docs/wrecking-ball/`.
+A full-round video (one kid, no sound) is in the project files: `orlis/tumble-town/tumble-town-3d-round.mp4`. The mockup video is `orlis/tumble-town/trebuchet-mockup-v2.mp4`.

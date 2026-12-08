@@ -72,7 +72,7 @@ class TumbleTown {
     this.order = []; this.seenKey = ''; this.turnOrder = null; this.planN = 0; this.total = 0;
     this.t = 0; this.over = false; this.say = null; this.moment = new MomentSlot(); this.j = new Juice(); this.hidePlayers = false;
     this.shot = null; this.shotK = -1; this.cut = true; this.fade = null; this.snap = null; this.lastHit = -9; this.done = []; this.idle = 0;
-    this.W = 1920; this.H = 1080; this.cheer = 0; this.dt = 1 / 60; this.town = null; this.townK = -1; this.artTown = null; this.artWho = -1; this.artArt = null;
+    this.W = 1920; this.H = 1080; this.cheer = 0; this.dt = 1 / 60; this.tick = 0; this.artTick = -1; this.town = null; this.townK = -1; this.artTown = null; this.artWho = -1; this.artArt = null;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
@@ -86,7 +86,7 @@ class TumbleTown {
 
   /* ---------- the clock ---------- */
   step(dt, W, H){
-    dt = Math.min(dt, 0.1); this.dt = dt; this.W = W || this.W; this.H = H || this.H;
+    dt = Math.min(dt, 0.1); this.dt = dt; this.tick++; this.W = W || this.W; this.H = H || this.H;
     this.t += dt; if (this.say) this.say.t += dt;
     this.moment.step(dt); this.j.step(dt);
     if (this.fade){ this.fade.t += dt; if (this.fade.t >= TIMES.cut) this.fade = null; }
@@ -276,8 +276,9 @@ class TumbleTown {
       if (this.artWho !== who || this.artArt !== art){ art.setKid(this._look(who), PLAYER_COLORS[who]); this.artWho = who; }
       this.artArt = art;
     }
-    const view = this._view(); this.cut = false;
-    if (art.ready){ try { art.update(view, this.dt); } catch (e){ if (typeof console !== 'undefined' && !this.warned){ this.warned = true; console.warn('tumble-town art', e); } } }
+    const view = this._view();
+    /* (the picture moves once a step: a second copy of the game drawn small behind a card or the results does not move it again) */
+    if (art.ready && this.tick !== this.artTick){ this.artTick = this.tick; this.cut = false; try { art.update(view, this.dt); } catch (e){ if (typeof console !== 'undefined' && !this.warned){ this.warned = true; console.warn('tumble-town art', e); } } }
     const drew = art.render(c, W, H);
     if (!drew) this._standIn(c, W, H);
     if (this.fade && this.snap){ c.save(); c.globalAlpha *= clamp(1 - this.fade.t / TIMES.cut, 0, 1); c.drawImage(this.snap, 0, 0, W, H); c.restore(); }
@@ -310,9 +311,9 @@ class TumbleTown {
   }
 
   /* ---------- the shell's side ---------- */
-  startStep(dt){ this.idle += dt; this.dt = Math.min(dt, 0.1); this.j.step(dt); }
+  startStep(dt){ this.idle += dt; this.dt = Math.min(dt, 0.1); this.tick++; this.j.step(dt); }
   finish(){ this.cheer = 1; }
-  holdStep(dt){ dt = Math.min(dt, 0.1); this.dt = dt; this.t += dt; this.j.step(dt); const T = this.town; if (T && T.landed){ T.step(dt); T.out.length = 0; } }
+  holdStep(dt){ dt = Math.min(dt, 0.1); this.dt = dt; this.tick++; this.t += dt; this.j.step(dt); const T = this.town; if (T && T.landed){ T.step(dt); T.out.length = 0; } }
   resultsView(on){ this.hidePlayers = !!on; }
   howTo(){ return { move: 'scrub', text: WORDS.crank, icon: '' }; }
   /* the move card: whatever the shot's stage asks for (crank, run, arms up, lean, and a jump to rumble the town) */

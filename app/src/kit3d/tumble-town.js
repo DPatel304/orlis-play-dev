@@ -399,7 +399,7 @@ export function createTownArt(look = LOOK){
     if (A.disposed) return false;
     if (!A.renderer && !init(w, h)) return false;
     if (!S) return false;
-    if (w !== W || h !== H){ W = w; H = h; sizeTo(w, h); }
+    /* (the picture keeps the size it was made at: a smaller copy of the game drawn behind a card or the results is the same picture scaled by drawImage, never a new canvas) */
     const now = (typeof performance !== 'undefined' ? performance.now() : 0);
     if (A.lastNow){ const f = now - A.lastNow; A.stats.frameMs += (Math.min(f, 200) - A.stats.frameMs) * 0.1; if (A.gov.frame(f)) applyTier(); }
     A.lastNow = now;
