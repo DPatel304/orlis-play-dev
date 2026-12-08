@@ -252,7 +252,7 @@ class BigSwing {
         /* a turn ball: only the batter's; a new turn every turnL balls (the last of a turn golden) */
         if (!this.turnOrder){ this.turnOrder = this.order.slice(); this.turnL = turnLen(this.order.length); }
         const L = this.turnL, k = Math.floor(tk / L);
-        if (k !== this.turnK){ this.turnK = k; this.up = this._upFor(k); this.upNext = this._upFor(k + 1); this.upAt = this.t; }
+        if (k !== this.turnK){ this.turnK = k; this.up = this._upFor(k); this.upNext = (k + 1) * L < TURN_PITCHES.length ? this._upFor(k + 1) : null; this.upAt = this.t; }
         const last = tk % L === L - 1;
         this.balls.push({ i: this.up, n, kind: last ? 'gold' : 'ball', col: n % OBJECT.length, tA: T, t0: T - PITCH.fly, state: 'fly', at: 0, spin: this.rand() * TAU, turn: true });
       } else this.order.forEach((i, k) => {
@@ -365,13 +365,14 @@ class BigSwing {
       ball(c, q.x, q.y, this._rBall(b, Math.min(1, q.u), q.L, H), b.kind === 'gold' ? 'gold' : b.col, b.spin + t * 3);
     }
     /* the batters */
+    let tag = null;
     if (!this.hidePlayers) for (const i of this.order){
       const D = this.drawn[i] || this.laneFor(i), x = D.x * W, h = D.h * H, since = t - this.swingAt[i];
       if (turning && seats.includes(i)){
         /* waiting on the bench: cheering a hit, else watching */
         const base = BASE_Y * H - H * 0.02;
         body(c, x, base, h, lookOf(i), t, this.cheer > 0.5 || t - this.lastHitAt < 1.2 ? 'cheer' : 'stand', { back: true });
-        if (i === this.upNext && this.upNext !== this.up) nextTag(c, x, base - h * 1.25, H, PLAYER_COLORS[i], t);
+        if (i === this.upNext && this.upNext !== this.up) tag = [x, base - h * 1.25, PLAYER_COLORS[i]];
         continue;
       }
       const base = BASE_Y * H;
@@ -379,6 +380,8 @@ class BigSwing {
       if (since < SWING.show) swoosh(c, x, base - h * 0.45, h, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
       batter(c, x, base, h, lookOf(i), pose, t);
     }
+    /* who bats next (over everything, the swoosh included; none on the last turn: everybody swings next) */
+    if (tag) nextTag(c, tag[0], tag[1], H, tag[2], t);
     /* the missed balls bouncing away (in front) */
     for (const b of this.balls) if (b.state === 'miss'){
       const k = (t - b.at) / 1.6, bx = b.mx - H * 0.25 * k, by = b.my + (BASE_Y * H - b.my - b.r0) * Math.min(1, k * 3) - Math.abs(Math.sin(k * 9)) * H * 0.05 * (1 - k);
