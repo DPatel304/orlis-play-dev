@@ -50046,15 +50046,15 @@
    "outroSecs": 0,
    "ended": "over",
    "nominalSecs": 90,
-   "value": 229,
+   "value": 269,
    "tally": [
     {
      "label": "Player 1",
-     "value": 229
+     "value": 269
     }
    ],
    "winner": null,
-   "summary": "You lit up 98 pads!",
+   "summary": "You lit up 104 pads!",
    "players": [
     {
      "who": "child",
@@ -50063,15 +50063,15 @@
      "heightPic": 0.46,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 229,
-     "perMin": 152.61,
+     "score": 269,
+     "perMin": 179.27,
      "firstPoint": 2.07,
-     "longestNoPoints": 6.9,
-     "onShare": 0.53,
-     "idleShare": 0.34,
+     "longestNoPoints": 5.87,
+     "onShare": 0.57,
+     "idleShare": 0.29,
      "waitShare": 0,
      "lapseShare": 0.13,
-     "longestOffTarget": 6.9,
+     "longestOffTarget": 5.87,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
@@ -50080,17 +50080,17 @@
      "jumpsDetected": 0,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.09,
+     "armsUpShare": 0.22,
      "bentShare": 0,
      "hops": 0,
-     "handPathM": 85.53,
+     "handPathM": 95.47,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.17
+     "tooCloseShare": 0.19
     }
    ],
-   "childMeanPerMin": 152.61,
+   "childMeanPerMin": 179.27,
    "adultMeanPerMin": null,
-   "childMeanScore": 229,
+   "childMeanScore": 269,
    "adultMeanScore": null,
    "topTied": false,
    "spread": 0,
@@ -50099,7 +50099,7 @@
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 6.9,
+    "longestSecondsNoScoreAnywhere": 5.87,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
@@ -50107,33 +50107,33 @@
    "orbs": {
     "samples": 900,
     "orbFrames": 1800,
-    "underHud": 57,
+    "underHud": 31,
     "maxOrbs": 2,
     "minGapPx": null,
     "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 72,
-    "underHudShare": 0.03,
+    "burstsMax": 63,
+    "underHudShare": 0.02,
     "tooCloseShare": 0
    },
    "watchers": [],
    "game_": {
-    "padsOffered": 131,
-    "hitShare": 0.75,
+    "padsOffered": 123,
+    "hitShare": 0.85,
     "rated": {
-     "perfect": 49,
-     "great": 22,
-     "good": 27
+     "perfect": 64,
+     "great": 20,
+     "good": 20
     },
     "perSlot": {
      "0": {
-      "hit": 98,
-      "missed": 33
+      "hit": 104,
+      "missed": 19
      }
     },
     "team": {
-     "total": 229,
+     "total": 269,
      "goal": 200,
      "stars": 3,
      "togethers": 0,
@@ -50152,19 +50152,19 @@
    "outroSecs": 0,
    "ended": "over",
    "nominalSecs": 90,
-   "value": 588,
+   "value": 524,
    "tally": [
     {
      "label": "Player 1",
-     "value": 270
+     "value": 210
     },
     {
      "label": "Player 2",
-     "value": 263
+     "value": 254
     }
    ],
    "winner": null,
-   "summary": "Together you lit up 219 pads!",
+   "summary": "Together you lit up 207 pads!",
    "players": [
     {
      "who": "adult",
@@ -50173,15 +50173,15 @@
      "heightPic": 0.74,
      "joinedAtStart": true,
      "sizeRatioToBiggest": 1,
-     "score": 270,
-     "perMin": 179.93,
+     "score": 210,
+     "perMin": 139.95,
      "firstPoint": 2.1,
-     "longestNoPoints": 5.97,
-     "onShare": 0.75,
-     "idleShare": 0.23,
+     "longestNoPoints": 5.87,
+     "onShare": 0.76,
+     "idleShare": 0.24,
      "waitShare": 0,
      "lapseShare": 0.01,
-     "longestOffTarget": 5.97,
+     "longestOffTarget": 5.87,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
@@ -50190,10 +50190,10 @@
      "jumpsDetected": 0,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.21,
+     "armsUpShare": 0.28,
      "bentShare": 0,
      "hops": 0,
-     "handPathM": 90.68,
+     "handPathM": 91.82,
      "handsOrHeadOffPictureShare": 0,
      "tooCloseShare": 0
     },
@@ -50203,16 +50203,16 @@
      "startX": 0.64,
      "heightPic": 0.42,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.65,
-     "score": 263,
-     "perMin": 175.27,
+     "sizeRatioToBiggest": 0.54,
+     "score": 254,
+     "perMin": 169.27,
      "firstPoint": 2.1,
-     "longestNoPoints": 6.1,
-     "onShare": 0.58,
+     "longestNoPoints": 6.17,
+     "onShare": 0.53,
      "idleShare": 0.32,
      "waitShare": 0,
-     "lapseShare": 0.1,
-     "longestOffTarget": 6.1,
+     "lapseShare": 0.16,
+     "longestOffTarget": 6.17,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
@@ -50221,26 +50221,26 @@
      "jumpsDetected": 0,
      "falseJumps": 0,
      "falseJumpsPer3min": 0,
-     "armsUpShare": 0.12,
+     "armsUpShare": 0.16,
      "bentShare": 0,
      "hops": 0,
-     "handPathM": 94.67,
+     "handPathM": 86.42,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.2
+     "tooCloseShare": 0.22
     }
    ],
-   "childMeanPerMin": 175.27,
-   "adultMeanPerMin": 179.93,
-   "childMeanScore": 263,
-   "adultMeanScore": 270,
+   "childMeanPerMin": 169.27,
+   "adultMeanPerMin": 139.95,
+   "childMeanScore": 254,
+   "adultMeanScore": 210,
    "topTied": false,
-   "spread": 7,
+   "spread": 44,
    "issues": {
     "nonFinite": null,
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 5.97,
+    "longestSecondsNoScoreAnywhere": 5.87,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
@@ -50248,41 +50248,41 @@
    "orbs": {
     "samples": 900,
     "orbFrames": 3600,
-    "underHud": 418,
+    "underHud": 492,
     "maxOrbs": 4,
-    "minGapPx": 200.79,
+    "minGapPx": 287.54,
     "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 143,
-    "underHudShare": 0.12,
+    "burstsMax": 107,
+    "underHudShare": 0.14,
     "tooCloseShare": 0
    },
    "watchers": [],
    "game_": {
-    "padsOffered": 262,
+    "padsOffered": 246,
     "hitShare": 0.84,
     "rated": {
-     "perfect": 113,
-     "great": 50,
-     "good": 56
+     "perfect": 85,
+     "great": 59,
+     "good": 63
     },
     "perSlot": {
      "0": {
-      "hit": 115,
-      "missed": 16
+      "hit": 106,
+      "missed": 17
      },
      "1": {
-      "hit": 104,
-      "missed": 27
+      "hit": 101,
+      "missed": 22
      }
     },
     "team": {
-     "total": 588,
+     "total": 524,
      "goal": 400,
      "stars": 3,
-     "togethers": 11,
-     "bonus": 55
+     "togethers": 12,
+     "bonus": 60
     }
    },
    "jitter": 0.0018
@@ -50297,27 +50297,27 @@
    "outroSecs": 0,
    "ended": "over",
    "nominalSecs": 90,
-   "value": 899,
+   "value": 982,
    "tally": [
     {
      "label": "Player 1",
-     "value": 259
+     "value": 295
     },
     {
      "label": "Player 2",
-     "value": 243
+     "value": 248
     },
     {
      "label": "Player 3",
-     "value": 267
+     "value": 271
     },
     {
      "label": "Player 4",
-     "value": 100
+     "value": 128
     }
    ],
    "winner": null,
-   "summary": "Together you lit up 385 pads!",
+   "summary": "Together you lit up 407 pads!",
    "players": [
     {
      "who": "adult",
@@ -50325,13 +50325,13 @@
      "startX": 0.26,
      "heightPic": 0.74,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.99,
-     "score": 259,
-     "perMin": 172.6,
+     "sizeRatioToBiggest": 0.98,
+     "score": 295,
+     "perMin": 196.59,
      "firstPoint": 2.23,
      "longestNoPoints": 5.7,
-     "onShare": 0.75,
-     "idleShare": 0.24,
+     "onShare": 0.76,
+     "idleShare": 0.23,
      "waitShare": 0,
      "lapseShare": 0.01,
      "longestOffTarget": 5.7,
@@ -50346,7 +50346,7 @@
      "armsUpShare": 0,
      "bentShare": 0,
      "hops": 0,
-     "handPathM": 65.43,
+     "handPathM": 65.47,
      "handsOrHeadOffPictureShare": 0,
      "tooCloseShare": 0
     },
@@ -50356,46 +50356,15 @@
      "startX": 0.37,
      "heightPic": 0.42,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.73,
-     "score": 243,
-     "perMin": 161.94,
+     "sizeRatioToBiggest": 0.71,
+     "score": 248,
+     "perMin": 165.27,
      "firstPoint": 2.13,
-     "longestNoPoints": 6,
-     "onShare": 0.5,
+     "longestNoPoints": 5.83,
+     "onShare": 0.49,
      "idleShare": 0.39,
      "waitShare": 0,
-     "lapseShare": 0.11,
-     "longestOffTarget": 6,
-     "presentShare": 1,
-     "timesLost": 0,
-     "slotChanges": 0,
-     "forcedIn": 0,
-     "wouldBeDropped": 0,
-     "jumpsDetected": 0,
-     "falseJumps": 0,
-     "falseJumpsPer3min": 0,
-     "armsUpShare": 0.01,
-     "bentShare": 0,
-     "hops": 0,
-     "handPathM": 60.32,
-     "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.25
-    },
-    {
-     "who": "child",
-     "idx": 2,
-     "startX": 0.69,
-     "heightPic": 0.41,
-     "joinedAtStart": true,
-     "sizeRatioToBiggest": 0.55,
-     "score": 267,
-     "perMin": 177.93,
-     "firstPoint": 2.03,
-     "longestNoPoints": 5.83,
-     "onShare": 0.53,
-     "idleShare": 0.34,
-     "waitShare": 0,
-     "lapseShare": 0.13,
+     "lapseShare": 0.12,
      "longestOffTarget": 5.83,
      "presentShare": 1,
      "timesLost": 0,
@@ -50408,26 +50377,26 @@
      "armsUpShare": 0.01,
      "bentShare": 0,
      "hops": 0,
-     "handPathM": 70.62,
+     "handPathM": 62.1,
      "handsOrHeadOffPictureShare": 0,
-     "tooCloseShare": 0.07
+     "tooCloseShare": 0.26
     },
     {
-     "who": "adult",
-     "idx": 3,
-     "startX": 0.78,
-     "heightPic": 0.75,
+     "who": "child",
+     "idx": 2,
+     "startX": 0.69,
+     "heightPic": 0.41,
      "joinedAtStart": true,
-     "sizeRatioToBiggest": 1,
-     "score": 100,
-     "perMin": 66.64,
-     "firstPoint": 2.3,
-     "longestNoPoints": 5.63,
-     "onShare": 0.79,
-     "idleShare": 0.18,
+     "sizeRatioToBiggest": 0.53,
+     "score": 271,
+     "perMin": 180.6,
+     "firstPoint": 2.03,
+     "longestNoPoints": 5.8,
+     "onShare": 0.54,
+     "idleShare": 0.35,
      "waitShare": 0,
-     "lapseShare": 0.02,
-     "longestOffTarget": 5.63,
+     "lapseShare": 0.12,
+     "longestOffTarget": 5.8,
      "presentShare": 1,
      "timesLost": 0,
      "slotChanges": 0,
@@ -50439,15 +50408,46 @@
      "armsUpShare": 0,
      "bentShare": 0,
      "hops": 0,
-     "handPathM": 69.21,
+     "handPathM": 70.15,
+     "handsOrHeadOffPictureShare": 0,
+     "tooCloseShare": 0.07
+    },
+    {
+     "who": "adult",
+     "idx": 3,
+     "startX": 0.78,
+     "heightPic": 0.75,
+     "joinedAtStart": true,
+     "sizeRatioToBiggest": 1,
+     "score": 128,
+     "perMin": 85.3,
+     "firstPoint": 2.3,
+     "longestNoPoints": 5.8,
+     "onShare": 0.84,
+     "idleShare": 0.14,
+     "waitShare": 0,
+     "lapseShare": 0.02,
+     "longestOffTarget": 5.8,
+     "presentShare": 1,
+     "timesLost": 0,
+     "slotChanges": 0,
+     "forcedIn": 0,
+     "wouldBeDropped": 0,
+     "jumpsDetected": 0,
+     "falseJumps": 0,
+     "falseJumpsPer3min": 0,
+     "armsUpShare": 0,
+     "bentShare": 0,
+     "hops": 0,
+     "handPathM": 71.42,
      "handsOrHeadOffPictureShare": 0,
      "tooCloseShare": 0
     }
    ],
-   "childMeanPerMin": 169.94,
-   "adultMeanPerMin": 119.62,
-   "childMeanScore": 255,
-   "adultMeanScore": 179.5,
+   "childMeanPerMin": 172.94,
+   "adultMeanPerMin": 140.95,
+   "childMeanScore": 259.5,
+   "adultMeanScore": 211.5,
    "topTied": false,
    "spread": 167,
    "issues": {
@@ -50455,7 +50455,7 @@
     "scoreWentDown": 0,
     "scoreWhileAbsent": 0,
     "scoreWhileAbsentWhy": [],
-    "longestSecondsNoScoreAnywhere": 5.63,
+    "longestSecondsNoScoreAnywhere": 5.7,
     "roundEndedEarly": null,
     "neverEnded": false,
     "anyoneNeverJoined": false
@@ -50463,49 +50463,49 @@
    "orbs": {
     "samples": 900,
     "orbFrames": 7200,
-    "underHud": 378,
+    "underHud": 381,
     "maxOrbs": 8,
     "minGapPx": 128.36,
     "tooClose": 0,
     "colourClash": 0,
     "burstsAtOver": 0,
-    "burstsMax": 147,
+    "burstsMax": 140,
     "underHudShare": 0.05,
     "tooCloseShare": 0
    },
    "watchers": [],
    "game_": {
-    "padsOffered": 448,
-    "hitShare": 0.86,
+    "padsOffered": 464,
+    "hitShare": 0.88,
     "rated": {
-     "perfect": 158,
-     "great": 106,
-     "good": 121
+     "perfect": 178,
+     "great": 114,
+     "good": 115
     },
     "perSlot": {
      "0": {
-      "hit": 112,
+      "hit": 116,
       "missed": 0
      },
      "1": {
-      "hit": 103,
-      "missed": 9
+      "hit": 106,
+      "missed": 10
      },
      "2": {
-      "hit": 104,
-      "missed": 8
+      "hit": 107,
+      "missed": 9
      },
      "3": {
-      "hit": 66,
-      "missed": 46
+      "hit": 78,
+      "missed": 38
      }
     },
     "team": {
-     "total": 899,
+     "total": 982,
      "goal": 800,
      "stars": 3,
-     "togethers": 6,
-     "bonus": 30
+     "togethers": 8,
+     "bonus": 40
     }
    },
    "jitter": 0.0018

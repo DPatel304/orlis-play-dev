@@ -305,7 +305,10 @@ function road(c, W, H, rs, b, pk, acc, wild, calm, reduced){
   const D = rs.D, fl = Math.floor(D), ph = D - fl, par = ((b.beat % 2) + 2) % 2, fastRows = clamp((rs.s - 1) / 2, 0, 1);
   const X = (z) => cx + W * sideAt(z), Y = (z) => sky + span * (1 - riseAt(z)) / z;
   /* the distances sampled, near to far: row boundaries (one every row after the first), a few steps inside the nearest rows, and wide steps far away */
-  let n = 0; BZ[n] = Math.max(1 - ph, 0.8); BR[n] = fl; BRB[n++] = 1;
+  let n = 0;
+  /* (just on a beat the nearest row boundary is at z = 1, and on a hill that is above the bottom of the picture: one more band down to z = 0.8 so the road always runs off the bottom edge) */
+  if (1 - ph > 0.8 + 1e-6){ BZ[n] = 0.8; BR[n] = fl - 1; BRB[n++] = 0; }
+  BZ[n] = Math.max(1 - ph, 0.8); BR[n] = fl; BRB[n++] = 1;
   for (let j = 0; j < 16; j++){
     const z0 = Math.max(j + 1 - ph, 0.8), z1 = j + 2 - ph, k = j < 1 ? 4 : j < 4 ? 2 : 1;
     for (let q = 1; q <= k; q++){ BZ[n] = z0 + (z1 - z0) * q / k; BR[n] = fl + j; BRB[n++] = q === k ? 1 : 0; }
