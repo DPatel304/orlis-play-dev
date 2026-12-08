@@ -87,7 +87,17 @@ for (let g = 0; g < 40000; g++){
     if ((!s || !s.went) || md === 'results') window.__ptm.live(1 / 30);
     const gm = window.__round();
     if (gm && gm.clock && gm.clock.player){ gm.clock.player = null; }       /* (the beat clock is the frame clock here: the page's clock is virtual) */
-    if (perfect && gm && gm._hands && !gm.__perfect){ gm.__perfect = true; const real = gm._hands.bind(gm); gm._hands = (i) => { const pad = gm.pads.filter(q => q.i === i && q.state === 'live').sort((x, y) => x.beatT - y.beatT)[0]; return pad && pad.beatT - gm.bt < 0.06 && pad.beatT - gm.bt > -0.12 ? [['R', { x: pad.x, y: pad.y }]] : real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]); }; }
+    if (perfect && gm && gm._hands && !gm.__perfect){ gm.__perfect = true; const real = gm._hands.bind(gm); gm._hands = (i) => {
+    const bt = gm.bt, near = gm.pads.filter(q => q.i === i && q.state === 'live' && q.beatT - bt < 0.06 && q.beatT - bt > -0.12), off = () => real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]);
+    if (near.length){        /* the ideal child: every pad of the move that is due, one hand each (a clap: both hands at its middle) */
+      const b = Math.min(...near.map(q => q.beatT)), grp = near.filter(q => Math.abs(q.beatT - b) < 1e-6).sort((x, y) => x.x - y.x || x.y - y.y);
+      if (grp[0].clap) return [['L', { x: grp[0].x - 0.01, y: grp[0].y }], ['R', { x: grp[0].x + 0.01, y: grp[0].y }]];
+      return grp.length > 1 ? [['L', { x: grp[0].x, y: grp[0].y }], ['R', { x: grp[1].x, y: grp[1].y }]] : [['R', { x: grp[0].x, y: grp[0].y }]];
+    }
+    const rb = gm.ribbons.filter(r => r.i === i && !r.done && bt - 0.08 >= r.startT && bt - 0.08 <= r.endT).sort((a, b) => a.ax - b.ax);
+    if (rb.length) return rb.map((r, k) => { const u = Math.max(0, Math.min(1, (bt - 0.08 - r.startT) / (r.endT - r.startT))), v = 1 - u; return [rb.length > 1 && !k ? 'L' : 'R', { x: v * v * r.ax + 2 * u * v * r.cx + u * u * r.bx, y: v * v * r.ay + 2 * u * v * r.cy + u * u * r.by }]; });   /* (a sweep: the hand follows the light) */
+    return off();
+    }; }
     return { sc: gm && gm.score ? gm.score.join('/') + ' perf ' + gm.perfects.join('/') : '', tog: gm ? gm.togethers : 0, starting: !!(s && !s.went), t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
   }, PERFECT);
   await checkT('game frame ' + g + ' t=' + S.t + ' mode ' + S.md);

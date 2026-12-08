@@ -447,15 +447,17 @@ const madeProbe = (ctx, balls = false) => {
 for (const id of ['made-collect', 'made-stack']) PROBES[id] = madeProbe;
 /* Glow Beats: how the touches were rated (Perfect / Great / Good), how many pads came up and went by untouched, per run and per player slot, and the team's total, stars and "Together!" moments */
 PROBES['glow-beats'] = (ctx) => {
-  const seen = new Set(), rated = { perfect: 0, great: 0, good: 0 }, per = {}, missed = new Set();
+  const seen = new Set(), rated = { perfect: 0, great: 0, good: 0 }, per = {}, missed = new Set(), mv = {}, rib = new Set();
+  const by = (p) => mv[p.ev.move] = mv[p.ev.move] || { hit: 0, missed: 0 };
   return {
     frame(){
       for (const p of ctx.inst.pads){
-        if (p.state === 'hit' && !seen.has(p)){ seen.add(p); rated[p.rating]++; (per[p.i] = per[p.i] || { hit: 0, missed: 0 }).hit++; }
-        else if (p.state === 'miss' && !missed.has(p)){ missed.add(p); (per[p.i] = per[p.i] || { hit: 0, missed: 0 }).missed++; }
+        if (p.state === 'hit' && !seen.has(p)){ seen.add(p); rated[p.rating]++; (per[p.i] = per[p.i] || { hit: 0, missed: 0 }).hit++; by(p).hit++; }
+        else if (p.state === 'miss' && !missed.has(p)){ missed.add(p); (per[p.i] = per[p.i] || { hit: 0, missed: 0 }).missed++; by(p).missed++; }
       }
+      for (const r of ctx.inst.ribbons) if (r.done) rib.add(r);
     },
-    finish(){ const off = seen.size + missed.size, g = ctx.inst; return { padsOffered: off, hitShare: r2(seen.size / Math.max(1, off)), rated, perSlot: per, team: { total: Math.round(g.total), goal: g.goal, stars: g.stars, togethers: g.togethers, bonus: g.bonus } }; }
+    finish(){ const off = seen.size + missed.size, g = ctx.inst, rbs = [...rib]; return { padsOffered: off, hitShare: r2(seen.size / Math.max(1, off)), rated, perSlot: per, byMove: mv, ribbons: { done: rbs.length, bonus: rbs.filter(r => r.bonus).length }, team: { total: Math.round(g.total), goal: g.goal, stars: g.stars, togethers: g.togethers, bonus: g.bonus } }; }
   };
 };
 

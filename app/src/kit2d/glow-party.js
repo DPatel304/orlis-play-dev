@@ -604,6 +604,41 @@ export function drawPad(c, x, y, r, col, o){
   c.restore();
 }
 
+/* the cue alone (the closing hexagon outline, cueStep) at (x, y) round a pad of radius r: for a target that is not a pad (the clap's meeting point) */
+export function drawCue(c, x, y, r, q, ring, app = 1){
+  if (!q) return;
+  const bright = Math.min(1, (q.a || 1) + 0.35 * (q.hot || 0)), w = r * (0.06 + 0.09 * (q.w || 0) + 0.05 * (q.hot || 0));
+  c.save(); c.translate(x, y); c.globalAlpha = bright * Math.min(1, app * 3); c.lineJoin = 'round';
+  c.beginPath(); hexPath(c, r, q.sc); c.strokeStyle = INK(); c.lineWidth = w + Math.max(2, r * 0.05); c.stroke();
+  c.strokeStyle = ring ? color(ring) : color('earth.snow'); c.lineWidth = w; c.stroke();
+  c.restore();
+}
+
+/* A SWEEP RIBBON: a glowing band (an arc) across the screen from a start pad to an end pad, the way a hand glides (a slide). A light runs along it, starting on a beat and arriving at the end pad two beats on, so
+   the speed of the glide is the speed of the light. rb { ax, ay, cx, cy, bx, by } in pixels (a quadratic curve), r the pad radius in pixels, o { a 0..1 how far it has appeared, u 0..1 the light's way along it
+   (the light waits at the start, then runs), fade 0..1 (1 = gone), hit 0..1 (a lit trail behind the light) }. Things are in object colours: the ribbon is thing.teal with a light of ui.gold and snow. */
+export function ribbonPoint(rb, u){ const v = 1 - u; return { x: v * v * rb.ax + 2 * u * v * rb.cx + u * u * rb.bx, y: v * v * rb.ay + 2 * u * v * rb.cy + u * u * rb.by }; }
+export function drawRibbon(c, rb, r, o){
+  const a = clamp((o.a == null ? 1 : o.a) * (1 - clamp(o.fade || 0, 0, 1)), 0, 1); if (a <= 0.01) return;
+  const N = 30, pts = []; for (let i = 0; i <= N; i++) pts.push(ribbonPoint(rb, i / N));
+  const teal = color('thing.teal'), upto = (u) => { c.beginPath(); const n = Math.max(1, Math.round(clamp(u, 0, 1) * N)); for (let i = 0; i <= n; i++) i ? c.lineTo(pts[i].x, pts[i].y) : c.moveTo(pts[i].x, pts[i].y); };
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.globalAlpha = 0.22 * a; upto(1); c.strokeStyle = teal; c.lineWidth = r * 1.5; c.stroke();
+  c.globalAlpha = 0.9 * a; upto(1); c.strokeStyle = INK(); c.lineWidth = r * 0.56; c.stroke();
+  c.globalAlpha = a; upto(1); c.strokeStyle = tone(teal, 'light'); c.lineWidth = r * 0.4; c.stroke();
+  c.globalAlpha = 0.85 * a; upto(1); c.strokeStyle = color('earth.snow'); c.lineWidth = r * 0.1; c.stroke();
+  const m = ribbonPoint(rb, 0.5);                                                                                                  /* (a dot at the middle: the beat between) */
+  c.globalAlpha = 0.9 * a; c.fillStyle = INK(); c.beginPath(); c.arc(m.x, m.y, r * 0.2, 0, TAU); c.fill(); c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(m.x, m.y, r * 0.12, 0, TAU); c.fill();
+  const u = o.u == null ? 0 : clamp(o.u, 0, 1);
+  if (u > 0.01){ c.globalAlpha = 0.8 * a; upto(u); c.strokeStyle = color('ui.gold'); c.lineWidth = r * 0.22; c.stroke(); }
+  const L = ribbonPoint(rb, u);                                                                                                    /* the light */
+  glowScaled(c, 'ui.gold', L.x, L.y, r * 1.7, 0.9 * a);
+  c.globalAlpha = a; c.fillStyle = INK(); c.beginPath(); c.arc(L.x, L.y, r * 0.42, 0, TAU); c.fill();
+  c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(L.x, L.y, r * 0.32, 0, TAU); c.fill();
+  c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(L.x, L.y, r * 0.17, 0, TAU); c.fill();
+  c.restore();
+}
+
 /* a light that runs down the road when a child hits a pad Perfect or Great: a bright band across the road, travelling away toward the horizon in a little under a second. list: [{ k 0..1, hex }] (k the
    progress); D the road's distance now. Drawn in the same view as the road (so it follows its bends and hills). */
 export const PULSE_S = 0.8;
