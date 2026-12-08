@@ -52,7 +52,7 @@ export const BLURB = {
   'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
   'treasure-trail': 'Lean and jump to choose the way, and help Pebble find the treasure',
-  'tumble-town': 'Crank your arms, run on the spot, then arms up to send a jawbreaker into the candy town',
+  'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
   'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,

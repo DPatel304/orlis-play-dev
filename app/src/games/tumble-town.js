@@ -273,7 +273,7 @@ class TumbleTown {
       /* the picture follows the game: a new town for each shot, and the one who is up in their own colour (before the first shot: how-to-play and the countdown show the start of the first shot) */
       const T = this._town(), who = this.shot ? this.shot.who : this.turnOrder ? this._whoFor(this.shotK + 1) : 0;
       if (this.artTown !== T || this.artArt !== art){ art.setTown(T); this.artTown = T; }
-      if (this.artWho !== who || this.artArt !== art){ art.setKid(this._look(who)); this.artWho = who; }
+      if (this.artWho !== who || this.artArt !== art){ art.setKid(this._look(who), PLAYER_COLORS[who]); this.artWho = who; }
       this.artArt = art;
     }
     const view = this._view(); this.cut = false;

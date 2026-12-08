@@ -9,7 +9,6 @@ import { LOOK } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, Governor } from './gl.js';
 import { col, shapes, Parts, pastel, disposeTree } from './geo.js';
 import { buildCharacter, poseCharacter, disposeCharacter } from './character.js';
-import { color } from '../games/assets/palette.js';
 import { SET, TOWN, BALL_R, TAU } from '../games/tumble-town-world.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u);
@@ -36,10 +35,10 @@ export function createTownArt(look = LOOK){
     if (o.pos) m.position.set(...o.pos); (o.parent || S.scene).add(m); return m;
   }
   const R = (p, w, h, d, c, o = {}, r = 0.12) => p.add(shapes.rbox(w, h, d, Math.min(r, Math.min(w, h, d) * 0.3), 2), typeof c === 'string' ? tint(c) : c, o);
-  const Sp = (p, r, c, o = {}) => p.add(shapes.sphere(r, 18, 12), typeof c === 'string' ? tint(c) : c, o);
+  const Sp = (p, r, c, o = {}) => p.add(shapes.sphere(r, 12, 8), typeof c === 'string' ? tint(c) : c, o);
   const CY = (p, rt, rb, h, c, o = {}, seg = 18) => p.add(shapes.cyl(rt, rb, h, seg), typeof c === 'string' ? tint(c) : c, o);
   const CO = (p, r, h, c, o = {}) => p.add(shapes.cone(r, h, 18), typeof c === 'string' ? tint(c) : c, o);
-  const TO = (p, Rr, r, c, o = {}) => p.add(shapes.torus(Rr, r, 10, 28), typeof c === 'string' ? tint(c) : c, o);
+  const TO = (p, Rr, r, c, o = {}) => p.add(shapes.torus(Rr, r, 6, 20), typeof c === 'string' ? tint(c) : c, o);
 
   function buildScene(){
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(col('sky.horizon'), 220, 1100);
@@ -71,7 +70,7 @@ export function createTownArt(look = LOOK){
       for (let k = 0; k < 12; k++) p.add(new THREE.CircleGeometry(14, 24, k / 12 * TAU, TAU / 12).rotateX(-Math.PI / 2), tint(k % 2 ? 'earth.snow' : 'thing.scarlet', 0.05), { y: 0.06, z: 297 });
     }, { cast: false });
     for (const zr of [92, 205]) mesh((p) => { p.add(new THREE.PlaneGeometry(2400, 12).rotateX(-Math.PI / 2), tint('thing.cocoa', 0.1), { y: 0.05, z: zr }); R(p, 12, 0.8, 16, 'earth.sand', { y: 0.4, z: zr }); for (let x = -5; x <= 5; x += 2.5){ R(p, 0.5, 2, 0.5, 'thing.scarlet', { x, y: 1.4, z: zr - 7 }); R(p, 0.5, 2, 0.5, 'thing.scarlet', { x, y: 1.4, z: zr + 7 }); } }, { cast: false });
-    mesh((p) => { const cs = ['thing.scarlet', 'thing.orange', 'ui.gold', 'thing.teal', 'fav.sky', 'dusk.rose']; cs.forEach((c, i) => p.add(new THREE.TorusGeometry(78 - i * 2.6, 1.4, 8, 60, Math.PI), tint(c, 0.05), { z: 150 })); for (const s of [-1, 1]){ Sp(p, 9, 'earth.snow', { x: s * 72, y: 2, z: 150 }); Sp(p, 7, 'earth.snow', { x: s * 80, y: 4, z: 153 }); } }, { cast: false });
+    mesh((p) => { const cs = ['thing.scarlet', 'thing.orange', 'ui.gold', 'thing.teal', 'sea.far', 'dusk.rose']; cs.forEach((c, i) => p.add(new THREE.TorusGeometry(78 - i * 2.6, 1.4, 8, 60, Math.PI), tint(c, 0.05), { z: 150 })); for (const s of [-1, 1]){ Sp(p, 9, 'earth.snow', { x: s * 72, y: 2, z: 150 }); Sp(p, 7, 'earth.snow', { x: s * 80, y: 4, z: 153 }); } }, { cast: false });
     mesh((p) => {
       const cols = ['thing.teal', 'thing.orange', 'thing.scarlet', 'ui.gold', 'dusk.rose'];
       for (let k = 0; k < 120; k++){ const x = (rd() < 0.5 ? -1 : 1) * (14 + rd() * 160), z = -20 + rd() * 520; if (Math.abs(x) < TOWN.x + 14 && z > TOWN.z0 - 14) continue; if (Math.abs(x) < 34 && z < 60) continue; Sp(p, 3 + rd() * 6, cols[k % 5], { x, y: 0, z, sy: 0.8 }); }
@@ -119,7 +118,7 @@ export function createTownArt(look = LOOK){
   function setBall(band){
     if (S.ball){ S.scene.remove(S.ball); disposeTree(S.ball); }
     const g = new THREE.Group(), r = BALL_R, p = new Parts();
-    Sp(p, r, 'earth.snow', {});
+    p.add(shapes.sphere(r, 18, 12), tint('earth.snow'), {});
     for (let k = 0; k < 8; k += 2) p.add(new THREE.SphereGeometry(r * 1.005, 18, 12, k / 8 * TAU, TAU / 8), tint('thing.scarlet', 0.02), {});
     p.add(new THREE.SphereGeometry(r * 1.01, 18, 12, 0, TAU, Math.PI * 0.62, 0.12), band, {});
     Sp(p, r * 0.16, 'shade.ink', { x: -r * 0.3, y: r * 0.2, z: -r * 0.93 }); Sp(p, r * 0.16, 'shade.ink', { x: r * 0.3, y: r * 0.2, z: -r * 0.93 });
@@ -130,7 +129,7 @@ export function createTownArt(look = LOOK){
   /* ---------- the town's pieces: one InstancedMesh per kind ---------- */
   /* the town's pieces are drawn a hundred or a thousand at a time, so their shapes are lighter than the scenery's (fewer segments: about 110 triangles for a block, 120 for a ball) */
   const r1 = (p, w, h, d, c, o = {}, r = 0.12) => p.add(shapes.rbox(w, h, d, Math.min(r, Math.min(w, h, d) * 0.3), 1), typeof c === 'string' ? tint(c) : c, o);
-  const s1 = (p, r, c, o = {}) => p.add(shapes.sphere(r, 10, 7), typeof c === 'string' ? tint(c) : c, o);
+  const s1 = (p, r, c, o = {}) => p.add(shapes.sphere(r, r < 0.7 ? 6 : 10, r < 0.7 ? 4 : 7), typeof c === 'string' ? tint(c) : c, o);
   const y1 = (p, rt, rb, h, c, o = {}) => p.add(shapes.cyl(rt, rb, h, 10), typeof c === 'string' ? tint(c) : c, o);
   const o1 = (p, r, h, c, o = {}) => p.add(shapes.cone(r, h, 10), typeof c === 'string' ? tint(c) : c, o);
   const unitBox = () => { const g = shapes.rbox(1, 1, 1, 0.15, 1).toNonIndexed(); whiten(g); return g; };
@@ -139,9 +138,9 @@ export function createTownArt(look = LOOK){
   const DECO = {
     icing: (p, w, h, d) => { r1(p, w * 1.04, h * 0.12, d * 1.04, 'earth.snow', { y: h * 0.47 }, 0.08); for (let k = 0; k < 4; k++) s1(p, Math.min(w, d) * 0.08, 'earth.snow', { x: (k / 3 - 0.5) * w * 0.8, y: h * 0.38, z: -d * 0.52 }); },
     lid: (p, w, h, d) => r1(p, w * 0.8, h * 0.15, d * 0.85, col('thing.cocoa', 'light'), { y: h * 0.5 }, 0.05),
-    sprink: (p, w, h, d) => { const q = rngOf(w * 13 + h * 7 + d); for (let k = 0; k < 6; k++) r1(p, 0.12, 0.12, 0.45, ['thing.scarlet', 'thing.teal', 'ui.gold'][k % 3], { x: (q() - 0.5) * w * 0.8, y: h / 2 + 0.05, z: (q() - 0.5) * d * 0.8, ry: q() * 3 }, 0.04); }
+    sprink: (p, w, h, d) => { const q = rngOf(w * 13 + h * 7 + d); for (let k = 0; k < 6; k++) p.add(shapes.box(0.12, 0.12, 0.45), tint(['thing.scarlet', 'thing.teal', 'ui.gold'][k % 3]), { x: (q() - 0.5) * w * 0.8, y: h / 2 + 0.05, z: (q() - 0.5) * d * 0.8, ry: q() * 3 }); }
   };
-  const winDeco = (c) => (p, w, h, d) => { for (const sx of [-0.25, 0.25]) r1(p, w * 0.22, h * 0.36, 0.08, c, { x: sx * w, y: 0.02, z: -d / 2 - 0.02 }, 0.05); };
+  const winDeco = (c) => (p, w, h, d) => { for (const sx of [-0.25, 0.25]) p.add(shapes.box(w * 0.22, h * 0.36, 0.08), tint(c), { x: sx * w, y: 0.02, z: -d / 2 - 0.02 }); };
   /* what a descriptor (games/tumble-town-world.js) draws as: { key, geo, mat, scale(o) -> [sx, sy, sz], colour } */
   function kindOf(desc){
     const f = desc.split('|');
@@ -223,7 +222,7 @@ export function createTownArt(look = LOOK){
     const sm = new THREE.MeshStandardMaterial({ roughness: 0.6 }); S.mats.add(sm);
     S.sprink = new THREE.InstancedMesh(sg, sm, SPRINKLES); S.sprink.frustumCulled = false; S.sprink.count = 0; S.sprink.setColorAt(0, col('earth.snow')); S.scene.add(S.sprink);
     const pg = new THREE.SphereGeometry(1, 12, 8); S.geos.add(pg);
-    const pm = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.88 }); S.mats.add(pm);
+    const pm = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.8 }); S.mats.add(pm);
     S.puff = new THREE.InstancedMesh(pg, pm, PUFFS); S.puff.frustumCulled = false; S.puff.count = 0; S.puff.setColorAt(0, col('earth.snow')); S.scene.add(S.puff);
     S.lavaMat = new THREE.MeshStandardMaterial({ color: col('thing.orange'), emissive: col('thing.scarlet'), emissiveIntensity: 0.6, roughness: 0.4 }); S.mats.add(S.lavaMat);
     S.sprinkCols = ['thing.scarlet', 'thing.teal', 'ui.gold', 'earth.snow', 'thing.orange', 'dusk.rose'].map(n => col(n));
@@ -258,12 +257,12 @@ export function createTownArt(look = LOOK){
   }
 
   /* ---------- Cubo ---------- */
-  function setKid(lk){
+  /* the one who is up: their cube's look and their colour (a palette hex from the game: PLAYER_COLORS) on the ball's band */
+  function setKid(lk, band){
     if (!S) return;
     if (S.cubo){ S.scene.remove(S.cubo.root); disposeCharacter(S.cubo); }
     S.cubo = buildCharacter(look, lk || { colour: 'sky', top: 'none', face: 'smile' }); S.cubo.root.scale.setScalar(3.0); S.scene.add(S.cubo.root);
-    let nm = 'fav.' + ((lk && lk.colour) || 'sky'); try { color(nm); } catch { nm = 'fav.sky'; }
-    state.kidColour = nm; setBall(col(nm));
+    state.kidColour = band || null; setBall(band ? new THREE.Color(band) : col('thing.teal'));
   }
 
   /* ---------- tiers ---------- */
@@ -335,7 +334,7 @@ export function createTownArt(look = LOOK){
       if (mode === 'fly' && fl){
         S.ball.visible = true; S.ball.position.set(fl.pos.x, fl.pos.y, fl.pos.z); S.ball.rotation.x += dt * 5; S.ball.rotation.z += fl.steerV * dt * 1.5;
         S.ring.visible = true; S.ring.position.set(fl.ring.x, 0.3, fl.ring.z); S.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 8)); S.ring.material.opacity = 0.5 + 0.4 * clamp(fl.u * 2, 0, 1);
-        if (Math.floor(t * 30) % 2 === 0) puff(S.ball.position.x, S.ball.position.y, S.ball.position.z - 1.5, 1.6, 0.9, 'fizz');
+        if (fl.u < 0.7 && Math.floor(t * 30) % 2 === 0) puff(S.ball.position.x, S.ball.position.y, S.ball.position.z - 1.5, 1.6, 0.9, 'fizz');   /* (the fizz trail is left out on the way down: it would hang between the camera and the town) */
         for (const c of S.clouds) if (!c.hit && c.position.distanceTo(S.ball.position) < 14){ c.hit = true; for (let k = 0; k < 5; k++) puff(c.position.x + (rnd() - 0.5) * 16, c.position.y, c.position.z, 5, 1.8); }
       } else if (mode === 'crash' && town && town.ball){ S.ring.visible = false; S.ball.visible = true; const b = town.ball.b; S.ball.position.set(b.position.x, b.position.y, b.position.z); S.ball.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); }
       else if (mode === 'crash'){ S.ring.visible = false; S.ball.visible = false; }
@@ -411,7 +410,7 @@ export function createTownArt(look = LOOK){
       const iw = Math.round(pw * 0.2), ih = Math.round(iw * 0.75), x = pw - iw - Math.round(pw * 0.02), y = Math.round(ph * 0.03), bd = Math.max(3, Math.round(pw * 0.004));
       r.setScissorTest(true); r.setScissor(x - bd, y - bd, iw + 2 * bd, ih + 2 * bd); r.setViewport(x - bd, y - bd, iw + 2 * bd, ih + 2 * bd); r.setClearColor(col('earth.snow'), 1); r.clear();
       r.setScissor(x, y, iw, ih); r.setViewport(x, y, iw, ih);
-      inset.position.set(-9.2, 4.4, -10.6); inset.lookAt(-3.4, 2.7, -5.4); r.render(S.scene, inset); r.setScissorTest(false); r.setClearColor(col(look.sky.clear), 1);
+      inset.position.set(-7.6, 4.0, -10.2); inset.lookAt(-3.4, 2.5, -5.4); r.render(S.scene, inset); r.setScissorTest(false); r.setClearColor(col(look.sky.clear), 1);
     }
     c.drawImage(A.canvas, 0, 0, w, h);
     const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
@@ -428,7 +427,13 @@ export function createTownArt(look = LOOK){
     geoCache.clear(); S = null;
     if (A.renderer){ const r = A.renderer; A.renderer = null; try { r.dispose(); r.forceContextLoss(); } catch { /* gone */ } }
   }
-  Object.assign(A, { init, setTown, setKid, update, render, dispose, applyTier, info: () => ({ ...A.stats, tier: A.gov.tier, gl: !!A.renderer, dead: A.dead, kinds: S ? S.kinds.size : 0, memory: A.renderer ? { ...A.renderer.info.memory } : null }) });
+  /* the triangles the scene holds (not what a frame draws: the shadow pass draws the casters again): static meshes and instances */
+  function trisIn(){
+    let st = 0, ins = 0;
+    if (S) S.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (o.isInstancedMesh) ins += n * o.count; else st += n; });
+    return { static: Math.round(st), instanced: Math.round(ins) };
+  }
+  Object.assign(A, { trisIn, init, setTown, setKid, update, render, dispose, applyTier, info: () => ({ ...A.stats, tier: A.gov.tier, gl: !!A.renderer, dead: A.dead, kinds: S ? S.kinds.size : 0, memory: A.renderer ? { ...A.renderer.info.memory } : null }) });
   Object.defineProperty(A, 'ready', { get: () => !!S });
   return A;
 }
