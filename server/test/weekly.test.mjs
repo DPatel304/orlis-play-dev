@@ -60,8 +60,8 @@ test('missed gifts come back: the rotation prefers what the family has not got, 
 });
 
 test('two gifts go with the first two featured games and one is for any game; fewer featured games leave more any-game gifts', () => {
-  const g = weekGifts({ weekIdx: 2900, featured: ['pop-party', 'rocket-race', 'leaf-pile'] });
-  assert.deepEqual(g.map(x => x.game), ['pop-party', 'rocket-race', null], 'two featured games and the any-game gift (a third featured game is not required nor used)');
+  const g = weekGifts({ weekIdx: 2900, featured: ['pop-party', 'ptero-flight', 'leaf-pile'] });
+  assert.deepEqual(g.map(x => x.game), ['pop-party', 'ptero-flight', null], 'two featured games and the any-game gift (a third featured game is not required nor used)');
   assert.deepEqual(g.map(x => x.n), [1, 2, 3]);
   assert.ok(g.every(x => ITEMS.find(i => i.id === x.item).slot === x.slot));
   assert.deepEqual(weekGifts({ weekIdx: 2900, featured: ['pop-party'] }).map(x => x.game), ['pop-party', null, null]);
