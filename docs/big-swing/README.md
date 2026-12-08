@@ -1,41 +1,43 @@
-# Big Swing: a baseball game (mock-ups, not built)
+# Big Swing: a baseball game (LABS)
 
 **Pitch.** "How about a baseball game now" (the owner). A sunny toy ballpark seen from behind the batters. Each child stands at their own home plate holding a big
-foam bat. Pitchy, a friendly teal toy pitching machine on the mound, lobs a big soft ball to each child's hitting ring, and a swing sends it soaring over the field
-to pop balloons or clear the fence. Then everyone runs the bases on the spot, catches a pop fly, and the round ends with one giant ball for everybody.
+foam bat. Lobbo, a friendly teal toy pitching machine on the mound, lobs a big soft ball to each child's hitting ring, and a swing sends it soaring over the field
+to pop balloons or clear the fence. The round ends with one giant ball for everybody.
 
 **Where the idea comes from (0116).** The genre is baseball (generic: bat, ball, diamond, bases). No real team, league, player, logo or stadium; no look borrowed
 from any baseball video game. What is ours: the toy pitching machine with a face, balloons as targets, the soft object-coloured balls, everyone batting at once
 in their own lane, nothing ever called a strike or an out.
 
-Status: **mock-ups only, waiting for the owner's yes.** Nothing is built and nothing is in LABS yet.
+**The owner's answers to the mock-ups (2026-12-08):** all together (every child bats at once, never turns); each child's own score (own stands and a winner);
+swinging only (no running the bases, no pop-fly catch); the pitcher is not called "Pitchy" as mocked up (now Lobbo). The mock-ups in `mockups/` still show the dropped ideas (turns,
+bases, pop fly) as they were reviewed.
 
 ## The Game Brief
-- **Type:** Catch/Pop (things arrive at you and you touch them, here with a swing), 2D kit. **Moods:** move, versus (or team: a question for the owner).
-- **Players:** 1 to 4, all batting at once, each with their own plate, ring and ball (recommended). The other way, turns at bat, is mocked up for comparison.
-  One child alone is big in the middle and keeps their number; two to four stand in a row, faces only in the pills (0088).
-- **Moves:** swing (main: the `sweep` move card; read as the River Row / White Water stroke, the hands' middle sweeping across the shoulders, timed to the ball
-  reaching the ring), run on the spot (the `run` card, at 0:27), reach up to catch (the `reach` card, at 1:01). No new detector, no finger or hand-shape tracking.
-- **Score:** a hit is 1, a hit that pops a balloon 2, a caught pop fly 3, over the fence 3 with fireworks. A miss is nothing: the ball goes boing and rolls away
+- **Type:** Catch/Pop (things arrive at you and you touch them, here with a swing), 2D kit. **Moods:** move, versus.
+- **Players:** 1 to 4, all batting at once, each with their own plate, ring and ball. One child alone is big in the middle and keeps their number; two to four
+  stand in a row, faces only in the pills (0088). Own scores: `tally()` per child, `winner()` the most hits (a tie is -1).
+- **Moves:** swing only (the `sweep` move card; read as the River Row / White Water stroke, the hands' middle sweeping across the shoulders, timed to the ball
+  reaching the ring). No other move. No new detector, no finger or hand-shape tracking.
+- **Score:** a hit is 1, a hit that pops a balloon 2, a golden ball 3, the finale's giant ball 3. A miss is nothing: the ball goes boing and rolls away
   with little stars, the child is never "out", no strikes are counted, the next ball comes anyway.
 - **Song:** none of its own; the Orlis music plays. Only existing sounds (boing, pop, whoosh, chime, fanfare, hooray); a "crack" of the bat would be the one new
   effect, and only if the owner wants it (else the existing pop).
-- **Art (new, in its own file):** Pitchy, the ballpark (fence, bunting, diamond, mound), the foam bat, the soft balls (the four object colours with white seams),
+- **Art (new, in its own file):** Lobbo, the ballpark (fence, bunting, diamond, mound), the foam bat, the soft balls (the four object colours with white seams),
   the hitting ring. The balloons are Pop Party's (`balloon-look.js`); the children are the Orlis cube characters from behind.
 
-## The timeline (90 s, `brief.json`; `node tools/pacing-check.mjs ../docs/big-swing/brief.json` passes: 10 rules, 1 with warnings)
+## The timeline
 | Time | Stage | What happens | Move |
 |---|---|---|---|
-| 0:00 | First swings | "Swing the bat!" A slow big ball to every child every 4 s, Pitchy puffs and lobs, the ring glows when the ball is close | swing |
+| 0:00 | First swings | "Swing the bat!" A slow big ball to every child every 4 s (first at 0:03), Lobbo puffs and lobs, the ring glows as it comes | swing |
 | 0:12 | | A puppy runs across the outfield chasing a ball | |
-| 0:27 | Run the bases! (set piece) | After a big hit everyone runs on the spot; their little runners go round the diamond | run |
-| 0:35 | Balloon sky | Balloons drift over the fence; hits pop them for 2 | swing |
-| 0:40 | | A seagull catches a ball and drops it back | |
-| 0:51 | | A big bunch of balloons floats up | |
-| 1:01 | | "Catch it!" a pop fly drops toward each child: reach up | reach |
-| 1:05 | Golden ball (set piece) | A golden ball for each child, worth 3, three quick swings | swing |
-| 1:15 | Finale: Everybody swing! | One giant ball for everybody at once, fireworks over the fence, dusk colours | swing |
+| 0:25 | Balloon sky | "Pop the balloons!" Balloons drift over the fence; a hit that reaches one pops it for 2 | swing |
+| 0:37 | | A seagull swoops by | |
+| 0:50 | Golden balls | "Golden balls!" Some balls come gold, worth 3, with sparkles | swing |
+| 1:02 | | A big bunch of balloons floats up from behind the fence | |
+| 1:15 | Finale: Everybody swing! | Dusk colours; each child's ball comes giant (worth 3), fireworks over the fence (1:24) | swing |
 | 1:28 | | Celebration, then the shell's Finished! and results | |
+
+`brief.json` (90 s, swinging only): `node tools/pacing-check.mjs ../docs/big-swing/brief.json` passes (10 rules, 1 warning: surprises at 1:15 and 1:24 are 9 s apart).
 
 ## Risks
 - A swing is fast: the sweep must count even when the wrist blurs (bands.js already recovers a blurred fast swing).
