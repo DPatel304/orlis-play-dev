@@ -36,7 +36,7 @@ import { FAVS } from '../ui/look.js';
 import { torsoLean, leanUnit } from './rocket-race.js';
 import { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from './rowing-race.js';
 import { riverWorld, fishJump, dock, mist, riverLine, finishMark, splash } from '../kit2d/rowing.js';
-import { raft, seatsFor, bladeNow, raftWake, noseWave, steerChevrons, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, beachBall, swimRing, barrel, bumper, crocodile } from '../kit2d/raft.js';
+import { raft, seatsFor, bladeNow, raftWake, noseWave, steerChevrons, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../kit2d/raft.js';
 
 export const ROUND = 90;
 /* the stages: the run, the chute, the boulders, the crocodile, the wave train, the falls (the finale) */
@@ -68,24 +68,16 @@ export const SCHEDULE = [
 ];
 /* the big waves of the wave train: each lifts the raft (a hop and a spray) */
 export const WAVE_T = [66, 69, 72];
-/* Big moments (0092), a second or two before the stage, and the hints in the small bubble. EVERY caption in the game is here (the owner may cut some) */
-export const WORDS = [
-  { at: 0, text: 'Paddle together!', icon: '' },
-  { at: 1, text: 'Rapids!', moment: true },
-  { at: 8, text: 'Catch the gems!', icon: '' },
-  { at: 12, text: 'Boink everything!', icon: '' },
-  { at: STAGES[1] - 1.5, text: 'Lean to turn!', moment: true },
-  { at: 22.6, text: 'Lean left!', moment: true },
-  { at: 26.6, text: 'Lean right!', moment: true },
-  { at: STAGES[2] - 1.5, text: 'Boulders!', moment: true },
-  { at: 43, text: 'Steer round the rocks!', icon: '' },
-  { at: STAGES[3] + 0.5, text: 'A friendly crocodile!', icon: '' },
-  { at: STAGES[4] - 1, text: 'Big waves!', moment: true },
-  { at: FINALE, text: 'Hold on!', moment: true },
-  { at: ROUND - 5, text: 'Hooray!', icon: '' }
-];
-/* the other words on the screen, made by the game as things happen (also here, in one place) */
-export const POPS = { boing: 'Boing!', fall: 'Wheee!', stars: 'Three stars!', landed: 'We made it!' };
+/* NO CAPTIONS (owner, 2026-12-08): no big banners and no hints in the small bubble. What the children need is cued by what they see and hear:
+   things floating into view, the move card, the roar and the mist of the falls. The only words are the little "+2" / "Boing!" pops at the raft
+   and the results line. (WORDS stays, empty, so a caption can come back in one place.) */
+export const WORDS = [];
+/* the words the game pops up at the raft as things happen */
+export const POPS = { boing: 'Boing!' };
+/* THE SURGE (the climax): SURGE_AT the river suddenly runs much faster toward the falls (SURGE.k times the speed, in SURGE.ramp s), the water at its
+   roughest, a rising roar and spray, the mist of the falls building at the top; the raft shoots over the lip (LIP_AT), hangs in the air, plunges, and
+   the river eases back to a cheerful run to the dock. */
+export const SURGE_AT = 70, SURGE = { k: 1.9, ramp: 1.4, roarGap: 0.9 };
 export const SAY_MIN = 1.6;
 
 /* ---------- the goal ---------- */
@@ -257,9 +249,9 @@ class WhiteWater {
     this.v = SPEED.v0; this.push = 0; this.scroll = 0; this.total = 0; this.gems = 0; this.gates = 0; this.stars = 0; this.shownTotal = 0;
     this.items = []; this.next = 0; this.flyers = []; this.rings = []; this.stars3 = [];
     this.fall = null; this.showerAt = null; this.showerN = 0; this.lipY = null; this.lipPassed = false;
-    this.say = { icon: '', text: WORDS[0].text, t: 0 }; this.pending = null; this.moment = new MomentSlot();
+    this.say = null; this.pending = null; this.moment = new MomentSlot();
     this.j = new Juice(); this.fx = null; this.rand = rng(31); this.reduced = reducedMotion();
-    this.sfxAt = -9; this.flash = 0; this.rapids = rapidsAt(0); this.rough = 0; this.mistK = 0.3; this.dockU = 0; this.landedAt = null; this.celebrated = null;
+    this.sfxAt = -9; this.flash = 0; this.rapids = rapidsAt(0); this.rough = 0; this.surge = 0; this.roarAt = -9; this.mistK = 0.3; this.dockU = 0; this.landedAt = null; this.celebrated = null;
     this.anchor = {}; this.hidePlayers = false; this.ry = RAFT_Y; this.avgThrust = 0; this.boingAt = -9;
     this.sq = 0; this.sqV = 0; this.pop = 0; this.grin = 0; this.boinks = 0; this.boinkAt = -9; this.waveN = 0;
   }
@@ -335,6 +327,8 @@ class WhiteWater {
     this.x += this.vx * dt;
     if (this.x < X_MIN){ this.x = X_MIN; this.vx = Math.abs(this.vx) * 0.25; }
     if (this.x > X_MAX){ this.x = X_MAX; this.vx = -Math.abs(this.vx) * 0.25; }
+    /* the current funnels the raft to the middle of the river as it rushes over the falls (and keeps it clear of the move card in the corner) */
+    if (!glide && t >= FINALE - 1.5 && !(this.fall && this.fall.t > 2.5)) this.x += (0.5 - this.x) * Math.min(1, dt * 1.4);
     if (glide){ const u = ease((t - GLIDE_AT) / GLIDE_SECS); this.x += (0.5 - this.x) * Math.min(1, dt * 1.6); this.ry = RAFT_Y + (STOP_Y - RAFT_Y) * u; }
     else this.ry = RAFT_Y;
     /* a knock's spin springs back */
@@ -352,16 +346,17 @@ class WhiteWater {
     let lift = 0, cheer = 0;
     if (this.fall){
       const f = this.fall.t = this.fall.t + dt, u = f;
-      lift = u < 0.55 ? 0.1 * ease(u / 0.55) : u < 0.8 ? 0.1 - 0.15 * ease((u - 0.55) / 0.25) : u < 1.5 ? -0.05 * (1 - ease((u - 0.8) / 0.7)) : 0;
+      /* up and out over the lip, a hang in the air, then down hard and a bounce back */
+      lift = u < 0.75 ? 0.16 * ease(u / 0.75) : u < 1.05 ? 0.16 - 0.24 * ease((u - 0.75) / 0.3) : u < 1.9 ? -0.08 * (1 - ease((u - 1.05) / 0.85)) : 0;
       cheer = ease((u - 0.1) / 0.3) * (u < 3.6 ? 1 : clamp(1 - (u - 3.6) / 0.6, 0, 1));
-      if (u >= 0.55 && !this.fall.hit){ this.fall.hit = true; this._plunge(W, H); }
+      if (u >= 0.9 && !this.fall.hit){ this.fall.hit = true; this._plunge(W, H); }
     }
     if (this.hop > 0) lift += 0.06 * Math.sin((1 - this.hop) * Math.PI);
     if (this.pop > 0) lift += 0.07 * Math.sin((1 - this.pop) * Math.PI);
     this.lift = lift; this.cheer = Math.max(cheer, this.celebrated != null && this.t < this.celebrated + 3 ? 0.9 : 0, this.landedAt != null ? 1 : 0);
   }
   _plunge(W, H){
-    sfx.splash?.(); sfx.whoosh?.(); this.j.kick(14); this.flash = 0.6; this.moment.say(POPS.fall, { warn: false });
+    sfx.splash?.(); sfx.whoosh?.(); this.j.kick(20); this.flash = 0.7; this._spray(W, H, 24); 
     const S = SIZE * H, x = this.x * W, y = this.ry * H;
     this.rings.push({ x, y: y + S * 0.1, r: S * 1.4, k: 0, len: 0.9 }, { x, y: y + S * 0.1, r: S * 0.9, k: 0, len: 0.7 });
     if (this.fx){ this.fx.confetti(x, y - S * 0.2, 24, 1.1); for (const d of [-1, 1]) this.fx.dust(x + d * S * 0.3, y, d, 'earth.snow', 6); }
@@ -414,7 +409,14 @@ class WhiteWater {
     const d = this.dt || 1 / 60;
     this.rapids = lerpTo(this.rapids, rapidsAt(t), 2.2, d);
     this.rough = lerpTo(this.rough, t >= STAGES[4] - 0.5 && t < LIP_AT ? 1 : 0, 2, d);
-    this.mistK = lerpTo(this.mistK, (this.lipY != null && this.lipY > -0.1 && !this.landedAt) ? 1 : t >= 3 ? 0.3 + 0.5 * this.rapids : 0.3, 0.9, d);
+    /* the surge: on toward the lip, the speed and the roughness climb; after the plunge it eases off */
+    const surgeWant = t >= SURGE_AT && !(this.fall && this.fall.hit) ? 1 : 0;
+    this.surge = lerpTo(this.surge, surgeWant, surgeWant ? 1 / SURGE.ramp * 2.2 : 0.8, d);
+    if (t >= SURGE_AT && fire('surge')){ sfx.whoosh?.(); sfx.splash?.(); this.j.kick(8); this.flash = 0.3; this._spray(W, H, 14); this.hop = 1; }
+    if (this.surge > 0.5 && !(this.fall && this.fall.hit) && t - this.roarAt > SURGE.roarGap * (1.2 - 0.5 * this.surge)){
+      this.roarAt = t; sfx.whoosh?.(); this.j.kick(2 + 3 * this.surge); this._spray(W, H, 6);
+    }
+    this.mistK = lerpTo(this.mistK, ((this.lipY != null && this.lipY > -0.1) || (this.surge > 0.3 && !this.lipPassed)) && !this.landedAt ? 1 : t >= 3 ? 0.3 + 0.5 * this.rapids : 0.3, 0.9, d);
   }
   /* a big wave lifts the raft: a hop, a shake and a spray */
   _wave(W, H){ sfx.whoosh?.(); this.hop = 1; this.j.kick(6); this.flash = 0.25; this._spray(W, H, 10); }
@@ -438,7 +440,7 @@ class WhiteWater {
     this.push += (this.avgThrust - this.push) * Math.min(1, dt * 2.5);
     this.dockU = t >= DOCK_AT ? ease((t - DOCK_AT) / DOCK_SECS) : 0;
     const f = t >= GLIDE_AT ? 1 - 0.85 * ease((t - GLIDE_AT) / (GLIDE_SECS * 0.8)) : 1;
-    this.v = (SPEED.v0 + SPEED.v1 * this.push) * (1 + SPEED.rapids * this.rapids) * (1 - 0.45 * ease(this.slow)) * f;
+    this.v = (SPEED.v0 + SPEED.v1 * this.push) * (1 + SPEED.rapids * this.rapids) * (1 - 0.45 * ease(this.slow)) * f * (1 + (SURGE.k - 1) * this.surge);
     const dy = this.v * dt; this.scroll += dy;
     /* what floats in */
     while (this.next < COURSE.length && COURSE[this.next].at <= t){ this._spawn(COURSE[this.next]); this.next++; }
@@ -448,7 +450,7 @@ class WhiteWater {
     const S = SIZE * H, rx = this.x * W, ry = (this.ry + this.dy) * H;
     for (const o of this.items){
       o.y += dy;
-      if (o.kind === 'lip'){ this.lipY = o.y; if (o.y >= RAFT_Y - 0.02 && !this.lipPassed){ this.lipPassed = true; this.fall = { t: 0, hit: false }; sfx.whoosh?.(); this._say(POPS.fall); } continue; }
+      if (o.kind === 'lip'){ this.lipY = o.y; if (o.y >= RAFT_Y - 0.02 && !this.lipPassed){ this.lipPassed = true; this.fall = { t: 0, hit: false }; sfx.whoosh?.(); sfx.hooray?.(); } continue; }
       /* a thing that was boinked (or popped out of the crocodile) slides off and slows down */
       if (o.bvx || o.bvy){ o.x += o.bvx * dt; o.y += o.bvy * dt; const dr = Math.exp(-dt * 1.7); o.bvx *= dr; o.bvy *= dr; if (Math.abs(o.bvx) < 0.003 && Math.abs(o.bvy) < 0.003) o.bvx = o.bvy = 0; }
       if (o.spin) o.rot = (o.rot || 0) + o.spin * dt, o.spin *= Math.exp(-dt * 1.2);
@@ -522,7 +524,7 @@ class WhiteWater {
   }
   _stars(){
     const n = MILESTONES.filter(m => this.total >= m).length;
-    if (n > this.stars){ this.stars = n; sfx.fanfare?.(); this.j.kick(5); if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.12, 24, 1); if (n === 3 && !this.said3){ this.said3 = true; this._say(POPS.stars, ''); } }
+    if (n > this.stars){ this.stars = n; sfx.fanfare?.(); this.j.kick(5); if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.12, 24, 1);  }
   }
   /* a knock: a soft boing, the raft spins a little and slides off, the riders wobble; nothing is lost */
   _bump(o, px, py, W, H){
@@ -565,7 +567,6 @@ class WhiteWater {
     const t = this.t;
     if (t >= LANDED && !this.fired.has('landed')){
       this.fired.add('landed'); this.landedAt = t;
-      this.moment.say(POPS.landed, { warn: false });
       sfx.hooray?.(); sfx.fanfare?.(); this.j.kick(8);
       for (const x of [0.25, 0.75]) this.fx.confetti(W * x, H * 0.3, 40, 1.2);
     }
@@ -578,6 +579,7 @@ class WhiteWater {
     const t = this.t;
     riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 0, dusk: 0, lanes: [] });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
+    if (!this.reduced) rushLines(c, W, H, this.surge * (this.fall && this.fall.hit ? 0 : 1), t);
     this._creatures(c, W, H);
     this._things(c, W, H, false);
     if (!this.hidePlayers) this._raftDraw(c, W, H);
@@ -681,7 +683,7 @@ class WhiteWater {
   holdStep(dt){ this.j.step(dt); this.fx && this.fx.step(dt); }
   /* How to play (0091): the move and its words */
   howTo(){ return { move: 'sweep', text: this._firstWords(), icon: '' }; }
-  _firstWords(){ return this._seats().length === 1 ? 'Paddle and lean to steer!' : WORDS[0].text; }
+  _firstWords(){ return this._seats().length === 1 ? 'Paddle and lean to steer!' : 'Paddle together!'; }
   /* the move card: the paddle at the start, the lean as the chute begins, arms up for the falls */
   card(){
     const t = this.t;

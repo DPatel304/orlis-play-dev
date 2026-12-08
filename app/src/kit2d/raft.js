@@ -272,9 +272,14 @@ export function log(c, x, y, len, thick, ang = 0, t = 0){
 export function fallLip(c, W, H, y, k = 1, t = 0){
   if (k <= 0.01) return;
   c.save(); c.globalAlpha *= clamp(k, 0, 1);
-  const bandH = H * 0.1;
-  let g = c.createLinearGradient(0, y - bandH, 0, y); g.addColorStop(0, alpha('sea.far', 0)); g.addColorStop(1, alpha('sea.deep', 0.55));
+  /* beyond the edge, the river far below: a deep band, and the falls' mist billowing up out of the drop */
+  const bandH = H * 0.2;
+  let g = c.createLinearGradient(0, y - bandH, 0, y); g.addColorStop(0, alpha('sea.far', 0)); g.addColorStop(0.55, alpha('sea.deep', 0.45)); g.addColorStop(1, alpha('sea.shade', 0.8));
   c.fillStyle = g; c.fillRect(0, y - bandH, W, bandH);
+  for (let m = 0; m < 14; m++){
+    const x = W * ((m * 0.083 + 0.04) % 1), up = ((t * 0.35 + m * 0.29) % 1), r = H * (0.05 + 0.07 * up);
+    c.fillStyle = alpha('earth.snow', 0.55 * (1 - up)); c.beginPath(); c.arc(x + Math.sin(m * 2 + t * 0.8) * H * 0.02, y - H * 0.03 - up * H * 0.2, r, 0, TAU); c.fill();
+  }
   c.strokeStyle = alpha('earth.snow', 0.55); c.lineCap = 'round'; c.lineWidth = Math.max(2, H * 0.004);
   for (let m = 0; m < 26; m++){ const x = W * ((m * 0.0397 + 0.02) % 1), yy = y - bandH * (0.15 + 0.8 * ((m * 7) % 5) / 5) + ((t * H * 0.16 + m * 37) % (H * 0.03)); c.beginPath(); c.moveTo(x, yy); c.lineTo(x, yy + H * 0.025); c.stroke(); }
   /* the edge: a ragged white lip */
@@ -284,6 +289,17 @@ export function fallLip(c, W, H, y, k = 1, t = 0){
   /* spray puffs along the edge */
   c.fillStyle = alpha('earth.snow', 0.5);
   for (let m = 0; m < 18; m++){ const x = W * ((m * 0.061 + 0.03) % 1), up = ((t * 0.55 + m * 0.37) % 1), r = H * (0.018 + 0.03 * up); c.globalAlpha = clamp(k, 0, 1) * 0.5 * (1 - up); c.beginPath(); c.arc(x + Math.sin(m + t) * H * 0.01, y - up * H * 0.07, r, 0, TAU); c.fill(); }
+  c.restore();
+}
+/* THE SURGE: the river rushing toward the falls, long white streaks racing down the water past the raft (k 0..1, how hard it surges) */
+export function rushLines(c, W, H, k, t = 0){
+  if (k <= 0.02) return;
+  c.save(); c.lineCap = 'round';
+  for (let m = 0; m < 22; m++){
+    const x = W * (0.08 + 0.84 * ((m * 0.618) % 1)), len = H * (0.12 + 0.12 * ((m * 3) % 5) / 5), sp = H * (1.6 + 0.5 * (m % 3)), y = ((t * sp + m * 331) % (H + len)) - len;
+    c.strokeStyle = alpha('earth.snow', (0.35 + 0.3 * ((m * 7) % 3) / 3) * k); c.lineWidth = Math.max(2, H * (0.003 + 0.002 * (m % 2)));
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(m) * H * 0.006, y + len); c.stroke();
+  }
   c.restore();
 }
 /* the churning pool where the fall lands: a patch of white water that fades away below the lip (y pixels, the lip's height; fade 0..1) */

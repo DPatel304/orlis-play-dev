@@ -60,3 +60,10 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 ## Pictures
 `stills/`: 0 cover, 1 the run (four riders, a duck ahead), 2 the chute (a slalom gate), 3 the boulders (a beach ball boink), 4 the crocodile boinked (yawn gems popping), 5 the crocodile arriving, 6 the wave train,
 7 the falls' lip, 8 the dock, 9 one rider, 10 four riders (pixel ratio 2, three stars), 11 the results. Transform drift: 0 frames in every run (1x and dpr 2).
+
+## 2026-12-08: no captions, and the surge into the falls
+- No big banners and no hints at all (the owner): `WORDS` is empty, `POPS` is only "Boing!". The only words left are the "+2" pops at the raft and the results line.
+  The cues are what children see and hear: things floating into view, the move card (arms up for the falls), the roar, spray and mist.
+- The falls are the climax: at 1:10 (`SURGE_AT`) the river suddenly runs about twice as fast, white streaks race past the raft, the roar and spray
+  pulse, the mist of the falls billows up at the top and the current funnels the raft to the middle. Over the lip it hangs in the air longer and
+  lands with a bigger splash and shake, then the river eases back for the coin shower and the dock.

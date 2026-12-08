@@ -159,10 +159,25 @@ test('there are many boinkables across the whole round: five bouncy kinds and th
   assert.ok(n.length >= 28, `${n.length} boinkables`);
   for (let t = 0; t < 70; t += 15) assert.ok(n.filter(o => o.at >= t && o.at < t + 15).length >= 4, `some in ${t}..${t + 15}`);
   assert.ok(COURSE.some(o => o.kind === 'rock') && COURSE.some(o => o.kind === 'log'), 'rocks and logs as before');
-  for (const w of WORDS) assert.ok(!/whale/i.test(w.text) && !/calm|rainbow/i.test(w.text), w.text);
-  assert.ok(WORDS.some(w => w.text === 'A friendly crocodile!'));
+  assert.equal(WORDS.length, 0, 'no banners and no hints (owner, 2026-12-08)');
   assert.ok(!SCHEDULE.some(s => /whale|rainbow|ducks|frog/.test(s.kind)));
-  assert.ok(Object.values(POPS).every(x => typeof x === 'string'));
+  assert.deepEqual(Object.values(POPS), ['Boing!']);
+});
+
+test('no words on the screen in a whole round but the pops at the raft; the surge speeds the river up into the falls, and it eases after', async () => {
+  const { SURGE_AT } = await import('../src/games/white-water.js');
+  players(2); const g = game.create(2); let sawWords = false, vBefore = 0, vSurge = 0, vAfter = 0;
+  for (let i = 0; i < 90 * 30; i++){
+    g.step(1 / 30, 1920, 1080);
+    const h = g.hud(); if ((h.words && h.words.text) || (h.moment && h.moment.text)) sawWords = true;
+    if (g.t > SURGE_AT - 3 && g.t < SURGE_AT - 1) vBefore = Math.max(vBefore, g.v);
+    if (g.t > SURGE_AT + 2.5 && g.t < SURGE_AT + 4) vSurge = Math.max(vSurge, g.v);
+    if (g.t > 84 && g.t < 85) vAfter = g.v;
+  }
+  assert.ok(!sawWords, 'no banner or hint');
+  assert.ok(vSurge > vBefore * 1.4, `surge ${vSurge} vs ${vBefore}`);
+  assert.ok(vAfter < vSurge, 'eases after the plunge');
+  assert.ok(g.lipPassed && g.fall && g.fall.hit, 'over the falls');
 });
 
 test('a boink: a big BOING, squash and bounce, the thing bounces off and floats on, the team gets its points; it is a goal', () => {
