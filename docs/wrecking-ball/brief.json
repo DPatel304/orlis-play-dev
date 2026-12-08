@@ -1,0 +1,292 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "toy-town",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "block-street",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "party-blocks",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "peak"
+  },
+  {
+   "id": "tall-tower",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 2,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 6,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 10,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 10,
+   "move": "pigeons",
+   "kind": "surprise"
+  },
+  {
+   "t": 14,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 18,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 22,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 22,
+   "move": "balloon",
+   "kind": "surprise"
+  },
+  {
+   "t": 26,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 29,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 33,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 35,
+   "move": "jelly-tower",
+   "kind": "surprise"
+  },
+  {
+   "t": 37,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 41,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 45,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 47,
+   "move": "toy-train",
+   "kind": "surprise"
+  },
+  {
+   "t": 50,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 54,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 58,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 59,
+   "move": "party-blocks",
+   "kind": "surprise"
+  },
+  {
+   "t": 61,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 64,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 67,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 71,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 72,
+   "move": "confetti-rainbow",
+   "kind": "surprise"
+  },
+  {
+   "t": 74,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 77,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 81,
+   "move": "scrub",
+   "kind": "action"
+  },
+  {
+   "t": 82,
+   "move": "tall-tower-wobble-fireworks",
+   "kind": "surprise"
+  },
+  {
+   "t": 84,
+   "move": "jump",
+   "kind": "action"
+  },
+  {
+   "t": 87,
+   "move": "celebrate",
+   "kind": "surprise"
+  }
+ ],
+ "moves": {
+  "main": "scrub",
+  "extra": [
+   "jump",
+   "lean"
+  ]
+ },
+ "cues": [
+  {
+   "t": 0,
+   "move": "scrub"
+  },
+  {
+   "t": 4,
+   "move": "scrub"
+  },
+  {
+   "t": 8,
+   "move": "scrub"
+  },
+  {
+   "t": 12,
+   "move": "scrub"
+  },
+  {
+   "t": 16,
+   "move": "scrub"
+  },
+  {
+   "t": 20,
+   "move": "scrub"
+  },
+  {
+   "t": 24,
+   "move": "scrub"
+  },
+  {
+   "t": 27,
+   "move": "jump"
+  },
+  {
+   "t": 31,
+   "move": "scrub"
+  },
+  {
+   "t": 35,
+   "move": "jump"
+  },
+  {
+   "t": 39,
+   "move": "scrub"
+  },
+  {
+   "t": 43,
+   "move": "jump"
+  },
+  {
+   "t": 48,
+   "move": "scrub"
+  },
+  {
+   "t": 52,
+   "move": "jump"
+  },
+  {
+   "t": 56,
+   "move": "scrub"
+  },
+  {
+   "t": 59,
+   "move": "jump"
+  },
+  {
+   "t": 62,
+   "move": "lean"
+  },
+  {
+   "t": 65,
+   "move": "scrub"
+  },
+  {
+   "t": 69,
+   "move": "jump"
+  },
+  {
+   "t": 72,
+   "move": "lean"
+  },
+  {
+   "t": 75,
+   "move": "scrub"
+  },
+  {
+   "t": 79,
+   "move": "scrub"
+  },
+  {
+   "t": 82,
+   "move": "jump"
+  }
+ ]
+}
