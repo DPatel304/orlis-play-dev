@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, timeline,
-  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE } from '../src/games/pop-party.js';
+  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER } from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';
@@ -632,4 +632,13 @@ test('new balloons come up by the players, and by whoever has popped the fewest'
   inst._parade();
   const y = inst.balloons.find(b => b.parade).by;
   assert.ok(inst.reach.every(r => r.has(y)), `parade at ${y.toFixed(2)}`);
+});
+
+test('more players, more balloons: a quarter more for each player after the first, the same for one', () => {
+  const at = (n, t) => { const inst = popParty.create(n); inst.t = t; return inst.target(); };
+  for (const t of [1, 40, FINALE + 1]){
+    const one = at(1, t);
+    for (let n = 2; n <= 4; n++) assert.ok(Math.abs(at(n, t) - one * (1 + PER_PLAYER * (n - 1))) < 1e-9, `${n} players at ${t} s`);
+  }
+  assert.equal(at(1, FINALE + 1), 24 * MORE);
 });
