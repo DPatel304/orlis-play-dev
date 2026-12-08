@@ -1,6 +1,27 @@
-# Treasure Trail: Game Brief (mock-up stage, not built)
+# Treasure Trail
 
-**Status:** brief and look stills for the owner's review. Nothing is built yet (0116 step 2).
+**Status:** built, in LABS (Settings > Testing > Test games), 2026-12-08. The owner's answers to the mock-ups: clues do NOT grow after a miss; the treasure is shuffled every game; the name and Pebble are kept; the first build has 4 endings (1 treasure, 3 silly) to playtest sooner. The losing endings and the missing clock are decision [0123](../decisions/0123-treasure-trail-silly-endings-and-no-clock.md).
+
+## What was built
+- `app/src/games/treasure-trail.js` (the story, the choosing, the flow, the drawing order), `app/src/games/treasure-trail-art.js` (Pebble, the scenes, the cards, the endings), the cover in `app/src/ui/covers.js`, the line in `app/src/ui/menu.js`, in `LABS`.
+- **The story (STORY):** the beach (LEAN: the palm path or the rock pools) leads to the hill (JUMP by one of two doors) or the cove (JUMP by one of two sea arches). Four ending slots; each game deals the treasure into one and the pudding party, the duck pond and the giant's sneeze into the others. The same deal holds for every retry within a game.
+- **Choosing:** each child's colour pip under the card they choose; the way with the most children fills a gold ring over 1.8 s. Lean: past 0.3 of a full lean. Jump: the door on the side the child stepped to (from where they stood when the fork began), else the half of the picture they stand in; a jump counts for 1.6 s. Ties: the average lean, or the ring already ahead. Nobody for 5 s: the move icons hop and Pebble points each way; nobody for 20 s: Pebble picks.
+- **Clues** (always the same size): gold footprints and twinkles on the right path, a gold star over the right door, a glint under the right arch, and a soft chime when the team turns to the right way. At the hill or the cove when the treasure is down the other branch, neither way has a clue.
+- **Flow:** the map (3.6 s, first time only), a fork, the chosen card pops (1.2 s), Pebble trots off (1.6 s), the next scene by the standard 0.3 s crossfade; a silly ending plays 5.5 s, the map rolls back (2.6 s), the first fork again; the treasure plays 6.5 s, then the shell's Finished! and the one team stand.
+- Words: only "Lean to pick a path" and "Jump by the door you want", the first time each fork kind comes up. No song (the Orlis music); existing sound effects only.
+
+## Checked
+- `app/test/treasure-trail.test.mjs` (9 tests: the story, the deal, the choosing, the clue path to the treasure, a miss back to the beach with the treasure unmoved, the auto pick, every phase draws); the full suites: app 2,212 pass, server 157 pass.
+- The playtest rig (`tools/playtest/rig.mjs` brain): whole games through the real shell for 1c, 2m and 4m, each ending in the treasure and the results; 0 transform-drift frames at pixel ratio 1 and 2 (`tools/round-capture.mjs ... --dpr 2`). Other games' brains are unchanged.
+- Stills of every scene from the real game: `node tools/treasure-trail-stills.mjs` (with vite, `BASE=`); a whole hunt with one miss as a video: `node tools/treasure-trail-movie.mjs`.
+- No pacing check: the game has no clock and no 90 s timeline (0123).
+
+## Not checked yet
+- The real TV and real children: whether a 3-year-old understands "jump by the door" (stepping toward it), how often a family misses, and whether a run of misses frustrates the youngest.
+- The lean and jump thresholds with real bodies (only the rig's synthetic bodies so far).
+
+## The brief as mocked up
+
 
 ## 1. Name and pitch
 **Treasure Trail.** Pebble, a friendly otter in an explorer's scarf, finds a treasure map on the beach. The family follows the dotted trail across the island, and at each of three forks the children choose the way with their bodies: lean to a path, strike a pose, jump at a door. One way ends at the glowing treasure chest; the other seven end somewhere silly (a giant jelly pudding splat, a duck pond, a sleepy giant's sneeze) and the trail zips straight back to the beach for another go.
@@ -27,7 +48,7 @@ New art: Pebble, the island scenes (beach, palm path and river, rock pools, the 
 | Rock pools | Little boat (arms out) | Left arch | Duck pond: a duck sits on Pebble |
 | Rock pools | Little boat (arms out) | Right arch | Whale fountain: bubble bath for everyone |
 
-**Clues, no words:** the right way always has a small gold glint, gold footprints or a twinkling star, Pebble's nose points that way, and a soft chime plays when the team leans toward it. Each retry the clues grow a little bigger and brighter.
+**Clues, no words:** the right way always has a small gold glint, gold footprints or a twinkling star, Pebble's nose points that way, and a soft chime plays when the team leans toward it. The clues stay the same size on every retry (owner).
 
 ## 5. How a choice is made
 Two choice cards float over the two ways, each with a picture and its move. Each child's colour pip sits under the card they are choosing; the card with the most children grows a gold ring that fills over about 2 s while they hold it, then the team goes that way. Ties: the team's average (the average lean; for poses and jumps, whichever card is ahead on hold time). Nobody moving for 5 s: Pebble points and the move icon bounces. No clock, no countdown numbers.
@@ -42,7 +63,7 @@ Seven of eight endings miss the treasure. Each is silly, never scary or sad: eve
 No new song (0116): the Orlis music plays. Existing effects: a whoosh for travel, a chime for the clue, pop/boing/splat for the endings, the confetti burst for the treasure.
 
 ## 9. Open questions for the owner
-See the thread; recorded here once answered.
+Answered (2026-12-08): clues do not grow; the treasure is shuffled; the name and Pebble are kept; 4 endings first.
 
 ## Pictures (mock-ups, synthetic, not the game)
 Made with `node tools/treasure-trail-mock.mjs` (in `app/`).

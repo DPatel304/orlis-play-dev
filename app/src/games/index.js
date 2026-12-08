@@ -28,6 +28,7 @@ import bigSwing from './big-swing.js';
 import twinkleSky from './twinkle-sky.js';
 import moveTrain from './move-train.js';
 import appleCatch from './apple-catch.js';
+import treasureTrail from './treasure-trail.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
@@ -46,7 +47,8 @@ export const GAMES = [popParty, rocketRace, sleepyBear, leafPile, stackItHigh, s
 /* (Strike a Pose: fit through the shape on the wall coming down your path; a test game until the owner has played it) */
 /* (Big Swing, a baseball batting game (docs/big-swing/README.md): every child bats at once, Lobbo the toy pitching machine lobs a ball to each, swing to hit it; a test game until the owner has played it) */
 /* (Apple Catch, a team lean game (docs/apple-catch/README.md): everyone's character holds one basket, the team's lean steers it under falling apples; Bunny Blanket reworked as lean-only, and it replaced Bunny Blanket in Labs on 2026-12-08 (the owner's choice; bunny-blanket.js stays, listed nowhere); a test game until the owner has played it) */
-export const LABS = [mirrorCubo, tinyDash, ninjaCourse, whiteWater, glowBeats, bigSwing, twinkleSky, strikeAPose, moveTrain, appleCatch, lostAlienShip];
+/* (Treasure Trail, a choose-your-way story (docs/treasure-trail/README.md): lean and jump to pick the way, one way to the treasure, silly endings send you back to the beach; a test game until the owner has played it) */
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, whiteWater, glowBeats, bigSwing, twinkleSky, strikeAPose, moveTrain, appleCatch, lostAlienShip, treasureTrail];
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */

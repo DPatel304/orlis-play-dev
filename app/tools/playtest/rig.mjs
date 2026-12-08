@@ -1118,6 +1118,21 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Treasure Trail: at a fork each person picks a way (most follow the gold clue, some don't) and leans to it, or steps toward its door and jumps */
+  'treasure-trail': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst; p.mem.now = now; p.cmd.hold = false;
+      const ask = g && typeof g.asks === 'function' ? g.asks() : null, m = p.mem.tt || (p.mem.tt = { key: '', way: -1, home: null, at: 0 });
+      if (!ask){ m.key = ''; p.cmd.lean = (p.mem.leanNow || 0) * 0.5; p.mem.leanNow = p.cmd.lean; idleStance(p, now, null); p.state = 'idle'; return; }
+      const key = g.tries + ':' + ask.node;
+      if (m.key !== key){ m.key = key; m.home = p.sx; m.at = g.t + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.8; m.way = ask.clue >= 0 && p.rng() < (p.isChild ? 0.6 : 0.75) ? ask.clue : (p.rng() < 0.5 ? 0 : 1); }
+      if (g.t < m.at){ idleStance(p, now, null); return; }
+      const d = m.way ? 1 : -1; p.state = 'on';
+      if (ask.move === 'lean'){ p.mem.leanNow = (p.mem.leanNow || 0) + (d * 0.85 - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3.5 : 2.5)); p.cmd.lean = p.mem.leanNow * p.amp.lean; p.releaseHands(now); }
+      else { p.cmd.lean = 0; p.walkTo(m.home + d * 0.09); if (Math.abs(p.sx - (m.home + d * 0.09)) < 0.03) doMove(p, 'jump', now, dt); else p.releaseHands(now); }
+    }
+  },
+
   /* ------------------------------------------------------------ Apple Catch: everyone leans toward the next falling apple (the team's average lean steers the one basket); a child a little keener than a grown-up, each a little late */
   'apple-catch': {
     act(ctx, p, now, dt){

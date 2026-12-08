@@ -37,6 +37,7 @@ import { normalizeLook } from './look.js';
 const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { cuboFigure, body as charBody } from './avatar-art.js';
 import { sky as tsSky, grumbles as tsGrumbles, balloon as tsBalloon, grump as tsGrump, pod as tsPod, shot as tsShot } from '../games/twinkle-sky-art.js';
+import * as TT from '../games/treasure-trail-art.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -112,6 +113,19 @@ const ART = {
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
   /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
   'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),
+  /* Treasure Trail: the beach, Pebble the otter holding the map open, the treasure chest half in the sand and glinting, two children cheering (the game's own pieces) */
+  'treasure-trail': (c, W, H) => {
+    const s = H / 1080, LW = W / s;
+    c.save(); c.scale(s, s); TT.begin(c, LW);
+    TT.sky(); TT.sea(1080 * 0.42, 1080 * 0.58, 0); TT.sand(1080 * 0.58);
+    TT.palm(LW * 0.08, 1080 * 0.92, 1.25, 0.25); TT.palm(LW * 0.93, 1080 * 0.9, 1.1, -0.3, { dark: true });
+    TT.glow(LW * 0.68, 1080 * 0.64, 240, 'ui.gold', 0.55); TT.rays(LW * 0.68, 1080 * 0.64, 400, 14, 0.1, 0.14);
+    TT.chest(LW * 0.68, 1080 * 0.72, 0.8, { open: 0.15, buried: true });
+    for (let k = 0; k < 4; k++) TT.sparkle(LW * 0.62 + k * 70, 1080 * 0.56 - (k % 2) * 40, 20 + (k % 2) * 8, k % 2 ? 'earth.snow' : 'ui.gold', k);
+    TT.pebble(LW * 0.42, 1080 * 0.8, 340, { pose: 'map', face: 'happy' });
+    [0, 1].forEach((i, k) => { const x = LW * (k ? 0.86 : 0.17), feet = 1080 * 0.99; charBody(c, x, feet, 380, GENERIC_LOOK(i), 0, 'cheer', { still: true }); });
+    c.restore();
+  },
   /* Apple Catch: the orchard, two children's characters holding the one wicker basket, an apple dropping in, a golden apple and another falling from the canopy (the game's own pieces) */
   'apple-catch': (c, W, H) => {
     acOrchard(c, W, H, 0, 0);
