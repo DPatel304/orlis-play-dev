@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const OUT = opt('out', '/tmp/glow-mock/'), Q = +opt('quality', 85), only = opt('only', '').split(',').filter(Boolean);
-const FRAMES = ['road-curve', 'road-hill', 'orb-a-drums', 'orb-b-bubbles', 'orb-c-stars', 'orb-d-lanterns', 'shared-2-players', 'shared-4-players', 'orb-sheet'];
+const FRAMES = ['road-curve', 'road-hill', 'orb-a-drums', 'orb-b-bubbles', 'orb-c-stars', 'orb-d-lanterns', 'shared-2-players', 'shared-4-players', 'orb-sheet', 'target-sheet', 'target-e-gems', 'target-f-hex', 'target-g-tiles', 'target-h-bolts', 'shared-4-hex'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.json': 'application/json' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');
 mkdirSync(OUT, { recursive: true });

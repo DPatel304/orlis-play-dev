@@ -209,6 +209,108 @@ function hitBurst(style, x, y, R, col, k = 0.35){
 /* the nearest palette name of a player colour, for firework() */
 function hexName(col){ return PLAYER_COLORS.indexOf(col) >= 0 ? ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'][PLAYER_COLORS.indexOf(col)] : 'earth.snow'; }
 
+
+/* ----------------------------------------------------------------------------------------------- the NOT-ROUND targets (E gems, F hex pads, G tiles, H arrows)
+   One painter for four silhouettes: each is a polygon in units of R, rounded at the corners. The same path draws the ink edge, the rim, the face, the bevel, the glow, the debris of the hit
+   and the closing cue (the same outline, bigger, shrinking onto the target exactly on the beat). */
+const NR = {
+  E: { name: 'Glow gems',   cy: 0.15, rad: 0.1,  pad: 'thing.teal',   big: 'thing.scarlet', pts: [[-0.55, -0.85], [0.55, -0.85], [1.0, -0.25], [0, 1.15], [-1.0, -0.25]] },
+  F: { name: 'Hex pads',    cy: 0,    rad: 0.14, pad: 'thing.orange', big: 'thing.teal',    pts: Array.from({ length: 6 }, (_, i) => [1.1 * Math.cos(i * Math.PI / 3), 1.1 * Math.sin(i * Math.PI / 3)]) },
+  G: { name: 'Glow tiles',  cy: 0,    rad: 0.3,  pad: 'thing.teal',   big: 'thing.orange',  pts: [[-0.95, -0.95], [0.95, -0.95], [0.95, 0.95], [-0.95, 0.95]] },
+  H: { name: 'Glow arrows', cy: -0.07, rad: 0.1, pad: 'thing.teal',   big: 'thing.orange',  pts: [[0, -1.15], [1.1, -0.05], [0.62, -0.05], [0.62, 1.0], [-0.62, 1.0], [-0.62, -0.05], [-1.1, -0.05]] }
+};
+const NR_BIG = 1.3;
+/* a polygon with round corners, centred (cy) and scaled by R*sc, added to the current path */
+function polyAt(S, R, sc, dx = 0, dy = 0){
+  const d = NR[S], P = d.pts.map(([px, py]) => [(px) * R * sc + dx, (py - d.cy) * R * sc + dy]), n = P.length, rad = d.rad * R * sc;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const m0 = mid(P[n - 1], P[0]); c.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++){ const v = P[i], m = mid(v, P[(i + 1) % n]); c.arcTo(v[0], v[1], m[0], m[1], rad); }
+  c.closePath();
+}
+function inShape(S, px, py, R, sc, f){ const d = NR[S]; return [px * R * sc, (py - d.cy) * R * sc]; }
+function poly(pts, S, R, close = true){ const d = NR[S]; c.beginPath(); pts.forEach(([px, py], i) => { const x = px * R, y = (py - d.cy) * R; i ? c.lineTo(x, y) : c.moveTo(x, y); }); if (close) c.closePath(); }
+function sparkle(x, y, s, a = 1){ c.save(); c.globalAlpha *= a; c.fillStyle = color('earth.snow'); c.beginPath(); for (let i = 0; i < 8; i++){ const an = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? s * 0.22 : s; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fill(); c.restore(); }
+
+/* the target body at the origin (already translated / rotated): glow, ink edge, rim, face, bevel, facets, mark */
+function paintNR(S, R, hex, kind, on){
+  const gold = kind === 'gold', face = hex, rim = gold ? color('ui.gold') : tone(hex, 'light'), dark = tone(hex, 'shade'), lw = R * 0.15;
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  glow(0, 0, R * 2.1, hex, on ? 0.8 : 0.58);
+  if (S === 'G'){                                              /* the key's thickness */
+    c.beginPath(); polyAt(S, R, 1, 0, R * 0.13); c.fillStyle = INK(); c.strokeStyle = INK(); c.lineWidth = R * 0.1; c.fill(); c.stroke();
+    c.beginPath(); polyAt(S, R, 1, 0, R * 0.1); c.fillStyle = dark; c.fill();
+  }
+  c.beginPath(); polyAt(S, R, 1); c.fillStyle = INK(); c.strokeStyle = INK(); c.lineWidth = R * 0.1; c.fill(); c.stroke();      /* the thin ink edge */
+  c.beginPath(); polyAt(S, R, 1); c.fillStyle = face; c.fill();
+  c.save(); c.beginPath(); polyAt(S, R, 1); c.clip();
+  c.beginPath(); polyAt(S, R, 1); c.strokeStyle = INK(); c.lineWidth = lw * 2 + R * 0.06; c.stroke();                           /* rim, with a fine ink line inside it */
+  c.beginPath(); polyAt(S, R, 1); c.strokeStyle = rim; c.lineWidth = lw * 2; c.stroke();
+  if (S !== 'E'){                                              /* bevel: a lit edge top-left, a shaded edge bottom-right */
+    const big = R * 4;
+    c.beginPath(); c.rect(-big, -big, big * 2, big * 2); polyAt(S, R, 0.86, R * 0.07, R * 0.09); c.fillStyle = rgba(dark, 0.55); c.fill('evenodd');
+    c.beginPath(); c.rect(-big, -big, big * 2, big * 2); polyAt(S, R, 0.86, -R * 0.05, -R * 0.07); c.fillStyle = rgba(color('earth.snow'), 0.3); c.fill('evenodd');
+  }
+  if (S === 'E'){                                              /* the cut facets, light catching them */
+    const F = (pts, col, a) => { poly(pts, S, R); c.fillStyle = rgba(col, a); c.fill(); };
+    F([[-0.55, -0.85], [0.55, -0.85], [0.3, -0.25], [-0.3, -0.25]], color('earth.snow'), 0.42);
+    F([[-0.55, -0.85], [-1.0, -0.25], [-0.3, -0.25]], color('earth.snow'), 0.16);
+    F([[0.55, -0.85], [1.0, -0.25], [0.3, -0.25]], dark, 0.22);
+    F([[-1.0, -0.25], [-0.3, -0.25], [0, 1.15]], dark, 0.12);
+    F([[-0.3, -0.25], [0.3, -0.25], [0, 1.15]], color('earth.snow'), 0.18);
+    F([[0.3, -0.25], [1.0, -0.25], [0, 1.15]], dark, 0.5);
+    c.strokeStyle = rgba(INK(), 0.55); c.lineWidth = Math.max(2, R * 0.04);
+    for (const L of [[[-0.55, -0.85], [-0.3, -0.25]], [[0.55, -0.85], [0.3, -0.25]], [[-1.0, -0.25], [1.0, -0.25]], [[-0.3, -0.25], [0, 1.15]], [[0.3, -0.25], [0, 1.15]]]){ poly(L, S, R, false); c.stroke(); }
+  } else if (S === 'F'){
+    c.beginPath(); polyAt(S, R, 0.6); c.strokeStyle = rgba(dark, 0.9); c.lineWidth = Math.max(2, R * 0.05); c.stroke();
+    if (kind === 'pad'){ c.beginPath(); polyAt(S, R, 0.2); c.fillStyle = rgba(color('earth.snow'), 0.55); c.fill(); }
+  } else if (S === 'G'){
+    c.beginPath(); polyAt(S, R, 0.6); c.strokeStyle = rgba(dark, 0.9); c.lineWidth = Math.max(2, R * 0.05); c.stroke();
+    if (kind === 'pad'){ c.beginPath(); polyAt(S, R, 0.2); c.fillStyle = rgba(color('earth.snow'), 0.55); c.fill(); }
+    c.fillStyle = rgba(color('earth.snow'), 0.4); c.beginPath(); c.ellipse(-R * 0.35, -R * 0.62, R * 0.32, R * 0.1, -0.2, 0, TAU); c.fill();
+  }
+  c.restore();
+  /* marks: both hands up = two up chevrons; double points = a star */
+  const my = (S === 'H' ? 0.42 : S === 'E' ? 0.0 : 0) * R;
+  if (kind === 'big') upMark(0, my - R * 0.3 + (S === 'H' ? R * 0.1 : 0), R * (S === 'E' ? 0.42 : 0.36));
+  if (gold){ const sy = (S === 'H' ? 0.4 : S === 'E' ? 0.05 : 0) * R; c.fillStyle = color('toy.cream'); starPath(0, sy, R * 0.44, R * 0.2); c.fill(); c.strokeStyle = INK(); c.lineWidth = Math.max(2, R * 0.05); c.stroke(); }
+  if (kind === 'big' || gold) sparkle(-R * 0.62, -R * (S === 'H' ? 0.55 : 0.5), R * 0.2);
+  else if (S === 'E') sparkle(-R * 0.5, -R * 0.55, R * 0.2);
+}
+/* target + cue. u: 0..1 approach (1 = exactly on the beat). o.dir: the way an arrow points (0 = up, radians) */
+function nrTarget(S, x, y, r, kind, u, o = {}){
+  const d = NR[S], hex = color(kind === 'gold' ? 'ui.gold' : kind === 'big' ? d.big : d.pad), R = kind === 'big' ? r * NR_BIG : r, dir = S === 'H' ? (o.dir || 0) : 0, on = u >= 0.99;
+  c.save(); c.translate(x, y); c.rotate(dir);
+  /* the cue: the same outline, closing in */
+  const sc = 1.14 + 1.0 * (1 - u), w = R * (0.07 + 0.09 * u), a = (0.35 + 0.65 * u);
+  c.globalAlpha = a; c.lineJoin = 'round';
+  c.beginPath(); polyAt(S, R, sc); if (o.nocue) c.beginPath(); c.strokeStyle = INK(); c.lineWidth = w + Math.max(2, R * 0.05); c.stroke();
+  c.strokeStyle = color('earth.snow'); c.lineWidth = w; c.stroke(); c.globalAlpha = 1;
+  const pulse = on ? 1.04 : u > 0.8 ? 1.0 : 0.94;
+  c.scale(pulse, pulse); paintNR(S, R, hex, kind, on);
+  if (on){ c.globalAlpha = 0.28; c.beginPath(); polyAt(S, R, 1); c.fillStyle = color('earth.snow'); c.fill(); c.globalAlpha = 1; }
+  c.restore();
+}
+/* the burst in the HITTER's colour: the target's own silhouette ghosting outward, bits of the same shape, the real firework rays */
+function nrBurst(S, x, y, R, col, k = 0.35, dir = 0, spread = 1){
+  if (S !== 'H') dir = 0;
+  const e = 1 - (1 - k) * (1 - k), fade = 1 - k * 0.75;
+  c.save(); glow(x, y, R * (1.6 + 1.4 * e), col, 0.8 * fade);
+  c.globalAlpha = 0.9 * fade; c.translate(x, y); c.rotate(dir); c.lineJoin = 'round';
+  c.beginPath(); polyAt(S, R, 1.0 + 0.9 * e); c.strokeStyle = INK(); c.lineWidth = R * 0.14; c.stroke(); c.strokeStyle = color('earth.snow'); c.lineWidth = R * 0.07; c.stroke();
+  c.beginPath(); polyAt(S, R, 0.95 - 0.2 * k); c.fillStyle = rgba(col, 0.6); c.fill();
+  c.restore();
+  firework(c, x, y, R * 2.0, k, hexName(col));
+  const n = 9;
+  for (let i = 0; i < n; i++){                                 /* little pieces of the shape */
+    const a = i / n * TAU + 0.35; if (Math.sin(a) > 0.75) continue;
+    const dd = R * (1.2 + 1.5 * e) * spread * (0.85 + 0.3 * ((i * 7) % 3) / 2), s = R * (0.2 + 0.05 * (i % 3));
+    c.save(); c.translate(x + Math.cos(a) * dd, y + Math.sin(a) * dd); c.rotate(S === 'H' ? a + Math.PI / 2 : S === 'G' ? a * 0.5 : 0); c.globalAlpha = fade; c.lineJoin = 'round';
+    c.beginPath(); polyAt(S, s, 1); c.fillStyle = INK(); c.strokeStyle = INK(); c.lineWidth = s * 0.3; c.fill(); c.stroke();
+    c.fillStyle = i % 3 ? col : color('earth.snow'); c.beginPath(); polyAt(S, s, 1); c.fill(); c.restore();
+  }
+}
+
 /* ----------------------------------------------------------------------------------------------- the real night room (straight road) */
 function realRoom(calm = 0){
   party(c, W, H, { t: BEAT_T, grid: GRID, wild: 0.35, calm, moon: 0, road: { D: 0.3, s: 1, arches: [{ z: 2.5, kind: 'arch', a: 1, ci: 0 }, { z: 6, kind: 'arch', a: 1, ci: 1 }, { z: 9.5, kind: 'arch', a: 1, ci: 2 }] } });
@@ -358,7 +460,19 @@ function drawFrame(){
     ratingWord(c, W * 0.31, H * 0.5 + r * 2.0, H * 0.05, 'Perfect!', kid, 0.3);
     hands(kid, [[W * 0.33, H * 0.52], [W * 0.6, H * 0.64]]);
     label(S + '   ' + STYLE_NAME[S], W * 0.5, H * 0.945, H * 0.04);
-  } else if (frame.startsWith('shared-')){
+  } else if (/^target-[efgh]-/.test(frame)){
+    const S = frame[7].toUpperCase(), kid = PLAYER_COLORS[0], r = H * 0.085;
+    realRoom();
+    nrTarget(S, W * 0.5, H * 0.3, r, 'big', 0.62, { dir: 0 });
+    nrTarget(S, W * 0.7, H * 0.52, r, 'gold', 0.86, { dir: 0.7 });
+    c.save(); c.globalAlpha = 0.3; nrTarget(S, W * 0.31, H * 0.5, r, 'pad', 1, { dir: -0.6, nocue: true }); c.restore();
+    nrBurst(S, W * 0.31, H * 0.5, r, kid, 0.38, -0.6);
+    ratingWord(c, W * 0.31, H * 0.5 + r * 2.0, H * 0.05, 'Perfect!', kid, 0.3);
+    hands(kid, [[W * 0.33, H * 0.52], [W * 0.6, H * 0.64]]);
+    label(S + '   ' + NR[S].name, W * 0.5, H * 0.945, H * 0.04);
+  } else if (frame === 'target-sheet') targetSheet();
+  else if (frame === 'shared-4-hex') sharedNR('F');
+  else if (frame.startsWith('shared-')){
     shared(frame === 'shared-2-players' ? 2 : 4);
   } else if (frame === 'orb-sheet') sheet();
 }
@@ -411,6 +525,53 @@ function sheet(){
     label('both hands up', cx - colW * 0.24, H * 0.955, 22); label('double points', cx + colW * 0.24, H * 0.955, 22, color('ui.gold'));
   });
   label('special orbs', 16, H * 0.865, 27, color('earth.snow'), 'left');
+}
+
+/* ----------------------------------------------------------------------------------------------- shared four-child layout with a not-round target */
+function sharedNR(S){
+  realRoom();
+  const n = 4, lanes = Array.from({ length: n }, (_, i) => W * (0.14 + 0.24 * i)), r = H * 0.062, dx = W * 0.06, y = H * 0.56, hit = [0, 2], dir = (i) => S === 'H' ? [-0.5, 0.35, -0.2, 0.5][i] : 0;
+  c.save(); c.setLineDash([H * 0.018, H * 0.02]); c.lineCap = 'round'; c.strokeStyle = rgba(color('ui.gold'), 0.9); c.lineWidth = 6;
+  c.beginPath(); c.moveTo(lanes[0] - dx, y); c.lineTo(lanes[n - 1] - dx, y); c.stroke(); c.restore();
+  lanes.forEach((lx, i) => {
+    if (!hit.includes(i)) nrTarget(S, lx - dx, y, r, 'pad', 0.93, { dir: dir(i) });
+    c.save(); c.globalAlpha = 0.8; nrTarget(S, lx + dx, y + H * 0.04, r * 0.95, 'pad', 0.7, { dir: dir(i) + 0.3 }); c.restore();
+  });
+  lanes.forEach((lx, i) => {
+    const kid = PLAYER_COLORS[i];
+    if (hit.includes(i)){ nrBurst(S, lx - dx, y, r, kid, 0.38, dir(i), 0.7); ratingWord(c, lx - dx, y + r * 1.95, H * 0.045, i % 2 ? 'Great!' : 'Perfect!', kid, 0.3); }
+    hands(kid, [[lx - dx + (hit.includes(i) ? W * 0.003 : -W * 0.02), y + (hit.includes(i) ? H * 0.01 : H * 0.07)], [lx + dx * 0.55, y + H * 0.2]]);
+  });
+  lettering(c, W, H, 1, 'Together!', H * 0.285, 0.62);
+  const mw = W * 0.34, mh = H * 0.036, mx = (W - mw) / 2, my = H * 0.125;
+  c.save(); c.lineJoin = 'round';
+  roundRect(mx - 4, my - 4, mw + 8, mh + 8, (mh + 8) / 2); c.fillStyle = INK(); c.fill();
+  roundRect(mx, my, mw, mh, mh / 2); c.fillStyle = alpha('night.shade', 0.95); c.fill();
+  c.save(); roundRect(mx, my, mw, mh, mh / 2); c.clip();
+  const gg = c.createLinearGradient(mx, 0, mx + mw, 0); gg.addColorStop(0, color('toy.orange')); gg.addColorStop(1, color('ui.gold')); c.fillStyle = gg; c.fillRect(mx, my, mw * 0.64, mh);
+  c.fillStyle = alpha('earth.snow', 0.35); c.fillRect(mx, my, mw * 0.64, mh * 0.35); c.restore();
+  [0.33, 0.66, 1].forEach((f, i) => { const sx = mx + mw * f - (i === 2 ? mh * 0.1 : 0), lit = f <= 0.64; c.fillStyle = lit ? color('ui.gold') : alpha('earth.snow', 0.3); starPath(sx, my + mh / 2, mh * 0.92, mh * 0.42); c.fill(); c.strokeStyle = INK(); c.lineWidth = 3; c.stroke(); });
+  c.restore();
+  lanes.forEach((lx, i) => { const px = 74 + i * 96, py = 78, s = 64; c.save(); roundRect(px - s / 2, py - s / 2, s, s, 16); c.fillStyle = PLAYER_COLORS[i]; c.fill(); c.strokeStyle = INK(); c.lineWidth = 5; c.stroke(); c.fillStyle = INK(); c.beginPath(); c.arc(px - 11, py - 4, 4.5, 0, TAU); c.arc(px + 11, py - 4, 4.5, 0, TAU); c.fill(); c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(px, py + 5, 9, 0.2, Math.PI - 0.2); c.stroke(); c.restore(); });
+}
+
+/* ----------------------------------------------------------------------------------------------- the sheet for E-H */
+function targetSheet(){
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('night.sky')); g.addColorStop(0.75, color('night.dusk')); g.addColorStop(1, color('dusk.deep'));
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const colW = 405, x0 = 190, gap = 14, r = H * 0.054, rows = [[0.3, 'far'], [0.65, 'nearly'], [1, 'on the beat']], ys = [0.285, 0.46, 0.635].map(v => v * H);
+  label('Target shapes', W / 2, H * 0.045, H * 0.05);
+  rows.forEach(([, nm], i) => label(nm, 16, ys[i] + 8, 27, color('earth.snow'), 'left'));
+  'EFGH'.split('').forEach((S, k) => {
+    const px = x0 + k * (colW + gap), cx = px + colW / 2;
+    c.save(); roundRect(px, H * 0.095, colW, H * 0.89, 30); c.fillStyle = alpha('night.shade', 0.45); c.fill(); c.strokeStyle = alpha('dusk.high', 0.5); c.lineWidth = 3; c.stroke(); c.restore();
+    label(S + '  ' + NR[S].name, cx, H * 0.14, 40);
+    rows.forEach(([u], i) => nrTarget(S, cx, ys[i], r, 'pad', u, { dir: 0 }));
+    nrTarget(S, cx - colW * 0.24, H * 0.865, r * 0.82, 'big', 1, { dir: 0 });
+    nrTarget(S, cx + colW * 0.24, H * 0.865, r * 0.82, 'gold', 1, { dir: S === 'H' ? 0.6 : 0 });
+    label('both hands up', cx - colW * 0.24, H * 0.955, 22); label('double points', cx + colW * 0.24, H * 0.955, 22, color('ui.gold'));
+  });
+  label('special targets', 16, H * 0.865, 27, color('earth.snow'), 'left');
 }
 
 await document.fonts.load(`900 40px Outfit`); await document.fonts.load(`400 40px Outfit`);
