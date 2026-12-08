@@ -257,6 +257,8 @@ function leanTrack(leans){
 const fallingBunny = (x, y, s, n, o = {}) => { const sway = o.sway || 0; balloonOn(c, x + sway * s * 0.15, y - s * 1.55, s * 0.36, lookFor(n), x - s * 0.04, y - s * 0.86, H, sway); bunny(c, x, y, s, { pose: 'hang', coat: ['earth.snow', 'earth.peach', 'earth.sand'][n % 3], gold: o.gold }); };
 
 const FRAMES = {
+  /* the built game's cover (ui/covers.js), for checking it */
+  async 'apple-cover'(){ const { makeCover } = await import('../src/ui/covers.js'); const cv = makeCover({ id: 'apple-catch' }, { w: 1920, h: 1200 }); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (cv) c.drawImage(cv.art || cv, 0, 0, W, H * 1200 / 1080); },
   meadow(){
     const sc = meadowBack();
     fallingBunny(560, 300, 150, 3, { sway: 0.4 });
@@ -336,5 +338,5 @@ const FRAMES = {
 };
 
 await document.fonts.ready;
-FRAMES[frame]();
+await FRAMES[frame]();
 window.__ready = true;

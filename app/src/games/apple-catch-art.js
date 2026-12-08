@@ -1,0 +1,147 @@
+/* Apple Catch's own pieces, in the 2D kit (0038, 0041): the orchard, the apples (smiling, in the object colours scarlet and orange, gold for
+   the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
+   that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
+import { color, alpha } from './assets/palette.js';
+
+const TAU = Math.PI * 2;
+const INK = () => color('shade.ink');
+
+/* ---------------------------------------------------------------- an apple
+   (x, y) its middle, r its radius; col a palette name ('thing.scarlet', 'thing.orange' or 'ui.gold');
+   o: { tilt, face (true: a happy face), joy (eyes closed, smiling), glow 0..1, sx, sy } */
+export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
+  c.save(); c.translate(x, y); c.rotate(o.tilt || 0); c.scale(o.sx || 1, o.sy || 1); c.lineJoin = 'round';
+  if (o.glow){
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 2.4);
+    g.addColorStop(0, alpha('ui.gold', 0.55 * o.glow)); g.addColorStop(1, alpha('ui.gold', 0));
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.4, 0, TAU); c.fill();
+  }
+  const body = () => {
+    c.beginPath(); c.moveTo(0, -r * 0.7);
+    c.bezierCurveTo(r * 0.6, -r * 1.15, r * 1.25, -r * 0.5, r * 0.95, r * 0.35); c.bezierCurveTo(r * 0.75, r * 1.0, r * 0.25, r * 1.05, 0, r * 0.88);
+    c.bezierCurveTo(-r * 0.25, r * 1.05, -r * 0.75, r * 1.0, -r * 0.95, r * 0.35); c.bezierCurveTo(-r * 1.25, -r * 0.5, -r * 0.6, -r * 1.15, 0, -r * 0.7);
+    c.closePath();
+  };
+  c.fillStyle = color(col); body(); c.fill();
+  c.save(); body(); c.clip(); c.fillStyle = color(col, 'shade'); c.globalAlpha = 0.6; c.beginPath(); c.ellipse(r * 0.7, r * 0.4, r * 0.7, r * 1.0, 0, 0, TAU); c.fill(); c.restore();
+  c.fillStyle = alpha('earth.snow', 0.75); c.beginPath(); c.ellipse(-r * 0.45, -r * 0.3, r * 0.14, r * 0.26, 0.4, 0, TAU); c.fill();
+  c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, r * 0.09); body(); c.stroke();
+  c.lineCap = 'round'; c.strokeStyle = color('earth.bark'); c.lineWidth = r * 0.14; c.beginPath(); c.moveTo(0, -r * 0.65); c.quadraticCurveTo(r * 0.05, -r * 1.0, r * 0.15, -r * 1.15); c.stroke();
+  c.fillStyle = color('meadow.fresh'); c.strokeStyle = INK(); c.lineWidth = Math.max(1.2, r * 0.07);
+  c.beginPath(); c.ellipse(r * 0.42, -r * 1.0, r * 0.3, r * 0.14, -0.5, 0, TAU); c.fill(); c.stroke();
+  if (o.face){
+    c.fillStyle = INK(); c.strokeStyle = INK(); c.lineWidth = r * 0.08;
+    if (o.joy){ for (const d of [-1, 1]){ c.beginPath(); c.arc(d * r * 0.3, r * 0.08, r * 0.09, Math.PI + 0.3, -0.3); c.stroke(); } }
+    else for (const d of [-1, 1]){ c.beginPath(); c.arc(d * r * 0.3, r * 0.05, r * 0.09, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(0, r * 0.2, r * 0.2, 0.2, Math.PI - 0.2); c.stroke();
+  }
+  c.restore();
+}
+
+/* ---------------------------------------------------------------- the basket
+   (cx, top): the middle of its rim; w its width, d its depth (pixels). Drawn in two parts so what is in it sits between them:
+   basketBack (the dark inside, seen over the front rim) and basketFront (the woven side and the rim). squash 0..: a catch's bounce. */
+export function basketBack(c, cx, top, w, d){
+  c.fillStyle = color('thing.cocoa', 'shade'); c.beginPath(); c.ellipse(cx, top, w / 2, d * 0.27, 0, 0, TAU); c.fill();
+}
+export function basketFront(c, cx, top, w, d, glow = 0){
+  const rimH = d * 0.27, lw = Math.max(2, d * 0.07);
+  const body = () => {
+    c.beginPath(); c.moveTo(cx - w / 2, top);
+    c.bezierCurveTo(cx - w * 0.49, top + d * 0.9, cx - w * 0.36, top + d, cx - w * 0.22, top + d); c.lineTo(cx + w * 0.22, top + d);
+    c.bezierCurveTo(cx + w * 0.36, top + d, cx + w * 0.49, top + d * 0.9, cx + w / 2, top);
+    c.ellipse(cx, top, w / 2, rimH, 0, 0, Math.PI); c.closePath();
+  };
+  c.save(); c.lineJoin = 'round';
+  c.fillStyle = color('earth.clay'); body(); c.fill();
+  c.save(); body(); c.clip();
+  c.strokeStyle = color('earth.clay', 'shade'); c.lineWidth = lw * 0.8;
+  for (let k = 1; k < 4; k++){ c.beginPath(); c.ellipse(cx, top + d * k / 4, w / 2, rimH * 0.85, 0, 0, Math.PI); c.stroke(); }
+  const n = Math.max(6, Math.round(w / (d * 0.45)));
+  for (let k = -n; k <= n; k++){ const u = k / n; c.beginPath(); c.moveTo(cx + u * w * 0.5, top); c.lineTo(cx + u * w * 0.4, top + d); c.stroke(); }
+  c.fillStyle = alpha('shade.shadow', 0.18); c.fillRect(cx + w * 0.18, top - 10, w, d + 20);
+  if (glow > 0){ c.fillStyle = alpha('earth.snow', 0.4 * glow); c.fillRect(cx - w, top - d, w * 2, d * 3); }
+  c.restore();
+  body(); c.strokeStyle = INK(); c.lineWidth = lw; c.stroke();
+  /* the rim: a thick light band with its edge */
+  c.lineWidth = lw * 2.8; c.beginPath(); c.ellipse(cx, top, w / 2, rimH, 0, 0, TAU); c.stroke();
+  c.strokeStyle = color('earth.clay', 'light'); c.lineWidth = lw * 1.5; c.stroke();
+  c.restore();
+}
+
+/* ---------------------------------------------------------------- the orchard
+   The sky, the sun, the far hills with rows of little apple trees, the lawn, and two big trees whose canopy runs right across the top of the
+   picture (the apples fall from it). sway: the breeze (-1..1) bends the canopy a little. Drawn every frame: a few dozen shapes. */
+export const CANOPY = 0.2;                         /* the canopy's lower edge (share of H): apples hang at about this height */
+export function orchardBack(c, W, H, t = 0, sway = 0){
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, color('sky.high')); g.addColorStop(0.55, color('sky.mid')); g.addColorStop(1, color('sky.horizon'));
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const s = H / 1080;
+  c.fillStyle = color('sky.sunGlow'); c.globalAlpha = 0.45; c.beginPath(); c.arc(W * 0.78, H * 0.31, 150 * s, 0, TAU); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = color('sky.sun'); c.beginPath(); c.arc(W * 0.78, H * 0.31, 78 * s, 0, TAU); c.fill();
+  cloud(c, W * 0.22 + Math.sin(t * 0.05) * W * 0.02, H * 0.3, 150 * s, 0.8);
+  cloud(c, W * 0.6 + Math.sin(t * 0.04 + 2) * W * 0.02, H * 0.36, 110 * s, 0.7);
+  hill(c, W, H, 0.67, 0.028, 'meadow.far', 1, 1.2);
+  hill(c, W, H, 0.74, 0.022, 'meadow.soft', 2.4, 1.6);
+  /* far rows of little apple trees */
+  for (let k = 0; k < 15; k++){
+    const x = W * (0.03 + k * 0.071), y = H * (0.73 + Math.sin(k * 1.7) * 0.008), r = 32 * s;
+    c.fillStyle = color('earth.bark'); c.fillRect(x - 5 * s, y, 10 * s, 28 * s);
+    c.fillStyle = color('meadow.leaf'); c.beginPath(); c.arc(x, y - 6 * s, r, 0, TAU); c.fill();
+    c.fillStyle = color('thing.scarlet'); for (let a = 0; a < 3; a++){ c.beginPath(); c.arc(x - 13 * s + a * 13 * s, y - 10 * s + (a % 2) * 12 * s, 5 * s, 0, TAU); c.fill(); }
+  }
+  hill(c, W, H, 0.83, 0.017, 'meadow.lawn', 0.5, 1);
+  hill(c, W, H, 0.89, 0.011, 'meadow.grass', 3, 2);
+  /* the two big trunks at the sides */
+  c.fillStyle = color('earth.bark');
+  for (const [x, d] of [[W * 0.057, 1], [W * 0.943, -1]]){
+    c.beginPath(); c.moveTo(x - d * 45 * s, H * 1.02); c.quadraticCurveTo(x + d * 20 * s, H * 0.46, x + d * 90 * s, H * 0.11);
+    c.lineTo(x + d * 150 * s, H * 0.12); c.quadraticCurveTo(x + d * 70 * s, H * 0.48, x + d * 45 * s, H * 1.02); c.closePath(); c.fill();
+  }
+}
+/* the canopy across the top (drawn after the falling apples' cue so hanging apples sit on it) */
+export function canopy(c, W, H, t = 0, sway = 0){
+  const s = H / 1080, blob = (x, y, r, col) => { c.fillStyle = color(col); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+  for (let k = 0; k < 16; k++){ const x = W * (-0.02 + k * 0.069) + sway * 14 * s * Math.sin(t * 2 + k), y = (10 + (k % 3) * 28) * s; blob(x, y, (130 + (k % 2) * 30) * s, 'meadow.deep'); }
+  for (let k = 0; k < 16; k++){ const x = W * (0.01 + k * 0.069) + sway * 20 * s * Math.sin(t * 2 + k + 1), y = (20 + (k % 2) * 30) * s; blob(x, y, 96 * s, 'meadow.leaf'); blob(x - 22 * s, y - 26 * s, 50 * s, 'meadow.fresh'); }
+  /* still-hanging apples (scenery: no faces) */
+  for (let k = 0; k < 20; k++){
+    const u = ((k * 0.6180339) % 1), x = W * (0.03 + u * 0.94) + sway * 16 * s * Math.sin(t * 2 + k), y = H * (0.06 + ((k * 0.37) % 1) * 0.11);
+    apple(c, x, y, 20 * s, k % 3 === 2 ? 'thing.orange' : 'thing.scarlet', { tilt: Math.sin(k) * 0.3 });
+  }
+}
+/* the grass tufts along the very front */
+export function frontGrass(c, W, H){
+  const s = H / 1080;
+  c.fillStyle = color('meadow.deep');
+  for (let x = 0; x < W; x += 34 * s){ c.beginPath(); c.moveTo(x, H); c.lineTo(x + 8 * s, H - (34 + ((x / s) % 3) * 8) * s); c.lineTo(x + 16 * s, H); c.fill(); }
+}
+function cloud(c, x, y, s, a){
+  c.fillStyle = alpha('earth.snow', a);
+  for (const [dx, dy, r] of [[0, 0, 0.5], [0.45, 0.1, 0.38], [-0.45, 0.12, 0.36], [0.2, -0.22, 0.36]]){ c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); c.fill(); }
+}
+function hill(c, W, H, y, amp, col, ph, f){
+  c.fillStyle = color(col); c.beginPath(); c.moveTo(0, H);
+  for (let x = 0; x <= W; x += W / 96) c.lineTo(x, H * (y + Math.sin(x / W * TAU * f + ph) * amp + Math.sin(x / W * TAU * f * 2.3 + ph * 2) * amp * 0.35));
+  c.lineTo(W, H); c.closePath(); c.fill();
+}
+
+/* ---------------------------------------------------------------- the squirrel: scampers along the canopy's edge (scenery, no edge); dir 1 to the right, run 0..1 its stride */
+export function squirrel(c, x, y, s, dir = 1, run = 0){
+  c.save(); c.translate(x, y); c.scale(dir, 1);
+  const fur = color('autumn.amber'), dark = color('autumn.amber', 'shade'), b = Math.sin(run * TAU) * s * 0.04;
+  /* the big bushy tail */
+  c.fillStyle = dark; c.beginPath(); c.ellipse(-s * 0.42, -s * 0.42 + b, s * 0.26, s * 0.4, -0.5, 0, TAU); c.fill();
+  c.fillStyle = fur; c.beginPath(); c.ellipse(-s * 0.4, -s * 0.46 + b, s * 0.2, s * 0.32, -0.5, 0, TAU); c.fill();
+  /* body, head, ear, legs */
+  c.fillStyle = fur; c.beginPath(); c.ellipse(0, -s * 0.2 + b, s * 0.28, s * 0.17, 0, 0, TAU); c.fill();
+  c.beginPath(); c.arc(s * 0.26, -s * 0.34 + b, s * 0.14, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(s * 0.22, -s * 0.44 + b); c.lineTo(s * 0.26, -s * 0.56 + b); c.lineTo(s * 0.32, -s * 0.44 + b); c.fill();
+  c.fillStyle = color('earth.peach'); c.beginPath(); c.ellipse(s * 0.04, -s * 0.15 + b, s * 0.14, s * 0.08, 0, 0, TAU); c.fill();
+  c.fillStyle = INK(); c.beginPath(); c.arc(s * 0.31, -s * 0.37 + b, s * 0.025, 0, TAU); c.fill();
+  c.beginPath(); c.arc(s * 0.4, -s * 0.33 + b, s * 0.02, 0, TAU); c.fill();
+  c.fillStyle = dark;
+  for (const [dx, ph] of [[-0.14, 0], [0.16, 0.5]]){ const k = Math.sin((run + ph) * TAU) * s * 0.06; c.beginPath(); c.ellipse(s * dx + k, -s * 0.05, s * 0.05, s * 0.06, 0, 0, TAU); c.fill(); }
+  c.restore();
+}

@@ -35,8 +35,9 @@ import { PLAYER_COLORS } from '../tracking/pose-shared.js';
 import { GENERIC } from './crew.js';
 import { normalizeLook } from './look.js';
 const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
-import { cuboFigure } from './avatar-art.js';
+import { cuboFigure, body as charBody } from './avatar-art.js';
 import { sky as tsSky, grumbles as tsGrumbles, balloon as tsBalloon, grump as tsGrump, pod as tsPod, shot as tsShot } from '../games/twinkle-sky-art.js';
+import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 /* a seeded random sequence (for scatters that shouldn't line up) */
@@ -122,6 +123,20 @@ const ART = {
     for (const [k, dx, dy] of [[0, -0.42, 1.55], [1, 0, 1.85], [2, 0.42, 1.55]]) balloonOn(c, cx - H * 0.3 + dx * H * 0.2, H * 0.36 - dy * H * 0.2, H * 0.04, lookFor(k * 7 + 1), cx - H * 0.3 + (k - 1) * H * 0.064, H * 0.36 - H * 0.124, H);
     bigBear(c, cx - H * 0.3, H * 0.36, H * 0.2, { wobble: -0.06 });
     for (const [p, i] of [[A, 0], [B, 1]]) drawOrb(c, W, H, { x: p.x / W, y: p.y / H, vx: 0, vy: 0, speed: 0, t: 0.3 * i }, PLAYER_COLORS[i], { phase: i });
+  },
+  /* Apple Catch: the orchard, two children's characters holding the one wicker basket, an apple dropping in, a golden apple and another falling from the canopy (the game's own pieces) */
+  'apple-catch': (c, W, H) => {
+    acOrchard(c, W, H, 0, 0);
+    acApple(c, W * 0.7, H * 0.36, H * 0.05, 'ui.gold', { face: true, glow: 1, tilt: 0.2 });
+    acApple(c, W * 0.3, H * 0.44, H * 0.045, 'thing.orange', { face: true, tilt: -0.3 });
+    acCanopy(c, W, H, 0, 0);
+    const h = H * 0.42, cx = W * 0.5, feet = H * 0.99, step = h * 0.5, top = feet - h * 0.34, bw = h * 1.28, d = h * 0.27;
+    [0, 1].forEach((i, k) => { const x = cx + (k - 0.5) * step; c.save(); c.translate(x, feet); c.rotate(k ? 0.08 : -0.05); c.translate(-x, -feet); charBody(c, x, feet, h, GENERIC_LOOK(i), 0.9, 'hug', { face: { blink: false, look: [0.2, -0.8] } }); c.restore(); });
+    acBasketBack(c, cx, top, bw, d);
+    acApple(c, cx - bw * 0.16, top, H * 0.045, 'thing.scarlet', { tilt: -0.3 }); acApple(c, cx + bw * 0.14, top - H * 0.005, H * 0.045, 'thing.orange', { tilt: 0.3 });
+    acBasketFront(c, cx, top, bw, d);
+    acApple(c, cx, top - h * 0.78, H * 0.05, 'thing.scarlet', { face: true, joy: true, tilt: 0.15 });
+    acGrass(c, W, H);
   },
   /* White Water: all rapids: one orange raft with four riders, a paddle each, in fast white water, a friendly crocodile in a party hat, a beach ball, a swim ring, a rubber duck and gems ahead */
   'white-water': (c, W, H) => {

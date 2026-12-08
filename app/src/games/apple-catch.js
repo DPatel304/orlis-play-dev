@@ -1,0 +1,451 @@
+/* Apple Catch (LABS, a team lean game; its brief: docs/apple-catch/README.md). It replaces Bunny Blanket's idea of catching together, as a
+   lean-only game (the owner, 2026-12-07: "Cubo stands at the bottom holding out a blanket ... you lean to try and catch"; the apple orchard
+   and a basket chosen from four mock-ups; "team lean, but show each Cubo holding the same bucket").
+
+   ONE BASKET, EVERYBODY HOLDING IT. Each child is their own Orlis character (their look and colour), standing in a row behind one big wicker
+   basket at the bottom of the screen, holding its rim. The children lean left or right; the basket and its holders go where the TEAM's
+   average lean says (as White Water's raft), so everyone leaning the same way takes it all the way across, and one child alone steers it
+   fully. The lean sets WHERE the basket is (straight up: the middle; all the way over: the edge), not how fast it goes: easier to stop under
+   an apple. Each character leans as their own child does, so every child sees their part.
+
+   The round (90 s, a short round, 0079; no song of its own, the Orlis music plays; no captions in play beyond the first hint):
+     0:00  warm-up: one apple at a time wiggles on its branch, drops and falls to one side of the basket, every 4 s
+     0:12  a bluebird flies across
+     0:22  THE BREEZE: the canopy sways and the apples drift sideways as they fall
+     0:36  a squirrel scampers along the branches and knocks three apples loose in a row
+     0:52  THE BIG GOLDEN APPLE: it wobbles, then floats down slowly, sparkling (5 points)
+     1:04  a butterfly
+     1:16  APPLE SHOWER (finale): lots of apples, every fourth one golden
+     1:28  the celebration
+   Nothing is lost: an apple that misses the basket lands with a soft bump on the grass and rolls away smiling. Nothing takes a point away.
+   The score is the team's: every catch counts for every child holding the basket; the results are one shared stand ("We did it!"). */
+import { color, alpha } from './assets/palette.js';
+import { Juice } from './common.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
+import { MomentSlot } from './moments.js';
+import { sfx } from '../audio/sound.js';
+import { createFx, landSquash } from '../ui/juice.js';
+import { crew } from '../ui/crew.js';
+import { body, blinkAt } from '../ui/avatar-art.js';
+import { leanOf } from './white-water.js';
+import { bird } from '../kit2d/rocket.js';
+import { butterfly } from './bunny-blanket-art.js';
+import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './apple-catch-art.js';
+
+export const ROUND = 90;
+/* the stages: the warm-up, the breeze, the golden apple, the shower */
+export const STAGES = [0, 22, 50, 76];
+export const FINALE = STAGES[3];
+export const ZONES = [
+  { id: 'warm-up', t0: 0, t1: 25, kind: 'zone', energy: 'warm' },
+  { id: 'breeze', t0: 25, t1: STAGES[2], kind: 'zone', energy: 'build' },
+  { id: 'golden', t0: STAGES[2], t1: FINALE, kind: 'zone', energy: 'peak' },
+  { id: 'shower', t0: FINALE, t1: ROUND, kind: 'finale', energy: 'finale' }
+];
+/* An apple reaches the basket every BEAT.every seconds from BEAT.first; it is in view, falling, about FALL.secs before (its cue; nothing is spoken). */
+export const BEAT = { first: 4, every: 4, lead: 2 };
+export const BEATS = [];
+for (let t = BEAT.first; t < FINALE; t += BEAT.every) BEATS.push(t);
+/* the beat that brings the big golden apple */
+export const BIG_AT = 52;
+/* the surprises (none asks for a new move) */
+export const SCHEDULE = [
+  { at: 12, kind: 'bird' },
+  { at: STAGES[1], kind: 'breeze', twist: true },
+  { at: 36, kind: 'squirrel' },
+  { at: STAGES[2], kind: 'golden', twist: true },
+  { at: 64, kind: 'butterfly' },
+  { at: FINALE - 2, kind: 'shower', twist: true },
+  { at: ROUND - 2, kind: 'celebrate' }
+];
+/* the one hint (the owner has been taking captions out: nothing else is written in play) */
+export const FIRST_WORDS = { one: 'Lean to catch the apples', many: 'Lean together to catch the apples' };
+
+/* in screen heights (y) and widths (x), and seconds */
+/* a falling apple: how long it hangs wiggling first, how long it falls (longer in the warm-up), how far it lands from the basket */
+export const FALL = { wiggle: 0.9, secs: 2.7, warm: 3.1, near: [0.13, 0.2], far: [0.17, 0.32], drift: 0.07 };
+/* the big golden apple: slower, bigger, worth more */
+export const BIG = { secs: 4.2, r: 0.07, points: 5, wiggle: 1.5 };
+/* the shower: an apple every gap seconds, every gold-th one golden (3 points) */
+export const SHOWER = { gap: 0.7, secs: 2.2, gold: 4, until: ROUND - 2.5 };
+/* the squirrel's three apples */
+export const SQUIRREL = { at: 36, drops: [37.2, 37.9, 38.6], secs: 2.6 };
+/* points */
+export const POINTS = { apple: 1, gold: 3, big: BIG.points };
+/* the apples' size (radius, share of H) */
+export const APPLE_R = 0.036;
+/* the basket and its holders. Each holder is `h` tall (share of H, a little smaller with more children); the basket is as wide as the row of
+   holders plus a margin, so more children hold a bigger basket. The holders stand on FEET; the rim is RIM of a holder's height above it. */
+export const HOLD = { h1: 0.3, h4: 0.25, gap: 0.5, margin: 0.28, minW: 0.95, depth: 0.27, rim: 0.34, feet: 0.965 };
+/* the steer: the team's average lean (a child out of view does not count), a little stronger so all of them leaning is all the way over;
+   the basket follows it like a quick spring (about a fifth of a second) */
+export const STEER = { gain: 1.25, follow: 7 };
+/* how far beyond the rim an apple still drops in (a share of the apple's own size), and the gentle pull toward the basket as one comes near */
+export const CATCH = { slack: 0.6, pull: 0.35, pullFrom: 0.14 };
+/* the grass (missed apples land here and roll away) */
+export const GRASS = 0.955;
+/* the goal bar fills at this many points (its three stars at a third, two thirds and full) */
+export const GOAL = 25;
+
+export default {
+  id: 'apple-catch', moods: ['team'], unit: 'apples', name: 'Apple Catch', stars: 1, accent: color('thing.scarlet'),
+  secs: ROUND, moves: ['lean'], noHands: true,
+  create(n){ return new AppleCatch(n); },
+  timeline(){ return timeline(); }
+};
+
+/* The pacing checker's timeline (src/games/pacing.js, the short-round profile of 0079): each beat (and each of the shower's apples) is a lean,
+   cued 2 s ahead by the apple falling into view; every scheduled surprise is a surprise; the shower runs to the end. */
+export function timeline(){
+  const moments = [], cues = [];
+  for (const t of BEATS){ moments.push({ t, move: 'lean', kind: 'action' }); cues.push({ t: t - BEAT.lead, move: 'lean' }); }
+  for (let k = 0; FINALE + k * 3 < ROUND - 2; k++){ const t = FINALE + k * 3; moments.push({ t, move: 'lean', kind: 'action' }); cues.push({ t: t - BEAT.lead, move: 'lean' }); }
+  for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind === 'celebrate' ? 'celebrate' : s.kind, kind: 'surprise' });
+  moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
+  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'lean', extra: [] }, cues };
+}
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
+const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
+
+/* the team's steer, -1..1, from the children's leans (each -1..1) */
+export const steerOf = (leans) => leans.length ? clamp(leans.reduce((a, b) => a + b, 0) / leans.length * STEER.gain, -1, 1) : 0;
+/* the basket for n holders on a W x H picture: { h (a holder's height), w (the basket's width), half (half its width, share of W), lo, hi (where its middle can go) } */
+export function basketFor(n, W = 1920, H = 1080){
+  n = clamp(n || 1, 1, MAX_PLAYERS);
+  const h = (HOLD.h1 + (HOLD.h4 - HOLD.h1) * (n - 1) / 3) * H, w = Math.max(HOLD.minW * h, (n * HOLD.gap + HOLD.margin) * h), half = w / 2 / W;
+  return { h, w, half, lo: half + 0.02, hi: 1 - half - 0.02, rim: (HOLD.feet * H - HOLD.rim * h) / H };
+}
+/* where the basket's middle goes for a steer of -1..1 */
+export const xFor = (steer, b) => (b.lo + b.hi) / 2 + steer * (b.hi - b.lo) / 2;
+
+class AppleCatch {
+  constructor(players){
+    this.players = players;
+    this.rand = rng(31);
+    this.t = 0; this.over = false;
+    this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.total = 0; this.caught = 0; this.bigCaught = false;
+    this.seen = Array.from({ length: MAX_PLAYERS }, () => false);
+    this.order = []; this.seenKey = '';
+    this.lean = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.leanSt = Array.from({ length: MAX_PLAYERS }, () => ({}));
+    this.joy = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.x = 0.5; this.vx = 0; this.steer = 0;
+    this.items = []; this.rolling = []; this.inBasket = [];
+    this.nid = 0; this.fired = new Set(); this.beatsDone = new Set(); this.side = this.rand() < 0.5 ? -1 : 1;
+    this.showerN = 0; this.celebrated = null; this.wind = 0; this.windDir = 1;
+    this.bounce = { d: 0, v: 0, glow: 0 };
+    this.say = { icon: '', text: FIRST_WORDS.many, t: 0 };
+    this.j = new Juice(); this.moment = new MomentSlot(); this.fx = null;
+    this.reduced = reducedMotion();
+    this.dims = { W: 1920, H: 1080 };
+    this.looks = new Map();
+  }
+
+  _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
+  _present(){ const out = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i)) out.push(i); return out; }
+  /* the holders, left to right: every child the camera has seen this round, in the order they stood when first seen; with nobody seen yet, one (seat 0) */
+  holders(){ return this.order.length ? this.order : [0]; }
+  basket(){ return basketFor(this.holders().length, this.dims.W, this.dims.H); }
+
+  step(dt, W, H){
+    this.t += dt; this.say.t += dt; this.dims = { W, H };
+    const t = this.t;
+    if (t >= ROUND) this.over = true;
+    this.j.step(dt); this.moment.step(dt);
+    if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 11, reduced: this.reduced });
+    this.fx.step(dt);
+    const here = this._present();
+    this.say.text = here.length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one;
+    for (const i of here) this.seen[i] = true;
+    const key = this.seen.map((s, i) => s ? i : '').join(',');
+    if (key !== this.seenKey){
+      this.seenKey = key;
+      this.order = this.seen.map((s, i) => s ? i : -1).filter(i => i >= 0).sort((p, q) => (pose.players[p].centre?.x ?? 0.5) - (pose.players[q].centre?.x ?? 0.5) || p - q);
+    }
+    /* each child's lean (eased), and the team's steer: the average of the children in view */
+    for (let i = 0; i < MAX_PLAYERS; i++){
+      const on = here.includes(i), p = pose.players[i];
+      this.lean[i] += ((on ? leanOf(p, this.leanSt[i], dt) : 0) - this.lean[i]) * Math.min(1, dt * (on ? 8 : 2));
+      this.joy[i] = Math.max(0, this.joy[i] - dt);
+    }
+    const leans = here.length ? here.map(i => this.lean[i]) : (pose.mouse && pose.mouse.active ? [leanOf(pose.players[0], this.leanSt[0], dt)] : []);
+    this.steer = steerOf(leans);
+    const b = this.basket(), goal = xFor(this.steer, b), was = this.x;
+    this.x += (goal - this.x) * Math.min(1, dt * STEER.follow);
+    this.x = clamp(this.x, b.lo, b.hi);
+    this.vx = dt > 0 ? (this.x - was) / dt : 0;
+    /* the basket's bounce when something lands in it */
+    const bo = this.bounce; bo.v += (-160 * bo.d - 12 * bo.v) * dt; bo.d += bo.v * dt; bo.glow = Math.max(0, bo.glow - dt * 2.5);
+    /* the breeze */
+    const windy = t >= STAGES[1] && t < 36.5;
+    this.wind += ((windy ? 1 : 0) - this.wind) * Math.min(1, dt * 1.2);
+    this._events(W, H);
+    this._spawn(b);
+    this._move(dt, b, W, H);
+  }
+
+  _events(W, H){
+    SCHEDULE.forEach((s, n) => {
+      if (this.t < s.at || this.fired.has('s' + n)) return;
+      this.fired.add('s' + n);
+      if (s.kind === 'bird') sfx.bird?.();
+      else if (s.kind === 'breeze'){ this.windDir = this.x < 0.5 ? 1 : -1; sfx.whoosh?.(); }
+      else if (s.kind === 'squirrel') sfx.squeak?.();
+      else if (s.kind === 'golden') sfx.twinkle?.();
+      else if (s.kind === 'butterfly') sfx.chime?.(1);
+      else if (s.kind === 'shower'){ for (const x of [0.2, 0.8]) this.fx.confetti(W * x, H * 0.04, 18, 0.5); sfx.fanfare?.(); }
+      else if (s.kind === 'celebrate') this._celebrate(W, H);
+    });
+  }
+  _celebrate(W, H){
+    if (this.celebrated != null) return;
+    this.celebrated = this.t;
+    for (const [x, y] of [[0.22, 0.4], [0.5, 0.3], [0.78, 0.4]]) this.fx.confetti(W * x, H * y, 50, 1.4);
+    this.j.kick(8); sfx.hooray?.();
+    for (const i of this.holders()) this.joy[i] = 2;
+  }
+
+  /* an apple: hanging (wiggling) until `drop`, then falling to reach the rim at `at` */
+  _apple(kind, x, at, o = {}){
+    const n = this.nid++, rim = this.basket().rim, secs = o.secs || FALL.secs, y0 = o.y0 ?? CANOPY * (0.55 + 0.35 * this.rand());
+    const col = kind === 'apple' ? (n % 3 === 2 ? 'thing.orange' : 'thing.scarlet') : 'ui.gold';
+    return { id: n, kind, x, y: y0, y0, at, drop: at - secs, vy: (rim - y0) / secs, vx: 0, r: kind === 'big' ? BIG.r : APPLE_R, col, t: 0, state: 'hang', tilt: (this.rand() - 0.5) * 0.6, spin: (this.rand() - 0.5) * 2, ...o };
+  }
+  /* where a beat's apple lands: to one side of the basket and then the other, nearer in the warm-up, kept on the screen */
+  _landX(b, near){
+    const [lo, hi] = near ? FALL.near : FALL.far, d = lo + (hi - lo) * this.rand();
+    let x = this.x + this.side * d;
+    if (x < 0.08 || x > 0.92){ this.side = -this.side; x = this.x + this.side * d; }
+    this.side = -this.side;
+    return clamp(x, 0.08, 0.92);
+  }
+  _spawn(b){
+    const t = this.t;
+    for (let k = 0; k < BEATS.length; k++){
+      const at = BEATS[k], big = at === BIG_AT, secs = big ? BIG.secs : at < 15 ? FALL.warm : FALL.secs, wig = big ? BIG.wiggle : FALL.wiggle;
+      if (this.beatsDone.has(k) || t < at - secs - wig) continue;
+      this.beatsDone.add(k);
+      let x = big ? clamp(this.x + (this.x < 0.5 ? 0.22 : -0.22), 0.12, 0.88) : this._landX(b, at < 15);
+      /* in the breeze the apple drifts as it falls: start it upwind so it lands where it should */
+      const drift = this.wind > 0.3 || (at > STAGES[1] && at < 36.5) ? this.windDir * FALL.drift : 0;
+      this.items.push(this._apple(big ? 'big' : 'apple', clamp(x - drift * secs, 0.06, 0.94), at, { secs, vx: drift, hangFor: wig }));
+    }
+    /* the squirrel's three, in a row across the basket's way */
+    if (t >= SQUIRREL.at && !this.fired.has('sq')){
+      this.fired.add('sq');
+      const dir = this.x < 0.5 ? 1 : -1;
+      SQUIRREL.drops.forEach((d, n) => this.items.push(this._apple('apple', clamp(this.x + dir * (0.05 + n * 0.12), 0.08, 0.92), d + SQUIRREL.secs, { secs: SQUIRREL.secs, hangFor: 0.3, squirrel: true })));
+    }
+    /* the shower: one every SHOWER.gap seconds across the orchard (a golden-ratio walk around the basket), some golden */
+    if (t >= FINALE - SHOWER.secs){
+      while (FINALE + this.showerN * SHOWER.gap < SHOWER.until && t >= FINALE + this.showerN * SHOWER.gap - SHOWER.secs){
+        const k = this.showerN++, u = (k * 0.618 + 0.21) % 1, x = clamp(0.12 + 0.76 * u, 0.08, 0.92), gold = k % SHOWER.gold === SHOWER.gold - 1;
+        this.items.push(this._apple(gold ? 'gold' : 'apple', x, FINALE + k * SHOWER.gap, { secs: SHOWER.secs, hangFor: 0.2, y0: -0.05 }));
+      }
+    }
+  }
+
+  _move(dt, b, W, H){
+    const t = this.t, H2 = H;
+    for (const a of this.items){
+      a.t += dt;
+      if (a.state === 'hang'){ if (t >= a.drop) a.state = 'fall'; continue; }
+      const prevY = a.y;
+      a.y += a.vy * dt; a.x += a.vx * dt; a.tilt += a.spin * dt;
+      /* a gentle pull toward the basket as it comes near the rim, so nearly there counts */
+      const toRim = b.rim - a.y;
+      if (toRim > 0 && toRim < CATCH.pullFrom){ const dx = this.x - a.x, reach = b.half + a.r * (H2 / W) * 3; if (Math.abs(dx) < reach + 0.08) a.x += dx * CATCH.pull * dt * 4; }
+      /* did it come down through the rim, over the basket? */
+      if (prevY < b.rim && a.y >= b.rim){
+        if (Math.abs(a.x - this.x) <= b.half * 0.92 + a.r * (H2 / W) * CATCH.slack){ this._catch(a, b, W, H); continue; }
+      }
+      if (a.y >= GRASS){ a.gone = true; this._miss(a); }
+    }
+    for (const r of this.rolling){
+      r.t += dt;
+      if (r.t < 0.5){ r.vy += 3 * dt; r.y += r.vy * dt; if (r.y > GRASS){ r.y = GRASS; r.vy = -Math.abs(r.vy) * 0.35; } }
+      else r.y = GRASS;
+      r.x += r.vx * dt; r.tilt += r.vx * dt / Math.max(0.01, r.r) * (H / W) * 1.8;
+      if (r.x < -0.1 || r.x > 1.1 || r.t > 4) r.gone = true;
+    }
+    for (const a of this.inBasket) a.t += dt;
+    this.items = this.items.filter(a => !a.gone && a.state !== 'in');
+    this.rolling = this.rolling.filter(r => !r.gone);
+    if (this.inBasket.length > 14) this.inBasket.splice(0, this.inBasket.length - 14);
+  }
+  /* a catch: the basket bounces and glows, the apple settles in with the others, the holders grin, and the team's count goes up */
+  _catch(a, b, W, H){
+    a.state = 'in';
+    const pts = POINTS[a.kind] || 1;
+    this.total += pts; this.caught++;
+    for (const i of this.holders()){ this.score[i] += pts; this.joy[i] = a.kind === 'apple' ? 0.6 : 1.4; }
+    if (a.kind === 'big') this.bigCaught = true;
+    this.bounce.v += a.kind === 'big' ? 2.2 : 1; this.bounce.glow = 1;
+    const off = clamp((a.x - this.x) / Math.max(0.01, b.half), -0.85, 0.85);
+    this.inBasket.push({ u: off, col: a.col, kind: a.kind, t: 0, tilt: a.tilt });
+    const x = a.x * W, y = b.rim * H;
+    if (this._present().length <= 1) this.j.score(x, y - H * 0.08, pts, { level: pts >= 5 ? 3 : pts >= 3 ? 2 : 1 });     /* (no numbers in play with two or more: 0088) */
+    this.j.burst(x, y, color(a.kind === 'apple' ? 'earth.snow' : 'ui.gold'), a.kind === 'apple' ? 8 : 16, 0.7);
+    if (a.kind === 'big'){ this.fx.confetti(x, y, 40, 1.2); this.j.kick(6); sfx.gold?.(); sfx.hooray?.(); }
+    else if (a.kind === 'gold'){ this.fx.confetti(x, y, 14, 0.6); sfx.gold?.(); }
+    else { sfx.pop?.(0.7); sfx.boing?.(1); }
+  }
+  /* a miss: a soft bump on the grass, then it rolls away, smiling */
+  _miss(a){
+    this.rolling.push({ x: a.x, y: GRASS - 0.005, vy: -0.5, vx: (a.x < this.x ? -1 : 1) * (0.14 + 0.06 * this.rand()), r: a.r, col: a.col, tilt: a.tilt, t: 0 });
+    sfx.thump?.();
+  }
+
+  /* ---------- drawing ---------- */
+  draw(c, W, H){
+    const t = this.t, sway = this.wind * Math.sin(t * 1.3) * this.windDir;
+    orchardBack(c, W, H, t, sway);
+    const shook = this.j.applyShake ? this.j.applyShake(c) : false;
+    this._bird(c, W, H);
+    /* falling apples behind the canopy's edge come out of it */
+    for (const a of this.items) if (a.state === 'fall') this._drawApple(c, a, W, H);
+    canopy(c, W, H, t, sway);
+    for (const a of this.items) if (a.state === 'hang') this._drawApple(c, a, W, H);
+    this._squirrel(c, W, H);
+    this._butterfly(c, W, H);
+    this._breeze(c, W, H);
+    for (const r of this.rolling) apple(c, r.x * W, r.y * H - r.r * H, r.r * H, r.col, { tilt: r.tilt, face: true, joy: true });
+    this._holders(c, W, H);
+    frontGrass(c, W, H);
+    this.j.draw(c, H);
+    this.fx && this.fx.draw(c);
+    if (shook) c.restore();
+  }
+  _drawApple(c, a, W, H){
+    const r = a.r * H;
+    let tilt = a.tilt, x = a.x * W, y = a.y * H;
+    if (a.state === 'hang'){
+      const left = a.drop - this.t, wig = left < (a.hangFor || FALL.wiggle) ? Math.sin(this.t * 26) * 0.25 : 0;
+      tilt = wig; y = a.y0 * H + r * 0.2;
+      /* its stalk up to the branch */
+      c.strokeStyle = color('earth.bark'); c.lineWidth = Math.max(2, r * 0.12); c.beginPath(); c.moveTo(x, y - r); c.lineTo(x, y - r * 1.8); c.stroke();
+    }
+    const glow = a.kind === 'apple' ? 0 : 0.7 + 0.3 * Math.sin(this.t * 6);
+    apple(c, x, y, r, a.col, { tilt, face: true, glow });
+    if (a.kind === 'big' && a.state === 'fall' && !this.reduced){
+      for (let k = 0; k < 4; k++){ const ang = this.t * 3 + k * TAU / 4; this._spark(c, x + Math.cos(ang) * r * 1.5, y + Math.sin(ang) * r * 1.5, r * 0.25); }
+    }
+  }
+  _spark(c, x, y, r){
+    c.save(); c.translate(x, y); c.fillStyle = color('earth.snow');
+    c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.3 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); c.restore();
+  }
+  /* the children's characters behind the basket, each leaning as their child does, holding its rim; the apples caught so far piled inside */
+  _holders(c, W, H){
+    const list = this.holders(), n = list.length, b = basketFor(n, W, H), cx = this.x * W, feet = HOLD.feet * H;
+    const dip = this.bounce.d * b.h * 0.05, top = feet - HOLD.rim * b.h + dip, depth = HOLD.depth * b.h;
+    /* where each stands: spread evenly behind the basket */
+    const step = HOLD.gap * b.h, x0 = cx - (n - 1) * step / 2;
+    /* a lean of the whole row as it moves (a little), plus each child's own lean */
+    const swing = clamp(this.vx * 0.25, -0.12, 0.12);
+    list.forEach((i, k) => {
+      const x = x0 + k * step, ln = clamp(this.lean[i] * 0.16 + swing, -0.24, 0.24);
+      c.save(); c.translate(x, feet); c.rotate(ln); c.translate(-x, -feet);
+      body(c, x, feet, b.h, this._look(i), 0.9, 'hug', { face: { blink: blinkAt(this.t + i * 1.3), look: [clamp(this.lean[i], -1, 1) * 0.5, -0.7] } });
+      c.restore();
+    });
+    basketBack(c, cx, top, b.w, depth);
+    /* the apples in the basket, peeking over the rim */
+    for (const a of this.inBasket){
+      const q = this.reduced ? { sx: 1, sy: 1 } : landSquash(a.t, 1), r = (a.kind === 'big' ? BIG.r * 0.7 : APPLE_R) * H;
+      apple(c, cx + a.u * b.w * 0.36, top + r * 0.15 - Math.min(1, a.t * 6) * r * 0.1, r, a.col, { tilt: a.tilt * 0.3, sx: q.sx, sy: q.sy });
+    }
+    basketFront(c, cx, top, b.w, depth, this.bounce.glow);
+    /* the hands on the rim: two fists of each holder's colour, in front of them on the basket's front edge */
+    const rimH = depth * 0.27, r = b.h * 0.05;
+    list.forEach((i, k) => {
+      const x = x0 + k * step;
+      for (const d of [-1, 1]){
+        const fx = x + d * step * 0.27, u = (fx - cx) / (b.w / 2), fy = top + rimH * Math.sqrt(Math.max(0, 1 - u * u));
+        c.fillStyle = PLAYER_COLORS[i]; c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(2, b.h * 0.014);
+        c.beginPath(); c.arc(fx, fy, r, 0, TAU); c.fill(); c.stroke();
+      }
+    });
+  }
+  /* the child's character (their profile's look, else the generic one in their colour), with a grin while they are happy */
+  _look(i){
+    const base = lookOf(i), joy = this.joy[i] > 0;
+    if (!base) return null;
+    let m = this.looks.get(i);
+    if (!m || m.base !== base) this.looks.set(i, m = { base, joy: { ...base, face: { ...(base.face || {}), eyes: 'happy', mouth: 'grin' } } });
+    return joy ? m.joy : base;
+  }
+
+  _bird(c, W, H){
+    const t = this.t, t0 = 12, len = 7;
+    if (t < t0 || t > t0 + len) return;
+    const u = (t - t0) / len;
+    bird(c, W * (1.05 - 1.1 * u), H * (0.34 + 0.05 * Math.sin(u * 9)), H * 0.035, t * 6);
+  }
+  _butterfly(c, W, H){
+    const t = this.t, t0 = 64, len = 9;
+    if (t < t0 || t > t0 + len) return;
+    const u = (t - t0) / len;
+    butterfly(c, W * (-0.05 + 1.1 * u), H * (0.42 + 0.08 * Math.sin(u * 11)), H * 0.03, t * 4);
+  }
+  /* the squirrel scampers along the canopy's edge, from the side away from the basket, past where its three apples hang */
+  _squirrel(c, W, H){
+    const t = this.t, t0 = SQUIRREL.at, len = 5;
+    if (t < t0 || t > t0 + len) return;
+    const sq = this.items.filter(a => a.squirrel), dir = sq.length > 1 ? Math.sign(sq[1].x - sq[0].x) || 1 : 1;
+    const u = (t - t0) / len, x = dir > 0 ? -0.06 + 1.12 * u : 1.06 - 1.12 * u;
+    squirrel(c, x * W, CANOPY * H * 0.98, H * 0.09, dir, t * 3);
+  }
+  _breeze(c, W, H){
+    if (this.wind < 0.05) return;
+    const dir = this.windDir;
+    c.save(); c.strokeStyle = alpha('earth.snow', 0.7 * this.wind); c.lineWidth = Math.max(2, H * 0.004); c.lineCap = 'round';
+    for (let k = 0; k < 5; k++){
+      const y = H * (0.3 + k * 0.08), x = ((this.t * 0.3 * dir + k * 0.23) % 1 + 1) % 1 * W;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + dir * W * 0.07, y); c.stroke();
+    }
+    c.restore();
+  }
+
+  holdStep(dt){ this.j.step(dt); this.fx && this.fx.step(dt); }
+
+  /* the move card: the lean, at the start */
+  card(){ return this.t < 8 ? 'lean' : null; }
+  howTo(){ return { move: 'lean', text: this._present().length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one, icon: '' }; }
+  hud(){ return { score: this.score, showLives: false, goal: clamp(this.total / GOAL, 0, 1), words: { ...this.say }, moment: this.moment.spec }; }
+  tally(){
+    const rows = [];
+    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
+      if (!this.score[i] && !this.seen[i]) continue;
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i], quiet: true });
+    }
+    return rows;
+  }
+  /* one team: nobody beats anybody */
+  winner(){ return null; }
+  teamTotal(){ return this.total; }
+  summary(n){
+    if (this.total <= 0) return null;
+    const k = this.caught - (this.bigCaught ? 1 : 0);
+    return `${n > 1 ? 'Together you' : 'You'} caught ${k} ${k === 1 ? 'apple' : 'apples'}${this.bigCaught ? ' and the big golden one' : ''}`;
+  }
+  value(){ return this.total; }
+
+  /* for the playtest rig: where the basket should go: under the falling apple that will reach the rim first (else where it is) */
+  aim(){
+    const rim = this.basket().rim;
+    let best = null, bt = Infinity;
+    for (const a of this.items){
+      if (a.y > rim) continue;
+      const left = a.state === 'hang' ? a.drop - this.t + (rim - a.y0) / a.vy : (rim - a.y) / a.vy;
+      if (left < bt){ bt = left; best = a; }
+    }
+    return best ? clamp(best.x + best.vx * bt, 0.05, 0.95) : this.x;
+  }
+}

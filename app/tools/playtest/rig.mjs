@@ -1118,6 +1118,19 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Apple Catch: everyone leans toward the next falling apple (the team's average lean steers the one basket); a child a little keener than a grown-up, each a little late */
+  'apple-catch': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      idleStance(p, now, null);
+      /* the lean sets WHERE the basket is: lean as far as the basket must be from the middle (a little extra, as a child would) */
+      const aim = g && typeof g.aim === 'function' ? g.aim() : 0.5, b = g && g.basket ? g.basket() : { lo: 0.2, hi: 0.8 }, mid = (b.lo + b.hi) / 2;
+      const mine = Math.max(-1, Math.min(1, (aim - mid) / ((b.hi - b.lo) / 2) * 1.1));
+      p.mem.leanNow = (p.mem.leanNow || 0) + (mine - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3.5 : 2.5));
+      p.cmd.lean = p.mem.leanNow * 0.9 * p.amp.lean;
+    }
+  },
+
   /* ------------------------------------------------------------ Bunny Blanket: hold the blanket with your neighbour, under the next bunny */
   'bunny-blanket': {
     act(ctx, p, now, dt){
