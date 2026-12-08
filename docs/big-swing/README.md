@@ -59,7 +59,7 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
   1 to 4 children; nobody moving still ends; the longest hit scores and wins; a far swing does not count; the camera goes out and comes back; an away child is
   skipped; every phase draws for 1 to 4).
 - Full app suite passes (2278; two tests that failed in the full run, `colours` and `orlis-cli`, pass alone; `colours` was a real catch and is fixed).
-- Playtest rig (seed 1): 1c 8 of 9 hit, longest 72 m, the game 1:17; 2m 14 of 18, 70 and 60 m, 2:26; 4m 34 of 36, 73, 79, 66, 81 m, 5:05.
+- Playtest rig (seed 1): 1c longest 87 m, the game about 1:15; 2m 88 and 79 m, about 2:25; 4m 88, 78, 82 and 86 m, about 5:00 (34 to 36 of 36 balls hit).
 - No pacing check: the game has no clock (0129).
 
 ## Not checked yet
