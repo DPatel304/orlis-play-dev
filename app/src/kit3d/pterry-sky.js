@@ -1,0 +1,517 @@
+/* Pterry Flight 3D's scene (LABS; docs/pterry-sky/README.md): Pterry glides high over an endless golden-hour valley in real 3D with the kit's soft look. The owner chose this look from the
+   mock-ups (spike3d/pterry-sky/, 2026-12-08: "3d looks gorgeous! Let's do it").
+
+   The world is endless and the same wherever you fly: the land is a height function (rolling hills, winding rivers, lakes, now and then a volcano), drawn as a 5 by 5 ring of square chunks that
+   follows Pterry (a chunk that falls behind is rebuilt ahead, one or two a frame). Trees, herds of dinosaurs and clouds come from each chunk's own numbers, so they are always the same in the same place.
+   The game (games/pterry-sky.js) keeps the old game's flying, rings, fruit, soft clouds and wonders; it hands this scene a `view` each step and the scene shows it.
+
+   Cost (the TV's PC may have a weak graphics chip): the land is 25 chunk meshes; trees, herds and clouds are one InstancedMesh per kind; trees do not cast shadows (each carries a soft dark
+   disc under it instead), only Pterry, the flock, the wonders and the things in the air do. About 60 draw calls and 0.5 to 0.7 million triangles a frame. The kit's Governor steps down by itself:
+   smaller shadows, no shadows, then a smaller picture. Palette names only; no model or texture files; nothing here reads the camera. */
+import * as THREE from 'three';
+import { LOOK } from './look.js';
+import { litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial } from './gl.js';
+import { col, shapes, Parts, pastel, disposeTree } from './geo.js';
+import { alpha } from '../games/assets/palette.js';
+
+const TAU = Math.PI * 2;
+/* the game's world to the scene: U scene units to one game unit across the ground; Pterry flies at FLY0 + alt * VS over the land (the 2D game flew at 1 to 5 units with trees 1 to 2 tall:
+   here the trees are 6 to 12 tall and Pterry is 25 to 75 up, about three times higher) */
+export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, WATER = 0.4;
+export const TREES_PER_CHUNK = 300;
+
+/* ---------- numbers from places ---------- */
+export const hash2 = (i, j, s = 0) => { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177; h = (h ^ (h >>> 16)) >>> 0; return h / 4294967295; };
+const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function vnoise(x, y){
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+export const fbm = (x, y, o = 4) => { let s = 0, a = 0.5, f = 1, n = 0; for (let k = 0; k < o; k++){ s += a * vnoise(x * f, y * f); n += a; a *= 0.5; f *= 2.03; } return s / n; };
+
+/* ---------- the land ---------- */
+const VCELL = 1100, VR = 120, VH = 64;
+/* the volcano in a big cell, if it has one: its middle */
+export function volcanoIn(i, j){ if (hash2(i, j, 31) > 0.45) return null; return { x: (i + 0.25 + hash2(i, j, 32) * 0.5) * VCELL, z: (j + 0.25 + hash2(i, j, 33) * 0.5) * VCELL }; }
+/* how far a place is from the river's middle (0 on it), and how wet it is (lakes) */
+function riverOf(X, Z){ const wx = X + 160 * (fbm(X / 700 + 4, Z / 700) - 0.5), wz = Z + 160 * (fbm(X / 700, Z / 700 + 9) - 0.5); return Math.abs(fbm(wx / 560 + 3, wz / 560 + 9, 3) - 0.5); }
+function lakeOf(X, Z){ return fbm(X / 190 - 20, Z / 190 + 40, 3); }
+/* the height of the land at a place (scene units; the water is at WATER) */
+export function landH(X, Z){
+  const hills = sstep(0.38, 0.72, fbm(X / 300 + 11, Z / 300 - 7));
+  let h = 3 + 15 * hills + 5 * fbm(X / 60, Z / 60, 3);
+  const rv = riverOf(X, Z);
+  h = lerp(-3, h * lerp(0.3, 1, sstep(0.012, 0.07, rv)), sstep(0.004, 0.01, rv));
+  const lk = lakeOf(X, Z);
+  if (lk < 0.3) h = lerp(-3, h, sstep(0.255, 0.3, lk));
+  const ci = Math.floor(X / VCELL), cj = Math.floor(Z / VCELL);
+  for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++){
+    const v = volcanoIn(i, j); if (!v) continue;
+    const r = Math.hypot(X - v.x, Z - v.z); if (r >= VR) continue;
+    h = Math.max(h, 2) + Math.pow(1 - r / VR, 1.6) * VH - (r < 12 ? (1 - r / 12) * 14 : 0);
+  }
+  return h;
+}
+/* the height Pterry and the things in the air fly over: it rises over hills and volcanoes, never dips under FLY0 */
+export function flyBase(X, Z){
+  let m = landH(X, Z);
+  for (let k = 0; k < 6; k++){ const a = k / 6 * TAU; m = Math.max(m, landH(X + Math.cos(a) * 36, Z + Math.sin(a) * 36)); }
+  return Math.max(FLY0, m + 10);
+}
+/* the game's place (x, z across the ground, in game units) in the scene: right stays right as seen from behind */
+export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
+
+/* ---------- the art ---------- */
+export function createSkyArt(look = LOOK){
+  const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor(), stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
+  let W = 0, H = 0, S = null;
+  const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.5, 3200);
+  const tint = (n, k = 0.1, t) => pastel(col(n, t), k);
+  const st = { base: null, roll: 0, t: 0, seen: false };
+
+  function mesh(build, o = {}){
+    const p = new Parts(); build(p); const g = p.build(); S.geos.add(g);
+    const m = new THREE.Mesh(g, o.mat || S.lit); m.castShadow = o.cast !== false; m.receiveShadow = !!o.receive; if (o.parent !== null) (o.parent || S.scene).add(m); return m;
+  }
+  const Sp = (p, r, c, o = {}, ws = 10, hs = 7) => p.add(shapes.sphere(r, ws, hs), typeof c === 'string' ? tint(c) : c, o);
+  const CY = (p, rt, rb, h, c, o = {}, seg = 10) => p.add(shapes.cyl(rt, rb, h, seg), typeof c === 'string' ? tint(c) : c, o);
+  const CO = (p, r, h, c, o = {}, seg = 10) => p.add(shapes.cone(r, h, seg), typeof c === 'string' ? tint(c) : c, o);
+  const app = (p, parts, o) => { const g = parts.build(); p.append(g, o); g.dispose(); };
+  const canvasTex = (w, h, paint) => { const c = makeCanvas(w, h); const g = c && c.getContext && c.getContext('2d'); if (!g) return null; paint(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; S.texs.add(t); return t; };
+
+  /* ---------- the scene, made once with the renderer ---------- */
+  function buildScene(){
+    const scene = new THREE.Scene();
+    const FOG = col('sky.horizon').clone().lerp(col('earth.peach'), 0.35);
+    scene.fog = new THREE.Fog(FOG, 240, 760);
+    S = { scene, lit: litMaterial(look), geos: new Set(), mats: new Set(), texs: new Set(), chunks: new Map(), free: [], queue: [], FOG, FOG0: FOG.clone() };
+    S.mats.add(S.lit);
+    buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings();
+    applyTier(true);
+  }
+
+  const SUN_DIR = new THREE.Vector3(-0.85, 0.42, 0.55).normalize();
+  function buildSky(){
+    const g = new THREE.SphereGeometry(2600, 32, 16), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    const top = col('sky.high'), mid = col('sky.mid'), low = S.FOG, glow = col('sky.sunGlow'), rose = col('dusk.rose');
+    const v = new THREE.Vector3(), c = new THREE.Color();
+    for (let i = 0; i < n; i++){
+      v.fromBufferAttribute(g.attributes.position, i).normalize();
+      const y = Math.max(0, v.y), toSun = Math.max(0, v.dot(SUN_DIR));
+      c.copy(low).lerp(rose, 0.25 * sstep(0, 0.25, y) * (1 - toSun)).lerp(mid, sstep(0.05, 0.3, y)).lerp(top, sstep(0.25, 0.7, y)).lerp(glow, Math.pow(toSun, 5) * 0.85);
+      a.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); S.geos.add(g);
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); S.mats.add(m);
+    S.sky = new THREE.Mesh(g, m); S.sky.renderOrder = -2; S.scene.add(S.sky);
+    const sunTex = canvasTex(128, 128, (x) => { const r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, alpha('earth.snow', 1)); r.addColorStop(0.18, alpha('sky.sun', 1)); r.addColorStop(0.3, alpha('sky.sunGlow', 0.5)); r.addColorStop(1, alpha('sky.sunGlow', 0)); x.fillStyle = r; x.fillRect(0, 0, 128, 128); });
+    if (sunTex){ const sm = new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false, transparent: true }); S.mats.add(sm); S.sun = new THREE.Sprite(sm); S.sun.scale.set(700, 700, 1); S.sun.renderOrder = -1; S.scene.add(S.sun); }
+    /* far mountains all round, snow on the tops, softened toward the haze: a ring that goes where Pterry goes (it never comes nearer) */
+    const R = 1700, N = 220, p = [], cl = [], idx = [], rock = tint('dusk.deep', 0.25).lerp(S.FOG, 0.35), snow = col('earth.snow').clone().lerp(S.FOG, 0.15), foot = S.FOG.clone();
+    for (let i = 0; i <= N; i++){
+      const a = i / N * TAU, h = 60 + 420 * Math.pow(fbm(Math.cos(a) * 9 + 20, Math.sin(a) * 9 + 20, 5), 2.2);
+      p.push(Math.cos(a) * R, -40, Math.sin(a) * R, Math.cos(a) * R, h, Math.sin(a) * R);
+      const top = rock.clone().lerp(snow, sstep(170, 240, h));
+      cl.push(foot.r, foot.g, foot.b, top.r, top.g, top.b);
+      if (i < N){ const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); mg.setIndex(idx); S.geos.add(mg);
+    const mm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }); S.mats.add(mm);
+    S.range = new THREE.Mesh(mg, mm); S.range.renderOrder = -1; S.scene.add(S.range);
+  }
+
+  function buildLights(){
+    S.hemi = new THREE.HemisphereLight(col(look.light.hemiSky), col('earth.peach'), 1.5); S.scene.add(S.hemi);
+    const sun = new THREE.DirectionalLight(col('sky.sunGlow'), 2.9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 600 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
+    S.scene.add(sun, sun.target); S.sunL = sun;
+    const back = new THREE.DirectionalLight(col('sky.sun'), 0.6); back.position.set(30, 40, -60); S.scene.add(back);
+  }
+
+  function buildWater(){
+    const m = new THREE.MeshStandardMaterial({ color: tint('sea.sunlit', 0.05), roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 }); S.mats.add(m);
+    const g = new THREE.PlaneGeometry(CHUNK * (RING * 2 + 2), CHUNK * (RING * 2 + 2)).rotateX(-Math.PI / 2); S.geos.add(g);
+    S.water = new THREE.Mesh(g, m); S.water.position.y = WATER; S.water.receiveShadow = true; S.scene.add(S.water);
+  }
+
+  /* ---------- the land in chunks ---------- */
+  const C = {};
+  function landColours(){
+    C.sand = tint('earth.sand', 0.1); C.g1 = tint('meadow.fresh', 0.08); C.g2 = tint('meadow.grass', 0.1); C.g3 = tint('meadow.lawn', 0.12); C.g4 = tint('meadow.soft', 0.1);
+    C.rock = tint('earth.sand', 0.05, 'shade'); C.rockW = tint('earth.clay', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15);
+    C.flowers = [tint('dusk.rose', 0.15), tint('earth.peach', 0.1), tint('autumn.straw', 0.1)];
+  }
+  function buildChunks(){
+    landColours();
+    const n = (SEG + 1) * (SEG + 1), idx = [];
+    for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++){ const a = j * (SEG + 1) + i, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    for (let k = 0; k < (RING * 2 + 1) ** 2; k++){
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setIndex(idx); S.geos.add(g);
+      const m = new THREE.Mesh(g, S.lit); m.receiveShadow = true; m.visible = false; S.scene.add(m);
+      S.free.push({ mesh: m, key: null, trees: [], herds: [], clouds: [], volc: null });
+    }
+  }
+  /* fill a chunk's mesh and its lists for chunk (ci, cj) */
+  function fillChunk(ch, ci, cj){
+    const g = ch.mesh.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array;
+    const x0 = ci * CHUNK, z0 = cj * CHUNK, step = CHUNK / SEG, e = 2, t = new THREE.Color(), nv = new THREE.Vector3();
+    let k = 0;
+    for (let j = 0; j <= SEG; j++) for (let i = 0; i <= SEG; i++, k++){
+      const X = x0 + i * step, Z = z0 + j * step, y = landH(X, Z);
+      P[k * 3] = X; P[k * 3 + 1] = y; P[k * 3 + 2] = Z;
+      nv.set(landH(X - e, Z) - landH(X + e, Z), 2 * e, landH(X, Z - e) - landH(X, Z + e)).normalize();
+      Nn[k * 3] = nv.x; Nn[k * 3 + 1] = nv.y; Nn[k * 3 + 2] = nv.z;
+      const above = y - WATER, m = fbm(X / 34, Z / 34, 3), up = nv.y;
+      t.copy(C.g1).lerp(C.g2, sstep(0.35, 0.65, m)).lerp(C.g3, sstep(10, 22, above) * 0.8).lerp(C.g4, sstep(20, 40, above) * 0.6);
+      const fl = fbm(X / 11 + 50, Z / 11, 2);
+      if (fl > 0.66 && above > 1.5 && above < 30) t.lerp(C.flowers[Math.floor(hash2(Math.floor(X / 40), Math.floor(Z / 40)) * 3)], sstep(0.66, 0.76, fl) * 0.7);
+      if (above < 2) t.lerp(C.sand, 1 - sstep(0.5, 2, above));
+      t.lerp(C.rock.clone().lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
+      const v = nearVolcano(X, Z);
+      if (v && v.r < VR * 0.85) t.lerp(C.ash.clone().lerp(C.ashD, m), sstep(VR * 0.85, VR * 0.45, v.r));
+      Cc[k * 3] = t.r; Cc[k * 3 + 1] = t.g; Cc[k * 3 + 2] = t.b;
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    ch.mesh.visible = true; ch.key = ci + ',' + cj; ch.ci = ci; ch.cj = cj;
+    /* its trees (fewer in the outer ring: they are far and small), herds and clouds */
+    const far = Math.max(Math.abs(ci - S.ci), Math.abs(cj - S.cj)) >= RING;
+    ch.trees = []; ch.herds = []; ch.clouds = [];
+    const tries = far ? TREES_PER_CHUNK * 0.55 : TREES_PER_CHUNK;
+    for (let n = 0; n < tries * 3 && ch.trees.length < tries; n++){
+      const X = x0 + hash2(ci * 977 + n, cj, 1) * CHUNK, Z = z0 + hash2(ci, cj * 977 + n, 2) * CHUNK, y = landH(X, Z), above = y - WATER;
+      if (above < 1.4 || y > 34) continue;
+      const forest = fbm(X / 90 + 11, Z / 90 - 4, 3);
+      if (forest < 0.52 && hash2(n, ci, cj) > 0.05) continue;
+      if (Math.abs(landH(X + 3, Z) - landH(X - 3, Z)) + Math.abs(landH(X, Z + 3) - landH(X, Z - 3)) > 5) continue;
+      const kind = above > 16 ? 1 : (riverOf(X, Z) < 0.05 && hash2(n, cj, 5) < 0.5 ? 2 : (hash2(n, ci, 4) < 0.6 ? 0 : 1));
+      ch.trees.push([kind, X, y - 0.3, Z, 0.8 + 0.7 * hash2(n, ci + cj, 6), hash2(n, 3, ci) * TAU]);
+    }
+    if (hash2(ci, cj, 41) < 0.55){
+      const kind = hash2(ci, cj, 42) < 0.6 ? 0 : 1, X0 = x0 + 40 + hash2(ci, cj, 43) * (CHUNK - 80), Z0 = z0 + 40 + hash2(ci, cj, 44) * (CHUNK - 80);
+      const n = kind ? 2 : 3 + Math.floor(hash2(ci, cj, 45) * 3);
+      for (let q = 0; q < n; q++){
+        const X = X0 + (hash2(q, ci, cj) - 0.5) * 40, Z = Z0 + (hash2(cj, q, ci) - 0.5) * 40, y = landH(X, Z);
+        if (y - WATER < 1) continue;
+        ch.herds.push([kind, X, y - 0.2, Z, hash2(q, cj, 7) * TAU, kind && q ? 0.55 : 1]);
+      }
+    }
+    for (let q = 0; q < 2; q++) if (hash2(ci, cj, 50 + q) < 0.7){ const hi = hash2(ci, q, cj); ch.clouds.push([x0 + hash2(ci, cj, 52 + q) * CHUNK, 0, z0 + hash2(ci, cj, 54 + q) * CHUNK, hi < 0.3 ? 0.5 + hash2(ci, cj, 56 + q) * 0.4 : 0.9 + hash2(ci, cj, 56 + q) * 0.8, hash2(q, ci, cj) * TAU, 34 + hi * 70]); }
+    for (const c of ch.clouds) c[1] = flyBase(c[0], c[2]) + (c[5] < 69 ? 1 + (c[5] - 34) * 0.15 : 60 + (c[5] - 69));            /* below Pterry's lowest, or well above its highest: never in the way */
+    S.dirty = true;
+  }
+  function nearVolcano(X, Z){
+    const ci = Math.floor(X / VCELL), cj = Math.floor(Z / VCELL); let best = null;
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++){ const v = volcanoIn(i, j); if (!v) continue; const r = Math.hypot(X - v.x, Z - v.z); if (!best || r < best.r) best = { x: v.x, z: v.z, r }; }
+    return best;
+  }
+  /* keep the 5 by 5 chunks round (X, Z); `all` builds every missing one now (the first frame), else one or two a frame */
+  function keepChunks(X, Z, all){
+    const ci = Math.floor(X / CHUNK), cj = Math.floor(Z / CHUNK);
+    if (ci !== S.ci || cj !== S.cj){
+      S.ci = ci; S.cj = cj;
+      const want = new Set();
+      for (let i = ci - RING; i <= ci + RING; i++) for (let j = cj - RING; j <= cj + RING; j++) want.add(i + ',' + j);
+      for (const [key, ch] of S.chunks) if (!want.has(key)){ S.chunks.delete(key); ch.mesh.visible = false; ch.key = null; ch.trees = []; ch.herds = []; ch.clouds = []; S.free.push(ch); S.dirty = true; }
+      S.queue = [...want].filter(k => !S.chunks.has(k)).map(k => k.split(',').map(Number)).sort((a, b) => Math.hypot(a[0] - ci, a[1] - cj) - Math.hypot(b[0] - ci, b[1] - cj));
+    }
+    let n = all ? 1e9 : 2;
+    while (n-- > 0 && S.queue.length){ const [i, j] = S.queue.shift(), ch = S.free.pop(); if (!ch) break; fillChunk(ch, i, j); S.chunks.set(i + ',' + j, ch); }
+  }
+
+  /* ---------- trees, herds, clouds and smoke: one InstancedMesh per kind ---------- */
+  function treeGeo(kind){
+    const p = new Parts(), trunk = tint('earth.bark', 0.1), blob = tint('meadow.deep', 0.0, 'shade');
+    p.add(new THREE.CircleGeometry(2.6, 8).rotateX(-Math.PI / 2), blob, { x: 1.4, y: 0.35, z: -0.9 });                /* the soft dark disc under it (it casts no real shadow) */
+    if (kind === 0){ CY(p, 0.35, 0.5, 3, trunk, { y: 1.5 }, 6); Sp(p, 2.6, tint('meadow.fresh', 0.05), { y: 4.6, sy: 0.9 }, 8, 6); Sp(p, 1.5, tint('meadow.fresh', 0.2), { x: -1, y: 5.7, z: 0.6 }, 6, 4); }
+    else if (kind === 1){ CY(p, 0.3, 0.4, 2, trunk, { y: 1 }, 5); CO(p, 2.4, 4.2, tint('meadow.deep', 0.05), { y: 3.6 }, 7); CO(p, 1.8, 3.4, tint('meadow.deep', 0.12), { y: 5.6 }, 7); CO(p, 1.1, 2.4, tint('meadow.deep', 0.18), { y: 7.4 }, 7); }
+    else { CY(p, 0.28, 0.42, 6.5, trunk, { y: 3.2, rz: 0.12 }, 5); for (let k = 0; k < 6; k++){ const a = k / 6 * TAU; CO(p, 0.8, 4, tint('meadow.leaf', 0.05), { x: Math.cos(a) * 1.6 + 0.4, y: 6.3, z: Math.sin(a) * 1.6, rz: Math.PI / 2 - 0.35, ry: -a, sz: 0.35 }, 4); } }
+    return p;
+  }
+  function longneckGeo(c = 'dusk.deep'){
+    const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), ink = col('shade.ink');
+    Sp(p, 3, b, { y: 4.4, sx: 1.45, sy: 0.85 }, 12, 8);
+    for (const [x, z] of [[-2.4, -1.2], [-2.4, 1.2], [2.2, -1.2], [2.2, 1.2]]) CY(p, 0.75, 0.8, 3.4, s, { x, y: 1.7, z }, 7);
+    p.add(shapes.capsule(0.75, 7, 3, 7), b, { x: 5.6, y: 8.6, rz: -0.62 });
+    Sp(p, 1.15, b, { x: 8.2, y: 12.3, sx: 1.4 }, 10, 7);
+    CO(p, 1.3, 8, b, { x: -7.2, y: 3.8, rz: Math.PI / 2 + 0.25 }, 8);
+    Sp(p, 0.24, ink, { x: 8.9, y: 12.8, z: 0.75 }, 6, 4); Sp(p, 0.24, ink, { x: 8.9, y: 12.8, z: -0.75 }, 6, 4);
+    for (let k = 0; k < 4; k++) Sp(p, 0.5, tint(c, 0.35), { x: -1.5 + k * 1.1, y: 6.7, z: (k % 2 ? 1 : -1) * 0.8 }, 6, 4);
+    return p;
+  }
+  function trikeGeo(c = 'thing.orange'){
+    const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), frill = tint('earth.peach', 0.05);
+    Sp(p, 2.2, b, { y: 2.6, sx: 1.4, sy: 0.85 }, 10, 7);
+    for (const [x, z] of [[-1.5, -1], [-1.5, 1], [1.5, -1], [1.5, 1]]) CY(p, 0.55, 0.6, 1.8, s, { x, y: 0.9, z }, 6);
+    Sp(p, 1.3, b, { x: 3.4, y: 3, sx: 1.3 }, 10, 7);
+    CY(p, 2, 2, 0.4, frill, { x: 2.6, y: 3.8, rz: Math.PI / 2 - 0.4 }, 12);
+    CO(p, 0.3, 1.6, col('earth.snow'), { x: 4.2, y: 4.5, z: 0.6, rz: -0.9 }, 6); CO(p, 0.3, 1.6, col('earth.snow'), { x: 4.2, y: 4.5, z: -0.6, rz: -0.9 }, 6);
+    CO(p, 0.8, 3, b, { x: -3.6, y: 2.4, rz: Math.PI / 2 + 0.2 }, 7);
+    Sp(p, 0.2, col('shade.ink'), { x: 4.25, y: 3.3, z: 0.55 }, 5, 4); Sp(p, 0.2, col('shade.ink'), { x: 4.25, y: 3.3, z: -0.55 }, 5, 4);
+    return p;
+  }
+  function cloudGeo(seed, k = 1){
+    const p = new Parts(), cw = tint('shade.card', 0), cs = tint('sky.mist', 0.1); const n = 7 + Math.floor(hash2(seed, 1) * 5);
+    for (let i = 0; i < n; i++){ const a = (i / (n - 1) - 0.5) * 2, r = (4 + 4 * hash2(seed, i + 3) * (1 - Math.abs(a) * 0.5)) * k; Sp(p, r, i % 3 ? cw : cs, { x: a * 13 * k, y: r * 0.35 + hash2(seed, i) * 2 * k, z: (hash2(seed, i + 9) - 0.5) * 8 * k, sy: 0.75 }, 12, 8); }
+    return p;
+  }
+  function instanced(parts, cap, o = {}){
+    const g = parts.build(); S.geos.add(g);
+    const m = new THREE.InstancedMesh(g, o.mat || S.lit, cap); m.count = 0; m.castShadow = !!o.cast; m.receiveShadow = !!o.receive; m.frustumCulled = false;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.scene.add(m); return m;
+  }
+  function buildInstanced(){
+    const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
+    S.trees = [0, 1, 2].map(k => instanced(treeGeo(k), cap));
+    S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
+    S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
+    const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
+    const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
+    S.smoke = instanced(sp, 36, { mat: sm });
+    const gm = new THREE.MeshBasicMaterial({ color: col('thing.orange') }); S.mats.add(gm);
+    const gp = new Parts(); Sp(gp, 1, col('thing.orange'), { sy: 0.4 }, 12, 6);
+    S.glow = instanced(gp, 4, { mat: gm });
+  }
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
+  function refill(){
+    const n = [0, 0, 0], h = [0, 0], cl = { n: 0 };
+    for (const ch of S.chunks.values()){
+      for (const [k, x, y, z, s, r] of ch.trees){ if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
+      for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
+      for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
+    }
+    S.trees.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
+    S.herd.forEach((m, k) => { m.count = h[k]; m.instanceMatrix.needsUpdate = true; });
+    S.cloudI.count = cl.n; S.cloudI.instanceMatrix.needsUpdate = true;
+    S.dirty = false;
+  }
+
+  /* ---------- Pterry and the baby pterosaurs ---------- */
+  function wingParts(sgn, k = 1){
+    const p = new Parts(), wing = tint('earth.clay', 0.04), bone = tint('thing.teal', 0, 'shade'), vein = tint('earth.peach', 0.1);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.25); sh.lineTo(1.8, 0.45); sh.lineTo(3.9, 0.05); sh.lineTo(3.4, -0.35); sh.quadraticCurveTo(2.6, -0.45, 2.3, -0.95); sh.quadraticCurveTo(1.4, -0.9, 0.9, -1.55); sh.quadraticCurveTo(0.4, -1.1, 0, -1.1); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1, curveSegments: 5 });
+    g.rotateX(-Math.PI / 2); if (sgn < 0) g.scale(-1, 1, 1);
+    p.add(g, wing, { y: 0.05 * k, z: -0.35 * k, sx: 1.25 * k, sy: k, sz: 1.6 * k });
+    p.add(shapes.capsule(0.12, 4.4, 2, 6), bone, { x: sgn * 2.45 * k, y: 0.12 * k, z: -0.85 * k, rz: Math.PI / 2, ry: sgn * 0.09, sx: k, sy: k, sz: k });
+    p.add(shapes.capsule(0.05, 2.4, 2, 5), vein, { x: sgn * 1.6 * k, y: 0.13 * k, z: -0.2 * k, rz: Math.PI / 2, ry: sgn * 0.35, sx: k, sy: k, sz: k });
+    return p;
+  }
+  function bodyParts(k = 1){
+    const p = new Parts(), body = tint('thing.teal', 0.04), belly = tint('earth.peach', 0.05), peach = tint('earth.peach', 0);
+    const o = (q) => ({ ...q, x: (q.x || 0) * k, y: (q.y || 0) * k, z: (q.z || 0) * k, sx: (q.sx || 1) * k, sy: (q.sy || 1) * k, sz: (q.sz || 1) * k });
+    p.add(shapes.capsule(0.55, 1.5, 4, 10), body, o({ rx: Math.PI / 2 }));
+    p.add(shapes.sphere(0.5, 10, 7), belly, o({ y: -0.18, z: -0.2, sx: 0.9, sy: 0.8, sz: 1.7 }));
+    p.add(shapes.sphere(0.58, 12, 8), body, o({ y: 0.4, z: -1.45, sz: 1.25 }));
+    p.add(shapes.cone(0.26, 1.5, 8), peach, o({ y: 0.25, z: -2.45, rx: -Math.PI / 2 }));
+    p.add(shapes.cone(0.3, 2.1, 8), peach, o({ y: 0.85, z: -0.6, rx: Math.PI / 2 - 0.55 }));
+    p.add(shapes.cone(0.14, 0.8, 6), body, o({ z: 1.4, rx: Math.PI / 2 }));
+    for (const s of [-1, 1]) p.add(shapes.sphere(0.12, 6, 4), col('shade.ink'), o({ x: s * 0.42, y: 0.55, z: -1.75 }));
+    return p;
+  }
+  function flyer(k){
+    const g = new THREE.Group();
+    const body = mesh((p) => app(p, bodyParts(k)), { parent: null }); g.add(body);
+    const wings = [-1, 1].map((s) => { const piv = new THREE.Group(); piv.position.set(s * 0.35 * k, 0.05 * k, 0); const w = mesh((p) => app(p, wingParts(s, k)), { parent: null }); piv.add(w); g.add(piv); return piv; });
+    S.scene.add(g); return { g, wings };
+  }
+  function buildPterry(){
+    S.pterry = flyer(1);
+    S.flock = []; for (let i = 0; i < 5; i++){ const f = flyer(0.45); f.g.visible = false; S.flock.push(f); }
+  }
+
+  /* ---------- the wonders, the rings and fruit, the soft clouds ---------- */
+  /* the eight wonders of the game (games/ptero-flight.js WONDERS, in that order), big enough to spot from high up */
+  const WONDER_GEOS = [
+    (p) => { CY(p, 5, 28, 30, tint('fur.brown', 0.05), { y: 15 }, 16); CY(p, 5.2, 7, 4, tint('fur.charcoal', 0.15), { y: 29 }, 16); for (const a of [0.4, 2.2, 4.1]) p.add(shapes.capsule(0.7, 14, 2, 6), col('thing.orange'), { x: Math.cos(a) * 9, y: 22, z: Math.sin(a) * 9, rx: Math.sin(a) * 0.75, rz: -Math.cos(a) * 0.75 }); },
+    (p) => app(p, longneckGeo('dusk.rose'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
+    (p) => { p.add(shapes.torus(7, 2.2, 6, 16), tint('autumn.hay', 0.05), { y: 1.5, rx: Math.PI / 2 }); Sp(p, 6, tint('autumn.straw', 0.1), { y: 0.5, sy: 0.3 }); for (let k = 0; k < 4; k++){ const a = k / 4 * TAU; Sp(p, 2.6, k % 2 ? tint('earth.peach', 0.2) : col('earth.snow'), { x: Math.cos(a) * 2.6, y: 3.2, z: Math.sin(a) * 2.6, sy: 1.3 }, 12, 9); } },
+    (p) => { const b = 'thing.cocoa'; Sp(p, 4, tint(b, 0.15), { y: 9, sx: 1.1, sy: 1.25 }); Sp(p, 3.2, tint('earth.sand', 0.1), { y: 8.5, z: 1.8, sx: 0.8, sy: 1.1 }); Sp(p, 3.6, tint(b, 0.15), { y: 16, z: 2.4, sz: 1.4 }); Sp(p, 0.5, col('shade.ink'), { x: 1.6, y: 17.4, z: 4.4 }, 6, 4); Sp(p, 0.5, col('shade.ink'), { x: -1.6, y: 17.4, z: 4.4 }, 6, 4); for (const s of [-1, 1]){ CY(p, 1.1, 1.3, 6, tint(b, 0.05, 'shade'), { x: s * 2, y: 3 }, 8); p.add(shapes.capsule(0.5, 2.2, 2, 6), tint(b, 0.15), { x: s * 3, y: 11, z: 3, rx: -1 }); } CO(p, 2.4, 11, tint(b, 0.15), { y: 6, z: -7, rx: -Math.PI / 2 - 0.4 }, 10); },
+    (p) => { const heads = ['dusk.rose', 'ui.gold', 'earth.peach', 'touch.bubblegum', 'thing.orange']; for (let k = 0; k < 5; k++){ const a = k / 5 * TAU, x = Math.cos(a) * 5, z = Math.sin(a) * 5, h = 10 + (k % 3) * 4; CY(p, 0.45, 0.6, h, tint('meadow.deep', 0.05), { x, y: h / 2, z }, 6); for (let q = 0; q < 6; q++){ const b = q / 6 * TAU; Sp(p, 1.6, tint(heads[k], 0.1), { x: x + Math.cos(b) * 2, y: h + 0.3, z: z + Math.sin(b) * 2, sy: 0.45 }, 8, 6); } Sp(p, 1.2, tint('ui.gold', 0.05), { x, y: h + 0.8, z }, 8, 6); } },
+    (p) => { p.add(shapes.rbox(16, 3, 11, 1.2, 2), tint('earth.sand', 0.05, 'shade'), { y: 1.5 }); p.add(shapes.capsule(1.6, 6, 3, 8), tint('thing.teal', 0.05), { y: 4.4, rz: Math.PI / 2 }); Sp(p, 1.7, tint('thing.teal', 0.05), { x: 5.4, y: 4.6, sx: 1.3 }); CO(p, 1.2, 7, tint('thing.teal', 0.05), { x: -7.2, y: 4.2, rz: Math.PI / 2 }, 8); for (const [x, z] of [[-2, 1.8], [-2, -1.8], [2, 1.8], [2, -1.8]]) p.add(shapes.capsule(0.4, 1.8, 2, 5), tint('thing.teal', 0, 'shade'), { x, y: 3.4, z, rx: z > 0 ? 1.1 : -1.1 }); CO(p, 0.9, 2, tint('touch.sunflower', 0.2), { y: 9.2, x: 6, sy: 0.4 }, 10); },
+    (p) => { for (let k = 0; k < 8; k++) CY(p, 1.0 - k * 0.04, 1.1 - k * 0.04, 5, tint(k % 2 ? 'earth.bark' : 'earth.clay', 0.1), { x: k * 0.25, y: 2.5 + k * 5, rz: -0.02 }, 7); for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; CO(p, 2, 13, tint('meadow.leaf', 0.05), { x: 2 + Math.cos(a) * 5, y: 40, z: Math.sin(a) * 5, rz: Math.PI / 2 - 0.45, ry: -a, sz: 0.35 }, 5); } for (let k = 0; k < 3; k++) Sp(p, 1.1, tint('thing.cocoa', 0.1), { x: 2 + Math.cos(k * 2) * 1.2, y: 38.5, z: Math.sin(k * 2) * 1.2 }, 8, 6); },
+    (p) => { p.add(shapes.rbox(34, 24, 16, 3, 2), tint('earth.clay', 0.2), { y: 12, z: -9 }); Sp(p, 15, tint('meadow.fresh', 0.1), { y: 24, z: -9, sx: 1.15, sy: 0.18, sz: 0.55 }); CY(p, 14, 14, 0.8, tint('sea.sunlit', 0.05), { y: 0.6, z: 5 }, 20); for (let k = 0; k < 6; k++) Sp(p, 2.2 + (k % 3), col('earth.snow'), { x: (k - 2.5) * 2.2, y: 1.6, z: 1.5 + (k % 2) * 1.5 }, 8, 6); }
+  ];
+  const WONDER_SIZE = [1, 1.4, 2.2, 1.8, 1.8, 1.8, 1.3, 1.2];
+  function buildThings(){
+    /* a fall of water for the waterfall wonder: a sheet with streaks that run down */
+    S.fallTex = canvasTex(64, 128, (x) => { x.fillStyle = alpha('earth.snow', 1); x.fillRect(0, 0, 64, 128); for (let i = 0; i < 40; i++){ x.fillStyle = alpha('sea.sunlit', 0.25 + 0.4 * hash2(i, 5)); x.fillRect(hash2(i, 1) * 64, hash2(i, 2) * 128, 2 + 4 * hash2(i, 3), 20 + 50 * hash2(i, 4)); } });
+    if (S.fallTex){ S.fallTex.wrapS = S.fallTex.wrapT = THREE.RepeatWrapping; S.fallTex.repeat.set(2, 1); }
+    /* the soft column of light over a wonder: bright at the foot, gone at the top */
+    S.beamTex = canvasTex(4, 64, (x) => { const r = x.createLinearGradient(0, 0, 0, 64); r.addColorStop(0, alpha('earth.snow', 0)); r.addColorStop(1, alpha('earth.snow', 1)); x.fillStyle = r; x.fillRect(0, 0, 4, 64); });
+    const fallMat = new THREE.MeshBasicMaterial({ map: S.fallTex, transparent: true, opacity: 0.95, side: THREE.DoubleSide }); S.mats.add(fallMat);
+    const fallGeo = new THREE.PlaneGeometry(9, 24); S.geos.add(fallGeo);
+    S.wonders = [];
+    for (let i = 0; i < 3; i++){
+      const g = new THREE.Group(); g.visible = false; S.scene.add(g);
+      const kinds = WONDER_GEOS.map((b) => { const m = mesh(b, { parent: g }); m.visible = false; return m; });
+      const fall = new THREE.Mesh(fallGeo, fallMat); fall.position.set(0, 12, -0.6); fall.visible = false; g.add(fall);
+      const beamM = glassMaterial(col('sky.sunGlow'), 0.3, { side: THREE.DoubleSide, map: S.beamTex }); S.mats.add(beamM);
+      const beamG = new THREE.CylinderGeometry(8, 12, 60, 20, 1, true); S.geos.add(beamG);
+      const beam = new THREE.Mesh(beamG, beamM); beam.position.y = 30; g.add(beam);
+      const ringM = new THREE.MeshBasicMaterial({ color: col('ui.gold'), transparent: true, opacity: 0.9 }); S.mats.add(ringM);
+      const ringG = new THREE.TorusGeometry(17, 0.9, 6, 48).rotateX(Math.PI / 2); S.geos.add(ringG);
+      const ring = new THREE.Mesh(ringG, ringM); ring.position.y = 1; g.add(ring);
+      S.wonders.push({ g, kinds, fall, beam, beamM, ring, ringM, kind: -1 });
+    }
+    /* rings of sparkle and pieces of fruit to fly through */
+    const ringMat = new THREE.MeshStandardMaterial({ color: col('touch.sunflower'), emissive: col('sky.sunGlow'), emissiveIntensity: 0.45, roughness: 0.35 }); S.mats.add(ringMat);
+    const haloMat = glassMaterial(col('sky.sun'), 0.35); S.mats.add(haloMat);
+    const rg = new THREE.TorusGeometry(3.6, 0.5, 8, 28); S.geos.add(rg);
+    const hg = new THREE.TorusGeometry(3.6, 1.1, 6, 28); S.geos.add(hg);
+    S.rings = []; for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(rg, ringMat); m.castShadow = true; const h = new THREE.Mesh(hg, haloMat); m.add(h); m.visible = false; S.scene.add(m); S.rings.push(m); }
+    const FRUITS = {
+      apple: (p) => { Sp(p, 2.2, tint('touch.cherry', 0.05), {}, 12, 9); CY(p, 0.15, 0.15, 1.2, tint('earth.bark', 0), { y: 2.4 }, 5); Sp(p, 0.8, tint('meadow.fresh', 0), { x: 0.8, y: 2.6, sy: 0.4 }, 6, 4); },
+      pear: (p) => { Sp(p, 2.1, tint('meadow.lawn', 0), { y: -0.5 }, 12, 9); Sp(p, 1.4, tint('meadow.lawn', 0), { y: 1.4 }, 10, 7); CY(p, 0.15, 0.15, 1.2, tint('earth.bark', 0), { y: 3 }, 5); },
+      cherry: (p) => { Sp(p, 1.4, tint('touch.cherry', 0), { x: -1.2, y: -0.8 }, 10, 7); Sp(p, 1.4, tint('touch.cherry', 0), { x: 1.2, y: -0.8 }, 10, 7); p.add(shapes.capsule(0.12, 2.4, 2, 4), tint('meadow.deep', 0), { x: -0.6, y: 1, rz: -0.4 }); p.add(shapes.capsule(0.12, 2.4, 2, 4), tint('meadow.deep', 0), { x: 0.6, y: 1, rz: 0.4 }); },
+      strawberry: (p) => { CO(p, 2, 3.6, tint('touch.cherry', 0.05), { y: -0.6, rx: Math.PI }, 12); for (let k = 0; k < 5; k++){ const a = k / 5 * TAU; Sp(p, 0.7, tint('meadow.fresh', 0), { x: Math.cos(a) * 0.9, y: 1.3, z: Math.sin(a) * 0.9, sy: 0.4 }, 6, 4); } },
+      banana: (p) => { for (let k = 0; k < 5; k++){ const a = (k - 2) * 0.32; Sp(p, 0.9 - Math.abs(k - 2) * 0.12, tint('touch.sunflower', 0.05), { x: Math.sin(a) * 3, y: -Math.cos(a) * 3 + 3, sx: 1.4 }, 8, 6); } },
+      orange: (p) => { Sp(p, 2.2, tint('touch.tangerine', 0.05), {}, 12, 9); Sp(p, 0.7, tint('meadow.fresh', 0), { x: 0.6, y: 2.1, sy: 0.4 }, 6, 4); }
+    };
+    S.fruit = {}; for (const [k, b] of Object.entries(FRUITS)){ S.fruit[k] = []; for (let i = 0; i < 4; i++){ const m = mesh(b); m.visible = false; S.fruit[k].push(m); } }
+    S.puffs = []; for (let i = 0; i < 4; i++){ const m = mesh((p) => app(p, cloudGeo(9 + i, 0.42))); m.visible = false; S.puffs.push(m); }
+  }
+
+  /* ---------- tiers ---------- */
+  function applyTier(force){
+    const c = A.gov.cfg, r = A.renderer; if (!r || !S) return;
+    S.sunL.castShadow = c.shadow > 0;
+    if (c.shadow > 0 && (force || S.sunL.shadow.mapSize.x !== c.shadow)){ if (S.sunL.shadow.map){ S.sunL.shadow.map.dispose(); S.sunL.shadow.map = null; } S.sunL.shadow.mapSize.set(c.shadow, c.shadow); }
+    sizeTo(W, H, true);
+  }
+  function sizeTo(w, h, force){
+    if (!A.renderer) return;
+    const pr = A.gov.cfg.pr, pw = Math.max(2, Math.round(Math.min(w, 1920) * pr)), ph = Math.max(2, Math.round(Math.min(w, 1920) / w * h * pr));
+    if (!force && A.canvas.width === pw && A.canvas.height === ph) return;
+    A.canvas.width = pw; A.canvas.height = ph; A.renderer.setSize(pw, ph, false); cam.aspect = pw / ph; cam.updateProjectionMatrix();
+  }
+  function init(w, h){
+    if (A.renderer || A.dead || A.disposed) return !!A.renderer;
+    W = w; H = h; A.canvas = makeCanvas(Math.min(w, 1920), Math.round(Math.min(w, 1920) / w * h));
+    A.renderer = makeRenderer(A.canvas, look, true);
+    if (!A.renderer){ A.dead = true; A.canvas = null; return false; }
+    buildScene(); sizeTo(w, h, true); return true;
+  }
+
+  /* ---------- a step ---------- */
+  /* view: { t, f (0..1 of the round), x, z, head, alt, bank, pitch, flap, wob, wonders: [{ x, z, kind, got, age }], treats: [{ x, z, alt, kind, got, age }], puffs: [{ x, z, alt, bumped, age }], flock (0..1) } */
+  function update(view, dt){
+    if (!S) return;
+    const t = view.t || 0; st.t = t;
+    const { X, Z } = toScene(view.x, view.z), fx = -Math.sin(view.head), fz = Math.cos(view.head);
+    keepChunks(X, Z, !st.seen); if (S.dirty) refill();
+    /* Pterry: over the land at its height, rolling with the turn, nose a little up when climbing */
+    const want = flyBase(X, Z);
+    st.base = st.base == null || !st.seen ? want : st.base + (want - st.base) * Math.min(1, dt * 1.2);
+    st.seen = true;
+    const Y = st.base + view.alt * VS, wob = Math.sin(t * 16) * 0.16 * (view.wob || 0);
+    st.roll += (view.bank * 0.55 - st.roll) * Math.min(1, dt * 4);
+    const P = S.pterry; P.g.position.set(X, Y, Z); P.g.rotation.set(-0.1 - view.pitch * 0.12, Math.PI - view.head, -st.roll + wob, 'YXZ');
+    const fl = Math.sin(view.flap) * 0.22;
+    P.wings[0].rotation.z = -fl + view.pitch * 0.08; P.wings[1].rotation.z = fl - view.pitch * 0.08;
+    /* the camera: behind and above, looking down the way we go */
+    cam.position.set(X - fx * 13 - st.roll * 4 * fz, Y + 9, Z - fz * 13 + st.roll * 4 * fx);
+    cam.up.set(0, 1, 0); cam.lookAt(X + fx * 40, Y - 10, Z + fz * 40); cam.rotateZ(-st.roll * 0.22);
+    /* the flock of baby pterosaurs, now and then flying along beside us */
+    const fk = view.flock || 0;
+    S.flock.forEach((f, i) => {
+      f.g.visible = fk > 0.01;
+      if (!f.g.visible) return;
+      const side = -9 - (1 - fk) * 30, a = i * 1.3 + t * 0.6, ahead = 12 + (i % 3) * 2.4;
+      const sx = side + i * 2.2, sy = 1.6 + (i % 2) * 1.1 + Math.sin(a * 1.4) * 0.5;
+      f.g.position.set(X + fx * ahead - fz * sx, Y + sy, Z + fz * ahead + fx * sx);
+      f.g.rotation.set(-0.1, Math.PI - view.head, 0.2 * Math.sin(a), 'YXZ');
+      const ff = Math.sin(t * 7 + i) * 0.35; f.wings[0].rotation.z = -ff; f.wings[1].rotation.z = ff;
+    });
+    /* the light follows us; toward the end the evening comes, warmer */
+    const f = clamp(view.f || 0, 0, 1);
+    S.sunL.position.copy(SUN_DIR).multiplyScalar(300).add(_p.set(X + fx * 30, 0, Z + fz * 30)); S.sunL.target.position.set(X + fx * 30, 0, Z + fz * 30);
+    S.sunL.intensity = lerp(2.9, 2.4, f); S.sunL.color.copy(col('sky.sunGlow')).lerp(col('earth.peach'), f * 0.6);
+    S.scene.fog.color.copy(S.FOG0).lerp(col('dusk.rose'), f * 0.3);
+    S.sky.position.set(X, 0, Z); S.range.position.set(X, 0, Z);
+    if (S.sun) S.sun.position.copy(SUN_DIR).multiplyScalar(2200).add(_p.set(X, 0, Z));
+    S.water.position.set(Math.round(X / CHUNK) * CHUNK, WATER, Math.round(Z / CHUNK) * CHUNK);
+    /* smoke from the nearest volcano (and a wonder volcano when there is one) */
+    const vs = [];
+    const nv = nearVolcano(X + fx * 200, Z + fz * 200); if (nv && nv.r < 900) vs.push({ x: nv.x, z: nv.z, top: landH(nv.x + 13, nv.z) + 1 });
+    updateWonders(view, t, vs);
+    let si = 0, gi = 0;
+    for (const v of vs.slice(0, 2)){
+      setI(S.glow, gi++, v.x, v.top - (v.small ? 0 : 6), v.z, v.small ? 5 : 11, 0);
+      for (let i = 0; i < 18; i++){ const k = (i / 18 + t * 0.035) % 1, r = (6 + 14 * k) * (0.7 + 0.6 * hash2(i, 3)) * (v.small ? 0.6 : 1); setI(S.smoke, si++, v.x - 50 * k + (hash2(i, 1) - 0.5) * 14 * k, v.top - 4 + 70 * k * (v.small ? 0.6 : 1) + (hash2(i, 2) - 0.5) * 10 * k, v.z + 20 * k, r * Math.min(1, 0.4 + k * 6), 0); }
+    }
+    S.smoke.count = si; S.smoke.instanceMatrix.needsUpdate = true; S.glow.count = gi; S.glow.instanceMatrix.needsUpdate = true;
+    updateAir(view, t, view.head);
+    if (S.fallTex) S.fallTex.offset.y = t * 1.2;
+  }
+  function updateWonders(view, t, vs){
+    const list = (view.wonders || []).slice(0, S.wonders.length);
+    S.wonders.forEach((w, i) => {
+      const o = list[i]; w.g.visible = !!o; if (!o) return;
+      if (w.kind !== o.kind){ w.kinds.forEach((m, k) => { m.visible = k === o.kind; }); w.fall.visible = o.kind === 7; w.kind = o.kind; }
+      const { X, Z } = toScene(o.x, o.z), y = Math.max(landH(X, Z), WATER);
+      w.g.position.set(X, y - 0.4, Z); w.g.rotation.y = (o.x * 7.3) % TAU;
+      const age = o.age || 0, pop = o.got ? 1 + 0.25 * Math.sin(Math.min(1, age / 0.5) * Math.PI) : Math.min(1, age / 0.6) * (1 + 0.04 * Math.sin(t * 3));
+      w.g.scale.setScalar(Math.max(0.01, pop)); w.kinds[o.kind].scale.setScalar(WONDER_SIZE[o.kind]); w.fall.scale.setScalar(WONDER_SIZE[7]); w.fall.position.set(0, 12 * WONDER_SIZE[7], -0.6 * WONDER_SIZE[7]);
+      const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : 1) * sstep(30, 90, near);
+      w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3)); w.ring.visible = k > 0.02; w.ringM.opacity = 0.9 * k; w.ring.scale.setScalar(1 + 0.06 * Math.sin(t * 4));
+      if (o.kind === 0) vs.unshift({ x: X, z: Z, top: y + 30, small: true });
+    });
+  }
+  function updateAir(view, t, head){
+    const used = { ring: 0, puff: 0 }, fu = {}; for (const k of Object.keys(S.fruit)) fu[k] = 0;
+    for (const q of view.treats || []){
+      const { X, Z } = toScene(q.x, q.z), Y = flyBase(X, Z) + q.alt * VS, k = q.got ? Math.max(0, 1 - (q.age || 0) / 0.5) : 1;
+      if (k <= 0) continue;
+      let m = null;
+      if (q.kind === 'ring'){ m = S.rings[used.ring++]; if (!m) continue; m.rotation.set(0, Math.PI - head, 0); m.scale.setScalar(q.got ? 1 + (1 - k) * 0.8 : 1 + 0.05 * Math.sin(t * 4 + q.x)); }
+      else { const pool = S.fruit[q.kind]; m = pool && pool[fu[q.kind]++]; if (!m) continue; m.rotation.set(0, t * 1.5 + q.x, 0); m.scale.setScalar(q.got ? 1 + (1 - k) * 0.8 : 1); }
+      m.visible = true; m.position.set(X, Y + (q.kind === 'ring' ? 0 : Math.sin(t * 3 + q.x) * 0.6), Z);
+      if (q.got) m.scale.multiplyScalar(k > 0.5 ? 1 : k * 2);
+    }
+    for (let i = used.ring; i < S.rings.length; i++) S.rings[i].visible = false;
+    for (const [k, pool] of Object.entries(S.fruit)) for (let i = fu[k]; i < pool.length; i++) pool[i].visible = false;
+    for (const q of view.puffs || []){
+      const m = S.puffs[used.puff++]; if (!m) break;
+      const { X, Z } = toScene(q.x, q.z), k = q.bumped ? Math.max(0, 1 - (q.age || 0) / 0.6) : 1;
+      m.visible = k > 0.02; m.position.set(X, flyBase(X, Z) + q.alt * VS - 2, Z); m.rotation.y = q.x; m.scale.setScalar(q.bumped ? 1 + (1 - k) * 0.5 : 1);
+    }
+    for (let i = used.puff; i < S.puffs.length; i++) S.puffs[i].visible = false;
+  }
+
+  /* ---------- a frame ---------- */
+  function render(c, w, h){
+    if (A.disposed) return false;
+    if (!A.renderer && !init(w, h)) return false;
+    if (!S || !st.seen) return false;
+    const now = (typeof performance !== 'undefined' ? performance.now() : 0);
+    if (A.lastNow){ const f = now - A.lastNow; A.stats.frameMs += (Math.min(f, 200) - A.stats.frameMs) * 0.1; if (A.gov.frame(f)) applyTier(); }
+    A.lastNow = now;
+    const r = A.renderer; r.render(S.scene, cam);
+    c.drawImage(A.canvas, 0, 0, w, h);
+    const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
+    return true;
+  }
+  function dispose(){
+    if (A.disposed) return; A.disposed = true;
+    if (S){ disposeTree(S.scene); for (const g of S.geos) g.dispose(); for (const m of S.mats) m.dispose(); for (const t of S.texs) t.dispose(); if (S.sunL.shadow.map) S.sunL.shadow.map.dispose(); }
+    S = null;
+    if (A.renderer){ const r = A.renderer; A.renderer = null; try { r.dispose(); r.forceContextLoss(); } catch { /* gone */ } }
+  }
+  function trisIn(){
+    let s = 0, ins = 0;
+    if (S) S.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (o.isInstancedMesh) ins += n * o.count; else s += n; });
+    return { static: Math.round(s), instanced: Math.round(ins) };
+  }
+  Object.assign(A, { init, update, render, dispose, applyTier, trisIn, info: () => ({ ...A.stats, tier: A.gov.tier, gl: !!A.renderer, dead: A.dead, chunks: S ? S.chunks.size : 0, trees: S ? S.trees.map(m => m.count) : [] }) });
+  Object.defineProperty(A, 'ready', { get: () => !!S });
+  return A;
+}

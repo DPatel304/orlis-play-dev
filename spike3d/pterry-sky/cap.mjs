@@ -12,6 +12,6 @@ for (const t of ts.split(',').filter(Boolean)){
   await p.locator('canvas').screenshot({ path: `${out}/t${t}.jpg`, type: 'jpeg', quality: 90 });
 }
 console.log(JSON.stringify(await p.evaluate(() => window.mk.info())));
-console.log('ms/frame (software GL, not the TV)', await p.evaluate(() => window.mk.ms(10)));
+console.log('ms/frame (software GL, not the TV)', await p.evaluate(() => window.mk.ms(4)));
 if (+vid){ mkdirSync(out + '/v', { recursive: true }); for (let i = 0; i < +vid * 30; i++){ await p.evaluate((t) => { window.mk.set(t); window.mk.render(); }, i / 30); await p.locator('canvas').screenshot({ path: `${out}/v/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 88 }); } }
 await b.close();

@@ -1422,3 +1422,5 @@ export const BRAINS = {
     }
   }
 };
+/* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
+BRAINS['pterry-sky'] = BRAINS['ptero-flight'];

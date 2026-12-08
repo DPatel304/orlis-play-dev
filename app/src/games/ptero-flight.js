@@ -121,7 +121,7 @@ export function steerOf(p){
   return { bank: clamp((b.y - a.y) / s / 0.5), pitch: clamp((shy - (a.y + b.y) / 2) / s / 0.5), out };
 }
 
-class PteroFlight {
+export class PteroFlight {
   constructor(players){
     this.k = tuned('ptero-flight');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
