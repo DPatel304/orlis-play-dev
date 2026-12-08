@@ -2,6 +2,9 @@
 
 **Pitch.** "A glow party where your body is the drum kit, and everyone dances the same dance." A night-time glow party on a glowing road that carries you forward with the song, bends left and right and rolls over hills: tiles flowing toward you on the beat, posts of light and light arches following the curves, faster in the drops. Glowing HEX pads light up round each child, a hexagon outline closes in onto each one exactly on a beat of the song, and a hand that touches the pad on the beat scores. Every child gets their own copy of the SAME pad at the SAME beat, in the same place round their own body, so they all make the same move together; the points go into one team goal bar with three stars, and when everybody hits the same beat the screen says "Together!". Nothing is ever lost (a pad nobody touched just fades). The game follows an original kids' dance-pop song made for it (`docs/songs/glow-beats.plan.json`), so the build-ups, the drop, the quiet part and the finale of the song are the build-ups, the drop, the quiet part and the finale of the round.
 
+## Spread over the whole TV (owner, 2026-12-08)
+The farthest reach (far left / far right, the sweep ends) always lands at the edge of the child's own space, whatever their size in the picture: with one child the pads span the whole screen, and every other move keeps its proportion. A child steps out and back for the far moves.
+
 ## No words during play (owner, 2026-12-08)
 The goal bar at the top, the hint bubble, the big-moment captions ("Get ready!", "Together!", "Golden pads!"...) and the Perfect/Great/Good words are not shown during play: only the pads, their bursts and points, the music and the road. The team goal and "Together!" are still counted (the results stage still gets its stars and "We did it!").
 
