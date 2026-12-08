@@ -5,12 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { buildChart, padPos, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, LEAD_BEATS, TRACK_DELAY, beatTime, GOLD_FROM, GIANT_AT, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, TOGETHER_BONUS, TOGETHER_GAP, WORDS } from '../src/games/glow-beats.js';
+import game, { buildChart, padPos, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, LEAD_BEATS, TRACK_DELAY, beatTime, GOLD_FROM, GIANT_AT, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, TOGETHER_BONUS, TOGETHER_GAP, WORDS, crowdChart, CUE_FAR, HIT_FADE } from '../src/games/glow-beats.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
 import { beatAt } from '../src/audio/beat.js';
-import { PAD_R, PAD_COLS, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, SHAPE, party, roadShapeAt, roadLine } from '../src/kit2d/glow-party.js';
+import { color } from '../src/games/assets/palette.js';
+import { PAD_R, PAD_COLS, drawPad, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, SHAPE, party, roadShapeAt, roadLine } from '../src/kit2d/glow-party.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SONG = songFor('glow-beats');
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
@@ -327,17 +328,104 @@ test('one rating word per child at a time, small, and clear of the pads that are
   for (const w of g.words) assert.ok(w.x > 0 && w.x < W && w.y > 0 && w.y < H);
 });
 
-test('the two pads of a double never touch each other, even in the narrowest lanes (four children close together)', () => {
+test('the two pads of a double never touch each other, even in the narrowest lanes (two children close together)', () => {
   for (const gap of [0.25, 0.18, 0.13]){
-    players(4); pose.players.forEach((p, i) => { const x = 0.5 + (i - 1.5) * gap; p.centre = { x, y: 0.5 }; p.lm.forEach(l => { l.x = x; }); p.lm[11].x = x - 0.04; p.lm[12].x = x + 0.04; p.lm[23].x = x - 0.03; p.lm[24].x = x + 0.03; p.hands.left.x = x - 0.04; p.hands.right.x = x + 0.04; });
-    const g = game.create(4); to(g, beatTime(SEC[3]) - 0.4);
-    for (let i = 0; i < 4; i++){
+    players(2); pose.players.slice(0, 2).forEach((p, i) => { const x = 0.5 + (i - 0.5) * gap; p.centre = { x, y: 0.5 }; p.lm.forEach(l => { l.x = x; }); p.lm[11].x = x - 0.04; p.lm[12].x = x + 0.04; p.lm[23].x = x - 0.03; p.lm[24].x = x + 0.03; p.hands.left.x = x - 0.04; p.hands.right.x = x + 0.04; });
+    const g = game.create(2); to(g, beatTime(SEC[3]) - 0.4);
+    for (let i = 0; i < 2; i++){
       const two = g.padsFor(i).filter(p => p.ev.kind === 'double').sort((a, b) => a.x - b.x); assert.equal(two.length, 2);
       const gapPx = Math.hypot((two[1].x - two[0].x) * W, (two[1].y - two[0].y) * H);
       assert.ok(gapPx > (two[0].r + two[1].r) * H * 1.05, `gap ${gapPx.toFixed(0)} px for radii ${(two[0].r * H).toFixed(0)} + ${(two[1].r * H).toFixed(0)} (centres ${gap} apart)`);
       const lane = g._lane(i); for (const p of two) assert.ok(p.x >= lane.lo - 1e-9 && p.x <= lane.hi + 1e-9);
     }
   }
+});
+
+/* ---------------------------------------------------------------------------------------------------------------------------- a crowded round (3 or 4 children): calm and readable */
+/* children at the given centres (shares), each of its own size (arm and body scale) */
+function crowd(xs, sizes){
+  players(xs.length);
+  pose.players.slice(0, xs.length).forEach((p, i) => {
+    const x = xs[i], sz = sizes[i % sizes.length], sh = 0.16 * sz;
+    p.centre = { x, y: 0.5 };
+    p.lm.forEach(l => { l.x = x; }); p.lm[11] = { x: x - sh / 4, y: 0.4, v: 1 }; p.lm[12] = { x: x + sh / 4, y: 0.4, v: 1 };
+    p.lm[23] = { x: x - sh / 5, y: 0.4 + 0.3 * sz, v: 1 }; p.lm[24] = { x: x + sh / 5, y: 0.4 + 0.3 * sz, v: 1 };
+    p.lm[25] = { x: x - sh / 5, y: 0.4 + 0.5 * sz, v: 1 }; p.lm[26] = { x: x + sh / 5, y: 0.4 + 0.5 * sz, v: 1 };      /* (knees below the hips) */
+    p.hands.left = { x: x - 0.04, y: 0.85, vx: 0, vy: 0, speed: 0 }; p.hands.right = { x: x + 0.04, y: 0.85, vx: 0, vy: 0, speed: 0 };
+  });
+}
+const BODY = 1.1 * 1.12;            /* (a hex's corner is 1.1 radii out; a pad swells 12 % on its beat) */
+const cueR = (g, p) => { const lead = p.beatT - p.appearT, u = lead > 0 ? Math.min(1, Math.max(0, (g.t - p.appearT) / lead)) : 1; return 1.1 * p.r * (1.14 + CUE_FAR.crowd * (1 - u)); };
+
+test('crowded round (3 or 4 children): pads and their closing cues never overlap each other or leave the child\'s lane, in any lane width and for small and tall children', () => {
+  const lineups = [[0.125, 0.375, 0.625, 0.875], [0.2, 0.4, 0.6, 0.8], [0.3, 0.45, 0.6, 0.75], [1 / 6, 0.5, 5 / 6], [0.3, 0.5, 0.7], [0.36, 0.5, 0.64]];
+  for (const xs of lineups) for (const sizes of [[1], [0.7, 1.3, 1], [1.3, 0.7]]){
+    crowd(xs, sizes); const n = xs.length, g = game.create(n); let worstGap = 1e9, seen = 0, doubles = 0;
+    for (let t = 0; t < ROUND - 3; t += 1 / 15){
+      to(g, t);
+      const live = g.pads.filter(p => p.state === 'live'); seen += live.length;
+      for (const a of live){
+        assert.ok(a.crowd, 'every pad of a crowded round is a crowded pad');
+        const ln = g._lane(a.i), ex = cueR(g, a) / (W / H);
+        assert.ok(a.x - ex >= ln.lo - 1e-6 && a.x + ex <= ln.hi + 1e-6, `t=${t.toFixed(2)} seat ${a.i}: the pad and its cue stay in the lane (${(a.x - ex).toFixed(3)}..${(a.x + ex).toFixed(3)} in ${ln.lo.toFixed(3)}..${ln.hi.toFixed(3)})`);
+        assert.ok(cueR(g, a) <= 1.1 * a.r * 1.5 + 1e-9, 'the cue is at most 1.5 x the pad at its farthest');
+        if (a.ev.pair != null) doubles++;
+        for (const b of live){
+          if (a === b || a.i > b.i) continue;
+          const d = Math.hypot((a.x - b.x) * W, (a.y - b.y) * H) / H, need = cueR(g, a) + BODY * b.r, need2 = cueR(g, b) + BODY * a.r;
+          worstGap = Math.min(worstGap, d - Math.max(need, need2));
+          assert.ok(d > need && d > need2, `xs=${xs} sizes=${sizes} t=${t.toFixed(2)} seats ${a.i}/${b.i} (beats ${a.ev.beat}/${b.ev.beat} ${a.ev.pos}/${b.ev.pos} r ${a.r.toFixed(3)}/${b.r.toFixed(3)} y ${a.y.toFixed(3)}/${b.y.toFixed(3)} x ${a.x.toFixed(3)}/${b.x.toFixed(3)}) overlap: distance ${d.toFixed(3)} H, needs ${Math.max(need, need2).toFixed(3)}`);
+        }
+      }
+    }
+    assert.ok(seen > 500 && doubles === 0, 'crowded rounds have no doubles');
+  }
+});
+
+test('crowded round: the same pad for every child (one shared thinned chart), alternating sides; one pop-up and one word per child, hit ghosts gone in 0.35 s', () => {
+  const c3 = crowdChart(), full = buildChart(0);
+  assert.ok(c3.length < full.length && c3.every(e => e.pair == null && e.kind !== 'double'));
+  const pads = c3.filter(e => e.kind === 'pad' || e.kind === 'gold' || e.kind === 'soft');
+  for (let k = 1; k < pads.length; k++) assert.notEqual(/left/.test(pads[k].pos), /left/.test(pads[k - 1].pos), 'pads alternate sides');
+  assert.deepEqual(c3.map(e => e.beat), [...new Set(full.map(e => e.beat))].filter(b => b !== SEC[7] + 2).sort((a, b) => a - b), 'a pad on every beat that had one (the one before the giant pad leaves it the lane)');
+  crowd([0.125, 0.375, 0.625, 0.875], [1]); const g = game.create(4); to(g, beatTime(SEC[3]) + 1.2);
+  const seats = new Set();
+  for (let k = 0; k < 24; k++){
+    for (let i = 0; i < 4; i++){ away(i); const pad = g.padsFor(i).sort((a, b) => a.beatT - b.beatT)[0]; if (pad && pad.beatT - g.t < 0.2) hand(i, 'right', pad.x, pad.y); }
+    step(g, 0.1);
+    for (let i = 0; i < 4; i++){ assert.ok(g.words.filter(w => w.i === i).length <= 1); assert.ok(g.j.pops.filter(q => q.who === i).length <= 1, 'one pop-up per child'); }
+    const live = g.pads.filter(p => p.state === 'live' && p.group); const beats = new Set(live.map(p => p.ev.beat));
+    for (const b of beats){ const list = live.filter(p => p.ev.beat === b); assert.equal(new Set(list.map(p => p.ev.pos)).size, 1, 'one shared place'); }
+    for (const p of g.pads) if (p.state === 'hit') seats.add(p.i);
+    for (const w of g.words){ const ln = g._lane(w.i); assert.ok(w.x >= ln.lo * W - 1 && w.x <= ln.hi * W + 1, 'the word stays in the lane'); }
+  }
+  assert.equal(seats.size, 4);
+  /* a ghost is gone 0.35 s after the hit */
+  for (const p of g.pads.filter(q => q.state === 'hit')) assert.ok(p.hitK <= 1);
+  assert.equal(HIT_FADE, 0.35);
+});
+
+test('crowded round: no pad has its middle up in the band where "Together!" stamps (y 0.2-0.38, x 0.3-0.7) for a standing child', () => {
+  crowd([0.125, 0.375, 0.625, 0.875], [1]); const g = game.create(4); let inBand = 0, all = 0;
+  for (let t = 0; t < ROUND - 3; t += 1 / 15){ to(g, t); for (const p of g.pads) if (p.state === 'live'){ all++; if (p.x > 0.3 && p.x < 0.7 && p.y > 0.2 && p.y < 0.38) inBand++; } }
+  assert.ok(all > 500);
+  assert.ok(inBand / all < 0.02, `only ${inBand} of ${all} pad-frames sit in the band`);
+});
+
+test('a gold pad is painted in the gold colour (ui.gold, with its star), never the ordinary orange, and the ordinary pad in orange', () => {
+  const rec = (log) => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop: (o, col) => log.push(String(col)) }) : k === 'getTransform' ? () => ({ a: 1 }) : f, set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') log.push(String(v)); return true; }, apply: () => p }); return p; };
+  const rgb = (name) => { const h = color(name).replace('#', ''), n = parseInt(h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
+  const paint = (kind) => { const log = []; drawPad(rec(log), 100, 100, 60, PAD_COLS[kind], { k: 1, kind, u: 0.5 }); return log; };
+  const goldLog = paint('gold'), padLog = paint('pad');
+  assert.equal(PAD_COLS.gold, 'ui.gold'); assert.notEqual(color('ui.gold'), color('thing.orange'));
+  assert.ok(goldLog.some(c => c === color('ui.gold') || c.startsWith(rgb('ui.gold'))), 'the gold pad is painted gold');
+  assert.ok(goldLog.some(c => c === color('toy.cream')), 'with its cream star');
+  assert.ok(!goldLog.some(c => c === color('thing.orange') || c.startsWith(rgb('thing.orange'))), 'and not orange');
+  assert.ok(padLog.some(c => c === color('thing.orange') || c.startsWith(rgb('thing.orange'))) && !padLog.some(c => c === color('ui.gold')), 'the ordinary pad is orange, not gold');
+  /* in the game: the live gold pad is drawn with the gold colour (the cue ring too), during the golden pads */
+  players(2); const g = game.create(2); to(g, beatTime(GOLD_FROM) - 0.5);
+  assert.ok(g.pads.some(p => p.state === 'live' && p.kind === 'gold' && p.gold), 'a gold pad is up');
+  const log = []; const c = rec(log); g.draw(c, W, H); assert.ok(log.some(c2 => c2 === color('ui.gold') || c2.startsWith(rgb('ui.gold'))));
 });
 
 /* ---------------------------------------------------------------------------------------------------------------------------- the team game: one shared chart, "Together!", one goal */
@@ -367,7 +455,7 @@ test('one shared chart: every child gets their own copy of the same pad at the s
         assert.deepEqual(list.map(p => p.i).sort(), [0, 1, 2], `${k}: one copy for every child`);
         assert.ok(list.every(p => p.ev.beatTime === list[0].ev.beatTime && p.ev.pos === list[0].ev.pos && p.ev.kind === list[0].ev.kind && p.beatT === list[0].beatT), 'the same beat, place and kind');
         /* the place is the child's own: padPos of their own reach, lane and size */
-        for (const p of list){ const rc = g.reach[p.i], pos = padPos(rc, p.ev.pos, W / H, g._lane(p.i), p.kind === 'double' || p.kind === 'sway' ? 'pad' : p.kind, p.r, p.pair != null); assert.ok(Math.abs(pos.x - p.x) < 1e-9 && Math.abs(pos.y - p.y) < 1e-9, `${k} seat ${p.i} at its own place`); }
+        for (const p of list){ const rc = g.reach[p.i], pos = padPos(rc, p.ev.pos, W / H, g._lane(p.i), p.kind === 'double' || p.kind === 'sway' ? 'pad' : p.kind, p.r, p.pair != null, p.crowd); assert.ok(Math.abs(pos.x - p.x) < 1e-9 && Math.abs(pos.y - p.y) < 1e-9, `${k} seat ${p.i} at its own place`); }
         /* "left" is left of the body for everyone, "right" right of it */
         for (const p of list){ const bx = g.reach[p.i].x; if (/left/.test(p.ev.pos)) assert.ok(p.x < bx, 'left of the body'); if (/right/.test(p.ev.pos)) assert.ok(p.x > bx, 'right of the body'); }
         groups++;

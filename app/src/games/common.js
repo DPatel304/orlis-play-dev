@@ -44,13 +44,13 @@ export function popText(v){
 /* the size and the opacity of a pop-up at its age (what drawScorePop draws; games made in Create draw through the asset library with the same numbers) */
 export function popLook(H, p){
   const u = Math.min(1, Math.max(0, p.age / (p.life || POP.life))), lv = p.level || 1, e = Math.min(1, p.age / POP.grow), over = 1 + 1.7 * Math.pow(e - 1, 3) + 0.7 * Math.pow(e - 1, 2);
-  return { size: H * POP.size * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over), alpha: u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45) };
+  return { size: H * POP.size * (p.k || 1) * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over), alpha: u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45) };
 }
 /* one pop-up, drawn at its own place: pops in over `grow` seconds with an overshoot, holds, fades over the last 45 %; level 2 and 3 are bigger and throw sparkles */
 export function drawScorePop(c, H, p){
   const u = Math.min(1, Math.max(0, p.age / p.life)), lv = p.level || 1;
   const e = Math.min(1, p.age / POP.grow), over = 1 + 1.7 * Math.pow(e - 1, 3) + 0.7 * Math.pow(e - 1, 2);   /* (easeOutBack: 0 at the start, a bump past 1, then 1) */
-  const size = H * POP.size * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over);
+  const size = H * POP.size * (p.k || 1) * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over);
   const a = u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45);
   c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   if (lv > 1){ /* sparkles: a ring of little four-point stars that fly out and fade, in the player's colour */

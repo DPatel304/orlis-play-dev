@@ -493,7 +493,7 @@ export function firework(c, x, y, R, k, colName){
      'gold'  a gold hex with a star: double points (ui.gold)        'giant'  one huge hex at the end (thing.teal, a double outline and a sparkle)
    A pad is a THING, so it is in an object colour (the palette names in PAD_COLS), never in a player's colour; a child's colour shows only in the hit burst (hexBurst), the rating word and the pop-up.
    The cue is the same hexagon outline, bigger, closing in onto the pad's edge exactly on the beat. The body is baked (per colour, size and kind); the cue, the pulse and the fade are drawn live by drawPad(). */
-export const PAD_R = { pad: 0.085, soft: 0.1, gold: 0.09, giant: 0.13 };
+export const PAD_R = { pad: 0.085, soft: 0.1, gold: 0.098, giant: 0.13 };
 export const PAD_COLS = { pad: 'thing.orange', soft: 'thing.teal', gold: 'ui.gold', giant: 'thing.teal' };
 const HEXV = Array.from({ length: 6 }, (_, i) => [1.1 * Math.cos(i * Math.PI / 3), 1.1 * Math.sin(i * Math.PI / 3)]);
 /* a hexagon with round corners, centred at (dx, dy), at R x sc, added to the current path of g */
@@ -516,13 +516,17 @@ function sparkle(g, x, y, s){
 /* the pad's body at the origin: glow, ink edge, face, rim, bevel, inner outline, mark */
 function paintHex(g, R, hex, kind){
   const gold = kind === 'gold', soft = kind === 'soft', giant = kind === 'giant';
-  const face = soft ? tone(hex, 'light') : hex, rim = gold ? color('ui.gold') : tone(hex, 'light'), dark = tone(hex, 'shade'), lw = R * 0.15;
+  const face = soft ? tone(hex, 'light') : hex, rim = gold ? color('toy.cream') : tone(hex, 'light'), dark = tone(hex, 'shade'), lw = R * 0.15;
   g.lineJoin = 'round'; g.lineCap = 'round';
-  const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 2.1);
-  gr.addColorStop(0, hexA(hex, soft ? 0.5 : 0.58)); gr.addColorStop(0.4, hexA(hex, soft ? 0.19 : 0.22)); gr.addColorStop(1, hexA(hex, 0));
-  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 2.1, 0, TAU); g.fill();
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * (gold ? 2.5 : 2.1));
+  gr.addColorStop(0, hexA(hex, soft ? 0.5 : gold ? 0.9 : 0.58)); gr.addColorStop(0.4, hexA(hex, soft ? 0.19 : gold ? 0.42 : 0.22)); gr.addColorStop(1, hexA(hex, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * (gold ? 2.5 : 2.1), 0, TAU); g.fill();
   g.beginPath(); hexPath(g, R, 1); g.fillStyle = INK(); g.strokeStyle = INK(); g.lineWidth = R * 0.1; g.fill(); g.stroke();            /* the thin ink edge */
   g.beginPath(); hexPath(g, R, 1); g.fillStyle = face; g.fill();
+  if (gold){                                                                                                                         /* a bright golden middle: unmistakable beside an orange pad */
+    const hl = g.createRadialGradient(-R * 0.2, -R * 0.25, 0, 0, 0, R * 1.05); hl.addColorStop(0, hexA(color('toy.cream'), 0.85)); hl.addColorStop(0.5, hexA(color('toy.yellow'), 0.6)); hl.addColorStop(1, hexA(hex, 0));
+    g.beginPath(); hexPath(g, R, 1); g.fillStyle = hl; g.fill();
+  }
   g.save(); g.beginPath(); hexPath(g, R, 1); g.clip();
   g.beginPath(); hexPath(g, R, 1); g.strokeStyle = INK(); g.lineWidth = lw * 2 + R * 0.06; g.stroke();                                 /* the rim, with a fine ink line inside it */
   g.beginPath(); hexPath(g, R, 1); g.strokeStyle = rim; g.lineWidth = lw * 2; g.stroke();
@@ -533,8 +537,9 @@ function paintHex(g, R, hex, kind){
   if (giant){ g.beginPath(); hexPath(g, R, 0.36); g.strokeStyle = hexA(dark, 0.9); g.stroke(); g.fillStyle = hexA(color('earth.snow'), 0.7); g.fill(); }
   else if (!gold){ g.beginPath(); hexPath(g, R, 0.2); g.fillStyle = hexA(color('earth.snow'), 0.55); g.fill(); }
   g.restore();
-  if (gold){ g.fillStyle = color('toy.cream'); starPath(g, 0, 0, R * 0.44, R * 0.2); g.fill(); g.strokeStyle = INK(); g.lineWidth = Math.max(2, R * 0.05); g.stroke(); }
+  if (gold){ g.fillStyle = color('toy.cream'); starPath(g, 0, 0, R * 0.52, R * 0.23); g.fill(); g.strokeStyle = INK(); g.lineWidth = Math.max(2, R * 0.05); g.stroke(); }
   if (gold || giant) sparkle(g, -R * 0.62, -R * 0.5, R * 0.2);
+  if (gold){ sparkle(g, R * 0.7, R * 0.55, R * 0.16); sparkle(g, R * 0.78, -R * 0.62, R * 0.11); }
 }
 
 /* one pad on the screen. col: a palette name (PAD_COLS) or a hex. o: { k 0..1 how far it has appeared, u 0..1 the approach (1 on its beat; <0 or undefined for no cue), pulse 0..1 (the pad swells on its beat),
@@ -544,12 +549,12 @@ export function drawPad(c, x, y, r, col, o){
   if (app <= 0 || fade >= 1) return;
   const back = 1 + 1.7 * Math.pow(app - 1, 3) + 0.7 * Math.pow(app - 1, 2);
   const s = (0.55 + 0.45 * back) * (1 + 0.12 * (o.pulse || 0)) * (1 + 0.1 * fade), a = Math.min(1, app * 1.6) * (1 - fade);
-  const rb = Math.max(8, Math.round(r / 4) * 4), K = scaleOf(c), pad = rb * 2.3, size = pad * 2;
+  const rb = Math.max(8, Math.round(r / 4) * 4), K = scaleOf(c), pad = rb * (kind === 'gold' ? 2.6 : 2.3), size = pad * 2;
   c.save();
   c.translate(x, y);
   /* the cue: the same outline, closing in onto the pad's edge exactly on the beat */
   if (o.u != null && o.u >= 0 && o.u <= 1.0001 && fade <= 0){
-    const u = clamp(o.u, 0, 1), sc = 1.14 + (kind === 'giant' ? 0.75 : 1.0) * (1 - u), w = r * (0.07 + 0.09 * u);
+    const u = clamp(o.u, 0, 1), sc = 1.14 + (o.cueFar != null ? o.cueFar : kind === 'giant' ? 0.75 : 1.0) * (1 - u), w = r * (0.07 + 0.09 * u);
     c.globalAlpha = (0.35 + 0.65 * u) * Math.min(1, app * 2); c.lineJoin = 'round';
     c.beginPath(); hexPath(c, r, sc); c.strokeStyle = INK(); c.lineWidth = w + Math.max(2, r * 0.05); c.stroke();
     c.strokeStyle = o.ring ? color(o.ring) : color('earth.snow'); c.lineWidth = w; c.stroke();
@@ -569,12 +574,12 @@ export function hexBurst(c, x, y, R, hex, k, spread = 1){
   if (k >= 1) return;
   const e = 1 - (1 - k) * (1 - k), fade = 1 - k * 0.75;
   c.save();
-  glowScaled(c, hex, x, y, R * (1.6 + 1.4 * e) * 1.35, 0.8 * fade);
+  glowScaled(c, hex, x, y, R * (1.6 + 1.4 * e * spread) * 1.35 * (0.55 + 0.45 * spread), 0.8 * fade);
   c.globalAlpha = 0.9 * fade; c.translate(x, y); c.lineJoin = 'round';
-  c.beginPath(); hexPath(c, R, 1.0 + 0.9 * e); c.strokeStyle = INK(); c.lineWidth = R * 0.14; c.stroke(); c.strokeStyle = color('earth.snow'); c.lineWidth = R * 0.07; c.stroke();
+  c.beginPath(); hexPath(c, R, 1.0 + 0.9 * e * Math.min(1, spread)); c.strokeStyle = INK(); c.lineWidth = R * 0.14; c.stroke(); c.strokeStyle = color('earth.snow'); c.lineWidth = R * 0.07; c.stroke();
   c.beginPath(); hexPath(c, R, 0.95 - 0.2 * k); c.fillStyle = hexA(hex, 0.6); c.fill();
   c.restore();
-  firework(c, x, y, R * 2.0, k, hex);
+  firework(c, x, y, R * (1.0 + 1.0 * spread), k, hex);
   const n = 9;
   c.save(); c.lineJoin = 'round';
   for (let i = 0; i < n; i++){                                 /* little pieces of the shape (none flying straight down, where the word is) */
