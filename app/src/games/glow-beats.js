@@ -1,26 +1,32 @@
-/* Glow Beats (LABS, a move-to-music rhythm game; its brief: docs/glow-beats/README.md): a night-time glow party on a glowing road that carries you FORWARD with the song. Round glowing drum pads light up around each child in THEIR colour, a ring
-   shrinks onto each pad exactly on a beat of the song, and a hand that touches the pad on the beat scores. Nothing is ever lost: a pad nobody touched just fades.
+/* Glow Beats (LABS, a move-to-music rhythm game and a TEAM game; its brief: docs/glow-beats/README.md): a night-time glow party on a glowing road that bends and rolls over hills and carries you
+   FORWARD with the song. Glowing HEX pads (in object colours: they are things) light up around each child, a hexagon outline closes in onto each pad exactly on a beat of the song, and a hand that touches
+   the pad on the beat scores. Nothing is ever lost: a pad nobody touched just fades.
+
+   ONE SHARED CHART (owner, 2026-12-08: "everyone hits the same orbs, everyone is dancing in unison"): every child gets their own copy of the SAME pad at the SAME beat at the SAME place relative to their own body
+   (their reach band), so they all make the same move together; each copy is hit separately by that child's own hands (a child can only hit their own copy). Points go into ONE team total with ONE goal bar and
+   three stars (like White Water); each child's hits are still counted for the quiet tally rows. When EVERY child that is here hits their copy of the same beat (Perfect or Great) the screen says "Together!"
+   (a big moment, at most once every few bars) and the team earns a small bonus. winner() is null; teamTotal() is the team's number. One child alone just plays: no "Together!", their score pill as before.
 
    THE SONG (an original kids' dance-pop song, 0080: audio/songs.js 'glow-beats', docs/songs/glow-beats.plan.json) is the master: the round is as long as the song, every stage and surprise
-   starts on one of its sections, and the CHART (buildChart: a pure function of the song's beat grid and the seat) puts every pad exactly on a beat of the grid (audio/beat.js).
+   starts on one of its sections, and the CHART (buildChart: a pure function of the song's beat grid) puts every pad exactly on a beat of the grid (audio/beat.js).
      Intro 0-8        a pad every 2 beats, left and right at chest height, the main move only (reach)
      Hook 8-22        the lights come on: a pad every 2 beats, now and then up high
-     Build 22-30      NEW MOVE "arms up" (move card `lift`): a big star pad over the head on the bar's first beat, the road lights up ahead and light arches start to sweep by (faster and faster),
-                      "Get ready!", pads every beat in the last bar
-     Drop 30-44       the rush: the road at double speed, speed streaks, an arch every bar, confetti: a pad every beat, a double pad (one each side, both hands) on every bar's first beat
-     Breakdown 44-58  the breather: a slow glide, slow big soft pads, the moon and the stars come out; from about 0:52 NEW MOVE "lean": pads far out and low to one side, then the other, with the lyric
-     Build 2 58-66    "Hands up!": star pads over the head again, a tunnel of arches, the road speeds up again
-     Final drop 66-82 the fastest; fireworks; a pad every beat and doubles; from 0:74 some pads are golden (double points)
-     Ending 82-90     one giant pad for each child on a bar's first beat (about 0:84), the road slows to a stop under a big finish arch, everything bursts, the celebration (about 0:86)
-   THE ROAD (kit2d/glow-party.js: roadSpeed / roadDist / archesOf): its speed is in rows a beat, from the song's sections, so the rows flow exactly on the beat grid (one row a beat in the intro and the hook).
+     Build 22-30      the road lights up ahead and rises to a first crest, light arches start to sweep by (faster and faster), pads up high on the bar's first beat, "Get ready!", pads every beat in the last bar
+     Drop 30-44       the rush: the road at double speed in swoopy bends, speed streaks, an arch every bar, confetti: a pad every beat, a double pad (one each side, both hands) on every bar's first beat
+     Breakdown 44-58  the breather: a slow glide round one long slow curve, slow big soft pads, the moon and the stars come out; from about 0:52 NEW MOVE "lean": pads far out and low to one side, then the other
+     Build 2 58-66    doubles (one each side) on each bar's first beat and pads up high, a tunnel of arches, the road speeds up again
+     Final drop 66-82 the fastest, the biggest swoops and hills; fireworks; a pad every beat and doubles; from 0:74 some pads are golden (double points)
+     Ending 82-90     the road straightens and levels, one giant pad for each child on a bar's first beat (about 0:84), the road slows to a stop under a big finish arch, everything bursts, the celebration (about 0:86)
+   THE ROAD (kit2d/glow-party.js: roadSpeed / roadDist / archesOf / roadShapeAt): its speed is in rows a beat, from the song's sections, so the rows flow exactly on the beat grid (one row a beat in the intro and the hook);
+   its bends and hills are a pure function of the road's distance, chosen by the same sections.
 
    WHERE THE PADS GO. Each child has their own space (one child alone has the whole screen): pads are put round THEIR body from reach.js, their own reach band and body x, so a small child
-   reaches theirs: left/right beside the shoulders at arm's length, high, over the head, low. A pad appears LEAD_BEATS (2) beats ahead with its ring.
+   reaches theirs: left/right beside the shoulders at arm's length, high, in front of the chest (the giant one), low. A pad appears LEAD_BEATS (2) beats ahead with its outline.
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from when the pad appears until 0.45 s after the beat Good (1).
    A hand scores when it ENTERS the pad (or is on it at the beat), so a pad that comes up under a resting hand does not hand out a free Good. A double pad needs a hand on each side.
-   Feedback: one j.score pop-up in the child's colour (a glow combo, level 2 from 8 Perfect/Great in a row, level 3 from 16, a miss quietly resets it), a burst, the pad flashes, and a small word
-   ("Perfect!") by the pad. Per child: score, winner() the highest (a tie is -1), like Pop Party. */
+   Feedback: one j.score pop-up in the child's colour (a glow combo, level 2 from 8 Perfect/Great in a row, level 3 from 16, a miss quietly resets it), a hex burst in the child's colour, and a small word
+   ("Perfect!") by the pad. */
 import { color } from './assets/palette.js';
 import { Juice, clamp } from './common.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
@@ -31,7 +37,7 @@ import { createFx } from '../ui/juice.js';
 import { MomentSlot } from './moments.js';
 import { reaches, ARM_UP } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
-import { party, drawPad, ratingWord, firework, PAD_R } from '../kit2d/glow-party.js';
+import { party, drawPad, hexBurst, ratingWord, firework, PAD_R, PAD_COLS } from '../kit2d/glow-party.js';
 
 const SONG = songFor('glow-beats');
 const at = (section) => SONG.sections[section].t0;
@@ -54,8 +60,9 @@ export const LEAD_BEATS = 2;
 export const WINDOWS = { perfect: 0.12, great: 0.25, good: 0.45 };
 export const POINTS = { perfect: 3, great: 2, good: 1 };
 export const COMBO_AT = [8, 16];
-export const HIT_K = 1.25;                  /* a touch counts this far from the pad's middle, in pad radii: generous for little hands */
+export const HIT_K = 1.25, HIT_K_CROWD = 1.5;                  /* a touch counts this far from the pad's middle, in pad radii: generous for little hands */
 export const MISS_FADE = 0.4;
+export const HIT_FADE = 0.35;               /* a hit pad's ghost (and its burst) is gone this soon */
 /* The tracker reports a hand later than it was there: the camera hands over a picture about every 33 ms (30 looks a second; the longest gap 42 ms: docs/two-cameras.md) and a look takes about 25 to 35 ms
    (docs/tracking-trial.md, docs/ir-pose-test.md), so the hand the game reads is about 70 to 80 ms old (the drawn orb is a little further behind again, tracking/calm.js delayMax 0.12 s). A child who puts
    their hand on the pad exactly on the beat is read that much late, so every touch from a tracked hand is judged TRACK_DELAY earlier. The mouse has no such delay. */
@@ -70,25 +77,34 @@ export function rate(dt){
 }
 
 /* ---------- the chart ----------
-   buildChart(seat): [{ beat, beatTime, pos, kind, pair }] sorted by time, the same every round. pos: left, right, high-left, high-right, over-head, low-left, low-right.
-   kind: pad, soft (the breakdown's), star (over the head), sway (low and far out: the lean), gold (double points), double (one of a pair: both hands), giant.
-   An odd seat starts on the other side, so neighbours mirror each other. */
+   buildChart(): [{ beat, beatTime, pos, kind, pair }] sorted by time, the same every round AND THE SAME FOR EVERY CHILD (a shared chart: everyone dances in unison); the seat argument is kept for callers and changes nothing.
+   pos: left, right, high-left, high-right, centre (in front of the chest: the giant pad), low-left, low-right; each child's copy is put relative to THEIR body (padPos).
+   kind: pad, soft (the breakdown's), sway (low and far out: the lean), gold (double points), double (one of a pair: both hands), giant. */
 export const GOLD_FROM = beatOf(74);
-export function buildChart(seat = 0){
-  const out = [], flip = seat % 2;
-  const side = (j) => ((j + flip) % 2 ? 'right' : 'left'), other = (j) => ((j + flip) % 2 ? 'left' : 'right');
+const CHART = (() => {
+  const out = [];
+  const side = (j) => (j % 2 ? 'right' : 'left'), other = (j) => (j % 2 ? 'left' : 'right');
   const add = (k, pos, kind, pair = null) => out.push({ beat: k, beatTime: beatTime(k), pos, kind, pair });
   /* the intro: left, right, left... every 2 beats, at chest height */
   for (let k = 4; k < SEC[1]; k += 2) add(k, side((k - 4) / 2), 'pad');
   /* the hook: the same, and every fourth one up high */
   for (let k = SEC[1]; k < SEC[2]; k += 2){ const j = (k - SEC[1]) / 2; add(k, (j % 4 === 3 ? 'high-' : '') + side(j), 'pad'); }
-  /* a build: a star over the head on each bar's first beat, a pad on its third, a pad on every beat in the last bar */
+  /* build: a pad up high on each bar's first beat, one at chest height on its third, a pad on every beat in the last bar */
   const build = (s0, s1) => {
     for (let k = s0; k < s1; k++){
       const bar = Math.floor((k - s0) / 4), bi = (k - s0) % 4;
       if (k >= s1 - 4) add(k, side(k), 'pad');
-      else if (bi === 0) add(k, 'over-head', 'star');
-      else if (bi === 2) add(k, side(bar), 'pad');
+      else if (bi === 0) add(k, 'high-' + side(bar), 'pad');
+      else if (bi === 2) add(k, other(bar), 'pad');
+    }
+  };
+  /* build 2: a double (one each side) on each bar's first beat, a pad up high on its third, a pad on every beat in the last bar */
+  const build2 = (s0, s1) => {
+    for (let k = s0; k < s1; k++){
+      const bar = Math.floor((k - s0) / 4), bi = (k - s0) % 4;
+      if (k >= s1 - 4) add(k, side(k), 'pad');
+      else if (bi === 0){ add(k, 'left', 'double', k); add(k, 'right', 'double', k); }
+      else if (bi === 2) add(k, 'high-' + side(bar + 1), 'pad');
     }
   };
   build(SEC[2], SEC[3]);
@@ -106,32 +122,52 @@ export function buildChart(seat = 0){
   const lean0 = SEC[5] - 12;
   for (let k = SEC[4]; k < lean0; k += 4) add(k, side((k - SEC[4]) / 4), 'soft');
   for (let k = lean0; k < SEC[5]; k += 2){ const bar = Math.floor((k - lean0) / 4); add(k, 'low-' + side(bar), 'sway'); }
-  build(SEC[5], SEC[6]);
+  build2(SEC[5], SEC[6]);
   drop(SEC[6], SEC[7], GOLD_FROM);
-  /* the ending: two pads, then one giant pad over the head on a bar's first beat */
-  add(SEC[7], side(0), 'pad'); add(SEC[7] + 2, side(1), 'pad'); add(SEC[7] + 4, 'over-head', 'giant');
+  /* the ending: two pads, then one giant pad for each child, in front of the chest, on a bar's first beat */
+  add(SEC[7], side(0), 'pad'); add(SEC[7] + 2, side(1), 'pad'); add(SEC[7] + 4, 'centre', 'giant');
   return out.sort((a, b) => a.beatTime - b.beatTime || (a.pos < b.pos ? -1 : 1));
-}
+})();
+export function buildChart(seat = 0){ return CHART.map(e => ({ ...e })); }
+/* CROWDED rounds (3 or 4 children, each with a narrow lane): fewer things at once beats more. The same chart, thinned in ONE way for everybody: a double (one each side) becomes one pad, and the pads
+   alternate left, right, left, right (every pad on its beat), at two heights (beside the shoulder, then lower: an arm below it) so a pad never comes up where the one before it is still fading.
+   Still one shared chart: every child's copy of a beat is the same pad in the same place round their own body. CROWD_N: this many children or more are "crowded". */
+export const CROWD_N = 3;
+const CROWD = (() => {
+  const m = new Map(); let n = 0, sway = 0;
+  for (const e of CHART){
+    if (e.kind === 'double'){ if (m.has(e.beat)) continue; }
+    let pos = e.pos, kind = e.kind;
+    if (kind === 'double' || kind === 'pad' || kind === 'gold' || kind === 'soft'){ pos = ((n >> 1) % 2 ? 'down-' : '') + (n % 2 ? 'right' : 'left'); n++; if (kind === 'double') kind = 'pad'; }
+    else if (kind === 'sway') pos = 'low-' + (sway++ % 2 ? 'right' : 'left');
+    m.set(e.beat, { ...e, pos, kind, pair: null });
+  }
+  m.delete(SEC[7] + 2);          /* (the ending: the one pad before the giant one goes, so the giant one has the lane to itself) */
+  return m;
+})();
+export const crowdChart = () => [...CROWD.values()].map(e => ({ ...e }));
+export const CUE_FAR = { crowd: 0.36 };          /* (a crowded lane's cue closes in from 1.5 x the pad, not 2.1 x) */
 export const GIANT_AT = beatTime(SEC[7] + 4);
 export const CELEBRATE_AT = 86;
 
 /* the move a pad asks of the child (a move card's name) */
-export const moveOf = (ev) => ev.kind === 'star' || ev.kind === 'giant' ? 'lift' : ev.kind === 'sway' ? 'lean' : 'reach';
+export const moveOf = (ev) => ev.kind === 'sway' ? 'lean' : 'reach';
 
 /* ---------- where a pad goes ----------
    rc: a child's reach { x, top, bottom, arm } (reach.js: shares of the picture; arm in picture heights); lane: { lo, hi } the child's own side-to-side space. Pure. Returns { x, y } as shares. */
-export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = null, paired = false){
+export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = null, paired = false, crowd = false){
   const arm = rc.arm, shoulder = rc.top + ARM_UP * arm, dx = (f) => f * arm / aspect, s = /left/.test(pos) ? -1 : 1;
   let x = rc.x, y;
-  if (pos === 'left' || pos === 'right'){ x += s * dx(0.8); y = shoulder - 0.05 * arm; }
+  if (pos === 'left' || pos === 'right'){ x += s * dx(0.8); y = shoulder + (crowd ? 0.1 : -0.05) * arm; }      /* (a crowded round's upper slot sits a little lower: out of the middle band where "Together!" stamps) */
   else if (pos === 'high-left' || pos === 'high-right'){ x += s * dx(0.62); y = shoulder - 0.55 * arm; }
-  else if (pos === 'over-head'){ y = rc.top + 0.12 * arm; }
+  else if (pos === 'centre'){ y = shoulder - 0.1 * arm; }            /* (in front of the chest) */
+  else if (pos === 'down-left' || pos === 'down-right'){ x += s * dx(0.6); y = shoulder + 1.0 * arm; }       /* (a crowded round's lower slot: a hanging arm's length below the shoulder, a little in from the upper one: 0.9 of an arm below it, so a pad never comes up on top of the one before it, and the hand can still reach it) */
   else { x += s * dx(1.0); y = shoulder + 0.8 * arm; }        /* low-left, low-right */
   const rMin = r || (PAD_R[kind] || 0.07);          /* (r: the pad's real radius, when it has been made smaller for a narrow lane) */
   /* (never up under the clock, the scores and the hint words: the pad's top edge stays below 0.13) */
   y = clamp(y, Math.max(rc.top + 0.02, 0.13 + rMin), rc.bottom - 0.05);
   if (lane){
-    const m = rMin / aspect + (r ? 0.004 : 0.01);
+    const m = crowd ? 1.1 * (1.14 + CUE_FAR.crowd) * rMin / aspect + 0.004 : rMin / aspect + (r ? 0.004 : 0.01);      /* (a crowded lane keeps the pad's whole closing cue inside it) */
     /* one of a double pair: the two pads keep a clear gap between them, on either side of the middle of the child's space */
     if (paired){ const mid = (lane.lo + lane.hi) / 2, half = 1.2 * rMin / aspect; x = s < 0 ? Math.min(x, mid - half) : Math.max(x, mid + half); }
     x = clamp(x, Math.min(lane.lo + m, lane.hi - m), Math.max(lane.hi - m, lane.lo + m));
@@ -159,7 +195,7 @@ export const WORDS = [
   { at: at(3) - 2.2, text: 'Get ready!', moment: true },
   { at: at(4), text: 'Nice and easy' },
   { at: beatTime(SEC[5] - 12) - 0.6, text: 'Sway!' },
-  { at: at(5) - 0.3, text: 'Hands up!', moment: true },
+  { at: at(5), text: 'Both sides!' },
   { at: at(6), text: 'Here we go!' },
   { at: beatTime(GOLD_FROM), text: 'Golden pads!' },
   { at: GIANT_AT - 1.6, text: 'Hit the big one!' }
@@ -188,16 +224,22 @@ export function timeline(){
   for (const a of actions()){ moments.push({ t: a.t, move: a.move, kind: 'action' }); cues.push({ t: +(a.t - 2).toFixed(3), move: a.move }); }
   for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
-  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: ['lift', 'lean'] }, cues };
+  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: ['lean'] }, cues };
 }
+
+/* ---------- the team's goal and its "Together!" ---------- */
+/* the team's goal bar fills at this many points for each child (its three stars at a third, two thirds and full: a child hitting most pads with a good beat earns about 200 of the 410 there are) */
+export const GOAL_PER_CHILD = 200;
+/* "Together!": every child that is here hit their copy of the same beat (Perfect or Great): a big moment and a small team bonus, at most once every TOGETHER_GAP seconds (3 bars) so it never spams */
+export const TOGETHER_BONUS = 5, TOGETHER_GAP = 6;
 
 const RATING_WORD = { perfect: 'Perfect!', great: 'Great!', good: 'Good!' };
 const RATING_COL = { perfect: 'ui.gold', great: 'sea.sunlit', good: 'earth.snow' };
 const FW_COLS = ['ui.gold', 'dusk.rose', 'sea.sunlit', 'toy.pink', 'space.nebula'];
 
 export default {
-  id: 'glow-beats', moods: ['move', 'versus'], unit: 'points', name: 'Glow Beats', stars: 1, accent: color('space.nebula'), secs: ROUND,
-  moves: ['reach', 'lift', 'lean'],
+  id: 'glow-beats', moods: ['move', 'team'], unit: 'points', name: 'Glow Beats', stars: 1, accent: color('space.nebula'), secs: ROUND,
+  moves: ['reach', 'lean'],
   create(n){ return new GlowBeats(n); },
   timeline(){ return timeline(); }
 };
@@ -208,8 +250,9 @@ class GlowBeats {
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.combo = each(() => 0); this.hits = each(() => 0); this.perfects = each(() => 0); this.misses = each(() => 0);
     this.reach = reaches(MAX_PLAYERS);
-    this.charts = each((_, i) => buildChart(i)); this.ptr = each(() => 0);
-    this.pads = []; this.words = []; this.pairs = new Map(); this.fw = [];
+    this.chart = buildChart(); this.ptr = each(() => 0);                /* (one shared chart: every child's pointer walks the same list) */
+    this.pads = []; this.words = []; this.crowdAt = new Map(); this.pairs = new Map(); this.groups = new Map(); this.fw = [];
+    this.total = 0; this.bonus = 0; this.seen = each(() => false); this.stars = 0; this.togetherAt = -99; this.togethers = 0; this.line = [];
     this.t = 0; this.idle = 0; this.over = false; this.fired = new Set(); this.fin = false; this.hidePlayers = false;
     this.W = 1920; this.H = 1080;
     this.j = new Juice(); this.fx = null; this.avatars = new Avatars(); this.moment = new MomentSlot();
@@ -218,6 +261,8 @@ class GlowBeats {
     this.wild = 0; this.calm = 0.6; this.moonK = 0; this.nextFw = 0; this.sfxAt = -9; this.flashK = 0; this.giantHit = 0; this.prevIn = {};
   }
 
+  /* the team's goal: so many points for each child who is playing (the shell makes the game for four seats; those who stand in view are the team) */
+  get goal(){ let n = 0; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) n++; return GOAL_PER_CHILD * Math.max(1, n); }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   /* the picture's space for each child: from halfway to the neighbour on each side (the whole screen for one child alone) */
   _lane(i){
@@ -242,7 +287,7 @@ class GlowBeats {
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 13, reduced: this.reduced });
     this.fx.step(dt);
     if (this.t >= ROUND) this.over = true;
-    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present) this.reach[i].step(dt, p, pose.mouse.active); }
+    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present){ this.seen[i] = true; this.reach[i].step(dt, p, pose.mouse.active); } }
     this._events(W, H);
     this._spawn(W, H);
     this._judge(dt, W, H);
@@ -250,6 +295,7 @@ class GlowBeats {
     for (const w of this.words) w.age += dt;
     this.words = this.words.filter(w => w.age < 0.85);
     this.pads = this.pads.filter(p => !(p.state !== 'live' && p.age > 1));
+    for (const [k, g] of this.groups) if (g.pads[0].beatT < this.t - 3) this.groups.delete(k);
     this.avatars.targets(this.pads.filter(p => p.state === 'live').map(p => ({ x: p.x, y: p.y, r: p.r })));
     this.avatars.step(dt, this.players, this.combo.map(c => c >= COMBO_AT[1] ? 2 : c >= COMBO_AT[0] ? 1 : 0));
   }
@@ -283,32 +329,42 @@ class GlowBeats {
   _spawn(W, H){
     const t = this.t, lead = LEAD_BEATS * SPB, aspect = W / H;
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
-      const chart = this.charts[i];
+      const chart = this.chart;
       while (this.ptr[i] < chart.length && chart[this.ptr[i]].beatTime - lead <= t){
-        const ev = chart[this.ptr[i]++];
+        let ev = chart[this.ptr[i]++];
         if (!this._here(i) || t > ev.beatTime + WINDOWS.good || this.fin) continue;
+        /* a crowded round (3 or 4 children here when the beat's first copy comes up) is thinned for everybody alike: a double is one pad, the pads alternate sides (CROWD) */
+        let crowd = this.crowdAt.get(ev.beat);
+        if (crowd === undefined){ let n = 0; for (let q = 0; q < Math.min(this.players, MAX_PLAYERS); q++) if (this._here(q)) n++; crowd = n >= CROWD_N; this.crowdAt.set(ev.beat, crowd); }
+        if (crowd){ if ((ev.kind === 'double' && ev.pos === 'right') || !CROWD.has(ev.beat)) continue; ev = CROWD.get(ev.beat); }
         const rc = this.reach[i], p = pose.players[i], body = rc.ready ? rc : { x: p.centre ? p.centre.x : (i + 0.5) / this.players, top: 0.3, bottom: 0.85, arm: 0.2 };
         const kind = ev.kind === 'double' ? 'pad' : ev.kind === 'sway' ? 'pad' : ev.kind;
         /* (the pads are made smaller in a narrow lane; a double pair smaller still, so its two pads never touch: 4.4 radii fit in the lane) */
         const lane = this._lane(i), dbl = ev.pair != null, r0 = PAD_R[kind] || 0.072, laneW = (lane.hi - lane.lo) * aspect;
-        const sc = Math.min(clamp(body.arm / 0.24, 0.85, 1.1), Math.max(dbl ? 0.4 : 0.6, laneW * (dbl ? 0.19 : 0.225) / r0));
-        const pos = padPos(body, ev.pos, aspect, lane, kind, r0 * sc, dbl);
+        /* (crowded: the pad and its whole closing cue fit its lane (counted from the body to the nearer edge, twice), with room for the pad beside it (6.8 radii), and the two slots one above the other stay clear (0.31 of an arm a radius)) */
+        const sc = crowd ? Math.max(0.2, Math.min(clamp(body.arm / 0.24, 0.85, 1.1), 2 * Math.max(0.05, Math.min(body.x - lane.lo, lane.hi - body.x)) * aspect / (kind === 'giant' ? 3.6 : 6.8) / r0, 0.31 * body.arm / r0))
+          : Math.min(clamp(body.arm / 0.24, 0.85, 1.1), Math.max(dbl ? 0.4 : 0.6, laneW * (dbl ? 0.19 : 0.225) / r0));
+        const pos = padPos(body, ev.pos, aspect, lane, kind, r0 * sc, dbl, crowd);
         let pair = null;
         if (ev.pair != null){ const key = i + ':' + ev.pair; pair = this.pairs.get(key); if (!pair){ pair = { used: new Set() }; this.pairs.set(key, pair); } }
-        const pad = { i, ev, kind, x: pos.x, y: pos.y, r: (PAD_R[kind] || 0.072) * sc, beatT: ev.beatTime, appearT: t, state: 'live', age: 0, hitK: 0, pair, gold: ev.kind === 'gold', giant: ev.kind === 'giant', was: new Set(), stay: new Set() };
+        /* the same pad for every child: one group for a beat (all the copies of it, for every child that is here) */
+        let grp = this.groups.get(ev.beat);
+        if (!grp){ let n = 0; for (let q = 0; q < Math.min(this.players, MAX_PLAYERS); q++) if (this._here(q)) n++; grp = { beat: ev.beat, n, pads: [], seats: new Set(), hits: 0, failed: false, said: false }; this.groups.set(ev.beat, grp); }
+        const pad = { i, ev, kind, x: pos.x, y: pos.y, r: (PAD_R[kind] || 0.072) * sc, beatT: ev.beatTime, appearT: t, state: 'live', age: 0, hitK: 0, pair, group: grp, crowd, gold: ev.kind === 'gold', giant: ev.kind === 'giant', was: new Set(), stay: new Set() };
+        grp.pads.push(pad); grp.seats.add(i);
         for (const [side, h] of this._hands(i)) if (this._inside(pad, h, W, H)){ pad.was.add(i + side); pad.stay.add(i + side); }
         this.pads.push(pad);
       }
     }
   }
-  _inside(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < pad.r * HIT_K; }
+  _inside(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < pad.r * (pad.crowd ? HIT_K_CROWD : HIT_K); }
 
   /* a touch is judged by its time from the pad's beat */
   _judge(dt, W, H){
     const t = this.t, mouse = pose.mouse.active, used = new Set(), late = mouse ? 0 : TRACK_DELAY;
     for (const pad of this.pads){
       pad.age += dt;
-      if (pad.state === 'hit'){ pad.hitK = Math.min(1, pad.hitK + dt / 0.45); continue; }
+      if (pad.state === 'hit'){ pad.hitK = Math.min(1, pad.hitK + dt / HIT_FADE); continue; }
       if (pad.state === 'miss'){ pad.hitK = Math.min(1, pad.hitK + dt / MISS_FADE); continue; }
     }
     /* (the pad nearest its beat first: a hand on two pads at once, one still in its late window, scores the one it is playing) */
@@ -334,36 +390,63 @@ class GlowBeats {
   _miss(pad){
     pad.state = 'miss'; pad.hitK = 0; pad.age = 0;
     this.misses[pad.i]++; this.combo[pad.i] = 0;      /* (quietly: nothing is lost) */
+    if (pad.group) pad.group.failed = true;
   }
   _hit(pad, rating, W, H){
     const i = pad.i, mult = pad.gold || pad.giant ? 2 : 1, pts = POINTS[rating] * mult;
     pad.state = 'hit'; pad.hitK = 0; pad.age = 0; pad.rating = rating;
-    this.score[i] += pts; this.hits[i]++;
+    this.score[i] += pts; this.hits[i]++; this.total += pts; this._stars();
     if (rating === 'perfect' || rating === 'great'){ this.combo[i]++; if (rating === 'perfect') this.perfects[i]++; }
     const c = this.combo[i], level = c >= COMBO_AT[1] ? 3 : c >= COMBO_AT[0] ? 2 : 1;
     const x = pad.x * W, y = pad.y * H, R = pad.r * H, col = PLAYER_COLORS[i];
     /* (the pop-up starts below POP_TOP: it rises about 100 px, so it never climbs into the score pills and the clock at the top) */
-    this.j.score(x, Math.max(y - R * 1.45, H * 0.15 + 100), pts, { color: col, level });
-    this.j.burst(x, y, col, pad.giant ? 40 : 14, pad.giant ? 1.6 : 1);
+    /* (one pop-up per child at a time, a little smaller in a crowded round, and inside the child's own lane) */
+    const ln = this._lane(i), px = clamp(x, (ln.lo + 0.03) * W, (ln.hi - 0.03) * W);
+    this.j.pops = this.j.pops.filter(q => q.who !== i);
+    this.j.score(px, Math.max(y - R * 1.45, H * 0.15 + 100), pts, { color: col, level: pad.crowd ? Math.min(level, 2) : level });
+    const pop = this.j.pops[this.j.pops.length - 1]; if (pop){ pop.who = i; if (pad.crowd) pop.k = 0.8; }
     this._word(pad, rating, x, y, R, W, H);
     this.avatars.hit(pad.x, pad.y, i);
     if (this.fx && (pad.gold || pad.giant)) this.fx.sparkle(x, y, 'ui.gold', pad.giant ? 24 : 10);
     if (this.t - this.sfxAt > 0.09){ this.sfxAt = this.t; if (pad.gold || pad.giant) sfx.gold?.(); else sfx.pop?.(rating === 'perfect' ? 0.1 : 0.25, 0); }
     if (pad.giant) this._giantBurst(W, H);
+    /* together: every copy of this beat was hit, for every child that is here, Perfect or Great */
+    const grp = pad.group;
+    if (grp){
+      grp.hits++;
+      if (rating !== 'perfect' && rating !== 'great') grp.failed = true;
+      if (!grp.failed && !grp.said && grp.hits === grp.pads.length && grp.seats.size >= 2 && grp.seats.size === grp.n) this._together(grp, W, H);
+    }
+  }
+  /* "Together!": a big moment (the shell stamps it; no warning sound, a soft twinkle of its own) and a small bonus for the team, at most once every TOGETHER_GAP seconds */
+  _together(grp, W, H){
+    grp.said = true;
+    if (this.t - this.togetherAt < TOGETHER_GAP) return;
+    this.togetherAt = this.t; this.togethers++;
+    this.total += TOGETHER_BONUS; this.bonus += TOGETHER_BONUS; this._stars();
+    this.moment.say('Together!', { warn: false });
+    sfx.twinkle?.();
+    if (this.fx) for (const p of grp.pads) this.fx.sparkle(p.x * W, p.y * H, 'ui.gold', 5);
+  }
+  /* the goal bar's three stars (a third, two thirds, full): a little celebration each time one lights */
+  _stars(){
+    const n = Math.min(3, Math.floor(this.total / (this.goal / 3) + 1e-9));
+    if (n > this.stars){ this.stars = n; sfx.gold?.(); this._kick(4); if (this.fx && !this.fin) this.fx.confetti(this.W * 0.5, this.H * 0.12, 24, 1); }
   }
   /* the rating word: ONE per child at a time (a new one replaces the old, they never stack), small, put below the pad, or beside it, wherever it is clear of every pad that is up */
   _word(pad, rating, x, y, R, W, H){
-    const size = H * 0.032, w = size * 0.62 * RATING_WORD[rating].length, h = size * 1.1, live = this.pads.filter(p => p.state === 'live' && p !== pad);
+    const ln = this._lane(pad.i), lo = Math.max(0, ln.lo * W), hi = Math.min(W, ln.hi * W);
+    const size = H * (pad.crowd ? 0.027 : 0.032), w = size * 0.62 * RATING_WORD[rating].length, h = size * 1.1, live = this.pads.filter(p => p.state === 'live' && p !== pad);
     const tries = [[0, 1.45], [0, -1.45 - 0.9], [1.35, 0.5], [-1.35, 0.5]];
     let at = null;
     for (const [dx, dy] of tries){
-      const wx = clamp(x + dx * (R + w * 0.5), w * 0.5 + 4, W - w * 0.5 - 4), wy = clamp(y + dy * R, H * 0.2, H - h);
+      const wx = clamp(x + dx * (R + w * 0.5), lo + w * 0.5 + 2, Math.max(lo + w * 0.5 + 2, hi - w * 0.5 - 2)), wy = clamp(y + dy * R, H * 0.2, H - h);
       const clear = live.every(p => { const px = p.x * W, py = p.y * H, rr = p.r * H * 1.3; return Math.abs(wx - px) > w * 0.5 + rr || Math.abs(wy - py) > h * 0.5 + rr; });
       if (!at) at = { x: wx, y: wy };       /* (the first place, if none is clear) */
       if (clear){ at = { x: wx, y: wy }; break; }
     }
     this.words = this.words.filter(q => q.i !== pad.i);
-    this.words.push({ x: at.x, y: at.y, text: RATING_WORD[rating], col: color(RATING_COL[rating]), age: 0, i: pad.i });
+    this.words.push({ x: at.x, y: at.y, size, text: RATING_WORD[rating], col: color(RATING_COL[rating]), age: 0, i: pad.i });
   }
   /* the giant pad bursts everything */
   _giantBurst(W, H){
@@ -404,7 +487,7 @@ class GlowBeats {
     if (!this.fin) this.finish(W, H);
     dt = Math.min(dt, 0.1); this.t += dt; this.W = W; this.H = H;
     this.j.step(dt); this.fx && this.fx.step(dt);
-    for (const p of this.pads){ p.age += dt; p.hitK = Math.min(1, p.hitK + dt / 0.45); }
+    for (const p of this.pads){ p.age += dt; p.hitK = Math.min(1, p.hitK + dt / (p.state === 'hit' ? HIT_FADE : 0.45)); }
     this.pads = this.pads.filter(p => p.age < 1.2);
     for (const w of this.words) w.age += dt;
     this.words = this.words.filter(w => w.age < 0.85);
@@ -424,19 +507,23 @@ class GlowBeats {
     party(c, W, H, st);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     for (const f of this.fw) firework(c, f.x * W, f.y * H, H * 0.13, clamp(f.k, 0, 1), f.col);
-    /* the pads: the ones about to be hit last, so the soonest is on top */
+    /* the shared chart, made visible: a dashed gold line joins the copies of the next pad that is coming (when two or more children play) */
+    this._shareLine(c, W, H);
+    /* the pads: the ones about to be hit last, so the soonest is on top. A pad is a thing: an object colour (never a child's); the child's colour is in the burst, the word and the pop-up */
     const beatT = this.t;
     const pads = this.pads.slice().sort((a, b) => b.beatT - a.beatT);
     for (const p of pads){
-      const col = PLAYER_COLORS[p.i], x = p.x * W, y = p.y * H, r = p.r * H, k = clamp(p.age / 0.18, 0, 1) * (p.state === 'live' ? 1 : 1);
+      const col = PAD_COLS[p.kind] || PAD_COLS.pad, x = p.x * W, y = p.y * H, r = p.r * H, k = clamp(p.age / 0.18, 0, 1), cueFar = p.crowd ? CUE_FAR.crowd : undefined, spread = p.crowd ? 0.42 : this.players >= 3 ? 0.75 : 1;
       if (p.state === 'live'){
         const lead = p.beatT - p.appearT, u = lead > 0.001 ? clamp((beatT - p.appearT) / lead, 0, 1.2) : 1, past = beatT - p.beatT;
         const pulse = past >= 0 ? Math.max(0, 1 - past / 0.25) : 0;
-        drawPad(c, x, y, r, col, { k, u: past < 0.12 ? Math.min(u, 1) : null, pulse, kind: p.kind === 'pad' && p.ev.kind === 'soft' ? 'soft' : p.kind, ring: p.gold ? 'ui.gold' : 'earth.snow' });
-      } else if (p.state === 'hit') drawPad(c, x, y, r, col, { k: 1, hit: p.hitK, kind: p.kind });
-      else drawPad(c, x, y, r, col, { k: 1, fade: p.hitK, kind: p.kind });
+        drawPad(c, x, y, r, col, { k, u: past < 0.12 ? Math.min(u, 1) : null, pulse, kind: p.kind, ring: p.kind === 'gold' ? 'ui.gold' : 'earth.snow', cueFar });
+      } else if (p.state === 'hit'){
+        drawPad(c, x, y, r, col, { k: 1, fade: Math.min(1, 0.45 + 0.55 * p.hitK * 1.3), kind: p.kind });
+        hexBurst(c, x, y, r * 0.8, PLAYER_COLORS[p.i], clamp(p.hitK * 1.15, 0, 0.99), spread);
+      } else drawPad(c, x, y, r, col, { k: 1, fade: p.hitK, kind: p.kind });
     }
-    for (const w of this.words) ratingWord(c, w.x, w.y, H * 0.032, w.text, w.col, w.age);
+    for (const w of this.words) ratingWord(c, w.x, w.y, w.size || H * 0.032, w.text, w.col, w.age);
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
     if (shook) c.restore();
@@ -445,33 +532,44 @@ class GlowBeats {
     this.avatars.drawMitts(c, W, H, this.players);
   }
 
+  /* the next beat's copies, joined by a dashed gold line (only singles, only while they are all still waiting) */
+  _shareLine(c, W, H){
+    let next = null;
+    for (const p of this.pads) if (p.state === 'live' && !p.pair && this.t < p.beatT + 0.05 && (!next || p.beatT < next.beatT - 1e-6)) next = p;
+    if (!next) return;
+    const same = this.pads.filter(p => p.state === 'live' && !p.pair && p.group === next.group).sort((a, b) => a.x - b.x);
+    if (same.length < 2) return;
+    const lead = next.beatT - next.appearT, u = lead > 0.001 ? clamp((this.t - next.appearT) / lead, 0, 1) : 1;
+    c.save(); c.setLineDash([H * 0.018, H * 0.02]); c.lineCap = 'round'; c.lineJoin = 'round';
+    const crowd = same.length >= 3; c.globalAlpha = crowd ? 0.14 + 0.2 * u : 0.25 + 0.45 * u; c.strokeStyle = color('ui.gold'); c.lineWidth = Math.max(3, H * (crowd ? 0.004 : 0.0055));
+    c.beginPath(); same.forEach((p, k) => k ? c.lineTo(p.x * W, p.y * H) : c.moveTo(p.x * W, p.y * H)); c.stroke();
+    c.restore();
+  }
+
   /* ---------- the shell's side ---------- */
-  /* the move card in force: the first move at the start, arms up for the stars, the lean for the sway */
+  /* the move card in force: the first move at the start, then the lean for the sway */
   card(){
     const t = this.t, sway = beatTime(SEC[5] - 12);
-    return t < 6 ? 'reach' : t >= at(2) - 1.5 && t < at(3) - 2 ? 'lift' : t >= sway - 0.6 && t < at(5) - 0.5 ? 'lean' : t >= at(5) - 0.5 && t < at(5) + 6 ? 'lift' : null;
+    return t < 6 ? 'reach' : t >= sway - 0.6 && t < at(5) - 0.5 ? 'lean' : null;
   }
   howTo(){ return { move: 'reach', text: 'Tap the pads on the beat!' }; }
   hud(){
-    return { score: this.score.map(s => Math.round(s)), showLives: false, scoreStyle: 'face', words: this.say, moment: this.moment.spec };
+    return { score: this.score.map(s => Math.round(s)), showLives: false, scoreStyle: 'face', goal: clamp(this.total / this.goal, 0, 1), words: this.say, moment: this.moment.spec };
   }
   pausable(){ return false; }
+  /* one row for each child who played, quiet: the numbers are the team's, the shell shows one shared stand (0088) */
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){
       if (!this.score[i] && !(pose.players[i] && pose.players[i].present)) continue;
-      rows.push({ label: `Player ${i + 1}`, value: Math.round(this.score[i]), color: PLAYER_COLORS[i] });
+      rows.push({ label: `Player ${i + 1}`, value: Math.round(this.score[i]), color: PLAYER_COLORS[i], quiet: true });
     }
     return rows;
   }
-  winner(){
-    const played = this.score.slice(0, this.players).map((s, i) => i).filter(i => this.score[i] > 0 || (pose.players[i] && pose.players[i].present));
-    if (played.length < 2) return null;
-    const top = Math.max(...played.map(i => this.score[i]));
-    const best = played.filter(i => this.score[i] === top);
-    return best.length > 1 ? -1 : best[0];
-  }
-  value(){ return Math.round(Math.max(...this.score.slice(0, this.players))); }
+  /* one team: nobody beats anybody */
+  winner(){ return null; }
+  teamTotal(){ return Math.round(this.total); }
+  value(){ return Math.round(this.total); }
   summary(n){
     const hits = this.hits.slice(0, this.players).reduce((a, b) => a + b, 0);
     if (hits <= 0) return null;
