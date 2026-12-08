@@ -287,3 +287,36 @@ export function firework(c, x, y, s, k, col){
 export function confetto(c, x, y, s, a, col){
   c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.fillRect(-s, -s * 0.4, s * 2, s * 0.8); c.restore();
 }
+
+/* ---------- taking turns (2+ children): the batter's spotlight, the bench, the "Next" tag ---------- */
+/* a soft cone of sunlight down onto the batter at x (gold 0..1 warms it for the golden ball) */
+export function spotlight(c, x, W, H, a = 1, gold = 0){
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha *= a;
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, alpha(gold > 0.5 ? 'ui.gold' : 'sky.sun', 0.05)); g.addColorStop(0.55, alpha(gold > 0.5 ? 'ui.gold' : 'sky.sun', 0.22)); g.addColorStop(1, alpha(gold > 0.5 ? 'ui.gold' : 'sky.sun', 0.32));
+  c.fillStyle = g; c.beginPath(); c.moveTo(x - W * 0.06, 0); c.lineTo(x + W * 0.06, 0); c.lineTo(x + W * 0.2, H); c.lineTo(x - W * 0.2, H); c.closePath(); c.fill();
+  c.restore();
+}
+/* the waiting bench: a plank on two legs from x0 to x1, its seat at y */
+export function bench(c, x0, x1, y, H){
+  const k = H / 1080;
+  c.save(); c.lineJoin = 'round';
+  c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse((x0 + x1) / 2, y + 96 * k, (x1 - x0) * 0.55, 12 * k, 0, 0, TAU); c.fill();
+  c.fillStyle = color('room.woodDeep');
+  rr(c, x0 + 16 * k, y + 10 * k, 18 * k, 86 * k, 6 * k); c.fill(); rr(c, x1 - 34 * k, y + 10 * k, 18 * k, 86 * k, 6 * k); c.fill();
+  c.fillStyle = color('room.woodDark'); rr(c, x0, y, x1 - x0, 24 * k, 8 * k); c.fill();
+  c.fillStyle = color('room.wood'); rr(c, x0 + 6 * k, y + 3 * k, x1 - x0 - 12 * k, 7 * k, 3 * k); c.fill();
+  c.restore();
+}
+/* the "Next" tag over the child who bats next, ringed in their colour (it bobs a little) */
+export function nextTag(c, x, y, H, col, t = 0){
+  const k = H / 1080, w = 118 * k, h = 52 * k, yy = y + Math.sin(t * 4) * 4 * k;
+  c.save();
+  c.fillStyle = color('shade.card'); rr(c, x - w / 2, yy - h / 2, w, h, h / 2); c.fill();
+  c.strokeStyle = col; c.lineWidth = 5 * k; c.stroke();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - 10 * k, yy + h / 2 + 1 * k); c.lineTo(x + 10 * k, yy + h / 2 + 1 * k); c.lineTo(x, yy + h / 2 + 13 * k); c.closePath(); c.fill();
+  c.font = `800 ${Math.round(32 * k)}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = INK(); c.fillText('Next', x, yy + 1 * k);
+  c.restore();
+}

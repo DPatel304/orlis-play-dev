@@ -1,6 +1,10 @@
 /* Big Swing (LABS; its brief and pictures: docs/big-swing/README.md): a sunny toy ballpark seen from behind the batters. Every child stands at their own home plate
    holding a big foam bat; Lobbo, a friendly toy pitching machine on the mound, lobs a soft ball into each child's hitting ring every 4 s, and a swing sends it soaring
-   over the field. All the children bat AT ONCE, each with their own ball; each has their own score (versus).
+   over the field. Each child has their own score (versus).
+   TAKING TURNS (two or more children, the owner 2026-12-08): everyone bats at once in First swings (learning the swing) and in the finale ("Everybody swing!"); from
+   0:25 to 1:15 they take turns: one batter big in the middle under a spotlight, the others on the bench (a "Next" tag over who is up next). The turns are even:
+   every child gets the same number of balls (turnLen), and the last ball of every turn is golden (3). Nobody moves in the room: only the batter's swing counts.
+   One child alone bats the whole round (golden balls from 0:50, every other ball).
 
    THE SWING is read with River Row's stroke reading (rowing-race.js), in the child's OWN shoulder widths: the hands' middle sweeping from one side of the body to the
    other (a stroke), or simply moving sideways fast (any quick big swing of the arms). A swing while the child's ball is in its window (a generous second round its
@@ -21,7 +25,8 @@ import { sfx } from '../audio/sound.js';
 import { crew } from '../ui/crew.js';
 import { drawLook, OBJECT } from './balloon-look.js';
 import { swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid } from './rowing-race.js';
-import { ballpark, lobbo, batter, ball, ring, lobPath, trail, burst, boing, swoosh, puppy, gull, firework, confetto, sparkle, MOUND, HORIZON } from '../kit2d/ballpark.js';
+import { ballpark, lobbo, batter, ball, ring, lobPath, trail, burst, boing, swoosh, puppy, gull, firework, confetto, sparkle, spotlight, bench, nextTag, MOUND, HORIZON } from '../kit2d/ballpark.js';
+import { body } from '../ui/avatar-art.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -54,14 +59,17 @@ export const SCHEDULE = [
   { at: 84, kind: 'fireworks' },
   { at: 88, kind: 'celebrate' }
 ];
-/* hints (the small bubble) and big moments (0092) */
+/* hints (the small bubble) and big moments (0092); `solo` only for one child, `turns` only when two or more take turns */
 export const WORDS = [
   { at: 0, text: 'Swing the bat!' },
   { at: 12, text: 'Look, a puppy!' },
-  { at: STAGES[1] - 1.5, text: 'Pop the balloons!', moment: true },
-  { at: 30, text: 'Hit it high!' },
+  { at: STAGES[1] - 1.5, text: 'Pop the balloons!', moment: true, solo: true },
+  { at: STAGES[1] - 1.5, text: 'Take turns!', moment: true, turns: true },
+  { at: 30, text: 'Hit it high!', solo: true },
+  { at: 30, text: 'Pop the balloons!', turns: true },
   { at: 37, text: 'A seagull!' },
-  { at: STAGES[2] - 1.5, text: 'Golden balls!', moment: true },
+  { at: STAGES[2] - 1.5, text: 'Golden balls!', moment: true, solo: true },
+  { at: STAGES[2] - 1.5, text: 'The last ball is gold!', turns: true },
   { at: 62, text: 'Lots of balloons!' },
   { at: FINALE - 1.5, text: 'Everybody swing!', moment: true },
   { at: 84, text: 'Fireworks!' },
@@ -69,6 +77,21 @@ export const WORDS = [
 ];
 /* a swing: a stroke from the stroke reading, or the hands moving sideways faster than this (shoulder widths a second); one swing at most every GAP s */
 export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
+
+/* taking turns: the pitches between Balloon sky and the finale are shared out in turns of up to TURN balls each */
+export const TURN = 3;
+export const TURN_PITCHES = PITCHES.filter(T => T >= STAGES[1] && T < FINALE);
+/* how many balls a turn has for n children: the most (up to max) that shares the turn balls out evenly (12 balls: 2 children 3, 3 children 2, 4 children 3) */
+export function turnLen(n, max = TURN){
+  const per = Math.max(1, Math.floor(TURN_PITCHES.length / Math.max(1, n)));
+  for (let L = Math.min(max, per); L >= 1; L--) if (per % L === 0) return L;
+  return 1;
+}
+/* the batter's spot while taking turns (big, where a child alone bats: right of Lobbo) and the bench's seats (on the right, small) */
+export const UP = { x: 0.6, h: 0.5 };
+export const BENCH = { x0: 0.725, x1: 0.99, h: 0.22 };
+/* (up to three seats; fewer children sit in the middle of the bench) */
+export const benchSeat = (k, m) => { const n = Math.max(3, m); return { x: BENCH.x0 + (BENCH.x1 - BENCH.x0) * (k + 0.5 + (n - m) / 2) / n, h: BENCH.h }; };
 
 /* the lanes: where each child's plate is, by their place in the line (k of n), as shares of W and H; one child alone is big, to the right of the middle */
 export function laneOf(k, n){
@@ -119,12 +142,32 @@ class BigSwing {
     this.say = { icon: '', text: WORDS[0].text, t: 0 }; this.moment = new MomentSlot();
     this.j = new Juice(); this.rand = rng(23); this.hidePlayers = false;
     this.windAt = -9; this.puffAt = -9; this.cheer = 0;
+    this.turnOrder = null; this.turnL = 1; this.up = null; this.upNext = null; this.turnK = -1; this.lastHitAt = -9;
+    this.drawn = each(() => null);                    /* where each child is drawn (eases towards their spot: lane, batter's spot or bench) */
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   /* where seat i bats: its lane (by its place in the line) */
-  laneFor(i){ const k = this.order.indexOf(i), n = Math.max(1, this.order.length); return laneOf(Math.max(0, k), n); }
+  laneFor(i){
+    if (this.turning() && i === this.up) return UP;
+    const k = this.order.indexOf(i), n = Math.max(1, this.order.length); return laneOf(Math.max(0, k), n);
+  }
+  /* taking turns now: two or more children, between Balloon sky and the finale (from the first turn ball's lob to the finale's first lob) */
+  turning(){ return this.turnOrder != null && this.t >= STAGES[1] - PITCH.fly && this.t < FINALE - PITCH.fly; }
+  /* who bats turn k: in the turn order, skipping a child who is not there */
+  _upFor(k){
+    const o = this.turnOrder, n = o.length;
+    for (let j = 0; j < n; j++){ const s = o[(k + j) % n]; if (this.order.includes(s) && this._here(s)) return s; }
+    return o[k % n];
+  }
+  /* the bench: the children waiting, from who is next */
+  benchSeats(){
+    if (!this.turning()) return [];
+    const o = this.turnOrder, n = o.length, at = o.indexOf(this.up), out = [];
+    for (let j = 1; j <= n; j++){ const s = o[(at + j) % n]; if (s !== this.up && this.order.includes(s)) out.push(s); }
+    return out;
+  }
 
   /* ---------- the clock ---------- */
   step(dt, W, H){
@@ -144,6 +187,7 @@ class BigSwing {
     if (key !== this.seenKey){
       this.seenKey = key;
       this.order = this._seats().sort((p, q) => (pose.players[p].centre?.x ?? 0.5) - (pose.players[q].centre?.x ?? 0.5) || p - q);
+      if (this.turnOrder) for (const i of this.order) if (!this.turnOrder.includes(i)) this.turnOrder.push(i);
     }
   }
   /* each child's swing (River Row's reading) */
@@ -170,9 +214,11 @@ class BigSwing {
     if (b) this._hit(b);
   }
   _words(){
+    const multi = this.order.length >= 2;
     for (const w of WORDS){
       if (this.t < w.at || this.fired.has(w)) continue;
       this.fired.add(w);
+      if ((w.solo && multi) || (w.turns && !multi)) continue;
       if (w.moment) this.moment.say(w.text); else this.say = { icon: '', text: w.text, t: 0 };
     }
     for (const s of SCHEDULE){
@@ -185,7 +231,7 @@ class BigSwing {
     if (kind === 'puppy'){ this.pup = { t0: this.t }; try { sfx.bark(); } catch (e){ /* no sound */ } }
     else if (kind === 'balloons'){ for (let n = 0; n < 6; n++) this._balloon(n, false); try { sfx.chime(); } catch (e){ /* no sound */ } }
     else if (kind === 'seagull'){ this.gullAt = this.t; try { sfx.chirp(2); } catch (e){ /* no sound */ } }
-    else if (kind === 'golden-balls'){ try { sfx.goldenAppears(); } catch (e){ /* no sound */ } }
+    else if (kind === 'golden-balls'){ this.goldAt = this.t; try { sfx.goldenAppears(); } catch (e){ /* no sound */ } }
     else if (kind === 'balloon-bunch'){ for (let n = 0; n < 7; n++) this._balloon(n, true); try { sfx.chime(1.2); } catch (e){ /* no sound */ } }
     else if (kind === 'giant-ball'){ try { sfx.rise(1); } catch (e){ /* no sound */ } }
     else if (kind === 'fireworks'){ this.fwAt = this.t; }
@@ -201,10 +247,17 @@ class BigSwing {
   /* Lobbo lobs: every child gets a ball for each pitch, launched FLY s before it arrives */
   _pitches(W, H){
     while (this.nextPitch < PITCHES.length && this.t >= PITCHES[this.nextPitch] - PITCH.fly){
-      const T = PITCHES[this.nextPitch], n = this.nextPitch, kind = kindAt(T, n);
-      this.order.forEach((i, k) => {
+      const T = PITCHES[this.nextPitch], n = this.nextPitch, kind = kindAt(T, n), tk = TURN_PITCHES.indexOf(T);
+      if (tk >= 0 && this.order.length >= 2){
+        /* a turn ball: only the batter's; a new turn every turnL balls (the last of a turn golden) */
+        if (!this.turnOrder){ this.turnOrder = this.order.slice(); this.turnL = turnLen(this.order.length); }
+        const L = this.turnL, k = Math.floor(tk / L);
+        if (k !== this.turnK){ this.turnK = k; this.up = this._upFor(k); this.upNext = this._upFor(k + 1); this.upAt = this.t; }
+        const last = tk % L === L - 1;
+        this.balls.push({ i: this.up, n, kind: last ? 'gold' : 'ball', col: n % OBJECT.length, tA: T, t0: T - PITCH.fly, state: 'fly', at: 0, spin: this.rand() * TAU, turn: true });
+      } else this.order.forEach((i, k) => {
         const tA = T + k * PITCH.stagger;
-        this.balls.push({ i, n, kind, col: (n + k) % OBJECT.length, tA, t0: tA - PITCH.fly, state: 'fly', at: 0, spin: this.rand() * TAU });
+        this.balls.push({ i, n, kind: tk >= 0 ? kindAt(T, n) : kind, col: (n + k) % OBJECT.length, tA, t0: tA - PITCH.fly, state: 'fly', at: 0, spin: this.rand() * TAU });
       });
       this.windAt = this.t; this.puffAt = this.t + 0.35;
       if (this.order.length) try { sfx.thump(0.5); } catch (e){ /* no sound */ }
@@ -231,7 +284,7 @@ class BigSwing {
     b.tx = tgt ? tgt.x * W : clamp(q.x / W + (this.rand() - 0.3) * 0.3, 0.08, 0.92) * W;
     b.ty = tgt ? this._balloonY(tgt) * H : H * (0.08 + this.rand() * 0.12);
     const pts = b.kind === 'gold' ? POINTS.gold : b.kind === 'giant' ? POINTS.giant : tgt ? POINTS.balloon : POINTS.hit;
-    b.pts = pts; this.score[i] += pts; this.hits[i]++;
+    b.pts = pts; this.score[i] += pts; this.hits[i]++; this.lastHitAt = this.t;
     this.j.score(q.x, q.y - H * 0.06, pts, { color: PLAYER_COLORS[i], level: pts >= 3 ? 2 : 1 });
     this.bursts.push({ x: q.x, y: q.y, i, at: this.t, s: b.r0 * 1.6 });
     try { sfx.pat(); sfx.whoosh(); if (b.kind === 'gold') sfx.gold(); } catch (e){ /* no sound */ }
@@ -259,7 +312,16 @@ class BigSwing {
     this.bits = this.bits.filter(p => this.t - p.at < 1.2);
     this.bursts = this.bursts.filter(q => this.t - q.at < 0.45);
   }
-  _world(dt){ if (this.cheer > 0 && this.t > ROUND) this.cheer = Math.max(0.6, this.cheer - dt * 0.2); }
+  _world(dt){
+    if (this.cheer > 0 && this.t > ROUND) this.cheer = Math.max(0.6, this.cheer - dt * 0.2);
+    /* everyone walks (eases) to their spot: their lane, the batter's spot, or the bench */
+    const turning = this.turning(), seats = this.benchSeats();
+    for (const i of this.order){
+      const k = seats.indexOf(i), aim = turning && k >= 0 ? benchSeat(k, seats.length) : this.laneFor(i), d = this.drawn[i];
+      if (!d){ this.drawn[i] = { x: aim.x, h: aim.h }; continue; }
+      const e = Math.min(1, dt * 5); d.x += (aim.x - d.x) * e; d.h += (aim.h - d.h) * e;
+    }
+  }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
@@ -277,8 +339,21 @@ class BigSwing {
     lobbo(c, MOUND.x * W, MOUND.y * H, H * 0.045, { wind, puff, wink: this.cheer > 0.5, t });
     /* the hit balls flying away (behind the batters) */
     for (const b of this.balls) if (b.state === 'hit') this._flyball(c, b, W, H);
+    /* taking turns: the batter's spotlight (gold for a golden ball), the bench and who waits on it */
+    const turning = this.turning(), seats = this.benchSeats();
+    if (turning || this.up != null){
+      const on = turning ? clamp((t - (STAGES[1] - PITCH.fly)) / 0.6, 0, 1) : clamp(1 - (t - (FINALE - PITCH.fly)) / 0.6, 0, 1);
+      const mine = this.balls.find(b => b.i === this.up && b.state === 'fly'), d = this.drawn[this.up];
+      const flash = this.goldAt != null && t - this.goldAt < 1.5;
+      if (on > 0 && d) spotlight(c, d.x * W, W, H, on, (mine && mine.kind === 'gold') || flash ? 1 : 0);
+      if (on > 0 && !this.hidePlayers){
+        const base = BASE_Y * H - H * 0.02;
+        c.save(); c.globalAlpha *= on; bench(c, BENCH.x0 * W, BENCH.x1 * W, base - H * 0.12, H); c.restore();
+      }
+    }
     /* the rings and the coming balls */
     for (const i of this.order){
+      if (turning && i !== this.up) continue;
       const L = this.laneFor(i), R = ringOf(L, W, H), mine = this.balls.find(b => b.i === i && b.state === 'fly');
       const lit = mine ? clamp(1 - Math.abs(t - mine.tA) / (PITCH.fly * 0.6), 0.25, 1) : 0.25;
       if (!this.hidePlayers) ring(c, R.x, R.y, R.r * (mine && mine.kind === 'giant' ? 1.35 : 1), PLAYER_COLORS[i], lit);
@@ -291,7 +366,15 @@ class BigSwing {
     }
     /* the batters */
     if (!this.hidePlayers) for (const i of this.order){
-      const L = this.laneFor(i), x = L.x * W, base = BASE_Y * H, h = L.h * H, since = t - this.swingAt[i];
+      const D = this.drawn[i] || this.laneFor(i), x = D.x * W, h = D.h * H, since = t - this.swingAt[i];
+      if (turning && seats.includes(i)){
+        /* waiting on the bench: cheering a hit, else watching */
+        const base = BASE_Y * H - H * 0.02;
+        body(c, x, base, h, lookOf(i), t, this.cheer > 0.5 || t - this.lastHitAt < 1.2 ? 'cheer' : 'stand', { back: true });
+        if (i === this.upNext && this.upNext !== this.up) nextTag(c, x, base - h * 1.25, H, PLAYER_COLORS[i], t);
+        continue;
+      }
+      const base = BASE_Y * H;
       const pose = this.cheer > 0.5 ? 'cheer' : since < 0.14 ? 'bat-swing' : since < SWING.show ? 'bat-through' : 'bat-ready';
       if (since < SWING.show) swoosh(c, x, base - h * 0.45, h, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
       batter(c, x, base, h, lookOf(i), pose, t);
