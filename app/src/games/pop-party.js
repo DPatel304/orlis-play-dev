@@ -30,6 +30,9 @@ export const FINALE = at(6);
 export const OPENING = 12;
 /* The song's first section (14 s; 0079 says the warm-up is about 15) is just balloons: nothing but reaching. */
 export const WARM = at(1);
+/* The owner, 2026-12-08: half as many balloons again over the whole round, for the pacing - the sky holds 1.5 times as many at every moment,
+   and refills 1.5 times as fast when they are popped. (The same for any number of players: the sky is shared.) */
+export const MORE = 1.5;
 
 /* Pop Party. Balloons rise, hands pop them. The gentlest game in the set and
    the one a two-year-old can play without being told anything - so nothing
@@ -215,7 +218,7 @@ class PopParty {
     while (this.beats.length && this.t >= this.beats[0]){ this.beats.shift(); if (alive < want) this._enter(this._beat()); }
     this.spawn -= sdt;
     if (this.spawn <= 0 && alive < want){
-      this.spawn = storm ? 0.18 : 0.5;
+      this.spawn = (storm ? 0.18 : 0.5) / MORE;
       if (want >= 7 && alive + 4 <= want + 1 && Math.random() < 0.1) this._bunch();
       else this._enter(this._make());
     }
@@ -422,10 +425,10 @@ class PopParty {
 
   target(){
     /* A few in the sky from the very start - enough that nobody pops them
-       all - then a steady climb to a crowded sky by the storm. */
-    if (this.t >= FINALE) return 24;
-    if (this.t < OPENING) return 3;
-    return 3 + 13 * (this.t - OPENING) / (FINALE - OPENING);
+       all - then a steady climb to a crowded sky by the storm (all of it MORE times the old 3, 16 and 24). */
+    if (this.t >= FINALE) return 24 * MORE;
+    if (this.t < OPENING) return 3 * MORE;
+    return (3 + 13 * (this.t - OPENING) / (FINALE - OPENING)) * MORE;
   }
 
   _giant(){
