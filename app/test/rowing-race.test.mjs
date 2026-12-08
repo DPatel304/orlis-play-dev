@@ -36,8 +36,9 @@ function paddle(g, secs, { hz = 0.8, amp = 0.8, sw = 0.14, who = null } = {}){
 }
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
-test('it is a Labs game, not on Home yet, a 90 s short round with a lovely name', () => {
-  assert.ok(LABS.some(g => g.id === 'rowing-race')); assert.ok(!GAMES.some(g => g.id === 'rowing-race'));
+/* (River Row was dropped from Labs on 2026-12-08 for White Water, which keeps its paddle reading: the module stays, the game is listed nowhere) */
+test('it is listed nowhere (dropped for White Water), a 90 s short round with a lovely name', () => {
+  assert.ok(!LABS.some(g => g.id === 'rowing-race')); assert.ok(!GAMES.some(g => g.id === 'rowing-race'));
   assert.equal(game.secs, 90); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
 });

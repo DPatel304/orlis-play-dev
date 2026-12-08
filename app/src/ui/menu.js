@@ -48,7 +48,6 @@ export const BLURB = {
   'bunny-blanket': 'Hold a picnic blanket together and catch the bunnies floating down',
   'white-water': 'Everybody paddles one oar of one big raft - lean together to steer through the rapids!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
-  'rowing-race': 'Paddle side to side to row your boat down the river - and race to the dock!',
   'look-off': 'A short run in four graphics styles. Keys 1 to 4 change the look while you play.'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
@@ -73,7 +72,6 @@ export const ICONS = {
   'bunny-blanket': { cols: [color('thing.scarlet'), color('thing.orange')], glyph: 'paw' },
   'white-water': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'boat' },
   'glow-beats': { cols: [color('touch.grape'), color('touch.bubblegum')], glyph: 'note' },
-  'rowing-race': { cols: [color('touch.lagoon'), color('touch.skyBlue')], glyph: 'boat' },
   'look-off': { cols: [color('touch.bubblegum'), color('touch.lagoon')], glyph: 'sprint' }
 };
 const GLYPHS = {
