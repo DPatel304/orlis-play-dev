@@ -22,7 +22,7 @@ export const surprise = randomLook;
 
 /* ---------- the colours of one look ---------- */
 /* two more mouths for Cubo's story faces (an open grin, a gasp); they are not in the creator's choices (look.js PARTS) */
-const STORY_MOUTH = new Set(['open', 'gasp']);
+const STORY_MOUTH = new Set(['open', 'gasp', 'smirk']);
 const BROWS = new Set(['up', 'raise']);
 /* what is moving in the face right now (set by body for the one figure it draws): { blink, look: [x, y], talk: 0..1 | null } */
 let live = null;
@@ -95,6 +95,8 @@ function drawHead(x, a, S, back, t){
     if (mouth === 'open'){ x.beginPath(); x.moveTo(mx - S * 0.075, my - S * 0.03); x.quadraticCurveTo(mx, my - S * 0.015, mx + S * 0.075, my - S * 0.03); x.quadraticCurveTo(mx + S * 0.06, my + S * 0.075 * k, mx, my + S * 0.075 * k); x.quadraticCurveTo(mx - S * 0.06, my + S * 0.075 * k, mx - S * 0.075, my - S * 0.03); x.closePath(); x.fill(); x.save(); x.clip(); x.fillStyle = color('touch.bubblegum', 'light'); x.beginPath(); x.ellipse(mx, my + S * 0.08 * k, S * 0.036, S * 0.032 * k, 0, 0, 7); x.fill(); x.restore(); x.fillStyle = ink; }
     if (mouth === 'gasp'){ x.beginPath(); x.ellipse(mx, my + S * 0.015, S * 0.036, S * 0.056, 0, 0, 7); x.fill(); }
     if (mouth === 'o'){ x.beginPath(); x.ellipse(mx, my, S * 0.02, S * 0.028, 0, 0, 7); x.fill(); }
+    /* Cubo's smirk: a lopsided smile, one corner up (it was the cat mouth, which read as a sideways "B" flashing by in How to play: owner, 2026-12-08) */
+    if (mouth === 'smirk'){ x.beginPath(); x.moveTo(mx - S * 0.05, my - S * 0.012); x.quadraticCurveTo(mx + S * 0.01, my + S * 0.04, mx + S * 0.058, my - S * 0.045); x.stroke(); }
     if (mouth === 'cat'){ x.beginPath(); x.arc(mx - S * 0.022, my - S * 0.01, S * 0.022, 0, Math.PI); x.arc(mx + S * 0.022, my - S * 0.01, S * 0.022, 0, Math.PI); x.stroke(); }
     /* the tongue: clearly out (owner, 2026-12-02: it was tiny) - a big rounded tongue hanging from the smile, with its centre crease, the ink edge round it */
     if (mouth === 'tongue'){
@@ -584,7 +586,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
 /* ---------- Cubo: the blue one, doing one of the story's moves with the story's faces ----------
    pose: any move card's name (or stand, wave, cheer, reach); face: smile, grin, wow, wink, tongue, joy or smirk (default: the face that goes
    with that drawing of the move). Used by the story, the cover, pause and results screens and the creator library. */
-const CUBO_FACE = { smile: ['dot', 'smile'], grin: ['dot', 'open'], wow: ['wide', 'gasp', 'up'], wink: ['wink', 'open', 'raise'], tongue: ['dot', 'tongue'], joy: ['happy', 'open'], smirk: ['dot', 'cat'] };
+const CUBO_FACE = { smile: ['dot', 'smile'], grin: ['dot', 'open'], wow: ['wide', 'gasp', 'up'], wink: ['wink', 'open', 'raise'], tongue: ['dot', 'tongue'], joy: ['happy', 'open'], smirk: ['dot', 'smirk'] };
 const CUBO_LOOKS = Object.fromEntries(Object.entries(CUBO_FACE).map(([k, [eyes, mouth, brow]]) => [k, { ...CUBO, face: { eyes, mouth, brow } }]));
 /* a blink every 3 to 5 seconds, at random (the same random for the same moment), and gentle: a tenth of a second */
 const rand = (k) => { const v = Math.sin(k * 12.9898 + 4.1414) * 43758.5453; return v - Math.floor(v); };

@@ -29,6 +29,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { reaches } from '../reach.js';
 import { ArmsUpWatch } from '../../tracking/arms-up.js';
 import { LeanWatch } from '../../tracking/lean.js';
+import { L } from '../../tracking/pose-shared.js';
 import { MomentSlot } from '../moments.js';
 import { sfx } from '../../audio/sound.js';
 import { createFx } from '../../ui/juice.js';
@@ -54,8 +55,13 @@ export const GIFT = { vy: 0.16, r: 0.045 };
 /* the Super Star: how fast it rises, where it bursts, the share of the boss's bar it fills, its size */
 export const SUPER = { vy: 1.3, burstY: 0.42, boss: 0.12, r: 0.09 };
 /* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
-/* steering by leaning (spec.steer 'lean'): a full lean moves the flyer LEAN.speed widths a second; upright, it stays where it is */
-export const LEAN = { speed: 0.75 };
+/* steering by leaning (spec.steer 'lean'): a lean of LEAN.full body widths or more moves the flyer LEAN.speed widths a second; under LEAN.dead
+   it stays where it is. Far gentler than tracking/lean.js's own scale (0.3 to 0.85 body widths, wide enough to ignore a runner's sway): nobody
+   runs here, and on the TV a child's natural sideways lean (about 10-15 degrees) is only 0.25-0.35 body widths, which that scale reads as
+   almost nothing (owner: "lean to steer doesn't seem to be working at all"). When the hips drop out of sight the shoulders are read against
+   where the hips were last seen (they do not move in a lean), slowly following the shoulders so a child who walks is not read as leaning. */
+export const LEAN = { speed: 1.2, dead: 0.1, full: 0.4, hipFollow: 3 };
+export const leanAmount = (raw) => { const a = Math.abs(raw); return a <= LEAN.dead ? 0 : Math.sign(raw) * Math.min(1, (a - LEAN.dead) / (LEAN.full - LEAN.dead)); };
 /* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
 export const BOSS = { y: 0.36, enter: 2.5, s: 0.2 };
 
@@ -159,7 +165,7 @@ class ScrollGame {
       if (!pd.seen){ pd.x = there; pd.seen = true; pd.want = there; }
       /* leaning: the flyer glides while the child leans (the mouse still puts it where it points); stepping: it sits above where they stand */
       let want = there;
-      if (this.steer === 'lean' && !(pose.mouse.active && i === 0)){ const ln = this.leanW.out[i]; pd.want = clamp((pd.want ?? pd.x) + (ln && ln.ok ? ln.lean : 0) * LEAN.speed * dt, POD.edge, 1 - POD.edge); want = pd.want; }
+      if (this.steer === 'lean' && !(pose.mouse.active && i === 0)){ pd.want = clamp((pd.want ?? pd.x) + leanAmount(this._leanRaw(i, dt)) * LEAN.speed * dt, POD.edge, 1 - POD.edge); want = pd.want; }
       pd.lastX = pd.x; pd.x += (want - pd.x) * k;
       pd.tilt += (clamp((pd.x - pd.lastX) / Math.max(dt, 1e-3) * 0.6, -0.3, 0.3) - pd.tilt) * Math.min(1, dt * 8);
       pd.bump = Math.max(0, pd.bump - dt); pd.triple = Math.max(0, pd.triple - dt); pd.buddy = Math.max(0, pd.buddy - dt);
@@ -169,6 +175,19 @@ class ScrollGame {
       pd.up += ((up ? 1 : 0) - pd.up) * Math.min(1, dt * 10);
       if (ready && a && a.fired) this._super(i);
     }
+  }
+  /* how far child i leans, in body widths (LeanWatch's smoothed reading; with the hips out of sight, the shoulders against where the hips were) */
+  _leanRaw(i, dt){
+    const ln = this.leanW.out[i], pd = this.pods[i], p = pose.players[i], lm = p && p.lm;
+    const pt = (k) => lm && lm[k] && (lm[k].v ?? lm[k].visibility ?? 1) >= 0.4 ? lm[k] : null;
+    const ls = pt(L.L_SHOULDER), rs = pt(L.R_SHOULDER);
+    if (ln && ln.ok){ const lh = pt(L.L_HIP), rh = pt(L.R_HIP); if (lh && rh) pd.hipX = (lh.x + rh.x) / 2; pd.leanV = ln.raw; return ln.raw; }
+    if (!ls || !rs || pd.hipX == null){ pd.leanV = 0; return 0; }
+    const sm = (ls.x + rs.x) / 2, span = Math.max(Math.abs(rs.x - ls.x) * 16 / 9, 0.2 * (p.scale || 0.3));
+    pd.hipX += (sm - pd.hipX) * Math.min(1, dt / LEAN.hipFollow);
+    const raw = (sm - pd.hipX) * 16 / 9 / span;
+    pd.leanV = (pd.leanV || 0) + (raw - (pd.leanV || 0)) * Math.min(1, dt / 0.09);
+    return pd.leanV;
   }
   /* the Super Star: one big smiling star rises from the flyer and bursts mid-sky */
   _ready(i){ return this.pods[i].charge >= 0.999 && this.t < this.secs - 0.5; }

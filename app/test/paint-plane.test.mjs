@@ -9,7 +9,7 @@ import { L } from '../src/tracking/pose-shared.js';
 import game, { SPEC, ROUND, BOSS_AT, BEAM_AT, KINDS, zoneAt, SHOT_R, lightOf, LIGHT } from '../src/games/paint-plane.js';
 import { dull } from '../src/games/paint-plane-art.js';
 import { color } from '../src/games/assets/palette.js';
-import { POD, FIRE, shapeOf, superAsks } from '../src/games/types/scroll.js';
+import { POD, FIRE, shapeOf, superAsks, leanAmount } from '../src/games/types/scroll.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -64,12 +64,32 @@ test('lean to steer (owner): leaning glides the plane that way, standing upright
   const x0 = g.pods[0].x;
   players([0.6]); run(g, 1);
   assert.ok(Math.abs(g.pods[0].x - x0) < 0.02, 'a step is not a lean: ' + g.pods[0].x);
-  leanAll(0.12); run(g, 1);
-  assert.ok(g.pods[0].x > x0 + 0.2, 'leaning to the picture\'s right glides right: ' + g.pods[0].x);
+  /* a real child's lean on the TV: about 12 degrees of torso tilt, the shoulders 0.03 of the picture's width over the hips (0.3 body widths) */
+  leanAll(0.03); run(g, 1);
+  assert.ok(g.pods[0].x > x0 + 0.2, 'an ordinary lean to the picture\'s right glides right: ' + g.pods[0].x);
   const x1 = g.pods[0].x; players([0.6]); run(g, 1);
   assert.ok(Math.abs(g.pods[0].x - x1) < 0.06, 'upright: it stays');
-  leanAll(-0.12); run(g, 3);
+  leanAll(-0.03); run(g, 3);
   assert.ok(g.pods[0].x < 0.15, 'and back the other way, to the edge: ' + g.pods[0].x);
+});
+
+test('lean on the TV (owner: "not working at all"): a gentle lean already moves the plane, a wobble standing still does not, and hips out of view still steer', () => {
+  assert.ok(leanAmount(0.25) > 0.4, 'a 10-degree lean is about half speed');
+  assert.equal(leanAmount(0.08), 0, 'standing wobble is nothing');
+  players([0.5]);
+  const g = quiet(1); run(g, 1);
+  /* gentle: 0.02 of the picture (0.2 body widths, about 8 degrees) */
+  let x0 = g.pods[0].x; leanAll(0.02); run(g, 1);
+  assert.ok(g.pods[0].x > x0 + 0.08, 'a gentle lean moves it: ' + g.pods[0].x);
+  /* a jittery but upright child for 3 s stays put */
+  players([0.5]); run(g, 0.5); x0 = g.pods[0].x;
+  for (let t = 0; t < 3; t += DT){ players([0.5]); leanAll(Math.sin(t * 40) * 0.004); g.step(DT, W, H); }
+  assert.ok(Math.abs(g.pods[0].x - x0) < 0.03, 'standing upright with tracking jitter: ' + g.pods[0].x);
+  /* the hips drop out of view (a child close to the TV): leaning still steers */
+  const hide = () => pose.players.forEach(p => { if (p.present) for (const k of [L.L_HIP, L.R_HIP]) p.lm[k] = { ...p.lm[k], v: 0.1 }; });
+  players([0.5]); hide(); run(g, 0.5); x0 = g.pods[0].x;
+  players([0.5]); leanAll(-0.03); hide(); run(g, 1);
+  assert.ok(g.pods[0].x < x0 - 0.15, 'hips unseen, leaning left still glides left: ' + g.pods[0].x);
 });
 
 test('small paint drops (owner: more challenging) burst a grey balloon into colour for the child whose drop it was; it smiles and floats away', () => {
