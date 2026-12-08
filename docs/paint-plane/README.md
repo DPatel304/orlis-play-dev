@@ -50,14 +50,18 @@ fly and aim. The menu lines will need to keep them apart.
 | 0:50 | Farm | Barns, hay, cows, tractors. 0:54 the Big Balloon drifts in; paint fills the bar a stripe at a time. 1:05 it giggles. | | peak |
 | 1:15 | Fairground | 1:16 the balloon is all colour and wakes up; the whole town turns colour; ice-cream carts all over; a last Rainbow Burst; 1:27 hooray. | | finale |
 
-## As built (where it differs from the brief above)
-- **Four places, not one town** (owner: "add variety"): town streets 0:00 (houses, shops, trees, cars; streets with crossings and parked cars, gardens with pools, sheds and washing lines), park and river 0:25 (trees, ponds, flower beds, playgrounds, drizzle clouds, a winding river with bridges; 0:32 a parade of ducklings instead of cars), farm 0:50 (barns, hay bales, cows, tractors, fields in strips, sheep; the Big Balloon arrives here), fairground 1:15 (tents, roundabouts; ice-cream carts all over after the balloon wakes). The ground that comes into view belongs to the place whose things arrive with it.
-- **Planes half the size, low** (owner): `pod: { y: 0.92, k: half of the type's }`. The plane's tail stays on screen.
-- **Paint patches:** a painted thing on the ground also brings back the ground round it (a splat of the real ground: lawn, river, fields, with the garden things in it). When the Big Balloon wakes at 1:16, all of the ground and every thing turns colour over two seconds.
-- **The Rainbow Burst** charges from 15 landed drops alone, 13 with two, 12 with three, 10 with four (smaller than Twinkle Sky's 17/15/14/14: the rig gave too few with four).
-- **The type gained** (all optional, Twinkle Sky's behaviour unchanged): `spec.pod`, `ground: true` kinds, `superWord`, `superHint`, `dropTint`; a thing records `by`, `doneAt` and `lastSeat`.
-- The rig, `node tools/playtest.mjs --games paint-plane --lineups 1c,2m,3m,4m --seeds 1,2,3 --fresh`: almost every child fired **2 or 3** Rainbow Bursts (with four, now and then one child fires 1 and charges a second too late, at about 1:28); the Big Balloon woke in every run (1:10-1:16); every child scored; the longest stretch with no point anywhere 2.6-7.6 s; bumps 0-4.
-- `node tools/pacing-check.mjs paint-plane` passes all 11 rules. Tests: `app/test/paint-plane.test.mjs` (17). Full suites pass (app 2238, server 157).
+## As built (2026-12-08, second version: decision 0126)
+The owner played the first build and asked: smaller shots, paint the things in the air not the ground, the ground brightening as the gloom is
+cleared, fewer words, the boss not overlapping things after the fight, and a 3-minute level with no timer.
+- **Gloom to paint:** everything flying is grey and glum until painted, then bursts into its real colours, smiles and floats off: balloons (one drop), kites (one, quicker), drizzle clouds (two, they drip slow grey drops that only bounce you), blimps (three, a stripe of colour at a time). Gifts: triple paint, buddy plane, golden balloons (worth three).
+- **The ground** is never painted; each run of it (town, park, farm, the river, the fairground) starts grey and lights up as about 24 things are painted over it (8 more per extra child). When the Big Balloon wakes, everything is in colour.
+- **Smaller drops:** 0.011 of the picture's height (Twinkle Sky's stars were 0.018).
+- **No words in play** (no hints, no captions for the Rainbow Burst or the balloon). The How to play card, the move card and the results are the shell's.
+- **The Big Balloon floats up and away** 2.5 s after it wakes; golden balloons then come down.
+- **3:00 with no clock** (exception to 0115 for this game, 0126): town 0:00, park 0:30, a calm meadow 1:00 (rest: golden balloons drift by), farm 1:20, a kite festival 1:50, a calm river 2:00, the fairground 2:20 with the Big Balloon from 2:24 (always wakes by 2:46), finale 2:45-3:00. The clock is hidden and there is no countdown; the round ends with Finished! (`finishLine`).
+- **Planes** half the size of Twinkle Sky's pods, at 0.92 of the height (owner, first build).
+- **Rig** (`node tools/playtest.mjs --games paint-plane --lineups 1c,2m,3m,4m --seeds 1,2,3 --fresh`): each child fired 3-6 Rainbow Bursts, mostly 4-5 (the 2-3 per 90 s the owner set); the balloon woke every run (2:40-2:46); every child scored; the longest stretch with no point 5-9 s (in the calm stretches).
+- `node tools/pacing-check.mjs paint-plane` passes all 11 rules of the full 3:00 profile (two rests). Tests: `app/test/paint-plane.test.mjs` (19).
 
 ## How the motion is read
 - Steering: the hips' middle (`reach.js`, smoothed), spread about the picture's middle by 1.6; the plane follows in about 0.1 s. Body points only.
@@ -69,10 +73,11 @@ fly and aim. The menu lines will need to keep them apart.
 ## Not checked yet
 - The real TV and real children: whether the grey reads as "waiting for paint" and not just dull, how far they step, whether 2-3 Rainbow Bursts feels right.
 - The shell's move card (bottom left) covers the leftmost plane while it shows; worse now the planes are lower.
+- Whether three minutes without a clock holds a family, and whether the smaller drops are too hard for the youngest (the rig aims well).
 - Pixel ratio 2 stills were not taken for this build (the capture tool's long ratio-2 runs timed out for Twinkle Sky); the 960 x 540 round video and 1920 x 1080 stills are at ratio 1.
 
 ## Pictures
-`stills/`: four children over the town, the park, the farm with the Big Balloon, a Rainbow Burst, two over the fairground, the results. A full round (two players) is in the project files as `orlis/paint-plane/paint-plane-round.mp4`.
+`stills/`: from the first build (painted ground; superseded). A full round of the second version is in the project files as `orlis/paint-plane/paint-plane-v2-round.mp4`. 
 
 ## Mock-ups (before the build)
 `mockups/`: cover, solo (one child: step to steer, a roof gets its colour back, their count), four (four planes, splats in real colours

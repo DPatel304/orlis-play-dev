@@ -14,8 +14,9 @@
      { id, name, moods, unit, accent, secs, zones, beats: { first, every, last }, waveAt(k, t) -> { shape, kind, n },
        kinds: { [kind]: { hp, pts, r, vy, drips?, cheers? } }, gifts: [{ at, kind }], superStar: { from, hits, plan: [the seconds the checker reads] },
        boss: { at, fullBy, perHit, points }, shower: { from, gap, kind }, surprises: [{ at, kind }], words: [{ at, text, moment? }],
-       celebrate, hint, howTo, art,
-       pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen), dropTint? (a palette name) }
+       celebrate, hint, howTo, art, short? (false: a full 3:00 round with rests, 0070), beats.skip?(t) (no wave: a calm stretch), busy?, finishLine?, hideClock?,
+       pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
+       dropTint? (a palette name); boss.leave? (once happy he floats up and away, so nothing overlaps him) }
    A kind with ground: true sits on the scrolling ground (Paint Plane's houses): it does not bob, and once done it stays where it is and scrolls
    on with the ground (th.done, th.by the seat whose shot finished it, th.doneAt when), so the art can draw it finished.
    The art draws: sky(g, c, W, H), thing(g, c, th, x, y, r), pop(c, x, y, r, u, p) (p.kind, p.seat), drop(c, x, y, r), splash(c, x, y, r, u), shot(c, x, y, r, fill, rot),
@@ -57,7 +58,7 @@ export const BOSS = { y: 0.36, enter: 2.5, s: 0.2 };
 export function createScrollGame(spec){
   const game = {
     id: spec.id, moods: spec.moods || ['move'], unit: spec.unit || 'points', name: spec.name, stars: spec.stars || 1, accent: spec.accent,
-    secs: spec.secs, moves: ['side', 'reach'], noHands: true, type: 'scroll',
+    secs: spec.secs, moves: ['side', 'reach'], noHands: true, type: 'scroll', finishLine: !!spec.finishLine,
     create(n){ return new ScrollGame(spec, n); },
     timeline(){ return timelineOf(spec); }
   };
@@ -65,7 +66,9 @@ export function createScrollGame(spec){
 }
 
 /* the beats: a wave reaches the flyers' sky every `every` seconds from `first` to `last` */
-export const beatsOf = (spec) => { const out = []; for (let t = spec.beats.first; t <= spec.beats.last + 1e-9; t += spec.beats.every) out.push(+t.toFixed(3)); return out; };
+export const beatsOf = (spec) => { const out = []; for (let t = spec.beats.first; t <= spec.beats.last + 1e-9; t += spec.beats.every) if (!(spec.beats.skip && spec.beats.skip(t))) out.push(+t.toFixed(3)); return out; };
+/* the calm stretches' drifting things (spec.busy: [{ t0, t1, every, kind }]): when each one arrives (they ask for no move) */
+export const busyOf = (spec) => { const out = []; for (const b of spec.busy || []) for (let t = b.t0 + b.every; t < b.t1 - 0.5; t += b.every) out.push({ t: +t.toFixed(3), kind: b.kind }); return out; };
 /* the Super Star's asks for the pacing checker: when a child who lands their stars at the usual rate has it charged (superStar.plan, measured
    with the playtest rig), each moved onto the nearest beat */
 export const superAsks = (spec) => { const out = [], b = beatsOf(spec); for (const t of spec.superStar.plan){ const near = b.reduce((a, x) => Math.abs(x - t) < Math.abs(a - t) ? x : a, b[0]); if (!out.includes(near)) out.push(near); } return out; };
@@ -78,7 +81,9 @@ export function timelineOf(spec){
   for (const s of spec.surprises) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
   moments.push({ t: spec.celebrate, move: 'celebrate', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
-  return { secs: spec.secs, short: true, zones: spec.zones.map(z => ({ ...z })), moments, moves: { main: 'side', extra: ['reach'] }, cues };
+  for (const b of busyOf(spec)) moments.push({ t: b.t, move: 'watch', kind: 'busy', dur: 2 });
+  moments.sort((a, b) => a.t - b.t);
+  return { secs: spec.secs, short: spec.short !== false, zones: spec.zones.map(z => ({ ...z })), moments, moves: { main: 'side', extra: ['reach'] }, cues };
 }
 
 /* where a wave's things start, relative to (cx, 0): [dx, dy] for each, in widths and heights (dy up is negative: they come in later) */
@@ -107,7 +112,8 @@ class ScrollGame {
     this.things = []; this.shots = []; this.drops = []; this.gifts = []; this.supers = []; this.pops = []; this.splashes = [];
     this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.turn = 0;
     this.boss = null; this.cheer = 0; this.showerN = 0; this.celebrated = null; this.bossFlush = 0; this.bossPts = Array.from({ length: MAX_PLAYERS }, () => 0);
-    this.say = { icon: '', text: spec.hint(1), t: 0 };
+    this.say = { icon: '', text: spec.quiet ? '' : spec.hint(1), t: 0 };
+    this.shotR = spec.shotR || FIRE.r;
     this.j = new Juice(); this.moment = new MomentSlot(); this.fx = null;
     this.reduced = reducedMotion();
     this.hidePlayers = false; this.superSaid = false;
@@ -126,7 +132,7 @@ class ScrollGame {
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 7, reduced: this.reduced });
     this.fx.step(dt);
     const here = this._present();
-    if (t < 1 && here.length) this.say.text = this.spec.hint(here.length);
+    if (t < 1 && here.length && !this.spec.quiet) this.say.text = this.spec.hint(here.length);
     this.armsUp.step(dt, pose.players, this.players);
     for (let i = 0; i < this.players; i++){ const p = pose.players[i]; if (p && p.present) this.reach[i].step(dt, p, pose.mouse.active); }
     this._pods(dt, here);
@@ -167,7 +173,7 @@ class ScrollGame {
     pd.charge = 0; pd.supers++;
     this.supers.push({ seat: i, x: pd.x, y: this.pod.y - this.podK() * 0.6, t: 0 });
     sfx.whoosh?.(); sfx.sparkles?.();
-    if (!this.superSaid){ this.superSaid = true; this.moment.say(this.spec.superWord || 'Super Star!', { warn: false }); }
+    if (!this.superSaid){ this.superSaid = true; if (this.spec.superWord !== null) this.moment.say(this.spec.superWord || 'Super Star!', { warn: false }); }
   }
   _burst(s, W, H){
     let pts = 0;
@@ -204,8 +210,16 @@ class ScrollGame {
       else if (s.kind === 'giggle' && this.boss){ this.boss.giggle = 1.6; sfx.happy?.(); }
       else if (s.kind === 'beam' && this.boss){ this._beam(W, H); }
       else if (s.kind === 'golden'){ const k = this.spec.kinds[s.thing]; for (const i of (here.length ? here : [0])) this._thing(s.thing, clamp(this.pods[i].x + (this.rand() - 0.5) * 0.12, 0.08, 0.92), this.t + 2.6, 0, k); sfx.goldenAppears?.(); }
-      else if (s.kind === 'snake'){ this._wave({ shape: 'snake', kind: s.thing || 'balloon', n: 9 }, here, this.t + 2.4, 16 / 9); sfx.twinkle?.(); }
+      else if (s.kind === 'snake'){ this._wave({ shape: s.shape || 'snake', kind: s.thing || 'balloon', n: s.n || 9 }, here, this.t + 2.4, 16 / 9); sfx.twinkle?.(); }
       else if (s.kind === 'rainbow'){ sfx.rainbow?.(); }
+    });
+    (this.busy || (this.busy = busyOf(sp))).forEach((b, n) => {
+      if (this.fired.has('b' + n)) return;
+      const k = sp.kinds[b.kind], lead = (ARRIVE.y - ARRIVE.top) / k.vy;
+      if (this.t < b.t - lead) return;
+      this.fired.add('b' + n);
+      const seats = here.length ? here : [0], i = seats[n % seats.length];
+      this._thing(b.kind, clamp(this.pods[i].x + (this.rand() - 0.5) * 0.2, 0.08, 0.92), b.t, 0, k);
     });
     if (this.t >= sp.celebrate && this.celebrated == null){
       this.celebrated = this.t;
@@ -272,7 +286,7 @@ class ScrollGame {
       if (s.y < -0.05 || s.x < -0.05 || s.x > 1.05){ s.gone = true; continue; }
       for (const th of this.things){
         if (th.done || th.happy) continue;
-        if (Math.hypot((th.x - s.x) * A, th.y - s.y) < th.r + FIRE.r){ s.gone = true; this._hit(th, s.seat, W, H); break; }
+        if (Math.hypot((th.x - s.x) * A, th.y - s.y) < th.r + this.shotR){ s.gone = true; this._hit(th, s.seat, W, H); break; }
       }
       if (!s.gone && this.boss && this.boss.state === 'on'){
         const b = this.boss, dx = (s.x - b.x) * A / (BOSS.s * 1.5), dy = (s.y - b.y) / (BOSS.s * 0.75);
@@ -314,7 +328,7 @@ class ScrollGame {
   _pop(th, seat, W, H, quiet){
     const kind = this.spec.kinds[th.kind];
     th.done = true; th.by = seat; th.doneAt = this.t;
-    if (kind.cheers){ th.happy = true; sfx.twinkle?.(); }
+    if (kind.cheers){ th.happy = true; sfx.twinkle?.(); this.pops.push({ x: th.x, y: th.y, r: th.r, u: 0, kind: th.kind, seat, cheer: true }); }
     else { if (!kind.ground) th.gone = true; this.pops.push({ x: th.x, y: th.y, r: th.r, u: 0, kind: th.kind, seat, th: kind.ground ? th : null }); sfx.pop?.(0.7); }
     this.popped[seat]++;
     if (!quiet){ this.score[seat] += th.pts; this.j.score(th.x * W, (th.y - th.r * 1.5) * H, th.pts, { color: PLAYER_COLORS[seat], level: th.pts >= 3 ? 2 : 1 }); }
@@ -341,7 +355,10 @@ class ScrollGame {
       b.drip -= dt; if (b.drip <= 0){ b.drip = DRIP.bossEvery; this.drops.push({ x: clamp(b.x + (this.rand() - 0.5) * 0.3, 0.05, 0.95), y: b.y + BOSS.s * 0.7, r: DRIP.r, vy: DRIP.vy }); }
       if (this.cheer >= 1 && !this.fired.has('beam')) this._beam(W, H);
     }
-    if (b.state === 'happy'){ b.y += ((BOSS.y - 0.04) - b.y) * Math.min(1, dt * 2); b.x += (0.5 - b.x) * Math.min(1, dt * 2); }
+    if (b.state === 'happy'){
+      if (sp.leave && this.t - b.beamAt > 2.5){ b.y -= 0.16 * dt; b.x += (0.5 - b.x) * Math.min(1, dt); }
+      else { b.y += ((BOSS.y - 0.04) - b.y) * Math.min(1, dt * 2); b.x += (0.5 - b.x) * Math.min(1, dt * 2); }
+    }
     /* the points from hits on him, shown together about twice a second in each child's colour */
     this.bossFlush -= dt;
     if (this.bossFlush <= 0){
@@ -377,7 +394,7 @@ class ScrollGame {
     for (const p of this.pops) art.pop(c, p.x * W, p.y * H, p.r * H, p.u, p);
     for (const d of this.drops) art.drop(c, d.x * W, d.y * H, d.r * H);
     for (const g of this.gifts) art.gift(c, g.x * W, g.y * H, GIFT.r * H, g.kind, g.t);
-    for (const s of this.shots) art.shot(c, s.x * W, s.y * H, FIRE.r * H, PLAYER_COLORS[s.seat], s.rot);
+    for (const s of this.shots) art.shot(c, s.x * W, s.y * H, this.shotR * H, PLAYER_COLORS[s.seat], s.rot);
     if (!this.hidePlayers){
       for (const i of this._present()){
         const pd = this.pods[i], b = pd.bump > 0 ? Math.sin((1 - pd.bump / BUMP.secs) * Math.PI) : 0;
@@ -410,8 +427,8 @@ class ScrollGame {
   hud(){
     const goal = this.boss && this.boss.state !== 'in' ? clamp(this.cheer, 0, 1) : null;
     const ready = this._present().some(i => this._ready(i));
-    const words = ready && !this.fired.has('upSaid') ? (this.fired.add('upSaid'), this.say = { icon: '', text: this.spec.superHint || 'Arms up for a Super Star!', t: 0 }) : this.say;
-    return { score: this.score, showLives: false, goal, words: { ...words }, moment: this.moment.spec };
+    const words = ready && !this.fired.has('upSaid') && this.spec.superHint !== null ? (this.fired.add('upSaid'), this.say = { icon: '', text: this.spec.superHint || 'Arms up for a Super Star!', t: 0 }) : this.say;
+    return { score: this.score, showLives: false, goal, words: { ...words }, moment: this.moment.spec, ...(this.spec.hideClock ? { hideClock: true } : {}) };
   }
   tally(){
     const rows = [];

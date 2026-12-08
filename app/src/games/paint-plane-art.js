@@ -1,11 +1,12 @@
 /* Paint Plane's art (2D kit, 0074/0076; brief: docs/paint-plane/README.md): the town seen from above sliding down under the planes (streets,
-   a park with a river, a farm, the fairground), every thing in it, the toy plane with the child's own Cubo flying it (seen from behind), the paint
-   drops it lets fall, the drizzle clouds and their grey drops, the paint gifts, the Rainbow Burst and the Big Balloon.
+   a park with a river, a farm, the fairground), the grey gloom flying over it (balloons, kites, blimps, drizzle clouds), the toy plane with the
+   child's own Cubo flying it (seen from behind), the paint drops, the gifts, the Rainbow Burst and the Big Balloon.
 
-   The town is grey until it is painted, and paint brings back its REAL colours (owner, 2026-12-08): every piece is drawn from palette names,
-   either as they are or through dull(), which turns a palette colour into its own grey (the same lightness, a touch of the Orlis purple-grey).
-   So one drawing serves both, and the colour that comes back is exactly the real one. Player colours only on the players' own things (the
-   plane's wings, their paint and the ring round a fresh splat); the town in its own colours (0078, 0111). Sizes are pixels from H. */
+   Grey and colour (owner, 2026-12-08): the gloom is grey and glum until painted, then it bursts into its real colours and smiles; the ground
+   starts grey and brightens as each place's gloom is cleared. Every piece is drawn from palette names, either as they are or through dull(),
+   which turns a palette colour into its own grey (the same lightness, a touch of the Orlis purple-grey), so one drawing serves both. Player
+   colours only on the players' own things (the plane's wings, their paint, its splats); everything else in its own colours (0078, 0111).
+   Sizes are pixels from H. */
 import { color, alpha } from './assets/palette.js';
 import { body } from '../ui/avatar-art.js';
 import '../ui/paper-cut.js';
@@ -33,13 +34,15 @@ export function dull(name, t){
 const P = (name, grey, t) => grey ? dull(name, t) : color(name, t);
 
 /* ---------- the ground: bands of world that slide down; which place a band shows comes from when it came into view ---------- */
-/* wy: how far the town has slid (picture heights: the clock times the scroll speed); zoneAt(w): the place for world height w */
+/* wy: how far the town has slid (picture heights: the clock times the scroll speed); zoneAt(w): the place for world height w;
+   light(zone): 0 grey .. 1 its real colours (a number for all of it, or a function of the place) */
 const BAND = 0.1;
-export function ground(c, W, H, wy, zoneAt, grey = true){
+export function ground(c, W, H, wy, zoneAt, light = 0){
   const b0 = Math.floor((wy - 1.05) / BAND), b1 = Math.floor((wy + 0.02) / BAND);
   for (let b = b0; b <= b1; b++){
-    const yTop = (wy - (b + 1) * BAND) * H, h = BAND * H + 1, z = zoneAt(b * BAND);
-    band(c, W, H, b, yTop, h, z, grey, wy);
+    const yTop = (wy - (b + 1) * BAND) * H, h = BAND * H + 1, z = zoneAt(b * BAND), l = Math.max(0, Math.min(1, typeof light === 'function' ? light(z, b * BAND) : light));
+    if (l < 1) band(c, W, H, b, yTop, h, z, true, wy);
+    if (l > 0){ c.save(); c.globalAlpha *= l; band(c, W, H, b, yTop, h, z, false, wy); c.restore(); }
   }
 }
 function band(c, W, H, b, y, h, z, grey, wy){
@@ -129,162 +132,57 @@ export function blob(c, x, y, R, seed = 1){
   for (let k = 0; k < 4; k++){ const a = hash(seed * 11 + k) * TAU, d = R * (1.3 + hash(seed * 5 + k) * 0.3), q = R * 0.09; c.moveTo(x + Math.cos(a) * d + q, y + Math.sin(a) * d); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, q, 0, TAU); }
 }
 
-/* ---------- the things in the town (x, y their middle, r their size; grey until painted; part 0..1 a half-painted sturdy thing) ---------- */
-const ROOFS = ['earth.brick', 'earth.clay', 'earth.plumRoof', 'sea.deep', 'thing.cocoa'];
-const CARS = ['toy.red', 'toy.blue', 'toy.yellow', 'toy.green', 'earth.snow'];
-const shadow = (c, f) => { c.save(); c.translate(0, 0); c.fillStyle = alpha('shade.shadow', 0.18); f(); c.restore(); };
+/* ---------- the gloom: grey things flying over the town, sleepy and glum; paint bursts them into colour and they smile and float off ---------- */
 function edge(c, r){ c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, r * 0.06); }
+const BALLOONS = ['thing.scarlet', 'thing.orange', 'thing.teal', 'toy.pink', 'toy.blue', 'toy.green'];
+function face(c, x, y, r, happy){
+  c.fillStyle = INK(); c.strokeStyle = INK(); c.lineCap = 'round'; c.lineWidth = Math.max(1.5, r * 0.09);
+  if (happy){
+    c.beginPath(); c.arc(x - r * 0.3, y - r * 0.08, r * 0.1, 0, TAU); c.arc(x + r * 0.3, y - r * 0.08, r * 0.1, 0, TAU); c.fill();
+    c.beginPath(); c.arc(x, y + r * 0.08, r * 0.24, 0.15, Math.PI - 0.15); c.stroke();
+    c.fillStyle = alpha('toy.pink', 0.6); c.beginPath(); c.arc(x - r * 0.5, y + r * 0.12, r * 0.11, 0, TAU); c.arc(x + r * 0.5, y + r * 0.12, r * 0.11, 0, TAU); c.fill();
+  } else {
+    for (const d of [-1, 1]){ c.beginPath(); c.moveTo(x + d * r * 0.42, y - r * 0.08); c.lineTo(x + d * r * 0.18, y - r * 0.08); c.stroke(); }
+    c.beginPath(); c.moveTo(x - r * 0.14, y + r * 0.3); c.quadraticCurveTo(x, y + r * 0.2, x + r * 0.14, y + r * 0.3); c.stroke();
+  }
+}
+/* a patch of the painter's colour on a sturdy thing hit but not yet done */
+function dab(c, x, y, r, tint, seed){ if (!tint) return; c.save(); c.globalAlpha = 0.9; c.fillStyle = tint; c.beginPath(); blob(c, x, y, r, seed); c.fill(); c.restore(); }
 
-function house(c, x, y, r, id, grey){
-  const w = r * 1.7, h = r * 1.4, roof = ROOFS[id % ROOFS.length];
-  c.fillStyle = P('meadow.grass', grey); rr(c, x - r * 1.3, y - r * 1.15, r * 2.6, r * 2.3, r * 0.2); c.fill();
-  c.strokeStyle = P('earth.snow', grey); c.lineWidth = Math.max(1, r * 0.05); c.setLineDash([r * 0.12, r * 0.1]); c.stroke(); c.setLineDash([]);
-  c.fillStyle = P('earth.path', grey); c.fillRect(x - r * 0.12, y + h / 2, r * 0.24, r * 0.45);
-  shadow(c, () => { rr(c, x - w / 2 + r * 0.12, y - h / 2 + r * 0.14, w, h, r * 0.1); c.fill(); });
+export function gloomBalloon(c, x, y, r, { id = 0, painted = false, gold = false, flash = 0 } = {}){
+  const col = gold ? 'ui.gold' : BALLOONS[id % BALLOONS.length], g = !painted;
+  c.strokeStyle = alpha('shade.ink', 0.5); c.lineWidth = Math.max(1, r * 0.05); c.beginPath(); c.moveTo(x, y + r * 1.15); c.quadraticCurveTo(x + r * 0.25, y + r * 1.6, x - r * 0.1, y + r * 2.1); c.stroke();
+  edge(c, r); c.fillStyle = flash > 0.5 ? P(col, g, 'light') : P(col, g); c.beginPath(); c.ellipse(x, y, r * 0.9, r * 1.1, 0, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = P(col, g, 'shade'); c.beginPath(); c.moveTo(x - r * 0.15, y + r * 1.08); c.lineTo(x + r * 0.15, y + r * 1.08); c.lineTo(x, y + r * 1.22); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = alpha('earth.snow', painted ? 0.6 : 0.3); c.beginPath(); c.ellipse(x - r * 0.38, y - r * 0.45, r * 0.16, r * 0.3, -0.5, 0, TAU); c.fill();
+  if (gold && painted) for (let k = 0; k < 3; k++) sparkle(c, x + Math.cos(k * 2.1) * r * 1.2, y + Math.sin(k * 2.1) * r * 1.2, r * 0.25, color('earth.snow'), k);
+  face(c, x, y + r * 0.05, r, painted);
+}
+export function gloomKite(c, x, y, r, { id = 0, painted = false, flash = 0, t = 0 } = {}){
+  const g = !painted, a = BALLOONS[(id + 2) % BALLOONS.length], b = BALLOONS[(id + 4) % BALLOONS.length];
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 3 + id) * 0.15);
+  /* the tail with bows */
+  c.strokeStyle = alpha('shade.ink', 0.5); c.lineWidth = Math.max(1, r * 0.05); c.beginPath(); c.moveTo(0, r * 1.2); for (let k = 1; k <= 4; k++) c.lineTo(Math.sin(t * 4 + k) * r * 0.3, r * (1.2 + k * 0.4)); c.stroke();
+  for (let k = 1; k <= 3; k++){ const bx = Math.sin(t * 4 + k) * r * 0.3, by = r * (1.2 + k * 0.4); c.fillStyle = P(k % 2 ? a : b, g); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - r * 0.18, by - r * 0.1); c.lineTo(bx - r * 0.18, by + r * 0.1); c.closePath(); c.moveTo(bx, by); c.lineTo(bx + r * 0.18, by - r * 0.1); c.lineTo(bx + r * 0.18, by + r * 0.1); c.closePath(); c.fill(); }
   edge(c, r);
-  c.fillStyle = P(roof, grey); rr(c, x - w / 2, y - h / 2, w, h / 2, r * 0.08); c.fill();
-  c.fillStyle = P(roof, grey, 'shade'); rr(c, x - w / 2, y, w, h / 2, r * 0.08); c.fill();
-  rr(c, x - w / 2, y - h / 2, w, h, r * 0.1); c.stroke(); c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.stroke();
-  c.fillStyle = P('earth.brick', grey, 'shade'); c.fillRect(x + w * 0.2, y - h * 0.38, w * 0.15, h * 0.22); c.strokeRect(x + w * 0.2, y - h * 0.38, w * 0.15, h * 0.22);
-  if (id % 2){ c.fillStyle = P('toy.pink', grey); for (let k = 0; k < 4; k++){ c.beginPath(); c.arc(x - r * 1.1 + k * r * 0.16, y + r * 0.9, r * 0.07, 0, TAU); c.fill(); } }
-}
-function shop(c, x, y, r, id, grey){
-  const w = r * 1.9, h = r * 1.3;
-  shadow(c, () => { rr(c, x - w / 2 + r * 0.12, y - h / 2 + r * 0.14, w, h, r * 0.1); c.fill(); });
-  edge(c, r);
-  c.fillStyle = P(['earth.peach', 'sea.sunlit', 'meadow.haze'][id % 3], grey); rr(c, x - w / 2, y - h / 2, w, h, r * 0.1); c.fill(); c.stroke();
-  c.fillStyle = P('toy.steel', grey); rr(c, x - w * 0.3, y - h * 0.3, w * 0.25, h * 0.3, r * 0.05); c.fill(); c.stroke();
-  /* the striped awning along the front */
-  const n = 6, sw = w / n, aw = ['thing.scarlet', 'thing.teal', 'thing.orange'][id % 3];
-  for (let k = 0; k < n; k++){ c.fillStyle = P(k % 2 ? 'earth.snow' : aw, grey); c.beginPath(); c.moveTo(x - w / 2 + k * sw, y + h * 0.2); c.lineTo(x - w / 2 + (k + 1) * sw, y + h * 0.2); c.lineTo(x - w / 2 + (k + 1) * sw, y + h * 0.55); c.arc(x - w / 2 + (k + 0.5) * sw, y + h * 0.55, sw / 2, 0, Math.PI); c.closePath(); c.fill(); }
-  c.beginPath(); c.moveTo(x - w / 2, y + h * 0.2); c.lineTo(x + w / 2, y + h * 0.2); c.stroke();
-}
-function tree(c, x, y, r, id, grey){
-  shadow(c, () => { c.beginPath(); c.arc(x + r * 0.2, y + r * 0.25, r * 0.95, 0, TAU); c.fill(); });
-  edge(c, r); c.fillStyle = P(id % 2 ? 'meadow.leaf' : 'meadow.fresh', grey);
-  c.beginPath(); for (let k = 0; k < 7; k++){ const a = k * 0.9; c.moveTo(x + Math.cos(a) * r * 0.42 + r * 0.55, y + Math.sin(a) * r * 0.42); c.arc(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, r * 0.55, 0, TAU); } c.fill();
-  c.fillStyle = P('meadow.soft', grey); c.beginPath(); c.arc(x - r * 0.28, y - r * 0.28, r * 0.3, 0, TAU); c.fill();
-  if (id % 3 === 0){ c.fillStyle = P('thing.scarlet', grey); for (let k = 0; k < 4; k++){ c.beginPath(); c.arc(x + (hash(id + k) - 0.5) * r, y + (hash(id * 2 + k) - 0.5) * r, r * 0.09, 0, TAU); c.fill(); } }
-}
-function car(c, x, y, r, id, grey){
-  const w = r * 0.9, h = r * 1.5;
-  shadow(c, () => { rr(c, x - w / 2 + r * 0.1, y - h / 2 + r * 0.12, w, h, r * 0.28); c.fill(); });
-  edge(c, r); c.fillStyle = P(CARS[id % CARS.length], grey); rr(c, x - w / 2, y - h / 2, w, h, r * 0.28); c.fill(); c.stroke();
-  c.fillStyle = P('toy.steel', grey); rr(c, x - w * 0.36, y - h * 0.3, w * 0.72, h * 0.22, r * 0.1); c.fill(); rr(c, x - w * 0.36, y + h * 0.16, w * 0.72, h * 0.16, r * 0.1); c.fill();
-  c.fillStyle = P('ui.gold', grey); c.beginPath(); c.arc(x - w * 0.3, y - h * 0.45, r * 0.08, 0, TAU); c.arc(x + w * 0.3, y - h * 0.45, r * 0.08, 0, TAU); c.fill();
-}
-function fountain(c, x, y, r, grey, t){
-  c.fillStyle = P('earth.path', grey); c.beginPath(); c.arc(x, y, r * 1.35, 0, TAU); c.fill();
-  edge(c, r); c.fillStyle = P('ui.gold', grey); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('sea.sunlit', grey); c.beginPath(); c.arc(x, y, r * 0.74, 0, TAU); c.fill();
-  c.strokeStyle = P('earth.snow', grey); c.lineWidth = Math.max(1, r * 0.06); for (let k = 0; k < 3; k++){ c.beginPath(); c.arc(x, y, r * (0.35 + ((t * 0.6 + k / 3) % 1) * 0.35), 0, TAU); c.stroke(); }
-  edge(c, r); c.fillStyle = P('ui.gold', grey); c.beginPath(); c.arc(x, y, r * 0.24, 0, TAU); c.fill(); c.stroke();
-}
-function pond(c, x, y, r, grey, t){
-  c.fillStyle = P('earth.sand', grey); c.beginPath(); c.ellipse(x, y, r * 1.55, r * 1.0, 0, 0, TAU); c.fill();
-  edge(c, r); c.fillStyle = P('sea.far', grey); c.beginPath(); c.ellipse(x, y, r * 1.35, r * 0.82, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('sea.sunlit', grey); c.beginPath(); c.ellipse(x - r * 0.2, y - r * 0.12, r * 0.9, r * 0.45, 0, 0, TAU); c.fill();
-  c.fillStyle = P('meadow.fresh', grey); for (const [dx, dy] of [[0.9, 0.3], [-0.95, -0.2]]){ c.beginPath(); c.arc(x + dx * r, y + dy * r, r * 0.16, 0, TAU); c.fill(); }
-  for (let k = 0; k < 2; k++){ const dx = x + (k ? 0.35 : -0.4) * r + Math.sin(t + k) * r * 0.1, dy = y + (k ? 0.2 : -0.15) * r; duckBody(c, dx, dy, r * 0.22, grey); }
-}
-function duckBody(c, x, y, r, grey){ edge(c, r * 2); c.lineWidth = Math.max(1, r * 0.12); c.fillStyle = P('earth.snow', grey); c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = P('toy.orange', grey); c.beginPath(); c.arc(x + r * 0.95, y - r * 0.1, r * 0.25, 0, TAU); c.fill(); }
-function flowers(c, x, y, r, id, grey){
-  edge(c, r); c.fillStyle = P('earth.clay', grey, 'light'); rr(c, x - r * 1.2, y - r * 0.8, r * 2.4, r * 1.6, r * 0.5); c.fill(); c.stroke();
-  const cols = ['toy.pink', 'toy.yellow', 'thing.scarlet', 'earth.snow', 'thing.orange'];
-  for (let k = 0; k < 9; k++){ const fx = x - r * 0.8 + (k % 3) * r * 0.8, fy = y - r * 0.45 + Math.floor(k / 3) * r * 0.45;
-    c.fillStyle = P('meadow.fresh', grey); c.beginPath(); c.arc(fx + r * 0.12, fy + r * 0.1, r * 0.13, 0, TAU); c.fill();
-    c.fillStyle = P(cols[(k + id) % cols.length], grey); c.beginPath(); c.arc(fx, fy, r * 0.17, 0, TAU); c.fill(); c.fillStyle = P('ui.gold', grey); c.beginPath(); c.arc(fx, fy, r * 0.06, 0, TAU); c.fill(); }
-}
-function play(c, x, y, r, grey){
-  edge(c, r); c.fillStyle = P('earth.sand', grey); rr(c, x - r * 1.2, y - r * 1.0, r * 2.4, r * 2.0, r * 0.25); c.fill(); c.stroke();
-  /* a slide (red chute, blue ladder) and a little roundabout */
-  c.fillStyle = P('toy.blue', grey); rr(c, x - r * 0.75, y - r * 0.75, r * 0.4, r * 0.45, r * 0.06); c.fill(); c.stroke();
-  c.fillStyle = P('toy.red', grey); rr(c, x - r * 0.7, y - r * 0.3, r * 0.3, r * 1.0, r * 0.15); c.fill(); c.stroke();
-  const rx = x + r * 0.5, ry = y + r * 0.1;
-  ['toy.yellow', 'toy.green', 'toy.yellow', 'toy.green'].forEach((n, k) => { c.fillStyle = P(n, grey); c.beginPath(); c.moveTo(rx, ry); c.arc(rx, ry, r * 0.5, k * Math.PI / 2, (k + 1) * Math.PI / 2); c.closePath(); c.fill(); });
-  c.beginPath(); c.arc(rx, ry, r * 0.5, 0, TAU); c.stroke();
-}
-function duck(c, x, y, r, grey, t){
-  shadow(c, () => { c.beginPath(); c.ellipse(x + r * 0.12, y + r * 0.15, r * 0.6, r * 0.8, 0, 0, TAU); c.fill(); });
-  edge(c, r); const wob = Math.sin(t * 8 + x) * 0.15;
-  c.save(); c.translate(x, y); c.rotate(wob);
-  c.fillStyle = P('toy.yellow', grey); c.beginPath(); c.ellipse(0, r * 0.15, r * 0.55, r * 0.7, 0, 0, TAU); c.fill(); c.stroke();
-  c.beginPath(); c.arc(0, -r * 0.55, r * 0.38, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('toy.orange', grey); c.beginPath(); c.ellipse(0, -r * 0.95, r * 0.15, r * 0.12, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('toy.yellow', grey, 'shade'); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * r * 0.42, r * 0.2, r * 0.14, r * 0.38, d * 0.3, 0, TAU); c.fill(); }
+  const q = [[0, -r * 1.2], [r * 0.85, -r * 0.1], [0, r * 1.2], [-r * 0.85, -r * 0.1]];
+  for (let k = 0; k < 4; k++){ c.fillStyle = P(k % 2 ? a : b, g, flash > 0.5 ? 'light' : undefined); c.beginPath(); c.moveTo(0, -r * 0.1); c.lineTo(...q[k]); c.lineTo(...q[(k + 1) % 4]); c.closePath(); c.fill(); }
+  c.beginPath(); q.forEach((p, k) => k ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.stroke();
   c.restore();
+  face(c, x, y - r * 0.1, r * 0.8, painted);
 }
-function barn(c, x, y, r, grey){
-  shadow(c, () => { rr(c, x - r * 1.1 + r * 0.15, y - r * 0.8 + r * 0.18, r * 2.2, r * 1.6, r * 0.1); c.fill(); });
-  edge(c, r);
-  c.fillStyle = P('earth.brick', grey); rr(c, x - r * 1.1, y - r * 0.8, r * 1.1, r * 1.6, r * 0.08); c.fill();
-  c.fillStyle = P('earth.brick', grey, 'shade'); rr(c, x, y - r * 0.8, r * 1.1, r * 1.6, r * 0.08); c.fill();
-  rr(c, x - r * 1.1, y - r * 0.8, r * 2.2, r * 1.6, r * 0.1); c.stroke();
-  c.strokeStyle = P('earth.snow', grey); c.lineWidth = Math.max(1.5, r * 0.08); c.beginPath(); c.moveTo(x, y - r * 0.8); c.lineTo(x, y + r * 0.8); c.stroke();
-  edge(c, r); c.fillStyle = P('toy.steel', grey); c.beginPath(); c.arc(x + r * 1.45, y - r * 0.45, r * 0.42, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('toy.steel', grey, 'shade'); c.beginPath(); c.arc(x + r * 1.45, y - r * 0.45, r * 0.18, 0, TAU); c.fill();
-}
-function hay(c, x, y, r, grey){
-  shadow(c, () => { c.beginPath(); c.arc(x + r * 0.15, y + r * 0.2, r * 0.8, 0, TAU); c.fill(); });
-  edge(c, r); c.fillStyle = P('autumn.straw', grey); c.beginPath(); c.arc(x, y, r * 0.8, 0, TAU); c.fill(); c.stroke();
-  c.strokeStyle = P('autumn.hay', grey); c.lineWidth = Math.max(1, r * 0.07); c.beginPath(); for (let a = 0; a < 14; a += 0.3){ const q = r * 0.06 * a; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.stroke();
-}
-function cow(c, x, y, r, grey, t){
-  shadow(c, () => { c.beginPath(); c.ellipse(x + r * 0.12, y + r * 0.15, r * 0.55, r * 0.85, 0, 0, TAU); c.fill(); });
-  edge(c, r); c.save(); c.translate(x, y); c.rotate(Math.sin(t * 0.8 + x) * 0.2);
-  c.fillStyle = P('earth.snow', grey); c.beginPath(); c.ellipse(0, r * 0.15, r * 0.5, r * 0.78, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('fur.charcoal', grey); for (const [dx, dy, q] of [[-0.2, 0.3, 0.2], [0.22, -0.1, 0.16], [0.05, 0.62, 0.12]]){ c.beginPath(); c.arc(dx * r, dy * r, q * r, 0, TAU); c.fill(); }
-  c.fillStyle = P('earth.snow', grey); c.beginPath(); c.ellipse(0, -r * 0.72, r * 0.3, r * 0.28, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('toy.pink', grey); c.beginPath(); c.ellipse(0, -r * 0.88, r * 0.2, r * 0.12, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P('autumn.straw', grey); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * r * 0.3, -r * 0.82, r * 0.07, 0, TAU); c.fill(); }
-  c.restore();
-}
-function tractor(c, x, y, r, grey){
-  shadow(c, () => { rr(c, x - r * 0.6 + r * 0.12, y - r * 0.8 + r * 0.15, r * 1.2, r * 1.6, r * 0.2); c.fill(); });
-  edge(c, r); c.fillStyle = P('fur.charcoal', grey);
-  for (const [dx, dy, w, h] of [[-0.75, 0.15, 0.3, 0.7], [0.45, 0.15, 0.3, 0.7], [-0.62, -0.75, 0.22, 0.4], [0.4, -0.75, 0.22, 0.4]]){ rr(c, x + dx * r, y + dy * r, w * r, h * r, r * 0.08); c.fill(); }
-  c.fillStyle = P('toy.green', grey); rr(c, x - r * 0.45, y - r * 0.85, r * 0.9, r * 1.65, r * 0.18); c.fill(); c.stroke();
-  c.fillStyle = P('toy.yellow', grey); rr(c, x - r * 0.4, y + r * 0.05, r * 0.8, r * 0.65, r * 0.12); c.fill(); c.stroke();
-}
-function carousel(c, x, y, r, grey, t){
-  const cols = ['thing.scarlet', 'earth.snow', 'thing.teal', 'earth.snow', 'thing.orange', 'earth.snow', 'ui.gold', 'earth.snow'];
-  shadow(c, () => { c.beginPath(); c.arc(x + r * 0.15, y + r * 0.18, r * 1.1, 0, TAU); c.fill(); });
-  c.save(); c.translate(x, y); c.rotate(t * 0.6);
-  cols.forEach((n, k) => { c.fillStyle = P(n, grey); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r * 1.1, k * Math.PI / 4, (k + 1) * Math.PI / 4); c.closePath(); c.fill(); });
-  edge(c, r); c.beginPath(); c.arc(0, 0, r * 1.1, 0, TAU); c.stroke();
-  c.fillStyle = P('ui.gold', grey); c.beginPath(); c.arc(0, 0, r * 0.2, 0, TAU); c.fill(); c.stroke();
-  c.restore();
-}
-function tent(c, x, y, r, id, grey){
-  const a = ['thing.scarlet', 'thing.teal', 'thing.orange'][id % 3];
-  shadow(c, () => { c.beginPath(); c.arc(x + r * 0.15, y + r * 0.18, r * 0.95, 0, TAU); c.fill(); });
-  for (let k = 0; k < 10; k++){ c.fillStyle = P(k % 2 ? 'earth.snow' : a, grey); c.beginPath(); c.moveTo(x, y); c.arc(x, y, r * 0.95, k * TAU / 10, (k + 1) * TAU / 10); c.closePath(); c.fill(); }
-  edge(c, r); c.beginPath(); c.arc(x, y, r * 0.95, 0, TAU); c.stroke();
-  c.fillStyle = P('ui.gold', grey); c.beginPath(); c.moveTo(x, y); c.lineTo(x + r * 0.45, y - r * 0.15); c.lineTo(x, y - r * 0.3); c.closePath(); c.fill(); c.stroke();
-}
-function icecream(c, x, y, r, grey){
-  shadow(c, () => { rr(c, x - r * 0.7 + r * 0.12, y - r * 0.45 + r * 0.15, r * 1.4, r * 0.9, r * 0.15); c.fill(); });
-  edge(c, r); c.fillStyle = P('toy.pink', grey); rr(c, x - r * 0.7, y - r * 0.45, r * 1.4, r * 0.9, r * 0.15); c.fill(); c.stroke();
-  for (let k = 0; k < 8; k++){ c.fillStyle = P(k % 2 ? 'earth.snow' : 'toy.yellow', grey); c.beginPath(); c.moveTo(x, y - r * 0.1); c.arc(x, y - r * 0.1, r * 0.75, k * TAU / 8, (k + 1) * TAU / 8); c.closePath(); c.fill(); }
-  c.beginPath(); c.arc(x, y - r * 0.1, r * 0.75, 0, TAU); c.stroke();
-  for (const [dx, n] of [[-0.35, 'earth.peach'], [0, 'toy.pink'], [0.35, 'meadow.haze']]){ c.fillStyle = P(n, grey); c.beginPath(); c.arc(x + dx * r, y + r * 0.62, r * 0.18, 0, TAU); c.fill(); c.stroke(); }
-}
-
-const DRAW = {
-  house: (c, x, y, r, th, g, t) => house(c, x, y, r, th.id, g), shop: (c, x, y, r, th, g) => shop(c, x, y, r, th.id, g), tree: (c, x, y, r, th, g) => tree(c, x, y, r, th.id, g),
-  car: (c, x, y, r, th, g) => car(c, x, y, r, th.id, g), fountain: (c, x, y, r, th, g, t) => fountain(c, x, y, r, g, t), pond: (c, x, y, r, th, g, t) => pond(c, x, y, r, g, t),
-  flowers: (c, x, y, r, th, g) => flowers(c, x, y, r, th.id, g), play: (c, x, y, r, th, g) => play(c, x, y, r, g), duck: (c, x, y, r, th, g, t) => duck(c, x, y, r, g, t),
-  barn: (c, x, y, r, th, g) => barn(c, x, y, r, g), hay: (c, x, y, r, th, g) => hay(c, x, y, r, g), cow: (c, x, y, r, th, g, t) => cow(c, x, y, r, g, t),
-  tractor: (c, x, y, r, th, g) => tractor(c, x, y, r, g), carousel: (c, x, y, r, th, g, t) => carousel(c, x, y, r, g, t), tent: (c, x, y, r, th, g) => tent(c, x, y, r, th.id, g),
-  icecream: (c, x, y, r, th, g) => icecream(c, x, y, r, g)
-};
-/* one thing: grey, half painted (a sturdy thing hit once: the colour shows through), or painted; a fresh one gets a ring of its painter's colour */
-export function townThing(c, kind, x, y, r, th, { painted = false, part = 0, ring = null, ringU = 1, t = 0, flash = 0 } = {}){
-  const f = DRAW[kind]; if (!f) return;
-  f(c, x, y, r, th, !painted, t);
-  if (!painted && part > 0){ c.save(); c.beginPath(); blob(c, x - r * 0.3, y, r * 0.7, th.id + 3); c.clip(); f(c, x, y, r, th, false, t); c.restore(); }
-  if (flash > 0.01){ c.save(); c.globalAlpha = flash * 0.4; c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(x, y, r * 1.1, 0, TAU); c.fill(); c.restore(); }
-  if (ring && ringU < 1){ c.save(); c.globalAlpha = 1 - ringU; c.strokeStyle = ring; c.lineWidth = Math.max(2, r * 0.14); c.beginPath(); c.arc(x, y, r * (1.3 + ringU * 0.9), 0, TAU); c.stroke(); c.restore(); }
+/* a blimp: three drops (the colour comes back a stripe at a time) */
+export function gloomBlimp(c, x, y, r, { id = 0, painted = false, part = 0, tint = null, flash = 0 } = {}){
+  const cols = ['thing.orange', 'earth.snow', 'thing.teal', 'earth.snow', 'thing.scarlet'];
+  const w = r * 1.7, h = r * 0.95;
+  edge(c, r); c.fillStyle = P('toy.steel', !painted); for (const d of [-1, 1]){ c.beginPath(); c.moveTo(-w * 0.75 + x, y + d * h * 0.2); c.lineTo(x - w * 1.05, y + d * h * 0.75); c.lineTo(x - w * 0.9, y + d * h * 0.1); c.closePath(); c.fill(); c.stroke(); }
+  c.save(); c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.clip();
+  cols.forEach((n, k) => { const on = painted || k / cols.length < part; c.fillStyle = P(n, !on, flash > 0.5 ? 'light' : undefined); c.fillRect(x - w + k * (2 * w / cols.length), y - h, 2 * w / cols.length + 1, 2 * h); });
+  c.fillStyle = alpha('earth.snow', 0.3); c.beginPath(); c.ellipse(x - w * 0.2, y - h * 0.5, w * 0.5, h * 0.18, 0, 0, TAU); c.fill();
+  c.restore(); c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.stroke();
+  c.fillStyle = P('room.wood', !painted); rr(c, x - r * 0.35, y + h * 0.92, r * 0.7, r * 0.3, r * 0.08); c.fill(); c.stroke();
+  if (!painted) dab(c, x - w * 0.4, y, r * 0.3, tint, id + 5);
+  face(c, x + w * 0.35, y, r * 0.9, painted);
 }
 
 /* ---------- paint: the drops a plane lets fall (they fly up the screen), the splash where one lands ---------- */

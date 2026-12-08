@@ -1,121 +1,131 @@
-/* Paint Plane (LABS; brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121), replacing Twinkle Sky (decision 0124).
-   Each child flies a little toy plane up over a town that has lost its colour, seen from above; step to steer, the plane lets paint fall by itself.
-   Where paint lands, a thing gets its REAL colours back (a red roof, a green tree, a blue pond) with a quick ring of the painter's own colour.
-   Grey drizzle clouds drip slow grey drops that only bounce you. Paint gifts give triple paint or a buddy plane. A child's own landed paint charges
-   their Rainbow Burst (about two or three a round): both arms up and it paints everything on screen. At 0:54 the Big Balloon, a giant grey
-   hot-air balloon fast asleep, drifts in: every drop that lands fills one shared bar and brings a stripe back, and by 1:16 it wakes up grinning
-   and the whole town gets its colour. Each child keeps their own score; nobody is out; no new song (the Orlis music plays).
+/* Paint Plane (LABS; brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121), replacing Twinkle Sky (decisions 0124, 0125).
+   Each child flies a little toy plane up over a town that has lost its colour, seen from above; step to steer, the plane lets small paint drops
+   fly by itself. Everything flying over the town is either gloom to paint or a gift: grey, glum balloons, kites, blimps and drizzle clouds burst
+   into their real colours when painted, smile and float off. The ground below starts grey and brightens as each place's gloom is cleared. Drizzle
+   clouds drip slow grey drops that only bounce you. Gifts: triple paint, a buddy plane. A child's own landed paint charges their Rainbow Burst
+   (about two or three a round): both arms up and it paints everything on screen. At 0:54 the Big Balloon, a giant grey hot-air balloon fast
+   asleep, drifts in: every drop that lands fills one shared bar and brings a stripe back; by 1:16 it wakes up grinning, the whole town gets its
+   colour, and it floats away up while golden balloons come down. Few words: the game shows itself (owner). Each child keeps their own score.
 
-   The round (90 s, a short round, 0079/0115), four places to fly over (owner: "add variety"):
-     0:00  Town: houses, shops, trees and cars (0:11 a triple-paint gift, 0:21 a golden fountain each)
-     0:25  Park and river: trees, ponds, flower beds, playgrounds, drizzle clouds (0:32 a parade of ducklings, 0:43 a buddy-plane gift)
-     0:50  Farm: barns, hay bales, cows and tractors; 0:54 the Big Balloon ("Paint the Big Balloon!"), 1:05 it giggles
-     1:15  Fairground (finale): 1:16 the balloon is all colour ("All the colours!"), the town turns colour, ice-cream carts all over; 1:27 hooray */
+   The round (90 s, a short round, 0079/0115), four places to fly over:
+     0:00  Town: grey balloons in V's, lines and rings (0:11 triple paint, 0:21 a golden balloon each)
+     0:25  Park and river: drizzle clouds, faster kites in zig-zags (0:32 a kite snake, 0:43 a buddy plane)
+     0:50  Farm: 0:54 the Big Balloon, balloons and kites in pairs; 1:05 it giggles
+     1:15  Fairground (finale): 1:16 the Big Balloon wakes, the town lights up, golden balloons; 1:27 hooray */
 import { color } from './assets/palette.js';
 import { createScrollGame } from './types/scroll.js';
 import { PLAYER_COLORS } from '../tracking/pose.js';
 import { crew } from '../ui/crew.js';
-import { ground, blob, townThing, paintDrop, splat, cloud, greyDrop, greySplash, gift, buddy, plane, rainbowBall, rainbowRings, bigBalloon } from './paint-plane-art.js';
+import { ground, splat, cloud, greyDrop, greySplash, gift, buddy, plane, paintDrop, rainbowBall, rainbowRings, bigBalloon, gloomBalloon, gloomKite, gloomBlimp } from './paint-plane-art.js';
 
-export const ROUND = 90;
+/* a full 3:00 round with no clock on screen (owner: "3 minutes for a level, but this game also doesn't need a timer"; decision 0126): it ends
+   when the town is all colour again, with the shell's Finished! (finishLine) */
+export const ROUND = 180;
 export const ZONES = [
-  { id: 'town', t0: 0, t1: 25, kind: 'zone', energy: 'warm' },
-  { id: 'park', t0: 25, t1: 50, kind: 'zone', energy: 'build' },
-  { id: 'farm', t0: 50, t1: 75, kind: 'zone', energy: 'peak' },
-  { id: 'fair', t0: 75, t1: ROUND, kind: 'finale', energy: 'finale' }
+  { id: 'town', t0: 0, t1: 30, kind: 'zone', energy: 'warm' },
+  { id: 'park', t0: 30, t1: 60, kind: 'zone', energy: 'build' },
+  { id: 'meadow', t0: 60, t1: 80, kind: 'rest', energy: 'rest' },
+  { id: 'farm', t0: 80, t1: 110, kind: 'zone', energy: 'peak' },
+  { id: 'kite-festival', t0: 110, t1: 120, kind: 'setpiece', energy: 'peak' },
+  { id: 'river', t0: 120, t1: 140, kind: 'rest', energy: 'rest' },
+  { id: 'fair', t0: 140, t1: 165, kind: 'zone', energy: 'peak' },
+  { id: 'finale', t0: 165, t1: ROUND, kind: 'finale', energy: 'finale' }
 ];
-export const BOSS_AT = 54, BEAM_AT = 76;
-/* how fast the town slides down (picture heights a second): everything on the ground moves with it */
+export const BOSS_AT = 144, BEAM_AT = 166;
+/* the calm stretches: no waves, only golden balloons drifting by now and then (paint them if you like) */
+const RESTS = ZONES.filter(z => z.kind === 'rest' || z.kind === 'setpiece');
+const calm = (t) => RESTS.some(z => t >= z.t0 && t < z.t1);
+/* how fast the town slides down (picture heights a second) */
 export const SCROLL = 0.2;
-/* the things: hit points, points, size and speed. ground: on the scrolling ground (no bobbing; painted ones stay and slide on); the drizzle cloud
-   floats over the town a little faster, takes two drops, drips, and once painted turns white and floats off */
-const G = (hp, pts, r) => ({ hp, pts, r, vy: SCROLL, ground: true });
+/* the gloom: hit points, points, size and speed; all of it bursts into colour, smiles and floats off once painted (cheers). Kites are quicker;
+   a drizzle cloud takes two drops and drips; a blimp takes three */
 export const KINDS = {
-  house: G(1, 1, 0.045), shop: G(1, 1, 0.045), tree: G(1, 1, 0.042), car: G(1, 1, 0.038), fountain: G(1, 3, 0.045),
-  pond: G(2, 2, 0.05), flowers: G(1, 1, 0.042), play: G(2, 2, 0.048), duck: G(1, 1, 0.032),
-  barn: G(2, 2, 0.05), hay: G(1, 1, 0.042), cow: G(1, 1, 0.04), tractor: G(1, 1, 0.04),
-  carousel: G(2, 2, 0.05), tent: G(1, 1, 0.045), icecream: G(1, 3, 0.04),
-  cloud: { hp: 2, pts: 2, r: 0.06, vy: 0.24, drips: true, cheers: true }
+  balloon: { hp: 1, pts: 1, r: 0.042, vy: 0.2, cheers: true },
+  kite: { hp: 1, pts: 1, r: 0.04, vy: 0.27, cheers: true },
+  cloud: { hp: 2, pts: 2, r: 0.06, vy: 0.16, drips: true, cheers: true },
+  blimp: { hp: 3, pts: 3, r: 0.055, vy: 0.13, cheers: true },
+  gold: { hp: 1, pts: 3, r: 0.042, vy: 0.18, cheers: true }
 };
-/* (a pair puts two small things over each plane; big things come in lines, which spread across the town) */
-const TOWN = [{ shape: 'v', kind: 'house', n: 5 }, { shape: 'line', kind: 'tree', n: 6 }, { shape: 'pair', kind: 'car' }, { shape: 'v', kind: 'shop', n: 5 }, { shape: 'ring', kind: 'tree', n: 6 }, { shape: 'line', kind: 'house', n: 5 }];
-const PARK = [{ shape: 'zig', kind: 'cloud', n: 5 }, { shape: 'v', kind: 'flowers', n: 5 }, { shape: 'pair', kind: 'tree' }, { shape: 'line', kind: 'pond', n: 4 }, { shape: 'line', kind: 'tree', n: 7 }, { shape: 'line', kind: 'play', n: 3 }];
-const FARM = [{ shape: 'line', kind: 'hay', n: 6 }, { shape: 'pair', kind: 'cow' }, { shape: 'line', kind: 'tractor', n: 4 }, { shape: 'line', kind: 'barn', n: 3 }];
-const FAIR = [{ shape: 'line', kind: 'tent', n: 5 }, { shape: 'line', kind: 'carousel', n: 3 }];
+/* the paint drops: smaller than the type's stars, so aiming matters (owner: "more challenging") */
+export const SHOT_R = 0.011;
+const TOWN = [{ shape: 'v', kind: 'balloon', n: 5 }, { shape: 'line', kind: 'balloon', n: 6 }, { shape: 'pair', kind: 'balloon' }, { shape: 'v', kind: 'balloon', n: 5 }, { shape: 'ring', kind: 'balloon', n: 6 }, { shape: 'pair', kind: 'kite' }];
+const PARK = [{ shape: 'zig', kind: 'cloud', n: 5 }, { shape: 'v', kind: 'balloon', n: 5 }, { shape: 'pair', kind: 'kite' }, { shape: 'line', kind: 'blimp', n: 3 }, { shape: 'zig', kind: 'kite', n: 6 }, { shape: 'pair', kind: 'balloon' }];
+const FARM = [{ shape: 'zig', kind: 'kite', n: 6 }, { shape: 'v', kind: 'balloon', n: 5 }, { shape: 'pair', kind: 'blimp' }, { shape: 'zig', kind: 'cloud', n: 5 }, { shape: 'snake', kind: 'kite', n: 7 }, { shape: 'pair', kind: 'kite' }];
+const FAIR = [{ shape: 'pair', kind: 'kite' }, { shape: 'pair', kind: 'balloon' }];
 /* what each beat brings (k the beat's number, t its second) */
 export function waveAt(k, t){
-  if (t < 25) return TOWN[k % TOWN.length];
-  if (t < 50) return PARK[k % PARK.length];
+  if (t < 30) return TOWN[k % TOWN.length];
+  if (t < 60) return PARK[k % PARK.length];
+  if (t < 110) return FARM[k % FARM.length];
   if (t < BOSS_AT) return { shape: 'line', kind: 'cloud', n: 4 };
-  if (t < 75) return FARM[k % FARM.length];
   return FAIR[k % FAIR.length];
 }
 /* the place on the ground at world height w (picture heights slid): the ground that comes into view at time T is the place of T + 2 s, so it
    arrives with that place's things */
-export const zoneAt = (w) => { const t = w / SCROLL + 2; return t < 25 ? 'town' : t < 50 ? 'park' : t < 75 ? 'farm' : 'fair'; };
+/* the ground at world height w (picture heights slid): the ground coming into view at time T belongs to the stretch of T + 2 s, so it arrives
+   with that stretch's gloom. SEGMENTS: the ground's runs, each lit separately */
+export const SEGMENTS = [{ t0: 0, place: 'town' }, { t0: 30, place: 'park' }, { t0: 80, place: 'farm' }, { t0: 120, place: 'park' }, { t0: 140, place: 'fair' }];
+const segAt = (t) => { let k = 0; SEGMENTS.forEach((s, i) => { if (t >= s.t0) k = i; }); return k; };
+export const zoneAt = (w) => SEGMENTS[segAt(w / SCROLL + 2)].place;
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
-/* how far the town has slid, and the painted patches of ground (a blob round every painted thing on the ground; after the balloon wakes, all of it) */
 const wyOf = (g) => g.t * SCROLL;
-const paintedGround = (g, th) => g.spec.kinds[th.kind].ground && th.done;
-const allColour = (g) => g.boss && g.boss.state === 'happy' ? Math.min(1, (g.t - g.boss.beamAt) / 2) : 0;
+/* the ground brightens as each place's gloom is cleared: a place is in full colour once about `perPlace` things were painted while flying over it
+   (more with more children: there is more gloom); after the Big Balloon wakes, all of it */
+export const LIGHT = { perPlace: 24, perExtra: 8 };
+export function lightOf(g){
+  const st = g._light || (g._light = { start: {}, light: {} }), total = g.popped.reduce((a, b) => a + b, 0), z = segAt(g.t);
+  if (st.start[z] == null) st.start[z] = total;
+  const n = Math.max(1, g._present().length), need = LIGHT.perPlace + LIGHT.perExtra * (n - 1);
+  st.light[z] = Math.min(1, (total - st.start[z]) / need);
+  const all = g.boss && g.boss.state === 'happy' ? Math.min(1, (g.t - g.boss.beamAt) / 2) : 0;
+  return (place, w) => Math.max(all, st.light[segAt(w / SCROLL + 2)] || 0);
+}
 
 export const SPEC = {
-  id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43,
+  id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, finishLine: true, hideClock: true,
   zones: ZONES,
-  beats: { first: 2, every: 4, last: 86 },
+  beats: { first: 2, every: 4, last: 174, skip: calm },
+  busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'kite' })),
   waveAt,
   kinds: KINDS,
   /* the planes: half the size of Twinkle Sky's pods, low at the bottom of the screen (owner, 2026-12-08) */
   pod: { y: 0.92, k: [0.075, 0.075, 0.065, 0.06], hit: 0.035 },
-  gifts: [{ at: 11, kind: 'triple' }, { at: 43, kind: 'buddy' }],
+  gifts: [{ at: 11, kind: 'triple' }, { at: 43, kind: 'buddy' }, { at: 87, kind: 'triple' }, { at: 132, kind: 'buddy' }],
   /* the Rainbow Burst (the type's Super Star): charged by the child's own landed paint (hits, by the number of players), counted from 0:15 */
-  superStar: { from: 15, hits: [15, 13, 12, 10], bossWeight: 0.4, plan: [34, 58, 78] },
-  superWord: 'Rainbow Burst!', superHint: 'Arms up for a Rainbow Burst!', dropTint: 'space.dust',
-  boss: { at: BOSS_AT, fullBy: BEAM_AT, perHit: 0.006, superPoints: 5 },
-  shower: { gap: 0.45, kind: 'icecream' },
+  superStar: { from: 15, hits: [15, 13, 12, 10], bossWeight: 0.4, plan: [34, 58, 90, 104, 150, 170] },
+  superWord: null, superHint: null, dropTint: 'space.dust', shotR: SHOT_R,
+  boss: { at: BOSS_AT, fullBy: BEAM_AT, perHit: 0.006, superPoints: 5, leave: true },
+  shower: { gap: 0.45, kind: 'gold' },
   surprises: [
-    { at: 11, kind: 'triple' }, { at: 21, kind: 'golden', thing: 'fountain' }, { at: 32, kind: 'snake', thing: 'duck' }, { at: 43, kind: 'buddy' },
-    { at: BOSS_AT, kind: 'boss' }, { at: 65, kind: 'giggle' }, { at: BEAM_AT, kind: 'beam' }, { at: 87, kind: 'rainbow' }
+    { at: 11, kind: 'triple' }, { at: 21, kind: 'golden', thing: 'gold' }, { at: 32, kind: 'snake', thing: 'kite' }, { at: 43, kind: 'buddy' },
+    { at: 54, kind: 'snake', shape: 'line', thing: 'blimp', n: 3 }, { at: 65, kind: 'meadow' }, { at: 76, kind: 'golden', thing: 'gold' },
+    { at: 87, kind: 'triple' }, { at: 98, kind: 'snake', thing: 'kite' }, { at: 110, kind: 'festival' }, { at: 121, kind: 'river' }, { at: 132, kind: 'buddy' },
+    { at: BOSS_AT, kind: 'boss' }, { at: 155, kind: 'giggle' }, { at: BEAM_AT, kind: 'beam' }, { at: 177, kind: 'rainbow' }
   ],
-  words: [
-    { at: 0, text: 'Step to steer!' },
-    { at: 26, text: 'The park!' },
-    { at: 32, text: 'Ducklings!' },
-    { at: BOSS_AT, text: 'Paint the Big Balloon!', moment: true },
-    { at: 65, text: 'It is waking up!' },
-    { at: BEAM_AT, text: 'All the colours!', moment: true },
-    { at: 87, text: 'Hooray!' }
-  ],
-  celebrate: 86.5,
+  words: [],
+  quiet: true,
+  celebrate: 176.5,
   hint: (n) => n > 1 ? 'Step to steer your plane!' : 'Step to steer!',
   summary: (n) => n > 1 ? 'Together you painted the whole town' : 'You painted the whole town',
   art: {
-    sky(g, c, W, H){
-      const wy = wyOf(g), all = allColour(g);
-      ground(c, W, H, wy, zoneAt, true);
-      /* the painted patches show the same ground in its real colours */
-      const done = g.things.filter(th => paintedGround(g, th));
-      if (done.length && all < 1){
-        c.save(); c.beginPath();
-        for (const th of done){ const u = Math.min(1, (g.t - th.doneAt) / 0.25); blob(c, th.x * W, th.y * H, th.r * H * (1.2 + u * 0.9), th.id + 1); }
-        c.clip(); ground(c, W, H, wy, zoneAt, false); c.restore();
-      }
-      if (all > 0){ c.save(); c.globalAlpha = all; ground(c, W, H, wy, zoneAt, false); c.restore(); }
-    },
+    sky(g, c, W, H){ ground(c, W, H, wyOf(g), zoneAt, lightOf(g)); },
     thing(g, c, th, x, y, r){
-      if (th.kind === 'cloud'){ cloud(c, x, y, r * 1.15, { happy: th.happy, flash: th.flash, tint: th.hp < KINDS.cloud.hp && th.lastSeat != null ? PLAYER_COLORS[th.lastSeat] : null }); return; }
-      const painted = th.done || allColour(g) >= 1, u = th.doneAt != null ? (g.t - th.doneAt) / 0.6 : 1;
-      townThing(c, th.kind, x, y, r, th, { painted, part: !th.done && th.hp < KINDS[th.kind].hp ? 1 : 0, ring: th.by != null ? PLAYER_COLORS[th.by] : null, ringU: u, t: g.t, flash: th.flash });
+      const tint = th.lastSeat != null ? PLAYER_COLORS[th.lastSeat] : null, o = { id: th.id, painted: th.happy, flash: th.flash, t: g.t };
+      if (th.kind === 'cloud') cloud(c, x, y, r * 1.15, { happy: th.happy, flash: th.flash, tint: th.hp < KINDS.cloud.hp ? tint : null });
+      else if (th.kind === 'kite') gloomKite(c, x, y, r, o);
+      else if (th.kind === 'blimp') gloomBlimp(c, x, y, r, { ...o, part: 1 - th.hp / KINDS.blimp.hp, tint: th.hp < KINDS.blimp.hp ? tint : null });
+      else gloomBalloon(c, x, y, r, { ...o, gold: th.kind === 'gold' });
     },
     pop: (c, x, y, r, u, p) => splat(c, x, y, r, u, p && p.seat != null ? PLAYER_COLORS[p.seat] : null),
     drop: greyDrop, splash: greySplash,
-    shot: (c, x, y, r, fill) => paintDrop(c, x, y, r * 0.85, fill),
+    shot: (c, x, y, r, fill) => paintDrop(c, x, y, r * 0.9, fill),
     gift, buddy,
     pod: (c, x, y, k, o) => plane(c, x, y, k * 0.8, { ...o, look: lookOf(o.seat) }),
     superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r * 3, Math.min(1, Math.max(0, s.t - 0.4))); else rainbowBall(c, x, y, r * 0.8, rot); },
     boss(g, c, x, y, s){
       const b = g.boss, happy = b.state === 'happy';
+      if (y < -s * 2) return;
       bigBalloon(c, x, y, s * 0.85, { painted: happy ? 8 : Math.floor(g.cheer * 8.5), mood: happy ? 1 : g.cheer >= 0.45 ? 0.6 : 0, giggle: b.giggle, flash: b.flash, t: g.t });
     }
   }
