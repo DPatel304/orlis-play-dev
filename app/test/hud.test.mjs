@@ -30,9 +30,8 @@ test('every game says what its score counts, for the line on the results', async
 
 test('every timed game is a 90 s round, so the games feel the same (0115; endless games such as Tower Defense have no clock)', async () => {
   const { GAMES, LABS } = await import('../src/games/index.js');
-  /* (the owner-only measuring tools are not rounds: Look-off is one short Run game shown in four styles) */
   for (const g of [...GAMES, ...LABS]){
-    if (g.endless || g.id === 'look-off') continue;
+    if (g.endless) continue;
     assert.equal(g.secs, 90, `${g.id} is a 90 s round`);
   }
 });

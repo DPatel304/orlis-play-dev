@@ -140,7 +140,7 @@ test('Settings: Volume, Display, Calmer motion and Updates stay for everyone; th
     qa(ui, '.setscreen').forEach(e => e.remove());
     return names;
   });
-  const OWNER_ONLY = ['Tuning', 'Speed check', 'Two cameras', 'Record tracking (points only)', 'Show tracking details', 'Last round', 'Hands on screen', 'Test games', 'Look-off style', 'Steadier hands'];
+  const OWNER_ONLY = ['Tuning', 'Speed check', 'Two cameras', 'Record tracking (points only)', 'Show tracking details', 'Last round', 'Hands on screen', 'Test games', 'Steadier hands'];
   const owner = rowsOf('pM'), kid = rowsOf('pK'), other = rowsOf('pD');
   for (const n of OWNER_ONLY) assert.ok(owner.includes(n), `the owner has ${n}`);
   for (const [who, rows] of [['Mia (a child)', kid], ['Dad (another grown-up)', other]]){

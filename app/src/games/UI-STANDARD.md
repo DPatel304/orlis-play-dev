@@ -147,7 +147,7 @@ a test checks the skill still lists every move card.
   yet (the owner may delete it). Castle Defense shows how it is doing in the world (hearts, pennants) and has no HUD to move.
 - Sky Painter hides its score (it counts painted cells) and shows the sky painted as its goal.
 - The Cubion story (`story-player.js`) shows no score and no clock; its captions are its own world.
-- The pad lab (`labs/pad-lab.js`) is an experiment: it asks for hint words only.
+- The pad lab (`labs/pad-lab.js`) is a test fixture, not in any list (0119): it asks for hint words only.
 
 ## Loosening it
 

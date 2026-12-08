@@ -7,7 +7,7 @@ import { createPads, usesPads, padHub, padPageUrl, peopleFrom, colourFor, waitin
 import { createTrust } from '../src/session/trust.js';
 import { whenText, phoneRows } from '../src/ui/trusted-phones.js';
 import { personOf } from '../src/ui/pad-faces.js';
-import { GAMES, LABS } from '../src/games/index.js';
+import { GAMES, LABS, byId } from '../src/games/index.js';
 import padLab from '../src/games/labs/pad-lab.js';
 
 const PROFILES = [
@@ -47,8 +47,9 @@ test('usesPads: only a game whose manifest has pad seats; games without behave a
   assert.equal(usesPads({ seats: { tracked: [1, 1], pads: [0, 0] } }), false);
   assert.deepEqual(GAMES.filter(usesPads).map(g => g.id), ['peekaboo'], 'only Peekaboo Garden uses phones so far');
 });
-test('the pad lab is an owner-only lab with a manifest the session understands', () => {
-  assert.ok(LABS.includes(padLab) && !GAMES.includes(padLab));
+test('the pad lab is a test fixture only (0119): in no list, opened by id, with a manifest the session understands', () => {
+  assert.ok(!LABS.includes(padLab) && !GAMES.includes(padLab), 'not on Home, All games or Test games');
+  assert.equal(byId('pad-lab'), padLab, 'the pad tests open it with ?game=pad-lab');
   assert.deepEqual(padLab.seats, { tracked: [0, 2], pads: [1, 2] });
   assert.deepEqual(padLab.pads, { program: '/pads/pad-lab/', need: 'controller' });
   assert.equal(padLab.requiredPads, 1); assert.equal(padLab.secs, 90, 'every game is a 90 s round');

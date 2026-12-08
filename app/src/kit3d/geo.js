@@ -1,4 +1,4 @@
-/* Procedural geometry for the look-off's 3D styles: boxes, rounded boxes, spheres, cylinders and so on, built in code (no model files). A `Parts` list collects pieces with a colour each and
+/* Procedural geometry for the 3D kit (first made for the look-off's 3D styles, removed in 0119): boxes, rounded boxes, spheres, cylinders and so on, built in code (no model files). A `Parts` list collects pieces with a colour each and
    merges them into ONE geometry with vertex colours (one draw call for a whole toy, or a whole lap of scenery). Palette colours come in by name through `col()` (assets.color). */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';

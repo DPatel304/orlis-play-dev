@@ -19,7 +19,6 @@ import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course.js';
-import { coverArt as colourCover } from '../games/colour-it-in.js';
 import { bunny, bigBear, blanket, balloonOn } from '../games/bunny-blanket-art.js';
 import { lookFor } from '../games/balloon-look.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, buoy as wwBuoy } from '../kit2d/raft.js';
@@ -77,8 +76,6 @@ const ART = {
     for (let i = 0; i < 10; i++){ const a = i / 10 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * H * 0.05, y + Math.sin(a) * H * 0.05); c.lineTo(x + Math.cos(a) * H * 0.1, y + Math.sin(a) * H * 0.1); c.stroke(); }
   },
   'last-known-position': (c, W, H) => poster({ id: 'last-known-position' })(c, W, H, 2),
-  /* Colour It In: the butterfly, half coloured in, a wet stroke on its wing */
-  'colour-it-in': (c, W, H) => colourCover(c, W, H),
   'sky-painter': (c, W, H, o = {}) => {
     background(c, W, H, 'whale');
     /* broad strokes of paint, still wet */

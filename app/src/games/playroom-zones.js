@@ -681,7 +681,7 @@ export function streaks(c2, W, H, P, amount, t){
 /* G: the game (obs, zone, t, players, _dtA(o, i), _ghost(i)). A ball, a crayon, the fallen blocks, the sock, the paint, the leaning stack, the overhead things and the treats. The accent only on the things to deal
    with; the treats are the touch colours with their ink edge, glowing in the dark under the bed. */
 export function moments(st, c2, P, G){
-  const z = G.zone, n = G.players, t = G.t, v = z.dist / (z.t1 - z.t0), dark = z.id === 'bed', pop = G.popIn;     /* (G.popIn(o, rel): an optional scale for a thing that is arriving, 1 when it is there: the look-off's boing; Tiny Dash has none) */
+  const z = G.zone, n = G.players, t = G.t, v = z.dist / (z.t1 - z.t0), dark = z.id === 'bed', pop = G.popIn;     /* (G.popIn(o, rel): an optional scale for a thing that is arriving, 1 when it is there: the look-off had a boing, removed in 0119; Tiny Dash has none) */
   for (const o of G.obs){
     if (o.zone !== z.id) continue;
     if (o.handle === 'duck'){

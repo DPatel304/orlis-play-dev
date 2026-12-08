@@ -32,7 +32,7 @@ scene.add(R.root);                                     // ... and disposeCharact
 
 ## How a Run game's `art` is made from the kit
 
-A Run game's `art` is the Run engine's usual object (`games/types/run.js`, `lookoff/README.md` "The art interface"): `stages`, `runner`, `dxFor`, `warmPoses`, and the extras `begin`, `dispose`, `edge`. The kit makes all of it:
+A Run game's `art` is the Run engine's usual object (`games/types/run.js`; the full write-up was the look-off's README, "The art interface", removed in 0119 and still in git history): `stages`, `runner`, `dxFor`, `warmPoses`, and the extras `begin`, `dispose`, `edge`. The kit makes all of it:
 
 ```js
 import { createArt } from '../kit3d/run-art.js';
