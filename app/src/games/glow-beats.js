@@ -7,6 +7,10 @@
    three stars (like White Water); each child's hits are still counted for the quiet tally rows. When EVERY child that is here hits their copy of the same beat (Perfect or Great) the screen says "Together!"
    (a big moment, at most once every few bars) and the team earns a small bonus. winner() is null; teamTotal() is the team's number. One child alone just plays: no "Together!", their score pill as before.
 
+   THE NINE MOVES (owner, 2026-12-09: "80% of the moves two handed ... generally on opposing sides"): the chart is a dance made only of high, low, far left, far right, top centre (both arms up), bottom spread, the SWEEP (a glowing ribbon
+   from a start pad to an end pad two beats on, a light runs along it on the beat; you glide a hand along it), the diagonal (high left + low right, and its mirror) and the CLAP (two halves slide together and meet at the chest on the
+   beat). About 81 % of the beats are two-handed (two pads, a hand on each); the rest are one side of a placement. See MOVES and POS below, and docs/glow-beats/README.md.
+
    THE SONG (an original kids' dance-pop song, 0080: audio/songs.js 'glow-beats', docs/songs/glow-beats.plan.json) is the master: the round is as long as the song, every stage and surprise
    starts on one of its sections, and the CHART (buildChart: a pure function of the song's beat grid) puts every pad exactly on a beat of the grid (audio/beat.js).
      Intro 0-8        a pad every 2 beats, left and right at chest height, the main move only (reach)
@@ -38,7 +42,7 @@ import { createFx } from '../ui/juice.js';
 import { MomentSlot } from './moments.js';
 import { reaches, ARM_UP } from './reach.js';
 import { Avatars } from '../ui/avatars.js';
-import { party, drawPad, hexBurst, ratingWord, firework, cueStep, roadPulses, roadDist, roadShapeAt, PULSE_S, PAD_R, PAD_COLS } from '../kit2d/glow-party.js';
+import { party, drawPad, hexBurst, ratingWord, firework, cueStep, roadPulses, roadDist, roadShapeAt, PULSE_S, PAD_R, PAD_COLS, drawRibbon, drawCue } from '../kit2d/glow-party.js';
 
 const SONG = songFor('glow-beats');
 const at = (section) => SONG.sections[section].t0;
@@ -83,88 +87,137 @@ export function rate(dt){
 }
 
 /* ---------- the chart ----------
-   buildChart(): [{ beat, beatTime, pos, kind, pair }] sorted by time, the same every round AND THE SAME FOR EVERY CHILD (a shared chart: everyone dances in unison); the seat argument is kept for callers and changes nothing.
-   pos: a place on the body (POS: left, right, high-left, high-right, centre (in front of the chest: the giant pad), low-left, low-right, wave-1..4); each child's copy is put relative to THEIR body (padPos).
-   kind: pad, soft (the breakdown's), sway (low and far out: the lean), gold (double points), double (one of a pair: both hands), giant. */
+   buildChart(): [{ beat, beatTime, pos, kind, pair, move, lean, sweep }] sorted by time, the same every round AND THE SAME FOR EVERY CHILD (a shared chart: everyone dances in unison); the seat argument is kept for callers
+   and changes nothing. A MOVE (below) is one or two pads on one beat. pos: a place on the body (POS); each child's copy is put relative to THEIR body (padPos). pair: the beat of a two-handed move (its two pads
+   each need a hand). kind: pad, soft (the breakdown's), gold (double points), giant (the ending's big clap). sweep: { id, role: 'start' | 'end' } (a ribbon joins a start pad to an end pad, 2 beats on). */
 export const GOLD_FROM = beatOf(74);
-/* WHERE ON THE BODY each place is, in arm lengths from the middle of the body (x, sideways) and from the shoulder (y, down), the numbers padPos puts a pad at. A place is far from the ones it follows: a move
-   is a real step or a real reach. (dist() below measures between two of them; the test asks every pair of neighbouring pads to be at least MIN_STEP apart.) */
+/* WHERE ON THE BODY each place is, in arm lengths from the middle of the body (x, sideways) and from the shoulder (y, down), the numbers padPos puts a pad at (the owner's nine moves, 2026-12-09). The pads use the
+   child's FULL reach: high is about an arm up, low about hip height, FAR is more than an arm out to the side (a lean or a step: it is what makes the pads span the whole TV). (dist() below measures between two of
+   them; the test asks every pad to be at least MIN_STEP from the nearest pad of the move before it.) */
+export const FAR = 2.7;
 export const POS = {
-  left: [-0.8, -0.05], right: [0.8, -0.05],                    /* a side step: chest height, beside each shoulder */
-  'high-left': [-0.7, -0.55], 'high-right': [0.7, -0.55],      /* up, a hand's height over the shoulder */
-  centre: [0, -0.1],                                           /* in front of the chest (a clap; the giant pad) */
-  'low-left': [-1.0, 0.8], 'low-right': [1.0, 0.8],            /* far out and low (the disco point down, the lean) */
-  'down-left': [-0.6, 1.0], 'down-right': [0.6, 1.0],          /* (a crowded round's lower slot) */
-  'wave-1': [-1.0, 0.55], 'wave-2': [-0.35, -0.5], 'wave-3': [0.35, 0.55], 'wave-4': [1.0, -0.5]      /* the wave: left to right across the body, down, up, down, up */
+  'high-left': [-1.4, -0.8], 'high-right': [1.4, -0.8],                 /* 1 HIGH: one high left, one high right (and the diagonal's high hand) */
+  'low-left': [-1.7, 1.0], 'low-right': [1.7, 1.0],                     /* 2 LOW: one low left, one low right (a wide low) */
+  'far-left-up': [-FAR, -0.55], 'far-left-down': [-FAR, 0.55],            /* 3 FAR LEFT: both hands, one a little above the other */
+  'far-right-up': [FAR, -0.55], 'far-right-down': [FAR, 0.55],           /* 4 FAR RIGHT: the mirror */
+  'top-left': [-0.5, -0.88], 'top-right': [0.5, -0.88],                 /* 5 TOP CENTRE: both arms up, two pads over the head, close together */
+  'spread-left': [-0.9, 1.2], 'spread-right': [0.9, 1.2],              /* 6 BOTTOM SPREAD: hands low, apart, but not all the way */
+  'sweep-left': [-FAR, 0.1], 'sweep-right': [FAR, 0.1],                 /* 7 SWEEP across: the ends of the ribbon (the other sweeps use the high and low places) */
+  'clap-left': [-1.5, 0.15], 'clap-right': [1.5, 0.15], centre: [0, 0.15],   /* 9 CLAP: two pads start apart in front of the chest and meet at its centre */
+  /* (a crowded round's own slots, below) */
+  left: [-0.8, -0.05], right: [0.8, -0.05], 'down-left': [-0.6, 1.0], 'down-right': [0.6, 1.0]
 };
-/* neighbouring pads are at least this many arm lengths apart (measured from the nearest pad of the one before) */
+/* neighbouring moves are at least this many arm lengths apart (measured from the nearest pad of the move before) */
 export const MIN_STEP = 0.8;
 export const dist = (a, b) => Math.hypot(POS[a][0] - POS[b][0], POS[a][1] - POS[b][1]);
-/* DANCE MOVES: a bar (4 beats) of pads, one for each beat, or a double ('both') one each side with both hands. Every one starts and ends far from where the next starts (the chart test measures it). */
-const MOVES = {
-  step: ['left', 'right', 'left', 'right'],                                      /* a side step */
-  stepR: ['right', 'left', 'right', 'left'],
-  disco: ['high-left', 'low-right', 'high-right', 'low-left'],                   /* disco points: high left, low right, high right, low left */
-  discoB: ['low-right', 'high-left', 'low-left', 'high-right'],
-  updown: ['high-left', 'high-right', 'low-left', 'low-right'],                  /* up, up, down, down */
-  wave: ['wave-1', 'wave-2', 'wave-3', 'wave-4'],                                /* a wave sweeping left to right across the body */
-  waveR: ['wave-4', 'wave-3', 'wave-2', 'wave-1'],
-  clap: ['both', 'centre', 'both', 'centre']                                     /* wide (both hands), clap in the middle, wide, clap */
+/* THE NINE MOVES. pads: [screen-left or upper, screen-right or lower]; a sweep: ribbons [from, to, bow (arm lengths the ribbon arches up)] */
+export const MOVES = {
+  high: { n: 1, pads: ['high-left', 'high-right'] },
+  low: { n: 2, pads: ['low-left', 'low-right'] },
+  farL: { n: 3, pads: ['far-left-up', 'far-left-down'] },
+  farR: { n: 4, pads: ['far-right-up', 'far-right-down'] },
+  up: { n: 5, pads: ['top-left', 'top-right'] },
+  spread: { n: 6, pads: ['spread-left', 'spread-right'] },
+  sweepLR: { n: 7, ribbons: [['sweep-left', 'sweep-right', 1.8]] },                                   /* one hand across the screen, in an arc over the head */
+  sweepRL: { n: 7, ribbons: [['sweep-right', 'sweep-left', 1.8]] },
+  sweepUp: { n: 7, ribbons: [['low-left', 'high-left', 0], ['low-right', 'high-right', 0]] },       /* both hands glide up the sides (the left mirrors the right) */
+  sweepDown: { n: 7, ribbons: [['high-left', 'low-left', 0], ['high-right', 'low-right', 0]] },
+  diag: { n: 8, pads: ['high-left', 'low-right'] },                                                  /* a disco stretch: high left, low right */
+  diagR: { n: 8, pads: ['high-right', 'low-left'] },
+  clap: { n: 9, pads: ['clap-left', 'clap-right'] }
 };
+export const SWEEP_BEATS = 2;
+/* the routine: a section's moves from beat k0, one every `gap` beats (a sweep takes its start slot and, two beats on, its end slot: the end pad is that slot's move, so the next move is `gap` after it).
+   'name:0' / 'name:1' is one side only of a move (a single pad: about one beat in five). */
 const CHART = (() => {
   const out = [];
-  const add = (k, pos, kind, pair = null) => out.push({ beat: k, beatTime: beatTime(k), pos, kind, pair });
-  const put = (k, pos, kind = 'pad') => { if (pos === 'both'){ add(k, 'left', 'double', k); add(k, 'right', 'double', k); } else add(k, pos, kind); };
-  /* a run of single pads every `gap` beats from beat k0 (a list of places) */
-  const run = (k0, gap, list, kind = 'pad') => list.forEach((pos, j) => put(k0 + j * gap, pos, kind));
-  /* a bar of a dance move for every beat from beat k0 (gold from goldFrom on the odd beats of it) */
-  const bar = (k0, move, goldFrom = Infinity) => MOVES[move].forEach((pos, j) => put(k0 + j, pos, pos !== 'both' && k0 + j >= goldFrom && j % 2 === 1 ? 'gold' : 'pad'));
-  /* intro (every 2 beats): side steps, left and right, at chest height, the main move only */
-  run(4, 2, ['left', 'right', 'left', 'right', 'left', 'right']);
-  /* hook (every 2 beats): side steps, up high (from about 0:12: "Tap up high too!"), then the first disco points (down low from 0:16), then side steps */
-  run(SEC[1], 2, [...MOVES.step, 'high-left', 'high-right', 'high-left', 'high-right', ...MOVES.disco, 'right', 'left']);
-  /* build: big moves every 2 beats, then a pad on every beat in the last bar */
-  run(SEC[2], 2, ['high-right', 'low-left', 'high-left', 'low-right', 'high-right', 'low-left']);
-  run(SEC[3] - 4, 1, ['right', 'left', 'right', 'centre']);          /* (the last beat is a clap: the drop opens wide) */
-  /* the first drop: a dance move every bar, a pad on every beat */
-  ['clap', 'discoB', 'wave', 'step', 'updown', 'waveR', 'disco'].forEach((m, j) => bar(SEC[3] + 4 * j, m));
-  /* the breakdown: big soft pads every 2 beats, far apart; then (from the 12th beat before its end) the sway: low and far out, one side then the other every 2 beats, with the lyric */
+  const add = (k, pos, o) => out.push({ beat: k, beatTime: beatTime(k), pos, kind: 'pad', pair: null, move: null, lean: false, sweep: null, ...o });
+  /* returns the beat after this move's last slot */
+  const move = (k, tok, gap, o = {}) => {
+    const [name, side] = tok.split(':'), M = MOVES[name], gold = k >= GOLD_FROM && (k - SEC[6]) % 2 === 1 && !M.ribbons && !o.giant;
+    const kind = o.giant ? 'giant' : gold ? 'gold' : o.soft ? 'soft' : 'pad', lean = !!o.lean;
+    if (M.ribbons){
+      const two = M.ribbons.length > 1;
+      M.ribbons.forEach(([a, b, bow], j) => {
+        const id = k + (two ? 'ab'[j] : '');
+        add(k, a, { kind, pair: two ? k : null, move: name, lean, sweep: { id, role: 'start', bow } });
+        add(k + SWEEP_BEATS, b, { kind, pair: two ? k + SWEEP_BEATS : null, move: name, lean, sweep: { id, role: 'end', bow } });
+      });
+      return k + SWEEP_BEATS + gap;
+    }
+    const pads = side == null ? M.pads : [M.pads[+side]];
+    pads.forEach(pos => add(k, pos, { kind, pair: pads.length > 1 ? k : null, move: name, lean }));
+    return k + gap;
+  };
+  const run = (k0, gap, list, o = {}) => { let k = k0; for (const tok of list) k = move(k, tok, gap, o); return k; };
+  /* intro (every 2 beats): the main move only: far left, far right, then up high and low */
+  run(4, 2, ['farL', 'farR', 'farL', 'farR', 'high', 'low']);
+  /* hook (every 2 beats): the whole set, one at a time, and the first sweep */
+  run(SEC[1], 2, ['high', 'low', 'up', 'spread:0', 'farL', 'farR', 'diag', 'diagR:1', 'sweepLR', 'clap', 'high:0', 'low:1', 'up']);
+  /* build: big moves every 2 beats, then a move on every beat in the last bar (it ends on a clap: the drop opens wide) */
+  run(SEC[2], 2, ['spread', 'farL', 'farR', 'diag', 'up', 'low']);
+  run(SEC[3] - 4, 1, ['high', 'farL', 'up', 'clap']);
+  /* the first drop: a move on every beat (a sweep: its start, its end two beats on) */
+  run(SEC[3], 1, ['high', 'low', 'spread', 'diag',  'diagR', 'farL', 'up', 'farR',  'low', 'spread:1', 'up', 'high',  'sweepLR', 'clap',
+    'diag', 'diagR', 'spread', 'up:0',  'sweepUp', 'spread',  'farL', 'up', 'farR', 'low:1']);
+  /* the breakdown: big soft moves every 2 beats; then (from the 12th beat before its end) the sway: far left, far right, every 2 beats, with the lyric (the lean move) */
   const lean0 = SEC[5] - 12;
-  ['right', 'left', 'high-right', 'low-left', 'high-left', 'low-right', 'left', 'right'].forEach((pos, j) => add(SEC[4] + 2 * j, pos, 'soft'));
-  for (let k = lean0, j = 0; k < SEC[5]; k += 2, j++) add(k, j % 2 ? 'low-right' : 'low-left', 'sway');
-  /* build 2: both hands wide, clap, wide, clap; then up high and low; a pad on every beat in the last bar */
-  run(SEC[5], 2, ['both', 'centre', 'both', 'centre', 'high-left', 'low-right']);
-  run(SEC[6] - 4, 1, ['left', 'right', 'left', 'centre']);
-  /* the final drop: a dance move every bar, golden pads from 1:14 */
-  ['clap', 'discoB', 'wave', 'updown', 'step', 'wave', 'disco', 'waveR'].forEach((m, j) => bar(SEC[6] + 4 * j, m, GOLD_FROM));
-  /* the ending: two pads (one each side), then one giant pad for each child, in front of the chest, on a bar's first beat */
-  add(SEC[7], 'right', 'pad'); add(SEC[7] + 2, 'left', 'pad'); add(SEC[7] + 4, 'centre', 'giant');
+  run(SEC[4], 2, ['up', 'farL', 'farR', 'diag:0', 'spread', 'sweepRL', 'clap'], { soft: true });
+  run(lean0, 2, ['farL', 'farR', 'farL', 'farR', 'farL', 'farR'], { lean: true });
+  /* build 2: moves every 2 beats, a move on every beat in the last bar */
+  run(SEC[5], 2, ['up', 'low', 'spread', 'diag', 'diagR', 'farL']);
+  run(SEC[6] - 4, 1, ['high', 'low', 'farL', 'clap']);
+  /* the final drop: a move on every beat, golden from 1:14 */
+  run(SEC[6], 1, ['farL', 'up', 'farR', 'diag',  'sweepRL', 'up',  'spread', 'high:1', 'low', 'up',  'sweepUp', 'spread',
+    'farL', 'up', 'farR:0', 'spread',  'diag', 'diagR', 'clap', 'high:0',  'low', 'up', 'spread', 'high',  'sweepLR', 'clap']);
+  /* the ending: two moves, then one giant clap for each child, on a bar's first beat */
+  move(SEC[7], 'high', 2); move(SEC[7] + 2, 'low', 2); move(SEC[7] + 4, 'clap', 2, { giant: true });
   return out.sort((a, b) => a.beatTime - b.beatTime || (a.pos < b.pos ? -1 : 1));
 })();
-export function buildChart(seat = 0){ return CHART.map(e => ({ ...e })); }
-/* CROWDED rounds (3 or 4 children, each with a narrow lane): fewer things at once beats more. The same chart, thinned in ONE way for everybody: a double (one each side) becomes one pad, and the pads
-   alternate left, right, left, right (every pad on its beat), at two heights (beside the shoulder, then lower: an arm below it) so a pad never comes up where the one before it is still fading.
-   Still one shared chart: every child's copy of a beat is the same pad in the same place round their own body. CROWD_N: this many children or more are "crowded". */
+export function buildChart(seat = 0){ return CHART.map(e => ({ ...e, sweep: e.sweep && { ...e.sweep } })); }
+/* a ribbon's two ends in the chart: id -> { start, end } */
+const SWEEPS = new Map();
+for (const e of CHART) if (e.sweep) SWEEPS.set(e.sweep.id, { ...(SWEEPS.get(e.sweep.id) || {}), [e.sweep.role]: e });
+/* CROWDED rounds (3 or 4 children, each with a narrow lane): fewer things at once beats more. The same chart, thinned in ONE way for everybody: a sweep or a clap is its pad(s) with no ribbon or slide; where a move
+   has room (nothing else within 2 beats before it or after it) it stays TWO-HANDED, its two pads on the two edges of the child's own lane (far reaches shrink to the lane edge); in the fast sections a move is
+   ONE pad, and the single pads alternate left, right, left, right. Every pad is in one of four slots (left and right beside the shoulder, and a row lower), and no pad comes up in a slot that a pad still up (the
+   last 3 beats' moves) is in, so a pad never comes up where the one before it is still fading. Still one shared chart: every child's copy of a beat is the same pad in the same place round their own body.
+   CROWD_N: this many children or more are "crowded". */
 export const CROWD_N = 3;
 const CROWD = (() => {
-  const m = new Map(); let n = 0, sway = 0;
-  for (const e of CHART){
-    if (e.kind === 'double'){ if (m.has(e.beat)) continue; }
-    let pos = e.pos, kind = e.kind;
-    if (kind === 'double' || kind === 'pad' || kind === 'gold' || kind === 'soft'){ pos = ((n >> 1) % 2 ? 'down-' : '') + (n % 2 ? 'right' : 'left'); n++; if (kind === 'double') kind = 'pad'; }
-    else if (kind === 'sway') pos = 'low-' + (sway++ % 2 ? 'right' : 'left');
-    m.set(e.beat, { ...e, pos, kind, pair: null });
-  }
+  const m = new Map(), by = new Map(); for (const e of CHART){ if (!by.has(e.beat)) by.set(e.beat, []); by.get(e.beat).push(e); }
+  const beats = [...by.keys()].sort((x, y) => x - y), used = [];            /* [beat, slots] of the moves so far */
+  const SL = { L0: 'left', R0: 'right', L1: 'down-left', R1: 'down-right' };
+  let n = 0;
+  beats.forEach((beat, k) => {
+    const list = by.get(beat), giant = list[0].kind === 'giant';
+    const room = list.length === 2 && !giant && (k === 0 || beat - beats[k - 1] >= 2) && (k < 2 || beat - beats[k - 2] >= 4) && (k === beats.length - 1 || beats[k + 1] - beat >= 2);
+    if (giant){ m.set(beat, [{ ...list[0], pos: 'centre', pair: null, sweep: null, srcPos: list[0].pos, move: 'clap' }]); return; }
+    const busy = new Set(used.filter(([b]) => beat - b < 4).flatMap(([, sl]) => sl));
+    let pick;
+    if (room){ pick = [['L0', 'R0'], ['L1', 'R1']].sort((a, b) => +busy.has(a[0]) - +busy.has(b[0]) || 0)[0]; if (busy.has(pick[0]) || busy.has(pick[1])) pick = null; if (pick && n % 2 && !busy.has('L1') && !busy.has('R1')) pick = ['L1', 'R1']; }
+    if (!room || !pick){
+      const side = n % 2 ? 'R' : 'L', row = (n >> 1) % 2, cands = [side + row, side + (1 - row), (side === 'L' ? 'R' : 'L') + row, (side === 'L' ? 'R' : 'L') + (1 - row)];
+      pick = [cands.find(c => !busy.has(c)) || cands[0]];
+    }
+    n++; used.push([beat, pick]);
+    m.set(beat, pick.map((sl, j) => ({ ...list[Math.min(j, list.length - 1)], pos: SL[sl], pair: pick.length > 1 ? beat : null, sweep: null, srcPos: list[Math.min(j, list.length - 1)].pos, move: 'pad' })));
+  });
   m.delete(SEC[7] + 2);          /* (the ending: the one pad before the giant one goes, so the giant one has the lane to itself) */
   return m;
 })();
-export const crowdChart = () => [...CROWD.values()].map(e => ({ ...e }));
+export const crowdChart = () => [...CROWD.values()].flat().map(e => ({ ...e }));
 export const CUE_FAR = { crowd: 0.36 };          /* (a crowded lane's cue closes in from 1.5 x the pad, not 2.1 x) */
 export const GIANT_AT = beatTime(SEC[7] + 4);
 export const CELEBRATE_AT = 86;
 
-/* the move a pad asks of the child (a move card's name) */
-export const moveOf = (ev) => ev.kind === 'sway' ? 'lean' : 'reach';
+/* the move a pad asks of the child (a move card's name): the far reaches of the breakdown's sway are the lean, everything else is reach */
+export const moveOf = (ev) => ev.lean ? 'lean' : 'reach';
+/* a ribbon: from A to B, an arc (a quadratic curve) rising `bow` arm lengths; { ax, ay, bx, by, cx, cy } in picture shares, u 0..1 along it */
+export const ribbonAt = (rb, u) => { const v = 1 - u; return { x: v * v * rb.ax + 2 * u * v * rb.cx + u * u * rb.bx, y: v * v * rb.ay + 2 * u * v * rb.cy + u * u * rb.by }; };
+/* the pads are put round where the child usually stands (their "home": the body's x followed slowly, HOME_TAU s), so a step out to a far pad is a step out and back, not a walk across the room */
+export const HOME_TAU = 4;
+export const SWEEP_NEAR = 0.5, SWEEP_BONUS = 2, SWEEP_K = 2.2, CLAP_K = 1.9;
 
 /* ---------- where a pad goes ----------
    rc: a child's reach { x, top, bottom, arm } (reach.js: shares of the picture; arm in picture heights); lane: { lo, hi } the child's own side-to-side space. Pure. Returns { x, y } as shares. */
@@ -172,6 +225,10 @@ export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = 
   const arm = rc.arm, shoulder = rc.top + ARM_UP * arm, dx = (f) => f * arm / aspect, o = POS[pos] || POS.centre, s = o[0] < 0 ? -1 : 1;
   /* (POS: arm lengths from the body's middle and the shoulder) */
   let x = rc.x + dx(o[0]), y = shoulder + o[1] * arm;
+  /* (the two pads of a far move are one above the other: a small child's arm is short, so their gap is never less than 2.6 radii) */
+  if (/^far-/.test(pos)) y = shoulder + Math.sign(o[1]) * Math.max(Math.abs(o[1]) * arm, 1.3 * (r || (PAD_R[kind] || 0.07)));
+  /* (a clap starts well apart: at least 3 radii between the two halves, even for a small child) */
+  if (/^clap-/.test(pos)) x = rc.x + s * Math.max(Math.abs(dx(o[0])), 1.6 * (r || (PAD_R[kind] || 0.07)) / aspect);
   /* (a crowded round's upper slot sits a little lower: out of the middle band where "Together!" stamps) */
   if (crowd && (pos === 'left' || pos === 'right')) y = shoulder + 0.1 * arm;
   const rMin = r || (PAD_R[kind] || 0.07);          /* (r: the pad's real radius, when it has been made smaller for a narrow lane) */
@@ -179,8 +236,11 @@ export function padPos(rc, pos, aspect = 16 / 9, lane = null, kind = 'pad', r = 
   y = clamp(y, Math.max(rc.top + 0.02, 0.13 + rMin), rc.bottom - 0.05);
   if (lane){
     const m = crowd ? 1.1 * (1.14 + CUE_FAR.crowd) * rMin / aspect + 0.004 : rMin / aspect + (r ? 0.004 : 0.01);      /* (a crowded lane keeps the pad's whole closing cue inside it) */
+    /* the reaches are scaled so the farthest (FAR arms) lands on the lane's edge, for a small child and a tall one alike (the owner wants the pads all over the TV; the others keep their order, so two moves never land on one spot) */
+    if (!crowd){ const avail = s < 0 ? rc.x - (lane.lo + m) : lane.hi - m - rc.x, need = dx(FAR); if (avail > 0) x = rc.x + dx(o[0]) * avail / need; }      /* (the owner: spread over the whole TV, so the farthest reach always lands at the lane's edge, nearer or farther than FAR arms; a step out and back) */
     /* one of a double pair: the two pads keep a clear gap between them, on either side of the middle of the child's space */
-    if (paired){ const mid = (lane.lo + lane.hi) / 2, half = 1.2 * rMin / aspect; x = s < 0 ? Math.min(x, mid - half) : Math.max(x, mid + half); }
+    if (paired && crowd) x = rc.x + s * Math.max(Math.abs(dx(o[0])), 1.5 * rMin / aspect);        /* (a crowded pair: one pad each side of the body, at least 3 radii apart) */
+    else if (paired){ const half = 1.2 * rMin / aspect, room = m + half, mid = lane.hi - lane.lo < 2 * room + 2 * half ? (lane.lo + lane.hi) / 2 : clamp(rc.x, lane.lo + room, lane.hi - room); x = s < 0 ? Math.min(x, mid - half) : Math.max(x, mid + half); }
     x = clamp(x, Math.min(lane.lo + m, lane.hi - m), Math.max(lane.hi - m, lane.lo + m));
   }
   return { x, y };
@@ -239,8 +299,8 @@ export function timeline(){
 }
 
 /* ---------- the team's goal and its "Together!" ---------- */
-/* the team's goal bar fills at this many points for each child (its three stars at a third, two thirds and full: a child hitting most pads with a good beat earns about 200 of the 410 there are) */
-export const GOAL_PER_CHILD = 200;
+/* the team's goal bar fills at this many points for each child (its three stars at a third, two thirds and full: a child hitting most pads with a good beat earns about 260 of the 672 there are (654 for the pads, 18 for the ribbons)) */
+export const GOAL_PER_CHILD = 260;
 /* "Together!": every child that is here hit their copy of the same beat (Perfect or Great): a big moment and a small team bonus, at most once every TOGETHER_GAP seconds (3 bars) so it never spams */
 export const TOGETHER_BONUS = 5, TOGETHER_GAP = 6;
 
@@ -260,9 +320,9 @@ class GlowBeats {
     this.players = players;
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.combo = each(() => 0); this.hits = each(() => 0); this.perfects = each(() => 0); this.misses = each(() => 0);
-    this.reach = reaches(MAX_PLAYERS);
+    this.reach = reaches(MAX_PLAYERS); this.home = Array.from({ length: MAX_PLAYERS }, () => null);
     this.chart = buildChart(); this.ptr = each(() => 0);                /* (one shared chart: every child's pointer walks the same list) */
-    this.pads = []; this.words = []; this.crowdAt = new Map(); this.pairs = new Map(); this.groups = new Map(); this.fw = [];
+    this.pads = []; this.ribbons = []; this.ribMap = new Map(); this.words = []; this.crowdAt = new Map(); this.pairs = new Map(); this.groups = new Map(); this.fw = [];
     this.total = 0; this.bonus = 0; this.seen = each(() => false); this.stars = 0; this.togetherAt = -99; this.togethers = 0; this.line = [];
     this.t = 0; this.bt = 0; this.clock = new BeatClock(songPlayer); this.pulses = []; this.lean = 0;
     this.idle = 0; this.over = false; this.fired = new Set(); this.fin = false; this.hidePlayers = false;
@@ -302,10 +362,11 @@ class GlowBeats {
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 13, reduced: this.reduced });
     this.fx.step(dt);
     if (this.t >= ROUND) this.over = true;
-    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present){ this.seen[i] = true; this.reach[i].step(dt, p, pose.mouse.active); } }
+    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present){ this.seen[i] = true; this.reach[i].step(dt, p, pose.mouse.active); const rx = this.reach[i].x; this.home[i] = this.home[i] == null ? rx : this.home[i] + (rx - this.home[i]) * (1 - Math.exp(-dt / HOME_TAU)); } }
     this._events(W, H);
     this._spawn(W, H);
     this._judge(dt, W, H);
+    this._ribbons(dt, W, H);
     this._scene(dt, W, H);
     for (const w of this.words) w.age += dt;
     this.words = this.words.filter(w => w.age < 0.85);
@@ -350,31 +411,52 @@ class GlowBeats {
       while (this.ptr[i] < chart.length && chart[this.ptr[i]].beatTime - lead <= t){
         let ev = chart[this.ptr[i]++];
         if (!this._here(i) || t > ev.beatTime + WINDOWS.good || this.fin) continue;
-        /* a crowded round (3 or 4 children here when the beat's first copy comes up) is thinned for everybody alike: a double is one pad, the pads alternate sides (CROWD) */
+        /* a crowded round (3 or 4 children here when the beat's first copy comes up) is thinned for everybody alike: a two-handed move is one pad, the pads alternate sides (CROWD) */
         let crowd = this.crowdAt.get(ev.beat);
         if (crowd === undefined){ let n = 0; for (let q = 0; q < Math.min(this.players, MAX_PLAYERS); q++) if (this._here(q)) n++; crowd = n >= CROWD_N; this.crowdAt.set(ev.beat, crowd); }
-        if (crowd){ if ((ev.kind === 'double' && ev.pos === 'right') || !CROWD.has(ev.beat)) continue; ev = CROWD.get(ev.beat); }
-        const rc = this.reach[i], p = pose.players[i], body = rc.ready ? rc : { x: p.centre ? p.centre.x : (i + 0.5) / this.players, top: 0.3, bottom: 0.85, arm: 0.2 };
-        const kind = ev.kind === 'double' ? 'pad' : ev.kind === 'sway' ? 'pad' : ev.kind;
-        /* (the pads are made smaller in a narrow lane; a double pair smaller still, so its two pads never touch: 4.4 radii fit in the lane) */
+        if (crowd){ const cw = (CROWD.get(ev.beat) || []).find(q => q.srcPos === ev.pos); if (!cw) continue; ev = cw; }
+        const clap = ev.move === 'clap' && /^clap-/.test(ev.pos);
+        if (clap && ev.pos === 'clap-right') continue;                       /* (a clap is ONE pad for each child: two halves that slide together) */
+        const rc = this.reach[i], p = pose.players[i], body = rc.ready ? { x: this.home[i] ?? rc.x, top: rc.top, bottom: rc.bottom, arm: rc.arm } : { x: p.centre ? p.centre.x : (i + 0.5) / this.players, top: 0.3, bottom: 0.85, arm: 0.2 };
+        const kind = ev.kind;
+        /* (the pads are made smaller in a narrow lane; a two-handed pair smaller still, so its two pads never touch: 4.4 radii fit in the lane) */
         const lane = this._lane(i), dbl = ev.pair != null, r0 = PAD_R[kind] || 0.072, laneW = (lane.hi - lane.lo) * aspect;
         /* (crowded: the pad and its whole closing cue fit its lane (counted from the body to the nearer edge, twice), with room for the pad beside it (6.8 radii), and the two slots one above the other stay clear (0.31 of an arm a radius)) */
         const sc = crowd ? Math.max(0.2, Math.min(clamp(body.arm / 0.24, 0.85, 1.1), 2 * Math.max(0.05, Math.min(body.x - lane.lo, lane.hi - body.x)) * aspect / (kind === 'giant' ? 3.6 : 6.8) / r0, 0.31 * body.arm / r0))
           : Math.min(clamp(body.arm / 0.24, 0.85, 1.1), Math.max(dbl ? 0.4 : 0.6, laneW * (dbl ? 0.19 : 0.225) / r0));
-        const pos = padPos(body, ev.pos, aspect, lane, kind, r0 * sc, dbl, crowd);
+        const rr = r0 * sc;
+        let pos, rib = null;
+        if (ev.sweep && ev.sweep.role === 'end'){
+          /* the end of a ribbon: where the ribbon ends (a child who was not here when it began has no ribbon, so no end pad) */
+          rib = this.ribMap.get(i + ':' + ev.sweep.id); if (!rib) continue;
+          pos = { x: rib.bx, y: rib.by };
+        } else pos = padPos(body, clap ? 'centre' : ev.pos, aspect, lane, kind, rr, dbl && !clap, crowd);
         let pair = null;
         if (ev.pair != null){ const key = i + ':' + ev.pair; pair = this.pairs.get(key); if (!pair){ pair = { used: new Set() }; this.pairs.set(key, pair); } }
+        if (ev.sweep && ev.sweep.role === 'start'){
+          const end = SWEEPS.get(ev.sweep.id).end, ep = padPos(body, end.pos, aspect, lane, kind, rr, end.pair != null, false);
+          rib = { i, id: ev.sweep.id, ax: pos.x, ay: pos.y, bx: ep.x, by: ep.y, cx: (pos.x + ep.x) / 2, cy: Math.max(0.1, (pos.y + ep.y) / 2 - ev.sweep.bow * body.arm), startT: ev.beatTime, endT: end.beatTime, appearT: t, r: rr, near: 0, total: 0, key: null, done: false, bonus: 0, endPad: null };
+          this.ribbons.push(rib); this.ribMap.set(i + ':' + ev.sweep.id, rib);
+        }
         /* the same pad for every child: one group for a beat (all the copies of it, for every child that is here) */
         let grp = this.groups.get(ev.beat);
         if (!grp){ let n = 0; for (let q = 0; q < Math.min(this.players, MAX_PLAYERS); q++) if (this._here(q)) n++; grp = { beat: ev.beat, n, pads: [], seats: new Set(), hits: 0, failed: false, said: false }; this.groups.set(ev.beat, grp); }
-        const pad = { i, ev, kind, x: pos.x, y: pos.y, r: (PAD_R[kind] || 0.072) * sc, beatT: ev.beatTime, appearT: t, state: 'live', age: 0, hitK: 0, pair, group: grp, crowd, gold: ev.kind === 'gold', giant: ev.kind === 'giant', was: new Set(), stay: new Set() };
+        const pad = { i, ev, kind, x: pos.x, y: pos.y, r: rr, beatT: ev.beatTime, appearT: t, state: 'live', age: 0, hitK: 0, pair, group: grp, crowd, gold: ev.kind === 'gold', giant: ev.kind === 'giant', was: new Set(), stay: new Set(), weight: clap ? 2 : 1, clap: false, rib };
+        if (clap){
+          /* the two halves start apart, in front of the chest, and meet at its centre on the beat */
+          const l = padPos(body, 'clap-left', aspect, lane, kind, rr, false, false), r = padPos(body, 'clap-right', aspect, lane, kind, rr, false, false);
+          pad.clap = true; pad.halves = [l, r];
+        }
+        if (rib && ev.sweep.role === 'end') rib.endPad = pad;
         grp.pads.push(pad); grp.seats.add(i);
-        for (const [side, h] of this._hands(i)) if (this._inside(pad, h, W, H)){ pad.was.add(i + side); pad.stay.add(i + side); }
+        for (const [side, h] of this._hands(i)) if (this._near(pad, h, W, H)){ pad.was.add(pad.clap ? 'C' + i + side : i + side); pad.stay.add(pad.clap ? 'C' + i + side : i + side); }
         this.pads.push(pad);
       }
     }
   }
-  _inside(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < pad.r * (pad.crowd ? HIT_K_CROWD : HIT_K); }
+  /* is a hand on this pad? (a clap: near the meeting point, generously) */
+  _near(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < pad.r * (pad.clap ? CLAP_K : pad.crowd ? HIT_K_CROWD : HIT_K); }
+  _inside(pad, h, W, H){ return this._near(pad, h, W, H); }
 
   /* a touch is judged by its time from the pad's beat */
   _judge(dt, W, H){
@@ -390,6 +472,15 @@ class GlowBeats {
       const dtb = t - pad.beatT - late;       /* (a tracked hand is read TRACK_DELAY after it was there) */
       if (dtb > WINDOWS.good){ this._miss(pad); continue; }
       if (this.fin) continue;
+      if (pad.clap){
+        /* a clap: both hands near the meeting point (generously: hands close together in front of the chest); the mouse is one hand, so one is enough */
+        const hs = this._hands(pad.i), n = hs.filter(([, h]) => this._near(pad, h, W, H)).length, inNow = n >= (mouse ? 1 : 2), key = 'C' + pad.i;
+        if (!inNow){ pad.stay.delete(key); pad.was.delete(key); continue; }
+        const entered = !pad.was.has(key), onBeat = pad.stay.has(key) && Math.abs(dtb) <= WINDOWS.perfect;
+        pad.was.add(key);
+        if (entered || onBeat) this._hit(pad, rate(dtb), W, H, null);
+        continue;
+      }
       for (const [side, h] of this._hands(pad.i)){
         const key = pad.i + side, inNow = this._inside(pad, h, W, H);
         const entered = inNow && !pad.was.has(key), onBeat = inNow && pad.stay.has(key) && Math.abs(dtb) <= WINDOWS.perfect;
@@ -399,20 +490,45 @@ class GlowBeats {
         if (pad.pair && !mouse && pad.pair.used.has(key)) continue;
         used.add(key);
         if (pad.pair) pad.pair.used.add(key);
-        this._hit(pad, rate(dtb), W, H);
+        this._hit(pad, rate(dtb), W, H, key);
         break;
       }
     }
   }
+  /* THE RIBBONS: from the start pad's beat to the end pad's beat a light runs along the ribbon; the hand that took the start (or, if it missed, either hand) is followed: the time it spends near the light is counted, and
+     a child who stayed near it for at least SWEEP_NEAR of the glide earns SWEEP_BONUS at the end (sparkles all along it). A child who did not follow the ribbon loses nothing: the two pads are judged as pads. */
+  _ribbons(dt, W, H){
+    const t = this.bt, late = pose.mouse.active ? 0 : TRACK_DELAY, asp = W / H;
+    for (const rb of this.ribbons){
+      if (rb.done) continue;
+      const tt = t - late;
+      if (!this.fin && tt >= rb.startT && tt <= rb.endT && this._here(rb.i)){
+        const L = ribbonAt(rb, clamp((tt - rb.startT) / (rb.endT - rb.startT), 0, 1));
+        rb.total += dt;
+        if (this._hands(rb.i).some(([side, h]) => (!rb.key || rb.key === rb.i + side) && Math.hypot((h.x - L.x) * asp, h.y - L.y) < rb.r * SWEEP_K)) rb.near += dt;
+      }
+      if (tt > rb.endT){
+        rb.done = true;
+        if (!this.fin && rb.total > 0 && rb.near / rb.total >= SWEEP_NEAR){
+          rb.bonus = SWEEP_BONUS; this.score[rb.i] += SWEEP_BONUS; this.total += SWEEP_BONUS; this._stars();
+          if (this.fx) for (let q = 0; q <= 4; q++){ const P = ribbonAt(rb, q / 4); this.fx.sparkle(P.x * W, P.y * H, 'ui.gold', 4); }
+        }
+      }
+    }
+    this.ribbons = this.ribbons.filter(rb => !rb.done || t < rb.endT + 1.2);
+    for (const [k, rb] of this.ribMap) if (rb.endT < t - 3) this.ribMap.delete(k);
+  }
+  /* the pad that just went (hit or missed): a ribbon whose end pad is gone fades */
   _miss(pad){
     pad.state = 'miss'; pad.hitK = 0; pad.age = 0;
-    this.misses[pad.i]++; this.combo[pad.i] = 0;      /* (quietly: nothing is lost) */
+    this.misses[pad.i] += pad.weight || 1; this.combo[pad.i] = 0;      /* (quietly: nothing is lost) */
     if (pad.group) pad.group.failed = true;
   }
-  _hit(pad, rating, W, H){
-    const i = pad.i, mult = pad.gold || pad.giant ? 2 : 1, pts = POINTS[rating] * mult;
+  _hit(pad, rating, W, H, key = null){
+    const i = pad.i, mult = (pad.gold || pad.giant ? 2 : 1) * (pad.weight || 1), pts = POINTS[rating] * mult;
+    if (pad.rib && pad.ev.sweep.role === 'start') pad.rib.key = key;          /* (the hand that took the start is the one that follows the ribbon) */
     pad.state = 'hit'; pad.hitK = 0; pad.age = 0; pad.rating = rating;
-    this.score[i] += pts; this.hits[i]++; this.total += pts; this._stars();
+    this.score[i] += pts; this.hits[i] += pad.weight || 1; this.total += pts; this._stars();
     if (rating === 'perfect' || rating === 'great'){ this.combo[i]++; if (rating === 'perfect') this.perfects[i]++; if (!this.reduced){ this.pulses.push({ age: 0, hex: PLAYER_COLORS[i] }); if (this.pulses.length > 6) this.pulses.shift(); } }
     const c = this.combo[i], level = c >= COMBO_AT[1] ? 3 : c >= COMBO_AT[0] ? 2 : 1;
     const x = pad.x * W, y = pad.y * H, R = pad.r * H, col = PLAYER_COLORS[i];
@@ -545,6 +661,11 @@ class GlowBeats {
     /* the pads: the ones about to be hit last, so the soonest is on top. A pad is a thing: an object colour (never a child's); the child's colour is in the burst, the word and the pop-up.
        EVERYTHING HERE IS ON THE BEAT CLOCK: a pad pops in on its appearing beat, its cue steps in on each beat it passes, it flashes on its own beat, and it hops with every beat. */
     const hop = reduced ? 0 : pulseOf(beatAt(bt, SONG).phase);
+    /* the sweep ribbons, under the pads: appearing with the start pad, a light waiting at the start and running to the end pad on its beat */
+    for (const rb of this.ribbons){
+      const app = reduced ? 1 : clamp((bt - rb.appearT) / 0.25, 0, 1), u = clamp((bt - rb.startT) / (rb.endT - rb.startT), 0, 1), fade = clamp((bt - rb.endT) / 0.5, 0, 1);
+      drawRibbon(c, { ax: rb.ax * W, ay: rb.ay * H, cx: rb.cx * W, cy: rb.cy * H, bx: rb.bx * W, by: rb.by * H }, rb.r * H, { a: app, u: bt < rb.startT ? 0 : u, fade });
+    }
     const pads = this.pads.slice().sort((a, b) => b.beatT - a.beatT);
     for (const p of pads){
       const col = PAD_COLS[p.kind] || PAD_COLS.pad, x = p.x * W, r = p.r * H, cueFar = p.crowd ? CUE_FAR.crowd : undefined, spread = p.crowd ? 0.42 : this.players >= 3 ? 0.75 : 1;
@@ -554,10 +675,16 @@ class GlowBeats {
         const pop = reduced ? 1 : clamp(since / POP_S, 0, 1);
         const flash = past >= 0 ? Math.max(0, 1 - past / 0.18) : 0;
         if (hop) y -= r * 0.07 * hop;
-        const cue = past < 0.12 ? cueStep(m, cueFar != null ? cueFar : p.kind === 'giant' ? 0.75 : 1, reduced) : null;
-        drawPad(c, x, y, r, col, { pop, cue, pulse: reduced ? 0 : flash, tick: hop * (past < 0 ? 1 : 0), land: !reduced && past >= 0 && past < LAND_S ? past / LAND_S : null, kind: p.kind, ring: p.kind === 'gold' ? 'ui.gold' : 'earth.snow' });
+        const cue = past < 0.12 ? cueStep(m, cueFar != null ? cueFar : p.kind === 'giant' ? 0.75 : 1, reduced) : null, ring = p.kind === 'gold' ? 'ui.gold' : 'earth.snow';
+        const o = { pop, cue, pulse: reduced ? 0 : flash, tick: hop * (past < 0 ? 1 : 0), land: !reduced && past >= 0 && past < LAND_S ? past / LAND_S : null, kind: p.kind, ring };
+        if (p.clap){
+          /* a clap: two halves slide in from the sides and meet at the chest's centre exactly on the beat (faster as they close); the closing outline is at the meeting point */
+          const e = Math.pow(clamp(1 - m / LEAD_BEATS, 0, 1), 1.5);
+          p.halves.forEach((h, k) => drawPad(c, (h.x + (p.x - h.x) * e) * W, (h.y + (p.y - h.y) * e) * H - (hop ? r * 0.07 * hop : 0), r, col, { ...o, cue: null, land: k ? null : o.land }));
+          drawCue(c, x, y, r, cue, ring, pop);
+        } else drawPad(c, x, y, r, col, o);
       } else if (p.state === 'hit'){
-        drawPad(c, x, y, r, col, { k: 1, fade: Math.min(1, 0.45 + 0.55 * p.hitK * 1.3), kind: p.kind });
+        for (let k = 0; k < (p.clap ? 2 : 1); k++) drawPad(c, x, y, r, col, { k: 1, fade: Math.min(1, 0.45 + 0.55 * p.hitK * 1.3), kind: p.kind });
         hexBurst(c, x, y, r * 0.8, PLAYER_COLORS[p.i], clamp(p.hitK * 1.15, 0, 0.99), spread);
       } else drawPad(c, x, y, r, col, { k: 1, fade: p.hitK, kind: p.kind });
     }
