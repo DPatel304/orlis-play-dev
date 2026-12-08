@@ -23,7 +23,8 @@ import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { coverArt as mirrorMeArt } from '../games/labs/mirror-me-art.js';
 import { coverArt as lostAlienShipArt } from '../games/labs/lost-alien-ship-art.js';
 import { coverArt as snowmanRescueArt } from '../games/labs/snowman-rescue-art.js';
-import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing, crocodile as wwCroc } from '../kit2d/raft.js';
+import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing } from '../kit2d/raft.js';
+import { crocE as wwCroc } from '../kit2d/croc-ideas.js';
 import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
 import { ballpark as bsPark, lobbo as bsLobbo, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
@@ -150,7 +151,7 @@ const ART = {
   'white-water': (c, W, H) => {
     riverWorld(c, W, H, 0.4, { t: 1, rapids: 1, lanes: [] });
     const s = H * 0.62, cx = W * 0.73, cy = H * 0.5;
-    wwCroc(c, W * 0.3, H * 0.2, Math.min(W * 0.36, H * 0.75), { t: 2, dir: 1, yawn: 0 });
+    wwCroc(c, W * 0.3, H * 0.2, Math.min(W * 0.36, H * 0.75) / 1.4, { t: 2 });
     wwBall(c, W * 0.52, H * 0.46, H * 0.07, 1, 1, { rot: 0.4 }); wwRing(c, W * 0.9, H * 0.18, H * 0.065, 1, 1, { rot: 0.2 });
     wwGem(c, W * 0.14, H * 0.52, H * 0.042, 1, 0); wwGem(c, W * 0.22, H * 0.84, H * 0.042, 1, 1); wwGem(c, W * 0.6, H * 0.1, H * 0.042, 1, 2);
     wwDuck(c, W * 0.38, H * 0.66, H * 0.07, 1);

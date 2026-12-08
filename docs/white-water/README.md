@@ -1,4 +1,4 @@
-# White Water: the whole team in one raft (LABS)
+# Rapid Riders (id `white-water`; called White Water until 2026-12-08)
 
 **Pitch.** "White water rafting where the whole team is in one boat. Everyone is in charge of one oar, and then you lean together to turn." (the owner). Then, 2026-12-08: "I like the part where it
 speeds up and the turbulence comes in, let's make that the whole game. Also, there should be more 'boinkable' stuff and take the whale out and put a crocodile in instead."
@@ -73,3 +73,13 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 - No progress line on the right. The top bar is the way to the finish: the goal bar's paper with a little river inside, a finish flag at its end
   and a small raft riding along it (`hud().goal = { fill, journey: 'raft' }`, the shell's `journeyBar` in hud.js). No stars.
 - How to play shows Cubo paddling (a new `paddle` move card: both hands on one paddle, dipping on one side, then the other), not sweeping leaves.
+
+## 2026-12-08: Rapid Riders, a hippo, no gems from the crocodile
+- The owner renamed the game Rapid Riders (the id stays `white-water`, so saves and bests carry over).
+- The crocodile no longer yawns gems out of its mouth (the owner found it weird); it is still boinkable for 5.
+- A hippo with a little bird on its head (the owner's pick, Hippo C from `src/kit2d/river-friends.js`) bobs up beside the chute at 0:30: boink it for 5, it laughs and stays put.
+- New crocodile looks to choose from: `src/kit2d/croc-ideas.js` (E to I) and `river-friends.js` (A to D), sheets made by `tools/croc-ideas-sheet.mjs` and `tools/river-friends-sheet.mjs`.
+
+## Croc E is the crocodile (2026-12-08)
+
+The owner picked Croc E from the five new looks (`app/src/kit2d/croc-ideas.js`) and asked for two fixes: the nostril bump read as a third eye, so it is now a small green ridge with two ink slits; and the eyes are swapped, so the far (smaller) eye sits ahead to the right and the near one sits back. The game and the cover now draw `crocE` (mirrored when it swims left). The old `crocodile()` in `kit2d/raft.js` is no longer used.

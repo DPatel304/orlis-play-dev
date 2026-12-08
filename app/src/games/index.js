@@ -44,7 +44,7 @@ export const GAMES = [popParty, sleepyBear, leafPile, stackItHigh, skyPainter, a
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
-/* (White Water, a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
+/* (Rapid Riders (id white-water, was White Water), a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
 /* (Move Train, a copy-the-moves memory game (docs/move-train/README.md): a train that grows a carriage a round, each with a move card; a child picks each new move and everyone copies the whole train; a test game until the owner has played it) */
 /* (Glow Beats, a move-to-music rhythm game (docs/glow-beats/README.md): glowing pads in each child's colour, tapped on the beat of its own song; a test game until the owner has played it) */
 /* (Strike a Pose: fit through the shape on the wall coming down your path; a test game until the owner has played it) */

@@ -196,13 +196,23 @@ test('a boink: a big BOING, squash and bounce, the thing bounces off and floats 
   assert.equal(g.total, s0, 'a rock is worth nothing and takes nothing');
 });
 
-test('the crocodile: friendly, boinkable for a big bounce, yawns and pops out gems', () => {
+test('the crocodile: friendly, boinkable for a big bounce, and no gems out of its mouth (the owner, 2026-12-08)', () => {
   assert.equal(POINTS.croc, 5);
   players(2); const g = game.create(2); run(g, 1, { who: () => false });
   const t0 = g.total; g.items.push({ kind: 'croc', x: g.x, y: 0.5, len: 0.3, dir: 1, drift: 0, r: 0.06, state: 0, k: 0, yawn: 0, yawned: false, laugh: 0 });
   const gemsBefore = g.items.filter(o => o.kind === 'gem').length;
   run(g, 1.3, { who: () => false });
   const c = g.items.find(o => o.kind === 'croc');
-  assert.ok(g.total >= t0 + 5, 'it was boinked'); assert.ok(c && c.popped, 'it yawned and popped out gems');
-  assert.ok(g.items.filter(o => o.kind === 'gem').length + g.gems >= gemsBefore + CROC_GEMS - 1);
+  assert.ok(g.total >= t0 + 5, 'it was boinked'); assert.ok(c && !c.popped, 'no gems popped out');
+  assert.equal(g.items.filter(o => o.kind === 'gem').length, gemsBefore);
+});
+
+test('the hippo (with the little bird): in the course once, boinkable, it laughs and stays put; the game is called Rapid Riders', () => {
+  assert.equal(game.name, 'Rapid Riders'); assert.equal(POINTS.hippo, 5);
+  assert.equal(COURSE.filter(o => o.kind === 'hippo').length, 1);
+  players(2); const g = game.create(2); run(g, 1, { who: () => false });
+  const t0 = g.total; g.items.push({ kind: 'hippo', x: g.x, y: 0.5, r: 0.1, state: 0, k: 0 });
+  run(g, 1.3, { who: () => false });
+  const h = g.items.find(o => o.kind === 'hippo');
+  assert.ok(g.total >= t0 + 5, 'it was boinked'); assert.ok(h && h.laugh > 0, 'it laughs'); assert.ok(!h.bvx, 'it does not fly off');
 });

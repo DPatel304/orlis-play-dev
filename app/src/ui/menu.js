@@ -45,7 +45,7 @@ export const BLURB = {
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
   'strike-a-pose': 'Make the shape on the wall with your body and fit right through it!',
   'mirror-me': 'Take turns striking a pose, and everyone copies it in their own funny mirror!',
-  'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things and a friendly crocodile!',
+  'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
   'big-swing': 'Swing the bat and send the balls flying over the fence',
   'paint-plane': 'Fly a toy plane over a grey town and paint its colours back!',

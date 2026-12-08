@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>River friends mock-up</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:400; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700 900; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<script type="importmap">{"imports":{"@mediapipe/tasks-vision":"data:text/javascript,export const FilesetResolver={};export const PoseLandmarker={};export const HandLandmarker={};export default {};"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+import { riverWorld } from '../src/kit2d/rowing.js';
+import { raft, crocodile } from '../src/kit2d/raft.js';
+import { color, alpha, GENERIC, normalizeLook } from '../src/kit2d/index.js';
+import { CROCS } from '../src/kit2d/croc-ideas.js';
+const q = new URLSearchParams(location.search), frame = q.get('frame') || 'sheet', cv = document.getElementById('c'), c = cv.getContext('2d');
+await document.fonts.load('800 40px Outfit'); await document.fonts.load('400 40px Outfit');
+const T = 1.3, label = (txt, x, y, px) => { c.font = `800 ${px}px Outfit`; c.textAlign = 'center'; c.fillStyle = color('shade.ink'); c.fillText(txt, x, y); };
+const riders = ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'].map((n, i) => ({ tint: n, look: normalizeLook(GENERIC[i]), ang: 0.3 * Math.sin(i * 2 + 1) }));
+const ALL = [['today', (cc, x, y, s, o) => crocodile(cc, x, y, s * 0.9, o), 'Today'], ...CROCS];
+if (frame === 'sheet'){
+  const W = 2400, H = 1100; cv.width = W; cv.height = H;
+  riverWorld(c, W, H, 0, { t: T, rapids: 0.25 });
+  ALL.forEach(([n, fn, name], i) => {
+    const col = i % 3, row = (i / 3) | 0, x = 330 + col * 800, y = 200 + row * 300;
+    fn(c, x, y, 450, { t: T }); label(name, x + 20, y + 140, 50);
+  });
+  c.fillStyle = alpha('earth.snow', 0.55); c.fillRect(40, 810, W - 80, 270);
+  label('In the game (half size) next to the four-rider raft', W / 2, 850, 34);
+  const cw = (W - 80) / 6;
+  ALL.forEach(([n, fn, name], i) => {
+    const cx = 40 + cw * (i + 0.5), ry = 950;
+    raft(c, cx - cw * 0.2, ry + 5, 150, { riders, t: T });
+    fn(c, cx + cw * 0.12, ry + 8, 112, { t: T });
+    label(name, cx, 1065, 30);
+  });
+} else {
+  const W = 600, H = 450; cv.width = W; cv.height = H;
+  riverWorld(c, W, H, 0, { t: T, rapids: 0.25 });
+  const f = ALL.find(a => a[0] === frame); f[1](c, W / 2 - 40, H / 2 + 10, 400, { t: T });
+}
+window.__ready = true;
+</script>
+</body></html>
