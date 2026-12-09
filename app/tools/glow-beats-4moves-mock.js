@@ -107,24 +107,27 @@ function spotsMap(){
   }
   hands(PLAYER_COLORS[0], REST.map(([x, y, h]) => [x * W, y * H, h]));
 }
-/* four children, all doing FAR LEFT in their own lane (a quarter of the screen, the 8 spots squeezed into it) */
+/* four children SHARE one set of the 8 spots (one set across the whole TV). Move 3 FAR LEFT is lit: kids 1 and 2 have landed
+   (two hands overlap on each pad, a burst in each hitter's colour); kids 3 and 4 are still coming in from the middle. */
 function fourKids(){
   road(); shell(4);
-  const LW = W / 4, R = H * 0.05, LANE_X = { 0.1: 0.19, 0.35: 0.365, 0.65: 0.635, 0.9: 0.81 }, map = (fx) => LANE_X[fx] != null ? LANE_X[fx] : fx, move = 3;
-  c.save(); c.strokeStyle = alpha('earth.snow', 0.18); c.lineWidth = 3; c.setLineDash([14, 14]);
-  for (let i = 1; i < 4; i++){ c.beginPath(); c.moveTo(LW * i, H * 0.17); c.lineTo(LW * i, H * 0.97); c.stroke(); } c.restore();
-  for (let i = 0; i < 4; i++){
-    const kid = PLAYER_COLORS[i], lx = i * LW, X = (fx) => lx + LW * map(fx), orbs = [];
-    for (const [, fx, fy, m, h] of SPOTS) if (m !== move) socket(X(fx), H * fy, R, h);
-    SPOTS.filter(s => s[3] === move).forEach(([id, fx, fy, , h], k) => {
-      const x = X(fx), y = H * fy, [nx, ny] = NUDGE[id];
-      if (i === 1 && k === 0 || i === 2 && k === 1){      /* two hits already landed: bursts only, no words */
-        drawPad(c, x, y, R, hcol(h), { k: 1, fade: 0.6, kind: 'pad' }); hexBurst(c, x, y, R * 0.8, kid, 0.3, 0.7);
-      } else padAt(x, y, R, h);
-      orbs.push([lx + LW * map(fx) + nx * W * 0.6, (fy + ny) * H, h]);
-    });
-    hands(kid, orbs);
-  }
+  const R = H * SPOT_R, move = 3, ORB = H * FEEL.radius, orbsBy = [[], [], [], []];
+  for (const [, fx, fy, m, h] of SPOTS) if (m !== move) socket(W * fx, H * fy, R, h);
+  SPOTS.filter(s => s[3] === move).forEach(([id, fx, fy, , h], k) => {
+    const x = W * fx, y = H * fy, [nx, ny] = NUDGE[id];
+    padAt(x, y, R, h);
+    hexBurst(c, x, y, R * 1.0, PLAYER_COLORS[0], 0.45, 0.6); hexBurst(c, x, y, R * 1.25, PLAYER_COLORS[1], 0.6, 0.45);
+    const bx = (fx + nx * 0.5) * W, by = (fy + ny * 0.5) * H;
+    orbsBy[0].push([bx - ORB * 0.5, by - ORB * 0.35, h]); orbsBy[1].push([bx + ORB * 0.6, by + ORB * 0.35, h]);
+    /* kids 3 and 4: on their way from the middle, a short fading dotted trail behind each hand */
+    const tx = (fx + 0.07) * W, ty = (fy + ny) * H;
+    for (const i of [2, 3]){
+      const sx = (0.58 + (i - 2) * 0.09) * W, sy = (0.5 + (k ? 0.1 : -0.1) + (i - 2) * 0.07) * H, ox = sx + (tx - sx) * 0.5, oy = sy + (ty - sy) * 0.5;
+      for (let j = 1; j <= 5; j++){ const f = j / 6; c.save(); c.globalAlpha = 0.55 * f; c.fillStyle = PLAYER_COLORS[i]; c.beginPath(); c.arc(sx + (ox - sx) * f, sy + (oy - sy) * f, ORB * 0.12 + ORB * 0.14 * f, 0, TAU); c.fill(); c.restore(); }
+      orbsBy[i].push([ox, oy, h]);
+    }
+  });
+  orbsBy.forEach((o, i) => hands(PLAYER_COLORS[i], o));
 }
 /* close-up: the two hand orbs with their rings beside a pad of the same colour */
 function legend(){
@@ -142,7 +145,7 @@ function legend(){
 
 await document.fonts.load('900 40px Outfit'); await document.fonts.load('400 40px Outfit');
 if (frame === 'spots-map') spotsMap();
-else if (frame === 'four-kids-move-3') fourKids();
+else if (frame === 'four-kids-shared') fourKids();
 else if (frame === 'hands-legend') legend();
 else oneChild({ 'move-1-high': 1, 'move-2-low': 2, 'move-3-far-left': 3, 'move-4-far-right': 4 }[frame]);
 window.__ready = true;
