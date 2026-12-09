@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { FLOCK, artOf, disposeArt, PterrySky } from '../src/games/pterry-sky.js';
+import game, { FLOCK, artOf, disposeArt, PterrySky, LANE } from '../src/games/pterry-sky.js';
 import ptero, { ROUND, ALT_MIN, ALT_MAX, WONDERS } from '../src/games/ptero-flight.js';
 import { createSkyArt, landH, flyBase, toScene, hash2, U, VS, FLY0, WATER } from '../src/kit3d/pterry-sky.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
@@ -83,4 +83,29 @@ test('the land is the same every time, has water and hills, and Pterry always fl
   assert.ok(high / n > 0.1, 'hills ' + (high / n).toFixed(2));
   assert.ok(lowest >= 20, 'lowest Pterry flies over the land: ' + lowest.toFixed(1) + ' (trees are 6 to 12 tall)');
   assert.deepEqual(toScene(1, 2), { X: -U, Z: 2 * U });
+});
+
+test('forward-only flight (owner, 2026-12-09): Pterry always flies on along the route; a tilt only drifts him across the lane, never out of it, and never turns him round', () => {
+  for (const tilt of [[0.25, 0.55], [0.55, 0.25]]){
+    setup([arms(...tilt)]);
+    const g = game.create(1); let maxLat = 0, prev = { x: g.x, z: g.z }, back = 0;
+    while (!g.over){
+      g.step(DT, W, H); maxLat = Math.max(maxLat, Math.abs(g.lat));
+      const ahead = (g.x - prev.x) * Math.sin(g.rh) + (g.z - prev.z) * Math.cos(g.rh); if (ahead < 0) back++; prev = { x: g.x, z: g.z };
+      assert.ok(Math.abs(g.head - g.rh) < 0.3, 'Pterry faces along the route');
+    }
+    assert.ok(maxLat > LANE * 0.9 && maxLat <= LANE + 1e-9, 'a held tilt reaches the edge of the lane and stops there: ' + maxLat);
+    assert.equal(back, 0, 'never flies backward');
+    assert.ok(g.dist > 300, 'flies on the whole round: ' + g.dist);
+  }
+  /* everything to find or bump is placed on the route, inside the lane */
+  setup([arms(0.4, 0.4)]);
+  const g = game.create(1);
+  while (g.t < 60){
+    g.step(DT, W, H);
+    for (const q of [...g.wonders, ...g.treats, ...g.puffs]){
+      const dx = q.x - g.rx, dz = q.z - g.rz, across = Math.abs(dx * Math.cos(g.rh) - dz * Math.sin(g.rh));
+      assert.ok(across < LANE + 4, 'inside the lane (allowing for the route\'s bend): ' + across.toFixed(1));
+    }
+  }
 });
