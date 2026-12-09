@@ -10,6 +10,8 @@ import { createSkyArt } from '../kit3d/pterry-sky.js';
 
 /* the baby pterosaurs fly along with Pterry for a while, twice a round (seconds: from, to) */
 export const FLOCK = [[18, 32], [58, 72]];
+/* how far ahead a new wonder appears (game units; the painted game's is 20 to 26) */
+export const SPAWN = [38, 44];
 
 let ART = null;
 export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(); return ART; }
@@ -22,7 +24,13 @@ export default {
 };
 
 export class PterrySky extends PteroFlight {
-  constructor(n){ super(n); this.tick = 0; this.artTick = -1; this.dt = 1 / 60; }
+  constructor(n){ super(n); this.nextAt = 2; this.tick = 0; this.artTick = -1; this.dt = 1 / 60; }
+  /* a wonder appears farther ahead than in the painted game (about 130 m in the scene, well inside the clear air) so it grows into view in the distance instead of popping up close by (owner, 2026-12-09) */
+  _spawn(){
+    const a = this.head + (Math.random() - 0.5) * 0.6, d = SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]);
+    this.wonders.push({ x: this.x + Math.sin(a) * d, z: this.z + Math.cos(a) * d, w: WONDERS[this.nth % WONDERS.length], born: this.t });
+    this.nth++;
+  }
   step(dt, W, H){ super.step(dt, W, H); this.tick++; this.dt = dt; }
   tier(){ return ART && !ART.disposed && ART.renderer ? ART.gov.tier : 0; }
 

@@ -18,7 +18,8 @@ import { alpha } from '../games/assets/palette.js';
 const TAU = Math.PI * 2;
 /* the game's world to the scene: U scene units to one game unit across the ground; Pterry flies at FLY0 + alt * VS over the land (the 2D game flew at 1 to 5 units with trees 1 to 2 tall:
    here the trees are 6 to 12 tall and Pterry is 25 to 75 up, about three times higher) */
-export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, WATER = 0.4;
+export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, LAND_RING = 3, WATER = 0.4;
+/* RING: the chunks round Pterry that have trees, herds and clouds (5 by 5); LAND_RING: the bare land goes one ring further (7 by 7), into the haze, so hills and volcanoes come out of the haze instead of popping in */
 export const TREES_PER_CHUNK = 300;
 /* the time a frame may spend building land ahead (ms) */
 export const CHUNK_MS = 3;
@@ -91,7 +92,7 @@ export function createSkyArt(look = LOOK){
   function buildScene(){
     const scene = new THREE.Scene();
     const FOG = col('sky.horizon').clone().lerp(col('earth.peach'), 0.2);
-    scene.fog = new THREE.Fog(FOG, 300, 900);
+    scene.fog = new THREE.Fog(FOG, 300, 800);   /* nearly all haze by the edge of the land ring (the nearest unbuilt land is 720 away), so new land comes out of the haze */
     S = { scene, lit: litMaterial(look), geos: new Set(), mats: new Set(), texs: new Set(), chunks: new Map(), free: [], queue: [], FOG, FOG0: FOG.clone() };
     S.mats.add(S.lit);
     buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings();
@@ -140,7 +141,7 @@ export function createSkyArt(look = LOOK){
 
   function buildWater(){
     const m = new THREE.MeshStandardMaterial({ color: col('touch.lagoon').clone().lerp(col('sea.sunlit'), 0.45), roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 }); S.mats.add(m);
-    const g = new THREE.PlaneGeometry(CHUNK * (RING * 2 + 2), CHUNK * (RING * 2 + 2)).rotateX(-Math.PI / 2); S.geos.add(g);
+    const g = new THREE.PlaneGeometry(CHUNK * (LAND_RING * 2 + 2), CHUNK * (LAND_RING * 2 + 2)).rotateX(-Math.PI / 2); S.geos.add(g);
     S.water = new THREE.Mesh(g, m); S.water.position.y = WATER; S.water.receiveShadow = true; S.scene.add(S.water);
   }
 
@@ -155,7 +156,7 @@ export function createSkyArt(look = LOOK){
     landColours();
     const n = (SEG + 1) * (SEG + 1), idx = [];
     for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++){ const a = j * (SEG + 1) + i, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-    for (let k = 0; k < (RING * 2 + 1) ** 2; k++){
+    for (let k = 0; k < (LAND_RING * 2 + 1) ** 2; k++){
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -197,9 +198,9 @@ export function createSkyArt(look = LOOK){
     /* its trees (fewer in the outer ring: they are far and small), herds and clouds; heights and slopes read off the grid */
     const hHere = (X, Z) => { const fx = (X - x0) / step, fz = (Z - z0) / step, i = Math.min(SEG - 1, Math.floor(fx)), j = Math.min(SEG - 1, Math.floor(fz)), u = fx - i, w = fz - j;
       return lerp(lerp(hAt(i, j), hAt(i + 1, j), u), lerp(hAt(i, j + 1), hAt(i + 1, j + 1), u), w); };
-    const far = Math.max(Math.abs(ci - S.ci), Math.abs(cj - S.cj)) >= RING;
+    ch.ci = ci; ch.cj = cj;
     const trees = [], herds = [], clouds = [];
-    const tries = far ? TREES_PER_CHUNK * 0.55 : TREES_PER_CHUNK;
+    const tries = TREES_PER_CHUNK;      /* (all of them; refill shows only some in the outer tree ring and none beyond it) */
     for (let n = 0; n < tries * 3 && trees.length < tries; n++){
       const X = x0 + hash2(ci * 977 + n, cj, 1) * CHUNK, Z = z0 + hash2(ci, cj * 977 + n, 2) * CHUNK, y = hHere(X, Z), above = y - WATER;
       if (above < 1.4 || y > 34) continue;
@@ -238,7 +239,8 @@ export function createSkyArt(look = LOOK){
     if (ci !== S.ci || cj !== S.cj){
       S.ci = ci; S.cj = cj;
       const want = new Set();
-      for (let i = ci - RING; i <= ci + RING; i++) for (let j = cj - RING; j <= cj + RING; j++) want.add(i + ',' + j);
+      for (let i = ci - LAND_RING; i <= ci + LAND_RING; i++) for (let j = cj - LAND_RING; j <= cj + LAND_RING; j++) want.add(i + ',' + j);
+      S.dirty = true;
       for (const [key, ch] of S.chunks) if (!want.has(key)){ if (ch === S.buildCh){ S.building = null; S.buildCh = null; } S.chunks.delete(key); ch.mesh.visible = false; ch.key = null; ch.trees = []; ch.herds = []; ch.clouds = []; S.free.push(ch); S.dirty = true; }
       S.queue = [...want].filter(k => !S.chunks.has(k)).map(k => k.split(',').map(Number)).sort((a, b) => Math.hypot(a[0] - ci, a[1] - cj) - Math.hypot(b[0] - ci, b[1] - cj));
     }
@@ -312,7 +314,9 @@ export function createSkyArt(look = LOOK){
   function refill(){
     const n = [0, 0, 0], h = [0, 0], cl = { n: 0 };
     for (const ch of S.chunks.values()){
-      for (const [k, x, y, z, s, r] of ch.trees){ if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
+      const d = Math.max(Math.abs(ch.ci - S.ci), Math.abs(ch.cj - S.cj)); if (d > RING) continue;      /* the land ring's outer chunks are bare (they sit in the haze) */
+      const nt = d === RING ? Math.floor(ch.trees.length * 0.4) : ch.trees.length;                    /* fewer trees in the outer tree ring: they are far and small */
+      for (let q = 0; q < nt; q++){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
       for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
       for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
     }
@@ -490,9 +494,10 @@ export function createSkyArt(look = LOOK){
       if (w.kind !== o.kind){ w.kinds.forEach((m, k) => { m.visible = k === o.kind; }); w.fall.visible = o.kind === 7; w.kind = o.kind; }
       const { X, Z } = toScene(o.x, o.z), y = Math.max(landH(X, Z), WATER);
       w.g.position.set(X, y - 0.4, Z); w.g.rotation.y = (o.x * 7.3) % TAU;
-      const age = o.age || 0, pop = o.got ? 1 + 0.25 * Math.sin(Math.min(1, age / 0.5) * Math.PI) : Math.min(1, age / 0.6) * (1 + 0.04 * Math.sin(t * 3));
-      w.g.scale.setScalar(Math.max(0.01, pop)); w.kinds[o.kind].scale.setScalar(WONDER_SIZE[o.kind]); w.fall.scale.setScalar(WONDER_SIZE[7]); w.fall.position.set(0, 12 * WONDER_SIZE[7], -0.6 * WONDER_SIZE[7]);
-      const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : 1) * sstep(30, 90, near);
+      const age = o.age || 0, rise = o.got ? 1 : sstep(0, 2.2, age);      /* a new wonder grows gently up out of the land far ahead, never pops */
+      const pop = o.got ? 1 + 0.25 * Math.sin(Math.min(1, age / 0.5) * Math.PI) : (0.35 + 0.65 * rise) * (1 + 0.04 * Math.sin(t * 3));
+      w.g.scale.setScalar(Math.max(0.01, pop)); w.g.position.y -= (1 - rise) * 24; w.kinds[o.kind].scale.setScalar(WONDER_SIZE[o.kind]); w.fall.scale.setScalar(WONDER_SIZE[7]); w.fall.position.set(0, 12 * WONDER_SIZE[7], -0.6 * WONDER_SIZE[7]);
+      const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : rise) * sstep(30, 90, near);
       w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3)); w.ring.visible = k > 0.02; w.ringM.opacity = 0.9 * k; w.ring.scale.setScalar(1 + 0.06 * Math.sin(t * 4));
       if (o.kind === 0) vs.unshift({ x: X, z: Z, top: y + 30, small: true });
     });
