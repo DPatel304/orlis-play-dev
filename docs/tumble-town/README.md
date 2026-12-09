@@ -121,3 +121,19 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 `stills/` (1 kid at 960x540, from `tools/tumble-town-stills.mjs`; `dpr1-t*.jpg` at pixel ratio 1 and `dpr2-t*.jpg` at pixel ratio 2, `t` = round seconds: 4 first walk, 14 crank, 28 arms up, 40 and 52 flight, 60 and 66 crash). The pixel-ratio-2 run found no canvas-transform drift. The same pictures are in the project files under `orlis/tumble-town/3d-dpr*`.
 
 A full-round video (one kid, no sound) is in the project files: `orlis/tumble-town/tumble-town-3d-round.mp4`. The mockup video is `orlis/tumble-town/trebuchet-mockup-v2.mp4`.
+
+## Less chaos: aim and power decide how far the chain goes (2026-12-08)
+The owner found it "almost too easy to cause so much chaos". On its own, the ball now drifts 3.5 to 6 m off the middle, a new side each shot, so the child has to lean to aim.
+A shot's quality is half power and half aim (`quality` in `tumble-town-world.js`). The gates:
+- Under 0.45: the shop, the first dominoes and the small volcano.
+- 0.45 and up: also the second domino run, the soda rocket and the big volcano.
+- 0.72 and up: also the long run to the golden cupcake.
+Lava and the gumball machines are gentler than before.
+
+Node runs of one shot (233 buildings), buildings toppled:
+- weak shot: about 4 to 22;
+- good shot: about 20 to 60;
+- great shot: about 45 to 70.
+Before this change, every shot toppled 65 to 100, whatever its power or aim.
+
+Playtest with the rig aiming at the ring: 1c, 2m and 4m all finish.

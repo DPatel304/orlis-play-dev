@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, disposeArt, artOf } from '../src/games/tumble-town.js';
-import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline } from '../src/games/tumble-town-world.js';
+import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, GATE, DRIFT, quality } from '../src/games/tumble-town-world.js';
 import { createTownArt } from '../src/kit3d/tumble-town.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -51,14 +51,15 @@ function run(g, until, does = () => null, stop = null){
 /* the usual eager child: does whatever the stage asks for while it is their shot (lean: which way) */
 const eager = (lean = 'lean+', who = () => true) => (i, g) => {
   if (!who(i) || g.upSeat() !== i) return null;
+  if (g.phase() === 'fly' && lean === 'aim'){ const r = g.shot.flight.ring.x; return r > 0.6 ? 'lean+' : r < -0.6 ? 'lean-' : null; }   /* aims: leans the ring back to the middle */
   return { crank: 'crank', run: 'run', arms: 'up', fly: lean }[g.phase()] || null;
 };
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' || k === 'height' ? 10 : k === 'canvas' ? null : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 const TIER = 4;     /* (the smallest town: the flow tests run real physics, only less of it) */
 
 /* one whole shot in the world: fly, land, crash until settled */
-function crash(power, lean, tier = 0, until = null){
-  const T = new Town({ tier }); T.startFlight(RELEASE, power);
+function crash(power, lean, tier = 0, until = null, drift = 0){
+  const T = new Town({ tier }); T.startFlight(RELEASE, power, drift);
   for (let i = 0; i < FLY_SECS * 30 + 2; i++){ T.flightStep(DT, lean); T.step(DT); }
   let n = 0; while (!(until ? until(T) : T.settled) && n++ < 30 * 90) T.step(DT);
   return T;
@@ -107,9 +108,13 @@ test('nothing wakes the whole town: most bodies are still asleep one second afte
 });
 
 test('leaning moves the landing point (a few metres), power moves it along the plaza, and the ring shows where', () => {
-  const land = (lean, p = 0.6) => { const T = new Town({ tier: TIER }); const f = T.startFlight(RELEASE, p); while (!f.done) T.flightStep(DT, lean); return { x: f.pos.x, z: f.land.z, ring: f.ring.x }; };
+  const land = (lean, p = 0.6) => { const T = new Town({ tier: TIER }); const f = T.startFlight(RELEASE, p, 0); while (!f.done) T.flightStep(DT, lean); return { x: f.pos.x, z: f.land.z, ring: f.ring.x }; };
   const c = land(0), r = land(1), l = land(-1);
-  assert.ok(Math.abs(c.x) < 0.01, 'no lean: down the middle');
+  assert.ok(Math.abs(c.x) < 0.01, 'no lean and no drift: down the middle');
+  /* on its own the ball drifts off the middle (a new side each shot), so the child has to lean to aim */
+  const drifts = [1, 2, 3, 4, 5, 6].map(seed => { const T = new Town({ tier: TIER, seed }); const f = T.startFlight(RELEASE, 0.6); while (!f.done) T.flightStep(DT, 0); return f.pos.x; });
+  assert.ok(drifts.every(x => Math.abs(x) >= DRIFT[0] - 1e-6 && Math.abs(x) <= DRIFT[1] + 1e-6), 'drifts ' + drifts);
+  assert.ok(drifts.some(x => x > 0) && drifts.some(x => x < 0), 'both sides: ' + drifts);
   assert.ok(r.x < c.x - 3 && l.x > c.x + 3, `leaning right (the child's right, the screen's right) goes the way it should: ${l.x} ${c.x} ${r.x}`);
   assert.ok(Math.abs(r.x) <= STEER_MAX + 1e-6 && Math.abs(l.x) <= STEER_MAX + 1e-6, 'a few metres, not the whole town');
   assert.ok(land(0, 1).z > land(0, 0).z + 5, 'power sets how far it flies');
@@ -123,7 +128,17 @@ test('a weak shot still starts a chain: nothing is lost', () => {
     const T = crash(power, lean, 3, (t) => t.mile.a != null && t.info().hit >= 1 && t.s > 6);
     const i = T.info(); assert.ok(i.mile.a != null && i.hit >= 1, `power ${power} lean ${lean}: ${JSON.stringify(i.mile)} hit ${i.hit}`);
   }
-  const T = crash(0, 0, 3); assert.ok(T.info().gold, 'even a weak shot ends with the golden cupcake');
+});
+
+test('aim and power decide how far the chain goes (the owner: not too easy): a weak or wild shot stops at the small volcano, a good one reaches the big volcano, only a great one gets the golden cupcake', () => {
+  assert.ok(quality(1, 0) === 1 && quality(0, 0) === 0.5 && quality(1, 8) === 0.5 && quality(0.6, 1) > quality(0.6, 4), 'half power, half aim');
+  const weak = crash(0.2, 0, 1, null, 5).info();
+  assert.ok(weak.v1 && !weak.rocket && !weak.v2 && !weak.gold, 'weak: ' + JSON.stringify(weak.mile));
+  const good = crash(0.6, 0, 1, null, 4).info();
+  assert.ok(good.rocket && good.v2 && !good.gold, 'good: ' + JSON.stringify(good.mile));
+  const great = crash(1, 0, 1, null, 0).info();
+  assert.ok(great.gold, 'great: ' + JSON.stringify(great.mile));
+  assert.ok(weak.hit < great.hit && weak.hit < good.hit, `the better the shot, the more falls: ${weak.hit} ${good.hit} ${great.hit}`);
 });
 
 test('a jump rumbles the town near the front of the chain: a small impulse that wakes pieces', () => {
@@ -155,7 +170,7 @@ test('the cards and the rails follow the stage', () => {
 
 test('one child plays three shots and the round is over when the last chain has settled; the score is theirs', () => {
   players(1); const g = game.create(1, { tier: TIER });
-  run(g, 1200, eager(), (x) => x.over);
+  run(g, 1200, eager('aim'), (x) => x.over);
   assert.equal(g.over, true); assert.equal(g.shots[0], 3); assert.equal(g.done.length, 3);
   assert.ok(g.shot.phase === 'settled'); assert.ok(g.score[0] > POINTS.gold, 'score ' + g.score[0]); assert.ok(g.golds[0] >= 3 && g.toppled[0] > 3);
   assert.equal(g.winner(), null); assert.equal(g.tally().length, 1); assert.match(g.summary(1), /things tumbled/);

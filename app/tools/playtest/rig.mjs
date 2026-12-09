@@ -1369,7 +1369,9 @@ export const BRAINS = {
       else if (ph === 'fly'){
         p.releaseHands(now);
         if (m.leanAt == null) m.leanAt = now + p.delay + 0.6 + p.rng() * 1.5;
-        m.leanNow = (m.leanNow || 0) + ((now >= m.leanAt ? m.leanTo : 0) - (m.leanNow || 0)) * Math.min(1, dt * 2.5);
+        /* aims: leans to bring the ring back to the middle (it drifts off on its own), a little late and not always perfectly (leanTo's size is how hard this child leans) */
+        const ring = g.shot && g.shot.flight ? g.shot.flight.ring.x : 0, want = ring > 0.9 ? Math.abs(m.leanTo) : ring < -0.9 ? -Math.abs(m.leanTo) : 0;
+        m.leanNow = (m.leanNow || 0) + ((now >= m.leanAt ? want : 0) - (m.leanNow || 0)) * Math.min(1, dt * 2.5);
         p.cmd.lean = m.leanNow * 0.9 * p.amp.lean;
       } else if (ph === 'crash' || ph === 'settled'){
         /* a hop every few seconds: it rumbles the town near the front of the chain */
