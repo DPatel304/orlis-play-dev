@@ -39,6 +39,12 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 - **Ending:** after the last child's last ball: fireworks, then the shell's Finished! and results (stands in metres).
 - **Song:** none; the Orlis music plays. Existing sounds only (windup, spring, whoosh, pat, thump, sparkles, fanfare, cheer, boing, hooray).
 
+**The world past the fence (the owner, 2026-12-09: "make the background behind the stadium more interesting and make it so you can hit way beyond the end
+of the stadium").** Past the fence (`kit2d/ballfield.js`, `beyond()`): a lane out to a little town, a duck pond (a ball that lands in it splashes), a windmill, a
+big wheel, a water tower with a star, a striped field, orchards, hills, snowy mountains, hot-air balloons, and distance signs and chalk arcs every 50 m.
+A hit right on the ball now flies on past the town (`distanceOf`: about 100 m at q 0.8, 170 m at 0.9, 260 m at 1). The camera follows a hit as a chase camera,
+behind the ball on its line from home and a little below it, looking ahead between the ball and where it will land; things it flies past fade out.
+
 ## How the swing is read
 - River Row's stroke reading (`rowing-race.js`: `swingOf`, `paddleStep`, `readFlow`) in the child's own shoulder widths: a sweep of the hands' middle across
   the body, or any fast sideways move (`SWING.fast`). Only the batter's swing counts.
