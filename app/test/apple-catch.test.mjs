@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, steerOf, basketFor, xFor, ROUND, FINALE, GRASS, BEATS, BIG_AT } from '../src/games/apple-catch.js';
+import game, { timeline, steerOf, basketFor, xFor, ROUND, FINALE, GRASS, BEATS, BIG_AT, DROPS, GOAL, CHEER } from '../src/games/apple-catch.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -47,6 +47,14 @@ test('more children hold a bigger basket, always on the screen', () => {
   const one = basketFor(1), four = basketFor(4);
   assert.ok(four.w > one.w);
   for (const b of [one, four]){ assert.ok(xFor(-1, b) - b.half >= 0 && xFor(1, b) + b.half <= 1); }
+});
+
+test('the basket and its holders are big: one child is 0.4 of the picture tall, four still leave the basket room to travel', () => {
+  const one = basketFor(1, W, H), four = basketFor(4, W, H);
+  assert.ok(one.h >= 0.38 * H, `one holder ${one.h / H}`);
+  assert.ok(four.h >= 0.32 * H, `four holders ${four.h / H}`);
+  assert.ok(four.hi - four.lo >= 0.5, `four can still steer across half the picture (${(four.hi - four.lo).toFixed(2)})`);
+  assert.ok(one.rim > 0.75 && one.rim < 0.9 && four.rim > 0.75, 'the rim stays low, with the sky above it to see the apples fall');
 });
 
 test('leaning together moves the basket all the way over; standing straight brings it back to the middle', () => {
@@ -103,6 +111,53 @@ test('a beat\'s apple comes down to the side of the basket, and the team that le
   caught = g.caught;
   const due = BEATS.filter(t => t < 29).length;
   assert.ok(caught >= due - 1, `caught ${caught} of ${due}`);
+});
+
+test('more to chase: from early on two or three apples are up at once, and each is in reach of the one before', () => {
+  /* the first few seconds: one every 2 s; then every 1.33 s, but never closer than that before the shower */
+  for (let k = 1; k < DROPS.length; k++) assert.ok(DROPS[k].at - DROPS[k - 1].at >= (DROPS[k].at <= 8 ? 1.95 : 1.3), 'staggered');
+  assert.ok(DROPS.length >= 40, `${DROPS.length} apples before the shower`);
+  players(1);
+  const g = game.create(1);
+  let busy = 0, falling = 0, frames = 0, gaps = [], last = null;
+  for (let t = 0; t < 50; t += DT){
+    g.step(DT, W, H);
+    if (t > 8){ frames++; if (g.items.length >= 2) busy++; if (g.items.filter(a => a.state === 'fall').length >= 2) falling++; }
+    /* (an apple is first seen hanging: where it lands is where it starts plus its drift on the way down) */
+    for (const a of g.items) if (!a.seen && !a.squirrel && a.kind !== 'big'){
+      a.seen = true; const x = a.x + a.vx * (a.at - a.drop);
+      if (last) gaps.push([Math.abs(x - last.x), a.at - last.at]);
+      last = { x, at: a.at };
+    }
+  }
+  assert.ok(busy / frames > 0.95, `two or more apples up (hanging or falling) ${Math.round(busy / frames * 100)} % of the time`);
+  assert.ok(falling / frames > 0.6, `two or more falling ${Math.round(falling / frames * 100)} % of the time`);
+  /* where each lands is at most a basket's quick move from the one before (about 0.3 of the picture in 1.3 s) */
+  for (const [dx, dt] of gaps) assert.ok(dx <= 0.33 || dt > 3, `a jump of ${dx.toFixed(2)} in ${dt.toFixed(2)} s`);
+});
+
+test('the holders cheer on a catch: a hop and a grin, a bigger hop with arms up for a golden one', () => {
+  players(2);
+  const g = game.create(2);
+  run(g, 0.3);
+  const drop = (kind) => { const b = g.basket(); g.items.push({ ...g._apple(kind, g.x, g.t + 0.2, { secs: 0.2 }), state: 'fall', y: b.rim - 0.03, vy: 0.3 }); };
+  drop('apple'); run(g, 0.2);
+  const plain = g.cheerOf(0);
+  assert.ok(plain.hop > 0 && !plain.arms, 'a plain apple: a hop, still holding on');
+  assert.ok(g.joy[0] > 0, 'and a grin');
+  run(g, 1);
+  assert.equal(g.cheerOf(0).hop, 0, 'then back down');
+  drop('gold'); run(g, 0.3);
+  const gold = g.cheerOf(0);
+  assert.ok(gold.arms && gold.hop > CHEER.apple.hop, 'a golden one: arms up, a bigger hop');
+  drop('apple'); run(g, 0.15);
+  assert.ok(g.cheerOf(0).arms, 'a plain apple straight after does not cut the golden cheer short');
+});
+
+test('the goal bar: three stars want most of the round caught', () => {
+  /* everything that can come down: the drops (the big one 5), the squirrel's three, the shower's (every fourth golden) */
+  const shower = Math.ceil((ROUND - 2.5 - FINALE) / 0.7), most = DROPS.length + 4 + 3 + shower + Math.floor(shower / 4) * 2;
+  assert.ok(GOAL >= most * 0.55 && GOAL <= most * 0.75, `goal ${GOAL} of about ${most}`);
 });
 
 test('the round passes the pacing rules (short round)', () => {

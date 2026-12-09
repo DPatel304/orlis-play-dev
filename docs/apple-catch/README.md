@@ -14,20 +14,22 @@ is different because the whole team holds and steers one basket together, each c
 - **Type:** Catch (fixed stage, 2D kit). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games). It replaced Bunny Blanket in LABS on 2026-12-08 (the owner's choice); Bunny Blanket's module stays, listed nowhere, and Apple Catch reuses its butterfly.
 - **Moves:** lean (the `lean` card), and nothing else. Nothing is touched, so the game sets `noHands: true` (0110) and no hand dots are drawn.
 - **Round:** 90 s, a short round (0079). There is no song of its own (the Orlis music plays) and no captions in play except the first hint ("Lean to catch the apples" / "Lean together to catch the apples").
-- **Score:** an apple 1, a golden apple 3, the big golden apple 5. There is one goal bar with three stars, full at 25. The results are one shared stand ("We did it!"): `winner()` is null and `teamTotal()` is the points. Every catch counts for every child holding the basket.
+- **Score:** an apple 1, a golden apple 3, the big golden apple 5. There is one goal bar with three stars, full at 55 (of about 82 a round can give; it was 25 before the trail apples came in, 2026-12-09). The results are one shared stand ("We did it!"): `winner()` is null and `teamTotal()` is the points. Every catch counts for every child holding the basket.
 - **Art:** new, in `app/src/games/apple-catch-art.js`: the orchard (sky, sun, far rows of apple trees, two big trees whose canopy runs across the top), the smiling apples (object colours scarlet and orange, gold for the bonus), the wicker basket and the squirrel. The children are their own characters (`ui/avatar-art.js` `body`, the look from `crew.lookOf`). The bird is `kit2d/rocket.js`'s and the butterfly is Bunny Blanket's.
 
 | Time | Stage | What happens | Move |
 |---|---|---|---|
-| 0:00 | Warm-up | One apple at a time wiggles on its branch, drops, and lands to one side of the basket, then the other, every 4 s (falling a little slower) | lean |
+| 0:00 | Warm-up | An apple wiggles on its branch, drops, and lands to one side of the basket, then the other, every 4 s (the lean beat). Between the beats come trail apples, each a short step on from the one before: one in the first gap, then two (an apple every 1.33 s), so two or three are up at once. Warm-up apples fall a little slower and the beats land nearer | lean |
 | 0:12 | | A bluebird flies across | |
-| 0:22 | The breeze | The canopy sways, wind streaks blow, and the apples drift sideways as they fall | lean |
-| 0:36 | | A squirrel scampers along the branches and knocks three apples loose in a row | |
+| 0:22 | The breeze | The canopy sways, wind streaks blow, and the apples fall faster, drifting sideways; the beats swing further | lean |
+| 0:36 | | A squirrel scampers along the branches and knocks three apples loose in a row (no trail apples while they come down) | |
 | 0:50 | Golden | | lean |
-| 0:52 | | The big golden apple wobbles, then floats down slowly, sparkling (5 points, confetti) | |
+| 0:52 | | The big golden apple wobbles, then floats down slowly, sparkling (5 points, confetti; no trail apples just around it) | |
 | 1:04 | | A butterfly | |
 | 1:16 | Apple shower (finale) | Apples from all over every 0.7 s, every fourth one golden | lean |
 | 1:28 | | The celebration: confetti, a cheer, everyone grins | |
+
+**More to chase (the owner, 2026-12-09).** Before this change the first 50 s had usually one apple in the air and a lot of empty sky. The beats are unchanged (they are what the pacing checker reads as the lean actions, as the shower's 3 s beats are), and the trail apples ride between them: they ask for the same move, a small step on, never a jump the basket cannot make in time (`TRAIL`, `DROPS`). Each apple's landing spot is set from the one before it, not from where the basket happens to be, so a chain is always in reach.
 
 **Nothing is lost:** an apple that misses lands with a soft bump on the grass and rolls away smiling. Nothing takes a point away.
 
@@ -37,11 +39,12 @@ is different because the whole team holds and steers one basket together, each c
 - **Each child's lean** is White Water's `leanOf` (Rocket Race's torso lean: the shoulders against the hips in the child's own shoulder widths, with a dead zone of 0.07 and full at 0.5. With no hips in view it uses the shoulders' shift; with the mouse it uses the side of the screen).
 - **The team's steer** is the average lean of the children in view, times 1.25, so everyone leaning is all the way over (`steerOf`). Leaning opposite ways cancels out, and one child alone steers it fully. A child who steps out stops counting.
 - **The lean sets where the basket is, not how fast it moves.** Standing straight brings it back to the middle; leaning all the way takes it to the edge (`xFor`). It follows like a quick spring (about a fifth of a second). This is easier to stop under an apple than speed steering.
-- **The holders:** every child seen this round, left to right in the order they stood when first seen. Each one is drawn leaning as their own child leans, with two fists of their colour on the rim. More children hold a bigger basket (`basketFor`: one child is about 300 px wide on a 1080p picture, four about 640 px).
-- **A catch:** a falling apple is drawn in front of the holders and behind the basket's front edge, so it drops past the children into the basket (the owner, 2026-12-09); a miss below the rim goes in front of the basket. The apple comes down through the rim over the basket. There is a little slack past the rim, and a gentle pull toward the basket in the last stretch, so a near miss still counts. The basket bounces and glows, the apple stays in the pile, and the holders grin. A "+1" shows only when one child plays (0088).
+- **The holders:** every child seen this round, left to right in the order they stood when first seen. Each one is drawn leaning as their own child leans, with two fists of their colour on the rim. More children hold a bigger basket (`basketFor`: one child is 0.4 of the picture's height and the basket about 410 px wide on a 1080p picture; four are 0.33 tall and the basket about 810 px, which still leaves it more than half the picture to travel). They were made bigger on 2026-12-09 (the owner: the basket and the Cubos were small at the bottom; they were 0.3 and 0.25).
+- **The cheer:** on every catch the holders hop (one after another along the row, a little wave) and grin, and the basket hops with them. A golden apple is a bigger, longer hop with both arms thrown up (they let go of the rim for a moment); the big golden one and the celebration are the biggest (`CHEER`). With reduced motion they grin and throw their arms up without the hop.
+- **A catch:** a falling apple is drawn in front of the holders and behind the basket's front edge, so it drops past the children into the basket (the owner, 2026-12-09); a miss below the rim goes in front of the basket. The apple comes down through the rim over the basket. There is a little slack past the rim, and a gentle pull toward the basket in the last stretch, so a near miss still counts. The basket bounces and glows, the apple stays in the pile, and the holders cheer. A "+1" shows only when one child plays (0088).
 
 ## Where it is
-- The game is `app/src/games/apple-catch.js`; its art is `app/src/games/apple-catch-art.js`; the tests are `app/test/apple-catch.test.mjs` (9).
+- The game is `app/src/games/apple-catch.js`; its art is `app/src/games/apple-catch-art.js`; the tests are `app/test/apple-catch.test.mjs` (13).
 - The cover is in `app/src/ui/covers.js` and the tile and blurb are in `app/src/ui/menu.js`. It is registered in `LABS` in `app/src/games/index.js`.
 - The rig's brain is in `app/tools/playtest/rig.mjs` (`apple-catch`: each body leans as far as the basket must be from the middle to be under the next apple, a little late, with a child keener than a grown-up).
 - `test/no-purple-no-hand-dots.test.mjs` now lists the two whole-body games that say `noHands`: Ninja Course and Apple Catch.
@@ -51,19 +54,21 @@ is different because the whole team holds and steers one basket together, each c
 
 | Line-up | Seed 1 | Seed 2 |
 |---|---|---|
-| 1c (one child) | 22 | 17 |
-| 1a (one grown-up) | 22 | 27 |
-| 2m | 30 | 28 |
-| 3m | 32 | 32 |
-| 4c | 31 | 30 |
-| 4m | 31 | 32 |
+| 1c (one child) | 50 | 49 |
+| 1a (one grown-up) | 53 | 45 |
+| 2m | 60 | 63 |
+| 3m | 64 | 67 |
+| 4c | 71 | 66 |
+| 4m | 67 | 68 |
 
-The most a round can give is about 50 points. White Water's rig numbers are unchanged (1c 96, 2m 66/51, 4m 21-25).
+The most a round can give is about 82 points. The goal (55) is set so the rig's teams of two to four fill it and its single players reach two stars and nearly three; real children lean less cleanly than the rig, so three stars should take a good round. (Before the trail apples: 1c 22/17, 1a 22/27, 2m 30/28, 3m 32/32, 4c 31/30, 4m 31/32, against a goal of 25 and about 50 to win.) White Water's rig numbers are unchanged (1c 96, 2m 66/51, 4m 21-25).
 
 ## Not checked yet
 - **On the real TV with real children and a camera.** The rig leans cleanly toward the next apple; real children will lean less cleanly, and the dead zone and full lean have not been measured for this game.
+- Whether two or three apples at once is too busy for a single small child, or the trail reads clearly as "follow it" on the TV.
+- The pictures in `stills/` were taken before 2026-12-09: they show the smaller holders and one apple at a time. They have not been retaken.
 - Whether position steering feels right when four children disagree. The basket hovers near the middle; that is forgiving, but it may feel unresponsive to the child who is leaning.
-- The goal (25) is set from the rig. Real teams will score lower; the TV test should say whether two stars is the usual.
+- The goal (55) is set from the rig. Real teams will score lower; the TV test should say whether two stars is the usual.
 - The capture tool reports transform drift at 1920x1080 with a pixel ratio of 2 from its very first frame, before the game draws: the canvas scale is 1.12 against an expected 1.12, so it is the check's rounding at that size. At 960x540 with a pixel ratio of 2, the whole round has no drift.
 
 ## Pictures
