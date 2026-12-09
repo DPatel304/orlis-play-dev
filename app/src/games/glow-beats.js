@@ -15,8 +15,8 @@
 
    THE SONG (an original kids' dance-pop song, 0080: audio/songs.js 'glow-beats', docs/songs/glow-beats.plan.json) is the master: the round is as long as the song, every stage and surprise starts on one of its
    sections, and the CHART (a pure function of the song's beat grid) puts every pad exactly on a beat of the grid (audio/beat.js).
-     0-30 s           the owner's opening (DANCE): up x4, down x4, up x2, down x2, hold up (both hands), sides x4, hold up, up x4, down x3; the lights come up at 8 s
-     Drop 30-44       left, left, right, right, up, down, sides: a move every 2 beats (MOVE_GAP)
+     0-30 s           the owner's opening (DANCE): up x4, down x4, up x2, down x2, (a 2-beat rest) hold up (both hands) at 15 s, sides x4, up x2, down x2, sides x3 (filler), hold up at 29 s, up x4, down x3; the lights come up at 4 s
+     Drop 30-44       the opening finishes (to 38 s), then left, left, right, right to the breakdown: a move every 2 beats (MOVE_GAP)
      Breakdown 44-58  the breather (the moon): a move every 4 beats; a double hold at 54 s
      Build 2 58-66    a tunnel of arches, the far pairs again, rising
      Final drop 66-82 fireworks, sides, up, left, right, down and a double hold at 77 s
@@ -114,14 +114,15 @@ export function snakeAt(t, beatT){
    THE DANCE is written as PHRASES (owner, 2026-12-09, "what a dance should look like"): [name, how many times, beats between the moves (optional: MOVE_GAP)] or ['rest', beats]. The names:
      up (HIGH, both hands up)  down (LOW, both hands down)  left (FAR LEFT pair)  right (FAR RIGHT pair)  sides (one hand each side, arms out wide)
      holdUp / holdDown (BOTH hands hold a snake, on the high pair / on the low pair, HOLD_BEATS beats; the next move lands HOLD_BEATS + MOVE_GAP after it)
-   The owner's opening is the first nine phrases (nothing else is added to it). */
+   The owner's opening is those nine phrases in that order, with a 2-beat rest before the first hold (15 s) and ONE filler (up x2, down x2, sides x3) between the sides x4 and the second hold (29 s), so the second hold lands later (owner: "Move the second hold later"). */
 export const MOVE_GAP = 2;                            /* beats between one move and the next (2 = a move a second at 120 bpm; set 1 for a move on every beat) */
 export const DANCE_START = 4;                         /* the beat the first move lands on (a pad flies FLIGHT_BEATS, so the first pads take off as the round starts) */
 export const DANCE = [
   /* the owner's opening: "Both hands go up, up, up, up / then both hands go down, down, down, down / then up, up / down, down, / hold up for 4 beats / left+right (one hand each side) 4 times / hold up for 4 beats / up, up, up, up / down, down, down" */
-  ['up', 4], ['down', 4], ['up', 2], ['down', 2], ['holdUp', 1], ['sides', 4], ['holdUp', 1], ['up', 4], ['down', 3],
-  /* the drop (30 s): the far pairs in groups, left, left, right, right (a beat pair between the far sides), then sides */
-  ['left', 2], ['rest', 2], ['right', 2], ['up', 2], ['down', 2], ['sides', 4],
+  ['up', 4], ['down', 4], ['up', 2], ['down', 2], ['rest', 2], ['holdUp', 1], ['sides', 4], ['up', 2], ['down', 2], ['sides', 3], ['holdUp', 1], ['up', 4], ['down', 3],
+  /* (owner, 2026-12-09: "Move the second hold later": the filler up x2, down x2, sides x3 between the sides x4 and the second hold, and a 2-beat rest (a breath) before the first hold, are the only additions: the holds land at 15 s and 29 s, 14 s apart, and 29 s to the moon at 44 s is 15 s) */
+  /* the drop's dance (38 s): the far pairs, left, left, (a beat pair of rest) right, right, to the breakdown at 44 s */
+  ['left', 2], ['rest', 2], ['right', 2],
   /* the breakdown (44 s): calm, a move every 4 beats, then a hold (the moon) */
   ['up', 2, 4], ['down', 2, 4], ['sides', 1, 4], ['holdDown', 1], ['up', 1],
   /* build 2 (58 s): the same groups again, rising */
@@ -161,9 +162,9 @@ export const MAX_PER_CHILD = CHART.reduce((s, e) => s + (e.hold ? HOLD_POINTS : 
 
 /* ---------- the schedule: the surprises (the times are the song's sections; the holds are the rest) ---------- */
 export const SCHEDULE = [
-  { at: at(1), kind: 'lights' },                       /* the party starts: the road and the string lights come up */
+  { at: at(1) / 2, kind: 'lights' },                       /* the party starts: the road and the string lights come up */
   { at: at(2), kind: 'road', pace: false },            /* the road lights up ahead: the arches start */
-  { at: at(3), kind: 'drop' },                         /* the rush: confetti, a boom */
+  { at: at(3), kind: 'drop', pace: false },                         /* the rush: confetti, a boom */
   { at: at(4), kind: 'moon' },                         /* the moon and the stars come out */
   { at: at(5), kind: 'tunnel', pace: false },          /* a tunnel of arches */
   { at: at(6), kind: 'fireworks' },
