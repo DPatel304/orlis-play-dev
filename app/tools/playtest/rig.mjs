@@ -1148,18 +1148,34 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Treasure Trail: at a fork each person picks a way (most follow the gold clue, some don't) and leans to it, or steps toward its door and jumps */
+  /* ------------------------------------------------------------ Treasure Trail: at a fork each person picks a way (most follow the gold clue, some don't) and leans to it, or steps toward its door and jumps;
+     on the trail between forks they do the trail's move with Pebble (hop, duck, reach, run) */
   'treasure-trail': {
     act(ctx, p, now, dt){
       const g = ctx.inst; p.mem.now = now; p.cmd.hold = false;
       const ask = g && typeof g.asks === 'function' ? g.asks() : null, m = p.mem.tt || (p.mem.tt = { key: '', way: -1, home: null, at: 0 });
       if (!ask){
         m.key = ''; p.cmd.lean = (p.mem.leanNow || 0) * 0.5; p.mem.leanNow = p.cmd.lean;
-        /* on the trail between scenes: jump with Pebble's hops (most children, now and then) */
-        if (g && typeof g.hopSoon === 'function' && g.hopSoon()){ if (m.hopKey !== g.treks){ m.hopKey = g.treks; m.hops = p.rng() < (p.isChild ? 0.8 : 0.5); } if (m.hops){ p.state = 'on'; doMove(p, 'jump', now, dt); return; } }
+        /* on the trail between scenes (and the run back to the beach): do the trail's move with Pebble - jump his hops, duck his branches, reach for his coconuts,
+           run from the wave (most children each time, a grown-up now and then) */
+        const mv = g && typeof g.moveSoon === 'function' ? g.moveSoon() : (g && typeof g.hopSoon === 'function' && g.hopSoon() ? 'hop' : null);
+        const was = m.mv; m.lastMv = was; m.mv = mv;
+        if (mv){
+          /* (joining in is decided afresh for each thing on the trail: a child most times, a grown-up about half) */
+          if (m.lastMv !== mv) m.hops = p.rng() < (p.isChild ? 0.85 : 0.55);
+          if (m.hops){
+            p.state = 'on';
+            /* (one hop per thing on the trail: a new hop each time the game starts asking again; doMove's own rhythm would skip every other one) */
+            if (mv === 'hop'){ if (m.lastMv !== 'hop') p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); }
+            else if (mv === 'duck'){ p.cmd.crouch = 0.9 * p.amp.squat; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); }
+            else if (mv === 'reach') doMove(p, 'armsup', now, dt);
+            else doMove(p, 'run', now, dt);
+            return;
+          }
+        }
         idleStance(p, now, null); p.state = 'idle'; return;
       }
-      const key = g.tries + ':' + ask.node;
+      m.mv = null; const key = g.tries + ':' + ask.node;
       if (m.key !== key){ m.key = key; m.home = p.sx; m.at = g.t + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.8; m.way = ask.clue >= 0 && p.rng() < (p.isChild ? 0.6 : 0.75) ? ask.clue : (p.rng() < 0.5 ? 0 : 1); }
       if (g.t < m.at){ idleStance(p, now, null); return; }
       const d = m.way ? 1 : -1; p.state = 'on';

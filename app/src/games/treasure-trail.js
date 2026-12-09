@@ -23,10 +23,14 @@
 import { color } from './assets/palette.js';
 import { Juice, clamp } from './common.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
+import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 import { sfx } from '../audio/sound.js';
 import { createFx } from '../ui/juice.js';
 import { MomentSlot } from './moments.js';
 import { JumpWatch, HOP } from '../tracking/jump.js';
+import { DuckWatch } from '../tracking/duck.js';
+import { ArmsUpWatch, armsUpOf } from '../tracking/arms-up.js';
+import { RunWatch } from '../tracking/run-in-place.js';
 import { leanOf } from './white-water.js';
 import { crew } from '../ui/crew.js';
 import { body, cuboFigure } from '../ui/avatar-art.js';
@@ -37,15 +41,15 @@ import * as A from './treasure-trail-art.js';
 export const STORY = {
   start: 'beach',
   forks: {
-    beach: { scene: 'beach', move: 'lean', ways: [{ to: 'hill', pic: 'palms' }, { to: 'cove', pic: 'rocks' }] },
-    hill: { scene: 'hill', move: 'jump', ways: [{ to: 'river0', pic: 'door', col: A.DOOR_COLS[0] }, { to: 'river1', pic: 'door', col: A.DOOR_COLS[1] }] },
-    cove: { scene: 'cove', move: 'jump', ways: [{ to: 'lagoon0', pic: 'arch', col: A.ARCH_COLS[0] }, { to: 'lagoon1', pic: 'arch', col: A.ARCH_COLS[1] }] },
+    beach: { scene: 'beach', move: 'lean', trek: 'hop', ways: [{ to: 'hill', pic: 'palms' }, { to: 'cove', pic: 'rocks' }] },
+    hill: { scene: 'hill', move: 'jump', trek: 'duck', ways: [{ to: 'river0', pic: 'door', col: A.DOOR_COLS[0] }, { to: 'river1', pic: 'door', col: A.DOOR_COLS[1] }] },
+    cove: { scene: 'cove', move: 'jump', trek: 'run', ways: [{ to: 'lagoon0', pic: 'arch', col: A.ARCH_COLS[0] }, { to: 'lagoon1', pic: 'arch', col: A.ARCH_COLS[1] }] },
     /* the third fork (LEAN again): behind either hill door the jungle river (the rope bridge or the stepping stones; the teal door's river in the evening light),
        through either sea arch the lagoon (ride the turtle or the raft) */
-    river0: { scene: 'river', look: 0, move: 'lean', ways: [{ to: 0, pic: 'bridge' }, { to: 1, pic: 'stones' }] },
-    river1: { scene: 'river', look: 1, move: 'lean', ways: [{ to: 2, pic: 'bridge' }, { to: 3, pic: 'stones' }] },
-    lagoon0: { scene: 'lagoon', look: 0, move: 'lean', ways: [{ to: 4, pic: 'turtle' }, { to: 5, pic: 'raft' }] },
-    lagoon1: { scene: 'lagoon', look: 1, move: 'lean', ways: [{ to: 6, pic: 'turtle' }, { to: 7, pic: 'raft' }] }
+    river0: { scene: 'river', look: 0, move: 'lean', trek: 'reach', ways: [{ to: 0, pic: 'bridge' }, { to: 1, pic: 'stones' }] },
+    river1: { scene: 'river', look: 1, move: 'lean', trek: 'reach', ways: [{ to: 2, pic: 'bridge' }, { to: 3, pic: 'stones' }] },
+    lagoon0: { scene: 'lagoon', look: 0, move: 'lean', trek: 'reach', ways: [{ to: 4, pic: 'turtle' }, { to: 5, pic: 'raft' }] },
+    lagoon1: { scene: 'lagoon', look: 1, move: 'lean', trek: 'reach', ways: [{ to: 6, pic: 'turtle' }, { to: 7, pic: 'raft' }] }
   }
 };
 export const SILLY = ['pudding', 'ducks', 'sneeze', 'feathers'];
@@ -53,17 +57,32 @@ export const ENDINGS = ['treasure', ...SILLY];
 
 /* ---------- the timings (seconds) ---------- */
 export const INTRO = 3.6;          /* the first time: Pebble unrolls the map on the beach */
-export const REWIND = 3.0;         /* after a silly ending: the ending slides away, the map, the gold dot zipping back to the beach */
+export const REWIND = 3.6;         /* after a silly ending: the ending slides away, the map, the gold dot zipping back to the beach while everyone runs back on the spot */
 export const SETTLE = 0.8;         /* a fork's cards float in before choosing counts */
 export const HOLD = 1.8;           /* the gold ring: how long the team keeps choosing a way */
 export const PICKED = 1.2;         /* the chosen card pops, the path lights or the door swings open */
 /* THE TREK (the way from one scene to the next, instead of a crossfade): Pebble trots off the edge on the chosen side (OFF), the picture slides that way to
-   the trail (SLIDE), Pebble trots along it and hops over two things (STRETCH; the children jump with him), he trots off the far edge and the next scene
-   slides in (SLIDE). Nothing is ever drawn over anything else: the two pictures sit side by side. With reduced motion the slides are the standard crossfade. */
-export const OFF = 1.0, SLIDE = 0.7, STRETCH = 5.5;
+   the trail (SLIDE), Pebble trots along it doing the trail's ACTIVITY with the children (STRETCH), he trots off the far edge and the next scene slides in (SLIDE).
+   Nothing is ever drawn over anything else: the two pictures sit side by side. With reduced motion the slides are the standard crossfade.
+   THE ACTIVITIES (each fork's `trek` in STORY: the way out of it), so the children are always moving between the choices:
+     hop    jump over logs, puddles, crabs and rocks with Pebble (the beach's paths)             JumpWatch (HOP)
+     duck   duck under low branches (from the hill into the jungle)                              DuckWatch (tracking/duck.js)
+     run    run on the spot to race the friendly wave along the shore (from the cove)            RunWatch (tracking/run-in-place.js)
+     reach  reach up high and pick the coconuts (from the river or the lagoon to the ending)     ArmsUpWatch (tracking/arms-up.js)
+   and after a silly ending everyone runs back to the beach on the spot (the rewind, short). Each beat is shown by its move icon in a bubble over the thing coming
+   up (and the shell's move card); a child who does the move at the beat gets a sparkle in their own colour and their character does the move; Pebble beams.
+   Nothing happens to a child who doesn't: the trek is the same length either way, the story always moves on. */
+export const OFF = 1.0, SLIDE = 0.7, STRETCH = 10.0;
 export const TREK = OFF + SLIDE + STRETCH + SLIDE;
-export const HOP_AT = [1.5, 3.7];  /* Pebble's hops, seconds into the stretch */
+export const ACTS = ['hop', 'duck', 'run', 'reach'];
+export const BEATS = [1.4, 3.1, 4.8, 6.5, 8.2];   /* the things to hop over, duck under or pick, seconds into the stretch (Pebble does it then) */
+export const HOP_AT = BEATS;
 export const HOP_NEAR = 0.6;       /* a child's jump this close to Pebble's hop gets a sparkle */
+export const PRE = 0.8, POST = 0.4;   /* ducking or reaching up this far before or after the beat counts */
+export const RUN_FROM = 0.6, RUN_TO = STRETCH - 1.0;   /* the wave chases between these (seconds into the stretch) */
+export const RUN_ON = 0.3;         /* RunWatch's run (0..1) past this is running */
+export const RUN_SPARK = 1.0;      /* every this many seconds of running: a sparkle */
+export const RUN_BACK = [SLIDE, REWIND - 0.3];   /* the run back to the beach (seconds into the rewind) */
 export const TROT_IN = 0.6;        /* Pebble trots in from the edge as a fork begins */
 export const SPEED = 520;          /* the trail scrolls by this fast (logical px a second) */
 export const FADE = PAGE_S;        /* the crossfade used instead of the slides with reduced motion (ui/transition.js) */
@@ -108,14 +127,18 @@ export function sideOf(x, home){
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const WORDS = { lean: 'Lean to pick a path', jump: 'Jump by the door you want', hop: 'Jump with Pebble' };
+const WORDS = { lean: 'Lean to pick a path', jump: 'Jump by the door you want', hop: 'Jump with Pebble', duck: 'Duck down low', reach: 'Reach up high', run: 'Run on the spot' };
+/* the shell's move card for each activity, and the bubble's icon */
+const CARD = { hop: 'jump', duck: 'duck', reach: 'reach', run: 'run' };
+/* a player colour's palette name (the sparkles take names; PLAYER_COLORS holds the colours themselves) */
+const favOf = (i) => { const hex = PLAYER_COLORS[i]; const n = PLAYER_FAVS.find(f => color('fav.' + f) === hex); return 'fav.' + (n || 'sky'); };
 const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 /* the trail strip's look: on from the sand (the rock pools, the cove, the lagoon) along the shore, else through the grass */
-const themeOf = (scene, way) => scene === 'cove' || scene === 'lagoon' || (scene === 'beach' && way === 1) ? 'sand' : 'grass';
+const themeOf = (scene, way, act) => act === 'run' || scene === 'cove' || scene === 'lagoon' || (scene === 'beach' && way === 1) ? 'sand' : 'grass';
 
 export default {
   id: 'treasure-trail', name: 'Treasure Trail', moods: ['team'], unit: 'treasures', stars: 1, accent: color('ui.gold'),
-  secs: 90, endless: true, noHands: true, moves: ['lean', 'jump'],
+  secs: 90, endless: true, noHands: true, moves: ['lean', 'jump', 'duck', 'run', 'reach'],
   create(n, opts = {}){ return new TreasureTrail(n, opts); }
 };
 
@@ -130,10 +153,13 @@ class TreasureTrail {
     this.vote = each(() => -1); this.jumpAt = each(() => -9); this.jumpSide = each(() => -1); this.home = each(() => null);
     this.kidX = each((_, i) => (i + 0.5) / Math.max(1, players));
     this.jw = new JumpWatch(HOP); this.clicks = pose.mouse.clicks || 0;
+    this.dw = new DuckWatch(); this.aw = new ArmsUpWatch(); this.rw = new RunWatch();
+    this.ducking = each(() => false); this.reaching = each(() => false); this.running = each(() => 0); this.didAt = each(() => -9); this.metAt = each(() => -9); this.ran = each(() => 0); this.puffAt = each(() => 0);
+    this.act = null; this.scroll = 0; this.runTeam = 0; this.beamAt = -9; this.met = 0;
     this.t = 0; this.idle = 0; this.over = false; this.found = false; this.tries = 1; this.trail = []; this.choices = 0;
     this.phase = 'intro'; this.pt = 0; this.node = STORY.start; this.way = -1; this.ending = null;
     this.fill = [0, 0]; this.lead = -1; this.lastVoteAt = 0; this.chimeLead = -1; this.taught = new Set();
-    this.say = null; this.next = null; this.treks = 0; this.hopped = new Set(); this.hopsMet = 0; this.prevEnding = null; this.arrive = 0;
+    this.say = null; this.next = null; this.treks = 0; this.hopped = new Set(); this.prevEnding = null; this.arrive = 0;
     this.W = 1920; this.H = 1080; this.reduced = reducedMotion();
     this.j = new Juice(); this.fx = null; this.moment = new MomentSlot();
   }
@@ -151,6 +177,7 @@ class TreasureTrail {
     this.fx.step(dt);
     for (const i of this.present) this.seen[i] = true;
     this._read(dt);
+    this._actStep(dt);
     this._flow(dt);
     this._kids(dt);
   }
@@ -166,6 +193,26 @@ class TreasureTrail {
     if (!mouse) jumped = this.jw.step(dt, pls, n);
     else { const k = pose.mouse.clicks || 0; if (k > this.clicks && this._here(0)) jumped = [0]; this.clicks = k; }
     for (const i of jumped) this._jumped(i, mouse ? (pose.mouse.x < 0.5 ? 0 : 1) : null);
+    /* ducking, arms up, running on the spot (the trek's activities): the same detectors Tiny Dash uses, on body points only */
+    const dk = this.dw.step(dt, pls, n), au = this.aw.step(dt, pls, n), rn = this.rw.step(dt, pls, n);
+    for (let i = 0; i < n; i++){
+      const on = this._here(i) && !mouse, raw = on ? armsUpOf(pls[i]) : false;
+      this.ducking[i] = on && !!(dk[i] && dk[i].down);
+      this.reaching[i] = on && !!(raw || (au[i] && au[i].up));
+      this.running[i] = on && rn[i] ? rn[i].run || 0 : 0;
+    }
+    /* the mouse: a click is the move the trail asks for (a jump is handled above) */
+    if (mouse && jumped.length && this.act && this.act !== 'hop') this._did(0);
+  }
+  /* seat i did the trail's move (the tests and the mouse; the detectors' readings go through ducking/reaching/running) */
+  _did(i){ if (i >= 0 && i < this.players) this.didAt[i] = this.t; }
+  /* is seat i doing the move of this activity now? */
+  _doing(i, kind){
+    const lately = this.t - this.didAt[i] < 0.5;
+    if (kind === 'duck') return this.ducking[i] || lately;
+    if (kind === 'reach') return this.reaching[i] || lately;
+    if (kind === 'run') return this.running[i] >= RUN_ON || lately;
+    return false;
   }
   /* seat i jumped (side: the door, when known already; the tests and the mouse give it) */
   _jumped(i, side = null){
@@ -175,18 +222,54 @@ class TreasureTrail {
     this.jumpSide[i] = side != null ? side : sideOf(x, this.home[i]);
     if (this.phase === 'trek') this._hopCheck(i);
   }
-  /* on the trail: a jump near one of Pebble's hops gets a gold sparkle over the child (once per hop; nothing happens to anyone who doesn't jump) */
+  /* on the trail: a jump near one of Pebble's hops gets a sparkle over the child (once per hop; nothing happens to anyone who doesn't jump) */
   _hopCheck(i){
+    if (this.act !== 'hop') return;
     const k = this.pt - OFF - SLIDE;
-    HOP_AT.forEach((at, h) => {
-      const id = this.treks + ':' + h + ':' + i;
-      if (Math.abs(k - at) > HOP_NEAR || this.hopped.has(id)) return;
-      this.hopped.add(id); this.hopsMet++; sfx.twinkle?.();
-      if (this.fx && this.W){ const s = this._s(); this.fx.sparkle(this.kidX[i] * this.W, (A.FLOOR - 360) * s, 'ui.gold', 8); }
-    });
+    BEATS.forEach((at, h) => { if (Math.abs(k - at) <= HOP_NEAR) this._meet(i, h); });
+  }
+  /* seat i met beat h of this trek (once each): a sparkle in their colour over their character, a twinkle, and Pebble beams */
+  _meet(i, h){
+    const id = (this.phase === 'rewind' ? 'back' + this.tries : this.treks) + ':' + h + ':' + i;
+    if (this.hopped.has(id)) return false;
+    this.hopped.add(id); this.met++; this.beamAt = this.t; this.metAt[i] = this.t; sfx.twinkle?.();
+    if (this.fx && this.W){ const s = this._s(), kh = this._kidH(); this.fx.sparkle(this.kidX[i] * this.W, (A.FLOOR - kh - 40) * s, favOf(i), 10); this.fx.sparkle(this.kidX[i] * this.W, (A.FLOOR - kh - 40) * s, 'ui.gold', 4); }
+    return true;
+  }
+  get hopsMet(){ return this.met; }
+  /* the trail's activities, each frame: ducking or reaching at a beat, running through the chase (and on the run back after a silly ending) */
+  _actStep(dt){
+    const back = this.phase === 'rewind', kind = back ? 'run' : this.phase === 'trek' ? this.act : null;
+    const k = back ? this.pt : this.pt - OFF - SLIDE;
+    if (this.phase === 'trek' && k >= 0) this.scroll += dt * SPEED * (kind === 'run' ? 1 + 0.8 * this.runTeam : 1);
+    let team = 0, here = 0;
+    if (kind === 'run'){
+      const [a, b] = back ? RUN_BACK : [RUN_FROM, RUN_TO];
+      const on = k >= a && k <= b;
+      for (const i of this.present){
+        here++; const r = this._doing(i, 'run'); if (r) team++;
+        if (!on || !r) continue;
+        this.ran[i] += dt;
+        if (this.ran[i] >= RUN_SPARK){ this.ran[i] -= RUN_SPARK; this._meet(i, 'r' + Math.round(k * 10)); }
+        if (this.t - this.puffAt[i] > 0.3 && this.fx && this.W){ this.puffAt[i] = this.t; this.fx.dust(this.kidX[i] * this.W, A.FLOOR * this._s(), 0, 'earth.sand', 3); }
+      }
+    } else if (kind === 'duck' || kind === 'reach'){
+      for (const i of this.present) BEATS.forEach((at, h) => { if (k >= at - PRE && k <= at + POST && this._doing(i, kind)) this._meet(i, h); });
+    }
+    this.runTeam += ((here ? team / here : 0) - this.runTeam) * Math.min(1, dt * 3);
+  }
+  /* for the playtest rig: the move the trail wants now ('hop', 'duck', 'reach', 'run') or null */
+  moveSoon(){
+    if (this.phase === 'rewind') return this.pt >= RUN_BACK[0] - 0.3 && this.pt <= RUN_BACK[1] ? 'run' : null;
+    if (this.phase !== 'trek') return null;
+    const k = this.pt - OFF - SLIDE, kind = this.act;
+    if (kind === 'run') return k > RUN_FROM - 0.3 && k < RUN_TO ? 'run' : null;
+    if (kind === 'hop') return BEATS.some(at => k > at - 0.5 && k < at + 0.2) ? 'hop' : null;
+    const lead = kind === 'reach' ? 0.3 : -0.1;     /* (arms take a moment longer to get up there than a body to get down) */
+    return BEATS.some(at => k > at - PRE - lead && k < at + 0.2) ? kind : null;
   }
   /* for the playtest rig: Pebble is about to hop (jump now) */
-  hopSoon(){ if (this.phase !== 'trek') return false; const k = this.pt - OFF - SLIDE; return HOP_AT.some(at => k > at - 0.5 && k < at + 0.2); }
+  hopSoon(){ return this.moveSoon() === 'hop'; }
 
   /* ---------- the story's flow ---------- */
   _go(phase){ this.phase = phase; this.pt = 0; }
@@ -195,7 +278,7 @@ class TreasureTrail {
     const P = this.phase, pt = this.pt, d = this.way ? 1 : -1;
     if (P === 'trek'){
       const here = { key: this.fork.scene, node: this.node, way: this.way, phase: 'off', pt: Math.min(pt, OFF) };
-      const strip = (k, frozen = false) => ({ key: 'trail', k, d, theme: themeOf(this.fork.scene, this.way), hops: this._hopKinds(), frozen });
+      const strip = (k, frozen = false) => ({ key: 'trail', k, d, act: this.act, theme: themeOf(this.fork.scene, this.way, this.act), hops: this._hopKinds(), frozen });
       if (pt < OFF) return { a: here };
       const k = pt - OFF;
       if (k < SLIDE) return { a: { ...here, frozen: true }, b: strip(k), u: k / SLIDE, d };
@@ -208,25 +291,28 @@ class TreasureTrail {
     if (P === 'intro' || P === 'rewind') return { a: { key: 'beach', node: 'beach', phase: P, pt } };
     return { a: { key: this.fork.scene, node: this.node, way: this.way, phase: P, pt } };
   }
-  _hopKinds(){ const n = this.treks; return [A.HOPS[(n * 2) % A.HOPS.length], A.HOPS[(n * 2 + 1) % A.HOPS.length]]; }
+  _hopKinds(){ const n = this.treks; return BEATS.map((_, h) => A.HOPS[(n * BEATS.length + h) % A.HOPS.length]); }
   _flow(dt){
     const P = this.phase;
     if (P === 'intro' && this.pt >= INTRO) this._choose(STORY.start);
     else if (P === 'choose') this._choosing(dt);
-    else if (P === 'picked' && this.pt >= PICKED){ this.next = this.fork.ways[this.way].to; this._go('trek'); sfx.whoosh?.(); }
+    else if (P === 'picked' && this.pt >= PICKED){ this.next = this.fork.ways[this.way].to; this.act = this.fork.trek || 'hop'; this.scroll = 0; this.ran.fill(0); this._go('trek'); sfx.whoosh?.(); }
     else if (P === 'trek') this._trekStep();
     else if (P === 'ending') this._endingStep();
-    else if (P === 'rewind' && this.pt >= REWIND){ this._choose(STORY.start); }
+    else if (P === 'rewind'){ if (this.pt >= RUN_BACK[0]) this._teach('run'); if (this.pt >= REWIND) this._choose(STORY.start); }
   }
   _trekStep(){
-    const k = this.pt - OFF - SLIDE;
-    if (k >= 0 && !this.taught.has('hop')){ this.taught.add('hop'); this.say = { icon: '', text: WORDS.hop, t: 0 }; }
-    HOP_AT.forEach((at, h) => { const id = 'pebble:' + this.treks + ':' + h; if (k >= at && !this.hopped.has(id)){ this.hopped.add(id); sfx.boing?.(); } });
+    const k = this.pt - OFF - SLIDE, act = this.act;
+    if (k >= 0) this._teach(act);
+    /* Pebble's own beats: a boing for a hop, a whoosh under a branch, a pop as he picks a coconut (the run is the wave's splash at the end) */
+    if (act !== 'run') BEATS.forEach((at, h) => { const id = 'pebble:' + this.treks + ':' + h; if (k >= at && !this.hopped.has(id)){ this.hopped.add(id); if (act === 'hop') sfx.boing?.(); else if (act === 'duck') sfx.whoosh?.(); else sfx.pop?.(0.7); } });
+    else { const id = 'pebble:' + this.treks + ':wave'; if (k >= RUN_TO && !this.hopped.has(id)){ this.hopped.add(id); sfx.splash?.(); } }
     if (this.pt < TREK) return;
     const to = this.next, d = this.way ? 1 : -1; this.treks++;
     if (typeof to === 'number'){ this.ending = this.endings[to]; this._go('ending'); this._endingStarts(); }
     else { this._choose(to); this.arrive = d; }
   }
+  _teach(act){ if (act && !this.taught.has(act)){ this.taught.add(act); this.say = { icon: '', text: WORDS[act], t: 0 }; } }
   _choose(id){
     this.arrive = 0; this.node = id; this.way = -1; this.fill = [0, 0]; this.lead = -1; this.chimeLead = -1; this.lastVoteAt = this.t;
     for (let i = 0; i < MAX_PLAYERS; i++){ this.vote[i] = -1; this.jumpSide[i] = -1; this.jumpAt[i] = -9; const p = pose.players[i]; this.home[i] = p && p.centre ? p.centre.x : null; }
@@ -282,7 +368,7 @@ class TreasureTrail {
     if (e === 'sneeze' && k >= A.SNEEZE_AT) once('choo', () => { sfx.whoosh?.(); sfx.boing?.(); this._kick(6); });
     if (e === 'ducks') for (let q = 1; q <= 6; q++) if (k >= q / 3) once('quack' + q, () => sfx.quack?.());
     if (e === 'feathers' && k >= A.BURST_AT) once('burst', () => { sfx.pop?.(0.8); sfx.boing?.(); this._kick(4); });
-    if (k >= SILLY_SECS){ this.tries++; this.prevEnding = this.ending; this.ending = null; this._go('rewind'); sfx.flip?.(); }
+    if (k >= SILLY_SECS){ this.tries++; this.prevEnding = this.ending; this.ending = null; this.ran.fill(0); this._go('rewind'); sfx.flip?.(); }
   }
   _kick(n){ if (!this.reduced) this.j.kick(n); }
 
@@ -344,21 +430,49 @@ class TreasureTrail {
     /* Pebble: on the trail, pointing; as the trek begins he trots off the edge on the chosen side */
     if (!sc.frozen) this._pebble(t, sc, LW);
   }
-  /* the trail strip: the ground scrolls under Pebble; he trots in, hops the two things on the way, trots off the far edge */
+  /* the trail strip: the ground scrolls under Pebble; he trots in, does the trail's activity at each beat (hops a log, ducks a branch, picks a coconut; or runs
+     ahead of the wave), trots off the far edge */
   _drawTrail(sc, t, LW){
-    const k = sc.k, d = sc.d, px = LW * 0.5, base = A.TRAIL_Y + 30;
-    A.trail(t, k, { d, speed: SPEED, theme: sc.theme });
-    HOP_AT.forEach((at, h) => {
+    const k = sc.k, d = sc.d, px = LW * 0.5, base = A.TRAIL_Y + 30, act = sc.act || 'hop', run = act === 'run';
+    /* (the run scrolls as fast as the team runs; the others at a steady speed, so each thing reaches Pebble at its beat) */
+    const kk = run && !sc.frozen && k > SLIDE ? SLIDE + this.scroll / SPEED : k;
+    A.trail(t, kk, { d, speed: SPEED, theme: sc.theme });
+    const q = k - SLIDE;                                        /* seconds into the stretch */
+    const near = (at, w) => Math.abs(q - at) < w;
+    /* the things at the beats (the low branches are drawn after Pebble, so he goes under them) */
+    const things = (part = 'all') => BEATS.forEach((at, h) => {
       const hk = SLIDE + at, x = px + d * (hk - k) * SPEED;
-      if (x < -300 || x > LW + 300) return;
-      A.hurdle(sc.hops[h], x, base, t);
-      if (hk - k > 0.15 && hk - k < 1.6 && !sc.frozen) A.hopHint(x, base - 250, t);
+      if (x < -500 || x > LW + 500) return;
+      const up = hk - k > 0.15 && hk - k < 1.6 && !sc.frozen;
+      if (act === 'hop'){ A.hurdle(sc.hops[h], x, base, t); if (up) A.hopHint(x, base - 250, t, 'jump'); }
+      else if (act === 'duck'){ A.branch(x, base, t, h + this.treks, part); if (up && part !== 'back') A.hopHint(x, base - A.BRANCH_LOW - 190, t, 'duck'); }
+      else { A.nutPalm(x, base, t, { got: q >= at, seed: h }); if (up) A.hopHint(x, base - A.NUT_HIGH - 150, t, 'reach'); }
     });
+    if (!run) things(act === 'duck' && !sc.frozen ? 'back' : 'all');
     if (sc.frozen) return;
     const inU = smooth(k / (SLIDE + 0.5)), outU = clamp((k - (SLIDE + STRETCH - 0.9)) / 0.9, 0, 1);
-    let x = px - d * (1 - inU) * LW * 0.62 + d * outU * outU * LW * 0.62, lift = 0;
-    for (const at of HOP_AT){ const q = k - SLIDE - at; if (Math.abs(q) < 0.35) lift = Math.sin(Math.PI * (q + 0.35) / 0.7) * 150; }
-    A.pebble(x, base - lift, 220, { pose: 'point', dir: d, look: 1, bob: lift ? 0 : Math.abs(Math.sin(t * 9)) });
+    const x = px - d * (1 - inU) * LW * 0.62 + d * outU * outU * LW * 0.62, beam = this.t - this.beamAt < 0.7;
+    if (run){
+      /* the friendly wave rolls in behind Pebble and chases; the faster the team runs, the further back it falls; at the end it flops down with a splash */
+      const into = smooth((q - RUN_FROM + 0.6) / 1.2), flop = smooth((q - RUN_TO) / 0.8);
+      const gap = 360 + 420 * this.runTeam + Math.sin(t * 2.2) * 40, wx = px - d * (gap + (1 - into) * LW * 0.8 + flop * LW * 0.6);
+      A.pebble(x, base, 220, { pose: 'point', dir: d, look: Math.sin(t * 1.3) > 0.6 ? -1 : 1, face: beam ? 'happy' : 'smile', bob: Math.abs(Math.sin(t * 14)) });
+      if (into > 0 && flop < 1) A.bigWave(wx, base, t, d, 360 * (1 - flop * 0.7));
+      if (q > RUN_FROM - 0.3 && q < RUN_TO) A.hopHint(px, base - 340, t, 'run');
+      return;
+    }
+    let lift = 0, squash = 0, reach = false, nut = false;
+    for (const at of BEATS){
+      const u = q - at;
+      if (act === 'hop' && Math.abs(u) < 0.35) lift = Math.sin(Math.PI * (u + 0.35) / 0.7) * 150;
+      if (act === 'duck' && Math.abs(u) < 0.55) squash = Math.max(squash, smooth(1 - Math.abs(u) / 0.55) * 1.6 > 1 ? 1 : smooth(1 - Math.abs(u) / 0.55) * 1.6);
+      if (act === 'reach'){ if (Math.abs(u) < 0.35){ lift = Math.sin(Math.PI * (u + 0.35) / 0.7) * 120; reach = true; } if (u >= 0 && u < 0.8){ nut = true; reach = true; } }
+    }
+    const bob = lift || squash ? 0 : Math.abs(Math.sin(t * 9)), face = beam ? 'happy' : 'smile';
+    if (squash > 0 && _ctx){ const c = _ctx; c.save(); c.translate(x, base); c.scale(1 + 0.25 * squash, 1 - 0.45 * squash); A.pebble(0, 0, 220, { pose: 'point', dir: d, look: 1, face: 'happy' }); c.restore(); }
+    else if (reach){ A.pebble(x, base - lift, 220, { pose: 'cheer', face: 'happy', bob: 0 }); if (nut) A.coconut(x + 88, base - lift - 225, 28); }
+    else A.pebble(x, base - lift, 220, { pose: 'point', dir: d, look: 1, face, bob });
+    if (act === 'duck') things('front');
   }
   /* Pebble in an ending: crowned at the treasure; laughing at the silly ones (the cherry on his head, a duck on it, sneezed away with everyone) */
   _pebbleEnding(key, t, k, LW){
@@ -372,6 +486,7 @@ class TreasureTrail {
   _pebble(t, sc, LW){
     const P = sc.phase, base = A.H * 0.8, size = 230;
     if (P === 'arrive') return;                         /* (still off the edge: he trots in as the fork begins) */
+    if (P === 'rewind' && sc.pt >= RUN_BACK[0] && sc.pt <= RUN_BACK[1]){ A.pebble(LW * 0.5, base, size, { pose: 'point', dir: -1, look: 1, face: this.t - this.beamAt < 0.7 ? 'happy' : 'smile', bob: Math.abs(Math.sin(t * 14)) }); A.hopHint(LW * 0.5, 120, t, 'run'); return; }
     if (P === 'intro' || P === 'rewind'){ A.pebble(LW * 0.5, base, size, { pose: 'cheer', face: 'happy', bob: Math.abs(Math.sin(t * 5)) }); return; }
     if (P === 'off'){ const d = sc.way ? 1 : -1, u = clamp(sc.pt / OFF, 0, 1); A.pebble(LW * (0.5 + d * 0.62 * u * u), base, size, { pose: 'point', dir: d, look: 1, bob: Math.abs(Math.sin(t * 9)) }); return; }
     if (P === 'choose' && this.arrive && sc.pt < TROT_IN){ const d = this.arrive, u = smooth(sc.pt / TROT_IN); A.pebble(LW * (0.5 - d * 0.62 * (1 - u)), base, size, { pose: 'point', dir: d, look: 1, bob: Math.abs(Math.sin(t * 9)) }); return; }
@@ -396,13 +511,32 @@ class TreasureTrail {
     }
   }
   /* the children's own characters along the bottom: leaning as they lean, hopping when they jump; in the endings they laugh (and get splatted, duck-hatted or sneezed away) */
+  _kidH(){ return this.present.length > 2 ? 290 : 330; }
+  /* what seat i's character is doing: the move they are making now (on the trail and on the run back: ducking, arms up, running), else a jump, else standing */
+  _kidPose(i){
+    const trail = this.phase === 'trek' || this.phase === 'rewind';
+    if (trail){
+      const want = this.phase === 'rewind' ? 'run' : this.act, lately = this.t - Math.max(this.didAt[i], this.metAt[i]) < 0.5;   /* (a met beat holds the move a moment: the duck or the reach shows even when the body was quick) */
+      if (want === 'duck' && (this.ducking[i] || lately)) return 'crouch';
+      if (want === 'reach' && (this.reaching[i] || lately)) return 'reach';
+      if (want === 'run' && (this.running[i] >= RUN_ON || lately)) return 'stomp';
+      if (this.ducking[i]) return 'crouch';
+      if (this.reaching[i]) return 'reach';
+    }
+    if (this.t - this.jumpAt[i] < 0.5) return 'jump';
+    if (trail && this.running[i] >= RUN_ON) return 'stomp';
+    return 'stand';
+  }
   _drawKids(c, t, LW){
-    const here = this.present, kh = (here.length > 2 ? 290 : 330), base = A.FLOOR;
+    const here = this.present, kh = this._kidH(), base = A.FLOOR;
     const e = this.phase === 'ending' ? this.ending : null, k = this.pt;
     here.forEach((i, q) => {
       let look = null; try { look = crew.lookOf(i); } catch (err){ look = null; }
-      let x = this.kidX[i] * LW, y = base, rot = clamp(this.lean[i] * 0.22, -0.3, 0.3), pz = 'stand', mt = t + i * 0.7;
-      if (this.t - this.jumpAt[i] < 0.5){ pz = 'jump'; mt = 0.4; }
+      let x = this.kidX[i] * LW, y = base, rot = clamp(this.lean[i] * 0.22, -0.3, 0.3), pz = this._kidPose(i), mt = t + i * 0.7;
+      if (pz === 'jump') mt = 0.4;
+      else if (pz === 'crouch') mt = 0.65;                /* (the held still of the crouch) */
+      else if (pz === 'reach'){ pz = 'cheer'; rot = 0; }       /* (arms up in a V: straight up they would hide behind the head) */
+      else if (pz === 'stomp'){ mt = t * 1.1 + i * 0.13; rot *= 0.3; }
       if (e){
         rot = 0; pz = q % 2 ? 'jump' : 'cheer'; mt = q % 2 ? (Math.floor(t * 2.5 + q) % 2 ? 0.4 : 0) : 0;
         if (e === 'sneeze' && k >= A.SNEEZE_AT){ const u = k - A.SNEEZE_AT; x += u * (500 + q * 120); y -= u * (380 - u * 120) + q * 10; rot = u * (2 + q * 0.5); pz = 'cheer'; mt = 0; }
@@ -421,7 +555,13 @@ class TreasureTrail {
   holdStep(dt){ dt = Math.min(dt, 0.1); this.t += dt; this.pt += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
   startStep(dt){ this.idle += dt; }
   resultsView(on){ this.hidePlayers = !!on; }
-  card(){ return this.phase === 'choose' && this.say && this.say.t < 6 ? this.fork.move : null; }
+  /* the shell's move card: the fork's move the first time, and on the trail the activity's move (the shell shows it a few seconds and tucks it away) */
+  card(){
+    const m = this.moveSoon ? this.moveSoon() : null;
+    if (m) return CARD[m];
+    if (this.phase === 'trek' && this.pt >= OFF + SLIDE && this.pt < OFF + SLIDE + STRETCH - 0.9) return CARD[this.act];
+    return this.phase === 'choose' && this.say && this.say.t < 6 ? this.fork.move : null;
+  }
   howTo(){ return { move: 'lean', text: 'Choose the way to the treasure!' }; }
   hud(){ return { score: Array.from({ length: MAX_PLAYERS }, () => 0), scoreStyle: 'faces', showLives: false, hideClock: true, words: this.say && this.say.t < 6 ? this.say : null, moment: this.moment.spec }; }
   pausable(){ return true; }

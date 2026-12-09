@@ -8,7 +8,9 @@ pose.mouse.active = false;
 const xs = n === 1 ? [0.5] : n === 2 ? [0.35, 0.65] : [0.17, 0.39, 0.61, 0.83];
 pose.players.forEach((p, i) => { p.present = i < n; p.centre = { x: xs[i] || 0.5, y: 0.5 }; p.scale = 0.3; p.lm = null; });
 const g = game.create(n, { seed: 5 });
-const run = (s) => { for (let t = 0; t < s; t += 1 / 30){ g.step(1 / 30, 1920, 1080); } };
+/* ?move=1: on the trail (and the run back) the children do the move asked, all but the last one (so a still shows a mover and a watcher) */
+const moving = q.get('move') === '1';
+const run = (s) => { for (let t = 0; t < s; t += 1 / 30){ if (moving && g.moveSoon()) for (let i = 0; i < Math.max(1, n - 1); i++){ if (g.moveSoon() === 'hop'){ if (g.t - g.jumpAt[i] > 0.6) g._jumped(i); } else g._did(i); } g.step(1 / 30, 1920, 1080); } };
 run(4);                                              /* the intro, then the first fork */
 const force = (node, slotEnding) => { g._choose(node, false); };
 if (shot === 'intro'){ g.phase = 'intro'; g.pt = 2.2; }
@@ -18,6 +20,7 @@ else if (shot === 'fork-cove'){ force('cove'); run(SETTLE + 0.5); }
 else if (shot === 'picked'){ force('hill'); run(SETTLE); g._pick(1); run(0.8); }
 else if (shot.startsWith('end-')){ const e = shot.slice(4).split('@'); g.phase = 'ending'; g.ending = e[0]; g.pt = +(e[1] || 2.5); g.fade = null; }
 else if (shot === 'retry'){ g.phase = 'rewind'; g.pt = 1.6; }
+else if (shot.startsWith('back@')){ g.phase = 'ending'; g.ending = 'ducks'; g.pt = 5.4; run(0.2 + (+shot.slice(5) || 1.5)); }
 else if (shot.startsWith('node-')){ force(shot.slice(5)); run(SETTLE + 0.3); const cl = g.clue(); if (cl >= 0){ g.vote = [cl, cl, 1 - cl, cl]; g.lead = cl; g.fill = [cl ? 0 : 0.6, cl ? 0.6 : 0]; g.lastVoteAt = g.t; } }
 else if (shot.startsWith('trek-')){ const [node, at] = shot.slice(5).split('@'); force(node); run(SETTLE); g._pick(1); run(PICKED + (+at || 2)); }
 await document.fonts.load('900 40px Outfit');

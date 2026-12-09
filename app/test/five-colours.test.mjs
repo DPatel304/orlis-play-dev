@@ -167,6 +167,7 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/kit2d/assets.js': 'the crew and hand-orb assets, in the five player colours',
     'src/kit3d/character.js': 'the character\'s own colour from its look', 'src/kit3d/geo.js': 'the character\'s own colour from its look', 'src/kit3d/run-art.js': 'the runner, from the crew\'s look',
     'src/games/labs/pad-lab.js': 'a lab', 'src/games/labs/mirror-cubo.js': 'a lab',
+    'src/games/treasure-trail.js': 'a child\'s sparkle between the choices, in that child\'s own colour (from PLAYER_COLORS)',
     'src/games/labs/mirror-me.js': 'Cubo himself, always the blue one (0042), when he leads or copies'
   };
   const seen = {};

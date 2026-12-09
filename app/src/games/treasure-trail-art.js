@@ -159,6 +159,12 @@ export function moveIcon(kind, x, y, s = 1){
   const head = (hx, hy) => { c.beginPath(); c.arc(hx, hy, 11, 0, TAU); c.fill(); };
   if (kind === 'lean-left' || kind === 'lean-right'){ const d = kind === 'lean-left' ? -1 : 1; head(d * 18, -36); c.beginPath(); c.moveTo(0, 22); c.lineTo(d * 14, -20); c.moveTo(0, 22); c.lineTo(-10, 42); c.moveTo(0, 22); c.lineTo(10, 42); c.stroke(); c.lineWidth = 7; c.beginPath(); c.moveTo(d * 30, 10); c.lineTo(d * 52, 10); c.lineTo(d * 44, 2); c.moveTo(d * 52, 10); c.lineTo(d * 44, 18); c.stroke(); }
   if (kind === 'jump'){ head(0, -40); c.beginPath(); c.moveTo(0, -26); c.lineTo(0, 6); c.lineTo(-14, 24); c.moveTo(0, 6); c.lineTo(14, 24); c.moveTo(0, -20); c.lineTo(-20, -40); c.moveTo(0, -20); c.lineTo(20, -40); c.stroke(); c.lineWidth = 6; c.beginPath(); c.moveTo(-30, 46); c.lineTo(30, 46); c.stroke(); }
+  /* duck: crouched low under a branch (the bar over the head) */
+  if (kind === 'duck'){ c.lineWidth = 8; c.beginPath(); c.moveTo(-42, -40); c.lineTo(42, -40); c.stroke(); c.lineWidth = 9; head(0, -10); c.beginPath(); c.moveTo(0, 2); c.lineTo(0, 22); c.moveTo(0, 22); c.lineTo(-18, 30); c.lineTo(-14, 46); c.moveTo(0, 22); c.lineTo(18, 30); c.lineTo(14, 46); c.moveTo(0, 8); c.lineTo(-20, 22); c.moveTo(0, 8); c.lineTo(20, 22); c.stroke(); }
+  /* reach: both arms straight up to a round coconut */
+  if (kind === 'reach'){ head(0, -14); c.beginPath(); c.moveTo(0, -2); c.lineTo(0, 24); c.lineTo(-12, 46); c.moveTo(0, 24); c.lineTo(12, 46); c.moveTo(0, 0); c.lineTo(-16, -40); c.moveTo(0, 0); c.lineTo(16, -40); c.stroke(); c.beginPath(); c.arc(0, -50, 9, 0, TAU); c.fill(); }
+  /* run: on the spot, one knee high, the arms pumping, a puff under the planted foot */
+  if (kind === 'run'){ head(0, -38); c.beginPath(); c.moveTo(0, -26); c.lineTo(0, 10); c.moveTo(0, 10); c.lineTo(-10, 46); c.moveTo(0, 10); c.lineTo(18, 22); c.lineTo(14, 40); c.moveTo(0, -18); c.lineTo(-18, -4); c.lineTo(-12, -22); c.moveTo(0, -18); c.lineTo(18, -26); c.lineTo(26, -10); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(-34, 46); c.lineTo(-20, 46); c.moveTo(4, 46); c.lineTo(22, 46); c.stroke(); }
   c.restore();
 }
 /* a choice card: (x, y) its middle, r its radius. pic: the picture's key. votes: the colours of the children choosing it. fill 0..1: the gold ring while the team holds it.
@@ -518,8 +524,64 @@ export function hurdle(kind, x, base, t = 0){
   else rock(0, 0, 160, 80);
   c.restore();
 }
-/* the hop hint over a thing coming up: the jump icon in a white bubble */
-export function hopHint(x, y, t){ const hop = Math.abs(Math.sin(t * 7)) * 16; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.arc(x, y - hop, MOVE_R, 0, TAU); c.fill(); c.stroke(); moveIcon('jump', x, y - hop + 3, MOVE_R / 60); }
+/* the move hint over a thing coming up: the move's icon in a white bubble (kind: 'jump', 'duck', 'reach', 'run') */
+export function hopHint(x, y, t, kind = 'jump'){ const hop = Math.abs(Math.sin(t * 7)) * 16; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.arc(x, y - hop, MOVE_R, 0, TAU); c.fill(); c.stroke(); moveIcon(kind, x, y - hop + 3, MOVE_R / 60); }
+
+/* ---------- the other things on the trail (the trek's activities) ---------- */
+/* a low branch to duck under: a tree just behind the path, its branch reaching across at about Pebble's head height (BRANCH_LOW over the path), leaves and two short vines.
+   x: where the branch's tip is over the path (Pebble ducks as it passes over him). part: 'back' (the tree), 'front' (the branch across the path, drawn over Pebble) or both */
+export const BRANCH_LOW = 170;
+export function branch(x, base, t = 0, seed = 1, part = 'all'){
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  const tx = x + 230, y = base - BRANCH_LOW - 26, sway = Math.sin(t * 2 + seed) * 4;
+  /* the trunk, standing on the grass behind the path */
+  if (part !== 'front'){
+  c.fillStyle = color('earth.bark'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.moveTo(tx - 40, base - 70); c.lineTo(tx - 30, base - 560); c.lineTo(tx + 34, base - 560); c.lineTo(tx + 44, base - 70); c.closePath(); c.fill(); c.stroke();
+  bush(tx, base - 590, 150, seed % 2 ? 'meadow.deep' : 'meadow.leaf', 20 + seed);
+  }
+  if (part === 'back'){ c.restore(); return; }
+  /* the branch, across the path */
+  c.strokeStyle = INK(); c.lineWidth = 46; c.beginPath(); c.moveTo(tx, y - 40); c.quadraticCurveTo(x + 90, y + 6, x - 150, y + sway); c.stroke();
+  c.strokeStyle = color('earth.bark'); c.lineWidth = 34; c.stroke();
+  for (const [dx, dy, r] of [[-150, -10, 46], [-70, -26, 40], [20, -20, 44], [110, -34, 40]]) bush(x + dx, y + dy + sway * 0.5, r, (dx / 10 + seed) % 2 ? 'meadow.fresh' : 'meadow.leaf', seed + dx);
+  c.strokeStyle = color('meadow.deep'); c.lineWidth = 8;
+  for (const dx of [-110, 50]){ c.beginPath(); c.moveTo(x + dx, y); c.quadraticCurveTo(x + dx + sway * 2, y + 40, x + dx - 4, y + 64); c.stroke(); bush(x + dx - 4, y + 70, 12, 'meadow.fresh', 3); }
+  c.restore();
+}
+/* a palm leaning over the path with coconuts hanging high (Pebble jumps and grabs them); got: this one has been picked (not drawn any more) */
+export const NUT_HIGH = 380;
+export function coconut(x, y, r = 26){ c.fillStyle = color('thing.cocoa'); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK(); for (const [dx, dy] of [[-7, -6], [7, -6], [0, 6]]){ c.beginPath(); c.arc(x + dx * r / 26, y + dy * r / 26, 3.4 * r / 26, 0, TAU); c.fill(); } }
+export function nutPalm(x, base, t = 0, { got = false, seed = 1 } = {}){
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  const bx = x + 260, top = { x: x + 30, y: base - NUT_HIGH - 60 }, sway = Math.sin(t * 1.5 + seed) * 6;
+  c.strokeStyle = INK(); c.lineWidth = 50; c.beginPath(); c.moveTo(bx, base - 60); c.quadraticCurveTo(bx + 10, top.y + 40, top.x + sway, top.y); c.stroke();
+  c.strokeStyle = color('earth.bark'); c.lineWidth = 38; c.stroke();
+  for (const a of [-3.0, -2.4, -1.7, -0.9, -0.3, 0.3]){
+    c.save(); c.translate(top.x + sway, top.y); c.rotate(a + Math.sin(t * 1.5 + a) * 0.04); c.fillStyle = color(seed % 2 ? 'meadow.fresh' : 'meadow.leaf'); c.strokeStyle = INK(); c.lineWidth = 6;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(110, -60, 220, 30); c.quadraticCurveTo(110, 10, 0, 0); c.fill(); c.stroke(); c.restore();
+  }
+  const nx = x + sway, ny = base - NUT_HIGH;
+  c.strokeStyle = color('meadow.deep'); c.lineWidth = 6; c.beginPath(); c.moveTo(top.x + sway, top.y + 10); c.lineTo(nx, ny - 20); c.stroke();
+  coconut(nx - 30, ny - 24, 20); coconut(nx + 30, ny - 22, 20);
+  if (!got) coconut(nx, ny, 28);
+  c.restore();
+}
+/* the friendly wave that chases the team up the beach: a big rolling hump of sea with a foam crest, its front edge at x, rolling the way d */
+export function bigWave(x, base, t = 0, d = 1, h = 300){
+  c.save(); c.translate(x, base); c.scale(d, 1); c.lineJoin = 'round';
+  const w = Math.sin(t * 5) * 8;
+  c.fillStyle = color('sea.far'); c.strokeStyle = INK(); c.lineWidth = 7;
+  const lo = 34;
+  c.beginPath(); c.moveTo(-1400, lo); c.lineTo(-1400, -h * 0.75); c.quadraticCurveTo(-500, -h * 0.9 - w, -140, -h - w); c.quadraticCurveTo(40, -h * 1.05 - w, 50, -h * 0.72); c.quadraticCurveTo(20, -h * 0.5, -40, -h * 0.58 + w * 0.5);
+  c.quadraticCurveTo(10, -h * 0.25, 60, 40); c.lineTo(60, lo); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('beach.sea'); c.beginPath(); c.moveTo(-1400, lo); c.lineTo(-1400, -h * 0.45); c.quadraticCurveTo(-600, -h * 0.55, -100, -h * 0.35); c.quadraticCurveTo(-20, -h * 0.2, 20, 40); c.lineTo(20, lo); c.closePath(); c.fill();
+  c.fillStyle = color('earth.snow'); c.strokeStyle = INK(); c.lineWidth = 5;
+  for (let i = 0; i < 9; i++){ const fx = -40 - i * 120, fy = -h * (0.98 - i * 0.025) - w + Math.sin(t * 6 + i) * 6; c.beginPath(); c.arc(fx, fy, 30 - i * 1.5, 0, TAU); c.fill(); c.stroke(); }
+  for (let i = 0; i < 4; i++){ c.beginPath(); c.arc(40 + Math.sin(t * 7 + i) * 10, 10 - i * 30, 18, 0, TAU); c.fill(); c.stroke(); }
+  /* the foam where it runs up the sand */
+  for (let i = 0; i < 16; i++){ c.beginPath(); c.arc(40 - i * 90, lo + Math.sin(t * 6 + i * 1.3) * 6, 26, 0, TAU); c.fill(); c.stroke(); }
+  c.restore();
+}
 
 /* ======================= the fourth silly ending: the seagulls' pillow fight ======================= */
 export const BURST_AT = 1.5;
