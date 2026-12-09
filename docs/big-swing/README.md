@@ -1,7 +1,7 @@
 # Big Swing: a baseball game (LABS)
 
 **Pitch.** "How about a baseball game now" (the owner). A sunny toy ballpark seen from behind the batters. Each child stands at their own home plate holding a big
-foam bat. Lobbo, a friendly teal toy pitching machine on the mound, lobs a big soft ball to each child's hitting ring, and a swing sends it soaring over the field
+foam bat. a friendly bear in an orange cap on the mound lobs a big soft ball to each child's hitting ring, and a swing sends it soaring over the field
 to pop balloons or clear the fence. The round ends with one giant ball for everybody.
 
 **Where the idea comes from (0116).** The genre is baseball (generic: bat, ball, diamond, bases). No real team, league, player, logo or stadium; no look borrowed
@@ -9,7 +9,7 @@ from any baseball video game. What is ours: the toy pitching machine with a face
 in their own lane, nothing ever called a strike or an out.
 
 **The owner's answers to the mock-ups (2026-12-08):** all together (every child bats at once, never turns); each child's own score (own stands and a winner);
-swinging only (no running the bases, no pop-fly catch); the pitcher is not called "Pitchy" as mocked up (now Lobbo). The mock-ups in `mockups/` still show the dropped ideas (turns,
+swinging only (no running the bases, no pop-fly catch); the pitcher is not called "Pitchy" as mocked up (the first build had Lobbo, a toy pitching machine; the owner chose the Animal team look on 2026-12-09: a bear pitcher and bunny fielders). The mock-ups in `mockups/` still show the dropped ideas (turns,
 bases, pop fly) as they were reviewed.
 
 **Turns (the owner, 2026-12-08, after the first build: "lets take turns in this game").** With two or more children, everyone still bats at once in First swings
@@ -32,8 +32,8 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 - **Move:** swing only (the `sweep` card; River Row's stroke reading in the child's own shoulder widths). No new detector.
 - **Score:** each child's LONGEST hit in metres; the longest wins (a tie is -1). Timing decides the distance (`distanceOf`): right on the ball clears the fence
   (62 m: a home run, fireworks, "Home run!"), early or late goes less far. A ball not hit is a swing used: a soft boing, nothing else. Nobody is ever out.
-- **Each ball:** Lobbo winds up for 1.7 s (squashes, shakes, sparks circle faster, the camera pushes in), springs and lobs (1.1 s); after a hit the camera rises
-  and follows the ball, a fielder (one of Lobbo's round toy-robot friends with a mitt) runs to fetch it, a flag in the batter's colour says how far it went,
+- **Each ball:** the bear winds up for 1.7 s (draws its arm back, wobbles, sparks circle faster, the camera pushes in), springs and lobs (1.1 s); after a hit the camera rises
+  and follows the ball, a fielder (a bunny in a teal cap with a mitt; it hops after the ball, catches it and cheers) runs to fetch it, a flag in the batter's colour says how far it went,
   a new longest sparkles; then the camera comes back to the plate.
 - **Captions:** none but "Home run!". The bottom-left card shows the batter's three balls this turn and their three turns as dots.
 - **Ending:** after the last child's last ball: fireworks, then the shell's Finished! and results (stands in metres).
@@ -55,7 +55,8 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 ## Where it is
 - `app/src/games/big-swing.js`: the game (turns, wind-up, pitch, hit, flight, fielders, camera, scoring, `tally()`, `winner()`).
 - `app/src/kit2d/ballfield.js`: the park as a perspective world (sky, hills, field, diamond, fence, bunting, trees) and the fielders.
-- `app/src/kit2d/ballpark.js`: Lobbo, the bat and batter, balls, ring, bench, "Next" tag, fireworks (and the first build's painted backdrop, still used by the cover).
+- `app/src/kit2d/animal-team.js`: the bear pitcher and the bunny fielders (the owner's pick from the looks sheet, `looks/looks-sheet.jpg`, look B).
+- `app/src/kit2d/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, bench, "Next" tag, fireworks (and the first build's painted backdrop, still used by the cover).
 - `app/src/ui/avatar-art.js`: the bat-holding poses. `app/src/ui/covers.js`, `menu.js`, `games/index.js` (`LABS`).
 - `app/test/big-swing.test.mjs`; the rig's player and probe (`tools/playtest/rig.mjs`, `tools/playtest.mjs`); `app/tools/big-swing-stills.mjs`.
 - In the app: Settings > Testing > Test games > Big Swing.

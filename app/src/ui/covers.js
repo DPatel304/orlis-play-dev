@@ -27,7 +27,8 @@ import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck,
 import { crocE as wwCroc } from '../kit2d/croc-ideas.js';
 import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
-import { ballpark as bsPark, lobbo as bsLobbo, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
+import { bear as bsBear } from '../kit2d/animal-team.js';
+import { ballpark as bsPark, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
 import { cover as mtCover } from '../games/move-train-art.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
@@ -158,13 +159,13 @@ const ART = {
     wwWake(c, cx, cy, s, 0.8, 0.5, 1);
     wwRaft(c, cx, cy, s, { riders: [0, 1, 2, 3].map(i => ({ tint: PLAYER_COLORS[i], look: GENERIC_LOOK(i), ang: [0.7, -0.6, -0.7, 0.6][i], lean: 0.6, wob: 0, cheer: 0 })), tilt: 0.14, t: 1 });
   },
-  /* Big Swing: the ballpark from behind the plate: a batter mid-swing in the middle, the ball flying off over the balloons with a streak, Lobbo on the mound */
+  /* Big Swing: the ballpark from behind the plate: a batter mid-swing in the middle, the ball flying off over the balloons with a streak, the bear on the mound */
   'big-swing': (c, W, H) => {
     bsPark(c, W, H, 0);
     for (const [x, y, r, k, p] of [[0.22, 0.2, 0.036, 0, 'stripes'], [0.8, 0.14, 0.032, 3, 'stars'], [0.66, 0.27, 0.028, 1, 'dots']]){
       c.save(); c.translate(W * x, H * y); drawLook(c, H * r, { c: k, p, c2: (k + 1) % 4 }, H); c.restore();
     }
-    bsLobbo(c, W * 0.5, H * 0.53, H * 0.045, { puff: 0.6, t: 1 });
+    bsBear(c, W > H * 1.2 ? W * 0.32 : W * 0.5, H * 0.6, H * 0.15, { toss: 0.8, ball: false, t: 1 });
     const h = Math.min(H * 0.55, W * 0.45), x = Math.max(W * 0.52, h * 1.2), base = H * 0.98;
     bsTrail(c, x - h * 0.75, base - h * 0.5, W * 0.62, H * 0.12, W * 0.86, H * 0.2, H * 0.03, PLAYER_COLORS[1]);
     bsBall(c, W * 0.86, H * 0.2, H * 0.035, 0, 0.6);

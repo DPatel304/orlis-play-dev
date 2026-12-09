@@ -1,5 +1,5 @@
 /* Big Swing (LABS; its brief and pictures: docs/big-swing/README.md): batting practice in a sunny toy ballpark. One child bats at a time (the others wait on the
-   bench with a "Next" tag over who is up next); Lobbo, a friendly toy pitching machine on the mound, winds up and lobs a soft ball, and a swing sends it flying:
+   bench with a "Next" tag over who is up next); a friendly bear on the mound winds up and lobs a soft ball, and a swing sends it flying:
    the camera rises and follows the ball to see where it lands (over the fence for a home run, into the outfield for a hit, or into a fielder's mitt).
 
    THE REWORK (the owner, 2026-12-08: "the game is boring as it stands ... the view needs to be a little higher ... the pitch needs to have an animation to it so
@@ -7,7 +7,7 @@
    - NO CLOCK (endless). The owner's rules (2026-12-08): "Each player gets three swings on their turn, then it goes to the next player. There are 3 turns, so
      everyone gets 3x3 swings and the person who hits the ball the furthest is the winner." So: SWINGS balls a turn (a ball not hit is a swing used: a soft boing),
      TURNS turns each, round the children in seat order; each child's score is their LONGEST hit in metres; the game ends after the last child's last turn.
-   - LOBBO'S WIND-UP (WINDUP s): it squashes down, shakes, sparks circle faster and faster, the camera pushes in, then it springs and lobs.
+   - THE WIND-UP (WINDUP s): the bear draws its arm back and wobbles, sparks circle faster and faster, the camera pushes in, then it springs and lobs.
    - THE CAMERA FOLLOWS a hit (ballfield.js: a little perspective world), then comes back to the plate.
    - FEWER CAPTIONS: no hints at all; only one big moment, "Home run!". Where a ball lands, a little flag says how far it went (the game itself, like Keep It Up's
      count, so it shows even with two or more children: 0088); a new longest for that child sparkles.
@@ -23,9 +23,10 @@ import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
 import { crew } from '../ui/crew.js';
 import { swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid } from './rowing-race.js';
-import { lobbo, batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from '../kit2d/ballpark.js';
-import { field, view, project, fielder, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, POND } from '../kit2d/ballfield.js';
+import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from '../kit2d/ballpark.js';
+import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, POND } from '../kit2d/ballfield.js';
 import { body } from '../ui/avatar-art.js';
+import { bear, bunny } from '../kit2d/animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -40,12 +41,12 @@ const noise = (f) => { try { f(); } catch (e){ /* no sound */ } };
 export const SWINGS = 3;            /* balls in one turn */
 export const TURNS = 3;             /* turns each child has */
 /* the timing (seconds) */
-export const WINDUP = 1.7;          /* Lobbo's wind-up */
+export const WINDUP = 1.7;          /* the bear's wind-up */
 export const PITCH = { fly: 1.1, early: 0.6, late: 0.5, first: 1.6, gap: 0.5, afterStrike: 1.1, afterLand: 1.3, back: 0.9 };
 /* a swing: a stroke from the stroke reading, or the hands moving sideways faster than this (shoulder widths a second); one swing at most every GAP s */
 export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
 export const WORDS = { homer: 'Home run!' };
-/* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, Lobbo's hand */
+/* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the bear's hand */
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [0, 1.0, MOUND_Z - 0.6];
 
 export default {
@@ -267,8 +268,8 @@ class BigSwing {
     this._fireworks(c, v, W, H);
     /* everything standing on the field, far first */
     const things = [];
-    for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) fielder(c, p, p.s * 1.7, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
-    things.push({ z: MOUND_Z, d: () => this._lobbo(c, v, t) });
+    for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) bunny(c, p.x, p.y, p.s * 2.4, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
+    things.push({ z: MOUND_Z, d: () => this._pitcher(c, v, t) });
     if (b){ const p = this.ballPos(); things.push({ z: p[2], d: () => this._ball(c, v, p, t) }); }
     if (!this.hidePlayers && this.batter != null) things.push({ z: BATTER[2], d: () => this._batter(c, v, t) });
     things.sort((a, q) => q.z - a.z).forEach(o => o.d());
@@ -282,16 +283,18 @@ class BigSwing {
     if (home > 0.01 && !this.hidePlayers){ c.save(); c.globalAlpha *= home; this._bench(c, W, H, t); this._dots(c, W, H); c.restore(); }
     this.j.draw(c, H);
   }
-  _lobbo(c, v, t){
+  _pitcher(c, v, t){
+    /* The bear on the mound: arm back and wobbling for the wind-up, through and down for the toss */
     const p = project(v, [0, 0, MOUND_Z]); if (!p) return;
-    const s = p.s * 1.05, wu = this.phase === 'windup' ? clamp((t - this.phaseAt) / WINDUP, 0, 1) : 0;
-    const shake = Math.sin(t * 55) * wu * wu * s * 0.09, puff = this.puffAt != null ? clamp(1 - (t - this.puffAt) / 0.5, 0, 1) : 0;
-    const y = p.y - s * 1.0;
-    lobbo(c, p.x + shake, y, s, { wind: ease(wu) * (1 + 0.1 * Math.sin(t * 40) * wu), puff, wink: this.cheer > 0.5, t });
+    const s = p.s * 2.6, wu = this.phase === 'windup' ? clamp((t - this.phaseAt) / WINDUP, 0, 1) : 0;
+    const toss = this.puffAt != null ? clamp(1 - (t - this.puffAt) / 0.45, 0, 1) : 0;
+    const holding = this.phase === 'wait' || this.phase === 'windup';
+    const cheer = this.cheer > 0.5 || (this.ball && this.ball.kind === 'homer' && this.ball.state === 'down') ? 1 : 0;
+    bear(c, p.x, p.y, s, { wind: ease(wu), toss, ball: holding, cheer, t });
     /* the spark ring: sparks circling faster and faster as it winds up */
     if (wu > 0.05){
-      const n = 5, R = s * (1.6 - 0.4 * wu), sp = 3 + 14 * wu * wu;
-      for (let k = 0; k < n; k++){ const a = t * sp + k * TAU / n; sparkle(c, p.x + Math.cos(a) * R, y + Math.sin(a) * R * 0.45 - s * 0.1, s * (0.12 + 0.18 * wu), color(k % 2 ? 'ui.gold' : 'earth.snow')); }
+      const y = p.y - s * 0.45, n = 5, R = s * (0.62 - 0.15 * wu), sp = 3 + 14 * wu * wu;
+      for (let k = 0; k < n; k++){ const a = t * sp + k * TAU / n; sparkle(c, p.x + Math.cos(a) * R, y + Math.sin(a) * R * 0.45, s * (0.05 + 0.07 * wu), color(k % 2 ? 'ui.gold' : 'earth.snow')); }
     }
   }
   _ball(c, v, p, t){
@@ -393,7 +396,7 @@ class BigSwing {
     return n > 1 ? `${h} home ${h === 1 ? 'run' : 'runs'} together!` : `${h} home ${h === 1 ? 'run' : 'runs'}!`;
   }
   value(){ return Math.max(0, ...this.best); }
-  /* for the playtest rig: seat i's ball still to come ({ tA } in the game's clock) or null; a ball still in Lobbo's hand counts from the wind-up */
+  /* for the playtest rig: seat i's ball still to come ({ tA } in the game's clock) or null; a ball still in the bear's hand counts from the wind-up */
   nextBall(i){
     if (this.batter !== i) return null;
     if (this.ball && this.ball.state === 'fly') return this.ball;
