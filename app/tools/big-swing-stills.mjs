@@ -52,7 +52,7 @@ const pump = (n) => p.evaluate((n) => window.__pump(n), n);
 for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
 for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 'starting', 'lineup'].includes(window.__mode()))); i++){ await pump(5); await p.waitForTimeout(10); }
 await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); });
-const started = p.evaluate(({ lineup, id }) => window.__ptm.start({ lineup, seed: 1, id }), { lineup: LINEUP, id: ID });
+const started = p.evaluate(({ lineup, id, seed }) => window.__ptm.start({ lineup, seed, id }), { lineup: LINEUP, id: ID, seed: +opt('seed', 1) });
 let done = false; started.then(() => { done = true; });
 let n = 0; const log = []; let drift = 0, driftAt = null;
 const checkT = async (where) => { const r = await p.evaluate(() => { const s = document.getElementById('stage'), t = s.getContext('2d').getTransform(), k = s.width / innerWidth; return { ok: Math.abs(t.a - k) < 1e-6 && Math.abs(t.d - k) < 1e-6 && !t.b && !t.c && !t.e && !t.f, t: [t.a, t.b, t.c, t.d, t.e, t.f].map(v => +v.toFixed(3)), k: +k.toFixed(3) }; }); if (!r.ok){ drift++; if (!driftAt){ driftAt = where + ' transform ' + r.t + ' expected scale ' + r.k; console.log('TRANSFORM DRIFT', driftAt); } } };
