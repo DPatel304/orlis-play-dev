@@ -90,11 +90,12 @@ for (let g = 0; g < 40000; g++){
     if (perfect && gm && gm._hands && !gm.__perfect){ gm.__perfect = true; const real = gm._hands.bind(gm); gm._hands = (i) => {
     const bt = gm.bt, off = () => real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]), dx = (i - (gm.players - 1) / 2) * 0.012;
     /* the ideal child (the fly-in design: ONE shared set of pads on eight fixed spots, every child's hand counts on every pad): the hold that is due or held, one hand on its head the whole time; every pad of the move that is due, one hand each */
-    const hold = gm.pads.find(q => q.hold && !q.closed && bt >= q.beatT - 0.1 && bt < q.endT);
+    const holds = gm.pads.filter(q => q.hold && !q.closed && bt >= q.beatT - 0.1 && bt < q.endT).sort((x, y) => x.x - y.x), hold = holds[0];   /* (a double hold: both hands, one on each head) */
     const near = gm.pads.filter(q => !q.hold && !q.closed && q.state !== 'miss' && q.beatT - bt < 0.06 && q.beatT - bt > -0.12);
     if (hold || near.length){
       const b = near.length ? Math.min(...near.map(q => q.beatT)) : 0, grp = near.filter(q => Math.abs(q.beatT - b) < 1e-6).sort((x, y) => x.x - y.x || x.y - y.y), out = [];
-      if (hold){ const side = hold.x < 0.5 ? 'L' : 'R'; out.push([side, { x: hold.x + dx, y: hold.y }]); if (grp.length) out.push([side === 'L' ? 'R' : 'L', { x: grp[grp.length - 1].x + dx, y: grp[grp.length - 1].y }]); return out; }
+      if (holds.length > 1) return holds.slice(0, 2).map((q, k) => [k ? 'R' : 'L', { x: q.x + dx, y: q.y }]);
+        if (hold){ const side = hold.x < 0.5 ? 'L' : 'R'; out.push([side, { x: hold.x + dx, y: hold.y }]); if (grp.length) out.push([side === 'L' ? 'R' : 'L', { x: grp[grp.length - 1].x + dx, y: grp[grp.length - 1].y }]); return out; }
       return grp.length > 1 ? [['L', { x: grp[0].x + dx, y: grp[0].y }], ['R', { x: grp[1].x + dx, y: grp[1].y }]] : [['R', { x: grp[0].x + dx, y: grp[0].y }]];
     }
     return off();
