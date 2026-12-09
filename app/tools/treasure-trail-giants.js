@@ -262,11 +262,11 @@ const FRAMES = {
   monkey(){
     sky('sky.mid', 'sky.horizon'); hills(H * 0.8, 'meadow.grass', 40, 4); c.fillStyle = color('meadow.lawn'); c.fillRect(0, H * 0.88, W, H);
     const base = H * 0.9;
-    glow(W * 0.3, base - 380, 420, 'sky.sunGlow', 0.6);
-    monkey(W * 0.3, base, 690, { pose: 'map' });
-    monkey(W * 0.6, base, 380, { pose: 'point' }); monkey(W * 0.82, base, 380, { pose: 'cheer', face: 'happy' });
-    kid(0, W * 0.71, 210, 'cheer', { base }); kid(2, W * 0.93, 210, 'wave', { base, flip: true });
-    label(W * 0.3, H * 0.1, 'Pebble', 'the treasure-map monkey');
+    glow(W * 0.3, base - 190, 260, 'sky.sunGlow', 0.6);
+    monkey(W * 0.3, base, 345, { pose: 'map' }); kid(1, W * 0.17, 260, 'wave', { base }); kid(3, W * 0.43, 260, 'cheer', { base, flip: true });
+    monkey(W * 0.6, base, 190, { pose: 'point' }); monkey(W * 0.82, base, 190, { pose: 'cheer', face: 'happy' });
+    kid(0, W * 0.71, 260, 'cheer', { base }); kid(2, W * 0.93, 260, 'wave', { base, flip: true });
+    label(W * 0.5, H * 0.12, 'Pebble', 'the treasure-map monkey');
   },
   /* the jungle: Pebble hangs from a vine by his tail and points the way; the Cubos below */
   'monkey-jungle'(){
@@ -274,7 +274,7 @@ const FRAMES = {
     c.fillStyle = alpha('meadow.deep', 0.9); fluffy(W * 0.5, -40, W * 0.7, 180, 40, 40, 8); c.fill();
     vine(W * 0.22, 0, H * 0.5); vine(W * 0.78, 0, H * 0.42); vine(W * 0.5 + 6, 0, H * 0.2);
     /* Pebble hangs by his tail from the middle vine */
-    monkey(W * 0.5, H * 0.64, 420, { pose: 'hang', face: 'happy' });
+    monkey(W * 0.5, H * 0.415, 210, { pose: 'hang', face: 'happy' });
     kid(0, W * 0.18, 290, 'reach'); kid(1, W * 0.33, 260, 'cheer'); kid(2, W * 0.67, 260, 'cheer', { flip: true }); kid(3, W * 0.82, 290, 'reach', { flip: true });
   },
   /* all three side by side with a Cubo for size, and the names */
