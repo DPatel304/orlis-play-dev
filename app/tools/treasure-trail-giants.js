@@ -143,6 +143,63 @@ function shellby(x, sea, s, { sleepy = false } = {}){
   c.restore();
 }
 
+
+/* ======================= Pebble, now a monkey ======================= */
+/* (x, base) feet; s = height. Amber fur, a cream heart-shaped face, big round ears, a long curly tail, the teal neckerchief Pebble already wears.
+   pose: 'map' (holds the map open), 'point' (points the way with the map under an arm), 'cheer', 'hang' (hangs by the tail from (x, base - s), upside up, one arm pointing) */
+function mapScroll(x, y, s, tilt){
+  c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s); c.lineJoin = 'round';
+  c.fillStyle = color('earth.path'); c.strokeStyle = INK(); c.lineWidth = 6; rr(c, -95, -62, 190, 124, 10); c.fill(); c.stroke();
+  c.fillStyle = color('earth.sand'); for (const d of [-1, 1]){ rr(c, d * 95 - 14, -70, 28, 140, 14); c.fill(); c.stroke(); }
+  c.strokeStyle = color('earth.bark'); c.lineWidth = 6; c.setLineDash([3, 12]); c.beginPath(); c.moveTo(-60, 40); c.bezierCurveTo(-30, -30, 20, 40, 44, -24); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = color('thing.scarlet'); c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(32, -36); c.lineTo(58, -10); c.moveTo(58, -36); c.lineTo(32, -10); c.stroke();
+  c.restore();
+}
+function monkey(x, base, s, { pose = 'map', face = 'smile', dir = 1 } = {}){
+  c.save(); c.translate(x, base); c.scale(dir * s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round';
+  const FUR = 'autumn.amber', DEEP = 'autumn.rust', FACE = 'earth.path';
+  const hang = pose === 'hang';
+  if (!hang) shadow(0, 0, 90);
+  /* the tail: a long curl */
+  c.strokeStyle = INK(); c.lineWidth = 26;
+  const tail = () => { c.beginPath(); if (hang){ c.moveTo(-20, -70); c.bezierCurveTo(-60, -200, 40, -300, 0, -330); c.arc(18, -330, 18, Math.PI, Math.PI * 2.6); }
+    else { c.moveTo(-40, -40); c.bezierCurveTo(-180, -20, -190, -160, -130, -200); c.arc(-112, -212, 22, Math.PI * 0.8, Math.PI * 2.6); } };
+  tail(); c.stroke(); c.strokeStyle = color(FUR); c.lineWidth = 14; tail(); c.stroke();
+  /* legs and feet */
+  c.fillStyle = color(FUR); c.strokeStyle = INK(); c.lineWidth = 7;
+  for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 34, -14, 30, 16, 0, 0, 7); c.fill(); c.stroke(); }
+  /* body */
+  c.beginPath(); c.ellipse(0, -96, 68, 86, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = color(FACE); c.beginPath(); c.ellipse(0, -84, 42, 58, 0, 0, 7); c.fill();
+  /* neckerchief */
+  c.fillStyle = color('thing.teal'); c.beginPath(); c.ellipse(0, -172, 56, 18, 0, 0, 7); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(-18, -168); c.lineTo(0, -128); c.lineTo(18, -168); c.closePath(); c.fill(); c.stroke();
+  /* head */
+  c.save(); c.translate(0, -240); c.fillStyle = color(FUR); c.strokeStyle = INK(); c.lineWidth = 7;
+  for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 80, -4, 34, 0, 7); c.fill(); c.stroke(); c.fillStyle = color('earth.peach'); c.beginPath(); c.arc(d * 82, -2, 19, 0, 7); c.fill(); c.fillStyle = color(FUR); }
+  c.beginPath(); c.ellipse(0, -6, 74, 68, 0, 0, 7); c.fill(); c.stroke();
+  /* a tuft on top */
+  c.beginPath(); c.moveTo(-14, -70); c.quadraticCurveTo(-6, -104, 10, -96); c.quadraticCurveTo(0, -84, 14, -72); c.fill(); c.stroke();
+  /* the heart-shaped face */
+  c.fillStyle = color(FACE); c.beginPath(); c.moveTo(0, -30); c.bezierCurveTo(-30, -62, -72, -36, -58, 4); c.bezierCurveTo(-50, 40, -20, 54, 0, 54); c.bezierCurveTo(20, 54, 50, 40, 58, 4); c.bezierCurveTo(72, -36, 30, -62, 0, -30); c.fill();
+  if (face === 'happy'){ c.strokeStyle = INK(); c.lineWidth = 7; for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 26, -8, 12, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } }
+  else { c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 26, -10, 12, 14, 0, 0, 7); c.fill(); } c.fillStyle = color('shade.card'); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 26 + 4, -15, 4.5, 0, 7); c.fill(); } }
+  c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 7, 14, 4, 3, 0, 0, 7); c.fill(); }
+  c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.arc(0, 18, 22, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
+  if (face === 'happy'){ c.fillStyle = color('ui.go'); c.beginPath(); c.arc(0, 30, 10, 0, Math.PI); c.fill(); }
+  c.fillStyle = alpha('ui.go', 0.35); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 44, 20, 11, 7, 0, 0, 7); c.fill(); }
+  c.restore();
+  /* arms */
+  const arm = (d, ex, ey) => { c.strokeStyle = INK(); c.lineWidth = 28; c.beginPath(); c.moveTo(d * 52, -144); c.quadraticCurveTo(d * 90, -110, ex, ey); c.stroke(); c.strokeStyle = color(FUR); c.lineWidth = 16; c.stroke(); };
+  const paw = (px, py) => { c.fillStyle = color(FACE); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.arc(px, py, 15, 0, 7); c.fill(); c.stroke(); };
+  if (pose === 'map'){ arm(-1, -70, -116); arm(1, 70, -116); mapScroll(0, -112, 1, 0); }
+  else if (pose === 'point' || hang){ arm(-1, -60, -96); mapScroll(-46, -96, 0.55, -0.3); arm(1, 170, -220); paw(170, -220); }
+  else if (pose === 'cheer'){ arm(-1, -130, -300); arm(1, 130, -300); paw(-130, -300); paw(130, -300); }
+  c.restore();
+}
+function vine(x, y0, y1){ c.strokeStyle = INK(); c.lineWidth = 20; c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(x + 30, (y0 + y1) / 2, x, y1); c.stroke(); c.strokeStyle = color('meadow.deep'); c.lineWidth = 10; c.stroke();
+  for (let k = 0; k < 5; k++){ const y = y0 + (y1 - y0) * (k + 0.5) / 5, d = k % 2 ? 1 : -1; c.save(); c.translate(x + 8, y); c.rotate(d * 0.8); c.fillStyle = color('meadow.fresh'); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(d * 30, -20, d * 56, 0); c.quadraticCurveTo(d * 30, 16, 0, 0); c.fill(); c.stroke(); c.restore(); } }
+
 /* ======================= backdrops ======================= */
 function sky(top = 'sky.high', low = 'sky.horizon'){ const g = c.createLinearGradient(0, 0, 0, H * 0.7); g.addColorStop(0, color(top)); g.addColorStop(1, color(low)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
 function hills(y, col, amp = 50, seed = 1){ const r = rnd(seed); c.fillStyle = color(col); c.beginPath(); c.moveTo(0, H); c.lineTo(0, y); for (let i = 0; i <= 6; i++){ c.quadraticCurveTo(W * (i + 0.5) / 6, y - amp * (0.5 + r()), W * (i + 1) / 6, y); } c.lineTo(W, H); c.fill(); }
@@ -199,6 +256,26 @@ const FRAMES = {
     kid(0, isl(-200), 170, 'cheer', { base: H * 0.76 - 270 * 1.05 }); kid(1, isl(-120), 160, 'wave', { base: H * 0.76 - 290 * 1.05 });
     kid(2, isl(80), 160, 'reach', { base: H * 0.76 - 290 * 1.05, flip: true }); kid(3, isl(190), 170, 'cheer', { base: H * 0.76 - 275 * 1.05, flip: true });
     water(H * 0.8);
+  },
+
+  /* Pebble as a monkey: the big look, and his poses */
+  monkey(){
+    sky('sky.mid', 'sky.horizon'); hills(H * 0.8, 'meadow.grass', 40, 4); c.fillStyle = color('meadow.lawn'); c.fillRect(0, H * 0.88, W, H);
+    const base = H * 0.9;
+    glow(W * 0.3, base - 380, 420, 'sky.sunGlow', 0.6);
+    monkey(W * 0.3, base, 690, { pose: 'map' });
+    monkey(W * 0.6, base, 380, { pose: 'point' }); monkey(W * 0.82, base, 380, { pose: 'cheer', face: 'happy' });
+    kid(0, W * 0.71, 210, 'cheer', { base }); kid(2, W * 0.93, 210, 'wave', { base, flip: true });
+    label(W * 0.3, H * 0.1, 'Pebble', 'the treasure-map monkey');
+  },
+  /* the jungle: Pebble hangs from a vine by his tail and points the way; the Cubos below */
+  'monkey-jungle'(){
+    forest();
+    c.fillStyle = alpha('meadow.deep', 0.9); fluffy(W * 0.5, -40, W * 0.7, 180, 40, 40, 8); c.fill();
+    vine(W * 0.22, 0, H * 0.5); vine(W * 0.78, 0, H * 0.42); vine(W * 0.5 + 6, 0, H * 0.2);
+    /* Pebble hangs by his tail from the middle vine */
+    monkey(W * 0.5, H * 0.64, 420, { pose: 'hang', face: 'happy' });
+    kid(0, W * 0.18, 290, 'reach'); kid(1, W * 0.33, 260, 'cheer'); kid(2, W * 0.67, 260, 'cheer', { flip: true }); kid(3, W * 0.82, 290, 'reach', { flip: true });
   },
   /* all three side by side with a Cubo for size, and the names */
   sheet(){
