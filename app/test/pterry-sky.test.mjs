@@ -98,14 +98,13 @@ test('forward-only flight (owner, 2026-12-09): Pterry always flies on along the 
     assert.equal(back, 0, 'never flies backward');
     assert.ok(g.dist > 300, 'flies on the whole round: ' + g.dist);
   }
-  /* everything to find or bump is placed on the route, inside the lane */
+  /* everything to find or bump is placed on the route, inside the lane (where it is placed: lat is its offset across the route at its own spot, so the route's bends don't count) */
   setup([arms(0.4, 0.4)]);
-  const g = game.create(1);
-  while (g.t < 60){
+  const g = game.create(1); let n = 0;
+  while (!g.over){
     g.step(DT, W, H);
-    for (const q of [...g.wonders, ...g.treats, ...g.puffs]){
-      const dx = q.x - g.rx, dz = q.z - g.rz, across = Math.abs(dx * Math.cos(g.rh) - dz * Math.sin(g.rh));
-      assert.ok(across < LANE + 4, 'inside the lane (allowing for the route\'s bend): ' + across.toFixed(1));
-    }
+    for (const q of [...g.wonders, ...g.treats, ...g.puffs]){ assert.ok(Number.isFinite(q.lat) && Math.abs(q.lat) <= LANE, 'inside the lane: ' + q.lat); n++; }
   }
+  assert.ok(n > 0);
+  for (let i = 0; i < 20; i++){ const lat = (i / 19 * 2 - 1) * LANE, p = g._routeAt(30, lat), c = g._routeAt(30, 0); assert.ok(Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - Math.abs(lat)) < 1e-9, 'lat is the distance across the route'); }
 });
