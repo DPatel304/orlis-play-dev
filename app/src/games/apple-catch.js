@@ -308,8 +308,8 @@ class AppleCatch {
     orchardBack(c, W, H, t, sway);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._bird(c, W, H);
-    /* falling apples behind the canopy's edge come out of it */
-    for (const a of this.items) if (a.state === 'fall') this._drawApple(c, a, W, H);
+    /* falling apples behind the canopy's edge come out of it (once clear of it they are drawn with the basket, in front of the holders: _holders) */
+    for (const a of this.items) if (a.state === 'fall' && a.y - a.r < CANOPY) this._drawApple(c, a, W, H);
     canopy(c, W, H, t, sway);
     for (const a of this.items) if (a.state === 'hang') this._drawApple(c, a, W, H);
     this._squirrel(c, W, H);
@@ -361,7 +361,13 @@ class AppleCatch {
       const q = this.reduced ? { sx: 1, sy: 1 } : landSquash(a.t, 1), r = (a.kind === 'big' ? BIG.r * 0.7 : APPLE_R) * H;
       apple(c, cx + a.u * b.w * 0.36, top + r * 0.15 - Math.min(1, a.t * 6) * r * 0.1, r, a.col, { tilt: a.tilt * 0.3, sx: q.sx, sy: q.sy });
     }
+    /* the falling apples clear of the canopy: in front of the holders, behind the basket's front edge, so they drop past the children into
+       the basket (the owner, 2026-12-09: "the apples should fall in front of Cubo and into the basket"); one already below the rim
+       (a miss, on its way to the grass) goes in front of the basket too */
+    const rimY = top / H, low = [];
+    for (const a of this.items) if (a.state === 'fall' && a.y - a.r >= CANOPY){ if (a.y < rimY) this._drawApple(c, a, W, H); else low.push(a); }
     basketFront(c, cx, top, b.w, depth, this.bounce.glow);
+    for (const a of low) this._drawApple(c, a, W, H);
     /* the hands on the rim: two fists of each holder's colour, in front of them on the basket's front edge */
     const rimH = depth * 0.27, r = b.h * 0.05;
     list.forEach((i, k) => {
