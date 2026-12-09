@@ -40,9 +40,20 @@ export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
 
 /* ---------------------------------------------------------------- the basket
    (cx, top): the middle of its rim; w its width, d its depth (pixels). Drawn in two parts so what is in it sits between them:
-   basketBack (the dark inside, seen over the front rim) and basketFront (the woven side and the rim). squash 0..: a catch's bounce. */
+   basketBack (the dark inside and the far half of the rim, so what is in it sits in front of the far edge) and basketFront (the woven
+   side and the near half of the rim, in front of what is in it). squash 0..: a catch's bounce. */
+function rim(c, cx, top, w, d, near){
+  const rimH = d * 0.27, lw = Math.max(2, d * 0.07);
+  c.save();
+  /* the near half is the whole rim clipped to below its middle line, so the two halves meet on identical pixels with no seam */
+  if (near){ c.beginPath(); c.rect(cx - w, top, w * 2, d * 2); c.clip(); }
+  c.strokeStyle = INK(); c.lineWidth = lw * 2.8; c.beginPath(); c.ellipse(cx, top, w / 2, rimH, 0, 0, TAU); c.stroke();
+  c.strokeStyle = color('earth.clay', 'light'); c.lineWidth = lw * 1.5; c.stroke();
+  c.restore();
+}
 export function basketBack(c, cx, top, w, d){
   c.fillStyle = color('thing.cocoa', 'shade'); c.beginPath(); c.ellipse(cx, top, w / 2, d * 0.27, 0, 0, TAU); c.fill();
+  rim(c, cx, top, w, d, false);
 }
 export function basketFront(c, cx, top, w, d, glow = 0){
   const rimH = d * 0.27, lw = Math.max(2, d * 0.07);
@@ -62,11 +73,13 @@ export function basketFront(c, cx, top, w, d, glow = 0){
   c.fillStyle = alpha('shade.shadow', 0.18); c.fillRect(cx + w * 0.18, top - 10, w, d + 20);
   if (glow > 0){ c.fillStyle = alpha('earth.snow', 0.4 * glow); c.fillRect(cx - w, top - d, w * 2, d * 3); }
   c.restore();
+  /* its outline, kept below the rim's middle line so its corners don't poke up over the far half of the rim */
+  c.save(); c.beginPath(); c.rect(cx - w, top, w * 2, d * 2); c.clip();
   body(); c.strokeStyle = INK(); c.lineWidth = lw; c.stroke();
-  /* the rim: a thick light band with its edge */
-  c.lineWidth = lw * 2.8; c.beginPath(); c.ellipse(cx, top, w / 2, rimH, 0, 0, TAU); c.stroke();
-  c.strokeStyle = color('earth.clay', 'light'); c.lineWidth = lw * 1.5; c.stroke();
   c.restore();
+  c.restore();
+  /* the rim's near half: a thick light band with its edge (the far half is in basketBack, behind what is in the basket) */
+  rim(c, cx, top, w, d, true);
 }
 
 /* ---------------------------------------------------------------- the orchard
