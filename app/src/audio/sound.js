@@ -418,6 +418,46 @@ export const sfx = {
   /* Incoming: a sharp double beep. */
   alert(){ for (const d of [0, 0.14]) blip({ freq: 1180, dur: 0.09, type: 'square', gain: 0.08, delay: d }); },
   /* A hit taken: a crunch and a thump. */
+  /* Tumble Town (the candy crash): a domino's tock (a woody knock with a little marimba note, a step up the scale for each domino down the line, so a run plays a rising scale), */
+  tumbleClack(step = 0){
+    const m = COUNT_STEPS[step % COUNT_STEPS.length] - 12 + 12 * Math.floor((step % 18) / 9);
+    blip({ freq: mtof(m), dur: 0.11, type: 'triangle', gain: 0.22 }); blip({ freq: mtof(m) * 2.01, dur: 0.05, type: 'sine', gain: 0.07 });
+    hiss({ dur: 0.035, gain: 0.27, hp: 1900, type: 'bandpass', q: 3.5 });
+  },
+  /* a candy building coming down: a sugary crunch (hundreds of tiny cracks), a soft low thump under it and a few glassy tinkles of hard candy (size 0.5..1.5) */
+  tumbleCrunch(size = 1){
+    const k = Math.max(0.4, Math.min(1.5, size)) * 0.34;      /* (levelled: tools/sfx-levels.mjs) */
+    leafCrunch({ dur: 0.22 + 0.18 * k, rate: 320 + 200 * k, gain: 0.5 * k, low: 0.8 });
+    blip({ freq: 130, to: 48, dur: 0.24 + 0.1 * k, type: 'sine', gain: 0.3 * k });
+    const t = ctx().currentTime; for (let i = 0; i < 3; i++) bell(96 + Math.floor(Math.random() * 10), t + 0.03 + i * 0.045 + Math.random() * 0.03, 0.022 * k, 0.35, master);
+  },
+  /* the jawbreaker's landing: a huge sugary smash */
+  tumbleSmash(){
+    blip({ freq: 95, to: 26, dur: 1.1, type: 'sine', gain: 0.15 });
+    hiss({ dur: 0.55, gain: 0.08, hp: 650, type: 'lowpass', q: 0.5 });
+    leafCrunch({ dur: 0.5, rate: 700, gain: 0.19, low: 1 });
+    verbHit(0.14); sparkles(0.15);
+  },
+  /* a candy volcano going off: a deep rumble, then a fountain of bubbling blorps (big: the giant one) */
+  tumbleErupt(big = false){
+    const k = (big ? 1 : 0.75) * (big ? 0.3 : 0.39);      /* (levelled) */
+    blip({ freq: 72, to: 24, dur: 1.5, type: 'sine', gain: 0.45 * k });
+    hiss({ dur: 1.1, gain: 0.22 * k, hp: 320, type: 'lowpass', q: 0.6 });
+    hiss({ dur: 0.7, gain: 0.08 * k, hp: 600, sweep: 3200, delay: 0.1 });
+    for (let i = 0; i < (big ? 9 : 6); i++){ const f = 180 + Math.random() * 260; blip({ freq: f, to: f * (1.8 + Math.random()), dur: 0.09 + Math.random() * 0.05, type: 'sine', gain: 0.1 * k, delay: 0.12 + i * 0.09 + Math.random() * 0.04 }); }
+    sparkles(0.3);
+  },
+  /* the soda rocket: a fizzing rise with bubbles popping in it */
+  tumbleFizz(){
+    hiss({ dur: 1.3, gain: 0.2, hp: 500, sweep: 6500 });
+    hiss({ dur: 0.9, gain: 0.1, hp: 3000, type: 'bandpass', q: 2, sweep: 4000, delay: 0.1 });
+    for (let i = 0; i < 8; i++){ const f = 500 + Math.random() * 700 + i * 90; blip({ freq: f, to: f * 1.6, dur: 0.05, type: 'sine', gain: 0.07, delay: 0.05 + i * 0.12 + Math.random() * 0.05 }); }
+  },
+  /* a gumball machine popping: a fat pop and a rattle of gumballs bouncing away */
+  tumbleGumballs(){
+    blip({ freq: 520, to: 160, dur: 0.12, type: 'sine', gain: 0.19 }); hiss({ dur: 0.06, gain: 0.11, hp: 1400, type: 'bandpass', q: 1.2 });
+    for (let i = 0; i < 7; i++){ const f = 1400 + Math.random() * 1600; blip({ freq: f, to: f * 0.8, dur: 0.03, type: 'triangle', gain: 0.038 * (1 - i / 9), delay: 0.07 + i * 0.055 + Math.random() * 0.03 }); }
+  },
   crunch(){ hiss({ dur: 0.14, gain: 0.22, hp: 600, sweep: -300, type: 'bandpass', q: 0.9 }); blip({ freq: 140, to: 50, dur: 0.18, type: 'sine', gain: 0.35 }); },
   /* The skull path: a big low drum hit and a dark chord. */
   stinger(){ blip({ freq: 90, to: 38, dur: 0.6, type: 'sine', gain: 0.5 }); hiss({ dur: 0.5, gain: 0.15, hp: 200, sweep: -100 });

@@ -64,15 +64,15 @@
     "cls": "horn",
     "peak": -6.6,
     "rms": -15.7,
-    "secs": 1.22
+    "secs": 1.19
    },
    {
     "name": "finished",
     "args": [],
     "cls": "horn",
-    "peak": -5.8,
-    "rms": -14.2,
-    "secs": 1.4
+    "peak": -5.9,
+    "rms": -14.3,
+    "secs": 1.42
    },
    {
     "name": "tick",
@@ -86,9 +86,9 @@
     "name": "select",
     "args": [],
     "cls": "touch",
-    "peak": -16.7,
-    "rms": -31.4,
-    "secs": 0.2
+    "peak": -16.2,
+    "rms": -31.2,
+    "secs": 0.21
    },
    {
     "name": "back",
@@ -102,7 +102,7 @@
     "name": "whoosh",
     "args": [],
     "cls": "touch",
-    "peak": -16.4,
+    "peak": -16.2,
     "rms": -30.8,
     "secs": 0.17
    },
@@ -118,17 +118,17 @@
     "name": "giftIn",
     "args": [],
     "cls": "touch",
-    "peak": -26.8,
-    "rms": -34.9,
-    "secs": 0.61
+    "peak": -26.9,
+    "rms": -34.8,
+    "secs": 0.62
    },
    {
     "name": "giftPop",
     "args": [],
     "cls": "reward",
-    "peak": -13.7,
-    "rms": -28.4,
-    "secs": 1.14
+    "peak": -13.9,
+    "rms": -28.5,
+    "secs": 1.15
    }
   ],
   "results": [
@@ -158,7 +158,7 @@
     "name": "cymbal",
     "args": [],
     "cls": "reward",
-    "peak": -9.2,
+    "peak": -9.9,
     "rms": -23,
     "secs": 0.61
    },
@@ -182,8 +182,8 @@
     "name": "cheer",
     "args": [],
     "cls": "reward",
-    "peak": -13.2,
-    "rms": -23.7,
+    "peak": -13.5,
+    "rms": -23.8,
     "secs": 1.42
    }
   ],
@@ -205,8 +205,8 @@
      1
     ],
     "cls": "reward",
-    "peak": -11.6,
-    "rms": -24.9,
+    "peak": -11.5,
+    "rms": -24.1,
     "secs": 1.81
    },
    {
@@ -221,9 +221,9 @@
     "name": "boom",
     "args": [],
     "cls": "reward",
-    "peak": -16.7,
+    "peak": -16.3,
     "rms": -25.2,
-    "secs": 0.37
+    "secs": 0.36
    },
    {
     "name": "boing",
@@ -239,7 +239,7 @@
     "name": "parade",
     "args": [],
     "cls": "reward",
-    "peak": -16.7,
+    "peak": -16.5,
     "rms": -26.6,
     "secs": 1.49
    },
@@ -255,7 +255,7 @@
     "name": "speedup",
     "args": [],
     "cls": "reward",
-    "peak": -13.6,
+    "peak": -14,
     "rms": -25.3,
     "secs": 0.27
    }
@@ -265,9 +265,9 @@
     "name": "liftoff",
     "args": [],
     "cls": "reward",
-    "peak": -11.1,
-    "rms": -24.9,
-    "secs": 1.75
+    "peak": -11.6,
+    "rms": -24.7,
+    "secs": 1.67
    },
    {
     "name": "handWhoosh",
@@ -275,8 +275,8 @@
      0.7
     ],
     "cls": "bed",
-    "peak": -25.9,
-    "rms": -42.8,
+    "peak": -26.2,
+    "rms": -43,
     "secs": 0.11
    },
    {
@@ -320,9 +320,9 @@
      2
     ],
     "cls": "bed",
-    "peak": -30.4,
+    "peak": -30.6,
     "rms": -41.7,
-    "secs": 1.93
+    "secs": 1.92
    },
    {
     "name": "coolHiss",
@@ -330,9 +330,9 @@
      1
     ],
     "cls": "bed",
-    "peak": -30.1,
-    "rms": -41.4,
-    "secs": 0.48
+    "peak": -29.5,
+    "rms": -41.2,
+    "secs": 0.49
    }
   ],
   "leaf-pile": [
@@ -343,9 +343,9 @@
      0.8
     ],
     "cls": "bed",
-    "peak": -19.8,
-    "rms": -41.3,
-    "secs": 0.18
+    "peak": -28.2,
+    "rms": -44.1,
+    "secs": 0.34
    },
    {
     "name": "leafLand",
@@ -354,32 +354,32 @@
     ],
     "cls": "bed",
     "peak": -22.5,
-    "rms": -38.5,
-    "secs": 0.06
+    "rms": -38.6,
+    "secs": 0.07
    },
    {
     "name": "leafBurst",
     "args": [],
     "cls": "reward",
-    "peak": -8.6,
+    "peak": -9.3,
     "rms": -22,
-    "secs": 1.28
+    "secs": 1.27
    },
    {
     "name": "gust",
     "args": [],
     "cls": "bed",
-    "peak": -30.9,
-    "rms": -42.3,
-    "secs": 0.92
+    "peak": -31.2,
+    "rms": -42.2,
+    "secs": 0.94
    },
    {
     "name": "chitter",
     "args": [],
     "cls": "bed",
     "peak": -31.9,
-    "rms": -43.8,
-    "secs": 0.62
+    "rms": -43.9,
+    "secs": 0.61
    },
    {
     "name": "spring",
@@ -395,8 +395,8 @@
     "name": "twinkle",
     "args": [],
     "cls": "touch",
-    "peak": -24.1,
-    "rms": -31.2,
+    "peak": -24.2,
+    "rms": -31.3,
     "secs": 0.63
    },
    {
@@ -421,7 +421,7 @@
     "name": "hooray",
     "args": [],
     "cls": "reward",
-    "peak": -17,
+    "peak": -17.1,
     "rms": -26.7,
     "secs": 1.2
    }
@@ -433,8 +433,8 @@
      0.7
     ],
     "cls": "bed",
-    "peak": -25.7,
-    "rms": -45.2,
+    "peak": -22.8,
+    "rms": -44.3,
     "secs": 0.05
    },
    {
@@ -443,7 +443,7 @@
      1
     ],
     "cls": "reward",
-    "peak": -16.5,
+    "peak": -16,
     "rms": -27.9,
     "secs": 0.92
    },
@@ -451,9 +451,9 @@
     "name": "patchPop",
     "args": [],
     "cls": "reward",
-    "peak": -12.7,
+    "peak": -13,
     "rms": -25.6,
-    "secs": 1.08
+    "secs": 1.09
    },
    {
     "name": "rise",
@@ -496,9 +496,9 @@
     "name": "whoosh",
     "args": [],
     "cls": "touch",
-    "peak": -16.8,
+    "peak": -16.6,
     "rms": -30.8,
-    "secs": 0.16
+    "secs": 0.17
    }
   ],
   "keep-it-up": [
@@ -516,9 +516,9 @@
     "name": "splash",
     "args": [],
     "cls": "touch",
-    "peak": -19.5,
-    "rms": -34.3,
-    "secs": 0.12
+    "peak": -20.3,
+    "rms": -34.2,
+    "secs": 0.14
    },
    {
     "name": "chirp",
@@ -562,7 +562,7 @@
     "name": "hooray",
     "args": [],
     "cls": "reward",
-    "peak": -17.1,
+    "peak": -17,
     "rms": -26.7,
     "secs": 1.2
    },
@@ -570,9 +570,9 @@
     "name": "whoosh",
     "args": [],
     "cls": "touch",
-    "peak": -17,
+    "peak": -17.2,
     "rms": -31.1,
-    "secs": 0.16
+    "secs": 0.17
    }
   ],
   "ptero-flight": [
@@ -590,9 +590,9 @@
     "name": "twinkle",
     "args": [],
     "cls": "touch",
-    "peak": -24.2,
+    "peak": -24.1,
     "rms": -31.2,
-    "secs": 0.62
+    "secs": 0.64
    },
    {
     "name": "boing",
@@ -613,6 +613,72 @@
     "secs": 1.2
    }
   ],
+  "tumble-town": [
+   {
+    "name": "tumbleClack",
+    "args": [
+     3
+    ],
+    "cls": "touch",
+    "peak": -14.3,
+    "rms": -33.3,
+    "secs": 0.07
+   },
+   {
+    "name": "tumbleCrunch",
+    "args": [
+     1
+    ],
+    "cls": "touch",
+    "peak": -19.7,
+    "rms": -33.5,
+    "secs": 0.65
+   },
+   {
+    "name": "tumbleSmash",
+    "args": [],
+    "cls": "reward",
+    "peak": -17.5,
+    "rms": -25.5,
+    "secs": 0.98
+   },
+   {
+    "name": "tumbleErupt",
+    "args": [
+     false
+    ],
+    "cls": "reward",
+    "peak": -20.2,
+    "rms": -25.8,
+    "secs": 1.16
+   },
+   {
+    "name": "tumbleErupt",
+    "args": [
+     true
+    ],
+    "cls": "reward",
+    "peak": -19.9,
+    "rms": -25.5,
+    "secs": 1.16
+   },
+   {
+    "name": "tumbleFizz",
+    "args": [],
+    "cls": "reward",
+    "peak": -14.4,
+    "rms": -24.4,
+    "secs": 0.93
+   },
+   {
+    "name": "tumbleGumballs",
+    "args": [],
+    "cls": "touch",
+    "peak": -17.2,
+    "rms": -32.6,
+    "secs": 0.43
+   }
+  ],
   "ninja-course": [
    {
     "name": "boing",
@@ -630,9 +696,9 @@
      0.7
     ],
     "cls": "touch",
-    "peak": -19.9,
-    "rms": -35.1,
-    "secs": 0.14
+    "peak": -19.8,
+    "rms": -36.1,
+    "secs": 0.13
    },
    {
     "name": "thump",
@@ -648,16 +714,16 @@
     "name": "sprinkler",
     "args": [],
     "cls": "bed",
-    "peak": -29.6,
-    "rms": -41.6,
+    "peak": -29.5,
+    "rms": -41.7,
     "secs": 0.37
    },
    {
     "name": "splash",
     "args": [],
     "cls": "touch",
-    "peak": -20.2,
-    "rms": -34.3,
+    "peak": -20.3,
+    "rms": -34.2,
     "secs": 0.13
    },
    {
@@ -673,8 +739,8 @@
     "args": [],
     "cls": "touch",
     "peak": -16.5,
-    "rms": -30.9,
-    "secs": 0.17
+    "rms": -30.7,
+    "secs": 0.16
    },
    {
     "name": "select",

@@ -209,7 +209,7 @@ class TumbleTown {
   _fly(s, dt){
     const T = this._town(), L = this._here(s.who) || pose.mouse.active ? this.lean[s.who] : 0;
     s.sf += dt; T.flightStep(dt, L);
-    if (s.flight.done){ s.landedAt = this.t; this._go('crash'); play(() => { sfx.crashImpact && sfx.crashImpact(); sfx.thud(); }); }
+    if (s.flight.done){ s.landedAt = this.t; this._go('crash'); play(() => sfx.tumbleSmash()); }
   }
   /* the crash: the world runs on its own clock; its events are the score and the sounds; a jump by the shooter rumbles the town */
   _crash(s, dt){
@@ -227,13 +227,15 @@ class TumbleTown {
         if (e.what === 'building' || e.what === 'popper') this.toppled[s.who]++;
         if (e.what === 'gold') this.golds[s.who]++;
         this.best[s.who] = Math.max(this.best[s.who], s.chain);
-      } else if (e.kind === 'hit'){ if (this.t - this.lastHit > 0.25){ this.lastHit = this.t; play(() => sfx.thud()); if (s.chain >= 3 && s.chain % 3 === 0) sfx.combo(Math.min(3, s.chain / 3)); } }
-      else if (e.kind === 'erupt'){ play(() => { sfx.boom ? sfx.boom() : sfx.thump(1); sfx.sparkles(); }); }
-      else if (e.kind === 'rocket'){ play(() => sfx.liftoff && sfx.liftoff()); }
-      else if (e.kind === 'rocketLand'){ play(() => sfx.pop(1)); }
-      else if (e.kind === 'pop'){ play(() => sfx.pop(0.8)); }
+      } else if (e.kind === 'hit'){ if (this.t - this.lastHit > 0.12){ this.lastHit = this.t; play(() => sfx.tumbleCrunch(e.big ? 1.4 : 0.55 + Math.min(0.6, e.h / 20))); if (s.chain >= 3 && s.chain % 3 === 0) sfx.combo(Math.min(3, s.chain / 3)); } }
+      /* the sounds of the crash (0116: existing effects first; these are the candy crash's own, levelled in tools/sfx-levels.mjs): a tock up the scale for each domino, a crunch for each building, blorps, fizz, rattles */
+      else if (e.kind === 'clack'){ if (this.t - (this.lastClack || 0) > 0.06){ this.lastClack = this.t; play(() => sfx.tumbleClack(e.idx)); } }
+      else if (e.kind === 'erupt'){ play(() => sfx.tumbleErupt(e.which === 2)); }
+      else if (e.kind === 'rocket'){ play(() => sfx.tumbleFizz()); }
+      else if (e.kind === 'rocketLand'){ play(() => sfx.tumbleCrunch(1.5)); }
+      else if (e.kind === 'pop'){ if (this.t - (this.lastPop || 0) > 0.15){ this.lastPop = this.t; play(() => sfx.tumbleGumballs()); } }
       else if (e.kind === 'gold'){ play(() => { sfx.gold(); sfx.sparkles(); sfx.tada && sfx.tada(); }); this.cheer = 1; }
-      else if (e.kind === 'domino' && e.line === 'A'){ play(() => sfx.spring(1)); }
+      else if (e.kind === 'domino' && e.line === 'A'){ play(() => sfx.tumbleClack(0)); }
     }
     if (!s.said && T.landed){ s.said = true; this._say(WORDS.jump); }
     T.out.length = 0;

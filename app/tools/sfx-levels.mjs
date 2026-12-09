@@ -37,6 +37,8 @@ export const GROUPS = {
   'keep-it-up': [['pop', [1], 'touch'], ['splash', [], 'touch'], ['chirp', [2], 'touch'], ['squeak', [], 'touch'], ['boing', [1], 'touch'], ['tada', [0], 'reward'], ['hooray', [], 'reward'], ['whoosh', [], 'touch']],
   'ptero-flight': [['chime', [1], 'touch'], ['twinkle', [], 'touch'], ['boing', [1], 'touch'], ['hooray', [], 'reward']],
   /* Ninja Course (0103): the cushion boing, the noodle's whoosh, the cardboard thump, the sprinkler's hiss, the splash, the cat's meow (a new best), the split flag's chime */
+  /* Tumble Town: the candy crash's own effects (a domino's tock, a building's crunch, the landing, the volcanoes, the soda rocket, a gumball machine) */
+  'tumble-town': [['tumbleClack', [3], 'touch'], ['tumbleCrunch', [1], 'touch'], ['tumbleSmash', [], 'reward'], ['tumbleErupt', [false], 'reward'], ['tumbleErupt', [true], 'reward'], ['tumbleFizz', [], 'reward'], ['tumbleGumballs', [], 'touch']],
   'ninja-course': [['boing', [0.5], 'touch'], ['noodle', [0.7], 'touch'], ['thump', [0.7], 'touch'], ['sprinkler', [], 'bed'], ['splash', [], 'touch'], ['meow', [], 'touch'], ['whoosh', [], 'touch'], ['select', [], 'touch']]
 };
 

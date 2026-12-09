@@ -262,7 +262,7 @@ export class Town {
       if (d.state === 1){
         d.w += 1.5 * 18 / d.h * Math.sin(Math.max(0.05, d.th)) * dt; d.th += d.w * dt;
         const hit = Math.asin(Math.min(1, (d.gap - 0.5) / d.h));
-        if (nx && nx.state === 0 && d.th >= hit){ nx.state = 1; nx.w = Math.max(1.5, d.w * 0.85); d.w *= 0.35; }
+        if (nx && nx.state === 0 && d.th >= hit){ nx.state = 1; nx.w = Math.max(1.5, d.w * 0.85); d.w *= 0.35; this.out.push({ kind: 'clack', line: d.line, idx: d.idx }); }
         const lim = nx ? (nx.state === 0 ? hit : Math.min(Math.PI / 2 - 0.2, nx.th + hit)) : Math.PI / 2 - 0.02;
         if (d.th >= lim){ d.th = lim; if (!nx || nx.state === 2 || lim >= Math.PI / 2 - 0.21){ d.state = nx ? d.state : 2; } d.w = 0; if (!nx && !d.done){ d.done = true; this._lineDone(d.line); } }
         if (nx && nx.state === 2 && d.th >= Math.PI / 2 - 0.21) d.state = 2;
@@ -312,7 +312,7 @@ export class Town {
         if (o.popper && !o.popped && b.velocity.length() > POP.speed) o.popped = this.s + 0.12;
         if (o.bld && !o.bld.hit){
           const B = o.bld; B.hit = true; this._fx('puff', B.x, 1.5, B.z, 4); this._fx('burst', B.x, B.h * 0.6, B.z, 14, 0.7); this.shake = Math.max(this.shake, 0.35);
-          this._score('building', POINTS.building + POINTS.step * Math.min(25, this.chain), B.x, B.z); this.out.push({ kind: 'hit', x: B.x, z: B.z, big: !!B.first });
+          this._score('building', POINTS.building + POINTS.step * Math.min(25, this.chain), B.x, B.z); this.out.push({ kind: 'hit', x: B.x, z: B.z, big: !!B.first, h: B.h || 6 });
           if (this.s - this.lastMinor > 1.1){ this.lastMinor = this.s; this.events.push({ p: { x: B.x, y: B.h * 0.35, z: B.z }, s0: this.s, dur: 1.0, slow: false, minor: true }); this.punch = Math.max(this.punch, 0.4); }
         }
       }
