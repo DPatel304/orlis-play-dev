@@ -1,5 +1,7 @@
 # Paint Plane
 
+**Update (decision 0134, 2026-12-09):** painted erasers pop and vanish; erasers weave (minis swoop, erasers zig-zag, chunky ones strafe, golden ones loop, some later waves dive); the crayon star and rainbow drop are replaced by one power-up, a green circle with a white up-arrow, caught at 0:11, 0:43, 1:39 and 2:12: the first makes your pencil fire faster, the second faster still, the third gives three dots at a time; gold pips under the pencil show the step, and it is kept all round.
+
 **Now the desk set, level 1 (decision 0133, 2026-12-09):** coloured pencils over an adventure map in line art that never changes colour; all erasers (mini, eraser, chunky, golden) that flick crumbs back; the Big Eraser halfway boss at 1:28 (stops mid-sky for 20 s); the Eraser King at 2:24; crayon star and rainbow drop gifts. Art: `app/src/games/paint-plane-desk.js`. The sections below describe the earlier grey-town version where they differ.: fly toy planes over a grey town and paint its real colours back (LABS)
 
 Status: **built, in LABS** (Settings > Testing > Test games), replacing Twinkle Sky (decision 0124; the Scroll type, 0121). The owner's

@@ -93,38 +93,37 @@ test('lean on the TV (owner: "not working at all"): a gentle lean already moves 
   assert.ok(g.pods[0].x < x0 - 0.15, 'hips unseen, leaning left still glides left: ' + g.pods[0].x);
 });
 
-test('small paint drops (owner: more challenging) burst a grey mini eraser into colour for the child whose drop it was; it smiles and floats away', () => {
+test('small paint drops (owner: more challenging) pop a grey mini eraser for the child whose dot it was: a splat and a puff, and it is gone (owner: enemies die and disappear)', () => {
   assert.ok(SHOT_R < FIRE.r * 0.7, 'smaller than the type\'s stars');
   players([0.3, 0.7]);
   const g = quiet(2);
   run(g, 0.5);
-  g._thing('mini', g.pods[1].x, g.t + 0.6, 0, KINDS.mini);
+  g._thing('mini', g.pods[1].x, g.t + 0.6, 0, KINDS.mini, null, 'still');
   const b = g.things[g.things.length - 1];
-  for (let t = 0; t < 1.6 && !b.happy; t += DT) g.step(DT, W, H);
+  for (let t = 0; t < 1.6 && !b.done; t += DT) g.step(DT, W, H);
   assert.ok(g.pops.some(p => p.seat === 1), 'a splat of the painter\'s colour');
   run(g, 0.3);
   assert.equal(g.score[1], KINDS.mini.pts); assert.equal(g.score[0], 0);
-  assert.equal(b.happy, true); assert.equal(b.by, 1);
-  const y0 = b.y; run(g, 0.5); assert.ok(b.y < y0, 'floating away up');
+  assert.equal(b.done, true); assert.equal(b.by, 1); assert.ok(!g.things.includes(b), 'gone');
 });
 
 test('a painted thing is not hit again: paint flies on over it', () => {
   players([0.5]);
   const g = quiet(1);
   run(g, 0.5);
-  g._thing('eraser', g.pods[0].x, g.t + 0.6, 0, KINDS.eraser);
+  g._thing('eraser', g.pods[0].x, g.t + 0.6, 0, KINDS.eraser, null, 'still');
   run(g, 3);
   assert.equal(g.score[0], KINDS.eraser.pts, 'counted once');
 });
 
-test('a chunky eraser takes three dots, then bursts into its colours and floats away smiling', () => {
+test('a chunky eraser takes three dots, then pops and is gone', () => {
   players([0.5]);
   const g = quiet(1);
   run(g, 0.5);
-  g._thing('chunky', g.pods[0].x, g.t + 0.6, 0, KINDS.chunky);
+  g._thing('chunky', g.pods[0].x, g.t + 0.6, 0, KINDS.chunky, null, 'still');
   const cl = g.things[g.things.length - 1];
   run(g, 3);
-  assert.equal(cl.happy, true); assert.equal(cl.lastSeat, 0);
+  assert.equal(cl.done, true); assert.equal(cl.lastSeat, 0); assert.ok(!g.things.includes(cl), 'gone');
   assert.equal(g.score[0], KINDS.chunky.pts);
 });
 
@@ -145,6 +144,17 @@ test('fire back (owner): a grey blob pops the plane into confetti; it is back 2 
   assert.equal(g.pods[0].knocks, 1, 'safe while it blinks');
   assert.equal(g.score[0], 7); assert.ok(g.pods[0].triple > 0, 'the triple paint is kept'); assert.ok(g.pods[0].charge >= 0.5, 'the charge is kept');
   g.shots = []; run(g, 0.4); assert.ok(g.shots.length > 0, 'painting again');
+});
+
+test('enemies move about (owner): minis swoop, erasers zig-zag, chunky ones strafe, golden ones loop, some dive', () => {
+  assert.equal(KINDS.mini.move, 'swoop'); assert.equal(KINDS.eraser.move, 'zig'); assert.equal(KINDS.chunky.move, 'strafe'); assert.equal(KINDS.gold.move, 'loop');
+  players([0.5]);
+  const g = quiet(1); run(g, 0.5);
+  for (const m of ['swoop', 'zig', 'loop', 'strafe']){
+    g.things = []; g._thing('mini', 0.5, g.t + 2, 0, KINDS.mini, null, m); const th = g.things[0];
+    let lo = 1, hi = 0; for (let t = 0; t < 2.5; t += DT){ g.step(DT, W, H); if (!th.done){ lo = Math.min(lo, th.x); hi = Math.max(hi, th.x); } }
+    assert.ok(hi - lo > (m === 'loop' ? 0.05 : 0.08), m + ' moves across: ' + (hi - lo).toFixed(3));
+  }
 });
 
 test('touching a grey thing pops the plane too; a painted, happy one does not', () => {
@@ -173,15 +183,28 @@ test('the erasers fire back from 0:15, aimed at a pencil, never more than two bl
   assert.ok(aimedOk, 'each blob heads toward the nearest plane');
 });
 
-test('flying into a gift gives that child triple paint or a buddy plane', () => {
+test('one power-up, three steps: each one a child catches makes their pencil fire faster, then faster still, then three dots at a time; kept after a knock-out', () => {
+  assert.ok(SPEC.gifts.length >= 3 && SPEC.gifts.every(gf => gf.kind === 'power'), 'Paint Plane has the one power-up only');
   players([0.5]);
   const g = quiet(1);
   run(g, 0.5);
-  g.gifts.push({ x: g.pods[0].x, y: g.pod.y - 0.15, kind: 'triple', t: 0 });
+  const rate = () => { g.shots = []; run(g, 3); return g.shots.length / 3; };
+  const per = [rate()];
+  for (let step = 1; step <= 3; step++){
+    g.gifts.push({ x: g.pods[0].x, y: g.pod.y - 0.15, kind: 'power', t: 0 });
+    run(g, 1.2);
+    assert.equal(g.pods[0].power, step);
+    per.push(rate());
+  }
+  assert.ok(per[1] > per[0] * 1.4, 'the first makes it faster: ' + per);
+  assert.ok(per[2] > per[1] * 1.3, 'the second, faster still: ' + per);
+  assert.ok(per[3] > per[2] * 2.5, 'the third, three at a time: ' + per);
+  g.gifts.push({ x: g.pods[0].x, y: g.pod.y - 0.15, kind: 'power', t: 0 });
   run(g, 1.2);
-  assert.ok(g.pods[0].triple > 0);
-  const n0 = g.shots.length; g.shots = []; run(g, FIRE.every * 1.01);
-  assert.ok(g.shots.length >= 3, 'three at once');
+  assert.equal(g.pods[0].power, 3, 'three is the top step');
+  g._knockOut(0, 1920, 1080, 'test');
+  run(g, 5);
+  assert.equal(g.pods[0].power, 3, 'a knock-out keeps it');
 });
 
 test('the Rainbow Burst charges only from the child\'s own landed paint (not from time), and arms up fires it and paints everything on screen', () => {
@@ -263,7 +286,7 @@ test('level 1 is all erasers (owner): minis, erasers, chunky ones and golden one
   assert.deepEqual(Object.keys(KINDS).sort(), ['big', 'chunky', 'eraser', 'gold', 'mini']);
 });
 
-test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sways, every dot scores, and it always cheers up and floats away', () => {
+test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sways, every dot scores, and if it is not popped in 20 s it flies off', () => {
   players([0.5]);
   const g = game.create(1);
   run(g, MID_AT + 6);
@@ -271,7 +294,7 @@ test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sw
   assert.ok(big, 'the Big Eraser came'); assert.ok(Math.abs(big.y - KINDS.big.hold.y) < 1e-9, 'it waits mid-sky');
   const s0 = g.score[0]; g._hit(big, 0, W, H); assert.equal(g.score[0], s0 + 1, 'every dot scores');
   run(g, KINDS.big.hold.secs + 2);
-  assert.ok(big.done && big.happy, 'cheered up and floating away');
+  assert.ok(big.done, 'popped or flown off'); assert.ok(!big.happy, 'never a painted thing floating about');
 });
 
 test('the map ground never changes colour: the same picture before and after everything is painted', () => {

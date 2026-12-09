@@ -4,7 +4,7 @@
    follows, so children spread out by themselves and may cross). It fires stars upward by itself. Waves of things drift down in shapes (a line,
    a V, a zig-zag, a snake, a ring, a pair over each flyer); a star that lands pops one (or, for a sturdier thing, takes two). Some things drip
    soft drops: a flyer that meets one gets a squash and a boing, and loses nothing. Gift stars float down: fly into one for a triple shot or a
-   star buddy. Each child's Super Star charges from their own stars that land (superStar.hits of them, counted from superStar.from: about
+   star buddy, or (kind 'power') one step up: faster, faster still, then three shots. Each child's Super Star charges from their own stars that land (superStar.hits of them, counted from superStar.from: about
    two or three a round); once charged, both arms up fires it, and it pops everything on screen.
    Near the end a big friend arrives (the boss) who is cheered up, not beaten: every star that lands fills one shared bar, which always fills by
    `boss.fullBy`; then the finale shower. Nobody is out, nothing is taken away, there is no fail. Each child keeps their own score (0088: the shell
@@ -18,7 +18,7 @@
        steer? ('side': the flyer sits above where the child stands; 'lean': it glides while they lean, tracking/lean.js), pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
        dropTint? (a palette name); boss.leave? (once happy he floats up and away, so nothing overlaps him),
        fireBack? { from, every: [min, max], vy, aim, max } (the things shoot blobs down at the nearest flyer: owner, 2026-12-09),
-       kinds[k].hold? { y, secs, burst } (a mid-boss: it stops at y and sways, each dot scores, a Rainbow Burst takes burst hit points, after secs it cheers up anyway), kinds[k].fire? (it shoots this many times as often),
+       kinds[k].hold? { y, secs, burst } (a mid-boss: it stops at y and sways, each dot scores, a Rainbow Burst takes burst hit points, after secs it cheers up anyway), kinds[k].fire? (it shoots this many times as often), kinds[k].move? (swoop | zig | loop | strafe | dive; a wave may give its own move),
        knockOut? { secs, safe } (a flyer hit by a blob or a drop, or flying into a thing, pops into confetti and flies back in secs later,
        keeping its score and charge; then safe seconds of blinking when nothing hits it. A Paint Plane exception to "a knock is a soft boing", 0132) }
    A kind with ground: true sits on the scrolling ground (Paint Plane's houses): it does not bob, and once done it stays where it is and scrolls
@@ -48,6 +48,9 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 export const POD = { y: 0.84, k: [0.15, 0.15, 0.13, 0.12], gain: 1.6, edge: 0.08, tau: 0.12, hit: 0.055 };
 /* the shots: one every FIRE.every seconds, how fast they climb (heights a second), their size; the triple's spread (widths a second) */
 export const FIRE = { every: 0.3, vy: 1.5, r: 0.018, spread: 0.22, tripleFor: 8, buddyFor: 10 };
+/* the stacking power-up (gift kind 'power', owner 2026-12-09, decision 0134): each one a child catches takes them a step up, kept all round
+   (a knock-out keeps it too): the gap between shots is FIRE.every times POWER.gap[step]; from step POWER.triple on, three shots at a time */
+export const POWER = { max: 3, gap: [1, 0.6, 0.4, 0.4], triple: 3 };
 /* things arrive: they slide down at their kind's vy and reach ARRIVE.y on their beat (they come into view about two seconds before: the cue) */
 export const ARRIVE = { y: 0.42, top: -0.1, bottom: 1.12 };
 /* drops: dripped by a sturdy thing every DRIP.every seconds while it is on screen and not yet cheered; how fast they fall; their size */
@@ -127,7 +130,7 @@ class ScrollGame {
     this.popped = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.reach = reaches(MAX_PLAYERS); this.armsUp = new ArmsUpWatch(); this.leanW = new LeanWatch(); this.steer = spec.steer || 'side';
     this.fireBack = spec.fireBack ? { ...FIREBACK, ...spec.fireBack } : null; this.knock = spec.knockOut ? { ...KNOCK, ...spec.knockOut } : null;
-    this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, out: 0, safe: 0, knocks: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, tilt: 0, lastX: 0.5 }));
+    this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, out: 0, safe: 0, knocks: 0, power: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, tilt: 0, lastX: 0.5 }));
     this.things = []; this.shots = []; this.drops = []; this.gifts = []; this.supers = []; this.pops = []; this.splashes = [];
     this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.turn = 0;
     this.boss = null; this.cheer = 0; this.showerN = 0; this.celebrated = null; this.bossFlush = 0; this.bossPts = Array.from({ length: MAX_PLAYERS }, () => 0);
@@ -286,16 +289,29 @@ class ScrollGame {
     const kind = this.spec.kinds[w.kind];
     const seats = here.length ? here : [0];
     if (w.shape === 'pair'){
-      for (const i of seats){ for (const d of [-1, 1]) this._thing(w.kind, clamp(this.pods[i].x + d * 0.045, 0.06, 0.94), at, 0, kind); }
+      for (const i of seats){ for (const d of [-1, 1]) this._thing(w.kind, clamp(this.pods[i].x + d * 0.045, 0.06, 0.94), at, 0, kind, null, w.move); }
       return;
     }
     /* centred over the next child in turn, so everybody gets waves */
     const seat = seats[this.turn++ % seats.length], cx = clamp(this.pods[seat].x, 0.18, 0.82);
-    for (const [dx, dy] of shapeOf(w.shape, w.n, cx, A)) this._thing(w.kind, clamp(cx + dx, 0.05, 0.95), at, dy, kind, w.shape === 'snake' ? cx : null);
+    for (const [dx, dy] of shapeOf(w.shape, w.n, cx, A)) this._thing(w.kind, clamp(cx + dx, 0.05, 0.95), at, dy, kind, w.shape === 'snake' ? cx : null, w.move);
   }
-  _thing(kind, x, at, dy, k, snakeX = null){
+  _thing(kind, x, at, dy, k, snakeX = null, move = null){
     const y = ARRIVE.y - k.vy * (at - this.t) + dy;
-    this.things.push({ id: this.nid++, kind, x, x0: x, y, vy: k.vy, r: k.r, hp: k.hp, pts: k.pts, t: 0, flash: 0, done: false, happy: false, drip: DRIP.every * (0.3 + this.rand() * 0.7), snakeX, ph: this.rand() * TAU });
+    this.things.push({ id: this.nid++, kind, x, x0: x, y, vy: k.vy, r: k.r, hp: k.hp, pts: k.pts, t: 0, flash: 0, done: false, happy: false, drip: DRIP.every * (0.3 + this.rand() * 0.7), snakeX, ph: this.rand() * TAU, move: move || k.move || null });
+  }
+  /* how a thing moves across as it comes down (spec kinds[k].move, or a wave's move): swoop (a wide swing), zig (sharp side to side), loop
+     (loop-the-loops), strafe (right across the sky and back), dive (slow, then quick toward the nearest flyer) */
+  _path(th, dt, here){
+    const t = th.t, ph = th.ph;
+    switch (th.move){
+      case 'swoop': return th.x0 + Math.sin(t * 1.8 + ph) * 0.13;
+      case 'zig': { const u = (t * 0.7 + ph) % 2; return th.x0 + (u < 1 ? u * 2 - 1 : 3 - u * 2) * 0.11; }
+      case 'loop': th.y += Math.cos(t * 2.6 + ph) * 0.22 * dt; return th.x0 + Math.sin(t * 2.6 + ph) * 0.07;
+      case 'strafe': return 0.5 + Math.sin(t * 0.8 + ph) * 0.4;
+      case 'dive': { if (th.y > 0.3 && here.length){ let best = here[0]; for (const i of here) if (Math.abs(this.pods[i].x - th.x0) < Math.abs(this.pods[best].x - th.x0)) best = i; th.x0 += clamp(this.pods[best].x - th.x0, -0.25 * dt, 0.25 * dt); } return th.x0; }
+      default: return th.x0 + Math.sin(t * 1.3 + ph) * 0.012;
+    }
   }
 
   /* every present flyer fires on its own */
@@ -305,10 +321,10 @@ class ScrollGame {
       pd.fire -= dt;
       if (pd.fire > 0 || this.t >= this.secs) continue;
       if (pd.out > 0){ pd.fire = FIRE.every; continue; }
-      pd.fire += FIRE.every;
+      pd.fire += FIRE.every * POWER.gap[pd.power];
       const y = this.pod.y - this.podK() * 0.62;
       this.shots.push({ seat: i, x: pd.x, y, vx: 0, rot: this.rand() * TAU });
-      if (pd.triple > 0) for (const d of [-1, 1]) this.shots.push({ seat: i, x: pd.x, y, vx: d * FIRE.spread, rot: this.rand() * TAU });
+      if (pd.triple > 0 || pd.power >= POWER.triple) for (const d of [-1, 1]) this.shots.push({ seat: i, x: pd.x, y, vx: d * FIRE.spread, rot: this.rand() * TAU });
       if (pd.buddy > 0) this.shots.push({ seat: i, x: pd.x + this.podK() * 0.9 / (this.dims.W / this.dims.H), y: y - this.podK() * 0.5, vx: 0, rot: 0 });
     }
   }
@@ -318,13 +334,15 @@ class ScrollGame {
     for (const th of this.things){
       th.t += dt; th.flash = Math.max(0, th.flash - dt * 4);
       if (th.happy){ th.y -= 0.2 * dt; th.x += Math.sin(th.t * 2 + th.ph) * 0.02 * dt; if (th.y < -0.2) th.gone = true; continue; }
-      th.y += th.vy * dt;
+      if (th.flee){ th.y -= 0.35 * dt; if (th.y < -0.3) th.gone = true; continue; }
       const kind = this.spec.kinds[th.kind];
+      th.y += th.vy * dt * (th.move === 'dive' ? (th.y < 0.3 ? 0.5 : 2.2) : 1);
       if (kind.hold && th.y >= kind.hold.y){
         /* a mid-boss: it stops at hold.y and sways across the sky; every dot that lands scores; after hold.secs it cheers up anyway (nothing is lost) */
         th.y = kind.hold.y; th.held = (th.held || 0) + dt; th.x = clamp(0.5 + Math.sin(th.held * 0.55 + th.ph) * 0.3, 0.12, 0.88);
-        if (th.held >= kind.hold.secs && !th.done) this._pop(th, th.lastSeat ?? 0, W, H, true);
-      } else th.x = th.snakeX != null ? clamp(th.x0 + Math.sin(th.y * 9 + th.ph * 0) * 0.04, 0.04, 0.96) : kind.ground ? th.x0 : th.x0 + Math.sin(th.t * 1.3 + th.ph) * 0.012;
+        if (th.held >= kind.hold.secs && !th.done){ if (kind.cheers) this._pop(th, th.lastSeat ?? 0, W, H, true); else { th.done = true; th.flee = true; sfx.whoosh?.(); } }
+      } else if (th.move && th.snakeX == null) th.x = clamp(this._path(th, dt, here), 0.04, 0.96);
+      else th.x = th.snakeX != null ? clamp(th.x0 + Math.sin(th.y * 9 + th.ph * 0) * 0.04, 0.04, 0.96) : kind.ground ? th.x0 : th.x0 + Math.sin(th.t * 1.3 + th.ph) * 0.012;
       if (th.y > ARRIVE.bottom) th.gone = true;
       if (this.fireBack && !kind.ground && !th.done && th.y > 0.04 && th.y < 0.6 && this.t >= this.fireBack.from && this.t < this.secs - 1){
         if (th.fb == null) th.fb = this._fbGap() * (0.25 + this.rand() * 0.35) / (kind.fire || 1);
@@ -365,7 +383,7 @@ class ScrollGame {
       if (g.y > 1.05){ g.gone = true; continue; }
       for (const i of here){
         const pd = this.pods[i];
-        if (pd.out <= 0 && Math.hypot((pd.x - g.x) * A, this.pod.y - g.y) < k * 0.7 + GIFT.r){ g.gone = true; if (g.kind === 'triple') pd.triple = FIRE.tripleFor; else pd.buddy = FIRE.buddyFor; this.j.burst(g.x * W, g.y * H, color('ui.gold'), 12, 0.9); sfx.gold?.(); break; }
+        if (pd.out <= 0 && Math.hypot((pd.x - g.x) * A, this.pod.y - g.y) < k * 0.7 + GIFT.r){ g.gone = true; if (g.kind === 'power') pd.power = Math.min(POWER.max, pd.power + 1); else if (g.kind === 'triple') pd.triple = FIRE.tripleFor; else pd.buddy = FIRE.buddyFor; this.j.burst(g.x * W, g.y * H, color('ui.gold'), 12, 0.9); sfx.gold?.(); break; }
       }
     }
     for (const s of this.supers){
@@ -478,7 +496,7 @@ class ScrollGame {
         if (pd.out > 0 && pd.out > 0.45) continue;
         const inY = pd.out > 0 ? (pd.out / 0.45) * k * 1.6 : 0;
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) { c.save(); c.globalAlpha *= 0.35; }
-        art.pod(c, pd.x * W, this.pod.y * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, t: this.t });
+        art.pod(c, pd.x * W, this.pod.y * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, power: pd.power, t: this.t });
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) c.restore();
         if (pd.buddy > 0) art.buddy(c, (pd.x * W) + k * 0.9, this.pod.y * H - k * 0.5 + Math.sin(this.t * 4) * k * 0.06, k * 0.22, this.t);
       }

@@ -120,6 +120,18 @@ export function crumbPuff(c, x, y, r, u){
   c.restore();
 }
 
+/* a shot eraser: a puff of its rubbed-off bits flying out (in its colours) as it vanishes */
+export function eraserPoof(c, x, y, r, u, gold = false){
+  c.save(); c.globalAlpha *= Math.max(0, 1 - u);
+  for (let k = 0; k < 10; k++){
+    const a = k / 10 * TAU + 0.3, d = r * (0.3 + u * 1.8 * (0.7 + hash(k) * 0.6)), q = r * 0.16 * (1 - u * 0.6);
+    c.save(); c.translate(x + Math.cos(a) * d, y + Math.sin(a) * d); c.rotate(a + u * 4);
+    rrect(c, -q, -q * 0.6, q * 2, q * 1.2, q * 0.4); c.fillStyle = color(gold ? (k % 2 ? 'ui.gold' : 'toy.orange') : (k % 2 ? 'toy.pink' : 'touch.skyBlue')); c.fill();
+    c.restore();
+  }
+  c.restore();
+}
+
 /* ---------- the boss: the Eraser King (a giant eraser with a paper crown; painted, pink and blue with a gold crown) ---------- */
 export function eraserKing(c, x, y, s, { painted = 0, mood = 0, giggle = 0, flash = 0, t = 0, crown = true } = {}){
   const p = painted >= 1, wob = Math.sin(t * 2) * 0.04 + giggle * Math.sin(t * 30) * 0.05;
@@ -145,6 +157,24 @@ export function rainbowDrop(c, x, y, r){
   if (g && g.addColorStop){ ['toy.red', 'toy.yellow', 'toy.green', 'toy.blue', 'toy.purple'].forEach((n, i) => g.addColorStop(i / 4, color(n))); c.fillStyle = g; } else c.fillStyle = color('toy.blue');
   c.fill(); edge(c); c.stroke();
   c.fillStyle = alpha('earth.snow', 0.6); c.beginPath(); c.ellipse(x - r * 0.35, y, r * 0.15, r * 0.28, 0.3, 0, TAU); c.fill();
+}
+
+/* ---------- the power-up (owner: "simpler and more obvious"; icon A of app/tools/paint-plane-powerups-mock.js, decision 0134): a green
+   circle with a white up-arrow in a soft gold glow, and three sparkles turning round it. No enemy is round, green or glowing. ---------- */
+function sparkle(c, x, y, s){ c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? s * 0.3 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fillStyle = color('earth.snow'); c.fill(); c.strokeStyle = color('ui.gold'); c.lineWidth = Math.max(1, s * 0.15); c.stroke(); }
+function arrowUp(c, x, y, s){ c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * 0.8, y - s * 0.1); c.lineTo(x + s * 0.32, y - s * 0.1); c.lineTo(x + s * 0.32, y + s * 0.85); c.lineTo(x - s * 0.32, y + s * 0.85); c.lineTo(x - s * 0.32, y - s * 0.1); c.lineTo(x - s * 0.8, y - s * 0.1); c.closePath(); c.fillStyle = color('earth.snow'); c.fill(); edge(c, 1.1); c.stroke(); }
+export function powerUp(c, x, y, r, kind, t = 0){
+  const glow = 1 + Math.sin(t * 4) * 0.06;
+  c.beginPath(); c.arc(x, y, r * 1.45 * glow, 0, TAU); c.fillStyle = alpha('ui.gold', 0.25); c.fill();
+  c.beginPath(); c.arc(x, y, r * 1.2 * glow, 0, TAU); c.fillStyle = alpha('ui.gold', 0.35); c.fill();
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = color('touch.mint'); c.fill(); edge(c, 1.4); c.stroke();
+  arrowUp(c, x, y + r * 0.05, r * 0.62);
+  for (const [a, d, q] of [[0.4, 1.5, 0.2], [2.6, 1.55, 0.15], [4.3, 1.45, 0.17]]) sparkle(c, x + Math.cos(a + t) * r * d, y + Math.sin(a + t) * r * d, r * q);
+}
+/* the pencil's power step: 1, 2 or 3 little gold pips under it (none before the first power-up) */
+export function pips(c, x, y, n, s){
+  if (!n) return;
+  for (let k = 0; k < 3; k++){ c.beginPath(); c.arc(x + (k - 1) * s * 0.5, y, s * 0.16, 0, TAU); c.fillStyle = k < n ? color('ui.gold') : alpha('shade.mid', 0.25); c.fill(); if (k < n){ edge(c, 0.6); c.stroke(); } }
 }
 
 /* ---------- the ground: an adventure map in line art, sliding down (picture heights), that never changes colour ----------
