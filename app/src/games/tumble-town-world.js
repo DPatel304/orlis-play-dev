@@ -22,6 +22,7 @@ export const BALL_R = 1.3, FLY_SECS = 10, PEAK = 95, STEER_MAX = 8;
    dominoes and makes the small volcano burp. Lava and gumball machines are gentler than in the mockup so one hit does not flatten the town. */
 export const DRIFT = [3.5, 6], AIM_OK = 1.5, AIM_ZERO = 7;
 export const GATE = { b: 0.45, c: 0.72 };
+export const QUIET = 2.5, MAX_CRASH = 45;
 export const LAVA = { v1: [8, 14], v2: [10, 30] };
 export const POP = { R: 10, k: 6.5, gum: 6, speed: 2.4 };
 export const quality = (power, landX) => 0.5 * clamp(power, 0, 1) + 0.5 * clamp(1 - (Math.abs(landX) - AIM_OK) / (AIM_ZERO - AIM_OK), 0, 1);
@@ -91,6 +92,7 @@ export class Town {
   _piece(desc, shape, mass, x, y, z, ry = 0){
     const b = new CANNON.Body({ mass, shape, position: new CANNON.Vec3(x, y, z) });
     b.quaternion.setFromEuler(0, ry, 0); b.sleepSpeedLimit = 0.35; b.sleepTimeLimit = 0.5; b.allowSleep = true;
+    if (shape instanceof CANNON.Sphere){ b.linearDamping = 0.25; b.angularDamping = 0.5; }      /* (round things stop rolling: they used to roll out of town for ever and the crash never went quiet) */
     this.world.addBody(b); b.sleep();
     const o = { id: this.nextId++, desc, b, bld: this.cur, moved: false, vis: true, scaleXYZ: null };
     this.pieces.push(o); if (this.cur) this.cur.parts.push(o); return o;
@@ -299,6 +301,7 @@ export class Town {
     /* a nudge if nothing the ball did started the chain (a weak shot still starts it: nothing is lost) */
     if (this.mile.a == null && this.s > 3.5) this._startLine('A', 0, 1.6);
     this._dominoes(sdt); this.world.step(1 / 120, sdt, 6);
+    this.quietFor = this._busy() ? 0 : (this.quietFor || 0) + dt;
     if (!this.goneGold && this.V2.gone && this.s > this.V2.at + 2.6) this._burstGold();
     const Z = CANNON.Body.SLEEPING;
     for (const o of this.pieces){
@@ -355,7 +358,27 @@ export class Town {
     return null;
   }
   /* the crash is over: the golden cupcake has gone and things have settled (or it has gone on far too long) */
-  get settled(){ return this.landed && ((this.goneGold && this.s > this.goldAt + 5.5) || this.s > 70); }
+  /* (the owner, 2026-12-09: "after one launch ended, the game was just sorta stuck": a shot that did not reach the golden cupcake waited 70 s of slow-motion clock) the crash is over when the town
+     has gone quiet: nothing moving faster than a crawl, no domino falling, no set piece about to go off, for QUIET seconds; or after the golden cupcake; or at the latest MAX_CRASH s */
+  get settled(){ return this.landed && ((this.goneGold && this.s > this.goldAt + 5.5) || this.quietFor >= QUIET || this.s > MAX_CRASH); }
+  _busy(){
+    const R = this.rocket;
+    if (this.s < 4) return true;
+    if (this.cStart || (R.on >= 0 && !R.done) || (R.v2At && !this.V2.gone) || (this.q >= GATE.c && this.V2.gone && !this.goneGold)) return true;
+    if (this.dom.some(d => d.state === 1)) return true;
+    let n = 0;
+    for (const o of this.pieces){
+      if (o.gone || !o.b.world || o.b.type === CANNON.Body.KINEMATIC) continue;
+      const p = o.b.position;
+      /* anything that has rolled far out of town is let go (hidden): it is not part of the crash any more */
+      if (Math.abs(p.x) > TOWN.x + 40 || p.z < TOWN.z0 - 60 || p.z > TOWN.z1 + 40){ if (!o.isBall){ o.gone = true; o.vis = false; o.dirty = true; this.world.removeBody(o.b); } continue; }
+      if (o.b.sleepState !== CANNON.Body.SLEEPING && o.b.velocity.length() > 0.8) n++;
+    }
+    /* a few restless pieces (a ball jiggling in a gap) do not keep the crash going; nothing new being knocked over for QUIET seconds ends it */
+    const progress = this.hitsLog.length ? this.hitsLog[this.hitsLog.length - 1].s : 0;
+    return n > 6 && this.s - progress < QUIET * 2;
+    return false;
+  }
   /* what the tests and the report read */
   info(){
     return { s: this.s, v1: !!this.V1.gone, rocket: this.rocket.on >= 0, v2: !!this.V2.gone, gold: this.goneGold, hit: this.buildings.filter(b => b.hit).length, buildings: this.buildings.length, pops: this.poppers.filter(o => o.gone).length,

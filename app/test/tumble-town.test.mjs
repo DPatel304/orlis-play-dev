@@ -212,3 +212,13 @@ test('it draws in every stage for one to four children with no WebGL (a plain st
   assert.ok(!artOf().renderer, 'no WebGL in Node'); disposeArt();
   assert.ok(TIMES.fly === FLY_SECS && FLY_SECS === 10, 'the flight lasts ten seconds');
 });
+
+test('a shot that never reaches the golden cupcake still ends: the crash is over once the town goes quiet (the owner found the game stuck after a launch)', () => {
+  for (const [power, drift] of [[0.1, 5], [0.5, -4]]){
+    const T = new Town({ tier: 1, seed: 3 }); T.startFlight(RELEASE, power, drift);
+    for (let i = 0; i < FLY_SECS * 30 + 2; i++){ T.flightStep(DT, 0); T.step(DT); }
+    let n = 0; while (!T.settled && n++ < 30 * 120) T.step(DT);
+    assert.ok(T.settled && !T.info().gold, `power ${power}: settled ${T.settled}`);
+    assert.ok(n / 30 < 45, `power ${power}: the crash ended after ${(n / 30).toFixed(1)} s`);
+  }
+});
