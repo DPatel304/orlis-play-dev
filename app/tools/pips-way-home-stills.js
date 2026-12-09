@@ -36,7 +36,7 @@ else if (name.startsWith('surprise-') || name === 'found'){
   const what = name === 'found' ? 'pip' : name.slice(9);
   g._enter('igloos', false); run(SETTLE); const i = g.inside.indexOf(what); g._pick(i); run(PICKED); run(k);
 }
-else { g._enter(name, false); run(k); }
+else if (name !== 'movie'){ g._enter(name, false); run(k); }
 function STORY_LEAN(id){ return id === 'cross' || id === 'lights'; }
 
 /* the narrator's line, as a simple caption (the shell draws the real one) */
