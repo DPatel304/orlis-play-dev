@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const OUT = opt('out', '/tmp/glow-mock/'), Q = +opt('quality', 85), only = opt('only', '').split(',').filter(Boolean);
-const FRAMES = ['spots-map', 'move-1-high', 'move-2-low', 'move-3-far-left', 'move-4-far-right', 'four-kids-shared', 'bonus-pad'];
+const FRAMES = ['spots-map', 'move-1-high', 'move-2-low', 'move-3-far-left', 'move-4-far-right', 'four-kids-shared', 'bonus-pad', 'hold-pad', 'hold-pad-strip'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.json': 'application/json' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');
 mkdirSync(OUT, { recursive: true });
@@ -27,7 +27,7 @@ try {
     if (only.length && !only.includes(f)) continue;
     await p.goto(`http://127.0.0.1:${PORT}/tools/glow-beats-4moves-mock.html?frame=${f}`);
     await p.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
-    const path = join(OUT, f + '.jpg'); await p.locator('#c').screenshot({ path, type: 'jpeg', quality: Q }); console.log(path, Math.round(statSync(path).size / 1024) + ' KB');
+    const path = join(OUT, f + '.jpg'); await p.screenshot({ path, type: 'jpeg', quality: Q, clip: { x: 0, y: 0, width: 1920, height: f === 'hold-pad-strip' ? 540 : 1080 } }); console.log(path, Math.round(statSync(path).size / 1024) + ' KB');
   }
 } finally { await b.close(); server.close(); }
 console.log(errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');

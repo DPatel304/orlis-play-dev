@@ -116,9 +116,67 @@ function bonus(){
   hands(PLAYER_COLORS[0], [[(ax + NUDGE["high-left"][0] * 1.3) * W, (ay + NUDGE["high-left"][1] * 1.3) * H], [(bx + NUDGE['high-right'][0] * 1.6) * W, (by + NUDGE['high-right'][1] * 1.6 + 0.07) * H]]);
 }
 
+/* HOLD PAD: an orange pad with a thick ring track round it (dim orange). Once a hand lands the ring fills clockwise from the top in bright warm gold,
+   one quarter per beat (4 beats); 4 small ticks on the ring, one per beat, light as each beat lands. While held, a soft glow links the hand to the pad and the pad pulses. */
+function holdPad(x, y, R, beats, o = {}){
+  const rr0 = R * 1.62, w = R * 0.2, top = -Math.PI / 2, held = beats > 0, done = beats >= 4, a0 = o.partial == null ? beats : o.partial;
+  const pulse = held && !done ? 0.5 : 0;
+  if (held){ const g = c.createRadialGradient(x, y, 0, x, y, R * 2.6); g.addColorStop(0, alpha('ui.gold', done ? 0.5 : 0.3)); g.addColorStop(1, alpha('ui.gold', 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 2.6, 0, TAU); c.fill(); }
+  /* the empty track: a dark bed, then the dim orange groove */
+  c.save(); c.lineCap = 'round';
+  c.beginPath(); c.arc(x, y, rr0, 0, TAU); c.strokeStyle = alpha('night.shade', 0.8); c.lineWidth = w + R * 0.12; c.stroke();
+  c.strokeStyle = alpha(PAD_COL, 0.38); c.lineWidth = w; c.stroke();
+  /* the fill: clockwise from the top, stepping a quarter per beat */
+  if (a0 > 0){
+    const end = top + TAU * Math.min(1, a0 / 4);
+    c.save(); c.shadowColor = color('ui.gold'); c.shadowBlur = R * 0.35;
+    c.beginPath(); c.arc(x, y, rr0, top, end); c.strokeStyle = color('ui.gold'); c.lineWidth = w; c.stroke(); c.restore();
+    c.beginPath(); c.arc(x, y, rr0, top, end); c.strokeStyle = alpha('toy.cream', 0.55); c.lineWidth = w * 0.3; c.stroke();
+  }
+  c.restore();
+  /* 4 ticks (one per beat) where each quarter ends: right, bottom, left, top. Lit ones are bright and big, the rest small dark-rimmed dots */
+  for (let i = 1; i <= 4; i++){
+    const an = top + TAU * i / 4, tx = x + Math.cos(an) * rr0, ty = y + Math.sin(an) * rr0, lit = beats >= i;
+    c.save(); c.translate(tx, ty); c.rotate(an); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-R * 0.17, 0); c.lineTo(R * 0.17, 0); c.strokeStyle = INK(); c.lineWidth = R * 0.2; c.stroke();
+    c.strokeStyle = lit ? color('toy.cream') : alpha('thing.orange', 0.95); c.lineWidth = R * 0.11; c.stroke();
+    if (lit){ c.shadowColor = color('toy.cream'); c.shadowBlur = R * 0.3; c.stroke(); }
+    c.restore();
+  }
+  /* the pad itself (pulsing a little while held) */
+  padAt(x, y, R, false, { pulse, cue: null });
+}
+/* the soft glow from the hand orb to the pad centre */
+function holdLink(hx, hy, x, y, R){
+  const g = c.createLinearGradient(hx, hy, x, y); g.addColorStop(0, alpha(PLAYER_COLORS[0], 0.75)); g.addColorStop(1, alpha('ui.gold', 0.75));
+  c.save(); c.lineCap = 'round'; c.strokeStyle = g; c.globalAlpha = 0.5; c.lineWidth = R * 0.5; c.shadowColor = color('ui.gold'); c.shadowBlur = R * 0.5; c.beginPath(); c.moveTo(hx, hy); c.lineTo(x, y); c.stroke();
+  c.globalAlpha = 0.9; c.lineWidth = R * 0.14; c.shadowBlur = 0; c.strokeStyle = alpha('toy.cream', 0.8); c.stroke(); c.restore();
+}
+function holdScene(){
+  const R = H * SPOT_R, [, fx, fy] = SPOTS[1], x = W * fx, y = H * fy, hx = (fx + NUDGE['high-right'][0] * 0.5) * W, hy = (fy + NUDGE['high-right'][1] * 0.5 + 0.02) * H;
+  road(); shell(1);
+  for (const [id, sx, sy] of SPOTS) if (id !== 'high-right') socket(W * sx, H * sy, R);
+  holdPad(x, y, R, 3);
+  holdLink(hx, hy, x, y, R);
+  hands(PLAYER_COLORS[0], [[hx, hy], [0.5 * W, 0.62 * H]]);
+}
+/* strip: the same pad in 4 states (drawn in the top half of the canvas; the screenshot is clipped to 1920 x 540) */
+function holdStrip(){
+  const R = 540 * 0.17, ys = 275;
+  road();
+  [[0, 'wait'], [1], [3], [4]].forEach(([beats], i) => {
+    const x = W * (0.125 + 0.25 * i);
+    if (beats === 4) hexBurst(c, x, ys, R * 0.9, color('ui.gold'), 0.3, 0.8), hexBurst(c, x, ys, R * 1.1, color('thing.orange'), 0.45, 0.8);
+    holdPad(x, ys, R, beats);
+    if (beats > 0){ const hx = x + R * 0.9, hy = ys + R * 0.85; holdLink(hx, hy, x, ys, R); hands(PLAYER_COLORS[0], [[hx, hy]]); }
+  });
+}
+
 await document.fonts.load('900 40px Outfit'); await document.fonts.load('400 40px Outfit');
 if (frame === 'spots-map') spotsMap();
 else if (frame === 'four-kids-shared') fourKids();
 else if (frame === 'bonus-pad') bonus();
+else if (frame === 'hold-pad') holdScene();
+else if (frame === 'hold-pad-strip') holdStrip();
 else oneChild({ 'move-1-high': 1, 'move-2-low': 2, 'move-3-far-left': 3, 'move-4-far-right': 4 }[frame]);
 window.__ready = true;
