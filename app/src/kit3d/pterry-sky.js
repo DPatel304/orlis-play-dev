@@ -19,6 +19,8 @@ const TAU = Math.PI * 2;
    here the trees are 6 to 12 tall and Pterry is 25 to 75 up, about three times higher) */
 export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, WATER = 0.4;
 export const TREES_PER_CHUNK = 300;
+/* the time a frame may spend building land ahead (ms) */
+export const CHUNK_MS = 3;
 
 /* ---------- numbers from places ---------- */
 export const hash2 = (i, j, s = 0) => { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177; h = (h ^ (h >>> 16)) >>> 0; return h / 4294967295; };
@@ -158,53 +160,66 @@ export function createSkyArt(look = LOOK){
       S.free.push({ mesh: m, key: null, trees: [], herds: [], clouds: [], volc: null });
     }
   }
-  /* fill a chunk's mesh and its lists for chunk (ci, cj) */
-  function fillChunk(ch, ci, cj){
+  /* fill a chunk's mesh and its lists for chunk (ci, cj). A generator: it yields after every few rows, so a chunk is built over several frames inside a small time budget (keepChunks)
+     and flying never stutters. The heights are worked out once on a grid one square wider all round; the normals and the trees' slopes come from that grid. */
+  const GN = SEG + 3, HG = new Float32Array(GN * GN);
+  const hAt = (i, j) => HG[(j + 1) * GN + (i + 1)];
+  function* fillChunk(ch, ci, cj){
     const g = ch.mesh.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array;
-    const x0 = ci * CHUNK, z0 = cj * CHUNK, step = CHUNK / SEG, e = 2, t = new THREE.Color(), nv = new THREE.Vector3();
+    const x0 = ci * CHUNK, z0 = cj * CHUNK, step = CHUNK / SEG, t = new THREE.Color(), nv = new THREE.Vector3();
+    for (let j = -1; j <= SEG + 1; j++){ for (let i = -1; i <= SEG + 1; i++) HG[(j + 1) * GN + (i + 1)] = landH(x0 + i * step, z0 + j * step); if (j % 4 === 3) yield; }
     let k = 0;
-    for (let j = 0; j <= SEG; j++) for (let i = 0; i <= SEG; i++, k++){
-      const X = x0 + i * step, Z = z0 + j * step, y = landH(X, Z);
-      P[k * 3] = X; P[k * 3 + 1] = y; P[k * 3 + 2] = Z;
-      nv.set(landH(X - e, Z) - landH(X + e, Z), 2 * e, landH(X, Z - e) - landH(X, Z + e)).normalize();
-      Nn[k * 3] = nv.x; Nn[k * 3 + 1] = nv.y; Nn[k * 3 + 2] = nv.z;
-      const above = y - WATER, m = fbm(X / 34, Z / 34, 3), up = nv.y;
-      t.copy(C.g1).lerp(C.g2, sstep(0.35, 0.65, m)).lerp(C.g3, sstep(10, 22, above) * 0.8).lerp(C.g4, sstep(20, 40, above) * 0.6);
-      const fl = fbm(X / 11 + 50, Z / 11, 2);
-      if (fl > 0.66 && above > 1.5 && above < 30) t.lerp(C.flowers[Math.floor(hash2(Math.floor(X / 40), Math.floor(Z / 40)) * 3)], sstep(0.66, 0.76, fl) * 0.7);
-      if (above < 2) t.lerp(C.sand, 1 - sstep(0.5, 2, above));
-      t.lerp(C.rock.clone().lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
-      const v = nearVolcano(X, Z);
-      if (v && v.r < VR * 0.85) t.lerp(C.ash.clone().lerp(C.ashD, m), sstep(VR * 0.85, VR * 0.45, v.r));
-      Cc[k * 3] = t.r; Cc[k * 3 + 1] = t.g; Cc[k * 3 + 2] = t.b;
+    for (let j = 0; j <= SEG; j++){
+      for (let i = 0; i <= SEG; i++, k++){
+        const X = x0 + i * step, Z = z0 + j * step, y = hAt(i, j);
+        P[k * 3] = X; P[k * 3 + 1] = y; P[k * 3 + 2] = Z;
+        nv.set(hAt(i - 1, j) - hAt(i + 1, j), 2 * step, hAt(i, j - 1) - hAt(i, j + 1)).normalize();
+        Nn[k * 3] = nv.x; Nn[k * 3 + 1] = nv.y; Nn[k * 3 + 2] = nv.z;
+        const above = y - WATER, m = fbm(X / 34, Z / 34, 3), up = nv.y;
+        t.copy(C.g1).lerp(C.g2, sstep(0.35, 0.65, m)).lerp(C.g3, sstep(10, 22, above) * 0.8).lerp(C.g4, sstep(20, 40, above) * 0.6);
+        const fl = fbm(X / 11 + 50, Z / 11, 2);
+        if (fl > 0.66 && above > 1.5 && above < 30) t.lerp(C.flowers[Math.floor(hash2(Math.floor(X / 40), Math.floor(Z / 40)) * 3)], sstep(0.66, 0.76, fl) * 0.7);
+        if (above < 2) t.lerp(C.sand, 1 - sstep(0.5, 2, above));
+        t.lerp(_c.copy(C.rock).lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
+        const v = nearVolcano(X, Z);
+        if (v && v.r < VR * 0.85) t.lerp(_c.copy(C.ash).lerp(C.ashD, m), sstep(VR * 0.85, VR * 0.45, v.r));
+        Cc[k * 3] = t.r; Cc[k * 3 + 1] = t.g; Cc[k * 3 + 2] = t.b;
+      }
+      if (j % 6 === 5) yield;
     }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
     g.computeBoundingSphere(); g.computeBoundingBox();
-    ch.mesh.visible = true; ch.key = ci + ',' + cj; ch.ci = ci; ch.cj = cj;
-    /* its trees (fewer in the outer ring: they are far and small), herds and clouds */
+    /* its trees (fewer in the outer ring: they are far and small), herds and clouds; heights and slopes read off the grid */
+    const hHere = (X, Z) => { const fx = (X - x0) / step, fz = (Z - z0) / step, i = Math.min(SEG - 1, Math.floor(fx)), j = Math.min(SEG - 1, Math.floor(fz)), u = fx - i, w = fz - j;
+      return lerp(lerp(hAt(i, j), hAt(i + 1, j), u), lerp(hAt(i, j + 1), hAt(i + 1, j + 1), u), w); };
     const far = Math.max(Math.abs(ci - S.ci), Math.abs(cj - S.cj)) >= RING;
-    ch.trees = []; ch.herds = []; ch.clouds = [];
+    const trees = [], herds = [], clouds = [];
     const tries = far ? TREES_PER_CHUNK * 0.55 : TREES_PER_CHUNK;
-    for (let n = 0; n < tries * 3 && ch.trees.length < tries; n++){
-      const X = x0 + hash2(ci * 977 + n, cj, 1) * CHUNK, Z = z0 + hash2(ci, cj * 977 + n, 2) * CHUNK, y = landH(X, Z), above = y - WATER;
+    for (let n = 0; n < tries * 3 && trees.length < tries; n++){
+      const X = x0 + hash2(ci * 977 + n, cj, 1) * CHUNK, Z = z0 + hash2(ci, cj * 977 + n, 2) * CHUNK, y = hHere(X, Z), above = y - WATER;
       if (above < 1.4 || y > 34) continue;
       const forest = fbm(X / 90 + 11, Z / 90 - 4, 3);
       if (forest < 0.52 && hash2(n, ci, cj) > 0.05) continue;
-      if (Math.abs(landH(X + 3, Z) - landH(X - 3, Z)) + Math.abs(landH(X, Z + 3) - landH(X, Z - 3)) > 5) continue;
+      const gi = Math.round((X - x0) / step), gj = Math.round((Z - z0) / step);
+      if ((Math.abs(hAt(gi + 1, gj) - hAt(gi - 1, gj)) + Math.abs(hAt(gi, gj + 1) - hAt(gi, gj - 1))) * 3 / step > 5) continue;
       const kind = above > 16 ? 1 : (riverOf(X, Z) < 0.05 && hash2(n, cj, 5) < 0.5 ? 2 : (hash2(n, ci, 4) < 0.6 ? 0 : 1));
-      ch.trees.push([kind, X, y - 0.3, Z, 0.8 + 0.7 * hash2(n, ci + cj, 6), hash2(n, 3, ci) * TAU]);
+      trees.push([kind, X, y - 0.3, Z, 0.8 + 0.7 * hash2(n, ci + cj, 6), hash2(n, 3, ci) * TAU]);
     }
+    yield;
     if (hash2(ci, cj, 41) < 0.55){
       const kind = hash2(ci, cj, 42) < 0.6 ? 0 : 1, X0 = x0 + 40 + hash2(ci, cj, 43) * (CHUNK - 80), Z0 = z0 + 40 + hash2(ci, cj, 44) * (CHUNK - 80);
       const n = kind ? 2 : 3 + Math.floor(hash2(ci, cj, 45) * 3);
       for (let q = 0; q < n; q++){
-        const X = X0 + (hash2(q, ci, cj) - 0.5) * 40, Z = Z0 + (hash2(cj, q, ci) - 0.5) * 40, y = landH(X, Z);
+        const X = X0 + (hash2(q, ci, cj) - 0.5) * 40, Z = Z0 + (hash2(cj, q, ci) - 0.5) * 40, y = hHere(X, Z);
         if (y - WATER < 1) continue;
-        ch.herds.push([kind, X, y - 0.2, Z, hash2(q, cj, 7) * TAU, kind && q ? 0.55 : 1]);
+        herds.push([kind, X, y - 0.2, Z, hash2(q, cj, 7) * TAU, kind && q ? 0.55 : 1]);
       }
     }
-    for (let q = 0; q < 2; q++) if (hash2(ci, cj, 50 + q) < 0.7){ const hi = hash2(ci, q, cj); ch.clouds.push([x0 + hash2(ci, cj, 52 + q) * CHUNK, 0, z0 + hash2(ci, cj, 54 + q) * CHUNK, hi < 0.3 ? 0.5 + hash2(ci, cj, 56 + q) * 0.4 : 0.9 + hash2(ci, cj, 56 + q) * 0.8, hash2(q, ci, cj) * TAU, 34 + hi * 70]); }
-    for (const c of ch.clouds) c[1] = flyBase(c[0], c[2]) + (c[5] < 69 ? 1 + (c[5] - 34) * 0.15 : 60 + (c[5] - 69));            /* below Pterry's lowest, or well above its highest: never in the way */
+    for (let q = 0; q < 2; q++) if (hash2(ci, cj, 50 + q) < 0.7){ const hi = hash2(ci, q, cj); clouds.push([x0 + hash2(ci, cj, 52 + q) * CHUNK, 0, z0 + hash2(ci, cj, 54 + q) * CHUNK, hi < 0.3 ? 0.5 + hash2(ci, cj, 56 + q) * 0.4 : 0.9 + hash2(ci, cj, 56 + q) * 0.8, hash2(q, ci, cj) * TAU, 34 + hi * 70]); }
+    for (const c of clouds) c[1] = flyBase(c[0], c[2]) + (c[5] < 69 ? 1 + (c[5] - 34) * 0.15 : 60 + (c[5] - 69));            /* below Pterry's lowest, or well above its highest: never in the way */
+    /* only now does the chunk show (it was hidden while it was being built) */
+    ch.trees = trees; ch.herds = herds; ch.clouds = clouds;
+    ch.mesh.visible = true; ch.key = ci + ',' + cj; ch.ci = ci; ch.cj = cj;
     S.dirty = true;
   }
   function nearVolcano(X, Z){
@@ -219,11 +234,19 @@ export function createSkyArt(look = LOOK){
       S.ci = ci; S.cj = cj;
       const want = new Set();
       for (let i = ci - RING; i <= ci + RING; i++) for (let j = cj - RING; j <= cj + RING; j++) want.add(i + ',' + j);
-      for (const [key, ch] of S.chunks) if (!want.has(key)){ S.chunks.delete(key); ch.mesh.visible = false; ch.key = null; ch.trees = []; ch.herds = []; ch.clouds = []; S.free.push(ch); S.dirty = true; }
+      for (const [key, ch] of S.chunks) if (!want.has(key)){ if (ch === S.buildCh){ S.building = null; S.buildCh = null; } S.chunks.delete(key); ch.mesh.visible = false; ch.key = null; ch.trees = []; ch.herds = []; ch.clouds = []; S.free.push(ch); S.dirty = true; }
       S.queue = [...want].filter(k => !S.chunks.has(k)).map(k => k.split(',').map(Number)).sort((a, b) => Math.hypot(a[0] - ci, a[1] - cj) - Math.hypot(b[0] - ci, b[1] - cj));
     }
-    let n = all ? 1e9 : 2;
-    while (n-- > 0 && S.queue.length){ const [i, j] = S.queue.shift(), ch = S.free.pop(); if (!ch) break; fillChunk(ch, i, j); S.chunks.set(i + ',' + j, ch); }
+    /* build the next chunks inside a small budget (CHUNK_MS a frame; the first frame builds them all) */
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()), t0 = now();
+    while (all || now() - t0 < CHUNK_MS){
+      if (!S.building){
+        if (!S.queue.length) break;
+        const [i, j] = S.queue.shift(), ch = S.free.pop(); if (!ch) break;
+        ch.mesh.visible = false; S.chunks.set(i + ',' + j, ch); S.building = fillChunk(ch, i, j); S.buildCh = ch;
+      }
+      if (S.building.next().done){ S.building = null; S.buildCh = null; }
+    }
   }
 
   /* ---------- trees, herds, clouds and smoke: one InstancedMesh per kind ---------- */
@@ -279,7 +302,7 @@ export function createSkyArt(look = LOOK){
     const gp = new Parts(); Sp(gp, 1, col('thing.orange'), { sy: 0.4 }, 12, 6);
     S.glow = instanced(gp, 4, { mat: gm });
   }
-  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
   function refill(){
     const n = [0, 0, 0], h = [0, 0], cl = { n: 0 };
