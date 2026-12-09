@@ -220,12 +220,72 @@ function holdStrip(){
   });
 }
 
+/* ALL PADS FLY IN (owner): every pad flies ~2 beats from the far end of the road to its fixed spot, landing exactly on the beat.
+   Normal pads are plain orange pads (no ring track); hold pads keep their ring track in flight. */
+const CTRL = { 'far-left-up': [0.30, 0.47], 'far-left-down': [0.28, 0.66] };
+function flyPos2(f, fx, fy, [cx, cy]){
+  const uu = 1 - f, e = Math.pow(f, 1.4);
+  return [(uu * uu * VP[0] + 2 * uu * f * cx + f * f * fx) * W, (uu * uu * VP[1] + 2 * uu * f * cy + f * f * fy) * H, e];
+}
+function trail2(fx, fy, ct, f1, R1){
+  const N = 50;
+  for (let i = 0; i < N; i++){
+    const f = f1 * i / N, [x, y] = flyPos2(f, fx, fy, ct), k = i / N, r = R1 * (0.1 + 0.4 * k * k);
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 1.7); g.addColorStop(0, alpha('toy.cream', 0.05 + 0.14 * k)); g.addColorStop(0.5, alpha(PAD_COL, 0.04 + 0.1 * k)); g.addColorStop(1, alpha(PAD_COL, 0));
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.7, 0, TAU); c.fill();
+  }
+  c.save(); c.lineCap = 'round';
+  for (let i = 1; i < N; i++){
+    const [x0, y0] = flyPos2(f1 * (i - 1) / N, fx, fy, ct), [x1, y1] = flyPos2(f1 * i / N, fx, fy, ct), k = i / N;
+    c.strokeStyle = alpha('toy.cream', 0.06 + 0.3 * k); c.lineWidth = Math.max(1.2, R1 * 0.1 * k); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+  c.restore();
+}
+function ghost(x, y, e, R){ const r = R * (0.16 + 0.84 * e); c.save(); c.globalAlpha = 0.3 + 0.7 * e; padAt(x, y, r, false, { cue: null }); c.restore(); }
+function flyInMove3(){
+  const R = H * SPOT_R, ORB = H * FEEL.radius;
+  road(); shell(1);
+  for (const [, fx, fy, m] of SPOTS) if (m === 2 || m === 4 || m === 3) socket(W * fx, H * fy, R);
+  /* previous move (1 HIGH): lit and just being hit */
+  const orbs = [];
+  for (const [id, fx, fy, m] of SPOTS) if (m === 1){ const x = W * fx, y = H * fy, [nx, ny] = NUDGE[id];
+    hexBurst(c, x, y, R * 1.05, PLAYER_COLORS[0], 0.35, 0.7);
+    padAt(x, y, R, false); orbs.push([(fx + nx * 0.8) * W, (fy + ny * 0.8) * H]); }
+  /* move 3: both pads on their way */
+  const fs = [0.14, 0.42, 0.74], pads = SPOTS.filter(s => s[3] === 3);
+  for (const [id, fx, fy] of pads) trail2(fx, fy, CTRL[id], fs[2], R);
+  for (const f of fs) for (const [id, fx, fy] of pads){ const [x, y, e] = flyPos2(f, fx, fy, CTRL[id]); ghost(x, y, e, R); }
+  hands(PLAYER_COLORS[0], orbs);
+}
+/* strip: one normal pad in 4 states (drawn in the top 540 px) */
+function flyInStrip(){
+  const R = 540 * 0.17, ys = 270; road();
+  const xs = [0.12, 0.37, 0.62, 0.87].map(v => v * W);
+  /* 1 far away: tiny */
+  ghost(xs[0], ys, 0.02, R);
+  /* 2 halfway: medium, trail from the left */
+  { const x = xs[1], r = R * 0.5, g = c.createLinearGradient(x - 330, ys, x, ys); g.addColorStop(0, alpha(PAD_COL, 0)); g.addColorStop(1, alpha('toy.cream', 0.55));
+    c.save(); c.lineCap = 'round'; c.strokeStyle = g; c.lineWidth = r * 0.5; c.beginPath(); c.moveTo(x - 330, ys); c.lineTo(x, ys); c.stroke();
+    c.globalAlpha = 0.35; c.lineWidth = r * 1.4; c.stroke(); c.restore();
+    ghost(x - 150, ys, 0.1, R); ghost(x - 75, ys, 0.2, R);
+    ghost(x + 20, ys, 0.38, R); }
+  /* 3 landing on the beat: full size, flash + small pop */
+  { const x = xs[2]; socket(x, ys, R); padAt(x, ys, R, false, { cue: null, land: 0.15 });
+    c.save(); c.beginPath(); hexPath(R, 1.12, x, ys); c.strokeStyle = alpha('toy.cream', 0.9); c.lineWidth = R * 0.1; c.shadowColor = color('ui.gold'); c.shadowBlur = R * 0.6; c.stroke(); c.restore();
+    hexBurst(c, x, ys, R * 0.7, color('toy.cream'), 0.1, 0.5); }
+  /* 4 hit: burst + a hand */
+  { const x = xs[3]; hexBurst(c, x, ys, R * 0.85, PLAYER_COLORS[0], 0.3, 0.7); hexBurst(c, x, ys, R * 1.05, PLAYER_COLORS[0], 0.45, 0.6);
+    padAt(x, ys, R, false, { cue: null }); hands(PLAYER_COLORS[0], [[x + R * 0.5, ys + R * 0.45]]); }
+}
+
 await document.fonts.load('900 40px Outfit'); await document.fonts.load('400 40px Outfit');
 if (frame === 'spots-map') spotsMap();
 else if (frame === 'four-kids-shared') fourKids();
 else if (frame === 'bonus-pad') bonus();
 else if (frame === 'hold-pad') holdScene();
 else if (frame === 'hold-fly-in') holdFlyIn();
+else if (frame === 'fly-in-move-3') flyInMove3();
+else if (frame === 'fly-in-strip') flyInStrip();
 else if (frame === 'hold-pad-strip') holdStrip();
 else oneChild({ 'move-1-high': 1, 'move-2-low': 2, 'move-3-far-left': 3, 'move-4-far-right': 4 }[frame]);
 window.__ready = true;
