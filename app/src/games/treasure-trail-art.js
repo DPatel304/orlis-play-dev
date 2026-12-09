@@ -46,7 +46,7 @@ export function pebbleHead(x, y, s){
   c.restore();
 }
 /* (x, base): his feet; s: his height. pose: 'map' (holds it open), 'point' (points with his free paw; dir -1 left, 1 right), 'cheer', 'shrug'.
-   face: 'smile', 'happy', 'laugh', 'oh'. extra: 'crown', 'duck', 'cherry' on his head. bob: a small hop (0..1) */
+   face: 'smile', 'happy', 'laugh', 'oh'. extra: 'crown', 'duck', 'cherry', 'feather' on his head. bob: a small hop (0..1) */
 export function pebble(x, base, s, { pose = 'map', dir = 1, look = 0, face = 'smile', extra = null, bob = 0, tilt = 0 } = {}){
   c.save(); c.translate(x, base - bob * s * 0.08); c.rotate(tilt); if (dir < 0 && pose === 'point') c.scale(-1, 1); c.scale(s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round';
   const lk = (dir < 0 && pose === 'point') ? -look : look;
@@ -73,6 +73,7 @@ export function pebble(x, base, s, { pose = 'map', dir = 1, look = 0, face = 'sm
   c.fillStyle = alpha('ui.go', 0.35); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 44, 14, 10, 6, 0, 0, TAU); c.fill(); }
   if (extra === 'crown') crown(0, -56, 1);
   if (extra === 'duck') duck(0, -66, 0.8);
+  if (extra === 'feather'){ feather(-20, -74, 1.4, -0.5); feather(26, -70, 1.1, 0.6); }
   if (extra === 'cherry'){ c.fillStyle = color('touch.bubblegum'); blobPath(0, -50, 66, 9, 4, 0.3); c.fill(); c.strokeStyle = INK(); c.lineWidth = 5; c.stroke(); c.fillStyle = color('earth.snow'); blobPath(0, -84, 40, 8, 6, 0.3); c.fill(); c.stroke(); c.fillStyle = color('thing.scarlet'); c.beginPath(); c.arc(6, -120, 20, 0, TAU); c.fill(); c.stroke(); }
   c.restore();
   /* arms and the map */
@@ -171,17 +172,22 @@ export function choiceCard(x, y, r, pic, { votes = [], fill = 0, move = null, di
   c.strokeStyle = alpha('shade.light', 0.9); c.lineWidth = 14; c.beginPath(); c.arc(x, y, r + 16, 0, TAU); c.stroke();
   const f = Math.max(fill, pop);
   if (f > 0){ c.strokeStyle = color(GOLD); c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, r + 16, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, f)); c.stroke(); }
-  votes.forEach((col, i) => { const px = x + (i - (votes.length - 1) / 2) * 56, py = y + r + 56; c.fillStyle = color('shade.card'); c.beginPath(); c.arc(px, py, 26, 0, TAU); c.fill(); c.fillStyle = col; c.strokeStyle = INK(); c.lineWidth = 4; rr(px - 18, py - 18, 36, 36, 10); c.fill(); c.stroke();
-    c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.arc(px + d * 7, py - 3, 3.2, 0, TAU); c.fill(); } c.lineWidth = 3; c.beginPath(); c.arc(px, py + 2, 7, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); });
-  if (move){ const hop = Math.abs(Math.sin(t * 7)) * 18 * bounce, mx = x + r * 0.95, my = y - r * 0.8 - hop; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.arc(mx, my, 44, 0, TAU); c.fill(); c.stroke(); moveIcon(move, mx, my + 2, 0.72); }
+  /* the children's pips sit on the ring's lower edge (PIP_DY below the middle), so nothing reaches down to the characters' heads */
+  votes.forEach((col, i) => { const px = x + (i - (votes.length - 1) / 2) * 76, py = y + PIP_DY; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 4; c.beginPath(); c.arc(px, py, PIP_R, 0, TAU); c.fill(); c.stroke(); c.fillStyle = col; rr(px - 24, py - 24, 48, 48, 13); c.fill(); c.stroke();
+    c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.arc(px + d * 9, py - 4, 4.2, 0, TAU); c.fill(); } c.lineWidth = 4; c.beginPath(); c.arc(px, py + 3, 9, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); });
+  if (move){ const hop = Math.abs(Math.sin(t * 7)) * 24 * bounce, mx = x + r * 0.95, my = y - r * 0.8 - hop; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.arc(mx, my, MOVE_R, 0, TAU); c.fill(); c.stroke(); moveIcon(move, mx, my + 3, MOVE_R / 60); }
   c.restore();
 }
 /* the pictures on the cards */
 const PIC = {
   palms: (x, y, r) => { c.fillStyle = color('sky.low'); c.fillRect(x - r, y - r, r * 2, r * 2); c.fillStyle = color('earth.path'); c.beginPath(); c.moveTo(x - 20, y + r); c.lineTo(x - 6, y); c.lineTo(x + 6, y); c.lineTo(x + 20, y + r); c.fill(); palm(x - 40, y + r, 0.28, 0.2); palm(x + 40, y + r, 0.28, -0.25, { dark: true }); },
   rocks: (x, y, r) => { c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - r, r * 2, r * 2); c.fillStyle = color('beach.sand'); c.fillRect(x - r, y + 20, r * 2, r); rock(x - 30, y + 40, 90, 70); rock(x + 36, y + 46, 70, 50); c.fillStyle = color('beach.crab'); c.beginPath(); c.ellipse(x + 10, y - 20, 16, 11, 0, 0, TAU); c.fill(); },
-  door: (x, y, r, o) => { c.fillStyle = color('meadow.grass'); c.fillRect(x - r, y - r, r * 2, r * 2); door(x, y + r, 90, 130, o.col || 'earth.clay', 0.5); },
-  arch: (x, y, r, o) => { c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - r, r * 2, r * 2); seaArch(x, y + r * 0.7, 0.32, o.col || 'space.rock'); }
+  door: (x, y, r, o) => { c.fillStyle = color('meadow.grass'); c.fillRect(x - r, y - r, r * 2, r * 2); door(x, y + r * 0.78, 120, 170, o.col || 'earth.clay', 0.9); },
+  arch: (x, y, r, o) => { c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - r, r * 2, r * 2); seaArch(x, y + r * 0.7, 0.32, o.col || 'space.rock'); },
+  bridge: (x, y, r) => { c.fillStyle = color('sky.low'); c.fillRect(x - r, y - r, r * 2, r * 2); c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - 10, r * 2, 70); c.fillStyle = color('meadow.grass'); c.fillRect(x - r, y + 60, r * 2, r); ropeBridge(x, y + r * 0.95, y - 30, 0.55); },
+  stones: (x, y, r) => { c.fillStyle = color('sky.low'); c.fillRect(x - r, y - r, r * 2, r * 2); c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - 40, r * 2, r * 2); steppingStones(x, y + r * 0.85, y - 30, 0.6); },
+  turtle: (x, y, r) => { c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - r, r * 2, r * 2); turtle(x, y + 30, 0.42); },
+  raft: (x, y, r) => { c.fillStyle = color('beach.sea'); c.fillRect(x - r, y - r, r * 2, r * 2); raft(x, y + 40, 0.42); }
 };
 
 /* a door in the hill: col its paint. open 0..1 swings it in (the doorway shows warm light) */
@@ -269,7 +275,10 @@ export function squirrel(x, base, s, flip = false, clap = 0){
 export const FLOOR = H * 0.965;
 /* where a way's choice card and its door / path end sit, for way k of 2 */
 export const wayX = (k) => W * (k ? 0.72 : 0.28);
-export const CARD_Y = H * 0.3, CARD_R = 112;
+/* the cards: big and low, near the children (readable from the sofa), their bottom edge (ring and pips) above the characters' heads (FLOOR - 330) */
+export const CARD_Y = H * 0.43, CARD_R = 160, MOVE_R = 62, PIP_R = 32, PIP_DY = CARD_R + 22;
+export const CARD_BOTTOM = CARD_Y + Math.max(CARD_R + 16 + 8, PIP_DY + PIP_R);   /* the lowest point a card draws (before its pop) */
+export const CLUE_Y = H * 0.665;   /* where the scenes' low glints sit: under the cards, above the children */
 
 /* FORK: the beach. Way 0 the palm path into the trees (left), way 1 the rock pools (right). clue: the way the treasure is (its glint and gold footprints). lit: the chosen way's path brightens */
 export function beach(t, { clue = -1, lit = [0, 0], reveal = 1 } = {}){
@@ -284,7 +293,7 @@ export function beach(t, { clue = -1, lit = [0, 0], reveal = 1 } = {}){
   if (clue >= 0 && reveal > 0){
     c.save(); c.globalAlpha *= reveal;
     const d = clue ? 1 : -1, pts = [0, 1, 2, 3].map(k => [W * (0.5 + d * (0.08 + k * 0.035)), H * (0.82 - k * 0.045)]);
-    footprints(pts, 0.9); twinkle(W * (clue ? 0.72 : 0.3), H * 0.6, 26, t, 0); twinkle(W * (clue ? 0.69 : 0.33), H * 0.56, 16, t, 1);
+    footprints(pts, 0.9); twinkle(W * (clue ? 0.74 : 0.28), CLUE_Y, 26, t, 0); twinkle(W * (clue ? 0.66 : 0.36), CLUE_Y - 16, 18, t, 1);
     c.restore();
   }
 }
@@ -299,7 +308,7 @@ export function hill(t, { clue = -1, open = [0, 0], reveal = 1 } = {}){
     const x = wayX(k);
     if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; glow(x, H * 0.62, 240, GOLD, 0.3); c.restore(); }
     door(x, H * 0.82, 230, 340, DOOR_COLS[k], 1, { open: open[k] });
-    if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; starShape(x, H * 0.82 - 400, 34 + 6 * Math.sin(t * 3)); twinkle(x - 120, H * 0.4, 16, t, 1); twinkle(x + 120, H * 0.36, 16, t, 2); c.restore(); }
+    if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; starShape(x, CARD_Y - CARD_R - 74, 40 + 6 * Math.sin(t * 3)); twinkle(x - 150, H * 0.64, 18, t, 1); twinkle(x + 150, H * 0.62, 18, t, 2); c.restore(); }
   }
 }
 function starShape(x, y, r){ c.save(); c.translate(x, y); c.fillStyle = color(GOLD); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); c.stroke(); c.restore(); }
@@ -311,7 +320,7 @@ export function cove(t, { clue = -1, open = [0, 0], reveal = 1 } = {}){
     const x = wayX(k);
     if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; glow(x, H * 0.56, 230, GOLD, 0.35); c.restore(); }
     seaArch(x, H * 0.7, 0.75, ARCH_COLS[k], { open: open[k] });
-    if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; twinkle(x, H * 0.5, 26, t, 0); twinkle(x - 60, H * 0.58, 14, t, 1); twinkle(x + 70, H * 0.55, 16, t, 2); c.restore(); }
+    if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; twinkle(x, CLUE_Y, 26, t, 0); twinkle(x - 70, CLUE_Y - 14, 16, t, 1); twinkle(x + 80, CLUE_Y - 22, 18, t, 2); c.restore(); }
   }
   c.fillStyle = color('beach.sand'); c.beginPath(); c.moveTo(0, H * 0.78); c.bezierCurveTo(W * 0.3, H * 0.72, W * 0.7, H * 0.8, W, H * 0.74); c.lineTo(W, H); c.lineTo(0, H); c.fill();
   boat(W * 0.5, H * 0.76 + Math.sin(t * 2) * 4, 0.55, { sail: true, tilt: Math.sin(t * 1.5) * 0.03 });
@@ -391,4 +400,158 @@ export function mapBoard(t, u, { back = false } = {}){
   c.strokeStyle = color('thing.scarlet'); c.lineWidth = 16; c.beginPath(); c.moveTo(-330, -140); c.lineTo(-270, -80); c.moveTo(-270, -140); c.lineTo(-330, -80); c.stroke();
   const p = pt(u); pebbleHead(p[0], p[1] - 10, 46);
   c.restore();
+}
+
+/* ======================= the third fork: the jungle river and the lagoon (both LEAN forks) ======================= */
+/* a rope bridge going away over the water: (x, near) its near end on the bank, far the y of its far end, s its size */
+export function ropeBridge(x, near, far, s = 1, { lit = 0 } = {}){
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  const n = 9, wNear = 200 * s, wFar = 70 * s, at = (q) => [near + (far - near) * q, wNear + (wFar - wNear) * q];
+  if (lit > 0){ c.save(); c.globalAlpha *= lit * 0.7; glow(x, (near + far) / 2, 260 * s + 60, GOLD, 0.6); c.restore(); }
+  for (let i = 0; i < n; i++){ const [y, w] = at(i / (n - 1)), h = Math.max(8, 26 * s * (1 - i / n * 0.6)); c.fillStyle = color(i % 2 ? 'earth.bark' : 'earth.clay'); c.strokeStyle = INK(); c.lineWidth = Math.max(3, 6 * s); rr(x - w / 2, y - h / 2, w, h, h / 2.5); c.fill(); c.stroke(); }
+  for (const d of [-1, 1]){
+    const [y0, w0] = at(0), [y1, w1] = at(1);
+    c.strokeStyle = color('earth.bark'); c.lineWidth = Math.max(5, 12 * s); c.beginPath(); c.moveTo(x + d * w0 / 2, y0 - 110 * s); c.quadraticCurveTo(x + d * (w0 + w1) / 4, (y0 + y1) / 2 - 20 * s, x + d * w1 / 2, y1 - 50 * s); c.stroke();
+    c.fillStyle = color('earth.bark'); c.strokeStyle = INK(); c.lineWidth = Math.max(3, 6 * s); rr(x + d * w0 / 2 - 12 * s, y0 - 130 * s, 24 * s, 140 * s, 8 * s); c.fill(); c.stroke(); rr(x + d * w1 / 2 - 6 * s, y1 - 60 * s, 12 * s, 66 * s, 4 * s); c.fill(); c.stroke();
+  }
+  c.restore();
+}
+/* stepping stones away over the water */
+export function steppingStones(x, near, far, s = 1, { lit = 0 } = {}){
+  if (lit > 0){ c.save(); c.globalAlpha *= lit * 0.7; glow(x, (near + far) / 2, 260 * s + 60, GOLD, 0.6); c.restore(); }
+  for (let i = 0; i < 6; i++){ const q = i / 5, y = near + (far - near) * q, w = (150 - 95 * q) * s, wig = (i % 2 ? 1 : -1) * 40 * s * (1 - q);
+    c.fillStyle = alpha('shade.card', 0.7); c.beginPath(); c.ellipse(x + wig, y + 6 * s, w * 0.62, w * 0.2, 0, 0, TAU); c.fill();
+    c.fillStyle = color('space.rock'); c.strokeStyle = INK(); c.lineWidth = Math.max(3, 6 * s); c.beginPath(); c.ellipse(x + wig, y - 4 * s, w / 2, w * 0.2, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = alpha('shade.card', 0.35); c.beginPath(); c.ellipse(x + wig - w * 0.12, y - 10 * s, w * 0.16, w * 0.06, 0, 0, TAU); c.fill(); }
+}
+/* the friendly turtle floating in the lagoon (way 0 of the lagoon): a smile and a big shell to ride */
+export function turtle(x, y, s, { bob = 0, lit = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(bob) * 8 * s); c.scale(s, s); c.lineJoin = 'round';
+  if (lit > 0) glow(0, -60, 380, GOLD, 0.5 * lit);
+  c.fillStyle = alpha('shade.card', 0.6); c.beginPath(); c.ellipse(0, 30, 300, 34, 0, 0, TAU); c.fill();
+  c.fillStyle = color('meadow.fresh'); c.strokeStyle = INK(); c.lineWidth = 8;
+  for (const [fx, fy, r] of [[-200, 10, -0.5], [200, 10, 0.5]]){ c.save(); c.translate(fx, fy); c.rotate(r); c.beginPath(); c.ellipse(0, 0, 70, 30, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
+  c.beginPath(); c.arc(250, -70, 70, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = INK(); c.beginPath(); c.arc(270, -90, 10, 0, TAU); c.fill(); c.lineWidth = 6; c.beginPath(); c.arc(262, -60, 26, 0.15 * Math.PI, 0.75 * Math.PI); c.stroke();
+  c.fillStyle = alpha('ui.go', 0.4); c.beginPath(); c.ellipse(290, -58, 14, 9, 0, 0, TAU); c.fill();
+  c.fillStyle = color('earth.bark'); c.strokeStyle = INK(); c.lineWidth = 8; c.beginPath(); c.moveTo(-220, 10); c.quadraticCurveTo(-210, -200, 0, -210); c.quadraticCurveTo(210, -200, 220, 10); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('meadow.leaf'); for (const [px, py, r] of [[-110, -60, 50], [0, -110, 56], [110, -60, 50], [0, -30, 44]]){ blobPath(px, py, r, 6, (px + 300) | 0, 0.12); c.fill(); c.lineWidth = 5; c.stroke(); }
+  c.restore();
+}
+/* the little raft with a flag (way 1 of the lagoon) */
+export function raft(x, y, s, { bob = 0, lit = 0 } = {}){
+  c.save(); c.translate(x, y + Math.sin(bob) * 8 * s); c.rotate(Math.sin(bob * 0.8) * 0.03); c.scale(s, s); c.lineJoin = 'round';
+  if (lit > 0) glow(0, -80, 380, GOLD, 0.5 * lit);
+  c.fillStyle = alpha('shade.card', 0.6); c.beginPath(); c.ellipse(0, 30, 290, 30, 0, 0, TAU); c.fill();
+  c.strokeStyle = INK(); c.lineWidth = 10; c.beginPath(); c.moveTo(60, -20); c.lineTo(60, -300); c.stroke();
+  c.fillStyle = color('thing.scarlet'); c.lineWidth = 7; c.beginPath(); c.moveTo(66, -296); c.lineTo(200, -250); c.lineTo(66, -200); c.closePath(); c.fill(); c.stroke();
+  for (let i = 0; i < 6; i++){ c.fillStyle = color(i % 2 ? 'earth.bark' : 'earth.clay'); c.strokeStyle = INK(); c.lineWidth = 7; rr(-240 + i * 80, -50, 76, 70, 26); c.fill(); c.stroke(); }
+  c.strokeStyle = color('earth.sand'); c.lineWidth = 10; for (const bx of [-150, 150]){ c.beginPath(); c.moveTo(bx, -50); c.lineTo(bx, 20); c.stroke(); }
+  c.restore();
+}
+/* FORK: the jungle river. Way 0 the rope bridge (left), way 1 the stepping stones (right). look 1: the evening light (the other door's river) */
+export function river(t, { clue = -1, lit = [0, 0], reveal = 1, look = 0 } = {}){
+  sky({ evening: look === 1 });
+  c.fillStyle = color('meadow.deep'); c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.moveTo(0, H * 0.46); for (let i = 0; i <= 8; i++){ const x = i / 8 * W; c.quadraticCurveTo(x - W / 16, H * (0.3 + (i % 2) * 0.06), x, H * 0.44); } c.lineTo(W, H * 0.5); c.lineTo(0, H * 0.5); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('meadow.grass'); c.fillRect(0, H * 0.44, W, H * 0.06);
+  sea(H * 0.5, H * 0.64, t * 3);
+  c.fillStyle = color('meadow.lawn'); c.beginPath(); c.moveTo(0, H * 0.66); c.bezierCurveTo(W * 0.3, H * 0.62, W * 0.7, H * 0.68, W, H * 0.64); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  palm(W * 0.04, H * 0.7, 0.9, 0.18, { dark: true, sway: Math.sin(t * 1.2) }); palm(W * 0.97, H * 0.72, 0.85, -0.2, { sway: Math.sin(t * 1.2 + 1) });
+  bush(W * 0.14, H * 0.47, 70, 'meadow.leaf', 41); bush(W * 0.5, H * 0.46, 60, 'meadow.fresh', 42); bush(W * 0.86, H * 0.47, 70, 'meadow.leaf', 43);
+  path(W / 2, 520, W * 0.28, H * 0.66, 160, 'earth.path', lit[0]); path(W / 2, 520, W * 0.72, H * 0.66, 160, 'earth.path', lit[1]);
+  ropeBridge(wayX(0), H * 0.68, H * 0.45, 1, { lit: lit[0] });
+  steppingStones(wayX(1), H * 0.66, H * 0.48, 1, { lit: lit[1] });
+  if (clue >= 0 && reveal > 0){
+    c.save(); c.globalAlpha *= reveal;
+    const d = clue ? 1 : -1, pts = [0, 1, 2, 3].map(k => [W * (0.5 + d * (0.08 + k * 0.035)), H * (0.86 - k * 0.04)]);
+    footprints(pts, 0.9); twinkle(wayX(clue) - 110, CLUE_Y + 10, 24, t, 0); twinkle(wayX(clue) + 120, CLUE_Y, 18, t, 1);
+    c.restore();
+  }
+}
+/* FORK: the lagoon. Way 0 ride the turtle (left), way 1 the raft (right). look 1: the evening light */
+export function lagoon(t, { clue = -1, lit = [0, 0], reveal = 1, look = 0 } = {}){
+  sky({ evening: look === 1 });
+  c.fillStyle = color('meadow.fresh'); c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.ellipse(W * 0.5, H * 0.42, W * 0.18, H * 0.08, 0, Math.PI, 0); c.fill(); c.stroke();
+  palm(W * 0.46, H * 0.4, 0.4, 0.15); palm(W * 0.55, H * 0.4, 0.34, -0.2, { dark: true });
+  sea(H * 0.42, H * 0.8, t);
+  for (let k = 0; k < 2; k++){ if (k === clue && reveal > 0){ c.save(); c.globalAlpha *= reveal; glow(wayX(k), H * 0.64, 240, GOLD, 0.35); c.restore(); } }
+  turtle(wayX(0), H * 0.7, 0.62, { bob: t * 2, lit: lit[0] });
+  raft(wayX(1), H * 0.71, 0.62, { bob: t * 2 + 1.5, lit: lit[1] });
+  c.fillStyle = color('beach.sand'); c.beginPath(); c.moveTo(0, H * 0.82); c.bezierCurveTo(W * 0.3, H * 0.77, W * 0.7, H * 0.84, W, H * 0.79); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  rock(W * 0.05, H * 0.86, 180, 100); rock(W * 0.96, H * 0.88, 220, 120);
+  if (clue >= 0 && reveal > 0){ c.save(); c.globalAlpha *= reveal; const x = wayX(clue); twinkle(x - 150, CLUE_Y + 30, 22, t, 0); twinkle(x + 160, CLUE_Y + 20, 18, t, 1); twinkle(x, CLUE_Y - 10, 16, t, 2); c.restore(); }
+}
+
+/* ======================= the trail between forks (the transition: side-on, the ground scrolling under Pebble) ======================= */
+export const TRAIL_Y = H * 0.6;      /* Pebble's path on the strip: behind the children, so the things he hops over show above their heads */
+/* the strip: k seconds along, d the way we walk (-1 left, 1 right), speed in logical px a second; theme 'sand' or 'grass' */
+export function trail(t, k, { d = 1, speed = 520, theme = 'sand' } = {}){
+  const off = (f) => -d * k * speed * f;
+  const wrap = (x, span) => ((x % span) + span) % span;
+  sky();
+  /* far: hills (and the sea on the sand) */
+  if (theme === 'sand'){ sea(H * 0.34, H * 0.46, t); c.fillStyle = color('meadow.deep'); for (let i = -1; i < 5; i++){ const x = wrap(off(0.15) + i * 700, 700 * 5) - 700; c.beginPath(); c.ellipse(x, H * 0.35, 300, 60, 0, Math.PI, 0); c.fill(); } }
+  else { c.fillStyle = color('meadow.leaf'); c.strokeStyle = INK(); c.lineWidth = 6; for (let i = -1; i < 5; i++){ const x = wrap(off(0.15) + i * 640, 640 * 5) - 640; c.beginPath(); c.ellipse(x, H * 0.46, 420, 190, 0, Math.PI, 0); c.fill(); c.stroke(); } }
+  /* the ground */
+  c.fillStyle = color(theme === 'sand' ? 'beach.sand' : 'meadow.grass'); c.fillRect(0, H * 0.46, W, H * 0.54);
+  /* middle: palms and bushes, behind the path */
+  const span = 2600;
+  for (let i = 0; i < 6; i++){ const x = wrap(off(0.55) + i * 470, span) - 300;
+    if (i % 3 === 0) palm(x, H * 0.53, 0.5 + (i % 2) * 0.12, (i % 2 ? -0.15 : 0.18), { dark: i % 2 === 1, sway: Math.sin(t * 1.2 + i) });
+    else if (theme === 'sand' && i % 3 === 1) rock(x, H * 0.53, 140, 80); else bush(x, H * 0.52, 56, i % 2 ? 'meadow.leaf' : 'meadow.deep', 50 + i); }
+  /* the path Pebble trots along, with dotted map-trail marks scrolling by */
+  c.fillStyle = color(theme === 'sand' ? 'beach.sandDeep' : 'earth.path'); c.fillRect(0, TRAIL_Y - 30, W, 80);
+  c.fillStyle = color('earth.bark'); for (let i = 0; i < 40; i++){ const x = wrap(off(1) + i * 90, 3600) - 300; c.beginPath(); c.arc(x, TRAIL_Y + 10, 6, 0, TAU); c.fill(); }
+  /* near: tufts, flowers */
+  for (let i = 0; i < 14; i++){ const x = wrap(off(1.3) + i * 260, 3640) - 300, y = H * 0.76 + (i % 4) * 50;
+    if (i % 3 === 0){ c.fillStyle = color(i % 2 ? 'ui.gold' : 'earth.snow'); c.strokeStyle = INK(); c.lineWidth = 3; for (let q = 0; q < 5; q++){ const a = q / 5 * TAU; c.beginPath(); c.arc(x + Math.cos(a) * 11, y + Math.sin(a) * 11, 8, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = color('thing.orange'); c.beginPath(); c.arc(x, y, 7, 0, TAU); c.fill(); }
+    else { c.fillStyle = alpha(theme === 'sand' ? 'beach.sandDeep' : 'meadow.deep', 0.7); c.beginPath(); c.ellipse(x, y, 26, 8, 0, 0, TAU); c.fill(); } }
+}
+/* the things to hop over on the trail; kind: 'log', 'puddle', 'crab', 'rock' */
+export const HOPS = ['log', 'puddle', 'crab', 'rock'];
+export function hurdle(kind, x, base, t = 0){
+  c.save(); c.translate(x, base); c.lineJoin = 'round';
+  c.strokeStyle = INK(); c.lineWidth = 6;
+  if (kind === 'log'){ c.fillStyle = color('earth.bark'); rr(-90, -60, 180, 60, 28); c.fill(); c.stroke(); c.fillStyle = color('earth.path'); c.beginPath(); c.ellipse(80, -30, 18, 28, 0, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = color('earth.bark'); c.lineWidth = 4; c.beginPath(); c.ellipse(80, -30, 8, 14, 0, 0, TAU); c.stroke(); }
+  else if (kind === 'puddle'){ c.fillStyle = color('beach.sea'); c.beginPath(); c.ellipse(0, -6, 120, 26, 0, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = alpha('shade.card', 0.8); c.lineWidth = 4; c.beginPath(); c.ellipse(-20, -8, 40 + 10 * Math.sin(t * 4), 8, 0, 0, TAU); c.stroke(); }
+  else if (kind === 'crab'){ const w = Math.sin(t * 8) * 6; c.fillStyle = color('beach.crab'); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 58, -60 + w * d, 20, 0, TAU); c.fill(); c.stroke(); } c.beginPath(); c.ellipse(0, -30, 60, 36, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 18, -46, 6, 0, TAU); c.fill(); } c.lineWidth = 4; c.beginPath(); c.arc(0, -34, 12, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); }
+  else rock(0, 0, 160, 80);
+  c.restore();
+}
+/* the hop hint over a thing coming up: the jump icon in a white bubble */
+export function hopHint(x, y, t){ const hop = Math.abs(Math.sin(t * 7)) * 16; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.arc(x, y - hop, MOVE_R, 0, TAU); c.fill(); c.stroke(); moveIcon('jump', x, y - hop + 3, MOVE_R / 60); }
+
+/* ======================= the fourth silly ending: the seagulls' pillow fight ======================= */
+export const BURST_AT = 1.5;
+export function feather(x, y, s, rot = 0){
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 4; c.beginPath(); c.moveTo(0, -40); c.quadraticCurveTo(26, -10, 4, 34); c.quadraticCurveTo(-24, -6, 0, -40); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = alpha('shade.ink', 0.5); c.lineWidth = 3; c.beginPath(); c.moveTo(0, -36); c.quadraticCurveTo(4, 0, 2, 44); c.stroke();
+  c.restore();
+}
+export function seagull(x, y, s, { flip = false, swing = 0, pillow = true } = {}){
+  c.save(); c.translate(x, y); c.scale(flip ? -s : s, s); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK(); c.lineWidth = 6;
+  c.fillStyle = color('shade.card'); c.beginPath(); c.ellipse(0, -70, 60, 70, 0, 0, TAU); c.fill(); c.stroke();
+  c.beginPath(); c.arc(10, -170, 46, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = color('toy.yellow'); c.beginPath(); c.moveTo(48, -176); c.lineTo(96, -164); c.lineTo(48, -150); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = INK(); c.beginPath(); c.arc(26, -182, 6, 0, TAU); c.fill();
+  c.fillStyle = color('toy.yellow'); for (const d of [-1, 1]){ c.beginPath(); c.moveTo(d * 20, 0); c.lineTo(d * 20 - 16, 10); c.lineTo(d * 20 + 16, 10); c.closePath(); c.fill(); c.stroke(); }
+  c.save(); c.translate(30, -90); c.rotate(-0.6 + Math.sin(swing) * 0.9);
+  c.fillStyle = color('earth.snow'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.ellipse(40, 0, 50, 20, 0, 0, TAU); c.fill(); c.stroke();
+  if (pillow){ c.fillStyle = color('thing.teal'); rr(70, -60, 120, 90, 30); c.fill(); c.stroke(); c.strokeStyle = alpha('shade.card', 0.7); c.lineWidth = 5; c.beginPath(); c.moveTo(90, -30); c.lineTo(170, -30); c.stroke(); }
+  c.restore();
+  c.restore();
+}
+/* ENDING: up on the cliff top the seagulls are having a pillow fight; at BURST_AT the pillows burst and feathers float down on everyone */
+export function pillowFight(t, k){
+  sky();
+  c.fillStyle = color('beach.sea'); c.fillRect(0, H * 0.45, W, H * 0.2);
+  c.fillStyle = color('meadow.grass'); c.strokeStyle = INK(); c.lineWidth = 8; c.beginPath(); c.moveTo(0, H * 0.6); c.bezierCurveTo(W * 0.3, H * 0.54, W * 0.7, H * 0.62, W, H * 0.56); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('meadow.lawn'); c.fillRect(0, H * 0.84, W, H * 0.16);
+  const burst = k >= BURST_AT, sw = t * 7;
+  /* (up on the cliff, behind and above the children's heads) */
+  seagull(W * 0.3, H * 0.55, 0.62, { swing: sw + 0.7, pillow: !burst }); seagull(W * 0.7, H * 0.55, 0.62, { flip: true, swing: sw + 2.1, pillow: !burst });
+  seagull(W * 0.1, H * 0.62, 0.85, { swing: sw, pillow: !burst }); seagull(W * 0.9, H * 0.62, 0.85, { flip: true, swing: sw + 1.4, pillow: !burst });
+  if (burst){ const u = k - BURST_AT, r = rnd(12);
+    for (let i = 0; i < 46; i++){ const x0 = r() * W, sp = 90 + r() * 120, y = -60 + (r() * 0.5) * H + u * sp - (u < 0.4 ? (0.4 - u) * 300 * r() : 0), x = x0 + Math.sin(u * 2 + i) * 50; if (y > H * 0.95) continue; feather(x, y, 0.8 + r() * 0.6, Math.sin(u * 3 + i) * 0.8); } }
 }

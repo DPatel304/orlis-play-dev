@@ -1153,7 +1153,12 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const g = ctx.inst; p.mem.now = now; p.cmd.hold = false;
       const ask = g && typeof g.asks === 'function' ? g.asks() : null, m = p.mem.tt || (p.mem.tt = { key: '', way: -1, home: null, at: 0 });
-      if (!ask){ m.key = ''; p.cmd.lean = (p.mem.leanNow || 0) * 0.5; p.mem.leanNow = p.cmd.lean; idleStance(p, now, null); p.state = 'idle'; return; }
+      if (!ask){
+        m.key = ''; p.cmd.lean = (p.mem.leanNow || 0) * 0.5; p.mem.leanNow = p.cmd.lean;
+        /* on the trail between scenes: jump with Pebble's hops (most children, now and then) */
+        if (g && typeof g.hopSoon === 'function' && g.hopSoon()){ if (m.hopKey !== g.treks){ m.hopKey = g.treks; m.hops = p.rng() < (p.isChild ? 0.8 : 0.5); } if (m.hops){ p.state = 'on'; doMove(p, 'jump', now, dt); return; } }
+        idleStance(p, now, null); p.state = 'idle'; return;
+      }
       const key = g.tries + ':' + ask.node;
       if (m.key !== key){ m.key = key; m.home = p.sx; m.at = g.t + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.8; m.way = ask.clue >= 0 && p.rng() < (p.isChild ? 0.6 : 0.75) ? ask.clue : (p.rng() < 0.5 ? 0 : 1); }
       if (g.t < m.at){ idleStance(p, now, null); return; }

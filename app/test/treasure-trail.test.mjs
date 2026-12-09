@@ -1,9 +1,11 @@
-/* Treasure Trail: the story is data, the treasure is shuffled each game, the team chooses by leaning and jumping, the clue points the right way,
-   a silly ending goes back to the beach (the same treasure), the treasure ends the game, and every phase draws. */
+/* Treasure Trail: the story is data (three forks, eight slots), the treasure is shuffled each game, the team chooses by leaning and jumping, the clue
+   points the right way, the trek between scenes slides (never a double exposure) and the children hop with Pebble, a perfect run is 45-60 s, the cards are
+   big and low but clear of the children, a silly ending goes back to the beach (the same treasure), the treasure ends the game, and every phase draws. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { STORY, SILLY, slotsOf, deal, reaches, clueWay, leader, sideOf, INTRO, SETTLE, HOLD, PICKED, WALK, SILLY_SECS, REWIND, WIN_SECS, AUTO_PICK } from '../src/games/treasure-trail.js';
+import game, { STORY, SILLY, slotsOf, deal, reaches, clueWay, leader, sideOf, INTRO, SETTLE, HOLD, PICKED, TREK, OFF, SLIDE, STRETCH, HOP_AT, SILLY_SECS, REWIND, WIN_SECS, AUTO_PICK } from '../src/games/treasure-trail.js';
+import * as A from '../src/games/treasure-trail-art.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -45,23 +47,31 @@ test('a Labs game, not on Home yet, with no clock and no hand dots', () => {
   assert.ok(!/!/.test(game.name));
 });
 
-test('the story: two forks after the beach, four ending slots, every slot reachable from the start', () => {
-  assert.deepEqual(slotsOf(), [0, 1, 2, 3]);
+test('the story: three forks deep (lean, jump, lean), eight ending slots, every slot reachable from the start', () => {
+  assert.deepEqual(slotsOf(), [0, 1, 2, 3, 4, 5, 6, 7]);
   for (const s of slotsOf()) assert.ok(reaches(STORY.start, s), `slot ${s} is reachable`);
-  assert.equal(clueWay('beach', 0), 0); assert.equal(clueWay('beach', 3), 1);
-  assert.equal(clueWay('hill', 1), 1); assert.equal(clueWay('hill', 2), -1, 'the treasure is down the other branch');
+  const depth = (to) => typeof to === 'number' ? 0 : 1 + Math.max(...STORY.forks[to].ways.map(w => depth(w.to)));
+  assert.equal(depth(STORY.start), 3, 'every way to an ending passes three forks');
+  for (const w of STORY.forks.beach.ways) for (const w2 of STORY.forks[w.to].ways) assert.equal(STORY.forks[w2.to].move, 'lean', 'the third fork is a lean');
+  assert.equal(STORY.forks.hill.move, 'jump'); assert.equal(STORY.forks.cove.move, 'jump');
+  assert.equal(clueWay('beach', 0), 0); assert.equal(clueWay('beach', 7), 1);
+  assert.equal(clueWay('hill', 3), 1); assert.equal(clueWay('hill', 5), -1, 'the treasure is down the other branch');
+  assert.equal(clueWay('river1', 3), 1); assert.equal(clueWay('lagoon0', 4), 0);
 });
 
-test('the deal: one treasure and the three silly endings, the treasure in a different place from game to game', () => {
+test('the deal: one treasure and every silly ending (each at most twice), the treasure in a different place from game to game', () => {
   const where = new Set();
   for (let seed = 1; seed < 60; seed++){
     let a = seed >>> 0; const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const d = deal(r);
     assert.equal(d.filter(e => e === 'treasure').length, 1);
-    assert.deepEqual(d.filter(e => e !== 'treasure').sort(), SILLY.slice().sort());
+    const silly = d.filter(e => e !== 'treasure');
+    assert.equal(silly.length, 7);
+    for (const e of SILLY){ const n = silly.filter(x => x === e).length; assert.ok(n >= 1 && n <= 2, `${e} dealt ${n} times`); }
+    assert.ok(silly.every(e => SILLY.includes(e)));
     where.add(d.indexOf('treasure'));
   }
-  assert.deepEqual([...where].sort(), [0, 1, 2, 3], 'the treasure turns up in every slot');
+  assert.deepEqual([...where].sort(), [0, 1, 2, 3, 4, 5, 6, 7], 'the treasure turns up in every slot');
 });
 
 test('the ring fills over the whole hold: choosing a way takes about HOLD seconds once the cards are in', () => {
@@ -89,7 +99,7 @@ test('following the clue finds the treasure: lean the clue way, jump by the clue
   lean(2, 0); players(2);
   const g = game.create(2, { seed: 7 });
   run(g, INTRO + 0.1);
-  for (let k = 0; k < 2; k++){ const way = g.clue(); assert.ok(way >= 0); choose(g, 2, way); run(g, PICKED + WALK + 0.2); }
+  for (let k = 0; k < 3; k++){ const way = g.clue(); assert.ok(way >= 0); choose(g, 2, way); run(g, PICKED + TREK + 0.2); }
   assert.equal(g.phase, 'ending'); assert.equal(g.ending, 'treasure'); assert.equal(g.found, true);
   run(g, WIN_SECS + 0.2);
   assert.equal(g.over, true);
@@ -101,8 +111,9 @@ test('a wrong way ends somewhere silly, then the trail goes back to the very beg
   players(1);
   const g = game.create(1, { seed: 11 }), slot = g.treasureSlot;
   run(g, INTRO + 0.1);
-  choose(g, 1, 1 - g.clue()); run(g, PICKED + WALK + 0.2);
-  choose(g, 1, 0); run(g, PICKED + 0.2);
+  choose(g, 1, 1 - g.clue()); run(g, PICKED + TREK + 0.2);
+  choose(g, 1, 0); run(g, PICKED + TREK + 0.2);
+  choose(g, 1, 1); run(g, PICKED + TREK + 0.2);
   assert.equal(g.phase, 'ending'); assert.notEqual(g.ending, 'treasure'); assert.ok(SILLY.includes(g.ending));
   run(g, SILLY_SECS + 0.1);
   assert.equal(g.phase, 'rewind'); assert.equal(g.tries, 2); assert.equal(g.over, false);
@@ -127,7 +138,70 @@ test('every phase draws (intro, forks, the walk, each ending, the retry) and lea
   const cv = canvas();
   for (let t = 0; t < INTRO + 0.5; t += 0.25){ g.step(0.25, W, H); g.draw(cv, W, H); }
   for (const e of ['treasure', ...SILLY]){ g.phase = 'ending'; g.ending = e; for (const k of [0.2, 1.5, 2.5, 4]){ g.pt = k; g.draw(cv, W, H); } }
-  g.phase = 'rewind'; g.ending = null; g.pt = 1; g.draw(cv, W, H);
-  g._choose('cove'); run(g, SETTLE + 0.2); g.draw(cv, W, H); g._pick(0); run(g, PICKED + 0.2); g.draw(cv, W, H);
+  g.phase = 'rewind'; g.ending = null; g.prevEnding = 'feathers'; for (const k of [0.3, 1, 2]){ g.pt = k; g.draw(cv, W, H); }
+  for (const node of ['cove', 'river0', 'river1', 'lagoon0', 'lagoon1']){
+    g._choose(node); run(g, SETTLE + 0.2); g.draw(cv, W, H); g._pick(1); run(g, PICKED + 0.05); g.draw(cv, W, H);
+    for (let k = 0; k < TREK; k += 0.3){ run(g, 0.3); g.draw(cv, W, H); if (g.phase !== 'trek') break; }
+  }
+  g.reduced = true; g._choose('beach'); run(g, SETTLE + 0.2); g._pick(0); run(g, PICKED + OFF + 0.2); g.draw(cv, W, H);
   assert.ok(true);
+});
+
+test('a perfect run (the clue followed every time, the children a second late) takes 45 to 60 seconds', () => {
+  players(2);
+  const g = game.create(2, { seed: 13 });
+  let t = 0, late = 0;
+  for (; t < 120 && !g.over; t += DT){
+    const ask = g.asks();
+    if (ask){
+      late += DT;
+      if (late > 1){ if (ask.move === 'lean') lean(2, ask.clue); else { players(2); for (let i = 0; i < 2; i++) if (g.t - g.jumpAt[i] > 0.5) g._jumped(i, ask.clue); } }
+    } else { late = 0; players(2); }
+    g.step(DT, W, H);
+  }
+  assert.equal(g.over, true); assert.equal(g.found, true); assert.equal(g.tries, 1); assert.equal(g.choices, 3);
+  assert.ok(t >= 45 && t <= 60, `a perfect run took ${t.toFixed(1)} s`);
+});
+
+test('the trek: Pebble trots off, the picture SLIDES to the trail and on to the next scene (two pictures side by side, never a crossfade)', () => {
+  players(1);
+  const g = game.create(1, { seed: 5 });
+  run(g, INTRO + 0.1); choose(g, 1, 1); run(g, PICKED + 0.01);
+  assert.equal(g.phase, 'trek');
+  const seen = [];
+  for (let k = 0; k < TREK - 0.05; k += DT){
+    const v = g._view();
+    if (v.b){ assert.equal(v.d, 1, 'it slides toward the way chosen'); assert.ok(v.u >= 0 && v.u <= 1); }
+    const tag = v.b ? v.a.key + '>' + v.b.key : v.a.key + (v.a.phase ? ':' + v.a.phase : '');
+    if (seen[seen.length - 1] !== tag) seen.push(tag);
+    g.step(DT, W, H);
+  }
+  assert.deepEqual(seen, ['beach:off', 'beach>trail', 'trail', 'trail>' + STORY.forks[STORY.forks.beach.ways[1].to].scene]);
+  run(g, 0.2); assert.equal(g.phase, 'choose'); assert.equal(g.node, STORY.forks.beach.ways[1].to);
+  assert.ok(Math.abs(TREK - (OFF + SLIDE + STRETCH + SLIDE)) < 1e-9);
+});
+
+test('on the trail a jump with Pebble\'s hop sparkles; nobody jumping costs nothing (the trek takes the same time)', () => {
+  const trek = (jump) => {
+    players(2);
+    const g = game.create(2, { seed: 5 });
+    run(g, INTRO + 0.1); choose(g, 2, 0); run(g, PICKED + 0.01);
+    let took = 0;
+    for (; g.phase === 'trek' && took < 20; took += DT){
+      if (jump && g.hopSoon()) for (let i = 0; i < 2; i++) if (g.t - g.jumpAt[i] > 0.5) g._jumped(i, null);
+      g.step(DT, W, H);
+    }
+    return { g, took };
+  };
+  const a = trek(true), b = trek(false);
+  assert.equal(a.g.hopsMet, HOP_AT.length * 2, 'both children met both hops');
+  assert.equal(b.g.hopsMet, 0);
+  assert.ok(Math.abs(a.took - b.took) < 0.05); assert.equal(b.g.phase, 'choose');
+});
+
+test('the choice bubbles are big and low, but their lowest point stays above the children\'s heads', () => {
+  assert.ok(A.CARD_R >= 150, 'big (was 112)');
+  assert.ok(A.CARD_Y >= A.H * 0.4, 'low (was 0.3 of the height)');
+  assert.ok(A.MOVE_R >= 60, 'the move icon is big too');
+  assert.ok(A.CARD_BOTTOM < A.FLOOR - 330, `cards reach ${A.CARD_BOTTOM}, the tallest child's head is at ${A.FLOOR - 330}`);
 });

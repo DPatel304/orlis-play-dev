@@ -1,7 +1,7 @@
 /* Treasure Trail stills from the real game (not the shell): forces a fork, an ending or the retry and draws it. ?shot=<name>&n=<players>&dpr=<1|2>
    Used by tools/treasure-trail-stills.mjs. */
 import { pose } from '../src/tracking/pose.js';
-import game, { SETTLE, HOLD } from '../src/games/treasure-trail.js';
+import game, { SETTLE, HOLD, PICKED } from '../src/games/treasure-trail.js';
 const q = new URLSearchParams(location.search), shot = q.get('shot') || 'fork-lean', n = +(q.get('n') || 4), dpr = +(q.get('dpr') || 1);
 const cv = document.getElementById('c'); cv.width = 1920 * dpr; cv.height = 1080 * dpr; cv.style.width = '1920px'; const c = cv.getContext('2d');
 pose.mouse.active = false;
@@ -17,7 +17,9 @@ else if (shot === 'fork-jump'){ force('hill'); run(SETTLE + 0.3); const cl = g.c
 else if (shot === 'fork-cove'){ force('cove'); run(SETTLE + 0.5); }
 else if (shot === 'picked'){ force('hill'); run(SETTLE); g._pick(1); run(0.8); }
 else if (shot.startsWith('end-')){ const e = shot.slice(4).split('@'); g.phase = 'ending'; g.ending = e[0]; g.pt = +(e[1] || 2.5); g.fade = null; }
-else if (shot === 'retry'){ g.phase = 'rewind'; g.pt = 1.6; g.fade = null; }
+else if (shot === 'retry'){ g.phase = 'rewind'; g.pt = 1.6; }
+else if (shot.startsWith('node-')){ force(shot.slice(5)); run(SETTLE + 0.3); const cl = g.clue(); if (cl >= 0){ g.vote = [cl, cl, 1 - cl, cl]; g.lead = cl; g.fill = [cl ? 0 : 0.6, cl ? 0.6 : 0]; g.lastVoteAt = g.t; } }
+else if (shot.startsWith('trek-')){ const [node, at] = shot.slice(5).split('@'); force(node); run(SETTLE); g._pick(1); run(PICKED + (+at || 2)); }
 await document.fonts.load('900 40px Outfit');
 if (shot === 'movie'){
   /* a whole hunt with a miss: the first time the team takes the wrong door (a silly ending, back to the beach), the second time they follow the clues */
