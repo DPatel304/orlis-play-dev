@@ -16,7 +16,7 @@
        boss: { at, fullBy, perHit, points }, shower: { from, gap, kind }, surprises: [{ at, kind }], words: [{ at, text, moment? }],
        celebrate, hint, howTo, art, short? (false: a full 3:00 round with rests, 0070), beats.skip?(t) (no wave: a calm stretch), busy?, finishLine?, hideClock?,
        steer? ('side': the flyer sits above where the child stands; 'lean': it glides while they lean, tracking/lean.js), pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
-       dropTint? (a palette name); boss.leave? (once happy he floats up and away, so nothing overlaps him),
+       dropTint? (a palette name); scorePops? (false: points show as a small burst of colour, not a number); boss.leave? (once happy he floats up and away, so nothing overlaps him),
        fireBack? { from, every: [min, max], vy, aim, max } (the things shoot blobs down at the nearest flyer: owner, 2026-12-09),
        kinds[k].hold? { y, secs, burst } (a mid-boss: it stops at y and sways, each dot scores, a Rainbow Burst takes burst hit points, after secs it cheers up anyway), kinds[k].fire? (it shoots this many times as often), kinds[k].move? (swoop | zig | loop | strafe | dive; a wave may give its own move),
        knockOut? { secs, safe } (a flyer hit by a blob or a drop, or flying into a thing, pops into confetti and flies back in secs later,
@@ -227,7 +227,7 @@ class ScrollGame {
     this.drops = [];
     if (this.boss && this.boss.state === 'on'){ this.cheer = Math.min(1, this.cheer + SUPER.boss); pts += this.spec.boss.superPoints || 5; this.boss.flash = 1; }
     this.score[s.seat] += pts - 0;
-    if (pts) this.j.score(s.x * W, SUPER.burstY * H, pts, { color: PLAYER_COLORS[s.seat], level: 3 });
+    if (pts) this._scored(s.x * W, SUPER.burstY * H, pts, s.seat, 3);
     this.fx.confetti(s.x * W, SUPER.burstY * H, 40, 1.2); this.j.kick(6); sfx.tada?.(1);
   }
 
@@ -312,6 +312,14 @@ class ScrollGame {
       case 'dive': { if (th.y > 0.3 && here.length){ let best = here[0]; for (const i of here) if (Math.abs(this.pods[i].x - th.x0) < Math.abs(this.pods[best].x - th.x0)) best = i; th.x0 += clamp(this.pods[best].x - th.x0, -0.25 * dt, 0.25 * dt); } return th.x0; }
       default: return th.x0 + Math.sin(t * 1.3 + ph) * 0.012;
     }
+  }
+
+  /* points gained show as the shared pop-up (0092), or with scorePops: false as a small burst of the child's colour and gold, bigger for more
+     (Paint Plane, owner 2026-12-09: "The plus 1 and plus 3 are annoying ... Just a small colorful burst?") */
+  _scored(x, y, pts, seat, level){
+    if (this.spec.scorePops !== false){ this.j.score(x, y, pts, { color: PLAYER_COLORS[seat], level }); return; }
+    this.j.burst(x, y, PLAYER_COLORS[seat], 4 + level * 3, 0.35 + level * 0.12);
+    this.j.burst(x, y, color('ui.gold'), 1 + level * 2, 0.3 + level * 0.1);
   }
 
   /* every present flyer fires on its own */
@@ -426,7 +434,7 @@ class ScrollGame {
     if (kind.cheers){ th.happy = true; sfx.twinkle?.(); this.pops.push({ x: th.x, y: th.y, r: th.r, u: 0, kind: th.kind, seat, cheer: true }); }
     else { if (!kind.ground) th.gone = true; this.pops.push({ x: th.x, y: th.y, r: th.r, u: 0, kind: th.kind, seat, th: kind.ground ? th : null }); sfx.pop?.(0.7); }
     this.popped[seat]++;
-    if (!quiet){ this.score[seat] += th.pts; this.j.score(th.x * W, (th.y - th.r * 1.5) * H, th.pts, { color: PLAYER_COLORS[seat], level: th.pts >= 3 ? 2 : 1 }); }
+    if (!quiet){ this.score[seat] += th.pts; this._scored(th.x * W, (th.y - th.r * 1.5) * H, th.pts, seat, th.pts >= 3 ? 2 : 1); }
     return th.pts;
   }
 
@@ -458,7 +466,7 @@ class ScrollGame {
     this.bossFlush -= dt;
     if (this.bossFlush <= 0){
       this.bossFlush = 0.6;
-      for (let i = 0; i < MAX_PLAYERS; i++) if (this.bossPts[i]){ this.j.score((b.x + (i - 1.5) * 0.06) * W, (b.y + BOSS.s * 0.9) * H, this.bossPts[i], { color: PLAYER_COLORS[i] }); this.bossPts[i] = 0; }
+      for (let i = 0; i < MAX_PLAYERS; i++) if (this.bossPts[i]){ this._scored((b.x + (i - 1.5) * 0.06) * W, (b.y + BOSS.s * 0.9) * H, this.bossPts[i], i, 1); this.bossPts[i] = 0; }
     }
   }
   _beam(W, H){

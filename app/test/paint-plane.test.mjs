@@ -327,3 +327,16 @@ test('a whole round with four children, two of them stepping about, plays to the
   g.holdStep(DT, W, H); g.resultsView(true); g.draw(c, W, H);
   assert.ok(g.summary(4));
 });
+
+test('points show as a small burst of colour, never a +1 or +3 number (owner: "The plus 1 and plus 3 are annoying")', () => {
+  players([0.5]);
+  const g = quiet(1);
+  run(g, 0.5);
+  const W = 1920, H = 1080;
+  g._thing('gold', 0.5, g.t, 0, KINDS.gold, null, 'still'); const th = g.things[g.things.length - 1];
+  const bits = g.j.bits.length, s0 = g.score[0];
+  for (let k = 0; k < 5 && !th.done; k++) g._hit(th, 0, W, H);
+  assert.ok(g.score[0] > s0, 'it still scores');
+  assert.equal(g.j.pops.length, 0, 'no number pops up');
+  assert.ok(g.j.bits.length > bits, 'a burst instead');
+});

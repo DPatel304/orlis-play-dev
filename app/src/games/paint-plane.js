@@ -83,6 +83,7 @@ export const SPEC = {
      a pencil hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
   fireBack: { from: 15, every: [2.2, 3.6], max: 2 },
   knockOut: { secs: 2, safe: 1.5 },
+  scorePops: false,                       /* owner: "The plus 1 and plus 3 are annoying": a small burst of colour instead */
   gifts: [{ at: 11, kind: 'power' }, { at: 43, kind: 'power' }, { at: 99, kind: 'power' }, { at: 132, kind: 'power' }],
   /* the Rainbow Burst (the type's Super Star): charged by the child's own landed paint (hits, by the number of players), counted from 0:15 */
   superStar: { from: 15, hits: [15, 13, 12, 10], bossWeight: 0.4, plan: [34, 58, 90, 104, 150, 170] },
