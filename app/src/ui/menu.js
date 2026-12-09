@@ -43,7 +43,7 @@ export const BLURB = {
   'cubions-long-way-home': 'A funny story about a little cube learning to move.',
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
-  'strike-a-pose': 'Make the shape on the wall with your body and fit right through it!',
+  'strike-a-pose': 'Be a toy robot in the factory: make each test\'s shape with your body and get built, part by part!',
   'mirror-me': 'Take turns striking a pose, and everyone copies it in their own funny mirror!',
   'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',

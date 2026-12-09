@@ -113,7 +113,7 @@ const ART = {
     const wide = W / H > 1.4, s = H / 1080, tx = wide ? (W - 1920 * s) / 2 : W * 0.3 - 768 * s, ty = 0;
     c.save(); c.translate(tx, ty); c.scale(s, s); g.draw(c, 1920, 1080); c.restore();
   },
-  /* Strike a Pose: Cubo standing in the hole of a big wall, its rim glowing gold, another wall coming down the path behind */
+  /* Toy Works (strike-a-pose): a finished toy robot in the hole of a big tester, its lights green, another tester coming down the belt behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
   /* Mirror Me: Cubo's cut-out on the podium between two fairground mirrors, a pink and a green kid copying his pose, their outlines glowing gold */
   'mirror-me': (c, W, H) => mirrorMeArt(c, W, H),

@@ -1,16 +1,17 @@
-/* Strike a Pose (LABS, owner only until the owner has played it): a wall comes sliding down the garden path toward each child, with a hole cut in it in the shape
-   of Cubo striking a pose. Make the shape with your body and you fit through it: the hole's rim glows gold as you match, and as the wall reaches you, you are
-   seen standing in the hole, then it whooshes past and a star pops. Miss it and the foam wall goes boing and wobbles past, a few dizzy stars round your head:
-   funny, never a telling-off, nothing lost. Easy to read from the sofa: the hole IS the instruction, and from the moment a wall sets off its shape is
-   up on a big sign over the path and outlined round the child, so there is the whole approach to get into it.
+/* Strike a Pose (LABS, owner only until the owner has played it), the toy factory (owner's pick, 2026-12-09): each child is a toy robot riding a conveyor belt
+   through the Toy Works. Down the belt comes a tester with a hole cut in it in the shape of Cubo striking a pose. Make the shape with your body and you pass: the
+   hole's rim glows gold as you match, its lights turn green, a star pops, and a robot arm adds your toy's next part (paint, antenna, buttons, ears, gold stars).
+   Five parts and the toy is done (a gold stamp, "Toy done!"), and a fresh bare toy comes down the line. Miss it and the tester goes boing and wobbles past,
+   a few dizzy stars round your head: funny, never a telling-off, nothing lost (no part that time). The belt is why the toys stand still. Easy to read from the
+   sofa: the hole IS the instruction, and from the moment a tester sets off its shape is up on a blueprint screen over the belt and outlined round the child.
 
    Whole body, camera only, no hand dots (it never draws the orbs; the shell's flag stays Ninja Course's, 0110): each child is drawn as a chunky cube kid in
-   their colour (long block arms and a big head, so a shape reads from the sofa), posed by the camera, standing at the front of their own path. Only the DIRECTIONS of their arms, legs and lean are used, never where
-   they stand or how tall they are, so a small child and a grown-up fit the same hole. Up to four children, a path each, all getting the same shapes at once.
+   their colour (long block arms and a big head, so a shape reads from the sofa), posed by the camera, standing at the front of their own belt. Only the DIRECTIONS of their arms, legs and lean are used, never where
+   they stand or how tall they are, so a small child and a grown-up fit the same hole. Up to four children, a belt each, all getting the same shapes at once.
 
    The round (strike-a-pose-poses.js): 1:30 (0115: every game is 90 s, on 0079's short-round profile). Reach shapes to start; lean, then side shapes join one at a
-   time; golden walls; a faster finale. A fit is a star (a golden wall two). The most stars wins; one child alone keeps their count (0088).
-   Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the garden, the walls). The shapes and the
+   time; golden tests; a faster finale. A fit is a star and a part (a golden test two). The most stars wins; one child alone keeps their count (0088).
+   Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the factory, the testers, the toy). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { color, alpha } from '../assets/palette.js';
 import { Juice, fxState } from '../common.js';
@@ -18,7 +19,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawKid, peeker, dizzy, approachAt, wallDust, shapeSign, wallColour, HORIZON, FEET } from './strike-a-pose-art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, shapeSign, wallColour, HORIZON, FEET } from './strike-a-pose-art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
@@ -26,10 +27,13 @@ export const HOLD = 0.32, PASS = 0.3, WINDOW = 0.7, DIZZY = 1.1, LANE_GRACE = 2;
 /* the shape's preview: the sign pops up over SIGN_POP seconds as the wall sets off (and the guide round the child fades in as quickly), so a child sees the
    shape for the wall's whole approach (APPROACH seconds), not just its last moment; the guide is at GUIDE_EARLY of its strength until the cue, then full */
 export const SIGN_POP = 0.45, GUIDE_EARLY = 0.7;
+/* the toy factory: a fit adds a part (a golden test two); with all PARTS on, the toy is done: the gold stamp and "Toy done!" show for DONE_HOLD seconds, then a
+   fresh bare toy comes down the line. ARM: how long the robot arm takes to swing in with the part and back. */
+export const DONE_HOLD = 1.6, ARM = 0.7;
 const MOVE_WORDS = { lean: 'Lean!', side: 'Leg out!' };
 
 export default {
-  id: 'strike-a-pose', moods: ['move', 'versus'], unit: 'stars', name: 'Strike a Pose', stars: 1, accent: color('thing.teal'), secs: ROUND,
+  id: 'strike-a-pose', moods: ['move', 'versus'], unit: 'stars', name: 'Toy Works', stars: 1, accent: color('thing.teal'), secs: ROUND,
   moves: ['reach', 'lean', 'side'], lab: true,
   timeline(){ return timeline(); },
   create(n){ return new StrikeAPose(n); }
@@ -47,6 +51,9 @@ class StrikeAPose {
     this.squash = each(0);
     this.bodies = each(null);      /* the angles to draw each child with */
     this.laneOf = each(-1);
+    this.parts = each(0);          /* parts on each child's toy (0 bare .. PARTS.length done) */
+    this.toys = each(0);           /* toys finished */
+    this.doneAt = each(-99); this.armAt = each(-99); this.armPart = each(null);
     this.seenAt = each(-99); this.lastX = Array.from({ length: MAX_PLAYERS }, (_, i) => (i + 0.5) / MAX_PLAYERS);
     this.lanes = 1;
     this.t = 0; this.over = false; this.run = 0;
@@ -95,6 +102,8 @@ class StrikeAPose {
       this.glow[i] += (want - this.glow[i]) * Math.min(1, dt * 8);
       this.dizzy[i] = Math.max(0, this.dizzy[i] - dt);
       this.squash[i] = Math.max(0, this.squash[i] - dt * 2.5);
+      /* a finished toy rides off and a fresh bare one comes down the line */
+      if (this.parts[i] >= PARTS.length && this.t - this.doneAt[i] >= DONE_HOLD) this.parts[i] = 0;
     }
     if (next) this._cardMove = next.move;
     /* the preview: which wall's shape is up, and since when (from the moment it sets off, or the one before it arrives if they overlap) */
@@ -143,6 +152,7 @@ class StrikeAPose {
         this.j.score(x, y, pts, { color: PLAYER_COLORS[i], level: m.perfect || w.gold ? 2 : 1 });
         this.j.burst(x, L.floor - L.torso * 1.9, PLAYER_COLORS[i], m.perfect ? 22 : 14, m.perfect ? 1.2 : 0.9);
         if (w.gold) this.j.burst(x, L.floor - L.torso * 1.9, color('ui.gold'), 16, 1);
+        this._addParts(i, pts);
       } else {
         this.dizzy[i] = DIZZY; this.squash[i] = 1;
       }
@@ -150,13 +160,21 @@ class StrikeAPose {
     }
     if (fits) (w.gold ? sfx.gold : sfx.combo || sfx.gold)?.(); else if (w.result) sfx.boing?.();
   }
+  /* the robot arm adds the toy's next part(s); the last one finishes it */
+  _addParts(i, n){
+    if (this.parts[i] >= PARTS.length) return;           /* (a finished toy is on its way out) */
+    const was = this.parts[i];
+    this.parts[i] = Math.min(PARTS.length, was + n);
+    this.armAt[i] = this.t; this.armPart[i] = PARTS[this.parts[i] - 1];
+    if (this.parts[i] >= PARTS.length){ this.doneAt[i] = this.t; this.toys[i]++; this.moment.say('Toy done!'); sfx.chime?.(); }
+  }
   _enterZone(z){
-    if (z.id === 'gold'){ this.say = { icon: 'glowstar', text: 'Golden walls!', t: 0 }; }
+    if (z.id === 'gold'){ this.say = { icon: 'glowstar', text: 'Golden tests!', t: 0 }; }
     else if (z.kind === 'finale'){ this.say = { icon: 'acrobat', text: 'Faster!', t: 0 }; }
     else this.say = { icon: 'acrobat', text: 'Make the shape!', t: 0 };
   }
   _surprise(s){
-    if (s.kind === 'goldrush'){ this.moment.say('Golden walls!'); sfx.goldenAppears?.(); }
+    if (s.kind === 'goldrush'){ this.moment.say('Golden tests!'); sfx.goldenAppears?.(); }
     else if (s.kind === 'lastbit'){ this.moment.say('Last bit!'); }
   }
 
@@ -189,6 +207,7 @@ class StrikeAPose {
       drawGuide(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, guideK, who != null ? this.glow[who] : 0);
     }
     for (const w of front) this._drawFront(c, W, H, L, w);
+    if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) this._drawFactory(c, W, H, L, i);
     if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) if (this.dizzy[i] > 0 && this.laneOf[i] >= 0){
       const x = laneX(W, lanes, this.laneOf[i]);
       dizzy(c, x, L.floor - L.torso * 3.3, L.torso * 0.8, this.t, this.dizzy[i] / DIZZY);
@@ -217,7 +236,7 @@ class StrikeAPose {
         peeker(c, w.peek, hx, hy, L.torso * 0.5 * s, k2, this.t);
       }
       if (fadeIn > 0.5) wallDust(c, x, base, L.wallW * s, L.wallH * s, u, this.t);
-      drawWall(c, w, w.baked, x, foot, L.wallW, L.wallH, s, { wobble: wob, squash: sq, alpha: fadeIn });
+      drawWall(c, w, w.baked, x, foot, L.wallW, L.wallH, s, { wobble: wob, squash: sq, alpha: fadeIn, lights: this.t >= w.t - CUE ? 'cue' : 'off' });
     }
   }
   _drawFront(c, W, H, L, w){
@@ -227,11 +246,11 @@ class StrikeAPose {
       if (w.state === 'here'){
         const a = (this.t - w.at) / HOLD;
         const wob = fit === false ? Math.sin(a * Math.PI * 4) * 0.05 * (1 - a) : 0, sq = fit === false ? Math.sin(a * Math.PI * 3) * 0.06 * (1 - a) : 0;
-        drawWall(c, w, w.baked, x, L.floor, L.wallW, L.wallH, 1, { glow: fit ? 1 : 0, wobble: wob, squash: sq });
+        drawWall(c, w, w.baked, x, L.floor, L.wallW, L.wallH, 1, { glow: fit ? 1 : 0, wobble: wob, squash: sq, lights: fit ? 'pass' : 'off' });
       } else {
         /* whooshing past toward the room: bigger, fainter, gone */
         const a = Math.min(1, (this.t - w.at - HOLD) / PASS), s = 1 + a * a * 2.6;
-        drawWall(c, w, w.baked, x, L.floor + L.wallH * a * a * 1.6, L.wallW, L.wallH, s, { alpha: (1 - a) * (1 - a) * (1 - a), glow: fit ? 1 - a : 0 });
+        drawWall(c, w, w.baked, x, L.floor + L.wallH * a * a * 1.6, L.wallW, L.wallH, s, { alpha: (1 - a) * (1 - a) * (1 - a), glow: fit ? 1 - a : 0, lights: fit ? 'pass' : 'off' });
       }
     }
   }
@@ -246,8 +265,25 @@ class StrikeAPose {
     c.fillStyle = alpha('shade.shadow', 0.18);
     c.beginPath(); c.ellipse(x, L.floor - L.torso * 0.05, L.torso * 0.9, L.torso * 0.13, 0, 0, Math.PI * 2); c.fill();
     if (this.squash[i] > 0){ const q = Math.sin(this.squash[i] * Math.PI) * 0.1; c.translate(x, L.floor); c.scale(1 + q, 1 - q); c.translate(-x, -L.floor); }
-    drawKid(c, lm, PLAYER_COLORS[i]);
+    drawToy(c, lm, PLAYER_COLORS[i], this.parts[i]);
     c.restore();
+  }
+  /* the arm by each belt (folded beside a lone child; it swings in when it has a part to add), the gold stamp on a finished toy, and the build tray under the belt */
+  _drawFactory(c, W, H, L, i){
+    if (this.laneOf[i] < 0) return;
+    const x = laneX(W, this.lanes, this.laneOf[i]), T = L.torso, side = 1;        /* (every arm on its belt's right, so two never meet between belts) */
+    const u = (this.t - this.armAt[i]) / ARM, busy = u >= 0 && u < 1;
+    if (busy || this.lanes === 1){
+      const reach = busy ? Math.sin(u * Math.PI) : 0, b = this.bodies[i];
+      const lm = b ? kidBody(b.draw, T, x, L.floor - T * FEET) : null;
+      const tx = lm ? (lm.shoulderL.x + lm.shoulderR.x) / 2 + side * T * 0.5 : x, ty = lm ? (lm.shoulderL.y + lm.hipL.y) / 2 : L.floor - T * 2.4;
+      robotArm(c, x + side * Math.min(L.laneW * 0.4, T * 3.2), L.floor - T * 0.3, tx, ty, reach, T, side, busy && u < 0.5 ? this.armPart[i] : null, PLAYER_COLORS[i]);
+    }
+    if (this.parts[i] >= PARTS.length){
+      const k = Math.min(1, (this.t - this.doneAt[i]) / 0.25);
+      doneStamp(c, x + side * T * (this.lanes === 1 ? 1.5 : 0.9), L.floor - T * (this.lanes === 1 ? 2.9 : 3.3), T * (this.lanes === 1 ? 0.55 : 0.38), k);
+    }
+    buildTray(c, x, H * 0.972, Math.min(H * 0.03, L.laneW * 0.045), PLAYER_COLORS[i], this.parts[i]);
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */

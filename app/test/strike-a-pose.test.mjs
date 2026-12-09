@@ -227,3 +227,32 @@ test('four rig bodies who make the shapes score, each their own count, and the r
   assert.deepEqual(idle.tally().map(r => r.value), [0, 0, 0, 0]);
   assert.equal(idle.winner(), -1);
 });
+
+/* ---------------------------------------------------------------- the toy factory (owner's pick, Look A, 2026-12-09) */
+test('the toy factory: every pass adds a part (a golden test two), five parts finish the toy, and a fresh bare toy follows; a miss takes nothing away', async () => {
+  const { PARTS } = await import('../src/games/labs/strike-a-pose-art.js');
+  const { DONE_HOLD } = await import('../src/games/labs/strike-a-pose.js');
+  assert.equal(PARTS.length, 5);
+  pose.mouse.active = false;
+  for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = i < 2; p.lm = null; p.centre = { x: (i + 0.5) / 4, y: 0.5 }; }
+  const g = strikeAPose.create(2), c = fakeCanvas(), dt = 1 / 30;
+  let sawDone = false, sawReset = false;
+  for (let f = 0; f < ROUND / dt + 30; f++){
+    const id = g.nextShape;
+    pose.players[0].lm = body(id ? anglesOf(id) : STAND, { x: 0.3 });
+    pose.players[1].lm = body(STAND, { x: 0.7 });
+    const before = g.parts.slice(0, 2);
+    g.step(dt, W, H);
+    if (f % 20 === 0) g.draw(c, W, H);
+    const now = g.parts.slice(0, 2);
+    assert.ok(now[0] >= 0 && now[0] <= PARTS.length);
+    if (now[0] === PARTS.length) sawDone = true;
+    if (before[0] === PARTS.length && now[0] === 0){ sawReset = true; assert.ok(g.t - g.doneAt[0] >= DONE_HOLD - dt, 'the finished toy shows for its moment first'); }
+    assert.equal(now[1], 0, 'a child who misses every test keeps a bare toy, nothing taken, nothing added');
+  }
+  assert.ok(sawDone && sawReset, 'a toy is finished and a fresh one follows');
+  const stars = g.score[0], toys = g.toys[0];
+  assert.ok(toys >= 3, `a child who passes every test finishes several toys (${toys}, ${stars} stars)`);
+  assert.ok(toys * PARTS.length <= stars, 'every part was earned by a pass');
+  assert.equal(g.toys[1], 0);
+});
