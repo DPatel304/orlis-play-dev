@@ -35,7 +35,7 @@ test('there are four players, each in their own colour', () => {
 
 test('every game runs a while with four children and draws them', () => {
   row(4);
-  const c = new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true });
+  const c = new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : () => {}, set: () => true });
   for (const g of GAMES){
     const inst = g.create(4);
     run(inst, 5);

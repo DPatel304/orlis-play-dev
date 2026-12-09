@@ -14,6 +14,7 @@ function fakeCtx(){
       if (k === 'canvas') return { width:1920, height:1080 };
       if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => grad;
       if (k === 'measureText') return () => ({ width:10 });
+      if (k === 'getTransform') return () => ({ a:1, b:0, c:0, d:1, e:0, f:0 });   /* (Rapid Riders' raft reads it to draw each rider's head in plain pixels) */
       return () => {};
     },
     set(t, k, v){ t[k] = v; return true; }
@@ -107,7 +108,9 @@ for (const g of GAMES){
       assert.ok(r.label && Number.isFinite(r.value) && r.color, `${g.id}: bad tally row`);
     }
 
-    assert.ok([-1, 0, 1].includes(inst.winner()), `${g.id}: winner should be -1, 0 or 1`);
+    /* (a team game with no Head to head mood, such as Rapid Riders, is one team: no winner, null) */
+    const oneTeam = (g.moods || []).includes('team') && !(g.moods || []).includes('versus');
+    assert.ok([-1, 0, 1].includes(inst.winner()) || (oneTeam && inst.winner() === null), `${g.id}: winner should be -1, 0 or 1 (or null for one team)`);
     assert.ok(Number.isFinite(inst.value()), `${g.id}: value should be a number`);
   });
 

@@ -1,4 +1,4 @@
-# Pterry Flight 3D: Pterry Flight in real 3D, flying three times higher (LABS)
+# Pterry Flight 3D: Pterry Flight in real 3D, flying three times higher (on Home since 2026-12-09)
 
 **Pitch.** The owner, 2026-12-08: "pterry flight looks awful. We need to be flying 3x higher and the world should look way more beautiful and interesting. Should this be a 3d game?" Two looks were mocked up side by side (`spike3d/pterry-sky/`, project files `orlis/pterry-looks/`): a prettier painted 2.5D and real 3D. The owner chose 3D ("3d looks gorgeous! Let's do it"). This is that look, built on the game.
 
@@ -11,7 +11,7 @@
 - **A world worth looking at, endless and the same every time:** rolling hills with flowers, winding rivers, lakes, forests of three kinds of tree, herds of long-necks and horned mothers with babies, smoking volcanoes, clouds below and above Pterry, snowy mountains all round, a golden-hour sun that warms toward evening as the round goes on. A flock of baby pterosaurs flies alongside twice a round (18-32 s and 58-72 s).
 - **The wonders in 3D**, in the old game's order: a smoking volcano, a long-necked dinosaur, a nest of eggs, a big friendly roarer, giant flowers, a sunbathing lizard, the tallest palm tree, a sparkling waterfall. Each stands in a soft column of light with a gold ring on the ground so it can be spotted from far off; the light fades as Pterry comes close so it never fills the screen.
 - **No WebGL:** the scene says so and the game draws the old painted picture; the game still plays.
-- **LABS only.** Pterry Flight (the painted one) stays on Home. When the owner has played this one and says so, it can take its place (then: a decision record, the cover, and the Home lists).
+- **On Home since 2026-12-09 (0136).** It took the painted game's place, its id (`ptero-flight`) and its name, Pterry Flight. The painted game stays only as the no-WebGL picture.
 
 ## How it is built (`app/src/kit3d/pterry-sky.js`)
 - The land is a height function (`landH`): value-noise hills, a domain-warped river line, lakes, a volcano in some 1,100-unit cells. It is drawn as a 5 by 5 ring of 240-unit chunks round Pterry (36 by 36 squares each, normals from the function so the seams do not show); a chunk that falls behind is rebuilt ahead, two a frame at most.

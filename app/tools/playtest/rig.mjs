@@ -1470,4 +1470,4 @@ BRAINS['strike-a-pose'] = {
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
-BRAINS['pterry-sky'] = BRAINS['ptero-flight'];
+BRAINS['pterry-sky'] = BRAINS['ptero-flight'];   /* (since 0136 the 3D game is 'ptero-flight' itself; the old id is kept for old commands) */

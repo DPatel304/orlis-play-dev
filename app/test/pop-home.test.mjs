@@ -35,7 +35,7 @@ function withCanvases(fn){
     const e = was.call(document, tag);
     if (tag === 'canvas'){
       const log = []; e.log = log; made.push(e);
-      e.getContext = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : (...a) => { log.push(k); }, set: (t, k, v) => { t[k] = v; return true; } });
+      e.getContext = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : (...a) => { log.push(k); }, set: (t, k, v) => { t[k] = v; return true; } });
       e.toDataURL = () => `data:image/jpeg;base64,${e.width}x${e.height}n${log.length}`;
     }
     return e;

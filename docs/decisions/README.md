@@ -97,9 +97,9 @@ Date: YYYY-MM-DD
 | 0071 | Clarifications: the beta on 1 Feb 2027 is the gate (earlier dates gone); phone pads on any phone browser (0018's Android-only gone); avatars wear the cream paper edge, library pieces the ink edge; the testers are 0053's two families | Accepted |
 | 0072 | Peekaboo Garden (phones) is not in the beta: hidden from Home and the featurable list; code kept | Accepted |
 | 0073 | Phase 1 players are four band colours (blue, green, yellow, pink); no hair; the avatar maker waits for Phase 2 (four crew looks); runners from behind show no hands | Accepted in part; no accessories (0075) |
-| 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted; Phase 1 is 2D only (0076) |
+| 0074 | Two kits: the 2D kit and a soft, cute 3D kit (style D); each game uses one; palette, character, HUD and effects shared | Accepted; Phase 1 was 2D only (0076) until 0135 |
 | 0075 | Phase 1 players wear no accessories (told apart by colour alone); the 3D face has no cheeks; customising waits for Phase 2 | Accepted in part (accessories: 0106) |
-| 0076 | Phase 1 is 2D only (3D kit, Tiny Dash and the look-off paused); an asset library on the management page where the owner keeps the few assets new games reuse | Accepted |
+| 0076 | Phase 1 is 2D only (3D kit, Tiny Dash and the look-off paused); an asset library on the management page where the owner keeps the few assets new games reuse | Accepted; its "Phase 1 is 2D only" superseded by 0135 (the asset library stands) |
 | 0077 | Colourable assets are one asset per shape, in the four band colours only (blue, green, yellow, pink); games' catchables decided per game | Accepted in part; colours for things set by 0078 |
 | 0078 | Player colours are for players only; colourable things use three object colours far from them: purple, orange, teal | Accepted |
 | 0079 | Short rounds of 60-120 s are allowed (no rests, 15 s warm-up, 15 s finale); Pop Party is 90 s | Accepted |
@@ -158,3 +158,5 @@ Date: YYYY-MM-DD
 | 0132 | Paint Plane's gloom fires back: grey blobs aimed at the nearest plane from 0:15; a plane shot or flying into grey gloom pops into confetti and is back 2 s later with everything kept (an exception to the soft-bump rule for this game); the Scroll type gains `fireBack` and `knockOut` | Accepted |
 | 0133 | Paint Plane becomes the desk set, level 1: coloured pencils over an adventure map in line art that never changes colour; all erasers (mini, eraser, chunky, golden); the Big Eraser halfway boss (`kinds[k].hold`); the Eraser King; crayon star and rainbow drop gifts (amends 0124, 0126) | Accepted |
 | 0134 | Paint Plane: painted erasers pop and vanish; erasers weave (`kinds[k].move`: swoop, zig, loop, strafe, dive); one stacking power-up (`power`: faster, faster still, three shots; gold pips; kept all round) (amends 0133) | Accepted |
+| 0135 | 3D games may go on Home once the owner promotes them; Phase 1 is no longer 2D only; one kit per game, the bright look and the polish kit, a no-WebGL fallback; the asset library stands (replaces 0076's 2D-only part) | Accepted |
+| 0136 | Rapid Riders and Pterry Flight in 3D leave LABS for Home; the 3D Pterry Flight takes the painted one's id (`ptero-flight`) and name; the painted game stays only as its no-WebGL picture | Accepted |

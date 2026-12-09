@@ -1,9 +1,9 @@
-/* Pterry Flight 3D (LABS; docs/pterry-sky/README.md): Pterry Flight in real 3D, flying about three times higher over an endless golden-hour valley of hills, rivers, lakes, forests,
+/* Pterry Flight, in 3D (on Home since 2026-12-09, 0136, with the painted game's id 'ptero-flight'; docs/pterry-sky/README.md): Pterry Flight in real 3D, flying about three times higher over an endless golden-hour valley of hills, rivers, lakes, forests,
    herds of dinosaurs and smoking volcanoes, with clouds at Pterry's height and below. The owner chose 3D from the mock-ups on 2026-12-08 ("3d looks gorgeous! Let's do it").
 
    The flying is Pterry Flight's own (games/ptero-flight.js): spread your arms like wings, tip them to turn, raise or lower both to climb and dive; everyone whose wings are out steers together;
    the rings, fruit, soft clouds and wonders, the sticker book, the hints and the results are the same. Only the picture is new: the scene is kit3d/pterry-sky.js. With no WebGL the old
-   painted picture is drawn instead, so the game still plays. It stays in LABS until the owner has played it; then it can take the old game's place on Home. */
+   painted picture is drawn instead, so the game still plays. */
 import { color } from './assets/palette.js';
 import { PteroFlight, ROUND, WONDERS } from './ptero-flight.js';
 import { createSkyArt } from '../kit3d/pterry-sky.js';
@@ -16,7 +16,7 @@ export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(); return 
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
 export default {
-  id: 'pterry-sky', moods: ['move', 'calm'], unit: 'wonders', name: 'Pterry Flight 3D', stars: 1, accent: color('earth.clay'),
+  id: 'ptero-flight', moods: ['move', 'calm'], unit: 'wonders', name: 'Pterry Flight', stars: 1, accent: color('earth.clay'),
   secs: ROUND, moves: ['steer', 'glide'],
   create(n){ return new PterrySky(n); }
 };

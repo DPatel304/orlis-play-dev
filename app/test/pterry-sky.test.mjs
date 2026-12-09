@@ -6,7 +6,7 @@ import { pose } from '../src/tracking/pose.js';
 import game, { FLOCK, artOf, disposeArt, PterrySky } from '../src/games/pterry-sky.js';
 import ptero, { ROUND, ALT_MIN, ALT_MAX, WONDERS } from '../src/games/ptero-flight.js';
 import { createSkyArt, landH, flyBase, toScene, hash2, U, VS, FLY0, WATER } from '../src/kit3d/pterry-sky.js';
-import { LABS, GAMES } from '../src/games/index.js';
+import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const arms = (lY, rY, shY = 0.4) => {
@@ -19,10 +19,11 @@ const setup = (list) => { pose.mouse.active = false; pose.players.forEach((q, i)
 /* a 2D canvas that takes every call and remembers nothing */
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' || k === 'height' ? 10 : k === 'canvas' ? null : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
-test('a test game: in LABS (Settings > Testing), never on Home; the same moods, round and moves as Pterry Flight', () => {
-  assert.ok(LABS.includes(game)); assert.ok(!GAMES.includes(game));
-  assert.ok(GAMES.includes(ptero), 'the old game stays on Home until the owner swaps them');
-  assert.equal(game.name, 'Pterry Flight 3D'); assert.equal(game.secs, ROUND); assert.equal(ROUND, 90);
+test('on Home in the painted game\'s place (0136): the 3D game is Pterry Flight, id and all; the painted one is listed nowhere; the same moods, round and moves', () => {
+  assert.ok(GAMES.includes(game)); assert.ok(!LABS.includes(game));
+  assert.ok(!GAMES.includes(ptero) && !LABS.includes(ptero), 'the painted game is only the no-WebGL picture now');
+  assert.equal(game.id, 'ptero-flight'); assert.equal(byId('ptero-flight'), game);
+  assert.equal(game.name, 'Pterry Flight'); assert.equal(game.secs, ROUND); assert.equal(ROUND, 90);
   assert.deepEqual(game.moods, ptero.moods); assert.deepEqual(game.moves, ptero.moves);
   assert.ok(game.create(1) instanceof PterrySky);
 });

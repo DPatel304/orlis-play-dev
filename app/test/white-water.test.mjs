@@ -34,8 +34,8 @@ function run(g, secs, { hz = 0.8, amp = 0.8, sw = 0.14, who = null, lean = () =>
 }
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
-test('it is a Labs team game, not on Home, a 90 s short round', () => {
-  assert.ok(LABS.some(g => g.id === 'white-water')); assert.ok(!GAMES.some(g => g.id === 'white-water'));
+test('a team game on Home (left LABS on 2026-12-09, 0136), a 90 s short round', () => {
+  assert.ok(GAMES.some(g => g.id === 'white-water')); assert.ok(!LABS.some(g => g.id === 'white-water'));
   assert.equal(game.secs, 90); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['team', 'move']);
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
 });
