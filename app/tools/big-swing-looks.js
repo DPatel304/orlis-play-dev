@@ -85,7 +85,7 @@ const LOOKS = [
       c.beginPath(); c.moveTo(x + R * 0.9, cy); c.lineTo(x + R * (1.3 - 0.2 * m), cy - R * (0.1 + 1.3 * m)); c.stroke();
       mitt(x + R * (1.35 - 0.2 * m), cy - R * (0.2 + 1.4 * m), s * 0.6);
     } },
-  { key: 'D', name: 'Cubo crew', line: 'Cube characters like the children’s, in purple with caps',
+  { key: 'D', name: 'Cubo crew', line: 'Cube characters like the children’s, in purple',
     pitcher(x, y, s, wind, t){
       const lk = { colour: 'purple', face: { eyes: 'happy', mouth: 'grin' }, top: 'none', outfit: 'stripes', outfitColour: 'shade.card', extra: 'none' };
       body(c, x, y, s, lk, t, wind > 0.3 ? 'cheer' : 'wave');
