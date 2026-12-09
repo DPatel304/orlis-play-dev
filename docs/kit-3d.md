@@ -82,8 +82,25 @@ The TV's PC may have a weak graphics chip. Keep the scene cheap:
 - **Budget per frame at tier 0**: at most about **150,000 triangles** in the picture and about **100 draw calls**. Count with `art.info()` (calls, triangles): note that it counts the shadow pass too, which adds roughly 35 calls and 65,000 triangles at tier 0 and vanishes at tier 2. The playroom scene measures about 65 calls and 115,000 triangles in the picture, about 100 calls and 180,000 with the shadow pass.
 - Only draw what is in view (the director hides chunks of scenery that are far away or behind).
 - Never build geometry or materials while playing; build once, move things, and free in `dispose()`.
-- No outlines (a second hull per object would double the cost anyway), no post-processing.
+- No outlines (a second hull per object would double the cost anyway). Post-processing only through the polish kit (below), which steps itself down.
 
 ## The 3D check
 
 Settings > Testing > Speed check ends with a 3D step: it draws the playroom rug scene with four runners and toys (`kit3d/bench.js`, what Tiny Dash in 3D would draw) at 1920 x 1080 for about 8 seconds, on the screen, and reports the real frames a second, the slowest frames, and the quality tier the governor settled on. A check that had to step the picture down is not called smooth. With no WebGL it says so. Headless software rendering says nothing about a real graphics chip: run it on the TV PC.
+
+## The polish kit (0131)
+
+`polish.js` is what makes a 3D game look finished: neutral tone mapping and a gentle grade, a sky light made from the game's own sky colours, bloom on the brightest things only, 4x multisampling, the picture at the TV's own pixels (up to a cap), and `skyFog` for fog in the horizon's colour. Every 3D game uses it (Tumble Town and Pterry Flight show how):
+
+```js
+import { createPolish, POLISH_TIERS, pictureSize, dprOf, skyFog } from './polish.js';
+const gov = new Governor({ tiers: POLISH_TIERS });                      // the polish's quality steps
+const renderer = makeRenderer(canvas, look, false);                     // no canvas antialiasing: the kit multisamples
+const P = createPolish(renderer);
+P.environment(scene, { top, horizon, ground, sun, sunDir, hemi });       // the sky light (turns the hemisphere light down to match)
+const { pw, ph } = pictureSize(W, H, dprOf(ctx2d), gov.cfg); P.resize(pw, ph, gov.cfg);
+P.render(scene, camera);                                                 // instead of renderer.render
+P.dispose();
+```
+
+The numbers are `POLISH` (one place for every game). The steps (`POLISH_TIERS`): everything at up to 2560 wide; 1920 wide; FXAA and 512 shadows; no glow, no shadows; no post-processing (tone mapping stays); a smaller picture. Before-and-after stills of the same frame: `BOTH=1 GAME=pterry-sky node tools/polish-stills.mjs 1c --at 12,45 --size 1920x1080` (app/).

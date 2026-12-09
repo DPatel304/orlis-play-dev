@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial } from './gl.js';
+import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
 import { col, shapes, Parts, pastel, disposeTree } from './geo.js';
 import { alpha } from '../games/assets/palette.js';
 
@@ -68,7 +69,7 @@ export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
 
 /* ---------- the art ---------- */
 export function createSkyArt(look = LOOK){
-  const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor(), stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
+  const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
   let W = 0, H = 0, S = null;
   const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.5, 3200);
   /* the bright 3D look (owner, 2026-12-09, as Tumble Town): bold palette colours with no washed-out pastel tint, more sun and less flat fill light */
@@ -133,6 +134,8 @@ export function createSkyArt(look = LOOK){
     Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 600 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
     S.scene.add(sun, sun.target); S.sunL = sun;
     const back = new THREE.DirectionalLight(col('sky.sun'), BRIGHT.back); back.position.set(30, 40, -60); S.scene.add(back);
+    /* the polish kit's sky light, made of this sky's colours (it turns the flat hemisphere light down to match) */
+    A.polish.environment(S.scene, { top: col('sky.high'), horizon: S.FOG, ground: col('meadow.lawn'), sun: col('sky.sunGlow'), sunDir: SUN_DIR, hemi: S.hemi });
   }
 
   function buildWater(){
@@ -415,15 +418,17 @@ export function createSkyArt(look = LOOK){
   }
   function sizeTo(w, h, force){
     if (!A.renderer) return;
-    const pr = A.gov.cfg.pr, pw = Math.max(2, Math.round(Math.min(w, 1920) * pr)), ph = Math.max(2, Math.round(Math.min(w, 1920) / w * h * pr));
+    const { pw, ph } = pictureSize(w, h, A.dpr, A.gov.cfg);       /* the TV's own pixels, up to the tier's cap (the polish kit) */
+    if (A.polish) A.polish.resize(pw, ph, A.gov.cfg);
     if (!force && A.canvas.width === pw && A.canvas.height === ph) return;
     A.canvas.width = pw; A.canvas.height = ph; A.renderer.setSize(pw, ph, false); cam.aspect = pw / ph; cam.updateProjectionMatrix();
   }
-  function init(w, h){
+  function init(w, h, dpr = 1){
     if (A.renderer || A.dead || A.disposed) return !!A.renderer;
-    W = w; H = h; A.canvas = makeCanvas(Math.min(w, 1920), Math.round(Math.min(w, 1920) / w * h));
-    A.renderer = makeRenderer(A.canvas, look, true);
+    W = w; H = h; A.dpr = dpr; const sz = pictureSize(w, h, dpr, A.gov.cfg); A.canvas = makeCanvas(sz.pw, sz.ph);
+    A.renderer = makeRenderer(A.canvas, look, false);        /* (no canvas antialiasing: the polish kit's multisampling does it) */
     if (!A.renderer){ A.dead = true; A.canvas = null; return false; }
+    A.polish = createPolish(A.renderer);
     buildScene(); sizeTo(w, h, true); return true;
   }
 
@@ -516,12 +521,12 @@ export function createSkyArt(look = LOOK){
   /* ---------- a frame ---------- */
   function render(c, w, h){
     if (A.disposed) return false;
-    if (!A.renderer && !init(w, h)) return false;
+    if (!A.renderer && !init(w, h, dprOf(c))) return false;
     if (!S || !st.seen) return false;
     const now = (typeof performance !== 'undefined' ? performance.now() : 0);
     if (A.lastNow){ const f = now - A.lastNow; A.stats.frameMs += (Math.min(f, 200) - A.stats.frameMs) * 0.1; if (A.gov.frame(f)) applyTier(); }
     A.lastNow = now;
-    const r = A.renderer; r.render(S.scene, cam);
+    const r = A.renderer; A.polish.render(S.scene, cam);
     c.drawImage(A.canvas, 0, 0, w, h);
     const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
     return true;
@@ -529,7 +534,7 @@ export function createSkyArt(look = LOOK){
   function dispose(){
     if (A.disposed) return; A.disposed = true;
     if (S){ disposeTree(S.scene); for (const g of S.geos) g.dispose(); for (const m of S.mats) m.dispose(); for (const t of S.texs) t.dispose(); if (S.sunL.shadow.map) S.sunL.shadow.map.dispose(); }
-    S = null;
+    S = null; if (A.polish){ A.polish.dispose(); A.polish = null; }
     if (A.renderer){ const r = A.renderer; A.renderer = null; try { r.dispose(); r.forceContextLoss(); } catch { /* gone */ } }
   }
   function trisIn(){

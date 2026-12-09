@@ -13,6 +13,7 @@ Soft and cute real 3D (three.js) for games that move through a space, like Tiny 
 | `director.js` | Builds the playroom scene once (floor, rug, wall, sky, laps of toys, balls, crayons, bridge, treats, particles, runners) and each frame places it, renders it and copies it onto the game's 2D canvas. |
 | `run-art.js` | `createArt(LOOK)`: a Run game's whole `art` object made from the director. |
 | `tumble-town.js` | Tumble Town's own scene (the first game outside the Run engine to use the kit): the candy meadow, the trebuchet, Cubo at his three stations, the town as one InstancedMesh per kind of piece, the crash's sprinkles and puffs, the chase and crash cameras, the picture-in-picture. The game gives it a `view` each frame; the physics is `games/tumble-town-world.js` (no three.js). |
+| `polish.js` | The polish kit (0131): tone mapping and grade, the sky light, bloom, multisampling or FXAA, the TV's own pixels, sky fog, and `POLISH_TIERS` for the governor. Every 3D game draws through it. |
 | `studio.js` | A small scene for showing one character or toy on its own (menus, previews, stills). |
 | `bench.js` | The scene the Speed check's 3D step draws (the playroom rug, four runners). |
 | `index.js` | One import for all of it. |
