@@ -1,0 +1,59 @@
+# The checks every pull request needs before it lands on main (0139, docs/branching.md).
+# Branch protection on main requires these jobs by name, "App tests" and "Server tests", and "Owner OK"
+# from owner-ok.yml. A PR that passes them all merges itself (auto-merge).
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      # What the tests expect beside the app (as on the owner's machine): ffmpeg for the song checks, and Playwright
+      # with headless Chromium, found by require('playwright') (NODE_PATH) or PLAYWRIGHT_PATH.
+      - name: ffmpeg, Playwright and Chromium
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_PATH=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+      - run: npm test
+
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
