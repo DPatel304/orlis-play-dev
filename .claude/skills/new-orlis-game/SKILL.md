@@ -53,6 +53,8 @@ ask the owner before building. A rule changes only by a new decision record.
 10. **The Orlis look.** One kit (2D in Phase 1, 0074/0076); reuse the Orlis set first;
     palette colours by name; player colours only for players, things in the four object
     colours (0078, 0111); hints and big moments as 0092; a game's name has no "!".
+    A 3D game uses the bright 3D look (0130): colours at full strength through `strong(name)` from
+    `kit3d/look.js` (no pastel wash), the kit's `LOOK.light` levels (more sun, less flat fill).
 11. **Nothing on the not-building list**, ever (`docs/not-building.md`).
 
 ## The steps

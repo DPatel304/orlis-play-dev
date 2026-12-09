@@ -4,7 +4,7 @@ Written 2026-11-30 for decision 0074. The code is `app/src/kit3d/` (its README i
 
 ## What it is, and when to use it
 
-The 3D kit is the soft, cute look the owner chose for Tiny Dash: real 3D with three.js, soft light, a rim glow, soft shadows, rounded shapes and pastel tints of palette colours. There are **no outlines**: the edges come from the rim light and the soft shadows.
+The 3D kit is the soft, cute look the owner chose for Tiny Dash: real 3D with three.js, soft light, a rim glow, soft shadows, rounded shapes and palette colours at full strength (the bright look, 0130; it was pastel tints). There are **no outlines**: the edges come from the rim light and the soft shadows.
 
 **A game uses one kit.** Games that move through a space (Run games) use this one. Games on a fixed stage use the 2D kit. Never mix them in one game.
 
@@ -57,7 +57,7 @@ The HUD, Cubo's move cards, fly-ups, confetti and bursts are always drawn in 2D 
 
 ### Colours
 
-By palette name only: `col('toy.red')`, `col('fav.sky', 'shade')`. Never a colour code. The look may lighten a name toward white (`tint`, the pastels) but never invents a colour.
+By palette name only: `col('toy.red')`, `col('fav.sky', 'shade')`. Never a colour code. The bright look (0130): use `strong(name)` from `look.js`, which swaps a soft name for its strong neighbour (`STRONG`: `zone.bookRose` and `dusk.rose` to `toy.pink`, `zone.bookSage` to `toy.green`, `earth.peach` to `toy.orange`, `thing.teal` to `touch.lagoon`, `thing.scarlet` to `toy.red`, `thing.orange` to `toy.orange`, `zone.rugTeal` to `touch.mint`, `earth.clay` to `autumn.amber`, `ui.gold` to `toy.yellow`). Light: `LOOK.light` (hemisphere fill 1.35, sun 2.5). `tint` no longer lightens. Large calm areas (a floor, the sky, a road) may stay light so the pieces stand out.
 
 ## The kit's pieces
 

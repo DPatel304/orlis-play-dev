@@ -3,11 +3,12 @@
    (the scene's own axes: see mapping.js). `look` (looks.js) decides the rounding, the segments and the tint, so C's chunky bevelled toys and D's pillows are the same code with other numbers. */
 import * as THREE from 'three';
 import { Parts, shapes, col, starGeo } from './geo.js';
+import { strong } from './look.js';
 
 /* a Parts that knows its look: rounded blocks, spheres and cylinders with that look's detail, colours tinted by it */
 export class LP extends Parts {
   constructor(look){ super(); this.look = look; }
-  tint(c){ const k = typeof c === 'string' ? col(c) : c; return this.look.tint(k); }
+  tint(c){ const k = typeof c === 'string' ? strong(c) : c; return this.look.tint(k); }
   /* a rounded block, w x h x d; r: corner share (default the look's) */
   rb(w, h, d, c, xf, r){
     const L = this.look, m = Math.min(w, h, d), rr = r == null ? Math.min(m * L.roundness, 0.35) : r;

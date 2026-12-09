@@ -5,14 +5,14 @@
    puffs and lava are instanced too: tens of draw calls, not thousands. Only the pieces that moved this step have their matrix copied. The governor (gl.js) steps the picture down when frames run slow.
    FAILS SOFT: with no WebGL the picture is a plain painted placeholder and nothing throws. dispose() frees everything. Palette colours by name only; no model files, no network. */
 import * as THREE from 'three';
-import { LOOK } from './look.js';
+import { LOOK, strong } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, Governor } from './gl.js';
-import { col, shapes, Parts, pastel, disposeTree } from './geo.js';
+import { col, shapes, Parts, disposeTree } from './geo.js';
 import { buildCharacter, poseCharacter, disposeCharacter } from './character.js';
 import { SET, TOWN, BALL_R, TAU } from '../games/tumble-town-world.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u);
-const tint = (n, k = 0.12) => pastel(col(n), k);
+const tint = (n) => strong(n);      /* the bright look (kit3d/look.js, 0130) */
 const SPOT = { start: [0.5, 0, -11], winch: [-7.4, 0, -4.6], wheelFoot: [5.9, 0, -6.6], wheel: [5.9, 0.99, -2.5], rope: [-3.4, 0, -5.4] };
 const walk = (a, b, u) => { const e = ease(clamp(u, 0, 1)); return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; };
 const rngOf = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -48,8 +48,8 @@ export function createTownArt(look = LOOK){
       for (let i = 0; i < n; i++){ const y = g.attributes.position.getY(i) / 1500, c = low.clone().lerp(top, clamp(y * 2.2 + 0.1, 0, 1)); a.set([c.r, c.g, c.b], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))); }
     const l = look.light;
-    scene.add(new THREE.HemisphereLight(col(l.hemiSky), col(l.hemiGround), 2.0));
-    const sun = new THREE.DirectionalLight(col(l.sun), 2.0); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    scene.add(new THREE.HemisphereLight(col(l.hemiSky), col(l.hemiGround), l.hemi));
+    const sun = new THREE.DirectionalLight(col(l.sun), l.sunI); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 300 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06;
     scene.add(sun, sun.target); S.sun = sun;
     const rim = new THREE.DirectionalLight(col('sky.sun'), 0.9); rim.position.set(20, 30, -60); scene.add(rim);
