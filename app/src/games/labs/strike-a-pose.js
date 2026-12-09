@@ -19,12 +19,12 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, shapeSign, wallColour, HORIZON, FEET } from './strike-a-pose-art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, HORIZON, FEET } from './strike-a-pose-art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
 export const HOLD = 0.32, PASS = 0.3, WINDOW = 0.7, DIZZY = 1.1, LANE_GRACE = 2;
-/* the shape's preview: the sign pops up over SIGN_POP seconds as the wall sets off (and the guide round the child fades in as quickly), so a child sees the
+/* the shape's preview: the guide round the child fades in over SIGN_POP seconds as the wall sets off, so a child sees the
    shape for the wall's whole approach (APPROACH seconds), not just its last moment; the guide is at GUIDE_EARLY of its strength until the cue, then full */
 export const SIGN_POP = 0.45, GUIDE_EARLY = 0.7;
 /* the toy factory: a fit adds a part (a golden test two); with all PARTS on, the toy is done: the gold stamp and "Toy done!" show for DONE_HOLD seconds, then a
@@ -63,7 +63,6 @@ class StrikeAPose {
     this.moment = new MomentSlot();
     this.say = { icon: 'acrobat', text: 'Make the shape!', t: 0 };
     this.zone = ZONES[0].id;
-    this._cardMove = 'reach';
     this._preview = null;
   }
 
@@ -105,7 +104,6 @@ class StrikeAPose {
       /* a finished toy rides off and a fresh bare one comes down the line */
       if (this.parts[i] >= PARTS.length && this.t - this.doneAt[i] >= DONE_HOLD) this.parts[i] = 0;
     }
-    if (next) this._cardMove = next.move;
     /* the preview: which wall's shape is up, and since when (from the moment it sets off, or the one before it arrives if they overlap) */
     if ((next && next.t) !== (this._preview && this._preview.at)) this._preview = next ? { id: next.id, at: next.t, since: this.t } : null;
     if (this.t >= ROUND && !this.over) this.over = true;
@@ -192,13 +190,10 @@ class StrikeAPose {
     }
     coming.sort((a, b) => a.t - b.t).reverse();
     for (const w of coming) this._drawComing(c, W, H, L, hz, w);
-    /* the coming wall's shape, big and early: a sign hanging over each path, and its outline round each child where they stand (a soft fill behind them,
-       the line over them), from the moment the wall sets off; the line comes up to full strength at the cue */
+    /* the coming wall's shape, early: its outline round each child where they stand (a soft fill behind them, the line over them), from the moment the wall
+       sets off; the line comes up to full strength at the cue. (No sign over the belts and no move card, owner 2026-12-09: the middle was busy, and the game
+       explains itself.) */
     const nx = this._next(), pv = this.preview;
-    if (nx && pv){
-      const prog = Math.max(0, Math.min(1, (this.t - (nx.t - APPROACH)) / APPROACH)), col = wallColour(nx);
-      for (let k = 0; k < lanes; k++) shapeSign(c, nx.id, laneX(W, lanes, k), W, H, lanes, col, pv.pop, prog, this.t, nx.gold);
-    }
     const guideK = nx && pv ? Math.min(1, pv.pop) * (this.t >= nx.t - CUE ? 1 : GUIDE_EARLY) : 0;
     if (nx && nx.baked && guideK > 0) for (let k = 0; k < lanes; k++) drawGuideFill(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, guideK);
     if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) this._drawChild(c, W, H, L, i);
@@ -287,8 +282,9 @@ class StrikeAPose {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  card(){ return this._cardMove; }
-  howTo(){ return { move: 'reach', text: 'Make the shape!', icon: 'acrobat' }; }
+  /* no move card (owner, 2026-12-09): the tester coming and the outline round the child are the whole instruction */
+  card(){ return null; }
+  howTo(){ return { move: null, text: 'Make the shape!', icon: 'acrobat' }; }        /* (no move card in How to play either: the words are enough) */
   hud(){ return { score: this.score, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a shape here; Back on the remote still pauses) */
   /* the shape on the coming wall (for the tests and the captures) */
