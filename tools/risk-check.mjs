@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Does this change need the owner's OK before it lands? (0138, docs/branching.md)
+/* Does this change need the owner's OK before it lands? (0139, docs/branching.md)
 
    Usage: node tools/risk-check.mjs <base> [head]     (defaults: head = HEAD)
 

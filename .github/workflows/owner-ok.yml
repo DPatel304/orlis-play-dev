@@ -1,4 +1,4 @@
-# "Owner OK" (0138, docs/branching.md): passes on its own for small changes; for big or risky ones
+# "Owner OK" (0139, docs/branching.md): passes on its own for small changes; for big or risky ones
 # (tools/risk-check.mjs: shared systems, Home games, removing games) it waits for the "owner approved" label.
 # Its own workflow, so adding a label re-runs only this check, never the tests.
 name: Owner OK

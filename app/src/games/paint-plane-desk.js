@@ -243,3 +243,18 @@ function tile(c, W, H, k, place){
   /* now and then a compass rose */
   if (R(200) < 0.3){ const x = W * 0.93, y = H * 0.12, r = H * 0.045; circ(x, y, r * 0.55); c.beginPath(); for (let q = 0; q < 8; q++){ const a = q * Math.PI / 4 - Math.PI / 2, l = q % 2 ? r * 0.5 : r; c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.lineTo(x + Math.cos(a + Math.PI / 8) * r * 0.18, y + Math.sin(a + Math.PI / 8) * r * 0.18); } c.closePath(); c.stroke(); }
 }
+
+/* ---------- lives (decision 0138): small red hearts in a column beside the pencil; a lost one is a faint outline ---------- */
+function heartShape(c, x, y, r){
+  c.beginPath(); c.moveTo(x, y + r * 0.9);
+  c.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.7, y - r * 1.2, x, y - r * 0.4);
+  c.bezierCurveTo(x + r * 0.7, y - r * 1.2, x + r * 1.4, y - r * 0.1, x, y + r * 0.9); c.closePath();
+}
+export function hearts(c, x, y, n, of, s){
+  for (let k = 0; k < of; k++){
+    const hy = y + (k - (of - 1) / 2) * s * 0.55, r = s * 0.24;
+    heartShape(c, x, hy, r);
+    if (k < n){ c.fillStyle = color('toy.red'); c.fill(); edge(c, 0.6); c.stroke(); }
+    else { c.strokeStyle = alpha('shade.mid', 0.4); c.lineWidth = Math.max(1, r * 0.2); c.stroke(); }
+  }
+}

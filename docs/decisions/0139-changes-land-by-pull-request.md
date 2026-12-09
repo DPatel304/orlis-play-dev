@@ -1,4 +1,4 @@
-# 0138: Changes land on main by pull request; tests gate every change; big ones wait for the owner; a "stable" tag
+# 0139: Changes land on main by pull request; tests gate every change; big ones wait for the owner; a "stable" tag
 Status: Accepted
 Date: 2026-12-09
 

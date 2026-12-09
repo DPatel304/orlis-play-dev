@@ -1,4 +1,4 @@
-# Moves the "stable" tag (0138, docs/branching.md): the last build the owner played on the TV and was happy with.
+# Moves the "stable" tag (0139, docs/branching.md): the last build the owner played on the TV and was happy with.
 # Actions > Mark stable > Run workflow. Give the build number the app shows ("0.1 Beta - build 27" -> 27), or a commit,
 # or nothing for main as it is now. Leaves a dated played-YYYY-MM-DD tag on the same commit.
 name: Mark stable

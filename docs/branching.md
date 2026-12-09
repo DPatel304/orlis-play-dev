@@ -1,6 +1,6 @@
 # How changes land on main
 
-Decided in [0138](decisions/0138-changes-land-by-pull-request.md). Orlis is pre-launch: this keeps main safe without
+Decided in [0139](decisions/0139-changes-land-by-pull-request.md). Orlis is pre-launch: this keeps main safe without
 making the owner (Dharmesh) approve every small change.
 
 ## Every change

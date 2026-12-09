@@ -37,7 +37,8 @@ function vnoise(x, y){
 export const fbm = (x, y, o = 4) => { let s = 0, a = 0.5, f = 1, n = 0; for (let k = 0; k < o; k++){ s += a * vnoise(x * f, y * f); n += a; a *= 0.5; f *= 2.03; } return s / n; };
 
 /* ---------- the land ---------- */
-const VCELL = 1100, VR = 120, VH = 64;
+export const VCELL = 1100;
+const VR = 120, VH = 64;
 /* the volcano in a big cell, if it has one: its middle */
 export function volcanoIn(i, j){ if (hash2(i, j, 31) > 0.45) return null; return { x: (i + 0.25 + hash2(i, j, 32) * 0.5) * VCELL, z: (j + 0.25 + hash2(i, j, 33) * 0.5) * VCELL }; }
 /* how far a place is from the river's middle (0 on it), and how wet it is (lakes) */

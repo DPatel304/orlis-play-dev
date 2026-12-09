@@ -28,9 +28,9 @@ for X,Z,em,got in d['wonders']:
   q=P(X,Z); D.ellipse([q[0]-16,q[1]-16,q[0]+16,q[1]+16],fill=(255,210,63) if got else (200,200,200),outline=(47,43,69),width=4)
 try: f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',30); fs=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',21)
 except: f=fs=None
-D.rectangle([0,0,N,60],fill=(255,253,248)); D.text((20,14),'Pterry Flight 3D: one whole 90 s round from above',fill=(47,43,69),font=f)
+D.rectangle([0,0,N,60],fill=(255,253,248)); D.text((20,14),'Pterry Flight 3D: forward-only flight, one whole round from above',fill=(47,43,69),font=f)
 D.rectangle([0,N-50,N,N],fill=(255,253,248))
 D.text((20,N-40),'Pink line: Pterry\'s flight (white circle = start, triangle = end)   Yellow circles: wonders found   Dots: rings, fruit',fill=(47,43,69),font=fs)
 # scale bar: 300 scene units
 L=300/S*N; D.rectangle([N-40-L,80,N-40,92],fill=(47,43,69)); D.text((N-40-L,98),'24 s of flying',fill=(47,43,69),font=fs)
-im.save('/mnt/project-files/orlis/pterry-sky/map-top-down.jpg',quality=90); print(im.size)
+im.save('/mnt/project-files/orlis/pterry-sky/map-forward-only.jpg',quality=90); print(im.size)

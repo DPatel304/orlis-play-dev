@@ -157,15 +157,15 @@ test('fire back (owner): a grey blob pops the plane into confetti; it is back 2 
   const g = quiet(1);
   run(g, 0.5);
   g.score[0] = 7; g.pods[0].triple = 5; g.pods[0].charge = 0.5;
-  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.1, r: 0.022, vy: 0.3, vx: 0 });
+  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.1, r: 0.022, vy: 0.3, vx: 0, aimed: true });
   run(g, 0.5);
   assert.ok(g.pods[0].out > 0, 'popped'); assert.equal(g.pods[0].knocks, 1);
   g.shots = []; run(g, 0.4); assert.equal(g.shots.length, 0, 'no paint while popped');
-  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.02, r: 0.022, vy: 0.3, vx: 0 }); run(g, 0.2);
+  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.02, r: 0.022, vy: 0.3, vx: 0, aimed: true }); run(g, 0.2);
   assert.equal(g.pods[0].knocks, 1, 'nothing hits a popped plane');
   run(g, 1.2);
   assert.equal(g.pods[0].out, 0, 'back after 2 s'); assert.ok(g.pods[0].safe > 0, 'blinking safe');
-  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.02, r: 0.022, vy: 0.3, vx: 0 }); run(g, 0.2);
+  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.02, r: 0.022, vy: 0.3, vx: 0, aimed: true }); run(g, 0.2);
   assert.equal(g.pods[0].knocks, 1, 'safe while it blinks');
   assert.equal(g.score[0], 7); assert.ok(g.pods[0].triple > 0, 'the triple paint is kept'); assert.ok(g.pods[0].charge >= 0.5, 'the charge is kept');
   g.shots = []; run(g, 0.4); assert.ok(g.shots.length > 0, 'painting again');
@@ -364,4 +364,28 @@ test('points show as a small burst of colour, never a +1 or +3 number (owner: "T
   assert.ok(g.score[0] > s0, 'it still scores');
   assert.equal(g.j.pops.length, 0, 'no number pops up');
   assert.ok(g.j.bits.length > bits, 'a burst instead');
+});
+
+test('three lives (owner: "three lives and then the game is over"): each pop takes one; after the third that pencil is out for good; when every child is out the round is over', async () => {
+  const { LIVES } = await import('../src/games/paint-plane.js');
+  assert.equal(LIVES, 3);
+  players([0.3, 0.7]);
+  const g = quiet(2);
+  run(g, 0.5);
+  assert.deepEqual([g.pods[0].lives, g.pods[1].lives], [3, 3]);
+  for (let k = 0; k < 2; k++){ g._knockOut(0, W, H, 'test'); run(g, 6); }
+  assert.equal(g.pods[0].lives, 1); assert.ok(g.pods[0].out <= 0, 'back after a pop while lives are left');
+  g._knockOut(0, W, H, 'test'); run(g, 6);
+  assert.equal(g.pods[0].lives, 0); assert.ok(g.pods[0].out > 0 && g.pods[0].done, 'out for good');
+  g.shots = []; run(g, 2);
+  assert.ok(!g.shots.some(s => s.seat === 0), 'an out pencil fires nothing');
+  assert.ok(!g.over, 'the other child plays on');
+  for (let k = 0; k < 3; k++){ g._knockOut(1, W, H, 'test'); run(g, 6); }
+  assert.equal(g.over, true, 'everyone out: the round is over');
+});
+
+test('gentler with lives: a falling crumb only boings, only an aimed one pops; the first 30 s just drift and nothing fires back', () => {
+  assert.equal(SPEC.knockOut.drops, false);
+  assert.ok(SPEC.fireBack.from >= 30);
+  for (let k = 0; k < 6; k++) assert.equal(SPEC.waveAt(k, 10).move, 'drift');
 });

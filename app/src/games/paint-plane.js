@@ -10,10 +10,11 @@ import { createScrollGame } from './types/scroll.js';
 import { PLAYER_COLORS } from '../tracking/pose.js';
 import { crew } from '../ui/crew.js';
 import { splat, rainbowBall, rainbowRings } from './paint-plane-art.js';
-import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips } from './paint-plane-desk.js';
+import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips, hearts } from './paint-plane-desk.js';
 
 /* a full 3:00 round with no clock on screen (owner: "3 minutes for a level, but this game also doesn't need a timer"; decision 0126): it ends
    when the town is all colour again, with the shell's Finished! (finishLine) */
+export const LIVES = 3;
 export const ROUND = 180;
 export const ZONES = [
   { id: 'town', t0: 0, t1: 30, kind: 'zone', energy: 'warm' },
@@ -47,7 +48,8 @@ export const KINDS = {
 };
 /* the paint drops: smaller than the type's stars, so aiming matters (owner: "more challenging") */
 export const SHOT_R = 0.011;
-const START = [{ shape: 'v', kind: 'mini', n: 5 }, { shape: 'line', kind: 'mini', n: 6 }, { shape: 'pair', kind: 'mini' }, { shape: 'v', kind: 'mini', n: 5 }, { shape: 'ring', kind: 'mini', n: 6 }, { shape: 'pair', kind: 'eraser' }];
+/* the first 30 s just drift down (move 'drift'): time to learn the lean before anything weaves (0138) */
+const START = [{ shape: 'v', kind: 'mini', n: 5, move: 'drift' }, { shape: 'line', kind: 'mini', n: 6, move: 'drift' }, { shape: 'pair', kind: 'mini', move: 'drift' }, { shape: 'v', kind: 'mini', n: 5, move: 'drift' }, { shape: 'ring', kind: 'mini', n: 6, move: 'drift' }, { shape: 'pair', kind: 'eraser', move: 'drift' }];
 const MIDDLE = [{ shape: 'zig', kind: 'eraser', n: 5 }, { shape: 'v', kind: 'mini', n: 5, move: 'dive' }, { shape: 'pair', kind: 'eraser' }, { shape: 'line', kind: 'chunky', n: 3 }, { shape: 'zig', kind: 'mini', n: 6 }, { shape: 'pair', kind: 'mini' }];
 const LATE = [{ shape: 'zig', kind: 'mini', n: 6, move: 'dive' }, { shape: 'v', kind: 'eraser', n: 5, move: 'swoop' }, { shape: 'pair', kind: 'chunky' }, { shape: 'zig', kind: 'eraser', n: 5 }, { shape: 'snake', kind: 'mini', n: 7 }, { shape: 'pair', kind: 'eraser' }];
 const KING = [{ shape: 'pair', kind: 'mini' }, { shape: 'pair', kind: 'mini' }];
@@ -78,11 +80,12 @@ export const SPEC = {
   waveAt,
   kinds: KINDS,
   /* the planes: half the size of Twinkle Sky's pods, low at the bottom of the screen (owner, 2026-12-08) */
-  pod: { y: 0.92, k: [0.075, 0.075, 0.065, 0.06], hit: 0.035 },
+  pod: { y: 0.92, k: [0.075, 0.075, 0.065, 0.06], hit: 0.022 },   /* hit: the pencil's own thin body, not its wings (0138) */
   /* the erasers fire back (owner, 2026-12-09): grey crumbs aimed down at the nearest pencil, from 0:15 (the first 15 s teach the lean only);
      a pencil hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
-  fireBack: { from: 15, every: [2.2, 3.6], max: 2 },
-  knockOut: { secs: 2, safe: 1.5 },
+  fireBack: { from: 30, every: [6, 9], max: 1, vy: 0.32, aim: 0.1 },
+  knockOut: { secs: 2, safe: 3, touch: 0.2, drops: false },
+  lives: LIVES,                           /* owner, 2026-12-09: "three lives and then the game is over" (0138) */
   scorePops: false,                       /* owner: "The plus 1 and plus 3 are annoying": a small burst of colour instead */
   gifts: [{ at: 11, kind: 'power' }, { at: 43, kind: 'power' }, { at: 99, kind: 'power' }, { at: 132, kind: 'power' }],
   /* the Rainbow Burst (the type's Super Star): charged by the child's own landed paint (hits, by the number of players), counted from 0:15 */
@@ -113,7 +116,7 @@ export const SPEC = {
     shot: (c, x, y, r, fill) => dot(c, x, y, r, fill),
     gift: (c, x, y, r, kind, t) => powerUp(c, x, y + Math.sin(t * 3) * r * 0.12, r * 0.95, kind, t),
     buddy: buddyPencil,
-    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); pips(c, x, y + k * 0.7, o.power, k * 0.8); },
+    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); pips(c, x, y + k * 0.7, o.power, k * 0.8); if (o.lives != null) hearts(c, x - k * 0.95, y, o.lives, LIVES, k * 0.8); },
     superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r * 3, Math.min(1, Math.max(0, s.t - 0.4))); else rainbowBall(c, x, y, r * 0.8, rot); },
     boss(g, c, x, y, s){
       const b = g.boss, happy = b.state === 'happy';

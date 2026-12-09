@@ -202,16 +202,13 @@ export class PteroFlight {
       if (near.alt != null && Math.hypot(dx, dz) < 14) tp += Math.max(-0.3, Math.min(0.3, (near.alt - this.alt) * 0.3)) * pull;
     }
     /* gliding on its own, it eases back toward straight ahead, so it never circles round something it can't turn to reach */
-    if (!flying) tb -= Math.max(-1, Math.min(1, this.head)) * 0.5;
+    if (!flying) tb -= this._drift();
     const k = Math.min(1, dt * 3);
     this.bank += (Math.max(-1, Math.min(1, tb)) - this.bank) * k;
     this.pitch += (tp - this.pitch) * k;
     this.flap += dt * (4 + Math.max(0, this.pitch) * 3);
 
-    this.head += this.bank * this.k.turn * dt;
-    this.alt = Math.max(ALT_MIN, Math.min(ALT_MAX, this.alt + this.pitch * this.k.climb * dt));
-    const v = this.k.speed - this.pitch * 0.8;
-    this.x += Math.sin(this.head) * v * dt; this.z += Math.cos(this.head) * v * dt; this.dist += v * dt;
+    this._move(dt);
 
     /* rings and fruit: a trail now and then; flying through one is a chime and some sparkles */
     this.nextTrail -= dt;
@@ -262,6 +259,16 @@ export class PteroFlight {
       return this._ahead(w.x, w.z) > -6;
     });
     this.avatars.step(dt, this.players);
+  }
+
+  /* gliding on its own: how much to ease back toward straight ahead */
+  _drift(){ return Math.max(-1, Math.min(1, this.head)) * 0.5; }
+  /* turn, climb and fly on (Pterry Flight 3D flies a route instead: games/pterry-sky.js) */
+  _move(dt){
+    this.head += this.bank * this.k.turn * dt;
+    this.alt = Math.max(ALT_MIN, Math.min(ALT_MAX, this.alt + this.pitch * this.k.climb * dt));
+    const v = this.k.speed - this.pitch * 0.8;
+    this.x += Math.sin(this.head) * v * dt; this.z += Math.cos(this.head) * v * dt; this.dist += v * dt;
   }
 
   /* how far in front of the pterodactyl a place is (behind: negative) */
