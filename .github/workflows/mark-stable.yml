@@ -1,0 +1,49 @@
+# Moves the "stable" tag (0138, docs/branching.md): the last build the owner played on the TV and was happy with.
+# Actions > Mark stable > Run workflow. Give the build number the app shows ("0.1 Beta - build 27" -> 27), or a commit,
+# or nothing for main as it is now. Leaves a dated played-YYYY-MM-DD tag on the same commit.
+name: Mark stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build number the TV played (from the app: "build 27" -> 27). Leave empty to use commit or main.'
+        required: false
+      commit:
+        description: 'Or a commit SHA. Leave both empty for main as it is now.'
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  mark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [ -n "$BUILD" ]; then
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/orlis-play-windows.yml/runs?per_page=100" \
+              --jq ".workflow_runs[] | select(.run_number == $BUILD) | .head_sha" | head -1)
+            [ -n "$SHA" ] || { echo "::error::No Orlis Play for Windows build $BUILD found"; exit 1; }
+          elif [ -n "$COMMIT" ]; then
+            SHA=$(git rev-parse --verify "$COMMIT^{commit}")
+          else
+            SHA=$(git rev-parse origin/main)
+          fi
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+      - name: Tag it
+        run: |
+          DAY=$(date -u +%Y-%m-%d)
+          git tag -f stable "$SHA"
+          git tag -f "played-$DAY" "$SHA"
+          git push -f origin refs/tags/stable "refs/tags/played-$DAY"
+          { echo "### stable -> \`$SHA\`"; echo; git log -1 --format='%s (%ci)' "$SHA"; } >> "$GITHUB_STEP_SUMMARY"

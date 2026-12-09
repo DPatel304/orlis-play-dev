@@ -17,3 +17,6 @@ then BACKLOG.md. If a decision changes, write a new record that supersedes the o
 
 **How we work (owner, 2026-11-21):** the owner talks only to Opus. Opus designs, reviews and decides; it hands well-specified build
 packages to Sonnet 5.5 helper agents (brief from `docs/handoff-sonnet.md` plus the package), reviews their work, and reports to the owner.
+
+**How changes land (0138):** never push to main. One short-lived branch and pull request per change, auto-merge on; the tests and
+the Owner OK check decide. Big or risky changes wait for the owner's yes. See `docs/branching.md`.
