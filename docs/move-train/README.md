@@ -36,8 +36,8 @@ and the whole family plays it together as one team.
   one shared stand and "We did it!" (0088, 0112). No numbers in play with 2+ children; a child alone keeps their count.
 - **Sound:** the Orlis music plays. The beat is the existing `drumHit`/`tick`, the new carriage the existing `honk`/`whoosh`,
   a star `twinkle`, a miss `boing`. **No new song** and no voice (0116, 0082).
-- **Setting:** a sunny meadow with a toy railway. Carriages in the object colours (orange, teal, cocoa); the engine in toy red and
-  blue; player colours only on flags, stars, spotlights and the children.
+- **Setting:** a sunny meadow with a toy railway. Each carriage is the colour of its move (see the look update below); the engine in toy
+  blue with a red chimney; player colours only on flags, stars, spotlights and the children.
 
 ## Timeline (as built, 90 s; `timeline()` in `app/src/games/move-train.js`, checked by `node tools/pacing-check.mjs move-train`)
 Eleven rounds of pick, roll in, copy and hook on, then the Full steam round (the whole train twice) and the celebration. The surprises are tied to round starts, so they sit a little off the brief's round numbers.
@@ -48,6 +48,13 @@ Eleven rounds of pick, roll in, copy and hook on, then the Full steam round (the
 | 0:25 | Meadow | Beat 0.8 s. 0:29 the first tunnel ("?" cards, "Tunnel!"). 0:37.6 a golden carriage (double stars). 0:46.9 the first uncoupling (round 6, the chain is at the cap of 6). 0:48 a cow on the track. | | build |
 | 0:50 | Hills | Beat 0.7 s. 0:54 to 0:56 the reach-up carriage is offered alone (round 7). 1:00 "Faster!". 1:10 over a bridge (5.5 s). | reach up | peak |
 | 1:20 | Full steam | "Full steam!" the whole train twice at 0.6 s. 1:27.8 the celebration (confetti, hooray). | | finale |
+
+## The look update (owner, 2026-12-09: MT1 and MT2)
+From the first full-round video the owner asked for cards you can read from the sofa and a bigger train closer to the children.
+- **MT1, the move cards.** Move Train now draws its own cards (`moveCard`/`moveIcon` in `move-train-art.js`; the shared `drawCard` in `figure.js` is untouched and still draws the shell's card). Each card is as wide as its carriage (176 design units against 128 before; on screen about 1.6 times as wide with the full train, 2.4 times with a short one) and every move has its own strong object colour, on the card's thick rim, its picture AND the whole carriage: **clap scarlet** (two big mittens meeting with a burst), **jump teal** (a little cube figure in the air, legs tucked, arms flung wide, two fat up-arrows under him), **reach orange** (the figure standing tall, both arms straight up to a gold star). The lit card moves (the hands clap, the jumper bounces, the arms stretch). The "?" tunnel card is the same card with a grey rim. The engine's cab turned blue so a red clap carriage never reads as part of the engine. The pick cards are the same cards, bigger (about 200 units), floating in a paper bubble just over the driver's head with its tail pointing at them, so they stand apart from the train's own cards behind.
+- **MT2, the train.** The rail moved from half the height to 0.66 of it, just above the children's heads, so the children stand in front of and below the train. The train is drawn at its own scale (`layout(W, H, n)`, `trainScale`): as big as fits the picture for its length, at most 1.55 times the old size for a short train, shrinking smoothly as carriages hook on, about 1.12 at the full six (the cap stays 6; it fits at 16:9 and 4:3). The tunnel mouth, the hill, the bridge's water, the siding, the speed lines and the chimney steam follow the train's size and the lower rail; the cow crosses the near grass in front of the train, behind the children; the fence moved down beside the track.
+- Tests added: the longest train fits (16:9, 4:3), cards at least 1.5 times the old size (twice for a short train), the train never grows as it lengthens, the children stand below it; every move a different object colour on card and carriage; the pick cards are big, on the picture and above the driver's head.
+- Not checked: on the real TV from a sofa; whether children connect "the red carriage" with clapping without being told; the pick bubble briefly covers the lower half of the train's cards behind it (2 s, the train is not being copied then).
 
 ## The owner's answers (2026-12-07)
 1. Cards stay face up (only the tunnel hides them).
@@ -61,7 +68,7 @@ Eleven rounds of pick, roll in, copy and hook on, then the Full steam round (the
 - **Mouse stand-in:** one click is a clap, a quick up-flick a jump, held high an arm raise, so the game can be played without a camera.
 
 ## Where it is
-- The game `app/src/games/move-train.js` (schedule `build()`/`SCHED`, `phaseAt`, `timeline()`); the art `app/src/games/move-train-art.js` (2D kit, palette names only); tests `app/test/move-train.test.mjs` (18);
+- The game `app/src/games/move-train.js` (schedule `build()`/`SCHED`, `phaseAt`, `timeline()`); the art `app/src/games/move-train-art.js` (2D kit, palette names only); tests `app/test/move-train.test.mjs` (21);
   the rig's brain `app/tools/playtest/rig.mjs` (`move-train`: a queue of timed moves on the game's own `asks()`, recall 0.9 child / 0.97 adult minus 0.025 per carriage beyond 3) and `PROBES['move-train']` in `app/tools/playtest.mjs`; the cover in `app/src/ui/covers.js`; the tile and blurb in `app/src/ui/menu.js`; registered in `LABS` only in `app/src/games/index.js`.
 - `app/test/no-purple-no-hand-dots.test.mjs`: the `noHands` allow-list now lists `move-train` as well (the brief requires `noHands: true`).
 - `node tools/playtest.mjs --games move-train --lineups 1c,2m,4m --seeds 1 --out /tmp/move-train.json`
@@ -73,7 +80,7 @@ Eleven rounds of pick, roll in, copy and hook on, then the Full steam round (the
 - Memory load: a chain of 6 at 0.6 s a beat in the finale may be a lot for the youngest; the cards stay face up except in the tunnel.
 - Sound: nothing was listened to on a speaker (honk, twinkle, boing, hooray are the existing sfx). Frame rate on the TV (headless timings mean nothing).
 - The pacing check passes with three "too busy" warnings on surprise gaps (0:11.7, 0:21, 0:29.1, 0:37.6 are close together), a deliberate choice for the early build-up.
-- The cow crosses on the grass between the train and the children; not seen on a real screen.
+- The cow crosses on the grass in front of the train, behind the children; not seen on a real screen.
 
 ## Pictures
 `stills/`: 1 one child picking, Cubo shows a new move (pixel ratio 2), 2 four children copying (new driver), 3 a miss (the orange carriage wobbles and puffs), 4 the tunnel ("?" cards), 5 Full steam (speed lines), 6 the results. Transform drift: 0 frames in every run (1x and dpr 2).

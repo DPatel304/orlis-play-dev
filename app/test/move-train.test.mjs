@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import game, { SCHED, FULL_STEAM, SURPRISES, phaseAt, timeline, actions, defaultChain, ROUND, PICK, ROLL, MAX_CARS, beatOf, BEAT_STEPS, INTRO, NEW_GAP, DEFAULTS, FS_AT, FS_BEAT, FS_PASSES, CELEBRATE_AT, SLOT_SLACK, RING_AT, TRACK_DELAY, COW_AT, FASTER_AT, BRIDGE_AT } from '../src/games/move-train.js';
 import { checkTimeline } from '../src/games/pacing.js';
+import { layout } from '../src/games/move-train-art.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -262,5 +263,48 @@ test('only palette names and the players\' own colours: no raw colour in the gam
     const src = fs.readFileSync(new URL(f, here), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(src.replace(/'#' *\+|replace\('#'/g, '')), f + ' names no raw colour');
     assert.ok(!/\bthree\b|WebGL|THREE\./.test(src), f + ' is the 2D kit only');
+  }
+});
+
+test('the train is big and low, close to the children, and the longest train still fits the picture (16:9 and 4:3)', async () => {
+  const { layout, trainScale, CAR, ENG, RAIL, TRAIN_MAX } = await import('../src/games/move-train-art.js');
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1440, 1080]]){
+    const u = h / 1080;
+    for (let n = 1; n <= MAX_CARS; n++){
+      const L = layout(w, h, n);
+      assert.ok(L.slotX(n - 1) >= -1e-6, `${w}x${h} n=${n}: the last carriage is on the picture`);
+      assert.ok(L.engineX + ENG.w * L.tu <= w + 1e-6, `${w}x${h} n=${n}: the engine is on the picture`);
+      assert.ok(L.top >= h * 0.12, `${w}x${h} n=${n}: the cards and their stars stay below the top bar`);
+      assert.ok(L.floor - L.kidH >= L.wy - 1e-6, `${w}x${h} n=${n}: the children stand below the train, in front of it`);
+      if (n > 1) assert.ok(trainScale(w, h, n) <= trainScale(w, h, n - 1), 'a longer train is never drawn bigger');
+    }
+    assert.ok(RAIL >= 0.62, 'the rail is low on the picture');
+  }
+  /* on a TV picture, the longest train's cards are far bigger than the first build's 128-unit cards, a short train's bigger still */
+  const L6 = layout(W, H, MAX_CARS), L1 = layout(W, H, 1);
+  assert.ok(CAR.K * L6.tu >= 1.5 * 128 * L6.u, 'the longest train\'s cards are at least 1.5 times the old size');
+  assert.equal(L1.s, TRAIN_MAX); assert.ok(CAR.K * L1.tu >= 2 * 128 * L1.u, 'a short train\'s cards are twice the old size');
+});
+
+test('every move has its own strong object colour on its card and its carriage, and a picked carriage takes its move\'s colour', async () => {
+  const { MOVE_COL, colOf, moveCard } = await import('../src/games/move-train-art.js');
+  const { PALETTE } = await import('../src/games/assets/palette.js');
+  assert.deepEqual(Object.keys(MOVE_COL).sort(), [...game.moves].sort());
+  const cols = game.moves.map(m => MOVE_COL[m]);
+  assert.equal(new Set(cols).size, cols.length, 'no two moves share a colour');
+  for (const c of cols){ assert.ok(c.startsWith('thing.') && PALETTE.thing[c.split('.')[1]], c + ' is an object colour (never a player colour)'); }
+  players(1); const g = game.create(1); to(g, SCHED[3].copy0 + 0.05);
+  for (const car of g.chain) assert.equal(car.col, colOf(car.move));
+  const { c, st } = counting(); for (const m of game.moves){ moveCard(c, m, 176, 0, 0, 0.3); moveCard(c, m, 176, 0, 0, 0.3, { live: true }); moveCard(c, m, 176, 0, 0, 0, { hidden: true }); }
+  assert.equal(st.depth, 0);
+});
+
+test('the moves on offer float in a bubble just over the driver\'s head, big, and never off the picture', () => {
+  players(2); const g = game.create(2); const R = SCHED.find(R => R.offered.length === 3) || SCHED.find(R => R.offered.length === 2); to(g, R.t0 + 0.2);
+  const L = layout(W, H, g.trainN);
+  for (let k = 0; k < g.offered.length; k++){
+    const q = g._offerPos(k, W, H);
+    assert.ok(q.K >= 190 * L.u, 'big cards'); assert.ok(q.x - q.K / 2 >= 0 && q.x + q.K / 2 <= W);
+    assert.ok(q.y + q.K * 0.62 <= L.floor - L.kidH, 'above the driver\'s head');
   }
 });

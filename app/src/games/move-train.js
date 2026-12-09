@@ -26,7 +26,7 @@ import { JumpWatch, HOP } from '../tracking/jump.js';
 import { ArmsUpWatch } from '../tracking/arms-up.js';
 import { crew } from '../ui/crew.js';
 import { body, cuboFigure } from '../ui/avatar-art.js';
-import { scenery, engine, carriage, puff, star, spot, offerCard, cow, tunnelBack, tunnelFront, bridge, speedLines, siding, layout, CAR_COLS, CAR } from './move-train-art.js';
+import { scenery, engine, carriage, puff, star, spot, offerCard, offerBubble, cow, tunnelBack, tunnelFront, bridge, speedLines, siding, layout, colOf, CAR } from './move-train-art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const TAU = Math.PI * 2;
@@ -176,10 +176,11 @@ class MoveTrain {
     this.chain = []; this.sidings = []; this.nextId = 0; this.lastDriver = -1;
     this.R = SCHED[0]; this.ph = 0; this.ri = -1; this.roster = null; this.driver = -1;
     this.offered = []; this.picked = null; this.pickAt = -9; this.pickT = 0; this.slots = []; this.lit = -1;
-    this.dist = 0; this.speed = 0.6; this.tootK = 0; this.cubo = null; this.flagK = 1; this.flagCol = null; this.chimney = 0;
+    this.trainN = 1; this.dist = 0; this.speed = 0.6; this.tootK = 0; this.cubo = null; this.flagK = 1; this.flagCol = null; this.chimney = 0;
     this.tunnelK = 0; this.bridgeK = 0; this.cowAt = -99; this.fasterK = 0; this.fsK = 0; this.sfxAt = -9; this.celebrated = false;
     this.misses = 0; this.credits = 0; this.chances = 0; this.picks = [];
   }
+  _L(W, H){ return layout(W, H, this.trainN); }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   _say(text){ if (!this.say || this.say.t >= SAY_MIN){ this.say = { icon: '', text, t: 0 }; this.pending = null; } else this.pending = { icon: '', text }; }
   _kick(n){ if (!this.reduced) this.j.kick(n); }
@@ -261,7 +262,7 @@ class MoveTrain {
     this.score[i] += v; this.total += v; this.credits++; if (car.golden) this.golds++;
     for (let q = 0; q < v; q++) car.stars.push({ col: PLAYER_COLORS[i], seat: i, k: 0 });
     if (this.t - this.sfxAt > 0.1){ this.sfxAt = this.t; if (car.golden) sfx.gold?.(); else sfx.twinkle?.(); }
-    if (this.fx && this.W){ const L = layout(this.W, this.H); this.fx.sparkle(L.slotX(car.pos) + CAR.w * L.u * 0.5, L.rail - 200 * L.u, car.golden ? 'ui.gold' : 'earth.snow', 5); }
+    if (this.fx && this.W){ const L = this._L(this.W, this.H); this.fx.sparkle(L.slotX(car.pos) + CAR.w * L.tu * 0.5, L.cardY, car.golden ? 'ui.gold' : 'earth.snow', 5); }
   }
 
   /* ---------- the rounds ---------- */
@@ -302,7 +303,7 @@ class MoveTrain {
     if (R.fs){ this.moment.say('Full steam!'); sfx.fanfare?.(); this._kick(8); if (this.fx && this.W) this.fx.confetti(this.W * 0.5, this.H * 0.25, 40, 1.3); return; }
     const move = this.picked || R.def;
     this.picks.push({ r: R.r, move, byDriver: !!this.picked });
-    const car = { id: this.nextId++, move, golden: !!R.golden, col: CAR_COLS[this.nextId % CAR_COLS.length], pos: 0, hop: 0, wob: 0, wobT: 0, stars: [], lit: 0, ring: null, pulse: 0, a: 1, hidden: false, rolled: 0 };
+    const car = { id: this.nextId++, move, golden: !!R.golden, col: colOf(move), pos: 0, hop: 0, wob: 0, wobT: 0, stars: [], lit: 0, ring: null, pulse: 0, a: 1, hidden: false, rolled: 0 };
     this.chain.push(car);
     car.pos = this.chain.length - 1 + 2.6;
     if (this.chain.length > MAX_CARS){ const old = this.chain.shift(); this.sidings.push({ car: old, age: 0, from: old.pos }); sfx.whoosh?.(); }
@@ -349,7 +350,7 @@ class MoveTrain {
         if (!s.closed && t > s.s + s.b + SLOT_SLACK + late + 0.04){
           s.closed = true; s.car.ring = null; s.car.lit = 0; s.car.pulse = 0; this.chances += s.present.size;
           const missed = [...s.present].filter(i => !s.got.has(i) && this._here(i));
-          if (missed.length){ this.misses++; s.car.wob = 1; s.car.wobT = 0; sfx.boing?.(1); if (this.fx && this.W){ const L = layout(this.W, this.H); this.fx.dust(L.slotX(s.k) + CAR.w * L.u * 0.5, L.rail - 150 * L.u, 0, 'earth.snow', 7); } }
+          if (missed.length){ this.misses++; s.car.wob = 1; s.car.wobT = 0; sfx.boing?.(1); if (this.fx && this.W){ const L = this._L(this.W, this.H); this.fx.dust(L.slotX(s.k) + CAR.w * L.tu * 0.5, L.cardY + 40 * L.tu, 0, 'earth.snow', 7); } }
         }
       }
     }
@@ -366,7 +367,10 @@ class MoveTrain {
   }
 
   _animate(dt, W, H){
-    const t = this.t, L = layout(W, H), here = this.present;
+    const t = this.t, here = this.present;
+    /* the train's size follows its length smoothly: big while it is short, shrinking to fit as it grows */
+    this.trainN += (Math.max(1, this.chain.length) - this.trainN) * Math.min(1, dt * 2.5);
+    const L = this._L(W, H);
     /* the speed of the scenery: the beat, and Full steam */
     const fs = t >= FS_AT, want = fs ? 1.6 : t >= FASTER_AT ? 1.2 : t >= 25 ? 0.9 : 0.6;
     this.speed += (want - this.speed) * Math.min(1, dt * 1.5);
@@ -388,7 +392,7 @@ class MoveTrain {
     for (const s of this.sidings) s.age += dt;
     this.sidings = this.sidings.filter(s => s.age < 1.4);
     /* steam from the chimney in Full steam, and a little puff now and then */
-    if (this.fx && !this.fin && (this.fsK > 0.5 || this.tootK > 0.6) && !this.reduced){ this.chimney -= dt; if (this.chimney <= 0){ this.chimney = 0.14; this.fx.dust(L.engineX + 290 * L.u, L.rail - 240 * L.u, 0, 'earth.snow', 3); } }
+    if (this.fx && !this.fin && (this.fsK > 0.5 || this.tootK > 0.6) && !this.reduced){ this.chimney -= dt; if (this.chimney <= 0){ this.chimney = 0.14; this.fx.dust(L.engineX + 285 * L.tu, L.wy - 270 * L.tu, 0, 'earth.snow', 3); } }
     /* the children: where they stand (smoothed), and the move they are doing */
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
       const p = pose.players[i], want2 = p && p.present && p.centre ? clamp(p.centre.x, 0.12, 0.88) : (i + 0.5) / Math.max(1, this.players);
@@ -418,31 +422,31 @@ class MoveTrain {
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
-    const L = layout(W, H), u = L.u, t = this.t > 0 ? this.t : this.idle, rail = L.rail;
+    const L = this._L(W, H), u = L.u, tu = L.tu, t = this.t > 0 ? this.t : this.idle;
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     scenery(c, W, H, { t, d: this.dist, reduced: this.reduced });
-    bridge(c, W, H, this.bridgeK, this.dist, t);
-    if (this.sidings.length) siding(c, W, H, 1);
+    bridge(c, W, H, this.bridgeK, this.dist, t, L);
+    if (this.sidings.length) siding(c, W, H, 1, L);
     /* the tunnel: its dark inside behind the train (over the carriages only; the engine stays outside) */
-    const tx0 = L.slotX(MAX_CARS - 1) - 40 * u, tx1 = L.engineX - 14 * u;
-    tunnelBack(c, W, H, tx0, tx1, this.tunnelK);
+    const tx0 = Math.max(-200 * u, L.slotX(Math.max(1, this.chain.length) - 1) - 40 * u), tx1 = L.engineX - 14 * u;
+    tunnelBack(c, W, H, tx0, tx1, this.tunnelK, L);
     const rot = this.dist * 0.05;
     /* the carriages that have uncoupled drop away onto the siding */
     for (const s of this.sidings){
-      const k = ease(s.age / 1.2), x = L.slotX(0) - k * 60 * u, y = rail + k * 150 * u;
-      carriage(c, x, y, u * (1 - 0.2 * k), { pose: s.car.move, col: s.car.col, golden: s.car.golden, a: 1 - k, rot });
+      const k = ease(s.age / 1.2), x = L.slotX(0) - k * 60 * u, y = L.wy + k * 150 * u;
+      carriage(c, x, y, tu * (1 - 0.2 * k), { pose: s.car.move, col: s.car.col, golden: s.car.golden, a: 1 - k, rot });
     }
     this.chain.forEach((car) => {
-      const x = L.slotX(car.pos), over = x < -CAR.w * u || x > W;
+      const x = L.slotX(car.pos), over = x < -CAR.w * tu || x > W;
       if (over) return;
-      carriage(c, x, rail - 8 * u, u, { pose: car.move, col: car.col, golden: car.golden, hidden: car.hidden, lit: car.lit, ring: car.ring, pulse: car.pulse, wob: Math.sin(car.wobT * 22) * 0.07 * car.wob, hop: car.hop, rot, stars: car.stars, t: t, a: car.a });
+      carriage(c, x, L.wy, tu, { pose: car.move, col: car.col, golden: car.golden, hidden: car.hidden, lit: car.lit, ring: car.ring, pulse: car.pulse, wob: Math.sin(car.wobT * 22) * 0.07 * car.wob, hop: car.hop, rot, stars: car.stars, t: t, a: car.a });
     });
-    tunnelFront(c, W, H, tx0, tx1, this.tunnelK);
-    engine(c, L.engineX, rail, u, { flag: this.flagCol, flagK: this.flagK, toot: this.tootK, rot, t, cubo: this.cubo });
-    if (!this.reduced) speedLines(c, W, H, t, this.fsK * 0.9);
+    tunnelFront(c, W, H, tx0, tx1, this.tunnelK, L);
+    engine(c, L.engineX, L.wy, tu, { flag: this.flagCol, flagK: this.flagK, toot: this.tootK, rot, t, cubo: this.cubo });
+    if (!this.reduced) speedLines(c, W, H, t, this.fsK * 0.9, L);
     /* a cow ambles by on the grass between the train and the children */
     const ct = t - this.cowAt;
-    if (ct >= 0 && ct < 6){ const x = W * (0.62 - 0.0 - Math.max(0, ct - 1.5) * 0.12); cow(c, x, rail + 150 * u, 1.0 * u, -1, Math.max(0, ct - 1.5) * 1.5); }
+    if (ct >= 0 && ct < 6){ const x = W * (0.62 - 0.0 - Math.max(0, ct - 1.5) * 0.12); cow(c, x, L.wy + 48 * u, 1.1 * u, -1, Math.max(0, ct - 1.5) * 1.5); }
     if (!this.hidePlayers) this._kids(c, W, H, L, t);
     if (this.ph === 1 && !this.fin) this._offers(c, W, H, L, t);
     if (this.fx) this.fx.draw(c);
@@ -463,9 +467,10 @@ class MoveTrain {
     }
   }
   _offerPos(k, W, H){
-    const L = layout(W, H), m = this.offered.length, K = CAR.K * L.u * 0.95, sp = K * 1.3;
+    const L = this._L(W, H), m = this.offered.length, K = CAR.K * L.u * 1.15, sp = K * 1.28;
     const dx = this.driver >= 0 ? this.kidX[this.driver] * W : W * 0.5;
-    return { x: clamp(dx + (k - (m - 1) / 2) * sp, K, W - K), y: H * 0.605, K };
+    /* big cards just over the driver's head (they may cover the foot of the train's cards for the 2 s of the pick) */
+    return { x: clamp(dx + (k - (m - 1) / 2) * sp, K * 0.65, W - K * 0.65), y: L.floor - L.kidH - K * 0.66 - 24 * L.u, K };
   }
   _cardAt(px, py){
     for (let k = 0; k < this.offered.length; k++){ const q = this._offerPos(k, this.W, this.H); if (Math.abs(px - q.x) < q.K * 0.62 && Math.abs(py - q.y) < q.K * 0.62) return k; }
@@ -474,6 +479,10 @@ class MoveTrain {
   /* the moves on offer, floating by the driver; the one Cubo would pick glows; a picked one pops and the others fade */
   _offers(c, W, H, L, t){
     const m = this.offered.length;
+    if (m){
+      const a = this._offerPos(0, W, H), z = this._offerPos(m - 1, W, H), dx = this.driver >= 0 ? this.kidX[this.driver] * W : W * 0.5;
+      offerBubble(c, a.x - a.K * 0.72, a.y - a.K * 0.86, z.x + z.K * 0.72, a.y + a.K * 0.68, clamp(dx, a.x - a.K * 0.4, z.x + z.K * 0.4), L.floor - L.kidH + 4 * L.u, L.u);
+    }
     for (let k = 0; k < m; k++){
       const q = this._offerPos(k, W, H), mv = this.offered[k], chosen = this.picked === mv, other = this.picked && !chosen;
       offerCard(c, mv, q.K, q.x, q.y, t, { glow: !this.picked && mv === this.R.def ? 0.5 + 0.5 * Math.sin(t * 6) : 0, picked: chosen ? Math.min(1, (this.t - this.pickAt) * 5) : 0, fade: other ? 0.25 : 1 });
