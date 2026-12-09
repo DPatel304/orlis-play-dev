@@ -3,21 +3,32 @@
 **Status:** built, in LABS (Settings > Testing > Test games, or `?game=lost-alien-ship`). The owner approved the mock-ups on 2026-12-08 with these answers: shared wires, plain jumps, one team lean, Zib and the look as drawn, and **no 90-second limit** ("change it to what makes sense. There doesn't necessarily have to be a timer at all"): decision [0122](../decisions/0122-lost-alien-ship-has-no-clock.md).
 
 ## How it plays (as built)
-There is **no clock**. Each room opens as soon as it is solved, then the next room fades in.
-1. **Wires (reach).** Plugs light by the children's hands. One child alone stretches between their own two plugs. With two or more, each wire hangs between two neighbours (a plug by each one's inner hand), so every wire needs two friends; a touched end stays lit until the other is touched. Three sets (shoulder height, up high, a little lower) light the door's three lamps. The plugs follow the children's hands until touched. Zib's pet peeps out of a vent.
-2. **Fuel (jump).** A springy pump under each child; every jump squashes it and a blob of fuel rides the pipe into the big shared tank (10 jumps alone, 22 for four). Half full, a big bubble bursts into little ones; full, Zib does a loop and the door opens.
-3. **Antenna (lean).** Home, a smiling ringed planet, sits to one side of the big screen. The dish follows the team's average lean; while the beam is on home the ring round it fills. Three homes (right, left, far right) open the way out. The dish boings after the first one, and home waves each time.
-4. **Blast off (jump).** Out in the garden, jumps light the five lamps of the engine gauge (6 jumps alone, 12 for four). Full, the ship lifts off, hovers while Zib waves from the dome, and flies away. Then the shell's results: one team stand, "We did it!".
+There is **no clock**. Each room opens as soon as it is solved, then the next room fades in. **More children, more to do** (the owner, 2026-12-09: four finished in about 40 s): every room has a little more work for each extra child, counted from the children who are there as the room begins (the shell makes the game for every seat).
 
-**Nothing gets stuck.** After 3 s with nothing happening a hint appears by itself: a dotted ghost hand drifts to a waiting plug, the pumps glow and Zib bounces, a big curved arrow shows the way to lean, or the gauge's next lamp twinkles. A few seconds later the game helps: a plug floats to the nearest hand, the dish turns by itself, the tank and the gauge fill slowly on their own. A plug nobody reaches plugs itself in at 14 s. A round where nobody moves at all still ends, in about 2 min 20 s.
+| | one child | two | three | four |
+|---|---|---|---|---|
+| Wire sets (door lamps) | 4 | 5 | 6 | 7 |
+| Jumps to fill the tank | 14 | 30 | 46 | 62 |
+| Homes to find | 3 | 4 | 5 | 6 |
+| Ring fill time on each home | 1.2 s | 1.4 s | 1.6 s | 1.8 s |
+| Jumps to fire the engines | 8 | 14 | 20 | 26 |
 
-**How the moves are read:** the existing detectors only (0116). Any hand of anyone lights any plug (`TOUCH`, 0.085 of the screen height); jumps from `JumpWatch` with the light `HOP` settings; the lean from `LeanWatch`, averaged over everyone. The children show as Pop Party's see-through silhouettes in their colours, with their hand orbs. With the mouse: the pointer is a hand, a click is a jump, the pointer's side is the lean.
+1. **Wires (reach).** Plugs light by the children's characters' hands. One child alone stretches between their own two plugs. With two or more, each wire hangs between two neighbours (a plug by each one's inner hand), so every wire needs two friends; a touched end stays lit until the other is touched. Each set is at a new height (shoulder height, up high, a little lower, and so on) and lights one of the door's lamps. The plugs follow the characters until touched. Zib's pet peeps out of a vent.
+2. **Fuel (jump).** A springy pump under each child's character; every jump squashes it (the character hops up and lands with a squash) and a blob of fuel rides the pipe into the big shared tank. Half full, a big bubble bursts into little ones; full, Zib does a loop and the door opens.
+3. **Antenna (lean).** Home, a smiling ringed planet, sits to one side of the big screen. The dish follows the team's average lean (the characters lean too); while the beam is on home the ring round it fills. Homes in turn: right, left, far right, then (for more children) a little left, far left, a little right. The dish boings after the first one, and home waves each time.
+4. **Blast off (jump).** Out in the garden, jumps light the five lamps of the engine gauge; the ship rumbles and puffs steam, more as the gauge fills. Full, the gauge gives way to **three big lamps that light one by one** (0.8 s apart, no numbers or words) while the ship shakes harder and the steam billows; then all three flash white, the engines fire with a big cloud rolling out along the grass, and the ship climbs on a long trail of flame to hover while Zib waves both arms from the dome, then flies away. About 8 s from full gauge to the end. Then the shell's results: one team stand, "We did it!".
 
-**Code:** `app/src/games/labs/lost-alien-ship.js` (rules), `lost-alien-ship-art.js` (Zib, the ship, the rooms, the cover), test `app/test/lost-alien-ship.test.mjs`, playtest brain in `app/tools/playtest/rig.mjs`.
+**The children as their own characters** (the owner, 2026-12-09: the see-through silhouettes covered the rooms, Zib and the tank). Each child is drawn as their own Orlis character (their profile's look, `crew.lookOf`), posed as they are by the shell's `figure()` (arms, legs, lean, head), standing on the deck under them at half their size in the camera (0.24 to 0.38 of the screen's height), grinning for a moment after they did something. Neighbours never stand on top of each other: each pair keeps room for both their arms and a wire between them, the row stays on the screen, and two swap places only when their children clearly have. A jump is a cartoon hop (stretch up, squash on landing); in the antenna room the characters lean a little more with their child. **Hands are read on the character**: a hand's place from the child's own shoulder, scaled from the child's arm to the character's, so a stretched arm puts the character's fist (a small mitt in the child's colour) on the plug. A plug sits 0.88 of the character's arm from its shoulder; a hand within half a character's arm lights it. The shell's hand orbs are not drawn in this game (the mitts are the hands).
 
-**Checked:** the game's tests (10); the full suites; the real app with the playtest bodies, one child (pixel ratio 1 and 2) and four (a family of 2 grown-ups and 2 children), both played to the results with no drawing drift. The rig's family took about 39 s, one child about 53 s; real children will be slower.
+**Nothing gets stuck.** After 3 s with nothing happening a hint appears by itself: a dotted ghost hand drifts to a waiting plug, the pumps glow and Zib bounces, a big curved arrow shows the way to lean, or the gauge's next lamp twinkles. A few seconds later the game helps: a plug floats to the nearest hand, the dish turns by itself, the tank and the gauge fill slowly on their own. A plug nobody reaches plugs itself in at 14 s. A round where nobody moves at all still ends: about 2 min 30 s alone, 3 min for two, 3 min 45 s for four (the test checks it is under 5 min).
 
-**Not checked yet:** a real camera, real children, the real TV. In particular: how long a family really takes; whether two children find the wire between them; whether leaning together is clear with no words; whether 3 sets of wires and 10 to 22 jumps feel right.
+**How the moves are read:** the existing detectors only (0116). Any hand of anyone lights any plug; jumps from `JumpWatch` with the light `HOP` settings; the lean from `LeanWatch`, averaged over everyone. With the mouse: the pointer is a hand (the character stands under it), a click is a jump, the pointer's side is the lean.
+
+**Code:** `app/src/games/labs/lost-alien-ship.js` (rules, the characters), `lost-alien-ship-art.js` (Zib, the ship, the rooms, the blast-off steam, flame trail and countdown lamps, the cover), test `app/test/lost-alien-ship.test.mjs`, playtest brain in `app/tools/playtest/rig.mjs` (it now reaches where `asks()` says the child's own hand must go).
+
+**Checked (2026-12-09 rework):** the game's tests (12); `no-purple-no-hand-dots`; the real app with the playtest bodies, played to the results with no drawing drift: one child about 57 s (was about 53 s), two about 58 s, a family of four (2 grown-ups, 2 children) about 74-79 s over runs (was about 39 s). Real children will be slower.
+
+**Not checked yet:** a real camera, real children, the real TV. In particular: whether children read the small mitts on their characters as their hands and find the plugs; how long a family really takes; whether two children find the wire between them; whether leaning together is clear with no words; whether the countdown lamps read as "get ready" without numbers.
 
 ## The original brief (from the mock-up stage)
 The brief below is as it was shown with the mock-ups. Where it talks about a 90 s timeline, decision 0122 replaced it: the rooms now open when solved.
@@ -30,7 +41,7 @@ The brief below is as it was shown with the mock-ups. Where it talks about a 90 
 ## 2. Game type and kit
 A fixed-stage **2D kit** game (0074, 0076) with shared team progress, built as its own game file like Move Train and Strike a Pose (it is closest to **Catch/Pop**: things to reach and touch). No new game type, no new detector: it uses the existing reach (hand touch), jump and lean detectors and move cards.
 
-New art: Zib, the ship (outside), the ship's inside (one room drawn three ways), plugs and wires, pumps and the tank, the antenna and the big screen. Reused: Cubo avatars, hand orbs, lettering, confetti and sparkles, the palette.
+New art: Zib, the ship (outside), the ship's inside (one room drawn three ways), plugs and wires, pumps and the tank, the antenna and the big screen. Reused: Cubo avatars, hand orbs (since 2026-12-09: the children's own characters with small mitts), lettering, confetti and sparkles, the palette.
 
 ## 3. Players and moods
 1-4 children, all on one team. Works for one 3-year-old alone (every plug, pump and lean is theirs). Moods: `team`, `move`.
@@ -73,13 +84,13 @@ No new song (0116): the Orlis music plays. Existing effects: a pop for a plug, a
 - **Jumping on a pump** is a plain jump (the existing detector), not a jumping jack (that would be a new detector).
 - New art is a fair amount (alien, ship, three rooms); drawing cost must stay at or below Pop Party's.
 
-## Pictures from the built game (playtest bodies, not real children)
+## Pictures from the built game (playtest bodies, not real children; 2026-12-09 rework)
 | | |
 |---|---|
-| ![](stills/1-wires-four.jpg) Wires, four (shared) | ![](stills/2-fuel-four.jpg) Fuel, four |
-| ![](stills/3-antenna-four.jpg) Antenna, four | ![](stills/4-blast-off-four.jpg) Blast off |
-| ![](stills/6-wires-one-dpr2.jpg) Wires, one child (pixel ratio 2) | ![](stills/7-fuel-one-dpr2.jpg) Fuel, one child (pixel ratio 2) |
-| ![](stills/5-results-four.jpg) Results: one team stand | |
+| ![](stills/1-wires-four.jpg) Wires, four (shared, their own characters) | ![](stills/2-fuel-four.jpg) Fuel, four on their pumps |
+| ![](stills/3-antenna-four.jpg) Antenna, four | ![](stills/8-countdown-four.jpg) Blast off: the countdown lamps, steam |
+| ![](stills/4-blast-off-four.jpg) Blast off: the flame trail, Zib waving | ![](stills/5-results-four.jpg) Results: one team stand |
+| ![](stills/6-wires-one.jpg) Wires, one child | ![](stills/7-fuel-one.jpg) Fuel, one child |
 
 ## Pictures (mock-ups, synthetic, not the game)
 Made with `node tools/lost-alien-ship-mock.mjs` (in `app/`). 

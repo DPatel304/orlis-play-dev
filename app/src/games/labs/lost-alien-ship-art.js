@@ -1,7 +1,7 @@
 /* Lost Alien Ship's art (LABS; the brief: docs/lost-alien-ship/README.md). Everything is drawn at 1080 p sizes times u = H / 1080.
    The still pictures (the inside of the ship, the garden) are baked once with sprite(); the moving parts are drawn live.
    Colours by palette name only: the ship's lilac (shade.*), Zib in thing.orange, the room's one object colour thing.teal, lit things ui.gold.
-   Player colours are never used here: the children's own colours are drawn by the shell's avatars. */
+   Player colours are never used here: the children's own characters and their mitts are drawn by the game file. */
 import { color, alpha } from '../assets/palette.js';
 import { sprite } from '../../ui/draw-cache.js';
 
@@ -99,10 +99,11 @@ export function shipDoor(c, x, base, u, lamps, of, open = 0, t = 0){
   const half = (w / 2) * (1 - open);
   c.fillStyle = color('toy.steel'); c.strokeStyle = INK(); c.lineWidth = 5 * u;
   if (half > 2){ rr(c, x - w / 2, base - h, half, h, 20 * u); c.fill(); c.stroke(); rr(c, x + w / 2 - half, base - h, half, h, 20 * u); c.fill(); c.stroke(); }
+  const gap = Math.min(76, 300 / Math.max(1, of - 1)) * u, lr = Math.min(22, gap / u * 0.36) * u;    /* (up to seven lamps fit over the door) */
   for (let i = 0; i < of; i++){
-    const lx = x + (i - (of - 1) / 2) * 76 * u, ly = base - h - 70 * u, on = i < lamps;
+    const lx = x + (i - (of - 1) / 2) * gap, ly = base - h - 70 * u, on = i < lamps;
     if (on){ const g = c.createRadialGradient(lx, ly, 4 * u, lx, ly, 60 * u); g.addColorStop(0, alpha('ui.gold', 0.8)); g.addColorStop(1, alpha('ui.gold', 0)); c.fillStyle = g; c.beginPath(); c.arc(lx, ly, 60 * u, 0, TAU); c.fill(); }
-    c.fillStyle = on ? color('ui.gold') : color('shade.shadow'); c.beginPath(); c.arc(lx, ly, 22 * u, 0, TAU); c.fill(); c.lineWidth = 4 * u; c.strokeStyle = INK(); c.stroke();
+    c.fillStyle = on ? color('ui.gold') : color('shade.shadow'); c.beginPath(); c.arc(lx, ly, lr, 0, TAU); c.fill(); c.lineWidth = 4 * u; c.strokeStyle = INK(); c.stroke();
   }
   c.restore();
   void t;
@@ -304,8 +305,8 @@ export function leanArrow(c, x, y, u, dir, a = 1){
 
 /* ================= outside: the ship ================= */
 /* the ship: a round friendly saucer with a glass dome; (x, y) the middle of its body, s its scale (1 at 1080 p = 660 px wide).
-   flame 0..1 (the engines), zib: draw Zib in the dome waving; lights: the rim lights on */
-export function ship(c, x, y, s, { tilt = 0, flame = 0, smoke = 0, zib: zibIn = false, lights = 1, t = 0 } = {}){
+   flame 0..1 (the engines), zib: draw Zib in the dome; wave: 0 Zib holds on (the countdown), 1 waves one arm, 2 both; lights: the rim lights on */
+export function ship(c, x, y, s, { tilt = 0, flame = 0, smoke = 0, zib: zibIn = false, wave = 1, lights = 1, t = 0 } = {}){
   c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s); c.lineJoin = 'round';
   if (flame > 0){
     for (const [d, k] of [[-1, 1], [0, 1.25], [1, 1]]){
@@ -318,7 +319,7 @@ export function ship(c, x, y, s, { tilt = 0, flame = 0, smoke = 0, zib: zibIn = 
   for (const d of [-1, 1]){ c.beginPath(); c.moveTo(d * 150, 40); c.lineTo(d * 220, 130); c.stroke(); c.fillStyle = color('toy.steel'); rr(c, d * 220 - 34, 122, 68, 20, 8); c.fill(); c.lineWidth = 6; c.stroke(); c.lineWidth = 12; }
   const dome = () => { c.beginPath(); c.ellipse(0, -40, 150, 140, 0, Math.PI, 0); c.closePath(); };
   dome(); c.fillStyle = alpha('sky.low', 0.85); c.fill();
-  if (zibIn){ c.save(); dome(); c.clip(); zib(c, 0, -100, 95, { face: 'happy', arm: 'down', arm2: 'wave', glow: false, t }); c.restore(); }
+  if (zibIn){ c.save(); dome(); c.clip(); zib(c, 0, wave > 1 ? -92 : -100, 95, { face: wave ? 'happy' : 'oh', arm: wave > 1 ? 'wave' : 'down', arm2: wave ? 'wave' : 'up', glow: false, t: wave > 1 ? t * 1.4 : t }); c.restore(); }
   dome(); c.strokeStyle = INK(); c.lineWidth = 8; c.stroke();
   c.strokeStyle = alpha('shade.card', 0.9); c.lineWidth = 12; c.beginPath(); c.arc(-40, -60, 90, Math.PI * 1.15, Math.PI * 1.45); c.stroke();
   c.fillStyle = color('toy.steel'); c.strokeStyle = INK(); c.lineWidth = 8; c.beginPath(); c.ellipse(0, 0, 330, 90, 0, 0, TAU); c.fill(); c.stroke();
@@ -331,6 +332,55 @@ export function ship(c, x, y, s, { tilt = 0, flame = 0, smoke = 0, zib: zibIn = 
   }
   c.restore();
   if (smoke > 0){ c.save(); c.globalAlpha *= smoke; c.fillStyle = alpha('shade.light', 0.85); for (const [dx, dy, r] of [[180, -170, 46], [230, -240, 62], [300, -320, 76]]){ c.beginPath(); c.arc(x + dx * s, y + (dy - Math.sin(t + dx) * 10) * s, r * s, 0, TAU); c.fill(); } c.restore(); }
+}
+/* ================= the blast off ================= */
+/* steam and smoke round the engines of a ship sitting at (x, ground): k 0..1, more and bigger puffs as the gauge fills, rising and drifting out both sides */
+export function steam(c, x, ground, u, k, t = 0){
+  if (k <= 0) return;
+  const n = 3 + Math.round(k * 9);
+  c.save();
+  for (let j = 0; j < n; j++){
+    const side = j % 2 ? 1 : -1, ph = (t * (0.55 + 0.25 * k) + j * 0.618) % 1, ex = side * (40 + (j % 3) * 70) * u;
+    const px = x + ex + side * ph * (90 + 160 * k) * u, py = ground - 10 * u - ph * (80 + 170 * k) * u, r = (16 + ph * 46) * u * (0.6 + 0.8 * k);
+    c.globalAlpha = (1 - ph * ph) * Math.min(1, 0.55 + k);
+    c.fillStyle = color('earth.snow'); c.strokeStyle = alpha('shade.mid', 0.8); c.lineWidth = 3 * u;
+    c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill(); c.stroke();
+  }
+  c.restore();
+}
+/* the big puff as the engines fire: clouds rolling out along the ground both ways; k 0..1 through it */
+export function groundCloud(c, x, ground, u, k){
+  if (k >= 1) return;
+  c.save(); c.globalAlpha *= 1 - k * k;
+  const spread = (120 + 760 * Math.sqrt(k)) * u;
+  for (let j = 0; j < 14; j++){
+    const f = (j % 7) / 6, side = j < 7 ? -1 : 1, px = x + side * spread * (0.25 + 0.75 * f), py = ground - (14 + (j % 3) * 22) * u - k * 40 * u * (1 - f), r = (70 - 30 * f) * u * (0.7 + 0.6 * k);
+    c.fillStyle = color(j % 3 ? 'earth.snow' : 'shade.light'); c.strokeStyle = alpha('shade.mid', 0.7); c.lineWidth = 3 * u;
+    c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill(); c.stroke();
+  }
+  c.restore();
+}
+/* the trail of flame under a climbing ship: from (x, y) straight down for len px, k the ship's scale (1 full size); it flickers */
+export function flameTrail(c, x, y, len, k, u, t = 0){
+  c.save(); c.lineJoin = 'round';
+  const w = 120 * u * k, wob = (q) => Math.sin(t * 31 + q) * 10 * u * k;
+  const g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, color('earth.snow')); g.addColorStop(0.25, color('ui.gold')); g.addColorStop(0.7, color('thing.orange')); g.addColorStop(1, alpha('thing.orange', 0));
+  c.fillStyle = g; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * 0.55 + wob(1), y + len * 0.5, x + wob(2), y + len); c.quadraticCurveTo(x + w * 0.55 + wob(3), y + len * 0.5, x + w, y); c.closePath(); c.fill();
+  c.fillStyle = alpha('earth.snow', 0.9); c.beginPath(); c.moveTo(x - w * 0.4, y); c.quadraticCurveTo(x + wob(4) * 0.5, y + len * 0.45, x + w * 0.4, y); c.closePath(); c.fill();
+  c.restore();
+}
+/* the countdown over the garden: n big round lamps that light gold one by one; go: all of them flash white-hot together, pulsing (no numbers, no words); a: fade */
+export function countLamps(c, x, y, u, lit, n, go = false, t = 0, a = 1){
+  if (a <= 0) return;
+  c.save(); c.globalAlpha *= a; const gap = 150 * u, R = 50 * u, w = (n - 1) * gap + 2 * R + 50 * u;
+  c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6 * u; rr(c, x - w / 2, y - R - 25 * u, w, 2 * R + 50 * u, R + 25 * u); c.fill(); c.stroke();
+  for (let i = 0; i < n; i++){
+    const lx = x + (i - (n - 1) / 2) * gap, on = go || i < lit, name = go ? 'earth.snow' : 'ui.gold', pop = on && !go ? 1 : go ? 1 + 0.08 * Math.sin(t * 18) : 1;
+    if (on){ const g = c.createRadialGradient(lx, y, 6 * u, lx, y, R * 2.2); g.addColorStop(0, alpha('ui.gold', go ? 0.95 : 0.8)); g.addColorStop(1, alpha('ui.gold', 0)); c.fillStyle = g; c.beginPath(); c.arc(lx, y, R * (go ? 2.8 : 2.2), 0, TAU); c.fill(); }
+    c.fillStyle = on ? color(name) : color('shade.light'); c.beginPath(); c.arc(lx, y, R * pop, 0, TAU); c.fill(); c.lineWidth = 5 * u; c.strokeStyle = INK(); c.stroke();
+    if (on){ c.fillStyle = alpha('shade.card', 0.7); c.beginPath(); c.arc(lx - R * 0.35, y - R * 0.35, R * 0.22, 0, TAU); c.fill(); }
+  }
+  c.restore();
 }
 /* the power gauge on the ship's side in the finale: a row of lamps, `k` of `n` lit */
 export function gauge(c, x, y, u, k, n){

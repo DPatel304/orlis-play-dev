@@ -1305,9 +1305,10 @@ export const BRAINS = {
         if (!mine.length){ p.releaseHands(now); p.state = 'idle'; return; }
         if (p.mem.seenAt == null || p.mem.set !== g.set){ p.mem.set = g.set; p.mem.seenAt = now + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.6; }
         if (now < p.mem.seenAt){ p.releaseHands(now); return; }
-        const q = mine[0], side = q.x < p.sx ? 'l' : 'r';
+        /* (a plug's x, y are where this body's own hand goes for its character's hand to touch it; side: which of the character's hands) */
+        const q = mine[0], side = q.side != null ? (q.side < 0 ? 'l' : 'r') : q.x < p.sx ? 'l' : 'r';
         p.approach(q.x, q.y, now, { hand: side });
-        if (mine[1]){ const q2 = mine[1], s2 = q2.x < p.sx ? 'l' : 'r'; if (s2 !== side) p.approach(q2.x, q2.y, now, { hand: s2 }); }
+        if (mine[1]){ const q2 = mine[1], s2 = q2.side != null ? (q2.side < 0 ? 'l' : 'r') : q2.x < p.sx ? 'l' : 'r'; if (s2 !== side) p.approach(q2.x, q2.y, now, { hand: s2 }); }
         return;
       }
       if (a.room === 'antenna'){
