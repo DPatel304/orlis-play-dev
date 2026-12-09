@@ -1,5 +1,5 @@
 /* Glow Beats fly-in demo video (MOCK ONLY): renders tools/glow-beats-4moves-mock.html?frame=video frame by frame, then muxes a slice of the song.
-     cd app && node tools/glow-beats-fly-in-video.mjs [--out /mnt/project-files/orlis/glow-beats/4moves/glow-beats-fly-in-demo-v2.mp4] [--frames /tmp/gb-video-frames2] [--only-frame 120]
+     cd app && node tools/glow-beats-fly-in-video.mjs [--out /mnt/project-files/orlis/glow-beats/4moves/glow-beats-fly-in-demo-v3.mp4] [--frames /tmp/gb-video-frames3] [--only-frame 120]
    Slice: the Drop starts at 30 s (sections 8+14+8 s), which is song beat 60; the video starts on that beat. */
 import http from 'node:http';
 import { dirname, resolve, extname, join } from 'node:path';
@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
-const OUT = opt('out', '/tmp/glow-beats-fly-in-demo-v2.mp4'), FR = opt('frames', '/tmp/gb-video-frames2'), FPS = 30, BPM = 119.998, FIRST = 0.026, START_BEAT = 60, BEATS = 28;
+const OUT = opt('out', '/tmp/glow-beats-fly-in-demo-v3.mp4'), FR = opt('frames', '/tmp/gb-video-frames3'), FPS = 30, BPM = 119.998, FIRST = 0.026, START_BEAT = 60, BEATS = 28;
 const BEAT_S = 60 / BPM, T0 = FIRST + START_BEAT * BEAT_S, DUR = BEATS * BEAT_S, N = Math.round(DUR * FPS), only = opt('only-frame', null);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.json': 'application/json' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');

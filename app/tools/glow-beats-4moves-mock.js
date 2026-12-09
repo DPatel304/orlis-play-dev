@@ -297,7 +297,7 @@ const ORBC = PLAYER_COLORS[0];
 const VMOVES = [
   [3, [['high-left'], ['high-right']]], [5, [['low-left'], ['low-right']]],
   [7, [['far-left-up'], ['far-left-down']]], [9, [['far-right-up'], ['far-right-down']]],
-  [24, [['high-left', true], ['high-right']]]
+  [24, [['high-left'], ['high-right']]]
 ];
 const HOLD_L = 14, HOLD_ID = 'high-right', HOLD_END = HOLD_L + 4;
 const REST_L = [0.43 * W, 0.74 * H], REST_R = [0.57 * W, 0.74 * H];
@@ -314,14 +314,11 @@ function handAt(path, b){
   for (const seg of path){ if (b < seg[0]){ const k = sm((b - prev[1]) / (seg[0] - prev[1])); return [prev[2][0] + (seg[2][0] - prev[2][0]) * k, prev[2][1] + (seg[2][1] - prev[2][1]) * k]; } if (b <= seg[1]) return seg[2]; prev = seg; }
   return prev[2];
 }
-/* the straight flight: from the far end of the road (its vanishing point) to the spot, on one straight line; a gentle ease-in (the speed grows
-   from 0.4 to 1.6 of the average), and the size grows with the same progress. */
-const VPT = [0.5 * W, ROAD_Y0 * H];
-const flightE = f => 0.4 * f + 0.6 * f * f;
-function flyAt(id, f){
-  const [, fx, fy] = spot(id), e = flightE(f);
-  return [VPT[0] + (W * fx - VPT[0]) * e, VPT[1] + (H * fy - VPT[1]) * e, 0.1 + 0.9 * e];     /* x, y, size (share of full) */
-}
+/* v3 flight: one straight line from the far end of the road to the spot at CONSTANT speed (no easing); e runs E0 -> 1 over FLIGHT beats and the size is the same e.
+   The pad stops dead on its spot on the beat (e is clamped to 1, nothing moves after landing). */
+const VPT = [0.5 * W, ROAD_Y0 * H], E0 = 0.1, E_SPEED = (1 - E0) / FLIGHT;      /* E_SPEED: e per beat */
+const posAt = (id, e) => { const [, fx, fy] = spot(id); return [VPT[0] + (W * fx - VPT[0]) * e, VPT[1] + (H * fy - VPT[1]) * e]; };
+const LAND_TOL = 0.004;                                  /* a frame within 0.004 beat (6 ms) before the beat counts as landed (the beat is not a whole number of frames) */
 /* the plain pad, solid and unchanged at every size */
 const solidPad = (x, y, r, bonus, fade = 0) => drawPad(c, x, y, r, bonus ? BONUS_COL : PAD_COL, { k: 1, kind: bonus ? 'gold' : 'pad', cue: null, pulse: 0, fade });
 /* the hit: one short (0.4 s), small, clean burst: a thin outline growing a little, and six tiny hexes drifting out; the pad brightens and fades */
@@ -336,21 +333,31 @@ function smallBurst(x, y, R, hex, k){
   }
   c.restore();
 }
-/* HOLD pad v2: its dark ring bed and dim orange groove always show (also in flight); once held, one quarter of the ring fills per beat (flat gold, a bright tick each beat). No glow, no pulse. */
-function holdPad2(x, y, R, beats, fade = 0){
-  const rr0 = R * 1.62, w = R * 0.2, top = -Math.PI / 2;
-  c.save(); c.globalAlpha = 1 - fade; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, y, rr0, 0, TAU); c.strokeStyle = alpha('night.shade', 0.85); c.lineWidth = w + R * 0.12; c.stroke();
-  c.strokeStyle = alpha(PAD_COL, 0.45); c.lineWidth = w; c.stroke();
-  if (beats > 0){ c.beginPath(); c.arc(x, y, rr0, top, top + TAU * Math.min(1, beats / 4)); c.strokeStyle = color('ui.gold'); c.lineWidth = w; c.stroke(); }
-  c.restore();
-  for (let i = 1; i <= 4; i++){
-    const an = top + TAU * i / 4, lit = beats >= i;
-    c.save(); c.translate(x + Math.cos(an) * rr0, y + Math.sin(an) * rr0); c.rotate(an); c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-R * 0.17, 0); c.lineTo(R * 0.17, 0); c.strokeStyle = INK(); c.lineWidth = R * 0.2; c.stroke();
-    c.strokeStyle = lit ? color('toy.cream') : alpha(PAD_COL, 0.95); c.lineWidth = R * 0.11; c.stroke(); c.restore();
+/* SNAKE hold (v3): an orange hex head with a long solid orange body behind it, back along the flight line toward the end of the road, narrowing with distance.
+   Every point of the body flies at the pad's constant speed; the head stops on its spot at the beat, the body keeps sliding in and is swallowed by the head,
+   so the tail's end is where a pad 4 beats behind would be, and is gone exactly when the hold ends. A thin dark segment line per beat shows the body flowing in. */
+const E_MIN = 0.02;
+function snake(id, R, b, L){
+  const tau0 = L - FLIGHT, tauT = L;                              /* body points pass the start line at beats tau0 (head) .. tauT (tail end) */
+  const eOf = tau => Math.min(1, E0 + E_SPEED * (b - tau));
+  const eH = eOf(tau0), eT = Math.max(E_MIN, eOf(tauT));
+  if (eT >= eH - 1e-4) return;
+  const col = color(PAD_COL), ink = INK(), n = Math.max(40, Math.ceil((eH - eT) * 260));
+  const pt = i => { const e = eT + (eH - eT) * i / n, [x, y] = posAt(id, e); return [x, y, R * e * 0.8]; };
+  c.save(); c.lineJoin = 'round';
+  for (const [pass, grow] of [[0, 0.14], [1, 0], [2, 0]]){
+    for (let i = 0; i <= n; i++){
+      const [x, y, r] = pt(i); c.beginPath(); c.arc(x, y, pass === 2 ? r * 0.4 : r + (pass === 0 ? grow * r + 2.5 : 0), 0, TAU);
+      c.fillStyle = pass === 0 ? ink : pass === 1 ? col : alpha('toy.cream', 0.14); c.fill();
+    }
   }
-  solidPad(x, y, R, false, fade);
+  /* one segment line per beat, moving with the body */
+  for (let j = 0; j <= FLIGHT * 2; j++){
+    const e = eOf(tau0 + j * 0.5 * (FLIGHT / FLIGHT)); if (e <= eT + 0.004 || e >= eH - 0.004) continue;
+    const [x, y] = posAt(id, e), r = R * e * 0.8, [x2, y2] = posAt(id, e + 0.01), an = Math.atan2(y2 - y, x2 - x);
+    c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -r); c.lineTo(0, r); c.strokeStyle = alpha('night.shade', 0.55); c.lineWidth = Math.max(1.5, r * 0.12); c.lineCap = 'round'; c.stroke(); c.restore();
+  }
+  c.restore();
 }
 /* the road: straight, flat, one row a beat; an arch every 4 beats goes straight down the middle */
 function roadAtBeat(b){
@@ -362,27 +369,24 @@ function drawVideo(tv){
   const b = tv / BEAT_S, R = H * SPOT_R, TH = 0.4 / BEAT_S;      /* TH: the burst lasts 0.4 s */
   party(c, W, H, { t: SONG_T0 + tv, grid: GRID, wild: 0.4, calm: 0, moon: 0, road: roadAtBeat(b + 0.0001) });
   for (const [id, fx, fy] of SPOTS) socket(W * fx, H * fy, R);          /* all 8 empty sockets, always */
-  const hold = spot(HOLD_ID);
+  const hold = spot(HOLD_ID), burst = (x, y, R1, hit) => {
+    c.save(); c.globalAlpha = 0.4 * (1 - hit); c.translate(x, y); c.beginPath(); hexPath(R1, 1); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
+    smallBurst(x, y, R1, ORBC, hit);
+  };
   /* normal moves */
-  for (const [L, pads] of VMOVES) for (const [id, bonus] of pads){
-    const [, fx, fy] = spot(id), x = W * fx, y = H * fy, f = (b - (L - FLIGHT)) / FLIGHT, hit = (b - L) / TH;
-    if (f <= 0) continue;
-    if (f < 1){ const [px, py, sz] = flyAt(id, f); solidPad(px, py, R * sz, !!bonus); }
-    else if (hit < 1){
-      solidPad(x, y, R, !!bonus, Math.min(0.999, Math.max(0, hit)));
-      c.save(); c.globalAlpha = 0.4 * (1 - hit); c.beginPath(); c.translate(x, y); hexPath(R, 1); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
-      smallBurst(x, y, R, bonus ? color(BONUS_COL) : ORBC, hit);
-    }
+  for (const [L, pads] of VMOVES) for (const [id] of pads){
+    const [, fx, fy] = spot(id), x = W * fx, y = H * fy, f = (b - (L - FLIGHT)) / FLIGHT, hit = (b - L + LAND_TOL) / TH;
+    if (f < 0) continue;
+    if (hit < 0){ const e = E0 + (1 - E0) * f, [px, py] = posAt(id, e); solidPad(px, py, R * e, false); }
+    else if (hit < 1){ solidPad(x, y, R, false, Math.min(0.999, hit)); burst(x, y, R, hit); }
   }
-  /* the hold pad */
-  { const x = W * hold[1], y = H * hold[2], f = (b - (HOLD_L - FLIGHT)) / FLIGHT, hb = b - HOLD_L, hit = (b - HOLD_END) / TH;
-    if (f > 0 && f < 1){ const [px, py, sz] = flyAt(HOLD_ID, f); holdPad2(px, py, R * sz, 0); }
-    else if (f >= 1 && hit < 1){
-      c.save(); holdPad2(x, y, R, Math.min(4, Math.floor(hb + 1e-3)), Math.min(0.999, Math.max(0, hit))); c.restore();
-      if (hit >= 0){
-        c.save(); c.globalAlpha = 0.4 * (1 - hit); c.translate(x, y); c.beginPath(); hexPath(R, 1); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
-        smallBurst(x, y, R * 1.6, color('ui.gold'), hit);
-      }
+  /* the snake: head lands on HOLD_L, the body is gone at HOLD_END */
+  { const x = W * hold[1], y = H * hold[2], hit = (b - HOLD_END + LAND_TOL) / TH, f = (b - (HOLD_L - FLIGHT)) / FLIGHT;
+    if (f >= 0 && hit < 1){
+      if (hit < 0){
+        snake(HOLD_ID, R, Math.min(b, HOLD_END - LAND_TOL), HOLD_L);
+        const e = Math.min(1, E0 + (1 - E0) * f), [px, py] = posAt(HOLD_ID, e); solidPad(px, py, R * e, false);
+      } else { solidPad(x, y, R, false, Math.min(0.999, hit)); burst(x, y, R * 1.2, hit); }
     }
   }
   hands(ORBC, HAND_PATH.map(p => handAt(p, b)));
