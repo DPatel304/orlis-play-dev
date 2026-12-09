@@ -160,15 +160,63 @@ function holdScene(){
   holdLink(hx, hy, x, y, R);
   hands(PLAYER_COLORS[0], [[hx, hy], [0.5 * W, 0.62 * H]]);
 }
-/* strip: the same pad in 4 states (drawn in the top half of the canvas; the screenshot is clipped to 1920 x 540) */
+/* FLY-IN: a hold pad starts small and faint at the far end of the road and flies to its spot over 4 beats, growing, with a soft glow trail.
+   Path: a gentle curve (quadratic) from the vanishing point to the spot. f = 0 far end ... 1 landed. */
+const VP = [0.47, 0.625];
+function flyPos(f, fx, fy){
+  const sx = VP[0], sy = VP[1], cx = 0.40, cy = 0.28, t = f, uu = 1 - t, e = Math.pow(f, 1.4);
+  return [(uu * uu * sx + 2 * uu * t * cx + t * t * fx) * W, (uu * uu * sy + 2 * uu * t * cy + t * t * fy) * H, e];
+}
+function flyTrail(fx, fy, f1, R1){
+  const N = 60;
+  for (let i = 0; i < N; i++){
+    const f = f1 * i / N, [x, y] = flyPos(f, fx, fy), k = i / N, r = R1 * (0.12 + 0.55 * k * k);
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 1.8); g.addColorStop(0, alpha('ui.gold', 0.08 + 0.2 * k)); g.addColorStop(0.5, alpha(PAD_COL, 0.06 + 0.12 * k)); g.addColorStop(1, alpha(PAD_COL, 0));
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.8, 0, TAU); c.fill();
+  }
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (let i = 1; i < N; i++){
+    const [x0, y0] = flyPos(f1 * (i - 1) / N, fx, fy), [x1, y1] = flyPos(f1 * i / N, fx, fy), k = i / N;
+    c.strokeStyle = alpha('toy.cream', 0.1 + 0.5 * k); c.lineWidth = Math.max(1.5, R1 * 0.16 * k); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+  c.restore();
+}
+/* a flying pad: scale and brightness grow with f */
+function flyPad(fx, fy, f, R){
+  const [x, y, e] = flyPos(f, fx, fy), r = R * (0.14 + 0.86 * e);
+  c.save(); c.globalAlpha = 0.35 + 0.65 * e; holdPad(x, y, r, 0); c.restore();
+}
+function holdFlyIn(){
+  const R = H * SPOT_R, [, fx, fy] = SPOTS[1], x = W * fx, y = H * fy;
+  road(); shell(1);
+  for (const [id, sx, sy] of SPOTS) if (id !== 'high-right') socket(W * sx, H * sy, R);
+  socket(x, y, R);
+  c.save(); c.beginPath(); c.arc(x, y, R * 1.62, 0, TAU); c.strokeStyle = alpha(PAD_COL, 0.3); c.lineWidth = R * 0.2; c.stroke(); c.restore();
+  const fs = [0.04, 0.3, 0.57, 0.82];
+  flyTrail(fx, fy, fs[3], R);
+  fs.forEach(f => flyPad(fx, fy, f, R));
+  hands(PLAYER_COLORS[0], [[0.45 * W, 0.62 * H], [0.55 * W, 0.62 * H]]);
+}
+/* strip: the same pad in 5 states (drawn in the top half of the canvas; the screenshot is clipped to 1920 x 540) */
 function holdStrip(){
-  const R = 540 * 0.17, ys = 275;
+  const R = 540 * 0.15, ys = 290;
   road();
-  [[0, 'wait'], [1], [3], [4]].forEach(([beats], i) => {
-    const x = W * (0.125 + 0.25 * i);
+  const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map(v => v * W);
+  /* 1 flying in: small, with trail running in from the upper left */
+  { const x = xs[0], sx = x - 150, sy = ys - 120, r = R * 0.42;
+    const g = c.createLinearGradient(sx, sy, x, ys); g.addColorStop(0, alpha(PAD_COL, 0)); g.addColorStop(1, alpha('ui.gold', 0.7));
+    c.save(); c.lineCap = 'round'; c.strokeStyle = g; c.lineWidth = r * 1.1; c.shadowColor = color('ui.gold'); c.shadowBlur = r; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(x - 90, ys - 20, x, ys); c.stroke();
+    c.strokeStyle = alpha('toy.cream', 0.6); c.lineWidth = r * 0.25; c.shadowBlur = 0; c.stroke(); c.restore();
+    holdPad(x, ys, r, 0); }
+  /* 2 landing: lock flash */
+  { const x = xs[1]; holdPad(x, ys, R, 0);
+    c.save(); c.beginPath(); c.arc(x, ys, R * 1.62, 0, TAU); c.strokeStyle = alpha('toy.cream', 0.95); c.lineWidth = R * 0.24; c.shadowColor = color('ui.gold'); c.shadowBlur = R * 0.9; c.stroke(); c.shadowBlur = R * 0.5; c.stroke(); c.restore();
+    hexBurst(c, x, ys, R * 0.8, color('toy.cream'), 0.2, 0.7); }
+  [1, 3, 4].forEach((beats, j) => {
+    const x = xs[2 + j];
     if (beats === 4) hexBurst(c, x, ys, R * 0.9, color('ui.gold'), 0.3, 0.8), hexBurst(c, x, ys, R * 1.1, color('thing.orange'), 0.45, 0.8);
     holdPad(x, ys, R, beats);
-    if (beats > 0){ const hx = x + R * 0.9, hy = ys + R * 0.85; holdLink(hx, hy, x, ys, R); hands(PLAYER_COLORS[0], [[hx, hy]]); }
+    const hx = x + R * 0.9, hy = ys + R * 0.85; holdLink(hx, hy, x, ys, R); hands(PLAYER_COLORS[0], [[hx, hy]]);
   });
 }
 
@@ -177,6 +225,7 @@ if (frame === 'spots-map') spotsMap();
 else if (frame === 'four-kids-shared') fourKids();
 else if (frame === 'bonus-pad') bonus();
 else if (frame === 'hold-pad') holdScene();
+else if (frame === 'hold-fly-in') holdFlyIn();
 else if (frame === 'hold-pad-strip') holdStrip();
 else oneChild({ 'move-1-high': 1, 'move-2-low': 2, 'move-3-far-left': 3, 'move-4-far-right': 4 }[frame]);
 window.__ready = true;

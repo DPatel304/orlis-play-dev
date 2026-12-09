@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const OUT = opt('out', '/tmp/glow-mock/'), Q = +opt('quality', 85), only = opt('only', '').split(',').filter(Boolean);
-const FRAMES = ['spots-map', 'move-1-high', 'move-2-low', 'move-3-far-left', 'move-4-far-right', 'four-kids-shared', 'bonus-pad', 'hold-pad', 'hold-pad-strip'];
+const FRAMES = ['spots-map', 'move-1-high', 'move-2-low', 'move-3-far-left', 'move-4-far-right', 'four-kids-shared', 'bonus-pad', 'hold-pad', 'hold-pad-strip', 'hold-fly-in'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.json': 'application/json' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');
 mkdirSync(OUT, { recursive: true });
