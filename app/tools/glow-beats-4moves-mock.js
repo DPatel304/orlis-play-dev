@@ -119,7 +119,7 @@ function bonus(){
 /* HOLD PAD: an orange pad with a thick ring track round it (dim orange). Once a hand lands the ring fills clockwise from the top in bright warm gold,
    one quarter per beat (4 beats); 4 small ticks on the ring, one per beat, light as each beat lands. While held, a soft glow links the hand to the pad and the pad pulses. */
 function holdPad(x, y, R, beats, o = {}){
-  const rr0 = R * 1.62, w = R * 0.2, top = -Math.PI / 2, held = beats > 0, done = beats >= 4, a0 = o.partial == null ? beats : o.partial;
+  const rr0 = R * 1.62, w = R * 0.2, top = -Math.PI / 2, held = o.held != null ? o.held : beats > 0, done = beats >= 4, a0 = o.partial == null ? beats : o.partial;
   const pulse = held && !done ? 0.5 : 0;
   if (held){ const g = c.createRadialGradient(x, y, 0, x, y, R * 2.6); g.addColorStop(0, alpha('ui.gold', done ? 0.5 : 0.3)); g.addColorStop(1, alpha('ui.gold', 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 2.6, 0, TAU); c.fill(); }
   /* the empty track: a dark bed, then the dim orange groove */
@@ -278,8 +278,91 @@ function flyInStrip(){
     padAt(x, ys, R, false, { cue: null }); hands(PLAYER_COLORS[0], [[x + R * 0.5, ys + R * 0.45]]); }
 }
 
+
+/* ---------------------------------------------------------------------------------------------------------------------------
+   VIDEO MODE (?frame=video): window.__drawVideo(tv) draws the whole demo at video time tv (seconds). Pure function of tv.
+   The video starts exactly on song beat 60 (the start of the Drop, 30 s in), so video beat n = tv / BEAT_S, and the audio slice is cut at
+   0.026 + 60 * 60 / 119.998 s. Every pad flies 2 beats and lands ON a beat; the hand orbs arrive on the same beat. */
+export const VIDEO = { bpm: GRID.bpm, firstBeat: GRID.firstBeat, startBeat: 60, beats: 26 };
+const BEAT_S = 60 / VIDEO.bpm, SONG_T0 = VIDEO.firstBeat + VIDEO.startBeat * BEAT_S;
+const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const spot = id => SPOTS.find(s => s[0] === id);
+const nudged = (id, k = 1, dy = 0) => { const [, fx, fy] = spot(id), [nx, ny] = NUDGE[id]; return [(fx + nx * k) * W, (fy + ny * k + dy) * H]; };
+/* moves: [landing beat, [[spot id, bonus?], [spot id, bonus?]]] */
+const VMOVES = [
+  [4, [['high-left'], ['high-right']]], [6, [['low-left'], ['low-right']]],
+  [8, [['far-left-up'], ['far-left-down']]], [10, [['far-right-up'], ['far-right-down']]],
+  [18, [['high-left', true], ['high-right']]]
+];
+const HOLD_L = 12, HOLD_ID = 'high-right', HOLD_END = HOLD_L + 4;
+/* one hand = a list of [arrive beat, leave beat, [x, y]]; between a leave and the next arrive it glides (smooth), so it lands exactly on the beat */
+const REST_L = [0.45 * W, 0.62 * H];
+const holdHand = nudged(HOLD_ID, 0.5, 0.02);
+const HAND_PATH = [
+  [[0, 0, [REST[0][0] * W, REST[0][1] * H]], [4, 4.4, nudged('high-left')], [6, 6.4, nudged('low-left')], [8, 8.4, nudged('far-left-up')], [10, 10.4, nudged('far-right-up')],
+    [12, 18, REST_L], [18, 26, nudged('high-left')]],
+  [[0, 0, [REST[1][0] * W, REST[1][1] * H]], [4, 4.4, nudged('high-right')], [6, 6.4, nudged('low-right')], [8, 8.4, nudged('far-left-down')], [10, 10.4, nudged('far-right-down')],
+    [HOLD_L, HOLD_END + 0.4, holdHand], [18, 26, nudged('high-right')]]
+];
+function handAt(path, b){
+  let prev = path[0];
+  for (const seg of path){ if (b < seg[0]){ const k = sm((b - prev[1]) / (seg[0] - prev[1])); return [prev[2][0] + (seg[2][0] - prev[2][0]) * k, prev[2][1] + (seg[2][1] - prev[2][1]) * k]; } if (b <= seg[1]) return seg[2]; prev = seg; }
+  return prev[2];
+}
+const ctrlOf = (fx, fy) => [VP[0] + (fx - VP[0]) * 0.35, VP[1] + (fy - VP[1]) * 0.85];
+const flyAt = (id, f) => { const [, fx, fy] = spot(id); return flyPos2(f, fx, fy, ctrlOf(fx, fy)); };
+const flightOf = (L, b) => (b - (L - 2)) / 2;          /* 0 = leaves the far end, 1 = lands */
+function drawVideo(tv){
+  const b = tv / BEAT_S, R = H * SPOT_R;
+  party(c, W, H, { t: SONG_T0 + tv, grid: GRID, wild: 0.5, calm: 0, moon: 0 });
+  for (const [id, fx, fy] of SPOTS) socket(W * fx, H * fy, R);          /* all 8 empty sockets, always */
+  const bursts = [], orbsExtra = [];
+  /* normal moves */
+  for (const [L, pads] of VMOVES) for (const [id, bonus] of pads){
+    const [, fx, fy] = spot(id), x = W * fx, y = H * fy, f = flightOf(L, b), dt = (b - L) * BEAT_S;
+    if (f > 0 && f < 1){
+      trail2(fx, fy, ctrlOf(fx, fy), f, R);
+      const [px, py, e] = flyPos2(f, fx, fy, ctrlOf(fx, fy)); ghost(px, py, e, R);
+    } else if (f >= 1){
+      const out = Math.max(0, Math.min(1, (b - (L + 1.1)) / 0.5));                      /* pad dissolves a beat after it is hit */
+      if (out < 1){
+        c.save(); c.globalAlpha = 1 - out;
+        if (dt < 0.9) for (const [sz, k0, sp] of [[1.2, 0.0, 0.9], [1.5, 0.12, 0.8]]){ const k = (dt - 0 * k0) / 0.9 - k0; if (k >= 0 && k < 1) hexBurst(c, x, y, R * sz * (bonus ? 1.2 : 1), PLAYER_COLORS[0], k, sp); }
+        c.restore();
+        c.save(); c.globalAlpha = 1 - out;
+        padAt(x, y, R, !!bonus, { cue: null, land: dt < 0.45 ? dt / 0.45 : undefined, pulse: Math.max(0, 1 - dt / 0.22) });
+        c.restore();
+      }
+    }
+  }
+  /* the hold pad */
+  { const [, fx, fy] = spot(HOLD_ID), x = W * fx, y = H * fy, f = flightOf(HOLD_L, b), hb = b - HOLD_L;
+    if (f > 0 && f < 1){
+      flyTrail(fx, fy, f, R);
+      const [px, py, e] = flyPos(f, fx, fy), r = R * (0.14 + 0.86 * e);
+      c.save(); c.globalAlpha = 0.35 + 0.65 * e; holdPad(px, py, r, 0, { held: false }); c.restore();
+    } else if (f >= 1){
+      const out = Math.max(0, Math.min(1, (b - (HOLD_END + 1.2)) / 0.5)), beats = Math.max(0, Math.min(4, hb)), dt = (b - HOLD_END) * BEAT_S;
+      if (out < 1){
+        c.save(); c.globalAlpha = 1 - out;
+        if (dt >= 0 && dt < 1.1){ const k = dt / 1.1; hexBurst(c, x, y, R * 1.5, color('ui.gold'), k, 1); hexBurst(c, x, y, R * 1.9, color('thing.orange'), Math.min(0.999, k + 0.12), 1); }
+        holdPad(x, y, R, Math.floor(beats + 1e-6), { held: hb >= 0, partial: beats });
+        /* lock flash on the landing beat */
+        const lk = hb * BEAT_S / 0.5;
+        if (lk >= 0 && lk < 1){ c.save(); c.globalAlpha = 1 - lk; c.beginPath(); c.arc(x, y, R * (1.62 + 0.5 * lk), 0, TAU); c.strokeStyle = alpha('toy.cream', 0.95); c.lineWidth = R * 0.24; c.shadowColor = color('ui.gold'); c.shadowBlur = R * 0.9; c.stroke(); c.restore();
+          hexBurst(c, x, y, R * 0.8, color('toy.cream'), Math.min(0.999, lk * 0.5), 0.7); }
+        if (hb >= 0 && hb < 4.2){ const hp = handAt(HAND_PATH[1], b); holdLink(hp[0], hp[1], x, y, R); }
+        c.restore();
+      }
+    }
+  }
+  hands(PLAYER_COLORS[0], HAND_PATH.map(p => handAt(p, b)));
+}
+window.__drawVideo = drawVideo;
+
 await document.fonts.load('900 40px Outfit'); await document.fonts.load('400 40px Outfit');
-if (frame === 'spots-map') spotsMap();
+if (frame === 'video') drawVideo(0);
+else if (frame === 'spots-map') spotsMap();
 else if (frame === 'four-kids-shared') fourKids();
 else if (frame === 'bonus-pad') bonus();
 else if (frame === 'hold-pad') holdScene();
