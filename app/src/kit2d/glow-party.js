@@ -2,11 +2,11 @@
    vanishing point just under the hills, its tile rows flowing toward the viewer ON THE SONG'S BEAT, posts of light along both edges, light ARCHES (rounded gates of glowing bulbs) that grow from the
    horizon and sweep overhead one per bar, soft speed streaks in the drops, string lights across the top, a moon in the breakdown; and the round glowing drum pads the children tap (drawn in THEIR
    colour, the brightest things on the screen).
-   (2026-12-08: the pads are now glowing HEX pads in object colours (a player's colour shows only in the hit burst), and the road BENDS and ROLLS over hills: its shape is a pure function of the road's
-   distance chosen by the song's sections, see roadShapeAt; posts and arches stand on its middle line and a crest hides the road beyond it.)
-   THE SPEED follows the song's sections (grid.sections), never seconds written by hand, and is counted in ROWS PER BEAT so the flow is locked to the beat grid (audio/beat.js): a cruise is one row a beat
-   (exactly one row passes on every beat, the tiles' lit checker flips with it), a rush two or three, a glide half a row; every change of speed is a smooth ramp whose length makes it add up to a whole number
-   of rows, so after a ramp the rows are on the beat again. Everything is a pure function of the time (roadDist(t), roadSpeed(t)): any picture can be drawn at any time, and the arches are placed in the
+   (2026-12-08: the pads are glowing HEX pads in object colours (a player's colour shows only in the hit burst). 2026-12-09: the road is completely STRAIGHT and FLAT and flows steadily, one row a beat; the pads
+   are the owner's fly-in design: eight fixed spots, pads flying in from the far end of the road, snake holds (see the end of this file). The old bends and hills (roadShapeAt) are gone; a picture can still give a
+   road a shape of its own with st.road.shape.)
+   THE SPEED is counted in ROWS PER BEAT so the flow is locked to the beat grid (audio/beat.js): exactly one row passes on every beat, all round (SPEEDS: all 1), and the tiles' lit checker flips with it. (The older
+   profile of a rush, a glide and a stop is still here as data, with every speed the same.) Everything is a pure function of the time (roadDist(t), roadSpeed(t)): any picture can be drawn at any time, and the arches are placed in the
    road's own distance so each one passes overhead exactly on a downbeat.
    Same rules as kit2d/raft.js: palette names only (color / alpha / tone), one base colour per object with shade and light by rule, a thin ink edge on the touchables (the pads) and never on
    scenery. The background is calmer than the players (dark night colours, soft tiles, arches and posts in pale toy and night colours that are not the player colours); player colours are only on what IS a
@@ -49,16 +49,10 @@ export const FINISH_SET = ['ui.gold', 'toy.orange', 'earth.snow'];
 export const ROAD = { y0: 0.62, half: 0.42, rows: 11, cols: 8, zFar: 16, zPass: 0.35, post: 1.1, lane: 0.7 };
 
 /* ---------------------------------------------------------------------------------------------------------------------------- the speed
-   Beats are counted from the song's first beat (n = 0 on it). The profile is made from the song's SECTIONS (grid.sections[i].t0), in rows a beat:
-     intro, hook          1   a cruise: one row passes on every beat
-     build (2)            1 -> 2 over the whole section
-     drop (3)             2   the rush
-     breakdown (4)        2 -> 0.5 over 4 beats, then a slow glide
-     build 2 (5)          0.5 -> 2 over the whole section
-     final drop (6)       2 -> 3 over 2 beats, then 3: the fastest
-     ending (7)           3 -> 0 over 8 beats: it stops, under the finish arch
-   A ramp of m beats from a to b travels m (a + b) / 2 rows (the smooth ease is symmetric), a whole number for each one here: after it, the rows are on the beat again. */
-export const SPEEDS = { cruise: 1, rush: 2, glide: 0.5, final: 3 };
+   Beats are counted from the song's first beat (n = 0 on it). The profile is made from the song's SECTIONS (grid.sections[i].t0), in rows a beat. Since 2026-12-09 every section has the same speed, SPEEDS (all 1: one
+   row passes on every beat, steadily, the whole round; the old rush, glide and stop are gone), so the profile is one steady flow. The section structure is kept so a speed can still be set per section; the arches
+   (archesOf) use the section beats, and the finish arch sweeps overhead at the stop beat (the ending's 12th beat, 88 s). A ramp of m beats from a to b travels m (a + b) / 2 rows (the smooth ease is symmetric). */
+export const SPEEDS = { cruise: 1, rush: 1, glide: 1, final: 1 };      /* (2026-12-09: the road flows STEADILY, one row a beat, all round) */
 const profiles = new WeakMap();
 function profileOf(grid){
   if (!grid || !grid.sections || grid.sections.length < 8) return null;
@@ -67,10 +61,9 @@ function profileOf(grid){
   const seg = [
     [0, nb(2), S.cruise, S.cruise], [nb(2), nb(3), S.cruise, S.rush], [nb(3), nb(4), S.rush, S.rush],
     [nb(4), nb(4) + 4, S.rush, S.glide], [nb(4) + 4, nb(5), S.glide, S.glide], [nb(5), nb(6), S.glide, S.rush],
-    [nb(6), nb(6) + 2, S.rush, S.final], [nb(6) + 2, nb(7), S.final, S.final], [nb(7), nb(7) + 8, S.final, 0], [nb(7) + 8, Infinity, 0, 0]
+    [nb(6), nb(6) + 2, S.rush, S.final], [nb(6) + 2, nb(7), S.final, S.final], [nb(7), nb(7) + 8, S.final, S.final], [nb(7) + 8, Infinity, S.final, S.final]
   ];
-  const p = { seg, nb: Array.from({ length: grid.sections.length }, (_, i) => nb(i)), spb, stop: nb(7) + 8 };
-  p.dsec = p.nb.map(n => distN(n, p)); p.dstop = distN(p.stop, p);          /* (the sections and the stop in the road's own distance, for its shape) */
+  const p = { seg, nb: Array.from({ length: grid.sections.length }, (_, i) => nb(i)), spb, stop: nb(7) + 12 };
   profiles.set(grid, p);
   return p;
 }
@@ -118,7 +111,6 @@ export const FINISH_Z = 1.25;
 
 /* the road at time t: { D rows travelled, s rows a beat, arches: [{ z, kind, a, ci }] (z: how far ahead of the camera, in rows) } */
 const FLAT = (d, o) => { o.c = 0; o.v = 0; return o; };
-const STILL_BEND = (d, o) => { o.c = -0.3; o.v = 0; return o; };
 export function roadAt(t, grid, reduced = false){
   const p = profileOf(grid);
   if (reduced){
@@ -126,8 +118,7 @@ export function roadAt(t, grid, reduced = false){
     const hook = p ? grid.sections[1].t0 : 0, end = p ? grid.sections[7].t0 : 1e9, out = [];
     if (t >= hook) for (const [z, ci] of [[2.6, 0], [5.2, 1], [8.6, 2]]) out.push({ z, kind: 'arch', a: 1, ci });
     if (t >= end) out.push({ z: FINISH_Z, kind: 'finish', a: 1, ci: 0 });
-    /* (a still road bends gently to one side, and runs straight into the finish arch at the ending) */
-    return { D: 0, s: 0, arches: out, shape: t >= end ? FLAT : STILL_BEND };
+    return { D: 0, s: 0, arches: out, shape: FLAT };
   }
   const D = roadDist(t, grid), s = roadSpeed(t, grid), out = [];
   if (p) archesOf(grid).forEach((a, ci) => {
@@ -137,51 +128,17 @@ export function roadAt(t, grid, reduced = false){
     if (z < 0.3 || z > ROAD.zFar) return;
     out.push({ z, kind: a.kind, a: fade, ci });
   });
-  return { D, s, arches: out };
+  return { D, s, arches: out, shape: FLAT };
 }
 
 
 /* ---------------------------------------------------------------------------------------------------------------------------- the road's shape
-   The road bends left and right and rolls over hills and dips. Its shape is a PURE FUNCTION OF THE ROAD'S OWN DISTANCE d (rows travelled, roadDist): roadShapeAt(d, grid) gives a sideways
-   curvature c and an up-and-down curvature v, each from -1 to 1, so a picture can be drawn at any time and the road is the same every round. The song's sections choose the recipe: gentle in the intro
-   and the hook, a first rise in the build, swoopy in the drops (two long S bends), ONE long slow curve across the breakdown, a second rise in build 2, the biggest swoops in the final drop, then it
-   straightens and levels over the last rows so the road runs dead straight and flat into the finish arch. Neighbouring recipes are cross-faded (SHAPE.blend rows), so there is never a jump.
-   What is drawn comes from the curvature by integrating it twice along the view (a driver looking ahead: the road under the wheels always faces straight at the camera, what bends is what lies ahead):
-   how far the road's middle lies to one side (off) and how far its surface lies above or below the camera's (ht), at every distance z ahead. Both are softly limited (tanh) so no setting can send the
-   road off the screen or up into the sky. A hill UP is steeper than the way down (SHAPE.upDown), so a crest hides the road beyond it but never swallows the screen. */
+   (Owner, 2026-12-09: the road is completely STRAIGHT and FLAT, no bends and no hills: the pads fly in a straight line down it.) The machinery below (the sideways curvature c and the hill curvature v, integrated twice
+   along the view, softly limited with tanh) is kept, so a picture can still give a road a shape of its own (st.road.shape: the old cover, a mock-up), but the game's road and every section of the song have none. */
 export const SHAPE = { ds: 0.5, n: 80, bend: 0.17, hill: 0.8, hMax: 3, xMax: 0.5, taperFrom: 32, taperLen: 22, blend: 6, upDown: 0.4 };
-/* per section: c, cL the sideways curvature's amplitude and wavelength (rows); v, vL the same for hills; dir the side it swings to first */
-const RECIPE = [
-  { c: 0.3, cL: 44, dir: -1, v: 0, vL: 30 },          /* 0 intro: a gentle bend */
-  { c: 0.4, cL: 40, dir: 1, v: 0.15, vL: 36 },        /* 1 hook: gentle */
-  { c: 0.5, cL: 26, dir: -1, v: 0.5, vL: 24 },        /* 2 build: the road lifts to a first crest */
-  { c: 0.9, cL: 30, dir: 1, v: 0.42, vL: 28 },        /* 3 drop: swoopy, left and right, rolling hills */
-  { c: 0.75, cL: 34, dir: -1, v: 0.2, vL: 34 },       /* 4 breakdown: one long slow curve (17 rows are half a wavelength) */
-  { c: 0.5, cL: 22, dir: 1, v: 0.5, vL: 22 },         /* 5 build 2 */
-  { c: 1, cL: 26, dir: -1, v: 0.55, vL: 26 },         /* 6 final drop: the biggest swoops */
-  { c: 0, cL: 20, dir: 1, v: 0, vL: 20 }              /* 7 ending: straight and level */
-];
+/* the road's curvature c and hill curvature v at road distance d: always 0 (straight and level) */
+export function roadShapeAt(d, grid){ return { c: 0, v: 0 }; }
 const shapeOut = { c: 0, v: 0 };
-function shapeAt(d, p, out = shapeOut){
-  const ds = p.dsec, T = SHAPE.blend; let c = 0, v = 0;
-  for (let i = 0; i < 8; i++){
-    const a = ds[i], b = i < 7 ? ds[i + 1] : Infinity;
-    const w = (i === 0 ? 1 : ease((d - a) / T + 0.5)) * (i === 7 ? 1 : 1 - ease((d - b) / T + 0.5));
-    if (w <= 0) continue;
-    const r = RECIPE[i];
-    if (r.c) c += w * r.c * r.dir * Math.sin(TAU * (d - a) / r.cL);
-    if (r.v) v += w * r.v * Math.sin(TAU * (d - a) / r.vL);
-  }
-  const tap = 1 - ease((d - (p.dstop - SHAPE.taperFrom)) / SHAPE.taperLen);       /* (straight and level from about 8 rows before the stop) */
-  out.c = clamp(c * tap, -1, 1); v *= tap; out.v = clamp(v > 0 ? v : v * SHAPE.upDown, -1, 1);
-  return out;
-}
-/* the road's curvature c and hill curvature v at road distance d; a song with no sections (a bare bpm) has a straight, level road */
-export function roadShapeAt(d, grid){
-  const p = profileOf(grid); if (!p) return { c: 0, v: 0 };
-  const o = shapeAt(d, p, { c: 0, v: 0 });
-  return o;
-}
 /* the tables for one view: for each step k of SHAPE.ds rows ahead, off[k] (sideways, in road half-widths x SHAPE.bend) and ht[k] (height, in camera heights x SHAPE.hill), by integrating the curvature twice */
 const TAB = { off: new Float32Array(SHAPE.n + 1), ht: new Float32Array(SHAPE.n + 1) };
 function tabulate(D, fn){
@@ -198,7 +155,7 @@ export const sideAt = (z) => { const px = ROAD.half * SHAPE.bend * tabAt(TAB.off
 export const riseAt = (z) => SHAPE.hMax * Math.tanh(SHAPE.hill * tabAt(TAB.ht, z) / SHAPE.hMax);
 /* for tests and tools: the road's middle (share of the width from the centre) and its screen height (share of the picture's height) at z, for the view at road distance D */
 export function roadLine(D, grid, zs, shape = null){
-  const p = profileOf(grid), fn = shape || (p ? (d, o) => shapeAt(d, p, o) : (d, o) => { o.c = 0; o.v = 0; return o; });
+  const fn = shape || FLAT;
   tabulate(D, fn);
   return zs.map(z => ({ z, x: sideAt(z), y: ROAD.y0 + (1 - ROAD.y0) * (1 - riseAt(z)) / z }));
 }
@@ -263,8 +220,8 @@ export function party(c, W, H, st){
   const t = st.t || 0, grid = st.grid, reduced = !!st.reduced, wild = clamp(st.wild || 0, 0, 1), calm = clamp(st.calm || 0, 0, 1);
   const b = grid ? beatAt(t, grid) : { beat: 0, phase: 0, downbeat: true, n: t * 2 };
   const pk = reduced ? 0 : pulseOf(b.phase), acc = pk * (b.downbeat ? 1 : SOFT);
-  const sky = H * ROAD.y0, rs = st.road || roadAt(t, grid, reduced), gp = profileOf(grid);
-  const shape = rs.shape || (gp ? (d, o) => shapeAt(d, gp, o) : (d, o) => { o.c = 0; o.v = 0; return o; });
+  const sky = H * ROAD.y0, rs = st.road || roadAt(t, grid, reduced);
+  const shape = rs.shape || FLAT;
   c.save();
   baked(c, 'gb|back|' + W + 'x' + H, 0, 0, W, H, paintBack);
   /* twinkling stars, and the moon with its own stars once it is out */
@@ -686,5 +643,71 @@ export function ratingWord(c, x, y, size, text, col, age, life = 0.8){
   const yy = y - size * 0.9 * (1 - Math.pow(1 - u, 2));
   c.lineWidth = s * 0.28; c.strokeStyle = color('shade.ink'); c.strokeText(text, x, yy);
   c.fillStyle = col; c.fillText(text, x, yy);
+  c.restore();
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------------- the fly-in design (owner, 2026-12-09)
+   Eight FIXED spots on the screen (the game's SPOTS); each shows as a faint orange outline (a socket) all round. A pad starts small at the far end of the road (FLY: the vanishing point, size e0) and flies
+   down a straight line to its spot at a CONSTANT speed (e runs e0 -> 1 in a straight line, and the pad's size is e x its full size), and stops dead on its spot exactly on its beat. A pad in flight is the landed pad,
+   only smaller: full opacity, no trail, no ghost, no flash, no pulse, no landing pop. A hit is one small, clean, short burst (BURST_S) in the hitter's colour. A hold is a SNAKE: an orange head with a solid orange
+   tube behind it running back along the flight line toward the end of the road, whose length is the hold's time; the head lands on its beat and the tail keeps sliding in and is swallowed by it. */
+export const SPOT_R = 0.065;                                      /* a pad's radius, in screen heights */
+export const FLY = { x: 0.5, y: ROAD.y0, e0: 0.1, eMin: 0.02 };   /* the far end of the road (shares), where a pad starts (its size share e0), the farthest the snake's tail is drawn */
+export const BURST_S = 0.4;                                       /* a hit's burst lasts this long (s) */
+/* e (0..1: the share of the way from the far end to the spot, and the share of the full size) of a thing that started its flight at time t0 and takes `flightS` seconds; constant speed, 1 (landed) and no more after */
+export const flightE = (t, t0, flightS) => { const u = (t - t0) / flightS; return u >= 1 - 1e-9 ? 1 : FLY.e0 + (1 - FLY.e0) * u; };
+/* the screen place (pixels) of a pad bound for the spot (fx, fy) (shares) at flight share e */
+export const flyPoint = (W, H, fx, fy, e) => [W * (FLY.x + (fx - FLY.x) * e), H * (FLY.y + (fy - FLY.y) * e)];
+
+/* an empty socket: a dim hex outline with a faint dish inside, so the child learns where a pad will land */
+export function drawSocket(c, x, y, R){
+  c.save(); c.translate(x, y); c.lineJoin = 'round';
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, R * 1.5); g.addColorStop(0, alpha('earth.snow', 0.1)); g.addColorStop(1, alpha('earth.snow', 0));
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.5, 0, TAU); c.fill();
+  c.beginPath(); hexPath(c, R, 1); c.fillStyle = alpha('night.shade', 0.5); c.fill();
+  c.strokeStyle = alpha('night.shade', 0.9); c.lineWidth = R * 0.12; c.stroke();
+  c.beginPath(); hexPath(c, R, 1); c.strokeStyle = alpha('thing.orange', 0.85); c.lineWidth = Math.max(3, R * 0.075); c.stroke();
+  c.beginPath(); hexPath(c, R, 0.55); c.strokeStyle = alpha('thing.orange', 0.4); c.lineWidth = Math.max(1.5, R * 0.03); c.stroke();
+  c.restore();
+}
+/* the plain orange pad, solid and unchanged at every size (fade 0..1: a missed pad fading away softly) */
+export const drawSolidPad = (c, x, y, r, fade = 0) => drawPad(c, x, y, r, PAD_COLS.pad, { k: 1, kind: 'pad', cue: null, pulse: 0, fade });
+/* a hit pad: it brightens and fades away over BURST_S (k 0..1) */
+export function drawHitPad(c, x, y, R, k){
+  if (k >= 1) return;
+  drawSolidPad(c, x, y, R, Math.min(0.999, k));
+  c.save(); c.globalAlpha = 0.4 * (1 - k); c.translate(x, y); c.beginPath(); hexPath(c, R, 1); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
+}
+/* the hit: one short (BURST_S), small, clean burst in the HITTER's colour (hex: a colour string): a thin outline growing a little and six tiny hexes drifting out. k 0..1 */
+export function smallBurst(c, x, y, R, hex, k){
+  if (k < 0 || k >= 1) return;
+  const e = 1 - (1 - k) * (1 - k), al = 1 - k;
+  c.save(); c.lineJoin = 'round'; c.translate(x, y);
+  c.globalAlpha = 0.8 * al; c.beginPath(); hexPath(c, R, 1.08 + 0.3 * e); c.strokeStyle = hex; c.lineWidth = R * 0.07 * (1 - 0.5 * k); c.stroke();
+  for (let i = 0; i < 6; i++){
+    const a = i / 6 * TAU + 0.5, d = R * (1.15 + 0.5 * e), s = R * 0.1 * (1 - 0.4 * k);
+    c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.globalAlpha = 0.9 * al; c.beginPath(); hexPath(c, s, 1); c.fillStyle = i % 2 ? hex : color('toy.cream'); c.fill(); c.restore();
+  }
+  c.restore();
+}
+/* the SNAKE's body: a solid orange tube from the head (flight share eH) back along the flight line toward the end of the road (to eT, which is where the tail's end is), narrowing with distance, with a thin dark
+   segment line for each of `marks` (the flight shares of the body points that were one beat apart when they started, so the lines flow in with the body). Everything on it moves at the pad's constant speed. */
+export function drawSnake(c, W, H, fx, fy, R, eH, eT, marks = []){
+  eT = Math.max(FLY.eMin, eT);
+  if (eT >= eH - 1e-4) return;
+  const col = color(PAD_COLS.pad), ink = INK(), n = Math.max(40, Math.ceil((eH - eT) * 180));
+  const pt = (i) => { const e = eT + (eH - eT) * i / n, [x, y] = flyPoint(W, H, fx, fy, e); return [x, y, R * e * 0.8]; };
+  c.save(); c.lineJoin = 'round';
+  for (const pass of [0, 1, 2]){
+    for (let i = 0; i <= n; i++){
+      const [x, y, r] = pt(i); c.beginPath(); c.arc(x, y, pass === 2 ? r * 0.4 : r + (pass === 0 ? 0.14 * r + 2.5 : 0), 0, TAU);
+      c.fillStyle = pass === 0 ? ink : pass === 1 ? col : alpha('toy.cream', 0.14); c.fill();
+    }
+  }
+  for (const e of marks){
+    if (e <= eT + 0.004 || e >= eH - 0.004) continue;
+    const [x, y] = flyPoint(W, H, fx, fy, e), r = R * e * 0.8, [x2, y2] = flyPoint(W, H, fx, fy, e + 0.01), an = Math.atan2(y2 - y, x2 - x);
+    c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -r); c.lineTo(0, r); c.strokeStyle = alpha('night.shade', 0.55); c.lineWidth = Math.max(1.5, r * 0.12); c.lineCap = 'round'; c.stroke(); c.restore();
+  }
   c.restore();
 }

@@ -26,7 +26,7 @@ import { coverArt as snowmanRescueArt } from '../games/labs/snowman-rescue-art.j
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing } from '../kit2d/raft.js';
 import { crocE as wwCroc } from '../kit2d/croc-ideas.js';
 import { riverWorld } from '../kit2d/rowing.js';
-import { party as gbParty, drawPad as gbPad, hexBurst as gbBurst, PAD_COLS as gbCols } from '../kit2d/glow-party.js';
+import { party as gbParty, drawSocket as gbSocket, drawSolidPad as gbPad, drawSnake as gbSnake, smallBurst as gbBurst, flyPoint as gbFly, SPOT_R as GB_SPOT_R } from '../kit2d/glow-party.js';
 import { bear as bsBear } from '../kit2d/animal-team.js';
 import { ballpark as bsPark, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
 import { cover as mtCover } from '../games/move-train-art.js';
@@ -172,17 +172,19 @@ const ART = {
     bsSwoosh(c, x, base - h * 0.45, h, PLAYER_COLORS[1], 0.1);
     bsBatter(c, x, base, h, GENERIC_LOOK(1), 'bat-swing', 0);
   },
-  /* Glow Beats: the glow party on a winding, rolling road: it bends to the left and climbs, with its posts and arches along the curve, a rush of speed streaks, and glowing HEX pads (object colours:
-     orange pads, a gold double-points hex, one big teal hex) with two hits bursting in players' colours */
+  /* Glow Beats: the glow party on its straight, flat road with posts and arches; the eight faint sockets, orange hex pads landed on some of them (a hit bursting in a player's colour), one pad flying in small
+     down the road and a snake hold: a head with its orange tail running back toward the end of the road (the fly-in design, 2026-12-09) */
   'glow-beats': (c, W, H) => {
     gbParty(c, W, H, { t: 0.12, grid: { bpm: 120, firstBeat: 0.026 }, reduced: false, wild: 0.8, calm: 0, moon: 1,
-      road: { D: 40.35, s: 2.4, shape: (d, o) => { o.c = -1; o.v = 0.12; return o; },
-        arches: [{ z: 1.6, kind: 'arch', a: 1, ci: 0 }, { z: 3.5, kind: 'arch', a: 1, ci: 1 }, { z: 6.4, kind: 'arch', a: 1, ci: 2 }, { z: 10.5, kind: 'arch', a: 1, ci: 0 }] } });
-    const R = H * 0.095;
-    gbPad(c, W * 0.5, H * 0.33, R * 1.25, gbCols.giant, { k: 1, kind: 'giant', u: 0.72 });
-    gbPad(c, W * 0.24, H * 0.5, R * 0.9, gbCols.pad, { k: 1, kind: 'pad', u: 0.55 });
-    gbPad(c, W * 0.76, H * 0.5, R * 0.95, gbCols.gold, { k: 1, kind: 'gold' });
-    gbBurst(c, W * 0.15, H * 0.25, R * 0.8, PLAYER_COLORS[0], 0.3); gbBurst(c, W * 0.71, H * 0.2, R * 0.7, PLAYER_COLORS[3], 0.3);
+      road: { D: 40.35, s: 1, arches: [{ z: 1.6, kind: 'arch', a: 1, ci: 0 }, { z: 3.5, kind: 'arch', a: 1, ci: 1 }, { z: 6.4, kind: 'arch', a: 1, ci: 2 }, { z: 10.5, kind: 'arch', a: 1, ci: 0 }] } });
+    const R = H * GB_SPOT_R, at = (fx, fy) => [W * fx, H * fy];
+    for (const [fx, fy] of [[0.35, 0.21], [0.65, 0.21], [0.35, 0.86], [0.65, 0.86], [0.10, 0.38], [0.10, 0.62], [0.90, 0.38], [0.90, 0.62]]) gbSocket(c, ...at(fx, fy), R);
+    gbSnake(c, W, H, 0.65, 0.21, R, 1, 0.3, [0.45, 0.62, 0.8]);
+    gbPad(c, ...at(0.65, 0.21), R);
+    gbPad(c, ...at(0.90, 0.38), R); gbBurst(c, ...at(0.90, 0.38), R, PLAYER_COLORS[1], 0.4);
+    gbPad(c, ...at(0.90, 0.62), R); gbBurst(c, ...at(0.90, 0.62), R, PLAYER_COLORS[3], 0.45);
+    const [fx, fy] = gbFly(W, H, 0.35, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
+    gbPad(c, ...at(0.35, 0.21), R); gbBurst(c, ...at(0.35, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
   /* Paint Plane: two planes over the half-lit town, grey glum balloons and kites, two already burst into colour and smiling, the Big Balloon half coloured (the game's own pieces) */
   'paint-plane': (c, W, H) => {
