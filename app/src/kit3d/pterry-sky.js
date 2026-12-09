@@ -71,7 +71,9 @@ export function createSkyArt(look = LOOK){
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor(), stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
   let W = 0, H = 0, S = null;
   const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.5, 3200);
-  const tint = (n, k = 0.1, t) => pastel(col(n, t), k);
+  /* the bright 3D look (owner, 2026-12-09, as Tumble Town): bold palette colours with no washed-out pastel tint, more sun and less flat fill light */
+  const BRIGHT = { tint: 0, hemi: 1.2, sun: 3.6, back: 0.5 };
+  const tint = (n, k = 0.1, t) => pastel(col(n, t), k * BRIGHT.tint);
   const st = { base: null, roll: 0, t: 0, seen: false };
 
   function mesh(build, o = {}){
@@ -87,8 +89,8 @@ export function createSkyArt(look = LOOK){
   /* ---------- the scene, made once with the renderer ---------- */
   function buildScene(){
     const scene = new THREE.Scene();
-    const FOG = col('sky.horizon').clone().lerp(col('earth.peach'), 0.35);
-    scene.fog = new THREE.Fog(FOG, 240, 760);
+    const FOG = col('sky.horizon').clone().lerp(col('earth.peach'), 0.2);
+    scene.fog = new THREE.Fog(FOG, 300, 900);
     S = { scene, lit: litMaterial(look), geos: new Set(), mats: new Set(), texs: new Set(), chunks: new Map(), free: [], queue: [], FOG, FOG0: FOG.clone() };
     S.mats.add(S.lit);
     buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings();
@@ -98,7 +100,7 @@ export function createSkyArt(look = LOOK){
   const SUN_DIR = new THREE.Vector3(-0.85, 0.42, 0.55).normalize();
   function buildSky(){
     const g = new THREE.SphereGeometry(2600, 32, 16), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    const top = col('sky.high'), mid = col('sky.mid'), low = S.FOG, glow = col('sky.sunGlow'), rose = col('dusk.rose');
+    const top = col('zone.rugSky'), mid = col('sky.high'), low = S.FOG, glow = col('sky.sunGlow'), rose = col('dusk.rose');
     const v = new THREE.Vector3(), c = new THREE.Color();
     for (let i = 0; i < n; i++){
       v.fromBufferAttribute(g.attributes.position, i).normalize();
@@ -126,15 +128,15 @@ export function createSkyArt(look = LOOK){
   }
 
   function buildLights(){
-    S.hemi = new THREE.HemisphereLight(col(look.light.hemiSky), col('earth.peach'), 1.5); S.scene.add(S.hemi);
-    const sun = new THREE.DirectionalLight(col('sky.sunGlow'), 2.9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    S.hemi = new THREE.HemisphereLight(col(look.light.hemiSky), col('earth.peach'), BRIGHT.hemi); S.scene.add(S.hemi);
+    const sun = new THREE.DirectionalLight(col('sky.sunGlow'), BRIGHT.sun); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 600 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
     S.scene.add(sun, sun.target); S.sunL = sun;
-    const back = new THREE.DirectionalLight(col('sky.sun'), 0.6); back.position.set(30, 40, -60); S.scene.add(back);
+    const back = new THREE.DirectionalLight(col('sky.sun'), BRIGHT.back); back.position.set(30, 40, -60); S.scene.add(back);
   }
 
   function buildWater(){
-    const m = new THREE.MeshStandardMaterial({ color: tint('sea.sunlit', 0.05), roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 }); S.mats.add(m);
+    const m = new THREE.MeshStandardMaterial({ color: col('touch.lagoon').clone().lerp(col('sea.sunlit'), 0.45), roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 }); S.mats.add(m);
     const g = new THREE.PlaneGeometry(CHUNK * (RING * 2 + 2), CHUNK * (RING * 2 + 2)).rotateX(-Math.PI / 2); S.geos.add(g);
     S.water = new THREE.Mesh(g, m); S.water.position.y = WATER; S.water.receiveShadow = true; S.scene.add(S.water);
   }
@@ -142,9 +144,9 @@ export function createSkyArt(look = LOOK){
   /* ---------- the land in chunks ---------- */
   const C = {};
   function landColours(){
-    C.sand = tint('earth.sand', 0.1); C.g1 = tint('meadow.fresh', 0.08); C.g2 = tint('meadow.grass', 0.1); C.g3 = tint('meadow.lawn', 0.12); C.g4 = tint('meadow.soft', 0.1);
-    C.rock = tint('earth.sand', 0.05, 'shade'); C.rockW = tint('earth.clay', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15);
-    C.flowers = [tint('dusk.rose', 0.15), tint('earth.peach', 0.1), tint('autumn.straw', 0.1)];
+    C.sand = tint('earth.sand', 0.1); C.g1 = tint('touch.mint', 0.08); C.g2 = tint('meadow.fresh', 0.1); C.g3 = tint('meadow.fresh', 0.12); C.g4 = tint('meadow.lawn', 0.1);
+    C.rock = tint('earth.sand', 0.05, 'shade'); C.rockW = tint('autumn.amber', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15);
+    C.flowers = [tint('toy.pink', 0.15), tint('toy.orange', 0.1), tint('autumn.straw', 0.1)];
   }
   function buildChunks(){
     landColours();
@@ -253,7 +255,7 @@ export function createSkyArt(look = LOOK){
   function treeGeo(kind){
     const p = new Parts(), trunk = tint('earth.bark', 0.1), blob = tint('meadow.deep', 0.0, 'shade');
     p.add(new THREE.CircleGeometry(2.6, 8).rotateX(-Math.PI / 2), blob, { x: 1.4, y: 0.35, z: -0.9 });                /* the soft dark disc under it (it casts no real shadow) */
-    if (kind === 0){ CY(p, 0.35, 0.5, 3, trunk, { y: 1.5 }, 6); Sp(p, 2.6, tint('meadow.fresh', 0.05), { y: 4.6, sy: 0.9 }, 8, 6); Sp(p, 1.5, tint('meadow.fresh', 0.2), { x: -1, y: 5.7, z: 0.6 }, 6, 4); }
+    if (kind === 0){ CY(p, 0.35, 0.5, 3, trunk, { y: 1.5 }, 6); Sp(p, 2.6, tint('toy.green', 0.05), { y: 4.6, sy: 0.9 }, 8, 6); Sp(p, 1.5, tint('toy.green', 0.2), { x: -1, y: 5.7, z: 0.6 }, 6, 4); }
     else if (kind === 1){ CY(p, 0.3, 0.4, 2, trunk, { y: 1 }, 5); CO(p, 2.4, 4.2, tint('meadow.deep', 0.05), { y: 3.6 }, 7); CO(p, 1.8, 3.4, tint('meadow.deep', 0.12), { y: 5.6 }, 7); CO(p, 1.1, 2.4, tint('meadow.deep', 0.18), { y: 7.4 }, 7); }
     else { CY(p, 0.28, 0.42, 6.5, trunk, { y: 3.2, rz: 0.12 }, 5); for (let k = 0; k < 6; k++){ const a = k / 6 * TAU; CO(p, 0.8, 4, tint('meadow.leaf', 0.05), { x: Math.cos(a) * 1.6 + 0.4, y: 6.3, z: Math.sin(a) * 1.6, rz: Math.PI / 2 - 0.35, ry: -a, sz: 0.35 }, 4); } }
     return p;
@@ -269,8 +271,8 @@ export function createSkyArt(look = LOOK){
     for (let k = 0; k < 4; k++) Sp(p, 0.5, tint(c, 0.35), { x: -1.5 + k * 1.1, y: 6.7, z: (k % 2 ? 1 : -1) * 0.8 }, 6, 4);
     return p;
   }
-  function trikeGeo(c = 'thing.orange'){
-    const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), frill = tint('earth.peach', 0.05);
+  function trikeGeo(c = 'toy.orange'){
+    const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), frill = tint('toy.orange', 0.05);
     Sp(p, 2.2, b, { y: 2.6, sx: 1.4, sy: 0.85 }, 10, 7);
     for (const [x, z] of [[-1.5, -1], [-1.5, 1], [1.5, -1], [1.5, 1]]) CY(p, 0.55, 0.6, 1.8, s, { x, y: 0.9, z }, 6);
     Sp(p, 1.3, b, { x: 3.4, y: 3, sx: 1.3 }, 10, 7);
@@ -298,8 +300,8 @@ export function createSkyArt(look = LOOK){
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
     S.smoke = instanced(sp, 36, { mat: sm });
-    const gm = new THREE.MeshBasicMaterial({ color: col('thing.orange') }); S.mats.add(gm);
-    const gp = new Parts(); Sp(gp, 1, col('thing.orange'), { sy: 0.4 }, 12, 6);
+    const gm = new THREE.MeshBasicMaterial({ color: col('toy.orange') }); S.mats.add(gm);
+    const gp = new Parts(); Sp(gp, 1, col('toy.orange'), { sy: 0.4 }, 12, 6);
     S.glow = instanced(gp, 4, { mat: gm });
   }
   const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -319,7 +321,7 @@ export function createSkyArt(look = LOOK){
 
   /* ---------- Pterry and the baby pterosaurs ---------- */
   function wingParts(sgn, k = 1){
-    const p = new Parts(), wing = tint('earth.clay', 0.04), bone = tint('thing.teal', 0, 'shade'), vein = tint('earth.peach', 0.1);
+    const p = new Parts(), wing = tint('autumn.amber', 0.04), bone = tint('touch.lagoon', 0, 'shade'), vein = tint('toy.orange', 0.1);
     const sh = new THREE.Shape(); sh.moveTo(0, 0.25); sh.lineTo(1.8, 0.45); sh.lineTo(3.9, 0.05); sh.lineTo(3.4, -0.35); sh.quadraticCurveTo(2.6, -0.45, 2.3, -0.95); sh.quadraticCurveTo(1.4, -0.9, 0.9, -1.55); sh.quadraticCurveTo(0.4, -1.1, 0, -1.1); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1, curveSegments: 5 });
     g.rotateX(-Math.PI / 2); if (sgn < 0) g.scale(-1, 1, 1);
@@ -329,7 +331,7 @@ export function createSkyArt(look = LOOK){
     return p;
   }
   function bodyParts(k = 1){
-    const p = new Parts(), body = tint('thing.teal', 0.04), belly = tint('earth.peach', 0.05), peach = tint('earth.peach', 0);
+    const p = new Parts(), body = tint('touch.lagoon', 0.04), belly = tint('earth.peach', 0.05), peach = tint('earth.peach', 0);
     const o = (q) => ({ ...q, x: (q.x || 0) * k, y: (q.y || 0) * k, z: (q.z || 0) * k, sx: (q.sx || 1) * k, sy: (q.sy || 1) * k, sz: (q.sz || 1) * k });
     p.add(shapes.capsule(0.55, 1.5, 4, 10), body, o({ rx: Math.PI / 2 }));
     p.add(shapes.sphere(0.5, 10, 7), belly, o({ y: -0.18, z: -0.2, sx: 0.9, sy: 0.8, sz: 1.7 }));
@@ -354,14 +356,14 @@ export function createSkyArt(look = LOOK){
   /* ---------- the wonders, the rings and fruit, the soft clouds ---------- */
   /* the eight wonders of the game (games/ptero-flight.js WONDERS, in that order), big enough to spot from high up */
   const WONDER_GEOS = [
-    (p) => { CY(p, 5, 28, 30, tint('fur.brown', 0.05), { y: 15 }, 16); CY(p, 5.2, 7, 4, tint('fur.charcoal', 0.15), { y: 29 }, 16); for (const a of [0.4, 2.2, 4.1]) p.add(shapes.capsule(0.7, 14, 2, 6), col('thing.orange'), { x: Math.cos(a) * 9, y: 22, z: Math.sin(a) * 9, rx: Math.sin(a) * 0.75, rz: -Math.cos(a) * 0.75 }); },
-    (p) => app(p, longneckGeo('dusk.rose'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
-    (p) => { p.add(shapes.torus(7, 2.2, 6, 16), tint('autumn.hay', 0.05), { y: 1.5, rx: Math.PI / 2 }); Sp(p, 6, tint('autumn.straw', 0.1), { y: 0.5, sy: 0.3 }); for (let k = 0; k < 4; k++){ const a = k / 4 * TAU; Sp(p, 2.6, k % 2 ? tint('earth.peach', 0.2) : col('earth.snow'), { x: Math.cos(a) * 2.6, y: 3.2, z: Math.sin(a) * 2.6, sy: 1.3 }, 12, 9); } },
+    (p) => { CY(p, 5, 28, 30, tint('fur.brown', 0.05), { y: 15 }, 16); CY(p, 5.2, 7, 4, tint('fur.charcoal', 0.15), { y: 29 }, 16); for (const a of [0.4, 2.2, 4.1]) p.add(shapes.capsule(0.7, 14, 2, 6), col('toy.orange'), { x: Math.cos(a) * 9, y: 22, z: Math.sin(a) * 9, rx: Math.sin(a) * 0.75, rz: -Math.cos(a) * 0.75 }); },
+    (p) => app(p, longneckGeo('toy.pink'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
+    (p) => { p.add(shapes.torus(7, 2.2, 6, 16), tint('autumn.hay', 0.05), { y: 1.5, rx: Math.PI / 2 }); Sp(p, 6, tint('autumn.straw', 0.1), { y: 0.5, sy: 0.3 }); for (let k = 0; k < 4; k++){ const a = k / 4 * TAU; Sp(p, 2.6, k % 2 ? tint('toy.orange', 0.2) : col('earth.snow'), { x: Math.cos(a) * 2.6, y: 3.2, z: Math.sin(a) * 2.6, sy: 1.3 }, 12, 9); } },
     (p) => { const b = 'thing.cocoa'; Sp(p, 4, tint(b, 0.15), { y: 9, sx: 1.1, sy: 1.25 }); Sp(p, 3.2, tint('earth.sand', 0.1), { y: 8.5, z: 1.8, sx: 0.8, sy: 1.1 }); Sp(p, 3.6, tint(b, 0.15), { y: 16, z: 2.4, sz: 1.4 }); Sp(p, 0.5, col('shade.ink'), { x: 1.6, y: 17.4, z: 4.4 }, 6, 4); Sp(p, 0.5, col('shade.ink'), { x: -1.6, y: 17.4, z: 4.4 }, 6, 4); for (const s of [-1, 1]){ CY(p, 1.1, 1.3, 6, tint(b, 0.05, 'shade'), { x: s * 2, y: 3 }, 8); p.add(shapes.capsule(0.5, 2.2, 2, 6), tint(b, 0.15), { x: s * 3, y: 11, z: 3, rx: -1 }); } CO(p, 2.4, 11, tint(b, 0.15), { y: 6, z: -7, rx: -Math.PI / 2 - 0.4 }, 10); },
-    (p) => { const heads = ['dusk.rose', 'ui.gold', 'earth.peach', 'touch.bubblegum', 'thing.orange']; for (let k = 0; k < 5; k++){ const a = k / 5 * TAU, x = Math.cos(a) * 5, z = Math.sin(a) * 5, h = 10 + (k % 3) * 4; CY(p, 0.45, 0.6, h, tint('meadow.deep', 0.05), { x, y: h / 2, z }, 6); for (let q = 0; q < 6; q++){ const b = q / 6 * TAU; Sp(p, 1.6, tint(heads[k], 0.1), { x: x + Math.cos(b) * 2, y: h + 0.3, z: z + Math.sin(b) * 2, sy: 0.45 }, 8, 6); } Sp(p, 1.2, tint('ui.gold', 0.05), { x, y: h + 0.8, z }, 8, 6); } },
-    (p) => { p.add(shapes.rbox(16, 3, 11, 1.2, 2), tint('earth.sand', 0.05, 'shade'), { y: 1.5 }); p.add(shapes.capsule(1.6, 6, 3, 8), tint('thing.teal', 0.05), { y: 4.4, rz: Math.PI / 2 }); Sp(p, 1.7, tint('thing.teal', 0.05), { x: 5.4, y: 4.6, sx: 1.3 }); CO(p, 1.2, 7, tint('thing.teal', 0.05), { x: -7.2, y: 4.2, rz: Math.PI / 2 }, 8); for (const [x, z] of [[-2, 1.8], [-2, -1.8], [2, 1.8], [2, -1.8]]) p.add(shapes.capsule(0.4, 1.8, 2, 5), tint('thing.teal', 0, 'shade'), { x, y: 3.4, z, rx: z > 0 ? 1.1 : -1.1 }); CO(p, 0.9, 2, tint('touch.sunflower', 0.2), { y: 9.2, x: 6, sy: 0.4 }, 10); },
-    (p) => { for (let k = 0; k < 8; k++) CY(p, 1.0 - k * 0.04, 1.1 - k * 0.04, 5, tint(k % 2 ? 'earth.bark' : 'earth.clay', 0.1), { x: k * 0.25, y: 2.5 + k * 5, rz: -0.02 }, 7); for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; CO(p, 2, 13, tint('meadow.leaf', 0.05), { x: 2 + Math.cos(a) * 5, y: 40, z: Math.sin(a) * 5, rz: Math.PI / 2 - 0.45, ry: -a, sz: 0.35 }, 5); } for (let k = 0; k < 3; k++) Sp(p, 1.1, tint('thing.cocoa', 0.1), { x: 2 + Math.cos(k * 2) * 1.2, y: 38.5, z: Math.sin(k * 2) * 1.2 }, 8, 6); },
-    (p) => { p.add(shapes.rbox(34, 24, 16, 3, 2), tint('earth.clay', 0.2), { y: 12, z: -9 }); Sp(p, 15, tint('meadow.fresh', 0.1), { y: 24, z: -9, sx: 1.15, sy: 0.18, sz: 0.55 }); CY(p, 14, 14, 0.8, tint('sea.sunlit', 0.05), { y: 0.6, z: 5 }, 20); for (let k = 0; k < 6; k++) Sp(p, 2.2 + (k % 3), col('earth.snow'), { x: (k - 2.5) * 2.2, y: 1.6, z: 1.5 + (k % 2) * 1.5 }, 8, 6); }
+    (p) => { const heads = ['toy.pink', 'toy.yellow', 'toy.orange', 'touch.bubblegum', 'toy.orange']; for (let k = 0; k < 5; k++){ const a = k / 5 * TAU, x = Math.cos(a) * 5, z = Math.sin(a) * 5, h = 10 + (k % 3) * 4; CY(p, 0.45, 0.6, h, tint('meadow.deep', 0.05), { x, y: h / 2, z }, 6); for (let q = 0; q < 6; q++){ const b = q / 6 * TAU; Sp(p, 1.6, tint(heads[k], 0.1), { x: x + Math.cos(b) * 2, y: h + 0.3, z: z + Math.sin(b) * 2, sy: 0.45 }, 8, 6); } Sp(p, 1.2, tint('toy.yellow', 0.05), { x, y: h + 0.8, z }, 8, 6); } },
+    (p) => { p.add(shapes.rbox(16, 3, 11, 1.2, 2), tint('earth.sand', 0.05, 'shade'), { y: 1.5 }); p.add(shapes.capsule(1.6, 6, 3, 8), tint('touch.lagoon', 0.05), { y: 4.4, rz: Math.PI / 2 }); Sp(p, 1.7, tint('touch.lagoon', 0.05), { x: 5.4, y: 4.6, sx: 1.3 }); CO(p, 1.2, 7, tint('touch.lagoon', 0.05), { x: -7.2, y: 4.2, rz: Math.PI / 2 }, 8); for (const [x, z] of [[-2, 1.8], [-2, -1.8], [2, 1.8], [2, -1.8]]) p.add(shapes.capsule(0.4, 1.8, 2, 5), tint('touch.lagoon', 0, 'shade'), { x, y: 3.4, z, rx: z > 0 ? 1.1 : -1.1 }); CO(p, 0.9, 2, tint('touch.sunflower', 0.2), { y: 9.2, x: 6, sy: 0.4 }, 10); },
+    (p) => { for (let k = 0; k < 8; k++) CY(p, 1.0 - k * 0.04, 1.1 - k * 0.04, 5, tint(k % 2 ? 'earth.bark' : 'autumn.amber', 0.1), { x: k * 0.25, y: 2.5 + k * 5, rz: -0.02 }, 7); for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; CO(p, 2, 13, tint('meadow.leaf', 0.05), { x: 2 + Math.cos(a) * 5, y: 40, z: Math.sin(a) * 5, rz: Math.PI / 2 - 0.45, ry: -a, sz: 0.35 }, 5); } for (let k = 0; k < 3; k++) Sp(p, 1.1, tint('thing.cocoa', 0.1), { x: 2 + Math.cos(k * 2) * 1.2, y: 38.5, z: Math.sin(k * 2) * 1.2 }, 8, 6); },
+    (p) => { p.add(shapes.rbox(34, 24, 16, 3, 2), tint('autumn.amber', 0.2), { y: 12, z: -9 }); Sp(p, 15, tint('meadow.fresh', 0.1), { y: 24, z: -9, sx: 1.15, sy: 0.18, sz: 0.55 }); CY(p, 14, 14, 0.8, tint('sea.sunlit', 0.05), { y: 0.6, z: 5 }, 20); for (let k = 0; k < 6; k++) Sp(p, 2.2 + (k % 3), col('earth.snow'), { x: (k - 2.5) * 2.2, y: 1.6, z: 1.5 + (k % 2) * 1.5 }, 8, 6); }
   ];
   /* each wonder's size: big enough to spot from high up, never taller than about 22, so Pterry (at least 21 over the land, and lower only to find it) never flies into one */
   const WONDER_SIZE = [0.7, 0.75, 2.2, 1.1, 1.2, 1.8, 0.55, 0.9];
@@ -381,7 +383,7 @@ export function createSkyArt(look = LOOK){
       const beamM = glassMaterial(col('sky.sunGlow'), 0.3, { side: THREE.DoubleSide, map: S.beamTex }); S.mats.add(beamM);
       const beamG = new THREE.CylinderGeometry(8, 12, 60, 20, 1, true); S.geos.add(beamG);
       const beam = new THREE.Mesh(beamG, beamM); beam.position.y = 30; g.add(beam);
-      const ringM = new THREE.MeshBasicMaterial({ color: col('ui.gold'), transparent: true, opacity: 0.9 }); S.mats.add(ringM);
+      const ringM = new THREE.MeshBasicMaterial({ color: col('toy.yellow'), transparent: true, opacity: 0.9 }); S.mats.add(ringM);
       const ringG = new THREE.TorusGeometry(17, 0.9, 6, 48).rotateX(Math.PI / 2); S.geos.add(ringG);
       const ring = new THREE.Mesh(ringG, ringM); ring.position.y = 1; g.add(ring);
       S.wonders.push({ g, kinds, fall, beam, beamM, ring, ringM, kind: -1 });
@@ -458,7 +460,7 @@ export function createSkyArt(look = LOOK){
     /* the light follows us; toward the end the evening comes, warmer */
     const f = clamp(view.f || 0, 0, 1);
     S.sunL.position.copy(SUN_DIR).multiplyScalar(300).add(_p.set(X + fx * 30, 0, Z + fz * 30)); S.sunL.target.position.set(X + fx * 30, 0, Z + fz * 30);
-    S.sunL.intensity = lerp(2.9, 2.4, f); S.sunL.color.copy(col('sky.sunGlow')).lerp(col('earth.peach'), f * 0.6);
+    S.sunL.intensity = lerp(BRIGHT.sun, BRIGHT.sun * 0.83, f); S.sunL.color.copy(col('sky.sunGlow')).lerp(col('earth.peach'), f * 0.6);
     S.scene.fog.color.copy(S.FOG0).lerp(col('dusk.rose'), f * 0.3);
     S.sky.position.set(X, 0, Z); S.range.position.set(X, 0, Z);
     if (S.sun) S.sun.position.copy(SUN_DIR).multiplyScalar(2200).add(_p.set(X, 0, Z));
