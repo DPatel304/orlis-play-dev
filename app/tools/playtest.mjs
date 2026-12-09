@@ -476,10 +476,10 @@ PROBES['paint-plane'] = (ctx) => {
     frame(dt, t){
       const g = ctx.inst;
       for (let i = 0; i < g.players; i++){
-        const pd = g.pods[i], r = per[i] = per[i] || { charged: [], fired: 0, bumps: 0 };
+        const pd = g.pods[i], r = per[i] = per[i] || { charged: [], fired: 0, bumps: 0, knocks: 0 };
         const ready = g.superReady(i); if (ready && !was['r' + i]) r.charged.push(r2(g.t)); was['r' + i] = ready;
         if (pd.bump > 0 && !was['b' + i]) r.bumps++; was['b' + i] = pd.bump > 0;
-        r.fired = pd.supers;
+        r.fired = pd.supers; r.knocks = pd.knocks || 0; r.why = pd.why || {};
       }
     },
     finish(){ const g = ctx.inst; for (const i in per) per[i].score = g.score[i]; return { perSlot: per, beamed: !!(g.boss && g.boss.state === 'happy'), beamAt: g.boss && g.boss.beamAt != null ? r2(g.boss.beamAt) : null }; }

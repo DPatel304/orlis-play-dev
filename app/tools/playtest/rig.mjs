@@ -1229,6 +1229,8 @@ export const BRAINS = {
         let x = g.aimFor(seat);
         const d = g.dropNear(seat);
         if (d && p.rng() < (p.isChild ? 0.45 : 0.8)) x = g.pods[seat].x + (d.x <= g.pods[seat].x ? 0.12 : -0.12);
+        const th = g.thingNear ? g.thingNear(seat) : null;
+        if (th && p.rng() < (p.isChild ? 0.6 : 0.85)) x = g.pods[seat].x + (th.x <= g.pods[seat].x ? 0.15 : -0.15);
         m.goal = x;
       }
       const err = (m.goal ?? g.pods[seat].x) - g.pods[seat].x;
