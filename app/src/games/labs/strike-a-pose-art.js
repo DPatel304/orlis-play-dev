@@ -201,7 +201,9 @@ export function bakeWall(w, wallW, wallH, torso){
   /* the guide: the hole's outline alone, white, drawn round the child where they stand while the wall comes, so the shape can be read even with the child in front of it */
   const guide = grown(gap + edge * 1.6, color('earth.snow'));
   if (guide && cut){ guide.g.globalCompositeOperation = 'destination-out'; guide.g.drawImage(cut.cv, 0, 0); guide.g.globalCompositeOperation = 'source-over'; }
-  return { cv: board.cv, rim: ring ? ring.cv : null, guide: guide ? guide.cv : null, lm };
+  /* the guide's soft fill: the hole's shape, white, shown faintly behind the child from the moment the wall sets off */
+  const fill = grown(gap, color('earth.snow'));
+  return { cv: board.cv, rim: ring ? ring.cv : null, guide: guide ? guide.cv : null, fill: fill ? fill.cv : null, lm };
 }
 
 /* Draw a wall at scale s (1 at its arrival), its foot at (x, foot). o: { alpha, glow (0..1, the gold ring), wobble (radians), squash } */
@@ -236,6 +238,82 @@ export function drawGuide(c, baked, x, foot, wallW, wallH, k, glow){
   c.save();
   c.globalAlpha = 0.8 * k; c.drawImage(baked.guide, x - wallW / 2, foot - wallH, wallW, wallH);
   if (baked.rim && glow > 0.02){ c.globalAlpha = Math.min(1, glow) * k; c.drawImage(baked.rim, x - wallW / 2, foot - wallH, wallW, wallH); }
+  c.restore();
+}
+
+/* The guide's soft white fill, behind the child (k: 0..1 how strongly), so the shape reads as a big patch round them, not only a thin line. */
+export function drawGuideFill(c, baked, x, foot, wallW, wallH, k){
+  if (!baked || !baked.fill || k <= 0.01) return;
+  c.save(); c.globalAlpha = 0.28 * k; c.drawImage(baked.fill, x - wallW / 2, foot - wallH, wallW, wallH); c.restore();
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ the approach */
+/* How big a wall is (s, 1 at the child) and where its foot is, u (0..1) of the way down its path. It sets off as a speck at the horizon and slides the whole
+   length of the path: a steady part (half of its growth comes evenly) and a gathering part (the rest comes as u cubed), so it is seen coming the whole
+   time and still rushes in at the end, with no jump in the last moment. The foot follows the path's own perspective (the path's width there is the wall's). */
+export const S_FAR = 0.05;
+export function approachAt(u, hz, floor){
+  u = Math.max(0, Math.min(1, u));
+  const e = 0.5 * u + 0.5 * u * u * u, s = S_FAR + (1 - S_FAR) * e;
+  return { s, foot: hz + (floor - hz) * e, e };
+}
+
+/* The rumble of a wall on its way: dust kicked up from its sled runners to both sides (more and bigger as it nears) and its shadow growing darker ahead of it.
+   Drawn under the wall. (x, foot): its foot; ww, hh: its drawn size; u: how far down the path; t: the clock. */
+export function wallDust(c, x, foot, ww, hh, u, t){
+  c.save();
+  /* the shadow it pushes ahead of it, darker as it nears */
+  c.fillStyle = alpha('shade.shadow', 0.1 + 0.16 * u);
+  c.beginPath(); c.ellipse(x, foot + hh * 0.02, ww * 0.56, hh * (0.05 + 0.03 * u), 0, 0, TAU); c.fill();
+  /* puffs from the runners, drifting out and up, fading */
+  const n = 5 + Math.round(u * 5), r0 = Math.max(1.5, hh * 0.035);
+  for (const side of [-1, 1]) for (let i = 0; i < n; i++){
+    const f = (t * 2.2 + i / n + (side > 0 ? 0.37 : 0)) % 1;            /* (each puff's age, 0..1) */
+    const px = x + side * ww * (0.36 + f * 0.32), py = foot - hh * (0.01 + f * 0.09) + Math.sin(i * 2.7) * hh * 0.01;
+    c.fillStyle = alpha('earth.sand', (1 - f) * (0.35 + 0.45 * u));
+    c.beginPath(); c.arc(px, py, r0 * (0.6 + f * 1.4) * (0.6 + u * 0.6), 0, TAU); c.fill();
+  }
+  c.restore();
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ the shape sign */
+/* Where each lane's sign hangs: from the bunting, under the score faces and the clock, its bottom just above the far end of the path (so the wall is seen
+   setting off below it). One child: a bigger sign in the middle (the faces and the clock are at the sides). */
+export function signSize(W, H, lanes){
+  const laneW = W / lanes, bottom = H * 0.295, top = lanes === 1 ? H * 0.06 : H * 0.13, h = bottom - top;
+  const w = Math.min(h * 1.12, laneW * 0.82);
+  return { top, bottom, h: Math.min(h, w / 1.12), w };
+}
+/* The coming wall's shape, big and early: a paper sign in the wall's colour hanging on two strings from the bunting, with the hole's figure on it in ink (the very
+   figure the hole is cut from) and a bar along its foot that fills as the wall comes. A new shape pops up on it as the wall sets off; it swings a little.
+   id: the shape; col: the wall's colour name; k: 0..1 how far it has popped up (a little over 1 in its bounce); prog: 0..1 how near the wall is; gold: a golden wall (gold edge and stars). */
+export function shapeSign(c, id, x, W, H, lanes, col, k, prog, t, gold){
+  if (k <= 0.01) return;
+  const S = signSize(W, H, lanes), w = S.w, h = S.h, sw = Math.sin(t * 2.1 + x * 0.01) * 0.02 + (1 - Math.min(1, k)) * 0.1;
+  const pinY = H * 0.03, top = S.bottom - h, ink = color('shade.ink'), edge = Math.max(3, h * 0.05), r = h * 0.12;
+  c.save();
+  c.translate(x, pinY); c.rotate(sw); c.translate(-x, -pinY);
+  /* the strings */
+  c.strokeStyle = alpha('shade.ink', 0.6); c.lineWidth = Math.max(1.5, H * 0.002);
+  c.beginPath(); for (const sx of [-0.3, 0.3]){ c.moveTo(x + sx * w, pinY); c.lineTo(x + sx * w, top + edge); } c.stroke();
+  /* (a new shape flips up on the sign: it grows from its middle, a little past full size and back, so it never covers the faces or the clock above it) */
+  const cy = top + h / 2, g = 0.35 + 0.65 * k;
+  c.translate(x, cy); c.scale(g, g); c.translate(-x, -cy);
+  /* the card: paper, a thick edge in the wall's colour (gold for a golden wall), a thin ink line round it */
+  c.beginPath(); c.roundRect(x - w / 2, top, w, h, r); c.fillStyle = color('shade.card'); c.fill();
+  c.lineWidth = edge; c.strokeStyle = color(gold ? 'ui.gold' : col); c.stroke();
+  c.beginPath(); c.roundRect(x - w / 2 - edge / 2, top - edge / 2, w + edge, h + edge, r + edge / 2); c.lineWidth = Math.max(1.5, edge * 0.3); c.strokeStyle = ink; c.stroke();
+  /* the figure, as big as the card allows, standing on the bar */
+  const barH = h * 0.08, room = h - barH - edge * 2.4, torso = Math.min(room / (REACH.up + 0.15), (w - edge * 2.4) / (REACH.across + 0.1));
+  drawKid(c, kidBody(anglesOf(id), torso, x, top + edge * 1.2 + room - torso * FEET * 0.5), ink);
+  /* the bar: how near the wall is */
+  const bx = x - w / 2 + edge * 1.4, bw = w - edge * 2.8, by = top + h - edge * 0.9 - barH;
+  c.beginPath(); c.roundRect(bx, by, bw, barH, barH / 2); c.fillStyle = color('shade.line'); c.fill();
+  if (prog > 0.01){ c.beginPath(); c.roundRect(bx, by, Math.max(barH, bw * Math.min(1, prog)), barH, barH / 2); c.fillStyle = color(gold ? 'ui.gold' : col); c.fill(); }
+  if (gold){
+    c.fillStyle = color('ui.gold'); c.strokeStyle = ink; c.lineWidth = Math.max(1, h * 0.008);
+    for (const [dx, dy] of [[-0.5, 0], [0.5, 0]]){ star(c, x + dx * w, top + dy * h, h * 0.09); c.stroke(); }
+  }
   c.restore();
 }
 

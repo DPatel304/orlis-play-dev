@@ -1,7 +1,8 @@
 /* Strike a Pose (LABS, owner only until the owner has played it): a wall comes sliding down the garden path toward each child, with a hole cut in it in the shape
    of Cubo striking a pose. Make the shape with your body and you fit through it: the hole's rim glows gold as you match, and as the wall reaches you, you are
    seen standing in the hole, then it whooshes past and a star pops. Miss it and the foam wall goes boing and wobbles past, a few dizzy stars round your head:
-   funny, never a telling-off, nothing lost. Easy to read from the sofa: the hole IS the instruction.
+   funny, never a telling-off, nothing lost. Easy to read from the sofa: the hole IS the instruction, and from the moment a wall sets off its shape is
+   up on a big sign over the path and outlined round the child, so there is the whole approach to get into it.
 
    Whole body, camera only, no hand dots (it never draws the orbs; the shell's flag stays Ninja Course's, 0110): each child is drawn as a chunky cube kid in
    their colour (long block arms and a big head, so a shape reads from the sofa), posed by the camera, standing at the front of their own path. Only the DIRECTIONS of their arms, legs and lean are used, never where
@@ -17,11 +18,14 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawKid, peeker, dizzy, HORIZON, FEET } from './strike-a-pose-art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawKid, peeker, dizzy, approachAt, wallDust, shapeSign, wallColour, HORIZON, FEET } from './strike-a-pose-art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
 export const HOLD = 0.32, PASS = 0.3, WINDOW = 0.7, DIZZY = 1.1, LANE_GRACE = 2;
+/* the shape's preview: the sign pops up over SIGN_POP seconds as the wall sets off (and the guide round the child fades in as quickly), so a child sees the
+   shape for the wall's whole approach (APPROACH seconds), not just its last moment; the guide is at GUIDE_EARLY of its strength until the cue, then full */
+export const SIGN_POP = 0.45, GUIDE_EARLY = 0.7;
 const MOVE_WORDS = { lean: 'Lean!', side: 'Leg out!' };
 
 export default {
@@ -53,6 +57,7 @@ class StrikeAPose {
     this.say = { icon: 'acrobat', text: 'Make the shape!', t: 0 };
     this.zone = ZONES[0].id;
     this._cardMove = 'reach';
+    this._preview = null;
   }
 
   /* ------------------------------------------------------------------------------------------------ each frame */
@@ -73,7 +78,7 @@ class StrikeAPose {
       if (w.state === 'coming'){
         moving = true;
         if (!w.cued && this.t >= w.t - CUE){ w.cued = true; sfx.whoosh?.(); if (w.fresh) this.moment.say(MOVE_WORDS[w.move] || 'New shape!'); }
-        if (this.t >= w.t){ w.state = 'here'; w.at = this.t; this._judge(w); }
+        if (this.t >= w.t){ w.state = 'here'; w.at = this.t; this.j.kick(4); this._judge(w); }
       } else if (w.state === 'here' && this.t >= w.at + HOLD){ w.state = 'past'; }
       else if (w.state === 'past' && this.t >= w.at + HOLD + PASS){ w.state = 'gone'; w.baked = null; }
     }
@@ -92,6 +97,8 @@ class StrikeAPose {
       this.squash[i] = Math.max(0, this.squash[i] - dt * 2.5);
     }
     if (next) this._cardMove = next.move;
+    /* the preview: which wall's shape is up, and since when (from the moment it sets off, or the one before it arrives if they overlap) */
+    if ((next && next.t) !== (this._preview && this._preview.at)) this._preview = next ? { id: next.id, at: next.t, since: this.t } : null;
     if (this.t >= ROUND && !this.over) this.over = true;
   }
   /* the How to play and Ready, Set: the garden drifts */
@@ -167,12 +174,19 @@ class StrikeAPose {
     }
     coming.sort((a, b) => a.t - b.t).reverse();
     for (const w of coming) this._drawComing(c, W, H, L, hz, w);
+    /* the coming wall's shape, big and early: a sign hanging over each path, and its outline round each child where they stand (a soft fill behind them,
+       the line over them), from the moment the wall sets off; the line comes up to full strength at the cue */
+    const nx = this._next(), pv = this.preview;
+    if (nx && pv){
+      const prog = Math.max(0, Math.min(1, (this.t - (nx.t - APPROACH)) / APPROACH)), col = wallColour(nx);
+      for (let k = 0; k < lanes; k++) shapeSign(c, nx.id, laneX(W, lanes, k), W, H, lanes, col, pv.pop, prog, this.t, nx.gold);
+    }
+    const guideK = nx && pv ? Math.min(1, pv.pop) * (this.t >= nx.t - CUE ? 1 : GUIDE_EARLY) : 0;
+    if (nx && nx.baked && guideK > 0) for (let k = 0; k < lanes; k++) drawGuideFill(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, guideK);
     if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) this._drawChild(c, W, H, L, i);
-    /* the coming wall's shape, outlined round each child where they stand, from its cue on */
-    const nx = this._next();
-    if (nx && nx.baked && this.t >= nx.t - CUE) for (let k = 0; k < lanes; k++){
-      const who = this._seatInLane(k), ramp = Math.min(1, (this.t - (nx.t - CUE)) * 2.5);
-      drawGuide(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, ramp, who != null ? this.glow[who] : 0);
+    if (nx && nx.baked && guideK > 0) for (let k = 0; k < lanes; k++){
+      const who = this._seatInLane(k);
+      drawGuide(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, guideK, who != null ? this.glow[who] : 0);
     }
     for (const w of front) this._drawFront(c, W, H, L, w);
     if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) if (this.dizzy[i] > 0 && this.laneOf[i] >= 0){
@@ -182,15 +196,18 @@ class StrikeAPose {
     if (shook) c.restore();
     this.j.draw(c, H);
   }
-  /* a wall on its way: from a speck at the horizon to full size at the child, faster as it nears (it is the same distance closer each second) */
-  _scaleAt(w){
-    const u = Math.max(0, Math.min(1, (this.t - (w.t - APPROACH)) / APPROACH)), zFar = 7;
-    const z = zFar + (1 - zFar) * u;
-    return { s: 1 / z, u };
+  /* a wall on its way (strike-a-pose-art.js approachAt): from a speck at the horizon down the whole path to full size at the child, seen coming all the way
+     and gathering speed at the end */
+  _scaleAt(w, hz = 0, floor = 1){
+    const u = Math.max(0, Math.min(1, (this.t - (w.t - APPROACH)) / APPROACH));
+    return { ...approachAt(u, hz, floor), u };
   }
   _drawComing(c, W, H, L, hz, w){
-    const { s, u } = this._scaleAt(w), foot = hz + (L.floor - hz) * (s - 1 / 7) / (1 - 1 / 7);
-    const wob = w.wobble ? Math.sin(this.t * 9) * 0.08 * (1 - u * 0.7) : 0, sq = w.wobble ? Math.sin(this.t * 13) * 0.05 * (1 - u) : 0;
+    const { s, u, foot: base } = this._scaleAt(w, hz, L.floor);
+    /* the rumble: the wall bobs on its runners and rocks a little, more as it nears; it rises into view over the first moment */
+    const bob = Math.abs(Math.sin(this.t * 17 + w.t)) * L.wallH * s * 0.018 * (0.3 + u), foot = base - bob, rock = Math.sin(this.t * 23 + w.t) * 0.012 * u;
+    const wob = (w.wobble ? Math.sin(this.t * 9) * 0.08 * (1 - u * 0.7) : 0) + rock, sq = w.wobble ? Math.sin(this.t * 13) * 0.05 * (1 - u) : 0;
+    const fadeIn = Math.min(1, u / 0.06);
     for (let k = 0; k < this.lanes; k++){
       const x = laneX(W, this.lanes, k);
       if (w.peek && w.baked && w.baked.lm){
@@ -199,7 +216,8 @@ class StrikeAPose {
         const hd = w.baked.lm.head, hx = x + (hd.x - L.wallW / 2) * s, hy = foot - (L.wallH - hd.y) * s;
         peeker(c, w.peek, hx, hy, L.torso * 0.5 * s, k2, this.t);
       }
-      drawWall(c, w, w.baked, x, foot, L.wallW, L.wallH, s, { wobble: wob, squash: sq });
+      if (fadeIn > 0.5) wallDust(c, x, base, L.wallW * s, L.wallH * s, u, this.t);
+      drawWall(c, w, w.baked, x, foot, L.wallW, L.wallH, s, { wobble: wob, squash: sq, alpha: fadeIn });
     }
   }
   _drawFront(c, W, H, L, w){
@@ -240,6 +258,12 @@ class StrikeAPose {
   /* the shape on the coming wall (for the tests and the captures) */
   get nextShape(){ const w = this._next(); return w ? w.id : null; }
   get nextAt(){ const w = this._next(); return w ? w.t : null; }
+  /* the shape being previewed (the sign and the guide): { id, at (the wall's arrival), since (when it went up), shown (seconds up), pop (0..1 how far the sign has popped up, a little over 1 in its bounce) } */
+  get preview(){
+    const p = this._preview; if (!p) return null;
+    const shown = this.t - p.since, a = Math.min(1, shown / SIGN_POP);
+    return { ...p, shown, pop: a < 1 ? 1 - Math.pow(1 - a, 3) + Math.sin(a * Math.PI) * 0.12 : 1 };
+  }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){

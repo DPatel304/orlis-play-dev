@@ -3,10 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pose, L } from '../src/tracking/pose.js';
+import { pose, L, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
 import { GAMES, LABS, byId } from '../src/games/index.js';
-import strikeAPose from '../src/games/labs/strike-a-pose.js';
-import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH } from '../src/games/labs/strike-a-pose-poses.js';
+import strikeAPose, { SIGN_POP } from '../src/games/labs/strike-a-pose.js';
+import { approachAt, signSize, S_FAR, HORIZON, FLOOR } from '../src/games/labs/strike-a-pose-art.js';
+import * as rig from '../tools/playtest/rig.mjs';
+import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE } from '../src/games/labs/strike-a-pose-poses.js';
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { BLURB, ICONS } from '../src/ui/menu.js';
@@ -148,4 +150,80 @@ test('four children: four lanes, each judged on its own; draw() survives the res
   assert.equal(new Set(g.laneOf.slice(0, 4)).size, 4, 'four lanes');
   assert.equal(g.winner(), -1, 'a tie between the two who fitted');
   g.holdStep(1 / 30, W, H); g.draw(fakeCanvas(), W, H);
+});
+
+/* ---------------------------------------------------------------- seeing the shape coming (owner, 2026-12-09) */
+test('the shape is shown big and early: a sign over each path and the guide round the child from the moment the wall sets off, the whole approach ahead', () => {
+  pose.mouse.active = false;
+  for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = i < 1; p.lm = i < 1 ? body(STAND) : null; p.centre = { x: 0.5, y: 0.5 }; }
+  const g = strikeAPose.create(1), c = fakeCanvas(), dt = 1 / 30, lead = new Map();
+  for (let f = 0; f < ROUND / dt; f++){
+    g.step(dt, W, H); if (f % 10 === 0) g.draw(c, W, H);
+    const pv = g.preview;
+    if (pv && !lead.has(pv.at)) lead.set(pv.at, { ahead: pv.at - g.t, id: pv.id, wall: g.walls.find(w => w.t === pv.at) });
+  }
+  assert.equal(lead.size, g.walls.length, 'every wall\'s shape is previewed');
+  for (const [at, { ahead, id, wall }] of lead){
+    assert.equal(id, wall.id, 'the preview is the coming wall\'s shape');
+    /* (the finale's walls come every 3 s, so a wall's shape goes up as the one before it arrives) */
+    assert.ok(ahead >= Math.min(APPROACH, 3) - 2 * dt && ahead > CUE + 0.8, `the shape for ${at} s is up ${ahead.toFixed(2)} s ahead (the old cue was ${CUE} s)`);
+  }
+  /* the sign has popped up fully a moment after it appears */
+  const g2 = strikeAPose.create(1), first = g2.walls[0];
+  while (g2.t < first.t - APPROACH + SIGN_POP + 0.05) g2.step(dt, W, H);
+  assert.equal(g2.preview.pop, 1); assert.equal(g2.preview.id, first.id);
+});
+
+test('the sign is big enough for the sofa and stays out of the way: under the faces and the clock, above the far end of the path, inside its lane', () => {
+  for (const [w, h] of [[1920, 1080], [1280, 720]]) for (const lanes of [1, 2, 3, 4]){
+    const S = signSize(w, h, lanes);
+    assert.ok(S.bottom <= h * HORIZON, 'its foot is above the horizon, where the wall sets off');
+    assert.ok(S.bottom - S.h >= h * (lanes === 1 ? 0.05 : 0.125), 'under the score faces and the clock');
+    assert.ok(S.w <= w / lanes * 0.85, 'inside its lane');
+    assert.ok(S.h >= h * (lanes === 1 ? 0.2 : 0.15), `${lanes} lanes: ${(S.h / h * 100).toFixed(0)}% of the screen tall`);
+  }
+});
+
+test('a wall slides the whole path, seen coming all the way: from a speck at the horizon to full size at the child, gathering speed, never a jump at the end', () => {
+  const hz = H * HORIZON, fl = H * FLOOR;
+  const a0 = approachAt(0, hz, fl), a1 = approachAt(1, hz, fl);
+  assert.ok(Math.abs(a0.s - S_FAR) < 1e-9 && Math.abs(a0.foot - hz) < 1e-6, 'sets off as a speck at the horizon');
+  assert.ok(Math.abs(a1.s - 1) < 1e-9 && Math.abs(a1.foot - fl) < 1e-6, 'arrives at full size at the child\'s feet');
+  let last = approachAt(0, hz, fl), most = 0;
+  for (let k = 1; k <= 100; k++){
+    const a = approachAt(k / 100, hz, fl);
+    assert.ok(a.s > last.s && a.foot > last.foot, 'always coming closer');
+    most = Math.max(most, (a.foot - last.foot) / (fl - hz));
+    last = a;
+  }
+  const way = (u) => (approachAt(u, hz, fl).foot - hz) / (fl - hz);
+  assert.ok(way(0.5) >= 0.25, `half way through its time it is ${(way(0.5) * 100).toFixed(0)}% down the path (seen coming, not waiting at the far end)`);
+  assert.ok(1 - way(0.9) <= 0.3, `its last tenth of a second-share covers ${((1 - way(0.9)) * 100).toFixed(0)}% of the path (no pop at the end)`);
+  assert.ok(way(0.9) - way(0.8) > way(0.2) - way(0.1), 'it gathers speed');
+  assert.ok(most < 0.025, 'never more than 2.5% of the path in a hundredth of its time');
+});
+
+/* ---------------------------------------------------------------- the playtest rig's bodies, through the real tracker (the owner's review videos use them) */
+const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
+function rigRound(lineup, brain){
+  rig.resetPose(pose); pose.cap = 4; pose.mouse.active = false;
+  const world = rig.makeWorld(lineup, 1, { jitter: 0.0018 }), feeder = new rig.Feeder(pose, lib, { assist: true, cap: 4 }), dt = 1 / 30;
+  for (let i = 0; i < 40; i++){ world.step(dt, null, null); feeder.step(world, dt); }
+  const g = strikeAPose.create(4), ctx = { inst: g, world, game: strikeAPose };
+  for (let f = 0; f < ROUND / dt + 10; f++){ world.step(dt, brain, ctx); feeder.step(world, dt); g.step(dt, W, H); }
+  return g;
+}
+test('four rig bodies who make the shapes score, each their own count, and the results get those counts; idle bodies fit nothing, a four-way tie at 0', () => {
+  const g = rigRound('4m', rig.BRAINS['strike-a-pose']);
+  const sc = g.score.slice(0, 4), most = g.walls.length + g.walls.filter(w => w.gold).length;
+  assert.ok(sc.every(v => v >= 8 && v <= most), 'every one fits plenty of walls: ' + sc + ' of ' + most);
+  assert.deepEqual(g.tally().map(r => r.value), sc, 'the results stand shows each child\'s own count');
+  const top = Math.max(...sc), w = g.winner();
+  assert.ok(w === -1 ? sc.filter(v => v === top).length > 1 : sc[w] === top, 'the winner is the one with the most');
+  assert.equal(g.value(), top);
+  /* (2026-12-09: the review video's "0" was this: the rig had no Strike a Pose brain, so its bodies stood still and every wall boinged them) */
+  const idle = rigRound('4m', null);
+  assert.deepEqual(idle.score.slice(0, 4), [0, 0, 0, 0]);
+  assert.deepEqual(idle.tally().map(r => r.value), [0, 0, 0, 0]);
+  assert.equal(idle.winner(), -1);
 });

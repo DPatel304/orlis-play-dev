@@ -17,6 +17,7 @@
    own picture scale (picture height of the person / real height). */
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
+import { POSES as SAP_POSES } from '../../src/games/labs/strike-a-pose-poses.js';
 
 export const W = 1920, H = 1080, A = 16 / 9;
 const LEAN_SIGN = 1;
@@ -1425,6 +1426,26 @@ export const BRAINS = {
         else m.cur = null;
       } else m.cur = null;
     }
+  }
+};
+/* ------------------------------------------------------------ Strike a Pose: make the shape on the coming wall, from a moment after its shape card shows (a child a little later than a grown-up),
+   and hold it till the wall has gone by. The arms point each wrist where the shape's hand is (the rig's elbow then bends itself); a lean shape leans; a shape
+   that wants a leg out gets the knee lifted, which is as close as these bodies come, so leg shapes are often missed (as by a real child who only does the arms). */
+BRAINS['strike-a-pose'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, id = g && g.nextShape, at = g && g.nextAt, m = p.mem; p.cmd.hold = false;
+    if (!id || at == null){ p.state = 'idle'; p.releaseHands(now); m.sapId = null; return; }
+    if (m.sapId !== at){ m.sapId = at; m.sapGo = at - (p.isChild ? 1.6 : 1.9) + p.rng() * 0.5; m.sapTry = p.rng() < (p.isChild ? 0.9 : 0.96); }
+    if (!m.sapTry || g.t < m.sapGo){ p.state = 'wait'; p.releaseHands(now); return; }
+    p.state = 'on';
+    const P = SAP_POSES[id], R = p.armLen * p.k, rad = Math.PI / 180;
+    for (const [side, arm] of [['l', P.armL], ['r', P.armR]]){
+      const S = p.shoulderOf(side), ux = Math.sin(arm[0] * rad) + Math.sin(arm[1] * rad), uy = Math.cos(arm[0] * rad) + Math.cos(arm[1] * rad);
+      (side === 'l' ? p.L : p.R).goal(S.x + ux * R * 0.49 / A, S.y + uy * R * 0.49, now);
+    }
+    p.cmd.lean = P.lean ? Math.tan(P.lean * rad) * 1.5 * p.amp.lean : 0;
+    if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
+    if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
