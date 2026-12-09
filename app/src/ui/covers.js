@@ -178,13 +178,13 @@ const ART = {
     gbParty(c, W, H, { t: 0.12, grid: { bpm: 120, firstBeat: 0.026 }, reduced: false, wild: 0.8, calm: 0, moon: 1,
       road: { D: 40.35, s: 1, arches: [{ z: 1.6, kind: 'arch', a: 1, ci: 0 }, { z: 3.5, kind: 'arch', a: 1, ci: 1 }, { z: 6.4, kind: 'arch', a: 1, ci: 2 }, { z: 10.5, kind: 'arch', a: 1, ci: 0 }] } });
     const R = H * GB_SPOT_R, at = (fx, fy) => [W * fx, H * fy];
-    for (const [fx, fy] of [[0.35, 0.21], [0.65, 0.21], [0.35, 0.86], [0.65, 0.86], [0.10, 0.38], [0.10, 0.62], [0.90, 0.38], [0.90, 0.62]]) gbSocket(c, ...at(fx, fy), R);
-    gbSnake(c, W, H, 0.65, 0.21, R, 1, 0.3, [0.45, 0.62, 0.8]);
-    gbPad(c, ...at(0.65, 0.21), R);
+    for (const [fx, fy] of [[0.4325, 0.21], [0.5675, 0.21], [0.4325, 0.86], [0.5675, 0.86], [0.10, 0.38], [0.10, 0.62], [0.90, 0.38], [0.90, 0.62]]) gbSocket(c, ...at(fx, fy), R);
+    gbSnake(c, W, H, 0.5675, 0.21, R, 1, 0.3, [0.45, 0.62, 0.8]);
+    gbPad(c, ...at(0.5675, 0.21), R);
     gbPad(c, ...at(0.90, 0.38), R); gbBurst(c, ...at(0.90, 0.38), R, PLAYER_COLORS[1], 0.4);
     gbPad(c, ...at(0.90, 0.62), R); gbBurst(c, ...at(0.90, 0.62), R, PLAYER_COLORS[3], 0.45);
-    const [fx, fy] = gbFly(W, H, 0.35, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
-    gbPad(c, ...at(0.35, 0.21), R); gbBurst(c, ...at(0.35, 0.21), R, PLAYER_COLORS[0], 0.35);
+    const [fx, fy] = gbFly(W, H, 0.4325, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
+    gbPad(c, ...at(0.4325, 0.21), R); gbBurst(c, ...at(0.4325, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
   /* Paint Plane: two planes over the half-lit town, grey glum balloons and kites, two already burst into colour and smiling, the Big Balloon half coloured (the game's own pieces) */
   'paint-plane': (c, W, H) => {
