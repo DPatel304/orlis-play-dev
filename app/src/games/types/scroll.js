@@ -18,6 +18,7 @@
        steer? ('side': the flyer sits above where the child stands; 'lean': it glides while they lean, tracking/lean.js), pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
        dropTint? (a palette name); boss.leave? (once happy he floats up and away, so nothing overlaps him),
        fireBack? { from, every: [min, max], vy, aim, max } (the things shoot blobs down at the nearest flyer: owner, 2026-12-09),
+       kinds[k].hold? { y, secs, burst } (a mid-boss: it stops at y and sways, each dot scores, a Rainbow Burst takes burst hit points, after secs it cheers up anyway), kinds[k].fire? (it shoots this many times as often),
        knockOut? { secs, safe } (a flyer hit by a blob or a drop, or flying into a thing, pops into confetti and flies back in secs later,
        keeping its score and charge; then safe seconds of blinking when nothing hits it. A Paint Plane exception to "a knock is a soft boing", 0132) }
    A kind with ground: true sits on the scrolling ground (Paint Plane's houses): it does not bob, and once done it stays where it is and scrolls
@@ -213,7 +214,12 @@ class ScrollGame {
   }
   _burst(s, W, H){
     let pts = 0;
-    for (const th of this.things){ if (th.done || th.y < -0.05 || th.y > 1) continue; pts += this._pop(th, s.seat, W, H, true); }
+    for (const th of this.things){
+      if (th.done || th.y < -0.05 || th.y > 1) continue;
+      const hold = this.spec.kinds[th.kind].hold;
+      if (hold && th.hp > (hold.burst || 8)){ th.hp -= hold.burst || 8; th.flash = 1; pts += hold.burst || 8; continue; }
+      pts += this._pop(th, s.seat, W, H, true);
+    }
     for (const d of this.drops){ this.pops.push({ x: d.x, y: d.y, r: d.r * 1.4, u: 0, kind: 'drop' }); }
     this.drops = [];
     if (this.boss && this.boss.state === 'on'){ this.cheer = Math.min(1, this.cheer + SUPER.boss); pts += this.spec.boss.superPoints || 5; this.boss.flash = 1; }
@@ -314,11 +320,15 @@ class ScrollGame {
       if (th.happy){ th.y -= 0.2 * dt; th.x += Math.sin(th.t * 2 + th.ph) * 0.02 * dt; if (th.y < -0.2) th.gone = true; continue; }
       th.y += th.vy * dt;
       const kind = this.spec.kinds[th.kind];
-      th.x = th.snakeX != null ? clamp(th.x0 + Math.sin(th.y * 9 + th.ph * 0) * 0.04, 0.04, 0.96) : kind.ground ? th.x0 : th.x0 + Math.sin(th.t * 1.3 + th.ph) * 0.012;
+      if (kind.hold && th.y >= kind.hold.y){
+        /* a mid-boss: it stops at hold.y and sways across the sky; every dot that lands scores; after hold.secs it cheers up anyway (nothing is lost) */
+        th.y = kind.hold.y; th.held = (th.held || 0) + dt; th.x = clamp(0.5 + Math.sin(th.held * 0.55 + th.ph) * 0.3, 0.12, 0.88);
+        if (th.held >= kind.hold.secs && !th.done) this._pop(th, th.lastSeat ?? 0, W, H, true);
+      } else th.x = th.snakeX != null ? clamp(th.x0 + Math.sin(th.y * 9 + th.ph * 0) * 0.04, 0.04, 0.96) : kind.ground ? th.x0 : th.x0 + Math.sin(th.t * 1.3 + th.ph) * 0.012;
       if (th.y > ARRIVE.bottom) th.gone = true;
       if (this.fireBack && !kind.ground && !th.done && th.y > 0.04 && th.y < 0.6 && this.t >= this.fireBack.from && this.t < this.secs - 1){
-        if (th.fb == null) th.fb = this._fbGap() * (0.25 + this.rand() * 0.35);
-        th.fb -= dt; if (th.fb <= 0){ th.fb = this._fbGap(); this._shoot(th.x, th.y + th.r * 1.1, here, A); }
+        if (th.fb == null) th.fb = this._fbGap() * (0.25 + this.rand() * 0.35) / (kind.fire || 1);
+        th.fb -= dt; if (th.fb <= 0){ th.fb = this._fbGap() / (kind.fire || 1); this._shoot(th.x, th.y + th.r * 0.9, here, A, !!kind.fire); }
       }
       if (kind.drips && !th.done && th.y > 0.02 && th.y < 0.7){ th.drip -= dt; if (th.drip <= 0){ th.drip = DRIP.every; this.drops.push({ x: th.x, y: th.y + th.r * 1.1, r: DRIP.r, vy: DRIP.vy }); } }
     }
@@ -370,12 +380,12 @@ class ScrollGame {
   }
   /* fire back: the gap before a thing's next blob, and a blob aimed down at the nearest flyer (sideways speed capped by aim; at most max on screen per flyer) */
   _fbGap(){ const [a, b] = this.fireBack.every, n = Math.max(1, this._present().length); return (a + this.rand() * (b - a)) * Math.sqrt(n); }
-  _shoot(x, y, here, A){
+  _shoot(x, y, here, A, big = false){
     const fb = this.fireBack, live = here.filter(i => this.pods[i].out <= 0);
-    if (!live.length || this.drops.filter(d => d.aimed).length >= fb.max * live.length) return;
+    if (!live.length || this.drops.filter(d => d.aimed).length >= fb.max * live.length + (big ? 2 : 0)) return;
     let best = live[0]; for (const i of live) if (Math.abs(this.pods[i].x - x) < Math.abs(this.pods[best].x - x)) best = i;
     const tFly = Math.max(0.3, (this.pod.y - y) / fb.vy), vx = clamp((this.pods[best].x - x) / tFly, -fb.aim, fb.aim);
-    this.drops.push({ x, y, r: DRIP.r, vy: fb.vy, vx, aimed: true });
+    this.drops.push({ x, y, r: DRIP.r, vy: fb.vy, vx, aimed: true, to: best, x0: x });
     sfx.pop?.(0.4);
   }
   /* knocked out: the flyer pops into confetti in the child's colour and flies back in a moment later; nothing is taken away */
@@ -387,6 +397,7 @@ class ScrollGame {
   }
   _hit(th, seat, W, H){
     th.hp--; th.flash = 1; th.lastSeat = seat; this._charge(seat);
+    if (this.spec.kinds[th.kind].hold){ this.score[seat] += 1; this.bossPts[seat] += 1; }
     if (th.hp > 0){ sfx.pat?.(); return; }
     this._pop(th, seat, W, H, false);
   }
