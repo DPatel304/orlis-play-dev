@@ -93,6 +93,31 @@ test('lean on the TV (owner: "not working at all"): a gentle lean already moves 
   assert.ok(g.pods[0].x < x0 - 0.15, 'hips unseen, leaning left still glides left: ' + g.pods[0].x);
 });
 
+test('lean on the TV, again (owner: "lean to steer doesn\'t seem to work at all"): a lean steers even when the camera never sees the hips, or drags its hip guess along with the shoulders; level shoulders and a step do not', () => {
+  /* a real lean of about 12 degrees: the shoulder line tilts (tan 12 = 0.21 of its run) and the shoulders move toward the lean */
+  const lean12 = (dir, hipsToo) => pose.players.forEach(p => {
+    if (!p.present) return;
+    const run = 0.1 * 9 / 16, dy = 0.21 * run * 16 / 9 / 2;     /* the shoulders are 0.1 of the width apart */
+    const lo = dir > 0 ? L.R_SHOULDER : L.L_SHOULDER, hi = dir > 0 ? L.L_SHOULDER : L.R_SHOULDER;
+    p.lm[lo] = { ...p.lm[lo], y: p.lm[lo].y + dy }; p.lm[hi] = { ...p.lm[hi], y: p.lm[hi].y - dy };
+    for (const k of [L.L_SHOULDER, L.R_SHOULDER, L.NOSE, ...(hipsToo ? [L.L_HIP, L.R_HIP] : [])]) p.lm[k] = { ...p.lm[k], x: p.lm[k].x + dir * 0.03 };
+  });
+  const noHips = () => pose.players.forEach(p => { if (p.present) for (const k of [L.L_HIP, L.R_HIP]) p.lm[k] = { ...p.lm[k], v: 0.05 }; });
+  /* the hips never seen, from the very start */
+  players([0.5]); noHips();
+  let g = quiet(1); for (let t = 0; t < 1; t += DT){ players([0.5]); noHips(); g.step(DT, W, H); }
+  let x0 = g.pods[0].x;
+  for (let t = 0; t < 1; t += DT){ players([0.5]); noHips(); lean12(1, false); g.step(DT, W, H); }
+  assert.ok(g.pods[0].x > x0 + 0.15, 'no hips ever seen, a lean to the right still glides right: ' + g.pods[0].x);
+  /* the hip guess follows the shoulders (no shoulders-over-hips at all): the tilt of the shoulders still steers, both ways */
+  players([0.5]); g = quiet(1); run(g, 1); x0 = g.pods[0].x;
+  for (let t = 0; t < 1; t += DT){ players([0.5]); lean12(-1, true); g.step(DT, W, H); }
+  assert.ok(g.pods[0].x < x0 - 0.15, 'hips dragged along, a lean to the left still glides left: ' + g.pods[0].x);
+  /* level shoulders, standing still or stepping: nothing */
+  players([0.5]); run(g, 0.5); x0 = g.pods[0].x; players([0.62]); run(g, 1.5);
+  assert.ok(Math.abs(g.pods[0].x - x0) < 0.03, 'a step with level shoulders is not a lean: ' + g.pods[0].x);
+});
+
 test('small paint drops (owner: more challenging) pop a grey mini eraser for the child whose dot it was: a splat and a puff, and it is gone (owner: enemies die and disappear)', () => {
   assert.ok(SHOT_R < FIRE.r * 0.7, 'smaller than the type\'s stars');
   players([0.3, 0.7]);

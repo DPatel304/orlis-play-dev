@@ -71,7 +71,7 @@ export const SUPER = { vy: 1.3, burstY: 0.42, boss: 0.12, r: 0.09 };
    runs here, and on the TV a child's natural sideways lean (about 10-15 degrees) is only 0.25-0.35 body widths, which that scale reads as
    almost nothing (owner: "lean to steer doesn't seem to be working at all"). When the hips drop out of sight the shoulders are read against
    where the hips were last seen (they do not move in a lean), slowly following the shoulders so a child who walks is not read as leaning. */
-export const LEAN = { speed: 1.2, dead: 0.1, full: 0.4, hipFollow: 3 };
+export const LEAN = { speed: 1.2, dead: 0.1, full: 0.4, hipFollow: 3, tiltK: 1.4 };
 export const leanAmount = (raw) => { const a = Math.abs(raw); return a <= LEAN.dead ? 0 : Math.sign(raw) * Math.min(1, (a - LEAN.dead) / (LEAN.full - LEAN.dead)); };
 /* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
 export const BOSS = { y: 0.36, enter: 2.5, s: 0.2 };
@@ -189,18 +189,35 @@ class ScrollGame {
       if (ready && a && a.fired) this._super(i);
     }
   }
-  /* how far child i leans, in body widths (LeanWatch's smoothed reading; with the hips out of sight, the shoulders against where the hips were) */
+  /* how far child i leans, in body widths. Two cues, the stronger one wins (owner, 2026-12-09, on the TV: "lean to steer doesn't seem to work at all"):
+     - the shoulders against the hips (LeanWatch's smoothed reading; with the hips out of sight, the shoulders against where the hips were last seen,
+       or, if they never were, where the shoulders stood);
+     - the tilt of the shoulder line: leaning sideways drops the shoulder you lean toward. This needs no hips at all, and the camera model often
+       pulls its guess of the hips along with the shoulders, which hides the first cue. LEAN.tiltK turns the tilt (rise over run) into body widths
+       (a torso about 1.4 shoulder widths long, so a lean of angle a moves the shoulders 1.4 sin a widths and tilts the line by tan a).
+     A step sideways moves hips and shoulders together and keeps the shoulders level: neither cue. */
   _leanRaw(i, dt){
     const ln = this.leanW.out[i], pd = this.pods[i], p = pose.players[i], lm = p && p.lm;
     const pt = (k) => lm && lm[k] && (lm[k].v ?? lm[k].visibility ?? 1) >= 0.4 ? lm[k] : null;
     const ls = pt(L.L_SHOULDER), rs = pt(L.R_SHOULDER);
-    if (ln && ln.ok){ const lh = pt(L.L_HIP), rh = pt(L.R_HIP); if (lh && rh) pd.hipX = (lh.x + rh.x) / 2; pd.leanV = ln.raw; return ln.raw; }
-    if (!ls || !rs || pd.hipX == null){ pd.leanV = 0; return 0; }
-    const sm = (ls.x + rs.x) / 2, span = Math.max(Math.abs(rs.x - ls.x) * 16 / 9, 0.2 * (p.scale || 0.3));
-    pd.hipX += (sm - pd.hipX) * Math.min(1, dt / LEAN.hipFollow);
-    const raw = (sm - pd.hipX) * 16 / 9 / span;
-    pd.leanV = (pd.leanV || 0) + (raw - (pd.leanV || 0)) * Math.min(1, dt / 0.09);
-    return pd.leanV;
+    let hip = 0;
+    if (ln && ln.ok){ const lh = pt(L.L_HIP), rh = pt(L.R_HIP); if (lh && rh) pd.hipX = (lh.x + rh.x) / 2; hip = ln.raw; }
+    else if (ls && rs){
+      const sm = (ls.x + rs.x) / 2, span = Math.max(Math.abs(rs.x - ls.x) * 16 / 9, 0.2 * (p.scale || 0.3));
+      if (pd.hipX == null) pd.hipX = sm;
+      pd.hipX += (sm - pd.hipX) * Math.min(1, dt / LEAN.hipFollow);
+      const raw = (sm - pd.hipX) * 16 / 9 / span;
+      pd.leanV = (pd.leanV || 0) + (raw - (pd.leanV || 0)) * Math.min(1, dt / 0.09);
+      hip = pd.leanV;
+    } else pd.leanV = 0;
+    let tilt = 0;
+    if (ls && rs){
+      const [a, b] = ls.x <= rs.x ? [ls, rs] : [rs, ls], run = Math.max((b.x - a.x) * 16 / 9, 0.02);
+      const raw = clamp((b.y - a.y) / run, -1, 1) * LEAN.tiltK;      /* the right-hand shoulder lower: a lean to the picture's right */
+      pd.tiltV = (pd.tiltV || 0) + (raw - (pd.tiltV || 0)) * Math.min(1, dt / 0.09);
+      tilt = pd.tiltV;
+    } else pd.tiltV = 0;
+    return Math.abs(tilt) > Math.abs(hip) ? tilt : hip;
   }
   /* the Super Star: one big smiling star rises from the flyer and bursts mid-sky */
   _ready(i){ return this.pods[i].charge >= 0.999 && this.t < this.secs - 0.5; }
