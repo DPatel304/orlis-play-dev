@@ -1,7 +1,7 @@
 /* Glow Beats: 8 FIXED spots, 4 moves (MOCK ONLY: nothing here is in the game). See tools/glow-beats-4moves-mock.mjs.
    The real kit draws the night road, pads, cues, hand orbs and bursts; only the empty sockets and the labels are drawn here. */
 import { color, alpha } from '../src/kit2d/index.js';
-import { party, drawPad, drawCue, cueStep, hexBurst } from '../src/kit2d/glow-party.js';
+import { party, drawPad, drawCue, cueStep, hexBurst, ROAD } from '../src/kit2d/glow-party.js';
 import { drawOrb, FEEL } from '../src/ui/handfeel.js';
 import { FONT } from '../src/games/results-stage.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
@@ -21,6 +21,7 @@ export const SPOTS = [
   ['far-left-up', 0.10, 0.38, 3], ['far-left-down', 0.10, 0.62, 3],
   ['far-right-up', 0.90, 0.38, 4], ['far-right-down', 0.90, 0.62, 4]
 ];
+const ROAD_Y0 = 0.62;                  /* ROAD.y0 of the kit: the horizon, where the road ends */
 const PAD_COL = 'thing.orange', BONUS_COL = 'toy.blue';
 const MOVE_NAMES = ['', 'HIGH', 'LOW', 'FAR LEFT', 'FAR RIGHT'];
 /* where each hand orb goes: a little inside / toward the pad it reaches for */
@@ -280,83 +281,111 @@ function flyInStrip(){
 
 
 /* ---------------------------------------------------------------------------------------------------------------------------
-   VIDEO MODE (?frame=video): window.__drawVideo(tv) draws the whole demo at video time tv (seconds). Pure function of tv.
-   The video starts exactly on song beat 60 (the start of the Drop, 30 s in), so video beat n = tv / BEAT_S, and the audio slice is cut at
-   0.026 + 60 * 60 / 119.998 s. Every pad flies 2 beats and lands ON a beat; the hand orbs arrive on the same beat. */
-export const VIDEO = { bpm: GRID.bpm, firstBeat: GRID.firstBeat, startBeat: 60, beats: 26 };
+   VIDEO MODE (?frame=video), v2: window.__drawVideo(tv) draws the whole demo at video time tv (seconds). Pure function of tv.
+   The video starts exactly on song beat 60 (the start of the Drop, 30 s in), so video beat n = tv / BEAT_S.
+   Owner's brief (v2): the road is dead straight and flat and flows one row a beat; every pad flies 4 beats (2 s) down a STRAIGHT line from the far end
+   of the road to its spot, solid and unchanging (just smaller), landing exactly on its beat; hit feedback is one small clean burst; no trails, flashes,
+   pulses, glow links or streaks. */
+export const VIDEO = { bpm: GRID.bpm, firstBeat: GRID.firstBeat, startBeat: 60, beats: 28 };
 const BEAT_S = 60 / VIDEO.bpm, SONG_T0 = VIDEO.firstBeat + VIDEO.startBeat * BEAT_S;
+const FLIGHT = 4;                                        /* beats a pad is in the air */
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const spot = id => SPOTS.find(s => s[0] === id);
 const nudged = (id, k = 1, dy = 0) => { const [, fx, fy] = spot(id), [nx, ny] = NUDGE[id]; return [(fx + nx * k) * W, (fy + ny * k + dy) * H]; };
-/* moves: [landing beat, [[spot id, bonus?], [spot id, bonus?]]] */
+const ORBC = PLAYER_COLORS[0];
+/* moves: [landing beat, [[spot id, bonus?], ...]]. Two moves are in the air together (they land 2 beats apart). */
 const VMOVES = [
-  [4, [['high-left'], ['high-right']]], [6, [['low-left'], ['low-right']]],
-  [8, [['far-left-up'], ['far-left-down']]], [10, [['far-right-up'], ['far-right-down']]],
-  [18, [['high-left', true], ['high-right']]]
+  [3, [['high-left'], ['high-right']]], [5, [['low-left'], ['low-right']]],
+  [7, [['far-left-up'], ['far-left-down']]], [9, [['far-right-up'], ['far-right-down']]],
+  [24, [['high-left', true], ['high-right']]]
 ];
-const HOLD_L = 12, HOLD_ID = 'high-right', HOLD_END = HOLD_L + 4;
-/* one hand = a list of [arrive beat, leave beat, [x, y]]; between a leave and the next arrive it glides (smooth), so it lands exactly on the beat */
-const REST_L = [0.45 * W, 0.62 * H];
+const HOLD_L = 14, HOLD_ID = 'high-right', HOLD_END = HOLD_L + 4;
+const REST_L = [0.43 * W, 0.74 * H], REST_R = [0.57 * W, 0.74 * H];
 const holdHand = nudged(HOLD_ID, 0.5, 0.02);
+/* one hand = a list of [arrive beat, leave beat, [x, y]]; between a leave and the next arrive it glides smoothly, so it lands exactly on the beat */
 const HAND_PATH = [
-  [[0, 0, [REST[0][0] * W, REST[0][1] * H]], [4, 4.4, nudged('high-left')], [6, 6.4, nudged('low-left')], [8, 8.4, nudged('far-left-up')], [10, 10.4, nudged('far-right-up')],
-    [12, 18, REST_L], [18, 26, nudged('high-left')]],
-  [[0, 0, [REST[1][0] * W, REST[1][1] * H]], [4, 4.4, nudged('high-right')], [6, 6.4, nudged('low-right')], [8, 8.4, nudged('far-left-down')], [10, 10.4, nudged('far-right-down')],
-    [HOLD_L, HOLD_END + 0.4, holdHand], [18, 26, nudged('high-right')]]
+  [[0, 1.5, REST_L], [3, 3.3, nudged('high-left')], [5, 5.3, nudged('low-left')], [7, 7.3, nudged('far-left-up')], [9, 9.3, nudged('far-right-up')],
+    [13, 23, REST_L], [24, 28, nudged('high-left')]],
+  [[0, 1.5, REST_R], [3, 3.3, nudged('high-right')], [5, 5.3, nudged('low-right')], [7, 7.3, nudged('far-left-down')], [9, 9.3, nudged('far-right-down')],
+    [HOLD_L, HOLD_END + 0.3, holdHand], [24, 28, nudged('high-right')]]
 ];
 function handAt(path, b){
   let prev = path[0];
   for (const seg of path){ if (b < seg[0]){ const k = sm((b - prev[1]) / (seg[0] - prev[1])); return [prev[2][0] + (seg[2][0] - prev[2][0]) * k, prev[2][1] + (seg[2][1] - prev[2][1]) * k]; } if (b <= seg[1]) return seg[2]; prev = seg; }
   return prev[2];
 }
-const ctrlOf = (fx, fy) => [VP[0] + (fx - VP[0]) * 0.35, VP[1] + (fy - VP[1]) * 0.85];
-const flyAt = (id, f) => { const [, fx, fy] = spot(id); return flyPos2(f, fx, fy, ctrlOf(fx, fy)); };
-const flightOf = (L, b) => (b - (L - 2)) / 2;          /* 0 = leaves the far end, 1 = lands */
+/* the straight flight: from the far end of the road (its vanishing point) to the spot, on one straight line; a gentle ease-in (the speed grows
+   from 0.4 to 1.6 of the average), and the size grows with the same progress. */
+const VPT = [0.5 * W, ROAD_Y0 * H];
+const flightE = f => 0.4 * f + 0.6 * f * f;
+function flyAt(id, f){
+  const [, fx, fy] = spot(id), e = flightE(f);
+  return [VPT[0] + (W * fx - VPT[0]) * e, VPT[1] + (H * fy - VPT[1]) * e, 0.1 + 0.9 * e];     /* x, y, size (share of full) */
+}
+/* the plain pad, solid and unchanged at every size */
+const solidPad = (x, y, r, bonus, fade = 0) => drawPad(c, x, y, r, bonus ? BONUS_COL : PAD_COL, { k: 1, kind: bonus ? 'gold' : 'pad', cue: null, pulse: 0, fade });
+/* the hit: one short (0.4 s), small, clean burst: a thin outline growing a little, and six tiny hexes drifting out; the pad brightens and fades */
+function smallBurst(x, y, R, hex, k){
+  if (k < 0 || k >= 1) return;
+  const e = 1 - (1 - k) * (1 - k), al = 1 - k;
+  c.save(); c.lineJoin = 'round'; c.translate(x, y);
+  c.globalAlpha = 0.8 * al; c.beginPath(); hexPath(R, 1.08 + 0.3 * e); c.strokeStyle = hex; c.lineWidth = R * 0.07 * (1 - 0.5 * k); c.stroke();
+  for (let i = 0; i < 6; i++){
+    const a = i / 6 * TAU + 0.5, d = R * (1.15 + 0.5 * e), s = R * 0.1 * (1 - 0.4 * k);
+    c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.globalAlpha = 0.9 * al; c.beginPath(); hexPath(s, 1); c.fillStyle = i % 2 ? hex : color('toy.cream'); c.fill(); c.restore();
+  }
+  c.restore();
+}
+/* HOLD pad v2: its dark ring bed and dim orange groove always show (also in flight); once held, one quarter of the ring fills per beat (flat gold, a bright tick each beat). No glow, no pulse. */
+function holdPad2(x, y, R, beats, fade = 0){
+  const rr0 = R * 1.62, w = R * 0.2, top = -Math.PI / 2;
+  c.save(); c.globalAlpha = 1 - fade; c.lineCap = 'round';
+  c.beginPath(); c.arc(x, y, rr0, 0, TAU); c.strokeStyle = alpha('night.shade', 0.85); c.lineWidth = w + R * 0.12; c.stroke();
+  c.strokeStyle = alpha(PAD_COL, 0.45); c.lineWidth = w; c.stroke();
+  if (beats > 0){ c.beginPath(); c.arc(x, y, rr0, top, top + TAU * Math.min(1, beats / 4)); c.strokeStyle = color('ui.gold'); c.lineWidth = w; c.stroke(); }
+  c.restore();
+  for (let i = 1; i <= 4; i++){
+    const an = top + TAU * i / 4, lit = beats >= i;
+    c.save(); c.translate(x + Math.cos(an) * rr0, y + Math.sin(an) * rr0); c.rotate(an); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-R * 0.17, 0); c.lineTo(R * 0.17, 0); c.strokeStyle = INK(); c.lineWidth = R * 0.2; c.stroke();
+    c.strokeStyle = lit ? color('toy.cream') : alpha(PAD_COL, 0.95); c.lineWidth = R * 0.11; c.stroke(); c.restore();
+  }
+  solidPad(x, y, R, false, fade);
+}
+/* the road: straight, flat, one row a beat; an arch every 4 beats goes straight down the middle */
+function roadAtBeat(b){
+  const arches = [];
+  for (let n = 0, ci = 0; n < 64; n += 4, ci++){ const z = n + ROAD.zPass - b; if (z >= 0.3 && z <= ROAD.zFar) arches.push({ z, kind: 'arch', a: 1, ci }); }
+  return { D: b, s: 1, arches, shape: (d, o) => { o.c = 0; o.v = 0; return o; } };
+}
 function drawVideo(tv){
-  const b = tv / BEAT_S, R = H * SPOT_R;
-  party(c, W, H, { t: SONG_T0 + tv, grid: GRID, wild: 0.5, calm: 0, moon: 0 });
+  const b = tv / BEAT_S, R = H * SPOT_R, TH = 0.4 / BEAT_S;      /* TH: the burst lasts 0.4 s */
+  party(c, W, H, { t: SONG_T0 + tv, grid: GRID, wild: 0.4, calm: 0, moon: 0, road: roadAtBeat(b + 0.0001) });
   for (const [id, fx, fy] of SPOTS) socket(W * fx, H * fy, R);          /* all 8 empty sockets, always */
-  const bursts = [], orbsExtra = [];
+  const hold = spot(HOLD_ID);
   /* normal moves */
   for (const [L, pads] of VMOVES) for (const [id, bonus] of pads){
-    const [, fx, fy] = spot(id), x = W * fx, y = H * fy, f = flightOf(L, b), dt = (b - L) * BEAT_S;
-    if (f > 0 && f < 1){
-      trail2(fx, fy, ctrlOf(fx, fy), f, R);
-      const [px, py, e] = flyPos2(f, fx, fy, ctrlOf(fx, fy)); ghost(px, py, e, R);
-    } else if (f >= 1){
-      const out = Math.max(0, Math.min(1, (b - (L + 1.1)) / 0.5));                      /* pad dissolves a beat after it is hit */
-      if (out < 1){
-        c.save(); c.globalAlpha = 1 - out;
-        if (dt < 0.9) for (const [sz, k0, sp] of [[1.2, 0.0, 0.9], [1.5, 0.12, 0.8]]){ const k = (dt - 0 * k0) / 0.9 - k0; if (k >= 0 && k < 1) hexBurst(c, x, y, R * sz * (bonus ? 1.2 : 1), PLAYER_COLORS[0], k, sp); }
-        c.restore();
-        c.save(); c.globalAlpha = 1 - out;
-        padAt(x, y, R, !!bonus, { cue: null, land: dt < 0.45 ? dt / 0.45 : undefined, pulse: Math.max(0, 1 - dt / 0.22) });
-        c.restore();
-      }
+    const [, fx, fy] = spot(id), x = W * fx, y = H * fy, f = (b - (L - FLIGHT)) / FLIGHT, hit = (b - L) / TH;
+    if (f <= 0) continue;
+    if (f < 1){ const [px, py, sz] = flyAt(id, f); solidPad(px, py, R * sz, !!bonus); }
+    else if (hit < 1){
+      solidPad(x, y, R, !!bonus, Math.min(0.999, Math.max(0, hit)));
+      c.save(); c.globalAlpha = 0.4 * (1 - hit); c.beginPath(); c.translate(x, y); hexPath(R, 1); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
+      smallBurst(x, y, R, bonus ? color(BONUS_COL) : ORBC, hit);
     }
   }
   /* the hold pad */
-  { const [, fx, fy] = spot(HOLD_ID), x = W * fx, y = H * fy, f = flightOf(HOLD_L, b), hb = b - HOLD_L;
-    if (f > 0 && f < 1){
-      flyTrail(fx, fy, f, R);
-      const [px, py, e] = flyPos(f, fx, fy), r = R * (0.14 + 0.86 * e);
-      c.save(); c.globalAlpha = 0.35 + 0.65 * e; holdPad(px, py, r, 0, { held: false }); c.restore();
-    } else if (f >= 1){
-      const out = Math.max(0, Math.min(1, (b - (HOLD_END + 1.2)) / 0.5)), beats = Math.max(0, Math.min(4, hb)), dt = (b - HOLD_END) * BEAT_S;
-      if (out < 1){
-        c.save(); c.globalAlpha = 1 - out;
-        if (dt >= 0 && dt < 1.1){ const k = dt / 1.1; hexBurst(c, x, y, R * 1.5, color('ui.gold'), k, 1); hexBurst(c, x, y, R * 1.9, color('thing.orange'), Math.min(0.999, k + 0.12), 1); }
-        holdPad(x, y, R, Math.floor(beats + 1e-6), { held: hb >= 0, partial: beats });
-        /* lock flash on the landing beat */
-        const lk = hb * BEAT_S / 0.5;
-        if (lk >= 0 && lk < 1){ c.save(); c.globalAlpha = 1 - lk; c.beginPath(); c.arc(x, y, R * (1.62 + 0.5 * lk), 0, TAU); c.strokeStyle = alpha('toy.cream', 0.95); c.lineWidth = R * 0.24; c.shadowColor = color('ui.gold'); c.shadowBlur = R * 0.9; c.stroke(); c.restore();
-          hexBurst(c, x, y, R * 0.8, color('toy.cream'), Math.min(0.999, lk * 0.5), 0.7); }
-        if (hb >= 0 && hb < 4.2){ const hp = handAt(HAND_PATH[1], b); holdLink(hp[0], hp[1], x, y, R); }
-        c.restore();
+  { const x = W * hold[1], y = H * hold[2], f = (b - (HOLD_L - FLIGHT)) / FLIGHT, hb = b - HOLD_L, hit = (b - HOLD_END) / TH;
+    if (f > 0 && f < 1){ const [px, py, sz] = flyAt(HOLD_ID, f); holdPad2(px, py, R * sz, 0); }
+    else if (f >= 1 && hit < 1){
+      c.save(); holdPad2(x, y, R, Math.min(4, Math.floor(hb + 1e-3)), Math.min(0.999, Math.max(0, hit))); c.restore();
+      if (hit >= 0){
+        c.save(); c.globalAlpha = 0.4 * (1 - hit); c.translate(x, y); c.beginPath(); hexPath(R, 1); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
+        smallBurst(x, y, R * 1.6, color('ui.gold'), hit);
       }
     }
   }
-  hands(PLAYER_COLORS[0], HAND_PATH.map(p => handAt(p, b)));
+  hands(ORBC, HAND_PATH.map(p => handAt(p, b)));
 }
 window.__drawVideo = drawVideo;
 

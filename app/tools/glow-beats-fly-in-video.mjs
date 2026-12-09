@@ -1,5 +1,5 @@
 /* Glow Beats fly-in demo video (MOCK ONLY): renders tools/glow-beats-4moves-mock.html?frame=video frame by frame, then muxes a slice of the song.
-     cd app && node tools/glow-beats-fly-in-video.mjs [--out /mnt/project-files/orlis/glow-beats/4moves/glow-beats-fly-in-demo.mp4] [--frames /tmp/gb-video-frames] [--only-frame 120]
+     cd app && node tools/glow-beats-fly-in-video.mjs [--out /mnt/project-files/orlis/glow-beats/4moves/glow-beats-fly-in-demo-v2.mp4] [--frames /tmp/gb-video-frames2] [--only-frame 120]
    Slice: the Drop starts at 30 s (sections 8+14+8 s), which is song beat 60; the video starts on that beat. */
 import http from 'node:http';
 import { dirname, resolve, extname, join } from 'node:path';
@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
-const OUT = opt('out', '/tmp/glow-beats-fly-in-demo.mp4'), FR = opt('frames', '/tmp/gb-video-frames'), FPS = 30, BPM = 119.998, FIRST = 0.026, START_BEAT = 60, BEATS = 26;
+const OUT = opt('out', '/tmp/glow-beats-fly-in-demo-v2.mp4'), FR = opt('frames', '/tmp/gb-video-frames2'), FPS = 30, BPM = 119.998, FIRST = 0.026, START_BEAT = 60, BEATS = 28;
 const BEAT_S = 60 / BPM, T0 = FIRST + START_BEAT * BEAT_S, DUR = BEATS * BEAT_S, N = Math.round(DUR * FPS), only = opt('only-frame', null);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.json': 'application/json' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');
@@ -35,6 +35,6 @@ try {
 console.log(errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors', `frames ${N}, dur ${DUR.toFixed(3)} s, song slice ${T0.toFixed(3)} s`);
 if (only == null){
   const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', join(FR, 'f%04d.jpg'), '-ss', T0.toFixed(4), '-t', DUR.toFixed(4), '-i', join(app, 'src/audio/songs/glow-beats.ogg'),
-    '-af', `afade=t=in:st=0:d=0.3,afade=t=out:st=${(DUR - 0.3).toFixed(3)}:d=0.3`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-r', String(FPS), '-c:a', 'aac', '-b:a', '160k', '-t', DUR.toFixed(4), '-movflags', '+faststart', OUT], { stdio: 'inherit' });
+    '-af', `afade=t=in:st=0:d=0.3,afade=t=out:st=${(DUR - 0.6).toFixed(3)}:d=0.6`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-r', String(FPS), '-c:a', 'aac', '-b:a', '160k', '-t', DUR.toFixed(4), '-movflags', '+faststart', OUT], { stdio: 'inherit' });
   console.log('ffmpeg exit', r.status, OUT);
 }
