@@ -24,7 +24,7 @@ import { sfx } from '../audio/sound.js';
 import { crew } from '../ui/crew.js';
 import { swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid } from './rowing-race.js';
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from '../kit2d/ballpark.js';
-import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from '../kit2d/ballfield.js';
+import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from '../kit2d/ballfield.js';
 import { body } from '../ui/avatar-art.js';
 import { bear, bunny } from '../kit2d/animal-team.js';
 
@@ -49,6 +49,10 @@ export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
    important"): the world is built in metres, every number a child sees is feet. A home run's big moment is just its distance. */
 export const FEET = 3.281;
 export const feetOf = (m) => Math.round(m * FEET);
+/* THE HEDGE AND THE BIG ONE (the owner, 2026-12-09): a tall hedge hides the world past the fence; only a really big hit, at least BIG_ONE metres (about 490 ft),
+   flies on over it with the camera and shows the river and the farms, and each child gets at most one of those a game (a second one stops just short). Any
+   other home run sails over the fence and drops behind the hedge; the camera stays in the park and watches it go. */
+export const BIG_ONE = 150;
 /* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the bear's hand */
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [0, 1.0, MOUND_Z - 0.6];
 
@@ -74,7 +78,7 @@ class BigSwing {
     this.players = players;
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.seen = each(() => false);
-    this.score = each(() => 0); this.hits = each(() => 0); this.misses = each(() => 0); this.homers = each(() => 0);
+    this.score = each(() => 0); this.bigOne = each(() => 0); this.hits = each(() => 0); this.misses = each(() => 0); this.homers = each(() => 0);
     this.turns = each(() => 0); this.pitches = 0; this.best = each(() => 0);
     this.size = each(() => 0.15); this.pad = each(() => newPaddler()); this.prev = each(() => null); this.sw = each(() => 0);
     this.swingAt = each(() => -9); this.peak = each(() => 0); this.order = []; this.seenKey = '';
@@ -203,12 +207,13 @@ class BigSwing {
     if (this.phase !== 'pitch' || !b || b.state !== 'fly') return;
     const e = this.t - b.tA;
     if (e < -PITCH.early || e > PITCH.late) return;
-    const q = qualityOf(1 - Math.abs(e) / (e < 0 ? PITCH.early : PITCH.late), power), R = distanceOf(q, this.rand()), kind = R > FENCE ? 'homer' : 'hit';
+    const q = qualityOf(1 - Math.abs(e) / (e < 0 ? PITCH.early : PITCH.late), power), R0 = distanceOf(q, this.rand()), i0 = b.i, R = R0 >= BIG_ONE && this.bigOne[i0] ? BIG_ONE - 2 - Math.round(this.rand() * 6) : R0, kind = R > FENCE ? 'homer' : 'hit', reveal = R >= BIG_ONE;
+    if (reveal) this.bigOne[i0]++;
     /* where it goes: early swings pull it to the left, late ones push it right */
     const ang = clamp(e * 1.1 + (this.rand() - 0.5) * 0.55, -0.68, 0.68);
     const x = Math.sin(ang) * R, z = Math.cos(ang) * R, apex = Math.min(48, 5 + R * 0.28), fly = 1.5 + Math.min(R, 90) * 0.017 + Math.max(0, R - 90) * 0.007;
     const from = this.ballPos();
-    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, ft: feetOf(R), power });
+    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, ft: feetOf(R), power, reveal });
     this.hits[b.i]++; this.lastHitAt = this.t;
     const s = this.W ? project(view(this.cam, this.W, this.H), from) : null;
     if (s) this.bursts.push({ x: s.x, y: s.y, i: b.i, at: this.t, s: this.H * 0.07 });
@@ -265,7 +270,10 @@ class BigSwing {
     else if (this.phase === 'pitch'){ f = H0.f * 1.12; T = [H0.T[0], H0.T[1] - 1.2, H0.T[2] - 4]; rate = 6; }
     else if (this.phase === 'hit' && b && b.land){
       /* a chase camera: behind the ball (on the line from home), a little below it, looking ahead between the ball and where it will land */
-      const p = this.ballPos(), L = b.land, k = ease((this.t - b.at) / 0.6);
+      const k = ease((this.t - b.at) / 0.6);
+      let p = this.ballPos(), L = b.land;
+      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it drop behind the hedge */
+      if (!b.reveal){ const inPark = (q, cap) => { const r = Math.hypot(q[0], q[2]), s = r > FENCE - 6 ? (FENCE - 6) / r : 1; return [q[0] * s, Math.min(q[1], cap), q[2] * s]; }; p = inPark(p, 9); L = inPark(L, 0); }
       const dx = L[0] - b.from[0], dz = L[2] - b.from[2], l = Math.hypot(dx, dz) || 1, D = 16 + Math.min(20, l * 0.12);
       const chaseP = [p[0] - dx / l * D, Math.max(4, p[1] * 0.7 + 7), p[2] - dz / l * D];
       const chaseT = [lerp(p[0], L[0], 0.4), Math.max(0, p[1] * 0.72), lerp(p[2], L[2], 0.4)];
@@ -281,7 +289,7 @@ class BigSwing {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t, v = view(this.cam, W, H), b = this.ball;
-    field(c, v, { t });
+    field(c, v, { t, reveal: !!(b && b.reveal) });
     this._fireworks(c, v, W, H);
     /* everything standing on the field, far first */
     const things = [];
@@ -290,8 +298,9 @@ class BigSwing {
     if (b){ const p = this.ballPos(); things.push({ z: p[2], d: () => this._ball(c, v, p, t) }); }
     if (!this.hidePlayers && this.batter != null) things.push({ z: BATTER[2], d: () => this._batter(c, v, t) });
     things.sort((a, q) => q.z - a.z).forEach(o => o.d());
-    if (b && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
-    if (b && b.state === 'down') this._flag(c, v, b, t);
+    const seen = b && b.land && (b.reveal || Math.hypot(b.land[0], b.land[2]) < HEDGE.R);
+    if (seen && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
+    if (seen && b.state === 'down') this._flag(c, v, b, t);
     for (const p of this.bits) confetto(c, p.x, p.y, H * 0.008, p.a, p.col);
     for (const q of this.bursts) burst(c, q.x, q.y, q.s, PLAYER_COLORS[q.i], (t - q.at) / 0.45);
     if (b && b.state === 'miss'){ const s = project(v, RING); if (s) boing(c, s.x - H * 0.02, s.y + H * 0.05, H * 0.05, (t - b.at) / 1.2); }
@@ -316,6 +325,7 @@ class BigSwing {
   }
   _ball(c, v, p, t){
     const b = this.ball, s = project(v, p); if (!s) return;
+    if (!b.reveal && b.state !== 'fly' && Math.hypot(p[0], p[2]) > HEDGE.R && p[1] < HEDGE.h) return;   /* (dropped behind the hedge) */
     const r = Math.max(s.s * 0.2, this.H * 0.013);
     /* its shadow on the grass, so you can see where it will come down */
     const g = project(v, [p[0], 0, p[2]]);
@@ -392,7 +402,8 @@ class BigSwing {
   finish(){ this.cheer = 1; }
   holdStep(dt){ this.j.step(dt); for (const p of this.bits){ p.x += p.vx * dt; p.y += p.vy * dt; } }
   resultsView(on){ this.hidePlayers = !!on; }
-  howTo(){ return { move: 'sweep', text: 'Swing the bat!', icon: '' }; }
+  /* How to play: Cubo does the sweep, with its swoosh lines but not its autumn leaves (the owner, 2026-12-09: it showed "leaves") */
+  howTo(){ return { move: 'sweep', text: 'Swing the bat!', icon: '', leaves: false }; }
   /* no move card (the owner, 2026-12-09: "we could just remove it, since it should be obvious"): How to play shows the swing, and the batter swings on screen */
   card(){ return null; }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, moment: this.moment.spec }; }

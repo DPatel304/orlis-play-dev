@@ -77,7 +77,10 @@ export function howOf(inst){
   if (text === undefined){ try { const s = typeof inst.hud === 'function' ? inst.hud() : null; text = s && s.words && s.words.text; } catch { text = null; } }
   move = typeof move === 'string' && (POSES[move] || move === 'stomp') ? move : null;
   text = typeof text === 'string' && text.trim() ? text.trim() : null;
-  return { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
+  const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
+  /* a game can ask for the move without its leaves (Big Swing's sweep is a bat swing: howTo().leaves === false) */
+  if (h && h.leaves === false) out.leaves = false;
+  return out;
 }
 
 /* ---------- the clock of a start, and its sounds ---------- */
@@ -289,7 +292,7 @@ export function drawStartOver(c, W, H, run, env = {}){
     c.save(); c.globalAlpha = Math.min(1, ck * 3) * al;
     const cs = 0.7 + 0.3 * back(ck);
     c.translate(DESIGN_W / 2, cuboY - fly * 560); c.scale(cs, cs);
-    try { cuboFigure(c, 0, 0, cuboH, hw.move || 'wave', env.calm ? 0.6 : Math.max(0, t - 0.4), null, { arrows: true }); } catch { /* (a drawing problem never stops the start) */ }
+    try { cuboFigure(c, 0, 0, cuboH, hw.move || 'wave', env.calm ? 0.6 : Math.max(0, t - 0.4), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
     c.restore();
     /* the hint, one plain line */
     if (hw.text){

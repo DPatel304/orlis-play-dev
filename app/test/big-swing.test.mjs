@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf } from '../src/games/big-swing.js';
+import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing.js';
 import { FENCE } from '../src/kit2d/ballfield.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -125,4 +125,21 @@ test('a bigger, faster swing goes further; timing still matters most, and a gent
   const gentle = distanceOf(qualityOf(1, 0), 0.5), big = distanceOf(qualityOf(1, 1), 0.5);
   assert.ok(gentle > 30 && gentle < FENCE, `gentle ${gentle}`); assert.ok(big > FENCE * 3, `big ${big}`);
   assert.ok(distanceOf(qualityOf(0.4, 1), 0.5) < distanceOf(qualityOf(1, 0.5), 0.5));
+});
+
+test('the world past the hedge shows only for a really big hit, and at most once per child a game', () => {
+  players(1); const g = game.create(1);
+  const seen = [];
+  /* right on time with a big swing every ball: nine huge hits, but only the first big one flies over the hedge with the camera */
+  let cap = 60000;
+  while (!g.over && cap-- > 0){
+    const b = g.nextBall(0), sw = !!b && g.t >= b.tA - 0.05 && g.t < b.tA + 0.1;
+    pose.players[0].lm = lmFor(pose.players[0].centre.x, SW, sw ? -0.9 : 0.8);
+    g.step(DT, W, H);
+    if (g.ball && g.ball.state === 'air' && !seen.includes(g.ball)) seen.push(g.ball);
+  }
+  assert.ok(g.over); assert.equal(seen.length, 9);
+  const big = seen.filter(b => b.reveal);
+  assert.equal(big.length, 1); assert.ok(big[0].dist >= BIG_ONE);
+  for (const b of seen) if (!b.reveal) assert.ok(b.dist < BIG_ONE, `${b.dist} m without the reveal`);
 });

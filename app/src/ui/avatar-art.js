@@ -492,7 +492,7 @@ export function poseBounds(pose, arrows = true){
 
 /* opts.arrows: he is showing a move to copy (a move card, a story beat that says "do this"): a bold arrow beside each straight, stretched-out arm
    (freeze, the arms-up V, a cheer, a reach, a flap), parallel to it, makes the reach read bigger than the stubby arms. Acting in a story beat has none. */
-export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false } = {}){
+export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false, leaves = true } = {}){
   const a0 = resolve(look), S = h, { hh, bw, bh } = SIZE(S), wear = wornOf(look);
   /* (the arrows' pulse is drawn in steps of a twelfth of a second: no one can see the steps, and the same picture comes round again and again,
      so the paper cut keeps it) */
@@ -567,8 +567,9 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
           cc.save(); cc.lineCap = 'round'; cc.lineJoin = 'round'; cc.strokeStyle = INK();
           [[0.26, 0.3, -0.03, 0.026], [0.24, 0.24, -0.085, 0.022], [0.3, 0.17, -0.14, 0.018]].forEach(([x0, len, y0, lw]) => {
             const x1 = x0 + len * g * pulse; cc.lineWidth = S * lw; cc.beginPath(); cc.moveTo(x0 * S, y0 * S); cc.quadraticCurveTo((x0 + x1) / 2 * S, (y0 - 0.035) * S, x1 * S, (y0 - 0.01) * S); cc.stroke(); });
-          cc.fillStyle = color('autumn.amber'); cc.lineWidth = S * 0.014;
-          [[0.5, -0.17, 0.5, 1], [0.62, -0.1, -0.4, 0.85], [0.4, -0.24, 0.2, 0.7]].forEach(([fx, fy, rot, sc], j) => {
+          /* (leaves: false - a sweep that is not sweeping leaves, Big Swing's bat swing: the swoosh lines only) */
+          if (leaves) { cc.fillStyle = color('autumn.amber'); cc.lineWidth = S * 0.014; }
+          if (leaves) [[0.5, -0.17, 0.5, 1], [0.62, -0.1, -0.4, 0.85], [0.4, -0.24, 0.2, 0.7]].forEach(([fx, fy, rot, sc], j) => {
             cc.save(); cc.translate((fx * (0.6 + 0.4 * g) + ((rg.frame || 0) + j) % 2 * 0.015) * S, fy * S); cc.rotate(rot); cc.scale(S * 0.055 * sc, S * 0.055 * sc);
             cc.beginPath(); cc.moveTo(-1, 0); cc.quadraticCurveTo(0, -0.75, 1.1, 0); cc.quadraticCurveTo(0, 0.75, -1, 0); cc.fill(); cc.lineWidth = 0.28; cc.stroke(); cc.restore(); });
           cc.restore();
@@ -597,12 +598,12 @@ export function blinkAt(t){
   return u >= at && u < at + 0.11;
 }
 /* opts.look: which way his eyes glance ([x, y], -1..1); opts.talk: true while the voice reads about him; opts.arrows: he is showing a move to copy (see body) */
-export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false } = {}){
+export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, leaves = true } = {}){
   const f = face || (pose === 'squat' ? 'grin' : FRAMES[pose] ? frameAt(pose, t).face : 'smile');
   /* (the mouth and the glance in steps of a tenth: the same face comes round again, and the paper cut keeps it) */
   const m = talk ? Math.round((0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 2.4 + Math.sin(t * 1.7) * 1.5)) * 10) / 10 : null;
   const gl = look ? [Math.round(look[0] * 10) / 10, Math.round(look[1] * 10) / 10] : look;
-  body(c, x, base, h, CUBO_LOOKS[f] || CUBO_LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows });
+  body(c, x, base, h, CUBO_LOOKS[f] || CUBO_LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows, leaves });
 }
 
 /* ---------- a portrait: for tiles and name chips ---------- */

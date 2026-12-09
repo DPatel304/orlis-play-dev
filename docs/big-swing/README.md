@@ -88,3 +88,12 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 every distance a child sees (the score, the landing flag, the boards) is in feet (`feetOf`; the world is still built in metres), and a home run's big moment
 is just its distance, for example "525 ft". "The cubo move card should do a better job at showing a swinging motion. Or we could just remove it": removed
 (`card()` is null); How to play shows the swing, and the batter swings on screen. The river was widened and its things made smaller and fainter the same day.
+
+**The hedge (the owner, 2026-12-09):** "what is happening behind the stadium is really distracting. Behind the stadium should be some tall, consistent hedges
+that hide what is happening behind ... I don't want to really see what is going on behind the stadium until we hit a really hard ball which only happens once
+a game to a player at most (rare)". A tall, even hedge (7.5 m, `HEDGE` in `kit2d/ballfield.js`) curves round just behind the fence, taller than the home
+camera, and the world past it (river, farms, animals) is not drawn at all unless the ball in play is a big one. A big one is a hit of at least `BIG_ONE` (150 m,
+about 490 ft: right on time and a big swing); it flies over the hedge with the chase camera and shows the world. Each child gets at most one a game: a second
+one stops just short (about 480 ft) and is an ordinary home run. An ordinary home run sails over the fence and drops behind the hedge; the camera stays inside
+the park (held at the fence, not too high) and the big moment shows its distance. How to play: Cubo's sweep is drawn without its autumn leaves for this game
+(`howTo().leaves === false`, passed through `round-start.js` to `cuboFigure`); it had shown leaves.

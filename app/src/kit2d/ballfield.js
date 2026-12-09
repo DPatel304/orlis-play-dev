@@ -102,13 +102,15 @@ function sky(c, v, dusk){
 }
 
 /* ---------- the park ---------- */
-export function field(c, v, { dusk = 0, t = 0 } = {}){
+/* reveal: draw the world past the hedge (only for a rare, really big hit; the owner, 2026-12-09: "behind the stadium should be some tall, consistent hedges
+   that hide what is happening behind ... I don't want to really see what is going on behind the stadium until we hit a really hard ball") */
+export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
   const { W, H } = v;
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence and the grass inside it */
   fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color('meadow.lawn'));
-  beyondGround(c, v, t);
-  beyond(c, v, t);
+  if (reveal){ beyondGround(c, v, t); beyond(c, v, t); }
+  hedge(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.fresh'));
   /* mowing stripes: wedges fanning out from home */
   for (let k = -6; k < 6; k += 2){ const a0 = k * 0.12, a1 = a0 + 0.12; fill(c, v, [[0, 0, 0], [Math.sin(a0) * FENCE, 0, Math.cos(a0) * FENCE], [Math.sin(a1) * FENCE, 0, Math.cos(a1) * FENCE]], color('meadow.grass')); }
@@ -123,6 +125,23 @@ export function field(c, v, { dusk = 0, t = 0 } = {}){
   for (const k of ['first', 'second', 'third']){ const [x, z] = BASES[k]; fill(c, v, [[x - 0.5, 0, z], [x, 0, z + 0.5], [x + 0.5, 0, z], [x, 0, z - 0.5]], color('earth.snow')); }
   fill(c, v, [[-0.45, 0, 0.2], [0.45, 0, 0.2], [0.45, 0, -0.2], [0, 0, -0.5], [-0.45, 0, -0.2]], color('earth.snow'));
   fence(c, v, t);
+}
+/* the hedge: a tall, even wall of clipped green just behind the fence, round from one side to the other, taller than the home camera so nothing past it shows */
+export const HEDGE = { R: FENCE + 3, h: 7.5, a: 1.45 };
+function hedge(c, v){
+  const n = 48, { R, h, a } = HEDGE, bottom = arcPts(R, -a, a, n), top = arcPts(R, -a, a, n, 0, 0, h);
+  fill(c, v, [...bottom, ...top.slice().reverse()], color('meadow.deep'));
+  /* a lighter band of leaves along the top and soft rounded clumps, all the same, so it reads as one clipped hedge */
+  const lip = arcPts(R, -a, a, n, 0, 0, h * 0.86);
+  fill(c, v, [...lip, ...top.slice().reverse()], color('meadow.leaf'));
+  for (let k = 0; k <= n; k++){
+    const q = project(v, top[k]); if (!q) continue;
+    const r = Math.max(1, q.s * 1.1); c.fillStyle = color('meadow.leaf'); c.beginPath(); c.arc(q.x, q.y + r * 0.2, r, Math.PI, TAU); c.fill();
+  }
+  for (let k = 0; k < n; k += 2){
+    const an = -a + (k + 0.5) * 2 * a / n, q = project(v, [Math.sin(an) * (R - 0.05), h * 0.45, Math.cos(an) * (R - 0.05)]); if (!q) continue;
+    c.fillStyle = alpha('shade.shadow', 0.12); c.beginPath(); c.ellipse(q.x, q.y, q.s * 1.2, q.s * 0.7, 0, 0, TAU); c.fill();
+  }
 }
 /* the fence with its planks, star boards and bunting */
 function fence(c, v, t){
