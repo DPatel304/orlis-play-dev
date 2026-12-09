@@ -1,4 +1,6 @@
-# Paint Plane: fly toy planes over a grey town and paint its real colours back (LABS)
+# Paint Plane
+
+**Now the desk set, level 1 (decision 0133, 2026-12-09):** coloured pencils over an adventure map in line art that never changes colour; all erasers (mini, eraser, chunky, golden) that flick crumbs back; the Big Eraser halfway boss at 1:28 (stops mid-sky for 20 s); the Eraser King at 2:24; crayon star and rainbow drop gifts. Art: `app/src/games/paint-plane-desk.js`. The sections below describe the earlier grey-town version where they differ.: fly toy planes over a grey town and paint its real colours back (LABS)
 
 Status: **built, in LABS** (Settings > Testing > Test games), replacing Twinkle Sky (decision 0124; the Scroll type, 0121). The owner's
 answers (2026-12-08): Paint Plane **replaces** Twinkle Sky, and the paint brings back the town's **real** colours (red roofs, green trees,
