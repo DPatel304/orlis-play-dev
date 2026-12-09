@@ -1,10 +1,10 @@
 /* Big Swing: a Labs versus game with no clock (record 0129). One child bats at a time: three balls a turn, three turns each, round the children; the score is
-   each child's longest hit in metres, and the longest wins. Lobbo winds up before every ball; a hit flies off (the camera follows) and a fielder fetches it.
+   each child's longest hit in metres, and the longest wins. the bear winds up before every ball; a hit flies off (the camera follows) and a fielder fetches it.
    A ball not hit is a swing used, never anything worse; the game always ends; every phase draws for one to four players. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf } from '../src/games/big-swing.js';
+import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER } from '../src/games/big-swing.js';
 import { FENCE } from '../src/kit2d/ballfield.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -51,7 +51,7 @@ test('a hit right on time goes over the fence; a late or early one goes less far
   for (let q = 0.1; q <= 1; q += 0.1) assert.ok(distanceOf(q, 0.5) >= distanceOf(q - 0.1, 0.5));
 });
 
-test('Lobbo winds up before every ball, and the ball comes about WINDUP + fly seconds after the wait', () => {
+test('the bear winds up before every ball, and the ball comes about WINDUP + fly seconds after the wait', () => {
   players(1); const g = game.create(1);
   run(g, 2.5); assert.equal(g.phase, 'windup');
   run(g, 2.5 + WINDUP); assert.ok(g.ball && g.ball.state === 'fly');
@@ -113,4 +113,16 @@ test('every phase draws for one to four players, and after the game', () => {
     for (const at of [0.5, 2.6, 4.2, 5.5, 7, 9, 14, 30]){ run(g, at, atMine(g)); g.draw(canvas(), W, H); assert.ok(g.hud()); }
     g.resultsView(true); g.holdStep(0.1); g.draw(canvas(), W, H); g.resultsView(false);
   }
+});
+
+test('a bigger, faster swing goes further; timing still matters most, and a gentle on-time swing is never a home run', () => {
+  /* power grows with speed and with the size of the sweep (both in the child's own shoulder widths) */
+  assert.equal(powerOf(0, 0), 0); assert.equal(powerOf(99, 1), 1);
+  assert.ok(powerOf(5, 0.5) > powerOf(3, 0.5)); assert.ok(powerOf(5, 1) > powerOf(5, 0.2));
+  assert.ok(qualityOf(1, 1) > qualityOf(1, 0.5) && qualityOf(1, 0.5) > qualityOf(1, 0));
+  assert.equal(qualityOf(1, 1), 1); assert.equal(qualityOf(1, 0), POWER.floor);
+  /* right on time and gentle: past the infield but short of the fence; right on time and big: over it; late and big loses to on time and medium */
+  const gentle = distanceOf(qualityOf(1, 0), 0.5), big = distanceOf(qualityOf(1, 1), 0.5);
+  assert.ok(gentle > 30 && gentle < FENCE, `gentle ${gentle}`); assert.ok(big > FENCE * 3, `big ${big}`);
+  assert.ok(distanceOf(qualityOf(0.4, 1), 0.5) < distanceOf(qualityOf(1, 0.5), 0.5));
 });

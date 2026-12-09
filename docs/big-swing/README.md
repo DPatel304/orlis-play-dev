@@ -30,8 +30,11 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 - **Players:** 1 to 4. One child bats at a time: three balls a turn, then the next child (seat order, left to right), three turns each, 9 balls each.
   The others wait on a bench (bottom right), cheering every hit, a "Next" tag over who is up next.
 - **Move:** swing only (the `sweep` card; River Row's stroke reading in the child's own shoulder widths). No new detector.
-- **Score:** each child's LONGEST hit in metres; the longest wins (a tie is -1). Timing decides the distance (`distanceOf`): right on the ball clears the fence
-  (62 m: a home run, fireworks, "Home run!"), early or late goes less far. A ball not hit is a swing used: a soft boing, nothing else. Nobody is ever out.
+- **Score:** each child's LONGEST hit in metres; the longest wins (a tie is -1). Timing and power decide the distance: quality = timing x (0.6 + 0.4 x power)
+  (`qualityOf`, `powerOf`, `distanceOf`), plus or minus up to 6 m of luck. Power (the owner said yes to it on 2026-12-09) is 60% the hands' fastest sideways speed
+  and 40% the size of the sweep, both in the child's own shoulder widths, so a small child's full swing counts as much as a grown-up's. Right on time and gentle
+  lands about 54 m (short of the fence); right on time and big flies about 260 m; a big swing that is badly late still loses to a medium one on time.
+  Past the fence (62 m) is a home run (fireworks, "Home run!"). A ball not hit is a swing used. A ball not hit is a swing used: a soft boing, nothing else. Nobody is ever out.
 - **Each ball:** the bear winds up for 1.7 s (draws its arm back, wobbles, sparks circle faster, the camera pushes in), springs and lobs (1.1 s); after a hit the camera rises
   and follows the ball, a fielder (a bunny in a teal cap with a mitt; it hops after the ball, catches it and cheers) runs to fetch it, a flag in the batter's colour says how far it went,
   a new longest sparkles; then the camera comes back to the plate.
@@ -40,9 +43,12 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 - **Song:** none; the Orlis music plays. Existing sounds only (windup, spring, whoosh, pat, thump, sparkles, fanfare, cheer, boing, hooray).
 
 **The world past the fence (the owner, 2026-12-09: "make the background behind the stadium more interesting and make it so you can hit way beyond the end
-of the stadium").** Past the fence (`kit2d/ballfield.js`, `beyond()`): a lane out to a little town, a duck pond (a ball that lands in it splashes), a windmill, a
-big wheel, a water tower with a star, a striped field, orchards, hills, snowy mountains, hot-air balloons, and distance signs and chalk arcs every 50 m.
-A hit right on the ball now flies on past the town (`distanceOf`: about 100 m at q 0.8, 170 m at 0.9, 260 m at 1). The camera follows a hit as a chase camera,
+of the stadium").** Then (2026-12-09, later): "that pathway beyond the stadium should be removed ... a slow river immediately on the other side ... with some of the
+graphics from the river raft game, and then beyond the river some rural looking houses and wild animals roaming. The windmill you have is a nice touch."
+Past the fence (`kit2d/ballfield.js`, `beyond()`): a slow river curving round just behind the fence (70 to 92 m; a ball that lands in it splashes) with Rapid
+Riders' raft, rubber ducks, buoys, a log, a swim ring and the friendly crocodile drifting along, the rowing river's lily pads and reeds; past it farmhouses,
+red barns and silos, a striped field, the windmill, a water tower with a star, deer (one with a fawn) and foxes strolling to and fro, orchards, hills, snowy
+mountains, hot-air balloons, and distance signs and chalk arcs every 50 m. A big hit flies on past the farms (`distanceOf`: about 100 m at q 0.8, 170 m at 0.9, 260 m at 1). The camera follows a hit as a chase camera,
 behind the ball on its line from home and a little below it, looking ahead between the ball and where it will land; things it flies past fade out.
 
 ## How the swing is read
@@ -62,7 +68,7 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 - In the app: Settings > Testing > Test games > Big Swing.
 
 ## Checks
-- `test/big-swing.test.mjs`: 10 pass (no clock; distance grows with timing; the wind-up comes before every ball; three balls a turn, three turns, in order, for
+- `test/big-swing.test.mjs`: 11 pass (no clock; distance grows with timing and with swing power; the wind-up comes before every ball; three balls a turn, three turns, in order, for
   1 to 4 children; nobody moving still ends; the longest hit scores and wins; a far swing does not count; the camera goes out and comes back; an away child is
   skipped; every phase draws for 1 to 4).
 - Full app suite passes (2278; two tests that failed in the full run, `colours` and `orlis-cli`, pass alone; `colours` was a real catch and is fixed).

@@ -24,7 +24,7 @@ import { sfx } from '../audio/sound.js';
 import { crew } from '../ui/crew.js';
 import { swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid } from './rowing-race.js';
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from '../kit2d/ballpark.js';
-import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, POND } from '../kit2d/ballfield.js';
+import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from '../kit2d/ballfield.js';
 import { body } from '../ui/avatar-art.js';
 import { bear, bunny } from '../kit2d/animal-team.js';
 
@@ -57,6 +57,13 @@ export default {
 
 /* how far a hit goes (metres), from how well it was timed (q 0..1, 1 = right on the ball) and a roll of the dice r 0..1; past the fence is a home run */
 /* (the owner, 2026-12-09: "make it so you can hit way beyond the end of the stadium": a hit right on the ball flies on past the town, up to about 260 m) */
+/* POWER (the owner, 2026-12-09: yes, how hard and how big the swing is should count too): power 0..1 from the hands' fastest sideways speed in the last
+   moment and how wide the sweep was, both measured in the child's OWN shoulder widths (so a small child's full swing counts as much as a grown-up's).
+   The hit's quality is timing x (POWER.floor + (1 - POWER.floor) x power): a gentle swing right on time still clears the infield, and only a well-timed,
+   big, fast swing reaches the hills. */
+export const POWER = { floor: 0.6, slow: 2.0, full: 7.5, speedShare: 0.6 };
+export const powerOf = (speed, span) => clamp(POWER.speedShare * clamp((speed - POWER.slow) / (POWER.full - POWER.slow), 0, 1) + (1 - POWER.speedShare) * clamp(span, 0, 1), 0, 1);
+export const qualityOf = (timing, power) => clamp(timing, 0, 1) * (POWER.floor + (1 - POWER.floor) * clamp(power, 0, 1));
 export const distanceOf = (q, r) => { q = clamp(q, 0, 1); return Math.round(16 + 66 * Math.pow(q, 0.9) + 180 * Math.pow(Math.max(0, q - 0.7) / 0.3, 1.6) + (r - 0.5) * 12); };
 
 class BigSwing {
@@ -67,7 +74,7 @@ class BigSwing {
     this.score = each(() => 0); this.hits = each(() => 0); this.misses = each(() => 0); this.homers = each(() => 0);
     this.turns = each(() => 0); this.pitches = 0; this.best = each(() => 0);
     this.size = each(() => 0.15); this.pad = each(() => newPaddler()); this.prev = each(() => null); this.sw = each(() => 0);
-    this.swingAt = each(() => -9); this.order = []; this.seenKey = '';
+    this.swingAt = each(() => -9); this.peak = each(() => 0); this.order = []; this.seenKey = '';
     this.t = 0; this.over = false; this.done = false; this.doneAt = 0;
     this.batter = null; this.awayFor = 0;
     this.phase = 'wait'; this.phaseAt = 0; this.gap = PITCH.first;
@@ -124,7 +131,14 @@ class BigSwing {
       this.sw[i] += ((s == null ? 0 : s) - this.sw[i]) * Math.min(1, dt * 14);
       const stroke = here ? paddleStep(this.pad[i], this.sw[i], dt) : (this.pad[i].t += dt, 0);
       const fast = here && m.side >= SWING.fast;
-      if ((stroke > 0 || fast) && this.t - this.swingAt[i] >= SWING.gap){ this.swingAt[i] = this.t; if (i === this.batter) this._swung(); }
+      /* the hands' fastest sideways speed just now (it fades in a quarter of a second): the speed half of the swing's power */
+      this.peak[i] = Math.max(this.peak[i] * Math.exp(-dt * 4), here ? m.side : 0);
+      if ((stroke > 0 || fast) && this.t - this.swingAt[i] >= SWING.gap){
+        this.swingAt[i] = this.t;
+        /* the size half: a full side-to-side sweep (a paddle stroke of 1) is a big swing; a quick flick from the middle counts as half */
+        const span = stroke > 0 ? clamp((stroke - 0.7) / 0.3, 0, 1) : 0.5;
+        if (i === this.batter) this._swung(powerOf(this.peak[i], span));
+      }
     }
   }
   _to(phase, gap = 0){ this.phase = phase; this.phaseAt = this.t; this.gap = gap; }
@@ -181,17 +195,17 @@ class BigSwing {
     this._to('strike');
   }
   /* a swing by the batter: the ball in its window is hit */
-  _swung(){
+  _swung(power = 1){
     const b = this.ball;
     if (this.phase !== 'pitch' || !b || b.state !== 'fly') return;
     const e = this.t - b.tA;
     if (e < -PITCH.early || e > PITCH.late) return;
-    const q = 1 - Math.abs(e) / (e < 0 ? PITCH.early : PITCH.late), R = distanceOf(q, this.rand()), kind = R > FENCE ? 'homer' : 'hit';
+    const q = qualityOf(1 - Math.abs(e) / (e < 0 ? PITCH.early : PITCH.late), power), R = distanceOf(q, this.rand()), kind = R > FENCE ? 'homer' : 'hit';
     /* where it goes: early swings pull it to the left, late ones push it right */
     const ang = clamp(e * 1.1 + (this.rand() - 0.5) * 0.55, -0.68, 0.68);
     const x = Math.sin(ang) * R, z = Math.cos(ang) * R, apex = Math.min(48, 5 + R * 0.28), fly = 1.5 + Math.min(R, 90) * 0.017 + Math.max(0, R - 90) * 0.007;
     const from = this.ballPos();
-    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R });
+    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, power });
     this.hits[b.i]++; this.lastHitAt = this.t;
     const s = this.W ? project(view(this.cam, this.W, this.H), from) : null;
     if (s) this.bursts.push({ x: s.x, y: s.y, i: b.i, at: this.t, s: this.H * 0.07 });
@@ -219,7 +233,7 @@ class BigSwing {
     const b = this.ball, i = b.i; b.landAt = this.t; b.state = 'down';
     /* the child's score is their longest hit */
     b.best = b.dist > this.best[i]; if (b.best){ this.best[i] = b.dist; this.score[i] = b.dist; }
-    b.splash = Math.hypot(b.land[0] - POND.x, b.land[2] - POND.z) < POND.r;
+    b.splash = inRiver(b.land[0], b.land[2]);
     if (b.splash) noise(() => sfx.splash());
     if (b.kind === 'homer'){ this.homers[i]++; this.moment.say(WORDS.homer); this.fwAt = this.t; noise(() => { sfx.fanfare(); sfx.cheer(); }); }
     else { noise(() => { sfx.thump(0.6); if (b.best) sfx.sparkles(); }); const f = this._nearest(b.land); f.chase = b; }

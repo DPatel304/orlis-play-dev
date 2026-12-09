@@ -1,12 +1,14 @@
 /* Big Swing's ballpark as a little world with a camera (2D kit, drawn with a simple perspective so the camera can rise and follow a hit ball; the owner,
    2026-12-08: "the view needs to be a little higher ... the camera should follow the ball and see where it lands").
-   World units are metres of a toy park: home plate at the origin, x to the right, y up, z out towards centre field. The bases are 18 m apart, Lobbo's mound is
+   World units are metres of a toy park: home plate at the origin, x to the right, y up, z out towards centre field. The bases are 18 m apart, the pitcher's mound is
    13 m out, the outfield fence is an arc FENCE m from home between the foul lines (45 degrees either side), a little higher than a grown-up.
    A camera is { P: [x, y, z], T: [x, y, z], f } (where it is, what it looks at, the focal length in screen heights). project() turns a world point into
    { x, y, s, z } (s: screen pixels per metre there); the drawing functions paint the sky, the hills, the field, the fence and the fielders. */
 import { color, alpha } from '../games/assets/palette.js';
 import { OBJECT } from '../games/balloon-look.js';
 import { star } from './ballpark.js';
+import { raft, rubberDuck, buoy, log, swimRing, crocodile } from './raft.js';
+import { lilyPad, reeds } from './rowing.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -105,7 +107,7 @@ export function field(c, v, { dusk = 0, t = 0 } = {}){
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence and the grass inside it */
   fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color('meadow.lawn'));
-  beyondGround(c, v);
+  beyondGround(c, v, t);
   beyond(c, v, t);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.fresh'));
   /* mowing stripes: wedges fanning out from home */
@@ -169,47 +171,86 @@ export function fielder(c, p, s, { tint = 'thing.teal', mitt = 0, t = 0, run = 0
 }
 
 /* ---------- the world past the fence (the owner, 2026-12-09: "make the background behind the stadium more interesting and make it so you can hit way
-   beyond the end of the stadium"): a lane out to a little town, a duck pond, a windmill, a big wheel, a water tower with a star, orchards, hills, hot-air
-   balloons, and distance boards every 50 m so a big hit can be read. Everything is a billboard standing on the ground (drawn far first). ---------- */
-export const POND = { x: -58, z: 118, r: 24 };
+   beyond the end of the stadium"; then: "that pathway beyond the stadium should be removed ... perhaps there is a slow river immediately on the other side.
+   The river can feature some of the graphics from the river raft game, and then beyond the river some rural looking houses and wild animals roaming. The
+   windmill you have is a nice touch."): a slow river curving round just behind the fence, with Rapid Riders' raft, rubber ducks, buoys, a log, a swim ring,
+   the friendly crocodile and the rowing river's lily pads and reeds drifting along it; past it farmhouses, red barns and a silo, a striped field, the
+   windmill, a water tower with a star, deer and foxes wandering about, orchards, hills, hot-air balloons, and distance boards every 50 m.
+   Everything stands on the ground as a billboard (drawn far first). ---------- */
+export const RIVER = { r0: 70, r1: 92 };          /* the river's near and far banks, metres from home */
+export const inRiver = (x, z) => { const R = Math.hypot(x, z); return z > 0 && R > RIVER.r0 && R < RIVER.r1; };
+const RA = 1.45;                                   /* how far round it curves either side of straight out */
+const FLOW = 1.1;                                  /* a slow river: metres a second */
 const DISTS = [100, 150, 200, 250];
-function beyondGround(c, v){
-  /* a lane from the fence out to the town, a field of stripes, the pond with a sandy rim */
-  fill(c, v, [[-4, 0, FENCE + 4], [4, 0, FENCE + 4], [14, 0, 330], [2, 0, 330]], color('earth.path'));
-  fill(c, v, [[30, 0, 95], [95, 0, 95], [110, 0, 150], [40, 0, 150]], color('autumn.straw'));
-  for (let k = 0; k < 5; k++) fill(c, v, [[32 + k * 14, 0, 95], [38 + k * 14, 0, 95], [52 + k * 14, 0, 150], [46 + k * 14, 0, 150]], color('autumn.hay'));
-  fill(c, v, arcPts(POND.r + 3, 0, TAU, 28, POND.x, POND.z), color('earth.sand'));
-  fill(c, v, arcPts(POND.r, 0, TAU, 28, POND.x, POND.z), color('sea.sunlit'));
-  fill(c, v, arcPts(POND.r * 0.6, 0, TAU, 24, POND.x - 4, POND.z + 4), color('sea.far', 'light'));
+function beyondGround(c, v, t){
+  const { r0, r1 } = RIVER, n = 40;
+  /* the striped field */
+  fill(c, v, [[30, 0, 105], [95, 0, 105], [110, 0, 160], [40, 0, 160]], color('autumn.straw'));
+  for (let k = 0; k < 5; k++) fill(c, v, [[32 + k * 14, 0, 105], [38 + k * 14, 0, 105], [52 + k * 14, 0, 160], [46 + k * 14, 0, 160]], color('autumn.hay'));
+  /* the river: sandy banks, the water, a lighter middle, slow light streaks drifting along it */
+  fill(c, v, [...arcPts(r0 - 2.5, -RA, RA, n), ...arcPts(r1 + 2.5, RA, -RA, n)], color('earth.sand'));
+  fill(c, v, [...arcPts(r0, -RA, RA, n), ...arcPts(r1, RA, -RA, n)], color('sea.far'));
+  fill(c, v, [...arcPts(r0 + 5, -RA, RA, n), ...arcPts(r1 - 5, RA, -RA, n)], color('sea.sunlit'));
+  const lw = Math.max(1, v.f * 0.0016);
+  for (let k = 0; k < 26; k++){
+    const R = r0 + 2 + ((k * 7) % 13) * (r1 - r0 - 4) / 13, a = -RA + (((t * FLOW / R) * 1.6 + k * 0.137) % 1 + 1) % 1 * RA * 2;
+    line(c, v, [Math.sin(a) * R, 0, Math.cos(a) * R], [Math.sin(a + 3 / R) * R, 0, Math.cos(a + 3 / R) * R], alpha('earth.snow', 0.5), lw * 1.4);
+  }
   /* the distance lines: a dotted chalk arc every 50 m */
-  for (const R of DISTS) for (let k = -8; k <= 8; k += 2){ const a0 = k * 0.05, a1 = a0 + 0.05; line(c, v, [Math.sin(a0) * R, 0, Math.cos(a0) * R], [Math.sin(a1) * R, 0, Math.cos(a1) * R], alpha('earth.snow', 0.7), Math.max(1, v.f * 0.0015)); }
+  for (const R of DISTS) for (let k = -8; k <= 8; k += 2){ const a0 = k * 0.05, a1 = a0 + 0.05; line(c, v, [Math.sin(a0) * R, 0, Math.cos(a0) * R], [Math.sin(a1) * R, 0, Math.cos(a1) * R], alpha('earth.snow', 0.7), lw); }
 }
 const r0 = rnd(31);
 const WORLD = (() => {
-  const o = [], r = r0;
-  /* houses of the little town, out along the lane */
+  const o = [], r = r0, far = RIVER.r1 + 6;
+  /* farmhouses and barns, spread out over the country past the river */
   const roofs = ['earth.brick', 'earth.plumRoof', 'thing.teal', 'thing.orange'], walls = ['shade.card', 'earth.peach', 'sky.sun', 'earth.path'];
-  for (let k = 0; k < 22; k++){ const x = -70 + r() * 160, z = 200 + r() * 120; if (Math.abs(x - 8) < 10) continue; o.push({ kind: 'house', x, z, w: 9 + r() * 5, h: 6 + r() * 4, roof: roofs[k % 4], wall: walls[(k * 3) % 4] }); }
-  /* trees: a row behind the fence with gaps, orchards and woods further out */
-  for (let k = 0; k < 18; k++){ const a = -0.95 + k * 0.11 + r() * 0.04, R = FENCE + 9 + r() * 6; o.push({ kind: 'tree', x: Math.sin(a) * R, z: Math.cos(a) * R, s: 3 + r() * 1.5 }); }
-  for (let k = 0; k < 30; k++){ const x = -160 + r() * 330, z = 140 + r() * 260; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 6 || Math.abs(x - 8) < 9) continue; o.push({ kind: 'tree', x, z, s: 4 + r() * 3 }); }
-  o.push({ kind: 'windmill', x: -110, z: 170, s: 1 }, { kind: 'wheel', x: 120, z: 230, s: 1 }, { kind: 'tower', x: 40, z: 340, s: 1 });
+  const farms = [[-60, 128], [70, 185], [-150, 210], [10, 250], [140, 290], [-90, 300], [190, 160], [-210, 150], [55, 340], [-30, 190]];
+  farms.forEach(([x, z], k) => {
+    o.push({ kind: 'house', x, z, w: 9 + r() * 4, h: 6 + r() * 3, roof: roofs[k % 4], wall: walls[(k * 3) % 4] });
+    if (k % 2 === 0) o.push({ kind: 'barn', x: x + 15, z: z + 6, s: 1 });
+    if (k % 3 === 0) o.push({ kind: 'silo', x: x + 25, z: z + 9, s: 1 });
+    for (let m = 0; m < 2; m++) o.push({ kind: 'tree', x: x - 10 - r() * 8, z: z + r() * 10, s: 4 + r() * 2 });
+  });
+  /* trees: a few along the far bank, orchards and woods further out */
+  for (let k = 0; k < 12; k++){ const a = -1.3 + k * 0.23 + r() * 0.06, R = far + 2 + r() * 5; o.push({ kind: 'tree', x: Math.sin(a) * R, z: Math.cos(a) * R, s: 3 + r() * 1.5 }); }
+  for (let k = 0; k < 26; k++){ const x = -170 + r() * 340, z = 140 + r() * 260; if (farms.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 30)) continue; o.push({ kind: 'tree', x, z, s: 4 + r() * 3 }); }
+  /* reeds along both banks */
+  for (let k = 0; k < 16; k++){ const a = -1.3 + k * 0.17 + r() * 0.05, R = k % 2 ? RIVER.r0 - 0.5 : RIVER.r1 + 0.5; o.push({ kind: 'reeds', x: Math.sin(a) * R, z: Math.cos(a) * R }); }
+  o.push({ kind: 'windmill', x: -110, z: 170, s: 1 }, { kind: 'tower', x: 40, z: 340, s: 1 });
   for (const R of DISTS) o.push({ kind: 'sign', x: -26 - R * 0.05, z: R, d: R });
+  /* wild animals wandering about: deer (one with a fawn) and foxes; each strolls to and fro (x .. x + walk) */
+  const roam = [['deer', -22, far + 6, 10], ['deer', -15, far + 9, 7, 0.6], ['fox', 18, far + 4, 12], ['deer', 40, far + 10, 9], ['fox', -45, 118, 14], ['deer', 90, 140, 16], ['deer', 100, 146, 12, 0.6], ['fox', -120, 190, 18], ['deer', -70, 160, 12], ['fox', 60, 230, 16], ['deer', 150, 230, 14]];
+  roam.forEach(([kind, x, z, walk, size = 1], k) => o.push({ kind, x, z, walk, size, ph: k * 1.7, sp: kind === 'fox' ? 0.16 : 0.09 }));
   /* hot-air balloons, high up */
   o.push({ kind: 'balloon', x: -70, z: 260, y: 70, c: 0 }, { kind: 'balloon', x: 90, z: 330, y: 95, c: 1 }, { kind: 'balloon', x: 10, z: 420, y: 120, c: 3 });
   /* far hills */
   for (let k = 0; k < 7; k++) o.push({ kind: 'hill', x: -300 + k * 100, z: 470 + (k % 2) * 40, s: 60 + (k % 3) * 18 });
   return o;
 })();
+/* the things drifting down the slow river (left to right as you look out): Rapid Riders' raft and friends, and lily pads */
+const FLOAT = [['raft', 0.1, 0.5], ['duck', 0.22, 0.35], ['duck', 0.25, 0.42], ['duck', 0.28, 0.38], ['buoy', 0.4, 0.2], ['pad', 0.47, 0.8], ['log', 0.55, 0.55], ['croc', 0.68, 0.7],
+  ['ring', 0.8, 0.3], ['pad', 0.86, 0.15], ['buoy', 0.93, 0.75], ['pad', 0.03, 0.85], ['duck', 0.62, 0.25]];
+function floats(t){
+  const L = RA * 2;
+  return FLOAT.map(([kind, u, w], k) => {
+    const R = RIVER.r0 + 2 + w * (RIVER.r1 - RIVER.r0 - 4), a = -RA + (((u + t * FLOW / R / L) % 1) + 1) % 1 * L;
+    return { kind, x: Math.sin(a) * R, z: Math.cos(a) * R, k, edge: Math.min(a + RA, RA - a) };
+  });
+}
 function beyond(c, v, t){
   const list = [];
-  for (const o of WORLD){ const p = project(v, [o.x, o.y || 0, o.z]); if (p && p.x > -v.W && p.x < v.W * 2) list.push([p, o]); }
+  for (const o of [...WORLD, ...floats(t)]){
+    let x = o.x, dir = 1;
+    if (o.walk){ const u = Math.sin(t * o.sp + o.ph); x = o.x + (u + 1) / 2 * o.walk; dir = Math.cos(t * o.sp + o.ph) >= 0 ? 1 : -1; }
+    const p = project(v, [x, o.y || 0, o.z]); if (p && p.x > -v.W && p.x < v.W * 2) list.push([p, o, dir]);
+  }
   list.sort((a, b) => b[0].z - a[0].z);
-  /* (things the following camera flies right past fade out rather than fill the screen) */
-  for (const [p, o] of list){
-    const a = o.kind === 'hill' || o.kind === 'balloon' ? 1 : clamp01((p.z - 14) / 16);
+  /* (things the following camera flies right past fade out rather than fill the screen; floating things fade in and out at the river's ends) */
+  for (const [p, o, dir] of list){
+    let a = o.kind === 'hill' || o.kind === 'balloon' ? 1 : clamp01((p.z - 14) / 16);
+    if (o.edge != null) a *= clamp01(o.edge / 0.12);
     if (a <= 0) continue;
-    if (a < 1){ c.save(); c.globalAlpha *= a; THING[o.kind](c, p, p.s, o, t); c.restore(); } else THING[o.kind](c, p, p.s, o, t);
+    c.save(); c.globalAlpha *= a; THING[o.kind](c, p, p.s, o, t, dir); c.restore();
   }
 }
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -238,15 +279,6 @@ const THING = {
     for (let k = 0; k < 4; k++){ const a = t * 0.8 + k * Math.PI / 2; c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = color('earth.snow'); box(c, -h * 0.05, -h * 0.62, h * 0.1, h * 0.55); c.fill(); c.stroke(); c.restore(); }
     c.fillStyle = INK(); c.beginPath(); c.arc(cx, cy, h * 0.04, 0, TAU); c.fill();
   },
-  wheel(c, p, s, o, t){
-    const R = 17 * s, cx = p.x, cy = p.y - R * 1.15; c.strokeStyle = INK(); c.lineWidth = Math.max(0.8, R * 0.025);
-    c.beginPath(); c.moveTo(p.x - R * 0.5, p.y); c.lineTo(cx, cy); c.lineTo(p.x + R * 0.5, p.y); c.stroke();
-    c.strokeStyle = color('shade.card'); c.lineWidth = Math.max(1, R * 0.05); c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
-    for (let k = 0; k < 8; k++){ const a = t * 0.25 + k * TAU / 8, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
-      c.strokeStyle = color('shade.card'); c.lineWidth = Math.max(0.6, R * 0.02); c.beginPath(); c.moveTo(cx, cy); c.lineTo(x, y); c.stroke();
-      c.fillStyle = color(OBJECT[k % 4]); c.beginPath(); c.arc(x, y + R * 0.1, R * 0.11, 0, TAU); c.fill(); }
-    c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(cx, cy, R * 0.08, 0, TAU); c.fill();
-  },
   tower(c, p, s){
     const h = 26 * s, w = 10 * s; c.strokeStyle = color('shade.inkSoft'); c.lineWidth = Math.max(0.8, w * 0.05);
     c.beginPath(); for (const d of [-1, 1]){ c.moveTo(p.x + d * w * 0.4, p.y); c.lineTo(p.x + d * w * 0.25, p.y - h * 0.62); } c.moveTo(p.x - w * 0.36, p.y - h * 0.2); c.lineTo(p.x + w * 0.31, p.y - h * 0.45); c.stroke();
@@ -272,5 +304,73 @@ const THING = {
     c.fillStyle = color('earth.snow'); for (const d of [-0.5, 0.15]) c.fillRect(p.x + d * R, y - R, R * 0.32, R * 2);
     c.restore();
     c.beginPath(); c.ellipse(p.x, y, R * 0.85, R, 0, 0, TAU); c.stroke();
-  }
+  },
+  barn(c, p, s){
+    const w = 14 * s, h = 8 * s; if (w < 2) return;
+    c.lineJoin = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, w * 0.015);
+    c.fillStyle = color('earth.brick'); box(c, p.x - w / 2, p.y - h, w, h); c.fill(); c.stroke();
+    /* the gambrel roof */
+    c.fillStyle = color('earth.brick', 'shade'); c.beginPath(); c.moveTo(p.x - w * 0.56, p.y - h); c.lineTo(p.x - w * 0.4, p.y - h * 1.45); c.lineTo(p.x, p.y - h * 1.7); c.lineTo(p.x + w * 0.4, p.y - h * 1.45); c.lineTo(p.x + w * 0.56, p.y - h); c.closePath(); c.fill(); c.stroke();
+    /* the big door with its white cross */
+    c.fillStyle = color('earth.brick', 'shade'); box(c, p.x - w * 0.18, p.y - h * 0.62, w * 0.36, h * 0.62); c.fill();
+    c.strokeStyle = color('earth.snow'); c.lineWidth = Math.max(0.6, w * 0.025); box(c, p.x - w * 0.18, p.y - h * 0.62, w * 0.36, h * 0.62); c.stroke();
+    c.beginPath(); c.moveTo(p.x - w * 0.18, p.y - h * 0.62); c.lineTo(p.x + w * 0.18, p.y); c.moveTo(p.x + w * 0.18, p.y - h * 0.62); c.lineTo(p.x - w * 0.18, p.y); c.stroke();
+    c.fillStyle = color('earth.snow'); box(c, p.x - w * 0.07, p.y - h * 1.32, w * 0.14, h * 0.2); c.fill();
+  },
+  silo(c, p, s){
+    const w = 5 * s, h = 15 * s; if (w < 1) return;
+    c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, w * 0.04);
+    c.fillStyle = color('shade.card'); box(c, p.x - w / 2, p.y - h, w, h); c.fill(); c.stroke();
+    c.strokeStyle = alpha('shade.shadow', 0.25); for (let k = 1; k < 5; k++){ c.beginPath(); c.moveTo(p.x - w / 2, p.y - h * k / 5); c.lineTo(p.x + w / 2, p.y - h * k / 5); c.stroke(); }
+    c.fillStyle = color('thing.teal'); c.strokeStyle = INK(); c.beginPath(); c.arc(p.x, p.y - h, w / 2, Math.PI, TAU); c.closePath(); c.fill(); c.stroke();
+  },
+  reeds(c, p, s, o, t){ if (s < 1.2) return; reeds(c, p.x, p.y, 2.4 * s, t, 1); },
+  /* a deer and a fox, side on, strolling (dir: which way they face); legs step as they go */
+  deer(c, p, s, o, t, dir){
+    const k = 4.2 * s * o.size; if (k < 2) return;
+    const step = Math.sin(t * 6 + o.ph) * 0.12;
+    c.save(); c.translate(p.x, p.y); c.scale(dir, 1); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, k * 0.035);
+    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 0, k * 0.5, k * 0.07, 0, 0, TAU); c.fill();
+    /* legs */
+    c.strokeStyle = color('thing.cocoa', 'shade'); c.lineWidth = Math.max(0.8, k * 0.07);
+    for (const [x, sw] of [[-0.28, step], [-0.18, -step], [0.2, -step], [0.3, step]]){ c.beginPath(); c.moveTo(x * k, -k * 0.42); c.lineTo((x + sw) * k, 0); c.stroke(); }
+    c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, k * 0.035);
+    /* body, white tail, neck and head */
+    c.fillStyle = color('earth.clay'); c.beginPath(); c.ellipse(0, -k * 0.5, k * 0.42, k * 0.17, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(-k * 0.42, -k * 0.58, k * 0.06, k * 0.08, -0.4, 0, TAU); c.fill();
+    c.fillStyle = color('earth.clay'); c.beginPath(); c.moveTo(k * 0.25, -k * 0.6); c.lineTo(k * 0.38, -k * 0.92); c.lineTo(k * 0.48, -k * 0.86); c.lineTo(k * 0.4, -k * 0.52); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(k * 0.48, -k * 0.95, k * 0.13, k * 0.09, 0.3, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(k * 0.36, -k * 1.06, k * 0.04, k * 0.08, -0.6, 0, TAU); c.fill(); c.stroke();
+    /* spots, eye, nose; little antlers on the grown-ups */
+    c.fillStyle = alpha('earth.snow', 0.85); for (const [x, y] of [[-0.15, -0.58], [0.0, -0.6], [0.12, -0.55], [-0.05, -0.5]]){ c.beginPath(); c.arc(x * k, y * k, k * 0.025, 0, TAU); c.fill(); }
+    c.fillStyle = INK(); c.beginPath(); c.arc(k * 0.5, -k * 0.98, k * 0.022, 0, TAU); c.arc(k * 0.6, -k * 0.92, k * 0.025, 0, TAU); c.fill();
+    if (o.size >= 1){ c.strokeStyle = color('earth.bark'); c.lineWidth = Math.max(0.6, k * 0.03); c.beginPath(); c.moveTo(k * 0.44, -k * 1.02); c.lineTo(k * 0.4, -k * 1.2); c.lineTo(k * 0.33, -k * 1.28); c.moveTo(k * 0.41, -k * 1.15); c.lineTo(k * 0.5, -k * 1.24); c.stroke(); }
+    c.restore();
+  },
+  fox(c, p, s, o, t, dir){
+    const k = 2.8 * s; if (k < 2) return;
+    const step = Math.sin(t * 9 + o.ph) * 0.1;
+    c.save(); c.translate(p.x, p.y); c.scale(dir, 1); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 0, k * 0.45, k * 0.07, 0, 0, TAU); c.fill();
+    c.strokeStyle = INK(); c.lineWidth = Math.max(0.8, k * 0.06);
+    for (const [x, sw] of [[-0.2, step], [-0.12, -step], [0.15, -step], [0.22, step]]){ c.beginPath(); c.moveTo(x * k, -k * 0.25); c.lineTo((x + sw) * k, 0); c.stroke(); }
+    c.lineWidth = Math.max(0.6, k * 0.035);
+    /* the big bushy tail with a white tip */
+    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(-k * 0.42, -k * 0.42, k * 0.24, k * 0.1, -0.5 + Math.sin(t * 3 + o.ph) * 0.15, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(-k * 0.6, -k * 0.54, k * 0.06, 0, TAU); c.fill();
+    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(0, -k * 0.33, k * 0.3, k * 0.13, 0, 0, TAU); c.fill(); c.stroke();
+    /* head with pointy ears and a white chin */
+    c.beginPath(); c.moveTo(k * 0.22, -k * 0.5); c.lineTo(k * 0.26, -k * 0.72); c.lineTo(k * 0.34, -k * 0.56); c.lineTo(k * 0.42, -k * 0.72); c.lineTo(k * 0.46, -k * 0.5); c.lineTo(k * 0.62, -k * 0.4); c.lineTo(k * 0.36, -k * 0.3); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = color('earth.snow'); c.beginPath(); c.moveTo(k * 0.36, -k * 0.32); c.lineTo(k * 0.6, -k * 0.4); c.lineTo(k * 0.42, -k * 0.42); c.closePath(); c.fill();
+    c.fillStyle = INK(); c.beginPath(); c.arc(k * 0.4, -k * 0.5, k * 0.025, 0, TAU); c.arc(k * 0.62, -k * 0.4, k * 0.03, 0, TAU); c.fill();
+    c.restore();
+  },
+  /* on the river (Rapid Riders' things and the rowing river's lily pads, seen a little from above) */
+  raft(c, p, s, o, t){ if (s < 0.5) return; raft(c, p.x, p.y - s * 1.0, 7 * s, { t, tilt: Math.sin(t * 0.9 + o.k) * 0.06 }); },
+  duck(c, p, s, o, t){ if (s < 0.8) return; rubberDuck(c, p.x, p.y - s * 1.0, 1.5 * s, t); },
+  buoy(c, p, s, o, t){ if (s < 0.8) return; buoy(c, p.x, p.y - s * 0.9, 1.3 * s, o.k % 2 ? 'thing.scarlet' : 'thing.teal', t); },
+  ring(c, p, s, o, t){ if (s < 0.8) return; swimRing(c, p.x, p.y - s * 0.9, 1.6 * s, t); },
+  log(c, p, s, o, t){ if (s < 0.5) return; log(c, p.x, p.y - s * 0.6, 9 * s, 1.4 * s, 0.05, t); },
+  croc(c, p, s, o, t){ if (s < 0.5) return; crocodile(c, p.x, p.y - s * 0.6, 10 * s, { t, dir: 1 }); },
+  pad(c, p, s, o){ if (s < 0.8) return; c.save(); c.translate(p.x, p.y); c.scale(1, 0.35); lilyPad(c, 0, 0, 2.6 * s, o.k, o.k % 2 === 0); c.restore(); }
 };
