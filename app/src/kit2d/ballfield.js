@@ -175,29 +175,31 @@ export function fielder(c, p, s, { tint = 'thing.teal', mitt = 0, t = 0, run = 0
    The river can feature some of the graphics from the river raft game, and then beyond the river some rural looking houses and wild animals roaming. The
    windmill you have is a nice touch."): a slow river curving round just behind the fence, with Rapid Riders' raft, rubber ducks, buoys, a log, a swim ring,
    the friendly crocodile and the rowing river's lily pads and reeds drifting along it; past it farmhouses, red barns and a silo, a striped field, the
-   windmill, a water tower with a star, deer and foxes wandering about, orchards, hills, hot-air balloons, and distance boards every 50 m.
-   Everything stands on the ground as a billboard (drawn far first). ---------- */
-export const RIVER = { r0: 70, r1: 92 };          /* the river's near and far banks, metres from home */
+   windmill, a water tower with a star, deer and foxes wandering about, orchards, hills, hot-air balloons, and distance boards every 100 ft.
+   Everything stands on the ground as a billboard (drawn far first). (Then, 2026-12-09: "the river needs to be wider and the stuff inside of it
+   smaller and more subtle": 68 to 110 m, fewer and smaller things on it, a little faded.) ---------- */
+export const RIVER = { r0: 68, r1: 110 };          /* the river's near and far banks, metres from home */
 export const inRiver = (x, z) => { const R = Math.hypot(x, z); return z > 0 && R > RIVER.r0 && R < RIVER.r1; };
 const RA = 1.45;                                   /* how far round it curves either side of straight out */
 const FLOW = 1.1;                                  /* a slow river: metres a second */
-const DISTS = [100, 150, 200, 250];
+/* the distance boards and chalk arcs, in feet (what the children see; 2026-12-09), each placed at its distance in metres */
+const DISTS = [400, 500, 600, 700, 800].map(ft => ({ ft, R: ft / 3.281 }));
 function beyondGround(c, v, t){
   const { r0, r1 } = RIVER, n = 40;
   /* the striped field */
-  fill(c, v, [[30, 0, 105], [95, 0, 105], [110, 0, 160], [40, 0, 160]], color('autumn.straw'));
-  for (let k = 0; k < 5; k++) fill(c, v, [[32 + k * 14, 0, 105], [38 + k * 14, 0, 105], [52 + k * 14, 0, 160], [46 + k * 14, 0, 160]], color('autumn.hay'));
+  fill(c, v, [[40, 0, 130], [105, 0, 130], [120, 0, 185], [50, 0, 185]], color('autumn.straw'));
+  for (let k = 0; k < 5; k++) fill(c, v, [[42 + k * 14, 0, 130], [48 + k * 14, 0, 130], [62 + k * 14, 0, 185], [56 + k * 14, 0, 185]], color('autumn.hay'));
   /* the river: sandy banks, the water, a lighter middle, slow light streaks drifting along it */
   fill(c, v, [...arcPts(r0 - 2.5, -RA, RA, n), ...arcPts(r1 + 2.5, RA, -RA, n)], color('earth.sand'));
   fill(c, v, [...arcPts(r0, -RA, RA, n), ...arcPts(r1, RA, -RA, n)], color('sea.far'));
-  fill(c, v, [...arcPts(r0 + 5, -RA, RA, n), ...arcPts(r1 - 5, RA, -RA, n)], color('sea.sunlit'));
+  fill(c, v, [...arcPts(r0 + 8, -RA, RA, n), ...arcPts(r1 - 8, RA, -RA, n)], color('sea.sunlit'));
   const lw = Math.max(1, v.f * 0.0016);
-  for (let k = 0; k < 26; k++){
+  for (let k = 0; k < 34; k++){
     const R = r0 + 2 + ((k * 7) % 13) * (r1 - r0 - 4) / 13, a = -RA + (((t * FLOW / R) * 1.6 + k * 0.137) % 1 + 1) % 1 * RA * 2;
     line(c, v, [Math.sin(a) * R, 0, Math.cos(a) * R], [Math.sin(a + 3 / R) * R, 0, Math.cos(a + 3 / R) * R], alpha('earth.snow', 0.5), lw * 1.4);
   }
   /* the distance lines: a dotted chalk arc every 50 m */
-  for (const R of DISTS) for (let k = -8; k <= 8; k += 2){ const a0 = k * 0.05, a1 = a0 + 0.05; line(c, v, [Math.sin(a0) * R, 0, Math.cos(a0) * R], [Math.sin(a1) * R, 0, Math.cos(a1) * R], alpha('earth.snow', 0.7), lw); }
+  for (const { R } of DISTS) for (let k = -8; k <= 8; k += 2){ const a0 = k * 0.05, a1 = a0 + 0.05; line(c, v, [Math.sin(a0) * R, 0, Math.cos(a0) * R], [Math.sin(a1) * R, 0, Math.cos(a1) * R], alpha('earth.snow', 0.7), lw); }
 }
 const r0 = rnd(31);
 const WORLD = (() => {
@@ -213,13 +215,13 @@ const WORLD = (() => {
   });
   /* trees: a few along the far bank, orchards and woods further out */
   for (let k = 0; k < 12; k++){ const a = -1.3 + k * 0.23 + r() * 0.06, R = far + 2 + r() * 5; o.push({ kind: 'tree', x: Math.sin(a) * R, z: Math.cos(a) * R, s: 3 + r() * 1.5 }); }
-  for (let k = 0; k < 26; k++){ const x = -170 + r() * 340, z = 140 + r() * 260; if (farms.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 30)) continue; o.push({ kind: 'tree', x, z, s: 4 + r() * 3 }); }
+  for (let k = 0; k < 34; k++){ const x = -170 + r() * 340, z = 140 + r() * 260; if (farms.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 30)) continue; o.push({ kind: 'tree', x, z, s: 4 + r() * 3 }); }
   /* reeds along both banks */
   for (let k = 0; k < 16; k++){ const a = -1.3 + k * 0.17 + r() * 0.05, R = k % 2 ? RIVER.r0 - 0.5 : RIVER.r1 + 0.5; o.push({ kind: 'reeds', x: Math.sin(a) * R, z: Math.cos(a) * R }); }
   o.push({ kind: 'windmill', x: -110, z: 170, s: 1 }, { kind: 'tower', x: 40, z: 340, s: 1 });
-  for (const R of DISTS) o.push({ kind: 'sign', x: -26 - R * 0.05, z: R, d: R });
+  for (const { R, ft } of DISTS) o.push({ kind: 'sign', x: -26 - R * 0.05, z: R, d: ft });
   /* wild animals wandering about: deer (one with a fawn) and foxes; each strolls to and fro (x .. x + walk) */
-  const roam = [['deer', -22, far + 6, 10], ['deer', -15, far + 9, 7, 0.6], ['fox', 18, far + 4, 12], ['deer', 40, far + 10, 9], ['fox', -45, 118, 14], ['deer', 90, 140, 16], ['deer', 100, 146, 12, 0.6], ['fox', -120, 190, 18], ['deer', -70, 160, 12], ['fox', 60, 230, 16], ['deer', 150, 230, 14]];
+  const roam = [['deer', -22, far + 6, 10], ['deer', -15, far + 9, 7, 0.6], ['fox', 18, far + 4, 12], ['deer', 40, far + 10, 9], ['fox', -45, 132, 14], ['deer', 95, 150, 16], ['deer', 105, 156, 12, 0.6], ['fox', -120, 190, 18], ['deer', -70, 160, 12], ['fox', 60, 230, 16], ['deer', 150, 230, 14]];
   roam.forEach(([kind, x, z, walk, size = 1], k) => o.push({ kind, x, z, walk, size, ph: k * 1.7, sp: kind === 'fox' ? 0.16 : 0.09 }));
   /* hot-air balloons, high up */
   o.push({ kind: 'balloon', x: -70, z: 260, y: 70, c: 0 }, { kind: 'balloon', x: 90, z: 330, y: 95, c: 1 }, { kind: 'balloon', x: 10, z: 420, y: 120, c: 3 });
@@ -228,8 +230,7 @@ const WORLD = (() => {
   return o;
 })();
 /* the things drifting down the slow river (left to right as you look out): Rapid Riders' raft and friends, and lily pads */
-const FLOAT = [['raft', 0.1, 0.5], ['duck', 0.22, 0.35], ['duck', 0.25, 0.42], ['duck', 0.28, 0.38], ['buoy', 0.4, 0.2], ['pad', 0.47, 0.8], ['log', 0.55, 0.55], ['croc', 0.68, 0.7],
-  ['ring', 0.8, 0.3], ['pad', 0.86, 0.15], ['buoy', 0.93, 0.75], ['pad', 0.03, 0.85], ['duck', 0.62, 0.25]];
+const FLOAT = [['raft', 0.12, 0.55], ['duck', 0.3, 0.3], ['duck', 0.32, 0.36], ['pad', 0.45, 0.85], ['log', 0.58, 0.6], ['croc', 0.74, 0.45], ['buoy', 0.88, 0.2], ['pad', 0.02, 0.1]];
 function floats(t){
   const L = RA * 2;
   return FLOAT.map(([kind, u, w], k) => {
@@ -248,7 +249,7 @@ function beyond(c, v, t){
   /* (things the following camera flies right past fade out rather than fill the screen; floating things fade in and out at the river's ends) */
   for (const [p, o, dir] of list){
     let a = o.kind === 'hill' || o.kind === 'balloon' ? 1 : clamp01((p.z - 14) / 16);
-    if (o.edge != null) a *= clamp01(o.edge / 0.12);
+    if (o.edge != null) a *= 0.85 * clamp01(o.edge / 0.12);
     if (a <= 0) continue;
     c.save(); c.globalAlpha *= a; THING[o.kind](c, p, p.s, o, t, dir); c.restore();
   }
@@ -292,7 +293,7 @@ const THING = {
     c.fillStyle = color('shade.card'); c.strokeStyle = color('thing.orange'); c.lineWidth = Math.max(1, h * 0.1);
     c.beginPath(); if (c.roundRect) c.roundRect(p.x - w / 2, p.y - h * 2.3, w, h, h * 0.25); else box(c, p.x - w / 2, p.y - h * 2.3, w, h); c.fill(); c.stroke();
     c.fillStyle = INK(); c.font = `800 ${Math.round(h * 0.62)}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(`${o.d} m`, p.x, p.y - h * 1.78);
+    c.fillText(`${o.d} ft`, p.x, p.y - h * 1.78);
   },
   balloon(c, p, s, o, t){
     const R = 7 * s, y = p.y + Math.sin(t * 0.6 + o.c) * R * 0.1; if (R < 1) return;
@@ -366,11 +367,11 @@ const THING = {
     c.restore();
   },
   /* on the river (Rapid Riders' things and the rowing river's lily pads, seen a little from above) */
-  raft(c, p, s, o, t){ if (s < 0.5) return; raft(c, p.x, p.y - s * 1.0, 7 * s, { t, tilt: Math.sin(t * 0.9 + o.k) * 0.06 }); },
-  duck(c, p, s, o, t){ if (s < 0.8) return; rubberDuck(c, p.x, p.y - s * 1.0, 1.5 * s, t); },
-  buoy(c, p, s, o, t){ if (s < 0.8) return; buoy(c, p.x, p.y - s * 0.9, 1.3 * s, o.k % 2 ? 'thing.scarlet' : 'thing.teal', t); },
-  ring(c, p, s, o, t){ if (s < 0.8) return; swimRing(c, p.x, p.y - s * 0.9, 1.6 * s, t); },
-  log(c, p, s, o, t){ if (s < 0.5) return; log(c, p.x, p.y - s * 0.6, 9 * s, 1.4 * s, 0.05, t); },
-  croc(c, p, s, o, t){ if (s < 0.5) return; crocodile(c, p.x, p.y - s * 0.6, 10 * s, { t, dir: 1 }); },
-  pad(c, p, s, o){ if (s < 0.8) return; c.save(); c.translate(p.x, p.y); c.scale(1, 0.35); lilyPad(c, 0, 0, 2.6 * s, o.k, o.k % 2 === 0); c.restore(); }
+  raft(c, p, s, o, t){ if (s < 0.5) return; raft(c, p.x, p.y - s * 0.6, 3.6 * s, { t, tilt: Math.sin(t * 0.9 + o.k) * 0.06 }); },
+  duck(c, p, s, o, t){ if (s < 0.8) return; rubberDuck(c, p.x, p.y - s * 0.4, 0.6 * s, t); },
+  buoy(c, p, s, o, t){ if (s < 0.8) return; buoy(c, p.x, p.y - s * 0.4, 0.55 * s, o.k % 2 ? 'thing.scarlet' : 'thing.teal', t); },
+  ring(c, p, s, o, t){ if (s < 0.8) return; swimRing(c, p.x, p.y - s * 0.4, 0.7 * s, t); },
+  log(c, p, s, o, t){ if (s < 0.5) return; log(c, p.x, p.y - s * 0.3, 4.5 * s, 0.7 * s, 0.05, t); },
+  croc(c, p, s, o, t){ if (s < 0.5) return; crocodile(c, p.x, p.y - s * 0.3, 4.5 * s, { t, dir: 1 }); },
+  pad(c, p, s, o){ if (s < 0.8) return; c.save(); c.translate(p.x, p.y); c.scale(1, 0.35); lilyPad(c, 0, 0, 1.5 * s, o.k, o.k % 2 === 0); c.restore(); }
 };

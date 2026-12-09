@@ -1,10 +1,10 @@
 /* Big Swing: a Labs versus game with no clock (record 0129). One child bats at a time: three balls a turn, three turns each, round the children; the score is
-   each child's longest hit in metres, and the longest wins. the bear winds up before every ball; a hit flies off (the camera follows) and a fielder fetches it.
+   each child's longest hit in feet, and the longest wins. the bear winds up before every ball; a hit flies off (the camera follows) and a fielder fetches it.
    A ball not hit is a swing used, never anything worse; the game always ends; every phase draws for one to four players. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER } from '../src/games/big-swing.js';
+import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf } from '../src/games/big-swing.js';
 import { FENCE } from '../src/kit2d/ballfield.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -75,13 +75,13 @@ test('nobody moving still ends the game (balls not hit are swings used, nothing 
   assert.equal(g.winner(), -1);
 });
 
-test('a swing in the window hits; the score is the longest hit in metres, and the longest wins', () => {
+test('a swing in the window hits; the score is the longest hit in feet, and the longest wins', () => {
   players(2); const g = game.create(2);
   /* seat 0 right on time, seat 1 a little late */
   run(g, 900, (i, t) => atMine(g, () => true, i === 0 ? 0 : 0.35)(i, t), 60000);
   assert.ok(g.over);
   assert.equal(g.hits[0], 9); assert.equal(g.hits[1], 9);
-  assert.equal(g.score[0], g.best[0]); assert.ok(g.score[0] > FENCE, `${g.score[0]} m`);
+  assert.equal(g.score[0], g.best[0]); assert.ok(g.score[0] > feetOf(FENCE), `${g.score[0]} ft`);
   assert.ok(g.score[0] > g.score[1], `${g.score[0]} vs ${g.score[1]}`);
   assert.equal(g.winner(), 0); assert.equal(g.tally().length, 2);
 });

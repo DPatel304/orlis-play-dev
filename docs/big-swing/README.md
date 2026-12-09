@@ -45,10 +45,10 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 **The world past the fence (the owner, 2026-12-09: "make the background behind the stadium more interesting and make it so you can hit way beyond the end
 of the stadium").** Then (2026-12-09, later): "that pathway beyond the stadium should be removed ... a slow river immediately on the other side ... with some of the
 graphics from the river raft game, and then beyond the river some rural looking houses and wild animals roaming. The windmill you have is a nice touch."
-Past the fence (`kit2d/ballfield.js`, `beyond()`): a slow river curving round just behind the fence (70 to 92 m; a ball that lands in it splashes) with Rapid
-Riders' raft, rubber ducks, buoys, a log, a swim ring and the friendly crocodile drifting along, the rowing river's lily pads and reeds; past it farmhouses,
+Past the fence (`kit2d/ballfield.js`, `beyond()`): a wide, slow river curving round just behind the fence (68 to 110 m; a ball that lands in it splashes) with a few
+small, faded things from Rapid Riders drifting along (the raft, rubber ducks, a buoy, a log, the friendly crocodile), the rowing river's lily pads and reeds; past it farmhouses,
 red barns and silos, a striped field, the windmill, a water tower with a star, deer (one with a fawn) and foxes strolling to and fro, orchards, hills, snowy
-mountains, hot-air balloons, and distance signs and chalk arcs every 50 m. A big hit flies on past the farms (`distanceOf`: about 100 m at q 0.8, 170 m at 0.9, 260 m at 1). The camera follows a hit as a chase camera,
+mountains, hot-air balloons, and distance boards and chalk arcs every 100 ft from 400 ft. A big hit flies on past the farms (`distanceOf`: about 100 m at q 0.8, 170 m at 0.9, 260 m at 1). The camera follows a hit as a chase camera,
 behind the ball on its line from home and a little below it, looking ahead between the ball and where it will land; things it flies past fade out.
 
 ## How the swing is read
@@ -83,3 +83,8 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 ## Pictures
 `stills/`: `9a` to `9d` are the rework (the plate view, the wind-up, the camera following two hits). The earlier stills (0 to 8) are the first build.
 `big-swing-round.mp4`: the rework, two rig children, the first 80 s (the rig player swings a little early, so its hits land in left field and none clears the fence here). `mockups/`: the first mock-ups as reviewed.
+
+**Feet, and no move card (the owner, 2026-12-09):** "instead of displaying home run, why not just display the number of feet since that is most important":
+every distance a child sees (the score, the landing flag, the boards) is in feet (`feetOf`; the world is still built in metres), and a home run's big moment
+is just its distance, for example "525 ft". "The cubo move card should do a better job at showing a swinging motion. Or we could just remove it": removed
+(`card()` is null); How to play shows the swing, and the batter swings on screen. The river was widened and its things made smaller and fainter the same day.

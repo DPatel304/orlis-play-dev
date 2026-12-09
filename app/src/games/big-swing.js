@@ -6,10 +6,10 @@
    there is some buildup ... the camera should follow the ball and see where it lands. No timer for this game, we should limit it to strikes/outs"; record 0129):
    - NO CLOCK (endless). The owner's rules (2026-12-08): "Each player gets three swings on their turn, then it goes to the next player. There are 3 turns, so
      everyone gets 3x3 swings and the person who hits the ball the furthest is the winner." So: SWINGS balls a turn (a ball not hit is a swing used: a soft boing),
-     TURNS turns each, round the children in seat order; each child's score is their LONGEST hit in metres; the game ends after the last child's last turn.
+     TURNS turns each, round the children in seat order; each child's score is their LONGEST hit (in feet); the game ends after the last child's last turn.
    - THE WIND-UP (WINDUP s): the bear draws its arm back and wobbles, sparks circle faster and faster, the camera pushes in, then it springs and lobs.
    - THE CAMERA FOLLOWS a hit (ballfield.js: a little perspective world), then comes back to the plate.
-   - FEWER CAPTIONS: no hints at all; only one big moment, "Home run!". Where a ball lands, a little flag says how far it went (the game itself, like Keep It Up's
+   - FEWER CAPTIONS: no hints at all; only one big moment, a home run's distance in feet. Where a ball lands, a little flag says how far it went (the game itself, like Keep It Up's
      count, so it shows even with two or more children: 0088); a new longest for that child sparkles.
 
    THE SWING is read with River Row's stroke reading (rowing-race.js) in the child's own shoulder widths: a sweep of the hands' middle across the body, or any quick
@@ -45,12 +45,15 @@ export const WINDUP = 1.7;          /* the bear's wind-up */
 export const PITCH = { fly: 1.1, early: 0.6, late: 0.5, first: 1.6, gap: 0.5, afterStrike: 1.1, afterLand: 1.3, back: 0.9 };
 /* a swing: a stroke from the stroke reading, or the hands moving sideways faster than this (shoulder widths a second); one swing at most every GAP s */
 export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
-export const WORDS = { homer: 'Home run!' };
+/* distances are shown in FEET (the owner, 2026-12-09: "instead of displaying home run, why not just display the number of feet since that is most
+   important"): the world is built in metres, every number a child sees is feet. A home run's big moment is just its distance. */
+export const FEET = 3.281;
+export const feetOf = (m) => Math.round(m * FEET);
 /* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the bear's hand */
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [0, 1.0, MOUND_Z - 0.6];
 
 export default {
-  id: 'big-swing', moods: ['move', 'versus'], unit: 'metres', name: 'Big Swing', stars: 1, accent: color('thing.orange'),
+  id: 'big-swing', moods: ['move', 'versus'], unit: 'feet', name: 'Big Swing', stars: 1, accent: color('thing.orange'),
   secs: 150, endless: true, hideClock: true, moves: ['sweep'], noHands: true,
   create(n){ return new BigSwing(n); }
 };
@@ -205,7 +208,7 @@ class BigSwing {
     const ang = clamp(e * 1.1 + (this.rand() - 0.5) * 0.55, -0.68, 0.68);
     const x = Math.sin(ang) * R, z = Math.cos(ang) * R, apex = Math.min(48, 5 + R * 0.28), fly = 1.5 + Math.min(R, 90) * 0.017 + Math.max(0, R - 90) * 0.007;
     const from = this.ballPos();
-    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, power });
+    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, ft: feetOf(R), power });
     this.hits[b.i]++; this.lastHitAt = this.t;
     const s = this.W ? project(view(this.cam, this.W, this.H), from) : null;
     if (s) this.bursts.push({ x: s.x, y: s.y, i: b.i, at: this.t, s: this.H * 0.07 });
@@ -232,10 +235,10 @@ class BigSwing {
   _land(){
     const b = this.ball, i = b.i; b.landAt = this.t; b.state = 'down';
     /* the child's score is their longest hit */
-    b.best = b.dist > this.best[i]; if (b.best){ this.best[i] = b.dist; this.score[i] = b.dist; }
+    b.best = b.ft > this.best[i]; if (b.best){ this.best[i] = b.ft; this.score[i] = b.ft; }
     b.splash = inRiver(b.land[0], b.land[2]);
     if (b.splash) noise(() => sfx.splash());
-    if (b.kind === 'homer'){ this.homers[i]++; this.moment.say(WORDS.homer); this.fwAt = this.t; noise(() => { sfx.fanfare(); sfx.cheer(); }); }
+    if (b.kind === 'homer'){ this.homers[i]++; this.moment.say(`${b.ft} ft`); this.fwAt = this.t; noise(() => { sfx.fanfare(); sfx.cheer(); }); }
     else { noise(() => { sfx.thump(0.6); if (b.best) sfx.sparkles(); }); const f = this._nearest(b.land); f.chase = b; }
     const p = this.W ? project(view(this.cam, this.W, this.H), b.land) : null;
     for (let n = 0; n < (b.best ? 16 : 6) && p; n++){ const a = n * 0.45 + this.rand(); this.bits.push({ x: p.x, y: p.y - this.H * 0.04, vx: Math.cos(a) * this.H * 0.3, vy: Math.sin(a) * this.H * 0.3 - this.H * 0.25, a, col: n % 2 ? PLAYER_COLORS[i] : color('ui.gold'), at: this.t }); }
@@ -336,7 +339,7 @@ class BigSwing {
     c.fillStyle = PLAYER_COLORS[b.i]; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y - h + fh * 0.1); c.lineTo(x + w * 0.9, y - h + fh * 0.5); c.lineTo(x + w, y - h + fh * 0.9); c.lineTo(x, y - h + fh); c.closePath(); c.fill();
     c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * k; c.stroke();
     c.font = `800 ${Math.round(38 * k)}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('earth.snow');
-    c.globalAlpha *= up; c.fillText(`${b.dist} m`, x + w * 0.45, y - h + fh * 0.52);
+    c.globalAlpha *= up; c.fillText(`${b.ft} ft`, x + w * 0.45, y - h + fh * 0.52);
     if (b.best) sparkle(c, x + w + 16 * k, y - h, 18 * k * (1 + 0.2 * Math.sin(t * 9)), color('ui.gold'));
     c.restore();
   }
@@ -390,7 +393,8 @@ class BigSwing {
   holdStep(dt){ this.j.step(dt); for (const p of this.bits){ p.x += p.vx * dt; p.y += p.vy * dt; } }
   resultsView(on){ this.hidePlayers = !!on; }
   howTo(){ return { move: 'sweep', text: 'Swing the bat!', icon: '' }; }
-  card(){ return this.t < 8 ? 'sweep' : null; }
+  /* no move card (the owner, 2026-12-09: "we could just remove it, since it should be obvious"): How to play shows the swing, and the batter swings on screen */
+  card(){ return null; }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, moment: this.moment.spec }; }
   pausable(){ return false; }
   tally(){
