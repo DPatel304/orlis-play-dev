@@ -148,29 +148,33 @@ test('the chart lands exactly on the song\'s beat grid, the same every time; mov
   /* the far moves are never left to right in one go: another move (or 4 beats) between a far-left and a far-right */
   const far = beats.map(b => [b, c.find(e => e.beat === b).move]).filter(([, m]) => m === 'farL' || m === 'farR');
   far.forEach(([b, m], k) => { if (k && far[k - 1][1] !== m) assert.ok(b - far[k - 1][0] >= 4, 'a move between the far sides'); });
-  /* the sections: HIGH and LOW (and their holds) teach the first 15 s; SIDES arrives at 17 s; the song's own sections */
+  /* the sections: HIGH and LOW (and their holds) teach the first 15 s; SIDES arrives at 18 s; the song's own sections */
   assert.equal(SEC[1], 16); assert.equal(SEC[3], 60);
   assert.ok(c.filter(e => e.beatTime < 15).every(e => e.move === 'high' || e.move === 'low'), 'HIGH and LOW teach the first 15 s');
   assert.ok(c.filter(e => e.beat >= SEC[4] && e.beat < SEC[5]).every((e, k, a) => e.hold || e.beat % 2 === 0), 'the breakdown is calm');
-  assert.equal(c.filter(e => e.hold).length, 8, 'four double holds (two snakes each)'); assert.deepEqual([...new Set(c.filter(e => e.hold).map(e => e.beat))], [28, 42, 108, 154]);
+  assert.equal(c.filter(e => e.hold).length, 8, 'four double holds (two snakes each)'); assert.deepEqual([...new Set(c.filter(e => e.hold).map(e => e.beat))], [30, 58, 108, 154]);
   assert.ok(Math.abs(c[c.length - 1].beatTime - 87) < 0.05 && CELEBRATE_AT > c[c.length - 1].beatTime + WINDOWS.good + TRACK_DELAY, 'the last pad lands at 87 s, then the celebration');
 });
 
 test('the dance opens exactly as the owner wrote it (2026-12-09), written as phrases, one move every MOVE_GAP beats', () => {
-  assert.deepEqual(DANCE.slice(0, 9), [['up', 4], ['down', 4], ['up', 2], ['down', 2], ['holdUp', 1], ['sides', 4], ['holdUp', 1], ['up', 4], ['down', 3]]);
+  /* the owner's nine phrases, in order, with EXACTLY two additions (owner, 2026-12-09, "Move the second hold later"): a 2-beat rest before the first hold, and the filler up x2, down x2, sides x3 between the sides x4 and the second hold */
+  const OWNER = [['up', 4], ['down', 4], ['up', 2], ['down', 2], ['holdUp', 1], ['sides', 4], ['holdUp', 1], ['up', 4], ['down', 3]];
+  assert.deepEqual(DANCE.slice(0, 11), [['up', 4], ['down', 4], ['up', 2], ['down', 2], ['rest', 2], ['holdUp', 1], ['sides', 4], ['up', 2], ['down', 2], ['sides', 3], ['holdUp', 1]]);
+  const filler = [['up', 2], ['down', 2], ['sides', 3]], rest = DANCE.slice(0, 13).filter((p, i) => !(p[0] === 'rest' && i === 4) && !(i >= 7 && i <= 9));
+  assert.deepEqual(DANCE.slice(7, 10), filler); assert.deepEqual(rest, OWNER, 'take away the rest and the filler and exactly the owner\'s nine phrases remain, in order');
   assert.equal(MOVE_GAP, 2); assert.equal(DANCE_START, 4);
   /* the chart's first 30 s, move by move: [beat, move, hold?] */
-  const c = buildChart(), seq = [...new Set(c.filter(e => e.beat <= 60).map(e => e.beat))].map(b => { const e = c.find(q => q.beat === b); return [b, e.move, e.hold, c.filter(q => q.beat === b).length]; });
+  const c = buildChart(), seq = [...new Set(c.filter(e => e.beat <= 76).map(e => e.beat))].map(b => { const e = c.find(q => q.beat === b); return [b, e.move, e.hold, c.filter(q => q.beat === b).length]; });
   const want = [[4, 'high'], [6, 'high'], [8, 'high'], [10, 'high'], [12, 'low'], [14, 'low'], [16, 'low'], [18, 'low'], [20, 'high'], [22, 'high'], [24, 'low'], [26, 'low'],
-    [28, 'high', true], [34, 'sides'], [36, 'sides'], [38, 'sides'], [40, 'sides'], [42, 'high', true], [48, 'high'], [50, 'high'], [52, 'high'], [54, 'high'], [56, 'low'], [58, 'low'], [60, 'low']];
+    [30, 'high', true], [36, 'sides'], [38, 'sides'], [40, 'sides'], [42, 'sides'], [44, 'high'], [46, 'high'], [48, 'low'], [50, 'low'], [52, 'sides'], [54, 'sides'], [56, 'sides'], [58, 'high', true], [64, 'high'], [66, 'high'], [68, 'high'], [70, 'high'], [72, 'low'], [74, 'low'], [76, 'low']];
   assert.deepEqual(seq.map(([b, m, h]) => h ? [b, m, true] : [b, m]), want);
   assert.ok(seq.every(([, , , n]) => n === 2), 'every move and every hold uses both hands');
   /* the first pad takes off as the round starts (flying in from the first second) and lands at 2 s */
   assert.ok(Math.abs(c[0].beatTime - 2.026) < 1e-3 && Math.abs(c[0].beatTime - FLIGHT_S) < 0.1);
   players(1); const g = game.create(1); to(g, 1); assert.ok(g.pads.length >= 2 && g.pads.every(p => p.ev.beat === 4), 'the first pads are already flying at 1 s');
   /* the hold: both snakes at the high pair; the sides: far-left-up and far-right-up */
-  assert.deepEqual(c.filter(e => e.beat === 28).map(e => e.spot), ['high-left', 'high-right']); assert.ok(c.filter(e => e.beat === 28).every(e => e.hold && e.beats === 4));
-  assert.deepEqual(c.filter(e => e.beat === 34).map(e => e.spot).sort(), ['far-left-up', 'far-right-up']);
+  assert.deepEqual(c.filter(e => e.beat === 30).map(e => e.spot), ['high-left', 'high-right']); assert.ok(c.filter(e => e.beat === 30).every(e => e.hold && e.beats === 4));
+  assert.deepEqual(c.filter(e => e.beat === 36).map(e => e.spot).sort(), ['far-left-up', 'far-right-up']);
   /* the rest of the round is the same style: repeated groups, the far pairs and SIDES in them, the finale the liveliest, nothing but the eight spots */
   const names = DANCE.map(p => p[0]); for (const n of ['left', 'right', 'sides', 'up', 'down', 'holdDown']) assert.ok(names.includes(n), n);
   const fin = c.filter(e => e.beatTime >= 80 && !e.hold), fb = [...new Set(fin.map(e => e.beat))]; assert.ok(fb.length === 8 && fb.every((b, k) => !k || b - fb[k - 1] === 2), 'the finale is a run of eight moves, one every 2 beats');
@@ -371,7 +375,7 @@ test('a streak of Perfect and Great glows (level 2 from 8, level 3 from 16); Goo
   assert.equal(g.combo[0], 20); assert.equal(levels[6], 1); assert.equal(levels[7], 2); assert.equal(levels[14], 2); assert.equal(levels[15], 3);
   /* a Good keeps the streak (neither grows nor resets it) */
   const nb = nextBeat(g); hitMove(g, nb, [0], -0.4 + TRACK_DELAY); assert.equal(g.combo[0], 20);
-  away(0); to(g, g.t + 4); assert.equal(g.combo[0], 0, 'a miss resets it'); assert.ok(g.score[0] > 0, 'and takes nothing');
+  away(0); to(g, g.t + 6); assert.equal(g.combo[0], 0, 'a miss resets it'); assert.ok(g.score[0] > 0, 'and takes nothing');
 });
 
 test('a child stepping out never stops the game, any child\'s hand plays the shared pads, a child back in view plays again; nobody new joins after the start', () => {
@@ -387,7 +391,7 @@ test('the hud, the move card, the how-to and the shell hooks; no words in play',
   players(2); const g = game.create(2); to(g, 2);
   const h = g.hud(); assert.equal(h.score.length, 4); assert.equal(h.words, undefined); assert.equal(h.goal, undefined); assert.equal(h.moment, undefined); assert.equal(h.scoreStyle, 'face'); assert.equal(g.card(), 'reach');
   assert.deepEqual(g.howTo(), { move: 'reach', text: 'Tap the pads on the beat!' }); assert.equal(g.pausable(), false);
-  to(g, 12); assert.equal(g.card(), null); to(g, 15); assert.equal(g.card(), 'lean', 'the card for the first far moves (SIDES, 17 s) comes up with the cue'); to(g, 30); assert.equal(g.card(), null);
+  to(g, 12); assert.equal(g.card(), null); to(g, 17); assert.equal(g.card(), 'lean', 'the card for the first far moves (SIDES, 18 s) comes up with the cue'); to(g, 30); assert.equal(g.card(), null);
   assert.deepEqual(game.moves, ['reach', 'lean']);
   for (const f of ['startStep', 'finish', 'holdStep', 'resultsView', 'tally', 'winner', 'value', 'summary', 'howTo', 'card', 'hud']) assert.equal(typeof g[f], 'function', f);
   const sc = g.score.slice(); g.finish(W, H); for (let k = 0; k < 40; k++) g.holdStep(DT, W, H); assert.deepEqual(g.score, sc);
