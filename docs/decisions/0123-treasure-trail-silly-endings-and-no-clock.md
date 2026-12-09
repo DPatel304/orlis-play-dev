@@ -1,5 +1,5 @@
 # 0123: Treasure Trail may end a story somewhere silly and send the family back to the start; it has no clock
-Status: Accepted (owner, 2026-12-08, in the project chat: a choose-your-own-adventure treasure hunt with exactly one winning ending and the others "losing" but silly; "Quick retries. It should retry at the beginning"; the 90-second limit waived as for Lost Alien Ship; answers to the mock-up questions: "1. No 2. Shuffle 3. Yes 4. 4 to play test sooner"); amends 0070 (nothing lost) and 0115 (90-second rounds) for this one game
+Status: Superseded by 0137 (was Accepted (owner, 2026-12-08, in the project chat: a choose-your-own-adventure treasure hunt with exactly one winning ending and the others "losing" but silly; "Quick retries. It should retry at the beginning"; the 90-second limit waived as for Lost Alien Ship; answers to the mock-up questions: "1. No 2. Shuffle 3. Yes 4. 4 to play test sooner"); amends 0070 (nothing lost) and 0115 (90-second rounds) for this one game)
 Date: 2026-12-08
 
 ## Context

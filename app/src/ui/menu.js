@@ -52,7 +52,7 @@ export const BLURB = {
   'move-train': 'A train grows a carriage a round, each with a move. Pick the next move, then copy the whole train!',
   'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
-  'treasure-trail': 'Lean and jump to choose the way, and help Pebble find the treasure',
+  'pips-way-home': 'Lean and jump to choose the way, and bring Pip the baby penguin home',
   'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
   'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!'
 };
@@ -83,7 +83,7 @@ export const ICONS = {
   'move-train': { cols: [color('toy.red'), color('toy.blue')], glyph: 'sprint' },
   'apple-catch': { cols: [color('thing.scarlet'), color('meadow.fresh')], glyph: 'apple' },
   'lost-alien-ship': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'rocket' },
-  'treasure-trail': { cols: [color('ui.gold'), color('thing.teal')], glyph: 'sprint' },
+  'pips-way-home': { cols: [color('fav.sky'), color('thing.scarlet')], glyph: 'sprint' },
   'tumble-town': { cols: [color('thing.orange'), color('sea.far')], glyph: 'ball' },
   'snowman-rescue': { cols: [color('sky.high'), color('thing.scarlet')], glyph: 'tower' }
 };

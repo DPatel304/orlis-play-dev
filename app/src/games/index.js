@@ -28,7 +28,7 @@ import bigSwing from './big-swing.js';
 import paintPlane from './paint-plane.js';
 import moveTrain from './move-train.js';
 import appleCatch from './apple-catch.js';
-import treasureTrail from './treasure-trail.js';
+import pipsWayHome from './pips-way-home.js';
 import tumbleTown from './tumble-town.js';
 import pterrySky from './pterry-sky.js';
 import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
@@ -52,10 +52,10 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Toy Works, was Strike a Pose (id strike-a-pose kept, so saved bests stay): a toy robot on a factory belt, make each tester's shape to get built; a test game until the owner has played it) */
 /* (Big Swing, a baseball batting game (docs/big-swing/README.md): every child bats at once, Lobbo the toy pitching machine lobs a ball to each, swing to hit it; a test game until the owner has played it) */
 /* (Apple Catch, a team lean game (docs/apple-catch/README.md): everyone's character holds one basket, the team's lean steers it under falling apples; Bunny Blanket reworked as lean-only, and it replaced Bunny Blanket in Labs on 2026-12-08 (the owner's choice; bunny-blanket.js stays, listed nowhere); a test game until the owner has played it) */
-/* (Treasure Trail, a choose-your-way story (docs/treasure-trail/README.md): lean and jump to pick the way, one way to the treasure, silly endings send you back to the beach; a test game until the owner has played it) */
+/* (Pip's Way Home, a choose-your-way story (docs/pips-way-home/README.md): a lost baby penguin, four choices made by leaning and jumping, every way leads home; it replaced Treasure Trail in Labs on 2026-12-09 (the owner's choice, 0137; treasure-trail.js stays, listed nowhere); a test game until the owner has played it) */
 /* (Tumble Town, a 3D chain-reaction game in a candy town (docs/tumble-town/README.md): crank, run on the spot and arms up wind and fire a trebuchet, lean to steer the ball, and the town tumbles like dominoes; no timer; a test game until the owner has played it) */
 /* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
-export const LABS = [mirrorCubo, tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, treasureTrail, tumbleTown, snowmanRescue];
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue];
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */

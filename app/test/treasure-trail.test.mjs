@@ -38,8 +38,8 @@ function choose(g, n, way){
   assert.equal(g.phase, 'picked', 'the way was picked'); assert.equal(g.way, way);
 }
 
-test('a Labs game, not on Home yet, with no clock and no hand dots', () => {
-  assert.ok(LABS.some(g => g.id === 'treasure-trail'));
+test('no longer listed (Pip\'s Way Home replaced it, 0137), with no clock and no hand dots', () => {
+  assert.ok(!LABS.some(g => g.id === 'treasure-trail'));
   assert.ok(!GAMES.some(g => g.id === 'treasure-trail'));
   assert.equal(game.endless, true);
   assert.equal(game.noHands, true);

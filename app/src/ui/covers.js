@@ -41,7 +41,7 @@ const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the
 import { cuboFigure, body as charBody } from './avatar-art.js';
 import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane-art.js';
 import { zoneAt as ppZoneAt } from '../games/paint-plane.js';
-import * as TT from '../games/treasure-trail-art.js';
+import * as PW from '../games/pips-way-home-art.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -119,17 +119,15 @@ const ART = {
   'mirror-me': (c, W, H) => mirrorMeArt(c, W, H),
   /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
   'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),
-  /* Treasure Trail: the beach, Pebble the otter holding the map open, the treasure chest half in the sand and glinting, two children cheering (the game's own pieces) */
-  'treasure-trail': (c, W, H) => {
+  /* Pip's Way Home: the icy shore, Pip the baby penguin waving from a little iceberg, Mum flapping on the ice, two children cheering (the game's own pieces) */
+  'pips-way-home': (c, W, H) => {
     const s = H / 1080, LW = W / s;
-    c.save(); c.scale(s, s); TT.begin(c, LW);
-    TT.sky(); TT.sea(1080 * 0.42, 1080 * 0.58, 0); TT.sand(1080 * 0.58);
-    TT.palm(LW * 0.08, 1080 * 0.92, 1.25, 0.25); TT.palm(LW * 0.93, 1080 * 0.9, 1.1, -0.3, { dark: true });
-    TT.glow(LW * 0.68, 1080 * 0.64, 240, 'ui.gold', 0.55); TT.rays(LW * 0.68, 1080 * 0.64, 400, 14, 0.1, 0.14);
-    TT.chest(LW * 0.68, 1080 * 0.72, 0.8, { open: 0.15, buried: true });
-    for (let k = 0; k < 4; k++) TT.sparkle(LW * 0.62 + k * 70, 1080 * 0.56 - (k % 2) * 40, 20 + (k % 2) * 8, k % 2 ? 'earth.snow' : 'ui.gold', k);
-    TT.pebble(LW * 0.42, 1080 * 0.8, 340, { pose: 'map', face: 'happy' });
-    [0, 1].forEach((i, k) => { const x = LW * (k ? 0.86 : 0.17), feet = 1080 * 0.99; charBody(c, x, feet, 380, GENERIC_LOOK(i), 0, 'cheer', { still: true }); });
+    c.save(); c.scale(s, s); PW.begin(c, LW);
+    PW.polarSky(0); PW.farIce(1080 * 0.48); PW.iceSheet(-40, LW * 0.5, 1080 * 0.64, 500);
+    PW.iceSheet(LW * 0.6, LW * 0.84, 1080 * 0.62, 70); PW.glow(LW * 0.72, 1080 * 0.48, 260, 'ui.gold', 0.4);
+    PW.pip(LW * 0.72, 1080 * 0.63, 260, { pose: 'wave', face: 'happy' });
+    PW.penguin(LW * 0.33, 1080 * 0.86, 380, { pose: 'flap', face: 'happy' });
+    [0, 1].forEach((i, k) => { const x = LW * (k ? 0.9 : 0.12), feet = 1080 * 0.99; charBody(c, x, feet, 360, GENERIC_LOOK(i), 0, 'cheer', { still: true }); });
     c.restore();
   },
   /* Snowman Rescue: the finished snowman come alive in the snowy village square, dancing, the sun peeking from behind a cloud (the game's own pieces) */

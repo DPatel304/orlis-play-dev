@@ -1183,6 +1183,41 @@ export const BRAINS = {
       else { p.cmd.lean = 0; p.walkTo(m.home + d * 0.09); if (Math.abs(p.sx - (m.home + d * 0.09)) < 0.03) doMove(p, 'jump', now, dt); else p.releaseHands(now); }
     }
   },
+  'pips-way-home': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst; p.mem.now = now; p.cmd.hold = false;
+      const ask = g && typeof g.asks === 'function' ? g.asks() : null, m = p.mem.tt || (p.mem.tt = { key: '', way: -1, home: null, at: 0 });
+      if (!ask){
+        m.key = ''; p.cmd.lean = (p.mem.leanNow || 0) * 0.5; p.mem.leanNow = p.cmd.lean;
+        /* on the trail between places: do the trail's move with the friend - jump the cracks, duck the icicles, reach for the fish, run (waddle), lean round the snowmen
+           (most children each time, a grown-up now and then) */
+        const mv = g && typeof g.moveSoon === 'function' ? g.moveSoon() : (g && typeof g.hopSoon === 'function' && g.hopSoon() ? 'hop' : null);
+        const was = m.mv; m.lastMv = was; m.mv = mv;
+        if (mv){
+          /* (joining in is decided afresh for each thing on the trail: a child most times, a grown-up about half) */
+          if (m.lastMv !== mv) m.hops = p.rng() < (p.isChild ? 0.85 : 0.55);
+          if (m.hops){
+            p.state = 'on';
+            /* (one hop per thing on the trail: a new hop each time the game starts asking again; doMove's own rhythm would skip every other one) */
+            if (mv === 'hop'){ if (m.lastMv !== 'hop') p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); }
+            else if (mv === 'duck'){ p.cmd.crouch = 0.9 * p.amp.squat; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); }
+            else if (mv === 'reach') doMove(p, 'armsup', now, dt);
+            else if (mv === 'lean-left' || mv === 'lean-right'){ const d = mv === 'lean-left' ? -1 : 1; p.mem.leanNow = (p.mem.leanNow || 0) + (d * 0.85 - (p.mem.leanNow || 0)) * Math.min(1, dt * 4); p.cmd.lean = p.mem.leanNow * p.amp.lean; p.releaseHands(now); }
+            else doMove(p, 'run', now, dt);
+            return;
+          }
+        }
+        idleStance(p, now, null); p.state = 'idle'; return;
+      }
+      m.mv = null; const key = g.choices + ':' + ask.node;
+      if (m.key !== key){ m.key = key; m.home = p.sx; m.at = g.t + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.8; const open = (ask.open || [true, true, true]).slice(0, ask.ways).map((o, i) => o ? i : -1).filter(i => i >= 0); m.way = open[Math.floor(p.rng() * open.length) % open.length]; }
+      if (g.t < m.at){ idleStance(p, now, null); return; }
+      const d = ask.ways === 3 ? m.way - 1 : m.way ? 1 : -1; p.state = 'on';
+      if (ask.move === 'lean'){ p.mem.leanNow = (p.mem.leanNow || 0) + (d * 0.85 - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3.5 : 2.5)); p.cmd.lean = p.mem.leanNow * p.amp.lean; p.releaseHands(now); }
+      else if (ask.ways === 3){ const to = 0.5 + d * 0.3; p.cmd.lean = 0; p.walkTo(to); if (Math.abs(p.sx - to) < 0.04) doMove(p, 'jump', now, dt); else p.releaseHands(now); }
+      else { p.cmd.lean = 0; p.walkTo(m.home + d * 0.09); if (Math.abs(p.sx - (m.home + d * 0.09)) < 0.03) doMove(p, 'jump', now, dt); else p.releaseHands(now); }
+    }
+  },
 
   /* ------------------------------------------------------------ Apple Catch: everyone leans toward the next falling apple (the team's average lean steers the one basket); a child a little keener than a grown-up, each a little late */
   'apple-catch': {
