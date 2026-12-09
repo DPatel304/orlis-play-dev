@@ -72,7 +72,7 @@ export function createSkyArt(look = LOOK){
   let W = 0, H = 0, S = null;
   const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.5, 3200);
   /* the bright 3D look (owner, 2026-12-09, as Tumble Town): bold palette colours with no washed-out pastel tint, more sun and less flat fill light */
-  const BRIGHT = { tint: 0, hemi: 1.2, sun: 3.6, back: 0.5 };
+  const BRIGHT = { tint: 0, hemi: 1.7, sun: 3.3, back: 0.5 };
   const tint = (n, k = 0.1, t) => pastel(col(n, t), k * BRIGHT.tint);
   const st = { base: null, roll: 0, t: 0, seen: false };
 
@@ -144,9 +144,9 @@ export function createSkyArt(look = LOOK){
   /* ---------- the land in chunks ---------- */
   const C = {};
   function landColours(){
-    C.sand = tint('earth.sand', 0.1); C.g1 = tint('touch.mint', 0.08); C.g2 = tint('meadow.fresh', 0.1); C.g3 = tint('meadow.fresh', 0.12); C.g4 = tint('meadow.lawn', 0.1);
+    C.sand = tint('earth.sand', 0.1); C.g1 = col('touch.mint').clone().lerp(col('meadow.lawn'), 0.35); C.g2 = col('meadow.fresh').clone().lerp(col('meadow.lawn'), 0.45); C.g3 = col('meadow.lawn').clone(); C.g4 = col('meadow.soft').clone();   /* fresh light greens: bold, never muddy (owner, 2026-12-09) */
     C.rock = tint('earth.sand', 0.05, 'shade'); C.rockW = tint('autumn.amber', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15);
-    C.flowers = [tint('toy.pink', 0.15), tint('toy.orange', 0.1), tint('autumn.straw', 0.1)];
+    C.flowers = [col('toy.pink'), col('touch.sunflower'), col('shade.light')];
   }
   function buildChunks(){
     landColours();
@@ -180,7 +180,7 @@ export function createSkyArt(look = LOOK){
         const above = y - WATER, m = fbm(X / 34, Z / 34, 3), up = nv.y;
         t.copy(C.g1).lerp(C.g2, sstep(0.35, 0.65, m)).lerp(C.g3, sstep(10, 22, above) * 0.8).lerp(C.g4, sstep(20, 40, above) * 0.6);
         const fl = fbm(X / 11 + 50, Z / 11, 2);
-        if (fl > 0.66 && above > 1.5 && above < 30) t.lerp(C.flowers[Math.floor(hash2(Math.floor(X / 40), Math.floor(Z / 40)) * 3)], sstep(0.66, 0.76, fl) * 0.7);
+        if (fl > 0.66 && above > 1.5 && above < 30) t.lerp(C.flowers[Math.floor(hash2(Math.floor(X / 40), Math.floor(Z / 40)) * 3)], sstep(0.66, 0.76, fl) * 0.35);
         if (above < 2) t.lerp(C.sand, 1 - sstep(0.5, 2, above));
         t.lerp(_c.copy(C.rock).lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
         const v = nearVolcano(X, Z);
