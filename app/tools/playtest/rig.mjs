@@ -1096,35 +1096,31 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Glow Beats: each hand goes to its pad of the next move and reaches it on the beat (a human's timing: a reaction time and a wobble of its own for each pad).
-     A two-handed move: the pad on the left (or the upper one) for the left hand, the other for the right. A far pad: lean toward it and step (approach). A sweep: the hand that took the start follows the ribbon's light
-     (aimed a reaction time ahead) to the end pad. A clap: both hands to the meeting point. */
+  /* ------------------------------------------------------------ Glow Beats (the fly-in design, 2026-12-09): ONE shared set of pads on eight fixed screen spots; each person's hands go to the pads of the next move and reach them on the beat
+     (a human's timing: a reaction time and a wobble of its own for each pad). A two-handed move: the left (or upper) pad for the left hand, the other for the right. A pad on the far side of the person: lean toward it and
+     step (approach). A snake hold: one hand goes to the head on its beat and stays on it until the hold ends; the other hand plays the single pads that land meanwhile. */
   'glow-beats': {
     act(ctx, p, now, dt){
       const LEADK = 0.12, g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
-      const mine = g.padsFor(seat).sort((a, b) => a.beatT - b.beatT), jit = p.mem.jit || (p.mem.jit = new Map()), ribSide = p.mem.ribSide || (p.mem.ribSide = new Map());
+      const mine = g.padsFor(seat).filter(pad => pad.hold || !pad.by.has(seat)).sort((a, b) => a.beatT - b.beatT), jit = p.mem.jit || (p.mem.jit = new Map());
       const cx = (p.J.lSh.x + p.J.rSh.x) / 2, want = { l: null, r: null }, groups = new Map();
-      for (const pad of mine){ const k = pad.ev.beat; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(pad); }
+      const leadOf = (pad) => { if (!jit.has(pad)) jit.set(pad, (p.rng() - 0.5) * (p.isChild ? 0.34 : 0.2) + (p.isChild ? 0.05 : 0)); return p.delay + LEADK + jit.get(pad); };
+      /* a hold that is due (or being held): one hand stays on its head until its end */
+      let holdSide = null;
+      for (const pad of mine) if (pad.hold && g.t >= pad.beatT - leadOf(pad)){ holdSide = pad.x < cx ? 'l' : 'r'; want[holdSide] = pad; break; }
+      for (const pad of mine){ if (pad.hold) continue; const k = pad.ev.beat; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(pad); }
       for (const list of groups.values()){
         list.sort((a, b) => a.x - b.x || a.y - b.y);
-        const sides = list[0].clap ? ['lr'] : list.length > 1 ? ['l', 'r'] : [list[0].x < cx ? 'l' : 'r'];
-        list.forEach((pad, j) => { const sd = sides[Math.min(j, sides.length - 1)]; for (const side of sd){ if (!want[side]) want[side] = pad; } if (pad.rib && pad.ev.sweep.role === 'start') ribSide.set(pad.rib, sd[0]); });
+        const sides = list.length > 1 ? ['l', 'r'] : [list[0].x < cx ? 'l' : 'r'];
+        list.forEach((pad, j) => { let sd = sides[Math.min(j, sides.length - 1)]; if (sd === holdSide) sd = sd === 'l' ? 'r' : 'l'; if (!want[sd]) want[sd] = pad; });
       }
       let busy = 0, lean = 0;
       for (const side of ['l', 'r']){
         const Hd = side === 'l' ? p.L : p.R, cand = want[side];
-        /* a ribbon this hand is gliding along (from its start pad's beat until its end pad's beat) */
-        let rib = null; for (const [k, v] of ribSide) if (v === side && k.i === seat && !k.done && g.bt >= k.startT - 0.02 && g.bt < k.endT + 0.05) rib = k;
-        if (rib){
-          const u = Math.max(0, Math.min(1, (g.bt + p.delay + 0.06 - rib.startT) / (rib.endT - rib.startT))), q = { x: (1 - u) * (1 - u) * rib.ax + 2 * u * (1 - u) * rib.cx + u * u * rib.bx, y: (1 - u) * (1 - u) * rib.ay + 2 * u * (1 - u) * rib.cy + u * u * rib.by };
-          Hd.goal(q.x, q.y, now); busy++; if (Math.abs(q.x - cx) > p.armLen * p.k * 1.2 / A) lean = Math.sign(q.x - cx); continue;
-        }
         if (!cand){ Hd.release(now); continue; }
-        if (!jit.has(cand)) jit.set(cand, (p.rng() - 0.5) * (p.isChild ? 0.34 : 0.2) + (p.isChild ? 0.05 : 0));
-        const lead = p.delay + LEADK + jit.get(cand);
-        if (g.t >= cand.beatT - lead){
-          const gx = cand.clap ? cand.x + (side === 'l' ? -0.015 : 0.015) : cand.x;
-          if (Math.abs(gx - cx) > p.armLen * p.k * 1.1 / A){ lean = Math.sign(gx - cx); p.approach(gx, cand.y, now, { hand: side }); } else Hd.goal(gx, cand.y, now);       /* (the game's own clock: the pads' times are in it) */
+        if (g.t >= cand.beatT - leadOf(cand)){
+          if (Math.abs(cand.x - cx) > p.armLen * p.k * 1.1 / A) lean = Math.sign(cand.x - cx);
+          p.approach(cand.x, cand.y, now, { hand: side });          /* (a bend or a squat for the low spots, a hop for the high ones, a step or a lean for the far ones; the game's own clock: the pads' times are in it) */
           busy++;
         } else Hd.release(now);
       }

@@ -6,7 +6,7 @@
    The page's clock is virtual (moved by hand, two 60 Hz frames per picture, 30 pictures a second), and every picture is stamped with the game's
    own clock (the one the song follows), so the music is cut from exactly the seconds the pictures show: picture and beat line up.
      cd app && npx vite --port 6091 --strictPort &   then
-     DRAW_URL=http://127.0.0.1:6091/ node tools/glow-beats-beat-video.mjs [--from 75] [--secs 15] [--out file.mp4] [--shots docs/pop-party/beat --at 40.07,80.07]
+     DRAW_URL=http://127.0.0.1:6091/ node tools/glow-beats-beat-video.mjs [--lineup 1c|4m] [--from 75] [--secs 15] [--out file.mp4] [--shots docs/pop-party/beat --at 40.07,80.07]
    Needs ffmpeg. The picture is the game's (balloons, avatars' hands, the meadow): never the camera's. Not committed (the video); the stills are. */
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ const argv = process.argv.slice(2);
 const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(opt('out', '/tmp/claude-0/-home-user/3663e17c-9ca3-50bf-aa50-d8ae32923e81/scratchpad/glow-beats-beat-check.mp4'));
-const FROM = +opt('from', 27), SECS = +opt('secs', 12);
+const LINEUP = opt('lineup', '1c'), FROM = +opt('from', 27), SECS = +opt('secs', 12);
 const SHOTS = opt('shots'), AT = String(opt('at', '')).split(',').filter(Boolean).map(Number);
 const SONG = resolve(HERE, '../src/audio/songs/glow-beats.ogg');
 mkdirSync(dirname(OUT), { recursive: true });
@@ -50,21 +50,22 @@ const pump = (n) => p.evaluate((n) => window.__pump(n), n);
 for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
 for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 'starting', 'lineup'].includes(window.__mode()))); i++){ await pump(5); await p.waitForTimeout(10); }
 await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); });
-const started = p.evaluate(({ seed }) => window.__ptm.start({ lineup: '1c', seed, id: 'glow-beats' }), { seed: +opt('seed', 1) });
+const started = p.evaluate(({ seed, lineup }) => window.__ptm.start({ lineup, seed, id: 'glow-beats' }), { seed: +opt('seed', 1), lineup: LINEUP });
 for (let i = 0; i < 4000; i++){ await pump(2); await p.waitForTimeout(2); if (await Promise.race([started.then(() => true), new Promise(r => setTimeout(() => r(false), 0))])) break; }
 await started;
 /* the game's BEAT clock (bt) is the one the pictures are drawn on; with the song not played in the page it is the frame clock */
 await p.evaluate(() => { const gm = window.__round(); if (gm.clock) gm.clock.player = null;
   const real = gm._hands.bind(gm);
   gm._hands = (i) => {
-      const bt = gm.bt, near = gm.pads.filter(q => q.i === i && q.state === 'live' && q.beatT - bt < 0.06 && q.beatT - bt > -0.12), off = () => real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]);
-      if (near.length){        /* the ideal child: every pad of the move that is due, one hand each (a clap: both hands at its middle) */
-        const b = Math.min(...near.map(q => q.beatT)), grp = near.filter(q => Math.abs(q.beatT - b) < 1e-6).sort((x, y) => x.x - y.x || x.y - y.y);
-        if (grp[0].clap) return [['L', { x: grp[0].x - 0.01, y: grp[0].y }], ['R', { x: grp[0].x + 0.01, y: grp[0].y }]];
-        return grp.length > 1 ? [['L', { x: grp[0].x, y: grp[0].y }], ['R', { x: grp[1].x, y: grp[1].y }]] : [['R', { x: grp[0].x, y: grp[0].y }]];
+      const bt = gm.bt, off = () => real(i).map(([s, h]) => [s, { x: h.x, y: 0.97 }]), dx = (i - (gm.players - 1) / 2) * 0.012;
+      /* the ideal child (the fly-in design: ONE shared set of pads on eight fixed spots, every child's hand counts on every pad): the hold that is due or held, one hand on its head the whole time; every pad of the move that is due, one hand each */
+      const hold = gm.pads.find(q => q.hold && !q.closed && bt >= q.beatT - 0.1 && bt < q.endT);
+      const near = gm.pads.filter(q => !q.hold && !q.closed && q.state !== 'miss' && q.beatT - bt < 0.06 && q.beatT - bt > -0.12);
+      if (hold || near.length){
+        const b = near.length ? Math.min(...near.map(q => q.beatT)) : 0, grp = near.filter(q => Math.abs(q.beatT - b) < 1e-6).sort((x, y) => x.x - y.x || x.y - y.y), out = [];
+        if (hold){ const side = hold.x < 0.5 ? 'L' : 'R'; out.push([side, { x: hold.x + dx, y: hold.y }]); if (grp.length) out.push([side === 'L' ? 'R' : 'L', { x: grp[grp.length - 1].x + dx, y: grp[grp.length - 1].y }]); return out; }
+        return grp.length > 1 ? [['L', { x: grp[0].x + dx, y: grp[0].y }], ['R', { x: grp[1].x + dx, y: grp[1].y }]] : [['R', { x: grp[0].x + dx, y: grp[0].y }]];
       }
-      const rb = gm.ribbons.filter(r => r.i === i && !r.done && bt - 0.08 >= r.startT && bt - 0.08 <= r.endT).sort((a, b) => a.ax - b.ax);
-      if (rb.length) return rb.map((r, k) => { const u = Math.max(0, Math.min(1, (bt - 0.08 - r.startT) / (r.endT - r.startT))), v = 1 - u; return [rb.length > 1 && !k ? 'L' : 'R', { x: v * v * r.ax + 2 * u * v * r.cx + u * u * r.bx, y: v * v * r.ay + 2 * u * v * r.cy + u * u * r.by }]; });   /* (a sweep: the hand follows the light) */
       return off();
     }; });
 const clock = () => p.evaluate(() => window.__round().bt);
