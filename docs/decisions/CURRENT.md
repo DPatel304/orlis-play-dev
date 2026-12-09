@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-08 (0102-0129).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-09 (0102-0131).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -35,6 +35,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The pause card and "Still there?": the game blurred behind, Cubo small above, the word, the game's name and the line, Keep playing and Home on the cream bar; the game's HUD is not drawn under it. The Create landing is a dark meadow with large Cubo, "Make a game" and square slots. ([0102](0102-big-lettering-white-with-an-ink-outline.md))
 - Two kits: the 2D kit, and a soft, cute 3D kit (rounded, soft light, no outlines). Each game uses one: games that move through a space (Tiny Dash) in 3D, fixed-stage games (Pop Party) in 2D. Palette, character, HUD and effects are shared. ([0074](0074-two-kits-2d-and-soft-3d.md), [0038](0038-two-looks-one-family.md))
 - The 3D look is bright: palette colours at full strength (no pastel wash), soft names swapped for strong ones (`strong()` in kit3d/look.js), more sun and less flat fill light. Every 3D game uses it. ([0130](0130-the-bright-3d-look.md))
+- Every 3D game is drawn through the polish kit (kit3d/polish.js): film-like colour, a sky light, a little glow, clean edges, the TV's own pixels, sky-coloured fog. It steps itself down on a slow PC. No ambient occlusion. ([0131](0131-the-3d-polish-kit.md))
 - Phase 1 is 2D only. The 3D kit and Tiny Dash stay in LABS, paused. ([0076](0076-phase-1-is-2d-and-an-asset-library.md)) The look-off is gone; Peekaboo Garden's 3D test, Colour It In and the phone-stick pad test left LABS too (the pad test stays only as a test fixture). ([0119](0119-four-test-games-leave-labs.md))
 - The Orlis set: a few assets the owner keeps in the Assets section of the management page. New games reuse them first; new assets enter only once the owner keeps them. ([0076](0076-phase-1-is-2d-and-an-asset-library.md))
 - The four band colours belong to players only (character, hand orbs, pills). Colourable things (balloons, future catchables) use four object colours far from them: orange, teal, cocoa, scarlet (purple left them in 0108; scarlet #ff1a1a joined in 0111). One asset per shape. ([0111](0111-patterned-balloons-and-scarlet.md), [0078](0078-object-colours-never-player-colours.md), [0077](0077-four-colours-for-colourable-assets.md))

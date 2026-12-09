@@ -111,3 +111,15 @@ test('the Speed check\'s 3D step degrades cleanly with no WebGL: it says so, mea
   const stepped = { ...ok, tier: 3 }; assert.equal(verdict3d(stepped), 'bumpy'); assert.match(build3dLines(stepped).join('\n'), /stepped down to tier 3 of 0 to 4/);
   assert.equal(verdict3d({ ...ok, stats: { ...stats, fps: 20, p95: 60 } }), 'slow');
 });
+
+test('the polish kit (0131): loads with no WebGL, its steps only ever get cheaper, and the picture follows the TV up to the cap', async () => {
+  const { POLISH_TIERS, pictureSize, createPolish } = await import('../src/kit3d/polish.js');
+  for (let i = 1; i < POLISH_TIERS.length; i++){
+    const a = POLISH_TIERS[i - 1], b = POLISH_TIERS[i];
+    assert.ok(b.cap <= a.cap && b.shadow <= a.shadow && b.msaa <= a.msaa && (!b.bloom || a.bloom) && (!b.post || a.post), 'tier ' + i + ' costs more than tier ' + (i - 1));
+  }
+  assert.deepEqual(pictureSize(1920, 1080, 1, POLISH_TIERS[0]), { pw: 1920, ph: 1080 });
+  assert.deepEqual(pictureSize(1920, 1080, 2, POLISH_TIERS[0]), { pw: 2560, ph: 1440 });
+  assert.deepEqual(pictureSize(1920, 1080, 2, POLISH_TIERS[1]), { pw: 1920, ph: 1080 });
+  const P = createPolish(null); assert.equal(P.environment({}, {}), null); P.render(); P.dispose();
+});

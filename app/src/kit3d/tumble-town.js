@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { LOOK, strong } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, Governor } from './gl.js';
+import { createPolish, POLISH_TIERS, pictureSize, dprOf, skyFog } from './polish.js';
 import { col, shapes, Parts, disposeTree } from './geo.js';
 import { buildCharacter, poseCharacter, disposeCharacter } from './character.js';
 import { SET, TOWN, BALL_R, TAU } from '../games/tumble-town-world.js';
@@ -20,7 +21,7 @@ export const SPRINKLES = 1100, PUFFS = 90, DYN_MAX = 160;
 const WHITE = new THREE.Color(1, 1, 1);
 
 export function createTownArt(look = LOOK){
-  const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor(), scene: null, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
+  const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, scene: null, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
   let W = 0, H = 0, S = null;          /* S: the scene's parts, made when the renderer is */
   const rnd = rngOf(11);
   const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 2000), inset = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 200);
@@ -41,18 +42,21 @@ export function createTownArt(look = LOOK){
   const TO = (p, Rr, r, c, o = {}) => p.add(shapes.torus(Rr, r, 6, 20), typeof c === 'string' ? tint(c) : c, o);
 
   function buildScene(){
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(col('sky.horizon'), 220, 1100);
+    const scene = new THREE.Scene(), skyTop = col('sky.high'), skyLow = col('zone.bookRose'), horizon = skyLow.clone().lerp(skyTop, 0.1);
+    skyFog(scene, horizon, 180, 1150);      /* the polish kit: the fog is the sky's own colour at the horizon (it was sky.horizon against a pink horizon: a seam) */
     S = { scene, lit: litMaterial(look), kinds: new Map(), geos: new Set(), mats: new Set(), pieces: [], clouds: [], bears: [] };
     /* sky and light */
-    { const g = new THREE.SphereGeometry(1500, 24, 12), n = g.attributes.position.count, a = new Float32Array(n * 3), top = col('sky.high'), low = col('zone.bookRose');
+    { const g = new THREE.SphereGeometry(1500, 24, 12), n = g.attributes.position.count, a = new Float32Array(n * 3), top = skyTop, low = skyLow;
       for (let i = 0; i < n; i++){ const y = g.attributes.position.getY(i) / 1500, c = low.clone().lerp(top, clamp(y * 2.2 + 0.1, 0, 1)); a.set([c.r, c.g, c.b], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))); }
     const l = look.light;
-    scene.add(new THREE.HemisphereLight(col(l.hemiSky), col(l.hemiGround), l.hemi));
+    const hemi = new THREE.HemisphereLight(col(l.hemiSky), col(l.hemiGround), l.hemi); scene.add(hemi);
     const sun = new THREE.DirectionalLight(col(l.sun), l.sunI); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 300 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06;
     scene.add(sun, sun.target); S.sun = sun;
     const rim = new THREE.DirectionalLight(col('sky.sun'), 0.9); rim.position.set(20, 30, -60); scene.add(rim);
+    /* the polish kit's sky light, made of this sky's colours (it turns the flat hemisphere light down to match) */
+    A.polish.environment(scene, { top: skyTop, horizon, ground: tint('zone.rugTeal'), sun: col(l.sun), sunDir: new THREE.Vector3(-40, 80, -30), hemi });
     buildLand(); buildTrebuchet(); buildFx();
     S.cubo = null; S.ball = null; S.ballBand = null;
     applyTier(true);
@@ -274,16 +278,17 @@ export function createTownArt(look = LOOK){
   }
   function sizeTo(w, h, force){
     if (!A.renderer) return;
-    const pr = A.gov.cfg.pr, pw = Math.max(2, Math.round(Math.min(w, 1920) * pr)), ph = Math.max(2, Math.round(Math.min(w, 1920) / w * h * pr));
+    const { pw, ph } = pictureSize(w, h, A.dpr, A.gov.cfg);       /* the TV's own pixels, up to the tier's cap (the polish kit) */
+    if (A.polish) A.polish.resize(pw, ph, A.gov.cfg);
     if (!force && A.canvas.width === pw && A.canvas.height === ph) return;
     A.canvas.width = pw; A.canvas.height = ph; A.renderer.setSize(pw, ph, false); cam.aspect = pw / ph; cam.updateProjectionMatrix();
   }
-  function init(w, h){
+  function init(w, h, dpr = 1){
     if (A.renderer || A.dead || A.disposed) return !!A.renderer;
-    W = w; H = h; A.canvas = makeCanvas(Math.min(w, 1920), Math.round(Math.min(w, 1920) / w * h));
-    A.renderer = makeRenderer(A.canvas, look, true);
+    W = w; H = h; A.dpr = dpr; const sz = pictureSize(w, h, dpr, A.gov.cfg); A.canvas = makeCanvas(sz.pw, sz.ph);
+    A.renderer = makeRenderer(A.canvas, look, false);        /* (no canvas antialiasing: the polish kit's multisampling does it) */
     if (!A.renderer){ A.dead = true; A.canvas = null; return false; }
-    A.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    A.renderer.shadowMap.type = THREE.PCFSoftShadowMap; A.polish = createPolish(A.renderer);
     buildScene(); sizeTo(w, h, true); return true;
   }
 
@@ -397,14 +402,14 @@ export function createTownArt(look = LOOK){
   /* render the frame and copy it onto the game's 2D canvas; false when there is no WebGL (the game paints its own stand-in) */
   function render(c, w, h){
     if (A.disposed) return false;
-    if (!A.renderer && !init(w, h)) return false;
+    if (!A.renderer && !init(w, h, dprOf(c))) return false;
     if (!S) return false;
     /* (the picture keeps the size it was made at: a smaller copy of the game drawn behind a card or the results is the same picture scaled by drawImage, never a new canvas) */
     const now = (typeof performance !== 'undefined' ? performance.now() : 0);
     if (A.lastNow){ const f = now - A.lastNow; A.stats.frameMs += (Math.min(f, 200) - A.stats.frameMs) * 0.1; if (A.gov.frame(f)) applyTier(); }
     A.lastNow = now;
     const r = A.renderer, pw = A.canvas.width, ph = A.canvas.height, v = state.view || {};
-    r.setScissorTest(false); r.setViewport(0, 0, pw, ph); r.render(S.scene, cam);
+    r.setScissorTest(false); r.setViewport(0, 0, pw, ph); A.polish.render(S.scene, cam);
     /* the picture-in-picture in the flight: Cubo leaning to curve the ball (stands in for the child) */
     if (v.mode === 'fly' && state.pt > 0.6){
       const iw = Math.round(pw * 0.2), ih = Math.round(iw * 0.75), x = pw - iw - Math.round(pw * 0.02), y = Math.round(ph * 0.03), bd = Math.max(3, Math.round(pw * 0.004));
@@ -424,7 +429,7 @@ export function createTownArt(look = LOOK){
       disposeTree(S.scene); for (const g of S.geos) g.dispose(); for (const m of S.mats) m.dispose(); S.lit.dispose();
       if (S.sun.shadow.map) S.sun.shadow.map.dispose();
     }
-    geoCache.clear(); S = null;
+    geoCache.clear(); S = null; if (A.polish){ A.polish.dispose(); A.polish = null; }
     if (A.renderer){ const r = A.renderer; A.renderer = null; try { r.dispose(); r.forceContextLoss(); } catch { /* gone */ } }
   }
   /* the triangles the scene holds (not what a frame draws: the shadow pass draws the casters again): static meshes and instances */

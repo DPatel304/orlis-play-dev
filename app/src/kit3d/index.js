@@ -8,5 +8,6 @@ export { buildCharacter, poseCharacter, faceTo, disposeCharacter, setGhost, hatC
 export { FLAT, makeCam, project, toScene, layoutOf, laneX, lanesOf, RH_FRAC, FEET_FRAC } from './mapping.js';
 export { Director } from './director.js';
 export { createArt, dxFor, TUMBLE, LEAP } from './run-art.js';
+export { POLISH, POLISH_TIERS, POLISH_SWITCH, createPolish, pictureSize, dprOf, skyFog } from './polish.js';
 export { createStudio } from './studio.js';
 export { createBench, BENCH } from './bench.js';
