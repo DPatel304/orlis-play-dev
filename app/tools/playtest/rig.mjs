@@ -1098,7 +1098,7 @@ export const BRAINS = {
 
   /* ------------------------------------------------------------ Glow Beats (the fly-in design, 2026-12-09): ONE shared set of pads on eight fixed screen spots; each person's hands go to the pads of the next move and reach them on the beat
      (a human's timing: a reaction time and a wobble of its own for each pad). A two-handed move: the left (or upper) pad for the left hand, the other for the right. A pad on the far side of the person: lean toward it and
-     step (approach). A snake hold: one hand goes to the head on its beat and stays on it until the hold ends; the other hand plays the single pads that land meanwhile. */
+     step (approach). A double snake hold: each hand goes to its head on its beat and stays on it until the hold ends. */
   'glow-beats': {
     act(ctx, p, now, dt){
       const LEADK = 0.12, g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
@@ -1106,13 +1106,13 @@ export const BRAINS = {
       const cx = (p.J.lSh.x + p.J.rSh.x) / 2, want = { l: null, r: null }, groups = new Map();
       const leadOf = (pad) => { if (!jit.has(pad)) jit.set(pad, (p.rng() - 0.5) * (p.isChild ? 0.34 : 0.2) + (p.isChild ? 0.05 : 0)); return p.delay + LEADK + jit.get(pad); };
       /* a hold that is due (or being held): one hand stays on its head until its end */
-      let holdSide = null;
-      for (const pad of mine) if (pad.hold && g.t >= pad.beatT - leadOf(pad)){ holdSide = pad.x < cx ? 'l' : 'r'; want[holdSide] = pad; break; }
+      const holdSides = new Set();
+      for (const pad of mine) if (pad.hold && g.t >= pad.beatT - leadOf(pad)){ let sd = pad.x < cx ? 'l' : 'r'; if (holdSides.has(sd)) sd = sd === 'l' ? 'r' : 'l'; if (!holdSides.has(sd)){ holdSides.add(sd); want[sd] = pad; } }
       for (const pad of mine){ if (pad.hold) continue; const k = pad.ev.beat; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(pad); }
       for (const list of groups.values()){
         list.sort((a, b) => a.x - b.x || a.y - b.y);
         const sides = list.length > 1 ? ['l', 'r'] : [list[0].x < cx ? 'l' : 'r'];
-        list.forEach((pad, j) => { let sd = sides[Math.min(j, sides.length - 1)]; if (sd === holdSide) sd = sd === 'l' ? 'r' : 'l'; if (!want[sd]) want[sd] = pad; });
+        list.forEach((pad, j) => { let sd = sides[Math.min(j, sides.length - 1)]; if (holdSides.has(sd)) sd = sd === 'l' ? 'r' : 'l'; if (!want[sd] && !holdSides.has(sd)) want[sd] = pad; });
       }
       let busy = 0, lean = 0;
       for (const side of ['l', 'r']){

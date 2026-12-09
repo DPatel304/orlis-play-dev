@@ -2,8 +2,8 @@
    FORWARD with the song, completely straight and flat, one row a beat. Glowing orange HEX pads fly in down the road from its far end and stop dead on their spot exactly on a beat of the song; a hand that touches the
    pad on the beat scores. Nothing is ever lost: a pad nobody touched just fades away softly.
 
-   EIGHT FIXED SPOTS, FOUR MOVES (owner, 2026-12-09). Pads only ever appear at the eight spots (fractions of the screen), two spots to a move: HIGH (top, left and right), LOW (bottom, left and right), FAR LEFT (the left
-   edge, one above the other) and FAR RIGHT. The eight empty sockets always show faintly. ONE shared set of pads for every child (1 to 4): any child's hand counts on any pad, a hit bursts in the hitter's own colour, and
+   EIGHT FIXED SPOTS, FIVE MOVES (owner, 2026-12-09). Pads only ever appear at the eight spots (fractions of the screen), two spots to a move: HIGH (top, left and right, 0.24 H apart), LOW (bottom, the same), FAR LEFT (the left
+   edge, one above the other), FAR RIGHT and SIDES (one hand on each far upper spot). The eight empty sockets always show faintly. ONE shared set of pads for every child (1 to 4): any child's hand counts on any pad, a hit bursts in the hitter's own colour, and
    each pad credits each child who touches it on time. One team total, one goal bar with three stars (the shell's), winner() is null, the results stage shows one shared stand.
    Every pad is orange (thing.orange); no bonus pads, no stars, no ribbons, no claps.
 
@@ -11,18 +11,16 @@
    song as it is heard, less AUDIO_OUT). In flight it is the landed pad, only smaller: full opacity, no trail, no ghost, no flash, no pulse, no landing pop. A hit is one small clean burst (BURST_S, 0.4 s).
    THE SNAKE HOLD. An orange hex head with a solid orange tube tail running back along its flight line toward the end of the road; the tail is as long as the hold (HOLD_BEATS, 4 beats). The head lands on its beat, the tail
    keeps sliding in and is swallowed by the head, and at the hold's end a small burst. A child earns HOLD_POINTS in proportion to the time their hand stayed on the head (a hand that leaves early keeps what it earned).
-   A hold is ONE pad (one hand); the other hand is free, so the moves that land while a hold is held are single pads.
+   A hold is a DOUBLE hold: both hands, two snakes on the high (or low) pair.
 
    THE SONG (an original kids' dance-pop song, 0080: audio/songs.js 'glow-beats', docs/songs/glow-beats.plan.json) is the master: the round is as long as the song, every stage and surprise starts on one of its
    sections, and the CHART (a pure function of the song's beat grid) puts every pad exactly on a beat of the grid (audio/beat.js).
-     Intro 0-8        HIGH, LOW, every 2 beats (the main move only)
-     Hook 8-22        the lights come on; HIGH and LOW; the first snake hold (19 s)
-     Build 22-30      the road's arches start; the FAR moves are new (23 s)
-     Drop 30-44       the rush of confetti; a move every 2 beats
-     Breakdown 44-58  the breather (the moon): a move every 4 beats; a snake hold (55 s)
-     Build 2 58-66    a tunnel of arches, a move every 2 beats
-     Final drop 66-82 fireworks, a move every 2 beats, a snake hold (77 s)
-     Ending 82-90     the last moves (the last lands at 87 s), the celebration
+     0-30 s           the owner's opening (DANCE): up x4, down x4, up x2, down x2, hold up (both hands), sides x4, hold up, up x4, down x3; the lights come up at 8 s
+     Drop 30-44       left, left, right, right, up, down, sides: a move every 2 beats (MOVE_GAP)
+     Breakdown 44-58  the breather (the moon): a move every 4 beats; a double hold at 54 s
+     Build 2 58-66    a tunnel of arches, the far pairs again, rising
+     Final drop 66-82 fireworks, sides, up, left, right, down and a double hold at 77 s
+     Ending 82-90     eight moves in a row (sides x4, up x2, down x2), the last lands at 87 s, the celebration
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
 import { color } from './assets/palette.js';
@@ -54,19 +52,26 @@ export { AUDIO_OUT, SPOT_R, BURST_S, flightE };
 
 /* ---------- the eight spots and the four moves (owner, 2026-12-09) ----------
    [id, x, y (fractions of the screen), the move's number]. A pad's radius is SPOT_R of the screen's height. */
+/* The HIGH pair and the LOW pair sit PAIR_GAP of the screen's HEIGHT apart, centred (owner, 2026-12-09: as close together as the two pads of each side pair, 0.24 H), so their x is 0.5 +- PAIR_GAP / 2 / aspect:
+   about 0.4325 and 0.5675 on 16:9, and the same 0.24 H apart on any screen. SPOTS holds the 16:9 numbers; spotX(id, aspect) is the x for the screen the game is on (the game uses it). A pad is 2 * SPOT_R = 0.13 H wide,
+   so two pads of a pair never touch. */
+export const PAIR_GAP = 0.24;
+const PAIR_IDS = new Set(['high-left', 'high-right', 'low-left', 'low-right']);
+export const spotX = (id, aspect = 16 / 9) => !PAIR_IDS.has(id) ? SPOT[id].x : +(0.5 + (id.endsWith('left') ? -1 : 1) * PAIR_GAP / 2 / aspect).toFixed(6);
 export const SPOTS = [
-  ['high-left', 0.35, 0.21, 1], ['high-right', 0.65, 0.21, 1],
-  ['low-left', 0.35, 0.86, 2], ['low-right', 0.65, 0.86, 2],
+  ['high-left', 0.4325, 0.21, 1], ['high-right', 0.5675, 0.21, 1],
+  ['low-left', 0.4325, 0.86, 2], ['low-right', 0.5675, 0.86, 2],
   ['far-left-up', 0.10, 0.38, 3], ['far-left-down', 0.10, 0.62, 3],
   ['far-right-up', 0.90, 0.38, 4], ['far-right-down', 0.90, 0.62, 4]
 ];
 export const SPOT = Object.fromEntries(SPOTS.map(([id, x, y, n]) => [id, { id, x, y, move: n }]));
-/* the four moves: each is two of the eight spots (the left or upper one first) */
+/* the moves: each is two of the eight spots (the left or upper one first). SIDES (the fifth, owner 2026-12-09): one hand each side, arms out wide, on the two upper far spots (existing spots, no new ones) */
 export const MOVES = {
   high: { n: 1, spots: ['high-left', 'high-right'] },
   low: { n: 2, spots: ['low-left', 'low-right'] },
   farL: { n: 3, spots: ['far-left-up', 'far-left-down'] },
-  farR: { n: 4, spots: ['far-right-up', 'far-right-down'] }
+  farR: { n: 4, spots: ['far-right-up', 'far-right-down'] },
+  sides: { n: 5, spots: ['far-left-up', 'far-right-up'] }
 };
 
 /* ---------- the rules of a hit ---------- */
@@ -103,44 +108,54 @@ export function snakeAt(t, beatT){
 }
 
 /* ---------- the chart ----------
-   buildChart(): [{ beat, beatTime, move, spot, pair, hold, beats }] sorted by time, the same every round and the same for every child (one shared set of pads). A MOVE is two pads on one beat (pair: its beat); a single
-   pad has pair null. A hold (hold: true, beats: HOLD_BEATS) is one pad on one spot. Moves land on beats, mostly every 2 beats (so two are in the air at once, never more: a test checks it). The far moves are new at 23 s;
-   the holds are the round's surprises. A move that lands during a hold is a single pad (the other hand is free). Tokens: H (high), L (low), FL (far left), FR (far right); 'L:0' / 'H:1' is one side of a move. */
-const MOVE_OF_TOKEN = { H: 'high', L: 'low', FL: 'farL', FR: 'farR' };
-const ROUTINE = [
-  /* intro: the main move only, every 2 beats */
-  [4, 'H'], [6, 'L'], [8, 'H'], [10, 'L'], [12, 'H'], [14, 'L'],
-  /* hook: HIGH and LOW; at 19 s the first snake hold (high right), with one free-hand pad (low left) while it is held */
-  [16, 'H'], [18, 'L'], [20, 'H'], [22, 'L'], [24, 'H'], [26, 'L'], [28, 'H'], [30, 'L'], [32, 'H'], [36, 'L'], [38, 'hold:high-right'], [40, 'L:0'],
-  /* build: the far moves are new */
-  [44, 'L'], [46, 'FL'], [48, 'H'], [50, 'FR'], [52, 'L'], [54, 'FL'], [56, 'H'], [58, 'FR'],
-  /* drop: a move every 2 beats */
-  [60, 'H'], [62, 'L'], [64, 'FL'], [66, 'H'], [68, 'FR'], [70, 'L'], [72, 'H'], [74, 'FL'], [76, 'L'], [78, 'FR'], [80, 'H'], [82, 'L'], [84, 'H'], [86, 'L'],
-  /* breakdown: slower, every 4 beats; at 55 s the second hold (low left), one free-hand pad (high right) */
-  [88, 'H'], [92, 'L'], [96, 'FL'], [100, 'FR'], [104, 'H'], [108, 'FR'], [110, 'hold:low-left'], [112, 'H:1'],
-  /* build 2 */
-  [116, 'L'], [118, 'FL'], [120, 'H'], [122, 'FR'], [124, 'L'], [126, 'FL'], [128, 'H'], [130, 'FR'],
-  /* final drop: a move every 2 beats; at 77 s the third hold (high left), one free-hand pad (low right) */
-  [132, 'L'], [134, 'H'], [136, 'FL'], [138, 'H'], [140, 'FR'], [142, 'L'], [144, 'FL'], [146, 'H'], [148, 'FR'], [152, 'L'], [154, 'hold:high-left'], [156, 'L:1'], [158, 'FR'], [160, 'H'], [162, 'L'],
-  /* ending: the last moves (the last lands at 87 s) */
-  [164, 'FL'], [166, 'H'], [168, 'L'], [170, 'FR'], [172, 'H'], [174, 'L']
+   buildChart(): [{ beat, beatTime, move, spot, pair, hold, beats }] sorted by time, the same every round and the same for every child (one shared set of pads). A MOVE is two pads on one beat (pair: its beat); a hold
+   (hold: true, beats: HOLD_BEATS) is one pad on one spot, and a double hold (both hands) is two of them on one beat. Everything lands on a beat of the song's grid; at most two moves are in the air at once (a test checks it).
+
+   THE DANCE is written as PHRASES (owner, 2026-12-09, "what a dance should look like"): [name, how many times, beats between the moves (optional: MOVE_GAP)] or ['rest', beats]. The names:
+     up (HIGH, both hands up)  down (LOW, both hands down)  left (FAR LEFT pair)  right (FAR RIGHT pair)  sides (one hand each side, arms out wide)
+     holdUp / holdDown (BOTH hands hold a snake, on the high pair / on the low pair, HOLD_BEATS beats; the next move lands HOLD_BEATS + MOVE_GAP after it)
+   The owner's opening is the first nine phrases (nothing else is added to it). */
+export const MOVE_GAP = 2;                            /* beats between one move and the next (2 = a move a second at 120 bpm; set 1 for a move on every beat) */
+export const DANCE_START = 4;                         /* the beat the first move lands on (a pad flies FLIGHT_BEATS, so the first pads take off as the round starts) */
+export const DANCE = [
+  /* the owner's opening: "Both hands go up, up, up, up / then both hands go down, down, down, down / then up, up / down, down, / hold up for 4 beats / left+right (one hand each side) 4 times / hold up for 4 beats / up, up, up, up / down, down, down" */
+  ['up', 4], ['down', 4], ['up', 2], ['down', 2], ['holdUp', 1], ['sides', 4], ['holdUp', 1], ['up', 4], ['down', 3],
+  /* the drop (30 s): the far pairs in groups, left, left, right, right (a beat pair between the far sides), then sides */
+  ['left', 2], ['rest', 2], ['right', 2], ['up', 2], ['down', 2], ['sides', 4],
+  /* the breakdown (44 s): calm, a move every 4 beats, then a hold (the moon) */
+  ['up', 2, 4], ['down', 2, 4], ['sides', 1, 4], ['holdDown', 1], ['up', 1],
+  /* build 2 (58 s): the same groups again, rising */
+  ['left', 2], ['rest', 2], ['right', 2], ['up', 2], ['down', 1],
+  /* the final drop (66 s) */
+  ['sides', 2], ['up', 2], ['left', 2], ['rest', 2], ['right', 2], ['down', 2], ['holdUp', 1],
+  /* the ending (82 s) and the finale: the liveliest phrase, eight moves in a row, sides x4, up, up, down, down to the last pad at 87 s */
+  ['sides', 4], ['up', 2], ['down', 2]
 ];
+const DANCE_MOVE = { up: 'high', down: 'low', left: 'farL', right: 'farR', sides: 'sides' };
+const DANCE_HOLD = { holdUp: 'high', holdDown: 'low' };
 const CHART = (() => {
-  const out = [];
-  for (const [k, tok] of ROUTINE){
-    const base = { beat: k, beatTime: beatTime(k) };
-    if (tok.startsWith('hold:')){ const spot = tok.slice(5); out.push({ ...base, move: MOVE_OF_SPOT(spot), spot, pair: null, hold: true, beats: HOLD_BEATS }); continue; }
-    const [name, side] = tok.split(':'), spots = side == null ? MOVES[MOVE_OF_TOKEN[name]].spots : [MOVES[MOVE_OF_TOKEN[name]].spots[+side]];
-    for (const spot of spots) out.push({ ...base, move: MOVE_OF_TOKEN[name], spot, pair: spots.length > 1 ? k : null, hold: false, beats: 0 });
+  const out = []; let k = DANCE_START;
+  for (const [name, n, gap = MOVE_GAP] of DANCE){
+    if (name === 'rest'){ k += n; continue; }
+    for (let i = 0; i < n; i++){
+      const base = { beat: k, beatTime: beatTime(k) };
+      if (DANCE_HOLD[name]){
+        for (const spot of MOVES[DANCE_HOLD[name]].spots) out.push({ ...base, move: DANCE_HOLD[name], spot, pair: null, hold: true, beats: HOLD_BEATS });
+        k += HOLD_BEATS + MOVE_GAP;
+      } else {
+        const move = DANCE_MOVE[name];
+        for (const spot of MOVES[move].spots) out.push({ ...base, move, spot, pair: k, hold: false, beats: 0 });
+        k += gap;
+      }
+    }
   }
   return out.sort((a, b) => a.beatTime - b.beatTime || SPOTS.findIndex(s => s[0] === a.spot) - SPOTS.findIndex(s => s[0] === b.spot));
 })();
-function MOVE_OF_SPOT(id){ return Object.keys(MOVES).find(m => MOVES[m].spots.includes(id)); }
 export function buildChart(){ return CHART.map(e => ({ ...e })); }
 export const CELEBRATE_AT = 87.6;
 
 /* the move a pad asks of the child (a move card's name): the far reaches are the lean, HIGH and LOW are reach */
-export const moveOf = (ev) => ev.move === 'farL' || ev.move === 'farR' ? 'lean' : 'reach';
+export const moveOf = (ev) => ev.move === 'farL' || ev.move === 'farR' || ev.move === 'sides' ? 'lean' : 'reach';
 /* what a round can earn a child: every pad Perfect, every hold held to the end */
 export const MAX_PER_CHILD = CHART.reduce((s, e) => s + (e.hold ? HOLD_POINTS : POINTS.perfect), 0);
 
@@ -175,7 +190,7 @@ export function timeline(){
   const moments = [], cues = [];
   for (const a of actions()){ moments.push({ t: a.t, move: a.move, kind: 'action' }); cues.push({ t: +(a.t - 2).toFixed(3), move: a.move }); }
   for (const s of SCHEDULE) if (s.pace !== false) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
-  for (const e of CHART) if (e.hold) moments.push({ t: e.beatTime, move: 'hold', kind: 'surprise' });
+  for (const e of CHART) if (e.hold && e.spot === MOVES[e.move].spots[0]) moments.push({ t: e.beatTime, move: 'hold', kind: 'surprise' });   /* (a double hold is one surprise) */
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: ['lean'] }, cues };
 }
@@ -188,7 +203,7 @@ export const GOAL_PER_CHILD = Math.round(MAX_PER_CHILD * 0.4 / 5) * 5;
 export const CAM = { zoom: 1.02, beat: 0.003, bob: 0.005 };
 const FW_COLS = ['ui.gold', 'dusk.rose', 'sea.sunlit', 'toy.pink', 'space.nebula'];
 /* the spot a pad lands on, in pixels */
-const spotPx = (id, W, H) => [W * SPOT[id].x, H * SPOT[id].y];
+const spotPx = (id, W, H) => [W * spotX(id, W / H), H * SPOT[id].y];
 
 export default {
   id: 'glow-beats', moods: ['move', 'team'], unit: 'points', name: 'Glow Beats', stars: 1, accent: color('space.nebula'), secs: ROUND,
@@ -269,8 +284,8 @@ class GlowBeats {
     while (this.ptr < this.chart.length && this.chart[this.ptr].beatTime - FLIGHT_S <= t){
       const ev = this.chart[this.ptr++];
       if (this.fin || t > ev.beatTime + WINDOWS.good + (ev.hold ? HOLD_S : 0)) continue;
-      const sp = SPOT[ev.spot];
-      this.pads.push({ ev, spot: ev.spot, x: sp.x, y: sp.y, beatT: ev.beatTime, endT: ev.beatTime + (ev.hold ? HOLD_S : 0), appearT: ev.beatTime - FLIGHT_S,
+      const sp = SPOT[ev.spot], sx = spotX(ev.spot, this.W / this.H);
+      this.pads.push({ ev, spot: ev.spot, x: sx, y: sp.y, beatT: ev.beatTime, endT: ev.beatTime + (ev.hold ? HOLD_S : 0), appearT: ev.beatTime - FLIGHT_S,
         hold: ev.hold, held: ev.hold ? Array.from({ length: MAX_PLAYERS }, () => 0) : null,
         state: 'live', hitAt: null, age: 0, closed: false, armedNow: false, by: new Map(), bursts: [], was: new Set(), stay: new Set() });
     }
