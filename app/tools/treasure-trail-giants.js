@@ -200,6 +200,67 @@ function monkey(x, base, s, { pose = 'map', face = 'smile', dir = 1 } = {}){
 function vine(x, y0, y1){ c.strokeStyle = INK(); c.lineWidth = 20; c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(x + 30, (y0 + y1) / 2, x, y1); c.stroke(); c.strokeStyle = color('meadow.deep'); c.lineWidth = 10; c.stroke();
   for (let k = 0; k < 5; k++){ const y = y0 + (y1 - y0) * (k + 0.5) / 5, d = k % 2 ? 1 : -1; c.save(); c.translate(x + 8, y); c.rotate(d * 0.8); c.fillStyle = color('meadow.fresh'); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(d * 30, -20, d * 56, 0); c.quadraticCurveTo(d * 30, 16, 0, 0); c.fill(); c.stroke(); c.restore(); } }
 
+
+/* ======================= Pip, the lost baby penguin ======================= */
+/* (x, base) feet; s = height. A round, fluffy, pale chick with a dark hood, a white face, an orange beak and feet, and a red bobble hat.
+   pose: 'stand', 'wave' (one flipper up), 'flap' (both up, happy), 'slide' (on its tummy). face: 'smile', 'happy', 'oh' */
+function pip(x, base, s, { pose = 'stand', face = 'smile', dir = 1, hat = true } = {}){
+  c.save(); c.translate(x, base); c.scale(dir * s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (pose === 'slide'){ c.translate(0, -60); c.rotate(-Math.PI / 2 + 0.15); c.translate(0, 150); }
+  else shadow(0, 0, 100);
+  /* feet */
+  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 7;
+  for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 40, -10, 36, 16, d * 0.15, 0, 7); c.fill(); c.stroke(); }
+  /* flippers (behind when down) */
+  const flip = (d, up) => { c.save(); c.translate(d * 92, -130); c.rotate(d * (up ? -2.3 : 0.35)); c.fillStyle = color('sky.mid'); c.strokeStyle = INK(); c.lineWidth = 7;
+    c.beginPath(); c.ellipse(0, 50, 24, 62, 0, 0, 7); c.fill(); c.stroke(); c.restore(); };
+  /* the fluffy body */
+  c.fillStyle = color('sky.low'); c.strokeStyle = INK(); c.lineWidth = 8; fluffy(0, -120, 105, 110, 22, 12, 5); c.fill(); c.stroke();
+  c.fillStyle = color('shade.card'); c.beginPath(); c.ellipse(0, -100, 64, 74, 0, 0, 7); c.fill();
+  const up = pose === 'flap', wave = pose === 'wave';
+  flip(-1, up || pose === 'slide'); flip(1, up || wave || pose === 'slide');
+  /* head: a dark hood round a white face */
+  c.save(); c.translate(0, -250);
+  c.fillStyle = color('fur.charcoal'); c.strokeStyle = INK(); c.lineWidth = 8; fluffy(0, 0, 88, 80, 18, 10, 9); c.fill(); c.stroke();
+  c.fillStyle = color('shade.card'); c.beginPath(); c.moveTo(0, -18); c.bezierCurveTo(-30, -50, -76, -20, -64, 18); c.bezierCurveTo(-54, 56, -20, 66, 0, 66); c.bezierCurveTo(20, 66, 54, 56, 64, 18); c.bezierCurveTo(76, -20, 30, -50, 0, -18); c.fill();
+  if (face === 'happy'){ c.strokeStyle = INK(); c.lineWidth = 7; for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 28, 8, 12, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } }
+  else { c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 28, 6, 12, 14, 0, 0, 7); c.fill(); } c.fillStyle = color('shade.card'); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 28 + 4, 0, 4.5, 0, 7); c.fill(); } }
+  c.fillStyle = alpha('ui.go', 0.4); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 48, 32, 12, 7, 0, 0, 7); c.fill(); }
+  /* beak */
+  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.moveTo(-18, 26); c.quadraticCurveTo(0, face === 'oh' ? 64 : 52, 18, 26); c.quadraticCurveTo(0, 18, -18, 26); c.fill(); c.stroke();
+  /* the red bobble hat */
+  if (hat){ c.fillStyle = color('thing.scarlet'); c.beginPath(); c.moveTo(-70, -36); c.quadraticCurveTo(-60, -110, 0, -112); c.quadraticCurveTo(60, -110, 70, -36); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = color('shade.card'); rr(c, -78, -50, 156, 28, 14); c.fill(); c.stroke();
+    c.strokeStyle = alpha('shade.ink', 0.25); c.lineWidth = 5; for (const k of [-36, 0, 36]){ c.beginPath(); c.moveTo(k, -56); c.lineTo(k * 0.8, -100); c.stroke(); }
+    c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6; fluffy(4, -122, 24, 22, 10, 6, 2); c.fill(); c.stroke(); }
+  c.restore();
+  c.restore();
+}
+/* the grown-up penguin (Pip's mum): taller, dark back, white front, gold cheeks */
+function mum(x, base, s, { pose = 'stand', dir = 1, face = 'smile' } = {}){
+  c.save(); c.translate(x, base); c.scale(dir * s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round'; shadow(0, 0, 80);
+  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 6; for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 30, -8, 30, 12, 0, 0, 7); c.fill(); c.stroke(); }
+  c.fillStyle = color('fur.charcoal'); c.lineWidth = 7; c.beginPath(); c.ellipse(0, -150, 74, 150, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = color('shade.card'); c.beginPath(); c.ellipse(4, -120, 52, 112, 0, 0, 7); c.fill();
+  for (const d of [-1, 1]){ c.save(); c.translate(d * 66, -190); c.rotate(d * (pose === 'flap' ? -2.2 : 0.25)); c.fillStyle = color('fur.charcoal'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.ellipse(0, 50, 18, 60, 0, 0, 7); c.fill(); c.stroke(); c.restore(); }
+  c.fillStyle = alpha('ui.gold', 0.9); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 44, -236, 16, 22, d * 0.3, 0, 7); c.fill(); }
+  if (face === 'happy'){ c.strokeStyle = INK(); c.lineWidth = 6; for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 22, -248, 9, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } }
+  else { c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * 22, -250, 9, 0, 7); c.fill(); } }
+  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.moveTo(-12, -232); c.lineTo(0, -196); c.lineTo(12, -232); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+function polarSky(){ const g = c.createLinearGradient(0, 0, 0, H * 0.55); g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon')); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = color('shade.card'); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6;
+  for (const [mx, mw, mh] of [[W * 0.1, 300, 240], [W * 0.32, 420, 330], [W * 0.62, 360, 260], [W * 0.88, 420, 300]]){ c.beginPath(); c.moveTo(mx - mw / 2, H * 0.5); c.lineTo(mx - mw * 0.1, H * 0.5 - mh); c.lineTo(mx + mw * 0.08, H * 0.5 - mh * 0.9); c.lineTo(mx + mw / 2, H * 0.5); c.closePath(); c.fill(); c.stroke(); }
+  c.fillStyle = color('sea.far'); c.fillRect(0, H * 0.5, W, H); c.fillStyle = color('sea.sunlit'); c.fillRect(0, H * 0.6, W, H);
+}
+function ice(x0, x1, y, depth = 60){ c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.moveTo(x0, y + depth); c.lineTo(x0 + 20, y); c.lineTo(x1 - 20, y); c.lineTo(x1, y + depth); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('sky.low'); c.beginPath(); c.moveTo(x0 + 6, y + depth - 4); c.lineTo(x0 + 22, y + 18); c.lineTo(x1 - 22, y + 18); c.lineTo(x1 - 6, y + depth - 4); c.closePath(); c.fill(); }
+function fish(x, y, s, rot = 0){ c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.fillStyle = color('fav.sky'); c.strokeStyle = INK(); c.lineWidth = 4;
+  c.beginPath(); c.ellipse(0, 0, 26, 13, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-22, 0); c.lineTo(-40, -12); c.lineTo(-40, 12); c.closePath(); c.fill(); c.stroke(); c.fillStyle = INK(); c.beginPath(); c.arc(12, -3, 3, 0, 7); c.fill(); c.restore(); }
+function prints(x0, y0, x1, y1, n){ c.fillStyle = alpha('sky.mid', 0.9); for (let k = 0; k < n; k++){ const u = k / (n - 1), x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + (k % 2 ? 10 : -10);
+  c.save(); c.translate(x, y); c.rotate(Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2); for (const [dx, dy] of [[-8, -10], [0, -14], [8, -10]]){ c.beginPath(); c.ellipse(dx, dy, 4, 9, dx * 0.05, 0, 7); c.fill(); } c.restore(); } }
+
 /* ======================= backdrops ======================= */
 function sky(top = 'sky.high', low = 'sky.horizon'){ const g = c.createLinearGradient(0, 0, 0, H * 0.7); g.addColorStop(0, color(top)); g.addColorStop(1, color(low)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
 function hills(y, col, amp = 50, seed = 1){ const r = rnd(seed); c.fillStyle = color(col); c.beginPath(); c.moveTo(0, H); c.lineTo(0, y); for (let i = 0; i <= 6; i++){ c.quadraticCurveTo(W * (i + 0.5) / 6, y - amp * (0.5 + r()), W * (i + 1) / 6, y); } c.lineTo(W, H); c.fill(); }
@@ -276,6 +337,32 @@ const FRAMES = {
     /* Pebble hangs by his tail from the middle vine */
     monkey(W * 0.5, H * 0.415, 210, { pose: 'hang', face: 'happy' });
     kid(0, W * 0.18, 290, 'reach'); kid(1, W * 0.33, 260, 'cheer'); kid(2, W * 0.67, 260, 'cheer', { flip: true }); kid(3, W * 0.82, 290, 'reach', { flip: true });
+  },
+
+  /* Pip the baby penguin: the look and the poses, Mum beside, a Cubo for size */
+  penguin(){
+    polarSky(); ice(-40, W + 40, H * 0.72, 400);
+    const base = H * 0.9;
+    pip(W * 0.24, base, 200, { pose: 'wave' }); mum(W * 0.38, base, 320, { face: 'happy' });
+    pip(W * 0.56, base, 170, { pose: 'flap', face: 'happy' }); pip(W * 0.72, base - 20, 170, { pose: 'slide', face: 'happy' }); pip(W * 0.88, base, 170, { pose: 'stand', face: 'oh' });
+    kid(1, W * 0.1, 260, 'wave', { base });
+    label(W * 0.5, H * 0.12, 'Pip', 'the lost baby penguin');
+  },
+  /* the start of the story: Pip floats off on a little iceberg, waving; Mum and the colony on the ice; the Cubos on the shore; footprints and fish lead away */
+  'penguin-drift'(){
+    polarSky();
+    ice(-40, W * 0.56, H * 0.68, 500);
+    /* the colony */
+    for (const [mx, sc] of [[W * 0.05, 0.55], [W * 0.12, 0.6], [W * 0.19, 0.52]]) mum(mx, H * 0.75, 300 * sc, { face: 'smile' });
+    mum(W * 0.3, H * 0.8, 300, { pose: 'flap' });
+    /* Pip on the iceberg, out at sea */
+    ice(W * 0.66, W * 0.82, H * 0.66, 70); pip(W * 0.74, H * 0.67, 170, { pose: 'wave', face: 'oh' });
+    c.strokeStyle = color('shade.card'); c.lineWidth = 6; for (const k of [0, 1, 2]){ c.beginPath(); c.arc(W * 0.64 - k * 40, H * 0.72 + k * 10, 26, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+    /* a far shore with footprints and fish leading away */
+    ice(W * 0.82, W + 40, H * 0.62, 80); prints(W * 0.85, H * 0.64, W * 0.99, H * 0.6, 5); fish(W * 0.93, H * 0.6, 0.8, 0.3);
+    /* the Cubos on the near ice */
+    kid(0, W * 0.12, 260, 'reach', { base: H * 0.96 }); kid(1, W * 0.25, 240, 'wave', { base: H * 0.97 }); kid(2, W * 0.38, 240, 'reach', { base: H * 0.96 }); kid(3, W * 0.5, 260, 'cheer', { base: H * 0.98, flip: true });
+    sparkle(c, W * 0.74, H * 0.45, 22, 'ui.gold', 0.3);
   },
   /* all three side by side with a Cubo for size, and the names */
   sheet(){
