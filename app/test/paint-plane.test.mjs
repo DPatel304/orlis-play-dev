@@ -1,5 +1,5 @@
 /* Paint Plane and the Scroll type (0121, 0124, 0126): the plane follows its child, small paint drops burst the grey gloom into colour for the child
-   whose drop it was, the ground brightens as the gloom is cleared, a grey drop only bounces, gifts, the Rainbow Burst charges from landed paint only
+   whose drop it was, the ground brightens as the gloom is cleared, a grey blob or a grey thing pops the plane and it comes back (fire back), gifts, the Rainbow Burst charges from landed paint only
    and fires on arms up, the Big Balloon always wakes in time and then floats away, each child keeps their own score, a 3:00 round with no clock and
    few words meets the pacing rules, and every stage draws. */
 import test from 'node:test';
@@ -127,16 +127,49 @@ test('a drizzle cloud takes two drops (the first leaves the painter\'s splash), 
   assert.equal(g.score[0], KINDS.cloud.pts);
 });
 
-test('a grey drop only bounces the plane: nothing is lost, it keeps flying and firing', () => {
+test('fire back (owner): a grey blob pops the plane into confetti; it is back 2 s later with its score, charge and triple paint kept, blinking safe for a moment', () => {
   players([0.5]);
   const g = quiet(1);
   run(g, 0.5);
-  g.score[0] = 7; g.pods[0].triple = 5;
-  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.1, r: 0.022, vy: 0.3 });
+  g.score[0] = 7; g.pods[0].triple = 5; g.pods[0].charge = 0.5;
+  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.1, r: 0.022, vy: 0.3, vx: 0 });
   run(g, 0.5);
-  assert.ok(g.pods[0].bump > 0, 'bumped');
-  assert.equal(g.score[0], 7); assert.ok(g.pods[0].triple > 0, 'the triple paint is kept');
-  g.shots = []; run(g, 0.4); assert.ok(g.shots.length > 0, 'still firing');
+  assert.ok(g.pods[0].out > 0, 'popped'); assert.equal(g.pods[0].knocks, 1);
+  g.shots = []; run(g, 0.4); assert.equal(g.shots.length, 0, 'no paint while popped');
+  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.02, r: 0.022, vy: 0.3, vx: 0 }); run(g, 0.2);
+  assert.equal(g.pods[0].knocks, 1, 'nothing hits a popped plane');
+  run(g, 1.2);
+  assert.equal(g.pods[0].out, 0, 'back after 2 s'); assert.ok(g.pods[0].safe > 0, 'blinking safe');
+  g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.02, r: 0.022, vy: 0.3, vx: 0 }); run(g, 0.2);
+  assert.equal(g.pods[0].knocks, 1, 'safe while it blinks');
+  assert.equal(g.score[0], 7); assert.ok(g.pods[0].triple > 0, 'the triple paint is kept'); assert.ok(g.pods[0].charge >= 0.5, 'the charge is kept');
+  g.shots = []; run(g, 0.4); assert.ok(g.shots.length > 0, 'painting again');
+});
+
+test('touching a grey thing pops the plane too; a painted, happy one does not', () => {
+  players([0.5]);
+  const g = quiet(1);
+  run(g, 0.5);
+  g.things.push({ id: 900, kind: 'balloon', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.balloon.r, hp: 1, pts: 1, t: 0, flash: 0, done: true, happy: true, drip: 99, snakeX: null, ph: 0 });
+  run(g, 0.3); assert.equal(g.pods[0].knocks, 0, 'a happy one floats by');
+  g.things = []; g.things.push({ id: 901, kind: 'balloon', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.balloon.r, hp: 1, pts: 1, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, ph: 0 });
+  g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 1, 'flying into grey gloom pops it');
+});
+
+test('the gloom fires back from 0:15, aimed at the nearest plane, never more than two blobs each on screen', () => {
+  players([0.25, 0.75]);
+  const g = game.create(2);
+  let before = 0, most = 0, aimedOk = true;
+  for (let t = 0; t < 60; t += DT){
+    g.step(DT, W, H);
+    const aimed = g.drops.filter(d => d.aimed);
+    if (g.t < 15) before += aimed.length;
+    most = Math.max(most, aimed.length);
+    for (const d of aimed) if (d.fresh == null){ d.fresh = 1; const live = [0, 1].filter(i => g.pods[i].out <= 0); if (!live.length) continue; const near = live.reduce((a, i) => Math.abs(g.pods[i].x - d.x) < Math.abs(g.pods[a].x - d.x) ? i : a, live[0]); if (Math.sign(d.vx || 0) !== Math.sign(g.pods[near].x - d.x) && Math.abs(g.pods[near].x - d.x) > 0.02) aimedOk = false; }
+  }
+  assert.equal(before, 0, 'nothing fires in the first 15 s (they teach the lean)');
+  assert.ok(most > 0, 'it does fire'); assert.ok(most <= 4, 'at most 2 per plane: ' + most);
+  assert.ok(aimedOk, 'each blob heads toward the nearest plane');
 });
 
 test('flying into a gift gives that child triple paint or a buddy plane', () => {

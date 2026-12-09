@@ -91,6 +91,10 @@ export const SPEC = {
   kinds: KINDS,
   /* the planes: half the size of Twinkle Sky's pods, low at the bottom of the screen (owner, 2026-12-08) */
   pod: { y: 0.92, k: [0.075, 0.075, 0.065, 0.06], hit: 0.035 },
+  /* the gloom fires back (owner, 2026-12-09): grey blobs aimed down at the nearest plane, from 0:15 (the first 15 s teach the lean only);
+     a plane hit by one, or flying into a grey thing, pops into confetti and is back 2 s later with its paint score kept (decision 0132) */
+  fireBack: { from: 15, every: [2.2, 3.6], max: 2 },
+  knockOut: { secs: 2, safe: 1.5 },
   gifts: [{ at: 11, kind: 'triple' }, { at: 43, kind: 'buddy' }, { at: 87, kind: 'triple' }, { at: 132, kind: 'buddy' }],
   /* the Rainbow Burst (the type's Super Star): charged by the child's own landed paint (hits, by the number of players), counted from 0:15 */
   superStar: { from: 15, hits: [15, 13, 12, 10], bossWeight: 0.4, plan: [34, 58, 90, 104, 150, 170] },
