@@ -22,16 +22,17 @@
 | Hamster wheel | Run on the spot | `run` | speed bar (right rail, rose) | full, or after 12 s |
 | Release rope | Both arms up | `reach` | how fast they came up sets the throw (weakest 0.4 of it) | arms up, or after 6 s |
 | Flight (10 s) | **Lean** to curve the ball a few metres; a gold ring on the ground shows where it will land; a small corner picture of Cubo leaning stands in for the child | `lean` | where in the plaza it lands, and so which little shop it bowls first | the ball lands |
-| Crash (about 25 s of play) | **Jump** to rumble the town near the front of the chain (a small impulse that wakes and tips nearby pieces) | `jump` | nothing: it keeps the chain moving | the golden cupcake has burst and things have settled |
+| Crash (10 to 35 s of play) | **Jump** to rumble the town near the front of the chain (a small impulse that wakes and tips nearby pieces) | `jump` | nothing: it keeps the chain moving | the town has gone quiet (or the golden cupcake has burst and things have settled) |
 
-  The shot's **power** is the mean of the spin bar, the speed bar and the throw, at least 0.3. It sets how far the ball flies (where along the plaza it lands) and how hard it hits. A weak shot still reaches the town and still starts the chain, because nothing is lost (0013, 0070): the first things it meets are three little shops in front of the first dominoes, and if nothing moves 3.5 s after landing the first run starts by itself.
-- **The chain (the domino machine).**
-  1. The ball bowls over a shop and domino run A starts (three feeder lines below it, so any lean starts it).
-  2. Run A reaches **volcano 1**. It erupts, its lava lands on buildings, run B starts, and run C starts 4.5 s later.
-  3. Run B reaches the **soda rocket**, which flies to volcano 2.
-  4. **Volcano 2** has the big eruption.
-  5. Run C and the lava reach the **golden cupcake**. It is held until 1.6 s after volcano 2, so it is the finale.
-  - Along the way **gumball machines** pop when bumped and shove their neighbours. Each secondary crash gets its own impact and camera focus.
+  The shot's **power** is the mean of the spin bar, the speed bar and the throw, at least 0.3. It sets how far the ball flies (how deep into the towers it lands) and how hard it hits. A weak shot still reaches the towers and tips some, because nothing is lost (0013, 0070).
+- **The chain (the domino machine), since 2026-12-09.** See "Harder and rarer" below.
+  1. The ball bowls through the **candy towers** at the front of town. Each tower it meets tips the way the ball is going, turned by where it was struck (and up to 20 degrees of luck).
+  2. A falling tower tips the next tower its top reaches, turned by how far off-centre the blow lands, and bursts into its blocks. Chains bend and usually run out.
+  3. Just behind the last row stand two **candy trolleys** on rails that run out sideways. A tower that comes down on one **at an angle** (at least 0.3 of its fall along the rail) sends it rolling to the buried domino runs; a straight fall only squashes it.
+  4. The left trolley starts run A: **volcano 1** erupts, its lava lands on buildings, run B starts, and run C starts 4.5 s later. The right trolley starts run D.
+  5. Run B or run D reaches the **soda rocket**, which flies to **volcano 2** for the big eruption.
+  6. Run C (or lava) reaches the **golden cupcake**. It is held until 1.6 s after volcano 2, so it is the finale.
+  - Along the way **gumball machines** pop when bumped and shove their neighbours. Each secondary crash gets its own impact and camera focus. Nothing flying in starts a domino run, the small volcano or the rocket: only the chain does.
 - **Points** (each kid's own; nothing is lost): 100 a building, plus 10 for each thing in the chain before it (at most 250 more); gumball machine 150; volcano 1 400; soda rocket 300; volcano 2 800; golden cupcake 1,000. A full shot is worth roughly 30,000 to 60,000.
 - **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. Kids on the bench rest and watch (small, bottom right, with a "Next" tag over who is next); only the child who is up is read. The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
 - **Why no timer, and why one shot per kid (the owner's decision, 2026-12-08).** A shot is about a minute of effort, walking and watching a crash: it does not fit in a 90 s round, and a crash cut off at a clock would be a sad ending. So the game decides when it is over. The shots per group size keep a round from ending after one minute (1 kid 3 shots, 2 kids 2 each) and keep the wait short for the benches of 3 or 4 (1 shot each). A round is about 3 minutes with 1 kid, 4 minutes with 2 or 4.
@@ -52,8 +53,8 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 | 0:08 | Walk, run | Cubo hops into the wheel. "Run on the spot!" The wheel turns; the speed bar fills (about 5 to 9 s). |
 | 0:16 | Walk, arms up | Cubo walks to the release rope. "Arms up!" Raise both arms and the trebuchet throws (0.5 s). |
 | 0:20 | Flight | 10 s. "Lean to steer!" The ring on the ground slides as the child leans; the picture-in-picture shows Cubo leaning. |
-| 0:30 | Landing | The ball bowls a shop; dominoes start. "Jump!" |
-| 0:33 to 0:55 | Crash | Volcano 1, the rocket, volcano 2, the golden cupcake. About 25 s of play, 30 s of real time with the slow motion. |
+| 0:30 | Landing | The ball bowls through the candy towers; they tip each other. "Jump!" |
+| 0:33 to 0:45 (or 1:05) | Crash | Usually 10 to 15 s of towers tipping and bursting. About 1 shot in 7, a tower comes down on a trolley at an angle and the long chain runs: dominoes, volcano 1, the rocket, volcano 2, sometimes the golden cupcake (about 30 s more). |
 | 0:55 | Next | Page fade to the next kid's shot, or the shell's "Finished!" and results after the last. |
 
 `node tools/pacing-check.mjs tumble-town` says "no timeline yet", as for Treasure Trail: the 90 s pacing rules are for timed games.
@@ -74,7 +75,7 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
   - The game (turns, phases, detectors, HUD, shell hooks): `app/src/games/tumble-town.js`.
   - The 3D scene (the one InstancedMesh per kind of piece, the cameras, Cubo, the particles): `app/src/kit3d/tumble-town.js`.
   - The cover: `app/src/ui/covers.js` (`ttCover`, painted flat). The blurb and tile: `app/src/ui/menu.js`. The LABS entry: `app/src/games/index.js`.
-  - Tests: `app/test/tumble-town.test.mjs` (14, whole shots run headless in Node).
+  - Tests: `app/test/tumble-town.test.mjs` (17, whole shots run headless in Node).
   - The rig's brain (crank, run, arms up, lean, jump) and probe: `app/tools/playtest/rig.mjs`, `app/tools/playtest.mjs`. The video and stills tools: `app/tools/tumble-town-round.mjs`, `app/tools/tumble-town-stills.mjs`.
   - The old 2D art (`app/src/kit2d/tumble-town.js`) and the old 90 s brief are gone: a game uses one kit.
 - **Rig** (2 seeds each; every shot fires, every round ends by itself):
@@ -122,7 +123,7 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 
 A full-round video (one kid, no sound) is in the project files: `orlis/tumble-town/tumble-town-3d-round.mp4`. The mockup video is `orlis/tumble-town/trebuchet-mockup-v2.mp4`.
 
-## Less chaos: aim and power decide how far the chain goes (2026-12-08)
+## Less chaos: aim and power decide how far the chain goes (2026-12-08; replaced on 2026-12-09, see below)
 The owner found it "almost too easy to cause so much chaos". On its own, the ball now drifts 3.5 to 6 m off the middle, a new side each shot, so the child has to lean to aim.
 A shot's quality is half power and half aim (`quality` in `tumble-town-world.js`). The gates:
 - Under 0.45: the shop, the first dominoes and the small volcano.
@@ -137,3 +138,19 @@ Node runs of one shot (233 buildings), buildings toppled:
 Before this change, every shot toppled 65 to 100, whatever its power or aim.
 
 Playtest with the rig aiming at the ring: 1c, 2m and 4m all finish.
+
+## Harder and rarer: the tower field, the trolleys and the buried dominoes (2026-12-09)
+The owner: "tumble town looks too scripted and easy. I like the dominos idea, but they should be buried deeper into the level and the way to get it would be to knock over one tower, which knocks over another tower, which hits a car at a certain angle and then starts knocking over some dominos. I want these bigger crashes to be more rare. Also, after one launch ended, the game was just sorta stuck".
+
+- **Stuck after a launch (fixed).** A crash used to end only after the golden cupcake, or after 70 s of the slow-motion clock, so a shot that missed it seemed to hang. Now a crash is over once the town has been quiet for 2.5 s (nothing has travelled more than 0.8 m in a second, no domino or tower is falling, no trolley is running, no set piece is about to go off), and at the latest after 45 s. Round pieces stop rolling (damping), and anything that rolls far out of town is let go.
+- **No more score gates.** The quality gates of 2026-12-08 and the three plaza shops (with their automatic start of run A) are gone. How far a shot goes is now up to the towers.
+- **The tower field.** 22 candy towers in four staggered rows (`TOWERS`, 8 m apart across and 9 m deep), 4 or 5 blocks tall (10.4 or 13 m). Like the dominoes, a tower is **driven**: free glued stacks in cannon-es either crumbled at the first touch or slid along the ground. A tower tips about its leading edge as one piece and bursts into its blocks when it reaches the ground or slams into the next tower. A straight fall drops between the towers of the next row, so a chain needs falls at an angle to keep going.
+- **The trolleys.** Two trolleys stand just behind the last row (x = -12 and 12) on rails that run out to x = -48 and 48, where runs A and D start. A trolley is driven along its rail, so loose blocks never move it.
+- **How often** (three batches of 40 random shots in Node, power 0.3 to 1 and landing up to 8 m off the middle):
+  - every shot but one or two toppled at least 2 towers, most 5 to 25 things;
+  - about a third of shots bring a tower down on a trolley, but only the angled ones send it off: 2, 6 and 9 shots of 40 (about 1 in 7);
+  - 1, 3 and 4 of 40 went all the way to the golden cupcake (about 1 in 12).
+  - The numbers move between batches because cannon-es sub-steps by the wall clock (`World.step` drops sub-steps when a step runs slow), so the same shot is not always the same crash.
+- **Sound and camera.** A tower tipping swishes, a tower bursting crunches, a trolley sent off swishes and clacks (existing effects only). The camera takes each tower that tips (a minor moment, at most about one a second) and the trolley (a big moment with slow motion), then follows the trolley along its rail.
+- **Rig** (2 seeds each, the rig's child aims at the ring): every round ended by itself. 1c 188 to 224 s, 2m 259 to 262 s, 4m 223 to 229 s. 4 of the 16 shots reached the golden cupcake; the weakest shots toppled 2 to 3 things.
+- **Not checked yet:** whether children can read why the trolley went or did not (the angle), and whether 1 in 7 feels rare but reachable on the TV.

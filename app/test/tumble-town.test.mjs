@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, disposeArt, artOf } from '../src/games/tumble-town.js';
-import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, GATE, DRIFT, quality } from '../src/games/tumble-town-world.js';
+import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, DRIFT, TOWER } from '../src/games/tumble-town-world.js';
 import { createTownArt } from '../src/kit3d/tumble-town.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -86,16 +86,52 @@ test('the splines, the town and the tiers: a full town is about four times the f
   for (const tier of [0, 4]){ const T = new Town({ tier }); assert.ok(T.dom.some(d => d.line === 'A') && T.dom.some(d => d.line === 'B') && T.dom.some(d => d.line === 'C'), `tier ${tier} keeps all the dominoes`); assert.ok(T.poppers.length >= 1); }
 });
 
-test('a full shot reaches volcano 1, the soda rocket, volcano 2 and the golden cupcake, in that order, with the cupcake last', () => {
-  const T = crash(0.9, 0), i = T.info();
-  assert.ok(i.v1 && i.rocket && i.v2 && i.gold, JSON.stringify(i));
-  const m = i.mile; assert.ok(m.a < m.v1 && m.v1 < m.rocket && m.rocket < m.v2 && m.v2 < m.gold, JSON.stringify(m));
+/* the big chain, set up by hand: the tower beside a trolley is knocked so it comes down across it (the owner: "knock over one tower, which knocks over another tower, which hits a car at a
+   certain angle and then starts knocking over some dominoes") */
+function chainFrom(tx, tz, d, tier = 1){
+  const T = new Town({ tier }); T.landed = true; T.landedAt = 0;
+  T._tip(T.towers.find(t => t.x === tx && t.z === tz), d, 0.8);
+  let n = 0; while (!T.settled && n++ < 30 * 90) T.step(DT);
+  return T;
+}
+test('the big chain: a tower falling across a trolley at an angle sends it down its rail into the buried dominoes, then volcano 1, the soda rocket, volcano 2 and the golden cupcake, in that order', () => {
+  const T = chainFrom(-8, 335, [-0.4, 0.92]), i = T.info(), m = i.mile;
+  assert.ok(m.trolley != null && i.v1 && i.rocket && i.v2 && i.gold, JSON.stringify(m));
+  assert.ok(m.trolley < m.a && m.a < m.v1 && m.v1 < m.rocket && m.rocket < m.v2 && m.v2 < m.gold, JSON.stringify(m));
   assert.ok(m.gold >= m.v2 + 1.6 - 1e-6, 'the cupcake is held until 1.6 s after volcano 2 (the finale)');
   assert.ok(m.c != null, 'run C finished too');
-  assert.ok(i.hit > 40 && i.pops >= 1, `a long chain: ${i.hit} buildings and ${i.pops} popped gumball machines`);
-  assert.ok(i.s > 14 && i.s < 40, 'the crash lasts about 20 to 25 s: ' + i.s);
-  /* the chain scores: every set piece is worth something */
-  assert.ok(T.chain > 50);
+  assert.ok(i.hit > 15, `a long chain: ${i.hit} buildings`);
+  assert.ok(i.s > 14 && i.s < 45, 'the crash lasts about 20 to 35 s: ' + i.s);
+  assert.ok(T.chain > 15, 'the chain scores: ' + T.chain);
+  /* the other trolley's way goes to the rocket by run D */
+  const R = chainFrom(8, 335, [0.4, 0.92]).info();
+  assert.ok(R.mile.trolley != null && R.rocket && R.v2 && R.mile.trolley < R.mile.rocket, JSON.stringify(R.mile));
+});
+
+test('the dominoes are buried: a tower falling straight onto a trolley only squashes it, and nothing flying in starts a run, the small volcano or the rocket', () => {
+  for (const [x, d] of [[-8, [-0.2, 0.98]], [-16, [0.35, 0.94]]]){
+    const T = chainFrom(x, 335, d), i = T.info();
+    assert.ok(T.trolleys[0].knocked, `fall ${d}: it came down on the trolley`);
+    assert.ok(T.mile.trolley == null && i.mile.a == null && !i.v1 && !i.rocket, `fall ${d}: ${JSON.stringify(i.mile)}`);
+    assert.ok(T.trolleys.every(o => !o.done));
+  }
+  /* a heavy block thrown at the first domino of run A, at volcano 1 and at the rocket */
+  const T = new Town({ tier: 3 }); T.landed = true; T.landedAt = 0;
+  for (const [x, z] of [[-51, 343], [SET.V1[0], SET.V1[1] - 6], [SET.ROCKET[0], SET.ROCKET[1] - 4]]){ const o = T._box(2, 2, 2, 'earth.snow', x, 1.2, z - 3, ''); o.b.wakeUp(); o.b.velocity.set(0, 0, 14); }
+  while (T.s < 6) T.step(DT);
+  const i = T.info(); assert.ok(i.mile.a == null && !i.v1 && !i.rocket, JSON.stringify(i.mile));
+});
+
+test('a falling tower tips the next one its top reaches, turned by how far off-centre the blow lands; a tower too far to the side is missed', () => {
+  const T = new Town({ tier: 3 }); T.landed = true; T.landedAt = 0;
+  const A = T.towers.find(t => t.x === -4 && t.z === 308), B = T.towers.find(t => t.x === 0 && t.z === 317), C = T.towers.find(t => t.x === 4 && t.z === 308);
+  T._tip(A, [0.41, 0.91], 0.8); while (T.s < 3) T.step(DT);
+  assert.equal(B.hit, true, 'the tower behind is tipped'); assert.ok(B.d[0] > 0.1 && B.d[1] > 0.5, 'and falls on along the way it was pushed: ' + B.d);
+  assert.equal(A.state, 2, 'the first tower burst into its blocks');
+  const U = new Town({ tier: 3 }); U.landed = true; U.landedAt = 0;
+  const A2 = U.towers.find(t => t.x === -4 && t.z === 308); U._tip(A2, [0, 1], 0.8); while (U.s < 3) U.step(DT);
+  assert.ok(U.towers.filter(t => t.hit).length === 1, 'straight back between the next row: nothing else tips');
+  void C;
 });
 
 test('nothing wakes the whole town: most bodies are still asleep one second after the landing', () => {
@@ -123,22 +159,11 @@ test('leaning moves the landing point (a few metres), power moves it along the p
   assert.ok(f.ring.x < -1, 'the ring has moved: ' + f.ring.x);
 });
 
-test('a weak shot still starts a chain: nothing is lost', () => {
+test('every shot knocks something down, even a weak or wild one (nothing is lost)', () => {
   for (const [power, lean] of [[0, 0], [0, 1], [0.3, -1]]){
-    const T = crash(power, lean, 3, (t) => t.mile.a != null && t.info().hit >= 1 && t.s > 6);
-    const i = T.info(); assert.ok(i.mile.a != null && i.hit >= 1, `power ${power} lean ${lean}: ${JSON.stringify(i.mile)} hit ${i.hit}`);
+    const T = crash(power, lean, 3, (t) => t.info().hit >= 1 && t.s > 3);
+    const i = T.info(); assert.ok(i.hit >= 1 && T.towers.some(t => t.hit), `power ${power} lean ${lean}: hit ${i.hit}`);
   }
-});
-
-test('aim and power decide how far the chain goes (the owner: not too easy): a weak or wild shot stops at the small volcano, a good one reaches the big volcano, only a great one gets the golden cupcake', () => {
-  assert.ok(quality(1, 0) === 1 && quality(0, 0) === 0.5 && quality(1, 8) === 0.5 && quality(0.6, 1) > quality(0.6, 4), 'half power, half aim');
-  const weak = crash(0.2, 0, 1, null, 5).info();
-  assert.ok(weak.v1 && !weak.rocket && !weak.v2 && !weak.gold, 'weak: ' + JSON.stringify(weak.mile));
-  const good = crash(0.6, 0, 1, null, 4).info();
-  assert.ok(good.rocket && good.v2 && !good.gold, 'good: ' + JSON.stringify(good.mile));
-  const great = crash(1, 0, 1, null, 0).info();
-  assert.ok(great.gold, 'great: ' + JSON.stringify(great.mile));
-  assert.ok(weak.hit < great.hit && weak.hit < good.hit, `the better the shot, the more falls: ${weak.hit} ${good.hit} ${great.hit}`);
 });
 
 test('a jump rumbles the town near the front of the chain: a small impulse that wakes pieces', () => {
@@ -172,7 +197,7 @@ test('one child plays three shots and the round is over when the last chain has 
   players(1); const g = game.create(1, { tier: TIER });
   run(g, 1200, eager('aim'), (x) => x.over);
   assert.equal(g.over, true); assert.equal(g.shots[0], 3); assert.equal(g.done.length, 3);
-  assert.ok(g.shot.phase === 'settled'); assert.ok(g.score[0] > POINTS.gold, 'score ' + g.score[0]); assert.ok(g.golds[0] >= 3 && g.toppled[0] > 3);
+  assert.ok(g.shot.phase === 'settled'); assert.ok(g.score[0] >= 6 * POINTS.building, 'score ' + g.score[0]); assert.ok(g.toppled[0] >= 6, 'toppled ' + g.toppled[0]);      /* (the golden cupcake is rare now: the owner, 2026-12-09) */
   assert.equal(g.winner(), null); assert.equal(g.tally().length, 1); assert.match(g.summary(1), /things tumbled/);
 });
 
@@ -214,8 +239,9 @@ test('it draws in every stage for one to four children with no WebGL (a plain st
 });
 
 test('a shot that never reaches the golden cupcake still ends: the crash is over once the town goes quiet (the owner found the game stuck after a launch)', () => {
-  for (const [power, drift] of [[0.1, 5], [0.5, -4]]){
+  for (const [power, drift] of [[0.1, 5], [0.6, 0]]){
     const T = new Town({ tier: 1, seed: 3 }); T.startFlight(RELEASE, power, drift);
+    for (const o of T.trolleys) o.knocked = true;      /* (the trolleys are out of play, so this shot cannot reach the cupcake whatever the physics does: cannon-es sub-steps by the clock) */
     for (let i = 0; i < FLY_SECS * 30 + 2; i++){ T.flightStep(DT, 0); T.step(DT); }
     let n = 0; while (!T.settled && n++ < 30 * 120) T.step(DT);
     assert.ok(T.settled && !T.info().gold, `power ${power}: settled ${T.settled}`);
