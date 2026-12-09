@@ -327,32 +327,47 @@ export function createSkyArt(look = LOOK){
   }
 
   /* ---------- Pterry and the baby pterosaurs ---------- */
+  /* Pterry's look: "Buddy" (owner's pick from the mock-ups, 2026-12-09; spike3d/pterry-sky/looks.js): round and cuddly, big shiny eyes that show from behind, rosy cheeks,
+     a two-colour crest, two-tone wings with yellow tips. Local axes: +y up, -z forward, the wings along x; k scales the whole flyer (the baby flock is 0.45). */
+  const scaled = (k) => (q = {}) => ({ ...q, x: (q.x || 0) * k, y: (q.y || 0) * k, z: (q.z || 0) * k, sx: (q.sx || 1) * k, sy: (q.sy || 1) * k, sz: (q.sz || 1) * k });
+  function membrane(sgn, pts){
+    const cr = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), true, 'centripetal'), sh = new THREE.Shape();
+    cr.getPoints(40).forEach((v, i) => i ? sh.lineTo(v.x, v.y) : sh.moveTo(v.x, v.y)); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 8 });
+    g.rotateX(-Math.PI / 2); if (sgn < 0) g.scale(-1, 1, 1); return g;
+  }
   function wingParts(sgn, k = 1){
-    const p = new Parts(), wing = tint('autumn.amber', 0.04), bone = tint('touch.lagoon', 0, 'shade'), vein = tint('toy.orange', 0.1);
-    const sh = new THREE.Shape(); sh.moveTo(0, 0.25); sh.lineTo(1.8, 0.45); sh.lineTo(3.9, 0.05); sh.lineTo(3.4, -0.35); sh.quadraticCurveTo(2.6, -0.45, 2.3, -0.95); sh.quadraticCurveTo(1.4, -0.9, 0.9, -1.55); sh.quadraticCurveTo(0.4, -1.1, 0, -1.1); sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1, curveSegments: 5 });
-    g.rotateX(-Math.PI / 2); if (sgn < 0) g.scale(-1, 1, 1);
-    p.add(g, wing, { y: 0.05 * k, z: -0.35 * k, sx: 1.25 * k, sy: k, sz: 1.6 * k });
-    p.add(shapes.capsule(0.12, 4.4, 2, 6), bone, { x: sgn * 2.45 * k, y: 0.12 * k, z: -0.85 * k, rz: Math.PI / 2, ry: sgn * 0.09, sx: k, sy: k, sz: k });
-    p.add(shapes.capsule(0.05, 2.4, 2, 5), vein, { x: sgn * 1.6 * k, y: 0.13 * k, z: -0.2 * k, rz: Math.PI / 2, ry: sgn * 0.35, sx: k, sy: k, sz: k });
+    const p = new Parts(), o = scaled(k);
+    p.add(membrane(sgn, [[0, 0.35], [1.8, 0.55], [3.9, 0.12], [3.5, -0.3], [2.7, -0.75], [1.6, -1.0], [0.6, -1.25], [0, -0.9]]), col('autumn.amber'), o({ y: 0.05, z: -0.3, sx: 1.25, sz: 1.55 }));
+    p.add(membrane(sgn, [[3.0, 0.32], [3.95, 0.1], [3.55, -0.32], [2.9, -0.45]]), col('toy.yellow'), o({ y: 0.09, z: -0.3, sx: 1.25, sz: 1.55 }));
+    p.add(shapes.capsule(0.14, 4.3, 3, 8), col('touch.lagoon'), o({ x: sgn * 2.5, y: 0.14, z: -0.9, rz: Math.PI / 2, ry: sgn * 0.08 }));
+    for (const q of [0, 1, 2]) p.add(shapes.cone(0.07, 0.35, 6), col('shade.card'), o({ x: sgn * (2.3 + q * 0.14), y: 0.2, z: -1.15 - q * 0.05, rx: -Math.PI / 2 }));
     return p;
   }
   function bodyParts(k = 1){
-    const p = new Parts(), body = tint('touch.lagoon', 0.04), belly = tint('earth.peach', 0.05), peach = tint('earth.peach', 0);
-    const o = (q) => ({ ...q, x: (q.x || 0) * k, y: (q.y || 0) * k, z: (q.z || 0) * k, sx: (q.sx || 1) * k, sy: (q.sy || 1) * k, sz: (q.sz || 1) * k });
-    p.add(shapes.capsule(0.55, 1.5, 4, 10), body, o({ rx: Math.PI / 2 }));
-    p.add(shapes.sphere(0.5, 10, 7), belly, o({ y: -0.18, z: -0.2, sx: 0.9, sy: 0.8, sz: 1.7 }));
-    p.add(shapes.sphere(0.58, 12, 8), body, o({ y: 0.4, z: -1.45, sz: 1.25 }));
-    p.add(shapes.cone(0.26, 1.5, 8), peach, o({ y: 0.25, z: -2.45, rx: -Math.PI / 2 }));
-    p.add(shapes.cone(0.3, 2.1, 8), peach, o({ y: 0.85, z: -0.6, rx: Math.PI / 2 - 0.55 }));
-    p.add(shapes.cone(0.14, 0.8, 6), body, o({ z: 1.4, rx: Math.PI / 2 }));
-    for (const s of [-1, 1]) p.add(shapes.sphere(0.12, 6, 4), col('shade.ink'), o({ x: s * 0.42, y: 0.55, z: -1.75 }));
+    const p = new Parts(), o = scaled(k), Sp = (r) => shapes.sphere(r, 16, 12);
+    p.add(Sp(0.78), col('touch.lagoon'), o({ sz: 1.35 }));
+    p.add(Sp(0.6), col('earth.peach'), o({ y: -0.28, z: -0.1, sx: 0.95, sy: 0.7, sz: 1.5 }));
+    p.add(Sp(0.74), col('touch.lagoon'), o({ y: 0.62, z: -1.25 }));
+    for (const s of [-1, 1]){
+      p.add(Sp(0.27), col('earth.snow'), o({ x: s * 0.45, y: 0.82, z: -1.52, sx: 0.75 }));
+      p.add(Sp(0.15), col('shade.ink'), o({ x: s * 0.58, y: 0.84, z: -1.62, sx: 0.6 }));
+      p.add(shapes.sphere(0.055, 8, 6), col('earth.snow'), o({ x: s * 0.64, y: 0.92, z: -1.66 }));
+      p.add(shapes.sphere(0.14, 10, 8), col('toy.pink'), o({ x: s * 0.52, y: 0.42, z: -1.74, sz: 0.5, sy: 0.7 }));
+    }
+    p.add(shapes.cone(0.27, 1.0, 14), col('toy.orange'), o({ y: 0.5, z: -2.3, rx: -Math.PI / 2 }));
+    p.add(shapes.cone(0.2, 0.7, 12), col('autumn.amber'), o({ y: 0.32, z: -2.1, rx: -Math.PI / 2 - 0.12 }));
+    p.add(shapes.cone(0.32, 1.7, 12), col('toy.orange'), o({ y: 1.28, z: -0.75, rx: Math.PI / 2 - 0.75 }));
+    p.add(shapes.cone(0.22, 1.1, 12), col('toy.yellow'), o({ y: 1.5, z: -1.05, rx: Math.PI / 2 - 0.35 }));
+    p.add(shapes.cone(0.2, 1.2, 10), col('touch.lagoon'), o({ z: 1.4, rx: Math.PI / 2 }));
+    p.add(shapes.rbox(0.42, 0.08, 0.42, 0.04), col('toy.yellow'), o({ z: 2.05, ry: Math.PI / 4 }));
+    for (const s of [-1, 1]) p.add(shapes.sphere(0.16, 10, 8), col('toy.orange'), o({ x: s * 0.3, y: -0.62, z: 0.5, sz: 1.4 }));
     return p;
   }
   function flyer(k){
     const g = new THREE.Group();
     const body = mesh((p) => app(p, bodyParts(k)), { parent: null }); g.add(body);
-    const wings = [-1, 1].map((s) => { const piv = new THREE.Group(); piv.position.set(s * 0.35 * k, 0.05 * k, 0); const w = mesh((p) => app(p, wingParts(s, k)), { parent: null }); piv.add(w); g.add(piv); return piv; });
+    const wings = [-1, 1].map((s) => { const piv = new THREE.Group(); piv.position.set(s * 0.4 * k, 0.1 * k, 0); const w = mesh((p) => app(p, wingParts(s, k)), { parent: null }); piv.add(w); g.add(piv); return piv; });
     S.scene.add(g); return { g, wings };
   }
   function buildPterry(){

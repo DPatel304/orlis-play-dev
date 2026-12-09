@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'; const { chromium } = createRequire(
 import { mkdirSync } from 'node:fs';
 const [out, w = '960'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const d of [0, 1, 2, 3]){
+for (const d of (process.env.DS || '0,1,2,3').split(',').map(Number)){
   const p = await b.newPage({ viewport: { width: +w, height: Math.round(w * 9 / 16) } });
   p.on('pageerror', e => console.log('pageerror', e.message));
   await p.goto('file://' + process.cwd() + '/indexlooks.html?w=' + w + '&d=' + d); await p.waitForFunction(() => window.mk, null, { timeout: 120000 });
