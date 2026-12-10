@@ -33,6 +33,7 @@ import { JumpWatch, HOP } from '../tracking/jump.js';
 import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 import { MomentSlot } from './moments.js';
+import { aiOn, drawPic, drawTinted } from './pilot-art.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -504,7 +505,9 @@ class LeafPile {
 
   draw(c, W, H){
     const U = H / 900;
-    this.scene.drawBack(c, W, H);
+    /* the AI art pilot (pilot-art.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
+    if (aiOn('orchard-backdrop@autumn')) drawPic(c, 'orchard-backdrop@autumn', W / 2, H / 2, H, { w: W });
+    else this.scene.drawBack(c, W, H);
     /* the big tree (it shakes in the leaf shower) */
     bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
@@ -552,6 +555,7 @@ class LeafPile {
   _drawLeaf(c, L, W, H, U){
     const s = L.s * U * 1.45, x = L.x * W, y = (L.y - L.z) * H;
     const sp = Math.hypot(L.vx, L.vy);
+    if (aiOn('leaf')){ drawTinted(c, 'leaf', L.col, x, y, s * 50, { rot: L.rot + 1.5708, sy: L.air || L.z > 0.002 || sp > 0.06 ? Math.cos(L.fl) : 1 }); return; }
     if (L.air || L.z > 0.002 || sp > 0.06) leafFlip(c, x, y, s, L.rot, L.col, { flip: Math.cos(L.fl), trail: L.vy < -0.35 ? Math.min(30, -L.vy * 40) * U : 0, dx: L.vx || 0.01, dy: L.vy });
     else leaf(c, x, y, s, L.rot, L.col, true);           /* (lying where it can be swept: the ink edge of a touchable, 0038) */
   }
@@ -567,8 +571,11 @@ class LeafPile {
     c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8); c.translate(-cx, -cy);
     /* (the same scatter every frame: a small good generator - the old one left rows in a big pile) */
     let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    for (let i = 0; i < n; i++){
+    const ai = aiOn('leaf') && aiOn('leaf-pile');
+    if (ai) drawTinted(c, 'leaf-pile', COLS[0], cx, cy - rh * 0.5, rh * 1.25, { sx: (r * 2.9) / (rh * 1.25 * 1024 / 446) });
+    for (let i = 0; i < (ai ? Math.min(n, 40 + Math.round(k * 120)) : n); i++){
       const a = R() * Math.PI, rr = Math.sqrt(R());
+      if (ai){ const lx = cx + Math.cos(a) * r * 1.3 * rr, ly = cy - Math.sin(a) * rh * 1.05 * rr - bounce * rr, ls2 = (1.15 + R() * 0.5) * ls * H / 900, rot = R() * 6.28; drawTinted(c, 'leaf', COLS[i % COLS.length], lx, ly, ls2 * 50, { rot }); continue; }
       leaf(c, cx + Math.cos(a) * r * 1.35 * rr, cy - Math.sin(a) * rh * 1.1 * rr - bounce * rr, (1.15 + R() * 0.5) * ls * H / 900, R() * 6.28, COLS[i % COLS.length]);
     }
     c.restore();
@@ -580,7 +587,8 @@ class LeafPile {
     c.save(); c.lineCap = 'round'; c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = 6 * U;
     for (const [dx, dy, l] of [[0, 0, 150], [-20, -36, 110], [-6, 30, 90], [-40, -70, 70]]){ const sx = x - dir * (210 + dx) * U, sy = y - 0.065 * H + dy * U; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - dir * l * U, sy); c.stroke(); }
     c.restore();
-    squirrel(c, x, y, U * 1.45, { dir, t: q.t, hop, style: 'a' });
+    if (aiOn('squirrel-run')) drawPic(c, 'squirrel-run', x, y - U * 70 - hop * U, U * 150, { flip: dir < 0 });
+    else squirrel(c, x, y, U * 1.45, { dir, t: q.t, hop, style: 'a' });
     if (q.kicked && q.t < 1.9 + 0.1){ const f = clamp((q.t - 1.0) / 0.9, 0, 1); if (f < 1){ star4(c, W * (PILE.x + dir * 0.17), H * 0.8, 20 * (1 - f), color('earth.snow'), 0.2); star4(c, W * (PILE.x - dir * 0.1), H * 0.75, 14 * (1 - f), color('sky.sunGlow'), 0.5); } }
   }
 

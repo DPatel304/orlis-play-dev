@@ -2,6 +2,9 @@
    the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
 import { color, alpha } from './assets/palette.js';
+import { aiOn, drawPic } from './pilot-art.js';
+
+const AI_APPLE = { 'thing.scarlet': 'apple@red', 'thing.orange': 'apple@orange', 'ui.gold': 'apple@golden' };
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -16,6 +19,8 @@ export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
     g.addColorStop(0, alpha('ui.gold', 0.55 * o.glow)); g.addColorStop(1, alpha('ui.gold', 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.4, 0, TAU); c.fill();
   }
+  /* the AI art pilot (pilot-art.js): the picture in place of the drawn apple (its face is always on) */
+  if (aiOn(AI_APPLE[col])){ drawPic(c, AI_APPLE[col], 0, -r * 0.12, r * 2.35); c.restore(); return; }
   const body = () => {
     c.beginPath(); c.moveTo(0, -r * 0.7);
     c.bezierCurveTo(r * 0.6, -r * 1.15, r * 1.25, -r * 0.5, r * 0.95, r * 0.35); c.bezierCurveTo(r * 0.75, r * 1.0, r * 0.25, r * 1.05, 0, r * 0.88);
@@ -52,10 +57,16 @@ function rim(c, cx, top, w, d, near){
   c.restore();
 }
 export function basketBack(c, cx, top, w, d){
+  if (aiOn('basket-back') && aiOn('basket-front')){ drawPic(c, 'basket-back', cx, top - d * 0.05, d * 0.62, { w: w * 0.98 }); return; }
   c.fillStyle = color('thing.cocoa', 'shade'); c.beginPath(); c.ellipse(cx, top, w / 2, d * 0.27, 0, 0, TAU); c.fill();
   rim(c, cx, top, w, d, false);
 }
 export function basketFront(c, cx, top, w, d, glow = 0){
+  if (aiOn('basket-back') && aiOn('basket-front')){
+    drawPic(c, 'basket-front', cx, top + d * 0.45, d * 1.25, { w: w * 1.04 });
+    if (glow > 0){ c.save(); c.globalAlpha = 0.35 * glow; c.globalCompositeOperation = 'lighter'; drawPic(c, 'basket-front', cx, top + d * 0.45, d * 1.25, { w: w * 1.04 }); c.restore(); }
+    return;
+  }
   const rimH = d * 0.27, lw = Math.max(2, d * 0.07);
   const body = () => {
     c.beginPath(); c.moveTo(cx - w / 2, top);
@@ -87,6 +98,7 @@ export function basketFront(c, cx, top, w, d, glow = 0){
    picture (the apples fall from it). sway: the breeze (-1..1) bends the canopy a little. Drawn every frame: a few dozen shapes. */
 export const CANOPY = 0.2;                         /* the canopy's lower edge (share of H): apples hang at about this height */
 export function orchardBack(c, W, H, t = 0, sway = 0){
+  if (aiOn('orchard-backdrop')){ drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W }); return; }
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, color('sky.high')); g.addColorStop(0.55, color('sky.mid')); g.addColorStop(1, color('sky.horizon'));
   c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -115,6 +127,8 @@ export function orchardBack(c, W, H, t = 0, sway = 0){
 }
 /* the canopy across the top (drawn after the falling apples' cue so hanging apples sit on it) */
 export function canopy(c, W, H, t = 0, sway = 0){
+  /* (the picture's canopy has its own hanging apples, and the trunks; it sways a little with the breeze) */
+  if (aiOn('canopy-and-trunks')){ drawPic(c, 'canopy-and-trunks', W / 2 + sway * 6 * H / 1080 * Math.sin(t * 2), H / 2, H, { w: W * 1.01 }); return; }
   const s = H / 1080, blob = (x, y, r, col) => { c.fillStyle = color(col); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
   for (let k = 0; k < 16; k++){ const x = W * (-0.02 + k * 0.069) + sway * 14 * s * Math.sin(t * 2 + k), y = (10 + (k % 3) * 28) * s; blob(x, y, (130 + (k % 2) * 30) * s, 'meadow.deep'); }
   for (let k = 0; k < 16; k++){ const x = W * (0.01 + k * 0.069) + sway * 20 * s * Math.sin(t * 2 + k + 1), y = (20 + (k % 2) * 30) * s; blob(x, y, 96 * s, 'meadow.leaf'); blob(x - 22 * s, y - 26 * s, 50 * s, 'meadow.fresh'); }
@@ -126,6 +140,7 @@ export function canopy(c, W, H, t = 0, sway = 0){
 }
 /* the grass tufts along the very front */
 export function frontGrass(c, W, H){
+  if (aiOn('orchard-backdrop')) return;                /* (the backdrop picture has its own grass along the front) */
   const s = H / 1080;
   c.fillStyle = color('meadow.deep');
   for (let x = 0; x < W; x += 34 * s){ c.beginPath(); c.moveTo(x, H); c.lineTo(x + 8 * s, H - (34 + ((x / s) % 3) * 8) * s); c.lineTo(x + 16 * s, H); c.fill(); }
@@ -142,6 +157,7 @@ function hill(c, W, H, y, amp, col, ph, f){
 
 /* ---------------------------------------------------------------- the squirrel: scampers along the canopy's edge (scenery, no edge); dir 1 to the right, run 0..1 its stride */
 export function squirrel(c, x, y, s, dir = 1, run = 0){
+  if (aiOn('squirrel-run')){ drawPic(c, 'squirrel-run', x, y - s * 0.3 - Math.abs(Math.sin(run * TAU)) * s * 0.06, s * 0.62, { flip: dir < 0 }); return; }
   c.save(); c.translate(x, y); c.scale(dir, 1);
   const fur = color('autumn.amber'), dark = color('autumn.amber', 'shade'), b = Math.sin(run * TAU) * s * 0.04;
   /* the big bushy tail */
