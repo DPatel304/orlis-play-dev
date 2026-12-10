@@ -27,7 +27,7 @@ export function openArtPicker(){
   if (document.getElementById('artpick')) return;
   const st = document.createElement('style'); st.textContent = CSS(); document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'artpick'; document.body.appendChild(el);
-  const aiNow = () => { try { return localStorage.getItem('orlis.art') === 'ai'; } catch { return false; } };
+  const aiNow = () => { try { return localStorage.getItem('orlis.art') !== 'code'; } catch { return true; } };
   const render = () => {
     const slots = Object.keys(SLOTS);
     el.innerHTML = `<h1>Art picker</h1>

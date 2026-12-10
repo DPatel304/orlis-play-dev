@@ -103,7 +103,7 @@ The picks live in the server's database (table `asset_picks`, one per asset id) 
 
 ## Art slots (pictures) and the Art picker
 
-The AI art (behind `?art=ai`, `app/src/games/pilot-art.js`) is organised as **slots**: one picture per piece, named by its file in
+The AI art (on by default since 2026-12-10; `?art=code` or the Art picker's switch shows the code art; `app/src/games/pilot-art.js`) is organised as **slots**: one picture per piece, named by its file in
 `app/src/art/pilot/` (`autumn-tree.webp` is the slot `autumn-tree`). Games ask for the slot (`aiOn('autumn-tree')`, `drawPic(c, 'autumn-tree', ...)`)
 and fall back to their code art when it has no picture. **To swap a piece's art everywhere, replace that file, same name.** Other tries sit beside it
 as `<slot>~<n>.webp`; the **Art picker** (`?artpick`, `app/src/ui/art-picker.js`) shows every slot with today's code art and each version, lets the
