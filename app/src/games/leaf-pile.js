@@ -33,7 +33,7 @@ import { JumpWatch, HOP } from '../tracking/jump.js';
 import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 import { MomentSlot } from './moments.js';
-import { aiOn, drawPic, drawTinted } from './pilot-art.js';
+import { aiOn, pic, drawPic, drawTinted } from './pilot-art.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -509,7 +509,13 @@ class LeafPile {
     if (aiOn('orchard-backdrop@autumn')) drawPic(c, 'orchard-backdrop@autumn', W / 2, H / 2, H, { w: W });
     else this.scene.drawBack(c, W, H);
     /* the big tree (it shakes in the leaf shower) */
-    bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
+    const tp = pic('autumn-tree');
+    if (tp){
+      /* the AI autumn tree (pilot-art.js): foot at the same spot as the code tree, about as tall; the shower sways it from the foot */
+      const th = U * 600, tw = th * tp.width / tp.height, sw = Math.sin(this.t * 30) * this.shake * 0.014;
+      c.save(); c.fillStyle = alpha('shade.shadow', 0.15); c.beginPath(); c.ellipse(W * 0.30 + 20 * U, H * 0.70 + 6 * U, 190 * U, 22 * U, 0, 0, Math.PI * 2); c.fill();
+      c.translate(W * 0.30, H * 0.70 + 4 * U); c.rotate(sw); c.drawImage(tp, -tw / 2, -th, tw, th); c.restore();
+    } else bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     /* leaves on the ground behind the pile, the pile, then the rest */
     const sorted = [...this.leaves].sort((a, b) => a.y - b.y);

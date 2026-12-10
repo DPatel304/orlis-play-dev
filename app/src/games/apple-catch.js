@@ -434,7 +434,8 @@ class AppleCatch {
     if (t < t0 || t > t0 + len) return;
     const u = (t - t0) / len;
     const bx = W * (1.05 - 1.1 * u), by = H * (0.34 + 0.05 * Math.sin(u * 9));
-    if (aiOn('bluebird-fly')) drawPic(c, 'bluebird-fly', bx, by, H * 0.085, { sy: 0.85 + 0.15 * Math.sin(t * 6 * 6.2832 / 3), rot: -0.12 });
+    /* the AI bluebird: a side-on pair, wings up and wings down, swapped six times a second; it faces right, so mirror it to fly left */
+    if (aiOn('bluebird-up') && aiOn('bluebird-down')) drawPic(c, Math.floor(t * 6) % 2 ? 'bluebird-down' : 'bluebird-up', bx, by, H * 0.07, { flip: true, rot: 0.06 * Math.sin(t * 6) });
     else bird(c, bx, by, H * 0.035, t * 6);
   }
   _butterfly(c, W, H){

@@ -57,14 +57,14 @@ function rim(c, cx, top, w, d, near){
   c.restore();
 }
 export function basketBack(c, cx, top, w, d){
-  if (aiOn('basket-back') && aiOn('basket-front')){ drawPic(c, 'basket-back', cx, top - d * 0.05, d * 0.62, { w: w * 0.98 }); return; }
+  if (aiOn('basket-back') && aiOn('basket-front')){ drawPic(c, 'basket-back', cx, top - d * 0.115, d * 0.75, { w: w * 0.98 }); return; }
   c.fillStyle = color('thing.cocoa', 'shade'); c.beginPath(); c.ellipse(cx, top, w / 2, d * 0.27, 0, 0, TAU); c.fill();
   rim(c, cx, top, w, d, false);
 }
 export function basketFront(c, cx, top, w, d, glow = 0){
   if (aiOn('basket-back') && aiOn('basket-front')){
-    drawPic(c, 'basket-front', cx, top + d * 0.45, d * 1.25, { w: w * 1.04 });
-    if (glow > 0){ c.save(); c.globalAlpha = 0.35 * glow; c.globalCompositeOperation = 'lighter'; drawPic(c, 'basket-front', cx, top + d * 0.45, d * 1.25, { w: w * 1.04 }); c.restore(); }
+    drawPic(c, 'basket-front', cx, top + d * 0.39, d * 1.13, { w: w * 1.04 });
+    if (glow > 0){ c.save(); c.globalAlpha = 0.35 * glow; c.globalCompositeOperation = 'lighter'; drawPic(c, 'basket-front', cx, top + d * 0.39, d * 1.13, { w: w * 1.04 }); c.restore(); }
     return;
   }
   const rimH = d * 0.27, lw = Math.max(2, d * 0.07);

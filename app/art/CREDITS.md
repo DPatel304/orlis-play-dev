@@ -14,11 +14,15 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | File | From | Notes |
 |---|---|---|
 | apple@red, apple@golden, apple@orange | ComfyUI, tries 1, 3, 3 | pink cheeks the prompt asked against |
-| basket-back, basket-front | tries 2, 4 | flat rather than woven |
+| basket-back, basket-front | round 3: basket-back_5, basket-front_7 | woven; img2img from a drawn layout at 0.6 / 0.78 |
 | squirrel-run, squirrel-sit | tries 4, 1 | |
-| bluebird-fly | try 4 | front-on, not side-on |
+| bluebird-up, bluebird-down | round 3: side-up_4, side-down_4 | side-on, a 2-frame flap; img2img from a drawn layout at 0.65 |
+| autumn-tree | round 3: autumn-tree_8 | Leaf Pile's big tree; img2img at 0.8; a white gap by the trunk taken out |
 | butterfly | try 1 | |
 | cloud-1, cloud-2 | tries 3, 2 | not used yet (the backdrop has its own clouds) |
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
 | orchard-backdrop, orchard-backdrop@autumn | try 1 | |
 | canopy-and-trunks | try 1 | |
+
+Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
+the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.

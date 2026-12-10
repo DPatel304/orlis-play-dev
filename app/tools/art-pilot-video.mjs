@@ -14,7 +14,7 @@ const OUT = resolve(opt('out', join(tmpdir(), 'art-pilot.mp4'))), SECS = +opt('s
 mkdirSync(dirname(OUT), { recursive: true });
 /* which stretch of each round to show: the moments with the most of the pilot's pieces on screen */
 const GAMES = [
-  { id: 'apple-catch', name: 'Apple Catch', from: 28 },
+  { id: 'apple-catch', name: 'Apple Catch', from: 16 },
   { id: 'leaf-pile', name: 'Leaf Pile', from: 30 },
 ];
 const VIRTUAL = () => {
