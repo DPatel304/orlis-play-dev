@@ -1,5 +1,5 @@
 /* Strike a Pose (LABS): the drawing. The Toy Works hall (owner's pick, Look C3, 2026-12-10): a long, calm steel assembly hall that the line rides
-   through (one long map, one camera), and for each child a conveyor belt running off into the haze. Each child is a toy robot riding their belt; down it comes a tester: a board in one of the object colours
+   through (one long map, one camera), and one wide conveyor belt running off into the haze with every child's toy on it side by side (Look C4). Each child is a toy robot riding their belt; down it comes a tester: a board in one of the object colours
    (0078/0111, white dots, an ink edge) held in a steel frame with three lights, with a hole cut in it in the shape of Cubo striking a pose. Pass the test and a
    robot arm adds the toy's next part (paint, antenna, buttons, ears, gold stars). The figure is a chunky cube kid in the kit's look (the player's colour with its
    shade on the right and light on top, the tall oval eyes, an ink edge) with long block arms and a big head, so the shapes read from the sofa; the hole is cut
@@ -33,11 +33,16 @@ export function drawKid(c, j, col){
   };
   const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
   c.save();
-  /* legs, with dark shoes pointing outward */
+  /* legs, each standing in a flat-soled robot boot: a rounded block a little wider than the leg, toes a touch outward, with a dark sole */
   for (const s of ['L', 'R']){
     const h = j['hip' + s], k = j['knee' + s], a = j['ankle' + s], out = s === 'L' ? -1 : 1;
-    limb([h, k, a], T * 0.36, dark);
-    limb([{ x: a.x - out * T * 0.02, y: a.y }, { x: a.x + out * T * 0.16, y: a.y + T * 0.03 }], T * 0.2, color('fur.charcoal'));
+    const up = unit(a, k);
+    limb([h, k, { x: a.x + up.x * T * 0.1, y: a.y + up.y * T * 0.1 }], T * 0.36, dark);
+    const bw = T * 0.5, bh = T * 0.22, bx = a.x - bw / 2 + out * T * 0.04, by = a.y - bh * 0.4;
+    c.beginPath(); c.roundRect(bx, by, bw, bh, [bh * 0.5, bh * 0.5, bh * 0.18, bh * 0.18]);
+    c.fillStyle = col; c.fill();
+    c.save(); c.clip(); c.fillStyle = dark; c.fillRect(bx, by + bh * 0.72, bw, bh); c.restore();
+    c.strokeStyle = ink; c.lineWidth = e * 1.3; c.stroke();
   }
   /* the torso: a rounded block, its right side in shade */
   const q = [j.shoulderL, j.shoulderR, j.hipR, j.hipL], r = T * 0.12;
@@ -100,10 +105,17 @@ export const MAP = (() => {
   }
   return m;
 })();
-const hallHalf = (lanes, H) => H / 1080 * (lanes === 1 ? 1500 : lanes === 2 ? 2600 : 5200);
+/* One belt for everyone (owner, 2026-12-10: "can all four players share one lane and still be visible?", mock-up C4): a single belt down the middle of the hall,
+   wide enough for every toy side by side. beltHalf: its half width at the toys. With more children the hall's walls step out just past the belt's rails, so the
+   machines along the sides still show. */
+export const beltHalf = (W, H, lanes) => lanes === 1 ? laneSizes(W, H, 1).wallW * 0.6 : W * (lanes === 2 ? 0.43 : 0.47);
+const hallHalf = (lanes, W, H) => lanes === 1 ? H / 1080 * 1500 : beltHalf(W, H, lanes) * 1.18 + W * 0.16;
+/* Where child k's hole is across the one belt when its tester is at scale s (1 at the toys): the belt runs to the middle of the far end, so far testers bunch up
+   toward the middle and spread out to the children as they come. */
+export const testerX = (W, lanes, k, s) => W / 2 + (laneX(W, lanes, k) - W / 2) * s;
 /* o.cam: how far along the line the camera is (toy-lengths) */
 export function backdrop(c, W, H, t, lanes, o = {}){
-  const cam = o.cam || 0, K = hallCamera(H), Xw = hallHalf(lanes, H), cx = W / 2, u = H / 1080;
+  const cam = o.cam || 0, K = hallCamera(H), Xw = hallHalf(lanes, W, H), cx = W / 2, u = H / 1080;
   c.save();
   c.fillStyle = color(HALL.wall); c.fillRect(0, 0, W, H);
   const fg = c.createLinearGradient(0, K.yv, 0, H); fg.addColorStop(0, color(HALL.haze)); fg.addColorStop(0.25, color(HALL.floor, 'light')); fg.addColorStop(1, color(HALL.floor));
@@ -124,9 +136,8 @@ export function backdrop(c, W, H, t, lanes, o = {}){
   /* the map's things, far ones first */
   const vis = MAP.map(it => ({ ...it, z: it.d - cam })).filter(it => it.z > K.zNear * 0.6 && it.z < ZFOG).sort((a, b) => b.z - a.z);
   for (const it of vis) mapThing(c, it, W, H, K, lanes, Xw);
-  /* the belts, one per child, in the same camera */
-  const { wallW } = laneSizes(W, H, lanes);
-  for (let k = 0; k < lanes; k++) belt(c, laneX(W, lanes, k), wallW * 0.6, cam, H, K);
+  /* the one belt, in the same camera */
+  belt(c, cx, beltHalf(W, H, lanes), cam, H, K);
   c.restore();
 }
 function mapThing(c, it, W, H, K, lanes, Xw){
@@ -143,7 +154,7 @@ function mapThing(c, it, W, H, K, lanes, Xw){
     const yc = y - 1300 * u * s, bh = 40 * u * s;
     if (yc + bh > 0){
       c.fillStyle = color(HALL.dark); c.fillRect(cx - Xw * s, yc - bh, Xw * s * 2, bh); c.strokeRect(cx - Xw * s, yc - bh, Xw * s * 2, bh);
-      const xs = lanes === 1 ? [cx - 420 * u * s, cx + 420 * u * s] : Array.from({ length: lanes }, (_, i) => laneX(W, lanes, i));
+      const xs = lanes === 1 ? [cx - 420 * u * s, cx + 420 * u * s] : Array.from({ length: lanes }, (_, i) => testerX(W, lanes, i, s));
       for (const lx of xs){
         const ly = yc + 160 * u * s, r = 46 * u * s;
         c.beginPath(); c.moveTo(lx, yc); c.lineTo(lx, ly - r * 0.5); c.stroke();
@@ -324,6 +335,18 @@ export function drawGuideFill(c, baked, x, foot, wallW, wallH, k){
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ the approach */
+/* With two or more children the testers come as one gantry across the belt: a steel post at each end and one long beam over all the holes. Drawn before the
+   holes' own frames. (foot: the testers' foot line; s: their scale; L: laneSizes.) */
+export function gantryBeam(c, W, H, lanes, L, foot, s, o = {}){
+  if (lanes < 2) return;
+  const x0 = testerX(W, lanes, 0, s) - L.wallW * 0.56 * s, x1 = testerX(W, lanes, lanes - 1, s) + L.wallW * 0.56 * s;
+  const top = foot - L.wallH * s * 1.2, bh = L.wallH * s * 0.09;
+  c.save(); c.globalAlpha = o.alpha ?? 1; c.lineJoin = 'round';
+  c.fillStyle = color('toy.steel'); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(1, H * 0.0028 * s);
+  for (const x of [x0, x1]){ c.fillRect(x - bh * 0.4, top, bh * 0.8, foot - top); c.strokeRect(x - bh * 0.4, top, bh * 0.8, foot - top); }
+  c.beginPath(); c.roundRect(x0 - bh * 0.6, top - bh, x1 - x0 + bh * 1.2, bh * 1.3, bh * 0.4); c.fill(); c.stroke();
+  c.restore();
+}
 /* How big a wall is (s, 1 at the child) and where its foot is, u (0..1) of the way down its path. It sets off as a speck at the horizon and slides the whole
    length of the path: a steady part (half of its growth comes evenly) and a gathering part (the rest comes as u cubed), so it is seen coming the whole
    time and still rushes in at the end, with no jump in the last moment. The foot follows the path's own perspective (the path's width there is the wall's).

@@ -19,7 +19,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, HALL_SPEED, HORIZON, FEET } from './strike-a-pose-art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './strike-a-pose-art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
@@ -220,8 +220,9 @@ class StrikeAPose {
     const bob = Math.abs(Math.sin(this.t * 17 + w.t)) * L.wallH * s * 0.018 * (0.3 + u), foot = base - bob, rock = Math.sin(this.t * 23 + w.t) * 0.012 * u;
     const wob = (w.wobble ? Math.sin(this.t * 9) * 0.08 * (1 - u * 0.7) : 0) + rock, sq = w.wobble ? Math.sin(this.t * 13) * 0.05 * (1 - u) : 0;
     const fadeIn = Math.min(1, u / 0.06);
+    if (fadeIn > 0.5) gantryBeam(c, W, H, this.lanes, L, foot, s, { alpha: fadeIn });
     for (let k = 0; k < this.lanes; k++){
-      const x = laneX(W, this.lanes, k);
+      const x = testerX(W, this.lanes, k, s);
       if (w.peek && w.baked && w.baked.lm){
         /* the animal looks through the hole's head while the wall is far, then ducks away before it arrives */
         const k2 = u < 0.15 ? u / 0.15 : u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.12);
@@ -233,8 +234,10 @@ class StrikeAPose {
     }
   }
   _drawFront(c, W, H, L, w){
+    const pa = w.state === 'here' ? 0 : Math.min(1, (this.t - w.at - HOLD) / PASS), ps = 1 + pa * pa * 2.6;
+    gantryBeam(c, W, H, this.lanes, L, L.floor + L.wallH * pa * pa * 1.6, ps, { alpha: (1 - pa) * (1 - pa) * (1 - pa) });
     for (let k = 0; k < this.lanes; k++){
-      const x = laneX(W, this.lanes, k), who = this._seatInLane(k);
+      const x = testerX(W, this.lanes, k, ps), who = this._seatInLane(k);
       const fit = who != null && w.result && w.result[who];
       if (w.state === 'here'){
         const a = (this.t - w.at) / HOLD;

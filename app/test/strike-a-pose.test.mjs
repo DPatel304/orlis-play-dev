@@ -275,3 +275,17 @@ test('the toy factory: every pass adds a part (a golden test two), five parts fi
   assert.ok(toys * PARTS.length <= stars, 'every part was earned by a pass');
   assert.equal(g.toys[1], 0);
 });
+
+/* ---------------------------------------------------------------- one belt for everyone (owner, 2026-12-10, Look C4) */
+test('one belt for everyone: the toys stand side by side on one wide belt, and the holes spread from the belt\'s middle out to each child as the tester comes', () => {
+  const W = 1920, H = 1080;
+  for (const lanes of [2, 3, 4]){
+    const hw = ART.beltHalf(W, H, lanes);
+    for (let k = 0; k < lanes; k++){
+      const x = ART.laneX(W, lanes, k);
+      assert.ok(Math.abs(x - W / 2) < hw, `child ${k + 1} of ${lanes} stands on the one belt`);
+      assert.equal(ART.testerX(W, lanes, k, 1), x, 'at the child the hole is right at the child');
+      assert.ok(Math.abs(ART.testerX(W, lanes, k, 0.2) - W / 2) <= Math.abs(x - W / 2) * 0.2 + 1e-9, 'far away it is nearer the belt\'s middle');
+    }
+  }
+});
