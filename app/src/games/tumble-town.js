@@ -236,6 +236,10 @@ class TumbleTown {
       else if (e.kind === 'pop'){ if (this.t - (this.lastPop || 0) > 0.15){ this.lastPop = this.t; play(() => sfx.tumbleGumballs()); } }
       else if (e.kind === 'gold'){ play(() => { sfx.gold(); sfx.sparkles(); sfx.tada && sfx.tada(); }); this.cheer = 1; }
       else if (e.kind === 'domino' && e.line === 'A'){ play(() => sfx.tumbleClack(0)); }
+      /* the front of town: a tower tipping (a swish), one bursting on the ground (a big crunch), a trolley sent off down its rail (a swish and a clack) */
+      else if (e.kind === 'towerTip'){ if (this.t - (this.lastTip || 0) > 0.2){ this.lastTip = this.t; play(() => sfx.whoosh()); } }
+      else if (e.kind === 'towerDown'){ if (this.t - this.lastHit > 0.12){ this.lastHit = this.t; play(() => sfx.tumbleCrunch(1.2)); } }
+      else if (e.kind === 'trolley'){ play(() => { sfx.whoosh(); sfx.tumbleClack(3); }); }
     }
     if (!s.said && T.landed){ s.said = true; this._say(WORDS.jump); }
     T.out.length = 0;

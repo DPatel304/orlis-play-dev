@@ -1,0 +1,49 @@
+# "Owner OK" (0139, docs/branching.md): passes on its own for small changes; for big or risky ones
+# (tools/risk-check.mjs: shared systems, Home games, removing games) it waits for the "owner approved" label.
+# Its own workflow, so adding a label re-runs only this check, never the tests.
+name: Owner OK
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: owner-ok-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  owner-ok:
+    name: Owner OK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      # The PR's merge commit: its first parent is main as it is now, so the diff is exactly what this PR changes.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Big or risky?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'owner approved') }}
+        run: |
+          set +e
+          reasons=$(node tools/risk-check.mjs HEAD^1 HEAD)
+          risky=$?
+          set -e
+          echo "$reasons"
+          if [ "$risky" = 2 ]; then exit 1; fi
+          if [ "$risky" = 1 ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f 'labels[]=needs owner' > /dev/null || true
+            { echo "### Needs Dharmesh's OK"; echo; echo "$reasons"; } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$APPROVED" = true ]; then echo "Owner approved: OK to land."; exit 0; fi
+            echo "::error::A big or risky change: it lands once Dharmesh approves it (the 'owner approved' label)."
+            exit 1
+          fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/needs%20owner" > /dev/null 2>&1 || true

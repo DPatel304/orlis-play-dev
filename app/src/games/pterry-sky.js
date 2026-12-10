@@ -32,8 +32,8 @@ export class PterrySky extends PteroFlight {
   constructor(n){ super(n); this.nextAt = 2; this.lat = 0; this.tick = 0; this.artTick = -1; this.dt = 1 / 60; }
   /* a wonder appears farther ahead than in the painted game (about 130 m in the scene, well inside the clear air) so it grows into view in the distance instead of popping up close by (owner, 2026-12-09) */
   _spawn(){
-    const p = this._routeAt(SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]), (Math.random() * 2 - 1) * LANE * 0.6);
-    this.wonders.push({ x: p.x, z: p.z, w: WONDERS[this.nth % WONDERS.length], born: this.t });
+    const lat = (Math.random() * 2 - 1) * LANE * 0.6, p = this._routeAt(SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]), lat);
+    this.wonders.push({ x: p.x, z: p.z, lat, w: WONDERS[this.nth % WONDERS.length], born: this.t });
     this.nth++;
   }
   /* a trail of rings and fruit along the route, weaving gently across the lane and drifting up and down */
@@ -41,16 +41,16 @@ export class PterrySky extends PteroFlight {
     let d = 17 + Math.random() * 4, lat = clamp(this.lat + (Math.random() - 0.5) * 6, -LANE * 0.8, LANE * 0.8), alt = clamp(this.alt + (Math.random() - 0.5) * 1.6, 1.8, 4.2);
     const wave = Math.random() * 6, fruit = FRUIT[(Math.random() * FRUIT.length) | 0], dl = (Math.random() - 0.5) * 2.4;
     for (let n = 0; n < 5; n++){
-      const p = this._routeAt(d, clamp(lat, -LANE * 0.85, LANE * 0.85));
-      this.treats.push({ x: p.x, z: p.z, alt: clamp(alt + Math.sin(wave + n * 0.9) * 0.5, 1.7, 4.3), kind: n % 2 ? fruit : 'ring', got: false });
+      const l = clamp(lat, -LANE * 0.85, LANE * 0.85), p = this._routeAt(d, l);
+      this.treats.push({ x: p.x, z: p.z, lat: l, alt: clamp(alt + Math.sin(wave + n * 0.9) * 0.5, 1.7, 4.3), kind: n % 2 ? fruit : 'ring', got: false });
       d += 3.4; lat += dl; alt += (Math.random() - 0.5) * 0.3;
     }
   }
   /* a soft cloud across the route (never on top of anything to collect) */
   _puff(){
-    const p = this._routeAt(22 + Math.random() * 5, (Math.random() * 2 - 1) * LANE * 0.7), alt = clamp(this.alt + (Math.random() - 0.5) * 1.2, 1.5, 4.4);
+    const lat = (Math.random() * 2 - 1) * LANE * 0.7, p = this._routeAt(22 + Math.random() * 5, lat), alt = clamp(this.alt + (Math.random() - 0.5) * 1.2, 1.5, 4.4);
     if (this.treats.some(q => !q.got && Math.hypot(q.x - p.x, q.z - p.z) < 4.5)) return false;
-    this.puffs.push({ x: p.x, z: p.z, alt, bumped: false, born: this.t });
+    this.puffs.push({ x: p.x, z: p.z, lat, alt, bumped: false, born: this.t });
     return true;
   }
 
