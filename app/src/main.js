@@ -28,6 +28,8 @@ import { remote, typing } from './ui/remote.js';
 import { installGamepad } from './ui/gamepad.js';
 import { account, welcome } from './ui/account.js';
 import { rememberRound } from './ui/smoothness.js';
+/* ?artpick opens the Art picker over the app (ui/art-picker.js): every art slot and its versions, pick one per slot on this screen */
+if (/[?&]artpick\b/.test(location.search)) import('./ui/art-picker.js').then(m => (document.body ? m.openArtPicker() : addEventListener('DOMContentLoaded', m.openArtPicker)));
 import { buildReport, gpuName } from './ui/perfreport.js';
 import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';

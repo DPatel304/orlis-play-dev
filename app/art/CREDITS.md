@@ -26,3 +26,6 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
+
+Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 7 and 5), basket-front~2 (try 6),
+bluebird-up~2 and bluebird-down~2 (tries 2 and 3).

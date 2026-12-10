@@ -101,6 +101,15 @@ The picks live in the server's database (table `asset_picks`, one per asset id) 
   contact sheet to look at, `--check` says whether the module is in step). `app/test/kit2d-assets.test.mjs` fails when it is not.
 - Screenshots of the page: `docs/assets-library/`.
 
+## Art slots (pictures) and the Art picker
+
+The AI art (behind `?art=ai`, `app/src/games/pilot-art.js`) is organised as **slots**: one picture per piece, named by its file in
+`app/src/art/pilot/` (`autumn-tree.webp` is the slot `autumn-tree`). Games ask for the slot (`aiOn('autumn-tree')`, `drawPic(c, 'autumn-tree', ...)`)
+and fall back to their code art when it has no picture. **To swap a piece's art everywhere, replace that file, same name.** Other tries sit beside it
+as `<slot>~<n>.webp`; the **Art picker** (`?artpick`, `app/src/ui/art-picker.js`) shows every slot with today's code art and each version, lets the
+owner pick one for that screen (localStorage `orlis.artpick`), and copies the picks as lines for Claude, who then renames the picked file to the
+slot's name. The folder is read at build time (`import.meta.glob`), so adding a file needs no code change. Credits for every file: `app/art/CREDITS.md`.
+
 ## Speed
 
 The TV PC may have no strong graphics chip, so the 2D kit is built to be cheap (`docs/draw-speed.md`):
