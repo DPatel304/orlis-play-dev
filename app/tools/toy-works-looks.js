@@ -15,7 +15,7 @@ import { rr, FONT } from './gifts-mock-art.js';
 
 const W = 1920, H = 1080, cv = document.getElementById('c'), c = cv.getContext('2d');
 const Q = new URLSearchParams(location.search);
-let LOOK = Q.get('look') || 'c2', LANES = +(Q.get('lanes') || 1);
+let LOOK = Q.get('look') || 'c3', LANES = +(Q.get('lanes') || 1);
 const HZ = H * HORIZON, FL = H * FLOOR, TAU = Math.PI * 2;
 let SOFT = false;                                     /* (C2: the hall's lines are soft, so it sits back) */
 const ink = () => SOFT ? color('shade.mid') : color('shade.ink');
@@ -404,8 +404,155 @@ function lookC2(lanes, t){
   floorLine(bl, br);
   SOFT = false;
 }
+/* ---------------------------------------------------------------- look C3: the assembly hall as one long map, seen by one camera (owner, 2026-12-10: "Is there a reason
+   the movement doesn't align with the conveyor belt? Does it make sense to build the actual level as a long map, and things are put in a specific place so you can
+   tell we are really moving past it?").
+   The level is a list of things at fixed distances along the line (pillars, presses, shelves, tanks, lamps, the testers). The camera rides the line at one steady
+   speed, and everything (the belt's ribs and rollers, the testers, the walls and what stands by them, the lamps overhead) is drawn by the same perspective: at
+   distance z (1 = where the toy stands) a thing is 1/z of its size and stands at y = YV + (FL - YV) / z. Nothing loops or is faked: a pillar you pass is gone.
+   With more children the side walls move out of view, so the lamps and girders overhead (which span every lane) carry the passing.
+   Colours: greys and steel with one quiet teal, under a haze that thickens with distance, so the hall sits behind the toys and the testers. */
+const YV = H * 0.215, SPEED = 2.2, ZFOG = 12, ZNEAR = 0.9;
+const yAt = (z) => YV + (FL - YV) / z;
+const C3 = { wall: 'space.dust', floor: 'toy.steel', thing: 'shade.card', dark: 'shade.mid', accent: 'thing.teal', haze: 'shade.paper' };
+const fog = (z) => clamp(1 - (z - ZFOG * 0.55) / (ZFOG * 0.45));
+/* the map: what stands where along the line (distance from the start, in toy-heights); one fixed list, the same every round */
+const MAP = (() => {
+  const m = [];
+  for (let d = 2; d < 260; d += 3.2){
+    m.push({ d, kind: 'pillar' });
+    m.push({ d, kind: 'girder' });
+    const n = Math.round(d / 3.2);
+    m.push({ d: d + 1.6, kind: ['press', 'shelf', 'tank', 'shelf', 'press', 'crates'][n % 6], side: n % 2 ? 1 : -1 });
+    m.push({ d: d + 1.6, kind: ['tank', 'press', 'shelf', 'crates', 'shelf', 'press'][n % 6], side: n % 2 ? -1 : 1 });
+  }
+  return m;
+})();
+function wallX(lanes){ return lanes === 1 ? 1500 : lanes === 2 ? 2600 : 5200; }
+function hallC3(lanes, cam){
+  const Xw = wallX(lanes), cx = W / 2, yv = YV;
+  /* the ceiling and walls behind everything, then the floor and the far haze */
+  c.fillStyle = color(C3.wall); c.fillRect(0, 0, W, H);
+  const fg = c.createLinearGradient(0, yv, 0, H); fg.addColorStop(0, color(C3.haze)); fg.addColorStop(0.25, color(C3.floor, 'light')); fg.addColorStop(1, color(C3.floor));
+  c.fillStyle = fg; c.fillRect(0, yv, W, H - yv);
+  /* the walls: everything above the line where each wall meets the floor */
+  for (const side of [-1, 1]){
+    const xf = cx + side * Xw / 60, xn = cx + side * Xw / ZNEAR;
+    c.beginPath(); c.moveTo(xf, yAt(60)); c.lineTo(xn, yAt(ZNEAR)); c.lineTo(side < 0 ? -10 : W + 10, yAt(ZNEAR)); c.lineTo(side < 0 ? -10 : W + 10, -10); c.lineTo(xf, -10); c.closePath();
+    c.fillStyle = color(C3.wall); c.fill();
+    /* a darker skirting where the wall meets the floor, so the hall reads */
+    c.beginPath(); c.moveTo(xf, yAt(60)); c.lineTo(xn, yAt(ZNEAR)); c.lineTo(xn, yAt(ZNEAR) - 160 / ZNEAR); c.lineTo(xf, yAt(60) - 160 / 60); c.closePath(); c.fillStyle = color(C3.dark, 'light'); c.fill();
+  }
+  /* the far end: a soft glow, the hall going on */
+  const hz = c.createRadialGradient(cx, yv, 10, cx, yv, W * 0.35); hz.addColorStop(0, alpha(C3.haze, 1)); hz.addColorStop(1, alpha(C3.haze, 0));
+  c.fillStyle = hz; c.fillRect(0, 0, W, H * 0.6);
+  /* the floor joints across the hall, fixed on the floor (so they pass at the camera's speed) */
+  c.strokeStyle = alpha('shade.mid', 0.25); c.lineWidth = 2;
+  for (let d = Math.ceil(cam); d < cam + 40; d += 1){ const z = d - cam; if (z < ZNEAR) continue; const y = yAt(z); c.globalAlpha = fog(z); c.beginPath(); c.moveTo(cx - Xw / z, y); c.lineTo(cx + Xw / z, y); c.stroke(); }
+  c.globalAlpha = 1;
+  /* the map's things, far ones first */
+  const vis = MAP.map(it => ({ ...it, z: it.d - cam })).filter(it => it.z > ZNEAR * 0.6 && it.z < ZFOG).sort((a, b) => b.z - a.z);
+  for (const it of vis) drawMapThing(it, lanes, Xw);
+}
+function drawMapThing(it, lanes, Xw){
+  const z = it.z, s = 1 / z, y = yAt(z), cx = W / 2, T = H * 0.1 * s;
+  c.save(); c.globalAlpha = fog(z); c.lineJoin = 'round'; c.strokeStyle = color('shade.mid'); c.lineWidth = Math.max(1, 3 * s);
+  if (it.kind === 'pillar'){
+    for (const side of [-1, 1]){
+      const x = cx + side * Xw * s, w = 120 * s, top = yAt(z) - 1300 * s;
+      if (x + w < 0 || x - w > W) continue;
+      c.fillStyle = color('toy.steel'); c.fillRect(x - w / 2, top, w, y - top); c.strokeRect(x - w / 2, top, w, y - top);
+      c.fillStyle = alpha(C3.accent, 0.55); c.fillRect(x - w / 2, y - 90 * s, w, 30 * s);
+    }
+  } else if (it.kind === 'girder'){
+    /* a girder across the ceiling, with a lamp over each lane */
+    const yc = yAt(z) - 1300 * s, bh = 40 * s;
+    if (yc + bh > 0){
+      c.fillStyle = color(C3.dark); c.fillRect(cx - Xw * s, yc - bh, Xw * s * 2, bh); c.strokeRect(cx - Xw * s, yc - bh, Xw * s * 2, bh);
+      const n = Math.max(2, lanes);
+      for (let i = 0; i < n; i++){
+        const lx = lanes === 1 ? cx + (i ? 1 : -1) * 420 * s : laneX(W, lanes, i) + (cx - laneX(W, lanes, i)) * (1 - s * 0) * 0, ly = yc + 160 * s, r = 46 * s;
+        c.beginPath(); c.moveTo(lx, yc); c.lineTo(lx, ly - r * 0.5); c.stroke();
+        c.beginPath(); c.moveTo(lx - r * 1.3, ly + r * 0.6); c.quadraticCurveTo(lx, ly - r * 1.3, lx + r * 1.3, ly + r * 0.6); c.closePath(); c.fillStyle = color(C3.dark, 'light'); c.fill(); c.stroke();
+        c.beginPath(); c.arc(lx, ly + r * 0.62, r * 0.42, 0, Math.PI); c.fillStyle = color('room.glow'); c.fill();
+      }
+    }
+  } else {
+    const x = cx + it.side * (Xw - 300) * s, U = 130 * s;
+    if (x + U * 2 < 0 || x - U * 2 > W){ c.restore(); return; }
+    c.translate(x, y);
+    if (it.kind === 'press'){
+      c.fillStyle = color(C3.thing); rr(c, -U * 1.1, -U * 3.2, U * 2.2, U * 0.6, U * 0.15); c.fill(); c.stroke();
+      for (const sx of [-1, 1]){ c.fillRect(sx * U * 0.9 - U * 0.15, -U * 2.6, U * 0.3, U * 2.4); c.strokeRect(sx * U * 0.9 - U * 0.15, -U * 2.6, U * 0.3, U * 2.4); }
+      rr(c, -U * 0.5, -U * 2.0, U, U * 0.35, U * 0.08); c.fillStyle = color('toy.steel'); c.fill(); c.stroke();
+      rr(c, -U * 1.1, -U * 0.5, U * 2.2, U * 0.5, U * 0.1); c.fillStyle = color(C3.dark); c.fill(); c.stroke();
+    } else if (it.kind === 'shelf'){
+      c.fillStyle = color(C3.dark); for (const sx of [-1, 1]) c.fillRect(sx * U * 1.1 - U * 0.08, -U * 3.3, U * 0.16, U * 3.3);
+      for (let r = 0; r < 3; r++){ const yy = -U * (0.9 + r * 1.1); c.fillStyle = color(C3.dark); c.fillRect(-U * 1.2, yy, U * 2.4, U * 0.12);
+        for (let b = 0; b < 3; b++){ c.fillStyle = color((b + r) % 3 ? C3.thing : 'toy.steel'); rr(c, -U * 1.05 + b * U * 0.72, yy - U * 0.6, U * 0.6, U * 0.6, U * 0.08); c.fill(); c.stroke(); } }
+    } else if (it.kind === 'tank'){
+      c.fillStyle = color(C3.thing); rr(c, -U, -U * 2.6, U * 2, U * 2.6, U * 0.9); c.fill(); c.stroke();
+      c.beginPath(); c.arc(U * 0.3, -U * 1.5, U * 0.4, 0, TAU); c.fillStyle = color('shade.card'); c.fill(); c.stroke();
+      c.fillStyle = alpha(C3.accent, 0.55); c.fillRect(-U, -U * 0.7, U * 2, U * 0.2);
+    } else {
+      for (const [bx, by] of [[-0.6, 0], [0.55, 0], [0, -1]]){ c.fillStyle = color(by ? 'toy.steel' : C3.thing); rr(c, (bx - 0.5) * U, (by - 1) * U, U, U, U * 0.08); c.fill(); c.stroke(); }
+    }
+  }
+  c.restore();
+}
+/* the belt in the same camera: its ribs and rollers are fixed to the belt, and the belt moves with the hall (we ride the line) */
+function beltC3(x, hw1, cam){
+  const ink = color('shade.ink'), zf = 40;
+  c.fillStyle = color('toy.steel');
+  c.beginPath(); c.moveTo(x - hw1 * 1.18 / zf, yAt(zf)); c.lineTo(x + hw1 * 1.18 / zf, yAt(zf)); c.lineTo(x + hw1 * 1.18 / ZNEAR, yAt(ZNEAR)); c.lineTo(x - hw1 * 1.18 / ZNEAR, yAt(ZNEAR)); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = LW(); c.stroke();
+  c.fillStyle = color('fur.charcoal');
+  c.beginPath(); c.moveTo(x - hw1 / zf, yAt(zf)); c.lineTo(x + hw1 / zf, yAt(zf)); c.lineTo(x + hw1 / ZNEAR, yAt(ZNEAR)); c.lineTo(x - hw1 / ZNEAR, yAt(ZNEAR)); c.closePath(); c.fill();
+  for (let d = Math.ceil(cam / 0.5) * 0.5; d < cam + zf; d += 0.5){
+    const z = d - cam; if (z < ZNEAR) continue; const y = yAt(z), hw = hw1 / z;
+    c.strokeStyle = alpha('earth.snow', 0.16 * fog(z * 0.7)); c.lineWidth = Math.max(1, 8 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
+  }
+  for (let d = Math.ceil(cam); d < cam + 20; d += 1){
+    const z = d - cam; if (z < ZNEAR) continue; const y = yAt(z), hw = hw1 * 1.09 / z, r = 14 / z;
+    for (const sd of [-1, 1]){ c.globalAlpha = fog(z * 0.7); c.beginPath(); c.arc(x + sd * hw, y, r, 0, TAU); c.fillStyle = color('ui.gold'); c.fill(); c.strokeStyle = ink; c.lineWidth = Math.max(1, r * 0.25); c.stroke(); }
+  }
+  c.globalAlpha = 1;
+  /* the fog over the belt's far end */
+  const g = c.createLinearGradient(0, yAt(zf), 0, yAt(ZFOG * 0.6)); g.addColorStop(0, alpha(C3.haze, 1)); g.addColorStop(1, alpha(C3.haze, 0));
+  c.fillStyle = g; c.fillRect(x - hw1 * 1.2 / (ZFOG * 0.6), yAt(zf) - 2, hw1 * 2.4 / (ZFOG * 0.6), yAt(ZFOG * 0.6) - yAt(zf) + 2);
+}
+function playC3(lanes, t){
+  const L = laneSizes(W, H, lanes), cam = SPEED * t;
+  hallC3(lanes, cam);
+  for (let k = 0; k < lanes; k++) beltC3(laneX(W, lanes, k), L.wallW * 0.6, cam);
+  /* the testers stand on the map: tester k at distance SPEED * P * (k + 1); we reach it at t = P * (k + 1) */
+  const cyc = Math.floor(t / P), u = (t % P) / P, id = SHAPES[cyc % SHAPES.length], colour = cyc % 4;
+  const key = id + colour + lanes; if (!baked.has(key)) baked.set(key, bakeWall({ id, colour }, L.wallW, L.wallH, L.torso));
+  const zT = (P * (cyc + 1) - t) * SPEED + 1, here = zT <= 1.06;
+  /* the next one, far behind it, in the fog */
+  const id2 = SHAPES[(cyc + 1) % SHAPES.length], col2 = (cyc + 1) % 4, key2 = id2 + col2 + lanes, zT2 = zT + P * SPEED;
+  if (!baked.has(key2)) baked.set(key2, bakeWall({ id: id2, colour: col2 }, L.wallW, L.wallH, L.torso));
+  for (let k = 0; k < lanes; k++){
+    const x = laneX(W, lanes, k);
+    if (zT2 < ZFOG){ c.save(); c.globalAlpha = fog(zT2); drawWall(c, { id: id2, colour: col2 }, baked.get(key2), x, yAt(zT2), L.wallW, L.wallH, 1 / zT2, { lights: 'off' }); c.restore(); }
+    if (!here){ c.save(); c.globalAlpha = fog(zT); drawWall(c, { id, colour }, baked.get(key), x, yAt(zT), L.wallW, L.wallH, 1 / zT, { lights: zT < 4 ? 'cue' : 'off' }); c.restore(); }
+  }
+  const into = clamp((u - 0.45) / 0.3), from = anglesOf(id), stage = (cyc + (here ? 1 : 0)) % 6;
+  for (let k = 0; k < lanes; k++){
+    const x = laneX(W, lanes, k), ang = {}; for (const kk of ['armL', 'armR', 'legL', 'legR']) ang[kk] = STAND[kk].map((v, i) => lerp(v, from[kk][i], into)); ang.lean = lerp(0, from.lean || 0, into);
+    c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(x, FL - L.torso * 0.05, L.torso * 0.9, L.torso * 0.13, 0, 0, TAU); c.fill();
+    const st = (stage + k * 2) % 6;
+    drawToy(c, kidBody(ang, L.torso, x, FL - L.torso * FEET), fav(SEATS[k]), st);
+    if (st === 5) doneStamp(c, x + L.torso * (lanes === 1 ? 1.5 : 0.9), FL - L.torso * (lanes === 1 ? 2.9 : 3.3), L.torso * (lanes === 1 ? 0.55 : 0.38), 1);
+  }
+  /* a tester the toy has just passed slides on past it toward you (it is fixed to the map) */
+  if (zT > 0.6 && zT < 1.06) for (let k = 0; k < lanes; k++){ c.save(); c.globalAlpha = clamp((zT - 0.6) / 0.4); drawWall(c, { id, colour }, baked.get(key), laneX(W, lanes, k), yAt(zT), L.wallW, L.wallH, 1 / zT, { glow: 1, lights: 'pass' }); c.restore(); }
+  if (lanes === 1){ const T = L.torso, x = laneX(W, 1, 0); robotArm(c, x + Math.min(L.laneW * 0.4, T * 3.2), FL - T * 0.3, x + T * 0.5, FL - T * 2.4, 0, T, 1, null, fav('sky')); }
+  for (let k = 0; k < lanes; k++){ const st = (stage + k * 2) % 6; buildTray(c, laneX(W, lanes, k), H * 0.972, Math.min(H * 0.03, L.laneW * 0.045), fav(SEATS[k]), st); }
+}
 export function frame(look, lanes, t){
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  if (look === 'c3'){ playC3(lanes, t); hud(lanes, '1:' + String(20 - Math.floor(t) % 20).padStart(2, '0'), 3 + Math.floor(t / P)); return; }
   if (look === 'c') lookC(lanes, t); else if (look === 'c2') lookC2(lanes, t); else if (look === 'd') lookD(lanes, t); else lookE(lanes, t);
   play(lanes, t, look);
   if (look === 'd') gatesOver(lanes, t);
