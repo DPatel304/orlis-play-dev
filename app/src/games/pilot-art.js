@@ -1,54 +1,68 @@
-/* The AI art pilot (2026-12-10, the owner: "do the pilot"; plan: the Orlis Play shared art kit for AI). Pictures made with an image
-   model (ComfyUI, Juggernaut XL, on the owner's PC), cleaned up (trimmed, the backdrop's greens remapped to palette autumn colours for
-   Leaf Pile) and kept in app/src/art/pilot/. Apple Catch and Leaf Pile draw them in place of their code art ONLY when the switch is on:
+/* Art slots (2026-12-10, the owner: "can we make it easy to 'swap' out art for each asset?"). Started as the AI art pilot (the owner:
+   "do the pilot"; plan: the Orlis Play shared art kit for AI).
 
+   Every picture is a SLOT, named by its file in app/src/art/pilot/: autumn-tree.webp is the slot 'autumn-tree'. Games ask for the slot,
+   never a file. To swap a piece's art everywhere, put a new picture in that folder under the same name. Other tries sit beside it as
+   <slot>~<n>.webp (autumn-tree~2.webp): they ship, are never drawn unless picked, and the Art picker (?artpick, ui/art-picker.js)
+   shows every slot with its versions so the owner can choose one on that screen (saved in localStorage 'orlis.artpick',
+   { slot: 'autumn-tree~2' | 'code' }); its "Copy for Claude" list is how a pick becomes the slot's file for everyone.
+   The folder is read at build time (import.meta.glob), so a new file needs no code change.
+
+   The pictures are drawn in place of the code art ONLY when the switch is on:
      ?art=ai in the address, or localStorage 'orlis.art' = 'ai' (window.__setArt('ai' | 'code') flips it live, for the tools).
+   Off (the default) nothing changes: every game draws exactly as before. A slot with no picture, one picked as 'code', one not loaded
+   yet, or no Image at all (the Node tests) falls back to the code art, so a swap can never leave a hole. Credits: app/art/CREDITS.md. */
 
-   Off (the default) nothing changes: every game draws exactly as before. A picture that has not loaded yet (or no Image at all, as in
-   the Node tests) falls back to the code art, so this can never leave a hole. Credits: app/art/CREDITS.md. */
-
-const FILES = {
-  'apple@red': new URL('../art/pilot/apple@red.webp', import.meta.url).href,
-  'apple@golden': new URL('../art/pilot/apple@golden.webp', import.meta.url).href,
-  'apple@orange': new URL('../art/pilot/apple@orange.webp', import.meta.url).href,
-  'basket-back': new URL('../art/pilot/basket-back.webp', import.meta.url).href,
-  'basket-front': new URL('../art/pilot/basket-front.webp', import.meta.url).href,
-  'squirrel-run': new URL('../art/pilot/squirrel-run.webp', import.meta.url).href,
-  'squirrel-sit': new URL('../art/pilot/squirrel-sit.webp', import.meta.url).href,
-  'bluebird-up': new URL('../art/pilot/bluebird-up.webp', import.meta.url).href,
-  'bluebird-down': new URL('../art/pilot/bluebird-down.webp', import.meta.url).href,
-  'autumn-tree': new URL('../art/pilot/autumn-tree.webp', import.meta.url).href,
-  'butterfly': new URL('../art/pilot/butterfly.webp', import.meta.url).href,
-  'cloud-1': new URL('../art/pilot/cloud-1.webp', import.meta.url).href,
-  'cloud-2': new URL('../art/pilot/cloud-2.webp', import.meta.url).href,
-  'leaf': new URL('../art/pilot/leaf.webp', import.meta.url).href,
-  'leaf-pile': new URL('../art/pilot/leaf-pile.webp', import.meta.url).href,
-  'orchard-backdrop': new URL('../art/pilot/orchard-backdrop.webp', import.meta.url).href,
-  'orchard-backdrop@autumn': new URL('../art/pilot/orchard-backdrop@autumn.webp', import.meta.url).href,
-  'canopy-and-trunks': new URL('../art/pilot/canopy-and-trunks.webp', import.meta.url).href,
-};
+let FOUND = {};
+try { FOUND = import.meta.glob('../art/pilot/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FOUND = {}; }   /* (Node: no glob, no pictures) */
+/* every file by its name: 'autumn-tree' and 'autumn-tree~2' alike */
+export const FILES = Object.fromEntries(Object.entries(FOUND).map(([path, url]) => [path.split('/').pop().replace(/\.webp$/, ''), url]));
+/* the slots, each with its versions (the slot's own file first) */
+export const SLOTS = {};
+for (const name of Object.keys(FILES).sort()){ const slot = name.split('~')[0]; (SLOTS[slot] ||= []).push(name); }
+for (const v of Object.values(SLOTS)) v.sort((a, b) => (a.includes('~') - b.includes('~')) || a.localeCompare(b, undefined, { numeric: true }));
 
 const hasDom = typeof window !== 'undefined' && typeof Image !== 'undefined';
-let mode = 'code';
+let mode = 'code', picks = {};
 if (hasDom){
   try {
     const q = new URLSearchParams(window.location.search).get('art');
     mode = q === 'ai' || q === 'code' ? q : (window.localStorage?.getItem('orlis.art') === 'ai' ? 'ai' : 'code');
-  } catch { mode = 'code'; }
+    picks = JSON.parse(window.localStorage?.getItem('orlis.artpick') || '{}') || {};
+  } catch { mode = 'code'; picks = {}; }
   window.__setArt = (m) => { mode = m === 'ai' ? 'ai' : 'code'; if (mode === 'ai') load(); return mode; };
 }
 
+/* which file a slot draws: the owner's pick on this screen if it still exists, else the slot's own file; null = the code art */
+export function chosen(slot){
+  const p = picks[slot];
+  if (p === 'code') return null;
+  if (p && FILES[p]) return p;
+  return FILES[slot] ? slot : (SLOTS[slot]?.[0] || null);
+}
+export const picksNow = () => ({ ...picks });
+export function setPick(slot, name){
+  if (!name || name === chosenDefault(slot)) delete picks[slot]; else picks[slot] = name;
+  try { window.localStorage?.setItem('orlis.artpick', JSON.stringify(picks)); } catch {}
+  if (mode === 'ai'){ const f = chosen(slot); if (f) loadOne(f); }
+}
+const chosenDefault = (slot) => (FILES[slot] ? slot : SLOTS[slot]?.[0] || null);
+
 const pics = {};
 let loading = false;
+function loadOne(name){
+  if (!hasDom || pics[name] || !FILES[name]) return;
+  const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; }; im.src = FILES[name];
+}
 function load(){
   if (loading || !hasDom) return; loading = true;
-  for (const [id, src] of Object.entries(FILES)){ const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[id] = im; }; im.src = src; }
+  for (const slot of Object.keys(SLOTS)){ const f = chosen(slot); if (f) loadOne(f); }
 }
 if (mode === 'ai') load();
 
 /* is the pilot art on, and (when id is given) is that picture ready to draw? */
-export const aiOn = (id) => mode === 'ai' && (!id || !!pics[id]);
-export const pic = (id) => (mode === 'ai' ? pics[id] || null : null);
+export const aiOn = (id) => mode === 'ai' && (!id || !!pics[chosen(id)]);
+export const pic = (id) => (mode === 'ai' ? pics[chosen(id)] || null : null);
 
 /* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it) } */
 export function drawPic(c, id, x, y, h, o = {}){
@@ -66,7 +80,7 @@ export function drawPic(c, id, x, y, h, o = {}){
 const tints = new Map();
 export function tinted(id, col){
   const im = pic(id); if (!im) return null;
-  const key = id + '|' + col; let cv = tints.get(key);
+  const key = chosen(id) + '|' + col; let cv = tints.get(key);
   if (!cv){
     cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
     const t = cv.getContext('2d');
