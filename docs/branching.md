@@ -44,3 +44,8 @@ other change.
 
 ## Later, before launch
 A separate release branch, so the TV only gets builds the owner promotes (item 4 of the plan; not set up yet).
+
+## The GitHub settings behind this
+Settings > General: "Allow auto-merge" and "Automatically delete head branches" on.
+Settings > Branches, rule for `main`: pull request required (0 approvals); status checks App tests, Server tests and
+Owner OK required (branches need not be up to date); "Do not allow bypassing the above settings" on.
