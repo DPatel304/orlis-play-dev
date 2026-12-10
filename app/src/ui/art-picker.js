@@ -13,7 +13,7 @@ const CSS = () => `
 #artpick button.on{background:${color('fav.green')};color:${color('shade.card')}}
 #artpick .slot{background:${color('shade.card')};border-radius:16px;padding:12px 14px;margin:0 0 12px;box-shadow:0 2px 8px ${alpha('shade.shadow', 0.08)}}
 #artpick .slot h2{font-size:17px;margin:0 0 8px}
-#artpick .row{display:flex;gap:10px;flex-wrap:wrap}
+#artpick .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-start;margin:0}
 #artpick .tile{width:150px;height:150px;border-radius:12px;border:3px solid transparent;background:${color('sky.low')};display:grid;place-items:center;cursor:pointer;position:relative;padding:6px;box-sizing:border-box}
 #artpick .tile img{max-width:100%;max-height:118px;object-fit:contain}
 #artpick .tile span{position:absolute;left:6px;bottom:4px;font-size:12px;font-weight:700;color:${color('shade.soft')}}
