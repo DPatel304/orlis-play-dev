@@ -19,7 +19,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, HORIZON, FEET } from './strike-a-pose-art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, HALL_SPEED, HORIZON, FEET } from './strike-a-pose-art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
@@ -76,19 +76,17 @@ class StrikeAPose {
     if (z.id !== this.zone){ this.zone = z.id; this._enterZone(z); }
     for (const s of this.surprises) if (!s.done && this.t >= s.t){ s.done = true; this._surprise(s); }
     const L = laneSizes(W, H, this.lanes);
-    let moving = false;
     for (const w of this.walls){
       const age = this.t - (w.t - APPROACH);
       if (age < 0) continue;
       if (!w.baked || w.bakedFor !== L.wallW) { w.baked = bakeWall(w, L.wallW, L.wallH, L.torso); w.bakedFor = L.wallW; }
       if (w.state === 'coming'){
-        moving = true;
         if (!w.cued && this.t >= w.t - CUE){ w.cued = true; sfx.whoosh?.(); if (w.fresh) this.moment.say(MOVE_WORDS[w.move] || 'New shape!'); }
         if (this.t >= w.t){ w.state = 'here'; w.at = this.t; this.j.kick(4); this._judge(w); }
       } else if (w.state === 'here' && this.t >= w.at + HOLD){ w.state = 'past'; }
       else if (w.state === 'past' && this.t >= w.at + HOLD + PASS){ w.state = 'gone'; w.baked = null; }
     }
-    if (moving) this.run += dt * 1.6;
+    this.run += dt * HALL_SPEED;                 /* (the camera rides the line at one steady speed: the hall and the belts pass together) */
     /* the coming wall: everyone's live match and their best in its window */
     const next = this._next();
     for (let i = 0; i < this.players; i++){
@@ -179,7 +177,7 @@ class StrikeAPose {
   /* ------------------------------------------------------------------------------------------------ drawing */
   draw(c, W, H){
     const lanes = this.lanes, L = laneSizes(W, H, lanes), hz = H * HORIZON;
-    backdrop(c, W, H, this.t, lanes, { run: this.run });
+    backdrop(c, W, H, this.t, lanes, { cam: this.run });
     const shook = this.j.applyShake(c);
     /* walls still coming, far ones first; then the children; then the walls at them or going past */
     const coming = [], front = [];

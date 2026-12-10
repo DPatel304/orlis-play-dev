@@ -7,7 +7,7 @@ import { pose, L, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../src/trac
 import { GAMES, LABS, byId } from '../src/games/index.js';
 import strikeAPose, { SIGN_POP } from '../src/games/labs/strike-a-pose.js';
 import * as ART from '../src/games/labs/strike-a-pose-art.js';
-const { approachAt, S_FAR, HORIZON, FLOOR } = ART;
+const { approachAt, S_FAR, HORIZON, FLOOR, hallCamera, MAP, HALL_SPEED } = ART;
 import * as rig from '../tools/playtest/rig.mjs';
 import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE } from '../src/games/labs/strike-a-pose-poses.js';
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
@@ -183,6 +183,24 @@ test('no move card and nothing hanging over the middle (owner, 2026-12-09: the g
   for (let f = 0; f < ROUND / dt; f++){ g.step(dt, W, H); if (f % 15 === 0) assert.equal(g.card(), null, `no move card at ${g.t.toFixed(1)} s`); }
   assert.equal(ART.shapeSign, undefined, 'the shape screens over the belts are gone');
   assert.equal(ART.gear, undefined, 'and the big gear in the middle');
+});
+
+/* ---------------------------------------------------------------- the hall as one long map (owner, 2026-12-10: "the movement should line up with the conveyor belt") */
+test('the hall is one long map seen by one camera: the belts and the hall pass at one steady speed, nothing loops, and the testers stand in the same perspective', () => {
+  const hz = H * HORIZON, fl = H * FLOOR, K = hallCamera(H);
+  /* a tester's size and foot are the camera's own for its distance, all the way in */
+  for (let k = 0; k <= 50; k++){ const a = approachAt(k / 50, hz, fl); assert.ok(Math.abs(K.y(1 / a.s) - a.foot) < 1e-6, `at ${k * 2}% of its way its foot is where the camera puts it`); }
+  assert.ok(Math.abs(K.y(1) - fl) < 1e-6, 'the toys stand at distance 1');
+  /* the map: fixed places in order, long enough for a whole round with the haze ahead, nothing at the same place twice */
+  const ds = MAP.filter(m => m.kind === 'pillar').map(m => m.d);
+  for (let i = 1; i < ds.length; i++) assert.ok(ds[i] > ds[i - 1], 'the pillars stand one after another along the line');
+  assert.ok(ds[ds.length - 1] >= HALL_SPEED * ROUND + 12, 'the map runs past the end of the round');
+  /* the camera rides at one steady speed through the round (not only while a tester is coming) */
+  pose.mouse.active = false;
+  for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = i < 1; p.lm = i < 1 ? body(STAND) : null; p.centre = { x: 0.5, y: 0.5 }; }
+  const g = strikeAPose.create(1), dt = 1 / 30;
+  let last = g.run;
+  for (let f = 0; f < 60 / dt; f++){ g.step(dt, W, H); assert.ok(Math.abs(g.run - last - HALL_SPEED * dt) < 1e-9, 'a steady speed'); last = g.run; }
 });
 
 test('a wall slides the whole path, seen coming all the way: from a speck at the horizon to full size at the child, gathering speed, never a jump at the end', () => {
