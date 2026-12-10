@@ -15,7 +15,7 @@ import { rr, FONT } from './gifts-mock-art.js';
 
 const W = 1920, H = 1080, cv = document.getElementById('c'), c = cv.getContext('2d');
 const Q = new URLSearchParams(location.search);
-let LOOK = Q.get('look') || 'c3', LANES = +(Q.get('lanes') || 1);
+let LOOK = Q.get('look') || 'c4', LANES = +(Q.get('lanes') || 1);
 const HZ = H * HORIZON, FL = H * FLOOR, TAU = Math.PI * 2;
 let SOFT = false;                                     /* (C2: the hall's lines are soft, so it sits back) */
 const ink = () => SOFT ? color('shade.mid') : color('shade.ink');
@@ -429,8 +429,8 @@ const MAP = (() => {
   return m;
 })();
 function wallX(lanes){ return lanes === 1 ? 1500 : lanes === 2 ? 2600 : 5200; }
-function hallC3(lanes, cam){
-  const Xw = wallX(lanes), cx = W / 2, yv = YV;
+function hallC3(lanes, cam, XwOver){
+  const Xw = XwOver || wallX(lanes), cx = W / 2, yv = YV;
   /* the ceiling and walls behind everything, then the floor and the far haze */
   c.fillStyle = color(C3.wall); c.fillRect(0, 0, W, H);
   const fg = c.createLinearGradient(0, yv, 0, H); fg.addColorStop(0, color(C3.haze)); fg.addColorStop(0.25, color(C3.floor, 'light')); fg.addColorStop(1, color(C3.floor));
@@ -521,6 +521,50 @@ function beltC3(x, hw1, cam){
   const g = c.createLinearGradient(0, yAt(zf), 0, yAt(ZFOG * 0.6)); g.addColorStop(0, alpha(C3.haze, 1)); g.addColorStop(1, alpha(C3.haze, 0));
   c.fillStyle = g; c.fillRect(x - hw1 * 1.2 / (ZFOG * 0.6), yAt(zf) - 2, hw1 * 2.4 / (ZFOG * 0.6), yAt(ZFOG * 0.6) - yAt(zf) + 2);
 }
+/* ---------------------------------------------------------------- look C4: everyone on one wide belt (owner, 2026-12-10: "is there a way all four players can share one lane
+   and still be visible?"). One belt down the middle of the hall, wide enough for the toys side by side (each as big as in the four-lane view), and one wide
+   tester gantry with a hole for each child, which rides the line in the same camera. With one belt the hall's walls can come in close again, so the machines
+   along the sides show with four children too. */
+function playC4(lanes, t){
+  const L = laneSizes(W, H, lanes), cam = SPEED * t, hw1 = lanes === 1 ? L.wallW * 0.6 : W * (lanes === 2 ? 0.43 : 0.47);
+  const Xw = lanes === 1 ? wallX(1) : hw1 * 1.18 + W * 0.16;
+  hallC3(lanes, cam, Xw);
+  beltC3(W / 2, hw1, cam);
+  const cyc = Math.floor(t / P), u = (t % P) / P;
+  const gantry = (zT, cycle, o) => {
+    const s = 1 / zT, y = yAt(zT), ids = [], keys = [];
+    for (let k = 0; k < lanes; k++){
+      const id = SHAPES[(cycle + k * 0) % SHAPES.length], colour = cycle % 4, key = id + colour + lanes;
+      if (!baked.has(key)) baked.set(key, bakeWall({ id, colour }, L.wallW, L.wallH, L.torso));
+      ids.push(id); keys.push(key);
+    }
+    c.save(); c.globalAlpha = (o.alpha ?? 1) * fog(zT);
+    /* one long beam over all the holes, in steel, with a light over each */
+    const x0 = W / 2 + (laneX(W, lanes, 0) - L.wallW * 0.56 - W / 2) * s, x1 = W / 2 + (laneX(W, lanes, lanes - 1) + L.wallW * 0.56 - W / 2) * s;
+    const top = y - L.wallH * s * 1.2, bh = L.wallH * s * 0.09;
+    c.fillStyle = color('toy.steel'); c.strokeStyle = ink(); c.lineWidth = Math.max(1, LW() * s);
+    for (const x of [x0, x1]){ c.fillRect(x - bh * 0.4, top, bh * 0.8, y - top); c.strokeRect(x - bh * 0.4, top, bh * 0.8, y - top); }
+    rr(c, x0 - bh * 0.6, top - bh, x1 - x0 + bh * 1.2, bh * 1.3, bh * 0.4); c.fill(); c.stroke();
+    for (let k = 0; k < lanes; k++){
+      const x = W / 2 + (laneX(W, lanes, k) - W / 2) * s;
+      drawWall(c, { id: ids[k], colour: cycle % 4 }, baked.get(keys[k]), x, y, L.wallW, L.wallH, s, o.wall);
+    }
+    c.restore();
+  };
+  const zT = (P * (cyc + 1) - t) * SPEED + 1, here = zT <= 1.06, zT2 = zT + P * SPEED;
+  if (zT2 < ZFOG) gantry(zT2, cyc + 1, { wall: { lights: 'off' } });
+  if (!here) gantry(zT, cyc, { wall: { lights: zT < 4 ? 'cue' : 'off' } });
+  const into = clamp((u - 0.45) / 0.3), from = anglesOf(SHAPES[cyc % SHAPES.length]), stage = (cyc + (here ? 1 : 0)) % 6;
+  for (let k = 0; k < lanes; k++){
+    const x = laneX(W, lanes, k), ang = {}; for (const kk of ['armL', 'armR', 'legL', 'legR']) ang[kk] = STAND[kk].map((v, i) => lerp(v, from[kk][i], into)); ang.lean = lerp(0, from.lean || 0, into);
+    c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(x, FL - L.torso * 0.05, L.torso * 0.9, L.torso * 0.13, 0, 0, TAU); c.fill();
+    const st = (stage + k * 2) % 6;
+    drawToy(c, kidBody(ang, L.torso, x, FL - L.torso * FEET), fav(SEATS[k]), st);
+    if (st === 5) doneStamp(c, x + L.torso * 0.9, FL - L.torso * 3.3, L.torso * 0.38, 1);
+  }
+  if (zT > 0.6 && zT < 1.06) gantry(zT, cyc, { alpha: clamp((zT - 0.6) / 0.4), wall: { glow: 1, lights: 'pass' } });
+  for (let k = 0; k < lanes; k++){ const st = (stage + k * 2) % 6; buildTray(c, laneX(W, lanes, k), H * 0.972, Math.min(H * 0.03, L.laneW * 0.045), fav(SEATS[k]), st); }
+}
 function playC3(lanes, t){
   const L = laneSizes(W, H, lanes), cam = SPEED * t;
   hallC3(lanes, cam);
@@ -552,6 +596,7 @@ function playC3(lanes, t){
 }
 export function frame(look, lanes, t){
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  if (look === 'c4'){ playC4(lanes, t); hud(lanes, '1:' + String(20 - Math.floor(t) % 20).padStart(2, '0'), 3 + Math.floor(t / P)); return; }
   if (look === 'c3'){ playC3(lanes, t); hud(lanes, '1:' + String(20 - Math.floor(t) % 20).padStart(2, '0'), 3 + Math.floor(t / P)); return; }
   if (look === 'c') lookC(lanes, t); else if (look === 'c2') lookC2(lanes, t); else if (look === 'd') lookD(lanes, t); else lookE(lanes, t);
   play(lanes, t, look);

@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..'), repo = resolve(app, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const OUT = resolve(process.cwd(), opt('out', resolve(repo, 'docs/strike-a-pose/factory-looks'))), only = opt('only', '').split(',').filter(Boolean);
-const FRAMES = ['c:1','c:4','d:1','d:4','e:1','e:4','c:2','d:2','e:2','c2:1','c2:2','c2:4','c3:1','c3:2','c3:4'];
+const FRAMES = ['c:1','c:4','d:1','d:4','e:1','e:4','c:2','d:2','e:2','c2:1','c2:2','c2:4','c3:1','c3:2','c3:4','c4:2','c4:4'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png' };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || '/opt/node-tools/node_modules/playwright');
 mkdirSync(OUT, { recursive: true });
