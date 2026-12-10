@@ -31,6 +31,7 @@ import { body, blinkAt } from '../ui/avatar-art.js';
 import { leanOf } from './white-water.js';
 import { bird } from '../kit2d/rocket.js';
 import { butterfly } from './bunny-blanket-art.js';
+import { aiOn, drawPic } from './pilot-art.js';
 import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './apple-catch-art.js';
 
 export const ROUND = 90;
@@ -432,13 +433,18 @@ class AppleCatch {
     const t = this.t, t0 = 12, len = 7;
     if (t < t0 || t > t0 + len) return;
     const u = (t - t0) / len;
-    bird(c, W * (1.05 - 1.1 * u), H * (0.34 + 0.05 * Math.sin(u * 9)), H * 0.035, t * 6);
+    const bx = W * (1.05 - 1.1 * u), by = H * (0.34 + 0.05 * Math.sin(u * 9));
+    /* the AI bluebird: a side-on pair, wings up and wings down, swapped six times a second; it faces right, so mirror it to fly left */
+    if (aiOn('bluebird-up') && aiOn('bluebird-down')) drawPic(c, Math.floor(t * 6) % 2 ? 'bluebird-down' : 'bluebird-up', bx, by, H * 0.07, { flip: true, rot: 0.06 * Math.sin(t * 6) });
+    else bird(c, bx, by, H * 0.035, t * 6);
   }
   _butterfly(c, W, H){
     const t = this.t, t0 = 64, len = 9;
     if (t < t0 || t > t0 + len) return;
     const u = (t - t0) / len;
-    butterfly(c, W * (-0.05 + 1.1 * u), H * (0.42 + 0.08 * Math.sin(u * 11)), H * 0.03, t * 4);
+    const fx = W * (-0.05 + 1.1 * u), fy = H * (0.42 + 0.08 * Math.sin(u * 11));
+    if (aiOn('butterfly')) drawPic(c, 'butterfly', fx, fy, H * 0.05, { sx: 0.35 + 0.65 * Math.abs(Math.cos(t * 4 * 3.1416)) });
+    else butterfly(c, fx, fy, H * 0.03, t * 4);
   }
   /* the squirrel scampers along the canopy's edge, from the side away from the basket, past where its three apples hang */
   _squirrel(c, W, H){
