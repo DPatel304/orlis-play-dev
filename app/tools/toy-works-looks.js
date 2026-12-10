@@ -15,8 +15,10 @@ import { rr, FONT } from './gifts-mock-art.js';
 
 const W = 1920, H = 1080, cv = document.getElementById('c'), c = cv.getContext('2d');
 const Q = new URLSearchParams(location.search);
-let LOOK = Q.get('look') || 'c', LANES = +(Q.get('lanes') || 1);
-const HZ = H * HORIZON, FL = H * FLOOR, TAU = Math.PI * 2, ink = () => color('shade.ink');
+let LOOK = Q.get('look') || 'c2', LANES = +(Q.get('lanes') || 1);
+const HZ = H * HORIZON, FL = H * FLOOR, TAU = Math.PI * 2;
+let SOFT = false;                                     /* (C2: the hall's lines are soft, so it sits back) */
+const ink = () => SOFT ? color('shade.mid') : color('shade.ink');
 const SEATS = ['sky', 'green', 'yellow', 'pink'], fav = (s) => color('fav.' + s);
 const OBJ = ['thing.orange', 'thing.teal', 'thing.scarlet', 'ui.gold'];
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v) => Math.max(0, Math.min(1, v));
@@ -37,7 +39,7 @@ function sidePt(side, e, h, lanes){
 /* ---------------------------------------------------------------- the belts (as the game's, with a tint per look) */
 function belt(x, wallW, run, look){
   const far = wallW * 0.07, near = wallW * 0.6, lw = LW(), tw = wallW * 0.26, th = wallW * 0.24, tr = tw * 0.25;
-  const mouth = { c: 'thing.teal', d: 'fur.charcoal', e: 'thing.orange' }[look];
+  const mouth = { c: 'thing.teal', c2: 'thing.teal', d: 'fur.charcoal', e: 'thing.orange' }[look];
   c.fillStyle = color(mouth); c.beginPath(); c.roundRect(x - tw / 2 - tw * 0.08, HZ - th - tw * 0.08, tw * 1.16, th + tw * 0.1, tr * 1.2); c.fill(); c.strokeStyle = ink(); c.lineWidth = lw; c.stroke();
   c.fillStyle = color('room.under'); c.beginPath(); c.roundRect(x - tw / 2, HZ - th, tw, th + 2, tr); c.fill();
   c.fillStyle = alpha('toy.steel', 0.5); for (let q = 0; q < 6; q++) c.fillRect(x - tw / 2 + tw * (0.06 + q * 0.15), HZ - th + tw * 0.14, tw * 0.12, th - tw * 0.12);
@@ -343,9 +345,68 @@ function hud(n, clock, count){
 }
 function face(x, y, i){ rr(c, x - 24, y - 24, 48, 48, 12); c.fillStyle = fav(SEATS[i]); c.fill(); c.strokeStyle = ink(); c.lineWidth = 3; c.stroke(); c.fillStyle = ink(); for (const d of [-8, 8]){ c.beginPath(); c.ellipse(x + d, y - 2, 3.5, 6, 0, 0, TAU); c.fill(); } }
 
+/* ---------------------------------------------------------------- look C2: the assembly hall, calmer (owner, 2026-12-10: "tone down the background a little bit
+   more ... it should still feel more 'background' and the movement should line up with the conveyor belt").
+   Fewer, paler things with soft lines, a haze over the hall, no waving arms; and every bay rides the belt's own perspective at the belt's own speed: the belt's
+   ribs are at s = 0.04 + 0.96 z^2 down the screen (y = HZ + (H - HZ) s) and run at BELT_RUN z a second, and so are the pillars, bays and crates. */
+const BELT_RUN = 2.3 / 16;
+const beltS = (z) => 0.04 + 0.96 * z * z;
+function wallAt(side, z, h, lanes){
+  const [bl, br] = backEdges(lanes), s = beltS(z), k = (s - 0.04) / 0.96;
+  const x0 = side < 0 ? bl : br, x1 = side < 0 ? -W * 0.25 : W * 1.25;
+  return { x: lerp(x0, x1, k), y: HZ + (H - HZ) * s - h * s, s };
+}
+function rideBelt(t, n, fn){
+  const items = [];
+  for (let i = 0; i < n; i++){ const raw = i / n + t * BELT_RUN; items.push({ z: (raw % 1) * 1.15, id: i - n * Math.floor(raw) }); }
+  items.sort((a, b) => a.z - b.z).forEach(it => fn(it.z, it.id));
+}
+function lookC2(lanes, t){
+  SOFT = true;
+  const { bl, br } = roomBox(lanes, 'c');
+  const g = c.createLinearGradient(0, H * 0.06, 0, HZ); g.addColorStop(0, color('room.daylight')); g.addColorStop(1, color('room.glow'));
+  c.fillStyle = g; rr(c, W / 2 - (br - bl) * 0.2, H * 0.1, (br - bl) * 0.4, HZ - H * 0.1, (br - bl) * 0.1); c.fill(); c.strokeStyle = ink(); c.lineWidth = LW(); c.stroke();
+  /* crates on the high rails, and the bays: a pillar, then a press, a shelf or a tank, all riding with the belt */
+  for (const side of [-1, 1]){
+    const h = H * 0.6, a = wallAt(side, 0, h, lanes), b = wallAt(side, 1.15, h, lanes);
+    c.strokeStyle = ink(); c.lineWidth = LW(); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    rideBelt(t, 8, (z, id) => { const p = wallAt(side, z, h, lanes), U = H * 0.07 * p.s; c.save(); c.globalAlpha = clamp(z / 0.25);
+      c.lineWidth = Math.max(1, LW() * p.s); c.strokeStyle = ink(); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x, p.y + U * 0.7); c.stroke();
+      c.fillStyle = color(OBJ[((id % 2) + 2) % 2]); rr(c, p.x - U, p.y + U * 0.7, U * 2, U * 1.3, U * 0.15); c.fill(); c.stroke(); c.restore(); });
+    rideBelt(t, 7, (z, id) => {
+      const a0 = wallAt(side, z, 0, lanes), a1 = wallAt(side, z, H * 0.7, lanes), w = W * 0.04 * a0.s;
+      c.save(); c.globalAlpha = clamp(z / 0.25); c.lineWidth = Math.max(1, LW() * a0.s); c.strokeStyle = ink();
+      c.fillStyle = color('thing.teal'); c.fillRect(a0.x - w / 2, a1.y, w, a0.y - a1.y); c.strokeRect(a0.x - w / 2, a1.y, w, a0.y - a1.y);
+      c.restore();
+      const zb = z + 0.5 / 7 * 1.15, p = wallAt(side, zb, 0, lanes), U = H * 0.19 * p.s, kind = ((id % 3) + 3) % 3;
+      if (p.x < -U * 3 || p.x > W + U * 3) return;
+      c.save(); c.globalAlpha = clamp(zb / 0.25); c.translate(p.x - side * U * 0.5, p.y); c.lineWidth = Math.max(1, LW() * p.s); c.strokeStyle = ink(); c.lineJoin = 'round';
+      if (kind === 0){
+        const down = Math.pow(Math.max(0, Math.sin(t * 2 + id)), 6);
+        c.fillStyle = color('thing.orange'); rr(c, -U * 1.1, -U * 3.2, U * 2.2, U * 0.6, U * 0.15); c.fill(); c.stroke();
+        for (const sx of [-1, 1]){ c.fillRect(sx * U * 0.9 - U * 0.15, -U * 2.6, U * 0.3, U * 2.4); c.strokeRect(sx * U * 0.9 - U * 0.15, -U * 2.6, U * 0.3, U * 2.4); }
+        rr(c, -U * 0.5, -U * 2.0 + down * U * 0.9, U, U * 0.35, U * 0.08); c.fillStyle = color('toy.steel'); c.fill(); c.stroke();
+        rr(c, -U * 1.1, -U * 0.5, U * 2.2, U * 0.5, U * 0.1); c.fillStyle = color('shade.mid'); c.fill(); c.stroke();
+      } else if (kind === 1){
+        c.fillStyle = color('room.woodLight'); for (const sx of [-1, 1]) c.fillRect(sx * U * 1.1 - U * 0.08, -U * 3.3, U * 0.16, U * 3.3);
+        for (let r = 0; r < 3; r++){ const y = -U * (0.9 + r * 1.1); c.fillStyle = color('room.woodLight'); c.fillRect(-U * 1.2, y, U * 2.4, U * 0.14);
+          for (let b = 0; b < 3; b++){ c.fillStyle = color(OBJ[(b + r) % 2]); rr(c, -U * 1.05 + b * U * 0.72, y - U * 0.62, U * 0.62, U * 0.62, U * 0.08); c.fill(); c.stroke(); } }
+      } else {
+        c.fillStyle = color('thing.teal'); rr(c, -U * 1, -U * 2.6, U * 2, U * 2.6, U * 0.9); c.fill(); c.stroke();
+        c.beginPath(); c.arc(U * 0.3, -U * 1.5, U * 0.42, 0, TAU); c.fillStyle = color('shade.card'); c.fill(); c.stroke();
+      }
+      c.restore();
+    });
+  }
+  /* the haze: the hall sits back behind the belts and the toys */
+  backMachines(lanes, t, 'c');
+  c.fillStyle = alpha('shade.paper', 0.22); c.fillRect(0, 0, W, H);
+  floorLine(bl, br);
+  SOFT = false;
+}
 export function frame(look, lanes, t){
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
-  if (look === 'c') lookC(lanes, t); else if (look === 'd') lookD(lanes, t); else lookE(lanes, t);
+  if (look === 'c') lookC(lanes, t); else if (look === 'c2') lookC2(lanes, t); else if (look === 'd') lookD(lanes, t); else lookE(lanes, t);
   play(lanes, t, look);
   if (look === 'd') gatesOver(lanes, t);
   hud(lanes, '1:' + String(20 - Math.floor(t) % 20).padStart(2, '0'), 3 + Math.floor(t / P));
