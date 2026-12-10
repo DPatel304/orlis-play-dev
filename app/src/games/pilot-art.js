@@ -8,9 +8,9 @@
    { slot: 'autumn-tree~2' | 'code' }); its "Copy for Claude" list is how a pick becomes the slot's file for everyone.
    The folder is read at build time (import.meta.glob), so a new file needs no code change.
 
-   The pictures are drawn in place of the code art ONLY when the switch is on:
-     ?art=ai in the address, or localStorage 'orlis.art' = 'ai' (window.__setArt('ai' | 'code') flips it live, for the tools).
-   Off (the default) nothing changes: every game draws exactly as before. A slot with no picture, one picked as 'code', one not loaded
+   The pictures are ON by default (the owner, 2026-12-10: "switch it now please"; Apple Catch and Leaf Pile are the games that use them).
+   The way back to the code art: ?art=code in the address, or localStorage 'orlis.art' = 'code' (the Art picker's switch sets it;
+   window.__setArt('ai' | 'code') flips it live, for the tools). A slot with no picture, one picked as 'code', one not loaded
    yet, or no Image at all (the Node tests) falls back to the code art, so a swap can never leave a hole. Credits: app/art/CREDITS.md. */
 
 let FOUND = {};
@@ -23,13 +23,13 @@ for (const name of Object.keys(FILES).sort()){ const slot = name.split('~')[0]; 
 for (const v of Object.values(SLOTS)) v.sort((a, b) => (a.includes('~') - b.includes('~')) || a.localeCompare(b, undefined, { numeric: true }));
 
 const hasDom = typeof window !== 'undefined' && typeof Image !== 'undefined';
-let mode = 'code', picks = {};
+let mode = 'ai', picks = {};
 if (hasDom){
   try {
     const q = new URLSearchParams(window.location.search).get('art');
-    mode = q === 'ai' || q === 'code' ? q : (window.localStorage?.getItem('orlis.art') === 'ai' ? 'ai' : 'code');
+    mode = q === 'ai' || q === 'code' ? q : (window.localStorage?.getItem('orlis.art') === 'code' ? 'code' : 'ai');
     picks = JSON.parse(window.localStorage?.getItem('orlis.artpick') || '{}') || {};
-  } catch { mode = 'code'; picks = {}; }
+  } catch { mode = 'ai'; picks = {}; }
   window.__setArt = (m) => { mode = m === 'ai' ? 'ai' : 'code'; if (mode === 'ai') load(); return mode; };
 }
 
