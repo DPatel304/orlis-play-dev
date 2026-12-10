@@ -33,11 +33,16 @@ export function drawKid(c, j, col){
   };
   const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
   c.save();
-  /* legs, with dark shoes pointing outward */
+  /* legs, each standing in a flat-soled robot boot: a rounded block a little wider than the leg, toes a touch outward, with a dark sole */
   for (const s of ['L', 'R']){
     const h = j['hip' + s], k = j['knee' + s], a = j['ankle' + s], out = s === 'L' ? -1 : 1;
-    limb([h, k, a], T * 0.36, dark);
-    limb([{ x: a.x - out * T * 0.02, y: a.y }, { x: a.x + out * T * 0.16, y: a.y + T * 0.03 }], T * 0.2, color('fur.charcoal'));
+    const up = unit(a, k);
+    limb([h, k, { x: a.x + up.x * T * 0.1, y: a.y + up.y * T * 0.1 }], T * 0.36, dark);
+    const bw = T * 0.5, bh = T * 0.22, bx = a.x - bw / 2 + out * T * 0.04, by = a.y - bh * 0.4;
+    c.beginPath(); c.roundRect(bx, by, bw, bh, [bh * 0.5, bh * 0.5, bh * 0.18, bh * 0.18]);
+    c.fillStyle = col; c.fill();
+    c.save(); c.clip(); c.fillStyle = dark; c.fillRect(bx, by + bh * 0.72, bw, bh); c.restore();
+    c.strokeStyle = ink; c.lineWidth = e * 1.3; c.stroke();
   }
   /* the torso: a rounded block, its right side in shade */
   const q = [j.shoulderL, j.shoulderR, j.hipR, j.hipL], r = T * 0.12;
