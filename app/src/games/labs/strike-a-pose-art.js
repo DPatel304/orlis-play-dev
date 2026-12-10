@@ -1,5 +1,5 @@
-/* Strike a Pose (LABS): the drawing. The Toy Works hall (owner's pick, 2026-12-09): a warm factory with round windows, pipes, lamps and a big gear, and for each
-   child a conveyor belt running out of its own tunnel. Each child is a toy robot riding their belt; down it comes a tester: a board in one of the object colours
+/* Strike a Pose (LABS): the drawing. The Toy Works hall (owner's pick, Look C3, 2026-12-10): a long, calm steel assembly hall that the line rides
+   through (one long map, one camera), and for each child a conveyor belt running off into the haze. Each child is a toy robot riding their belt; down it comes a tester: a board in one of the object colours
    (0078/0111, white dots, an ink edge) held in a steel frame with three lights, with a hole cut in it in the shape of Cubo striking a pose. Pass the test and a
    robot arm adds the toy's next part (paint, antenna, buttons, ears, gold stars). The figure is a chunky cube kid in the kit's look (the player's colour with its
    shade on the right and light on top, the tall oval eyes, an ink edge) with long block arms and a big head, so the shapes read from the sofa; the hole is cut
@@ -74,97 +74,127 @@ export function drawKid(c, j, col){
 export const laneX = (W, lanes, k) => W / lanes * (k + 0.5);
 
 /* ------------------------------------------------------------------------------------------------------------------ the toy factory */
-/* The Toy Works hall (owner's pick, Look A, 2026-12-09; mock-ups in docs/strike-a-pose/factory/): a warm cream back wall with a row of round windows showing the sky,
-   a big slow gear, teal and orange pipes, hanging lamps, a steel ceiling beam; a tiled floor; and for each child a conveyor belt (dark rubber, ribs rushing toward
-   the front, steel rails studded with gold rollers) running out of its own tunnel in the wall. The belt is why the toys stand still: it carries them. */
+/* The Toy Works hall as one long map (owner's pick, Look C3, 2026-12-10; mock-ups in docs/strike-a-pose/factory-looks/, tools/toy-works-looks.js).
+   The level is a fixed list of things along the line (MAP: a steel pillar and a ceiling girder with lamps every bay, presses, parts shelves, tanks and crates by
+   the walls). One camera rides the line at HALL_SPEED, and the belts' ribs and rollers, the floor joints and everything on the map are drawn by the same
+   perspective: at distance z (1 = where the toys stand) a thing is 1/z of its size and stands at y = yv + (floor - yv) / z. So the belts and the hall pass at
+   exactly the same rate, and a pillar once passed is gone. The testers stand in the same perspective (approachAt: the camera's horizon yv is set so the two
+   agree) but drive in along the belt and brake as they arrive. Greys and steel with a hint of teal, under a haze that thickens with distance, so the hall sits
+   behind the toys and the testers (owner: "less colorful, so it doesn't stand out as much"). With more children the side walls move out of view, and the
+   girders and lamps overhead, which span every belt, carry the passing. */
+export const HALL_SPEED = 0.5;                 /* (toy-lengths a second: at arrival a tester is all but parked on the line, so it never seems to drift away) */
+const ZFOG = 12, HALL = { wall: 'space.dust', floor: 'toy.steel', thing: 'shade.card', dark: 'shade.mid', accent: 'thing.teal', haze: 'shade.paper' };
+/* the camera: its horizon, where a thing at distance z stands, and how much of it the haze leaves */
+export function hallCamera(H){
+  const hz = H * HORIZON, fl = H * FLOOR, yv = (hz - fl * S_FAR) / (1 - S_FAR);
+  return { yv, fl, y: (z) => yv + (fl - yv) / z, zNear: (fl - yv) / (H - yv) };
+}
+const fog = (z) => Math.max(0, Math.min(1, 1 - (z - ZFOG * 0.55) / (ZFOG * 0.45)));
+/* the map: what stands where along the line, in toy-lengths from the start; the same every round */
+export const BAY = 2;
+export const MAP = (() => {
+  const m = [], kinds = ['press', 'shelf', 'tank', 'shelf', 'press', 'crates'];
+  for (let d = 2, n = 0; d < 2 + BAY * 40; d += BAY, n++){
+    m.push({ d, kind: 'pillar' }, { d, kind: 'girder' });
+    m.push({ d: d + BAY / 2, kind: kinds[n % 6], side: n % 2 ? 1 : -1 }, { d: d + BAY / 2, kind: kinds[(n + 3) % 6], side: n % 2 ? -1 : 1 });
+  }
+  return m;
+})();
+const hallHalf = (lanes, H) => H / 1080 * (lanes === 1 ? 1500 : lanes === 2 ? 2600 : 5200);
+/* o.cam: how far along the line the camera is (toy-lengths) */
 export function backdrop(c, W, H, t, lanes, o = {}){
-  const hz = H * HORIZON, ink = color('shade.ink'), lw = Math.max(1.5, H * 0.0028);
+  const cam = o.cam || 0, K = hallCamera(H), Xw = hallHalf(lanes, H), cx = W / 2, u = H / 1080;
   c.save();
-  const g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, color('room.wallLight')); g.addColorStop(1, color('room.wall'));
-  c.fillStyle = g; c.fillRect(0, 0, W, hz + 2);
-  /* the windows: round, the sky and a cloud in each, a cross of window bars */
-  const nW = 6, wr = Math.min(hz * 0.2, W / nW * 0.3);
-  for (let i = 0; i < nW; i++){
-    const x = W * (i + 0.5) / nW, y = hz * 0.5;
-    c.beginPath(); c.arc(x, y, wr * 1.14, 0, TAU); c.fillStyle = color('room.wallShade'); c.fill();
-    const sg = c.createLinearGradient(0, y - wr, 0, y + wr); sg.addColorStop(0, color('sky.high')); sg.addColorStop(1, color('sky.low'));
-    c.beginPath(); c.arc(x, y, wr, 0, TAU); c.fillStyle = sg; c.fill();
-    c.save(); c.clip();
-    c.fillStyle = alpha('earth.snow', 0.85); const dx = ((t * 0.01 + i * 0.37) % 1 - 0.5) * wr * 2.4;
-    cloud(c, x + dx, y + wr * 0.3, wr * 0.24);
-    c.restore();
-    c.strokeStyle = color('room.wallShade'); c.lineWidth = wr * 0.09; c.beginPath(); c.moveTo(x - wr, y); c.lineTo(x + wr, y); c.moveTo(x, y - wr); c.lineTo(x, y + wr); c.stroke();
-    c.strokeStyle = ink; c.lineWidth = lw; c.beginPath(); c.arc(x, y, wr, 0, TAU); c.stroke();
+  c.fillStyle = color(HALL.wall); c.fillRect(0, 0, W, H);
+  const fg = c.createLinearGradient(0, K.yv, 0, H); fg.addColorStop(0, color(HALL.haze)); fg.addColorStop(0.25, color(HALL.floor, 'light')); fg.addColorStop(1, color(HALL.floor));
+  c.fillStyle = fg; c.fillRect(0, K.yv, W, H - K.yv);
+  /* the walls stand on the lines where they meet the floor; a darker skirting along each */
+  for (const side of [-1, 1]){
+    const xf = cx + side * Xw / 60, xn = cx + side * Xw / K.zNear, yf = K.y(60), yn = K.y(K.zNear), edge = side < 0 ? -10 : W + 10;
+    c.beginPath(); c.moveTo(xf, yf); c.lineTo(xn, yn); c.lineTo(edge, yn); c.lineTo(edge, -10); c.lineTo(xf, -10); c.closePath(); c.fillStyle = color(HALL.wall); c.fill();
+    c.beginPath(); c.moveTo(xf, yf); c.lineTo(xn, yn); c.lineTo(xn, yn - 160 * u / K.zNear); c.lineTo(xf, yf - 160 * u / 60); c.closePath(); c.fillStyle = color(HALL.dark, 'light'); c.fill();
   }
-  /* pipes along the wall, with their clamps */
-  for (const [k, n] of [[0.86, 'thing.teal'], [0.93, 'thing.orange']]){
-    const y = hz * k, ph = H * 0.012;
-    c.fillStyle = color(n); c.fillRect(0, y - ph / 2, W, ph);
-    c.fillStyle = color(n, 'shade'); for (let x = W * 0.03; x < W; x += W * 0.125) c.fillRect(x, y - ph * 0.75, ph * 1.1, ph * 1.5);
-  }
-  /* the steel ceiling beam with its cross-bracing */
-  const bh = H * 0.032;
-  c.fillStyle = color('toy.steel'); c.fillRect(0, 0, W, bh);
-  c.strokeStyle = alpha('shade.ink', 0.25); c.lineWidth = lw;
-  c.beginPath(); for (let x = 0; x < W; x += bh * 2.4){ c.moveTo(x, 0); c.lineTo(x + bh * 1.2, bh); c.lineTo(x + bh * 2.4, 0); } c.stroke();
-  c.strokeStyle = ink; c.beginPath(); c.moveTo(0, bh); c.lineTo(W, bh); c.stroke();
-  /* hanging lamps between the windows, each with a pool of warm light */
-  for (let i = 1; i < nW; i++){
-    if (i === 3) continue;                       /* (the middle is the big gear's) */
-    const x = W * i / nW, y = H * 0.1, r = H * 0.032;
-    c.strokeStyle = ink; c.lineWidth = lw; c.beginPath(); c.moveTo(x, bh); c.lineTo(x, y - r * 0.5); c.stroke();
-    const lg = c.createRadialGradient(x, y + r, r * 0.2, x, y + r, r * 6); lg.addColorStop(0, alpha('room.glow', 0.5)); lg.addColorStop(1, alpha('room.glow', 0));
-    c.fillStyle = lg; c.fillRect(x - r * 6, y - r * 5, r * 12, r * 12);
-    c.beginPath(); c.moveTo(x - r * 1.3, y + r * 0.6); c.quadraticCurveTo(x, y - r * 1.3, x + r * 1.3, y + r * 0.6); c.closePath(); c.fillStyle = color('thing.teal'); c.fill(); c.stroke();
-    c.beginPath(); c.arc(x, y + r * 0.62, r * 0.42, 0, Math.PI); c.fillStyle = color('room.glow'); c.fill();
-  }
-  gear(c, W / 2, hz * 0.3, Math.min(hz * 0.13, W * 0.04), 'thing.orange', t * 0.3);
-  /* the floor: pale tiles in perspective */
-  const fg = c.createLinearGradient(0, hz, 0, H); fg.addColorStop(0, color('shade.line')); fg.addColorStop(1, color('room.wall'));
-  c.fillStyle = fg; c.fillRect(0, hz, W, H - hz);
-  c.strokeStyle = alpha('room.wallShade', 0.7); c.lineWidth = Math.max(1, H * 0.0018);
-  c.beginPath();
-  for (let i = -12; i <= 12; i++){ c.moveTo(W / 2 + i * W * 0.02, hz); c.lineTo(W / 2 + i * W * 0.16, H); }
-  for (let q = 1; q < 9; q++){ const y = hz + (H - hz) * Math.pow(q / 9, 2); c.moveTo(0, y); c.lineTo(W, y); }
-  c.stroke();
-  /* the belts, one per child */
-  const { wallW } = laneSizes(W, H, lanes), run = o.run || 0;
-  for (let k = 0; k < lanes; k++) belt(c, laneX(W, lanes, k), hz, H, wallW, run);
+  /* the far end: a soft glow, the hall going on */
+  const hg = c.createRadialGradient(cx, K.yv, 10, cx, K.yv, W * 0.35); hg.addColorStop(0, alpha(HALL.haze, 1)); hg.addColorStop(1, alpha(HALL.haze, 0));
+  c.fillStyle = hg; c.fillRect(0, 0, W, H * 0.6);
+  /* the floor joints, fixed to the floor */
+  c.strokeStyle = alpha('shade.mid', 0.25); c.lineWidth = Math.max(1, 2 * u);
+  for (let d = Math.ceil(cam); d < cam + 40; d += 1){ const z = d - cam; if (z < K.zNear) continue; const y = K.y(z); c.globalAlpha = fog(z); c.beginPath(); c.moveTo(cx - Xw / z, y); c.lineTo(cx + Xw / z, y); c.stroke(); }
+  c.globalAlpha = 1;
+  /* the map's things, far ones first */
+  const vis = MAP.map(it => ({ ...it, z: it.d - cam })).filter(it => it.z > K.zNear * 0.6 && it.z < ZFOG).sort((a, b) => b.z - a.z);
+  for (const it of vis) mapThing(c, it, W, H, K, lanes, Xw);
+  /* the belts, one per child, in the same camera */
+  const { wallW } = laneSizes(W, H, lanes);
+  for (let k = 0; k < lanes; k++) belt(c, laneX(W, lanes, k), wallW * 0.6, cam, H, K);
   c.restore();
 }
-function cloud(c, x, y, r){
-  c.beginPath(); c.arc(x, y, r, 0, TAU); c.arc(x + r * 1.1, y + r * 0.2, r * 0.8, 0, TAU); c.arc(x - r * 1.05, y + r * 0.25, r * 0.7, 0, TAU);
-  c.fill();
-}
-export function gear(c, x, y, r, n, a){
-  c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = color(n); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(1.5, r * 0.06);
-  c.beginPath(); for (let i = 0; i < 20; i++){ const ang = i / 20 * TAU, q = i % 2 ? r * 0.82 : r; c.lineTo(Math.cos(ang) * q, Math.sin(ang) * q); } c.closePath(); c.fill(); c.stroke();
-  c.beginPath(); c.arc(0, 0, r * 0.3, 0, TAU); c.fillStyle = color(n, 'shade'); c.fill(); c.stroke();
+function mapThing(c, it, W, H, K, lanes, Xw){
+  const z = it.z, s = 1 / z, y = K.y(z), cx = W / 2, u = H / 1080;
+  c.save(); c.globalAlpha = fog(z); c.lineJoin = 'round'; c.strokeStyle = color('shade.mid'); c.lineWidth = Math.max(1, 3 * u * s);
+  if (it.kind === 'pillar'){
+    for (const side of [-1, 1]){
+      const x = cx + side * Xw * s, w = 120 * u * s, top = y - 1300 * u * s;
+      if (x + w < 0 || x - w > W) continue;
+      c.fillStyle = color('toy.steel'); c.fillRect(x - w / 2, top, w, y - top); c.strokeRect(x - w / 2, top, w, y - top);
+      c.fillStyle = alpha(HALL.accent, 0.55); c.fillRect(x - w / 2, y - 90 * u * s, w, 30 * u * s);
+    }
+  } else if (it.kind === 'girder'){
+    const yc = y - 1300 * u * s, bh = 40 * u * s;
+    if (yc + bh > 0){
+      c.fillStyle = color(HALL.dark); c.fillRect(cx - Xw * s, yc - bh, Xw * s * 2, bh); c.strokeRect(cx - Xw * s, yc - bh, Xw * s * 2, bh);
+      const xs = lanes === 1 ? [cx - 420 * u * s, cx + 420 * u * s] : Array.from({ length: lanes }, (_, i) => laneX(W, lanes, i));
+      for (const lx of xs){
+        const ly = yc + 160 * u * s, r = 46 * u * s;
+        c.beginPath(); c.moveTo(lx, yc); c.lineTo(lx, ly - r * 0.5); c.stroke();
+        c.beginPath(); c.moveTo(lx - r * 1.3, ly + r * 0.6); c.quadraticCurveTo(lx, ly - r * 1.3, lx + r * 1.3, ly + r * 0.6); c.closePath(); c.fillStyle = color(HALL.dark, 'light'); c.fill(); c.stroke();
+        c.beginPath(); c.arc(lx, ly + r * 0.62, r * 0.42, 0, Math.PI); c.fillStyle = color('room.glow'); c.fill();
+      }
+    }
+  } else {
+    const x = cx + it.side * (Xw - 300 * u) * s, U = 130 * u * s;
+    if (x + U * 2 < 0 || x - U * 2 > W){ c.restore(); return; }
+    c.translate(x, y);
+    if (it.kind === 'press'){
+      c.fillStyle = color(HALL.thing); c.beginPath(); c.roundRect(-U * 1.1, -U * 3.2, U * 2.2, U * 0.6, U * 0.15); c.fill(); c.stroke();
+      for (const sx of [-1, 1]){ c.fillRect(sx * U * 0.9 - U * 0.15, -U * 2.6, U * 0.3, U * 2.4); c.strokeRect(sx * U * 0.9 - U * 0.15, -U * 2.6, U * 0.3, U * 2.4); }
+      c.beginPath(); c.roundRect(-U * 0.5, -U * 2.0, U, U * 0.35, U * 0.08); c.fillStyle = color('toy.steel'); c.fill(); c.stroke();
+      c.beginPath(); c.roundRect(-U * 1.1, -U * 0.5, U * 2.2, U * 0.5, U * 0.1); c.fillStyle = color(HALL.dark); c.fill(); c.stroke();
+    } else if (it.kind === 'shelf'){
+      c.fillStyle = color(HALL.dark); for (const sx of [-1, 1]) c.fillRect(sx * U * 1.1 - U * 0.08, -U * 3.3, U * 0.16, U * 3.3);
+      for (let r = 0; r < 3; r++){ const yy = -U * (0.9 + r * 1.1); c.fillStyle = color(HALL.dark); c.fillRect(-U * 1.2, yy, U * 2.4, U * 0.12);
+        for (let b = 0; b < 3; b++){ c.fillStyle = color((b + r) % 3 ? HALL.thing : 'toy.steel'); c.beginPath(); c.roundRect(-U * 1.05 + b * U * 0.72, yy - U * 0.6, U * 0.6, U * 0.6, U * 0.08); c.fill(); c.stroke(); } }
+    } else if (it.kind === 'tank'){
+      c.fillStyle = color(HALL.thing); c.beginPath(); c.roundRect(-U, -U * 2.6, U * 2, U * 2.6, U * 0.9); c.fill(); c.stroke();
+      c.beginPath(); c.arc(U * 0.3, -U * 1.5, U * 0.4, 0, TAU); c.fillStyle = color('shade.card'); c.fill(); c.stroke();
+      c.fillStyle = alpha(HALL.accent, 0.55); c.fillRect(-U, -U * 0.7, U * 2, U * 0.2);
+    } else {
+      for (const [bx, by] of [[-0.6, 0], [0.55, 0], [0, -1]]){ c.fillStyle = color(by ? 'toy.steel' : HALL.thing); c.beginPath(); c.roundRect((bx - 0.5) * U, (by - 1) * U, U, U, U * 0.08); c.fill(); c.stroke(); }
+    }
+  }
   c.restore();
 }
-/* One conveyor belt: its tunnel in the wall at the far end (strip-curtain flaps, where the testers come out), steel rails with gold rollers, dark rubber with
-   ribs rushing toward the front (run: how far the belt has run). */
-function belt(c, x, hz, H, wallW, run){
-  const ink = color('shade.ink'), far = wallW * 0.07, near = wallW * 0.6, lw = Math.max(1.5, H * 0.0028);
-  const tw = wallW * 0.26, th = wallW * 0.24, tr = tw * 0.25;
-  c.fillStyle = color('thing.teal'); c.beginPath(); c.roundRect(x - tw / 2 - tw * 0.08, hz - th - tw * 0.08, tw * 1.16, th + tw * 0.1, tr * 1.2); c.fill();
-  c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
-  c.fillStyle = color('room.under'); c.beginPath(); c.roundRect(x - tw / 2, hz - th, tw, th + 2, tr); c.fill();
-  c.fillStyle = alpha('toy.steel', 0.5); for (let q = 0; q < 6; q++) c.fillRect(x - tw / 2 + tw * (0.06 + q * 0.15), hz - th + tw * 0.14, tw * 0.12, th - tw * 0.12);
+/* One conveyor belt in the hall's camera: steel rails with gold rollers, dark rubber with ribs; the ribs and rollers are fixed to the belt and pass at the
+   hall's speed. hw1: its half width at the toys. Its far end goes into the haze. */
+function belt(c, x, hw1, cam, H, K){
+  const ink = color('shade.ink'), zf = 40, lw = Math.max(1.5, H * 0.0028), zn = K.zNear;
   c.fillStyle = color('toy.steel');
-  c.beginPath(); c.moveTo(x - far * 1.25, hz); c.lineTo(x + far * 1.25, hz); c.lineTo(x + near * 1.18, H); c.lineTo(x - near * 1.18, H); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(x - hw1 * 1.18 / zf, K.y(zf)); c.lineTo(x + hw1 * 1.18 / zf, K.y(zf)); c.lineTo(x + hw1 * 1.18 / zn, K.y(zn)); c.lineTo(x - hw1 * 1.18 / zn, K.y(zn)); c.closePath(); c.fill();
   c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
   c.fillStyle = color('fur.charcoal');
-  c.beginPath(); c.moveTo(x - far, hz); c.lineTo(x + far, hz); c.lineTo(x + near, H); c.lineTo(x - near, H); c.closePath(); c.fill();
-  c.strokeStyle = alpha('earth.snow', 0.16);
-  for (let q = 0; q < 16; q++){
-    const z = ((q + run * 2.3) % 16) / 16, s = 0.04 + 0.96 * z * z, y = hz + (H - hz) * s, hw = far + (near - far) * s;
-    c.lineWidth = Math.max(1, H * (0.002 + 0.006 * s)); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
+  c.beginPath(); c.moveTo(x - hw1 / zf, K.y(zf)); c.lineTo(x + hw1 / zf, K.y(zf)); c.lineTo(x + hw1 / zn, K.y(zn)); c.lineTo(x - hw1 / zn, K.y(zn)); c.closePath(); c.fill();
+  for (let d = Math.ceil(cam / 0.5) * 0.5; d < cam + zf; d += 0.5){
+    const z = d - cam; if (z < zn) continue; const y = K.y(z), hw = hw1 / z;
+    c.strokeStyle = alpha('earth.snow', 0.16 * fog(z * 0.7)); c.lineWidth = Math.max(1, H * 0.0075 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
   }
-  for (let q = 1; q < 9; q++){
-    const s = Math.pow(q / 9, 2), y = hz + (H - hz) * s, hw = (far + (near - far) * s) * 1.09, r = H * (0.003 + 0.011 * s);
+  for (let d = Math.ceil(cam); d < cam + 20; d += 1){
+    const z = d - cam; if (z < zn) continue; const y = K.y(z), hw = hw1 * 1.09 / z, r = H * 0.013 / z;
+    c.globalAlpha = fog(z * 0.7);
     for (const sd of [-1, 1]){ c.beginPath(); c.arc(x + sd * hw, y, r, 0, TAU); c.fillStyle = color('ui.gold'); c.fill(); c.strokeStyle = ink; c.lineWidth = Math.max(1, r * 0.25); c.stroke(); }
   }
+  c.globalAlpha = 1;
+  const zh = ZFOG * 0.6, g = c.createLinearGradient(0, K.y(zf), 0, K.y(zh)); g.addColorStop(0, alpha(HALL.haze, 1)); g.addColorStop(1, alpha(HALL.haze, 0));
+  c.fillStyle = g; c.fillRect(x - hw1 * 1.2 / zh, K.y(zf) - 2, hw1 * 2.4 / zh, K.y(zh) - K.y(zf) + 2);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ the wall */
@@ -296,7 +326,8 @@ export function drawGuideFill(c, baked, x, foot, wallW, wallH, k){
 /* ------------------------------------------------------------------------------------------------------------------ the approach */
 /* How big a wall is (s, 1 at the child) and where its foot is, u (0..1) of the way down its path. It sets off as a speck at the horizon and slides the whole
    length of the path: a steady part (half of its growth comes evenly) and a gathering part (the rest comes as u cubed), so it is seen coming the whole
-   time and still rushes in at the end, with no jump in the last moment. The foot follows the path's own perspective (the path's width there is the wall's). */
+   time and still rushes in at the end, with no jump in the last moment. The foot follows the path's own perspective (the path's width there is the wall's).
+   In the long-map hall (hallCamera) this is a tester driving in along the belt and braking as it arrives: its size and foot are the camera's for its distance. */
 export const S_FAR = 0.05;
 export function approachAt(u, hz, floor){
   u = Math.max(0, Math.min(1, u));
@@ -322,55 +353,7 @@ export function wallDust(c, x, foot, ww, hh, u, t){
   c.restore();
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ the shape sign */
-/* Where each lane's screen hangs: from the ceiling beam, under the score faces and the clock, its bottom just above the belt's tunnel (so the tester is seen
-   setting off below it). One child: a bigger screen in the middle (the faces and the clock are at the sides). */
-export function signSize(W, H, lanes){
-  const laneW = W / lanes, bottom = H * 0.295, top = lanes === 1 ? H * 0.06 : H * 0.13, h = bottom - top;
-  const w = Math.min(h * 1.12, laneW * 0.82);
-  return { top, bottom, h: Math.min(h, w / 1.12), w };
-}
-/* The coming tester's shape, big and early: a blueprint screen hanging over each belt, the hole's figure on it in white lines on a blueprint grid (the very
-   figure the hole is cut from), in a steel case (gold for a golden test), with a row of lights along its foot that fill as the tester comes. A new shape flips
-   up on it as the tester sets off; it swings a little. id: the shape; col: the tester's colour name (the case's edge); k: 0..1 how far it has popped up (a
-   little over 1 in its bounce); prog: 0..1 how near the tester is; gold: a golden test. */
-export function shapeSign(c, id, x, W, H, lanes, col, k, prog, t, gold){
-  if (k <= 0.01) return;
-  const S = signSize(W, H, lanes), w = S.w, h = S.h, sw = Math.sin(t * 2.1 + x * 0.01) * 0.015 + (1 - Math.min(1, k)) * 0.1;
-  const pinY = H * 0.03, top = S.bottom - h, ink = color('shade.ink'), edge = Math.max(3, h * 0.06), r = h * 0.1;
-  c.save();
-  c.translate(x, pinY); c.rotate(sw); c.translate(-x, -pinY);
-  /* the two hanging rods */
-  c.strokeStyle = ink; c.lineWidth = Math.max(1.5, H * 0.003);
-  c.beginPath(); for (const sx of [-0.3, 0.3]){ c.moveTo(x + sx * w, pinY); c.lineTo(x + sx * w, top + edge); } c.stroke();
-  const cy = top + h / 2, g = 0.35 + 0.65 * k;
-  c.translate(x, cy); c.scale(g, g); c.translate(-x, -cy);
-  /* the case: steel (gold for a golden test) with a stripe in the tester's colour, an ink line round it */
-  c.beginPath(); c.roundRect(x - w / 2 - edge, top - edge, w + edge * 2, h + edge * 2, r + edge); c.fillStyle = color(gold ? 'ui.gold' : 'toy.steel'); c.fill();
-  c.lineWidth = Math.max(1.5, edge * 0.35); c.strokeStyle = ink; c.stroke();
-  c.beginPath(); c.roundRect(x - w / 2 - edge * 0.5, top - edge * 0.5, w + edge, h + edge, r + edge * 0.5); c.lineWidth = edge * 0.5; c.strokeStyle = color(gold ? 'ui.gold' : col); c.stroke();
-  /* the blueprint: deep blue with a fine grid */
-  c.beginPath(); c.roundRect(x - w / 2, top, w, h, r); c.fillStyle = color('sea.deep'); c.fill();
-  c.save(); c.clip();
-  c.strokeStyle = alpha('earth.snow', 0.14); c.lineWidth = Math.max(1, h * 0.006); const gs = h / 12;
-  c.beginPath(); for (let gx = x - w / 2; gx < x + w / 2; gx += gs){ c.moveTo(gx, top); c.lineTo(gx, top + h); } for (let gy = top; gy < top + h; gy += gs){ c.moveTo(x - w / 2, gy); c.lineTo(x + w / 2, gy); } c.stroke();
-  c.restore();
-  c.lineWidth = Math.max(1.5, h * 0.012); c.strokeStyle = ink; c.beginPath(); c.roundRect(x - w / 2, top, w, h, r); c.stroke();
-  /* the figure, as big as the screen allows, standing on the light row, in white */
-  const barH = h * 0.08, room = h - barH - edge * 1.6, torso = Math.min(room / (REACH.up + 0.15), (w - edge * 2.4) / (REACH.across + 0.1));
-  drawKid(c, kidBody(anglesOf(id), torso, x, top + edge * 0.8 + room - torso * FEET * 0.5), color('earth.snow'));
-  /* the light row: how near the tester is */
-  const n = 6, lr = Math.min(barH * 0.42, w / n * 0.2), ly = top + h - edge * 0.4 - barH / 2;
-  for (let i = 0; i < n; i++){
-    const lx = x - w / 2 + w * (i + 0.5) / n, on = (i + 0.5) / n <= prog;
-    c.beginPath(); c.arc(lx, ly, lr, 0, TAU); c.fillStyle = on ? color(gold ? 'ui.gold' : 'touch.mint') : color('shade.mid'); c.fill();
-  }
-  if (gold){
-    c.fillStyle = color('ui.gold'); c.strokeStyle = ink; c.lineWidth = Math.max(1, h * 0.008);
-    for (const dx of [-0.5, 0.5]){ star(c, x + dx * (w + edge * 2), top, h * 0.09); c.stroke(); }
-  }
-  c.restore();
-}
+/* (No shape sign and no move card, owner 2026-12-09: the game explains itself; the coming tester and the outline round each child show the shape.) */
 
 /* A friendly animal peeking through a hole's head as the wall comes (drawn behind the wall, so it shows through the hole), at (x, y), size r. k: 0..1 how far out. */
 export function peeker(c, id, x, y, r, k, t){
@@ -489,7 +472,7 @@ export function dizzy(c, x, y, r, t, k){
    down the belt behind (the main thing in the middle, so a square tile and the wide hero both hold it). Drawn from the game's own pieces. */
 export function coverArt(c, W, H){
   const torso = Math.min(H * 0.72 / (REACH.up + 0.35), W * 0.92 / (REACH.across + 0.4)), wallW = torso * (REACH.across + 0.4), wallH = torso * (REACH.up + 0.35), floor = H * 0.98, x = W / 2, hz = H * HORIZON, S = torso * 3;
-  backdrop(c, W, H, 3, 1, { run: 0.4 });
+  backdrop(c, W, H, 3, 1, { cam: 0.7 });
   const far = { id: 'y', colour: 1, gold: false }, near = { id: 'star', colour: 0, gold: false };
   const bf = bakeWall(far, wallW, wallH, torso), bn = bakeWall(near, wallW, wallH, torso);
   const a = approachAt(0.5, hz, floor);
