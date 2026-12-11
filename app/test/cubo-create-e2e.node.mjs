@@ -72,6 +72,9 @@ async function layoutProblems(s){
 async function noOverlaps(s, label){ assert.deepEqual(await layoutProblems(s), [], `${label}: things overlap or leave the screen at ${s.w}x${s.h}`); }
 /* the remote's focus is always on screen: with the remote in use, exactly one visible focused element, in the flow's zone and item, wearing a ring */
 async function focusIs(s, zone, item, shot = null){
+  /* (a step that has just opened can be one frame from showing its focus - the parade floats in: give the page a moment first, on its own clock) */
+  const shown = () => s.page.evaluate(() => [...document.querySelectorAll('.cc .sel')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.closest('.hide'); }).length === 1);
+  await until(shown, 4000, `the ${zone} focus to show`).catch(() => {});
   const f = await s.page.evaluate(() => {
     const els = [...document.querySelectorAll('.cc .sel')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.closest('.hide'); });
     const e = els[0], cs = e && getComputedStyle(e);
