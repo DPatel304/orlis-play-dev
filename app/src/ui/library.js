@@ -13,7 +13,7 @@
    here) is not started or listed. Every game started here, Store, preview,
    draft or one being made, goes through sandboxed() and nothing else. */
 import { GAMES } from '../games/index.js';
-import { KIT } from '../kit.js';
+import { KIT, MIN_KIT, runsKit } from '../kit.js';
 import { readOrlis, sha256 } from './orlis-file.js';
 import { sandboxed } from './sandbox.js';
 import { account } from './account.js';
@@ -45,10 +45,10 @@ async function tx(mode, fn){
   });
 }
 
-/* A game's code, started in the sandbox - only if it was built for this
-   app's kit (an older one needs downloading again). */
+/* A game's code, started in the sandbox - only if this app runs its kit:
+   its own or an older one back to MIN_KIT (0140; one too old needs downloading again). */
 async function start(rec){
-  if ((rec.manifest.kit || 1) !== KIT) throw Object.assign(new Error('built for another kit'), { stale: true });
+  if (!runsKit(rec.manifest.kit || 1)) throw Object.assign(new Error('built for another kit'), { stale: true });
   const g = await sandboxed(rec);
   /* what the Store said about it, for the home screen */
   g.store = { version: rec.version, blurb: rec.manifest.blurb, icon: rec.manifest.icon, cover: rec.manifest.cover || '', moods: cleanMoods(rec.manifest.moods) };
@@ -83,7 +83,7 @@ async function fetchRec(entry, progress = () => {}){
   const manifest = JSON.parse(text(parts['manifest.json']));
   if (manifest.id !== entry.id) throw new Error('That game file isn\'t the one asked for.');
   if ((manifest.kit || 1) > KIT) throw new Error('This game needs a newer Orlis Play. Check for updates first.');
-  if ((manifest.kit || 1) < KIT) throw new Error('This game was made for an older Orlis Play, and needs updating by its maker.');
+  if ((manifest.kit || 1) < MIN_KIT) throw new Error('This game was made for an older Orlis Play, and needs updating by its maker.');
   return { id: manifest.id, version: manifest.version, sha256: entry.sha256, manifest, code: text(parts['game.js']), at: Date.now(), server: serverId() };
 }
 
