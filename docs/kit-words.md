@@ -401,7 +401,7 @@ the checks turn a game with a colour code back. The palette is one list, so it c
 - `touch`: `touch.cherry`, `touch.tangerine`, `touch.sunflower`, `touch.mint`, `touch.lagoon`, `touch.skyBlue`, `touch.grape`, `touch.bubblegum`
 - `fav`: `fav.sky`, `fav.orange`, `fav.green`, `fav.purple`, `fav.pink`, `fav.yellow`, `fav.teal`, `fav.red`
 - `thing`: `thing.orange`, `thing.teal`, `thing.cocoa`, `thing.scarlet`
-- `sky`: `sky.high`, `sky.mid`, `sky.low`, `sky.horizon`, `sky.mist`, `sky.sun`, `sky.sunGlow`
+- `sky`: `sky.high`, `sky.mid`, `sky.low`, `sky.horizon`, `sky.mist`, `sky.sun`, `sky.sunGlow`, `sky.sunFace`
 - `dusk`: `dusk.high`, `dusk.deep`, `dusk.rose`
 - `autumn`: `autumn.straw`, `autumn.hay`, `autumn.amber`, `autumn.rust`
 - `meadow`: `meadow.deep`, `meadow.leaf`, `meadow.fresh`, `meadow.grass`, `meadow.lawn`, `meadow.soft`, `meadow.far`, `meadow.haze`
