@@ -4,7 +4,7 @@
    (sleepers, clouds, wheels, stars, the flag, steam, the cards that are lit) are drawn live. The player colours are passed in by the game (PLAYER_COLORS, read live):
    nothing here names one; each carriage is its move's object colour (MOVE_COL), the engine toy blue with a red chimney.
    Every function leaves the canvas state as it found it (save/restore balanced; no transform left changed). */
-import { color, alpha, sprite, cuboFigure, lettering, FONT } from '../../../kit/index.js';
+import { color, alpha, sprite, cuboFigure, lettering, FONT, drawTheme } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -53,15 +53,22 @@ function paintMeadow(g, W, H){
 }
 /* the moving scenery: clouds drifting, the sleepers and a fence sliding by (d: how far the train has gone, in design units) */
 export function scenery(c, W, H, { t = 0, d = 0, reduced = false } = {}){
-  const u = H / 1080, rail = H * RAIL, bg = baked(c, 'mt|meadow|' + Math.round(W) + 'x' + Math.round(H), W, H, paintMeadow);
-  if (bg) c.drawImage(bg, 0, 0, W, H); else paintMeadow(c, W, H);
+  const u = H / 1080, rail = H * RAIL;
   c.save();
+  /* the shared Spring theme when its pictures are here (the owner, 2026-12-11: "move train should be in spring"): its sky, painted clouds, hills and
+     trees, with the track bed laid over its meadow; else the code meadow and clouds */
+  if (drawTheme(c, W, H, 'spring', { t: reduced ? t * 0.3 : t })){
+    c.fillStyle = color('earth.sand'); c.globalAlpha = 0.55; c.fillRect(0, rail + 8 * u, W, 34 * u); c.globalAlpha = 1;
+  } else {
+  const bg = baked(c, 'mt|meadow|' + Math.round(W) + 'x' + Math.round(H), W, H, paintMeadow);
+  if (bg) c.drawImage(bg, 0, 0, W, H); else paintMeadow(c, W, H);
   c.fillStyle = color('earth.snow'); c.globalAlpha = 0.9;
   for (const [x0, y, s, sp] of [[260, 150, 1, 6], [1250, 110, 1.3, 4], [1700, 220, 0.8, 8]]){
     const x = ((x0 + t * sp * (reduced ? 0.3 : 1)) % (W / u + 400)) - 200;
     for (const [dx, dy, rad] of [[0, 0, 50], [55, -20, 60], [115, 0, 48], [55, 15, 50]]){ c.beginPath(); c.arc((x + dx * s) * u, (y + dy * s) * u, rad * s * u, 0, TAU); c.fill(); }
   }
   c.globalAlpha = 1;
+  }
   /* sleepers and rails */
   c.fillStyle = color('earth.bark'); const per = 46 * u, off = (d * u) % per;
   for (let x = -per - off; x < W + per; x += per){ rr(c, x, rail + 18 * u, 30 * u, 16 * u, 4 * u); c.fill(); }
