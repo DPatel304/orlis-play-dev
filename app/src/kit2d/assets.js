@@ -70,7 +70,7 @@ const colourable = { colours: COLOURS };
 const cat = { chars: 'Characters', play: 'Balloons & animals', toys: 'Toys & props', nature: 'Nature & sky', fx: 'Effects', scenes: 'Scenes' };
 
 /* ---------- Characters: the crew (plain, no accessories: 0075), one asset in the four band colours; Cubo is the blue one ---------- */
-const CREW_GAMES = ['pop-party', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'animal-gym', 'save-the-harvest'];
+const CREW_GAMES = ['pop-party', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'save-the-harvest'];
 add('crew', 'Crew character', cat.chars, CREW_GAMES, fit((c, S, colour) => {
   const at = Math.max(0, COLOURS.indexOf(colour)), g = at < GENERIC.length ? GENERIC[at] : { ...GENERIC[0], colour: colour.slice(4), face: { eyes: 'happy', mouth: 'smile' } }, look = normalizeLook(g);
   body(c, S / 2, S * 0.9, S * 0.8, look, 0, 'stand', { still: true });
