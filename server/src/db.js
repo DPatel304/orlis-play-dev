@@ -295,6 +295,16 @@ export const STEPS = [
   `
   UPDATE profiles SET look = json_set(look, '$.colour', CASE json_extract(look, '$.colour') WHEN 'orange' THEN 'pink' WHEN 'red' THEN 'pink' WHEN 'teal' THEN 'green' END)
     WHERE look IS NOT NULL AND json_valid(look) AND json_extract(look, '$.colour') IN ('orange', 'red', 'teal');
+  `,
+  /* 21: the asset review page takes over the Art picker (the owner, 2026-12-11): the version of an art slot the owner picked there, by its file's
+     name ('autumn-tree~2'), or 'code' for today's code art; no row = the slot's own file, as now. (Its own table, beside asset_picks.) */
+  `
+  CREATE TABLE IF NOT EXISTS asset_versions (
+    asset_id   TEXT PRIMARY KEY,
+    version    TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT
+  );
   `
 ];
 

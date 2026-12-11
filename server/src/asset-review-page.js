@@ -2,7 +2,10 @@ import { OUTFIT_REGULAR, OUTFIT_BOLD } from './manage-fonts.js';
 /* The asset review page (/assets; the owner, 2026-12-11: "log into the server, view each asset and paste feedback under each one. Then I can
    click 'copy for Claude' and generate one big prompt"). Every asset Orlis Play has (assets.js: the 2D assets drawn in code, the AI art slots
    with their versions, the songs and the cues), grouped by the games that use them. Under each: Keep / Not now, and a feedback box that saves
-   itself. "Copy for Claude" copies one prompt with every asset that has feedback or is marked Not now (GET /api/admin/assets/feedback.txt).
+   itself. An art slot shows today's code art and every version side by side, as the Art picker (?artpick) does: click one to pick it (kept on
+   the server). "See it in a game" shows the versions in the same moment of a game (frames made by app/tools/asset-scenes.mjs), or a frame of
+   each game that uses a drawn piece. "Copy for Claude" copies one prompt with every asset that has feedback, a pick, or is marked Not now
+   (GET /api/admin/assets/feedback.txt); Claude turns a pick into the slot's file.
 
    Who may use it: the owner only. Anyone can load the page, but it holds no data: it signs in with the owner's email and password
    (POST /api/signin; the token is kept in this browser until Sign out) and every route it calls is owner(). On the server's own laptop,
@@ -50,7 +53,22 @@ h2 .sub{ font-weight:400; margin-left:6px }
 .vers{ display:flex; gap:6px; flex-wrap:wrap }
 .ver{ border:2px solid var(--line); background:#eeeef4; border-radius:8px; padding:2px; width:52px; height:52px; cursor:pointer; display:grid; place-items:center }
 .ver img{ max-width:100%; max-height:100%; object-fit:contain }
-.ver[aria-pressed=true]{ border-color:var(--ink) }
+.ver{ position:relative; width:64px; height:72px; align-content:start; padding:3px 2px 0 }
+.ver img{ max-height:46px }
+.ver > span:last-child{ position:absolute; left:0; right:0; bottom:1px; font-size:10.5px; color:var(--soft); text-align:center; white-space:nowrap; overflow:hidden }
+.ver .codeart{ font-size:11px; font-weight:600; color:var(--soft); line-height:1.1; padding-top:8px }
+.ver[aria-pressed=true]{ border-color:var(--violet); box-shadow:0 0 0 2px rgba(139,92,246,.25) }
+.pic img.frame{ max-width:100%; max-height:100%; object-fit:cover; border-radius:10px }
+.btn.see{ min-height:30px; padding:4px 10px; font-size:13px; justify-self:start }
+#sdlg{ width:min(1200px,calc(100% - 32px)) }
+#sdlg header{ display:flex; gap:12px; align-items:baseline }
+#sdlg h2{ margin:0 }
+.sgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; margin:12px 0 }
+.scene{ display:grid; gap:4px; margin:0; padding:4px; border:3px solid transparent; border-radius:12px; background:var(--paper); cursor:pointer; text-align:left }
+figure.scene{ cursor:default }
+.scene img{ width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:8px; background:#e4e4ee }
+.scene span{ font-size:13px; font-weight:600; padding:0 4px 2px }
+.scene.on{ border-color:var(--violet) }
 .dots{ display:flex; gap:6px }
 .dot{ width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--line); cursor:pointer; padding:0; background:var(--dot) }
 .dot[aria-pressed=true]{ box-shadow:0 0 0 2.5px var(--ink) }
@@ -127,7 +145,7 @@ const SCRIPT = String.raw`
   });
 
   /* ---------- the assets ---------- */
-  var S = { rows: [], games: [], game: '', kind: '', show: 'all', col: {}, ver: {} }, DATA = {};
+  var S = { rows: [], games: [], game: '', kind: '', show: 'all', col: {} }, DATA = {};
   var SHOWS = [['all', 'All'], ['notes', 'With feedback'], ['new', 'Not looked at'], ['kept', 'Kept'], ['not-now', 'Not now']];
   var KINDS = [['', 'Everything'], ['picture', 'Pictures'], ['sound', 'Sounds']];
   var DOTS = { 'fav.sky': ['Blue', '#3da9ff'], 'fav.green': ['Green', '#22c55e'], 'fav.yellow': ['Yellow', '#facc15'], 'fav.pink': ['Pink', '#ff5d8f'], 'fav.purple': ['Purple', '#a855f7'], 'thing.orange': ['Orange', '#ff8a3d'], 'thing.teal': ['Teal', '#14b8a6'], 'thing.cocoa': ['Cocoa', '#803f1e'], 'thing.scarlet': ['Scarlet', '#e23b3b'] };
@@ -152,8 +170,8 @@ const SCRIPT = String.raw`
     $('cgame').innerHTML = [{ id: '', name: 'All games', n: S.rows.length }].concat(S.games).map(function(g){ return '<button class="chip" data-game="' + esc(g.id) + '" aria-pressed="' + (S.game === g.id) + '">' + esc(g.name) + '<b>' + g.n + '</b></button>'; }).join('');
     $('ckind').innerHTML = KINDS.map(function(k){ return '<button class="chip" data-kind="' + k[0] + '" aria-pressed="' + (S.kind === k[0]) + '">' + k[1] + '</button>'; }).join('');
     $('cshow').innerHTML = SHOWS.map(function(s){ return '<button class="chip" data-show="' + s[0] + '" aria-pressed="' + (S.show === s[0]) + '">' + s[1] + '<b>' + n[s[0]] + '</b></button>'; }).join('');
-    var fb = S.rows.filter(function(a){ return a.note || a.status === 'not-now'; }).length, kept = S.rows.filter(function(a){ return a.status === 'keep'; }).length;
-    $('count').textContent = S.rows.length + ' assets · ' + kept + ' kept · ' + fb + ' with feedback or Not now';
+    var fb = S.rows.filter(function(a){ return a.note || a.status === 'not-now' || picked(a); }).length, kept = S.rows.filter(function(a){ return a.status === 'keep'; }).length;
+    $('count').textContent = S.rows.length + ' assets · ' + kept + ' kept · ' + fb + ' with feedback, a pick or Not now';
     $('copy').textContent = 'Copy for Claude' + (fb ? ' (' + fb + ')' : '');
   }
   /* the sections: with every game showing, an asset used by more than one game is under "Used in several games", the rest under their one
@@ -183,22 +201,44 @@ const SCRIPT = String.raw`
       var dots = a.colours.length ? '<div class="dots">' + a.colours.map(function(c){ var d = DOTS[c] || [c, '#ccc']; return '<button class="dot" data-act="colour" data-id="' + esc(a.id) + '" data-c="' + esc(c) + '" style="--dot:' + d[1] + '" title="' + d[0] + '" aria-label="' + d[0] + '" aria-pressed="' + (c === col) + '"></button>'; }).join('') + '</div>' : '';
       return '<div class="pic"><img data-src="' + esc('/api/admin/assets/' + enc(a.id) + '.png' + (col ? '?colour=' + enc(col.slice(col.indexOf('.') + 1)) : '')) + '" alt="' + esc(a.name) + '"></div>' + dots;
     }
-    var v = S.ver[a.id] || 0, keyNow = a.keys[v] || a.keys[0];
-    var vers = a.keys.length > 1 ? '<div class="vers">' + a.keys.map(function(k, i){ return '<button class="ver" data-act="ver" data-id="' + esc(a.id) + '" data-i="' + i + '" aria-pressed="' + (i === v) + '" title="' + esc(a.versions[i]) + '"><img data-src="/api/admin/media/' + enc(k) + '" alt="' + esc(a.versions[i]) + '"></button>'; }).join('') + '</div>' : '';
-    return '<div class="pic"><img data-src="/api/admin/media/' + enc(keyNow) + '" alt="' + esc(a.name) + '"></div>' + vers;
+    /* an art slot (the Art picker's row): today's code art and every version side by side; the one in use is ringed; click one to pick it */
+    var on = current(a), o = optionOf(a, on) || a.options[1];
+    var big = o.key ? '<img data-src="/api/admin/media/' + enc(o.key) + '" alt="' + esc(a.name + ', ' + o.label) + '">' : o.scene ? '<img class="frame" data-src="/api/admin/scenes/' + enc(o.scene) + '" alt="' + esc(a.name) + ' in a game, code art">' : '<span class="sub">Code art (no picture of it alone)</span>';
+    var vers = '<div class="vers" role="group" aria-label="Versions of ' + esc(a.name) + '">' + a.options.map(function(x){
+      var img = x.key ? '<img data-src="/api/admin/media/' + enc(x.key) + '" alt="">' : '<span class="codeart">code<br>art</span>';
+      return '<button class="ver" data-act="pick" data-id="' + esc(a.id) + '" data-v="' + esc(x.name) + '" aria-pressed="' + (x.name === on) + '" title="' + esc(x.label) + (x.name === on ? ' (picked)' : '') + '">' + img + '<span>' + esc(x.name === 'code' ? 'code' : x.label === 'in use' ? 'now' : x.label) + '</span></button>';
+    }).join('') + '</div>';
+    return '<div class="pic">' + big + '</div>' + vers;
+  }
+  function picked(a){ return !!(a.version && a.options[1] && a.version !== a.options[1].name); }
+  /* the version an art slot shows: the owner's pick, or the slot's own file */
+  function current(a){ return a.version || (a.options[1] && a.options[1].name); }
+  function optionOf(a, name){ for (var i = 0; i < a.options.length; i++) if (a.options[i].name === name) return a.options[i]; return null; }
+  function hasScenes(a){ return a.options.some(function(x){ return x.scene; }) || a.scenes.length; }
+  /* "see it in a game": every version in the same moment of a game, side by side (click one to pick it), or a frame of each game that uses the piece */
+  function seeInGame(a){
+    var tiles = a.options.length ? a.options.filter(function(x){ return x.scene; }).map(function(x){
+      var on = x.name === current(a);
+      return '<button class="scene' + (on ? ' on' : '') + '" data-act="pick" data-id="' + esc(a.id) + '" data-v="' + esc(x.name) + '" aria-pressed="' + on + '"><img data-src="/api/admin/scenes/' + enc(x.scene) + '" alt="' + esc(x.label) + '"><span>' + esc(x.name === 'code' ? "Today's code art" : x.label === 'in use' ? 'In use now' : x.label) + (on ? ' · picked' : '') + '</span></button>';
+    }) : a.scenes.map(function(x){ return '<figure class="scene"><img data-src="/api/admin/scenes/' + enc(x.scene) + '" alt="' + esc(x.name) + '"><span>' + esc(x.name) + '</span></figure>'; });
+    $('stitle').textContent = a.name + (a.options.length ? ': every version in the game' : ' in its games');
+    $('ssub').textContent = a.options.length ? 'The same moment of the game, with only this piece changed. Click one to pick it.' : 'A moment of each game that uses it.';
+    $('sgrid').innerHTML = tiles.join(''); $('sgrid').dataset.id = a.id;
+    watch($('sgrid')); if (!$('sdlg').open) $('sdlg').showModal();
   }
   function card(a){
     var st = a.status;
     var games = a.games.length ? a.games.map(function(g){ return '<span class="g">' + esc(g.name) + '</span>'; }).join('') : '<span class="g none">Not used by any game</span>';
     var ver = a.keys.length > 1 ? ' · ' + a.keys.length + ' versions' : '';
-    return '<article class="card' + (st === 'keep' ? ' kept' : st === 'not-now' ? ' no' : '') + (a.note ? ' has' : '') + '" data-aid="' + esc(a.id) + '">' + preview(a) +
+    var see = hasScenes(a) ? '<button class="btn see" data-act="see" data-id="' + esc(a.id) + '">See it in a game</button>' : '';
+    return '<article class="card' + (st === 'keep' ? ' kept' : st === 'not-now' ? ' no' : '') + (a.note || picked(a) ? ' has' : '') + '" data-aid="' + esc(a.id) + '">' + preview(a) +
       '<h3>' + esc(a.name) + '</h3><div class="meta">' + (a.kind === 'sound' ? 'Sound' : 'Picture') + ' · ' + esc(a.category) + (a.source === 'drawn' ? ' · drawn in code' : '') + ver + '</div>' +
       (a.desc ? '<div class="desc">' + esc(a.desc) + '</div>' : '') +
-      '<div class="games">' + games + '</div><div class="file" title="Where it lives">' + esc(a.file) + (a.source === 'drawn' ? ' · ' + esc(a.id) : '') + '</div>' +
+      '<div class="games">' + games + '</div><div class="file" title="Where it lives">' + esc(a.file) + (a.source === 'drawn' ? ' · ' + esc(a.id) : '') + '</div>' + see +
       '<div class="btns"><button class="btn keep" data-act="keep" data-id="' + esc(a.id) + '" aria-pressed="' + (st === 'keep') + '">' + (st === 'keep' ? '&#9829;' : '&#9825;') + ' Keep</button>' +
       '<button class="btn no" data-act="no" data-id="' + esc(a.id) + '" aria-pressed="' + (st === 'not-now') + '">Not now</button></div>' +
       '<textarea class="fb" data-fb="' + esc(a.id) + '" maxlength="2000" placeholder="Feedback for Claude: what to change, or why it should go" aria-label="Feedback on ' + esc(a.name) + '">' + esc(a.note) + '</textarea>' +
-      '<div class="saved" data-saved="' + esc(a.id) + '">' + (a.updatedAt && a.note ? 'Saved' : '') + '</div></article>';
+      '<div class="saved" data-saved="' + esc(a.id) + '">' + (a.updatedAt && (a.note || a.status || a.version) ? 'Saved' : '') + '</div></article>';
   }
   /* pictures and sounds need the sign-in: fetched, kept as data, and only when their card comes near the screen */
   function data(url){
@@ -222,8 +262,8 @@ const SCRIPT = String.raw`
   function save(id, body, quiet){
     var s = document.querySelector('[data-saved="' + id + '"]'); if (s){ s.textContent = 'Saving…'; s.className = 'saved'; }
     return call('POST', '/api/admin/assets/' + enc(id), body).then(function(r){
-      var a = row(id); if (a){ a.status = r.status; a.note = r.note; a.updatedAt = r.updatedAt; }
-      var s2 = document.querySelector('[data-saved="' + id + '"]'); if (s2) s2.textContent = r.note || r.status ? 'Saved' : '';
+      var a = row(id); if (a){ a.status = r.status; a.note = r.note; a.version = r.version; a.updatedAt = r.updatedAt; }
+      var s2 = document.querySelector('[data-saved="' + id + '"]'); if (s2) s2.textContent = r.note || r.status || r.version ? 'Saved' : '';
       var el = document.querySelector('.card[data-aid="' + id + '"]'); if (el) el.classList.toggle('has', !!r.note);
       chips(); if (!quiet) redraw(id);
     }, function(e){ var s3 = document.querySelector('[data-saved="' + id + '"]'); if (s3){ s3.textContent = e.message; s3.className = 'saved bad'; } else toast(e.message, true); });
@@ -248,7 +288,8 @@ const SCRIPT = String.raw`
     var id = b.dataset.id, a = row(id);
     if (b.dataset.act === 'keep' || b.dataset.act === 'no'){ var want = b.dataset.act === 'keep' ? 'keep' : 'not-now'; save(id, { status: a.status === want ? null : want }); }
     else if (b.dataset.act === 'colour'){ S.col[id] = b.dataset.c; redraw(id); }
-    else if (b.dataset.act === 'ver'){ S.ver[id] = +b.dataset.i; redraw(id); }
+    else if (b.dataset.act === 'pick'){ save(id, { version: b.dataset.v }).then(function(){ if ($('sdlg').open && $('sgrid').dataset.id === id) seeInGame(row(id)); }); }
+    else if (b.dataset.act === 'see'){ seeInGame(a); }
     else if (b.dataset.act === 'listen'){
       b.textContent = 'Loading…';
       var au = document.querySelector('[data-audio="' + id + '"]');
@@ -273,6 +314,7 @@ const SCRIPT = String.raw`
       }).then(null, function(e){ toast(e.message, true); });
   });
   $('pclose').addEventListener('click', function(){ $('pdlg').close(); });
+  $('sclose').addEventListener('click', function(){ $('sdlg').close(); });
 
   if (key || token) start(); else showSignin('');
 })();
@@ -305,6 +347,7 @@ export function assetReviewPage(){
 <main id="list"></main>
 </div>
 <dialog id="pdlg"><p class="sub">This browser won't copy by itself here. Select all, copy, and paste it to Claude.</p><textarea id="ptext" readonly></textarea><p><button class="btn" id="pclose">Close</button></p></dialog>
+<dialog id="sdlg" aria-labelledby="stitle"><header><h2 id="stitle"></h2><span class="sub" id="ssub"></span><button class="btn" id="sclose" style="margin-left:auto">Close</button></header><div class="sgrid" id="sgrid"></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>${SCRIPT}</script>
 </body></html>`;

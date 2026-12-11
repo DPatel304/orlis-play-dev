@@ -314,3 +314,54 @@ test('the review page: served from anywhere, holds nothing until the owner signs
     }
   } finally { await s.close(); }
 });
+
+test('an art slot\'s versions are picked here, as in the Art picker: code art or any file; the pick is kept apart from Keep and the note, and goes into Copy for Claude', async () => {
+  const { s, call } = await fresh();
+  try {
+    const slot = MEDIA.find(a => a.id.startsWith('art.') && a.keys.length > 1), id = encodeURIComponent(slot.id), own = slot.keys[0].slice(4), other = slot.keys[1].slice(4);
+    const rows = (await call('GET', '/api/admin/assets')).json.rows, r0 = rows.find(x => x.id === slot.id);
+    assert.deepEqual(r0.options.map(o => o.name), ['code', ...slot.keys.map(k => k.slice(4))], 'code art, then every file');
+    assert.equal(r0.version, null);
+    assert.deepEqual(rows.find(x => x.id === A).options, [], 'a drawn asset has no versions');
+    let r = await call('POST', `/api/admin/assets/${id}`, { version: other });
+    assert.equal(r.status, 200); assert.equal(r.json.version, other); assert.equal(r.json.status, null);
+    r = await call('POST', `/api/admin/assets/${id}`, { status: 'keep', note: 'lovely' });
+    assert.equal(r.json.version, other, 'Keep and a note leave the pick alone');
+    let t = (await call('GET', '/api/admin/assets/feedback.txt')).buf.toString();
+    assert.ok(t.includes(`Pick: ${slot.versions[1]} (app/src/art/pilot/${other}.webp). Make it the slot's file: it becomes app/src/art/pilot/${own}.webp`), t);
+    r = await call('POST', `/api/admin/assets/${id}`, { version: 'code' });
+    t = (await call('GET', '/api/admin/assets/feedback.txt')).buf.toString();
+    assert.ok(t.includes("Pick: today's code art. Remove the slot's pictures"), t);
+    r = await call('POST', `/api/admin/assets/${id}`, { version: own });
+    assert.equal(r.json.version, null, 'picking the file in use is no pick');
+    assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM asset_versions').get().n, 0);
+    assert.equal((await call('POST', `/api/admin/assets/${id}`, { version: 'nope~9' })).status, 400);
+    assert.equal((await call('POST', `/api/admin/assets/${A}`, { version: 'code' })).status, 400, 'only an art slot has versions');
+    /* a pick alone counts as feedback, and is in the prompt */
+    await call('POST', `/api/admin/assets/${id}`, { status: null, note: '' });
+    await call('POST', `/api/admin/assets/${id}`, { version: other });
+    assert.equal((await call('GET', '/api/admin/assets')).json.feedback, 1);
+    assert.match((await call('GET', '/api/admin/assets/feedback.txt')).buf.toString(), new RegExp(`\\[${slot.id}\\]`));
+  } finally { await s.close(); }
+});
+
+test('"see it in a game": frames are owner-only JPEGs; the rows point at the ones that exist', async () => {
+  const { SCENES } = await import('../src/assets-scenes.gen.js');
+  const { s, call } = await fresh();
+  try {
+    const rows = (await call('GET', '/api/admin/assets')).json.rows;
+    for (const r of rows){
+      for (const o of r.options) if (o.scene) assert.ok(SCENES[o.scene], o.scene);
+      for (const x of r.scenes) assert.ok(SCENES[x.scene] && r.from.includes(x.game), x.scene);
+    }
+    const k = Object.keys(SCENES)[0];
+    if (k){
+      const got = await call('GET', '/api/admin/scenes/' + encodeURIComponent(k));
+      assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'image/jpeg');
+      assert.equal(got.buf[0], 0xff); assert.equal(got.buf[1], 0xd8);
+      assert.equal((await call('GET', '/api/admin/scenes/' + encodeURIComponent(k), null, { manage: false })).status, 401);
+    }
+    assert.equal((await call('GET', '/api/admin/scenes/nothing')).status, 404);
+    assert.ok(readFileSync(new URL('../src/assets-scenes.gen.js', import.meta.url)).length < 6 * 1024 * 1024, 'under 6 MB');
+  } finally { await s.close(); }
+});
