@@ -2,7 +2,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM } from '../src/games/keep-it-up.js';
+import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM, TAP, REACH } from '../src/games/keep-it-up.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { gridOf, slot } from '../src/games/grid.js';
@@ -248,6 +248,56 @@ test('a bat goes a little toward the player who has been waiting longest', () =>
   const h = pose.players[0].hands.right; Object.assign(h, { x: b.x, y: b.y, vx: 0, vy: -0.8, speed: 0.8 });
   g.step(DT, W, H);
   assert.ok(b.vx > 0.01, 'sent toward the right: ' + b.vx);
+});
+
+/* ---------- fair shares (playtest 2026-12-11: grown-ups outscored children about 5 to 1) ---------- */
+/* a grown-up (tall, on the left) and a small child (low, on the right), settled */
+function family(){
+  players(2);
+  pose.players[0].centre = { x: 0.3, y: 0.35 };
+  pose.players[1].centre = { x: 0.7, y: 0.68 }; pose.players[1].scale = 0.17;     /* (a child is about 60% of a grown-up's size in the picture) */
+  const g = keepItUp.create(2);
+  run(g, 1);
+  return g;
+}
+
+test('a ball a grown-up meets above the child\'s reach is only tapped on, so it comes down to the child instead of staying up out of reach', () => {
+  const g = family();
+  const top = g.reach[1].top, b = ball(g); put(b, { x: 0.3, y: top - 0.15 });
+  const h = pose.players[0].hands.right; Object.assign(h, { x: b.x, y: b.y, vx: 0, vy: -0.8, speed: 0.8 });
+  g.step(DT, W, H);
+  assert.equal(g.score[0], 1, 'it still counts: anyone can bat any ball');
+  assert.ok(b.vy < 0 && b.vy >= -TAP - 0.01, 'a tap, not a lift: ' + b.vy);
+  /* met at the child's height it goes up as before */
+  const c = ball(g); put(c, { x: 0.3, y: top + 0.25, cool: 0 }); g.lastHit[0] = g.t - 5;
+  Object.assign(h, { x: c.x, y: c.y, vx: 0, vy: -0.8, speed: 0.8 });
+  g.step(DT, W, H);
+  assert.ok(c.vy < -0.2, 'a real lift from lower down: ' + c.vy);
+});
+
+test('a bat goes toward whoever has had the fewest hits lately, even if they hit one a moment ago', () => {
+  const g = family();
+  g.recent[0] = 6; g.recent[1] = 1; g.lastHit[1] = g.t - 0.5; g.lastHit[0] = g.t - 0.5;     /* the grown-up has had far more lately */
+  const b = ball(g); put(b, { x: 0.3, y: g.reach[1].top + 0.2 });
+  const h = pose.players[0].hands.right; Object.assign(h, { x: b.x, y: b.y, vx: 0, vy: -0.8, speed: 0.8 });
+  g.step(DT, W, H);
+  assert.ok(b.vx > 0.05, 'sent across to the child on the right: ' + b.vx);
+});
+
+test('a small child\'s hand meets a ball from a little further away than a grown-up\'s; alone, it is the same reach as ever', () => {
+  const near = (g, i) => {
+    const b = ball(g); put(b, { x: 0.5, y: 0.6 });
+    const d = b.r + REACH * 1.3, h = pose.players[i].hands.right;
+    Object.assign(h, { x: b.x - d / (W / H), y: b.y, vx: 0, vy: -0.8, speed: 0.8 });
+    g.step(DT, W, H);
+    Object.assign(h, { x: 0.9, y: 0.2, vx: 0, vy: 0, speed: 0 });
+    return g.score[i];
+  };
+  assert.equal(near(family(), 1), 1, 'the child reaches it');
+  assert.equal(near(family(), 0), 0, 'the grown-up does not, from as far');
+  players(1); pose.players[0].centre = { x: 0.5, y: 0.68 }; pose.players[0].scale = 0.17;
+  const one = keepItUp.create(1); run(one, 1);
+  assert.equal(near(one, 0), 0, 'a child alone: the usual reach');
 });
 
 /* ---------- stage 2: the giant ball ---------- */

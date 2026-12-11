@@ -10,6 +10,8 @@
      - a ball drifts gently toward whoever has gone longest without a hit, and a bat is aimed a little toward them;
      - the rain's balls come down over the players in turn;
      - a bat sends the ball up only as high as the shortest player here can reach, and a ball that lands bounces back up to where they can meet it;
+       a ball a tall player meets higher than that is only tapped on (TAP), so it floats down to the others instead of being juggled up out of their reach;
+     - a bat is aimed at whoever has had the fewest hits lately, and a smaller player's hand meets a ball from a little further away (FAIR SHARES);
      - one touch is one hit: a hand passing through a ball counts once (the ball is deaf to hands for COOL seconds after a bat).
    Played alone it is the same game; the extra balls just come a little slower.
 
@@ -62,6 +64,15 @@ export const FLOAT = { big: 1, giant: 0.3, small: 0.6 };
 export const LIFT_MIN = 0.25, RALLY = 0.45;
 /* the drift toward the player who has gone longest without a hit: it starts after IDLE_FROM seconds, grows over IDLE_RAMP more, and is DRIFT_ACC (screen widths a second, a second) at most */
 export const IDLE_FROM = 3, IDLE_RAMP = 5, DRIFT_ACC = 0.3, AIM = 0.85;
+/* FAIR SHARES (playtest 2026-12-11: grown-ups had about 5 hits to a child's 1, and a child could wait 30-40 s for a touch; mostly because a grown-up
+   could keep batting a ball up above the children's reach, which TAP below stops). Still no locks:
+   - SMALL_REACH: a smaller player's hand meets a ball from further away, up to this many times REACH for the smallest next to the biggest
+     (measured from each body's own arm, so it is about size in the picture, not age);
+   - a bat is aimed at whoever has had the FEWEST hits lately (hits fade over SHARE_TAU seconds), as soon as the batter has had more than them
+     (not only after they have waited IDLE_FROM seconds); SHARE_AIM is how strongly, full once the batter is SHARE_GAP hits ahead. */
+export const SMALL_REACH = 1.6, SHARE_TAU = 8, SHARE_AIM = 0.95, SHARE_GAP = 2;
+/* the upward speed of a ball met above the shortest player's reach (screen heights a second): a tap, so it comes down to them */
+export const TAP = 0.08;
 /* balls stay within this far (screen widths) of the players: a small child never has to chase one out of the picture */
 export const SPREAD = 0.3, MIN_SPAN = 0.36;
 /* the breeze (the stage from 0:52): the sideways push (screen widths a second, a second) and how long one gust lasts (s) */
@@ -154,6 +165,7 @@ class KeepItUp {
     this.rand = rng(11);
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);     /* hits, per player */
     this.lastHit = Array.from({ length: MAX_PLAYERS }, () => -99); /* when each player last hit a ball */
+    this.recent = Array.from({ length: MAX_PLAYERS }, () => 0);    /* each player's hits lately (each fades over SHARE_TAU seconds) */
     this.since = Array.from({ length: MAX_PLAYERS }, () => null);  /* when each player was first seen */
     this.reach = reaches(MAX_PLAYERS);
     this.nid = 0;
@@ -262,6 +274,14 @@ class KeepItUp {
     let quiet = -1, qIdle = 0;
     if (nHere >= 2) for (const i of here){ const idle = this.t - Math.max(this.lastHit[i], this.since[i] ?? this.t); if (idle > qIdle){ qIdle = idle; quiet = i; } }
     const pull = quiet >= 0 ? DRIFT_ACC * clamp((qIdle - IDLE_FROM) / IDLE_RAMP, 0, 1) : 0;
+    /* fair shares: each player's recent hits fade; whoever has had the fewest lately is who the next bat is aimed at. A smaller player's hand
+       reaches a little further (its own arm against the biggest arm here). */
+    const fade = Math.exp(-dt / SHARE_TAU);
+    for (let i = 0; i < MAX_PLAYERS; i++) this.recent[i] *= fade;
+    const due = this._due(here);
+    let bigArm = 0;
+    for (const i of here) if (this.reach[i].ready) bigArm = Math.max(bigArm, this.reach[i].arm);
+    const grab = (i) => { const r = this.reach[i]; return bigArm > 0 && r.ready && r.arm > 0 ? REACH * clamp(1 + (bigArm / r.arm - 1) * (SMALL_REACH - 1) / 0.8, 1, SMALL_REACH) : REACH; };
     /* the breeze: a gentle push that turns round every gust, blowing left first (the sun's hat goes that way) */
     const into = this.t - STAGES[2];
     const gust = into >= 0 && this.t < STAGES[3] ? -BREEZE.acc * Math.sin(TAU * into / BREEZE.gust) * Math.min(1, into / 2) * Math.min(1, (STAGES[3] - this.t) / 1.5) : 0;
@@ -295,9 +315,9 @@ class KeepItUp {
       if (b.cool <= 0 && b.show >= 0.6 && b.arrive <= 0){
         for (const [i, h] of hands){
           const dx = (b.x - h.x) * aspect, dy = b.y - h.y;
-          if (Math.hypot(dx, dy) > b.r + REACH) continue;
+          if (Math.hypot(dx, dy) > b.r + (nHere >= 2 ? grab(i) : REACH)) continue;
           if (!(h.speed > 0.15 || b.vy > 0.2)) continue;
-          this._hit(b, i, h, here, quiet, W, H);
+          this._hit(b, i, h, here, quiet, due, W, H);
           break;
         }
       }
@@ -449,15 +469,34 @@ class KeepItUp {
 
   _next(){ return MILESTONES.find(m => m > this.streak) || (Math.floor(this.streak / 25) + 1) * 25; }
 
-  _hit(b, who, h, here, quiet, W, H){
+  /* who the next bat is aimed at (two or more here): the player with the fewest hits lately (on a tie, whoever has waited longest) */
+  _due(here){
+    if (here.length < 2) return -1;
+    let due = -1, low = 1e9, idle = -1;
+    for (const i of here){
+      const w = this.t - Math.max(this.lastHit[i], this.since[i] ?? this.t);
+      if (this.recent[i] < low - 0.05 || (Math.abs(this.recent[i] - low) <= 0.05 && w > idle)){ due = i; low = this.recent[i]; idle = w; }
+    }
+    return due;
+  }
+
+  _hit(b, who, h, here, quiet, due, W, H){
     b.cool = COOL; b.hitT = 0; b.hitWho = who;      /* (drawing only: the ball's squash and the ring where it was hit, HIT_FEEL) */
     this.avatars.hit(b.x, b.y, who);
     /* up to the top of the shortest player's reach, no faster than RALLY with company (LIFT alone): the ball is always where they can meet it */
     const cap = here.length >= 2 ? RALLY : LIFT, to = this._apexOf(b, here);
     const v = Math.sqrt(2 * b.gr * Math.max(0, b.y - Math.max(to, this._ceil(b, W, H) + 0.02)));
-    b.vy = -clamp(v, Math.min(LIFT_MIN, Math.sqrt(2 * b.gr * 0.3)), cap);
+    /* a ball met ABOVE where the shortest player can reach (a tall player batting it high) is only tapped on, so it floats down to them
+       instead of being kept up out of their reach (playtest 2026-12-11: grown-ups juggled it up there for half a minute) */
+    const floor = here.length >= 2 && b.y < to - 0.02 ? TAP : Math.min(LIFT_MIN, Math.sqrt(2 * b.gr * 0.3));
+    b.vy = -clamp(v, floor, cap);
     /* a little toward where the hand was going, and toward whoever has been waiting longest (more the longer they have waited) */
-    const aim = quiet >= 0 ? AIM * clamp((this.t - Math.max(this.lastHit[quiet], this.since[quiet] ?? this.t) - 1) / IDLE_RAMP, 0, 1) : 0;
+    let aim = quiet >= 0 ? AIM * clamp((this.t - Math.max(this.lastHit[quiet], this.since[quiet] ?? this.t) - 1) / IDLE_RAMP, 0, 1) : 0;
+    /* fair shares: a batter who has had more hits lately than the player due sends it their way (the more ahead, the surer) */
+    if (due >= 0 && due !== who){
+      const share = SHARE_AIM * clamp((this.recent[who] - this.recent[due]) / SHARE_GAP, 0, 1);
+      if (share > aim){ aim = share; quiet = due; }
+    }
     let vx = b.vx * 0.3 + (h.vx || 0) * 0.5 * (b.kind === 'giant' ? 0.5 : 1);
     if (quiet >= 0 && quiet !== who){
       /* aimed at where the player who has waited longest stands: the sideways speed that carries it there by the time it is back down (the air slows it: 0.6 a second) */
@@ -466,7 +505,7 @@ class KeepItUp {
     }
     b.vx = clamp(vx, -MAX_SIDE, MAX_SIDE);
     b.spin = b.vx * 8 + (this.rand() - 0.5) * 4;
-    this.score[who]++; this.hits++; this.streak++; this.lastHit[who] = this.t;
+    this.score[who]++; this.recent[who]++; this.hits++; this.streak++; this.lastHit[who] = this.t;
     if (this.streak > this.best) this.best = this.streak;
     this.j.burst(b.x * W, b.y * H, PLAYER_COLORS[who], 6, 0.6);
     sfx.pop?.(0.5 + Math.min(1, this.streak / 40) * 0.6);
