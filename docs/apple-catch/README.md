@@ -11,12 +11,15 @@ show each cubo holding the same bucket". The name is the owner's ("Apple Catch w
 is different because the whole team holds and steers one basket together, each child as their own character.
 
 ## The owner's notes of 2026-12-10 (what changed)
-- **A basket each.** "When you play with multiple players, we should not share the same basket." The picture is cut into one lane per
-  child, left to right as they stood when first seen. Each child holds their own basket in their own lane, and only their own lean steers it.
-  Every lane gets its own apples (the same round: beats, trail apples, the squirrel's three, the big golden apple, the shower), placed by `v`,
-  0..1 across the stretch the basket can travel in that lane. It is still one team: one count, one goal bar, one stand at the end. The goal is
-  per lane count (`GOAL = [36, 55, 66, 72]` a child), because a narrow lane is easier (with four, a basket is about as wide as its travel).
-  This replaces the one shared basket (and the "team lean" steer) described further down.
+- **A basket each, no lanes.** "When you play with multiple players, we should not share the same basket", then "I don't want lanes,
+  I think multiple players should be able to overlap and cross each other". Each child holds their own basket, and only their own lean
+  steers it, across the whole picture: standing straight it goes back to their home spot (the picture split evenly along the bottom, left
+  to right as they stood when first seen), and leaning all the way takes it to that side's edge, so baskets overlap and cross. Each child
+  brings their own stream of apples (the same round: beats, trail apples, the squirrel's three, the big golden apple, the shower). Any basket
+  catches any apple, and when two or more are under it, every one of them catches it, a point each ("it should just go to all players that
+  are there to make it fair"). It is still one team: one count, one goal bar, one stand at the end. The goal grows with the children
+  (`GOAL = [36, 34, 38, 40]` a child). This replaces the one shared basket (and the "team lean" steer) described further down.
+- **Standing on the grass.** "Cubo is floating": the holders stand lower (`HOLD.feet` 0.985) on a soft shadow.
 - **No magnet.** "The apples are too magnetic to the basket." The pull toward the basket over the last stretch is gone, and the slack past
   the rim is smaller (`CATCH = { mouth: 0.95, slack: 0.3 }`; it was a pull over the last 0.14 of the fall reaching 0.08 of the picture past
   the basket, and slack 0.6). An apple has to come down over the basket.
@@ -28,8 +31,9 @@ is different because the whole team holds and steers one basket together, each c
   and the apples too (0.032). The code art's trunks moved out to the sides as well. The backdrop's five faint rings in the sky were painted out.
 - **An animated tile.** A `popout` in `ui/covers.js`: five apples (one golden) pop up out of the tile when it is lit on Home.
 
-Rig after these changes (seeds 1 and 2): 1c 27/26, 1a 29/31, 2m 49+55/54+53, 3m 62+68+62/64+67+67, 4c 77+76+71+79/77+78+69+72,
-4m 72+74+72+71/71+75+69+71 (each child's own count). Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's).
+Rig after these changes (seeds 1 and 2, each child's own count): 1c 26/26, 1a 30/32, 2m 35+20 / 24+20, 3m 16+57+22 / 24+50+25,
+4c 16+42+46+24 / 29+57+50+16, 4m 37+54+48+17 / 28+50+54+19 (the rig's children chase their own stream, so overlapping baskets share a lot).
+Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's).
 
 ## The Game Brief
 - **Type:** Catch (fixed stage, 2D kit). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games). It replaced Bunny Blanket in LABS on 2026-12-08 (the owner's choice); Bunny Blanket's module stays, listed nowhere, and Apple Catch reuses its butterfly.
