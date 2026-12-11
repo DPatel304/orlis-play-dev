@@ -13,7 +13,7 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 
 | File | From | Notes |
 |---|---|---|
-| apple-grey | feedback batch 1 (2026-12-11), try 1 | one grey apple, recoloured red, gold and orange in the game (replaces apple@red, @golden, @orange) |
+| apple-grey | feedback batch 1 (2026-12-11), try 1 | one grey apple, recoloured red, gold and orange in the game (replaces apple@red, @golden, @orange); reshaped by Claude into an apple's outline (a dip at the stem, fuller shoulders, narrower base: the owner, "the apples are too circular"), `art/pilot/apple-shape.py` |
 | basket-back, basket-front | round 3: basket-back_5, basket-front_6 (the owner's pick in the Art picker) | woven; img2img from a drawn layout at 0.6 / 0.78 |
 | squirrel-run | feedback batch 1, try 4 (less realistic, the owner 2026-12-11) | its ground shadow taken out (squirrel-sit removed, 2026-12-11) |
 | bluebird-up, bluebird-down | round 3: side-up_4, side-down_4 | side-on, a 2-frame flap; img2img from a drawn layout at 0.65 |
@@ -29,7 +29,7 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
 | orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 (varied trees, the owner 2026-12-11) | its painted sun taken out (the games draw the one sun asset), filled across from the sky beside it; the autumn one remapped from it |
 | canopy-top, canopy-top~2 | feedback batch 1, tries 2 and 4 | leaves only along the top (replaces canopy-and-trunks: the side trunks looked too intentional); its own apples, their leaves and strings painted out by filling from the leaves around them |
-| layer-far, layer-mid, layer-near (and ~2 each) | layers batch 2 (2026-12-11, calmer: one ridge each, few flowers), tries 1, 3, 3 (spares 3, 1, 1) | the shared background strips: sky-free, mirrored so they repeat left to right (the owner: "the sky is the background ... a hill layer on top, and a seperate other hill layer on top of that"); resized to 2560x320 |
+| layer-far, layer-mid, layer-near (and ~2 each) | layers batch 2 (2026-12-11, calmer: one ridge each, few flowers), tries 1, 3, 3 (spares 3, 1, 1); the middle strip recoloured all its darker green and the near strip all its lighter green by Claude (the owner's ask), `art/pilot/recolour-layers.py` | the shared background strips: sky-free, mirrored so they repeat left to right (the owner: "the sky is the background ... a hill layer on top, and a seperate other hill layer on top of that"); resized to 2560x320 |
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
