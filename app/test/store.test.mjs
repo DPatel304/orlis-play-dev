@@ -36,3 +36,19 @@ test('the starter games are built in everywhere (playable before the owner lets 
   const idx = readFileSync(new URL('../src/games/index.js', import.meta.url), 'utf8');
   assert.ok(idx.includes('.filter(g => !(inApp && FROM_STORE.has(g.id)))'));
 });
+
+/* In the Windows app a Store game is in no built-in list, LABS included (Move Train was left in LABS on build 456, so the app
+   never needed the Store's copy). Loaded here as the app would be, with the Tauri bridge present. */
+test('in the Windows app, a Store game is in neither built-in list (Home or LABS), and the library does not count it as built in', async () => {
+  const before = globalThis.window;
+  globalThis.window = { ...(before || {}), __TAURI__: { core: {} } };
+  try {
+    const idx = await import('../src/games/index.js?as-app');
+    for (const id of FROM_STORE){
+      assert.ok(!idx.GAMES.some(g => g.id === id), `${id} is not in GAMES`);
+      assert.ok(!idx.LABS.some(g => g.id === id), `${id} is not in LABS`);
+    }
+  } finally { if (before === undefined) delete globalThis.window; else globalThis.window = before; }
+  const lib = readFileSync(new URL('../src/ui/library.js', import.meta.url), 'utf8');
+  assert.ok(lib.includes('new Set([...GAMES, ...LABS]'), 'a built-in LABS game counts as built in');
+});
