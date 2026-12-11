@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, disposeArt, artOf } from '../src/games/tumble-town.js';
-import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, DRIFT, TOWER } from '../src/games/tumble-town-world.js';
+import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, MANY, disposeArt, artOf } from '../src/games/tumble-town.js';
+import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, DRIFT, TOWER, BRISK, QUIET } from '../src/games/tumble-town-world.js';
 import { createTownArt } from '../src/kit3d/tumble-town.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -247,4 +247,33 @@ test('a shot that never reaches the golden cupcake still ends: the crash is over
     assert.ok(T.settled && !T.info().gold, `power ${power}: settled ${T.settled}`);
     assert.ok(n / 30 < 45, `power ${power}: the crash ended after ${(n / 30).toFixed(1)} s`);
   }
+});
+
+test('taking turns (2026-12-11): with two or more children the walks are quicker and the crash hands over sooner; one child plays as before', () => {
+  assert.ok(MANY.walk < 1 && MANY.crankMax < TIMES.crankMax && MANY.runMax < TIMES.runMax && BRISK.quiet < QUIET);
+  const walks = (n) => { players(n); const g = game.create(n, { tier: TIER, steady: true }); let w = 0; run(g, 400, eager(), (x) => { if (/^walk/.test(x.phase())) w += DT; return x.phase() === 'crash'; }); return { w, brisk: g.town.brisk }; };
+  const one = walks(1), four = walks(4);
+  assert.equal(one.brisk, false); assert.equal(four.brisk, true);
+  assert.ok(Math.abs(one.w - (TIMES.walk1 + TIMES.walk2 + TIMES.walk3)) < 0.2, 'one child: ' + one.w);
+  assert.ok(four.w < one.w * MANY.walk + 0.2, `four children: ${four.w.toFixed(1)} s of walking against ${one.w.toFixed(1)}`);
+  /* a stage nobody fills ends at MANY's limit */
+  players(4); const g = game.create(4, { tier: TIER, steady: true }); let crank = 0; run(g, 400, () => null, (x) => { if (x.phase() === 'crank') crank += DT; return x.phase() === 'walk2'; });
+  assert.ok(Math.abs(crank - MANY.crankMax) < 0.2, 'crank stage ' + crank);
+});
+
+test('everybody jump: in the crash a waiting child\'s jump rumbles the town too, at most one bench rumble every MANY.benchGap s; the points stay the shooter\'s', () => {
+  players(4); const g = game.create(4, { tier: TIER, steady: true });
+  run(g, 400, eager(), (x) => x.phase() === 'crash');
+  const shooter = g.upSeat(), bench = [0, 1, 2, 3].filter(i => i !== shooter);
+  /* the bench hops on every step (the jump reading is stood in for) */
+  const step = g.jw.step.bind(g.jw); g.jw.step = (...a) => { step(...a); return bench; };
+  const t0 = g.t; run(g, g.t + 4, () => null);
+  assert.ok(g.benchRumbles >= 2, 'the bench rumbled: ' + g.benchRumbles);
+  assert.ok(g.benchRumbles <= Math.ceil((g.t - t0) / MANY.benchGap) + 1, `${g.benchRumbles} rumbles in ${(g.t - t0).toFixed(1)} s`);
+  assert.ok(bench.every(i => g.hopAt[i] > t0), 'their bench figures hop');
+  assert.ok(bench.every(i => g.score[i] === 0), 'nobody on the bench scored');
+  g.draw(canvas(), W, H);
+  /* one child: nobody else's jump is read */
+  players(1); const one = game.create(1, { tier: TIER, steady: true }); run(one, 400, eager(), (x) => x.phase() === 'crash');
+  assert.equal(one.benchRumbles, 0);
 });

@@ -293,7 +293,7 @@ export function createTownArt(look = LOOK){
   }
 
   /* ---------- a frame ---------- */
-  /* view: { mode, pt (s in the mode), sf (s since the fling), u (0..1 of the walk), wind, crank (0..1 how fast), run (0..1), up (0..1 arms raised), lean, flight, town, kid } */
+  /* view: { mode, pt (s in the mode), pace (how much quicker the walks are than usual: Cubo trots), sf (s since the fling), u (0..1 of the walk), wind, crank (0..1 how fast), run (0..1), up (0..1 arms raised), lean, flight, town, kid } */
   function update(view, dt){
     if (!S) return;
     const t = view.t || 0, mode = view.mode, town = view.town;
@@ -310,13 +310,13 @@ export function createTownArt(look = LOOK){
     if (S.cubo){
       const cubo = S.cubo, u = view.u || 0, towards = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
       let pose = 'stand', pos = SPOT.rope, turn = Math.PI, ph = t, lean = 0;
-      if (mode === 'walk1'){ pos = walk(SPOT.start, SPOT.winch, u); pose = 'stomp'; turn = towards(SPOT.start, SPOT.winch); ph = t * 1.6; }
+      if (mode === 'walk1'){ pos = walk(SPOT.start, SPOT.winch, u); pose = 'stomp'; turn = towards(SPOT.start, SPOT.winch); ph = t * 1.6 * (view.pace || 1); }
       else if (mode === 'crank'){ pos = SPOT.winch; turn = Math.PI / 2; }
-      else if (mode === 'walk2'){ pose = 'stomp'; ph = t * 1.6;
+      else if (mode === 'walk2'){ pose = 'stomp'; ph = t * 1.6 * (view.pace || 1);
         if (u < 0.7){ pos = walk(SPOT.winch, SPOT.wheelFoot, u / 0.7); turn = towards(SPOT.winch, SPOT.wheelFoot); }
         else { const v = (u - 0.7) / 0.3; pos = [SPOT.wheelFoot[0], SPOT.wheel[1] * v + Math.sin(Math.PI * v) * 1.2, SPOT.wheelFoot[2] + (SPOT.wheel[2] - SPOT.wheelFoot[2]) * v]; turn = 0; pose = 'hop'; ph = v * 0.8; } }
       else if (mode === 'run'){ pos = SPOT.wheel; pose = view.run > 0.05 ? 'stomp' : 'stand'; turn = Math.PI; ph = t * 1.4; }
-      else if (mode === 'walk3'){ pose = 'stomp'; ph = t * 1.6;
+      else if (mode === 'walk3'){ pose = 'stomp'; ph = t * 1.6 * (view.pace || 1);
         if (u < 0.3){ const v = u / 0.3; pos = [SPOT.wheel[0], SPOT.wheel[1] * (1 - v) + Math.sin(Math.PI * v) * 1.2, SPOT.wheel[2] + (SPOT.wheelFoot[2] - SPOT.wheel[2]) * v]; pose = 'hop'; ph = v * 0.8; turn = Math.PI; }
         else { pos = walk(SPOT.wheelFoot, SPOT.rope, (u - 0.3) / 0.7); turn = towards(SPOT.wheelFoot, SPOT.rope); } }
       else if (mode === 'arms' || mode === 'fling'){ pos = SPOT.rope; pose = (view.up || 0) > 0.05 ? 'cheer' : 'stand'; turn = Math.PI; }

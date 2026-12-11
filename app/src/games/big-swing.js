@@ -6,7 +6,7 @@
    there is some buildup ... the camera should follow the ball and see where it lands. No timer for this game, we should limit it to strikes/outs"; record 0129):
    - NO CLOCK (endless). The owner's rules (2026-12-08): "Each player gets three swings on their turn, then it goes to the next player. There are 3 turns, so
      everyone gets 3x3 swings and the person who hits the ball the furthest is the winner." So: SWINGS balls a turn (a ball not hit is a swing used: a soft boing),
-     TURNS turns each (TURNS_MANY with three or four, 2026-12-11), round the children in seat order; each child's score is their LONGEST hit (in feet); the game ends after the last child's last turn.
+     TURNS turns each (with three or four batting, shorter turns of SWINGS_MANY balls, 2026-12-11), round the children in seat order; each child's score is their LONGEST hit (in feet); the game ends after the last child's last turn.
    - THE WIND-UP (WINDUP s): the bear draws its arm back and wobbles, sparks circle faster and faster, the camera pushes in, then it springs and lobs.
    - THE CAMERA FOLLOWS a hit (ballfield.js: a little perspective world), then comes back to the plate.
    - FEWER CAPTIONS: no hints at all; only one big moment, a home run's distance in feet. Where a ball lands, a little flag says how far it went (the game itself, like Keep It Up's
@@ -39,14 +39,18 @@ const noise = (f) => { try { f(); } catch (e){ /* no sound */ } };
 
 /* the game's rules (the owner, 2026-12-08) */
 export const SWINGS = 3;            /* balls in one turn */
-export const TURNS = 3;             /* turns each child has (one or two batting) */
-/* three or four batting: two turns each, so a child doesn't wait minutes between turns (the playtest, 2026-12-11: four children took about
-   4.7 minutes and each waited 100-270 s between hits; Dharmesh asked for shorter turns with four) */
-export const TURNS_MANY = 2;
-export const turnsFor = (n) => n >= 3 ? TURNS_MANY : TURNS;
+export const TURNS = 3;             /* turns each child has */
+/* three or four batting: SHORTER TURNS, two balls a turn (three turns, so still six balls each), so a child is back at the plate in well under a minute
+   (the playtest, 2026-12-11: four children took about 4.7 minutes and each waited 100-270 s between hits; Dharmesh asked for shorter turns with four.
+   Two turns of three balls still left about 75 s between turns with four pretend children; two balls a turn makes it about 45 s: tools/turn-waits.mjs) */
+export const SWINGS_MANY = 2;
+export const swingsFor = (n) => n >= 3 ? SWINGS_MANY : SWINGS;
+export const turnsFor = () => TURNS;
 /* the timing (seconds) */
 export const WINDUP = 1.7;          /* the bear's wind-up */
 export const PITCH = { fly: 1.1, early: 0.6, late: 0.5, first: 1.6, gap: 0.5, afterStrike: 1.1, afterLand: 1.3, back: 0.9 };
+/* two or more batting: the still moments between balls are shorter (the wind-up and the camera's flight with the ball stay as they are) */
+export const BRISK = { gap: 0.3, afterStrike: 0.8, afterLand: 1.0, back: 0.5 };
 /* a swing: a stroke from the stroke reading, or the hands moving sideways faster than this (shoulder widths a second); one swing at most every GAP s */
 export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
 /* distances are shown in FEET (the owner, 2026-12-09: "instead of displaying home run, why not just display the number of feet since that is most
@@ -94,12 +98,16 @@ class BigSwing {
     this.cam = { P: HOME_CAM.P.slice(), T: HOME_CAM.T.slice(), f: HOME_CAM.f };
     this.moment = new MomentSlot(); this.j = new Juice(); this.rand = rng(23); this.hidePlayers = false;
     this.cheer = 0; this.lastHitAt = -9;
+    this.practice = each(() => null); this.goodPractice = each(() => 0);
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   /* the batting order: seats left to right; who still has turns to bat */
   get turnsEach(){ return turnsFor(this.order.length); }
+  get swingsEach(){ return swingsFor(this.order.length); }
+  /* a pause between balls: shorter (BRISK) with two or more batting */
+  pause(k){ return this.order.length >= 2 ? BRISK[k] : PITCH[k]; }
   _left(){ return this.order.filter(i => this.turns[i] < this.turnsEach); }
   /* the children waiting, from who is next */
   benchSeats(){
@@ -150,6 +158,7 @@ class BigSwing {
         /* the size half: a full side-to-side sweep (a paddle stroke of 1) is a big swing; a quick flick from the middle counts as half */
         const span = stroke > 0 ? clamp((stroke - 0.7) / 0.3, 0, 1) : 0.5;
         if (i === this.batter) this._swung(powerOf(this.peak[i], span));
+        else this._practice(i);
       }
     }
   }
@@ -181,19 +190,19 @@ class BigSwing {
     } else if (this.phase === 'hit'){
       const b = this.ball;
       if (b.state === 'air' && this.t >= b.tL) this._land();
-      if (b.state !== 'air' && this.t - b.landAt >= PITCH.afterLand) this._to('back');
+      if (b.state !== 'air' && this.t - b.landAt >= this.pause('afterLand')) this._to('back');
     } else if (this.phase === 'back'){
-      if (since >= PITCH.back){ this.ball = null; this._afterPitch(); }
+      if (since >= this.pause('back')){ this.ball = null; this._afterPitch(); }
     } else if (this.phase === 'strike'){
-      if (since >= PITCH.afterStrike){ this.ball = null; this._afterPitch(); }
+      if (since >= this.pause('afterStrike')){ this.ball = null; this._afterPitch(); }
     }
   }
   /* after each ball: after the third, the turn is over and the next child is up */
   _afterPitch(){
     const i = this.batter;
-    if (this.pitches >= SWINGS){ this.turns[i]++; this._nextBatter(); }
+    if (this.pitches >= this.swingsEach){ this.turns[i]++; this._nextBatter(); }
     if (!this._left().length && this.order.length) return this._finish();
-    this._to('wait', PITCH.gap);
+    this._to('wait', this.pause('gap'));
   }
   _nextBatter(){
     const n = this.upNext(); this.pitches = 0;
@@ -224,6 +233,14 @@ class BigSwing {
     if (s) this.bursts.push({ x: s.x, y: s.y, i: b.i, at: this.t, s: this.H * 0.07 });
     noise(() => { sfx.pat(); sfx.whoosh(); });
     this._to('hit');
+  }
+  /* PRACTICE SWINGS (2026-12-11): a child waiting on the bench can swing along at the batter's ball; their figure on the bench swooshes, and a swing
+     that would have hit it gets a gold sparkle. Nothing is scored; it keeps the bench busy and practises the timing. */
+  _practice(i){
+    const b = this.ball; if (!this.order.includes(i)) return;
+    const e = b && b.tA != null ? this.t - b.tA : null;     /* (against the ball's arrival, even when the batter has already hit it) */
+    this.practice[i] = { at: this.t, good: e != null && e >= -PITCH.early && e <= PITCH.late };
+    if (this.practice[i].good) this.goodPractice[i]++;
   }
   /* where the ball is now (world) */
   ballPos(){
@@ -376,6 +393,10 @@ class BigSwing {
       c.save(); if (out) c.globalAlpha *= 0.75;
       body(c, x, base, hh, lookOf(i), t, this.cheer > 0.5 || t - this.lastHitAt < 1.3 ? 'cheer' : 'stand', { back: true });
       c.restore();
+      /* a practice swing: a swoosh over them in their colour, and a gold sparkle when it would have hit */
+      const pr = this.practice[i], since = pr ? t - pr.at : 9;
+      if (since < SWING.show) swoosh(c, x, base - hh * 0.55, hh * 0.8, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
+      if (pr && pr.good && since < 0.9) sparkle(c, x + hh * 0.22, base - hh * 1.05, H * 0.022 * (1 + 0.3 * Math.sin(t * 12)) * (1 - since / 0.9 * 0.5), color('ui.gold'));
       if (i === next) tag = [x, base - hh * 1.25, PLAYER_COLORS[i]];
     });
     if (tag) nextTag(c, tag[0], tag[1], H, tag[2], t);
@@ -387,7 +408,7 @@ class BigSwing {
     c.save();
     c.fillStyle = alpha('shade.card', 0.88); c.beginPath(); if (c.roundRect) c.roundRect(x, y, 178 * k, 112 * k, 22 * k); else c.rect(x, y, 178 * k, 112 * k); c.fill();
     c.strokeStyle = col; c.lineWidth = 5 * k; c.stroke();
-    const rows = [[this.pitches, SWINGS, color('ui.gold')], [this.turns[this.batter] + 1, this.turnsEach, color('thing.teal')]];
+    const rows = [[this.pitches, this.swingsEach, color('ui.gold')], [this.turns[this.batter] + 1, this.turnsEach, color('thing.teal')]];
     rows.forEach(([on, n, fillc], row) => { for (let d = 0; d < n; d++){ const cx = x + 44 * k + d * 46 * k, cy = y + 32 * k + row * 48 * k; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fillStyle = d < on ? fillc : alpha('shade.ink', 0.12); c.fill(); c.lineWidth = 3 * k; c.strokeStyle = color('shade.ink'); c.stroke(); } });
     c.restore();
   }

@@ -22,6 +22,8 @@ export const BALL_R = 1.3, FLY_SECS = 10, PEAK = 95, STEER_MAX = 8;
    q (half power, half aim) is only reported. Lava and gumball machines are gentler than in the mockup so one hit does not flatten the town. */
 export const DRIFT = [3.5, 6], AIM_OK = 1.5, AIM_ZERO = 7;
 export const QUIET = 2.5, MAX_CRASH = 45, HANDOFF = 22;
+/* a brisk town (two or more children take turns): the crash is over after BRISK.quiet s of quiet, or BRISK.goldHold s after the golden cupcake */
+export const BRISK = { quiet: 1.5, goldHold: 3.5 };
 /* THE FRONT OF TOWN (the owner, 2026-12-09: "too scripted and easy ... the dominoes should be buried deeper ... knock over one tower, which knocks over another tower, which hits a car at a certain
    angle and then starts knocking over some dominoes. I want these bigger crashes to be more rare"): rows of tall candy towers. A tower is DRIVEN like a domino (free glued stacks in cannon-es
    either crumble or slide): a hard enough knock (mass x speed over TOWER.kick) tips it the way it was pushed, as one piece, about its leading edge; it bursts into its blocks when it reaches
@@ -85,7 +87,7 @@ export class Town {
   /* steady: step the physics by the clock of the game only (the tests). cannon-es's world.step(dt, elapsed, max) stops its catch-up steps when the
      real time spent passes one step's length, so on a busy machine (the tests run side by side in CI) the same shot can come out differently. */
   constructor({ tier = 0, seed = 7, steady = false } = {}){
-    this.steady = steady; this.acc = 0;
+    this.steady = steady; this.acc = 0; this.brisk = false;
     this.tier = tier; this.dens = DENSITY[Math.min(tier, DENSITY.length - 1)]; this.rnd = seeded(seed);
     this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
     const w = this.world; w.allowSleep = true; w.broadphase = new CANNON.SAPBroadphase(w); w.solver.iterations = 10;
@@ -448,7 +450,8 @@ export class Town {
   /* the crash is over: the golden cupcake has gone and things have settled (or it has gone on far too long) */
   /* (the owner, 2026-12-09: "after one launch ended, the game was just sorta stuck": a shot that did not reach the golden cupcake waited 70 s of slow-motion clock) the crash is over when the town
      has gone quiet: nothing moving faster than a crawl, no domino falling, no set piece about to go off, for QUIET seconds; or after the golden cupcake; or at the latest MAX_CRASH s */
-  get settled(){ return this.landed && ((this.goneGold && this.s > this.goldAt + 5.5) || this.quietFor >= QUIET || this.s > MAX_CRASH); }
+  /* (brisk, 2 or more children: the game sets it so the next child is up sooner, 2026-12-11) the quiet and the hold after the cupcake are shorter */
+  get settled(){ const b = this.brisk; return this.landed && ((this.goneGold && this.s > this.goldAt + (b ? BRISK.goldHold : 5.5)) || this.quietFor >= (b ? BRISK.quiet : QUIET) || this.s > MAX_CRASH); }
   _busy(){
     const R = this.rocket;
     if (this.s < 4) return true;

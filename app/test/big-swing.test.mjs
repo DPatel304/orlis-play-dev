@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, TURNS_MANY, turnsFor, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing.js';
+import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing.js';
 import { FENCE } from '../src/kit2d/ballfield.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -43,7 +43,7 @@ test('it is a Labs game with no clock, not on Home, no "!" in its name and no ha
   assert.ok(LABS.some(g => g.id === 'big-swing')); assert.ok(!GAMES.some(g => g.id === 'big-swing'));
   assert.equal(game.endless, true); assert.equal(game.hideClock, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['sweep']);
-  assert.equal(SWINGS, 3); assert.equal(TURNS, 3); assert.equal(TURNS_MANY, 2); assert.deepEqual([1, 2, 3, 4].map(turnsFor), [3, 3, 2, 2]);
+  assert.equal(SWINGS, 3); assert.equal(TURNS, 3); assert.equal(SWINGS_MANY, 2); assert.deepEqual([1, 2, 3, 4].map(turnsFor), [3, 3, 3, 3]); assert.deepEqual([1, 2, 3, 4].map(swingsFor), [3, 3, 2, 2]);
 });
 
 test('a hit right on time goes over the fence; a late or early one goes less far', () => {
@@ -57,15 +57,16 @@ test('the bear winds up before every ball, and the ball comes about WINDUP + fly
   run(g, 2.5 + WINDUP); assert.ok(g.ball && g.ball.state === 'fly');
 });
 
-test('each child gets three balls a turn, three turns (two with three or four children), in seat order; then the game ends by itself', () => {
+test('each child gets three turns of three balls (shorter turns of two balls with three or four children), in seat order; then the game ends by itself', () => {
   for (const n of [1, 2, 3, 4]){
     players(n); const g = game.create(n), seq = [];
     let last = null;
     while (!g.over && g.t < 900){ run(g, g.t + 0.5, atMine(g)); const b = g.ball; if (b && b !== last){ last = b; seq.push(b.i); } }
     assert.ok(g.over, `n=${n}: the game ended`);
-    for (let i = 0; i < n; i++) assert.equal(seq.filter(x => x === i).length, SWINGS * turnsFor(n), `n=${n} seat ${i}: ${SWINGS * turnsFor(n)} balls`);
-    /* in runs of three, round the children */
-    for (let k = 0; k < seq.length; k += SWINGS){ assert.ok(seq.slice(k, k + SWINGS).every(x => x === seq[k]), `n=${n}: a turn is three balls`); assert.equal(seq[k], Math.floor(k / SWINGS) % n, `n=${n}: turn order`); }
+    const S = swingsFor(n);
+    for (let i = 0; i < n; i++) assert.equal(seq.filter(x => x === i).length, S * turnsFor(n), `n=${n} seat ${i}: ${S * turnsFor(n)} balls`);
+    /* in runs of S, round the children */
+    for (let k = 0; k < seq.length; k += S){ assert.ok(seq.slice(k, k + S).every(x => x === seq[k]), `n=${n}: a turn is ${S} balls`); assert.equal(seq[k], Math.floor(k / S) % n, `n=${n}: turn order`); }
   }
 });
 
@@ -142,4 +143,21 @@ test('the world past the hedge shows only for a really big hit, and at most once
   const big = seen.filter(b => b.reveal);
   assert.equal(big.length, 1); assert.ok(big[0].dist >= BIG_ONE);
   for (const b of seen) if (!b.reveal) assert.ok(b.dist < BIG_ONE, `${b.dist} m without the reveal`);
+});
+
+test('taking turns (2026-12-11): with four batting a child is back at the plate in under a minute, the wind-up and the camera flight unchanged; the bench can swing along', () => {
+  assert.ok(BRISK.gap < PITCH.gap && BRISK.afterStrike < PITCH.afterStrike && BRISK.afterLand < PITCH.afterLand && BRISK.back < PITCH.back);
+  players(4); const g = game.create(4); const spans = [[], [], [], []]; let cur = null, sawWindup = 0, benchGood = 0;
+  while (!g.over && g.t < 900){
+    /* the batter swings on time; seat 3 swings along from the bench at every ball */
+    run(g, g.t + DT, (i, t) => atMine(g)(i, t) || (i === 3 && g.batter !== 3 && !!g.ball && g.ball.state === 'fly' && Math.abs(t - g.ball.tA) < 0.15));
+    if (g.phase === 'windup') sawWindup = Math.max(sawWindup, g.t - g.phaseAt);
+    if (g.batter !== (cur && cur.i)){ if (cur) cur.end = g.t; cur = g.batter == null ? null : { i: g.batter, start: g.t }; if (cur) spans[cur.i].push(cur); }
+    g.draw(canvas(), W, H);
+  }
+  assert.ok(g.over);
+  assert.ok(sawWindup >= WINDUP - 0.05, 'the full wind-up before each ball');
+  for (const s of spans){ assert.equal(s.length, TURNS); for (let k = 1; k < s.length; k++) assert.ok(s[k].start - s[k - 1].end < 60, `waited ${(s[k].start - s[k - 1].end).toFixed(0)} s`); }
+  assert.ok(g.goodPractice[3] > 0, 'a practice swing in time sparkles'); assert.equal(g.hits[3] + g.misses[3], swingsFor(4) * TURNS, 'practice swings are not counted');
+  void benchGood;
 });
