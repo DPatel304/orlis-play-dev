@@ -9,7 +9,9 @@
 
      GET  /api/admin/assets             ?cat= &game= &kind=picture|sound &status=all|kept|new|not-now|notes
                                         -> { total, counts, kept, of, feedback, categories, games, rows }
-     POST /api/admin/assets/:id         { status: 'keep' | 'not-now' | null, note? }  (a note alone keeps the status as it is)
+     POST /api/admin/assets/:id         { status?: 'keep' | 'not-now' | null, note?, version?: an art slot's version ('autumn-tree~2', 'code') | null }
+                                        (what is left out stays as it is; the version is the Art picker's pick, kept here for Claude)
+     GET  /api/admin/scenes/:key        "see it in a game": a frame of a game (assets-scenes.gen.js, made by app/tools/asset-scenes.mjs)
      GET  /api/admin/assets/:id.png     ?colour=  a drawn asset's preview (a colourable one, decisions 0077 and 0078, defaults to its first colour)
      GET  /api/admin/media/:key         a file asset's picture (webp) or sound (a mono MP3 copy), by its key: art.<slot>[~n], song.<id>, cue.<id>
      GET  /api/admin/assets.txt         the kept assets, one line each: id - name (category) - note [colours: ...]
@@ -18,6 +20,7 @@
 import { Fail, Raw } from './http.js';
 import { CATALOGUE, PICTURES } from './assets-catalogue.gen.js';
 import { MEDIA, MEDIA_FILES, GAME_NAMES } from './assets-media.gen.js';
+import { SCENES } from './assets-scenes.gen.js';
 
 export const STATUSES = ['keep', 'not-now'];
 export const FILTERS = ['all', 'kept', 'new', 'not-now', 'notes'];
@@ -26,7 +29,8 @@ export const KINDS = ['picture', 'sound'];
 export const NOTE_MAX = 2000;
 /* every asset, the drawn ones first (as the catalogue orders them), then the files */
 export const ASSETS = [
-  ...CATALOGUE.map(a => ({ ...a, kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
+  /* (a game that has left the lists since the catalogue was made is not counted as using it) */
+  ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
   ...MEDIA.map(a => ({ ...a, colours: [], source: 'file' }))
 ];
 const BY_ID = new Map(ASSETS.map(a => [a.id, a]));
@@ -38,21 +42,42 @@ const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 /* feedback keeps its lines (a list, paragraphs), each line tidied, at most one empty line in a row */
 const tidy = (s) => String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/[ \t\f\v]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 const STATUS_SAY = { keep: 'Keep', 'not-now': 'Not now (take it out, or replace it)' };
+/* an art slot's versions, as the Art picker offers them: today's code art, then each file (the slot's own first); 'name' is what a pick
+   stores, 'key' its picture (none for the code art, which only the games draw), 'scene' its frame in a game (assets-scenes.gen.js), if made */
+const SCENE_KEYS = Object.keys(SCENES);
+const sceneOf = (slot, name) => SCENE_KEYS.find(k => k.endsWith(`|${slot}|${name}`)) || null;
+const slotOf = (a) => a.id.startsWith('art.') ? a.id.slice(4) : null;
+function optionsOf(a){
+  const slot = slotOf(a); if (!slot) return [];
+  return [{ name: 'code', label: "Today's code art", key: null, scene: sceneOf(slot, 'code') },
+    ...a.keys.map((k, i) => ({ name: k.slice(4), label: a.versions[i], key: k, scene: sceneOf(slot, k.slice(4)) }))];
+}
+/* "see it in a game" for the rest: one frame of each game that uses the asset */
+const gameScenes = (a) => a.from.map(g => ({ game: g, name: gameName(g), scene: Object.hasOwn(SCENES, `${g}|*|*`) ? `${g}|*|*` : null })).filter(x => x.scene);
 
 export function assetLibrary(db, now = () => new Date()){
   const q = (sql) => db.prepare(sql);
-  const picks = () => new Map(q('SELECT asset_id, status, note, updated_at, updated_by FROM asset_picks').all().map(r => [r.asset_id, r]));
+  const picks = () => {
+    const m = new Map(q('SELECT asset_id, status, note, updated_at, updated_by FROM asset_picks').all().map(r => [r.asset_id, { ...r, version: null }]));
+    for (const v of q('SELECT asset_id, version, updated_at FROM asset_versions').all()){
+      const r = m.get(v.asset_id); if (r) r.version = v.version; else m.set(v.asset_id, { asset_id: v.asset_id, status: null, note: '', version: v.version, updated_at: v.updated_at });
+    }
+    return m;
+  };
   const row = (a, p) => ({ id: a.id, name: a.name, kind: a.kind, source: a.source, category: a.category, from: a.from, games: a.from.map(g => ({ id: g, name: gameName(g) })), colours: a.colours || [], desc: a.desc || '',
-    file: a.file, versions: a.versions || [], keys: a.keys || [], width: a.width || null, height: a.height || null, status: p && p.status || null, note: p ? p.note : '', updatedAt: p ? p.updated_at : null });
+    file: a.file, versions: a.versions || [], keys: a.keys || [], width: a.width || null, height: a.height || null, status: p && p.status || null, note: p ? p.note : '', updatedAt: p ? p.updated_at : null,
+    options: optionsOf(a), version: p && p.version || null, scenes: slotOf(a) || a.kind !== 'picture' ? [] : gameScenes(a) });
+  /* a pick that is not the slot's own file (the one the games draw now) */
+  const picked = (a, x) => !!(x && x.version && slotOf(a) && x.version !== a.keys[0].slice(4));
   const kept = () => { const p = picks(); return ASSETS.filter(a => p.get(a.id) && p.get(a.id).status === 'keep').map(a => row(a, p.get(a.id))); };
   const lines = () => kept().map(a => `${a.id} - ${a.name} (${a.category})${a.note ? ' - ' + a.note.replace(/\n+/g, ' / ') : ''}${a.colours.length ? ` [colours: ${a.colours.map(c => SAY[shortKey(c)] || shortKey(c)).join(', ')}]` : ''}`).join('\n');
   /* (counted over the catalogue, so a pick for an asset that has since left it is not counted) */
-  const counts = () => { const p = picks(); return { kept: kept().length, of: ASSETS.length, feedback: ASSETS.filter(a => p.get(a.id) && (p.get(a.id).note || p.get(a.id).status === 'not-now')).length }; };
+  const counts = () => { const p = picks(); return { kept: kept().length, of: ASSETS.length, feedback: ASSETS.filter(a => p.get(a.id) && (p.get(a.id).note || p.get(a.id).status === 'not-now' || picked(a, p.get(a.id)))).length }; };
   /* the prompt the review page's "Copy for Claude" copies: every asset with feedback or marked Not now, once each, under its game (an asset
      used by more than one game goes under "Used in several games"; one no game uses, under "Not used by any game") */
   function prompt(){
     const p = picks();
-    const mine = ASSETS.filter(a => { const x = p.get(a.id); return x && (x.note || x.status === 'not-now'); });
+    const mine = ASSETS.filter(a => { const x = p.get(a.id); return x && (x.note || x.status === 'not-now' || picked(a, x)); });
     if (!mine.length) return '';
     const groups = new Map();
     const home = (a) => a.from.length === 1 ? gameName(a.from[0]) : a.from.length ? 'Used in several games' : 'Not used by any game';
@@ -61,7 +86,7 @@ export function assetLibrary(db, now = () => new Date()){
     const where = (a) => a.source === 'drawn' ? `drawn in code, id '${a.id}' in ${a.file}` : `${a.file}` + (a.versions.length > 1 ? ` (other versions beside it: ${a.keys.slice(1).map(k => k.slice(k.indexOf('.') + 1) + '.' + a.file.split('.').pop()).join(', ')})` : '');
     const out = [
       'Asset feedback for Orlis Play (repo DPatel304/orlis-play-dev), from the owner\'s asset review page.',
-      'Please make these changes. "Not now" means take the asset out of the games that use it, or replace it with something better; say what each removal changes in those games.',
+      'Please make these changes. "Not now" means take the asset out of the games that use it, or replace it with something better; say what each removal changes in those games. A "Pick" is the version of an art slot I chose: make it the slot\'s file.',
       'Where the feedback asks for a new look, change the asset where it lives and keep the games working. Regenerate the review page\'s files afterwards (cd app && node tools/asset-thumbs.mjs for drawn assets, node tools/asset-media.mjs for files).',
       '',
       `${mine.length} asset${mine.length === 1 ? '' : 's'}:`
@@ -74,6 +99,12 @@ export function assetLibrary(db, now = () => new Date()){
         out.push(`  Where: ${where(a)}`);
         if (a.from.length) out.push(`  Used in: ${a.from.map(gameName).join(', ')}`);
         if (a.colours && a.colours.length) out.push(`  Colours: ${a.colours.map(c => SAY[shortKey(c)] || shortKey(c)).join(', ')}`);
+        if (picked(a, x)){
+          const dir = a.file.slice(0, a.file.lastIndexOf('/') + 1), own = a.keys[0].slice(4), all = a.keys.map(k => k.slice(4));
+          out.push(x.version === 'code'
+            ? `  Pick: today's code art. Remove the slot's pictures (${all.map(n => dir + n + '.webp').join(', ')}) so the games draw their code art again.`
+            : `  Pick: ${a.versions[all.indexOf(x.version)] || x.version} (${dir}${x.version}.webp). Make it the slot's file: it becomes ${dir}${own}.webp, and the old ${own}.webp goes.`);
+        }
         if (x.status) out.push(`  Decision: ${STATUS_SAY[x.status]}`);
         if (x.note) out.push('  Feedback: ' + x.note.split('\n').join('\n    '));
       }
@@ -108,6 +139,11 @@ export function assetLibrary(db, now = () => new Date()){
         owner(headers, ip);
         return new Raw(Buffer.from(prompt(), 'utf8'), 'asset-feedback.txt', 'text/plain; charset=utf-8', { inline: true });
       }],
+      ['GET', '/api/admin/scenes/:key', ({ headers, ip, params }) => {
+        owner(headers, ip);
+        if (!Object.hasOwn(SCENES, params.key)) throw new Fail(404, 'no_scene', 'No such frame.');
+        return new Raw(Buffer.from(SCENES[params.key], 'base64'), 'scene.jpg', 'image/jpeg', { inline: true, cache: 'private, max-age=86400' });
+      }],
       ['GET', '/api/admin/media/:key', ({ headers, ip, params }) => {
         owner(headers, ip);
         const f = Object.hasOwn(MEDIA_FILES, params.key) ? MEDIA_FILES[params.key] : null;
@@ -131,6 +167,15 @@ export function assetLibrary(db, now = () => new Date()){
         if (!a) throw new Fail(404, 'no_asset', 'No such asset.');
         const old = q('SELECT status, note FROM asset_picks WHERE asset_id = ?').get(a.id);
         let status = old ? old.status : null, note = old ? old.note : '';
+        if (Object.hasOwn(body, 'version')){
+          const names = optionsOf(a).map(o => o.name);
+          if (body.version !== null && !names.includes(body.version)) throw new Fail(400, 'bad_version', names.length ? 'Pick one of this piece\'s versions.' : 'Only an art slot has versions to pick.');
+          /* (the slot's own file is what the games draw already: picking it is no pick) */
+          const version = body.version === (names[1] || null) ? null : body.version;
+          if (!version) q('DELETE FROM asset_versions WHERE asset_id = ?').run(a.id);
+          else q('INSERT INTO asset_versions (asset_id, version, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(asset_id) DO UPDATE SET version = excluded.version, updated_at = excluded.updated_at, updated_by = excluded.updated_by')
+            .run(a.id, version, now().toISOString(), me.id);
+        }
         if (Object.hasOwn(body, 'status')){
           if (body.status !== null && !STATUSES.includes(body.status)) throw new Fail(400, 'bad_status', 'Keep, Not now, or nothing.');
           status = body.status;
@@ -141,9 +186,10 @@ export function assetLibrary(db, now = () => new Date()){
           if (note.length > NOTE_MAX) throw new Fail(400, 'note_long', `Keep the feedback to ${NOTE_MAX} letters.`);
         }
         if (!status && !note) q('DELETE FROM asset_picks WHERE asset_id = ?').run(a.id);
-        else q('INSERT INTO asset_picks (asset_id, status, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(asset_id) DO UPDATE SET status = excluded.status, note = excluded.note, updated_at = excluded.updated_at, updated_by = excluded.updated_by')
-          .run(a.id, status, note, now().toISOString(), me.id);
-        return { ...row(a, q('SELECT * FROM asset_picks WHERE asset_id = ?').get(a.id)), ...counts() };
+        else if (Object.hasOwn(body, 'status') || Object.hasOwn(body, 'note'))
+          q('INSERT INTO asset_picks (asset_id, status, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(asset_id) DO UPDATE SET status = excluded.status, note = excluded.note, updated_at = excluded.updated_at, updated_by = excluded.updated_by')
+            .run(a.id, status, note, now().toISOString(), me.id);
+        return { ...row(a, picks().get(a.id)), ...counts() };
       }]
     ]
   };

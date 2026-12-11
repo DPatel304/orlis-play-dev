@@ -1,4 +1,6 @@
-/* The Art picker (?artpick; 2026-12-10, the owner: "can we make it easy to 'swap' out art for each asset?"). One row per art slot
+/* (The server's asset review page, /assets, has every slot's versions too, with "see it in a game", feedback and picks kept for Claude: the
+   owner's place to choose. This picker stays for trying a pick live on this screen.)
+   The Art picker (?artpick; 2026-12-10, the owner: "can we make it easy to 'swap' out art for each asset?"). One row per art slot
    (ui/art-slots.js): today's code art, then every version of the picture. Clicking a version makes the games on THIS screen draw it
    (localStorage 'orlis.artpick'); "Copy for Claude" copies the picks as lines, which is how a pick becomes the slot's file for everyone.
    The switch at the top turns the AI art on or off on this screen (the same as ?art=ai). The page sits over the app; Close goes back. */
@@ -32,7 +34,8 @@ export function openArtPicker(){
     const slots = Object.keys(SLOTS);
     el.innerHTML = `<h1>Art picker</h1>
       <p>Every picture the games can use, one row per piece. Click a version to use it in the games on this screen. "Today's code art" keeps the drawn version.
-      When you're happy, press Copy for Claude and paste the list in the thread, and Claude makes your picks the real files for everyone.</p>
+      When you're happy, press Copy for Claude and paste the list in the thread, and Claude makes your picks the real files for everyone.
+      The same picks, side by side in a game and with room for feedback, are on the server's asset review page: <b>/assets</b> on the Orlis server, signed in as the owner.</p>
       <div class="bar"><button id="ap-ai" class="${aiNow() ? 'on' : ''}">AI art on this screen: ${aiNow() ? 'on' : 'off'}</button>
       <button id="ap-copy">Copy for Claude</button><button id="ap-close">Close</button></div>
       ${slots.map(slot => `<div class="slot"><h2>${slot}</h2><div class="row">

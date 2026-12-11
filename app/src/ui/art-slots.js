@@ -47,6 +47,9 @@ export function setPick(slot, name){
   if (mode === 'ai'){ const f = chosen(slot); if (f) loadOne(f); }
 }
 const chosenDefault = (slot) => (FILES[slot] ? slot : SLOTS[slot]?.[0] || null);
+/* (for the tools: app/tools/asset-scenes.mjs switches one slot at a time in a running game. Through every copy of this module the page has
+   loaded: the dev server can hand a game a second copy, ?t=..., after a reload) */
+if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window.__setPick = (slot, name) => all.forEach(f => f(slot, name)); }
 
 const pics = {};
 let loading = false;
