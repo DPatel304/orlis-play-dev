@@ -15,6 +15,41 @@ const wash = (c, col, a) => { const g = c.globalAlpha; c.fillStyle = col; c.glob
 const shadeWash = (c) => wash(c, SHADOW, 0.2), lightWash = (c, a = 0.45) => wash(c, SNOW, a);
 const flat = (c, col) => { c.fillStyle = col; c.fill(); };
 
+/* ---------- the sun: Pop Party's meadow sun, the one sun asset every game draws (owner, 2026-12) ----------
+   c is already moved to the sun's middle; r is the radius of its face. A soft glow, twelve faint tapered rays that fade out instead of ending
+   hard, a pale gold face with two ink eyes and a grin, and rosy cheeks when the room does well.
+   o.color: the face colour (a palette #rrggbb or [r, g, b]; Pop Party's turns warmer through the day; default sky.sun). o.joy 0..1: a wider
+   grin, longer rays, the cheeks. o.spin: how far the rays have turned. o.blink: the eyes shut. o.rays / o.glow: how far the rays and the glow
+   reach, in radii (default 4.2 + 1.8 joy, and 4); o.glow false: no glow (Pop Party's lite mode). */
+const rgbOf = (h) => Array.isArray(h) ? h : [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hexOf = (v, a = 1) => '#' + v.map(x => Math.max(0, Math.min(255, x | 0)).toString(16).padStart(2, '0')).join('') + (a < 1 ? Math.round(Math.max(0, a) * 255).toString(16).padStart(2, '0') : '');
+const toWhite = (v, t) => v.map(x => x + (255 - x) * t);
+/* where the sun's eyes are, across its face in radii (Keep It Up's wink covers the left one) */
+export const SUN_EYES = [-0.32, 0.32];
+export function drawSun(c, r, o = {}){
+  const col = rgbOf(o.color || pal('sky.sun')), joy = o.joy || 0, len = r * (o.rays ?? 4.2 + joy * 1.8);
+  if (o.glow !== false && c.createRadialGradient){
+    const gr = r * (o.glow ?? 4), glow = c.createRadialGradient(0, 0, r * 0.5, 0, 0, gr);
+    glow.addColorStop(0, hexOf(toWhite(col, 0.4), 0.75)); glow.addColorStop(1, hexOf(col, 0));
+    c.fillStyle = glow; c.fillRect(-gr, -gr, gr * 2, gr * 2);
+  }
+  c.save(); c.rotate(o.spin || 0);
+  c.fillStyle = hexOf(toWhite(col, 0.3), 0.1 + joy * 0.12);
+  c.beginPath();
+  for (let i = 0; i < 12; i++){
+    const a = i * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a);
+    c.moveTo(r * 1.05 * ca + r * 0.38 * sa, r * 1.05 * sa - r * 0.38 * ca); c.lineTo(len * ca, len * sa); c.lineTo(r * 1.05 * ca - r * 0.38 * sa, r * 1.05 * sa + r * 0.38 * ca); c.closePath();
+  }
+  c.fill(); c.restore();
+  c.fillStyle = hexOf(col); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+  const ink = palAlpha('earth.bark', 0.75, 'shade'), blink = o.blink ? 0.15 : 1;
+  c.fillStyle = ink;
+  for (const ex of SUN_EYES){ c.beginPath(); c.ellipse(ex * r, -r * 0.15, r * 0.09, r * 0.13 * blink, 0, 0, 7); c.fill(); }
+  c.strokeStyle = ink; c.lineWidth = Math.max(2, r * 0.08); c.lineCap = 'round';
+  c.beginPath(); c.arc(0, r * 0.05, r * (0.35 + joy * 0.25), 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
+  if (joy > 0.05){ c.fillStyle = palAlpha('touch.cherry', 0.45 * joy); for (const ex of [-0.55, 0.55]){ c.beginPath(); c.arc(ex * r, r * 0.2, r * 0.14, 0, 7); c.fill(); } }
+}
+
 /* the balloon prop is in the four object colours, never a player colour (0078, 0111); orange is the default. Nothing indexes into this list: a made game names its colour
    (a palette name, or a #rrggbb), so a game saved with an older balloon colour still draws it. The beach ball's six wedges are its own list and keep theirs */
 export const BALLOON_COLOUR_NAMES = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
@@ -94,15 +129,8 @@ export const PROPS = {
     c.rect(-0.55 * k, 0.1 * k, 1.15 * k, 0.3 * k);
     if (o.color) flat(c, o.color); else wash(c, SNOW, 0.92);
   }],
-  sun: ['Sun', 'sky', 1, (c, s, o) => {
-    const t = o.t || 0, r = s * 0.28, gold = pal('sky.sunGlow'), g0 = c.globalAlpha;
-    c.strokeStyle = gold; c.globalAlpha = g0 * 0.8; c.lineWidth = s * 0.06; c.lineCap = 'round';
-    for (let i = 0; i < 10; i++){ const a = i * Math.PI / 5 + t * 0.2; c.beginPath(); c.moveTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35); c.lineTo(Math.cos(a) * r * 1.8, Math.sin(a) * r * 1.8); c.stroke(); }
-    c.globalAlpha = g0;
-    c.fillStyle = gold; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(-r * 0.35, -r * 0.1, r * 0.08, 0, 7); c.arc(r * 0.35, -r * 0.1, r * 0.08, 0, 7); c.fill();
-    c.strokeStyle = INK; c.lineWidth = r * 0.07; c.beginPath(); c.arc(0, r * 0.15, r * 0.3, 0.2, Math.PI - 0.2); c.stroke();
-    c.beginPath(); c.arc(-r * 0.6, r * 0.2, r * 0.14, 0, 7); c.arc(r * 0.6, r * 0.2, r * 0.14, 0, 7); wash(c, pal('earth.brick'), 0.4);
-  }],
+  /* the one sun of every game (owner, 2026-12: Pop Party's meadow sun is the sun asset): see drawSun below. On a card the rays are kept short */
+  sun: ['Sun', 'sky', 1, (c, s, o) => drawSun(c, s * 0.2, { spin: (o.t || 0) * 0.08, rays: 2.4, glow: 2.4 })],
   rainbow: ['Rainbow', 'sky', 2, (c, s) => {
     const cols = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.skyBlue', 'touch.grape'], w = s * 2, r0 = w / 2, g0 = c.globalAlpha;
     cols.forEach((col, i) => { c.strokeStyle = pal(col); c.globalAlpha = g0 * 0.7; c.lineWidth = s * 0.1; c.beginPath(); c.arc(0, s * 0.5, r0 - i * s * 0.1 - s * 0.05, Math.PI, 0); c.stroke(); });

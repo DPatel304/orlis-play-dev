@@ -20,6 +20,7 @@
    Nothing to lose: a ball that lands bounces back up (never lost) and the count starts again gently. The best run is the round's best.
    Nothing ever takes a point away. */
 import { color, alpha } from './assets/palette.js';
+import { SUN_EYES } from './assets/props.js';
 import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { clearOf, HINT_SECS } from './hud.js';
@@ -558,9 +559,9 @@ class KeepItUp {
     }
   }
 
-  /* the smiling sun (baked into the beach) wears a hat until the breeze takes it at 0:52, and winks at the celebration */
+  /* the sun (the shared sun asset, its own layer of the beach) wears a hat until the breeze takes it at 0:52, and winks at the celebration */
   _sun(c, W, H){
-    const t = this.t, sp = sunPose(W, H, this.beatOn ? this.bt : null), sx = sp.x, sy = sp.y, R = H * 0.36 * 0.28;
+    const t = this.t, sp = sunPose(W, H, this.beatOn ? this.bt : null), sx = sp.x, sy = sp.y, R = sp.r;
     /* the hat and the wink move with the sun (it lifts and swells a little on the beat): drawn in its own frame, about its centre */
     c.save(); c.translate(sx, sy); c.scale(sp.k, sp.k); c.translate(-sx, -sy);
     if (t < STAGES[2]) hat(c, sx, sy - R * 0.9, R, 0.06);
@@ -569,8 +570,8 @@ class KeepItUp {
       hat(c, sx - u * W * 1.0, sy - R * 0.9 - Math.sin(Math.min(1, u) * Math.PI) * H * 0.06 + u * H * 0.16, R, 0.06 - u * 9);
     }
     if (this.celebrated != null || t >= ROUND - 2){
-      const ex = sx - R * 0.35, ey = sy - R * 0.1;
-      c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(ex, ey, R * 0.13, 0, TAU); c.fill();
+      const ex = sx + SUN_EYES[0] * R, ey = sy - R * 0.15;
+      c.fillStyle = color('sky.sun'); c.beginPath(); c.arc(ex, ey, R * 0.16, 0, TAU); c.fill();
       c.strokeStyle = color('shade.ink'); c.lineWidth = R * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(ex, ey + R * 0.05, R * 0.09, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
     }
     c.restore();
@@ -620,18 +621,6 @@ class KeepItUp {
   }
 
   /* the library card of the kept beach ball (the old look, in touch colours): kept as it was so the Assets page stays in step */
-  _ballAt(c, x, y, r, rot, owner = null){
-    const cols = ['cherry', 'tangerine', 'sunflower', 'mint', 'skyBlue', 'grape'].map(n => color('touch.' + n));
-    c.save(); c.translate(x, y); c.rotate(rot);
-    const n = cols.length;
-    for (let i = 0; i < n; i++){
-      c.fillStyle = owner != null ? (i % 2 ? color('earth.snow') : PLAYER_COLORS[owner]) : cols[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * 6.2832 / n, (i + 1) * 6.2832 / n); c.closePath(); c.fill();
-    }
-    c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, r * 0.18, 0, 6.2832); c.fill();
-    c.restore();
-    c.save(); c.fillStyle = alpha('earth.snow', 0.35); c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.4, r * 0.28, r * 0.17, -0.6, 0, 6.2832); c.fill(); c.restore();
-  }
-
   /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
   card(){ return this.t < 8 ? 'reach' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */

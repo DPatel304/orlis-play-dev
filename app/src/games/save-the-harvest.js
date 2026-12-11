@@ -20,6 +20,7 @@ import { tuned } from '../tracking/tuning.js';
 import { Avatars } from '../ui/avatars.js';
 import { vband } from '../ui/draw-cache.js';
 import { aiOn, drawPic, drawRecoloured } from '../ui/art-slots.js';
+import { drawSun } from './assets/props.js';
 
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
@@ -217,6 +218,8 @@ class SaveTheHarvest {
 
   _world(c){
     const t = this.t, painted = aiOn('orchard-backdrop');
+    /* the shared sun (Pop Party's meadow sun), high on the left, out of the raven's way */
+    c.save(); c.translate(150, 110); drawSun(c, 44, { spin: t * 0.08 }); c.restore();
     /* (the painted orchard has its own clouds and meadow) */
     if (!painted){
       c.fillStyle = alpha('earth.snow', 0.55);
