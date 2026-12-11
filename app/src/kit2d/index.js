@@ -43,5 +43,5 @@ export {
 
 /* ---------- 9. Cubo's move cards (shared with the 3D kit) ---------- */
 /* the art slots (pictures by name, with the code art as the fallback; the Art picker, ?artpick): docs/kit-2d.md, "Art slots" */
-export { SLOTS, FILES, chosen, picksNow, setPick, aiOn, pic, drawPic, tinted, drawTinted } from '../ui/art-slots.js';
+export { SLOTS, FILES, chosen, picksNow, setPick, aiOn, pic, drawPic, tinted, drawTinted, recoloured, drawRecoloured } from '../ui/art-slots.js';
 export { CARD, MOTION, POSES, POSE_NAMES, FACES, FACE_NAMES, frameAt, drawCard, figureCard, CARD_HOLD, cardTucker } from '../games/figure.js';

@@ -2,9 +2,9 @@
    the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
 import { color, alpha } from './assets/palette.js';
-import { aiOn, drawPic } from '../ui/art-slots.js';
-
-const AI_APPLE = { 'thing.scarlet': 'apple@red', 'thing.orange': 'apple@orange', 'ui.gold': 'apple@golden' };
+import { aiOn, pic, drawPic, drawRecoloured } from '../ui/art-slots.js';
+/* the painted canopy's height when drawn w wide */
+const drawPicH = (w) => { const im = pic('canopy-top'); return im ? w * im.height / im.width : 0; };
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -19,8 +19,8 @@ export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
     g.addColorStop(0, alpha('ui.gold', 0.55 * o.glow)); g.addColorStop(1, alpha('ui.gold', 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.4, 0, TAU); c.fill();
   }
-  /* the AI art pilot (the art slots, ui/art-slots.js): the picture in place of the drawn apple (its face is always on) */
-  if (aiOn(AI_APPLE[col])){ drawPic(c, AI_APPLE[col], 0, -r * 0.12, r * 2.35); c.restore(); return; }
+  /* the painted apple (the art slots, ui/art-slots.js): one grey apple, recoloured to the apple's colour (the owner, 2026-12-11), its face always on */
+  if (aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color(col), 0, -r * 0.12, r * 2.35)){ c.restore(); return; }
   const body = () => {
     c.beginPath(); c.moveTo(0, -r * 0.7);
     c.bezierCurveTo(r * 0.6, -r * 1.15, r * 1.25, -r * 0.5, r * 0.95, r * 0.35); c.bezierCurveTo(r * 0.75, r * 1.0, r * 0.25, r * 1.05, 0, r * 0.88);
@@ -97,9 +97,12 @@ export function basketFront(c, cx, top, w, d, glow = 0){
    The sky, the sun, the far hills with rows of little apple trees, the lawn, and two big trees whose canopy runs right across the top of the
    picture (the apples fall from it). sway: the breeze (-1..1) bends the canopy a little. Drawn every frame: a few dozen shapes. */
 export const CANOPY = 0.2;                         /* the canopy's lower edge (share of H): apples hang at about this height */
-/* the AI canopy picture's zoom (s: its size, top: where its top edge goes, shares of H) */
+/* the painted canopy along the top (the slot 'canopy-top', 2026-12-11: leaves only, no side trunks, the owner: "the side trunks look too
+   intentional"): drawn the full width, its top edge TOP_UP of H above the screen so its leaves' lower edge sits near CANOPY */
+export const TOP_UP = 0.1;
+/* (kept for the kit: the old canopy-and-trunks picture's zoom) */
 export const ZOOM = { s: 1.2, top: -0.18 };
-/* the still-hanging apples on the zoomed canopy: [x, y (shares of W and H), k (which: its colour and tilt)] */
+/* the still-hanging apples on the canopy: [x, y (shares of W and H), k (which: its colour and tilt)] */
 const TREE_APPLES = [[0.09, 0.155, 0], [0.2, 0.113, 1], [0.33, 0.152, 2], [0.64, 0.168, 3], [0.8, 0.112, 4], [0.92, 0.153, 5]];      /* (just above the leaves' edge, clear of the score, the goal bar and the clock) */
 export function orchardBack(c, W, H, t = 0, sway = 0){
   if (aiOn('orchard-backdrop')){ drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W }); return; }
@@ -131,13 +134,11 @@ export function orchardBack(c, W, H, t = 0, sway = 0){
 }
 /* the canopy across the top (drawn after the falling apples' cue so hanging apples sit on it) */
 export function canopy(c, W, H, t = 0, sway = 0){
-  /* the picture: the canopy and the trunks, drawn ZOOM.s times as big about the middle and ZOOM.top higher, so the two trunks stand mostly
-     off the sides and the leaves are a thinner band: more open orchard between them (the owner, 2026-12-10: "the trees on the left and right
-     make the level look tight and small"). Its own five apples were painted out of the picture (the owner: "the apples in the trees look
+  /* the picture: the painted leaves along the top (its own apples painted out: the owner, 2026-12-10, "the apples in the trees look
      different from the ones falling"); the still-hanging apples are drawn on it with the falling apples' own picture. It sways a little. */
-  if (aiOn('canopy-and-trunks')){
-    const dx = sway * 6 * H / 1080 * Math.sin(t * 2);
-    drawPic(c, 'canopy-and-trunks', W / 2 + dx, H * (ZOOM.top + ZOOM.s / 2), H * ZOOM.s, { w: W * 1.01 * ZOOM.s });
+  if (aiOn('canopy-top')){
+    const dx = sway * 6 * H / 1080 * Math.sin(t * 2), w = W * 1.02, h = drawPicH(w);
+    drawPic(c, 'canopy-top', W / 2 + dx, h / 2 - H * TOP_UP, h, { w });
     for (const [x, y, k] of TREE_APPLES) apple(c, W * x + dx * 1.4 + sway * 10 * H / 1080 * Math.sin(t * 2 + k), H * y, H * 0.025, k % 3 === 2 ? 'thing.orange' : 'thing.scarlet', { tilt: Math.sin(k) * 0.25 + sway * 0.1 * Math.sin(t * 3 + k) });
     return;
   }

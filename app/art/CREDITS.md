@@ -13,19 +13,20 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 
 | File | From | Notes |
 |---|---|---|
-| apple@red, apple@golden, apple@orange | ComfyUI, tries 1, 3, 3 | pink cheeks the prompt asked against |
+| apple-grey | feedback batch 1 (2026-12-11), try 1 | one grey apple, recoloured red, gold and orange in the game (replaces apple@red, @golden, @orange) |
 | basket-back, basket-front | round 3: basket-back_5, basket-front_6 (the owner's pick in the Art picker) | woven; img2img from a drawn layout at 0.6 / 0.78 |
-| squirrel-run | try 4 | (squirrel-sit removed, 2026-12-11) |
+| squirrel-run | feedback batch 1, try 4 (less realistic, the owner 2026-12-11) | its ground shadow taken out (squirrel-sit removed, 2026-12-11) |
 | bluebird-up, bluebird-down | round 3: side-up_4, side-down_4 | side-on, a 2-frame flap; img2img from a drawn layout at 0.65 |
 | autumn-tree | round 3: autumn-tree_7 (the owner's pick in the Art picker) | Leaf Pile's big tree; img2img at 0.8 |
-| butterfly | try 1 | |
+| butterfly | feedback batch 1, try 1 | sky blue and lilac (the owner asked for new colours, 2026-12-11) |
 | (cloud-1, cloud-2) | | removed 2026-12-11, never used |
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
-| orchard-backdrop, orchard-backdrop@autumn | try 1 | orchard-backdrop: five faint rings in the sky painted out (2026-12-10, each filled from the sky just above and below it); the autumn one is untouched |
-| canopy-and-trunks | try 1 | its five baked-in apples painted out (2026-12-10, the owner: the tree apples looked different from the falling ones): each filled from the leaves around it; Apple Catch draws its hanging apples with the apple pictures instead |
+| orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 (varied trees, the owner 2026-12-11) | its painted sun taken out (the games draw the one sun asset), filled across from the sky beside it; the autumn one remapped from it |
+| canopy-top, canopy-top~2 | feedback batch 1, tries 2 and 4 | leaves only along the top (replaces canopy-and-trunks: the side trunks looked too intentional); its own apples, their leaves and strings painted out by filling from the leaves around them |
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
+Feedback batch 1 (2026-12-11, the owner's asset review): the Remote Control session's cutouts, trimmed and resized the same way; its log: `art/pilot/log-feedback1.jsonl`.
 
 Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 8 and 5; 8 had a white gap by the trunk taken out), basket-front~2 (try 7),
 bluebird-up~2 and bluebird-down~2 (tries 2 and 3).

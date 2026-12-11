@@ -29,7 +29,7 @@ import { createStudio } from '../../kit/3d.js';      // 3D games only
 
 All of the 2D kit (`app/src/kit2d/index.js`, guide: [kit-2d.md](kit-2d.md)): the palette by name (`color`, `alpha`,
 `tone`), the cube character and crew, juice (tweens, squash, particles, fly-ups), sprites, hand glow orbs, the HUD
-pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `drawTinted`, `SLOTS`: pictures by name from
+pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `drawTinted`, `drawRecoloured` (a grey picture recoloured, its ink and leaf kept), `SLOTS`: pictures by name from
 `app/src/art/pilot/`, with the game's code art as the fallback; a Store game bundled without Vite always gets the code art; see kit-2d.md, "Art slots").
 
 ## 2. The players and their moves

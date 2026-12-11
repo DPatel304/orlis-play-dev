@@ -92,6 +92,43 @@ export function tinted(id, col){
   }
   return cv;
 }
+/* a grey picture recoloured (the owner, 2026-12-11: "could these be one asset in several colours?"): only its grey parts (low colour, the
+   body) take the colour, keeping their light and shade; the ink, the eyes, a green leaf and a brown stem stay as painted. Made once per
+   colour and kept. col: a #rrggbb. */
+const recols = new Map();
+export function recoloured(id, col){
+  const im = pic(id); if (!im) return null;
+  const key = chosen(id) + '|' + col; let cv = recols.get(key);
+  if (!cv){
+    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const t = cv.getContext('2d'); t.drawImage(im, 0, 0);
+    try {
+      const d = t.getImageData(0, 0, cv.width, cv.height), p = d.data;
+      const to = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+      /* the body's middle grey maps to the colour itself; darker greys to its shade, lighter ones toward white */
+      const MID = 0.74;
+      for (let i = 0; i < p.length; i += 4){
+        if (!p[i + 3]) continue;
+        const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510;
+        if (mx - mn > 46 || l < 0.3) continue;              /* (coloured or dark: the leaf, the stem, the ink, the eyes) */
+        const k = l / MID;
+        for (let j = 0; j < 3; j++) p[i + j] = k <= 1 ? to[j] * k : to[j] + (255 - to[j]) * Math.min(1, (k - 1) / (1 / MID - 1));
+      }
+      t.putImageData(d, 0, 0);
+    } catch { /* (a picture the canvas can't read back: it stays grey) */ }
+    recols.set(key, cv);
+  }
+  return cv;
+}
+export function drawRecoloured(c, id, col, x, y, h, o = {}){
+  const cv = recoloured(id, col); if (!cv) return false;
+  const w = h * cv.width / cv.height;
+  c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.sx || 1, o.sy || 1);
+  if (o.alpha != null) c.globalAlpha *= o.alpha;
+  c.drawImage(cv, -w / 2, -h / 2, w, h);
+  c.restore();
+  return true;
+}
 export function drawTinted(c, id, col, x, y, h, o = {}){
   const cv = tinted(id, col); if (!cv) return false;
   const w = h * cv.width / cv.height;

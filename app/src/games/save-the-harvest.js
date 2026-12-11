@@ -19,7 +19,7 @@ import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { Avatars } from '../ui/avatars.js';
 import { vband } from '../ui/draw-cache.js';
-import { aiOn, drawPic } from '../ui/art-slots.js';
+import { aiOn, drawPic, drawRecoloured } from '../ui/art-slots.js';
 import { drawSun } from './assets/props.js';
 
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
@@ -211,8 +211,8 @@ class SaveTheHarvest {
 
   /* a painted library icon (e is its id) at a size, turned and faded */
   _emoji(c, e, x, y, size, rot = 0, a = 1){
-    /* the apple is the painted one when the art is on (the slot 'apple@red', as Apple Catch's); pear, strawberry and feather wait for theirs */
-    if (e === 'apple' && aiOn('apple@red')){ drawPic(c, 'apple@red', x, y, size * 0.95, { rot, alpha: a }); return; }
+    /* the apple is the painted one when the art is on (Apple Catch's grey apple, in red); pear, strawberry and feather wait for theirs */
+    if (e === 'apple' && aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, size * 0.95, { rot, alpha: a })) return;
     assets.draw(c, e, x, y, size, { rotate: rot, alpha: a });
   }
 
