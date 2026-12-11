@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-11 (0102-0141).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-11 (0102-0142).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -86,6 +86,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Paint Plane's erasers fire back from 0:15 (grey crumbs aimed at the nearest pencil); a pencil shot or flying into a grey eraser pops and is back in 2 s with its score and charge kept: the one game where a hit takes you out for a moment. ([0132](0132-paint-plane-the-gloom-fires-back.md))
 - Lost Alien Ship (LABS) has no clock: an escape-room team game whose rooms (wires, fuel, antenna, blast off) open when solved; hints after 3 s, help after a few more, so nothing gets stuck; it ends after the lift-off. Every other game stays a 90 s round. ([0122](0122-lost-alien-ship-has-no-clock.md), an exception to [0115](0115-every-round-is-90-seconds.md))
 - Big Swing (LABS) has no clock: three swings a turn, three turns each, round the children; the longest hit in metres wins; a ball not hit is a swing used, nobody is out; the camera looks down over the diamond and follows each hit to where it lands. ([0129](0129-big-swing-turns-of-three-swings-and-no-clock.md), an exception to [0115](0115-every-round-is-90-seconds.md))
+- Shorter waits between turns: Big Swing with three or four batting has turns of two balls (still three turns), shorter pauses, and practice swings on the bench; Tumble Town with two or more has quicker walks, a sooner hand-over, and every child's jump rumbles the town in the crash. ([0142](0142-shorter-turn-waits.md), amends [0129](0129-big-swing-turns-of-three-swings-and-no-clock.md))
 
 ## Players, seats and phones
 - Up to 8 players: up to 4 tracked, the rest on phones or tablets. A game says what it needs. ([0004](0004-seats.md))

@@ -27,7 +27,7 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 
 ## The Game Brief (as built now)
 - **Type:** a batting game with no clock (`endless`), 2D kit with a small perspective world (`kit2d/ballfield.js`). **Moods:** move, versus.
-- **Players:** 1 to 4. One child bats at a time: three balls a turn, then the next child (seat order, left to right), three turns each, 9 balls each.
+- **Players:** 1 to 4. One child bats at a time: three balls a turn, then the next child (seat order, left to right), three turns each, 9 balls each. With three or four batting, turns of two balls (still three turns, 6 balls each), shorter pauses between balls, and waiting children can swing along from the bench (a gold sparkle when they would have hit; not scored) (0142).
   The others wait on a bench (bottom right), cheering every hit, a "Next" tag over who is up next.
 - **Move:** swing only (the `sweep` card; River Row's stroke reading in the child's own shoulder widths). No new detector.
 - **Score:** each child's LONGEST hit in metres; the longest wins (a tie is -1). Timing and power decide the distance: quality = timing x (0.6 + 0.4 x power)

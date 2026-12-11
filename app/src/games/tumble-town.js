@@ -36,6 +36,11 @@ const play = (f) => { try { f(); } catch (e){ /* no sound */ } };
 
 /* the timings of a shot, in seconds: the walks between the stations; each stage runs until its bar is full (then a beat to enjoy it), at least `min` and at most `max` (nothing is lost: the stage ends by itself) */
 export const TIMES = { walk1: 1.6, walk2: 1.8, walk3: 1.6, crankMin: 2.5, crankMax: 9, runMin: 2.5, runMax: 12, armsMax: 6, armsBeat: 0.35, fullBeat: 0.5, fling: 0.5, fly: FLY_SECS, cut: PAGE_S };
+/* TAKING TURNS (the playtest, 2026-12-11: with four children the last one waited over two minutes for their shot; Dharmesh asked for shorter waits): with two or more children
+   the walks between the stations are quicker (MANY.walk of their time), a stage nobody fills ends sooner (MANY.crankMax, MANY.runMax), and the crash hands over sooner once the town is
+   quiet (the world's BRISK). And everybody plays the crash: a waiting child's jump rumbles the town too (EVERYBODY JUMP; at most one bench rumble every MANY.benchGap s, so four
+   children hopping do not flatten it), and their figure on the bench hops with them. The points are still the shooter's. */
+export const MANY = { walk: 0.55, crankMax: 7, runMax: 9, benchGap: 0.8 };
 /* the power: the crank's turns that fill the spin bar, the seconds of all-out running that fill the speed bar, wild waving's share a second, and the weakest a shot can be */
 export const ENERGY = { turns: 5, wave: 0.12, runFill: 4, min: 0.3, armsQuick: 2, armsSlow: 6 };
 /* how many shots each child takes: 1 child 3, 2 children 2 each, 3 or 4 children 1 each (a round never ends after one minute) */
@@ -43,7 +48,7 @@ export const shotsEach = (n) => (n <= 1 ? 3 : n === 2 ? 2 : 1);
 export const shotsFor = (n) => shotsEach(n) * Math.max(1, n);
 /* where the sling is when the arm lets go (the art's arm swings to 1.65 pi): the ball starts there */
 export const RELEASE = { x: 0, y: 7.7 - 7.6 * Math.sin(Math.PI * 1.65) - 1.1, z: 7.6 * Math.cos(Math.PI * 1.65) };
-const WORDS = { crank: 'Crank your arms!', run: 'Run on the spot!', arms: 'Arms up!', fly: 'Lean to steer!', jump: 'Jump!' };
+const WORDS = { crank: 'Crank your arms!', run: 'Run on the spot!', arms: 'Arms up!', fly: 'Lean to steer!', jump: 'Jump!', all: 'Everybody jump!' };
 /* the move card each stage asks for */
 export const CARDS = { crank: 'scrub', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' };
 const MODE = (p) => p;      /* (the art's modes are the phases' names) */
@@ -61,8 +66,8 @@ export default {
 
 class TumbleTown {
   /* opts: tier (the town's size tier when there is no picture to ask: tests), seed */
-  constructor(players, { tier = null, seed = 7 } = {}){
-    this.players = players; this.tier0 = tier; this.seed = seed;
+  constructor(players, { tier = null, seed = 7, steady = false } = {}){
+    this.players = players; this.tier0 = tier; this.seed = seed; this.steady = steady;
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.seen = each(() => false);
     this.score = each(() => 0); this.shots = each(() => 0); this.toppled = each(() => 0); this.golds = each(() => 0); this.best = each(() => 0);
@@ -72,6 +77,7 @@ class TumbleTown {
     this.order = []; this.seenKey = ''; this.turnOrder = null; this.planN = 0; this.total = 0;
     this.t = 0; this.over = false; this.say = null; this.moment = new MomentSlot(); this.j = new Juice(); this.hidePlayers = false;
     this.shot = null; this.shotK = -1; this.cut = true; this.fade = null; this.snap = null; this.lastHit = -9; this.done = []; this.idle = 0;
+    this.hopAt = each(() => -9); this.benchRumbleAt = -9; this.benchRumbles = 0;
     this.W = 1920; this.H = 1080; this.cheer = 0; this.dt = 1 / 60; this.tick = 0; this.artTick = -1; this.town = null; this.townK = -1; this.artTown = null; this.artWho = -1; this.artArt = null;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
@@ -82,6 +88,13 @@ class TumbleTown {
   phase(){ return this.shot ? this.shot.phase : 'wait'; }
   /* the next child up, for the bench's tag */
   nextUp(){ if (!this.multi() || !this.turnOrder) return null; const k = this.shotK + 1; return k < this.total ? this._whoFor(k) : null; }
+  /* a stage's time, quicker when two or more take turns (MANY) */
+  tm(k){
+    const m = this.planN >= 2;
+    if (!m) return TIMES[k];
+    if (k === 'walk1' || k === 'walk2' || k === 'walk3') return TIMES[k] * MANY.walk;
+    return k === 'crankMax' ? MANY.crankMax : k === 'runMax' ? MANY.runMax : TIMES[k];
+  }
   tier(){ return ART && !ART.disposed && ART.renderer ? ART.gov.tier : (this.tier0 ?? 0); }
 
   /* ---------- the clock ---------- */
@@ -140,13 +153,13 @@ class TumbleTown {
     const who = this._whoFor(k);
     this.shotK = k; this.shots[who]++;
     this.shot = { k, who, phase: 'walk1', pt: 0, E1: 0, E2: 0, E3: 0, E: 0, spin: 0, run: 0, up: 0, fullAt: null, armsAt: null, how: null, chain: 0, pts: 0, flight: null, sf: 0, landedAt: null, crashT: 0, cheered: false };
-    this.cut = true; this._say(WORDS.crank); this._town();
+    this.cut = true; this._say(WORDS.crank); this._town().brisk = this.planN >= 2;
   }
   _look(i){ try { return crew.lookOf(i); } catch (e){ return null; } }
   /* the town of the shot that is up (or about to be: it is built before the first shot so that how-to-play shows it) */
   _town(){
     const k = this.shot ? this.shot.k : this.shotK + 1;
-    if (!this.town || this.townK !== k){ this.town = new Town({ tier: this.tier(), seed: this.seed + k * 17 }); this.townK = k; }
+    if (!this.town || this.townK !== k){ this.town = new Town({ tier: this.tier(), seed: this.seed + k * 17, steady: this.steady }); this.townK = k; }
     return this.town;
   }
   _say(text, moment = false){ if (moment) this.moment.say(text); else this.say = { icon: '', text, t: 0 }; }
@@ -158,7 +171,7 @@ class TumbleTown {
     s.pt += dt;
     const who = s.who, here = this._here(who);
     switch (s.phase){
-      case 'walk1': if (s.pt >= TIMES.walk1) this._go('crank'); break;
+      case 'walk1': if (s.pt >= this.tm('walk1')) this._go('crank'); break;
       case 'crank': {
         const add = here ? (this.turnsNow[who] || 0) / ENERGY.turns + this.waveNow[who] * ENERGY.wave * dt : 0;
         if (add > 0 && s.E1 < 1 && this.turnsNow[who]) play(() => sfx.clank());
@@ -166,16 +179,16 @@ class TumbleTown {
         const moving = here && (this.crank[who].rolling || this.waveNow[who] > 0.3);
         s.spin += ((moving ? 0.5 + s.E1 * 0.5 : 0) - s.spin) * Math.min(1, dt * 4);
         if (s.E1 >= 1 && s.fullAt == null){ s.fullAt = s.pt; play(() => sfx.gold()); }
-        if ((s.fullAt != null && s.pt >= Math.max(TIMES.crankMin, s.fullAt + TIMES.fullBeat)) || s.pt >= TIMES.crankMax){ s.spin = 0; this._go('walk2'); }
+        if ((s.fullAt != null && s.pt >= Math.max(TIMES.crankMin, s.fullAt + TIMES.fullBeat)) || s.pt >= this.tm('crankMax')){ s.spin = 0; this._go('walk2'); }
         break; }
-      case 'walk2': if (s.pt >= TIMES.walk2){ s.fullAt = null; this._go('run'); } break;
+      case 'walk2': if (s.pt >= this.tm('walk2')){ s.fullAt = null; this._go('run'); } break;
       case 'run': {
         const run = here ? this._runOf(who) : 0, was = s.E2;
         s.E2 = Math.min(1, s.E2 + run * dt / ENERGY.runFill); s.run += (run - s.run) * Math.min(1, dt * 5);
         if (was < 1 && s.E2 >= 1){ s.fullAt = s.pt; play(() => sfx.gold()); }
-        if ((s.fullAt != null && s.pt >= Math.max(TIMES.runMin, s.fullAt + TIMES.fullBeat)) || s.pt >= TIMES.runMax){ s.run = 0; this._go('walk3'); }
+        if ((s.fullAt != null && s.pt >= Math.max(TIMES.runMin, s.fullAt + TIMES.fullBeat)) || s.pt >= this.tm('runMax')){ s.run = 0; this._go('walk3'); }
         break; }
-      case 'walk3': if (s.pt >= TIMES.walk3){ s.fullAt = null; this._go('arms'); } break;
+      case 'walk3': if (s.pt >= this.tm('walk3')){ s.fullAt = null; this._go('arms'); } break;
       case 'arms': {
         const up = here && this.armsOut[who] && this.armsOut[who].held;
         if (up && s.armsAt == null){ s.armsAt = s.pt; play(() => sfx.pop(0.9)); }
@@ -216,6 +229,12 @@ class TumbleTown {
     const T = this._town();
     s.sf += dt; s.crashT += dt;
     if (this.jumped.includes(s.who) && s.crashT > 1 && T.rumble()) play(() => sfx.thump(0.7));
+    /* everybody jump: a waiting child's hop rumbles the town too (one bench rumble every MANY.benchGap s at most) */
+    for (const i of this.jumped){
+      if (i === s.who || !this.order.includes(i) || s.crashT <= 1) continue;
+      this.hopAt[i] = this.t;
+      if (this.t - this.benchRumbleAt >= MANY.benchGap && T.rumble()){ this.benchRumbleAt = this.t; this.benchRumbles++; play(() => sfx.thump(0.5)); }
+    }
     T.step(dt);
     this._events(s, T);
     if (T.settled) this._endShot(s);
@@ -241,7 +260,7 @@ class TumbleTown {
       else if (e.kind === 'towerDown'){ if (this.t - this.lastHit > 0.12){ this.lastHit = this.t; play(() => sfx.tumbleCrunch(1.2)); } }
       else if (e.kind === 'trolley'){ play(() => { sfx.whoosh(); sfx.tumbleClack(3); }); }
     }
-    if (!s.said && T.landed){ s.said = true; this._say(WORDS.jump); }
+    if (!s.said && T.landed){ s.said = true; this._say(this.multi() ? WORDS.all : WORDS.jump); }
     T.out.length = 0;
   }
   /* the chain has settled: the next child's shot, or the end of the round */
@@ -266,7 +285,8 @@ class TumbleTown {
     const s = this.shot, T = this.town;
     if (!s) return { mode: 'walk1', t: this.t, pt: 0, u: 0, cut: true };
     const ph = s.phase, v = { mode: ph === 'settled' ? 'crash' : MODE(ph), t: this.t, pt: s.pt, sf: s.sf, u: 0, wind: 0, crank: s.spin, run: s.run, up: s.up, lean: this.lean[s.who] || 0, flight: s.flight, town: T, cut: this.cut };
-    if (ph === 'walk1') v.u = s.pt / TIMES.walk1; else if (ph === 'walk2') v.u = s.pt / TIMES.walk2; else if (ph === 'walk3') v.u = s.pt / TIMES.walk3;
+    v.pace = TIMES.walk1 / this.tm('walk1');
+    if (ph === 'walk1') v.u = s.pt / this.tm('walk1'); else if (ph === 'walk2') v.u = s.pt / this.tm('walk2'); else if (ph === 'walk3') v.u = s.pt / this.tm('walk3');
     v.wind = ph === 'crank' ? s.E1 / 3 : ph === 'walk2' ? 0.33 : ph === 'run' ? 0.33 + s.E2 / 3 : ph === 'walk3' ? 0.66 : ph === 'arms' ? 0.8 : 0;
     if (ph === 'crash' || ph === 'settled') v.mode = 'crash';
     return v;
@@ -311,7 +331,8 @@ class TumbleTown {
     const t = this.t, h = H * 0.19, base = H * 0.97, x1 = W * 0.985, gap = h * 0.95, next = this.nextUp(), s2 = H / 1080;
     seats.forEach((i, k) => {
       const x = x1 - (seats.length - 1 - k) * gap - h * 0.4, look = this._look(i), crash = this.shot && this.shot.phase === 'crash', p = crash ? 'cheer' : 'stand';
-      if (look) body(c, x, base, h, look, t + i, p, { back: true });
+      const hop = Math.max(0, 1 - (t - this.hopAt[i]) / 0.35), y = base - h * 0.14 * Math.sin(hop * Math.PI);      /* (hops with its child: everybody jump) */
+      if (look) body(c, x, y, h, look, t + i, p, { back: true });
       if (i === next){ c.save(); c.font = `800 ${30 * s2}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(x - 50 * s2, base - h * 1.28 - 22 * s2, 100 * s2, 44 * s2, 22 * s2); c.fill(); c.strokeStyle = PLAYER_COLORS[i]; c.lineWidth = 5 * s2; c.stroke(); c.fillStyle = color('shade.ink'); c.fillText('Next', x, base - h * 1.28 + 1); c.restore(); }
     });
   }
