@@ -2,8 +2,8 @@
    game reads pose.players and pose.mouse just as a built-in game does; the
    app refreshes them before every frame (with body points - never camera
    pictures). */
-import { L, BONES, MAX_PLAYERS, PLAYER_COLORS } from '../../src/tracking/pose-shared.js';
-export { L, BONES, MAX_PLAYERS, PLAYER_COLORS };
+import { L, BONES, MAX_PLAYERS, PLAYER_COLORS, headOf, sizeOf } from '../../src/tracking/pose-shared.js';
+export { L, BONES, MAX_PLAYERS, PLAYER_COLORS, headOf, sizeOf };
 
 const blank = (i) => ({
   id: i, color: PLAYER_COLORS[i], present: false, lostFor: 99, watching: 0, at: null, lm: null,

@@ -38,3 +38,31 @@ test('the addresses the registries build resolve against the sandbox base (a son
   assert.equal(new URL('./songs/pop-party.ogg', SANDBOX_BASE).href, 'orlis-sandbox://game/songs/pop-party.ogg');
   assert.equal(new URL('./cues/orlis-launch-sting.ogg', SANDBOX_BASE).protocol, 'orlis-sandbox:');
 });
+
+/* Every packaged game builds and says ready in the sandbox (Move Train's first build broke on a kit name - headOf - that the
+   camera stand-in did not carry). */
+test('every packaged game bundles with the stand-ins and says ready in the sandbox', async () => {
+  const { PACKAGES } = await import('../kit/build-orlis.mjs');
+  for (const id of Object.keys(PACKAGES)){
+    const { code, pkg } = await bundleGame(id);
+    const f = frame(code);
+    const ready = f.posted.find(m => m && m.t === 'ready');
+    assert.ok(ready, `${id} says ready: ` + JSON.stringify(f.posted.map(m => m && m.t)));
+    assert.equal(ready.meta.name, pkg.manifest.name, `${id} names itself`);
+  }
+});
+
+/* The kit hands a game names from the camera and sound engines; inside the sandbox those engines are stand-ins, so each name the
+   kit takes from them must be in the stand-in too, or any game that uses the kit fails to build for the Store. */
+test('the sandbox stand-ins carry every name the game kit takes from the camera and sound engines', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../kit/index.js', import.meta.url), 'utf8') + readFileSync(new URL('../kit/3d.js', import.meta.url), 'utf8');
+  const pairs = [['src/tracking/pose.js', '../kit/runtime/pose.js'], ['src/audio/sound.js', '../kit/runtime/sound.js']];
+  for (const [real, standIn] of pairs){
+    const names = [...src.matchAll(new RegExp(`export \\{([^}]*)\\} from '\\.\\./${real.replace(/[./]/g, '\\$&')}'`, 'g'))]
+      .flatMap(m => m[1].split(',').map(s => s.trim().split(/\s+as\s+/)[0]).filter(Boolean));
+    assert.ok(names.length, `the kit takes something from ${real}`);
+    const mod = await import(standIn);
+    for (const n of names) assert.ok(n in mod, `${standIn.slice(3)} has ${n} (the kit exports it from ${real})`);
+  }
+});
