@@ -5,9 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { SCHED, FULL_STEAM, SURPRISES, phaseAt, timeline, actions, defaultChain, ROUND, PICK, ROLL, MAX_CARS, beatOf, BEAT_STEPS, INTRO, NEW_GAP, DEFAULTS, FS_AT, FS_BEAT, FS_PASSES, CELEBRATE_AT, SLOT_SLACK, RING_AT, TRACK_DELAY, COW_AT, FASTER_AT, BRIDGE_AT } from '../src/games/move-train.js';
+import game, { SCHED, FULL_STEAM, SURPRISES, phaseAt, timeline, actions, defaultChain, ROUND, PICK, ROLL, MAX_CARS, beatOf, BEAT_STEPS, INTRO, NEW_GAP, DEFAULTS, FS_AT, FS_BEAT, FS_PASSES, CELEBRATE_AT, SLOT_SLACK, RING_AT, TRACK_DELAY, COW_AT, FASTER_AT, BRIDGE_AT } from '../src/games/move-train/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
-import { layout } from '../src/games/move-train-art.js';
+import { layout } from '../src/games/move-train/art.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -258,8 +258,8 @@ test('it draws, with the save stack balanced and the transform left as found, in
 });
 
 test('only palette names and the players\' own colours: no raw colour in the game\'s two files except the player colours it is given', async () => {
-  const fs = await import('node:fs'), here = new URL('../src/games/', import.meta.url);
-  for (const f of ['move-train.js', 'move-train-art.js']){
+  const fs = await import('node:fs'), here = new URL('../src/games/move-train/', import.meta.url);
+  for (const f of ['game.js', 'art.js']){
     const src = fs.readFileSync(new URL(f, here), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(src.replace(/'#' *\+|replace\('#'/g, '')), f + ' names no raw colour');
     assert.ok(!/\bthree\b|WebGL|THREE\./.test(src), f + ' is the 2D kit only');
@@ -267,7 +267,7 @@ test('only palette names and the players\' own colours: no raw colour in the gam
 });
 
 test('the train is big and low, close to the children, and the longest train still fits the picture (16:9 and 4:3)', async () => {
-  const { layout, trainScale, CAR, ENG, RAIL, TRAIN_MAX } = await import('../src/games/move-train-art.js');
+  const { layout, trainScale, CAR, ENG, RAIL, TRAIN_MAX } = await import('../src/games/move-train/art.js');
   for (const [w, h] of [[1920, 1080], [1280, 720], [1440, 1080]]){
     const u = h / 1080;
     for (let n = 1; n <= MAX_CARS; n++){
@@ -287,7 +287,7 @@ test('the train is big and low, close to the children, and the longest train sti
 });
 
 test('every move has its own strong object colour on its card and its carriage, and a picked carriage takes its move\'s colour', async () => {
-  const { MOVE_COL, colOf, moveCard } = await import('../src/games/move-train-art.js');
+  const { MOVE_COL, colOf, moveCard } = await import('../src/games/move-train/art.js');
   const { PALETTE } = await import('../src/games/assets/palette.js');
   assert.deepEqual(Object.keys(MOVE_COL).sort(), [...game.moves].sort());
   const cols = game.moves.map(m => MOVE_COL[m]);

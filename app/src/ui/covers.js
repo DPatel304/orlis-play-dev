@@ -29,7 +29,7 @@ import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawSocket as gbSocket, drawSolidPad as gbPad, drawSnake as gbSnake, smallBurst as gbBurst, flyPoint as gbFly, SPOT_R as GB_SPOT_R } from '../kit2d/glow-party.js';
 import { bear as bsBear } from '../kit2d/animal-team.js';
 import { ballpark as bsPark, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
-import { cover as mtCover } from '../games/move-train-art.js';
+import { cover as mtCover } from '../games/move-train/art.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
 import { hat } from '../games/keep-it-up.js';

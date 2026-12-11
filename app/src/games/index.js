@@ -26,7 +26,7 @@ import whiteWater from './white-water.js';
 import glowBeats from './glow-beats.js';
 import bigSwing from './big-swing.js';
 import paintPlane from './paint-plane.js';
-import moveTrain from './move-train.js';
+import moveTrain from './move-train/game.js';
 import appleCatch from './apple-catch.js';
 import pipsWayHome from './pips-way-home.js';
 import tumbleTown from './tumble-town.js';
