@@ -19,7 +19,7 @@
    Six piece types only: score pill, chip, bar, meter, badge, portrait-with-notice. Icons are painted library icons (assets/icons.js) named by id.
    Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors never dim. */
 import { slot, block, gridOf, SLOTS } from './grid.js';
-import { portrait } from '../ui/avatar-art.js';
+import { portrait, paintedLight } from '../ui/avatar-art.js';
 import { assets } from './assets/index.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 import { clockStyle } from './round-end.js';
@@ -51,10 +51,12 @@ const barColor = (name) => BAR_COLORS[name] || (typeof name === 'string' && name
 /* the cell size, to scale every piece from */
 const unit = (W, H) => gridOf(W, H).C;
 
-/* a paper piece: a flat soft shadow under it, the paper, one ink border. bw: the border's width in pixels. */
+/* a paper piece: a flat soft shadow under it, the paper in the painted light (lit top-left, shaded bottom-right, as Cubo: the art rollout,
+   2026-12-11), one ink border. bw: the border's width in pixels. */
 function paper(c, x, y, w, h, r, bw, sh = bw * 1.6){
   c.fillStyle = SHADE(); c.beginPath(); c.roundRect(x, y + sh, w, h, r); c.fill();
   c.fillStyle = PAPER(); c.beginPath(); c.roundRect(x, y, w, h, r); c.fill();
+  paintedLight(c, () => { c.beginPath(); c.roundRect(x, y, w, h, r); }, x, y, w, h, 0.55, { shine: false });
   c.strokeStyle = INK(); c.lineWidth = bw; c.beginPath(); c.roundRect(x + bw / 2, y + bw / 2, w - bw, h - bw, Math.max(0, r - bw / 2)); c.stroke();
 }
 const bounce = (bump) => 1 + 0.18 * Math.sin(Math.min(1, Math.max(0, bump)) * Math.PI);

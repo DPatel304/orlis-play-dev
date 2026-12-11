@@ -54,14 +54,17 @@ const dot = (x, px, py, r) => { x.beginPath(); x.arc(px, py, Math.max(0.1, r), 0
    ?cubostyle=flat shows the old flat look (today's band and side stripe), ?cubostyle=soft the light over the old band, to compare. */
 let STYLE = 'soft2';
 try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cubostyle'); if (q === 'flat' || q === 'soft' || q === 'soft2') STYLE = q; } catch {}
-function softShade(x, shape, x0, y0, w, h, k = 1){
+/* paintedLight: the same light on any drawn shape (the HUD's paper pieces and the move card use it too, so the shell matches Cubo).
+   shape() traces the path to light; (x0, y0, w, h) its box; k the strength; shine false leaves out the soft shine spot. */
+export function paintedLight(x, shape, x0, y0, w, h, k = 1, { shine = true } = {}){ softShade(x, shape, x0, y0, w, h, k, shine); }
+function softShade(x, shape, x0, y0, w, h, k = 1, shine = true){
   if (STYLE === 'flat' || typeof x.createLinearGradient !== 'function') return;
   const g = x.createLinearGradient(x0, y0, x0 + w, y0 + h);
   if (!g || typeof g.addColorStop !== 'function') return;   /* (a test's stand-in canvas) */
   x.save(); shape(); x.clip();
   g.addColorStop(0, alpha('earth.snow', 0.30 * k)); g.addColorStop(0.45, alpha('earth.snow', 0)); g.addColorStop(0.6, alpha('shade.shadow', 0)); g.addColorStop(1, alpha('shade.shadow', 0.28 * k));
   x.fillStyle = g; x.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
-  x.fillStyle = alpha('earth.snow', 0.38 * k); x.beginPath(); x.ellipse(x0 + w * 0.26, y0 + h * 0.2, w * 0.16, h * 0.08, -0.35, 0, Math.PI * 2); x.fill();
+  if (shine){ x.fillStyle = alpha('earth.snow', 0.38 * k); x.beginPath(); x.ellipse(x0 + w * 0.26, y0 + h * 0.2, w * 0.16, h * 0.08, -0.35, 0, Math.PI * 2); x.fill(); }
   x.restore();
 }
 
