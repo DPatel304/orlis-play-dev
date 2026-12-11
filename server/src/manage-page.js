@@ -193,34 +193,6 @@ input:not([type=checkbox]), select, textarea{ min-height:24px }
 .toast[hidden]{ display:none }
 .pwlist{ font:12px/1.7 var(--mono); background:var(--paper); border-radius:10px; padding:8px 12px; white-space:pre-wrap; overflow-wrap:anywhere; margin:0 }
 @media (prefers-reduced-motion:reduce){ .panel{ transition:none } }
-/* assets */
-.agrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; padding:16px 18px }
-.acard{ display:grid; gap:8px; align-content:start; padding:10px; border-radius:14px; background:var(--surface); border:2px solid var(--line); min-width:0 }
-.acard.kept{ border-color:var(--violet); background:#faf8ff }
-.acard.no{ opacity:.62 }
-.acard.no:hover, .acard.no:focus-within{ opacity:1 }
-.apic{ position:relative; display:block; aspect-ratio:1; width:100%; padding:0; border:0; border-radius:10px; background:#eeeef4; cursor:pointer; overflow:hidden }
-.apic img{ position:absolute; inset:8px; width:calc(100% - 16px); height:calc(100% - 16px); object-fit:contain }
-.apic:focus-visible, .akeep:focus-visible, .anow:focus-visible{ outline:2px solid var(--blue); outline-offset:2px }
-.adots{ display:flex; gap:6px; justify-content:center; padding:2px 0 }
-.adot{ width:22px; height:22px; padding:0; border-radius:50%; border:2px solid var(--surface); cursor:pointer; background:var(--dot); box-shadow:0 0 0 1.5px var(--line) }
-.adot[aria-pressed=true]{ box-shadow:0 0 0 2.5px var(--ink) }
-.adot:focus-visible{ outline:2px solid var(--blue); outline-offset:2px }
-.four{ display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:8px; background:#eeeef4; border-radius:14px; padding:10px }
-.four figure{ margin:0; display:grid; gap:4px; justify-items:center; font-size:12px; color:var(--soft) }
-.four img{ width:100%; aspect-ratio:1; object-fit:contain }
-.acard h3{ margin:0; font-size:14px; font-weight:600; overflow-wrap:anywhere }
-.acard .adesc{ font-size:12px; color:var(--ink) }
-.acard .from{ font-size:12px; color:var(--soft); overflow-wrap:anywhere; min-height:2.9em }
-.abtns{ display:grid; grid-template-columns:1fr 1fr; gap:6px }
-.abtns .btn{ min-height:32px; padding:5px 8px; background:var(--surface); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--line) }
-.abtns .btn:hover{ background:var(--hover) }
-.abtns .akeep[aria-pressed=true]{ background:var(--violet); color:#fff; box-shadow:none }
-.abtns .anow[aria-pressed=true]{ background:var(--ink); color:#fff; box-shadow:none }
-.anote{ width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 9px; background:var(--surface); font-size:13px }
-.panel .big{ position:relative; aspect-ratio:1; background:#eeeef4; border-radius:14px }
-.panel .big img{ position:absolute; inset:16px; width:calc(100% - 32px); height:calc(100% - 32px); object-fit:contain }
-.panel .body textarea.note, .panel textarea[data-note]{ width:100%; min-height:70px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical }
 .aset{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap }
 .aset b{ font-size:26px; font-weight:700; font-variant-numeric:tabular-nums }
 .top .btn.right{ margin-left:auto }
@@ -242,7 +214,7 @@ const BODY = String.raw`
   <a data-t="queue" tabindex="0"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="3"/></svg>Queue<span class="c hot" id="nq"></span></a>
   <a data-t="fams" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2c3 .2 5.5 2.4 5.5 5.8"/></svg>Families<span class="c" id="nf"></span></a>
   <a data-t="games" tabindex="0"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg>Games<span class="c" id="ng"></span></a>
-  <a data-t="assets" tabindex="0"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>Assets<span class="c" id="na" title="Kept assets"></span></a>
+  <a href="/assets" title="The asset review page: every asset, grouped by game, with your feedback"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>Assets<span class="c" id="na" title="Kept assets"></span></a>
   <a data-t="log" tabindex="0"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Activity</a>
   <a data-t="sets" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
   <div class="foot" id="foot"></div>
@@ -258,7 +230,7 @@ const BODY = String.raw`
     <div class="card"><h2>Queue<button class="more" data-go="queue" id="qall">All</button></h2><div id="qmini"></div></div>
     <div class="card"><h2>Activity<button class="more" data-go="log">All</button></h2><ul class="log mini" id="logmini"></ul></div>
   </div>
-  <div class="card" id="asetcard"><h2>Orlis set<button class="more" data-go="assets">Assets &rarr;</button></h2><div class="pad aset"><b id="asetn">&ndash;</b><span class="sub" id="asetsub">kept of the 2D assets</span></div></div>
+  <div class="card" id="asetcard"><h2>Orlis set<button class="more" data-act="open-assets">Assets &rarr;</button></h2><div class="pad aset"><b id="asetn">&ndash;</b><span class="sub" id="asetsub">kept of the assets</span></div></div>
   <div class="card"><h2>Top games (7d)<button class="more" data-go="games" id="gall">All</button></h2>
     <div class="scroll"><table><thead><tr><th>Game</th><th class="num">Plays</th><th class="num">Families</th><th class="num">Avg round</th><th>Featured</th></tr></thead><tbody id="topg"></tbody></table></div></div>
 </section>
@@ -305,16 +277,6 @@ const BODY = String.raw`
   </div>
 </section>
 
-<!-- ASSETS -->
-<section data-v="assets" hidden>
-  <div class="top"><h1>Assets</h1><span class="sub" id="acount"></span><button class="btn right" id="acopy">Copy for Claude</button></div>
-  <div class="card">
-    <div class="bar"><span class="sub">Category</span><span class="chips" id="acats" role="group" aria-label="Category"></span></div>
-    <div class="bar"><span class="sub">Show</span><span class="chips" id="astat" role="group" aria-label="Show"></span></div>
-    <div class="agrid" id="agrid"></div>
-  </div>
-</section>
-
 <!-- ACTIVITY -->
 <section data-v="log" hidden>
   <div class="top"><h1>Activity</h1><span class="sub">Everything that changed, newest first. Heads-ups are marked &#9679;.</span></div>
@@ -346,7 +308,7 @@ const SCRIPT = String.raw`
 
   /* ---------- small tools ---------- */
   var $ = function(id){ return document.getElementById(id); };
-  var VIEWS = ['home', 'queue', 'fams', 'games', 'assets', 'log', 'sets'];
+  var VIEWS = ['home', 'queue', 'fams', 'games', 'log', 'sets'];
   var view = 'home';
   try { var sv = sessionStorage.getItem('v'); if (VIEWS.indexOf(sv) >= 0) view = sv; } catch (e) {}
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
@@ -401,7 +363,7 @@ const SCRIPT = String.raw`
   }
   function refresh(t){
     if (!key) return;
-    ({ home: loadHome, queue: loadQueue, fams: loadFams, games: loadGames, assets: loadAssets, log: loadLog, sets: loadSets })[t]();
+    ({ home: loadHome, queue: loadQueue, fams: loadFams, games: loadGames, log: loadLog, sets: loadSets })[t]();
   }
   var panel = $('panel'), panelFrom = null;
   function openPanel(title, html){
@@ -769,124 +731,23 @@ const SCRIPT = String.raw`
     return Promise.all([api('GET', '/api/admin/settings'), api('GET', '/api/server'), overview ? Promise.resolve(overview) : api('GET', '/api/admin/overview')]).then(function(r){ if (!overview) overview = r[2]; drawSets(r[0], r[1], r[2]); }, function(e){ fail($('setsbody'), e); });
   }
 
-  /* ---------- the asset library: look through the 2D assets, keep the few you like (decision 0076) ---------- */
-  var AS = { col: {}, cat: '', st: 'all', rows: [], counts: null, cats: [], kept: 0, of: 0 }, PIC = {}, ASTAT = [['all', 'All'], ['kept', 'Kept'], ['new', 'Not reviewed'], ['not-now', 'Not now']], anQ = 0;
-  /* a picture needs the key, so it is fetched and shown as data (the page may only show pictures that are data) */
-  function pic(id, col){
-    var k = col ? id + '@' + col : id;
-    if (PIC[k]) return Promise.resolve(PIC[k]);
-    return fetch('/api/admin/assets/' + enc(id) + '.png' + (col ? '?colour=' + enc(col.slice(col.indexOf('.') + 1)) : ''), { headers: { 'X-Orlis-Manage': key } }).then(function(r){ if (!r.ok) throw new Error('no picture'); return r.blob(); })
-      .then(function(b){ return new Promise(function(ok, no){ var f = new FileReader(); f.onload = function(){ PIC[k] = f.result; ok(f.result); }; f.onerror = no; f.readAsDataURL(b); }); });
-  }
-  function fillPics(root){ [].forEach.call(root.querySelectorAll('img[data-pic]'), function(im){ pic(im.dataset.pic, im.dataset.col).then(function(u){ im.src = u; }, function(){ im.alt = 'Picture not available'; }); }); }
+  /* ---------- the asset library (decision 0076): looked through, kept and given feedback on the asset review page (/assets, asset-review-page.js);
+     the Overview shows how many are kept ---------- */
+  var AS = { kept: 0, of: 0 };
   function drawAssetCount(){
     $('na').textContent = AS.kept ? AS.kept : '';
     $('asetn').textContent = AS.of ? AS.kept : '–';
-    $('asetsub').textContent = AS.of ? 'kept of ' + AS.of + ' · the Orlis set' : 'kept of the 2D assets';
+    $('asetsub').textContent = AS.of ? 'kept of ' + AS.of + ' · the Orlis set' : 'kept of the assets';
   }
   function loadAssetCount(){
     return api('GET', '/api/admin/assets?status=kept').then(function(r){ AS.kept = r.kept; AS.of = r.of; drawAssetCount(); }, function(){});
   }
-  /* a colourable asset (0077, 0078) is one card with a dot for each colour of its own set, by full palette name: the five player colours (character, hand orb) or the three object colours (balloon) */
-  var DOTS = { 'fav.sky': ['Blue', '#3da9ff'], 'fav.green': ['Green', '#22c55e'], 'fav.yellow': ['Yellow', '#facc15'], 'fav.pink': ['Pink', '#ff5d8f'], 'fav.purple': ['Purple', '#a855f7'], 'thing.orange': ['Orange', '#ff8a3d'], 'thing.teal': ['Teal', '#14b8a6'], 'thing.cocoa': ['Cocoa', '#803f1e'] };
-  function colourOf(a){ return a.colours && a.colours.length ? (AS.col[a.id] || a.colours[0]) : ''; }
-  function dots(a){
-    if (!a.colours || !a.colours.length) return '';
-    var on = colourOf(a);
-    return '<div class="adots" role="group" aria-label="Colour of ' + esc(a.name) + '">' + a.colours.map(function(c){
-      return '<button class="adot" data-act="asset-colour" data-id="' + esc(a.id) + '" data-c="' + esc(c) + '" style="--dot:' + DOTS[c][1] + '" aria-label="' + DOTS[c][0] + '" aria-pressed="' + (c === on ? 'true' : 'false') + '" title="' + DOTS[c][0] + '"></button>';
-    }).join('') + '</div>';
-  }
-  function acard(a){
-    var st = a.status, who = a.from.slice(0, 3).join(', ').replace(/-/g, ' ') + (a.from.length > 3 ? ' +' + (a.from.length - 3) + ' more' : '');
-    return T('<article class="acard{!cls}" data-aid="{id}"><button class="apic" data-act="asset-open" data-id="{id}" aria-label="Open {name} bigger"><img data-pic="{id}" data-col="{col}" alt="{name}" ></button>{!dots}' +
-      '<h3>{name}</h3>{!desc}<div class="from">From: {who}</div>' +
-      '<div class="abtns"><button class="btn akeep" data-act="asset-keep" data-id="{id}" aria-pressed="{kp}">{!heart} Keep</button><button class="btn anow" data-act="asset-no" data-id="{id}" aria-pressed="{np}">Not now</button></div>' +
-      '<input class="anote" data-note="{id}" maxlength="200" placeholder="Note (saves when you leave it)" aria-label="Note for {name}" value="{note}"></article>',
-      { id: a.id, name: a.name, col: colourOf(a), dots: dots(a), desc: a.desc ? '<div class="adesc">' + esc(a.desc) + '</div>' : '', who: who, w: a.width, h: a.height, note: a.note, cls: st === 'keep' ? ' kept' : st === 'not-now' ? ' no' : '', kp: st === 'keep' ? 'true' : 'false', np: st === 'not-now' ? 'true' : 'false', heart: st === 'keep' ? '&#9829;' : '&#9825;' });
-  }
-  function drawAssets(){
-    var c = AS.counts;
-    $('acats').innerHTML = [{ name: '', n: null }].concat(AS.cats).map(function(x){ return T('<button class="chip{!on}" data-achip="{k}" aria-pressed="{p}">{l}{!n}</button>', { k: x.name, l: x.name || 'All', n: x.n == null ? '' : ' <b>' + x.n + '</b>', on: AS.cat === x.name ? ' on' : '', p: AS.cat === x.name ? 'true' : 'false' }); }).join('');
-    $('astat').innerHTML = ASTAT.map(function(x){ return T('<button class="chip{!on}" data-astat="{k}" aria-pressed="{p}">{l} <b>{n}</b></button>', { k: x[0], l: x[1], n: fmt(c[x[0]]), on: AS.st === x[0] ? ' on' : '', p: AS.st === x[0] ? 'true' : 'false' }); }).join('');
-    $('acount').textContent = AS.kept + ' kept of ' + AS.of;
-    $('agrid').innerHTML = AS.rows.length ? AS.rows.map(acard).join('') : '<div class="empty">' + (AS.st === 'kept' ? 'Nothing kept yet. Press Keep on the ones you like.' : 'Nothing here.') + '</div>';
-    fillPics($('agrid'));
-    drawAssetCount();
-  }
-  function loadAssets(){
-    var mine = ++anQ;
-    return api('GET', '/api/admin/assets' + qs({ cat: AS.cat, status: AS.st === 'all' ? '' : AS.st })).then(function(r){
-      if (mine !== anQ) return;
-      AS.rows = r.rows; AS.counts = r.counts; AS.cats = r.categories; AS.kept = r.kept; AS.of = r.of; drawAssets();
-    }, function(e){ if (mine === anQ) fail($('agrid'), e); });
-  }
-  function assetRow(id){ var f = null; AS.rows.forEach(function(a){ if (a.id === id) f = a; }); return f; }
-  /* a pick or a note saved: the card (and the panel, if it is open on it) change in place, so nothing jumps; the lists re-filter when you next choose one */
-  function assetSaved(r, say){
-    var a = assetRow(r.id); if (a){ a.status = r.status; a.note = r.note; }
-    AS.kept = r.kept; AS.of = r.of;
-    var card = document.querySelector('.acard[data-aid="' + r.id + '"]');
-    if (card){ var fresh = document.createElement('div'); fresh.innerHTML = acard(r); var n = fresh.firstChild; var had = document.activeElement && card.contains(document.activeElement) ? document.activeElement : null;
-      var which = had ? (had.dataset.act || (had.dataset.note ? 'note' : '')) : '';
-      card.replaceWith(n); fillPics(n);
-      if (which){ var again = n.querySelector(which === 'note' ? '.anote' : '[data-act="' + which + '"]'); if (again && which !== 'note') again.focus(); } }
-    $('acount').textContent = AS.kept + ' kept of ' + AS.of; drawAssetCount();
-    if (P && P.kind === 'a' && P.id === r.id) drawAssetPanel(r);
-    if (say) toast(say);
-    return api('GET', '/api/admin/assets' + qs({ cat: AS.cat })).then(function(x){ AS.counts = x.counts; var c = x.counts;
-      [].forEach.call($('astat').querySelectorAll('[data-astat]'), function(b){ var n = b.querySelector('b'); if (n) n.textContent = fmt(c[b.dataset.astat]); }); }, function(){});
-  }
-  function pick(id, status, say){ return api('POST', '/api/admin/assets/' + enc(id), { status: status }).then(function(r){ return assetSaved(r, say); }); }
-  function pickNow(id, want){ var a = assetRow(id) || (P && P.row) || {}; var next = a.status === want ? null : want; return pick(id, next, next === 'keep' ? 'Kept.' : next === 'not-now' ? 'Marked not now.' : 'Back to not reviewed.'); }
-  function saveNote(id, text){ return api('POST', '/api/admin/assets/' + enc(id), { note: text }).then(function(r){ return assetSaved(r, 'Note saved.'); }); }
-  function drawAssetPanel(a){
-    P.row = a;
-    var big = a.colours && a.colours.length ? '<div class="four">' + a.colours.map(function(c){ return '<figure><img data-pic="' + esc(a.id) + '" data-col="' + esc(c) + '" alt="' + esc(a.name) + ', ' + DOTS[c][0] + '">' + DOTS[c][0] + '</figure>'; }).join('') + '</div>' : '<div class="big"><img data-pic="' + esc(a.id) + '" alt="' + esc(a.name) + '"></div>';
-    $('pbody').innerHTML = T('{!big}<dl class="kv"><dt>Id</dt><dd><code>{id}</code></dd><dt>Category</dt><dd>{cat}</dd><dt>From</dt><dd>{who}</dd></dl>' +
-      '<h3>Your pick</h3><div class="abtns"><button class="btn akeep" data-act="asset-keep" data-id="{id}" aria-pressed="{kp}">{!heart} Keep</button><button class="btn anow" data-act="asset-no" data-id="{id}" aria-pressed="{np}">Not now</button></div>' +
-      '<h3>Note</h3><textarea data-note="{id}" maxlength="200" aria-label="Note for {name}" placeholder="brighter, smaller eyes... (saves when you leave it)">{note}</textarea>',
-      { about: a.desc ? '<dt>About</dt><dd>' + esc(a.desc) + '</dd>' : '', big: big, id: a.id, name: a.name, cat: a.category, who: a.from.join(', ').replace(/-/g, ' '), note: a.note, kp: a.status === 'keep' ? 'true' : 'false', np: a.status === 'not-now' ? 'true' : 'false', heart: a.status === 'keep' ? '&#9829;' : '&#9825;' });
-    fillPics($('pbody'));
-  }
-  function openAsset(id){
-    var a = assetRow(id); if (!a) return;
-    P = { kind: 'a', id: id, row: a };
-    openPanel(esc(a.name), '');
-    drawAssetPanel(a);
-  }
-  /* Copy for Claude: the kept assets as plain lines */
-  function copyText(text){
-    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-    return new Promise(function(ok, no){ var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); var done = false; try { done = document.execCommand('copy'); } catch (e) {} t.remove(); done ? ok() : no(new Error('Copying didn’t work here.')); });
-  }
-  $('acopy').addEventListener('click', function(){
-    fetch('/api/admin/assets.txt', { headers: { 'X-Orlis-Manage': key } }).then(function(r){ if (!r.ok) throw new Error('That didn’t work.'); return r.text(); }).then(function(t){
-      t = t.trim(); if (!t){ toast('Nothing kept yet.'); return; }
-      return copyText(t).then(function(){ toast('Copied ' + t.split('\n').length + ' kept assets for Claude.'); });
-    }).then(null, oops);
-  });
-  $('acats').addEventListener('click', function(e){ var b = e.target.closest('[data-achip]'); if (b){ AS.cat = b.dataset.achip; loadAssets(); } });
-  $('astat').addEventListener('click', function(e){ var b = e.target.closest('[data-astat]'); if (b){ AS.st = b.dataset.astat; loadAssets(); } });
-  /* a note saves when you leave the field */
-  document.addEventListener('change', function(e){
-    var n = e.target.dataset && e.target.dataset.note; if (!n) return;
-    saveNote(n, e.target.value).then(null, oops);
-  });
 
   /* ---------- what the buttons do ---------- */
   function after(){ loadHome(); if (view === 'queue') loadQueue(); if (view === 'fams') fam.load(); if (view === 'games') games.load(); }
   var ACT = {
     reload: function(){ refresh(view); },
-    'asset-open': function(b){ openAsset(b.dataset.id); },
-    'asset-colour': function(b){
-      var id = b.dataset.id, c = b.dataset.c; AS.col[id] = c;
-      var card = b.closest('.acard'); if (!card) return;
-      [].forEach.call(card.querySelectorAll('.adot'), function(d){ d.setAttribute('aria-pressed', d === b ? 'true' : 'false'); });
-      var im = card.querySelector('img[data-pic]'); im.dataset.col = c; fillPics(card);
-    },
-    'asset-keep': function(b){ return pickNow(b.dataset.id, 'keep'); },
-    'asset-no': function(b){ return pickNow(b.dataset.id, 'not-now'); },
+    'open-assets': function(){ location.href = '/assets'; },
     'join-ok': function(b){ return api('POST', '/api/joins/' + enc(b.dataset.id) + '/approve').then(function(){ toast('Let in.'); after(); }); },
     'join-no': function(b){ return api('POST', '/api/joins/' + enc(b.dataset.id) + '/decline').then(function(){ toast('Declined.'); after(); }); },
     'beta-ok': function(b){ return api('POST', '/api/beta/approve', { email: b.dataset.email }).then(function(r){ toast(r.sent ? 'Allowed, and the download link is sent.' : 'Allowed. ' + (r.why || '') + ' Their link: ' + (r.link || '')); after(); }); },

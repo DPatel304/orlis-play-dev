@@ -19,8 +19,7 @@ import { cueFor, cuesFor } from './cues.js';
 export const SONGS = {
   'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
   'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] },
-  /* Rocket Race: Cubo's countdown, the song and four freezes in one file; its sections are the stages of docs/songs/rocket-race.times.json */
-  'rocket-race': { src: new URL('./songs/rocket-race.ogg', import.meta.url).href, ...SONG_DATA['rocket-race'] },
+  /* (Rocket Race's song left the app with the game, the owner's asset review, 2026-12-11; its master and grid stay in docs/songs and data.js) */
   /* Sky Painter's: no sections (no lyrics, and the music does not follow the gameplay, 0084): the game never reads them */
   'sky-painter': { src: new URL('./songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] },
   /* Leaf Pile's: a cozy autumn instrumental, no sections, no beat sync (0084); Cubo's countdown plays over it as a cue (cues.js) */

@@ -30,3 +30,22 @@ export const DEFAULT_PLAYER_FAVS = ['sky', 'green', 'yellow', 'pink'];   /* the 
 /* The colours a child can pick for their Cubo (decision 0108): the four above and purple. In a round the chosen profile keeps its colour and the others take the nearest free one (player-colours.js). */
 export const PLAYER_FAVS = [...DEFAULT_PLAYER_FAVS, 'purple'];
 export const PLAYER_COLORS = DEFAULT_PLAYER_FAVS.map(n => color('fav.' + n));
+
+/* Where a head is: the nose, or between the eyes, or the ears; failing
+   all those, just above the shoulders. */
+export function headOf(lm){
+  const seen = (k) => lm[k] && (lm[k].v ?? lm[k].visibility ?? 1) > 0.5;
+  const mid = (a, b) => ({ x: (lm[a].x + lm[b].x) / 2, y: (lm[a].y + lm[b].y) / 2 });
+  if (seen(L.NOSE)) return { x: lm[L.NOSE].x, y: lm[L.NOSE].y };
+  if (seen(L.L_EYE) && seen(L.R_EYE)) return mid(L.L_EYE, L.R_EYE);
+  if (seen(7) && seen(8)) return mid(7, 8);
+  const sh = mid(L.L_SHOULDER, L.R_SHOULDER);
+  return { x: sh.x, y: sh.y - sizeOf(lm) * 0.35 };
+}
+
+/* Torso length: shoulders to hips. Bigger is closer to the camera. */
+export function sizeOf(lm){
+  const sx = (lm[L.L_SHOULDER].x + lm[L.R_SHOULDER].x) / 2, sy = (lm[L.L_SHOULDER].y + lm[L.R_SHOULDER].y) / 2;
+  const hx = (lm[L.L_HIP].x + lm[L.R_HIP].x) / 2, hy = (lm[L.L_HIP].y + lm[L.R_HIP].y) / 2;
+  return Math.hypot((hx - sx) * 16 / 9, hy - sy);
+}

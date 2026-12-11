@@ -110,3 +110,6 @@
 .toast.bad{ background:color-mix(in srgb,var(--bad) 32%,rgba(26,20,52,.82)); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.35) var(--bad), var(--lift); }
 .toast.bad::before{ content:'!'; display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-right:.6em; border-radius:50%; background:var(--bad); color:var(--ink); font-weight:800; vertical-align:middle; }
 .ferr{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.3) var(--bad); }
+/* The painted light (the art rollout, 2026-12-11): the cream bar of the pause card and the results stage is lit like Cubo and the HUD's paper
+   pieces, a little lighter at the top left and a little shaded (the palette's shadow, shade.shadow) at the bottom right. */
+.rstage .rbar, .pause .rbar{ background-image:linear-gradient(135deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 45%, rgba(52,40,96,0) 60%, rgba(52,40,96,.12) 100%); }

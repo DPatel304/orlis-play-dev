@@ -12,7 +12,7 @@
    (or a game file that arrived some other way - there is no way to open one
    here) is not started or listed. Every game started here, Store, preview,
    draft or one being made, goes through sandboxed() and nothing else. */
-import { GAMES } from '../games/index.js';
+import { GAMES, LABS } from '../games/index.js';
 import { KIT, MIN_KIT, runsKit } from '../kit.js';
 import { readOrlis, sha256 } from './orlis-file.js';
 import { sandboxed } from './sandbox.js';
@@ -58,7 +58,7 @@ async function start(rec){
 /* The games built into this app (read once, before any download is placed). A built-in game always wins: a copy of it downloaded
    from the Store in the past (Pop Party was a Store game once) is never placed over it, and is deleted as the app starts. Without
    this an old download kept playing the old game after the app updated (owner, 2026-12-01: Pop Party stayed 3:00 on build 294). */
-export const BUILT_IN = new Set(GAMES.map(g => g.id));
+export const BUILT_IN = new Set([...GAMES, ...LABS].map(g => g.id));   /* (LABS too: a test game built in is never placed twice) */
 export const isBuiltIn = (id) => BUILT_IN.has(id);
 function place(g){
   if (isBuiltIn(g.id)) return;                       /* (load and install already skip these; this is the last guard) */

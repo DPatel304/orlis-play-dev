@@ -28,7 +28,8 @@ test('no app, game, kit or server code uses the computer\'s voice (the sandbox\'
 
 test('every store game\'s sealed frame takes the computer\'s voice away before the game\'s own code runs', () => {
   const src = readFileSync(join(ROOT, 'app/src/ui/sandbox.js'), 'utf8');
-  assert.match(src, /<body><script>\$\{NO_SPEECH\}<\/script><script>\$\{safe\}<\/script>/, 'the blocker runs first');
+  /* (the game's code itself runs in a worker started by the frame, and workers have no speech synthesis at all) */
+  assert.match(src, /<body><script>\$\{NO_SPEECH\}<\/script><script type="text\/plain" id="g">\$\{safe\}<\/script><script>\$\{BOOT\}<\/script>/, 'the blocker runs first, before the frame starts the game');
   const win = { speechSynthesis: { speak(){} }, SpeechSynthesisUtterance: function(){} };
   win.window = win;
   vm.runInNewContext(NO_SPEECH, win);

@@ -4,10 +4,7 @@
    (sleepers, clouds, wheels, stars, the flag, steam, the cards that are lit) are drawn live. The player colours are passed in by the game (PLAYER_COLORS, read live):
    nothing here names one; each carriage is its move's object colour (MOVE_COL), the engine toy blue with a red chimney.
    Every function leaves the canvas state as it found it (save/restore balanced; no transform left changed). */
-import { color, alpha } from './assets/palette.js';
-import { sprite } from '../ui/draw-cache.js';
-import { cuboFigure } from '../ui/avatar-art.js';
-import { lettering, FONT } from './results-stage.js';
+import { color, alpha, sprite, cuboFigure, lettering, FONT } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

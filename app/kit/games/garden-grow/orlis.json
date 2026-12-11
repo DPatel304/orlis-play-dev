@@ -1,0 +1,41 @@
+{
+  "id": "garden-grow",
+  "name": "Garden Grow",
+  "version": "0.1",
+  "blurb": "Touch the seedlings and watch them bloom",
+  "about": "Little seedlings pop up all over the meadow. Reach out and touch one, and it bursts into a flower. Now and then a butterfly floats by for a bonus. Everyone grows the garden together.",
+  "players": [
+    1,
+    4
+  ],
+  "uses": "hands",
+  "ages": 3,
+  "tags": [
+    "Calm",
+    "Together"
+  ],
+  "moods": [
+    "team",
+    "calm"
+  ],
+  "howto": [
+    {
+      "move": "reach",
+      "title": "Touch a seedling",
+      "line": "Reach out and it blooms"
+    },
+    {
+      "move": "together",
+      "title": "Grow together",
+      "line": "Fill the garden as a team"
+    }
+  ],
+  "icon": {
+    "cols": [
+      "#22c55e",
+      "#facc15"
+    ],
+    "glyph": "<path d=\"M50 88V52\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M50 66c-14 0-22-8-24-20 14 0 22 8 24 20z\" fill=\"#fff\"/><path d=\"M50 60c12 0 20-8 22-18-12 0-20 8-22 18z\" fill=\"#fff\"/><circle cx=\"50\" cy=\"32\" r=\"10\" fill=\"#fff\"/><circle cx=\"50\" cy=\"18\" r=\"7\" fill=\"#fff\"/><circle cx=\"64\" cy=\"32\" r=\"7\" fill=\"#fff\"/><circle cx=\"36\" cy=\"32\" r=\"7\" fill=\"#fff\"/><circle cx=\"50\" cy=\"46\" r=\"7\" fill=\"#fff\"/>"
+  },
+  "cover": "<svg viewBox='0 0 160 100' xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8fd3ff'/><stop offset='1' stop-color='#dff3ff'/></linearGradient></defs><rect width='160' height='100' fill='url(#sky)'/><circle cx='130' cy='18' r='10' fill='#ffe27a'/><ellipse cx='80' cy='104' rx='110' ry='38' fill='#7cd36b'/><ellipse cx='30' cy='100' rx='60' ry='26' fill='#5cbf55'/><path d='M80 92V58' stroke='#2f9e44' stroke-width='4'/><path d='M80 76c-10 0-15-5-17-13 10 0 15 5 17 13z' fill='#40c057'/><circle cx='80' cy='48' r='7' fill='#ffd43b'/><circle cx='80' cy='38' r='6' fill='#ff6b6b'/><circle cx='90' cy='48' r='6' fill='#ff6b6b'/><circle cx='70' cy='48' r='6' fill='#ff6b6b'/><circle cx='80' cy='58' r='6' fill='#ff6b6b'/><path d='M110 94V74' stroke='#2f9e44' stroke-width='3'/><path d='M104 74c0-8 3-12 6-14 3 2 6 6 6 14z' fill='#cc5de8'/><path d='M52 94V80' stroke='#2f9e44' stroke-width='3'/><path d='M52 84c-6 0-9-3-10-8 6 0 9 3 10 8z' fill='#51cf66'/><ellipse cx='104' cy='38' rx='6' ry='4' fill='#ffa94d' transform='rotate(-30 104 38)'/><ellipse cx='112' cy='38' rx='6' ry='4' fill='#ffa94d' transform='rotate(30 112 38)'/><rect x='107' y='34' width='2' height='9' rx='1' fill='#5c3d2e'/></svg>"
+}

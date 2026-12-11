@@ -120,7 +120,7 @@ function handler(routes){
     }
     /* a page: only ever its own, with nothing from anywhere else */
     if (body instanceof Page){
-      res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; font-src data:", 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+      res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; media-src data:; font-src data:", 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
       res.end(body.html);
       return;
     }
