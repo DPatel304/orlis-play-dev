@@ -107,15 +107,32 @@ const TREE_APPLES = [[0.09, 0.155, 0], [0.2, 0.113, 1], [0.33, 0.152, 2], [0.64,
 /* THE STAMPED ORCHARD (the owner, 2026-12-11: "is it easier to take trees out of the background and instead create a tree asset that we
    'stamp' along the background?", "one or two tree assets that we simply reuse throughout orlis games", "make backgrounds themselves pretty
    minimal"). The sky and its clouds are code; the ground is the shared treeless meadow (the slot 'meadow-backdrop', Pop Party's); the trees
-   are the shared tree (the slot 'tree-green', Save the Harvest's), stamped along the hills at these spots and sizes, each with a few of the
-   game's own apples on it. Swapping that one picture swaps every tree. [x (share of W), h (its height, share of H), sink (how far its foot
+   are the shared tree (the slot 'tree-green', Save the Harvest's), stamped along the hills at these spots and sizes, muted (less colour,
+   a little of the sky's haze) so they sit back behind the play, with no apples on them (the owner, 2026-12-11: "make that same asset look
+   more muted, so it feels like it's in the background ... remove the apples from it"). Swapping that one picture swaps every tree. [x (share of W), h (its height, share of H), sink (how far its foot
    is below the hill's top there, share of H), flip] */
 const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]];
 /* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
 const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
 export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
-/* the apples on a stamped tree: where (shares of the tree picture's width and height) and which colour */
-const STAMP_APPLES = [[0.3, 0.36, 'thing.scarlet'], [0.66, 0.3, 'thing.scarlet'], [0.5, 0.5, 'thing.orange'], [0.22, 0.55, 'thing.scarlet']];
+/* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
+export const MUTE = { grey: 0.45, haze: 0.35 };
+/* the muted copy of a picture, made once and kept (null where there is no canvas: the tests) */
+const muted = new Map();
+function mutedOf(im){
+  if (typeof document === 'undefined') return null;
+  let cv = muted.get(im);
+  if (!cv){
+    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
+    g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = MUTE.haze; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+    muted.set(im, cv);
+  }
+  return cv;
+}
 export function stampedOrchard(c, W, H, t = 0){
   const tree = pic('tree-green');
   if (!aiOn('meadow-backdrop') || !tree) return false;
@@ -128,8 +145,9 @@ export function stampedOrchard(c, W, H, t = 0){
   drawPic(c, 'meadow-backdrop', W / 2, H / 2, H, { w: W });
   for (const [x, h, sink, flip] of STAMPS){
     const th = h * H, tw = th * tree.width / tree.height, foot = (crestAt(x) + sink) * H, cx = x * W;
-    drawPic(c, 'tree-green', cx, foot - th / 2, th, { flip });
-    STAMP_APPLES.forEach(([u, v, col], k) => apple(c, cx + (flip ? 0.5 - u : u - 0.5) * tw, foot - th + v * th, th * 0.04, col, { tilt: Math.sin(k + x * 9) * 0.3 }));
+    const mt = mutedOf(tree);
+    if (!mt){ drawPic(c, 'tree-green', cx, foot - th / 2, th, { flip }); continue; }
+    c.save(); c.translate(cx, foot - th / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tw / 2, -th / 2, tw, th); c.restore();
   }
   return true;
 }

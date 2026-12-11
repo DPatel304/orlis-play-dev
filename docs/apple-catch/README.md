@@ -15,7 +15,7 @@ is different because the whole team holds and steers one basket together, each c
 - **A stamped orchard.** "Take trees out of the background and instead create a tree asset that we 'stamp' along the background", "one or
   two tree assets that we simply reuse throughout orlis games". The background is now the code sky and clouds, the shared treeless meadow
   (slot `meadow-backdrop`), and the shared tree (slot `tree-green`) stamped along the hills (`STAMPS`, feet placed by `CREST`), each with a
-  few of the game's apples on it (`stampedOrchard` in the art file). The old `orchard-backdrop` is still the fallback.
+  few of the game's apples on it (`stampedOrchard` in the art file). Later the same day the trees were muted (`MUTE`: less colour, a little sky haze) and their apples taken off (the owner: "make that same asset look more muted ... remove the apples from it"). The old `orchard-backdrop` is still the fallback.
 - **The squirrel runs on the grass** behind the holders (`SQUIRREL.ground`), not along the canopy.
 
 ## The owner's notes of 2026-12-10 (what changed)
