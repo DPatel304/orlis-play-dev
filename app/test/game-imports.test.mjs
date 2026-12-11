@@ -54,3 +54,17 @@ test('report: what the games not yet in their own folder still reach for in app/
   t.diagnostic(`${folders.length} game(s) in their own folder; ${flat.length} files still in the flat games folder, reaching ${outside.size} app modules outside games/ and the kit`);
   assert.ok(true);
 });
+
+test('a game in its own folder has its own tests, which play it (safety guards plan, 2026-12-11)', () => {
+  const TESTS = path.join(APP, 'test');
+  for (const dir of folders){
+    const id = path.basename(dir);
+    const own = [...(existsSync(path.join(dir, 'test')) ? jsIn(path.join(dir, 'test')).filter(f => /\.test\.m?js$/.test(f)) : []),
+      ...readdirSync(TESTS).filter(f => f.startsWith(id) && /\.test\.mjs$/.test(f)).map(f => path.join(TESTS, f))];
+    assert.ok(own.length, `${rel(dir)} has no tests: add app/test/${id}.test.mjs (or ${rel(dir)}/test/)`);
+    const src = own.map(f => readFileSync(f, 'utf8')).join('\n');
+    assert.ok(src.includes(`games/${id}/`), `${id}'s tests import the game from its folder`);
+    assert.ok(/\.create\(/.test(src) && /\.step\(/.test(src), `${id}'s tests start a round and step it (create, step)`);
+  }
+});
+
