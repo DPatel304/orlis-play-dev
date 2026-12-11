@@ -21,8 +21,8 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | butterfly | try 1 | |
 | cloud-1, cloud-2 | tries 3, 2 | not used yet (the backdrop has its own clouds) |
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
-| orchard-backdrop, orchard-backdrop@autumn | try 1 | |
-| canopy-and-trunks | try 1 | |
+| orchard-backdrop, orchard-backdrop@autumn | try 1 | orchard-backdrop: five faint rings in the sky painted out (2026-12-10, each filled from the sky just above and below it); the autumn one is untouched |
+| canopy-and-trunks | try 1 | its five baked-in apples painted out (2026-12-10, the owner: the tree apples looked different from the falling ones): each filled from the leaves around it; Apple Catch draws its hanging apples with the apple pictures instead |
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.

@@ -97,6 +97,10 @@ export function basketFront(c, cx, top, w, d, glow = 0){
    The sky, the sun, the far hills with rows of little apple trees, the lawn, and two big trees whose canopy runs right across the top of the
    picture (the apples fall from it). sway: the breeze (-1..1) bends the canopy a little. Drawn every frame: a few dozen shapes. */
 export const CANOPY = 0.2;                         /* the canopy's lower edge (share of H): apples hang at about this height */
+/* the AI canopy picture's zoom (s: its size, top: where its top edge goes, shares of H) */
+export const ZOOM = { s: 1.2, top: -0.18 };
+/* the still-hanging apples on the zoomed canopy: [x, y (shares of W and H), k (which: its colour and tilt)] */
+const TREE_APPLES = [[0.09, 0.155, 0], [0.2, 0.113, 1], [0.33, 0.152, 2], [0.64, 0.168, 3], [0.8, 0.112, 4], [0.92, 0.153, 5]];      /* (just above the leaves' edge, clear of the score, the goal bar and the clock) */
 export function orchardBack(c, W, H, t = 0, sway = 0){
   if (aiOn('orchard-backdrop')){ drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W }); return; }
   const g = c.createLinearGradient(0, 0, 0, H);
@@ -120,15 +124,23 @@ export function orchardBack(c, W, H, t = 0, sway = 0){
   hill(c, W, H, 0.89, 0.011, 'meadow.grass', 3, 2);
   /* the two big trunks at the sides */
   c.fillStyle = color('earth.bark');
-  for (const [x, d] of [[W * 0.057, 1], [W * 0.943, -1]]){
+  for (const [x, d] of [[W * 0.02, 1], [W * 0.98, -1]]){             /* (out at the very sides: an open orchard between them, 2026-12-10) */
     c.beginPath(); c.moveTo(x - d * 45 * s, H * 1.02); c.quadraticCurveTo(x + d * 20 * s, H * 0.46, x + d * 90 * s, H * 0.11);
     c.lineTo(x + d * 150 * s, H * 0.12); c.quadraticCurveTo(x + d * 70 * s, H * 0.48, x + d * 45 * s, H * 1.02); c.closePath(); c.fill();
   }
 }
 /* the canopy across the top (drawn after the falling apples' cue so hanging apples sit on it) */
 export function canopy(c, W, H, t = 0, sway = 0){
-  /* (the picture's canopy has its own hanging apples, and the trunks; it sways a little with the breeze) */
-  if (aiOn('canopy-and-trunks')){ drawPic(c, 'canopy-and-trunks', W / 2 + sway * 6 * H / 1080 * Math.sin(t * 2), H / 2, H, { w: W * 1.01 }); return; }
+  /* the picture: the canopy and the trunks, drawn ZOOM.s times as big about the middle and ZOOM.top higher, so the two trunks stand mostly
+     off the sides and the leaves are a thinner band: more open orchard between them (the owner, 2026-12-10: "the trees on the left and right
+     make the level look tight and small"). Its own five apples were painted out of the picture (the owner: "the apples in the trees look
+     different from the ones falling"); the still-hanging apples are drawn on it with the falling apples' own picture. It sways a little. */
+  if (aiOn('canopy-and-trunks')){
+    const dx = sway * 6 * H / 1080 * Math.sin(t * 2);
+    drawPic(c, 'canopy-and-trunks', W / 2 + dx, H * (ZOOM.top + ZOOM.s / 2), H * ZOOM.s, { w: W * 1.01 * ZOOM.s });
+    for (const [x, y, k] of TREE_APPLES) apple(c, W * x + dx * 1.4 + sway * 10 * H / 1080 * Math.sin(t * 2 + k), H * y, H * 0.025, k % 3 === 2 ? 'thing.orange' : 'thing.scarlet', { tilt: Math.sin(k) * 0.25 + sway * 0.1 * Math.sin(t * 3 + k) });
+    return;
+  }
   const s = H / 1080, blob = (x, y, r, col) => { c.fillStyle = color(col); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
   for (let k = 0; k < 16; k++){ const x = W * (-0.02 + k * 0.069) + sway * 14 * s * Math.sin(t * 2 + k), y = (10 + (k % 3) * 28) * s; blob(x, y, (130 + (k % 2) * 30) * s, 'meadow.deep'); }
   for (let k = 0; k < 16; k++){ const x = W * (0.01 + k * 0.069) + sway * 20 * s * Math.sin(t * 2 + k + 1), y = (20 + (k % 2) * 30) * s; blob(x, y, 96 * s, 'meadow.leaf'); blob(x - 22 * s, y - 26 * s, 50 * s, 'meadow.fresh'); }

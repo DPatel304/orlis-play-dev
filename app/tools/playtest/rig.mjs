@@ -1215,14 +1215,15 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Apple Catch: everyone leans toward the next falling apple (the team's average lean steers the one basket); a child a little keener than a grown-up, each a little late */
+  /* ------------------------------------------------------------ Apple Catch: each child leans toward their own next falling apple (a basket each, in their own lane); a child a little keener than a grown-up, each a little late */
   'apple-catch': {
     act(ctx, p, now, dt){
-      const g = ctx.inst; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
       idleStance(p, now, null);
-      /* the lean sets WHERE the basket is: lean as far as the basket must be from the middle (a little extra, as a child would) */
-      const aim = g && typeof g.aim === 'function' ? g.aim() : 0.5, b = g && g.basket ? g.basket() : { lo: 0.2, hi: 0.8 }, mid = (b.lo + b.hi) / 2;
-      const mine = Math.max(-1, Math.min(1, (aim - mid) / ((b.hi - b.lo) / 2) * 1.1));
+      /* the lean sets WHERE the basket is in the lane: lean as far as the basket must be from the lane's middle (a little extra, as a child would) */
+      const ok = g && typeof g.aim === 'function' && g.holders().includes(seat);
+      const aim = ok ? g.aim(seat) : 0.5, b = ok ? g.basket(seat) : { lo: 0.2, hi: 0.8 }, mid = (b.lo + b.hi) / 2;
+      const mine = ok ? Math.max(-1, Math.min(1, (aim - mid) / ((b.hi - b.lo) / 2) * 1.1)) : 0;
       p.mem.leanNow = (p.mem.leanNow || 0) + (mine - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3.5 : 2.5));
       p.cmd.lean = p.mem.leanNow * 0.9 * p.amp.lean;
     }

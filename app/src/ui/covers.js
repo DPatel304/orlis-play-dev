@@ -383,6 +383,13 @@ const POPOUT = {
     draw(c, W, H){ const s = W / 540; hotAir(c, W / 2, 240 * s, s, false); },
     tucked: { x: 0.14, y: 0.3, scale: 1, rot: 0 }, out: { x: 0.2, y: -0.1, scale: 1.7, rot: 0.08 }
   }] },
+  /* Apple Catch: apples (and a golden one) pop up out of the basket and over the top of the tile, one after another */
+  'apple-catch': { pieces: [[0.16, -0.1, 'thing.scarlet', -0.4, 0], [0.36, -0.26, 'thing.orange', 0.25, 0.12], [0.56, -0.34, 'ui.gold', -0.15, 0.22], [0.76, -0.22, 'thing.scarlet', 0.35, 0.08], [0.92, 0.02, 'thing.orange', -0.3, 0.3]]
+    .map(([x, y, col, rot, delay]) => ({
+      w: 0.24, h: 0.24, ax: 0.5, ay: 0.5, delay,
+      draw(c, W, H){ acApple(c, W / 2, H * 0.54, W * 0.36, col, { face: true, glow: col === 'ui.gold' ? 1 : 0 }); },
+      tucked: { x: 0.5 + (x - 0.5) * 0.25, y: 0.72, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
+    })) },
   /* Pterry flies up out of the top of the tile */
   'ptero-flight': { vacate: true, pieces: [{
     w: 0.72, h: 0.42, ax: 0.5, ay: 0.55, vacate: true, delay: 0,
