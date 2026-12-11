@@ -13,7 +13,7 @@
            one every 1.33 s, falling a little slower), so two or three are up at once; each wiggles on its branch first
      0:12  a bluebird flies across
      0:22  THE BREEZE: the canopy sways and the apples drift sideways as they fall, and fall faster
-     0:36  a squirrel scampers along the branches and knocks three apples loose in a row
+     0:36  a squirrel scampers across the grass, and three apples come loose in a row as it goes
      0:52  THE BIG GOLDEN APPLE: it wobbles, then floats down slowly, sparkling (5 points)
      1:04  a butterfly
      1:16  APPLE SHOWER (finale): lots of apples, every fourth one golden
@@ -87,7 +87,9 @@ export const BIG = { secs: 4.2, r: 0.07, points: 5, wiggle: 1.5 };
 /* the shower: an apple every gap seconds, every gold-th one golden (3 points) */
 export const SHOWER = { gap: 0.7, secs: 2.2, gold: 4, until: ROUND - 2.5 };
 /* the squirrel's three apples */
-export const SQUIRREL = { at: 36, drops: [37.2, 37.9, 38.6], secs: 2.6 };
+/* (it scampers along the grass behind the holders, at `ground` of H, the owner, 2026-12-11: "the squirrel running just looked bad, let's have
+   it run on the floor instead"; it ran along the canopy's edge) */
+export const SQUIRREL = { at: 36, drops: [37.2, 37.9, 38.6], secs: 2.6, ground: 0.9 };
 /* points */
 export const POINTS = { apple: 1, gold: 3, big: BIG.points };
 /* the apples' size (radius, share of H) */
@@ -473,13 +475,13 @@ class AppleCatch {
     if (aiOn('butterfly')) drawPic(c, 'butterfly', fx, fy, H * 0.05, { sx: 0.35 + 0.65 * Math.abs(Math.cos(t * 4 * 3.1416)) });
     else butterfly(c, fx, fy, H * 0.03, t * 4);
   }
-  /* the squirrel scampers along the canopy's edge, from the side away from the basket, past where its three apples hang */
+  /* the squirrel scampers along the grass behind the holders, the way its three apples are laid out */
   _squirrel(c, W, H){
     const t = this.t, t0 = SQUIRREL.at, len = 5;
     if (t < t0 || t > t0 + len) return;
     const sq = this.items.filter(a => a.squirrel && a.seat === this.holders()[0]), dir = sq.length > 1 ? Math.sign(sq[1].x - sq[0].x) || 1 : 1;
     const u = (t - t0) / len, x = dir > 0 ? -0.06 + 1.12 * u : 1.06 - 1.12 * u;
-    squirrel(c, x * W, CANOPY * H * 0.98, H * 0.09, dir, t * 3);
+    squirrel(c, x * W, SQUIRREL.ground * H, H * 0.11, dir, t * 3);
   }
   _breeze(c, W, H){
     if (this.wind < 0.05) return;

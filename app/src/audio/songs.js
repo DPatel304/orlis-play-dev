@@ -30,7 +30,10 @@ export const SONGS = {
   'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'] }
 };
 
-export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : null;
+/* A game may play another game's song (it has no plan or file of its own): Apple Catch plays Leaf Pile's cozy instrumental (the owner,
+   2026-12-11: "can we use the same music as leaf pile"; both are 90 s, no sections, no beat sync). */
+export const BORROWED = { 'apple-catch': 'leaf-pile' };
+export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : null;
 export const hasSong = (gameId) => !!songFor(gameId);
 
 /* How far (seconds) the song may drift from the game's clock before it is moved back in step. */

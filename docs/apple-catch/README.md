@@ -10,6 +10,14 @@ to share it (one basket steered by the team, or a catcher for each child). The o
 show each cubo holding the same bucket". The name is the owner's ("Apple Catch works"). Catching falling things is a genre, not one game. Ours
 is different because the whole team holds and steers one basket together, each child as their own character.
 
+## The owner's notes of 2026-12-11
+- **Leaf Pile's song.** "Can we use the same music as leaf pile." Apple Catch borrows it (`BORROWED` in `audio/songs.js`); both are 90 s, no sections.
+- **A stamped orchard.** "Take trees out of the background and instead create a tree asset that we 'stamp' along the background", "one or
+  two tree assets that we simply reuse throughout orlis games". The background is now the code sky and clouds, the shared treeless meadow
+  (slot `meadow-backdrop`), and the shared tree (slot `tree-green`) stamped along the hills (`STAMPS`, feet placed by `CREST`), each with a
+  few of the game's apples on it (`stampedOrchard` in the art file). The old `orchard-backdrop` is still the fallback.
+- **The squirrel runs on the grass** behind the holders (`SQUIRREL.ground`), not along the canopy.
+
 ## The owner's notes of 2026-12-10 (what changed)
 - **A basket each, no lanes.** "When you play with multiple players, we should not share the same basket", then "I don't want lanes,
   I think multiple players should be able to overlap and cross each other". Each child holds their own basket, and only their own lean
