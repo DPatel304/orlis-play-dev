@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing.js';
+import game, { SWINGS, TURNS, TURNS_MANY, turnsFor, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing.js';
 import { FENCE } from '../src/kit2d/ballfield.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -43,7 +43,7 @@ test('it is a Labs game with no clock, not on Home, no "!" in its name and no ha
   assert.ok(LABS.some(g => g.id === 'big-swing')); assert.ok(!GAMES.some(g => g.id === 'big-swing'));
   assert.equal(game.endless, true); assert.equal(game.hideClock, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['sweep']);
-  assert.equal(SWINGS, 3); assert.equal(TURNS, 3);
+  assert.equal(SWINGS, 3); assert.equal(TURNS, 3); assert.equal(TURNS_MANY, 2); assert.deepEqual([1, 2, 3, 4].map(turnsFor), [3, 3, 2, 2]);
 });
 
 test('a hit right on time goes over the fence; a late or early one goes less far', () => {
@@ -57,13 +57,13 @@ test('the bear winds up before every ball, and the ball comes about WINDUP + fly
   run(g, 2.5 + WINDUP); assert.ok(g.ball && g.ball.state === 'fly');
 });
 
-test('each child gets three balls a turn, three turns, in seat order; then the game ends by itself', () => {
+test('each child gets three balls a turn, three turns (two with three or four children), in seat order; then the game ends by itself', () => {
   for (const n of [1, 2, 3, 4]){
     players(n); const g = game.create(n), seq = [];
     let last = null;
     while (!g.over && g.t < 900){ run(g, g.t + 0.5, atMine(g)); const b = g.ball; if (b && b !== last){ last = b; seq.push(b.i); } }
     assert.ok(g.over, `n=${n}: the game ended`);
-    for (let i = 0; i < n; i++) assert.equal(seq.filter(x => x === i).length, SWINGS * TURNS, `n=${n} seat ${i}: 9 balls`);
+    for (let i = 0; i < n; i++) assert.equal(seq.filter(x => x === i).length, SWINGS * turnsFor(n), `n=${n} seat ${i}: ${SWINGS * turnsFor(n)} balls`);
     /* in runs of three, round the children */
     for (let k = 0; k < seq.length; k += SWINGS){ assert.ok(seq.slice(k, k + SWINGS).every(x => x === seq[k]), `n=${n}: a turn is three balls`); assert.equal(seq[k], Math.floor(k / SWINGS) % n, `n=${n}: turn order`); }
   }

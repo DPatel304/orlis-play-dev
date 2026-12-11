@@ -6,7 +6,7 @@
    there is some buildup ... the camera should follow the ball and see where it lands. No timer for this game, we should limit it to strikes/outs"; record 0129):
    - NO CLOCK (endless). The owner's rules (2026-12-08): "Each player gets three swings on their turn, then it goes to the next player. There are 3 turns, so
      everyone gets 3x3 swings and the person who hits the ball the furthest is the winner." So: SWINGS balls a turn (a ball not hit is a swing used: a soft boing),
-     TURNS turns each, round the children in seat order; each child's score is their LONGEST hit (in feet); the game ends after the last child's last turn.
+     TURNS turns each (TURNS_MANY with three or four, 2026-12-11), round the children in seat order; each child's score is their LONGEST hit (in feet); the game ends after the last child's last turn.
    - THE WIND-UP (WINDUP s): the bear draws its arm back and wobbles, sparks circle faster and faster, the camera pushes in, then it springs and lobs.
    - THE CAMERA FOLLOWS a hit (ballfield.js: a little perspective world), then comes back to the plate.
    - FEWER CAPTIONS: no hints at all; only one big moment, a home run's distance in feet. Where a ball lands, a little flag says how far it went (the game itself, like Keep It Up's
@@ -39,7 +39,11 @@ const noise = (f) => { try { f(); } catch (e){ /* no sound */ } };
 
 /* the game's rules (the owner, 2026-12-08) */
 export const SWINGS = 3;            /* balls in one turn */
-export const TURNS = 3;             /* turns each child has */
+export const TURNS = 3;             /* turns each child has (one or two batting) */
+/* three or four batting: two turns each, so a child doesn't wait minutes between turns (the playtest, 2026-12-11: four children took about
+   4.7 minutes and each waited 100-270 s between hits; Dharmesh asked for shorter turns with four) */
+export const TURNS_MANY = 2;
+export const turnsFor = (n) => n >= 3 ? TURNS_MANY : TURNS;
 /* the timing (seconds) */
 export const WINDUP = 1.7;          /* the bear's wind-up */
 export const PITCH = { fly: 1.1, early: 0.6, late: 0.5, first: 1.6, gap: 0.5, afterStrike: 1.1, afterLand: 1.3, back: 0.9 };
@@ -95,7 +99,8 @@ class BigSwing {
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   /* the batting order: seats left to right; who still has turns to bat */
-  _left(){ return this.order.filter(i => this.turns[i] < TURNS); }
+  get turnsEach(){ return turnsFor(this.order.length); }
+  _left(){ return this.order.filter(i => this.turns[i] < this.turnsEach); }
   /* the children waiting, from who is next */
   benchSeats(){
     if (this.batter == null) return [];
@@ -154,7 +159,7 @@ class BigSwing {
     const since = this.t - this.phaseAt;
     if (this.done){ if (this.t - this.doneAt > 3.2) this.over = true; return; }
     if (this.phase === 'wait'){
-      if (this.batter == null || !this.order.includes(this.batter) || this.turns[this.batter] >= TURNS) this.batter = this._left()[0] ?? null;
+      if (this.batter == null || !this.order.includes(this.batter) || this.turns[this.batter] >= this.turnsEach) this.batter = this._left()[0] ?? null;
       if (this.batter == null){ if (this.order.length && !this._left().length) this._finish(); return; }
       /* a batter who has stepped away is skipped after a while (that turn passes, so the game still ends) */
       if (!this._here(this.batter)){
@@ -193,7 +198,7 @@ class BigSwing {
   _nextBatter(){
     const n = this.upNext(); this.pitches = 0;
     if (n != null){ this.batter = n; this.upAt = this.t; }
-    else if (this.batter != null && this.turns[this.batter] >= TURNS) this.batter = null;
+    else if (this.batter != null && this.turns[this.batter] >= this.turnsEach) this.batter = null;
   }
   _finish(){ this.done = true; this.doneAt = this.t; this.cheer = 1; this.fwAt = this.t; noise(() => sfx.hooray()); }
   _strike(){
@@ -367,7 +372,7 @@ class BigSwing {
     bench(c, x0, x1, base - H * 0.11, H);
     let tag = null;
     seats.forEach((i, k) => {
-      const x = x0 + (x1 - x0) * (k + 0.5 + (n - seats.length) / 2) / n, out = this.turns[i] >= TURNS;
+      const x = x0 + (x1 - x0) * (k + 0.5 + (n - seats.length) / 2) / n, out = this.turns[i] >= this.turnsEach;
       c.save(); if (out) c.globalAlpha *= 0.75;
       body(c, x, base, hh, lookOf(i), t, this.cheer > 0.5 || t - this.lastHitAt < 1.3 ? 'cheer' : 'stand', { back: true });
       c.restore();
@@ -382,7 +387,7 @@ class BigSwing {
     c.save();
     c.fillStyle = alpha('shade.card', 0.88); c.beginPath(); if (c.roundRect) c.roundRect(x, y, 178 * k, 112 * k, 22 * k); else c.rect(x, y, 178 * k, 112 * k); c.fill();
     c.strokeStyle = col; c.lineWidth = 5 * k; c.stroke();
-    const rows = [[this.pitches, SWINGS, color('ui.gold')], [this.turns[this.batter] + 1, TURNS, color('thing.teal')]];
+    const rows = [[this.pitches, SWINGS, color('ui.gold')], [this.turns[this.batter] + 1, this.turnsEach, color('thing.teal')]];
     rows.forEach(([on, n, fillc], row) => { for (let d = 0; d < n; d++){ const cx = x + 44 * k + d * 46 * k, cy = y + 32 * k + row * 48 * k; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fillStyle = d < on ? fillc : alpha('shade.ink', 0.12); c.fill(); c.lineWidth = 3 * k; c.strokeStyle = color('shade.ink'); c.stroke(); } });
     c.restore();
   }
