@@ -9,7 +9,7 @@ import {
 } from '../src/games/labs/mirror-cubo-math.js';
 import * as rig from '../tools/playtest/rig.mjs';
 
-/* Mirror Cubo (LABS): the owner's tracking test. Cubo copies the players' limbs one to one; readouts: delay, jitter, visibility; the hold-still test;
+/* Mirror Cubo (a tool, opened by ?game=mirror-cubo; in LABS until 2026-12-11): the owner's tracking test. Cubo copies the players' limbs one to one; readouts: delay, jitter, visibility; the hold-still test;
    copy the pose. The pieces are tested alone (limb mapping, jitter, pose match, delay, hold still) and then together through the real tracker with the
    playtest rig's scripted bodies. */
 const W = 1920, H = 1080, lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
@@ -25,16 +25,14 @@ const fakeCanvas = () => {
 };
 
 /* ---------------------------------------------------------------- where it is */
-test('Mirror Cubo is in LABS only: the owner\'s test games, never a game on Home', () => {
-  assert.ok(LABS.includes(mirrorCubo), 'in LABS');
+test('Mirror Cubo is a tool, not a game: in no list (not LABS, not Home), still opened by its address (?game=mirror-cubo)', () => {
+  assert.ok(!LABS.includes(mirrorCubo), 'not in LABS (left it on 2026-12-11)');
   assert.ok(!GAMES.includes(mirrorCubo), 'not a built-in game');
   assert.equal(byId('mirror-cubo'), mirrorCubo);
   assert.equal(mirrorCubo.lab, true);
   assert.equal(mirrorCubo.endless, true, 'a tool has no clock');
   assert.ok(Array.isArray(mirrorCubo.moods) && mirrorCubo.moods.length);
   assert.doesNotMatch(mirrorCubo.name, /!\s*$/);
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
-  assert.match(home, /account\.isOwner && testGamesOn\(\)\)[^\n]*LABS/, 'Home shows LABS only to the owner playing, with Test games on (0105)');
 });
 
 /* ---------------------------------------------------------------- the limb mapping */

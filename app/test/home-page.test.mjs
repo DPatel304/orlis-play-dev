@@ -691,7 +691,7 @@ test('Games on this TV: the menu no longer offers it (owner 2026-12-05); the lis
   } finally { library.remove = was; library.installed.delete('pop-party'); library.installed.delete('s9'); }
 });
 
-/* the owner's test games (LABS, e.g. Mirror Cubo's tracking test and Ninja Course): in My library only with Settings > Testing > Test games on */
+/* the owner's test games (LABS, e.g. Ninja Course; Mirror Cubo's tracking test left LABS on 2026-12-11 and is never in Play): in My library only with Settings > Testing > Test games on */
 test('Play shows the test games only when the owner has Test games on', async () => {
   const { setTestGames, testGamesOn } = await import('../src/ui/testing.js');
   /* (the page is built the way build() does, but with the switch set after the little DOM's storage is cleared) */
@@ -704,7 +704,7 @@ test('Play shows the test games only when the owner has Test games on', async ()
     assert.ok(!/tracking test|Ninja Course/.test(names('owner', false)), 'off: not in Play');
     assert.equal(testGamesOn(), false);
     const on = names('owner', true); assert.equal(testGamesOn(), true);
-    assert.ok(/Mirror Cubo \(tracking test\)/.test(on) && /Ninja Course/.test(on), 'on: both are there');
+    assert.ok(/Ninja Course/.test(on), 'on: the test games are there'); assert.ok(!/tracking test/.test(on), 'the tracking test is a tool, never in Play');
     assert.ok(!/3D test|pad test|Look-off|Colour It In/.test(on), 'the games dropped from LABS (0119) are not there');
     assert.ok(!/tracking test|Ninja Course/.test(names('creator', true)), 'on, but not the owner: still not shown');
   } finally { setTestGames(false); }
