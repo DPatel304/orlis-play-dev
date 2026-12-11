@@ -15,6 +15,7 @@ import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, cr
 /* a full 3:00 round with no clock on screen (owner: "3 minutes for a level, but this game also doesn't need a timer"; decision 0126): it ends
    when the town is all colour again, with the shell's Finished! (finishLine) */
 export const LIVES = 3;
+export const SOLO_LIVES = 5;
 export const ROUND = 180;
 export const ZONES = [
   { id: 'town', t0: 0, t1: 30, kind: 'zone', energy: 'warm' },
@@ -85,6 +86,7 @@ export const SPEC = {
      a pencil hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
   fireBack: { from: 30, every: [6, 9], max: 1, vy: 0.32, aim: 0.1 },
   knockOut: { secs: 2, safe: 3, touch: 0.2, drops: false },
+  soloLives: SOLO_LIVES,                 /* a child playing alone: five (the playtest, 2026-12-11: with three a lone child was out at about 84 s of 180) */
   lives: LIVES,                           /* owner, 2026-12-09: "three lives and then the game is over" (0138) */
   scorePops: false,                       /* owner: "The plus 1 and plus 3 are annoying": a small burst of colour instead */
   gifts: [{ at: 11, kind: 'power' }, { at: 43, kind: 'power' }, { at: 99, kind: 'power' }, { at: 132, kind: 'power' }],
@@ -116,7 +118,7 @@ export const SPEC = {
     shot: (c, x, y, r, fill) => dot(c, x, y, r, fill),
     gift: (c, x, y, r, kind, t) => powerUp(c, x, y + Math.sin(t * 3) * r * 0.12, r * 0.95, kind, t),
     buddy: buddyPencil,
-    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); pips(c, x, y + k * 0.7, o.power, k * 0.8); if (o.lives != null) hearts(c, x - k * 0.95, y, o.lives, LIVES, k * 0.8); },
+    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); pips(c, x, y + k * 0.7, o.power, k * 0.8); if (o.lives != null) hearts(c, x - k * 0.95, y, o.lives, o.maxLives || LIVES, k * 0.8); },
     superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r * 3, Math.min(1, Math.max(0, s.t - 0.4))); else rainbowBall(c, x, y, r * 0.8, rot); },
     boss(g, c, x, y, s){
       const b = g.boss, happy = b.state === 'happy';
