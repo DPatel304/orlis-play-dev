@@ -36,7 +36,8 @@ import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
    Opened any other way - the browser, the tests - they're all built in. */
-export const FROM_STORE = new Set([]);
+/* (Move Train, a LABS test game in its own folder, comes from the Store: the try-out of Store games on their own thread, 2026-12-11) */
+export const FROM_STORE = new Set(['move-train']);
 const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__TAURI__.core);
 /* (Rapid Riders (white-water) and Pterry Flight in 3D left LABS for Home on 2026-12-09 (the owner, 0136). The 3D Pterry Flight took the painted one's place and its id,
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
