@@ -19,6 +19,8 @@ import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { Avatars } from '../ui/avatars.js';
 import { vband } from '../ui/draw-cache.js';
+import { aiOn, drawPic } from '../ui/art-slots.js';
+import { drawSun } from './assets/props.js';
 
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
@@ -187,12 +189,15 @@ class SaveTheHarvest {
   /* ---------- the picture ---------- */
   draw(c, W, H){
     const s = Math.min(W / VW, H / VH), ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
-    /* sky and meadow fill the whole screen */
+    /* sky and meadow fill the whole screen: the painted orchard (the art rollout, 2026-12-11; the slot 'orchard-backdrop', as Apple Catch's), or the code's own */
+    if (aiOn('orchard-backdrop')) drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W });
+    else {
     const stops = [[0, color('sky.high')], [0.3, color('sky.low')], [0.31, color('meadow.lawn')], [1, color('meadow.fresh')]];
     if (!vband(c, 0, 0, W, H, 0, H, stops)){      /* (a gradient over the whole screen: baked once, see ui/draw-cache.js) */
       const gr = c.createLinearGradient(0, 0, 0, H);
       for (const [o, col] of stops) gr.addColorStop(o, col);
       c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    }
     }
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     c.save(); c.translate(ox, oy); c.scale(s, s);
@@ -205,15 +210,24 @@ class SaveTheHarvest {
   }
 
   /* a painted library icon (e is its id) at a size, turned and faded */
-  _emoji(c, e, x, y, size, rot = 0, a = 1){ assets.draw(c, e, x, y, size, { rotate: rot, alpha: a }); }
+  _emoji(c, e, x, y, size, rot = 0, a = 1){
+    /* the apple is the painted one when the art is on (the slot 'apple@red', as Apple Catch's); pear, strawberry and feather wait for theirs */
+    if (e === 'apple' && aiOn('apple@red')){ drawPic(c, 'apple@red', x, y, size * 0.95, { rot, alpha: a }); return; }
+    assets.draw(c, e, x, y, size, { rotate: rot, alpha: a });
+  }
 
   _world(c){
-    const t = this.t;
-    c.fillStyle = alpha('earth.snow', 0.55);
-    for (let i = 0; i < 3; i++){ const x = (i * 470 + t * 7) % 1500 - 100; c.beginPath(); c.roundRect(x, 60 + i * 16, 150, 34, 17); c.fill(); }
-    c.fillStyle = color('meadow.fresh'); c.beginPath(); c.moveTo(-40, 330);
-    for (let x = -40; x <= VW + 40; x += 20) c.lineTo(x, 290 + 26 * Math.sin(x / 180 + 1));
-    c.lineTo(VW + 40, VH + 40); c.lineTo(-40, VH + 40); c.fill();
+    const t = this.t, painted = aiOn('orchard-backdrop');
+    /* the shared sun (Pop Party's meadow sun), high on the left, out of the raven's way */
+    c.save(); c.translate(150, 110); drawSun(c, 44, { spin: t * 0.08 }); c.restore();
+    /* (the painted orchard has its own clouds and meadow) */
+    if (!painted){
+      c.fillStyle = alpha('earth.snow', 0.55);
+      for (let i = 0; i < 3; i++){ const x = (i * 470 + t * 7) % 1500 - 100; c.beginPath(); c.roundRect(x, 60 + i * 16, 150, 34, 17); c.fill(); }
+      c.fillStyle = color('meadow.fresh'); c.beginPath(); c.moveTo(-40, 330);
+      for (let x = -40; x <= VW + 40; x += 20) c.lineTo(x, 290 + 26 * Math.sin(x / 180 + 1));
+      c.lineTo(VW + 40, VH + 40); c.lineTo(-40, VH + 40); c.fill();
+    }
     /* the raven's road: stepping stones across the sky to the tree */
     c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = 4; c.setLineDash([4, 12]); c.lineCap = 'round'; c.beginPath();
     RAVEN.forEach((p, i) => i ? c.lineTo(p[0], p[1] + 34) : c.moveTo(p[0], p[1] + 34)); c.stroke(); c.setLineDash([]);
@@ -222,7 +236,15 @@ class SaveTheHarvest {
     c.fillStyle = color('fur.brown'); c.beginPath();
     c.moveTo(TREE[0] - 34, 640); c.quadraticCurveTo(TREE[0] - 18, 540, TREE[0] - 24, TREE[1]); c.lineTo(TREE[0] + 26, TREE[1]); c.quadraticCurveTo(TREE[0] + 22, 540, TREE[0] + 40, 640); c.closePath(); c.fill();
     for (const [dx, dy, r, col] of [[-120, -60, 120, LEAF_SHADE], [130, -60, 115, LEAF], [0, -130, 125, LEAF], [-10, -10, 130, LEAF], [-150, 40, 90, LEAF_SHADE], [150, 40, 92, LEAF_SHADE]]){
-      c.fillStyle = col; c.beginPath(); c.arc(TREE[0] + dx, TREE[1] + dy, r, 0, 7); c.fill();
+      const x = TREE[0] + dx, y = TREE[1] + dy;
+      c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      /* the painted light (the art rollout): each clump lit from the upper left and shaded lower right, so the tree sits in the painted orchard
+         (its own painted picture comes from the owner's computer later: the bushy green tree of the style set) */
+      if (c.createRadialGradient){
+        const g = c.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r * 1.05);
+        g.addColorStop(0, alpha('earth.snow', 0.32)); g.addColorStop(0.45, alpha('earth.snow', 0)); g.addColorStop(0.75, alpha('shade.shadow', 0)); g.addColorStop(1, alpha('shade.shadow', 0.22));
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      }
     }
     c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], 650, 200, 28, 0, 0, 7); c.fill();
     /* the fruit still on the tree - the kind being picked trembles */
@@ -240,13 +262,16 @@ class SaveTheHarvest {
         this._emoji(c, KINDS[k].e, x0 + (BASKET[0] - x0) * q, y0 + (BASKET[1] - 30 - y0) * q - Math.sin(q * Math.PI) * 90, 50);
       }
     }
-    /* the basket, with what's in it */
+    /* the basket, with what's in it: the painted wicker basket (Apple Catch's back and front, the fruit between them) when the art is on */
     c.save(); c.translate(BASKET[0], BASKET[1]);
-    c.fillStyle = color('earth.clay'); c.beginPath();
-    c.moveTo(-90, -20); c.lineTo(-70, 60); c.quadraticCurveTo(0, 80, 70, 60); c.lineTo(90, -20); c.closePath(); c.fill();
+    const wicker = aiOn('basket-back') && aiOn('basket-front');
+    if (wicker){ c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 78, 120, 16, 0, 0, 7); c.fill(); drawPic(c, 'basket-back', 0, -28, 60, { w: 232 }); }
+    else { c.fillStyle = color('earth.clay'); c.beginPath(); c.moveTo(-90, -20); c.lineTo(-70, 60); c.quadraticCurveTo(0, 80, 70, 60); c.lineTo(90, -20); c.closePath(); c.fill(); }
     let n = 0;
     for (const k of ['apple', 'pear', 'berry']) for (let i = 0; i < this.picked[k]; i++){ this._emoji(c, KINDS[k].e, -62 + (n % 6) * 25, -38 - Math.floor(n / 6) * 20 - (n % 2) * 6, 38); n++; }
-    c.fillStyle = color('earth.clay'); c.beginPath(); c.roundRect(-100, -34, 200, 24, 12); c.fill(); c.restore();
+    if (wicker) drawPic(c, 'basket-front', 0, 22, 92, { w: 232 });
+    else { c.fillStyle = color('earth.clay'); c.beginPath(); c.roundRect(-100, -34, 200, 24, 12); c.fill(); }
+    c.restore();
     this._raven(c);
     if (this.phase === 'spin') this._wheel(c);
   }
