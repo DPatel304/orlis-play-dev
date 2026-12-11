@@ -214,6 +214,7 @@ class SaveTheHarvest {
   _emoji(c, e, x, y, size, rot = 0, a = 1){
     /* the apple is the painted one when the art is on (Apple Catch's grey apple, in red); pear, strawberry and feather wait for theirs */
     if (e === 'apple' && aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, size * 0.95, { rot, alpha: a })) return;
+    if ((e === 'pear' || e === 'strawberry') && aiOn(e)){ drawPic(c, e, x, y, size * (e === 'pear' ? 1.15 : 0.95), { rot, alpha: a }); return; }
     assets.draw(c, e, x, y, size, { rotate: rot, alpha: a });
   }
 
@@ -233,7 +234,12 @@ class SaveTheHarvest {
     c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = 4; c.setLineDash([4, 12]); c.lineCap = 'round'; c.beginPath();
     RAVEN.forEach((p, i) => i ? c.lineTo(p[0], p[1] + 34) : c.moveTo(p[0], p[1] + 34)); c.stroke(); c.setLineDash([]);
     for (let i = 0; i < RAVEN.length - 1; i++){ c.fillStyle = alpha('earth.snow', 0.7); c.beginPath(); c.ellipse(RAVEN[i][0], RAVEN[i][1] + 34, 20, 9, 0, 0, 7); c.fill(); }
-    /* the tree */
+    /* the tree: the painted bushy green tree (the owner's pick from the style set), its crown over where the fruit hangs and its trunk running off
+       the bottom; or the drawn one */
+    if (aiOn('tree-green')){
+      c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], 650, 200, 28, 0, 0, 7); c.fill();
+      drawPic(c, 'tree-green', TREE[0], 503, 700, { w: 500 });
+    } else {
     c.fillStyle = color('fur.brown'); c.beginPath();
     c.moveTo(TREE[0] - 34, 640); c.quadraticCurveTo(TREE[0] - 18, 540, TREE[0] - 24, TREE[1]); c.lineTo(TREE[0] + 26, TREE[1]); c.quadraticCurveTo(TREE[0] + 22, 540, TREE[0] + 40, 640); c.closePath(); c.fill();
     for (const [dx, dy, r, col] of [[-120, -60, 120, LEAF_SHADE], [130, -60, 115, LEAF], [0, -130, 125, LEAF], [-10, -10, 130, LEAF], [-150, 40, 90, LEAF_SHADE], [150, 40, 92, LEAF_SHADE]]){
@@ -248,6 +254,7 @@ class SaveTheHarvest {
       }
     }
     c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], 650, 200, 28, 0, 0, 7); c.fill();
+    }
     /* the fruit still on the tree - the kind being picked trembles */
     for (const k of ['apple', 'pear', 'berry']){
       SLOTS[k].forEach((p, i) => {
@@ -284,6 +291,9 @@ class SaveTheHarvest {
     let flap = Math.sin(t * (this.phase === 'move' && this.kind === 'raven' ? 16 : 7)) * 0.5 + 0.5;
     if (this.phase === 'end' && this.win){ const k = ease(clamp(this.pt / 2.6)); x += (BASKET[0] - 30 - x) * k; y += (BASKET[1] - 120 - y) * k; flap = Math.sin(t * 14) * 0.5 + 0.5; }
     if (this.phase === 'snack'){ x = TREE[0] + 90; y = TREE[1] - 150 + Math.sin(t * 8) * 4; flap = Math.sin(t * 12) * 0.5 + 0.5; }
+    /* the painted raven (facing left, wings up): his flap squashes him a little */
+    if (aiOn('raven')){ drawPic(c, 'raven', x, y - 6, 112 * (1 - 0.12 * flap), { sx: 1 + 0.04 * flap }); }
+    else {
     c.save(); c.translate(x, y); c.scale(0.9, 0.9); c.lineJoin = 'round'; c.strokeStyle = color('shade.ink'); c.lineWidth = 5; c.fillStyle = color('fur.charcoal');
     c.beginPath(); c.ellipse(0, 0, 44, 30, 0, 0, 7); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(-6, -8); c.quadraticCurveTo(6, -46 - flap * 30, 58, -26 - flap * 30); c.quadraticCurveTo(28, -10, 10, 2); c.closePath(); c.fillStyle = color('shade.inkSoft'); c.fill(); c.stroke();
@@ -291,6 +301,7 @@ class SaveTheHarvest {
     c.fillStyle = color('earth.peach'); c.beginPath(); c.moveTo(-52, -18); c.lineTo(-72, -10); c.lineTo(-52, -8); c.closePath(); c.fill(); c.stroke();
     c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(-38, -24, 7, 0, 7); c.fill(); c.fillStyle = color('shade.ink'); c.beginPath(); c.arc(-40, -24, 3.5, 0, 7); c.fill();
     c.restore();
+    }
     if (this.phase === 'end' && this.win && this.pt > 2.6) this._emoji(c, KINDS.apple.e, BASKET[0] + 30, BASKET[1] - 110, 40);
   }
 
