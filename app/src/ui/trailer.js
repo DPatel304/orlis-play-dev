@@ -46,7 +46,7 @@ function popTrailer(game){
   const fresh = () => sandbox(fake, () => {
     inst = game.create(2);
     inst.t = POP_FROM;
-    inst.events = [{ kind: 'giant', at: POP_FROM + 13, done: false }, { kind: 'parade', at: POP_FROM + 30, done: false }, { kind: 'dog', at: POP_FROM + 42, done: false }];
+    inst.events = [{ kind: 'giant', at: POP_FROM + 13, done: false }, { kind: 'parade', at: POP_FROM + 30, done: false }, { kind: 'giraffe', at: POP_FROM + 42, done: false }];
     fake.players[0].present = fake.players[1].present = true;
   });
   const self = {
