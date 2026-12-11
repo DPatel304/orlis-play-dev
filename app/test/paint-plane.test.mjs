@@ -59,7 +59,7 @@ test('lean to steer (owner): leaning glides the plane that way, standing upright
   assert.deepEqual(game.moves, ['lean', 'reach']);
   assert.equal(game.timeline().moves.main, 'lean');
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 1);
   assert.equal(g.card(), 'lean'); assert.equal(g.howTo().move, 'lean'); assert.match(g.howTo().text, /Lean/);
   const x0 = g.pods[0].x;
@@ -78,7 +78,7 @@ test('lean on the TV (owner: "not working at all"): a gentle lean already moves 
   assert.ok(leanAmount(0.25) > 0.4, 'a 10-degree lean is about half speed');
   assert.equal(leanAmount(0.08), 0, 'standing wobble is nothing');
   players([0.5]);
-  const g = quiet(1); run(g, 1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */ run(g, 1);
   /* gentle: 0.02 of the picture (0.2 body widths, about 8 degrees) */
   let x0 = g.pods[0].x; leanAll(0.02); run(g, 1);
   assert.ok(g.pods[0].x > x0 + 0.08, 'a gentle lean moves it: ' + g.pods[0].x);
@@ -134,7 +134,7 @@ test('small paint drops (owner: more challenging) pop a grey mini eraser for the
 
 test('a painted thing is not hit again: paint flies on over it', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
   g._thing('eraser', g.pods[0].x, g.t + 0.6, 0, KINDS.eraser, null, 'still');
   run(g, 3);
@@ -143,7 +143,7 @@ test('a painted thing is not hit again: paint flies on over it', () => {
 
 test('a chunky eraser takes three dots, then pops and is gone', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
   g._thing('chunky', g.pods[0].x, g.t + 0.6, 0, KINDS.chunky, null, 'still');
   const cl = g.things[g.things.length - 1];
@@ -154,7 +154,7 @@ test('a chunky eraser takes three dots, then pops and is gone', () => {
 
 test('fire back (owner): a grey blob pops the plane into confetti; it is back 2 s later with its score, charge and triple paint kept, blinking safe for a moment', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
   g.score[0] = 7; g.pods[0].triple = 5; g.pods[0].charge = 0.5;
   g.drops.push({ x: g.pods[0].x, y: g.pod.y - 0.1, r: 0.022, vy: 0.3, vx: 0, aimed: true });
@@ -174,7 +174,7 @@ test('fire back (owner): a grey blob pops the plane into confetti; it is back 2 
 test('enemies move about (owner): minis swoop, erasers zig-zag, chunky ones strafe, golden ones loop, some dive', () => {
   assert.equal(KINDS.mini.move, 'swoop'); assert.equal(KINDS.eraser.move, 'zig'); assert.equal(KINDS.chunky.move, 'strafe'); assert.equal(KINDS.gold.move, 'loop');
   players([0.5]);
-  const g = quiet(1); run(g, 0.5);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */ run(g, 0.5);
   for (const m of ['swoop', 'zig', 'loop', 'strafe']){
     g.things = []; g._thing('mini', 0.5, g.t + 2, 0, KINDS.mini, null, m); const th = g.things[0];
     let lo = 1, hi = 0; for (let t = 0; t < 2.5; t += DT){ g.step(DT, W, H); if (!th.done){ lo = Math.min(lo, th.x); hi = Math.max(hi, th.x); } }
@@ -184,7 +184,7 @@ test('enemies move about (owner): minis swoop, erasers zig-zag, chunky ones stra
 
 test('touching a grey thing pops the plane too; a painted, happy one does not', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
   g.things.push({ id: 900, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: true, happy: true, drip: 99, snakeX: null, ph: 0 });
   run(g, 0.3); assert.equal(g.pods[0].knocks, 0, 'a happy one floats by');
@@ -211,7 +211,7 @@ test('the erasers fire back from 0:15, aimed at a pencil, never more than two bl
 test('one power-up, three steps: each one a child catches makes their pencil fire faster, then faster still, then three dots at a time; kept after a knock-out', () => {
   assert.ok(SPEC.gifts.length >= 3 && SPEC.gifts.every(gf => gf.kind === 'power'), 'Paint Plane has the one power-up only');
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
   const rate = () => { g.shots = []; run(g, 3); return g.shots.length / 3; };
   const per = [rate()];
@@ -234,7 +234,7 @@ test('one power-up, three steps: each one a child catches makes their pencil fir
 
 test('the Rainbow Burst charges only from the child\'s own landed paint (not from time), and arms up fires it and paints everything on screen', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 20);
   assert.equal(g.pods[0].charge, 0, 'flying about with nothing to hit charges nothing');
   for (let k = 0; k < g._hitsNeeded(); k++) g._charge(0);
@@ -252,7 +252,7 @@ test('the Rainbow Burst charges only from the child\'s own landed paint (not fro
 
 test('charged from 0:15 only (the warm-up teaches the step)', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 1);
   for (let k = 0; k < 100; k++) g._charge(0);
   assert.equal(g.pods[0].charge, 0);
@@ -325,7 +325,7 @@ test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sw
 test('the map ground never changes colour: the same picture before and after everything is painted', () => {
   const calls = []; const rec = new Proxy({}, { get: (t, k) => k === 'canvas' ? null : (k === 'fillStyle' || k === 'strokeStyle') ? undefined : (...a) => { calls.push(k); return { addColorStop(){} }; }, set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') calls.push(String(v)); return true; } });
   const draw = () => { calls.length = 0; mapGround(rec, W, H, 3.3, () => 'village'); return calls.join(','); };
-  const a = draw(); const g = quiet(1); g.popped[0] = 500; const b = draw();
+  const a = draw(); const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */ g.popped[0] = 500; const b = draw();
   assert.equal(a, b);
   assert.ok(Math.abs(riverX(1) - trailX(1)) > 0.1, 'the river and the trail stay apart here');
 });
@@ -355,7 +355,7 @@ test('a whole round with four children, two of them stepping about, plays to the
 
 test('points show as a small burst of colour, never a +1 or +3 number (owner: "The plus 1 and plus 3 are annoying")', () => {
   players([0.5]);
-  const g = quiet(1);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
   const W = 1920, H = 1080;
   g._thing('gold', 0.5, g.t, 0, KINDS.gold, null, 'still'); const th = g.things[g.things.length - 1];
@@ -388,4 +388,18 @@ test('gentler with lives: a falling crumb only boings, only an aimed one pops; t
   assert.equal(SPEC.knockOut.drops, false);
   assert.ok(SPEC.fireBack.from >= 30);
   for (let k = 0; k < 6; k++) assert.equal(SPEC.waveAt(k, 10).move, 'drift');
+});
+
+test('a child playing alone gets five lives (the playtest, 2026-12-11: with three a lone child was out at about 84 s of 180); out for good is a plain number, not Infinity', async () => {
+  const { SOLO_LIVES, LIVES } = await import('../src/games/paint-plane.js');
+  assert.equal(SOLO_LIVES, 5);
+  players([0.5]);
+  const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
+  run(g, 0.5);
+  for (let k = 0; k < SOLO_LIVES; k++){ g._knockOut(0, W, H, 'test'); run(g, 6); }
+  assert.equal(g.pods[0].lives, 0); assert.ok(g.pods[0].done && Number.isFinite(g.pods[0].out) && g.pods[0].out > 0);
+  assert.equal(g.over, true);
+  players([0.3, 0.7]);
+  const g2 = quiet(2); run(g2, 0.5);
+  assert.deepEqual([g2.pods[0].lives, g2.pods[1].lives], [LIVES, LIVES], 'two or more keep three each');
 });

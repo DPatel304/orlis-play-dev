@@ -129,7 +129,7 @@ class ScrollGame {
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.popped = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.reach = reaches(MAX_PLAYERS); this.armsUp = new ArmsUpWatch(); this.leanW = new LeanWatch(); this.steer = spec.steer || 'side';
-    this.lives = spec.lives || 0; this.fireBack = spec.fireBack ? { ...FIREBACK, ...spec.fireBack } : null; this.knock = spec.knockOut ? { ...KNOCK, ...spec.knockOut } : null;
+    this.lives = spec.lives || 0; this.soloLives = spec.soloLives || 0; this.fireBack = spec.fireBack ? { ...FIREBACK, ...spec.fireBack } : null; this.knock = spec.knockOut ? { ...KNOCK, ...spec.knockOut } : null;
     this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, out: 0, safe: 0, knocks: 0, lives: spec.lives || 0, power: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, tilt: 0, lastX: 0.5 }));
     this.things = []; this.shots = []; this.drops = []; this.gifts = []; this.supers = []; this.pops = []; this.splashes = [];
     this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.turn = 0;
@@ -437,7 +437,9 @@ class ScrollGame {
     pd.out = this.knock.secs; pd.knocks++;
     /* lives (spec.lives, owner 2026-12-09, decision 0138): each pop takes one; the last one and that child's pencil is done for the round (it does
        not come back). When every child here is done, the round is over (the shell's own "Finished!" and results). */
-    if (this.lives){ pd.lives = Math.max(0, pd.lives - 1); if (!pd.lives){ pd.out = Infinity; pd.done = true; pd.charge = 0; if (this._present().every(j => this.pods[j].done)) this.over = true; } } pd.bump = 0; (pd.why || (pd.why = {}))[why] = (pd.why[why] || 0) + 1;
+    /* a child playing alone (the only one here when popped) gets spec.soloLives instead, topped up once (Paint Plane, the playtest 2026-12-11: with three a lone child was out at about 84 s of 180) */
+    if (this.lives && this.soloLives > this.lives && !pd.solo && this._present().length <= 1){ pd.solo = true; pd.lives += this.soloLives - this.lives; }
+    if (this.lives){ pd.lives = Math.max(0, pd.lives - 1); if (!pd.lives){ pd.out = 1e9; /* (out for good: a long finite wait, not Infinity, so the state stays a plain number) */ pd.done = true; pd.charge = 0; if (this._present().every(j => this.pods[j].done)) this.over = true; } } pd.bump = 0; (pd.why || (pd.why = {}))[why] = (pd.why[why] || 0) + 1;
     this.fx.confetti(pd.x * W, this.pod.y * H, 28, 0.9); this.j.burst(pd.x * W, this.pod.y * H, PLAYER_COLORS[i], 14, 0.8);
     this.splashes.push({ x: pd.x, y: this.pod.y, r: DRIP.r * 2, u: 0 }); sfx.boing?.(0.6);
   }
@@ -524,7 +526,7 @@ class ScrollGame {
         if (pd.out > 0 && pd.out > 0.45) continue;
         const inY = pd.out > 0 ? (pd.out / 0.45) * k * 1.6 : 0;
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) { c.save(); c.globalAlpha *= 0.35; }
-        art.pod(c, pd.x * W, this.pod.y * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, power: pd.power, lives: this.lives ? pd.lives : null, t: this.t });
+        art.pod(c, pd.x * W, this.pod.y * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, power: pd.power, lives: this.lives ? pd.lives : null, maxLives: pd.solo ? this.soloLives : this.lives, t: this.t });
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) c.restore();
         if (pd.buddy > 0) art.buddy(c, (pd.x * W) + k * 0.9, this.pod.y * H - k * 0.5 + Math.sin(this.t * 4) * k * 0.06, k * 0.22, this.t);
       }
