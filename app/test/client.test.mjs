@@ -83,6 +83,16 @@ test('an update found at start-up shows "Updating - back in a moment" while it i
   assert.equal(conf.plugins.updater.windows.installMode, 'quiet', 'no installer window on top of it');
 });
 
+test('a slow update never holds up the start: the download carries on behind the game', () => {
+  assert.match(main, /const START_WAIT_AT_MOST: Duration = Duration::from_secs\(\d+\);/);
+  assert.ok(main.includes('run_update(&app, found, Some(START_WAIT_AT_MOST))'), 'the start waits at most that long');
+  assert.ok(main.includes('Outcome::Behind(found, download)'), 'then the game opens and the download goes on');
+  assert.ok(main.includes('struct Ready(') && main.includes('app.state::<Ready>()'), 'kept once downloaded, so the update is just the install');
+  assert.ok(main.includes('MB'), 'the window says how much has come in');
+  const page = readFileSync(new URL('../client/updating.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('id="note"') && page.includes('window.progress = (k, note)'));
+});
+
 test('one version people see (client/VERSION), with the build number behind it', () => {
   const shown = readFileSync(new URL('../client/VERSION', import.meta.url), 'utf8').trim();
   assert.match(shown, /^\d+\.\d+$/, 'like 0.1 or 1.0');
@@ -103,7 +113,7 @@ test('the camera is on only in a game (and the camera check): off through the in
 
 test('updates: the Update button and a slow check both show "Updating"; the beta is swapped, not deleted first', () => {
   const rs = readFileSync(new URL('../client/src-tauri/src/main.rs', import.meta.url), 'utf8');
-  assert.match(rs, /async fn install_update[\s\S]*run_update\(&app, found\)/);
+  assert.match(rs, /async fn install_update[\s\S]*run_update\(&app, found, None\)/);
   assert.match(rs, /orlisupdate/);
   assert.match(rs, /SPLASH_AT_LEAST/);
   const wf = readFileSync(new URL('../../.github/workflows/orlis-play-windows.yml', import.meta.url), 'utf8');
