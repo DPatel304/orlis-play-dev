@@ -24,6 +24,8 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | pear, strawberry, raven | batch 2, tries 1, 3, 3 | Save the Harvest's fruit and raven |
 | bear-sleep, bear-awake, bear-peek, bear-cave | batch 2: bear-sleep_4, bear-peek_4, bear-cave_4 | Sleepy Bear; the sleeping bear's ground shadow taken out; bear-peek is bear-awake with its left eye painted shut by Claude (every try had both eyes open) |
 | meadow-backdrop, meadow-backdrop~2 | batch 2, tries 2 and 4 | the meadow of Pop Party, Sleepy Bear and Stack It High; its sky and clouds made clear (the games paint their own sky, sun and clouds through the day) |
+| beach-backdrop | batch 3 (2026-12-11), try 2 | Keep It Up's sea and sand; its sky and clouds made clear (the game paints its own sky, sun and clouds) |
+| seagull, crab, dolphin, sandcastle | batch 3, tries 2, 1, 4, 2 | the seagull's dangling legs taken out; the sandcastle's orange base cropped off |
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
 | orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 (varied trees, the owner 2026-12-11) | its painted sun taken out (the games draw the one sun asset), filled across from the sky beside it; the autumn one remapped from it |
 | canopy-top, canopy-top~2 | feedback batch 1, tries 2 and 4 | leaves only along the top (replaces canopy-and-trunks: the side trunks looked too intentional); its own apples, their leaves and strings painted out by filling from the leaves around them |
@@ -31,7 +33,7 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
 Feedback batch 1 (2026-12-11, the owner's asset review): the Remote Control session's cutouts, trimmed and resized the same way; its log: `art/pilot/log-feedback1.jsonl`.
-Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`).
+Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`). Batch 3: `art/pilot/log-batch3.jsonl`.
 
 Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 8 and 5; 8 had a white gap by the trunk taken out), basket-front~2 (try 7),
 bluebird-up~2 and bluebird-down~2 (tries 2 and 3).

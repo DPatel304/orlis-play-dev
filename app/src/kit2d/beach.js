@@ -6,6 +6,7 @@
 import { color, alpha, sprite } from './index.js';
 import { assets as library } from '../games/assets/index.js';
 import { drawSun } from '../games/assets/props.js';
+import { aiOn, pic, drawPic } from '../ui/art-slots.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -51,6 +52,8 @@ export function giantBall(c, x, y, r, spin = 0.4, groundY = null){
 
 /* ---------- the seagull: gliding, wings up a little, white with soft blue-grey tips; its thin ink edge ---------- */
 export function seagull(c, x, y, s, flap = 0.2, face = 1){
+  /* the painted seagull (the art slots, batch 3): gliding, its wings lifting a little with the flap */
+  if (aiOn('seagull')){ drawPic(c, 'seagull', x, y - s * 0.06, s * 0.55 * (1 + 0.1 * flap), { w: s * 0.95, flip: face < 0 }); return; }
   c.save(); c.translate(x, y); c.scale(face * s, s); const lw = 0.012;
   const wing = (dir, lift, far) => {
     const tipY = -0.2 - lift * 0.24, tipX = dir * 0.46;
@@ -79,6 +82,8 @@ export function seagull(c, x, y, s, flap = 0.2, face = 1){
 export function crab(c, x, y, s, wave = 0, up = 1){
   /* (x, y) is the sand surface: the crab is clipped to what is above it, so it rises out of the sand as `up` goes from 0 to 1 */
   c.save(); c.beginPath(); c.rect(x - s, y - 2 * s, 2 * s, 2 * s); c.clip();
+  /* the painted crab (batch 3): it rises out of the sand the same way and rocks as it waves */
+  if (aiOn('crab')){ const h = s * 0.62; drawPic(c, 'crab', x, y - h / 2 - s * 0.03 + (1 - up) * s * 0.5, h, { rot: 0.08 * Math.sin(wave) }); c.restore(); return; }
   c.translate(x, y - s * 0.2 + (1 - up) * s * 0.5); c.scale(s, s); const lw = 0.014, red = color('beach.crab');
   const claw = (d) => {
     const a = (d < 0 ? -1 : 1) * (0.5 + 0.35 * Math.sin(wave + (d < 0 ? 0 : 1.7)));
@@ -117,6 +122,8 @@ export function sandMound(c, x, y, w){
 
 /* ---------- the dolphin: a soft blue-grey leap, pale belly, thin ink edge; centred on (x, y), s = its length, `lean` turns it along its arc ---------- */
 export function dolphin(c, x, y, s, lean = -0.5){
+  /* the painted dolphin (batch 3), turned along its arc */
+  if (aiOn('dolphin')){ c.save(); c.translate(x, y); c.rotate(lean * 0.7); drawPic(c, 'dolphin', 0, 0, s * 0.63, { w: s }); c.restore(); return; }
   c.save(); c.translate(x, y); c.rotate(lean); c.scale(s, s); const lw = 0.008, blue = color('beach.gull');
   /* tail flukes, then the body: a long smooth bean from the nose (right) to the tail stem (left) */
   c.beginPath(); c.moveTo(-0.36, 0.0); c.quadraticCurveTo(-0.46, -0.1, -0.5, -0.13); c.quadraticCurveTo(-0.45, -0.03, -0.45, 0.0); c.quadraticCurveTo(-0.45, 0.03, -0.5, 0.13); c.quadraticCurveTo(-0.46, 0.1, -0.36, 0.0); c.closePath();
@@ -158,6 +165,8 @@ export function umbrella(c, x, y, s, tilt = -0.12){
 
 /* ---------- the sandcastle: two towers and a wall, flat sand colour with a darker door (scenery: no edge). (x, y) is its base centre; s its height ---------- */
 export function sandcastle(c, x, y, s, flag = true){
+  /* the painted sandcastle (batch 3), its own little flag on top; (x, y) the middle of its foot */
+  if (aiOn('sandcastle')){ const h = s * 1.25; drawPic(c, 'sandcastle', x, y - h / 2, h); return; }
   c.save(); c.translate(x, y); c.scale(s, s);
   const base = color('beach.sand', 'shade'), mid = color('beach.sandDeep'), hi = color('beach.sandDeep', 'light');
   c.fillStyle = alpha('shade.shadow', 0.08); c.beginPath(); c.ellipse(0.05, 0.0, 0.8, 0.07, 0, 0, TAU); c.fill();
@@ -193,6 +202,7 @@ const SUN = { x: 0.77, y: 0.19, r: 0.075 };
 const CLOUDS = [[0.12, 0.22, 0.2], [0.64, 0.32, 0.14], [0.92, 0.46, 0.09]];
 const CASTLE = { x: 0.915, y: 0.79, s: 0.1 };
 export function beachScene(c, W, H, { warm = 0, props = true, beat = null } = {}){
+  if (aiOn('beach-backdrop') && paintedBeach(c, W, H, warm, props, beat && beat.on ? beat : null)) return;
   if (beat && beat.on){ beachDance(c, W, H, warm, props, beat); return; }
   const key = `beach|scene|${W}x${H}|${Math.round(warm * 10)}|${props ? 1 : 0}`;
   const pic = sprite(key, W, H, (g) => paintBeach(g, W, H, warm, props));
@@ -229,6 +239,28 @@ function paintBeach(c, W, H, warm, props){
   paintSand(c, W, H);
   /* the far prop, calm and low, at the edge */
   if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s);
+}
+
+/* ---------- the painted beach (the art slots, batch 3, 2026-12-11): the picture's sea and sand under the scene's own sky, the shared sun and
+   the soft clouds (its own sky was made clear, so the finale can still warm the sky); on the beat the sun and clouds move as in beachDance and
+   the sea and sand lift a hair. Each layer is baked once and copied. Returns false when there's nothing to bake on. */
+function paintedBeach(c, W, H, warm, props, beat){
+  const a = beat ? beat.accent : 0, im = pic('beach-backdrop');
+  const sky = sprite(`beach|psky|${W}x${H}|${Math.round(warm * 10)}`, W, Math.ceil(H * 0.56), (g) => paintSky(g, W, H, warm));
+  const land = sprite(`beach|pland|${W}x${H}`, W, H, (g) => g.drawImage(im, 0, 0, W, H));
+  const sp = sunPose(W, H, beat), sunS = Math.ceil(H * SUN.r * 4.3 * 2 * (1 + BOB.sunSwell));
+  const sun = sprite(`beach|dance|sun|${H}|${sp.q}`, sunS, sunS, (g) => paintSun(g, sunS / 2, sunS / 2, H, sp.k));
+  const clouds = CLOUDS.map(([, , k]) => { const w = Math.ceil(H * k * 2.3), h = Math.ceil(H * k * 1.5); return [w, h, sprite(`beach|dance|cloud|${H}|${k}`, w, h, (g) => paintCloud(g, w / 2, h / 2, H, k))]; });
+  if (!sky || !land || !sun || clouds.some(x => !x[2])) return false;
+  c.drawImage(sky, 0, 0);
+  c.drawImage(sun, Math.round(sp.x - sunS / 2), Math.round(sp.y - sunS / 2));
+  CLOUDS.forEach(([cx, cy, k], i) => {
+    const [w, h, cl] = clouds[i], near = 0.5 + k * 2.5, n = beat ? beat.n : 0;
+    c.drawImage(cl, Math.round(W * cx - w / 2 + W * BOB.cloudDrift * a * Math.sin(n * Math.PI * 0.5 + i * 2) * near), Math.round(H * cy - h / 2 - H * BOB.cloud * a * near), w, h);
+  });
+  c.drawImage(land, 0, -Math.round(H * BOB.wave * a));
+  if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s, false);
+  return true;
 }
 
 /* ---------- the beach on the beat ----------
