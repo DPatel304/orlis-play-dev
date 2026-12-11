@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
-  SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, timeline,
+  SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, RETIRED_ANIMALS, timeline,
   ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER } from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
@@ -392,7 +392,10 @@ test('surprises are scheduled, not rolled: the same times every round, none in t
     const animals = plan.filter(e => ANIMALS[e.kind]).map(e => e.kind);
     assert.equal(new Set(animals).size, animals.length, 'two different animals in a round');
   }
-  for (const k of Object.keys(ANIMALS)) assert.ok(kinds[k] > 50, `${k} turns up in some rounds (${kinds[k]})`);
+  for (const k of Object.keys(ANIMALS)){
+    if (RETIRED_ANIMALS.has(k)) assert.ok(!kinds[k], `${k} is retired and never comes (the owner, 2026-12-11)`);
+    else assert.ok(kinds[k] > 50, `${k} turns up in some rounds (${kinds[k]})`);
+  }
   const ts = [0, ...SCHEDULE.map(e => e.at), ROUND];
   assert.ok(SCHEDULE[0].at >= WARM, 'the warm-up (the song\'s first section, 14 s) is just balloons');
   for (let k = 1; k < ts.length; k++) assert.ok(ts[k] - ts[k - 1] <= 15, `${ts[k - 1]} to ${ts[k]} is over 15 s without a surprise`);

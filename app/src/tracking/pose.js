@@ -20,8 +20,8 @@ import { shapeOf, learnShape, shapeDistance, shapeCost, bestAssignment, Hold, SH
 
 /* (the names of the body's points, the skeleton, and the players' colours:
    in pose-shared.js, which games can carry without the camera engine) */
-import { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS } from './pose-shared.js';
-export { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS };
+import { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS, headOf, sizeOf } from './pose-shared.js';
+export { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS, headOf, sizeOf };
 
 /* Steadying the landmarks: a One Euro filter on each - smoothing hard
    while a point is nearly still, where the camera's jitter shows, and less
@@ -118,17 +118,6 @@ export const HEAD_SAME = 0.4, HEAD_TAKEN = 0.6, REFIND = 0.35;
 export const JOIN_AFTER = 0.5;      /* seconds seen steadily, face and all, before joining */
 const FACE_SEEN = 0.7;              /* landmark confidence that counts as clearly seen */
 
-/* Where a head is: the nose, or between the eyes, or the ears; failing
-   all those, just above the shoulders. */
-export function headOf(lm){
-  const seen = (k) => lm[k] && (lm[k].v ?? lm[k].visibility ?? 1) > 0.5;
-  const mid = (a, b) => ({ x: (lm[a].x + lm[b].x) / 2, y: (lm[a].y + lm[b].y) / 2 });
-  if (seen(L.NOSE)) return { x: lm[L.NOSE].x, y: lm[L.NOSE].y };
-  if (seen(L.L_EYE) && seen(L.R_EYE)) return mid(L.L_EYE, L.R_EYE);
-  if (seen(7) && seen(8)) return mid(7, 8);
-  const sh = mid(L.L_SHOULDER, L.R_SHOULDER);
-  return { x: sh.x, y: sh.y - sizeOf(lm) * 0.35 };
-}
 const apart = (a, b) => Math.hypot((a.x - b.x) * 16 / 9, a.y - b.y);
 
 /* The model sometimes reports one person twice, two skeletons nearly on top
@@ -175,13 +164,6 @@ export function faceSeen(lm){
   const vis = (k) => (lm[k].v ?? lm[k].visibility ?? 1) > FACE_SEEN;
   const shY = (lm[L.L_SHOULDER].y + lm[L.R_SHOULDER].y) / 2;
   return vis(L.NOSE) && (vis(L.L_EYE) || vis(L.R_EYE)) && lm[L.NOSE].y < shY;
-}
-
-/* Torso length: shoulders to hips. Bigger is closer to the camera. */
-export function sizeOf(lm){
-  const sx = (lm[L.L_SHOULDER].x + lm[L.R_SHOULDER].x) / 2, sy = (lm[L.L_SHOULDER].y + lm[L.R_SHOULDER].y) / 2;
-  const hx = (lm[L.L_HIP].x + lm[L.R_HIP].x) / 2, hy = (lm[L.L_HIP].y + lm[L.R_HIP].y) / 2;
-  return Math.hypot((hx - sx) * 16 / 9, hy - sy);
 }
 
 /* Sitting: the knees are nearly level with the hips, because the thighs

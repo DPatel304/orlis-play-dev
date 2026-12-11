@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { managePage } from './manage-page.js';
+import { assetReviewPage } from './asset-review-page.js';
 import { history } from './history.js';
 import { hostname, networkInterfaces } from 'node:os';
 import { openDb } from './db.js';
@@ -110,6 +111,8 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     ...prov.routes(who),
     ...pair.routes(who),
     ...asked.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),
+    /* the asset review page (asset-review-page.js): from anywhere, but it holds nothing until the owner signs in (its routes are owner()) */
+    ['GET', '/assets', () => new Page(assetReviewPage())],
     /* the management page itself: only to this laptop */
     ['GET', '/manage', ({ ip }) => {
       if (!isLocal(ip)) throw new Fail(404, 'not_found', 'Nothing here.');

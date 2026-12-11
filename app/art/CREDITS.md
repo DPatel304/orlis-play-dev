@@ -15,14 +15,14 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 |---|---|---|
 | apple@red, apple@golden, apple@orange | ComfyUI, tries 1, 3, 3 | pink cheeks the prompt asked against |
 | basket-back, basket-front | round 3: basket-back_5, basket-front_6 (the owner's pick in the Art picker) | woven; img2img from a drawn layout at 0.6 / 0.78 |
-| squirrel-run, squirrel-sit | tries 4, 1 | |
+| squirrel-run | try 4 | (squirrel-sit removed, 2026-12-11) |
 | bluebird-up, bluebird-down | round 3: side-up_4, side-down_4 | side-on, a 2-frame flap; img2img from a drawn layout at 0.65 |
 | autumn-tree | round 3: autumn-tree_7 (the owner's pick in the Art picker) | Leaf Pile's big tree; img2img at 0.8 |
 | butterfly | try 1 | |
-| cloud-1, cloud-2 | tries 3, 2 | not used yet (the backdrop has its own clouds) |
+| (cloud-1, cloud-2) | | removed 2026-12-11, never used |
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
-| orchard-backdrop, orchard-backdrop@autumn | try 1 | |
-| canopy-and-trunks | try 1 | |
+| orchard-backdrop, orchard-backdrop@autumn | try 1 | orchard-backdrop: five faint rings in the sky painted out (2026-12-10, each filled from the sky just above and below it); the autumn one is untouched |
+| canopy-and-trunks | try 1 | its five baked-in apples painted out (2026-12-10, the owner: the tree apples looked different from the falling ones): each filled from the leaves around it; Apple Catch draws its hanging apples with the apple pictures instead |
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
