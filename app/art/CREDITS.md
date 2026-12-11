@@ -29,11 +29,12 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
 | orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 (varied trees, the owner 2026-12-11) | its painted sun taken out (the games draw the one sun asset), filled across from the sky beside it; the autumn one remapped from it |
 | canopy-top, canopy-top~2 | feedback batch 1, tries 2 and 4 | leaves only along the top (replaces canopy-and-trunks: the side trunks looked too intentional); its own apples, their leaves and strings painted out by filling from the leaves around them |
+| layer-far, layer-mid, layer-near (and ~2 each) | layers batch (2026-12-11), tries 2 (and 1) | the shared background strips: sky-free, mirrored so they repeat left to right (the owner: "the sky is the background ... a hill layer on top, and a seperate other hill layer on top of that"); resized to 2560x320 |
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
 Feedback batch 1 (2026-12-11, the owner's asset review): the Remote Control session's cutouts, trimmed and resized the same way; its log: `art/pilot/log-feedback1.jsonl`.
-Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`). Batch 3: `art/pilot/log-batch3.jsonl`.
+Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`). Batch 3: `art/pilot/log-batch3.jsonl`. Layers: `art/pilot/log-layers.jsonl`.
 
 Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 8 and 5; 8 had a white gap by the trunk taken out), basket-front~2 (try 7),
 bluebird-up~2 and bluebird-down~2 (tries 2 and 3).

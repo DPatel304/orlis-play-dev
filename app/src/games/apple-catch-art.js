@@ -3,6 +3,7 @@
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
 import { color, alpha } from './assets/palette.js';
 import { aiOn, pic, drawPic, drawRecoloured } from '../ui/art-slots.js';
+import { layersOn, drawLayer, ridgeAt } from '../ui/layered-ground.js';
 /* the painted canopy's height when drawn w wide */
 const drawPicH = (w) => { const im = pic('canopy-top'); return im ? w * im.height / im.width : 0; };
 
@@ -115,6 +116,8 @@ const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.1
 /* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
 const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
 export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
+/* Apple Catch's layers: [bottom, height (shares of H), shift (which stretch of the strip)] */
+const LAYERS = { far: [0.68, 0.3, 0.1], mid: [0.82, 0.3, 0.55], near: [1.0, 0.32, 0.3] };
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
 export const MUTE = { grey: 0.45, haze: 0.35 };
 /* the muted copy of a picture, made once and kept (null where there is no canvas: the tests) */
@@ -135,19 +138,28 @@ function mutedOf(im){
 }
 export function stampedOrchard(c, W, H, t = 0){
   const tree = pic('tree-green');
-  if (!aiOn('meadow-backdrop') || !tree) return false;
+  const layered = layersOn();
+  if (!(layered || aiOn('meadow-backdrop')) || !tree) return false;
   const g = c.createLinearGradient(0, 0, 0, H * 0.62);
   g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon'));
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const s = H / 1080;
   cloud(c, W * 0.24 + Math.sin(t * 0.05) * W * 0.02, H * 0.34, 150 * s, 0.85);
   cloud(c, W * 0.62 + Math.sin(t * 0.04 + 2) * W * 0.02, H * 0.4, 110 * s, 0.75);
-  drawPic(c, 'meadow-backdrop', W / 2, H / 2, H, { w: W });
+  /* the land: the shared layered strips (far, mid, near: ui/layered-ground.js) with the trees standing along the middle hills' tops,
+     their feet behind them; or, without them, the one meadow picture */
+  if (layered) drawLayer(c, W, H, 'layer-far', LAYERS.far[0], LAYERS.far[1], { shift: LAYERS.far[2] });
+  else drawPic(c, 'meadow-backdrop', W / 2, H / 2, H, { w: W });
   for (const [x, h, sink, flip] of STAMPS){
-    const th = h * H, tw = th * tree.width / tree.height, foot = (crestAt(x) + sink) * H, cx = x * W;
+    const th = h * H, tw = th * tree.width / tree.height, cx = x * W;
+    const foot = layered ? ridgeAt('layer-mid', W, H, cx, LAYERS.mid[0], LAYERS.mid[1], { shift: LAYERS.mid[2] }) + sink * 0.7 * H : (crestAt(x) + sink) * H;
     const mt = mutedOf(tree);
     if (!mt){ drawPic(c, 'tree-green', cx, foot - th / 2, th, { flip }); continue; }
     c.save(); c.translate(cx, foot - th / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tw / 2, -th / 2, tw, th); c.restore();
+  }
+  if (layered){
+    drawLayer(c, W, H, 'layer-mid', LAYERS.mid[0], LAYERS.mid[1], { shift: LAYERS.mid[2] });      /* (in front of the trees: they stand along its hilltops) */
+    drawLayer(c, W, H, 'layer-near', LAYERS.near[0], LAYERS.near[1], { shift: LAYERS.near[2] });
   }
   return true;
 }
@@ -201,7 +213,7 @@ export function canopy(c, W, H, t = 0, sway = 0){
 }
 /* the grass tufts along the very front */
 export function frontGrass(c, W, H){
-  if (aiOn('orchard-backdrop') || (aiOn('meadow-backdrop') && aiOn('tree-green'))) return;      /* (the pictures have their own grass along the front) */
+  if (aiOn('orchard-backdrop') || ((layersOn() || aiOn('meadow-backdrop')) && aiOn('tree-green'))) return;      /* (the pictures have their own grass along the front) */
   const s = H / 1080;
   c.fillStyle = color('meadow.deep');
   for (let x = 0; x < W; x += 34 * s){ c.beginPath(); c.moveTo(x, H); c.lineTo(x + 8 * s, H - (34 + ((x / s) % 3) * 8) * s); c.lineTo(x + 16 * s, H); c.fill(); }
