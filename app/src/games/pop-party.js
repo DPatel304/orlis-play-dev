@@ -875,9 +875,12 @@ export const BEAT = { first: 16, every: 4, lead: 2 };
 export const BEATS = [];
 for (let t = BEAT.first; t <= ROUND - 2; t += BEAT.every) BEATS.push(t);
 
-/* The animals come in a different order each round; everything else is where it is on the list. */
+/* The animals come in a different order each round; everything else is where it is on the list. The balloon dog no longer comes
+   (the owner's asset review, 2026-12-11: "Not now"); it stays in ANIMALS (the kit keeps its names), so the giraffe and the elephant
+   take the two animal turns, in either order. */
+export const RETIRED_ANIMALS = new Set(['dog']);
 export function planEvents(){
-  const pool = Object.keys(ANIMALS).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const pool = Object.keys(ANIMALS).filter(k => !RETIRED_ANIMALS.has(k)).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   let i = 0;
   return SCHEDULE.filter(s => s.kind !== 'storm').map(s => ({ kind: s.kind === 'animal' ? pool[i++ % pool.length] : s.kind, at: s.at, done: false }));
 }
