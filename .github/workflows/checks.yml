@@ -30,6 +30,9 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      # No known high or critical hole in what ships (dev tools excluded); Dependabot (.github/dependabot.yml) proposes the fixes.
+      - name: Package audit
+        run: npm audit --audit-level=high --omit=dev
       # The app, the phone pad and the Store's game files must build, or the PR can't land (safety guards plan, 2026-12-11).
       # The built games must match the ones the server ships (server/starter/): builds are byte-for-byte the same.
       - name: Builds (app, pad, Store games)
@@ -64,4 +67,6 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - name: Package audit
+        run: npm audit --audit-level=high --omit=dev
       - run: npm test

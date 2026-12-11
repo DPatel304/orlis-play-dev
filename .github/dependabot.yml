@@ -1,0 +1,19 @@
+# Dependabot (safety guards plan, 2026-12-11): a weekly PR for outdated or vulnerable packages, so a known hole
+# doesn't sit unnoticed. Each update is a normal PR: it goes through App tests and Server tests and merges itself if green.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
