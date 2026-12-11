@@ -90,6 +90,23 @@ ask the owner before building. A rule changes only by a new decision record.
    game's README is its record.
 7. **Report** to the owner with stills, a full-round video, the rig numbers, 3-5 things to
    try on the TV, and plainly what was not checked (for example, not seen on the real TV).
+   End every report that lands a game (and each later round) with the cost card below.
+
+## The cost card (the owner compares games by it)
+At the start, note the time and remind the owner to note his Claude usage (Settings > Usage).
+Keep a running tally as you work, and end the report with exactly this, in plain words:
+
+```
+Cost card: <game name>, round <n>
+- Working time: about <minutes> min (<start> to <end>, the owner's time)
+- Revision rounds with the owner: <n>
+- Pictures viewed: <n> (contact sheets count as one)
+- Files and docs read: <n> (the long ones by name, with their size)
+- Full test runs: <n>
+- Usage: please check Settings > Usage and compare with the start
+```
+The usage page shows whole percentages only, so a small game may not move it: the counts above
+are what compares games.
 
 ## Saving tokens (the owner tracks what each game costs)
 Every picture a thread opens costs about 1,500-1,800 tokens and stays in the thread for every
