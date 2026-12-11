@@ -22,9 +22,11 @@ import { voice } from '../audio/voice.js';
 import { sfx, music, ambience, isQuiet } from '../audio/sound.js';
 import { handsMode } from './handsmode.js';
 
-const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:";
+const POLICY = "default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:";
 const BANKS = { sfx, music, ambience };
 const READY_WAIT = 8000;
+/* a round whose game has not answered a frame for this long has stopped (an endless loop, say): it ends, and the app carries on */
+export const STALL_MS = 4000;
 
 /* the players, as plain body points (what crosses into the sandbox) */
 function snapshot(fake){
@@ -43,6 +45,25 @@ function snapshot(fake){
 
 /* Run first in every sealed frame: the browser's speech synthesis taken away, so no game can speak in the computer's voice. */
 export const NO_SPEECH = "for(const k of ['speechSynthesis','SpeechSynthesisUtterance','webkitSpeechSynthesisUtterance']){try{Object.defineProperty(window,k,{value:undefined,writable:false,configurable:false})}catch(e){try{delete window[k]}catch(e2){}}}";
+/* What runs first in the game's worker: the shape a game's runtime expects of a sealed frame (kit/runtime/main.js posts to
+   `parent` and listens for messages from it), so every game ever built - old .orlis files included - runs unchanged. */
+export const WORKER_PRELUDE = "(()=>{const P={postMessage:(m,o,t)=>self.postMessage(m,Array.isArray(o)?o:(t||[]))};Object.defineProperty(self,'parent',{value:P,writable:false,configurable:false});const add=self.addEventListener.bind(self);self.addEventListener=(type,fn,opt)=>type==='message'?add(type,(e)=>fn({data:e.data,source:P}),opt):add(type,fn,opt);})();";
+/* The frame's own script: it starts the game in a worker and passes messages both ways. The game's code runs on the worker's
+   own thread, so a game stuck in an endless loop can't freeze the app (safety guards plan, 2026-12-11): the app sees it stop
+   answering and closes the frame, which ends the worker. The worker has the frame's empty origin and its content policy:
+   nothing to load, nowhere to connect. H pressed while the frame has the keyboard is passed up, as before. */
+const BOOT = "const w=new Worker(URL.createObjectURL(new Blob([document.getElementById('g').textContent],{type:'text/javascript'})));"
+  + "w.onmessage=(e)=>{const m=e.data||{};parent.postMessage(m,'*',m&&m.bitmap?[m.bitmap]:[])};"
+  + "w.onerror=(e)=>{e.preventDefault();parent.postMessage({t:'error',message:String(e.message||'error').slice(0,300)},'*')};"
+  + "addEventListener('message',(e)=>{if(e.source===parent)w.postMessage(e.data)});"
+  + "addEventListener('keydown',(e)=>{if((e.key==='h'||e.key==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)parent.postMessage({t:'key',key:e.key},'*')});";
+/* The sealed frame's page for a game's code. */
+export function srcdocFor(code){
+  /* the game's code rides in a non-running script block (the worker reads it from there); "</script" inside it would end the block early */
+  const safe = (WORKER_PRELUDE + '\n' + code).replace(/<\/script/gi, '<\\/script');
+  /* the computer's voice (speech synthesis) is never used in Orlis (owner, 2026-12-01): gone from the frame's window, and a worker has none */
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"></head><body><script>${NO_SPEECH}</script><script type="text/plain" id="g">${safe}</script><script>${BOOT}</script></body></html>`;
+}
 /* One sealed frame running the game's code. */
 function frame(code, onMessage){
   const f = document.createElement('iframe');
@@ -50,10 +71,7 @@ function frame(code, onMessage){
   f.setAttribute('aria-hidden', 'true');
   f.tabIndex = -1;
   f.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none';
-  /* (a "</script" inside the code would end the script early) */
-  const safe = code.replace(/<\/script/gi, '<\\/script');
-  /* the computer's voice (speech synthesis) is never used in Orlis (owner, 2026-12-01): gone from the game's window before its code runs */
-  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"></head><body><script>${NO_SPEECH}</script><script>${safe}</script></body></html>`;
+  f.srcdoc = srcdocFor(code);
   const listen = (e) => { if (e.source === f.contentWindow) onMessage(e.data || {}); };
   addEventListener('message', listen);
   document.body.appendChild(f);
@@ -74,6 +92,7 @@ function play(m, quiet){
   try { fn.apply(bank, (m.args || []).slice(0, 4)); } catch {}
 }
 
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 /* A round, run in a frame: the shape the app's shell expects of a game. */
 class Round {
   constructor(code, n, { quiet = false, fake = null } = {}){
@@ -85,7 +104,7 @@ class Round {
   _hear(m){
     if (m.t === 'ready' && !this.started){ this.started = true; this.box.send({ t: 'create', n: this.n, hands: handsMode() }); }
     else if (m.t === 'frame'){
-      this.waiting = false;
+      this.waiting = false; this.askedAt = 0;
       if (this.bitmap && this.bitmap.close) this.bitmap.close();
       this.bitmap = m.bitmap || null;
       this.state = m.state || this.state;
@@ -98,8 +117,10 @@ class Round {
   }
   _ask(dt, W, H, kind){
     this.dt += dt;
-    if (!this.started || this.waiting) return;            /* still busy with the last one: it gets the time next */
-    this.waiting = true;
+    /* stopped answering (an endless loop, a crash the frame never reported): the round ends as failed and the frame goes, which ends its worker */
+    if (this.waiting && this.askedAt && !this.failed && now() - this.askedAt > STALL_MS){ this.failed = 'the game stopped answering'; this.waiting = false; this.box.close(); return; }
+    if (!this.started || this.waiting || this.failed) return;            /* still busy with the last one: it gets the time next */
+    this.waiting = true; this.askedAt = now();
     this.box.send({ t: 'frame', dt: this.dt, W, H, pose: snapshot(this.fake), hands: handsMode(), step: kind === 'step', outro: kind === 'outro' });
     this.dt = 0;
   }
