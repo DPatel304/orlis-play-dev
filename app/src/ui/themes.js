@@ -4,7 +4,7 @@
    they sit behind the play. Each piece is a shared art slot, so swapping one picture swaps it in every game on that theme.
 
    drawTheme(c, W, H, name, o) draws it and returns false when its pictures aren't there (the game then draws its own code art).
-   o.t: the time (the clouds drift); o.trees: the game's own tree spots instead of the theme's ([x, h, sink, flip]: x and h shares of W
+   o.t: the time (the clouds drift); o.sky / o.clouds: false leaves them out (a game with its own sky and weather, Pop Party's day); o.trees: the game's own tree spots instead of the theme's ([x, h, sink, flip]: x and h shares of W
    and H, sink how far the foot is below the hilltop, share of H), [] for none.
    themeOn(name): are its pictures ready? */
 import { color } from '../games/assets/palette.js';
@@ -47,10 +47,12 @@ const strip = (c, W, H, [id, bottom, h, shift, wide]) => drawLayer(c, W, H, id, 
 export function drawTheme(c, W, H, name, o = {}){
   const th = THEMES[name]; if (!th || !themeOn(name)) return false;
   const t = o.t || 0;
-  const g = c.createLinearGradient(0, 0, 0, H * 0.62);
-  g.addColorStop(0, color(th.sky[0])); g.addColorStop(1, color(th.sky[1]));
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
+  if (o.sky !== false){
+    const g = c.createLinearGradient(0, 0, 0, H * 0.62);
+    g.addColorStop(0, color(th.sky[0])); g.addColorStop(1, color(th.sky[1]));
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  if (o.clouds !== false) for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
   strip(c, W, H, th.far);
   /* the trees stand along the middle strip's hilltops, their feet behind it */
   const tree = pic(th.tree), mt = tree && mutedOf(tree), [mid, mb, mh, ms, mw] = th.mid;
