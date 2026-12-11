@@ -1,0 +1,76 @@
+# The Orlis game kit
+
+The kit is the one thing a game imports from Orlis Play (decision [0140](decisions/0140-games-apart-from-the-platform.md)).
+Every game is built against it: ours on Home and in LABS, and later outside creators' games. A game imports nothing else
+from `app/src/`.
+
+- `app/kit/index.js`: everything for a 2D game, and the parts every game shares (players, sound, a round).
+- `app/kit/3d.js`: the soft 3D kit and the stage, for 3D games. It is its own entry so a 2D game never loads three.js.
+  A 3D game imports from both.
+
+```js
+import { color, JumpWatch, sfx, scores } from '../../kit/index.js';
+import { createStudio } from '../../kit/3d.js';      // 3D games only
+```
+
+## The promise
+
+- Names are added, never removed or changed in a way that breaks a game. An old name is marked deprecated, keeps
+  working, and points to its replacement.
+- A real break is a new kit number (`KIT` in `app/src/kit.js`). The app keeps running games built for older kits, back
+  to `MIN_KIT`.
+- Each name is the very same object as in the module it comes from (`app/test/game-kit.test.mjs`), so moving a game onto
+  the kit changes nothing it draws or does.
+- In the Store's sandbox the camera and sound engines are stand-ins: a game gets the players' body points and asks for
+  sounds. It never reaches the camera picture, the network or storage.
+- Adding to the kit is a shared-system change and needs the owner's OK.
+
+## 1. Drawing in 2D
+
+All of the 2D kit (`app/src/kit2d/index.js`, guide: [kit-2d.md](kit-2d.md)): the palette by name (`color`, `alpha`,
+`tone`), the cube character and crew, juice (tweens, squash, particles, fly-ups), sprites, hand glow orbs, the HUD
+pieces, and Cubo's move cards.
+
+## 2. The players and their moves
+
+- `pose`: each seat's body points (`pose.players()`). `BONES`, `MAX_PLAYERS`, `headOf`.
+- `L`: landmark numbers. `PLAYER_COLORS`, `PLAYER_FAVS`: the four player colours.
+- `tuned`: the owner's tuning values for moves.
+- Move watchers, one per move, fed each frame: `JumpWatch` (with `HOP`), `LeanWatch`, `ArmsUpWatch` (and `armsUpOf`),
+  `ArmsOutWatch`, `DuckWatch`, `WaveWatch` (and `handsFrom`), `RunWatch`, `StepWatch`, `ClimbWatch`, `ClapWatch`,
+  `CrankWatch`, `HugWatch`, `MarchWatch`, `MoveWatch`.
+- `Reach`, `reaches`, `measure`: how far each child can reach, from their own body.
+
+## 3. Sound and music
+
+- `sfx`, `music`: the shared sounds and the music's intensity.
+- Beat timing: `SOFT`, `accentPulse`, `beatAt`, `pulseOf`, `secsPerBeat`, `BeatClock`, `AUDIO_OUT`.
+- Songs: `songFor`, `songPlayer`. The countdown: `COUNTDOWN_CUE`, `COUNTDOWN_WORDS`. Recorded lines: `voice`, `lineTime`.
+
+## 4. A round
+
+- Scores and pops: `scores`, `fxState`, `POP_FONT`, `POP`, `popText`, `popLook`, `drawScorePop`, `Juice`, `clamp`, `lerp`.
+- Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.
+- The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `FONT` (its lettering font), `lettering`, `standLandmarks`.
+- HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`.
+- The picture library: `assets`, `lock`, `unwrap`.
+
+## 5. Avatars and the screen around a game
+
+`Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `handsMode`, `PAGE_S` (page transition time).
+
+## 3D (`app/kit/3d.js`)
+
+All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,
+camera mapping, the director, run art, the polish kit, the studio. Plus the stage: `loadThree`, `Stage`, `WORLD_H`,
+`FG_Z`, `toWorld`, `fromWorld`.
+
+## Not yet in the kit
+
+Some game art still sits in shared folders and moves to its own game's folder as each game moves (0140): Pop Party's
+scene and balloon animals and the playroom toys (exported by the 2D kit today), and the per-game art in
+`app/src/kit2d/` (river, raft, ballfield, beach, rocket, leaf, glow party...) and `app/src/kit3d/` (Pterry Sky, Tumble
+Town). Those come with their game, not the kit.
+
+Creator games made in Create use the smaller `Orlis` object (`app/kit/creator/runtime.js`), which will be built from
+this kit.

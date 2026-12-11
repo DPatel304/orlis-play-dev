@@ -1,0 +1,58 @@
+/* The Orlis game kit (0140): the one thing a game imports from the platform.
+
+   Every game - ours on Home and in LABS, and later outside creators' - is built against this list and nothing else in
+   app/src. A game that needs something not listed here gets it added here first (an owner's OK: this is a shared system).
+
+   The rules (0140):
+   - Names are added, never removed or changed in a way that breaks a game. An old name is marked deprecated in its comment,
+     keeps working, and points to the new one.
+   - Every name is the very same object as in the module it comes from (app/test/game-kit.test.mjs checks it), so moving a
+     game onto the kit changes nothing it draws or does.
+   - 3D is its own entry, kit/3d.js, so a 2D game never loads three.js.
+   - Inside the Store's sandbox the camera and sound engines are stand-ins (kit/runtime/, kit/build-orlis.mjs): a game
+     gets the players' body points and asks for sounds; it never reaches the camera, network or storage.
+
+   The reference, part by part, is docs/game-kit.md. */
+
+/* ---------- 1. Drawing in 2D: the whole 2D kit (palette, the cube character and crew, juice, sprites, hand orbs, HUD, move cards; docs/kit-2d.md) ---------- */
+export * from '../src/kit2d/index.js';
+
+/* ---------- 2. The players and their moves ---------- */
+export { pose, BONES, MAX_PLAYERS, headOf } from '../src/tracking/pose.js';    /* pose.players(): each seat's body points */
+export { L, PLAYER_COLORS, PLAYER_FAVS } from '../src/tracking/pose-shared.js'; /* landmark numbers and the four player colours */
+export { tuned } from '../src/tracking/tuning.js';
+export { JumpWatch, HOP } from '../src/tracking/jump.js';
+export { LeanWatch } from '../src/tracking/lean.js';
+export { ArmsUpWatch, armsUpOf } from '../src/tracking/arms-up.js';
+export { ArmsOutWatch } from '../src/tracking/arms-out.js';
+export { DuckWatch } from '../src/tracking/duck.js';
+export { WaveWatch, handsFrom } from '../src/tracking/wave.js';
+export { RunWatch } from '../src/tracking/run-in-place.js';
+export { StepWatch } from '../src/tracking/side-step.js';
+export { ClimbWatch } from '../src/tracking/climb.js';
+export { ClapWatch, CrankWatch, HugWatch, MarchWatch, MoveWatch } from '../src/tracking/gestures.js';
+export { Reach, reaches, measure } from '../src/games/reach.js';             /* how far each child can reach, from their own body */
+
+/* ---------- 3. Sound and music ---------- */
+export { sfx, music } from '../src/audio/sound.js';
+export { SOFT, accentPulse, beatAt, pulseOf, secsPerBeat } from '../src/audio/beat.js';
+export { BeatClock, AUDIO_OUT } from '../src/audio/beat-clock.js';
+export { songFor, songPlayer } from '../src/audio/songs.js';
+export { COUNTDOWN_CUE, COUNTDOWN_WORDS } from '../src/audio/cues.js';
+export { voice, lineTime } from '../src/audio/voice.js';
+
+/* ---------- 4. A round: scores, moments, the results stage, the picture library ---------- */
+export { scores, fxState, POP_FONT, POP, popText, popLook, drawScorePop, Juice, clamp, lerp } from '../src/games/common.js';
+export { MOMENT, momentLife, cleanMoment, MomentRun, momentStamp, MomentSlot } from '../src/games/moments.js';
+export { ResultsStage, DESIGN_W, DESIGN_H, FONT, lettering, standLandmarks } from '../src/games/results-stage.js';
+export { layoutDocks } from '../src/games/hud.js';                            /* (the rest of the HUD comes with the 2D kit) */
+export { gridOf, slot } from '../src/games/grid.js';
+export { PACING } from '../src/games/pacing.js';
+export { assets, lock, unwrap } from '../src/games/assets/index.js';
+
+/* ---------- 5. Avatars and the screen around a game ---------- */
+export { Avatars } from '../src/ui/avatars.js';
+export { KID_SKINS, drawKid } from '../src/ui/kids.js';
+export { hatHeight } from '../src/ui/accessories.js';
+export { handsMode } from '../src/ui/handsmode.js';
+export { PAGE_S } from '../src/ui/transition.js';
