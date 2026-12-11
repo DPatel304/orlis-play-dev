@@ -6,7 +6,7 @@ making the owner (Dharmesh) approve every small change.
 ## Every change
 1. Start a short-lived branch from main, one change per branch (`claude/<what-it-does>` for Claude's work).
 2. Open a pull request into main and turn on auto-merge (squash).
-3. The **Checks** run: **App tests** and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
+3. The **Checks** run: **App tests** (the app, phone pad and Store games must build, then the tests) and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
 4. When all three pass, GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
 
 If a test fails, fix it on the same branch. Never skip, disable or loosen a test to get green.
