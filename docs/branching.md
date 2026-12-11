@@ -6,25 +6,18 @@ making the owner (Dharmesh) approve every small change.
 ## Every change
 1. Start a short-lived branch from main, one change per branch (`claude/<what-it-does>` for Claude's work).
 2. Open a pull request into main and turn on auto-merge (squash).
-3. The **Checks** run: **App tests** and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
-4. When all three pass, GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
+3. The **Checks** run: **App tests** (the app, phone pad and Store games must build, then the tests) and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
+4. When all three pass (Owner OK always passes while the gate is paused, 0141), GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
 
 If a test fails, fix it on the same branch. Never skip, disable or loosen a test to get green.
 
-## Big or risky changes wait for the owner
-`tools/risk-check.mjs` decides. A change is big or risky when it:
-- touches a **shared system**: anything in `app/src` that a Home game uses, anything in `app/src` that no LABS game owns
-  on its own (ui, session, stage, tracking, the kits...), the app shell (`app/client`), the phone pad, the creator kit,
-  the server, the build or CI;
-- touches a **Home game**: any file a game in `GAMES` (`app/src/games/index.js`) imports, directly or through other files;
-- **removes** a file from `app/src`, takes a game out of LABS, or changes which games are on Home.
-
-A new game added to LABS, a LABS game's own files, tests, docs, mockups and art are small changes.
-
-For a big change, **Owner OK** labels the PR `needs owner`, lists why in the run's summary, and fails. The PR waits.
-Claude asks Dharmesh in the project thread; when he says yes (or adds the label himself on GitHub), the PR gets the
-`owner approved` label, Owner OK re-runs, and the PR lands. Claude never adds `owner approved` without his yes.
-Try it on any branch: `node tools/risk-check.mjs origin/main`.
+## The owner's OK is paused (0141)
+For now no PR waits for Dharmesh's OK (his call, 2026-12-11): every PR that passes App tests and Server tests merges
+itself. **Owner OK** still runs and always passes; when `tools/risk-check.mjs` finds a big or risky change (shared
+systems, Home games, removals), it lists why in the run's summary, for information. Claude still tells Dharmesh in the
+project thread about anything big, and the `stable` tag is the way back from a bad change.
+To turn the gate back on, revert the change to `.github/workflows/owner-ok.yml` (0139's version).
+Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
 
 ## The "stable" tag
 `stable` marks the last build Dharmesh played on the TV and was happy with. Each time it moves, a dated tag
