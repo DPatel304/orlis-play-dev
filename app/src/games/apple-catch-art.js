@@ -116,9 +116,9 @@ const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.1
 /* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
 const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
 export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
-/* Apple Catch's layers: [bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)]; the middle hills
-   half as tall and half as many (the owner, 2026-12-11: "the hills in front of the trees are too much, tone it down by a factor of 2") */
-const LAYERS = { far: [0.68, 0.3, 0.1, 1], mid: [0.79, 0.15, 0.55, 4], near: [1.0, 0.32, 0.3, 1] };
+/* Apple Catch's layers: [bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)]; calm strips with one
+   ridge each and few flowers (the owner, 2026-12-11: "too many hills, too many layers, and too much happening on the grass") */
+const LAYERS = { far: [0.66, 0.3, 0.1, 1.5], mid: [0.8, 0.28, 0.55, 1.5], near: [1.0, 0.3, 0.3, 1.5] };
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
 export const MUTE = { grey: 0.45, haze: 0.35 };
 /* the muted copy of a picture, made once and kept (null where there is no canvas: the tests) */
