@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { readFileSync, existsSync } from 'node:fs';
-import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline } from '../src/games/leaf-pile.js';
+import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREE_AT } from '../src/games/leaf-pile.js';
 import { COUNTDOWN_CUE, COUNTDOWN_CHOICE, COUNTDOWN_WORDS, CUES, cuesFor } from '../src/audio/cues.js';
 import { createSongPlayer } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -461,8 +461,24 @@ test('leaves are drawn bigger (about 1.45x) in autumn colours by name, never a p
   const src = readFileSync(here('../src/games/leaf-pile.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(src, /L\.s \* U \* 1\.45/, 'lying leaves are 1.45x');
   assert.doesNotMatch(src, /fav\./, 'no player-colour name in the game');
-  const shadow = src.match(/alpha\('shade\.shadow', ([\d.]+)\);\s*c\.beginPath\(\);\s*c\.ellipse\(cx \+ r \* 0\.2/);
+  const shadow = src.match(/alpha\('shade\.shadow', ([\d.]+)\);\s*c\.beginPath\(\);\s*c\.ellipse\(cx \+ r \* [\d.]+/);
   assert.ok(shadow && +shadow[1] <= 0.08, 'the pile\'s shadow is light (it was a heavy 0.16): ' + (shadow && shadow[1]));
+});
+
+test('the pile is a heap, not a dome (owner, 2026-12-10: "too round"): 0 at both feet, never above its height, lumpy, peak off the middle, wider at the foot than a half disc', () => {
+  assert.equal(heapAt(-1), 0); assert.equal(heapAt(1), 0);
+  let top = 0, at = 0, turns = 0, prev = null;
+  for (let u = -0.99; u <= 0.99; u += 0.01){
+    const h = heapAt(u); assert.ok(h >= 0 && h <= 1, 'between 0 and 1');
+    if (h > top){ top = h; at = u; }
+    const d = prev == null ? 0 : h - prev; if (prev != null && d * (heapAt(u + 0.01) - h) < 0) turns++; prev = h;
+  }
+  assert.ok(Math.abs(at) > 0.03, 'the peak is a little off the middle: ' + at.toFixed(2));
+  assert.ok(turns >= 3, 'lumps along the top (bumps): ' + turns);
+  /* soft slopes: near the feet it is much lower than a half disc would be */
+  assert.ok(heapAt(0.8) < 0.6 * Math.sqrt(1 - 0.64), 'soft slopes near the foot');
+  /* the AI tree stands on the near meadow, not up on the far hills */
+  assert.ok(TREE_AT.y >= 0.8, 'the tree\'s foot is on the near grass');
 });
 
 test('stepping out of view never stops the game: the round plays on to its end with nobody there, and the pile still bursts', () => {

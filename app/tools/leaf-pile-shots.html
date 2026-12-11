@@ -34,6 +34,8 @@ const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
 const q = new URLSearchParams(location.search), view = (q.get('view') || 'sweep').toLowerCase(), lineup = q.get('lineup') || '2m', SEED = +(q.get('seed') || 3);
 await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
 shellHud.introText = '(skipped)';
+/* (the AI art pictures load on their own: wait for the ones Leaf Pile draws, unless ?art=code) */
+{ const { aiOn } = await import('../src/games/pilot-art.js'); if (aiOn()) for (let i = 0; i < 100 && !['orchard-backdrop@autumn', 'autumn-tree', 'leaf', 'leaf-pile', 'squirrel-run'].every(aiOn); i++) await new Promise(r => setTimeout(r, 50)); }
 const DT = 1 / 30;
 const { pose, sizeOf, seated, CLOSE, STAY_CLOSE, WATCH_AFTER, headOf } = poseMod;
 const lib = { sizeOf, seated, CLOSE, STAY: STAY_CLOSE ?? CLOSE, WATCH_AFTER, headOf };

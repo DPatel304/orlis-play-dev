@@ -42,6 +42,8 @@ export { leaf };
 /* the round: 90 s, a short round (0079). Sweeping goes on until SWEEP_END; then it's "Jump in!" (it bursts when everyone present has jumped, or after JUMP_WAIT s), and the leaves
    rain down until the round ends (FINALE s in all) */
 export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_END;
+/* the AI tree: where its foot stands (screen fractions: on the near meadow of the autumn backdrop) and how tall it is (in 900ths of the screen's height) */
+export const TREE_AT = { x: 0.22, y: 0.83 }, TREE_TALL = 500;
 /* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest, and it is
    still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
 export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
@@ -163,6 +165,13 @@ export function bandOf(p){
 
 const bell = (t, a, b) => t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+/* the heap's outline: its height (0..1 of the pile's height) at u, -1 (left foot) to 1 (right foot). Soft slopes and a wide foot (a bell, not a half disc), the peak a little left
+   of the middle, and a few lumps along the top; never above 1, and 0 at both feet */
+export const heapAt = (u) => {
+  if (u <= -1 || u >= 1) return 0;
+  const w = 2 * Math.pow((u + 1) / 2, 0.82) - 1, b = Math.pow(1 - w * w, 1.35), lump = 0.045 * Math.sin(u * 7.3 + 2.7) + 0.06 * Math.sin(u * 15.7 + 2.1);
+  return clamp(b * (0.93 + lump) / 1.02, 0, 1);
+};
 
 class LeafPile {
   /* is that player standing in their place now (a player who has left has no place to credit) */
@@ -511,10 +520,11 @@ class LeafPile {
     /* the big tree (it shakes in the leaf shower) */
     const tp = pic('autumn-tree');
     if (tp){
-      /* the AI autumn tree (pilot-art.js): foot at the same spot as the code tree, about as tall; the shower sways it from the foot */
-      const th = U * 600, tw = th * tp.width / tp.height, sw = Math.sin(this.t * 30) * this.shake * 0.014;
-      c.save(); c.fillStyle = alpha('shade.shadow', 0.15); c.beginPath(); c.ellipse(W * 0.30 + 20 * U, H * 0.70 + 6 * U, 190 * U, 22 * U, 0, 0, Math.PI * 2); c.fill();
-      c.translate(W * 0.30, H * 0.70 + 4 * U); c.rotate(sw); c.drawImage(tp, -tw / 2, -th, tw, th); c.restore();
+      /* the AI autumn tree (pilot-art.js). Its foot stands on the near meadow (TREE_AT), not up on the far hills where it seemed to float (owner, 2026-12-10), and it is
+         a little smaller, so the field behind reads big; the shower sways it from the foot */
+      const th = U * TREE_TALL, tw = th * tp.width / tp.height, sw = Math.sin(this.t * 30) * this.shake * 0.014, fx = W * TREE_AT.x, fy = H * TREE_AT.y;
+      c.save(); c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(fx + 26 * U, fy + 4 * U, 150 * U, 20 * U, 0, 0, Math.PI * 2); c.fill();
+      c.translate(fx, fy + 6 * U); c.rotate(sw); c.drawImage(tp, -tw / 2, -th, tw, th); c.restore();
     } else bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     /* leaves on the ground behind the pile, the pile, then the rest */
@@ -566,23 +576,38 @@ class LeafPile {
     else leaf(c, x, y, s, L.rot, L.col, true);           /* (lying where it can be swept: the ink edge of a touchable, 0038) */
   }
 
-  /* the pile: a mound of leaves, growing and wobbling as leaves land; bouncing when it's ready */
+  /* the pile: a heap of leaves, growing and wobbling as leaves land; bouncing when it's ready. Its outline is a raked heap, not a dome (owner, 2026-12-10: "it looks
+     too round"): wide at the foot with soft slopes, a peak a little off the middle, lumps along the top, and leaves sticking out past the edge */
   _pile(c, W, H, k = this._k()){
     /* (owner, 2026-12-08: it can get much bigger - about twice as tall as before at its biggest, its top two thirds of the way up the picture; it grows up more than out) */
     const r = (0.035 + k * 0.36) * H, rh = (0.035 + k * 0.62) * H / 1.1, cx = PILE.x * W, cy = PILE.y * H;
     const bounce = this.ready ? Math.abs(Math.sin(this.t * 6)) * H * 0.008 : 0;
+    const hw = r * 1.5, top = rh * 1.02;                     /* half its width at the foot, its height */
     /* (a light soft shadow under it: it was a heavy dark one) */
-    c.fillStyle = alpha('shade.shadow', 0.065); c.beginPath(); c.ellipse(cx + r * 0.2, cy + r * 0.1, r * 1.45, r * 0.26, 0, 0, 6.2832); c.fill();
+    c.fillStyle = alpha('shade.shadow', 0.07); c.beginPath(); c.ellipse(cx + r * 0.15, cy + r * 0.06, hw * 1.08, r * 0.24, 0, 0, 6.2832); c.fill();
     const n = 14 + Math.round(k * 420), ls = 1 + k * 0.7, wob = (this.wob || 0) * 0.05 * Math.sin((this.t || 0) * 24);
     c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8); c.translate(-cx, -cy);
     /* (the same scatter every frame: a small good generator - the old one left rows in a big pile) */
     let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const yAt = (u) => cy - top * heapAt(u) - bounce * heapAt(u);
     const ai = aiOn('leaf') && aiOn('leaf-pile');
-    if (ai) drawTinted(c, 'leaf-pile', COLS[0], cx, cy - rh * 0.5, rh * 1.25, { sx: (r * 2.9) / (rh * 1.25 * 1024 / 446) });
-    for (let i = 0; i < (ai ? Math.min(n, 40 + Math.round(k * 120)) : n); i++){
-      const a = R() * Math.PI, rr = Math.sqrt(R());
-      if (ai){ const lx = cx + Math.cos(a) * r * 1.3 * rr, ly = cy - Math.sin(a) * rh * 1.05 * rr - bounce * rr, ls2 = (1.15 + R() * 0.5) * ls * H / 900, rot = R() * 6.28; drawTinted(c, 'leaf', COLS[i % COLS.length], lx, ly, ls2 * 50, { rot }); continue; }
-      leaf(c, cx + Math.cos(a) * r * 1.35 * rr, cy - Math.sin(a) * rh * 1.1 * rr - bounce * rr, (1.15 + R() * 0.5) * ls * H / 900, R() * 6.28, COLS[i % COLS.length]);
+    if (ai){
+      /* the painted pile, cut to the heap's outline (the picture is a half disc, taller than the heap everywhere inside it) */
+      c.save(); c.beginPath(); c.moveTo(cx - hw, cy + 2);
+      for (let i = 0; i <= 64; i++){ const u = -1 + i / 32; c.lineTo(cx + u * hw, yAt(u)); }
+      c.lineTo(cx + hw, cy + 2); c.closePath(); c.clip();
+      /* (the picture's last tenth is loose leaves under the dome: that strip goes below the foot, out of the cut) */
+      const ph = top * 1.4; drawTinted(c, 'leaf-pile', COLS[0], cx, cy - ph * 0.4 + 2, ph, { sx: (hw * 2.1) / (ph * 1024 / 446) });
+      c.restore();
+    }
+    /* the leaves on it: most near its surface (so the outline is leaves, not a smooth line), some a little past it, the rest inside; more at the foot than in a disc */
+    const m = ai ? Math.min(n, 50 + Math.round(k * 150)) : n;
+    for (let i = 0; i < m; i++){
+      const u = (R() * 2 - 1) * 0.96, h = heapAt(u), surf = i % 3 !== 2;
+      const v = surf ? h * (0.86 + R() * 0.22) : h * Math.sqrt(R()) * 0.9;
+      const lx = cx + u * hw, ly = cy - top * v - bounce * v, rot = R() * 6.28, sz = (1.15 + R() * 0.5) * ls * H / 900;
+      if (ai) drawTinted(c, 'leaf', COLS[i % COLS.length], lx, ly, sz * 50, { rot });
+      else leaf(c, lx, ly, sz, rot, COLS[i % COLS.length]);
     }
     c.restore();
   }
