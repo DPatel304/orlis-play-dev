@@ -3,6 +3,7 @@
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
 import { color, alpha } from './assets/palette.js';
 import { aiOn, pic, drawPic, drawRecoloured } from '../ui/art-slots.js';
+import { stampedGround, playhouseGround, groundOn } from '../ui/stamped-ground.js';
 /* the painted canopy's height when drawn w wide */
 const drawPicH = (w) => { const im = pic('canopy-top'); return im ? w * im.height / im.width : 0; };
 
@@ -104,35 +105,13 @@ export const TOP_UP = 0.1;
 export const ZOOM = { s: 1.2, top: -0.18 };
 /* the still-hanging apples on the canopy: [x, y (shares of W and H), k (which: its colour and tilt)] */
 const TREE_APPLES = [[0.09, 0.155, 0], [0.2, 0.113, 1], [0.33, 0.152, 2], [0.64, 0.168, 3], [0.8, 0.112, 4], [0.92, 0.153, 5]];      /* (just above the leaves' edge, clear of the score, the goal bar and the clock) */
-/* THE STAMPED ORCHARD (the owner, 2026-12-11: "is it easier to take trees out of the background and instead create a tree asset that we
-   'stamp' along the background?", "one or two tree assets that we simply reuse throughout orlis games", "make backgrounds themselves pretty
-   minimal"). The sky and its clouds are code; the ground is the shared treeless meadow (the slot 'meadow-backdrop', Pop Party's); the trees
-   are the shared tree (the slot 'tree-green', Save the Harvest's), stamped along the hills at these spots and sizes, each with a few of the
-   game's own apples on it. Swapping that one picture swaps every tree. [x (share of W), h (its height, share of H), sink (how far its foot
-   is below the hill's top there, share of H), flip] */
-const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]];
-/* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
-const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
-export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
-/* the apples on a stamped tree: where (shares of the tree picture's width and height) and which colour */
-const STAMP_APPLES = [[0.3, 0.36, 'thing.scarlet'], [0.66, 0.3, 'thing.scarlet'], [0.5, 0.5, 'thing.orange'], [0.22, 0.55, 'thing.scarlet']];
-export function stampedOrchard(c, W, H, t = 0){
-  const tree = pic('tree-green');
-  if (!aiOn('meadow-backdrop') || !tree) return false;
-  const g = c.createLinearGradient(0, 0, 0, H * 0.62);
-  g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon'));
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const s = H / 1080;
-  cloud(c, W * 0.24 + Math.sin(t * 0.05) * W * 0.02, H * 0.34, 150 * s, 0.85);
-  cloud(c, W * 0.62 + Math.sin(t * 0.04 + 2) * W * 0.02, H * 0.4, 110 * s, 0.75);
-  drawPic(c, 'meadow-backdrop', W / 2, H / 2, H, { w: W });
-  for (const [x, h, sink, flip] of STAMPS){
-    const th = h * H, tw = th * tree.width / tree.height, foot = (crestAt(x) + sink) * H, cx = x * W;
-    drawPic(c, 'tree-green', cx, foot - th / 2, th, { flip });
-    STAMP_APPLES.forEach(([u, v, col], k) => apple(c, cx + (flip ? 0.5 - u : u - 0.5) * tw, foot - th + v * th, th * 0.04, col, { tilt: Math.sin(k + x * 9) * 0.3 }));
-  }
-  return true;
-}
+/* THE STAMPED ORCHARD (the owner, 2026-12-11: "one or two tree assets that we simply reuse throughout orlis games", "make backgrounds
+   themselves pretty minimal", "make the background just the sky?", and of the trees: "make that same asset look more muted, so it feels
+   like it's in the background", "remove the apples from it"). The sky is code; the ground is the shared stamped ground (ui/stamped-ground.js):
+   hills, trees, bushes and the grass strip, the far ones veiled by the sky. The only apples are the canopy's and the falling ones. */
+/* which look (the owner's choice between the two, 2026-12-11): 'playhouse' (Cubo's stage with cut-outs) or 'painted' (the hazed stamped ground) */
+export const LOOK = 'playhouse';
+export const stampedOrchard = (c, W, H, t = 0) => LOOK === 'playhouse' ? playhouseGround(c, W, H, { t, front: 0.93 }) : stampedGround(c, W, H, { t });
 export function orchardBack(c, W, H, t = 0, sway = 0){
   if (stampedOrchard(c, W, H, t)) return;
   if (aiOn('orchard-backdrop')){ drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W }); return; }
@@ -183,7 +162,7 @@ export function canopy(c, W, H, t = 0, sway = 0){
 }
 /* the grass tufts along the very front */
 export function frontGrass(c, W, H){
-  if (aiOn('orchard-backdrop') || (aiOn('meadow-backdrop') && aiOn('tree-green'))) return;      /* (the pictures have their own grass along the front) */
+  if (groundOn() || aiOn('orchard-backdrop')) return;      /* (the pictures have their own grass along the front) */
   const s = H / 1080;
   c.fillStyle = color('meadow.deep');
   for (let x = 0; x < W; x += 34 * s){ c.beginPath(); c.moveTo(x, H); c.lineTo(x + 8 * s, H - (34 + ((x / s) % 3) * 8) * s); c.lineTo(x + 16 * s, H); c.fill(); }
