@@ -1,4 +1,4 @@
-# Apple Catch: everyone holds one basket and leans to catch (LABS)
+# Apple Catch: everyone holds a basket and leans to catch (LABS)
 
 **Pitch.** The children's Orlis characters stand in a row behind one big wicker basket at the bottom of a sunny orchard. Apples wiggle on the
 branches overhead and drop. The children lean left or right and the basket goes where the team leans, so the apples land in it.
@@ -9,6 +9,27 @@ orchard, snowy night, stars on the moon: `app/tools/catch-lean-mock.js`, publish
 to share it (one basket steered by the team, or a catcher for each child). The owner chose the orchard and a basket, and the team lean, "but
 show each cubo holding the same bucket". The name is the owner's ("Apple Catch works"). Catching falling things is a genre, not one game. Ours
 is different because the whole team holds and steers one basket together, each child as their own character.
+
+## The owner's notes of 2026-12-10 (what changed)
+- **A basket each.** "When you play with multiple players, we should not share the same basket." The picture is cut into one lane per
+  child, left to right as they stood when first seen. Each child holds their own basket in their own lane, and only their own lean steers it.
+  Every lane gets its own apples (the same round: beats, trail apples, the squirrel's three, the big golden apple, the shower), placed by `v`,
+  0..1 across the stretch the basket can travel in that lane. It is still one team: one count, one goal bar, one stand at the end. The goal is
+  per lane count (`GOAL = [36, 55, 66, 72]` a child), because a narrow lane is easier (with four, a basket is about as wide as its travel).
+  This replaces the one shared basket (and the "team lean" steer) described further down.
+- **No magnet.** "The apples are too magnetic to the basket." The pull toward the basket over the last stretch is gone, and the slack past
+  the rim is smaller (`CATCH = { mouth: 0.95, slack: 0.3 }`; it was a pull over the last 0.14 of the fall reaching 0.08 of the picture past
+  the basket, and slack 0.6). An apple has to come down over the basket.
+- **No blue circles.** The two fists of the child's colour drawn on the basket's front rim are gone; the arms go behind the basket.
+- **Tree apples match the falling ones.** The AI canopy picture's own five apples were painted out; the hanging apples on it are drawn with
+  the same apple pictures as the falling ones.
+- **Zoomed out.** The canopy picture is drawn 1.2 times as big and higher (`ZOOM` in the art file), so the trunks stand mostly off the sides
+  and the leaves are a thinner band. The holders are a little smaller (`HOLD.h`: 0.34 of the picture for one child, down to 0.23 for four)
+  and the apples too (0.032). The code art's trunks moved out to the sides as well. The backdrop's five faint rings in the sky were painted out.
+- **An animated tile.** A `popout` in `ui/covers.js`: five apples (one golden) pop up out of the tile when it is lit on Home.
+
+Rig after these changes (seeds 1 and 2): 1c 27/26, 1a 29/31, 2m 49+55/54+53, 3m 62+68+62/64+67+67, 4c 77+76+71+79/77+78+69+72,
+4m 72+74+72+71/71+75+69+71 (each child's own count). Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's).
 
 ## The Game Brief
 - **Type:** Catch (fixed stage, 2D kit). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games). It replaced Bunny Blanket in LABS on 2026-12-08 (the owner's choice); Bunny Blanket's module stays, listed nowhere, and Apple Catch reuses its butterfly.
