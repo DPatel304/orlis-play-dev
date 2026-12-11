@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-11 (0102-0140).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-11 (0102-0141).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -167,7 +167,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Code signing comes back as a decision before any public release. ([0068](0068-beta-installer-not-signed.md))
 - Phase 1 builds go only to invited people, with a short beta note shown once before installing. ([0017](0017-closed-distribution.md))
 - The iPad and iPhone app, with Apple's developer account, waits for Phase 2. Until then phones use the browser page. ([0018](0018-apple-support-in-phase-2.md), [0019](0019-browser-pads-first.md))
-- Every change lands on main by pull request. The app and server tests must pass, and a passing PR merges itself. Big or risky changes (shared systems, Home games, removals) also wait for the owner's OK. ([0139](0139-changes-land-by-pull-request.md))
+- Every change lands on main by pull request. The app and server tests must pass, and a passing PR merges itself. For now no PR waits for the owner's OK: the Owner OK check always passes and only lists big or risky changes for information. ([0139](0139-changes-land-by-pull-request.md), [0141](0141-owner-ok-paused.md))
 - A `stable` tag marks the last build the owner played on the TV; the TV rolls back by building from it. ([0139](0139-changes-land-by-pull-request.md))
 
 ## The beta
