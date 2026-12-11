@@ -6,7 +6,7 @@
    own Orlis character (their look and colour), holding their own wicker basket at the bottom of the screen, in their own lane (the picture
    cut into one lane per child, left to right as they stood when first seen). Each child leans left or right and their basket goes where their
    lean says: the lean sets WHERE the basket is in the lane (straight up: the middle; all the way over: the edge), not how fast it goes, easier
-   to stop under an apple. Every lane gets its own apples. It is still one team: every catch adds to the team's count and goal bar.
+   to stop under an apple. Every lane gets its own apples. It is still one team: every catch adds to the team's count.
 
    The round (90 s, a short round, 0079; no song of its own, the Orlis music plays; no captions in play beyond the first hint):
      0:00  warm-up: an apple to one side of the basket every 4 s, and between them a trail of apples a short step on from it (one, then two:
@@ -499,7 +499,8 @@ class AppleCatch {
   /* the move card: the lean, at the start */
   card(){ return this.t < 8 ? 'lean' : null; }
   howTo(){ return { move: 'lean', text: this._present().length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one, icon: '' }; }
-  hud(){ return { score: this.score, showLives: false, goal: clamp(this.total / goalFor(this.holders().length), 0, 1), words: { ...this.say }, moment: this.moment.spec }; }
+  /* (no goal bar: the owner, 2026-12-11, "the progress bar doesn't make sense for apple catch, please remove it"; goalFor stays for the tuning) */
+  hud(){ return { score: this.score, showLives: false, words: { ...this.say }, moment: this.moment.spec }; }
   tally(){
     const rows = [];
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){

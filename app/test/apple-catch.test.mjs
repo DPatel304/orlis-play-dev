@@ -127,7 +127,7 @@ test('an apple that falls into a child\'s basket counts for that child and the t
   assert.equal(g.teamTotal(), g.total);
   assert.equal(g.winner(), null, 'one team: nobody beats anybody');
   assert.ok(g.tally().every(r => r.quiet), 'no per-child numbers on the stands');
-  assert.ok(Math.abs(g.hud().goal - 1 / goalFor(3)) < 1e-9, 'the goal bar is the team\'s, for three children');
+  assert.equal(g.hud().goal, undefined, 'no goal bar (the owner, 2026-12-11: it didn\'t make sense here)');
 });
 
 test('no magnet: an apple has to come down over the basket; one just past its edge is missed', () => {
@@ -234,6 +234,6 @@ test('every stage draws, for one to four children, and the round ends', () => {
     assert.ok(g.over);
     assert.ok(g.t > FINALE);
     g.holdStep(0.1, W, H);
-    assert.ok(g.hud().goal >= 0);
+    assert.ok(g.hud().score);
   }
 });
