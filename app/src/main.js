@@ -1021,10 +1021,11 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- an update found after starting ----------
    The app checks for a newer version as it starts; when GitHub is slow to
-   answer, the game opens and the check carries on behind it. If it finds
-   one, the update happens on the home screen (or Who's playing) - now, if
-   that's where everyone is, or as soon as a round's over - with "Updating
-   - back in a moment" while it installs. */
+   answer, or the download is (more than 20 seconds), the game opens and the
+   download carries on behind it. Once it's in, the update happens on the
+   home screen (or Who's playing) - now, if that's where everyone is, or as
+   soon as a round's over - with "Updating - back in a moment" while it
+   installs, a few seconds. */
 let updateWaiting = false;
 function updateIfWaiting(){
   if (!updateWaiting || !window.orlisApp) return;
