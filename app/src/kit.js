@@ -3,7 +3,12 @@
    game's side; ui/sandbox.js is this side).
 
    KIT goes up by one whenever those messages change in a way an older game
-   or app wouldn't understand. A game says which it was built for; the app
-   runs only games built for its own. (1 was games sharing the app's own
-   parts directly - before the sandbox; no longer run.) */
+   or app wouldn't understand. A game says which it was built for. The app
+   runs any game built for its own kit or an older one, back to MIN_KIT, so a
+   kit update never breaks a published game (0140). Raising MIN_KIT drops old
+   games, and is the owner's call. (1 was games sharing the app's own parts
+   directly - before the sandbox; never run.) */
 export const KIT = 2;
+export const MIN_KIT = 2;
+/* Can this app run a game built for kit k? */
+export const runsKit = (k) => Number.isInteger(k) && k >= MIN_KIT && k <= KIT;

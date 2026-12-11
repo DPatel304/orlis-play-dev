@@ -19,7 +19,9 @@ import { now } from './db.js';
 import { newId } from './secure.js';
 import { newer } from './store.js';
 
+/* the kits this server takes: the newest, and older ones back to MIN_KIT (0140: a kit update never breaks a published game) */
 export const KIT = 2;
+export const MIN_KIT = 2;
 export const LIMITS = { waiting: 5, code: 4 * 1024 * 1024 };
 /* what a game's code never needs, inside the sandbox */
 export const FORBIDDEN = [
@@ -77,7 +79,7 @@ export function checkGame(bytes){
   try { parts = readOrlis(bytes); m = manifestOf(parts); }
   catch (e){ throw new Fail(400, 'not_a_game', `That isn't a game Orlis Play can use: ${e.message}.`); }
   const problems = [];
-  if (m.kit !== KIT) problems.push(`it was made for a different Orlis Play (kit ${m.kit}; this one is kit ${KIT})`);
+  if (!Number.isInteger(m.kit) || m.kit < MIN_KIT || m.kit > KIT) problems.push(`it was made for a different Orlis Play (kit ${m.kit}; this one is kit ${KIT})`);
   const code = parts['game.js'];
   if (!code || !code.length) problems.push('it has no game in it');
   else if (code.length > LIMITS.code) problems.push('its code is too big');
