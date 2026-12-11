@@ -104,12 +104,15 @@ function sky(c, v, dusk){
 /* ---------- the park ---------- */
 /* reveal: draw the world past the hedge (only for a rare, really big hit; the owner, 2026-12-09: "behind the stadium should be some tall, consistent hedges
    that hide what is happening behind ... I don't want to really see what is going on behind the stadium until we hit a really hard ball") */
+/* the world past the hedge is put away for now (the owner, 2026-12-11: "in big swing, let's get rid of all the extra stuff behind the stadium for now
+   please"): a big hit flies out over plain meadow, and no ball lands in the river. Set true to bring it all back. */
+export const PAST_THE_HEDGE = false;
 export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
   const { W, H } = v;
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence and the grass inside it */
   fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color('meadow.lawn'));
-  if (reveal){ beyondGround(c, v, t); beyond(c, v, t); }
+  if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
   hedge(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.fresh'));
   /* mowing stripes: wedges fanning out from home */
@@ -198,7 +201,7 @@ export function fielder(c, p, s, { tint = 'thing.teal', mitt = 0, t = 0, run = 0
    Everything stands on the ground as a billboard (drawn far first). (Then, 2026-12-09: "the river needs to be wider and the stuff inside of it
    smaller and more subtle": 68 to 110 m, fewer and smaller things on it, a little faded.) ---------- */
 export const RIVER = { r0: 68, r1: 110 };          /* the river's near and far banks, metres from home */
-export const inRiver = (x, z) => { const R = Math.hypot(x, z); return z > 0 && R > RIVER.r0 && R < RIVER.r1; };
+export const inRiver = (x, z) => { const R = Math.hypot(x, z); return PAST_THE_HEDGE && z > 0 && R > RIVER.r0 && R < RIVER.r1; };
 const RA = 1.45;                                   /* how far round it curves either side of straight out */
 const FLOW = 1.1;                                  /* a slow river: metres a second */
 /* the distance boards and chalk arcs, in feet (what the children see; 2026-12-09), each placed at its distance in metres */
