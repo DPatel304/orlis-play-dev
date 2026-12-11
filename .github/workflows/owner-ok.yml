@@ -24,7 +24,7 @@ jobs:
       issues: write
     steps:
       # The PR's merge commit: its first parent is main as it is now, so the diff is exactly what this PR changes.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       # Paused (0141, the owner, 2026-12-11): no PR waits for the owner's OK for now. The check still runs, so branch protection's
