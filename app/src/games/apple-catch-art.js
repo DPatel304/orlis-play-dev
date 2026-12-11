@@ -126,7 +126,7 @@ function mutedOf(im){
     cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
     const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
     g.drawImage(im, 0, 0);
-    g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
     g.globalCompositeOperation = 'source-atop'; g.globalAlpha = MUTE.haze; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
     muted.set(im, cv);
