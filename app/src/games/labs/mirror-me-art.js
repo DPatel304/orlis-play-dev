@@ -10,6 +10,7 @@ import { kidBody, REACH } from './strike-a-pose-poses.js';
 import { drawKid, star } from './strike-a-pose-art.js';
 import { fullPose } from './mirror-me-round.js';
 import { PLAYER_COLORS } from '../../tracking/pose-shared.js';
+import { drawTheme, themeOn } from '../../ui/themes.js';
 
 const TAU = Math.PI * 2;
 export const FLOOR_Y = 0.83;                       /* the back of the stage (a share of the height) */
@@ -52,6 +53,12 @@ function cloud(c, x, y, s){
 }
 function paintStage(c, W, H){
   const fy = H * FLOOR_Y;
+  /* behind the stage, the shared Spring theme when its pictures are here (the owner, 2026-12-11: "mirror me should be on spring too"): its sky,
+     clouds, hills and trees, scaled so its middle hills meet the stage floor; else the code sky and hills */
+  c.save(); c.beginPath(); c.rect(0, 0, W, fy); c.clip();
+  const spring = drawTheme(c, W, fy / 0.86, 'spring');
+  c.restore();
+  if (!spring){
   const g = c.createLinearGradient(0, 0, 0, fy);
   g.addColorStop(0, color('sky.high')); g.addColorStop(0.75, color('sky.low')); g.addColorStop(1, color('sky.horizon'));
   c.fillStyle = g; c.fillRect(0, 0, W, fy);
@@ -65,6 +72,7 @@ function paintStage(c, W, H){
   c.lineTo(W, fy); c.lineTo(0, fy); c.fill();
   c.fillStyle = color('meadow.soft'); c.beginPath(); c.moveTo(0, fy - H * 0.03);
   c.bezierCurveTo(W * 0.25, fy - H * 0.08, W * 0.6, fy, W, fy - H * 0.05); c.lineTo(W, fy); c.lineTo(0, fy); c.fill();
+  }
   /* the stage boards */
   c.fillStyle = color('room.woodLight'); c.fillRect(0, fy, W, H - fy);
   c.strokeStyle = alpha('room.wood', 0.7); c.lineWidth = Math.max(1, H * 0.003);
@@ -94,10 +102,11 @@ function paintStage(c, W, H){
 }
 let stageCache = null;
 export function stage(c, W, H){
-  if (!stageCache || stageCache.W !== W || stageCache.H !== H){
+  const sp = themeOn('spring');
+  if (!stageCache || stageCache.W !== W || stageCache.H !== H || stageCache.sp !== sp){
     const s = scratch(W, H);
     if (s) paintStage(s.g, W, H);
-    stageCache = { W, H, cv: s ? s.cv : null };
+    stageCache = { W, H, sp, cv: s ? s.cv : null };
   }
   if (stageCache.cv) c.drawImage(stageCache.cv, 0, 0, W, H);
   else paintStage(c, W, H);

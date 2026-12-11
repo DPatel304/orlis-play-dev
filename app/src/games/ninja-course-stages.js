@@ -10,7 +10,7 @@
 
    A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
    squeezed to fit under its top, as in docs/ninja-course/side/s4. */
-import { color, alpha, sprite, crew, body } from '../kit2d/index.js';
+import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic } from '../kit2d/index.js';
 import { drawSide } from '../kit2d/figure-side.js';
 import * as A from './ninja-course-art.js';
 import { SX } from './types/course.js';
@@ -119,22 +119,30 @@ function backdrop(c, G, L, M, cam, t){
   const nearTop = gy - 300 * kv + lift * 0.4, farTop = gy - 470 * kv + lift * 0.2;
   /* the sky (as tall as the far treetops can uncover), the sun and its warm light: one baked picture */
   const skyH = Math.max(1, Math.ceil(gy - 470 * kv + 3 * LEVEL * k - y0 + 140 * kv));
-  PR('sky', c, () => blit(c, 'nc:sky:sun:' + key, W, skyH, 0, 0, 0, y0, (g) => {
-    A.sky(g, W, skyH);
+  /* the shared Spring theme when its pictures are here (the owner, 2026-12-11: "ninja course ... should be on spring too"): its sky, painted clouds
+     and far and middle hills behind the treetops, sliding by at their own speeds; the treetops, trunks and walkway stay the trail's own */
+  const spring = themeOn('spring');
+  PR('sky', c, () => blit(c, (spring ? 'nc:sky:spring:' : 'nc:sky:sun:') + key, W, skyH, 0, 0, 0, y0, (g) => {
+    if (spring){ const gr = g.createLinearGradient(0, 0, 0, skyH); gr.addColorStop(0, color(THEMES.spring.sky[0])); gr.addColorStop(1, color(THEMES.spring.sky[1])); g.fillStyle = gr; g.fillRect(0, 0, W, skyH); }
+    else A.sky(g, W, skyH);
     A.sun(g, 330 * Math.min(1, W / 1920), Math.max(40, (gy - 470 * kv - y0) * 0.16), 64 * Math.max(0.55, kv)); A.warmLight(g, W, gy - 470 * kv - y0, 330, 150);
   }));
   /* clouds drift slowly (and a little with the walkway) */
   const span = W + 500;
   PR('clouds', c, () => { for (const [bx, by, s, sp] of [[0.3, 0.17, 120, 7], [0.62, 0.1, 90, 5], [0.93, 0.3, 100, 6]]){
     const x = ((bx * W + t * sp - cam * M.px * 0.04) % span + span) % span - 250;
-    const cs = s * Math.max(0.55, kv); blit(c, `nc:cloud:${Math.round(cs)}`, Math.ceil(cs * 2.4), Math.ceil(cs * 1.3), cs * 1.2, cs * 0.85, x, y0 + (farTop - y0) * by, (gg) => A.cloud(gg, 0, 0, cs));
+    const cs = s * Math.max(0.55, kv);
+    if (spring){ const id = THEMES.spring.clouds[[0.3, 0.62, 0.93].indexOf(bx)][0]; drawPic(c, id, x + cs * 0.6, y0 + (farTop - y0) * by, cs * 0.9); continue; }
+    blit(c, `nc:cloud:${Math.round(cs)}`, Math.ceil(cs * 2.4), Math.ceil(cs * 1.3), cs * 1.2, cs * 0.85, x, y0 + (farTop - y0) * by, (gg) => A.cloud(gg, 0, 0, cs));
   } });
   /* the far treetops and the near ones: two baked tiles each, copied side by side at their own speed (the near band runs on down under the walkway: the leafy depths, never a drop) */
   const band = (name, top, par, r, seed, col) => {
     const P = Math.round(1600 * kv), hh = Math.ceil(y1 - top + r * 1.2 + 3 * LEVEL * k), off = ((-cam * M.px * par) % P + P) % P - P;
     for (let x = off; x < W; x += P) blit(c, `nc:${name}:${P}x${hh}`, P, hh, 0, Math.ceil(r * 1.2), x, top, (g) => A.canopy(g, P, 0, hh - r * 1.2, r, col, seed));
   };
-  PR('far', c, () => band('far', farTop, FAR, 120 * kv, 5, 'meadow.far'));
+  const hills = (id, bottom, h, par) => { const sw = h * 8 * 1.5; drawLayer(c, W, 1, id, bottom, h, { wide: 1.5, shift: (cam * M.px * par) / sw + 0.3 }); };
+  if (spring) PR('far', c, () => { hills('layer-far', farTop + 230 * kv, 300 * kv, FAR * 0.5); hills('layer-mid', nearTop + 120 * kv, 280 * kv, FAR); });
+  else PR('far', c, () => band('far', farTop, FAR, 120 * kv, 5, 'meadow.far'));
   PR('near', c, () => band('near', nearTop, PAR, 105 * kv, 9, 'meadow.soft'));
   PR('below', c, () => band('below', gy + 150 * kv + lift * 0.7, 0.85, 90 * kv, 13, 'meadow.lawn'));
   /* the trunks, at the walkway's own speed (each deck is round one) */

@@ -42,6 +42,7 @@ import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } f
 import { MomentSlot } from './moments.js';
 import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './sky-pictures.js';
 import { whatIsIt, gallery, galleryMetrics, doubleGlow } from '../kit2d/sky-painter-fx.js';
+import { drawTheme, themeOn } from '../ui/themes.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */
 export { whale, hotAir, butterfly };
@@ -563,7 +564,7 @@ class SkyPainter {
       this.drawn = [0, 1, 2].map(() => new Uint8Array(gx * gy));
     }
     if (this.refit){ this.refit = false; this.subOk = false; this.visOk = [false, false, false]; }
-    if (!this.bgOk){ const b = cv.bg.getContext('2d'); b.clearRect(0, 0, W, H); background(b, W, H, this._pic()); this.bgOk = true; }
+    if (!this.bgOk || (this.bgOk === 'code' && themeOn('spring'))){ const b = cv.bg.getContext('2d'); b.clearRect(0, 0, W, H); background(b, W, H, this._pic()); this.bgOk = themeOn('spring') ? 'spring' : 'code'; }   /* (baked again once the Spring pictures arrive) */
     const k = this.texOk.indexOf(false);
     if (k >= 0 && this.frames >= k){
       const t = cv.tex[k] || (cv.tex[k] = canvas(W, H));
@@ -748,6 +749,12 @@ export function background(c, W, H, pic){
     c.beginPath(); c.ellipse(x * W + w * W * 0.2, y * H - w * W * 0.08, w * W * 0.55, w * W * 0.15, 0, 0, 6.2832); c.fill();
     c.globalAlpha = 1;
   }
+  /* the land: the shared Spring theme's hills and trees, low along the bottom (the owner, 2026-12-11: "can sky painter use the spring theme?"),
+     under the picture's own sky; else the code hills and flowers */
+  c.save(); c.translate(0, H * 0.5);
+  const spring = drawTheme(c, W, H * 0.5, 'spring', { sky: false, clouds: false });
+  c.restore();
+  if (spring) return;
   for (const [y, col, amp] of [[0.82, color('meadow.soft'), 0.05], [0.9, color('meadow.grass'), 0.04]]){
     c.fillStyle = col; c.beginPath(); c.moveTo(0, H);
     for (let x = 0; x <= W; x += W / 40) c.lineTo(x, H * (y - amp * (0.5 + 0.5 * Math.sin(x / W * 7 + y * 10))));
