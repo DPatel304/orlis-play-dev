@@ -9,11 +9,18 @@ The owner's rules for every new game, and the order to work in. The how-to is in
 linked below; this page is the rulebook. If a request conflicts with a rule here, stop and
 ask the owner before building. A rule changes only by a new decision record.
 
-## Read first
-- `CLAUDE.md`, `docs/decisions/CURRENT.md` (what is in force), `docs/not-building.md`.
-- `docs/game-recipe.md`: the Game Brief, the game types, the shell hooks, the checks.
-  Where it still says 3:00 rounds or rests, 0115 wins: every round is 90 s.
-- A recent game's README as the model: `docs/white-water/README.md`, `docs/bunny-blanket/README.md`.
+## Read first (keep the start small: every page read here is carried by every later turn)
+- This page is the rules card: the rules below are the ones a game needs. Do not read
+  `docs/decisions/CURRENT.md` (about 42 KB) or `BACKLOG.md` whole; search them for the topic
+  you need (`grep -n "<word>" docs/decisions/CURRENT.md`) and open the record it points to.
+- `docs/not-building.md` (short): read it.
+- `docs/kit-words.md`: every piece, scene, move card, sound and colour the kit has, by name.
+  Pick from it first; open `src/games/assets/` only to change or add an asset.
+- `docs/game-recipe.md` only in parts: part 2 (the Game Brief) for the brief, the timeline
+  format in part 4 for the pacing check, and your game type's section. Find them with
+  `grep -n "^#" docs/game-recipe.md`. Where it still says 3:00 rounds or rests, 0115 wins:
+  every round is 90 s.
+- One recent game's README as the model, not several: `docs/bunny-blanket/README.md`.
 
 ## The rules (hard)
 1. **90-second rounds** for every timed game (0115), with the short-round layers (0079):
@@ -57,6 +64,25 @@ ask the owner before building. A rule changes only by a new decision record.
     `kit3d/look.js` (no pastel wash), the kit's `LOOK.light` levels (more sun, less flat fill).
 11. **Nothing on the not-building list**, ever (`docs/not-building.md`).
 
+## Before anything: the pre-steps (one short exchange, phone-friendly)
+Do these before reading the long docs or building. They take one message from you and one
+reply from the owner, and they stop most revision rounds before they start.
+1. **Usage note.** Note the start time and ask the owner to note Settings > Usage.
+2. **Intake card**, in one message the owner can answer in a few words:
+   - the idea in one sentence (yours, from his words);
+   - players: 1-4 together, or turns;
+   - path: **quick** (kit words only, `docs/kit-words.md`, published with `orlis test`) or
+     **full** (its own code and art, LABS). Recommend quick whenever the idea fits the kit's
+     words; say what would need the full path;
+   - the parts you'd use, by name from `docs/kit-words.md` (scene, pieces, move card, sounds),
+     and anything missing from the kit.
+3. **One-paragraph brief.** What the children do, what happens on a touch, the surprise
+   halfway, the finale, and how one child alone still wins. The owner says OK or changes it
+   (one round). Nothing is built before this OK.
+4. Then: quick path, write `game.js` and `orlis.json` in `app/kit/games/<id>/`, `orlis check`,
+   a no-picture run on the engine, the cost card. Full path, go on to the steps below (the
+   paragraph becomes the Game Brief; mockups as rule 3).
+
 ## The steps
 1. **Brief.** Write the Game Brief (`game-recipe.md` part 2) at 90 s, with its timeline as
    a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
@@ -68,8 +94,10 @@ ask the owner before building. A rule changes only by a new decision record.
 4. **Check.** All must pass; never skip or loosen a test:
    - `node tools/pacing-check.mjs <id>`;
    - the game's own `app/test/<id>.test.mjs`;
-   - the full suites, `cd app && npm test` and `cd server && npm test` (re-run the known
-     flaky ones alone before calling them a failure, see `docs/handoff-opus.md`);
+   - the full suites with `npm run test:quiet` in `app/` and in `server/` (dots, and the full
+     story only for a failure); while fixing, re-run only the failing file
+     (`node --import ./test/harness/register.mjs --test test/<file>.test.mjs` in `app/`);
+     re-run the known flaky ones alone before calling them a failure (`docs/handoff-opus.md`);
    - stills at pixel ratio 1 and 2 (`app/tools/round-capture.mjs --dpr 2`, no transform drift);
    - the playtest rig for 1c, 2m and 4m, and the other games' rig results unchanged.
 5. **Write it up** in `docs/<id>/README.md`, in the shape of White Water's: pitch, brief,
@@ -81,6 +109,37 @@ ask the owner before building. A rule changes only by a new decision record.
    game's README is its record.
 7. **Report** to the owner with stills, a full-round video, the rig numbers, 3-5 things to
    try on the TV, and plainly what was not checked (for example, not seen on the real TV).
+   End every report that lands a game (and each later round) with the cost card below.
+
+## The cost card (the owner compares games by it)
+At the start, note the time and remind the owner to note his Claude usage (Settings > Usage).
+Keep a running tally as you work, and end the report with exactly this, in plain words:
+
+```
+Cost card: <game name>, round <n>
+- Working time: about <minutes> min (<start> to <end>, the owner's time)
+- Revision rounds with the owner: <n>
+- Pictures viewed: <n> (contact sheets count as one)
+- Files and docs read: <n> (the long ones by name, with their size)
+- Full test runs: <n>
+- Usage: please check Settings > Usage and compare with the start
+```
+The usage page shows whole percentages only, so a small game may not move it: the counts above
+are what compares games.
+
+## Saving tokens (the owner tracks what each game costs)
+Every picture a thread opens costs about 1,500-1,800 tokens and stays in the thread for every
+later turn; every long log does the same. So:
+- **Look at contact sheets, not single stills.** Make all the stills the owner wants, at full
+  size, as before; to look at them yourself, put them on one sheet:
+  `node tools/contact-sheet.mjs /tmp/sheet.jpg a.png b.png ... [--cols 3]` (one picture of six
+  costs about what one still does). Open a single still only to check a detail.
+- **Rig numbers first.** Read the playtest rig's numbers (completion for 1c, 2m, 4m, moments
+  cleared, false triggers); open its pictures (as a sheet) when a number looks wrong or for the
+  look review, not as a routine.
+- **Short output.** `npm run test:quiet`; pipe long tool output through `tail` or `grep`.
+- **No repeat runs.** If nothing changed since a run passed, use that result.
+- **Don't re-read** a file you already read in this thread unless it changed.
 
 ## Stop and ask the owner when
 - the idea is close to an existing commercial game;

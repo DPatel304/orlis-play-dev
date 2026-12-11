@@ -23,7 +23,6 @@ import { AUTUMN, leaf } from '../games/leaf-pile.js';
 import { bearHead } from '../games/sleepy-bear.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import { SHAPES } from '../games/stack-blocks.js';
-import { drawCoach, poseAt, COACHES, coachUnit } from '../games/animal-coaches.js';
 import { background as skyBackground, whale, hotAir } from '../games/sky-painter.js';
 import { assets as library } from '../games/assets/index.js';
 import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from './beach.js';
@@ -86,21 +85,14 @@ add('balloon', 'Balloon', cat.play, ['pop-party'], fit((c, S, colour) => {
   /* (the balloon is drawn in a box S high, so its radius in screen heights is r / S) */
   popGame().t = 0; popGame()._balloon(c, b, S, S, 0);
 }, THING_COLOURS[0]), { colours: THING_COLOURS });
-/* the balloon animals: a dog, a giraffe, an elephant (one object colour each, by palette name, as the game picks them) */
-for (const [kind, colour, name] of [['dog', 'thing.scarlet', 'Balloon dog'], ['giraffe', 'thing.orange', 'Balloon giraffe'], ['elephant', 'thing.teal', 'Balloon elephant']]){
+/* the balloon animals: a giraffe, an elephant (one object colour each, by palette name, as the game picks them; the dog left, 2026-12-11) */
+for (const [kind, colour, name] of [['giraffe', 'thing.orange', 'Balloon giraffe'], ['elephant', 'thing.teal', 'Balloon elephant']]){
   add('pop-animal-' + kind, name, cat.play, ['pop-party'], fit((c, S) => {
     if (!ANIMALS[kind]) return;
     drawAnimal(c, { kind, x: 0.5, y: 0.62, dir: 1, age: 0.6, colour, popped: 0 }, S, S);
   }));
 }
-/* the Animal Gym coaches (each its own animal, at rest) */
-const COACH_NAMES = { giraffe: 'Giraffe coach', bunny: 'Bunny coach', bird: 'Bird coach', frog: 'Frog coach', elephant: 'Elephant coach', penguin: 'Penguin coach' };
-for (const a of COACHES.filter(x => ['giraffe', 'bunny', 'frog', 'elephant'].includes(x))){
-  add('gym-' + a, COACH_NAMES[a] || a + ' coach', cat.play, ['animal-gym'], fit((c, S) => {
-    const u = coachUnit(a, S, 0.7);
-    drawCoach(c, a, poseAt(a, 0), S / 2, S * 0.9, u);
-  }));
-}
+/* (the Animal Gym coaches left the library with the game, 2026-12-11) */
 /* Sleepy Bear */
 add('sleepy-bear-asleep', 'Sleepy Bear, asleep', cat.play, ['sleepy-bear'], fit((c, S) => bearHead(c, S / 2, S / 2, S / 400, { eye: 0, wake: 0, grumble: 0 }, 0)));
 add('sleepy-bear-awake', 'Sleepy Bear, awake', cat.play, ['sleepy-bear'], fit((c, S) => bearHead(c, S / 2, S / 2, S / 400, { eye: 1, wake: 1, grumble: 0 }, 0)));

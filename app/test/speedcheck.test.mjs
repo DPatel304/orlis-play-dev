@@ -7,8 +7,8 @@ import { frameStats, buildReport } from '../src/ui/perfreport.js';
 const steady = (n, ms) => Array.from({ length: n }, (_, i) => ms + (i % 20 === 0 ? 4 : 0) - (i % 20 === 10 ? 4 : 0));   /* (an average of ms, with a bump now and then) */
 const run = (id, name, pass, frames, extra = {}) => ({ id, name, pass, frames, step: frames.map(() => 0.3), draw: frames.map(() => 4.2), track: frames.map(() => pass === 'on' ? 3.1 : 0), pose: pass === 'on' ? { fps: 28, inferMs: 21.4, people: 4, worker: true } : null, ...extra });
 
-test('it plays the eleven play games, 20 seconds each', () => {
-  assert.equal(SPEED_GAMES.length, 11); assert.equal(SECS, 20);
+test('it plays the ten play games, 20 seconds each (Animal Gym left, 2026-12-11)', () => {
+  assert.equal(SPEED_GAMES.length, 10); assert.equal(SECS, 20);
   assert.ok(SPEED_GAMES.includes('pop-party') && SPEED_GAMES.includes('cubions-long-way-home'));
 });
 

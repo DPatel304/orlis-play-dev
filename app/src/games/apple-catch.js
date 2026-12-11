@@ -92,15 +92,18 @@ export const SQUIRREL = { at: 36, drops: [37.2, 37.9, 38.6], secs: 2.6 };
 export const POINTS = { apple: 1, gold: 3, big: BIG.points };
 /* the apples' size (radius, share of H) */
 export const APPLE_R = 0.032;
-/* EVERY CHILD HAS THEIR OWN BASKET (the owner, 2026-12-10: "when you play with multiple players, we should not share the same basket").
-   The picture is cut into one LANE per child, left to right in the order they stood when first seen; each child holds their own basket in
-   their own lane, and their own lean steers it across that lane. Every lane gets its own apples, the same kind of round (beats, trail apples,
-   the squirrel's three, the big golden apple, the shower), mapped onto the lane: an apple's place is `v`, 0..1 across the stretch the basket can
-   travel in its lane. So four children each get the whole game, a lane a quarter of the picture wide.
-   A holder is h tall (share of H, by how many lanes: smaller with more, so a basket still has room to travel in a quarter of the picture; made a
-   little smaller on 2026-12-10, the owner: "zoom out a bit and make the level larger"); the basket is minW of that wide. The holder stands on
-   FEET; the rim is RIM of a holder's height above it. */
-export const HOLD = { h: [0.34, 0.3, 0.26, 0.23], minW: 0.95, depth: 0.3, rim: 0.34, feet: 0.975, edge: 0.004 };
+/* EVERY CHILD HAS THEIR OWN BASKET (the owner, 2026-12-10: "when you play with multiple players, we should not share the same basket"), and
+   the baskets ROAM THE WHOLE PICTURE: they can overlap and cross (the owner, the same evening: "I don't want lanes, I think multiple players
+   should be able to overlap and cross each other"). Each child has a home spot along the bottom (the picture split evenly, left to right in
+   the order they stood when first seen); standing straight their basket goes back to it, and leaning all the way takes it to that side's
+   edge of the picture. Each child brings a stream of apples (the same round: beats, trail apples, the squirrel's three, the big golden apple,
+   the shower), each one a reachable step on from the one before in that stream; an apple's place is `v`, 0..1 across the picture's travel.
+   Any basket catches any apple: the one under it when it comes through the rim; if two or more are under it, each of them catches it (a
+   point for each child, and an apple in each basket).
+   A holder is h tall (share of H, a little smaller with more children; made a little smaller on 2026-12-10, the owner: "zoom out a bit and
+   make the level larger"); the basket is minW of that wide. The holder stands on FEET (with a shadow under them, the owner: "cubo is
+   floating"); the rim is RIM of a holder's height above it. */
+export const HOLD = { h: [0.34, 0.31, 0.28, 0.26], minW: 0.95, depth: 0.3, rim: 0.34, feet: 0.985, edge: 0.02 };
 /* a holder's cheer on their catch: a hop and a grin; a golden one is a bigger, longer hop with both arms thrown up (they let go of the rim for
    a moment). hop: share of a holder's height; secs: how long */
 export const CHEER = { apple: { hop: 0.06, secs: 0.38, arms: false }, gold: { hop: 0.13, secs: 0.75, arms: true }, big: { hop: 0.18, secs: 1.1, arms: true } };
@@ -115,11 +118,10 @@ export const CATCH = { mouth: 0.95, slack: 0.3 };
 const V = 1 / 0.76;
 /* the grass (missed apples land here and roll away) */
 export const GRASS = 0.955;
-/* the goal bar fills at GOAL[n - 1] points for each of n children (its three stars at a third, two thirds and full). It is per lane count
-   because a narrow lane is easier: with four, a basket is about as wide as its travel. Set from the rig (2026-12-10: a child alone about 28
-   of about 82 a lane can give, two about 53 each, three 65, four 73), so the rig's single players reach two stars and its teams of three and
-   four fill it; real children lean less cleanly. */
-export const GOAL = [36, 55, 66, 72];
+/* the goal bar fills at GOAL[n - 1] points for each of n children (its three stars at a third, two thirds and full); each child brings a
+   stream of apples, so the team's goal grows with them. Set from the rig (the numbers in docs/apple-catch/README.md), so its single players
+   reach two stars and its teams nearly fill it; real children lean less cleanly. */
+export const GOAL = [36, 34, 38, 40];
 export const goalFor = (n) => GOAL[clamp(n || 1, 1, MAX_PLAYERS) - 1] * clamp(n || 1, 1, MAX_PLAYERS);
 
 export default {
@@ -148,19 +150,18 @@ const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; }
 
 /* a child's steer, -1..1, from their lean (-1..1); given several leans, their average (kept for the tools) */
 export const steerOf = (leans) => leans.length ? clamp(leans.reduce((a, b) => a + b, 0) / leans.length * STEER.gain, -1, 1) : 0;
-/* lane k of n on a W x H picture: { h (the holder's height, px), w (the basket's width, px), half (half its width, share of W), lo, hi (where
-   its middle can go, share of W), mid, rim (share of H), x0, x1 (the lane's edges, share of W) } */
+/* child k's basket of n (k: their place in the row) on a W x H picture: { h (the holder's height, px), w (the basket's width, px), half (half
+   its width, share of W), lo, hi (where its middle can go, share of W: the whole picture), mid (their home spot), rim (share of H) } */
 export function basketFor(n, W = 1920, H = 1080, k = 0){
   n = clamp(n || 1, 1, MAX_PLAYERS); k = clamp(k, 0, n - 1);
-  const h = HOLD.h[n - 1] * H, w = HOLD.minW * h, half = w / 2 / W, x0 = k / n, x1 = (k + 1) / n;
-  const lo = x0 + half + HOLD.edge, hi = x1 - half - HOLD.edge;
-  return { h, w, half, lo, hi, mid: (lo + hi) / 2, x0, x1, rim: (HOLD.feet * H - HOLD.rim * h) / H };
+  const h = HOLD.h[n - 1] * H, w = HOLD.minW * h, half = w / 2 / W, lo = half + HOLD.edge, hi = 1 - half - HOLD.edge;
+  return { h, w, half, lo, hi, mid: clamp((k + 0.5) / n, lo, hi), rim: (HOLD.feet * H - HOLD.rim * h) / H };
 }
-/* where a basket's middle goes for a steer of -1..1, and where a place v (0..1 across its travel) is */
-export const xFor = (steer, b) => (b.lo + b.hi) / 2 + steer * (b.hi - b.lo) / 2;
+/* where a basket's middle goes for a steer of -1..1 (0: home; -1, 1: that side's edge), and where a place v (0..1 across the picture) is */
+export const xFor = (steer, b) => steer < 0 ? b.mid + steer * (b.mid - b.lo) : b.mid + steer * (b.hi - b.mid);
 export const xOfV = (v, b) => b.lo + v * (b.hi - b.lo);
 
-/* one child's lane: its own apples' pacing (a seeded stream, so each lane's round is its own) */
+/* one child's stream of apples: its pacing (seeded, so each child's stream is its own) */
 const laneState = (i) => { const rand = rng(31 + i * 977); return { rand, side: rand() < 0.5 ? -1 : 1, lastV: 0.5, done: new Set(), showerN: 0, squirrel: false, from: 0 }; };
 
 class AppleCatch {
@@ -230,7 +231,7 @@ class AppleCatch {
       const b = this.basket(i), lean = mouse != null && i === this.holders()[0] ? mouse : this.lean[i];
       this.steer[i] = steerOf([lean]);
       /* a new holder's basket starts in the middle of their lane, and their lane's apples start from now (no backlog) */
-      if (!this.placed[i]){ this.placed[i] = true; this.bx[i] = b.mid; this.lanes[i].from = t; }
+      if (!this.placed[i]){ this.placed[i] = true; this.bx[i] = b.mid; this.lanes[i].from = t; this.lanes[i].lastV = (b.mid - b.lo) / (b.hi - b.lo); }
       const goal = xFor(this.steer[i], b), was = this.bx[i];
       this.bx[i] += (goal - this.bx[i]) * Math.min(1, dt * STEER.follow);
       this.bx[i] = clamp(this.bx[i], b.lo, b.hi);
@@ -331,9 +332,11 @@ class AppleCatch {
       if (a.state === 'hang'){ if (t >= a.drop) a.state = 'fall'; continue; }
       const prevY = a.y;
       a.y += a.vy * dt; a.tilt += a.spin * dt;
-      /* did it come down through the rim, over its child's basket? (no pull toward it: it has to be under the apple) */
+      /* did it come down through the rim, over a basket? any basket; if two or more are under it, every one of them catches it, to be fair
+         (the owner, 2026-12-10: "it should just go to all players that are there"). No pull toward one: it has to be under the apple. */
       if (prevY < b.rim && a.y >= b.rim){
-        if (Math.abs(a.x - this.bx[a.seat]) <= b.half * CATCH.mouth + a.r * (H / W) * CATCH.slack){ this._catch(a, b, W, H); continue; }
+        const under = list.filter(j => Math.abs(a.x - this.bx[j]) <= b.half * CATCH.mouth + a.r * (H / W) * CATCH.slack);
+        if (under.length){ for (const j of under) this._catch(a, b, W, H, j); continue; }
       }
       if (a.y >= GRASS){ a.gone = true; this._miss(a); }
     }
@@ -348,11 +351,12 @@ class AppleCatch {
     this.items = this.items.filter(a => !a.gone && a.state !== 'in');
     this.rolling = this.rolling.filter(r => !r.gone);
   }
-  /* a catch: that child's basket bounces and glows, the apple settles in with the others, they grin and hop, and the team's count goes up */
-  _catch(a, b, W, H){
+  /* a catch (by child i, whoever's stream it came in): their basket bounces and glows, the apple settles in with the others, they grin and hop, and the team's count goes up */
+  _catch(a, b, W, H, i = a.seat){
+    if (a.state !== 'in') this.caught++;            /* (an apple two children catch together is one apple caught, a point for each) */
     a.state = 'in';
-    const pts = POINTS[a.kind] || 1, i = a.seat;
-    this.total += pts; this.caught++; this.score[i] += pts;
+    const pts = POINTS[a.kind] || 1;
+    this.total += pts; this.score[i] += pts;
     this.joy[i] = Math.max(this.joy[i], a.kind === 'apple' ? 0.6 : a.kind === 'gold' ? 1.2 : 1.8);
     /* the cheer: a golden one is not cut short by a plain apple straight after it */
     const c = this.cheer[i], on = this.t - c.at < CHEER[c.kind].secs;
@@ -370,7 +374,7 @@ class AppleCatch {
   }
   /* a miss: a soft bump on the grass, then it rolls away, smiling */
   _miss(a){
-    this.rolling.push({ x: a.x, y: GRASS - 0.005, vy: -0.5, vx: (a.x < this.bx[a.seat] ? -1 : 1) * (0.14 + 0.06 * this.rand()), r: a.r, col: a.col, tilt: a.tilt, t: 0 });
+    this.rolling.push({ x: a.x, y: GRASS - 0.005, vy: -0.5, vx: (a.x < 0.5 ? -1 : 1) * (0.14 + 0.06 * this.rand()), r: a.r, col: a.col, tilt: a.tilt, t: 0 });
     sfx.thump?.();
   }
 
@@ -414,15 +418,19 @@ class AppleCatch {
     c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.3 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); c.restore();
   }
   /* each child's character behind their own basket, leaning as their child does, holding its rim (their hands are behind the basket's front:
-     no fists drawn over it, the owner, 2026-12-10: "two blue circles in front is weird ... remove them"); the apples they caught piled inside */
+     no fists drawn over it, the owner, 2026-12-10: "two blue circles in front is weird ... remove them"), standing on a soft shadow; the apples
+     they caught piled inside. The baskets can overlap: all the holders and the baskets' insides first, then the falling apples (in front of the
+     holders, behind the baskets' fronts, so they drop past the children into a basket, the owner, 2026-12-09), then the fronts. */
   _holders(c, W, H){
-    const feet = HOLD.feet * H;
-    for (const i of this.holders()){
+    const feet = HOLD.feet * H, list = this.holders(), at = [];
+    for (const i of list){
       const b = this.basket(i), cx = this.bx[i] * W, ch = this.cheerOf(i), lift = (ch.arms ? 0 : ch.hop) * b.h;
-      const bo = this.bounce[i], dip = bo.d * b.h * 0.05, top = feet - HOLD.rim * b.h + dip - lift, depth = HOLD.depth * b.h;
-      /* a lean as the basket moves (a little), plus the child's own lean */
-      const swing = clamp(this.vx[i] * 0.25 / Math.max(0.25, b.x1 - b.x0), -0.12, 0.12);
-      const ln = clamp(this.lean[i] * 0.16 + swing, -0.24, 0.24), up = feet - ch.hop * b.h;
+      const bo = this.bounce[i], top = feet - HOLD.rim * b.h + bo.d * b.h * 0.05 - lift, depth = HOLD.depth * b.h;
+      at.push({ i, b, cx, top, depth, bo });
+      /* the shadow on the grass (smaller while they hop) */
+      const sh = 1 - Math.min(0.5, ch.hop * 3);
+      c.fillStyle = alpha('shade.shadow', 0.28); c.beginPath(); c.ellipse(cx, feet - b.h * 0.005, b.w * 0.36 * sh, b.h * 0.045 * sh, 0, 0, TAU); c.fill();
+      const swing = clamp(this.vx[i] * 0.25, -0.12, 0.12), ln = clamp(this.lean[i] * 0.16 + swing, -0.24, 0.24), up = feet - ch.hop * b.h;
       c.save(); c.translate(cx, feet); c.rotate(ln); c.translate(-cx, -feet);
       body(c, cx, up, b.h, this._look(i), 0.9, ch.arms ? 'cheer' : 'hug', { face: { blink: blinkAt(this.t + i * 1.3), look: [clamp(this.lean[i], -1, 1) * 0.5, ch.hop ? -0.2 : -0.7] } });
       c.restore();
@@ -432,13 +440,12 @@ class AppleCatch {
         const q = this.reduced ? { sx: 1, sy: 1 } : landSquash(a.t, 1), r = (a.kind === 'big' ? BIG.r * 0.7 : APPLE_R) * H;
         apple(c, cx + a.u * b.w * 0.36, top + r * 0.15 - Math.min(1, a.t * 6) * r * 0.1, r, a.col, { tilt: a.tilt * 0.3, sx: q.sx, sy: q.sy });
       }
-      /* this lane's falling apples clear of the canopy: in front of the holder, behind the basket's front edge, so they drop past the child
-         into the basket (the owner, 2026-12-09); one already below the rim (a miss, on its way to the grass) goes in front of the basket */
-      const rimY = top / H, low = [];
-      for (const a of this.items) if (a.seat === i && a.state === 'fall' && a.y - a.r >= CANOPY){ if (a.y < rimY) this._drawApple(c, a, W, H); else low.push(a); }
-      basketFront(c, cx, top, b.w, depth, bo.glow);
-      for (const a of low) this._drawApple(c, a, W, H);
     }
+    /* the falling apples clear of the canopy; one already below the rim (a miss, on its way to the grass) goes in front of the baskets */
+    const rimY = Math.min(...at.map(q => q.top)) / H, low = [];
+    for (const a of this.items) if (a.state === 'fall' && a.y - a.r >= CANOPY){ if (a.y < rimY) this._drawApple(c, a, W, H); else low.push(a); }
+    for (const q of at) basketFront(c, q.cx, q.top, q.b.w, q.depth, q.bo.glow);
+    for (const a of low) this._drawApple(c, a, W, H);
   }
   /* the child's character (their profile's look, else the generic one in their colour), with a grin while they are happy */
   _look(i){

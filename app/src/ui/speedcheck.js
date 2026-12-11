@@ -11,7 +11,7 @@
 import { frameStats, gpuName } from './perfreport.js';
 import { build3dLines, run3dCheck, SECS_3D } from './speedcheck3d.js';
 
-export const SPEED_GAMES = ['pop-party', 'sky-painter', 'sleepy-bear', 'rocket-race', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
+export const SPEED_GAMES = ['pop-party', 'sky-painter', 'sleepy-bear', 'rocket-race', 'leaf-pile', 'stack-it-high', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
 export const SECS = 20;           /* each game, each pass */
 const WARM = 2;                   /* seconds at the start of a game that are thrown away (the code is still warming up) */
 

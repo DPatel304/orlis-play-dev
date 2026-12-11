@@ -1,5 +1,6 @@
-/* Apple Catch: every child holds their own basket in their own lane and their own lean steers it, a catch counts for its catcher and the
-   team, nothing pulls an apple into a basket, nothing is lost, the round meets the pacing rules, and every stage draws. */
+/* Apple Catch: every child holds their own basket and their own lean steers it across the whole picture (baskets overlap and cross), any
+   basket catches any apple and the catch counts for its catcher and the team, nothing pulls an apple into a basket, nothing is lost, the
+   round meets the pacing rules, and every stage draws. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
@@ -49,49 +50,69 @@ test('a child\'s steer is their own lean, a little stronger so a good lean is al
   assert.ok(steerOf([0.4]) > 0.4 && steerOf([0.4]) < 1);
 });
 
-test('a lane each: every basket stays inside its own lane, with room to travel, and the lanes cover the picture left to right', () => {
+test('no lanes: every basket can reach both edges of the picture, from its own home spot along the bottom', () => {
   for (const n of [1, 2, 3, 4]){
-    let edge = 0;
     for (let k = 0; k < n; k++){
       const b = basketFor(n, W, H, k);
-      assert.ok(Math.abs(b.x0 - edge) < 1e-9, 'lanes side by side'); edge = b.x1;
-      assert.ok(xFor(-1, b) - b.half >= b.x0 - 1e-9 && xFor(1, b) + b.half <= b.x1 + 1e-9, `n ${n} lane ${k}: the basket stays in its lane`);
-      assert.ok((b.hi - b.lo) * W >= 0.45 * b.w, `n ${n}: the basket can travel at least half its own width (${((b.hi - b.lo) * W).toFixed(0)} px)`);
+      assert.ok(Math.abs(xFor(-1, b) - b.lo) < 1e-9 && Math.abs(xFor(1, b) - b.hi) < 1e-9, 'all the way over: that edge');
+      assert.ok(b.lo - b.half >= 0 && b.hi + b.half <= 1, 'still on the picture');
+      assert.ok(Math.abs(xFor(0, b) - b.mid) < 1e-9 && Math.abs(b.mid - Math.min(b.hi, Math.max(b.lo, (k + 0.5) / n))) < 1e-9, 'standing straight: home');
     }
-    assert.ok(Math.abs(edge - 1) < 1e-9);
   }
 });
 
-test('the holders: one child is about a third of the picture tall (zoomed out a little), smaller with more lanes; the rim stays low', () => {
+test('the holders: one child is about a third of the picture tall (zoomed out a little), a little smaller with more; the rim stays low', () => {
   const one = basketFor(1, W, H), four = basketFor(4, W, H);
   assert.ok(one.h >= 0.32 * H && one.h <= 0.36 * H, `one holder ${one.h / H}`);
-  assert.ok(four.h >= 0.21 * H && four.h < one.h, `four holders ${four.h / H}`);
+  assert.ok(four.h >= 0.24 * H && four.h < one.h, `four holders ${four.h / H}`);
   assert.ok(one.rim > 0.75 && one.rim < 0.9 && four.rim > 0.75, 'the rim stays low, with the sky above it to see the apples fall');
 });
 
-test('each child\'s lean moves only their own basket, across their own lane; standing straight brings it back to the lane\'s middle', () => {
+test('each child\'s lean moves only their own basket, and two can cross over each other', () => {
   players(2, [0.6, -0.6]);
   const g = game.create(2);
   run(g, 1.5);
   assert.deepEqual(g.holders(), [0, 1], 'two children, a basket each');
   const b0 = g.basket(0), b1 = g.basket(1);
-  assert.ok(b0.x1 <= b1.x0 + 1e-9, 'child 0 on the left, child 1 on the right');
-  assert.ok(Math.abs(g.bx[0] - b0.hi) < 0.02, `child 0 leans right: their basket goes to the right of their lane (${g.bx[0].toFixed(3)} vs ${b0.hi.toFixed(3)})`);
-  assert.ok(Math.abs(g.bx[1] - b1.lo) < 0.02, 'child 1 leans left: theirs goes to the left of theirs');
+  assert.ok(b0.mid < b1.mid, 'child 0 is at home on the left, child 1 on the right');
+  assert.ok(Math.abs(g.bx[0] - b0.hi) < 0.02, `child 0 leans right: all the way to the right edge (${g.bx[0].toFixed(3)} vs ${b0.hi.toFixed(3)})`);
+  assert.ok(Math.abs(g.bx[1] - b1.lo) < 0.02, 'child 1 leans left: all the way to the left edge');
+  assert.ok(g.bx[0] > g.bx[1], 'they have crossed');
   players(2, [0, 0]);
   run(g, 1.5);
-  assert.ok(Math.abs(g.bx[0] - b0.mid) < 0.02 && Math.abs(g.bx[1] - b1.mid) < 0.02, 'back in the middle of each lane');
+  assert.ok(Math.abs(g.bx[0] - b0.mid) < 0.02 && Math.abs(g.bx[1] - b1.mid) < 0.02, 'standing straight: back home');
 });
 
-test('every child gets their own apples, in their own lane', () => {
+test('every child brings their own apples', () => {
   players(4);
   const g = game.create(4);
   run(g, 20);
-  for (const i of [0, 1, 2, 3]){
-    const mine = g.items.filter(a => a.seat === i), b = g.basket(i);
-    assert.ok(mine.length >= 1, `child ${i} has apples coming`);
-    for (const a of mine) assert.ok(a.x > b.x0 - 0.02 && a.x < b.x1 + 0.02, `child ${i}'s apple is over their lane`);
-  }
+  for (const i of [0, 1, 2, 3]) assert.ok(g.items.some(a => a.seat === i), `child ${i} has apples coming`);
+});
+
+test('any basket catches any apple: an apple from child 0\'s stream that comes down over child 1\'s basket is child 1\'s catch', () => {
+  players(2);
+  const g = game.create(2);
+  run(g, 0.3);
+  g.items = [];
+  const b = g.basket(0), v = (g.bx[1] - b.lo) / (b.hi - b.lo);
+  g.items.push({ ...g._apple('apple', v, g.t + 0.2, { secs: 0.2 }, 0), state: 'fall', y: b.rim - 0.03, vy: 0.3 });
+  run(g, 0.4);
+  assert.deepEqual([g.score[0], g.score[1]], [0, 1]);
+});
+
+test('two baskets under one apple: both children catch it', () => {
+  players(2, [0.6, -0.6]);
+  const g = game.create(2);
+  run(g, 0.7);                                   /* (on their way past each other) */
+  for (const i of [0, 1]) g.bx[i] = 0.5;
+  g.items = [];
+  const b = g.basket(0);
+  g.items.push({ ...g._apple('apple', (0.5 - b.lo) / (b.hi - b.lo), g.t + 0.05, { secs: 0.05 }, 0), state: 'fall', y: b.rim - 0.005, vy: 0.3 });
+  g._move(DT, W, H);
+  assert.deepEqual([g.score[0], g.score[1]], [1, 1]);
+  assert.equal(g.total, 2);
+  assert.ok(g.inBasket[0].length === 1 && g.inBasket[1].length === 1, 'an apple in each basket');
 });
 
 test('an apple that falls into a child\'s basket counts for that child and the team', () => {
@@ -106,7 +127,7 @@ test('an apple that falls into a child\'s basket counts for that child and the t
   assert.equal(g.teamTotal(), g.total);
   assert.equal(g.winner(), null, 'one team: nobody beats anybody');
   assert.ok(g.tally().every(r => r.quiet), 'no per-child numbers on the stands');
-  assert.ok(Math.abs(g.hud().goal - 1 / goalFor(3)) < 1e-9, 'the goal bar is the team\'s, for three lanes');
+  assert.ok(Math.abs(g.hud().goal - 1 / goalFor(3)) < 1e-9, 'the goal bar is the team\'s, for three children');
 });
 
 test('no magnet: an apple has to come down over the basket; one just past its edge is missed', () => {
@@ -196,7 +217,6 @@ test('the goal bar: three stars want most of each child\'s round caught', () => 
   /* everything that can come down in a lane: the drops (the big one 5), the squirrel's three, the shower's (every fourth golden) */
   const shower = Math.ceil((ROUND - 2.5 - FINALE) / 0.7), most = DROPS.length + 4 + 3 + shower + Math.floor(shower / 4) * 2;
   for (const n of [1, 2, 3, 4]){ const g = goalFor(n) / n; assert.ok(g >= most * 0.4 && g <= most * 0.9, `goal ${g} a child of about ${most} (${n})`); }
-  assert.ok(GOAL.every((g, k) => !k || g >= GOAL[k - 1]), 'a narrower lane asks for more');
 });
 
 test('the round passes the pacing rules (short round)', () => {

@@ -9,7 +9,6 @@ import sleepyBear from './sleepy-bear.js';
 import leafPile from './leaf-pile.js';
 import stackItHigh from './stack-it-high.js';
 import skyPainter from './sky-painter.js';
-import animalGym from './animal-gym.js';
 import keepItUp from './keep-it-up.js';
 import saveTheHarvest from './save-the-harvest.js';
 import { makeStory } from './story-player.js';
@@ -41,8 +40,9 @@ export const FROM_STORE = new Set(['move-train']);
 const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__TAURI__.core);
 /* (Rapid Riders (white-water) and Pterry Flight in 3D left LABS for Home on 2026-12-09 (the owner, 0136). The 3D Pterry Flight took the painted one's place and its id,
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
+   (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, animalGym, keepItUp, pterrySky, saveTheHarvest, makeStory(cubionsLongWayHome), lastKnownPosition, castleDefense, peekaboo]
+export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, makeStory(cubionsLongWayHome), lastKnownPosition, castleDefense, peekaboo]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -56,7 +56,8 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Pip's Way Home, a choose-your-way story (docs/pips-way-home/README.md): a lost baby penguin, four choices made by leaning and jumping, every way leads home; it replaced Treasure Trail in Labs on 2026-12-09 (the owner's choice, 0137; treasure-trail.js stays, listed nowhere); a test game until the owner has played it) */
 /* (Tumble Town, a 3D chain-reaction game in a candy town (docs/tumble-town/README.md): crank, run on the spot and arms up wind and fire a trebuchet, lean to steer the ball, and the town tumbles like dominoes; no timer; a test game until the owner has played it) */
 /* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
-export const LABS = [mirrorCubo, tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue];
+export const LABS = [mirrorCubo, tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue]
+  .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */

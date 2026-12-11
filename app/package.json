@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "offline": "node fetch-assets.mjs",
     "test": "node --import ./test/harness/register.mjs --test 'test/**/*.test.mjs'",
+    "test:quiet": "node --import ./test/harness/register.mjs --test --test-reporter=dot 'test/**/*.test.mjs'",
     "client:web": "node client/build-web.mjs",
     "client": "node client/build-web.mjs && npm run build:pad && tauri build"
   },
