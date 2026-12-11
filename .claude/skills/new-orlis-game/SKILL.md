@@ -64,6 +64,25 @@ ask the owner before building. A rule changes only by a new decision record.
     `kit3d/look.js` (no pastel wash), the kit's `LOOK.light` levels (more sun, less flat fill).
 11. **Nothing on the not-building list**, ever (`docs/not-building.md`).
 
+## Before anything: the pre-steps (one short exchange, phone-friendly)
+Do these before reading the long docs or building. They take one message from you and one
+reply from the owner, and they stop most revision rounds before they start.
+1. **Usage note.** Note the start time and ask the owner to note Settings > Usage.
+2. **Intake card**, in one message the owner can answer in a few words:
+   - the idea in one sentence (yours, from his words);
+   - players: 1-4 together, or turns;
+   - path: **quick** (kit words only, `docs/kit-words.md`, published with `orlis test`) or
+     **full** (its own code and art, LABS). Recommend quick whenever the idea fits the kit's
+     words; say what would need the full path;
+   - the parts you'd use, by name from `docs/kit-words.md` (scene, pieces, move card, sounds),
+     and anything missing from the kit.
+3. **One-paragraph brief.** What the children do, what happens on a touch, the surprise
+   halfway, the finale, and how one child alone still wins. The owner says OK or changes it
+   (one round). Nothing is built before this OK.
+4. Then: quick path, write `game.js` and `orlis.json` in `app/kit/games/<id>/`, `orlis check`,
+   a no-picture run on the engine, the cost card. Full path, go on to the steps below (the
+   paragraph becomes the Game Brief; mockups as rule 3).
+
 ## The steps
 1. **Brief.** Write the Game Brief (`game-recipe.md` part 2) at 90 s, with its timeline as
    a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
