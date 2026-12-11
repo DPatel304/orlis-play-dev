@@ -97,7 +97,7 @@ test('the scenery moves on the beat, and not without it', () => {
   const plain = beach(), none = beach(null), off = beach({ on: false, n: 0, pulse: 0, accent: 0 });
   assert.equal(none, plain); assert.equal(off, plain, 'no beat is the beach as it was');
   const hit = beach({ on: true, n: 4.06, pulse: 1, accent: 1 });
-  assert.notEqual(hit, plain, 'a beat moves the sun, the clouds, the wave line, the umbrella, the flag');
+  assert.notEqual(hit, plain, 'a beat moves the sun, the clouds, the wave line, the flag');
   assert.notEqual(beach({ on: true, n: 4.06, pulse: 0.6, accent: 0.6 }), hit, 'a bar\'s first beat moves them more');
   assert.notEqual(beach({ on: true, n: 5.06, pulse: 1, accent: 1 }), hit, 'the other half of the sway, a beat later');
   /* the sun lifts and swells a little, a bar's first beat more, and is where it was at rest */

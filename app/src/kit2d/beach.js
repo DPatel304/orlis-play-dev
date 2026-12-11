@@ -5,13 +5,14 @@
    Each drawer paints one thing, centred or based on (x, y), with a size s; nothing here allocates per frame, and the big static scene is baked once. */
 import { color, alpha, sprite } from './index.js';
 import { assets as library } from '../games/assets/index.js';
+import { drawSun } from '../games/assets/props.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const edge = (c, w) => { c.strokeStyle = INK(); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
 
-/* ---------- the beach ball (the kept `keep-ball` look, in the object colours of 0078): white with orange and teal panels (purple left the object colours in 0108) ---------- */
+/* ---------- the beach ball: the one ball of Keep It Up (owner, 2026-12: the giant ball's look is the ball, at two sizes), in the object colours of 0078: white with orange and teal panels (purple left the object colours in 0108) ---------- */
 export const BALL_PANELS = ['earth.snow', 'thing.orange', 'earth.snow', 'thing.teal', 'earth.snow', 'thing.orange'];
 /* centred on (x, y), radius r; `spin` turns the panels round the middle, `tilt` leans the whole ball. Six wedges from the middle (the kept look),
    three of them white and three coloured, a white cap, a flat shade crescent, a shine and a thin ink edge */
@@ -42,7 +43,7 @@ export function ballShadow(c, x, groundY, r, high = 0){
   const k = 1 - clamp(high, 0, 1) * 0.35;
   c.save(); c.fillStyle = alpha('shade.shadow', 0.1); c.beginPath(); c.ellipse(x, groundY, r * 0.95 * k, r * 0.2 * k, 0, 0, TAU); c.fill(); c.restore();
 }
-/* the giant ball: a beach ball two to three times the usual size (the same drawer, a bigger radius, a slower spin, with its own shadow) */
+/* the giant ball: the same beach ball two to three times the usual size (the same drawer, a bigger radius, with its own shadow) */
 export function giantBall(c, x, y, r, spin = 0.4, groundY = null){
   if (groundY != null) ballShadow(c, x, groundY, r, 0.6);
   bakedBall(c, x, y, r, spin, 0.3);
@@ -135,7 +136,7 @@ export function dolphin(c, x, y, s, lean = -0.5){
   c.restore();
 }
 
-/* ---------- the beach umbrella: pale-coral and white panels, tilted a little, a pale pole (scenery: no edge). (x, y) is where the pole meets the sand; s is its height ---------- */
+/* ---------- the beach umbrella (no longer on the beach, owner 2026-12; kept for the kit): pale-coral and white panels, tilted a little, a pale pole (scenery: no edge). (x, y) is where the pole meets the sand; s is its height ---------- */
 export function umbrella(c, x, y, s, tilt = -0.12){
   c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s);
   c.fillStyle = alpha('shade.shadow', 0.08); c.save(); c.rotate(-tilt); c.beginPath(); c.ellipse(0.1, 0.0, 0.36, 0.05, 0, 0, TAU); c.fill(); c.restore();
@@ -181,14 +182,16 @@ export function pennant(c, flutter = 0){
   c.fillStyle = color('beach.umbrella'); c.beginPath(); c.moveTo(0.01, -0.92); c.lineTo(0.22 + 0.02 * Math.abs(flutter), -0.85 + 0.05 * flutter); c.lineTo(0.01, -0.78); c.closePath(); c.fill();
 }
 
-/* ---------- the whole beach: sky, smiling sun, soft clouds, a calm sea strip, a gentle wave line, light sand. The static picture is baked once. ----------
-   warm 0..1: the sky a touch warmer (the finale). props: the umbrella and the sandcastle far at the edges (false: the bare beach, for the library card).
+/* ---------- the whole beach: sky, the sun, soft clouds, a calm sea strip, a gentle wave line, light sand. ----------
+   The sun is the shared sun asset (Pop Party's meadow sun, games/assets/props.js drawSun), laid on the sky as its own layer, not painted into the
+   backdrop drawers; the umbrella left the beach (owner, 2026-12). With no beat the still picture is baked once; on the beat each layer is.
+   warm 0..1: the sky a touch warmer (the finale). props: the sandcastle far at the right edge (false: the bare beach, for the library card).
    beat: { on, n, pulse, accent } (audio/beat.js, as Pop Party's scene takes it): with it on the scenery moves a little on the beat (see beachDance);
    without it (or with the system's reduced-motion setting on, when the game gives none) it is the one baked picture it always was. */
 export const HORIZON = 0.54, SHORE = 0.7;
-const SUN = { x: 0.77, y: 0.19, s: 0.36 };
+const SUN = { x: 0.77, y: 0.19, r: 0.075 };
 const CLOUDS = [[0.12, 0.22, 0.2], [0.64, 0.32, 0.14], [0.92, 0.46, 0.09]];
-const UMB = { x: 0.085, y: 0.8, s: 0.24, tilt: -0.1 }, CASTLE = { x: 0.915, y: 0.79, s: 0.1 };
+const CASTLE = { x: 0.915, y: 0.79, s: 0.1 };
 export function beachScene(c, W, H, { warm = 0, props = true, beat = null } = {}){
   if (beat && beat.on){ beachDance(c, W, H, warm, props, beat); return; }
   const key = `beach|scene|${W}x${H}|${Math.round(warm * 10)}|${props ? 1 : 0}`;
@@ -200,8 +203,8 @@ const paintSky = (c, W, H, warm) => {
   c.fillStyle = sky; c.fillRect(0, 0, W, H * HORIZON + 2);
   if (warm > 0){ const w = c.createLinearGradient(0, 0, 0, H * HORIZON); w.addColorStop(0, alpha('sky.sunGlow', 0)); w.addColorStop(1, alpha('sky.sunGlow', 0.55 * warm)); c.fillStyle = w; c.fillRect(0, 0, W, H * HORIZON + 2); }
 };
-/* the smiling sun (the kept sun: soft rays, its ink smile) high in a corner, out of the way */
-const paintSun = (c, x, y, H) => library.draw(c, 'sun', x, y, H * SUN.s, { t: 0 });
+/* the sun, high in a corner, out of the way (k: the beat's swell) */
+const paintSun = (c, x, y, H, k = 1) => { c.save(); c.translate(x, y); drawSun(c, H * SUN.r * k); c.restore(); };
 /* a few soft clouds, low and quiet */
 const paintCloud = (c, x, y, H, k) => library.draw(c, 'cloud', x, y, H * k, {});
 /* the sea: one pale blue-green strip, a lighter band at the far edge, soft foam where it meets the shore (`to`: how far down the blue goes, under the sand) */
@@ -224,39 +227,33 @@ function paintBeach(c, W, H, warm, props){
   for (const [cx, cy, k] of CLOUDS) paintCloud(c, W * cx, H * cy, H, k);
   paintSea(c, W, H);
   paintSand(c, W, H);
-  /* far props, calm and low, at the edges */
-  if (props){
-    umbrella(c, W * UMB.x, H * UMB.y, H * UMB.s, UMB.tilt);
-    sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s);
-  }
+  /* the far prop, calm and low, at the edge */
+  if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s);
 }
 
 /* ---------- the beach on the beat ----------
-   The same picture, in pieces that can move: the sky and sea (still), the sun, each cloud, the sand with its wave line, the umbrella and the
+   The same picture, in pieces that can move: the sky and sea (still), the sun, each cloud, the sand with its wave line, and the
    sandcastle with its flag. Each piece is baked once and laid down with a small move: the sun lifts and swells a little, the clouds lift and
-   drift a hair (the nearer, bigger ones more), the wave line rises and sways, the umbrella leans a hair, the flag flutters; all of it bigger on a
+   drift a hair (the nearer, bigger ones more), the wave line rises and sways, the flag flutters; all of it bigger on a
    bar's first beat (beat.accent). Nothing flashes. At rest (accent 0) it is the picture beachScene always painted. */
-const BOB = { sun: 0.007, sunSwell: 0.035, cloud: 0.006, cloudDrift: 0.004, wave: 0.004, waveSway: 0.006, umbrella: 0.016 };
-/* where the sun is on this beat (the game draws its hat and its wink in step with it): { x, y, k } in pixels and a scale about its centre */
+const BOB = { sun: 0.007, sunSwell: 0.035, cloud: 0.006, cloudDrift: 0.004, wave: 0.004, waveSway: 0.006 };
+/* where the sun is on this beat (the game draws its hat and its wink in step with it): { x, y, r, k } in pixels (r: the face's radius at rest) and a scale about its centre */
 export function sunPose(W, H, beat){
   const a = beat && beat.on ? beat.accent : 0, q = Math.round(a * STEPS);     /* (the swell comes in STEPS+1 baked sizes, so laying the sun down stays a plain copy) */
-  return { x: Math.round(W * SUN.x), y: Math.round(H * SUN.y - H * BOB.sun * a), k: 1 + BOB.sunSwell * q / STEPS, q };
+  return { x: Math.round(W * SUN.x), y: Math.round(H * SUN.y - H * BOB.sun * a), r: H * SUN.r, k: 1 + BOB.sunSwell * q / STEPS, q };
 }
 const STEPS = 3;
 function beachDance(c, W, H, warm, props, beat){
   const a = beat.accent, sw = Math.sin(beat.n * Math.PI);
-  const sunS = Math.ceil(H * SUN.s * 1.15), top = Math.floor(H * (SHORE - 0.04)), padX = Math.ceil(W * 0.012), padB = Math.ceil(H * 0.012);
+  const sunS = Math.ceil(H * SUN.r * 4.3 * 2 * (1 + BOB.sunSwell)), top = Math.floor(H * (SHORE - 0.04)), padX = Math.ceil(W * 0.012), padB = Math.ceil(H * 0.012);
   const base = sprite(`beach|dance|base|${W}x${H}|${Math.round(warm * 10)}`, W, Math.ceil(H * (SHORE + 0.015)), (g) => { paintSky(g, W, H, warm); paintSea(g, W, H, SHORE + 0.015); });
   const sand = sprite(`beach|dance|sand|${W}x${H}`, W + 2 * padX, H - top + padB, (g) => { g.translate(padX, -top); paintSand(g, W, H, -padX, W + padX); });
   const sp = sunPose(W, H, beat);
-  const sun = sprite(`beach|dance|sun|${H}|${sp.q}`, sunS, sunS, (g) => paintSun(g, sunS / 2, sunS / 2, H * sp.k));
+  const sun = sprite(`beach|dance|sun|${H}|${sp.q}`, sunS, sunS, (g) => paintSun(g, sunS / 2, sunS / 2, H, sp.k));
   const clouds = CLOUDS.map(([, , k]) => { const w = Math.ceil(H * k * 2.3), h = Math.ceil(H * k * 1.5); return [w, h, sprite(`beach|dance|cloud|${H}|${k}`, w, h, (g) => paintCloud(g, w / 2, h / 2, H, k))]; });
-  const us = H * UMB.s, uw = Math.ceil(us * 1.7), uh = Math.ceil(us * 1.25), uBase = Math.ceil(us * 1.14);
-  const uq = Math.round(2 * sw * (0.5 + 0.5 * a));                                /* the lean comes in five baked poses (-2..2), also to keep it a plain copy */
-  const umb = props ? sprite(`beach|dance|umbrella|${H}|${uq}`, uw, uh, (g) => { g.translate(uw / 2, uBase); g.rotate(BOB.umbrella * uq / 2); umbrella(g, 0, 0, us, UMB.tilt); }) : null;
   const cs = H * CASTLE.s, cw = Math.ceil(cs * 1.9), ch = Math.ceil(cs * 1.1), cBase = Math.ceil(cs * 1.0);
   const cas = props ? sprite(`beach|dance|castle|${H}`, cw, ch, (g) => sandcastle(g, cw / 2, cBase, cs, false)) : null;
-  if (!base || !sand || !sun || clouds.some(x => !x[2]) || (props && (!umb || !cas))){ paintBeach(c, W, H, warm, props); return; }   /* (no canvas to bake on: the long way) */
+  if (!base || !sand || !sun || clouds.some(x => !x[2]) || (props && !cas)){ paintBeach(c, W, H, warm, props); return; }   /* (no canvas to bake on: the long way) */
   c.drawImage(base, 0, 0);
   c.drawImage(sun, Math.round(sp.x - sunS / 2), Math.round(sp.y - sunS / 2));
   CLOUDS.forEach(([cx, cy, k], i) => {
@@ -266,7 +263,6 @@ function beachDance(c, W, H, warm, props, beat){
   /* (whole pixels: a copy at a part-pixel offset is resampled, which costs several times more on a computer with no graphics chip) */
   c.drawImage(sand, Math.round(-padX + W * BOB.waveSway * sw * (0.5 + 0.5 * a)), Math.round(top - H * BOB.wave * a), sand.width, sand.height);
   if (props){
-    c.drawImage(umb, Math.round(W * UMB.x - uw / 2), Math.round(H * UMB.y - uBase));
     c.save(); c.translate(W * CASTLE.x, H * CASTLE.y); c.drawImage(cas, -cw / 2, -cBase, cw, ch);
     c.scale(cs, cs); pennant(c, sw * (0.5 + 0.5 * a)); c.restore();
   }

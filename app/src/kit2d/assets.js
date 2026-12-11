@@ -17,7 +17,6 @@
 import { color, alpha, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
 import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 import popParty from '../games/pop-party.js';
-import keepItUp from '../games/keep-it-up.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { lookOfColour } from '../games/balloon-look.js';
 import { AUTUMN, leaf } from '../games/leaf-pile.js';
@@ -27,7 +26,7 @@ import { SHAPES } from '../games/stack-blocks.js';
 import { drawCoach, poseAt, COACHES, coachUnit } from '../games/animal-coaches.js';
 import { background as skyBackground, whale, hotAir } from '../games/sky-painter.js';
 import { assets as library } from '../games/assets/index.js';
-import { beachScene, giantBall, seagull, crab, sandMound, dolphin, umbrella, sandcastle } from './beach.js';
+import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from './beach.js';
 
 /* ---------- fitting ---------- */
 const SCRATCH = 960;                         /* the size of the sheet an object is painted on before it is cropped and fitted */
@@ -80,9 +79,8 @@ add('crew', 'Crew character', cat.chars, CREW_GAMES, fit((c, S, colour) => {
 
 /* ---------- Balloons & animals ---------- */
 /* Pop Party's balloon, in the four object colours (0078, 0111: the game's own glossy balloon, the same one it draws, with the colour's own shading) */
-let pp = null, ki = null;
+let pp = null;
 const popGame = () => pp || (pp = popParty.create(1));
-const keepGame = () => ki || (ki = keepItUp.create(1));
 add('balloon', 'Balloon', cat.play, ['pop-party'], fit((c, S, colour) => {
   const r = S * 0.28, b = { x: 0.5, y: 0.5, r: r / S, look: lookOfColour(colour), col: colour, kind: 'normal', tilt: 0, ph: 0, bouquet: true };
   /* (the balloon is drawn in a box S high, so its radius in screen heights is r / S) */
@@ -128,11 +126,8 @@ for (const kind of ['cube', 'roof', 'dome']){
     drawBlock(c, S / 2, S / 2, kind, s.w * k * 2.2, s.h * k * 2.2, 0, s.col, 'dots');
   }));
 }
-/* Keep It Up's beach ball */
-add('keep-ball', 'Beach ball', cat.toys, ['keep-it-up'], fit((c, S) => keepGame()._ballAt(c, S / 2, S / 2, S * 0.3, 0.4, null)));
 /* the sunny beach of the new Keep It Up (look stills in docs/keep-it-up/, art in beach.js): candidates for the owner to keep or skip */
-add('beach-giant-ball', 'Giant beach ball', cat.toys, ['keep-it-up'], fit((c, S) => giantBall(c, S / 2, S / 2, S * 0.4, 0.4)), { desc: 'Two to three times the usual ball, batted together.' });
-add('beach-umbrella', 'Beach umbrella', cat.toys, ['keep-it-up'], fit((c, S) => umbrella(c, S / 2, S * 0.92, S * 0.9, -0.1)), { desc: 'Scenery, pale and calm, no edge.' });
+add('beach-giant-ball', 'Beach ball', cat.toys, ['keep-it-up'], fit((c, S) => giantBall(c, S / 2, S / 2, S * 0.4, 0.4)), { desc: 'The one beach ball: the usual size, and two to three times bigger as the giant ball.' });
 add('beach-sandcastle', 'Sandcastle', cat.toys, ['keep-it-up'], fit((c, S) => sandcastle(c, S / 2, S * 0.8, S * 0.6)), { desc: 'Scenery, low at the edge of the beach.' });
 add('sky-hot-air', 'Hot-air balloon', cat.toys, ['sky-painter'], fit((c, S) => hotAir(c, S / 2, S * 0.4, S / 1000 * 1.1)));
 

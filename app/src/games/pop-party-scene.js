@@ -16,6 +16,7 @@
    strokes, since the pose model is sharing the same laptop. */
 
 import { color, alpha } from './assets/palette.js';
+import { drawSun } from './assets/props.js';
 import { vband, scaledTo } from '../ui/draw-cache.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -222,46 +223,10 @@ export class Scene {
     /* the sun's whole face bobs up and swells a little on the beat, a bar's first beat more */
     const sy = H * (0.62 - Math.sin(Math.PI * (0.1 + 0.8 * this.p)) * 0.48) - H * 0.006 * bt.accent;
     const sr = H * 0.065 * (1 + this.joy * 0.12) * (1 + 0.05 * bt.accent);
-    /* The glow is a gradient worked out for every pixel it covers, so it
-       covers only where it can be seen, and lite mode goes without. */
-    if (!this.lite){
-      const glow = c.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 4);
-      glow.addColorStop(0, css(mix(L.sun, [255, 255, 255], 0.4), 0.75));
-      glow.addColorStop(1, css(L.sun, 0));
-      c.fillStyle = glow; c.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
-    }
-
-    c.save(); c.translate(sx, sy); c.rotate(this.t * (0.08 + this.joy * 0.5));
-    c.fillStyle = css(mix(L.sun, [255, 255, 255], 0.3), 0.1 + this.joy * 0.12);
-    const len = sr * (4.2 + this.joy * 1.8);
-    c.beginPath();
-    for (let i = 0; i < 12; i++){
-      const a = i * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a);
-      /* a wedge that is wide where it leaves the sun and tapers to a point, so the rays fade out instead of ending in hard edges */
-      c.moveTo(sr * 1.05 * ca + sr * 0.38 * sa, sr * 1.05 * sa - sr * 0.38 * ca);
-      c.lineTo(len * ca, len * sa);
-      c.lineTo(sr * 1.05 * ca - sr * 0.38 * sa, sr * 1.05 * sa + sr * 0.38 * ca);
-      c.closePath();
-    }
-    c.fill();
+    /* the sun itself is the shared sun asset (games/assets/props.js drawSun); lite mode goes without the glow, a gradient worked out for every pixel it covers */
+    c.save(); c.translate(sx, sy);
+    drawSun(c, sr, { color: L.sun, joy: this.joy, spin: this.t * (0.08 + this.joy * 0.5), blink: (this.t % 4.3) < 0.12, glow: !this.lite });
     c.restore();
-
-    c.fillStyle = css(L.sun);
-    c.beginPath(); c.arc(sx, sy, sr, 0, 6.2832); c.fill();
-    /* A face, which grins wider as the room does better. */
-    const ink = alpha('earth.bark', 0.75, 'shade');
-    c.fillStyle = ink;
-    const blink = (this.t % 4.3) < 0.12 ? 0.15 : 1;
-    for (const ex of [-0.32, 0.32]){
-      c.beginPath(); c.ellipse(sx + ex * sr, sy - sr * 0.15, sr * 0.09, sr * 0.13 * blink, 0, 0, 6.2832); c.fill();
-    }
-    c.strokeStyle = ink; c.lineWidth = Math.max(2, sr * 0.08); c.lineCap = 'round';
-    const grin = 0.35 + this.joy * 0.25;
-    c.beginPath(); c.arc(sx, sy + sr * 0.05, sr * grin, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
-    if (this.joy > 0.05){
-      c.fillStyle = alpha('touch.cherry', 0.45 * this.joy);
-      for (const ex of [-0.55, 0.55]){ c.beginPath(); c.arc(sx + ex * sr, sy + sr * 0.2, sr * 0.14, 0, 6.2832); c.fill(); }
-    }
     c.globalAlpha = 1;
   }
 

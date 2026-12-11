@@ -250,10 +250,10 @@ const ART = {
     }
   },
   'keep-it-up': (c, W, H, o = {}) => {
-    /* the sunny beach (sun in its hat, umbrella, sandcastle, sea), a seagull gliding over it, and three beach balls in the air at lively angles, the big one in front;
+    /* the sunny beach (sun in its hat, sandcastle, sea), a seagull gliding over it, and three beach balls in the air at lively angles, the big one in front;
        two hands (player colours) have just batted them up */
     beachScene(c, W, H, { warm: 0.4 });
-    const sp = sunPose(W, H, null), R = H * 0.36 * 0.28;
+    const sp = sunPose(W, H, null), R = sp.r;
     hat(c, sp.x, sp.y - R * 0.9, R, 0.06);
     seagull(c, W * 0.3, H * 0.2, H * 0.26, 0.55, 1);
     const ball = (x, y, r, spin, rot, gone) => { ballShadow(c, x, H * 0.8, r, 0.8); if (!gone) bakedBall(c, x, y, r, spin, rot); };
