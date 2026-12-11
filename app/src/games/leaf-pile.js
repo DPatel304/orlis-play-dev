@@ -33,7 +33,7 @@ import { JumpWatch, HOP } from '../tracking/jump.js';
 import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 import { MomentSlot } from './moments.js';
-import { aiOn, pic, drawPic, drawTinted } from './pilot-art.js';
+import { aiOn, pic, drawPic, drawTinted } from '../ui/art-slots.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -514,13 +514,13 @@ class LeafPile {
 
   draw(c, W, H){
     const U = H / 900;
-    /* the AI art pilot (pilot-art.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
+    /* the AI art pilot (the art slots, ui/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
     if (aiOn('orchard-backdrop@autumn')) drawPic(c, 'orchard-backdrop@autumn', W / 2, H / 2, H, { w: W });
     else this.scene.drawBack(c, W, H);
     /* the big tree (it shakes in the leaf shower) */
     const tp = pic('autumn-tree');
     if (tp){
-      /* the AI autumn tree (pilot-art.js). Its foot stands on the near meadow (TREE_AT), not up on the far hills where it seemed to float (owner, 2026-12-10), and it is
+      /* the AI autumn tree (the art slots, ui/art-slots.js). Its foot stands on the near meadow (TREE_AT), not up on the far hills where it seemed to float (owner, 2026-12-10), and it is
          a little smaller, so the field behind reads big; the shower sways it from the foot */
       const th = U * TREE_TALL, tw = th * tp.width / tp.height, sw = Math.sin(this.t * 30) * this.shake * 0.014, fx = W * TREE_AT.x, fy = H * TREE_AT.y;
       c.save(); c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(fx + 26 * U, fy + 4 * U, 150 * U, 20 * U, 0, 0, Math.PI * 2); c.fill();

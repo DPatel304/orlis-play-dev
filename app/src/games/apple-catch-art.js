@@ -2,7 +2,7 @@
    the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
 import { color, alpha } from './assets/palette.js';
-import { aiOn, drawPic } from './pilot-art.js';
+import { aiOn, drawPic } from '../ui/art-slots.js';
 
 const AI_APPLE = { 'thing.scarlet': 'apple@red', 'thing.orange': 'apple@orange', 'ui.gold': 'apple@golden' };
 
@@ -19,7 +19,7 @@ export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
     g.addColorStop(0, alpha('ui.gold', 0.55 * o.glow)); g.addColorStop(1, alpha('ui.gold', 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.4, 0, TAU); c.fill();
   }
-  /* the AI art pilot (pilot-art.js): the picture in place of the drawn apple (its face is always on) */
+  /* the AI art pilot (the art slots, ui/art-slots.js): the picture in place of the drawn apple (its face is always on) */
   if (aiOn(AI_APPLE[col])){ drawPic(c, AI_APPLE[col], 0, -r * 0.12, r * 2.35); c.restore(); return; }
   const body = () => {
     c.beginPath(); c.moveTo(0, -r * 0.7);

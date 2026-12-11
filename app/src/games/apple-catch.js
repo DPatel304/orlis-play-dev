@@ -31,7 +31,7 @@ import { body, blinkAt } from '../ui/avatar-art.js';
 import { leanOf } from './white-water.js';
 import { bird } from '../kit2d/rocket.js';
 import { butterfly } from './bunny-blanket-art.js';
-import { aiOn, drawPic } from './pilot-art.js';
+import { aiOn, drawPic } from '../ui/art-slots.js';
 import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './apple-catch-art.js';
 
 export const ROUND = 90;
