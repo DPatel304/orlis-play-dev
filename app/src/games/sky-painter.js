@@ -653,6 +653,7 @@ class SkyPainter {
       c.restore();
     }
     this.j.draw(c, H);
+    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11) */
     this.avatars.drawMitts(c, W, H, this.players);
   }
 

@@ -205,6 +205,7 @@ class SleepyBear {
     if (shook) c.restore();
     this.scene.drawFront(c, W, H);
     /* the hands: glow orbs, with frost round them when frozen */
+    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11) */
     this.avatars.drawMitts(c, W, H, this.players);
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];

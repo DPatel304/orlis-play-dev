@@ -68,3 +68,36 @@ test('players can see themselves: a body is drawn for everyone present', () => {
   new Avatars().drawBodies(empty.ctx, 1920, 1080, 1);
   assert.equal(empty.calls.length, 0, 'nobody there, nothing drawn');
 });
+
+/* The playtest (2026-12-11): the older hand games showed the children only as glow dots; now each child is their Cubo along the bottom. */
+test('drawCubos: each child in view stands along the bottom under where they are, in order, never on top of each other', async () => {
+  const { fxState } = await import('../src/games/common.js');
+  player(0); player(1);
+  for (const lm of [pose.players[1].lm]) { lm[L.L_HIP].x = 0.5; lm[L.R_HIP].x = 0.52; }   /* two children almost on the same spot */
+  const av = new Avatars(), { ctx, calls } = fakeCtx();
+  av.drawCubos(ctx, 1920, 1080, 2);
+  assert.ok(calls.length > 20, 'their characters are drawn');
+  const [a, b] = av.row.x;
+  assert.ok(a != null && b != null, 'both children have a place in the row');
+  assert.ok(Math.abs(a - b) >= 0.21 * 1080 * 0.95 - 1e-6, `they stand apart (${a}, ${b})`);
+  assert.ok(Math.min(a, b) >= 0.21 * 1080 * 0.5 && Math.max(a, b) <= 1920 - 0.21 * 1080 * 0.5, 'and inside the picture');
+  /* behind the results stage nothing is drawn (the children are on the stands, 0088) */
+  fxState.hidePlayers = true;
+  const hidden = fakeCtx(); av.drawCubos(hidden.ctx, 1920, 1080, 2);
+  fxState.hidePlayers = false;
+  assert.equal(hidden.calls.length, 0);
+  /* nobody in view: nothing drawn */
+  pose.players[0].present = false; pose.players[1].present = false;
+  const empty = fakeCtx(); new Avatars().drawCubos(empty.ctx, 1920, 1080, 2);
+  assert.equal(empty.calls.length, 0);
+});
+
+test('the older hand games draw the children as their Cubos, under their hand dots', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const g of ['pop-party', 'keep-it-up', 'sleepy-bear', 'stack-it-high', 'save-the-harvest', 'sky-painter', 'leaf-pile']){
+    const src = readFileSync(new URL(`../src/games/${g}.js`, import.meta.url), 'utf8');
+    const cubos = src.indexOf('this.avatars.drawCubos('), mitts = src.indexOf('this.avatars.drawMitts(');
+    assert.ok(cubos > 0, `${g} draws the children's Cubos`);
+    assert.ok(cubos < mitts, `${g}: the hand dots go on top of the Cubos`);
+  }
+});

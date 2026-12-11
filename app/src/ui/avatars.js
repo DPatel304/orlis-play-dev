@@ -1,10 +1,13 @@
 import { pose, L, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { figure } from './avatar-art.js';
+import { figure, body, blinkAt } from './avatar-art.js';
 import { handsMode } from './handsmode.js';
 import { keepOut } from './keepout.js';
 import { HandFeel } from './handfeel.js';
 import { sfx } from '../audio/sound.js';
 import { fxState } from '../games/common.js';
+import { crew } from './crew.js';
+import { standLandmarks } from '../games/results-stage.js';
+import { armsBigger } from '../games/round-start.js';
 
 /* The players, in the picture. Two layers, drawn by the game at different
    depths:
@@ -33,6 +36,7 @@ export class Avatars {
     this.flash = Array(MAX_PLAYERS).fill(0);    /* a combo burst, decaying */
     this.t = 0;
     this.layer = null;       /* an offscreen canvas for the bodies, if there is one */
+    this.row = { x: Array(MAX_PLAYERS).fill(null), t: -1 };   /* drawCubos: where each child's Cubo stands (eased), and when it was last drawn */
     this.feel = new HandFeel({ reduced: typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches });
   }
 
@@ -133,6 +137,50 @@ export class Avatars {
     }
   }
 
+  /* The children as their Cubos (the playtest, 2026-12-11: "older games show players as glowing dots, newer ones as Cubo bodies").
+     Each child in view is drawn as their own character (crew.lookOf: their avatar, else Cubo in their colour), copying them live through
+     the camera like How to play's row (the same standLandmarks and armsBigger), standing along the bottom of the picture under where they
+     are: their Cubo walks left and right with them, so the hand dots above it read as its hands. A child the camera has no body for
+     (the mouse, a still) stands calmly with a bob and a blink. Drawing only, like everything here: nothing is touched by a Cubo.
+     floor: their feet's line (share of H); size: the character's size (share of H, as body()'s h); alpha: how strongly they show;
+     lookOf(i): a game's own look for a seat (a grin while happy), else the crew's. Drawn by the game under its hand orbs. */
+  drawCubos(c, W, H, players, { floor = 0.985, size = 0.21, alpha = 1, lookOf = null } = {}){
+    if (fxState.hidePlayers) return;           /* (behind the results stage the children are on the stands, 0088) */
+    const S = size * H, kids = [];
+    for (let i = 0; i < Math.min(players, MAX_PLAYERS); i++){
+      const p = pose.players[i];
+      if (!p || !p.present) { this.row.x[i] = null; continue; }
+      const lm = p.clm || p.lm;
+      /* where they are across the picture: the middle of their hips (the landmarks are mirrored, as the picture is), else their centre */
+      const hx = lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : p.centre ? p.centre.x : (i + 0.5) / Math.max(1, players);
+      kids.push({ i, lm, want: Math.max(0, Math.min(1, hx)) * W });
+    }
+    if (!kids.length) return;
+    const dt = this.row.t < 0 ? 1 : Math.max(0, Math.min(0.25, this.t - this.row.t)); this.row.t = this.t;
+    const ease = 1 - Math.exp(-dt * 6);
+    for (const k of kids){ const was = this.row.x[k.i]; k.x = was == null ? k.want : was + (k.want - was) * ease; }
+    /* never on top of each other, and never off the edge: in order across, each at least `gap` from the one before, then the row slid back inside */
+    kids.sort((a, b) => a.x - b.x || a.i - b.i);
+    const gap = S * 0.95, lo = S * 0.5, hi = W - S * 0.5;
+    for (let n = 1; n < kids.length; n++) kids[n].x = Math.max(kids[n].x, kids[n - 1].x + gap);
+    const over = kids[kids.length - 1].x - hi; if (over > 0) for (const k of kids) k.x -= over;
+    for (let n = 0; n < kids.length; n++) kids[n].x = Math.max(kids[n].x, n ? kids[n - 1].x + gap : lo);
+    const base = floor * H;
+    c.save();
+    if (alpha < 1) c.globalAlpha = alpha;
+    for (const k of kids){
+      this.row.x[k.i] = k.x;
+      const look = (lookOf && lookOf(k.i)) || crewLook(k.i), t = this.t + k.i * 0.37;
+      if (k.lm){
+        const mapped = standLandmarks(k.lm, W, H, k.x, base, S);
+        if (mapped){ try { figure(c, armsBigger(mapped, undefined, W, H), W, H, look, t, { lift: 0 }); continue; } catch (e){ /* (stand calmly instead) */ } }
+      }
+      const bob = Math.abs(Math.sin(t * Math.PI * 1.5)) * S * 0.012;
+      try { body(c, k.x, base - bob, S, look, t, 'stand', { face: { blink: blinkAt(t), look: null, talk: null } }); } catch (e){ /* (nothing to draw) */ }
+    }
+    c.restore();
+  }
+
   _layer(W, H){
     if (this.layer === false) return null;
     try {
@@ -176,6 +224,8 @@ export class Avatars {
     this.feel.draw(c, W, H, (who) => ({ boost: this.glow[who] || 0, flash: this.flash[who] || 0 }));
   }
 }
+
+const crewLook = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 
 /* ---------- the other ways to show hands (handshow.js) ---------- */
 Avatars.prototype._drawOtherWay = function(c, W, H, players, way){
