@@ -21,6 +21,7 @@ import { Avatars } from '../ui/avatars.js';
 import { vband } from '../ui/draw-cache.js';
 import { aiOn, drawPic, drawRecoloured } from '../ui/art-slots.js';
 import { drawSun } from './assets/props.js';
+import { drawTheme, themeOn } from '../ui/themes.js';
 
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
@@ -56,6 +57,8 @@ export default {
 /* the world is drawn 1280 by 720 and scaled to fit */
 const VW = 1280, VH = 720;
 const TREE = [560, 450], BASKET = [1010, 560];
+/* the Spring theme's far trees here ([x, h, sink, flip], see ui/themes.js): out at the edges, away from the big tree and the basket */
+const SPRING_TREES = [[0.05, 0.17, 0.035, false], [0.17, 0.22, 0.03, true], [0.93, 0.19, 0.035, true]];
 const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [760, 205], [690, 235]];     /* 0 .. RAVEN_STEPS: the last is the tree */
 /* where each kind hangs: apples high, pears in the middle of the crown, strawberries in the grass */
 const SLOTS = {
@@ -189,8 +192,10 @@ class SaveTheHarvest {
   /* ---------- the picture ---------- */
   draw(c, W, H){
     const s = Math.min(W / VW, H / VH), ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
-    /* sky and meadow fill the whole screen: the painted orchard (the art rollout, 2026-12-11; the slot 'orchard-backdrop', as Apple Catch's), or the code's own */
-    if (aiOn('orchard-backdrop')) drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W });
+    /* sky and meadow fill the whole screen: the shared Spring theme (the owner, 2026-12-11: "save the harvest can also use the spring theme"),
+       with a few far trees clear of the big one; else the painted orchard (the slot 'orchard-backdrop'), or the code's own */
+    if (drawTheme(c, W, H, 'spring', { t: this.t, trees: SPRING_TREES })){ /* drawn */ }
+    else if (aiOn('orchard-backdrop')) drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W });
     else {
     const stops = [[0, color('sky.high')], [0.3, color('sky.low')], [0.31, color('meadow.lawn')], [1, color('meadow.fresh')]];
     if (!vband(c, 0, 0, W, H, 0, H, stops)){      /* (a gradient over the whole screen: baked once, see ui/draw-cache.js) */
@@ -219,10 +224,10 @@ class SaveTheHarvest {
   }
 
   _world(c){
-    const t = this.t, painted = aiOn('orchard-backdrop');
+    const t = this.t, painted = themeOn('spring') || aiOn('orchard-backdrop');
     /* the shared sun (Pop Party's meadow sun), high on the left, out of the raven's way */
     c.save(); c.translate(150, 110); drawSun(c, 44, { spin: t * 0.08 }); c.restore();
-    /* (the painted orchard has its own clouds and meadow) */
+    /* (the painted backgrounds have their own clouds and meadow) */
     if (!painted){
       c.fillStyle = alpha('earth.snow', 0.55);
       for (let i = 0; i < 3; i++){ const x = (i * 470 + t * 7) % 1500 - 100; c.beginPath(); c.roundRect(x, 60 + i * 16, 150, 34, 17); c.fill(); }

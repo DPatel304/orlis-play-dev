@@ -1,0 +1,66 @@
+/* THEMES (the owner, 2026-12-11: "Perhaps the next step is to create asset 'themes'? For example, this screenshot I'm looking at could be
+   a 'Spring' theme. Then we create new games, we could use existing themes?"). A theme is a named background any game draws in one line:
+   its sky (code), its painted clouds, its layered land strips (ui/layered-ground.js) and the shared trees standing among them, muted so
+   they sit behind the play. Each piece is a shared art slot, so swapping one picture swaps it in every game on that theme.
+
+   drawTheme(c, W, H, name, o) draws it and returns false when its pictures aren't there (the game then draws its own code art).
+   o.t: the time (the clouds drift); o.trees: the game's own tree spots instead of the theme's ([x, h, sink, flip]: x and h shares of W
+   and H, sink how far the foot is below the hilltop, share of H), [] for none.
+   themeOn(name): are its pictures ready? */
+import { color } from '../games/assets/palette.js';
+import { aiOn, pic, drawPic } from './art-slots.js';
+import { drawLayer, ridgeAt } from './layered-ground.js';
+
+export const THEMES = {
+  /* Spring: Apple Catch's meadow (2026-12-11): a soft far ridge, the trees along one gentle rise, a plain meadow in front */
+  spring: {
+    sky: ['sky.high', 'sky.horizon'],
+    clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
+    /* [slot, bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)] */
+    far: ['layer-far', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid', 0.8, 0.28, 0.55, 1.5], near: ['layer-near', 1.0, 0.3, 0.3, 1.5],
+    tree: 'tree-green',
+    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+  }
+};
+const needs = (th) => [th.far[0], th.mid[0], th.near[0], th.tree];
+export const themeOn = (name) => !!THEMES[name] && needs(THEMES[name]).every(id => aiOn(id));
+
+/* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
+export const MUTE = { grey: 0.45, haze: 0.35 };
+const muted = new Map();
+function mutedOf(im){
+  if (typeof document === 'undefined') return null;
+  let cv = muted.get(im);
+  if (!cv){
+    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
+    g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = MUTE.haze; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+    muted.set(im, cv);
+  }
+  return cv;
+}
+const strip = (c, W, H, [id, bottom, h, shift, wide]) => drawLayer(c, W, H, id, bottom, h, { shift, wide });
+
+export function drawTheme(c, W, H, name, o = {}){
+  const th = THEMES[name]; if (!th || !themeOn(name)) return false;
+  const t = o.t || 0;
+  const g = c.createLinearGradient(0, 0, 0, H * 0.62);
+  g.addColorStop(0, color(th.sky[0])); g.addColorStop(1, color(th.sky[1]));
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
+  strip(c, W, H, th.far);
+  /* the trees stand along the middle strip's hilltops, their feet behind it */
+  const tree = pic(th.tree), mt = tree && mutedOf(tree), [mid, mb, mh, ms, mw] = th.mid;
+  for (const [x, h, sink, flip] of (o.trees || th.trees)){
+    const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
+    const foot = ridgeAt(mid, W, H, cx, mb, mh, { shift: ms, wide: mw }) + sink * 0.7 * H;
+    if (!mt){ drawPic(c, th.tree, cx, foot - tH / 2, tH, { flip }); continue; }
+    c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
+  }
+  strip(c, W, H, th.mid);
+  strip(c, W, H, th.near);
+  return true;
+}

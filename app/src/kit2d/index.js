@@ -45,4 +45,5 @@ export {
 /* the art slots (pictures by name, with the code art as the fallback; the Art picker, ?artpick): docs/kit-2d.md, "Art slots" */
 export { SLOTS, FILES, chosen, picksNow, setPick, aiOn, pic, drawPic, tinted, drawTinted, recoloured, drawRecoloured } from '../ui/art-slots.js';
 export { layersOn, drawLayer, ridgeAt } from '../ui/layered-ground.js';
+export { THEMES, themeOn, drawTheme } from '../ui/themes.js';
 export { CARD, MOTION, POSES, POSE_NAMES, FACES, FACE_NAMES, frameAt, drawCard, figureCard, CARD_HOLD, cardTucker } from '../games/figure.js';
