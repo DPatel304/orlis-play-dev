@@ -109,7 +109,7 @@ const TREE_APPLES = [[0.09, 0.155, 0], [0.2, 0.113, 1], [0.33, 0.152, 2], [0.64,
    themselves pretty minimal", "make the background just the sky?", and of the trees: "make that same asset look more muted, so it feels
    like it's in the background", "remove the apples from it"). The sky is code; the ground is the shared stamped ground (ui/stamped-ground.js):
    hills, trees, bushes and the grass strip, the far ones veiled by the sky. The only apples are the canopy's and the falling ones. */
-/* which look (the owner's choice between the two, 2026-12-11): 'playhouse' (Cubo's stage with cut-outs) or 'painted' (the hazed stamped ground) */
+/* which look: 'playhouse' (the owner, 2026-12-11: "I like the trees and clouds being cutouts, but the hills look weird": cut-outs on drawn hills) or 'painted' (the hazed stamped ground) */
 export const LOOK = 'playhouse';
 export const stampedOrchard = (c, W, H, t = 0) => LOOK === 'playhouse' ? playhouseGround(c, W, H, { t, front: 0.93 }) : stampedGround(c, W, H, { t });
 export function orchardBack(c, W, H, t = 0, sway = 0){
