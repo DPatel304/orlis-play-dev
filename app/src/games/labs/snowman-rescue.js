@@ -44,6 +44,9 @@ export const ROLL_SECS = 0.9, SHOW_SECS = 0.8, SUN_SECS = 0.9, HOP_SECS = 0.34, 
 export const WIN_SECS = 6, MELT_SECS = 4.5, AGAIN_SECS = 1.2;
 /* a typical game (for the music's build-up and the playtest rig): about four minutes */
 export const TYPICAL = 240;
+/* the longest a game goes (the playtest rig, 2026-12-11: one game of four children was still going at 7 minutes): at the next roll after this
+   the snowman finishes himself (every part left flies on) and the win plays as usual. Still no clock shown and nothing lost. */
+export const LIMIT = 360;
 
 export default {
   id: 'snowman-rescue', name: 'Snowman Rescue', moods: ['team', 'move'], unit: 'stars', stars: 1, accent: color('sky.high'),
@@ -135,7 +138,7 @@ class SnowmanRescue {
     for (const f of this.fly) f.k += dt / 0.9;
     this.fly = this.fly.filter(f => f.k < 1);
     switch (this.phase){
-      case 'roll': this._roll(dt, jumps); break;
+      case 'roll': if (this.t >= LIMIT && !this.b.won){ this.b.parts = PARTS.length; this.b.waiting = []; return this._win(); } this._roll(dt, jumps); break;
       case 'rolling': if (this.pt >= ROLL_SECS){ this._phase('show'); sfx.pop?.(); if (this.face === 'sun'){ this.b.sunStep(1); sfx.rise?.(); } } break;
       case 'show': if (this.pt >= SHOW_SECS + (this.face === 'sun' ? SUN_SECS : 0)){ if (this.b.melted) return this._melt(); this._phase('choose'); if (!this.leanShown){ this.leanShown = true; this.cardMove = 'lean'; this.cardUntil = this.t + 2.5; } } break;
       case 'choose': this._choose(dt, lean); break;

@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT, AUTO_AT, WIN_SECS } from '../src/games/labs/snowman-rescue.js';
+import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT, AUTO_AT, WIN_SECS, LIMIT } from '../src/games/labs/snowman-rescue.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { hasArt } from '../src/ui/covers.js';
 import { coverArt } from '../src/games/labs/snowman-rescue-art.js';
@@ -155,4 +155,14 @@ test('every phase, the fades and the endings draw with the save stack balanced, 
     assert.equal(st.depth, 0); assert.equal(st.min, 0);
   }
   const { c, st } = counting(); coverArt(c, 600, 600); coverArt(c, 1920, 1080); assert.equal(st.depth, 0);
+});
+
+test('a time limit (the playtest, 2026-12-11: one game of four was still going at 7 minutes): at the first roll after LIMIT the snowman finishes himself and the win plays', () => {
+  assert.ok(LIMIT >= 300 && LIMIT <= 420, 'about six minutes');
+  players(4); const g = game.create(4);
+  g._jumps = () => []; step(g, 0.5);
+  assert.equal(g.phase, 'roll'); assert.ok(!g.b.won);
+  g.t = LIMIT - 0.01; step(g, 0.1);
+  assert.equal(g.b.won, true); assert.equal(g.phase, 'win');
+  until(g, () => g.over, WIN_SECS + 1); assert.equal(g.over, true, 'then the game ends as a win does');
 });
