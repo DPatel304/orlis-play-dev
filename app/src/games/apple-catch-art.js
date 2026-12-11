@@ -116,8 +116,9 @@ const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.1
 /* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
 const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
 export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
-/* Apple Catch's layers: [bottom, height (shares of H), shift (which stretch of the strip)] */
-const LAYERS = { far: [0.68, 0.3, 0.1], mid: [0.82, 0.3, 0.55], near: [1.0, 0.32, 0.3] };
+/* Apple Catch's layers: [bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)]; the middle hills
+   half as tall and half as many (the owner, 2026-12-11: "the hills in front of the trees are too much, tone it down by a factor of 2") */
+const LAYERS = { far: [0.68, 0.3, 0.1, 1], mid: [0.79, 0.15, 0.55, 4], near: [1.0, 0.32, 0.3, 1] };
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
 export const MUTE = { grey: 0.45, haze: 0.35 };
 /* the muted copy of a picture, made once and kept (null where there is no canvas: the tests) */
@@ -148,18 +149,18 @@ export function stampedOrchard(c, W, H, t = 0){
   cloud(c, W * 0.62 + Math.sin(t * 0.04 + 2) * W * 0.02, H * 0.4, 110 * s, 0.75);
   /* the land: the shared layered strips (far, mid, near: ui/layered-ground.js) with the trees standing along the middle hills' tops,
      their feet behind them; or, without them, the one meadow picture */
-  if (layered) drawLayer(c, W, H, 'layer-far', LAYERS.far[0], LAYERS.far[1], { shift: LAYERS.far[2] });
+  if (layered) drawLayer(c, W, H, 'layer-far', LAYERS.far[0], LAYERS.far[1], { shift: LAYERS.far[2], wide: LAYERS.far[3] });
   else drawPic(c, 'meadow-backdrop', W / 2, H / 2, H, { w: W });
   for (const [x, h, sink, flip] of STAMPS){
     const th = h * H, tw = th * tree.width / tree.height, cx = x * W;
-    const foot = layered ? ridgeAt('layer-mid', W, H, cx, LAYERS.mid[0], LAYERS.mid[1], { shift: LAYERS.mid[2] }) + sink * 0.7 * H : (crestAt(x) + sink) * H;
+    const foot = layered ? ridgeAt('layer-mid', W, H, cx, LAYERS.mid[0], LAYERS.mid[1], { shift: LAYERS.mid[2], wide: LAYERS.mid[3] }) + sink * 0.7 * H : (crestAt(x) + sink) * H;
     const mt = mutedOf(tree);
     if (!mt){ drawPic(c, 'tree-green', cx, foot - th / 2, th, { flip }); continue; }
     c.save(); c.translate(cx, foot - th / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tw / 2, -th / 2, tw, th); c.restore();
   }
   if (layered){
-    drawLayer(c, W, H, 'layer-mid', LAYERS.mid[0], LAYERS.mid[1], { shift: LAYERS.mid[2] });      /* (in front of the trees: they stand along its hilltops) */
-    drawLayer(c, W, H, 'layer-near', LAYERS.near[0], LAYERS.near[1], { shift: LAYERS.near[2] });
+    drawLayer(c, W, H, 'layer-mid', LAYERS.mid[0], LAYERS.mid[1], { shift: LAYERS.mid[2], wide: LAYERS.mid[3] });      /* (in front of the trees: they stand along its hilltops) */
+    drawLayer(c, W, H, 'layer-near', LAYERS.near[0], LAYERS.near[1], { shift: LAYERS.near[2], wide: LAYERS.near[3] });
   }
   return true;
 }

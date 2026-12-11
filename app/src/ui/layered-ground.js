@@ -7,7 +7,7 @@
 
    drawLayer(c, W, H, id, bottom, h, o): one strip across the screen, its bottom at `bottom` and h tall (shares of H); below its bottom,
    its own bottom colour carries on down to the screen's edge, so no sky shows between layers. o.shift: slide it along (share of its own
-   width, for a different stretch of hills); o.tint + o.amt: a veil of a palette colour over it (autumn, dusk).
+   width, for a different stretch of hills); o.wide: stretch it sideways (2 = half as many hills); o.tint + o.amt: a veil of a palette colour over it (autumn, dusk).
    ridgeAt(id, W, H, x, bottom, h, o): where that strip's top is at x (pixels), to stand a tree on it. */
 import { aiOn, pic } from './art-slots.js';
 
@@ -38,7 +38,7 @@ export const layersOn = (...ids) => (ids.length ? ids : ['layer-far', 'layer-mid
 
 export function drawLayer(c, W, H, id, bottom, h, o = {}){
   const im = pic(id); if (!im) return false;
-  const src = veiled(im, o.tint, o.amt), sh = h * H, sw = sh * TILE, top = bottom * H - sh;
+  const src = veiled(im, o.tint, o.amt), sh = h * H, sw = sh * TILE * (o.wide || 1), top = bottom * H - sh;
   let x0 = -(((o.shift || 0) % 1 + 1) % 1) * sw;
   for (let x = x0; x < W; x += sw - 1) c.drawImage(src, x, top, sw, sh);
   if (bottom < 1){
@@ -63,6 +63,6 @@ export function ridgeAt(id, W, H, x, bottom, h, o = {}){
     } catch { /* (unreadable: its top edge) */ }
     edges.set(im, e);
   }
-  const sh = h * H, sw = sh * TILE, u = ((x / sw + (o.shift || 0)) % 1 + 1) % 1, v = u * 256, k = Math.min(255, Math.floor(v));
+  const sh = h * H, sw = sh * TILE * (o.wide || 1), u = ((x / sw + (o.shift || 0)) % 1 + 1) % 1, v = u * 256, k = Math.min(255, Math.floor(v));
   return bottom * H - sh + (e[k] + (e[k + 1] - e[k]) * (v - k)) * sh;
 }
