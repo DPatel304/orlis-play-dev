@@ -344,6 +344,7 @@ class StackItHigh {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     this.scene.drawBack(c, W, H);
+    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11); behind the blocks, so the tower is never hidden */
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     c.save();
     if (this.cam){ const gy = GROUND * H; c.translate(W / 2, gy); c.scale(this.cam.z, this.cam.z); c.translate(-this.cam.cx * H, -gy); }

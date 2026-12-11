@@ -527,6 +527,7 @@ class LeafPile {
       c.translate(fx, fy + 6 * U); c.rotate(sw); c.drawImage(tp, -tw / 2, -th, tw, th); c.restore();
     } else bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
+    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11); behind the leaves, so a leaf on the ground is never hidden */
     /* leaves on the ground behind the pile, the pile, then the rest */
     const sorted = [...this.leaves].sort((a, b) => a.y - b.y);
     for (const L of sorted) if (!L.air && L.y < PILE.y) this._drawLeaf(c, L, W, H, U);

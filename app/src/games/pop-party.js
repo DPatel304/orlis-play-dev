@@ -689,13 +689,14 @@ class PopParty {
 
   draw(c, W, H){
     this.scene.drawBack(c, W, H);
-    /* First person: the players aren't drawn - the screen is what they
-       see, and their hands are the glow orbs, on top of everything. */
+    /* The children are their Cubos along the bottom (the playtest, 2026-12-11; it was first person, only the hands shown), and their hands
+       are the glow orbs, on top of everything. */
     const shook = this.j.applyShake(c);
 
     /* The meadow's grass and flowers go down first, and the balloons, their strings and the animal go on top of them: a balloon is
        always the top layer, so it never slips under a flower. */
     this.scene.drawFront(c, W, H);
+    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11); the balloons float in front */
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.strokeStyle = alpha('shade.shadow', 0.55);
     c.lineWidth = Math.max(1.5, H * 0.0022);
