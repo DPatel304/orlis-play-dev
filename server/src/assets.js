@@ -1,57 +1,124 @@
-/* The asset library on the management page (decision 0076): the catalogue of 2D assets (assets-catalogue.gen.js, made from the app's drawing
-   code by app/tools/asset-thumbs.mjs), and the owner's picks on it: Keep, Not now or not looked at yet, with a short note. The kept ones are
-   "the Orlis set". Everything here is the owner's, like the management page's other routes (owner(headers, ip)). The picks are in the
-   database (table asset_picks), so they are in its backups.
+/* The asset library (decision 0076) and the asset review page (/assets, asset-review-page.js): every asset Orlis Play has, grouped by the games
+   that use it, and the owner's word on each: Keep, Not now or not looked at yet, and feedback in their own words. The kept ones are "the Orlis set".
+   Two kinds of asset:
+     - the 2D assets drawn in code (assets-catalogue.gen.js, made from the app's drawing code by app/tools/asset-thumbs.mjs), a PNG preview each;
+     - the pictures and sounds that are files (assets-media.gen.js, made by app/tools/asset-media.mjs): the AI art slots with their versions,
+       the songs and the recorded cues.
+   Everything here is the owner's (owner(headers, ip): signed in as the owner from anywhere, or the management page on the server's laptop).
+   The picks are in the database (table asset_picks), so they are in its backups.
 
-     GET  /api/admin/assets             ?cat= &status=all|kept|new|not-now -> { total, counts, kept, of, categories, rows }
+     GET  /api/admin/assets             ?cat= &game= &kind=picture|sound &status=all|kept|new|not-now|notes
+                                        -> { total, counts, kept, of, feedback, categories, games, rows }
      POST /api/admin/assets/:id         { status: 'keep' | 'not-now' | null, note? }  (a note alone keeps the status as it is)
-     GET  /api/admin/assets/:id.png     ?colour=  the short key in the asset's own colour set (sky|green|yellow|pink|purple for a player, orange|teal|cocoa for
-                                        a thing); the preview picture (inline; cached by the browser); a colourable asset (decisions 0077, 0078: one asset
-                                        per shape; colours are full palette names such as fav.sky or thing.cocoa) defaults to the first colour
-     GET  /api/admin/assets.txt         "copy for Claude": the kept assets, one line each: id - name (category) - note, and for a colourable one
-                                        " [colours: blue, green, yellow, pink, purple]" or " [colours: orange, teal, cocoa]" */
+     GET  /api/admin/assets/:id.png     ?colour=  a drawn asset's preview (a colourable one, decisions 0077 and 0078, defaults to its first colour)
+     GET  /api/admin/media/:key         a file asset's picture (webp) or sound (a mono MP3 copy), by its key: art.<slot>[~n], song.<id>, cue.<id>
+     GET  /api/admin/assets.txt         the kept assets, one line each: id - name (category) - note [colours: ...]
+     GET  /api/admin/assets/feedback.txt  "Copy for Claude" on the review page: one prompt with every asset the owner wrote feedback on or
+                                        marked Not now, grouped by game, with where each lives and which games use it */
 import { Fail, Raw } from './http.js';
 import { CATALOGUE, PICTURES } from './assets-catalogue.gen.js';
+import { MEDIA, MEDIA_FILES, GAME_NAMES } from './assets-media.gen.js';
 
 export const STATUSES = ['keep', 'not-now'];
-export const FILTERS = ['all', 'kept', 'new', 'not-now'];
-export const NOTE_MAX = 200;
-const BY_ID = new Map(CATALOGUE.map(a => [a.id, a]));
+export const FILTERS = ['all', 'kept', 'new', 'not-now', 'notes'];
+export const KINDS = ['picture', 'sound'];
+/* feedback is the owner's own words to Claude: a few paragraphs at most */
+export const NOTE_MAX = 2000;
+/* every asset, the drawn ones first (as the catalogue orders them), then the files */
+export const ASSETS = [
+  ...CATALOGUE.map(a => ({ ...a, kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
+  ...MEDIA.map(a => ({ ...a, colours: [], source: 'file' }))
+];
+const BY_ID = new Map(ASSETS.map(a => [a.id, a]));
+export const gameName = (id) => GAME_NAMES[id] || id.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 /* a colour's short key (after the group's dot: fav.sky -> sky) and its name as the owner says it (the palette's name for blue is sky) */
 const SAY = { sky: 'blue', green: 'green', yellow: 'yellow', pink: 'pink', purple: 'purple', orange: 'orange', teal: 'teal', cocoa: 'cocoa' };
 const shortKey = (c) => c.slice(c.indexOf('.') + 1);
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+/* feedback keeps its lines (a list, paragraphs), each line tidied, at most one empty line in a row */
+const tidy = (s) => String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/[ \t\f\v]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+const STATUS_SAY = { keep: 'Keep', 'not-now': 'Not now (take it out, or replace it)' };
 
 export function assetLibrary(db, now = () => new Date()){
   const q = (sql) => db.prepare(sql);
   const picks = () => new Map(q('SELECT asset_id, status, note, updated_at, updated_by FROM asset_picks').all().map(r => [r.asset_id, r]));
-  const row = (a, p) => ({ id: a.id, name: a.name, category: a.category, from: a.from, colours: a.colours || [], desc: a.desc || '', width: a.width, height: a.height, status: p && p.status || null, note: p ? p.note : '', updatedAt: p ? p.updated_at : null });
-  const kept = () => { const p = picks(); return CATALOGUE.filter(a => p.get(a.id) && p.get(a.id).status === 'keep').map(a => row(a, p.get(a.id))); };
-  const lines = () => kept().map(a => `${a.id} - ${a.name} (${a.category})${a.note ? ' - ' + a.note : ''}${a.colours.length ? ` [colours: ${a.colours.map(c => SAY[shortKey(c)] || shortKey(c)).join(', ')}]` : ''}`).join('\n');
+  const row = (a, p) => ({ id: a.id, name: a.name, kind: a.kind, source: a.source, category: a.category, from: a.from, games: a.from.map(g => ({ id: g, name: gameName(g) })), colours: a.colours || [], desc: a.desc || '',
+    file: a.file, versions: a.versions || [], keys: a.keys || [], width: a.width || null, height: a.height || null, status: p && p.status || null, note: p ? p.note : '', updatedAt: p ? p.updated_at : null });
+  const kept = () => { const p = picks(); return ASSETS.filter(a => p.get(a.id) && p.get(a.id).status === 'keep').map(a => row(a, p.get(a.id))); };
+  const lines = () => kept().map(a => `${a.id} - ${a.name} (${a.category})${a.note ? ' - ' + a.note.replace(/\n+/g, ' / ') : ''}${a.colours.length ? ` [colours: ${a.colours.map(c => SAY[shortKey(c)] || shortKey(c)).join(', ')}]` : ''}`).join('\n');
   /* (counted over the catalogue, so a pick for an asset that has since left it is not counted) */
-  const counts = () => ({ kept: kept().length, of: CATALOGUE.length });
+  const counts = () => { const p = picks(); return { kept: kept().length, of: ASSETS.length, feedback: ASSETS.filter(a => p.get(a.id) && (p.get(a.id).note || p.get(a.id).status === 'not-now')).length }; };
+  /* the prompt the review page's "Copy for Claude" copies: every asset with feedback or marked Not now, once each, under its game (an asset
+     used by more than one game goes under "Used in several games"; one no game uses, under "Not used by any game") */
+  function prompt(){
+    const p = picks();
+    const mine = ASSETS.filter(a => { const x = p.get(a.id); return x && (x.note || x.status === 'not-now'); });
+    if (!mine.length) return '';
+    const groups = new Map();
+    const home = (a) => a.from.length === 1 ? gameName(a.from[0]) : a.from.length ? 'Used in several games' : 'Not used by any game';
+    for (const a of mine){ const g = home(a); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(a); }
+    const order = [...groups.keys()].sort((x, y) => (x === 'Used in several games' ? -1 : y === 'Used in several games' ? 1 : x === 'Not used by any game' ? 1 : y === 'Not used by any game' ? -1 : x.localeCompare(y)));
+    const where = (a) => a.source === 'drawn' ? `drawn in code, id '${a.id}' in ${a.file}` : `${a.file}` + (a.versions.length > 1 ? ` (other versions beside it: ${a.keys.slice(1).map(k => k.slice(k.indexOf('.') + 1) + '.' + a.file.split('.').pop()).join(', ')})` : '');
+    const out = [
+      'Asset feedback for Orlis Play (repo DPatel304/orlis-play-dev), from the owner\'s asset review page.',
+      'Please make these changes. "Not now" means take the asset out of the games that use it, or replace it with something better; say what each removal changes in those games.',
+      'Where the feedback asks for a new look, change the asset where it lives and keep the games working. Regenerate the review page\'s files afterwards (cd app && node tools/asset-thumbs.mjs for drawn assets, node tools/asset-media.mjs for files).',
+      '',
+      `${mine.length} asset${mine.length === 1 ? '' : 's'}:`
+    ];
+    for (const g of order){
+      out.push('', '## ' + g);
+      for (const a of groups.get(g)){
+        const x = p.get(a.id);
+        out.push(`- ${a.name} [${a.id}] - ${a.kind}, ${a.category}`);
+        out.push(`  Where: ${where(a)}`);
+        if (a.from.length) out.push(`  Used in: ${a.from.map(gameName).join(', ')}`);
+        if (a.colours && a.colours.length) out.push(`  Colours: ${a.colours.map(c => SAY[shortKey(c)] || shortKey(c)).join(', ')}`);
+        if (x.status) out.push(`  Decision: ${STATUS_SAY[x.status]}`);
+        if (x.note) out.push('  Feedback: ' + x.note.split('\n').join('\n    '));
+      }
+    }
+    return out.join('\n');
+  }
   return {
-    counts, lines,
+    counts, lines, prompt,
     routes: (owner) => [
       ['GET', '/api/admin/assets', ({ headers, ip, query }) => {
         owner(headers, ip);
-        const cat = clean(query.get('cat')), st = FILTERS.includes(query.get('status')) ? query.get('status') : 'all', p = picks();
-        const base = CATALOGUE.filter(a => !cat || a.category === cat).map(a => row(a, p.get(a.id)));
-        const c = { all: base.length, kept: 0, new: 0, 'not-now': 0 };
-        for (const r of base){ if (r.status === 'keep') c.kept++; else if (r.status === 'not-now') c['not-now']++; else c.new++; }
-        const rows = base.filter(r => st === 'all' || (st === 'kept' ? r.status === 'keep' : st === 'new' ? !r.status : r.status === 'not-now'));
-        const categories = [...new Set(CATALOGUE.map(a => a.category))].map(name => ({ name, n: CATALOGUE.filter(a => a.category === name).length }));
-        return { total: rows.length, counts: c, ...counts(), categories, rows };
+        const cat = clean(query.get('cat')), game = clean(query.get('game')), kind = KINDS.includes(query.get('kind')) ? query.get('kind') : '';
+        const st = FILTERS.includes(query.get('status')) ? query.get('status') : 'all', p = picks();
+        const inGame = (a) => !game || (game === 'none' ? !a.from.length : a.from.includes(game));
+        const base = ASSETS.filter(a => (!cat || a.category === cat) && inGame(a) && (!kind || a.kind === kind)).map(a => row(a, p.get(a.id)));
+        const c = { all: base.length, kept: 0, new: 0, 'not-now': 0, notes: 0 };
+        for (const r of base){ if (r.status === 'keep') c.kept++; else if (r.status === 'not-now') c['not-now']++; else c.new++; if (r.note) c.notes++; }
+        const rows = base.filter(r => st === 'all' || (st === 'kept' ? r.status === 'keep' : st === 'new' ? !r.status : st === 'notes' ? !!r.note : r.status === 'not-now'));
+        const categories = [...new Set(ASSETS.map(a => a.category))].map(name => ({ name, n: ASSETS.filter(a => a.category === name).length }));
+        const ids = [...new Set(ASSETS.flatMap(a => a.from))];
+        const games = ids.map(id => ({ id, name: gameName(id), n: ASSETS.filter(a => a.from.includes(id)).length })).sort((x, y) => x.name.localeCompare(y.name));
+        const none = ASSETS.filter(a => !a.from.length).length;
+        if (none) games.push({ id: 'none', name: 'Not used by any game', n: none });
+        return { total: rows.length, counts: c, ...counts(), categories, games, rows };
       }],
       /* (before :file, so it isn't taken for one) */
       ['GET', '/api/admin/assets.txt', ({ headers, ip }) => {
         owner(headers, ip);
         return new Raw(Buffer.from(lines() + '\n', 'utf8'), 'orlis-set.txt', 'text/plain; charset=utf-8', { inline: true });
       }],
+      ['GET', '/api/admin/assets/feedback.txt', ({ headers, ip }) => {
+        owner(headers, ip);
+        return new Raw(Buffer.from(prompt(), 'utf8'), 'asset-feedback.txt', 'text/plain; charset=utf-8', { inline: true });
+      }],
+      ['GET', '/api/admin/media/:key', ({ headers, ip, params }) => {
+        owner(headers, ip);
+        const f = Object.hasOwn(MEDIA_FILES, params.key) ? MEDIA_FILES[params.key] : null;
+        if (!f) throw new Fail(404, 'no_asset', 'No such file.');
+        const ext = f.type === 'image/webp' ? '.webp' : '.mp3';
+        return new Raw(Buffer.from(f.data, 'base64'), params.key.replace(/[^a-z0-9.-]/gi, '-') + ext, f.type, { inline: true, cache: 'private, max-age=86400' });
+      }],
       ['GET', '/api/admin/assets/:file', ({ headers, ip, params, query }) => {
         owner(headers, ip);
         const id = params.file.replace(/\.png$/, ''), a = BY_ID.get(id), colour = clean(query.get('colour'));
-        if (!params.file.endsWith('.png') || !a) throw new Fail(404, 'no_asset', 'No such picture.');
+        if (!params.file.endsWith('.png') || !a || a.source !== 'drawn') throw new Fail(404, 'no_asset', 'No such picture.');
         const full = colour ? a.colours.find(c => shortKey(c) === colour) : a.colours[0];
         if (colour && !full) throw new Fail(404, 'no_colour', 'No such colour for this asset.');
         const key = a.colours.length ? id + '@' + full : id;
@@ -70,8 +137,8 @@ export function assetLibrary(db, now = () => new Date()){
         }
         if (Object.hasOwn(body, 'note')){
           if (typeof body.note !== 'string') throw new Fail(400, 'bad_note', 'A note is words.');
-          note = clean(body.note);
-          if (note.length > NOTE_MAX) throw new Fail(400, 'note_long', `Keep the note to ${NOTE_MAX} letters.`);
+          note = tidy(body.note);
+          if (note.length > NOTE_MAX) throw new Fail(400, 'note_long', `Keep the feedback to ${NOTE_MAX} letters.`);
         }
         if (!status && !note) q('DELETE FROM asset_picks WHERE asset_id = ?').run(a.id);
         else q('INSERT INTO asset_picks (asset_id, status, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(asset_id) DO UPDATE SET status = excluded.status, note = excluded.note, updated_at = excluded.updated_at, updated_by = excluded.updated_by')
