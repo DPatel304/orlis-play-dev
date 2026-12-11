@@ -49,6 +49,25 @@ const frost = (a) => { let f = frosted.get(a); if (!f){ const ice = color('sea.s
 const rr = (x, a, b, w, h, q) => { x.beginPath(); x.moveTo(a + q, b); x.arcTo(a + w, b, a + w, b + h, q); x.arcTo(a + w, b + h, a, b + h, q); x.arcTo(a, b + h, a, b, q); x.arcTo(a, b, a + w, b, q); x.closePath(); };
 const dot = (x, px, py, r) => { x.beginPath(); x.arc(px, py, Math.max(0.1, r), 0, Math.PI * 2); };
 
+/* The painted light (2026-12-11, the art rollout): Cubo and every kid are lit like the new pictures - a gentle light from the upper
+   left (a lit top-left, a shaded bottom-right) and a soft shine on the head, body and limbs; the shape, face and colours are as before.
+   ?cubostyle=flat shows the old flat look (today's band and side stripe), ?cubostyle=soft the light over the old band, to compare. */
+let STYLE = 'soft2';
+try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cubostyle'); if (q === 'flat' || q === 'soft' || q === 'soft2') STYLE = q; } catch {}
+/* paintedLight: the same light on any drawn shape (the HUD's paper pieces and the move card use it too, so the shell matches Cubo).
+   shape() traces the path to light; (x0, y0, w, h) its box; k the strength; shine false leaves out the soft shine spot. */
+export function paintedLight(x, shape, x0, y0, w, h, k = 1, { shine = true } = {}){ softShade(x, shape, x0, y0, w, h, k, shine); }
+function softShade(x, shape, x0, y0, w, h, k = 1, shine = true){
+  if (STYLE === 'flat' || typeof x.createLinearGradient !== 'function') return;
+  const g = x.createLinearGradient(x0, y0, x0 + w, y0 + h);
+  if (!g || typeof g.addColorStop !== 'function') return;   /* (a test's stand-in canvas) */
+  x.save(); shape(); x.clip();
+  g.addColorStop(0, alpha('earth.snow', 0.30 * k)); g.addColorStop(0.45, alpha('earth.snow', 0)); g.addColorStop(0.6, alpha('shade.shadow', 0)); g.addColorStop(1, alpha('shade.shadow', 0.28 * k));
+  x.fillStyle = g; x.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+  if (shine){ x.fillStyle = alpha('earth.snow', 0.38 * k); x.beginPath(); x.ellipse(x0 + w * 0.26, y0 + h * 0.2, w * 0.16, h * 0.08, -0.35, 0, Math.PI * 2); x.fill(); }
+  x.restore();
+}
+
 /* ---------- the head: origin at the middle of its top edge; S is the character's height ---------- */
 function drawHead(x, a, S, back, t){
   const c = a.c, hw = S * 0.46, hh = S * 0.42, hx = -hw / 2, hy = 0, q = hw * 0.2, ink = INK();
@@ -56,9 +75,12 @@ function drawHead(x, a, S, back, t){
   /* the cube: base, a light top edge, a shaded side, the thin ink edge */
   x.fillStyle = c; rr(x, hx, hy, hw, hh, q); x.fill();
   x.save(); rr(x, hx, hy, hw, hh, q); x.clip();
-  x.fillStyle = a.light; x.fillRect(hx, hy, hw, hh * 0.14);
-  x.fillStyle = a.shade; x.fillRect(hx + hw * 0.8, hy, hw * 0.2, hh);
+  if (STYLE !== 'soft2'){
+    x.fillStyle = a.light; x.fillRect(hx, hy, hw, hh * 0.14);
+    x.fillStyle = a.shade; x.fillRect(hx + hw * 0.8, hy, hw * 0.2, hh);
+  }
   x.restore();
+  softShade(x, () => rr(x, hx, hy, hw, hh, q), hx, hy, hw, hh);
   x.strokeStyle = ink; x.lineWidth = S * 0.016; rr(x, hx, hy, hw, hh, q); x.stroke();
   const blink = live ? live.blink : (t % 4.3) > 4.18;
   const glance = live && live.look || [0, 0], talk = live && live.talk != null ? live.talk : null;
@@ -150,8 +172,9 @@ function drawTorso(x, a, S, bw, bh){
   if (a.fit === 'stars'){ x.fillStyle = c; const r = S * 0.055; x.beginPath(); for (let k = 0; k < 10; k++){ const an = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? r * 0.45 : r; x.lineTo(Math.cos(an) * R, bh * 0.45 + Math.sin(an) * R); } x.closePath(); x.fill(); }
   if (a.fit === 'overalls'){ x.fillStyle = a.c2; x.fillRect(-bw / 2, bh * 0.45, bw, bh); x.fillRect(-bw * 0.32, 0, bw * 0.14, bh * 0.5); x.fillRect(bw * 0.18, 0, bw * 0.14, bh * 0.5); }
   if (a.fit === 'hoodie'){ x.fillStyle = toneRaw(a, 'shade'); x.fillRect(-bw * 0.22, bh * 0.55, bw * 0.44, bh * 0.3); }
-  x.fillStyle = alpha('shade.shadow', 0.18); x.fillRect(bw * 0.18, 0, bw * 0.4, bh);
+  if (STYLE !== 'soft2'){ x.fillStyle = alpha('shade.shadow', 0.18); x.fillRect(bw * 0.18, 0, bw * 0.4, bh); }
   x.restore();
+  softShade(x, () => rr(x, -bw / 2, 0, bw, bh, S * BODY.r), -bw / 2, 0, bw, bh);
   x.strokeStyle = INK(); x.lineWidth = S * 0.016; rr(x, -bw / 2, 0, bw, bh, S * BODY.r); x.stroke();
   if (a.extra === 'scarf'){ x.fillStyle = a.c2 === c ? color('ui.gold') : a.t2; rr(x, -bw * 0.55, -S * 0.01, bw * 1.1, S * 0.05, S * 0.025); x.fill(); rr(x, bw * 0.1, S * 0.02, S * 0.05, S * 0.1, S * 0.02); x.fill(); }
   x.restore();
@@ -178,6 +201,7 @@ function block(x, S, px, py, th, y0, y1, w, fill, end, pass = 'both'){
   if (pass !== 'ink'){
     rr(x, -w / 2, y0, w, y1 - y0, r); x.fillStyle = fill; x.fill();
     if (end){ x.save(); rr(x, -w / 2, y0, w, y1 - y0, r); x.clip(); x.fillStyle = end.col; x.fillRect(-w / 2 - 1, y1 - end.len, w + 2, end.len + 1); x.restore(); }
+    softShade(x, () => rr(x, -w / 2, y0, w, y1 - y0, r), -w / 2, y0, w, y1 - y0, 0.7);
   }
   if (pass === 'both'){ x.strokeStyle = INK(); x.lineWidth = S * 0.016; x.lineJoin = 'round'; rr(x, -w / 2, y0, w, y1 - y0, r); x.stroke(); }
   x.restore();

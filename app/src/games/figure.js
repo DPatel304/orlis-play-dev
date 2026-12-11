@@ -5,7 +5,7 @@
    Cubo moves like stop-motion: each move is three or four still drawings that repeat, and his face is part of each
    drawing, so he looks excited when his hands go up and strains a little in the squat. */
 import { slot } from './grid.js';
-import { cuboFigure, poseBounds } from '../ui/avatar-art.js';
+import { cuboFigure, poseBounds, paintedLight } from '../ui/avatar-art.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 const L = (a, b, k) => a + (b - a) * k;
 
@@ -118,6 +118,7 @@ export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
   const e = K * CARD.edgeW, rr = K * 0.17, sh = K * 0.045;
   c.fillStyle = palAlpha('shade.shadow', 0.18); c.beginPath(); c.roundRect(-K / 2, -K / 2 + sh, K, K, rr); c.fill();
   c.fillStyle = CARD.fill; c.beginPath(); c.roundRect(-K / 2, -K / 2, K, K, rr); c.fill();
+  paintedLight(c, () => { c.beginPath(); c.roundRect(-K / 2, -K / 2, K, K, rr); }, -K / 2, -K / 2, K, K, 0.55, { shine: false });   /* the painted light, as Cubo's (2026-12-11) */
   c.strokeStyle = CARD.edge; c.lineWidth = e; c.beginPath(); c.roundRect(-K / 2 + e / 2, -K / 2 + e / 2, K - e, K - e, rr - e / 2); c.stroke();
   /* him, big in the card: as big as fits his own drawn box (all four drawings, arrows and marks), which is what he is centred on */
   const b = poseBounds(pose, true), h = Math.min(K * 0.75, K * 0.74 / (b.x1 - b.x0), K * 0.74 / (b.y1 - b.y0));

@@ -27,6 +27,7 @@ const STANDIN = {
 
 /* The games that are packaged, and what the Store shows for them. */
 const BALLOON = '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>';
+const TRAIN = '<rect x="18" y="38" width="44" height="26" rx="5" fill="#fff"/><rect x="26" y="26" width="14" height="14" rx="3" fill="#fff"/><rect x="62" y="44" width="22" height="20" rx="4" fill="#fff"/><circle cx="30" cy="70" r="7" fill="#fff"/><circle cx="52" cy="70" r="7" fill="#fff"/><circle cx="74" cy="70" r="6" fill="#fff"/>';
 export const PACKAGES = {
   'pop-party': {
     entry: 'src/games/pop-party.js',
@@ -41,6 +42,23 @@ export const PACKAGES = {
         { move: 'together', title: 'Play together', line: 'Up to four at once' }
       ],
       icon: { cols: ['#ff7eb3', '#ffa25a'], glyph: BALLOON }
+    }
+  },
+  /* The first game from its own folder (0140), and the first that only comes from the Store in the Windows app (FROM_STORE in
+     src/games/index.js): it tries out Store games running on their own thread (the safety guards plan, 2026-12-11). */
+  'move-train': {
+    entry: 'src/games/move-train/game.js',
+    manifest: {
+      id: 'move-train', name: 'Move Train', version: '1.0', by: 'Orlis Play',
+      blurb: 'Pick the next move, then copy the whole train',
+      about: 'A toy train grows a carriage every round, and each carriage has a move: clap, jump or reach. One child picks the new move, then everyone copies the whole train from the engine to the last carriage.',
+      players: [1, 4], uses: 'body', ages: 4, tags: ['Memory', 'Together'],
+      howto: [
+        { move: 'reach', title: 'Pick a move', line: 'Reach for the card you want' },
+        { move: 'jump', title: 'Copy the train', line: 'Every carriage, in order' },
+        { move: 'together', title: 'Play together', line: 'Up to four at once' }
+      ],
+      icon: { cols: ['#ff4b4b', '#3b82f6'], glyph: TRAIN }
     }
   }
 };

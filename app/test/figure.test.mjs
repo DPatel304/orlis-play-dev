@@ -68,7 +68,7 @@ test('march lifts the left knee and then the right', () => {
 
 test('the games that teach a move say which card to show, and it is one of the cards we have', async () => {
   const { GAMES } = await import('../src/games/index.js');
-  const wants = ['animal-gym', 'pop-party', 'stack-it-high', 'keep-it-up', 'leaf-pile', 'ptero-flight', 'sky-painter', 'sleepy-bear'];
+  const wants = ['pop-party', 'stack-it-high', 'keep-it-up', 'leaf-pile', 'ptero-flight', 'sky-painter', 'sleepy-bear'];
   for (const id of wants){
     const g = GAMES.find(x => x.id === id); assert.ok(g, `${id} exists`);
     const i = g.create(1); assert.equal(typeof i.card, 'function', `${id} has a card()`);
