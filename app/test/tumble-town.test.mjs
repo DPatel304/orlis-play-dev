@@ -59,7 +59,7 @@ const TIER = 4;     /* (the smallest town: the flow tests run real physics, only
 
 /* one whole shot in the world: fly, land, crash until settled */
 function crash(power, lean, tier = 0, until = null, drift = 0){
-  const T = new Town({ tier }); T.startFlight(RELEASE, power, drift);
+  const T = new Town({ steady: true, tier }); T.startFlight(RELEASE, power, drift);
   for (let i = 0; i < FLY_SECS * 30 + 2; i++){ T.flightStep(DT, lean); T.step(DT); }
   let n = 0; while (!(until ? until(T) : T.settled) && n++ < 30 * 90) T.step(DT);
   return T;
@@ -80,16 +80,16 @@ test('shots per group size: 1 child 3 shots, 2 children 2 each, 3 or 4 children 
 
 test('the splines, the town and the tiers: a full town is about four times the first (over 1,500 bodies); lower tiers have fewer buildings and the same chain', () => {
   const s = spline([[0, 0], [0, 10], [10, 20]], 2.7); assert.ok(s.length > 6 && Math.abs(Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) - 2.7) < 0.2);
-  const bodies = DENSITY.map((_, tier) => new Town({ tier }).bodyCount);
+  const bodies = DENSITY.map((_, tier) => new Town({ steady: true, tier }).bodyCount);
   assert.ok(bodies[0] > 1500, `bodies ${bodies}`);
   for (let k = 1; k < bodies.length; k++) assert.ok(bodies[k] < bodies[k - 1], `tier ${k}: ${bodies}`);
-  for (const tier of [0, 4]){ const T = new Town({ tier }); assert.ok(T.dom.some(d => d.line === 'A') && T.dom.some(d => d.line === 'B') && T.dom.some(d => d.line === 'C'), `tier ${tier} keeps all the dominoes`); assert.ok(T.poppers.length >= 1); }
+  for (const tier of [0, 4]){ const T = new Town({ steady: true, tier }); assert.ok(T.dom.some(d => d.line === 'A') && T.dom.some(d => d.line === 'B') && T.dom.some(d => d.line === 'C'), `tier ${tier} keeps all the dominoes`); assert.ok(T.poppers.length >= 1); }
 });
 
 /* the big chain, set up by hand: the tower beside a trolley is knocked so it comes down across it (the owner: "knock over one tower, which knocks over another tower, which hits a car at a
    certain angle and then starts knocking over some dominoes") */
 function chainFrom(tx, tz, d, tier = 1){
-  const T = new Town({ tier }); T.landed = true; T.landedAt = 0;
+  const T = new Town({ steady: true, tier }); T.landed = true; T.landedAt = 0;
   T._tip(T.towers.find(t => t.x === tx && t.z === tz), d, 0.8);
   let n = 0; while (!T.settled && n++ < 30 * 90) T.step(DT);
   return T;
@@ -116,26 +116,26 @@ test('the dominoes are buried: a tower falling straight onto a trolley only squa
     assert.ok(T.trolleys.every(o => !o.done));
   }
   /* a heavy block thrown at the first domino of run A, at volcano 1 and at the rocket */
-  const T = new Town({ tier: 3 }); T.landed = true; T.landedAt = 0;
+  const T = new Town({ steady: true, tier: 3 }); T.landed = true; T.landedAt = 0;
   for (const [x, z] of [[-51, 343], [SET.V1[0], SET.V1[1] - 6], [SET.ROCKET[0], SET.ROCKET[1] - 4]]){ const o = T._box(2, 2, 2, 'earth.snow', x, 1.2, z - 3, ''); o.b.wakeUp(); o.b.velocity.set(0, 0, 14); }
   while (T.s < 6) T.step(DT);
   const i = T.info(); assert.ok(i.mile.a == null && !i.v1 && !i.rocket, JSON.stringify(i.mile));
 });
 
 test('a falling tower tips the next one its top reaches, turned by how far off-centre the blow lands; a tower too far to the side is missed', () => {
-  const T = new Town({ tier: 3 }); T.landed = true; T.landedAt = 0;
+  const T = new Town({ steady: true, tier: 3 }); T.landed = true; T.landedAt = 0;
   const A = T.towers.find(t => t.x === -4 && t.z === 308), B = T.towers.find(t => t.x === 0 && t.z === 317), C = T.towers.find(t => t.x === 4 && t.z === 308);
   T._tip(A, [0.41, 0.91], 0.8); while (T.s < 3) T.step(DT);
   assert.equal(B.hit, true, 'the tower behind is tipped'); assert.ok(B.d[0] > 0.1 && B.d[1] > 0.5, 'and falls on along the way it was pushed: ' + B.d);
   assert.equal(A.state, 2, 'the first tower burst into its blocks');
-  const U = new Town({ tier: 3 }); U.landed = true; U.landedAt = 0;
+  const U = new Town({ steady: true, tier: 3 }); U.landed = true; U.landedAt = 0;
   const A2 = U.towers.find(t => t.x === -4 && t.z === 308); U._tip(A2, [0, 1], 0.8); while (U.s < 3) U.step(DT);
   assert.ok(U.towers.filter(t => t.hit).length === 1, 'straight back between the next row: nothing else tips');
   void C;
 });
 
 test('nothing wakes the whole town: most bodies are still asleep one second after the landing', () => {
-  const T = new Town({ tier: 0 }); T.startFlight(RELEASE, 1);
+  const T = new Town({ steady: true, tier: 0 }); T.startFlight(RELEASE, 1);
   for (let i = 0; i < FLY_SECS * 30 + 2; i++) T.flightStep(DT, 0);
   assert.ok(T.landed); const t0 = T.s; while (T.s < t0 + 1) T.step(DT);
   const info = T.info(); assert.ok(info.awake < info.bodies * 0.1, `awake ${info.awake} of ${info.bodies}`);
@@ -144,18 +144,18 @@ test('nothing wakes the whole town: most bodies are still asleep one second afte
 });
 
 test('leaning moves the landing point (a few metres), power moves it along the plaza, and the ring shows where', () => {
-  const land = (lean, p = 0.6) => { const T = new Town({ tier: TIER }); const f = T.startFlight(RELEASE, p, 0); while (!f.done) T.flightStep(DT, lean); return { x: f.pos.x, z: f.land.z, ring: f.ring.x }; };
+  const land = (lean, p = 0.6) => { const T = new Town({ steady: true, tier: TIER }); const f = T.startFlight(RELEASE, p, 0); while (!f.done) T.flightStep(DT, lean); return { x: f.pos.x, z: f.land.z, ring: f.ring.x }; };
   const c = land(0), r = land(1), l = land(-1);
   assert.ok(Math.abs(c.x) < 0.01, 'no lean and no drift: down the middle');
   /* on its own the ball drifts off the middle (a new side each shot), so the child has to lean to aim */
-  const drifts = [1, 2, 3, 4, 5, 6].map(seed => { const T = new Town({ tier: TIER, seed }); const f = T.startFlight(RELEASE, 0.6); while (!f.done) T.flightStep(DT, 0); return f.pos.x; });
+  const drifts = [1, 2, 3, 4, 5, 6].map(seed => { const T = new Town({ steady: true, tier: TIER, seed }); const f = T.startFlight(RELEASE, 0.6); while (!f.done) T.flightStep(DT, 0); return f.pos.x; });
   assert.ok(drifts.every(x => Math.abs(x) >= DRIFT[0] - 1e-6 && Math.abs(x) <= DRIFT[1] + 1e-6), 'drifts ' + drifts);
   assert.ok(drifts.some(x => x > 0) && drifts.some(x => x < 0), 'both sides: ' + drifts);
   assert.ok(r.x < c.x - 3 && l.x > c.x + 3, `leaning right (the child's right, the screen's right) goes the way it should: ${l.x} ${c.x} ${r.x}`);
   assert.ok(Math.abs(r.x) <= STEER_MAX + 1e-6 && Math.abs(l.x) <= STEER_MAX + 1e-6, 'a few metres, not the whole town');
   assert.ok(land(0, 1).z > land(0, 0).z + 5, 'power sets how far it flies');
   /* the ring tracks the lean while the ball is up */
-  const T = new Town({ tier: TIER }), f = T.startFlight(RELEASE, 0.5); for (let i = 0; i < 90; i++) T.flightStep(DT, 1);
+  const T = new Town({ steady: true, tier: TIER }), f = T.startFlight(RELEASE, 0.5); for (let i = 0; i < 90; i++) T.flightStep(DT, 1);
   assert.ok(f.ring.x < -1, 'the ring has moved: ' + f.ring.x);
 });
 
@@ -170,7 +170,7 @@ test('a jump rumbles the town near the front of the chain: a small impulse that 
   const T = crash(0.6, 0, 1, (t) => t.s > 4); const before = T.awakeCount;
   assert.equal(T.rumble(), true); T.step(DT);
   assert.ok(T.awakeCount >= before, `${before} -> ${T.awakeCount}`); assert.ok(T.out.some(e => e.kind === 'rumble'));
-  assert.equal(new Town({ tier: TIER }).rumble(), false, 'nothing to rumble before the landing');
+  assert.equal(new Town({ steady: true, tier: TIER }).rumble(), false, 'nothing to rumble before the landing');
 });
 
 test('the flow of a shot: walk, crank, walk, run, walk, arms up, throw, fly, crash; each bar fills with the body; the shot goes on its own if nobody moves', () => {
@@ -240,7 +240,7 @@ test('it draws in every stage for one to four children with no WebGL (a plain st
 
 test('a shot that never reaches the golden cupcake still ends: the crash is over once the town goes quiet (the owner found the game stuck after a launch)', () => {
   for (const [power, drift] of [[0.1, 5], [0.6, 0]]){
-    const T = new Town({ tier: 1, seed: 3 }); T.startFlight(RELEASE, power, drift);
+    const T = new Town({ steady: true, tier: 1, seed: 3 }); T.startFlight(RELEASE, power, drift);
     for (const o of T.trolleys) o.knocked = true;      /* (the trolleys are out of play, so this shot cannot reach the cupcake whatever the physics does: cannon-es sub-steps by the clock) */
     for (let i = 0; i < FLY_SECS * 30 + 2; i++){ T.flightStep(DT, 0); T.step(DT); }
     let n = 0; while (!T.settled && n++ < 30 * 120) T.step(DT);

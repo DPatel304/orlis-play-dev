@@ -82,7 +82,10 @@ const D = {
 
 export class Town {
   /* tier: the governor's quality tier (0 best); seed: the layout's jitter (a new one each shot) */
-  constructor({ tier = 0, seed = 7 } = {}){
+  /* steady: step the physics by the clock of the game only (the tests). cannon-es's world.step(dt, elapsed, max) stops its catch-up steps when the
+     real time spent passes one step's length, so on a busy machine (the tests run side by side in CI) the same shot can come out differently. */
+  constructor({ tier = 0, seed = 7, steady = false } = {}){
+    this.steady = steady; this.acc = 0;
     this.tier = tier; this.dens = DENSITY[Math.min(tier, DENSITY.length - 1)]; this.rnd = seeded(seed);
     this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
     const w = this.world; w.allowSleep = true; w.broadphase = new CANNON.SAPBroadphase(w); w.solver.iterations = 10;
@@ -381,7 +384,7 @@ export class Town {
     this.s += sdt;
     if (this.cStart && this.s > this.cStart){ this.cStart = 0; this._startLine('C', 0, 2); }
     /* a nudge if nothing the ball did started the chain (a weak shot still starts it: nothing is lost) */
-    this._dominoes(sdt); this._towers(sdt); this.world.step(1 / 120, sdt, 6);
+    this._dominoes(sdt); this._towers(sdt); if (this.steady){ this.acc += sdt; let k = 0; while (this.acc >= 1 / 120 && k < 6){ this.world.step(1 / 120); this.acc -= 1 / 120; k++; } this.acc %= 1 / 120; } else this.world.step(1 / 120, sdt, 6);
     this._plow();
     for (const [t, d, w] of this.knocks.splice(0)) if (t.state === 0) this._tip(t, d, w);
     /* a trolley that was sent off runs out along its rail (driven, so loose blocks never move it) and starts its domino run at the end */
