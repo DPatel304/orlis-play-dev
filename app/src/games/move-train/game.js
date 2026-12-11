@@ -15,18 +15,11 @@
    holding them up through two reach carriages is fine). With the MOUSE there are no body points: pointing at a card picks it, and a click or a quick sweep of the mouse is "the move" for any carriage.
    THE TIMING: a move counts for the carriage whose window it falls in (lit from s to s + beat, allowed 0.15 s early and late: the tracker reports a move about TRACK_DELAY after it was made;
    none for the mouse). One star each per carriage a pass. */
-import { color } from './assets/palette.js';
-import { Juice, clamp } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { createFx } from '../ui/juice.js';
-import { MomentSlot } from './moments.js';
-import { ClapWatch, CrankWatch } from '../tracking/gestures.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
-import { ArmsUpWatch } from '../tracking/arms-up.js';
-import { crew } from '../ui/crew.js';
-import { body, cuboFigure } from '../ui/avatar-art.js';
-import { scenery, engine, carriage, puff, star, spot, offerCard, offerBubble, cow, tunnelBack, tunnelFront, bridge, speedLines, siding, layout, colOf, CAR } from './move-train-art.js';
+import {
+  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, MomentSlot,
+  ClapWatch, CrankWatch, JumpWatch, HOP, ArmsUpWatch, crew, body, cuboFigure
+} from '../../../kit/index.js';
+import { scenery, engine, carriage, puff, star, spot, offerCard, offerBubble, cow, tunnelBack, tunnelFront, bridge, speedLines, siding, layout, colOf, CAR } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const TAU = Math.PI * 2;
