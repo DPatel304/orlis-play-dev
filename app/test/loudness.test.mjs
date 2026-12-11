@@ -15,7 +15,9 @@ const SONGS = idsIn(SONG_DIR), CUE_IDS = idsIn(CUE_DIR);
 
 test('the targets are the decision\'s: songs -14 LUFS (within 1 LU) and a true peak of at most -1 dBTP', () => {
   assert.equal(TARGETS.songLufs, -14); assert.equal(TARGETS.songTolerance, 1); assert.equal(TARGETS.truePeakMax, -1);
-  assert.deepEqual(SONGS, Object.keys(SONG_DATA).sort(), 'every shipped song is in the table');
+  /* Rocket Race's song left the app (the owner's asset review, 2026-12-11); its grid stays in data.js for the unlisted module White Water borrows from */
+  const RETIRED = new Set(['rocket-race']);
+  assert.deepEqual(SONGS, Object.keys(SONG_DATA).filter(id => !RETIRED.has(id)).sort(), 'every shipped song is in the table');
   assert.deepEqual(Object.keys(table.songs).sort(), SONGS, 'the checked-in measurement has every song');
   assert.deepEqual(Object.keys(table.cues).sort(), CUE_IDS, 'and every cue');
 });
