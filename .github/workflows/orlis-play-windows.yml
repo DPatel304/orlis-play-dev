@@ -123,7 +123,7 @@ jobs:
       # The release: a new GitHub release for each version.
       - name: Build the app and publish it (release)
         if: env.CHANNEL == 'release'
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
