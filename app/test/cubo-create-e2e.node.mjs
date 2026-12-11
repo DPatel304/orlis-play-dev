@@ -297,7 +297,7 @@ test('mouse only: clicks on the big targets, start to a saved, playing game, Cha
   await s.click('.cctile', 3); assert.equal((await st(s)).group, 'toys');
   await s.click('.ccback'); assert.equal((await st(s)).group, null); assert.equal(await s.step(), 'what');
   await s.click('.cctile', 0); assert.equal((await st(s)).group, 'food');
-  await noOverlaps(s, 'what (mouse)');
+  await ready(s); await noOverlaps(s, 'what (mouse)');      /* (the parade floats in from one spot: measure once it has settled, as the remote and body tests do) */
   /* a click on a thing in the parade takes it (the parade floats: click it where it is) */
   const ids = await groupIds(s, 'food');
   const grab = async (i) => { await s.page.locator(`.ccfloat[data-i="${i}"]`).dispatchEvent('click'); };
