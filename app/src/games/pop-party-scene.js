@@ -18,6 +18,7 @@
 import { color, alpha } from './assets/palette.js';
 import { drawSun } from './assets/props.js';
 import { aiOn, pic } from '../ui/art-slots.js';
+import { drawTheme, themeOn } from '../ui/themes.js';
 import { vband, scaledTo } from '../ui/draw-cache.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -90,6 +91,7 @@ export class Scene {
     this.petalCols = theme.petals || null;
     /* the painted meadow (the slot 'meadow-backdrop', the art rollout 2026-12-11) stands in for the code hills on the plain meadow only (not a themed one, Leaf Pile's autumn) */
     this.paintable = !theme.ground;
+    /* on the plain meadow that painted land is the shared Spring theme's (the owner, 2026-12-11) when its pictures are there, else the meadow picture */
     this.beat = NO_BEAT;
     this.t = 0; this.p = 0; this.storm = 0; this.wind = 0; this.joy = 0; this.look = 0;
     this.flowers = [];
@@ -166,7 +168,7 @@ export class Scene {
     this._clouds(c, W, H, L, 0, 0.8);
     if (this.rainbow > 0.01) this._rainbow(c, W, H);
     /* the painted meadow: its hills and flowers (its sky is clear, so the sky, the sun and the clouds above stay the scene's own, through the day) */
-    if (this.paintable && aiOn('meadow-backdrop') && this._painted(c, W, H, L)){
+    if (this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')) && this._painted(c, W, H, L)){
       if (this.flock) this._birds(c, W, H);
       return;
     }
@@ -186,7 +188,7 @@ export class Scene {
   drawFront(c, W, H){
     const L = lighting(this.p);
     const ground = (base) => mix(mix(base, L.light, L.amt), BLACK, L.dark);
-    if (!(this.paintable && aiOn('meadow-backdrop'))) this._grass(c, W, H, ground);      /* (the painted meadow has its own grass and flowers along the front) */
+    if (!(this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')))) this._grass(c, W, H, ground);      /* (the painted meadow has its own grass and flowers along the front) */
     this._flowers(c, W, H);
     if (!this.lite) this._petals(c, W, H);
     this._grain(c, W, H);
@@ -195,14 +197,17 @@ export class Scene {
   /* the painted meadow, lit for the time of day the way the code hills are (the light colour by its amount, then the dusk's darkening):
      made once per step of the day (twelve in a round) at the screen's size, and laid down whole */
   _painted(c, W, H, L){
-    const im = pic('meadow-backdrop'); if (!im || typeof document === 'undefined') return false;
-    const step = Math.round(this.p * 12), key = `${W}x${H}|${step}|${im.src || ''}`;
+    const spring = themeOn('spring'), im = spring ? null : pic('meadow-backdrop');
+    if ((!spring && !im) || typeof document === 'undefined') return false;
+    const step = Math.round(this.p * 12), key = `${W}x${H}|${step}|${spring ? 'spring' : im.src || ''}`;
     if (this._pKey !== key){
       const cv = this._pCv || (this._pCv = document.createElement('canvas'));
       if (!cv.getContext) return false;
       cv.width = W; cv.height = H; const g = cv.getContext('2d'); if (!g) return false;
       const Ls = lighting(step / 12);
-      g.clearRect(0, 0, W, H); g.drawImage(im, 0, 0, W, H);
+      g.clearRect(0, 0, W, H);
+      /* Spring's land only (its hills, trees and meadow): the sky, the sun and the clouds stay the scene's own, through the day */
+      if (spring) drawTheme(g, W, H, 'spring', { sky: false, clouds: false }); else g.drawImage(im, 0, 0, W, H);
       g.globalCompositeOperation = 'source-atop';
       if (Ls.amt > 0){ g.fillStyle = css(Ls.light, Ls.amt); g.fillRect(0, 0, W, H); }
       if (Ls.dark > 0){ g.fillStyle = css(BLACK, Ls.dark); g.fillRect(0, 0, W, H); }
