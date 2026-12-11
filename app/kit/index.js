@@ -44,7 +44,7 @@ export { voice, lineTime } from '../src/audio/voice.js';
 /* ---------- 4. A round: scores, moments, the results stage, the picture library ---------- */
 export { scores, fxState, POP_FONT, POP, popText, popLook, drawScorePop, Juice, clamp, lerp } from '../src/games/common.js';
 export { MOMENT, momentLife, cleanMoment, MomentRun, momentStamp, MomentSlot } from '../src/games/moments.js';
-export { ResultsStage, DESIGN_W, DESIGN_H, lettering, standLandmarks } from '../src/games/results-stage.js';
+export { ResultsStage, DESIGN_W, DESIGN_H, FONT, lettering, standLandmarks } from '../src/games/results-stage.js';
 export { layoutDocks } from '../src/games/hud.js';                            /* (the rest of the HUD comes with the 2D kit) */
 export { gridOf, slot } from '../src/games/grid.js';
 export { PACING } from '../src/games/pacing.js';

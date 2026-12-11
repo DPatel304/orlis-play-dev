@@ -51,7 +51,7 @@ pieces, and Cubo's move cards.
 
 - Scores and pops: `scores`, `fxState`, `POP_FONT`, `POP`, `popText`, `popLook`, `drawScorePop`, `Juice`, `clamp`, `lerp`.
 - Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.
-- The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `lettering`, `standLandmarks`.
+- The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `FONT` (its lettering font), `lettering`, `standLandmarks`.
 - HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`.
 - The picture library: `assets`, `lock`, `unwrap`.
 
