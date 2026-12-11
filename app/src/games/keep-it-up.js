@@ -22,7 +22,7 @@
    Nothing to lose: a ball that lands bounces back up (never lost) and the count starts again gently. The best run is the round's best.
    Nothing ever takes a point away. */
 import { color, alpha } from './assets/palette.js';
-import { SUN_EYES } from './assets/props.js';
+import { SUN_EYES, sunPainted } from './assets/props.js';
 import { Juice } from './common.js';
 import { tuned } from '../tracking/tuning.js';
 import { clearOf, HINT_SECS } from './hud.js';
@@ -611,7 +611,8 @@ class KeepItUp {
     }
     if (this.celebrated != null || t >= ROUND - 2){
       const ex = sx + SUN_EYES[0] * R, ey = sy - R * 0.15;
-      c.fillStyle = color('sky.sun'); c.beginPath(); c.arc(ex, ey, R * 0.16, 0, TAU); c.fill();
+      /* (the eye is covered in the face's own colour: the painted sun's when the art is on) */
+      c.fillStyle = color(sunPainted() ? 'sky.sunFace' : 'sky.sun'); c.beginPath(); c.arc(ex, ey, R * 0.16, 0, TAU); c.fill();
       c.strokeStyle = color('shade.ink'); c.lineWidth = R * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(ex, ey + R * 0.05, R * 0.09, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
     }
     c.restore();

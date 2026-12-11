@@ -13,6 +13,8 @@
    window.__setArt('ai' | 'code') flips it live, for the tools). A slot with no picture, one picked as 'code', one not loaded
    yet, or no Image at all (the Node tests) falls back to the code art, so a swap can never leave a hole. Credits: app/art/CREDITS.md. */
 
+import { setPaintedSun } from '../games/assets/props.js';
+
 let FOUND = {};
 try { FOUND = import.meta.glob('../art/pilot/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FOUND = {}; }   /* (Node, or a Store game bundled without Vite: no glob, no pictures, the code art) */
 /* every file by its name: 'autumn-tree' and 'autumn-tree~2' alike */
@@ -140,3 +142,11 @@ export function drawTinted(c, id, col, x, y, h, o = {}){
   c.restore();
   return true;
 }
+
+/* the shared sun (games/assets/props.js drawSun) is the painted one when its picture is here: drawn upright, rocking by `rot`, warmed
+   toward `col` (a #rrggbb, Pop Party's afternoon) when given */
+setPaintedSun((c, h, rot, col) => {
+  if (!drawPic(c, 'sun', 0, 0, h, { rot })) return false;
+  if (col){ const a = c.globalAlpha; c.globalAlpha = a * 0.45; drawTinted(c, 'sun', col, 0, 0, h, { rot }); c.globalAlpha = a; }
+  return true;
+}, () => aiOn('sun'));
