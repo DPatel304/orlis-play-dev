@@ -116,6 +116,8 @@ const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.1
 /* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
 const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
 export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
+/* the painted clouds: [slot, x, y (their middle, shares of W and H), h (share of H), phase] */
+const CLOUDS = [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]];
 /* Apple Catch's layers: [bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)]; calm strips with one
    ridge each and few flowers (the owner, 2026-12-11: "too many hills, too many layers, and too much happening on the grass") */
 const LAYERS = { far: [0.66, 0.3, 0.1, 1.5], mid: [0.8, 0.28, 0.55, 1.5], near: [1.0, 0.3, 0.3, 1.5] };
@@ -145,8 +147,14 @@ export function stampedOrchard(c, W, H, t = 0){
   g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon'));
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const s = H / 1080;
-  cloud(c, W * 0.24 + Math.sin(t * 0.05) * W * 0.02, H * 0.34, 150 * s, 0.85);
-  cloud(c, W * 0.62 + Math.sin(t * 0.04 + 2) * W * 0.02, H * 0.4, 110 * s, 0.75);
+  /* the clouds: the shared painted ones (the slots 'cloud-puffy', 'cloud-long', 'cloud-small'; the owner, 2026-12-11: "Are the clouds an
+     asset? If not, I'd like them to be"), drifting a little; or the code's */
+  if (aiOn('cloud-puffy')){
+    for (const [id, x, y, h, ph] of CLOUDS) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
+  } else {
+    cloud(c, W * 0.24 + Math.sin(t * 0.05) * W * 0.02, H * 0.34, 150 * s, 0.85);
+    cloud(c, W * 0.62 + Math.sin(t * 0.04 + 2) * W * 0.02, H * 0.4, 110 * s, 0.75);
+  }
   /* the land: the shared layered strips (far, mid, near: ui/layered-ground.js) with the trees standing along the middle hills' tops,
      their feet behind them; or, without them, the one meadow picture */
   if (layered) drawLayer(c, W, H, 'layer-far', LAYERS.far[0], LAYERS.far[1], { shift: LAYERS.far[2], wide: LAYERS.far[3] });
