@@ -301,12 +301,12 @@ function settings(onRecalibrate){
     mark();
     hint = 'Going into a game, coming back and the start screen fade instead of zooming and moving.';
     row('Calmer motion', seg); }
-  /* Home dressed for the season (ui/home-season.js): the real season by default, one season held, or off (the plain Home) */
+  /* Home on the season's land (0149, ui/home-season.js): the real season by default, one season held, or off (the highlighted game's art) */
   { const seg = h('div', 'seg');
     const mark = () => LOOKS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', homeLook() === v));
     for (const [v, label] of LOOKS) seg.appendChild(small(label, () => { if (homeLook() === v) return; sfx.select?.(); setHomeLook(v); mark(); }, 'mode'));
     mark();
-    hint = 'Home dresses up for the season: its land, its colours, and Cubo\'s outfit.';
+    hint = 'Home\'s background is the season\'s painted land. Off shows the highlighted game\'s art.';
     row('Home season', seg); }
 
   /* the app: its version and updates */

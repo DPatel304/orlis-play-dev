@@ -1,6 +1,5 @@
-/* Home's season (the owner, 2026-12-12: "Home on a theme sounds nice, so we can change it out seasonally"; the dressed mock-up he approved: "Let's do it
-   please"). Home follows the real season by default (the northern one: Spring from March, Summer from June, Autumn from September, Winter from December).
-   Settings > Screen > Home season can hold one season, or turn the dressing off (today's plain Home); kept on this PC.
+/* Home's season (the owner, 2026-12-12: "Home on a theme sounds nice, so we can change it out seasonally"; decisions 0148, 0149). Home follows the real season by default (the northern one: Spring from March, Summer from June, Autumn from September, Winter from December).
+   Settings > Screen > Home season can hold one season, or turn it off (the highlighted game's art behind Home); kept on this PC.
 
      homeSeason(date)   -> 'spring' | 'summer' | 'autumn' | 'winter'   (the season of that date)
      homeLook()         -> 'auto' | a season | 'off'                    (the setting)
