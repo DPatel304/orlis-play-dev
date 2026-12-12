@@ -12,8 +12,8 @@
    With no WebGL (Node) the scene is still built and `renderer` is null: render() does nothing and returns false. */
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture } from './gl.js';
-import { createPolish, POLISH_TIERS, skyFog } from './polish.js';
+import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture, Governor } from './gl.js';
+import { createPolish, POLISH_TIERS, pictureSize, skyFog } from './polish.js';
 import { col, shapes, Parts, disposeTree } from './geo.js';
 
 const TAU = Math.PI * 2;
@@ -39,16 +39,17 @@ export const SPRING3D = {
 };
 
 /* a hill: a squashed half sphere */
-function hill(p, x, z, w, h, c){ p.add(shapes.sphere(1, 28, 14), c, { x, y: -h * 0.12, z, sx: w / 2, sy: h, sz: w / 3 }); }
+function hill(p, x, z, w, h, c){ p.add(shapes.sphere(1, 24, 10), c, { x, y: -h * 0.12, z, sx: w / 2, sy: h, sz: w / 3 }); }
 /* a round tree: a trunk and three or four leaf balls, darker below, lighter on the top left (as the 2D tree-green) */
 function tree(p, x, y, z, s, r, mute = 0){
   const T = SPRING3D.tree, hz = col(SPRING3D.sky.horizon), m = (n) => col(n).clone().lerp(hz, mute);
   const L = T.leaves.map(m), trunk = m(T.trunk);
-  p.add(shapes.cyl(0.18 * s, 0.26 * s, 1.6 * s, 10), trunk, { x, y: y + 0.8 * s, z });
-  p.add(shapes.sphere(1.25 * s, 16, 12), L[0], { x, y: y + 2.4 * s, z });
-  p.add(shapes.sphere(0.95 * s, 16, 12), L[1], { x: x - 0.55 * s, y: y + 2.9 * s, z: z + 0.25 * s });
-  p.add(shapes.sphere(0.85 * s, 16, 12), L[1], { x: x + 0.6 * s, y: y + 2.7 * s, z: z + 0.1 * s });
-  p.add(shapes.sphere(0.7 * s, 16, 12), L[2], { x: x - 0.25 * s + (r - 0.5) * 0.3 * s, y: y + 3.45 * s, z: z + 0.35 * s });
+  p.add(shapes.cyl(0.18 * s, 0.26 * s, 1.6 * s, 7), trunk, { x, y: y + 0.8 * s, z });
+  const ws = mute ? 10 : 14, hs = mute ? 7 : 10;   /* (the far trees are small on screen: fewer segments) */
+  p.add(shapes.sphere(1.25 * s, ws, hs), L[0], { x, y: y + 2.4 * s, z });
+  p.add(shapes.sphere(0.95 * s, ws, hs), L[1], { x: x - 0.55 * s, y: y + 2.9 * s, z: z + 0.25 * s });
+  p.add(shapes.sphere(0.85 * s, ws, hs), L[1], { x: x + 0.6 * s, y: y + 2.7 * s, z: z + 0.1 * s });
+  p.add(shapes.sphere(0.7 * s, ws, hs), L[2], { x: x - 0.25 * s + (r - 0.5) * 0.3 * s, y: y + 3.45 * s, z: z + 0.35 * s });
 }
 function bush(p, x, y, z, s, flowers, r){
   const L = SPRING3D.tree.leaves;
@@ -71,7 +72,9 @@ export function meadowH(x, z){
   return k * (0.6 * Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13) + 0.4 * Math.sin(x * 0.05 - z * 0.07));
 }
 
-export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true } = {}){
+/* shadows: real shadow maps (off by default: everything stands on a soft round shadow instead, which looks the same from the sofa and costs nothing; on, the scenery's and the stage's
+   things are drawn a second time each frame for the sun). dpr: the page's pixel ratio (the picture is the TV's own pixels, up to the quality tier's cap). */
+export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true, shadows = false, dpr = 1 } = {}){
   const S = SPRING3D, r = rng(seed), scene = new THREE.Scene(), l = look.light;
   /* the sky: a dome from the high blue down to the pale horizon (fog off: it IS the far colour) */
   const dome = new THREE.SphereGeometry(400, 32, 16), n = dome.attributes.position.count, dc = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Color();
@@ -87,13 +90,13 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(col(l.sun), l.sunI);
   sun.position.set(-18, 26, 14); sun.target.position.set(0, 0, -6); scene.add(sun, sun.target);
-  sun.castShadow = true; const sh = sun.shadow;
+  sun.castShadow = shadows; const sh = sun.shadow;
   sh.camera.left = -30; sh.camera.right = 30; sh.camera.top = 24; sh.camera.bottom = -24; sh.camera.near = 1; sh.camera.far = 90; sh.camera.updateProjectionMatrix();
   sh.bias = look.shadow.bias; sh.normalBias = look.shadow.normalBias; sh.radius = look.shadow.radius; sh.mapSize.set(1024, 1024); if (look.shadow.type === 'vsm') sh.blurSamples = 10;
 
   const mat = litMaterial(look);
   /* the near meadow: one wide sheet with gentle swells, a little lighter on the tops */
-  const gg = new THREE.PlaneGeometry(220, 120, 88, 48); gg.rotateX(-Math.PI / 2); gg.translate(0, 0, -40);
+  const gg = new THREE.PlaneGeometry(220, 120, 66, 36); gg.rotateX(-Math.PI / 2); gg.translate(0, 0, -40);
   const gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), lo = col(S.ground.low), hi = col(S.ground.high);
   for (let i = 0; i < gp.count; i++){ const x = gp.getX(i), z = gp.getZ(i), h = meadowH(x, z); gp.setY(i, h); c.copy(lo).lerp(hi, Math.min(1, Math.max(0, 0.5 + h))); gc.set([c.r, c.g, c.b], i * 3); }
   gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); gg.computeVertexNormals();
@@ -110,13 +113,15 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
   const hills = new THREE.Mesh(hp.build(), mat); hills.receiveShadow = true; scene.add(hills);
 
   /* the trees on the middle ridge and a few nearer; bushes and rocks in the near meadow (one geometry, casting shadows) */
-  const tp = new Parts();
+  const tp = new Parts(), feet = [];   /* feet: [x, z, r] a soft round shadow under each tree, bush and rock (one instanced draw) */
   for (let k = 0; k < S.trees; k++){
     const near = k % 5 === 0, x = -80 + (k + r()) * 160 / S.trees, z = near ? -18 - r() * 8 : S.mid.z + 2 + r() * 4;
-    tree(tp, x, near ? meadowH(x, z) : 3 + r() * 2, z, near ? 0.9 + r() * 0.3 : 1.1 + r() * 0.4, r(), S.mute);
+    const ts = near ? 0.9 + r() * 0.3 : 1.1 + r() * 0.4;
+    tree(tp, x, near ? meadowH(x, z) : 3 + r() * 2, z, ts, r(), S.mute);
+    if (near) feet.push([x + 0.4, z + 0.3, 1.5 * ts]);
   }
-  for (let k = 0; k < S.bushes; k++){ const side = k % 2 ? 1 : -1, x = side * (9 + r() * 22), z = -4 - r() * 12; bush(tp, x, meadowH(x, z), z, 0.9 + r() * 0.6, k % 3 === 0, r()); }
-  for (let k = 0; k < S.rocks; k++){ const side = k % 2 ? 1 : -1, x = side * (7 + r() * 18), z = -2 - r() * 10; rock(tp, x, meadowH(x, z), z, 0.8 + r() * 0.7); }
+  for (let k = 0; k < S.bushes; k++){ const side = k % 2 ? 1 : -1, x = side * (9 + r() * 22), z = -4 - r() * 12; const bs = 0.9 + r() * 0.6; bush(tp, x, meadowH(x, z), z, bs, k % 3 === 0, r()); feet.push([x + 0.2, z + 0.2, 1.1 * bs]); }
+  for (let k = 0; k < S.rocks; k++){ const side = k % 2 ? 1 : -1, x = side * (7 + r() * 18), z = -2 - r() * 10; const rs = 0.8 + r() * 0.7; rock(tp, x, meadowH(x, z), z, rs); feet.push([x + 0.15, z + 0.15, 0.7 * rs]); }
   /* little flowers along the front of the meadow (2D: the flowers in the grass) */
   for (let k = 0; k < S.flowers; k++){
     const x = -16 + r() * 32, z = 4 + r() * 7, y = meadowH(x, z), fc = S.meadowFlowers[k % S.meadowFlowers.length];
@@ -124,7 +129,7 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
     for (let m = 0; m < 5; m++){ const a = m * TAU / 5; tp.add(shapes.sphere(0.07, 6, 4), fc, { x: x + Math.cos(a) * 0.08, y: y + 0.32, z: z + Math.sin(a) * 0.08 }); }
     tp.add(shapes.sphere(0.05, 6, 4), 'sky.sunGlow', { x, y: y + 0.34, z: z + 0.02 });
   }
-  const things = new THREE.Mesh(tp.build(), mat); things.castShadow = true; things.receiveShadow = true; scene.add(things);
+  const things = new THREE.Mesh(tp.build(), mat); things.castShadow = shadows; things.receiveShadow = shadows; scene.add(things);
 
   /* the clouds and the sun: the 2D games' painted pictures on camera-facing cards when the game hands them in, else built in code */
   const cards = [], texs = [];
@@ -144,26 +149,42 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
   /* soft round shadows under the stage's things (a game's balloons, players) */
   const blobMap = blobTexture(true), blobMat = glassMaterial(col('shade.shadow'), look.blob.alpha, { map: blobMap, offset: true });
   const blobGeo = new THREE.CircleGeometry(1, 20); blobGeo.rotateX(-Math.PI / 2);
+  const _m = new THREE.Matrix4();
+  /* shadows off: soft round shadows under the scenery, one draw */
+  if (!shadows && feet.length){
+    const fb = new THREE.InstancedMesh(blobGeo, blobMat, feet.length); fb.renderOrder = 1;
+    feet.forEach(([x, z, rr], i) => fb.setMatrixAt(i, _m.makeScale(rr, 1, rr * 0.8).setPosition(x, meadowH(x, z) + 0.03, z)));
+    fb.instanceMatrix.needsUpdate = true; scene.add(fb);
+  }
 
   const camera = new THREE.PerspectiveCamera(fov, W / H, 0.1, 900);
   camera.position.set(0, 2.2, 14); camera.lookAt(0, 3.4, 0);
-  const canvas = makeCanvas(W, H), renderer = makeRenderer(canvas, look, antialias);
-  let polish = null;
+  /* the quality governor (gl.js): when frames run slow it steps down by itself (smaller shadows, no glow, plain drawing, fewer pixels) and never back up in a round */
+  const gov = new Governor({ tiers: POLISH_TIERS }); let pix = pictureSize(W, H, dpr, gov.cfg);
+  const canvas = makeCanvas(pix.pw, pix.ph), renderer = makeRenderer(canvas, look, antialias);
+  let polish = null, lastNow = 0;
+  const applyTier = () => {
+    if (!renderer) return; const t = gov.cfg; pix = pictureSize(me.W, me.H, me.dpr, t);
+    renderer.setSize(pix.pw, pix.ph, false); polish.resize(pix.pw, pix.ph, t);
+    renderer.shadowMap.enabled = shadows && t.shadow > 0; sun.castShadow = renderer.shadowMap.enabled; if (sun.castShadow){ sh.mapSize.set(t.shadow, t.shadow); if (sh.map){ sh.map.dispose(); sh.map = null; } }
+  };
   if (renderer){
-    renderer.setSize(W, H, false);
-    polish = createPolish(renderer); polish.resize(W, H, POLISH_TIERS[0]);
+    renderer.shadowMap.enabled = shadows;
+    renderer.setSize(pix.pw, pix.ph, false);
+    polish = createPolish(renderer); polish.resize(pix.pw, pix.ph, gov.cfg);
     polish.environment(scene, { top, horizon: hor, ground: col('meadow.grass'), sun: col(l.sun), sunDir: sun.position.clone().normalize(), hemi });
   }
 
   const me = {
-    scene, camera, canvas, renderer, W, H, dead: false, ground: meadowH,
+    scene, camera, canvas, renderer, W, H, dpr, dead: false, ground: meadowH, gov, blobGeo, blobMat,
+    stats: { calls: 0, triangles: 0, frameMs: 16 },
     add(o){ scene.add(o); return o; },
     blob(x, z, rr){ const b = new THREE.Mesh(blobGeo, blobMat); b.position.set(x, meadowH(x, z) + 0.02, z); b.scale.set(rr, 1, rr); b.renderOrder = 1; scene.add(b); return b; },
     /* the game's canvas changed size */
-    resize(w, h){
-      if (w === me.W && h === me.H) return me;
-      me.W = w; me.H = h; camera.aspect = w / h; camera.updateProjectionMatrix();
-      if (renderer){ renderer.setSize(w, h, false); polish.resize(w, h, POLISH_TIERS[0]); }
+    resize(w, h, d = me.dpr){
+      if (w === me.W && h === me.H && d === me.dpr) return me;
+      me.W = w; me.H = h; me.dpr = d; camera.aspect = w / h; camera.updateProjectionMatrix();
+      applyTier();
       return me;
     },
     /* the point on the upright plane z (the stage's) under the picture's point (u, v), both 0..1 from the top left; and how many scene units one picture height is there */
@@ -177,7 +198,11 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
     render(t = 0){
       if (!renderer) return false;
       cards.forEach((s, i) => { if (i < S.clouds.length) s.position.x = S.clouds[i][0] + Math.sin(t * 0.04 + i * 2) * 4; });
-      polish.render(scene, camera); return true;
+      polish.render(scene, camera);
+      const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      if (lastNow){ const f = now - lastNow; me.stats.frameMs += (Math.min(f, 200) - me.stats.frameMs) * 0.1; if (gov.frame(f)) applyTier(); }
+      lastNow = now; me.stats.calls = renderer.info.render.calls; me.stats.triangles = renderer.info.render.triangles;
+      return true;
     },
     dispose(){
       if (me.dead) return; me.dead = true;
