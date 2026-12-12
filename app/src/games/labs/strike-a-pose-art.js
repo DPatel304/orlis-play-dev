@@ -10,6 +10,57 @@ import { OBJECT } from '../balloon-look.js';
 import { kidBody, anglesOf, REACH } from './strike-a-pose-poses.js';
 import { PLAYER_COLORS } from '../../tracking/pose-shared.js';
 import { tone } from '../assets/palette.js';
+import { aiOn, pic } from '../../ui/art-slots.js';
+
+/* Playroom (the owner, 2026-12-12: Toy Works on the Playroom theme, "room 1": wall 1, floor 1, shelf 1, rug 1, all toys): when its pictures are here the hall is a
+   long playroom: the striped wallpaper on both walls and the wooden floor, both drawn in the hall's perspective (in slices, so stripes and planks shrink into the
+   distance), the painted toy shelf along the walls and painted toys standing by them. The belt, the testers and their gantries stay the factory's own (they carry
+   the play). PLAYROOM: wall { tall (px at the toys), every (toy-lengths one picture covers) }, floor { tile (px across at the toys), every }. */
+export const PLAYROOM = { wall: { tall: 1700, every: 3 }, floor: { tile: 520, every: 1 }, toys: ['toy-rings', 'toy-horse', 'toy-blocks', 'toy-drum', 'toy-train', 'toy-ball'] };
+export const PLAYROOM_PICS = ['wall-playroom', 'floor-playroom', 'shelf-toys', ...PLAYROOM.toys];
+export const playroomOn = () => PLAYROOM_PICS.every(id => aiOn(id));
+const pats = new WeakMap();
+function playroomHall(c, W, H, K, Xw, cam){
+  const wall = pic('wall-playroom'), floor = pic('floor-playroom'), cx = W / 2, u = H / 1080;
+  /* the far end and everything above the floor: the wallpaper, at the far end's size */
+  c.fillStyle = color('shade.paper'); c.fillRect(0, 0, W, H);
+  /* the floor, in bands: each band's planks at its own depth */
+  let pat = pats.get(c); if (!pat || pat.im !== floor){ pat = { im: floor, p: c.createPattern(floor, 'repeat') }; pats.set(c, pat); }
+  const F = PLAYROOM.floor, fy = (d) => d * floor.height / F.every;
+  if (pat.p && pat.p.setTransform && typeof DOMMatrix !== 'undefined'){
+    for (let z = K.zNear * 0.9; z < 40; z *= 1.025){
+      const z2 = z * 1.025, y1 = K.y(z), y2 = K.y(z2), d1 = z + cam, d2 = z2 + cam, sx = F.tile * u / floor.width / z, sy = (y1 - y2) / (fy(d2) - fy(d1));
+      pat.p.setTransform(new DOMMatrix().translate(cx, y1).scale(sx, -sy).translate(0, -fy(d1)));
+      c.fillStyle = pat.p; c.fillRect(0, y2 - 1, W, y1 - y2 + 2);
+    }
+  } else { c.fillStyle = color('toy.peach'); c.fillRect(0, K.yv, W, H - K.yv); }
+  /* the two walls, in slices from far to near: each slice a strip of the wallpaper as tall as the wall is there, its foot on the floor line */
+  const Wl = PLAYROOM.wall, pxPerD = wall.width / Wl.every;
+  for (const side of [-1, 1]){
+    for (let z = 30; z > K.zNear * 0.7; z /= 1.05){
+      const z2 = z / 1.05, x1 = cx + side * Xw / z, x2 = cx + side * Xw / z2, yb = K.y(z2), hh = Wl.tall * u / z2, d1 = z2 + cam, du = (z - z2) * pxPerD;
+      let sx0 = ((d1 * pxPerD) % wall.width + wall.width) % wall.width;
+      const left = Math.min(x1, x2), wdt = Math.abs(x2 - x1) + 1, edge = side < 0 ? 0 : W;
+      /* (the slice, then the wall reaching on to the screen's edge above it where the next nearer slice doesn't cover) */
+      const sw = Math.min(du, wall.width - sx0);
+      c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height, left, yb - hh, wdt, hh);
+      if (side < 0 && x2 > 0 && z2 <= K.zNear * 0.75) c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height, 0, yb - hh, x2, hh);
+      if (side > 0 && x2 < W && z2 <= K.zNear * 0.75) c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height, x2, yb - hh, W - x2, hh);
+      void edge;
+    }
+  }
+}
+function playroomThing(c, it, W, H, K, Xw){
+  const z = it.z, s = 1 / z, y = K.y(z), cx = W / 2, u = H / 1080, x = cx + it.side * (Xw - 260 * u) * s;
+  if (it.kind === 'shelf'){ const im = pic('shelf-toys'), h = 520 * u * s, w = h * im.width / im.height; if (x + w < 0 || x - w > W) return true; c.drawImage(im, x - w / 2, y - h, w, h); return true; }
+  if (it.kind === 'crates' || it.kind === 'tank'){
+    const id = PLAYROOM.toys[Math.floor(it.d * 1.7 + (it.side > 0 ? 3 : 0)) % PLAYROOM.toys.length], im = pic(id), h = (id === 'toy-rings' ? 420 : 320) * u * s, w = h * im.width / im.height;
+    if (x + w < 0 || x - w > W) return true;
+    c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(x, y, w * 0.45, h * 0.07, 0, 0, TAU); c.fill();
+    c.drawImage(im, x - w / 2, y - h, w, h); return true;
+  }
+  return false;
+}
 
 const TAU = Math.PI * 2;
 export const HORIZON = 0.3;          /* the horizon, a share of the height */
@@ -117,6 +168,9 @@ export const testerX = (W, lanes, k, s) => W / 2 + (laneX(W, lanes, k) - W / 2) 
 export function backdrop(c, W, H, t, lanes, o = {}){
   const cam = o.cam || 0, K = hallCamera(H), Xw = hallHalf(lanes, W, H), cx = W / 2, u = H / 1080;
   c.save();
+  const room = playroomOn();
+  if (room) playroomHall(c, W, H, K, Xw, cam);
+  else {
   c.fillStyle = color(HALL.wall); c.fillRect(0, 0, W, H);
   const fg = c.createLinearGradient(0, K.yv, 0, H); fg.addColorStop(0, color(HALL.haze)); fg.addColorStop(0.25, color(HALL.floor, 'light')); fg.addColorStop(1, color(HALL.floor));
   c.fillStyle = fg; c.fillRect(0, K.yv, W, H - K.yv);
@@ -126,16 +180,19 @@ export function backdrop(c, W, H, t, lanes, o = {}){
     c.beginPath(); c.moveTo(xf, yf); c.lineTo(xn, yn); c.lineTo(edge, yn); c.lineTo(edge, -10); c.lineTo(xf, -10); c.closePath(); c.fillStyle = color(HALL.wall); c.fill();
     c.beginPath(); c.moveTo(xf, yf); c.lineTo(xn, yn); c.lineTo(xn, yn - 160 * u / K.zNear); c.lineTo(xf, yf - 160 * u / 60); c.closePath(); c.fillStyle = color(HALL.dark, 'light'); c.fill();
   }
+  }
   /* the far end: a soft glow, the hall going on */
   const hg = c.createRadialGradient(cx, K.yv, 10, cx, K.yv, W * 0.35); hg.addColorStop(0, alpha(HALL.haze, 1)); hg.addColorStop(1, alpha(HALL.haze, 0));
   c.fillStyle = hg; c.fillRect(0, 0, W, H * 0.6);
-  /* the floor joints, fixed to the floor */
+  /* the floor joints, fixed to the floor (the playroom's planks have their own) */
+  if (!room){
   c.strokeStyle = alpha('shade.mid', 0.25); c.lineWidth = Math.max(1, 2 * u);
   for (let d = Math.ceil(cam); d < cam + 40; d += 1){ const z = d - cam; if (z < K.zNear) continue; const y = K.y(z); c.globalAlpha = fog(z); c.beginPath(); c.moveTo(cx - Xw / z, y); c.lineTo(cx + Xw / z, y); c.stroke(); }
   c.globalAlpha = 1;
+  }
   /* the map's things, far ones first */
   const vis = MAP.map(it => ({ ...it, z: it.d - cam })).filter(it => it.z > K.zNear * 0.6 && it.z < ZFOG).sort((a, b) => b.z - a.z);
-  for (const it of vis) mapThing(c, it, W, H, K, lanes, Xw);
+  for (const it of vis){ if (room){ c.save(); c.globalAlpha = fog(it.z); const done = playroomThing(c, it, W, H, K, Xw); c.restore(); if (done) continue; } mapThing(c, it, W, H, K, lanes, Xw); }
   /* the one belt, in the same camera */
   belt(c, cx, beltHalf(W, H, lanes), cam, H, K);
   c.restore();
