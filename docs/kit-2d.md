@@ -110,6 +110,24 @@ as `<slot>~<n>.webp`; the **Art picker** (`?artpick`, `app/src/ui/art-picker.js`
 owner pick one for that screen (localStorage `orlis.artpick`), and copies the picks as lines for Claude, who then renames the picked file to the
 slot's name. The folder is read at build time (`import.meta.glob`), so adding a file needs no code change. Credits for every file: `app/art/CREDITS.md`.
 
+## Themes and the theme starter (0144, 0146, 0147)
+A new game's background comes from a theme, never painted or coded for the game:
+
+```js
+import { startTheme, themePieces } from '../kit2d/index.js';
+const bg = startTheme('spring', 'side');        // views: 'side', 'top', '25d' (3D: kit3d's startTheme3D)
+bg.draw(c, W, H, { t });                        // sky, clouds, strips, trees (top: the ground tile; o.scroll slides it)
+const feet = bg.groundY(W, H, x);               // side: the near ground's top at x
+bg.stamp(c, 'tree', x, feet, H * 0.2);          // a theme piece: side 'tree' 'cloud' 'sun' 'moon'; top 'tree' 'bush' 'flowers' 'rock'
+bg.palette.ground;                              // palette names to draw the game's own things in
+```
+
+`bg.draw` returns false when the pictures aren't there; the game then draws its own simple code fallback. `themePieces()` lists every theme's pieces by
+view (`THEME_KIT` in `ui/theme-starter.js` holds the palettes and top-down sets). A 3D game uses `startTheme3D(name, { W, H, dpr, pic })` from `kit3d`: the game
+passes its `pic` lookup and gets the theme's 3D place with the painted pieces on it.
+
+New games use existing pieces only. A new piece or a new theme is made only when the owner explicitly asks for it (0147).
+
 ## Speed
 
 The TV PC may have no strong graphics chip, so the 2D kit is built to be cheap (`docs/draw-speed.md`):
