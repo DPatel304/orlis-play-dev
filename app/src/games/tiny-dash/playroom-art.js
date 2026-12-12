@@ -21,13 +21,10 @@
 
    The world is measured in runner heights (RH): a runner is 1 RH tall and 0.235 of the screen at its own depth; X across (0 the middle), Y up, Z ahead, the camera 8 RH behind the runners (D0). Real perspective
    for the floor; toys are face-on sprites (decision 0039). */
-import { color } from './assets/palette.js';
-import { sprite } from '../ui/draw-cache.js';
-import { body } from '../ui/avatar-art.js';
+import { color, sprite, body, LANE, lanesFor } from '../../../kit/index.js';
 
 export const SPEED = 9;
 export const RHF = 0.235, FEET = 0.925, D0 = 8, TAU = Math.PI * 2;
-import { LANE, lanesFor } from './types/run-route.js';   /* (one lane unit in RH; where each of 1 to 4 runners stands: the Run type's, shared with the art) */
 export { LANE, lanesFor };
 export const EYE = 1.8;                         /* the camera's height above the floor (RH): a top face shows only on a thing lower than this */
 

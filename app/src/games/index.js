@@ -18,7 +18,7 @@ import lostAlienShip from './lost-alien-ship/game.js';
 import snowmanRescue from './snowman-rescue/game.js';
 import popParty3d from './pop-party/game-3d.js';
 import popParty25d from './pop-party/game-25d.js';
-import tinyDash from './tiny-dash.js';
+import tinyDash from './tiny-dash/game.js';
 import ninjaCourse from './ninja-course/game.js';
 import whiteWater from './white-water/game.js';
 import glowBeats from './glow-beats/game.js';

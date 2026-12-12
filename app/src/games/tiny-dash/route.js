@@ -21,9 +21,8 @@
    treat (a sweet or a star: collected by running through it, or leaning into it, in your lane; no card), collect (a line of stars on a ride: not used in 90 s).
    Tiny Dash has exactly two extra moves in 90 s: jump (0:18) and duck (0:56), 38 s apart. */
 import { footprint, TOYS } from './playroom-art.js';
-import { makeRoute, M } from './types/run-route.js';
-export { lanesFor, LANE, WORLD, SIDE, STEP, laneSpan, LAG_MAX, LAG_EASE, WALK, CUE_AHEAD, ZONE_BONUS, TURBO, TREAT, speedOf, zoneDist, HOP, hopAir, RUN_JUMP, JUMP_WINDOW, ZONE, WIDTH, TOWER_OFF,
-  LEAN_GAIN, RIDER_W, steerRange, WAGON, HANDLE, CUE, JITTER, isMoment } from './types/run-route.js';
+import { makeRoute, M } from '../../../kit/index.js';
+/* (the Run type's numbers are no longer re-exported from here: read them from types/run-route.js, or the kit, 0140) */
 
 export const ROUND = 90;
 /* ---------- the zones ---------- */

@@ -67,6 +67,8 @@ A game written as data plus its art; the type's engine runs the round.
 - Course (0103, Ninja Course): `createCourseGame`, `SX` (where the runners stand), and the course helpers `makeCourse`,
   `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
 - Scroll (Paint Plane): `createScrollGame` (`app/src/games/types/scroll.js`).
+- Run (Tiny Dash): `createRunGame`, and the route helpers `makeRoute`, `M`, `speedOf`, `steerRange`, `lanesFor`, `LANE`,
+  `WAGON`, `WORLD` (`app/src/games/types/run.js`, `run-route.js`).
 
 ## 7. Object looks
 
@@ -98,10 +100,11 @@ camera mapping, the director, run art, the polish kit, the studio. Plus the stag
 
 ## Not yet in the kit
 
-Some game art still sits in shared folders and moves to its own game's folder as each game moves (0140): Pop Party's
-scene and balloon animals and the playroom toys (exported by the 2D kit today), and the per-game art in
-`app/src/kit2d/` (river, raft, ballfield, beach, rocket, leaf, glow party...) and `app/src/kit3d/` (Pterry Sky, Tumble
-Town). Those come with their game, not the kit.
+Every game now has its own folder (0140), and the per-game art that was in `app/src/kit2d/` and `app/src/kit3d/` (ballfield,
+beach, leaf, glow party, river friends, Pterry's sky, Tumble Town's town...) moved with its game. Still shared, and in the
+kit until they are split: Pop Party's scene and balloon animals (the 2D kit exports them), the river set (section 8:
+five games use it), and the playroom toys, which the 2D kit exports from Tiny Dash's folder
+(`app/src/games/tiny-dash/playroom-art.js`) because the toys and Tiny Dash's art are one file.
 
 Creator games made in Create use the smaller `Orlis` object (`app/kit/creator/runtime.js`), which will be built from
 this kit.

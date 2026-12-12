@@ -63,6 +63,8 @@ export { PAGE_S } from '../src/ui/transition.js';
 export { createCourseGame, SX } from '../src/games/types/course.js';                 /* Course (0103): an obstacle course raced against your ghost; SX: where the runners stand */
 export { makeCourse, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../src/games/types/course-route.js';
 export { createScrollGame } from '../src/games/types/scroll.js';                     /* Scroll: a side-scrolling flyer (Paint Plane) */
+export { createRunGame } from '../src/games/types/run.js';                         /* Run: a runner game down a route of zones (Tiny Dash) */
+export { makeRoute, M, speedOf, steerRange, lanesFor, LANE, WAGON, WORLD } from '../src/games/types/run-route.js';
 
 /* ---------- 7. Object looks: what a balloon, an apple or a toy wears (pattern and colours) ---------- */
 export { lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT, PATTERN } from '../src/games/balloon-look.js';

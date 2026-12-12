@@ -8,10 +8,9 @@
      the art           tiny-dash-stages.js    each zone's stage drawer, the start's tumble, the finish's leap; playroom-zones.js (the rooms, the moment pictures), playroom-art.js (the toys, the runners)
    The route is fixed and always 1:30 (every game is a 90 s round; a short round, 0079); the shell owns the camera, clock, HUD, cover and results. How a Run game works (detectors, no-fail, score, `auto`)
    is in types/run.js; how a new one is made from data is in docs/game-recipe.md. */
-import { color } from './assets/palette.js';
-import { createRunGame } from './types/run.js';
-import { route, ROUND } from './tiny-dash-route.js';
-import { art } from './tiny-dash-stages.js';
+import { color, createRunGame } from '../../../kit/index.js';
+import { route, ROUND } from './route.js';
+import { art } from './stages.js';
 
 export { ROUND };
 export default createRunGame({
