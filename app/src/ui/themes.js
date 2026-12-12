@@ -31,6 +31,15 @@ export const THEMES = {
     tree: 'autumn-tree',
     trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
   },
+  /* Winter: the same hills under snow (the owner, 2026-12-11: "pips way home and snowman rescue are winter themes"; the '@winter' copies of the strips,
+     turned white with pale blue shade), a softer winter sky, and snowy pines along the rise */
+  winter: {
+    sky: ['sky.mid', 'sky.horizon'],
+    clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
+    far: ['layer-far@winter', 0.66, 0.3, 0.1, 1.5, 'sky.mid', 0.3], mid: ['layer-mid@winter', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@winter', 1.0, 0.3, 0.3, 1.5],
+    tree: 'pine-snow',
+    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+  },
   /* Summer: Keep It Up's beach (the owner, 2026-12-11: "next we need a summer theme and keep it up can be in that one"): the beach sky, the same
      painted clouds, a calm sea from the horizon (0.54) and the sand from the shore (0.7); no trees (the palms were out of place, the owner) */
   summer: {
@@ -73,6 +82,7 @@ export function drawTheme(c, W, H, name, o = {}){
   /* o.cam(c, near): a 2.5D camera (Pop Party 2.5D): moves the canvas for a layer as near as `near` (0 the sky, 1 the stage) before it is drawn, so the layers slide past each other */
   const at = (near, draw) => { if (!o.cam) return draw(); c.save(); o.cam(c, near); draw(); c.restore(); };
   if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h); });
+  if (o.strips === false) return true;   /* just the sky and its clouds (a game drawing its own ground) */
   if (th.far) at(0.25, () => strip(c, W, H, th.far));
   /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
      bright and in front of the last strip (a beach's palms, say) */
