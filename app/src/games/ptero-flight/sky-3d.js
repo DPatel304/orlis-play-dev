@@ -9,11 +9,11 @@
    disc under it instead), only Pterry, the flock, the wonders and the things in the air do. About 60 draw calls and 0.5 to 0.7 million triangles a frame. The kit's Governor steps down by itself:
    smaller shadows, no shadows, then a smaller picture. Palette names only; no model or texture files; nothing here reads the camera. */
 import * as THREE from 'three';
-import { LOOK } from './look.js';
-import { litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial } from './gl.js';
-import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
-import { col, shapes, Parts, pastel, disposeTree } from './geo.js';
-import { alpha } from '../games/assets/palette.js';
+import {
+  LOOK, litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial, createPolish, POLISH_TIERS, pictureSize, dprOf, col, shapes, Parts,
+  pastel, disposeTree
+} from '../../../kit/3d.js';
+import { alpha } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 /* the game's world to the scene: U scene units to one game unit across the ground; Pterry flies at FLY0 + alt * VS over the land (the 2D game flew at 1 to 5 units with trees 1 to 2 tall:

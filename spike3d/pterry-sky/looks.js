@@ -1,7 +1,7 @@
 /* Mock-ups of a better-looking Pterry (owner, 2026-12-09: "Can we make pterry look better?"), shown in the real scene: the real scene is driven as in art.js,
    its own Pterry is hidden and one of these designs flies in its place (same place, turn and wing beat). ?d=0 current, 1 buddy, 2 glider, 3 explorer; window.mk.hero(true) for a close 3/4 view. */
 import * as THREE from '../../app/node_modules/three/build/three.module.js';
-import { createSkyArt } from '../../app/src/kit3d/pterry-sky.js';
+import { createSkyArt } from '../../app/src/games/ptero-flight/sky-3d.js';
 import { Parts, shapes, col } from '../../app/src/kit3d/geo.js';
 import { litMaterial } from '../../app/src/kit3d/gl.js';
 import { LOOK } from '../../app/src/kit3d/look.js';

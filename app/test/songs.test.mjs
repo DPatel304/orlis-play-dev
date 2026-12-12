@@ -278,9 +278,9 @@ test('a song with no sections (Sky Painter: a prompt, no lyrics) is handled clea
   assert.ok(readdirSync(here('../../docs/songs/audio')).includes('sky-painter.mp3'), 'the master stays in docs');
   assert.equal(mp3Kbps(here('../../docs/songs/audio/sky-painter.mp3')), 192);
   /* the game is as long as its song and reads nothing of its sections or its beat */
-  const { default: skyPainter } = await import('../src/games/sky-painter.js');
+  const { default: skyPainter } = await import('../src/games/sky-painter/game.js');
   assert.equal(skyPainter.secs, s.secs);
-  const src = readFileSync(here('../src/games/sky-painter.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = readFileSync(here('../src/games/sky-painter/game.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(src, /\.sections|SONG_DATA|songFor|beatAt/, 'the game follows no section and no beat');
   /* the player opens it ahead, starts it with the round, pauses with the game and stops with the round, as for any song */
   const { el, player } = made();

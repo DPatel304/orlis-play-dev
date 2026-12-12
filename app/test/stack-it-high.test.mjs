@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock } from '../src/games/stack-it-high.js';
-import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-blocks.js';
+import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock } from '../src/games/stack-it-high/game.js';
+import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-it-high/blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
 

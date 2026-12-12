@@ -9,7 +9,7 @@
    For each: the three textures (painted once per picture on offscreen canvases, 1920 x 1080 and up, by `bake`), how thick each layer is
    (in passes of a hand: one pass over a spot is 1), the bits that fly off while it's worn (`bits`), the words, and the scrub sound of
    each layer (from the sound kit's own sounds). Every colour is a palette name. Nothing in here knows about the game's rules. */
-import { color, alpha, tone } from './assets/palette.js';
+import { color, alpha, tone } from '../../../kit/index.js';
 
 const TAU = 6.2832;
 /* a small seeded dice (so a cover looks the same every time it's made for the same picture, in the tests too) */

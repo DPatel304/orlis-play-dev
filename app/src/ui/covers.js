@@ -17,11 +17,11 @@ import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TR
 import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../kit2d/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
-import { bearHead } from '../games/sleepy-bear.js';
-import { whale, background, hotAir } from '../games/sky-painter.js';
+import { bearHead } from '../games/sleepy-bear/game.js';
+import { whale, background, hotAir } from '../games/sky-painter/game.js';
 import { leaf, AUTUMN, AUTUMN_TREES, TREE_AT, TREE_TALL, PILE, drawPile } from '../games/leaf-pile.js';
 import { LEAF_COLS } from '../kit2d/leaf-fx.js';
-import { drawBlock } from '../games/stack-it-high.js';
+import { drawBlock } from '../games/stack-it-high/game.js';
 import tinyDash from '../games/tiny-dash.js';
 import ninjaCourse from '../games/ninja-course/game.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';

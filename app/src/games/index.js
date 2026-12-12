@@ -4,10 +4,10 @@
    adding a game means adding a file and a line here. */
 import popParty from './pop-party.js';
 import lastKnownPosition from './last-known-position/game.js';
-import sleepyBear from './sleepy-bear.js';
+import sleepyBear from './sleepy-bear/game.js';
 import leafPile from './leaf-pile.js';
-import stackItHigh from './stack-it-high.js';
-import skyPainter from './sky-painter.js';
+import stackItHigh from './stack-it-high/game.js';
+import skyPainter from './sky-painter/game.js';
 import keepItUp from './keep-it-up.js';
 import saveTheHarvest from './save-the-harvest.js';
 import padLab from './labs/pad-lab.js';
@@ -28,7 +28,7 @@ import moveTrain from './move-train/game.js';
 import appleCatch from './apple-catch.js';
 import pipsWayHome from './pips-way-home.js';
 import tumbleTown from './tumble-town.js';
-import pterrySky from './pterry-sky.js';
+import pterrySky from './ptero-flight/game.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).

@@ -10,7 +10,7 @@
      extent                   [top, bottom] of the drawing, in drawing units about (x, y), for fitting it on the paper; wide: half its width
      sky                      the palette name of the top of the sky behind it (the rest of the scene is the same for every picture)
    `paint(c, W, H, pic, t, a, fit)` draws a picture the way the game does (the transform from go(a) applied). */
-import { color, alpha, tone } from './assets/palette.js';
+import { color, alpha, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const sh = (n) => tone(color(n), 'shade'), lt = (n) => tone(color(n), 'light');

@@ -4,7 +4,7 @@
    lighter than every player colour (0069), and player colours appear only on the hands (0078).
    Each drawer paints one thing, in pixels, with a size from the screen's height; the covers' own drawing (games/sky-covers.js) is passed in, never
    copied. Nothing here knows about the game's rules: the mock-up (app/tools/sky-painter-mock.html) and the game (games/sky-painter.js) call these. */
-import { color, alpha, tone } from '../games/assets/palette.js';
+import { color, alpha, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };

@@ -13,7 +13,7 @@
 - **No WebGL:** the scene says so and the game draws the old painted picture; the game still plays.
 - **On Home since 2026-12-09 (0136).** It took the painted game's place, its id (`ptero-flight`) and its name, Pterry Flight. The painted game stays only as the no-WebGL picture.
 
-## How it is built (`app/src/kit3d/pterry-sky.js`)
+## How it is built (`app/src/games/ptero-flight/sky-3d.js`)
 - The land is a height function (`landH`): value-noise hills, a domain-warped river line, lakes, a volcano in some 1,100-unit cells. It is drawn as a 5 by 5 ring of 240-unit chunks round Pterry (36 by 36 squares each, normals from the function so the seams do not show); a chunk that falls behind is rebuilt ahead, two a frame at most.
 - Trees, herds and clouds come from each chunk's own numbers and are drawn with one InstancedMesh per kind. Trees cast no shadow (a soft dark disc under each instead); Pterry, the flock, herds, clouds, wonders, rings and fruit do.
 - The game's place (x, z in game units) maps to the scene as X = -3x, Z = 3z (`toScene`, so right stays right seen from behind); Pterry's height is `flyBase + alt * 10`, and so is every ring, fruit and soft cloud's, so flying through one in the game is flying through it on screen.

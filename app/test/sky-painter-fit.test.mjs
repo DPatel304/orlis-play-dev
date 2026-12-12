@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose } from '../src/tracking/pose.js';
-import skyPainter, { ALIVE, GRID, STALL, STARTED, HELPED, reachTop } from '../src/games/sky-painter.js';
+import skyPainter, { ALIVE, GRID, STALL, STARTED, HELPED, reachTop } from '../src/games/sky-painter/game.js';
 import { hudZones } from '../src/games/hud.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -108,7 +108,7 @@ test('the cover goes edge to edge: no clear strip at the top (a short child) and
 test('the move card is drawn by the shell after the game, so it sits on top of the cover', () => {
   const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(src.indexOf('inst.draw(c, W, H)') > 0 && src.indexOf('inst.draw(c, W, H)') < src.indexOf('drawMoveCard(c, W, H, dt);'), 'inst.draw first, then the card');
-  const game = readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../src/games/sky-painter/game.js', import.meta.url), 'utf8');
   assert.doesNotMatch(game, /x < cr && y > ct/, 'nothing carves the card out of the cover');
 });
 
@@ -124,7 +124,7 @@ test('progress counts only the reachable picture area; the unreachable top is no
   assert.ok(g.alive > 0 && g.done === 1, 'the picture is done without touching the top');
   assert.equal(g.painted + 0, g.live, 'painted counts only paper');
   /* alive: the whole cover melts (draw's melt is for every layer: no cell is exempt) */
-  const draw = readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8');
+  const draw = readFileSync(new URL('../src/games/sky-painter/game.js', import.meta.url), 'utf8');
   assert.match(draw, /for \(let j = 2; j >= 0; j--\)\{[^}]*c\.globalAlpha = \(1 - melt\) \* LAYER_ALPHA\[j\]/, 'every layer, the whole canvas, melts (0093: each at its own see-through-ness)');
 });
 

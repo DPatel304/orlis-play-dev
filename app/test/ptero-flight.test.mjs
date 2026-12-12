@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import ptero, { steerOf, skyAt, hash, ROUND, ALT_MIN, ALT_MAX, FIND } from '../src/games/ptero-flight.js';
+import ptero, { steerOf, skyAt, hash, ROUND, ALT_MIN, ALT_MAX, FIND } from '../src/games/ptero-flight/painted.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const arms = (lY, rY, shY = 0.4) => {
