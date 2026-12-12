@@ -26,7 +26,7 @@ export {
 export { sprite, peek, again, clearSprites, spriteStats, vband, vbandIn, scaledTo } from '../ui/draw-cache.js';
 
 /* ---------- 5. Flat props (the playroom's toys and their blocks), and the baked-picture helpers ---------- */
-export { TOY_NAMES, toySprite, putXY, footprint, warmToy, bake, isBaked, spritePic, cube, stackOf } from '../games/playroom-art.js';
+export { TOY_NAMES, toySprite, putXY, footprint, warmToy, bake, isBaked, spritePic, cube, stackOf } from '../games/tiny-dash/playroom-art.js';
 
 /* ---------- 6. Pop Party's painted scene and its balloon animals ---------- */
 export { Scene, lighting } from '../games/pop-party-scene.js';

@@ -154,7 +154,7 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
   const ALLOWED = {
     'src/games/assets/props.js': 'a hand orb\'s glow when it has no colour of its own (the player\'s colour is handed in)',
     'src/games/ptero-flight/painted.js': 'the sky\'s top colour and the teal glider (teal is an object colour, not a player colour)',
-    'src/games/tiny-dash-stages.js': 'the runner\'s colour, from the crew\'s look',
+    'src/games/tiny-dash/stages.js': 'the runner\'s colour, from the crew\'s look',
     'src/games/ninja-course/stages.js': 'the lane\'s start flag: its player\'s colour from the crew',
     'src/games/pop-party/game.js': 'the card\'s accent',
     'src/games/pop-party-scene.js': 'orange, a sunset cloud (orange is not a player colour)',

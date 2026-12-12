@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRunGame, runTimeline } from '../src/games/types/run.js';
 import { makeRoute, M, MOVE_OF, HANDLE } from '../src/games/types/run-route.js';
-import { ZONES, MOMENTS, SURPRISES, CELEBRATE, ROUND, route } from '../src/games/tiny-dash-route.js';
-import { art, LEAP } from '../src/games/tiny-dash-stages.js';
-import tinyDash from '../src/games/tiny-dash.js';
+import { ZONES, MOMENTS, SURPRISES, CELEBRATE, ROUND, route } from '../src/games/tiny-dash/route.js';
+import { art, LEAP } from '../src/games/tiny-dash/stages.js';
+import tinyDash from '../src/games/tiny-dash/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
 const status = (r, id) => r.rules.find(x => x.id === id).status;

@@ -16,7 +16,7 @@ import { makeWorld, Feeder, resetPose, doMove } from './rig.mjs';
 export const DT = 1 / 30;
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
 /* what Tiny Dash uses while running: the stricter jump (tiny-dash-route.js RUN_JUMP) */
-import { RUN_JUMP } from '../../src/games/tiny-dash-route.js';
+import { RUN_JUMP } from '../../src/games/types/run-route.js';
 export const STRICT = RUN_JUMP;
 
 export function trial({ kind = 'adult', move = 'run', seed = 1, secs = 8, lead = 2, tail = 2, jitter, amp = null } = {}){

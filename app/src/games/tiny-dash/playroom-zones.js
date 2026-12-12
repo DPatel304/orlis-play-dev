@@ -16,7 +16,7 @@
 
    Cost: every room is an opaque baked picture copied 1:1 (in two pieces, wall and floor, so a wipe is a plain copy of part); toys are sprites; only the moving things are drawn live (stripes, track, slats, stairs, plank, blanket). */
 import * as A from './playroom-art.js';
-import { aiOn, pic, drawPic } from '../ui/art-slots.js';
+import { aiOn, pic, drawPic, WAGON } from '../../../kit/index.js';
 
 /* Playroom (the owner, 2026-12-12: "tiny dash should be playroom 3d"; room 1's pictures, shared with Toy Works): when its pictures are here, the room's walls are
    the striped wallpaper (its painted skirting on the floor line), its windows the painted window with its curtains, its floor the wooden planks laid in the camera's
@@ -38,8 +38,7 @@ function planks(g, W, P, z0 = -3, z1 = 80){
   }
   void cx; return true;
 }
-import { ZONES, SCENERY, BOX0, BRIDGE, BED, SHELF, BOX, TRACK_S, TOP_GAPS, CITY0, SLIDE } from './tiny-dash-route.js';
-import { WAGON } from './types/run-route.js';
+import { ZONES, SCENERY, BOX0, BRIDGE, BED, SHELF, BOX, TRACK_S, TOP_GAPS, CITY0, SLIDE } from './route.js';
 
 const { c, ha, smooth, clamp, lerp, put, putXY, camera, sxP, syP, floorQuad, addPoly, TAU, probe, obj, RR, EL, PG, CEIL, TUNNEL } = A;
 const zone = (id) => ZONES.find(z => z.id === id);

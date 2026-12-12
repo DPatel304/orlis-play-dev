@@ -22,7 +22,7 @@ import { whale, background, hotAir } from '../games/sky-painter/game.js';
 import { leaf, AUTUMN, AUTUMN_TREES, TREE_AT, TREE_TALL, PILE, drawPile } from '../games/leaf-pile/game.js';
 import { LEAF_COLS } from '../games/leaf-pile/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high/game.js';
-import tinyDash from '../games/tiny-dash.js';
+import tinyDash from '../games/tiny-dash/game.js';
 import ninjaCourse from '../games/ninja-course/game.js';
 import { coverArt as strikeAPoseArt } from '../games/strike-a-pose/art.js';
 import { coverArt as mirrorMeArt } from '../games/strike-a-pose/mirror-me-art.js';
