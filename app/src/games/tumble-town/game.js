@@ -17,9 +17,8 @@
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
 import {
   color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP, body,
-  PAGE_S, riderLeanOf as leanOf
+  PAGE_S, riderLeanOf as leanOf, aiOn, pic
 } from '../../../kit/index.js';
-import { aiOn, pic } from '../../../kit/index.js';
 import { Town, FLY_SECS, POINTS } from './world.js';
 import { createTownArt } from './town-3d.js';
 
