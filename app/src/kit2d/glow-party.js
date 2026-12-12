@@ -14,7 +14,7 @@
    `st.reduced` (the system's reduced-motion setting): the scene is still: a static road with arches standing, no flowing, no streaks, nothing pulsing on the beat.
    Big pictures (the sky, the hills, the road) are baked once with sprite() and laid down; the moving parts (a dozen row lines, a few dozen tiles, a dozen posts, a few arches of bulbs, a few streaks) are
    cheap fills and strokes. Each drawer saves and restores the canvas state, so the transform is left exactly as found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
-import { color, alpha, tone, sprite } from './index.js';
+import { color, alpha, tone, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, pic, aiOn } from './index.js';
 import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
 
 const TAU = Math.PI * 2;
@@ -163,6 +163,7 @@ export function roadLine(D, grid, zs, shape = null){
 /* ---------------------------------------------------------------------------------------------------------------------------- the backdrop
    Sky, stars, hills, the dark ground and the haze along the horizon: one picture the size of the screen, baked once (the road is drawn live: it bends and rolls). */
 function paintBack(g, W, H){
+  if (neonOn()) return paintNeon(g, W, H);
   const sky = H * ROAD.y0;
   const gr = g.createLinearGradient(0, 0, 0, sky);
   gr.addColorStop(0, color('night.sky')); gr.addColorStop(0.7, color('night.dusk')); gr.addColorStop(1, color('dusk.deep'));
@@ -189,6 +190,40 @@ function paintBack(g, W, H){
   const hz = g.createLinearGradient(0, sky - H * 0.07, 0, sky + H * 0.05);
   hz.addColorStop(0, alpha('dusk.high', 0)); hz.addColorStop(0.55, alpha('dusk.high', 0.3)); hz.addColorStop(1, alpha('dusk.high', 0));
   g.fillStyle = hz; g.fillRect(0, sky - H * 0.07, W, H * 0.12);
+}
+/* the backdrop on the Neon Night theme (ui/themes.js, the owner 2026-12-12): its painted hills with the glowing edges, squeezed above the road's horizon (the far and
+   middle hills end at it; the road is the near layer, so the near strip is left out), two of its glowing trees on the middle hills and its lilac wisps;
+   the code sky, stars and haze stay (the moon, out in the breakdown, is the painted one too: party()). Baked once like the old backdrop. */
+const neonOn = () => themeOn('neon') && aiOn('wisp') && aiOn('moon');
+function paintNeon(g, W, H){
+  const th = THEMES.neon, sky = H * ROAD.y0;
+  const gr = g.createLinearGradient(0, 0, 0, sky);
+  gr.addColorStop(0, color('night.sky')); gr.addColorStop(0.7, color('night.dusk')); gr.addColorStop(1, color('dusk.deep'));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = color('night.star');
+  for (let i = 0; i < 46; i++){
+    const x = ((i * 0.6180339 * 7.31) % 1) * W, y = ((i * 0.7548776 * 3.17 + 0.11) % 1) * sky * 0.62, r = H * (0.0016 + ((i * 13) % 5) * 0.0004);
+    g.globalAlpha = 0.45 + ((i * 7) % 5) * 0.1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 0.75;
+  for (const [id, x, y, h] of th.clouds) drawPic(g, id, W * x, H * y * 0.9, H * h);
+  g.globalAlpha = 1;
+  /* [slot, bottom, height] in shares of H: the far hills and the middle hills end just under the horizon, the near strip is the ground */
+  const far = [th.far[0], ROAD.y0 - 0.01, 0.2], mid = [th.mid[0], ROAD.y0 + 0.02, 0.13];
+  drawLayer(g, W, H, far[0], far[1], far[2], { shift: th.far[3], wide: th.far[4] });
+  const tree = pic(th.tree);
+  /* the dark ground on each side of the road, under the middle hills */
+  const fl = g.createLinearGradient(0, sky, 0, H);
+  fl.addColorStop(0, color('night.grass')); fl.addColorStop(1, color('night.shade'));
+  g.fillStyle = fl; g.fillRect(0, sky, W, H - sky);
+  drawLayer(g, W, H, mid[0], mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] });
+  if (tree) for (const [x, h, flip] of [[0.2, 0.12, false], [0.79, 0.14, true]]){
+    const foot = ridgeAt(mid[0], W, H, x * W, mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] }) + H * 0.012;
+    drawPic(g, th.tree, x * W, foot - H * h / 2, H * h, { flip });
+  }
+  const hz = g.createLinearGradient(0, sky - H * 0.05, 0, sky + H * 0.04);
+  hz.addColorStop(0, alpha('dusk.high', 0)); hz.addColorStop(0.55, alpha('dusk.high', 0.18)); hz.addColorStop(1, alpha('dusk.high', 0));
+  g.fillStyle = hz; g.fillRect(0, sky - H * 0.05, W, H * 0.09);
 }
 /* a soft round glow in a colour (a bulb's halo, a pad's glow), baked at its size (for glows that stay one size) */
 function glowDot(c, key, x, y, r, col, a){
@@ -223,7 +258,7 @@ export function party(c, W, H, st){
   const sky = H * ROAD.y0, rs = st.road || roadAt(t, grid, reduced);
   const shape = rs.shape || FLAT;
   c.save();
-  baked(c, 'gb|back|' + W + 'x' + H, 0, 0, W, H, paintBack);
+  baked(c, 'gb|back|' + (neonOn() ? 'neon|' : '') + W + 'x' + H, 0, 0, W, H, paintBack);
   /* twinkling stars, and the moon with its own stars once it is out */
   const moon = clamp(st.moon || 0, 0, 1);
   for (let i = 0; i < 14; i++){
@@ -236,8 +271,11 @@ export function party(c, W, H, st){
     const mx = W * 0.86, my = H * (0.2 + 0.1 * (1 - ease(moon))), r = H * 0.062;
     c.globalAlpha = ease(moon);
     glowDot(c, 'moon', mx, my, r * 3.2, color('night.moon'), 0.55);
-    c.fillStyle = color('night.moon'); c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
-    c.fillStyle = alpha('sky.sunGlow', 0.45); c.beginPath(); c.arc(mx - r * 0.3, my - r * 0.15, r * 0.22, 0, TAU); c.arc(mx + r * 0.32, my + r * 0.28, r * 0.15, 0, TAU); c.fill();
+    if (neonOn()) drawPic(c, 'moon', mx, my, r * 2);
+    else {
+      c.fillStyle = color('night.moon'); c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
+      c.fillStyle = alpha('sky.sunGlow', 0.45); c.beginPath(); c.arc(mx - r * 0.3, my - r * 0.15, r * 0.22, 0, TAU); c.arc(mx + r * 0.32, my + r * 0.28, r * 0.15, 0, TAU); c.fill();
+    }
     c.globalAlpha = 1;
   }
   /* the road's shape for this view (its bends and rises ahead) */
