@@ -3,7 +3,7 @@ const med = (a) => { const b = a.filter(x => x != null && Number.isFinite(x)).so
 const mean = (a) => { const b = a.filter(x => x != null && Number.isFinite(x)); return b.length ? b.reduce((s, x) => s + x, 0) / b.length : null; };
 const f = (v, d = 0) => v == null ? '-' : (Math.round(v * 10 ** d) / 10 ** d).toString();
 export const LU = { '1c': '1 child', '1a': '1 adult', '4c': '4 children', '4m': '2 adults + 2 children' };
-export const ORDER = ['pop-party', 'sky-painter', 'sleepy-bear', 'rocket-race', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
+export const ORDER = ['pop-party', 'sky-painter', 'sleepy-bear', 'rocket-race', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest'];
 
 export function cells(runs, game, lu){
   const rs = runs.filter(r => r.game === game && r.lineup === lu && !r.error);

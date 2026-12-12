@@ -46,4 +46,5 @@ export {
 export { SLOTS, FILES, chosen, picksNow, setPick, aiOn, pic, drawPic, tinted, drawTinted, recoloured, drawRecoloured } from '../ui/art-slots.js';
 export { layersOn, drawLayer, ridgeAt } from '../ui/layered-ground.js';
 export { THEMES, themeOn, drawTheme } from '../ui/themes.js';
+export { startTheme, themePieces, THEME_KIT, VIEWS } from '../ui/theme-starter.js';
 export { CARD, MOTION, POSES, POSE_NAMES, FACES, FACE_NAMES, frameAt, drawCard, figureCard, CARD_HOLD, cardTucker } from '../games/figure.js';

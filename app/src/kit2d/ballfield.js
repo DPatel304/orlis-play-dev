@@ -9,6 +9,7 @@ import { OBJECT } from '../games/balloon-look.js';
 import { star } from './ballpark.js';
 import { raft, rubberDuck, buoy, log, swimRing, crocodile } from './raft.js';
 import { lilyPad, reeds } from './rowing.js';
+import { themeOn, drawPic, drawLayer, ridgeAt } from './index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -81,6 +82,9 @@ function sky(c, v, dusk){
   c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
   if (hy <= 0) return h;
   const wrap = (x) => ((x % (W * 2.2)) + W * 2.2) % (W * 2.2) - W * 0.6;
+  /* the Spring theme (the owner, 2026-12-11: "Big swing should be able to use spring theme, no?"): the painted sun, clouds, far hills and trees past the stadium, turning
+     with the view as the code ones do; the code mountains and hills when its pictures aren't here, and at dusk */
+  if (!dusk && themeOn('spring') && springSky(c, v, hy, shift, wrap)) return h;
   if (!dusk){
     const sx = wrap(W * 0.16 + shift), sy = hy - H * 0.36, sun = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.32);
     sun.addColorStop(0, alpha('sky.sunGlow', 0.9)); sun.addColorStop(0.25, alpha('sky.sun', 0.55)); sun.addColorStop(1, alpha('sky.sun', 0));
@@ -101,6 +105,24 @@ function sky(c, v, dusk){
   return h;
 }
 
+const SPRING_FAR = 0.24, SPRING_MID = 0.13;   /* the far and middle strips' heights (screen heights): lower than a 2D game's, the stadium's horizon is far away */
+function springSky(c, v, hy, shift, wrap){
+  const { W, H } = v;
+  const g = c.createLinearGradient(0, hy - H * 0.9, 0, hy); g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon'));
+  c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
+  if (!drawPic(c, 'sun', wrap(W * 0.16 + shift), hy - H * 0.4, H * 0.2)) return false;
+  for (const [id, x, y, s] of [['cloud-puffy', 0.36, 0.32, 0.1], ['cloud-long', 0.74, 0.4, 0.045], ['cloud-small', 0.93, 0.25, 0.06], ['cloud-puffy', 1.4, 0.3, 0.09], ['cloud-long', -0.2, 0.27, 0.04]]) drawPic(c, id, wrap(W * x + shift * 0.9), hy - H * y, H * s);
+  const tile = (hh) => H * hh * 8 * 1.5, sh = (k, hh) => -(shift * k) / tile(hh);
+  drawLayer(c, W, H, 'layer-far', hy / H, SPRING_FAR, { shift: sh(0.97, SPRING_FAR), wide: 1.5 });
+  /* a row of muted trees along the middle hills */
+  for (const [x, th] of [[0.08, 0.07], [0.23, 0.055], [0.41, 0.065], [0.58, 0.05], [0.77, 0.07], [0.94, 0.06], [1.15, 0.065], [1.4, 0.055]]){
+    const tx = wrap(W * x + shift * 0.95), foot = ridgeAt('layer-mid', W, H, tx, hy / H + 0.004, SPRING_MID, { shift: sh(0.95, SPRING_MID), wide: 1.5 }) + H * 0.012;
+    drawPic(c, 'tree-green', tx, foot - th * H / 2, th * H, { alpha: 0.85 });
+  }
+  drawLayer(c, W, H, 'layer-mid', hy / H + 0.004, SPRING_MID, { shift: sh(0.95, SPRING_MID), wide: 1.5 });
+  return true;
+}
+
 /* ---------- the park ---------- */
 /* reveal: draw the world past the hedge (only for a rare, really big hit; the owner, 2026-12-09: "behind the stadium should be some tall, consistent hedges
    that hide what is happening behind ... I don't want to really see what is going on behind the stadium until we hit a really hard ball") */
@@ -111,7 +133,7 @@ export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
   const { W, H } = v;
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence and the grass inside it */
-  fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color('meadow.lawn'));
+  fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && themeOn('spring') ? 'meadow.grass' : 'meadow.lawn'));   /* (on Spring, the middle hills' green, so the land runs on into them) */
   if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
   hedge(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.fresh'));

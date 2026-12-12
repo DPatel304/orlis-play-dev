@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-12 (0102-0144).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-12 (0102-0147).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -35,6 +35,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The pause card and "Still there?": the game blurred behind, Cubo small above, the word, the game's name and the line, Keep playing and Home on the cream bar; the game's HUD is not drawn under it. The Create landing is a dark meadow with large Cubo, "Make a game" and square slots. ([0102](0102-big-lettering-white-with-an-ink-outline.md))
 - Two kits: the 2D kit, and a soft, cute 3D kit (rounded, soft light, no outlines). Each game uses one: games that move through a space (Tiny Dash) in 3D, fixed-stage games (Pop Party) in 2D. Palette, character, HUD and effects are shared. ([0074](0074-two-kits-2d-and-soft-3d.md), [0038](0038-two-looks-one-family.md))
 - A theme has pieces for every view: side-on strips, top-down tiles and tops, and a 3D place (Spring: `kit3d/spring3d.js`). A 2D game may change between side-on and top-down mid-game, never between 2D and 3D. The 3D kit may show the painted clouds, sun and far hills a game hands in, on cards; it still loads no file itself. Pop Party 3D and Pop Party 2.5D are LABS test games for choosing between full 3D and 2.5D. ([0144](0144-themes-in-every-view.md))
+- A new game starts from the theme starter: it names a theme and a camera view (`startTheme` in 2D, `startTheme3D` in 3D) and gets its background, palette and pieces. New games use existing pieces only; new art is made only when the owner explicitly asks for it. ([0147](0147-theme-starter.md))
 - The 3D look is bright: palette colours at full strength (no pastel wash), soft names swapped for strong ones (`strong()` in kit3d/look.js), more sun and less flat fill light. Every 3D game uses it. ([0130](0130-the-bright-3d-look.md))
 - Every 3D game is drawn through the polish kit (kit3d/polish.js): film-like colour, a sky light, a little glow, clean edges, the TV's own pixels, sky-coloured fog. It steps itself down on a slow PC. No ambient occlusion. ([0131](0131-the-3d-polish-kit.md))
 - 3D games may go on Home once the owner promotes them; Phase 1 is no longer 2D only. Each game still uses one kit; every 3D game uses the bright look and the polish kit and keeps a way to play with no WebGL. Tiny Dash stays in LABS. ([0135](0135-3d-games-may-go-on-home.md), replaces the 2D-only part of [0076](0076-phase-1-is-2d-and-an-asset-library.md)) The look-off is gone; Peekaboo Garden's 3D test, Colour It In and the phone-stick pad test left LABS too (the pad test stays only as a test fixture). ([0119](0119-four-test-games-leave-labs.md))
@@ -59,7 +60,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Each game has its own song, as long as its round, in one Orlis sound: happy kids' pop-rock, one warm solo female singer, simple repeatable lyrics. Songs and singing only: no spoken cues or cheers over them. The game's stages follow the song. Made with ElevenLabs Music, shipped as files. ([0080](0080-one-song-per-game.md))
 
 ## Pacing and game length
-- Every timed game is a 90 s round: built-in, LABS and made in Create. Games with no clock (Tower Defense, Save the Harvest, Last Known Position, the stories) are not changed. ([0115](0115-every-round-is-90-seconds.md), supersedes the length in [0070](0070-three-minute-rounds-and-pacing.md) and [0079](0079-short-rounds.md))
+- Every timed game is a 90 s round: built-in, LABS and made in Create. Games with no clock (Save the Harvest, Last Known Position) are not changed. ([0115](0115-every-round-is-90-seconds.md), supersedes the length in [0070](0070-three-minute-rounds-and-pacing.md) and [0079](0079-short-rounds.md))
 - Every round uses the short-round layers: no rests, the first 15 s teach the main move only, the finale is the last 15 s; the other layers below hold. ([0079](0079-short-rounds.md), [0115](0115-every-round-is-90-seconds.md))
 - Actions every 3 to 5 s. A surprise every 10 to 15 s. A zone or twist every 25 to 35 s. ([0070](0070-three-minute-rounds-and-pacing.md))
 - A new move to learn at most every 30 to 45 s. At most 3 moves plus the main one. ([0070](0070-three-minute-rounds-and-pacing.md)). One exception: Ninja Course teaches five moves, at least 12 s apart, at the owner's request. ([0127](0127-ninja-course-five-moves-and-one-shared-picture.md))
@@ -70,9 +71,10 @@ The rules that are true today, in one place, by topic. Each line points to the r
 ## The games
 - Pop Party is the one perfected Phase 1 game. It is painted 2D and camera only: no phone seats. ([0033](0033-phase1-3d-is-a-trial.md), [0043](0043-pop-party-stays-camera-only.md))
 - Peekaboo Garden (one hider on a phone, camera seekers on the TV) is removed; no listed game uses phones. The pad system stays. ([0143](0143-peekaboo-garden-removed.md), amends [0072](0072-no-peekaboo-in-the-beta.md))
-- The other games (Save the Harvest, Storytime, Animal Gym, Sky Painter, Sleepy Bear, Pterry Flight, a runner) are the roadmap, finished after release. ([0021](0021-phase1-six-games.md), [0022](0022-phase1-one-perfect-game.md))
+- Castle Defense (Tower Defense) and Cubion's Long Way Home (with its Story Player) are removed. Cubo and the shared systems stay. ([0145](0145-castle-defense-and-cubions-long-way-home-removed.md))
+- The other games (Save the Harvest, Animal Gym, Sky Painter, Sleepy Bear, Pterry Flight, a runner) are the roadmap, finished after release. ([0021](0021-phase1-six-games.md), [0022](0022-phase1-one-perfect-game.md))
 - Sky Painter hides every picture under three see-through layers (opaque, about 2/3, about 2/5), each worn through in turn; a mostly-worn layer melts away with a soft whoosh and sparkles (no words); there are no tough patches or falling clumps, only soft puffs and sparkles; a family of two or three uncovers about 2 pictures in 90 s. ([0093](0093-sky-painter-three-see-through-layers.md))
-- Last Known Position and Tower Defense are not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
+- Last Known Position is not reworked onto the palette. ([0041](0041-style-rules-one-colour-per-object.md))
 - Every game is safe for any age: cartoon effects only, no harm, no gore, nothing frightening. The age tag is advice, not a lock. ([0013](0013-safety-floor.md))
 - Pip's Way Home (LABS, in Treasure Trail's place) is a story of about five minutes with four forks; every way leads home, a wrong igloo is a friendly surprise, and it has no clock. Its narrator is on-screen text until the owner chooses recordings. ([0137](0137-pips-way-home-replaces-treasure-trail.md))
 - One exception to "nothing lost": Snowman Rescue (LABS) is a turn-based board game with no clock; if the sun reaches noon the snowman melts and a fresh try starts, each melt taking two sun faces off the die so every family finishes. ([0125](0125-snowman-rescue-can-melt-and-has-no-clock.md))
@@ -172,7 +174,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A `stable` tag marks the last build the owner played on the TV; the TV rolls back by building from it. ([0139](0139-changes-land-by-pull-request.md))
 
 ## The beta
-- Peekaboo Garden (the phone game) is removed. ([0143](0143-peekaboo-garden-removed.md))
+- Peekaboo Garden (the phone game) is removed. ([0143](0143-peekaboo-garden-removed.md)) So are Castle Defense and Cubion's Long Way Home. ([0145](0145-castle-defense-and-cubions-long-way-home-removed.md))
 - The beta starts on **1 February 2027**. That date is the gate; earlier target dates are gone. ([0071](0071-clarifications-dates-pads-edge-testers.md), [0053](0053-two-phases.md))
 - Two testing families install Orlis Play on their own Windows PCs and join the owner's server over the internet with today's sign-in and approval. ([0053](0053-two-phases.md))
 - No new setup flow is built. The owner helps in person or by phone, with a one-page guide. The setup spec waits for Phase 2. ([0053](0053-two-phases.md))

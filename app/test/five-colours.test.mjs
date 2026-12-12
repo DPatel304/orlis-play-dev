@@ -159,7 +159,6 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/games/pop-party.js': 'the card\'s accent',
     'src/games/pop-party-scene.js': 'orange, a sunset cloud (orange is not a player colour)',
     'src/games/hud.js': 'the pill\'s fallback colour before a player has one',
-    'src/games/story-player.js': 'a story card\'s accent',
     'src/games/rocket-race.js': 'the name of the player\'s colour from PLAYER_COLORS',
     'src/games/rowing-race.js': 'the name of the player\'s colour from PLAYER_COLORS (as Rocket Race)',
     'src/games/white-water.js': 'the name of the player\'s colour from PLAYER_COLORS (as River Row)',

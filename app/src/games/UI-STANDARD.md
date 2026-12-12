@@ -144,9 +144,8 @@ a test checks the skill still lists every move card.
 
 - Last Known Position (a story game) uses the corner for the team's level and XP (`hud().panel`, with old emoji icons the shell turns into
   library icons), but has its own boss health, floor pips, Nova and a lesson card, which count as its own world; it is not moved onto the docks
-  yet (the owner may delete it). Castle Defense shows how it is doing in the world (hearts, pennants) and has no HUD to move.
+  yet (the owner may delete it).
 - Sky Painter hides its score (it counts painted cells) and shows the sky painted as its goal.
-- The Cubion story (`story-player.js`) shows no score and no clock; its captions are its own world.
 - The pad lab (`labs/pad-lab.js`) is a test fixture, not in any list (0119): it asks for hint words only.
 
 ## Loosening it
