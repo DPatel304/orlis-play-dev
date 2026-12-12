@@ -29,7 +29,6 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 export const BLURB = {
   'pop-party': 'Reach up and pop the balloons before they float away',
   'last-known-position': 'Run, jump and explore a strange planet',
-  'castle-defense': 'Build towers together and keep the castle safe',
   'rocket-race': 'Wiggle to fly your rocket up through the sky to the moon!',
   'sleepy-bear': 'Dance to the music - then freeze before the bear peeks!',
   'leaf-pile': 'Sweep the autumn leaves into a big pile - then jump in!',
@@ -39,7 +38,6 @@ export const BLURB = {
   'keep-it-up': 'Keep the big beach ball floating up together',
   'ptero-flight': 'Spread your arms like wings and glide over a world of dinosaurs',
   'save-the-harvest': 'Pick the fruit before the cheeky raven gets it!',
-  'cubions-long-way-home': 'A funny story about a little cube learning to move.',
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
   'strike-a-pose': 'Be a toy robot in the factory: make each test\'s shape with your body and get built, part by part!',
@@ -60,7 +58,6 @@ export const BLURB = {
 export const ICONS = {
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
   'last-known-position': { cols: ['#7fb8c9', '#b4c79a'], glyph: 'rocket' },
-  'castle-defense': { cols: ['#10b981', '#a3e635'], glyph: 'tower' },
   'rocket-race': { cols: [color('touch.grape'), color('touch.tangerine')], glyph: 'rocket' },
   'sleepy-bear': { cols: ['#b07a4f', '#f2c48a'], glyph: 'bear' },
   'leaf-pile': { cols: ['#e07b39', '#f2c14e'], glyph: 'leaf' },
@@ -70,7 +67,6 @@ export const ICONS = {
   'keep-it-up': { cols: ['#4da3ff', '#ff7eb3'], glyph: 'ball' },
   'ptero-flight': { cols: ['#e0915b', '#6fc3c0'], glyph: 'wing' },
   'save-the-harvest': { cols: ['#e0603a', '#ffd35c'], glyph: 'apple' },
-  'cubions-long-way-home': { cols: ['#7b6cf6', '#f2b8ff'], glyph: 'book' },
   'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
   'ninja-course': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'sprint' },
   'strike-a-pose': { cols: [color('touch.lagoon'), color('touch.sunflower')], glyph: 'pose' },
@@ -131,7 +127,7 @@ export function looks(g){
 }
 
 /* Games kept off the home screen for now (still there, just not shown). */
-export const HIDDEN = new Set(['last-known-position', 'castle-defense', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'save-the-harvest', 'cubions-long-way-home']);   /* (sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
+export const HIDDEN = new Set(['last-known-position', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'save-the-harvest']);   /* (sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
 /* What's been played lately, newest first (Jump back in). */
 const RECENT = 'orlis.recent';
 export const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r : []; } catch { return []; } };

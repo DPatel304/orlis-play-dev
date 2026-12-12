@@ -3,7 +3,7 @@
 
    Each poster is painted with the game's own scenery, so it looks like what
    you get, with a few of the game's things moving in front: balloons bobbing
-   for Pop Party and the castle. A game without a poster gets a soft wash of its accent colour. */
+   for Pop Party. A game without a poster gets a soft wash of its accent colour. */
 import { Scene } from '../games/pop-party-scene.js';
 import { lookFor, drawLook } from '../games/balloon-look.js';
 import { P as lkpP, RUN as LKP_RUN, drawCorridor, drawBeam, drawCrystal, drawCrew as drawSpaceCrew, setPalette as setLkpPalette } from '../games/lkp-art.js';
@@ -12,7 +12,6 @@ import { finish as finishLkp } from '../games/lkp-world.js';
 import { head } from './avatar-art.js';
 import { GENERIC } from './crew.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
-import { PADS as CASTLE_PADS, along as castleAlong, PATHS as CASTLE_PATHS, drawMeadow, drawCastle, drawTower, drawMonster, drawTree as drawCastleTree, TREES, drawTent, inked } from '../games/castle-art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 
@@ -56,24 +55,6 @@ function lastKnownPosition(){
   };
 }
 
-function castleDefense(){
-  return (c, W, H, t) => {
-    drawMeadow(c, W, H);
-    for (const tr of TREES) drawCastleTree(c, W, H, tr, Math.sin(t * 1.2 + tr.seed) * 0.025);
-    inked(c, H * 0.0024, () => drawTent(c, W, H, t));
-    const things = [];
-    for (const [i, kind, lvl, col] of [[4, 'archer', 5, '#3da9ff'], [7, 'frost', 2, '#ff8a3d'], [9, 'cannon', 3, '#3fcf7f']]){
-      const pad = CASTLE_PADS[i]; things.push({ y: pad.y, f: () => drawTower(c, W, H, pad, kind, lvl, -0.6 + Math.sin(t) * 0.3, col, t) });
-    }
-    for (const [k, kind] of [[0, 'slime'], [1, 'goblin'], [2, 'slime'], [3, 'bat'], [4, 'slime'], [5, 'goblin']]){
-      const p = castleAlong((t * 0.03 + k * 0.15) % 1 * CASTLE_PATHS[0].total, 0);
-      things.push({ y: p.y, f: () => drawMonster(c, p.x * W, p.y * H, H * 0.065, kind, t + k, p.dir, 0, false, 1) });
-    }
-    things.push({ y: 0.88, f: () => drawCastle(c, W, H, t, 15, 15, 3, 0, 0, 6) });
-    inked(c, H * 0.0024, () => things.sort((a, b) => a.y - b.y).forEach(th => th.f()));
-  };
-}
-
 function plain(accent){
   return (c, W, H) => {
     const g = c.createLinearGradient(0, 0, W, H);
@@ -82,7 +63,7 @@ function plain(accent){
   };
 }
 
-const POSTERS = { 'pop-party': popParty, 'last-known-position': lastKnownPosition, 'castle-defense': castleDefense };
+const POSTERS = { 'pop-party': popParty, 'last-known-position': lastKnownPosition };
 
 export function poster(game){
   return (POSTERS[game.id] || (() => plain(game.accent)))();

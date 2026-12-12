@@ -67,7 +67,7 @@ if (opt('nolead')) (await import('../src/tracking/pose.js')).setLead(false);    
 const DT = 1 / 30;
 let PALM = 0;      /* (--palm: the bodies' hands are a palm's length past the wrist the model reports; see tools/playtest/palmcmp.mjs) */
 const { palmHander } = await import('./playtest/palmcmp.mjs');
-const GAME_IDS = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
+const GAME_IDS = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest'];
 const games = String(opt('games', GAME_IDS.join(','))).split(',');   /* (--games made adds the four made-* games) */
 if (games.includes('made')) games.splice(games.indexOf('made'), 1, ...madeMod.MADE_IDS);
 const lineups = String(opt('lineups', '1c,1a,4c,4m')).split(',');
@@ -390,21 +390,6 @@ const PROBES = {
         const off = per.reduce((a, b) => a + b.obstaclesOffered, 0), ok = per.reduce((a, b) => a + b.clean, 0);
         return { completed: per.every(x => x.finished), allDone: per.every(x => x.finished || x.carried), obstaclesOffered: off, obstaclesClean: ok, cleanPct: r2(100 * ok / Math.max(1, off)), perPerson: per,
           times: per.map(x => x.time), winner: g.winner(), zonesEntered: g.entered };
-      }
-    };
-  },
-  'cubions-long-way-home'(ctx){
-    const cards = []; let cur = null, lastCardEnd = 0, longestGap = 0;
-    return {
-      frame(dt, t){
-        const g = ctx.inst, c = g.card && g.card();
-        if (c && !cur){ cur = { card: c, at: t }; longestGap = Math.max(longestGap, t - lastCardEnd); }
-        if (!c && cur){ cur.len = t - cur.at; cards.push(cur); cur = null; lastCardEnd = t; }
-      },
-      finish(t){
-        const g = ctx.inst; longestGap = Math.max(longestGap, t - lastCardEnd);
-        const words = g.beats.reduce((s, b) => s + (b.t ? b.t.trim().split(/\s+/).length : 0), 0);
-        return { beats: g.beats.length, words, cards: cards.length, cardMoves: [...new Set(cards.map(c => c.card))], cardTimeTotal: r2(cards.reduce((s, c) => s + c.len, 0)), longestGapBetweenCards: r2(longestGap), cardAt: cards.map(c => [r2(c.at), c.card, r2(c.len)]), estTotalNoVoice: r2(g.total) };
       }
     };
   }
