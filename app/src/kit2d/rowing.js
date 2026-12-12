@@ -242,7 +242,9 @@ function buoyLine(c, x, H, scroll, t){
   }
   c.restore();
 }
+/* the painted lily pad and reeds, seen from above (the owner, 2026-12-12: "Banks plus lily pads, reeds"), when their pictures are here */
 export function lilyPad(c, x, y, r, rot = 0, flower = false, a = 1){
+  if (drawPic(c, flower && aiOn('lily-pad-flower') ? 'lily-pad-flower' : 'lily-pad', x, y, r * 1.3, { rot, alpha: a })) return;
   c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha *= a;
   ell(c, r * 0.1, r * 0.14, r, r * 0.88); c.fillStyle = alpha('sea.shade', 0.28); c.fill();
   c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, 0.3, TAU - 0.3); c.closePath(); c.fillStyle = color('meadow.leaf'); c.fill();
@@ -255,6 +257,7 @@ export function lilyPad(c, x, y, r, rot = 0, flower = false, a = 1){
   }
 }
 export function reeds(c, x, y, h, t, side = 1){
+  if (drawPic(c, 'reeds', x, y - h * 0.45, h * 1.25, { flip: side < 0, rot: Math.sin(t * 1.4) * 0.04 })) return;
   c.save(); c.lineCap = 'round';
   for (let m = 0; m < 5; m++){
     const dx = (m - 2) * h * 0.09, sway = Math.sin(t * 1.4 + m) * h * 0.04 + side * h * 0.05, top = h * (0.55 + 0.12 * ((m * 7) % 3));
