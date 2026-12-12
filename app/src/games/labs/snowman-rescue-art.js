@@ -6,6 +6,7 @@
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
 import { color, alpha } from '../assets/palette.js';
 import { sprite } from '../../ui/draw-cache.js';
+import { drawTheme, themeOn } from '../../ui/themes.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -59,14 +60,17 @@ function house(g, x, base, w, h, wall, roof, u){
 /* the sky, the lilac hills, houses and pines, and the snow (shared by the board, the win and the melt) */
 export function village(g, W, H, horizon = 0.25){
   const u = H / 1080, base = H * horizon;
-  const sk = g.createLinearGradient(0, 0, 0, base + 60 * u); sk.addColorStop(0, color('sky.high')); sk.addColorStop(1, color('sky.low')); g.fillStyle = sk; g.fillRect(0, 0, W, H);
-  g.fillStyle = color(SHADOW); g.beginPath(); g.moveTo(0, base); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(i * W / 8 - W / 16, base - 75 * u, i * W / 8, base); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  /* Winter's painted sky, snowy hills and pines, squeezed into the band above the square; the code ones when its pictures aren't here */
+  const tH = base / 0.72, k = H / tH;   /* the theme drawn as if the screen were tH tall; its pines kept the old ones' size (about 0.14 H) */
+  const painted = themeOn('winter') && drawTheme(g, W, tH, 'winter', { trees: [[0.24, 0.15 * k, 0.02, false], [0.28, 0.11 * k, 0.02, true], [0.72, 0.12 * k, 0.02, true], [0.77, 0.16 * k, 0.02, false]] });
+  if (!painted){ const sk = g.createLinearGradient(0, 0, 0, base + 60 * u); sk.addColorStop(0, color('sky.high')); sk.addColorStop(1, color('sky.low')); g.fillStyle = sk; g.fillRect(0, 0, W, H); }
+  if (!painted){ g.fillStyle = color(SHADOW); g.beginPath(); g.moveTo(0, base); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(i * W / 8 - W / 16, base - 75 * u, i * W / 8, base); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
   for (const [x, w, h, wall, roof] of [[0.05, 130, 120, 'earth.peach', 'earth.brick'], [0.16, 110, 96, 'room.wallLight', 'earth.plumRoof'], [0.84, 120, 104, 'room.wallLight', 'earth.brick'], [0.95, 140, 120, 'earth.peach', 'earth.plumRoof']]) house(g, W * x, base, w * u, h * u, wall, roof, u);
-  for (const [x, h] of [[0.24, 150], [0.27, 110], [0.73, 130], [0.77, 160]]) pine(g, W * x, base + 8 * u, h * u);
+  if (!painted) for (const [x, h] of [[0.24, 150], [0.27, 110], [0.73, 130], [0.77, 160]]) pine(g, W * x, base + 8 * u, h * u);
   g.fillStyle = color(SNOW); g.beginPath(); g.moveTo(0, base + 22 * u); g.bezierCurveTo(W * 0.3, base - 20 * u, W * 0.7, base, W, base + 22 * u); g.lineTo(W, H); g.lineTo(0, H); g.fill();
 }
 export function square(c, W, H){
-  const img = baked(c, 'sr-square|' + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
+  const img = baked(c, 'sr-square|' + (themeOn('winter') ? 'w|' : '') + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
     village(g, W, H, 0.25);
     const B = boardOf(W, H), u = B.u;
     /* the loop: a packed-snow road with a clear ink edge, so the board reads at a glance from the sofa */

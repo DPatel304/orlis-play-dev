@@ -1335,19 +1335,6 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ the story: copy the card, if you like */
-  'cubions-long-way-home': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst, card = g.card && g.card();
-      if (!card){ p.state = 'wait'; p.mem.cardAt = null; p.releaseHands(now); return; }
-      if (p.mem.cardAt == null){ p.mem.cardAt = now + 0.3; p.mem.movePh = 0; }
-      if (now < p.mem.cardAt){ p.state = 'wait'; return; }
-      p.state = 'on';
-      const m = { reach: 'reach', jump: 'jump', flap: 'flap', squat: 'squat' }[card];
-      if (m) doMove(p, m, now, dt);
-    }
-  },
-
   /* ------------------------------------------------------------ Lost Alien Ship: in the wires room each body reaches for the plugs by its own hands (the left one with the left hand), a little late;
      in the fuel room and the finale they hop every so often (children keener); in the antenna room everyone leans toward home, each a little late and a little off. */
   'lost-alien-ship': {

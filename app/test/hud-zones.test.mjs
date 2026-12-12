@@ -78,7 +78,7 @@ test('the first words of a round are said once, without their pictures', () => {
 
 test('every game\'s first words are short: a painted icon from the library and at most four words, with no emoji', async () => {
   const { GAMES } = await import('../src/games/index.js'); const { assets } = await import('../src/games/assets/index.js');
-  for (const g of GAMES){ if (g.id === 'last-known-position' || g.id === 'castle-defense' || g.id === 'sky-painter' || g.id === 'story-player') continue;
+  for (const g of GAMES){ if (g.id === 'last-known-position' || g.id === 'sky-painter') continue;
     const i = g.create(1), t = i.say && i.say.text; if (!t) continue;
     const words = spoken(t).split(' ').filter(Boolean); assert.ok(words.length <= 4, `${g.id}: "${t}" is ${words.length} words`);
     assert.ok(!/\p{Extended_Pictographic}/u.test(t), `${g.id}: "${t}" has no emoji in it`);

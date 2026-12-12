@@ -1,4 +1,4 @@
-/* "Still there?": has anybody been in view and moving lately? A game that never ends on its own (Tower Defense, Last Known Position)
+/* "Still there?": has anybody been in view and moving lately? A game that never ends on its own (Last Known Position)
    asks main.js to watch for a quiet minute and then wait behind a calm card (nothing is lost: the game just stops stepping).
 
    Moving means a body part (head, shoulders, wrists, hips, ankles) has travelled more than MOVE (a share of the picture's width) from where

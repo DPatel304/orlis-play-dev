@@ -4,14 +4,12 @@
    adding a game means adding a file and a line here. */
 import popParty from './pop-party.js';
 import lastKnownPosition from './lkp-game.js';
-import castleDefense from './castle-defense.js';
 import sleepyBear from './sleepy-bear.js';
 import leafPile from './leaf-pile.js';
 import stackItHigh from './stack-it-high.js';
 import skyPainter from './sky-painter.js';
 import keepItUp from './keep-it-up.js';
 import saveTheHarvest from './save-the-harvest.js';
-import { makeStory } from './story-player.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
 import strikeAPose from './labs/strike-a-pose.js';
@@ -31,7 +29,6 @@ import appleCatch from './apple-catch.js';
 import pipsWayHome from './pips-way-home.js';
 import tumbleTown from './tumble-town.js';
 import pterrySky from './pterry-sky.js';
-import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
@@ -43,7 +40,7 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
    (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, makeStory(cubionsLongWayHome), lastKnownPosition, castleDefense]
+export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, lastKnownPosition]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */

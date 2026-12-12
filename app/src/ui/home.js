@@ -51,7 +51,7 @@ import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
-import { color } from '../games/assets/palette.js';
+import { color, alpha } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
@@ -59,6 +59,8 @@ import { makerFace } from '../create/maker.js';
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
+const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
+const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
 
 /* The pick made this session ({ id, row }): coming back (from a game, or another page) it's still the one (in the row it was picked in). */
 let sessionPick = null;
@@ -338,13 +340,34 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
 
   /* The art cross-fades: the new picture fades in over the old one, which stays whole under it until the new one is fully there (so there is never a dip to the dark between two
      pictures); each drifts the other way (a pan and a zoom, hpan in clean-home.css; `was` keeps the one leaving where it is). */
+  const softs = new Map();
   let settle = null, clock = 0, lastMove = -1, litAt = 0, litEl = null;
   const dirOf = (id) => ([...String(id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2 ? 1 : -1);
+  /* the highlighted game's art, blurred and dimmed (the owner chose "the game's world, blurred", 2026-12-12): drawn down to 40 x 24 and back up to 160 x 96 (a soft blur
+     with no filter), a dark veil over it; once per picture. done(dataUrl) is called when it is made; it returns it at once when it was made before. */
+  const softOf = (url, done) => {
+    if (softs.has(url)) return softs.get(url);
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return url;   /* (nowhere to make it: the picture as it is) */
+    const im = new Image();
+    im.onload = () => {
+      const a = document.createElement('canvas'); a.width = 40; a.height = 24;
+      const b = document.createElement('canvas'); b.width = 160; b.height = 96;
+      const ga = a.getContext('2d'), gb = b.getContext('2d'); if (!ga || !gb) return;
+      ga.imageSmoothingQuality = 'high'; ga.drawImage(im, 0, 0, 40, 24);
+      gb.imageSmoothingQuality = 'high'; gb.drawImage(a, 0, 0, 160, 96);
+      gb.fillStyle = SOFT_VEIL; gb.fillRect(0, 0, 160, 96);
+      let u = ''; try { u = b.toDataURL('image/jpeg', 0.85); } catch { u = url; }
+      softs.set(url, u); done(u);
+    };
+    im.src = url;
+    return null;
+  };
   const setWorld = (url, id = '') => {
     if (url === lastWorld) return;
     lastWorld = url; bg ^= 1;
     const on = layers[bg], off = layers[bg ^ 1];
-    on.style.backgroundImage = url ? `url(${url})` : '';
+    const soft = url && softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; });
+    on.style.backgroundImage = soft ? `url(${soft})` : '';
     on.style.setProperty('--dir', dirOf(id)); on._dir = dirOf(id); on._t0 = clock; on.style.transform = '';
     on.classList.toggle('plain', !url);
     on.classList.remove('was'); on.classList.add('on');
@@ -406,7 +429,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   }
   function slide(t){
     if (!t) return;
-    const view = box.clientWidth - t.rowEl.offsetLeft;
+    /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
+    const k = discovering ? 1 : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
     const over = t.el.offsetLeft + t.el.offsetWidth + t.el.offsetWidth * 0.3 - view;
     t.rowEl.style.transform = `translateX(${-Math.max(0, over)}px)`;
   }

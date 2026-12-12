@@ -168,3 +168,5 @@ Date: YYYY-MM-DD
 | 0142 | Shorter waits between turns: Big Swing with three or four batting has turns of two balls (three turns), shorter pauses and practice swings on the bench; Tumble Town with two or more has quicker walks, a sooner hand-over and everybody jumps in the crash (amends 0129) | Accepted |
 | 0143 | Peekaboo Garden is removed: its code, tablet program, tests, specs and pictures are deleted; the pad system stays (amends 0072) | Accepted |
 | 0144 | A theme is a family of pieces for every view (side-on, top-down, 2.5D, 3D); a 2D game may change between side-on and top-down mid-game, never between 2D and 3D; the 3D kit may show painted pictures a game hands in, on cards (amends 0074) | Accepted |
+| 0145 | Castle Defense and Cubion's Long Way Home are removed: their code, the Story Player, tests, covers and pictures are deleted; Cubo and shared systems stay | Accepted |
+| 0147 | The theme starter: a new game names a theme and a camera view (`startTheme` in 2D, `startTheme3D` in 3D) and gets its background, palette and pieces; new games use existing pieces only, and new art is made only when the owner explicitly asks | Accepted |

@@ -63,6 +63,13 @@ ask the owner before building. A rule changes only by a new decision record.
     A 3D game uses the bright 3D look (0130): colours at full strength through `strong(name)` from
     `kit3d/look.js` (no pastel wash), the kit's `LOOK.light` levels (more sun, less flat fill).
 11. **Nothing on the not-building list**, ever (`docs/not-building.md`).
+12. **Theme starter, existing pieces only** (0146, 0147). Every new game starts from a theme and a
+    camera view: `startTheme(name, view)` from `kit2d` ('side', 'top', '25d') or `startTheme3D(name,
+    { pic })` from `kit3d`. It gives the whole background, the palette names and the theme's pieces
+    to stamp (`themePieces()` lists them all). Use existing pieces only. **New art (a new piece or a
+    new theme) only when the owner explicitly asks for it**; if the game seems to need one, say so on
+    the intake card and wait. Backgrounds stay very simple: layers of shared pieces, never one
+    picture painted for the game.
 
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one
@@ -74,6 +81,8 @@ reply from the owner, and they stop most revision rounds before they start.
    - path: **quick** (kit words only, `docs/kit-words.md`, published with `orlis test`) or
      **full** (its own code and art, LABS). Recommend quick whenever the idea fits the kit's
      words; say what would need the full path;
+   - the theme and camera view (for example "Spring, side view"), and the theme pieces you'd stamp;
+     any new art the game would need, as a question (it is made only if the owner asks);
    - the parts you'd use, by name from `docs/kit-words.md` (scene, pieces, move card, sounds),
      and anything missing from the kit.
 3. **One-paragraph brief.** What the children do, what happens on a touch, the surprise
