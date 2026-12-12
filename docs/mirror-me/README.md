@@ -48,7 +48,7 @@ judging), 3 s in the finale. Moves: reach (main), lean from 0:35, side from 1:15
 - Size and place never count: a small child copies a grown-up as well as the other way round (tested).
 
 ## Where it is
-- `app/src/games/labs/mirror-me.js` (the game), `mirror-me-round.js` (the plan, the pose, the match, the timeline), `mirror-me-art.js` (the stage, podium,
+- `app/src/games/strike-a-pose/mirror-me.js` (the game), `mirror-me-round.js` (the plan, the pose, the match, the timeline), `mirror-me-art.js` (the stage, podium,
   mirrors, cut-out, ghost, picture ideas, cover). Registered in `LABS` (`app/src/games/index.js`); cover in `app/src/ui/covers.js`; tile and blurb in `app/src/ui/menu.js`.
 - Tests `app/test/mirror-me.test.mjs` (10: registration, pacing for both plans and three seeds, the plan, the pose, the match, the rotation, and whole rounds for
   1, 2 and 4 scripted children). Three shared checks were extended to include it: `no-purple-no-hand-dots` (it says `noHands`), `five-colours` (Cubo's own blue

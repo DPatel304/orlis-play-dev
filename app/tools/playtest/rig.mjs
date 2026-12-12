@@ -17,7 +17,7 @@
    own picture scale (picture height of the person / real height). */
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
-import { POSES as SAP_POSES } from '../../src/games/labs/strike-a-pose-poses.js';
+import { POSES as SAP_POSES } from '../../src/games/strike-a-pose/poses.js';
 
 export const W = 1920, H = 1080, A = 16 / 9;
 const LEAN_SIGN = 1;

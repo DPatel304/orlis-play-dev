@@ -84,6 +84,11 @@ Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
   `boulder`, `fallLip`, `plunge`, `ring`, `gateStar`, `rushLines`, `beachBall`, `swimRing`, `barrel`, `bumper`,
   `crocodile` (`kit2d/raft.js`); `bird` (`kit2d/rocket.js`).
 
+## 9. Body angles
+
+A body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test): `limbAngles`, `angleDiff`,
+`visOf`, `SEEN` (`app/src/games/labs/mirror-cubo-math.js`).
+
 ## 3D (`app/kit/3d.js`)
 
 All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,

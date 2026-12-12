@@ -37,7 +37,7 @@ const VIRTUAL = () => {
 /* In the page: take the children over. kids: [{ lead (s before a wall they are in its shape), miss (every n-th wall they get wrong; 0 never), x (share of the picture) }] */
 async function takeOver(page, kids){
   await page.evaluate(async (kids) => {
-    const P = await import('/src/games/labs/strike-a-pose-poses.js'), M = await import('/src/games/labs/mirror-cubo-math.js'), { pose } = await import('/src/tracking/pose.js');
+    const P = await import('/src/games/strike-a-pose/poses.js'), M = await import('/src/games/labs/mirror-cubo-math.js'), { pose } = await import('/src/tracking/pose.js');
     const inst = window.__round(), step = Object.getPrototypeOf(inst).step;
     const cur = kids.map(() => ({ ...P.STAND }));
     const lerp = (a, b, k) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k;

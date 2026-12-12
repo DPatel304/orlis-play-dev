@@ -4,8 +4,8 @@
    Angles are Strike a Pose's (strike-a-pose-poses.js, from mirror-cubo-math.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an
    arm is [upper, fore], a leg [thigh, shin]. Both the leader and the copiers see themselves mirrored, so copying the cut-out as it looks on screen is copying
    it as a mirror would. Only directions are compared, never sizes or places, so a small child copies a grown-up as well as the other way round. */
-import { angleDiff } from './mirror-cubo-math.js';
-import { POSES, STAND, MATCH, anglesOf, seededRandom } from './strike-a-pose-poses.js';
+import { angleDiff } from '../../../kit/index.js';
+import { POSES, STAND, MATCH, anglesOf, seededRandom } from './poses.js';
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the round */
 /* A turn is TURN seconds: the leader poses for POSE seconds ("Snap!" at the end of it turns their pose into the cut-out), the others copy for COPY seconds,
