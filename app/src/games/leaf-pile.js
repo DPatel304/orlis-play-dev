@@ -34,6 +34,7 @@ import { Scene, rgbOf } from './pop-party-scene.js';
 import { Avatars } from '../ui/avatars.js';
 import { MomentSlot } from './moments.js';
 import { aiOn, pic, drawPic, drawTinted } from '../ui/art-slots.js';
+import { drawTheme } from '../ui/themes.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -44,6 +45,8 @@ export { leaf };
 export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_END;
 /* the AI tree: where its foot stands (screen fractions: on the near meadow of the autumn backdrop) and how tall it is (in 900ths of the screen's height) */
 export const TREE_AT = { x: 0.22, y: 0.83 }, TREE_TALL = 500;
+/* the Autumn theme's far trees here ([x, h, sink, flip], ui/themes.js): right of the big tree */
+const AUTUMN_TREES = [[0.45, 0.13, 0.03, true], [0.6, 0.18, 0.035, false], [0.74, 0.22, 0.03, true], [0.87, 0.16, 0.04, false], [0.97, 0.2, 0.035, true]];
 /* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest, and it is
    still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
 export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
@@ -515,7 +518,9 @@ class LeafPile {
   draw(c, W, H){
     const U = H / 900;
     /* the AI art pilot (the art slots, ui/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
-    if (aiOn('orchard-backdrop@autumn')) drawPic(c, 'orchard-backdrop@autumn', W / 2, H / 2, H, { w: W });
+    /* the shared Autumn theme first (the owner, 2026-12-11), its trees kept clear of the big one on the left */
+    if (drawTheme(c, W, H, 'autumn', { t: this.t, trees: AUTUMN_TREES })){ /* drawn */ }
+    else if (aiOn('orchard-backdrop@autumn')) drawPic(c, 'orchard-backdrop@autumn', W / 2, H / 2, H, { w: W });
     else this.scene.drawBack(c, W, H);
     /* the big tree (it shakes in the leaf shower) */
     const tp = pic('autumn-tree');
