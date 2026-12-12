@@ -164,8 +164,11 @@ export class Scene {
       c.fillStyle = sky; c.fillRect(0, 0, W, H);
     }
 
+    /* (this.cam: Pop Party 2.5D's camera, see themes.js drawTheme's o.cam; unset in Pop Party) */
+    if (this.cam){ c.save(); this.cam(c, 0); }
     this._sun(c, W, H, L);
     this._clouds(c, W, H, L, 0, 0.8);
+    if (this.cam) c.restore();
     if (this.rainbow > 0.01) this._rainbow(c, W, H);
     /* the painted meadow: its hills and flowers (its sky is clear, so the sky, the sun and the clouds above stay the scene's own, through the day) */
     if (this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')) && this._painted(c, W, H, L)){
@@ -199,15 +202,15 @@ export class Scene {
   _painted(c, W, H, L){
     const spring = themeOn('spring'), im = spring ? null : pic('meadow-backdrop');
     if ((!spring && !im) || typeof document === 'undefined') return false;
-    const step = Math.round(this.p * 12), key = `${W}x${H}|${step}|${spring ? 'spring' : im.src || ''}`;
-    if (this._pKey !== key){
+    const step = Math.round(this.p * 12), key = this.cam ? null : `${W}x${H}|${step}|${spring ? 'spring' : im.src || ''}`;   /* (with a moving camera it is drawn afresh each frame) */
+    if (key === null || this._pKey !== key){
       const cv = this._pCv || (this._pCv = document.createElement('canvas'));
       if (!cv.getContext) return false;
-      cv.width = W; cv.height = H; const g = cv.getContext('2d'); if (!g) return false;
+      if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } const g = cv.getContext('2d'); if (!g) return false;
       const Ls = lighting(step / 12);
       g.clearRect(0, 0, W, H);
       /* Spring's land only (its hills, trees and meadow): the sky, the sun and the clouds stay the scene's own, through the day */
-      if (spring) drawTheme(g, W, H, 'spring', { sky: false, clouds: false }); else g.drawImage(im, 0, 0, W, H);
+      if (spring) drawTheme(g, W, H, 'spring', { sky: false, clouds: false, cam: this.cam }); else g.drawImage(im, 0, 0, W, H);
       g.globalCompositeOperation = 'source-atop';
       if (Ls.amt > 0){ g.fillStyle = css(Ls.light, Ls.amt); g.fillRect(0, 0, W, H); }
       if (Ls.dark > 0){ g.fillStyle = css(BLACK, Ls.dark); g.fillRect(0, 0, W, H); }
