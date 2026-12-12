@@ -3,14 +3,11 @@
      kit.loadThree()      three.js (the listed parts, three-lite.js), loaded on first call into its own chunk
      kit.color(name)      a palette colour by name ('meadow.fresh'), kit.color(name, 'shade' | 'light') for its tone
      kit.assets           the painted asset library: kit.assets.draw(ctx, 'tree', x, y, size)
-     kit.garden           Peekaboo's world and rules constants: createWorld, KINDS, SPEED, DEAD_ZONE, LIGHT_RADIUS, FAR, LEN, SIZE
      kit.character(look)  the player's block-limb character painted into one atlas canvas (see characterAtlas) */
 import { assets } from '../src/games/assets/index.js';
 import { color } from '../src/games/assets/palette.js';
 import { body } from '../src/ui/avatar-art.js';
 import { normalizeLook } from '../src/ui/look.js';
-import { createWorld, KINDS, SIZE } from '../src/games/peekaboo/world.js';
-import { SPEED, DEAD_ZONE, LIGHT_RADIUS, FAR, LEN } from '../src/games/peekaboo/rules.js';
 
 /* The atlas: every drawing a hider card needs, in a grid of equal cells (one texture, nothing painted per frame).
    frames: { back: { stand, march: [4], run: [4] }, front: { stand, march: [4], run: [4], cheer, wave: [2] } }, each a cell number;
@@ -39,6 +36,5 @@ export const kit = {
   loadThree: () => import('./three-lite.js'),
   color: (name, tone) => color(name, tone),
   assets,
-  garden: { createWorld, KINDS, SIZE, SPEED, DEAD_ZONE, LIGHT_RADIUS, FAR, LEN },
   character: characterAtlas
 };

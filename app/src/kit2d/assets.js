@@ -130,7 +130,6 @@ for (const [id, name, col] of [['amber', 'Autumn leaf', 'autumn.amber']]){
 }
 /* pieces from the Create library (app/src/games/assets), as the games that use them draw them */
 const lib = (id, name, category, from, o = {}) => add('lib-' + id, name, category, from, fit((c, S) => library.draw(c, id, S / 2, S / 2, S * 0.7, o)));
-lib('tree', 'Tree', cat.nature, ['peekaboo']);
 lib('flower', 'Flower', cat.nature, ['pop-party']);
 lib('sun', 'Sun', cat.nature, ['pop-party', 'sky-painter']);
 lib('cloud', 'Cloud', cat.nature, ['pop-party', 'sky-painter']);
