@@ -34,6 +34,11 @@ try {
       try { const m = C.makeCover({ id: g.id, name: g.name }, { w: 960, h: 540 }); if (m){ wide = m.cover.toDataURL('image/jpeg', .9); art = m.art.toDataURL('image/jpeg', .9); } } catch (e){}
       try { const m = C.makeCover(g, { w: 400, h: 400 }); if (m) sq = m.cover.toDataURL('image/jpeg', .9); } catch (e){}
       seen.set(g.id, { id: g.id, name: g.name, row: -1, sq, wide, art, labs: IX.LABS.includes(g) }); }
+    const LK = await import('/src/ui/look.js');
+    const outfit = {};
+    for (const [k, extra] of Object.entries({ spring: { top: 'flower', outfit: 'overalls', outfitColour: 'touch.mint' }, winter: { top: 'beanie', extra: 'scarf', outfit: 'hoodie', outfitColour: 'touch.skyBlue' }, summer: { top: 'cap', extra: 'glasses' }, autumn: { top: 'beanie' } })){
+      for (const pose of ['cheer', 'wave']){ const cv = document.createElement('canvas'); cv.width = 840; cv.height = 840; const c = cv.getContext('2d'); c.scale(2, 2);
+        AA.body(c, 210, 408, 386, LK.normalizeLook({ colour: 'pink', ...extra }), 1.3, pose); outfit['pink-' + k + '-' + pose] = cv.toDataURL('image/png'); } }
     const themes = {};
     for (const n of ['spring', 'summer', 'autumn', 'winter']){ const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; T.drawTheme(cv.getContext('2d'), 1920, 1080, n, { t: 0 }); themes[n] = cv.toDataURL('image/jpeg', .9); }
     const avatars = {};
@@ -41,6 +46,7 @@ try {
     for (const col of PARTS.colour){ for (const pose of ['stand', 'wave', 'cheer']){ const cv = AM.bodyOf({ look: { colour: col } }, 420, 420, pose); avatars[col + '-' + pose] = cv.toDataURL('image/png'); } }
     const faces = {}; for (const col of PARTS.colour){ const cv = AM.faceOf({ look: { colour: col } }, 160, { tile: false, bare: true }); faces[col] = cv.toDataURL('image/png'); }
     const cv = document.createElement('canvas'); cv.width = 600; cv.height = 840; const c = cv.getContext('2d'); AA.cuboFigure(c, 300, 820, 760, 'wave', 1.3); avatars['cubo-wave'] = cv.toDataURL('image/png');
+    Object.assign(avatars, outfit);
     return { games: [...seen.values()], themes, avatars, faces, colours: PARTS.colour, rows: sc.rows.map(r => r.title || '') };
   });
   const save = (name, url) => { if (!url) return null; const m = url.match(/^data:image\/(\w+);base64,(.*)$/); if (!m){ return url; } const f = name + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]); writeFileSync(resolve(out, f), Buffer.from(m[2], 'base64')); return 'assets/' + f; };
