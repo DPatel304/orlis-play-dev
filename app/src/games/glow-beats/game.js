@@ -23,16 +23,8 @@
      Ending 82-90     eight moves in a row (sides x4, up x2, down x2), the last lands at 87 s, the celebration
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
-import { color } from './assets/palette.js';
-import { Juice, clamp } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { songFor, songPlayer } from '../audio/songs.js';
-import { accentPulse } from '../audio/beat.js';
-import { BeatClock, AUDIO_OUT } from '../audio/beat-clock.js';
-import { createFx } from '../ui/juice.js';
-import { Avatars } from '../ui/avatars.js';
-import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, drawSnake } from '../kit2d/glow-party.js';
+import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songFor, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars } from '../../../kit/index.js';
+import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, drawSnake } from './glow-party.js';
 
 const SONG = songFor('glow-beats');
 const at = (section) => SONG.sections[section].t0;

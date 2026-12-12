@@ -14,8 +14,7 @@
    `st.reduced` (the system's reduced-motion setting): the scene is still: a static road with arches standing, no flowing, no streaks, nothing pulsing on the beat.
    Big pictures (the sky, the hills, the road) are baked once with sprite() and laid down; the moving parts (a dozen row lines, a few dozen tiles, a dozen posts, a few arches of bulbs, a few streaks) are
    cheap fills and strokes. Each drawer saves and restores the canvas state, so the transform is left exactly as found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
-import { color, alpha, tone, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, pic, aiOn } from './index.js';
-import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
+import { color, alpha, tone, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, pic, aiOn, beatAt, pulseOf, SOFT } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
