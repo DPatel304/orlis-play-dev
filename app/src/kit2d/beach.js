@@ -257,7 +257,8 @@ function summerBeach(c, W, H, warm, props, beat){
   c.save(); c.translate(0, -Math.round(H * BOB.wave * a));
   drawTheme(c, W, H, 'summer', { sky: false });
   c.restore();
-  if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s, false);
+  /* (the sandcastle stands lower here, on the dry sand, clear of the damp band under the foam: the owner) */
+  if (props) sandcastle(c, W * CASTLE.x, H * 0.92, H * CASTLE.s, false);
   return true;
 }
 function paintedBeach(c, W, H, warm, props, beat){
