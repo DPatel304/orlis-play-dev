@@ -7,6 +7,8 @@
 import { color } from './assets/palette.js';
 import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './ptero-flight.js';
 import { createSkyArt, volcanoIn, VCELL, U } from '../kit3d/pterry-sky.js';
+import { LOOK } from '../kit3d/look.js';
+import { aiOn, pic } from '../ui/art-slots.js';
 
 /* the baby pterosaurs fly along with Pterry for a while, twice a round (seconds: from, to) */
 export const FLOCK = [[18, 32], [58, 72]];
@@ -19,7 +21,10 @@ export const LANE = 9, DRIFT = 6, BEND = 0.3, BEND_LEN = 70, ROUTE_TURN = 0.06, 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let ART = null;
-export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(); return ART; }
+/* Dino Valley (the owner, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's own valley) */
+export const DINO_PICS = ['layer-far@dino', 'ground-top@dino', 'cycad-tree', 'tall-fern-tree'];
+export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@dino'), ground: pic('ground-top@dino'), trees: [pic('cycad-tree'), pic('tall-fern-tree')] } : null;
+export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(LOOK, dinoPics()); return ART; }
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
 export default {
