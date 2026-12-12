@@ -11,3 +11,4 @@ export { createArt, dxFor, TUMBLE, LEAP } from './run-art.js';
 export { POLISH, POLISH_TIERS, POLISH_SWITCH, createPolish, pictureSize, dprOf, skyFog } from './polish.js';
 export { createStudio } from './studio.js';
 export { createBench, BENCH } from './bench.js';
+export { createSpring3D, SPRING3D, meadowH } from './spring3d.js';

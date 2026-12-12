@@ -1,0 +1,194 @@
+/* Spring in 3D (the owner, 2026-12-11: "can we do 3d spring ... My idea is to make 2d/3d feel like the same family"): the 2D Spring theme's meadow (ui/themes.js THEMES.spring) as a real
+   3D place, so a 3D game and a 2D one on Spring look like one family. The same palette names as the 2D strips (the sky's high blue fading to the pale horizon, hills from meadow.far in the
+   haze to meadow.grass up close, trees in meadow.deep / leaf / fresh on a bark trunk, cloud white), the same light from the upper left, the same layering: far hazy hills, a middle ridge
+   with its trees, the near meadow.
+
+   The things far away are flat in 2D and stay flat here: the painted clouds and sun are the very pictures the 2D games use, laid on cards that always face the camera, when the game hands
+   them in (`pics`, below). The kit never loads a picture itself (no texture files, test/kit3d.test.mjs): a game passes images it already has (art-slots' pic()), and without them the
+   clouds and sun are built in code. Everything near (hills, trees, bushes, rocks) is real 3D built in code.
+
+     const sp = createSpring3D({ W, H, pics: { cloud: [pic('cloud-puffy'), ...], sun: pic('sun') } });
+     sp.add(thing); sp.render(t); ctx.drawImage(sp.canvas, 0, 0, W, H); ... sp.dispose();
+   With no WebGL (Node) the scene is still built and `renderer` is null: render() does nothing and returns false. */
+import * as THREE from 'three';
+import { LOOK } from './look.js';
+import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture } from './gl.js';
+import { createPolish, POLISH_TIERS, skyFog } from './polish.js';
+import { col, shapes, Parts, disposeTree } from './geo.js';
+
+const TAU = Math.PI * 2;
+const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+/* Spring as data: the colours (palette names) and where things stand. Units are metres-ish: the camera stands 3 up, looking at the stage 14 ahead. */
+export const SPRING3D = {
+  sky: { top: 'sky.high', horizon: 'sky.horizon' },
+  fog: { color: 'sky.horizon', near: 45, far: 190 },
+  ground: { low: 'meadow.grass', high: 'meadow.lawn' },
+  far: { z: -120, n: 9, col: ['sky.low', 'meadow.far'], h: [14, 26], w: [40, 70] },        /* far hazy hills (2D: layer-far) */
+  mid: { z: -55, n: 8, col: ['meadow.grass', 'meadow.leaf'], h: [7, 12], w: [26, 40] },          /* the middle ridge (2D: layer-mid), its trees on top */
+  near: { z: -22, n: 6, col: ['meadow.lawn', 'meadow.grass'], h: [2.5, 4.5], w: [18, 28] },     /* the near rise (2D: layer-near) */
+  tree: { trunk: 'earth.bark', leaves: ['meadow.deep', 'meadow.leaf', 'meadow.grass'] },
+  trees: 16, bushes: 14, rocks: 6, flowers: 70,
+  mute: 0.35,                                                                                   /* the background trees are muted toward the horizon, as the 2D theme's are */
+  meadowFlowers: ['toy.red', 'toy.orange', 'shade.card', 'thing.teal', 'sky.sunGlow'],
+  flower: ['toy.pink', 'shade.card', 'sky.sunGlow'],
+  rock: 'shade.light',
+  cloud: { white: 'shade.card', under: 'sky.mist' },
+  sun: { col: 'sky.sunGlow', at: [-60, 48, -150], r: 9 },
+  clouds: [[-48, 34, -140, 26], [8, 42, -160, 20], [52, 30, -135, 14], [-12, 26, -120, 10]]      /* x, y, z, width */
+};
+
+/* a hill: a squashed half sphere */
+function hill(p, x, z, w, h, c){ p.add(shapes.sphere(1, 28, 14), c, { x, y: -h * 0.12, z, sx: w / 2, sy: h, sz: w / 3 }); }
+/* a round tree: a trunk and three or four leaf balls, darker below, lighter on the top left (as the 2D tree-green) */
+function tree(p, x, y, z, s, r, mute = 0){
+  const T = SPRING3D.tree, hz = col(SPRING3D.sky.horizon), m = (n) => col(n).clone().lerp(hz, mute);
+  const L = T.leaves.map(m), trunk = m(T.trunk);
+  p.add(shapes.cyl(0.18 * s, 0.26 * s, 1.6 * s, 10), trunk, { x, y: y + 0.8 * s, z });
+  p.add(shapes.sphere(1.25 * s, 16, 12), L[0], { x, y: y + 2.4 * s, z });
+  p.add(shapes.sphere(0.95 * s, 16, 12), L[1], { x: x - 0.55 * s, y: y + 2.9 * s, z: z + 0.25 * s });
+  p.add(shapes.sphere(0.85 * s, 16, 12), L[1], { x: x + 0.6 * s, y: y + 2.7 * s, z: z + 0.1 * s });
+  p.add(shapes.sphere(0.7 * s, 16, 12), L[2], { x: x - 0.25 * s + (r - 0.5) * 0.3 * s, y: y + 3.45 * s, z: z + 0.35 * s });
+}
+function bush(p, x, y, z, s, flowers, r){
+  const L = SPRING3D.tree.leaves;
+  p.add(shapes.sphere(0.8 * s, 14, 10), L[0], { x, y: y + 0.35 * s, z, sy: 0.8 });
+  p.add(shapes.sphere(0.6 * s, 14, 10), L[1], { x: x - 0.55 * s, y: y + 0.3 * s, z: z + 0.2 * s, sy: 0.85 });
+  p.add(shapes.sphere(0.55 * s, 14, 10), L[2], { x: x + 0.5 * s, y: y + 0.45 * s, z: z + 0.25 * s, sy: 0.9 });
+  if (flowers) for (let k = 0; k < 7; k++){ const a = k * 2.4 + r * 6; p.add(shapes.sphere(0.12 * s, 8, 6), SPRING3D.flower[k % 3], { x: x + Math.cos(a) * 0.6 * s, y: y + 0.55 * s + Math.sin(a * 1.7) * 0.2 * s, z: z + 0.45 * s + Math.sin(a) * 0.2 * s }); }
+}
+function rock(p, x, y, z, s){ p.add(shapes.sphere(0.6 * s, 14, 10), SPRING3D.rock, { x, y: y + 0.15 * s, z, sy: 0.55, ry: x }); }
+/* a code cloud (no picture): white puffs on a flat bottom, a little blue-grey underneath */
+function cloud(p, x, y, z, w){
+  const C = SPRING3D.cloud, s = w / 6;
+  for (const [dx, dy, r] of [[-2, 0, 1.4], [-0.6, 0.7, 1.9], [1.1, 0.4, 1.6], [2.4, -0.1, 1.1]]) p.add(shapes.sphere(r * s, 14, 10), C.white, { x: x + dx * s, y: y + dy * s, z, sz: 0.5 });
+  p.add(shapes.sphere(2.6 * s, 14, 8), C.under, { x, y: y - 0.6 * s, z: z - 0.2, sy: 0.25, sz: 0.4 });
+}
+
+/* the meadow's height at (x, z): gentle swells, flat around the stage */
+export function meadowH(x, z){
+  const d = Math.hypot(x / 18, (z + 2) / 9), k = Math.min(1, Math.max(0, d - 0.6));
+  return k * (0.6 * Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13) + 0.4 * Math.sin(x * 0.05 - z * 0.07));
+}
+
+export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true } = {}){
+  const S = SPRING3D, r = rng(seed), scene = new THREE.Scene(), l = look.light;
+  /* the sky: a dome from the high blue down to the pale horizon (fog off: it IS the far colour) */
+  const dome = new THREE.SphereGeometry(400, 32, 16), n = dome.attributes.position.count, dc = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Color();
+  const top = col(S.sky.top), hor = col(S.sky.horizon);
+  for (let i = 0; i < n; i++){ v.fromBufferAttribute(dome.attributes.position, i).normalize(); c.copy(hor).lerp(top, Math.min(1, Math.max(0, v.y) * 2.4)); dc.set([c.r, c.g, c.b], i * 3); }
+  dome.setAttribute('color', new THREE.BufferAttribute(dc, 3));
+  const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const sky = new THREE.Mesh(dome, skyMat); sky.renderOrder = -10; scene.add(sky);
+  skyFog(scene, col(S.fog.color), S.fog.near, S.fog.far);
+
+  /* light: the kit's soft light, the sun from the upper left as in the 2D art */
+  const hemi = new THREE.HemisphereLight(col(l.hemiSky), col('meadow.grass'), l.hemi);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(col(l.sun), l.sunI);
+  sun.position.set(-18, 26, 14); sun.target.position.set(0, 0, -6); scene.add(sun, sun.target);
+  sun.castShadow = true; const sh = sun.shadow;
+  sh.camera.left = -30; sh.camera.right = 30; sh.camera.top = 24; sh.camera.bottom = -24; sh.camera.near = 1; sh.camera.far = 90; sh.camera.updateProjectionMatrix();
+  sh.bias = look.shadow.bias; sh.normalBias = look.shadow.normalBias; sh.radius = look.shadow.radius; sh.mapSize.set(1024, 1024); if (look.shadow.type === 'vsm') sh.blurSamples = 10;
+
+  const mat = litMaterial(look);
+  /* the near meadow: one wide sheet with gentle swells, a little lighter on the tops */
+  const gg = new THREE.PlaneGeometry(220, 120, 88, 48); gg.rotateX(-Math.PI / 2); gg.translate(0, 0, -40);
+  const gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), lo = col(S.ground.low), hi = col(S.ground.high);
+  for (let i = 0; i < gp.count; i++){ const x = gp.getX(i), z = gp.getZ(i), h = meadowH(x, z); gp.setY(i, h); c.copy(lo).lerp(hi, Math.min(1, Math.max(0, 0.5 + h))); gc.set([c.r, c.g, c.b], i * 3); }
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); gg.computeVertexNormals();
+  const ground = new THREE.Mesh(gg, mat); ground.receiveShadow = true; scene.add(ground);
+
+  /* the hills, far to near, all one geometry */
+  const hp = new Parts();
+  for (const band of [S.far, S.mid, S.near]){
+    for (let k = 0; k < band.n; k++){
+      const x = -110 + (k + 0.2 + r() * 0.6) * 220 / band.n, w = band.w[0] + r() * (band.w[1] - band.w[0]), h = band.h[0] + r() * (band.h[1] - band.h[0]);
+      hill(hp, x, band.z + (r() - 0.5) * 8, w, h, band.col[k % 2]);
+    }
+  }
+  const hills = new THREE.Mesh(hp.build(), mat); hills.receiveShadow = true; scene.add(hills);
+
+  /* the trees on the middle ridge and a few nearer; bushes and rocks in the near meadow (one geometry, casting shadows) */
+  const tp = new Parts();
+  for (let k = 0; k < S.trees; k++){
+    const near = k % 5 === 0, x = -80 + (k + r()) * 160 / S.trees, z = near ? -18 - r() * 8 : S.mid.z + 2 + r() * 4;
+    tree(tp, x, near ? meadowH(x, z) : 3 + r() * 2, z, near ? 0.9 + r() * 0.3 : 1.1 + r() * 0.4, r(), S.mute);
+  }
+  for (let k = 0; k < S.bushes; k++){ const side = k % 2 ? 1 : -1, x = side * (9 + r() * 22), z = -4 - r() * 12; bush(tp, x, meadowH(x, z), z, 0.9 + r() * 0.6, k % 3 === 0, r()); }
+  for (let k = 0; k < S.rocks; k++){ const side = k % 2 ? 1 : -1, x = side * (7 + r() * 18), z = -2 - r() * 10; rock(tp, x, meadowH(x, z), z, 0.8 + r() * 0.7); }
+  /* little flowers along the front of the meadow (2D: the flowers in the grass) */
+  for (let k = 0; k < S.flowers; k++){
+    const x = -16 + r() * 32, z = 4 + r() * 7, y = meadowH(x, z), fc = S.meadowFlowers[k % S.meadowFlowers.length];
+    tp.add(shapes.cyl(0.02, 0.02, 0.3, 4), 'meadow.leaf', { x, y: y + 0.15, z });
+    for (let m = 0; m < 5; m++){ const a = m * TAU / 5; tp.add(shapes.sphere(0.07, 6, 4), fc, { x: x + Math.cos(a) * 0.08, y: y + 0.32, z: z + Math.sin(a) * 0.08 }); }
+    tp.add(shapes.sphere(0.05, 6, 4), 'sky.sunGlow', { x, y: y + 0.34, z: z + 0.02 });
+  }
+  const things = new THREE.Mesh(tp.build(), mat); things.castShadow = true; things.receiveShadow = true; scene.add(things);
+
+  /* the clouds and the sun: the 2D games' painted pictures on camera-facing cards when the game hands them in, else built in code */
+  const cards = [], texs = [];
+  const card = (img, x, y, z, w) => {
+    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; texs.push(t);
+    const m = new THREE.SpriteMaterial({ map: t, fog: false, depthWrite: false }); const s = new THREE.Sprite(m);
+    s.scale.set(w, w * img.height / img.width, 1); s.position.set(x, y, z); s.renderOrder = -5; scene.add(s); cards.push(s); return s;
+  };
+  const cloudPics = (pics.cloud || []).filter(Boolean), cp = new Parts();
+  S.clouds.forEach(([x, y, z, w], i) => { const im = cloudPics[i % Math.max(1, cloudPics.length)]; if (im) card(im, x, y, z, w); else cloud(cp, x, y, z, w); });
+  let codeClouds = null;
+  if (cp.list.length){ codeClouds = new THREE.Mesh(cp.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); scene.add(codeClouds); }
+  const [sx, sy, sz] = S.sun.at;
+  if (pics.sun) card(pics.sun, sx, sy, sz, S.sun.r * 2.4);
+  else { const d = new THREE.Mesh(new THREE.CircleGeometry(S.sun.r, 32), new THREE.MeshBasicMaterial({ color: col(S.sun.col), fog: false })); d.position.set(sx, sy, sz); d.lookAt(0, 3, 14); scene.add(d); }
+
+  /* soft round shadows under the stage's things (a game's balloons, players) */
+  const blobMap = blobTexture(true), blobMat = glassMaterial(col('shade.shadow'), look.blob.alpha, { map: blobMap, offset: true });
+  const blobGeo = new THREE.CircleGeometry(1, 20); blobGeo.rotateX(-Math.PI / 2);
+
+  const camera = new THREE.PerspectiveCamera(fov, W / H, 0.1, 900);
+  camera.position.set(0, 2.2, 14); camera.lookAt(0, 3.4, 0);
+  const canvas = makeCanvas(W, H), renderer = makeRenderer(canvas, look, antialias);
+  let polish = null;
+  if (renderer){
+    renderer.setSize(W, H, false);
+    polish = createPolish(renderer); polish.resize(W, H, POLISH_TIERS[0]);
+    polish.environment(scene, { top, horizon: hor, ground: col('meadow.grass'), sun: col(l.sun), sunDir: sun.position.clone().normalize(), hemi });
+  }
+
+  const me = {
+    scene, camera, canvas, renderer, W, H, dead: false, ground: meadowH,
+    add(o){ scene.add(o); return o; },
+    blob(x, z, rr){ const b = new THREE.Mesh(blobGeo, blobMat); b.position.set(x, meadowH(x, z) + 0.02, z); b.scale.set(rr, 1, rr); b.renderOrder = 1; scene.add(b); return b; },
+    /* the game's canvas changed size */
+    resize(w, h){
+      if (w === me.W && h === me.H) return me;
+      me.W = w; me.H = h; camera.aspect = w / h; camera.updateProjectionMatrix();
+      if (renderer){ renderer.setSize(w, h, false); polish.resize(w, h, POLISH_TIERS[0]); }
+      return me;
+    },
+    /* the point on the upright plane z (the stage's) under the picture's point (u, v), both 0..1 from the top left; and how many scene units one picture height is there */
+    onStage(u, v, z = 0, out = new THREE.Vector3()){
+      out.set(u * 2 - 1, 1 - v * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+      const k = (z - camera.position.z) / out.z; return out.multiplyScalar(k).add(camera.position);
+    },
+    unitsPerH(z = 0){ return 2 * Math.abs(camera.position.z - z) * Math.tan(camera.fov * Math.PI / 360); },
+    look(pos, at){ camera.position.set(...pos); camera.lookAt(...at); camera.updateMatrixWorld(true); return me; },
+    /* t (s): the clouds drift a little, as the 2D ones do */
+    render(t = 0){
+      if (!renderer) return false;
+      cards.forEach((s, i) => { if (i < S.clouds.length) s.position.x = S.clouds[i][0] + Math.sin(t * 0.04 + i * 2) * 4; });
+      polish.render(scene, camera); return true;
+    },
+    dispose(){
+      if (me.dead) return; me.dead = true;
+      disposeTree(scene); for (const t of texs) t.dispose(); blobGeo.dispose(); blobMat.dispose(); if (blobMap) blobMap.dispose();
+      if (sun.shadow.map) sun.shadow.map.dispose();
+      if (polish) polish.dispose();
+      scene.clear();
+      if (renderer){ try { renderer.dispose(); renderer.forceContextLoss(); } catch { /* gone */ } }
+      if (canvas){ try { canvas.width = 1; canvas.height = 1; } catch { /* a fake */ } }
+      me.renderer = null; me.canvas = null;
+    }
+  };
+  return me;
+}

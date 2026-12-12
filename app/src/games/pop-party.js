@@ -139,7 +139,7 @@ function pick(table){
 const rand = ([a, b]) => a + Math.random() * (b - a);
 
 let blob = null;
-class PopParty {
+export class PopParty {
   constructor(players){
     this.k = tuned('pop-party');           /* (the owner's tuning sliders, Settings > Tuning: read once a round; the defaults are the numbers this file always had) */
     this.players = players;
