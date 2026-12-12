@@ -30,6 +30,7 @@ const SAY = {
 
 export default {
   id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Mirror Me', stars: 1, accent: color('thing.scarlet'), secs: ROUND,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'lean', 'side'], lab: true, noHands: true,
   timeline(){ return timeline(); },
   create(n){ return new MirrorMe(n); }

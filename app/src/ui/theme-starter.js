@@ -14,6 +14,8 @@
                           'flowers', 'rock' (centred on x, y). size is in pixels (height). Returns false when that piece isn't in the theme or isn't here.
    bg.palette             palette names for this theme (sky, ground, leaf, accent): draw the game's own things in these so they sit in the scene.
    bg.pieces              the slot ids this view uses (themePieces() lists every theme's, for picking).
+   THE THEME'S SONG: name the same theme in the game's metadata too (export default { id, name, theme: 'spring', ... }). A game with no song of its own then plays
+   its theme's default song with no more work (audio/songs.js THEME_SONGS; the owner, 2026-12-12).
    Nothing here knows about any game. */
 import { color } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic } from './art-slots.js';

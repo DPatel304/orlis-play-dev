@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SONGS, songFor, hasSong, createSongPlayer, DRIFT } from '../src/audio/songs.js';
+import { SONGS, songFor, hasSong, createSongPlayer, DRIFT, BORROWED, THEME_SONGS, themeSong } from '../src/audio/songs.js';
+import { THEMES } from '../src/ui/themes.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { sectionsOf, sectionsOfTimes, songStages, gridsOf, secsOf } from '../tools/build-song.mjs';
 import popParty, { SCHEDULE, ZONES, ROUND, FINALE } from '../src/games/pop-party.js';
@@ -96,19 +97,41 @@ test('Pop Party follows the song: its round is the song, and its stages and surp
   assert.ok(r.ok, 'the pacing checker passes');
 });
 
-test('only a game with a song has one: Pop Party, Keep It Up and Rocket Race, every other game and the home screen stay silent', () => {
+test('a song already in place wins, and every other game with a theme plays its theme\'s default song (the owner, 2026-12-12)', () => {
   assert.equal(hasSong('pop-party'), true);
-  for (const g of [...GAMES, ...LABS]) if (!['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile', 'glow-beats', 'ninja-course', 'apple-catch'].includes(g.id)) assert.equal(hasSong(g.id), false, `${g.id} has no song`);
-  assert.equal(songFor('apple-catch'), songFor('leaf-pile'), 'Apple Catch plays Leaf Pile\'s song (owner, 2026-12-11)');
+  const OWN = ['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile', 'glow-beats', 'ninja-course'];
+  const all = [...GAMES, ...LABS];
+  for (const g of all){
+    if (OWN.includes(g.id)) assert.equal(songFor(g.id, g.theme), SONGS[g.id], `${g.id} keeps its own song`);
+    else if (Object.hasOwn(BORROWED, g.id)) assert.equal(songFor(g.id, g.theme), SONGS[BORROWED[g.id]], `${g.id} keeps the song it borrows`);
+    else if (g.theme && THEME_SONGS[g.theme]) assert.equal(songFor(g.id, g.theme), themeSong(g.theme), `${g.id} plays the ${g.theme} theme's song`);
+    else assert.equal(hasSong(g.id, g.theme), false, `${g.id} has no song and no theme with one`);
+  }
+  assert.equal(songFor('apple-catch', 'spring'), songFor('leaf-pile'), 'Apple Catch plays Leaf Pile\'s song, not Spring\'s (owner, 2026-12-11)');
+  assert.equal(songFor('pop-party-3d', 'spring'), SONGS['pop-party'], 'Pop Party 3D runs on Pop Party\'s schedule, so it plays Pop Party\'s song');
   assert.equal(hasSong('ninja-course'), true, 'Ninja Course has its instrumental (owner, 2026-12-08)');
+  /* each live theme's song: Autumn is Leaf Pile's (the owner), Spring Sky Painter's, and Summer, Winter and Neon Night their own */
+  assert.deepEqual(Object.keys(THEME_SONGS).sort(), ['autumn', 'neon', 'spring', 'summer', 'winter']);
+  for (const th of Object.keys(THEME_SONGS)) assert.ok(THEMES[th], `${th} is a theme (ui/themes.js)`);
+  assert.equal(themeSong('autumn').src, SONGS['leaf-pile'].src);
+  assert.equal(themeSong('spring').src, SONGS['sky-painter'].src);
+  assert.equal(themeSong('winter').src, SONGS['theme-winter'].src);
+  for (const th of Object.keys(THEME_SONGS)){ const s = themeSong(th); assert.equal(s.loop, true); assert.deepEqual(s.sections, [], 'a theme\'s song has no sections: nothing follows it'); }
+  assert.equal(SONGS['leaf-pile'].loop, undefined, 'the song itself is untouched: Leaf Pile\'s own round does not loop it');
+  /* games say which theme they are in, and only themes that exist */
+  for (const g of all) if (g.theme) assert.ok(THEMES[g.theme], `${g.id}: theme "${g.theme}" is not in ui/themes.js`);
+  for (const [id, th] of [['pips-way-home', 'winter'], ['snowman-rescue', 'winter'], ['save-the-harvest', 'spring'], ['leaf-pile', 'autumn'], ['keep-it-up', 'summer'], ['glow-beats', 'neon']])
+    assert.equal(all.find(g => g.id === id).theme, th, `${id} is ${th}`);
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);
+  assert.equal(songFor('tiny-dash', 'playroom'), null, 'a theme with no song yet leaves its games silent');
   assert.equal(songFor('constructor'), null, 'a name from Object.prototype is not a song');
+  assert.equal(songFor('x', 'constructor'), null, 'nor a theme name from Object.prototype');
   /* the generated music and the home screen's chords stay off (sound.js, MUSIC.on, checked in client.test.mjs) */
   /* the shell starts the song only for the game's own id, with the round, and stops it when the round ends or the player leaves */
   const main = readFileSync(here('../src/main.js'), 'utf8');
-  assert.match(main, /songPlayer\.prepare\(game\.id\)/);
-  assert.match(main, /songPlayer\.start\(game\.id\)/);
+  assert.match(main, /songPlayer\.prepare\(game\.id, game\.theme\)/);
+  assert.match(main, /songPlayer\.start\(game\.id, game\.theme\)/);
   assert.match(main, /songPlayer\.follow\(played\)/);
   assert.match(main, /songPlayer\.stop\(\)/);
   const sound = readFileSync(here('../src/audio/sound.js'), 'utf8');
@@ -160,6 +183,17 @@ test('the player: a game with no song gets none, and a song asked for while paus
   player.prepare('pop-party'); player.start('pop-party'); player.pause(); el.calls.length = 0;
   player.follow(0); player.setVolume(0.5, false);
   assert.equal(el.calls.length, 0, 'nothing plays while the game is paused');
+});
+
+test('the player: a theme\'s song loops, is left alone by the game clock, and a game with its own song still gets that', () => {
+  const { el, player } = made();
+  player.prepare('snowman-rescue', 'winter');
+  assert.equal(el.src, themeSong('winter').src); assert.equal(el.loop, true, 'goes round again: a round may run past it');
+  assert.equal(player.start('snowman-rescue', 'winter'), true); assert.equal(player.playing, true);
+  el.currentTime = 30; assert.equal(player.follow(120), null, 'not held to the game\'s clock'); assert.equal(el.currentTime, 30); assert.equal(player.resyncs, 0);
+  player.stop();
+  const b = made(); b.player.start('leaf-pile', 'autumn');
+  assert.equal(b.el.src, SONGS['leaf-pile'].src); assert.equal(b.el.loop, false, 'Leaf Pile plays its own song as before');
 });
 
 test('the player follows the game clock: within the drift it is left alone, past it it is moved back in step', () => {

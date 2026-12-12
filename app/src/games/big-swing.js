@@ -66,6 +66,7 @@ export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05]
 
 export default {
   id: 'big-swing', moods: ['move', 'versus'], unit: 'feet', name: 'Big Swing', stars: 1, accent: color('thing.orange'),
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 150, endless: true, hideClock: true, moves: ['sweep'], noHands: true,
   create(n){ return new BigSwing(n); }
 };

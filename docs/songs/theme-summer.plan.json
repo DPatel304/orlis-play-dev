@@ -1,0 +1,6 @@
+{
+ "note": "The Summer theme's default song (the owner, 2026-12-12: \"each theme should have one default song\"): a sunny beach instrumental, no lyrics, no sections, no beat sync (as Leaf Pile, 0084). Plays in every Summer game that has no song of its own. Made from a prompt with force_instrumental, 90 s, draft 1; its vocal stem measured silent (-91 dB mean after stem separation). Master: audio/theme-summer.mp3.",
+ "prompt": "Sunny summer beach day instrumental for kids, bright steel drums, strummed ukulele, bouncy bass, light shaker and bongos, playful whistled melody, cheerful and breezy, 104 bpm, major key, no vocals, a happy warm ending",
+ "music_length_ms": 90000,
+ "force_instrumental": true
+}

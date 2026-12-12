@@ -208,6 +208,7 @@ const spotPx = (id, W, H) => [W * spotX(id, W / H), H * SPOT[id].y];
 
 export default {
   id: 'glow-beats', moods: ['move', 'team'], unit: 'points', name: 'Glow Beats', stars: 1, accent: color('space.nebula'), secs: ROUND,
+  theme: 'neon',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'lean'],
   create(n){ return new GlowBeats(n); },
   timeline(){ return timeline(); }

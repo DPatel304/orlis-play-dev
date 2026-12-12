@@ -50,6 +50,7 @@ const WHEEL_COL = [color('touch.cherry', 'light'), color('touch.sunflower', 'lig
 
 export default {
   id: 'save-the-harvest', moods: ['team'], unit: 'fruit', name: 'Save the Harvest', stars: 1, accent: color('earth.brick'), secs: 150, endless: true,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'jump', 'squat', 'flap'], keepSitters: true,
   create(n){ return new SaveTheHarvest(n); }
 };

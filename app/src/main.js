@@ -285,7 +285,7 @@ function toGame(g){
      ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the backdrop is the one screen that may freeze while it does
      (it does not move). It stays until the camera is ready (and has been up for its least time), then How to play begins on it. */
   const begin = () => {
-    songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start on GO; the music and the song start there, 0091) */
+    songPlayer.prepare(game.id, game.theme);       /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
     launch.held().then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
@@ -455,7 +455,7 @@ function beginPlay(){
   /* (a game that sets its own music level from the start) */
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
   /* a game with its own song (0080): it starts with the round's first moment, and the clock below keeps it in step */
-  songPlayer.start(game.id);
+  songPlayer.start(game.id, game.theme);
   /* this week's present (0106): at most one a round. A featured game's own present comes first; the "any game" present only in a round of a game with none of its own (gift-rules.js). Not in a story,
      nor a game being tried out from Create or waiting for the owner's OK. */
   const gift = FLAGS.GIFTS && !game.passive && !game.trial && !game.back ? presentFor(game.id) : null;

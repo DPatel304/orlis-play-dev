@@ -42,6 +42,7 @@ export const PER_PLAYER = 0.25;
    in it punishes: no lives, nothing to avoid, only things to chase. */
 export default {
   id:'pop-party', moods: ['move', 'versus'], unit: 'points', name:'Pop Party', stars:1, accent:color('fav.pink'), secs:ROUND,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   /* The moves it uses, shown as pictures on the home screen. */
   moves: ['reach'],
   create(n){ return new PopParty(n); },
