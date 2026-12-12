@@ -57,6 +57,17 @@ export const THEMES = {
     far: ['layer-far@neon', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@neon', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@neon', 1.0, 0.3, 0.3, 1.5],
     tree: 'neon-tree', bright: true, treesOn: 'mid',
     trees: [[0.12, 0.16, 0.03, false], [0.81, 0.19, 0.03, true]]
+  },
+  /* Strange Planet: Lost Alien Ship and Last Known Position (the owner, 2026-12-12: "I want it to still look familiar to earth, but it has a bit of an alien/dino feel to it. Think of it being
+     like Dino valley + alien creatures + robots + alien plants"; strange-planet-v2 batch, hills set 1): Spring's hill shapes as a prehistoric valley with gentle volcanoes and mushroom-tree
+     ridges, a pale ringed planet in the day sky, a cloud with a tiny pterosaur, and the coral mushroom trees muted along the rise. Its creatures, robot and plants are separate pieces
+     ('alien-critter-1..3', 'friendly-robot', 'dino-long', 'dino-round', 'rock-dino', 'giant-fern', 'alien-plant') a game places itself. */
+  planet: {
+    sky: ['sky.high', 'sky.horizon'],
+    clouds: [['planet-day', 0.8, 0.17, 0.16, 1], ['cloud-dino', 0.3, 0.24, 0.07, 0], ['cloud-small', 0.58, 0.32, 0.05, 3]],
+    far: ['layer-far@planet', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@planet', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@planet', 1.0, 0.3, 0.3, 1.5],
+    tree: 'mushroom-tree',
+    trees: [[0.08, 0.2, 0.035, false], [0.33, 0.15, 0.04, true], [0.62, 0.19, 0.035, false], [0.9, 0.17, 0.04, true]]
   }
 };
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);

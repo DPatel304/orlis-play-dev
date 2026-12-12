@@ -19,7 +19,13 @@
    sharp turn - all automatic, nothing for the players to do. A turn swings
    the panorama round. */
 import { P, HORIZON, RUN, BEND, FOG, groundTop } from './art.js';
-import { vband, vbandIn, scaledTo, sprite } from '../../../kit/index.js';
+import { vband, vbandIn, scaledTo, sprite, themeOn, aiOn, pic, drawPic } from '../../../kit/index.js';
+
+/* Strange Planet (the owner, 2026-12-12: "The last known position should be something referencing another planet or aliens" ... "Strange planet"): when the theme's pictures are here,
+   the far ranges, the ringed planet and the clouds of the panorama are its painted pieces, and the woods are its painted mushroom trees, giant ferns and alien plants
+   (PLANET_TREES: [slot, how tall, in the tree's own units (a code tree is about 620)]); else the code's own, as before. */
+export const PLANET_TREES = [['mushroom-tree', 640], ['giant-fern', 380], ['alien-plant', 560], ['mushroom-tree', 560]];
+const planetOn = () => themeOn('planet') && aiOn('planet-day') && PLANET_TREES.every(([id]) => aiOn(id));
 
 /* Little helpers. */
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -64,7 +70,7 @@ const canvasOf = (w, h) => {
 
 /* Painted once for this size and look: 2.5 screens wide, seamless. */
 function panorama(W, H, L){
-  const key = `${W}x${H}:${L.key}`;
+  const painted = planetOn(), key = `${W}x${H}:${L.key}:${painted ? 'planet' : 'code'}`;
   if (PANO.key === key) return PANO;
   /* (PT: headroom over the top of the view, so the clouds aren't cut off
      when a camera looks up) */
@@ -88,6 +94,8 @@ function panorama(W, H, L){
      for a camera looking up) */
   PANO.top = canvasOf(PW, 1);  /* (row 0: the top of the headroom) */
   if (PANO.top) PANO.top.getContext('2d').drawImage(cv, 0, 0, PW, 1, 0, 0, PW, 1);
+  if (painted) paintedRanges(c, PW, H, HY);
+  else {
   /* The ringed planet, lit from the left. */
   const px = PW * 0.62, py = HY * 0.4, pr = H * 0.1;
   c.save(); c.globalAlpha = L.planetAlpha;
@@ -142,6 +150,7 @@ function panorama(W, H, L){
       c.beginPath(); c.moveTo(pts[b0][0], pts[b0][1]); for (let j = b0 + 1; j <= k; j++) c.lineTo(pts[j][0], pts[j][1]); c.stroke();
     }
   });
+  }
   /* The crashed ship on a far ridge, its light still blinking, its smoke
      rising - lit on the sun side. */
   const shx = PW * 0.3, shy = HY - H * 0.03;
@@ -164,6 +173,18 @@ function panorama(W, H, L){
     if (cp && 'filter' in c){ cp.getContext('2d').drawImage(cv, 0, 0); c.clearRect(0, 0, PW, PH + PT); c.filter = 'blur(3px)'; for (const dx of [-PW, 0, PW]) c.drawImage(cp, dx, 0); c.filter = 'none'; }
   } catch (e){ /* no blur: fine */ }
   return PANO;
+}
+
+/* the Strange Planet's sky pieces and ranges, across the panorama: the painted planet and clouds, then the far and middle strips, each repeated a whole
+   number of times round the strip so its two ends still meet */
+function paintedRanges(c, PW, H, HY){
+  drawPic(c, 'planet-day', PW * 0.62, HY * 0.36, H * 0.2);
+  for (const [id, fx, fy, h] of [['cloud-dino', 0.2, 0.3, 0.09], ['cloud-small', 0.45, 0.22, 0.06], ['cloud-dino', 0.78, 0.18, 0.07], ['cloud-small', 0.92, 0.34, 0.05]]) if (aiOn(id)) drawPic(c, id, PW * fx, HY * fy, H * h);
+  for (const [id, h, sink] of [['layer-far@planet', 0.34, 0.03], ['layer-mid@planet', 0.24, 0.05]]){
+    const im = pic(id); if (!im) continue;
+    const want = H * h * im.width / im.height, n = Math.max(1, Math.round(PW / want)), w = PW / n, hh = w * im.height / im.width, y = HY + H * sink - hh;
+    for (let k = 0; k < n; k++) c.drawImage(im, k * w, y, w + 1, hh);
+  }
 }
 
 /* ---------- the whole corridor ---------- */
@@ -758,6 +779,12 @@ export const kindOf = (n) => TREE_KINDS[Math.floor(hash(n + 302) * TREE_KINDS.le
 export function treeKind(c, x, y, s, kind, L, haze = 0, n = 0){
   const col = (k) => mix(k, L.haze, haze), sway = 0;
   c.fillStyle = 'rgba(20,15,45,.4)'; c.beginPath(); c.ellipse(x, y, (kind === 'bush' ? 90 : 70) * s, 16 * s, 0, 0, 6.2832); c.fill();
+  if (planetOn()){
+    /* the painted Strange Planet woods: faded toward the haze with distance, the way the code trees are */
+    const [id, tall] = PLANET_TREES[Math.floor(hash(n + 303) * PLANET_TREES.length) % PLANET_TREES.length], h = tall * s * (kind === 'bush' ? 0.55 : 1);
+    c.save(); c.globalAlpha = 1 - haze * 0.55; drawPic(c, id, x, y - h / 2, h, { flip: hash(n + 304) < 0.5 }); c.restore();
+    return;
+  }
   const trunk = (h, w = 18, a = L.trunk[0], b = L.trunk[1]) => { c.fillStyle = col(a); c.fillRect(x - w / 2 * s, y - h * s, w * s, h * s); c.fillStyle = col(b); c.fillRect(x - w / 2 * s, y - h * s, w / 3 * s, h * s); };
   /* a soft round clump of leaves: dark under, light on top */
   const clump = (cx, cy, r, dark, light) => {
