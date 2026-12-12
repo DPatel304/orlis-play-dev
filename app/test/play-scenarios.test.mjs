@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, L } from '../src/tracking/pose.js';
 import { music } from '../src/audio/sound.js';
-import popParty from '../src/games/pop-party.js';
+import popParty from '../src/games/pop-party/game.js';
 import sleepyBear from '../src/games/sleepy-bear/game.js';
 import leafPile, { PILE, SWEEP_END } from '../src/games/leaf-pile.js';
 import stackItHigh from '../src/games/stack-it-high/game.js';

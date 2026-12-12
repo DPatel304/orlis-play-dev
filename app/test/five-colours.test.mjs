@@ -156,7 +156,7 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/games/ptero-flight/painted.js': 'the sky\'s top colour and the teal glider (teal is an object colour, not a player colour)',
     'src/games/tiny-dash-stages.js': 'the runner\'s colour, from the crew\'s look',
     'src/games/ninja-course/stages.js': 'the lane\'s start flag: its player\'s colour from the crew',
-    'src/games/pop-party.js': 'the card\'s accent',
+    'src/games/pop-party/game.js': 'the card\'s accent',
     'src/games/pop-party-scene.js': 'orange, a sunset cloud (orange is not a player colour)',
     'src/games/hud.js': 'the pill\'s fallback colour before a player has one',
     'src/games/rocket-race.js': 'the name of the player\'s colour from PLAYER_COLORS',

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, RETIRED_ANIMALS, timeline,
-  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER } from '../src/games/pop-party.js';
+  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER } from '../src/games/pop-party/game.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';

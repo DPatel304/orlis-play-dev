@@ -121,7 +121,7 @@ Zones must run from 0 to `secs` with no gaps. **Every game today is a 90 s short
 | Warm-up | the first 15 s teach the main move only (new moves, and the first action's allowance, count from 0:15) |
 | Finale | a finale zone in the last 15 s (a celebrate moment, if used, in the last 15 s) |
 
-The worked example is Pop Party (90 s): `node tools/pacing-check.mjs pop-party`. Its schedule lives in `app/src/games/pop-party.js` (`SCHEDULE`, `ZONES`, `BEATS`): the game runs from it and `timeline()` is made from it. Its main move is reach and popping is the main move itself, so the "action" moments are the beats (a fresh balloon comes up beside a player every 4 s, cue 2 s ahead: it coming into view); nothing there is `busy`.
+The worked example is Pop Party (90 s): `node tools/pacing-check.mjs pop-party`. Its schedule lives in `app/src/games/pop-party/game.js` (`SCHEDULE`, `ZONES`, `BEATS`): the game runs from it and `timeline()` is made from it. Its main move is reach and popping is the main move itself, so the "action" moments are the beats (a fresh balloon comes up beside a player every 4 s, cue 2 s ahead: it coming into view); nothing there is `busy`.
 
 Running it: `cd app && node tools/pacing-check.mjs tiny-dash` (a game that exports `timeline()`), or `node tools/pacing-check.mjs brief-timeline.json` for a timeline written down before the game is built. `list` shows the games that export one, `--all` every broken spot (else the first 8 of each rule), `--json` the report as data, `--timeline` the timeline itself. The exit code is 1 when a rule fails; warnings do not fail. Tests: `app/test/pacing.test.mjs` (each rule, passing and failing), `app/test/run-type.test.mjs`.
 

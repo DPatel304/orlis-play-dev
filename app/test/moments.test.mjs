@@ -7,7 +7,7 @@ import { pose } from '../src/tracking/pose.js';
 import { MOMENT, MomentRun, MomentSlot, momentLife, momentStamp, cleanMoment } from '../src/games/moments.js';
 import { finishedStamp } from '../src/games/round-end.js';
 import { color } from '../src/games/assets/palette.js';
-import popParty from '../src/games/pop-party.js';
+import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { FREEZES, FINALE } from '../src/games/rocket-race.js';
 import leafPile, { GUST_WARN } from '../src/games/leaf-pile.js';
 import skyPainter from '../src/games/sky-painter/game.js';

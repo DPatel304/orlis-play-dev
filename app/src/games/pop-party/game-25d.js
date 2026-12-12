@@ -2,7 +2,7 @@
    Pop Party (its class, song, rules and scoring come from pop-party.js unchanged), and the very same painted Spring pictures, but the pictures stand at different depths like the flats of a
    paper theatre, and a slow camera sways round the stage: the sky, sun and clouds slide furthest, then the far hills, the trees and the middle ridge, the near meadow least, so the meadow has
    depth while every picture stays painted. The stage (the balloons, the children, their hands) is where the camera turns, so it never moves: every reach and pop is exactly Pop Party's. */
-import popParty, { PopParty } from '../pop-party.js';
+import popParty, { PopParty } from './game.js';
 
 export default {
   ...popParty,

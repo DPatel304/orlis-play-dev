@@ -1,17 +1,8 @@
-import { PALETTE, color, alpha } from './assets/palette.js';
-import { Juice, fxState, clamp } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx, music } from '../audio/sound.js';
-import { songFor } from '../audio/songs.js';
-import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
-import * as J from '../ui/juice.js';
-import { Scene } from './pop-party-scene.js';
-import { lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT } from './balloon-look.js';
-import { reaches } from './reach.js';
-import { Avatars } from '../ui/avatars.js';
-import { BURST_SECS } from './round-end.js';
-import { ANIMALS, animalParts, animalCol, touches, drawAnimal } from './pop-party-animals.js';
+import {
+  PALETTE, color, alpha, Juice, fxState, clamp, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, pulseOf, SOFT,
+  createFx, Scene, lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT, reaches, Avatars,
+  BURST_SECS, ANIMALS, animalParts, animalCol, touches, drawAnimal
+} from '../../../kit/index.js';
 
 /* Pop Party plays its own song (0080) and the game follows it: the round is as long as the song, and every stage and surprise lands on
    one of the song's sections (their start times come from the song's plan, docs/songs/pop-party.plan.json, through audio/songs.js).
@@ -343,7 +334,7 @@ export class PopParty {
     for (const b of this.waiting){ b.born = this.t; if (b.front) this.balloons.unshift(b); else this.balloons.push(b); }
     this.waiting.length = 0;
   }
-  _jfx(H){ return this.jfx || (this.jfx = J.createFx({ scale: H / 1080, seed: 7, reduced: false })); }
+  _jfx(H){ return this.jfx || (this.jfx = createFx({ scale: H / 1080, seed: 7, reduced: false })); }
 
   _make(x0){
     const size = pick(SIZES);
