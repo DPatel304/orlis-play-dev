@@ -94,10 +94,14 @@ test('drawCubos: each child in view stands along the bottom under where they are
 
 test('the older hand games draw the children as their Cubos, under their hand dots', async () => {
   const { readFileSync, existsSync } = await import('node:fs');
-  for (const g of ['pop-party', 'keep-it-up', 'sleepy-bear', 'stack-it-high', 'save-the-harvest', 'sky-painter', 'leaf-pile']){
+  for (const g of ['pop-party', 'keep-it-up', 'sleepy-bear', 'stack-it-high', 'save-the-harvest', 'sky-painter']){
     const src = readFileSync(new URL(existsSync(new URL(`../src/games/${g}.js`, import.meta.url)) ? `../src/games/${g}.js` : `../src/games/${g}/game.js`, import.meta.url), 'utf8');
     const cubos = src.indexOf('this.avatars.drawCubos('), mitts = src.indexOf('this.avatars.drawMitts(');
     assert.ok(cubos > 0, `${g} draws the children's Cubos`);
     assert.ok(cubos < mitts, `${g}: the hand dots go on top of the Cubos`);
   }
+  /* except Leaf Pile, which shows no Cubo (the owner, 2026-12-12): only the hands */
+  const leaf = readFileSync(new URL('../src/games/leaf-pile/game.js', import.meta.url), 'utf8');
+  assert.equal(leaf.indexOf('this.avatars.drawCubos('), -1, 'Leaf Pile draws no Cubos');
+  assert.ok(leaf.indexOf('this.avatars.drawMitts(') > 0, 'Leaf Pile still draws the hands');
 });
