@@ -166,3 +166,4 @@ Date: YYYY-MM-DD
 | 0140 | Games live apart from the platform: one repo with a folder per game, one public kit that every game (ours and outside creators') is built against, and the app and server run games built for older kits back to `MIN_KIT` | Accepted |
 | 0141 | The owner's OK is paused: every PR lands on green tests; Owner OK always passes and only lists big or risky changes for information; the `stable` tag stays for rollback (amends 0139) | Accepted |
 | 0142 | Shorter waits between turns: Big Swing with three or four batting has turns of two balls (three turns), shorter pauses and practice swings on the bench; Tumble Town with two or more has quicker walks, a sooner hand-over and everybody jumps in the crash (amends 0129) | Accepted |
+| 0143 | Peekaboo Garden is removed: its code, tablet program, tests, specs and pictures are deleted; the pad system stays (amends 0072) | Accepted |
