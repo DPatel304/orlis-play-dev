@@ -5,12 +5,11 @@
    puffs and lava are instanced too: tens of draw calls, not thousands. Only the pieces that moved this step have their matrix copied. The governor (gl.js) steps the picture down when frames run slow.
    FAILS SOFT: with no WebGL the picture is a plain painted placeholder and nothing throws. dispose() frees everything. Palette colours by name only; no model files, no network. */
 import * as THREE from 'three';
-import { LOOK, strong } from './look.js';
-import { litMaterial, makeCanvas, makeRenderer, Governor } from './gl.js';
-import { createPolish, POLISH_TIERS, pictureSize, dprOf, skyFog } from './polish.js';
-import { col, shapes, Parts, disposeTree } from './geo.js';
-import { buildCharacter, poseCharacter, disposeCharacter } from './character.js';
-import { SET, TOWN, BALL_R, TAU } from '../games/tumble-town-world.js';
+import {
+  LOOK, strong, litMaterial, makeCanvas, makeRenderer, Governor, createPolish, POLISH_TIERS, pictureSize, dprOf, skyFog, col, shapes, Parts,
+  disposeTree, buildCharacter, poseCharacter, disposeCharacter
+} from '../../../kit/3d.js';
+import { SET, TOWN, BALL_R, TAU } from './world.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u);
 const tint = (n) => strong(n);      /* the bright look (kit3d/look.js, 0130) */

@@ -20,10 +20,7 @@
      sparkle(c, x, y, s, col)       a four-point twinkle
    Colours are palette names (the player's own colour is handed in as a code from PLAYER_COLORS). An ink edge only on characters and things you hit (balls, bat, Lobbo),
    never on the scenery. Every function leaves the canvas as it found it. */
-import { color, alpha } from '../games/assets/palette.js';
-import { OBJECT } from '../games/balloon-look.js';
-import { body } from '../ui/avatar-art.js';
-import { sprite } from '../ui/draw-cache.js';
+import { color, alpha, OBJECT, body, sprite } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

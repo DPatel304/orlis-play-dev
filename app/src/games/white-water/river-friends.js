@@ -4,7 +4,7 @@
    Friendly for 3-7 year olds: big round eyes, round snouts, no teeth (only little round nubs), and the water line cuts across each one (half in the water, ripples round it).
    Each drawer: (c, x, y, s, { t, pose }) paints one friend centred on (x, y); s is its width in pixels (about); pose 0..1 is how excited it is (a boink: wobble, wider smile, bigger yawn).
    Every drawer saves and restores the canvas state. */
-import { color, alpha } from './index.js';
+import { color, alpha } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

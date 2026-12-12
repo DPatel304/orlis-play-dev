@@ -693,3 +693,16 @@ class RocketRace {
   /* the best a round has, for the bests the menu keeps: how far the leader had got when the finale began (the landing is the same every time) */
   value(){ return this.bestPre; }
 }
+
+/* (moved here from white-water.js, unchanged, so the games that steer by leaning share it without reaching into Rapid Riders: 0140) */
+/* a child's lean as -1..1 (Rocket Race's reading: the shoulders against the hips in the child's own shoulder widths; with no hips in view, the shoulders' shift from where they have been
+   standing; with the mouse, its side of the screen) */
+export function leanOf(p, st, dt){
+  if (p.lm){
+    const tl = torsoLean(p.lm), sh = shoulders(p.lm);
+    if (tl != null) return leanUnit(tl);
+    if (sh){ const sx = (p.lm[11].x + p.lm[12].x) / 2; if (st.home == null) st.home = sx; st.home += (sx - st.home) * Math.min(1, dt * 0.3); return leanUnit((sx - st.home) / sh); }
+    return 0;
+  }
+  return pose.mouse && pose.mouse.active ? leanUnit((pose.mouse.x - 0.5) * 1.2) : 0;
+}

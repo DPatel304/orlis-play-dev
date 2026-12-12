@@ -20,14 +20,14 @@ import popParty3d from './labs/pop-party-3d.js';
 import popParty25d from './labs/pop-party-25d.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course/game.js';
-import whiteWater from './white-water.js';
+import whiteWater from './white-water/game.js';
 import glowBeats from './glow-beats.js';
-import bigSwing from './big-swing.js';
+import bigSwing from './big-swing/game.js';
 import paintPlane from './paint-plane/game.js';
 import moveTrain from './move-train/game.js';
-import appleCatch from './apple-catch.js';
-import pipsWayHome from './pips-way-home.js';
-import tumbleTown from './tumble-town.js';
+import appleCatch from './apple-catch/game.js';
+import pipsWayHome from './pips-way-home/game.js';
+import tumbleTown from './tumble-town/game.js';
 import pterrySky from './ptero-flight/game.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,

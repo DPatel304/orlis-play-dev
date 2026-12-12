@@ -15,21 +15,12 @@
    NO TIMER (endless: true, like Treasure Trail): each child takes their own shot(s) and the round is over when every child has had their turn and the last chain has settled. 1 child: 3 shots;
    2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Children on the bench rest and watch; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
-import { color } from './assets/palette.js';
-import { Juice, clamp } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { MomentSlot } from './moments.js';
-import { sfx } from '../audio/sound.js';
-import { crew } from '../ui/crew.js';
-import { CrankWatch } from '../tracking/gestures.js';
-import { ArmsUpWatch } from '../tracking/arms-up.js';
-import { RunWatch } from '../tracking/run-in-place.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
-import { body } from '../ui/avatar-art.js';
-import { PAGE_S } from '../ui/transition.js';
-import { leanOf } from './white-water.js';
-import { Town, FLY_SECS, POINTS } from './tumble-town-world.js';
-import { createTownArt } from '../kit3d/tumble-town.js';
+import {
+  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP, body,
+  PAGE_S, riderLeanOf as leanOf
+} from '../../../kit/index.js';
+import { Town, FLY_SECS, POINTS } from './world.js';
+import { createTownArt } from './town-3d.js';
 
 export { POINTS };
 const play = (f) => { try { f(); } catch (e){ /* no sound */ } };

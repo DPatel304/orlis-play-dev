@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing.js';
-import { FENCE } from '../src/kit2d/ballfield.js';
+import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing/game.js';
+import { FENCE } from '../src/games/big-swing/ballfield.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;

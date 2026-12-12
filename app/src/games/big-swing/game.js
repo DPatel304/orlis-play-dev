@@ -16,17 +16,13 @@
    sideways swing. A swing from EARLY s before the ball reaches the ring to LATE s after hits it; the closer to the middle, the further it goes (over the fence:
    a home run). The fielders run after every hit and toss it back; nobody is ever out.
    No finger or hand-shape reading, nothing touched on screen (no hand orbs, 0110). */
-import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { MomentSlot } from './moments.js';
-import { sfx } from '../audio/sound.js';
-import { crew } from '../ui/crew.js';
-import { swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid } from './rowing-race.js';
-import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from '../kit2d/ballpark.js';
-import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from '../kit2d/ballfield.js';
-import { body } from '../ui/avatar-art.js';
-import { bear, bunny } from '../kit2d/animal-team.js';
+import {
+  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid,
+  body
+} from '../../../kit/index.js';
+import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from './ballpark.js';
+import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
+import { bear, bunny } from './animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

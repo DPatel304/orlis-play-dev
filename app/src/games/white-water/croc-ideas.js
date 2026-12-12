@@ -2,7 +2,7 @@
    Nothing in the game uses this file. Five long-bodied crocs (crocE..crocI) in the family of today's croc and Croc C: a long body and tail, a real croc snout,
    big eye bumps, SOLID above the water line, a thin ink edge, palette names only, no teeth (a smile line only). Head to the right.
    Each drawer: (c, x, y, s, { t, pose }) paints one croc centred near (x, y); s is its width in pixels (about 1.25 s long with the tail). Every drawer saves and restores the canvas. */
-import { color, alpha } from './index.js';
+import { color, alpha } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2, LW = 0.013;
 const INK = () => color('shade.ink');

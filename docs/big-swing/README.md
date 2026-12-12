@@ -59,10 +59,10 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 - Nothing is touched on screen: no hand orbs (`noHands: true`, 0110).
 
 ## Where it is
-- `app/src/games/big-swing.js`: the game (turns, wind-up, pitch, hit, flight, fielders, camera, scoring, `tally()`, `winner()`).
-- `app/src/kit2d/ballfield.js`: the park as a perspective world (sky, hills, field, diamond, fence, bunting, trees) and the fielders.
-- `app/src/kit2d/animal-team.js`: the bear pitcher and the bunny fielders (the owner's pick from the looks sheet, `looks/looks-sheet.jpg`, look B).
-- `app/src/kit2d/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, bench, "Next" tag, fireworks (and the first build's painted backdrop, still used by the cover).
+- `app/src/games/big-swing/game.js`: the game (turns, wind-up, pitch, hit, flight, fielders, camera, scoring, `tally()`, `winner()`).
+- `app/src/games/big-swing/ballfield.js`: the park as a perspective world (sky, hills, field, diamond, fence, bunting, trees) and the fielders.
+- `app/src/games/big-swing/animal-team.js`: the bear pitcher and the bunny fielders (the owner's pick from the looks sheet, `looks/looks-sheet.jpg`, look B).
+- `app/src/games/big-swing/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, bench, "Next" tag, fireworks (and the first build's painted backdrop, still used by the cover).
 - `app/src/ui/avatar-art.js`: the bat-holding poses. `app/src/ui/covers.js`, `menu.js`, `games/index.js` (`LABS`).
 - `app/test/big-swing.test.mjs`; the rig's player and probe (`tools/playtest/rig.mjs`, `tools/playtest.mjs`); `app/tools/big-swing-stills.mjs`.
 - In the app: Settings > Testing > Test games > Big Swing.
