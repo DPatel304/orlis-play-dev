@@ -12,7 +12,6 @@ import skyPainter from './sky-painter.js';
 import keepItUp from './keep-it-up.js';
 import saveTheHarvest from './save-the-harvest.js';
 import { makeStory } from './story-player.js';
-import peekaboo from './peekaboo.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
 import strikeAPose from './labs/strike-a-pose.js';
@@ -44,7 +43,7 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
    (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, makeStory(cubionsLongWayHome), lastKnownPosition, castleDefense, peekaboo]
+export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, makeStory(cubionsLongWayHome), lastKnownPosition, castleDefense]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -64,7 +63,7 @@ export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, str
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
-   It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */
+   It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
 /* Mirror Cubo (the tracking test: a Cubo copies each body, with the tracker's numbers on screen) is a tool, not a game: it left LABS on 2026-12-11
    (the playtest: a screen of tables among the owner's test games). Still opened by its address, ?game=mirror-cubo. */
 const FIXTURES = [padLab, mirrorCubo];

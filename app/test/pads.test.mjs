@@ -45,7 +45,7 @@ test('usesPads: only a game whose manifest has pad seats; games without behave a
   assert.equal(usesPads(LAB), true); assert.equal(usesPads(POPPY), true);
   assert.equal(usesPads(NOPADS), false); assert.equal(usesPads({ id: 'old' }), false); assert.equal(usesPads(null), false);
   assert.equal(usesPads({ seats: { tracked: [1, 1], pads: [0, 0] } }), false);
-  assert.deepEqual(GAMES.filter(usesPads).map(g => g.id), ['peekaboo'], 'only Peekaboo Garden uses phones so far');
+  assert.deepEqual(GAMES.filter(usesPads).map(g => g.id), [], 'no listed game uses phones since Peekaboo Garden was removed (0143)');
 });
 test('the pad lab is a test fixture only (0119): in no list, opened by id, with a manifest the session understands', () => {
   assert.ok(!LABS.includes(padLab) && !GAMES.includes(padLab), 'not on Home, All games or Test games');

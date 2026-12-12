@@ -12,7 +12,7 @@
      CRASH     about 20 to 25 s of domino machine (the world's header says how). The shooter can JUMP to rumble the town near the front of the chain (tracking/jump.js).
    Nothing is lost (0013, 0070): a child who does nothing still gets a weak shot, because every stage ends by itself (CRANK_MAX, RUN_MAX, ARMS_MAX), and a weak shot still starts the chain.
 
-   NO TIMER (endless: true, like Treasure Trail and Peekaboo): each child takes their own shot(s) and the round is over when every child has had their turn and the last chain has settled. 1 child: 3 shots;
+   NO TIMER (endless: true, like Treasure Trail): each child takes their own shot(s) and the round is over when every child has had their turn and the last chain has settled. 1 child: 3 shots;
    2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Children on the bench rest and watch; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
 import { color } from './assets/palette.js';

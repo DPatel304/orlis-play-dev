@@ -1,4 +1,4 @@
-# 0143: A theme is a family of pieces for every view: side-on, top-down, 2.5D and 3D
+# 0144: A theme is a family of pieces for every view: side-on, top-down, 2.5D and 3D
 Status: Accepted
 Date: 2026-12-11
 ## Context
