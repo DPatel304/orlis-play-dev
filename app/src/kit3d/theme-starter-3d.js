@@ -4,7 +4,8 @@
 
      import { pic } from '../ui/art-slots.js';
      const place = startTheme3D('spring', { W, H, dpr, pic });      // createSpring3D's place: place.add(thing); place.render(t); ...
-   Options other than pic go to the place (seed, fov, shadows...). house: true stands the painted-picture house (picture-house.js) in the meadow. */
+   Options other than pic go to the place (seed, fov, shadows...). house: true stands the painted-picture house (picture-house.js) in the meadow.
+   Name the theme in the game's metadata too (theme: 'spring'): a game with no song of its own then plays the theme's default song (audio/songs.js). */
 import { createSpring3D } from './spring3d.js';
 
 export const THEMES_3D = {

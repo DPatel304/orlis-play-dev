@@ -23,6 +23,7 @@ import { drawAnimal } from '../pop-party-animals.js';   /* (the animal is drawn 
 export default {
   ...popParty,
   id: 'pop-party-3d', name: 'Pop Party 3D', lab: true,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   create(n){ return new PopParty3D(n); }
 };
 

@@ -53,6 +53,7 @@ const POINTS = [0, 11, 12, 15, 16, 23, 24];
 
 export default {
   id: 'sleepy-bear', moods: ['move', 'versus'], unit: 'stars', name: 'Sleepy Bear', stars: 1, accent: color('fur.brown'), secs: ROUND,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['dance'],
   create(n){ return new SleepyBear(n); }
 };

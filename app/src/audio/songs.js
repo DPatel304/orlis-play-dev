@@ -27,14 +27,30 @@ export const SONGS = {
   /* Glow Beats' (a Labs rhythm game): an original kids' dance-pop song, 120 bpm, sections Intro / Hook / Build / Drop / Breakdown / Build 2 / Final drop / Ending; the game's chart lands on its beat grid */
   'glow-beats': { src: new URL('./songs/glow-beats.ogg', import.meta.url).href, ...SONG_DATA['glow-beats'] },
   /* Ninja Course's (a Labs course game): an upbeat action instrumental, no vocals, no sections, no beat sync (as Leaf Pile, 0084); the round ends at the finish line and the song stops with it */
-  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'] }
+  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'] },
+  /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
+  'theme-summer': { src: new URL('./songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
+  'theme-winter': { src: new URL('./songs/theme-winter.ogg', import.meta.url).href, ...SONG_DATA['theme-winter'] },
+  'theme-neon': { src: new URL('./songs/theme-neon.ogg', import.meta.url).href, ...SONG_DATA['theme-neon'] }
 };
 
 /* A game may play another game's song (it has no plan or file of its own): Apple Catch plays Leaf Pile's cozy instrumental (the owner,
-   2026-12-11: "can we use the same music as leaf pile"; both are 90 s, no sections, no beat sync). */
-export const BORROWED = { 'apple-catch': 'leaf-pile' };
-export const songFor = (gameId) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : null;
-export const hasSong = (gameId) => !!songFor(gameId);
+   2026-12-11: "can we use the same music as leaf pile"; both are 90 s, no sections, no beat sync).
+   Pop Party 3D and 2.5D are Pop Party drawn another way, on the same schedule, so they play its song too. */
+export const BORROWED = { 'apple-catch': 'leaf-pile', 'pop-party-3d': 'pop-party', 'pop-party-25d': 'pop-party' };
+
+/* EACH THEME'S DEFAULT SONG (the owner, 2026-12-12: "each theme should have one default song. Any game that doesn't already have a song should use
+   the default, but if a song is already in place we should use what is in place"). A game names its theme in its metadata (theme: 'spring', the same
+   name it hands the theme starter, ui/theme-starter.js); with no song of its own or borrowed, it plays its theme's. Spring has Sky Painter's lazy
+   ukulele, Autumn Leaf Pile's (the owner), and Summer, Winter and Neon Night their own (docs/songs/theme-*.plan.json). A theme with no song here
+   leaves its games silent, as before. A theme's song loops and is not held to the game's clock (a round may run past it: Snowman Rescue has no timer). */
+export const THEME_SONGS = { spring: 'sky-painter', summer: 'theme-summer', autumn: 'leaf-pile', winter: 'theme-winter', neon: 'theme-neon' };
+const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => [th, Object.freeze({ ...SONGS[id], theme: th, loop: true })]));
+export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
+
+/* A game's song: its own, else one it borrows, else its theme's (theme: the game's `theme`, optional). */
+export const songFor = (gameId, theme) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : themeSong(theme);
+export const hasSong = (gameId, theme) => !!songFor(gameId, theme);
 
 /* How far (seconds) the song may drift from the game's clock before it is moved back in step. */
 export const DRIFT = 0.08;
@@ -45,7 +61,7 @@ export const SETTLE = 0.5;
 export const DUCK = 0.5, CUE_DRIFT = 0.2;
 
 export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen = true } = {}){
-  let el = null, id = null, wanted = false /* start() was asked and not stopped */, paused = false, failed = false;
+  let el = null, id = null, song = null /* the song loaded */, wanted = false /* start() was asked and not stopped */, paused = false, failed = false;
   let vol = 0.7, muted = false, resyncs = 0, unlock = null, lastSeek = -Infinity;
   /* a cue (a short recorded line over the song): the elements opened ahead by id, the one playing now, and the game's time it began (so follow() can keep it in step) */
   const cues = new Map();
@@ -108,16 +124,16 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     });
   };
   /* Opens the file ahead of the round, so the start has no wait. Never throws. */
-  const load = (gameId) => {
-    const s = songFor(gameId);
+  const load = (gameId, theme) => {
+    const s = songFor(gameId, theme);
     if (!s) return false;
-    if (el && id === gameId) return true;
-    drop(); dropCues(); failed = false; id = gameId;
+    if (el && id === gameId && song === s) return true;
+    drop(); dropCues(); failed = false; id = gameId; song = s;
     for (const cid of cuesFor(gameId)) loadCue(cid);                        /* (its cues open now too, so they play on time) */
     try {
       el = makeAudio(s.src);
       el.preload = 'auto';
-      el.loop = false;
+      el.loop = !!s.loop;                                                    /* (a theme's song goes round again) */
       /* a file that is missing or can't be played: silence, the game goes on */
       el.addEventListener('error', () => { failed = true; });
       level();
@@ -127,12 +143,13 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
   };
 
   return {
-    /* Get a game's song ready (before the round). A game with no song does nothing. */
-    prepare(gameId){ load(gameId); },
+    /* Get a game's song ready (before the round). A game with no song does nothing. theme: the game's theme, for its default song. */
+    prepare(gameId, theme){ load(gameId, theme); },
     /* The round's first moment: the song from its start. */
-    start(gameId){
-      if (!songFor(gameId)){ this.stop(); return false; }
-      if (!el || id !== gameId || failed) load(gameId);
+    start(gameId, theme){
+      const s = songFor(gameId, theme);
+      if (!s){ this.stop(); return false; }
+      if (!el || id !== gameId || song !== s || failed) load(gameId, theme);
       if (!el) return false;
       wanted = true; paused = false; resyncs = 0; lastSeek = -Infinity;
       try { el.currentTime = 0; } catch (e) {}
@@ -169,7 +186,7 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     },
     pause(){ if (!wanted || paused) return; paused = true; if (el){ try { el.pause(); } catch (e) {} } if (cueNow){ try { cueNow.pause(); } catch (e) {} } },
     resume(){ if (!wanted || !paused) return; paused = false; play(); if (cueNow){ try { const p = cueNow.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
-    stop(){ wanted = false; paused = false; resyncs = 0; drop(); dropCues(); id = null; failed = false; },
+    stop(){ wanted = false; paused = false; resyncs = 0; drop(); dropCues(); id = null; song = null; failed = false; },
     /* Called every frame with the game's elapsed time: if the song has drifted from it, move the song. Returns the drift in seconds
        (song minus game), or null when there is nothing to compare (no song, paused, not started yet, failed). */
     follow(t){
@@ -179,6 +196,7 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
         if (w >= 0 && Math.abs(dc) > CUE_DRIFT && !cueNow.seeking){ try { cueNow.currentTime = Math.max(0, w); } catch (e) {} }
       }
       if (!el || !wanted || paused || failed || el.paused || el.ended || !(el.readyState >= 2)) return null;
+      if (song && song.loop) return null;                                    /* (a theme's song just plays: nothing in the game follows it) */
       const d = el.currentTime - t;
       /* (not while a move is still landing, and not more than twice a second: a file that is still opening would be shoved about) */
       if (Math.abs(d) > DRIFT && !el.seeking && t - lastSeek >= SETTLE){ lastSeek = t; try { el.currentTime = Math.max(0, Math.min(t, (el.duration || Infinity) - 0.05)); resyncs++; } catch (e) {} }

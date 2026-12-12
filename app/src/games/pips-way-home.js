@@ -128,6 +128,7 @@ const SURPRISE_LINE = { seal: 'Achoo! Just a sleepy seal', snowmen: 'Oops! Just 
 
 export default {
   id: 'pips-way-home', name: "Pip's Way Home", moods: ['team'], unit: 'rescues', stars: 1, accent: color('fav.sky'),
+  theme: 'winter',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 90, endless: true, noHands: true, moves: ['lean', 'jump', 'duck', 'run', 'reach'],
   create(n, opts = {}){ return new PipsWayHome(n, opts); }
 };

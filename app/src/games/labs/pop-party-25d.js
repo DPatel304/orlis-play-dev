@@ -7,6 +7,7 @@ import popParty, { PopParty } from '../pop-party.js';
 export default {
   ...popParty,
   id: 'pop-party-25d', name: 'Pop Party 2.5D', lab: true,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   create(n){ return new PopParty25D(n); }
 };
 

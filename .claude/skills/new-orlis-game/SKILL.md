@@ -37,7 +37,9 @@ ask the owner before building. A rule changes only by a new decision record.
 4. **LABS first.** A new game goes in `LABS` in `app/src/games/index.js`, never `GAMES`
    (the owner finds it in Settings > Testing > Test games). It reaches Home only when the
    owner has played it and says so.
-5. **No new song unless the owner asks for one** (0116). The Orlis music plays. When a song
+5. **No new song unless the owner asks for one** (0116). The game's theme's default song plays
+   (set `theme: '<name>'` in the game's metadata, the same name as its theme starter; the songs are
+   `THEME_SONGS` in `app/src/audio/songs.js`). When a song
    is asked for: 0080 (original, no artist or show named, made with ElevenLabs Music, built
    with `node tools/build-song.mjs --encode <id>`). Reuse existing sound effects; a new one
    goes in `tools/sfx-levels.mjs`. No spoken cues, never the computer's voice (0082).
@@ -69,7 +71,8 @@ ask the owner before building. A rule changes only by a new decision record.
     to stamp (`themePieces()` lists them all). Use existing pieces only. **New art (a new piece or a
     new theme) only when the owner explicitly asks for it**; if the game seems to need one, say so on
     the intake card and wait. Backgrounds stay very simple: layers of shared pieces, never one
-    picture painted for the game.
+    picture painted for the game. Name the theme in the game's metadata too (`theme: 'spring'`):
+    that gives it the theme's song.
 
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one

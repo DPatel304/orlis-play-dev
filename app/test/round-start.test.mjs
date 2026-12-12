@@ -82,7 +82,7 @@ test('pausing the start: the run is only stepped while the game is not paused, l
 
 test('the song and the music start on GO, not when the card or the round is made', () => {
   const begin = main.slice(main.indexOf('function beginPlay(){'), main.indexOf('function startEnv(){'));
-  assert.match(begin, /music\.start\(game\.music\)/); assert.match(begin, /songPlayer\.start\(game\.id\)/);
+  assert.match(begin, /music\.start\(game\.music\)/); assert.match(begin, /songPlayer\.start\(game\.id, game\.theme\)/);
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.ok(!/songPlayer\.start\(/.test(startRound) && !/music\.start\(/.test(startRound), 'not in startRound');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf('/* Who\'s who, once a session'));

@@ -44,6 +44,7 @@ export const LIMIT = 360;
 
 export default {
   id: 'snowman-rescue', name: 'Snowman Rescue', moods: ['team', 'move'], unit: 'stars', stars: 1, accent: color('sky.high'),
+  theme: 'winter',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   endless: true, secs: TYPICAL, noHands: true,
   moves: ['jump', 'lean', 'wave'],
   create(n){ return new SnowmanRescue(n); }

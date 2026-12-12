@@ -91,6 +91,7 @@ const LEAF = 'fallenleaf', JUMP_IN = 'JUMP IN!';
 
 export default {
   id: 'leaf-pile', moods: ['move', 'versus'], unit: 'leaves', name: 'Leaf Pile', stars: 1, accent: color('autumn.amber'), secs: ROUND,
+  theme: 'autumn',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['sweep', 'jump'],
   create(n){ return new LeafPile(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs leaf-pile`) */

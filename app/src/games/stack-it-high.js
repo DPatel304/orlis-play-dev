@@ -51,6 +51,7 @@ export const MARK = { from: 2, life: 1.8 };
 
 export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['lift'],
   create(n){ return new StackItHigh(n); }
 };
