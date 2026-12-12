@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
+import { homeLook, setHomeLook, LOOKS } from './home-theme.js';
 import { calmerMotion, setCalmerMotion } from './motion.js';
 import { fadeOutLayer, placeOver } from './transition.js';
 import { lastRound } from './smoothness.js';
@@ -300,6 +301,13 @@ function settings(onRecalibrate){
     mark();
     hint = 'Going into a game, coming back and the start screen fade instead of zooming and moving.';
     row('Calmer motion', seg); }
+  /* Home dressed for the season (ui/home-season.js): the real season by default, one season held, or off (the plain Home) */
+  { const seg = h('div', 'seg');
+    const mark = () => LOOKS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', homeLook() === v));
+    for (const [v, label] of LOOKS) seg.appendChild(small(label, () => { if (homeLook() === v) return; sfx.select?.(); setHomeLook(v); mark(); }, 'mode'));
+    mark();
+    hint = 'Home dresses up for the season: its land, its colours, and Cubo\'s outfit.';
+    row('Home season', seg); }
 
   /* the app: its version and updates */
   group('App');
