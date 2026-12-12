@@ -5,7 +5,7 @@
 
    Everything draws in LOGICAL units: 1080 high, LW wide (the screen's width at that scale). The game calls begin(c, LW) once per frame, inside its
    own save/scale, and every function here draws on that context. */
-import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, drawPic } from '../../../kit/index.js';
+import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, drawPic, aiOn, pic } from '../../../kit/index.js';
 import * as TT from './treasure-trail-art.js';
 
 let c = null, W = 1920;
@@ -183,13 +183,21 @@ export function aurora(t = 0, a = 1){
   }
 }
 /* far icy mountains and the sea along the horizon */
+/* the painted ice and sea (the owner, 2026-12-12: "Paint ice, sea and floes"): the sea is one painted strip, repeated and drifting; small sheets of ice
+   are painted floes; the far shore has a painted ice shelf along the water; the little iceberg that cracks off the colony's ice is the right half of a cracked floe */
+export const ICE_PICS = ['ice-shelf', 'sea-strip', 'ice-floe-big', 'ice-floe-small', 'ice-floe-half-right'];
+export const iceOn = () => ICE_PICS.every(id => aiOn(id));
+function tiled(id, x0, y, h, off = 0){ const im = pic(id), w = h * im.width / im.height, o = ((off % w) + w) % w; for (let x = x0 - o; x < W; x += w) c.drawImage(im, x, y, w + 1, h); }
+/* a painted floe: its top surface from x0 to x1 at y (the picture's flat top sits about a fifth of the way down) */
+function floe(id, x0, x1, y){ const im = pic(id), w = (x1 - x0) * 1.12, h = w * im.height / im.width; c.drawImage(im, (x0 + x1) / 2 - w / 2, y - h * 0.22, w, h); }
 export function farIce(y = H * 0.5, { sea = true, night = false } = {}){
   if (!night && themeOn('winter')){   /* Winter's painted snowy hills along the horizon */
     drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5, tint: color('sky.mid'), amt: 0.3 });
     /* Winter's snowy pines on the far shore, standing on the middle hills (as the theme's trees do) */
     for (const [x, h] of [[0.07, 0.11], [0.2, 0.08], [0.74, 0.1], [0.9, 0.13]]){ const foot = ridgeAt('layer-mid@winter', W, H, x * W, y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 }) + H * 0.02; drawPic(c, 'pine-snow', x * W, foot - h * H / 2, h * H); }
     drawLayer(c, W, H, 'layer-mid@winter', y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 });
-    if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }
+    if (sea && iceOn()){ const sh = 70; tiled('sea-strip', 0, y - 4, H - y + 4); c.fillStyle = color('sky.low'); c.fillRect(0, y - sh * 0.75, W, sh * 0.75); tiled('ice-shelf', 0, y - sh, sh); }
+    else if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }
     return;
   }
   c.fillStyle = color(night ? 'sky.low' : 'shade.card'); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6;
@@ -198,10 +206,12 @@ export function farIce(y = H * 0.5, { sea = true, night = false } = {}){
 }
 /* a sheet of ice: a flat top at y, a blue edge below */
 export function iceSheet(x0, x1, y, depth = 60){
+  if (x1 - x0 < 700 && iceOn()) return floe(x1 - x0 < 300 ? 'ice-floe-small' : 'ice-floe-big', x0, x1, y);
   c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.moveTo(x0, y + depth); c.lineTo(x0 + 20, y); c.lineTo(x1 - 20, y); c.lineTo(x1, y + depth); c.closePath(); c.fill(); c.stroke();
   c.fillStyle = color('sky.low'); c.beginPath(); c.moveTo(x0 + 6, y + depth - 4); c.lineTo(x0 + 22, y + 18); c.lineTo(x1 - 22, y + 18); c.lineTo(x1 - 6, y + depth - 4); c.closePath(); c.fill();
 }
 function water(y, t = 0, a = 0.92){
+  if (iceOn()){ c.save(); c.globalAlpha *= a; tiled('sea-strip', 0, y - 6, H - y + 6, t * 20); c.restore(); return; }
   c.fillStyle = alpha('sea.sunlit', a); c.beginPath(); c.moveTo(0, H); c.lineTo(0, y);
   for (let i = 0; i <= 24; i++){ const x = W * i / 24; c.quadraticCurveTo(x - W / 48, y + (i % 2 ? -12 : 12) + Math.sin(t * 2 + i) * 3, x, y); }
   c.lineTo(W, H); c.closePath(); c.fill();
@@ -239,7 +249,7 @@ export function colony(t, k, { home = false } = {}){
   /* Pip slides back and forth, then the ice cracks under the little iceberg and it drifts off */
   const drift = smooth((k - DRIFT_AT) / 3), bx = edge - 40 + drift * W * 0.25, by = H * 0.62 + drift * 10;
   if (k >= CRACK_AT){ c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.moveTo(edge - 240, H * 0.6); c.lineTo(edge - 220, H * 0.64); c.lineTo(edge - 250, H * 0.68); c.lineTo(edge - 230, H * 0.75); c.stroke(); }
-  if (k >= CRACK_AT){ c.save(); c.translate(bx - (edge - 40), 0); c.fillStyle = color('sea.far'); iceSheet(edge - 240, edge + 20, by, 60); c.restore(); }
+  if (k >= CRACK_AT){ c.save(); c.translate(bx - (edge - 40), 0); c.fillStyle = color('sea.far'); if (iceOn()) floe('ice-floe-half-right', edge - 240, edge + 20, by); else iceSheet(edge - 240, edge + 20, by, 60); c.restore(); }
   const slide = k < CRACK_AT, sx = slide ? W * 0.38 + Math.sin(k * 1.6) * W * 0.08 : bx - 130 + (k >= CRACK_AT ? 0 : 0);
   if (slide) pip(sx, H * 0.6 + 4, 180, { pose: 'slide', face: 'happy', dir: Math.cos(k * 1.6) > 0 ? 1 : -1 });
   else pip(bx - 130, by + 4, 180, { pose: k > DRIFT_AT ? 'wave' : 'stand', face: 'oh', bob: k > DRIFT_AT ? Math.abs(Math.sin(t * 3)) * 0.3 : 0 });
