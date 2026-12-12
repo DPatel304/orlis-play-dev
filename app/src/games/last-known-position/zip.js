@@ -16,11 +16,10 @@
    whipping round under the one above), for the crystals hanging along
    the way - the low ones only for the danglers. Then down onto the far
    side (LAND) and running again. */
-import { pose, L, PLAYER_COLORS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { P, RUN } from './lkp-art.js';
-import { glow } from './lkp-world.js';
-import { callout, card, INK } from './lkp-ui.js';
+import { pose, L, PLAYER_COLORS, sfx } from '../../../kit/index.js';
+import { P, RUN } from './art.js';
+import { glow } from './world.js';
+import { callout, card, INK } from './ui.js';
 
 /* Seconds: the count in, how long after it you can still jump for it, how
    long hands have to be up to count, the ride, the landing, and running

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { MAX_HP, PLAYTEST, story, AFTER } from '../src/games/lkp-game.js';
+import game, { MAX_HP, PLAYTEST, story, AFTER } from '../src/games/last-known-position/game.js';
 /* The play itself, without the captain's scenes. */
 story.on = false;
-import { GRACE, CAUGHT, STRIDE, ZAP, READY, YELLOW, TRAP_MAX, CLEAR_CRYSTALS } from '../src/games/lkp-trap.js';
+import { GRACE, CAUGHT, STRIDE, ZAP, READY, YELLOW, TRAP_MAX, CLEAR_CRYSTALS } from '../src/games/last-known-position/trap.js';
 import { pose, L } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;
@@ -177,7 +177,7 @@ test('a trap room draws', () => {
 });
 
 test('level 1\'s sneak: past the friendly giant asleep in a glade - caught moving, it only snorts you back, never hurts', async () => {
-  const { SNORT } = await import('../src/games/lkp-trap.js');
+  const { SNORT } = await import('../src/games/last-known-position/trap.js');
   pose.mouse.active = false;
   pose.players.forEach((p, i) => { p.present = i < 1; });
   body(0);

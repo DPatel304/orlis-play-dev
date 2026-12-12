@@ -34,11 +34,9 @@
 
    Down to nothing, it bursts in a shower of crystals, and the run is won.
    (However it's going, after len seconds it gives up and bursts anyway.) */
-import { RUN, P, PIT_NEAR, drawCore, drawArm, drawShockwave, drawSweep, drawArena, SIDES } from './lkp-art.js';
-import { sfx } from '../audio/sound.js';
-import { Fight, FRONT, FIGHT_MAX } from './lkp-combat.js';
-import { pose } from '../tracking/pose.js';
-import { MarchWatch } from '../tracking/gestures.js';
+import { RUN, P, PIT_NEAR, drawCore, drawArm, drawShockwave, drawSweep, drawArena, SIDES } from './art.js';
+import { sfx, pose, MarchWatch } from '../../../kit/index.js';
+import { Fight, FRONT, FIGHT_MAX } from './combat.js';
 
 /* Health, for a crew of four (fewer, less: as a fight's robots). */
 export const ARM_HP = 90, CORE_HP = 360;

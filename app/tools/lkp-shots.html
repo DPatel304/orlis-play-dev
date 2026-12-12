@@ -4,7 +4,7 @@
 <script type="module">
 /* Runs Last Known Position with one or two pretend players, faster than
    real time, and hands back frames at the times asked for (tools/lkp-shots.cjs). */
-import game from '../src/games/lkp-game.js';
+import game from '../src/games/last-known-position/game.js';
 import { pose } from '../src/tracking/pose.js';
 const W = 1920, H = 1080, DT = 1 / 30, c = document.getElementById('c').getContext('2d');
 let inst = null, t = 0;

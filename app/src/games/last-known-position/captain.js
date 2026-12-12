@@ -14,14 +14,11 @@
    in them is the level's (lkp-levels.js). Any player waving skips one.
 
    Warm and encouraging, a bit of action-film drama, never scary. */
-import { pose } from '../tracking/pose.js';
-import { PAL } from './lkp-art.js';
-import { WaveWatch, handsFrom } from '../tracking/wave.js';
-import { voice, lineTime } from '../audio/voice.js';
-import { sfx } from '../audio/sound.js';
-import { commanderFace } from './lkp-cast.js';
-import { novaFeed } from './lkp-nova.js';
-import { plate, card, INK, SOFT_INK } from './lkp-ui.js';
+import { pose, WaveWatch, handsFrom, voice, lineTime, sfx } from '../../../kit/index.js';
+import { PAL } from './art.js';
+import { commanderFace } from './cast.js';
+import { novaFeed } from './nova.js';
+import { plate, card, INK, SOFT_INK } from './ui.js';
 
 export const NOVA = 'Nova';
 /* Each player by their colour, as she'd call them. */

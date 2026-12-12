@@ -9,9 +9,9 @@
    template joins sentences (the end-of-level praise), and voice.js puts
    them back together. */
 import { readFileSync } from 'node:fs';
-import { LEVELS } from '../src/games/lkp-levels.js';
+import { LEVELS } from '../src/games/last-known-position/levels.js';
 
-const SRC = new URL('../src/games/', import.meta.url);
+const SRC = new URL('../src/games/last-known-position/', import.meta.url);
 const NAMES = ['Blue', 'Orange', 'Green', 'Purple'];
 const CHEERS = ['great dodging', 'amazing fighting', 'super running', 'brilliant teamwork'];
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
@@ -54,7 +54,7 @@ export function lines(){
     add('nova', `${n} missed it! Stand next to their bubble and clap to pop it!`);
     add('nova', `Pop ${n}'s bubble!`);
   }
-  for (const f of ['lkp-game.js', 'lkp-scout.js', 'lkp-boss.js', 'lkp-captain.js', 'lkp-intro.js', 'lkp-ride.js'])
+  for (const f of ['game.js', 'scout.js', 'boss.js', 'captain.js', 'intro.js', 'ride.js'])
     for (const t of quoted(readFileSync(new URL(f, SRC), 'utf8'))) if (!all.has(t)) add('nova', t);
   return [...all].map(([text, who]) => ({ who, text }));
 }

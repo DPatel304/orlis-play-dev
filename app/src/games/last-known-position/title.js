@@ -5,7 +5,7 @@
    fade to black, into the level.
 
    titleCard(c, W, H, t, sub): drawn at t seconds in (0..CARD). */
-import { sfx } from '../audio/sound.js';
+import { sfx } from '../../../kit/index.js';
 
 export const TITLE = 'LAST KNOWN POSITION';
 /* The card's timing (seconds): black, the title fading in, the streak

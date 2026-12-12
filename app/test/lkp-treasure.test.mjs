@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, PICKING, GOLD_EVERY, FLYING, AFTER } from '../src/games/lkp-game.js';
+import game, { story, PICKING, GOLD_EVERY, FLYING, AFTER } from '../src/games/last-known-position/game.js';
 /* (the choosing screens, put away for now in the game, are tested here) */
 PICKING.levelUp = PICKING.weapon = true;
-import { needFor } from '../src/games/lkp-levelup.js';
-import { TREASURE_TIME as LEN, CALM, CRYSTALS, RAIN, POOL, POOL_HEAL } from '../src/games/lkp-treasure.js';
+import { needFor } from '../src/games/last-known-position/levelup.js';
+import { TREASURE_TIME as LEN, CALM, CRYSTALS, RAIN, POOL, POOL_HEAL } from '../src/games/last-known-position/treasure.js';
 /* The whole crystal grab: the calm start, then the crystals coming down. */
 const TREASURE_TIME = CALM + LEN;
 import { pose, L } from '../src/tracking/pose.js';

@@ -6,9 +6,9 @@
    for Pop Party. A game without a poster gets a soft wash of its accent colour. */
 import { Scene } from '../games/pop-party-scene.js';
 import { lookFor, drawLook } from '../games/balloon-look.js';
-import { P as lkpP, RUN as LKP_RUN, drawCorridor, drawBeam, drawCrystal, drawCrew as drawSpaceCrew, setPalette as setLkpPalette } from '../games/lkp-art.js';
-import { LEVELS } from '../games/lkp-levels.js';
-import { finish as finishLkp } from '../games/lkp-world.js';
+import { P as lkpP, RUN as LKP_RUN, drawCorridor, drawBeam, drawCrystal, drawCrew as drawSpaceCrew, setPalette as setLkpPalette } from '../games/last-known-position/art.js';
+import { LEVELS } from '../games/last-known-position/levels.js';
+import { finish as finishLkp } from '../games/last-known-position/world.js';
 import { head } from './avatar-art.js';
 import { GENERIC } from './crew.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';

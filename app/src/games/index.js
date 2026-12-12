@@ -3,7 +3,7 @@
    the camera, the clock, the HUD, pausing and every screen around the round -
    adding a game means adding a file and a line here. */
 import popParty from './pop-party.js';
-import lastKnownPosition from './lkp-game.js';
+import lastKnownPosition from './last-known-position/game.js';
 import sleepyBear from './sleepy-bear.js';
 import leafPile from './leaf-pile.js';
 import stackItHigh from './stack-it-high.js';

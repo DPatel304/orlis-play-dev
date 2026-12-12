@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, PICKING, MAX_HP } from '../src/games/lkp-game.js';
+import game, { story, PICKING, MAX_HP } from '../src/games/last-known-position/game.js';
 /* (the choosing screens, put away for now in the game, are tested here) */
 PICKING.levelUp = PICKING.weapon = true;
-import { needFor } from '../src/games/lkp-levelup.js';
-import { CRYSTAL_XP, GOLD_EVERY } from '../src/games/lkp-game.js';
-import { take, MAX_LEVEL, HP_UP, DAMAGE_UP, ARMOR_UP } from '../src/games/lkp-weapons.js';
-import { SWING, SWING_HIT, FRONT, WAVE, KILL_XP, CLEAR_CRYSTALS } from '../src/games/lkp-combat.js';
+import { needFor } from '../src/games/last-known-position/levelup.js';
+import { CRYSTAL_XP, GOLD_EVERY } from '../src/games/last-known-position/game.js';
+import { take, MAX_LEVEL, HP_UP, DAMAGE_UP, ARMOR_UP } from '../src/games/last-known-position/weapons.js';
+import { SWING, SWING_HIT, FRONT, WAVE, KILL_XP, CLEAR_CRYSTALS } from '../src/games/last-known-position/combat.js';
 import { pose } from '../src/tracking/pose.js';
 /* The play itself, without the ship's computer's scenes. */
 story.on = false;
@@ -198,8 +198,8 @@ test('the level up draws', () => {
 });
 
 test('with the choosing put away, a level up is more health for everyone, straight away - and the depot hands out knives', async () => {
-  const { KNIFE } = await import('../src/games/lkp-weapons.js');
-  const { HP_UP } = await import('../src/games/lkp-weapons.js');
+  const { KNIFE } = await import('../src/games/last-known-position/weapons.js');
+  const { HP_UP } = await import('../src/games/last-known-position/weapons.js');
   PICKING.levelUp = PICKING.weapon = false;
   try {
     crew(2);

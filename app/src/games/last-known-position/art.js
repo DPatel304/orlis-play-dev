@@ -16,10 +16,10 @@
    on the floor - lane -1 its left edge, 1 its right - into the screen;
    heights are screen heights at the crew, scaled by P's k with distance. */
 
-import { color } from './assets/palette.js';
-import { worldCrew, worldBeast, worldRobot } from './lkp-cast.js';
-import { drawWorld, finish, worldBlocker, worldBeam, worldGap, worldCrystal, worldFountain } from './lkp-world.js';
-import { worldFork, worldDepot, worldPiece, worldSweeper, worldSweepBar } from './lkp-places.js';
+import { color } from '../../../kit/index.js';
+import { worldCrew, worldBeast, worldRobot } from './cast.js';
+import { drawWorld, finish, worldBlocker, worldBeam, worldGap, worldCrystal, worldFountain } from './world.js';
+import { worldFork, worldDepot, worldPiece, worldSweeper, worldSweepBar } from './places.js';
 
 export const RUN = 0.03;              /* the crew's own depth */
 export const HORIZON = 0.38;          /* screen heights */

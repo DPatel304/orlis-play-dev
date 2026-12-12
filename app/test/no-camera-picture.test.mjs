@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { FaceCam } from '../src/ui/faces.js';
+import { FaceCam } from '../src/games/last-known-position/faces.js';
 
 /* The camera is for finding the body's points. Its picture is never shown,
    kept or sent - the only code that touches the video element is the

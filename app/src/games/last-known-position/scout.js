@@ -26,11 +26,11 @@
 
    Down to nothing, it sparks and powers off; the level is done. (However
    it's going, after len seconds it gives up anyway.) */
-import { RUN, P, drawCorridor, drawSweep, drawScout } from './lkp-art.js';
-import { sfx } from '../audio/sound.js';
-import { Fight, FRONT, FIGHT_MAX } from './lkp-combat.js';
-import { healthBar, stripe } from './lkp-boss.js';
-import { callout } from './lkp-ui.js';
+import { RUN, P, drawCorridor, drawSweep, drawScout } from './art.js';
+import { sfx } from '../../../kit/index.js';
+import { Fight, FRONT, FIGHT_MAX } from './combat.js';
+import { healthBar, stripe } from './boss.js';
+import { callout } from './ui.js';
 
 /* For a crew of four (fewer, less: as a fight's robots). */
 export const SCOUT_HP = 3500;

@@ -13,12 +13,9 @@
 
    lkp-game.js holds the corridor for it (speed), skips them over the gorge
    when the shot's done, and draws the shot (view) in place of the run. */
-import { PLAYER_COLORS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { glow, mix, rgba } from './lkp-world.js';
-import { head } from '../ui/avatar-art.js';
-import { crew } from '../ui/crew.js';
-import { callout, card, INK } from './lkp-ui.js';
+import { PLAYER_COLORS, sfx, head, crew } from '../../../kit/index.js';
+import { glow, mix, rgba } from './world.js';
+import { callout, card, INK } from './ui.js';
 
 export const READY = 3.5, HERO = 3.6, LAND = 0.7, FALL = 1.6;
 /* Waiting to jump: how often a good picture is tried for. */

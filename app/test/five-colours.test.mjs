@@ -134,7 +134,7 @@ const PLAYER_HEX = new Set(PLAYER_FAVS.map(n => PALETTE.fav[n].toLowerCase()));
 
 /* Purple is the new player colour (0108): not one raw purple code (the player's #a855f7) may be left in any game, kit or screen, where a purple object used to be. The other four codes were raw in these
    few places before 0108 (a legacy game's gold coins, green fountain and dot; a poster's tower; the preview's own player), counted here so they cannot spread; they move onto the palette when those files are next worked on (0078). */
-const GRANDFATHERED = { 'src/games/lkp-art.js': 4, 'src/games/lkp-zip.js': 1, 'src/ui/posters.js': 1, 'src/create/preview.js': 2 };
+const GRANDFATHERED = { 'src/games/last-known-position/art.js': 4, 'src/games/last-known-position/zip.js': 1, 'src/ui/posters.js': 1, 'src/create/preview.js': 2 };
 test('no game, kit or screen draws with a raw player colour code: purple not at all, the other four never more than before', () => {
   const found = {};
   for (const d of ['src/games', 'src/kit2d', 'src/kit3d', 'src/ui', 'src/create']) for (const p of files(join(root, d))){

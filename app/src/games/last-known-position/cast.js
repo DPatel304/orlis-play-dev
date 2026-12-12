@@ -8,8 +8,8 @@
               eyes and a glowing flower on top - grumpy, not scary
      robots   gunmetal, on one wheel, a dark visor with one red eye
      Nova     the Commander, on her comms feed */
-import { glow, mix, rgba } from './lkp-world.js';
-import { head } from '../ui/avatar-art.js';
+import { glow, mix, rgba } from './world.js';
+import { head } from '../../../kit/index.js';
 
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
 const INK = '#1a1830', INK2 = '#2d2a3e';

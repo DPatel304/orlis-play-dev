@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { HOP_RISE, LATE_HOP, UNDUCK, SPEED, MAX_HP, HURT, SAFE, SPRING_SECS, SPRING_HEAL, SPRING_LEN, VOTE, CORRIDOR, MYSTERY, DOOR_KINDS, ZOOM_IN, story } from '../src/games/lkp-game.js';
+import game, { HOP_RISE, LATE_HOP, UNDUCK, SPEED, MAX_HP, HURT, SAFE, SPRING_SECS, SPRING_HEAL, SPRING_LEN, VOTE, CORRIDOR, MYSTERY, DOOR_KINDS, ZOOM_IN, story } from '../src/games/last-known-position/game.js';
 /* The play itself, without the captain's scenes. */
 story.on = false;
-import { RUN, DOORS, PACE } from '../src/games/lkp-art.js';
+import { RUN, DOORS, PACE } from '../src/games/last-known-position/art.js';
 import { pose, L } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 60;
@@ -274,7 +274,7 @@ test('a door chosen, the whole crew walk over to it and through together', () =>
 
 test('the door vote beeps its last seconds - each second, then quicker - and the skull path lands with a drum hit', async () => {
   const { sfx } = await import('../src/audio/sound.js');
-  const { BEEPS } = await import('../src/games/lkp-game.js');
+  const { BEEPS } = await import('../src/games/last-known-position/game.js');
   const was = { beep: sfx.beep, stinger: sfx.stinger };
   let beeps = 0, fast = 0, stung = 0;
   sfx.beep = (hi) => { beeps++; if (hi) fast++; }; sfx.stinger = () => { stung++; };
@@ -309,7 +309,7 @@ test('nearly out of health: a heartbeat, and the edges glow red; a hit flashes t
    the XP a meter down the left edge (playtest 2, finding 7) */
 test("the level and XP sit clear of Nova's window: top right and the left edge, never the corner", async () => {
   const { layoutDocks } = await import('../src/games/hud.js');
-  const { novaBox } = await import('../src/games/lkp-captain.js');
+  const { novaBox } = await import('../src/games/last-known-position/captain.js');
   const inst = quiet();
   inst.pending = 2;
   const spec = inst.hud();
