@@ -5,7 +5,7 @@
        code names the slot;
      - the songs (src/audio/songs/*.ogg, audio/songs.js), one per game;
      - the recorded cues (src/audio/cues/*.ogg, audio/cues.js).
-   Sounds are made smaller for the page (mono MP3 at 32 kbps, which every browser plays): the page is for listening and judging, not for
+   Sounds are made smaller for the page (mono MP3 at 32 kbps, which every browser plays), and pictures bigger than 1024 x 512 are shrunk to fit it: the page is for listening and judging, not for
    shipping. The server cannot import the app and its exe has no loose files, so the bytes are in the module as base64.
 
      node tools/asset-media.mjs            write the module (needs ffmpeg)
@@ -95,15 +95,24 @@ if (check){
   console.log(same ? `in step: ${rows.length} assets, ${want.length} files` : `OUT OF STEP: the module has ${have.length} files, the folders ${want.length}. Run: cd app && node tools/asset-media.mjs`);
   process.exitCode = same ? 0 : 1;
 } else {
+  /* a picture for the page: one bigger than 1024 x 512 is shrunk to fit inside that (a WebP at quality 82), which is plenty to judge it on the
+     page and keeps the module under its size limit as the art grows; a smaller one goes in as it is, and so does any the shrink would not make smaller */
+  const preview = (path) => {
+    const raw = readFileSync(path);
+    try {
+      const small = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', path, '-vf', "scale='min(1024,iw)':'min(512,ih)':force_original_aspect_ratio=decrease", '-c:v', 'libwebp', '-quality', '82', '-f', 'webp', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 });
+      return small.length > 0 && small.length < raw.length ? small : raw;
+    } catch { return raw; }
+  };
   const bytes = (f) => f.type === 'audio/mpeg'
     ? execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f.path, '-ac', '1', '-ar', '24000', '-b:a', '32k', '-f', 'mp3', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 })
-    : readFileSync(f.path);
+    : preview(f.path);
   const body = rows.map(r => '  ' + JSON.stringify({ desc: '', ...r })).join(',\n');
   const pics = Object.keys(files).map(k => `  '${k}': { type: '${files[k].type}', data: '${bytes(files[k]).toString('base64')}' }`).join(',\n');
   writeFileSync(OUT, `/* GENERATED FILE: do not edit by hand. Made by app/tools/asset-media.mjs (cd app && node tools/asset-media.mjs); make it again whenever a
    picture in app/src/art/pilot/ or a song or cue in app/src/audio/ is added, changed or removed (app/test/asset-media.test.mjs checks it).
    The asset review page's pictures and sounds (server/src/assets.js): the art slots with their versions, the songs and the cues, and the games
-   that use each. Sounds are mono 32 kbps MP3 copies for listening on the page, not the files the games ship. */
+   that use each. Sounds are mono 32 kbps MP3 copies for listening on the page, and pictures are previews at most 1024 x 512, not the files the games ship. */
 export const GAME_NAMES = ${JSON.stringify(GAME_NAMES)};
 export const MEDIA = [
 ${body}
