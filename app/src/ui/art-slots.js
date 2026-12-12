@@ -35,11 +35,18 @@ if (hasDom){
   window.__setArt = (m) => { mode = m === 'ai' ? 'ai' : 'code'; if (mode === 'ai') load(); return mode; };
 }
 
-/* which file a slot draws: the owner's pick on this screen if it still exists, else the slot's own file; null = the code art */
+/* ONE PICTURE, SEVERAL SEASONS (the owner, 2026-12-12: "combine the trees so it's the same asset"): a slot here has no file of its own; it is
+   another slot's picture recoloured in code when that one loads. 'tree-green' (Spring's tree, Save the Harvest's, Apple Catch's, Big Swing's)
+   is the one tree, autumn-tree.webp, its bright leaf colours turned green; trunk and branches as painted. Swap the tree once, both seasons follow.
+   (A pick in the Art picker still wins: tree-green~2 and ~3 are the old green trees.) */
+export const DERIVED = { 'tree-green': { from: 'autumn-tree', make: (im) => toSpring(im) } };
+const derivedKey = (slot) => '=' + slot;
+/* which file a slot draws: the owner's pick on this screen if it still exists, else the slot's own file (or its recolour); null = the code art */
 export function chosen(slot){
   const p = picks[slot];
   if (p === 'code') return null;
   if (p && FILES[p]) return p;
+  if (DERIVED[slot]) return chosen(DERIVED[slot].from) ? derivedKey(slot) : null;
   return FILES[slot] ? slot : (SLOTS[slot]?.[0] || null);
 }
 export const picksNow = () => ({ ...picks });
@@ -48,7 +55,7 @@ export function setPick(slot, name){
   try { window.localStorage?.setItem('orlis.artpick', JSON.stringify(picks)); } catch {}
   if (mode === 'ai'){ const f = chosen(slot); if (f) loadOne(f); }
 }
-const chosenDefault = (slot) => (FILES[slot] ? slot : SLOTS[slot]?.[0] || null);
+const chosenDefault = (slot) => (DERIVED[slot] ? derivedKey(slot) : FILES[slot] ? slot : SLOTS[slot]?.[0] || null);
 /* (for the tools: app/tools/asset-scenes.mjs switches one slot at a time in a running game. Through every copy of this module the page has
    loaded: the dev server can hand a game a second copy, ?t=..., after a reload) */
 if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window.__setPick = (slot, name) => all.forEach(f => f(slot, name)); }
@@ -56,12 +63,23 @@ if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window._
 const pics = {};
 let loading = false;
 function loadOne(name){
-  if (!hasDom || pics[name] || !FILES[name]) return;
-  const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; }; im.src = FILES[name];
+  if (!hasDom) return;
+  if (name[0] === '='){ const d = DERIVED[name.slice(1)], f = d && chosen(d.from); if (f) loadOne(f); return derive(); }
+  if (pics[name] || !FILES[name]) return;
+  const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; derive(); }; im.src = FILES[name];
+}
+/* make each recoloured slot from its picture once that has loaded (again if the picture it comes from was swapped) */
+const madeFrom = {};
+function derive(){
+  for (const [slot, d] of Object.entries(DERIVED)){
+    const f = chosen(d.from), im = f && pics[f], key = derivedKey(slot);
+    if (!im || madeFrom[key] === f) continue;
+    try { pics[key] = d.make(im); madeFrom[key] = f; } catch { /* (no canvas: the code art) */ }
+  }
 }
 function load(){
   if (loading || !hasDom) return; loading = true;
-  for (const slot of Object.keys(SLOTS)){ const f = chosen(slot); if (f) loadOne(f); }
+  for (const slot of new Set([...Object.keys(SLOTS), ...Object.keys(DERIVED)])){ const f = chosen(slot); if (f) loadOne(f); }
 }
 if (mode === 'ai') load();
 
@@ -78,6 +96,32 @@ export function drawPic(c, id, x, y, h, o = {}){
   c.drawImage(im, -w / 2, -h / 2, w, h);
   c.restore();
   return true;
+}
+
+/* the autumn tree turned spring: its bright, strong leaf colours (reds, oranges, yellows) become yellow-greens, a little less strong and a
+   little darker; the dark and dull parts (the trunk, the branches) stay as painted. The same sum as the one that made the first green tree
+   by hand (2026-12-12), so the two seasons are one picture. */
+export function springPixel(r, g, b, a = 255){
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, s = mx ? (mx - mn) / mx : 0;
+  /* (the soft edge of the leaves, half see-through, is paler: it turns too, so no orange rim is left) */
+  const edge = a < 230 ? 0.15 : 0;
+  const fol = Math.min(1, Math.max(0, (v - 0.5 + edge) / 0.15)) * Math.min(1, Math.max(0, (s - 0.45 + edge) / 0.15));
+  if (!fol) return [r, g, b];
+  const d = Math.max(mx - mn, 1e-6);
+  let h = (mx === r ? (((g - b) / d) % 6 + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+  if (h > 0.8) h -= 1;
+  const t = Math.min(1, Math.max(0, h / 0.15)), nh = 0.235 + 0.05 * t, nv = v * (0.62 + 0.18 * t), ns = s * 0.66;
+  const i = Math.floor(nh * 6) % 6, f = nh * 6 - Math.floor(nh * 6), P = nv * (1 - ns), Q = nv * (1 - f * ns), T = nv * (1 - (1 - f) * ns);
+  const [R, G, B] = [[nv, T, P], [Q, nv, P], [P, nv, T], [P, Q, nv], [T, P, nv], [nv, P, Q]][i];
+  return [r + (R * 255 - r) * fol, g + (G * 255 - g) * fol, b + (B * 255 - b) * fol].map(Math.round);
+}
+function toSpring(im){
+  const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+  const t = cv.getContext('2d'); t.drawImage(im, 0, 0);
+  const d = t.getImageData(0, 0, cv.width, cv.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4){ if (!p[i + 3]) continue; const [r, g, b] = springPixel(p[i], p[i + 1], p[i + 2], p[i + 3]); p[i] = r; p[i + 1] = g; p[i + 2] = b; }
+  t.putImageData(d, 0, 0);
+  return cv;
 }
 
 /* a grey picture filled with one colour (a CSS colour from the palette), made once and kept: the light, mid and shade greys become
