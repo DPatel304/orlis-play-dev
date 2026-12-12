@@ -16,6 +16,28 @@
 
    Cost: every room is an opaque baked picture copied 1:1 (in two pieces, wall and floor, so a wipe is a plain copy of part); toys are sprites; only the moving things are drawn live (stripes, track, slats, stairs, plank, blanket). */
 import * as A from './playroom-art.js';
+import { aiOn, pic, drawPic } from '../ui/art-slots.js';
+
+/* Playroom (the owner, 2026-12-12: "tiny dash should be playroom 3d"; room 1's pictures, shared with Toy Works): when its pictures are here, the room's walls are
+   the striped wallpaper (its painted skirting on the floor line), its windows the painted window with its curtains, its floor the wooden planks laid in the camera's
+   perspective, and the bookcase in the train room the painted toy shelf. The rug runway, the furniture that carries the play and the props stay the code's own. */
+export const TD_ROOM = ['wall-playroom', 'floor-playroom', 'window-playroom', 'shelf-toys'];
+const roomOn = () => TD_ROOM.every(id => aiOn(id));
+/* the wallpaper from x0 across w, its foot (the skirting) on the floor line wy */
+function wallpaper(g, x0, w, wy){ const im = pic('wall-playroom'), th = wy * 1.02, tw = th * im.width / im.height; for (let x = x0; x < x0 + w; x += tw) g.drawImage(im, x, wy - th, tw + 1, th); }
+/* the planks over the floor, in bands at their own depth (P: the room's camera; from depth z0 to z1) */
+function planks(g, W, P, z0 = -3, z1 = 80){
+  const im = pic('floor-playroom'), p = g.createPattern(im, 'repeat'); if (!p || !p.setTransform || typeof DOMMatrix === 'undefined') return false;
+  const cx = sxP(P, 0, P.k(z0 + 1)) - (sxP(P, 1, P.k(z0 + 1)) - sxP(P, 0, P.k(z0 + 1))) * 0;
+  for (let z = z0; z < z1; z += Math.max(0.25, (z - z0) * 0.04)){
+    const dz = Math.max(0.25, (z - z0) * 0.04), ka = P.k(z), kb = P.k(z + dz), ya = syP(P, 0, ka), yb = syP(P, 0, kb), xa = sxP(P, 0, ka), px = sxP(P, 1, ka) - xa;
+    if (!(ya > yb)) continue;
+    const TILE = 4;      /* (one picture of planks covers 4 units across and 4 deep) */
+    p.setTransform(new DOMMatrix().translate(xa, ya).scale(px * TILE / im.width, -(ya - yb) / (dz * im.height / TILE)).translate(0, -z * im.height / TILE));
+    g.fillStyle = p; g.fillRect(0, yb - 1, W, ya - yb + 2);
+  }
+  void cx; return true;
+}
 import { ZONES, SCENERY, BOX0, BRIDGE, BED, SHELF, BOX, TRACK_S, TOP_GAPS, CITY0, SLIDE } from './tiny-dash-route.js';
 import { WAGON } from './types/run-route.js';
 
@@ -28,15 +50,16 @@ export const dxFor = (n, W = 1920) => n >= 4 ? DX4 * W / 1920 : 0;
 /* ---------- the baked rooms ---------- */
 const wallYOf = (P, up = 0) => P.hz + (P.cam + up) * P.rp * P.k(70);
 const rowsOf = (W, H, dx, over = {}) => { const P = camera(W, H, { dx, ...over }); return { P, wy: Math.round(wallYOf(P)) }; };
-const key = (kind, W, H, dx) => `flat|${kind}|${W}x${H}|${dx}`;
+const key = (kind, W, H, dx) => `flat|${kind}|${W}x${H}|${dx}${roomOn() ? '|room' : ''}`;
 const FW = (g, W, y0, y1, a, hex) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, ha(hex, 0)); gr.addColorStop(0.4, ha(hex, a)); gr.addColorStop(1, ha(hex, 0)); g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0); };
 /* the one band of haze (the farthest layer): the wall's foot melts into the floor's far edge, lightly. It crosses the join of a wall piece and a floor piece, so each paints its own rows of it */
 const haze = (g, W, wy, hex) => FW(g, W, wy - 70, wy + 130, 0.55, hex);
 
 /* the window (a flat pale pane, a cream cross, a sill), its curtains and rod, and a string of bunting: the warmth of the rug race. mirror puts the window on the right (the final dash looks back across the room) */
 function paintRugWall(g, W, wy, mirror){
-  const gr = g.createLinearGradient(0, 0, 0, wy); gr.addColorStop(0, c('zone.rugWall')); gr.addColorStop(1, c('zone.rugWallLow')); g.fillStyle = gr; g.fillRect(0, 0, W, wy);
   const Q = { g }, ww = 440, wh = 300, wx = mirror ? W - 130 - ww : 130, wyy = 170, fr = c('zone.cream');
+  if (roomOn()){ wallpaper(g, 0, W, wy); drawPic(g, 'window-playroom', wx + ww / 2, wyy + wh / 2 + 10, wh * 1.45); paintBunting(g, W, mirror); haze(g, W, wy, c('zone.rugWallLow')); return; }
+  const gr = g.createLinearGradient(0, 0, 0, wy); gr.addColorStop(0, c('zone.rugWall')); gr.addColorStop(1, c('zone.rugWallLow')); g.fillStyle = gr; g.fillRect(0, 0, W, wy);
   g.fillStyle = c('zone.rugSky'); g.fillRect(wx, wyy, ww, wh);
   g.fillStyle = fr; g.fillRect(wx - 14, wyy - 14, ww + 28, 14); g.fillRect(wx - 14, wyy + wh, ww + 28, 16); g.fillRect(wx - 14, wyy - 14, 14, wh + 30); g.fillRect(wx + ww, wyy - 14, 14, wh + 30); g.fillRect(wx + ww / 2 - 7, wyy, 14, wh); g.fillRect(wx, wyy + wh / 2 - 7, ww, 14);
   g.fillStyle = c('zone.rugSky', 'light'); g.beginPath(); g.moveTo(wx + 40, wyy + wh - 20); g.lineTo(wx + 40 + 90, wyy + 20); g.lineTo(wx + 40 + 150, wyy + 20); g.lineTo(wx + 40 + 60, wyy + wh - 20); g.closePath(); g.fill();      /* one soft shaft of light on the pane */
@@ -44,7 +67,12 @@ function paintRugWall(g, W, wy, mirror){
   g.fillStyle = c('zone.rugBoard'); g.fillRect(wx - 110, wyy - 58, ww + 220, 12);
   const drape = (x0, dir) => PG([[x0, wyy - 52], [x0 + dir * 118, wyy - 52], [x0 + dir * 92, wyy + wh * 0.5], [x0 + dir * 112, wyy + wh + 46], [x0, wyy + wh + 46]]);
   obj(Q, drape(wx - 6, -1), 'zone.curtain', { d: 0.09, hi: false }); obj(Q, drape(wx + ww + 6, 1), 'zone.curtain', { d: 0.09, hi: false });
-  /* bunting: a string sagging across the wall, a pennant each 46 px, in the zone's three hues and cream */
+  paintBunting(g, W, mirror);
+  g.fillStyle = c('zone.rugBoard'); g.fillRect(0, wy - 24, W, 24);
+  haze(g, W, wy, c('zone.rugWallLow'));
+}
+/* bunting: a string sagging across the wall, a pennant each 46 px, in the zone's three hues and cream */
+function paintBunting(g, W, mirror){
   const x0 = mirror ? 70 : 660, x1 = mirror ? W - 660 : W - 70, sag = (x) => 214 + Math.sin(((x - x0) / (x1 - x0)) * Math.PI) * 60;
   g.strokeStyle = c('zone.rugBoard'); g.lineWidth = 3; g.beginPath(); for (let x = x0; x <= x1; x += 20){ if (x > x0) g.lineTo(x, sag(x)); else g.moveTo(x, sag(x)); } g.stroke();
   const cols = ['zone.rugTealLight', 'zone.curtain', 'zone.rugGold', 'zone.cream'];
@@ -53,8 +81,6 @@ function paintRugWall(g, W, wy, mirror){
     g.fillStyle = c(nm); g.beginPath(); g.moveTo(x - 18, y); g.lineTo(x + 18, y); g.lineTo(x, y + 46); g.closePath(); g.fill();
     g.fillStyle = c(nm, 'shade'); g.beginPath(); g.moveTo(x + 18, y); g.lineTo(x, y + 46); g.lineTo(x + 2, y + 2); g.closePath(); g.fill();
   }
-  g.fillStyle = c('zone.rugBoard'); g.fillRect(0, wy - 24, W, 24);
-  haze(g, W, wy, c('zone.rugWallLow'));
 }
 /* the city's wall: a pale sky and far skyline silhouettes (flat, the farthest layer, pale by being far) */
 function paintCityWall(g, W, wy){
@@ -69,6 +95,7 @@ function paintFloorPiece(g, W, H, P, wy, mirror){
   g.translate(0, -wy);
   const fl = g.createLinearGradient(0, wy, 0, H); fl.addColorStop(0, c('zone.rugWoodFar')); fl.addColorStop(0.45, c('zone.rugWood')); fl.addColorStop(1, c('zone.rugWood'));
   g.fillStyle = fl; g.fillRect(0, wy, W, H - wy);
+  if (roomOn()) planks(g, W, P);
   g.fillStyle = c('zone.cream'); g.beginPath(); addPoly(g, floorQuad(P, -A.RUG_X, A.RUG_X, A.RUG_START, A.RUG_END)); g.fill();
   g.fillStyle = c('zone.rugTeal'); g.beginPath(); addPoly(g, floorQuad(P, -A.RUG_X + 0.5, A.RUG_X - 0.5, A.RUG_START, A.RUG_END)); g.fill();
   const s = mirror ? -1 : 1, k4 = P.k(4), k34 = P.k(34);
@@ -109,6 +136,14 @@ const TRAIN_PADF = 140, TRAIN_PADM = 340;
 const trainCam = (W, H, dx, over = {}) => camera(W, H, { hz: 0.45, feet: 0.83, up: 0.6, dx, ...over });
 function paintTrainFar(g, W, H, dx){
   const P = trainCam(W, H, dx), wy = Math.round(wallYOf(P)), wf = W + 2 * TRAIN_PADF;
+  if (roomOn()){
+    wallpaper(g, 0, wf, wy);
+    for (const x of [240, 940, 1640]) drawPic(g, 'window-playroom', x + 115, 300, 400);
+    const fl = g.createLinearGradient(0, wy, 0, H); fl.addColorStop(0, c('zone.rugWoodFar')); fl.addColorStop(1, c('zone.rugWood')); g.fillStyle = fl; g.fillRect(0, wy, wf, H - wy);
+    planks(g, wf, P);
+    haze(g, wf, wy, c('zone.rugWallLow'));
+    return;
+  }
   const gr = g.createLinearGradient(0, 0, 0, wy); gr.addColorStop(0, c('zone.rugWall')); gr.addColorStop(1, c('zone.rugWallLow')); g.fillStyle = gr; g.fillRect(0, 0, wf, wy);
   /* three tall windows of pale sky with cream bars, and soft shafts of light falling from them */
   g.fillStyle = c('zone.rugSky');
