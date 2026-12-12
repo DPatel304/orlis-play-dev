@@ -4,13 +4,10 @@
    alone), a little podium where the pose to copy stands as a cardboard cut-out: the leader's cube kid with a thick white card edge. In each copier's mirror the
    cut-out's shape is a white outline (the ghost) that turns gold as they match. Figures are Strike a Pose's own kidBody and drawKid, unchanged.
    Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */
-import { color, alpha, tone } from '../assets/palette.js';
-import { OBJECT } from '../balloon-look.js';
-import { kidBody, REACH } from './strike-a-pose-poses.js';
-import { drawKid, star } from './strike-a-pose-art.js';
+import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn } from '../../../kit/index.js';
+import { kidBody, REACH } from './poses.js';
+import { drawKid, star } from './art.js';
 import { fullPose } from './mirror-me-round.js';
-import { PLAYER_COLORS } from '../../tracking/pose-shared.js';
-import { drawTheme, themeOn } from '../../ui/themes.js';
 
 const TAU = Math.PI * 2;
 export const FLOOR_Y = 0.83;                       /* the back of the stage (a share of the height) */

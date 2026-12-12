@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose, L } from '../src/tracking/pose.js';
 import { GAMES, LABS, byId } from '../src/games/index.js';
-import mirrorMe from '../src/games/labs/mirror-me.js';
-import { ROUND, TURNS, TURN, POSE, COPY, FINALE, FINALE_POSES, CUBO_POSES, IDEAS, IDEA_IDS, SURPRISES, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader, seededRandom, STAND } from '../src/games/labs/mirror-me-round.js';
-import { bodyAngles } from '../src/games/labs/strike-a-pose-poses.js';
+import mirrorMe from '../src/games/strike-a-pose/mirror-me.js';
+import { ROUND, TURNS, TURN, POSE, COPY, FINALE, FINALE_POSES, CUBO_POSES, IDEAS, IDEA_IDS, SURPRISES, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader, seededRandom, STAND } from '../src/games/strike-a-pose/mirror-me-round.js';
+import { bodyAngles } from '../src/games/strike-a-pose/poses.js';
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { BLURB, ICONS } from '../src/ui/menu.js';
-import { IDEA_ICONS } from '../src/games/labs/mirror-me-art.js';
+import { IDEA_ICONS } from '../src/games/strike-a-pose/mirror-me-art.js';
 
 const W = 1920, H = 1080;
 const body = (ang, o = {}) => bodyFromAngles(fullPose(ang), { x: o.x ?? 0.5, y: 0.62, torso: o.torso ?? 0.2, lean: ang.lean || 0 });
@@ -28,7 +28,7 @@ test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dot
   assert.ok(LABS.includes(mirrorMe) && !GAMES.includes(mirrorMe));
   assert.equal(byId('mirror-me'), mirrorMe);
   assert.equal(mirrorMe.noHands, true);
-  assert.doesNotMatch(readFileSync(new URL('../src/games/labs/mirror-me.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/);
+  assert.doesNotMatch(readFileSync(new URL('../src/games/strike-a-pose/mirror-me.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/);
   assert.deepEqual(mirrorMe.moods, ['move', 'versus']);
   assert.doesNotMatch(mirrorMe.name, /!/);
   assert.equal(mirrorMe.secs, 90);

@@ -168,7 +168,7 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/games/labs/pad-lab.js': 'a lab', 'src/games/labs/mirror-cubo.js': 'a lab',
     'src/games/treasure-trail.js': 'a child\'s sparkle between the choices, in that child\'s own colour (from PLAYER_COLORS)',
     'src/games/pips-way-home/game.js': 'a child\'s sparkle on the trail, in that child\'s own colour (from PLAYER_COLORS)',
-    'src/games/labs/mirror-me.js': 'Cubo himself, always the blue one (0042), when he leads or copies'
+    'src/games/strike-a-pose/mirror-me.js': 'Cubo himself, always the blue one (0042), when he leads or copies'
   };
   const seen = {};
   for (const d of ['src/games', 'src/kit2d', 'src/kit3d']) for (const p of files(join(root, d))){

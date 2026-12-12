@@ -13,13 +13,9 @@
    time; golden tests; a faster finale. A fit is a star and a part (a golden test two). The most stars wins; one child alone keeps their count (0088).
    Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the factory, the testers, the toy). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
-import { color, alpha } from '../assets/palette.js';
-import { Juice, fxState } from '../common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
-import { sfx } from '../../audio/sound.js';
-import { MomentSlot } from '../moments.js';
-import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './strike-a-pose-poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './strike-a-pose-art.js';
+import { color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
+import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */

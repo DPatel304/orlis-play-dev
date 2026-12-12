@@ -36,7 +36,7 @@ const VIRTUAL = () => {
 /* In the page: take the children over. kids: [{ lag (s after the snap they are in the pose), miss (every n-th turn they get wrong; 0 never), x (share of the picture) }] */
 async function takeOver(page, kids){
   await page.evaluate(async (kids) => {
-    const R = await import('/src/games/labs/mirror-me-round.js'), M = await import('/src/games/labs/mirror-cubo-math.js'), { pose } = await import('/src/tracking/pose.js');
+    const R = await import('/src/games/strike-a-pose/mirror-me-round.js'), M = await import('/src/games/labs/mirror-cubo-math.js'), { pose } = await import('/src/tracking/pose.js');
     const inst = window.__round(), step = Object.getPrototypeOf(inst).step;
     const cur = kids.map(() => R.fullPose(R.STAND));
     const lerp = (a, b, k) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k;

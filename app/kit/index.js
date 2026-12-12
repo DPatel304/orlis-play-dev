@@ -72,3 +72,6 @@ export { torsoLean, leanUnit, leanOf as riderLeanOf } from '../src/games/rocket-
 export { riverWorld, fishJump, dock, mist, splash, lilyPad, reeds } from '../src/kit2d/rowing.js';
 export { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../src/kit2d/raft.js';
 export { bird } from '../src/kit2d/rocket.js';
+
+/* ---------- 9. Body angles: a body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test) ---------- */
+export { limbAngles, angleDiff, visOf, SEEN } from '../src/games/labs/mirror-cubo-math.js';

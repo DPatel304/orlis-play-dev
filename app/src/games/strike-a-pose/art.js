@@ -4,13 +4,8 @@
    robot arm adds the toy's next part (paint, antenna, buttons, ears, gold stars). The figure is a chunky cube kid in the kit's look (the player's colour with its
    shade on the right and light on top, the tall oval eyes, an ink edge) with long block arms and a big head, so the shapes read from the sofa; the hole is cut
    by drawing that very figure in the shape's pose, so a child in the right pose fits it exactly. Palette by name only (0040). Nothing here reads the camera. */
-import { color, alpha } from '../assets/palette.js';
-import { assets } from '../assets/index.js';
-import { OBJECT } from '../balloon-look.js';
-import { kidBody, anglesOf, REACH } from './strike-a-pose-poses.js';
-import { PLAYER_COLORS } from '../../tracking/pose-shared.js';
-import { tone } from '../assets/palette.js';
-import { aiOn, pic } from '../../ui/art-slots.js';
+import { color, alpha, assets, OBJECT, PLAYER_COLORS, tone, aiOn, pic } from '../../../kit/index.js';
+import { kidBody, anglesOf, REACH } from './poses.js';
 
 /* Playroom (the owner, 2026-12-12: Toy Works on the Playroom theme, "room 1": wall 1, floor 1, shelf 1, rug 1, all toys): when its pictures are here the hall is a
    long playroom: the striped wallpaper on both walls and the wooden floor, both drawn in the hall's perspective (in slices, so stripes and planks shrink into the

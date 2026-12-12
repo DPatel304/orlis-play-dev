@@ -4,8 +4,7 @@
    Angles follow mirror-cubo-math.js: degrees, 0 pointing straight down, +90 toward the screen's right, 180 straight up, -90 toward the screen's left; an arm is
    [upper, fore], a leg [thigh, shin]; "L" is the limb on the screen's left (the player's own left: the picture is mirrored). Only directions are compared, never
    lengths or where the child stands, so a small child and a grown-up fit the same hole, anywhere in their lane. */
-import { limbAngles, angleDiff, visOf, SEEN } from './mirror-cubo-math.js';
-import { L } from '../../tracking/pose-shared.js';
+import { limbAngles, angleDiff, visOf, SEEN, L } from '../../../kit/index.js';
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the shapes */
 export const STAND = { armL: [-10, -6], armR: [10, 6], legL: [-5, -3], legR: [5, 3], lean: 0 };

@@ -11,13 +11,9 @@
 
    The round (mirror-me-round.js): 1:30 (0115), nine 8 s turns then the finale (0079's short-round profile). Files: mirror-me-round.js (the plan, the pose,
    the match, the timeline), mirror-me-art.js (the show, the mirrors, the cut-out). No song of its own (the Orlis music plays). */
-import { color } from '../assets/palette.js';
-import { Juice, fxState } from '../common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
-import { sfx } from '../../audio/sound.js';
-import { MomentSlot } from '../moments.js';
-import { bodyAngles, drawnAngles, STAND } from './strike-a-pose-poses.js';
-import { dizzy } from './strike-a-pose-art.js';
+import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
+import { bodyAngles, drawnAngles, STAND } from './poses.js';
+import { dizzy } from './art.js';
 import { ROUND, POSE, SETTLE, SURPRISES, IDEAS, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader } from './mirror-me-round.js';
 import { layout, stage, podium, mirror, reflection, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, flash, notes, idea, sparkle, coverArt } from './mirror-me-art.js';
 
