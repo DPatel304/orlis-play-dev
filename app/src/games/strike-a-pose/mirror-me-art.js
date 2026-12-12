@@ -4,7 +4,7 @@
    alone), a little podium where the pose to copy stands as a cardboard cut-out: the leader's cube kid with a thick white card edge. In each copier's mirror the
    cut-out's shape is a white outline (the ghost) that turns gold as they match. Figures are Strike a Pose's own kidBody and drawKid, unchanged.
    Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */
-import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn } from '../../../kit/index.js';
+import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn, aiOn, pic } from '../../../kit/index.js';
 import { kidBody, REACH } from './poses.js';
 import { drawKid, star } from './art.js';
 import { fullPose } from './mirror-me-round.js';
@@ -70,6 +70,18 @@ function paintStage(c, W, H){
   c.fillStyle = color('meadow.soft'); c.beginPath(); c.moveTo(0, fy - H * 0.03);
   c.bezierCurveTo(W * 0.25, fy - H * 0.08, W * 0.6, fy, W, fy - H * 0.05); c.lineTo(W, fy); c.lineTo(0, fy); c.fill();
   }
+  /* the painted stage set (the owner, 2026-12-12: "Paint the arches too"): one floor strip, one awning piece and one side curtain, repeated or mirrored */
+  if (stageOn()){
+    const fl = pic('stage-floor'), fh = H - fy + H * 0.01, fw = fh * fl.width / fl.height; for (let x = 0; x < W; x += fw) c.drawImage(fl, x, fy - H * 0.01, fw + 1, fh);
+    const cu = pic('curtain-side'), cw = W * 0.12;
+    c.drawImage(cu, 0, 0, cw, fy); c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(cu, 0, 0, cw, fy); c.restore();
+    const aw = pic('awning-piece'), ah = H * 0.11, aww = ah * aw.width / aw.height * 1.8;   /* (stretched across: wider stripes, like the code awning's) */ for (let x = 0; x < W; x += aww) c.drawImage(aw, x, 0, aww + 1, ah);
+    const by = (x) => ah + H * 0.012 + Math.sin(x / W * Math.PI * 8) * H * 0.009;
+    c.strokeStyle = color('shade.inkSoft'); c.lineWidth = Math.max(1, H * 0.002); c.beginPath();
+    for (let x = 0; x <= W; x += W / 120) c.lineTo(x, by(x)); c.stroke();
+    for (let x = W * 0.016; x < W; x += W / 32){ const y = by(x) + H * 0.005; c.fillStyle = alpha('ui.gold', 0.35); c.beginPath(); c.arc(x, y, H * 0.011, 0, TAU); c.fill(); c.fillStyle = color('ui.gold', 'light'); c.beginPath(); c.arc(x, y, H * 0.0055, 0, TAU); c.fill(); }
+    return;
+  }
   /* the stage boards */
   c.fillStyle = color('room.woodLight'); c.fillRect(0, fy, W, H - fy);
   c.strokeStyle = alpha('room.wood', 0.7); c.lineWidth = Math.max(1, H * 0.003);
@@ -97,9 +109,10 @@ function paintStage(c, W, H){
   for (let x = 0; x <= W; x += W / 120) c.lineTo(x, by(x)); c.stroke();
   for (let x = W * 0.016; x < W; x += W / 32){ const y = by(x) + H * 0.005; c.fillStyle = alpha('ui.gold', 0.35); c.beginPath(); c.arc(x, y, H * 0.011, 0, TAU); c.fill(); c.fillStyle = color('ui.gold', 'light'); c.beginPath(); c.arc(x, y, H * 0.0055, 0, TAU); c.fill(); }
 }
+export const stageOn = () => aiOn('stage-floor') && aiOn('curtain-side') && aiOn('awning-piece');
 let stageCache = null;
 export function stage(c, W, H){
-  const sp = themeOn('spring');
+  const sp = themeOn('spring') + ':' + stageOn();
   if (!stageCache || stageCache.W !== W || stageCache.H !== H || stageCache.sp !== sp){
     const s = scratch(W, H);
     if (s) paintStage(s.g, W, H);
@@ -138,14 +151,28 @@ function archPath(c, m, inset = 0){
 }
 /* A mirror and what is in it. o: { gold, lit (the leader's: a gold glow and a star on top), dim (waiting while someone else leads), wobble (wavy funhouse
    glass, 0..1), shine (0..1, a flash) }. inside(): draws the reflection (clipped to the glass). */
+/* the painted arch frame (its see-through middle sits over the glass): drawn in three bands so the round top keeps its shape and only the straight sides
+   stretch; ARCH: the picture's opening (left inset, top inset, bottom inset) and where its round top ends, in picture pixels */
+export const ARCH = { side: 57, top: 79, bottom: 57, cap: 290 };
+function paintedArch(c, m, fw, lit, u){
+  const im = pic('mirror-arch'), s = (m.w - 2 * fw) / (im.width - 2 * ARCH.side), w = im.width * s, x = m.x - w / 2, y = m.top + fw - ARCH.top * s;
+  const h = (m.h - 2 * fw) + (ARCH.top + ARCH.bottom) * s, cap = ARCH.cap * s, bot = ARCH.bottom * s, mid = Math.max(0, h - cap - bot), ih = im.height;
+  c.save(); if (lit){ c.shadowColor = color('ui.gold'); c.shadowBlur = 60 * u; }
+  c.drawImage(im, 0, 0, im.width, ARCH.cap, x, y, w, cap);
+  c.drawImage(im, 0, ARCH.cap, im.width, ih - ARCH.bottom - ARCH.cap, x, y + cap, w, mid + 0.5);
+  c.drawImage(im, 0, ih - ARCH.bottom, im.width, ARCH.bottom, x, y + cap + mid, w, bot);
+  c.restore();
+}
 export function mirror(c, m, u, o, inside){
-  const fr = o.gold ? 'ui.gold' : m.frame, fw = 26 * u, ink = color('shade.ink');
+  const fr = o.gold ? 'ui.gold' : m.frame, fw = 26 * u, ink = color('shade.ink'), painted = !o.gold && aiOn('mirror-arch');
+  if (!painted){
   c.save();
   if (o.lit){ c.shadowColor = color('ui.gold'); c.shadowBlur = 60 * u; }
   c.fillStyle = color(fr); archPath(c, m, 0); c.fill();
   c.restore();
   c.strokeStyle = ink; c.lineWidth = 5 * u; archPath(c, m, 0); c.stroke();
   c.fillStyle = color(fr, 'light'); archPath(c, m, 6 * u); c.fill(); c.fillStyle = color(fr); archPath(c, m, 12 * u); c.fill();
+  }
   c.save(); archPath(c, m, fw); c.clip();
   const g = c.createLinearGradient(m.x - m.w / 2, m.top, m.x + m.w / 2, m.bottom);
   g.addColorStop(0, color('sky.mist')); g.addColorStop(0.55, color('shade.light')); g.addColorStop(1, color('sky.low', 'light'));
@@ -164,6 +191,8 @@ export function mirror(c, m, u, o, inside){
   if (o.shine > 0){ c.fillStyle = alpha('earth.snow', 0.85 * o.shine); c.fillRect(m.x - m.w, m.top, m.w * 2, m.h); }
   if (o.dim){ c.fillStyle = alpha('shade.ink', 0.18); c.fillRect(m.x - m.w, m.top, m.w * 2, m.h); }
   c.restore();
+  if (painted) paintedArch(c, m, fw, o.lit, u);
+  else {
   c.strokeStyle = ink; c.lineWidth = 4 * u; archPath(c, m, fw); c.stroke();
   /* gold bulbs round the frame */
   const rad = m.w / 2 - 13 * u, cy = m.top + m.w / 2;
@@ -171,6 +200,7 @@ export function mirror(c, m, u, o, inside){
   const bulb = (x, y) => { c.beginPath(); c.arc(x, y, 6.5 * u, 0, TAU); c.fill(); };
   for (let y = m.bottom - 40 * u; y > cy; y -= 52 * u){ bulb(m.x - rad, y); bulb(m.x + rad, y); }
   for (let k = 1; k < 10; k++){ const a = Math.PI + k / 10 * Math.PI; bulb(m.x + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
+  }
   if (o.lit){ c.fillStyle = color('ui.gold'); star(c, m.x, m.top - 8 * u, 44 * u); c.strokeStyle = ink; c.lineWidth = 4 * u; c.lineJoin = 'round'; c.stroke(); }
 }
 
