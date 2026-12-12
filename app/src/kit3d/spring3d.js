@@ -15,6 +15,7 @@ import { LOOK } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture, Governor } from './gl.js';
 import { createPolish, POLISH_TIERS, pictureSize, skyFog } from './polish.js';
 import { col, shapes, Parts, disposeTree } from './geo.js';
+import { pictureHouse } from './picture-house.js';
 
 const TAU = Math.PI * 2;
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -35,7 +36,8 @@ export const SPRING3D = {
   rock: 'shade.light',
   cloud: { white: 'shade.card', under: 'sky.mist' },
   sun: { col: 'sky.sunGlow', at: [-60, 48, -150], r: 9 },
-  clouds: [[-48, 34, -140, 26], [8, 42, -160, 20], [52, 30, -135, 14], [-12, 26, -120, 10]]      /* x, y, z, width */
+  clouds: [[-48, 34, -140, 26], [8, 42, -160, 20], [52, 30, -135, 14], [-12, 26, -120, 10]],     /* x, y, z, width */
+  house: { at: [-11, -12], turn: -0.35, size: 0.85 }                                                /* the painted-picture house (picture-house.js), when the game hands in its pictures */
 };
 
 /* a hill: a squashed half sphere */
@@ -146,6 +148,12 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
   if (pics.sun) card(pics.sun, sx, sy, sz, S.sun.r * 2.4);
   else { const d = new THREE.Mesh(new THREE.CircleGeometry(S.sun.r, 32), new THREE.MeshBasicMaterial({ color: col(S.sun.col), fog: false })); d.position.set(sx, sy, sz); d.lookAt(0, 3, 14); scene.add(d); }
 
+  /* a house of painted pictures on a box (picture-house.js) in the meadow, when the game hands in its pictures (pics.house: { front, side, back, roof, gable }) */
+  if (pics.house && pics.house.front){
+    const [hx, hz] = S.house.at, house = pictureHouse(pics.house);
+    house.position.set(hx, meadowH(hx, hz) - 0.05, hz); house.rotation.y = S.house.turn; house.scale.setScalar(S.house.size); scene.add(house);
+    feet.push([hx + 0.3, hz + 0.3, 3.2]);
+  }
   /* soft round shadows under the stage's things (a game's balloons, players) */
   const blobMap = blobTexture(true), blobMat = glassMaterial(col('shade.shadow'), look.blob.alpha, { map: blobMap, offset: true });
   const blobGeo = new THREE.CircleGeometry(1, 20); blobGeo.rotateX(-Math.PI / 2);

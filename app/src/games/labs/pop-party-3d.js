@@ -33,7 +33,8 @@ function artOf(W, H, dpr){
   if (ART === false) return null;
   if (!ART){
     if (!webglAvailable()){ ART = false; return null; }
-    const pics = { cloud: [pic('cloud-puffy'), pic('cloud-long'), pic('cloud-small'), pic('cloud-puffy')], sun: pic('sun') };
+    const pics = { cloud: [pic('cloud-puffy'), pic('cloud-long'), pic('cloud-small'), pic('cloud-puffy')], sun: pic('sun'),
+      house: { front: pic('house-front'), side: pic('house-side'), back: pic('house-back'), roof: pic('house-roof'), gable: pic('house-gable') } };   /* the test house of painted pictures on a box (the owner, 2026-12-11) */
     ART = createSpring3D({ W, H, pics, dpr });
     if (!ART.renderer){ ART.dispose(); ART = false; return null; }
     ART.looks = new Map(); ART.sets = new Map();
