@@ -48,6 +48,7 @@ Before the build, the owner also sees **2-3 look stills** of the key zones (as f
 
 ## 3. The build (helpers)
 - A game is mostly data for its type: zones, moments, scenery lists and the timeline. It is not new engine code.
+- **The background comes from the theme starter (0147):** the game names a theme and a camera view, `startTheme('spring', 'side')` from `kit2d` (or `startTheme3D` from `kit3d`), and draws `bg.draw(c, W, H, { t })`; it stamps the theme's existing pieces (`bg.stamp`, `themePieces()`) and draws its own things in `bg.palette`. Existing pieces only: new art is made only when the owner explicitly asks for it (0146, 0147).
 - Art: flat toys and props in the house style, baked rooms and sprites, drawing cost at or below Pop Party's.
 - The 2D kit (fixed-stage games, 0074): one entry point, `app/src/kit2d/index.js`, and its guide `docs/kit-2d.md` (palette rules, each piece, speed rules).
 - Wiring: the game starts in LABS (owner-only test games). It moves to Home only when the owner approves.
