@@ -16,20 +16,11 @@
    the tank and the gauge fill slowly on their own), and a plug nobody can reach plugs itself in (AUTO_AT). No words in play; no score numbers while two or more play (0088).
    THE MOVES are read by the existing detectors only (0116): hands from the tracker (any hand of anyone lights any plug), JumpWatch with the light HOP settings, LeanWatch.
    With the MOUSE: the pointer is a hand, a click is a jump, and the pointer's distance from the middle is the lean. */
-import { color, alpha } from '../assets/palette.js';
-import { Juice, clamp } from '../common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
-import { sfx } from '../../audio/sound.js';
-import { createFx } from '../../ui/juice.js';
-import { Avatars } from '../../ui/avatars.js';
-import { crew } from '../../ui/crew.js';
-import { body, blinkAt, figure } from '../../ui/avatar-art.js';
-import { standLandmarks } from '../results-stage.js';
-import { JumpWatch, HOP } from '../../tracking/jump.js';
-import { LeanWatch } from '../../tracking/lean.js';
-import { measure } from '../reach.js';
-import { PAGE_S } from '../../ui/transition.js';
-import { rr as rr2, room, garden, shipDoor, zib, petVent, plug, ghostHand, wire, panel, pump, pipe, bubble, tank, screen, beam, dish, leanArrow, ship, gauge, sparkle, steam, groundCloud, flameTrail, countLamps, WALL_BASE } from './lost-alien-ship-art.js';
+import {
+  color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, Avatars, crew, body, blinkAt, figure, standLandmarks, JumpWatch,
+  HOP, LeanWatch, measure, PAGE_S
+} from '../../../kit/index.js';
+import { rr as rr2, room, garden, shipDoor, zib, petVent, plug, ghostHand, wire, panel, pump, pipe, bubble, tank, screen, beam, dish, leanArrow, ship, gauge, sparkle, steam, groundCloud, flameTrail, countLamps, WALL_BASE } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const ASPECT = 16 / 9;

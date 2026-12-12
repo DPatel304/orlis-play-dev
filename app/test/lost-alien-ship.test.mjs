@@ -5,10 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { ROOMS, WIRE_SETS, wireSets, homesFor, lockSecs, fuelNeed, launchNeed, LIFTOFF, GOODBYE, COUNTDOWN, BULBS, BULB, HINT_AT, AUTO_AT, NUDGE_AT, PLUG_REACH } from '../src/games/labs/lost-alien-ship.js';
+import game, { ROOMS, WIRE_SETS, wireSets, homesFor, lockSecs, fuelNeed, launchNeed, LIFTOFF, GOODBYE, COUNTDOWN, BULBS, BULB, HINT_AT, AUTO_AT, NUDGE_AT, PLUG_REACH } from '../src/games/lost-alien-ship/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { hasArt } from '../src/ui/covers.js';
-import { coverArt } from '../src/games/labs/lost-alien-ship-art.js';
+import { coverArt } from '../src/games/lost-alien-ship/art.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const counting = () => { const st = { depth: 0, min: 0 }; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : k === 'save' ? () => { st.depth++; return undefined; } : k === 'restore' ? () => { st.depth--; st.min = Math.min(st.min, st.depth); return undefined; } : f, set: () => true, apply: () => p }); return { c: p, st }; };

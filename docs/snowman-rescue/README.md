@@ -1,6 +1,6 @@
 # Snowman Rescue (LABS)
 
-**Status:** built, in LABS (Settings > Testing > Test games). The owner approved the mock-ups ("Looks great!! The snowman pieces need to be more obvious and visible"); the four mock-up questions took the recommended answers. Decision [0125](../decisions/0125-snowman-rescue-can-melt-and-has-no-clock.md). Code: `app/src/games/labs/snowman-rescue.js` (rules and play), `snowman-rescue-art.js` (all the drawing), tests `app/test/snowman-rescue.test.mjs`.
+**Status:** built, in LABS (Settings > Testing > Test games). The owner approved the mock-ups ("Looks great!! The snowman pieces need to be more obvious and visible"); the four mock-up questions took the recommended answers. Decision [0125](../decisions/0125-snowman-rescue-can-melt-and-has-no-clock.md). Code: `app/src/games/snowman-rescue/game.js` (rules and play), `art.js` (all the drawing), tests `app/test/snowman-rescue.test.mjs`.
 
 ## 1. Name and pitch
 **Snowman Rescue.** The village's snowman has to be built before the sun gets high. The team rides a little sledge round a snowy loop-shaped board, one child's turn at a time: jump to roll the snowflake die, lean to choose which way round to go, and land on a snowman part to add it. Big ball, middle ball, head, carrot nose, coal eyes, scarf, hat. Finish it before the sun reaches noon and the snowman comes alive and dances with everyone; if the sun gets there first, it melts into a happy puddle with a "blub" and the game starts again straight away.

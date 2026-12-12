@@ -1,7 +1,7 @@
 /* Snowman Rescue stills from the real game (not the shell): plays the game to a moment with a scripted family and draws it. ?shot=<name>&n=<players>&dpr=<1|2>
    Used by tools/snowman-rescue-stills.mjs and (shot=movie) tools/snowman-rescue-movie.mjs. */
 import { pose } from '../src/tracking/pose.js';
-import game, { SPACES, WAVE_AT, SUN_STEPS, PARTS } from '../src/games/labs/snowman-rescue.js';
+import game, { SPACES, WAVE_AT, SUN_STEPS, PARTS } from '../src/games/snowman-rescue/game.js';
 const q = new URLSearchParams(location.search), shot = q.get('shot') || 'board', n = +(q.get('n') || 4), dpr = +(q.get('dpr') || 1);
 const cv = document.getElementById('c'); cv.width = 1920 * dpr; cv.height = 1080 * dpr; cv.style.width = '1920px'; const c = cv.getContext('2d');
 pose.mouse.active = false;

@@ -2,8 +2,7 @@
    The still pictures (the inside of the ship, the garden) are baked once with sprite(); the moving parts are drawn live.
    Colours by palette name only: the ship's lilac (shade.*), Zib in thing.orange, the room's one object colour thing.teal, lit things ui.gold.
    Player colours are never used here: the children's own characters and their mitts are drawn by the game file. */
-import { color, alpha } from '../assets/palette.js';
-import { sprite } from '../../ui/draw-cache.js';
+import { color, alpha, sprite } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
