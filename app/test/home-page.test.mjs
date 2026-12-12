@@ -330,7 +330,7 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
     /* the sizes and the slide are CSS: the focused row 1, the others 0.7 and a little dimmed, 0.3 s, transform and opacity only */
     const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
     assert.match(css, /\.home:not\(\.discover\) \.hrow\{[^}]*scale:\.7; opacity:\.72;[^}]*scale \.3s/, 'other rows: about 70% and dimmed, 0.3 s');
-    assert.match(css, /\.home:not\(\.discover\) \.hsec\.cur \.hrow\{ scale:1; opacity:1; \}/, 'the focused row: full size');
+    assert.match(css, /\.home:not\(\.discover\) \.hsec\.cur \.hrow\{ scale:1\.3; opacity:1; \}/, 'the focused row: 1.3 times full size (the owner, 2026-12-12)');
     assert.match(css, /\.home:not\(\.discover\) \.hsec\{[^}]*top:calc\(var\(--u\)\*var\(--y,100\)\)[^}]*transition:top \.3s/, 'each row is placed by its --y, sliding');
     page.leave();
   } finally { week.drafts = was; }

@@ -305,7 +305,7 @@ export const hasArt = (id) => !!ART[id];
 
 /* ---------- pop-outs (0100) ----------
    A game's cover recipe may carry a `popout`: pieces of its art that step out of the tile when the tile is lit (Home draws them as a separate layer over the tile, never clipped by it, easing in and out
-   in about 0.25 s; Calmer motion: not at all). A game with no `popout` (hidden games, Store games, made games) simply grows and shows its ring.
+   in about 0.25 s; Calmer motion: not at all). A game with no `popout` of its own gets the shared stars (STARS, below).
      popoutOf(id)  ->  { pieces, vacate } | null
         pieces   1 to 13 of { w, h, ax, ay, draw(c, W, H), tucked, out, delay, vacate }
                    w, h      the piece's picture, as fractions of the tile's width (it is drawn once at the screen's own resolution: draw gets the canvas's pixel size W x H)
@@ -365,6 +365,44 @@ const POPOUT = {
       draw(c, W, H){ acApple(c, W / 2, H * 0.54, W * 0.36, col, { face: true, glow: col === 'ui.gold' ? 1 : 0 }); },
       tucked: { x: 0.5 + (x - 0.5) * 0.25, y: 0.72, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
     })) },
+  /* (the owner, 2026-12-12: "every tile should have a pop out animation") */
+  /* Rapid Riders: the river's treats leap out of the water: a gem, the duck, the swim ring, the beach ball and two more gems */
+  'white-water': { pieces: [['gem', 0.08, -0.06, 0.16, 0, -0.3, 0], ['duck', 0.3, -0.24, 0.24, 0, 0.2, 0.1], ['ring', 0.52, -0.34, 0.22, 0, -0.25, 0.18], ['ball', 0.74, -0.24, 0.22, 0, 0.35, 0.06], ['gem', 0.93, -0.04, 0.16, 2, 0.3, 0.24], ['gem', 0.62, -0.08, 0.13, 1, -0.2, 0.3]]
+    .map(([kind, x, y, w, k, rot, delay]) => ({
+      w, h: w, ax: 0.5, ay: 0.5, delay,
+      draw(c, W, H){ const r = W * 0.36; if (kind === 'gem') wwGem(c, W / 2, H / 2, r * 0.8, 1, k); else if (kind === 'duck') wwDuck(c, W / 2, H * 0.55, r, 1); else if (kind === 'ring') wwRing(c, W / 2, H / 2, r, 1, 1, { rot: 0.2 }); else wwBall(c, W / 2, H / 2, r, 1, 1, { rot: 0.4 }); },
+      tucked: { x: 0.5 + (x - 0.5) * 0.3, y: 0.6, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
+    })) },
+  /* Sleepy Bear: the bear's music notes float up out of the tile */
+  'sleepy-bear': { pieces: [[0.1, -0.08, 1, -0.3, 0], [0.32, -0.28, 1.2, 0.2, 0.1], [0.58, -0.36, 1.4, -0.15, 0.2], [0.82, -0.2, 1.1, 0.3, 0.3], [0.96, 0.02, 0.9, -0.2, 0.15]]
+    .map(([x, y, k, rot, delay]) => ({
+      w: 0.14, h: 0.2, ax: 0.5, ay: 0.6, delay,
+      draw(c, W, H){ const r = W * 0.22; c.fillStyle = color('dusk.high'); c.strokeStyle = color('earth.snow'); c.lineWidth = Math.max(2, W * 0.04); c.beginPath(); c.ellipse(W * 0.42, H * 0.72, r * 1.2, r, -0.4, 0, TAU); c.fill(); c.fillRect(W * 0.42 + r * 0.95, H * 0.72 - r * 5.2, r * 0.42, r * 5.2);
+        c.beginPath(); c.moveTo(W * 0.42 + r * 1.37, H * 0.72 - r * 5.2); c.quadraticCurveTo(W * 0.42 + r * 3.2, H * 0.72 - r * 4.2, W * 0.42 + r * 2.4, H * 0.72 - r * 2.6); c.lineTo(W * 0.42 + r * 1.37, H * 0.72 - r * 3.9); c.fill(); c.beginPath(); c.ellipse(W * 0.42, H * 0.72, r * 1.2, r, -0.4, 0, TAU); c.stroke(); },
+      tucked: { x: 0.3 + x * 0.2, y: 0.45, scale: 0.4, rot: 0 }, out: { x, y, scale: k, rot }
+    })) },
+  /* Stack It High: painted blocks tumble up out of the tile */
+  'stack-it-high': { pieces: [['cube', 0.08, -0.08, 'thing.teal', 'stars', -0.5, 0], ['pillar', 0.3, -0.3, 'thing.orange', 'stars', 0.3, 0.1], ['roof', 0.56, -0.38, 'thing.scarlet', 'stripes', -0.15, 0.2], ['dome', 0.8, -0.2, 'thing.teal', 'band', 0.4, 0.06], ['cube', 0.96, 0.04, 'thing.scarlet', 'dots', 0.6, 0.26]]
+    .map(([kind, x, y, col, mark, rot, delay]) => ({
+      w: 0.27, h: 0.27, ax: 0.5, ay: 0.5, delay,
+      draw(c, W, H){ const u = W * 0.7, [bw, bh] = kind === 'pillar' ? [0.42, 1] : kind === 'roof' ? [1, 0.55] : kind === 'dome' ? [1, 0.55] : [0.8, 0.8]; drawBlock(c, W / 2, H / 2, kind, bw * u, bh * u, 0, col, mark); },
+      tucked: { x: 0.5 + (x - 0.5) * 0.3, y: 0.6, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
+    })) },
+  /* Save the Harvest: the fruit the family saves bounces up out of the tile */
+  'save-the-harvest': { pieces: [[0.1, -0.06, 'thing.scarlet', -0.35, 0], [0.32, -0.26, 'thing.orange', 0.25, 0.1], [0.56, -0.34, 'ui.gold', -0.15, 0.2], [0.78, -0.2, 'thing.scarlet', 0.3, 0.06], [0.95, 0.03, 'thing.orange', -0.25, 0.28]]
+    .map(([x, y, col, rot, delay]) => ({
+      w: 0.22, h: 0.22, ax: 0.5, ay: 0.5, delay,
+      draw(c, W, H){ acApple(c, W / 2, H * 0.54, W * 0.36, col, { face: true }); },
+      tucked: { x: 0.5 + (x - 0.5) * 0.25, y: 0.7, scale: 0.35, rot: 0 }, out: { x, y, scale: 1, rot }
+    })) },
+  /* Last Known Position: four stars twinkle up out of the tile, in the four object colours */
+  'last-known-position': { pieces: [[0.12, -0.1, 'ui.gold', 0], [0.36, -0.3, 'thing.teal', 0.1], [0.64, -0.34, 'thing.orange', 0.2], [0.88, -0.12, 'thing.scarlet', 0.3]]
+    .map(([x, y, col, delay]) => ({
+      w: 0.18, h: 0.18, ax: 0.5, ay: 0.5, delay,
+      draw(c, W, H){ const R = W * 0.44, r = R * 0.45; c.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r : R; c.lineTo(W / 2 + Math.cos(a) * q, H / 2 + Math.sin(a) * q); } c.closePath();
+        c.fillStyle = color(col); c.fill(); c.lineWidth = Math.max(2, W * 0.05); c.lineJoin = 'round'; c.strokeStyle = color('shade.ink'); c.stroke(); },
+      tucked: { x: 0.5 + (x - 0.5) * 0.3, y: 0.55, scale: 0.3, rot: 0 }, out: { x, y, scale: 1, rot: (x - 0.5) * 0.6 }
+    })) },
   /* Pterry flies up out of the top of the tile */
   'ptero-flight': { vacate: true, pieces: [{
     w: 0.72, h: 0.42, ax: 0.5, ay: 0.55, vacate: true, delay: 0,
@@ -372,7 +410,11 @@ const POPOUT = {
     tucked: { x: 0.5, y: 0.42, scale: 1, rot: -0.12 }, out: { x: 0.5, y: -0.06, scale: 1.3, rot: 0.12 }
   }] }
 };
-export const popoutOf = (id) => POPOUT[id] || null;
+/* every other tile (the owner, 2026-12-12: "every tile should have a pop out animation if it doesn't already have it"): the 3D and 2.5D Pop Parties share Pop Party's
+   balloons, and any game with no pieces of its own (LABS, Store and made games too) gets four stars in the object colours, the same as Last Known Position's */
+POPOUT['pop-party-3d'] = POPOUT['pop-party-25d'] = POPOUT['pop-party'];
+const STARS = POPOUT['last-known-position'];
+export const popoutOf = (id) => POPOUT[id] || STARS;
 
 /* ---------- the titles: five styles, one family ---------- */
 const INK = '#16161d';

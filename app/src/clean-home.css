@@ -18,6 +18,8 @@
 /* (the fade into the dark is a plain gradient laid over the art, not a mask: a mask makes the browser paint the art to a side buffer again every frame, which on a PC with no graphics chip is the costly part) */
 .hbgart::after{ content:''; position:absolute; inset:0; z-index:3; pointer-events:none; background:linear-gradient(180deg,transparent 52%,var(--ink) 99%); }
 .home.scrolled .hbgart{ height:100%; } .home.scrolled .hbgart::after{ display:none; }
+/* (the owner, 2026-12-12, "Showing a preview of the game now feels busy"; he chose the blurred game world): the highlighted game's art is laid down as a tiny
+   copy, softly blurred and dimmed (home.js softOf), so it reads as the game's world without its action. Made once per picture on a 160 x 96 canvas: no CSS filter, which would cost every frame. */
 /* two layers: the new picture fades in over the old one, which stays whole under it (.was) until the new one is there. Each drifts slowly (a pan and a zoom, 22 s there and back):
    home.js moves it from the page's own 30-a-second tick (5 times a second), NOT with a CSS animation - the browser composes the whole page every frame for as long as any CSS
    animation runs, which on a PC with no graphics chip doubled Home's cost; moved inside the tick the picture rides on frames Home draws anyway. */
@@ -182,7 +184,8 @@ body.remote .htile.kfocus{ outline:none; }
 .home:not(.discover) .hrows{ top:0 !important; height:0; }
 .home:not(.discover) .hsec{ position:absolute; left:0; top:calc(var(--u)*var(--y,100)); height:calc(var(--u)*24.8); width:calc(var(--u)*172); transition:top .3s var(--ease), opacity .3s var(--ease); }
 .home:not(.discover) .hrow{ transform-origin:0 0; scale:.7; opacity:.72; transition:transform var(--t-base) var(--ease), scale .3s var(--ease), opacity .3s var(--ease); }
-.home:not(.discover) .hsec.cur .hrow{ scale:1; opacity:1; }
+/* (the owner, 2026-12-12: "just the highlighted row should be increased in size": the focused row is 1.3 times the old full size; home.js ROW_BIG) */
+.home:not(.discover) .hsec.cur .hrow{ scale:1.3; opacity:1; }
 .home:not(.discover) .hsec:not(.cur) .hlab{ opacity:.72; transition:opacity .3s var(--ease); }
 .home:not(.discover) .hsec.cur .hlab{ opacity:1; transition:opacity .3s var(--ease); }
 /* the zoom into a game measures the tile at its final size: for that moment nothing is in transition */
