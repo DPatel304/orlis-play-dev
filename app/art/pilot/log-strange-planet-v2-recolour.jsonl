@@ -1,0 +1,14 @@
+{"file": "recolour/alien-critter-1-a-magenta.webp", "from": "alien-critter-1.webp", "method": "body hue rotated so its median is 320 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/alien-critter-1-b-yellow.webp", "from": "alien-critter-1.webp", "method": "body hue rotated so its median is 48 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/alien-critter-2-a-purple.webp", "from": "alien-critter-2.webp", "method": "body hue rotated so its median is 285 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/alien-critter-2-b-coral.webp", "from": "alien-critter-2.webp", "method": "body hue rotated so its median is 10 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/alien-critter-3-a-orange.webp", "from": "alien-critter-3.webp", "method": "body hue rotated so its median is 25 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/alien-critter-3-b-red.webp", "from": "alien-critter-3.webp", "method": "body hue rotated so its median is 355 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/dino-1-a-orange.webp", "from": "dino-1.webp", "method": "body hue rotated so its median is 30 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/dino-1-b-purple.webp", "from": "dino-1.webp", "method": "body hue rotated so its median is 290 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/dino-2-a-yellow.webp", "from": "dino-2.webp", "method": "body hue rotated so its median is 48 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/dino-2-b-pink.webp", "from": "dino-2.webp", "method": "body hue rotated so its median is 340 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/rock-dino-1-a-terracotta.webp", "from": "rock-dino-1.webp", "method": "body hue rotated so its median is 15 deg, saturation lifted; eyes, outlines and white highlights unchanged; green moss kept green"}
+{"file": "recolour/rock-dino-1-b-sandstone.webp", "from": "rock-dino-1.webp", "method": "body hue rotated so its median is 35 deg, saturation lifted; eyes, outlines and white highlights unchanged; green moss kept green"}
+{"file": "recolour/friendly-robot-3-a-coral.webp", "from": "friendly-robot-3.webp", "method": "body hue rotated so its median is 12 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
+{"file": "recolour/friendly-robot-3-b-yellow.webp", "from": "friendly-robot-3.webp", "method": "body hue rotated so its median is 45 deg, saturation lifted; eyes, outlines and white highlights unchanged"}
