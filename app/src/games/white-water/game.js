@@ -566,7 +566,7 @@ class WhiteWater {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t;
-    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 0, dusk: 0, lanes: [] });
+    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 1, dusk: 0, lanes: [] });   /* lily pads by the banks (the owner, 2026-12-12: "Banks plus lily pads, reeds") */
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     if (!this.reduced) rushLines(c, W, H, this.surge * (this.fall && this.fall.hit ? 0 : 1), t);
     this._creatures(c, W, H);
