@@ -49,6 +49,7 @@ export { layoutDocks } from '../src/games/hud.js';                            /*
 export { gridOf, slot } from '../src/games/grid.js';
 export { PACING } from '../src/games/pacing.js';
 export { assets, lock, unwrap } from '../src/games/assets/index.js';
+export { drawSun } from '../src/games/assets/props.js';                    /* the painted sun every outdoor game shares */
 
 /* ---------- 5. Avatars and the screen around a game ---------- */
 export { Avatars } from '../src/ui/avatars.js';
@@ -56,3 +57,8 @@ export { KID_SKINS, drawKid } from '../src/ui/kids.js';
 export { hatHeight } from '../src/ui/accessories.js';
 export { handsMode } from '../src/ui/handsmode.js';
 export { PAGE_S } from '../src/ui/transition.js';
+
+/* ---------- 6. Game types: a game written as data plus its art, the engine runs the round ---------- */
+export { createCourseGame, SX } from '../src/games/types/course.js';                 /* Course (0103): an obstacle course raced against your ghost; SX: where the runners stand */
+export { makeCourse, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../src/games/types/course-route.js';
+export { createScrollGame } from '../src/games/types/scroll.js';                     /* Scroll: a side-scrolling flyer (Paint Plane) */

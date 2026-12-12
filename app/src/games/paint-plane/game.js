@@ -5,12 +5,9 @@
    weave about (swoop, zig-zag, strafe, loop, dive) and pop and vanish when painted (owner: "enemies should die and disappear"), and flick grey crumbs back (0132: a pencil hit by a crumb or bumping a grey eraser pops and is
    back in 2 s with everything kept). At 1:28 the Big Eraser (the halfway boss) stops mid-sky and sways; at 2:24 the Eraser King. One power-up (0134): a green circle
    with a white up-arrow; each one a child catches is a step: faster, faster still, then three dots at a time (gold pips under the pencil). A child's own landed dots charge their Rainbow Burst. No words, no clock. */
-import { color } from './assets/palette.js';
-import { createScrollGame } from './types/scroll.js';
-import { PLAYER_COLORS } from '../tracking/pose.js';
-import { crew } from '../ui/crew.js';
-import { splat, rainbowBall, rainbowRings } from './paint-plane-art.js';
-import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips, hearts } from './paint-plane-desk.js';
+import { color, createScrollGame, PLAYER_COLORS, crew } from '../../../kit/index.js';
+import { splat, rainbowBall, rainbowRings } from './art.js';
+import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips, hearts } from './desk.js';
 
 /* a full 3:00 round with no clock on screen (owner: "3 minutes for a level, but this game also doesn't need a timer"; decision 0126): it ends
    when the town is all colour again, with the shell's Finished! (finishLine) */

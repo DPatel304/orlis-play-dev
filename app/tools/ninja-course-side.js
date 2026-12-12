@@ -1,5 +1,5 @@
 /* The three-quarter character stills of Ninja Course (build step 1 of 0103: the art, for the owner to look at; no game engine). Drawn from the 2D kit
-   (src/kit2d/index.js), the new side-on figure (src/kit2d/figure-side.js) and the backyard art (tools/ninja-course-art.js); palette by name only.
+   (src/kit2d/index.js), the new side-on figure (src/games/ninja-course/figure-side.js) and the backyard art (tools/ninja-course-art.js); palette by name only.
      tools/ninja-course-side.html?frame=s1   every pose, in blue, labelled, and the ghost
      ...?frame=s2   the run cycle (8 stills) and all four colours running
      ...?frame=s3   the n1 scene again, with the side-on runner and his ghost
@@ -13,7 +13,7 @@
 import { color, alpha, installPaperCut, body, crew, drawShellHud } from '../src/kit2d/index.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
-import { drawSide, LOOPS, RUN_FRAMES } from '../src/kit2d/figure-side.js';
+import { drawSide, LOOPS, RUN_FRAMES } from '../src/games/ninja-course/figure-side.js';
 import { drawSide as drawProfileOld } from './figure-side-profile-old.js';   /* the first, full-profile figure, kept only for the s7 before/after */
 import * as A from './ninja-course-art.js';
 

@@ -4,8 +4,8 @@
    burst into their colours and smile when painted; the boss is the Eraser King; the gifts are a crayon star (triple) and a rainbow paint drop (a
    buddy pencil). Every colour by palette name (a sketch-grey thing is dull() of its painted colour); player colours only on the players' things.
    Sizes are pixels; the edge width follows the picture's height (unit(H), set by the ground each frame). */
-import { color, alpha, tone } from './assets/palette.js';
-import { dull } from './paint-plane-art.js';
+import { color, alpha, tone } from '../../../kit/index.js';
+import { dull } from './art.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };

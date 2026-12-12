@@ -13,7 +13,7 @@ const lab = (h) => { const [r, g, b] = rgbOf(h).map(lin); const x = (0.4124 * r 
 const dE = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot(...p.map((v, i) => v - q[i])); };
 const chroma = (h) => Math.hypot(...lab(h).slice(1));
 const src = (f) => readFileSync(new URL('../src/games/' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const FILES = ['ninja-course-art.js', 'ninja-course-stages.js'];
+const FILES = ['ninja-course/art.js', 'ninja-course/stages.js'];
 /* every palette name the art writes (a quoted group.name that is in the palette) */
 const namesIn = (s) => [...new Set([...s.matchAll(/'([a-z]+)\.([A-Za-z]+)'/g)].filter(m => PALETTE[m[1]] && PALETTE[m[1]][m[2]]).map(m => m[1] + '.' + m[2]))];
 const hex = (n) => { const [g, k] = n.split('.'); return PALETTE[g][k]; };
@@ -21,7 +21,7 @@ const FAV = Object.entries(PALETTE.fav).filter(([k]) => ['sky', 'green', 'yellow
 
 test('the five player colours are for players alone: not one is named in the backyard art (the lane flag takes its player\'s colour from the crew)', () => {
   for (const f of FILES) for (const n of namesIn(src(f))) assert.ok(!n.startsWith('fav.'), `${f} names ${n}`);
-  assert.match(src('ninja-course-stages.js'), /crew\.colourNames\(\)\[i\]/, 'the start flag is the lane\'s player');
+  assert.match(src('ninja-course/stages.js'), /crew\.colourNames\(\)\[i\]/, 'the start flag is the lane\'s player');
 });
 
 test('the touch colours are for catchables: nothing in the course wears one', () => {
@@ -49,7 +49,7 @@ test('every colour in the art is a palette name: no raw colour codes in the back
 });
 
 test('the thin ink edge is for characters alone: only the cat and the runners are edged (the runner is figure-side.js); the scenery and obstacles in the art have none', () => {
-  const art = src('ninja-course-art.js');
+  const art = src('ninja-course/art.js');
   /* the ink is used by the cat (a character), the split sign's card (a sign, not scenery), and the small edge helper; no drawer of a prop, an obstacle or the scenery strokes it */
   const fnOf = (idx) => { const head = art.slice(0, idx).lastIndexOf('export function '); return head < 0 ? null : art.slice(head + 16, art.indexOf('(', head)); };
   const allowed = new Set(['cat', 'owl', 'splitSign']);       /* (the owl is the treetop trail's watcher, 2026-12-08) */

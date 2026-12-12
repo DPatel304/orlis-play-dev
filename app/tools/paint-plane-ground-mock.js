@@ -1,7 +1,7 @@
 /* Paint Plane ground options (owner, 2026-12-09: "having it be grey is too distracting"): MOCK ONLY, the game is unchanged.
    ?frame=book | soft | dino. Each shows the same moment: two planes, gloom overhead (some painted), the lower part of the ground already cleared. */
 import { color, alpha } from '../src/games/assets/palette.js';
-import { ground, gloomBalloon, gloomKite, cloud, plane, paintDrop, splat } from '../src/games/paint-plane-art.js';
+import { ground, gloomBalloon, gloomKite, cloud, plane, paintDrop, splat } from '../src/games/paint-plane/art.js';
 import { DINOS } from '../src/games/ptero-dinos.js';
 const PLAYER_COLORS = ['fav.sky', 'fav.green', 'fav.yellow', 'fav.pink'].map(n => color(n));
 
