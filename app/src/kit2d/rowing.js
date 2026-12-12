@@ -3,7 +3,7 @@
    a player is (the boat, the rider, the paddle) or wins (the dock's finish line), never on scenery; player colours (0078) are on the boats and nowhere else; the scenery
    is calmer, lighter and less vivid than every player colour (0069). Each drawer paints one thing, centred or based on (x, y), with a size s; every one saves and restores
    the canvas state, so the transform is left exactly as it was found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
-import { color, alpha, tone } from './index.js';
+import { color, alpha, tone, aiOn, pic, drawPic } from './index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -158,6 +158,18 @@ const REEDS = (() => { const r = rng(33), a = []; for (let k = 0; k < 7; k++) a.
 const PADS = (() => { const r = rng(44), a = []; for (let k = 0; k < 22; k++){ const left = k % 2 === 0; a.push({ x: left ? 0.075 + r() * 0.08 : 0.845 + r() * 0.08, y: r() * 1.5, r: 0.018 + r() * 0.016, rot: r() * TAU, flower: r() < 0.3 }); } return a; })();
 const BANK_X = 0.055;
 const bankEdge = (wy, side) => BANK_X + 0.012 * Math.sin(wy * 9.1 + side) + 0.008 * Math.sin(wy * 21 + 2 * side);
+/* Spring seen from above (the painted top-down set): grass and sand tiles laid inside a bank's outline, sliding with the river, and painted tree,
+   bush and rock tops. Each falls back to the code drawing when its picture isn't here. */
+const TILE_TOP = 0.42;   /* a ground tile's size, in screen heights */
+function paintedFill(c, W, H, id, scroll){
+  const im = aiOn(id) && pic(id); if (!im) return false;
+  const s = H * TILE_TOP, off = mod(scroll * H, s);
+  c.save(); c.clip();
+  for (let y = -s + off; y < H; y += s) for (let x = 0; x < W; x += s) c.drawImage(im, x, y, s + 1, s + 1);
+  c.restore();
+  return true;
+}
+const TOP_OF = ['tree-top', 'bush-flower-top', 'bush-top'];   /* tree() kinds 0, 1, 2 */
 export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk = 0, lanes = [] } = {}){
   c.save();
   /* the water: a pale shallow at the edges, deeper blue down the middle of the stream */
@@ -199,11 +211,12 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
     c.moveTo(x0, -H * 0.05);
     for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side); c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
     c.lineTo(x0, H * 1.06); c.closePath();
-    c.fillStyle = color('earth.sand'); c.fill();
+    if (!paintedFill(c, W, H, 'sand-top', scroll)){ c.fillStyle = color('earth.sand'); c.fill(); }
     /* the grass sits a little in from the water's edge */
     c.beginPath(); c.moveTo(x0, -H * 0.05);
     for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side) - 0.011; c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
-    c.lineTo(x0, H * 1.06); c.closePath(); c.fillStyle = color('meadow.grass'); c.fill();
+    c.lineTo(x0, H * 1.06); c.closePath();
+    if (!paintedFill(c, W, H, 'grass-top', scroll)){ c.fillStyle = color('meadow.grass'); c.fill(); }
     /* a foam line along the shore */
     c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = Math.max(2, H * 0.004); c.beginPath();
     for (let yy = -0.05, f = true; yy <= 1.06; yy += 0.025, f = false){ const wy = yy - scroll, e = bankEdge(wy, side) + 0.002; const px = side < 0 ? e * W : W - e * W; if (f) c.moveTo(px, yy * H); else c.lineTo(px, yy * H); }
@@ -253,6 +266,12 @@ export function reeds(c, x, y, h, t, side = 1){
 }
 /* a tree or bush seen from above: soft round canopies with a lighter top; kind 0 a tree, 1 a flowering bush, 2 a pair of small bushes */
 export function tree(c, x, y, r, kind = 0, t = 0, seed = 0){
+  const top = TOP_OF[kind] || 'tree-top';
+  if (aiOn(top)){   /* the painted top, a soft shadow below it to the lower right */
+    c.save(); ell(c, x + r * 0.25, y + r * 0.35, r * 1.1, r * 0.95); c.fillStyle = alpha('meadow.deep', 0.35); c.fill(); c.restore();
+    const k = kind === 2 ? 1.5 : 2.3;
+    if (drawPic(c, top, x, y, r * k)) return;
+  }
   c.save(); c.translate(x, y);
   ell(c, r * 0.25, r * 0.35, r * 1.15, r * 0.95); c.fillStyle = alpha('meadow.deep', 0.35); c.fill();
   const blob = (dx, dy, rr, base, tn) => { c.beginPath(); c.arc(dx * r, dy * r, rr * r, 0, TAU); c.fillStyle = color(base, tn); c.fill(); };
@@ -262,6 +281,13 @@ export function tree(c, x, y, r, kind = 0, t = 0, seed = 0){
   c.restore();
 }
 export function rock(c, x, y, r, tint = 0){
+  if (aiOn('rock-top')){
+    c.save(); ell(c, x + r * 0.2, y + r * 0.3, r * 1.05, r * 0.7); c.fillStyle = alpha('sea.shade', 0.3); c.fill(); c.restore();
+    if (drawPic(c, 'rock-top', x, y, r * 1.8, { w: r * 2.1 })){
+      c.save(); c.fillStyle = alpha('earth.snow', 0.8); c.beginPath(); c.arc(x - r * 0.2, y + r * 0.75, r * 0.2, 0, TAU); c.arc(x + r * 0.35, y + r * 0.72, r * 0.15, 0, TAU); c.fill(); c.restore();
+      return;
+    }
+  }
   c.save(); c.translate(x, y);
   ell(c, r * 0.2, r * 0.3, r * 1.05, r * 0.7); c.fillStyle = alpha('sea.shade', 0.3); c.fill();
   c.beginPath(); c.moveTo(-r, r * 0.2); c.quadraticCurveTo(-r * 0.9, -r * 0.8, -r * 0.1, -r * 0.75); c.quadraticCurveTo(r * 0.9, -r * 0.8, r, r * 0.1); c.quadraticCurveTo(r * 0.7, r * 0.7, -r * 0.2, r * 0.65); c.quadraticCurveTo(-r * 0.9, r * 0.6, -r, r * 0.2); c.closePath();
