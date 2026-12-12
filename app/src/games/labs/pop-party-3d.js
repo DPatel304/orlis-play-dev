@@ -2,7 +2,10 @@
    class, its song, its rules, its timing and scoring all come from pop-party.js unchanged); only the world and the balloons are drawn in real 3D, on the Spring meadow of the 3D kit
    (kit3d/spring3d.js), with the 2D game's painted clouds and sun on cards. Each balloon stands where the 2D game says it is (its screen point, on the upright plane through the stage), so
    every reach, pop and score is exactly the 2D game's. The balloons are glossy 3D spheres in the same four object colours with the same white patterns (painted once a look into a small
-   picture and laid over the front), they cast real shadows on the grass, and they breathe, tilt and swell near a hand as the 2D ones do.
+   picture and laid over the front), with a soft shadow on the grass under each, and they breathe, tilt, and swell and brighten near a hand as the 2D ones do.
+
+   SPEED (the owner: "I really want to make sure performance doesn't suffer in 3d"): all the balloons of one look are ONE instanced draw (a handful of draws for a sky full), the knot is part of
+   the balloon's shape, the shadows are soft discs (one instanced draw; no shadow maps), and the kit's governor steps the picture down by itself on a slow PC.
 
    Drawn in 2D on top, as in Pop Party: the strings, the children's Cubos and hands, the pops' bits and confetti, the animal, the scores. Without WebGL (Node, the tests, a weak PC) it is
    simply Pop Party. */
@@ -12,6 +15,8 @@ import popParty, { PopParty, SIZES } from '../pop-party.js';
 import { OBJECT, PATTERN, objectColours } from '../balloon-look.js';
 import { createSpring3D } from '../../kit3d/spring3d.js';
 import { webglAvailable } from '../../kit3d/gl.js';
+import { dprOf } from '../../kit3d/polish.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { pic } from '../../ui/art-slots.js';
 import { drawAnimal } from '../pop-party-animals.js';   /* (the animal is drawn in 2D over the 3D picture) */
 
@@ -23,18 +28,23 @@ export default {
 
 let ART = null;
 /* the 3D meadow, made once and kept (made again if the window changes size) */
-function artOf(W, H){
+const MAX = 48;   /* balloons of one look at once (far more than the sky ever holds) */
+function artOf(W, H, dpr){
   if (ART === false) return null;
   if (!ART){
     if (!webglAvailable()){ ART = false; return null; }
     const pics = { cloud: [pic('cloud-puffy'), pic('cloud-long'), pic('cloud-small'), pic('cloud-puffy')], sun: pic('sun') };
-    ART = createSpring3D({ W, H, pics });
+    ART = createSpring3D({ W, H, pics, dpr });
     if (!ART.renderer){ ART.dispose(); ART = false; return null; }
-    ART.balloons = new Map(); ART.looks = new Map();
-    ART.geo = new THREE.SphereGeometry(1, 40, 28); planarUV(ART.geo);
-    ART.knotGeo = new THREE.ConeGeometry(0.16, 0.2, 12);
+    ART.looks = new Map(); ART.sets = new Map();
+    /* one shape: the body (with its picture across the front) and the knot under it */
+    const body = new THREE.SphereGeometry(1, 28, 18); planarUV(body);
+    const knot = new THREE.ConeGeometry(0.16, 0.2, 10); knot.rotateX(Math.PI); knot.translate(0, -1.18, 0);
+    const kuv = knot.attributes.uv; for (let i = 0; i < kuv.count; i++) kuv.setXY(i, 0.5, 0.12);   /* (the knot takes the body colour from the picture's lower middle) */
+    ART.geo = mergeGeometries([body, knot]); body.dispose(); knot.dispose();
+    ART.shadows = new THREE.InstancedMesh(ART.blobGeo, ART.blobMat, MAX); ART.shadows.renderOrder = 1; ART.shadows.count = 0; ART.shadows.frustumCulled = false; ART.scene.add(ART.shadows);
   }
-  ART.resize(W, H);
+  ART.resize(W, H, dpr);
   return ART;
 }
 
@@ -64,19 +74,26 @@ function lookTexture(A, look){
   return t;
 }
 
-function balloonMesh(A, b){
-  const look = b.kind === 'rainbow' ? { p: 'rainbow', c: 0 } : b.col ? { c: Math.max(0, OBJECT.indexOf(b.col)), p: 'plain', c2: 0 } : b.look;
-  const m = new THREE.MeshPhysicalMaterial({ map: lookTexture(A, look), roughness: 0.32, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0, emissive: new THREE.Color(color('sky.sunGlow')), emissiveIntensity: 0 });
-  const g = new THREE.Group(), body = new THREE.Mesh(A.geo, m), knot = new THREE.Mesh(A.knotGeo, m);
-  body.castShadow = true; knot.position.y = -1.18; knot.rotation.x = Math.PI;
-  g.add(body, knot); g.userData = { body, mat: m, rainbow: look.p === 'rainbow' };
-  A.scene.add(g);
-  return g;
+/* the look a balloon wears (its picture's key) */
+const lookOf = (b) => b.kind === 'rainbow' ? { p: 'rainbow', c: 0 } : b.col ? { c: Math.max(0, OBJECT.indexOf(b.col)), p: 'plain', c2: 0 } : b.look;
+/* all the balloons of one look: one instanced mesh (its colour per balloon brightens one near a hand) */
+function setOf(A, look){
+  const key = look.p === 'rainbow' ? 'rainbow' : `${look.c}|${look.p}|${look.p === 'cap' ? look.c2 : 0}`;
+  let m = A.sets.get(key);
+  if (!m){
+    const mat = new THREE.MeshPhysicalMaterial({ map: lookTexture(A, look), roughness: 0.32, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25 });
+    m = new THREE.InstancedMesh(A.geo, mat, MAX); m.count = 0; m.frustumCulled = false; m.userData.rainbow = look.p === 'rainbow';
+    m.setColorAt(0, new THREE.Color(1, 1, 1)); A.scene.add(m); A.sets.set(key, m);
+  }
+  return m;
 }
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color();
 
 export class PopParty3D extends PopParty {
+  /* what the 3D picture costs (the tools and the speed notes read it): draw calls, triangles, frame time, the quality tier, balloons and looks on screen */
+  art3d(){ return art3dInfo(); }
   draw(c, W, H){
-    const A = artOf(W, H);
+    const A = artOf(W, H, dprOf(c));
     if (!A) return super.draw(c, W, H);
     this._place3d(A, W, H);
     A.render(this.t);
@@ -101,26 +118,29 @@ export class PopParty3D extends PopParty {
     this.avatars.drawMitts(c, W, H, this.players);
   }
 
-  /* each balloon to its place on the stage: the 2D game's point, radius, tilt and breath */
+  /* each balloon to its place on the stage: the 2D game's point, radius, tilt and breath; a soft shadow on the grass below it, fainter the higher it floats */
   _place3d(A, W, H){
-    const seen = new Set(), u = A.unitsPerH(0), bt = this.bt;
+    const u = A.unitsPerH(0), bt = this.bt;
+    for (const m of A.sets.values()) m.count = 0;
+    let ns = 0;
     for (const b of this.balloons){
-      let g = A.balloons.get(b);
-      if (!g){ g = balloonMesh(A, b); A.balloons.set(b, g); }
-      seen.add(b);
+      const m = setOf(A, lookOf(b)); if (m.count >= MAX) continue;
       const near = b.giant ? 0 : this.avatars.near(b.x, b.y, b.r), r = b.r * u;
       const br = 1 + Math.sin(this.t * 2.6 + b.ph) * 0.048 + (b.wob ? Math.sin(this.t * 32) * 0.07 * b.wob : 0);
       const sq = bt.on ? 0.028 * bt.accent : 0, wob = bt.on ? Math.sin(bt.n * Math.PI + b.ph) * 0.035 : 0, k = 1 + 0.08 * near;
-      A.onStage(b.x, b.y, 0, g.position);
-      g.rotation.set(0, Math.sin(this.t * 0.7 + b.ph) * 0.1, -(b.tilt + wob));
-      g.scale.set(r * br * k * (1 + sq), r * 1.12 * (2 - br) * k * (1 - sq), r * br * k);
-      const d = g.userData; d.mat.emissiveIntensity = 0.35 * near;
-      if (d.rainbow) d.mat.map.offset.x = (this.t * 0.25) % 1;
+      A.onStage(b.x, b.y, 0, _p);
+      _q.setFromEuler(_e.set(0, Math.sin(this.t * 0.7 + b.ph) * 0.1, -(b.tilt + wob)));
+      _s.set(r * br * k * (1 + sq), r * 1.12 * (2 - br) * k * (1 - sq), r * br * k);
+      m.setMatrixAt(m.count, _m.compose(_p, _q, _s)); m.setColorAt(m.count, _c.setScalar(1 + 0.35 * near)); m.count++;
+      if (ns < MAX){
+        const gy = A.ground(_p.x, 1.5), up = Math.min(1, Math.max(0, (_p.y - gy) / 9)), sr = r * (1.4 - up * 0.6);
+        A.shadows.setMatrixAt(ns++, _m.makeScale(sr, 1, sr * 0.45).setPosition(_p.x + r * (0.4 + up), gy + 0.03, 1.5));
+      }
     }
-    for (const [b, g] of A.balloons) if (!seen.has(b)){ A.scene.remove(g); g.userData.mat.dispose(); A.balloons.delete(b); }
+    for (const m of A.sets.values()){ m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; if (m.userData.rainbow) m.material.map.offset.x = (this.t * 0.25) % 1; }
+    A.shadows.count = ns; A.shadows.instanceMatrix.needsUpdate = true;
   }
 }
-
 
 function rope(c, pts){
   if (!pts || pts.length < 2) return;
@@ -128,3 +148,4 @@ function rope(c, pts){
   for (let i = 1; i < pts.length - 1; i++){ const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2; c.quadraticCurveTo(pts[i].x, pts[i].y, mx, my); }
   const l = pts[pts.length - 1]; c.lineTo(l.x, l.y); c.stroke();
 }
+const art3dInfo = () => (ART ? { ...ART.stats, tier: ART.gov.tier, balloons: [...ART.sets.values()].reduce((n, m) => n + m.count, 0), looks: ART.sets.size } : null);
