@@ -6,10 +6,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT, AUTO_AT, WIN_SECS, LIMIT } from '../src/games/labs/snowman-rescue.js';
+import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT, AUTO_AT, WIN_SECS, LIMIT } from '../src/games/snowman-rescue/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { hasArt } from '../src/ui/covers.js';
-import { coverArt } from '../src/games/labs/snowman-rescue-art.js';
+import { coverArt } from '../src/games/snowman-rescue/art.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const counting = () => { const st = { depth: 0, min: 0 }; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : k === 'save' ? () => { st.depth++; return undefined; } : k === 'restore' ? () => { st.depth--; st.min = Math.min(st.min, st.depth); return undefined; } : f, set: () => true, apply: () => p }); return { c: p, st }; };

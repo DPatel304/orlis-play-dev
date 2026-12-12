@@ -4,9 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha } from '../assets/palette.js';
-import { sprite } from '../../ui/draw-cache.js';
-import { drawTheme, themeOn } from '../../ui/themes.js';
+import { color, alpha, sprite, drawTheme, themeOn } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');

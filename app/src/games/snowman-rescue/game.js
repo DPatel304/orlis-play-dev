@@ -14,17 +14,11 @@
    and fills by itself after HELP_AT; the wave meter fills by itself after HELP_AT.
    THE MOVES are read by the existing detectors only (0116): JumpWatch (HOP), LeanWatch, WaveWatch (one a child). A whole-body game: no hand orbs (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean, wiggling the pointer waves. */
-import { color, alpha } from '../assets/palette.js';
-import { Juice, clamp } from '../common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
-import { sfx } from '../../audio/sound.js';
-import { createFx } from '../../ui/juice.js';
-import { Avatars } from '../../ui/avatars.js';
-import { JumpWatch, HOP } from '../../tracking/jump.js';
-import { LeanWatch } from '../../tracking/lean.js';
-import { WaveWatch, handsFrom } from '../../tracking/wave.js';
-import { PAGE_S } from '../../ui/transition.js';
-import { boardOf, spaceAt, TILE_R, square, village, snowfall, sunTrack, sun, cloudPuff, snowman, melted, space, piece, sledge, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './snowman-rescue-art.js';
+import {
+  color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, Avatars, JumpWatch, HOP, LeanWatch, WaveWatch, handsFrom,
+  PAGE_S
+} from '../../../kit/index.js';
+import { boardOf, spaceAt, TILE_R, square, village, snowfall, sunTrack, sun, cloudPuff, snowman, melted, space, piece, sledge, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
