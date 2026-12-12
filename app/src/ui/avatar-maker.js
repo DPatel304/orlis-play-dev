@@ -39,6 +39,15 @@ export function faceOf(profile, size = 48, { tile = true, bare = false } = {}){
   const look = { ...plainWhileOff(normalizeLook(profile && profile.look)), ...(wear ? { wear } : {}) };
   return pic(size, (c, s, face = null) => portrait(c, s / 2, s / 2, tile ? s : s * 1.2, look, 1.3, { tile, bare, face }), 'avface');
 }
+/* the whole character standing (Home's mock-up: the player's avatar shown big), w x h, feet at the bottom */
+export function bodyOf(profile, w, hgt, pose = 'stand', t = 1.3){
+  const wear = (profile && (profile.wear || (profile.look && profile.look.wear))) || null;
+  const look = { ...plainWhileOff(normalizeLook(profile && profile.look)), ...(wear ? { wear } : {}) };
+  const cv = document.createElement('canvas'); cv.className = 'hbody'; cv.width = w * 2; cv.height = hgt * 2;
+  const c = cv.getContext && cv.getContext('2d');
+  if (c){ c.scale(2, 2); cv.redraw = (tt = t, ps = pose) => { c.clearRect(0, 0, w, hgt); body(c, w / 2, hgt * 0.97, hgt * 0.92, look, tt, ps); }; cv.redraw(); }
+  return cv;
+}
 /* while the avatar maker is off (0073, 0075), a face is the plain cube in its colour: no outfit or extras (what a child wears from the weekly gifts, 0106, is added by faceOf) */
 const plainWhileOff = (look) => MAKING ? look : { ...look, top: 'none', outfit: 'plain', extra: 'none' };
 /* put their face in place of an element's emoji picture (.av) */

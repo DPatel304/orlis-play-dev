@@ -27,7 +27,9 @@ import { sfx, ambience } from '../audio/sound.js';
 import { pose } from '../tracking/pose.js';
 import { remote } from './remote.js';
 import { account } from './account.js';
-import { faceOf } from './avatar-maker.js';
+import { faceOf, bodyOf } from './avatar-maker.js';
+import { drawTheme, themeOn, THEMES } from './themes.js';
+import { homeTheme } from './home-theme.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library } from './library.js';
@@ -158,6 +160,21 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const layers = [h('div', 'hbg'), h('div', 'hbg')];
   const art = h('div', 'hbgart'); art.append(...layers);
   bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
+  /* MOCK-UP (2026-12-12, not shipped): ?homemock=season|avatar|both[&season=winter] */
+  const MQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const mock = discovering ? '' : (MQ.get('homemock') || '');
+  const mockSeason = mock === 'season' || mock === 'both' || mock === 'avatar', mockAvatar = mock === 'avatar' || mock === 'both';
+  let seasonCv = null;
+  if (mockSeason){
+    const season = MQ.get('season') || homeTheme();
+    seasonCv = h('canvas', 'hseason'); seasonCv.width = 1920; seasonCv.height = 1080; bgwrap.insertBefore(seasonCv, bgwrap.querySelector('.hscrim'));
+    /* the theme's land raised so its hilltops meet the avatar's feet, just above the Play row (a copy of the theme with its strips moved up, the front meadow taller) */
+    const th = THEMES[season], up = (l, b, hh) => l && [l[0], b, hh, ...l.slice(3)];
+    THEMES['home-' + season] = { ...th, far: up(th.far, 0.47, 0.3), mid: up(th.mid || th.far, th.far ? 0.6 : 0.52, 0.28), near: up(th.near, 1.0, 0.58) };
+    s.classList.add('seasoned', 'season-' + season);
+    const paint = () => { const c = seasonCv.getContext('2d'); if (!themeOn(season)) return false; c.clearRect(0, 0, 1920, 1080); drawTheme(c, 1920, 1080, 'home-' + season, { sky: false, clouds: false }); return true; };
+    let n = 0; const tryPaint = () => { if (!paint() && n++ < 60) setTimeout(tryPaint, 200); }; tryPaint();
+  }
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
   if (discovering) { const hb = homeButton(() => nav.home && nav.home(), 'Home', 'back'); hb.classList.add('frost'); top.appendChild(hb); }      /* (Discover's way back: a small "Home" pill, top left, the name and the players right after it; Cubo's face on the right as on Home) */
@@ -180,6 +197,14 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   onPick(me, () => { sfx.select(); openMe(); });
   sys.appendChild(me);
   top.appendChild(sys);
+  if (mockAvatar){
+    const stand = h('div', 'havatar');
+    const fig = bodyOf(who || {}, 300, 420, 'wave');
+    stand.append(fig, h('div', 'havname', who ? who.name : ''));
+    s.classList.add('avatared');
+    s.appendChild(stand);
+    onPick(stand, () => { sfx.select(); openMe(); });
+  }
 
   const info = h('div', 'hinfo');
   const head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
