@@ -7,6 +7,7 @@ import { color, alpha, sprite } from './index.js';
 import { assets as library } from '../games/assets/index.js';
 import { drawSun } from '../games/assets/props.js';
 import { aiOn, pic, drawPic } from '../ui/art-slots.js';
+import { drawTheme, themeOn } from '../ui/themes.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -202,6 +203,7 @@ const SUN = { x: 0.77, y: 0.19, r: 0.075 };
 const CLOUDS = [[0.12, 0.22, 0.2], [0.64, 0.32, 0.14], [0.92, 0.46, 0.09]];
 const CASTLE = { x: 0.915, y: 0.79, s: 0.1 };
 export function beachScene(c, W, H, { warm = 0, props = true, beat = null } = {}){
+  if (summerBeach(c, W, H, warm, props, beat && beat.on ? beat : null)) return;
   if (aiOn('beach-backdrop') && paintedBeach(c, W, H, warm, props, beat && beat.on ? beat : null)) return;
   if (beat && beat.on){ beachDance(c, W, H, warm, props, beat); return; }
   const key = `beach|scene|${W}x${H}|${Math.round(warm * 10)}|${props ? 1 : 0}`;
@@ -244,6 +246,20 @@ function paintBeach(c, W, H, warm, props){
 /* ---------- the painted beach (the art slots, batch 3, 2026-12-11): the picture's sea and sand under the scene's own sky, the shared sun and
    the soft clouds (its own sky was made clear, so the finale can still warm the sky); on the beat the sun and clouds move as in beachDance and
    the sea and sand lift a hair. Each layer is baked once and copied. Returns false when there's nothing to bake on. */
+/* the shared Summer theme (ui/themes.js) when its pictures are here: the beach's own sky (warmer at the finale), the sun, then the theme's painted
+   clouds, sea, sand and palms, and the sandcastle; on the beat the sand rises a hair with the accent, as the painted beach's land does */
+function summerBeach(c, W, H, warm, props, beat){
+  if (!themeOn('summer')) return false;
+  const a = beat ? beat.accent : 0, sp = sunPose(W, H, beat);
+  paintSky(c, W, H, warm);
+  c.fillStyle = color('beach.skyLow'); c.fillRect(0, H * HORIZON, W, H * (1 - HORIZON));
+  paintSun(c, sp.x, sp.y, H, sp.k);
+  c.save(); c.translate(0, -Math.round(H * BOB.wave * a));
+  drawTheme(c, W, H, 'summer', { sky: false });
+  c.restore();
+  if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s, false);
+  return true;
+}
 function paintedBeach(c, W, H, warm, props, beat){
   const a = beat ? beat.accent : 0, im = pic('beach-backdrop');
   const sky = sprite(`beach|psky|${W}x${H}|${Math.round(warm * 10)}`, W, Math.ceil(H * 0.56), (g) => paintSky(g, W, H, warm));
