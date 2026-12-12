@@ -70,7 +70,13 @@ export function flyBase(X, Z){
 export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
 
 /* ---------- the art ---------- */
-export function createSkyArt(look = LOOK){
+/* Dino Valley (the owner, 2026-12-12: "Dino valley for pterry flight", scene 3 of the dino-valley batch): when the game hands in the theme's painted pictures (`pics`), the far
+   mountain ring wears the painted far strip, the trees are the painted cycad, tall fern and fern bush, each a picture turned to face the camera, and the land wears the painted ground tile's detail (in grey) under its own colours. The kit
+   still loads no picture itself (test/kit3d.test.mjs); without pics everything is the code's own, as before.
+     createSkyArt(LOOK, { far: img, mid: img, ground: img, trees: [img, img] }) */
+export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { keep: 2 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
+export function createSkyArt(look = LOOK, pics = null){
+  const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
   let W = 0, H = 0, S = null;
   const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.5, 3200);
@@ -89,6 +95,7 @@ export function createSkyArt(look = LOOK){
   const app = (p, parts, o) => { const g = parts.build(); p.append(g, o); g.dispose(); };
   const canvasTex = (w, h, paint) => { const c = makeCanvas(w, h); const g = c && c.getContext && c.getContext('2d'); if (!g) return null; paint(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; S.texs.add(t); return t; };
 
+  const picTex = (im, repeat = false) => { if (!im) return null; const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.needsUpdate = true; S.texs.add(t); return t; };
   /* ---------- the scene, made once with the renderer ---------- */
   function buildScene(){
     const scene = new THREE.Scene();
@@ -128,6 +135,16 @@ export function createSkyArt(look = LOOK){
     const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); mg.setIndex(idx); S.geos.add(mg);
     const mm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }); S.mats.add(mm);
     S.range = new THREE.Mesh(mg, mm); S.range.renderOrder = -1; S.scene.add(S.range);
+    /* Dino Valley: the painted far strip all round instead (its own ridge line, see-through above it), a little hazed so it sits behind the land */
+    const farTex = picTex(P.far, true);
+    if (farTex){
+      S.range.visible = false;
+      const D = DINO3D.ring, pp = [], uv = [], ix = [];
+      for (let i = 0; i <= N; i++){ const a = i / N * TAU, u = i / N * D.reps; pp.push(Math.cos(a) * R, D.foot, Math.sin(a) * R, Math.cos(a) * R, D.top, Math.sin(a) * R); uv.push(u, 0, u, 1); if (i < N){ const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(ix); S.geos.add(rg);
+      const rm = new THREE.MeshBasicMaterial({ map: farTex, color: col('earth.snow').clone().lerp(S.FOG, 0.25), fog: false, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05, depthWrite: false }); S.mats.add(rm);
+      S.painted = new THREE.Mesh(rg, rm); S.painted.renderOrder = -1; S.scene.add(S.painted);
+    }
   }
 
   function buildLights(){
@@ -155,6 +172,11 @@ export function createSkyArt(look = LOOK){
   }
   function buildChunks(){
     landColours();
+    /* Dino Valley: the painted ground tile, repeated over the land and tinted by the land's own colours (its detail in grey, lightened a touch) */
+    /* (the tile's painted detail only, in grey, so the land keeps its own sand, grass, rock and ash colours) */
+    const gt = P.ground ? canvasTex(P.ground.width, P.ground.height, (x, w, h) => { x.filter = DINO3D.ground.grey; x.drawImage(P.ground, 0, 0, w, h); }) : null;
+    if (gt){ gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.anisotropy = 4; }
+    if (gt){ S.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gt, roughness: 0.85, metalness: 0 }); S.mats.add(S.landMat); }
     const n = (SEG + 1) * (SEG + 1), idx = [];
     for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++){ const a = j * (SEG + 1) + i, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
     for (let k = 0; k < (LAND_RING * 2 + 1) ** 2; k++){
@@ -162,8 +184,9 @@ export function createSkyArt(look = LOOK){
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      if (S.landMat) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
       g.setIndex(idx); S.geos.add(g);
-      const m = new THREE.Mesh(g, S.lit); m.receiveShadow = true; m.visible = false; S.scene.add(m);
+      const m = new THREE.Mesh(g, S.landMat || S.lit); m.receiveShadow = true; m.visible = false; S.scene.add(m);
       S.free.push({ mesh: m, key: null, trees: [], herds: [], clouds: [], volc: null });
     }
   }
@@ -172,7 +195,7 @@ export function createSkyArt(look = LOOK){
   const GN = SEG + 3, HG = new Float32Array(GN * GN);
   const hAt = (i, j) => HG[(j + 1) * GN + (i + 1)];
   function* fillChunk(ch, ci, cj){
-    const g = ch.mesh.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array;
+    const g = ch.mesh.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array, UV = g.attributes.uv ? g.attributes.uv.array : null, TL = DINO3D.ground.tile, LIFT = DINO3D.ground.lift;
     const x0 = ci * CHUNK, z0 = cj * CHUNK, step = CHUNK / SEG, t = new THREE.Color(), nv = new THREE.Vector3();
     for (let j = -1; j <= SEG + 1; j++){ for (let i = -1; i <= SEG + 1; i++) HG[(j + 1) * GN + (i + 1)] = landH(x0 + i * step, z0 + j * step); if (j % 4 === 3) yield; }
     let k = 0;
@@ -190,11 +213,13 @@ export function createSkyArt(look = LOOK){
         t.lerp(_c.copy(C.rock).lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
         const v = nearVolcano(X, Z);
         if (v && v.r < VR * 0.85) t.lerp(_c.copy(C.ash).lerp(C.ashD, m), sstep(VR * 0.85, VR * 0.45, v.r));
+        if (UV){ UV[k * 2] = X / TL; UV[k * 2 + 1] = Z / TL; t.lerp(_w, LIFT); }
         Cc[k * 3] = t.r; Cc[k * 3 + 1] = t.g; Cc[k * 3 + 2] = t.b;
       }
       if (j % 6 === 5) yield;
     }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
+    if (g.attributes.uv) g.attributes.uv.needsUpdate = true;
     g.computeBoundingSphere(); g.computeBoundingBox();
     /* its trees (fewer in the outer ring: they are far and small), herds and clouds; heights and slopes read off the grid */
     const hHere = (X, Z) => { const fx = (X - x0) / step, fz = (Z - z0) / step, i = Math.min(SEG - 1, Math.floor(fx)), j = Math.min(SEG - 1, Math.floor(fz)), u = fx - i, w = fz - j;
@@ -266,6 +291,24 @@ export function createSkyArt(look = LOOK){
     else { CY(p, 0.28, 0.42, 6.5, trunk, { y: 3.2, rz: 0.12 }, 5); for (let k = 0; k < 6; k++){ const a = k / 6 * TAU; CO(p, 0.8, 4, tint('meadow.leaf', 0.05), { x: Math.cos(a) * 1.6 + 0.4, y: 6.3, z: Math.sin(a) * 1.6, rz: Math.PI / 2 - 0.35, ry: -a, sz: 0.35 }, 4); } }
     return p;
   }
+  /* Dino Valley's trees (the owner, 2026-12-12: "the trees look bad. Can you make them more 3d spherical?"): round, lit 3D canopies made of a few
+     smooth spheres, so they read as solid trees from every side; kind 0 a big round tree, 1 a tall tree with two round tiers, 2 a low round bush */
+  function roundTreeGeo(kind){
+    const p = new Parts(), trunk = tint('earth.bark', 0.1), blob = tint('meadow.deep', 0.0, 'shade');
+    const ball = (r, c, o) => Sp(p, r, tint(c, 0.04), o, 16, 12);
+    if (kind === 0){
+      p.add(new THREE.CircleGeometry(3.4, 10).rotateX(-Math.PI / 2), blob, { x: 1.4, y: 0.35, z: -0.9 });
+      CY(p, 0.45, 0.65, 4, trunk, { y: 2 }, 8);
+      ball(3.2, 'meadow.deep', { y: 6.4 }); ball(2.2, 'meadow.grass', { x: -1.9, y: 7.4, z: 0.9 }); ball(2.1, 'meadow.grass', { x: 1.8, y: 7.1, z: -0.7 }); ball(1.9, 'meadow.leaf', { x: 0.3, y: 8.9, z: 0.4 }); ball(1.7, 'meadow.deep', { x: 0.6, y: 5.6, z: 2 });
+    } else if (kind === 1){
+      p.add(new THREE.CircleGeometry(2.8, 10).rotateX(-Math.PI / 2), blob, { x: 1.2, y: 0.35, z: -0.8 });
+      CY(p, 0.35, 0.55, 8, trunk, { y: 4 }, 8);
+      ball(2.6, 'meadow.deep', { y: 6.2 }); ball(2.1, 'meadow.grass', { x: 0.4, y: 9.2, z: -0.3 }); ball(1.5, 'meadow.leaf', { x: -0.3, y: 11.4, z: 0.3 });
+    } else {
+      ball(1.6, 'meadow.deep', { y: 1.1, sy: 0.85 }); ball(1.2, 'meadow.grass', { x: 1.3, y: 1.0, z: 0.5, sy: 0.85 }); ball(1.1, 'meadow.leaf', { x: -1.1, y: 1.2, z: -0.4, sy: 0.85 });
+    }
+    return p;
+  }
   function longneckGeo(c = 'dusk.deep'){
     const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), ink = col('shade.ink');
     Sp(p, 3, b, { y: 4.4, sx: 1.45, sy: 0.85 }, 12, 8);
@@ -300,7 +343,7 @@ export function createSkyArt(look = LOOK){
   }
   function buildInstanced(){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
-    S.trees = [0, 1, 2].map(k => instanced(treeGeo(k), cap));
+    S.trees = [0, 1, 2].map(k => instanced((P.far ? roundTreeGeo : treeGeo)(k), cap, P.far ? { cast: true } : undefined));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
@@ -310,14 +353,14 @@ export function createSkyArt(look = LOOK){
     const gp = new Parts(); Sp(gp, 1, col('toy.orange'), { sy: 0.4 }, 12, 6);
     S.glow = instanced(gp, 4, { mat: gm });
   }
-  const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const _w = new THREE.Color(1, 1, 1), _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
   function refill(){
     const n = [0, 0, 0], h = [0, 0], cl = { n: 0 };
     for (const ch of S.chunks.values()){
       const d = Math.max(Math.abs(ch.ci - S.ci), Math.abs(ch.cj - S.cj)); if (d > RING) continue;      /* the land ring's outer chunks are bare (they sit in the haze) */
       const nt = d === RING ? Math.floor(ch.trees.length * 0.4) : ch.trees.length;                    /* fewer trees in the outer tree ring: they are far and small */
-      for (let q = 0; q < nt; q++){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
+      for (let q = 0; q < nt; q += P.far ? DINO3D.tree.keep : 1){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
       for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
       for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
     }
