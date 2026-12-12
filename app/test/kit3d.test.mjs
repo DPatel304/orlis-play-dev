@@ -123,3 +123,13 @@ test('the polish kit (0131): loads with no WebGL, its steps only ever get cheape
   assert.deepEqual(pictureSize(1920, 1080, 2, POLISH_TIERS[1]), { pw: 1920, ph: 1080 });
   const P = createPolish(null); assert.equal(P.environment({}, {}), null); P.render(); P.dispose();
 });
+
+test('the picture house is two meshes (walls and gables in one, the roof), in plain colours when no pictures are handed in', () => {
+  const g = kit.pictureHouse();
+  assert.equal(g.children.length, 2, 'two draws: walls and gables, the roof');
+  for (const m of g.children) assert.equal(m.material.map, null);
+  assert.equal(g.children[0].geometry.attributes.position.count, 4 * 6 + 2 * 3, 'four walls and two gables');
+  const box = new THREE.Box3().setFromObject(g);
+  assert.ok(Math.abs(box.max.y - (kit.HOUSE.h + kit.HOUSE.roof)) < 1e-6, 'the ridge is the roof height over the walls');
+  assert.ok(box.max.x > kit.HOUSE.w / 2 && box.max.z > kit.HOUSE.d / 2, 'the eaves stand out past the walls');
+});
