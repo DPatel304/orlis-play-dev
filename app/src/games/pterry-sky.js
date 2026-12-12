@@ -22,8 +22,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let ART = null;
 /* Dino Valley (the owner, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's own valley) */
-export const DINO_PICS = ['layer-far@dino', 'ground-top@dino', 'cycad-tree', 'tall-fern-tree'];
-export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@dino'), ground: pic('ground-top@dino'), trees: [pic('cycad-tree'), pic('tall-fern-tree')] } : null;
+export const DINO_PICS = ['layer-far@dino', 'ground-top@dino', 'cycad-tree', 'tall-fern-tree', 'fern-bush'];
+export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@dino'), ground: pic('ground-top@dino'), trees: [pic('cycad-tree'), pic('tall-fern-tree'), pic('fern-bush')] } : null;
 export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(LOOK, dinoPics()); return ART; }
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
