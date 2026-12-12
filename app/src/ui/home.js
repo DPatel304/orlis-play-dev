@@ -30,6 +30,7 @@ import { account } from './account.js';
 import { faceOf, bodyOf } from './avatar-maker.js';
 import { drawTheme, themeOn, THEMES } from './themes.js';
 import { homeTheme } from './home-theme.js';
+import { paintBar, paintFlair, barReady } from './home-bar-mock.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library } from './library.js';
@@ -163,7 +164,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* MOCK-UP (2026-12-12, not shipped): ?homemock=season|avatar|both[&season=winter] */
   const MQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
   const mock = discovering ? '' : (MQ.get('homemock') || '');
-  const mockSeason = mock === 'season' || mock === 'both' || mock === 'avatar', mockAvatar = mock === 'avatar' || mock === 'both';
+  const mockBar = /bar/.test(mock), mockFlair = /flair/.test(mock);
+  const mockSeason = /season|both|avatar/.test(mock), mockAvatar = /avatar|both/.test(mock);
   let seasonCv = null;
   if (mockSeason){
     const season = MQ.get('season') || homeTheme();
@@ -197,6 +199,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   onPick(me, () => { sfx.select(); openMe(); });
   sys.appendChild(me);
   top.appendChild(sys);
+  if (mockBar || mockFlair){
+    const season = MQ.get('season') || homeTheme();
+    const bar = mockBar && h('canvas', 'hbar'), fl = mockFlair && h('canvas', 'hflair');
+    if (bar){ bar.width = 1920; bar.height = 200; bgwrap.appendChild(bar); s.classList.add('barred'); }
+    if (fl){ fl.width = 1920; fl.height = 1080; s.appendChild(fl); }
+    let n = 0; const tryPaint = () => { if (!barReady(season)){ if (n++ < 60) setTimeout(tryPaint, 200); return; } if (bar) paintBar(bar.getContext('2d'), 1920, 200, season); if (fl) paintFlair(fl.getContext('2d'), 1920, 1080, season); }; tryPaint();
+  }
   if (mockAvatar){
     const stand = h('div', 'havatar');
     const fig = bodyOf(who || {}, 300, 420, 'wave');

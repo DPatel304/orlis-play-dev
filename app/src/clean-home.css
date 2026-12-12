@@ -387,3 +387,5 @@ body.remote .htile.kfocus{ outline:none; }
 .home .havatar .hbody{ width:calc(var(--u)*27.8); height:calc(var(--u)*38.9); filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(10,6,30,.45)); }
 .home .havname{ font:700 calc(var(--u)*2.6)/1 var(--ui); color:#fff; margin-top:calc(var(--u)*-.6); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.6); }
 .home.avatared .hme{ visibility:hidden; }
+.home .hbar{ position:absolute; left:0; top:0; width:100%; height:calc(var(--u)*17); pointer-events:none; border-radius:0 0 calc(var(--u)*3) calc(var(--u)*3); box-shadow:0 calc(var(--u)*.6) calc(var(--u)*2.4) rgba(10,6,30,.45); }
+.home .hflair{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:7; }
