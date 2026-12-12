@@ -4,7 +4,7 @@
    (sleepers, clouds, wheels, stars, the flag, steam, the cards that are lit) are drawn live. The player colours are passed in by the game (PLAYER_COLORS, read live):
    nothing here names one; each carriage is its move's object colour (MOVE_COL), the engine toy blue with a red chimney.
    Every function leaves the canvas state as it found it (save/restore balanced; no transform left changed). */
-import { color, alpha, sprite, cuboFigure, lettering, FONT, drawTheme } from '../../../kit/index.js';
+import { color, alpha, sprite, cuboFigure, lettering, FONT, drawTheme, aiOn, pic } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -68,6 +68,14 @@ export function scenery(c, W, H, { t = 0, d = 0, reduced = false } = {}){
     for (const [dx, dy, rad] of [[0, 0, 50], [55, -20, 60], [115, 0, 48], [55, 15, 50]]){ c.beginPath(); c.arc((x + dx * s) * u, (y + dy * s) * u, rad * s * u, 0, TAU); c.fill(); }
   }
   c.globalAlpha = 1;
+  }
+  /* the painted track and fence (the owner, 2026-12-12: "Track piece + shared fence"): one piece of each, repeated and sliding by */
+  if (aiOn('track-piece') && aiOn('fence-panel')){
+    const tr = pic('track-piece'), th = 40 * u, tw = th * tr.width / tr.height, to = (d * u) % tw;
+    for (let x = -to; x < W; x += tw) c.drawImage(tr, x, rail + 6 * u, tw + 1, th);
+    const fe = pic('fence-panel'), fh = 52 * u, fw = fh * fe.width / fe.height, fo = (d * 1.4 * u) % fw, fy = rail + 120 * u;
+    for (let x = -fo; x < W; x += fw) c.drawImage(fe, x, fy - fh, fw + 1, fh);
+    c.restore(); return;
   }
   /* sleepers and rails */
   c.fillStyle = color('earth.bark'); const per = 46 * u, off = (d * u) % per;
