@@ -66,6 +66,7 @@ A game written as data plus its art; the type's engine runs the round.
 - Course (0103, Ninja Course): `createCourseGame`, `SX` (where the runners stand), and the course helpers `makeCourse`,
   `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
 - Scroll (Paint Plane): `createScrollGame` (`app/src/games/types/scroll.js`).
+
 ## 7. Object looks
 
 What a balloon, an apple or a toy wears: `lookFor`, `randomLook`, `lookOfColour`, `drawLook`, `paintRainbow`, `lookBit`,
