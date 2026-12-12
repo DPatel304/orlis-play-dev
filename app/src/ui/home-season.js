@@ -47,11 +47,11 @@ export const DRESS = {
 
 export const seasonReady = (season) => !!DRESS[season] && themeOn(season);
 
-export function paintBackdrop(c, W, H, season){
+export function paintBackdrop(c, W, H, season, { pieces = true } = {}){
   const d = DRESS[season];
   if (!d || !seasonReady(season)) return false;
   if (!drawTheme(c, W, H, season, { t: 0 })) return false;
-  for (const [id, x, foot, h, flip, tint] of d.pieces){
+  for (const [id, x, foot, h, flip, tint] of pieces ? d.pieces : []){
     const ph = H * h, cy = H * foot - ph / 2;
     if (tint) drawTinted(c, id, color(tint), W * x, cy, ph, { flip }); else drawPic(c, id, W * x, cy, ph, { flip });
   }

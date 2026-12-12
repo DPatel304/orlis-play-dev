@@ -21,15 +21,15 @@ try {
     const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
     await ctx.addInitScript(({ fam, played, season }) => { localStorage.setItem('orlis.account', JSON.stringify(fam)); localStorage.setItem('orlis.lastGame', 'pop-party'); localStorage.setItem('orlis.beta', '1'); localStorage.setItem('orlis.played', JSON.stringify(played)); localStorage.setItem('orlis.homeSeason', season); }, { fam, played: PLAYED, season });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-    await p.goto(base + '?debug');
+    await p.goto(base + '?debug' + (process.env.HOMEMOCK ? '&homemock=' + process.env.HOMEMOCK : ''));
     await p.waitForFunction(() => document.querySelector('.screen.home .htile'), null, { timeout: 90000 });
     await p.evaluate(() => document.fonts.ready);
     await p.waitForFunction(() => [...document.querySelectorAll('.screen.home .htile.game')].slice(0, 6).every(t => t.classList.contains('covered')), null, { timeout: 90000 });
     if (season !== 'off') await p.waitForFunction(() => document.querySelector('.screen.home.dressed'), null, { timeout: 30000 }).catch(() => { bad++; console.log(season, 'NOT DRESSED'); });
     await p.waitForTimeout(2500);
-    await p.screenshot({ path: resolve(outDir, season + '.jpg'), type: 'jpeg', quality: 88 });
+    await p.screenshot({ path: resolve(outDir, (process.env.HOMEMOCK || '') + season + '.jpg'), type: 'jpeg', quality: 88 });
     await p.evaluate(() => window.__scene().focusAt({ row: 1, col: 0 }, { remote: true })); await p.waitForTimeout(1400);
-    await p.screenshot({ path: resolve(outDir, season + '-row2.jpg'), type: 'jpeg', quality: 88 });
+    await p.screenshot({ path: resolve(outDir, (process.env.HOMEMOCK || '') + season + '-row2.jpg'), type: 'jpeg', quality: 88 });
     console.log(season, errs.length ? 'ERRORS ' + errs.join(' | ') : 'ok'); if (errs.length) bad++;
     await ctx.close();
   }

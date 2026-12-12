@@ -32,11 +32,11 @@ function pic(size, fn, cls = 'avpic'){
 }
 
 /* opts.bare: no cream paper edge, only the black outline. The canvas has redraw(face) to show an expression (see avatar-art.js head), redraw() for the rest face. */
-export function faceOf(profile, size = 48, { tile = true, bare = false } = {}){
+export function faceOf(profile, size = 48, { tile = true, bare = false, dress = null } = {}){
   /* always the character's real face: the old picture icons (AVATARS) drew Cubo as a blank blue block (owner, 2026-12-01) */
   /* (what the child wears, 0106: on their profile, or on a look a game's crew made for them) */
   const wear = (profile && (profile.wear || (profile.look && profile.look.wear))) || null;
-  const look = { ...plainWhileOff(normalizeLook(profile && profile.look)), ...(wear ? { wear } : {}) };
+  const look = { ...plainWhileOff(normalizeLook(profile && profile.look)), ...(dress || {}), ...(wear ? { wear } : {}) };
   return pic(size, (c, s, face = null) => portrait(c, s / 2, s / 2, tile ? s : s * 1.2, look, 1.3, { tile, bare, face }), 'avface');
 }
 /* the whole character standing (Home dressed for the season: Cubo big beside the featured game), a square canvas `size` across with its feet near the bottom.

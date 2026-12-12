@@ -111,7 +111,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   clearUI();
   const s = screen('home rest' + (discovering ? ' disco' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
   /* Home dressed for the season (ui/home-season.js; Settings > Screen > Home season): Discover keeps the plain look */
-  const season = discovering ? null : homeTheme(), dress = season && DRESS[season];
+  const season = discovering ? null : homeTheme();
+  /* MOCK-UP (2026-12-12, not shipped): ?homemock=a (the dressed page, quiet), b (today's Home with a seasonal header bar), c (today's Home on the season's land) */
+  const MOCK = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('homemock') || '') : '';
+  const dressAll = season && DRESS[season], dress = MOCK === 'b' || MOCK === 'c' ? null : dressAll;
+  if (MOCK && dressAll) s.classList.add('calm-' + MOCK);
   if (dress){
     s.classList.add('seasoned', 'season-' + season);
     s.style.setProperty('--sframe', color(dress.frame)); s.style.setProperty('--sring', color(dress.ring));
@@ -168,7 +172,23 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const art = h('div', 'hbgart'); art.append(...layers);
   bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
   /* the season's page: its painted land behind everything, a header bar of the same land with the season's edge under it, and the drifting flair */
-  let seaBg = null, seaBar = null, seaEdge = null, seaFlair = null, seaT = null, seaTries = 0;
+  let seaBg = null, seaBar = null, seaEdge = null, seaFlair = null, seaT = null, seaTries = 0, themeWorld = null, heroAgain = null;
+  if (dressAll && (MOCK === 'b' || MOCK === 'c')){
+    if (MOCK === 'b'){ seaBar = h('div', 'hseabar'); seaEdge = h('canvas', 'hseaedge'); seaEdge.width = 1920; seaEdge.height = 70; seaBar.appendChild(seaEdge); }
+    const mockUp = () => {
+      seaT = null;
+      if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(mockUp, 250); return; }
+      if (MOCK === 'b'){
+        const bar = document.createElement('canvas'); bar.width = 1600; bar.height = 110;
+        if (paintBar(bar.getContext('2d'), 1600, 110, season)) seaBar.style.backgroundImage = `url(${bar.toDataURL('image/jpeg', 0.88)})`;
+        paintEdge(seaEdge.getContext('2d'), 1920, 70, season);
+      } else {
+        const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
+        if (paintBackdrop(cv.getContext('2d'), 1600, 900, season, { pieces: false })){ themeWorld = cv.toDataURL('image/jpeg', 0.88); if (heroAgain) heroAgain(); }
+      }
+    };
+    setTimeout(mockUp, 0);
+  }
   if (dress){
     seaBg = h('div', 'hseabg'); seaBar = h('div', 'hseabar'); seaEdge = h('canvas', 'hseaedge'); seaFlair = h('canvas', 'hseaflair');
     seaEdge.width = 1920; seaEdge.height = 70; seaFlair.width = 960; seaFlair.height = 1080;
@@ -180,7 +200,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       try {
         const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
         const c = cv.getContext && cv.getContext('2d');
-        if (c && paintBackdrop(c, 1600, 900, season)){ seaBg.style.backgroundImage = `url(${cv.toDataURL('image/jpeg', 0.88)})`; s.classList.add('dressed'); }
+        if (c && paintBackdrop(c, 1600, 900, season, { pieces: MOCK !== 'a' })){ seaBg.style.backgroundImage = `url(${cv.toDataURL('image/jpeg', 0.88)})`; s.classList.add('dressed'); }
         const bar = document.createElement('canvas'); bar.width = 1600; bar.height = 110;
         const bc = bar.getContext && bar.getContext('2d'); if (bc && paintBar(bc, 1600, 110, season)) seaBar.style.backgroundImage = `url(${bar.toDataURL('image/jpeg', 0.88)})`;
         const e = seaEdge.getContext && seaEdge.getContext('2d'); if (e) paintEdge(e, 1920, 70, season);
@@ -198,7 +218,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const who = account.current;
   const me = button('', 'hme');
   me.querySelector('.lbl').replaceWith(h('span', 'hface'));
-  const faceCv = faceOf(who || {}, 160, { tile: false, bare: true });   /* a floating head, no tile and no cream edge, only the black outline (owner) */
+  const faceCv = faceOf(who || {}, 160, { tile: false, bare: true, dress: dressAll && (MOCK === 'b' || MOCK === 'c') ? { top: dressAll.outfit.top } : null });   /* a floating head, no tile and no cream edge, only the black outline (owner) */
   me.querySelector('.hface').appendChild(faceCv);
   /* dressed for the season: the whole character, big, in the season's outfit, beside the featured game (the face stays for the plain look) */
   let bodyCv = null;
@@ -222,7 +242,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
-  s.append(...(dress ? [seaBg, seaFlair, seaBar] : []), bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
+  s.append(...(dress ? [seaBg, seaFlair, seaBar] : []), bgwrap, ...(MOCK === 'b' && seaBar ? [seaBar] : []), box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -404,7 +424,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     lastWorld = url; bg ^= 1;
     const on = layers[bg], off = layers[bg ^ 1];
     /* (dressed for the season the art is in a window, sharp; the plain look blurs it behind the page) */
-    const soft = url && (dress ? url : softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; }));
+    const soft = url && (dress || url === themeWorld ? url : softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; }));
     on.style.backgroundImage = soft ? `url(${soft})` : '';
     on.style.setProperty('--dir', dirOf(id)); on._dir = dirOf(id); on._t0 = clock; on.style.transform = '';
     on.classList.toggle('plain', !url);
@@ -452,8 +472,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       how.appendChild(e);
     }
     s.style.setProperty('--accent', it.g ? iconOf(it.g).cols[0] : 'var(--violet)');
-    setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');
+    setWorld(MOCK === 'c' && themeWorld ? themeWorld : it.g ? worldOf(it.g) : null, MOCK === 'c' ? 'theme' : it.g ? it.g.id : 'discover');
   }
+  heroAgain = () => { try { paintHero(current()); } catch (e){} };
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);

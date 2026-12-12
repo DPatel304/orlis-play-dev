@@ -413,3 +413,13 @@ body.remote .htile.kfocus{ outline:none; }
   filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.3) rgba(20,40,20,.4)); }
 .home.season-autumn .tsea{ right:calc(var(--u)*.6); top:calc(var(--u)*.6); width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); background:var(--sadorn,none) center/contain no-repeat; filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.3) rgba(40,20,10,.4)); }
 .home.season-summer .tsea{ display:none; }
+
+/* MOCK-UP (2026-12-12, not shipped): calmer seasonal Homes */
+.home.calm-a .hseaflair,.home.calm-a .tsea,.home.calm-a .hhello{ display:none; }
+.home.calm-a .hseabg{ filter:saturate(.8); }
+.home.calm-a .hseabg::after{ content:''; position:absolute; inset:0; background:rgba(255,255,255,.18); }
+.home.calm-b .hseabar{ position:absolute; left:0; right:0; top:0; height:calc(var(--u)*10.5); z-index:2; background:center/cover no-repeat; box-shadow:0 calc(var(--u)*.5) calc(var(--u)*1.6) rgba(10,6,30,.35); }
+.home.calm-b .hseabar::before{ content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(14,10,34,.6),rgba(14,10,34,.2) 38%,rgba(14,10,34,0) 70%); }
+.home.calm-b .hseaedge{ position:absolute; left:0; top:100%; width:100%; height:calc(var(--u)*4.4); pointer-events:none; }
+.home.calm-b .hbox{ z-index:3; }
+.home.calm-c:not(.discover) .hscrim{ background:linear-gradient(180deg,rgba(14,10,34,.55) 0,rgba(14,10,34,.12) calc(var(--u)*18),rgba(14,10,34,.1) calc(var(--u)*60),rgba(14,10,34,.5) calc(var(--u)*100)); }
