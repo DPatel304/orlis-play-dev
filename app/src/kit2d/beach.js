@@ -6,7 +6,7 @@
 import { color, alpha, sprite } from './index.js';
 import { assets as library } from '../games/assets/index.js';
 import { drawSun } from '../games/assets/props.js';
-import { aiOn, pic, drawPic } from '../ui/art-slots.js';
+import { aiOn, pic, drawPic, drawTinted } from '../ui/art-slots.js';
 import { drawTheme, themeOn } from '../ui/themes.js';
 
 const TAU = Math.PI * 2;
@@ -258,7 +258,12 @@ function summerBeach(c, W, H, warm, props, beat){
   drawTheme(c, W, H, 'summer', { sky: false });
   c.restore();
   /* (the sandcastle stands lower here, on the dry sand, clear of the damp band under the foam: the owner) */
-  if (props) sandcastle(c, W * CASTLE.x, H * 0.92, H * CASTLE.s, false);
+  if (props){
+    /* bigger, with a soft shadow on its right and a warmer sand, so it reads against the pale sand (the owner: "The sand castle isn't noticeable") */
+    const x = W * 0.89, y = H * 0.93, s = H * CASTLE.s * 1.6;
+    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x + s * 0.18, y - s * 0.02, s * 0.62, s * 0.11, 0, 0, Math.PI * 2); c.fill();
+    if (!drawTinted(c, 'sandcastle', color('beach.sandDeep'), x, y - s * 0.625, s * 1.25)) sandcastle(c, x, y, s, false);
+  }
   return true;
 }
 function paintedBeach(c, W, H, warm, props, beat){
