@@ -55,10 +55,10 @@ export default {
 };
 
 /* the world is drawn 1280 by 720 and scaled to fit */
-const VW = 1280, VH = 720;
-const TREE = [560, 450], BASKET = [1010, 560];
+export const VW = 1280, VH = 720;
+export const TREE = [560, 450], BASKET = [1010, 560];
 /* the Spring theme's far trees here ([x, h, sink, flip], see ui/themes.js): out at the edges, away from the big tree and the basket */
-const SPRING_TREES = [[0.05, 0.17, 0.035, false], [0.17, 0.22, 0.03, true], [0.93, 0.19, 0.035, true]];
+export const SPRING_TREES = [[0.05, 0.17, 0.035, false], [0.17, 0.22, 0.03, true], [0.93, 0.19, 0.035, true]];
 const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [760, 205], [690, 235]];     /* 0 .. RAVEN_STEPS: the last is the tree */
 /* where each kind hangs: apples high, pears in the middle of the crown, strawberries in the grass */
 const SLOTS = {

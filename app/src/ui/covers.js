@@ -10,11 +10,16 @@
 import { assets } from '../games/assets/index.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { poster } from './posters.js';
+import { aiOn, pic, drawPic, drawRecoloured } from './art-slots.js';
+import { drawTheme, themeOn } from './themes.js';
+import { drawSun } from '../games/assets/props.js';
+import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TREES as SH_TREES } from '../games/save-the-harvest.js';
+import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../kit2d/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
 import { bearHead } from '../games/sleepy-bear.js';
 import { whale, background, hotAir } from '../games/sky-painter.js';
-import { leaf, AUTUMN } from '../games/leaf-pile.js';
+import { leaf, AUTUMN, AUTUMN_TREES, TREE_AT, TREE_TALL, PILE, drawPile } from '../games/leaf-pile.js';
 import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
@@ -159,11 +164,11 @@ const ART = {
   },
   /* Big Swing: the ballpark from behind the plate: a batter mid-swing in the middle, the ball flying off over the balloons with a streak, the bear on the mound */
   'big-swing': (c, W, H) => {
-    bsPark(c, W, H, 0);
-    for (const [x, y, r, k, p] of [[0.22, 0.2, 0.036, 0, 'stripes'], [0.8, 0.14, 0.032, 3, 'stars'], [0.66, 0.27, 0.028, 1, 'dots']]){
-      c.save(); c.translate(W * x, H * y); drawLook(c, H * r, { c: k, p, c2: (k + 1) % 4 }, H); c.restore();
-    }
-    bsBear(c, W > H * 1.2 ? W * 0.32 : W * 0.5, H * 0.6, H * 0.15, { toss: 0.8, ball: false, t: 1 });
+    /* the game's own field from its home camera (kit2d/ballfield.js), the bear on the mound where the game puts him (aligned with the game, the owner 2026-12-12) */
+    const v = bfView({ P: HOME_CAM.P.slice(), T: HOME_CAM.T.slice(), f: HOME_CAM.f }, W, H);
+    bfField(c, v, { t: 1 });
+    const m = bfProject(v, [0, 0, MOUND_Z]);
+    if (m) bsBear(c, m.x, m.y, m.s * 2.6, { toss: 0.8, ball: false, t: 1 });
     const h = Math.min(H * 0.55, W * 0.45), x = Math.max(W * 0.52, h * 1.2), base = H * 0.98;
     bsTrail(c, x - h * 0.75, base - h * 0.5, W * 0.62, H * 0.12, W * 0.86, H * 0.2, H * 0.03, PLAYER_COLORS[1]);
     bsBall(c, W * 0.86, H * 0.2, H * 0.035, 0, 0.6);
@@ -204,6 +209,17 @@ const ART = {
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
   'leaf-pile': (c, W, H) => {
+    /* the game's own picture (aligned with the game, the owner 2026-12-12): the Autumn theme, the painted autumn tree on the left, the painted pile and a jump bursting out of it */
+    if (themeOn('autumn') && aiOn('autumn-tree')){
+      drawTheme(c, W, H, 'autumn', { t: 0, trees: AUTUMN_TREES });
+      const U = H / 900, tp = pic('autumn-tree'), th = U * TREE_TALL * 1.1, tw = th * tp.width / tp.height, fx = W * TREE_AT.x, fy = H * TREE_AT.y;
+      c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(fx + 26 * U, fy + 4 * U, 150 * U, 20 * U, 0, 0, TAU); c.fill();
+      c.drawImage(tp, fx - tw / 2, fy + 6 * U - th, tw, th);
+      c.save(); c.translate(W * 0.18, 0); drawPile(c, W, H, 0.4); c.restore();
+      const r = seeded(11), cols = LEAF_COLS, px = W * (PILE.x + 0.18);
+      for (let i = 0; i < 26; i++){ const a = -Math.PI * (0.2 + r() * 0.6), d = 0.15 + Math.pow(r(), 0.7) * 0.4; leaf(c, px + Math.cos(a) * d * W * 0.4, H * 0.7 + Math.sin(a) * d * H * 0.9, H / (420 + r() * 300), r() * TAU, cols[i % cols.length]); }
+      return;
+    }
     const s = new Scene(AUTUMN); s.step(1 / 60, { t: 2, p: 0.4, storm: false, wind: 0.01, joy: 0.6, look: 0.5, rainbow: false });
     s.drawBack(c, W, H); s.drawFront(c, W, H);
     const cols = ['#d9853b', '#ecb35a', '#a9522f', '#c9682e', '#e2a03f'];
@@ -216,6 +232,19 @@ const ART = {
   'sleepy-bear': (c, W, H) => {
     const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.3, storm: false, wind: 0, joy: 0.5, look: 0.5, rainbow: false });
     s.drawBack(c, W, H);
+    /* (the owner, 2026-12-12: "The thumbnail for sleepy bear looks out of date": the game's painted cave on its hill, the bear peeking out with one eye, and its notes) */
+    if (['bear-cave', 'bear-peek'].every(id => aiOn(id))){
+      const cave = pic('bear-cave'), ch = H * 0.62, cw = ch * cave.width / cave.height, cx = W * 0.56, top = H * 0.74 - ch;
+      drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw });
+      const mouthH = ch * 0.32; drawPic(c, 'bear-peek', cx, top + ch * 0.8 - mouthH * 0.575, mouthH * 1.15);
+      s.drawFront(c, W, H);
+      c.fillStyle = color('dusk.deep');
+      for (const [x, y, k] of [[0.16, 0.3, 1], [0.28, 0.16, 0.8], [0.38, 0.36, 0.9], [0.86, 0.2, 0.8]]){
+        const r = H * 0.026 * k; c.beginPath(); c.ellipse(W * x, H * y, r * 1.2, r, -0.4, 0, TAU); c.fill();
+        c.fillRect(W * x + r * 0.9, H * y - r * 4.2, r * 0.38, r * 4.2);
+      }
+      return;
+    }
     /* the bear's hill, close up, and the bear wide awake */
     c.fillStyle = '#7fae63'; c.beginPath(); c.ellipse(W * 0.6, H * 0.98, W * 0.5, H * 0.7, 0, Math.PI, TAU); c.fill();
     c.fillStyle = '#3a2f2a'; c.beginPath(); c.ellipse(W * 0.6, H * 0.72, W * 0.2, H * 0.27, 0, Math.PI, TAU); c.fill();
@@ -283,8 +312,30 @@ const ART = {
     /* the pterodactyl, big, from behind, over it all */
     if (!o.vacant) pterry(c, W * 0.5, H * 0.42, W * 0.3, H, -0.12);
   },
+  /* Save the Harvest: the game's own orchard (aligned with the game, the owner 2026-12-12): Spring, the painted green tree hung with fruit, the wicker basket with apples in it,
+     the raven hopping in on his stones */
+  'save-the-harvest': (c, W, H) => {
+    if (!drawTheme(c, W, H, 'spring', { t: 0, trees: SH_TREES })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
+    const s = Math.max(W / SH_W, H / SH_H), ox = (W - SH_W * s) / 2, oy = (H - SH_H * s) / 2;
+    c.save(); c.translate(ox, oy); c.scale(s, s);
+    c.save(); c.translate(150, 110); drawSun(c, 44, { spin: 0 }); c.restore();
+    if (aiOn('tree-green')){ c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(SH_TREE[0], 650, 200, 28, 0, 0, TAU); c.fill(); drawPic(c, 'tree-green', SH_TREE[0], 503, 700, { w: 500 }); }
+    const fruit = (x, y, sz, rot = 0) => { if (!(aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, sz, { rot }))) assets.draw(c, 'apple', x, y, sz, { rotate: rot }); };
+    for (const [x, y, r] of [[470, 300, -0.2], [600, 250, 0.2], [660, 360, 0.1], [520, 410, -0.1], [420, 380, 0.3]]) fruit(x, y, 54, r);
+    if (aiOn('basket-back') && aiOn('basket-front')){
+      c.save(); c.translate(SH_BASKET[0], SH_BASKET[1]);
+      c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 78, 120, 16, 0, 0, TAU); c.fill();
+      drawPic(c, 'basket-back', 0, -28, 60, { w: 232 });
+      fruit(-50, -40, 56, -0.3); fruit(10, -50, 56, 0.2); fruit(60, -36, 56, 0.4);
+      drawPic(c, 'basket-front', 0, 22, 92, { w: 232 });
+      c.restore();
+    }
+    if (aiOn('raven')) drawPic(c, 'raven', 1000, 150, 140);
+    c.restore();
+  },
   'stack-it-high': (c, W, H) => {
-    const s = new Scene(); s.step(1 / 60, { t: 2, p: 0.5, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: true });
+    /* the game's own meadow at the start of a round (the shared Spring theme when its pictures are there), as the game shows it */
+    const s = new Scene(); s.step(1 / 60, { t: 2, p: 0, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: false });
     s.drawBack(c, W, H); s.drawFront(c, W, H);
     /* a little building of big painted blocks: two cubes, a plank across them, an arch beside, a roof on top, and a dome */
     const u = H * 0.17, ground = H * 0.97, x0 = W * 0.72;
@@ -295,12 +346,10 @@ const ART = {
     at('arch', -2.3, 0, 1.8, 1.0, 'thing.cocoa', 'dots'); at('dome', 2.4, 0, 1.55, 0.78, 'thing.teal', 'band');
     /* and the next one coming down, big and slow */
     drawBlock(c, W * 0.38, H * 0.4, 'pillar', u * 0.5, u * 1.3, -0.12, 'thing.orange', 'stars');
-    c.fillStyle = '#fff6c8';
-    for (const [x, y, r] of [[0.75, 0.12, 0.03], [0.46, 0.2, 0.02], [0.8, 0.32, 0.018]]){
-      c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.35 : r; c.lineTo(W * x + Math.cos(a) * q * H, H * y + Math.sin(a) * q * H); } c.closePath(); c.fill();
-    }
   }
 };
+/* the two Pop Party test games (LABS) show Pop Party's cover */
+ART['pop-party-3d'] = ART['pop-party-25d'] = ART['pop-party'];
 export const hasArt = (id) => !!ART[id];
 
 /* ---------- pop-outs (0100) ----------
