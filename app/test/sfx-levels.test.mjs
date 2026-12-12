@@ -48,7 +48,7 @@ test('every effect a live game or the shell calls is measured (a new sound has t
   /* sounds that are never effects of their own: the song and music, and the ones a game only calls through another */
   const exempt = new Set(['plop', 'hush', 'fireOut', 'on', 'off', 'start', 'stop', 'intensity', 'dream', 'chord', 'lift', 'hold', 'grid', 'parade']);
   const missing = [];
-  for (const f of [...LIVE.map(gameFile), '../src/games/results-stage.js', '../src/games/round-start.js', '../src/main.js', '../src/games/sky-painter/pictures.js', '../src/kit2d/leaf-fx.js']){
+  for (const f of [...LIVE.map(gameFile), '../src/games/results-stage.js', '../src/games/round-start.js', '../src/main.js', '../src/games/sky-painter/pictures.js', '../src/games/leaf-pile/leaf-fx.js']){
     let src = ''; try { src = read(f); } catch { continue; }
     for (const m of src.matchAll(/\b(?:sfx|sound)\??\.([a-zA-Z]+)\??\.?\(/g)){ const n = m[1]; if (!known.has(n) && !exempt.has(n) && sound.includes(`  ${n}(`)) missing.push(`${f.split('/').pop()}: ${n}`); }
   }

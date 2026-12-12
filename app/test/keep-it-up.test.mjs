@@ -2,7 +2,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM, TAP, REACH } from '../src/games/keep-it-up.js';
+import keepItUp, { GROUND, LIFT, COOL, BALL_EVERY, ALONE_SLOWER, MAX_BALLS, RAIN_N, ROUND, STAGES, SCHEDULE, ZONES, BEAT, BEATS, WORDS, SAY_MIN, SPREAD, timeline, IDLE_FROM, TAP, REACH } from '../src/games/keep-it-up/game.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { gridOf, slot } from '../src/games/grid.js';
@@ -445,7 +445,7 @@ test('every stage draws without a mistake', () => {
 });
 
 test('a ball landing never puts up a banner (owner removed "Up we go again!", 2026-12-02)', () => {
-  const src = readFileSync(new URL('../src/games/keep-it-up.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/games/keep-it-up/game.js', import.meta.url), 'utf8');
   assert.ok(!/Up we go again/.test(src));
 });
 

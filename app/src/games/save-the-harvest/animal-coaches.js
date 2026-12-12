@@ -11,7 +11,7 @@
    and lean 4, the stretch 6. o.slow stretches the loop (the cool-down), o.reduced makes the movement slower and smaller (it still shows
    the pose), o.tryK (1 -> 0) is a try that has just counted (a tiny hop and a sparkle), o.joy is seconds since "Great job!" (-1 for
    none): a happy flourish. */
-import { color as pal, alpha as palAlpha } from './assets/palette.js';
+import { color as pal, alpha as palAlpha } from '../../../kit/index.js';
 
 export const COACH_BPM = 140;                     /* the music's tempo (audio/action.js) */
 const BEAT = 60 / COACH_BPM;

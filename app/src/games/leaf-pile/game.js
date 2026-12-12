@@ -22,20 +22,11 @@
    Where a leaf lies depends on who is going to sweep it: each player has a reach band - from just above their hips to about mid-thigh, worked out from their own landmarks (so a grown-up
    sweeps at hip height and a child, lower down, at theirs), and leaves land, and settle, in the band of the player they are nearest to. The gust only slides leaves sideways, never
    up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
-import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { songPlayer } from '../audio/songs.js';
-import { COUNTDOWN_CUE, COUNTDOWN_WORDS } from '../audio/cues.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
-import { Scene, rgbOf } from './pop-party-scene.js';
-import { Avatars } from '../ui/avatars.js';
-import { MomentSlot } from './moments.js';
-import { aiOn, pic, drawPic, drawTinted } from '../ui/art-slots.js';
-import { drawTheme } from '../ui/themes.js';
-import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../kit2d/leaf-fx.js';
+import {
+  color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songPlayer, COUNTDOWN_CUE, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
+  Avatars, MomentSlot, aiOn, pic, drawPic, drawTinted, drawTheme
+} from '../../../kit/index.js';
+import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from './leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
 export { leaf };

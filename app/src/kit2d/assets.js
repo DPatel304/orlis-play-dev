@@ -19,13 +19,13 @@ import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 import popParty from '../games/pop-party/game.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { lookOfColour } from '../games/balloon-look.js';
-import { AUTUMN, leaf } from '../games/leaf-pile.js';
+import { AUTUMN, leaf } from '../games/leaf-pile/game.js';
 import { bearHead } from '../games/sleepy-bear/game.js';
 import { drawBlock } from '../games/stack-it-high/game.js';
 import { SHAPES } from '../games/stack-it-high/blocks.js';
 import { background as skyBackground, whale, hotAir } from '../games/sky-painter/game.js';
 import { assets as library } from '../games/assets/index.js';
-import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from './beach.js';
+import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from '../games/keep-it-up/beach.js';
 
 /* ---------- fitting ---------- */
 const SCRATCH = 960;                         /* the size of the sheet an object is painted on before it is cropped and fitted */

@@ -13,19 +13,11 @@
 
    Moves are the body's, from the camera's landmarks, by the same detectors Animal Gym uses (with no landmarks - the mouse,
    in testing - a fast hand is a try). A try is a try: anyone's counts toward the same bar. */
-import { color, alpha } from './assets/palette.js';
-import { assets } from './assets/index.js';
-import { Juice } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { Avatars } from '../ui/avatars.js';
-import { vband } from '../ui/draw-cache.js';
-import { aiOn, drawPic, drawRecoloured } from '../ui/art-slots.js';
-import { drawSun } from './assets/props.js';
-import { drawTheme, themeOn } from '../ui/themes.js';
+import {
+  color, alpha, assets, Juice, tuned, Avatars, vband, aiOn, drawPic, drawRecoloured, drawSun, drawTheme, themeOn, pose, PLAYER_COLORS,
+  MAX_PLAYERS, sfx, JumpWatch, HOP
+} from '../../../kit/index.js';
 
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
 import { triesOf } from './animal-gym.js';
 
 export const FRUIT_EACH = 4, PER_PICK = 2, RAVEN_STEPS = 6, RAVEN_START = 1;

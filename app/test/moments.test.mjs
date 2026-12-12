@@ -9,9 +9,9 @@ import { finishedStamp } from '../src/games/round-end.js';
 import { color } from '../src/games/assets/palette.js';
 import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { FREEZES, FINALE } from '../src/games/rocket-race.js';
-import leafPile, { GUST_WARN } from '../src/games/leaf-pile.js';
+import leafPile, { GUST_WARN } from '../src/games/leaf-pile/game.js';
 import skyPainter from '../src/games/sky-painter/game.js';
-import keepItUp from '../src/games/keep-it-up.js';
+import keepItUp from '../src/games/keep-it-up/game.js';
 import pteroFlight from '../src/games/ptero-flight/painted.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES, LABS } from '../src/games/index.js';
 import { pose, L } from '../src/tracking/pose.js';
-import { goldenLeaf } from '../src/kit2d/leaf-fx.js';
+import { goldenLeaf } from '../src/games/leaf-pile/leaf-fx.js';
 import { putXY, TOY_NAMES, toySprite } from '../src/kit2d/index.js';
 
 /* offscreen scratch canvases (baked art, cut-outs) get a matrix context too, so the games that paint through them run */
