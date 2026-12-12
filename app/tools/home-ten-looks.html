@@ -231,6 +231,52 @@ V[14] = () => {
   add(`<div class="abs" style="left:80px;top:240px;right:170px;display:grid;grid-template-columns:repeat(9,1fr);gap:24px 20px">${grid.map((id, i) => `<div><div class="cover ${i === 10 ? 'lit' : ''}" style="aspect-ratio:1;border-radius:18px;background-image:url(${sq(id)})"></div><div style="font-weight:700;font-size:19px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${G[id].name}</div></div>`).join('')}</div>`);
   add(`<div class="abs" style="right:50px;top:240px;bottom:40px;width:70px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-weight:700;font-size:22px;opacity:.8">${'ABCDEFGHIKLMNOPRSTW'.split('').map(l => `<span style="${l === 'B' ? 'background:#fff;color:var(--ink);border-radius:8px;padding:0 8px' : ''}">${l}</span>`).join('')}</div>`);
 };
+
+/* 15/16: version A dressed for a season (?season=spring|winter): the season's land is the page behind everything, today's pick is a game of that
+   season, its tile leads the bento row, the shelves are tinted by it, and a light flair drifts over the page */
+const SEAS = {
+  spring: { pick: 'apple-catch', title: 'Apple Catch', line: 'Catch the apples before they hit the grass.', tile: 'Spring games', n: '9 games', accent: '#7ed957', tint: 'rgba(22,40,30,.62)', shelf: ['apple-catch', 'sky-painter', 'pop-party', 'sleepy-bear', 'stack-it-high', 'save-the-harvest'], pose: 'cheer' },
+  winter: { pick: 'snowman-rescue', title: 'Snowman Rescue', line: 'Roll the snow and save the snowman.', tile: 'Winter games', n: '8 games', accent: '#9fd8ff', tint: 'rgba(20,22,52,.62)', shelf: ['snowman-rescue', 'pips-way-home', 'tumble-town', 'big-swing', 'glow-beats', 'keep-it-up'], pose: 'cheer' }
+};
+const flair = (season, n, seed = 4) => {
+  if (season === 'winter') return add(snow(n, seed));
+  let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < Math.round(n / 12); i++) add(`<img class="abs" src="assets/butterfly.webp" style="left:${760 + r() * 520}px;top:${100 + r() * 200}px;width:${44 + r() * 20}px;transform:rotate(${(r() - .5) * 40}deg) scaleX(${r() > .5 ? -1 : 1});z-index:8;pointer-events:none">`);
+};
+const seasonBase = (season) => {
+  const S = SEAS[season];
+  add(`<div class="abs" style="inset:0;background:url(${theme(season)}) center bottom/cover"></div>`);
+  add(`<div class="abs" style="inset:0;background:linear-gradient(180deg,${S.tint.replace('.62', '.2')} 0,${S.tint} 55%,${S.tint.replace('.62', '.8')} 100%)"></div>`);
+  return S;
+};
+V[15] = () => {
+  const season = new URLSearchParams(location.search).get('season') || 'winter', S = seasonBase(season);
+  add(`<div class="abs" style="inset:0 0 auto 0;height:640px;background:url(${art(S.pick)}) center 40%/cover;-webkit-mask:linear-gradient(180deg,#000 62%,transparent)"></div>`);
+  add(`<div class="abs" style="inset:0 0 auto 0;height:640px;background:linear-gradient(90deg,rgba(18,15,39,.82),rgba(18,15,39,.15) 45%,rgba(18,15,39,0) 60%)"></div>`);
+  add(`<div class="abs" style="left:80px;top:40px;display:flex;gap:56px;align-items:center;z-index:4">${logo(32)}<span class="tab on">Home</span><span class="tab">Discover</span><span class="tab">Create</span><span class="tab">All games</span></div>`);
+  add(`<div class="abs av" style="left:1340px;top:110px;width:500px;height:540px;background-image:url(${av('pink', S.pose)})"></div>`);
+  add(`<div class="abs" style="left:1440px;top:90px;background:#fff;color:var(--ink);border-radius:26px;padding:14px 26px;font-weight:700;font-size:28px">${season === 'winter' ? 'Snow day, Leo!' : 'Hello, spring!'}</div>`);
+  add(`<div class="abs" style="left:80px;top:170px;width:1000px"><div class="small" style="font-weight:700;letter-spacing:.14em;color:${S.accent}">TODAY'S PICK</div><div style="font:700 88px/1 Fredoka,Outfit;margin:14px 0 18px" class="shade">${S.title}</div><div style="font-size:30px;opacity:.95" class="shade">${S.line}</div><div style="display:flex;gap:20px;margin-top:30px;align-items:center"><span class="pill play"><i class="tri"></i>Play</span><span class="small shade">${players()}</span></div></div>`);
+  shelfSq('Play again', PLAY.concat(['snowman-rescue']), 560, { size: 260, lit: 0 });
+  const B = (x, w, inner, bg) => `<div class="abs" style="left:${x}px;top:0;width:${w}px;height:200px;border-radius:28px;overflow:hidden;box-shadow:0 10px 28px rgba(10,6,30,.4);${bg}">${inner}</div>`;
+  add(`<div class="abs" style="left:80px;top:910px;right:0;height:200px">
+    ${B(0, 520, `<div class="abs" style="inset:0;background:url(${theme(season)}) center/cover"></div><img class="abs" src="assets/${season === 'winter' ? 'pine-snow' : 'tree-green'}.webp" style="right:30px;bottom:10px;height:170px"><div class="abs" style="inset:0;background:linear-gradient(90deg,rgba(18,15,39,.65),rgba(18,15,39,0) 70%)"></div><div style="position:relative;padding:28px"><div style="font-weight:700;font-size:36px">${S.tile}</div><div class="small">${S.n}</div></div>`, `outline:4px solid ${S.accent}`)}
+    ${B(550, 420, `<div style="padding:28px"><div style="font-weight:700;font-size:36px">All games</div><div class="small">54 games, A to Z</div><div style="display:flex;margin-top:16px">${['pop-party', 'leaf-pile', 'big-swing', 'snowman-rescue', 'glow-beats'].map((id, i) => `<i class="cover" style="display:block;width:64px;height:64px;margin-left:${i ? -14 : 0}px;border-radius:14px;background-image:url(${sq(id)})"></i>`).join('')}</div></div>`, 'background:var(--grad)')}
+    ${B(1000, 380, `<div style="padding:28px;color:var(--ink)"><div style="font-weight:700;font-size:32px">3 gifts to open</div><div style="display:flex;gap:12px;margin-top:20px">${['#ff7aa8', '#3da9ff', '#ffd24a'].map(c => `<div style="width:70px;height:70px;border-radius:14px;background:${c};position:relative"><i class="abs" style="left:30px;top:0;bottom:0;width:10px;background:#fff"></i><i class="abs" style="top:30px;left:0;right:0;height:10px;background:#fff"></i></div>`).join('')}</div></div>`, 'background:#fff')}
+    ${B(1410, 380, `<div style="padding:28px"><div style="font-weight:700;font-size:32px">Make a game</div><div class="small">From a drawing</div><div style="font-size:64px;font-weight:700;line-height:1;margin-top:10px">+</div></div>`, 'background:rgba(255,255,255,.16);backdrop-filter:blur(10px)')}
+  </div>`);
+  flair(season, 60);
+};
+V[16] = () => {
+  const season = new URLSearchParams(location.search).get('season') || 'winter', S = seasonBase(season);
+  add(`<div class="abs" style="inset:0 0 auto 0;height:170px;background:url(${art(S.pick)}) center 35%/cover"></div>`);
+  add(`<div class="abs" style="inset:0 0 auto 0;height:172px;background:linear-gradient(90deg,rgba(18,15,39,.88),rgba(18,15,39,.45) 60%,rgba(18,15,39,.15))"></div>`);
+  add(`<div class="abs" style="left:80px;top:40px;display:flex;gap:56px;align-items:center">${logo(32)}<span class="tab on">Home</span><span class="tab">Discover</span><span class="tab">Create</span><span class="tab">All games</span></div>`);
+  add(`<div class="abs av" style="right:60px;top:10px;width:150px;height:150px;background-image:url(${av('pink', 'wave')})"></div>`);
+  const rows = [[S.tile, S.shelf, S.n], ['Play as a team', TEAM.slice(0, 6), '14 games'], ['Head to head', ['big-swing', 'tiny-dash', 'glow-beats', 'keep-it-up', 'pop-party', 'white-water'], '11 games'], ['Wind down', ['sleepy-bear', 'sky-painter', 'mirror-me', 'paint-plane', 'leaf-pile', 'lost-alien-ship'], '9 games']];
+  rows.forEach(([t, ids, c], k) => shelfSq(t, ids, 210 + k * 262, { size: 190, count: c, lit: k === 1 ? 2 : -1 }));
+  flair(season, 50, 8);
+};
 V[v]();
 await document.fonts.ready;
 await Promise.all([...document.querySelectorAll('*')].map(e => getComputedStyle(e).backgroundImage).filter(b => b.startsWith('url(')).flatMap(b => [...b.matchAll(/url\("?(.*?)"?\)/g)].map(m => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = m[1]; }))));
