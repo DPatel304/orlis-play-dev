@@ -67,11 +67,28 @@ A game written as data plus its art; the type's engine runs the round.
   `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
 - Scroll (Paint Plane): `createScrollGame` (`app/src/games/types/scroll.js`).
 
+## 7. Object looks
+
+What a balloon, an apple or a toy wears: `lookFor`, `randomLook`, `lookOfColour`, `drawLook`, `paintRainbow`, `lookBit`,
+`objectColours`, `OBJECT`, `PATTERN` (`app/src/games/balloon-look.js`).
+
+## 8. The river set
+
+Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
+- Reading a paddle stroke (`app/src/games/rowing-race.js`): `newPaddler`, `paddleStep`, `swingOf`, `readFlow`,
+  `shoulders`, `handsMid`, `ramp`, `STROKE`, `GLIDE`, `FLOW_SHARE`, `SIDE`, `ANY`.
+- A child's lean, -1..1 (`app/src/games/rocket-race.js`): `torsoLean`, `leanUnit`, and `riderLeanOf` (the lean with
+  the shoulders' drift and the mouse; not the same as tracking's `leanOf`).
+- The river and its things: `riverWorld`, `fishJump`, `dock`, `mist`, `splash`, `lilyPad`, `reeds` (`kit2d/rowing.js`);
+  `raft`, `seatsFor`, `bladeNow`, `raftWake`, `noseWave`, `gem`, `coin`, `rubberDuck`, `buoy`, `gateLine`, `log`,
+  `boulder`, `fallLip`, `plunge`, `ring`, `gateStar`, `rushLines`, `beachBall`, `swimRing`, `barrel`, `bumper`,
+  `crocodile` (`kit2d/raft.js`); `bird` (`kit2d/rocket.js`).
+
 ## 3D (`app/kit/3d.js`)
 
 All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,
 camera mapping, the director, run art, the polish kit, the studio. Plus the stage: `loadThree`, `Stage`, `WORLD_H`,
-`FG_Z`, `toWorld`, `fromWorld`.
+`FG_Z`, `toWorld`, `fromWorld`, and `strong` (a strong colour by palette name).
 
 ## Not yet in the kit
 

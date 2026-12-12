@@ -20,19 +20,12 @@
      1:28  the celebration
    Nothing is lost: an apple that misses the basket lands with a soft bump on the grass and rolls away smiling. Nothing takes a point away.
    The score is the team's: every child's catches add to one count; the results are one shared stand ("We did it!"). */
-import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { MomentSlot } from './moments.js';
-import { sfx } from '../audio/sound.js';
-import { createFx, landSquash } from '../ui/juice.js';
-import { crew } from '../ui/crew.js';
-import { body, blinkAt } from '../ui/avatar-art.js';
-import { leanOf } from './white-water.js';
-import { bird } from '../kit2d/rocket.js';
-import { butterfly } from './bunny-blanket-art.js';
-import { aiOn, drawPic } from '../ui/art-slots.js';
-import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './apple-catch-art.js';
+import {
+  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, landSquash, crew, body, blinkAt, riderLeanOf as leanOf,
+  bird, aiOn, drawPic
+} from '../../../kit/index.js';
+import { butterfly } from './art.js';
+import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './art.js';
 
 export const ROUND = 90;
 /* the stages: the warm-up, the breeze, the golden apple, the shower */

@@ -1,9 +1,7 @@
 /* Apple Catch's own pieces, in the 2D kit (0038, 0041): the orchard, the apples (smiling, in the object colours scarlet and orange, gold for
    the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
-import { color, alpha } from './assets/palette.js';
-import { aiOn, pic, drawPic, drawRecoloured } from '../ui/art-slots.js';
-import { drawTheme, themeOn } from '../ui/themes.js';
+import { color, alpha, aiOn, pic, drawPic, drawRecoloured, drawTheme, themeOn } from '../../../kit/index.js';
 /* the painted canopy's height when drawn w wide */
 const drawPicH = (w) => { const im = pic('canopy-top'); return im ? w * im.height / im.width : 0; };
 
@@ -213,5 +211,17 @@ export function squirrel(c, x, y, s, dir = 1, run = 0){
   c.beginPath(); c.arc(s * 0.4, -s * 0.33 + b, s * 0.02, 0, TAU); c.fill();
   c.fillStyle = dark;
   for (const [dx, ph] of [[-0.14, 0], [0.16, 0.5]]){ const k = Math.sin((run + ph) * TAU) * s * 0.06; c.beginPath(); c.ellipse(s * dx + k, -s * 0.05, s * 0.05, s * 0.06, 0, 0, TAU); c.fill(); }
+  c.restore();
+}
+
+/* a butterfly (scenery: no edge), wings beating with `flap` 0..1 */
+export function butterfly(c, x, y, s, flap){
+  c.save(); c.translate(x, y);
+  const k = 0.35 + 0.65 * Math.abs(Math.sin(flap * Math.PI));
+  for (const d of [-1, 1]){
+    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(d * s * 0.45 * k, -s * 0.2, s * 0.45 * k, s * 0.38, d * 0.4, 0, TAU); c.fill();
+    c.fillStyle = color('thing.orange', 'light'); c.beginPath(); c.ellipse(d * s * 0.32 * k, s * 0.22, s * 0.28 * k, s * 0.24, -d * 0.3, 0, TAU); c.fill();
+  }
+  c.fillStyle = color('fur.charcoal'); c.beginPath(); c.ellipse(0, 0, s * 0.07, s * 0.36, 0, 0, TAU); c.fill();
   c.restore();
 }

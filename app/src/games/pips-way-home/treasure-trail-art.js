@@ -3,7 +3,7 @@
 
    Everything draws in LOGICAL units: 1080 high, LW wide (the screen's width at that scale, so a wider screen shows more beach, never a stretched one).
    The game calls begin(c, LW) once per frame, inside its own save/scale, and every function here draws on that context. */
-import { color, alpha } from './assets/palette.js';
+import { color, alpha } from '../../../kit/index.js';
 
 let c = null, W = 1920;
 export const H = 1080;

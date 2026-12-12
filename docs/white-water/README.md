@@ -41,7 +41,7 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
   nearly there counts. A boinkable: a big BOING (squash spring, a hop, the raft slides off and spins, the riders grin, the thing wobbles, bounces away and floats on, sparkles and rings, points to the team). A rock or log: soft BOING, the raft slides off and spins a little (a spring), a short slow-down (to 55 % for 0.7 s), the riders wobble, "Boing!" pops. Never a point lost.
 
 ## Where it is
-- The game `app/src/games/white-water.js` (`buildCourse()`, 126 things); the art `app/src/kit2d/raft.js`; tests `app/test/white-water.test.mjs`; the rig's brain `app/tools/playtest/rig.mjs` (`white-water`: paddle plus lean toward `aim()`, the next gem or boinkable, clear of a rock or log);
+- The game `app/src/games/white-water/game.js` (`buildCourse()`, 126 things); the art `app/src/kit2d/raft.js`; tests `app/test/white-water.test.mjs`; the rig's brain `app/tools/playtest/rig.mjs` (`white-water`: paddle plus lean toward `aim()`, the next gem or boinkable, clear of a rock or log);
   the cover in `app/src/ui/covers.js` (the crocodile, a beach ball, a swim ring, a duck, gems, a raft in white water); the tile and blurb in `app/src/ui/menu.js`.
 - Rig, 3 seeds, team scores (of about 182): 1c 106-116, 2m 117-121, 4m 118-122, 4c 92-113. GOAL 80 is about 70-85 % of that, so a team that plays well gets three stars; real children will be lower.
 - `node tools/playtest.mjs --games white-water --lineups 1c,2m,4m --seeds 1,2,3 --force --out /tmp/white-water.json`
@@ -77,9 +77,9 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 ## 2026-12-08: Rapid Riders, a hippo, no gems from the crocodile
 - The owner renamed the game Rapid Riders (the id stays `white-water`, so saves and bests carry over).
 - The crocodile no longer yawns gems out of its mouth (the owner found it weird); it is still boinkable for 5.
-- A hippo with a little bird on its head (the owner's pick, Hippo C from `src/kit2d/river-friends.js`) bobs up beside the chute at 0:30: boink it for 5, it laughs and stays put.
-- New crocodile looks to choose from: `src/kit2d/croc-ideas.js` (E to I) and `river-friends.js` (A to D), sheets made by `tools/croc-ideas-sheet.mjs` and `tools/river-friends-sheet.mjs`.
+- A hippo with a little bird on its head (the owner's pick, Hippo C from `src/games/white-water/river-friends.js`) bobs up beside the chute at 0:30: boink it for 5, it laughs and stays put.
+- New crocodile looks to choose from: `src/games/white-water/croc-ideas.js` (E to I) and `river-friends.js` (A to D), sheets made by `tools/croc-ideas-sheet.mjs` and `tools/river-friends-sheet.mjs`.
 
 ## Croc E is the crocodile (2026-12-08)
 
-The owner picked Croc E from the five new looks (`app/src/kit2d/croc-ideas.js`) and asked for two fixes: the nostril bump read as a third eye, so it is now a small green ridge with two ink slits; and the eyes are swapped, so the far (smaller) eye sits ahead to the right and the near one sits back. The game and the cover now draw `crocE` (mirrored when it swims left). The old `crocodile()` in `kit2d/raft.js` is no longer used.
+The owner picked Croc E from the five new looks (`app/src/games/white-water/croc-ideas.js`) and asked for two fixes: the nostril bump read as a third eye, so it is now a small green ridge with two ink slits; and the eyes are swapped, so the far (smaller) eye sits ahead to the right and the near one sits back. The game and the cover now draw `crocE` (mirrored when it swims left). The old `crocodile()` in `kit2d/raft.js` is no longer used.

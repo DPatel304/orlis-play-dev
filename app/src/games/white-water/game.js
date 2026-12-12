@@ -23,22 +23,16 @@
      1:05  THE WAVE TRAIN "Big waves!" the roughest water: big waves lift the raft every few seconds, rocks and boinkables from side to side
      1:15  THE FALLS      "Hold on!" the river tips over a little waterfall: a big splash, everybody cheers; then a shower of gold coins to the finish dock (1:25), the celebration
    Nothing is lost: a rock never takes a point away, and the river carries the raft to the dock whatever happens. winner() is null: it is one team. */
-import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { MomentSlot } from './moments.js';
-import { sfx } from '../audio/sound.js';
-import { createFx } from '../ui/juice.js';
-import { crew } from '../ui/crew.js';
+import {
+  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, crew, FAVS, riderLeanOf as leanOf, newPaddler, paddleStep,
+  swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY, riverWorld, fishJump, dock, mist, splash, raft, seatsFor,
+  bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall,
+  swimRing, barrel, bumper
+} from '../../../kit/index.js';
 /* the child's own Orlis character (their profile's look, else the generic one in their colour), for their rider's head */
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
-import { FAVS } from '../ui/look.js';
-import { torsoLean, leanUnit } from './rocket-race.js';
-import { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from './rowing-race.js';
-import { riverWorld, fishJump, dock, mist, splash } from '../kit2d/rowing.js';
-import { hippoC } from '../kit2d/river-friends.js';
-import { crocE } from '../kit2d/croc-ideas.js';
-import { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper } from '../kit2d/raft.js';
+import { hippoC } from './river-friends.js';
+import { crocE } from './croc-ideas.js';
 
 export const ROUND = 90;
 /* the stages: the run, the chute, the boulders, the crocodile, the wave train, the falls (the finale) */
@@ -171,18 +165,7 @@ export const SHOWER_MAX = 11;
 export const MAX_POINTS = COURSE.reduce((a, o) => a + (POINTS[o.kind] || 0), 0) + SHOWER_MAX + CROC_GEMS;
 
 /* ---------- movement ---------- */
-export { newPaddler, paddleStep, swingOf };
-/* a child's lean as -1..1 (Rocket Race's reading: the shoulders against the hips in the child's own shoulder widths; with no hips in view, the shoulders' shift from where they have been
-   standing; with the mouse, its side of the screen) */
-export function leanOf(p, st, dt){
-  if (p.lm){
-    const tl = torsoLean(p.lm), sh = shoulders(p.lm);
-    if (tl != null) return leanUnit(tl);
-    if (sh){ const sx = (p.lm[11].x + p.lm[12].x) / 2; if (st.home == null) st.home = sx; st.home += (sx - st.home) * Math.min(1, dt * 0.3); return leanUnit((sx - st.home) / sh); }
-    return 0;
-  }
-  return pose.mouse && pose.mouse.active ? leanUnit((pose.mouse.x - 0.5) * 1.2) : 0;
-}
+export { newPaddler, paddleStep, swingOf, leanOf };
 /* the team's steer, -1..1: the average lean of the children here (a child out of view does not count), made a little stronger so that all of them leaning is the full turn */
 export const steerOf = (leans) => leans.length ? clamp(leans.reduce((a, b) => a + b, 0) / leans.length * STEER.gain, -1, 1) : 0;
 /* who a gem goes to: the rider nearest to it. `riders` [{ i, x, y }] pixels */

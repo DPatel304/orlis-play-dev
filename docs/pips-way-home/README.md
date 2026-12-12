@@ -35,7 +35,7 @@ Each trail part is three 14 s activities with a thing to do every 2 s (`BEATS`),
 - **The trail:** a move within about 0.6 s of a beat gives a sparkle in that child's colour. Nobody moving costs nothing.
 
 ## Where it is
-- The game `app/src/games/pips-way-home.js` (the story is data in `STORY`); the art `app/src/games/pips-way-home-art.js`; the cover in `app/src/ui/covers.js`; tests `app/test/pips-way-home.test.mjs`; the rig's brain in `app/tools/playtest/rig.mjs`.
+- The game `app/src/games/pips-way-home/game.js` (the story is data in `STORY`); the art `app/src/games/pips-way-home/art.js`; the cover in `app/src/ui/covers.js`; tests `app/test/pips-way-home.test.mjs`; the rig's brain in `app/tools/playtest/rig.mjs`.
 - Stills `app/tools/pips-way-home-stills.mjs` (writes `docs/pips-way-home/stills/`), the video `app/tools/pips-way-home-movie.mjs`.
 - Treasure Trail's files stay on disk (`treasure-trail.js`) but it is listed nowhere.
 

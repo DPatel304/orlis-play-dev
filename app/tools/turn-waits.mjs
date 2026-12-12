@@ -7,8 +7,8 @@
    "eager": a child who does every move at once (Big Swing: swings right on time). "typical": a child who takes a moment to start each move
    (Tumble Town: about 1.5 s late into each stage, crank and run at full once going) and whose swings are a bit early or late (Big Swing: +-0.45 s, some misses). */
 import { pose } from '../src/tracking/pose.js';
-import bigSwing from '../src/games/big-swing.js';
-import tumble from '../src/games/tumble-town.js';
+import bigSwing from '../src/games/big-swing/game.js';
+import tumble from '../src/games/tumble-town/game.js';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };

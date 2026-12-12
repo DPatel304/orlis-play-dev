@@ -158,14 +158,5 @@ export function blanket(c, pts, thick, H, glow = 0){
   c.restore();
 }
 
-/* a butterfly (scenery: no edge), wings beating with `flap` 0..1 */
-export function butterfly(c, x, y, s, flap){
-  c.save(); c.translate(x, y);
-  const k = 0.35 + 0.65 * Math.abs(Math.sin(flap * Math.PI));
-  for (const d of [-1, 1]){
-    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(d * s * 0.45 * k, -s * 0.2, s * 0.45 * k, s * 0.38, d * 0.4, 0, TAU); c.fill();
-    c.fillStyle = color('thing.orange', 'light'); c.beginPath(); c.ellipse(d * s * 0.32 * k, s * 0.22, s * 0.28 * k, s * 0.24, -d * 0.3, 0, TAU); c.fill();
-  }
-  c.fillStyle = color('fur.charcoal'); c.beginPath(); c.ellipse(0, 0, s * 0.07, s * 0.36, 0, 0, TAU); c.fill();
-  c.restore();
-}
+/* (the butterfly moved to apple-catch-art.js, unchanged: Apple Catch is the game that still shows it, 0140) */
+export { butterfly } from './apple-catch/art.js';

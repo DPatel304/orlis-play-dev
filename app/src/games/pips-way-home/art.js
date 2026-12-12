@@ -5,11 +5,8 @@
 
    Everything draws in LOGICAL units: 1080 high, LW wide (the screen's width at that scale). The game calls begin(c, LW) once per frame, inside its
    own save/scale, and every function here draws on that context. */
-import { color, alpha } from './assets/palette.js';
+import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, drawPic } from '../../../kit/index.js';
 import * as TT from './treasure-trail-art.js';
-import { drawTheme, themeOn } from '../ui/themes.js';
-import { drawLayer, ridgeAt } from '../ui/layered-ground.js';
-import { drawPic } from '../ui/art-slots.js';
 
 let c = null, W = 1920;
 export const H = 1080;

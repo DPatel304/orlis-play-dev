@@ -14,7 +14,7 @@ import { aiOn, pic, drawPic, drawRecoloured } from './art-slots.js';
 import { drawTheme, themeOn } from './themes.js';
 import { drawSun } from '../games/assets/props.js';
 import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TREES as SH_TREES } from '../games/save-the-harvest.js';
-import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../kit2d/ballfield.js';
+import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../games/big-swing/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
 import { bearHead } from '../games/sleepy-bear/game.js';
@@ -29,11 +29,11 @@ import { coverArt as mirrorMeArt } from '../games/labs/mirror-me-art.js';
 import { coverArt as lostAlienShipArt } from '../games/lost-alien-ship/art.js';
 import { coverArt as snowmanRescueArt } from '../games/snowman-rescue/art.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing } from '../kit2d/raft.js';
-import { crocE as wwCroc } from '../kit2d/croc-ideas.js';
+import { crocE as wwCroc } from '../games/white-water/croc-ideas.js';
 import { riverWorld } from '../kit2d/rowing.js';
 import { party as gbParty, drawSocket as gbSocket, drawSolidPad as gbPad, drawSnake as gbSnake, smallBurst as gbBurst, flyPoint as gbFly, SPOT_R as GB_SPOT_R } from '../kit2d/glow-party.js';
-import { bear as bsBear } from '../kit2d/animal-team.js';
-import { ballpark as bsPark, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../kit2d/ballpark.js';
+import { bear as bsBear } from '../games/big-swing/animal-team.js';
+import { ballpark as bsPark, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../games/big-swing/ballpark.js';
 import { cover as mtCover } from '../games/move-train/art.js';
 import { rocketSky, rocket, smokeTrail } from '../kit2d/rocket.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull } from '../kit2d/beach.js';
@@ -46,8 +46,8 @@ const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the
 import { cuboFigure, body as charBody } from './avatar-art.js';
 import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane/art.js';
 import { zoneAt as ppZoneAt } from '../games/paint-plane/game.js';
-import * as PW from '../games/pips-way-home-art.js';
-import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch-art.js';
+import * as PW from '../games/pips-way-home/art.js';
+import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch/art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 /* a seeded random sequence (for scatters that shouldn't line up) */

@@ -62,3 +62,13 @@ export { PAGE_S } from '../src/ui/transition.js';
 export { createCourseGame, SX } from '../src/games/types/course.js';                 /* Course (0103): an obstacle course raced against your ghost; SX: where the runners stand */
 export { makeCourse, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../src/games/types/course-route.js';
 export { createScrollGame } from '../src/games/types/scroll.js';                     /* Scroll: a side-scrolling flyer (Paint Plane) */
+
+/* ---------- 7. Object looks: what a balloon, an apple or a toy wears (pattern and colours) ---------- */
+export { lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT, PATTERN } from '../src/games/balloon-look.js';
+
+/* ---------- 8. The river set (Rapid Riders, Big Swing, Apple Catch, Pip's Way Home, Tumble Town): rowing and leaning, the river and its things ---------- */
+export { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from '../src/games/rowing-race.js';   /* reading a paddle stroke */
+export { torsoLean, leanUnit, leanOf as riderLeanOf } from '../src/games/rocket-race.js';   /* a child's lean, -1..1 (riderLeanOf: with the shoulders' drift and the mouse; not tracking's leanOf) */
+export { riverWorld, fishJump, dock, mist, splash, lilyPad, reeds } from '../src/kit2d/rowing.js';
+export { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../src/kit2d/raft.js';
+export { bird } from '../src/kit2d/rocket.js';

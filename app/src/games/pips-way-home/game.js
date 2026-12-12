@@ -28,22 +28,11 @@
    CHOOSING: each child's colour pip shows under the way they are choosing; the way with the most children fills a gold ring over HOLD seconds, then
    everyone goes that way. Ties: on a lean the team's average lean decides; else the way already ahead keeps going. Nobody choosing for AUTO_PICK seconds:
    the story picks. The mouse: lean by where it is, click for a jump (and for the trek's moves). */
-import { color } from './assets/palette.js';
-import { Juice, clamp } from './common.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { PLAYER_FAVS } from '../tracking/pose-shared.js';
-import { sfx } from '../audio/sound.js';
-import { createFx } from '../ui/juice.js';
-import { MomentSlot } from './moments.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
-import { DuckWatch } from '../tracking/duck.js';
-import { ArmsUpWatch, armsUpOf } from '../tracking/arms-up.js';
-import { RunWatch } from '../tracking/run-in-place.js';
-import { leanOf } from './white-water.js';
-import { crew } from '../ui/crew.js';
-import { body, cuboFigure } from '../ui/avatar-art.js';
-import { PAGE_S } from '../ui/transition.js';
-import * as A from './pips-way-home-art.js';
+import {
+  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, PLAYER_FAVS, sfx, createFx, MomentSlot, JumpWatch, HOP, DuckWatch, ArmsUpWatch,
+  armsUpOf, RunWatch, riderLeanOf as leanOf, crew, body, cuboFigure, PAGE_S
+} from '../../../kit/index.js';
+import * as A from './art.js';
 
 /* ---------- the story ---------- */
 export const STORY = {

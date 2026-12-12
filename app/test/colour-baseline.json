@@ -1,4 +1,5 @@
 {
+ "src/games/big-swing/ballpark.js": 1,
  "src/games/common.js": 2,
  "src/games/hud.js": 1,
  "src/games/last-known-position/art.js": 115,
@@ -34,6 +35,7 @@
  "src/games/pop-party-animals.js": 4,
  "src/games/pop-party-scene.js": 1,
  "src/games/pop-party.js": 9,
+ "src/games/white-water/croc-ideas.js": 1,
  "src/ui/avatars.js": 2,
  "src/ui/covers.js": 67,
  "src/ui/create.js": 5,

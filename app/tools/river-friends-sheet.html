@@ -13,7 +13,7 @@
 import { riverWorld } from '../src/kit2d/rowing.js';
 import { raft } from '../src/kit2d/raft.js';
 import { color, alpha, GENERIC, normalizeLook } from '../src/kit2d/index.js';
-import { FRIENDS } from '../src/kit2d/river-friends.js';
+import { FRIENDS } from '../src/games/white-water/river-friends.js';
 const q = new URLSearchParams(location.search), frame = q.get('frame') || 'sheet', cv = document.getElementById('c'), c = cv.getContext('2d');
 await document.fonts.load('800 40px Outfit'); await document.fonts.load('400 40px Outfit');
 const T = 1.3, label = (txt, x, y, px) => { c.font = `800 ${px}px Outfit`; c.textAlign = 'center'; c.fillStyle = color('shade.ink'); c.fillText(txt, x, y); };

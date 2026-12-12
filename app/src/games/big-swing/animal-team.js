@@ -3,7 +3,7 @@
      bear(c, x, y, s, { wind, toss, ball, cheer, t })   feet at (x, y), s tall; wind 0..1 the wind-up (arm back, ball raised, a lean and a wobble), toss 0..1 the
                                                          arm coming through just after the throw, ball: holding one, cheer: arms up
      bunny(c, x, y, s, { mitt, run, cheer, t })        feet at (x, y), s tall; mitt 0..1 raised to catch, run: hopping along, cheer: a happy bounce */
-import { color, alpha } from '../games/assets/palette.js';
+import { color, alpha } from '../../../kit/index.js';
 import { ball as drawBall } from './ballpark.js';
 
 const TAU = Math.PI * 2;

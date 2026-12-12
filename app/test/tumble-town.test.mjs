@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, MANY, disposeArt, artOf } from '../src/games/tumble-town.js';
-import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, DRIFT, TOWER, BRISK, QUIET } from '../src/games/tumble-town-world.js';
-import { createTownArt } from '../src/kit3d/tumble-town.js';
+import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, MANY, disposeArt, artOf } from '../src/games/tumble-town/game.js';
+import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, DRIFT, TOWER, BRISK, QUIET } from '../src/games/tumble-town/world.js';
+import { createTownArt } from '../src/games/tumble-town/town-3d.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SW = 0.12;
