@@ -36,7 +36,7 @@ export const THEMES = {
   winter: {
     sky: ['sky.mid', 'sky.horizon'],
     clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
-    far: ['layer-far@winter', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@winter', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@winter', 1.0, 0.3, 0.3, 1.5],
+    far: ['layer-far@winter', 0.66, 0.3, 0.1, 1.5, 'sky.mid', 0.3], mid: ['layer-mid@winter', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@winter', 1.0, 0.3, 0.3, 1.5],
     tree: 'pine-snow',
     trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
   },

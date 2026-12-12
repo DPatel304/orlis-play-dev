@@ -8,7 +8,8 @@
 import { color, alpha } from './assets/palette.js';
 import * as TT from './treasure-trail-art.js';
 import { drawTheme, themeOn } from '../ui/themes.js';
-import { drawLayer } from '../ui/layered-ground.js';
+import { drawLayer, ridgeAt } from '../ui/layered-ground.js';
+import { drawPic } from '../ui/art-slots.js';
 
 let c = null, W = 1920;
 export const H = 1080;
@@ -187,7 +188,9 @@ export function aurora(t = 0, a = 1){
 /* far icy mountains and the sea along the horizon */
 export function farIce(y = H * 0.5, { sea = true, night = false } = {}){
   if (!night && themeOn('winter')){   /* Winter's painted snowy hills along the horizon */
-    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5 });
+    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5, tint: color('sky.mid'), amt: 0.3 });
+    /* Winter's snowy pines on the far shore, standing on the middle hills (as the theme's trees do) */
+    for (const [x, h] of [[0.07, 0.11], [0.2, 0.08], [0.74, 0.1], [0.9, 0.13]]){ const foot = ridgeAt('layer-mid@winter', W, H, x * W, y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 }) + H * 0.02; drawPic(c, 'pine-snow', x * W, foot - h * H / 2, h * H); }
     drawLayer(c, W, H, 'layer-mid@winter', y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 });
     if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }
     return;
