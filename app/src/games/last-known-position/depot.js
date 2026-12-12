@@ -11,11 +11,9 @@
    across everything, the ground shaking, "THE PLANET IS WAKING" - and the
    robots speak with one voice (a scene: the level's `waking` lines). From
    here on the fights are robots. */
-import { pose } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { CrankWatch } from '../tracking/gestures.js';
-import { P, drawDepot, PACE } from './lkp-art.js';
-import { callout } from './lkp-ui.js';
+import { pose, sfx, CrankWatch } from '../../../kit/index.js';
+import { P, drawDepot, PACE } from './art.js';
+import { callout } from './ui.js';
 
 /* Powering up: everyone rolling their arms this long fills it; it fills
    by itself AUTO seconds in. Then the surge, SURGE seconds. */

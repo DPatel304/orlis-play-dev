@@ -2,7 +2,7 @@
    the asset library (games/assets/icons.js; ui/icons.js for the DOM). This reads the source of the games and the shell, turns every \u escape
    into its character, and fails on any emoji.
    Left alone on purpose (a reviewer may delete them, or they are the library's own table):
-     - Last Known Position (lkp-*.js): not part of U3/U4 while the owner decides whether to keep it;
+     - Last Known Position (its folder, games/last-known-position/): not part of U3/U4 while the owner decides whether to keep it;
      - games/assets/legacy-emoji.js: the one place old emoji are named, to turn them into icons. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const EXEMPT = [/\/lkp-[^/]*\.js$/, /assets\/legacy-emoji\.js$/];
+const EXEMPT = [/\/games\/last-known-position\//, /assets\/legacy-emoji\.js$/];
 const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F|\u200D/u;
 
 const files = (d) => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.(js|mjs|md|json)$/.test(p) ? [p] : []; });

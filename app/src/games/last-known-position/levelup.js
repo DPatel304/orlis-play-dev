@@ -12,11 +12,9 @@
    pips for each player shows how far they've taken it (MAX_LEVEL at
    most; a card they've maxed can't be taken). Once everyone has (or after
    `len` seconds, whatever they're leaning towards), on they go. */
-import { pose, PLAYER_COLORS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { WaveWatch, handsFrom } from '../tracking/wave.js';
-import { CARDS, MAX_LEVEL, draw, level, take, MELEE } from './lkp-weapons.js';
-import { plate, inkOf } from './lkp-ui.js';
+import { pose, PLAYER_COLORS, sfx, WaveWatch, handsFrom } from '../../../kit/index.js';
+import { CARDS, MAX_LEVEL, draw, level, take, MELEE } from './weapons.js';
+import { plate, inkOf } from './ui.js';
 
 /* The XP from one level to the next: FIRST to level 2, then STEP more
    each level after - often at first, and steadily less often. */

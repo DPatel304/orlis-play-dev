@@ -7,7 +7,7 @@
    the ship is crashing.
 
    cockpit(c, W, H, t): drawn at t seconds in (0..CRASH). */
-import { sfx } from '../audio/sound.js';
+import { sfx } from '../../../kit/index.js';
 
 export const CRASH = 8.5;
 /* The flash, and the cut to black after it (seconds in). */

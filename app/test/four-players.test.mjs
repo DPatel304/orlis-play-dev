@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, L, MAX_PLAYERS, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { GAMES } from '../src/games/index.js';
-import lastKnownPosition, { story } from '../src/games/lkp-game.js';
+import lastKnownPosition, { story } from '../src/games/last-known-position/game.js';
 /* The play itself, without the captain's scenes. */
 story.on = false;
 import popParty from '../src/games/pop-party.js';
-import { RUN } from '../src/games/lkp-art.js';
+import { RUN } from '../src/games/last-known-position/art.js';
 import { standIn } from '../src/games/moon-art.js';
 
 const W = 1920, H = 1080, DT = 1 / 60;

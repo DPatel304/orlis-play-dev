@@ -30,12 +30,10 @@
    snoring on green, an eye peeking on yellow, both eyes open on red.
    Anyone it catches moving it just snorts back along the path a little:
    it never hurts. */
-import { pose } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { MoveWatch } from '../tracking/gestures.js';
-import { drawCrystal, PAL } from './lkp-art.js';
-import { worldHall, worldSleeper, worldGladeSide } from './lkp-places.js';
-import { armored } from './lkp-weapons.js';
+import { pose, sfx, MoveWatch } from '../../../kit/index.js';
+import { drawCrystal, PAL } from './art.js';
+import { worldHall, worldSleeper, worldGladeSide } from './places.js';
+import { armored } from './weapons.js';
 
 /* How long each light lasts (seconds: shortest, longest), and a moment's
    red to start, before the first green. */

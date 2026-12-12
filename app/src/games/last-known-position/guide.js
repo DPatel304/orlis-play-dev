@@ -6,8 +6,8 @@
    him, and steps away again when there isn't.
 
    guideMove(game) says which move (or null); drawGuide draws him. */
-import { RUN } from './lkp-art.js';
-import { card, INK } from './lkp-ui.js';
+import { RUN } from './art.js';
+import { card, INK } from './ui.js';
 
 /* Each move, and the word under him. */
 export const MOVES = {

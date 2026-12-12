@@ -31,19 +31,17 @@
    a cracked visor and the suit's display. One "you": the whole team
    wakes it. The crew start hurt (START of their health) - the healing
    pond's a stop later on, along the first corridor (lkp-game.js). */
-import { pose, L, PLAYER_COLORS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { MoveWatch } from '../tracking/gestures.js';
-import { SKY, mix } from './lkp-world.js';
-import { Radio, script, novaBox } from './lkp-captain.js';
-import { novaFeed } from './lkp-nova.js';
-import { commanderFace, mirrorBody, worldCrewFront } from './lkp-cast.js';
-import { cockpit, cockpitSound, CRASH } from './lkp-cockpit.js';
-import { P } from './lkp-art.js';
-import { CREW_SIZE } from './lkp-game.js';
-import { skyJellies } from './lkp-critters.js';
-import { SITE } from './lkp-crashsite.js';
-import { titleCard, titleSound, loadTitleFonts, CARD } from './lkp-title.js';
+import { pose, L, PLAYER_COLORS, sfx, MoveWatch } from '../../../kit/index.js';
+import { SKY, mix } from './world.js';
+import { Radio, script, novaBox } from './captain.js';
+import { novaFeed } from './nova.js';
+import { commanderFace, mirrorBody, worldCrewFront } from './cast.js';
+import { cockpit, cockpitSound, CRASH } from './cockpit.js';
+import { P } from './art.js';
+import { CREW_SIZE } from './game.js';
+import { skyJellies } from './critters.js';
+import { SITE } from './crashsite.js';
+import { titleCard, titleSound, loadTitleFonts, CARD } from './title.js';
 
 export const INTRO_BEATS = [
   /* (the crash, inside the helmet - lkp-cockpit.js - is left out for now, being reworked; the opening starts at the title:

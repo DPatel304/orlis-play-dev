@@ -13,8 +13,8 @@
                  swimming round the crew's boots, in and out of each other
 
    Both gentle: kid-sized wonder, never scary. */
-import { P, FOG } from './lkp-art.js';
-import { glow } from './lkp-world.js';
+import { P, FOG } from './art.js';
+import { glow } from './world.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };

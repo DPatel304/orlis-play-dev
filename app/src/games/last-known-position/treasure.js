@@ -8,17 +8,12 @@
    healing water: POOL seconds for the whole team to stand in it, healing
    POOL_HEAL a second - and HUG_HEAL a second hugging themselves. Then on
    they go. (The only healing besides the corridors' springs.) */
-import { pose, PLAYER_COLORS } from '../tracking/pose.js';
-import { CRYSTAL_XP } from './lkp-game.js';
-import { sfx } from '../audio/sound.js';
-import { Avatars } from '../ui/avatars.js';
-import { HugWatch } from '../tracking/gestures.js';
-import { PAL, drawCrystal } from './lkp-art.js';
-import { worldVault, stretchArm, worldPool } from './lkp-places.js';
-import { worldCrew } from './lkp-cast.js';
-import { head } from '../ui/avatar-art.js';
-import { crew } from '../ui/crew.js';
-import { callout } from './lkp-ui.js';
+import { pose, PLAYER_COLORS, sfx, Avatars, HugWatch, head, crew } from '../../../kit/index.js';
+import { CRYSTAL_XP } from './game.js';
+import { PAL, drawCrystal } from './art.js';
+import { worldVault, stretchArm, worldPool } from './places.js';
+import { worldCrew } from './cast.js';
+import { callout } from './ui.js';
 
 export const TREASURE_TIME = 20;
 /* Empty at first, this long; then crystals coming down, RAIN a second

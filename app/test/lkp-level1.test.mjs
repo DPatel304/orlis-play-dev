@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { MAX_HP, BOSS_MAX, story, PICKING } from '../src/games/lkp-game.js';
+import game, { MAX_HP, BOSS_MAX, story, PICKING } from '../src/games/last-known-position/game.js';
 /* (the choosing screens, put away for now in the game, are tested here) */
 PICKING.levelUp = PICKING.weapon = true;
-import { MELEE } from '../src/games/lkp-weapons.js';
-import { LEVELS } from '../src/games/lkp-levels.js';
-import { PAL } from '../src/games/lkp-art.js';
-import { AUTO, POWER, SURGE, APPROACH, ARRIVE, STIR } from '../src/games/lkp-depot.js';
-import { TELL, CHARGE, CHARGE_W, REST, STAGGER, BURN, PHASES, SWEPT, OVERSHOOT, DASH } from '../src/games/lkp-scout.js';
-import { FRONT, SWING, SWING_HIT, FURY, FIGHT_MAX } from '../src/games/lkp-combat.js';
+import { MELEE } from '../src/games/last-known-position/weapons.js';
+import { LEVELS } from '../src/games/last-known-position/levels.js';
+import { PAL } from '../src/games/last-known-position/art.js';
+import { AUTO, POWER, SURGE, APPROACH, ARRIVE, STIR } from '../src/games/last-known-position/depot.js';
+import { TELL, CHARGE, CHARGE_W, REST, STAGGER, BURN, PHASES, SWEPT, OVERSHOOT, DASH } from '../src/games/last-known-position/scout.js';
+import { FRONT, SWING, SWING_HIT, FURY, FIGHT_MAX } from '../src/games/last-known-position/combat.js';
 import { pose } from '../src/tracking/pose.js';
 /* The play itself, without the ship's computer's scenes. */
 story.on = false;

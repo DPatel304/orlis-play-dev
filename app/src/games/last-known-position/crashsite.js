@@ -16,9 +16,9 @@
       lane  -7 ...... -4 ......... -2.3   -1.15  0
 
    L is the level's world palette. */
-import { P } from './lkp-art.js';
-import { glow, mix, rgba } from './lkp-world.js';
-import { word } from './lkp-ui.js';
+import { P } from './art.js';
+import { glow, mix, rgba } from './world.js';
+import { word } from './ui.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IdleWatch, IDLE_AFTER, MOVE } from '../src/session/idle.js';
-import lkp from '../src/games/lkp-game.js';
+import lkp from '../src/games/last-known-position/game.js';
 
 const KEYS = [0, 11, 12, 15, 16, 23, 24, 27, 28];
 const body = (dx = 0) => { const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 1 })); for (const k of KEYS) lm[k] = { x: 0.5 + dx, y: 0.5, v: 1 }; return { present: true, lm }; };

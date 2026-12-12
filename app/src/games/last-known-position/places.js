@@ -3,9 +3,9 @@
    room, the treasure cave with its suits copying the players, and Level
    1's boss, the Sweeper. Drawn when the level's palette has a `world`
    (lkp-art.js hands over to these); L is that world palette. */
-import { P, RUN, HORIZON, sign } from './lkp-art.js';
-import { mix, rgba, glow, cast, tree, PATH_HALF, treeKind, kindOf } from './lkp-world.js';
-import { drawZubuWall, zubuWallSnore, WALL_EYES } from './lkp-zubu.js';
+import { P, RUN, HORIZON, sign } from './art.js';
+import { mix, rgba, glow, cast, tree, PATH_HALF, treeKind, kindOf } from './world.js';
+import { drawZubuWall, zubuWallSnore, WALL_EYES } from './zubu.js';
 
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };

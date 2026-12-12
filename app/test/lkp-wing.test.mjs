@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, AFTER } from '../src/games/lkp-game.js';
+import game, { story, AFTER } from '../src/games/last-known-position/game.js';
 story.on = false;
-import { IN, LIFT, EDGE, LEAP, LOOK, START, TIP, REST, MAX } from '../src/games/lkp-wing.js';
+import { IN, LIFT, EDGE, LEAP, LOOK, START, TIP, REST, MAX } from '../src/games/last-known-position/wing.js';
 import { pose } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;

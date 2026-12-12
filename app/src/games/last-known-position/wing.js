@@ -28,13 +28,11 @@
    World units: one screen height at the normal zoom. The wing is hinged
    at her (0, 0) on the forest floor (y = 0) and runs out right, LW long;
    along it, 0 is her and 1 its tip. Its angle is how far it's lifted. */
-import { pose } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { MarchWatch } from '../tracking/gestures.js';
-import { drawCrystal, PAL } from './lkp-art.js';
-import { treeKind, glow, mix } from './lkp-world.js';
-import { ZUBU, snoreWord, SNORE, garden } from './lkp-zubu.js';
-import { banner, smooth } from './lkp-zip.js';
+import { pose, sfx, MarchWatch } from '../../../kit/index.js';
+import { drawCrystal, PAL } from './art.js';
+import { treeKind, glow, mix } from './world.js';
+import { ZUBU, snoreWord, SNORE, garden } from './zubu.js';
+import { banner, smooth } from './zip.js';
 
 /* Seconds: walking on before it moves; the most the climb can take (it
    tops out at its highest after LIFT); waiting at the edge for the jump;

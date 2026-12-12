@@ -22,15 +22,13 @@
    The world's in metres: x across, z away from where they woke (the
    cliff edge at the far end of the hilltop, the valley below it); the
    camera a point, a height and a heading, looking level at the horizon. */
-import { pose, L as LM } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { PAL } from './lkp-art.js';
-import { worldOverlook, treeKind } from './lkp-world.js';
-import { shipAt } from './lkp-places.js';
-import { banner, smooth } from './lkp-zip.js';
-import { TITLE } from './lkp-title.js';
-import { plate, SOFT_INK } from './lkp-ui.js';
-import { vbandIn } from '../ui/draw-cache.js';
+import { pose, L as LM, sfx, vbandIn } from '../../../kit/index.js';
+import { PAL } from './art.js';
+import { worldOverlook, treeKind } from './world.js';
+import { shipAt } from './places.js';
+import { banner, smooth } from './zip.js';
+import { TITLE } from './title.js';
+import { plate, SOFT_INK } from './ui.js';
 
 export const SHIP = 7, CORE = 4, WALK = 9, CLIMB = 16, CREST = 4.5, LOOK = 16, SLIDE = 2.4;
 export const PULL = 0.16, CREEP = 0.025, HELP = 0.35;

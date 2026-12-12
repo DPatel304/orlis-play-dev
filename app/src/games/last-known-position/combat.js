@@ -37,11 +37,9 @@
    down, the core - as `part`s among them: they don't walk or nibble, but
    the crew hit them like anything else in reach (`wide` ones from
    further across), and a hop's shot can reach them. */
-import { RUN, P } from './lkp-art.js';
-import { pose } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { ClapWatch, CrankWatch } from '../tracking/gestures.js';
-import { arms, armored, teamBonus, STANDARD, TEAM } from './lkp-weapons.js';
+import { RUN, P } from './art.js';
+import { pose, sfx, ClapWatch, CrankWatch } from '../../../kit/index.js';
+import { arms, armored, teamBonus, STANDARD, TEAM } from './weapons.js';
 
 /* A rustbot: its health, its nibble, how often, and how far across (lanes)
    it reaches. */

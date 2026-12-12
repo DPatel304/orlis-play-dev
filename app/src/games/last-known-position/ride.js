@@ -16,12 +16,10 @@
 
    Sitting down is fine while it lasts: the camera keeps players who sit
    (pose.keepSitters). */
-import { drawZubu, ZUBU } from './lkp-zubu.js';
-import { pose, PLAYER_COLORS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { MarchWatch } from '../tracking/gestures.js';
-import { P, RUN } from './lkp-art.js';
-import { banner, smooth } from './lkp-zip.js';
+import { drawZubu, ZUBU } from './zubu.js';
+import { pose, PLAYER_COLORS, sfx, MarchWatch } from '../../../kit/index.js';
+import { P, RUN } from './art.js';
+import { banner, smooth } from './zip.js';
 
 /* How far ahead it is to start with (depths, and never further); its
    pace, ambling (of the game's SPEED); how fast the crew close the gap

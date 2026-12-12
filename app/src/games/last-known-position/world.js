@@ -18,8 +18,8 @@
    The path bends (lkp-art.js BEND): gentle curves, and now and then a
    sharp turn - all automatic, nothing for the players to do. A turn swings
    the panorama round. */
-import { P, HORIZON, RUN, BEND, FOG, groundTop } from './lkp-art.js';
-import { vband, vbandIn, scaledTo, sprite } from '../ui/draw-cache.js';
+import { P, HORIZON, RUN, BEND, FOG, groundTop } from './art.js';
+import { vband, vbandIn, scaledTo, sprite } from '../../../kit/index.js';
 
 /* Little helpers. */
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
