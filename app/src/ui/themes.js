@@ -38,6 +38,16 @@ export const THEMES = {
     clouds: [['cloud-puffy', 0.14, 0.24, 0.1, 0], ['cloud-long', 0.6, 0.34, 0.04, 2], ['cloud-small', 0.4, 0.14, 0.05, 4]],
     far: null, mid: ['layer-sea', 0.77, 0.23, 0, 1.2], near: ['layer-sand', 1.0, 0.32, 0.2, 1.2],
     tree: null, trees: []
+  },
+  /* Neon Night: Glow Beats' night party (the owner, 2026-12-12: "Glow beats should be its own theme" ... "Neon night it is"): the same hill shapes as
+     Spring, painted dark with glowing neon edges, soft lilac wisps for clouds, a painted crescent moon (the 'moon' slot) and glowing trees standing
+     bright in front of the middle hills */
+  neon: {
+    sky: ['night.sky', 'night.dusk'],
+    clouds: [['wisp', 0.24, 0.2, 0.05, 0], ['wisp', 0.66, 0.12, 0.035, 2]],
+    far: ['layer-far@neon', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@neon', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@neon', 1.0, 0.3, 0.3, 1.5],
+    tree: 'neon-tree', bright: true, treesOn: 'mid',
+    trees: [[0.12, 0.16, 0.03, false], [0.81, 0.19, 0.03, true]]
   }
 };
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);
