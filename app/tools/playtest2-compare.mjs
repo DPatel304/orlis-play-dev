@@ -12,7 +12,7 @@ const med = (x) => { const v = x.filter(n => n != null && Number.isFinite(n)).so
 const mean = (x) => { const v = x.filter(n => n != null && Number.isFinite(n)); return v.length ? v.reduce((s, n) => s + n, 0) / v.length : null; };
 const f = (v, d = 0) => v == null ? '-' : String(Math.round(v * 10 ** d) / 10 ** d);
 const LU = { '1c': '1 child', '1a': '1 adult', '4c': '4 children', '4m': 'family' };
-const GAMES = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home', 'made-collect', 'made-dodge', 'made-keepup', 'made-stack', 'castle-defense', 'last-known-position', 'peekaboo'];
+const GAMES = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home', 'made-collect', 'made-dodge', 'made-keepup', 'made-stack', 'castle-defense', 'last-known-position'];
 const pick = (d, g, lu, mode = 'assist', cap = 4) => d.runs.filter(r => r.game === g && r.lineup === lu && r.mode === mode && r.cap === cap && !r.error);
 const kids = (r) => r.players.filter(p => p.who === 'child'), ads = (r) => r.players.filter(p => p.who === 'adult');
 const stat = (rs) => rs.length ? {

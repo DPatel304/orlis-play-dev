@@ -39,7 +39,6 @@ export const BLURB = {
   'keep-it-up': 'Keep the big beach ball floating up together',
   'ptero-flight': 'Spread your arms like wings and glide over a world of dinosaurs',
   'save-the-harvest': 'Pick the fruit before the cheeky raven gets it!',
-  'peekaboo': 'One hides with the PlayPad, the rest hunt with a lantern!',
   'cubions-long-way-home': 'A funny story about a little cube learning to move.',
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
@@ -132,7 +131,7 @@ export function looks(g){
 }
 
 /* Games kept off the home screen for now (still there, just not shown). */
-export const HIDDEN = new Set(['last-known-position', 'castle-defense', 'peekaboo', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'save-the-harvest', 'cubions-long-way-home']);   /* (peekaboo: not in the beta, decision 0072; sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
+export const HIDDEN = new Set(['last-known-position', 'castle-defense', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'save-the-harvest', 'cubions-long-way-home']);   /* (sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
 /* What's been played lately, newest first (Jump back in). */
 const RECENT = 'orlis.recent';
 export const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r : []; } catch { return []; } };
