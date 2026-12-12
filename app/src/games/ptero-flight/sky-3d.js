@@ -74,7 +74,7 @@ export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
    mountain ring wears the painted far strip, the trees are the painted cycad, tall fern and fern bush, each a picture turned to face the camera, and the land wears the painted ground tile's detail (in grey) under its own colours. The kit
    still loads no picture itself (test/kit3d.test.mjs); without pics everything is the code's own, as before.
      createSkyArt(LOOK, { far: img, mid: img, ground: img, trees: [img, img] }) */
-export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { h: [12, 13.5, 4.5], keep: 3, tint: 0.93 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
+export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { keep: 2 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
 export function createSkyArt(look = LOOK, pics = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -291,6 +291,24 @@ export function createSkyArt(look = LOOK, pics = null){
     else { CY(p, 0.28, 0.42, 6.5, trunk, { y: 3.2, rz: 0.12 }, 5); for (let k = 0; k < 6; k++){ const a = k / 6 * TAU; CO(p, 0.8, 4, tint('meadow.leaf', 0.05), { x: Math.cos(a) * 1.6 + 0.4, y: 6.3, z: Math.sin(a) * 1.6, rz: Math.PI / 2 - 0.35, ry: -a, sz: 0.35 }, 4); } }
     return p;
   }
+  /* Dino Valley's trees (the owner, 2026-12-12: "the trees look bad. Can you make them more 3d spherical?"): round, lit 3D canopies made of a few
+     smooth spheres, so they read as solid trees from every side; kind 0 a big round tree, 1 a tall tree with two round tiers, 2 a low round bush */
+  function roundTreeGeo(kind){
+    const p = new Parts(), trunk = tint('earth.bark', 0.1), blob = tint('meadow.deep', 0.0, 'shade');
+    const ball = (r, c, o) => Sp(p, r, tint(c, 0.04), o, 16, 12);
+    if (kind === 0){
+      p.add(new THREE.CircleGeometry(3.4, 10).rotateX(-Math.PI / 2), blob, { x: 1.4, y: 0.35, z: -0.9 });
+      CY(p, 0.45, 0.65, 4, trunk, { y: 2 }, 8);
+      ball(3.2, 'meadow.deep', { y: 6.4 }); ball(2.2, 'meadow.grass', { x: -1.9, y: 7.4, z: 0.9 }); ball(2.1, 'meadow.grass', { x: 1.8, y: 7.1, z: -0.7 }); ball(1.9, 'meadow.leaf', { x: 0.3, y: 8.9, z: 0.4 }); ball(1.7, 'meadow.deep', { x: 0.6, y: 5.6, z: 2 });
+    } else if (kind === 1){
+      p.add(new THREE.CircleGeometry(2.8, 10).rotateX(-Math.PI / 2), blob, { x: 1.2, y: 0.35, z: -0.8 });
+      CY(p, 0.35, 0.55, 8, trunk, { y: 4 }, 8);
+      ball(2.6, 'meadow.deep', { y: 6.2 }); ball(2.1, 'meadow.grass', { x: 0.4, y: 9.2, z: -0.3 }); ball(1.5, 'meadow.leaf', { x: -0.3, y: 11.4, z: 0.3 });
+    } else {
+      ball(1.6, 'meadow.deep', { y: 1.1, sy: 0.85 }); ball(1.2, 'meadow.grass', { x: 1.3, y: 1.0, z: 0.5, sy: 0.85 }); ball(1.1, 'meadow.leaf', { x: -1.1, y: 1.2, z: -0.4, sy: 0.85 });
+    }
+    return p;
+  }
   function longneckGeo(c = 'dusk.deep'){
     const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), ink = col('shade.ink');
     Sp(p, 3, b, { y: 4.4, sx: 1.45, sy: 0.85 }, 12, 8);
@@ -323,24 +341,9 @@ export function createSkyArt(look = LOOK, pics = null){
     const m = new THREE.InstancedMesh(g, o.mat || S.lit, cap); m.count = 0; m.castShadow = !!o.cast; m.receiveShadow = !!o.receive; m.frustumCulled = false;
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.scene.add(m); return m;
   }
-  /* a painted tree (Dino Valley): one picture that always turns to face the camera (a billboard, in the vertex shader), its foot at the instance's spot, h tall times
-     the instance's scale, unlit (its own painted light) but in the fog. Never seen edge-on, so it never thins to a stick (the owner, 2026-12-12: "the trees look ugly") */
-  function cardTrees(tex, im, cap, h){
-    const w = h * im.width / im.height;
-    const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0); S.geos.add(g);
-    const k = DINO3D.tree.tint, m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), alphaTest: 0.5, side: THREE.DoubleSide, fog: true }); S.mats.add(m);
-    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-float bbS = length(instanceMatrix[0].xyz);
-mvPosition.xy += position.xy * bbS;
-gl_Position = projectionMatrix * mvPosition;`); };
-    m.customProgramCacheKey = () => 'pterry-billboard';
-    const im2 = new THREE.InstancedMesh(g, m, cap); im2.count = 0; im2.frustumCulled = false; im2.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.scene.add(im2); return im2;
-  }
   function buildInstanced(){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
-    const cards = (P.trees || []).map(im => picTex(im)).filter(Boolean);
-    S.cards = cards.length > 0;
-    S.trees = cards.length ? [0, 1, 2].map(k => cardTrees(cards[k % cards.length], P.trees[k % cards.length], cap, DINO3D.tree.h[k])) : [0, 1, 2].map(k => instanced(treeGeo(k), cap));
+    S.trees = [0, 1, 2].map(k => instanced((P.far ? roundTreeGeo : treeGeo)(k), cap, P.far ? { cast: true } : undefined));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
@@ -357,7 +360,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     for (const ch of S.chunks.values()){
       const d = Math.max(Math.abs(ch.ci - S.ci), Math.abs(ch.cj - S.cj)); if (d > RING) continue;      /* the land ring's outer chunks are bare (they sit in the haze) */
       const nt = d === RING ? Math.floor(ch.trees.length * 0.4) : ch.trees.length;                    /* fewer trees in the outer tree ring: they are far and small */
-      for (let q = 0; q < nt; q += S.cards ? DINO3D.tree.keep : 1){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
+      for (let q = 0; q < nt; q += P.far ? DINO3D.tree.keep : 1){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
       for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
       for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
     }
