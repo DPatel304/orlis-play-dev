@@ -16,7 +16,7 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | basket-back, basket-front | round 3: basket-back_5, basket-front_6 (the owner's pick in the Art picker) | woven; img2img from a drawn layout at 0.6 / 0.78 |
 | squirrel-run | feedback batch 1, try 4 (less realistic, the owner 2026-12-11) | its ground shadow taken out (squirrel-sit removed, 2026-12-11) |
 | bluebird-up, bluebird-down | round 3: side-up_4, side-down_4 | side-on, a 2-frame flap; img2img from a drawn layout at 0.65 |
-| autumn-tree | round 3: autumn-tree_7 (the owner's pick in the Art picker) | Leaf Pile's big tree; img2img at 0.8 |
+| autumn-tree | round 3: autumn-tree_7 (the owner's pick in the Art picker), smoothed 2026-12-12 (the owner: "slightly smoother and less ruffly": its outline rounded and its loose leaves taken off with a soft blur-and-threshold of its cut-out, its colours quietened with a 7 px median; the unsmoothed one is autumn-tree~4) | Leaf Pile's big tree; img2img at 0.8 |
 | butterfly | feedback batch 1, try 1 | sky blue and lilac (the owner asked for new colours, 2026-12-11) |
 | (cloud-1, cloud-2) | | removed 2026-12-11, never used |
 | tree-green, tree-green~2 | batch 2 (2026-12-11): try 0 (the owner's bushy tree #1 from the style set, seed 608001) and try 2 | Save the Harvest's tree; a white gap by the trunk taken out |
@@ -56,5 +56,5 @@ the Remote Control session's background-removed cutouts were trimmed and resized
 Feedback batch 1 (2026-12-11, the owner's asset review): the Remote Control session's cutouts, trimmed and resized the same way; its log: `art/pilot/log-feedback1.jsonl`.
 Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`). Batch 3: `art/pilot/log-batch3.jsonl`. Layers: `art/pilot/log-layers.jsonl`, `art/pilot/log-layers2.jsonl`. Clouds: `art/pilot/log-clouds.jsonl`. Sun: `art/pilot/log-sun.jsonl`. Summer: `art/pilot/log-summer.jsonl`. Winter: `art/pilot/log-winter.jsonl`, `art/pilot/log-winter-v2.jsonl`. Spring from above: `art/pilot/log-spring-top-down.jsonl`. Neon Night: `art/pilot/log-neon-night.jsonl`. Playroom: `art/pilot/log-playroom.jsonl`. Leftovers: `art/pilot/log-leftovers.jsonl`, `art/pilot/log-snow-cottage-a.jsonl`. Candy Town: `art/pilot/log-candy-town.jsonl`. Sketchbook: `art/pilot/log-sketchbook.jsonl`. House box: `art/pilot/log-house-box.jsonl`.
 
-Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 8 and 5; 8 had a white gap by the trunk taken out), basket-front~2 (try 7),
+Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 8 and 5; 8 had a white gap by the trunk taken out), autumn-tree~4 (try 7 as it was before it was smoothed), basket-front~2 (try 7),
 bluebird-up~2 and bluebird-down~2 (tries 2 and 3).
