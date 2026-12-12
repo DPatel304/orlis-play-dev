@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Orlis Home: ten looks</title>
+<style>
+@font-face{ font-family:Outfit; src:url(outfit-Regular.woff2); font-weight:400; }
+@font-face{ font-family:Outfit; src:url(outfit-Bold.woff2); font-weight:700; }
+@font-face{ font-family:Fredoka; src:url(fredoka.woff2); }
+*{ box-sizing:border-box; margin:0; padding:0; }
+:root{ --ink:#1d1b2e; --blue:#3da9ff; --violet:#8b5cf6; --grad:linear-gradient(120deg,#3da9ff,#8b5cf6); --gold:#ffd24a; }
+body{ width:1920px; height:1080px; overflow:hidden; font-family:Outfit,sans-serif; color:#fff; background:#14112a; position:relative; }
+.abs{ position:absolute; }
+.cover{ background:center/cover no-repeat; border-radius:22px; box-shadow:0 10px 28px rgba(10,6,30,.4); }
+.lit{ outline:6px solid #fff; outline-offset:4px; transform:scale(1.06); z-index:3; box-shadow:0 18px 40px rgba(10,6,30,.55); }
+.av{ background:center bottom/contain no-repeat; }
+.pill{ display:inline-flex; align-items:center; gap:12px; border-radius:999px; padding:14px 30px; font-weight:700; font-size:28px; }
+.play{ background:#fff; color:var(--ink); }
+.ghost{ background:rgba(255,255,255,.18); color:#fff; backdrop-filter:blur(8px); }
+.tri{ width:0; height:0; border-left:22px solid currentColor; border-top:14px solid transparent; border-bottom:14px solid transparent; }
+.lab{ font-weight:700; font-size:30px; text-shadow:0 2px 8px rgba(10,6,30,.5); }
+.small{ font-size:22px; opacity:.85; }
+.logo{ display:flex; align-items:center; gap:14px; font-weight:700; font-size:36px; }
+.sq{ display:inline-block; border-radius:9px; }
+.shade{ text-shadow:0 2px 10px rgba(10,6,30,.6); }
+.tab{ font-size:28px; font-weight:700; opacity:.7; } .tab.on{ opacity:1; border-bottom:5px solid #fff; padding-bottom:6px; }
+.chip{ border-radius:999px; padding:10px 24px; font-size:24px; font-weight:700; background:rgba(255,255,255,.12); }
+.chip.on{ background:#fff; color:var(--ink); }
+.snow{ position:absolute; inset:0; pointer-events:none; }
+</style></head>
+<body>
+<script type="module">
+const M = await (await fetch('assets/manifest.json')).json();
+const G = Object.fromEntries(M.games.map(g => [g.id, g]));
+const v = Number(new URLSearchParams(location.search).get('v') || 1);
+const A = (p) => 'assets/' + p.replace(/^assets\//, '');
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+const add = (html, to = document.body) => to.appendChild(el(html));
+const sq = (id) => A(G[id].sq), wide = (id) => A(G[id].wide), art = (id) => A(G[id].art);
+const av = (col, pose = 'wave') => A(M.avatars[col + '-' + pose]);
+const face = (col) => A(M.faces[col]);
+const theme = (s = 'winter') => A(M.themes[s]);
+const logo = (size = 36) => `<div class="logo" style="font-size:${size}px"><span style="position:relative;width:${size * 1.25}px;height:${size * 1.25}px"><i class="sq abs" style="left:0;bottom:0;width:58%;height:58%;background:var(--blue)"></i><i class="sq abs" style="right:0;top:0;width:52%;height:52%;background:var(--violet);transform:rotate(10deg)"></i></span>Orlis Play</div>`;
+const players = (n = '1-4') => `<span style="display:inline-flex;align-items:center;gap:8px"><svg width="30" height="26" viewBox="0 0 30 26"><circle cx="11" cy="7" r="6" fill="#fff"/><path d="M0 26c0-7 5-11 11-11s11 4 11 11z" fill="#fff"/><circle cx="22" cy="8" r="5" fill="#fff" opacity=".6"/><path d="M19 16c6 0 11 3 11 10h-6c0-4-2-7-5-10z" fill="#fff" opacity=".6"/></svg>${n}</span>`;
+const snow = (n = 60, seed = 3) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let o = ''; for (let i = 0; i < n; i++) o += `<circle cx="${r() * 1920}" cy="${r() * 1080}" r="${2 + r() * 5}" fill="#fff" opacity="${0.4 + r() * 0.5}"/>`; return `<svg class="snow" viewBox="0 0 1920 1080">${o}</svg>`; };
+const PLAY = ['pop-party', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight', 'white-water'];
+const NEW = ['snowman-rescue', 'pips-way-home', 'big-swing', 'tumble-town', 'apple-catch', 'glow-beats', 'tiny-dash'];
+const TEAM = ['save-the-harvest', 'stack-it-high', 'move-train', 'sleepy-bear', 'ninja-course', 'mirror-me', 'paint-plane'];
+const family = [['Leo', 'pink'], ['Mum', 'sky'], ['Maya', 'green'], ['Dad', 'yellow']];
+
+const V = {};
+/* 1. Streaming: a big featured banner, shelves of wide cards */
+V[1] = () => {
+  document.body.style.background = '#0f0c22';
+  add(`<div class="abs" style="inset:0 0 auto 0;height:760px;background:url(${art('snowman-rescue')}) center 30%/cover"></div>`);
+  add(`<div class="abs" style="inset:0 0 auto 0;height:762px;background:linear-gradient(90deg,rgba(15,12,34,.92) 0,rgba(15,12,34,.55) 38%,rgba(15,12,34,0) 62%),linear-gradient(180deg,rgba(15,12,34,0) 55%,#0f0c22 100%)"></div>`);
+  add(`<div class="abs" style="left:90px;top:44px;display:flex;align-items:center;gap:60px">${logo(34)}<span class="tab on">Home</span><span class="tab">Discover</span><span class="tab">Create</span></div>`);
+  add(`<div class="abs av" style="right:70px;top:30px;width:84px;height:84px;background-image:url(${face('pink')})"></div>`);
+  add(`<div class="abs" style="left:90px;top:160px;width:760px"><div class="small" style="font-weight:700;letter-spacing:.16em;color:var(--gold)">NEW THIS WINTER</div><div style="font:700 104px/1 Fredoka,Outfit;margin:14px 0 20px" class="shade">Snowman Rescue</div><div style="font-size:30px;line-height:1.35;opacity:.92" class="shade">Roll the snow, stack the snowman, and save him before the sun comes out. Everyone together.</div><div style="display:flex;gap:20px;margin-top:36px;align-items:center"><span class="pill play"><i class="tri"></i>Play</span><span class="pill ghost">How to play</span><span class="small" style="margin-left:10px">${players()}</span></div></div>`);
+  const shelf = (title, ids, top, lit = -1) => add(`<div class="abs" style="left:90px;top:${top}px;right:0"><div class="lab" style="margin-bottom:18px">${title}</div><div style="display:flex;gap:22px">${ids.map((id, i) => `<div class="cover ${i === lit ? 'lit' : ''}" style="flex:none;width:400px;height:225px;background-image:url(${wide(id)})"></div>`).join('')}</div></div>`);
+  shelf('Keep playing', PLAY, 720, 0);
+  shelf('Snow day games', NEW, 1030);
+};
+/* 2. Lobby: the family's characters big on the season's land, one Play button */
+V[2] = () => {
+  add(`<div class="abs" style="inset:0;background:url(${theme('winter')}) center/cover"></div>`);
+  add(snow(80));
+  add(`<div class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 70%,rgba(255,255,255,0) 40%,rgba(20,14,44,.35) 100%)"></div>`);
+  add(`<div class="abs" style="left:60px;top:40px;display:flex;gap:50px;align-items:center;color:var(--ink)">${logo(34)}<span class="tab on" style="border-color:var(--ink)">Lobby</span><span class="tab">Games</span><span class="tab">My look</span><span class="tab">Create</span></div>`);
+  add(`<div class="abs" style="right:60px;top:36px;background:rgba(29,27,46,.75);border-radius:24px;padding:16px 26px;display:flex;gap:18px;align-items:center"><div style="width:240px"><div class="small" style="font-weight:700">Winter gifts</div><div style="height:14px;border-radius:7px;background:rgba(255,255,255,.2);margin-top:10px"><div style="width:62%;height:100%;border-radius:7px;background:var(--gold)"></div></div></div><span style="font-weight:700;font-size:26px">5 / 8</span></div>`);
+  const spots = [[960, 900, 580, 'Leo', 'pink', 'cheer'], [660, 840, 380, 'Mum', 'sky', 'wave'], [1260, 840, 380, 'Maya', 'green', 'wave']];
+  for (const [x, foot, h, n, col, pose] of spots){
+    add(`<div class="abs av" style="left:${x - h / 2}px;top:${foot - h}px;width:${h}px;height:${h}px;background-image:url(${av(col, pose)})"></div>`);
+    add(`<div class="abs" style="left:${x - 150}px;top:${foot + 6}px;width:300px;text-align:center"><span class="pill" style="background:${n === 'Leo' ? '#fff' : 'rgba(29,27,46,.7)'};color:${n === 'Leo' ? 'var(--ink)' : '#fff'};padding:8px 24px;font-size:${n === 'Leo' ? 30 : 24}px">${n}${n === 'Leo' ? ' (you)' : ''}</span></div>`);
+  }
+  add(`<div class="abs" style="left:260px;top:560px;width:200px;text-align:center"><div style="width:150px;height:150px;margin:0 auto;border:5px dashed rgba(29,27,46,.45);border-radius:30px;display:flex;align-items:center;justify-content:center;font-size:80px;color:rgba(29,27,46,.55);font-weight:700">+</div><div style="color:var(--ink);font-weight:700;font-size:22px;margin-top:10px">Step in to join</div></div>`);
+  add(`<div class="abs" style="right:60px;bottom:50px;width:420px;background:rgba(29,27,46,.82);border-radius:30px;padding:20px"><div class="cover" style="height:236px;background-image:url(${wide('snowman-rescue')})"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><span class="small">${players()}</span><span class="pill" style="background:var(--gold);color:var(--ink);font-size:40px;padding:16px 50px">PLAY</span></div></div>`);
+  add(`<div class="abs" style="left:60px;bottom:50px;display:flex;gap:16px">${['pop-party', 'keep-it-up', 'leaf-pile'].map(id => `<div class="cover" style="width:130px;height:130px;background-image:url(${sq(id)})"></div>`).join('')}<div class="cover" style="width:130px;height:130px;background:rgba(29,27,46,.75);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px">All games</div></div>`);
+};
+/* 3. Grid: a dense wall of games with your character in the corner */
+V[3] = () => {
+  document.body.style.background = 'linear-gradient(180deg,#232046,#15122c)';
+  add(`<div class="abs" style="left:0;top:0;right:0;height:110px;background:rgba(255,255,255,.06);display:flex;align-items:center;gap:56px;padding:0 60px">${logo(32)}<span class="tab on">Home</span><span class="tab">Discover</span><span class="tab">Create</span><span class="tab">Family</span><span style="flex:1"></span><span class="chip" style="display:flex;align-items:center;gap:12px"><i class="av" style="width:40px;height:40px;display:inline-block;background-image:url(${face('pink')})"></i>Leo</span></div>`);
+  add(`<div class="abs" style="left:60px;top:150px;width:330px;height:880px;border-radius:30px;background:url(${theme('winter')}) 30% center/cover;overflow:hidden"><div class="abs av" style="left:-10px;right:-10px;bottom:150px;height:440px;background-image:url(${av('pink', 'wave')})"></div><div class="abs" style="left:0;right:0;bottom:0;height:150px;background:rgba(29,27,46,.82);padding:22px 26px"><div style="font-weight:700;font-size:34px">Hi, Leo!</div><div class="small" style="margin-top:6px">3 gifts waiting</div><div class="pill play" style="margin-top:12px;padding:8px 20px;font-size:22px">Change my look</div></div></div>`);
+  const ids = [...PLAY, ...NEW, ...TEAM].slice(0, 18);
+  add(`<div class="abs" style="left:430px;top:150px;right:60px"><div class="lab" style="margin-bottom:16px">Continue</div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">${ids.map((id, i) => `<div><div class="cover ${i === 0 ? 'lit' : ''}" style="aspect-ratio:1;background-image:url(${sq(id)})"></div><div style="font-weight:700;font-size:22px;margin-top:10px">${G[id].name}</div><div class="small" style="font-size:18px">${['92% liked', 'Played 12 times', 'New', '1-4 players', 'Team', 'Calm'][i % 6]}</div></div>`).join('')}</div></div>`);
+};
+/* 4. Feed: a side bar, topic chips and a grid of wide pictures with who played */
+V[4] = () => {
+  document.body.style.background = '#16132e';
+  add(`<div class="abs" style="left:0;top:0;bottom:0;width:150px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;padding-top:36px;gap:44px">${logo(0).replace('Orlis Play', '')}${['Home', 'Discover', 'Create', 'Family', 'Gifts'].map((t, i) => `<div style="text-align:center;opacity:${i ? .65 : 1}"><div style="width:56px;height:56px;border-radius:16px;margin:0 auto 8px;background:${i ? 'rgba(255,255,255,.2)' : 'var(--grad)'}"></div><div style="font-size:20px;font-weight:700">${t}</div></div>`).join('')}</div>`);
+  add(`<div class="abs" style="left:200px;top:40px;right:60px;display:flex;gap:16px;align-items:center">${['All', 'Winter', 'Move', 'Play as a team', 'Head to head', 'Wind down', 'New'].map((t, i) => `<span class="chip ${i === 1 ? 'on' : ''}">${t}</span>`).join('')}<span style="flex:1"></span><i class="av" style="width:72px;height:72px;display:block;background-image:url(${face('pink')})"></i></div>`);
+  const ids = ['snowman-rescue', 'pips-way-home', 'pop-party', 'keep-it-up', 'big-swing', 'tumble-town', 'leaf-pile', 'sky-painter'];
+  const who = [['pink', 'green'], ['sky'], ['pink', 'sky', 'green', 'yellow'], ['green'], [], ['yellow', 'pink'], ['sky'], []];
+  const meta = ['New this week', 'Played yesterday', 'Your favourite', 'Played 3 days ago', 'Try something new', 'Played last week', 'Played 2 weeks ago', 'Family pick'];
+  add(`<div class="abs" style="left:200px;top:140px;right:60px;display:grid;grid-template-columns:repeat(4,1fr);gap:40px 30px">${ids.map((id, i) => `<div><div class="cover ${i === 0 ? 'lit' : ''}" style="aspect-ratio:16/9;background-image:url(${wide(id)});position:relative">${i < 2 ? `<span class="abs" style="right:14px;bottom:12px;background:rgba(10,6,30,.8);border-radius:8px;padding:4px 12px;font-size:20px;font-weight:700">${i ? '2 min rounds' : 'NEW'}</span>` : ''}</div><div style="display:flex;gap:14px;margin-top:16px"><div style="display:flex">${(who[i].length ? who[i] : ['purple']).map((c, k) => `<i class="av" style="width:52px;height:52px;display:block;margin-left:${k ? -18 : 0}px;background-image:url(${face(c)})"></i>`).join('')}</div><div><div style="font-weight:700;font-size:28px">${G[id].name}</div><div class="small" style="font-size:20px">${meta[i]}</div></div></div></div>`).join('')}</div>`);
+};
+/* 5. World map: the games stand around the season's land, your character in the middle */
+V[5] = () => {
+  add(`<div class="abs" style="inset:0;background:url(${theme('winter')}) center/cover"></div>`);
+  add(snow(50, 9));
+  add(`<div class="abs" style="left:60px;top:40px;color:var(--ink)">${logo(34)}</div>`);
+  add(`<div class="abs" style="right:60px;top:36px;color:var(--ink);font-weight:700;font-size:30px;background:rgba(255,255,255,.75);border-radius:999px;padding:12px 28px">Winter Village</div>`);
+  const posts = [['snowman-rescue', 300, 470, 260, 1], ['pop-party', 640, 300, 210], ['keep-it-up', 1230, 300, 210], ['pips-way-home', 1590, 470, 260], ['leaf-pile', 380, 830, 230], ['sky-painter', 1500, 830, 230], ['big-swing', 960, 210, 190]];
+  for (const [id, x, y, s, lit] of posts){
+    add(`<div class="abs" style="left:${x - 8}px;top:${y + s / 2}px;width:16px;height:${s * 0.55}px;background:#8a5a3c;border-radius:6px"></div>`);
+    add(`<div class="abs cover ${lit ? 'lit' : ''}" style="left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;background-image:url(${sq(id)});border:6px solid #fff"></div>`);
+  }
+  add(`<div class="abs" style="left:760px;top:900px;width:400px;height:60px;border-radius:50%;background:rgba(29,27,46,.18)"></div>`);
+  add(`<div class="abs av" style="left:735px;top:430px;width:450px;height:500px;background-image:url(${av('pink', 'cheer')})"></div>`);
+  add(`<div class="abs" style="left:560px;top:960px;width:800px;text-align:center;color:var(--ink);font-weight:700;font-size:30px">Walk Leo to a game, or press OK on one</div>`);
+  add(`<div class="abs" style="left:150px;top:640px;background:#fff;color:var(--ink);border-radius:18px;padding:12px 20px;font-weight:700;font-size:24px">Snowman Rescue ${players().replace(/#fff/g, '#1d1b2e')}</div>`);
+};
+/* 6. Spotlight: one game huge in the middle, the next ones fanned to the sides */
+V[6] = () => {
+  add(`<div class="abs" style="inset:0;background:url(${art('pop-party')}) center/cover;filter:blur(30px) brightness(.55);transform:scale(1.1)"></div>`);
+  add(`<div class="abs" style="left:60px;top:40px">${logo(34)}</div>`);
+  add(`<div class="abs av" style="right:60px;top:24px;width:96px;height:96px;background-image:url(${face('pink')})"></div>`);
+  const ring = [['sky-painter', -2], ['leaf-pile', -1], ['pop-party', 0], ['keep-it-up', 1], ['ptero-flight', 2]];
+  for (const [id, k] of ring){
+    const s = k === 0 ? 560 : 380 - Math.abs(k) * 50, x = 960 + k * 420 - Math.sign(k) * (Math.abs(k) - 1) * 80, y = 470;
+    add(`<div class="abs cover ${k === 0 ? 'lit' : ''}" style="left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;background-image:url(${sq(id)});transform:perspective(1200px) rotateY(${-k * 18}deg) ${k === 0 ? 'scale(1)' : ''};opacity:${1 - Math.abs(k) * 0.2};z-index:${5 - Math.abs(k)};border-radius:36px"></div>`);
+  }
+  add(`<div class="abs" style="left:0;right:0;top:790px;text-align:center"><div style="font:700 72px/1 Fredoka,Outfit" class="shade">Pop Party</div><div style="margin-top:18px;font-size:28px;opacity:.9">${players()} &nbsp; · &nbsp; Pop the balloons before they float away</div><div style="margin-top:30px;display:flex;justify-content:center;gap:20px"><span class="pill play" style="font-size:34px;padding:18px 54px"><i class="tri"></i>Play</span></div></div>`);
+  add(`<div class="abs av" style="left:40px;bottom:0;width:340px;height:420px;background-image:url(${av('pink', 'cheer')})"></div>`);
+  add(`<div class="abs" style="left:0;right:0;bottom:26px;display:flex;justify-content:center;gap:12px">${[0, 1, 2, 3, 4, 5].map(i => `<i style="width:${i === 2 ? 40 : 14}px;height:14px;border-radius:7px;background:#fff;opacity:${i === 2 ? 1 : .4}"></i>`).join('')}</div>`);
+};
+/* 7. Split: your corner on the left (character, season, gifts), a list of big game cards on the right */
+V[7] = () => {
+  document.body.style.background = '#17142f';
+  add(`<div class="abs" style="left:0;top:0;bottom:0;width:720px;background:url(${theme('winter')}) 40% center/cover"></div>`);
+  add(snow(30, 5).replace('class="snow"', 'class="snow" style="width:720px"'));
+  add(`<div class="abs" style="left:0;top:0;bottom:0;width:720px;background:linear-gradient(90deg,rgba(23,20,47,0) 70%,#17142f)"></div>`);
+  add(`<div class="abs" style="left:60px;top:40px;color:var(--ink)">${logo(34)}</div>`);
+  add(`<div class="abs av" style="left:130px;top:150px;width:480px;height:560px;background-image:url(${av('pink', 'wave')})"></div>`);
+  add(`<div class="abs" style="left:60px;bottom:60px;width:600px;background:rgba(29,27,46,.85);border-radius:30px;padding:28px 34px"><div style="font-weight:700;font-size:44px">Leo</div><div style="display:flex;gap:30px;margin-top:16px;font-size:24px"><span><b style="color:var(--gold);font-size:34px">48</b> stars</span><span><b style="font-size:34px">3</b> gifts to open</span><span><b style="font-size:34px">12</b> games</span></div><div style="display:flex;gap:14px;margin-top:22px"><span class="pill play" style="font-size:22px;padding:10px 22px">Change my look</span><span class="pill ghost" style="font-size:22px;padding:10px 22px">Switch player</span></div></div>`);
+  const list = [['snowman-rescue', 'New this winter', 'Roll the snow and save the snowman.'], ['pop-party', 'Play again', 'Pop the balloons before they float away.'], ['keep-it-up', 'Your best: 41', 'Keep the beach ball up together.'], ['pips-way-home', 'New this winter', 'Help Pip cross the ice back home.']];
+  add(`<div class="abs" style="left:780px;top:50px;right:60px"><div class="lab" style="margin-bottom:24px;font-size:36px">Pick a game</div>${list.map(([id, tag, line], i) => `<div class="${i === 0 ? 'lit' : ''}" style="display:flex;gap:30px;align-items:center;background:rgba(255,255,255,${i === 0 ? .14 : .06});border-radius:28px;padding:18px;margin-bottom:26px;transform:none;outline-offset:2px"><div class="cover" style="width:400px;height:200px;flex:none;background-image:url(${wide(id)})"></div><div><div class="small" style="color:var(--gold);font-weight:700">${tag}</div><div style="font-weight:700;font-size:42px;margin:6px 0">${G[id].name}</div><div style="font-size:24px;opacity:.85">${line}</div><div class="small" style="margin-top:10px">${players()}</div></div></div>`).join('')}</div>`);
+};
+/* 8. Bento: tiles of different sizes, each a different thing (the featured game, you, gifts, the season, games) */
+V[8] = () => {
+  document.body.style.background = '#efeaf8';
+  add(`<div class="abs" style="left:60px;top:36px;color:var(--ink);display:flex;gap:56px;align-items:center">${logo(34)}<span class="tab on" style="border-color:var(--ink)">Home</span><span class="tab">Discover</span><span class="tab">Create</span></div>`);
+  const T = (x, y, w, h, inner, bg = '', cls = '') => add(`<div class="abs ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:32px;overflow:hidden;box-shadow:0 10px 30px rgba(29,27,46,.18);${bg}">${inner}</div>`);
+  T(60, 130, 900, 560, `<div class="abs" style="inset:0;background:url(${art('snowman-rescue')}) center/cover"></div><div class="abs" style="inset:0;background:linear-gradient(0deg,rgba(15,12,34,.9),rgba(15,12,34,.4) 45%,rgba(15,12,34,0) 65%)"></div><div class="abs" style="left:44px;bottom:44px"><div class="small" style="color:var(--gold);font-weight:700">NEW THIS WINTER</div><div style="font:700 72px/1 Fredoka,Outfit;margin:10px 0 24px">Snowman Rescue</div><span class="pill play"><i class="tri"></i>Play</span></div>`, '', 'lit');
+  T(990, 130, 420, 560, `<div class="abs" style="inset:0;background:url(${theme('winter')}) 60% center/cover"></div><div class="abs av" style="left:20px;right:20px;top:40px;bottom:90px;background-image:url(${av('pink', 'cheer')})"></div><div class="abs" style="left:0;right:0;bottom:0;height:90px;background:rgba(29,27,46,.82);display:flex;align-items:center;justify-content:space-between;padding:0 28px"><b style="font-size:32px">Leo</b><span class="small">My look ›</span></div>`);
+  T(1440, 130, 420, 265, `<div style="padding:30px;color:var(--ink)"><div style="font-weight:700;font-size:30px">This week's gifts</div><div style="display:flex;gap:16px;margin-top:22px">${['#ff7aa8', '#3da9ff', '#ffd24a'].map(c => `<div style="width:96px;height:96px;border-radius:18px;background:${c};position:relative"><i class="abs" style="left:42px;top:0;bottom:0;width:12px;background:#fff"></i><i class="abs" style="top:42px;left:0;right:0;height:12px;background:#fff"></i></div>`).join('')}</div></div>`, 'background:#fff');
+  T(1440, 425, 420, 265, `<div style="padding:30px"><div style="font-weight:700;font-size:30px">Make a game</div><div class="small" style="margin-top:8px">From a drawing or a photo</div><div style="margin-top:26px;font-size:80px;line-height:1;font-weight:700">+</div></div>`, 'background:var(--grad)');
+  const minis = ['pop-party', 'keep-it-up', 'leaf-pile', 'sky-painter', 'pips-way-home', 'big-swing'];
+  minis.forEach((id, i) => T(60 + i * 305, 730, 280, 280, '', `background:url(${sq(id)}) center/cover`));
+};
+/* 9. Hero with you in it: the featured game's world fills the top and your character stands in it, shelves of squares below */
+V[9] = () => {
+  document.body.style.background = '#120f27';
+  add(`<div class="abs" style="inset:0 0 auto 0;height:700px;background:url(${art('big-swing')}) center 40%/cover"></div>`);
+  add(`<div class="abs" style="inset:0 0 auto 0;height:702px;background:linear-gradient(90deg,rgba(18,15,39,.85),rgba(18,15,39,.2) 45%,rgba(18,15,39,0) 60%),linear-gradient(180deg,rgba(18,15,39,0) 60%,#120f27)"></div>`);
+  add(`<div class="abs av" style="left:1340px;top:150px;width:520px;height:580px;background-image:url(${av('pink', 'cheer')})"></div>`);
+  add(`<div class="abs" style="left:1440px;top:120px;background:#fff;color:var(--ink);border-radius:26px;padding:14px 26px;font-weight:700;font-size:28px">Let's play, Leo!<i class="abs" style="left:50px;bottom:-14px;border:14px solid transparent;border-top-color:#fff;border-bottom:0"></i></div>`);
+  add(`<div class="abs" style="left:80px;top:40px;display:flex;gap:56px;align-items:center">${logo(32)}<span class="tab on">Home</span><span class="tab">Discover</span><span class="tab">Create</span></div>`);
+  add(`<div class="abs" style="left:80px;top:250px;width:700px"><div class="small" style="font-weight:700;letter-spacing:.14em;color:var(--gold)">TODAY'S PICK</div><div style="font:700 100px/1 Fredoka,Outfit;margin:14px 0 18px" class="shade">Big Swing</div><div style="font-size:30px;opacity:.92" class="shade">Swing for the fence. Take turns at the plate.</div><div style="display:flex;gap:20px;margin-top:34px;align-items:center"><span class="pill play"><i class="tri"></i>Play</span><span class="small">${players()}</span></div></div>`);
+  add(`<div class="abs" style="left:80px;top:690px;right:0"><div class="lab" style="margin-bottom:18px">Play again</div><div style="display:flex;gap:26px">${PLAY.concat(['snowman-rescue']).map((id, i) => `<div class="cover ${i === 0 ? 'lit' : ''}" style="flex:none;width:300px;height:300px;background-image:url(${sq(id)})"></div>`).join('')}</div></div>`);
+};
+/* 10. Family top picks: tall cards ranked by how much the family plays them, with who plays most */
+V[10] = () => {
+  add(`<div class="abs" style="inset:0;background:url(${theme('winter')}) center/cover"></div>`);
+  add(`<div class="abs" style="inset:0;background:linear-gradient(180deg,rgba(23,18,52,.35),rgba(23,18,52,.88) 60%)"></div>`);
+  add(snow(70, 11));
+  add(`<div class="abs" style="left:60px;top:40px;display:flex;gap:56px;align-items:center">${logo(32)}<span class="tab on">Home</span><span class="tab">Discover</span><span class="tab">Create</span></div>`);
+  add(`<div class="abs" style="right:60px;top:24px;display:flex">${family.map(([n, c], i) => `<div style="text-align:center;margin-left:14px;opacity:${i ? .7 : 1}"><i class="av" style="display:block;width:${i ? 70 : 96}px;height:${i ? 70 : 96}px;background-image:url(${face(c)})"></i><div style="font-size:18px;font-weight:700">${n}</div></div>`).join('')}</div>`);
+  add(`<div class="abs" style="left:60px;top:190px"><div style="font-weight:700;font-size:44px" class="shade">The family's top 5 this week</div></div>`);
+  const top = [['pop-party', 'pink'], ['keep-it-up', 'green'], ['snowman-rescue', 'sky'], ['leaf-pile', 'yellow'], ['sky-painter', 'pink']];
+  top.forEach(([id, col], i) => {
+    const x = 60 + i * 368;
+    add(`<div class="abs" style="left:${x}px;top:300px;font:700 360px/1 Fredoka,Outfit;color:transparent;-webkit-text-stroke:6px rgba(255,255,255,.85)">${i + 1}</div>`);
+    add(`<div class="abs cover ${i === 0 ? 'lit' : ''}" style="left:${x + 120}px;top:300px;width:230px;height:400px;background:url(${art(id)}) center/cover;border-radius:24px"><div class="abs" style="left:0;right:0;bottom:0;padding:16px;background:linear-gradient(180deg,rgba(10,6,30,0),rgba(10,6,30,.85));border-radius:0 0 24px 24px;font-weight:700;font-size:26px">${G[id].name}</div></div>`);
+    add(`<div class="abs" style="left:${x + 140}px;top:720px;display:flex;align-items:center;gap:10px"><i class="av" style="display:block;width:44px;height:44px;background-image:url(${face(col)})"></i><span class="small" style="font-size:20px">${['Leo', 'Maya', 'Mum', 'Dad', 'Leo'][i]} plays most</span></div>`);
+  });
+  add(`<div class="abs" style="left:60px;top:800px;right:0"><div class="lab" style="margin-bottom:16px">New for you</div><div style="display:flex;gap:22px">${NEW.map(id => `<div class="cover" style="flex:none;width:200px;height:200px;background-image:url(${sq(id)})"></div>`).join('')}</div></div>`);
+};
+V[v]();
+await document.fonts.ready;
+await Promise.all([...document.querySelectorAll('*')].map(e => getComputedStyle(e).backgroundImage).filter(b => b.startsWith('url(')).flatMap(b => [...b.matchAll(/url\("?(.*?)"?\)/g)].map(m => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = m[1]; }))));
+document.body.dataset.ready = '1';
+</script>
+</body></html>
