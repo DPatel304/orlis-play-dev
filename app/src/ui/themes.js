@@ -20,9 +20,17 @@ export const THEMES = {
     far: ['layer-far', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid', 0.8, 0.28, 0.55, 1.5], near: ['layer-near', 1.0, 0.3, 0.3, 1.5],
     tree: 'tree-green',
     trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+  },
+  /* Summer: Keep It Up's beach (the owner, 2026-12-11: "next we need a summer theme and keep it up can be in that one"): the beach sky, the same
+     painted clouds, a calm sea from the horizon (0.54) and the sand from the shore (0.7); no trees (the palms were out of place, the owner) */
+  summer: {
+    sky: ['beach.sky', 'beach.skyLow'],
+    clouds: [['cloud-puffy', 0.14, 0.24, 0.1, 0], ['cloud-long', 0.6, 0.34, 0.04, 2], ['cloud-small', 0.4, 0.14, 0.05, 4]],
+    far: null, mid: ['layer-sea', 0.77, 0.23, 0, 1.2], near: ['layer-sand', 1.0, 0.32, 0.2, 1.2],
+    tree: null, trees: []
   }
 };
-const needs = (th) => [th.far[0], th.mid[0], th.near[0], th.tree];
+const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);
 export const themeOn = (name) => !!THEMES[name] && needs(THEMES[name]).every(id => aiOn(id));
 
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
@@ -53,16 +61,21 @@ export function drawTheme(c, W, H, name, o = {}){
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   if (o.clouds !== false) for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
-  strip(c, W, H, th.far);
-  /* the trees stand along the middle strip's hilltops, their feet behind it */
-  const tree = pic(th.tree), mt = tree && mutedOf(tree), [mid, mb, mh, ms, mw] = th.mid;
-  for (const [x, h, sink, flip] of (o.trees || th.trees)){
-    const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
-    const foot = ridgeAt(mid, W, H, cx, mb, mh, { shift: ms, wide: mw }) + sink * 0.7 * H;
-    if (!mt){ drawPic(c, th.tree, cx, foot - tH / 2, tH, { flip }); continue; }
-    c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
-  }
+  if (th.far) strip(c, W, H, th.far);
+  /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
+     bright and in front of the last strip (a beach's palms, say) */
+  const trees = () => {
+    const on = th[th.treesOn || 'mid'], tree = pic(th.tree), mt = !th.bright && tree && mutedOf(tree), [sid, sb, sh, ss, sw] = on;
+    for (const [x, h, sink, flip] of (o.trees || th.trees)){
+      const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
+      const foot = ridgeAt(sid, W, H, cx, sb, sh, { shift: ss, wide: sw }) + sink * 0.7 * H;
+      if (!mt){ drawPic(c, th.tree, cx, foot - tH / 2, tH, { flip }); continue; }
+      c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
+    }
+  };
+  if (th.tree && !th.bright) trees();
   strip(c, W, H, th.mid);
   strip(c, W, H, th.near);
+  if (th.tree && th.bright) trees();
   return true;
 }
