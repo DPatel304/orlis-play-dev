@@ -380,3 +380,36 @@ body.remote .htile.kfocus{ outline:none; }
 /* the Made by us row with all three slots used (0057): a "Slots full" tile, three full little squares for the picture; it opens Create, where a game can be removed */
 .htile.slot.full .sfull{ position:absolute; left:50%; top:41%; display:flex; gap:calc(var(--u)*1); transform:translate(-50%,-50%); }
 .htile.slot.full .sfull i{ display:block; width:calc(var(--u)*5.2); height:calc(var(--u)*5.2); border-radius:calc(var(--u)*1.2); background:rgba(255,255,255,.85); }
+
+/* ---------- Home dressed for the season (ui/home-season.js; the owner's approved mock-up, 2026-12-12) ----------
+   The season's painted land is the page; a header bar of that land with the season's edge under it; the highlighted game's art in a window framed in the
+   season's colour (sharp, not blurred); Cubo big beside it in a seasonal outfit with a greeting; the tiles wear a snow cap, a blossom or a leaf; a light flair
+   drifts over the land, behind the rows. --sframe, --sring, --stop, --slow and --sadorn come from home.js. Discover keeps the plain look. */
+.home.seasoned{ background:linear-gradient(180deg,var(--stop),var(--slow)); }
+.home.seasoned .hseabg{ position:absolute; inset:0; background:center bottom/cover no-repeat; }
+.home.seasoned .hseaflair{ position:absolute; left:0; top:-100%; width:100%; height:200%; pointer-events:none; z-index:1; }
+.home.seasoned .hseabar{ position:absolute; left:0; right:0; top:0; height:calc(var(--u)*10.5); z-index:2; background:var(--sframe) center/cover no-repeat; box-shadow:0 calc(var(--u)*.5) calc(var(--u)*1.6) rgba(20,30,60,.25); }
+.home.seasoned .hseabar::before{ content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(14,10,34,.6),rgba(14,10,34,.2) 38%,rgba(14,10,34,0) 70%); }
+.home.seasoned .hseaedge{ position:absolute; left:0; top:100%; width:100%; height:calc(var(--u)*4.4); pointer-events:none; }
+.home.seasoned .htop{ z-index:6; }
+/* the featured game's window: its top-left under the header, the rows overlapping its bottom (as on a streaming shelf) */
+.home.seasoned:not(.discover) .hbgwrap{ left:calc(var(--u)*4.63); top:calc(var(--u)*15); width:calc(var(--u)*126); height:calc(var(--u)*40); border-radius:calc(var(--u)*3.6); border:calc(var(--u)*.9) solid var(--sframe); box-shadow:0 calc(var(--u)*1.4) calc(var(--u)*3.6) rgba(20,30,60,.32); z-index:2; transition:none; }
+.home.seasoned.scrolled:not(.discover) .hbgwrap{ height:calc(var(--u)*40); box-shadow:0 calc(var(--u)*1.4) calc(var(--u)*3.6) rgba(20,30,60,.32); }
+.home.seasoned:not(.discover) .hscrim{ background:linear-gradient(0deg,rgba(14,10,34,.45),rgba(14,10,34,0) 45%); }
+.home.seasoned:not(.discover) .hbox{ z-index:3; }
+/* Cubo, big, standing beside the window, with a greeting */
+.home.seasoned .hsys{ top:calc(var(--u)*10.5); right:calc(var(--u)*4); }
+.home.seasoned .btn.hme.hstand{ width:calc(var(--u)*33); height:calc(var(--u)*33); border-radius:0; filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(20,18,40,.3)); }
+.home.seasoned .btn.hme.hstand .hface{ display:none; }
+.home.seasoned .btn.hme.hstand .avbody{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.home.seasoned .hhello{ position:absolute; right:calc(100% - var(--u)*7); top:calc(var(--u)*1.4); z-index:1; white-space:nowrap; padding:calc(var(--u)*1) calc(var(--u)*2.2); border-radius:var(--pill); background:#fff; color:var(--ink); font:700 calc(var(--u)*2.5)/1 var(--ui); box-shadow:0 calc(var(--u)*.5) calc(var(--u)*1.4) rgba(20,30,60,.22); pointer-events:none; }
+/* the row titles on a small dark pill, readable on any season's land */
+.home.seasoned:not(.discover) .hlab{ height:auto; line-height:1; color:#fff; padding:calc(var(--u)*.7) calc(var(--u)*1.6); border-radius:var(--pill); background:rgba(29,27,46,.6); text-shadow:none; }
+/* the tiles wear the season */
+.home.seasoned .tsea{ position:absolute; z-index:2; pointer-events:none; }
+.home.season-winter .tsea{ left:0; right:0; top:0; height:calc(var(--u)*1.6); background:radial-gradient(ellipse at 50% 0,#fff 58%,rgba(255,255,255,0) 61%) 0 0/calc(var(--u)*2.8) calc(var(--u)*1.6) repeat-x; filter:drop-shadow(0 calc(var(--u)*.25) calc(var(--u)*.25) rgba(60,120,200,.45)); }
+.home.season-spring .tsea{ right:calc(var(--u)*.9); top:calc(var(--u)*.9); width:calc(var(--u)*4.2); height:calc(var(--u)*4.2);
+  background:radial-gradient(circle,#ffd84a 0 18%,rgba(0,0,0,0) 19%),radial-gradient(circle at 50% 18%,#fff 0 17%,rgba(0,0,0,0) 18%),radial-gradient(circle at 82% 42%,#fff 0 17%,rgba(0,0,0,0) 18%),radial-gradient(circle at 70% 80%,#fff 0 17%,rgba(0,0,0,0) 18%),radial-gradient(circle at 30% 80%,#fff 0 17%,rgba(0,0,0,0) 18%),radial-gradient(circle at 18% 42%,#fff 0 17%,rgba(0,0,0,0) 18%);
+  filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.3) rgba(20,40,20,.4)); }
+.home.season-autumn .tsea{ right:calc(var(--u)*.6); top:calc(var(--u)*.6); width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); background:var(--sadorn,none) center/contain no-repeat; filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.3) rgba(40,20,10,.4)); }
+.home.season-summer .tsea{ display:none; }

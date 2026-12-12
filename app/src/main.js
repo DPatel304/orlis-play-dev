@@ -241,6 +241,8 @@ addEventListener('orlismode', (e) => {
   if (e.detail === 'creator') toStart(); else toMenu(false);
   toast(e.detail === 'creator' ? 'Creator app' : 'Player app', { ms: 2500 });
 });
+/* Home's season changed (Settings > Screen > Home season): Home again, dressed the new way */
+addEventListener('orlisseason', () => { if (mode === 'menu') toMenu(false); });
 /* the owner turned test games on or off (Settings > Testing): My library again, without or with them */
 addEventListener('orlistesting', (e) => {
   if (mode === 'menu') toMenu(false);
