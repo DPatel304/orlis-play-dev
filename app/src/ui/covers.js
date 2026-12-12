@@ -31,7 +31,7 @@ import { coverArt as snowmanRescueArt } from '../games/snowman-rescue/art.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing } from '../kit2d/raft.js';
 import { crocE as wwCroc } from '../games/white-water/croc-ideas.js';
 import { riverWorld } from '../kit2d/rowing.js';
-import { party as gbParty, drawSocket as gbSocket, drawSolidPad as gbPad, drawSnake as gbSnake, smallBurst as gbBurst, flyPoint as gbFly, SPOT_R as GB_SPOT_R } from '../kit2d/glow-party.js';
+import { party as gbParty, drawSocket as gbSocket, drawSolidPad as gbPad, drawSnake as gbSnake, smallBurst as gbBurst, flyPoint as gbFly, SPOT_R as GB_SPOT_R } from '../games/glow-beats/glow-party.js';
 import { bear as bsBear } from '../games/big-swing/animal-team.js';
 import { ballpark as bsPark, batter as bsBatter, ball as bsBall, trail as bsTrail, burst as bsBurst, swoosh as bsSwoosh, sparkle as bsSparkle } from '../games/big-swing/ballpark.js';
 import { cover as mtCover } from '../games/move-train/art.js';

@@ -21,7 +21,7 @@ import popParty25d from './labs/pop-party-25d.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course/game.js';
 import whiteWater from './white-water/game.js';
-import glowBeats from './glow-beats.js';
+import glowBeats from './glow-beats/game.js';
 import bigSwing from './big-swing/game.js';
 import paintPlane from './paint-plane/game.js';
 import moveTrain from './move-train/game.js';
