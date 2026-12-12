@@ -11,7 +11,8 @@
 import { frameStats, gpuName } from './perfreport.js';
 import { build3dLines, run3dCheck, SECS_3D } from './speedcheck3d.js';
 
-export const SPEED_GAMES = ['pop-party', 'sky-painter', 'sleepy-bear', 'rocket-race', 'leaf-pile', 'stack-it-high', 'keep-it-up', 'ptero-flight', 'save-the-harvest'];
+/* (Pop Party 2.5D and 3D sit beside Pop Party, and Tumble Town beside Pterry Flight, so one check on the TV compares 2D, 2.5D and 3D: the owner, 2026-12-11, "I really want to make sure performance doesn't suffer in 3d") */
+export const SPEED_GAMES = ['pop-party', 'pop-party-25d', 'pop-party-3d', 'sky-painter', 'sleepy-bear', 'rocket-race', 'leaf-pile', 'stack-it-high', 'keep-it-up', 'ptero-flight', 'tumble-town', 'save-the-harvest'];
 export const SECS = 20;           /* each game, each pass */
 const WARM = 2;                   /* seconds at the start of a game that are thrown away (the code is still warming up) */
 

@@ -19,7 +19,7 @@ cubions long way home").
 
 ## Consequences
 No listed game is a story read by the Story Player now; a later story would bring its own player. The speed check
-plays nine games. The records that describe the two games (0021, 0022, 0041, 0086, 0098, 0115) stay as history.
+no longer plays the story. The records that describe the two games (0021, 0022, 0041, 0086, 0098, 0115) stay as history.
 
 ## Replaces
 Nothing. Both games were already hidden from Home.
