@@ -43,7 +43,7 @@ function star(c, x, y, r, n = 5, inner = 0.45){
 }
 
 /* ---- the patterns, drawn clipped to the body, in white (or the cap's colour) ---- */
-const PATTERN = {
+export const PATTERN = {
   stripes(c, r, small){
     const n = small ? 2 : 3;
     c.fillStyle = color('earth.snow');

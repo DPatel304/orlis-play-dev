@@ -18,6 +18,8 @@ import strikeAPose from './labs/strike-a-pose.js';
 import mirrorMe from './labs/mirror-me.js';
 import lostAlienShip from './labs/lost-alien-ship.js';
 import snowmanRescue from './labs/snowman-rescue.js';
+import popParty3d from './labs/pop-party-3d.js';
+import popParty25d from './labs/pop-party-25d.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course.js';
 import whiteWater from './white-water.js';
@@ -55,7 +57,9 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Pip's Way Home, a choose-your-way story (docs/pips-way-home/README.md): a lost baby penguin, four choices made by leaning and jumping, every way leads home; it replaced Treasure Trail in Labs on 2026-12-09 (the owner's choice, 0137; treasure-trail.js stays, listed nowhere); a test game until the owner has played it) */
 /* (Tumble Town, a 3D chain-reaction game in a candy town (docs/tumble-town/README.md): crank, run on the spot and arms up wind and fire a trebuchet, lean to steer the ball, and the town tumbles like dominoes; no timer; a test game until the owner has played it) */
 /* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
-export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue]
+/* (Pop Party 2.5D: the same game with the painted Spring pictures standing at depths and a slow camera swaying round the stage; a test game, compared with Pop Party 3D) */
+/* (Pop Party 3D: the same game as Pop Party drawn in real 3D on the 3D Spring meadow, to compare 2D, 2.5D and 3D (the owner, 2026-12-11); a test game) */
+export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.

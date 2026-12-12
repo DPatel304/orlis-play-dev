@@ -14,6 +14,7 @@ Soft and cute real 3D (three.js) for games that move through a space, like Tiny 
 | `run-art.js` | `createArt(LOOK)`: a Run game's whole `art` object made from the director. |
 | `tumble-town.js` | Tumble Town's own scene (the first game outside the Run engine to use the kit): the candy meadow, the trebuchet, Cubo at his three stations, the town as one InstancedMesh per kind of piece, the crash's sprinkles and puffs, the chase and crash cameras, the picture-in-picture. The game gives it a `view` each frame; the physics is `games/tumble-town-world.js` (no three.js). |
 | `polish.js` | The polish kit (0131): tone mapping and grade, the sky light, bloom, multisampling or FXAA, the TV's own pixels, sky fog, and `POLISH_TIERS` for the governor. Every 3D game draws through it. |
+| `spring3d.js` | The Spring theme as a 3D place (0144): sky dome, far, middle and near hills, round trees, bushes, rocks and flowers in Spring's palette names, the sun from the upper left; the painted clouds and sun on cards when the game hands them in (`pics`), else built in code; `onStage` and `unitsPerH` put a 2D game's screen points on the stage. Used by Pop Party 3D. |
 | `studio.js` | A small scene for showing one character or toy on its own (menus, previews, stills). |
 | `bench.js` | The scene the Speed check's 3D step draws (the playroom rug, four runners). |
 | `index.js` | One import for all of it. |

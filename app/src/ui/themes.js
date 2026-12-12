@@ -79,9 +79,11 @@ export function drawTheme(c, W, H, name, o = {}){
     g.addColorStop(0, color(th.sky[0])); g.addColorStop(1, color(th.sky[1]));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
-  if (o.clouds !== false) for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
+  /* o.cam(c, near): a 2.5D camera (Pop Party 2.5D): moves the canvas for a layer as near as `near` (0 the sky, 1 the stage) before it is drawn, so the layers slide past each other */
+  const at = (near, draw) => { if (!o.cam) return draw(); c.save(); o.cam(c, near); draw(); c.restore(); };
+  if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h); });
   if (o.strips === false) return true;   /* just the sky and its clouds (a game drawing its own ground) */
-  if (th.far) strip(c, W, H, th.far);
+  if (th.far) at(0.25, () => strip(c, W, H, th.far));
   /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
      bright and in front of the last strip (a beach's palms, say) */
   const trees = () => {
@@ -93,9 +95,9 @@ export function drawTheme(c, W, H, name, o = {}){
       c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
     }
   };
-  if (th.tree && !th.bright) trees();
-  strip(c, W, H, th.mid);
-  strip(c, W, H, th.near);
-  if (th.tree && th.bright) trees();
+  if (th.tree && !th.bright) at(0.45, trees);
+  at(0.5, () => strip(c, W, H, th.mid));
+  at(0.75, () => strip(c, W, H, th.near));
+  if (th.tree && th.bright) at(0.8, trees);
   return true;
 }
