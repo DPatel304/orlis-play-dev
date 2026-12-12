@@ -1,5 +1,5 @@
 # 0148: Home dresses up for the season
-Status: Accepted
+Status: Superseded by 0149
 Date: 2026-12-12
 ## Context
 The owner asked for Home on a theme "so we can change it out seasonally". The first mock-ups (the season's land faint behind today's Home, then a seasonal bar) were too subtle: "That doesn't look different. It just looks like you've selected a spring game". From ten different Home looks he liked one where the featured game fills the top and the player's character stands in it, with shelves below (look 9, version A). Dressed so the season changes the whole page, he approved it: "Let's do it please".

@@ -1,4 +1,4 @@
-/* Pictures of Home dressed for each season (ui/home-season.js), to OUTDIR:  node tools/home-season-shots.mjs OUTDIR [spring,summer,autumn,winter,off]
+/* Pictures of Home on each season's land (ui/home-season.js), to OUTDIR:  node tools/home-season-shots.mjs OUTDIR [spring,summer,autumn,winter,off]
    For each: Home with the Play row focused (<season>.jpg) and with the next row focused (<season>-row2.jpg). Starts vite on port 6198 itself. */
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
@@ -25,7 +25,7 @@ try {
     await p.waitForFunction(() => document.querySelector('.screen.home .htile'), null, { timeout: 90000 });
     await p.evaluate(() => document.fonts.ready);
     await p.waitForFunction(() => [...document.querySelectorAll('.screen.home .htile.game')].slice(0, 6).every(t => t.classList.contains('covered')), null, { timeout: 90000 });
-    if (season !== 'off') await p.waitForFunction(() => document.querySelector('.screen.home.dressed'), null, { timeout: 30000 }).catch(() => { bad++; console.log(season, 'NOT DRESSED'); });
+    if (season !== 'off') await p.waitForFunction(() => document.querySelector('.screen.home.landed'), null, { timeout: 30000 }).catch(() => { bad++; console.log(season, 'NOT LANDED'); });
     await p.waitForTimeout(2500);
     await p.screenshot({ path: resolve(outDir, season + '.jpg'), type: 'jpeg', quality: 88 });
     await p.evaluate(() => window.__scene().focusAt({ row: 1, col: 0 }, { remote: true })); await p.waitForTimeout(1400);

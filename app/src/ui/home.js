@@ -27,7 +27,7 @@ import { sfx, ambience } from '../audio/sound.js';
 import { pose } from '../tracking/pose.js';
 import { remote } from './remote.js';
 import { account } from './account.js';
-import { faceOf, bodyOf } from './avatar-maker.js';
+import { faceOf } from './avatar-maker.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library } from './library.js';
@@ -56,7 +56,7 @@ import { creations } from '../create/creations.js';
 import { madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
-import { DRESS, seasonReady, paintBackdrop, paintBar, paintEdge, paintFlair, FLAIR_SPEED, adornOf } from './home-season.js';
+import { seasonReady, seasonPicture } from './home-season.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
@@ -110,13 +110,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   let ready = false;                  /* (the page is built: a tile painted from now on may need its pop-out) */
   clearUI();
   const s = screen('home rest' + (discovering ? ' disco' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
-  /* Home dressed for the season (ui/home-season.js; Settings > Screen > Home season): Discover keeps the plain look */
-  const season = discovering ? null : homeTheme(), dress = season && DRESS[season];
-  if (dress){
-    s.classList.add('seasoned', 'season-' + season);
-    s.style.setProperty('--sframe', color(dress.frame)); s.style.setProperty('--sring', color(dress.ring));
-    s.style.setProperty('--stop', color(dress.top)); s.style.setProperty('--slow', color(dress.low));
-  }
+  /* Home on the season's land (0149; ui/home-season.js; Settings > Screen > Home season): the backdrop is the season's painted land, not the highlighted game's art.
+     Off, or no pictures (?art=code, or still loading): the game's art as before. Discover keeps the game's art. */
+  const season = discovering ? null : homeTheme();
+  if (season) s.classList.add('seasonal', 'season-' + season);
 
   /* ---------- what's here ---------- */
   const waiting = account.waiting;
@@ -168,28 +165,17 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const art = h('div', 'hbgart'); art.append(...layers);
   bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
   /* the season's page: its painted land behind everything, a header bar of the same land with the season's edge under it, and the drifting flair */
-  let seaBg = null, seaBar = null, seaEdge = null, seaFlair = null, seaT = null, seaTries = 0;
-  if (dress){
-    seaBg = h('div', 'hseabg'); seaBar = h('div', 'hseabar'); seaEdge = h('canvas', 'hseaedge'); seaFlair = h('canvas', 'hseaflair');
-    seaEdge.width = 1920; seaEdge.height = 70; seaFlair.width = 960; seaFlair.height = 1080;
-    seaBar.appendChild(seaEdge);
-    const dressUp = () => {
+  /* the season's land, once its pictures are there (then the backdrop is drawn again with it) */
+  let seasonWorld = null, seaT = null, seaTries = 0, heroAgain = null;
+  if (season){
+    const land = () => {
       seaT = null;
-      if (!s.isConnected && seaTries > 0) return;
-      if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(dressUp, 250); return; }
-      try {
-        const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
-        const c = cv.getContext && cv.getContext('2d');
-        if (c && paintBackdrop(c, 1600, 900, season)){ seaBg.style.backgroundImage = `url(${cv.toDataURL('image/jpeg', 0.88)})`; s.classList.add('dressed'); }
-        const bar = document.createElement('canvas'); bar.width = 1600; bar.height = 110;
-        const bc = bar.getContext && bar.getContext('2d'); if (bc && paintBar(bc, 1600, 110, season)) seaBar.style.backgroundImage = `url(${bar.toDataURL('image/jpeg', 0.88)})`;
-        const e = seaEdge.getContext && seaEdge.getContext('2d'); if (e) paintEdge(e, 1920, 70, season);
-        const f = seaFlair.getContext && seaFlair.getContext('2d');
-        if (f && paintFlair(f, 960, 540, season)) f.drawImage(seaFlair, 0, 0, 960, 540, 0, 540, 960, 540);
-        const ad = adornOf(season); if (ad) s.style.setProperty('--sadorn', `url(${ad})`);
-      } catch (e){ /* (the dressing is only a picture: the plain colours stay) */ }
+      if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(land, 250); return; }
+      seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
+      if (seasonWorld){ s.classList.add('landed'); if (heroAgain) heroAgain(); }
     };
-    dressUp();
+    if (seasonReady(season)) seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
+    if (seasonWorld) s.classList.add('landed'); else seaT = setTimeout(land, 250);
   }
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
@@ -200,9 +186,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   me.querySelector('.lbl').replaceWith(h('span', 'hface'));
   const faceCv = faceOf(who || {}, 160, { tile: false, bare: true });   /* a floating head, no tile and no cream edge, only the black outline (owner) */
   me.querySelector('.hface').appendChild(faceCv);
-  /* dressed for the season: the whole character, big, in the season's outfit, beside the featured game (the face stays for the plain look) */
-  let bodyCv = null;
-  if (dress){ bodyCv = bodyOf(who || {}, 340, { pose: 'cheer', dress: dress.outfit }); me.appendChild(bodyCv); me.appendChild(h('span', 'hhello', dress.hi(who && who.name))); me.classList.add('hstand'); }
   /* Cubo's head makes a small face now and then while nobody touches anything (it redraws only while one plays) */
   const idleFace = startIdleFace({ redraw: (f) => faceCv.redraw && faceCv.redraw(f), reduced: reduced(), enabled: !!faceCv.redraw });
   const DEV_HOOK = typeof window !== 'undefined' && !!(import.meta.env && import.meta.env.DEV);
@@ -222,7 +205,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
-  s.append(...(dress ? [seaBg, seaFlair, seaBar] : []), bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
+  s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -268,7 +251,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const makeTile = (item) => {
     const el = button('', 'htile ' + item.kind + ' sq');
     el.appendChild(h('i', 'tdim'));
-    if (dress && (item.kind === 'game' || item.kind === 'get' || item.kind === 'try')) el.appendChild(h('i', 'tsea'));    /* (the season's snow cap, blossom or leaf) */
     const hero = heroOf(item);
     if (hero.cta) el.setAttribute('aria-label', item.kind === 'slot' ? hero.name : `${item.again ? 'Play again' : hero.cta.label} ${hero.name}`);
     if (item.again) el.classList.add('again');
@@ -403,8 +385,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (url === lastWorld) return;
     lastWorld = url; bg ^= 1;
     const on = layers[bg], off = layers[bg ^ 1];
-    /* (dressed for the season the art is in a window, sharp; the plain look blurs it behind the page) */
-    const soft = url && (dress ? url : softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; }));
+    /* (the season's land is shown sharp, dimmed by the scrim; a game's art is blurred) */
+    const soft = url && (url === seasonWorld ? url : softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; }));
     on.style.backgroundImage = soft ? `url(${soft})` : '';
     on.style.setProperty('--dir', dirOf(id)); on._dir = dirOf(id); on._t0 = clock; on.style.transform = '';
     on.classList.toggle('plain', !url);
@@ -418,7 +400,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const still = reduced();
   const smooth = (x) => x * x * (3 - 2 * x);
   function drift(){
-    if (seaFlair && FLAIR_SPEED[season]) seaFlair.style.transform = `translateY(${(((clock * FLAIR_SPEED[season]) % 1) * 50).toFixed(3)}%)`;
     const l = layers.find(x => x.classList.contains('on'));
     if (l && l._dir){
       const ph = ((clock - l._t0) / 22) % 2, p = smooth(ph < 1 ? ph : 2 - ph);
@@ -452,8 +433,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       how.appendChild(e);
     }
     s.style.setProperty('--accent', it.g ? iconOf(it.g).cols[0] : 'var(--violet)');
-    setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');
+    if (seasonWorld) setWorld(seasonWorld, 'season');
+    else setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');
   }
+  heroAgain = () => { try { paintHero(current()); } catch (e){} };
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);

@@ -39,13 +39,6 @@ export function faceOf(profile, size = 48, { tile = true, bare = false } = {}){
   const look = { ...plainWhileOff(normalizeLook(profile && profile.look)), ...(wear ? { wear } : {}) };
   return pic(size, (c, s, face = null) => portrait(c, s / 2, s / 2, tile ? s : s * 1.2, look, 1.3, { tile, bare, face }), 'avface');
 }
-/* the whole character standing (Home dressed for the season: Cubo big beside the featured game), a square canvas `size` across with its feet near the bottom.
-   dress: parts laid over the look (a season's beanie and scarf, say), whether or not the maker is on. redraw(t, pose) draws it again. */
-export function bodyOf(profile, size = 300, { pose = 'stand', dress = null } = {}){
-  const wear = (profile && (profile.wear || (profile.look && profile.look.wear))) || null;
-  const look = { ...normalizeLook({ ...plainWhileOff(normalizeLook(profile && profile.look)), ...(dress || {}) }), ...(wear ? { wear } : {}) };
-  return pic(size, (c, s, t = 1.3, p = pose) => body(c, s / 2, s * 0.97, s * 0.92, look, t, p), 'avbody');
-}
 /* while the avatar maker is off (0073, 0075), a face is the plain cube in its colour: no outfit or extras (what a child wears from the weekly gifts, 0106, is added by faceOf) */
 const plainWhileOff = (look) => MAKING ? look : { ...look, top: 'none', outfit: 'plain', extra: 'none' };
 /* put their face in place of an element's emoji picture (.av) */
