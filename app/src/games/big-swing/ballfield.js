@@ -4,7 +4,7 @@
    13 m out, the outfield fence is an arc FENCE m from home between the foul lines (45 degrees either side), a little higher than a grown-up.
    A camera is { P: [x, y, z], T: [x, y, z], f } (where it is, what it looks at, the focal length in screen heights). project() turns a world point into
    { x, y, s, z } (s: screen pixels per metre there); the drawing functions paint the sky, the hills, the field, the fence and the fielders. */
-import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, drawLayer, ridgeAt } from '../../../kit/index.js';
+import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
 import { star } from './ballpark.js';
 
 const TAU = Math.PI * 2;
@@ -149,7 +149,17 @@ export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
 }
 /* the hedge: a tall, even wall of clipped green just behind the fence, round from one side to the other, taller than the home camera so nothing past it shows */
 export const HEDGE = { R: FENCE + 3, h: 7.5, a: 1.45 };
+/* a picture laid on a flat upright piece of the world: its top-left corner at a, top-right at b, bottom-left at d (screen points; an even stretch, which is close
+   enough for a piece this narrow); sx, sw: the slice of the picture across */
+function quad(c, im, a, b, d, sx = 0, sw = im.width){
+  c.save(); c.transform((b.x - a.x) / sw, (b.y - a.y) / sw, (d.x - a.x) / im.height, (d.y - a.y) / im.height, a.x, a.y); c.drawImage(im, sx, 0, sw, im.height, 0, 0, sw, im.height); c.restore();
+}
+/* the painted fence and hedge (the owner, 2026-12-12: "Paint fence and hedge ... paint a small fence and repeat it multiple times"): one fence panel with its
+   bunting, repeated round the arc, and one hedge clump repeated along the hedge's top */
+export const PAINTED = { panel: 3.6, clump: 4.6, step: 0.55 };
+const paintedOn = () => aiOn('fence-panel-bunting') && aiOn('hedge-clump');
 function hedge(c, v){
+  if (paintedOn()) return paintedHedge(c, v);
   const n = 48, { R, h, a } = HEDGE, bottom = arcPts(R, -a, a, n), top = arcPts(R, -a, a, n, 0, 0, h);
   fill(c, v, [...bottom, ...top.slice().reverse()], color('meadow.deep'));
   /* a lighter band of leaves along the top and soft rounded clumps, all the same, so it reads as one clipped hedge */
@@ -164,8 +174,34 @@ function hedge(c, v){
     c.fillStyle = alpha('shade.shadow', 0.12); c.beginPath(); c.ellipse(q.x, q.y, q.s * 1.2, q.s * 0.7, 0, 0, TAU); c.fill();
   }
 }
+function paintedHedge(c, v){
+  const n = 48, { R, h, a } = HEDGE, im = pic('hedge-clump'), ch = PAINTED.clump, body = h - ch * 0.62;
+  fill(c, v, [...arcPts(R, -a, a, n), ...arcPts(R, -a, a, n, 0, 0, body).reverse()], color('meadow.deep'));
+  /* clumps along the top, the middle (the farthest) first so the nearer sides overlap it */
+  const cw = ch * im.width / im.height, step = cw * PAINTED.step / R, m = Math.ceil(a / step), order = [];
+  for (let k = 0; k <= m; k++){ order.push(k * step); if (k) order.push(-k * step); }
+  for (const an of order){
+    const q = project(v, [Math.sin(an) * (R + 0.4), h - ch, Math.cos(an) * (R + 0.4)]); if (!q) continue;
+    const w = cw * q.s, hh = ch * q.s; c.drawImage(im, q.x - w / 2, q.y - hh, w, hh);
+  }
+}
+function paintedFence(c, v){
+  const im = pic('fence-panel-bunting'), ph = PAINTED.panel, pw = ph * im.width / im.height, a1 = FOUL + 0.35, n = Math.max(2, Math.round(2 * a1 * FENCE / pw)), da = 2 * a1 / n;
+  /* the panels from the ends inward (the ends are nearer the camera, but the panels never overlap, so any order works) */
+  for (let k = 0; k < n; k++){
+    const a0 = -a1 + k * da, b0 = a0 + da, P = (an, y) => project(v, [Math.sin(an) * FENCE, y, Math.cos(an) * FENCE]);
+    const A = P(a0, ph), B = P(b0, ph), D0 = P(a0, 0); if (!A || !B || !D0) continue;
+    quad(c, im, A, B, D0);
+  }
+  for (const a of [-0.45, 0, 0.45]){
+    const p = project(v, [Math.sin(a) * (FENCE - 0.1), FENCE_H * 0.4, Math.cos(a) * (FENCE - 0.1)]); if (!p) continue;
+    const s = p.s; c.fillStyle = color('earth.snow'); c.beginPath(); if (c.roundRect) c.roundRect(p.x - s * 1.3, p.y - s * 0.7, s * 2.6, s * 1.4, s * 0.3); else c.rect(p.x - s * 1.3, p.y - s * 0.7, s * 2.6, s * 1.4); c.fill();
+    star(c, p.x, p.y, s * 0.5, color('ui.gold'));
+  }
+}
 /* the fence with its planks, star boards and bunting */
 function fence(c, v, t){
+  if (paintedOn()) return paintedFence(c, v);
   const n = 30, a0 = -FOUL - 0.35, a1 = FOUL + 0.35;
   const bottom = arcPts(FENCE, a0, a1, n), top = arcPts(FENCE, a0, a1, n, 0, 0, FENCE_H);
   for (let k = 0; k < n; k++){
