@@ -7,6 +7,8 @@
    own save/scale, and every function here draws on that context. */
 import { color, alpha } from './assets/palette.js';
 import * as TT from './treasure-trail-art.js';
+import { drawTheme, themeOn } from '../ui/themes.js';
+import { drawLayer } from '../ui/layered-ground.js';
 
 let c = null, W = 1920;
 export const H = 1080;
@@ -165,6 +167,7 @@ export function seal(x, base, s, { sneeze = 0, dir = 1 } = {}){
 /* ======================= the places ======================= */
 /* the polar sky: day (pale blue) or night (the northern lights) */
 export function polarSky(t = 0, { night = false } = {}){
+  if (!night && drawTheme(c, W, H, 'winter', { t, strips: false })) return;   /* Winter's painted sky and clouds when its pictures are here */
   const g = c.createLinearGradient(0, 0, 0, H * 0.55);
   if (night){ g.addColorStop(0, color('space.deep')); g.addColorStop(1, color('sea.shade')); }
   else { g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon')); }
@@ -183,6 +186,12 @@ export function aurora(t = 0, a = 1){
 }
 /* far icy mountains and the sea along the horizon */
 export function farIce(y = H * 0.5, { sea = true, night = false } = {}){
+  if (!night && themeOn('winter')){   /* Winter's painted snowy hills along the horizon */
+    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5 });
+    drawLayer(c, W, H, 'layer-mid@winter', y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 });
+    if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }
+    return;
+  }
   c.fillStyle = color(night ? 'sky.low' : 'shade.card'); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6;
   for (const [mx, mw, mh] of [[0.1, 300, 220], [0.32, 420, 300], [0.62, 360, 240], [0.88, 420, 280]]){ const x = W * mx; c.beginPath(); c.moveTo(x - mw / 2, y); c.lineTo(x - mw * 0.1, y - mh); c.lineTo(x + mw * 0.08, y - mh * 0.9); c.lineTo(x + mw / 2, y); c.closePath(); c.fill(); c.stroke(); }
   if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }

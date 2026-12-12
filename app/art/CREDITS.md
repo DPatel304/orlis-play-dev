@@ -33,12 +33,14 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | sun (and ~2) | sun batch (2026-12-11), sun-face-4 (spare sun-plain-3, no face) | the shared painted sun (the owner: "lets make the sun an asset", picked "Sun 4"); drawSun draws it when the art is on; 512x512 cutout |
 | layer-far@autumn, layer-mid@autumn, layer-near@autumn | recoloured copies of layer-far, layer-mid, layer-near (2026-12-11) | the Autumn theme (the owner: "then an autumn theme and leaf pile will be in that one"); greens turned straw, ochre and gold in code, nothing new generated |
 | layer-sea, layer-sand (and ~2 for each) | summer batch (2026-12-11), tries sea-1, sand-1 (spares sea-4, sand-2); the wet-sand band of sand-1 softened to a pale tan (the owner) | the Summer theme (the owner: "next we need a summer theme and keep it up can be in that one"); 2560x320 strips |
+| pine-snow (and ~2) | winter batch (2026-12-11), tries pine-snow-4 (spare pine-snow-2) | the Winter theme's snowy pines (the owner: "pips way home and snowman rescue are winter themes") |
+| layer-far@winter, layer-mid@winter, layer-near@winter | recoloured copies of layer-far, layer-mid, layer-near (2026-12-11) | the Winter theme; greens turned to snow white with pale blue shade in code, nothing new generated |
 | layer-far, layer-mid, layer-near (and ~2 each) | layers batch 2 (2026-12-11, calmer: one ridge each, few flowers), tries 1, 3, 3 (spares 3, 1, 1); the middle strip recoloured all its darker green and the near strip all its lighter green by Claude (the owner's ask), `art/pilot/recolour-layers.py` | the shared background strips: sky-free, mirrored so they repeat left to right (the owner: "the sky is the background ... a hill layer on top, and a seperate other hill layer on top of that"); resized to 2560x320 |
 
 Round 3 (same day): prompts said "2D flat vector illustration, children's game art" (round 2's "painted wooden toy" came out as toy photos);
 the Remote Control session's background-removed cutouts were trimmed and resized to WebP. Its log: `art/pilot/log-round3.jsonl`.
 Feedback batch 1 (2026-12-11, the owner's asset review): the Remote Control session's cutouts, trimmed and resized the same way; its log: `art/pilot/log-feedback1.jsonl`.
-Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`). Batch 3: `art/pilot/log-batch3.jsonl`. Layers: `art/pilot/log-layers.jsonl`, `art/pilot/log-layers2.jsonl`. Clouds: `art/pilot/log-clouds.jsonl`. Sun: `art/pilot/log-sun.jsonl`. Summer: `art/pilot/log-summer.jsonl`.
+Batch 2 (2026-12-11, the art rollout): same tools and cleaning (`art/pilot/log-batch2.jsonl`). Batch 3: `art/pilot/log-batch3.jsonl`. Layers: `art/pilot/log-layers.jsonl`, `art/pilot/log-layers2.jsonl`. Clouds: `art/pilot/log-clouds.jsonl`. Sun: `art/pilot/log-sun.jsonl`. Summer: `art/pilot/log-summer.jsonl`. Winter: `art/pilot/log-winter.jsonl`.
 
 Spare versions (the Art picker's choices, `<slot>~<n>`, round 3 cutouts, same tools): autumn-tree~2 and ~3 (tries 8 and 5; 8 had a white gap by the trunk taken out), basket-front~2 (try 7),
 bluebird-up~2 and bluebird-down~2 (tries 2 and 3).
