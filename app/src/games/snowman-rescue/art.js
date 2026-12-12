@@ -4,7 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, aiOn, drawPic } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -55,6 +55,7 @@ function house(g, x, base, w, h, wall, roof, u){
   g.fillStyle = color(SNOW); g.beginPath(); g.moveTo(x - w * 0.66, base - h + 4 * u); g.lineTo(x, base - h - w * 0.55); g.lineTo(x + w * 0.66, base - h + 4 * u); g.lineTo(x + w * 0.5, base - h - 10 * u); g.lineTo(x, base - h - w * 0.42); g.lineTo(x - w * 0.5, base - h - 10 * u); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = color('room.glow'); rr(g, x - w * 0.18, base - h * 0.7, w * 0.36, h * 0.32, 6 * u); g.fill(); g.stroke();
 }
+export const cottagesOn = () => aiOn('snow-cottage-a') && aiOn('snow-cottage-b');
 /* the sky, the lilac hills, houses and pines, and the snow (shared by the board, the win and the melt) */
 export function village(g, W, H, horizon = 0.25){
   const u = H / 1080, base = H * horizon;
@@ -63,12 +64,17 @@ export function village(g, W, H, horizon = 0.25){
   const painted = themeOn('winter') && drawTheme(g, W, tH, 'winter', { trees: [[0.24, 0.15 * k, 0.02, false], [0.28, 0.11 * k, 0.02, true], [0.72, 0.12 * k, 0.02, true], [0.77, 0.16 * k, 0.02, false]] });
   if (!painted){ const sk = g.createLinearGradient(0, 0, 0, base + 60 * u); sk.addColorStop(0, color('sky.high')); sk.addColorStop(1, color('sky.low')); g.fillStyle = sk; g.fillRect(0, 0, W, H); }
   if (!painted){ g.fillStyle = color(SHADOW); g.beginPath(); g.moveTo(0, base); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(i * W / 8 - W / 16, base - 75 * u, i * W / 8, base); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
-  for (const [x, w, h, wall, roof] of [[0.05, 130, 120, 'earth.peach', 'earth.brick'], [0.16, 110, 96, 'room.wallLight', 'earth.plumRoof'], [0.84, 120, 104, 'room.wallLight', 'earth.brick'], [0.95, 140, 120, 'earth.peach', 'earth.plumRoof']]) house(g, W * x, base, w * u, h * u, wall, roof, u);
+  /* the two painted snowy cottages (the owner, 2026-12-12: "Paint two snowy cottages"), each twice, the orange one where the peach houses were */
+  const cottages = cottagesOn();
+  for (const [x, w, h, wall, roof] of [[0.05, 130, 120, 'earth.peach', 'earth.brick'], [0.16, 110, 96, 'room.wallLight', 'earth.plumRoof'], [0.84, 120, 104, 'room.wallLight', 'earth.brick'], [0.95, 140, 120, 'earth.peach', 'earth.plumRoof']]){
+    if (cottages){ const ch = (h + w * 0.55) * 1.05 * u; drawPic(g, wall === 'earth.peach' ? 'snow-cottage-a' : 'snow-cottage-b', W * x, base + 6 * u - ch / 2, ch, { flip: x > 0.5 }); }
+    else house(g, W * x, base, w * u, h * u, wall, roof, u);
+  }
   if (!painted) for (const [x, h] of [[0.24, 150], [0.27, 110], [0.73, 130], [0.77, 160]]) pine(g, W * x, base + 8 * u, h * u);
   g.fillStyle = color(SNOW); g.beginPath(); g.moveTo(0, base + 22 * u); g.bezierCurveTo(W * 0.3, base - 20 * u, W * 0.7, base, W, base + 22 * u); g.lineTo(W, H); g.lineTo(0, H); g.fill();
 }
 export function square(c, W, H){
-  const img = baked(c, 'sr-square|' + (themeOn('winter') ? 'w|' : '') + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
+  const img = baked(c, 'sr-square|' + (themeOn('winter') ? 'w|' : '') + (cottagesOn() ? 'c|' : '') + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
     village(g, W, H, 0.25);
     const B = boardOf(W, H), u = B.u;
     /* the loop: a packed-snow road with a clear ink edge, so the board reads at a glance from the sofa */
