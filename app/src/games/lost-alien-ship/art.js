@@ -2,7 +2,7 @@
    The still pictures (the inside of the ship, the garden) are baked once with sprite(); the moving parts are drawn live.
    Colours by palette name only: the ship's lilac (shade.*), Zib in thing.orange, the room's one object colour thing.teal, lit things ui.gold.
    Player colours are never used here: the children's own characters and their mitts are drawn by the game file. */
-import { color, alpha, sprite } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, aiOn, drawPic } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -79,7 +79,16 @@ function paintGarden(g, W, H){
   for (const [dx, dy, q] of [[0, 0, 130], [-90, 50, 100], [90, 40, 110], [0, -80, 100]]){ g.beginPath(); g.arc(W * 0.08 + 23 * u + dx * u, H * 0.38 + dy * u, q * u, 0, TAU); g.fill(); }
   g.fillStyle = color('meadow.leaf'); g.beginPath(); g.moveTo(0, H * 0.78); g.bezierCurveTo(W * 0.4, H * 0.74, W * 0.7, H * 0.8, W, H * 0.76); g.lineTo(W, H); g.lineTo(0, H); g.fill();
 }
+/* the garden on the Strange Planet theme (the owner, 2026-12-12: "Strange planet. Let's put lost alien ship in strange planet too"): the theme's sky, planet and hills, and its painted
+   neighbours watching the launch from the edges, clear of the ship in the middle (GARDEN: [slot, x, foot y, height], shares of W and H) */
+export const GARDEN = [['dino-long', 0.17, 0.7, 0.2], ['giant-fern', 0.05, 1.02, 0.4], ['alien-critter-1', 0.27, 0.98, 0.17], ['alien-plant', 0.95, 1.02, 0.46], ['friendly-robot', 0.79, 0.98, 0.2], ['alien-critter-3', 0.68, 1.0, 0.13]];
+export function planetGarden(c, W, H, t = 0){
+  if (!themeOn('planet') || !drawTheme(c, W, H, 'planet', { t })) return false;
+  for (const [id, x, foot, h] of GARDEN) if (aiOn(id)) drawPic(c, id, W * x, H * (foot - h / 2), H * h, { flip: x > 0.5 && id !== 'alien-plant' });
+  return true;
+}
 export function garden(c, W, H){
+  if (planetGarden(c, W, H)) return;
   const s = baked(c, 'las|garden|' + Math.round(W) + 'x' + Math.round(H), W, H, (g) => paintGarden(g, W, H));
   if (s) c.drawImage(s, 0, 0, W, H); else paintGarden(c, W, H);
 }
