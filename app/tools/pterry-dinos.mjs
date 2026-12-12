@@ -79,7 +79,7 @@ await page.evaluate(async () => {
   };
 
   /* ---- the real game's world behind: the real draw, with the dinosaurs standing in the real depth order as "wonders" with a `dino` field ---- */
-  const PF = await import('/src/games/ptero-flight.js');
+  const PF = await import('/src/games/ptero-flight/painted.js');
   window.PF = PF;
   const WORLD_H = { longneck: 2.3, trikes: 1.55, napper: 1.5, roarer: 1.7, pteros: 1.1, duckbill: 2.0, roller: 1.1, runner: 1.5 };
   window.scene = ({ f = 0.35, alt = 2.6, head = 0, bank = 0, put, warm = 0, ox = 0, oz = 0 }) => {

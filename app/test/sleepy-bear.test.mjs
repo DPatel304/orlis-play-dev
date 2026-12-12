@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { music } from '../src/audio/sound.js';
-import sleepyBear, { motionOf, STILL, WOBBLE, GRACE, ROUND, FINALE, DANCE, DANCE_FINALE } from '../src/games/sleepy-bear.js';
+import sleepyBear, { motionOf, STILL, WOBBLE, GRACE, ROUND, FINALE, DANCE, DANCE_FINALE } from '../src/games/sleepy-bear/game.js';
 
 const DT = 1 / 30;
 /* (sound is a silent stand-in in tests: listen for the music being held) */

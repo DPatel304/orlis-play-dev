@@ -3,7 +3,7 @@
    an effect a live game calls that is not in it fails, so a new sound cannot slip in at any level. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { TARGET, CLASS_TOLERANCE, GROUPS } from '../tools/sfx-levels.mjs';
 
@@ -12,6 +12,8 @@ const levels = JSON.parse(read('../src/audio/sfx-levels.json'));
 const rows = Object.entries(levels.table).flatMap(([group, list]) => list.map(r => ({ group, ...r })));
 const sound = read('../src/audio/sound.js');
 const LIVE = ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight'];
+/* a game's main file: its own folder's game.js once it has moved (0140), else the flat file (ptero-flight: the painted Pterry Flight, whose sounds the 3D one plays) */
+const gameFile = (g) => g === 'ptero-flight' ? '../src/games/ptero-flight/painted.js' : existsSync(new URL(`../src/games/${g}.js`, import.meta.url)) ? `../src/games/${g}.js` : `../src/games/${g}/game.js`;
 
 test('every effect measured is in line with its class: an action sound, a texture, a reward, a beep, a horn', () => {
   assert.deepEqual(levels.target, TARGET); assert.equal(levels.tolerance, CLASS_TOLERANCE);
@@ -46,7 +48,7 @@ test('every effect a live game or the shell calls is measured (a new sound has t
   /* sounds that are never effects of their own: the song and music, and the ones a game only calls through another */
   const exempt = new Set(['plop', 'hush', 'fireOut', 'on', 'off', 'start', 'stop', 'intensity', 'dream', 'chord', 'lift', 'hold', 'grid', 'parade']);
   const missing = [];
-  for (const f of [...LIVE.map(g => `../src/games/${g}.js`), '../src/games/results-stage.js', '../src/games/round-start.js', '../src/main.js', '../src/games/sky-pictures.js', '../src/kit2d/leaf-fx.js']){
+  for (const f of [...LIVE.map(gameFile), '../src/games/results-stage.js', '../src/games/round-start.js', '../src/main.js', '../src/games/sky-painter/pictures.js', '../src/kit2d/leaf-fx.js']){
     let src = ''; try { src = read(f); } catch { continue; }
     for (const m of src.matchAll(/\b(?:sfx|sound)\??\.([a-zA-Z]+)\??\.?\(/g)){ const n = m[1]; if (!known.has(n) && !exempt.has(n) && sound.includes(`  ${n}(`)) missing.push(`${f.split('/').pop()}: ${n}`); }
   }

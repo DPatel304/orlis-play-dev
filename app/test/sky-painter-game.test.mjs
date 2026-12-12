@@ -6,8 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { sfx } from '../src/audio/sound.js';
-import skyPainter, { ROUND, FINALE, DONE, ALIVE, ROLL, GUESS, GUESS_SECS, GRID, PAIR, PAIR_R, SWEEP, GIFT, PICTURES, COVER_IDS, timeline } from '../src/games/sky-painter.js';
-import { PICS, PIC_IDS, picOf, paint } from '../src/games/sky-pictures.js';
+import skyPainter, { ROUND, FINALE, DONE, ALIVE, ROLL, GUESS, GUESS_SECS, GRID, PAIR, PAIR_R, SWEEP, GIFT, PICTURES, COVER_IDS, timeline } from '../src/games/sky-painter/game.js';
+import { PICS, PIC_IDS, picOf, paint } from '../src/games/sky-painter/pictures.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { hudZones } from '../src/games/hud.js';
 import { GAMES } from '../src/games/index.js';
@@ -184,7 +184,7 @@ test('every picture draws, still and coming alive, with only palette colours and
 
 test('the pictures never use a player colour or a raw colour code (0078): their source names palette colours only', async () => {
   const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../src/games/sky-pictures.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/kit2d/sky-painter-fx.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/games/sky-painter/pictures.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/sky-painter/game.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/sky-painter/fx.js', import.meta.url), 'utf8');
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.equal(/#[0-9a-fA-F]{6}\b/.test(code), false, 'no raw colour code');
   assert.equal(/fav\./.test(code), false, 'no player colour (fav.*) in the pictures, the covers or the game');
@@ -278,7 +278,7 @@ test('Sky Painter is in the games list with its song, pictures and one badge; no
 });
 
 test('finale gallery: each row string hangs above its own frames and below the row above, and the rows fit the screen', async () => {
-  const { galleryMetrics } = await import('../src/kit2d/sky-painter-fx.js');
+  const { galleryMetrics } = await import('../src/games/sky-painter/fx.js');
   for (const [W, H, counts] of [[1920, 1080, [5, 5]], [1920, 1080, [10, 10]], [1280, 720, [4, 5]], [1000, 1000, [10, 10]]]){
     const rows = counts.map((n) => Array.from({ length: n }, (_, i) => i));
     const lay = skyPainter.create(1)._galleryLayout(W, H, rows);

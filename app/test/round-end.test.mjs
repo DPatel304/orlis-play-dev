@@ -6,8 +6,8 @@ import { clockStyle, tickFor, tickHigh, RoundEnd, finishedStamp, LAST_SECS, CLOC
 import { clockPill } from '../src/games/hud.js';
 import popParty from '../src/games/pop-party.js';
 import { pose } from '../src/tracking/pose.js';
-import stackItHigh from '../src/games/stack-it-high.js';
-import skyPainter from '../src/games/sky-painter.js';
+import stackItHigh from '../src/games/stack-it-high/game.js';
+import skyPainter from '../src/games/sky-painter/game.js';
 
 const logCanvas = (log = []) => new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 60 }) : (...a) => { log.push([k, a]); }, set: (_, k, v) => { log.push(['set:' + k, v]); return true; } });
 

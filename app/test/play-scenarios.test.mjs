@@ -13,10 +13,10 @@ import assert from 'node:assert/strict';
 import { pose, L } from '../src/tracking/pose.js';
 import { music } from '../src/audio/sound.js';
 import popParty from '../src/games/pop-party.js';
-import sleepyBear from '../src/games/sleepy-bear.js';
+import sleepyBear from '../src/games/sleepy-bear/game.js';
 import leafPile, { PILE, SWEEP_END } from '../src/games/leaf-pile.js';
-import stackItHigh from '../src/games/stack-it-high.js';
-import skyPainter from '../src/games/sky-painter.js';
+import stackItHigh from '../src/games/stack-it-high/game.js';
+import skyPainter from '../src/games/sky-painter/game.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;
 /* The games roll dice (where a balloon rises, when the music stops); each

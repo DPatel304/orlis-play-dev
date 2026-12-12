@@ -18,14 +18,7 @@
    A star is for dancing and then freezing: a player who stood still all along
    (no dancing in the few seconds before the music stopped) gets no star.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
-import { color, alpha } from './assets/palette.js';
-import { Juice, clamp, fxState } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS, headOf } from '../tracking/pose.js';
-import { sfx, music } from '../audio/sound.js';
-import { Scene } from './pop-party-scene.js';
-import { Avatars } from '../ui/avatars.js';
-import { aiOn, pic, drawPic } from '../ui/art-slots.js';
+import { color, alpha, Juice, clamp, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic } from '../../../kit/index.js';
 
 /* a 90 s short round (0079): dance first (the main move, taught from the start), then a freeze every 10 s or so, and a quicker finale */
 export const ROUND = 90;

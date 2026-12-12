@@ -10,9 +10,9 @@ import { color } from '../src/games/assets/palette.js';
 import popParty from '../src/games/pop-party.js';
 import rocketRace, { FREEZES, FINALE } from '../src/games/rocket-race.js';
 import leafPile, { GUST_WARN } from '../src/games/leaf-pile.js';
-import skyPainter from '../src/games/sky-painter.js';
+import skyPainter from '../src/games/sky-painter/game.js';
 import keepItUp from '../src/games/keep-it-up.js';
-import pteroFlight from '../src/games/ptero-flight.js';
+import pteroFlight from '../src/games/ptero-flight/painted.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 const main = read('../src/main.js'), sound = read('../src/audio/sound.js');

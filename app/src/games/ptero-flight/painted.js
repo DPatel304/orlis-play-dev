@@ -13,15 +13,7 @@
 
    The world is endless and the same wherever you fly: a grid of cells, each deciding from its position what grows
    there. A cell's things are drawn from far to near, scaled by how far ahead they are. */
-import { color, alpha } from './assets/palette.js';
-import { assets } from './assets/index.js';
-import { Juice } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { MomentSlot } from './moments.js';
-import { L } from '../tracking/pose-shared.js';
-import { sfx } from '../audio/sound.js';
-import { Avatars } from '../ui/avatars.js';
+import { color, alpha, assets, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, L, sfx, Avatars } from '../../../kit/index.js';
 
 export const ROUND = 90;
 /* the world, in its own units: a cell is CELL wide; things show up to FAR ahead */

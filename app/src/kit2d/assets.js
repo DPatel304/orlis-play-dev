@@ -20,10 +20,10 @@ import popParty from '../games/pop-party.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { lookOfColour } from '../games/balloon-look.js';
 import { AUTUMN, leaf } from '../games/leaf-pile.js';
-import { bearHead } from '../games/sleepy-bear.js';
-import { drawBlock } from '../games/stack-it-high.js';
-import { SHAPES } from '../games/stack-blocks.js';
-import { background as skyBackground, whale, hotAir } from '../games/sky-painter.js';
+import { bearHead } from '../games/sleepy-bear/game.js';
+import { drawBlock } from '../games/stack-it-high/game.js';
+import { SHAPES } from '../games/stack-it-high/blocks.js';
+import { background as skyBackground, whale, hotAir } from '../games/sky-painter/game.js';
 import { assets as library } from '../games/assets/index.js';
 import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from './beach.js';
 

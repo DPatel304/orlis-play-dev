@@ -6,8 +6,8 @@
 /* Contact sheet of Sky Painter's twenty pictures (tools/sky-pictures-sheet.mjs makes docs/sky-painter/game/pictures.jpg from it).
    ?alive=1.2 draws them that many seconds into coming alive instead (for looking at the little animations); ?only=rocket shows one big. */
 import { installPaperCut } from '../src/kit2d/index.js';
-import { background } from '../src/games/sky-painter.js';
-import { PICS, paint } from '../src/games/sky-pictures.js';
+import { background } from '../src/games/sky-painter/game.js';
+import { PICS, paint } from '../src/games/sky-painter/pictures.js';
 installPaperCut();
 const q = new URLSearchParams(location.search), alive = +(q.get('alive') || 0), only = q.get('only');
 await Promise.all([document.fonts.load('700 20px Fredoka')]).catch(() => {});

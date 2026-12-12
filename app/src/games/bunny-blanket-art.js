@@ -4,7 +4,7 @@
    hand orbs at its two ends. The bear is Sleepy Bear's own head (bearHead) on a round body: reused, not redrawn. */
 import { color, alpha } from './assets/palette.js';
 import { drawLook } from './balloon-look.js';
-import { bearHead } from './sleepy-bear.js';
+import { bearHead } from './sleepy-bear/game.js';
 
 const TAU = Math.PI * 2;
 /* the bunnies' coats: white, peach and sand (never a player colour, never a touch colour) */

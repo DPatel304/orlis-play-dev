@@ -30,19 +30,10 @@
 
    How much is worn is kept on a coarse grid (GRID), a wear count for each cell; the layers are drawn on offscreen canvases that are rubbed out cell by
    cell as the counts rise. */
-import { color, alpha, tone } from './assets/palette.js';
-import { Juice, fxState } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { Avatars } from '../ui/avatars.js';
-import { L } from '../tracking/pose-shared.js';
-import { createFx } from '../ui/juice.js';
-import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './sky-covers.js';
-import { MomentSlot } from './moments.js';
-import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './sky-pictures.js';
-import { whatIsIt, gallery, galleryMetrics, doubleGlow } from '../kit2d/sky-painter-fx.js';
-import { drawTheme, themeOn } from '../ui/themes.js';
+import { color, alpha, tone, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Avatars, L, createFx, MomentSlot, drawTheme, themeOn } from '../../../kit/index.js';
+import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './covers.js';
+import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './pictures.js';
+import { whatIsIt, gallery, galleryMetrics, doubleGlow } from './fx.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */
 export { whale, hotAir, butterfly };

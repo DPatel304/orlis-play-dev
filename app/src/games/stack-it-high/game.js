@@ -13,16 +13,8 @@
    edge if its middle is over thin air). Each player's number is the blocks they have set down somewhere new; at the end the
    camera pans across what everyone built and the results say how many blocks tall the tallest thing was.
    First person: the players are their hands. */
-import { color, alpha } from './assets/palette.js';
-import { Juice, fxState, POP_FONT } from './common.js';
-import { landSquash, boing, createFx } from '../ui/juice.js';
-import { tuned } from '../tracking/tuning.js';
-import { reaches } from './reach.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { sfx } from '../audio/sound.js';
-import { Scene } from './pop-party-scene.js';
-import { Avatars } from '../ui/avatars.js';
-import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './stack-blocks.js';
+import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars } from '../../../kit/index.js';
+import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './blocks.js';
 
 /* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
 export const ROUND = 90;

@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import skyPainter, { GRID, COVER_IDS, LAYERS, STALL, STARTED } from '../src/games/sky-painter.js';
-import { COVERS, scrubSound, fanfare, dice } from '../src/games/sky-covers.js';
+import skyPainter, { GRID, COVER_IDS, LAYERS, STALL, STARTED } from '../src/games/sky-painter/game.js';
+import { COVERS, scrubSound, fanfare, dice } from '../src/games/sky-painter/covers.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;

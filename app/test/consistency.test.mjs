@@ -2,7 +2,7 @@
    loudness: test/loudness.test.mjs and test/sfx-levels.test.mjs.) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { crew, makeCrew } from '../src/ui/crew.js';
 import { PLAYER_COLORS, DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
@@ -16,6 +16,8 @@ import { BUILT_IN_GAMES } from '../../server/src/builtin.js';
 import { HIDDEN } from '../src/ui/menu.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
+/* a game's main file: its own folder's game.js once it has moved (0140), else the flat file (ptero-flight/painted: the painted Pterry Flight) */
+const gameFile = (g) => existsSync(new URL(`../src/games/${g}.js`, import.meta.url)) ? `../src/games/${g}.js` : `../src/games/${g}/game.js`;
 const main = read('../src/main.js');
 const rec = () => {
   const log = { fills: [], texts: [], fonts: [], strokes: [] };
@@ -86,8 +88,8 @@ test('the shell reads every colour from the one place: the crew (frozen at GO, l
   assert.match(main, /colors: PLAYER_COLORS, lookOf: \(i\) => crew\.lookOf\(i\)/, 'the pill: the ring and the face');
   assert.match(main, /look: crew\.lookOf\(i\)/, 'How to play and the stand: the avatar');
   /* no live game keeps its own colour for a seat */
-  for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight']){
-    const src = read(`../src/games/${g}.js`);
+  for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight/painted']){
+    const src = read(gameFile(g));
     assert.doesNotMatch(src, /DEFAULT_PLAYER_FAVS|const (SEAT|PLAYER)_(COLOU?RS|COLS)\b/, g + ' uses PLAYER_COLORS and nothing of its own');
   }
 });
@@ -119,13 +121,13 @@ test('the pop-up has one look: the lettering font, the player\'s colour, a quick
 
 test('every live game pops its points through the one helper (j.score or j.pop, drawn by Juice), none with a flying "+1" of its own or words with maths', () => {
   for (const g of ['pop-party', 'leaf-pile', 'sky-painter', 'keep-it-up']){
-    const src = read(`../src/games/${g}.js`);
+    const src = read(gameFile(g));
     assert.doesNotMatch(src, /createFlyUps/, g + ' has no pop-up of its own');
     if (g === 'leaf-pile') continue;      /* (Leaf Pile has no score pop-ups at all since the golden leaf went (owner, 2026-12-07): every leaf is one, counted on the pill) */
     assert.match(src, /this\.j\.score\(/, g + ' scores through Juice');
   }
-  for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight']){
-    const src = read(`../src/games/${g}.js`);
+  for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight/painted']){
+    const src = read(gameFile(g));
     assert.doesNotMatch(src, /\bx\$\{|\s+x\$\{mult\}|`\+\$\{pts\}\s+x/, g + ': no "x3" text');
     if (/new Juice\(\)/.test(src)) assert.match(src, /this\.j\.draw\(c, H\)/, g + ' draws its pop-ups');
   }

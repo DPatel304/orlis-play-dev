@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { music } from '../src/audio/sound.js';
-import sleepyBear, { WOBBLE, GRACE } from '../src/games/sleepy-bear.js';
+import sleepyBear, { WOBBLE, GRACE } from '../src/games/sleepy-bear/game.js';
 
 /* The 2026-11 changes: a longer grace, stars only for dancers, and "Wobble!" shown by the player who wobbled. */
 const DT = 1 / 30;

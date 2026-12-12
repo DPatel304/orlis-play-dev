@@ -4,9 +4,9 @@
    The flying is Pterry Flight's own (games/ptero-flight.js): spread your arms like wings, tip them to turn, raise or lower both to climb and dive; everyone whose wings are out steers together;
    the rings, fruit, soft clouds and wonders, the sticker book, the hints and the results are the same. Only the picture is new: the scene is kit3d/pterry-sky.js. With no WebGL the old
    painted picture is drawn instead, so the game still plays. */
-import { color } from './assets/palette.js';
-import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './ptero-flight.js';
-import { createSkyArt, volcanoIn, VCELL, U } from '../kit3d/pterry-sky.js';
+import { color } from '../../../kit/index.js';
+import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './painted.js';
+import { createSkyArt, volcanoIn, VCELL, U } from './sky-3d.js';
 
 /* the baby pterosaurs fly along with Pterry for a while, twice a round (seconds: from, to) */
 export const FLOCK = [[18, 32], [58, 72]];
