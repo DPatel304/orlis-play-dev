@@ -8,7 +8,7 @@ import { SONGS, songFor, hasSong, createSongPlayer, DRIFT, BORROWED, THEME_SONGS
 import { THEMES } from '../src/ui/themes.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { sectionsOf, sectionsOfTimes, songStages, gridsOf, secsOf } from '../tools/build-song.mjs';
-import popParty, { SCHEDULE, ZONES, ROUND, FINALE } from '../src/games/pop-party.js';
+import popParty, { SCHEDULE, ZONES, ROUND, FINALE } from '../src/games/pop-party/game.js';
 import { GAMES, LABS } from '../src/games/index.js';
 import { checkTimeline } from '../src/games/pacing.js';
 

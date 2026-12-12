@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resetDom } from './harness/browser.mjs';
 resetDom();
 const { PALETTE } = await import('../src/games/assets/palette.js');
-const PP = await import('../src/games/pop-party.js');
+const PP = await import('../src/games/pop-party/game.js');
 const BL = await import('../src/games/balloon-look.js');
 const { ANIMALS, animalCol } = await import('../src/games/pop-party-animals.js');
 const { GAMES, LABS } = await import('../src/games/index.js');

@@ -10,15 +10,10 @@
    Drawn in 2D on top, as in Pop Party: the strings, the children's Cubos and hands, the pops' bits and confetti, the animal, the scores. Without WebGL (Node, the tests, a weak PC) it is
    simply Pop Party. */
 import * as THREE from 'three';
-import { color, alpha } from '../assets/palette.js';
-import popParty, { PopParty, SIZES } from '../pop-party.js';
-import { OBJECT, PATTERN, objectColours } from '../balloon-look.js';
-import { createSpring3D } from '../../kit3d/spring3d.js';
-import { webglAvailable } from '../../kit3d/gl.js';
-import { dprOf } from '../../kit3d/polish.js';
+import { color, alpha, OBJECT, PATTERN, objectColours, pic, drawAnimal } from '../../../kit/index.js';
+import popParty, { PopParty, SIZES } from './game.js';
+import { createSpring3D, webglAvailable, dprOf } from '../../../kit/3d.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { pic } from '../../ui/art-slots.js';
-import { drawAnimal } from '../pop-party-animals.js';   /* (the animal is drawn in 2D over the 3D picture) */
 
 export default {
   ...popParty,

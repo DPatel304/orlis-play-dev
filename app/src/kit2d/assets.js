@@ -16,7 +16,7 @@
    import { CATALOGUE } from '../kit2d/assets.js'. */
 import { color, alpha, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
 import { PLAYER_FAVS } from '../tracking/pose-shared.js';
-import popParty from '../games/pop-party.js';
+import popParty from '../games/pop-party/game.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { lookOfColour } from '../games/balloon-look.js';
 import { AUTUMN, leaf } from '../games/leaf-pile.js';

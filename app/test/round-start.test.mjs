@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { StartRun, START, SIZE, timesFor, howOf, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
-import popParty from '../src/games/pop-party.js';
+import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
 import leafPile from '../src/games/leaf-pile.js';
 import { GAMES } from '../src/games/index.js';

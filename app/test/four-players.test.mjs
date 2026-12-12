@@ -5,7 +5,7 @@ import { GAMES } from '../src/games/index.js';
 import lastKnownPosition, { story } from '../src/games/last-known-position/game.js';
 /* The play itself, without the captain's scenes. */
 story.on = false;
-import popParty from '../src/games/pop-party.js';
+import popParty from '../src/games/pop-party/game.js';
 import { RUN } from '../src/games/last-known-position/art.js';
 import { standIn } from '../src/games/moon-art.js';
 

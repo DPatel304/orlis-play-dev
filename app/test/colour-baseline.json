@@ -34,7 +34,7 @@
  "src/games/play/vocabulary.js": 8,
  "src/games/pop-party-animals.js": 4,
  "src/games/pop-party-scene.js": 1,
- "src/games/pop-party.js": 9,
+ "src/games/pop-party/game.js": 9,
  "src/games/white-water/croc-ideas.js": 1,
  "src/ui/avatars.js": 2,
  "src/ui/covers.js": 67,

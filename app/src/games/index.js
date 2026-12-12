@@ -2,7 +2,7 @@
    returning an object with step/draw/hud/tally/winner/value. The shell owns
    the camera, the clock, the HUD, pausing and every screen around the round -
    adding a game means adding a file and a line here. */
-import popParty from './pop-party.js';
+import popParty from './pop-party/game.js';
 import lastKnownPosition from './last-known-position/game.js';
 import sleepyBear from './sleepy-bear/game.js';
 import leafPile from './leaf-pile.js';
@@ -16,8 +16,8 @@ import strikeAPose from './labs/strike-a-pose.js';
 import mirrorMe from './labs/mirror-me.js';
 import lostAlienShip from './lost-alien-ship/game.js';
 import snowmanRescue from './snowman-rescue/game.js';
-import popParty3d from './labs/pop-party-3d.js';
-import popParty25d from './labs/pop-party-25d.js';
+import popParty3d from './pop-party/game-3d.js';
+import popParty25d from './pop-party/game-25d.js';
 import tinyDash from './tiny-dash.js';
 import ninjaCourse from './ninja-course/game.js';
 import whiteWater from './white-water/game.js';

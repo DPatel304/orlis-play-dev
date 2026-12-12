@@ -147,7 +147,7 @@ test('no game\'s name ends with an exclamation mark (a game\'s name, not its sen
 
 test('"!" stays in sentences: the hints and the big moments keep theirs', () => {
   assert.equal(popText('Pop the balloons!'), 'Pop the balloons!');
-  assert.match(read('../src/games/pop-party.js'), /Pop the balloons!/);
+  assert.match(read('../src/games/pop-party/game.js'), /Pop the balloons!/);
 });
 
 test('no document or source names a game with a trailing "!" (decision records are history and are left as they were)', () => {
