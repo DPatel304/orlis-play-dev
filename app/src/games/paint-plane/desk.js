@@ -6,6 +6,7 @@
    Sizes are pixels; the edge width follows the picture's height (unit(H), set by the ground each frame). */
 import { color, alpha, tone } from '../../../kit/index.js';
 import { dull } from './art.js';
+import { aiOn, pic, drawPic } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -186,23 +187,29 @@ const tiles = new Map();
 const makeCanvas = (w, h) => { try { if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h); if (typeof document !== 'undefined' && document.createElement){ const e = document.createElement('canvas'); e.width = w; e.height = h; return e; } } catch (e){ /* none */ } return null; };
 export const riverX = (w) => 0.68 + Math.sin(w * 2.6) * 0.08 + Math.sin(w * 0.9) * 0.05;
 export const trailX = (w) => 0.33 + Math.sin(w * 3.4 + 1) * 0.11;
+/* the Sketchbook theme (the owner: "Sketchbook 1"): when its pictures are in, each tile is laid on sketchbook paper and its trees and
+   houses are ink drawings (side-on, the way a picture map draws them). Ink only: the map still never changes colour (0133). */
+export const SKETCH_PICS = ['paper-sketch', 'tree-sketch', 'house-sketch'];
+export const sketchOn = () => SKETCH_PICS.every(id => aiOn(id));
 export function mapGround(c, W, H, wy, place = () => 'village'){
   unit(H);
   c.fillStyle = color('shade.paper'); c.fillRect(0, 0, W, H);
+  const sk = sketchOn();
   const k0 = Math.floor(wy - 1), k1 = Math.floor(wy);
   for (let k = k0; k <= k1; k++){
-    const top = (wy - (k + 1)) * H, key = k + ':' + W + 'x' + H;
+    const top = (wy - (k + 1)) * H, key = k + ':' + W + 'x' + H + (sk ? ':sk' : '');
     let t = tiles.get(key);
     if (t === undefined){
       t = makeCanvas(W, H);
-      if (t){ const g = typeof t.getContext === 'function' ? t.getContext('2d') : null; if (g && typeof g.beginPath === 'function'){ tile(g, W, H, k, place(k + 0.5)); } else t = null; }
+      if (t){ const g = typeof t.getContext === 'function' ? t.getContext('2d') : null; if (g && typeof g.beginPath === 'function'){ tile(g, W, H, k, place(k + 0.5), sk); } else t = null; }
       tiles.set(key, t); if (tiles.size > 6) tiles.delete(tiles.keys().next().value);
     }
     if (t) c.drawImage(t, 0, top);
-    else { c.save(); c.translate(0, top); tile(c, W, H, k, place(k + 0.5)); c.restore(); }
+    else { c.save(); c.translate(0, top); tile(c, W, H, k, place(k + 0.5), sk); c.restore(); }
   }
 }
-function tile(c, W, H, k, place){
+function tile(c, W, H, k, place, sk = false){
+  if (sk){ const im = pic('paper-sketch'), s0 = H / im.height; for (let x = 0; x < W; x += im.width * s0) c.drawImage(im, x, 0, im.width * s0 + 1, H); }
   const LW = Math.max(1, H * 0.0026), R = (n) => hash(k * 31.7 + n * 1.37 + 0.11);
   const ink = (a = 0.4, w = 1) => { c.strokeStyle = alpha('shade.mid', a); c.fillStyle = alpha('shade.mid', a); c.lineWidth = LW * w; c.lineCap = 'round'; c.lineJoin = 'round'; };
   const wAt = (y) => k + 1 - y / H;                          /* the world height at tile y */
@@ -217,8 +224,8 @@ function tile(c, W, H, k, place){
   ink(0.5, 1.4); if (c.setLineDash) c.setLineDash([H * 0.004, H * 0.014]); line(trailX); if (c.setLineDash) c.setLineDash([]);
   ink(0.4);
   const hill = (x, y, s) => { c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x - s * 0.2, y - s * 1.1, x, y - s * 0.9); c.quadraticCurveTo(x + s * 0.3, y - s * 1.1, x + s, y); c.stroke(); for (let q = 0.2; q < 0.9; q += 0.18){ c.beginPath(); c.moveTo(x + s * q, y - s * (0.8 - q * 0.8)); c.lineTo(x + s * q + s * 0.08, y - s * 0.05); c.stroke(); } };
-  const pine = (x, y, s) => { c.beginPath(); c.moveTo(x, y - s); c.lineTo(x - s * 0.45, y - s * 0.35); c.lineTo(x - s * 0.2, y - s * 0.35); c.lineTo(x - s * 0.55, y + s * 0.2); c.lineTo(x + s * 0.55, y + s * 0.2); c.lineTo(x + s * 0.2, y - s * 0.35); c.lineTo(x + s * 0.45, y - s * 0.35); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(x, y + s * 0.2); c.lineTo(x, y + s * 0.4); c.stroke(); };
-  const tree = (x, y, r) => { c.beginPath(); for (let i = 0; i <= 8; i++){ const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU, am = (a0 + a1) / 2; if (!i) c.moveTo(x + Math.cos(a0) * r, y + Math.sin(a0) * r); if (i < 8) c.quadraticCurveTo(x + Math.cos(am) * r * 1.22, y + Math.sin(am) * r * 1.22, x + Math.cos(a1) * r, y + Math.sin(a1) * r); } c.stroke(); };
+  const pine = (x, y, s) => { if (sk){ drawPic(c, 'tree-sketch', x, y - s * 0.3, s * 2.6, { flip: R(x) < 0.5, alpha: 0.7 }); return; } c.beginPath(); c.moveTo(x, y - s); c.lineTo(x - s * 0.45, y - s * 0.35); c.lineTo(x - s * 0.2, y - s * 0.35); c.lineTo(x - s * 0.55, y + s * 0.2); c.lineTo(x + s * 0.55, y + s * 0.2); c.lineTo(x + s * 0.2, y - s * 0.35); c.lineTo(x + s * 0.45, y - s * 0.35); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(x, y + s * 0.2); c.lineTo(x, y + s * 0.4); c.stroke(); };
+  const tree = (x, y, r) => { if (sk){ drawPic(c, 'tree-sketch', x, y - r * 0.6, r * 3.6, { flip: R(y) < 0.5, alpha: 0.7 }); return; } c.beginPath(); for (let i = 0; i <= 8; i++){ const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU, am = (a0 + a1) / 2; if (!i) c.moveTo(x + Math.cos(a0) * r, y + Math.sin(a0) * r); if (i < 8) c.quadraticCurveTo(x + Math.cos(am) * r * 1.22, y + Math.sin(am) * r * 1.22, x + Math.cos(a1) * r, y + Math.sin(a1) * r); } c.stroke(); };
   /* the woods along the right edge, hills along the left */
   for (let n = 0; n < 9; n++){ const x = W * (0.86 + R(n + 10) * 0.14), y = R(n + 30) * H; if (!near(x, y, H * 0.03)) pine(x, y, H * (0.024 + R(n + 50) * 0.014)); }
   for (let n = 0; n < 3; n++){ const x = W * (0.03 + R(n + 70) * 0.14), y = H * (0.15 + R(n + 80) * 0.8); hill(x, y, H * (0.05 + R(n + 90) * 0.03)); }
@@ -227,7 +234,7 @@ function tile(c, W, H, k, place){
   const s = H * 0.06;
   if (place === 'village'){
     for (let n = 0; n < 5; n++){ const p = spot(n + 1); if (!p) continue; const [x, y] = p, w = H * (0.09 + R(n + 100) * 0.04), h = H * 0.065;
-      c.save(); c.translate(x, y); c.rotate((R(n + 110) - 0.5) * 0.3); c.strokeRect(-w / 2, -h / 2, w, h); c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(-w / 2 + h / 2, 0); c.lineTo(-w / 2, h / 2); c.moveTo(w / 2, -h / 2); c.lineTo(w / 2 - h / 2, 0); c.lineTo(w / 2, h / 2); c.moveTo(-w / 2 + h / 2, 0); c.lineTo(w / 2 - h / 2, 0); c.stroke(); c.strokeRect(w * 0.18, -h * 0.42, h * 0.16, h * 0.16); c.restore();
+      if (sk) drawPic(c, 'house-sketch', x, y, h * 1.5, { flip: R(n + 110) < 0.5, alpha: 0.75 }); else { c.save(); c.translate(x, y); c.rotate((R(n + 110) - 0.5) * 0.3); c.strokeRect(-w / 2, -h / 2, w, h); c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(-w / 2 + h / 2, 0); c.lineTo(-w / 2, h / 2); c.moveTo(w / 2, -h / 2); c.lineTo(w / 2 - h / 2, 0); c.lineTo(w / 2, h / 2); c.moveTo(-w / 2 + h / 2, 0); c.lineTo(w / 2 - h / 2, 0); c.stroke(); c.strokeRect(w * 0.18, -h * 0.42, h * 0.16, h * 0.16); c.restore(); }
       tree(x + w * 0.75, y + h * 0.3, H * 0.018); }
   } else if (place === 'lake'){
     const p = spot(1); if (p){ const [x, y] = p; c.beginPath(); c.ellipse(x, y, H * 0.13, H * 0.075, 0.2, 0, TAU); c.stroke(); for (const q of [0.5, 0.8]){ c.beginPath(); c.ellipse(x - H * 0.03, y, H * 0.05 * q, H * 0.018 * q, 0.2, 0, Math.PI); c.stroke(); }
