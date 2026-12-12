@@ -4,7 +4,7 @@
    every shape and its shade and cast shadow go to the right and down. Obstacles use the three object colours of 0078 (purple, orange, teal) and
    plain cardboard and wood, so none can be taken for a player (the four band colours belong to players only).
    Every drawer paints one thing at (x, gy): x the middle, gy the ground line under it. */
-import { color, alpha } from '../kit2d/index.js';
+import { color, alpha } from '../../../kit/index.js';
 
 export const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');

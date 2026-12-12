@@ -6,9 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { L } from '../src/tracking/pose-shared.js';
-import game, { SPEC, ROUND, BOSS_AT, BEAM_AT, KINDS, zoneAt, SHOT_R, MID_AT } from '../src/games/paint-plane.js';
-import { mapGround, riverX, trailX } from '../src/games/paint-plane-desk.js';
-import { dull } from '../src/games/paint-plane-art.js';
+import game, { SPEC, ROUND, BOSS_AT, BEAM_AT, KINDS, zoneAt, SHOT_R, MID_AT } from '../src/games/paint-plane/game.js';
+import { mapGround, riverX, trailX } from '../src/games/paint-plane/desk.js';
+import { dull } from '../src/games/paint-plane/art.js';
 import { color } from '../src/games/assets/palette.js';
 import { POD, FIRE, shapeOf, superAsks, leanAmount } from '../src/games/types/scroll.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -367,7 +367,7 @@ test('points show as a small burst of colour, never a +1 or +3 number (owner: "T
 });
 
 test('three lives (owner: "three lives and then the game is over"): each pop takes one; after the third that pencil is out for good; when every child is out the round is over', async () => {
-  const { LIVES } = await import('../src/games/paint-plane.js');
+  const { LIVES } = await import('../src/games/paint-plane/game.js');
   assert.equal(LIVES, 3);
   players([0.3, 0.7]);
   const g = quiet(2);
@@ -391,7 +391,7 @@ test('gentler with lives: a falling crumb only boings, only an aimed one pops; t
 });
 
 test('a child playing alone gets five lives (the playtest, 2026-12-11: with three a lone child was out at about 84 s of 180); out for good is a plain number, not Infinity', async () => {
-  const { SOLO_LIVES, LIVES } = await import('../src/games/paint-plane.js');
+  const { SOLO_LIVES, LIVES } = await import('../src/games/paint-plane/game.js');
   assert.equal(SOLO_LIVES, 5);
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */

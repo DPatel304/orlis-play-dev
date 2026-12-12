@@ -8,10 +8,9 @@
      the art      ninja-course-stages.js  each lane's picture; ninja-course-art.js (the drawers of the backyard, the cat), kit2d/figure-side.js (the three-quarter runner and its ghost)
    How a Course game works (the pace and its cap, the timing, the ghosts, the end at the finish line) is types/course.js; how a new one is made from data is docs/game-recipe.md.
    It is a test game (LABS) for now: owner-only, never on Home or All games, until the owner has played it. */
-import { color } from './assets/palette.js';
-import { createCourseGame } from './types/course.js';
-import { COURSE } from './ninja-course-route.js';
-import { art } from './ninja-course-stages.js';
+import { color, createCourseGame } from '../../../kit/index.js';
+import { COURSE } from './route.js';
+import { art } from './stages.js';
 
 export { COURSE };
 export default createCourseGame({

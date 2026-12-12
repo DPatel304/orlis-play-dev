@@ -10,12 +10,9 @@
 
    A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
    squeezed to fit under its top, as in docs/ninja-course/side/s4. */
-import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic } from '../kit2d/index.js';
-import { drawSun } from './assets/props.js';
-import { drawSide } from '../kit2d/figure-side.js';
-import * as A from './ninja-course-art.js';
-import { SX } from './types/course.js';
-import { SPEED, CODE_POSE, ghostAt, clock, CLIMB } from './types/course-route.js';
+import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../../../kit/index.js';
+import { drawSide } from './figure-side.js';
+import * as A from './art.js';
 
 export const PXU = 600;               /* pixels for each u of the course, at the one-player scale (420 until 2026-12-08: the owner found it slow, so the ground now rushes by about 40% faster) */
 const POOL_W = 630;                   /* the leaf pile's width at the one-player scale */

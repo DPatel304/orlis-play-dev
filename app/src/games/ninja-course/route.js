@@ -14,7 +14,7 @@
    bridge (sloped when the levels differ), wooden stairs, the balance beam or the gap the vine crosses. A level is a step up (ninja-course-stages.js: LEVEL). `end` is the last
    big deck (the sprinklers, the net, the treehouse, the leaf pile), `posts` are trunks with no deck, `ropes` the spans [trunk, trunk] the padded bars hang from. Nothing is a
    drop: every gap has a net under it. */
-import { makeCourse } from './types/course-route.js';
+import { makeCourse } from '../../../kit/index.js';
 
 const hurdle = (x, variant) => ({ k: 'hurdle', handle: 'jump', x, at: x, variant });
 const bar = (x, off) => ({ k: 'noodle', handle: 'duck', x, at: x, off });

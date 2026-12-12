@@ -23,7 +23,7 @@ import { leaf, AUTUMN, AUTUMN_TREES, TREE_AT, TREE_TALL, PILE, drawPile } from '
 import { LEAF_COLS } from '../kit2d/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high.js';
 import tinyDash from '../games/tiny-dash.js';
-import ninjaCourse from '../games/ninja-course.js';
+import ninjaCourse from '../games/ninja-course/game.js';
 import { coverArt as strikeAPoseArt } from '../games/labs/strike-a-pose-art.js';
 import { coverArt as mirrorMeArt } from '../games/labs/mirror-me-art.js';
 import { coverArt as lostAlienShipArt } from '../games/lost-alien-ship/art.js';
@@ -44,8 +44,8 @@ import { GENERIC } from './crew.js';
 import { normalizeLook } from './look.js';
 const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { cuboFigure, body as charBody } from './avatar-art.js';
-import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane-art.js';
-import { zoneAt as ppZoneAt } from '../games/paint-plane.js';
+import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane/art.js';
+import { zoneAt as ppZoneAt } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home-art.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch-art.js';
 

@@ -7,9 +7,8 @@
    which turns a palette colour into its own grey (the same lightness, a touch of the Orlis purple-grey), so one drawing serves both. Player
    colours only on the players' own things (the plane's wings, their paint, its splats); everything else in its own colours (0078, 0111).
    Sizes are pixels from H. */
-import { color, alpha } from './assets/palette.js';
-import { body } from '../ui/avatar-art.js';
-import '../ui/paper-cut.js';
+import { color, alpha, body } from '../../../kit/index.js';
+/* (the paper-cut edge is installed by the kit itself: kit/index.js loads ui/paper-cut.js) */
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

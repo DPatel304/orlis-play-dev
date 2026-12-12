@@ -4,7 +4,7 @@ The plain cube character drawn **heading right, turned about 35 degrees toward t
 
 **Revision 2 (2026-12-04, owner feedback).** The first version was in full profile and the owner said the face looked wrong: the whole mouth but only one eye. It is now three-quarter (`s7-before-after.jpg` shows old and new head large, in blue). Owner choices applied: the ghost is **50%** (was 40%), and the finish cheer is the **front-on cheer** (he turns to face the TV to celebrate).
 
-Code: `app/src/kit2d/figure-side.js` (the drawers). Stills and clip: `app/tools/ninja-course-side.mjs` (`cd app && node tools/ninja-course-side.mjs --video` redraws everything here; it serves the app folder with a tiny server of its own, no dev server and no network; `--only s1,s3` for some).
+Code: `app/src/games/ninja-course/figure-side.js` (the drawers). Stills and clip: `app/tools/ninja-course-side.mjs` (`cd app && node tools/ninja-course-side.mjs --video` redraws everything here; it serves the app folder with a tiny server of its own, no dev server and no network; `--only s1,s3` for some).
 
 ## The stills (1920 x 1080) and the clip
 

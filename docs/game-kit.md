@@ -54,11 +54,18 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 - Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.
 - The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `FONT` (its lettering font), `lettering`, `standLandmarks`.
 - HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`.
-- The picture library: `assets`, `lock`, `unwrap`.
+- The picture library: `assets`, `lock`, `unwrap`; the painted sun every outdoor game shares, `drawSun`.
 
 ## 5. Avatars and the screen around a game
 
 `Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `handsMode`, `PAGE_S` (page transition time).
+
+## 6. Game types
+
+A game written as data plus its art; the type's engine runs the round.
+- Course (0103, Ninja Course): `createCourseGame`, `SX` (where the runners stand), and the course helpers `makeCourse`,
+  `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
+- Scroll (Paint Plane): `createScrollGame` (`app/src/games/types/scroll.js`).
 
 ## 3D (`app/kit/3d.js`)
 

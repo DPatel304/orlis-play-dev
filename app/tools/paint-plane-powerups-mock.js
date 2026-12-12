@@ -2,7 +2,7 @@
    ?frame=sheet | game. One look for every power-up: a glossy bubble with a gold rim, sun rays turning behind it and sparkles, the power inside,
    floating down with a little bob and a sparkle trail (an enemy is never round, never gold-rimmed, never has rays). */
 import { color, alpha, tone } from '../src/games/assets/palette.js';
-import { pencil, dot, eraser, mapGround, crayonStar } from '../src/games/paint-plane-desk.js';
+import { pencil, dot, eraser, mapGround, crayonStar } from '../src/games/paint-plane/desk.js';
 
 const W = 1920, H = 1080, TAU = Math.PI * 2;
 const c = document.getElementById('c').getContext('2d');
