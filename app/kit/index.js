@@ -40,9 +40,11 @@ export { BeatClock, AUDIO_OUT } from '../src/audio/beat-clock.js';
 export { songFor, songPlayer } from '../src/audio/songs.js';
 export { COUNTDOWN_CUE, COUNTDOWN_WORDS } from '../src/audio/cues.js';
 export { voice, lineTime } from '../src/audio/voice.js';
+export { SONG_DATA } from '../src/audio/songs/data.js';                       /* the songs' notes and beats, for a game that moves to its song */
 
 /* ---------- 4. A round: scores, moments, the results stage, the picture library ---------- */
 export { scores, fxState, POP_FONT, POP, popText, popLook, drawScorePop, Juice, clamp, lerp } from '../src/games/common.js';
+export { rgbOf } from '../src/games/pop-party-scene.js';                       /* a palette colour as [r, g, b] */
 export { BURST_SECS } from '../src/games/round-end.js';                        /* how long the end-of-round burst lasts */
 export { MOMENT, momentLife, cleanMoment, MomentRun, momentStamp, MomentSlot } from '../src/games/moments.js';
 export { ResultsStage, DESIGN_W, DESIGN_H, FONT, lettering, standLandmarks } from '../src/games/results-stage.js';
@@ -50,7 +52,7 @@ export { layoutDocks } from '../src/games/hud.js';                            /*
 export { gridOf, slot } from '../src/games/grid.js';
 export { PACING } from '../src/games/pacing.js';
 export { assets, lock, unwrap } from '../src/games/assets/index.js';
-export { drawSun } from '../src/games/assets/props.js';                    /* the painted sun every outdoor game shares */
+export { drawSun, sunPainted, SUN_EYES } from '../src/games/assets/props.js';                    /* the painted sun every outdoor game shares */
 
 /* ---------- 5. Avatars and the screen around a game ---------- */
 export { Avatars } from '../src/ui/avatars.js';

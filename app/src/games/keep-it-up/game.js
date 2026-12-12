@@ -21,23 +21,12 @@
 
    Nothing to lose: a ball that lands bounces back up (never lost) and the count starts again gently. The best run is the round's best.
    Nothing ever takes a point away. */
-import { color, alpha } from './assets/palette.js';
-import { SUN_EYES, sunPainted } from './assets/props.js';
-import { Juice } from './common.js';
-import { tuned } from '../tracking/tuning.js';
-import { clearOf, HINT_SECS } from './hud.js';
-import { slot, gridOf } from './grid.js';
-import { drawCount, countBottomB, countWidthB, POP_MAX } from '../kit2d/count-looks.js';
-import { reaches } from './reach.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { MomentSlot } from './moments.js';
-import { sfx } from '../audio/sound.js';
-import { SONG_DATA } from '../audio/songs/data.js';
-import { beatAt, pulseOf, SOFT } from '../audio/beat.js';
-import { Avatars } from '../ui/avatars.js';
-import { createFx, landSquash } from '../ui/juice.js';
-import { sprite } from '../ui/draw-cache.js';
-import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from '../kit2d/beach.js';
+import {
+  color, alpha, SUN_EYES, sunPainted, Juice, tuned, clearOf, HINT_SECS, slot, gridOf, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot,
+  sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite
+} from '../../../kit/index.js';
+import { drawCount, countBottomB, countWidthB, POP_MAX } from './count-looks.js';
+import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from './beach.js';
 
 /* The song's sections give the round its times: the game's clock is the master, the song follows it. */
 const SONG = SONG_DATA['keep-it-up'];

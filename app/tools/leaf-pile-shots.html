@@ -11,7 +11,7 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
-/* Stills of the REAL Leaf Pile (src/games/leaf-pile.js, not the mock-up), PLAYED BY THE PLAYTEST RIG (tools/playtest/rig.mjs: the same scripted bodies, camera and tracker the headless rig uses, here in the
+/* Stills of the REAL Leaf Pile (src/games/leaf-pile/game.js, not the mock-up), PLAYED BY THE PLAYTEST RIG (tools/playtest/rig.mjs: the same scripted bodies, camera and tracker the headless rig uses, here in the
    browser): a grown-up and a child side by side, or the line-up you ask for (?lineup=3m two grown-ups and a child; 4m the family; 1c a child alone), stepped at 30 fps from 0:00 to the moment shown,
    and the picture is the game's own draw with the shell's HUD over it (the clock; each player's own count on their pill; the move card where the shell would show it).
      tools/leaf-pile-shots.html?view=sweep       about 0:10  everyone sweeping toward the pile: leaves flipping, a burst where they land, the swooshes behind the hands
@@ -26,7 +26,7 @@ import { installPaperCut, drawShellHud, figureCard, crew } from '../src/kit2d/in
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 import * as poseMod from '../src/tracking/pose.js';
-import leafPile, { ROUND } from '../src/games/leaf-pile.js';
+import leafPile, { ROUND } from '../src/games/leaf-pile/game.js';
 import { makeWorld, Feeder, resetPose, BRAINS, mulberry32 } from './playtest/rig.mjs';
 
 installPaperCut();

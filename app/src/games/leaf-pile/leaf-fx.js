@@ -10,7 +10,7 @@
      bigTree          the big tree (trunk and a canopy of leaf colours) that shakes in the leaf shower
      countdownNumeral Rocket Race's countdown look (a big pink numeral, a thick white outline and glow), for "3, 2, 1"
    Every drawer draws at (x, y) with a scale s (1 is about a hundred pixels across) and leaves the canvas state as it found it. */
-import { color, alpha } from '../games/assets/palette.js';
+import { color, alpha } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const FONT = 'Fredoka, Outfit, ui-rounded, system-ui, sans-serif';

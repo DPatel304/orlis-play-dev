@@ -47,15 +47,18 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 - `sfx`, `music`: the shared sounds and the music's intensity.
 - Beat timing: `SOFT`, `accentPulse`, `beatAt`, `pulseOf`, `secsPerBeat`, `BeatClock`, `AUDIO_OUT`.
 - Songs: `songFor`, `songPlayer`. The countdown: `COUNTDOWN_CUE`, `COUNTDOWN_WORDS`. Recorded lines: `voice`, `lineTime`.
+  The songs' notes and beats, for a game that moves to its song: `SONG_DATA`.
 
 ## 4. A round
 
 - Scores and pops: `scores`, `fxState`, `POP_FONT`, `POP`, `popText`, `popLook`, `drawScorePop`, `Juice`, `clamp`, `lerp`.
+  A palette colour as `[r, g, b]`: `rgbOf`.
 - The end-of-round burst's length: `BURST_SECS`.
 - Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.
 - The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `FONT` (its lettering font), `lettering`, `standLandmarks`.
 - HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`.
-- The picture library: `assets`, `lock`, `unwrap`; the painted sun every outdoor game shares, `drawSun`.
+- The picture library: `assets`, `lock`, `unwrap`; the painted sun every outdoor game shares, `drawSun`
+  (with `sunPainted`, whether the painted picture is in use, and `SUN_EYES`, where its face's eyes sit).
 
 ## 5. Avatars and the screen around a game
 

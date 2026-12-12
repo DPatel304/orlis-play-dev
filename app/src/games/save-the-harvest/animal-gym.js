@@ -11,17 +11,7 @@
 
    The moves are the body's, from the camera's landmarks (a jump uses the jump watch the other games use). With no
    landmarks - the mouse, in testing - a fast hand counts as a try, so the game can still be played. */
-import { color, alpha } from './assets/palette.js';
-import { Juice, fxState } from './common.js';
-import { createFlyUps, createFx } from '../ui/juice.js';
-import { slot } from './grid.js';
-import { tuned } from '../tracking/tuning.js';
-import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
-import { L } from '../tracking/pose-shared.js';
-import { sfx } from '../audio/sound.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
-import { Scene } from './pop-party-scene.js';
-import { Avatars } from '../ui/avatars.js';
+import { color, alpha, Juice, fxState, createFlyUps, createFx, slot, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, L, sfx, JumpWatch, HOP, Scene, Avatars } from '../../../kit/index.js';
 import { poseAt, drawCoach, coachUnit } from './animal-coaches.js';
 
 /* the coach stands on the ground at this share of the height, and is this share tall at its tallest */

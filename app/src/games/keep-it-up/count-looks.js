@@ -6,7 +6,7 @@
      d  a small sand-coloured wooden sign on two ropes: "IN A ROW" and the number
    pop: 0 to 1, how far through the "count just went up" celebration (0 = not celebrating; a bounce, a sparkle); t: seconds, for the bobbing and swaying.
    Palette by name only; the count is not a player's thing, so no player colours (decision 0078). Fonts: Fredoka, then Outfit (as the shell does). */
-import { color, alpha } from '../games/assets/palette.js';
+import { color, alpha } from '../../../kit/index.js';
 import { beachBall } from './beach.js';
 
 const FONT = 'Fredoka, Outfit, ui-rounded, system-ui, sans-serif';

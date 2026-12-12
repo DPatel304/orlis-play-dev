@@ -299,8 +299,8 @@ test('Leaf Pile\'s song: no sections, Opus 96 kbps, 90 s, the game is as long as
   const f = opus(here('../src/audio/songs/leaf-pile.ogg'));
   assert.ok(Math.abs(f.secs - 90) <= 0.2 && f.channels === 2 && f.bytes <= 1.2e6, `Opus 96 kbps, stereo, 90 s: ${f.secs.toFixed(2)} s, ${f.bytes} bytes`);
   assert.ok(readdirSync(here('../../docs/songs/audio')).includes('leaf-pile.mp3'), 'the master stays in docs');
-  const { default: leafPile } = await import('../src/games/leaf-pile.js');
+  const { default: leafPile } = await import('../src/games/leaf-pile/game.js');
   assert.equal(leafPile.secs, s.secs);
-  const src = readFileSync(here('../src/games/leaf-pile.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = readFileSync(here('../src/games/leaf-pile/game.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(src, /\.sections|SONG_DATA|songFor|beatAt/, 'the game follows no section and no beat');
 });

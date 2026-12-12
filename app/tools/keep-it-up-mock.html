@@ -12,13 +12,13 @@
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
 /* The look stills of the new Keep It Up (sunny beach), for the owner to approve before it is built: a mock-up, not the game (no game logic).
-   One of three 1920 x 1080 frames, from the 2D kit and the beach art (src/kit2d/beach.js), palette by name only:
+   One of three 1920 x 1080 frames, from the 2D kit and the beach art (src/games/keep-it-up/beach.js), palette by name only:
      tools/keep-it-up-mock.html?frame=a   warm-up (0:08): one big ball, two hand orbs, the seagull that glides by at 0:12
      tools/keep-it-up-mock.html?frame=b   the giant ball (0:30): three orbs, a big "+1", the crab at 0:37
      tools/keep-it-up-mock.html?frame=c   ball rain (1:20): about a dozen small balls, four orbs, confetti, the count big
    tools/keep-it-up-mock.mjs screenshots all three into docs/keep-it-up/. window.__ready is set when the frame is drawn. */
 import { color, alpha, installPaperCut, Orb, drawOrb, createFx, createFlyUps, drawShellHud, crew } from '../src/kit2d/index.js';
-import { beachScene, bakedBall, giantBall, ballShadow, seagull, crab, sandMound, HORIZON, SHORE } from '../src/kit2d/beach.js';
+import { beachScene, bakedBall, giantBall, ballShadow, seagull, crab, sandMound, HORIZON, SHORE } from '../src/games/keep-it-up/beach.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 

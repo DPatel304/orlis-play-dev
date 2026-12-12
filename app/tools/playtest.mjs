@@ -655,7 +655,7 @@ function admission(lineup, seed, cap){
 
 /* ---------------------------------------------------------------- how big a move has to be to count (the game's own detectors, on bodies of each size) */
 async function calibrate(){
-  const { triesOf } = await import('../src/games/animal-gym.js');
+  const { triesOf } = await import('../src/games/save-the-harvest/animal-gym.js');
   const { JumpWatch, HOP } = await import('../src/tracking/jump.js');
   const out = [];
   const sets = [['jump', [0.25, 0.4, 0.6, 0.75, 0.82, 1, 1.25, 1.5, 2]], ['squat', [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2]], ['lean', [0.3, 0.5, 0.7, 0.9, 1.2, 1.5]], ['march', [0.3, 0.5, 0.7, 1]]];

@@ -3,11 +3,7 @@
    balls, the seagull, the crab, the dolphin), never on scenery (the sky, sea, sand, umbrella and sandcastle). Palette by name only; the `beach` group
    of the palette holds the few colours the beach adds (0069, 0078). Scenery is calmer, lighter and less vivid than every player and object colour.
    Each drawer paints one thing, centred or based on (x, y), with a size s; nothing here allocates per frame, and the big static scene is baked once. */
-import { color, alpha, sprite } from './index.js';
-import { assets as library } from '../games/assets/index.js';
-import { drawSun } from '../games/assets/props.js';
-import { aiOn, pic, drawPic, drawTinted } from '../ui/art-slots.js';
-import { drawTheme, themeOn } from '../ui/themes.js';
+import { color, alpha, sprite, assets as library, drawSun, aiOn, pic, drawPic, drawTinted, drawTheme, themeOn } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

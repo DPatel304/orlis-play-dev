@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import harvest, { TIME_LIMIT, HOP_FALLBACK, SPIN, RESULT, MOVE_MAX, END, FRUIT_EACH } from '../src/games/save-the-harvest.js';
+import harvest, { TIME_LIMIT, HOP_FALLBACK, SPIN, RESULT, MOVE_MAX, END, FRUIT_EACH } from '../src/games/save-the-harvest/game.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const fakeCtx = () => new Proxy({}, { get(t, k){ if (k in t) return t[k]; if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop(){} }); if (k === 'measureText') return () => ({ width: 10 }); return () => {}; }, set(t, k, v){ t[k] = v; return true; } });
