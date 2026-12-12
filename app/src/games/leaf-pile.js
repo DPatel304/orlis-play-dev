@@ -39,6 +39,8 @@ import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, bur
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
 export { leaf };
+/* the leaf pile alone, k (0 to 1) how big, for the cover (ui/covers.js): the game's own pile, standing still */
+export const drawPile = (c, W, H, k) => LeafPile.prototype._pile.call({ ready: false, t: 0, wob: 0 }, c, W, H, k);
 
 /* the round: 90 s, a short round (0079). Sweeping goes on until SWEEP_END; then it's "Jump in!" (it bursts when everyone present has jumped, or after JUMP_WAIT s), and the leaves
    rain down until the round ends (FINALE s in all) */
@@ -46,7 +48,7 @@ export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_E
 /* the AI tree: where its foot stands (screen fractions: on the near meadow of the autumn backdrop) and how tall it is (in 900ths of the screen's height) */
 export const TREE_AT = { x: 0.22, y: 0.83 }, TREE_TALL = 500;
 /* the Autumn theme's far trees here ([x, h, sink, flip], ui/themes.js): right of the big tree */
-const AUTUMN_TREES = [[0.45, 0.13, 0.03, true], [0.6, 0.18, 0.035, false], [0.74, 0.22, 0.03, true], [0.87, 0.16, 0.04, false], [0.97, 0.2, 0.035, true]];
+export const AUTUMN_TREES = [[0.45, 0.13, 0.03, true], [0.6, 0.18, 0.035, false], [0.74, 0.22, 0.03, true], [0.87, 0.16, 0.04, false], [0.97, 0.2, 0.035, true]];
 /* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest, and it is
    still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
 export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
