@@ -71,10 +71,10 @@ export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
 
 /* ---------- the art ---------- */
 /* Dino Valley (the owner, 2026-12-12: "Dino valley for pterry flight", scene 3 of the dino-valley batch): when the game hands in the theme's painted pictures (`pics`), the far
-   mountain ring wears the painted far strip, the trees are the painted cycad and tall fern on crossed cards, and the land wears the painted ground tile's detail (in grey) under its own colours. The kit
+   mountain ring wears the painted far strip, the trees are the painted cycad, tall fern and fern bush, each a picture turned to face the camera, and the land wears the painted ground tile's detail (in grey) under its own colours. The kit
    still loads no picture itself (test/kit3d.test.mjs); without pics everything is the code's own, as before.
      createSkyArt(LOOK, { far: img, mid: img, ground: img, trees: [img, img] }) */
-export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { h: 8.5 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
+export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { h: [12, 13.5, 4.5], keep: 3, tint: 0.93 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
 export function createSkyArt(look = LOOK, pics = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -323,18 +323,24 @@ export function createSkyArt(look = LOOK, pics = null){
     const m = new THREE.InstancedMesh(g, o.mat || S.lit, cap); m.count = 0; m.castShadow = !!o.cast; m.receiveShadow = !!o.receive; m.frustumCulled = false;
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.scene.add(m); return m;
   }
-  /* a painted tree on two crossed cards (Dino Valley): its foot at the origin, DINO3D.tree.h tall; lit a little from inside so its shaded side isn't dark (as picture-house.js) */
-  function cardTrees(tex, im, cap){
-    const h = DINO3D.tree.h, w = h * im.width / im.height, x = w / 2, pos = [], uv = [], ix = [];
-    for (const [cx, cz] of [[1, 0], [0, 1]]){ const b = pos.length / 3; pos.push(-x * cx, 0, -x * cz, x * cx, 0, x * cz, x * cx, h, x * cz, -x * cx, h, -x * cz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); S.geos.add(g);
-    const m = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(DINO3D.glow, DINO3D.glow, DINO3D.glow), alphaTest: 0.5, side: THREE.DoubleSide }); S.mats.add(m);
+  /* a painted tree (Dino Valley): one picture that always turns to face the camera (a billboard, in the vertex shader), its foot at the instance's spot, h tall times
+     the instance's scale, unlit (its own painted light) but in the fog. Never seen edge-on, so it never thins to a stick (the owner, 2026-12-12: "the trees look ugly") */
+  function cardTrees(tex, im, cap, h){
+    const w = h * im.width / im.height;
+    const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0); S.geos.add(g);
+    const k = DINO3D.tree.tint, m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), alphaTest: 0.5, side: THREE.DoubleSide, fog: true }); S.mats.add(m);
+    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+float bbS = length(instanceMatrix[0].xyz);
+mvPosition.xy += position.xy * bbS;
+gl_Position = projectionMatrix * mvPosition;`); };
+    m.customProgramCacheKey = () => 'pterry-billboard';
     const im2 = new THREE.InstancedMesh(g, m, cap); im2.count = 0; im2.frustumCulled = false; im2.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.scene.add(im2); return im2;
   }
   function buildInstanced(){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
     const cards = (P.trees || []).map(im => picTex(im)).filter(Boolean);
-    S.trees = cards.length ? [0, 1, 2].map(k => cardTrees(cards[k % cards.length], P.trees[k % cards.length], cap)) : [0, 1, 2].map(k => instanced(treeGeo(k), cap));
+    S.cards = cards.length > 0;
+    S.trees = cards.length ? [0, 1, 2].map(k => cardTrees(cards[k % cards.length], P.trees[k % cards.length], cap, DINO3D.tree.h[k])) : [0, 1, 2].map(k => instanced(treeGeo(k), cap));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
@@ -351,7 +357,7 @@ export function createSkyArt(look = LOOK, pics = null){
     for (const ch of S.chunks.values()){
       const d = Math.max(Math.abs(ch.ci - S.ci), Math.abs(ch.cj - S.cj)); if (d > RING) continue;      /* the land ring's outer chunks are bare (they sit in the haze) */
       const nt = d === RING ? Math.floor(ch.trees.length * 0.4) : ch.trees.length;                    /* fewer trees in the outer tree ring: they are far and small */
-      for (let q = 0; q < nt; q++){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
+      for (let q = 0; q < nt; q += S.cards ? DINO3D.tree.keep : 1){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
       for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
       for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
     }
