@@ -4,7 +4,7 @@
    The flying is Pterry Flight's own (games/ptero-flight.js): spread your arms like wings, tip them to turn, raise or lower both to climb and dive; everyone whose wings are out steers together;
    the rings, fruit, soft clouds and wonders, the sticker book, the hints and the results are the same. Only the picture is new: the scene is kit3d/pterry-sky.js. With no WebGL the old
    painted picture is drawn instead, so the game still plays. */
-import { color } from '../../../kit/index.js';
+import { color, aiOn, pic } from '../../../kit/index.js';
 import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './painted.js';
 import { createSkyArt, volcanoIn, VCELL, U } from './sky-3d.js';
 
@@ -19,7 +19,10 @@ export const LANE = 9, DRIFT = 6, BEND = 0.3, BEND_LEN = 70, ROUTE_TURN = 0.06, 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let ART = null;
-export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(); return ART; }
+/* Dino Valley (the owner, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's own valley) */
+export const DINO_PICS = ['layer-far@dino', 'ground-top@dino', 'cycad-tree', 'tall-fern-tree'];
+export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@dino'), ground: pic('ground-top@dino'), trees: [pic('cycad-tree'), pic('tall-fern-tree')] } : null;
+export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(undefined, dinoPics()); return ART; }
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
 export default {
