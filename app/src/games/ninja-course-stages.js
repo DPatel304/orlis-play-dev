@@ -11,6 +11,7 @@
    A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
    squeezed to fit under its top, as in docs/ninja-course/side/s4. */
 import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic } from '../kit2d/index.js';
+import { drawSun } from './assets/props.js';
 import { drawSide } from '../kit2d/figure-side.js';
 import * as A from './ninja-course-art.js';
 import { SX } from './types/course.js';
@@ -125,8 +126,11 @@ function backdrop(c, G, L, M, cam, t){
   PR('sky', c, () => blit(c, (spring ? 'nc:sky:spring:' : 'nc:sky:sun:') + key, W, skyH, 0, 0, 0, y0, (g) => {
     if (spring){ const gr = g.createLinearGradient(0, 0, 0, skyH); gr.addColorStop(0, color(THEMES.spring.sky[0])); gr.addColorStop(1, color(THEMES.spring.sky[1])); g.fillStyle = gr; g.fillRect(0, 0, W, skyH); }
     else A.sky(g, W, skyH);
-    A.sun(g, 330 * Math.min(1, W / 1920), Math.max(40, (gy - 470 * kv - y0) * 0.16), 64 * Math.max(0.55, kv)); A.warmLight(g, W, gy - 470 * kv - y0, 330, 150);
+    if (!spring) A.sun(g, 330 * Math.min(1, W / 1920), Math.max(40, (gy - 470 * kv - y0) * 0.16), 64 * Math.max(0.55, kv));
+    A.warmLight(g, W, gy - 470 * kv - y0, 330, 150);
   }));
+  /* on Spring, the shared painted sun (0146: the sun is a painted piece), drawn live so it rocks like everyone else's */
+  if (spring) PR('sun', c, () => { c.save(); c.translate(330 * Math.min(1, W / 1920), y0 + Math.max(40, (gy - 470 * kv - y0) * 0.16)); drawSun(c, 52 * Math.max(0.55, kv), { spin: t * 0.08 }); c.restore(); });
   /* clouds drift slowly (and a little with the walkway) */
   const span = W + 500;
   PR('clouds', c, () => { for (const [bx, by, s, sp] of [[0.3, 0.17, 120, 7], [0.62, 0.1, 90, 5], [0.93, 0.3, 100, 6]]){

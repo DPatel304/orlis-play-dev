@@ -520,7 +520,6 @@ class LeafPile {
     /* the AI art pilot (the art slots, ui/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
     /* the shared Autumn theme first (the owner, 2026-12-11), its trees kept clear of the big one on the left */
     if (drawTheme(c, W, H, 'autumn', { t: this.t, trees: AUTUMN_TREES })){ /* drawn */ }
-    else if (aiOn('orchard-backdrop@autumn')) drawPic(c, 'orchard-backdrop@autumn', W / 2, H / 2, H, { w: W });
     else this.scene.drawBack(c, W, H);
     /* the big tree (it shakes in the leaf shower) */
     const tp = pic('autumn-tree');

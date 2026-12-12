@@ -134,7 +134,6 @@ export function stampedOrchard(c, W, H, t = 0){
 }
 export function orchardBack(c, W, H, t = 0, sway = 0){
   if (stampedOrchard(c, W, H, t)) return;
-  if (aiOn('orchard-backdrop')){ drawPic(c, 'orchard-backdrop', W / 2, H / 2, H, { w: W }); return; }
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, color('sky.high')); g.addColorStop(0.55, color('sky.mid')); g.addColorStop(1, color('sky.horizon'));
   c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -182,7 +181,7 @@ export function canopy(c, W, H, t = 0, sway = 0){
 }
 /* the grass tufts along the very front */
 export function frontGrass(c, W, H){
-  if (aiOn('orchard-backdrop') || (themeOn('spring') || (aiOn('meadow-backdrop') && aiOn('tree-green')))) return;      /* (the pictures have their own grass along the front) */
+  if ((themeOn('spring') || (aiOn('meadow-backdrop') && aiOn('tree-green')))) return;      /* (the pictures have their own grass along the front) */
   const s = H / 1080;
   c.fillStyle = color('meadow.deep');
   for (let x = 0; x < W; x += 34 * s){ c.beginPath(); c.moveTo(x, H); c.lineTo(x + 8 * s, H - (34 + ((x / s) % 3) * 8) * s); c.lineTo(x + 16 * s, H); c.fill(); }

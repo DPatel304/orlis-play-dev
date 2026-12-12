@@ -9,7 +9,6 @@ the CreativeML Open RAIL++-M licence, which allows commercial use of outputs: **
 switched on**). Text prompts, some started from a rough drawn layout (img2img). Seeds, samplers and prompts: `art/pilot/log.jsonl`
 (the last entry for a file is the one used). Cleaned up by Claude with `art/pilot/clean.py`: the colour-key fringe pulled in, trimmed,
 resized, WebP; the squirrel's ground shadow and the basket's white rim band taken out; stray red dots painted out of the backdrop's sky;
-`orchard-backdrop@autumn` is `orchard-backdrop` with its greens remapped by lightness onto palette autumn colours (rust, amber, straw).
 
 | File | From | Notes |
 |---|---|---|
@@ -27,7 +26,7 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | beach-backdrop | batch 3 (2026-12-11), try 2 | Keep It Up's sea and sand; its sky and clouds made clear (the game paints its own sky, sun and clouds) |
 | seagull, crab, dolphin, sandcastle | batch 3, tries 2, 1, 4, 2 | the seagull's dangling legs taken out; the sandcastle's orange base cropped off |
 | leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
-| orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 (varied trees, the owner 2026-12-11) | its painted sun taken out (the games draw the one sun asset), filled across from the sky beside it; the autumn one remapped from it |
+| (removed 2026-12-12) orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 | deleted: whole pictures with their trees painted in (0146: backgrounds are simple layers of shared pieces); Apple Catch, Save the Harvest and Leaf Pile use their themes |
 | canopy-top, canopy-top~2 | feedback batch 1, tries 2 and 4 | leaves only along the top (replaces canopy-and-trunks: the side trunks looked too intentional); its own apples, their leaves and strings painted out by filling from the leaves around them |
 | cloud-puffy, cloud-long, cloud-small (and ~2 for puffy and long) | clouds batch (2026-12-11), tries 8, 7, 6 (spares 6, 8) | the shared painted clouds (the owner: "Are the clouds an asset? If not, I'd like them to be"); trimmed and resized |
 | sun (and ~2) | sun batch (2026-12-11), sun-face-4 (spare sun-plain-3, no face) | the shared painted sun (the owner: "lets make the sun an asset", picked "Sun 4"); drawSun draws it when the art is on; 512x512 cutout |
