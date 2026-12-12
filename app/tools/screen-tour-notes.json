@@ -59,7 +59,7 @@
  ],
  "notReached": [
   "Framing check (\"step in the frame\") and line-up screens: with ?framing=1 and the fake camera the app went straight from How to play into the round, so neither screen showed. (Off by default since 2026-12-01 anyway.)",
-  "\"Still there?\" card: only the two hidden games (Last Known Position, Castle Defense) say idleAfter; not driven.",
+  "\"Still there?\" card: only the hidden game Last Known Position says idleAfter; not driven.",
   "A game page in Discover: there is none - a Store tile is picked and the Get flow (download, tile zoom, cover, How to play) starts at once (#044-#046). The Get progress badge was too quick to catch with the local server.",
   "A true \"no one in view\" screen: nothing stops the round (0083), only the face goes grey; one child out of view is #119.",
   "Create Pro, Request a game, the Creator app mode: hidden behind flags (0099), nothing leads to them.",
