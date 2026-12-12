@@ -26,7 +26,7 @@ const { songPlayer } = await import('../src/audio/songs.js');
 hooks.world = (g) => `world:${g.id}`;
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
-const LIVE = ['pop-party', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight'];
+const LIVE = ['pop-party', 'keep-it-up', 'leaf-pile', 'sky-painter', 'ptero-flight', 'white-water', 'sleepy-bear', 'stack-it-high', 'save-the-harvest', 'last-known-position'];
 
 /* canvases that remember what is drawn on them (enough for makeCover's art and titles), a data: URL each, for the time of `fn` */
 function withCanvases(fn){
@@ -46,8 +46,8 @@ function withCanvases(fn){
 }
 const game = (id) => GAMES.find(x => x.id === id) || { id, name: id, accent: '#336699' };
 
-test('the six live games have a pop-out in their cover recipe, the others none (absent-safe); every piece has its tucked and stepped-out pose, none leaves the tile more than 0.7 above', () => {
-  const counts = { 'pop-party': 4, 'keep-it-up': 1, 'leaf-pile': 13, 'sky-painter': 1, 'ptero-flight': 1 };
+test('the live games have a pop-out in their cover recipe, every other tile the shared stars (the owner, 2026-12-12); every piece has its tucked and stepped-out pose, none leaves the tile more than 0.7 above', () => {
+  const counts = { 'pop-party': 4, 'keep-it-up': 1, 'leaf-pile': 13, 'sky-painter': 1, 'ptero-flight': 1, 'white-water': 6, 'sleepy-bear': 5, 'stack-it-high': 5, 'save-the-harvest': 5, 'last-known-position': 4 };
   for (const id of LIVE){
     const rec = popoutOf(id);
     assert.ok(rec && rec.pieces.length === counts[id], `${id}: ${rec && rec.pieces.length} pieces`);
@@ -62,7 +62,8 @@ test('the six live games have a pop-out in their cover recipe, the others none (
       assert.ok((p.delay || 0) >= 0 && (p.delay || 0) <= 1);
     }
   }
-  for (const id of ['tiny-dash', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'last-known-position', 'a-store-game', '']) assert.equal(popoutOf(id), null, id + ' has no pop-out: it just grows');
+  for (const id of ['tiny-dash', 'animal-gym', 'a-store-game', '']) assert.equal(popoutOf(id), popoutOf('last-known-position'), id + ' gets the shared stars');
+  for (const id of ['pop-party-3d', 'pop-party-25d']) assert.equal(popoutOf(id), popoutOf('pop-party'), id + ' shares Pop Party\'s balloons');
   /* the recipes that are also in the cover say so, and have a vacant cover */
   for (const id of ['keep-it-up', 'sky-painter', 'ptero-flight']){ assert.equal(popoutOf(id).vacate, true, id); assert.ok(popoutOf(id).pieces.every(p => p.vacate === true)); }
   for (const id of ['pop-party', 'leaf-pile']){ assert.ok(!popoutOf(id).vacate); assert.ok(popoutOf(id).pieces.every(p => !p.vacate)); }
@@ -101,7 +102,7 @@ test('the pop-out layer: pieces placed by their stepped-out pose, the tucked pos
     assert.match(pp.style.width, /calc\(var\(--u\)\*[\d.]+\)/, 'sized in the page\'s units: it needs no measuring');
     const leaves = popLayer('leaf-pile').pieces.map(p => p.el.style['--d']);
     assert.ok(new Set(leaves).size > 5, 'the leaves leave one after another');
-    assert.equal(popLayer('sleepy-bear'), null); assert.equal(popLayer('nope'), null);
+    assert.equal(popLayer('nope').pieces.length, 4, 'a game with no recipe of its own: the shared stars');
   });
 });
 
@@ -111,7 +112,7 @@ test('square covers: every live game draws its art square (width = height = the 
     const size = squareSize();
     assert.equal(size, 576, 'twice the tile (288 px) at 1920 x 1080');
     const have = GAMES.filter(x => hasArt(x.id));
-    for (const id of LIVE) assert.ok(have.some(x => x.id === id), id + ' is in the app and has art');
+    for (const id of LIVE.filter(i => i !== 'save-the-harvest')) assert.ok(have.some(x => x.id === id), id + ' is in the app and has art');   /* (Save the Harvest's cover is its own picture) */
     for (const x of have){
       made.length = 0;
       const e = makeSquare(x);
@@ -292,7 +293,7 @@ test('a pop-out never covers a row title (owner, 2026-12-04): for every title an
     }
   }
   assert.ok(moved > 0, 'some pop-outs do reach the title (so the check means something)');
-  assert.equal(titleShift('sleepy-bear'), 0, 'a game with no pop-out leaves the title alone');
+  assert.ok(titleShift('a-store-game') >= 0, 'a game with only the shared stars gets a sane shift too');
   /* on the page: lit first in a titled row, the title carries the shift (--tx); lit anywhere else, none; the Play row has no title */
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
