@@ -64,10 +64,10 @@ test('one team number: the badge shows the pictures uncovered, the pills are hid
   players(2);
   const g = skyPainter.create(2);
   const h = g.hud();
-  assert.equal(h.hideScore, true); assert.deepEqual(h.badge, { icon: 'star', value: 0 });
+  assert.equal(h.hideScore, true); assert.deepEqual(h.top, { badges: [{ icon: 'star', value: 0 }] }); assert.equal(h.badge, undefined, 'not bottom right, where a child\'s Cubo stands');
   assert.equal(skyPainter.unit, 'pictures'); assert.deepEqual(skyPainter.done, ['pictures', 'uncovered']);
   g.done = 3;
-  assert.equal(g.hud().badge.value, 3); assert.equal(g.teamTotal(), 3); assert.equal(g.value(), 3);
+  assert.equal(g.hud().top.badges[0].value, 3); assert.equal(g.teamTotal(), 3); assert.equal(g.value(), 3);
   assert.ok(g.tally().every(r => r.quiet === true && r.value === 0), 'no player has a number');
   assert.match(g.summary(2), /Together you uncovered 3 pictures!/);
 });
@@ -209,7 +209,7 @@ test('the finale: in the last 8 s everything clears in one sweep, a half-finishe
     assert.ok(g.fin.gal, 'the gallery is up');
     assert.match(g.hud().moment.text, /Look what we uncovered/);
     assert.deepEqual(g.gallery, ['whale', 'rocket'], 'the gallery is what the team uncovered, the gift is not in it');
-    assert.equal(g.hud().badge.value, 2);
+    assert.equal(g.hud().top.badges[0].value, 2);
   } finally { sfx.fanfare = was; }
   assert.deepEqual(heard, ['fanfare']);
   assert.ok(g.fx.count() > 0, 'confetti');
