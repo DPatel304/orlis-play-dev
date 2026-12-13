@@ -73,6 +73,12 @@ ask the owner before building. A rule changes only by a new decision record.
     the intake card and wait. Backgrounds stay very simple: layers of shared pieces, never one
     picture painted for the game. Name the theme in the game's metadata too (`theme: 'spring'`):
     that gives it the theme's song.
+13. **Its own folder, shared art** (0140, 0151). Every new or reworked game lives in
+    `app/src/games/<id>/` (`game.js`, `orlis.json`, its tests) and imports only its own files and the
+    kit. Art goes the other way: anything another game already draws (pieces, characters, toys, the cube
+    kid, the river set) comes from the kit, never copied into the folder. If the art you need sits in
+    another game's folder, move it to a shared place (`app/src/ui/`, `kit2d/`, `kit3d/`) and export it
+    from the kit first. Copying a little code (rules, a round's plan) is fine; copying art is not.
 
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one
@@ -100,8 +106,8 @@ reply from the owner, and they stop most revision rounds before they start.
    a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
 2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
    Put any feedback back into the brief.
-3. **Build** on its own branch: mostly data for its game type, new art in the game's own
-   art file, the cover recipe in `ui/covers.js`, registered in `LABS`. A new detector, a
+3. **Build** on its own branch, in the game's own folder (rule 13): mostly data for its game type,
+   shared art from the kit, art only this game uses in its own art file, the cover recipe in `ui/covers.js`, registered in `LABS`. A new detector, a
    new move or a new game type is an engine change: ask first.
 4. **Check.** All must pass; never skip or loosen a test:
    - `node tools/pacing-check.mjs <id>`;
