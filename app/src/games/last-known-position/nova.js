@@ -7,6 +7,8 @@
    false where there's no canvas to paint her on (node tests), so the
    caller can draw something else. */
 
+import { pic } from '../../../kit/index.js';
+
 const mk = (w, h) => {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas'); if (!cv.getContext) return null;
@@ -26,6 +28,14 @@ const NOVA_LOOK = { skin: '#c89478', hair: '#9a968e', style: 'slick', gear: 'cam
 /* (drawn a touch wider than it's built) */
 function portrait(){
   if (!mk(1, 1)) return null;
+  /* the painted portrait, when it's there: on her dark green, filling the height */
+  const im = pic('nova-portrait');
+  if (im){
+    const cv = mk(600, 600), g = cv.getContext('2d'), bg = g.createLinearGradient(0, 0, 0, 600);
+    bg.addColorStop(0, NOVA_LOOK.bg0); bg.addColorStop(1, NOVA_LOOK.bg1); g.fillStyle = bg; g.fillRect(0, 0, 600, 600);
+    const w = 600 * im.width / im.height; g.drawImage(im, 300 - w / 2, 0, w, 600);
+    return cv;
+  }
   const P = drawNova(NOVA_LOOK), wide = mk(600, 600), w = wide.getContext('2d');
   w.translate(300, 0); w.scale(1.1, 1); w.translate(-300, 0); w.drawImage(P, 0, 0);
   return wide;
@@ -300,8 +310,12 @@ function hairFront(c, o, HR, HRD, HRL, INK){
 }
 
 /* Painted once, kept. */
-let PORTRAIT;
-const art = () => (PORTRAIT === undefined ? (PORTRAIT = portrait()) : PORTRAIT);
+let PORTRAIT, PAINTED = false;
+/* (made again, once, if the painted one loads after the drawn one was made) */
+const art = () => {
+  if (PORTRAIT === undefined || (!PAINTED && pic('nova-portrait'))){ PAINTED = !!pic('nova-portrait'); PORTRAIT = portrait(); FEEDS.clear(); }
+  return PORTRAIT;
+};
 /* (the portrait itself, for previews) */
 export const novaPortrait = art;
 
@@ -310,9 +324,9 @@ export const novaPortrait = art;
    of grain to cycle. */
 const FEEDS = new Map();
 function feedFor(w, h){
-  const key = `${w}x${h}`;
+  const key = `${w}x${h}`, P = art();
   if (FEEDS.has(key)) return FEEDS.get(key);
-  const P = art(); if (!P){ FEEDS.set(key, null); return null; }
+  if (!P){ FEEDS.set(key, null); return null; }
   const s = Math.max(w / 600, h / 600) * 1.02, ox = (w - 600 * s) / 2, oy = (h - 600 * s) / 2 + h * 0.03;
   const base = mk(w, h), bc = base.getContext('2d');
   /* (brightened a little: the split and the grain darken it) */

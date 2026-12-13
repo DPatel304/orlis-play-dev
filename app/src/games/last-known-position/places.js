@@ -6,6 +6,7 @@
 import { P, RUN, HORIZON, sign } from './art.js';
 import { mix, rgba, glow, cast, tree, PATH_HALF, treeKind, kindOf } from './world.js';
 import { drawZubuWall, zubuWallSnore, WALL_EYES } from './zubu.js';
+import { pic } from '../../../kit/index.js';
 
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -562,6 +563,15 @@ export function worldShip(c, W, H, rel, lane, t, s = 1){
 export function shipAt(c, x, y, u, t){
   const p = { x, y };
   cast(c, p.x - 200 * u, p.y, 120 * u, 1500 * u, 0.4);
+  /* the painted wreck, when it's there: nose down in its own patch of grass */
+  const im = pic('crash-wreck');
+  if (im){
+    const w = 1800 * u, h = w * im.height / im.width;
+    c.fillStyle = 'rgba(20,15,45,.3)'; c.beginPath(); c.ellipse(p.x - 60 * u, p.y + 20 * u, 860 * u, 80 * u, 0, 0, 6.2832); c.fill();
+    c.drawImage(im, p.x - 100 * u - w / 2, p.y + 70 * u - h, w, h);
+    shipSmoke(c, p, u, t);
+    return;
+  }
   c.fillStyle = 'rgba(20,15,45,.4)'; c.beginPath(); c.ellipse(p.x, p.y, 760 * u, 70 * u, 0, 0, 6.2832); c.fill();
   /* a furrow ploughed behind it */
   c.fillStyle = 'rgba(60,45,70,.45)'; c.beginPath(); c.ellipse(p.x + 620 * u, p.y + 10 * u, 340 * u, 34 * u, 0.05, 0, 6.2832); c.fill();
@@ -603,8 +613,11 @@ export function shipAt(c, x, y, u, t){
   for (const y of [-70, 70]){ c.fillStyle = '#44454c'; c.beginPath(); c.ellipse(650 * u, y * u, 40 * u, 55 * u, 0, 0, 6.2832); c.fill(); }
   c.strokeStyle = 'rgba(255,240,215,.75)'; c.lineWidth = 5 * u; c.beginPath(); c.moveTo(-560 * u, -150 * u); c.lineTo(520 * u, -165 * u); c.stroke();
   c.restore();
-  /* black smoke pouring out of the engines and a crack in the hull - no
-     fire: it's broken, not burning (it'll fly again) */
+  shipSmoke(c, p, u, t);
+}
+/* black smoke pouring out of the engines and a crack in the hull - no
+   fire: it's broken, not burning (it'll fly again) */
+function shipSmoke(c, p, u, t){
   for (const [sx, sy, n] of [[700, -170, 0], [690, -330, 1], [130, -300, 2]]){
     for (let k = 0; k < 8; k++){
       const a = (t * 0.2 + k / 8 + n * 0.17) % 1;
