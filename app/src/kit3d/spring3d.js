@@ -76,7 +76,10 @@ export function meadowH(x, z){
 
 /* shadows: real shadow maps (off by default: everything stands on a soft round shadow instead, which looks the same from the sofa and costs nothing; on, the scenery's and the stage's
    things are drawn a second time each frame for the sun). dpr: the page's pixel ratio (the picture is the TV's own pixels, up to the quality tier's cap). */
-export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true, shadows = false, dpr = 1 } = {}){
+/* world: the Spring meadow made in Blender (tools/blender/spring-meadow.py; the owner, 2026-12-13, Pop Party 3D "using blender"), handed in by the game
+   as geometries (kit model(): { meadow, clouds: [a, b] }) with the light baked into their colours. Given, it replaces the code's ground, hills, trees,
+   flowers and clouds, drawn unlit (the painted look; the kit itself still loads no model file). */
+export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true, shadows = false, dpr = 1, world = null } = {}){
   const S = SPRING3D, r = rng(seed), scene = new THREE.Scene(), l = look.light;
   /* the sky: a dome from the high blue down to the pale horizon (fog off: it IS the far colour) */
   const dome = new THREE.SphereGeometry(400, 32, 16), n = dome.attributes.position.count, dc = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Color();
@@ -132,6 +135,11 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
     tp.add(shapes.sphere(0.05, 6, 4), 'sky.sunGlow', { x, y: y + 0.34, z: z + 0.02 });
   }
   const things = new THREE.Mesh(tp.build(), mat); things.castShadow = shadows; things.receiveShadow = shadows; scene.add(things);
+  const W3 = world && world.meadow ? world : null, flat = W3 ? new THREE.MeshBasicMaterial({ vertexColors: true }) : null;
+  if (W3){
+    ground.visible = hills.visible = things.visible = false; feet.length = 0;
+    const m = new THREE.Mesh(W3.meadow.clone(), flat); scene.add(m);
+  }
 
   /* the clouds and the sun: the 2D games' painted pictures on camera-facing cards when the game hands them in, else built in code */
   const cards = [], texs = [];
@@ -141,7 +149,11 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
     s.scale.set(w, w * img.height / img.width, 1); s.position.set(x, y, z); s.renderOrder = -5; scene.add(s); cards.push(s); return s;
   };
   const cloudPics = (pics.cloud || []).filter(Boolean), cp = new Parts();
-  S.clouds.forEach(([x, y, z, w], i) => { const im = cloudPics[i % Math.max(1, cloudPics.length)]; if (im) card(im, x, y, z, w); else cloud(cp, x, y, z, w); });
+  const cg = W3 ? (W3.clouds || []).filter(Boolean) : [];
+  S.clouds.forEach(([x, y, z, w], i) => {
+    if (cg.length){ const g = cg[i % cg.length]; g.computeBoundingBox(); const k = w / (g.boundingBox.max.x - g.boundingBox.min.x), m = new THREE.Mesh(g.clone(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.scale.setScalar(k); m.position.set(x, y, z); m.lookAt(0, y, 14); m.renderOrder = -5; scene.add(m); return; }
+    const im = cloudPics[i % Math.max(1, cloudPics.length)]; if (im) card(im, x, y, z, w); else cloud(cp, x, y, z, w);
+  });
   let codeClouds = null;
   if (cp.list.length){ codeClouds = new THREE.Mesh(cp.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); scene.add(codeClouds); }
   const [sx, sy, sz] = S.sun.at;

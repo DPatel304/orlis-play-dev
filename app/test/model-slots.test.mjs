@@ -13,7 +13,7 @@ import { MODEL_SLOTS } from '../src/games/ptero-flight/sky-3d.js';
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'art', 'models');
 const FILES = readdirSync(DIR).filter(f => f.endsWith('.glb'));
 /* the most triangles a model may have: trees are drawn by the thousand, herds by the dozen */
-const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush': 400, 'pterry-longneck': 2600, 'pterry-trike': 2400, 'pterry-cloud': 1200 };
+const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush': 400, 'pterry-longneck': 2600, 'pterry-trike': 2400, 'pterry-cloud': 1200, 'spring-meadow': 70000, 'spring-cloud-a': 1200, 'spring-cloud-b': 1200 };
 const parse = (f) => { const b = readFileSync(join(DIR, f)); return new Promise((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no)); };
 const known = (s) => s.split('>').every(n => { const [g, k] = n.split('/')[0].split('.'); return !!(PALETTE[g] && PALETTE[g][k]); });
 
@@ -28,7 +28,9 @@ test('each model: palette names only, no textures, on the ground, inside its bud
     assert.ok(names.length, f + ' has meshes');
     for (const n of names) assert.ok(known(n), `${f}: material "${n}" is not a palette name`);
     const g = sceneToGeometry(gl.scene), tris = g.attributes.position.count / 3;
-    assert.deepEqual(Object.keys(g.attributes).sort(), ['color', 'normal', 'position']);
+    /* lit models carry normals; a model with its light baked in (the Spring meadow) is drawn unlit and needs none */
+    const want = slot.startsWith('spring-') ? ['color', 'position'] : ['color', 'normal', 'position'];
+    assert.deepEqual(Object.keys(g.attributes).sort(), want, slot);
     assert.ok(tris <= (BUDGET[slot] || 1000), `${slot}: ${tris} triangles`);
     assert.ok(g.boundingBox.min.y > -3 && g.boundingBox.min.y < 1, `${slot} stands on the ground (${g.boundingBox.min.y})`);
     g.dispose();
