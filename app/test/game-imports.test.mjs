@@ -68,3 +68,32 @@ test('a game in its own folder has its own tests, which play it (safety guards p
   }
 });
 
+
+/* ---------- Fences (the owner, 2026-12-13: "If I'm editing one game, I don't want to accidentally break another game or the Home Screen") ----------
+   A game's folder is its own. Outside code (Home, the shell, the kits, shared files) may use a game only through the catalogue,
+   app/src/games/index.js, which imports each game's entry file. Any other reach from outside into a game's folder means editing that game could
+   break Home or another game, so new ones are refused. The ones there today are listed in test/fences-known.json: that list may only shrink
+   (move the shared piece out to the kit, 0151, then delete its line; `node test/harness/fences.mjs --write` rewrites it to what is left).
+   New games always get their own folder: no new files in the flat games folder. (test/harness/fences.mjs) */
+const fences = await import('./harness/fences.mjs');
+const KNOWN = JSON.parse(readFileSync(path.join(APP, 'test', 'fences-known.json'), 'utf8'));
+
+test('fence: nothing outside a game\'s folder reaches into it, except the catalogue and the known older reaches (which may only shrink)', (t) => {
+  const now = fences.reachesIntoGames();
+  const fresh = now.filter(x => !KNOWN.reaches.includes(x));
+  assert.deepEqual(fresh, [], 'Home, the shell or shared code now reaches into a game\'s own folder, so changing that game could break it.\n' +
+    'Move what is shared out of the game\'s folder (app/src/ui/, kit2d/, kit3d/) and give it a kit name (0151), then use it from there:\n' + fresh.join('\n'));
+  const gone = KNOWN.reaches.filter(x => !now.includes(x));
+  if (gone.length) t.diagnostic(`${gone.length} known reach(es) no longer happen (node test/harness/fences.mjs --write tidies the list):\n` + gone.join('\n'));
+  t.diagnostic(`${now.length} older reaches into game folders still to move out`);
+});
+
+test('fence: a game\'s folder never reaches into another game\'s folder', () => {
+  const bad = fences.crossGame();
+  assert.deepEqual(bad, [], 'a game uses another game\'s files; share it through the kit instead (0151):\n' + bad.join('\n'));
+});
+
+test('fence: no new files in the flat games folder (every new game gets its own folder, 0151)', () => {
+  const fresh = fences.flatFiles().filter(f => !KNOWN.flatFiles.includes(f));
+  assert.deepEqual(fresh, [], 'new files in app/src/games/: a new game goes in its own folder app/src/games/<id>/ with game.js and orlis.json; shared code goes in the kit:\n' + fresh.join('\n'));
+});

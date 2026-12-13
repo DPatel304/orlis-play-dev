@@ -19,6 +19,14 @@ project thread about anything big, and the `stable` tag is the way back from a b
 To turn the gate back on, revert the change to `.github/workflows/owner-ok.yml` (0139's version).
 Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
 
+## Fences and flags (the safeguards, 2026-12-13)
+- **Fences** (`app/test/game-imports.test.mjs`, part of App tests): a game imports only its own folder and the kit; no game
+  reaches into another game's folder; nothing outside a game's folder reaches into it except the catalogue
+  (`app/src/games/index.js`); no new files in the flat games folder. The older reaches still there are listed in
+  `app/test/fences-known.json`, which may only shrink.
+- **Flags** (Owner OK): a PR that touches Home gets the label `touches Home`, one that touches the kit or shared art gets
+  `touches kit` (`tools/touches.mjs` decides). Labels only: they never block or ask for a review.
+
 ## The "stable" tag
 `stable` marks the last build Dharmesh played on the TV and was happy with. Each time it moves, a dated tag
 `played-YYYY-MM-DD` is left on the same commit, so the history of good builds stays.

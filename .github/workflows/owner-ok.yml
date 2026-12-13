@@ -44,3 +44,20 @@ jobs:
           fi
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/needs%20owner" > /dev/null 2>&1 || true
           exit 0
+      # Flags, never blocks (the safeguards, 2026-12-13): a PR that touches Home or the kit and shared art gets a label, so it stands out in
+      # the PR list even while auto-merge is on. tools/touches.mjs decides what counts. Labels come off again when a later push no longer touches them.
+      - name: Flag Home and kit changes (labels only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          t=$(node tools/touches.mjs HEAD^1 HEAD) || exit 0
+          echo "$t"
+          label() {  # name, on (true/false), colour, description
+            gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name="$1" -f color="$3" -f description="$4" > /dev/null 2>&1 || true
+            if [ "$2" = true ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=$1" > /dev/null || true
+            else gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/$(printf %s "$1" | sed 's/ /%20/g')" > /dev/null 2>&1 || true; fi
+          }
+          label "touches Home" "$(echo "$t" | node -pe 'JSON.parse(require("fs").readFileSync(0)).home')" "f9a825" "Changes Home or the app shell (flag only)"
+          label "touches kit" "$(echo "$t" | node -pe 'JSON.parse(require("fs").readFileSync(0)).kit')" "8e44ad" "Changes the kit or shared art: every game that uses it is checked (flag only)"
+          exit 0
