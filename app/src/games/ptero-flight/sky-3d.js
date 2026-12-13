@@ -370,8 +370,13 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
     S.smoke = instanced(sp, 36, { mat: sm });
-    const gm = new THREE.MeshBasicMaterial({ color: col('toy.orange') }); S.mats.add(gm);
-    const gp = new Parts(); Sp(gp, 1, col('toy.orange'), { sy: 0.4 }, 12, 6);
+    /* the lava in a crater: a dark crust round the edge, molten orange inside it and a hot yellow heart, each a little higher, so it reads as a
+       glowing pool (it was one flat orange disc, which from close filled half the screen as a flat orange shape: the pre-beta playtest, 2026-12-13) */
+    const gm = new THREE.MeshBasicMaterial({ vertexColors: true }); S.mats.add(gm);
+    const gp = new Parts();
+    Sp(gp, 1, tint('autumn.rust', 0, 'shade'), { sy: 0.32 }, 16, 6);
+    Sp(gp, 0.8, col('toy.orange'), { y: 0.1, sy: 0.3 }, 16, 6);
+    for (const [x, z, r] of [[0.12, -0.08, 0.42], [-0.3, 0.2, 0.22], [0.36, 0.3, 0.16]]) Sp(gp, r, col('toy.yellow'), { x, y: 0.2, z, sy: 0.3 }, 12, 5);
     S.glow = instanced(gp, 4, { mat: gm });
   }
   const _w = new THREE.Color(1, 1, 1), _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -576,8 +581,8 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     updateWonders(view, t, vs);
     let si = 0, gi = 0;
     for (const v of vs.slice(0, 2)){
-      setI(S.glow, gi++, v.x, v.top - (v.small ? 0 : 6), v.z, v.small ? 5 : 11, 0);
-      for (let i = 0; i < 18; i++){ const k = (i / 18 + t * 0.035) % 1, r = (6 + 14 * k) * (0.7 + 0.6 * hash2(i, 3)) * (v.small ? 0.6 : 1); setI(S.smoke, si++, v.x - 50 * k + (hash2(i, 1) - 0.5) * 14 * k, v.top - 4 + 70 * k * (v.small ? 0.6 : 1) + (hash2(i, 2) - 0.5) * 10 * k, v.z + 20 * k, r * Math.min(1, 0.4 + k * 6), 0); }
+      setI(S.glow, gi++, v.x, v.small ? v.top - 0.3 * v.k : v.top - 6, v.z, v.small ? 4.6 * v.k : 10, 0);
+      for (let i = 0; i < 18; i++){ const k = (i / 18 + t * 0.035) % 1, r = (6 + 14 * k) * (0.7 + 0.6 * hash2(i, 3)) * (v.small ? 0.85 * v.k : 1); setI(S.smoke, si++, v.x - 50 * k + (hash2(i, 1) - 0.5) * 14 * k, v.top - 4 * (v.small ? v.k : 1) + 70 * k * (v.small ? 0.85 * v.k : 1) + (hash2(i, 2) - 0.5) * 10 * k, v.z + 20 * k, r * Math.min(1, 0.4 + k * 6), 0); }
     }
     S.smoke.count = si; S.smoke.instanceMatrix.needsUpdate = true; S.glow.count = gi; S.glow.instanceMatrix.needsUpdate = true;
     updateAir(view, t, view.head);
@@ -593,9 +598,16 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
       const age = o.age || 0, rise = o.got ? 1 : sstep(0, 2.2, age);      /* a new wonder grows gently up out of the land far ahead, never pops */
       const pop = o.got ? 1 + 0.25 * Math.sin(Math.min(1, age / 0.5) * Math.PI) : (0.35 + 0.65 * rise) * (1 + 0.04 * Math.sin(t * 3));
       w.g.scale.setScalar(Math.max(0.01, pop)); w.g.position.y -= (1 - rise) * 24; w.kinds[o.kind].scale.setScalar(WONDER_SIZE[o.kind]); w.fall.scale.setScalar(WONDER_SIZE[7]); w.fall.position.set(0, 12 * WONDER_SIZE[7], -0.6 * WONDER_SIZE[7]);
+      /* Flown over low, a tall wonder (the long-neck's head, the volcano's crater) came up through Pterry and the camera, filling the screen
+         (the pre-beta playtest, 2026-12-13): close by, it sinks just enough that its top stays under Pterry */
+      const tops = w.tops || (w.tops = w.kinds.map(m => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox.max.y; }));
+      const top = w.g.position.y + tops[o.kind] * WONDER_SIZE[o.kind] * w.g.scale.y, pg = S.pterry.g.position;
+      w.g.position.y -= Math.max(0, top - (pg.y - 2)) * sstep(45, 20, Math.hypot(X - pg.x, Z - pg.z));
       const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : rise) * sstep(30, 90, near);
       w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3)); w.ring.visible = k > 0.02; w.ringM.opacity = 0.9 * k; w.ring.scale.setScalar(1 + 0.06 * Math.sin(t * 4));
-      if (o.kind === 0) vs.unshift({ x: X, z: Z, top: y + 30, small: true });
+      /* the volcano wonder's smoke and lava sit in its own crater, at its size as it is now (the rim's top is 31 up in the model; they were at a
+         fixed 30 up, which floated them 8 above the smaller, scaled wonder as a disc in the sky) */
+      if (o.kind === 0){ const k = WONDER_SIZE[0] * Math.max(0.01, pop); vs.unshift({ x: X, z: Z, top: w.g.position.y + 31 * k, small: true, k }); }
     });
   }
   function updateAir(view, t, head){
