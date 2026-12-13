@@ -6,6 +6,10 @@
    by drawing that very figure in the shape's pose, so a child in the right pose fits it exactly. Palette by name only (0040). Nothing here reads the camera. */
 import { color, alpha, assets, OBJECT, PLAYER_COLORS, tone, aiOn, pic } from '../../../kit/index.js';
 import { kidBody, anglesOf, REACH } from './poses.js';
+import { CubeKid } from '../../../kit/index.js';
+
+/* The cube kid and its stars are shared art (ui/cube-kid.js, the kit's CubeKid; 0140): named here as before. */
+export const { drawKid, star, dizzy } = CubeKid;
 
 /* Playroom (the owner, 2026-12-12: Toy Works on the Playroom theme, "room 1": wall 1, floor 1, shelf 1, rug 1, all toys): when its pictures are here the hall is a
    long playroom: the striped wallpaper on both walls and the wooden floor, both drawn in the hall's perspective (in slices, so stripes and planks shrink into the
@@ -66,61 +70,6 @@ export const FLOOR = 0.93;            /* where the children stand (the wall's fo
 export function laneSizes(W, H, lanes){
   const laneW = W / lanes, torso = Math.min(H * 0.58 / (REACH.up + 0.35), laneW * 0.92 / (REACH.across + 0.4));
   return { laneW, torso, wallW: torso * (REACH.across + 0.4), wallH: torso * (REACH.up + 0.35), floor: H * FLOOR };
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ the cube kid */
-/* j: kidBody's joints (pixels); col: the player's colour (a hex from PLAYER_COLORS, or a palette colour). */
-export function drawKid(c, j, col){
-  const T = j.torso, e = Math.max(1.5, T * 0.035), ink = color('shade.ink'), light = tone(col, 'light'), dark = tone(col, 'shade');
-  const limb = (pts, w, fill) => {
-    c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
-    c.strokeStyle = ink; c.lineWidth = w + e * 2; c.stroke(); c.strokeStyle = fill; c.lineWidth = w; c.stroke();
-  };
-  const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
-  c.save();
-  /* legs, each standing in a flat-soled robot boot: a rounded block a little wider than the leg, toes a touch outward, with a dark sole */
-  for (const s of ['L', 'R']){
-    const h = j['hip' + s], k = j['knee' + s], a = j['ankle' + s], out = s === 'L' ? -1 : 1;
-    const up = unit(a, k);
-    limb([h, k, { x: a.x + up.x * T * 0.1, y: a.y + up.y * T * 0.1 }], T * 0.36, dark);
-    const bw = T * 0.5, bh = T * 0.22, bx = a.x - bw / 2 + out * T * 0.04, by = a.y - bh * 0.4;
-    c.beginPath(); c.roundRect(bx, by, bw, bh, [bh * 0.5, bh * 0.5, bh * 0.18, bh * 0.18]);
-    c.fillStyle = col; c.fill();
-    c.save(); c.clip(); c.fillStyle = dark; c.fillRect(bx, by + bh * 0.72, bw, bh); c.restore();
-    c.strokeStyle = ink; c.lineWidth = e * 1.3; c.stroke();
-  }
-  /* the torso: a rounded block, its right side in shade */
-  const q = [j.shoulderL, j.shoulderR, j.hipR, j.hipL], r = T * 0.12;
-  c.lineJoin = 'round';
-  c.beginPath(); q.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
-  c.strokeStyle = ink; c.lineWidth = r * 2 + e * 2; c.stroke();
-  c.strokeStyle = col; c.lineWidth = r * 2; c.stroke(); c.fillStyle = col; c.fill();
-  c.save(); c.clip();
-  c.fillStyle = dark; c.beginPath(); const m = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  const a1 = m(j.shoulderL, j.shoulderR, 0.68), b1 = m(j.hipL, j.hipR, 0.68);
-  c.moveTo(a1.x, a1.y - T); c.lineTo(a1.x + T * 2, a1.y - T); c.lineTo(b1.x + T * 2, b1.y + T); c.lineTo(b1.x, b1.y + T); c.closePath(); c.fill();
-  c.restore();
-  /* arms, with light cuffs for hands */
-  for (const s of ['L', 'R']){
-    const sh = j['shoulder' + s], el = j['elbow' + s], w = j['wrist' + s];
-    limb([sh, el, w], T * 0.3, col);
-    const d = unit(el, w), hx = w.x + d.x * T * 0.1, hy = w.y + d.y * T * 0.1;
-    limb([{ x: w.x - d.x * T * 0.04, y: w.y - d.y * T * 0.04 }, { x: hx, y: hy }], T * 0.3, light);
-  }
-  /* the head: a cube, light on top, shade on the right, the tall oval eyes with their shine and a soft smile */
-  const hd = j.head, hs = hd.size;
-  c.save(); c.translate(hd.x, hd.y); c.rotate(hd.tilt || 0);
-  c.beginPath(); c.roundRect(-hs / 2, -hs / 2, hs, hs, hs * 0.2); c.fillStyle = col; c.fill();
-  c.save(); c.clip(); c.fillStyle = dark; c.fillRect(hs * 0.3, -hs, hs, hs * 2); c.fillStyle = light; c.fillRect(-hs, -hs / 2, hs * 2, hs * 0.14); c.restore();
-  c.beginPath(); c.roundRect(-hs / 2, -hs / 2, hs, hs, hs * 0.2); c.strokeStyle = ink; c.lineWidth = e * 1.3; c.stroke();
-  for (const sx of [-1, 1]){
-    c.beginPath(); c.ellipse(sx * hs * 0.17 - hs * 0.04, hs * 0.0, hs * 0.07, hs * 0.11, 0, 0, TAU); c.fillStyle = ink; c.fill();
-    c.beginPath(); c.arc(sx * hs * 0.17 - hs * 0.06, -hs * 0.04, hs * 0.025, 0, TAU); c.fillStyle = color('earth.snow'); c.fill();
-  }
-  c.beginPath(); c.arc(-hs * 0.04, hs * 0.13, hs * 0.12, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = ink; c.lineWidth = e; c.lineCap = 'round'; c.stroke();
-  c.restore();
-  c.restore();
 }
 export const laneX = (W, lanes, k) => W / lanes * (k + 0.5);
 
@@ -528,19 +477,6 @@ export function doneStamp(c, x, y, r, k, rot = -0.18){
   c.restore();
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ stars */
-export function star(c, x, y, r, r2 = r * 0.45){
-  c.beginPath(); for (let q = 0; q < 10; q++){ const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r2 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill();
-}
-/* little stars going round a head after a bump (funny, never a telling-off) */
-export function dizzy(c, x, y, r, t, k){
-  c.save(); c.globalAlpha = Math.min(1, k * 2);
-  for (let i = 0; i < 3; i++){
-    const a = t * 5 + i * TAU / 3, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.35;
-    c.fillStyle = color('ui.gold'); star(c, px, py, r * 0.28); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(1, r * 0.04); c.stroke();
-  }
-  c.restore();
-}
 
 /* ------------------------------------------------------------------------------------------------------------------ the cover */
 /* A finished toy robot in the star shape standing right in the hole of a big orange tester, its lights green and its rim glowing gold, a teal tester coming

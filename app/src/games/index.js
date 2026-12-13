@@ -13,7 +13,7 @@ import saveTheHarvest from './save-the-harvest/game.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
 import strikeAPose from './strike-a-pose/game.js';
-import mirrorMe from './strike-a-pose/mirror-me.js';
+import mirrorMe from './mirror-me/game.js';
 import lostAlienShip from './lost-alien-ship/game.js';
 import snowmanRescue from './snowman-rescue/game.js';
 import popParty3d from './pop-party-3d/game.js';

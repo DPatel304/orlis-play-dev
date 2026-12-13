@@ -25,7 +25,7 @@ import { drawBlock } from '../games/stack-it-high/game.js';
 import tinyDash from '../games/tiny-dash/game.js';
 import ninjaCourse from '../games/ninja-course/game.js';
 import { coverArt as strikeAPoseArt } from '../games/strike-a-pose/art.js';
-import { coverArt as mirrorMeArt } from '../games/strike-a-pose/mirror-me-art.js';
+import { coverArt as mirrorMeArt } from '../games/mirror-me/art.js';
 import { coverArt as lostAlienShipArt } from '../games/lost-alien-ship/art.js';
 import { coverArt as snowmanRescueArt } from '../games/snowman-rescue/art.js';
 import { raft as wwRaft, raftWake as wwWake, gem as wwGem, rubberDuck as wwDuck, beachBall as wwBall, swimRing as wwRing } from '../kit2d/raft.js';

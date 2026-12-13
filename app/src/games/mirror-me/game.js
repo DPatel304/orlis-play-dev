@@ -12,10 +12,10 @@
    The round (mirror-me-round.js): 1:30 (0115), nine 8 s turns then the finale (0079's short-round profile). Files: mirror-me-round.js (the plan, the pose,
    the match, the timeline), mirror-me-art.js (the show, the mirrors, the cut-out). No song of its own (the Orlis music plays). */
 import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
-import { bodyAngles, drawnAngles, STAND } from './poses.js';
-import { dizzy } from './art.js';
-import { ROUND, POSE, SETTLE, SURPRISES, IDEAS, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader } from './mirror-me-round.js';
-import { layout, stage, podium, mirror, reflection, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, flash, notes, idea, sparkle, coverArt } from './mirror-me-art.js';
+import { CubeKid } from '../../../kit/index.js';
+const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
+import { ROUND, POSE, SETTLE, SURPRISES, IDEAS, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader } from './round.js';
+import { layout, stage, podium, mirror, reflection, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, flash, notes, idea, sparkle, coverArt } from './art.js';
 
 /* the feel: how long the funhouse squash, the dizzy stars and the crown last after a turn is judged (s); how long a child the camera loses keeps their mirror */
 export const SQUASH = 1.0, DIZZY = 1.1, CROWN = 1.6, FLASH = 0.45, LANE_GRACE = 2;
