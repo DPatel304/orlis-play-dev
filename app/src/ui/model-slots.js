@@ -35,15 +35,21 @@ const named = (s) => { const [n, tone] = s.trim().split('/'); return new THREE.C
    attribute (1 = full sun, 0 = deepest shade). The palette colour is then darkened toward a soft lavender shade where the light is low, and the
    game draws it unlit: the painted look. SHADE: the shade's tint (a palette name) and how dark the deepest shade gets. */
 export const SHADE = { tint: 'shade.light', depth: 0.42 };
-/* colour one part from its material's name: one colour, or a blend from the first (lowest point) to the second (highest); times its baked light if it has one */
+/* PAINTED MARKINGS (Pterry Flight's dinosaurs, tools/blender/pterry-dinos.py): a material named 'a~b~c' is colour a with soft patches of b and c painted
+   on, as the painted creatures have a pale tummy and spots: the colour attribute's green says how much of b, its blue how much of c, at each vertex
+   (its red is the light, as above). Patches blend at their edges, so they read as painted, never as stuck-on shapes. */
+/* colour one part from its material's name: one colour, or a blend from the first (lowest point) to the second (highest); with its markings ('~') and its baked light if it has them */
 export function paintPart(g, name){
-  const [a, b] = String(name || 'shade.card').split('>').map(named), pos = g.attributes.position, n = pos.count, c = new Float32Array(n * 3);
+  const [base, ...marks] = String(name || 'shade.card').split('~'), mk = marks.map(named);
+  const [a, b] = base.split('>').map(named), pos = g.attributes.position, n = pos.count, c = new Float32Array(n * 3);
   const lit = g.attributes.color, sh = named(SHADE.tint), dark = new THREE.Color(), d = SHADE.depth;
   let lo = Infinity, hi = -Infinity; if (b) for (let i = 0; i < n; i++){ const y = pos.getY(i); lo = Math.min(lo, y); hi = Math.max(hi, y); }
   const t = new THREE.Color();
   for (let i = 0; i < n; i++){
     const k = b && hi > lo ? (pos.getY(i) - lo) / (hi - lo) : 0, s = k * k * (3 - 2 * k);
     t.copy(a); if (b) t.lerp(b, s);
+    if (lit && mk[0]) t.lerp(mk[0], lit.getY(i));
+    if (lit && mk[1]) t.lerp(mk[1], lit.getZ(i));
     if (lit){ const l = lit.getX(i); dark.copy(t).multiply(sh).multiplyScalar(1 - d); t.lerp(dark, 1 - l); }
     c[i * 3] = t.r; c[i * 3 + 1] = t.g; c[i * 3 + 2] = t.b;
   }

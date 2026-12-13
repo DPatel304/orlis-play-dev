@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pterry Flight 3D dinosaurs</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Pterry Flight's two 3D dinosaurs (tools/blender/pterry-dinos.py) beside the painted Dino Valley pictures they are made from, lit as the game lights
+   them (the kit's soft lit material, Pterry Flight's sun, sky and back light, the polish's sky light and tone mapping), for tools/pterry-dinos3d.mjs.
+     tools/pterry-dinos3d.html?view=sheet        the painted picture, the 3D model from the side and turned, and the old model (&old=<url prefix>)
+     tools/pterry-dinos3d.html?view=turn&a=0.5   one frame of both turning (for the clip)
+     tools/pterry-dinos3d.html?view=game&kind=0&k=0  the real game's scene (sky-3d.js, Dino Valley pictures, the models): Pterry flying past the k-th herd of
+                                                long-necks (kind 0) or round horned dinosaurs (kind 1) found near the start; &ahead=, &side= move Pterry, &head= turns
+     tools/pterry-dinos3d.html?view=game&...&t=1.2   (&t: the frame's time, for a clip flying past)
+   window.__ready is set when the picture is done. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { color } from '../src/games/assets/palette.js';
+import { sceneToGeometry, MODEL_FILES } from '../src/ui/model-slots.js';
+import { LOOK, litMaterial, createPolish, col } from '../kit/3d.js';
+
+const q = new URLSearchParams(location.search), view = q.get('view') || 'sheet', OLD = q.get('old');
+/* the game's own scene: where are the herds? (the tool listens to the herd instances being placed; the game is not changed) */
+async function gameView(){
+  const { createSkyArt, toScene, U, MODEL_SLOTS } = await import('../src/games/ptero-flight/sky-3d.js');
+  const { model, loadModels } = await import('../src/ui/model-slots.js');
+  const found = [];
+  const set0 = THREE.InstancedMesh.prototype.setMatrixAt;
+  THREE.InstancedMesh.prototype.setMatrixAt = function(i, m){ const k = MODEL_SLOTS.herd.indexOf(this.userData.model); if (k >= 0){ const e = m.elements; found.push({ k, X: e[12], Y: e[13], Z: e[14], s: Math.hypot(e[0], e[1], e[2]) }); } return set0.call(this, i, m); };
+  loadModels(MODEL_SLOTS.herd.concat(MODEL_SLOTS.trees, [MODEL_SLOTS.cloud]));
+  const t0 = performance.now(); while ([...MODEL_SLOTS.herd, ...MODEL_SLOTS.trees].some(s => !model(s)) && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 100));
+  const pics = { far: await pilot('layer-far@dino'), ground: await pilot('ground-top@dino') };
+  const art = createSkyArt(undefined, pics.far && pics.ground ? pics : null, model);
+  const W = 1920, H = 1080, view = { t: 0, f: 0.15, x: 0, z: 0, head: 0, alt: Number(q.get('alt') || 1.1), bank: 0, pitch: 0, flap: 0, wob: 0, wonders: [], treats: [], puffs: [], flock: 0 };
+  const run = (n) => { for (let i = 0; i < n; i++){ art.update(view, 1 / 30); art.render(c, W, H); } };
+  run(160);                                                  /* the land round the start is built, the models are in, the herds placed */
+  const kind = Number(q.get('kind') || 0), pick = Number(q.get('k') || 0);
+  const herds = []; for (const h of found) if (h.k === kind && !herds.some(o => Math.hypot(o.X - h.X, o.Z - h.Z) < 60)) herds.push(h);
+  herds.sort((a, b) => Math.hypot(a.X, a.Z) - Math.hypot(b.X, b.Z));
+  const h = herds[pick % Math.max(1, herds.length)];
+  if (h){
+    const ahead = Number(q.get('ahead') || 52), side = Number(q.get('side') || 14), head = Number(q.get('head') || 0);
+    const fx = -Math.sin(head), fz = Math.cos(head), X = h.X - fx * ahead + fz * side, Z = h.Z - fz * ahead - fx * side;
+    view.x = -X / U; view.z = Z / U; view.head = head; view.t = Number(q.get('t') || 0);
+    for (let i = 0; i < 90; i++){ art.update(view, 1 / 30); }
+    art.render(c, W, H); art.render(c, W, H);
+  }
+  window.__info = { herds: herds.length, at: h ? [Math.round(h.X), Math.round(h.Z)] : null }; window.__ready = true;
+}
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka')]).catch(() => {});
+const L = new GLTFLoader();
+const glb = (url) => new Promise((ok) => L.load(url, (g) => ok(sceneToGeometry(g.scene)), undefined, () => ok(null)));
+const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const pilot = (id) => img(new URL(`../src/art/pilot/${id}.webp`, import.meta.url).href);
+function label(x, y, text, size, weight = 600, fill = 'shade.ink', align = 'center'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); }
+const BG = 'sky.low';
+if (view === 'game'){ await gameView(); throw new Error('(done)'); }
+
+const SUN_DIR = new THREE.Vector3(-0.85, 0.42, 0.55).normalize();
+/* one picture of a model, lit as in Pterry Flight: `turn` round y, the camera a little above */
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const POL = createPolish(R);
+function still(g, w, h, turn = 0, lift = 0.18, flip = false){
+  if (!g) return null;
+  R.setSize(w, h, false);
+  const s = new THREE.Scene(); s.background = new THREE.Color(color(BG));
+  const hemi = new THREE.HemisphereLight(col(LOOK.light.hemiSky), col('earth.peach'), 1.7); s.add(hemi);
+  const sun = new THREE.DirectionalLight(col('sky.sunGlow'), 3.3); sun.position.copy(SUN_DIR).multiplyScalar(60); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 200 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
+  const back = new THREE.DirectionalLight(col('sky.sun'), 0.5); back.position.set(30, 40, -60); s.add(back);
+  POL.environment(s, { top: col('sky.high'), horizon: col('sky.horizon'), ground: col('meadow.lawn'), sun: col('sky.sunGlow'), sunDir: SUN_DIR, hemi });
+  const m = new THREE.Mesh(g, litMaterial(LOOK)); m.castShadow = true; m.rotation.y = turn; if (flip) m.scale.x = -1; s.add(m);
+  const fl = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: col('meadow.lawn'), roughness: 1 })); fl.receiveShadow = true; s.add(fl);
+  const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const fov = 24, fovR = fov * Math.PI / 180, need = Math.max(size.y, Math.max(size.x, size.z) / (w / h)) * 1.12, cam = new THREE.PerspectiveCamera(fov, w / h, 0.1, 500), d = need / 2 / Math.tan(fovR / 2) + size.z / 2;
+  cam.position.set(mid.x, mid.y + d * lift, mid.z + d); cam.lookAt(mid.x, mid.y, mid.z);
+  R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 0.85; R.outputColorSpace = THREE.SRGBColorSpace;
+  R.render(s, cam);
+  const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(R.domElement, 0, 0);
+  m.material.dispose(); fl.geometry.dispose(); fl.material.dispose();
+  return out;
+}
+function painted(im, w, h){
+  const out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d');
+  g.fillStyle = color(BG); g.fillRect(0, 0, w, h);
+  const k = Math.min(w * 0.88 / im.width, h * 0.88 / im.height); g.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) / 2, im.width * k, im.height * k); return out;
+}
+const DINOS = [['pterry-longneck', 'dino-long', 'The long-neck'], ['pterry-trike', 'dino-round', 'The round horned dinosaur']];
+const NEW = {}, OLDG = {};
+for (const [slot] of DINOS){ NEW[slot] = await glb(MODEL_FILES[slot]); if (OLD) OLDG[slot] = await glb(OLD + slot + '.glb'); }
+const info = {};
+for (const [slot] of DINOS) info[slot] = NEW[slot] ? NEW[slot].attributes.position.count / 3 : 0;
+
+c.fillStyle = color('shade.paper'); c.fillRect(0, 0, cv.width, cv.height);
+if (view === 'sheet'){
+  const cols = OLD ? 4 : 3, pad = 24, top = 84, rowH = 470, w = Math.floor((cv.width - pad * (cols + 1)) / cols), h = rowH - 60;
+  const heads = ['Painted (2D, Dino Valley)', 'Blender 3D, side on', 'Blender 3D, turned'].concat(OLD ? ['Before (old 3D)'] : []);
+  label(cv.width / 2, 52, "Pterry Flight's dinosaurs: painted 2D and the new 3D models", 38, 700);
+  for (let r = 0; r < DINOS.length; r++){
+    const [slot, pic, name] = DINOS[r], y = top + r * (rowH + 20);
+    label(pad, y + 30, name, 28, 700, 'shade.ink', 'left');
+    const tiles = [painted(await pilot(pic), w, h), still(NEW[slot], w, h, 0, 0.12), still(NEW[slot], w, h, -0.7, 0.3)].concat(OLD ? [still(OLDG[slot], w, h, -0.7, 0.3)] : []);
+    tiles.forEach((t, i) => { const x = pad + i * (w + pad); if (t) c.drawImage(t, x, y + 46); if (r === 0) label(x + w / 2, top - 4, heads[i], 22, 600, 'shade.inkSoft'); });
+  }
+} else if (view === 'one'){
+  const t = still(NEW[q.get('slot') || 'pterry-trike'], 1920, 1080, Number(q.get('turn') || 0), 0.15); if (t) c.drawImage(t, 0, 0);
+} else {
+  const a = Number(q.get('a') || 0), w = 940, h = 1000;
+  label(cv.width / 2, 56, "Pterry Flight's new 3D dinosaurs", 40, 700);
+  for (let i = 0; i < 2; i++){ const t = still(NEW[DINOS[i][0]], w, h - 60, a * Math.PI * 2 + (i ? 0.4 : 0), 0.22); if (t) c.drawImage(t, 13 + i * (w + 14), 80); }
+}
+window.__info = info; window.__ready = true;
+</script>
+</body></html>

@@ -78,6 +78,8 @@ export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { keep: 2 
 /* The Blender trial (the owner, 2026-12-13: "try it on pterry flight"): the trees, the herds and the clouds can be models made in Blender
    (app/tools/blender/pterry-scenery.py). The game hands in `models(slot)` (kit model(): a geometry, or null while it loads or when it is off);
    each kind swaps to its model the frame it is ready, and the code shapes below stay as the fallback. */
+/* The herds (2026-12-13, app/tools/blender/pterry-dinos.py): the painted Dino Valley dinosaurs in 3D, the lilac long-neck ('pterry-longneck') and the golden round
+   horned dinosaur of art/pilot/dino-round (its slot keeps the old name 'pterry-trike'), each with a face, spots, a pale belly and its back bumps or plates. */
 export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush'], herd: ['pterry-longneck', 'pterry-trike'], cloud: 'pterry-cloud' };
 export function createSkyArt(look = LOOK, pics = null, models = null){
   const P = pics || {};

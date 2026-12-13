@@ -39,6 +39,10 @@ export const PALETTE = {
   summer: { seaFar: '#a2d9d6', sea: '#78c6c4', seaNear: '#57a8b6', foam: '#ffffff', sandWet: '#f1d6a8', sand: '#fde8c2', dune: '#fff3d8', grass: '#9fbf72',
     castle: '#fbdea2', door: '#b07252', flag: '#e8785a', crab: '#d6643a', dolphin: '#5585b5', dolphinBelly: '#a6cfdc', gull: '#e9eef0', gullWing: '#647f92',
     gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048' },
+  /* Pterry Flight's 3D dinosaurs (tools/blender/pterry-dinos.py, 2026-12-13): the painted Dino Valley dinosaurs' own colours (art/pilot/dino-long, dino-round), so the
+     3D herds are recognisably the same creatures: the lilac long-neck (its body, the deeper spots and back bumps, the pale belly and throat) and the golden round
+     horned dinosaur (gold, its pale tummy, a warm shade, blue back plates, teal spots, green horns), and the painted eye's light blue */
+  dino: { lilac: '#937cb9', lilacDeep: '#6a539c', lilacBelly: '#c3b2d8', gold: '#f4c93c', goldBelly: '#fae08a', goldDeep: '#eaaa38', plate: '#4372b0', spot: '#3e9e95', horn: '#93c252', iris: '#72ade0' },
   sea: { sunlit: '#8fd8e6', deep: '#2a6f9e', far: '#4f9cc0', shade: '#2f5f86', seaweed: '#6f9a5e', sand: '#f6d9a8', coral: '#ffc48a', bubble: '#ffffff' },
   /* the sunny beach of Keep It Up (look stills: docs/games/keep-it-up.md, docs/keep-it-up/). Pale, calm scenery, lighter and less vivid than every player and object colour (0069, 0078):
      a pale sky, a soft blue-green sea (41 delta E from thing.teal, much lighter), light sand, a pale-coral umbrella; and the two creature colours: the crab (42 from fav.pink) and the

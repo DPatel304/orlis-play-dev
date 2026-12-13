@@ -142,7 +142,8 @@ def cloud():
         balls.append((a * 12, r * 0.3 + rnd.random() * 1.5, (rnd.random() - 0.5) * 6, r, 1, 0.72, 1))
     blob('cloud', balls, 'sky.mist>shade.card', res=0.6, tris=900)
 
-MODELS = {'tree-round': tree_round, 'tree-tall': tree_tall, 'bush': bush, 'longneck': longneck, 'trike': trike, 'cloud': cloud}
+# the game's trees and bush now come from kaykit-scenery.py and its two dinosaurs from pterry-dinos.py (2026-12-13); longneck() and trike() above are the trial's
+MODELS = {'tree-round': tree_round, 'tree-tall': tree_tall, 'bush': bush, 'cloud': cloud}
 
 def export(name, out):
     path = os.path.join(out, 'pterry-' + name + '.glb')
