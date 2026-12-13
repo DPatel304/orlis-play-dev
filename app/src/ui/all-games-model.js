@@ -1,6 +1,6 @@
 /* The All games page's sections and how focus moves in them, with no DOM (so they can be tested): decision 0098.
 
-   While a season is on (0150), the season's games come first, as their own section.
+   While a season is on (0150), the season's games come first, as their own section; then each world theme's games (Outer World), as theirs.
    Sections, in the same fixed order as Home's mood rows: Get moving, Play as a team, Head to head, Wind down, then Made by us. Each is a heading, a count and its tiles wrapping PER_LINE across.
    A section with no games is left out (and so is its mood button). The games are the family's installed and built-in ones (hidden ones left out), the latest played first, then by name;
    Made by us holds the family's made games. A game with several moods is in several sections.
@@ -17,12 +17,14 @@ import { moodItems } from './home-model.js';
 export const PER_LINE = 7;
 export const SECTION_IDS = [...MOODS, 'made'];
 
-export function sectionsOf({ pool = [], made = [], played = {}, last = null, season = null } = {}){
+export function sectionsOf({ pool = [], made = [], played = {}, last = null, season = null, worlds = [] } = {}){
   /* the family's made games with moods (from their recipe, 0098's madeMoods) are in the mood sections too, as well as in Made by us */
   const by = moodItems({ pool: pool.concat(made), played, last });
   const out = [];
   /* while a season is on (0150), its games lead the page (Home's season tile opens here): season { title, games } from season-games.js */
   if (season && season.games && season.games.length) out.push({ id: 'season', title: season.title, items: season.games.map(g => ({ kind: 'game', g })) });
+  /* the world themes (season-games.js worldSections): { id, title, games }, each its own section, id 'world' */
+  for (const w of worlds) if (w && w.games && w.games.length) out.push({ id: 'world', world: w.id, title: w.title, items: w.games.map(g => ({ kind: 'game', g })) });
   for (const m of MOODS) if (by[m].length) out.push({ id: m, title: MOOD_TITLES[m], items: by[m] });
   const mine = made.map(g => ({ kind: 'game', g, made: true }));
   if (mine.length) out.push({ id: 'made', title: MADE_TITLE, items: mine });

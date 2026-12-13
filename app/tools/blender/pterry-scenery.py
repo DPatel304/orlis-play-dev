@@ -142,7 +142,20 @@ def cloud():
         balls.append((a * 12, r * 0.3 + rnd.random() * 1.5, (rnd.random() - 0.5) * 6, r, 1, 0.72, 1))
     blob('cloud', balls, 'sky.mist>shade.card', res=0.6, tris=900)
 
-MODELS = {'tree-round': tree_round, 'tree-tall': tree_tall, 'bush': bush, 'longneck': longneck, 'trike': trike, 'cloud': cloud}
+def mushroom(coral):
+    """Outer World's mushroom tree (the painted mushroom-tree in 3D; the owner OK'd the mock-up, 2026-12-13): a cream stalk, a soft dome cap
+    with a pale rim under it and pale spots on top. Coral is the tall one, teal the smaller; sizes as mushroomGeo in sky-3d.js."""
+    h, r = (11.0, 4.2) if coral else (8.0, 3.2)
+    disc(r * 0.9, 'meadow.deep/shade', (1.2, 0.35, -0.8))
+    trunk('stalk', 0.6, 0.42, h, 'outer.stalk')
+    sphere('rim', r * 0.96, 'outer.coralRim' if coral else 'outer.tealRim', (0, h - 0.2, 0), scale=(1, 0.1, 1), seg=14)
+    sphere('cap', r, 'outer.coral' if coral else 'outer.teal', (0, h, 0), scale=(1, 0.32, 1), seg=18)
+    for k in range(7):
+        a = k / 7 * math.tau + 0.3; rr = r * (0.55 if k % 2 else 0.78)
+        sphere('spot', r * 0.13, 'outer.spot', (math.cos(a) * rr, h + r * 0.32 * math.sqrt(1 - (rr / r) ** 2) - 0.05, math.sin(a) * rr), scale=(1, 0.4, 1), seg=6)
+    sphere('spot', r * 0.15, 'outer.spot', (0, h + r * 0.32, 0), scale=(1, 0.4, 1), seg=6)
+
+MODELS = {'mushroom-coral': lambda: mushroom(True), 'mushroom-teal': lambda: mushroom(False), 'tree-round': tree_round, 'tree-tall': tree_tall, 'bush': bush, 'longneck': longneck, 'trike': trike, 'cloud': cloud}
 
 def export(name, out):
     path = os.path.join(out, 'pterry-' + name + '.glb')

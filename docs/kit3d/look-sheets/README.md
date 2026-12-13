@@ -18,7 +18,7 @@ two read as the same thing (the owner, 2026-12-13: keep the 2D and 3D art in ste
 Lighting, the 2D ink edge and sticker cut, and 2D's painted shine are style differences by design (0074, 0153), not mismatches.
 Colour, shape, face and pose are what must agree.
 
-## The sheets now (2026-12-13): 29 rows, 2 mismatches
+## The sheets now (2026-12-13): 30 rows, 2 mismatches
 
 The first look (30 rows) found 14 mismatches. The painted 2D versions are the reference, so the 3D side was changed to match, the same day:
 Cubo's feet, jump face and duck; the Spring meadow, hedge, puffy cloud and rocks; the Summer crab, dolphin, bunting and beach. The Summer
@@ -73,3 +73,9 @@ in Blender in their own piece of work.
 | Rock | matches | Same grey. 2D is seen from above, 3D from the side. |
 | Bunting fence | matches | Fixed 2026-12-13: the flags are the 2D bunting's teal, coral, yellow and orange (no navy, purple or green). |
 | Hedge | matches | Deep green clumps on a dark base, as 2D. |
+
+### Outer World in 2D and 3D ([outer.jpg](outer.jpg))
+
+| | verdict | what to check |
+|---|---|---|
+| Mushroom tree | matches | Same tall cream stalk, wide cap and pale spots, in the painted coral; the teal one is the teal of the painted Strange Planet hills' mushrooms. The 3D cap is a little rounder, and the 2D cap's small nub on top is left out. |
