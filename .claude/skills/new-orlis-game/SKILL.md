@@ -84,6 +84,11 @@ ask the owner before building. A rule changes only by a new decision record.
     fallback; still scenery bakes its light and is drawn unlit). A character or creature that moves a lot (walks,
     turns, many poses) is made in Blender from the start, in 2D too. Everything else in 2D is a painted picture that
     moves with gentle motion, pose swaps or cut-out parts. Never redo backdrops or UI for this.
+15. **A look sheet before a second version ships** (owner, 2026-12-13). Before a 3D or a 2D version of a character,
+    creature or thing ships when the other version exists (or is planned), it gets a row in `app/src/kit3d/look-sheets.js`
+    with both versions side by side, and the sheet is made again (`node tools/look-sheets.mjs <sheet>`, pictures in
+    `docs/kit3d/look-sheets/`). Colour, shape, face and pose must agree; a mismatch is fixed or written in the row's note and
+    shown to the owner. `test/look-sheets.test.mjs` fails for a 3D model with no row.
 
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one
