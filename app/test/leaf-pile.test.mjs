@@ -380,7 +380,8 @@ test('the shipped cues: Cubo alone and Cubo with the kids, small Opus .ogg files
   assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|speechSynthesis/, 'no network, and never the computer\'s voice (0082)');
   const game = readFileSync(here('../src/games/leaf-pile/game.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(game, /fetch\(|speechSynthesis|\.sections|beatAt/, 'the game follows no section and no beat, and uses no computer voice');
-  assert.match(game, /songPlayer\.cue\(COUNTDOWN_CUE/, 'it plays whichever the one constant names');
+  assert.doesNotMatch(game, /songPlayer\.cue\(/, 'Leaf Pile plays no recording of Cubo (the owner, 2026-12-12: no Cubo in Leaf Pile, his voice too); the recordings stay shipped, unused');
+  assert.match(game, /sfx\.readyBeep/, 'a beep on each numeral instead');
 });
 
 /* a stand-in for an <audio> element, as in songs.test.mjs */
@@ -421,14 +422,12 @@ test('the song player plays a cue once over the song, turns the music down under
   assert.doesNotThrow(() => blocked.cue(COUNTDOWN_CUE, 77));
 });
 
-test('the cards: a sweep at the start, the jump from just before Cubo\'s countdown ends; both are move cards', () => {
+test('no Cubo in Leaf Pile (the owner, 2026-12-12): no move cards at any time, How to play is the words alone', () => {
   players(1);
   const g = leafPile.create(1);
-  assert.equal(g.card(), 'sweep'); assert.ok(POSE_NAMES.includes('sweep') && POSE_NAMES.includes('jump'));
-  g.t = 20; assert.equal(g.card(), null, 'then out of the way of the leaves');
-  g.t = JUMP_CARD_AT + 0.1; assert.equal(g.card(), 'jump');
-  g.t = 85; assert.equal(g.card(), 'jump');
-  assert.deepEqual(leafPile.moves, ['sweep', 'jump']);
+  for (const t of [0, 5, 20, JUMP_CARD_AT + 0.1, 85]){ g.t = t; assert.equal(g.card(), null, 'no card at ' + t); }
+  assert.equal(g.howTo().move, null); assert.equal(g.howTo().text, 'Sweep to the pile!');
+  assert.deepEqual(leafPile.moves, ['sweep', 'jump'], '(the moves themselves are unchanged)');
 });
 
 test('a bigger sweep sounds crunchier: the sweep sound is told how many leaves a hand pushed at once', () => {

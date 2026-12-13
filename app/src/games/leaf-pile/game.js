@@ -8,7 +8,8 @@
      0:45  leaf shower  the big tree shakes and leaves rain down                                  0:58 another little flurry
      1:10  big pile     the pile is huge; Cubo's countdown (a recording, 0085) starts at 1:16.9: "THREE! TWO! ONE! JUUUMP!", one word a second, the numerals 3, 2, 1 on screen
      1:20  JUMP IN!     everyone jumps; the pile bursts high and rains down for the rest of the round; celebration (no hedgehog: owner, 2026-12-08)
-   The computer's voice is never used (0082): Cubo's words are a recording (audio/cues.js), played over the music (audio/songs.js: the music is turned down a little under it).
+   The computer's voice is never used (0082). NO CUBO IN LEAF PILE (the owner, 2026-12-12): not along the bottom, not on move cards, not his voice. The countdown is the
+   numerals with a rising beep on each (sfx.readyBeep), on the same timing as his recording had (COUNTDOWN_WORDS); the recording (audio/cues.js) is no longer played.
    The song has no sections and the game does not follow it (0084).
 
    EACH PLAYER'S OWN COUNT of the leaves they swept in is the number on their score pill (decision 0083: scoreStyle 'face', like Pop Party). Every leaf counts one. (The golden leaf, worth 5, was taken out (owner, 2026-12-07): it is a cozy game.)
@@ -253,7 +254,7 @@ class LeafPile {
     /* Cubo's countdown: a recording that starts at COUNT_AT (the shell's song player plays it over the music; silent when it can't) */
     if (!this.cued && t >= COUNT_AT){
       this.cued = true;
-      if (t - COUNT_AT < 1) { try { songPlayer.cue(COUNTDOWN_CUE, COUNT_AT); } catch (e) { /* (no sound) */ } }
+      /* (no recording: Leaf Pile has no Cubo at all, not even his voice (the owner, 2026-12-12); the countdown is the numerals and a beep on each) */
     }
   }
   _fire(e){
@@ -462,6 +463,7 @@ class LeafPile {
     for (let n = 0; n < 4; n++){
       const u = since - COUNTDOWN_WORDS[n];
       if (u >= 0 && u < NUM_SECS) this.numeral = { text: n < 3 ? String(3 - n) : 'JUMP!', age: u, last: n === 3 };
+      if (u >= 0 && !(this.beeped & (1 << n))){ this.beeped = (this.beeped || 0) | (1 << n); if (u < 0.5) sfx.readyBeep?.(n + 1); }    /* 3, 2, 1 rising, JUMP the highest and longest */
     }
 
 
@@ -623,9 +625,9 @@ class LeafPile {
   }
 
   /* the move card: which move the card in the corner shows right now, or null for none: a sweep at the start, then out of the way of the leaves; the jump from just before Cubo's countdown ends */
-  card(){ return this.t < 8 ? 'sweep' : this.t >= JUMP_CARD_AT ? 'jump' : null; }
+  card(){ return null; }   /* (no move cards: they show Cubo, and Leaf Pile has no Cubo (the owner, 2026-12-12). The leaves and the countdown say what to do) */
   /* How to play (0091): the first move and words, shown on the start screen (the jump card still comes later in the round) */
-  howTo(){ return { move: 'sweep', text: 'Sweep to the pile!', icon: LEAF }; }
+  howTo(){ return { move: null, text: 'Sweep to the pile!', icon: LEAF }; }   /* (the words alone: no Cubo card) */
   /* the words, and each player's own count: the shell draws the score pills (a face and a number: 0083) */
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', words: this.say, moment: this.moment.spec }; }
   /* arms go up a lot (and in the jump); Back on the remote still pauses */
