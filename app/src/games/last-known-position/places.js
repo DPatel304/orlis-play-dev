@@ -561,18 +561,18 @@ export function worldShip(c, W, H, rel, lane, t, s = 1){
 }
 /* The same, at any spot on the screen (x, y: the middle of where it sits; u: its scale, px a unit - about 1530 units nose to tail). */
 export function shipAt(c, x, y, u, t){
-  const p = { x, y };
+  const p = { x, y }, SHIP_SHADOW = 'rgba(20,15,45,.4)';
   cast(c, p.x - 200 * u, p.y, 120 * u, 1500 * u, 0.4);
   /* the painted wreck, when it's there: nose down in its own patch of grass */
   const im = pic('crash-wreck');
   if (im){
     const w = 1800 * u, h = w * im.height / im.width;
-    c.fillStyle = 'rgba(20,15,45,.3)'; c.beginPath(); c.ellipse(p.x - 60 * u, p.y + 20 * u, 860 * u, 80 * u, 0, 0, 6.2832); c.fill();
+    c.fillStyle = SHIP_SHADOW; c.beginPath(); c.ellipse(p.x - 60 * u, p.y + 20 * u, 860 * u, 80 * u, 0, 0, 6.2832); c.fill();
     c.drawImage(im, p.x - 100 * u - w / 2, p.y + 70 * u - h, w, h);
     shipSmoke(c, p, u, t);
     return;
   }
-  c.fillStyle = 'rgba(20,15,45,.4)'; c.beginPath(); c.ellipse(p.x, p.y, 760 * u, 70 * u, 0, 0, 6.2832); c.fill();
+  c.fillStyle = SHIP_SHADOW; c.beginPath(); c.ellipse(p.x, p.y, 760 * u, 70 * u, 0, 0, 6.2832); c.fill();
   /* a furrow ploughed behind it */
   c.fillStyle = 'rgba(60,45,70,.45)'; c.beginPath(); c.ellipse(p.x + 620 * u, p.y + 10 * u, 340 * u, 34 * u, 0.05, 0, 6.2832); c.fill();
   c.save(); c.translate(p.x, p.y - 150 * u); c.rotate(-0.12);
