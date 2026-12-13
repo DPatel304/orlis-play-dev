@@ -12,8 +12,8 @@ and agreed that the tiles keep fixed sizes and shapes so a child always finds th
 
 ## Decision
 - While a season is on (Settings > Screen > Home season; the real season by default), Home is the **bento box**: five columns and
-  three rows of fixed spots that fill the screen to the right of a big **waving Cubo**, whose speech bubble says the lit tile
-  ("Play Pop Party again?", "Let's play Sky Painter!", how many play). The spots never change; what is in them does
+  three rows of fixed spots that fill the screen to the right of a big **waving Cubo** (no speech bubble: the owner, 2026-12-13). Every game tile in the box has a
+  small **players badge** top right (the people icon and "1-4"), so how many play shows without words from Cubo. The spots never change; what is in them does
   (`home-model.js bentoItems`):
   - **big** (two by two): the game last played (Play again), else the first of the family's games;
   - **f1-f4**: featured, the season's games first (`season-games.js`), then the family's other games;

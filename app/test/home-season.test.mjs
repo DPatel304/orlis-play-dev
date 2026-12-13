@@ -104,7 +104,7 @@ test('the season\'s games: a hand-picked list per season, only the family\'s gam
   assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
 });
 
-test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo and his bubble, then a row for each mood; off, and Discover, are today\'s Home', () => {
+test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo (no bubble; a players badge on each game), then a row for each mood; off, and Discover, are today\'s Home', () => {
   let { s, page } = build('winter');
   try {
     assert.ok(s.classList.contains('bentohome'));
@@ -115,7 +115,8 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
     assert.ok(box.some(t => t.classList.contains('surprise')), 'with Surprise me');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile (the owner, 2026-12-13)');
-    assert.ok(q(s, '.hcubo') && q(s, '.hbubble'), 'Cubo and his bubble');
+    assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
+    assert.ok(q(box[0], '.pbadge') && !q(box.find(t => t.classList.contains('surprise')), '.pbadge'), 'a players badge on the game tiles (the owner, 2026-12-13), not on Surprise me');
     assert.ok(page.rows.slice(1).some(r => r.id === 'move'), 'below the box, the mood rows');
     assert.ok(!page.rows.some(r => r.id === 'play' || r.id === 'ways'), 'no Play row or 0150 bento row');
   } finally { page.leave(); }

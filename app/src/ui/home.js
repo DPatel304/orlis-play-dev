@@ -62,7 +62,7 @@ import { seasonGames, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
-const BENTO_Y = 10.5;                   /* where the bento box's top sits while it is in view (0156; units of the screen height) */
+const BENTO_Y = 12.5;                   /* where the bento box's top sits while it is in view (0156; units of the screen height) */
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
@@ -223,12 +223,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
-  /* Cubo and his bubble (0156): Cubo waving, stop-motion (8 drawings a second; still with reduced motion), the bubble saying the lit tile */
-  let say = null, sayName = null, saySub = null, cuboT = null;
+  /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
+  let cuboT = null;
   if (bentoOn){
     const wrap = h('div', 'hcubo'), cv = h('canvas', 'hcubocv'); wrap.setAttribute('aria-hidden', 'true');
-    say = h('div', 'hbubble'); sayName = h('b'); saySub = h('small'); say.append(sayName, saySub);
-    wrap.appendChild(cv); box.append(wrap, say);
+    wrap.appendChild(cv); box.append(wrap);
     const t0 = performance.now(), still0 = reduced();
     const drawCubo = () => {
       if (!cv.isConnected){ if (cuboT) clearInterval(cuboT); cuboT = null; return; }
@@ -340,6 +339,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');
     }
     /* a spot in the bento box (0156): its place in the template (clean-home.css), and how many columns a Get more games tile spans */
+    if (item.slot && item.g){
+      /* how many play (0156, the owner 2026-12-13: a badge on every game tile instead of Cubo's bubble): the people icon and "1-4", top right (left of a PlayPad or maker mark) */
+      const p = howYouPlay(item.g, { cap: pose.cap }).find(x => x.id === 'players');
+      if (p){ const b = h('span', 'pbadge'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label); b.appendChild(iconEl('people', 96, color('earth.snow'))); b.append(p.text); el.appendChild(b); if (el.querySelector('.tabmark, .mkby')) b.classList.add('nudge'); }
+    }
     if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } }
     return t;
   };
@@ -477,12 +481,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     blurb.textContent = '';
     head.textContent = hero.name;
     riseIn();
-    /* Cubo's bubble (0156): a game: "Play X again?" or "Let's play X!" and how many play; another tile: its name and its line */
-    if (say){
-      const g = it.kind === 'game' ? it.g : null, p = g ? howYouPlay(g, { cap: pose.cap }).find(x => x.id === 'players') : null;
-      sayName.textContent = g ? (it.again ? `Play ${hero.name} again?` : `Let's play ${hero.name}!`) : `${hero.name}${it.kind === 'surprise' ? '!' : ''}`;
-      saySub.textContent = p ? (p.text === '1' ? '1 player' : `${String(p.text).replace('–', ' to ')} players`) : (it.kind === 'surprise' ? 'I\'ll pick a game' : '');
-    }
     /* the "how you play" row: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here. On Home only the players (0100). */
     how.textContent = '';
     for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }).filter(x => x.id === 'players') : []){
