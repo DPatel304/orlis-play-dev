@@ -11,6 +11,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('meadow', os.path.join(HERE, 'spring-meadow.py')); M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
 
+spec3 = importlib.util.spec_from_file_location('creatures', os.path.join(HERE, 'creatures.py')); CR = importlib.util.module_from_spec(spec3); spec3.loader.exec_module(CR)
 spec2 = importlib.util.spec_from_file_location('pterry', os.path.join(HERE, 'pterry-scenery.py')); PT = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(PT)
 
 PAL = {}
@@ -54,11 +55,12 @@ def painted():
             base = N('ShaderNodeRGB'); base.outputs[0].default_value = lin(PAL[names[0]]); bo = base.outputs[0]
         else:
             tc = N('ShaderNodeTexCoord'); sep = N('ShaderNodeSeparateXYZ'); g = N('ShaderNodeValToRGB'); L(tc.outputs['Generated'], sep.inputs[0]); L(sep.outputs['Z'], g.inputs[0])
-            g.color_ramp.elements[0].color = lin(PAL[names[0]]); g.color_ramp.elements[1].color = lin(PAL[names[1]]); bo = g.outputs[0]
+            g.color_ramp.elements[0].color = lin(PAL[names[0]]); g.color_ramp.elements[1].color = lin(PAL[names[1]]); g.color_ramp.elements[0].position = 0.12; g.color_ramp.elements[1].position = 0.42; bo = g.outputs[0]
         mul = N('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1
         L(bo, mul.inputs[6]); L(ramp.outputs[0], mul.inputs[7])
         em = N('ShaderNodeEmission'); L(mul.outputs[2], em.inputs[0]); L(em.outputs[0], out.inputs[0])
-    for o in [o for o in bpy.data.objects if o.type == 'MESH' and not os.environ.get('NO_OUTLINE')]:
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH']; big = max(max(o.dimensions) for o in meshes)
+    for o in [o for o in meshes if not os.environ.get('NO_OUTLINE') and max(o.dimensions) > 0.3 * big]:   # outlines on the main shapes only, never on the little details laid on them
         first = o.data.materials[0].name.split('>')[0].split('/')[0] if o.data.materials else 'shade.ink'
         if first not in PAL: continue
         om = bpy.data.materials.get('outline:' + first)
@@ -94,16 +96,21 @@ def render(name, out, size=512, eevee=False):
 PIECES = {
     'tree': lambda: M.tree(0, 0, 1.0),
     'longneck': lambda: PT.longneck(),
+    'longneck-detailed': lambda: CR.longneck_detailed(),
     'cloud': lambda: M.build_cloud('a'),
     'flower': lambda: M.flower(0, 0, 'toy.red', 1.0),
 }
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--out', default='/tmp/sprites'); ap.add_argument('--style', default='soft'); ap.add_argument('--only', default='')
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', default='/tmp/sprites'); ap.add_argument('--style', default='soft'); ap.add_argument('--only', default=''); ap.add_argument('--turn', type=float, default=0, help='turn the piece (degrees) to see it from the front three-quarters')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     os.makedirs(a.out, exist_ok=True)
     M.land_h = lambda x, z: 0.0           # a piece on its own stands on flat ground
     for name, make in PIECES.items():
         if a.only and name not in a.only.split(','): continue
         M.clear(); make()
+        if a.turn:
+            for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+                o.rotation_euler[2] = math.radians(a.turn); o.location.rotate(__import__('mathutils').Euler((0, 0, math.radians(a.turn))))
+            bpy.context.view_layer.update()
         if a.style == 'painted': painted(); render(name, a.out, eevee=True)
         else: paint(); render(name, a.out)
