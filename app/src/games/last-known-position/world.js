@@ -914,7 +914,8 @@ export function finish(c, W, H, L, parts = FINISH){
     /* (the little picture, stretched to the screen once and kept at screen size, laid down unscaled) */
     if (FX.grade){ const big = scaledTo('lkp-grade-' + key, FX.grade, cw, ch); if (big) c.drawImage(big, 0, 0); else c.drawImage(FX.grade, 0, 0, cw, ch); }
   }
-  if (parts.grain){
+  /* (no grain on the painted Strange Planet look: the painted house style is clean, kit rule 7, as Pop Party's painted meadow; the code world keeps it) */
+  if (parts.grain && !planetOn()){
     /* a faint paper grain (as Pop Party's): light and warm-dark flecks */
     if (!FX.grain){
       const n = canvasOf(256, 256);
