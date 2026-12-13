@@ -26,7 +26,7 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | meadow-backdrop, meadow-backdrop~2 | batch 2, tries 2 and 4 | the meadow of Pop Party, Sleepy Bear and Stack It High; its sky and clouds made clear (the games paint their own sky, sun and clouds through the day) |
 | beach-backdrop | batch 3 (2026-12-11), try 2 | Keep It Up's sea and sand; its sky and clouds made clear (the game paints its own sky, sun and clouds) |
 | seagull, crab, dolphin, sandcastle | batch 3, tries 2, 1, 4, 2 | the seagull's dangling legs taken out; the sandcastle's orange base cropped off |
-| leaf, leaf-pile | tries 1, 3 | grey, tinted in the game |
+| leaf, leaf-pile | tries 1, 3; smoothed 2026-12-13 (the art audit: the pile was busy next to the smoothed tree): outlines rounded with a soft blur-and-threshold, the pile's colours quietened (contrast to 60 %, 5 px median); the unsmoothed ones are leaf~2 and leaf-pile~2 | grey, tinted in the game |
 | (removed 2026-12-12) orchard-backdrop, orchard-backdrop@autumn | feedback batch 1, try 1 | deleted: whole pictures with their trees painted in (0146: backgrounds are simple layers of shared pieces); Apple Catch, Save the Harvest and Leaf Pile use their themes |
 | canopy-top, canopy-top~2 | feedback batch 1, tries 2 and 4 | leaves only along the top (replaces canopy-and-trunks: the side trunks looked too intentional); its own apples, their leaves and strings painted out by filling from the leaves around them |
 | cloud-puffy, cloud-long, cloud-small (and ~2 for puffy and long) | clouds batch (2026-12-11), tries 8, 7, 6 (spares 6, 8) | the shared painted clouds (the owner: "Are the clouds an asset? If not, I'd like them to be"); trimmed and resized |
