@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { color, alpha, OBJECT, PATTERN, objectColours, pic, drawAnimal } from '../../../kit/index.js';
 import popParty, { PopParty, SIZES } from './pop-party.js';
-import { createSpring3D, webglAvailable, dprOf } from '../../../kit/3d.js';
+import { createSpring3D, webglAvailable, dprOf, model, modelsOn } from '../../../kit/3d.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export default {
@@ -25,13 +25,18 @@ export default {
 let ART = null;
 /* the 3D meadow, made once and kept (made again if the window changes size) */
 const MAX = 48;   /* balloons of one look at once (far more than the sky ever holds) */
+/* the Blender meadow (tools/blender/spring-meadow.py, the owner 2026-12-13): wait a moment for it to load (Pop Party is drawn meanwhile), then go on with or without it */
+const WORLD_WAIT = 3000;
+let waitFrom = 0;
+const worldNow = () => (model('spring-meadow') ? { meadow: model('spring-meadow'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null);
 function artOf(W, H, dpr){
   if (ART === false) return null;
   if (!ART){
     if (!webglAvailable()){ ART = false; return null; }
+    if (modelsOn() && !worldNow()){ const now = performance.now(); waitFrom ||= now; if (now - waitFrom < WORLD_WAIT) return null; }
     const pics = { cloud: [pic('cloud-puffy'), pic('cloud-long'), pic('cloud-small'), pic('cloud-puffy')], sun: pic('sun'),
       house: { front: pic('house-front'), side: pic('house-side'), back: pic('house-back'), roof: pic('house-roof'), gable: pic('house-gable') } };   /* the test house of painted pictures on a box (the owner, 2026-12-11) */
-    ART = createSpring3D({ W, H, pics, dpr });
+    ART = createSpring3D({ W, H, pics, dpr, world: worldNow() });
     if (!ART.renderer){ ART.dispose(); ART = false; return null; }
     ART.looks = new Map(); ART.sets = new Map();
     /* one shape: the body (with its picture across the front) and the knot under it */

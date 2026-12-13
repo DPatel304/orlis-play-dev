@@ -26,19 +26,28 @@ if (hasDom){
     const q = new URLSearchParams(window.location.search).get('models');
     on = q === 'code' ? false : q === 'blender' ? true : window.localStorage?.getItem('orlis.models') !== 'code';
   } catch { on = true; }
-  window.__setModels = (m) => { on = m !== 'code'; if (on) loadModels(); return on ? 'blender' : 'code'; };
+  window.__setModels = (m) => { on = m !== 'code'; if (on) loadModels();
+/* (for the tools: true once every file has loaded or failed, so a capture with a hand-moved clock can wait for the models) */
+if (hasDom) window.__modelsReady = () => !on || Object.keys(MODEL_FILES).every(k => geos[k] || failed[k]); return on ? 'blender' : 'code'; };
 }
 
 /* a palette name with an optional tone ('meadow.deep/shade') as a three.js colour (the same conversion as the kit's col()) */
 const named = (s) => { const [n, tone] = s.trim().split('/'); return new THREE.Color(color(n, tone)); };
-/* colour one part from its material's name: one colour, or a blend from the first (lowest point) to the second (highest) */
+/* BAKED LIGHT (the Spring meadow, tools/blender/spring-meadow.py): a model may carry the light Blender worked out for it, as grey in its colour
+   attribute (1 = full sun, 0 = deepest shade). The palette colour is then darkened toward a soft lavender shade where the light is low, and the
+   game draws it unlit: the painted look. SHADE: the shade's tint (a palette name) and how dark the deepest shade gets. */
+export const SHADE = { tint: 'shade.light', depth: 0.42 };
+/* colour one part from its material's name: one colour, or a blend from the first (lowest point) to the second (highest); times its baked light if it has one */
 export function paintPart(g, name){
   const [a, b] = String(name || 'shade.card').split('>').map(named), pos = g.attributes.position, n = pos.count, c = new Float32Array(n * 3);
+  const lit = g.attributes.color, sh = named(SHADE.tint), dark = new THREE.Color(), d = SHADE.depth;
   let lo = Infinity, hi = -Infinity; if (b) for (let i = 0; i < n; i++){ const y = pos.getY(i); lo = Math.min(lo, y); hi = Math.max(hi, y); }
   const t = new THREE.Color();
   for (let i = 0; i < n; i++){
     const k = b && hi > lo ? (pos.getY(i) - lo) / (hi - lo) : 0, s = k * k * (3 - 2 * k);
-    t.copy(a); if (b) t.lerp(b, s); c[i * 3] = t.r; c[i * 3 + 1] = t.g; c[i * 3 + 2] = t.b;
+    t.copy(a); if (b) t.lerp(b, s);
+    if (lit){ const l = lit.getX(i); dark.copy(t).multiply(sh).multiplyScalar(1 - d); t.lerp(dark, 1 - l); }
+    c[i * 3] = t.r; c[i * 3 + 1] = t.g; c[i * 3 + 2] = t.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
@@ -49,7 +58,7 @@ export function sceneToGeometry(root){
   root.traverse((o) => {
     if (!o.isMesh) return;
     let g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (g.index) g = g.toNonIndexed();
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
     list.push(paintPart(g, o.material && o.material.name));
   });
   if (!list.length) return null;
@@ -67,6 +76,8 @@ export function loadModels(){
     L.load(url, (gl) => { try { geos[slot] = sceneToGeometry(gl.scene); } catch { failed[slot] = true; } }, undefined, () => { failed[slot] = true; });
 }
 if (on) loadModels();
+/* (for the tools: true once every file has loaded or failed, so a capture with a hand-moved clock can wait for the models) */
+if (hasDom) window.__modelsReady = () => !on || Object.keys(MODEL_FILES).every(k => geos[k] || failed[k]);
 
 /* the slot's geometry, or null (use the code model). Shared: a scene that keeps it should clone it, so its dispose() frees its own copy */
 export const model = (slot) => (on && geos[slot]) || null;
