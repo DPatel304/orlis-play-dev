@@ -29,7 +29,7 @@ export const VIEWS = ['side', 'top', '25d', '3d'];
 export const THEME_KIT = {
   spring: { palette: { sky: 'sky.high', ground: 'meadow.grass', leaf: 'meadow.leaf', accent: 'toy.red' }, sky: { sun: 'sun', cloud: 'cloud-puffy' },
     top: { ground: 'grass-top', path: 'sand-top', tree: 'tree-top', bush: 'bush-top', flowers: 'bush-flower-top', rock: 'rock-top' }, three: 'spring' },
-  summer: { palette: { sky: 'beach.sky', ground: 'beach.sand', leaf: 'meadow.fresh', accent: 'beach.umbrella' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
+  summer: { palette: { sky: 'beach.sky', ground: 'beach.sand', leaf: 'meadow.fresh', accent: 'beach.umbrella' }, sky: { sun: 'sun', cloud: 'cloud-puffy' }, three: 'summer' },
   autumn: { palette: { sky: 'sky.high', ground: 'autumn.straw', leaf: 'autumn.amber', accent: 'autumn.rust' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
   winter: { palette: { sky: 'sky.mid', ground: 'earth.snow', leaf: 'meadow.deep', accent: 'toy.red' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
   neon: { palette: { sky: 'night.sky', ground: 'night.grass', leaf: 'space.nebula', accent: 'toy.pink' }, sky: { moon: 'moon', cloud: 'wisp' } }

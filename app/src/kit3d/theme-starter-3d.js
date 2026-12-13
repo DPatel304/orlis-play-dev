@@ -7,10 +7,13 @@
    Options other than pic go to the place (seed, fov, shadows...). house: true stands the painted-picture house (picture-house.js) in the meadow.
    Name the theme in the game's metadata too (theme: 'spring'): a game with no song of its own then plays the theme's default song (audio/songs.js). */
 import { createSpring3D } from './spring3d.js';
+import { createSummer3D } from './summer3d.js';
 
 export const THEMES_3D = {
   spring: { make: createSpring3D, cloud: ['cloud-puffy', 'cloud-long', 'cloud-small', 'cloud-puffy'], sun: 'sun',
-    house: { front: 'house-front', side: 'house-side', back: 'house-back', roof: 'house-roof', gable: 'house-gable' } }
+    house: { front: 'house-front', side: 'house-side', back: 'house-back', roof: 'house-roof', gable: 'house-gable' } },
+  /* Summer: the Blender beach (summer3d.js); the game hands in world: { meadow: model('summer-beach'), clouds } and stands the Summer things (SUMMER_THINGS) on it */
+  summer: { make: createSummer3D, cloud: ['cloud-puffy', 'cloud-long', 'cloud-small', 'cloud-puffy'], sun: 'sun' }
 };
 
 export function startTheme3D(name, o = {}){
