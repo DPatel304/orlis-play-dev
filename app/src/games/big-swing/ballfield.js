@@ -78,8 +78,9 @@ function sky(c, v, dusk){
   c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
   if (hy <= 0) return h;
   const wrap = (x) => ((x % (W * 2.2)) + W * 2.2) % (W * 2.2) - W * 0.6;
-  /* the Spring theme (the owner, 2026-12-11: "Big swing should be able to use spring theme, no?"): the painted sun, clouds, far hills and trees past the stadium, turning
-     with the view as the code ones do; the code mountains and hills when its pictures aren't here, and at dusk */
+  /* the Summer theme (0154: Big Swing is Summer's second 2D game): the beach sky, the painted sun and Summer's clouds; the sea and the sand past the stadium are laid
+     by field() over its land (summerShore). The Spring theme stays as it was, for when Summer's pictures aren't here; the code mountains and hills when neither's are, and at dusk */
+  if (!dusk && summerOn() && summerSky(c, v, hy, shift, wrap)) return h;
   if (!dusk && themeOn('spring') && springSky(c, v, hy, shift, wrap)) return h;
   if (!dusk){
     const sx = wrap(W * 0.16 + shift), sy = hy - H * 0.36, sun = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.32);
@@ -99,6 +100,26 @@ function sky(c, v, dusk){
   for (let x = 0; x <= W; x += W / 24){ const u = (x - shift * 0.95) / W; c.lineTo(x, hy - H * (0.05 + 0.035 * Math.sin(u * 5.3) + 0.02 * Math.sin(u * 11.7 + 1))); }
   c.lineTo(W, hy + 2); c.fill();
   return h;
+}
+
+/* Summer: the sea from the horizon down, then the sand's foam edge and the sand (screen heights; thin, the horizon is far away), sliding with the view as Spring's hills do */
+const SUMMER_SEA = 0.07, SUMMER_SAND = 0.08;
+const summerOn = () => themeOn('summer') && aiOn('sun');
+function summerSky(c, v, hy, shift, wrap){
+  const { W, H } = v;
+  /* (the beach's blue reaches down to the horizon: the stadium's horizon is high on the screen, so the sky's whole fade fits above it) */
+  const g = c.createLinearGradient(0, Math.min(0, hy - H * 0.5), 0, hy); g.addColorStop(0, color('beach.sky')); g.addColorStop(1, color('beach.skyLow'));
+  c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
+  if (!drawPic(c, 'sun', wrap(W * 0.8 + shift), hy - H * 0.17, H * 0.15)) return false;
+  for (const [id, x, y, s] of [['cloud-puffy', 0.2, 0.15, 0.08], ['cloud-long', 0.56, 0.08, 0.035], ['cloud-small', 0.4, 0.21, 0.045], ['cloud-puffy', 1.3, 0.14, 0.08], ['cloud-long', -0.25, 0.1, 0.035]]) drawPic(c, id, wrap(W * x + shift * 0.9), hy - H * y, H * s);
+  return true;
+}
+function summerShore(c, v){
+  const { W, H } = v, h = horizon(v), hy = Math.max(-H, Math.min(H * 1.2, h.y)), shift = -h.turn * v.f;
+  if (hy >= H) return;
+  const tile = (hh) => H * hh * 8 * 1.2, sh = (k, hh) => -(shift * k) / tile(hh);
+  drawLayer(c, W, H, 'layer-sea', hy / H + SUMMER_SEA, SUMMER_SEA, { shift: sh(0.97, SUMMER_SEA), wide: 1.2 });
+  drawLayer(c, W, H, 'layer-sand', hy / H + SUMMER_SEA + SUMMER_SAND * 0.85, SUMMER_SAND, { shift: sh(0.95, SUMMER_SAND) + 0.2, wide: 1.2 });
 }
 
 const SPRING_FAR = 0.24, SPRING_MID = 0.13;   /* the far and middle strips' heights (screen heights): lower than a 2D game's, the stadium's horizon is far away */
@@ -128,8 +149,9 @@ export const PAST_THE_HEDGE = false;
 export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
   const { W, H } = v;
   sky(c, v, dusk > 0.5);
-  /* the land beyond the fence and the grass inside it */
-  fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && themeOn('spring') ? 'meadow.grass' : 'meadow.lawn'));   /* (on Spring, the middle hills' green, so the land runs on into them) */
+  /* the land beyond the fence and the grass inside it (on Summer, the sea and the beach past the stadium: their strips carry the sand on down under the park) */
+  if (!(dusk > 0.5) && summerOn()){ summerShore(c, v); fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(HEDGE.R + 0.5, HEDGE.a, -HEDGE.a, 32)], color('meadow.grass')); }   /* (the park's own grass up to the hedge, so no sand shows under the fence) */
+  else fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && themeOn('spring') ? 'meadow.grass' : 'meadow.lawn'));   /* (on Spring, the middle hills' green, so the land runs on into them) */
   if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
   hedge(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.fresh'));
