@@ -26,9 +26,7 @@ if (hasDom){
     const q = new URLSearchParams(window.location.search).get('models');
     on = q === 'code' ? false : q === 'blender' ? true : window.localStorage?.getItem('orlis.models') !== 'code';
   } catch { on = true; }
-  window.__setModels = (m) => { on = m !== 'code'; if (on) loadModels();
-/* (for the tools: true once every file has loaded or failed, so a capture with a hand-moved clock can wait for the models) */
-if (hasDom) window.__modelsReady = () => !on || Object.keys(MODEL_FILES).every(k => geos[k] || failed[k]); return on ? 'blender' : 'code'; };
+  window.__setModels = (m) => { on = m !== 'code'; return on ? 'blender' : 'code'; };
 }
 
 /* a palette name with an optional tone ('meadow.deep/shade') as a three.js colour (the same conversion as the kit's col()) */
@@ -67,18 +65,22 @@ export function sceneToGeometry(root){
   return g;
 }
 
-const geos = {}, failed = {};
-let started = false;
-export function loadModels(){
-  if (started || !hasDom || !on) return; started = true;
-  const L = new GLTFLoader();
-  for (const [slot, url] of Object.entries(MODEL_FILES))
-    L.load(url, (gl) => { try { geos[slot] = sceneToGeometry(gl.scene); } catch { failed[slot] = true; } }, undefined, () => { failed[slot] = true; });
+/* A file is loaded the first time a game asks for its slot, together with the rest of its family (the slots with the same first word: 'spring-*',
+   'pterry-*', 'summer-*'), so a game's set arrives together (2026-12-13: loading every model at the start slowed every 3D game once the Summer
+   beach and its things came in); a game only ever loads its own family. */
+const geos = {}, failed = {}, asked = {};
+let L = null;
+function load(slot){
+  if (asked[slot] || !hasDom || !on || !MODEL_FILES[slot]) return; asked[slot] = true;
+  L ||= new GLTFLoader();
+  L.load(MODEL_FILES[slot], (gl) => { try { geos[slot] = sceneToGeometry(gl.scene); } catch { failed[slot] = true; } }, undefined, () => { failed[slot] = true; });
 }
-if (on) loadModels();
-/* (for the tools: true once every file has loaded or failed, so a capture with a hand-moved clock can wait for the models) */
-if (hasDom) window.__modelsReady = () => !on || Object.keys(MODEL_FILES).every(k => geos[k] || failed[k]);
+/* start loading these slots now (a game that knows what it will ask for); with no list, every model (the old way, for tools) */
+export function loadModels(slots = Object.keys(MODEL_FILES)){ for (const s of slots) load(s); }
+/* (for the tools: true once every slot asked for has loaded or failed, so a capture with a hand-moved clock can wait for the models) */
+if (hasDom) window.__modelsReady = () => !on || Object.keys(asked).every(k => geos[k] || failed[k]);
 
-/* the slot's geometry, or null (use the code model). Shared: a scene that keeps it should clone it, so its dispose() frees its own copy */
-export const model = (slot) => (on && geos[slot]) || null;
+/* the slot's geometry, or null (use the code model) while it loads, or with models off. Shared: a scene that keeps it should clone it, so its dispose() frees its own copy */
+const family = (slot) => slot.split('-')[0] + '-';
+export const model = (slot) => { if (!on) return null; if (!geos[slot] && !asked[slot]) loadModels(Object.keys(MODEL_FILES).filter(k => k.startsWith(family(slot)))); return geos[slot] || null; };
 export const modelsOn = () => on;
