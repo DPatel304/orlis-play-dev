@@ -36,7 +36,9 @@ async function one(t){
   const t0 = Date.now(), r = { id: t.id, name: t.name, kind: t.kind, ok: false, reached: false, errors: [], ms: 0, flat: 0 };
   let s;
   try {
-    s = await rig.open({ stayHome: true, clock: true, w: 1280, h: 720 });
+    /* (a game in 3D is played on a smaller screen: without a graphics card each of its frames costs by the pixel, and a 3D game at 1280 x 720
+       takes minutes; its pictures are compared at the same size on main) */
+    s = await rig.open({ stayHome: true, clock: true, ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
     if (!(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
     if (t.kind === 'home'){ await s.run(2500); r.reached = true; }
     else if (t.kind === 'page'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }
@@ -76,7 +78,8 @@ try {
     .filter(t => !ONLY || ONLY.includes(t.id));
   /* (games drawn in 3D take far longest in a headless browser, which has no graphics card: they start first, so they run side by side) */
   const in3d = (id) => { const d = path.join('src', 'games', id); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
-  const queue = [...targets.filter(t => in3d(t.id)), ...targets.filter(t => !in3d(t.id))];
+  for (const t of targets) t.in3d = in3d(t.id);
+  const queue = [...targets.filter(t => t.in3d), ...targets.filter(t => !t.in3d)];
   await Promise.all(Array.from({ length: Math.max(1, JOBS) }, async () => { while (queue.length){ const t = queue.shift(); report.targets.push(await one(t)); } }));
   report.targets.sort((a, b) => targets.indexOf(targets.find(t => t.id === a.id)) - targets.indexOf(targets.find(t => t.id === b.id)));
 } finally {
