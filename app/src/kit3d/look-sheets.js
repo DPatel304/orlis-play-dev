@@ -57,6 +57,7 @@ export const LOOK_ROWS = [
   { sheet: 'summer', id: 'summer-rock', name: 'Rock', two: ['pic:rock-top'], three: ['model:summer-rock@0', 'model:summer-rock@-0.6'], ok: true, note: 'Same grey. 2D is seen from above, 3D from the side.' },
   { sheet: 'summer', id: 'summer-fence', name: 'Bunting fence', two: ['pic:fence-panel-bunting'], three: ['model:summer-fence@0', 'model:summer-fence@-0.6'], ok: true, note: "Fixed 2026-12-13: the flags are the 2D bunting's teal, coral, yellow and orange (no navy, purple or green)." },
   { sheet: 'summer', id: 'summer-hedge', name: 'Hedge', two: ['pic:hedge-clump'], three: ['model:summer-hedge@0', 'model:summer-hedge@-0.6'], ok: true, note: 'Deep green clumps on a dark base, as 2D.' },
+  { sheet: 'summer', id: 'summer-stall', name: 'Beach stall', two: ['pic:awning-piece'], three: ['model:summer-stall@0', 'model:summer-stall@-0.6'], ok: true, note: "New 2026-12-13, in place of the bucket and spade: a wooden stall under the painted awning's red and white stripes and scalloped edge. 2D has only the awning strip." },
 ];
 
 /* model slots that are places or parts, not a creature or thing of their own: no row needed (a part shows in its whole's row) */

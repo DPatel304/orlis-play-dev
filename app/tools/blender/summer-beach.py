@@ -9,7 +9,7 @@ The place (summer-beach): flat dry sand where the children play, sloping gently 
 horizon, pale far away and deeper teal near the shore (as the 2D layer-sea strip); low dunes with beach grass behind, a few rocks at the sides.
 The sky, sun and clouds stay painted (cards, as in Spring 3D).
 
-The things (summer-*): sandcastle, crab, seagull, dolphin, beach ball, umbrella, rock, bunting fence, hedge (the bucket and spade, which had no 2D piece, was dropped: look sheet, 2026-12-13). Each stands on
+The things (summer-*): sandcastle, crab, seagull, dolphin, beach ball, umbrella, rock, bunting fence, hedge, and a beach stall under the painted awning (in place of the bucket and spade, which had no 2D piece: look sheet, 2026-12-13). Each stands on
 y = 0, faces the camera (+z), and is baked on its own over a sand-coloured ground so its foot is shaded.
 
     python3 app/tools/blender/summer-beach.py                       (from the repo root; writes app/src/art/models/summer-*.glb)
@@ -310,9 +310,33 @@ def hedge():
     for x, y, z, r in balls: ball('clump', (x, y, z), r, 'summer.hedge>summer.hedgeLight', (1, 0.92, 1), 18)
     ball('foot', (0, 0.12, 0), 1.0, 'summer.hedge', (1.45, 0.16, 0.62), 24)
 
+def stall():
+    """a little beach stall under the painted awning (awning-piece: red and white stripes, a scalloped edge): a wooden booth with a counter,
+    a striped awning sloping out over the front and a striped roof"""
+    Wd, R, Wh = 'summer.wood', 'summer.awning', 'shade.card'
+    rbox('back', (1.6, 1.9, 0.12), (0, 0.95, -0.5), Wd, 0.03)
+    for x in (-0.76, 0.76): rbox('side', (0.1, 1.9, 1.0), (x, 0.95, 0), Wd, 0.03)
+    rbox('counter', (1.6, 0.85, 0.16), (0, 0.425, 0.46), Wd, 0.04)
+    rbox('top', (1.72, 0.06, 0.26), (0, 0.88, 0.5), Wh, 0.02)
+    for x in (-0.76, 0.76): cyl('post', (x, 1.0, 0.5), 0.045, 2.0, Wd, v=8)
+    # the awning: eight stripes from the roof's front edge sloping out and down, each ending in a round scallop
+    n = 8
+    for k in range(n):
+        x0, x1 = -0.85 + 1.7 * k / n, -0.85 + 1.7 * (k + 1) / n; c = R if k % 2 == 0 else Wh
+        me = bpy.data.meshes.new('stripe'); bm = bmesh.new()
+        v = [bm.verts.new(V(*p)) for p in [(x0, 1.98, 0.38), (x1, 1.98, 0.38), (x1, 1.7, 0.92), (x0, 1.7, 0.92)]]
+        bm.faces.new(v); bm.to_mesh(me); bm.free()
+        o = link(bpy.data.objects.new('stripe', me)); o.data.materials.append(material(c))
+        so = o.modifiers.new('thick', 'SOLIDIFY'); so.thickness = 0.03; to_mesh(o)
+        prim('scallop', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=(x1 - x0) / 2, depth=0.03), c, ((x0 + x1) / 2, 1.7, 0.925), rot=(math.pi / 2 - 1.03, 0, 0), scale=(1, 1, 1))
+    # the roof: a low striped slope from the back
+    for k in range(n):
+        x0, x1 = -0.85 + 1.7 * k / n, -0.85 + 1.7 * (k + 1) / n
+        rbox('roof', (x1 - x0, 0.05, 1.08), ((x0 + x1) / 2, 2.0, -0.04), R if k % 2 == 0 else Wh, 0.01, rot=(0.12, 0, 0))
+
 THINGS = {
     'summer-sandcastle': sandcastle, 'summer-crab': crab, 'summer-seagull': seagull, 'summer-dolphin': dolphin, 'summer-ball': beach_ball,
-    'summer-umbrella': umbrella, 'summer-rock': rock, 'summer-fence': bunting_fence, 'summer-hedge': hedge,
+    'summer-umbrella': umbrella, 'summer-rock': rock, 'summer-fence': bunting_fence, 'summer-hedge': hedge, 'summer-stall': stall,
 }
 
 # ---------- the light, baked into each vertex (as the Spring meadow; a thing is baked over a sand ground that is then taken away) ----------

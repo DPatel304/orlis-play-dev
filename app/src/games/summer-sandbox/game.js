@@ -17,7 +17,7 @@ export const THINGS = [
   { id: 'fence', slot: 'summer-fence', at: [[3.5, 0, 1, 0]], solid: [[-1.53, 1.53, 1.02, 0.15]], code: { shape: 'box', colour: 'summer.wood', w: 3.1, h: 1.0 } },                         /* fence-panel-bunting */
   { id: 'ball', slot: 'summer-ball', at: [[8, 0.1, 1.4, 0]], solid: [[-0.49, 0.49, 0.98, 0.45]], bounce: true, code: { colour: 'thing.orange', w: 0.98, h: 0.98 } },                     /* Keep It Up's beach ball */
   { id: 'crab', slot: 'summer-crab', at: [[-0.6, 1.8, 1, 0.3], [11.8, 1.6, 0.9, -0.4]], foot: 0.5, code: { colour: 'summer.crab', w: 1.2, h: 0.5 } },                                 /* crab */
-  { id: 'bucket', slot: 'summer-bucket', at: [[1.2, 1.7, 1, 0.5]], foot: 0.3, code: { shape: 'box', colour: 'touch.skyBlue', w: 0.45, h: 0.4 } },                                     /* new: no 2D piece yet */
+  { id: 'stall', slot: 'summer-stall', at: [[0.4, -2.7, 1, 0.15]], foot: 1.1, code: { shape: 'box', colour: 'summer.wood', w: 1.8, h: 2.2 } },                                       /* awning-piece: a beach stall under the striped awning */
   { id: 'dolphin', slot: 'summer-dolphin', at: [[5, -13, 1.6, -0.2]], foot: 0, code: { colour: 'summer.dolphin', w: 2, h: 0.6 } },                                                   /* dolphin: leaping out of the sea */
   { id: 'seagull', slot: 'summer-seagull', fly: 'bird', perch: 1.85, at: [[-6.8, -2.2, 1, 0]], code: { colour: 'summer.gull', w: 0.8, h: 0.3 } }                                    /* seagull: gliding over the umbrella's top */
 ];

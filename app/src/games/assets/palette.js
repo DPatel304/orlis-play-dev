@@ -39,7 +39,7 @@ export const PALETTE = {
      bunting fence and the hedge), so the 3D beach and its things match the 2D ones */
   summer: { seaFar: '#a2d9d6', sea: '#78c6c4', seaNear: '#57a8b6', foam: '#ffffff', sandWet: '#f1d6a8', sand: '#fde8c2', dune: '#fff3d8', grass: '#9fbf72',
     castle: '#fbdea2', door: '#b07252', flag: '#e8785a', crab: '#d6643a', dolphin: '#5585b5', dolphinBelly: '#a6cfdc', gull: '#e9eef0', gullWing: '#647f92',
-    gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048',
+    gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048', awning: '#db5a4b',
     sky: '#c6eaff', skyLow: '#eef9ff' },   /* the 3D beach sky (kit3d/summer3d.js): a step bluer than beach.sky, so after the polish's exposure it is the 2D sky (look sheet, 2026-12-13) */
   sea: { sunlit: '#8fd8e6', deep: '#2a6f9e', far: '#4f9cc0', shade: '#2f5f86', seaweed: '#6f9a5e', sand: '#f6d9a8', coral: '#ffc48a', bubble: '#ffffff' },
   /* the sunny beach of Keep It Up (look stills: docs/games/keep-it-up.md, docs/keep-it-up/). Pale, calm scenery, lighter and less vivid than every player and object colour (0069, 0078):
