@@ -17,3 +17,15 @@ export function seasonGames(season, pool = []){
   const by = new Map(pool.filter(Boolean).map(g => [g.id, g]));
   return [...new Set(SEASON_GAMES[season])].map(id => by.get(id)).filter(Boolean);
 }
+
+/* World themes (the owner, 2026-12-13: Dino Valley and Strange Planet made one "Outer World"): a place, not a time of year, so a world never takes over
+   Home's backdrop the way a season does; its games are a section of their own in All games, after the season's. More worlds (the Playroom, Neon Night)
+   can join here. */
+export const WORLD_GAMES = { outer: ['ptero-flight', 'lost-alien-ship', 'last-known-position'] };
+export const WORLD_TITLES = { outer: 'Outer World' };
+
+/* every world with at least two of the family's games (one game is no group: today only Pterry Flight is out of LABS and on show): [{ id, title, games }] in WORLD_GAMES' order */
+export function worldSections(pool = []){
+  const by = new Map(pool.filter(Boolean).map(g => [g.id, g]));
+  return Object.entries(WORLD_GAMES).map(([id, ids]) => ({ id, title: WORLD_TITLES[id], games: [...new Set(ids)].map(i => by.get(i)).filter(Boolean) })).filter(w => w.games.length >= 2);
+}

@@ -70,15 +70,15 @@ export function flyBase(X, Z){
 export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
 
 /* ---------- the art ---------- */
-/* Dino Valley (the owner, 2026-12-12: "Dino valley for pterry flight", scene 3 of the dino-valley batch): when the game hands in the theme's painted pictures (`pics`), the far
+/* Outer World (the owner, 2026-12-13; was Dino Valley, 2026-12-12: "Dino valley for pterry flight"): when the game hands in the theme's painted pictures (`pics`), the far
    mountain ring wears the painted far strip, the trees are the painted cycad, tall fern and fern bush, each a picture turned to face the camera, and the land wears the painted ground tile's detail (in grey) under its own colours. The kit
    still loads no picture itself (test/kit3d.test.mjs); without pics everything is the code's own, as before.
-     createSkyArt(LOOK, { far: img, mid: img, ground: img, trees: [img, img] }) */
-export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { keep: 2 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
+     createSkyArt(LOOK, { far: img, ground: img, planet: img }) */
+export const DINO3D = { ring: { reps: 5, top: 175, foot: -60 }, tree: { keep: 2, mushroom: 0.25 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
 /* The Blender trial (the owner, 2026-12-13: "try it on pterry flight"): the trees, the herds and the clouds can be models made in Blender
    (app/tools/blender/pterry-scenery.py). The game hands in `models(slot)` (kit model(): a geometry, or null while it loads or when it is off);
    each kind swaps to its model the frame it is ready, and the code shapes below stay as the fallback. */
-export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush'], herd: ['pterry-longneck', 'pterry-trike'], cloud: 'pterry-cloud' };
+export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-mushroom-coral', 'pterry-mushroom-teal'], herd: ['pterry-longneck', 'pterry-trike'], cloud: 'pterry-cloud' };
 export function createSkyArt(look = LOOK, pics = null, models = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -127,6 +127,8 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     S.sky = new THREE.Mesh(g, m); S.sky.renderOrder = -2; S.scene.add(S.sky);
     const sunTex = canvasTex(128, 128, (x) => { const r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, alpha('earth.snow', 1)); r.addColorStop(0.18, alpha('sky.sun', 1)); r.addColorStop(0.3, alpha('sky.sunGlow', 0.5)); r.addColorStop(1, alpha('sky.sunGlow', 0)); x.fillStyle = r; x.fillRect(0, 0, 128, 128); });
     if (sunTex){ const sm = new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false, transparent: true }); S.mats.add(sm); S.sun = new THREE.Sprite(sm); S.sun.scale.set(700, 700, 1); S.sun.renderOrder = -1; S.scene.add(S.sun); }
+    /* Outer World: the painted ringed planet, low over the far hills (placed each frame, ahead and to the right) */
+    if (P.planet){ const pm = new THREE.SpriteMaterial({ map: picTex(P.planet), fog: false, depthWrite: false, transparent: true, opacity: 0.9 }); S.mats.add(pm); S.planet = new THREE.Sprite(pm); S.planet.scale.set(300 * P.planet.width / P.planet.height, 300, 1); S.planet.renderOrder = -1; S.scene.add(S.planet); }
     /* far mountains all round, snow on the tops, softened toward the haze: a ring that goes where Pterry goes (it never comes nearer) */
     const R = 1700, N = 220, p = [], cl = [], idx = [], rock = tint('dusk.deep', 0.25).lerp(S.FOG, 0.35), snow = col('earth.snow').clone().lerp(S.FOG, 0.15), foot = S.FOG.clone();
     for (let i = 0; i <= N; i++){
@@ -171,7 +173,8 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   const C = {};
   function landColours(){
     C.sand = tint('earth.sand', 0.1); C.g1 = col('touch.mint').clone().lerp(col('meadow.lawn'), 0.35); C.g2 = col('meadow.fresh').clone().lerp(col('meadow.lawn'), 0.45); C.g3 = col('meadow.lawn').clone(); C.g4 = col('meadow.soft').clone();   /* fresh light greens: bold, never muddy (owner, 2026-12-09) */
-    C.rock = tint('earth.sand', 0.05, 'shade'); C.rockW = tint('autumn.amber', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15);
+    C.rock = tint('earth.sand', 0.05, 'shade'); C.rockW = tint('autumn.amber', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15); C.rust = null;
+    if (P.far){ C.ash = col('outer.mint').clone(); C.ashD = col('outer.mintDeep').clone(); C.rust = col('outer.rust'); }   /* Outer World: soft mint volcanoes with rust tops, as the painted far hills */
     C.flowers = [col('toy.pink'), col('touch.sunflower'), col('shade.light')];
   }
   function buildChunks(){
@@ -217,6 +220,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
         t.lerp(_c.copy(C.rock).lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
         const v = nearVolcano(X, Z);
         if (v && v.r < VR * 0.85) t.lerp(_c.copy(C.ash).lerp(C.ashD, m), sstep(VR * 0.85, VR * 0.45, v.r));
+        if (v && C.rust && v.r < VR * 0.3) t.lerp(C.rust, sstep(VR * 0.3, VR * 0.18, v.r) * 0.9);
         if (UV){ UV[k * 2] = X / TL; UV[k * 2 + 1] = Z / TL; t.lerp(_w, LIFT); }
         Cc[k * 3] = t.r; Cc[k * 3 + 1] = t.g; Cc[k * 3 + 2] = t.b;
       }
@@ -313,6 +317,17 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     }
     return p;
   }
+  /* Outer World's mushroom trees (the painted mushroom-tree in 3D): a cream stalk and a soft dome cap with a pale rim and pale spots; kind 3 coral, 4 teal (the smaller) */
+  function mushroomGeo(kind){
+    const p = new Parts(), blob = tint('meadow.deep', 0.0, 'shade'), coral = kind === 3, H = coral ? 11 : 8, R = coral ? 4.2 : 3.2, spot = col('outer.spot');
+    p.add(new THREE.CircleGeometry(R * 0.9, 12).rotateX(-Math.PI / 2), blob, { x: 1.2, y: 0.35, z: -0.8 });
+    CY(p, 0.42, 0.6, H, col('outer.stalk'), { y: H / 2 }, 10);
+    Sp(p, R, col(coral ? 'outer.coral' : 'outer.teal'), { y: H, sy: 0.32 }, 20, 12);
+    Sp(p, R * 0.96, col(coral ? 'outer.coralRim' : 'outer.tealRim'), { y: H - 0.2, sy: 0.1 }, 20, 6);
+    for (let k = 0; k < 7; k++){ const a = k / 7 * TAU + 0.3, rr = R * (k % 2 ? 0.55 : 0.78); Sp(p, R * 0.13, spot, { x: Math.cos(a) * rr, y: H + R * 0.32 * Math.sqrt(1 - (rr / R) ** 2) - 0.05, z: Math.sin(a) * rr, sy: 0.4 }, 8, 5); }
+    Sp(p, R * 0.15, spot, { y: H + R * 0.32, sy: 0.4 }, 8, 5);
+    return p;
+  }
   function longneckGeo(c = 'dusk.deep'){
     const p = new Parts(), b = tint(c, 0.1), s = tint(c, 0, 'shade'), ink = col('shade.ink');
     Sp(p, 3, b, { y: 4.4, sx: 1.45, sy: 0.85 }, 12, 8);
@@ -347,7 +362,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   }
   function buildInstanced(){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
-    S.trees = [0, 1, 2].map(k => instanced((P.far ? roundTreeGeo : treeGeo)(k), cap, P.far ? { cast: true } : undefined));
+    S.trees = (P.far ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => instanced(k > 2 ? mushroomGeo(k) : (P.far ? roundTreeGeo : treeGeo)(k), cap, P.far ? { cast: true } : undefined));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
@@ -360,11 +375,16 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   const _w = new THREE.Color(1, 1, 1), _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
   function refill(){
-    const n = [0, 0, 0], h = [0, 0], cl = { n: 0 };
+    const n = [0, 0, 0, 0, 0], h = [0, 0], cl = { n: 0 };
     for (const ch of S.chunks.values()){
       const d = Math.max(Math.abs(ch.ci - S.ci), Math.abs(ch.cj - S.cj)); if (d > RING) continue;      /* the land ring's outer chunks are bare (they sit in the haze) */
       const nt = d === RING ? Math.floor(ch.trees.length * 0.4) : ch.trees.length;                    /* fewer trees in the outer tree ring: they are far and small */
-      for (let q = 0; q < nt; q += P.far ? DINO3D.tree.keep : 1){ const [k, x, y, z, s, r] = ch.trees[q]; if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r); }
+      for (let q = 0; q < nt; q += P.far ? DINO3D.tree.keep : 1){
+        let [k, x, y, z, s, r] = ch.trees[q];
+        /* Outer World: about 1 tree in 4 is a mushroom tree, coral or teal, picked by where it stands (so it stays the same each time) */
+        if (P.far){ const w = hash2(Math.round(x), Math.round(z), 7); if (w < DINO3D.tree.mushroom) k = w < DINO3D.tree.mushroom * 0.55 ? 3 : 4; }
+        if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r);
+      }
       for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
       for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
     }
@@ -433,7 +453,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   }
 
   /* ---------- the wonders, the rings and fruit, the soft clouds ---------- */
-  /* the eight wonders of the game (games/ptero-flight.js WONDERS, in that order), big enough to spot from high up */
+  /* the eight wonders of the game (games/ptero-flight.js WONDERS, in that order), big enough to spot from high up (the volcano wonder stays brown in Outer World: mint on the green land was too hard to spot, PR 160's check) */
   const WONDER_GEOS = [
     (p) => { CY(p, 5, 28, 30, tint('fur.brown', 0.05), { y: 15 }, 16); CY(p, 5.2, 7, 4, tint('fur.charcoal', 0.15), { y: 29 }, 16); for (const a of [0.4, 2.2, 4.1]) p.add(shapes.capsule(0.7, 14, 2, 6), col('toy.orange'), { x: Math.cos(a) * 9, y: 22, z: Math.sin(a) * 9, rx: Math.sin(a) * 0.75, rz: -Math.cos(a) * 0.75 }); },
     (p) => app(p, longneckGeo('toy.pink'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
@@ -545,6 +565,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     S.sunL.intensity = lerp(BRIGHT.sun, BRIGHT.sun * 0.83, f); S.sunL.color.copy(col('sky.sunGlow')).lerp(col('earth.peach'), f * 0.6);
     S.scene.fog.color.copy(S.FOG0).lerp(col('dusk.rose'), f * 0.3);
     S.sky.position.set(X, 0, Z); S.range.position.set(X, 0, Z);
+    if (S.planet) S.planet.position.set(fx * 0.9 - fz * 0.38, 0.055, fz * 0.9 + fx * 0.38).normalize().multiplyScalar(2200).add(_p.set(X, 0, Z));
     if (S.sun) S.sun.position.copy(SUN_DIR).multiplyScalar(2200).add(_p.set(X, 0, Z));
     S.water.position.set(Math.round(X / CHUNK) * CHUNK, WATER, Math.round(Z / CHUNK) * CHUNK);
     /* smoke from the nearest volcano (and a wonder volcano when there is one) */

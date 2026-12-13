@@ -41,6 +41,10 @@ export const PALETTE = {
     castle: '#fbdea2', door: '#b07252', flag: '#e8785a', crab: '#d6643a', dolphin: '#5585b5', dolphinBelly: '#a6cfdc', gull: '#e9eef0', gullWing: '#647f92',
     gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048', awning: '#db5a4b',
     sky: '#c6eaff', skyLow: '#eef9ff' },   /* the 3D beach sky (kit3d/summer3d.js): a step bluer than beach.sky, so after the polish's exposure it is the 2D sky (look sheet, 2026-12-13) */
+  /* Outer World (the owner, 2026-12-13: Dino Valley and Strange Planet as one "Outer World" theme; mock-up OK'd): the painted Strange Planet's own colours,
+     sampled from its pictures, for the 3D pieces that match them in Pterry Flight: the mint volcanoes and their rust tops (layer-far@planet), the mushroom
+     trees' coral and teal caps, their pale rims and spots and the cream stalk (mushroom-tree) */
+  outer: { mint: '#9cc3b4', mintDeep: '#86b0a4', rust: '#c98a63', coral: '#ee9066', coralRim: '#d9b48c', teal: '#5fae9e', tealRim: '#cdbf98', stalk: '#efe0b8', spot: '#fbf0d2' },
   sea: { sunlit: '#8fd8e6', deep: '#2a6f9e', far: '#4f9cc0', shade: '#2f5f86', seaweed: '#6f9a5e', sand: '#f6d9a8', coral: '#ffc48a', bubble: '#ffffff' },
   /* the sunny beach of Keep It Up (look stills: docs/games/keep-it-up.md, docs/keep-it-up/). Pale, calm scenery, lighter and less vivid than every player and object colour (0069, 0078):
      a pale sky, a soft blue-green sea (41 delta E from thing.teal, much lighter), light sand, a pale-coral umbrella; and the two creature colours: the crab (42 from fav.pink) and the

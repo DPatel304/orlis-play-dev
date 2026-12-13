@@ -81,6 +81,19 @@ test('the sections: Get moving, Play as a team, Head to head, Wind down, then Ma
   assert.deepEqual(sectionsOf({ pool: [g('z', 'Z', ['team'])] }).map(x => x.id), ['team']);
 });
 
+test('a world theme (Outer World) is its own section after the season, once the family has two of its games; one game is no group', async () => {
+  const { worldSections, WORLD_GAMES, WORLD_TITLES } = await import('../src/ui/season-games.js');
+  assert.deepEqual(WORLD_GAMES.outer, ['ptero-flight', 'lost-alien-ship', 'last-known-position']);
+  assert.equal(WORLD_TITLES.outer, 'Outer World');
+  const p = g('ptero-flight', 'Pterry Flight', ['move']), l = g('lost-alien-ship', 'Lost Alien Ship', ['team']), z = g('z', 'Z', ['team']);
+  assert.deepEqual(worldSections([p, z]), [], 'only Pterry Flight: no section');
+  const w = worldSections([z, l, p]);
+  assert.deepEqual(w.map(x => [x.id, x.title, x.games.map(q => q.id)]), [['outer', 'Outer World', ['ptero-flight', 'lost-alien-ship']]]);
+  const secs = sectionsOf({ pool: [p, l, z], season: { title: 'Winter games', games: [z] }, worlds: w });
+  assert.deepEqual(secs.map(x => x.title), ['Winter games', 'Outer World', 'Get moving', 'Play as a team']);
+  assert.equal(secs[1].id, 'world');
+});
+
 test('the page: "All games", the mood buttons (one per section), the sections each with a heading and count, and the caption bar', () => {
   const { s, page } = build();
   assert.equal(txt(q(s, '.agtitle')), 'All games');

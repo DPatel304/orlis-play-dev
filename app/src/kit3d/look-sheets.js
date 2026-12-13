@@ -17,7 +17,8 @@ export const SHEETS = {
   cubo: 'Cubo in 2D and 3D',
   dinos: 'The dinosaurs in 2D and 3D',
   spring: 'Spring in 2D and 3D',
-  summer: 'Summer in 2D and 3D'
+  summer: 'Summer in 2D and 3D',
+  outer: 'Outer World in 2D and 3D'
 };
 
 export const LOOK_ROWS = [
@@ -58,6 +59,9 @@ export const LOOK_ROWS = [
   { sheet: 'summer', id: 'summer-fence', name: 'Bunting fence', two: ['pic:fence-panel-bunting'], three: ['model:summer-fence@0', 'model:summer-fence@-0.6'], ok: true, note: "Fixed 2026-12-13: the flags are the 2D bunting's teal, coral, yellow and orange (no navy, purple or green)." },
   { sheet: 'summer', id: 'summer-hedge', name: 'Hedge', two: ['pic:hedge-clump'], three: ['model:summer-hedge@0', 'model:summer-hedge@-0.6'], ok: true, note: 'Deep green clumps on a dark base, as 2D.' },
   { sheet: 'summer', id: 'summer-stall', name: 'Beach stall', two: ['pic:awning-piece'], three: ['model:summer-stall@0', 'model:summer-stall@-0.6'], ok: true, note: "New 2026-12-13, in place of the bucket and spade: a wooden stall under the painted awning's red and white stripes and scalloped edge. 2D has only the awning strip." },
+
+  /* ---------- Outer World (Dino Valley and Strange Planet made one, 2026-12-13): Pterry Flight's 3D pieces from the painted Strange Planet ---------- */
+  { sheet: 'outer', id: 'outer-mushroom', name: 'Mushroom tree', two: ['pic:mushroom-tree'], three: ['lit:pterry-mushroom-coral@0', 'lit:pterry-mushroom-teal@0'], ok: true, note: "Same tall cream stalk, wide cap and pale spots, in the painted coral; the teal one is the teal of the painted Strange Planet hills' mushrooms. The 3D cap is a little rounder, and the 2D cap's small nub on top is left out." },
 ];
 
 /* model slots that are places or parts, not a creature or thing of their own: no row needed (a part shows in its whole's row) */
