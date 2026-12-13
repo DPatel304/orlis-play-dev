@@ -414,6 +414,7 @@ the checks turn a game with a colour code back. The palette is one list, so it c
 - `spring`: `spring.lawn`, `spring.hill`, `spring.hillFresh`, `spring.ridge`, `spring.far`, `spring.rock`, `spring.rockBrown`
 - `summer`: `summer.seaFar`, `summer.sea`, `summer.seaNear`, `summer.foam`, `summer.sandWet`, `summer.sand`, `summer.dune`, `summer.grass`, `summer.castle`, `summer.door`, `summer.flag`, `summer.crab`, `summer.dolphin`, `summer.dolphinBelly`, `summer.gull`, `summer.gullWing`, `summer.gullMid`, `summer.rock`, `summer.wood`, `summer.hedge`, `summer.hedgeLight`, `summer.awning`, `summer.sky`, `summer.skyLow`
 - `outer`: `outer.mint`, `outer.mintDeep`, `outer.rust`, `outer.coral`, `outer.coralRim`, `outer.teal`, `outer.tealRim`, `outer.stalk`, `outer.spot`
+- `dino`: `dino.lilac`, `dino.lilacDeep`, `dino.lilacBelly`, `dino.gold`, `dino.goldBelly`, `dino.goldDeep`, `dino.plate`, `dino.spot`, `dino.horn`, `dino.iris`
 - `sea`: `sea.sunlit`, `sea.deep`, `sea.far`, `sea.shade`, `sea.seaweed`, `sea.sand`, `sea.coral`, `sea.bubble`
 - `beach`: `beach.sky`, `beach.skyLow`, `beach.sea`, `beach.sand`, `beach.sandDeep`, `beach.umbrella`, `beach.crab`, `beach.gull`, `beach.beak`
 - `room`: `room.wall`, `room.wallLight`, `room.wallShade`, `room.woodLight`, `room.wood`, `room.woodDark`, `room.woodDeep`, `room.rug`, `room.rugDeep`, `room.rugCream`, `room.rugRust`, `room.rugGold`, `room.glow`, `room.haze`, `room.under`, `room.fairy`, `room.slat`, `room.slatDeep`, `room.dust`, `room.daylight`, `room.page`

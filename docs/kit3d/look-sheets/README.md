@@ -18,12 +18,12 @@ two read as the same thing (the owner, 2026-12-13: keep the 2D and 3D art in ste
 Lighting, the 2D ink edge and sticker cut, and 2D's painted shine are style differences by design (0074, 0153), not mismatches.
 Colour, shape, face and pose are what must agree.
 
-## The sheets now (2026-12-13): 30 rows, 2 mismatches
+## The sheets now (2026-12-13): 30 rows, all match
 
 The first look (30 rows) found 14 mismatches. The painted 2D versions are the reference, so the 3D side was changed to match, the same day:
 Cubo's feet, jump face and duck; the Spring meadow, hedge, puffy cloud and rocks; the Summer crab, dolphin, bunting and beach. The Summer
-bucket and spade had no 2D piece and was dropped (painted pieces are made on the owner's PC, ComfyUI). The two dinosaurs are being remade
-in Blender in their own piece of work.
+bucket and spade had no 2D piece and was dropped (painted pieces are made on the owner's PC, ComfyUI). The two dinosaurs were remade
+in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 
 ### Cubo in 2D and 3D ([cubo.jpg](cubo.jpg))
 
@@ -39,8 +39,8 @@ in Blender in their own piece of work.
 
 | | verdict | what to check |
 |---|---|---|
-| The long-neck | **mismatch** | Three different long-necks. Pterry's drawn one is brown with spots, the painted one purple with a back ridge, the 3D one plain purple-grey with no ridge, spots or smile. Pick one (the painted purple is closest to 3D) and add the ridge and a face to the 3D model. |
-| The trike | **mismatch** | The painted dino-round is not a trike (a yellow spiky dinosaur, no horns or frill), so it has no 3D twin. The 3D trike matches Pterry's drawn trike in colour and shape but has no face, and its frill is plain orange where 2D's is pale. |
+| The long-neck | matches | One long-neck now: the 3D model is the painted lilac one, with its back bumps, spots, pale belly and throat, and a face. (ptero-dinos.js's brown drawing is an unused mock-up.) |
+| The round horned dinosaur | matches | The 3D herd's second dinosaur is now the painted golden round one: green horns, blue back plates, teal spots, a pale tummy and a face. Its slot keeps the old name pterry-trike. |
 
 ### Spring in 2D and 3D ([spring.jpg](spring.jpg))
 

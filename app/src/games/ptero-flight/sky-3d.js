@@ -78,6 +78,8 @@ export const DINO3D = { ring: { reps: 5, top: 175, foot: -60 }, tree: { keep: 2,
 /* The Blender trial (the owner, 2026-12-13: "try it on pterry flight"): the trees, the herds and the clouds can be models made in Blender
    (app/tools/blender/pterry-scenery.py). The game hands in `models(slot)` (kit model(): a geometry, or null while it loads or when it is off);
    each kind swaps to its model the frame it is ready, and the code shapes below stay as the fallback. */
+/* The herds (2026-12-13, app/tools/blender/pterry-dinos.py): the painted Dino Valley dinosaurs in 3D, the lilac long-neck ('pterry-longneck') and the golden round
+   horned dinosaur of art/pilot/dino-round (its slot keeps the old name 'pterry-trike'), each with a face, spots, a pale belly and its back bumps or plates. */
 export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-mushroom-coral', 'pterry-mushroom-teal'], herd: ['pterry-longneck', 'pterry-trike'], cloud: 'pterry-cloud' };
 export function createSkyArt(look = LOOK, pics = null, models = null){
   const P = pics || {};
@@ -456,7 +458,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   /* the eight wonders of the game (games/ptero-flight.js WONDERS, in that order), big enough to spot from high up (the volcano wonder stays brown in Outer World: mint on the green land was too hard to spot, PR 160's check) */
   const WONDER_GEOS = [
     (p) => { CY(p, 5, 28, 30, tint('fur.brown', 0.05), { y: 15 }, 16); CY(p, 5.2, 7, 4, tint('fur.charcoal', 0.15), { y: 29 }, 16); for (const a of [0.4, 2.2, 4.1]) p.add(shapes.capsule(0.7, 14, 2, 6), col('toy.orange'), { x: Math.cos(a) * 9, y: 22, z: Math.sin(a) * 9, rx: Math.sin(a) * 0.75, rz: -Math.cos(a) * 0.75 }); },
-    (p) => app(p, longneckGeo('toy.pink'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
+    (p) => app(p, longneckGeo('dino.lilac'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
     (p) => { p.add(shapes.torus(7, 2.2, 6, 16), tint('autumn.hay', 0.05), { y: 1.5, rx: Math.PI / 2 }); Sp(p, 6, tint('autumn.straw', 0.1), { y: 0.5, sy: 0.3 }); for (let k = 0; k < 4; k++){ const a = k / 4 * TAU; Sp(p, 2.6, k % 2 ? tint('toy.orange', 0.2) : col('earth.snow'), { x: Math.cos(a) * 2.6, y: 3.2, z: Math.sin(a) * 2.6, sy: 1.3 }, 12, 9); } },
     (p) => { const b = 'thing.cocoa'; Sp(p, 4, tint(b, 0.15), { y: 9, sx: 1.1, sy: 1.25 }); Sp(p, 3.2, tint('earth.sand', 0.1), { y: 8.5, z: 1.8, sx: 0.8, sy: 1.1 }); Sp(p, 3.6, tint(b, 0.15), { y: 16, z: 2.4, sz: 1.4 }); Sp(p, 0.5, col('shade.ink'), { x: 1.6, y: 17.4, z: 4.4 }, 6, 4); Sp(p, 0.5, col('shade.ink'), { x: -1.6, y: 17.4, z: 4.4 }, 6, 4); for (const s of [-1, 1]){ CY(p, 1.1, 1.3, 6, tint(b, 0.05, 'shade'), { x: s * 2, y: 3 }, 8); p.add(shapes.capsule(0.5, 2.2, 2, 6), tint(b, 0.15), { x: s * 3, y: 11, z: 3, rx: -1 }); } CO(p, 2.4, 11, tint(b, 0.15), { y: 6, z: -7, rx: -Math.PI / 2 - 0.4 }, 10); },
     (p) => { const heads = ['toy.pink', 'toy.yellow', 'toy.orange', 'touch.bubblegum', 'toy.orange']; for (let k = 0; k < 5; k++){ const a = k / 5 * TAU, x = Math.cos(a) * 5, z = Math.sin(a) * 5, h = 10 + (k % 3) * 4; CY(p, 0.45, 0.6, h, tint('meadow.deep', 0.05), { x, y: h / 2, z }, 6); for (let q = 0; q < 6; q++){ const b = q / 6 * TAU; Sp(p, 1.6, tint(heads[k], 0.1), { x: x + Math.cos(b) * 2, y: h + 0.3, z: z + Math.sin(b) * 2, sy: 0.45 }, 8, 6); } Sp(p, 1.2, tint('toy.yellow', 0.05), { x, y: h + 0.8, z }, 8, 6); } },

@@ -155,7 +155,8 @@ def mushroom(coral):
         sphere('spot', r * 0.13, 'outer.spot', (math.cos(a) * rr, h + r * 0.32 * math.sqrt(1 - (rr / r) ** 2) - 0.05, math.sin(a) * rr), scale=(1, 0.4, 1), seg=6)
     sphere('spot', r * 0.15, 'outer.spot', (0, h + r * 0.32, 0), scale=(1, 0.4, 1), seg=6)
 
-MODELS = {'mushroom-coral': lambda: mushroom(True), 'mushroom-teal': lambda: mushroom(False), 'tree-round': tree_round, 'tree-tall': tree_tall, 'bush': bush, 'longneck': longneck, 'trike': trike, 'cloud': cloud}
+# the game's trees and bush now come from kaykit-scenery.py and its two dinosaurs from pterry-dinos.py (2026-12-13); longneck() and trike() above are the trial's
+MODELS = {'mushroom-coral': lambda: mushroom(True), 'mushroom-teal': lambda: mushroom(False), 'tree-round': tree_round, 'tree-tall': tree_tall, 'bush': bush, 'cloud': cloud}
 
 def export(name, out):
     path = os.path.join(out, 'pterry-' + name + '.glb')
