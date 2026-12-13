@@ -7,7 +7,7 @@
 
    Cost (the TV's PC may have a weak graphics chip): the land is 25 chunk meshes; trees, herds and clouds are one InstancedMesh per kind; trees do not cast shadows (each carries a soft dark
    disc under it instead), only Pterry, the flock, the wonders and the things in the air do. About 60 draw calls and 0.5 to 0.7 million triangles a frame. The kit's Governor steps down by itself:
-   smaller shadows, no shadows, then a smaller picture. Palette names only; no model or texture files; nothing here reads the camera. */
+   smaller shadows, no shadows, then a smaller picture. Palette names only; it loads no model or texture file itself (the game hands in pictures and Blender models); nothing here reads the camera. */
 import * as THREE from 'three';
 import {
   LOOK, litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial, createPolish, POLISH_TIERS, pictureSize, dprOf, col, shapes, Parts,
@@ -75,7 +75,11 @@ export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
    still loads no picture itself (test/kit3d.test.mjs); without pics everything is the code's own, as before.
      createSkyArt(LOOK, { far: img, mid: img, ground: img, trees: [img, img] }) */
 export const DINO3D = { ring: { reps: 5, top: 250, foot: -40 }, tree: { keep: 2 }, ground: { tile: 26, lift: 0.08, grey: 'grayscale(1) brightness(1.9) contrast(0.6)' }, glow: 0.45 };
-export function createSkyArt(look = LOOK, pics = null){
+/* The Blender trial (the owner, 2026-12-13: "try it on pterry flight"): the trees, the herds and the clouds can be models made in Blender
+   (app/tools/blender/pterry-scenery.py). The game hands in `models(slot)` (kit model(): a geometry, or null while it loads or when it is off);
+   each kind swaps to its model the frame it is ready, and the code shapes below stay as the fallback. */
+export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush'], herd: ['pterry-longneck', 'pterry-trike'], cloud: 'pterry-cloud' };
+export function createSkyArt(look = LOOK, pics = null, models = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
   let W = 0, H = 0, S = null;
@@ -370,6 +374,15 @@ export function createSkyArt(look = LOOK, pics = null){
     S.dirty = false;
   }
 
+  /* swap each kind to its Blender model once it has loaded (the code shape stays until then, and for good if it never comes) */
+  function useModels(){
+    if (!models){ S.modelsIn = true; return; }
+    let all = true;
+    const put = (im, slot) => { if (im.userData.model) return; const g = models(slot); if (!g){ all = false; return; } const c = g.clone(); S.geos.add(c); im.geometry = c; im.userData.model = slot; };
+    S.trees.forEach((m, k) => put(m, MODEL_SLOTS.trees[k])); S.herd.forEach((m, k) => put(m, MODEL_SLOTS.herd[k])); put(S.cloudI, MODEL_SLOTS.cloud);
+    S.modelsIn = all;
+  }
+
   /* ---------- Pterry and the baby pterosaurs ---------- */
   /* Pterry's look: "Buddy" (owner's pick from the mock-ups, 2026-12-09; spike3d/pterry-sky/looks.js): round and cuddly, big shiny eyes that show from behind, rosy cheeks,
      a two-colour crest, two-tone wings with yellow tips. Local axes: +y up, -z forward, the wings along x; k scales the whole flyer (the baby flock is 0.45). */
@@ -501,6 +514,7 @@ export function createSkyArt(look = LOOK, pics = null){
     if (!S) return;
     const t = view.t || 0; st.t = t;
     const { X, Z } = toScene(view.x, view.z), fx = -Math.sin(view.head), fz = Math.cos(view.head);
+    if (!S.modelsIn) useModels();
     keepChunks(X, Z, !st.seen); if (S.dirty) refill();
     /* Pterry: over the land at its height, rolling with the turn, nose a little up when climbing */
     const want = flyBase(X, Z);

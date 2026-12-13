@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-13 (0102-0151).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-13 (0102-0152).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -188,7 +188,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Money: how Orlis earns, any subscription, any in-game currency. Decide after Phase 1. ([0010](0010-money.md))
 - Watches as controllers are shelved. Revisit only if four-person testing shows identity problems. ([0009](0009-watches.md))
 - A native tracking helper, a camera bar and infrared bands wait for evidence from the home trial and the beta. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0066](0066-no-box-two-webcams-and-bands.md))
-- No record is Proposed right now.
+- Proposed: Blender-made models for 3D scenery, tried on Pterry Flight's trees, dinosaurs and clouds; the code models stay as the fallback. ([0152](0152-blender-models-trial.md))
 
 ## Open questions
 - **For later:** how Orlis is distributed and protected after the beta. 0017's "sold kit with signed packages" was written for a box, and 0066 has no box.
