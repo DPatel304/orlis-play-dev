@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write          # (only for the pictures/pr-<n> branches that hold before-and-after pictures; main is protected)
   pull-requests: write
   issues: write
 
@@ -70,7 +70,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/pics/base
-          key: games-pics-v1-${{ env.BASE_SHA }}
+          key: games-pics-v2-${{ env.BASE_SHA }}-${{ hashFiles('head/app/tools/every-game.mjs', 'head/app/test/harness/cubo-rig.mjs', 'head/app/test/harness/picture-diff.mjs') }}
       - name: Play Home and every game (main)
         if: github.event_name == 'pull_request' && steps.basecache.outputs.cache-hit != 'true'
         run: |
@@ -114,7 +114,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/pics/base
-          key: games-pics-v1-${{ github.sha }}
+          key: games-pics-v2-${{ github.sha }}-${{ hashFiles('head/app/tools/every-game.mjs', 'head/app/test/harness/cubo-rig.mjs', 'head/app/test/harness/picture-diff.mjs') }}
 
       # A change to Home, the kit or shared art that changes pictures: one comment on the PR (kept up to date), pointing at the pictures.
       - name: Say so on the PR
@@ -129,7 +129,17 @@ jobs:
           n=$(node -pe "const r=require('$R'); r.wide && r.changed.length ? r.changed.length : 0")
           code="${{ steps.judge.outputs.code }}"
           [ "$n" != 0 ] || [ "$code" != 0 ] || exit 0
-          { echo '<!-- games-and-home -->'; cat "$RUNNER_TEMP/pics/check/summary.md"; echo; echo "Pictures: the **games-pictures** download on [this run]($RUN)."; } > "$RUNNER_TEMP/comment.md"
+          # the before-and-after pictures go on their own branch (pictures/pr-<n>, replaced each run), so they show right in the comment
+          sheets=$(node -pe "require('$R').sheets.join(' ')")
+          imgs=""
+          if [ -n "$sheets" ]; then
+            P="$RUNNER_TEMP/pictures-branch"; mkdir -p "$P"; for f in $sheets; do cp "$RUNNER_TEMP/pics/check/$f" "$P/"; done
+            git -C "$P" init -q -b "pictures/pr-$PR" && git -C "$P" add -A
+            git -C "$P" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Games and Home pictures for PR $PR"
+            git -C "$P" push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "pictures/pr-$PR" && \
+              for f in $sheets; do imgs="$imgs"$'\n'"![$f](https://github.com/$GITHUB_REPOSITORY/raw/pictures/pr-$PR/$f?run=$GITHUB_RUN_ID)"; done
+          fi
+          { echo '<!-- games-and-home -->'; cat "$RUNNER_TEMP/pics/check/summary.md"; echo "$imgs"; echo; echo "All pictures: the **games-pictures** download on [this run]($RUN)."; } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- games-and-home -->"))][0].id // empty')
           if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null; fi

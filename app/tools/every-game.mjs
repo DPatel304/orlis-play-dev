@@ -47,6 +47,13 @@ async function one(t){
       if (r.reached){ await s.page.evaluate(() => { let x = 777; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; }); await s.run(PLAY_MS); }
       else r.errors.push(`never got past How to play and GO (now on ${await s.page.evaluate(() => window.__mode())})`);
     }
+    /* (the fonts and pictures the page asked for are in before its picture is taken: they arrive on the real clock, and a slower machine would
+       otherwise catch a word in the fallback font or a cover not yet drawn) */
+    await Promise.race([new Promise(r => setTimeout(r, 10000)), s.page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); })));
+    }).catch(() => {})]);
+    await s.run(200);
     const file = path.join(OUT, `${t.id}.png`);
     await s.page.screenshot({ path: file });
     r.flat = Math.round((await flatShare(rig.browser, file)) * 1000) / 1000;
