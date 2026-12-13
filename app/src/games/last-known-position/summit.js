@@ -22,7 +22,7 @@
    The world's in metres: x across, z away from where they woke (the
    cliff edge at the far end of the hilltop, the valley below it); the
    camera a point, a height and a heading, looking level at the horizon. */
-import { pose, L as LM, sfx, vbandIn } from '../../../kit/index.js';
+import { pose, L as LM, sfx, vbandIn, pic } from '../../../kit/index.js';
 import { PAL } from './art.js';
 import { worldOverlook, treeKind } from './world.js';
 import { shipAt } from './places.js';
@@ -225,6 +225,16 @@ export class Summit {
      on its top, grass tufts round its foot, and a smaller stone leaning
      against it. (x, y: the middle of its foot; w, h: how big.) */
   _boulder(c, x, y, w, h, n){
+    const BOULDER_SHADOW = 'rgba(20,40,30,.28)';
+    /* the painted boulder, when it's there (mossy top, a pebble at its foot) */
+    const im = pic('planet-boulder');
+    if (im){
+      const pw = w * 1.15, ph = h * 1.12;
+      c.fillStyle = BOULDER_SHADOW; c.beginPath(); c.ellipse(x + w * 0.08, y, w * 0.62, h * 0.08, 0, 0, 6.2832); c.fill();
+      c.save(); if (n % 2){ c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
+      c.drawImage(im, x - pw / 2, y + h * 0.04 - ph, pw, ph); c.restore();
+      return;
+    }
     const rock = (cx, cy, rw, rh, seed) => {
       /* its outline: points round it, each pushed in or out a little - flat underneath */
       const pts = [];
@@ -249,7 +259,7 @@ export class Summit {
       return pts;
     };
     /* the soft shadow it sits in */
-    c.fillStyle = 'rgba(20,40,30,.28)'; c.beginPath(); c.ellipse(x + w * 0.08, y, w * 0.62, h * 0.08, 0, 0, 6.2832); c.fill();
+    c.fillStyle = BOULDER_SHADOW; c.beginPath(); c.ellipse(x + w * 0.08, y, w * 0.62, h * 0.08, 0, 0, 6.2832); c.fill();
     const top = rock(x, y, w * 0.5, h, n * 13);
     /* moss over its top, uneven */
     c.fillStyle = '#799c73'; const tp = top.slice(5, 11);
