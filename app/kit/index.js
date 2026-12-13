@@ -80,3 +80,6 @@ export { bird } from '../src/kit2d/rocket.js';
 
 /* ---------- 9. Body angles: a body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test) ---------- */
 export { limbAngles, angleDiff, visOf, SEEN } from '../src/games/labs/mirror-cubo-math.js';
+
+/* ---------- 10. The cube kid: the shapes a child can make, matching a body to one, and the cube kid drawn in a pose (Toy Works, Mirror Me) ---------- */
+export { CubeKid } from '../src/ui/cube-kid.js';

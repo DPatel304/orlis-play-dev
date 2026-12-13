@@ -5,9 +5,9 @@
    cut-out's shape is a white outline (the ghost) that turns gold as they match. Figures are Strike a Pose's own kidBody and drawKid, unchanged.
    Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */
 import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn, aiOn, pic } from '../../../kit/index.js';
-import { kidBody, REACH } from './poses.js';
-import { drawKid, star } from './art.js';
-import { fullPose } from './mirror-me-round.js';
+import { CubeKid } from '../../../kit/index.js';
+const { kidBody, REACH, drawKid, star } = CubeKid;
+import { fullPose } from './round.js';
 
 const TAU = Math.PI * 2;
 export const FLOOR_Y = 0.83;                       /* the back of the stage (a share of the height) */

@@ -95,6 +95,14 @@ Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
 A body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test): `limbAngles`, `angleDiff`,
 `visOf`, `SEEN` (`app/src/games/labs/mirror-cubo-math.js`).
 
+## 10. The cube kid
+
+`CubeKid` (`app/src/ui/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
+can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body to one (`MATCH`, `bodyAngles`,
+`matchShape`), where the body is drawn (`BODY`, `kidBody`, `REACH`, `drawnAngles`), the cube kid drawn in a pose with its
+stars (`drawKid`, `star`, `dizzy`), and `seededRandom` for a planned round. Made for Toy Works; Mirror Me uses it too.
+Use it as `const { kidBody, drawKid } = CubeKid;`.
+
 ## 3D (`app/kit/3d.js`)
 
 All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,
