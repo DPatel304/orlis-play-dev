@@ -124,6 +124,7 @@ const PARADE_SPEED = 0.16, PARADE_GAP = 0.075;
 export const ANIMAL_WORTH = 15;
 const ANIMAL_SOUNDS = { dog: 'bark', giraffe: 'squeak', elephant: 'toot' };
 const STR_N = 7;
+const STR_GIVE = 1.15;   /* the most a piece of a balloon's string may stretch, as a share of its length */
 
 function pick(table){
   let r = Math.random() * table.reduce((s, e) => s + e.w, 0);
@@ -481,6 +482,15 @@ export class PopParty {
         if (i === 1){ p.x -= dx * f; p.y -= dy * f; }
         else { a.x += dx * f * 0.5; a.y += dy * f * 0.5; p.x -= dx * f * 0.5; p.y -= dy * f * 0.5; }
       }
+    }
+    /* Three passes cannot pull a rope back after a big jump (a slow frame, a balloon leaping to the clamp): it stretched to almost four times
+       its length and swung across the sky as a long straight line (the playtest, 2026-12-13). Walking down from the knot, no piece may be
+       more than a little longer than it is, and a piece pulled back loses the speed it was flung with. */
+    for (let i = 1; i < pts.length; i++){
+      const a = pts[i - 1], p = pts[i], dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), most = seg * STR_GIVE;
+      if (d <= most) continue;
+      const nx = a.x + dx * most / d, ny = a.y + dy * most / d;
+      p.px += nx - p.x; p.py += ny - p.y; p.x = nx; p.y = ny;
     }
   }
   _hit(b, who, W, H){
