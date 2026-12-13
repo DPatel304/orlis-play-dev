@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+/* Play Home and every game for a moment, on the real page in headless Chromium, and keep a picture of each (the safeguards, 2026-12-13).
+
+   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms]
+
+   For Home, the All games page and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
+   draws the same picture every time), a scripted person standing in the middle; the game is started the way Home starts it, played through
+   How to play and GO, then for 3 seconds. Writes <folder>/<id>.png and <folder>/report.json:
+     { at, targets: [{ id, name, kind, ok, reached, errors, ms, flat }] }
+   ok: it reached its moment with no page error or console error, and the picture is not one flat colour.
+   ms: real milliseconds from start to the picture (the work a game's frames take; compared with main's by tools/games-check.mjs).
+   Never fails by itself: tools/games-check.mjs judges. Needs Playwright with Chromium (as the tests do). */
+import fs from 'node:fs';
+import path from 'node:path';
+import { startCuboRig } from '../test/harness/cubo-rig.mjs';
+import { flatShare } from '../test/harness/picture-diff.mjs';
+
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const OUT = path.resolve(arg('out', 'every-game'));
+const ONLY = arg('only', '') ? arg('only').split(',') : null;
+const JOBS = Number(arg('jobs', 3));
+const PLAY_MS = Number(arg('play', 3000));        /* (page time played after GO: 3 s on a PR, longer at night) */
+fs.mkdirSync(OUT, { recursive: true });
+
+const rig = await startCuboRig();
+const report = { at: new Date().toISOString(), targets: [] };
+
+/* run the page's clock until fn() is true, in 100 ms steps; false if it never is within `limit` ms of page time */
+async function runUntil(s, fn, limit){
+  for (let t = 0; t <= limit; t += 100){ if (await s.page.evaluate(fn).catch(() => false)) return true; await s.run(100); }
+  return false;
+}
+const atHome = () => window.__mode && window.__mode() === 'menu';
+
+async function one(t){
+  const t0 = Date.now(), r = { id: t.id, name: t.name, kind: t.kind, ok: false, reached: false, errors: [], ms: 0, flat: 0 };
+  let s;
+  try {
+    s = await rig.open({ stayHome: true, clock: true, w: 1280, h: 720 });
+    if (!(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
+    if (t.kind === 'home'){ await s.run(2500); r.reached = true; }
+    else if (t.kind === 'page'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }
+    else {
+      await s.page.evaluate(async (id) => { const m = await import('/src/games/index.js'); window.__go.toGame(m.byId(id)); }, t.id);
+      r.reached = await runUntil(s, () => window.__mode() === 'play' && !!window.__round() && !window.__start(), 60000);
+      /* (from GO, the same random numbers every time, however many the frames before it used) */
+      if (r.reached){ await s.page.evaluate(() => { let x = 777; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; }); await s.run(PLAY_MS); }
+      else r.errors.push(`never got past How to play and GO (now on ${await s.page.evaluate(() => window.__mode())})`);
+    }
+    const file = path.join(OUT, `${t.id}.png`);
+    await s.page.screenshot({ path: file });
+    r.flat = Math.round((await flatShare(rig.browser, file)) * 1000) / 1000;
+    if (r.flat > 0.97) r.errors.push('the picture is one flat colour');
+  } catch (e) { r.errors.push('could not play it: ' + String(e.message || e).split('\n')[0]); }
+  if (s) r.errors.push(...s.errors.map(e => e.split('\n').slice(0, 3).join(' | ')));
+  r.ms = Date.now() - t0;
+  r.ok = r.reached && r.errors.length === 0;
+  if (s) await s.ctx.close().catch(() => {});
+  console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${t.id.padEnd(22)} ${String(r.ms).padStart(6)} ms${r.errors.length ? '  ' + r.errors[0] : ''}`);
+  return r;
+}
+
+try {
+  /* the list, from the catalogue itself */
+  const s = await rig.open({ stayHome: true });
+  const games = await s.page.evaluate(async () => { const m = await import('/src/games/index.js'); return [...m.GAMES, ...m.LABS].map(g => ({ id: g.id, name: g.name })); });
+  await s.ctx.close();
+  const targets = [{ id: 'home', name: 'Home', kind: 'home' }, { id: 'all-games', name: 'All games', kind: 'page' }, ...games.map(g => ({ ...g, kind: 'game' }))]
+    .filter(t => !ONLY || ONLY.includes(t.id));
+  const queue = [...targets];
+  await Promise.all(Array.from({ length: Math.max(1, JOBS) }, async () => { while (queue.length){ const t = queue.shift(); report.targets.push(await one(t)); } }));
+  report.targets.sort((a, b) => targets.indexOf(targets.find(t => t.id === a.id)) - targets.indexOf(targets.find(t => t.id === b.id)));
+} finally {
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+  await rig.close();
+}
+const bad = report.targets.filter(t => !t.ok);
+console.log(`${report.targets.length - bad.length} of ${report.targets.length} played cleanly${bad.length ? '; problems: ' + bad.map(t => t.id).join(', ') : ''}`);
