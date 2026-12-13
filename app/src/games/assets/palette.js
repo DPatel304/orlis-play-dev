@@ -12,7 +12,7 @@ export const PALETTE = {
      every player colour (test/thing-colours.test.mjs). Purple left this group when it became a player colour (0108); cocoa, a warm chestnut brown, took its place (55 or more from every player colour, 46 from orange). Scarlet joined in 0111: a saturated red (56 from pink, 42 from orange; the softer #ef4444 failed at 34) */
   thing: { orange: '#ff8a3d', teal: '#14b8a6', cocoa: '#803f1e', scarlet: '#ff1a1a' },
   /* the painted sky and light */
-  sky: { high: '#8fc0e2', mid: '#9fc8e6', low: '#cfe0e6', horizon: '#e9eee6', mist: '#e4ebe6', sun: '#fff4cf', sunGlow: '#ffe2a0' },
+  sky: { high: '#8fc0e2', mid: '#9fc8e6', low: '#cfe0e6', horizon: '#e9eee6', mist: '#e4ebe6', sun: '#fff4cf', sunGlow: '#ffe2a0', sunFace: '#f2df85' },
   /* the evening sky: the three colours Pop Party's sunset needs beyond the sky and earth groups (high blue, deep blue-violet, rose) */
   dusk: { high: '#8aa8d6', deep: '#6a6fae', rose: '#e3a3a8' },
   /* the autumn meadow Leaf Pile needs: dry-grass hills (straw, hay) and two leaf colours (amber, rust); every other autumn colour is one of these with a tone, or from earth */
@@ -30,6 +30,8 @@ export const PALETTE = {
   /* the Phase 1 world sets: the colours each world adds (the rest comes from the groups above) */
   night: { sky: '#241c5c', dusk: '#6c4a96', farHills: '#4a3f94', hills: '#3d3480', grass: '#322a6e', shade: '#1d1430', moon: '#fff4cf', star: '#ffffff' },
   space: { deep: '#14123a', glow: '#3b2f7a', nebula: '#e3a3c8', rock: '#a49fc2', dust: '#cfd5e2', shade: '#77729a', planet: '#d9895b', star: '#ffffff' },
+  /* the Spring meadow in 3D (tools/blender/spring-meadow.py, 2026-12-13): the 2D Spring strips' own greens, so the 3D meadow matches Pop Party's painted one (lawn, the rolling middle hills, the near and far ridges in the haze) */
+  spring: { lawn: '#7aae40', hill: '#70a361', hillFresh: '#62ad5c', ridge: '#8fae86', far: '#9cc8bd' },
   sea: { sunlit: '#8fd8e6', deep: '#2a6f9e', far: '#4f9cc0', shade: '#2f5f86', seaweed: '#6f9a5e', sand: '#f6d9a8', coral: '#ffc48a', bubble: '#ffffff' },
   /* the sunny beach of Keep It Up (look stills: docs/games/keep-it-up.md, docs/keep-it-up/). Pale, calm scenery, lighter and less vivid than every player and object colour (0069, 0078):
      a pale sky, a soft blue-green sea (41 delta E from thing.teal, much lighter), light sand, a pale-coral umbrella; and the two creature colours: the crab (42 from fav.pink) and the

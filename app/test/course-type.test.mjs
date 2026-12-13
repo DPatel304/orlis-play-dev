@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createCourseGame } from '../src/games/types/course.js';
 import { SPEED, paceOf, COST, CUE_LEAD, TAIL, sceneOf, ZOOM, PACK, SWING, BALANCE, courseTimeline, recordSample, ghostAt, ghostTimeAt, splitAgainst, splitText, clock, starsFor, makeGhostStore, memoryStorage, POSE_CODE } from '../src/games/types/course-route.js';
-import { COURSE } from '../src/games/ninja-course-route.js';
+import { COURSE } from '../src/games/ninja-course/route.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
 const art = { drawScene(){} };
@@ -326,7 +326,7 @@ test('stars: one for finishing, two and three against the target times', () => {
 });
 
 test('the engine never draws or stores a camera picture: no canvas, no image, no network in the engine\'s source', () => {
-  for (const f of ['../src/games/types/course.js', '../src/games/types/course-route.js', '../src/games/ninja-course-route.js', '../src/games/ninja-course.js', '../src/games/ninja-course-stages.js', '../src/games/ninja-course-art.js', '../src/tracking/climb.js']){
+  for (const f of ['../src/games/types/course.js', '../src/games/types/course-route.js', '../src/games/ninja-course/route.js', '../src/games/ninja-course/game.js', '../src/games/ninja-course/stages.js', '../src/games/ninja-course/art.js', '../src/tracking/climb.js']){
     const src = readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/getUserMedia|toDataURL|ImageData|createImageBitmap|\bfetch\(|XMLHttpRequest|\beval\(|new Function|WebSocket|Math\.random/.test(src), f);
   }
@@ -363,7 +363,7 @@ test('Ninja Course is a test game: in LABS (owner-only), not on Home or in All g
 });
 
 test('the art draws the picture of 1 to 4 players at every second of a round without error and without leaving the canvas state changed (a recording canvas)', async () => {
-  const { art } = await import('../src/games/ninja-course-stages.js');
+  const { art } = await import('../src/games/ninja-course/stages.js');
   const make = (n) => createCourseGame({ id: 'test-course', name: 'Test Course', course: COURSE, art, store: makeGhostStore(memoryStorage()) });
   const calls = { save: 0, restore: 0 };
   const ctx = () => new Proxy({ globalAlpha: 1 }, { get(t, k){ if (k in t) return t[k]; if (k === 'measureText') return () => ({ width: 60 }); if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop(){} }); if (k === 'getTransform') return () => ({ a: 1, b: 0 }); if (k === 'save') return () => { calls.save++; }; if (k === 'restore') return () => { calls.restore++; }; return () => {}; }, set(t, k, v){ t[k] = v; return true; } });
@@ -377,7 +377,7 @@ test('the art draws the picture of 1 to 4 players at every second of a round wit
 });
 
 test('one picture for everyone: the art clips once, to the whole screen, and every runner of 1 to 4 is on it', async () => {
-  const { art, screenOf } = await import('../src/games/ninja-course-stages.js');
+  const { art, screenOf } = await import('../src/games/ninja-course/stages.js');
   for (const n of [1, 2, 3, 4]){
     const g = createCourseGame({ id: 'test-course', name: 'Test Course', course: COURSE, art, store: makeGhostStore(memoryStorage()) }).create(n); g.auto = true; g.autoRuns = [0.9, 0.6, 0.3, 0];
     const log = [], ctx = new Proxy({ globalAlpha: 1 }, { get(t, k){ if (k in t) return t[k]; if (k === 'measureText') return () => ({ width: 60 }); if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop(){} }); if (k === 'getTransform') return () => ({ a: 1, b: 0 }); return (...a) => { log.push([k, a]); }; }, set(t, k, v){ t[k] = v; return true; } });

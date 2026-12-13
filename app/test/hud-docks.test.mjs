@@ -167,7 +167,7 @@ test('every built-in game asks by dock: only the known keys, icons from the libr
   const KEYS = new Set(['score', 'showLives', 'hideScore', 'hideClock', 'scoreStyle', 'scoreText', 'goal', 'words', 'corner', 'panel', 'top', 'left', 'right', 'bottom', 'badge', 'moment']);
   const ids = (h) => [h.words && h.words.icon, ...(h.corner || h.panel || []).map(r => r.icon), ...((h.top && h.top.badges) || []).map(b => b.icon), h.top && h.top.portrait, h.left && h.left.icon, h.right && h.right.icon, h.bottom && h.bottom.icon, h.badge && h.badge.icon].filter(Boolean);
   for (const g of GAMES){
-    if (g.id === 'last-known-position' || g.id === 'castle-defense' || g.passive && !g.create) continue;
+    if (g.id === 'last-known-position' || g.passive && !g.create) continue;
     let inst; try { inst = g.create(2); } catch (e){ continue; }
     const h = inst.hud();
     for (const k of Object.keys(h)) assert.ok(KEYS.has(k), `${g.id}: hud() key "${k}" is not a dock`);

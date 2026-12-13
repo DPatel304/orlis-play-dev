@@ -45,7 +45,7 @@ Each is exported from `app/src/kit2d/index.js`. Longer notes live in the linked 
 | `Orb`, `HandFeel`, `Bursts`, `drawOrb`, `drawTrail` | the hand glow orbs (0062): where a player's hand is, with a hit burst |
 | `drawShellHud`, `scorePill`, `healthPill`, `chip`, `statusBar`, `goalBar`, `badge`, `clockPill`, `meter` | the HUD pieces (`app/src/games/UI-STANDARD.md`) |
 | `drawCard`, `figureCard`, `cardTucker`, `POSES` | Cubo's move cards: show the move to copy |
-| `drawSide` (`app/src/kit2d/figure-side.js`, imported by its own path, not in the index) | the cube character seen side-on, facing right (0103, the Course type): run, jump, duck, climb, stumble, cheer, walk, and the see-through ghost. Notes: `docs/ninja-course/side/README.md` |
+| `drawSide` (`app/src/games/ninja-course/figure-side.js`, imported by its own path, not in the index) | the cube character seen side-on, facing right (0103, the Course type): run, jump, duck, climb, stumble, cheer, walk, and the see-through ghost. Notes: `docs/ninja-course/side/README.md` |
 
 Three-line examples:
 
@@ -78,7 +78,7 @@ and clock), **Cubo's move cards**, **fly-ups, confetti and bursts**, the **palet
 ## The asset library
 
 Decision 0076: Phase 1 is 2D only, and the owner keeps a small set of assets they like, which new games are built from first (the "Orlis set").
-The **catalogue** is `app/src/kit2d/assets.js`: 43 cards (36 + 7 beach candidates for Keep It Up, `app/src/kit2d/beach.js`), one per shape, each `{ id, name, category, from: [game ids], draw(c, w, h, colour), colours?, desc? }`,
+The **catalogue** is `app/src/kit2d/assets.js`: 43 cards (36 + 7 beach candidates for Keep It Up, `app/src/games/keep-it-up/beach.js`), one per shape, each `{ id, name, category, from: [game ids], draw(c, w, h, colour), colours?, desc? }`,
 drawn by code (kit pieces and the games' own drawers; the beach candidates are new art in `beach.js`). `draw` paints the asset centred and fitted in a w x h box on a
 transparent background (a scene is a whole 16:9 background). The owner sees the previews on the server's management page, **Assets**: Keep or
 Not now, a short note, and **Copy for Claude** (the kept ones as `id - name (category) - note` lines, with `[colours: blue, green, yellow, pink, purple]` or `[colours: orange, teal, cocoa]` after a colourable one).
@@ -110,6 +110,24 @@ as `<slot>~<n>.webp`; the **Art picker** (`?artpick`, `app/src/ui/art-picker.js`
 owner pick one for that screen (localStorage `orlis.artpick`), and copies the picks as lines for Claude, who then renames the picked file to the
 slot's name. The folder is read at build time (`import.meta.glob`), so adding a file needs no code change. Credits for every file: `app/art/CREDITS.md`.
 
+## Themes and the theme starter (0144, 0146, 0147)
+A new game's background comes from a theme, never painted or coded for the game:
+
+```js
+import { startTheme, themePieces } from '../kit2d/index.js';
+const bg = startTheme('spring', 'side');        // views: 'side', 'top', '25d' (3D: kit3d's startTheme3D)
+bg.draw(c, W, H, { t });                        // sky, clouds, strips, trees (top: the ground tile; o.scroll slides it)
+const feet = bg.groundY(W, H, x);               // side: the near ground's top at x
+bg.stamp(c, 'tree', x, feet, H * 0.2);          // a theme piece: side 'tree' 'cloud' 'sun' 'moon'; top 'tree' 'bush' 'flowers' 'rock'
+bg.palette.ground;                              // palette names to draw the game's own things in
+```
+
+`bg.draw` returns false when the pictures aren't there; the game then draws its own simple code fallback. `themePieces()` lists every theme's pieces by
+view (`THEME_KIT` in `ui/theme-starter.js` holds the palettes and top-down sets). A 3D game uses `startTheme3D(name, { W, H, dpr, pic })` from `kit3d`: the game
+passes its `pic` lookup and gets the theme's 3D place with the painted pieces on it.
+
+New games use existing pieces only. A new piece or a new theme is made only when the owner explicitly asks for it (0147).
+
 ## Speed
 
 The TV PC may have no strong graphics chip, so the 2D kit is built to be cheap (`docs/draw-speed.md`):
@@ -125,9 +143,11 @@ A game can have its own song (0080); Pop Party is the first. The game follows th
 
 1. **The plan.** `docs/songs/<game>.plan.json`: the song's sections, each with a length. Plan it from the game's timeline so each stage and surprise starts a section (see `docs/songs/orlis-sound.md` for the sound).
 2. **The file: the standard for every song is Opus, 96 kbps, stereo (never mono), in an `.ogg`, as long as the round** (about 1.2 MB per 90 s: half an mp3's size with no audible difference, and every Chromium, including the Windows app's WebView, plays it). `ffmpeg -c:a libopus -b:a 96k -ac 2` makes it; the tool does that for you. The song is made with the music API and the 192 kbps master is kept in `docs/songs/audio/<game>.mp3`. Then `cd app && node tools/build-song.mjs <game>` re-encodes it into `app/src/audio/songs/<game>.ogg` and writes the length and section start times from the plan into `app/src/audio/songs/data.js` (generated, never edited by hand).
-3. **The registry.** Add the game to `SONGS` in `app/src/audio/songs.js`: `{ src: new URL('./songs/<game>.ogg', import.meta.url).href, ...SONG_DATA['<game>'] }`. That is all a game needs to get its song: the shell (`main.js`) opens it when the game is picked, starts it with the round's first moment, pauses it with the game's pause, and stops it when the round ends or the player leaves. It uses the app's volume and mute. A song is looked up by the game's id, and its file sits beside the game's code in the app bundle; a store game's package can later carry its own song the same way (an entry under its id, with the file in the package). A game with no entry stays silent. If the file cannot play, the game runs on without it.
+3. **The registry.** Add the game to `SONGS` in `app/src/audio/songs.js`: `{ src: new URL('./songs/<game>.ogg', import.meta.url).href, ...SONG_DATA['<game>'] }`. That is all a game needs to get its song: the shell (`main.js`) opens it when the game is picked, starts it with the round's first moment, pauses it with the game's pause, and stops it when the round ends or the player leaves. It uses the app's volume and mute. A song is looked up by the game's id, and its file sits beside the game's code in the app bundle; a store game's package can later carry its own song the same way (an entry under its id, with the file in the package). A game with no entry plays its theme's default song (below), or stays silent if it has no theme. If the file cannot play, the game runs on without it.
 4. **The schedule follows the sections.** In the game, `const song = songFor('<game>')` and take the round's length and every stage and surprise time from `song.sections[n].t0` and `song.secs` (Pop Party: the top of `games/pop-party.js`). Then `node tools/pacing-check.mjs <game>` must pass.
 5. **The sync.** The game's clock is the master and the shell moves the song back into step if it drifts more than 80 ms. `app/test/songs.test.mjs` checks that the registry matches the plan and the file, and that the game's schedule sits on the sections.
+
+**A theme's default song** (the owner, 2026-12-12). A game with no song of its own plays its theme's: it names its theme in its metadata (`theme: 'spring'`, the same name it hands the theme starter) and `THEME_SONGS` in `app/src/audio/songs.js` gives the song (Spring: Sky Painter's, Summer: `theme-summer`, Autumn: Leaf Pile's, Winter: `theme-winter`, Neon Night: `theme-neon`). A song already in place wins: the game's own, then one it borrows (`BORROWED`: Apple Catch plays Leaf Pile's). A theme's song loops and is not held to the game's clock, so nothing in the game may follow it. A new theme's song is an instrumental made from a prompt like Leaf Pile's (`docs/songs/theme-*.plan.json`).
 
 `app/test/songs.test.mjs` also checks that every shipped song is Opus, stereo and under 1.2 MB per 90 s.
 

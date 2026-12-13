@@ -1,0 +1,117 @@
+/* Home on the season's land (ui/home-theme.js, ui/home-season.js; 0149, the owner, 2026-12-12): the real season by default, one held, or off; today's Home
+   sitting on the season's painted land, on Home only, never on Discover; Settings > Screen > Home season. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resetDom } from './harness/browser.mjs';
+resetDom();
+const El = document.createElement('div').constructor;
+El.prototype.getContext = () => null;
+globalThis.requestAnimationFrame = () => 0;
+globalThis.addEventListener = () => {};
+globalThis.removeEventListener = () => {};
+
+const { homeSeason, homeLook, setHomeLook, homeTheme, LOOKS, SEASONS } = await import('../src/ui/home-theme.js');
+const { seasonReady, seasonPicture } = await import('../src/ui/home-season.js');
+const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
+hooks.world = (g) => `world:${g.id}`;
+const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
+
+function build(look, discover = false){
+  const ui = resetDom(); El.prototype.getContext = () => null;
+  if (look) setHomeLook(look);
+  const page = (discover ? discoverPage : menu)({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
+  return { s: q(ui, '.home'), page };
+}
+
+test('the season follows the calendar (the northern one): spring from March, summer from June, autumn from September, winter from December', () => {
+  const at = (m) => homeSeason(new Date(2026, m, 15));
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(at),
+    ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']);
+});
+
+test('the setting: the real season unless one is held; off is the plain Home; it is kept, and anything else reads as the real season', () => {
+  resetDom(); localStorage.removeItem('orlis.homeSeason');
+  assert.equal(homeLook(), 'auto');
+  assert.equal(homeTheme(new Date(2026, 11, 12)), 'winter');
+  setHomeLook('spring'); assert.equal(homeLook(), 'spring'); assert.equal(homeTheme(new Date(2026, 11, 12)), 'spring');
+  setHomeLook('off'); assert.equal(homeTheme(), null);
+  setHomeLook('nonsense'); assert.equal(homeLook(), 'auto');
+  assert.deepEqual(LOOKS.map(l => l[0]), ['auto', ...SEASONS, 'off'], 'Settings offers the real season, each season, and off');
+});
+
+test('the season\'s land is the picture from the shared theme art; no pictures in Node, so it is not ready and draws nothing', () => {
+  for (const s of SEASONS){
+    assert.equal(seasonReady(s), false, s);
+    assert.equal(seasonPicture(s, 160, 90), null, s);
+  }
+});
+
+test('Home sits on the season\'s land: the classes, and otherwise today\'s Home (no header bar, no big Cubo, no tile pieces)', () => {
+  const { s, page } = build('winter');
+  try {
+    assert.ok(s.classList.contains('seasonal') && s.classList.contains('season-winter'));
+    assert.ok(!q(s, '.hseabg') && !q(s, '.hseabar') && !q(s, '.avbody') && !q(s, '.tsea'), 'nothing extra on the page');
+    assert.ok(q(q(s, '.hme'), '.hface'), 'the plain face in the corner');
+    assert.ok(qa(s, '.htile.game').length, 'the game rows as today');
+  } finally { page.leave(); }
+});
+
+test('off is today\'s plain Home; Discover is never on the land', () => {
+  let { s, page } = build('off');
+  try { assert.ok(!s.classList.contains('seasonal')); } finally { page.leave(); }
+  ({ s, page } = build('spring', true));
+  try { assert.ok(!s.classList.contains('seasonal'), 'Discover keeps its own look'); } finally { page.leave(); }
+});
+
+test('the CSS lightens the scrim on Home only once the land is in, and Settings > Screen has Home season', () => {
+  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.home\.seasonal\.landed:not\(\.discover\) \.hscrim\{/);
+  assert.doesNotMatch(css, /\.home\.seasoned/, 'the busy dressing is gone');
+  const menuJs = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  assert.match(menuJs, /row\('Home season', seg\)/);
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /addEventListener\('orlisseason'/, 'changing it draws Home again');
+});
+
+/* ---------- the bento row (0150) ---------- */
+const { waysItems, homeRows, heroOf } = await import('../src/ui/home-model.js');
+const { seasonGames, SEASON_GAMES, SEASON_TITLES } = await import('../src/ui/season-games.js');
+const { sectionsOf } = await import('../src/ui/all-games-model.js');
+
+test('the bento row: the season\'s games, All games, the gifts while any is left, Make a game; none with no season', () => {
+  const g = (id) => ({ id, name: id });
+  const games = [g('pop-party')];
+  assert.deepEqual(waysItems({ season: null, games, gifts: 2, all: true, make: true }), []);
+  assert.deepEqual(waysItems({ season: 'winter', games, gifts: 2, all: true, make: true }).map(i => i.kind), ['season', 'all', 'giftbox', 'slot']);
+  assert.deepEqual(waysItems({ season: 'winter', games: [], gifts: 0, all: true, make: false }).map(i => i.kind), ['all'], 'no season games: no season tile; no gifts, no gifts tile');
+  assert.equal(heroOf({ kind: 'season', season: 'winter', n: 1 }).name, 'Winter games');
+  assert.equal(heroOf({ kind: 'giftbox', n: 3 }).name, '3 gifts to open');
+  /* the row sits under Play, and All games moves to it from the end of Play */
+  const play = [{ kind: 'game', g: g('a') }];
+  const rows = homeRows({ play, all: true, ways: waysItems({ season: 'winter', games, all: true }) });
+  assert.deepEqual(rows.map(r => r.id), ['play', 'ways']);
+  assert.ok(!rows[0].items.some(i => i.kind === 'all'), 'Play does not end with All games too');
+  assert.ok(homeRows({ play, all: true }).find(r => r.id === 'play').items.some(i => i.kind === 'all'), 'with no season, Play ends with All games as before');
+});
+
+test('the season\'s games: a hand-picked list per season, only the family\'s games, in the list\'s order; they lead All games while the season is on', () => {
+  for (const s of SEASONS){ assert.ok(SEASON_GAMES[s].length >= 3, s); assert.ok(SEASON_TITLES[s], s); }
+  const pool = ['leaf-pile', 'pop-party', 'nope'].map(id => ({ id, name: id }));
+  assert.deepEqual(seasonGames('autumn', pool).map(x => x.id), ['leaf-pile', 'pop-party']);
+  assert.deepEqual(seasonGames(null, pool), []);
+  const secs = sectionsOf({ pool, season: { title: 'Autumn games', games: seasonGames('autumn', pool) } });
+  assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
+});
+
+test('Home with a season shows the bento row under Play (wide tiles); off, and Discover, do not', () => {
+  let { s, page } = build('winter');
+  try {
+    const secs = qa(s, '.hsec');
+    const bento = qa(secs[1], '.htile');
+    assert.ok(bento.length >= 1 && bento.every(t => t.classList.contains('bento')), 'the second row is the bento row');
+    assert.ok(bento.some(t => t.classList.contains('allg')), 'with All games in it');
+  } finally { page.leave(); }
+  ({ s, page } = build('off'));
+  try { assert.ok(!qa(s, '.htile').some(t => t.classList.contains('bento'))); } finally { page.leave(); }
+});

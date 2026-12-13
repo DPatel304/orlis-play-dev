@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVES } from '../src/games/animal-gym.js';
-import { poseAt, COACH_OF, COACHES, REST, LIMITS, BEATS, EXTENT, RISE, coachUnit } from '../src/games/animal-coaches.js';
+import { MOVES } from '../src/games/save-the-harvest/animal-gym.js';
+import { poseAt, COACH_OF, COACHES, REST, LIMITS, BEATS, EXTENT, RISE, coachUnit } from '../src/games/save-the-harvest/animal-coaches.js';
 
 test('every move in Animal Gym has its coach, the same animal as the move names, and a loop length', () => {
   for (const [mv, m] of Object.entries(MOVES)){

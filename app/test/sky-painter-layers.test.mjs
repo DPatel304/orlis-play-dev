@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose } from '../src/tracking/pose.js';
 import { sfx } from '../src/audio/sound.js';
-import skyPainter, { GRID, LAYERS, LAYER_ALPHA, LAYER_CLEAR, LAYER_MELT, THICK, DONE, SPREAD } from '../src/games/sky-painter.js';
-import { COVERS, BIT_KINDS, BIT_G_MAX } from '../src/games/sky-covers.js';
+import skyPainter, { GRID, LAYERS, LAYER_ALPHA, LAYER_CLEAR, LAYER_MELT, THICK, DONE, SPREAD } from '../src/games/sky-painter/game.js';
+import { COVERS, BIT_KINDS, BIT_G_MAX } from '../src/games/sky-painter/covers.js';
 import { TUNING } from '../src/tracking/tuning.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -153,7 +153,7 @@ test('the last layer ends in the picture: uncovered at DONE, the whole cover mel
 test('no tough patches and no clumps: nothing in the game spawns them; the bits that fly are soft puffs and sparkles', () => {
   const g = fresh(2);
   assert.equal(g.patches, undefined); assert.equal(g.chunks, undefined); assert.equal(g.shield, undefined);
-  const src = readFileSync(new URL('../src/games/sky-painter.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/sky-covers.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/games/sky-painter/game.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/sky-painter/covers.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /toughPatch|chunkBurst|drawChunks|_breakPatch|patchPop|TOUGH_/, 'the tough patch code is gone');
   assert.doesNotMatch(src, /case '(chunk|grain|shard|drip)'/, 'and no clump-like bit is drawn');
   for (const c of COVERS) for (const b of c.bits){

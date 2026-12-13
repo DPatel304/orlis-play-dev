@@ -47,31 +47,76 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 - `sfx`, `music`: the shared sounds and the music's intensity.
 - Beat timing: `SOFT`, `accentPulse`, `beatAt`, `pulseOf`, `secsPerBeat`, `BeatClock`, `AUDIO_OUT`.
 - Songs: `songFor`, `songPlayer`. The countdown: `COUNTDOWN_CUE`, `COUNTDOWN_WORDS`. Recorded lines: `voice`, `lineTime`.
+  The songs' notes and beats, for a game that moves to its song: `SONG_DATA`.
 
 ## 4. A round
 
 - Scores and pops: `scores`, `fxState`, `POP_FONT`, `POP`, `popText`, `popLook`, `drawScorePop`, `Juice`, `clamp`, `lerp`.
+  A palette colour as `[r, g, b]`: `rgbOf`.
+- The end-of-round burst's length: `BURST_SECS`.
 - Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.
 - The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `FONT` (its lettering font), `lettering`, `standLandmarks`.
 - HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`.
-- The picture library: `assets`, `lock`, `unwrap`.
+- The picture library: `assets`, `lock`, `unwrap`; the painted sun every outdoor game shares, `drawSun`
+  (with `sunPainted`, whether the painted picture is in use, and `SUN_EYES`, where its face's eyes sit).
 
 ## 5. Avatars and the screen around a game
 
 `Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `handsMode`, `PAGE_S` (page transition time).
 
+## 6. Game types
+
+A game written as data plus its art; the type's engine runs the round.
+- Course (0103, Ninja Course): `createCourseGame`, `SX` (where the runners stand), and the course helpers `makeCourse`,
+  `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
+- Scroll (Paint Plane): `createScrollGame` (`app/src/games/types/scroll.js`).
+- Run (Tiny Dash): `createRunGame`, and the route helpers `makeRoute`, `M`, `speedOf`, `steerRange`, `lanesFor`, `LANE`,
+  `WAGON`, `WORLD` (`app/src/games/types/run.js`, `run-route.js`).
+
+## 7. Object looks
+
+What a balloon, an apple or a toy wears: `lookFor`, `randomLook`, `lookOfColour`, `drawLook`, `paintRainbow`, `lookBit`,
+`objectColours`, `OBJECT`, `PATTERN` (`app/src/games/balloon-look.js`).
+
+## 8. The river set
+
+Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
+- Reading a paddle stroke (`app/src/games/rowing-race.js`): `newPaddler`, `paddleStep`, `swingOf`, `readFlow`,
+  `shoulders`, `handsMid`, `ramp`, `STROKE`, `GLIDE`, `FLOW_SHARE`, `SIDE`, `ANY`.
+- A child's lean, -1..1 (`app/src/games/rocket-race.js`): `torsoLean`, `leanUnit`, and `riderLeanOf` (the lean with
+  the shoulders' drift and the mouse; not the same as tracking's `leanOf`).
+- The river and its things: `riverWorld`, `fishJump`, `dock`, `mist`, `splash`, `lilyPad`, `reeds` (`kit2d/rowing.js`);
+  `raft`, `seatsFor`, `bladeNow`, `raftWake`, `noseWave`, `gem`, `coin`, `rubberDuck`, `buoy`, `gateLine`, `log`,
+  `boulder`, `fallLip`, `plunge`, `ring`, `gateStar`, `rushLines`, `beachBall`, `swimRing`, `barrel`, `bumper`,
+  `crocodile` (`kit2d/raft.js`); `bird` (`kit2d/rocket.js`).
+
+## 9. Body angles
+
+A body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test): `limbAngles`, `angleDiff`,
+`visOf`, `SEEN` (`app/src/games/labs/mirror-cubo-math.js`).
+
+## 10. The cube kid
+
+`CubeKid` (`app/src/ui/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
+can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body to one (`MATCH`, `bodyAngles`,
+`matchShape`), where the body is drawn (`BODY`, `kidBody`, `REACH`, `drawnAngles`), the cube kid drawn in a pose with its
+stars (`drawKid`, `star`, `dizzy`), and `seededRandom` for a planned round. Made for Toy Works; Mirror Me uses it too.
+Use it as `const { kidBody, drawKid } = CubeKid;`.
+
 ## 3D (`app/kit/3d.js`)
 
 All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,
 camera mapping, the director, run art, the polish kit, the studio. Plus the stage: `loadThree`, `Stage`, `WORLD_H`,
-`FG_Z`, `toWorld`, `fromWorld`.
+`FG_Z`, `toWorld`, `fromWorld`, and `strong` (a strong colour by palette name).
 
 ## Not yet in the kit
 
-Some game art still sits in shared folders and moves to its own game's folder as each game moves (0140): Pop Party's
-scene and balloon animals and the playroom toys (exported by the 2D kit today), and the per-game art in
-`app/src/kit2d/` (river, raft, ballfield, beach, rocket, leaf, glow party...) and `app/src/kit3d/` (Pterry Sky, Tumble
-Town). Those come with their game, not the kit.
+Every game now has its own folder (0140), and the per-game art that was in `app/src/kit2d/` and `app/src/kit3d/` (ballfield,
+beach, leaf, glow party, river friends, Pterry's sky, Tumble Town's town...) moved with its game. Still shared, and in the
+kit, because art is shared and never copied (a game's code lives in its folder, its pictures come from the kit): Pop
+Party's scene and balloon animals (the 2D kit exports them), the river set (section 8: five games use it), and the
+playroom toys and their flat toolkit (`app/src/ui/playroom.js`; the 2D kit exports the toys by name and the whole
+toolkit as one object, `Playroom`, which Tiny Dash uses as `Playroom as A`).
 
 Creator games made in Create use the smaller `Orlis` object (`app/kit/creator/runtime.js`), which will be built from
 this kit.

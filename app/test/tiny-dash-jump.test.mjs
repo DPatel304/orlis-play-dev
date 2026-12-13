@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RUN_JUMP } from '../src/games/tiny-dash-route.js';
+import { RUN_JUMP } from '../src/games/types/run-route.js';
 import { HOP } from '../src/tracking/jump.js';
 import { trial, count } from '../tools/playtest/td-check.mjs';
 

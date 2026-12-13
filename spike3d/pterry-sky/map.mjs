@@ -1,7 +1,7 @@
 const R = 'file:///home/user/orlis-play-dev/app/src/';
 const { pose } = await import(R + 'tracking/pose.js');
 const { default: game } = await import(R + 'games/pterry-sky.js');
-const { landH, toScene, WATER, volcanoIn } = await import(R + 'kit3d/pterry-sky.js');
+const { landH, toScene, WATER, volcanoIn } = await import(R + 'games/ptero-flight/sky-3d.js');
 import { writeFileSync } from 'node:fs';
 const DT = 1 / 30, W = 1920, H = 1080;
 const arms = (lY, rY, shY = 0.4) => { const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 1 })); Object.assign(lm[11], { x: 0.45, y: shY }); Object.assign(lm[12], { x: 0.55, y: shY }); Object.assign(lm[15], { x: 0.25, y: lY }); Object.assign(lm[16], { x: 0.75, y: rY }); return { present: true, lm, scale: 0.3, centre: { x: 0.5, y: 0.5 }, hands: { left: { x: 0.25, y: lY, speed: 0 }, right: { x: 0.75, y: rY, speed: 0 } } }; };

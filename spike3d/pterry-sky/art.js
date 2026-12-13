@@ -1,5 +1,5 @@
-/* drive the real 3D scene (app/src/kit3d/pterry-sky.js) with a made-up flight, for quick looks: window.mk.set(t), window.mk.render() */
-import { createSkyArt } from '../../app/src/kit3d/pterry-sky.js';
+/* drive the real 3D scene (app/src/games/ptero-flight/sky-3d.js) with a made-up flight, for quick looks: window.mk.set(t), window.mk.render() */
+import { createSkyArt } from '../../app/src/games/ptero-flight/sky-3d.js';
 const W = +(new URLSearchParams(location.search).get('w') || 960), H = Math.round(W * 9 / 16);
 const cv = document.getElementById('c'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
 const art = createSkyArt(); art.init(W, H);

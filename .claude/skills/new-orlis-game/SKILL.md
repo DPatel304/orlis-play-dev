@@ -37,7 +37,9 @@ ask the owner before building. A rule changes only by a new decision record.
 4. **LABS first.** A new game goes in `LABS` in `app/src/games/index.js`, never `GAMES`
    (the owner finds it in Settings > Testing > Test games). It reaches Home only when the
    owner has played it and says so.
-5. **No new song unless the owner asks for one** (0116). The Orlis music plays. When a song
+5. **No new song unless the owner asks for one** (0116). The game's theme's default song plays
+   (set `theme: '<name>'` in the game's metadata, the same name as its theme starter; the songs are
+   `THEME_SONGS` in `app/src/audio/songs.js`). When a song
    is asked for: 0080 (original, no artist or show named, made with ElevenLabs Music, built
    with `node tools/build-song.mjs --encode <id>`). Reuse existing sound effects; a new one
    goes in `tools/sfx-levels.mjs`. No spoken cues, never the computer's voice (0082).
@@ -63,6 +65,25 @@ ask the owner before building. A rule changes only by a new decision record.
     A 3D game uses the bright 3D look (0130): colours at full strength through `strong(name)` from
     `kit3d/look.js` (no pastel wash), the kit's `LOOK.light` levels (more sun, less flat fill).
 11. **Nothing on the not-building list**, ever (`docs/not-building.md`).
+12. **Theme starter, existing pieces only** (0146, 0147). Every new game starts from a theme and a
+    camera view: `startTheme(name, view)` from `kit2d` ('side', 'top', '25d') or `startTheme3D(name,
+    { pic })` from `kit3d`. It gives the whole background, the palette names and the theme's pieces
+    to stamp (`themePieces()` lists them all). Use existing pieces only. **New art (a new piece or a
+    new theme) only when the owner explicitly asks for it**; if the game seems to need one, say so on
+    the intake card and wait. Backgrounds stay very simple: layers of shared pieces, never one
+    picture painted for the game. Name the theme in the game's metadata too (`theme: 'spring'`):
+    that gives it the theme's song.
+13. **Its own folder, shared art** (0140, 0151). Every new or reworked game lives in
+    `app/src/games/<id>/` (`game.js`, `orlis.json`, its tests) and imports only its own files and the
+    kit. Art goes the other way: anything another game already draws (pieces, characters, toys, the cube
+    kid, the river set) comes from the kit, never copied into the folder. If the art you need sits in
+    another game's folder, move it to a shared place (`app/src/ui/`, `kit2d/`, `kit3d/`) and export it
+    from the kit first. Copying a little code (rules, a round's plan) is fine; copying art is not.
+14. **Blender or painted, by how much it moves** (0153). A 3D game's art is Blender models (a script in
+    `app/tools/blender/`, palette names on the materials, `model(slot)` from `kit/3d.js`, the code shape as the
+    fallback; still scenery bakes its light and is drawn unlit). A character or creature that moves a lot (walks,
+    turns, many poses) is made in Blender from the start, in 2D too. Everything else in 2D is a painted picture that
+    moves with gentle motion, pose swaps or cut-out parts. Never redo backdrops or UI for this.
 
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one
@@ -74,6 +95,8 @@ reply from the owner, and they stop most revision rounds before they start.
    - path: **quick** (kit words only, `docs/kit-words.md`, published with `orlis test`) or
      **full** (its own code and art, LABS). Recommend quick whenever the idea fits the kit's
      words; say what would need the full path;
+   - the theme and camera view (for example "Spring, side view"), and the theme pieces you'd stamp;
+     any new art the game would need, as a question (it is made only if the owner asks);
    - the parts you'd use, by name from `docs/kit-words.md` (scene, pieces, move card, sounds),
      and anything missing from the kit.
 3. **One-paragraph brief.** What the children do, what happens on a touch, the surprise
@@ -88,8 +111,8 @@ reply from the owner, and they stop most revision rounds before they start.
    a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
 2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
    Put any feedback back into the brief.
-3. **Build** on its own branch: mostly data for its game type, new art in the game's own
-   art file, the cover recipe in `ui/covers.js`, registered in `LABS`. A new detector, a
+3. **Build** on its own branch, in the game's own folder (rule 13): mostly data for its game type,
+   shared art from the kit, art only this game uses in its own art file, the cover recipe in `ui/covers.js`, registered in `LABS`. A new detector, a
    new move or a new game type is an engine change: ask first.
 4. **Check.** All must pass; never skip or loosen a test:
    - `node tools/pacing-check.mjs <id>`;

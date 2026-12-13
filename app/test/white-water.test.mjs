@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water.js';
+import game, { timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { seatsFor, oarGeom } from '../src/kit2d/raft.js';
@@ -165,7 +165,7 @@ test('there are many boinkables across the whole round: five bouncy kinds and th
 });
 
 test('no words on the screen in a whole round but the pops at the raft; the surge speeds the river up into the falls, and it eases after', async () => {
-  const { SURGE_AT } = await import('../src/games/white-water.js');
+  const { SURGE_AT } = await import('../src/games/white-water/game.js');
   players(2); const g = game.create(2); let sawWords = false, vBefore = 0, vSurge = 0, vAfter = 0;
   for (let i = 0; i < 90 * 30; i++){
     g.step(1 / 30, 1920, 1080);

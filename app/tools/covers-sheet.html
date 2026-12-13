@@ -7,7 +7,7 @@
 import { installPaperCut } from '../src/kit2d/index.js';
 import { makeCover } from '../src/ui/covers.js';
 installPaperCut();
-const IDS = [['keep-it-up', 'Keep It Up'], ['pop-party', 'Pop Party'], ['rocket-race', 'Rocket Race'], ['leaf-pile', 'Leaf Pile'], ['sky-painter', 'Sky Painter'], ['sleepy-bear', 'Sleepy Bear'], ['cubions-long-way-home', 'Cubion’s Long Way Home']];
+const IDS = [['keep-it-up', 'Keep It Up'], ['pop-party', 'Pop Party'], ['rocket-race', 'Rocket Race'], ['leaf-pile', 'Leaf Pile'], ['sky-painter', 'Sky Painter'], ['sleepy-bear', 'Sleepy Bear']];
 const only = new URLSearchParams(location.search).get('only'), ids = only ? IDS.filter(([i]) => only.split(',').includes(i)) : IDS;
 const cv = document.getElementById('c'), c = cv.getContext('2d'); c.fillStyle = '#2f2b45'; c.fillRect(0, 0, 1920, 2400);
 ids.forEach(([id, name], k) => {

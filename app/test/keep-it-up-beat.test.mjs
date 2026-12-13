@@ -3,8 +3,8 @@
    With reduced motion on, none of it happens. What counts (scoring, the schedule) is not touched: test/keep-it-up.test.mjs. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import keepItUp, { ROUND, FINALE, STAGES, SCHEDULE, BEATS, BEAT, RAIN_N, CELEBRATE, SQUASH } from '../src/games/keep-it-up.js';
-import { beachScene, sunPose } from '../src/kit2d/beach.js';
+import keepItUp, { ROUND, FINALE, STAGES, SCHEDULE, BEATS, BEAT, RAIN_N, CELEBRATE, SQUASH } from '../src/games/keep-it-up/game.js';
+import { beachScene, sunPose } from '../src/games/keep-it-up/beach.js';
 import { clearSprites } from '../src/ui/draw-cache.js';
 import { songFor } from '../src/audio/songs.js';
 import { beatAt, secsPerBeat } from '../src/audio/beat.js';

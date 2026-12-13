@@ -11,7 +11,8 @@
     "test": "node --import ./test/harness/register.mjs --test 'test/**/*.test.mjs'",
     "test:quiet": "node --import ./test/harness/register.mjs --test --test-reporter=dot 'test/**/*.test.mjs'",
     "client:web": "node client/build-web.mjs",
-    "client": "node client/build-web.mjs && npm run build:pad && tauri build"
+    "client": "node client/build-web.mjs && npm run build:pad && tauri build",
+    "check:games": "node tools/every-game.mjs --out ../.games-check/head && node tools/games-check.mjs --head ../.games-check/head --dist dist --out ../.games-check/check"
   },
   "keywords": [],
   "author": "",

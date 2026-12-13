@@ -1,6 +1,7 @@
 /* Before-and-after stills of a 3D game with the polish kit (kit3d/polish.js, 0131): a copy of tumble-town-stills.mjs for any game (GAME=pterry-sky), that skips the GL draws between pictures (fast in software
    rendering) and, with BOTH=1, takes each picture twice in the same frame: the kit off (POLISH_SWITCH, "-before") and on.
      BOTH=1 GAME=tumble-town PORT=6411 node tools/polish-stills.mjs 1c --at 4,14,52,60 --size 1920x1080 [--out dir] [--dpr 2]
+   QUERY='&models=code' adds to the page address (e.g. the code models instead of the Blender ones, for a before-and-after).
    (Original header:)
    A whole round of any live game, captured frame by frame (capture only: changes no app code), to look for pictures drawn inside pictures.
      PORT=6411 node tools/round-capture.mjs <game-id> <lineup e.g. 1m|4m> [--every 0.5] [--out dir] [--size 960x540] [--dpr 2]
@@ -50,8 +51,11 @@ const VIRTUAL = () => {
 const b = await launch(), p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: +opt('dpr', 1) });
 p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
 await p.addInitScript(`(${VIRTUAL})()`);
-await p.goto(BASE + `?game=${ID}&splash=0`);
+await p.goto(BASE + `?game=${ID}&splash=0${process.env.QUERY || ""}`);
 const pump = (n) => p.evaluate((n) => window.__pump(n), n);
+/* the Blender models (ui/model-slots.js) load in real time while the page's clock is moved by hand: wait for them before the game starts */
+await p.evaluate(() => import('/src/ui/model-slots.js')).catch(() => {});
+for (let i = 0; i < 150 && !(await p.evaluate(() => !window.__modelsReady || window.__modelsReady())); i++){ await pump(1); await p.waitForTimeout(100); }
 for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
 for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 'starting', 'lineup'].includes(window.__mode()))); i++){ await pump(5); await p.waitForTimeout(10); }
 await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); });

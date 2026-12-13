@@ -20,9 +20,57 @@ export const THEMES = {
     far: ['layer-far', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid', 0.8, 0.28, 0.55, 1.5], near: ['layer-near', 1.0, 0.3, 0.3, 1.5],
     tree: 'tree-green',
     trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+  },
+  /* Autumn: Spring's hills with their greens turned to fall colours (the owner, 2026-12-11: "and then an autumn theme and leaf pile will be in that
+     one"; the '@autumn' copies of the strips, recoloured: straw far hills, amber middle hills, a golden meadow in front), the autumn trees muted along
+     the rise. (A strip may also take a 6th and 7th entry: a palette colour laid over it and how much.) */
+  autumn: {
+    sky: ['sky.high', 'sky.horizon'],
+    clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
+    far: ['layer-far@autumn', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@autumn', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@autumn', 1.0, 0.3, 0.3, 1.5],
+    tree: 'autumn-tree',
+    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+  },
+  /* Winter: the same hills under snow (the owner, 2026-12-11: "pips way home and snowman rescue are winter themes"; the '@winter' copies of the strips,
+     turned white with pale blue shade), a softer winter sky, and snowy pines along the rise */
+  winter: {
+    sky: ['sky.mid', 'sky.horizon'],
+    clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
+    far: ['layer-far@winter', 0.66, 0.3, 0.1, 1.5, 'sky.mid', 0.3], mid: ['layer-mid@winter', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@winter', 1.0, 0.3, 0.3, 1.5],
+    tree: 'pine-snow',
+    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+  },
+  /* Summer: Keep It Up's beach (the owner, 2026-12-11: "next we need a summer theme and keep it up can be in that one"): the beach sky, the same
+     painted clouds, a calm sea from the horizon (0.54) and the sand from the shore (0.7); no trees (the palms were out of place, the owner) */
+  summer: {
+    sky: ['beach.sky', 'beach.skyLow'],
+    clouds: [['cloud-puffy', 0.14, 0.24, 0.1, 0], ['cloud-long', 0.6, 0.34, 0.04, 2], ['cloud-small', 0.4, 0.14, 0.05, 4]],
+    far: null, mid: ['layer-sea', 0.77, 0.23, 0, 1.2], near: ['layer-sand', 1.0, 0.32, 0.2, 1.2],
+    tree: null, trees: []
+  },
+  /* Neon Night: Glow Beats' night party (the owner, 2026-12-12: "Glow beats should be its own theme" ... "Neon night it is"): the same hill shapes as
+     Spring, painted dark with glowing neon edges, soft lilac wisps for clouds, a painted crescent moon (the 'moon' slot) and glowing trees standing
+     bright in front of the middle hills */
+  neon: {
+    sky: ['night.sky', 'night.dusk'],
+    clouds: [['wisp', 0.24, 0.2, 0.05, 0], ['wisp', 0.66, 0.12, 0.035, 2]],
+    far: ['layer-far@neon', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@neon', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@neon', 1.0, 0.3, 0.3, 1.5],
+    tree: 'neon-tree', bright: true, treesOn: 'mid',
+    trees: [[0.12, 0.16, 0.03, false], [0.81, 0.19, 0.03, true]]
+  },
+  /* Strange Planet: Lost Alien Ship and Last Known Position (the owner, 2026-12-12: "I want it to still look familiar to earth, but it has a bit of an alien/dino feel to it. Think of it being
+     like Dino valley + alien creatures + robots + alien plants"; strange-planet-v2 batch, hills set 1): Spring's hill shapes as a prehistoric valley with gentle volcanoes and mushroom-tree
+     ridges, a pale ringed planet in the day sky, a cloud with a tiny pterosaur, and the coral mushroom trees muted along the rise. Its creatures, robot and plants are separate pieces
+     ('alien-critter-1..3', 'friendly-robot', 'dino-long', 'dino-round', 'rock-dino', 'giant-fern', 'alien-plant') a game places itself. */
+  planet: {
+    sky: ['sky.high', 'sky.horizon'],
+    clouds: [['planet-day', 0.8, 0.17, 0.16, 1], ['cloud-dino', 0.3, 0.24, 0.07, 0], ['cloud-small', 0.58, 0.32, 0.05, 3]],
+    far: ['layer-far@planet', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@planet', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@planet', 1.0, 0.3, 0.3, 1.5],
+    tree: 'mushroom-tree',
+    trees: [[0.08, 0.2, 0.035, false], [0.33, 0.15, 0.04, true], [0.62, 0.19, 0.035, false], [0.9, 0.17, 0.04, true]]
   }
 };
-const needs = (th) => [th.far[0], th.mid[0], th.near[0], th.tree];
+const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);
 export const themeOn = (name) => !!THEMES[name] && needs(THEMES[name]).every(id => aiOn(id));
 
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
@@ -42,7 +90,7 @@ function mutedOf(im){
   }
   return cv;
 }
-const strip = (c, W, H, [id, bottom, h, shift, wide]) => drawLayer(c, W, H, id, bottom, h, { shift, wide });
+const strip = (c, W, H, [id, bottom, h, shift, wide, tint, amt]) => drawLayer(c, W, H, id, bottom, h, { shift, wide, tint: tint && color(tint), amt });
 
 export function drawTheme(c, W, H, name, o = {}){
   const th = THEMES[name]; if (!th || !themeOn(name)) return false;
@@ -52,17 +100,25 @@ export function drawTheme(c, W, H, name, o = {}){
     g.addColorStop(0, color(th.sky[0])); g.addColorStop(1, color(th.sky[1]));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
-  if (o.clouds !== false) for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h);
-  strip(c, W, H, th.far);
-  /* the trees stand along the middle strip's hilltops, their feet behind it */
-  const tree = pic(th.tree), mt = tree && mutedOf(tree), [mid, mb, mh, ms, mw] = th.mid;
-  for (const [x, h, sink, flip] of (o.trees || th.trees)){
-    const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
-    const foot = ridgeAt(mid, W, H, cx, mb, mh, { shift: ms, wide: mw }) + sink * 0.7 * H;
-    if (!mt){ drawPic(c, th.tree, cx, foot - tH / 2, tH, { flip }); continue; }
-    c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
-  }
-  strip(c, W, H, th.mid);
-  strip(c, W, H, th.near);
+  /* o.cam(c, near): a 2.5D camera (Pop Party 2.5D): moves the canvas for a layer as near as `near` (0 the sky, 1 the stage) before it is drawn, so the layers slide past each other */
+  const at = (near, draw) => { if (!o.cam) return draw(); c.save(); o.cam(c, near); draw(); c.restore(); };
+  if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h); });
+  if (o.strips === false) return true;   /* just the sky and its clouds (a game drawing its own ground) */
+  if (th.far) at(0.25, () => strip(c, W, H, th.far));
+  /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
+     bright and in front of the last strip (a beach's palms, say) */
+  const trees = () => {
+    const on = th[th.treesOn || 'mid'], tree = pic(th.tree), mt = !th.bright && tree && mutedOf(tree), [sid, sb, sh, ss, sw] = on;
+    for (const [x, h, sink, flip] of (o.trees || th.trees)){
+      const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
+      const foot = ridgeAt(sid, W, H, cx, sb, sh, { shift: ss, wide: sw }) + sink * 0.7 * H;
+      if (!mt){ drawPic(c, th.tree, cx, foot - tH / 2, tH, { flip }); continue; }
+      c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
+    }
+  };
+  if (th.tree && !th.bright) at(0.45, trees);
+  at(0.5, () => strip(c, W, H, th.mid));
+  at(0.75, () => strip(c, W, H, th.near));
+  if (th.tree && th.bright) at(0.8, trees);
   return true;
 }

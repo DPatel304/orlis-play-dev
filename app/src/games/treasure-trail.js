@@ -31,11 +31,11 @@ import { JumpWatch, HOP } from '../tracking/jump.js';
 import { DuckWatch } from '../tracking/duck.js';
 import { ArmsUpWatch, armsUpOf } from '../tracking/arms-up.js';
 import { RunWatch } from '../tracking/run-in-place.js';
-import { leanOf } from './white-water.js';
+import { leanOf } from './white-water/game.js';
 import { crew } from '../ui/crew.js';
 import { body, cuboFigure } from '../ui/avatar-art.js';
 import { PAGE_S } from '../ui/transition.js';
-import * as A from './treasure-trail-art.js';
+import * as A from './pips-way-home/treasure-trail-art.js';
 
 /* ---------- the story ---------- */
 export const STORY = {

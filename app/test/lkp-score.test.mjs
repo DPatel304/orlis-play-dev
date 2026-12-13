@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, SCORE } from '../src/games/lkp-game.js';
+import game, { story, SCORE } from '../src/games/last-known-position/game.js';
 import { scores } from '../src/games/common.js';
 import { pose } from '../src/tracking/pose.js';
 

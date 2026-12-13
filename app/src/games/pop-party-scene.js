@@ -17,7 +17,7 @@
 
 import { color, alpha } from './assets/palette.js';
 import { drawSun } from './assets/props.js';
-import { aiOn, pic } from '../ui/art-slots.js';
+import { aiOn, pic, tinted } from '../ui/art-slots.js';
 import { drawTheme, themeOn } from '../ui/themes.js';
 import { vband, scaledTo } from '../ui/draw-cache.js';
 
@@ -164,8 +164,11 @@ export class Scene {
       c.fillStyle = sky; c.fillRect(0, 0, W, H);
     }
 
+    /* (this.cam: Pop Party 2.5D's camera, see themes.js drawTheme's o.cam; unset in Pop Party) */
+    if (this.cam){ c.save(); this.cam(c, 0); }
     this._sun(c, W, H, L);
     this._clouds(c, W, H, L, 0, 0.8);
+    if (this.cam) c.restore();
     if (this.rainbow > 0.01) this._rainbow(c, W, H);
     /* the painted meadow: its hills and flowers (its sky is clear, so the sky, the sun and the clouds above stay the scene's own, through the day) */
     if (this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')) && this._painted(c, W, H, L)){
@@ -191,7 +194,8 @@ export class Scene {
     if (!(this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')))) this._grass(c, W, H, ground);      /* (the painted meadow has its own grass and flowers along the front) */
     this._flowers(c, W, H);
     if (!this.lite) this._petals(c, W, H);
-    this._grain(c, W, H);
+    /* (the paper grain belongs to the code meadow; the painted look is clean, no grain: kit rule 7) */
+    if (!(this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')))) this._grain(c, W, H);
   }
 
   /* the painted meadow, lit for the time of day the way the code hills are (the light colour by its amount, then the dusk's darkening):
@@ -199,15 +203,15 @@ export class Scene {
   _painted(c, W, H, L){
     const spring = themeOn('spring'), im = spring ? null : pic('meadow-backdrop');
     if ((!spring && !im) || typeof document === 'undefined') return false;
-    const step = Math.round(this.p * 12), key = `${W}x${H}|${step}|${spring ? 'spring' : im.src || ''}`;
-    if (this._pKey !== key){
+    const step = Math.round(this.p * 12), key = this.cam ? null : `${W}x${H}|${step}|${spring ? 'spring' : im.src || ''}`;   /* (with a moving camera it is drawn afresh each frame) */
+    if (key === null || this._pKey !== key){
       const cv = this._pCv || (this._pCv = document.createElement('canvas'));
       if (!cv.getContext) return false;
-      cv.width = W; cv.height = H; const g = cv.getContext('2d'); if (!g) return false;
+      if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } const g = cv.getContext('2d'); if (!g) return false;
       const Ls = lighting(step / 12);
       g.clearRect(0, 0, W, H);
       /* Spring's land only (its hills, trees and meadow): the sky, the sun and the clouds stay the scene's own, through the day */
-      if (spring) drawTheme(g, W, H, 'spring', { sky: false, clouds: false }); else g.drawImage(im, 0, 0, W, H);
+      if (spring) drawTheme(g, W, H, 'spring', { sky: false, clouds: false, cam: this.cam }); else g.drawImage(im, 0, 0, W, H);
       g.globalCompositeOperation = 'source-atop';
       if (Ls.amt > 0){ g.fillStyle = css(Ls.light, Ls.amt); g.fillRect(0, 0, W, H); }
       if (Ls.dark > 0){ g.fillStyle = css(BLACK, Ls.dark); g.fillRect(0, 0, W, H); }
@@ -272,8 +276,22 @@ export class Scene {
       const x = ((cl.seed + this.t * cl.speed * (1 + Math.max(0, this.wind) * 0.4)) % 1) * (W + w * 2) - w
                 + this._shift(0.012 * cl.s, W);
       /* on the beat the clouds lift a hair, the near ones more */
-      cloud(c, x, H * cl.y - H * 0.004 * this.beat.pulse * (0.4 + cl.s * 0.5), w, col, 0.55 + cl.s * 0.3);
+      const y = H * cl.y - H * 0.004 * this.beat.pulse * (0.4 + cl.s * 0.5);
+      if (!this._paintedCloud(c, cl, x, y, w)) cloud(c, x, y, w, col, 0.55 + cl.s * 0.3);
     }
+  }
+
+  /* the shared painted clouds (the art audit, 2026-12-13: Pop Party was the last game drawing its own): the big, middle and small ones are
+     cloud-puffy, cloud-long and cloud-small, as wide as the code clouds were, warmed toward the dusk's cloud colour in the day's twelve steps
+     (so a tint is made at most thirteen times a slot); far ones a little see-through, as the code's were. False: no picture, the code cloud. */
+  _paintedCloud(c, cl, x, y, w){
+    const id = cl.s > 1.2 ? 'cloud-puffy' : cl.s > 0.8 ? 'cloud-long' : 'cloud-small', im = pic(id);
+    if (!im) return false;
+    const L = lighting(Math.round(this.p * 12) / 12);
+    const src = (typeof document !== 'undefined' && tinted(id, css(L.cloud))) || im;
+    const pw = w * 1.15, ph = pw * im.height / im.width;
+    c.save(); c.globalAlpha *= 0.7 + cl.s * 0.2; c.drawImage(src, x - pw / 2, y - ph / 2, pw, ph); c.restore();
+    return true;
   }
 
   _rainbow(c, W, H){

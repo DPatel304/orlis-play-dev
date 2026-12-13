@@ -53,17 +53,17 @@ test('the runners are the boldest thing: every player colour is at least 25 delt
 });
 
 test('the touch colours and the ink edge are for the treats alone: no scenery, no obstacle wears them', () => {
-  const art = readFileSync(new URL('../src/games/playroom-art.js', import.meta.url), 'utf8'), zones = readFileSync(new URL('../src/games/playroom-zones.js', import.meta.url), 'utf8');
+  const art = readFileSync(new URL('../src/ui/playroom.js', import.meta.url), 'utf8'), zones = readFileSync(new URL('../src/games/tiny-dash/playroom-zones.js', import.meta.url), 'utf8');
   const a = art.indexOf('-- the treats'), b = art.indexOf('/* the toy box of the finish');
   assert.ok(a > 0 && b > a, 'the treats section is marked');
   const outside = (s, re) => { const out = []; let m; const g = new RegExp(re, 'g'); while ((m = g.exec(s))) if (!(m.index > a && m.index < b)) out.push(m[0]); return out; };
-  assert.deepEqual(outside(art, "'touch\\.\\w+'"), [], 'a touch colour outside the treats (playroom-art.js)');
-  assert.deepEqual(outside(art, '\\bedge\\(Q'), [], 'an ink edge outside the treats (playroom-art.js)');
+  assert.deepEqual(outside(art, "'touch\\.\\w+'"), [], 'a touch colour outside the treats (ui/playroom.js)');
+  assert.deepEqual(outside(art, '\\bedge\\(Q'), [], 'an ink edge outside the treats (ui/playroom.js)');
   assert.ok(!/touch\./.test(zones), 'a touch colour in the zones');
   assert.ok(!/shade\.ink/.test(zones.replace(/\/\*[\s\S]*?\*\//g, '')), 'the ink edge in the zones');
 });
 
 test('no gradient inside an object and no grain: gradients are only in the zones\' big background layers', () => {
-  const art = readFileSync(new URL('../src/games/playroom-art.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/createLinearGradient|createRadialGradient|createPattern|putImageData/.test(art), 'playroom-art.js (the toys and live pieces) has no gradient, pattern or grain');
+  const art = readFileSync(new URL('../src/ui/playroom.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/createLinearGradient|createRadialGradient|createPattern|putImageData/.test(art), 'ui/playroom.js (the toys and live pieces) has no gradient, pattern or grain');
 });

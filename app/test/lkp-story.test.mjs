@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story } from '../src/games/lkp-game.js';
-import { Captain, Scene, script, NAMES } from '../src/games/lkp-captain.js';
-import { INTRO_BEATS, CRASH_SHOT, TITLE_CARD, DARK, WAKE, WATCH, NOTICE, OUT_TIME, RING_FIRST, SAID, WIGGLE, PLAY, GO, MOVE_MAX, RING_MAX, RISE_MAX, START } from '../src/games/lkp-intro.js';
-import { RUN } from '../src/games/lkp-art.js';
-import { REST_MAX, SPEED } from '../src/games/lkp-game.js';
+import game, { story } from '../src/games/last-known-position/game.js';
+import { Captain, Scene, script, NAMES } from '../src/games/last-known-position/captain.js';
+import { INTRO_BEATS, CRASH_SHOT, TITLE_CARD, DARK, WAKE, WATCH, NOTICE, OUT_TIME, RING_FIRST, SAID, WIGGLE, PLAY, GO, MOVE_MAX, RING_MAX, RISE_MAX, START } from '../src/games/last-known-position/intro.js';
+import { RUN } from '../src/games/last-known-position/art.js';
+import { REST_MAX, SPEED } from '../src/games/last-known-position/game.js';
 import { lineTime } from '../src/audio/voice.js';
 import { pose } from '../src/tracking/pose.js';
 

@@ -16,16 +16,16 @@
    import { CATALOGUE } from '../kit2d/assets.js'. */
 import { color, alpha, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
 import { PLAYER_FAVS } from '../tracking/pose-shared.js';
-import popParty from '../games/pop-party.js';
+import popParty from '../games/pop-party/game.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { lookOfColour } from '../games/balloon-look.js';
-import { AUTUMN, leaf } from '../games/leaf-pile.js';
-import { bearHead } from '../games/sleepy-bear.js';
-import { drawBlock } from '../games/stack-it-high.js';
-import { SHAPES } from '../games/stack-blocks.js';
-import { background as skyBackground, whale, hotAir } from '../games/sky-painter.js';
+import { AUTUMN, leaf } from '../games/leaf-pile/game.js';
+import { bearHead } from '../games/sleepy-bear/game.js';
+import { drawBlock } from '../games/stack-it-high/game.js';
+import { SHAPES } from '../games/stack-it-high/blocks.js';
+import { background as skyBackground, whale, hotAir } from '../games/sky-painter/game.js';
 import { assets as library } from '../games/assets/index.js';
-import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from './beach.js';
+import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from '../games/keep-it-up/beach.js';
 
 /* ---------- fitting ---------- */
 const SCRATCH = 960;                         /* the size of the sheet an object is painted on before it is cropped and fitted */
@@ -130,7 +130,6 @@ for (const [id, name, col] of [['amber', 'Autumn leaf', 'autumn.amber']]){
 }
 /* pieces from the Create library (app/src/games/assets), as the games that use them draw them */
 const lib = (id, name, category, from, o = {}) => add('lib-' + id, name, category, from, fit((c, S) => library.draw(c, id, S / 2, S / 2, S * 0.7, o)));
-lib('tree', 'Tree', cat.nature, ['peekaboo']);
 lib('flower', 'Flower', cat.nature, ['pop-party']);
 lib('sun', 'Sun', cat.nature, ['pop-party', 'sky-painter']);
 lib('cloud', 'Cloud', cat.nature, ['pop-party', 'sky-painter']);

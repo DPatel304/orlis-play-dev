@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import animalGym, { WARMUP, ORDER, BEAT, STUCK, CAP, COOL, ROUND, REPS, TEACH, SETS, triesOf } from '../src/games/animal-gym.js';
+import animalGym, { WARMUP, ORDER, BEAT, STUCK, CAP, COOL, ROUND, REPS, TEACH, SETS, triesOf } from '../src/games/save-the-harvest/animal-gym.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 /* a standing player: nose, shoulders, hips, knees, wrists - in screen shares, 0.3 body size */

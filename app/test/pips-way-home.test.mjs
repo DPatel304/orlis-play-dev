@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { STORY, SURPRISES, dealIgloos, leader, sideOf, thirdOf, reachable, trekSecs, SETTLE, HOLD, PICKED, SLIDE, STRETCH, BEATS, SURPRISE, FOUND, AUTO_PICK } from '../src/games/pips-way-home.js';
+import game, { STORY, SURPRISES, dealIgloos, leader, sideOf, thirdOf, reachable, trekSecs, SETTLE, HOLD, PICKED, SLIDE, STRETCH, BEATS, SURPRISE, FOUND, AUTO_PICK } from '../src/games/pips-way-home/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;

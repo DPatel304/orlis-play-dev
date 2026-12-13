@@ -30,7 +30,7 @@ const BALLOON = '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25
 const TRAIN = '<rect x="18" y="38" width="44" height="26" rx="5" fill="#fff"/><rect x="26" y="26" width="14" height="14" rx="3" fill="#fff"/><rect x="62" y="44" width="22" height="20" rx="4" fill="#fff"/><circle cx="30" cy="70" r="7" fill="#fff"/><circle cx="52" cy="70" r="7" fill="#fff"/><circle cx="74" cy="70" r="6" fill="#fff"/>';
 export const PACKAGES = {
   'pop-party': {
-    entry: 'src/games/pop-party.js',
+    entry: 'src/games/pop-party/game.js',
     manifest: {
       id: 'pop-party', name: 'Pop Party', version: '1.4', by: 'Orlis Play',
       blurb: 'Reach up and pop the balloons before they float away',
@@ -63,6 +63,8 @@ export const PACKAGES = {
   }
 };
 
+const SRC = resolve(root, 'src') + '/';
+const KEEP = new Set([resolve(root, 'src/ui/paper-cut.js')]);
 const standIns = {
   name: 'orlis-stand-ins',
   setup(b){
@@ -70,6 +72,9 @@ const standIns = {
       if (!args.resolveDir || /^[@a-z]/i.test(args.path) && !args.path.startsWith('.')) return;
       const full = resolve(args.resolveDir, args.path);
       if (STANDIN[full]) return { path: STANDIN[full] };
+      /* The app's own modules are pure (they declare things; nothing runs on import) apart from KEEP, so a game built through the kit
+         (kit/index.js re-exports the whole platform) carries only the parts it uses, as when it imported them one by one (0140). */
+      if (full.startsWith(SRC) && !KEEP.has(full)) return { path: full, sideEffects: false };
     });
   }
 };

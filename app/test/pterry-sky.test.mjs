@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { FLOCK, artOf, disposeArt, PterrySky, LANE } from '../src/games/pterry-sky.js';
-import ptero, { ROUND, ALT_MIN, ALT_MAX, WONDERS } from '../src/games/ptero-flight.js';
-import { createSkyArt, landH, flyBase, toScene, hash2, U, VS, FLY0, WATER } from '../src/kit3d/pterry-sky.js';
+import game, { FLOCK, artOf, disposeArt, PterrySky, LANE } from '../src/games/ptero-flight/game.js';
+import ptero, { ROUND, ALT_MIN, ALT_MAX, WONDERS } from '../src/games/ptero-flight/painted.js';
+import { createSkyArt, landH, flyBase, toScene, hash2, U, VS, FLY0, WATER } from '../src/games/ptero-flight/sky-3d.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;

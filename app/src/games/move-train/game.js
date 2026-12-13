@@ -148,6 +148,7 @@ const SAY_MIN = 1.6;
 
 export default {
   id: 'move-train', name: 'Move Train', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('toy.red'), secs: ROUND, noHands: true,
+  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['clap', 'jump', 'reach'],
   create(n){ return new MoveTrain(n); },
   timeline(){ return timeline(); }

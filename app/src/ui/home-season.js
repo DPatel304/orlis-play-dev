@@ -1,0 +1,23 @@
+/* Home on the season's land (decision 0149; the owner picked "Today's Home on the land" from three calmer mock-ups, 2026-12-12, after the fully dressed Home
+   of 0148 was "too busy again"). Home keeps its own look; only its backdrop changes: the season's painted theme (ui/themes.js: its sky, clouds, land and
+   trees) in place of the highlighted game's blurred art, shown sharp under Home's usual dimming. Which season: ui/home-theme.js.
+
+     seasonReady(season)              -> are that theme's pictures there?
+     seasonPicture(season, w, h)      -> a data URL of it, made once per season and size; null while its pictures are loading (or with the code art) */
+import { drawTheme, themeOn } from './themes.js';
+import { SEASONS } from './home-theme.js';
+
+export const seasonReady = (season) => SEASONS.includes(season) && themeOn(season);
+
+const made = new Map();
+export function seasonPicture(season, w = 1600, h = 900){
+  const key = `${season}:${w}x${h}`;
+  if (made.has(key)) return made.get(key);
+  if (typeof document === 'undefined' || !seasonReady(season)) return null;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const c = cv.getContext && cv.getContext('2d'); if (!c) return null;
+  if (!drawTheme(c, w, h, season, { t: 0 })) return null;
+  let url = null; try { url = cv.toDataURL('image/jpeg', 0.88); } catch (e){ return null; }
+  made.set(key, url);
+  return url;
+}

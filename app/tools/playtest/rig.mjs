@@ -17,7 +17,7 @@
    own picture scale (picture height of the person / real height). */
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
-import { POSES as SAP_POSES } from '../../src/games/labs/strike-a-pose-poses.js';
+import { POSES as SAP_POSES } from '../../src/games/strike-a-pose/poses.js';
 
 export const W = 1920, H = 1080, A = 16 / 9;
 const LEAN_SIGN = 1;
@@ -1332,19 +1332,6 @@ export const BRAINS = {
       let move = { apple: 'reach', pear: 'jump', berry: 'squat', raven: 'flap' }[g.kind];
       if (g.kind === 'pear' && g.reachOk) move = 'reach';       /* the words say "Hop or reach up high!": a person who can't hop reaches */
       doMove(p, move, now, dt);
-    }
-  },
-
-  /* ------------------------------------------------------------ the story: copy the card, if you like */
-  'cubions-long-way-home': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst, card = g.card && g.card();
-      if (!card){ p.state = 'wait'; p.mem.cardAt = null; p.releaseHands(now); return; }
-      if (p.mem.cardAt == null){ p.mem.cardAt = now + 0.3; p.mem.movePh = 0; }
-      if (now < p.mem.cardAt){ p.state = 'wait'; return; }
-      p.state = 'on';
-      const m = { reach: 'reach', jump: 'jump', flap: 'flap', squat: 'squat' }[card];
-      if (m) doMove(p, m, now, dt);
     }
   },
 

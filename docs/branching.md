@@ -19,6 +19,33 @@ project thread about anything big, and the `stable` tag is the way back from a b
 To turn the gate back on, revert the change to `.github/workflows/owner-ok.yml` (0139's version).
 Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
 
+## Fences and flags (the safeguards, 2026-12-13)
+- **Fences** (`app/test/game-imports.test.mjs`, part of App tests): a game imports only its own folder and the kit; no game
+  reaches into another game's folder; nothing outside a game's folder reaches into it except the catalogue
+  (`app/src/games/index.js`); no new files in the flat games folder. The older reaches still there are listed in
+  `app/test/fences-known.json`, which may only shrink.
+- **Flags** (Owner OK): a PR that touches Home gets the label `touches Home`, one that touches the kit or shared art gets
+  `touches kit` (`tools/touches.mjs` decides). Labels only: they never block or ask for a review.
+
+## Games and Home check (the safeguards, 2026-12-13)
+`.github/workflows/games.yml`, required like the tests. On every PR it opens Home, All games and every game in headless
+Chromium, plays each for a moment, keeps a picture of each, and does the same for main (kept per commit, so usually
+from the cache). `app/tools/games-check.mjs` then judges:
+- **Plays cleanly:** a page or console error, a game that never gets past How to play, or a blank picture fails the
+  check (unless it was already so on main). The crash catcher's own log line counts as an error.
+- **Pictures:** Home and All games are drawn the same every time, so a PR that touches only some games' own folders
+  fails if either looks different. Games never draw exactly the same twice, so a game that looks different is listed
+  as a note, never a failure.
+- **Kit and shared changes** (`touches kit` / `touches Home`): any picture may change. Nothing fails on pictures; the
+  check comments on the PR with the list and the before-and-after pictures inline (kept on the branch
+  `pictures/pr-<n>`, replaced each run). **Claude looks at those pictures for every kit or shared-art PR it opens
+  before calling it done** (`git fetch origin pictures/pr-<n>`). Only then: no tokens are spent on other PRs.
+- **Performance budget** (`app/budget.json`): app size, biggest code file, biggest file, growth in one PR, and a game
+  that takes much longer to start and play than on main. Raising a limit is a deliberate change, said in the PR.
+- **Nightly:** each night (08:00 UTC) it plays every game for 15 s on main, and opens or adds to an issue labelled
+  `nightly` if anything is wrong. Actions > Games and Home > Run workflow does the same at any time.
+Try it locally from `app/`: `npm run check:games` (pictures in `.games-check/`).
+
 ## The "stable" tag
 `stable` marks the last build Dharmesh played on the TV and was happy with. Each time it moves, a dated tag
 `played-YYYY-MM-DD` is left on the same commit, so the history of good builds stays.
@@ -40,5 +67,5 @@ A separate release branch, so the TV only gets builds the owner promotes (item 4
 
 ## The GitHub settings behind this
 Settings > General: "Allow auto-merge" and "Automatically delete head branches" on.
-Settings > Branches, rule for `main`: pull request required (0 approvals); status checks App tests, Server tests and
-Owner OK required (branches need not be up to date); "Do not allow bypassing the above settings" on.
+Settings > Branches, rule for `main`: pull request required (0 approvals); status checks App tests, Server tests,
+Owner OK and Games and Home required (branches need not be up to date); "Do not allow bypassing the above settings" on.

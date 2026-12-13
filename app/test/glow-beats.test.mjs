@@ -6,14 +6,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats.js';
-import * as GB from '../src/games/glow-beats.js';
+import game, { SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
+import * as GB from '../src/games/glow-beats/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
 import { beatAt } from '../src/audio/beat.js';
 import { BeatClock, SNAP, STALL } from '../src/audio/beat-clock.js';
-import { PAD_COLS, PAD_R, drawSolidPad, drawSnake, flightE, flyPoint, FLY, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, party, roadShapeAt, roadLine } from '../src/kit2d/glow-party.js';
+import { PAD_COLS, PAD_R, drawSolidPad, drawSnake, flightE, flyPoint, FLY, roadSpeed, roadDist, roadAt, archesOf, SPEEDS, ROAD, party, roadShapeAt, roadLine } from '../src/games/glow-beats/glow-party.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SONG = songFor('glow-beats');
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };

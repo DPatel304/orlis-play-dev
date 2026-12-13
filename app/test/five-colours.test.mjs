@@ -134,7 +134,7 @@ const PLAYER_HEX = new Set(PLAYER_FAVS.map(n => PALETTE.fav[n].toLowerCase()));
 
 /* Purple is the new player colour (0108): not one raw purple code (the player's #a855f7) may be left in any game, kit or screen, where a purple object used to be. The other four codes were raw in these
    few places before 0108 (a legacy game's gold coins, green fountain and dot; a poster's tower; the preview's own player), counted here so they cannot spread; they move onto the palette when those files are next worked on (0078). */
-const GRANDFATHERED = { 'src/games/lkp-art.js': 4, 'src/games/lkp-zip.js': 1, 'src/ui/posters.js': 1, 'src/create/preview.js': 2 };
+const GRANDFATHERED = { 'src/games/last-known-position/art.js': 4, 'src/games/last-known-position/zip.js': 1, 'src/ui/posters.js': 1, 'src/create/preview.js': 2 };
 test('no game, kit or screen draws with a raw player colour code: purple not at all, the other four never more than before', () => {
   const found = {};
   for (const d of ['src/games', 'src/kit2d', 'src/kit3d', 'src/ui', 'src/create']) for (const p of files(join(root, d))){
@@ -153,23 +153,24 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
   /* the only places the games and kits name fav.* at all, each with what it is for; a new one has to be argued for here */
   const ALLOWED = {
     'src/games/assets/props.js': 'a hand orb\'s glow when it has no colour of its own (the player\'s colour is handed in)',
-    'src/games/ptero-flight.js': 'the sky\'s top colour and the teal glider (teal is an object colour, not a player colour)',
-    'src/games/tiny-dash-stages.js': 'the runner\'s colour, from the crew\'s look',
-    'src/games/ninja-course-stages.js': 'the lane\'s start flag: its player\'s colour from the crew',
-    'src/games/pop-party.js': 'the card\'s accent',
+    'src/games/ptero-flight/painted.js': 'the sky\'s top colour and the teal glider (teal is an object colour, not a player colour)',
+    'src/games/tiny-dash/stages.js': 'the runner\'s colour, from the crew\'s look',
+    'src/games/ninja-course/stages.js': 'the lane\'s start flag: its player\'s colour from the crew',
+    'src/games/pop-party/game.js': 'the card\'s accent',
+    'src/games/pop-party-25d/pop-party.js': 'the card\'s accent (its copy of Pop Party)',
+    'src/games/pop-party-3d/pop-party.js': 'the card\'s accent (its copy of Pop Party)',
     'src/games/pop-party-scene.js': 'orange, a sunset cloud (orange is not a player colour)',
     'src/games/hud.js': 'the pill\'s fallback colour before a player has one',
-    'src/games/story-player.js': 'a story card\'s accent',
     'src/games/rocket-race.js': 'the name of the player\'s colour from PLAYER_COLORS',
     'src/games/rowing-race.js': 'the name of the player\'s colour from PLAYER_COLORS (as Rocket Race)',
-    'src/games/white-water.js': 'the name of the player\'s colour from PLAYER_COLORS (as River Row)',
-    'src/kit2d/figure-side.js': 'the character\'s own colour from its look',
+    'src/games/white-water/game.js': 'the name of the player\'s colour from PLAYER_COLORS (as River Row)',
+    'src/games/ninja-course/figure-side.js': 'the character\'s own colour from its look',
     'src/kit2d/assets.js': 'the crew and hand-orb assets, in the five player colours',
     'src/kit3d/character.js': 'the character\'s own colour from its look', 'src/kit3d/geo.js': 'the character\'s own colour from its look', 'src/kit3d/run-art.js': 'the runner, from the crew\'s look',
     'src/games/labs/pad-lab.js': 'a lab', 'src/games/labs/mirror-cubo.js': 'a lab',
     'src/games/treasure-trail.js': 'a child\'s sparkle between the choices, in that child\'s own colour (from PLAYER_COLORS)',
-    'src/games/pips-way-home.js': 'a child\'s sparkle on the trail, in that child\'s own colour (from PLAYER_COLORS)',
-    'src/games/labs/mirror-me.js': 'Cubo himself, always the blue one (0042), when he leads or copies'
+    'src/games/pips-way-home/game.js': 'a child\'s sparkle on the trail, in that child\'s own colour (from PLAYER_COLORS)',
+    'src/games/mirror-me/game.js': 'Cubo himself, always the blue one (0042), when he leads or copies'
   };
   const seen = {};
   for (const d of ['src/games', 'src/kit2d', 'src/kit3d']) for (const p of files(join(root, d))){

@@ -4,7 +4,7 @@
    Used by tools/pips-way-home-stills.mjs and tools/pips-way-home-movie.mjs. */
 import { pose } from '../src/tracking/pose.js';
 import { color } from '../src/games/assets/palette.js';
-import game, { SETTLE, PICKED } from '../src/games/pips-way-home.js';
+import game, { SETTLE, PICKED } from '../src/games/pips-way-home/game.js';
 const q = new URLSearchParams(location.search), shot = q.get('shot') || 'cross', n = +(q.get('n') || 4), dpr = +(q.get('dpr') || 1);
 const cv = document.getElementById('c'); cv.width = 1920 * dpr; cv.height = 1080 * dpr; cv.style.width = '1920px'; const c = cv.getContext('2d');
 pose.mouse.active = false;

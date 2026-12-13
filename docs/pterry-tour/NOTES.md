@@ -58,7 +58,7 @@ The game is 90 s ("1:30" clock, top right) and the sky goes dawn, day, sunset ac
 - Music: the app's ukulele band (the shared one, not a Pterry song; Pterry has no song of its own). Intensity is 0.15 (quiet fingerpicking) for the first 30 s, then rises steadily to about 0.9 by 80 s, then **1.0 and up a key for the last ten seconds** (`app/src/main.js` lines 735-739). So the round gets louder and busier as it goes, ends at its loudest, and Pterry does not set its own mood.
 - Voice: the first words ("Spread your arms!") are spoken once.
 
-## Everything findable (from `app/src/games/ptero-flight.js`)
+## Everything findable (from `app/src/games/ptero-flight/painted.js`)
 
 There is no hidden content in the code: no rare finds, no secrets, no variants by chance, no night/day special, nothing that depends on where you fly. Everything below is the whole list.
 

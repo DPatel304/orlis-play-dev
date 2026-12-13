@@ -2,35 +2,33 @@
    returning an object with step/draw/hud/tally/winner/value. The shell owns
    the camera, the clock, the HUD, pausing and every screen around the round -
    adding a game means adding a file and a line here. */
-import popParty from './pop-party.js';
-import lastKnownPosition from './lkp-game.js';
-import castleDefense from './castle-defense.js';
-import sleepyBear from './sleepy-bear.js';
-import leafPile from './leaf-pile.js';
-import stackItHigh from './stack-it-high.js';
-import skyPainter from './sky-painter.js';
-import keepItUp from './keep-it-up.js';
-import saveTheHarvest from './save-the-harvest.js';
-import { makeStory } from './story-player.js';
-import peekaboo from './peekaboo.js';
+import popParty from './pop-party/game.js';
+import lastKnownPosition from './last-known-position/game.js';
+import sleepyBear from './sleepy-bear/game.js';
+import leafPile from './leaf-pile/game.js';
+import stackItHigh from './stack-it-high/game.js';
+import skyPainter from './sky-painter/game.js';
+import keepItUp from './keep-it-up/game.js';
+import saveTheHarvest from './save-the-harvest/game.js';
 import padLab from './labs/pad-lab.js';
 import mirrorCubo from './labs/mirror-cubo.js';
-import strikeAPose from './labs/strike-a-pose.js';
-import mirrorMe from './labs/mirror-me.js';
-import lostAlienShip from './labs/lost-alien-ship.js';
-import snowmanRescue from './labs/snowman-rescue.js';
-import tinyDash from './tiny-dash.js';
-import ninjaCourse from './ninja-course.js';
-import whiteWater from './white-water.js';
-import glowBeats from './glow-beats.js';
-import bigSwing from './big-swing.js';
-import paintPlane from './paint-plane.js';
+import strikeAPose from './strike-a-pose/game.js';
+import mirrorMe from './mirror-me/game.js';
+import lostAlienShip from './lost-alien-ship/game.js';
+import snowmanRescue from './snowman-rescue/game.js';
+import popParty3d from './pop-party-3d/game.js';
+import popParty25d from './pop-party-25d/game.js';
+import tinyDash from './tiny-dash/game.js';
+import ninjaCourse from './ninja-course/game.js';
+import whiteWater from './white-water/game.js';
+import glowBeats from './glow-beats/game.js';
+import bigSwing from './big-swing/game.js';
+import paintPlane from './paint-plane/game.js';
 import moveTrain from './move-train/game.js';
-import appleCatch from './apple-catch.js';
-import pipsWayHome from './pips-way-home.js';
-import tumbleTown from './tumble-town.js';
-import pterrySky from './pterry-sky.js';
-import cubionsLongWayHome from '../stories/cubions-long-way-home.js';
+import appleCatch from './apple-catch/game.js';
+import pipsWayHome from './pips-way-home/game.js';
+import tumbleTown from './tumble-town/game.js';
+import pterrySky from './ptero-flight/game.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
@@ -42,7 +40,7 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
    (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, makeStory(cubionsLongWayHome), lastKnownPosition, castleDefense, peekaboo]
+export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, lastKnownPosition]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -56,11 +54,13 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Pip's Way Home, a choose-your-way story (docs/pips-way-home/README.md): a lost baby penguin, four choices made by leaning and jumping, every way leads home; it replaced Treasure Trail in Labs on 2026-12-09 (the owner's choice, 0137; treasure-trail.js stays, listed nowhere); a test game until the owner has played it) */
 /* (Tumble Town, a 3D chain-reaction game in a candy town (docs/tumble-town/README.md): crank, run on the spot and arms up wind and fire a trebuchet, lean to steer the ball, and the town tumbles like dominoes; no timer; a test game until the owner has played it) */
 /* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
-export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue]
+/* (Pop Party 2.5D: the same game with the painted Spring pictures standing at depths and a slow camera swaying round the stage; a test game, compared with Pop Party 3D) */
+/* (Pop Party 3D: the same game as Pop Party drawn in real 3D on the 3D Spring meadow, to compare 2D, 2.5D and 3D (the owner, 2026-12-11); a test game) */
+export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
-   It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119). */
+   It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
 /* Mirror Cubo (the tracking test: a Cubo copies each body, with the tracker's numbers on screen) is a tool, not a game: it left LABS on 2026-12-11
    (the playtest: a screen of tables among the owner's test games). Still opened by its address, ?game=mirror-cubo. */
 const FIXTURES = [padLab, mirrorCubo];

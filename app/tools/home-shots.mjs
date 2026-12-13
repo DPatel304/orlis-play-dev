@@ -1,5 +1,5 @@
 /* Stills of the REAL app's new Home and launch sequence (the owner-approved mock-up, docs/home/mock/, built into the app on 2026-12-02), to ../docs/home/app/:
-     node tools/home-shots.mjs            -> home-rocket-race.jpg, home-keep-it-up.jpg, home-library.jpg, launch-1..4.jpg, cover-cubions-long-way-home.jpg, cubo-faces.jpg
+     node tools/home-shots.mjs            -> home-rocket-race.jpg, home-keep-it-up.jpg, home-library.jpg, launch-1..4.jpg, cubo-faces.jpg
      node tools/home-shots.mjs video [out.mp4]   -> a ~15 s 1920x1080 mp4 of the real app: Home idle, the highlight moving, a pick, the launch with the sting, into the game
    Starts vite on port 6198 itself and stops it afterwards (its own process group). A signed-in family is faked in the page's storage (the same state the sign-in leaves);
    the launch is drawn at exact moments with window.__launchSeek(t) (launch.seek). Headless Chromium has no real frame rate: the video is made frame by frame from screenshots. */
@@ -45,12 +45,6 @@ try {
     await focus(0, idx(0, 'rocket-race')); await p.waitForTimeout(1500); await shot('home-rocket-race.jpg');
     await focus(0, idx(0, 'keep-it-up')); await p.waitForTimeout(1500); await shot('home-keep-it-up.jpg');
     await focus(1, idx(1, 'leaf-pile')); await p.waitForTimeout(1500); await shot('home-library.jpg');
-    await focus(1, idx(1, 'cubions-long-way-home')); await p.waitForTimeout(1500); await shot('home-cubions.jpg');
-    /* the two new covers, as the launch card shows them (art and title) */
-    for (const id of ['cubions-long-way-home']){
-      const url = await p.evaluate(async (id) => { const m = await import('/src/ui/covers.js'); const r = m.makeCover({ id, name: id }, { w: 1280, h: 800 }); return r.cover.toDataURL('image/jpeg', 0.9); }, id);
-      writeFileSync(resolve(outDir, `cover-${id}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
-    }
     /* the launch at four moments: the cubes mid-hop, the landing, the card and the breathing, and the cross-fade into the game */
     await focus(0, idx(0, 'keep-it-up'));
     await p.evaluate(async () => {

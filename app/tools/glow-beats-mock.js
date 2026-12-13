@@ -1,9 +1,9 @@
 /* Glow Beats mock-up stills (MOCK ONLY: nothing here is in the game). See tools/glow-beats-mock.mjs; open tools/glow-beats-mock.html?frame=<name> on any static server.
-   The night room, the pads, the hand orbs, the rating words and the "Finished!" lettering are the REAL kit code (kit2d/glow-party.js, ui/handfeel.js, games/results-stage.js);
+   The night room, the pads, the hand orbs, the rating words and the "Finished!" lettering are the REAL kit code (games/glow-beats/glow-party.js, ui/handfeel.js, games/results-stage.js);
    the curvy / hilly road and the three new orb styles (bubbles, stars, lanterns) are drawn here, to be moved into the kit if the owner says yes.
    Palette names only. Orbs are SHARED (everyone hits the same ones), so they wear the object colours (thing.*, ui.gold) and turn the hitter's colour only in the hit burst. */
 import { color, alpha, tone } from '../src/kit2d/index.js';
-import { party, drawPad, ratingWord, firework, BULB_COLS, POST_COLS, ARCH_SETS, FLOOR_COLS, ROAD } from '../src/kit2d/glow-party.js';
+import { party, drawPad, ratingWord, firework, BULB_COLS, POST_COLS, ARCH_SETS, FLOOR_COLS, ROAD } from '../src/games/glow-beats/glow-party.js';
 import { drawOrb } from '../src/ui/handfeel.js';
 import { lettering, FONT } from '../src/games/results-stage.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';

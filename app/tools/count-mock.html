@@ -12,12 +12,12 @@
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
 /* Mock-ups of a BIG team count at the top centre of Keep It Up (about 0:40, the giant ball, count 23): not the game's logic, but its art
-   (src/kit2d/beach.js), the real shell HUD (without the bottom-right badge) and the new count art (src/kit2d/count-looks.js).
+   (src/games/keep-it-up/beach.js), the real shell HUD (without the bottom-right badge) and the new count art (src/games/keep-it-up/count-looks.js).
      tools/count-mock.html?look=a|b|c|d &view=1 (steady, 23) | 2 (just went up to 25, mid-bounce, sparkles) | 3 (25 with the banner "25 in a row! Wow!" under the count)
    tools/count-mock.mjs renders all twelve into docs/keep-it-up/count-mock/. window.__ready is set when the frame is drawn; window.__bottom is where the count ends (share of the height). */
 import { alpha, installPaperCut, Orb, drawOrb, createFlyUps, drawShellHud, hudZones, crew } from '../src/kit2d/index.js';
-import { beachScene, bakedBall, giantBall, ballShadow, seagull } from '../src/kit2d/beach.js';
-import { drawCount } from '../src/kit2d/count-looks.js';
+import { beachScene, bakedBall, giantBall, ballShadow, seagull } from '../src/games/keep-it-up/beach.js';
+import { drawCount } from '../src/games/keep-it-up/count-looks.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 

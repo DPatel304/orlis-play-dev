@@ -70,7 +70,7 @@ export const state = () => ({ t: ctx.inst && ctx.inst.t, score: ctx.inst && ctx.
 const MID = {
   'pop-party': [53, null], 'sky-painter': [50, (g) => !g.alive && g.covered > 0.4 && g.covered < 0.7], 'sleepy-bear': [70, (g) => g.phase === 'freeze' && g.inPhase > 1.5], 'leaf-pile': [100, null],
   'stack-it-high': [90, null], 'animal-gym': [70, (g) => g.move === 'flap' && g.segT > 4], 'keep-it-up': [32, null], 'rocket-race': [58, null], 'ptero-flight': [45, null],
-  'save-the-harvest': [20, (g) => g.phase === 'move' && g.pt > 1.2 && g.kind !== 'raven'], 'cubions-long-way-home': [90, (g) => !!g.card()]
+  'save-the-harvest': [20, (g) => g.phase === 'move' && g.pt > 1.2 && g.kind !== 'raven']
 };
 export function toMid(){
   const [t, pred] = MID[gameId] || [60, null], inst = ctx.inst;

@@ -11,7 +11,7 @@ const PEOPLE = [
   { id: 'ola', name: 'Ola', avatar: null, favourite: 'sky' }, { id: 'guest', name: 'Guest', avatar: null }
 ];
 const POP = { id: 'pop-party', seats: { tracked: [1, 4], pads: [0, 2] }, pads: { program: '/pads/pop-party/', need: 'controller' } };
-const PEEK = { id: 'peekaboo', seats: { tracked: [1, 2], pads: [1, 1] }, pads: { program: '/pads/peekaboo/', need: 'view3d' }, requiredPads: 1 };
+const PEEK = { id: 'hide-and-seek', seats: { tracked: [1, 2], pads: [1, 1] }, pads: { program: '/pads/hide-and-seek/', need: 'view3d' }, requiredPads: 1 };   /* a made-up one-phone game (Peekaboo Garden's shape) */
 const NOPADS = { id: 'quiet', seats: { tracked: [1, 1], pads: [0, 0] } };
 
 function memStorage() { const m = new Map(); return { getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), m }; }

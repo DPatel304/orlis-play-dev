@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, steerOf, basketFor, xFor, xOfV, ROUND, FINALE, GRASS, BEATS, BIG_AT, DROPS, GOAL, goalFor, CHEER, CATCH, APPLE_R } from '../src/games/apple-catch.js';
+import game, { timeline, steerOf, basketFor, xFor, xOfV, ROUND, FINALE, GRASS, BEATS, BIG_AT, DROPS, GOAL, goalFor, CHEER, CATCH, APPLE_R } from '../src/games/apple-catch/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 

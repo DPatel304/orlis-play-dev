@@ -6,9 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { StartRun, START, SIZE, timesFor, howOf, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
-import popParty from '../src/games/pop-party.js';
+import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
-import leafPile from '../src/games/leaf-pile.js';
+import leafPile from '../src/games/leaf-pile/game.js';
 import { GAMES } from '../src/games/index.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { pose, L, sizeOf, seated, CLOSE, STAY_CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
@@ -82,7 +82,7 @@ test('pausing the start: the run is only stepped while the game is not paused, l
 
 test('the song and the music start on GO, not when the card or the round is made', () => {
   const begin = main.slice(main.indexOf('function beginPlay(){'), main.indexOf('function startEnv(){'));
-  assert.match(begin, /music\.start\(game\.music\)/); assert.match(begin, /songPlayer\.start\(game\.id\)/);
+  assert.match(begin, /music\.start\(game\.music\)/); assert.match(begin, /songPlayer\.start\(game\.id, game\.theme\)/);
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.ok(!/songPlayer\.start\(/.test(startRound) && !/music\.start\(/.test(startRound), 'not in startRound');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf('/* Who\'s who, once a session'));

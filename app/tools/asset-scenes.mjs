@@ -28,7 +28,7 @@ for (const a of MEDIA.filter(a => a.id.startsWith('art.') && a.from.length)){
   ((MOMENTS[game] ||= {})[at] ||= []).push(slot);
 }
 for (const g of Object.keys(MOMENTS)) MOMENTS[g] = Object.entries(MOMENTS[g]).map(([t, l]) => [+t, l]).sort((x, y) => x[0] - y[0]);
-const STILL_AT = { 'pop-party': 30, 'keep-it-up': 32, 'sky-painter': 40, 'stack-it-high': 45, 'sleepy-bear': 40, 'save-the-harvest': 20, peekaboo: 20 };
+const STILL_AT = { 'pop-party': 30, 'keep-it-up': 32, 'sky-painter': 40, 'stack-it-high': 45, 'sleepy-bear': 40, 'save-the-harvest': 20 };
 
 const { CATALOGUE } = await import('../../server/src/assets-catalogue.gen.js');
 const { GAME_NAMES } = await import('../../server/src/assets-media.gen.js');

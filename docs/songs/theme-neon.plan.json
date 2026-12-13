@@ -1,0 +1,6 @@
+{
+ "note": "The Neon Night theme's default song (the owner, 2026-12-12): a glowing night-party synth instrumental, no lyrics, no sections, no beat sync (0084); Glow Beats keeps its own sung song. Plays in every Neon Night game that has no song of its own. Made from a prompt with force_instrumental, 90 s, draft 2 of 3 (draft 1's beat could not be measured with confidence; draft 3 came out at 120 bpm, not 118); its vocal stem measured silent (-91 dB mean). Master: audio/theme-neon.mp3.",
+ "prompt": "Glowing neon night party instrumental for kids, steady punchy four-on-the-floor kick drum on every beat from the start, claps on beats 2 and 4, bright bouncy synth arpeggios, warm synth pads, playful plucky synth lead melody, sparkly and upbeat, 118 bpm, major key, family friendly, no vocals, ends on a clean final chord",
+ "music_length_ms": 90000,
+ "force_instrumental": true
+}

@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IdleWatch, IDLE_AFTER, MOVE } from '../src/session/idle.js';
-import castle from '../src/games/castle-defense.js';
-import lkp from '../src/games/lkp-game.js';
+import lkp from '../src/games/last-known-position/game.js';
 
 const KEYS = [0, 11, 12, 15, 16, 23, 24, 27, 28];
 const body = (dx = 0) => { const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 1 })); for (const k of KEYS) lm[k] = { x: 0.5 + dx, y: 0.5, v: 1 }; return { present: true, lm }; };
@@ -35,8 +34,8 @@ test('players beyond the round\'s count are ignored; the mouse counts', () => {
   assert.equal(v.step(0.1, [gone], 1, { ...m, x: 0.6 }), true);
 });
 
-test('Tower Defense and Last Known Position ask for it; the Last Known Position opening is a cutscene', () => {
-  assert.equal(castle.idleAfter, 60); assert.equal(lkp.idleAfter, 60);
+test('Last Known Position asks for it; the Last Known Position opening is a cutscene', () => {
+  assert.equal(lkp.idleAfter, 60);
   const g = lkp.create(2); g.scene = { kind: 'intro' }; assert.equal(g.cutscene(), true);
   g.scene = null; g.inIntro = false; g.demo = false; assert.equal(g.cutscene(), false);
 });

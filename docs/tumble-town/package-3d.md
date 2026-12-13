@@ -46,13 +46,13 @@ Where this page and the skill differ, this page wins, because the owner decided 
   so there are tens of draw calls, not thousands. Use the kit's `Governor` and `TIERS`. On lower tiers, build a smaller town (fewer buildings, same chain).
   Only awake bodies need their transforms copied. Keep the physics step fixed (1/120) with a cap on substeps.
 - Rendering: the kit renders offscreen and the game draws that picture onto its 2D canvas (see `kit3d/director.js` and `gl.js` `makeCanvas`/`makeRenderer`).
-  No game uses the kit outside the Run engine yet, so keep the game's 3D scene in its own art file, for example `app/src/kit3d/tumble-town.js`, and keep the rules of `test/kit3d.test.mjs`:
+  No game uses the kit outside the Run engine yet, so keep the game's 3D scene in its own art file, for example `app/src/games/tumble-town/town-3d.js`, and keep the rules of `test/kit3d.test.mjs`:
   - palette colour names only;
   - no network, no model or texture files;
   - it loads in Node without WebGL;
   - `dispose()` frees everything.
 - Keep the physics world and game logic separate from three.js, so tests can run a whole shot in Node:
-  for example `app/src/games/tumble-town-world.js` (the town layout, the cannon-es world, the chain, the scoring events) and `app/src/games/tumble-town.js` (turns, phases, detectors, HUD, shell hooks).
+  for example `app/src/games/tumble-town/world.js` (the town layout, the cannon-es world, the chain, the scoring events) and `app/src/games/tumble-town/game.js` (turns, phases, detectors, HUD, shell hooks).
 - Reuse the shell hooks the 2D version already has: `card`, `hud`, `tally`, `winner`, `summary`, `moves`, how-to-play, and the HUD rails (gold, rose or indigo only).
   Use `ui/transition.js` for any screen change, for example rebuilding the town between shots.
 - Power (how well the child cranks, runs and raises their arms in time) sets the flight's distance and the ball's speed at landing.

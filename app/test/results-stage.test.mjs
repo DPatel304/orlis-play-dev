@@ -331,7 +331,7 @@ test('behind the stage the game draws no players: hand orbs and bodies are skipp
 });
 
 test('Pop Party has no bouquet outro any more, and the shell still supports an outro for other games', () => {
-  const pp = read('games/pop-party.js');
+  const pp = read('games/pop-party/game.js');
   assert.ok(!/\boutro\(dt, W, H\)/.test(pp) && !/BOUQUET/.test(pp) && !/_startOutro|_drawBouquets/.test(pp));
   assert.ok(/if \(inst\.outro\)/.test(read('main.js')), 'the hook is still there for other games');
 });

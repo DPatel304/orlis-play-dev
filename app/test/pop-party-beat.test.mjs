@@ -2,7 +2,7 @@
    downbeats, and with reduced motion on none of it happens. What counts (scoring, the schedule) is not touched: test/pop-party.test.mjs. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import popParty, { ROUND, FINALE, SCHEDULE, BEATS, BEAT } from '../src/games/pop-party.js';
+import popParty, { ROUND, FINALE, SCHEDULE, BEATS, BEAT } from '../src/games/pop-party/game.js';
 import { Scene } from '../src/games/pop-party-scene.js';
 import { songFor } from '../src/audio/songs.js';
 import { beatAt, secsPerBeat } from '../src/audio/beat.js';

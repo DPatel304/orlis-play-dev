@@ -5,6 +5,7 @@ import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
+import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
 import { FLAGS } from './flags.js';
@@ -241,6 +242,8 @@ addEventListener('orlismode', (e) => {
   if (e.detail === 'creator') toStart(); else toMenu(false);
   toast(e.detail === 'creator' ? 'Creator app' : 'Player app', { ms: 2500 });
 });
+/* Home's season changed (Settings > Screen > Home season): Home again, dressed the new way */
+addEventListener('orlisseason', () => { if (mode === 'menu') toMenu(false); });
 /* the owner turned test games on or off (Settings > Testing): My library again, without or with them */
 addEventListener('orlistesting', (e) => {
   if (mode === 'menu') toMenu(false);
@@ -285,7 +288,7 @@ function toGame(g){
      ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the backdrop is the one screen that may freeze while it does
      (it does not move). It stays until the camera is ready (and has been up for its least time), then How to play begins on it. */
   const begin = () => {
-    songPlayer.prepare(game.id);       /* (a game with a song of its own opens it now, so it can start on GO; the music and the song start there, 0091) */
+    songPlayer.prepare(game.id, game.theme);       /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
     launch.held().then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
@@ -455,7 +458,7 @@ function beginPlay(){
   /* (a game that sets its own music level from the start) */
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
   /* a game with its own song (0080): it starts with the round's first moment, and the clock below keeps it in step */
-  songPlayer.start(game.id);
+  songPlayer.start(game.id, game.theme);
   /* this week's present (0106): at most one a round. A featured game's own present comes first; the "any game" present only in a round of a game with none of its own (gift-rules.js). Not in a story,
      nor a game being tried out from Create or waiting for the owner's OK. */
   const gift = FLAGS.GIFTS && !game.passive && !game.trial && !game.back ? presentFor(game.id) : null;
@@ -759,7 +762,31 @@ let lastFrame = 0, wasAway = false;
    screen): smooth, and it leaves the graphics chip free for the camera tracker, which otherwise waits behind extra frames. */
 let vsync = 1000 / 60, lastRaf = 0, vsyncN = 0;
 const drawEvery = () => Math.max(1, Math.floor(1000 / vsync / 60 + 0.1));
+/* The crash catcher (the safeguards, 2026-12-13; ui/crash.js): a problem in a frame never stops the loop. In a game, the app writes it down and goes
+   back to Home with a short note, instead of freezing on the TV; anywhere else it is written down and the next frame carries on. */
+const crashes = window.__crashes = crashLog();
+const IN_A_GAME = new Set([...INTO_GAME, 'outro', 'results']);
+let crashing = false;
+function onCrash(e, where = 'frame'){
+  if (crashing) return;                    /* (a problem while going Home from a problem: written down once, and the frame goes on) */
+  crashing = true;
+  try {
+    const g = game && IN_A_GAME.has(mode) ? game : null;
+    const entry = crashes.record(e, { game: g ? g.id : null, mode });
+    if (entry.count === 1) console.error(`[orlis] ${g ? g.name : 'The app'} had a problem (${where}, ${mode}):`, e);
+    if (g){
+      try { toHomeFromGame(); } catch (e2){ try { toMenu(false); } catch (e3){ /* Home itself is broken: the next frame tries again */ } }
+      toast(`${g.name} had a problem, so we came back Home.`, { bad: true });
+    }
+  } finally { crashing = false; }
+}
+addEventListener('error', (ev) => { if (ev && ev.error) onCrash(ev.error, 'event'); });
+addEventListener('unhandledrejection', (ev) => { const g = game && IN_A_GAME.has(mode) ? game : null; crashes.record(ev && ev.reason, { game: g ? g.id : null, mode }); });
 function tick(now){
+  try { frame(now); }
+  catch (e){ onCrash(e); requestAnimationFrame(tick); }
+}
+function frame(now){
   if (lastRaf){ const d = now - lastRaf; if (d > 2 && d < 40) vsync += (d - vsync) * 0.05; }
   lastRaf = now;
   const away = !inFront();

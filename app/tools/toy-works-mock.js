@@ -5,8 +5,8 @@
    player colours only on the players. Two looks: A, the Toy Works hall (frames a-*), and B, the giant workbench (frames b-*). */
 import { color, alpha, tone } from '../src/games/assets/palette.js';
 import { lettering } from '../src/games/results-stage.js';
-import { kidBody, anglesOf, STAND } from '../src/games/labs/strike-a-pose-poses.js';
-import { drawKid, laneSizes, laneX, bakeWall, drawWall, approachAt, star } from '../src/games/labs/strike-a-pose-art.js';
+import { kidBody, anglesOf, STAND } from '../src/games/strike-a-pose/poses.js';
+import { drawKid, laneSizes, laneX, bakeWall, drawWall, approachAt, star } from '../src/games/strike-a-pose/art.js';
 import { sparkle, rr, INK, FONT, rnd, confetti } from './gifts-mock-art.js';
 
 const W = 1920, H = 1080, cv = document.getElementById('c'), c = cv.getContext('2d');

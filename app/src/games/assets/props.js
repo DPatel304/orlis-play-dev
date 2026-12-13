@@ -26,6 +26,14 @@ const hexOf = (v, a = 1) => '#' + v.map(x => Math.max(0, Math.min(255, x | 0)).t
 const toWhite = (v, t) => v.map(x => x + (255 - x) * t);
 /* where the sun's eyes are, across its face in radii (Keep It Up's wink covers the left one) */
 export const SUN_EYES = [-0.32, 0.32];
+/* the painted sun (the slot 'sun', the owner's pick of eight, 2026-12-11: "Sun 4 it is!"): its face's radius is this share of the picture's height */
+export const SUN_PIC = 0.283;
+/* (the painting is handed in by ui/art-slots.js, so this file, which made games carry, never reaches for the app's pictures itself):
+   painted(c, h, rot, col) draws it and says whether it did */
+let painted = null, paintedOn = () => false;
+export const setPaintedSun = (fn, on) => { painted = fn; paintedOn = on || paintedOn; };
+/* is the sun the painted one now? (Keep It Up's wink covers an eye in the face's own colour) */
+export const sunPainted = () => paintedOn();
 export function drawSun(c, r, o = {}){
   const col = rgbOf(o.color || pal('sky.sun')), joy = o.joy || 0, len = r * (o.rays ?? 4.2 + joy * 1.8);
   if (o.glow !== false && c.createRadialGradient){
@@ -33,6 +41,9 @@ export function drawSun(c, r, o = {}){
     glow.addColorStop(0, hexOf(toWhite(col, 0.4), 0.75)); glow.addColorStop(1, hexOf(col, 0));
     c.fillStyle = glow; c.fillRect(-gr, -gr, gr * 2, gr * 2);
   }
+  /* the painted sun when the art is on: it rocks a little instead of spinning (its face stays upright), swells with joy, and warms toward
+     o.color through the day; the glow above stays the code's */
+  if (painted && painted(c, r / SUN_PIC * (1 + joy * 0.08), Math.sin(o.spin || 0) * 0.08, o.color && hexOf(col) !== pal('sky.sun') ? hexOf(col) : null)) return;
   c.save(); c.rotate(o.spin || 0);
   c.fillStyle = hexOf(toWhite(col, 0.3), 0.1 + joy * 0.12);
   c.beginPath();

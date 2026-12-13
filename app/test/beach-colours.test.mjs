@@ -44,7 +44,7 @@ test('the beach scenery is lighter and less vivid than every player and object c
 });
 
 test('the beach art draws with palette names only, and keeps its ink edge to characters and touchables', () => {
-  const src = readFileSync(new URL('../src/kit2d/beach.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/games/keep-it-up/beach.js', import.meta.url), 'utf8');
   assert.equal((src.match(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/gi) || []).length, 0, 'a raw colour code in beach.js');
   const scenery = src.slice(src.indexOf('export function umbrella'), src.indexOf('export const HORIZON'));
   assert.ok(!/INK\(\)|shade\.ink|edge\(/.test(scenery), 'the umbrella and the sandcastle have no ink edge');

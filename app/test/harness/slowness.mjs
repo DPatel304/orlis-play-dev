@@ -1,4 +1,4 @@
-/* How slow this machine is right now, for the browser tests' waits (the Peekaboo pair and tablet tests, the pad rigs).
+/* How slow this machine is right now, for the browser tests' waits (the pad rigs).
 
    Those tests wait for real things (a page to draw, a game to react, a tablet to rejoin) with a deadline. The deadlines were fixed numbers, tuned on a
    quiet machine; with another test run or a build going they ran out for no fault of the game. A wait still ends the moment its thing happens - the

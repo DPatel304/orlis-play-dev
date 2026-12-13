@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose, L, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
 import { GAMES, LABS, byId } from '../src/games/index.js';
-import strikeAPose, { SIGN_POP } from '../src/games/labs/strike-a-pose.js';
-import * as ART from '../src/games/labs/strike-a-pose-art.js';
+import strikeAPose, { SIGN_POP } from '../src/games/strike-a-pose/game.js';
+import * as ART from '../src/games/strike-a-pose/art.js';
 const { approachAt, S_FAR, HORIZON, FLOOR, hallCamera, MAP, HALL_SPEED } = ART;
 import * as rig from '../tools/playtest/rig.mjs';
-import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE } from '../src/games/labs/strike-a-pose-poses.js';
+import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE } from '../src/games/strike-a-pose/poses.js';
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { BLURB, ICONS } from '../src/ui/menu.js';
@@ -25,7 +25,7 @@ const fakeCanvas = () => new Proxy({}, {
 test('Strike a Pose is a test game (LABS), owner only, never on Home; whole body, so it draws no hand dots; a name with no "!"', () => {
   assert.ok(LABS.includes(strikeAPose) && !GAMES.includes(strikeAPose));
   assert.equal(byId('strike-a-pose'), strikeAPose);
-  assert.doesNotMatch(readFileSync(new URL('../src/games/labs/strike-a-pose.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/, 'the children are their own characters on the path, never hand orbs');
+  assert.doesNotMatch(readFileSync(new URL('../src/games/strike-a-pose/game.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/, 'the children are their own characters on the path, never hand orbs');
   assert.deepEqual(strikeAPose.moods, ['move', 'versus']);
   assert.doesNotMatch(strikeAPose.name, /!/);
   assert.equal(strikeAPose.secs, 90, 'every game is a 90 s round');
@@ -249,8 +249,8 @@ test('four rig bodies who make the shapes score, each their own count, and the r
 
 /* ---------------------------------------------------------------- the toy factory (owner's pick, Look A, 2026-12-09) */
 test('the toy factory: every pass adds a part (a golden test two), five parts finish the toy, and a fresh bare toy follows; a miss takes nothing away', async () => {
-  const { PARTS } = await import('../src/games/labs/strike-a-pose-art.js');
-  const { DONE_HOLD } = await import('../src/games/labs/strike-a-pose.js');
+  const { PARTS } = await import('../src/games/strike-a-pose/art.js');
+  const { DONE_HOLD } = await import('../src/games/strike-a-pose/game.js');
   assert.equal(PARTS.length, 5);
   pose.mouse.active = false;
   for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = i < 2; p.lm = null; p.centre = { x: (i + 0.5) / 4, y: 0.5 }; }

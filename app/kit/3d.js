@@ -3,3 +3,5 @@
    Same rules as kit/index.js: names are added, never broken, and each is the very object in the module it comes from. */
 export * from '../src/kit3d/index.js';
 export { loadThree, Stage, WORLD_H, FG_Z, toWorld, fromWorld } from '../src/stage/stage.js';
+export { strong } from '../src/kit3d/look.js';                                     /* a strong colour by palette name, for small bright 3D parts */
+export { model, modelsOn, MODEL_FILES } from '../src/ui/model-slots.js';           /* Blender-made models by slot (geometry or null: keep the code model) */

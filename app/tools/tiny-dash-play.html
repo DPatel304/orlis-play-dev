@@ -11,7 +11,7 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
-/* The Tiny Dash round, the real game class (src/games/tiny-dash.js) played perfectly without a body (its `auto` mode), with the shell's HUD and move card drawn over it: for the pictures,
+/* The Tiny Dash round, the real game class (src/games/tiny-dash/game.js) played perfectly without a body (its `auto` mode), with the shell's HUD and move card drawn over it: for the pictures,
    the per-zone draw-time bench (tools/tiny-dash-bench.mjs --zones) and a look at any second of the 2:00 round.
 
      tools/tiny-dash-play.html?t=70&players=2      held at second 70 (&shot=1: nothing else on the page)
@@ -24,8 +24,8 @@ import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
 import { figureCard } from '../src/games/figure.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { crew } from '../src/ui/crew.js';
-import tinyDash from '../src/games/tiny-dash.js';
-import { ZONES, ROUND } from '../src/games/tiny-dash-route.js';
+import tinyDash from '../src/games/tiny-dash/game.js';
+import { ZONES, ROUND } from '../src/games/tiny-dash/route.js';
 import * as drawCache from '../src/ui/draw-cache.js';
 
 const q = new URLSearchParams(location.search);

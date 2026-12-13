@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { STORY, SILLY, slotsOf, deal, reaches, clueWay, leader, sideOf, INTRO, SETTLE, HOLD, PICKED, TREK, OFF, SLIDE, STRETCH, HOP_AT, BEATS, ACTS, RUN_FROM, RUN_TO, RUN_BACK, SILLY_SECS, REWIND, WIN_SECS, AUTO_PICK } from '../src/games/treasure-trail.js';
-import * as A from '../src/games/treasure-trail-art.js';
+import * as A from '../src/games/pips-way-home/treasure-trail-art.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;

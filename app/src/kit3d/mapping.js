@@ -6,7 +6,7 @@
    THE SCENE. three.js looks down -Z: scene (x, y, z) = (X, Y, -Z). The camera does not move through the scene; the world comes to the camera (as in the flat look), so the runners stay put at z = 0 and
    everything else is placed at its `rel`. Static scenery lives in a group that is moved by `z`.
    THE CAMERA. A pinhole looking straight ahead (no pitch), `dist` RH behind the runners at height `height`, vertical field of view `fov`; the picture is shifted down by `shiftY` of its height and right by `dx`
-   pixels (four runners: Cubo's card). FLAT is exactly the flat look's camera (playroom-art.js `camera`: 8 RH back, 1.8085 up, the horizon in the middle) so a 3D scene can be laid over it point for point. */
+   pixels (four runners: Cubo's card). FLAT is exactly the flat look's camera (ui/playroom.js `camera`: 8 RH back, 1.8085 up, the horizon in the middle) so a 3D scene can be laid over it point for point. */
 import { lanesFor, LANE, speedOf } from '../games/types/run-route.js';
 
 export const RH_FRAC = 0.235;                      /* a runner's height, in screen heights, at the runners' own depth (WORLD.RH) */

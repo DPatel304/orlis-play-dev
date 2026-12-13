@@ -36,7 +36,7 @@
 - **Points** (each kid's own; nothing is lost): 100 a building, plus 10 for each thing in the chain before it (at most 250 more); gumball machine 150; volcano 1 400; soda rocket 300; volcano 2 800; golden cupcake 1,000. A full shot is worth roughly 30,000 to 60,000.
 - **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. Kids on the bench watch (small, bottom right, with a "Next" tag over who is next); only the child who is up winds and steers. With two or more kids the walks are quicker, a stage nobody fills ends sooner and the crash hands over sooner, and in the crash everybody jumps: a waiting kid's jump rumbles the town too and their bench figure hops (0142, `MANY`, the world's `BRISK`). The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
 - **Why no timer, and why one shot per kid (the owner's decision, 2026-12-08).** A shot is about a minute of effort, walking and watching a crash: it does not fit in a 90 s round, and a crash cut off at a clock would be a sad ending. So the game decides when it is over. The shots per group size keep a round from ending after one minute (1 kid 3 shots, 2 kids 2 each) and keep the wait short for the benches of 3 or 4 (1 shot each). A round is about 3 minutes with 1 kid, 4 minutes with 2 or 4.
-- **Look and physics.** Real 3D with the 3D kit (`app/src/kit3d/tumble-town.js`, decision 0074) and `cannon-es` 0.20.0 (MIT) for the physics. The town is about four times the 2D one: 49 to 236 buildings by quality tier and, at the top tier, about 1,650 bodies.
+- **Look and physics.** Real 3D with the 3D kit (`app/src/games/tumble-town/town-3d.js`, decision 0074) and `cannon-es` 0.20.0 (MIT) for the physics. The town is about four times the 2D one: 49 to 236 buildings by quality tier and, at the top tier, about 1,650 bodies.
   - **Dominoes are driven, not free physics.** cannon-es stalls long free domino runs, so each domino is a KINEMATIC body that tips on its front edge with `th'' = 1.5 g / h sin th`; when it reaches the next one the next starts with about 85 % of its speed. Dominoes do not collide with each other (collision group 2) but they push everything else.
   - Everything else is free physics. Bodies start asleep and wake only when something moving hits them: a landing never wakes the town.
   - The crash camera follows the front of one domino line, high and behind (height 25, distance 30; a low camera gets blocked by the towers). Big moments take it with about 0.5 s of slow motion (sim time scale 0.32), a shake and a lens punch; minor hits nudge it at most once every 0.8 to 1.1 s.
@@ -71,9 +71,9 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 
 ## Where it is
 - **Code:**
-  - The town and its crash (no three.js; runs in Node): `app/src/games/tumble-town-world.js` (`Town`: layout, cannon-es world, dominoes, set pieces, the flight and its steering, the events the game scores).
-  - The game (turns, phases, detectors, HUD, shell hooks): `app/src/games/tumble-town.js`.
-  - The 3D scene (the one InstancedMesh per kind of piece, the cameras, Cubo, the particles): `app/src/kit3d/tumble-town.js`.
+  - The town and its crash (no three.js; runs in Node): `app/src/games/tumble-town/world.js` (`Town`: layout, cannon-es world, dominoes, set pieces, the flight and its steering, the events the game scores).
+  - The game (turns, phases, detectors, HUD, shell hooks): `app/src/games/tumble-town/game.js`.
+  - The 3D scene (the one InstancedMesh per kind of piece, the cameras, Cubo, the particles): `app/src/games/tumble-town/town-3d.js`.
   - The cover: `app/src/ui/covers.js` (`ttCover`, painted flat). The blurb and tile: `app/src/ui/menu.js`. The LABS entry: `app/src/games/index.js`.
   - Tests: `app/test/tumble-town.test.mjs` (17, whole shots run headless in Node).
   - The rig's brain (crank, run, arms up, lean, jump) and probe: `app/tools/playtest/rig.mjs`, `app/tools/playtest.mjs`. The video and stills tools: `app/tools/tumble-town-round.mjs`, `app/tools/tumble-town-stills.mjs`.

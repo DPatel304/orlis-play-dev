@@ -19,7 +19,7 @@ the square root of the people, the lawn at the start with 0.6 + 0.4 per person).
 rig's (its strokes are a model; the weakest rounds are a body that spent a while walking to where the leaves are). Everyone present jumped in about half the rounds; the pile bursts
 when they have, or JUMP_WAIT = 3 s after JUMP IN!, whichever comes first (the rounds' bursts: 80.8 to 83.0 s).
 
-What was set while measuring (all in `src/games/leaf-pile.js`):
+What was set while measuring (all in `src/games/leaf-pile/game.js`):
 - the leaves coming down (`FALL` 0.4-1.0 s, `SHOWER_FALL` 0.13-0.25 s, quicker in the gust, divided by the square root of the people here), the lawn at the start (46 for one person, more for more);
 - `PULL` 0.28 to 0.34 and the new `GLIDE`: a leaf swept to within PULL of the pile glides down into it (half speed, it was a seventh): a grown-up's leaves lie at hip height, 0.2-0.3 of a screen above the pile,
   and with the old rules they only got in once the pile was big (a lone grown-up often got nothing for 40 s);

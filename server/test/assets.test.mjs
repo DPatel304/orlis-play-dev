@@ -256,7 +256,8 @@ test('the files: art slots with their versions, songs and cues, each with the ga
   assert.deepEqual(Object.keys(MEDIA_FILES).sort(), MEDIA.flatMap(a => a.keys).sort(), 'a file for every version, nothing extra');
   const tree = MEDIA.find(a => a.id === 'art.autumn-tree');
   if (tree) assert.ok(tree.versions.length > 1 && tree.versions[0] === 'in use', 'a slot lists its tries');
-  assert.ok(readFileSync(new URL('../src/assets-media.gen.js', import.meta.url)).length < 8 * 1024 * 1024, 'under 8 MB');
+  /* (10 MB since the themes' own songs joined the page, 2026-12-12: each 90 s song is about 0.48 MB here) */
+  assert.ok(readFileSync(new URL('../src/assets-media.gen.js', import.meta.url)).length < 10 * 1024 * 1024, 'under 10 MB');
   assert.ok(ASSETS.every(a => Array.isArray(a.from)));
 });
 

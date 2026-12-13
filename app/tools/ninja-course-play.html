@@ -11,7 +11,7 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
-/* The Ninja Course round, the real game class (src/games/ninja-course.js) played without a body (its `auto` mode), with the shell's HUD and Cubo's move card drawn over it: for the stills of every
+/* The Ninja Course round, the real game class (src/games/ninja-course/game.js) played without a body (its `auto` mode), with the shell's HUD and Cubo's move card drawn over it: for the stills of every
    zone (tools/ninja-course-built-shots.mjs), the draw bench and a look at any second of the round.
 
      tools/ninja-course-play.html?t=40&players=2       held at second 40 (&shot=1: nothing else on the page)
@@ -24,8 +24,8 @@ import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
 import { figureCard } from '../src/games/figure.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { crew } from '../src/ui/crew.js';
-import ninjaCourse from '../src/games/ninja-course.js';
-import { COURSE } from '../src/games/ninja-course-route.js';
+import ninjaCourse from '../src/games/ninja-course/game.js';
+import { COURSE } from '../src/games/ninja-course/route.js';
 import { makeGhostStore, memoryStorage } from '../src/games/types/course-route.js';
 import { MomentRun } from '../src/games/moments.js';
 

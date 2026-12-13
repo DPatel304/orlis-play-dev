@@ -24,7 +24,7 @@ There is **no clock**. Each room opens as soon as it is solved, then the next ro
 
 **How the moves are read:** the existing detectors only (0116). Any hand of anyone lights any plug; jumps from `JumpWatch` with the light `HOP` settings; the lean from `LeanWatch`, averaged over everyone. With the mouse: the pointer is a hand (the character stands under it), a click is a jump, the pointer's side is the lean.
 
-**Code:** `app/src/games/labs/lost-alien-ship.js` (rules, the characters), `lost-alien-ship-art.js` (Zib, the ship, the rooms, the blast-off steam, flame trail and countdown lamps, the cover), test `app/test/lost-alien-ship.test.mjs`, playtest brain in `app/tools/playtest/rig.mjs` (it now reaches where `asks()` says the child's own hand must go).
+**Code:** `app/src/games/lost-alien-ship/game.js` (rules, the characters), `art.js` (Zib, the ship, the rooms, the blast-off steam, flame trail and countdown lamps, the cover), test `app/test/lost-alien-ship.test.mjs`, playtest brain in `app/tools/playtest/rig.mjs` (it now reaches where `asks()` says the child's own hand must go).
 
 **Checked (2026-12-09 rework):** the game's tests (12); `no-purple-no-hand-dots`; the real app with the playtest bodies, played to the results with no drawing drift: one child about 57 s (was about 53 s), two about 58 s, a family of four (2 grown-ups, 2 children) about 74-79 s over runs (was about 39 s). Real children will be slower.
 

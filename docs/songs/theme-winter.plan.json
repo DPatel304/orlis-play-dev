@@ -1,0 +1,6 @@
+{
+ "note": "The Winter theme's default song (the owner, 2026-12-12): a cozy snowy-day instrumental, no lyrics, no sections, no beat sync (0084). Plays in every Winter game that has no song of its own (Pip's Way Home, Snowman Rescue). Made from a prompt with force_instrumental, 90 s, draft 1; its vocal stem measured silent (-91 dB mean). Master: audio/theme-winter.mp3.",
+ "prompt": "Cozy snowy winter day instrumental for kids, twinkling celesta and glockenspiel, gentle sleigh bells, warm pizzicato strings, soft piano, light brushed drums, cheerful and calm, 92 bpm, major key, an original melody, not a Christmas carol, no vocals, a gentle warm ending",
+ "music_length_ms": 90000,
+ "force_instrumental": true
+}

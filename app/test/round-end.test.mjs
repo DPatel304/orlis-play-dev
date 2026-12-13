@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { clockStyle, tickFor, tickHigh, RoundEnd, finishedStamp, LAST_SECS, CLOCK_GROW, FINISHED_HOLD, RESULTS_FADE, BURST_SECS, HIGH_TICKS, CLOCK_SLACK, roundEndFrame } from '../src/games/round-end.js';
 import { clockPill } from '../src/games/hud.js';
-import popParty from '../src/games/pop-party.js';
+import popParty from '../src/games/pop-party/game.js';
 import { pose } from '../src/tracking/pose.js';
-import stackItHigh from '../src/games/stack-it-high.js';
-import skyPainter from '../src/games/sky-painter.js';
+import stackItHigh from '../src/games/stack-it-high/game.js';
+import skyPainter from '../src/games/sky-painter/game.js';
 
 const logCanvas = (log = []) => new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 60 }) : (...a) => { log.push([k, a]); }, set: (_, k, v) => { log.push(['set:' + k, v]); return true; } });
 

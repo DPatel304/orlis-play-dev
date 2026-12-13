@@ -6,7 +6,7 @@
      - the real app (vite, port 6399) with a stub window.__TAURI__ so the Windows app's account screens exist (sign-in, "Who's playing?"), the fake camera flags, and the scripted bodies of
        tools/playtest standing in for the children (the avatars copy them; the pictures are the game's own, never a camera's);
      - sections: shell (boot, sign-in, Home, All games, profile, Settings, Discover, Create, launch), games (each live game in play, on the page's hand-moved clock),
-       results (the results stage), misc (pause, still-there, errors, join card), server (the management page).
+       results (the results stage), misc (pause, still-there, errors), server (the management page).
    Stills are first written to a work folder (TOUR_RAW, default <tmp>/orlis-tour-raw) under a sort key (for example 0210-home-play-first) with a line in manifest.json;
    --finalize renumbers them 01.. in key order into ../docs/tour/, makes the contact sheets and writes INDEX.md from the manifest and tools/screen-tour-notes.json. */
 import { spawn, execFileSync } from 'node:child_process';
@@ -611,16 +611,6 @@ tasks.misc = async () => {
     await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(() => { const s = window.__scene(); s.items[0].el.dispatchEvent(new CustomEvent('pick')); });
     for (const [k, w] of [['1506', 6000], ['1507', 5000]]){ await p.waitForTimeout(w); console.log('framing probe mode', await mode(p)); await shotTo(p, `${k}-framing-${k}`, `line-up-or-framing-${k}`, `After picking a game with the camera check switched on (?framing=1): what shows (mode ${await mode(p)}).`); }
-    await ctx.close(); }
-  /* a phone game's join card (Peekaboo Garden is hidden from Home; reached with ?hidden=1) */
-  if (want('join')) { const { ctx, p } = await atHome('Mia', { query: '?debug&hidden=1&padhub=47880:tour&padhost=192.168.1.20' });   /* the Windows app gets its pad hub from Tauri (window.__ORLIS_PAD_HUB__); the browser tour has none, so say where it is or the card has no address to draw as a QR */
-    await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
-    const names = await p.evaluate(() => window.__scene().items.map((i, ix) => [ix, i.item && i.item.g ? i.item.g.id : (i.item && i.item.kind)]));
-    console.log('hidden items', JSON.stringify(names).slice(0, 400));
-    const ix = names.find(n => /peekaboo/.test(n[1]));
-    if (ix){ await p.evaluate((i) => window.__scene().items[i].el.dispatchEvent(new CustomEvent('pick')), ix[0]);
-      for (const w of [5000, 5000]){ await p.waitForTimeout(w); console.log('join probe mode', await mode(p)); }
-      await shotTo(p, '1508-join-card', 'phones-join-card', `Peekaboo Garden (hidden game, reached with ?hidden=1): what shows when a phone game is picked (mode ${await mode(p)}).`); }
     await ctx.close(); }
 };
 

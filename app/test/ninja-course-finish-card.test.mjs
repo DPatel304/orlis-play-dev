@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sceneOf } from '../src/games/types/course-route.js';
-import { metrics, finishCardAt } from '../src/games/ninja-course-stages.js';
+import { metrics, finishCardAt } from '../src/games/ninja-course/stages.js';
 
 const W_CARD = 310, H_CARD = 150;      /* the card at its own size (text about 190 wide + 120) */
 

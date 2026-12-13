@@ -112,7 +112,7 @@ async function playRound({ lineup, tag, stillEvery, video }){
   await p.evaluate(BRAIN_SETUP);
   await p.evaluate(async () => {
     window.__ptm = await import('/tools/playtest/page.mjs');
-    window.__pf = await import('/src/games/ptero-flight.js');
+    window.__pf = await import('/src/games/ptero-flight/painted.js');
     const { sfx } = await import('/src/audio/sound.js'); window.__sfxlog = [];
     for (const k of Object.keys(sfx)) if (typeof sfx[k] === 'function' && !sfx[k].__w){ const f = sfx[k]; const w = function(...a){ try { window.__sfxlog.push([window.__round ? (window.__round() || {}).t : null, k]); } catch (e) { /* none */ } return f.apply(this, a); }; w.__w = true; sfx[k] = w; }
   });

@@ -67,7 +67,7 @@ if (opt('nolead')) (await import('../src/tracking/pose.js')).setLead(false);    
 const DT = 1 / 30;
 let PALM = 0;      /* (--palm: the bodies' hands are a palm's length past the wrist the model reports; see tools/playtest/palmcmp.mjs) */
 const { palmHander } = await import('./playtest/palmcmp.mjs');
-const GAME_IDS = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'cubions-long-way-home'];
+const GAME_IDS = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest'];
 const games = String(opt('games', GAME_IDS.join(','))).split(',');   /* (--games made adds the four made-* games) */
 if (games.includes('made')) games.splice(games.indexOf('made'), 1, ...madeMod.MADE_IDS);
 const lineups = String(opt('lineups', '1c,1a,4c,4m')).split(',');
@@ -392,21 +392,6 @@ const PROBES = {
           times: per.map(x => x.time), winner: g.winner(), zonesEntered: g.entered };
       }
     };
-  },
-  'cubions-long-way-home'(ctx){
-    const cards = []; let cur = null, lastCardEnd = 0, longestGap = 0;
-    return {
-      frame(dt, t){
-        const g = ctx.inst, c = g.card && g.card();
-        if (c && !cur){ cur = { card: c, at: t }; longestGap = Math.max(longestGap, t - lastCardEnd); }
-        if (!c && cur){ cur.len = t - cur.at; cards.push(cur); cur = null; lastCardEnd = t; }
-      },
-      finish(t){
-        const g = ctx.inst; longestGap = Math.max(longestGap, t - lastCardEnd);
-        const words = g.beats.reduce((s, b) => s + (b.t ? b.t.trim().split(/\s+/).length : 0), 0);
-        return { beats: g.beats.length, words, cards: cards.length, cardMoves: [...new Set(cards.map(c => c.card))], cardTimeTotal: r2(cards.reduce((s, c) => s + c.len, 0)), longestGapBetweenCards: r2(longestGap), cardAt: cards.map(c => [r2(c.at), c.card, r2(c.len)]), estTotalNoVoice: r2(g.total) };
-      }
-    };
   }
 };
 
@@ -670,7 +655,7 @@ function admission(lineup, seed, cap){
 
 /* ---------------------------------------------------------------- how big a move has to be to count (the game's own detectors, on bodies of each size) */
 async function calibrate(){
-  const { triesOf } = await import('../src/games/animal-gym.js');
+  const { triesOf } = await import('../src/games/save-the-harvest/animal-gym.js');
   const { JumpWatch, HOP } = await import('../src/tracking/jump.js');
   const out = [];
   const sets = [['jump', [0.25, 0.4, 0.6, 0.75, 0.82, 1, 1.25, 1.5, 2]], ['squat', [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2]], ['lean', [0.3, 0.5, 0.7, 0.9, 1.2, 1.5]], ['march', [0.3, 0.5, 0.7, 1]]];

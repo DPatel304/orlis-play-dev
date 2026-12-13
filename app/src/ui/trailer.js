@@ -9,8 +9,8 @@
    without one (the banner shows its poster instead). */
 import { pose, MAX_PLAYERS, PLAYER_COLORS } from '../tracking/pose.js';
 import { quietly } from '../audio/sound.js';
-import { RUN } from '../games/lkp-art.js';
-import { story } from '../games/lkp-game.js';
+import { RUN } from '../games/last-known-position/art.js';
+import { story } from '../games/last-known-position/game.js';
 
 const fakePlayers = () => Array.from({ length: MAX_PLAYERS }, (_, i) => ({
   id: i, color: PLAYER_COLORS[i], present: false, lostFor: 99, watching: 0, at: null, lm: null, raw: null,

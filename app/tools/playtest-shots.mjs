@@ -14,7 +14,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const OUT = resolve(process.cwd(), args[0] || '../docs/playtest'), BASE = process.env.BASE || 'http://127.0.0.1:5191';
-const GAMES = (args[1] || 'pop-party,sky-painter,sleepy-bear,leaf-pile,stack-it-high,animal-gym,keep-it-up,ptero-flight,save-the-harvest,cubions-long-way-home').split(',');
+const GAMES = (args[1] || 'pop-party,sky-painter,sleepy-bear,leaf-pile,stack-it-high,animal-gym,keep-it-up,ptero-flight,save-the-harvest').split(',');
 const LINEUPS = (args[2] || '1c,4m').split(',');
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -47,28 +47,6 @@ async function shoot(game, lineup){
     console.log(game, lineup, 'mid', JSON.stringify(mid), 'end', JSON.stringify(end));
   } catch (e){ console.log('FAILED', game, lineup, e.message); }
   await ctx.close();
-}
-/* a story has no bodies (nobody has to do anything), so one set of pictures does for every line-up: its first page, a page with a move card
-   (beat 7: "Reach up high!"), and the end (the last beat). The ?beat=N address starts the story at beat N. */
-async function shootStory(game){
-  const BEATS = { early: 0, mid: 7, end: 29 };
-  for (const [moment, beat] of Object.entries(BEATS)){
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-    const page = await ctx.newPage();
-    page.on('pageerror', (e) => console.log('PAGE ERROR', game, e.message));
-    try {
-      await page.goto(`${BASE}/?game=${game}&fx=0&splash=0&beat=${beat}`);
-      await page.waitForFunction(() => window.__pose && window.__go && window.__mode && window.__round && window.__round(), null, { timeout: 60000 });
-      await page.waitForFunction(() => window.__mode() === 'play', null, { timeout: 60000 });
-      if (moment === 'early') await page.waitForFunction(() => window.__round().t > 3.5, null, { timeout: 60000 }).catch(() => {});
-      if (moment === 'mid') await page.waitForFunction(() => window.__round().card && window.__round().card(), null, { timeout: 60000 }).catch(() => console.log('(no card yet)'));
-      if (moment === 'end') await page.waitForFunction(() => window.__mode() === 'results', null, { timeout: 120000 }).then(() => page.waitForTimeout(1800)).catch(() => console.log('(story end never came)'));
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: join(OUT, `${game}-all-${moment}.png`) });
-      console.log(game, moment, 'beat', await page.evaluate(() => window.__round() && window.__round().i));
-    } catch (e){ console.log('FAILED', game, moment, e.message); }
-    await ctx.close();
-  }
 }
 /* Sky Painter's five covers (and a finished picture): each cover from its start (the top layer), part-way through (two layers showing and a bit of
    the picture), and the picture uncovered. Files: sky-<cover>-fresh.png, sky-<cover>-mid.png, sky-finished.png. Asked for as the game name "sky-covers". */
@@ -104,7 +82,6 @@ async function shootSky(lineup){
 }
 for (const g of GAMES){
   if (g === 'sky-covers') for (const l of LINEUPS) await shootSky(l);
-  else if (g === 'cubions-long-way-home') await shootStory(g);
   else for (const l of LINEUPS) await shoot(g, l);
 }
 await browser.close();

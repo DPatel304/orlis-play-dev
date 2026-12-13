@@ -245,5 +245,26 @@ export const SONG_DATA = {
   "firstBeat": 0.034,
   "lastHit": 83.64,
   "sections": []
+ },
+ "theme-summer": {
+  "secs": 90,
+  "bpm": 105.338,
+  "firstBeat": 0.275,
+  "lastHit": 85.16,
+  "sections": []
+ },
+ "theme-winter": {
+  "secs": 90,
+  "bpm": 92,
+  "firstBeat": 0.03,
+  "lastHit": 86.12,
+  "sections": []
+ },
+ "theme-neon": {
+  "secs": 90,
+  "bpm": 117.998,
+  "firstBeat": 0.026,
+  "lastHit": 85.45,
+  "sections": []
  }
 };

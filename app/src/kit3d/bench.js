@@ -3,7 +3,7 @@
    sweets and stars to run through), drawn by the kit's own Run art (run-art.js) onto a 2D canvas exactly as a game does. Nothing here measures; the caller times the frames it gets.
      const b = createBench({ W: 1920, H: 1080 });      each animation frame:  b.frame(ctx2d, dtSeconds);      b.info() -> { gl, tier, calls, triangles, ... } | null;      b.dispose() */
 import { createRunGame } from '../games/types/run.js';
-import { route, ZONES } from '../games/tiny-dash-route.js';
+import { route, ZONES } from '../games/tiny-dash/route.js';
 import { color } from '../games/assets/palette.js';
 import { createArt } from './run-art.js';
 import { LOOK } from './look.js';

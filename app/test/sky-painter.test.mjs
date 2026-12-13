@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import skyPainter, { DONE, ALIVE, GRID, PICTURES } from '../src/games/sky-painter.js';
+import skyPainter, { DONE, ALIVE, GRID, PICTURES } from '../src/games/sky-painter/game.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 function players(n){

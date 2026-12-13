@@ -11,7 +11,7 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
-/* Stills of the REAL Sky Painter (src/games/sky-painter.js, not the mock-up): the game is played by scripted hands, stepped at 30 fps, and drawn with the shell's HUD over it.
+/* Stills of the REAL Sky Painter (src/games/sky-painter/game.js, not the mock-up): the game is played by scripted hands, stepped at 30 fps, and drawn with the shell's HUD over it.
      tools/sky-painter-shots.html?view=scrub    about 0:08, frosty window, one player scrubbing with both hands on one spot, another with one hand
      ?view=k1 .. k5 the three layers (0093, docs/sky-painter/layers/): k1 a fresh cover, k2 mid-scrub in layer 1 with puffs, k3 layer 2 (see-through), k4 layer 3 (the picture
                     faintly there), k5 revealed; ?view=video      a clip's frames, stepped by window.__advance(n) (tools/sky-painter-layers-video.mjs)
@@ -23,8 +23,8 @@ import { installPaperCut, drawShellHud, figureCard, crew } from '../src/kit2d/in
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 import { pose } from '../src/tracking/pose.js';
-import skyPainter, { ROUND, FINALE } from '../src/games/sky-painter.js';
-import { PIC_IDS } from '../src/games/sky-pictures.js';
+import skyPainter, { ROUND, FINALE } from '../src/games/sky-painter/game.js';
+import { PIC_IDS } from '../src/games/sky-painter/pictures.js';
 
 installPaperCut();
 const W = 1920, H = 1080, cv = document.getElementById('c'), c = cv.getContext('2d');

@@ -7,8 +7,8 @@
      D. Cubo crew: the Orlis cube characters in purple (the same family as the children's Cubos). */
 import { color, alpha } from '../src/games/assets/palette.js';
 import { body } from '../src/ui/avatar-art.js';
-import { lobbo, ball, sparkle } from '../src/kit2d/ballpark.js';
-import { field, view, project, fielder as robot, HOME_CAM, FIELDERS, MOUND_Z } from '../src/kit2d/ballfield.js';
+import { lobbo, ball, sparkle } from '../src/games/big-swing/ballpark.js';
+import { field, view, project, fielder as robot, HOME_CAM, FIELDERS, MOUND_Z } from '../src/games/big-swing/ballfield.js';
 import '../src/ui/paper-cut.js';
 
 const W = 1920, H = 1080, cv = document.getElementById('c');

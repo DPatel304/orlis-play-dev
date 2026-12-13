@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, ROLLER, NARROW, WIDE, SPEED } from '../src/games/lkp-game.js';
-import { READY, HERO, LAND as LEAP_LAND, FALL as LEAP_FALL, ALL_BONUS } from '../src/games/lkp-leap.js';
-import { PAL, RUN } from '../src/games/lkp-art.js';
-import { PATH_HALF } from '../src/games/lkp-world.js';
-import { COUNT, LATE, HOLD, RIDE, LAND, FALL } from '../src/games/lkp-zip.js';
+import game, { story, ROLLER, NARROW, WIDE, SPEED } from '../src/games/last-known-position/game.js';
+import { READY, HERO, LAND as LEAP_LAND, FALL as LEAP_FALL, ALL_BONUS } from '../src/games/last-known-position/leap.js';
+import { PAL, RUN } from '../src/games/last-known-position/art.js';
+import { PATH_HALF } from '../src/games/last-known-position/world.js';
+import { COUNT, LATE, HOLD, RIDE, LAND, FALL } from '../src/games/last-known-position/zip.js';
 import { pose } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;
@@ -248,7 +248,7 @@ test('a rolling log hits whoever is where it crosses, and nobody else', () => {
 });
 
 test('the move guide shows the move to make, as it comes up', async () => {
-  const { guideMove, drawGuide } = await import('../src/games/lkp-guide.js');
+  const { guideMove, drawGuide } = await import('../src/games/last-known-position/guide.js');
   story.on = false; crew(2);
   const inst = game.create(2); quiet(inst);
   inst.scene = null;

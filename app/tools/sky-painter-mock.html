@@ -12,8 +12,8 @@
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
 /* The look stills of the tightened Sky Painter (docs/games/sky-painter.md), for the owner to approve before the game is rebuilt: a mock-up, not the game (no game logic).
-   One of five 1920 x 1080 views, drawn with the game's real covers, layers, pictures and bits (games/sky-covers.js, games/sky-painter.js), the new art in
-   src/kit2d/sky-painter-fx.js, the avatar hand orbs in the player colours, and the shell's real HUD on top (the clock; the team count as the badge):
+   One of five 1920 x 1080 views, drawn with the game's real covers, layers, pictures and bits (games/sky-painter/covers.js, games/sky-painter/game.js), the new art in
+   src/games/sky-painter/fx.js, the avatar hand orbs in the player colours, and the shell's real HUD on top (the clock; the team count as the badge):
      tools/sky-painter-mock.html?view=scrub    0:20  frosty window part worn, two players scrubbing, one spot scrubbed by both hands of one player
      tools/sky-painter-mock.html?view=tough    0:41  sand cover with a thick tough patch breaking, chunks bursting
      tools/sky-painter-mock.html?view=guess    0:55  a butterfly half uncovered under foam, the "What is it?" bubble
@@ -22,9 +22,9 @@
    The clock is the shell's (it counts what is LEFT of a 90 s round). tools/sky-painter-mock.mjs screenshots all five into docs/sky-painter/mock/.
    window.__ready is set when the view is drawn. */
 import { alpha, color, installPaperCut, createFx, createFlyUps, Orb, drawOrb, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
-import { COVERS, dice, makeBit, stepBit, drawBit, burst } from '../src/games/sky-covers.js';
-import { background, whale, hotAir, butterfly } from '../src/games/sky-painter.js';
-import { scribble, circles, wornCover, flakes, doubleGlow, toughPatch, chunkBurst, drawChunks, whatIsIt, gallery } from '../src/kit2d/sky-painter-fx.js';
+import { COVERS, dice, makeBit, stepBit, drawBit, burst } from '../src/games/sky-painter/covers.js';
+import { background, whale, hotAir, butterfly } from '../src/games/sky-painter/game.js';
+import { scribble, circles, wornCover, flakes, doubleGlow, toughPatch, chunkBurst, drawChunks, whatIsIt, gallery } from '../src/games/sky-painter/fx.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 

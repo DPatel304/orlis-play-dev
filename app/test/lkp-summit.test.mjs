@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story } from '../src/games/lkp-game.js';
-import { SHIP, WALK, CLIMB, CREST, LOOK, SLIDE, PULL } from '../src/games/lkp-summit.js';
+import game, { story } from '../src/games/last-known-position/game.js';
+import { SHIP, WALK, CLIMB, CREST, LOOK, SLIDE, PULL } from '../src/games/last-known-position/summit.js';
 import { pose } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;

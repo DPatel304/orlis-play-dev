@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story } from '../src/games/lkp-game.js';
-import { MELEE, RANGED, STANDARD, CARDS, MAX_LEVEL, SPEED_UP, WIDE_UP, TEAM, TEAM_UP, arms, draw, take } from '../src/games/lkp-weapons.js';
-import { FRONT } from '../src/games/lkp-combat.js';
+import game, { story } from '../src/games/last-known-position/game.js';
+import { MELEE, RANGED, STANDARD, CARDS, MAX_LEVEL, SPEED_UP, WIDE_UP, TEAM, TEAM_UP, arms, draw, take } from '../src/games/last-known-position/weapons.js';
+import { FRONT } from '../src/games/last-known-position/combat.js';
 import { pose } from '../src/tracking/pose.js';
 story.on = false;
 

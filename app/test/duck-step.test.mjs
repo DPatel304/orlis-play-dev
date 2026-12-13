@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DuckWatch, DOWN, UP } from '../src/tracking/duck.js';
 import { StepWatch, STEP } from '../src/tracking/side-step.js';
-import { T } from '../src/games/animal-gym.js';
+import { T } from '../src/games/save-the-harvest/animal-gym.js';
 import { L } from '../src/tracking/pose-shared.js';
 import { trial, share, count, delay } from '../tools/playtest/td-check.mjs';
 

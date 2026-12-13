@@ -48,7 +48,7 @@ Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's
 - **Moves:** lean (the `lean` card), and nothing else. Nothing is touched, so the game sets `noHands: true` (0110) and no hand dots are drawn.
 - **Round:** 90 s, a short round (0079). There is no song of its own (the Orlis music plays) and no captions in play except the first hint ("Lean to catch the apples" / "Lean together to catch the apples").
 - **Score:** an apple 1, a golden apple 3, the big golden apple 5. There is one goal bar with three stars, full at 55 (of about 82 a round can give; it was 25 before the trail apples came in, 2026-12-09). The results are one shared stand ("We did it!"): `winner()` is null and `teamTotal()` is the points. Every catch counts for every child holding the basket.
-- **Art:** new, in `app/src/games/apple-catch-art.js`: the orchard (sky, sun, far rows of apple trees, two big trees whose canopy runs across the top), the smiling apples (object colours scarlet and orange, gold for the bonus), the wicker basket and the squirrel. The children are their own characters (`ui/avatar-art.js` `body`, the look from `crew.lookOf`). The bird is `kit2d/rocket.js`'s and the butterfly is Bunny Blanket's.
+- **Art:** new, in `app/src/games/apple-catch/art.js`: the orchard (sky, sun, far rows of apple trees, two big trees whose canopy runs across the top), the smiling apples (object colours scarlet and orange, gold for the bonus), the wicker basket and the squirrel. The children are their own characters (`ui/avatar-art.js` `body`, the look from `crew.lookOf`). The bird is `kit2d/rocket.js`'s and the butterfly is Bunny Blanket's.
 
 | Time | Stage | What happens | Move |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's
 - **A catch:** a falling apple is drawn in front of the holders and behind the basket's front edge, so it drops past the children into the basket (the owner, 2026-12-09); a miss below the rim goes in front of the basket. The apple comes down through the rim over the basket. There is a little slack past the rim, and a gentle pull toward the basket in the last stretch, so a near miss still counts. The basket bounces and glows, the apple stays in the pile, and the holders cheer. A "+1" shows only when one child plays (0088).
 
 ## Where it is
-- The game is `app/src/games/apple-catch.js`; its art is `app/src/games/apple-catch-art.js`; the tests are `app/test/apple-catch.test.mjs` (13).
+- The game is `app/src/games/apple-catch/game.js`; its art is `app/src/games/apple-catch/art.js`; the tests are `app/test/apple-catch.test.mjs` (13).
 - The cover is in `app/src/ui/covers.js` and the tile and blurb are in `app/src/ui/menu.js`. It is registered in `LABS` in `app/src/games/index.js`.
 - The rig's brain is in `app/tools/playtest/rig.mjs` (`apple-catch`: each body leans as far as the basket must be from the middle to be under the next apple, a little late, with a child keener than a grown-up).
 - `test/no-purple-no-hand-dots.test.mjs` now lists the two whole-body games that say `noHands`: Ninja Course and Apple Catch.

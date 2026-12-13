@@ -12,8 +12,8 @@
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
 /* The look stills of the tightened Leaf Pile (docs/games/leaf-pile.md), for the owner to approve before the game is rebuilt: a mock-up, not the game (no game logic).
-   One of seven 1920 x 1080 views, three players, drawn with the game's real garden, trees, leaves and pile (games/leaf-pile.js, its scene and its pile drawer), the new
-   art in src/kit2d/leaf-fx.js, the hand orbs in the player colours, and the shell's real HUD on top (the clock; each player's score pill with a number, scoreStyle 'face'):
+   One of seven 1920 x 1080 views, three players, drawn with the game's real garden, trees, leaves and pile (games/leaf-pile/game.js, its scene and its pile drawer), the new
+   art in src/games/leaf-pile/leaf-fx.js, the hand orbs in the player colours, and the shell's real HUD on top (the clock; each player's score pill with a number, scoreStyle 'face'):
      tools/leaf-pile-mock.html?view=sweep      0:10  two hands mid-sweep, leaves flipping toward the pile, a burst where they land
      tools/leaf-pile-mock.html?view=golden     0:12  the golden leaf, a sparkle, "+5" as a hand sweeps it in
      tools/leaf-pile-mock.html?view=gust       0:25  wind streaks, leaves tumbling sideways, "Whoosh! A gust!"
@@ -24,8 +24,8 @@
      tools/leaf-pile-mock.html?view=jump       1:22  the burst, the sleepy hedgehog, "JUMP IN!"
    The clock is the shell's (it counts what is LEFT of a 90 s round). tools/leaf-pile-mock.mjs screenshots all seven into docs/leaf-pile/mock/. window.__ready is set when drawn. */
 import { alpha, color, installPaperCut, createFlyUps, Orb, drawOrb, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
-import game, { leaf, PILE } from '../src/games/leaf-pile.js';
-import { LEAF_COLS, rng, star4, goldenLeaf, squirrel, hedgehog, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../src/kit2d/leaf-fx.js';
+import game, { leaf, PILE } from '../src/games/leaf-pile/game.js';
+import { LEAF_COLS, rng, star4, goldenLeaf, squirrel, hedgehog, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from '../src/games/leaf-pile/leaf-fx.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 

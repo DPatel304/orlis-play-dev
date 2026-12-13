@@ -401,7 +401,7 @@ the checks turn a game with a colour code back. The palette is one list, so it c
 - `touch`: `touch.cherry`, `touch.tangerine`, `touch.sunflower`, `touch.mint`, `touch.lagoon`, `touch.skyBlue`, `touch.grape`, `touch.bubblegum`
 - `fav`: `fav.sky`, `fav.orange`, `fav.green`, `fav.purple`, `fav.pink`, `fav.yellow`, `fav.teal`, `fav.red`
 - `thing`: `thing.orange`, `thing.teal`, `thing.cocoa`, `thing.scarlet`
-- `sky`: `sky.high`, `sky.mid`, `sky.low`, `sky.horizon`, `sky.mist`, `sky.sun`, `sky.sunGlow`
+- `sky`: `sky.high`, `sky.mid`, `sky.low`, `sky.horizon`, `sky.mist`, `sky.sun`, `sky.sunGlow`, `sky.sunFace`
 - `dusk`: `dusk.high`, `dusk.deep`, `dusk.rose`
 - `autumn`: `autumn.straw`, `autumn.hay`, `autumn.amber`, `autumn.rust`
 - `meadow`: `meadow.deep`, `meadow.leaf`, `meadow.fresh`, `meadow.grass`, `meadow.lawn`, `meadow.soft`, `meadow.far`, `meadow.haze`
@@ -411,6 +411,7 @@ the checks turn a game with a colour code back. The palette is one list, so it c
 - `ui`: `ui.go`, `ui.gold`
 - `night`: `night.sky`, `night.dusk`, `night.farHills`, `night.hills`, `night.grass`, `night.shade`, `night.moon`, `night.star`
 - `space`: `space.deep`, `space.glow`, `space.nebula`, `space.rock`, `space.dust`, `space.shade`, `space.planet`, `space.star`
+- `spring`: `spring.lawn`, `spring.hill`, `spring.hillFresh`, `spring.ridge`, `spring.far`
 - `sea`: `sea.sunlit`, `sea.deep`, `sea.far`, `sea.shade`, `sea.seaweed`, `sea.sand`, `sea.coral`, `sea.bubble`
 - `beach`: `beach.sky`, `beach.skyLow`, `beach.sea`, `beach.sand`, `beach.sandDeep`, `beach.umbrella`, `beach.crab`, `beach.gull`, `beach.beak`
 - `room`: `room.wall`, `room.wallLight`, `room.wallShade`, `room.woodLight`, `room.wood`, `room.woodDark`, `room.woodDeep`, `room.rug`, `room.rugDeep`, `room.rugCream`, `room.rugRust`, `room.rugGold`, `room.glow`, `room.haze`, `room.under`, `room.fairy`, `room.slat`, `room.slatDeep`, `room.dust`, `room.daylight`, `room.page`
