@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The ten Spring things in 3D</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; background:#faf6ec; } canvas{ display:block; }
+</style></head>
+<body>
+<canvas id="c" width="2000" height="980"></canvas>
+<script type="module">
+/* A contact sheet of the Spring sandbox's ten Blender things (tools/blender/spring-things.py), each drawn the way the game draws it (unlit, its
+   baked light, palette colours from model-slots.js), with the painted 2D piece it was made from in the corner. For tools/spring-things-sheet.mjs.
+   window.__ready is set when the picture is done. */
+import * as THREE from 'three';
+import { model } from '../src/ui/model-slots.js';
+import { color } from '../src/games/assets/palette.js';
+
+const ITEMS = [
+  ['spring-tree', 'Tree', 'tree-green~2'], ['spring-hedge', 'Hedge', 'hedge-clump'], ['spring-blossom-bush', 'Blossom bush', 'bush-flower-top'],
+  ['spring-rocks', 'Mossy rocks', 'mossy-rock'], ['spring-fence', 'Fence', 'fence-panel'], ['spring-cottage', 'Cottage', 'house-front'],
+  ['spring-butterfly', 'Butterfly', 'butterfly'], ['spring-bluebird', 'Bluebird', 'bluebird-up'], ['spring-strawberry', 'Strawberry', 'strawberry'],
+  ['spring-pond', 'Lily pond', 'lily-pad-flower']
+];
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+const COLS = 5, TW = cv.width / COLS, TH = cv.height / 2, RW = TW - 20, RH = TH - 70;
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(RW, RH); gl.outputColorSpace = THREE.SRGBColorSpace;
+const flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+await document.fonts.load('600 26px Fredoka').catch(() => {});
+for (let i = 0; i < 600 && !(window.__modelsReady && window.__modelsReady()); i++) await new Promise(r => setTimeout(r, 50));
+const picOf = (id) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../src/art/pilot/' + id + '.webp'; });
+
+function thing(slot){
+  const g = new THREE.Group(), m = (s) => new THREE.Mesh(model(s), flat);
+  g.add(m(slot));
+  if (slot === 'spring-butterfly'){ const a = m('spring-butterfly-wing'), b = m('spring-butterfly-wing'); b.scale.x = -1; a.rotation.z = 0.5; b.rotation.z = -0.5; g.add(a, b); g.rotation.set(0.9, 0.3, 0); }
+  if (slot === 'spring-bluebird'){ const a = m('spring-bluebird-wing'), b = m('spring-bluebird-wing'); for (const w of [a, b]) w.position.set(0.02, 0.27, 0); a.position.z = 0.13; b.position.z = -0.13; b.scale.z = -1; a.rotation.x = -0.9; b.rotation.x = 0.9; g.add(a, b); g.rotation.y = -0.35; }
+  return g;
+}
+for (let k = 0; k < ITEMS.length; k++){
+  const [slot, name, pic] = ITEMS[k], x0 = (k % COLS) * TW, y0 = Math.floor(k / COLS) * TH;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(color('sky.horizon'));
+  const g = thing(slot); scene.add(g);
+  const box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const cam = new THREE.PerspectiveCamera(30, RW / RH, 0.01, 200), r = Math.max(size.x, size.y * RW / RH, size.z) * 0.62 / Math.tan(15 * Math.PI / 180) * (RH / RW) * 1.15 + size.z * 0.5;
+  cam.position.set(mid.x + r * 0.28, mid.y + r * 0.32, mid.z + r); cam.lookAt(mid);
+  gl.render(scene, cam);
+  c.fillStyle = '#fffdf8'; c.fillRect(x0 + 6, y0 + 6, TW - 12, TH - 12);
+  c.drawImage(gl.domElement, x0 + 10, y0 + 54);
+  c.fillStyle = color('shade.ink'); c.font = '600 28px Fredoka, sans-serif'; c.textAlign = 'left'; c.fillText(`${k + 1}. ${name}`, x0 + 18, y0 + 40);
+  const im = await picOf(pic);
+  if (im){ const s = 110 / Math.max(im.width, im.height), w = im.width * s, h = im.height * s; c.fillStyle = 'rgba(255,253,248,.9)'; c.fillRect(x0 + TW - w - 26, y0 + 54 + 6, w + 12, h + 12); c.drawImage(im, x0 + TW - w - 20, y0 + 54 + 12, w, h); }
+}
+window.__ready = true;
+</script>
+</body></html>

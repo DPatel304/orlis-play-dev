@@ -104,3 +104,12 @@ P.dispose();
 ```
 
 The numbers are `POLISH` (one place for every game). The steps (`POLISH_TIERS`): everything at up to 2560 wide; 1920 wide; FXAA and 512 shadows; no glow, no shadows; no post-processing (tone mapping stays); a smaller picture. Before-and-after stills of the same frame: `BOTH=1 GAME=pterry-sky node tools/polish-stills.mjs 1c --at 12,45 --size 1920x1080` (app/).
+
+## The Sandbox game type (0155)
+
+A small flat level in a 3D theme place where each child's Cubo runs and jumps (lean to run, jump to jump) among the theme's Blender things.
+A sandbox is data: `createSandboxGame({ id, name, theme, accent, place, world, model, modelsOn, things })` from `kit/3d.js`
+(`src/games/types/sandbox.js`, its picture in `src/kit3d/sandbox-art.js`). `place(opts)` makes the theme's place (`createSpring3D`, or any
+place with its shape: `add`, `blob`, `look`, `render`, `resize`, `canvas`, `stats`, `gov`, `dispose`); each thing names its model slot,
+where it stands (`at: [[x, z, size, turn]]`, the lane is z = 0), what Cubo can stand on (`solid: [[left, right, top]]`), and whether it
+bounces or flies. The Spring Sandbox (`src/games/spring-sandbox/game.js`, `docs/spring-sandbox/README.md`) is the example.
