@@ -10,7 +10,7 @@
    Drawn in 2D on top, as in Pop Party: the strings, the children's Cubos and hands, the pops' bits and confetti, the animal, the scores. Without WebGL (Node, the tests, a weak PC) it is
    simply Pop Party. */
 import * as THREE from 'three';
-import { color, alpha, OBJECT, PATTERN, objectColours, pic, drawAnimal } from '../../../kit/index.js';
+import { color, alpha, OBJECT, PATTERN, objectColours, pic, drawAnimal, lighting } from '../../../kit/index.js';
 import popParty, { PopParty, SIZES } from './pop-party.js';
 import { createSpring3D, webglAvailable, dprOf, model, modelsOn } from '../../../kit/3d.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -34,9 +34,8 @@ function artOf(W, H, dpr){
   if (!ART){
     if (!webglAvailable()){ ART = false; return null; }
     if (modelsOn() && !worldNow()){ const now = performance.now(); waitFrom ||= now; if (now - waitFrom < WORLD_WAIT) return null; }
-    const pics = { cloud: [pic('cloud-puffy'), pic('cloud-long'), pic('cloud-small'), pic('cloud-puffy')], sun: pic('sun'),
-      house: { front: pic('house-front'), side: pic('house-side'), back: pic('house-back'), roof: pic('house-roof'), gable: pic('house-gable') } };   /* the test house of painted pictures on a box (the owner, 2026-12-11) */
-    ART = createSpring3D({ W, H, pics, dpr, world: worldNow() });
+    /* the sky is Pop Party's own, painted in 2D (skyCard): the same sun moving from morning to sunset, clouds and rainbow; no house (the owner, 2026-12-13: "do all four", to look like 2D) */
+    ART = createSpring3D({ W, H, pics: {}, dpr, world: worldNow(), sky: false });
     if (!ART.renderer){ ART.dispose(); ART = false; return null; }
     ART.looks = new Map(); ART.sets = new Map();
     /* one shape: the body (with its picture across the front) and the knot under it */
@@ -44,6 +43,8 @@ function artOf(W, H, dpr){
     const knot = new THREE.ConeGeometry(0.16, 0.2, 10); knot.rotateX(Math.PI); knot.translate(0, -1.18, 0);
     const kuv = knot.attributes.uv; for (let i = 0; i < kuv.count; i++) kuv.setXY(i, 0.5, 0.12);   /* (the knot takes the body colour from the picture's lower middle) */
     ART.geo = mergeGeometries([body, knot]); body.dispose(); knot.dispose();
+    ART.skyCv = document.createElement('canvas'); ART.skyTex = new THREE.CanvasTexture(ART.skyCv); ART.skyTex.colorSpace = THREE.SRGBColorSpace;
+    ART.scene.background = ART.skyTex; ART.skyAt = -1;
     ART.shadows = new THREE.InstancedMesh(ART.blobGeo, ART.blobMat, MAX); ART.shadows.renderOrder = 1; ART.shadows.count = 0; ART.shadows.frustumCulled = false; ART.scene.add(ART.shadows);
   }
   ART.resize(W, H, dpr);
@@ -77,13 +78,36 @@ function lookTexture(A, look){
 }
 
 /* the look a balloon wears (its picture's key) */
+/* Pop Party's sky, painted the 2D way at half size into the 3D scene's background (ten times a second): its colours through the day to the sunset finale,
+   its sun, its far clouds and its rainbow. The meadow takes the same light (2D's land tint and the dusk's darkening) and the far land fades into the haze. */
+const _w = new THREE.Color(), _l = new THREE.Color();
+const setTo = (out, c) => out.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+function skyCard(A, sc, W, H){
+  if (Math.abs(sc.t - A.skyAt) < 0.1) return;
+  A.skyAt = sc.t;
+  const w = Math.round(W / 2), h = Math.round(H / 2), cv = A.skyCv;
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; A.skyTex.dispose(); A.skyTex = new THREE.CanvasTexture(cv); A.skyTex.colorSpace = THREE.SRGBColorSpace; A.scene.background = A.skyTex; }
+  const g = cv.getContext('2d'), L = lighting(sc.p), hex = (c) => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const grad = g.createLinearGradient(0, 0, 0, h * 0.8); grad.addColorStop(0, hex(L.top)); grad.addColorStop(0.55, hex(L.mid)); grad.addColorStop(1, hex(L.low));
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  sc._sun(g, w, h, L); sc._clouds(g, w, h, L, 0, 0.8);
+  if (sc.rainbow > 0.01) sc._rainbow(g, w, h);
+  A.skyTex.needsUpdate = true;
+  /* the haze: far land fades toward the sky's middle colour (2D's horizon haze) */
+  if (A.scene.fog){ setTo(A.scene.fog.color, L.mid); A.scene.fog.near = 30; A.scene.fog.far = 170; }
+  /* the meadow lit for the time of day: toward the light colour by its amount, then the dusk's darkening */
+  if (A.meadow){ setTo(_l, L.light); _w.setRGB(1, 1, 1).lerp(_l, L.amt).multiplyScalar(1 - L.dark); A.meadow.material.color.copy(_w); }
+}
+
 const lookOf = (b) => b.kind === 'rainbow' ? { p: 'rainbow', c: 0 } : b.col ? { c: Math.max(0, OBJECT.indexOf(b.col)), p: 'plain', c2: 0 } : b.look;
 /* all the balloons of one look: one instanced mesh (its colour per balloon brightens one near a hand) */
 function setOf(A, look){
   const key = look.p === 'rainbow' ? 'rainbow' : `${look.c}|${look.p}|${look.p === 'cap' ? look.c2 : 0}`;
   let m = A.sets.get(key);
   if (!m){
-    const mat = new THREE.MeshPhysicalMaterial({ map: lookTexture(A, look), roughness: 0.32, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25 });
+    /* soft and light, as the 2D balloons are: a satin finish, no glossy coat, the picture glowing a little so the shade side never goes heavy */
+    const tex = lookTexture(A, look);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0, emissive: new THREE.Color(1, 1, 1), emissiveMap: tex, emissiveIntensity: 0.28 });
     m = new THREE.InstancedMesh(A.geo, mat, MAX); m.count = 0; m.frustumCulled = false; m.userData.rainbow = look.p === 'rainbow';
     m.setColorAt(0, new THREE.Color(1, 1, 1)); A.scene.add(m); A.sets.set(key, m);
   }
@@ -97,9 +121,11 @@ export class PopParty3D extends PopParty {
   draw(c, W, H){
     const A = artOf(W, H, dprOf(c));
     if (!A) return super.draw(c, W, H);
+    skyCard(A, this.scene, W, H);
     this._place3d(A, W, H);
     A.render(this.t);
     c.drawImage(A.canvas, 0, 0, W, H);
+    this.scene._flowers(c, W, H);   /* the flowers along the front: one comes up under every pop, as in Pop Party */
 
     const shook = this.j.applyShake(c);
     this.avatars.drawCubos(c, W, H, this.players);
