@@ -59,6 +59,12 @@ async function one(t){
     const file = path.join(OUT, `${t.id}.png`);
     await s.page.screenshot({ path: file });
     r.flat = Math.round((await flatShare(rig.browser, file)) * 1000) / 1000;
+    /* (one flat colour can be a page caught mid-fade - CSS fades run on the real clock, and a busy machine is slow: a second look, a moment later) */
+    if (r.flat > 0.97){
+      await new Promise(res => setTimeout(res, 1500)); await s.run(500);
+      await s.page.screenshot({ path: file });
+      r.flat = Math.round((await flatShare(rig.browser, file)) * 1000) / 1000;
+    }
     if (r.flat > 0.97) r.errors.push('the picture is one flat colour');
   } catch (e) { r.errors.push('could not play it: ' + String(e.message || e).split('\n')[0]); }
   if (s) r.errors.push(...s.errors.map(e => e.split('\n').slice(0, 3).join(' | ')));

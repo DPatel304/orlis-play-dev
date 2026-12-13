@@ -25,7 +25,7 @@ const HEAD = arg('head'), BASE = arg('base'), OUT = arg('out', 'games-check');
 const touchesArg = arg('touches');
 const touches = touchesArg ? JSON.parse(fs.existsSync(touchesArg) ? fs.readFileSync(touchesArg, 'utf8') : touchesArg) : { games: [], home: true, kit: true, shared: true };
 const budget = JSON.parse(fs.readFileSync(new URL('../budget.json', import.meta.url), 'utf8'));
-const CHANGED = { page: 0.01, game: 0.05 };       /* Home and All games: share of pixels; a game: lookDiff */
+const CHANGED = { page: 0.01, game: 0.05, shown: { page: 0.001, game: 0.04 } };      /* (shown: on a kit change, the least that gets a before-and-after; below 0.04 a game is only moving) */       /* Home and All games: share of pixels; a game: lookDiff */
 fs.mkdirSync(OUT, { recursive: true });
 
 const read = (dir) => dir && fs.existsSync(path.join(dir, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')) : null;
@@ -55,13 +55,18 @@ try {
     const kind = t.kind === 'game' ? 'game' : 'page';
     if (b && bf && fs.existsSync(bf) && fs.existsSync(a)) changed = kind === 'game' ? await lookDiff(browser, bf, a) : (await pictureDiff(browser, bf, a, path.join(OUT, `${t.id}-diff.png`))).changed;
     const own = touches.games.includes(t.id), differs = changed != null && changed > CHANGED[kind];
+    /* a change to the kit or shared art: before and after for every picture that moved at all, and for the games it names, so a small change
+       to shared art (a leaf, a tile) is still seen even when it is too small to count as "looks different" */
+    const show = differs || (wide && changed != null && (own || changed > CHANGED.shown[kind]));
     const pct = (v) => kind === 'game' ? `${Math.round(v * 1000) / 10} look` : `${Math.round(v * 100)}%`;
-    const looks = changed == null ? (b ? 'no picture' : 'new') : differs ? `**changed** (${pct(changed)})` : 'same';
+    const looks = changed == null ? (b ? 'no picture' : 'new') : differs ? `**changed** (${pct(changed)})` : show ? `a little (${pct(changed)})` : 'same';
     rows.push({ t, b, looks, changed, own, differs });
-    if (differs){
+    if (show){
       const out = path.join(OUT, `${t.id}-before-after.png`);
-      await sideBySide(browser, bf, a, out, `${t.name}: ${kind === 'game' ? 'looks different' : Math.round(changed * 100) + '% of the picture changed'}`);
+      await sideBySide(browser, bf, a, out, `${t.name}: ${differs ? (kind === 'game' ? 'looks different' : Math.round(changed * 100) + '% of the picture changed') : own ? 'changed here' : 'a little different'}`);
       sheets.push(out);
+    }
+    if (differs){
       if (!wide && !own){
         if (kind === 'page') problems.push(`**${t.name}** looks different, but this change only touches ${touches.games.length ? touches.games.join(', ') : 'no game'}. Something shared moved: see ${t.id}-before-after.png in the pictures.`);
         else notes.push(`${t.name} looks a little different though this change does not touch it: probably its moving pieces, but have a look at ${t.id}-before-after.png.`);
