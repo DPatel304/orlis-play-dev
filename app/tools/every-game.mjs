@@ -38,7 +38,10 @@ async function one(t){
   try {
     /* (a game in 3D is played on a smaller screen: without a graphics card each of its frames costs by the pixel, and a 3D game at 1280 x 720
        takes minutes; its pictures are compared at the same size on main) */
-    s = await rig.open({ stayHome: true, clock: true, ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
+    /* (Home and All games with reduced motion: Home's waving Cubo and the lit tile's cover move with the time that has passed since Home
+       was built, which on a stopped clock still depends on how fast its pictures decoded on the real one; with reduced motion they stand
+       still, so the same build draws the same Home every time - 2026-12-13, after the bento Home) */
+    s = await rig.open({ stayHome: true, clock: true, reduced: t.kind !== 'game', ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
     if (!(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
     if (t.kind === 'home'){ await s.run(2500); r.reached = true; }
     else if (t.kind === 'page'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }

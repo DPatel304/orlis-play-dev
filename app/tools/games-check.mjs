@@ -92,9 +92,14 @@ if (sh){
   if (sh.biggest.n > budget.biggestFileMB * 1048576) problems.push(`${stripHash(sh.biggest.f)} is ${MB(sh.biggest.n)}, over the ${budget.biggestFileMB} MB budget for one file.`);
   if (sb && sh.total > sb.total * (1 + budget.growthPercent / 100)) problems.push(`The app grew by ${Math.round((sh.total / sb.total - 1) * 100)}% in this change (${MB(sb.total)} to ${MB(sh.total)}), more than ${budget.growthPercent}%.`);
 }
+/* (main's times usually come from the cache, made on another machine on another day: when this run's machine is slower, every game is slower by
+   about the same factor. So each game is judged against main's time scaled by this run's machine: the median of now / main over all the games
+   (never below 1, so a faster machine does not make the check stricter). A game slower than its fellows by slowerFactor still fails.) */
+const both = rows.filter(r => r.b && r.t.ok && r.b.ok && r.b.ms > 0).map(r => r.t.ms / r.b.ms).sort((a, b) => a - b);
+const machine = both.length ? Math.max(1, both[Math.floor(both.length / 2)]) : 1;
 for (const r of rows){
   if (!r.b || !r.t.ok || !r.b.ok) continue;
-  if (r.t.ms > r.b.ms * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now.`);
+  if (r.t.ms > r.b.ms * machine * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now${machine > 1.05 ? ` (this run's machine was ${machine.toFixed(1)}x slower than main's for every game)` : ''}.`);
 }
 
 /* the summary */
