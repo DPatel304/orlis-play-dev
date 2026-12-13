@@ -105,3 +105,14 @@ test('the sweep card: Cubo bends a little and swooshes both arms low to one side
   const c = fakeCanvas(); drawCard(c, 'sweep', 300, 500, 400, 0.3);
   assert.ok(c.calls.filter(x => x === 'quadraticCurveTo').length >= 5, 'swoosh lines and the little leaves are drawn');
 });
+
+/* the move card with three or four playing (playtest 2026-12-13): three rows up, over the leftmost child's head, wholly on screen */
+test('with three or four playing, the move card sits three rows above where it sits for one or two, on screen at every size', async () => {
+  const { slot } = await import('../src/games/grid.js');
+  for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [2560, 1080]]){
+    const lo = slot(W, H, 'card'), hi = slot(W, H, 'cardHigh');
+    assert.ok(hi.y + hi.h <= lo.y + 1, `${W}x${H}: the high card is above the low one's top`);
+    assert.ok(hi.x >= 0 && hi.y >= 0 && hi.x + hi.w <= W && hi.y + hi.h <= H, `${W}x${H}: on screen`);
+    assert.equal(hi.x, lo.x, 'the same column, so it slides in from the same edge');
+  }
+});
