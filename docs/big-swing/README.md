@@ -40,7 +40,8 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
   a new longest sparkles; then the camera comes back to the plate.
 - **Captions:** none but "Home run!". The bottom-left card shows the batter's three balls this turn and their three turns as dots.
 - **Ending:** after the last child's last ball: fireworks, then the shell's Finished! and results (stands in metres).
-- **Song:** none; the Orlis music plays. Existing sounds only (windup, spring, whoosh, pat, thump, sparkles, fanfare, cheer, boing, hooray).
+- **Song:** none of its own; it plays the Summer theme's song. Existing sounds only (windup, spring, whoosh, pat, thump, sparkles, fanfare, cheer, boing, hooray).
+- **Art:** the Summer theme (0154, 2026-12-13): the beach sky, the painted sun and clouds, and the sea and sand past the stadium; Spring's hills when Summer's pictures are missing.
 
 **The world past the fence (the owner, 2026-12-09: "make the background behind the stadium more interesting and make it so you can hit way beyond the end
 of the stadium").** Then (2026-12-09, later): "that pathway beyond the stadium should be removed ... a slow river immediately on the other side ... with some of the
