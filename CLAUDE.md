@@ -20,3 +20,6 @@ packages to Sonnet 5.5 helper agents (brief from `docs/handoff-sonnet.md` plus t
 
 **How changes land (0139):** never push to main. One short-lived branch and pull request per change, auto-merge on; the tests and
 the Owner OK check decide. Big or risky changes wait for the owner's yes. See `docs/branching.md`.
+**Safeguards (2026-12-13):** games are fenced (own folder + kit only; App tests), every PR plays Home and every game ("Games and Home"
+check), and a crash in a game returns to Home. For a PR that touches the kit or shared art, look at the check's before-and-after
+pictures before calling it done (see `docs/branching.md`, "Games and Home check").

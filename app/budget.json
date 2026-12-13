@@ -1,0 +1,9 @@
+{
+ "about": "The performance budget (the safeguards, 2026-12-13; tools/games-check.mjs). Limits for what the TV loads. Raising one is a deliberate change: say why in the PR.",
+ "appTotalMB": 26,
+ "biggestJsKB": 2700,
+ "biggestFileMB": 3,
+ "growthPercent": 15,
+ "slowerFactor": 1.6,
+ "slowerMs": 6000
+}

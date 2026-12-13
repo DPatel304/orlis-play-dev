@@ -1,0 +1,148 @@
+# Games and Home (the safeguards, 2026-12-13; docs/branching.md): so a change to one game can't break another game or Home.
+# On every PR: Home, All games and every game are opened and played for a moment in headless Chromium (app/tools/every-game.mjs), with a
+# picture of each; the same is done for main (kept in the cache per commit), and app/tools/games-check.mjs compares them:
+#   - anything that stopped playing cleanly fails the check;
+#   - a change to some games' own folders fails if Home or another game looks different;
+#   - a change to Home, the kit or shared art never fails on pictures: it lists what changed, with before-and-after pictures in the
+#     run's "games-pictures" download, and says so on the PR (Claude looks at those for kit changes);
+#   - the performance budget (app/budget.json): app size, biggest file, growth, and a game that got much slower to start.
+# On main (each merge) it keeps main's pictures for the PRs that follow. Each night it plays every game for longer on main and opens an
+# issue if anything is wrong. Runs on GitHub's machines: no Claude tokens.
+name: Games and Home
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 8 * * *'      # nightly, 08:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: games-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  games:
+    name: Games and Home
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NIGHTLY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: head
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: head/app/package-lock.json
+      - name: Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_PATH=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+      - name: Build this change
+        working-directory: head/app
+        run: npm ci && npm run build
+      - name: Play Home and every game (this change)
+        working-directory: head/app
+        run: node tools/every-game.mjs --out "$RUNNER_TEMP/pics/head" --jobs 4 --play "$([ "$NIGHTLY" = true ] && echo 15000 || echo 3000)"
+
+      # main's pictures: the commit this PR is merged onto (the merge commit's first parent), from the cache when main's own run kept them.
+      - name: Which main
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "BASE_SHA=$(git -C head rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          (cd head && node tools/touches.mjs HEAD^1 HEAD > "$RUNNER_TEMP/touches.json")
+          cat "$RUNNER_TEMP/touches.json"
+      - name: main's pictures (cache)
+        if: github.event_name == 'pull_request'
+        id: basecache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/pics/base
+          key: games-pics-v1-${{ env.BASE_SHA }}
+      - name: Play Home and every game (main)
+        if: github.event_name == 'pull_request' && steps.basecache.outputs.cache-hit != 'true'
+        run: |
+          git -C head fetch --depth=1 origin "$BASE_SHA"
+          git -C head worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/base/app" && npm ci && npm run build
+          node tools/every-game.mjs --out "$RUNNER_TEMP/pics/base" --jobs 4
+          cp -r dist "$RUNNER_TEMP/pics/base/dist"
+
+      - name: Judge
+        id: judge
+        working-directory: head/app
+        run: |
+          set +e
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            node tools/games-check.mjs --head "$RUNNER_TEMP/pics/head" --base "$RUNNER_TEMP/pics/base" --touches "$RUNNER_TEMP/touches.json" \
+              --dist dist --base-dist "$RUNNER_TEMP/pics/base/dist" --out "$RUNNER_TEMP/pics/check" --summary "$GITHUB_STEP_SUMMARY"
+          else
+            node tools/games-check.mjs --head "$RUNNER_TEMP/pics/head" --touches '{"games":[],"home":true,"kit":true,"shared":true}' \
+              --dist dist --out "$RUNNER_TEMP/pics/check" --summary "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: games-pictures
+          path: ${{ runner.temp }}/pics/
+          retention-days: 14
+
+      # main: keep this commit's pictures (and its build, for the size budget) for the PRs that follow
+      - name: Keep main's pictures for PRs
+        if: github.event_name == 'push' && steps.judge.outputs.code == '0'
+        run: cp -r head/app/dist "$RUNNER_TEMP/pics/head/dist" && mv "$RUNNER_TEMP/pics/head" "$RUNNER_TEMP/pics/base"
+      - name: Save main's pictures (cache)
+        if: github.event_name == 'push' && steps.judge.outputs.code == '0'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/pics/base
+          key: games-pics-v1-${{ github.sha }}
+
+      # A change to Home, the kit or shared art that changes pictures: one comment on the PR (kept up to date), pointing at the pictures.
+      - name: Say so on the PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          R="$RUNNER_TEMP/pics/check/result.json"
+          [ -f "$R" ] || exit 0
+          n=$(node -pe "const r=require('$R'); r.wide && r.changed.length ? r.changed.length : 0")
+          code="${{ steps.judge.outputs.code }}"
+          [ "$n" != 0 ] || [ "$code" != 0 ] || exit 0
+          { echo '<!-- games-and-home -->'; cat "$RUNNER_TEMP/pics/check/summary.md"; echo; echo "Pictures: the **games-pictures** download on [this run]($RUN)."; } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- games-and-home -->"))][0].id // empty')
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null; fi
+
+      # Nightly: a problem on main opens (or adds to) one issue, so it is there in the morning.
+      - name: Tell about a problem found at night
+        if: env.NIGHTLY == 'true' && steps.judge.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          { cat "$RUNNER_TEMP/pics/check/summary.md"; echo; echo "Run: $RUN"; } > "$RUNNER_TEMP/issue.md"
+          n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=nightly&per_page=1" --jq '.[0].number // empty')
+          gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=nightly -f color=d73a4a -f description="Found by the nightly run of every game" > /dev/null 2>&1 || true
+          if [ -n "$n" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -F body=@"$RUNNER_TEMP/issue.md" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Nightly run: a game or Home has a problem" -f "labels[]=nightly" -F body=@"$RUNNER_TEMP/issue.md" > /dev/null; fi
+
+      - name: Result
+        run: exit ${{ steps.judge.outputs.code }}

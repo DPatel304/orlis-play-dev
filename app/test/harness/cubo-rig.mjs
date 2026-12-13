@@ -228,8 +228,25 @@ export async function startCuboRig(){
         s.errors.push('console.error: ' + m.text() + ' @ ' + loc);
       }
     });
+    /* opts.clock: the page runs on a stopped clock that only moves when s.run(ms) moves it, with a seeded Math.random, so the same build draws
+       the same picture every time (the Games and Home check, tools/every-game.mjs) */
+    if (opts.clock){
+      /* (songs and recorded sounds do not play: their <audio> runs on the real clock, so a game that follows its song follows its own clock instead, as when autoplay is blocked) */
+      await page.addInitScript(() => {
+        let x = 12345; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+        HTMLMediaElement.prototype.play = function(){ return Promise.reject(new DOMException('no sound in the check', 'NotAllowedError')); };
+      });
+      await page.clock.install({ time: new Date('2026-06-01T10:00:00Z') });
+      /* (files on their way in arrive before the clock moves on, so a picture or a module always lands at the same moment of the page's time) */
+      let inflight = 0;
+      page.on('request', () => { inflight++; }); page.on('requestfinished', () => { inflight--; }); page.on('requestfailed', () => { inflight--; });
+      const settle = async () => { const t0 = Date.now(); while (inflight > 0 && Date.now() - t0 < 10000) await sleep(5); };
+      /* (in 50 ms jumps, one frame each: a game's step is never longer than 50 ms, and a slow 3D frame is drawn a third as often as at 60 fps) */
+      s.run = async (ms) => { for (let t = 0; t < ms; t += 50){ await settle(); await page.clock.fastForward(50); } };
+    }
     await page.goto(`${base}/?splash=0`);
-    await page.waitForFunction(() => !!(window.__go && window.__pose), null, { timeout: T(30000) });
+    if (opts.clock){ const t0 = Date.now(); while (!(await page.evaluate(() => !!(window.__go && window.__pose)))){ if (Date.now() - t0 > T(30000)) throw new Error('the page did not start'); await s.run(100); } }
+    else await page.waitForFunction(() => !!(window.__go && window.__pose), null, { timeout: T(30000) });
     if (person !== false && opts.mouse !== true){ await page.evaluate((o) => window.__body.add(0, o), { x: 0.5, ...(kid ? KID : {}), ...(person || {}) }); }
     Object.assign(s, helpers(s));
     /* what Cubo says, as the page's voice is asked (a line said twice, or at the wrong time, shows here) */
