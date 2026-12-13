@@ -1,5 +1,5 @@
-/* The Sandbox game type's 3D picture (games/types/sandbox.js): the theme's place (the level's place(), e.g. createSpring3D with its Blender
-   meadow), the level's things drawn unlit with the light Blender baked into them (the painted look, 0153), the children's Cubos (the kit's 3D
+/* The Sandbox viewer's 3D picture (games/types/sandbox.js): the theme's place (the level's place(), e.g. createSpring3D with its Blender
+   meadow), the level's things drawn unlit with the light Blender baked into them (the painted look, 0153), Cubo (the kit's 3D
    character, softly lit), a soft round shadow under each, and a camera that follows the Cubos along the lane.
 
    Made once by the game and kept. get() is null with no WebGL (Node, the tests: the game draws a flat stand-in), and for up to WAIT ms while the
@@ -94,21 +94,21 @@ function drawFrame(A, game, dt, perch){
     let R = A.cubos[C.seat];
     if (!R){ R = A.cubos[C.seat] = { R: buildCharacter(LOOK, game.lookOf(C.seat)), turn: Math.PI, shadow: sp.blob(C.x, C.z, 0.42) }; sp.add(R.R.root); }
     const on = shown.includes(C.seat); R.R.root.visible = on; R.shadow.visible = on; if (!on) continue;
-    const moving = Math.abs(C.vx) > 0.4, idle = C.ground && !moving;
-    /* facing: three-quarters toward the way it runs; standing still a moment, it turns to face the children */
-    const want = idle && C.t - C.stillSince > 0.8 ? Math.PI : C.face > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5;
+    const moving = Math.hypot(C.vx, C.vz) > 0.4, idle = C.ground && !moving;
+    /* facing: the way it walks; standing still a moment, it turns to face the camera */
+    const want = idle && C.t - C.stillSince > 1.2 ? Math.PI : C.heading;
     let d = want - R.turn; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
     R.turn += d * Math.min(1, dt * 10);
     const pose = !C.ground ? 'jump' : moving ? 'run' : C.cheer > 0 ? 'cheer' : 'stand';
     const pt = !C.ground ? 0.1 + Math.min(C.airT, 0.7) * 0.55 : moving ? C.runT : C.t;
     poseCharacter(R.R, LOOK, { X: C.x, Z: -C.z, t: pt, pose, air: C.y, scale: 1, turn: R.turn }, dt);
-    const f = game.floorOf(C.x, C.y), up = Math.max(0, C.y - f);
+    const f = game.floorOf(C.x, C.y, C.z), up = Math.max(0, C.y - f);
     R.shadow.position.set(C.x, f + 0.02, C.z); R.shadow.scale.setScalar(Math.max(0.2, 0.42 - up * 0.12));
   }
   /* the bird flies a loop when a Cubo comes near its perch, and comes back */
   const B = A.bird; B.t += dt;
   if (perch){
-    const near = game.cubos.filter(C => shown.includes(C.seat) && Math.abs(C.x - perch.x) < 1.8);
+    const near = game.cubos.filter(C => shown.includes(C.seat) && Math.hypot(C.x - perch.x, C.z - perch.z) < 1.8);
     if (B.state === 'perch' && B.t > 1.5 && near.length){ B.state = 'fly'; B.t = 0; B.dir = near[0].x < perch.x ? 1 : -1; game.sound('chirp'); }
     else if (B.state === 'fly' && B.t > 4.2){ B.state = 'perch'; B.t = 0; }
   }
@@ -120,7 +120,7 @@ function drawFrame(A, game, dt, perch){
       const vx = Math.cos(t * 0.6 + p) * 0.78, vz = -Math.sin(t * 0.45 + p) * 0.4;
       it.g.position.set(x, y, z); it.g.rotation.set(0.25, Math.atan2(vx, vz), 0);
       const fl = 0.25 + Math.abs(Math.sin(t * 14 + p)) * 1.0;
-      it.wings[0].rotation.z = fl; it.wings[1].rotation.z = -fl;
+      if (it.wings){ it.wings[0].rotation.z = fl; it.wings[1].rotation.z = -fl; }
       it.shadow.position.set(x, 0.02, z); it.shadow.scale.setScalar(0.18);
     } else if (it.T.fly === 'bird'){
       const u = B.state === 'fly' ? Math.min(1, B.t / 4.2) : 0, s = Math.sin(u * Math.PI), y0 = it.T.perch ?? 0;
@@ -128,7 +128,7 @@ function drawFrame(A, game, dt, perch){
       const vx = Math.cos(u * TAU) * B.dir;
       it.g.position.set(x, y, z); it.g.rotation.set(0, B.state === 'fly' ? (vx >= 0 ? 0 : Math.PI) : -0.5 + Math.sin(t * 0.8) * 0.4, B.state === 'fly' ? 0.15 * Math.sin(u * TAU * 2) : 0);
       const fl = B.state === 'fly' ? Math.sin(t * 20) * 0.9 : Math.sin(t * 3) * 0.05 - 0.05;
-      it.wings[0].rotation.x = -fl; it.wings[1].rotation.x = fl;
+      if (it.wings){ it.wings[0].rotation.x = -fl; it.wings[1].rotation.x = fl; }
       it.shadow.position.set(x, 0.02, z); it.shadow.scale.setScalar(Math.max(0.1, 0.22 - s * 0.1));
     } else {
       let sy = 1 + wig, sxz = 1 - wig * 0.5;
@@ -136,12 +136,12 @@ function drawFrame(A, game, dt, perch){
       it.g.scale.set(it.s * sxz, it.s * sy, it.s * sxz);
     }
   }
-  /* the camera: follows the middle of the Cubos along the lane, and steps back when they spread out */
-  const xs = game.cubos.filter(C => shown.includes(C.seat)).map(C => C.x);
-  const mid = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0, spread = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
+  /* the camera: follows Cubo across and a little in depth, and steps back when several Cubos spread out */
+  const cs = game.cubos.filter(C => shown.includes(C.seat)), xs = cs.map(C => C.x), zs = cs.map(C => C.z);
+  const mid = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0, spread = xs.length ? Math.max(...xs) - Math.min(...xs) : 0, mz = zs.length ? zs.reduce((a, b) => a + b, 0) / zs.length : 0;
   const tx = Math.max(-C0.keep, Math.min(C0.keep, mid)), td = C0.d + Math.max(0, spread - C0.spread) * C0.back;
   const k = Math.min(1, dt * 3);
-  A.cam.x += (tx - A.cam.x) * k; A.cam.d += (td - A.cam.d) * k;
-  sp.look([A.cam.x, C0.y + (A.cam.d - C0.d) * 0.25, A.cam.d], [A.cam.x, C0.lookY, C0.lookZ]);
+  A.cam.x += (tx - A.cam.x) * k; A.cam.d += (td - A.cam.d) * k; A.cam.z = (A.cam.z ?? 0) + (mz * 0.6 - (A.cam.z ?? 0)) * k;
+  sp.look([A.cam.x, C0.y + (A.cam.d - C0.d) * 0.25, A.cam.d + A.cam.z], [A.cam.x, C0.lookY, C0.lookZ + A.cam.z]);
   sp.render(t);
 }
