@@ -23,9 +23,10 @@
 
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames } from './moods.js';
 import { giftRow } from './gift-rules.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
+import { SEASON_TITLES } from './season-games.js';
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
 /* the fixed order of Home's rows (0098) */
-export const ROW_ORDER = ['gifts', 'play', 'fresh', ...MOODS, 'made', 'testing'];
+export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
 export const MAKE_SLOTS = 3;
 /* how many picks "New for you" holds before its Discover tile */
@@ -46,7 +47,7 @@ export const LAYOUT = { band: 9.5, text: 3, lift: 0.93, grow: 2.67, ring: 0.46, 
   get reach(){ return this.lift + this.grow + this.ring + this.bob; },
   get clearance(){ return this.band - this.reach - this.text; } };
 /* does the row show its title on Home (0100)? The first row, Play, has none: it is simply the first thing there. Every other row keeps a small title above its tiles. */
-export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts';
+export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways';
 export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
@@ -129,12 +130,27 @@ export function moodItems({ pool = [], played = {}, last = null } = {}){
   return out;
 }
 
+/* The bento row (0150): while a season is on, a row of wider tiles right under Play, each a way in: the season's games (opens All games, where they lead), All games (it moves here from the
+   end of Play), the week's gifts while any is unopened (it goes up to the gifts row), and Make a game for a player who may make one. No season: no row, and Home is as before.
+     season  the season (home-theme.js) or null;  games  the family's games for it (season-games.js; no tile when there are none);  gifts  how many presents are left;  all, make: is there the page */
+export function waysItems({ season = null, games = [], gifts = 0, all = false, make = false } = {}){
+  if (!season) return [];
+  const out = [];
+  if (games.length) out.push({ kind: 'season', season, n: games.length, games });
+  if (all) out.push({ kind: 'all', wide: true });
+  if (gifts > 0) out.push({ kind: 'giftbox', n: gifts });
+  if (make) out.push({ kind: 'slot', wide: true });
+  return out;
+}
+
 /* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [] } = {}){
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [] } = {}){
   const rows = [];
+  const allInWays = ways.some(it => it.kind === 'all');      /* (the bento row has the All games tile: Play does not end with one too) */
   if (gifts.length) rows.push({ id: 'gifts', title: TITLES.gifts, items: gifts });
-  if (play.length) rows.push({ id: 'play', title: TITLES.play, items: [...play, ...(all ? [{ kind: 'all' }] : [])] });
+  if (play.length) rows.push({ id: 'play', title: TITLES.play, items: [...play, ...(all && !allInWays ? [{ kind: 'all' }] : [])] });
+  if (play.length && ways.length) rows.push({ id: 'ways', title: TITLES.ways, items: ways });
   if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
   for (const m of MOODS) if (moods[m] && moods[m].length) rows.push({ id: m, title: TITLES[m], items: moods[m] });
   if (made && made.length) rows.push({ id: 'made', title: TITLES.made, items: made });
@@ -206,6 +222,8 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   }
   if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
+  if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'test') return { name: item.d.name, line: item.d.asking ? 'On this TV, asking to publish' : 'On this TV to try', players: null, cta: { label: 'Try it', icon: 'play' } };

@@ -173,6 +173,8 @@ export function resetDom(){
   ui.id = 'ui';
   document._root.appendChild(ui);
   globalThis.localStorage.clear();
+  /* Home's season (0148-0150) is off in tests unless a test holds one (setHomeLook): the page tests describe the plain Home, and the real season would change with the calendar */
+  globalThis.localStorage.setItem('orlis.homeSeason', 'off');
   return ui;
 }
 

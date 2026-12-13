@@ -45,7 +45,7 @@ import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { waysItems, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -57,6 +57,7 @@ import { madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
 import { seasonReady, seasonPicture } from './home-season.js';
+import { seasonGames, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
@@ -156,7 +157,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else rows = homeRows({ gifts: giftTiles, play, fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  } else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
@@ -173,6 +174,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(land, 250); return; }
       seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
       if (seasonWorld){ s.classList.add('landed'); if (heroAgain) heroAgain(); }
+      if (seasonWorld) s.querySelectorAll('.htile.seat').forEach(e => { e.style.backgroundImage = `url(${seasonWorld})`; });
     };
     if (seasonReady(season)) seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
     if (seasonWorld) s.classList.add('landed'); else seaT = setTimeout(land, 250);
@@ -274,13 +276,22 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       /* the present for any game: a plain Orlis tile with a fan of mini covers behind the present (no words) */
       el.classList.add('gift', 'any', 'mk'); el.querySelector('.hname').textContent = '';
       el.appendChild(fanEl(pool)); el.appendChild(presentEl(item.gift));
+    } else if (item.kind === 'season'){
+      /* the bento row's season tile (0150): the season's land, its name and how many games, and the first few covers small along the bottom */
+      el.classList.add('bento', 'b2', 'seat'); el.querySelector('.hname').textContent = SEASON_TITLES[item.season];
+      const n = h('span', 'bn'); n.textContent = item.n === 1 ? '1 game' : `${item.n} games`; el.appendChild(n);
+      el.appendChild(fanEl(item.games)); t.fan = item.games;
+      if (seasonWorld) el.style.backgroundImage = `url(${seasonWorld})`;
+    } else if (item.kind === 'giftbox'){
+      el.classList.add('bento', 'gbox'); el.querySelector('.hname').textContent = item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`;
+      el.appendChild(presentEl({ n: 1 }));
     } else if (item.kind === 'all'){
-      el.classList.add('allg'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
+      el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
     } else if (item.kind === 'discover'){
       el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = 'Discover';
     } else if (item.kind === 'slot'){
       /* an open slot in Create: a frosted tile, a dashed outline, a plus in a soft disc, "Make a game" (0097) */
-      el.classList.add('slot'); el.querySelector('.hname').textContent = item.full ? 'Slots full' : 'Make a game';
+      el.classList.add('slot'); if (item.wide) el.classList.add('bento', 'b15'); el.querySelector('.hname').textContent = item.full ? 'Slots full' : 'Make a game';
       /* all three slots used: three little full squares (and one to take away) instead of the plus */
       if (item.full){
         const sf = h('span', 'sfull'); sf.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 3; i++) sf.appendChild(h('i'));
@@ -477,7 +488,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     focusAt({ row: t.row, col: t.col }, { quiet: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
-    if (it.kind === 'all') return nav.all && nav.all();
+    if (it.kind === 'all' || it.kind === 'season') return nav.all && nav.all();
+    /* the bento row's gifts tile: up to the gifts row, the first present */
+    if (it.kind === 'giftbox'){ const r = rows.findIndex(x => x.id === 'gifts'); return r >= 0 && focusAt({ row: r, col: 0 }, { remote: true }); }
     if (it.kind === 'slot') return nav.create && nav.create();
     /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
     if (it.kind === 'gift' && it.any) return nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
@@ -573,7 +586,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   bakeT = setTimeout(bakeNext, 1800);
   /* the pictures still to make (one at a time, between frames) */
   const gamesHere = [...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
-  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, pool); } });
+  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any || t.fan){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, t.fan || pool); } });
   /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
   const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });
