@@ -160,3 +160,7 @@ The file ships with the app because Vite bundles it (it is named with `new URL(.
 - Draw with raw colour codes or add colours outside the palette.
 - Mix this kit with the 3D kit in one game.
 - Edit the pieces' files to change how an existing game looks; a look change is a decision (see `docs/not-building.md`, "Creators making new assets").
+
+## Look sheets (2D and 3D in step)
+
+A character, creature or thing that also has a 3D version has a row on a look sheet, both versions side by side: `docs/kit3d/look-sheets/`. A 2D version of something that already exists in 3D (or the other way round) needs its row before it ships (new-game guide, rule 15).

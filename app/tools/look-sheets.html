@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Look sheets</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look sheets (src/kit3d/look-sheets.js): each row a character, creature or thing in 2D and in 3D, side by side, with its verdict.
+     tools/look-sheets.html?sheet=cubo|dinos|spring|summer
+   Every tile has the same plain background, so colour and shape are compared fairly. window.__ready is set when the picture is done. */
+import * as THREE from 'three';
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { pic } from '../src/ui/art-slots.js';
+import { drawTheme } from '../src/ui/themes.js';
+import { cuboFigure } from '../src/ui/avatar-art.js';
+import { CUBO } from '../src/ui/look.js';
+import { DINOS } from '../src/games/ptero-dinos.js';
+import { beachBall, umbrella } from '../src/games/keep-it-up/beach.js';
+import { model, modelsOn } from '../src/ui/model-slots.js';
+import { LOOK, createStudio, buildCharacter, poseCharacter, faceTo, litMaterial } from '../src/kit3d/index.js';
+import { createSpring3D } from '../src/kit3d/spring3d.js';
+import { createSummer3D } from '../src/kit3d/summer3d.js';
+import { SHEETS, LOOK_ROWS, slotsOf } from '../src/kit3d/look-sheets.js';
+
+const q = new URLSearchParams(location.search), sheet = q.get('sheet') || 'cubo';
+const rows = LOOK_ROWS.filter(r => r.sheet === sheet);
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka'), document.fonts.load('500 20px Fredoka')]).catch(() => {});
+const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (!ok() && performance.now() - t0 < ms) await new Promise(r => setTimeout(r, 100)); };
+const slots = [...slotsOf(rows), 'spring-meadow', 'summer-beach', 'spring-cloud-a', 'spring-cloud-b', 'spring-butterfly-wing', 'spring-bluebird-wing'];
+if (modelsOn()) await wait(() => slots.every(s => model(s)));
+const picIds = [...new Set(rows.flatMap(r => r.two).filter(t => t.startsWith('pic:')).map(t => t.slice(4))), 'sun', 'cloud-puffy', 'cloud-long', 'cloud-small'];
+await wait(() => picIds.every(id => pic(id)), 10000);
+
+const BG = 'shade.paper', TILE = 'sky.horizon';
+function label(x, y, text, size, weight = 600, fill = 'shade.ink', align = 'left'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); }
+function wrap(text, x, y, w, size, lh, fill = 'shade.ink', weight = 500){
+  c.font = `${weight} ${size}px Fredoka, sans-serif`; let line = '', yy = y;
+  for (const word of text.split(' ')){ const t = line ? line + ' ' + word : word; if (c.measureText(t).width > w && line){ label(x, yy, line, size, weight, fill); line = word; yy += lh; } else line = t; }
+  if (line) label(x, yy, line, size, weight, fill); return yy;
+}
+const tileCanvas = (w, h) => { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d'); g.fillStyle = color(TILE); g.fillRect(0, 0, w, h); return [o, g]; };
+
+/* ---------- 2D tiles ---------- */
+function two(tag, w, h){
+  const [o, g] = tileCanvas(w, h), [kind, ...rest] = tag.split(':'), arg = rest.join(':');
+  if (kind === 'pic'){ const im = pic(arg); if (!im) return null; const k = Math.min(w * 0.84 / im.width, h * 0.84 / im.height); g.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) / 2, im.width * k, im.height * k); }
+  else if (kind === 'cubo') cuboFigure(g, w / 2, h * 0.93, h * 0.8, arg, arg === 'stomp' ? 0.17 : arg === 'jump' ? 0.45 : 0.6);
+  else if (arg === 'ball') beachBall(g, w / 2, h / 2, h * 0.3);
+  else if (arg === 'umbrella') umbrella(g, w / 2, h * 0.9, h * 0.82);
+  else if (arg.startsWith('dino:')){
+    const d = DINOS.find(x => x.id === arg.slice(5)); if (!d) return null;
+    const size = Math.min(h * 0.8 / (d.h / 100), w * 0.86 / (d.w / 100));
+    d.draw(g, w / 2 - d.cx * size / 100, h * 0.9, size, 0, d.st[0]);
+  } else if (arg.startsWith('theme:')){ if (!drawTheme(g, w, h, arg.slice(6))) return null; }
+  else return null;
+  return o;
+}
+
+/* ---------- 3D tiles ---------- */
+function assemble(slot, mat){
+  const grp = new THREE.Group(); grp.add(new THREE.Mesh(model(slot), mat));
+  if (slot === 'spring-butterfly' && model('spring-butterfly-wing')){ const a = new THREE.Mesh(model('spring-butterfly-wing'), mat), b = a.clone(); b.scale.x = -1; a.rotation.z = 0.35; b.rotation.z = -0.35; grp.add(a, b); }
+  if (slot === 'spring-bluebird' && model('spring-bluebird-wing')){ const a = new THREE.Mesh(model('spring-bluebird-wing'), mat), b = a.clone(); a.position.set(0.02, 0.27, 0.13); b.position.set(0.02, 0.27, -0.13); b.scale.z = -1; grp.add(a, b); }
+  return grp;
+}
+/* frame a thing from a little above and in front, filling the tile */
+function frame(cam, obj, w, h, lift = 0.28){
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const fov = cam.fov * Math.PI / 180, need = Math.max(lift > 1 ? size.z : size.y, size.x / (w / h)) * 1.2, d = need / 2 / Math.tan(fov / 2) + size.z / 2;
+  if (lift > 1) cam.position.set(mid.x, mid.y + d, mid.z + d / lift); else cam.position.set(mid.x, mid.y + d * lift, mid.z + d); cam.lookAt(mid.x, mid.y, mid.z); cam.updateMatrixWorld(true);
+  return { mid, size };
+}
+function three(tag, w, h){
+  const [head, opt] = tag.split('@'), [kind, arg] = head.split(':');
+  if (kind === 'model'){
+    if (!model(arg)) return null;
+    const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h, false); r.outputColorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Scene(); s.background = new THREE.Color(color(TILE));
+    const [turn, lift] = (opt || '0').split(',').map(Number);
+    const g = assemble(arg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); g.rotation.y = turn || 0; s.add(g);
+    const cam = new THREE.PerspectiveCamera(24, w / h, 0.01, 400), { mid, size } = frame(cam, g, w, h, lift || 0.28);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: color('shade.shadow'), transparent: true, opacity: 0.12 }));
+    sh.scale.set(size.x * 0.5, 1, size.z * 0.5); sh.position.set(mid.x + 0.05, 0.002, mid.z + 0.05); if (new THREE.Box3().setFromObject(g).min.y < 0.2) s.add(sh);
+    r.render(s, cam); const [o, gg] = tileCanvas(w, h); gg.drawImage(r.domElement, 0, 0); r.dispose(); r.forceContextLoss(); return o;
+  }
+  if (kind === 'lit' || kind === 'cubo3d'){
+    const S = createStudio(LOOK, { W: w, H: h, fov: 24, bg: TILE });
+    let obj, R = null;
+    if (kind === 'lit'){ if (!model(arg)) { S.dispose(); return null; } obj = new THREE.Mesh(model(arg), litMaterial(LOOK)); obj.castShadow = true; obj.rotation.y = +opt || 0; }
+    else {
+      R = buildCharacter(LOOK, CUBO); faceTo(R, opt === 'back' ? 'back' : 'front'); if (opt === 'three') R.turner.rotation.y = Math.PI - 0.6;
+      const t = { run: 0.17, jump: 0.4, duck: 0.6, cheer: 0.05 }[arg] ?? 0.3;
+      for (let k = 0; k < 30; k++) poseCharacter(R, LOOK, { X: 0, Z: 0, t: t + k / 600, pose: arg, air: arg === 'jump' ? 0.22 : 0, scale: 1 }, 1 / 60);
+      obj = R.root;
+    }
+    S.add(obj); const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()); S.blob(0, 0, Math.max(size.x, size.z) * 0.45);
+    const { mid } = frame(S.camera, obj, w, h, kind === 'cubo3d' ? 0.12 : 0.28); void mid;
+    S.render(); const [o, g] = tileCanvas(w, h); g.drawImage(S.canvas, 0, 0, w, h); S.dispose(); return o;
+  }
+  if (kind === 'place'){
+    const sun = pic('sun'), cl = [pic('cloud-puffy'), pic('cloud-long'), pic('cloud-small'), pic('cloud-puffy')].filter(Boolean), pics = { sun, cloud: cl };
+    const P = arg === 'spring'
+      ? createSpring3D({ W: w, H: h, pics, world: model('spring-meadow') ? { meadow: model('spring-meadow'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null })
+      : createSummer3D({ W: w, H: h, pics, world: model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null });
+    if (arg === 'summer') P.look([0, 3.2, 16], [0, 1.6, 0]);
+    P.render(3); const [o, g] = tileCanvas(w, h); g.drawImage(P.canvas, 0, 0, w, h); P.dispose(); return o;
+  }
+  return null;
+}
+
+/* ---------- the sheet ---------- */
+const W = 1920, TW = 330, TH = 236, TX = 540, GAP = 14, RH = TH + 110, TOP = 150;
+cv.width = W; cv.height = TOP + rows.length * (RH + 14) + 20;
+c.fillStyle = color(BG); c.fillRect(0, 0, W, cv.height);
+label(40, 62, SHEETS[sheet] || sheet, 42, 700);
+const bad = rows.filter(r => !r.ok).length;
+label(40, 104, `Each row: the 2D version(s), then the 3D version(s), on the same plain background.  ${rows.length} rows, ${bad ? bad + ' to fix' : 'all match'}.`, 22, 500, 'shade.inkSoft');
+const info = {};
+for (let i = 0; i < rows.length; i++){
+  const r = rows[i], y = TOP + i * (RH + 14);
+  c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(20, y, W - 40, RH, 18); c.fill();
+  label(44, y + 44, r.name, 30, 700);
+  c.fillStyle = color(r.ok ? 'meadow.leaf' : 'toy.orange'); c.beginPath(); c.roundRect(44, y + 60, r.ok ? 120 : 140, 34, 17); c.fill();
+  label(44 + (r.ok ? 60 : 70), y + 84, r.ok ? 'matches' : 'mismatch', 20, 700, 'shade.card', 'center');
+  if (r.note) wrap(r.note, 44, y + 128, TX - 70, 19, 25, 'shade.ink');
+  const tiles = [...r.two.map(t => ['2D', t, two]), ...r.three.map(t => ['3D', t, three])];
+  if (!r.two.length) tiles.unshift(['2D', null, null]);
+  let x = TX;
+  for (const [k, tag, fn] of tiles){
+    const tw = tag && tag.startsWith('place:') || tag && tag.startsWith('code:theme:') ? Math.round(TH * 16 / 9) : TW;
+    const im = tag ? fn(tag, tw, TH) : null;
+    if (im) c.drawImage(im, x, y + 14); else { c.fillStyle = color('shade.line'); c.fillRect(x, y + 14, tw, TH); label(x + tw / 2, y + 14 + TH / 2 + 8, tag ? 'not drawn' : 'no 2D version yet', 22, 600, 'shade.inkSoft', 'center'); }
+    c.fillStyle = color(k === '2D' ? 'touch.skyBlue' : 'toy.purple'); c.beginPath(); c.roundRect(x + 8, y + 22, 46, 28, 10); c.fill();
+    label(x + 31, y + 43, k, 18, 700, 'shade.card', 'center');
+    label(x + 4, y + TH + 40, tag ? tag.replace(/^(pic|code|model|lit|cubo3d|cubo|place):/, '').replace(/@.*/, '') : '', 16, 500, 'shade.inkSoft');
+    info[r.id] = (info[r.id] || 0) + (im ? 1 : 0);
+    x += tw + GAP;
+  }
+}
+window.__info = info; window.__ready = true;
+</script>
+</body></html>
