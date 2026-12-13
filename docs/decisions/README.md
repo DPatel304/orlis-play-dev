@@ -179,3 +179,4 @@ Date: YYYY-MM-DD
 | 0153 | Blender for 3D games and for things that move a lot (in 2D too); painted pictures with gentle motion, pose swaps or cut-out parts for everything else in 2D; backdrops and UI not redone | Accepted |
 | 0154 | The beta starts on Sunday 1 March 2027 (replaces 0071's 1 February): Home, Spring and Summer finished, two 2D and two 3D games in each; a release branch before the release candidate | Accepted |
 | 0155 | For the beta, one 3D sandbox level each for Spring and Summer (proofs that 3D belongs in the theme, in LABS) instead of two 3D games in each; amends 0154 | Accepted |
+| 0156 | Home is a full-screen bento box while a season is on (Play again big, featured, Surprise me, more games, Make a game), with Cubo, and the rows by mood below it; amends 0149, replaces 0150 while a season is on | Accepted |
