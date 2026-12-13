@@ -57,7 +57,7 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Snowman Rescue, a co-op board game (docs/snowman-rescue/README.md, 0125): jump to roll the snowflake die, lean to choose the way round the loop, build the snowman before the sun reaches noon; a test game until the owner has played it) */
 /* (Pop Party 2.5D: the same game with the painted Spring pictures standing at depths and a slow camera swaying round the stage; a test game, compared with Pop Party 3D) */
 /* (Pop Party 3D: the same game as Pop Party drawn in real 3D on the 3D Spring meadow, to compare 2D, 2.5D and 3D (the owner, 2026-12-11); a test game) */
-/* (Spring Sandbox: a small flat Spring meadow in 3D with Cubo running and jumping among ten Spring things made in Blender, the proof that a 3D game can look like its theme (the owner, 2026-12-13); not a game, a test) */
+/* (Spring Sandbox: a 3D asset viewer, never a game: Cubo walked with the arrow keys round a small Spring meadow and ten Spring things made in Blender, to judge the 3D look (the owner, 2026-12-13, 0155)) */
 export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d, springSandbox]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the

@@ -1,4 +1,4 @@
-/* A short video and stills of the Spring sandbox (src/games/spring-sandbox/), played by a script instead of a child: the real app (vite) on a page whose
+/* A short video and stills of the Spring sandbox (src/games/spring-sandbox/), walked by a script instead of the arrow keys: the real app (vite) on a page whose
    clock is moved by hand (as round-capture.mjs), the round started by the playtest rig, then Cubo steered through the game's own `input`.
      CHROME=/usr/bin/google-chrome node tools/spring-sandbox-video.mjs [--out /tmp/spring-sandbox] [--size 1280x720] [--players 1] [--secs 24]
    Writes frames, video.mp4 (30 fps) and a few stills into --out. Headless Chromium draws WebGL in software: the picture is right, the speed means nothing. */
@@ -36,22 +36,23 @@ const VIRTUAL = () => {
     }
   };
 };
-/* the script: which way each Cubo runs at time t (seconds of play), and a jump whenever something to climb is just ahead (a little brain, as a child would) */
+/* the script: Cubo walks a round of the level (the keys' x and z), jumping whenever something to climb is just ahead on the lane */
 const EDGES = [[-11.62, -9.86, 0.88], [-6.72, -3.28, 1.2], [0.38, 3.62, 0.78], [7.5, 8.5, 1.02]];
+const ROUTE = [[-1.5, 0, 1.2], [5.2, 0], [9.8, 0], [12.5, 2.6], [12.5, -1.8, 0.8], [5.5, -1.8], [1.5, 2.8], [-1.5, 2.8], [-2.4, 0.1], [-8.6, 0.1], [-13.2, 1.4, 2]];
+let leg = 0, waitT = 0;
 function plan(t, i, C){
-  const T = (a, b) => t >= a && t < b, hop = (a) => t >= a && t < a + 1 / 15, o = i * 0.6;
-  const lean = i === 0
-    ? (T(1.6, 6.4) ? 1 : T(9.4, 20.2) ? -1 : 0)
-    : (T(1.6 + o, 7.6 + o) ? 1 : T(9.4 + o, 21.5) ? -1 : 0);
-  let jump = hop(0.7 + o) || hop(8.4 + o) || hop(22.4 + o);
-  if (C && C.ground && lean){
+  if (!C || leg >= ROUTE.length) return { x: 0, z: 0, jump: false };
+  const [tx, tz, wait] = ROUTE[leg], dx = tx - C.x, dz = tz - C.z, d = Math.hypot(dx, dz);
+  if (d < 0.3){ waitT += 1 / 30; if (waitT >= (wait || 0)){ leg++; waitT = 0; } return { x: 0, z: 0, jump: false }; }
+  const x = dx / d, z = dz / d; let jump = false;
+  if (C.ground && Math.abs(C.z) < 0.8 && Math.abs(x) > 0.5){
     for (const [x0, x1, top] of EDGES){
       if (top <= C.y + 0.1) continue;
-      const gap = lean > 0 ? x0 - (C.x + 0.24) : (C.x - 0.24) - x1;
+      const gap = x > 0 ? x0 - (C.x + 0.24) : (C.x - 0.24) - x1;
       if (gap > 0 && gap < 0.55) jump = true;
     }
   }
-  return { lean, jump };
+  return { x, z, jump };
 }
 const b = await launch(process.env.CHROME), p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 300)));
@@ -70,16 +71,16 @@ for (let i = 0; i < 4000 && !ok; i++){ await pump(2); await p.evaluate(() => { c
 console.log('round started');
 /* past How to play and the countdown: wait until the round's clock runs */
 for (let i = 0; i < 2000; i++){ await pump(2); if (await p.evaluate(() => (window.__round() && window.__round().t) > 0.05)) break; }
-await p.evaluate((n) => { const g = window.__round(); g.input = { lean: Array(n).fill(0), jump: Array(n).fill(false) }; }, N);
+await p.evaluate(() => { const g = window.__round(); g.input = { x: 0, z: 0, jump: false }; });
 const t0 = await p.evaluate(() => window.__round().t);
 let k = 0; const w0 = Date.now();
 for (;;){
   if (k % 30 === 29) console.log('frame', k + 1, ((Date.now() - w0) / (k + 1) / 1000).toFixed(2), 's each');
   const t = await p.evaluate(() => window.__round().t) - t0;
   if (t > SECS) break;
-  const cs = await p.evaluate(() => window.__round().cubos.map(C => ({ x: C.x, y: C.y, ground: C.ground })));
-  const want = Array.from({ length: N }, (_, i) => plan(t, i, cs[i]));
-  await p.evaluate((w) => { const g = window.__round(); w.forEach((x, i) => { g.input.lean[i] = x.lean; g.input.jump[i] = x.jump; }); }, want);
+  const C = await p.evaluate(() => { const c = window.__round().cubos[0]; return { x: c.x, y: c.y, z: c.z, ground: c.ground }; });
+  const want = plan(t, 0, C);
+  await p.evaluate((w) => { Object.assign(window.__round().input, w); }, want);
   await pump(EVERY);
   await p.screenshot({ path: join(OUT, 'frames', String(k++).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 88 });
 }
