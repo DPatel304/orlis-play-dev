@@ -1,9 +1,9 @@
 /* Tiny Dash's art on the Run engine (types/run.js): what is specific to the playroom and not to running. The stage drawers, one for each kind of picture the zones have (the floor world, under the
    bed, the shelf-top, the toy train, the balloon float), the start's tumble out of the crayon box, the finish's leap into the toy box and its confetti, and which stills each zone makes ready.
-   The toolkit and the toys are in playroom-art.js, the zones' rooms and moment pictures in playroom-zones.js, the route (plain data) in tiny-dash-route.js. Palette by name only: nothing here
+   The toolkit and the toys are in ui/playroom.js, the zones' rooms and moment pictures in playroom-zones.js, the route (plain data) in tiny-dash-route.js. Palette by name only: nothing here
    has a colour of its own. Each drawer is (game, c, W, H): `game` is the engine (its `_drawRunner`, `_S()`, `_lane(i)`, `_ghost(i)`, `pl`, `obs`, `t`, `zone`). */
 import { PLAYER_COLORS, crew, sfx, speedOf, WORLD, steerRange, WAGON, lanesFor, LANE } from '../../../kit/index.js';
-import * as A from './playroom-art.js';
+import { Playroom as A } from '../../../kit/index.js';
 import * as Z from './playroom-zones.js';
 import { BOX } from './route.js';
 

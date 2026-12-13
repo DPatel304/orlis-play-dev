@@ -1,4 +1,4 @@
-/* The playroom's zones, drawn FLAT (playroom-art.js has the toolkit, the rules and the toys, tiny-dash-route.js says where everything is). `stage(c, W, H, zoneId, S)` paints a zone's world under the runners and
+/* The playroom's zones, drawn FLAT (ui/playroom.js has the toolkit, the rules and the toys, tiny-dash-route.js says where everything is). `stage(c, W, H, zoneId, S)` paints a zone's world under the runners and
    hands back { P, items, run(c) }: P is the camera (use it to lay the moments and the runners over the world), `items` a list of { z, draw } to add to (z = how far ahead, nearer is drawn later),
    and run(c) sorts them and draws them, then the zone's overlays. The game (tiny-dash.js) adds the moments and the runners between.
 
@@ -15,7 +15,7 @@
    blue-violet (accent ivory); the books sage, dusty blue, sand, rose (accent deep indigo); the train the warm room, panning.
 
    Cost: every room is an opaque baked picture copied 1:1 (in two pieces, wall and floor, so a wipe is a plain copy of part); toys are sprites; only the moving things are drawn live (stripes, track, slats, stairs, plank, blanket). */
-import * as A from './playroom-art.js';
+import { Playroom as A } from '../../../kit/index.js';
 import { aiOn, pic, drawPic, WAGON } from '../../../kit/index.js';
 
 /* Playroom (the owner, 2026-12-12: "tiny dash should be playroom 3d"; room 1's pictures, shared with Toy Works): when its pictures are here, the room's walls are

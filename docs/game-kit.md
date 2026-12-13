@@ -105,9 +105,10 @@ camera mapping, the director, run art, the polish kit, the studio. Plus the stag
 
 Every game now has its own folder (0140), and the per-game art that was in `app/src/kit2d/` and `app/src/kit3d/` (ballfield,
 beach, leaf, glow party, river friends, Pterry's sky, Tumble Town's town...) moved with its game. Still shared, and in the
-kit until they are split: Pop Party's scene and balloon animals (the 2D kit exports them), the river set (section 8:
-five games use it), and the playroom toys, which the 2D kit exports from Tiny Dash's folder
-(`app/src/games/tiny-dash/playroom-art.js`) because the toys and Tiny Dash's art are one file.
+kit, because art is shared and never copied (a game's code lives in its folder, its pictures come from the kit): Pop
+Party's scene and balloon animals (the 2D kit exports them), the river set (section 8: five games use it), and the
+playroom toys and their flat toolkit (`app/src/ui/playroom.js`; the 2D kit exports the toys by name and the whole
+toolkit as one object, `Playroom`, which Tiny Dash uses as `Playroom as A`).
 
 Creator games made in Create use the smaller `Orlis` object (`app/kit/creator/runtime.js`), which will be built from
 this kit.

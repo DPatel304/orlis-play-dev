@@ -4,8 +4,8 @@
    tiny-dash-route.js.)
 
    Tiny Dash is the first game of the Run type (types/run.js): this file is only what is Tiny Dash's, as data and art on top of the engine:
-     the route         tiny-dash-route.js     the zones with their times, the moments, the scenery (plain data), and the colour plan's obstacle accents (playroom-art.js)
-     the art           tiny-dash-stages.js    each zone's stage drawer, the start's tumble, the finish's leap; playroom-zones.js (the rooms, the moment pictures), playroom-art.js (the toys, the runners)
+     the route         tiny-dash-route.js     the zones with their times, the moments, the scenery (plain data), and the colour plan's obstacle accents (ui/playroom.js)
+     the art           tiny-dash-stages.js    each zone's stage drawer, the start's tumble, the finish's leap; playroom-zones.js (the rooms, the moment pictures), ui/playroom.js (the toys, the runners)
    The route is fixed and always 1:30 (every game is a 90 s round; a short round, 0079); the shell owns the camera, clock, HUD, cover and results. How a Run game works (detectors, no-fail, score, `auto`)
    is in types/run.js; how a new one is made from data is in docs/game-recipe.md. */
 import { color, createRunGame } from '../../../kit/index.js';
