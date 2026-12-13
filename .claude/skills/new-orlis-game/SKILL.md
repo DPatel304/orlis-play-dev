@@ -79,6 +79,11 @@ ask the owner before building. A rule changes only by a new decision record.
     kid, the river set) comes from the kit, never copied into the folder. If the art you need sits in
     another game's folder, move it to a shared place (`app/src/ui/`, `kit2d/`, `kit3d/`) and export it
     from the kit first. Copying a little code (rules, a round's plan) is fine; copying art is not.
+14. **Blender or painted, by how much it moves** (0153). A 3D game's art is Blender models (a script in
+    `app/tools/blender/`, palette names on the materials, `model(slot)` from `kit/3d.js`, the code shape as the
+    fallback; still scenery bakes its light and is drawn unlit). A character or creature that moves a lot (walks,
+    turns, many poses) is made in Blender from the start, in 2D too. Everything else in 2D is a painted picture that
+    moves with gentle motion, pose swaps or cut-out parts. Never redo backdrops or UI for this.
 
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one
