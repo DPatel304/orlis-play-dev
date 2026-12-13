@@ -1,5 +1,5 @@
 # 0152: Blender-made models for 3D scenery (a trial on Pterry Flight)
-Status: Proposed
+Status: Superseded by 0153
 Date: 2026-12-13
 
 ## Context

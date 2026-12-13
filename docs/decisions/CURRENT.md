@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-13 (0102-0152).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-13 (0102-0153).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -38,6 +38,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Themes are painted first: as little scenery drawn by code as we can (the owner). Backgrounds are very simple, built from layers of shared pieces, never one picture painted for each game. Sun, moon, clouds, land, trees, buildings, floors and props are painted pieces; in 3D they go on simple shapes such as cards and boxes. Code draws the play, the effects, the sky's gradient and the fallback when pictures are missing. Each before/after lists what is still code-drawn. ([0146](0146-painted-first.md))
 - A new game starts from the theme starter: it names a theme and a camera view (`startTheme` in 2D, `startTheme3D` in 3D) and gets its background, palette and pieces. New games use existing pieces only; new art is made only when the owner explicitly asks for it. ([0147](0147-theme-starter.md))
 - The 3D look is bright: palette colours at full strength (no pastel wash), soft names swapped for strong ones (`strong()` in kit3d/look.js), more sun and less flat fill light. Every 3D game uses it. ([0130](0130-the-bright-3d-look.md))
+- Which tool makes the art, by how much it moves: 3D games use Blender models (scripted in `app/tools/blender/`, palette names, model slots, the code shape as fallback; still scenery has its light baked in and is drawn unlit). A character or creature that moves a lot is made in Blender from the start, in 2D too. Everything else in 2D stays painted and moves with gentle motion, pose swaps or cut-out parts. Backdrops and UI are not redone. ([0153](0153-blender-for-3d-and-movers-painted-for-the-rest.md))
 - Every 3D game is drawn through the polish kit (kit3d/polish.js): film-like colour, a sky light, a little glow, clean edges, the TV's own pixels, sky-coloured fog. It steps itself down on a slow PC. No ambient occlusion. ([0131](0131-the-3d-polish-kit.md))
 - 3D games may go on Home once the owner promotes them; Phase 1 is no longer 2D only. Each game still uses one kit; every 3D game uses the bright look and the polish kit and keeps a way to play with no WebGL. Tiny Dash stays in LABS. ([0135](0135-3d-games-may-go-on-home.md), replaces the 2D-only part of [0076](0076-phase-1-is-2d-and-an-asset-library.md)) The look-off is gone; Peekaboo Garden's 3D test, Colour It In and the phone-stick pad test left LABS too (the pad test stays only as a test fixture). ([0119](0119-four-test-games-leave-labs.md))
 - The Orlis set: a few assets the owner keeps in the Assets section of the management page. New games reuse them first; new assets enter only once the owner keeps them. ([0076](0076-phase-1-is-2d-and-an-asset-library.md))
@@ -188,7 +189,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Money: how Orlis earns, any subscription, any in-game currency. Decide after Phase 1. ([0010](0010-money.md))
 - Watches as controllers are shelved. Revisit only if four-person testing shows identity problems. ([0009](0009-watches.md))
 - A native tracking helper, a camera bar and infrared bands wait for evidence from the home trial and the beta. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0066](0066-no-box-two-webcams-and-bands.md))
-- Proposed: Blender-made models for 3D scenery, tried on Pterry Flight's trees, dinosaurs and clouds; the code models stay as the fallback. ([0152](0152-blender-models-trial.md))
+- No record is Proposed right now.
 
 ## Open questions
 - **For later:** how Orlis is distributed and protected after the beta. 0017's "sold kit with signed packages" was written for a box, and 0066 has no box.

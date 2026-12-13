@@ -175,4 +175,5 @@ Date: YYYY-MM-DD
 | 0149 | Home sits on the season's land: today's Home unchanged, with the season's painted land as the backdrop (or the game's art when off); replaces 0148's busy dressing | Accepted |
 | 0150 | A bento row on the seasonal Home: under Play, while a season is on, wide tiles for the season's games (they lead All games), All games, gifts to open and Make a game; off keeps the plain Home | Accepted |
 | 0151 | A game's code in its own folder, its art shared through the kit: shared art lives once outside any game's folder and is never copied into one | Accepted |
-| 0152 | Blender-made models for 3D scenery, a trial on Pterry Flight: scripted headless, shapes only coloured by palette names, loaded as model slots with the code model as the fallback | Proposed |
+| 0152 | Blender-made models for 3D scenery, a trial on Pterry Flight: scripted headless, shapes only coloured by palette names, loaded as model slots with the code model as the fallback | Superseded by 0153 |
+| 0153 | Blender for 3D games and for things that move a lot (in 2D too); painted pictures with gentle motion, pose swaps or cut-out parts for everything else in 2D; backdrops and UI not redone | Accepted |
