@@ -12,5 +12,6 @@ export { POLISH, POLISH_TIERS, POLISH_SWITCH, createPolish, pictureSize, dprOf, 
 export { createStudio } from './studio.js';
 export { createBench, BENCH } from './bench.js';
 export { createSpring3D, SPRING3D, meadowH } from './spring3d.js';
+export { createSummer3D, SUMMER3D, SUMMER_THINGS, beachH, shoreZ } from './summer3d.js';
 export { pictureHouse, HOUSE } from './picture-house.js';
 export { startTheme3D, THEMES_3D } from './theme-starter-3d.js';

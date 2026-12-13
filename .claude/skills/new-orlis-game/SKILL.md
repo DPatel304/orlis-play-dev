@@ -20,7 +20,7 @@ ask the owner before building. A rule changes only by a new decision record.
   format in part 4 for the pacing check, and your game type's section. Find them with
   `grep -n "^#" docs/game-recipe.md`. Where it still says 3:00 rounds or rests, 0115 wins:
   every round is 90 s.
-- One recent game's README as the model, not several: `docs/bunny-blanket/README.md`.
+- One recent game's README as the model, not several: `docs/apple-catch/README.md`.
 
 ## The rules (hard)
 1. **90-second rounds** for every timed game (0115), with the short-round layers (0079):

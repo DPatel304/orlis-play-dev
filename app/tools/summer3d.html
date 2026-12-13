@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summer 3D stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Pictures of the Summer 3D place and its ten things (tools/blender/summer-beach.py, src/kit3d/summer3d.js), for tools/summer3d.mjs:
+     tools/summer3d.html?view=sheet   each Summer thing in 3D beside the 2D piece it matches (the painted picture, or Keep It Up's code drawing)
+     tools/summer3d.html?view=place   the beach from the game's camera, the ten things standing on the sand   (&cam=side: from the side, as a platformer)
+     &models=code                     the code beach, no Blender models
+   window.__ready is set when the picture is done; window.__info says what it cost. */
+import * as THREE from 'three';
+import { color } from '../src/games/assets/palette.js';
+import { model, modelsOn } from '../src/ui/model-slots.js';
+import { createSummer3D, SUMMER_THINGS } from '../src/kit3d/summer3d.js';
+import { beachBall, umbrella } from '../src/games/keep-it-up/beach.js';
+
+const q = new URLSearchParams(location.search), view = q.get('view') || 'sheet';
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka')]).catch(() => {});
+const slots = ['summer-beach', 'spring-cloud-a', 'spring-cloud-b', ...SUMMER_THINGS.map(t => t[0])];
+const t0 = performance.now();
+while (modelsOn() && slots.some(s => !model(s)) && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 100));
+const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const pilot = (id) => img(new URL(`../src/art/pilot/${id}.webp`, import.meta.url).href);
+function label(x, y, text, size, weight = 600, fill = 'shade.ink', align = 'center'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); }
+function fit(im, x, y, w, h){ const k = Math.min(w / im.width, h / im.height); c.drawImage(im, x + (w - im.width * k) / 2, y + (h - im.height * k) / 2, im.width * k, im.height * k); }
+
+/* a thing on its own: unlit (baked light), framed from a little above and in front, on the sand colour */
+function still(slot, w, h, turn = -0.35, lift = 0.32){
+  const g = model(slot); if (!g) return null;
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h, false); r.outputColorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Scene(); s.background = new THREE.Color(color('beach.skyLow'));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.rotation.y = turn; s.add(m);
+  const fl = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: color('summer.sand') })); fl.position.y = -0.001; s.add(fl);
+  const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: color('shade.shadow'), transparent: true, opacity: 0.12 }));
+  sh.scale.set(size.x * 0.5, 1, size.z * 0.5); sh.position.set(mid.x + 0.06, 0.003, mid.z + 0.06); if (box.min.y < 0.2) s.add(sh);
+  const fovR = 26 * Math.PI / 180, need = Math.max(size.y, size.x / (w / h), size.z * 0.5 / (w / h)) * 1.08, cam = new THREE.PerspectiveCamera(26, w / h, 0.01, 200), d = need / 2 / Math.tan(fovR / 2) + size.z / 2;
+  cam.position.set(mid.x, mid.y + d * lift, mid.z + d); cam.lookAt(mid.x, mid.y, mid.z);
+  r.render(s, cam); const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(r.domElement, 0, 0); r.dispose(); r.forceContextLoss();
+  return { im: out, tris: g.attributes.position.count / 3 };
+}
+/* the 2D piece each thing matches: a painted picture, or Keep It Up's code drawing */
+async function twoD(name, w, h){
+  const out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d');
+  g.fillStyle = color('beach.skyLow'); g.fillRect(0, 0, w, h);
+  if (name === 'Keep It Up ball'){ beachBall(g, w / 2, h / 2, h * 0.3); return out; }
+  if (name === 'Keep It Up umbrella'){ umbrella(g, w / 2, h * 0.88, h * 0.85); return out; }
+  if (!name) return null;
+  const im = await pilot(name); if (!im) return null;
+  const k = Math.min(w * 0.86 / im.width, h * 0.86 / im.height); g.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) / 2, im.width * k, im.height * k); return out;
+}
+
+const info = {};
+if (view === 'one'){
+  /* one thing from four sides (checking a model): &slot=summer-crab */
+  const slot = q.get('slot'); cv.width = 1920; cv.height = 480; c.fillStyle = color('shade.paper'); c.fillRect(0, 0, cv.width, cv.height);
+  [[0, 0.2], [-Math.PI / 2, 0.2], [-0.75, 0.55], [0, 2.5]].forEach(([turn, lift], i) => { const b = still(slot, 470, 460, turn, lift); if (b) c.drawImage(b.im, 10 + i * 478, 10); });
+} else if (view === 'sheet'){
+  cv.width = 1920; cv.height = 1500;
+  c.fillStyle = color('shade.paper'); c.fillRect(0, 0, cv.width, cv.height);
+  label(40, 62, 'Summer in 3D: ten things beside their 2D versions', 40, 700, 'shade.ink', 'left');
+  label(40, 100, 'Left of each pair: the 2D piece today.  Right: the Blender model, light baked in, drawn unlit as in the game.', 22, 500, 'shade.inkSoft', 'left');
+  const cols = 2, cw = 940, ch = 262, x0 = 20, y0 = 130;
+  for (let i = 0; i < SUMMER_THINGS.length; i++){
+    const [slot, two] = SUMMER_THINGS[i], x = x0 + (i % cols) * (cw + 0), y = y0 + Math.floor(i / cols) * (ch + 12), pw = 420, ph = 220;
+    c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(x + 6, y, cw - 12, ch, 18); c.fill();
+    const a = await twoD(two, pw, ph);
+    if (a) c.drawImage(a, x + 24, y + 12); else { c.fillStyle = color('shade.line'); c.fillRect(x + 24, y + 12, pw, ph); label(x + 24 + pw / 2, y + 12 + ph / 2 + 8, 'new: no 2D piece yet', 22, 600, 'shade.inkSoft'); }
+    const fly = slot === 'summer-seagull' || slot === 'summer-dolphin', b = still(slot, pw, ph, fly ? -0.75 : -0.3, fly ? 0.55 : 0.32);
+    if (b){ c.drawImage(b.im, x + 24 + pw + 32, y + 12); info[slot] = b.tris; } else label(x + 24 + pw + 32 + pw / 2, y + 12 + ph / 2, 'no model', 22);
+    label(x + 24, y + ch - 6 + 0, `${slot.replace('summer-', '')}   ·   2D: ${two || 'none'}`, 18, 600, 'shade.inkSoft', 'left');
+  }
+} else {
+  const W = 1920, H = 1080, side = q.get('cam') === 'side';
+  const world = model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null;
+  const [sun, ...cl] = await Promise.all(['sun', 'cloud-puffy', 'cloud-long', 'cloud-small'].map(pilot));
+  const place = createSummer3D({ W, H, world, pics: { sun, cloud: [cl[0], cl[1], cl[2], cl[0]] } });
+  /* the ten things along the play area, as a sandbox level might stand them */
+  const spots = { 'summer-sandcastle': [-7, 2, 0.5], 'summer-crab': [-3.2, 4.5, -0.2], 'summer-seagull': [1.5, 3, 0, 2.2], 'summer-dolphin': [-1.5, -15, -0.3, -0.05], 'summer-ball': [0.6, 5.5, 0],
+    'summer-umbrella': [3.6, 1.5, 0], 'summer-rock': [8.5, 2.5, -0.4], 'summer-fence': [-11, -0.5, 0.25], 'summer-hedge': [12, -0.6, -0.3], 'summer-bucket': [-1.8, 6.5, 0.4] };
+  for (const [slot, [x, z, turn, y = 0]] of Object.entries(spots)){
+    const g = model(slot); if (!g) continue;
+    const m = place.baked(g); m.position.set(x, y, z); m.rotation.y = turn;
+    if (slot === 'summer-dolphin') m.scale.setScalar(1.8);
+    place.add(m);
+    if (y === 0){ g.computeBoundingBox(); const b = g.boundingBox; place.blob(x + 0.05, z + 0.05, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.42); }
+  }
+  if (side) place.look([-2, 3.4, 13.5], [1, 1.2, 0]); else place.look([0, 3.2, 16], [0, 1.6, 0]);
+  place.render(3);
+  c.drawImage(place.canvas, 0, 0, W, H);
+  Object.assign(info, place.stats, { blender: !!world });
+}
+window.__info = info; window.__ready = true;
+</script>
+</body></html>
