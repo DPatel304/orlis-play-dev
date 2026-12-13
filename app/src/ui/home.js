@@ -43,9 +43,10 @@ import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
 import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
+import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { waysItems, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -61,6 +62,7 @@ import { seasonGames, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
+const BENTO_Y = 10.5;                   /* where the bento box's top sits while it is in view (0156; units of the screen height) */
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
@@ -115,6 +117,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
      Off, or no pictures (?art=code, or still loading): the game's art as before. Discover keeps the game's art. */
   const season = discovering ? null : homeTheme();
   if (season) s.classList.add('seasonal', 'season-' + season);
+  /* the bento Home (0156; the owner picked it from mock-ups, 2026-12-13): while a season is on, a box of tiles of fixed shapes fills the screen (home-model.js bentoItems: Play again big, four
+     featured games, Surprise me, more of the family's games, Make a game or Get more games), Cubo waves on its left and says the lit tile in a bubble, and the first row below peeks at the
+     bottom edge; down from the box scrolls to the rows (a row for each mood, New for you, Made by us). No season words: the season shows only in the picture. Home season Off: today's Home. */
+  const bentoOn = !!season && !account.waiting;
+  if (bentoOn) s.classList.add('bentohome');
 
   /* ---------- what's here ---------- */
   const waiting = account.waiting;
@@ -157,7 +164,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: !!nav.store && !appMode.creator(), make: canMake }), gifts: giftTiles, fresh, discover: !!nav.store && !appMode.creator(),
+    moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [] });
+  else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
@@ -165,6 +174,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const layers = [h('div', 'hbg'), h('div', 'hbg')];
   const art = h('div', 'hbgart'); art.append(...layers);
   bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
+  /* the season, shown and never said (0156): a sky tint and, for summer a sun, for spring a few blossoms and petals; drawn once, still */
+  if (bentoOn){
+    const deco = h('div', 'hdeco'); deco.setAttribute('aria-hidden', 'true');
+    if (season === 'summer') deco.appendChild(h('i', 'dsun'));
+    if (season === 'spring') for (let k = 0; k < 11; k++) deco.appendChild(h('i', k < 3 ? 'dbloom' : 'dpetal'));
+    bgwrap.appendChild(deco);
+  }
   /* the season's page: its painted land behind everything, a header bar of the same land with the season's edge under it, and the drifting flair */
   /* the season's land, once its pictures are there (then the backdrop is drawn again with it) */
   let seasonWorld = null, seaT = null, seaTries = 0, heroAgain = null;
@@ -207,6 +223,24 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
+  /* Cubo and his bubble (0156): Cubo waving, stop-motion (8 drawings a second; still with reduced motion), the bubble saying the lit tile */
+  let say = null, sayName = null, saySub = null, cuboT = null;
+  if (bentoOn){
+    const wrap = h('div', 'hcubo'), cv = h('canvas', 'hcubocv'); wrap.setAttribute('aria-hidden', 'true');
+    say = h('div', 'hbubble'); sayName = h('b'); saySub = h('small'); say.append(sayName, saySub);
+    wrap.appendChild(cv); box.append(wrap, say);
+    const t0 = performance.now(), still0 = reduced();
+    const drawCubo = () => {
+      if (!cv.isConnected){ if (cuboT) clearInterval(cuboT); cuboT = null; return; }
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
+      if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
+      const c = cv.getContext && cv.getContext('2d'); if (!c) return;
+      c.clearRect(0, 0, w, hh);
+      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000); } catch { /* (no drawing: an empty spot) */ }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawCubo);
+    if (!still0) cuboT = setInterval(drawCubo, 125);
+  }
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
@@ -287,8 +321,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.appendChild(presentEl({ n: 1 }));
     } else if (item.kind === 'all'){
       el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
+    } else if (item.kind === 'surprise'){
+      /* Surprise me (0156): a game picked at random */
+      el.classList.add('surprise'); el.querySelector('.hname').textContent = 'Surprise me';
+      el.insertAdjacentHTML('beforeend', '<span class="qm" aria-hidden="true">?</span>');
     } else if (item.kind === 'discover'){
-      el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = 'Discover';
+      el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = item.slot ? 'Get more games' : 'Discover';
     } else if (item.kind === 'slot'){
       /* an open slot in Create: a frosted tile, a dashed outline, a plus in a soft disc, "Make a game" (0097) */
       el.classList.add('slot'); if (item.wide) el.classList.add('bento', 'b15'); el.querySelector('.hname').textContent = item.full ? 'Slots full' : 'Make a game';
@@ -301,12 +339,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.classList.add('mk', 'm3'); el.querySelector('.hname').textContent = item.d.name;
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');
     }
+    /* a spot in the bento box (0156): its place in the template (clean-home.css), and how many columns a Get more games tile spans */
+    if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } }
     return t;
   };
   rows.forEach((r, ri) => {
     const sec = h('section', 'hsec'), lab = h('div', 'hlab'), row = h('div', 'hrow');
     /* the first row, Play, has no title on Home (0100); every other row, and every Discover row, has one */
     lab.textContent = r.title; if (discovering || titled(r)) sec.append(lab); sec.append(row); rowsEl.appendChild(sec);
+    sec.setAttribute('data-row', r.id);
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
@@ -332,7 +373,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
      no layer at all, only the ring. A game with no recipe (hidden, Store, made) just grows. */
   const popped = new Set();
   function popOn(t){
-    if (calm || !t) return;
+    if (calm || !t || t.item.slot) return;        /* (none in the bento box: its tiles are of other sizes) */
     if (t.pop){ t.pop.off = null; return; }
     const g = t.item.g;
     if (!g || t.item.kind !== 'game' || g.made || !t.sq) return;
@@ -436,6 +477,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     blurb.textContent = '';
     head.textContent = hero.name;
     riseIn();
+    /* Cubo's bubble (0156): a game: "Play X again?" or "Let's play X!" and how many play; another tile: its name and its line */
+    if (say){
+      const g = it.kind === 'game' ? it.g : null, p = g ? howYouPlay(g, { cap: pose.cap }).find(x => x.id === 'players') : null;
+      sayName.textContent = g ? (it.again ? `Play ${hero.name} again?` : `Let's play ${hero.name}!`) : `${hero.name}${it.kind === 'surprise' ? '!' : ''}`;
+      saySub.textContent = p ? (p.text === '1' ? '1 player' : `${String(p.text).replace('–', ' to ')} players`) : (it.kind === 'surprise' ? 'I\'ll pick a game' : '');
+    }
     /* the "how you play" row: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here. On Home only the players (0100). */
     how.textContent = '';
     for (const x of it.g ? howYouPlay(it.g, { cap: pose.cap }).filter(x => x.id === 'players') : []){
@@ -450,18 +497,22 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   heroAgain = () => { try { paintHero(current()); } catch (e){} };
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
+    /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y) and the next row peeks at the bottom edge; below it the box is gone and the rows are as on today's Home, without Cubo */
+    const onBox = bentoOn && rows[0].id === 'bento' && r === 0;
+    if (bentoOn) s.classList.toggle('deep', !onBox);
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
     /* the rows (0097): the focused row at full size, the other rows smaller (.cur is the big one); the rows above scroll up off screen, the one below only
        peeks at the bottom edge, any more are below the screen (rowY: any number of rows). Each row's place is its --y, and moves with a smooth slide. Discover is the same. */
     rowsEl.style.setProperty('--first', Math.max(0, r - 1));
     tiles.forEach((rowTiles, k) => {
       const sec = rowTiles[0].sec;
-      sec.style.setProperty('--y', rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1);
+      sec.style.setProperty('--y', bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1);
       sec.classList.remove('peek');
     });
   }
   function slide(t){
     if (!t) return;
+    if (t.item.slot){ t.rowEl.style.transform = ''; return; }     /* (the bento box fits the screen: it never slides) */
     /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
     const k = discovering ? 1 : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
     const over = t.el.offsetLeft + t.el.offsetWidth + t.el.offsetWidth * 0.3 - view;
@@ -482,6 +533,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   }
 
   /* ---------- picking ---------- */
+  const surprise = () => { const list = pool.filter(x => x.id !== lastId); const any = list.length ? list : pool; return any.length ? any[Math.floor(Math.random() * any.length)] : null; };
   async function activate(t){
     if (going || getting || sheet) return;
     const it = t.item;
@@ -496,7 +548,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (it.kind === 'gift' && it.any) return nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
     if (it.kind === 'test') return tryDraft(it.d);
     if (it.kind === 'try') return trySent(it.g.discover);
-    let g = it.g;
+    /* Surprise me (0156): any of the family's games but the one last played */
+    let g = it.kind === 'surprise' ? surprise() : it.g;
+    if (!g) return;
     /* one from Discover is got first, with its progress on the tile */
     if (it.kind === 'get' || (it.kind === 'gift' && it.get)){
       getting = true; t.el.classList.add('getting');
@@ -538,6 +592,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     syncPops(null);
     remote.mark(me); sfx.nav();
   };
+  let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
   const keys = (e) => {
     const dir = ARROWS[e.key];
     const pad = e.key === 'GamepadSelect' || e.key === 'PageUp' || e.key === 'PageDown';   /* a controller's Select, L and R (0101) */
@@ -555,6 +610,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (inTop()){
       if (dir === 'down'){ stop(); focusAt(pos, { remote: true, quiet: true }); }
       else if (dir === 'up') stop();
+      return;
+    }
+    /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button) */
+    if (bentoOn && rows[pos.row].id === 'bento'){
+      stop();
+      const next = bentoMove(rows[pos.row].items, pos.col, dir, boxAnchor);
+      if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
+      else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true });
+      else if (dir === 'up') toFace();
       return;
     }
     if (dir === 'left' || dir === 'right') return;   /* (remote.js: the nearest tile that way) */
@@ -596,7 +660,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 
   return {
-    leave(){ left = true; clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
+    leave(){ left = true; if (cuboT) clearInterval(cuboT); clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
     /* the element of a game's tile on this page, where it would shrink back to (0095): the one picked this session if it is on this page, else the first */

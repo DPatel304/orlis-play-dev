@@ -24,7 +24,7 @@
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
 /* the fixed order of Home's rows (0098) */
 export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
@@ -47,7 +47,7 @@ export const LAYOUT = { band: 9.5, text: 3, lift: 0.93, grow: 2.67, ring: 0.46, 
   get reach(){ return this.lift + this.grow + this.ring + this.bob; },
   get clearance(){ return this.band - this.reach - this.text; } };
 /* does the row show its title on Home (0100)? The first row, Play, has none: it is simply the first thing there. Every other row keeps a small title above its tiles. */
-export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways';
+export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways' && row.id !== 'bento';
 export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
@@ -62,6 +62,50 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
   games.sort((a, b) => (at(b) - at(a)) || (idx.get(a.id) - idx.get(b.id)));
   const lead = games.length > 0 && at(games[0]) === Infinity;
   return games.map((g, i) => (lead && i === 0 ? { kind: 'game', g, again: true } : { kind: 'game', g }));
+}
+
+/* The bento box (0156; the owner, 2026-12-13: "Bento should fill the screen", picked from mock-ups, no All games tile, tiles of fixed shapes so a child always finds the same spot).
+   A fixed template of five columns and three rows; what is in each spot changes, the spots never do:
+       big  big  f1  f2  tall        big   the game last played (Play again), else the first of the family's games
+       big  big  f3  f4  tall        f1-f4 featured: the season's games, then the family's other games in the Play row's order
+       m1   m2   m3  wide wide       tall  Surprise me (a game picked at random);  m1-m3 more of the family's games, the latest played first
+                                     wide  Make a game for a player who may make one, else Get more games (Discover)
+   With fewer games the m spots that have no game become one Get more games tile across them (when Discover is there). Everything else is below the box, in rows.
+     play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages */
+export const BENTO_SLOTS = ['big', 'f1', 'f2', 'f3', 'f4', 'tall', 'm1', 'm2', 'm3', 'wide'];
+export function bentoItems({ play = [], featured = [], discover = false, make = false } = {}){
+  const games = play.filter(i => i && i.kind === 'game' && i.g);
+  if (!games.length) return [];
+  const out = [], used = new Set();
+  const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
+  take(games[0], 'big');
+  const byId = new Map(games.map(i => [i.g.id, i]));
+  const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, 4);
+  feat.forEach((i, k) => take({ kind: 'game', g: i.g }, 'f' + (k + 1)));
+  if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
+  const more = games.filter(i => !used.has(i.g.id)).slice(0, 3);
+  more.forEach((i, k) => take({ kind: 'game', g: i.g }, 'm' + (k + 1)));
+  const wide = make ? { kind: 'slot', slot: 'wide' } : discover ? { kind: 'discover', slot: 'wide' } : null;
+  if (more.length < 3 && discover && !(wide && wide.kind === 'discover')) out.push({ kind: 'discover', slot: 'm' + (more.length + 1), span: 3 - more.length });
+  if (wide) out.push(wide);
+  return out;
+}
+
+/* The spots of the bento box on its grid (columns 1-5, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
+   column (or row) it came in on when the tile is wider (or taller) than one. Returns the index of the tile there, or null at the box's edge (down from its bottom row: the rows below; up: Cubo's face). */
+const SPOT = { big: [1, 2, 1, 2], f1: [3, 3, 1, 1], f2: [4, 4, 1, 1], f3: [3, 3, 2, 2], f4: [4, 4, 2, 2], tall: [5, 5, 1, 2], m1: [1, 1, 3, 3], m2: [2, 2, 3, 3], m3: [3, 3, 3, 3], wide: [4, 5, 3, 3] };
+export function bentoCells(item){
+  const s = item && SPOT[item.slot]; if (!s) return null;
+  const [c0, c1, r0, r1] = s;
+  return item.span > 1 ? [c0, c0 + item.span - 1, r0, r1] : [c0, c1, r0, r1];
+}
+export function bentoMove(items, at, dir, anchor = null){
+  const cur = bentoCells(items[at]); if (!cur) return null;
+  const [c0, c1, r0, r1] = cur, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const col = clamp(anchor && anchor.c != null ? anchor.c : c0, c0, c1), row = clamp(anchor && anchor.r != null ? anchor.r : r0, r0, r1);
+  const [c, r] = dir === 'down' ? [col, r1 + 1] : dir === 'up' ? [col, r0 - 1] : dir === 'left' ? [c0 - 1, row] : [c1 + 1, row];
+  const k = items.findIndex(it => { const x = bentoCells(it); return x && c >= x[0] && c <= x[1] && r >= x[2] && r <= x[3]; });
+  return k >= 0 ? { idx: k, anchor: dir === 'up' || dir === 'down' ? { c, r: null } : { c: null, r } } : null;
 }
 
 /* The two picks in "New for you" (0097), as row items, before the Discover tile:
@@ -145,8 +189,18 @@ export function waysItems({ season = null, games = [], gifts = 0, all = false, m
 
 /* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [] } = {}){
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null } = {}){
   const rows = [];
+  /* the bento Home (0156): the box first, then everything below it is the "all games" view: the gifts while any is left, a row for each mood, New for you, Made by us, Testing */
+  if (bento && bento.length){
+    rows.push({ id: 'bento', title: TITLES.bento, items: bento });
+    if (gifts.length) rows.push({ id: 'gifts', title: 'Gifts', items: gifts });
+    for (const m of MOODS) if (moods[m] && moods[m].length) rows.push({ id: m, title: TITLES[m], items: moods[m] });
+    if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
+    if (made && made.length) rows.push({ id: 'made', title: TITLES.made, items: made });
+    if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
+    return rows;
+  }
   const allInWays = ways.some(it => it.kind === 'all');      /* (the bento row has the All games tile: Play does not end with one too) */
   if (gifts.length) rows.push({ id: 'gifts', title: TITLES.gifts, items: gifts });
   if (play.length) rows.push({ id: 'play', title: TITLES.play, items: [...play, ...(all && !allInWays ? [{ kind: 'all' }] : [])] });
@@ -223,6 +277,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'surprise') return { name: 'Surprise me', line: 'Cubo picks a game', players: null, cta: { label: 'Play', icon: 'play' } };
   if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };

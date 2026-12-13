@@ -104,14 +104,23 @@ test('the season\'s games: a hand-picked list per season, only the family\'s gam
   assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
 });
 
-test('Home with a season shows the bento row under Play (wide tiles); off, and Discover, do not', () => {
+test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo and his bubble, then a row for each mood; off, and Discover, are today\'s Home', () => {
   let { s, page } = build('winter');
   try {
+    assert.ok(s.classList.contains('bentohome'));
     const secs = qa(s, '.hsec');
-    const bento = qa(secs[1], '.htile');
-    assert.ok(bento.length >= 1 && bento.every(t => t.classList.contains('bento')), 'the second row is the bento row');
-    assert.ok(bento.some(t => t.classList.contains('allg')), 'with All games in it');
+    assert.equal(secs[0].getAttribute('data-row'), 'bento', 'the first row is the box');
+    const box = qa(secs[0], '.htile');
+    assert.ok(box.length >= 4 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
+    assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
+    assert.ok(box.some(t => t.classList.contains('surprise')), 'with Surprise me');
+    assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile (the owner, 2026-12-13)');
+    assert.ok(q(s, '.hcubo') && q(s, '.hbubble'), 'Cubo and his bubble');
+    assert.ok(page.rows.slice(1).some(r => r.id === 'move'), 'below the box, the mood rows');
+    assert.ok(!page.rows.some(r => r.id === 'play' || r.id === 'ways'), 'no Play row or 0150 bento row');
   } finally { page.leave(); }
   ({ s, page } = build('off'));
-  try { assert.ok(!qa(s, '.htile').some(t => t.classList.contains('bento'))); } finally { page.leave(); }
+  try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo') && page.rows[0].id !== 'bento'); } finally { page.leave(); }
+  ({ s, page } = build('spring', true));
+  try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
 });
