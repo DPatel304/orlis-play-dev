@@ -37,9 +37,9 @@ from the cache). `app/tools/games-check.mjs` then judges:
   fails if either looks different. Games never draw exactly the same twice, so a game that looks different is listed
   as a note, never a failure.
 - **Kit and shared changes** (`touches kit` / `touches Home`): any picture may change. Nothing fails on pictures; the
-  check comments on the PR with the list and the run's **games-pictures** download has before-and-after pictures.
-  **Claude looks at those pictures for every kit or shared-art PR it opens before calling it done** (download the
-  artifact: `gh api repos/{owner}/{repo}/actions/runs/{run}/artifacts`). Only then: no tokens are spent on other PRs.
+  check comments on the PR with the list and the before-and-after pictures inline (kept on the branch
+  `pictures/pr-<n>`, replaced each run). **Claude looks at those pictures for every kit or shared-art PR it opens
+  before calling it done** (`git fetch origin pictures/pr-<n>`). Only then: no tokens are spent on other PRs.
 - **Performance budget** (`app/budget.json`): app size, biggest code file, biggest file, growth in one PR, and a game
   that takes much longer to start and play than on main. Raising a limit is a deliberate change, said in the PR.
 - **Nightly:** each night (08:00 UTC) it plays every game for 15 s on main, and opens or adds to an issue labelled
