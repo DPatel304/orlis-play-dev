@@ -12,7 +12,7 @@
      right   (19,4,1,3)   one tall meter                                         hud().right   { icon, fill, color }
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
      badge   (14,9,5,1)   one badge, as wide as its contents                    hud().badge   { icon, value, bump }
-   Also: hud().score (per player; the shell draws the pills), scoreStyle ('face' | 'big' | 'faces'), hideScore, hideClock, words { icon, text, t, until }.
+   Also: hud().score (per player; the shell draws the pills), scoreStyle ('face' | 'big' | 'faces'), hideScore, hideClock, nightClock (white numbers, for a dark sky), words { icon, text, t, until }.
    With two or more players the pills are always faces only, whatever scoreStyle says (0088): the numbers come at the end, on the results stage. A child playing alone keeps theirs.
    scoreText (optional, per player): the words to print on a pill instead of the number (Rocket Race: miles with commas, 238,900); score stays the number, and a pill with
    text does not bounce when it changes (an odometer that counts all the time would bounce all the time). A pill that is too wide for its place sets its number smaller.
@@ -322,7 +322,7 @@ function noticePill(c, r, text){
 
 /* The clock (0046): a thin sun-coloured ring that empties as the time runs out, and the numbers, top right, ending at the right margin. No pill: a soft white
    glow behind them lets them read on any background (an anchor: it never dims). */
-export function clockPill(c, W, H, secsLeft, total = 0, soft = false){
+export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = false){
   const cs = slot(W, H, 'clock'), t = Math.max(0, Math.ceil(secsLeft));
   const text = t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : String(t);
   /* (soft: a calm game's clock, 0104: it never grows, turns red or pops) */
@@ -338,13 +338,15 @@ export function clockPill(c, W, H, secsLeft, total = 0, soft = false){
     c.save(); c.shadowColor = palAlpha('earth.snow', 0.5); c.shadowBlur = h * 0.3; c.fillStyle = palAlpha('earth.snow', 0.55);
     c.beginPath(); c.roundRect(bx, cs.cy - h * 0.5, bw, h * 1.0, h * 0.5); c.fill(); c.restore();
   }
-  c.shadowColor = palAlpha('earth.snow', 0.9);   /* (white, soft) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
-  c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();
+  /* (night: a game played on a dark sky, hud().nightClock - the numbers are white on a dark glow, as dark ink on a white glow is lost there; the last ten seconds are the same either way) */
+  const dark = night && !st.last;
+  c.shadowColor = dark ? palAlpha('shade.ink', 0.8) : palAlpha('earth.snow', 0.9);   /* (white, soft; dark, soft at night) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
+  c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = dark ? palAlpha('earth.snow', 0.35) : TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();
   if (k > 0.001){ c.strokeStyle = st.red ? pal('touch.cherry') : pal('ui.gold'); c.beginPath(); c.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + k * 6.2832); c.stroke(); }
   c.font = font; c.textAlign = 'right'; c.textBaseline = 'middle';
   /* (a white edge round the red numbers, so they read on a dark sky and a bright one) */
   if (st.last){ c.lineJoin = 'round'; c.lineWidth = h * 0.12; c.strokeStyle = pal('earth.snow'); c.strokeText(text, right, cs.cy + h * 0.04); }
-  c.fillStyle = st.red ? pal('touch.cherry', 'shade') : INK();
+  c.fillStyle = st.red ? pal('touch.cherry', 'shade') : dark ? pal('earth.snow') : INK();
   c.fillText(text, right, cs.cy + h * 0.04);
   c.restore();
 }
@@ -428,7 +430,7 @@ export function drawShellHud(c, W, H, spec, env = {}){
   const now = env.now != null ? env.now : performance.now(), pieces = layoutDocks(W, H, spec, env), C = unit(W, H);
   c.save(); c.textBaseline = 'top';
   for (const p of pieces){
-    if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0, !!spec.softClock); continue; }
+    if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0, !!spec.softClock, !!spec.nightClock); continue; }
     if (p.kind === 'words'){ if (env.hideWords) continue;   /* (a big moment is up, 0092: its lettering has the upper middle, so the small bubble steps aside until it goes) */
       sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
     const sig = p.kind === 'score' ? (p.text != null ? p.text : p.value) : p.kind === 'health' ? Math.round((p.fill || 0) * 50) + ':' + (p.out ? 1 : 0) : p.kind === 'bar' || p.kind === 'meter' || p.kind === 'goal' ? Math.round((p.fill || 0) * 50) : p.kind === 'chip' || p.kind === 'badge' ? p.value : p.kind === 'portrait' || p.kind === 'notice' ? (p.notice || p.text || '') : '';

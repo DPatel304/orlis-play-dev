@@ -25,7 +25,7 @@ import { vband, vbandIn, scaledTo, sprite, themeOn, aiOn, pic, drawPic } from '.
    the far ranges, the ringed planet and the clouds of the panorama are its painted pieces, and the woods are its painted mushroom trees, giant ferns and alien plants
    (PLANET_TREES: [slot, how tall, in the tree's own units (a code tree is about 620)]); else the code's own, as before. */
 export const PLANET_TREES = [['mushroom-tree', 640], ['giant-fern', 380], ['alien-plant', 560], ['mushroom-tree', 560]];
-const planetOn = () => themeOn('planet') && aiOn('planet-day') && PLANET_TREES.every(([id]) => aiOn(id));
+const planetOn = () => themeOn('outer') && aiOn('planet-day') && PLANET_TREES.every(([id]) => aiOn(id));
 
 /* Little helpers. */
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

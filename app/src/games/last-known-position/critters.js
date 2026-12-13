@@ -15,6 +15,7 @@
    Both gentle: kid-sized wonder, never scary. */
 import { P, FOG } from './art.js';
 import { glow } from './world.js';
+import { pic } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -24,6 +25,14 @@ const COLS = [['#f4d4e4', '#eaaccc'], ['#d7ecf1', '#a2d1e3'], ['#e7def3', '#c4b6
    down and behind (dir: the way it's drifting). */
 function jelly(c, x, y, s, t, col, a = 1){
   const pulse = Math.sin(t * 1.6), w = s * (1 + 0.08 * pulse), h = s * (0.62 - 0.06 * pulse);
+  /* the painted jelly, when it's there: pulsing, its ribbons hanging below */
+  const im = pic('sky-jelly');
+  if (im){
+    const pw = s * 1.15 * (1 + 0.05 * pulse), ph = s * 1.15 * im.height / im.width * (1 - 0.04 * pulse);
+    c.save(); c.globalAlpha = a; glow(c, x, y, s * 1.3, col[1], 0.3);
+    c.translate(x, y - s * 0.45); c.rotate(Math.sin(t * 0.9) * 0.06); c.drawImage(im, -pw / 2, 0, pw, ph);
+    c.restore(); return;
+  }
   c.save(); c.globalAlpha = a;
   glow(c, x, y, s * 1.3, col[1], 0.35);
   /* the ribbons, waving */

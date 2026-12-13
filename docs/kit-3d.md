@@ -20,6 +20,8 @@ The character must read as the same one in 2D and 3D, so the 3D one takes everyt
 - **Accessories**: none in Phase 1 (decision 0075): the four players are told apart by colour. The cap, beanie, bow and others stay buildable for the avatar maker in Phase 2. **The accessory colour is read from the look** (its `outfitColour`; a white one becomes `ui.go`, exactly as `avatar-art.js` does), never chosen in the 3D code. Change a look in `ui/look.js` or `ui/crew.js` and both kits change. `test/kit3d.test.mjs` checks it.
 - **Poses**: stand, run (the stomp, 3 steps a second, the same clock as 2D), jump, duck, lean, cheer.
 
+**Look sheets.** Every character, creature or thing with both a 2D and a 3D version has a row on a look sheet, the two side by side with a verdict: `docs/kit3d/look-sheets/` (README there; data `kit3d/look-sheets.js`, pictures `node tools/look-sheets.mjs all`). One is needed before either version ships (new-game guide, rule 15).
+
 ```js
 import { LOOK, buildCharacter, poseCharacter, faceTo, disposeCharacter } from '../kit3d/index.js';
 const R = buildCharacter(LOOK, crew.lookOf(0));       // the player's look
@@ -104,3 +106,13 @@ P.dispose();
 ```
 
 The numbers are `POLISH` (one place for every game). The steps (`POLISH_TIERS`): everything at up to 2560 wide; 1920 wide; FXAA and 512 shadows; no glow, no shadows; no post-processing (tone mapping stays); a smaller picture. Before-and-after stills of the same frame: `BOTH=1 GAME=pterry-sky node tools/polish-stills.mjs 1c --at 12,45 --size 1920x1080` (app/).
+
+## The Sandbox viewer (0155)
+
+A small flat level in a 3D theme place where Cubo walks and jumps among the theme's Blender things, moved with the arrow keys and Space (no
+camera, no clock, never a game: a place to look at 3D assets).
+A sandbox is data: `createSandboxGame({ id, name, theme, accent, place, world, model, modelsOn, things })` from `kit/3d.js`
+(`src/games/types/sandbox.js`, its picture in `src/kit3d/sandbox-art.js`). `place(opts)` makes the theme's place (`createSpring3D`, or any
+place with its shape: `add`, `blob`, `look`, `render`, `resize`, `canvas`, `stats`, `gov`, `dispose`); each thing names its model slot,
+where it stands (`at: [[x, z, size, turn]]`), what Cubo can stand on (`solid: [[left, right, top, halfDepth]]`), and whether it
+bounces or flies. The Spring Sandbox (`src/games/spring-sandbox/game.js`, `docs/spring-sandbox/README.md`) is the example.

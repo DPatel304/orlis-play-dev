@@ -116,8 +116,13 @@ export function buildCharacter(style, look, mats = null){
   };
   let p = new LP(style);
   p.rb(P.head.w, P.head.h, P.head.d, body, {}, P.head.r);
-  faceParts(p, L, P.head.w, P.head.h, P.head.d); hatParts(p, L, P.head.w, P.head.h, P.head.d);
-  mk('head', p, [0, HEAD_Y, 0]);
+  hatParts(p, L, P.head.w, P.head.h, P.head.d);
+  const head = mk('head', p, [0, HEAD_Y, 0]);
+  /* the face, its own small mesh on the head, and the jump's face beside it: at the top of a jump the 2D character makes the wow face (figure.js
+     FRAMES.jump: wide eyes, an open "oh"), so the 3D one swaps faces for the flight (look sheet, 2026-12-13) */
+  const faceMesh = (lk) => { const q = new LP(style); faceParts(q, lk, P.head.w, P.head.h, P.head.d); const f = new THREE.Mesh(q.build(), lit); head.add(f); return f; };
+  m.face = faceMesh(L);
+  m.faceWow = faceMesh({ ...L, face: { ...(L.face || {}), eyes: 'wide', mouth: 'gasp' } }); m.faceWow.visible = false;
   p = new LP(style); p.rb(P.body.w, P.body.h, P.body.d, body, {}, P.body.r); mk('body', p, [0, BODY_Y, 0]);
   /* arms: a block that hangs from the shoulder, the hand a pale cap on its FRONT half only (from behind the arm just ends in its own colour, as in 2D) */
   for (const [n, s] of [['armL', -1], ['armR', 1]]){
@@ -127,12 +132,12 @@ export function buildCharacter(style, look, mats = null){
     p.rb(P.arm.w * 0.98, hand, P.arm.d * 0.55, col(body, 'light'), { y: cy - P.arm.len / 2 + hand / 2 + 0.004, z: -P.arm.d * 0.3 }, hand * 0.4);
     mk(n, p, [s * ARM_X, SHOULDER, 0]);
   }
-  /* legs: a block that hangs from the hip, in the shade tone, with a dark square foot */
+  /* legs: a block that hangs from the hip, in the shade tone, with a dark square foot (ink, as the 2D foot: avatar-art.js limb's INK) */
   for (const [n, s] of [['legL', -1], ['legR', 1]]){
     p = new LP(style);
     const top = P.leg.top, len = P.leg.len + top, cy = (top - P.leg.len) / 2;
     p.rb(P.leg.w, len, P.leg.d, shade, { y: cy }, P.leg.w * 0.4);
-    p.rb(P.leg.w * 1.02, P.leg.foot, P.leg.d + 0.05, 'shade.inkSoft', { y: -P.leg.len + P.leg.foot / 2, z: -0.025 }, P.leg.foot * 0.42);
+    p.rb(P.leg.w * 1.02, P.leg.foot, P.leg.d + 0.05, 'shade.ink', { y: -P.leg.len + P.leg.foot / 2, z: -0.025 }, P.leg.foot * 0.42);
     mk(n, p, [s * LEG_X, HIP, 0]);
   }
   return { root, turner, pivot, m, own, lit, key: JSON.stringify([L.colour, L.top]), jig: { off: 0, offV: 0, sq: 0, sqV: 0 }, last: -1 };
@@ -150,7 +155,7 @@ function spring(s, key, target, dt, k = 180, c = 11){
 export function poseCharacter(R, style, rec, dt, lean = 0){
   const { m, root } = R, sq = style.squish || 0;
   const t = rec.t || 0, pose = ALIAS[rec.pose] || rec.pose;
-  let dy = 0, sy = 1, sx = 1, tilt = 0, footSpread = 0, legS = [1, 1], legSwing = [0, 0], armRot = [0, 0], armS = [1, 1], armFwd = [0, 0];
+  let dy = 0, sy = 1, sx = 1, tilt = 0, footSpread = 0, legS = [1, 1], legSwing = [0, 0], armRot = [0, 0], armS = [1, 1], armFwd = [0, 0], wow = false, headDrop = 0, sink = 0;
   if (pose === 'stomp'){
     const n = Math.max(0, t) * 3, step = Math.floor(n), fr = n - step, f = step % 2 ? 1 : -1;          /* f: the foot that lifts (-1 left, +1 right) as in the 2D rig */
     const up = Math.sin(Math.PI * fr), land = fr > 0.72 ? Math.sin(Math.PI * (fr - 0.72) / 0.28) : 0;
@@ -169,10 +174,14 @@ export function poseCharacter(R, style, rec, dt, lean = 0){
     sy = 1 - (0.2 + 0.1 * sq) * sqz + (0.1 + 0.06 * sq) * flight; sx = 1 + (0.16 + 0.08 * sq) * sqz - (0.06 + 0.03 * sq) * flight; dy = -0.05 * sqz;
     footSpread = 0.05 * flight;
     armRot = [-(0.3 + 2.2 * flight), 0.3 + 2.2 * flight]; legS = [1 - 0.15 * flight, 1 - 0.15 * flight];
+    wow = flight > 0.5;                                                                           /* the wow face at the top, as in 2D */
   } else if (pose === 'crouch'){
+    /* the 2D crouch (avatar-art.js RIGS.crouch): the legs shrink to about a third with the knees out, the body squashes a little, the head sinks
+       between the shoulders and both arms go up over the head (look sheet, 2026-12-13: the 3D duck had its arms low and forward) */
     const crouch = clamp((t - 0.3) / 0.3, 0, 1);
-    sy = 1 - 0.3 * crouch; sx = 1 + 0.1 * crouch; dy = -0.06 * crouch;
-    footSpread = 0.05; legS = [1 - 0.4 * crouch, 1 - 0.4 * crouch]; armRot = [0.5, -0.5]; armS = [0.8, 0.8]; armFwd = [-0.1, -0.1];
+    sy = 1 - 0.15 * crouch; sx = 1 + 0.08 * crouch; headDrop = 0.12 * crouch; sink = HIP * 0.62 * crouch;      /* (sink: the whole body goes down as far as the legs shrink, so the feet stay on the floor) */
+    footSpread = 0.07 * crouch; legS = [1 - 0.62 * crouch, 1 - 0.62 * crouch];
+    armRot = [-2.6 * crouch, 2.6 * crouch]; armS = [1, 1]; armFwd = [-0.4 * crouch, -0.4 * crouch];
   } else if (pose === 'side'){
     tilt = clamp(lean * 0.1, -0.3, 0.3); armRot = [-0.4, 0.4];
   } else if (pose === 'cheer'){
@@ -187,7 +196,7 @@ export function poseCharacter(R, style, rec, dt, lean = 0){
   const squ = Math.max(0, 1 - sy);
   spring(J, 'sq', squ, dt, 140, 8);
   /* placement */
-  root.position.set(rec.X || 0, Math.max(0, rec.air || 0), -(rec.Z || 0));
+  root.position.set(rec.X || 0, Math.max(0, rec.air || 0) - sink * (rec.scale || 1), -(rec.Z || 0));
   root.scale.setScalar(rec.scale || 1);
   root.rotation.set(0, 0, -tilt); R.pivot.rotation.x = -(rec.rot || 0);
   if (rec.turn != null) R.turner.rotation.y = rec.turn;
@@ -195,6 +204,8 @@ export function poseCharacter(R, style, rec, dt, lean = 0){
   m.body.position.y = BODY_Y + dy * 0.7; m.body.scale.set(sx * (1 + 0.15 * J.sq), sy * bsq, sx * (1 + 0.15 * J.sq));
   m.head.position.y = HEAD_Y + dy + J.off * 0.6 + (sy - 1) * 0.3; m.head.scale.set(1 + (sx - 1) * 0.8 + 0.1 * J.sq, 1 + (sy - 1) * 0.8 - 0.1 * J.sq, 1 + (sx - 1) * 0.8 + 0.1 * J.sq);
   m.head.rotation.z = -J.off * 1.5 + tilt * 0.4;
+  m.head.position.y -= headDrop;
+  m.faceWow.visible = wow; m.face.visible = !wow;
   for (const [i, n, s] of [[0, 'armL', -1], [1, 'armR', 1]]){
     const a = m[n]; a.position.set(s * ARM_X, SHOULDER + dy * 0.6, armFwd[i] * 0.3); a.rotation.z = armRot[i]; a.scale.set(1, armS[i], 1);
   }

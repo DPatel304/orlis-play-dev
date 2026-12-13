@@ -31,14 +31,20 @@ export const PALETTE = {
   night: { sky: '#241c5c', dusk: '#6c4a96', farHills: '#4a3f94', hills: '#3d3480', grass: '#322a6e', shade: '#1d1430', moon: '#fff4cf', star: '#ffffff' },
   space: { deep: '#14123a', glow: '#3b2f7a', nebula: '#e3a3c8', rock: '#a49fc2', dust: '#cfd5e2', shade: '#77729a', planet: '#d9895b', star: '#ffffff' },
   /* the Spring meadow in 3D (tools/blender/spring-meadow.py, 2026-12-13): the 2D Spring strips' own greens, so the 3D meadow matches Pop Party's painted one (lawn, the rolling middle hills, the near and far ridges in the haze) */
-  spring: { lawn: '#7aae40', hill: '#70a361', hillFresh: '#62ad5c', ridge: '#8fae86', far: '#9cc8bd' },
+  spring: { lawn: '#7aae40', hill: '#70a361', hillFresh: '#62ad5c', ridge: '#8fae86', far: '#9cc8bd',
+    rock: '#b4b08e', rockBrown: '#a07a56' },   /* the painted mossy-rock's olive grey and brown (look sheet, 2026-12-13) */
   /* the Summer beach in 3D (tools/blender/summer-beach.py, 2026-12-13): the 2D Summer strips' own sea and sand (layer-sea: pale at the horizon, deeper teal
      near the shore; layer-sand: the foam, the damp line, the dry sand; a step lighter than the 2D colours, so that after the 3D kit's film-like exposure
      the beach comes out as the 2D strips' own), and the painted Summer pieces' colours (crab, dolphin, gull, sandcastle, rock, the
      bunting fence and the hedge), so the 3D beach and its things match the 2D ones */
   summer: { seaFar: '#a2d9d6', sea: '#78c6c4', seaNear: '#57a8b6', foam: '#ffffff', sandWet: '#f1d6a8', sand: '#fde8c2', dune: '#fff3d8', grass: '#9fbf72',
     castle: '#fbdea2', door: '#b07252', flag: '#e8785a', crab: '#d6643a', dolphin: '#5585b5', dolphinBelly: '#a6cfdc', gull: '#e9eef0', gullWing: '#647f92',
-    gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048' },
+    gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048', awning: '#db5a4b',
+    sky: '#c6eaff', skyLow: '#eef9ff' },   /* the 3D beach sky (kit3d/summer3d.js): a step bluer than beach.sky, so after the polish's exposure it is the 2D sky (look sheet, 2026-12-13) */
+  /* Outer World (the owner, 2026-12-13: Dino Valley and Strange Planet as one "Outer World" theme; mock-up OK'd): the painted Strange Planet's own colours,
+     sampled from its pictures, for the 3D pieces that match them in Pterry Flight: the mint volcanoes and their rust tops (layer-far@planet), the mushroom
+     trees' coral and teal caps, their pale rims and spots and the cream stalk (mushroom-tree) */
+  outer: { mint: '#9cc3b4', mintDeep: '#86b0a4', rust: '#c98a63', coral: '#ee9066', coralRim: '#d9b48c', teal: '#5fae9e', tealRim: '#cdbf98', stalk: '#efe0b8', spot: '#fbf0d2' },
   /* Pterry Flight's 3D dinosaurs (tools/blender/pterry-dinos.py, 2026-12-13): the painted Dino Valley dinosaurs' own colours (art/pilot/dino-long, dino-round), so the
      3D herds are recognisably the same creatures: the lilac long-neck (its body, the deeper spots and back bumps, the pale belly and throat) and the golden round
      horned dinosaur (gold, its pale tummy, a warm shade, blue back plates, teal spots, green horns), and the painted eye's light blue */

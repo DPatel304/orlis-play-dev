@@ -455,7 +455,8 @@ class GlowBeats {
   howTo(){ return { move: 'reach', text: 'Tap the pads on the beat!' }; }
   hud(){
     /* (the owner, 2026-12-08: no goal bar, no hint words and no big-moment captions during play: only the pads, the music and the dancing; the team's goal still decides the stars on the results stage) */
-    return { score: this.score.map(s => Math.round(s)), showLives: false, scoreStyle: 'face' };
+    /* (nightClock: the clock's numbers in white - dark ink was lost on the night sky at TV size, the playtest of 2026-12-13) */
+    return { score: this.score.map(s => Math.round(s)), showLives: false, scoreStyle: 'face', nightClock: true };
   }
   pausable(){ return false; }
   /* one row for each child who played, quiet: the numbers are the team's, the shell shows one shared stand (0088) */

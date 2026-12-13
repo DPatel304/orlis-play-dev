@@ -9,7 +9,7 @@ The place (summer-beach): flat dry sand where the children play, sloping gently 
 horizon, pale far away and deeper teal near the shore (as the 2D layer-sea strip); low dunes with beach grass behind, a few rocks at the sides.
 The sky, sun and clouds stay painted (cards, as in Spring 3D).
 
-The things (summer-*): sandcastle, crab, seagull, dolphin, beach ball, umbrella, rock, bunting fence, hedge, bucket and spade. Each stands on
+The things (summer-*): sandcastle, crab, seagull, dolphin, beach ball, umbrella, rock, bunting fence, hedge, and a beach stall under the painted awning (in place of the bucket and spade, which had no 2D piece: look sheet, 2026-12-13). Each stands on
 y = 0, faces the camera (+z), and is baked on its own over a sand-coloured ground so its foot is shaded.
 
     python3 app/tools/blender/summer-beach.py                       (from the repo root; writes app/src/art/models/summer-*.glb)
@@ -68,7 +68,7 @@ def sea_h(x, z):
 
 def build_sand():
     xs = lin(-48, 48, 96); zs = lin(30, -13, 86)
-    o = sheet('sand', xs, zs, sand_h, 'summer.sandWet>summer.sand')
+    o = sheet('sand', xs, zs, sand_h, 'summer.sandWet>summer.dune')      # (to the light dune colour: with the sand colour it came out duller than the 2D sand. Look sheet, 2026-12-13)
     # the dunes behind: a lighter top (their own blend)
     sheet('dunes', lin(-60, 60, 60), lin(48, 29.5, 12), lambda x, z: sand_h(x, min(z, 30)) + smooth(30, 48, z) * 2.5, 'summer.sand>summer.dune')
     return o
@@ -87,7 +87,7 @@ def build_foam():
             bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
         return o
     on_sand = lambda x, z: max(sand_h(x, z), sea_h(x, z)) + 0.012
-    ribbon('foam', -0.35, 0.5, on_sand, 'summer.foam')
+    ribbon('foam', -1.1, 1.3, on_sand, 'summer.foam')          # broad enough to read from the game's camera, as the 2D strip's white foam line (look sheet, 2026-12-13)
     ribbon('foam2', -1.7, -1.45, lambda x, z: sea_h(x, z) + 0.01, 'summer.foam')
 
 def build_sea():
@@ -217,9 +217,10 @@ def crab():
         ball('claw', (s * 0.45, 0.68, 0.12), 0.13, C, (1, 1.1, 0.7), 16)
         ball('pincer', (s * 0.53, 0.84, 0.12), 0.075, C, (0.8, 1.4, 0.7), 12)
         ball('pincer', (s * 0.37, 0.83, 0.12), 0.06, C, (0.8, 1.3, 0.7), 12)
-        tube('stalk', [(s * 0.1, 0.36, 0.08), (s * 0.12, 0.52, 0.1)], 0.022, C)
-        ball('eye', (s * 0.12, 0.55, 0.11), 0.065, 'earth.snow', seg=14)
-        ball('pupil', (s * 0.12, 0.56, 0.165), 0.032, 'shade.ink', seg=10)
+        # the painted crab's eyes: small and black with a white shine, on tall thin stalks (look sheet, 2026-12-13: they were big white googly eyes)
+        tube('stalk', [(s * 0.1, 0.36, 0.08), (s * 0.13, 0.55, 0.1), (s * 0.15, 0.7, 0.1)], 0.018, C)
+        ball('eye', (s * 0.15, 0.73, 0.1), 0.05, 'shade.ink', seg=14)
+        ball('shine', (s * 0.13, 0.755, 0.142), 0.014, 'earth.snow', seg=8)
     tube('smile', [(0.12 * math.cos(a), 0.25 - 0.06 * math.sin(a), 0.245 + 0.0 * a) for a in [math.pi * (0.15 + 0.7 * i / 10) for i in range(11)]], 0.012, 'shade.ink', 2)
 
 def seagull():
@@ -242,12 +243,16 @@ def dolphin():
     D = 'summer.dolphin'
     pts = [(-0.95, 0.42, 0, 0.03), (-0.78, 0.62, 0, 0.07), (-0.52, 0.84, 0, 0.14), (-0.18, 0.98, 0, 0.21), (0.18, 1.0, 0, 0.22), (0.5, 0.9, 0, 0.18), (0.72, 0.8, 0, 0.12), (0.88, 0.74, 0, 0.06), (1.02, 0.7, 0, 0.035)]
     loft('body', pts, D, squash=0.82)
-    loft('belly', [(x + 0.02, y - 0.075, z, r * 0.86) for x, y, z, r in pts[2:8]], 'summer.dolphinBelly', squash=0.8)
+    # the pale belly is a broad band, from the chin to the tail, as in the painted dolphin (look sheet, 2026-12-13: it was a thin line)
+    loft('belly', [(x + 0.03, y - 0.06, z, r * 0.93) for x, y, z, r in pts[1:9]], 'summer.dolphinBelly', squash=0.86)
     wing([(-0.2, 1.14, 0), (-0.42, 1.44, 0)], [(0.22, 1.16, 0), (-0.26, 1.2, 0)], 'summer.dolphin', thick=0.06)
     for s in (-1, 1):
         wing([(0.38, 0.86, s * 0.12), (0.26, 0.68, s * 0.34)], [(0.2, 0.88, s * 0.12), (0.16, 0.72, s * 0.3)], 'summer.dolphin', thick=0.03)
         wing([(-0.9, 0.47, 0), (-1.2, 0.42, s * 0.42)], [(-0.96, 0.38, 0), (-1.02, 0.2, s * 0.38)], 'summer.dolphin', thick=0.04)
-        ball('eye', (0.66, 0.86, s * 0.105), 0.028, 'shade.ink', seg=10)
+        ball('eye', (0.66, 0.87, s * 0.1), 0.04, 'shade.ink', seg=12)
+        ball('shine', (0.675, 0.885, s * 0.135), 0.012, 'earth.snow', seg=8)
+        # the painted dolphin's smile: a thin dark line along the beak, curving up at the corner
+        tube('smile', [(0.98, 0.69, s * 0.03), (0.88, 0.7, s * 0.07), (0.78, 0.73, s * 0.1), (0.73, 0.77, s * 0.105)], 0.009, 'shade.ink', 2)
 
 
 def beach_ball():
@@ -291,7 +296,7 @@ def bunting_fence():
     for y in (0.45, 0.95): rbox('rail', (3.0, 0.14, 0.08), (0, y, 0.09), Wd, 0.025)
     sag = lambda t: 1.36 - 0.18 * math.sin(math.pi * t)
     tube('string', [(-1.45 + 2.9 * t / 20, sag(t / 20), 0.1) for t in range(21)], 0.01, 'shade.ink', 2)
-    cols = ['touch.lagoon', 'touch.cherry', 'touch.sunflower', 'touch.skyBlue', 'touch.mint', 'touch.bubblegum']
+    cols = ['touch.lagoon', 'summer.flag', 'touch.sunflower', 'toy.orange']   # the painted bunting's teal, coral, yellow and orange (look sheet, 2026-12-13: no blue, mint or pink)
     for k in range(9):
         t0, t1 = (k + 0.15) / 9, (k + 0.85) / 9; tm = (t0 + t1) / 2
         a = (-1.45 + 2.9 * t0, sag(t0), 0.1); b = (-1.45 + 2.9 * t1, sag(t1), 0.1); c = (-1.45 + 2.9 * tm, sag(tm) - 0.24, 0.12)
@@ -305,21 +310,33 @@ def hedge():
     for x, y, z, r in balls: ball('clump', (x, y, z), r, 'summer.hedge>summer.hedgeLight', (1, 0.92, 1), 18)
     ball('foot', (0, 0.12, 0), 1.0, 'summer.hedge', (1.45, 0.16, 0.62), 24)
 
-def bucket_spade():
-    """a bucket full of sand with a spade in it (a new beach piece: no 2D picture yet)"""
-    cyl('bucket', (0, 0.19, 0), 0.17, 0.38, 'touch.skyBlue', v=20, r2=0.23)
-    cyl('rim', (0, 0.38, 0), 0.245, 0.04, 'touch.skyBlue', v=20)
-    cyl('sand', (0, 0.385, 0), 0.215, 0.03, 'summer.sand', v=20)
-    tube('handle', [(0.23 * math.cos(a), 0.36 + 0.2 * math.sin(a), 0) for a in [math.pi * i / 12 for i in range(13)]], 0.012, 'shade.ink', 2)
-    import mathutils
-    hs = [cyl('shaft', (0, 0.62, 0), 0.025, 0.65, 'touch.sunflower', v=8), rbox('grip', (0.16, 0.05, 0.05), (0, 0.95, 0), 'touch.sunflower', 0.02),
-          rbox('blade', (0.18, 0.22, 0.03), (0, 0.32, 0), 'touch.sunflower', 0.03)]
-    for o in hs:
-        o.data.transform(mathutils.Matrix.Translation((0.06, 0, 0)) @ mathutils.Matrix.Rotation(-0.35, 4, 'Y'))
+def stall():
+    """a little beach stall under the painted awning (awning-piece: red and white stripes, a scalloped edge): a wooden booth with a counter,
+    a striped awning sloping out over the front and a striped roof"""
+    Wd, R, Wh = 'summer.wood', 'summer.awning', 'shade.card'
+    rbox('back', (1.6, 1.9, 0.12), (0, 0.95, -0.5), Wd, 0.03)
+    for x in (-0.76, 0.76): rbox('side', (0.1, 1.9, 1.0), (x, 0.95, 0), Wd, 0.03)
+    rbox('counter', (1.6, 0.85, 0.16), (0, 0.425, 0.46), Wd, 0.04)
+    rbox('top', (1.72, 0.06, 0.26), (0, 0.88, 0.5), Wh, 0.02)
+    for x in (-0.76, 0.76): cyl('post', (x, 1.0, 0.5), 0.045, 2.0, Wd, v=8)
+    # the awning: eight stripes from the roof's front edge sloping out and down, each ending in a round scallop
+    n = 8
+    for k in range(n):
+        x0, x1 = -0.85 + 1.7 * k / n, -0.85 + 1.7 * (k + 1) / n; c = R if k % 2 == 0 else Wh
+        me = bpy.data.meshes.new('stripe'); bm = bmesh.new()
+        v = [bm.verts.new(V(*p)) for p in [(x0, 1.98, 0.38), (x1, 1.98, 0.38), (x1, 1.7, 0.92), (x0, 1.7, 0.92)]]
+        bm.faces.new(v); bm.to_mesh(me); bm.free()
+        o = link(bpy.data.objects.new('stripe', me)); o.data.materials.append(material(c))
+        so = o.modifiers.new('thick', 'SOLIDIFY'); so.thickness = 0.03; to_mesh(o)
+        prim('scallop', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=(x1 - x0) / 2, depth=0.03), c, ((x0 + x1) / 2, 1.7, 0.925), rot=(math.pi / 2 - 1.03, 0, 0), scale=(1, 1, 1))
+    # the roof: a low striped slope from the back
+    for k in range(n):
+        x0, x1 = -0.85 + 1.7 * k / n, -0.85 + 1.7 * (k + 1) / n
+        rbox('roof', (x1 - x0, 0.05, 1.08), ((x0 + x1) / 2, 2.0, -0.04), R if k % 2 == 0 else Wh, 0.01, rot=(0.12, 0, 0))
 
 THINGS = {
     'summer-sandcastle': sandcastle, 'summer-crab': crab, 'summer-seagull': seagull, 'summer-dolphin': dolphin, 'summer-ball': beach_ball,
-    'summer-umbrella': umbrella, 'summer-rock': rock, 'summer-fence': bunting_fence, 'summer-hedge': hedge, 'summer-bucket': bucket_spade,
+    'summer-umbrella': umbrella, 'summer-rock': rock, 'summer-fence': bunting_fence, 'summer-hedge': hedge, 'summer-stall': stall,
 }
 
 # ---------- the light, baked into each vertex (as the Spring meadow; a thing is baked over a sand ground that is then taken away) ----------

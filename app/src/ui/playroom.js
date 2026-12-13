@@ -23,6 +23,7 @@
    for the floor; toys are face-on sprites (decision 0039). */
 import { color } from '../games/assets/palette.js';
 import { sprite } from './draw-cache.js';
+import { pic, chosen } from './art-slots.js';
 import { body } from './avatar-art.js';
 import { LANE, lanesFor } from '../games/types/run-route.js';
 
@@ -105,11 +106,29 @@ export function footprint(name, X, o = {}){
   const T = TOYS[name], s = o.s || 1, l = (T.l == null ? T.w / 2 : T.l) * s, r = (T.w - (T.l == null ? T.w / 2 : T.l)) * s;
   return o.flip ? [X - r, X + l] : [X - l, X + r];
 }
+/* PAINTED TOYS (2026-12-13, art rule 0153: painted pictures for 2D): the scenery toys have a painted picture, an art slot each (app/src/art/pilot/playroom-<slot>.webp,
+   made on the art PC from these very shapes, so it fits the same space). When the picture is there it is drawn in the toy's box (its width and height in RH, the
+   base on the floor line), over the same flat contact shadow the code draws; with no picture (?art=code, a slot picked as 'code', not loaded yet, the Node tests)
+   the code's own drawing below. The obstacles, the treats and the live things stay the code's (they carry the play: 0146). [slot, the shadow's (x, y, rx, ry)] */
+export const TOY_ART = {
+  teddy: ['playroom-teddy', [0.2, 0, 4.9, 0.7]], rings: ['playroom-rings', [0.1, 0, 2.7, 0.45]], dollhouse: ['playroom-dollhouse', [0.5, 0, 5.2, 0.6]],
+  toybox: ['playroom-toybox', [0.9, 0, 4.0, 0.55]], blocks: ['playroom-blocks', [0.2, 0, 1.9, 0.4]], train: ['playroom-train', [0.5, 0, 8.3, 0.7]],
+  engineback: ['playroom-engineback', [0, 0, 3.0, 0.5]], crayonbox: ['playroom-crayonbox', [0.6, 0, 5.2, 0.7]], piggy: ['playroom-piggy', [0.2, 0, 2.6, 0.4]],
+  globe: ['playroom-globe', [0.2, 0, 1.8, 0.35]], clock: ['playroom-clock', [0.2, 0, 1.5, 0.3]]
+};
+/* a toy's painted picture in its box: as big as fits (its shape kept), standing on the floor line, in the middle of the box */
+function paintPicture(Q, T, im, sh){
+  const l = T.l == null ? T.w / 2 : T.l, f = Math.min(T.w / im.width, T.h / im.height), w = im.width * f, h = im.height * f;
+  shadow(Q, ...sh);
+  Q.g.drawImage(im, -l + (T.w - w) / 2, -h, w, h);
+}
 export function toySprite(name){
   const T = TOYS[name]; if (!T || T.live) return null;
   const u = T.u, px = T.px == null ? PADX : T.px, py = Math.min(PADY, px), bl = T.below == null ? BELOW : T.below, w = Math.ceil((T.w + 2 * px) * u), h = Math.ceil((T.h + py + bl) * u);
   const ox = Math.round(((T.l == null ? T.w / 2 : T.l) + px) * u), oy = Math.round((T.h + py) * u);
-  const cv = sprite(`pf|${name}|${u}`, w, h, (g) => { g.save(); g.translate(ox, oy); g.scale(u, u); T.paint({ g, u }); g.restore(); });
+  const art = TOY_ART[name], im = art && pic(art[0]);
+  const paint = im ? (Q) => paintPicture(Q, T, im, art[1]) : T.paint;
+  const cv = sprite(`pf|${name}|${u}${im ? '|' + chosen(art[0]) : ''}`, w, h, (g) => { g.save(); g.translate(ox, oy); g.scale(u, u); paint({ g, u }); g.restore(); });
   return cv && { cv, ox, oy, u, w, h };
 }
 export const TOY_NAMES = () => Object.keys(TOYS);
