@@ -1,5 +1,5 @@
 /* Tiny Dash's route: the fixed 1:30 round (every game is 90 s; a short round, decision 0079), zone by zone, as plain data and pure functions (no canvas, no pose). The game (tiny-dash.js) walks it, the art
-   (playroom-art.js, playroom-zones.js) draws it, and test/tiny-dash-route.test.mjs checks it: each zone starts on time, the lane-clear rule holds in every zone for 1 to 4 players, and every moment can be done.
+   (ui/playroom.js, playroom-zones.js) draws it, and test/tiny-dash-route.test.mjs checks it: each zone starts on time, the lane-clear rule holds in every zone for 1 to 4 players, and every moment can be done.
    The pacing checker (`node tools/pacing-check.mjs tiny-dash`) passes every rule on it, as a short round (`short: true`).
 
    THE PLAYROOM, in 90 s. Start (0:00, the runners tumble out of a tipped-over crayon box and warm up across the rug: running and treats only for the first 15 s; the first jump comes at 0:18), Rug race (0:25,
@@ -20,7 +20,8 @@
    Handles (the move that clears it): jump, step (the paint: a kind the engine has; Tiny Dash uses none), duck (held while it passes), lean (a tower: lean the way it says; the runner follows the lean; not used in 90 s),
    treat (a sweet or a star: collected by running through it, or leaning into it, in your lane; no card), collect (a line of stars on a ride: not used in 90 s).
    Tiny Dash has exactly two extra moves in 90 s: jump (0:18) and duck (0:56), 38 s apart. */
-import { footprint, TOYS } from './playroom-art.js';
+import { Playroom } from '../../../kit/index.js';
+const { footprint, TOYS } = Playroom;
 import { makeRoute, M } from '../../../kit/index.js';
 /* (the Run type's numbers are no longer re-exported from here: read them from types/run-route.js, or the kit, 0140) */
 

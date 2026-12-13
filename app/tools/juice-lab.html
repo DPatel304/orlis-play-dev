@@ -17,7 +17,7 @@
 <div id="stage"><canvas id="a" width="640" height="720"></canvas><canvas id="b" width="640" height="720"></canvas></div>
 <script type="module">
 /* The Juice Lab: every effect of src/ui/juice.js shown beside the plain version, on the real playroom (playroom-zones.js), the real runners (avatar-art.js, the stomp from behind),
-   the real toys (playroom-art.js) and the real figure card and clock (figure.js, hud.js). Left: plain (what the game does today). Right: with juice.
+   the real toys (ui/playroom.js) and the real figure card and clock (figure.js, hud.js). Left: plain (what the game does today). Right: with juice.
 
      tools/juice-lab.html                      buttons for each effect, auto-cycle on
      ?clean=1                                  no buttons (for the video and the stills)
@@ -26,7 +26,7 @@
    window.__lab.bench(): the cost of each preset at 1080p (ms a frame), for docs/juice.md. */
 import '../src/ui/paper-cut.js';
 import { color } from '../src/games/assets/palette.js';
-import * as A from '../src/games/tiny-dash/playroom-art.js';
+import * as A from '../src/ui/playroom.js';
 import { stageFloor } from '../src/games/tiny-dash/playroom-zones.js';
 import { drawCard } from '../src/games/figure.js';
 import { clockPill } from '../src/games/hud.js';

@@ -7,7 +7,7 @@
    4. Perfect play clears everything; the world is continuous across zone changes; the lag is bounded and gone at each zone's end; Cubo calls every move before it comes. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOYS, footprint, lanesFor as lanes4 } from '../src/games/tiny-dash/playroom-art.js';
+import { TOYS, footprint, lanesFor as lanes4 } from '../src/ui/playroom.js';
 import { route, ROUND, ZONES, zoneAt, routeZ, momentsFor, MOMENTS, TOP_GAPS, SCENERY, sceneryFootprints, BOX0, BOX, BRIDGE, SHELF, TRACK_S } from '../src/games/tiny-dash/route.js';
 import { speedOf, zoneDist, HANDLE, ZONE, HOP, hopAir, STEP, SIDE, TOWER_OFF, steerRange, RIDER_W, WAGON, WORLD, LANE, LAG_MAX, isMoment, JUMP_WINDOW, CUE, laneSpan, lanesFor, WIDTH, TREAT } from '../src/games/types/run-route.js';
 import { dxFor, DX4 } from '../src/games/tiny-dash/playroom-zones.js';

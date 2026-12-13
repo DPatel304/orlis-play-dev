@@ -21,7 +21,10 @@
 
    The world is measured in runner heights (RH): a runner is 1 RH tall and 0.235 of the screen at its own depth; X across (0 the middle), Y up, Z ahead, the camera 8 RH behind the runners (D0). Real perspective
    for the floor; toys are face-on sprites (decision 0039). */
-import { color, sprite, body, LANE, lanesFor } from '../../../kit/index.js';
+import { color } from '../games/assets/palette.js';
+import { sprite } from './draw-cache.js';
+import { body } from './avatar-art.js';
+import { LANE, lanesFor } from '../games/types/run-route.js';
 
 export const SPEED = 9;
 export const RHF = 0.235, FEET = 0.925, D0 = 8, TAU = Math.PI * 2;
@@ -523,3 +526,9 @@ export function tumbler(c2, P, X, Z, air, rot, look, t, { scale = 1, pose = 'hop
   else body(c2, 0, 0, S0 * k, look, t, pose, { back: true });
   c2.restore();
 }
+
+/* Everything above as one object, for a game that draws the playroom with the whole toolkit (Tiny Dash: `Playroom as A`); the kit exports it (0140: a
+   game's code in its own folder, the art shared). */
+/* Everything above as one object, for a game that draws the playroom with the whole toolkit (Tiny Dash: `Playroom as A`); the kit exports it (0140: a
+   game's code in its own folder, the art shared). */
+export const Playroom = { BZ, CEIL, D0, EL, EYE, FEET, LANE, PG, RHF, ROW, RR, RUG_END, RUG_START, RUG_X, SPEED, STAR, TAU, TOYS, TOY_NAMES, TUNNEL, UN, addPoly, bake, ball, bridge, c, camera, clamp, cube, edge, face, floorQuad, footprint, groundShadow, ha, hem, isBaked, lanesFor, lerp, mix, obj, passZ, probe, puddle, put, putXY, rugStripes, runner, shadow, slatBoard, smooth, spritePic, stackOf, sxP, syP, text, toySprite, track, tumbler, warmToy };
