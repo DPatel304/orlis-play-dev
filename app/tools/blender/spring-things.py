@@ -127,9 +127,10 @@ def build_tree():
 # ---------- 2. the hedge (hedge-clump): five round domes in a row on a darker foot ----------
 def build_hedge():
     # each dome its own round puff (so the row of domes reads, as in the 2D piece), on one low body
-    blob('hedgebody', [(x, 0.3, 0, 0.4, 1.3, 0.85, 1.1) for x in (-1.1, -0.4, 0.4, 1.1)], 'meadow.deep', res=0.07, stiff=2.4, flat=0.0, tris=900)
+    # the painted hedge-clump's deep green, the same names as the Summer hedge (same 2D piece; look sheet, 2026-12-13: it was a pale sage)
+    blob('hedgebody', [(x, 0.3, 0, 0.4, 1.3, 0.85, 1.1) for x in (-1.1, -0.4, 0.4, 1.1)], 'summer.hedge', res=0.07, stiff=2.4, flat=0.0, tris=900)
     for i, (x, y, z, r) in enumerate([(-1.22, 0.62, 0.02, 0.46), (-0.62, 0.76, 0.06, 0.52), (0, 0.72, 0.0, 0.54), (0.64, 0.78, 0.05, 0.5), (1.24, 0.6, 0.02, 0.46)]):
-        blob('dome', [(x, y, z, r, 1.0, 0.95, 0.95)], 'meadow.deep>meadow.leaf', res=0.05, stiff=2.0, tris=700)
+        blob('dome', [(x, y, z, r, 1.0, 0.95, 0.95)], 'summer.hedge>summer.hedgeLight', res=0.05, stiff=2.0, tris=700)
 
 # ---------- 3. the blossom bush (bush-flower-top): a round soft-green bush dotted with white and pink blossoms ----------
 def build_blossom_bush():
@@ -142,9 +143,10 @@ def build_blossom_bush():
 
 # ---------- 4. the mossy rocks (mossy-rock): a big grey stone and a small brown one, each with a cap of moss ----------
 def build_rocks():
-    blob('rock', [(0, 0.38, 0, 0.5, 1.25, 0.85, 1.0), (0.15, 0.5, 0.05, 0.3)], 'room.wallShade', res=0.06, stiff=2.2, flat=0.0, tris=900)
+    # the painted mossy-rock: an olive-grey boulder and a brown one (look sheet, 2026-12-13: the big rock was sandy peach)
+    blob('rock', [(0, 0.38, 0, 0.5, 1.25, 0.85, 1.0), (0.15, 0.5, 0.05, 0.3)], 'spring.rock', res=0.06, stiff=2.2, flat=0.0, tris=900)
     blob('moss', [(-0.05, 0.74, 0.02, 0.4, 1.2, 0.36, 1.0), (0.2, 0.72, 0.12, 0.24, 1.2, 0.36, 1.0)], 'meadow.fresh', res=0.05, stiff=2.2, tris=600)
-    blob('rock2', [(0.78, 0.26, 0.28, 0.33, 1.1, 0.85, 1.0)], 'room.wood', res=0.05, stiff=2.2, flat=0.0, tris=500)
+    blob('rock2', [(0.78, 0.26, 0.28, 0.33, 1.1, 0.85, 1.0)], 'spring.rockBrown', res=0.05, stiff=2.2, flat=0.0, tris=500)
     blob('moss2', [(0.76, 0.46, 0.3, 0.24, 1.2, 0.36, 1.0)], 'meadow.fresh', res=0.05, stiff=2.2, tris=360)
 
 # ---------- 5. the wooden fence (fence-panel): three pointed posts and two rails ----------

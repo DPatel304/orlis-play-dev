@@ -33,7 +33,9 @@ test('the cube character builds from the front and from behind, for all four ban
     assert.equal(Math.abs(R.turner.rotation.y), view === 'front' ? Math.PI : 0);
     assert.doesNotThrow(() => poseCharacter(R, LOOK, { X: 1, Z: 0, t: 0.3, pose, air: 0.2, scale: 1 }, 1 / 60, 2), `${look.colour} ${view} ${pose}`);
     for (const n of ['head', 'body', 'armL', 'armR', 'legL', 'legR']) assert.ok(R.m[n] && R.m[n].geometry.attributes.position.count > 0, n);
-    assert.ok(R.m.head.geometry.attributes.position.count > R.m.body.geometry.attributes.position.count, 'the head carries the face and the hat');
+    assert.ok(R.m.head.geometry.attributes.position.count + R.m.face.geometry.attributes.position.count > R.m.body.geometry.attributes.position.count, 'the head carries the face and the hat');
+    assert.ok(R.m.face.parent === R.m.head && R.m.faceWow.parent === R.m.head, 'the face and the jump\'s wow face ride on the head');
+    assert.equal(R.m.faceWow.visible, (pose === 'jump' || pose === 'hop') && R.m.faceWow.visible, 'the wow face shows only in a jump');
     const tris = Object.values(R.m).reduce((s, m) => s + m.geometry.attributes.position.count / 3, 0); assert.ok(tris < 6000, 'a character stays light: ' + tris);
     disposeCharacter(R);
   }
@@ -137,4 +139,17 @@ test('the picture house is two meshes (walls and gables in one, the roof), in pl
   const box = new THREE.Box3().setFromObject(g);
   assert.ok(Math.abs(box.max.y - (kit.HOUSE.h + kit.HOUSE.roof)) < 1e-6, 'the ridge is the roof height over the walls');
   assert.ok(box.max.x > kit.HOUSE.w / 2 && box.max.z > kit.HOUSE.d / 2, 'the eaves stand out past the walls');
+});
+
+test('the 3D character makes the 2D faces and moves of the look sheet: the wow face at the top of a jump, and the crouch keeps its feet on the floor', () => {
+  const R = kit.buildCharacter(kit.LOOK, GENERIC[0]);
+  kit.poseCharacter(R, kit.LOOK, { X: 0, Z: 0, t: 0.4, pose: 'jump', air: 0.2, scale: 1 }, 1 / 60);
+  assert.ok(R.m.faceWow.visible && !R.m.face.visible, 'wow at the top of the jump');
+  kit.poseCharacter(R, kit.LOOK, { X: 0, Z: 0, t: 0.3, pose: 'stand', scale: 1 }, 1 / 60);
+  assert.ok(!R.m.faceWow.visible && R.m.face.visible, 'the own face when standing');
+  for (let k = 0; k < 60; k++) kit.poseCharacter(R, kit.LOOK, { X: 0, Z: 0, t: 1 + k / 60, pose: 'duck', scale: 1 }, 1 / 60);
+  R.root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(R.m.legL);
+  assert.ok(Math.abs(box.min.y) < 0.03, 'the crouching feet are on the floor: ' + box.min.y.toFixed(3));
+  kit.disposeCharacter(R);
 });

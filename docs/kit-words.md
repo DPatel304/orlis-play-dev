@@ -411,8 +411,8 @@ the checks turn a game with a colour code back. The palette is one list, so it c
 - `ui`: `ui.go`, `ui.gold`
 - `night`: `night.sky`, `night.dusk`, `night.farHills`, `night.hills`, `night.grass`, `night.shade`, `night.moon`, `night.star`
 - `space`: `space.deep`, `space.glow`, `space.nebula`, `space.rock`, `space.dust`, `space.shade`, `space.planet`, `space.star`
-- `spring`: `spring.lawn`, `spring.hill`, `spring.hillFresh`, `spring.ridge`, `spring.far`
-- `summer`: `summer.seaFar`, `summer.sea`, `summer.seaNear`, `summer.foam`, `summer.sandWet`, `summer.sand`, `summer.dune`, `summer.grass`, `summer.castle`, `summer.door`, `summer.flag`, `summer.crab`, `summer.dolphin`, `summer.dolphinBelly`, `summer.gull`, `summer.gullWing`, `summer.gullMid`, `summer.rock`, `summer.wood`, `summer.hedge`, `summer.hedgeLight`
+- `spring`: `spring.lawn`, `spring.hill`, `spring.hillFresh`, `spring.ridge`, `spring.far`, `spring.rock`, `spring.rockBrown`
+- `summer`: `summer.seaFar`, `summer.sea`, `summer.seaNear`, `summer.foam`, `summer.sandWet`, `summer.sand`, `summer.dune`, `summer.grass`, `summer.castle`, `summer.door`, `summer.flag`, `summer.crab`, `summer.dolphin`, `summer.dolphinBelly`, `summer.gull`, `summer.gullWing`, `summer.gullMid`, `summer.rock`, `summer.wood`, `summer.hedge`, `summer.hedgeLight`, `summer.sky`, `summer.skyLow`
 - `sea`: `sea.sunlit`, `sea.deep`, `sea.far`, `sea.shade`, `sea.seaweed`, `sea.sand`, `sea.coral`, `sea.bubble`
 - `beach`: `beach.sky`, `beach.skyLow`, `beach.sea`, `beach.sand`, `beach.sandDeep`, `beach.umbrella`, `beach.crab`, `beach.gull`, `beach.beak`
 - `room`: `room.wall`, `room.wallLight`, `room.wallShade`, `room.woodLight`, `room.wood`, `room.woodDark`, `room.woodDeep`, `room.rug`, `room.rugDeep`, `room.rugCream`, `room.rugRust`, `room.rugGold`, `room.glow`, `room.haze`, `room.under`, `room.fairy`, `room.slat`, `room.slatDeep`, `room.dust`, `room.daylight`, `room.page`

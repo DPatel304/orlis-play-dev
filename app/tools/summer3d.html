@@ -9,9 +9,9 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
-/* Pictures of the Summer 3D place and its ten things (tools/blender/summer-beach.py, src/kit3d/summer3d.js), for tools/summer3d.mjs:
+/* Pictures of the Summer 3D place and its nine things (tools/blender/summer-beach.py, src/kit3d/summer3d.js), for tools/summer3d.mjs:
      tools/summer3d.html?view=sheet   each Summer thing in 3D beside the 2D piece it matches (the painted picture, or Keep It Up's code drawing)
-     tools/summer3d.html?view=place   the beach from the game's camera, the ten things standing on the sand   (&cam=side: from the side, as a platformer)
+     tools/summer3d.html?view=place   the beach from the game's camera, the nine things standing on the sand   (&cam=side: from the side, as a platformer)
      &models=code                     the code beach, no Blender models
    window.__ready is set when the picture is done; window.__info says what it cost. */
 import * as THREE from 'three';
@@ -65,7 +65,7 @@ if (view === 'one'){
 } else if (view === 'sheet'){
   cv.width = 1920; cv.height = 1500;
   c.fillStyle = color('shade.paper'); c.fillRect(0, 0, cv.width, cv.height);
-  label(40, 62, 'Summer in 3D: ten things beside their 2D versions', 40, 700, 'shade.ink', 'left');
+  label(40, 62, 'Summer in 3D: nine things beside their 2D versions', 40, 700, 'shade.ink', 'left');
   label(40, 100, 'Left of each pair: the 2D piece today.  Right: the Blender model, light baked in, drawn unlit as in the game.', 22, 500, 'shade.inkSoft', 'left');
   const cols = 2, cw = 940, ch = 262, x0 = 20, y0 = 130;
   for (let i = 0; i < SUMMER_THINGS.length; i++){
@@ -82,9 +82,9 @@ if (view === 'one'){
   const world = model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null;
   const [sun, ...cl] = await Promise.all(['sun', 'cloud-puffy', 'cloud-long', 'cloud-small'].map(pilot));
   const place = createSummer3D({ W, H, world, pics: { sun, cloud: [cl[0], cl[1], cl[2], cl[0]] } });
-  /* the ten things along the play area, as a sandbox level might stand them */
+  /* the nine things along the play area, as a sandbox level might stand them */
   const spots = { 'summer-sandcastle': [-7, 2, 0.5], 'summer-crab': [-3.2, 4.5, -0.2], 'summer-seagull': [1.5, 3, 0, 2.2], 'summer-dolphin': [-1.5, -15, -0.3, -0.05], 'summer-ball': [0.6, 5.5, 0],
-    'summer-umbrella': [3.6, 1.5, 0], 'summer-rock': [8.5, 2.5, -0.4], 'summer-fence': [-11, -0.5, 0.25], 'summer-hedge': [12, -0.6, -0.3], 'summer-bucket': [-1.8, 6.5, 0.4] };
+    'summer-umbrella': [3.6, 1.5, 0], 'summer-rock': [8.5, 2.5, -0.4], 'summer-fence': [-11, -0.5, 0.25], 'summer-hedge': [12, -0.6, -0.3] };
   for (const [slot, [x, z, turn, y = 0]] of Object.entries(spots)){
     const g = model(slot); if (!g) continue;
     const m = place.baked(g); m.position.set(x, y, z); m.rotation.y = turn;

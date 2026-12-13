@@ -105,8 +105,8 @@ def ridge(depth, height, *k):
     return h
 
 def build_land():
-    grid('lawn', -40, 40, 14, -6, 60, 20, land_h, 'spring.lawn')
-    grid('hills', -60, 60, -4, -48, 70, 30, land_h, 'spring.hillFresh>spring.hill')
+    grid('lawn', -40, 40, 14, -6, 60, 20, land_h, 'meadow.lawn')        # (look sheet, 2026-12-13: the 2D meadow's soft sage, not spring.lawn's yellow-green, which bakes to a hard deep green)
+    grid('hills', -60, 60, -4, -48, 70, 30, land_h, 'meadow.lawn>meadow.far')
     grid('ridge1', -120, 120, -50, -90, 80, 12, ridge((50, 90), 9, (2.2, 11, 1.0), (1.0, 5.3, 0.2)), 'spring.ridge')
     grid('ridge2', -200, 200, -88, -150, 70, 12, ridge((88, 150), 20, (4, 17, 2.2), (2, 7, 0.7)), 'spring.far')
 
@@ -115,7 +115,8 @@ def tree(x, z, s):
     y = land_h(x, z) - 0.1
     prim('trunk', lambda: bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.22 * s, radius2=0.14 * s, depth=1.9 * s), 'earth.bark', (x, y + 0.95 * s, z))
     lobes = [(0, 2.5, 0, 0.95), (-0.75, 2.2, 0.15, 0.62), (0.75, 2.25, -0.1, 0.62), (-0.35, 3.05, 0.2, 0.6), (0.4, 3.0, -0.15, 0.6), (0.05, 3.35, 0, 0.5), (0, 2.05, 0.5, 0.55)]
-    blob('canopy', [(x + a * s, y + b * s, z + c * s, r * s) for a, b, c, r in lobes], 'meadow.grass>meadow.soft', res=0.11 * s, stiff=2.6, tris=420)
+    # muted toward the horizon, as the 2D theme mutes its background trees (themes.js MUTE)
+    blob('canopy', [(x + a * s, y + b * s, z + c * s, r * s) for a, b, c, r in lobes], 'meadow.grass>meadow.far', res=0.11 * s, stiff=2.6, tris=420)
 
 def build_trees():
     for k in range(16):
@@ -123,7 +124,7 @@ def build_trees():
         tree(x, z, 1.0 + R.random() * 0.35)
 
 # ---------- flowers and a few bushes on the lawn (the 2D near strip's bright little flowers) ----------
-FLOWERS = ['toy.red', 'toy.orange', 'touch.lagoon', 'earth.snow', 'touch.sunflower', 'toy.pink']
+FLOWERS = ['earth.snow', 'earth.snow', 'shade.card', 'touch.sunflower', 'toy.pink']   # the 2D near strip's small white and yellow dots, a few pink (look sheet, 2026-12-13)
 def flower(x, z, c, s=1.0):
     y = land_h(x, z)
     prim('stem', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=4, radius=0.018 * s, depth=0.28 * s), 'meadow.deep', (x, y + 0.14 * s, z))
@@ -134,16 +135,20 @@ def flower(x, z, c, s=1.0):
 
 def build_flowers():
     n = 0
-    while n < 200:
-        x = (R.random() - 0.5) * 30; z = 6 + R.random() * 5
-        flower(x, z, FLOWERS[R.randrange(len(FLOWERS))], 1.5); n += 1
+    while n < 140:
+        x = (R.random() - 0.5) * 34; z = 2 + R.random() * 10
+        flower(x, z, FLOWERS[R.randrange(len(FLOWERS))], 0.9); n += 1
 
 # ---------- clouds: round puffs on a flat bottom (the 2D cloud) ----------
-def cloud(name, puffs):
+def cloud(name, puffs, apart=False):
+    if apart:   # each puff its own round ball, overlapping (the painted cloud-puffy), so they never melt into one dome
+        return [blob(name, [(x, y, 0, r, 1, 1, 0.55)], 'sky.mist>shade.card', res=0.12, flat=0.0, tris=220) for x, y, r in puffs]
     return blob(name, [(x, y, 0, r, 1, 1, 0.55) for x, y, r in puffs], 'sky.mist>shade.card', res=0.18, stiff=2.4, flat=0.0, tris=900)
 
 def build_cloud(kind):
-    if kind == 'a': cloud('cloud', [(-2.4, 0.5, 1.4), (-0.9, 1.3, 1.7), (0.9, 1.4, 1.9), (2.5, 0.6, 1.4), (0, 0.4, 1.5)])
+    # a: the painted cloud-puffy, three or four round puffs on a flat bottom (look sheet, 2026-12-13: the puffs had merged into one smooth dome;
+    # now four round puffs, each its own ball)
+    if kind == 'a': cloud('cloud', [(-2.5, 0.9, 1.35), (-0.9, 1.5, 1.65), (1.0, 1.6, 1.8), (2.7, 0.95, 1.3), (0.1, 0.7, 1.5)], apart=True)
     else: cloud('cloud', [(-4, 0.25, 0.7), (-2.6, 0.45, 0.9), (-1, 0.6, 1.1), (0.8, 0.55, 1.0), (2.4, 0.4, 0.85), (3.8, 0.25, 0.6)])
 
 # ---------- the light, baked into each vertex ----------

@@ -17,7 +17,7 @@ import { col, disposeTree } from './geo.js';
 
 /* Summer as data: the colours (palette names, the 2D Summer theme's) and where things stand */
 export const SUMMER3D = {
-  sky: { top: 'beach.sky', horizon: 'beach.skyLow' },
+  sky: { top: 'summer.sky', horizon: 'summer.skyLow' },     /* a step bluer than the 2D beach.sky, so after the polish's exposure it is the 2D sky (look sheet, 2026-12-13: it came out grey) */
   fog: { color: 'beach.skyLow', near: 70, far: 320 },
   sand: 'summer.sand', wet: 'summer.sandWet', foam: 'summer.foam', sea: { near: 'summer.seaNear', far: 'summer.seaFar' },
   seaY: -0.14,
@@ -26,10 +26,10 @@ export const SUMMER3D = {
   cloud: { white: 'shade.card' }
 };
 
-/* the ten Summer things in 3D (tools/blender/summer-beach.py), each a model slot standing on y = 0 and facing the camera, with the 2D piece it matches */
+/* the nine Summer things in 3D (the bucket and spade had no 2D piece and was dropped, look sheet 2026-12-13) (tools/blender/summer-beach.py), each a model slot standing on y = 0 and facing the camera, with the 2D piece it matches */
 export const SUMMER_THINGS = [
   ['summer-sandcastle', 'sandcastle'], ['summer-crab', 'crab'], ['summer-seagull', 'seagull'], ['summer-dolphin', 'dolphin'], ['summer-ball', 'Keep It Up ball'],
-  ['summer-umbrella', 'Keep It Up umbrella'], ['summer-rock', 'rock-top'], ['summer-fence', 'fence-panel-bunting'], ['summer-hedge', 'hedge-clump'], ['summer-bucket', null]
+  ['summer-umbrella', 'Keep It Up umbrella'], ['summer-rock', 'rock-top'], ['summer-fence', 'fence-panel-bunting'], ['summer-hedge', 'hedge-clump']
 ];
 
 /* where the water meets the sand (z), and the sand's height: the same lines as tools/blender/summer-beach.py, so a game can stand things on the Blender beach */
