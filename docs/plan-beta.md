@@ -7,12 +7,16 @@ home, with no help. This plan works back from that date. (It replaces the 1 Febr
 ## The scope
 "Finalize the home page, finalize the spring and summer themes, and then have 2+ 2D and 3D games in each theme" (the owner, 0154),
 then for 3D: "Instead of 2 3d games, how about 1 3d sandbox level. The point is to be a proof of concept and make sure future 3D games
-will look like they belong in the theme" (0155). A 2D game counts for a theme when it is drawn in it and is on Home.
+will look like they belong in the theme"; "small. Just a plan flat level which features cubo in 3d space, and I can move spring like
+a platformer and it features 10 assets in 3d from the theme" (0155). A 2D game counts for a theme when it is drawn in it and is on Home.
 
 | | 2D games (on Home) | 3D sandbox level (LABS) |
 |---|---|---|
-| **Spring** | Pop Party, Sky Painter, Rapid Riders. Done. | **Spring sandbox** on the 3D Spring place and its Blender meadow |
+| **Spring** | Pop Party, Sky Painter, Rapid Riders. Done. | **Spring sandbox** on the 3D Spring place and its Blender meadow (being built, 2026-12-13) |
 | **Summer** | Keep It Up + **Big Swing moved to Summer** (LABS today) | **Summer sandbox** on a **new Summer 3D place** |
+
+A sandbox is small: one flat level, Cubo in 3D moved like a platformer (run, jump), and 10 of the theme's assets in 3D standing in
+it. Nothing to win and no clock.
 
 - **Home:** the season's land (0149) and the bento row (0150) are built; Spring and Summer get the owner's review pass, and the
   Spring and Summer games lists (`ui/season-games.js`) are set to the beta's games.
@@ -25,9 +29,9 @@ will look like they belong in the theme" (0155). A 2D game counts for a theme wh
 ## Weeks
 | When | What | Done when |
 |---|---|---|
-| 14 - 21 Dec | The Summer 3D place in Blender. Big Swing on Summer. A short brief for the two sandboxes. The owner's Home review for Spring and Summer. | Summer 3D place in; Big Swing on Summer |
+| 14 - 21 Dec | The Spring sandbox in LABS. The Summer 3D place and its 10 assets in Blender. Big Swing on Summer. The owner's Home review for Spring and Summer. | Spring sandbox played; Summer 3D place in; Big Swing on Summer |
 | 22 Dec - 2 Jan | Holidays: no planned work (owner's call). | - |
-| 4 - 16 Jan | The Spring and Summer sandboxes in LABS; the owner walks them beside the 2D theme; fix rounds. Promote Big Swing; set the season games lists. | Both sandboxes look like their theme; two 2D games in each theme on Home |
+| 4 - 16 Jan | The Summer sandbox in LABS; the owner plays both sandboxes beside the 2D theme; fix rounds. Promote Big Swing; set the season games lists. | Both sandboxes look like their theme; two 2D games in each theme on Home |
 | 19 Jan - 5 Feb | The release branch. Tune on real hardware with the owner's children (camera check limits, hops, pace). Beta readiness, below. Art freeze on 5 Feb. | Every readiness item ticked |
 | 8 - 13 Feb | Release candidate from the release branch: no new features. Play it for a full week as a family. | A week with no new blocking bug |
 | 15 - 26 Feb | Bug fixes only; final release; pre-approve both testers' emails. Spare days for slips. | Release out; testers on the allowlist |
