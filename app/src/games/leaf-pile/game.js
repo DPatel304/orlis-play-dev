@@ -602,9 +602,10 @@ class LeafPile {
       c.restore();
     }
     /* the leaves on it: most near its surface (so the outline is leaves, not a smooth line), some a little past it, the rest inside; more at the foot than in a disc */
-    const m = ai ? Math.min(n, 50 + Math.round(k * 150)) : n;
+    /* (on the painted pile, fewer and only along its edge, so it reads as one calm heap with a leafy outline: the art audit, 2026-12-13) */
+    const m = ai ? Math.min(n, 24 + Math.round(k * 60)) : n;
     for (let i = 0; i < m; i++){
-      const u = (R() * 2 - 1) * 0.96, h = heapAt(u), surf = i % 3 !== 2;
+      const u = (R() * 2 - 1) * 0.96, h = heapAt(u), surf = ai || i % 3 !== 2;
       const v = surf ? h * (0.86 + R() * 0.22) : h * Math.sqrt(R()) * 0.9;
       const lx = cx + u * hw, ly = cy - top * v - bounce * v, rot = R() * 6.28, sz = (1.15 + R() * 0.5) * ls * H / 900;
       if (ai) drawTinted(c, 'leaf', COLS[i % COLS.length], lx, ly, sz * 50, { rot });
