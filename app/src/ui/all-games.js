@@ -31,11 +31,13 @@ import { madeGame } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { needsTablet } from './home-model.js';
 import { sectionsOf, gridStep, PER_LINE } from './all-games-model.js';
+import { homeTheme } from './home-theme.js';
+import { seasonGames, SEASON_TITLES } from './season-games.js';
 import { worldOf, remember, remembered, playedMap, hooks as homeHooks } from './home.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 /* each section's colour: its dot on the mood button and the bar before its heading */
-const DOT = { move: 'touch.tangerine', team: 'touch.mint', versus: 'touch.cherry', calm: 'touch.grape', made: 'touch.lagoon' };
+const DOT = { season: 'touch.skyBlue', move: 'touch.tangerine', team: 'touch.mint', versus: 'touch.cherry', calm: 'touch.grape', made: 'touch.lagoon' };
 const BACK_KEYS = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
 
 export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
@@ -45,7 +47,8 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];
   const pool = GAMES.concat(labs).filter(g => (showHidden || !HIDDEN.has(g.id)));
   const made = account.waiting || appMode.creator() ? [] : creations.items.map(madeGame);
-  const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered() });
+  const season = homeTheme();       /* (0150: the season's games first, while one is on; Home's season tile opens here) */
+  const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered(), season: season ? { title: SEASON_TITLES[season], games: seasonGames(season, pool) } : null });
 
   /* ---------- the page ---------- */
   const bg = h('div', 'agbg'), layers = [h('div', 'agl'), h('div', 'agl')];

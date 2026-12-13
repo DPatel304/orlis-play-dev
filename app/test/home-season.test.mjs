@@ -31,7 +31,7 @@ test('the season follows the calendar (the northern one): spring from March, sum
 });
 
 test('the setting: the real season unless one is held; off is the plain Home; it is kept, and anything else reads as the real season', () => {
-  resetDom();
+  resetDom(); localStorage.removeItem('orlis.homeSeason');
   assert.equal(homeLook(), 'auto');
   assert.equal(homeTheme(new Date(2026, 11, 12)), 'winter');
   setHomeLook('spring'); assert.equal(homeLook(), 'spring'); assert.equal(homeTheme(new Date(2026, 11, 12)), 'spring');
@@ -72,4 +72,46 @@ test('the CSS lightens the scrim on Home only once the land is in, and Settings 
   assert.match(menuJs, /row\('Home season', seg\)/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /addEventListener\('orlisseason'/, 'changing it draws Home again');
+});
+
+/* ---------- the bento row (0150) ---------- */
+const { waysItems, homeRows, heroOf } = await import('../src/ui/home-model.js');
+const { seasonGames, SEASON_GAMES, SEASON_TITLES } = await import('../src/ui/season-games.js');
+const { sectionsOf } = await import('../src/ui/all-games-model.js');
+
+test('the bento row: the season\'s games, All games, the gifts while any is left, Make a game; none with no season', () => {
+  const g = (id) => ({ id, name: id });
+  const games = [g('pop-party')];
+  assert.deepEqual(waysItems({ season: null, games, gifts: 2, all: true, make: true }), []);
+  assert.deepEqual(waysItems({ season: 'winter', games, gifts: 2, all: true, make: true }).map(i => i.kind), ['season', 'all', 'giftbox', 'slot']);
+  assert.deepEqual(waysItems({ season: 'winter', games: [], gifts: 0, all: true, make: false }).map(i => i.kind), ['all'], 'no season games: no season tile; no gifts, no gifts tile');
+  assert.equal(heroOf({ kind: 'season', season: 'winter', n: 1 }).name, 'Winter games');
+  assert.equal(heroOf({ kind: 'giftbox', n: 3 }).name, '3 gifts to open');
+  /* the row sits under Play, and All games moves to it from the end of Play */
+  const play = [{ kind: 'game', g: g('a') }];
+  const rows = homeRows({ play, all: true, ways: waysItems({ season: 'winter', games, all: true }) });
+  assert.deepEqual(rows.map(r => r.id), ['play', 'ways']);
+  assert.ok(!rows[0].items.some(i => i.kind === 'all'), 'Play does not end with All games too');
+  assert.ok(homeRows({ play, all: true }).find(r => r.id === 'play').items.some(i => i.kind === 'all'), 'with no season, Play ends with All games as before');
+});
+
+test('the season\'s games: a hand-picked list per season, only the family\'s games, in the list\'s order; they lead All games while the season is on', () => {
+  for (const s of SEASONS){ assert.ok(SEASON_GAMES[s].length >= 3, s); assert.ok(SEASON_TITLES[s], s); }
+  const pool = ['leaf-pile', 'pop-party', 'nope'].map(id => ({ id, name: id }));
+  assert.deepEqual(seasonGames('autumn', pool).map(x => x.id), ['leaf-pile', 'pop-party']);
+  assert.deepEqual(seasonGames(null, pool), []);
+  const secs = sectionsOf({ pool, season: { title: 'Autumn games', games: seasonGames('autumn', pool) } });
+  assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
+});
+
+test('Home with a season shows the bento row under Play (wide tiles); off, and Discover, do not', () => {
+  let { s, page } = build('winter');
+  try {
+    const secs = qa(s, '.hsec');
+    const bento = qa(secs[1], '.htile');
+    assert.ok(bento.length >= 1 && bento.every(t => t.classList.contains('bento')), 'the second row is the bento row');
+    assert.ok(bento.some(t => t.classList.contains('allg')), 'with All games in it');
+  } finally { page.leave(); }
+  ({ s, page } = build('off'));
+  try { assert.ok(!qa(s, '.htile').some(t => t.classList.contains('bento'))); } finally { page.leave(); }
 });

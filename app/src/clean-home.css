@@ -384,3 +384,21 @@ body.remote .htile.kfocus{ outline:none; }
 /* ---------- Home on the season's land (0149; ui/home-season.js) ----------
    The backdrop is the season's painted land, sharp, under a lighter dimming than a game's art gets, so the land shows behind the rows; the top still shaded for the name. */
 .home.seasonal.landed:not(.discover) .hscrim{ background:linear-gradient(180deg,rgba(14,10,34,.55) 0,rgba(14,10,34,.12) calc(var(--u)*18),rgba(14,10,34,.1) calc(var(--u)*60),rgba(14,10,34,.5) calc(var(--u)*100)); }
+
+/* ---------- the bento row (0150; home-model.js waysItems): a row of wider tiles under Play while a season is on ----------
+   As tall as the square tiles; the season tile two tiles wide, All games and Make a game one and a half, the gifts tile one. Calm: one picture (the season's land), words, no motion of its own. */
+.home:not(.discover) .btn.htile.bento{ aspect-ratio:auto; height:calc(var(--u)*26.7); }
+.home:not(.discover) .btn.htile.b2{ width:calc(var(--u)*54.9); }
+.home:not(.discover) .btn.htile.b15{ width:calc(var(--u)*40.8); }
+.btn.htile.seat{ background:linear-gradient(135deg,var(--blue),var(--violet)) center/cover no-repeat; }
+.home:not(.discover) .htile.seat .tdim{ background:linear-gradient(90deg,rgba(14,10,34,.62),rgba(14,10,34,.18) 60%,rgba(14,10,34,0)); }
+.home:not(.discover) .htile.seat.on .tdim{ opacity:.75; }
+.htile.seat .hname{ top:calc(var(--u)*2.4); bottom:auto; left:calc(var(--u)*2.6); font-size:calc(var(--u)*4.6); z-index:2; }
+.htile.seat .bn{ position:absolute; top:calc(var(--u)*8); left:calc(var(--u)*2.7); font:600 calc(var(--u)*2.4)/1 var(--ui); color:rgba(255,255,255,.88); z-index:2; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.4); }
+.htile.seat .gfan{ position:absolute; left:calc(var(--u)*2.6); bottom:calc(var(--u)*2.4); display:flex; gap:calc(var(--u)*1.2); z-index:2; }
+.htile.seat .gfan i{ display:block; width:calc(var(--u)*9); height:calc(var(--u)*9); border-radius:calc(var(--u)*1.4); background:linear-gradient(135deg,var(--blue),var(--violet)) center/cover no-repeat; box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1) rgba(8,4,24,.4), 0 0 0 calc(var(--u)*.2) rgba(255,255,255,.7); }
+.home:not(.discover) .htile.allg.bento .hname{ font-size:calc(var(--u)*4.6); }
+.btn.htile.gbox{ background:var(--paper); color:var(--ink); }
+.htile.gbox .gpres{ position:absolute; left:50%; top:calc(var(--u)*1.6); width:calc(var(--u)*15); height:calc(var(--u)*15); transform:translateX(-50%); pointer-events:none; z-index:2; }
+.htile.gbox .hname{ left:0; right:0; text-align:center; color:var(--ink); text-shadow:none; font-size:calc(var(--u)*2.9); z-index:2; }
+.home:not(.discover) .htile.gbox .tdim{ background:rgba(16,10,40,.08); }
