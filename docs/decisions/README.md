@@ -178,3 +178,4 @@ Date: YYYY-MM-DD
 | 0152 | Blender-made models for 3D scenery, a trial on Pterry Flight: scripted headless, shapes only coloured by palette names, loaded as model slots with the code model as the fallback | Superseded by 0153 |
 | 0153 | Blender for 3D games and for things that move a lot (in 2D too); painted pictures with gentle motion, pose swaps or cut-out parts for everything else in 2D; backdrops and UI not redone | Accepted |
 | 0154 | The beta starts on Sunday 1 March 2027 (replaces 0071's 1 February): Home, Spring and Summer finished, two 2D and two 3D games in each; a release branch before the release candidate | Accepted |
+| 0155 | For the beta, one 3D sandbox level each for Spring and Summer (proofs that 3D belongs in the theme, in LABS) instead of two 3D games in each; amends 0154 | Accepted |
