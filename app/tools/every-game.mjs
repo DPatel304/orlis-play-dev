@@ -67,7 +67,9 @@ try {
   await s.ctx.close();
   const targets = [{ id: 'home', name: 'Home', kind: 'home' }, { id: 'all-games', name: 'All games', kind: 'page' }, ...games.map(g => ({ ...g, kind: 'game' }))]
     .filter(t => !ONLY || ONLY.includes(t.id));
-  const queue = [...targets];
+  /* (games drawn in 3D take far longest in a headless browser, which has no graphics card: they start first, so they run side by side) */
+  const in3d = (id) => { const d = path.join('src', 'games', id); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
+  const queue = [...targets.filter(t => in3d(t.id)), ...targets.filter(t => !in3d(t.id))];
   await Promise.all(Array.from({ length: Math.max(1, JOBS) }, async () => { while (queue.length){ const t = queue.shift(); report.targets.push(await one(t)); } }));
   report.targets.sort((a, b) => targets.indexOf(targets.find(t => t.id === a.id)) - targets.indexOf(targets.find(t => t.id === b.id)));
 } finally {

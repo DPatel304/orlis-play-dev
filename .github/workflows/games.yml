@@ -76,6 +76,9 @@ jobs:
         run: |
           git -C head fetch --depth=1 origin "$BASE_SHA"
           git -C head worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          # (main is played by this change's own player and picture tools, so a change to them is judged fairly, and a main from before they existed still works)
+          cp head/app/tools/every-game.mjs "$RUNNER_TEMP/base/app/tools/"
+          cp head/app/test/harness/cubo-rig.mjs head/app/test/harness/picture-diff.mjs head/app/test/harness/slowness.mjs "$RUNNER_TEMP/base/app/test/harness/"
           cd "$RUNNER_TEMP/base/app" && npm ci && npm run build
           node tools/every-game.mjs --out "$RUNNER_TEMP/pics/base" --jobs 4
           cp -r dist "$RUNNER_TEMP/pics/base/dist"
