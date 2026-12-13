@@ -7,6 +7,7 @@
 import { color, aiOn, pic } from '../../../kit/index.js';
 import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './painted.js';
 import { createSkyArt, volcanoIn, VCELL, U } from './sky-3d.js';
+import { model } from '../../../kit/3d.js';
 
 /* the baby pterosaurs fly along with Pterry for a while, twice a round (seconds: from, to) */
 export const FLOCK = [[18, 32], [58, 72]];
@@ -22,7 +23,7 @@ let ART = null;
 /* Dino Valley (the owner, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's own valley) */
 export const DINO_PICS = ['layer-far@dino', 'ground-top@dino'];
 export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@dino'), ground: pic('ground-top@dino') } : null;
-export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(undefined, dinoPics()); return ART; }
+export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(undefined, dinoPics(), model); return ART; }
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
 export default {
