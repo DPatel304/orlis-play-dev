@@ -11,7 +11,7 @@
    simply Pop Party. */
 import * as THREE from 'three';
 import { color, alpha, OBJECT, PATTERN, objectColours, pic, drawAnimal } from '../../../kit/index.js';
-import popParty, { PopParty, SIZES } from './game.js';
+import popParty, { PopParty, SIZES } from './pop-party.js';
 import { createSpring3D, webglAvailable, dprOf } from '../../../kit/3d.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
