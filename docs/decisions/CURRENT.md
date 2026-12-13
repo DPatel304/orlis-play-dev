@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-13 (0102-0153).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-13 (0102-0154).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -180,7 +180,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 
 ## The beta
 - Peekaboo Garden (the phone game) is removed. ([0143](0143-peekaboo-garden-removed.md)) So are Castle Defense and Cubion's Long Way Home. ([0145](0145-castle-defense-and-cubions-long-way-home-removed.md))
-- The beta starts on **1 February 2027**. That date is the gate; earlier target dates are gone. ([0071](0071-clarifications-dates-pads-edge-testers.md), [0053](0053-two-phases.md))
+- The beta starts on **Sunday 1 March 2027**. That date is the gate; earlier target dates are gone. ([0154](0154-the-beta-on-1-march-2027.md), replaces the date in [0071](0071-clarifications-dates-pads-edge-testers.md); [0053](0053-two-phases.md))
+- In the beta: Home, Spring and Summer finished, and at least two 2D and two 3D games in each of Spring and Summer, on Home. A release branch is added before the release candidate, so the TV gets only promoted builds. The weeks: `docs/plan-beta.md`. ([0154](0154-the-beta-on-1-march-2027.md))
 - Two testing families install Orlis Play on their own Windows PCs and join the owner's server over the internet with today's sign-in and approval. ([0053](0053-two-phases.md))
 - No new setup flow is built. The owner helps in person or by phone, with a one-page guide. The setup spec waits for Phase 2. ([0053](0053-two-phases.md))
 - The owner's home trial measures three things first: frame rate with both webcams, delay from movement to screen, and whether the bands hold in living-room light. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md))
