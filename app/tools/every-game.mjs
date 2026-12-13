@@ -54,6 +54,8 @@ async function one(t){
     await Promise.race([new Promise(r => setTimeout(r, 10000)), s.page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); })));
+      /* (and any CSS move or fade still running - they run on the real clock too - has ended, so a busy machine doesn't catch a page a pixel mid-slide) */
+      await Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
     }).catch(() => {})]);
     await s.run(200);
     const file = path.join(OUT, `${t.id}.png`);
