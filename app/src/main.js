@@ -5,6 +5,7 @@ import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
+import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
 import { FLAGS } from './flags.js';
@@ -761,7 +762,31 @@ let lastFrame = 0, wasAway = false;
    screen): smooth, and it leaves the graphics chip free for the camera tracker, which otherwise waits behind extra frames. */
 let vsync = 1000 / 60, lastRaf = 0, vsyncN = 0;
 const drawEvery = () => Math.max(1, Math.floor(1000 / vsync / 60 + 0.1));
+/* The crash catcher (the safeguards, 2026-12-13; ui/crash.js): a problem in a frame never stops the loop. In a game, the app writes it down and goes
+   back to Home with a short note, instead of freezing on the TV; anywhere else it is written down and the next frame carries on. */
+const crashes = window.__crashes = crashLog();
+const IN_A_GAME = new Set([...INTO_GAME, 'outro', 'results']);
+let crashing = false;
+function onCrash(e, where = 'frame'){
+  if (crashing) return;                    /* (a problem while going Home from a problem: written down once, and the frame goes on) */
+  crashing = true;
+  try {
+    const g = game && IN_A_GAME.has(mode) ? game : null;
+    const entry = crashes.record(e, { game: g ? g.id : null, mode });
+    if (entry.count === 1) console.error(`[orlis] ${g ? g.name : 'The app'} had a problem (${where}, ${mode}):`, e);
+    if (g){
+      try { toHomeFromGame(); } catch (e2){ try { toMenu(false); } catch (e3){ /* Home itself is broken: the next frame tries again */ } }
+      toast(`${g.name} had a problem, so we came back Home.`, { bad: true });
+    }
+  } finally { crashing = false; }
+}
+addEventListener('error', (ev) => { if (ev && ev.error) onCrash(ev.error, 'event'); });
+addEventListener('unhandledrejection', (ev) => { const g = game && IN_A_GAME.has(mode) ? game : null; crashes.record(ev && ev.reason, { game: g ? g.id : null, mode }); });
 function tick(now){
+  try { frame(now); }
+  catch (e){ onCrash(e); requestAnimationFrame(tick); }
+}
+function frame(now){
   if (lastRaf){ const d = now - lastRaf; if (d > 2 && d < 40) vsync += (d - vsync) * 0.05; }
   lastRaf = now;
   const away = !inFront();
