@@ -1,5 +1,5 @@
 /* Last Known Position - the move guide: a little stick man at the top
-   right, under the XP bar, there only to show the move to make right now -
+   right, under the level badges, there only to show the move to make right now -
    clapping when someone needs reviving, hands up before the zip line,
    ducking for a branch, hugging in the healing water... He slides in when
    there's something to do, acts it out over and over with its name under
@@ -168,12 +168,13 @@ export function stepGuide(g, dt){
   st.a = Math.max(0, Math.min(1, st.a + (want ? dt * 4 : -dt * 3)));
   st.t += dt;
 }
-/* The panel, top right under the XP bar. */
+/* The panel, top right, under the level badges (the shell's top-right dock ends about a fifth of the way down; at 0.13 the panel
+   was drawn half under the level badge - the playtest of 2026-12-13). */
 export function drawGuide(c, W, H, g){
   const st = g._guide;
   if (!st || st.a <= 0 || !st.move) return;
   const pw = H * 0.17, ph = H * 0.16, ease = st.a * st.a * (3 - 2 * st.a);
-  const x = W - H * 0.04 - pw + (1 - ease) * (pw + H * 0.06), y = H * 0.13;
+  const x = W - H * 0.04 - pw + (1 - ease) * (pw + H * 0.06), y = H * 0.23;
   c.save(); c.globalAlpha = ease;
   card(c, x, y, pw, ph, H * 0.025);
   figure(c, x + pw / 2, y + ph * 0.56, ph * 0.6, st.move, st.t);
