@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
+<script type="module">
+/* Tiny Dash's code-drawn toys, each alone on white, for the art PC (image-to-image layouts) and for before/after sheets. Driven by td-toy-layouts.mjs. */
+import { Playroom as A } from '../kit/index.js';
+window.__render = (name, S = 1024, bg = '#ffffff', pad = 0.08) => {
+  const sp = A.toySprite(name); if (!sp) return null;
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const g = cv.getContext('2d'); if (bg){ g.fillStyle = bg; g.fillRect(0, 0, S, S); }
+  const f = Math.min(S * (1 - 2 * pad) / sp.w, S * (1 - 2 * pad) / sp.h), w = sp.w * f, h = sp.h * f;
+  g.drawImage(sp.cv, (S - w) / 2, (S - h) / 2, w, h);
+  return cv.toDataURL('image/png');
+};
+window.__ready = true;
+</script>
