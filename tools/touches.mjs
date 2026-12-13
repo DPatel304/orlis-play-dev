@@ -9,7 +9,7 @@
    shared  anything else in the app that more than one game can reach (app/src outside a game's folder, the build, packages)
    Used by the Owner OK workflow (labels) and by the Games and Home check (which pictures may change). */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const HOME = [/^app\/src\/ui\/(home|menu|all-games|front|backdrop|covers|season-games|bento)[^/]*$/, /^app\/src\/clean-home\.css$/, /^app\/src\/games\/index\.js$/,
@@ -17,6 +17,12 @@ const HOME = [/^app\/src\/ui\/(home|menu|all-games|front|backdrop|covers|season-
 const KIT = [/^app\/kit\//, /^app\/src\/kit2d\//, /^app\/src\/kit3d\//, /^app\/src\/kit\.js$/, /^app\/src\/games\/assets\//, /^app\/art\//, /^app\/src\/art\//, /^app\/public\//,
   /^app\/src\/ui\/(cube-kid|playroom|themes?|theme-[^/]*|paper-cut|icons|figure)[^/]*$/];
 const SHARED = [/^app\/src\//, /^app\/package(-lock)?\.json$/, /^app\/vite[^/]*\.js$/];
+
+const GAMES_DIR = 'app/src/games';
+const gameIds = () => existsSync(GAMES_DIR) ? readdirSync(GAMES_DIR).filter(d => existsSync(`${GAMES_DIR}/${d}/game.js`)) : [];
+const texts = new Map();
+const gameText = (id) => texts.get(id) ?? texts.set(id, readdirSync(`${GAMES_DIR}/${id}`, { recursive: true }).map(String).filter(f => f.endsWith('.js'))
+  .map(f => readFileSync(`${GAMES_DIR}/${id}/${f}`, 'utf8')).join('\n')).get(id);
 
 export function classify(files){
   const r = { games: new Set(), home: false, kit: false, shared: false, files: files.length };
@@ -27,7 +33,12 @@ export function classify(files){
     const id = t && t.split('-').map((_, i, a) => a.slice(0, a.length - i).join('-')).find(c => existsSync(`app/src/games/${c}/game.js`));
     if (id) { r.games.add(id); continue; }
     if (HOME.some(x => x.test(f))) r.home = true;
-    else if (KIT.some(x => x.test(f))) r.kit = true;
+    else if (KIT.some(x => x.test(f))){
+      r.kit = true;
+      /* shared art: the games that name the picture in their own folder count as touched (so their before-and-after is always shown) */
+      const art = f.match(/^app\/(?:src\/)?art\/.*?([a-z0-9-]+)(?:~\d+)?\.(?:webp|png|jpe?g|svg|glb|gltf)$/);
+      if (art) for (const id of gameIds()) if (gameText(id).includes(art[1])) r.games.add(id);
+    }
     else if (SHARED.some(x => x.test(f))) r.shared = true;
   }
   return { ...r, games: [...r.games].sort() };
