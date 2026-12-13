@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The small window Orlis Play shows while it installs an update at start-up (460 x 300, no frame): the two squares hopping, the
-     words, and how far along it is (the app calls progress(0..1) as the download comes in). The clean look of decision 0045: paper,
+     words, and how far along it is (the app calls progress(0..1, "12 of 28 MB") as the download comes in). The clean look of decision 0045: paper,
      Outfit, the blue-to-violet of the two squares. Copied into client/dist by build-web.mjs. -->
 <html lang="en">
 <head>
@@ -22,6 +22,7 @@
   h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
   .bar { width: 220px; height: 8px; border-radius: 99px; background: #e2e4ee; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 4%; border-radius: 99px; background: linear-gradient(120deg, #3da9ff, #8b5cf6); transition: width .25s ease; }
+  .note { margin: -10px 0 0; font-size: 13px; color: #6b6a80; min-height: 1em; font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .b, .v { animation: none; } }
 </style>
 </head>
@@ -29,8 +30,13 @@
   <svg class="hop" viewBox="0 0 100 100" aria-hidden="true"><rect class="b" x="14" y="42" width="56" height="56" rx="15"/><rect class="v" x="44" y="10" width="46" height="46" rx="13"/></svg>
   <h1>Updating, back in a moment</h1>
   <div class="bar"><i id="fill"></i></div>
+  <p class="note" id="note"></p>
   <script>
-    window.progress = (k) => { document.getElementById('fill').style.width = Math.max(4, Math.min(100, k * 100)) + '%'; };
+    /* (k: 0..1; note: how much has come in, "12 of 28 MB", so a slow download doesn't look stuck) */
+    window.progress = (k, note) => {
+      document.getElementById('fill').style.width = Math.max(4, Math.min(100, k * 100)) + '%';
+      if (note !== undefined) document.getElementById('note').textContent = note;
+    };
   </script>
 </body>
 </html>
