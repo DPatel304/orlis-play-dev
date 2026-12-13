@@ -1,8 +1,6 @@
 {
  "about": "Older reaches into game folders and older flat game files (test/game-imports.test.mjs). This list may only shrink.",
  "reaches": [
-  "src/games/bunny-blanket-art.js -> src/games/apple-catch/art.js",
-  "src/games/bunny-blanket-art.js -> src/games/sleepy-bear/game.js",
   "src/games/treasure-trail.js -> src/games/pips-way-home/treasure-trail-art.js",
   "src/games/treasure-trail.js -> src/games/white-water/game.js",
   "src/kit2d/assets.js -> src/games/keep-it-up/beach.js",
@@ -45,8 +43,6 @@
  ],
  "flatFiles": [
   "balloon-look.js",
-  "bunny-blanket-art.js",
-  "bunny-blanket.js",
   "common.js",
   "figure.js",
   "gift-present.js",
