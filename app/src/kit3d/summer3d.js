@@ -26,10 +26,10 @@ export const SUMMER3D = {
   cloud: { white: 'shade.card' }
 };
 
-/* the nine Summer things in 3D (the bucket and spade had no 2D piece and was dropped, look sheet 2026-12-13) (tools/blender/summer-beach.py), each a model slot standing on y = 0 and facing the camera, with the 2D piece it matches */
+/* the ten Summer things in 3D (the beach stall, after the painted awning, took the place of the bucket and spade, which had no 2D piece: look sheet 2026-12-13) (tools/blender/summer-beach.py), each a model slot standing on y = 0 and facing the camera, with the 2D piece it matches */
 export const SUMMER_THINGS = [
   ['summer-sandcastle', 'sandcastle'], ['summer-crab', 'crab'], ['summer-seagull', 'seagull'], ['summer-dolphin', 'dolphin'], ['summer-ball', 'Keep It Up ball'],
-  ['summer-umbrella', 'Keep It Up umbrella'], ['summer-rock', 'rock-top'], ['summer-fence', 'fence-panel-bunting'], ['summer-hedge', 'hedge-clump']
+  ['summer-umbrella', 'Keep It Up umbrella'], ['summer-rock', 'rock-top'], ['summer-fence', 'fence-panel-bunting'], ['summer-hedge', 'hedge-clump'], ['summer-stall', 'awning-piece']
 ];
 
 /* where the water meets the sand (z), and the sand's height: the same lines as tools/blender/summer-beach.py, so a game can stand things on the Blender beach */
