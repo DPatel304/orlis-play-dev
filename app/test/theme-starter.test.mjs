@@ -42,3 +42,50 @@ test('without its pictures a theme is not ready and stamps nothing (the game dra
   assert.equal(bg.draw(c, 100, 50), false);
   assert.deepEqual(fills, [color('meadow.grass'), 'rect']);
 });
+
+/* THE BASE (0157): pieces every theme shares, by kind, with a theme's swaps and tints */
+import { readdirSync } from 'node:fs';
+import { BASE, BASE_GROUPS, baseFor } from '../src/kit2d/index.js';
+import { BASE_MODELS } from '../src/kit3d/index.js';
+const PILOT = readdirSync(new URL('../src/art/pilot/', import.meta.url)).map(f => f.replace(/~\d+\.webp$|\.webp$/, ''));
+const MODELS = readdirSync(new URL('../src/art/models/', import.meta.url)).map(f => f.replace(/\.glb$/, ''));
+
+test('every base kind is in exactly one group and names a painted slot that exists', () => {
+  const grouped = Object.values(BASE_GROUPS).flat();
+  assert.deepEqual([...grouped].sort(), Object.keys(BASE).sort());
+  assert.equal(new Set(grouped).size, grouped.length);
+  for (const [kind, id] of Object.entries(BASE)) assert.ok(PILOT.includes(id), kind + ': no picture for slot ' + id);
+});
+
+test('a theme swaps a base kind for its own piece, or takes it away; every swap names a real slot', () => {
+  assert.equal(baseFor('spring').cloud, 'cloud-puffy');
+  assert.equal(baseFor('neon').cloud, 'wisp');
+  assert.equal(baseFor('neon').sun, undefined);
+  assert.equal(baseFor('outer').cloud, 'cloud-dino');
+  for (const [name, k] of Object.entries(THEME_KIT)){
+    for (const [kind, to] of Object.entries(k.swap || {})){
+      assert.ok(kind in BASE, name + ' swaps unknown kind ' + kind);
+      if (to) assert.ok(PILOT.includes(to), name + ': no picture for ' + to);
+    }
+    for (const [kind, col] of Object.entries(k.tint || {})){ assert.ok(kind in BASE, name + ' tints ' + kind); assert.match(color(col), /^#/); }
+  }
+  assert.throws(() => baseFor('nowhere'), /no theme/);
+});
+
+test('every theme hands a game the base, and places nothing without its pictures', () => {
+  for (const name of Object.keys(THEMES)){
+    const bg = startTheme(name, 'side');
+    assert.deepEqual(bg.base, baseFor(name));
+    assert.equal(typeof bg.place, 'function');
+    assert.equal(bg.place({}, 'bird', 10, 10, 50), false);
+    assert.equal(bg.place({}, 'castle', 10, 10, 50), false);
+    assert.deepEqual(themePieces()[name].base, [...new Set(Object.values(baseFor(name)))]);
+  }
+});
+
+test('the base 3D models are real Blender slots for real base kinds', () => {
+  for (const [kind, slot] of Object.entries(BASE_MODELS)){
+    assert.ok(kind in BASE, 'unknown base kind ' + kind);
+    assert.ok(MODELS.includes(slot), kind + ': no model ' + slot);
+  }
+});

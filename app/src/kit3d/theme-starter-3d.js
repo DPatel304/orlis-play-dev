@@ -16,6 +16,13 @@ export const THEMES_3D = {
   summer: { make: createSummer3D, cloud: ['cloud-puffy', 'cloud-long', 'cloud-small', 'cloud-puffy'], sun: 'sun' }
 };
 
+/* THE BASE in 3D (0157): the Blender model slot for each base kind that has one (the kinds are ui/theme-starter.js's BASE). The slots keep the
+   names they were made under; a kind not listed here has no 3D model yet. */
+export const BASE_MODELS = {
+  bird: 'spring-bluebird', butterfly: 'spring-butterfly', strawberry: 'spring-strawberry', ball: 'summer-ball',
+  house: 'spring-cottage', fence: 'spring-fence', hedge: 'spring-hedge', rock: 'spring-rocks', cloud: 'spring-cloud-a', 'cloud-long': 'spring-cloud-b'
+};
+
 export function startTheme3D(name, o = {}){
   const t = THEMES_3D[name];
   if (!t) throw new Error('startTheme3D: no 3D place for "' + name + '" yet (3D themes: ' + Object.keys(THEMES_3D).join(', ') + ')');
