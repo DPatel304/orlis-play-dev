@@ -58,10 +58,13 @@ export const BASE_GROUPS = {
 };
 
 /* what each theme has beyond its side-on strips: palette names, painted sky things, and its top-down set. A theme with no `top` has no top-down pieces yet,
-   and one with no `three` no 3D place yet (kit3d/theme-starter-3d.js). */
+   and one with no `three` no 3D place yet (kit3d/theme-starter-3d.js). `own`: the theme's own side-on pieces beyond its trees (Spring's blossom bush),
+   drawn with bg.stamp(c, kind, ...). */
 export const THEME_KIT = {
   spring: { palette: { sky: 'sky.high', ground: 'meadow.grass', leaf: 'meadow.leaf', accent: 'toy.red' }, sky: { sun: 'sun', cloud: 'cloud-puffy' },
-    top: { ground: 'grass-top', path: 'sand-top', tree: 'tree-top', bush: 'bush-top', flowers: 'bush-flower-top', rock: 'rock-top' }, three: 'spring' },
+    top: { ground: 'grass-top', path: 'sand-top', tree: 'tree-top', bush: 'bush-top', flowers: 'bush-flower-top', rock: 'rock-top',
+      fence: 'fence-top', roof: 'roof-top', pond: 'pond-top' },
+    own: { bush: 'blossom-bush' }, three: 'spring' },
   summer: { palette: { sky: 'beach.sky', ground: 'beach.sand', leaf: 'meadow.fresh', accent: 'beach.umbrella' }, sky: { sun: 'sun', cloud: 'cloud-puffy' }, three: 'summer' },
   autumn: { palette: { sky: 'sky.high', ground: 'autumn.straw', leaf: 'autumn.amber', accent: 'autumn.rust' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
   winter: { palette: { sky: 'sky.mid', ground: 'earth.snow', leaf: 'meadow.deep', accent: 'toy.red' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
@@ -78,7 +81,7 @@ export function themePieces(){
   const out = {};
   for (const name of Object.keys(THEMES)){
     const th = THEMES[name], k = kitOf(name);
-    const side = [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], th.clouds.map(c => c[0]), Object.values(k.sky));
+    const side = [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], th.clouds.map(c => c[0]), Object.values(k.sky), Object.values(k.own || {}));
     out[name] = { side: [...new Set(side)], top: k.top ? Object.values(k.top) : [], three: !!k.three, base: [...new Set(Object.values(baseFor(name)))] };
   }
   return out;
@@ -131,9 +134,10 @@ export function startTheme(name, view = 'side'){
         const id = k.top[kind]; if (!id || !aiOn(id)) return false;
         return drawPic(c, id, x, y, size, o);
       }
-      const id = kind === 'tree' ? th.tree : kind === 'cloud' ? k.sky.cloud || (th.clouds[0] && th.clouds[0][0]) : k.sky[kind];
+      const id = kind === 'tree' ? th.tree : kind === 'cloud' ? k.sky.cloud || (th.clouds[0] && th.clouds[0][0]) : k.sky[kind] || (k.own || {})[kind];
       if (!id || !aiOn(id)) return false;
-      return drawPic(c, id, x, kind === 'tree' ? y - size / 2 : y, size, o);
+      const stands = kind === 'tree' || Object.hasOwn(k.own || {}, kind);   /* trees and a theme's own pieces stand on y */
+      return drawPic(c, id, x, stands ? y - size / 2 : y, size, o);
     }
   };
 }
