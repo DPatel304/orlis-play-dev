@@ -3,13 +3,13 @@
    the shell (drawShellHud) lays the pieces out on the grid (grid.js), draws them, dims the quiet ones and bounces the changing ones.
 
    Fixed anchors (the same place in every game; a game may give one back, never move it):
-     clock (16,0,4,1, top right, no pill)   hint words (6,1,8,1; row 0 when there is no goal; they ease away after the start)   move card (1,4,3,3; 0159)
+     clock (16,0,4,1, top right, no pill)   hint words (6,0,8,1, top middle; they ease away after the start)   move card (1,4,3,3; 0159)
    Docks (a game chooses what goes in; each has a cap):
-     goal    (8,0,4,1)    one bar with three stars                              hud().goal    0..1, or { fill, color }
+     goal    (19,3,1,5)   one plain bar on the right side, standing up (0162)    hud().goal    0..1, or { fill, journey }
      corner  (1,0,6,4)    score pills (2 to a row), then chips and bars         hud().corner  [{ icon, value } | { icon, fill, color }]
      top     (13,1,6,3)   up to three badges, or one portrait with a notice    hud().top     { badges: [{ icon, value }] } | { portrait, pose, notice }
      left    (0,4,1,3)    one tall meter                                         hud().left    { icon, fill, color }
-     right   (19,4,1,3)   one tall meter                                         hud().right   { icon, fill, color }
+     right   (19,3,1,5)   one tall meter, in the goal bar's spot (18,3,1,5 beside it when a game has both)   hud().right   { icon, fill, color }
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
      badge   (14,9,5,1)   one badge, as wide as its contents                    hud().badge   { icon, value, bump }
    Also: hud().score (per player; the shell draws the pills), scoreStyle ('face' | 'big' | 'faces'), hideScore, hideClock, nightClock (white numbers, for a dark sky), words { icon, text, t, until }.
@@ -70,11 +70,11 @@ const fit = (c, text, font, maxW, size) => { c.font = font(size); const w = c.me
 
 /* icon: a library icon id (or none). text: the words. t: seconds since they changed (they ease in). x, y: where, as a share of the screen. until: seconds
    after which they ease away (a hint that has done its job; with none given the words ease away HINT_SECS after they arrive, 0046). The first words of a round arrive big and dock. */
-export function sayBubble(c, W, H, { icon = '', text: raw, t = 1, x = null, y = null, until = null, row = 1 }){
+export function sayBubble(c, W, H, { icon = '', text: raw, t = 1, x = null, y = null, until = null, row = 0 }){
   if (hud.quiet || !raw) return;
   const old = splitHint(raw), text = old.text; if (!icon) icon = old.icon;   /* (a hint from an older game may still start with an emoji: it becomes the icon that says the same) */
   if (!text) return;
-  const C = unit(W, H), ws = slot(W, H, 'words'), rowShift = (1 - row) * C;   /* (row 1 under the goal bar; row 0 when there is no goal) */
+  const C = unit(W, H), ws = slot(W, H, 'words'), rowShift = -row * C;   /* (row 0, the top middle, since the goal bar went to the right side (0162); a game may still ask for row 1) */
   if (x === null) x = ws.cx / W; if (y === null) y = (ws.cy - rowShift) / H;   /* the words' place in the grid (a game can still nudge it) */
   const id = iconOf(icon);
   if (hud.introText === null){ hud.introText = text; hud.introDone = false; }
@@ -106,10 +106,12 @@ export function sayBubble(c, W, H, { icon = '', text: raw, t = 1, x = null, y = 
 
 /* ---------- the goal bar (a dock) ---------- */
 
-/* The goal bar: a paper bar that fills with gold, with three stars on the way that light up as they are passed (the last is the goal).
-   k: how full, 0 to 1. The clock's width, right under it. (A game's own fill colour is not used: gold is the goal's colour.) */
+/* The goal bar (0162): a plain paper bar standing up on the right side, in the middle, that fills with gold from the bottom; full is the goal.
+   No stars or icons (the owner, 2026-12-14: "plain and generic"); a game may have its own kind where it makes sense (journeyBar).
+   k: how full, 0 to 1. r: its rectangle (default: the goal dock). A wide r (or x, y) still draws the old bar lying down, with its three stars. */
 export function goalBar(c, W, H, k, { x = null, y = null, r = null } = {}){
   if (hud.quiet) return;
+  if (x === null && y === null){ const g = r || at(W, H, 'goal'); if (g.h > g.w * 1.5) return goalRail(c, W, H, k, g); }
   const gs = r || slot(W, H, 'goal'), C = unit(W, H), h = gs.h, w = gs.w, bx = (x === null ? gs.x : W * x - w / 2), by = y === null ? gs.y : H * y - h / 2;
   const f = Math.min(1, Math.max(0, k)), th = h * 0.36, tx = bx + h * 0.4, tw = w - h * 0.8, ty = by + (h - th) / 2;
   c.save();
@@ -123,11 +125,43 @@ export function goalBar(c, W, H, k, { x = null, y = null, r = null } = {}){
   c.restore();
 }
 
+/* the goal bar standing up: paper, a track, gold from the bottom */
+function goalRail(c, W, H, k, r){
+  const C = unit(W, H), w = r.w, f = Math.min(1, Math.max(0, k)), th = w * 0.42, tx = r.x + (w - th) / 2, ty = r.y + w * 0.32, tl = r.h - w * 0.64, tb = ty + tl;
+  c.save();
+  paper(c, r.x, r.y, w, r.h, w / 2, C * 0.05);
+  c.fillStyle = TRACK(); c.beginPath(); c.roundRect(tx, ty, th, tl, th / 2); c.fill();
+  if (f > 0){ const fh = Math.max(th, tl * f); c.fillStyle = pal('ui.gold'); c.beginPath(); c.roundRect(tx, tb - fh, th, fh, th / 2); c.fill(); }
+  c.restore();
+}
+/* the journey bar standing up (0162): the river runs up the bar, the finish flag at the top, the raft climbing it */
+function journeyRail(c, W, H, k, r){
+  const C = unit(W, H), w = r.w, f = Math.min(1, Math.max(0, k)), th = w * 0.46, tx = r.x + (w - th) / 2, ty = r.y + w * 1.0, tl = r.h - w * 1.38, lw = Math.max(1.5, C * 0.035);
+  c.save();
+  paper(c, r.x, r.y, w, r.h, w / 2, C * 0.05);
+  c.save(); c.beginPath(); c.roundRect(tx, ty, th, tl, th / 2); c.fillStyle = pal('sea.sunlit'); c.fill(); c.clip();
+  c.fillStyle = pal('sea.far'); c.globalAlpha = 0.45; c.fillRect(tx + th * 0.62, ty, th * 0.38, tl); c.globalAlpha = 1;
+  c.strokeStyle = pal('earth.snow'); c.lineWidth = Math.max(1.2, th * 0.09); c.lineCap = 'round';
+  for (let m = 0; m < 7; m++){ const sy = ty + tl * (m + 0.3) / 7, sx = tx + th * (m % 2 ? 0.34 : 0.66); c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx - th * 0.16, sy + th * 0.35, sx, sy + th * 0.7); c.stroke(); }
+  c.restore();
+  c.strokeStyle = INK(); c.lineWidth = lw; c.beginPath(); c.roundRect(tx, ty, th, tl, th / 2); c.stroke();
+  const fx = r.x + w / 2 - w * 0.12, fy0 = r.y + w * 0.22, fy1 = r.y + w * 0.86, fw = w * 0.34, fh = w * 0.26;
+  c.beginPath(); c.moveTo(fx, fy0); c.lineTo(fx, fy1); c.stroke();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++){ c.fillStyle = (i + j) % 2 ? pal('shade.ink') : pal('earth.snow'); c.fillRect(fx + i * fw / 3, fy0 + j * fh / 2, fw / 3, fh / 2); }
+  c.strokeRect(fx, fy0, fw, fh);
+  const ry = ty + tl - th * 0.55 - (tl - th * 1.1) * f, rx = tx + th / 2, rw = th * 0.7, rh = th * 0.95;
+  c.fillStyle = pal('thing.orange'); c.beginPath(); c.ellipse(rx, ry, rw, rh, 0, 0, Math.PI * 2); c.fill(); c.lineWidth = lw; c.stroke();
+  c.fillStyle = pal('earth.path'); c.beginPath(); c.ellipse(rx, ry, rw * 0.45, rh * 0.55, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.restore();
+}
+
 /* The journey bar (White Water, 2026-12-08): the goal bar's paper and place, but a game's way to the finish instead of a score to fill. Inside, a little
    stretch of the game's own river with a finish flag at its end, and a small raft riding along it to show how far the team has come; no stars.
-   k: how far, 0 to 1. kind: 'raft' (the only one so far). `hud().goal = { fill, journey: 'raft' }` asks for it. */
+   k: how far, 0 to 1. kind: 'raft' (the only one so far). `hud().goal = { fill, journey: 'raft' }` asks for it. In the goal dock (0162) it stands up:
+   the river runs up, the flag at the top, the raft climbing. */
 export function journeyBar(c, W, H, k, { x = null, y = null, r = null, kind = 'raft' } = {}){
   if (hud.quiet) return;
+  if (x === null && y === null){ const g = r || at(W, H, 'goal'); if (g.h > g.w * 1.5) return journeyRail(c, W, H, k, g); }
   const gs = r || slot(W, H, 'goal'), C = unit(W, H), h = gs.h, w = gs.w, bx = (x === null ? gs.x : W * x - w / 2), by = y === null ? gs.y : H * y - h / 2;
   const f = Math.min(1, Math.max(0, k)), th = h * 0.46, tx = bx + h * 0.38, tw = w - h * 1.05, ty = by + (h - th) / 2, lw = Math.max(1.5, C * 0.035);
   c.save();
@@ -159,7 +193,7 @@ export function journeyBar(c, W, H, k, { x = null, y = null, r = null, kind = 'r
 export function hudZones(W, H, spec = null){
   const z = (...b) => { const r = block(W, H, ...b); return { x: r.x, y: r.y, w: r.w, h: r.h }; };
   const out = {
-    top:   z(7, 0, 6, 2),         /* the goal bar and the hint words */
+    top:   z(7, 0, 6, 2),         /* the hint words (and a row under them) */
     clock: z(16, 0, 4, 1),        /* the time, top right */
     score: z(0, 0, 7, 4),         /* the game's own corner: scores, chips, bars */
     card:  z(1, 7, 3, 3),         /* the move card, bottom left */
@@ -168,7 +202,8 @@ export function hudZones(W, H, spec = null){
   if (spec){
     if (spec.top) out.topright = z(13, 1, 6, 3);
     if (spec.left) out.left = z(0, 4, 1, 3);
-    if (spec.right) out.right = z(19, 4, 1, 3);
+    if (spec.goal != null && spec.goal !== false) out.goal = z(...SLOTS.goal);   /* the goal bar, on the right side (0162) */
+    if (spec.right) out.right = spec.goal != null && spec.goal !== false ? z(18, 3, 1, 5) : z(...SLOTS.goal);
     if (spec.bottom) out.bottom = z(5, 10, 10, 1);
     /* areas the game says it does not use (a game with no badge, a move card that has gone) are its world again */
     for (const k of spec.unused || []) delete out[k];
@@ -357,7 +392,7 @@ export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = fa
 export const DOCKS = {
   clock: SLOTS.clock, goal: SLOTS.goal, words: SLOTS.words, card: SLOTS.card,
   corner: [1, 0, 6, 4], top: [13, 1, 6, 3],   /* (the top dock starts a row down: the clock is above it) */
-  left: [0, 4, 1, 3], right: [19, 4, 1, 3], bottom: [5, 10, 10, 1], badge: SLOTS.badge,
+  left: [0, 4, 1, 3], right: SLOTS.goal, beside: [18, 3, 1, 5], bottom: [5, 10, 10, 1], badge: SLOTS.badge,
 };
 /* what each dock holds, at most */
 export const CAPS = { scores: 4, cornerRows: PANEL_ROWS, badges: 3, rail: 1, bottom: 1, badge: 1, goal: 1 };
@@ -398,14 +433,14 @@ export function layoutDocks(W, H, spec, env = {}){
     else { out.push({ key: 'c' + out.length, kind: 'chip', ...r, rect: at(W, H, 'corner', (k % 2) * 3, row, 3, 1) }); k++; if (k === 2){ row++; k = 0; } }
   }
   if (s.goal != null && s.goal !== false) out.push({ key: 'goal', kind: 'goal', fill: typeof s.goal === 'object' ? s.goal.fill : s.goal, journey: typeof s.goal === 'object' ? s.goal.journey || null : null, rect: at(W, H, 'goal') });
-  if (s.words && s.words.text) out.push({ key: 'words', kind: 'words', anchor: true, row: s.goal != null && s.goal !== false ? 1 : 0, ...s.words });
+  if (s.words && s.words.text) out.push({ key: 'words', kind: 'words', anchor: true, row: 0, ...s.words });
   const t = s.top;
   if (t && t.portrait){
     const talk = !!t.notice;
     out.push({ key: 'top', kind: 'portrait', ...t, rect: talk ? at(W, H, 'top', 3, 0, 3, 3) : at(W, H, 'top', 4, 0, 2, 2) });
     if (talk) out.push({ key: 'notice', kind: 'notice', text: t.notice, rect: at(W, H, 'top', 0, 0, 3, 1) });
   } else if (t && t.badges) t.badges.slice(0, CAPS.badges).forEach((b, i) => out.push({ key: 'tb' + i, kind: 'chip', ...b, rect: at(W, H, 'top', 6 - (i + 1) * 2, 0, 2, 1) }));
-  for (const side of ['left', 'right']) if (s[side]) out.push({ key: side, kind: 'meter', ...s[side], rect: at(W, H, side) });
+  for (const side of ['left', 'right']) if (s[side]) out.push({ key: side, kind: 'meter', ...s[side], rect: at(W, H, side === 'right' && s.goal != null && s.goal !== false ? 'beside' : side) });   /* (a game with a goal and a right meter: the meter stands beside the goal bar) */
   if (s.bottom){
     if (s.bottom.faces) ids.forEach((id, i) => out.push({ key: 'bf' + id, kind: 'face', player: id, rect: at(W, H, 'bottom', 3 + i * 1.5, 0, 1, 1) }));
     else out.push({ key: 'bottom', kind: 'bar', ...s.bottom, rect: at(W, H, 'bottom') });

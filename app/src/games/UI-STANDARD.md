@@ -23,13 +23,13 @@ only from what is drawn.
 
 ```
 col:  0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
-row 0   . [CORNER: scores  ] . [ CLOCK  ] . [ TOP RIGHT   ]
-row 1   . [chips and bars  ] . [ GOAL    ] . [ (3 x 3 portrait,  ]
-row 2   . [(rows left)     ] [ HINT WORDS     ] [ or 3 badges)    ]
-row 3   . [                ] . . . . . . . . . . . .
-rows 4-6: LEFT RAIL (col 0) .  the game's world (cols 1-18)  .  RIGHT RAIL (col 19)
-row 7   . [CARD   ] .  .  .  .  .  .  .  .  .  .  .  .
-row 8   . [ 3 x 3 ] .  .  .  .  .  .  .  .  .  .  .  .
+row 0   . [CORNER: scores  ] [ HINT WORDS     ] [ CLOCK  ]
+row 1   . [chips and bars  ] . . . . . . [ TOP RIGHT: (3 x 3 portrait, ]
+row 2   . [(rows left)     ] . . . . . . [  or 3 badges)              ]
+row 3   . [                ] . . . . . . . . . . . . . . . [GOAL]
+rows 4-6: LEFT RAIL (col 0), CARD (cols 1-3)  .  the game's world  .  [GOAL BAR / RIGHT RAIL] (col 19, rows 3-7)
+row 7   . . . . . . . . . . . . . . . . . . . . [GOAL]
+row 8   . . . . . . . . . . . . . . . . . . . .
 row 9   . [       ] .  .  .  .  .  .  .  [ BADGE ....]
 row 10    .  .  .  .  [ BOTTOM RAIL: one wide bar, or faces ]
 ```
@@ -41,17 +41,17 @@ A game may give an anchor back (no clock) but never move it. Anchors never dim.
 | Anchor | Cells (col, row, wide, tall) | What a game does |
 |---|---|---|
 | Clock | 16, 0, 4, 1 (top right, 0046) | nothing: set the round length (`secs`); `hideClock: true` to give it back. No pill: a thin sun-coloured ring that empties and the numbers right-aligned to the margin, with a soft white glow. In the last ten seconds it grows (2.8 x), turns cherry red and pops each second, with a tick sound, and "Finished!" follows at 0 (0087; the hooks are in `docs/game-recipe.md`). |
-| Hint words | 6, 1, 8, 1 (row 0 when there is no goal); drawn at most 6 cells wide, centred | `words: { icon, text, t, until }`: a painted icon and at most four words, e.g. `{ icon: 'balloon', text: 'Pop the balloons!' }`. The first words of a round arrive big, dock, and are said aloud once; with no `until` of their own they ease away about 4 s after they dock (`HINT_SECS`) and come back (small) only when the text changes. |
-| Move card | 1, 7, 3, 3 | answer `card()` with a move name, or `null`. The game's first move is shown on How to play by Cubo himself, large, doing it (0091, 0095) and not again over the opening of play: the card comes back for a different move. Give How to play the first move and words with the optional `howTo()` (`{ move, text, icon }`); without it `card()` and the hint words at the start are used. A paper card with the strongest ink border and the block-limb Cubo. It tucks away by itself: the first time a move is asked it stays 6 s, the same move asked again 3 s, and it comes back only for a different move. |
+| Hint words | 6, 0, 8, 1 (top middle, 0162); drawn at most 6 cells wide, centred | `words: { icon, text, t, until }`: a painted icon and at most four words, e.g. `{ icon: 'balloon', text: 'Pop the balloons!' }`. The first words of a round arrive big, dock, and are said aloud once; with no `until` of their own they ease away about 4 s after they dock (`HINT_SECS`) and come back (small) only when the text changes. |
+| Move card | 1, 4, 3, 3 (left side, in the middle, 0159) | answer `card()` with a move name, or `null`. The game's first move is shown on How to play by Cubo himself, large, doing it (0091, 0095) and not again over the opening of play: the card comes back for a different move. Give How to play the first move and words with the optional `howTo()` (`{ move, text, icon }`); without it `card()` and the hint words at the start are used. A paper card with the strongest ink border and the block-limb Cubo. It tucks away by itself: the first time a move is asked it stays 6 s, the same move asked again 3 s, and it comes back only for a different move. |
 
 ## Docks (a game chooses what goes; each has a cap)
 
 | Dock | Cells | Holds | `hud()` key |
 |---|---|---|---|
-| Goal | 8, 0, 4, 1 | one bar with three stars, row 0 at the centre | `goal: 0..1` |
+| Goal | 19, 3, 1, 5 | one plain bar standing up on the right side, in the middle, filling with gold from the bottom (0162); a game's own kind where it makes sense (Rapid Riders: `goal: { fill, journey: 'raft' }`) | `goal: 0..1` |
 | Corner | 1, 0, 6, 4 | score pills, two to a row (one row for 1 to 2 players, two rows for 3 to 4), then chips (two to a row) and bars (a row each) in the rows left of the four | `score` (the shell draws the pills), `corner: [...]` |
 | Top right | 13, 1, 6, 3 (a row down: the clock is above it) | up to three badges, or one portrait with a notice (3 x 3 while it talks, 2 x 2 when quiet) | `top: { badges: [...] }` or `top: { portrait, pose, notice }` |
-| Left rail, right rail | 0, 4, 1, 3 and 19, 4, 1, 3 | one tall meter each (three cells tall, a gap above the move card) | `left`, `right`: `{ icon, fill, color }` |
+| Left rail, right rail | 0, 4, 1, 3 and 19, 3, 1, 5 (the goal bar's spot; 18, 3, 1, 5 beside it when a game has a goal too) | one tall meter each | `left`, `right`: `{ icon, fill, color }` |
 | Bottom rail | 5, 10, 10, 1 | one wide bar, or the players' faces | `bottom: { icon, fill, color }` or `{ faces: true }` |
 | Badge | 14, 9, 5, 1 | one badge, right-aligned, as wide as its contents | `badge: { icon, value, bump }` |
 
@@ -103,7 +103,7 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
 
 1. **Keep targets out of the docks in use.** Nothing a player has to touch, catch, pop or read goes under the clock, the
    words, the scores, the move card or a dock the game fills. The shell draws on top, so it would be hidden.
-2. **Few words, and a picture; two levels (0092).** Hints are the small bubble and must never cover the action. A big moment (`hud().moment = { text, t, warn }`) is stamped by the shell in the Finished! lettering at 0.6 x in the upper middle for about two seconds, with a warning sound just before (see `docs/game-recipe.md`). Hints: One hint at a time, under the goal bar (or in its row when there is no goal), gone after about 7 seconds:
+2. **Few words, and a picture; two levels (0092).** Hints are the small bubble and must never cover the action. A big moment (`hud().moment = { text, t, warn }`) is stamped by the shell in the Finished! lettering at 0.6 x in the upper middle for about two seconds, with a warning sound just before (see `docs/game-recipe.md`). Hints: One hint at a time, in the top row, in the middle, gone after about 7 seconds:
    a painted icon and at most four words (`spoken()` is the voice). The first words of a round arrive big in the middle,
    shrink into place, and are said aloud once; later ones just appear. No other text during play. Short words a
    six-year-old can read, or none: a picture does the job better.

@@ -21,7 +21,7 @@ const BUSY = { score: [12, 9, 15, 7], goal: 0.7, words: { icon: 'glowstar', text
 test('every piece sits inside its dock, and no two pieces overlap, on the busiest allowed screen at any size', () => {
   for (const [W, H] of SIZES){
     const ps = layoutDocks(W, H, BUSY, { players: [0, 1, 2, 3] }).filter(p => p.rect);
-    const dockOf = (p) => p.kind === 'score' || p.kind === 'bar' && p.key !== 'bottom' || p.kind === 'chip' && p.key.startsWith('c') ? 'corner' : p.kind === 'goal' ? 'goal' : p.key.startsWith('tb') ? 'top' : p.key === 'bottom' ? 'bottom' : p.key;
+    const dockOf = (p) => p.kind === 'score' || p.kind === 'bar' && p.key !== 'bottom' || p.kind === 'chip' && p.key.startsWith('c') ? 'corner' : p.kind === 'goal' ? 'goal' : p.key.startsWith('tb') ? 'top' : p.key === 'bottom' ? 'bottom' : p.key === 'right' ? 'beside' : p.key;   /* (with a goal, the right meter stands beside it: 0162) */
     for (const p of ps) assert.ok(inside(p.rect, DOCKS[dockOf(p)], W, H), `${p.key} is inside its dock at ${W}x${H}`);
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) assert.ok(!overlap(ps[i].rect, ps[j].rect), `${ps[i].key} and ${ps[j].key} at ${W}x${H}`);
   }
@@ -51,14 +51,19 @@ test('a game that gives a dock back gets its cells back: only what is asked for 
   assert.ok(z.left && !z.right && !z.bottom && !z.topright, 'the keep-clear zones come only from what is drawn');
 });
 
-test('with no goal the hint words move up into the goal\'s row (row 0); with a goal they sit under it (row 1), and the goal is in row 0 at the centre', () => {
+test('the hint words are top middle (row 0), goal or not; the goal bar stands up on the right side, in the middle (0162), and a right meter stands beside it', () => {
   const y = (spec) => layoutDocks(1920, 1080, spec, {}).find(p => p.kind === 'words').row;
   assert.equal(y({ words: { text: 'Hi', t: 1 } }), 0);
-  assert.equal(y({ goal: 0.2, words: { text: 'Hi', t: 1 } }), 1);
+  assert.equal(y({ goal: 0.2, words: { text: 'Hi', t: 1 } }), 0);
   for (const [W, H] of SIZES){
-    const goal = layoutDocks(W, H, { goal: 0.2, words: { text: 'Hi', t: 1 } }, {}).find(p => p.kind === 'goal').rect, top = block(W, H, 8, 0, 4, 1);
-    assert.ok(goal.y >= top.y - 1 && goal.y + goal.h <= top.y + top.h + 1, `the goal bar is in the top row at ${W}x${H}`);
-    assert.ok(Math.abs(goal.x + goal.w / 2 - W / 2) < 1, `and in the middle at ${W}x${H}`);
+    const { s, C } = gridOf(W, H), ps = layoutDocks(W, H, { goal: 0.2, words: { text: 'Hi', t: 1 } }, {}), goal = ps.find(p => p.kind === 'goal').rect;
+    assert.ok(goal.h > goal.w * 3, `the goal bar stands up at ${W}x${H}`);
+    assert.ok(W - s - (goal.x + goal.w) < C * 0.2, `on the right side at ${W}x${H}`);
+    assert.ok(Math.abs(goal.y + goal.h / 2 - H / 2) < C * 0.6, `in the middle from top to bottom at ${W}x${H}`);
+    const alone = layoutDocks(W, H, { right: { icon: 'rocket', fill: 0.5 } }, {}).find(p => p.kind === 'meter').rect;
+    assert.ok(Math.abs(alone.x - goal.x) < 1 && Math.abs(alone.h - goal.h) < 1, `a right meter alone takes the goal bar's spot at ${W}x${H}`);
+    const both = layoutDocks(W, H, { goal: 0.2, right: { icon: 'rocket', fill: 0.5 } }, {}), m = both.find(p => p.kind === 'meter').rect, g = both.find(p => p.kind === 'goal').rect;
+    assert.ok(!overlap(m, g) && m.x < g.x, `with both, the meter stands beside the goal bar at ${W}x${H}`);
   }
 });
 

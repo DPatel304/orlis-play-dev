@@ -46,7 +46,7 @@ const Orlis = {
   pose, sfx, music, ambience, L, BONES, MAX_PLAYERS, PLAYER_COLORS,
   /* The picture library: a game asks for a piece by name and the library draws it, the same in every game (see the skill). */
   assets,
-  /* The shared screen, the same in every Orlis game (UI-STANDARD): hint words, a goal bar with three stars, one badge, and
+  /* The shared screen, the same in every Orlis game (UI-STANDARD): hint words, a goal bar (plain, standing up on the right side: 0162), one badge, and
      where the shell's pieces are, so nothing the players have to touch goes under them. */
   ui: { say: (c, ...a) => sayBubble(unwrap(c), ...a), goal: (c, ...a) => goalBar(unwrap(c), ...a), badge: (c, ...a) => badge(unwrap(c), ...a), zones: hudZones, under: underHud },
   /* A game made in Create: a description in the vocabulary of games/play/ (what's there, how it moves, what happens when a hand

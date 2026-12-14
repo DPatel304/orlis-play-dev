@@ -211,13 +211,13 @@ class PlayRound {
   }
 
   /* ---------- the shell's areas: where nothing may be touched, and nothing should start ---------- */
-  /* (re)read where the clock, goal bar, score corner and move card are, for this screen's shape (the move card only while it is up) */
+  /* (re)read where the clock, goal bar (on the right side, 0162), score corner and move card are, for this screen's shape (the move card only while it is up) */
   _refreshZones(W, H){
     const key = W + 'x' + H + (this.card() ? 'c' : '');
     if (key === this._zoneKey) return;
     this._zoneKey = key; this.aspect = W / H;
     const zs = this.env.ui && this.env.ui.zones;
-    this.zones = zs ? Object.values(zs(W, H, this.hud())).map(z => ({ x0: z.x / W, y0: z.y / H, x1: (z.x + z.w) / W, y1: (z.y + z.h) / H })) : [];
+    this.zones = zs ? Object.values(zs(W, H, { ...this.hud(), ...(this.spec.goal ? { goal: 0 } : {}) })).map(z => ({ x0: z.x / W, y0: z.y / H, x1: (z.x + z.w) / W, y1: (z.y + z.h) / H })) : [];
   }
   /* is a thing of radius r (screen heights) at (x, y) under one of them? */
   _under(x, y, r = 0){ const rx = r / this.aspect; return this.zones.some(z => x + rx > z.x0 && x - rx < z.x1 && y + r > z.y0 && y - r < z.y1); }
