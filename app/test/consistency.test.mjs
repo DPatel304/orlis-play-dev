@@ -119,6 +119,13 @@ test('the pop-up has one look: the lettering font, the player\'s colour, a quick
   assert.ok(POP.life <= 1, 'quick');
 });
 
+test('a pop-up never rises in among the top row\'s chips: scored up there, it shows just under them (the owner, 2026-12-14)', () => {
+  const H = 1080, at = (y, age) => { const p = { x: 500, y, text: '+1', color: PLAYER_COLORS[0], level: 1, age, life: POP.life }; drawScorePop(rec().c, H, p); return p.y; };
+  assert.ok(at(20, 0.3) >= H * POP.top, 'scored in the chips\' row: drawn under it');
+  assert.ok(H * POP.top <= 0.15 * H && H * POP.top >= 0.12 * H, 'the line is the bottom of the top row (row 0 of the 20 x 11 grid)');
+  assert.equal(at(600, 0.3), 600, 'lower down, it is where it was scored');
+});
+
 test('every live game pops its points through the one helper (j.score or j.pop, drawn by Juice), none with a flying "+1" of its own or words with maths', () => {
   for (const g of ['pop-party', 'leaf-pile', 'sky-painter', 'keep-it-up']){
     const src = read(gameFile(g));

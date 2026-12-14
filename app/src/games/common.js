@@ -34,7 +34,9 @@ export const fxState = { hidden: false, hidePlayers: false, noHands: false };
 
 /* The scoring pop-up (0092): one look for every game. */
 export const POP_FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
-export const POP = { life: 0.9, max: 24, speed: 330, size: 0.056, grow: 0.16, levelBoost: 0.28 };
+export const POP = { life: 0.9, max: 24, speed: 330, size: 0.056, grow: 0.16, levelBoost: 0.28, top: 0.13 };
+/* top: a pop-up never goes above this share of H (with half its size to spare), the bottom of the top row's chips: it rises from where the
+   point was scored and fades there, so with four playing the pops no longer stack up between the chips (0088; the owner, 2026-12-14) */
 /* "+9 x3", 9, "+3  x2" -> "+9", "+9", "+3": the number gained, never maths (a number of points is all a 3-year-old can be asked to read) */
 export function popText(v){
   if (typeof v === 'number') return '+' + Math.round(v);
@@ -52,6 +54,7 @@ export function drawScorePop(c, H, p){
   const e = Math.min(1, p.age / POP.grow), over = 1 + 1.7 * Math.pow(e - 1, 3) + 0.7 * Math.pow(e - 1, 2);   /* (easeOutBack: 0 at the start, a bump past 1, then 1) */
   const size = H * POP.size * (p.k || 1) * (1 + POP.levelBoost * (lv - 1)) * Math.max(0.2, over);
   const a = u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45);
+  const floor = H * POP.top + size * 0.6; if (p.y < floor) p.y = floor;      /* (under the top row's chips: it stops rising there) */
   c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   if (lv > 1){ /* sparkles: a ring of little four-point stars that fly out and fade, in the player's colour */
     const n = 4 + 2 * lv, out = size * (0.9 + 1.1 * Math.min(1, p.age / 0.45)), k = size * 0.16 * (1 - Math.min(1, p.age / 0.6));
