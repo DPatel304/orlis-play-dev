@@ -186,3 +186,4 @@ Date: YYYY-MM-DD
 | 0160 | Glow Beats plays on Outer World at night (painted hills dimmed in code); Neon Night is retired and its song is Outer World's; the glow pad moves into the 2D kit | Accepted |
 | 0161 | One painted look: things kids touch pop (a soft glow and shadow, richer colours), scenery and busy scenes stay calm, painted pieces have no ink edge or face; amends 0041 | Accepted |
 | 0162 | The goal bar stands up on the right side, in the middle (19,3,1,5), plain (no stars), a game's own kind where it makes sense (Rapid Riders' raft); hint words to the top row; amends 0034 | Accepted |
+| 0163 | The Base and Spring look is signed off: the final look new games build on; the look sheets are the reference; Spring keeps the one tree | Accepted |
