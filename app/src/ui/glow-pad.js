@@ -12,9 +12,10 @@ import { sprite } from './draw-cache.js';
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const INK = () => color('shade.ink');
+/* a palette colour (as color() gives it) with an alpha, as #rrggbbaa */
 const hexA = (hex, a) => {
-  const h = String(hex).replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h.slice(0, 6), 16) || 0;
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  const h = String(hex).replace('#', ''), six = (h.length === 3 ? h.split('').map(x => x + x).join('') : h.slice(0, 6)).padEnd(6, '0');
+  return '#' + six + Math.round(255 * Math.max(0, Math.min(1, a))).toString(16).padStart(2, '0');
 };
 const scaleOf = (c) => { try { const a = Number(c.getTransform && c.getTransform().a); return a > 1.05 ? Math.min(3, Math.ceil(a - 0.05)) : 1; } catch (e){ return 1; } };
 
