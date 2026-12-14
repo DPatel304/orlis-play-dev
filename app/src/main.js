@@ -43,7 +43,7 @@ import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer } from './audio/songs.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
-import { byId } from './games/index.js';
+import { byId, GAMES } from './games/index.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './ui/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
@@ -184,7 +184,7 @@ function leaveGame(to){
 }
 function toHomeFromGame(){ leaveGame(() => toMenu(false)); }
 /* Home, or (a game made in Create) back to Create */
-function exitGame(){ const back = game && game.back; if (back) leaveGame(back); else toHomeFromGame(); }
+function exitGame(){ const back = game && game.back; if (back && game.fromBoard) back(); else if (back) leaveGame(back); else toHomeFromGame(); }   /* (a game from the board goes back to it the Play-again way, 0171) */
 /* The menus are quiet: music belongs to playing, so it starts when a game is
    picked and fades away on the way back out. */
 function toMenu(arrive = false){
@@ -430,7 +430,7 @@ function startRound(){
   giftRun = null; giftPop = null;
   crew.thawColours();                                  /* (How to play shows who is here now; the colours are frozen at GO, 0092) */
   if (roundPads){ roundPads.dispose(); roundPads = null; }
-  inst = game.create(players, usesPads(game) && padsRt ? { pads: (roundPads = padsRt.forRound()) } : undefined);
+  inst = game.create(players, usesPads(game) && padsRt ? { pads: (roundPads = padsRt.forRound()) } : game.opensGames ? { games: gamesForBoard(game) } : undefined);
   /* A game where squatting is a move keeps players who crouch or sit. */
   pose.keepSitters = !!game.keepSitters;
   pose.look(players);
@@ -511,7 +511,23 @@ function roundDone(){
   try { f({ secs: Math.round(played), failed: inst.failed || null }); } catch {}
 }
 
+/* A game that opens games (Cubo's Board Game, decision 0171): its round ends with inst.next = { id } at each game time. That game is played as a normal round
+   (How to play, Ready Set GO, its 90 seconds, its results); its results go back to the board (game.gameDone), and the results stage's way out is "Back to the board",
+   which comes back to it the Play-again way (no How to play). The board keeps its own state meanwhile. */
+function gamesForBoard(board){
+  return GAMES.filter(g => g && g.id !== board.id && !g.opensGames && !g.passive && !usesPads(g) && !g.endless).map(g => ({ id: g.id, name: g.name, accent: g.accent }));
+}
+function openFromBoard(board, id){
+  const g = byId(id); if (!g) return false;
+  const child = { ...g, back: () => { try { board.comeBack?.(); } catch {} againNext = true; toGame(board); }, backLabel: 'Back to the board', fromBoard: board };
+  launch.begin({ under: launch.snapshot(), sting: false, hold: FADE.holdAgain });
+  go('starting', () => null);                          /* (the board's round is over: nothing steps or ends it again while the game opens) */
+  toGame(child);
+  return true;
+}
+
 function showResults(){
+  if (game && game.opensGames && inst && inst.next && inst.next.id){ const id = inst.next.id; inst.next = null; roundDone(); if (openFromBoard(game, id)) return; }
   roundDone();
   if (giftRun){ giftRun.cancel(); giftRun = null; }      /* (a present still floating is not opened: it may come in another round) */
   if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
@@ -541,7 +557,8 @@ function showResults(){
   const kids = seats.map((i, k) => { const r = rowOf(i, k);
     return { i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), color: crew.colorOf(i, PLAYER_COLORS[i]), value: r ? (!r.quiet && !r.health ? Number(r.value) || 0 : null) : counted ? 0 : null,
       health: r && r.health ? r.health : null }; });
-  const back = exitGame, backLabel = game.back ? 'Back to Create' : 'Home';
+  if (game.fromBoard){ try { game.fromBoard.gameDone?.({ kids: kids.map(k => ({ seat: k.i, value: k.value })), winner: inst.winner ? inst.winner() : null }); } catch {} }
+  const back = exitGame, backLabel = game.back ? game.backLabel || 'Back to Create' : 'Home';
   /* the results stage (0088) for every game that tallies: who stands, and which ending (winner, tie, team, a child alone), is planFrom's; a story, or a round
      nobody played, keeps the plain card */
   let winner = null; try { winner = inst.winner ? inst.winner() : null; } catch {}
@@ -597,7 +614,7 @@ function openPause(){
   paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
     () => { fadeOutLayer(paused); paused = null; cursor.reset(); },
     () => { fadeOutLayer(paused); paused = null; roundDone(); exitGame(); },
-    game.back ? 'Back to Create' : 'Home');
+    game.back ? game.backLabel || 'Back to Create' : 'Home');
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
   sfx.whoosh();
@@ -647,7 +664,7 @@ function checkStill(dt){
 function openStill(){
   if (lost){ lost.remove(); lost = null; }
   stillUp = true;
-  lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); exitGame(); }, game.back ? 'Back to Create' : 'Home');
+  lost = stillOverlay(game, closeStill, () => { closeStill(); roundDone(); exitGame(); }, game.back ? game.backLabel || 'Back to Create' : 'Home');
   sfx.whoosh();
 }
 function closeStill(){ if (lost){ fadeOutLayer(lost); lost = null; } stillUp = false; idle.reset(); cursor.reset(); }
