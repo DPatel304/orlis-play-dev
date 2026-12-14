@@ -537,8 +537,7 @@ class KeepItUp {
     this.fx && this.fx.draw(c);
     this._breeze(c, W, H);
     if (shook) c.restore();
-    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11) */
-    this.avatars.drawMitts(c, W, H, this.players);
+    this.avatars.drawMitts(c, W, H, this.players);   /* hands only: no Cubo along the bottom (Dharmesh, 2026-12-14) */
     this._count(c, W, H);
   }
 
