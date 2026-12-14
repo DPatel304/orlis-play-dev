@@ -399,14 +399,11 @@ function crewTick(dt){
 let introLeft = 0, introN = 0, veilIntro = false;   /* (the old 3-2-1 over the game: nothing starts it any more, 0091) */
 /* The move card: a game says which move to show (inst.card(), or null for none) and the shell draws it, the same way
    for every game: it slides in when the move changes and out when there is none. */
-const moveCard = cardTucker(), cardAt = { pose: null, high: false };
+const moveCard = cardTucker();
 function drawMoveCard(c, W, H, dt){
   let want = !hud.quiet && inst && inst.card ? inst.card() : null;
   const k = moveCard.step(want, !paused && introLeft <= 0 ? dt : 0);
-  /* (with three or four playing, the children stand right across the bottom, and the leftmost one stood under the card: it goes three rows up, over their heads) */
-  /* (decided as it slides in and kept until it has gone, so a child stepping in or out never makes it jump) */
-  if (!k || k.pose !== cardAt.pose){ cardAt.pose = k ? k.pose : null; cardAt.high = pose.players.slice(0, pose.cap).filter(p => p.present).length >= 3; }
-  if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left, high: cardAt.high });
+  if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
 }
 /* How smoothly a round ran: every frame's time, kept for the owner's Settings line (the real games and the experiments, side by side). */
 const frameMs = [];

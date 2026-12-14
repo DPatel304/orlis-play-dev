@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { timeline, steerOf, basketFor, xFor, xOfV, ROUND, FINALE, GRASS, BEATS, BIG_AT, DROPS, GOAL, goalFor, CHEER, CATCH, APPLE_R } from '../src/games/apple-catch/game.js';
+import { cardClear } from '../src/games/grid.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -50,13 +51,18 @@ test('a child\'s steer is their own lean, a little stronger so a good lean is al
   assert.ok(steerOf([0.4]) > 0.4 && steerOf([0.4]) < 1);
 });
 
+/* the home spots share the picture right of the move card's spot when two or more play */
+const home = (n, k) => { const c0 = n > 1 ? cardClear(W, H) : 0; return c0 + (k + 0.5) / n * (1 - c0); };
+test("with two or more, no basket's home spot is under the move card", () => {
+  for (const n of [2, 3, 4]){ const b = basketFor(n, W, H, 0); assert.ok((b.mid - b.half) * W >= cardClear(W, H) * W - 1, `n=${n}: the left basket starts clear of the card`); }
+});
 test('no lanes: every basket can reach both edges of the picture, from its own home spot along the bottom', () => {
   for (const n of [1, 2, 3, 4]){
     for (let k = 0; k < n; k++){
       const b = basketFor(n, W, H, k);
       assert.ok(Math.abs(xFor(-1, b) - b.lo) < 1e-9 && Math.abs(xFor(1, b) - b.hi) < 1e-9, 'all the way over: that edge');
       assert.ok(b.lo - b.half >= 0 && b.hi + b.half <= 1, 'still on the picture');
-      assert.ok(Math.abs(xFor(0, b) - b.mid) < 1e-9 && Math.abs(b.mid - Math.min(b.hi, Math.max(b.lo, (k + 0.5) / n))) < 1e-9, 'standing straight: home');
+      assert.ok(Math.abs(xFor(0, b) - b.mid) < 1e-9 && Math.abs(b.mid - Math.min(b.hi, Math.max(b.lo, home(n, k)))) < 1e-9, 'standing straight: home');
     }
   }
 });

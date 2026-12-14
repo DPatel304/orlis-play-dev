@@ -36,9 +36,12 @@ export const SLOTS = {
   goal:  [8, 0, 4, 1],      /* the goal bar, in row 0 at the centre (a dock: a game with no goal gives the row back) */
   words: [6, 1, 8, 1],      /* the hint words, under the goal bar (row 0 when there is no goal); drawn at most 6 cells wide, centred; they ease away after the start */
   card:  [1, 7, 3, 3],      /* the move card, bottom left (it slides in from the left edge) */
-  cardHigh: [1, 4, 3, 3],   /* the move card with three or four playing: three rows up, over the leftmost child's head, not over their Cubo (playtest 2026-12-13) */
   badge: [14, 9, 5, 1],     /* the game's one badge, bottom right, lined up with the right-hand end of the slot */
   panel: [1, 0, 6, 4],      /* the game's own corner, top left: scores in the first row, then chips and bars */
 };
 export const slot = (W, H, name) => cell(W, H, ...SLOTS[name]);
 export const slotBlock = (W, H, name) => block(W, H, ...SLOTS[name]);
+/* where the move card's column ends, as a share of W: the card stays in its one spot (the owner, 2026-12-14: "the move card should always be in
+   the same spot"), so the children's row starts right of this and no child stands under it (the pre-beta playtest: with three or four
+   playing, the card covered the leftmost child) */
+export const cardClear = (W, H) => { const b = slotBlock(W, H, 'card'); return (b.x + b.w) / W; };

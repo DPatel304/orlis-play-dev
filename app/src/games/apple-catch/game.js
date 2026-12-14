@@ -22,7 +22,7 @@
    The score is the team's: every child's catches add to one count; the results are one shared stand ("We did it!"). */
 import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, landSquash, crew, body, blinkAt, riderLeanOf as leanOf,
-  bird, aiOn, drawPic
+  bird, aiOn, drawPic, cardClear
 } from '../../../kit/index.js';
 import { butterfly } from './art.js';
 import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './art.js';
@@ -151,7 +151,10 @@ export const steerOf = (leans) => leans.length ? clamp(leans.reduce((a, b) => a 
 export function basketFor(n, W = 1920, H = 1080, k = 0){
   n = clamp(n || 1, 1, MAX_PLAYERS); k = clamp(k, 0, n - 1);
   const h = HOLD.h[n - 1] * H, w = HOLD.minW * h, half = w / 2 / W, lo = half + HOLD.edge, hi = 1 - half - HOLD.edge;
-  return { h, w, half, lo, hi, mid: clamp((k + 0.5) / n, lo, hi), rim: (HOLD.feet * H - HOLD.rim * h) / H };
+  /* two or more: their home spots share the picture right of the move card's spot, so the leftmost basket does not start under the card
+     (the pre-beta playtest); a basket can still roam there */
+  const c0 = n > 1 ? cardClear(W, H) : 0;
+  return { h, w, half, lo, hi, mid: clamp(c0 + (k + 0.5) / n * (1 - c0), lo, hi), rim: (HOLD.feet * H - HOLD.rim * h) / H };
 }
 /* where a basket's middle goes for a steer of -1..1 (0: home; -1, 1: that side's edge), and where a place v (0..1 across the picture) is */
 export const xFor = (steer, b) => steer < 0 ? b.mid + steer * (b.mid - b.lo) : b.mid + steer * (b.hi - b.mid);

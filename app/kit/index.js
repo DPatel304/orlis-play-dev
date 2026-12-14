@@ -49,7 +49,7 @@ export { BURST_SECS } from '../src/games/round-end.js';                        /
 export { MOMENT, momentLife, cleanMoment, MomentRun, momentStamp, MomentSlot } from '../src/games/moments.js';
 export { ResultsStage, DESIGN_W, DESIGN_H, FONT, lettering, standLandmarks } from '../src/games/results-stage.js';
 export { layoutDocks } from '../src/games/hud.js';                            /* (the rest of the HUD comes with the 2D kit) */
-export { gridOf, slot } from '../src/games/grid.js';
+export { gridOf, slot, cardClear } from '../src/games/grid.js';
 export { PACING } from '../src/games/pacing.js';
 export { assets, lock, unwrap } from '../src/games/assets/index.js';
 export { drawSun, sunPainted, SUN_EYES } from '../src/games/assets/props.js';                    /* the painted sun every outdoor game shares */

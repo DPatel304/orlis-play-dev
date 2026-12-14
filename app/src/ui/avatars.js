@@ -5,6 +5,7 @@ import { keepOut } from './keepout.js';
 import { HandFeel } from './handfeel.js';
 import { sfx } from '../audio/sound.js';
 import { fxState } from '../games/common.js';
+import { cardClear } from '../games/grid.js';
 import { crew } from './crew.js';
 import { standLandmarks } from '../games/results-stage.js';
 import { armsBigger } from '../games/round-start.js';
@@ -161,7 +162,7 @@ export class Avatars {
     for (const k of kids){ const was = this.row.x[k.i]; k.x = was == null ? k.want : was + (k.want - was) * ease; }
     /* never on top of each other, and never off the edge: in order across, each at least `gap` from the one before, then the row slid back inside */
     kids.sort((a, b) => a.x - b.x || a.i - b.i);
-    const gap = S * 0.95, lo = S * 0.5, hi = W - S * 0.5;
+    const gap = S * 0.95, lo = Math.max(S * 0.5, cardClear(W, H) * W + S * 0.42), hi = W - S * 0.5;   /* (lo: right of the move card's spot) */
     for (let n = 1; n < kids.length; n++) kids[n].x = Math.max(kids[n].x, kids[n - 1].x + gap);
     const over = kids[kids.length - 1].x - hi; if (over > 0) for (const k of kids) k.x -= over;
     for (let n = 0; n < kids.length; n++) kids[n].x = Math.max(kids[n].x, n ? kids[n - 1].x + gap : lo);

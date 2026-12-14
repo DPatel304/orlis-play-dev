@@ -106,13 +106,21 @@ test('the sweep card: Cubo bends a little and swooshes both arms low to one side
   assert.ok(c.calls.filter(x => x === 'quadraticCurveTo').length >= 5, 'swoosh lines and the little leaves are drawn');
 });
 
-/* the move card with three or four playing (playtest 2026-12-13): three rows up, over the leftmost child's head, wholly on screen */
-test('with three or four playing, the move card sits three rows above where it sits for one or two, on screen at every size', async () => {
-  const { slot } = await import('../src/games/grid.js');
+/* The move card stays in its one spot whatever the player count (the owner, 2026-12-14), and the children's row keeps clear of it: with three
+   or four playing it covered the leftmost child (the pre-beta playtest, 2026-12-13). */
+test('the move card has one spot, and the Cubo row and the mirrors start right of it', async () => {
+  const { slot, cardClear, SLOTS } = await import('../src/games/grid.js');
+  const { layout } = await import('../src/games/mirror-me/art.js');
+  assert.deepEqual(SLOTS.card, [1, 7, 3, 3], 'the move card: bottom left, as decided in 0034');
+  assert.equal(SLOTS.cardHigh, undefined, 'no second spot for the card');
   for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [2560, 1080]]){
-    const lo = slot(W, H, 'card'), hi = slot(W, H, 'cardHigh');
-    assert.ok(hi.y + hi.h <= lo.y + 1, `${W}x${H}: the high card is above the low one's top`);
-    assert.ok(hi.x >= 0 && hi.y >= 0 && hi.x + hi.w <= W && hi.y + hi.h <= H, `${W}x${H}: on screen`);
-    assert.equal(hi.x, lo.x, 'the same column, so it slides in from the same edge');
+    const s = slot(W, H, 'card'), edge = cardClear(W, H) * W;
+    assert.ok(edge >= s.x + s.w, `${W}x${H}: cardClear is at or past the card's right side`);
+    for (const n of [2, 3, 4]){
+      const m = layout(W, H, n).mirrors[0];
+      assert.ok(m.x - m.w / 2 >= edge, `${W}x${H}, ${n} playing: the first mirror starts right of the card`);
+      const last = layout(W, H, n).mirrors[n - 1];
+      assert.ok(last.x + last.w / 2 <= W, `${W}x${H}, ${n} playing: the last mirror stays on the picture`);
+    }
   }
 });

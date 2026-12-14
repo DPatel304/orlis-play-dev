@@ -4,7 +4,7 @@
    alone), a little podium where the pose to copy stands as a cardboard cut-out: the leader's cube kid with a thick white card edge. In each copier's mirror the
    cut-out's shape is a white outline (the ghost) that turns gold as they match. Figures are Strike a Pose's own kidBody and drawKid, unchanged.
    Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */
-import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn, aiOn, pic } from '../../../kit/index.js';
+import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn, aiOn, pic, cardClear } from '../../../kit/index.js';
 import { CubeKid } from '../../../kit/index.js';
 const { kidBody, REACH, drawKid, star } = CubeKid;
 import { fullPose } from './round.js';
@@ -32,7 +32,8 @@ export function layout(W, H, n){
   for (let i = 0; i < lanes; i++){
     let x, w, top;
     if (solo){ x = W * 0.68; w = Math.min(W * 0.36, 640 * u); top = H * 0.2; }
-    else { const laneW = (W * 0.9) / lanes; x = W * 0.05 + laneW * (i + 0.5); w = Math.min(laneW * 0.84, 520 * u); top = H * 0.53; }
+    /* (the mirrors start right of the move card's spot, so the first child's mirror is never under the card: the pre-beta playtest) */
+    else { const x0 = Math.max(W * 0.05, cardClear(W, H) * W + 10 * u), laneW = (W * 0.95 - x0) / lanes; x = x0 + laneW * (i + 0.5); w = Math.min(laneW * 0.84, 520 * u); top = H * 0.53; }
     const bottom = H * 0.975, h = bottom - top;
     const torso = Math.min((w - 70 * u) / (REACH.across + 0.3), (h - 90 * u) / (REACH.up + 0.45));
     mirrors.push({ x, w, top, bottom, h, torso, foot: bottom - 26 * u - torso * 0.22, frame: OBJECT[[1, 0, 2, 3][i % 4]] });
