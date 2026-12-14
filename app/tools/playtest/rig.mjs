@@ -1216,6 +1216,35 @@ export const BRAINS = {
   },
 
   /* ------------------------------------------------------------ Apple Catch: each child leans toward their own next falling apple (a basket each, in their own lane); a child a little keener than a grown-up, each a little late */
+  /* ------------------------------------------------------------ Hedgehog Hollow: reach out and bop the hedgehogs that are up (a child goes for the nearest
+     one it can reach, and leaves one that somebody nearer is already going for) */
+  'hedgehog-hollow': {
+    act(ctx, p, now){
+      const g = ctx.inst; p.mem.now = now;
+      const seat = p.slot >= 0 ? p.slot : p.idx;
+      const cands = [];
+      for (const t of (g.targets ? g.targets() : [])){
+        if (t.hog.hitBy && t.hog.hitBy.has(seat)) continue;
+        /* a hand only has to get to the edge of the face nearest the shoulders (the bop reaches t.r round it) */
+        const dy = p.J.shY - t.y, aimY = t.y + Math.sign(dy) * Math.min(Math.abs(dy), t.r * 0.6);
+        const r = p.reach(t.x, aimY);
+        if (r.kind === 'no') continue;
+        if (r.kind === 'walk' && Math.abs(t.x - p.sx) > 0.3) continue;
+        const handD = Math.hypot((t.x - (r.side === 'l' ? p.L.x : p.R.x)) * A, aimY - (r.side === 'l' ? p.L.y : p.R.y));
+        let cost = handD + (r.kind === 'walk' ? Math.abs(t.x - p.sx) : 0) + (r.kind === 'hop' ? 0.5 : r.kind === 'bend' ? 0.2 : 0) - (t.gold ? 0.3 : 0);
+        for (const q of ctx.world.persons) if (q !== p && !q.lapse && q.tgt === t.hog && Math.abs(q.sx - t.x) < Math.abs(p.sx - t.x)) cost += 0.8;
+        cands.push({ t, r, cost, aimY });
+      }
+      cands.sort((a, b) => a.cost - b.cost);
+      const pick = cands[0];
+      if (!pick){ p.tgt = null; p.state = 'idle'; idleStance(p, now, 0.5 + (p.idx - (ctx.world.persons.length - 1) / 2) * 0.2); return; }
+      p.tgt = pick.t.hog; p.state = 'on';
+      const side = pick.r.side;
+      p.approach(pick.t.x, pick.aimY, now, { hand: side });
+      p.other(side).goal(p.shoulderOf(side === 'l' ? 'r' : 'l').x, p.J.shY + p.armLen * p.k * 0.5, now);
+    }
+  },
+
   'apple-catch': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;

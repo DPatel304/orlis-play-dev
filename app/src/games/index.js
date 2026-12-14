@@ -31,6 +31,7 @@ import appleCatch from './apple-catch/game.js';
 import pipsWayHome from './pips-way-home/game.js';
 import tumbleTown from './tumble-town/game.js';
 import pterrySky from './ptero-flight/game.js';
+import hedgehogHollow from './hedgehog-hollow/game.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
@@ -59,7 +60,7 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Pop Party 2.5D: the same game with the painted Spring pictures standing at depths and a slow camera swaying round the stage; a test game, compared with Pop Party 3D) */
 /* (Pop Party 3D: the same game as Pop Party drawn in real 3D on the 3D Spring meadow, to compare 2D, 2.5D and 3D (the owner, 2026-12-11); a test game) */
 /* (Spring Sandbox: a 3D asset viewer, never a game: Cubo walked with the arrow keys round a small Spring meadow and ten Spring things made in Blender, to judge the 3D look (the owner, 2026-12-13, 0155); Summer Sandbox: the same on the Summer beach) */
-export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d, springSandbox, summerSandbox]
+export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d, springSandbox, summerSandbox, hedgehogHollow]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.

@@ -50,3 +50,5 @@ export { startTheme, themePieces, THEME_KIT, VIEWS, BASE, BASE_GROUPS, baseFor }
 export { CARD, MOTION, POSES, POSE_NAMES, FACES, FACE_NAMES, frameAt, drawCard, figureCard, CARD_HOLD, cardTucker } from '../games/figure.js';
 export { drawPad, drawCue, cueStep, hexPath, PAD_R, SNAP_BEATS, CUE_FAR } from '../ui/glow-pad.js';   /* the glow pad: one hexagon drum pad, any colour (moved from Glow Beats, 2026-12-14) */
 export { drawPop, popBehind } from '../ui/touch-pop.js';
+/* ---------- 10. The hedgehog behind a rock, and its garden clearing seen from above (Hedgehog Hollow; moved to the kit for its cover, 0151) ---------- */
+export { hedgehog, paws as hedgehogPaws, dizzyStars, burrow, dugEarth, garden as hedgehogGarden, CLEARING, GARDEN } from '../ui/hedgehog.js';
