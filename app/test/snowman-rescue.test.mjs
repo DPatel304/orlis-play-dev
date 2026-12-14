@@ -9,7 +9,8 @@ import { pose } from '../src/tracking/pose.js';
 import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT, AUTO_AT, WIN_SECS, LIMIT } from '../src/games/snowman-rescue/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { hasArt } from '../src/ui/covers.js';
-import { coverArt } from '../src/games/snowman-rescue/art.js';
+import { coverArt, boardOf, spaceAt, TILE_R } from '../src/games/snowman-rescue/art.js';
+import { slot } from '../src/games/grid.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const counting = () => { const st = { depth: 0, min: 0 }; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : k === 'save' ? () => { st.depth++; return undefined; } : k === 'restore' ? () => { st.depth--; st.min = Math.min(st.min, st.depth); return undefined; } : f, set: () => true, apply: () => p }); return { c: p, st }; };
@@ -165,4 +166,16 @@ test('a time limit (the playtest, 2026-12-11: one game of four was still going a
   g.t = LIMIT - 0.01; step(g, 0.1);
   assert.equal(g.b.won, true); assert.equal(g.phase, 'win');
   until(g, () => g.over, WIN_SECS + 1); assert.equal(g.over, true, 'then the game ends as a win does');
+});
+
+test("the move card never covers the ring: every space and its piece stay right of the card, and the ring's right end stays put", () => {
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [800, 600], [2560, 1080]]){
+    const B = boardOf(w, h), card = slot(w, h, 'card'), n = SPACES.length;
+    for (let i = 0; i < n; i++){
+      const p = spaceAt(B, i, n), r = TILE_R * B.u * p.k * 1.05;
+      if (p.y + r * 0.66 < card.y || p.y - r * 1.6 > card.y + card.h) continue;
+      assert.ok(p.x - r > card.x + card.w, `space ${i} clears the card at ${w}x${h}`);
+    }
+    assert.ok(Math.abs(B.cx + B.rx - (w / 2 + Math.min(w * 0.4, 770 * B.u))) < 0.5, `the right end stays at ${w}x${h}`);
+  }
 });
