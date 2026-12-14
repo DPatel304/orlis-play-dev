@@ -197,7 +197,7 @@ class GardenGrow {
       /* the cloud glides over the flower it is watering (so the rain lands on it), staying in the child's part */
       if (this.cx[i] == null) this.cx[i] = (x0 + x1) / 2;
       const cwh = this._cloudW(x1 - x0) / 2, aim = this.aim(i);
-      if (aim != null) this.cx[i] += (clamp(aim, x0 + cwh * 0.5, x1 - cwh * 0.5) - this.cx[i]) * Math.min(1, dt * 1.5);
+      if (aim != null) this.cx[i] += (clamp(aim, Math.max(x0 + cwh * 0.5, cwh + 0.01), Math.min(x1 - cwh * 0.5, 1 - cwh - 0.01)) - this.cx[i]) * Math.min(1, dt * 1.5);   /* (and never off the picture) */
       if (r < 0.02) continue;
       const s = this._target(x0, x1, this.cx[i]);
       if (s) this._water(s, r * RAIN.rate * boost * dt, i);
