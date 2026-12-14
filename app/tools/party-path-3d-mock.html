@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Path 3D look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Party Path in 3D (a mock-up, not the game): the big Spring board seen at an angle. The Spring Blender things (spring-tree, spring-cottage, spring-pond,
+   spring-blossom-bush, spring-rocks, spring-hedge, spring-fence), the base play pieces on the spaces (base-present, base-star, base-puddle), the 3D Cubo
+   crew, the HUD drawn on top. The flowers and the golden sunflower are a rough code layout only (0158).
+     ?view=overview | roll | fork | wheel | cover      window.__ready is set when drawn. */
+import * as THREE from 'three';
+import { model } from '../src/ui/model-slots.js';
+import { alpha, color, installPaperCut, crew, portrait } from '../src/kit2d/index.js';
+import { buildCharacter, poseCharacter, faceTo } from '../src/kit3d/character.js';
+import { LOOK } from '../src/kit3d/look.js';
+import { strong } from '../src/kit3d/look.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { makeCover } from '../src/ui/covers.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const view = new URLSearchParams(location.search).get('view') || 'overview';
+await document.fonts.load('700 20px Fredoka').catch(() => {});
+const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond', 'spring-blossom-bush', 'spring-rocks', 'spring-hedge', 'spring-fence', 'base-present', 'base-star', 'base-puddle', 'spring-bluebird'];
+SLOTS.forEach(model);
+for (let i = 0; i < 600 && !SLOTS.every(s => model(s)); i++) await new Promise(r => setTimeout(r, 50));
+
+function words(text, x, y, size, fill = '#fff'){
+  c.save(); c.font = `700 ${size}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineJoin = 'round'; c.lineWidth = size * 0.16; c.strokeStyle = '#2f2b45'; c.strokeText(text, x, y);
+  c.fillStyle = fill; c.fillText(text, x, y); c.restore();
+}
+const WW = 4800, WH = 2700;
+let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pt = (x, y) => [x * WW, y * WH];
+/* the loop's waypoints (fractions of the world), clockwise from the start at Cubo's house */
+const LOOP = [[0.16, 0.78], [0.1, 0.6], [0.12, 0.38], [0.2, 0.2], [0.34, 0.12], [0.5, 0.15], [0.62, 0.1], [0.78, 0.14], [0.9, 0.26], [0.9, 0.46], [0.84, 0.62], [0.88, 0.8], [0.76, 0.9], [0.6, 0.86], [0.46, 0.9], [0.32, 0.88]].map(([x, y]) => pt(x, y));
+const POND = [[0.34, 0.12], [0.4, 0.32], [0.46, 0.52], [0.46, 0.7], [0.46, 0.9]].map(([x, y]) => pt(x, y));        /* stepping stones, top to bottom */
+const LANE = [[0.9, 0.46], [0.76, 0.48], [0.66, 0.6], [0.6, 0.86]].map(([x, y]) => pt(x, y));                      /* through the orchard */
+function spline(P, closed, step){
+  const out = [], n = P.length, get = (i) => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))];
+  const segs = closed ? n : n - 1, dense = [];
+  for (let i = 0; i < segs; i++) for (let t = 0; t < 1; t += 0.02){
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2), t2 = t * t, t3 = t2 * t;
+    dense.push([0, 1].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+  }
+  if (!closed) dense.push(P[n - 1]);
+  let acc = step; for (let i = 0; i < dense.length; i++){
+    if (i){ acc += Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]); }
+    if (acc >= step){ out.push(dense[i]); acc = 0; }
+  }
+  return { spaces: out, line: dense };
+}
+const main = spline(LOOP, true, 205), pond = spline(POND, false, 205), lane = spline(LANE, false, 205);
+pond.spaces = pond.spaces.slice(1, -1); lane.spaces = lane.spaces.slice(1, -1);
+const SPACES = [...main.spaces.map((p, k) => ({ p, k, on: 'main' })), ...pond.spaces.map((p, k) => ({ p, k, on: 'pond' })), ...lane.spaces.map((p, k) => ({ p, k, on: 'lane' }))];
+const kindOf = (s) => s.on === 'pond' ? 'stone' : s.k === 0 && s.on === 'main' ? 'start' : s.on === 'main' && s.k === 31 ? 'sun' :
+  s.k % 7 === 3 ? 'present' : s.k % 9 === 5 ? 'puddle' : s.k % 11 === 8 ? 'bird' : 'flower';
+
+function flowerIcon(c, x, y, r, col){
+  c.save(); c.fillStyle = color(col);
+  for (let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.45, 0, 7); c.fill(); }
+  c.fillStyle = color('touch.sunflower'); c.beginPath(); c.arc(x, y, r * 0.35, 0, 7); c.fill(); c.restore();
+}
+function sunflower(c, x, y, r, glow = true){
+  if (glow){ c.fillStyle = alpha('touch.sunflower', 0.35); c.beginPath(); c.arc(x, y, r * 1.9, 0, 7); c.fill(); }
+  c.save(); c.fillStyle = color('touch.sunflower');
+  for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6; c.beginPath(); c.ellipse(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 0.42, r * 0.2, a, 0, 7); c.fill(); }
+  c.fillStyle = color('earth.bark'); c.beginPath(); c.arc(x, y, r * 0.48, 0, 7); c.fill(); c.restore();
+}
+
+/* ---- the 3D board: 1 unit = 100 world pixels; x across, z towards the camera ---- */
+const U3 = (p) => [p[0] / 100 - 24, p[1] / 100 - 13.5];
+const scene = new THREE.Scene(); scene.background = new THREE.Color(color('sky.horizon'));
+scene.fog = new THREE.Fog(color('sky.horizon'), 55, 120);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.6));
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(-10, 25, 14); scene.add(sun);
+const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), lam('meadow.grass')); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+function put(slot, x, z, size, { by = 'w', rot = 0, y = 0 } = {}){
+  const g = model(slot); if (!g) return null; const m = new THREE.Mesh(g, flat);
+  g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3());
+  const k = size / (by === 'h' ? s.y : Math.max(s.x, s.z)); m.scale.setScalar(k); m.position.set(x, y - g.boundingBox.min.y * k, z); m.rotation.y = rot; scene.add(m); return m;
+}
+const at3 = (wx, wy) => U3(pt(wx, wy));
+/* scenery */
+for (const [x, y, k] of [[0.42, 0.36, 1], [0.5, 0.62, 0.9], [0.38, 0.62, 0.7]]){ const [X, Z] = at3(x, y); put('spring-pond', X, Z, 8.5 * k); }
+for (let i = 0; i < 9; i++){ const [X, Z] = at3(0.66 + (i % 3) * 0.075, 0.36 + Math.floor(i / 3) * 0.13 + (i % 2) * 0.03); put('spring-tree', X, Z, 3.4, { by: 'h', rot: i }); }
+{ const [X, Z] = at3(0.23, 0.66); put('spring-cottage', X, Z, 4.2, { rot: 0.3 }); }
+for (let i = 0; i < 4; i++){ const [X, Z] = at3(0.17 + i * 0.035, 0.74); put('spring-fence', X, Z, 1.7, { rot: 0 }); }
+for (let i = 0; i < 12; i++){ const [X, Z] = at3(0.2 + (i % 4) * 0.045, 0.3 + Math.floor(i / 4) * 0.07); put('spring-blossom-bush', X, Z, 1.3, { rot: i }); }
+for (let i = 0; i < 3; i++){ const [X, Z] = at3(0.76 + i * 0.04, 0.27 + (i % 2) * 0.03); put('spring-rocks', X, Z, 2 + i * 0.4, { rot: i }); }
+{ const [X, Z] = at3(0.6, 0.73); put('spring-hedge', X, Z, 3.4, { rot: 0.4 }); }
+for (let i = 0; i < 60; i++){ const x = rnd() * 1.3 - 0.15, y = rnd() * 1.3 - 0.15; if (x > 0.05 && x < 0.95 && y > 0.05 && y < 0.95) continue; const [X, Z] = at3(x, y); put('spring-tree', X, Z, 3 + rnd() * 1.5, { by: 'h', rot: i }); }
+/* the paths: flat sand discs along the line */
+const sandM = lam('earth.sand'), disc = new THREE.CircleGeometry(0.7, 24);
+for (const L of [main.line, lane.line]) for (let i = 0; i < L.length; i += 2){ const [X, Z] = U3(L[i]); const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.02, Z); scene.add(d); }
+/* the spaces */
+const TOP = { flower: 'meadow.fresh', present: 'touch.bubblegum', puddle: 'touch.skyBlue', bird: 'touch.grape', start: 'ui.gold', sun: 'touch.sunflower' };
+const cyl = new THREE.CylinderGeometry(0.62, 0.66, 0.2, 32), rim = new THREE.CylinderGeometry(0.72, 0.74, 0.16, 32), white = lam('ui.paper');
+function flower3(X, Z, s, y = 0.22){
+  const g = new THREE.Group(), pet = lam('touch.cherry'), mid = lam('touch.sunflower'), sp = new THREE.SphereGeometry(0.16 * s, 12, 8);
+  for (let i = 0; i < 5; i++){ const m = new THREE.Mesh(sp, pet); const a = i * Math.PI * 2 / 5; m.position.set(Math.cos(a) * 0.2 * s, 0, Math.sin(a) * 0.2 * s); m.scale.y = 0.45; g.add(m); }
+  const m = new THREE.Mesh(sp, mid); m.scale.set(0.8, 0.6, 0.8); m.position.y = 0.03; g.add(m); g.position.set(X, y, Z); scene.add(g);
+}
+function sunflower3(X, Z, s){
+  const g = new THREE.Group(), stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * s, 0.1 * s, 2 * s, 10), lam('meadow.leaf')); stalk.position.y = s; g.add(stalk);
+  const head = new THREE.Group(); head.position.y = 2 * s; head.rotation.x = 0.5; g.add(head);
+  const pm = lam('touch.sunflower'), pg = new THREE.SphereGeometry(0.3 * s, 12, 8);
+  for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(pg, pm); const a = i * Math.PI / 6; m.position.set(Math.cos(a) * 0.55 * s, Math.sin(a) * 0.55 * s, 0); m.scale.set(1, 0.5, 0.3); m.rotation.z = a; head.add(m); }
+  const ctr = new THREE.Mesh(new THREE.SphereGeometry(0.36 * s, 16, 10), lam('earth.bark')); ctr.scale.z = 0.4; ctr.position.z = 0.05; head.add(ctr);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(1.4 * s, 32), new THREE.MeshBasicMaterial({ color: strong('touch.sunflower'), transparent: true, opacity: 0.35 })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.25; g.add(glow);
+  g.position.set(X, 0, Z); scene.add(g);
+}
+let SUN = null;
+for (const s of SPACES){
+  const [X, Z] = U3(s.p), kind = kindOf(s);
+  if (kind === 'stone'){ put('spring-rocks', X, Z, 1.4, { rot: s.k }); continue; }
+  const r = new THREE.Mesh(rim, white); r.position.set(X, 0.08, Z); scene.add(r);
+  const t = new THREE.Mesh(cyl, lam(TOP[kind])); t.position.set(X, 0.12, Z); scene.add(t);
+  if (kind === 'flower') flower3(X, Z, 1);
+  else if (kind === 'present') put('base-present', X, Z, 0.7, { y: 0.22, rot: 0.4 });
+  else if (kind === 'puddle') put('base-puddle', X, Z, 1, { y: 0.21 });
+  else if (kind === 'bird') put('spring-bluebird', X, Z, 0.8, { y: 0.22, by: 'h', rot: -0.5 });
+  else if (kind === 'start') put('base-star', X, Z, 0.8, { y: 0.22, by: 'h' });
+  else if (kind === 'sun'){ sunflower3(X, Z, 0.9); SUN = [X, Z]; }
+}
+/* the crew */
+const near = (x, y) => SPACES.reduce((b, s, i) => s.on === 'main' && Math.hypot(s.p[0] - x * WW, s.p[1] - y * WH) < Math.hypot(SPACES[b].p[0] - x * WW, SPACES[b].p[1] - y * WH) ? i : b, 0);
+const FORK = near(0.9, 0.46), R0 = near(0.7, 0.88);
+const kids = [];
+function kid(i, sp, dx = 0, dz = 0, pose = 'stand', air = 0){
+  const R = buildCharacter(LOOK, crew.lookOf(i)); faceTo(R, 'front');
+  const [X, Z] = U3(SPACES[sp].p);
+  poseCharacter(R, LOOK, { X: X + dx, Z: -(Z + dz), t: pose === 'jump' ? 0.4 : 0.3, pose, air: 0.22 + air, scale: 1.3 }, 0.016);
+  R.root.scale.setScalar(1.3);
+  scene.add(R.root); kids[i] = [X + dx, 0.22 + air + 1.6, Z + dz]; return R;
+}
+/* the camera */
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.outputColorSpace = THREE.SRGBColorSpace;
+const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 300);
+function look(tx, tz, dist, pitch){ cam.position.set(tx, Math.sin(pitch) * dist, tz + Math.cos(pitch) * dist); cam.lookAt(tx, 0, tz); cam.updateMatrixWorld(); }
+const scr = (p) => { const v = new THREE.Vector3(...p).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+function die(x, y, s, n, col){
+  c.save(); c.translate(x, y); c.rotate(-0.12);
+  c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.roundRect(-s / 2 + 6, -s / 2 + 10, s, s, s * 0.22); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-s / 2, -s / 2, s, s, s * 0.22); c.fill();
+  c.lineWidth = s * 0.07; c.strokeStyle = col; c.stroke();
+  const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n];
+  c.fillStyle = col; for (const [a, b] of P){ c.beginPath(); c.arc(a * s * 0.24, b * s * 0.24, s * 0.09, 0, 7); c.fill(); }
+  c.restore();
+}
+function arrow(x, y, dir, col){
+  c.save(); c.translate(x, y); c.scale(dir, 1); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 10; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(-50, -30); c.lineTo(10, -30); c.lineTo(10, -65); c.lineTo(75, 0); c.lineTo(10, 65); c.lineTo(10, 30); c.lineTo(-50, 30); c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+/* each child's corner: their face and their bunch of flowers (no numbers, 0088) */
+function corners(bunch = [5, 3, 6, 4], gold = [1, 0, 1, 0]){
+  const pos = [[0.075, 0.1], [0.925, 0.1], [0.075, 0.9], [0.925, 0.9]];
+  pos.forEach(([px, py], i) => {
+    const x = W * px, y = H * py, w = W * 0.13, h = H * 0.13, left = px < 0.5;
+    c.save(); c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); c.fill();
+    c.lineWidth = 7; c.strokeStyle = PLAYER_COLORS[i]; c.stroke(); c.restore();
+    const fx = left ? x - w * 0.27 : x + w * 0.27;
+    portrait(c, fx, y, h * 0.72, crew.lookOf(i), 0.5);
+    for (let k = 0; k < bunch[i]; k++){
+      const bx = (left ? x - w * 0.02 : x - w * 0.46) + (k % 4) * h * 0.18 + h * 0.05, by = y - h * 0.16 + Math.floor(k / 4) * h * 0.3;
+      flowerIcon(c, bx, by, h * 0.11, ['touch.cherry', 'touch.grape', 'touch.tangerine', 'touch.bubblegum'][k % 4]);
+    }
+    if (gold[i]) sunflower(c, left ? x + w * 0.42 : x - w * 0.42, y - h * 0.42, h * 0.16, false);
+  });
+}
+
+if (view === 'overview'){
+  [[0, 4, 0], [1, 4, 0.9], [2, 12, 0], [3, 22, 0]].forEach(([i, k, dx]) => kid(i, SPACES.findIndex(s => s.on === 'main' && s.k === k), dx));
+  look(0, 1.5, 38, 0.9);
+} else if (view === 'roll'){
+  kid(0, R0, -0.5, 0, 'jump', 0.6); kid(1, R0, 0.6, 0, 'jump', 0.6); kid(2, R0 - 2); kid(3, R0 + 3);
+  const [X, Z] = U3(SPACES[R0].p); look(X, Z - 1, 13, 0.9);
+} else if (view === 'fork'){
+  kid(2, FORK); kid(0, FORK - 2); kid(1, FORK - 3, 0.5);
+  const [X, Z] = U3(SPACES[FORK].p); look(X - 1.5, Z, 13, 0.85);
+} else if (view === 'wheel'){
+  kid(0, R0); kid(1, R0 + 1); const [X, Z] = U3(SPACES[R0].p); look(X, Z - 1, 13, 0.9);
+} else {
+  [0, 1, 2, 3].forEach(i => kid(i, SPACES.findIndex(s => s.on === 'main' && s.k === 29 + (i % 2)), (i - 1.5) * 0.6));
+  look(SUN[0] + 1, SUN[1] + 0.5, 11, 0.62);
+}
+gl.render(scene, cam);
+c.drawImage(gl.domElement, 0, 0, W, H);
+if (view === 'overview') words('The whole board', W / 2, H * 0.08, H * 0.06);
+else if (view === 'roll'){
+  const a = scr(kids[0]), b = scr(kids[1]);
+  die(a[0] - 40, a[1] - 110, 120, 5, PLAYER_COLORS[0]); die(b[0] + 50, b[1] - 100, 120, 3, PLAYER_COLORS[1]);
+  corners(); words('Jump to roll!', W / 2, H * 0.12, H * 0.09);
+} else if (view === 'fork'){
+  const [x, y] = scr(kids[2]); arrow(x - 220, y + 60, -1, PLAYER_COLORS[2]); arrow(x + 220, y + 60, 1, PLAYER_COLORS[2]);
+  corners(); words('Lean to choose!', W / 2, H * 0.17, H * 0.1);
+} else if (view === 'wheel'){
+  corners(); c.fillStyle = 'rgba(30,26,60,0.55)'; c.fillRect(0, 0, W, H);
+  words('Game time!', W / 2, H * 0.16, H * 0.1);
+  [['leaf-pile', 'Leaf Pile'], ['pop-party', 'Pop Party'], ['keep-it-up', 'Keep It Up']].forEach(([id, name], k) => {
+    const mid = k === 1, cw = mid ? W * 0.3 : W * 0.22, ch = cw * 0.625, x = W * (0.2 + 0.3 * k), y = H * 0.55;
+    const cov = makeCover({ id, name }, { w: 960, h: 600 });
+    c.save(); c.globalAlpha = mid ? 1 : 0.7; c.translate(x, y); c.rotate((k - 1) * 0.06);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.roundRect(-cw / 2 + 8, -ch / 2 + 14, cw, ch, 28); c.fill();
+    c.beginPath(); c.roundRect(-cw / 2, -ch / 2, cw, ch, 28); c.save(); c.clip();
+    if (cov) c.drawImage(cov.cover || cov.art, -cw / 2, -ch / 2, cw, ch);
+    c.restore(); c.lineWidth = mid ? 12 : 6; c.strokeStyle = mid ? color('touch.sunflower') : '#fff'; c.stroke(); c.restore();
+    words(name, x, y + ch / 2 + H * 0.06, mid ? H * 0.07 : H * 0.045);
+  });
+} else { c.fillStyle = 'rgba(30,26,60,0.15)'; c.fillRect(0, 0, W, H); words('Party Path', W / 2, H * 0.78, H * 0.17); }
+window.__ready = true;
+</script>
+</body></html>
