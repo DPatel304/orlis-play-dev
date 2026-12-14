@@ -131,6 +131,21 @@ export function toySprite(name){
   const cv = sprite(`pf|${name}|${u}${im ? '|' + chosen(art[0]) : ''}`, w, h, (g) => { g.save(); g.translate(ox, oy); g.scale(u, u); paint({ g, u }); g.restore(); });
   return cv && { cv, ox, oy, u, w, h };
 }
+/* the calm version of a picture (0161: busy scenes calm down; Tiny Dash's room first): its colours a third less strong and a soft pale wash over
+   it, so the far scenery sits back and the track, the obstacles and the runners read first. g is the picture's own canvas (transparent kept). */
+export function calmOver(g, w, h){
+  g.save();
+  g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.35; g.fillStyle = color('shade.paper'); g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.24; g.fillStyle = color('zone.rugWall'); g.fillRect(0, 0, w, h);
+  g.restore();
+  /* (the saturation pass paints where the picture was empty too: keep only the picture's own pixels) */
+}
+/* a toy's calm sprite (made once from its sprite) */
+export function calmToySprite(name){
+  const sp = toySprite(name); if (!sp) return null;
+  const cv = sprite(`pfcalm|${name}|${sp.u}|${sp.w}x${sp.h}`, sp.w, sp.h, (g) => { g.drawImage(sp.cv, 0, 0); calmOver(g, sp.w, sp.h); g.globalCompositeOperation = 'destination-in'; g.drawImage(sp.cv, 0, 0); });
+  return cv && { ...sp, cv };
+}
 export const TOY_NAMES = () => Object.keys(TOYS);
 export const warmToy = (name) => { const T = TOYS[name]; return !T || T.live ? true : !!toySprite(name); };
 
@@ -381,7 +396,7 @@ export const floorQuad = (P, x0, x1, z0, z1, y = 0) => { const k0 = P.k(Math.max
 /* how far in front of the camera's picture plane the zones that fly a thing past the runners treat Z < 0: the thing zooms off the top of the picture (we run under it) */
 export const passZ = (Z) => Z < 0 ? Z * 3.4 : Z;
 
-/* laying a toy down: base middle at world (X, Z), height o.y above the floor; o.s scales, o.flip mirrors, o.alpha fades. Past 52 RH a toy fades in (no haze: only the far silhouettes are hazy). A live toy is painted
+/* laying a toy down: base middle at world (X, Z), height o.y above the floor; o.s scales, o.flip mirrors, o.alpha fades, o.calm draws its calm version (calmToySprite). Past 52 RH a toy fades in (no haze: only the far silhouettes are hazy). A live toy is painted
    directly (its shapes are in RH, so the canvas is scaled to the toy's size here). */
 export function put(c2, P, name, X, Z, o = {}){
   const T = TOYS[name]; if (!T) return;
@@ -389,7 +404,7 @@ export function put(c2, P, name, X, Z, o = {}){
   const a = (o.alpha == null ? 1 : o.alpha) * (1 - smooth(Z, 57, 65));
   if (a < 0.02) return;
   if (T.live){ if (T.paint) liveToy(c2, P, T, X, Z, o, a); else if (name === 'fringe') hem(c2, P, Z, a); else slatBoard(c2, P, Z, a); probe('toy ' + name); return; }
-  const sp = toySprite(name); if (!sp) return;
+  const sp = (o.calm && calmToySprite(name)) || toySprite(name); if (!sp) return;
   const f = P.rp * k * (o.s || 1) / sp.u, x = sxP(P, X, k), y = syP(P, o.y || 0, k), w = sp.w * f, h = sp.h * f;
   if (x + w < 0 || x - w > P.W || w > 9000) return;
   const dy = y - sp.oy * f; if (dy > P.H || dy + h < 0) return;
@@ -550,4 +565,4 @@ export function tumbler(c2, P, X, Z, air, rot, look, t, { scale = 1, pose = 'hop
    game's code in its own folder, the art shared). */
 /* Everything above as one object, for a game that draws the playroom with the whole toolkit (Tiny Dash: `Playroom as A`); the kit exports it (0140: a
    game's code in its own folder, the art shared). */
-export const Playroom = { BZ, CEIL, D0, EL, EYE, FEET, LANE, PG, RHF, ROW, RR, RUG_END, RUG_START, RUG_X, SPEED, STAR, TAU, TOYS, TOY_NAMES, TUNNEL, UN, addPoly, bake, ball, bridge, c, camera, clamp, cube, edge, face, floorQuad, footprint, groundShadow, ha, hem, isBaked, lanesFor, lerp, mix, obj, passZ, probe, puddle, put, putXY, rugStripes, runner, shadow, slatBoard, smooth, spritePic, stackOf, sxP, syP, text, toySprite, track, tumbler, warmToy };
+export const Playroom = { BZ, CEIL, D0, EL, EYE, FEET, LANE, PG, RHF, ROW, RR, RUG_END, RUG_START, RUG_X, SPEED, STAR, TAU, TOYS, TOY_NAMES, TUNNEL, UN, addPoly, bake, ball, bridge, c, camera, clamp, cube, edge, face, floorQuad, footprint, groundShadow, ha, hem, isBaked, lanesFor, lerp, mix, obj, passZ, probe, puddle, put, putXY, rugStripes, runner, shadow, slatBoard, smooth, spritePic, stackOf, sxP, syP, text, toySprite, calmToySprite, calmOver, track, tumbler, warmToy };
