@@ -1,5 +1,5 @@
 # 0034: The HUD: fixed anchors and flexible docks on the 20 x 11 grid
-Status: Accepted; its faces-only row for Pop Party is superseded by 0083
+Status: Accepted; its faces-only row for Pop Party is superseded by 0083; its move card spot by 0157
 Date: 2026-11-20
 
 ## Context
