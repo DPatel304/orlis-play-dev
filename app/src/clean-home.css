@@ -108,6 +108,8 @@ body.remote .htile.kfocus{ outline:none; }
 /* a game to get: its Get pill (top right) and, while it downloads, its progress along the bottom */
 .getpill{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); display:inline-flex; align-items:center; gap:calc(var(--u)*.6); padding:calc(var(--u)*.5) calc(var(--u)*1.6) calc(var(--u)*.5) calc(var(--u)*1); border-radius:var(--pill); background:#fff; color:var(--ink); font:700 calc(var(--u)*2.6) var(--ui); box-shadow:var(--soft); }
 .getpill svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+/* one list (one-list.js): a game not on this PC yet wears a small round download mark; picked, it downloads with the bar */
+.getpill.dl{ padding:calc(var(--u)*.7); }
 .gotbar{ position:absolute; left:0; right:0; bottom:0; height:calc(var(--u)*1.4); background:rgba(29,27,46,.45); opacity:0; transition:opacity var(--t-fast); } .gotbar i{ display:block; height:100%; width:var(--got,0%); background:var(--grad); transition:width .25s linear; }
 .htile.getting .gotbar{ opacity:1; } .htile.getting .getpill{ display:none; }
 .htile.getting::after{ content:attr(data-got); position:absolute; right:calc(var(--u)*1.4); top:calc(var(--u)*1.2); padding:calc(var(--u)*.5) calc(var(--u)*1.6); border-radius:var(--pill); background:#fff; color:var(--ink); font:700 calc(var(--u)*2.6) var(--ui); }

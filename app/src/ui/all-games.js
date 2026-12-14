@@ -17,6 +17,8 @@ import { account } from './account.js';
 import { faceOf } from './avatar-maker.js';
 import { appMode } from './mode.js';
 import { launch } from './launch.js';
+import { notHereGames, getFirst } from './one-list.js';
+import { toast } from './toast.js';
 import { makeShots } from './shots.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { hasArt } from './covers.js';
@@ -45,7 +47,9 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const s = screen('allgames' + (calmerMotion() ? ' calm' : ''));
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
   const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];
-  const pool = GAMES.concat(labs).filter(g => (showHidden || onShow(g)));
+  const here = GAMES.concat(labs).filter(g => (showHidden || onShow(g)));
+  /* one list (one-list.js): the family's server games not on this PC yet are here too, with a download mark; picked, one downloads first */
+  const pool = account.waiting || appMode.creator() ? here : here.concat(notHereGames({ pool: here, show: (g) => showHidden || onShow(g) }));
   const made = account.waiting || appMode.creator() ? [] : creations.items.map(madeGame);
   const season = homeTheme();       /* (0150: the season's games first, while one is on; Home's season tile opens here) */
   const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered(), season: season ? { title: SEASON_TITLES[season], games: seasonGames(season, pool) } : null, worlds: worldSections(pool) });
@@ -90,6 +94,7 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
     if (!el.classList.contains('covered')) el.classList.add('bare');
     if (item.made){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(g.made.makerId, 96)); el.appendChild(by); }
     if (needsTablet(g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
+    if (g.discover) el.insertAdjacentHTML('beforeend', `<span class="getpill dl" aria-label="Downloads when played">${icon('get')}</span><span class="gotbar"><i></i></span>`);
     return t;
   };
   sections.forEach((sec, si) => {
@@ -174,11 +179,20 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   if (sections.length) focusAt(pos, { quiet: true });
 
   /* ---------- picking ---------- */
-  function activate(t){
-    if (going || sheet) return;
-    const g = t.item.g;
+  let getting = false;
+  async function activate(t){
+    if (going || sheet || getting) return;
+    let g = t.item.g;
     focusAt({ sec: t.sec, idx: t.idx }, { quiet: true });
     sfx.select();
+    /* a game not on this PC yet downloads first, its progress on the tile (one-list.js) */
+    if (g.discover){
+      getting = true;
+      try { g = await getFirst(g, t.el); }
+      catch (e){ toast(e.message || 'That didn’t download. Try again.', { bad: true }); return; }
+      finally { getting = false; }
+      if (!s.isConnected || !g) return;
+    }
     going = { t: 0, g };
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);

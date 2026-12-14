@@ -31,6 +31,7 @@ import { faceOf } from './avatar-maker.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library } from './library.js';
+import { notHereGames } from './one-list.js';
 import { toast } from './toast.js';
 import { wardrobe } from './gifts.js';
 import { FLAGS } from '../flags.js';
@@ -127,7 +128,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const waiting = account.waiting;
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
   const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];   /* (the test games: Settings > Testing > Test games) */
-  const pool = GAMES.concat(labs).filter(g => (showHidden || onShow(g)) && (!waiting || STARTER_GAMES.includes(g.id)));
+  const here = GAMES.concat(labs).filter(g => (showHidden || onShow(g)) && (!waiting || STARTER_GAMES.includes(g.id)));
+  /* one list (one-list.js): the family's server games not on this PC yet join the games that are, each with a download mark; picked, it downloads first (not in the Creator app) */
+  const pool = waiting || discovering || appMode.creator() ? here : here.concat(notHereGames({ pool: here, show: (g) => showHidden || onShow(g) }));
   /* Discover's games not on this PC yet: a stand-in each that knows its entry (this week's featured first) */
   const standIn = (e) => ({ id: e.id, name: e.name, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'), store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '' }, discover: e });
   const games = waiting ? [] : ((week.store && week.store.games) || []);
@@ -142,14 +145,14 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const play = playItems({ pool, played, last: lastId });
   const fresh = waiting || discovering ? [] : newForYou({
     slots: week.featuredSlots(),
-    have: (id) => pool.find(g => g.id === id) || null,
+    have: (id) => here.find(g => g.id === id) || null,
     stand: (s) => s.builtIn || !s.version ? null : standIn(s),
     pool, played, last: lastId, play
   });
   /* the week's gifts (0106, 0107): the very top row while a present is unopened. Each is on its game's cover; a game the family does not have is a Get tile; the third is for any game. */
   const giftTiles = !FLAGS.GIFTS || discovering || waiting || appMode.creator() || !account.signedIn ? [] : giftItems({
     gifts: week.gifts && week.gifts.gifts, owned: wardrobe(),
-    have: (id) => pool.find(g => g.id === id) || null,
+    have: (id) => here.find(g => g.id === id) || null,
     stand: (id) => { const e = ((week.store && week.store.games) || []).find(x => x.id === id); return e && e.version ? standIn(e) : null; }
   });
   let rows, nothing = '';
@@ -165,9 +168,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
-  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: false, make: canMake }), gifts: giftTiles, fresh, discover: !!nav.store && !appMode.creator(),
+  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: false, make: canMake }), gifts: giftTiles, fresh, discover: false,
     moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [] });
-  else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
@@ -306,6 +309,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (needsTablet(item.g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
       if (item.again) el.insertAdjacentHTML('beforeend', `<span class="getpill again">${icon('play')}Play again</span>`);
       if (item.kind === 'try') el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('play')}Try it</span>`);
+      if (item.kind === 'game' && item.g.discover) el.insertAdjacentHTML('beforeend', `<span class="getpill dl" aria-label="Downloads when played">${icon('get')}</span><span class="gotbar"><i></i></span>`);
       if (item.kind === 'get' || item.get) el.insertAdjacentHTML('beforeend', `<span class="getpill">${icon('get')}${item.update ? 'Update' : 'Get'}</span><span class="gotbar"><i></i></span>`);
       if (item.kind === 'gift'){ el.classList.add('gift'); el.querySelector('.hname').textContent = ''; el.appendChild(presentEl(item.gift)); }
     } else if (item.kind === 'gift'){
@@ -559,7 +563,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     let g = it.kind === 'surprise' ? surprise() : it.g;
     if (!g) return;
     /* one from Discover is got first, with its progress on the tile */
-    if (it.kind === 'get' || (it.kind === 'gift' && it.get)){
+    if (it.kind === 'get' || (it.kind === 'gift' && it.get) || g.discover){
       getting = true; t.el.classList.add('getting');
       try { g = await library.install(g.discover, (p) => { const pct = `${Math.round(p * 100)}%`; t.el.style.setProperty('--got', pct); t.el.dataset.got = pct; }); sfx.gold?.(); }
       catch (e){ getting = false; t.el.classList.remove('getting'); t.el.style.removeProperty('--got'); toast(e.message || 'That didn’t download. Try again.', { bad: true }); return; }

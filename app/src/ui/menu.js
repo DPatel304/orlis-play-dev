@@ -21,6 +21,9 @@ import { calmerMotion, setCalmerMotion } from './motion.js';
 import { fadeOutLayer, placeOver } from './transition.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
+import { isFamilyHidden, setFamilyHidden, familyHidden } from './family-hidden.js';
+import { GAMES } from '../games/index.js';
+import { week } from './week.js';
 import { icon as drawAccessoryIcon } from './accessories.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
@@ -137,8 +140,8 @@ export const themeOf = (g) => (g && (g.theme || THEME_OF[g.id])) || null;
    Nothing is removed: turn it off and every game is back. */
 export const FOCUS_THEMES = ['spring', 'summer'];
 export const inFocus = (g) => !themeFocusOn() || FOCUS_THEMES.includes(themeOf(g));
-/* on Home and All games: not HIDDEN and in the theme focus */
-export const onShow = (g) => !HIDDEN.has(g.id) && inFocus(g);
+/* on Home and All games: not HIDDEN, in the theme focus, and not hidden by a grown-up (Settings > Games, family-hidden.js) */
+export const onShow = (g) => !HIDDEN.has(g.id) && inFocus(g) && !isFamilyHidden(g.id);
 /* What's been played lately, newest first (Jump back in). */
 const RECENT = 'orlis.recent';
 export const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r : []; } catch { return []; } };
@@ -226,6 +229,39 @@ export function openProfileSheet({ onRecalibrate, onWho, onClosed, onChanged } =
   open.appendChild(card);
   open.addEventListener('pointerdown', (e) => { if (e.target === open){ sfx.back(); shut(); } });
   return open;
+}
+
+/* Settings > Games > Choose games: every game the family could see (on this PC or on the server; not the test games or the ones kept off Home for now), each with
+   Shown and Hidden. Closing it with nothing changed brings Settings back; with a change, Settings closes too and Home comes back with the games as chosen. */
+function openChooseGames({ under = null } = {}){
+  const s = overlay(); s.classList.add('setscreen', 'setsheet');
+  placeOver(s, under);
+  let changed = false;
+  const close = () => {
+    sfx.back?.(); fadeOutLayer(s);
+    if (!changed) return;
+    if (under) fadeOutLayer(under);
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent('orlishidden'));
+  };
+  const home = homeButton(close); home.classList.add('close', 'frost');
+  s.appendChild(home);
+  const card = h('div', 'setcard');
+  const head = h('div', 'sethead'); head.append(orlisWord('Choose games', 'h2'));
+  card.append(head, h('div', 'setgroup', 'Hidden games stay on this PC and come back when shown.'));
+  const seen = new Set(), list = [];
+  for (const g of GAMES) if (!HIDDEN.has(g.id) && !seen.has(g.id)){ seen.add(g.id); list.push({ id: g.id, name: g.name }); }
+  for (const e of (week.store && week.store.games) || []) if (e && e.id && e.version && !HIDDEN.has(e.id) && !seen.has(e.id)){ seen.add(e.id); list.push({ id: e.id, name: e.name || e.id }); }
+  list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  for (const g of list){
+    const r = h('div', 'setrow'), c = h('div', 'setctl'), seg = h('div', 'seg');
+    const OPTS = [[false, 'Shown'], [true, 'Hidden']];
+    const mark = () => OPTS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', isFamilyHidden(g.id) === v));
+    for (const [v, label] of OPTS) seg.appendChild(onPick(button(label, 'setbtn hands'), () => { if (isFamilyHidden(g.id) === v) return; sfx.select?.(); setFamilyHidden(g.id, v); changed = true; mark(); }));
+    mark();
+    c.appendChild(seg); r.append(h('span', 'setname', g.name), c); card.appendChild(r);
+  }
+  s.append(card);
+  return s;
 }
 
 function overlay(){
@@ -320,6 +356,14 @@ function settings(onRecalibrate){
     mark();
     hint = 'Home\'s background is the season\'s painted land. Off shows the highlighted game\'s art.';
     row('Home season', seg); }
+
+  /* which games the children see (one list of games, 2026-12-14): a grown-up hides any game from Home and All games; not for a child, and not in the Creator app */
+  if (!account.isKid && !appMode.creator()){
+    group('Games');
+    const n = familyHidden().size;
+    hint = 'Hide games from Home and All games. Hidden games stay on this PC.';
+    row('Choose games', small(n ? `${n} hidden` : 'All shown', () => { sfx.select?.(); openChooseGames({ under: s }); }, 'hands'));
+  }
 
   /* the app: its version and updates */
   group('App');

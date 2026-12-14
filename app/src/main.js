@@ -254,6 +254,8 @@ addEventListener('orlisfocus', (e) => {
   if (mode === 'menu') toMenu(false);
   toast(e.detail ? 'Spring and Summer games only' : 'Games from every theme', { ms: 2500 });
 });
+/* a grown-up chose which games show (Settings > Games > Choose games): Home again, with the games as chosen */
+addEventListener('orlishidden', () => { if (mode === 'menu') toMenu(false); });
 /* Create Pro: making games with Claude Code */
 function toPro(){
   /* (hidden while Create Pro is off, 0099: whatever asked for it - an old link, a kept page - gets Create) */
