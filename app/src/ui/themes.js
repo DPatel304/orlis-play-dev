@@ -48,16 +48,6 @@ export const THEMES = {
     far: null, mid: ['layer-sea', 0.77, 0.23, 0, 1.2], near: ['layer-sand', 1.0, 0.32, 0.2, 1.2],
     tree: null, trees: []
   },
-  /* Neon Night: Glow Beats' night party (the owner, 2026-12-12: "Glow beats should be its own theme" ... "Neon night it is"): the same hill shapes as
-     Spring, painted dark with glowing neon edges, soft lilac wisps for clouds, a painted crescent moon (the 'moon' slot) and glowing trees standing
-     bright in front of the middle hills */
-  neon: {
-    sky: ['night.sky', 'night.dusk'],
-    clouds: [['wisp', 0.24, 0.2, 0.05, 0], ['wisp', 0.66, 0.12, 0.035, 2]],
-    far: ['layer-far@neon', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@neon', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@neon', 1.0, 0.3, 0.3, 1.5],
-    tree: 'neon-tree', bright: true, treesOn: 'mid',
-    trees: [[0.12, 0.16, 0.03, false], [0.81, 0.19, 0.03, true]]
-  },
   /* Outer World (the owner, 2026-12-13: "only combine pterry flight and Dino valley as 'outer world' theme", meaning Dino Valley with Strange Planet; mock-up
      OK'd): one faraway place for Lost Alien Ship, Last Known Position and Pterry Flight. Its side-on set is Strange Planet's (below); Dino Valley's eggs,
      mossy rocks and volcanoes join it as pieces, and Pterry Flight's 3D wears its far hills, planet and mushroom trees (games/ptero-flight/sky-3d.js).

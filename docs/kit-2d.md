@@ -44,6 +44,7 @@ Each is exported from `app/src/kit2d/index.js`. Longer notes live in the linked 
 | `ANIMALS`, `drawAnimal`, `animalParts`, `touches` | the balloon animals (dog, giraffe, elephant) and hit-testing them |
 | `Orb`, `HandFeel`, `Bursts`, `drawOrb`, `drawTrail` | the hand glow orbs (0062): where a player's hand is, with a hit burst |
 | `drawShellHud`, `scorePill`, `healthPill`, `chip`, `statusBar`, `goalBar`, `badge`, `clockPill`, `meter` | the HUD pieces (`app/src/games/UI-STANDARD.md`) |
+| `drawPad`, `drawCue`, `cueStep`, `hexPath`, `PAD_R` (`ui/glow-pad.js`) | the glow pad (0160): one hexagon drum pad to tap on the beat, in any colour (a player's, or an object colour for a shared pad), sizes `pad`, `soft`, `gold`, `giant`; Glow Beats is the first user |
 | `drawCard`, `figureCard`, `cardTucker`, `POSES` | Cubo's move cards: show the move to copy |
 | `drawSide` (`app/src/games/ninja-course/figure-side.js`, imported by its own path, not in the index) | the cube character seen side-on, facing right (0103, the Course type): run, jump, duck, climb, stumble, cheer, walk, and the see-through ghost. Notes: `docs/ninja-course/side/README.md` |
 
@@ -128,7 +129,7 @@ bg.palette.ground;                              // palette names to draw the gam
 things to catch, things to hit, things to dodge or jump over, buildings and edges, water, goals to aim at, rides). The 24 play pieces (2026-12-14: star, gem,
 egg, present, orange, cherries; kickball, bubble, bell, drum; log, hurdle, puddle, low bar, cone, stump; hoop, goal, pail, target; boat, kart, sled, plane)
 were painted first and each has a 3D twin matched to it (0158); their slot is their kind. Every theme hands them over with its own swaps: `bg.base` is kind to slot, `bg.place(c, 'bird', x, y, size)`
-draws one centred on x, y. A theme may swap a kind for its own piece or take it away (Neon Night: `swap: { sun: null, cloud: 'wisp' }`) or tint it with a
+draws one centred on x, y. A theme may swap a kind for its own piece or take it away (Outer World: `swap: { cloud: 'cloud-dino' }`, `swap: { sun: null }`) or tint it with a
 palette colour (`tint: { bird: 'night.sky' }`). `baseFor(name)` gives a theme's base without starting it. A theme's own pieces (its trees, strips, top-down set,
 creatures like the crab) stay with the theme. In 3D, `BASE_MODELS` (kit3d) names the Blender model for each base kind that has one.
 The slots kept their names: nothing was moved.
@@ -158,7 +159,7 @@ A game can have its own song (0080); Pop Party is the first. The game follows th
 4. **The schedule follows the sections.** In the game, `const song = songFor('<game>')` and take the round's length and every stage and surprise time from `song.sections[n].t0` and `song.secs` (Pop Party: the top of `games/pop-party.js`). Then `node tools/pacing-check.mjs <game>` must pass.
 5. **The sync.** The game's clock is the master and the shell moves the song back into step if it drifts more than 80 ms. `app/test/songs.test.mjs` checks that the registry matches the plan and the file, and that the game's schedule sits on the sections.
 
-**A theme's default song** (the owner, 2026-12-12). A game with no song of its own plays its theme's: it names its theme in its metadata (`theme: 'spring'`, the same name it hands the theme starter) and `THEME_SONGS` in `app/src/audio/songs.js` gives the song (Spring: Sky Painter's, Summer: `theme-summer`, Autumn: Leaf Pile's, Winter: `theme-winter`, Neon Night: `theme-neon`). A song already in place wins: the game's own, then one it borrows (`BORROWED`: Apple Catch plays Leaf Pile's). A theme's song loops and is not held to the game's clock, so nothing in the game may follow it. A new theme's song is an instrumental made from a prompt like Leaf Pile's (`docs/songs/theme-*.plan.json`).
+**A theme's default song** (the owner, 2026-12-12). A game with no song of its own plays its theme's: it names its theme in its metadata (`theme: 'spring'`, the same name it hands the theme starter) and `THEME_SONGS` in `app/src/audio/songs.js` gives the song (Spring: Sky Painter's, Summer: `theme-summer`, Autumn: Leaf Pile's, Winter: `theme-winter`, Outer World: `theme-neon`, Neon Night's old song). A song already in place wins: the game's own, then one it borrows (`BORROWED`: Apple Catch plays Leaf Pile's). A theme's song loops and is not held to the game's clock, so nothing in the game may follow it. A new theme's song is an instrumental made from a prompt like Leaf Pile's (`docs/songs/theme-*.plan.json`).
 
 `app/test/songs.test.mjs` also checks that every shipped song is Opus, stereo and under 1.2 MB per 90 s.
 

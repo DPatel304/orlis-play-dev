@@ -183,5 +183,6 @@ Date: YYYY-MM-DD
 | 0157 | A base set every theme shares (sky, creatures, things to catch, buildings, water; by kind), and theme sets that add only what makes the place; a theme may swap, remove or tint a base piece | Accepted |
 | 0158 | Every new asset is painted in 2D first (ComfyUI, the owner picks); its 3D model is then made in Blender to match the picked painting; amends 0153 for things that move a lot | Accepted |
 | 0159 | The move card sits on the left side, in the middle (1,4,3,3), in every game and for any number of players; amends 0034 | Accepted |
+| 0160 | Glow Beats plays on Outer World at night (painted hills dimmed in code); Neon Night is retired and its song is Outer World's; the glow pad moves into the 2D kit | Accepted |
 | 0161 | One painted look: things kids touch pop (a soft glow and shadow, richer colours), scenery and busy scenes stay calm, painted pieces have no ink edge or face; amends 0041 | Accepted |
 | 0162 | The Base and Spring look is signed off: the final look new games build on; the look sheets are the reference; Spring keeps the one tree | Accepted |

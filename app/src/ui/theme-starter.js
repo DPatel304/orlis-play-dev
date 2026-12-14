@@ -27,7 +27,7 @@ export const VIEWS = ['side', 'top', '25d', '3d'];
 
 /* THE BASE (the owner, 2026-12-14, decision 0157: "should we have a 'base theme' that all games can use? So a spring theme game would be base theme
    + spring theme assets"). Pieces that look right in any theme (the test: three themes or more) live here once, by kind; a theme adds only what
-   makes it that place. A theme may SWAP a base kind for its own piece (`swap: { cloud: 'wisp' }`), take one away (`swap: { sun: null }`), or TINT
+   makes it that place. A theme may SWAP a base kind for its own piece (`swap: { cloud: 'cloud-dino' }`), take one away (`swap: { sun: null }`), or TINT
    it with a palette colour (`tint: { bird: 'night.sky' }`). The slots are the same art slots as ever: nothing was moved or renamed.
    Cubo and the crew, the hand orbs, the HUD, the move cards, the effects, the balloons and the palette are base too, drawn by code (kit2d). */
 export const BASE = {
@@ -71,8 +71,6 @@ export const THEME_KIT = {
   summer: { palette: { sky: 'beach.sky', ground: 'beach.sand', leaf: 'meadow.fresh', accent: 'beach.umbrella' }, sky: { sun: 'sun', cloud: 'cloud-puffy' }, three: 'summer' },
   autumn: { palette: { sky: 'sky.high', ground: 'autumn.straw', leaf: 'autumn.amber', accent: 'autumn.rust' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
   winter: { palette: { sky: 'sky.mid', ground: 'earth.snow', leaf: 'meadow.deep', accent: 'toy.red' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
-  neon: { palette: { sky: 'night.sky', ground: 'night.grass', leaf: 'space.nebula', accent: 'toy.pink' }, sky: { moon: 'moon', cloud: 'wisp' },
-    swap: { sun: null, cloud: 'wisp' } },
   outer: { palette: { sky: 'sky.high', ground: 'meadow.grass', leaf: 'meadow.leaf', accent: 'toy.red' }, sky: {}, swap: { cloud: 'cloud-dino' } }
 };
 const kitOf = (name) => THEME_KIT[name] || { palette: { sky: 'sky.high', ground: 'meadow.grass', leaf: 'meadow.leaf', accent: 'toy.red' }, sky: {} };

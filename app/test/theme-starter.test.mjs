@@ -59,8 +59,6 @@ test('every base kind is in exactly one group and names a painted slot that exis
 
 test('a theme swaps a base kind for its own piece, or takes it away; every swap names a real slot', () => {
   assert.equal(baseFor('spring').cloud, 'cloud-puffy');
-  assert.equal(baseFor('neon').cloud, 'wisp');
-  assert.equal(baseFor('neon').sun, undefined);
   assert.equal(baseFor('outer').cloud, 'cloud-dino');
   for (const [name, k] of Object.entries(THEME_KIT)){
     for (const [kind, to] of Object.entries(k.swap || {})){

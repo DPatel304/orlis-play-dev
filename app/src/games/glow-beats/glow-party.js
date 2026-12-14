@@ -14,7 +14,8 @@
    `st.reduced` (the system's reduced-motion setting): the scene is still: a static road with arches standing, no flowing, no streaks, nothing pulsing on the beat.
    Big pictures (the sky, the hills, the road) are baked once with sprite() and laid down; the moving parts (a dozen row lines, a few dozen tiles, a dozen posts, a few arches of bulbs, a few streaks) are
    cheap fills and strokes. Each drawer saves and restores the canvas state, so the transform is left exactly as found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
-import { color, alpha, tone, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, pic, aiOn, beatAt, pulseOf, SOFT } from '../../../kit/index.js';
+import { color, alpha, tone, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, pic, aiOn, beatAt, pulseOf, SOFT, PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR, hexPath } from '../../../kit/index.js';
+export { PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR };   /* (the pad moved to the kit, 2026-12-14; the game's own imports of them keep working) */
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -162,7 +163,7 @@ export function roadLine(D, grid, zs, shape = null){
 /* ---------------------------------------------------------------------------------------------------------------------------- the backdrop
    Sky, stars, hills, the dark ground and the haze along the horizon: one picture the size of the screen, baked once (the road is drawn live: it bends and rolls). */
 function paintBack(g, W, H){
-  if (neonOn()) return paintNeon(g, W, H);
+  if (outerOn()) return paintOuter(g, W, H);
   const sky = H * ROAD.y0;
   const gr = g.createLinearGradient(0, 0, 0, sky);
   gr.addColorStop(0, color('night.sky')); gr.addColorStop(0.7, color('night.dusk')); gr.addColorStop(1, color('dusk.deep'));
@@ -190,12 +191,17 @@ function paintBack(g, W, H){
   hz.addColorStop(0, alpha('dusk.high', 0)); hz.addColorStop(0.55, alpha('dusk.high', 0.3)); hz.addColorStop(1, alpha('dusk.high', 0));
   g.fillStyle = hz; g.fillRect(0, sky - H * 0.07, W, H * 0.12);
 }
-/* the backdrop on the Neon Night theme (ui/themes.js, the owner 2026-12-12): its painted hills with the glowing edges, squeezed above the road's horizon (the far and
-   middle hills end at it; the road is the near layer, so the near strip is left out), two of its glowing trees on the middle hills and its lilac wisps;
-   the code sky, stars and haze stay (the moon, out in the breakdown, is the painted one too: party()). Baked once like the old backdrop. */
-const neonOn = () => themeOn('neon') && aiOn('wisp') && aiOn('moon');
-function paintNeon(g, W, H){
-  const th = THEMES.neon, sky = H * ROAD.y0;
+/* the backdrop on Outer World at night (the owner, 2026-12-14: "What if glow beats became outer worlds instead?", with a dark sky; Neon Night retired):
+   Outer World's painted planet hills and mushroom trees, dimmed to night in code, under the night sky with its stars and the ringed planet glowing.
+   The far and middle hills end at the road's horizon (the road is the near layer); the code sky and haze stay. Baked once like the old backdrop. */
+const outerOn = () => themeOn('outer') && aiOn('planet-day') && aiOn('mushroom-tree');
+function dimmed(W, H, paint, col, a){
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const t = cv.getContext('2d');
+  paint(t); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = a; t.fillStyle = color(col); t.fillRect(0, 0, W, H);
+  return cv;
+}
+function paintOuter(g, W, H){
+  const th = THEMES.outer, sky = H * ROAD.y0;
   const gr = g.createLinearGradient(0, 0, 0, sky);
   gr.addColorStop(0, color('night.sky')); gr.addColorStop(0.7, color('night.dusk')); gr.addColorStop(1, color('dusk.deep'));
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -204,22 +210,26 @@ function paintNeon(g, W, H){
     const x = ((i * 0.6180339 * 7.31) % 1) * W, y = ((i * 0.7548776 * 3.17 + 0.11) % 1) * sky * 0.62, r = H * (0.0016 + ((i * 13) % 5) * 0.0004);
     g.globalAlpha = 0.45 + ((i * 7) % 5) * 0.1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   }
-  g.globalAlpha = 0.75;
-  for (const [id, x, y, h] of th.clouds) drawPic(g, id, W * x, H * y * 0.9, H * h);
   g.globalAlpha = 1;
-  /* [slot, bottom, height] in shares of H: the far hills and the middle hills end just under the horizon, the near strip is the ground */
+  /* the ringed planet, glowing: a soft halo, then the picture a little dimmed toward the night */
+  const px = W * 0.2, py = H * 0.2, pr = H * 0.09;
+  const halo = g.createRadialGradient(px, py, pr * 0.3, px, py, pr * 2.2);
+  halo.addColorStop(0, alpha('space.nebula', 0.45)); halo.addColorStop(1, alpha('space.nebula', 0));
+  g.fillStyle = halo; g.fillRect(px - pr * 2.2, py - pr * 2.2, pr * 4.4, pr * 4.4);
+  g.drawImage(dimmed(W, H, (t) => drawPic(t, 'planet-day', px, py, pr * 2), 'space.glow', 0.25), 0, 0);
   const far = [th.far[0], ROAD.y0 - 0.01, 0.2], mid = [th.mid[0], ROAD.y0 + 0.02, 0.13];
-  drawLayer(g, W, H, far[0], far[1], far[2], { shift: th.far[3], wide: th.far[4] });
-  const tree = pic(th.tree);
-  /* the dark ground on each side of the road, under the middle hills */
+  g.drawImage(dimmed(W, H, (t) => drawLayer(t, W, H, far[0], far[1], far[2], { shift: th.far[3], wide: th.far[4] }), 'night.farHills', 0.7), 0, 0);
   const fl = g.createLinearGradient(0, sky, 0, H);
   fl.addColorStop(0, color('night.grass')); fl.addColorStop(1, color('night.shade'));
   g.fillStyle = fl; g.fillRect(0, sky, W, H - sky);
-  drawLayer(g, W, H, mid[0], mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] });
-  if (tree) for (const [x, h, flip] of [[0.2, 0.12, false], [0.79, 0.14, true]]){
-    const foot = ridgeAt(mid[0], W, H, x * W, mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] }) + H * 0.012;
-    drawPic(g, th.tree, x * W, foot - H * h / 2, H * h, { flip });
-  }
+  g.drawImage(dimmed(W, H, (t) => {
+    t.beginPath(); t.rect(0, 0, W, H * (ROAD.y0 + 0.012)); t.clip();
+    drawLayer(t, W, H, mid[0], mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] });
+    for (const [x, h, flip] of [[0.12, 0.16, false], [0.86, 0.19, true]]){
+      const foot = ridgeAt(mid[0], W, H, x * W, mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] }) + H * 0.012;
+      drawPic(t, 'mushroom-tree', x * W, foot - H * h / 2, H * h, { flip });
+    }
+  }, 'night.hills', 0.72), 0, 0);
   const hz = g.createLinearGradient(0, sky - H * 0.05, 0, sky + H * 0.04);
   hz.addColorStop(0, alpha('dusk.high', 0)); hz.addColorStop(0.55, alpha('dusk.high', 0.18)); hz.addColorStop(1, alpha('dusk.high', 0));
   g.fillStyle = hz; g.fillRect(0, sky - H * 0.05, W, H * 0.09);
@@ -257,7 +267,7 @@ export function party(c, W, H, st){
   const sky = H * ROAD.y0, rs = st.road || roadAt(t, grid, reduced);
   const shape = rs.shape || FLAT;
   c.save();
-  baked(c, 'gb|back|' + (neonOn() ? 'neon|' : '') + W + 'x' + H, 0, 0, W, H, paintBack);
+  baked(c, 'gb|back|' + (outerOn() ? 'outer|' : '') + W + 'x' + H, 0, 0, W, H, paintBack);
   /* twinkling stars, and the moon with its own stars once it is out */
   const moon = clamp(st.moon || 0, 0, 1);
   for (let i = 0; i < 14; i++){
@@ -270,7 +280,7 @@ export function party(c, W, H, st){
     const mx = W * 0.86, my = H * (0.2 + 0.1 * (1 - ease(moon))), r = H * 0.062;
     c.globalAlpha = ease(moon);
     glowDot(c, 'moon', mx, my, r * 3.2, color('night.moon'), 0.55);
-    if (neonOn()) drawPic(c, 'moon', mx, my, r * 2);
+    if (outerOn() && aiOn('moon')) drawPic(c, 'moon', mx, my, r * 2);
     else {
       c.fillStyle = color('night.moon'); c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
       c.fillStyle = alpha('sky.sunGlow', 0.45); c.beginPath(); c.arc(mx - r * 0.3, my - r * 0.15, r * 0.22, 0, TAU); c.arc(mx + r * 0.32, my + r * 0.28, r * 0.15, 0, TAU); c.fill();
@@ -490,123 +500,8 @@ export function firework(c, x, y, R, k, colName){
      'gold'  a gold hex with a star: double points (ui.gold)        'giant'  one huge hex at the end (thing.teal, a double outline and a sparkle)
    A pad is a THING, so it is in an object colour (the palette names in PAD_COLS), never in a player's colour; a child's colour shows only in the hit burst (hexBurst), the rating word and the pop-up.
    The cue is the same hexagon outline, bigger, closing in onto the pad's edge exactly on the beat. The body is baked (per colour, size and kind); the cue, the pulse and the fade are drawn live by drawPad(). */
-export const PAD_R = { pad: 0.085, soft: 0.1, gold: 0.098, giant: 0.13 };
 export const PAD_COLS = { pad: 'thing.orange', soft: 'thing.teal', gold: 'ui.gold', giant: 'thing.teal' };
-const HEXV = Array.from({ length: 6 }, (_, i) => [1.1 * Math.cos(i * Math.PI / 3), 1.1 * Math.sin(i * Math.PI / 3)]);
-/* a hexagon with round corners, centred at (dx, dy), at R x sc, added to the current path of g */
-function hexPath(g, R, sc = 1, dx = 0, dy = 0){
-  const P = HEXV.map(([px, py]) => [px * R * sc + dx, py * R * sc + dy]), rad = 0.14 * R * sc, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const m0 = mid(P[5], P[0]); g.moveTo(m0[0], m0[1]);
-  for (let i = 0; i < 6; i++){ const v = P[i], m = mid(v, P[(i + 1) % 6]); g.arcTo(v[0], v[1], m[0], m[1], rad); }
-  g.closePath();
-}
-function starPath(g, cx, cy, R, r, n = 5, rot = -Math.PI / 2){
-  g.beginPath();
-  for (let i = 0; i < n * 2; i++){ const a = rot + i * Math.PI / n, rr = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
-  g.closePath();
-}
-function sparkle(g, x, y, s){
-  g.fillStyle = color('earth.snow'); g.beginPath();
-  for (let i = 0; i < 8; i++){ const an = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? s * 0.22 : s; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
-  g.closePath(); g.fill();
-}
-/* the pad's body at the origin: glow, ink edge, face, rim, bevel, inner outline, mark */
-function paintHex(g, R, hex, kind){
-  const gold = kind === 'gold', soft = kind === 'soft', giant = kind === 'giant';
-  const face = soft ? tone(hex, 'light') : hex, rim = gold ? color('toy.cream') : tone(hex, 'light'), dark = tone(hex, 'shade'), lw = R * 0.15;
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * (gold ? 2.5 : 2.1));
-  gr.addColorStop(0, hexA(hex, soft ? 0.5 : gold ? 0.9 : 0.58)); gr.addColorStop(0.4, hexA(hex, soft ? 0.19 : gold ? 0.42 : 0.22)); gr.addColorStop(1, hexA(hex, 0));
-  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * (gold ? 2.5 : 2.1), 0, TAU); g.fill();
-  g.beginPath(); hexPath(g, R, 1); g.fillStyle = INK(); g.strokeStyle = INK(); g.lineWidth = R * 0.1; g.fill(); g.stroke();            /* the thin ink edge */
-  g.beginPath(); hexPath(g, R, 1); g.fillStyle = face; g.fill();
-  if (gold){                                                                                                                         /* a bright golden middle: unmistakable beside an orange pad */
-    const hl = g.createRadialGradient(-R * 0.2, -R * 0.25, 0, 0, 0, R * 1.05); hl.addColorStop(0, hexA(color('toy.cream'), 0.85)); hl.addColorStop(0.5, hexA(color('toy.yellow'), 0.6)); hl.addColorStop(1, hexA(hex, 0));
-    g.beginPath(); hexPath(g, R, 1); g.fillStyle = hl; g.fill();
-  }
-  g.save(); g.beginPath(); hexPath(g, R, 1); g.clip();
-  g.beginPath(); hexPath(g, R, 1); g.strokeStyle = INK(); g.lineWidth = lw * 2 + R * 0.06; g.stroke();                                 /* the rim, with a fine ink line inside it */
-  g.beginPath(); hexPath(g, R, 1); g.strokeStyle = rim; g.lineWidth = lw * 2; g.stroke();
-  const big = R * 4;                                                                                                                  /* the bevel: a lit edge top-left, a shaded edge bottom-right */
-  g.beginPath(); g.rect(-big, -big, big * 2, big * 2); hexPath(g, R, 0.86, R * 0.07, R * 0.09); g.fillStyle = hexA(dark, 0.55); g.fill('evenodd');
-  g.beginPath(); g.rect(-big, -big, big * 2, big * 2); hexPath(g, R, 0.86, -R * 0.05, -R * 0.07); g.fillStyle = hexA(color('earth.snow'), 0.3); g.fill('evenodd');
-  g.beginPath(); hexPath(g, R, giant ? 0.66 : 0.6); g.strokeStyle = hexA(dark, 0.9); g.lineWidth = Math.max(2, R * 0.05); g.stroke();
-  if (giant){ g.beginPath(); hexPath(g, R, 0.36); g.strokeStyle = hexA(dark, 0.9); g.stroke(); g.fillStyle = hexA(color('earth.snow'), 0.7); g.fill(); }
-  else if (!gold){ g.beginPath(); hexPath(g, R, 0.2); g.fillStyle = hexA(color('earth.snow'), 0.55); g.fill(); }
-  g.restore();
-  if (gold){ g.fillStyle = color('toy.cream'); starPath(g, 0, 0, R * 0.52, R * 0.23); g.fill(); g.strokeStyle = INK(); g.lineWidth = Math.max(2, R * 0.05); g.stroke(); }
-  if (gold || giant) sparkle(g, -R * 0.62, -R * 0.5, R * 0.2);
-  if (gold){ sparkle(g, R * 0.7, R * 0.55, R * 0.16); sparkle(g, R * 0.78, -R * 0.62, R * 0.11); }
-}
-
-/* THE CUE IN BEAT STEPS (the pad's closing outline). It does not shrink smoothly: it HOLDS big, then snaps in on each beat the pad passes, so a child feels the count "and-1, and-2, HIT":
-     m = the beats left until the pad's own beat (2 when it pops in, 1 on the next beat, 0 on its beat)
-     m > 1      big (1.14 + far)     faint and thin
-     1 >= m > 0 middle (1.14 + far / 2), snapped there on the beat m = 1
-     m <= 0     on the pad's edge (1.14), slammed there on its own beat, bright
-   Each step is a quick ease-out over SNAP_BEATS (0.2 of a beat: 0.1 s at 120 bpm); `reduced` takes each step at once (nothing eases or bounces, but it is just as on time).
-   Returns { sc: the outline's size in pad radii, a: its alpha, w: its thickness 0..1, hot: 1 on a step, falling to 0 (brightness) }. Pure. */
-export const SNAP_BEATS = 0.2;
-export const CUE_FAR = 1.0;
-export function cueStep(m, far = CUE_FAR, reduced = false){
-  const S0 = 1.14 + far, S1 = 1.14 + far * 0.5, S2 = 1.14, q = (e) => reduced ? 0 : (1 - clamp(e, 0, 1)) * (1 - clamp(e, 0, 1));
-  if (m > 1) return { sc: S0, a: 0.55, w: 0.25, hot: 0, stage: 0 };
-  if (m > 0){ const e = (1 - m) / SNAP_BEATS; return { sc: S1 + (S0 - S1) * q(e), a: 0.8, w: 0.6, hot: reduced ? 0 : 1 - clamp(e, 0, 1), stage: 1 }; }
-  const e = -m / SNAP_BEATS;
-  return { sc: S2 + (S1 - S2) * q(e), a: 1, w: 1, hot: reduced ? 0 : 1 - clamp(e, 0, 1), stage: 2 };
-}
-
-/* one pad on the screen. col: a palette name (PAD_COLS) or a hex. o: { k 0..1 how far it has appeared (the old slow fade), pop 0..1 (the quick pop-in with an overshoot, on the beat it appears: used instead of k),
-   u 0..1 the old smooth approach (<0 or undefined for no cue), cue { sc, a, w, hot } (the cue in beat steps, cueStep: used instead of u), pulse 0..1 (the pad swells on its beat), tick 0..1 (a small swell on every beat),
-   land 0..1 (a ring spreading out from the pad just after its beat: 0 = at once), fade 0..1 (1 = gone: a missed pad), kind, ring (the cue's colour name) } */
-export function drawPad(c, x, y, r, col, o){
-  const kind = PAD_R[o.kind] ? o.kind : 'pad', popped = o.pop != null, app = clamp(popped ? o.pop : o.k == null ? 1 : o.k, 0, 1), fade = clamp(o.fade || 0, 0, 1), hex = /^#/.test(col) ? col : color(col);
-  if ((app <= 0 && !popped) || fade >= 1 || (popped && o.pop < 0)) return;
-  /* (a pop: a quick grow from small with an overshoot, fully opaque at once; the old fade-in grows slowly) */
-  const back = popped ? 1 + 3.5 * Math.pow(app - 1, 3) + 2.5 * Math.pow(app - 1, 2) : 1 + 1.7 * Math.pow(app - 1, 3) + 0.7 * Math.pow(app - 1, 2);
-  const s = (popped ? 0.15 + 0.85 * back : 0.55 + 0.45 * back) * (1 + 0.12 * (o.pulse || 0) + 0.05 * (o.tick || 0)) * (1 + 0.1 * fade), a = (popped ? Math.min(1, 0.35 + app * 4) : Math.min(1, app * 1.6)) * (1 - fade);
-  const rb = Math.max(8, Math.round(r / 4) * 4), K = scaleOf(c), pad = rb * (kind === 'gold' ? 2.6 : 2.3), size = pad * 2;
-  c.save();
-  c.translate(x, y);
-  /* the cue: the same outline, closing in onto the pad's edge exactly on the beat (in beat steps; or, the old way, smoothly) */
-  let cue = null;
-  if (o.cue && fade <= 0){
-    const q = o.cue, bright = Math.min(1, (q.a || 1) + 0.35 * (q.hot || 0)), w = r * (0.06 + 0.09 * (q.w || 0) + 0.05 * (q.hot || 0));
-    cue = { sc: q.sc, al: bright * Math.min(1, app * 3), w };
-  } else if (o.u != null && o.u >= 0 && o.u <= 1.0001 && fade <= 0){
-    const u = clamp(o.u, 0, 1);
-    cue = { sc: 1.14 + (o.cueFar != null ? o.cueFar : kind === 'giant' ? 0.75 : 1.0) * (1 - u), al: (0.35 + 0.65 * u) * Math.min(1, app * 2), w: r * (0.07 + 0.09 * u) };
-  }
-  if (cue){
-    c.globalAlpha = cue.al; c.lineJoin = 'round';
-    c.beginPath(); hexPath(c, r, cue.sc); c.strokeStyle = INK(); c.lineWidth = cue.w + Math.max(2, r * 0.05); c.stroke();
-    c.strokeStyle = o.ring ? color(o.ring) : color('earth.snow'); c.lineWidth = cue.w; c.stroke();
-    c.globalAlpha = 1;
-  }
-  /* the landing ring: on the beat a ring spreads out from the pad and fades (a pulse of light) */
-  if (o.land != null && o.land >= 0 && o.land < 1 && fade <= 0){
-    const e = 1 - (1 - o.land) * (1 - o.land);
-    c.globalAlpha = 0.7 * (1 - o.land); c.lineJoin = 'round'; c.beginPath(); hexPath(c, r, 1.12 + 0.55 * e);
-    c.strokeStyle = o.ring ? color(o.ring) : color('earth.snow'); c.lineWidth = r * (0.12 * (1 - o.land) + 0.02); c.stroke(); c.globalAlpha = 1;
-  }
-  c.globalAlpha = a;
-  c.scale(s * r / rb, s * r / rb);
-  const key = 'gb|hex|' + kind + '|' + hex + '|' + rb + '|' + K, sp = sprite(key, size * K, size * K, (g, w, h) => { g.translate(w / 2, h / 2); g.scale(K, K); paintHex(g, rb, hex, kind); });
-  if (sp) c.drawImage(sp, -pad, -pad, size, size);
-  else paintHex(c, rb, hex, kind);
-  if ((o.pulse || 0) > 0.6){ c.globalAlpha = 0.25 * (o.pulse || 0) * a; c.fillStyle = color('earth.snow'); c.beginPath(); hexPath(c, rb, 1); c.fill(); }
-  c.restore();
-}
-
-/* the cue alone (the closing hexagon outline, cueStep) at (x, y) round a pad of radius r: for a target that is not a pad (the clap's meeting point) */
-export function drawCue(c, x, y, r, q, ring, app = 1){
-  if (!q) return;
-  const bright = Math.min(1, (q.a || 1) + 0.35 * (q.hot || 0)), w = r * (0.06 + 0.09 * (q.w || 0) + 0.05 * (q.hot || 0));
-  c.save(); c.translate(x, y); c.globalAlpha = bright * Math.min(1, app * 3); c.lineJoin = 'round';
-  c.beginPath(); hexPath(c, r, q.sc); c.strokeStyle = INK(); c.lineWidth = w + Math.max(2, r * 0.05); c.stroke();
-  c.strokeStyle = ring ? color(ring) : color('earth.snow'); c.lineWidth = w; c.stroke();
-  c.restore();
-}
+/* the pad itself (drawPad, its cue, PAD_R) lives in the kit now: ui/glow-pad.js (2026-12-14) */
 
 /* A SWEEP RIBBON: a glowing band (an arc) across the screen from a start pad to an end pad, the way a hand glides (a slide). A light runs along it, starting on a beat and arriving at the end pad two beats on, so
    the speed of the glide is the speed of the light. rb { ax, ay, cx, cy, bx, by } in pixels (a quadratic curve), r the pad radius in pixels, o { a 0..1 how far it has appeared, u 0..1 the light's way along it
