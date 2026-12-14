@@ -21,6 +21,8 @@ The character must read as the same one in 2D and 3D, so the 3D one takes everyt
 - **Poses**: stand, run (the stomp, 3 steps a second, the same clock as 2D), jump, duck, lean, cheer.
 
 **2D first (0158).** A new thing is painted in 2D first and the owner picks the painting; the Blender model is then made to match it.
+The base play pieces were the first made this way: `tools/blender/play-pieces.py` builds `base-<kind>` for the 24 painted pieces (BASE_MODELS in
+`kit3d/theme-starter-3d.js`), and `tools/blender/preview.py play-pieces.py --out dir` draws quick pictures of any model script's models to compare.
 
 **Look sheets.** Every character, creature or thing with both a 2D and a 3D version has a row on a look sheet, the two side by side with a verdict: `docs/kit3d/look-sheets/` (README there; data `kit3d/look-sheets.js`, pictures `node tools/look-sheets.mjs all`). One is needed before either version ships (new-game guide, rule 15).
 

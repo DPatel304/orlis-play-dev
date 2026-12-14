@@ -36,14 +36,25 @@ export const BASE = {
   /* to catch and hold */ strawberry: 'strawberry', pear: 'pear', apple: 'apple-grey', ball: 'toy-ball', 'basket-front': 'basket-front', 'basket-back': 'basket-back',
   /* buildings and edges */ house: 'house-front', 'house-side': 'house-side', 'house-back': 'house-back', 'house-roof': 'house-roof', 'house-gable': 'house-gable',
   fence: 'fence-panel', bunting: 'fence-panel-bunting', awning: 'awning-piece', hedge: 'hedge-clump', rock: 'mossy-rock',
-  /* water */ reeds: 'reeds', 'lily-pad': 'lily-pad', 'lily-flower': 'lily-pad-flower', waterfall: 'waterfall'
+  /* water */ reeds: 'reeds', 'lily-pad': 'lily-pad', 'lily-flower': 'lily-pad-flower', waterfall: 'waterfall',
+  /* the play pieces (2026-12-14, painted first, 0158; each has a 3D twin, kit3d BASE_MODELS): more to catch, things to hit, to dodge or jump over,
+     goals to aim at, and rides. Slot = kind. */
+  star: 'star', gem: 'gem', egg: 'egg', present: 'present', orange: 'orange', cherries: 'cherries',
+  kickball: 'kickball', bubble: 'bubble', bell: 'bell', drum: 'drum',
+  log: 'log', hurdle: 'hurdle', puddle: 'puddle', lowbar: 'lowbar', cone: 'cone', stump: 'stump',
+  hoop: 'hoop', goal: 'goal', bucket: 'bucket', target: 'target',
+  boat: 'boat', kart: 'kart', sled: 'sled', plane: 'plane'
 };
 export const BASE_GROUPS = {
   sky: ['sun', 'moon', 'cloud', 'cloud-long', 'cloud-small'],
   creatures: ['bird', 'bird-down', 'butterfly', 'squirrel', 'raven', 'bear', 'bear-sleep', 'bear-peek'],
-  catch: ['strawberry', 'pear', 'apple', 'ball', 'basket-front', 'basket-back'],
+  catch: ['strawberry', 'pear', 'apple', 'ball', 'basket-front', 'basket-back', 'star', 'gem', 'egg', 'present', 'orange', 'cherries'],
+  hit: ['kickball', 'bubble', 'bell', 'drum'],
+  dodge: ['log', 'hurdle', 'puddle', 'lowbar', 'cone', 'stump'],
   build: ['house', 'house-side', 'house-back', 'house-roof', 'house-gable', 'fence', 'bunting', 'awning', 'hedge', 'rock'],
-  water: ['reeds', 'lily-pad', 'lily-flower', 'waterfall']
+  water: ['reeds', 'lily-pad', 'lily-flower', 'waterfall'],
+  goals: ['hoop', 'goal', 'bucket', 'target'],
+  rides: ['boat', 'kart', 'sled', 'plane']
 };
 
 /* what each theme has beyond its side-on strips: palette names, painted sky things, and its top-down set. A theme with no `top` has no top-down pieces yet,

@@ -53,6 +53,12 @@ def faceted(o):
     for p in o.data.polygons: p.use_smooth = False
     return o
 
+def pointed(o, half):
+    """pinch a long round shape to points at both ends along x (a boat's bow and stern); half = its half-length"""
+    for v in o.data.vertices:
+        k = min(1.0, abs(v.co.x) / half); v.co.y *= 1 - 0.55 * k * k
+    return o
+
 def flat_top(o, y):
     """cut off flat above height y (game axes): a boat's open top"""
     bm = bmesh.new(); bm.from_mesh(o.data)
@@ -63,7 +69,9 @@ def flat_top(o, y):
 
 # ================= to catch (bright touch colours) =================
 def build_star():
-    star_shape('star', 'touch.sunflower', (0, 0.55, 0), 0.5, 0.25, 0.22, bevel=0.08)
+    # the painted star: a golden face on a deeper amber back, so its edge shows as a warm rim
+    star_shape('star', 'dino.gold', (0, 0.55, 0.03), 0.47, 0.235, 0.16, bevel=0.07)
+    star_shape('back', 'dino.goldDeep', (0, 0.55, -0.05), 0.52, 0.26, 0.14, bevel=0.06)
 
 def build_gem():
     # a cut gem: an eight-sided crown over a point
@@ -80,9 +88,12 @@ def build_gem():
     ball('shine', 'shade.card', (-0.1, 0.74, 0.2), 0.05, (1.6, 0.5, 1), seg=8, rings=5)
 
 def build_egg():
-    egg = blob('egg', [(0, 0.34, 0, 0.3), (0, 0.55, 0, 0.22), (0, 0.18, 0, 0.22)], 'shade.card', res=0.03, stiff=2.4, tris=1600)
-    def spot(p, n): ball('spot', 'touch.skyBlue', p, 0.04, (1, 1, 0.5), seg=8, rings=5)
-    S.dots(egg, 14, spot, front=0.1, seed=4)
+    # the painted egg: a pale ice-blue shell with big and small blue spots
+    egg = blob('egg', [(0, 0.34, 0, 0.3), (0, 0.55, 0, 0.22), (0, 0.18, 0, 0.22)], 'beach.sea>shade.card', res=0.03, stiff=2.4, tris=1600)
+    k = [0]
+    def spot(p, n):
+        k[0] += 1; ball('spot', 'sea.far', p, 0.065 if k[0] % 3 == 0 else 0.042, (1, 1, 0.45), seg=10, rings=6)
+    S.dots(egg, 11, spot, front=0.1, seed=4)
 
 def build_present():
     box('box', 'touch.cherry', (0, 0.3, 0), (0.62, 0.56, 0.62), bevel=0.04)
@@ -94,15 +105,17 @@ def build_present():
     ball('knot', 'touch.sunflower', (0, 0.76, 0), 0.07, seg=10, rings=6)
 
 def build_orange():
-    ball('orange', 'touch.tangerine', (0, 0.4, 0), 0.38, (1, 0.94, 1), seg=24, rings=16)
-    cyl('stalk', 'earth.bark', (0, 0.8, 0), 0.03, 0.1, 6)
-    ball('leaf', 'meadow.fresh', (0.14, 0.82, 0), 0.14, (1.3, 0.25, 0.6), seg=10, rings=6)
+    ball('orange', 'autumn.amber', (0, 0.4, 0), 0.38, (1, 0.94, 1), seg=24, rings=16)
+    ball('shine', 'earth.peach', (-0.17, 0.55, 0.27), 0.07, (1, 1.4, 0.4), seg=10, rings=6)
+    cyl('stalk', 'room.woodDeep', (0, 0.8, 0), 0.03, 0.1, 6)
+    ball('leaf', 'meadow.deep', (0.16, 0.83, 0), 0.15, (1.3, 0.25, 0.6), seg=10, rings=6)
 
 def build_cherries():
     for x in (-0.2, 0.2):
         ball('cherry', 'touch.cherry', (x, 0.22, 0), 0.2, seg=20, rings=12)
-        rod('stem', 'meadow.deep', (x * 0.8, 0.38, 0), (0.02, 0.86, 0), 0.022, 6)
-    ball('leaf', 'meadow.fresh', (0.17, 0.88, 0), 0.13, (1.4, 0.25, 0.6), seg=10, rings=6)
+        rod('stem', 'summer.hedge', (x * 0.8, 0.38, 0), (0.02, 0.86, 0), 0.022, 6)
+        ball('shine', 'earth.peach', (x - 0.07, 0.3, 0.16), 0.04, (1, 1.3, 0.4), seg=8, rings=5)
+    ball('leaf', 'summer.hedge', (0.17, 0.88, 0), 0.14, (1.4, 0.25, 0.6), seg=10, rings=6)
 
 # ================= to hit (bright) =================
 def build_kickball():
@@ -111,37 +124,45 @@ def build_kickball():
     torus('band2', 'shade.card', (0, 0.42, 0), 0.415, 0.05)
 
 def build_bubble():
-    ball('bubble', 'sea.sunlit>shade.card', (0, 0.45, 0), 0.42, seg=28, rings=18)
+    # the painted bubble: pale aqua all over with white shines
+    ball('bubble', 'sea.sunlit', (0, 0.45, 0), 0.42, seg=28, rings=18)
     ball('shine', 'shade.card', (-0.17, 0.62, 0.32), 0.09, (1, 0.6, 0.4), seg=10, rings=6)
     ball('shine2', 'shade.card', (0.1, 0.25, 0.36), 0.04, (1, 0.6, 0.4), seg=8, rings=5)
 
 def build_bell():
-    prim('bell', lambda: bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.38, radius2=0.18, depth=0.55), 'touch.sunflower', (0, 0.42, 0))
-    ball('top', 'touch.sunflower', (0, 0.7, 0), 0.19, (1, 0.7, 1), seg=16, rings=10)
-    torus('lip', 'touch.sunflower', (0, 0.15, 0), 0.38, 0.05)
-    ball('clapper', 'earth.bark', (0, 0.1, 0), 0.08, seg=10, rings=6)
+    # the painted bell: a full golden dome, a brown lip, a red hanging loop
+    prim('bell', lambda: bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.38, radius2=0.24, depth=0.5), 'ui.gold', (0, 0.42, 0))
+    ball('top', 'ui.gold', (0, 0.67, 0), 0.245, (1, 0.75, 1), seg=18, rings=12)
+    torus('lip', 'room.woodDark', (0, 0.17, 0), 0.38, 0.05)
+    ball('clapper', 'shade.ink', (0, 0.1, 0), 0.07, seg=10, rings=6)
+    ball('shine', 'dino.goldBelly', (-0.15, 0.62, 0.2), 0.06, (1, 1.4, 0.4), seg=8, rings=5)
     torus('loop', 'touch.cherry', (0, 0.88, 0), 0.08, 0.025, rot=(math.pi / 2, 0, 0), seg=16, mseg=6)
 
 def build_drum():
-    cyl('body', 'toy.red', (0, 0.3, 0), 0.4, 0.5, 28)
-    cyl('skin', 'toy.cream', (0, 0.56, 0), 0.38, 0.03, 28)
+    # the painted toy drum: red body, cream skin, golden rims and a golden zig-zag cord
+    cyl('body', 'touch.cherry', (0, 0.3, 0), 0.4, 0.5, 28)
+    cyl('skin', 'sky.sun', (0, 0.56, 0), 0.38, 0.03, 28)
     for y in (0.06, 0.55):
-        torus('rim', 'toy.yellow', (0, y, 0), 0.41, 0.04)
-    for k in range(6):
-        a = k / 6 * TAU
-        rod('zig', 'toy.yellow', (math.cos(a) * 0.41, 0.09, math.sin(a) * 0.41), (math.cos(a + TAU / 12) * 0.41, 0.52, math.sin(a + TAU / 12) * 0.41), 0.018, 6)
+        torus('rim', 'ui.gold', (0, y, 0), 0.41, 0.045)
+    n = 12
+    for k in range(n):
+        a, b = k / n * TAU, (k + 1) / n * TAU
+        y0, y1 = (0.09, 0.52) if k % 2 == 0 else (0.52, 0.09)
+        rod('zig', 'ui.gold', (math.cos(a) * 0.405, y0, math.sin(a) * 0.405), (math.cos(b) * 0.405, y1, math.sin(b) * 0.405), 0.016, 6)
 
 # ================= to dodge and jump over (calm earth and room colours) =================
 def build_log():
-    rod('log', 'earth.bark', (-0.8, 0.22, 0), (0.8, 0.22, 0), 0.22, 16)
+    # the painted log: warm red-brown bark, pale wood ends with a ring
+    rod('log', 'room.woodDark', (-0.8, 0.22, 0), (0.8, 0.22, 0), 0.22, 16)
     for x in (-0.8, 0.8):
-        rod('end', 'earth.path', (x - 0.01 * (1 if x > 0 else -1), 0.22, 0), (x + 0.01 * (1 if x > 0 else -1), 0.22, 0), 0.19, 16)
-    ball('knot', 'room.woodDeep', (0.2, 0.4, 0.12), 0.05, seg=8, rings=5)
+        s = 1 if x > 0 else -1
+        rod('end', 'room.woodLight', (x - 0.01 * s, 0.22, 0), (x + 0.01 * s, 0.22, 0), 0.19, 16)
+        rod('ring', 'room.wood', (x + 0.012 * s, 0.22, 0), (x + 0.016 * s, 0.22, 0), 0.1, 16)
 
 def build_hurdle():
     for x in (-0.6, 0.6):
-        box('post', 'room.wood', (x, 0.3, 0), (0.09, 0.6, 0.09), bevel=0.02)
-        box('foot', 'room.wood', (x, 0.03, 0), (0.12, 0.06, 0.5), bevel=0.02)
+        box('post', 'autumn.amber', (x, 0.3, 0), (0.09, 0.6, 0.09), bevel=0.02)
+        box('foot', 'autumn.amber', (x, 0.03, 0), (0.12, 0.06, 0.5), bevel=0.02)
     for k in range(4):
         box('bar', 'shade.card' if k % 2 == 0 else 'thing.orange', (-0.45 + k * 0.3, 0.52, 0), (0.3, 0.1, 0.06), bevel=0.01)
 
@@ -163,17 +184,22 @@ def build_cone():
     ball('tip', 'thing.orange', (0, 0.67, 0), 0.045, seg=10, rings=6)
 
 def build_stump():
-    cyl('stump', 'earth.bark', (0, 0.22, 0), 0.32, 0.44, 20, 0.28)
-    cyl('top', 'earth.path', (0, 0.445, 0), 0.27, 0.012, 20)
-    torus('ring', 'earth.clay', (0, 0.452, 0), 0.15, 0.012, seg=20, mseg=4)
-    for k in range(3):
-        a = k / 3 * TAU + 0.4
-        ball('root', 'earth.bark', (math.cos(a) * 0.32, 0.05, math.sin(a) * 0.32), 0.1, (1.4, 0.6, 1), seg=10, rings=6)
+    # the painted stump: warm brown bark flaring into roots, a pale top with rings
+    cyl('stump', 'room.woodDeep>room.woodDark', (0, 0.22, 0), 0.34, 0.44, 20, 0.29)
+    cyl('top', 'room.woodLight', (0, 0.445, 0), 0.28, 0.012, 20)
+    for r in (0.19, 0.1):
+        torus('ring', 'room.wood', (0, 0.452, 0), r, 0.01, seg=20, mseg=4)
+    for k in range(6):
+        a = k / 6 * TAU + 0.3
+        ball('root', 'room.woodDark', (math.cos(a) * 0.34, 0.06, math.sin(a) * 0.34), 0.11, (1.5, 0.6, 1), seg=10, rings=6)
 
 # ================= goals to aim at (object colours) =================
 def build_hoop():
     box('post', 'shade.mid', (0, 0.75, -0.25), (0.08, 1.5, 0.08), bevel=0.02)
-    box('board', 'shade.card', (0, 1.35, -0.2), (0.8, 0.55, 0.05), bevel=0.02)
+    box('board', 'shade.light', (0, 1.35, -0.21), (0.84, 0.59, 0.04), bevel=0.02)
+    box('board', 'shade.card', (0, 1.35, -0.19), (0.76, 0.51, 0.04), bevel=0.02)
+    for (x, y, w, h) in ((0, 1.38, 0.28, 0.025), (0, 1.2, 0.28, 0.025), (-0.13, 1.29, 0.025, 0.2), (0.13, 1.29, 0.025, 0.2)):
+        box('square', 'thing.orange', (x, y, -0.165), (w, h, 0.01), bevel=0.004)
     torus('rim', 'thing.orange', (0, 1.15, 0.05), 0.24, 0.025, seg=24, mseg=6)
     for k in range(10):
         a = k / 10 * TAU
@@ -183,25 +209,27 @@ def build_hoop():
 def build_goal():
     W, H, D = 1.6, 0.9, 0.6
     for x in (-W / 2, W / 2):
-        rod('post', 'shade.card', (x, 0, 0), (x, H, 0), 0.04)
-        rod('back', 'shade.card', (x, H, 0), (x, 0, -D), 0.03)
-    rod('bar', 'shade.card', (-W / 2, H, 0), (W / 2, H, 0), 0.04)
-    rod('foot', 'shade.card', (-W / 2, 0.02, -D), (W / 2, 0.02, -D), 0.025)
+        rod('post', 'sea.far', (x, 0, 0), (x, H, 0), 0.04)
+        rod('back', 'sea.far', (x, H, 0), (x, 0, -D), 0.03)
+    rod('bar', 'sea.far', (-W / 2, H, 0), (W / 2, H, 0), 0.04)
+    rod('foot', 'sea.far', (-W / 2, 0.02, -D), (W / 2, 0.02, -D), 0.025)
     for k in range(1, 8):
         x = -W / 2 + W * k / 8
-        rod('net', 'shade.light', (x, H, 0), (x, 0.02, -D), 0.007, 4)
+        rod('net', 'space.dust', (x, H, 0), (x, 0.02, -D), 0.007, 4)
     for k in range(1, 5):
         t = k / 5
-        rod('net', 'shade.light', (-W / 2, H * (1 - t), -D * t), (W / 2, H * (1 - t), -D * t), 0.007, 4)
+        rod('net', 'space.dust', (-W / 2, H * (1 - t), -D * t), (W / 2, H * (1 - t), -D * t), 0.007, 4)
 
 def build_bucket():
-    cyl('bucket', 'thing.teal', (0, 0.25, 0), 0.32, 0.5, 24, 0.25)
-    cyl('inside', 'summer.seaNear', (0, 0.49, 0), 0.29, 0.01, 24)
-    torus('lip', 'thing.teal', (0, 0.5, 0), 0.32, 0.025, seg=24, mseg=6)
+    # the painted pail: soft aqua with a deep-sea inside and foot band, a purple handle
+    cyl('bucket', 'touch.lagoon', (0, 0.25, 0), 0.32, 0.5, 24, 0.25)
+    cyl('inside', 'sea.deep', (0, 0.49, 0), 0.29, 0.01, 24)
+    torus('lip', 'touch.lagoon', (0, 0.5, 0), 0.32, 0.025, seg=24, mseg=6)
+    cyl('foot', 'sea.deep', (0, 0.04, 0), 0.265, 0.08, 24)
     torus('handle', 'shade.mid', (0, 0.5, 0), 0.31, 0.015, rot=(math.pi / 2, 0, 0), seg=24, mseg=4)
 
 def build_target():
-    for k, (r, col) in enumerate(((0.5, 'thing.scarlet'), (0.38, 'shade.card'), (0.26, 'thing.scarlet'), (0.13, 'shade.card'))):
+    for k, (r, col) in enumerate(((0.5, 'touch.cherry'), (0.38, 'shade.card'), (0.26, 'touch.cherry'), (0.13, 'shade.card'))):
         prim('ring', lambda r=r: bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r, depth=0.04), col, (0, 0.85, 0.02 + k * 0.012), rot=(math.pi / 2, 0, 0))
     for x in (-0.25, 0.25):
         rod('leg', 'room.wood', (x * 0.5, 0.75, -0.04), (x * 1.6, 0, -0.1), 0.03)
@@ -209,31 +237,39 @@ def build_target():
 
 # ================= rides (object colours; a game may tint a ride to its player's colour) =================
 def build_boat():
-    hull = ball('hull', 'room.wood', (0, 0.36, 0), 0.5, (1.7, 0.62, 0.8), seg=32, rings=16); flat_top(hull, 0.36)
-    ball('inside', 'room.woodDark', (0, 0.37, 0), 0.44, (1.6, 0.02, 0.7), seg=32, rings=8)
-    torus('gunwale', 'shade.card', (0, 0.36, 0), 0.5, 0.045, seg=48, mseg=8, scale=(1.7, 1, 0.8))
-    box('seat', 'room.wood', (-0.1, 0.33, 0), (0.18, 0.06, 0.66), bevel=0.01)
+    # the painted rowboat: a wooden hull pointed at both ends, a pale-blue band under a white rim, dark wood inside, seats and oars
+    hull = ball('hull', 'autumn.amber>room.wood', (0, 0.4, 0), 0.5, (1.7, 0.75, 0.8), seg=40, rings=18); flat_top(hull, 0.4); pointed(hull, 0.85)
+    band = ball('band', 'sea.sunlit', (0, 0.4, 0), 0.505, (1.7, 0.22, 0.8), seg=40, rings=8); flat_top(band, 0.4); pointed(band, 0.86)
+    inside = ball('inside', 'room.woodDeep', (0, 0.405, 0), 0.47, (1.62, 0.02, 0.74), seg=40, rings=8); pointed(inside, 0.8)
+    g = torus('gunwale', 'shade.card', (0, 0.4, 0), 0.5, 0.035, seg=64, mseg=8, scale=(1.7, 1, 0.8)); pointed(g, 0.88)
+    for x in (-0.3, 0.25):
+        box('seat', 'room.woodLight', (x, 0.4, 0), (0.14, 0.04, 0.62 - abs(x) * 0.4), bevel=0.01)
+    for s in (-1, 1):
+        rod('oar', 'room.woodLight', (-0.05, 0.47, s * 0.3), (0.35, 0.15, s * 0.75), 0.02, 6)
+        ball('blade', 'room.woodLight', (0.4, 0.12, s * 0.8), 0.09, (1.6, 0.3, 0.8), seg=10, rings=6)
 
 def build_kart():
-    box('body', 'thing.teal', (0, 0.25, 0), (1.1, 0.22, 0.6), bevel=0.08)
-    box('nose', 'thing.teal', (0.55, 0.22, 0), (0.3, 0.14, 0.5), bevel=0.06)
+    box('body', 'touch.lagoon', (0, 0.25, 0), (1.1, 0.22, 0.6), bevel=0.08)
+    box('nose', 'touch.lagoon', (0.55, 0.22, 0), (0.3, 0.14, 0.5), bevel=0.06)
+    for z in (-0.17, 0.17):
+        ball('lamp', 'shade.card', (0.7, 0.26, z), 0.045, (0.5, 1, 1), seg=8, rings=5)
     box('seat', 'shade.ink', (-0.18, 0.44, 0), (0.28, 0.3, 0.42), bevel=0.06)
     for x in (-0.38, 0.42):
         for z in (-0.34, 0.34):
             prim('wheel', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.15, depth=0.12), 'shade.ink', (x, 0.15, z), rot=(math.pi / 2, 0, 0))
-            prim('hub', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.06, depth=0.13), 'shade.light', (x, 0.15, z), rot=(math.pi / 2, 0, 0))
+            prim('hub', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.06, depth=0.13), 'shade.card', (x, 0.15, z), rot=(math.pi / 2, 0, 0))
     rod('wheelpost', 'shade.mid', (0.18, 0.36, 0), (0.08, 0.62, 0), 0.025)
     torus('steer', 'shade.ink', (0.07, 0.64, 0), 0.11, 0.022, rot=(0, 0, math.pi / 2 - 0.4), seg=20, mseg=6)
 
 def build_sled():
     box('deck', 'room.wood', (0, 0.28, 0), (1.0, 0.06, 0.48), bevel=0.02)
     for k in range(3):
-        box('slat', 'room.woodLight', (-0.3 + k * 0.3, 0.32, 0), (0.22, 0.02, 0.48), bevel=0.01)
+        box('slat', 'summer.wood', (-0.3 + k * 0.3, 0.32, 0), (0.28, 0.02, 0.48), bevel=0.01)
     for z in (-0.2, 0.2):
         for x in (-0.3, 0.3):
-            rod('leg', 'thing.scarlet', (x, 0.25, z), (x, 0.06, z), 0.025, 8)
-        rod('runner', 'thing.scarlet', (-0.55, 0.04, z), (0.45, 0.04, z), 0.03, 8)
-        torus('curl', 'thing.scarlet', (0.47, 0.17, z), 0.13, 0.03, rot=(math.pi / 2, 0, 0), seg=16, mseg=6)
+            rod('leg', 'autumn.rust', (x, 0.25, z), (x, 0.06, z), 0.025, 8)
+        rod('runner', 'autumn.rust', (-0.55, 0.04, z), (0.45, 0.04, z), 0.03, 8)
+        torus('curl', 'autumn.rust', (0.47, 0.17, z), 0.13, 0.03, rot=(math.pi / 2, 0, 0), seg=16, mseg=6)
 
 def build_plane():
     blob('body', [(-0.5, 0.45, 0, 0.12), (-0.15, 0.48, 0, 0.2), (0.25, 0.5, 0, 0.24), (0.55, 0.5, 0, 0.2)], 'thing.orange', res=0.04, stiff=2.4, tris=2400)
