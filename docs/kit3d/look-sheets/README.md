@@ -53,9 +53,9 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | Blossom bush | matches | 2D is a top-down piece; the 3D bush has the same green, white and pink flowers. |
 | Mossy rocks | matches | Fixed 2026-12-13: an olive-grey boulder and a brown one with moss, as in 2D (the big rock was sandy peach). |
 | Fence | matches | Same three posts and two rails, same wood. |
-| Cottage | matches | Same door, windows and flower boxes. The 3D walls are a little greyer than 2D's warm cream. |
-| Butterfly | matches | Same blue fore wings and lilac hind wings with spots, dark body. The 3D blue is a little deeper than the 2D sky blue. |
-| Bluebird | matches | Same round blue bird, orange breast and beak. 3D blue is a little deeper and its orange breast smaller; reads as the same bird. |
+| Cottage | matches | Same door, windows and flower boxes. Fixed 2026-12-14: the 3D walls are the 2D warm cream (they were greyer). |
+| Butterfly | matches | Same blue fore wings and lilac hind wings with spots, dark body. Fixed 2026-12-14: the 3D fore wings are the 2D light sky blue (they were deeper). |
+| Bluebird | matches | Same round blue bird, orange breast and beak. Fixed 2026-12-14: the 3D body is the 2D bright sky blue and the orange breast is bigger, as painted. |
 | Strawberry | matches | Same smiling berry, yellow seeds, leaf crown. 3D is rounder than the 2D heart shape. |
 | Lily pond | matches | Lily pads, pink flower and reeds, all in one 3D pond. |
 
@@ -79,3 +79,32 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | | verdict | what to check |
 |---|---|---|
 | Mushroom tree | matches | Same tall cream stalk, wide cap and pale spots, in the painted coral; the teal one is the teal of the painted Strange Planet hills' mushrooms. The 3D cap is a little rounder, and the 2D cap's small nub on top is left out. |
+
+### The base play pieces in 2D and 3D ([play.jpg](play.jpg))
+
+| | verdict | what to check |
+|---|---|---|
+| Star | matches | Golden face on a deeper amber edge, soft rounded points. The 2D shine is a painted highlight. |
+| Gem | matches | Same aqua cut gem with a pointed base; facets catch the light in 3D where 2D paints them. |
+| Spotted egg | matches | Pale ice-blue shell with big and small blue spots. The 2D blue edge line is 2D-only. |
+| Present | matches | Red box, yellow ribbon both ways, yellow bow on top. |
+| Orange | matches | Same warm orange with a shine, a dark stalk and a deep green leaf. |
+| Cherries | matches | Two red cherries on dark green stems with a leaf, each with a small shine. |
+| Kickball | matches | Red ball with two white bands crossing. |
+| Bubble | matches | Pale aqua with white shines. The 2D deeper aqua rim is 2D-only. |
+| Bell | matches | Golden dome with a brown lip, a dark clapper and a red loop. |
+| Toy drum | matches | Red body, cream skin, golden rims and a golden zig-zag cord, as painted. |
+| Log | matches | Warm red-brown bark, pale wood ends with a ring. 2D has bark cracks. |
+| Hurdle | matches | Orange posts and feet, an orange and white striped bar. |
+| Puddle | matches | Flat blue oval with white shines. |
+| Low bar | matches | Wooden posts on flat feet with an orange bar. |
+| Cone | matches | Orange cone with a white band on a square base. |
+| Stump | matches | Warm brown bark flaring into roots, a pale top with rings. 2D has deeper bark grooves. |
+| Hoop | matches | White board with a lilac edge and an orange square, orange rim and net, lilac pole on a square foot. |
+| Goal | matches | Blue frame with a pale blue net sloping back. |
+| Pail | matches | Aqua pail with a deep-sea inside and foot band and a purple handle. |
+| Target | matches | Red and white rings on a wooden easel. |
+| Rowboat | matches | Wooden hull pointed at both ends, a pale-blue band under a white rim, dark wood inside, seats and oars. |
+| Kart | matches | Teal kart with a dark seat, a steering wheel, dark wheels with white hubs and white lamps. |
+| Sled | matches | Wooden slats on red runners that curl up at the front. |
+| Plane | matches | Orange plane with a light blue canopy, dark propeller and wheels. 2D is side-on; 3D seen from the side reads the same. |

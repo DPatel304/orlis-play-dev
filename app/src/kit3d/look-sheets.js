@@ -18,7 +18,8 @@ export const SHEETS = {
   dinos: 'The dinosaurs in 2D and 3D',
   spring: 'Spring in 2D and 3D',
   summer: 'Summer in 2D and 3D',
-  outer: 'Outer World in 2D and 3D'
+  outer: 'Outer World in 2D and 3D',
+  play: 'The base play pieces in 2D and 3D'
 };
 
 export const LOOK_ROWS = [
@@ -41,9 +42,9 @@ export const LOOK_ROWS = [
   { sheet: 'spring', id: 'spring-blossom-bush', name: 'Blossom bush', two: ['pic:bush-flower-top'], three: ['model:spring-blossom-bush@0', 'model:spring-blossom-bush@-0.6'], ok: true, note: '2D is a top-down piece; the 3D bush has the same green, white and pink flowers.' },
   { sheet: 'spring', id: 'spring-rocks', name: 'Mossy rocks', two: ['pic:mossy-rock'], three: ['model:spring-rocks@0', 'model:spring-rocks@-0.6'], ok: true, note: 'Fixed 2026-12-13: an olive-grey boulder and a brown one with moss, as in 2D (the big rock was sandy peach).' },
   { sheet: 'spring', id: 'spring-fence', name: 'Fence', two: ['pic:fence-panel'], three: ['model:spring-fence@0', 'model:spring-fence@-0.6'], ok: true, note: 'Same three posts and two rails, same wood.' },
-  { sheet: 'spring', id: 'spring-cottage', name: 'Cottage', two: ['pic:house-front'], three: ['model:spring-cottage@0', 'model:spring-cottage@-0.6'], ok: true, note: "Same door, windows and flower boxes. The 3D walls are a little greyer than 2D's warm cream." },
-  { sheet: 'spring', id: 'spring-butterfly', name: 'Butterfly', two: ['pic:butterfly'], three: ['model:spring-butterfly@0,3', 'model:spring-butterfly@-0.6,0.8'], ok: true, note: 'Same blue fore wings and lilac hind wings with spots, dark body. The 3D blue is a little deeper than the 2D sky blue.' },
-  { sheet: 'spring', id: 'spring-bluebird', name: 'Bluebird', two: ['pic:bluebird-up'], three: ['model:spring-bluebird@0', 'model:spring-bluebird@-0.6'], ok: true, note: 'Same round blue bird, orange breast and beak. 3D blue is a little deeper and its orange breast smaller; reads as the same bird.' },
+  { sheet: 'spring', id: 'spring-cottage', name: 'Cottage', two: ['pic:house-front'], three: ['model:spring-cottage@0', 'model:spring-cottage@-0.6'], ok: true, note: "Same door, windows and flower boxes. Fixed 2026-12-14: the 3D walls are the 2D warm cream (they were greyer)." },
+  { sheet: 'spring', id: 'spring-butterfly', name: 'Butterfly', two: ['pic:butterfly'], three: ['model:spring-butterfly@0,3', 'model:spring-butterfly@-0.6,0.8'], ok: true, note: 'Same blue fore wings and lilac hind wings with spots, dark body. Fixed 2026-12-14: the 3D fore wings are the 2D light sky blue (they were deeper).' },
+  { sheet: 'spring', id: 'spring-bluebird', name: 'Bluebird', two: ['pic:bluebird-up'], three: ['model:spring-bluebird@0', 'model:spring-bluebird@-0.6'], ok: true, note: 'Same round blue bird, orange breast and beak. Fixed 2026-12-14: the 3D body is the 2D bright sky blue and the orange breast is bigger, as painted.' },
   { sheet: 'spring', id: 'spring-strawberry', name: 'Strawberry', two: ['pic:strawberry'], three: ['model:spring-strawberry@0', 'model:spring-strawberry@-0.6'], ok: true, note: 'Same smiling berry, yellow seeds, leaf crown. 3D is rounder than the 2D heart shape.' },
   { sheet: 'spring', id: 'spring-pond', name: 'Lily pond', two: ['pic:lily-pad-flower', 'pic:reeds'], three: ['model:spring-pond@0', 'model:spring-pond@-0.6'], ok: true, note: 'Lily pads, pink flower and reeds, all in one 3D pond.' },
 
@@ -62,6 +63,33 @@ export const LOOK_ROWS = [
 
   /* ---------- Outer World (Dino Valley and Strange Planet made one, 2026-12-13): Pterry Flight's 3D pieces from the painted Strange Planet ---------- */
   { sheet: 'outer', id: 'outer-mushroom', name: 'Mushroom tree', two: ['pic:mushroom-tree'], three: ['lit:pterry-mushroom-coral@0', 'lit:pterry-mushroom-teal@0'], ok: true, note: "Same tall cream stalk, wide cap and pale spots, in the painted coral; the teal one is the teal of the painted Strange Planet hills' mushrooms. The 3D cap is a little rounder, and the 2D cap's small nub on top is left out." },
+
+
+  /* ---------- the base play pieces (2026-12-14): painted first, then each 3D model matched to its painting (0158) ---------- */
+  { sheet: 'play', id: 'play-star', name: 'Star', two: ['pic:star'], three: ['model:base-star@0', 'model:base-star@-0.6'], ok: true, note: 'Golden face on a deeper amber edge, soft rounded points. The 2D shine is a painted highlight.' },
+  { sheet: 'play', id: 'play-gem', name: 'Gem', two: ['pic:gem'], three: ['model:base-gem@0', 'model:base-gem@-0.6'], ok: true, note: 'Same aqua cut gem with a pointed base; facets catch the light in 3D where 2D paints them.' },
+  { sheet: 'play', id: 'play-egg', name: 'Spotted egg', two: ['pic:egg'], three: ['model:base-egg@0', 'model:base-egg@-0.6'], ok: true, note: 'Pale ice-blue shell with big and small blue spots. The 2D blue edge line is 2D-only.' },
+  { sheet: 'play', id: 'play-present', name: 'Present', two: ['pic:present'], three: ['model:base-present@0', 'model:base-present@-0.6'], ok: true, note: 'Red box, yellow ribbon both ways, yellow bow on top.' },
+  { sheet: 'play', id: 'play-orange', name: 'Orange', two: ['pic:orange'], three: ['model:base-orange@0', 'model:base-orange@-0.6'], ok: true, note: 'Same warm orange with a shine, a dark stalk and a deep green leaf.' },
+  { sheet: 'play', id: 'play-cherries', name: 'Cherries', two: ['pic:cherries'], three: ['model:base-cherries@0', 'model:base-cherries@-0.6'], ok: true, note: 'Two red cherries on dark green stems with a leaf, each with a small shine.' },
+  { sheet: 'play', id: 'play-kickball', name: 'Kickball', two: ['pic:kickball'], three: ['model:base-kickball@0', 'model:base-kickball@-0.6'], ok: true, note: 'Red ball with two white bands crossing.' },
+  { sheet: 'play', id: 'play-bubble', name: 'Bubble', two: ['pic:bubble'], three: ['model:base-bubble@0', 'model:base-bubble@-0.6'], ok: true, note: 'Pale aqua with white shines. The 2D deeper aqua rim is 2D-only.' },
+  { sheet: 'play', id: 'play-bell', name: 'Bell', two: ['pic:bell'], three: ['model:base-bell@0', 'model:base-bell@-0.6'], ok: true, note: 'Golden dome with a brown lip, a dark clapper and a red loop.' },
+  { sheet: 'play', id: 'play-drum', name: 'Toy drum', two: ['pic:drum'], three: ['model:base-drum@0', 'model:base-drum@-0.6'], ok: true, note: 'Red body, cream skin, golden rims and a golden zig-zag cord, as painted.' },
+  { sheet: 'play', id: 'play-log', name: 'Log', two: ['pic:log'], three: ['model:base-log@0', 'model:base-log@-0.6'], ok: true, note: 'Warm red-brown bark, pale wood ends with a ring. 2D has bark cracks.' },
+  { sheet: 'play', id: 'play-hurdle', name: 'Hurdle', two: ['pic:hurdle'], three: ['model:base-hurdle@0', 'model:base-hurdle@-0.6'], ok: true, note: 'Orange posts and feet, an orange and white striped bar.' },
+  { sheet: 'play', id: 'play-puddle', name: 'Puddle', two: ['pic:puddle'], three: ['model:base-puddle@0', 'model:base-puddle@-0.6'], ok: true, note: 'Flat blue oval with white shines.' },
+  { sheet: 'play', id: 'play-lowbar', name: 'Low bar', two: ['pic:lowbar'], three: ['model:base-lowbar@0', 'model:base-lowbar@-0.6'], ok: true, note: 'Wooden posts on flat feet with an orange bar.' },
+  { sheet: 'play', id: 'play-cone', name: 'Cone', two: ['pic:cone'], three: ['model:base-cone@0', 'model:base-cone@-0.6'], ok: true, note: 'Orange cone with a white band on a square base.' },
+  { sheet: 'play', id: 'play-stump', name: 'Stump', two: ['pic:stump'], three: ['model:base-stump@0', 'model:base-stump@-0.6'], ok: true, note: 'Warm brown bark flaring into roots, a pale top with rings. 2D has deeper bark grooves.' },
+  { sheet: 'play', id: 'play-hoop', name: 'Hoop', two: ['pic:hoop'], three: ['model:base-hoop@0', 'model:base-hoop@-0.6'], ok: true, note: 'White board with a lilac edge and an orange square, orange rim and net, lilac pole on a square foot.' },
+  { sheet: 'play', id: 'play-goal', name: 'Goal', two: ['pic:goal'], three: ['model:base-goal@0', 'model:base-goal@-0.6'], ok: true, note: 'Blue frame with a pale blue net sloping back.' },
+  { sheet: 'play', id: 'play-bucket', name: 'Pail', two: ['pic:bucket'], three: ['model:base-bucket@0', 'model:base-bucket@-0.6'], ok: true, note: 'Aqua pail with a deep-sea inside and foot band and a purple handle.' },
+  { sheet: 'play', id: 'play-target', name: 'Target', two: ['pic:target'], three: ['model:base-target@0', 'model:base-target@-0.6'], ok: true, note: 'Red and white rings on a wooden easel.' },
+  { sheet: 'play', id: 'play-boat', name: 'Rowboat', two: ['pic:boat'], three: ['model:base-boat@0', 'model:base-boat@-0.6'], ok: true, note: 'Wooden hull pointed at both ends, a pale-blue band under a white rim, dark wood inside, seats and oars.' },
+  { sheet: 'play', id: 'play-kart', name: 'Kart', two: ['pic:kart'], three: ['model:base-kart@0', 'model:base-kart@-0.6'], ok: true, note: 'Teal kart with a dark seat, a steering wheel, dark wheels with white hubs and white lamps.' },
+  { sheet: 'play', id: 'play-sled', name: 'Sled', two: ['pic:sled'], three: ['model:base-sled@0', 'model:base-sled@-0.6'], ok: true, note: 'Wooden slats on red runners that curl up at the front.' },
+  { sheet: 'play', id: 'play-plane', name: 'Plane', two: ['pic:plane'], three: ['model:base-plane@0', 'model:base-plane@-0.6'], ok: true, note: 'Orange plane with a light blue canopy, dark propeller and wheels. 2D is side-on; 3D seen from the side reads the same.' },
 ];
 
 /* model slots that are places or parts, not a creature or thing of their own: no row needed (a part shows in its whole's row) */

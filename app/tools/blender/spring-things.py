@@ -168,11 +168,11 @@ def window(x, y, z, w=0.5, h=0.55, flowers=True, face=1):
 
 def build_cottage():
     W, H, D, ov = 3.6, 2.0, 2.6, 0.25
-    box('walls', 'room.wallLight', (0, H / 2, 0), (W, H, D))
+    box('walls', 'sky.sun', (0, H / 2, 0), (W, H, D))
     box('plinth', 'room.wallShade', (0, 0.08, 0), (W + 0.06, 0.16, D + 0.06))
     peak = 1.25
     for z0, z1 in ((-D / 2, D / 2),):
-        prism('gable', 'room.wallLight', [(-W / 2, H), (W / 2, H), (0, H + peak)], z0, z1)
+        prism('gable', 'sky.sun', [(-W / 2, H), (W / 2, H), (0, H + peak)], z0, z1)
     # the roof: two slabs from the eaves to the ridge, overhanging
     run = math.hypot(W / 2 + ov, peak + ov * peak / (W / 2)); t = 0.16
     for s in (-1, 1):
@@ -221,15 +221,15 @@ def build_butterfly():
 
 def build_butterfly_wing():
     """the right pair (x > 0): a big blue fore wing with a dark-blue spot, a lilac hind wing with a purple spot; hinged on the body's line"""
-    ball('fore', 'touch.skyBlue', (0.2, 0, 0.06), 0.19, (1.0, 0.08, 0.85), seg=20, rings=8)
+    ball('fore', 'zone.rugSky', (0.2, 0, 0.06), 0.19, (1.0, 0.08, 0.85), seg=20, rings=8)
     ball('forespot', 'sea.deep', (0.22, 0.017, 0.07), 0.09, (1.0, 0.06, 0.9), seg=16, rings=6)
     ball('hind', 'shade.light', (0.15, 0, -0.13), 0.14, (1.0, 0.08, 0.9), seg=18, rings=8)
     ball('hindspot', 'shade.mid', (0.16, 0.016, -0.14), 0.06, (1.0, 0.07, 0.9), seg=14, rings=6)
 
 # ---------- 8. the bluebird (bluebird-up): a round blue bird with an orange breast and beak, facing +x (this model) and a wing (spring-bluebird-wing) ----------
 def build_bird():
-    blob('bird', [(0, 0.2, 0, 0.17, 1.15, 1.0, 1.0), (0.14, 0.33, 0, 0.12), (-0.18, 0.22, 0, 0.08, 1.6, 0.6, 0.8)], 'toy.blue', res=0.02, stiff=2.4, tris=1400)
-    blob('breast', [(0.08, 0.14, 0, 0.11, 1.0, 0.9, 1.25)], 'toy.orange', res=0.02, stiff=2.2, tris=500)
+    blob('bird', [(0, 0.2, 0, 0.17, 1.15, 1.0, 1.0), (0.14, 0.33, 0, 0.12), (-0.18, 0.22, 0, 0.08, 1.6, 0.6, 0.8)], 'fav.sky', res=0.02, stiff=2.4, tris=1400)
+    blob('breast', [(0.09, 0.15, 0, 0.13, 1.0, 0.95, 1.3)], 'toy.orange', res=0.02, stiff=2.2, tris=500)
     prim('beak', lambda: bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.04, radius2=0.0, depth=0.1), 'toy.orange', (0.29, 0.32, 0), rot=(0, 0, -math.pi / 2))
     for s in (-1, 1):
         ball('eye', 'shade.ink', (0.21, 0.37, s * 0.085), 0.025, seg=10, rings=6)

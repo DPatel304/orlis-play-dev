@@ -35,9 +35,10 @@ test('each model: palette names only, no textures, on the ground, inside its bud
     for (const n of names) assert.ok(known(n), `${f}: material "${n}" is not a palette name`);
     const g = sceneToGeometry(gl.scene), tris = g.attributes.position.count / 3;
     /* lit models carry normals; a model with its light baked in (the Spring meadow, the Summer beach and its things) is drawn unlit and needs none */
-    const want = slot.startsWith('spring-') || slot.startsWith('summer-') ? ['color', 'position'] : ['color', 'normal', 'position'];
+    const want = /^(spring|summer|base)-/.test(slot) ? ['color', 'position'] : ['color', 'normal', 'position'];
     assert.deepEqual(Object.keys(g.attributes).sort(), want, slot);
-    assert.ok(tris <= (BUDGET[slot] || 1000), `${slot}: ${tris} triangles`);
+    /* the base play pieces (tools/blender/play-pieces.py, 2026-12-14): small things drawn unlit, a few on screen at once, 4,500 triangles at most each */
+    assert.ok(tris <= (BUDGET[slot] || (slot.startsWith('base-') ? 4500 : 1000)), `${slot}: ${tris} triangles`);
     assert.ok(g.boundingBox.min.y > -3 && g.boundingBox.min.y < 1, `${slot} stands on the ground (${g.boundingBox.min.y})`);
     g.dispose();
   }
