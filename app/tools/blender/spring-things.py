@@ -243,25 +243,17 @@ def build_bird_wing():
     ball('wing', 'touch.skyBlue', (-0.06, 0, 0.0), 0.15, (1.0, 0.25, 0.55), seg=16, rings=8)
     ball('tip', 'toy.blue', (-0.18, -0.01, 0.0), 0.08, (1.2, 0.22, 0.5), seg=12, rings=6)
 
-# ---------- 9. the strawberry (strawberry): a big smiling berry with yellow seeds and a green leaf crown (Cubo can bounce on it) ----------
+# ---------- 9. the strawberry (strawberry): a big berry with yellow seeds all over and a green leaf crown, no face (repainted 2026-12-14 without
+# faces or outlines, 0161; Cubo can bounce on it) ----------
 def build_strawberry():
-    berry = blob('berry', [(-0.2, 0.7, 0, 0.36), (0.2, 0.7, 0, 0.36), (0, 0.5, 0, 0.36), (0, 0.27, 0, 0.22), (0, 0.12, 0, 0.1)], 'toy.red', res=0.03, stiff=2.4, tris=2000)
-    face = []
-    for x in (-0.15, 0.15):
-        h = hit(berry, (x, 0.62, 3), (0, 0, -1)); face.append(h)
-        if h: ball('eye', 'shade.ink', h[0], 0.055, (0.8, 1.1, 0.6), seg=12, rings=8); ball('shine', 'shade.card', (h[0][0] + 0.02, h[0][1] + 0.025, h[0][2] + 0.03), 0.016, seg=8, rings=5)
-    for k in range(7):
-        a = math.pi * (0.2 + 0.6 * k / 6); x = -math.cos(a) * 0.16; y = 0.47 - math.sin(a) * 0.08
-        h = hit(berry, (x, y, 3), (0, 0, -1))
-        if h: ball('smile', 'shade.ink', h[0], 0.022, seg=8, rings=5)
+    berry = blob('berry', [(-0.2, 0.74, 0, 0.36), (0.2, 0.74, 0, 0.36), (0, 0.52, 0, 0.36), (0, 0.28, 0, 0.22), (0, 0.12, 0, 0.1)], 'touch.cherry', res=0.03, stiff=2.4, tris=2000)
     def seed(p, n):
-        if p[2] > 0 and abs(p[0]) < 0.2 and 0.38 < p[1] < 0.72: return
-        t, b = tangent(n); ball('seed', 'toy.yellow', p, 0.022, (1, 1.4, 1), seg=6, rings=4)
-    dots(berry, 46, seed, front=0, seed=9)
-    for k in range(6):
-        a = k / 6 * TAU
-        prim('leaf', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.16), 'meadow.fresh', (math.cos(a) * 0.2, 1.06, math.sin(a) * 0.16), (1.25, 0.2, 0.5), rot=(0, -a, -0.25))
-    cyl('stalk', 'meadow.deep', (0, 1.16, 0), 0.035, 0.24, 6)
+        ball('seed', 'toy.yellow', p, 0.024, (1, 1.4, 1), seg=6, rings=4)
+    dots(berry, 60, seed, front=0, seed=9)
+    for k in range(7):
+        a = k / 7 * TAU
+        prim('leaf', lambda: bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.09, radius2=0.0, depth=0.3), 'meadow.fresh', (math.cos(a) * 0.17, 1.08, math.sin(a) * 0.14), (1.0, 1.0, 0.35), rot=(0, -a, -1.25))
+    cyl('stalk', 'meadow.deep', (0, 1.2, 0), 0.035, 0.28, 6)
 
 # ---------- 10. the lily pond (lily-pad-flower, reeds): still water in a ring of pebbles, lily pads with a pink water-lily, reeds at the back ----------
 def build_pond():

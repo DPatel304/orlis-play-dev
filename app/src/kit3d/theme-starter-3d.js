@@ -19,7 +19,9 @@ export const THEMES_3D = {
 /* THE BASE in 3D (0157): the Blender model slot for each base kind that has one (the kinds are ui/theme-starter.js's BASE). The slots keep the
    names they were made under; a kind not listed here has no 3D model yet. */
 export const BASE_MODELS = {
-  bird: 'spring-bluebird', butterfly: 'spring-butterfly', strawberry: 'spring-strawberry', ball: 'summer-ball',
+  bird: 'spring-bluebird', butterfly: 'spring-butterfly', strawberry: 'spring-strawberry', ball: 'base-ball',
+  /* the base creatures and things (2026-12-14), tools/blender/play-pieces.py */
+  'basket-front': 'base-basket', 'basket-back': 'base-basket', squirrel: 'base-squirrel', raven: 'base-raven', bear: 'base-bear', pear: 'base-pear', apple: 'base-apple', waterfall: 'base-waterfall',
   house: 'spring-cottage', fence: 'spring-fence', hedge: 'spring-hedge', rock: 'spring-rocks', cloud: 'spring-cloud-a', 'cloud-long': 'spring-cloud-b',
   /* the play pieces (2026-12-14): each the 3D twin of its painting (0158), tools/blender/play-pieces.py, model slot base-<kind> */
   ...Object.fromEntries(['star', 'gem', 'egg', 'present', 'orange', 'cherries', 'kickball', 'bubble', 'bell', 'drum', 'log', 'hurdle', 'puddle', 'lowbar',
