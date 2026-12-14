@@ -28,7 +28,7 @@ export const SUMMER3D = {
 
 /* the ten Summer things in 3D (the beach stall, after the painted awning, took the place of the bucket and spade, which had no 2D piece: look sheet 2026-12-13) (tools/blender/summer-beach.py), each a model slot standing on y = 0 and facing the camera, with the 2D piece it matches */
 export const SUMMER_THINGS = [
-  ['summer-sandcastle', 'sandcastle'], ['summer-crab', 'crab'], ['summer-seagull', 'seagull'], ['summer-dolphin', 'dolphin'], ['summer-ball', 'Keep It Up ball'],
+  ['summer-sandcastle', 'sandcastle'], ['summer-crab', 'crab'], ['summer-seagull', 'seagull'], ['summer-dolphin', 'dolphin'], ['base-ball', 'Keep It Up ball (the one ball, the base toy ball)'],
   ['summer-umbrella', 'Keep It Up umbrella'], ['summer-rock', 'rock-top'], ['summer-fence', 'fence-panel-bunting'], ['summer-hedge', 'hedge-clump'], ['summer-stall', 'awning-piece']
 ];
 

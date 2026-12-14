@@ -15,6 +15,9 @@ export const BALL_PANELS = ['earth.snow', 'thing.orange', 'earth.snow', 'thing.t
 /* centred on (x, y), radius r; `spin` turns the panels round the middle, `tilt` leans the whole ball. Six wedges from the middle (the kept look),
    three of them white and three coloured, a white cap, a flat shade crescent, a shine and a thin ink edge */
 export function beachBall(c, x, y, r, spin = 0.4, tilt = 0.35){
+  /* one ball everywhere (the owner, 2026-12-14: "One ball everywhere"): the painted toy ball when the pictures are on; the code ball below is the fallback */
+  const im = aiOn('toy-ball') && pic('toy-ball');
+  if (im){ c.save(); c.translate(x, y); c.rotate(tilt + spin); c.drawImage(im, -r, -r, 2 * r, 2 * r); c.restore(); return; }
   c.save(); c.translate(x, y); c.rotate(tilt + spin);
   for (let k = 0; k < 6; k++){
     c.fillStyle = color(BALL_PANELS[k]); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, k * TAU / 6, (k + 1) * TAU / 6); c.closePath(); c.fill();

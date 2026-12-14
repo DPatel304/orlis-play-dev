@@ -5,6 +5,7 @@
    Each drawer paints one thing, centred or based on (x, y), with a size s; every one saves and restores the canvas state, so the transform is left exactly as it was found
    (test/dpr-transform.test.mjs). Nothing here knows about the game. */
 import { color, alpha, tone } from './index.js';
+import { aiOn, pic } from '../ui/art-slots.js';
 import { head as avatarHead } from '../ui/avatar-art.js';
 
 const TAU = Math.PI * 2;
@@ -348,6 +349,9 @@ const soft = (c, r) => { ell(c, r * 0.18, r * 0.75, r * 1.0, r * 0.45); c.fillSt
 export function beachBall(c, x, y, r, t = 0, a = 1, { rot = 0, jelly: jk = 0 } = {}){
   c.save(); c.translate(x, y + Math.sin(t * 2.4 + x * 0.01) * r * 0.06); c.globalAlpha *= a; jelly(c, jk, t); const lw = Math.max(1.5, r * 0.08);
   soft(c, r);
+  /* one ball everywhere (2026-12-14): the painted toy ball when the pictures are on */
+  const im = aiOn('toy-ball') && pic('toy-ball');
+  if (im){ c.rotate(rot); c.drawImage(im, -r, -r, 2 * r, 2 * r); c.restore(); return; }
   const cols = ['touch.cherry', 'earth.snow', 'touch.tangerine', 'earth.snow', 'touch.lagoon', 'earth.snow'];
   c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
   for (let m = 0; m < 6; m++){ c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r * 1.05, rot + m * TAU / 6, rot + (m + 1) * TAU / 6); c.closePath(); c.fillStyle = color(cols[m]); c.fill(); }
