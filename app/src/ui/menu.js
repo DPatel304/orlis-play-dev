@@ -246,6 +246,8 @@ function settings(onRecalibrate){
     const nm = h('span', 'setname', name);
     if (hint){ nm.appendChild(h('span', 'sethint', hint)); hint = null; }        /* (one plain line under the name, set just before the row) */
     r.append(nm, c);
+    /* (a choice of many - Home season's six - goes on its own line under the name, so it neither squeezes the name nor runs off the card: the overnight playtest, 2026-12-14) */
+    if (ctl.some(x => x && x.classList && x.classList.contains('seg') && x.children.length > 4)) r.classList.add('wide');
     card.appendChild(r);
     return c;
   };
