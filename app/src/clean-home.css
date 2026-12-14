@@ -482,3 +482,13 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:.95; opacity:1; }
 .home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-4.6); opacity:1; translate:0 0; }
 .home.bentohome.hgrid:not(.discover) .hsec:not(.cur):not(.away){ opacity:.4; }
+
+/* ---------- the grid's own ground (the owner, 2026-12-14: "when we scroll down, can we seamlessly switch to a more solid background"; mock-up B) ----------
+   Below the box the season's picture fades under a deep night blue, like the All games page, so the tiles stand out; going back up to the box it fades out again.
+   (A layer at the top of the backdrop: the backdrop isolates it, so it never covers the rows. Calmer motion: the same, only quicker.) */
+.home.bentohome .hbgwrap{ isolation:isolate; }
+.home.bentohome .hbgwrap::after{ content:''; position:absolute; inset:0; z-index:50; pointer-events:none; opacity:0; transition:opacity .5s var(--ease);
+  background:radial-gradient(120% 90% at 50% 0%,#3a3466 0%,#24203f 60%,#1a1730 100%); }
+.home.bentohome.hgrid .hbgwrap::after{ opacity:1; }
+.home.bentohome.hgrid .hdeco{ opacity:0; }
+.home.bentohome.calm .hbgwrap::after{ transition:opacity var(--t-fast) var(--ease); }
