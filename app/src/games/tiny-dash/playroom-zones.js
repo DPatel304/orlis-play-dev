@@ -167,9 +167,9 @@ function roomPic(kind, W, H, dx){
   if (kind === 'bed') return A.bake(k, W, H, (g) => paintBedRoom(g, W, H, camera(W, H, { dx })));
   if (kind === 'shelf') return A.bake(k, W, H, (g) => paintShelfRoom(g, W, H, dx));
   const { P, wy } = rowsOf(W, H, dx);
-  if (kind === 'wall:rug') return A.bake(k, W, wy, (g) => paintRugWall(g, W, wy, false));
-  if (kind === 'wall:dash') return A.bake(k, W, wy, (g) => paintRugWall(g, W, wy, true));
-  if (kind === 'wall:city') return A.bake(k, W, wy, (g) => paintCityWall(g, W, wy));
+  if (kind === 'wall:rug') return A.bake(k, W, wy, (g) => { paintRugWall(g, W, wy, false); A.calmOver(g, W, wy); });
+  if (kind === 'wall:dash') return A.bake(k, W, wy, (g) => { paintRugWall(g, W, wy, true); A.calmOver(g, W, wy); });
+  if (kind === 'wall:city') return A.bake(k, W, wy, (g) => { paintCityWall(g, W, wy); A.calmOver(g, W, wy); });
   if (kind === 'floor:rug') return A.bake(k, W, H - wy, (g) => paintFloorPiece(g, W, H, P, wy, false));
   if (kind === 'floor:dash') return A.bake(k, W, H - wy, (g) => paintFloorPiece(g, W, H, P, wy, true));
   return null;
@@ -200,7 +200,8 @@ function scenery(st, c2, P, list, z, { alpha = 1, lat = null, pass = false, t = 
     if (rel > 62 || S > maxS) break;
     if (rel < -3) continue;
     const a = alpha * (1 - smooth(rel, 52, 60)); if (a < 0.02) continue;
-    const opt = { ...(o || {}), alpha: a };
+    /* (the scenery sits back: its calm version, 0161; the track, obstacles and runners stay as they are) */
+    const opt = { ...(o || {}), alpha: a, calm: true };
     const Zd = pass ? A.passZ(rel) : rel, Xd = lat ? X + lat(rel) : X;
     const fx = t == null ? null : fxFor(name, t, rel);
     if (fx && !done[fx]){ done[fx] = 1; st.push(rel, () => drawFx(c2, P, fx, name, Xd, Zd, opt, t, rel)); }

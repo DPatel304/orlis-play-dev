@@ -19,6 +19,7 @@
    Nothing here knows about any game. */
 import { color } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic, drawTinted } from './art-slots.js';
+import { drawPop, popBehind } from './touch-pop.js';
 import { ridgeAt } from './layered-ground.js';
 import { THEMES, themeOn, drawTheme } from './themes.js';
 
@@ -56,6 +57,8 @@ export const BASE_GROUPS = {
   goals: ['hoop', 'goal', 'bucket', 'target'],
   rides: ['boat', 'kart', 'sled', 'plane']
 };
+/* the base kinds a child touches (catch, hit, aim at): placed, they pop (touch-pop.js) */
+const TOUCH = new Set(['catch', 'hit', 'goals'].flatMap((g) => BASE_GROUPS[g] || []));
 
 /* what each theme has beyond its side-on strips: palette names, painted sky things, and its top-down set. A theme with no `top` has no top-down pieces yet,
    and one with no `three` no 3D place yet (kit3d/theme-starter-3d.js). */
@@ -122,6 +125,11 @@ export function startTheme(name, view = 'side'){
        swap and tint. o as drawPic's. Returns false when the theme has no such piece or its picture isn't here. */
     place(c, kind, x, y, size, o = {}){
       const id = base[kind]; if (!id || !aiOn(id)) return false;
+      /* things to touch pop (touch-pop.js): a soft glow and shadow, richer colours; o.pop false to leave it plain */
+      if (TOUCH.has(kind) && o.pop !== false){
+        if (!tint[kind]) return drawPop(c, id, x, y, size, o);
+        const im = pic(id); if (im && o.back !== false) popBehind(c, x, y, size, o.w || size * im.width / im.height, o);
+      }
       return tint[kind] ? drawTinted(c, id, color(tint[kind]), x, y, size, o) : drawPic(c, id, x, y, size, o);
     },
     stamp(c, kind, x, y, size, o = {}){

@@ -491,69 +491,68 @@ function fit(c, ls, size, width, style = ''){
 }
 const shade = (c, W, H, from = 0.45) => { const g = c.createLinearGradient(0, H * from, 0, H); g.addColorStop(0, 'rgba(12,10,30,0)'); g.addColorStop(1, 'rgba(12,10,30,.6)'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
 
+/* The titles (the owner, 2026-12-14: five styles, "it doesn't have to be all at the bottom left"; one lettering): five styles, each placed in
+   one of four spots, all in the same cream letters with an ink edge and a drop in the game's colour, about the same size on every cover
+   (a name of more than about 14 letters goes on two lines). No ribbons. `where`: 'bl' bottom left, 'bc' bottom centre, 'br' bottom right,
+   'tl' top left (kept short of the top right, where the Get pill goes). */
+const shadeTop = (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H * 0.5); g.addColorStop(0, 'rgba(12,10,30,.5)'); g.addColorStop(1, 'rgba(12,10,30,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
+/* lay the title's lines (each [text, size, italic, tilt]) as a block in its spot; paint(line, x, y) draws one line at its left baseline */
+function lay(c, W, H, where, rows, paint, extra = 0){
+  const top = where === 'tl';
+  if (top) shadeTop(c, W, H); else shade(c, W, H);
+  const widths = rows.map(([t, size, it]) => { c.font = `${it ? 'italic ' : ''}900 ${size}px ${FONT}`; return c.measureText(t).width; });
+  const bw = Math.max(...widths) + extra, gap = (i) => rows[i][1] * 0.92;
+  const total = rows.reduce((a, r, i) => a + (i ? gap(i) : 0), 0);
+  const x0 = where === 'bc' ? (W - bw) / 2 : where === 'br' ? W * 0.95 - bw : W * 0.055;
+  let y = top ? H * 0.08 + rows[0][1] * 0.85 : H * 0.9 - total;
+  rows.forEach((r, i) => { if (i) y += gap(i); const x = where === 'bc' ? (W - widths[i] - (i === rows.length - 1 ? extra : 0)) / 2 : where === 'br' ? W * 0.95 - widths[i] - (i === rows.length - 1 ? extra : 0) : x0; paint(r, x, y, i); });
+}
+const lineRows = (c, W, H, name, k, italic, max = 14) => { const ls = lines(name, max), size = fit(c, ls, H * k, W * 0.84, italic ? 'italic' : ''); return ls.map(l => [l, size, italic]); };
 export const TITLES = {
-  /* 1: tilted, italic, bottom left, a solid drop in the game's colour */
-  tilt(c, W, H, name, col){
-    shade(c, W, H);
-    const ls = lines(name, 12), size = fit(c, ls, H * 0.19, W * 0.82, 'italic');
-    c.save(); c.translate(W * 0.05, H * 0.9 - (ls.length - 1) * size * 0.88); c.rotate(-0.05);
-    c.font = `italic 900 ${size}px ${FONT}`; c.textBaseline = 'alphabetic';
-    ls.forEach((l, i) => word(c, l, 0, i * size * 0.88, size, col));
-    c.restore();
+  /* 1: straight */
+  straight(c, W, H, name, col, where = 'bl'){
+    lay(c, W, H, where, lineRows(c, W, H, name, 0.16, false), ([t, size], x, y) => { c.font = `900 ${size}px ${FONT}`; c.textBaseline = 'alphabetic'; word(c, t, x, y, size, col); });
   },
-  /* 2: stacked, straight, the last word biggest, a block shadow */
-  stack(c, W, H, name, col){
-    shade(c, W, H, 0.35);
+  /* 2: tilted, italic */
+  tilt(c, W, H, name, col, where = 'bl'){
+    lay(c, W, H, where, lineRows(c, W, H, name, 0.16, true), ([t, size], x, y) => { c.save(); c.translate(x, y); c.rotate(-0.045); c.font = `italic 900 ${size}px ${FONT}`; c.textBaseline = 'alphabetic'; word(c, t, 0, 0, size, col); c.restore(); });
+  },
+  /* 3: stacked, the last word biggest */
+  stack(c, W, H, name, col, where = 'bl'){
     const ws = name.toUpperCase().split(/\s+/), last = ws.pop(), first = ws.join(' ');
-    const big = fit(c, [last], H * 0.26, W * 0.8), small = first ? fit(c, [first], big * 0.55, W * 0.8) : 0;
-    c.save(); c.textBaseline = 'alphabetic';
-    if (first){ c.font = `900 ${small}px ${FONT}`; word(c, first, W * 0.06, H * 0.92 - big * 0.92, small, col, small * 0.06, small * 0.06); }
-    c.font = `900 ${big}px ${FONT}`; word(c, last, W * 0.06, H * 0.92, big, col, big * 0.06, big * 0.06);
-    c.restore();
+    const big = fit(c, [last], H * 0.2, W * 0.8), small = first ? fit(c, [first], big * 0.55, W * 0.8) : 0;
+    const rows = first ? [[first, small, false], [last, big, false]] : [[last, big, false]];
+    lay(c, W, H, where, rows, ([t, size], x, y) => { c.font = `900 ${size}px ${FONT}`; c.textBaseline = 'alphabetic'; word(c, t, x, y, size, col, size * 0.06, size * 0.06); });
   },
-  /* 3: on a slanted ribbon in the game's colour, bottom right */
-  ribbon(c, W, H, name, col){
-    const ls = lines(name, 14), size = fit(c, ls, H * 0.13, W * 0.7);
-    const bh = ls.length * size * 1.02 + size * 0.5, bw = W * 0.82;
-    c.save(); c.translate(W * 0.97, H * 0.94); c.rotate(-0.06);
-    c.fillStyle = INK; c.beginPath(); c.roundRect(-bw - size * 0.05, -bh + size * 0.1, bw, bh, size * 0.25); c.fill();
-    c.fillStyle = col; c.beginPath(); c.roundRect(-bw, -bh, bw, bh, size * 0.25); c.fill();
-    c.font = `900 ${size}px ${FONT}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
-    ls.forEach((l, i) => word(c, l, -size * 0.35, -bh + size * 1.05 + i * size * 1.02, size, null));
-    c.restore();
-  },
-  /* 4: centred along the bottom, a deep stepped 3D drop */
-  deep(c, W, H, name, col){
-    shade(c, W, H);
-    const ls = lines(name, 14), size = fit(c, ls, H * 0.17, W * 0.86);
-    c.save(); c.font = `900 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    ls.forEach((l, i) => {
-      const y = H * 0.9 - (ls.length - 1 - i) * size * 0.95;
-      c.lineJoin = 'round';
-      for (let k = 5; k >= 1; k--){ c.lineWidth = size * 0.12; c.strokeStyle = INK; c.strokeText(l, W / 2, y + k * size * 0.025); c.fillStyle = col; c.fillText(l, W / 2, y + k * size * 0.025); }
-      word(c, l, W / 2, y, size, null);
+  /* 4: a deep stepped 3D drop in the game's colour */
+  deep(c, W, H, name, col, where = 'bc'){
+    lay(c, W, H, where, lineRows(c, W, H, name, 0.16, false), ([t, size], x, y) => {
+      c.font = `900 ${size}px ${FONT}`; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+      for (let k = 5; k >= 1; k--){ c.lineWidth = size * 0.12; c.strokeStyle = INK; c.strokeText(t, x, y + k * size * 0.025); c.fillStyle = col; c.fillText(t, x, y + k * size * 0.025); }
+      word(c, t, x, y, size, null);
     });
-    c.restore();
   },
-  /* 5: top left, tipped the other way, with a sparkle */
-  pop(c, W, H, name, col){
-    const g = c.createLinearGradient(0, 0, 0, H * 0.5); g.addColorStop(0, 'rgba(12,10,30,.5)'); g.addColorStop(1, 'rgba(12,10,30,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    /* (kept short of the top right, where the Get pill goes) */
-    const ls = lines(name, 11), size = fit(c, ls, H * 0.17, W * 0.52, 'italic');
-    c.save(); c.translate(W * 0.06, H * 0.08 + size * 0.85); c.rotate(0.04);
-    c.font = `italic 900 ${size}px ${FONT}`; c.textBaseline = 'alphabetic';
-    ls.forEach((l, i) => word(c, l, 0, i * size * 0.9, size, col));
-    const w = Math.max(...ls.map(l => c.measureText(l).width));
-    const sx = w + size * 0.35, sy = -size * 0.6, r = size * 0.3;
-    c.fillStyle = '#fff1c2'; c.strokeStyle = INK; c.lineWidth = size * 0.06;
-    c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.38 : r; c.lineTo(sx + Math.cos(a) * q, sy + Math.sin(a) * q); } c.closePath(); c.stroke(); c.fill();
-    c.restore();
+  /* 5: tipped the other way, with a sparkle after the last line */
+  sparkle(c, W, H, name, col, where = 'br'){
+    const rows = lineRows(c, W, H, name, 0.15, true, 12), size = rows[0][1];
+    lay(c, W, H, where, rows, ([t, sz], x, y, i) => {
+      c.save(); c.translate(x, y); c.rotate(0.035); c.font = `italic 900 ${sz}px ${FONT}`; c.textBaseline = 'alphabetic'; word(c, t, 0, 0, sz, col);
+      if (i === rows.length - 1){
+        const w = c.measureText(t).width, sx = w + sz * 0.4, sy = -sz * 0.62, r = sz * 0.32;
+        c.fillStyle = '#fff1c2'; c.strokeStyle = INK; c.lineWidth = sz * 0.06;
+        c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? r * 0.38 : r; c.lineTo(sx + Math.cos(a) * q, sy + Math.sin(a) * q); } c.closePath(); c.stroke(); c.fill();
+      }
+      c.restore();
+    }, size * 0.75);
   }
 };
-const ORDER = ['tilt', 'stack', 'ribbon', 'deep', 'pop'];
-/* each built-in game's style; any other by its id (always the same one) */
-const STYLE = { 'animal-gym': 'ribbon', 'keep-it-up': 'ribbon', 'ptero-flight': 'deep', 'pop-party': 'tilt', 'sky-painter': 'deep', 'leaf-pile': 'stack', 'sleepy-bear': 'ribbon', 'rocket-race': 'deep', 'stack-it-high': 'pop', 'last-known-position': 'tilt', 'save-the-harvest': 'pop' };
-export const styleOf = (id) => STYLE[id] || ORDER[[...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ORDER.length];
+/* each built-in game's style and spot; any other game by its id (always the same pair) */
+const ORDER = [['straight', 'bl'], ['tilt', 'bl'], ['stack', 'bl'], ['deep', 'bc'], ['sparkle', 'br'], ['straight', 'br'], ['tilt', 'tl']];
+const STYLE = { 'animal-gym': ['straight', 'bl'], 'keep-it-up': ['sparkle', 'br'], 'ptero-flight': ['deep', 'bc'], 'pop-party': ['tilt', 'bl'], 'sky-painter': ['straight', 'br'],
+  'leaf-pile': ['stack', 'bl'], 'sleepy-bear': ['stack', 'bl'], 'rocket-race': ['deep', 'bc'], 'stack-it-high': ['sparkle', 'tl'], 'last-known-position': ['tilt', 'bl'], 'save-the-harvest': ['sparkle', 'tl'] };
+const pairOf = (id) => STYLE[id] || ORDER[[...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ORDER.length];
+export const styleOf = (id) => pairOf(id)[0];
+export const spotOf = (id) => pairOf(id)[1];
 /* the title's colour: the game's own, a little deeper */
 const COLS = { 'animal-gym': '#1f9d63', 'keep-it-up': color('thing.teal', 'shade'), 'ptero-flight': '#d4743a', 'pop-party': '#ff4f93', 'sky-painter': '#3f7fd8', 'leaf-pile': '#e2702a', 'sleepy-bear': '#8a5a3b', 'rocket-race': color('touch.grape', 'shade'), 'stack-it-high': '#18a596', 'last-known-position': '#2fa36b', 'save-the-harvest': '#d9532c' };
 
@@ -627,7 +626,7 @@ export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc'
   const cover = document.createElement('canvas'); cover.width = w; cover.height = h;
   const cc = cover.getContext('2d');
   cc.drawImage(art, 0, 0);
-  try { TITLES[styleOf(g.id)](cc, w, h, g.name || '', COLS[g.id] || accent); } catch (e){}
+  try { TITLES[styleOf(g.id)](cc, w, h, g.name || '', COLS[g.id] || accent, spotOf(g.id)); } catch (e){}
   return { art, cover };
 }
 

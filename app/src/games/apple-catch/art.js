@@ -1,7 +1,7 @@
 /* Apple Catch's own pieces, in the 2D kit (0038, 0041): the orchard, the apples (smiling, in the object colours scarlet and orange, gold for
    the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
    that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
-import { color, alpha, aiOn, pic, drawPic, drawRecoloured, drawTheme, themeOn } from '../../../kit/index.js';
+import { color, alpha, aiOn, pic, drawPic, drawRecoloured, drawTheme, themeOn, popBehind } from '../../../kit/index.js';
 /* the painted canopy's height when drawn w wide */
 const drawPicH = (w) => { const im = pic('canopy-top'); return im ? w * im.height / im.width : 0; };
 
@@ -19,7 +19,8 @@ export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.4, 0, TAU); c.fill();
   }
   /* the painted apple (the art slots, ui/art-slots.js): one grey apple, recoloured to the apple's colour (the owner, 2026-12-11), its face always on */
-  if (aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color(col), 0, -r * 0.12, r * 2.35)){ c.restore(); return; }
+  /* things to touch pop (the kit's touch-pop: a soft glow behind, a soft shadow under) */
+  if (aiOn('apple-grey')){ if (o.pop !== false) popBehind(c, 0, -r * 0.12, r * 2.35, r * 2.2); if (drawRecoloured(c, 'apple-grey', color(col), 0, -r * 0.12, r * 2.35)){ c.restore(); return; } }
   const body = () => {
     c.beginPath(); c.moveTo(0, -r * 0.7);
     c.bezierCurveTo(r * 0.6, -r * 1.15, r * 1.25, -r * 0.5, r * 0.95, r * 0.35); c.bezierCurveTo(r * 0.75, r * 1.0, r * 0.25, r * 1.05, 0, r * 0.88);
