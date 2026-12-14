@@ -106,13 +106,15 @@ test('the sweep card: Cubo bends a little and swooshes both arms low to one side
   assert.ok(c.calls.filter(x => x === 'quadraticCurveTo').length >= 5, 'swoosh lines and the little leaves are drawn');
 });
 
-/* the move card with three or four playing (playtest 2026-12-13): three rows up, over the leftmost child's head, wholly on screen */
-test('with three or four playing, the move card sits three rows above where it sits for one or two, on screen at every size', async () => {
-  const { slot } = await import('../src/games/grid.js');
+/* the move card has one spot, whatever the player count (0159): the left side, in the middle, over no child's Cubo, wholly on screen */
+test('the move card has one spot: the left side, in the middle, on screen at every size', async () => {
+  const { slot, SLOTS } = await import('../src/games/grid.js');
+  assert.deepEqual(SLOTS.card, [1, 4, 3, 3]);
+  assert.equal(SLOTS.cardHigh, undefined, 'no second spot');
   for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [2560, 1080]]){
-    const lo = slot(W, H, 'card'), hi = slot(W, H, 'cardHigh');
-    assert.ok(hi.y + hi.h <= lo.y + 1, `${W}x${H}: the high card is above the low one's top`);
-    assert.ok(hi.x >= 0 && hi.y >= 0 && hi.x + hi.w <= W && hi.y + hi.h <= H, `${W}x${H}: on screen`);
-    assert.equal(hi.x, lo.x, 'the same column, so it slides in from the same edge');
+    const s = slot(W, H, 'card');
+    assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= W && s.y + s.h <= H, `${W}x${H}: on screen`);
+    assert.ok(Math.abs(s.cy - H / 2) < H * 0.05, `${W}x${H}: in the middle, top to bottom`);
+    assert.ok(s.x + s.w < W * 0.3, `${W}x${H}: on the left`);
   }
 });

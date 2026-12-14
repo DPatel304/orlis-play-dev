@@ -343,7 +343,7 @@ class TumbleTown {
     return CARDS[s.phase] || null;
   }
   /* the bar while winding, on the right rail: spin while cranking, then speed from the walk to the arms up (bar colours, never a player's).
-     Only the right rail: the move card sits on the left side, in the middle (0157), so a left meter would touch it (the owner, 2026-12-14). */
+     Only the right rail: the move card sits on the left side, in the middle (0159), so a left meter would touch it (the owner, 2026-12-14). */
   hud(){
     const s = this.shot, o = { score: this.score, showLives: false, scoreStyle: 'face', words: this.say, moment: this.moment.spec, hideClock: true };
     if (s && (s.phase === 'crank' || s.phase === 'walk2' || s.phase === 'run' || s.phase === 'walk3' || s.phase === 'arms')){

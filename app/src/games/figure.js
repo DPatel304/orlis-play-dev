@@ -129,8 +129,8 @@ export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
 
 /* the card where every game puts it: the same spot on the screen, the same size. age: seconds since the move began (it
    slides in from the side); left: seconds until it ends (it slides back out). */
-export function figureCard(c, W, H, pose, t, { alpha = 1, age = Infinity, left = Infinity, high = false } = {}){
-  const sl = slot(W, H, high ? 'cardHigh' : 'card'), K = Math.min(sl.w, sl.h), cx = sl.cx, cy = sl.cy, dir = cx < W / 2 ? -1 : 1, away = dir * ((dir < 0 ? cx : W - cx) + K * 0.6);   /* it comes from whichever side it lives on */
+export function figureCard(c, W, H, pose, t, { alpha = 1, age = Infinity, left = Infinity } = {}){
+  const sl = slot(W, H, 'card'), K = Math.min(sl.w, sl.h), cx = sl.cx, cy = sl.cy, dir = cx < W / 2 ? -1 : 1, away = dir * ((dir < 0 ? cx : W - cx) + K * 0.6);   /* it comes from whichever side it lives on */
   const into = 1 - easeOut(Math.min(1, Math.max(0, age / MOTION.slideIn))), out = easeIn(Math.min(1, Math.max(0, 1 - left / MOTION.slideOut)));
   drawCard(c, pose, K, cx + away * Math.max(into, out), cy, Math.min(t, isFinite(age) ? age : t), alpha);
 }
