@@ -19,7 +19,8 @@ export const SHEETS = {
   spring: 'Spring in 2D and 3D',
   summer: 'Summer in 2D and 3D',
   outer: 'Outer World in 2D and 3D',
-  play: 'The base play pieces in 2D and 3D'
+  play: 'The base play pieces in 2D and 3D',
+  base: 'The base creatures and things in 2D and 3D'
 };
 
 export const LOOK_ROWS = [
@@ -39,14 +40,14 @@ export const LOOK_ROWS = [
   { sheet: 'spring', id: 'spring-cloud', name: 'Clouds', two: ['pic:cloud-puffy', 'pic:cloud-long'], three: ['model:spring-cloud-a@0', 'model:spring-cloud-b@0'], ok: true, note: 'Fixed 2026-12-13: the puffy 3D cloud is round puffs, as the 2D one (it was one smooth dome). The long cloud matched already.' },
   { sheet: 'spring', id: 'spring-tree', name: 'Round tree', two: ['pic:tree-green'], three: ['model:spring-tree@0', 'model:spring-tree@-0.6'], ok: true, note: "Same round tree. 3D leaves are a little darker and greyer than 2D's fresh green, and 2D shows branches; close enough to read as one tree." },
   { sheet: 'spring', id: 'spring-hedge', name: 'Hedge', two: ['pic:hedge-clump'], three: ['model:spring-hedge@0', 'model:spring-hedge@-0.6'], ok: true, note: "Fixed 2026-12-13: the deep green of the 2D hedge (the Summer hedge's colours; it was a pale sage)." },
-  { sheet: 'spring', id: 'spring-blossom-bush', name: 'Blossom bush', two: ['pic:bush-flower-top'], three: ['model:spring-blossom-bush@0', 'model:spring-blossom-bush@-0.6'], ok: true, note: '2D is a top-down piece; the 3D bush has the same green, white and pink flowers.' },
+  { sheet: 'spring', id: 'spring-blossom-bush', name: 'Blossom bush', two: ['pic:blossom-bush', 'pic:bush-flower-top'], three: ['model:spring-blossom-bush@0', 'model:spring-blossom-bush@-0.6'], ok: true, note: 'Spring\'s own side-on blossom bush (painted 2026-12-14) and the top-down one; the 3D bush has the same green, white and pink flowers.' },
   { sheet: 'spring', id: 'spring-rocks', name: 'Mossy rocks', two: ['pic:mossy-rock'], three: ['model:spring-rocks@0', 'model:spring-rocks@-0.6'], ok: true, note: 'Fixed 2026-12-13: an olive-grey boulder and a brown one with moss, as in 2D (the big rock was sandy peach).' },
-  { sheet: 'spring', id: 'spring-fence', name: 'Fence', two: ['pic:fence-panel'], three: ['model:spring-fence@0', 'model:spring-fence@-0.6'], ok: true, note: 'Same three posts and two rails, same wood.' },
-  { sheet: 'spring', id: 'spring-cottage', name: 'Cottage', two: ['pic:house-front'], three: ['model:spring-cottage@0', 'model:spring-cottage@-0.6'], ok: true, note: "Same door, windows and flower boxes. Fixed 2026-12-14: the 3D walls are the 2D warm cream (they were greyer)." },
+  { sheet: 'spring', id: 'spring-fence', name: 'Fence', two: ['pic:fence-panel', 'pic:fence-top'], three: ['model:spring-fence@0', 'model:spring-fence@-0.6'], ok: true, note: 'Same three posts and two rails, same wood.' },
+  { sheet: 'spring', id: 'spring-cottage', name: 'Cottage', two: ['pic:house-front', 'pic:roof-top'], three: ['model:spring-cottage@0', 'model:spring-cottage@-0.6'], ok: true, note: "Same door, windows and flower boxes. Fixed 2026-12-14: the 3D walls are the 2D warm cream (they were greyer)." },
   { sheet: 'spring', id: 'spring-butterfly', name: 'Butterfly', two: ['pic:butterfly'], three: ['model:spring-butterfly@0,3', 'model:spring-butterfly@-0.6,0.8'], ok: true, note: 'Same blue fore wings and lilac hind wings with spots, dark body. Fixed 2026-12-14: the 3D fore wings are the 2D light sky blue (they were deeper).' },
   { sheet: 'spring', id: 'spring-bluebird', name: 'Bluebird', two: ['pic:bluebird-up'], three: ['model:spring-bluebird@0', 'model:spring-bluebird@-0.6'], ok: true, note: 'Same round blue bird, orange breast and beak. Fixed 2026-12-14: the 3D body is the 2D bright sky blue and the orange breast is bigger, as painted.' },
-  { sheet: 'spring', id: 'spring-strawberry', name: 'Strawberry', two: ['pic:strawberry'], three: ['model:spring-strawberry@0', 'model:spring-strawberry@-0.6'], ok: true, note: 'Same smiling berry, yellow seeds, leaf crown. 3D is rounder than the 2D heart shape.' },
-  { sheet: 'spring', id: 'spring-pond', name: 'Lily pond', two: ['pic:lily-pad-flower', 'pic:reeds'], three: ['model:spring-pond@0', 'model:spring-pond@-0.6'], ok: true, note: 'Lily pads, pink flower and reeds, all in one 3D pond.' },
+  { sheet: 'spring', id: 'spring-strawberry', name: 'Strawberry', two: ['pic:strawberry'], three: ['model:spring-strawberry@0', 'model:spring-strawberry@-0.6'], ok: true, note: 'Repainted 2026-12-14 without a face or ink edge (0161); the 3D berry lost its face too. Same red, yellow seeds all over, green leaf crown and stalk.' },
+  { sheet: 'spring', id: 'spring-pond', name: 'Lily pond', two: ['pic:lily-pad-flower', 'pic:reeds', 'pic:pond-top'], three: ['model:spring-pond@0', 'model:spring-pond@-0.6'], ok: true, note: 'Lily pads, pink flower and reeds, all in one 3D pond.' },
 
   /* ---------- Summer (the beach and its ten things, PR 145) ---------- */
   { sheet: 'summer', id: 'summer-beach', name: 'The beach', two: ['code:theme:summer'], three: ['place:summer'], ok: true, note: "Fixed 2026-12-13: a bluer 3D sky (it came out grey), lighter sand and a broader white foam line. The 3D picture still has the polish's soft vignette at the corners, by design." },
@@ -65,6 +66,15 @@ export const LOOK_ROWS = [
   { sheet: 'outer', id: 'outer-mushroom', name: 'Mushroom tree', two: ['pic:mushroom-tree'], three: ['lit:pterry-mushroom-coral@0', 'lit:pterry-mushroom-teal@0'], ok: true, note: "Same tall cream stalk, wide cap and pale spots, in the painted coral; the teal one is the teal of the painted Strange Planet hills' mushrooms. The 3D cap is a little rounder, and the 2D cap's small nub on top is left out." },
 
 
+  /* ---------- the base creatures and things (2026-12-14, the Base and Spring sign-off): each 3D model matched to its painting (0158) ---------- */
+  { sheet: 'base', id: 'base-ball', name: 'Toy ball', two: ['pic:toy-ball'], three: ['model:base-ball@0', 'model:base-ball@-0.6'], ok: true, note: 'Six panels in red, yellow and blue with a white cap, as the painted beach-style toy ball.' },
+  { sheet: 'base', id: 'base-basket', name: 'Basket', two: ['pic:basket-front'], three: ['model:base-basket@0', 'model:base-basket@-0.6'], ok: true, note: 'A wide round woven bowl with a rim; the 3D weave is a few darker bands where 2D paints a full weave.' },
+  { sheet: 'base', id: 'base-squirrel', name: 'Squirrel', two: ['pic:squirrel-run'], three: ['model:base-squirrel@0', 'model:base-squirrel@-0.6'], ok: true, note: 'Russet runner, cream belly, big curled tail up behind. 2D shows a face in profile; 3D keeps dot eyes and nose.' },
+  { sheet: 'base', id: 'base-raven', name: 'Raven', two: ['pic:raven'], three: ['model:base-raven@0', 'model:base-raven@-0.6'], ok: true, note: 'Round dark bird, blue-violet belly, orange beak, white-ringed eye, one wing up.' },
+  { sheet: 'base', id: 'base-bear', name: 'Bear', two: ['pic:bear-awake'], three: ['model:base-bear@0', 'model:base-bear@-0.6'], ok: true, note: 'Sitting brown bear, round ears, cream belly, muzzle and feet.' },
+  { sheet: 'base', id: 'base-pear', name: 'Pear', two: ['pic:pear'], three: ['model:base-pear@0', 'model:base-pear@-0.6'], ok: true, note: 'Soft green pear, brown stalk and one leaf, no face.' },
+  { sheet: 'base', id: 'base-apple', name: 'Apple', two: ['pic:apple-grey'], three: ['model:base-apple@0', 'model:base-apple@-0.6'], ok: true, note: 'Pale grey so a game can colour it, as the painting; stalk and one leaf, no face.' },
+  { sheet: 'base', id: 'base-waterfall', name: 'Waterfall', two: ['pic:waterfall'], three: ['model:base-waterfall@0', 'model:base-waterfall@-0.6'], ok: true, note: 'Grey cliff with a grassy top, a blue fall with white streaks, foam, a round pool and ferns either side.' },
   /* ---------- the base play pieces (2026-12-14): painted first, then each 3D model matched to its painting (0158) ---------- */
   { sheet: 'play', id: 'play-star', name: 'Star', two: ['pic:star'], three: ['model:base-star@0', 'model:base-star@-0.6'], ok: true, note: 'Golden face on a deeper amber edge, soft rounded points. The 2D shine is a painted highlight.' },
   { sheet: 'play', id: 'play-gem', name: 'Gem', two: ['pic:gem'], three: ['model:base-gem@0', 'model:base-gem@-0.6'], ok: true, note: 'Same aqua cut gem with a pointed base; facets catch the light in 3D where 2D paints them.' },

@@ -283,12 +283,102 @@ def build_plane():
         prim('wheel', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.08, depth=0.06), 'shade.ink', (0.25, 0.1, z), rot=(math.pi / 2, 0, 0))
         rod('strut', 'shade.mid', (0.25, 0.12, z), (0.22, 0.38, z * 0.4), 0.018, 6)
 
+# ================= the base creatures and things (2026-12-14, the Base and Spring sign-off): each the 3D twin of its painting =================
+def build_ball():
+    """the toy ball (toy-ball): a beach ball, six panels in red, yellow and blue, a white cap on top"""
+    cols = ['touch.cherry', 'touch.sunflower', 'touch.skyBlue']
+    for k in range(6):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, radius=0.42); o = bpy.context.active_object; o.name = 'panel'
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        gone = [f for f in bm.faces if int((math.atan2(f.calc_center_median().y, f.calc_center_median().x) % TAU) / (TAU / 6)) != k]
+        bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(o.data); bm.free()
+        o.location = V(0, 0.42, 0); o.rotation_euler = (0, 0, 0.3); o.data.materials.append(material(cols[k % 3])); M.to_mesh(o)
+    prim('cap', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.085), 'shade.card', (0, 0.83, 0), (1, 0.35, 1))
+    ball('shine', 'shade.card', (-0.18, 0.6, 0.3), 0.05, (1, 1.4, 0.4), seg=10, rings=6)
+
+def build_basket():
+    """the basket (basket-front, basket-back): a wide round woven bowl with a round rim, open on top"""
+    o = ball('bowl', 'room.woodLight', (0, 0.48, 0), 0.62, (1, 0.78, 1), seg=36, rings=20)
+    flat_top(o, 0.46)
+    for y, r in ((0.12, 0.36), (0.24, 0.5), (0.35, 0.58)):
+        torus('weave', 'room.woodDark', (0, y, 0), r, 0.028, seg=32, mseg=6)
+    prim('inside', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.6, depth=0.02), 'room.woodDark', (0, 0.455, 0))
+    torus('rim', 'room.wood', (0, 0.47, 0), 0.62, 0.045, seg=36, mseg=8)
+
+def build_squirrel():
+    """the squirrel (squirrel-run): a russet runner, stretched out mid-leap, its big curled tail up behind"""
+    blob('body', [(0, 0.42, 0, 0.2, 1.6, 0.85, 0.9), (0.3, 0.5, 0, 0.15), (-0.22, 0.4, 0, 0.14)], 'earth.clay', res=0.025, stiff=2.2, tris=1400)
+    blob('belly', [(0.02, 0.34, 0.05, 0.13, 1.8, 0.6, 0.9)], 'room.rugCream', res=0.025, stiff=2.2, tris=400)
+    blob('tail', [(-0.38, 0.6, -0.05, 0.15), (-0.45, 0.82, -0.05, 0.17), (-0.3, 0.98, -0.05, 0.15), (-0.15, 0.92, -0.05, 0.1)], 'earth.clay', res=0.03, stiff=2.0, tris=1000)
+    for zs in (-1, 1):
+        prim('ear', lambda: bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.05, radius2=0.0, depth=0.12), 'earth.clay', (0.3, 0.68, zs * 0.06))
+    ball('eye', 'shade.ink', (0.39, 0.55, 0.09), 0.03, seg=10, rings=6); ball('eye', 'shade.ink', (0.39, 0.55, -0.09), 0.03, seg=10, rings=6)
+    ball('shine', 'shade.card', (0.405, 0.56, 0.11), 0.01, seg=6, rings=4)
+    ball('nose', 'shade.ink', (0.46, 0.5, 0), 0.022, seg=8, rings=5)
+    for x, y, a in ((0.28, 0.27, 0.9), (0.16, 0.27, 0.6), (-0.2, 0.28, -0.9), (-0.32, 0.28, -1.1)):
+        prim('leg', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.06), 'earth.clay', (x, y, 0.08 if x > 0 else -0.08), (2.0, 0.6, 0.7), rot=(0, 0, a))
+
+def build_raven():
+    """the raven (raven): a round dark bird, a blue-violet belly, an orange beak, one wing up"""
+    blob('body', [(0, 0.38, 0, 0.26, 1.1, 0.95, 1.0), (0.22, 0.55, 0, 0.17)], 'fur.charcoal', res=0.025, stiff=2.3, tris=1400)
+    blob('belly', [(0.04, 0.3, 0.06, 0.22, 1.2, 0.8, 1.0)], 'dusk.deep', res=0.025, stiff=2.2, tris=600)
+    prim('beak', lambda: bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.06, radius2=0.0, depth=0.22), 'toy.orange', (0.48, 0.53, 0), rot=(0, 0, -math.pi / 2 - 0.15))
+    for zs in (-1, 1):
+        ball('eyewhite', 'shade.card', (0.32, 0.62, zs * 0.11), 0.055, (1, 1, 0.5), seg=12, rings=8)
+        ball('eye', 'shade.ink', (0.345, 0.62, zs * 0.135), 0.03, seg=10, rings=6)
+    prim('wing', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.22), 'fur.charcoal', (-0.02, 0.72, -0.05), (0.7, 1.4, 0.18), rot=(0, 0, 0.5))
+    prim('wingtip', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.14), 'dusk.deep', (-0.12, 0.95, -0.06), (0.6, 1.3, 0.15), rot=(0, 0, 0.6))
+    prim('tail', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.18), 'fur.charcoal', (-0.36, 0.45, 0), (1.3, 0.25, 0.6), rot=(0, 0, 0.35))
+
+def build_bear():
+    """the bear (bear-awake): a sitting brown bear, round ears, a cream belly and muzzle, a little smile"""
+    blob('body', [(0, 0.38, 0, 0.32, 1.0, 1.05, 0.85), (-0.2, 0.1, 0.12, 0.12), (0.2, 0.1, 0.12, 0.12), (-0.3, 0.42, 0.05, 0.1), (0.3, 0.42, 0.05, 0.1)], 'room.woodDark', res=0.03, stiff=2.2, tris=1600)
+    blob('head', [(0, 0.88, 0, 0.26, 1.05, 0.95, 0.9)], 'room.woodDark', res=0.025, stiff=2.2, tris=1000)
+    ball('belly', 'room.woodLight', (0, 0.32, 0.17), 0.2, (1, 1.15, 0.5), seg=16, rings=10)
+    ball('muzzle', 'room.woodLight', (0, 0.8, 0.2), 0.11, (1.2, 0.85, 0.6), seg=14, rings=8)
+    ball('nose', 'shade.ink', (0, 0.84, 0.27), 0.04, (1.3, 0.9, 0.8), seg=10, rings=6)
+    for zs in (-1, 1):
+        ball('ear', 'room.woodDark', (zs * 0.2, 1.09, -0.02), 0.09, (1, 1, 0.6), seg=12, rings=8)
+        ball('earin', 'room.woodLight', (zs * 0.2, 1.09, 0.02), 0.05, (1, 1, 0.4), seg=10, rings=6)
+        ball('eye', 'shade.ink', (zs * 0.09, 0.95, 0.22), 0.03, seg=10, rings=6)
+        ball('foot', 'room.woodLight', (zs * 0.2, 0.08, 0.24), 0.06, (1, 1, 0.4), seg=10, rings=6)
+
+def build_pear():
+    """the pear (pear): soft green, wide at the foot, a brown stalk and one leaf, no face"""
+    blob('pear', [(0, 0.28, 0, 0.3), (0, 0.55, 0, 0.2), (0, 0.72, 0, 0.14)], 'spring.lawn>summer.grass', res=0.025, stiff=2.2, tris=1600)
+    ball('shine', 'meadow.haze', (-0.15, 0.38, 0.26), 0.035, (1, 1.6, 0.4), seg=10, rings=6)
+    cyl('stalk', 'earth.bark', (0.02, 0.92, 0), 0.025, 0.18, 6)
+    ball('leaf', 'meadow.fresh', (0.14, 0.96, 0), 0.13, (1.4, 0.25, 0.6), seg=10, rings=6)
+
+def build_apple():
+    """the apple (apple-grey): pale grey so a game can colour it (red, green, gold), a stalk and one leaf, no face"""
+    blob('apple', [(-0.14, 0.4, 0, 0.3), (0.14, 0.4, 0, 0.3), (0, 0.26, 0, 0.3)], 'summer.gull', res=0.025, stiff=2.2, tris=1600)
+    ball('shine', 'shade.card', (-0.2, 0.52, 0.26), 0.07, (1, 1.4, 0.4), seg=10, rings=6)
+    cyl('stalk', 'earth.bark', (0, 0.76, 0), 0.025, 0.16, 6)
+    ball('leaf', 'meadow.fresh', (0.13, 0.8, 0), 0.12, (1.4, 0.25, 0.6), seg=10, rings=6)
+
+def build_waterfall():
+    """the waterfall (waterfall): a grey cliff with a grassy top, a blue fall of water, white foam and a round pool, ferns either side"""
+    box('cliff', 'summer.rock', (0, 0.65, -0.25), (1.6, 1.3, 0.5), bevel=0.08)
+    box('grass', 'meadow.grass', (0, 1.32, -0.25), (1.7, 0.08, 0.6), bevel=0.03)
+    box('fall', 'sea.sunlit>touch.lagoon', (0, 0.66, 0.02), (0.55, 1.3, 0.06), bevel=0.02)
+    for x in (-0.18, 0, 0.18):
+        box('streak', 'shade.card', (x, 0.7, 0.06), (0.03, 1.15, 0.02))
+    prim('pool', lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.75, depth=0.05), 'touch.lagoon>sea.sunlit', (0, 0.025, 0.35), (1.0, 1.0, 0.5))
+    for k in range(7):
+        ball('foam', 'shade.card', (-0.24 + k * 0.08, 0.06, 0.1 + (k % 2) * 0.05), 0.07, (1, 0.6, 1), seg=8, rings=5)
+    for xs in (-1, 1):
+        for k in range(5):
+            a = (k - 2) * 0.35
+            prim('fern', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.16), 'meadow.deep', (xs * 0.6 + math.sin(a) * 0.12, 0.12, 0.25), (0.35, 1.0, 0.15), rot=(0, 0, a))
+
 GROUPS = {
     'catch': ['base-star', 'base-gem', 'base-egg', 'base-present', 'base-orange', 'base-cherries'],
     'hit': ['base-kickball', 'base-bubble', 'base-bell', 'base-drum'],
     'dodge': ['base-log', 'base-hurdle', 'base-puddle', 'base-lowbar', 'base-cone', 'base-stump'],
     'goal': ['base-hoop', 'base-goal', 'base-bucket', 'base-target'],
     'ride': ['base-boat', 'base-kart', 'base-sled', 'base-plane'],
+    'more': ['base-ball', 'base-basket', 'base-squirrel', 'base-raven', 'base-bear', 'base-pear', 'base-apple', 'base-waterfall'],
 }
 MODELS = {n: globals()['build_' + n[5:]] for g in GROUPS.values() for n in g}
 

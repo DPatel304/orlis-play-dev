@@ -8,7 +8,7 @@ two read as the same thing (the owner, 2026-12-13: keep the 2D and 3D art in ste
 - **The pictures** are made by `app/tools/look-sheets.mjs` (page `app/tools/look-sheets.html`), into this folder:
   ```
   cd app && npx vite --port 5591 --strictPort &
-  DRAW_URL=http://127.0.0.1:5591/ node tools/look-sheets.mjs all        # or cubo, dinos, spring, summer
+  DRAW_URL=http://127.0.0.1:5591/ node tools/look-sheets.mjs all        # or cubo, dinos, spring, summer, play, base
   ```
 - **The check**: `app/test/look-sheets.test.mjs` fails when a 3D model in `app/src/art/models/` has no row (places and parts such as
   `spring-meadow` or a wing are listed in `NO_ROW`), when a mismatch has no note, or when a sheet's picture is missing.
@@ -56,7 +56,7 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | Cottage | matches | Same door, windows and flower boxes. Fixed 2026-12-14: the 3D walls are the 2D warm cream (they were greyer). |
 | Butterfly | matches | Same blue fore wings and lilac hind wings with spots, dark body. Fixed 2026-12-14: the 3D fore wings are the 2D light sky blue (they were deeper). |
 | Bluebird | matches | Same round blue bird, orange breast and beak. Fixed 2026-12-14: the 3D body is the 2D bright sky blue and the orange breast is bigger, as painted. |
-| Strawberry | matches | Same smiling berry, yellow seeds, leaf crown. 3D is rounder than the 2D heart shape. |
+| Strawberry | matches | Repainted 2026-12-14 without a face or ink edge (0161); the 3D berry lost its face too. Same red, yellow seeds all over, green leaf crown and stalk. |
 | Lily pond | matches | Lily pads, pink flower and reeds, all in one 3D pond. |
 
 ### Summer in 2D and 3D ([summer.jpg](summer.jpg))
@@ -108,3 +108,16 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | Kart | matches | Teal kart with a dark seat, a steering wheel, dark wheels with white hubs and white lamps. |
 | Sled | matches | Wooden slats on red runners that curl up at the front. |
 | Plane | matches | Orange plane with a light blue canopy, dark propeller and wheels. 2D is side-on; 3D seen from the side reads the same. |
+
+### The base creatures and things in 2D and 3D ([base.jpg](base.jpg))
+
+| | verdict | what to check |
+|---|---|---|
+| Toy ball | matches | Six panels in red, yellow and blue with a white cap, as the painted beach-style toy ball. |
+| Basket | matches | A wide round woven bowl with a rim; the 3D weave is a few darker bands where 2D paints a full weave. |
+| Squirrel | matches | Russet runner, cream belly, big curled tail up behind. 2D shows a face in profile; 3D keeps dot eyes and nose. |
+| Raven | matches | Round dark bird, blue-violet belly, orange beak, white-ringed eye, one wing up. |
+| Bear | matches | Sitting brown bear, round ears, cream belly, muzzle and feet. |
+| Pear | matches | Soft green pear, brown stalk and one leaf, no face. |
+| Apple | matches | Pale grey so a game can colour it, as the painting; stalk and one leaf, no face. |
+| Waterfall | matches | Grey cliff with a grassy top, a blue fall with white streaks, foam, a round pool and ferns either side. |
