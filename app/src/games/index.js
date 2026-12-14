@@ -33,6 +33,8 @@ import tumbleTown from './tumble-town/game.js';
 import pterrySky from './ptero-flight/game.js';
 import gardenGrow from './garden-grow/game.js';
 import hedgehogHollow from './hedgehog-hollow/game.js';
+import cuboBoard from './cubo-board/game.js';
+import cuboBoard3d from './cubo-board/game3d.js';
 
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
@@ -62,7 +64,9 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Pop Party 3D: the same game as Pop Party drawn in real 3D on the 3D Spring meadow, to compare 2D, 2.5D and 3D (the owner, 2026-12-11); a test game) */
 /* (Spring Sandbox: a 3D asset viewer, never a game: Cubo walked with the arrow keys round a small Spring meadow and ten Spring things made in Blender, to judge the 3D look (the owner, 2026-12-13, 0155); Summer Sandbox: the same on the Summer beach) */
 /* (Garden Grow, a calm team cool-down game on the Spring meadow (docs/garden-grow/README.md): wave to make rain, flowers bloom; a test game until the owner has played it, 2026-12-14) */
-export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d, springSandbox, summerSandbox, hedgehogHollow, gardenGrow]
+/* (Cubo's Board Game, a Spring party board game played between the family's own games (docs/cubo-board/README.md, 0171): jump to roll, lean at the forks, golden sunflowers;
+   in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
+export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty3d, popParty25d, springSandbox, summerSandbox, hedgehogHollow, gardenGrow, cuboBoard, cuboBoard3d]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.

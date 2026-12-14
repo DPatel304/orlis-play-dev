@@ -1,0 +1,33 @@
+# Cubo's Board Game (LABS)
+
+**Pitch.** A Spring party board game for 1 to 4 children, played between their own Orlis games. Everyone jumps to roll, the Cubos hop round a small Spring board,
+and the children race for golden sunflowers. After every turn a wheel picks one of the family's games for a normal 90-second round, then everyone comes back to the board.
+An original game in a familiar genre (party board games): our own board, characters, rules and look; no franchise names, pieces or music.
+
+**Where it is.** `app/src/games/cubo-board/`: `board.js` (the board and the rules, no drawing), `game.js` (the game), `view25d.js` (the 2.5D look), `view3d.js` (the 3D look),
+`game3d.js` (the 3D entry). Both are test games (Settings > Testing > Test games): "Cubo's Board Game" and "Cubo's Board Game 3D". **V** switches the look while playing.
+The shell hook that opens a game and comes back: decision 0171. Mock-ups and the owner's 16 rounds of feedback: branch `party-path`, `docs/party-path/`.
+
+## Brief
+- **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
+  that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives a flower.
+- **Golden sunflowers:** reaching or passing the golden space plants a golden sunflower in that child's corner, and the golden space moves somewhere else.
+- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its results give flowers to everyone
+  (the winner the most), then "Back to the board".
+- **Length:** five game times, then one last turn (about 12 minutes with the games). Most sunflowers wins; flowers settle a tie. The shell's results show who won.
+- **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many sunflowers as they can.
+- **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
+
+## The board
+A clockwise loop, a lane up the left (five stumps up the bank: one hop), a road across the middle, an orchard cut to the front. The back row is on high ground that dips gently
+to the river; the river is crossed on lily pads. One pond (with a sleeping bear), one cottage, bluebirds, butterflies and squirrels. Spaces are evenly spaced and plain green;
+only the golden space glows.
+
+## Not checked yet
+- Not seen on the TV; jump and lean read by real children not tried.
+- The way back from a game ("Back to the board") is exercised by the tests and follows the Play-again path, but has not been clicked through in the real app.
+- The 3D look has a dark shadow smudge on the high ground at the far zoom; it is a first port of the 3D mock for comparison.
+- No pacing check: the board has no clock (like Snowman Rescue); the games it opens keep their own 90-second pacing.
+
+## Pictures
+`roll-25d.jpg` (jump to roll), `game-time.jpg` (the wheel), `stack-it-high-from-board.jpg` (a game opened from the board), `board-3d.jpg` (the 3D look).

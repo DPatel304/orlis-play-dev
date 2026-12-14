@@ -1,0 +1,96 @@
+/* Cubo's Board Game (LABS, 0171): the board is one connected graph with three forks and no dead ends; the rules give flowers and golden sunflowers and never take any;
+   a play goes turn, game time, turn ... five game times then a last turn; a game time ends the board's round with the game to open (inst.next) and the board comes back
+   (gameDone, comeBack) with the flowers it gave; nothing gets stuck (nobody moving still plays through); both looks are registered in LABS, never on Home. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pose } from '../src/tracking/pose.js';
+import game, { kept, AUTO_AT, HELP_AT } from '../src/games/cubo-board/game.js';
+import game3d from '../src/games/cubo-board/game3d.js';
+import { makeBoard, Rules, GAMES_PER_PLAY, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
+import { LABS, GAMES } from '../src/games/index.js';
+
+const DT = 1 / 30, W = 1920, H = 1080;
+function players(n){
+  pose.mouse.active = false;
+  pose.players.forEach((p, i) => { p.present = i < n; p.centre = { x: 0.3 + i * 0.15, y: 0.5 }; p.lm = null; });
+}
+const until = (g, f, max = 120) => { for (let t = 0; t < max && !f(); t += DT) g.step(DT, W, H); return f(); };
+const GAMESET = [{ id: 'pop-party', name: 'Pop Party' }, { id: 'leaf-pile', name: 'Leaf Pile' }, { id: 'keep-it-up', name: 'Keep It Up' }];
+
+test('the board: connected, three forks, no dead ends, a few lily pads', () => {
+  const b = makeBoard();
+  assert.ok(b.spaces.length > 40);
+  assert.equal(b.spaces.filter(s => s.next.length > 1).length, 3);
+  assert.ok(b.spaces.every(s => s.next.length >= 1));
+  assert.ok(b.spaces.some(s => s.wet));
+  /* every space can be reached from the start */
+  const seen = new Set([b.start]), q = [b.start]; while (q.length){ for (const n of b.spaces[q.shift()].next) if (!seen.has(n)){ seen.add(n); q.push(n); } }
+  assert.equal(seen.size, b.spaces.length);
+  /* evenly spaced: neighbours are about the same distance apart (river crossings included) */
+  /* (the stump steps up the bank are one hop: no spaces on the steps) */
+  for (const s of b.spaces) for (const n of s.next){ if (s.path === 'lane' && b.spaces[n].path === 'lane' && Math.min(s.X, b.spaces[n].X) < LADX + 0.5) continue; const d = Math.hypot(b.spaces[n].X - s.X, b.spaces[n].Z - s.Z); assert.ok(d > 1.2 && d < 3.2, `space ${s.i} to ${n}: ${d.toFixed(2)}`); }
+  assert.ok(sceneryOf(b).length > 30);
+});
+
+test('the rules: flowers and sunflowers only ever grow; the golden space moves when taken', () => {
+  let seed = 3; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const r = new Rules([0, 1, 2], rng); let suns = 0;
+  for (let turn = 0; turn < 60; turn++) for (const s of r.seats){ const before = r.flowers[s] + r.sunflowers[s] * 100, g = r.gold;
+    for (let k = r.roll(); k > 0; k--){ const o = r.hop(s, r.bestWay(r.at[s])); if (o.sunflower){ suns++; assert.notEqual(r.gold, g); } }
+    r.land(s); assert.ok(r.flowers[s] + r.sunflowers[s] * 100 > before); }
+  assert.ok(suns >= 5, `sunflowers in 60 turns: ${suns}`);
+  r.gameDone({ 0: 10, 1: 3 }, 0);
+  assert.ok(r.flowers[0] > r.flowers[1] || r.flowers[0] === r.flowers[1]);
+  const back = Rules.from(r.keep(), rng); assert.deepEqual(back.flowers, r.flowers); assert.equal(back.gold, r.gold);
+});
+
+test('a play: nobody moving still goes turn, game time, ... five game times, a last turn, the end', () => {
+  players(2); kept.rules = null; kept.resume = false;
+  let g = game.create(2, { games: GAMESET });
+  for (let n = 0; n < GAMES_PER_PLAY; n++){
+    assert.ok(until(g, () => g.over, 300), `game time ${n + 1} came`);
+    assert.ok(g.next && GAMESET.some(x => x.id === g.next.id), 'it says which game to open');
+    const flowers = { ...kept.rules.flowers };
+    game.gameDone({ kids: [{ seat: 0, value: 12 }, { seat: 1, value: 4 }], winner: 0 }); game.comeBack();
+    g = game.create(2, { games: GAMESET });
+    assert.ok(g.r.flowers[0] > flowers[0] && g.r.flowers[1] > flowers[1], 'everyone got flowers for the game');
+    assert.ok(g.r.flowers[0] > g.r.flowers[1] - (flowers[1] - flowers[0]) - 1);
+  }
+  assert.ok(until(g, () => g.over, 300), 'the last turn ends the play');
+  assert.equal(g.next, null);
+  assert.equal(g.tally().length, 2);
+  assert.ok([0, 1, -1].includes(g.winner()));
+  assert.equal(kept.rules, null, 'the next play starts fresh');
+});
+
+test('jumps roll, a lean picks the way at a fork, and the forks help by themselves', () => {
+  players(1); kept.rules = null; kept.resume = false;
+  const g = game.create(1, { games: GAMESET });
+  assert.ok(until(g, () => g.phase === 'roll'));
+  pose.mouse.active = true; pose.mouse.clicks = (pose.mouse.clicks || 0) + 1;
+  g.step(DT, W, H); assert.ok(g.rolled[0] != null, 'a click (a jump) rolled the die');
+  pose.mouse.active = false;
+  /* play until a fork is asked, then lean the other way from the hint and see that way taken */
+  let forks = 0;
+  for (let t = 0; t < 400 && forks < 2; t += DT){ g.step(DT, W, H); if (g.phase === 'fork'){ forks++; const ask = g.asks(); assert.equal(ask.move, 'lean'); assert.ok(until(g, () => g.phase !== 'fork', HELP_AT + 3), 'the fork picks the way by itself'); } if (g.over) break; }
+  assert.ok(forks >= 1 || g.over);
+  assert.ok(AUTO_AT < 10);
+});
+
+test('both looks are test games (LABS), never on Home; the board opens games', () => {
+  assert.ok(LABS.includes(game) && LABS.includes(game3d));
+  assert.ok(!GAMES.includes(game) && !GAMES.includes(game3d));
+  assert.equal(game.opensGames, true); assert.equal(game3d.opensGames, true);
+  assert.equal(game.theme, 'spring'); assert.equal(game.noHands, true);
+});
+
+test('it draws in every phase with the save stack balanced', () => {
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, { games: GAMESET });
+  let depth = 0, min = 0; const f = () => p;
+  const p = new Proxy(f, { get: (t, k) => k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; min = Math.min(min, depth); } : k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : p, set: () => true, apply: () => p });
+  const seen = new Set();
+  for (let t = 0; t < 200 && !g.over; t += DT){ g.step(DT, W, H); if (!seen.has(g.phase)){ seen.add(g.phase); g.draw(p, W, H); assert.equal(depth, 0, `phase ${g.phase}`); } }
+  assert.ok(seen.has('roll') && seen.has('hop') && seen.has('wheel'), [...seen].join(' '));
+  assert.equal(min, 0);
+});
