@@ -15,7 +15,7 @@ export const THINGS = [
   { id: 'rock', slot: 'summer-rock', at: [[-9, 0, 1, 0]], solid: [[-0.54, 0.81, 0.54, 0.45]], code: { colour: 'summer.rock', w: 1.3, h: 0.54 } },                                           /* rock-top */
   { id: 'hedge', slot: 'summer-hedge', at: [[-3, 0, 1, 0]], solid: [[-1.45, 1.45, 1.2, 0.6]], code: { colour: 'summer.hedge', w: 2.9, h: 1.2 } },                                          /* hedge-clump */
   { id: 'fence', slot: 'summer-fence', at: [[3.5, 0, 1, 0]], solid: [[-1.53, 1.53, 1.02, 0.15]], code: { shape: 'box', colour: 'summer.wood', w: 3.1, h: 1.0 } },                         /* fence-panel-bunting */
-  { id: 'ball', slot: 'summer-ball', at: [[8, 0.1, 1.4, 0]], solid: [[-0.49, 0.49, 0.98, 0.45]], bounce: true, code: { colour: 'thing.orange', w: 0.98, h: 0.98 } },                     /* Keep It Up's beach ball */
+  { id: 'ball', slot: 'base-ball', at: [[8, 0.1, 1.4, 0]], solid: [[-0.49, 0.49, 0.98, 0.45]], bounce: true, code: { colour: 'thing.orange', w: 0.98, h: 0.98 } },                     /* the one ball (the base toy ball, 2026-12-14) */
   { id: 'crab', slot: 'summer-crab', at: [[-0.6, 1.8, 1, 0.3], [11.8, 1.6, 0.9, -0.4]], foot: 0.5, code: { colour: 'summer.crab', w: 1.2, h: 0.5 } },                                 /* crab */
   { id: 'stall', slot: 'summer-stall', at: [[0.4, -2.7, 1, 0.15]], foot: 1.1, code: { shape: 'box', colour: 'summer.wood', w: 1.8, h: 2.2 } },                                       /* awning-piece: a beach stall under the striped awning */
   { id: 'dolphin', slot: 'summer-dolphin', at: [[5, -13, 1.6, -0.2]], foot: 0, code: { colour: 'summer.dolphin', w: 2, h: 0.6 } },                                                   /* dolphin: leaping out of the sea */

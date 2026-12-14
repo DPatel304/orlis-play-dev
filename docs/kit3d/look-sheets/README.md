@@ -68,7 +68,7 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | Crab | matches | Fixed 2026-12-13: small black eyes with a shine on tall stalks, as in 2D (they were big white googly eyes). |
 | Seagull | matches | White body, grey wings, orange beak. The 3D gull's body is slimmer. |
 | Dolphin | matches | Fixed 2026-12-13: a broad pale belly from chin to tail, a bigger eye with a shine and a smile along the beak. Its blue is the painted one; the 2D leap is more curved. |
-| Beach ball | matches | Teal, orange and white panels. The 2D ink edge is 2D-only. |
+| Beach ball | matches | One ball everywhere (the owner, 2026-12-14): Summer and Keep It Up use the base toy ball, red, yellow and blue panels with a white cap. The teal and orange ball is retired. |
 | Umbrella | matches | Pink and white canopy on a thin pole. |
 | Rock | matches | Same grey. 2D is seen from above, 3D from the side. |
 | Bunting fence | matches | Fixed 2026-12-13: the flags are the 2D bunting's teal, coral, yellow and orange (no navy, purple or green). |

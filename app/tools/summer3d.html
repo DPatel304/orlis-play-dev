@@ -83,7 +83,7 @@ if (view === 'one'){
   const [sun, ...cl] = await Promise.all(['sun', 'cloud-puffy', 'cloud-long', 'cloud-small'].map(pilot));
   const place = createSummer3D({ W, H, world, pics: { sun, cloud: [cl[0], cl[1], cl[2], cl[0]] } });
   /* the nine things along the play area, as a sandbox level might stand them */
-  const spots = { 'summer-sandcastle': [-7, 2, 0.5], 'summer-crab': [-3.2, 4.5, -0.2], 'summer-seagull': [1.5, 3, 0, 2.2], 'summer-dolphin': [-1.5, -15, -0.3, -0.05], 'summer-ball': [0.6, 5.5, 0],
+  const spots = { 'summer-sandcastle': [-7, 2, 0.5], 'summer-crab': [-3.2, 4.5, -0.2], 'summer-seagull': [1.5, 3, 0, 2.2], 'summer-dolphin': [-1.5, -15, -0.3, -0.05], 'base-ball': [0.6, 5.5, 0],
     'summer-umbrella': [3.6, 1.5, 0], 'summer-rock': [8.5, 2.5, -0.4], 'summer-fence': [-11, -0.5, 0.25], 'summer-hedge': [12, -0.6, -0.3] };
   for (const [slot, [x, z, turn, y = 0]] of Object.entries(spots)){
     const g = model(slot); if (!g) continue;

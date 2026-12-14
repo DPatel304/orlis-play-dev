@@ -335,7 +335,7 @@ def stall():
         rbox('roof', (x1 - x0, 0.05, 1.08), ((x0 + x1) / 2, 2.0, -0.04), R if k % 2 == 0 else Wh, 0.01, rot=(0.12, 0, 0))
 
 THINGS = {
-    'summer-sandcastle': sandcastle, 'summer-crab': crab, 'summer-seagull': seagull, 'summer-dolphin': dolphin, 'summer-ball': beach_ball,
+    'summer-sandcastle': sandcastle, 'summer-crab': crab, 'summer-seagull': seagull, 'summer-dolphin': dolphin,  # 'summer-ball' retired 2026-12-14: one ball everywhere, the base toy ball (play-pieces.py base-ball)
     'summer-umbrella': umbrella, 'summer-rock': rock, 'summer-fence': bunting_fence, 'summer-hedge': hedge, 'summer-stall': stall,
 }
 
