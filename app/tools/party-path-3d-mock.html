@@ -10,7 +10,7 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
-/* Party Path in 3D (a mock-up, not the game): the big Spring board seen at an angle. The Spring Blender things (spring-tree, spring-cottage, spring-pond,
+/* Party Path in 3D, round 4 (a mock-up, not the game): a smaller Spring board with more paths, seen at an angle. One cottage, one pond, a stream with three square-on bridges, a lookout with a ladder and a slide; plain green spaces; trees kept clear of every path. The Spring Blender things (spring-tree, spring-cottage, spring-pond,
    spring-blossom-bush, spring-rocks, spring-hedge, spring-fence), the base play pieces on the spaces (base-present, base-star, base-puddle), the 3D Cubo
    crew, the HUD drawn on top. The flowers and the golden sunflower are a rough code layout only (0158).
      ?view=overview | roll | fork | wheel | cover      window.__ready is set when drawn. */
@@ -27,7 +27,7 @@ installPaperCut();
 const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
 const view = new URLSearchParams(location.search).get('view') || 'overview';
 await document.fonts.load('700 20px Fredoka').catch(() => {});
-const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond', 'spring-blossom-bush', 'spring-rocks', 'spring-hedge', 'spring-fence', 'base-present', 'base-star', 'base-puddle', 'spring-bluebird', 'base-log'];
+const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond'];
 SLOTS.forEach(model);
 for (let i = 0; i < 600 && !SLOTS.every(s => model(s)); i++) await new Promise(r => setTimeout(r, 50));
 
@@ -36,13 +36,9 @@ function words(text, x, y, size, fill = '#fff'){
   c.lineJoin = 'round'; c.lineWidth = size * 0.16; c.strokeStyle = '#2f2b45'; c.strokeText(text, x, y);
   c.fillStyle = fill; c.fillText(text, x, y); c.restore();
 }
-const WW = 4800, WH = 2700;
-let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const WW = 3200, WH = 1800;
+let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const pt = (x, y) => [x * WW, y * WH];
-/* the loop's waypoints (fractions of the world), clockwise from the start at Cubo's house */
-const LOOP = [[0.16, 0.78], [0.1, 0.6], [0.12, 0.38], [0.2, 0.2], [0.34, 0.12], [0.5, 0.15], [0.62, 0.1], [0.78, 0.14], [0.9, 0.26], [0.9, 0.46], [0.84, 0.62], [0.88, 0.8], [0.76, 0.9], [0.6, 0.86], [0.46, 0.9], [0.32, 0.88]].map(([x, y]) => pt(x, y));
-const POND = [[0.34, 0.12], [0.4, 0.32], [0.46, 0.52], [0.46, 0.7], [0.46, 0.9]].map(([x, y]) => pt(x, y));        /* stepping stones, top to bottom */
-const LANE = [[0.9, 0.46], [0.76, 0.48], [0.66, 0.6], [0.6, 0.86]].map(([x, y]) => pt(x, y));                      /* through the orchard */
 function spline(P, closed, step){
   const out = [], n = P.length, get = (i) => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))];
   const segs = closed ? n : n - 1, dense = [];
@@ -57,12 +53,18 @@ function spline(P, closed, step){
   }
   return { spaces: out, line: dense };
 }
-const main = spline(LOOP, true, 205), pond = spline(POND, false, 205), lane = spline(LANE, false, 205);
-pond.spaces = pond.spaces.slice(1, -1); lane.spaces = lane.spaces.slice(1, -1);
-const SPACES = [...main.spaces.map((p, k) => ({ p, k, on: 'main' })), ...pond.spaces.map((p, k) => ({ p, k, on: 'pond' })), ...lane.spaces.map((p, k) => ({ p, k, on: 'lane' }))];
-const kindOf = (s) => s.on === 'pond' ? 'stone' : s.k === 0 && s.on === 'main' ? 'start' : s.on === 'main' && s.k === 31 ? 'sun' :
-  s.k % 7 === 3 ? 'present' : s.k % 9 === 5 ? 'puddle' : s.k % 11 === 8 ? 'bird' : 'flower';
 
+/* the paths (fractions of the board). The loop runs clockwise; three forks lead off it:
+   A, the cottage lane (top left, down the middle of the left half); C, the bridge road (from the lane across the stream to the right side);
+   B, the lookout spur (off the top: the ladder up, the slide down onto the bridge road). */
+const LOOP = [[0.12, 0.82], [0.07, 0.5], [0.13, 0.18], [0.3, 0.1], [0.5, 0.1], [0.7, 0.1], [0.88, 0.18], [0.93, 0.5], [0.88, 0.82], [0.7, 0.9], [0.5, 0.9], [0.3, 0.9]].map(([x, y]) => pt(x, y));
+const LANE = [[0.3, 0.1], [0.27, 0.3], [0.27, 0.5], [0.27, 0.7], [0.3, 0.9]].map(([x, y]) => pt(x, y));
+const ROAD = [[0.27, 0.5], [0.4, 0.5], [0.5, 0.5], [0.6, 0.5], [0.76, 0.5], [0.93, 0.5]].map(([x, y]) => pt(x, y));
+const SPUR = [[0.7, 0.1], [0.7, 0.2], [0.7, 0.27]].map(([x, y]) => pt(x, y));
+const STEP = 190;
+const main = spline(LOOP, true, STEP), lane = spline(LANE, false, STEP), road = spline(ROAD, false, STEP), spur = spline(SPUR, false, STEP);
+lane.spaces = lane.spaces.slice(1, -1); road.spaces = road.spaces.slice(1, -1); spur.spaces = spur.spaces.slice(1);
+const SPACES = [...main.spaces.map((p, k) => ({ p, k, on: 'main' })), ...lane.spaces.map((p, k) => ({ p, k, on: 'lane' })), ...road.spaces.map((p, k) => ({ p, k, on: 'road' })), ...spur.spaces.map((p, k) => ({ p, k, on: 'spur' }))];
 function flowerIcon(c, x, y, r, col){
   c.save(); c.fillStyle = color(col);
   for (let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.45, 0, 7); c.fill(); }
@@ -75,63 +77,47 @@ function sunflower(c, x, y, r, glow = true){
   c.fillStyle = color('earth.bark'); c.beginPath(); c.arc(x, y, r * 0.48, 0, 7); c.fill(); c.restore();
 }
 
-/* ---- the 3D board: 1 unit = 100 world pixels; x across, z towards the camera ---- */
-const U3 = (p) => [p[0] / 100 - 24, p[1] / 100 - 13.5];
+
+/* ---- the 3D board: 1 unit = 100 board pixels; x across, z towards the camera ---- */
+const U3 = (p) => [p[0] / 100 - WW / 200, p[1] / 100 - WH / 200];
+const at3 = (wx, wy) => U3(pt(wx, wy));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(color('sky.horizon'));
-scene.fog = new THREE.Fog(color('sky.horizon'), 55, 120);
+scene.fog = new THREE.Fog(color('sky.horizon'), 45, 100);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.6));
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(-10, 25, 14); scene.add(sun);
 const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), lam('meadow.grass')); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-/* the land: a hill top left (the path climbs over it), a stream down the right (bridges where the paths cross it) */
-const HILL = [U3(pt(0.12, 0.33)), 6.5, 2.6];
-const hill = (X, Z) => { const d = Math.hypot(X - HILL[0][0], Z - HILL[0][1]); return d < HILL[1] ? HILL[2] * Math.sqrt(1 - (d / HILL[1]) ** 2) : 0; };
-const streamX = (Z) => 5.6 + 1.1 * Math.sin(Z * 0.32);
-const arch = (X, Z) => { const d = Math.abs(X - streamX(Z)); return d < 2.4 ? 0.9 * Math.cos(Math.PI / 2 * d / 2.4) : 0; };
-const lift = (X, Z) => hill(X, Z) + arch(X, Z);
-{ const m = new THREE.Mesh(new THREE.SphereGeometry(HILL[1], 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), lam('meadow.grass')); m.scale.y = HILL[2] / HILL[1]; m.position.set(HILL[0][0], 0, HILL[0][1]); scene.add(m); }
-{ const wM = lam('touch.lagoon'), g = new THREE.CircleGeometry(1.3, 20), fM = lam('summer.foam');
-  for (let Z = -22; Z < 22; Z += 0.35){ const d = new THREE.Mesh(g, wM); d.rotation.x = -Math.PI / 2; d.position.set(streamX(Z), 0.03, Z); scene.add(d); } }
 function put(slot, x, z, size, { by = 'w', rot = 0, y = 0 } = {}){
-  y += hill(x, z);
   const g = model(slot); if (!g) return null; const m = new THREE.Mesh(g, flat);
   g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3());
   const k = size / (by === 'h' ? s.y : Math.max(s.x, s.z)); m.scale.setScalar(k); m.position.set(x, y - g.boundingBox.min.y * k, z); m.rotation.y = rot; scene.add(m); return m;
 }
-const at3 = (wx, wy) => U3(pt(wx, wy));
-/* scenery */
-for (const [x, y, k] of [[0.42, 0.36, 1], [0.5, 0.62, 0.9], [0.38, 0.62, 0.7]]){ const [X, Z] = at3(x, y); put('spring-pond', X, Z, 8.5 * k); }
-for (let i = 0; i < 9; i++){ const [X, Z] = at3(0.66 + (i % 3) * 0.075, 0.36 + Math.floor(i / 3) * 0.13 + (i % 2) * 0.03); put('spring-tree', X, Z, 3.4, { by: 'h', rot: i }); }
-{ const [X, Z] = at3(0.31, 0.6); put('spring-cottage', X, Z, 4.2, { rot: 0.3 }); }
-for (let i = 0; i < 3; i++){ const [X, Z] = at3(0.27 + i * 0.035, 0.7); put('spring-fence', X, Z, 1.7, { rot: 0 }); }
-for (let i = 0; i < 12; i++){ const [X, Z] = at3(0.2 + (i % 4) * 0.045, 0.3 + Math.floor(i / 4) * 0.07); put('spring-blossom-bush', X, Z, 1.3, { rot: i }); }
-for (let i = 0; i < 3; i++){ const [X, Z] = at3(0.76 + i * 0.04, 0.27 + (i % 2) * 0.03); put('spring-rocks', X, Z, 2 + i * 0.4, { rot: i }); }
-{ const [X, Z] = at3(0.5, 0.76); put('spring-hedge', X, Z, 3.4, { rot: 0.4 }); }
-for (let i = 0; i < 60; i++){ const x = rnd() * 1.3 - 0.15, y = rnd() * 1.3 - 0.15; if (x > 0.05 && x < 0.95 && y > 0.05 && y < 0.95) continue; const [X, Z] = at3(x, y); put('spring-tree', X, Z, 3 + rnd() * 1.5, { by: 'h', rot: i }); }
-/* the paths: flat sand discs along the line */
-const sandM = lam('earth.sand'), disc = new THREE.CircleGeometry(0.7, 24);
-const woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.34, 0.12, 2), post = new THREE.BoxGeometry(0.12, 0.7, 0.12);
-for (const [L, logs] of [[main.line, false], [lane.line, true]]) for (let i = 0; i < L.length; i += 1){
+/* the stream: straight down the middle (x = 0), so every bridge crosses it square on */
+const streamX = (Z) => 0.35 * Math.sin(Z * 0.4);
+const arch = (X, Z) => { const d = Math.abs(X - streamX(Z)); return d < 1.9 ? 0.75 * Math.cos(Math.PI / 2 * d / 1.9) : 0; };
+{ const wM = lam('touch.lagoon'), g = new THREE.CircleGeometry(1.1, 20);
+  for (let Z = -16; Z < 16; Z += 0.3){ const d = new THREE.Mesh(g, wM); d.rotation.x = -Math.PI / 2; d.position.set(streamX(Z), 0.03, Z); scene.add(d); } }
+/* the landmarks: one cottage, one pond, the lookout */
+const HOUSE = at3(0.4, 0.28), POND = at3(0.39, 0.72), TOWER = at3(0.7, 0.33);
+put('spring-cottage', HOUSE[0], HOUSE[1], 3.8, { rot: 0.25 });
+put('spring-pond', POND[0], POND[1], 4.6);
+/* the paths: sand discs, plank bridges where they cross the stream */
+const sandM = lam('earth.sand'), disc = new THREE.CircleGeometry(0.62, 24), woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.3, 0.12, 1.9), post = new THREE.BoxGeometry(0.12, 0.6, 0.12);
+const LINES = [main.line, lane.line, road.line, spur.line];
+for (const L of LINES) for (let i = 0; i < L.length; i++){
   const [X, Z] = U3(L[i]), a = arch(X, Z);
   if (a > 0.02){
     const [X2, Z2] = U3(L[Math.min(L.length - 1, i + 1)]), ang = Math.atan2(Z2 - Z, X2 - X);
-    if (logs){ if (i % 3 === 0) put('base-log', X, Z, 2.1, { y: a - 0.05, rot: -ang + Math.PI / 2 }); continue; }
     const b = new THREE.Mesh(plank, woodM); b.position.set(X, a, Z); b.rotation.y = -ang; scene.add(b);
-    if (i % 3 === 0) for (const sd of [-1, 1]){ const q = new THREE.Mesh(post, woodM); q.position.set(X - Math.sin(ang) * sd * 1, a + 0.35, Z + Math.cos(ang) * sd * 1); scene.add(q); }
+    if (i % 4 === 0) for (const sd of [-1, 1]){ const q = new THREE.Mesh(post, woodM); q.position.set(X - Math.sin(ang) * sd * 0.95, a + 0.3, Z + Math.cos(ang) * sd * 0.95); scene.add(q); }
     continue;
   }
   if (i % 2) continue;
-  const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.02 + hill(X, Z), Z); scene.add(d);
+  const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.02, Z); scene.add(d);
 }
-/* the spaces */
-const TOP = { flower: 'meadow.fresh', present: 'touch.bubblegum', puddle: 'touch.skyBlue', bird: 'touch.grape', start: 'ui.gold', sun: 'touch.sunflower' };
-const cyl = new THREE.CylinderGeometry(0.62, 0.66, 0.2, 32), rim = new THREE.CylinderGeometry(0.72, 0.74, 0.16, 32), white = lam('ui.paper');
-function flower3(X, Z, s, y = 0.22){
-  const g = new THREE.Group(), pet = lam('touch.cherry'), mid = lam('touch.sunflower'), sp = new THREE.SphereGeometry(0.16 * s, 12, 8);
-  for (let i = 0; i < 5; i++){ const m = new THREE.Mesh(sp, pet); const a = i * Math.PI * 2 / 5; m.position.set(Math.cos(a) * 0.2 * s, 0, Math.sin(a) * 0.2 * s); m.scale.y = 0.45; g.add(m); }
-  const m = new THREE.Mesh(sp, mid); m.scale.set(0.8, 0.6, 0.8); m.position.y = 0.03; g.add(m); g.position.set(X, y, Z); scene.add(g);
-}
+/* the spaces: plain green with a white rim; only the golden sunflower's space stands out */
+const cyl = new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), rim = new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), white = lam('ui.paper'), green = lam('meadow.fresh'), gold = lam('touch.sunflower');
 function sunflower3(X, Z, s){
   const g = new THREE.Group(), stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * s, 0.1 * s, 2 * s, 10), lam('meadow.leaf')); stalk.position.y = s; g.add(stalk);
   const head = new THREE.Group(); head.position.y = 2 * s; head.rotation.x = 0.5; g.add(head);
@@ -141,49 +127,53 @@ function sunflower3(X, Z, s){
   const glow = new THREE.Mesh(new THREE.CircleGeometry(1.4 * s, 32), new THREE.MeshBasicMaterial({ color: strong('touch.sunflower'), transparent: true, opacity: 0.35 })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.25; g.add(glow);
   g.position.set(X, 0, Z); scene.add(g);
 }
-/* the lookout: climb the ladder from the path, whoosh down the slide to the bottom path (a short cut) */
-const TW = U3(pt(0.17, 0.6)), TH = 3.2;
-{ const g = new THREE.Group(), pM = lam('room.wood'), p4 = new THREE.BoxGeometry(0.22, TH, 0.22);
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const m = new THREE.Mesh(p4, pM); m.position.set(a * 0.9, TH / 2, b * 0.9); g.add(m); }
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.2, 2.3), pM); deck.position.y = TH; g.add(deck);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.3, 4), lam('toy.red')); roof.position.y = TH + 1.9; roof.rotation.y = Math.PI / 4; g.add(roof);
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), pM); m.position.set(a * 1, TH + 0.7, b * 1); g.add(m); }
-  /* the ladder, leaning from the path on the left */
-  const lad = new THREE.Group(), rail = new THREE.BoxGeometry(0.12, TH * 1.15, 0.12), rung = new THREE.BoxGeometry(0.75, 0.09, 0.09), lM = lam('toy.yellow');
-  for (const sd of [-1, 1]){ const m = new THREE.Mesh(rail, lM); m.position.x = sd * 0.38; lad.add(m); }
-  for (let k = 0; k < 8; k++){ const m = new THREE.Mesh(rung, lM); m.position.y = -TH * 0.5 + (k + 0.5) * TH * 1.15 / 8; lad.add(m); }
-  lad.rotation.y = Math.PI / 2; lad.rotation.x = 0; lad.position.set(-1.6, TH * 0.5, 0); lad.rotation.z = 0; const lw = new THREE.Group(); lw.add(lad); lad.rotation.set(0.32, Math.PI / 2, 0, 'YXZ'); g.add(lw);
-  g.position.set(TW[0], 0, TW[1]); scene.add(g);
-  /* the slide: a red chute curving down to the bottom path */
-  const [ex, ez] = U3(pt(0.29, 0.86));
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(TW[0] + 0.9, TH, TW[1] + 0.6), new THREE.Vector3(TW[0] + 2.6, TH * 0.6, TW[1] + 2.6), new THREE.Vector3((TW[0] + ex) / 2 + 1, TH * 0.25, (TW[1] + ez) / 2 + 0.5), new THREE.Vector3(ex - 0.3, 0.35, ez - 1.1)]);
-  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.45, 12, false), lam('toy.red')); scene.add(tube);
-}
+
+const near = (x, y, on = 'main') => SPACES.reduce((b, s, i) => s.on === on && (b < 0 || Math.hypot(s.p[0] - x * WW, s.p[1] - y * WH) < Math.hypot(SPACES[b].p[0] - x * WW, SPACES[b].p[1] - y * WH)) ? i : b, -1);
+const SUNAT = near(0.62, 0.9);
 let SUN = null;
-for (const s of SPACES){
-  const [X, Z] = U3(s.p), kind = kindOf(s), y0 = lift(X, Z);
-  if (kind === 'stone'){ put('spring-rocks', X, Z, 1.4, { rot: s.k }); continue; }
-  const r = new THREE.Mesh(rim, white); r.position.set(X, 0.08 + y0, Z); scene.add(r);
-  const t = new THREE.Mesh(cyl, lam(TOP[kind])); t.position.set(X, 0.12 + y0, Z); scene.add(t);
-  if (kind === 'flower') flower3(X, Z, 1, 0.22 + y0);
-  else if (kind === 'present') put('base-present', X, Z, 0.7, { y: 0.22 + arch(X, Z), rot: 0.4 });
-  else if (kind === 'puddle') put('base-puddle', X, Z, 1, { y: 0.21 + arch(X, Z) });
-  else if (kind === 'bird') put('spring-bluebird', X, Z, 0.8, { y: 0.22 + arch(X, Z), by: 'h', rot: -0.5 });
-  else if (kind === 'start') put('base-star', X, Z, 0.8, { y: 0.22 + arch(X, Z), by: 'h' });
-  else if (kind === 'sun'){ sunflower3(X, Z, 0.9); SUN = [X, Z]; }
+for (const [n, s] of SPACES.entries()){
+  const [X, Z] = U3(s.p), y0 = arch(X, Z);
+  const r = new THREE.Mesh(rim, white); r.position.set(X, 0.07 + y0, Z); scene.add(r);
+  const t = new THREE.Mesh(cyl, n === SUNAT ? gold : green); t.position.set(X, 0.11 + y0, Z); scene.add(t);
+  if (n === SUNAT){ sunflower3(X, Z - 0.1, 0.8); SUN = [X, Z]; }
+}
+/* the lookout: four posts, a deck, a red roof; the ladder up from the spur's end, the slide down onto the bridge road */
+const TH = 2.8;
+{ const g = new THREE.Group(), pM = woodM, p4 = new THREE.BoxGeometry(0.2, TH, 0.2);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const m = new THREE.Mesh(p4, pM); m.position.set(a * 0.8, TH / 2, b * 0.8); g.add(m); }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2, 0.18, 2), pM); deck.position.y = TH; g.add(deck);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), pM); m.position.set(a * 0.9, TH + 0.6, b * 0.9); g.add(m); }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.1, 4), lam('toy.red')); roof.position.y = TH + 1.7; roof.rotation.y = Math.PI / 4; g.add(roof);
+  /* the ladder on the north side (towards the spur), leaning out */
+  const lad = new THREE.Group(), L = TH * 1.08, rail = new THREE.BoxGeometry(0.1, L, 0.1), rung = new THREE.BoxGeometry(0.7, 0.08, 0.08), lM = lam('toy.yellow');
+  for (const sd of [-1, 1]){ const m = new THREE.Mesh(rail, lM); m.position.set(sd * 0.36, L / 2, 0); lad.add(m); }
+  for (let k = 0; k < 8; k++){ const m = new THREE.Mesh(rung, lM); m.position.y = (k + 0.6) * L / 8.5; lad.add(m); }
+  lad.position.set(0, 0, -1.6); lad.rotation.x = 0.36; g.add(lad);
+  g.position.set(TOWER[0], 0, TOWER[1]); scene.add(g);
+  /* the slide: from the deck's south edge, curving down to land beside the bridge road */
+  const land = U3(road.spaces[near(0.76, 0.5, 'road') - SPACES.findIndex(s => s.on === 'road')]);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(TOWER[0], TH + 0.05, TOWER[1] + 0.9), new THREE.Vector3(TOWER[0] + 0.5, TH * 0.55, TOWER[1] + 2.1), new THREE.Vector3(land[0] + 0.2, 0.45, land[1] - 1.4), new THREE.Vector3(land[0], 0.3, land[1] - 0.8)]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.38, 12, false), lam('toy.red')));
+}
+/* trees: only where they stand clear of every path, the stream, the cottage, the pond and the lookout */
+const PTS = LINES.flatMap(L => L.filter((_, i) => i % 3 === 0).map(U3));
+const clear = (X, Z, r) => PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > r + 1) && Math.abs(X - streamX(Z)) > r + 1.4 &&
+  Math.hypot(X - HOUSE[0], Z - HOUSE[1]) > r + 2.6 && Math.hypot(X - POND[0], Z - POND[1]) > r + 2.8 && Math.hypot(X - TOWER[0], Z - TOWER[1]) > r + 2.6;
+for (let i = 0, n = 0; i < 900 && n < 46; i++){
+  const X = (rnd() - 0.5) * 50, Z = (rnd() - 0.5) * 34, inside = Math.abs(X) < 16.5 && Math.abs(Z) < 9.5;
+  if (inside && rnd() < 0.85) continue;
+  const r = 1.2; if (!clear(X, Z, r)) continue;
+  put('spring-tree', X, Z, 2.8 + rnd() * 1.2, { by: 'h', rot: i }); n++;
 }
 /* the crew */
-const near = (x, y) => SPACES.reduce((b, s, i) => s.on === 'main' && Math.hypot(s.p[0] - x * WW, s.p[1] - y * WH) < Math.hypot(SPACES[b].p[0] - x * WW, SPACES[b].p[1] - y * WH) ? i : b, 0);
-const FORK = near(0.9, 0.46), R0 = near(0.64, 0.88), LAD = near(0.11, 0.6);
 const kids = [];
 function kid(i, sp, dx = 0, dz = 0, pose = 'stand', air = 0){
   const R = buildCharacter(LOOK, crew.lookOf(i)); faceTo(R, 'front');
-  const [X, Z] = U3(SPACES[sp].p);
-  const y0 = lift(X + dx, Z + dz); poseCharacter(R, LOOK, { X: X + dx, Z: -(Z + dz), t: pose === 'jump' ? 0.4 : 0.3, pose, air: 0.22 + air + y0, scale: 1.3 }, 0.016);
-  R.root.scale.setScalar(1.3);
-  scene.add(R.root); kids[i] = [X + dx, 0.22 + air + 1.6 + y0, Z + dz]; return R;
+  const [X, Z] = U3(SPACES[sp].p), y0 = arch(X + dx, Z + dz);
+  poseCharacter(R, LOOK, { X: X + dx, Z: -(Z + dz), t: pose === 'jump' ? 0.4 : 0.3, pose, air: 0.2 + air + y0, scale: 1.2 }, 0.016);
+  R.root.scale.setScalar(1.2);
+  scene.add(R.root); kids[i] = [X + dx, 0.2 + air + 1.5 + y0, Z + dz]; return R;
 }
-/* the camera */
 const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.outputColorSpace = THREE.SRGBColorSpace;
 const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 300);
 function look(tx, tz, dist, pitch){ cam.position.set(tx, Math.sin(pitch) * dist, tz + Math.cos(pitch) * dist); cam.lookAt(tx, 0, tz); cam.updateMatrixWorld(); }
@@ -218,36 +208,37 @@ function corners(bunch = [5, 3, 6, 4], gold = [1, 0, 1, 0]){
   });
 }
 
+const ROAD0 = SPACES.findIndex(s => s.on === 'road'), BRIDGE = near(0.5, 0.5, 'road'), FORK = near(0.27, 0.5, 'lane'), SPUR0 = SPACES.findIndex(s => s.on === 'spur');
 if (view === 'overview'){
-  [[0, 4, 0], [1, 4, 0.9], [2, 12, 0], [3, 22, 0]].forEach(([i, k, dx]) => kid(i, SPACES.findIndex(s => s.on === 'main' && s.k === k), dx));
-  look(0, 1.5, 38, 0.9);
+  kid(0, near(0.13, 0.25)); kid(1, near(0.13, 0.25), 0.7); kid(2, BRIDGE - 1); kid(3, near(0.85, 0.85));
+  look(0, 1.2, 27, 0.92);
 } else if (view === 'roll'){
-  kid(0, R0, -0.5, 0, 'jump', 0.6); kid(1, R0, 0.6, 0, 'jump', 0.6); kid(2, R0 - 2); kid(3, R0 + 3);
-  const [X, Z] = U3(SPACES[R0].p); look(X, Z - 1, 13, 0.9);
+  kid(0, BRIDGE, -0.45, 0, 'jump', 0.6); kid(1, BRIDGE, 0.55, 0, 'jump', 0.6); kid(2, BRIDGE - 2); kid(3, BRIDGE + 2);
+  const [X, Z] = U3(SPACES[BRIDGE].p); look(X, Z - 0.8, 11, 0.9);
 } else if (view === 'fork'){
-  kid(2, FORK); kid(0, FORK - 2); kid(1, FORK - 3, 0.5);
-  const [X, Z] = U3(SPACES[FORK].p); look(X - 1.5, Z, 13, 0.85);
+  kid(2, FORK); kid(0, FORK - 2); kid(1, FORK - 2, 0.6);
+  const [X, Z] = U3(SPACES[FORK].p); look(X + 1, Z, 11, 0.85);
 } else if (view === 'ladder'){
-  kid(3, LAD, 0.9, 0.3, 'jump', 1.2); kid(1, LAD - 2); kid(0, LAD + 2);
-  look(TW[0] + 2, TW[1] + 2, 16, 0.62);
+  kid(3, SPUR0 + spur.spaces.length - 1, 0, -0.3, 'jump', 0.9); kid(1, near(0.62, 0.1)); kid(0, near(0.8, 0.5, 'road'));
+  look(TOWER[0], TOWER[1] + 0.8, 13, 0.62);
 } else if (view === 'wheel'){
-  kid(0, R0); kid(1, R0 + 1); const [X, Z] = U3(SPACES[R0].p); look(X, Z - 1, 13, 0.9);
+  kid(0, BRIDGE); kid(1, BRIDGE + 1); const [X, Z] = U3(SPACES[BRIDGE].p); look(X, Z - 0.8, 11, 0.9);
 } else {
-  [0, 1, 2, 3].forEach(i => kid(i, SPACES.findIndex(s => s.on === 'main' && s.k === 29 + (i % 2)), (i - 1.5) * 0.6));
-  look(SUN[0] + 1, SUN[1] + 0.5, 11, 0.62);
+  [0, 1, 2, 3].forEach(i => kid(i, SUNAT - 2 + (i % 2), (i - 1.5) * 0.4));
+  look(SUN[0] - 1, SUN[1] - 0.5, 10, 0.62);
 }
 gl.render(scene, cam);
 c.drawImage(gl.domElement, 0, 0, W, H);
-if (view === 'overview') words('The whole board', W / 2, H * 0.08, H * 0.06);
+if (view === 'overview') words('The whole board', W / 2, H * 0.07, H * 0.06);
 else if (view === 'roll'){
   const a = scr(kids[0]), b = scr(kids[1]);
-  die(a[0] - 40, a[1] - 110, 120, 5, PLAYER_COLORS[0]); die(b[0] + 50, b[1] - 100, 120, 3, PLAYER_COLORS[1]);
+  die(a[0] - 40, a[1] - 100, 110, 5, PLAYER_COLORS[0]); die(b[0] + 50, b[1] - 90, 110, 3, PLAYER_COLORS[1]);
   corners(); words('Jump to roll!', W / 2, H * 0.12, H * 0.09);
+} else if (view === 'fork'){
+  const [x, y] = scr(kids[2]); arrow(x - 200, y + 60, -1, PLAYER_COLORS[2]); arrow(x + 200, y + 60, 1, PLAYER_COLORS[2]);
+  corners(); words('Lean to choose!', W / 2, H * 0.14, H * 0.09);
 } else if (view === 'ladder'){ corners(); words('Up the ladder, down the slide!', W / 2, H * 0.12, H * 0.08); }
-else if (view === 'fork'){
-  const [x, y] = scr(kids[2]); arrow(x - 220, y + 60, -1, PLAYER_COLORS[2]); arrow(x + 220, y + 60, 1, PLAYER_COLORS[2]);
-  corners(); words('Lean to choose!', W / 2, H * 0.17, H * 0.1);
-} else if (view === 'wheel'){
+else if (view === 'wheel'){
   corners(); c.fillStyle = 'rgba(30,26,60,0.55)'; c.fillRect(0, 0, W, H);
   words('Game time!', W / 2, H * 0.16, H * 0.1);
   [['leaf-pile', 'Leaf Pile'], ['pop-party', 'Pop Party'], ['keep-it-up', 'Keep It Up']].forEach(([id, name], k) => {
@@ -260,7 +251,7 @@ else if (view === 'fork'){
     c.restore(); c.lineWidth = mid ? 12 : 6; c.strokeStyle = mid ? color('touch.sunflower') : '#fff'; c.stroke(); c.restore();
     words(name, x, y + ch / 2 + H * 0.06, mid ? H * 0.07 : H * 0.045);
   });
-} else { c.fillStyle = 'rgba(30,26,60,0.15)'; c.fillRect(0, 0, W, H); words('Party Path', W / 2, H * 0.78, H * 0.17); }
+} else { c.fillStyle = 'rgba(30,26,60,0.12)'; c.fillRect(0, 0, W, H); words('Cubo\'s Board Game', W / 2, H * 0.8, H * 0.13); }
 window.__ready = true;
 </script>
 </body></html>
