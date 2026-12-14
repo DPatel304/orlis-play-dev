@@ -344,7 +344,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const p = howYouPlay(item.g, { cap: pose.cap }).find(x => x.id === 'players');
       if (p){ const b = h('span', 'pbadge'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label); b.appendChild(iconEl('people', 96, color('earth.snow'))); b.append(p.text); el.appendChild(b); if (el.querySelector('.tabmark, .mkby')) b.classList.add('nudge'); }
     }
-    if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } }
+    if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } else if (el.classList.contains('disc')) el.classList.add('one'); }   /* (one: a Get more games tile one spot wide, whose name wraps: its squares go bottom right) */
     return t;
   };
   rows.forEach((r, ri) => {
