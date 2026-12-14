@@ -389,9 +389,9 @@ test('a child stepping out never stops the game, any child\'s hand plays the sha
 
 test('the hud, the move card, the how-to and the shell hooks; no words in play', () => {
   players(2); const g = game.create(2); to(g, 2);
-  const h = g.hud(); assert.equal(h.score.length, 4); assert.equal(h.words, undefined); assert.equal(h.goal, undefined); assert.equal(h.moment, undefined); assert.equal(h.scoreStyle, 'face'); assert.equal(g.card(), 'reach');
+  const h = g.hud(); assert.equal(h.score.length, 4); assert.equal(h.words, undefined); assert.equal(h.goal, undefined); assert.equal(h.moment, undefined); assert.equal(h.scoreStyle, 'face'); assert.equal(g.card(), null, 'no move card (the owner, 2026-12-14)');
   assert.deepEqual(g.howTo(), { move: 'reach', text: 'Tap the pads on the beat!' }); assert.equal(g.pausable(), false);
-  to(g, 12); assert.equal(g.card(), null); to(g, 17); assert.equal(g.card(), 'lean', 'the card for the first far moves (SIDES, 18 s) comes up with the cue'); to(g, 30); assert.equal(g.card(), null);
+  for (const t of [12, 17, 30]){ to(g, t); assert.equal(g.card(), null); }
   assert.deepEqual(game.moves, ['reach', 'lean']);
   for (const f of ['startStep', 'finish', 'holdStep', 'resultsView', 'tally', 'winner', 'value', 'summary', 'howTo', 'card', 'hud']) assert.equal(typeof g[f], 'function', f);
   const sc = g.score.slice(); g.finish(W, H); for (let k = 0; k < 40; k++) g.holdStep(DT, W, H); assert.deepEqual(g.score, sc);
