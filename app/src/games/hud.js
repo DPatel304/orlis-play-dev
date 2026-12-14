@@ -464,7 +464,12 @@ export function pieceState(key, sig, now, number = null){
 export function drawShellHud(c, W, H, spec, env = {}){
   const now = env.now != null ? env.now : performance.now(), pieces = layoutDocks(W, H, spec, env), C = unit(W, H);
   c.save(); c.textBaseline = 'top';
-  for (const p of pieces){
+  /* the last ten seconds: the clock grows down from the top right (0087), over the top dock's first rows; what is in the top dock steps down
+     with it, so a badge never sits on the big red ring (the overnight playtest, 2026-12-14: Sky Painter's star chip) */
+  const cl = !spec.hideClock && !spec.softClock && env.clock ? clockStyle(env.clock.left) : null;
+  const drop = cl && cl.last ? slot(W, H, 'clock').h * (cl.scale / (1 + cl.pop) - 1) + C * 0.3 : 0;
+  for (const p0 of pieces){
+    const p = drop && (p0.key === 'top' || p0.key === 'notice' || /^tb\d/.test(p0.key)) ? { ...p0, rect: { ...p0.rect, y: p0.rect.y + drop } } : p0;
     if (p.kind === 'clock'){ clockPill(c, W, H, env.clock ? env.clock.left : 0, env.clock ? env.clock.total : 0, !!spec.softClock, !!spec.nightClock); continue; }
     if (p.kind === 'words'){ if (env.hideWords) continue;   /* (a big moment is up, 0092: its lettering has the upper middle, so the small bubble steps aside until it goes) */
       sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
