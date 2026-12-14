@@ -1,0 +1,278 @@
+{
+ "secs": 90,
+ "short": true,
+ "zones": [
+  {
+   "id": "first-rain",
+   "t0": 0,
+   "t1": 25,
+   "kind": "zone",
+   "energy": "warm"
+  },
+  {
+   "id": "sun",
+   "t0": 25,
+   "t1": 50,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "breeze",
+   "t0": 50,
+   "t1": 75,
+   "kind": "zone",
+   "energy": "build"
+  },
+  {
+   "id": "big-bloom",
+   "t0": 75,
+   "t1": 90,
+   "kind": "finale",
+   "energy": "finale"
+  }
+ ],
+ "moments": [
+  {
+   "t": 4,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 8,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 12,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 13,
+   "move": "wave",
+   "kind": "surprise"
+  },
+  {
+   "t": 16,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 20,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 24,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 25,
+   "move": "wave",
+   "kind": "surprise"
+  },
+  {
+   "t": 28,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 32,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 36,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 37,
+   "move": "wave",
+   "kind": "surprise"
+  },
+  {
+   "t": 40,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 44,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 48,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 49,
+   "move": "wave",
+   "kind": "surprise"
+  },
+  {
+   "t": 52,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 56,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 60,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 61,
+   "move": "wave",
+   "kind": "surprise"
+  },
+  {
+   "t": 64,
+   "move": "lean",
+   "kind": "action"
+  },
+  {
+   "t": 68,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 72,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 73,
+   "move": "wave",
+   "kind": "surprise"
+  },
+  {
+   "t": 76,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 80,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 84,
+   "move": "wave",
+   "kind": "action"
+  },
+  {
+   "t": 84,
+   "move": "celebrate",
+   "kind": "surprise"
+  },
+  {
+   "t": 88,
+   "move": "wave",
+   "kind": "action"
+  }
+ ],
+ "moves": {
+  "main": "wave",
+  "extra": [
+   "reach",
+   "lean"
+  ]
+ },
+ "cues": [
+  {
+   "t": 2,
+   "move": "wave"
+  },
+  {
+   "t": 6,
+   "move": "wave"
+  },
+  {
+   "t": 10,
+   "move": "wave"
+  },
+  {
+   "t": 14,
+   "move": "wave"
+  },
+  {
+   "t": 18,
+   "move": "wave"
+  },
+  {
+   "t": 22,
+   "move": "wave"
+  },
+  {
+   "t": 26,
+   "move": "wave"
+  },
+  {
+   "t": 30,
+   "move": "wave"
+  },
+  {
+   "t": 34,
+   "move": "wave"
+  },
+  {
+   "t": 38,
+   "move": "wave"
+  },
+  {
+   "t": 42,
+   "move": "wave"
+  },
+  {
+   "t": 46,
+   "move": "wave"
+  },
+  {
+   "t": 50,
+   "move": "wave"
+  },
+  {
+   "t": 54,
+   "move": "wave"
+  },
+  {
+   "t": 58,
+   "move": "lean"
+  },
+  {
+   "t": 62,
+   "move": "lean"
+  },
+  {
+   "t": 66,
+   "move": "wave"
+  },
+  {
+   "t": 70,
+   "move": "wave"
+  },
+  {
+   "t": 74,
+   "move": "wave"
+  },
+  {
+   "t": 78,
+   "move": "wave"
+  },
+  {
+   "t": 82,
+   "move": "wave"
+  },
+  {
+   "t": 86,
+   "move": "wave"
+  }
+ ]
+}

@@ -47,6 +47,7 @@ import { cuboFigure, body as charBody } from './avatar-art.js';
 import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane/art.js';
 import { zoneAt as ppZoneAt } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home/art.js';
+import { flower as ggFlower, rainCloud as ggCloud, drop as ggDrop } from './garden.js';
 import { hedgehog as hhHog, paws as hhPaws, dizzyStars as hhDizzy, dugEarth as hhEarth, garden as hhGarden } from './hedgehog.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch/art.js';
 
@@ -240,6 +241,16 @@ const ART = {
     for (let i = 0; i < 170; i++){ const a = r() * Math.PI, d = Math.sqrt(r()); leaf(c, W * (0.62 + Math.cos(a) * d * 0.3), H * (0.98 - Math.sin(a) * d * 0.2), H / 280, r() * TAU, cols[i % cols.length]); }
     /* (a burst going up from the pile) */
     for (let i = 0; i < 80; i++){ const a = -Math.PI * (0.15 + r() * 0.7), d = 0.1 + Math.pow(r(), 0.7) * 0.55; leaf(c, W * 0.62 + Math.cos(a) * d * W * 0.5, H * 0.84 + Math.sin(a) * d * H * 1.15, H / (200 + r() * 260), r() * TAU, cols[(i + 2) % cols.length]); }
+  },
+  /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
+  'garden-grow': (c, W, H) => {
+    if (!drawTheme(c, W, H, 'spring', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
+    c.save(); c.translate(W * 0.84, H * 0.2); drawSun(c, H * 0.08); c.restore();
+    const cols = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.bubblegum', 'touch.tangerine', 'touch.skyBlue'], r = seeded(5);
+    for (let i = 0; i < 26; i++) ggDrop(c, W * (0.2 + r() * 0.32), H * (0.3 + r() * 0.42), H * 0.013, false);
+    ggCloud(c, W * 0.36, H * 0.2, W * 0.36, 1, '#5392ea');
+    for (const [x, y, st, h, k] of [[0.08, 0.84, 2, 0.3, 0], [0.2, 0.96, 2, 0.42, 1], [0.34, 0.9, 1, 0.36, 2], [0.47, 0.98, 2, 0.46, 3], [0.62, 0.9, 2, 0.36, 4], [0.76, 0.97, 0, 0.36, 5], [0.9, 0.9, 2, 0.38, 0]])
+      ggFlower(c, W * x, H * y, st, H * h, cols[k], { sway: (k - 3) * 0.02 });
   },
   'sleepy-bear': (c, W, H) => {
     const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.3, storm: false, wind: 0, joy: 0.5, look: 0.5, rainbow: false });
