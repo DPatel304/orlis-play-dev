@@ -19,7 +19,7 @@ export function seasonGames(season, pool = []){
 }
 
 /* World themes (the owner, 2026-12-13: Dino Valley and Strange Planet made one "Outer World"): a place, not a time of year, so a world never takes over
-   Home's backdrop the way a season does; its games are a section of their own in All games, after the season's. More worlds (the Playroom, Neon Night)
+   Home's backdrop the way a season does; its games are a section of their own in All games, after the season's. More worlds (the Playroom, Candy Town)
    can join here. */
 export const WORLD_GAMES = { outer: ['ptero-flight', 'lost-alien-ship', 'last-known-position'] };
 export const WORLD_TITLES = { outer: 'Outer World' };
