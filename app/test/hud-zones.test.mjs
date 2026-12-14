@@ -47,11 +47,12 @@ test('the grid: square cells that fit, the same pieces in the same cells, at any
     assert.ok(COLS * C <= W - 2 * s + 0.01 && (ROWS) * C <= H - 2 * s + 0.01, `${COLS} x ${ROWS} cells fit at ${W}x${H}`);
     for (const [name, spec] of Object.entries(SLOTS)){ const b = block(W, H, ...spec); assert.ok(b.x >= -0.01 && b.y >= -0.01 && b.x + b.w <= W + 0.01 && b.y + b.h <= H + 0.01, `${name} is on screen at ${W}x${H}`); }
     const clock = block(W, H, ...SLOTS.clock); assert.ok(Math.abs(clock.x + clock.w - (W - s)) < 1, `the clock ends at the right margin at ${W}x${H}`);
-    const goal = block(W, H, ...SLOTS.goal); assert.ok(Math.abs(goal.x + goal.w / 2 - W / 2) < 1 && goal.y < clock.y + 1, `the goal bar is in the top row, in the middle at ${W}x${H}`);
+    const goal = block(W, H, ...SLOTS.goal); assert.ok(Math.abs(goal.x + goal.w - (W - s)) < 1 && Math.abs(goal.y + goal.h / 2 - H / 2) < C, `the goal bar stands on the right side, in the middle at ${W}x${H} (0162)`);
+    const words = block(W, H, ...SLOTS.words); assert.ok(Math.abs(words.x + words.w / 2 - W / 2) < 1 && words.y < clock.y + 1, `the hint words are in the top row, in the middle at ${W}x${H}`);
     const card = block(W, H, ...SLOTS.card); assert.ok(Math.abs(card.x - (s + C)) < 1, `the card hangs from the left edge at ${W}x${H}`); assert.ok(Math.abs(card.y + card.h / 2 - H / 2) < C / 2, `the card sits in the middle of the left side at ${W}x${H} (0157)`);
     const first = cell(W, H, 1, 0), last = cell(W, H, 1, 3);
     assert.ok(last.y + last.h < block(W, H, 0, 4).y + 1, `the corner's four rows stay in the top band at ${W}x${H}`);
-    assert.ok(first.x + first.w * 6 < goal.x, `the scores' row leaves the goal bar alone at ${W}x${H}`);
+    assert.ok(first.x + first.w * 6 < words.x + words.w / 2, `the scores' row leaves the middle alone at ${W}x${H}`);
   }
 });
 

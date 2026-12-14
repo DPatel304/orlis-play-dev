@@ -1,5 +1,5 @@
 /* Star Catch - the starter game. Stars drift down through an evening sky; reach out and catch them with your hands. They
-   sparkle, score a point, and fill the goal bar at the top.
+   sparkle, score a point, and fill the goal bar on the right side.
 
    A game is a description: the ready-made words in the orlis-game skill say what is on screen, how it moves, and what
    happens when a hand touches it. There is no code to write - change a word or a number and the game changes. Keep the

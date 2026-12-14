@@ -184,3 +184,4 @@ Date: YYYY-MM-DD
 | 0158 | Every new asset is painted in 2D first (ComfyUI, the owner picks); its 3D model is then made in Blender to match the picked painting; amends 0153 for things that move a lot | Accepted |
 | 0159 | The move card sits on the left side, in the middle (1,4,3,3), in every game and for any number of players; amends 0034 | Accepted |
 | 0161 | One painted look: things kids touch pop (a soft glow and shadow, richer colours), scenery and busy scenes stay calm, painted pieces have no ink edge or face; amends 0041 | Accepted |
+| 0162 | The goal bar stands up on the right side, in the middle (19,3,1,5), plain (no stars), a game's own kind where it makes sense (Rapid Riders' raft); hint words to the top row; amends 0034 | Accepted |

@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-14 (0102-0161).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-14 (0102-0162).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -148,6 +148,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Orlis's own short transitions (the signature, Cubo's demonstration) play whatever Windows' "Animation effects" says; Settings > Screen > Calmer motion (off by default) turns them into crossfades. The way into and out of a game is a fade already, the same either way. ([0095](0095-the-way-into-a-game.md), [0117](0117-one-standard-way-into-and-out-of-a-game.md))
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
 - The move card has one spot: the left side, in the middle (1,4,3,3), in every game and for any number of players. ([0159](0159-move-card-left-middle.md), amends 0034)
+- The goal bar stands up on the right side, in the middle (19,3,1,5), in every game that has one. It is plain (a gold fill, no stars); a game may have its own kind there where it makes sense (Rapid Riders' river and raft). A right meter uses the same spot. The hint words are in the top row, in the middle. ([0162](0162-goal-bar-right-side-plain.md), amends 0034)
 - The clock is numbers in a thin sun ring, with no pill, top right. Hint words ease away after the start. ([0046](0046-calmer-home-and-hud.md), [0034](0034-hud-anchors-and-docks.md))
 - The last ten seconds of a timed round: the clock grows (2.8 x), turns red on a soft white backing and pops each second, with a tick for each second (the last three higher; twice as loud as first built); no spoken countdown. ([0087](0087-last-ten-seconds-and-finished.md), [0088](0088-the-results-stage.md))
 - Calm games (the `calm` mood) end gently: the clock stays soft (no growing, red or ticks) and the music winds down; "Finished!" still comes, softly. A Course game hides the countdown and ends at the finish line. ([0104](0104-calm-games-end-gently-and-pterry-flight-explores.md), [0103](0103-a-course-game-type-and-ninja-course.md))
