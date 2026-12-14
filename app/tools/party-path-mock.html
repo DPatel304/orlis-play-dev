@@ -24,8 +24,8 @@ installPaperCut();
 const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
 const view = new URLSearchParams(location.search).get('view') || 'roll';
 await document.fonts.load('700 20px Fredoka').catch(() => {});
-const spring = startTheme('spring', 'top'), summer = startTheme('summer', 'top');
-const NEED = ['grass-top', 'sand-top', 'tree-top', 'bush-top', 'bush-flower-top', 'rock-top', 'pond-top', 'sea-top', 'umbrella-top', 'towel-top', 'sandcastle-top', 'star', 'present', 'puddle', 'gem'];
+const spring = startTheme('spring', 'top');
+const NEED = ['grass-top', 'tree-top', 'bush-top', 'bush-flower-top', 'rock-top', 'pond-top', 'roof-top', 'fence-top', 'star', 'present', 'puddle', 'bluebird-up'];
 for (let i = 0; i < 100 && !NEED.every(aiOn); i++) await new Promise(r => setTimeout(r, 100));
 
 function words(text, x, y, size, fill = '#fff'){
@@ -34,78 +34,104 @@ function words(text, x, y, size, fill = '#fff'){
   c.fillStyle = fill; c.fillText(text, x, y); c.restore();
 }
 
-/* the ground: meadow on the left, the beach and sea on the right */
-function ground(){
-  const s = H * 0.42;
-  for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) drawPic(c, x < W * 0.7 ? 'grass-top' : 'sand-top', x + s / 2, y + s / 2, s + 2);
-  const sea = (aiOn('sea-top'));
-  for (let y = 0; y < H; y += s) if (sea) drawPic(c, 'sea-top', W - s * 0.25, y + s / 2, s + 2);
-  /* scenery */
-  drawPic(c, 'pond-top', W * 0.36, H * 0.5, H * 0.3);
-  for (const [x, y, k] of [[0.06, 0.12, 1], [0.04, 0.55, 1.1], [0.07, 0.9, 0.9], [0.2, 0.06, 0.8], [0.5, 0.07, 0.85], [0.28, 0.95, 0.9], [0.55, 0.93, 0.8]])
-    drawPic(c, 'tree-top', W * x, H * y, H * 0.2 * k);
-  for (const [x, y] of [[0.25, 0.42], [0.47, 0.6], [0.14, 0.32], [0.43, 0.36]]) drawPic(c, 'bush-flower-top', W * x, H * y, H * 0.09);
-  for (const [x, y] of [[0.3, 0.6], [0.16, 0.7]]) drawPic(c, 'bush-top', W * x, H * y, H * 0.1);
-  drawPic(c, 'rock-top', W * 0.6, H * 0.5, H * 0.07);
-  drawPic(c, 'umbrella-top', W * 0.86, H * 0.36, H * 0.16);
-  drawPic(c, 'towel-top', W * 0.84, H * 0.58, H * 0.12);
-  drawPic(c, 'sandcastle-top', W * 0.87, H * 0.75, H * 0.11);
+/* THE BIG BOARD: one Spring world 2.5 screens wide and tall; the camera follows the player whose turn it is, and zooms out to show it all.
+   A main loop of about 50 spaces round the meadow, two short cuts (stepping stones over the pond, a lane through the orchard), landmarks to pass. */
+const WW = 4800, WH = 2700, world = document.createElement('canvas'); world.width = WW; world.height = WH;
+const w = world.getContext('2d');
+let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pt = (x, y) => [x * WW, y * WH];
+/* the loop's waypoints (fractions of the world), clockwise from the start at Cubo's house */
+const LOOP = [[0.16, 0.78], [0.1, 0.6], [0.12, 0.38], [0.2, 0.2], [0.34, 0.12], [0.5, 0.15], [0.62, 0.1], [0.78, 0.14], [0.9, 0.26], [0.9, 0.46], [0.84, 0.62], [0.88, 0.8], [0.76, 0.9], [0.6, 0.86], [0.46, 0.9], [0.32, 0.88]].map(([x, y]) => pt(x, y));
+const POND = [[0.34, 0.12], [0.4, 0.32], [0.46, 0.52], [0.46, 0.7], [0.46, 0.9]].map(([x, y]) => pt(x, y));        /* stepping stones, top to bottom */
+const LANE = [[0.9, 0.46], [0.76, 0.48], [0.66, 0.6], [0.6, 0.86]].map(([x, y]) => pt(x, y));                      /* through the orchard */
+function spline(P, closed, step){
+  const out = [], n = P.length, get = (i) => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))];
+  const segs = closed ? n : n - 1, dense = [];
+  for (let i = 0; i < segs; i++) for (let t = 0; t < 1; t += 0.02){
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2), t2 = t * t, t3 = t2 * t;
+    dense.push([0, 1].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+  }
+  if (!closed) dense.push(P[n - 1]);
+  let acc = step; for (let i = 0; i < dense.length; i++){
+    if (i){ acc += Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]); }
+    if (acc >= step){ out.push(dense[i]); acc = 0; }
+  }
+  return { spaces: out, line: dense };
 }
+const main = spline(LOOP, true, 205), pond = spline(POND, false, 205), lane = spline(LANE, false, 205);
+pond.spaces = pond.spaces.slice(1, -1); lane.spaces = lane.spaces.slice(1, -1);
+const SPACES = [...main.spaces.map((p, k) => ({ p, k, on: 'main' })), ...pond.spaces.map((p, k) => ({ p, k, on: 'pond' })), ...lane.spaces.map((p, k) => ({ p, k, on: 'lane' }))];
+const kindOf = (s) => s.on === 'pond' ? 'stone' : s.k === 0 && s.on === 'main' ? 'start' : s.on === 'main' && s.k === 31 ? 'sun' :
+  s.k % 7 === 3 ? 'present' : s.k % 9 === 5 ? 'puddle' : s.k % 11 === 8 ? 'bird' : 'flower';
 
-/* the path: 22 spaces round a rounded loop */
-const N = 22, cx = W * 0.47, cy = H * 0.52, rx = W * 0.3, ry = H * 0.32;
-const at = (k) => { const a = -Math.PI / 2 + (k / N) * Math.PI * 2, p = 2.6;
-  const co = Math.cos(a), si = Math.sin(a);
-  return [cx + rx * Math.sign(co) * Math.abs(co) ** (2 / p), cy + ry * Math.sign(si) * Math.abs(si) ** (2 / p)]; };
-/* what each space is: flower (most), present (a surprise), puddle (slide ahead), golden sunflower */
-const KIND = k => k === 7 ? 'sun' : [3, 12, 18].includes(k) ? 'present' : [9, 15].includes(k) ? 'puddle' : k === 0 ? 'start' : 'flower';
-function flowerIcon(x, y, r, col){
+function flowerIcon(c, x, y, r, col){
   c.save(); c.fillStyle = color(col);
   for (let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.45, 0, 7); c.fill(); }
   c.fillStyle = color('touch.sunflower'); c.beginPath(); c.arc(x, y, r * 0.35, 0, 7); c.fill(); c.restore();
 }
-function sunflower(x, y, r, glow = true){
+function sunflower(c, x, y, r, glow = true){
   if (glow){ c.fillStyle = alpha('touch.sunflower', 0.35); c.beginPath(); c.arc(x, y, r * 1.9, 0, 7); c.fill(); }
   c.save(); c.fillStyle = color('touch.sunflower');
   for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6; c.beginPath(); c.ellipse(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 0.42, r * 0.2, a, 0, 7); c.fill(); }
   c.fillStyle = color('earth.bark'); c.beginPath(); c.arc(x, y, r * 0.48, 0, 7); c.fill(); c.restore();
 }
-function board(){
-  /* sand path between the spaces */
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = alpha('earth.sand', 0.95); c.lineWidth = H * 0.085; c.beginPath();
-  for (let k = 0; k <= N; k++){ const [x, y] = at(k % N); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.restore();
-  for (let k = 0; k < N; k++){
-    const [x, y] = at(k), r = H * 0.038, kind = KIND(k);
-    c.fillStyle = 'rgba(0,0,0,0.12)'; c.beginPath(); c.ellipse(x, y + r * 0.25, r * 1.05, r * 0.95, 0, 0, 7); c.fill();
-    c.fillStyle = kind === 'sun' ? color('touch.sunflower') : kind === 'present' ? color('touch.bubblegum') : kind === 'puddle' ? color('touch.skyBlue') : kind === 'start' ? '#fff' : color('meadow.grass');
-    c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.lineWidth = r * 0.16; c.strokeStyle = '#fff'; c.stroke();
-    if (kind === 'flower') flowerIcon(x, y, r * 0.55, 'touch.cherry');
-    else if (kind === 'present') drawPic(c, 'present', x, y, r * 1.4);
-    else if (kind === 'puddle') drawPic(c, 'puddle', x, y, r * 1.1);
-    else if (kind === 'start') drawPic(c, 'star', x, y, r * 1.3);
+function paintWorld(){
+  const s = 453;
+  for (let y = 0; y < WH; y += s) for (let x = 0; x < WW; x += s) drawPic(w, 'grass-top', x + s / 2, y + s / 2, s + 2);
+  /* the big pond in the middle, the orchard on the right, Cubo's house by the start, the flower garden top left, rocks top right */
+  for (const [x, y, k] of [[0.42, 0.36, 1], [0.5, 0.62, 0.9], [0.38, 0.62, 0.7]]) drawPic(w, 'pond-top', ...pt(x, y), 900 * k);
+  for (let i = 0; i < 9; i++) drawPic(w, 'tree-top', ...pt(0.66 + (i % 3) * 0.075, 0.36 + Math.floor(i / 3) * 0.13 + (i % 2) * 0.03), 330);
+  drawPic(w, 'roof-top', ...pt(0.23, 0.66), 300);
+  
+  for (let i = 0; i < 14; i++) drawPic(w, 'bush-flower-top', ...pt(0.2 + (i % 5) * 0.035 + rnd() * 0.01, 0.3 + Math.floor(i / 5) * 0.06), 150);
+  for (let i = 0; i < 4; i++) drawPic(w, 'rock-top', ...pt(0.76 + i * 0.03, 0.26 + (i % 2) * 0.03), 130 + i * 20);
+  for (let i = 0; i < 40; i++){ const x = rnd(), y = rnd(); if (x > 0.06 && x < 0.94 && y > 0.06 && y < 0.94) continue; drawPic(w, 'tree-top', ...pt(x, y), 260 + rnd() * 160); }
+  for (let i = 0; i < 18; i++) drawPic(w, 'bush-top', ...pt(0.08 + rnd() * 0.84, 0.08 + rnd() * 0.84), 130);
+  /* the paths */
+  for (const [L, closed, wid, col] of [[main.line, true, 140, 'earth.sand'], [lane.line, false, 120, 'earth.sand'], [pond.line, false, 0, null]]){
+    if (!wid) continue;
+    w.save(); w.lineCap = 'round'; w.lineJoin = 'round'; w.strokeStyle = alpha(col, 0.95); w.lineWidth = wid; w.beginPath();
+    L.forEach(([x, y], i) => i ? w.lineTo(x, y) : w.moveTo(x, y)); if (closed) w.closePath(); w.stroke(); w.restore();
   }
-  const [sx, sy] = at(7); sunflower(sx, sy - H * 0.01, H * 0.05);
+  for (const s of SPACES){
+    const [x, y] = s.p, r = 66, kind = kindOf(s);
+    w.fillStyle = 'rgba(0,0,0,0.12)'; w.beginPath(); w.ellipse(x, y + r * 0.25, r * 1.05, r * 0.95, 0, 0, 7); w.fill();
+    if (kind === 'stone'){ drawPic(w, 'rock-top', x, y, r * 2.2); continue; }
+    w.fillStyle = kind === 'sun' ? color('touch.sunflower') : kind === 'present' ? color('touch.bubblegum') : kind === 'puddle' ? color('touch.skyBlue') : kind === 'bird' ? color('touch.grape') : kind === 'start' ? '#fff' : color('meadow.grass');
+    w.beginPath(); w.arc(x, y, r, 0, 7); w.fill(); w.lineWidth = 11; w.strokeStyle = '#fff'; w.stroke();
+    if (kind === 'flower') flowerIcon(w, x, y, r * 0.55, 'touch.cherry');
+    else if (kind === 'present') drawPic(w, 'present', x, y, r * 1.4);
+    else if (kind === 'puddle') drawPic(w, 'puddle', x, y, r * 1.1);
+    else if (kind === 'bird') drawPic(w, 'bluebird-up', x, y, r * 1.3);
+    else if (kind === 'start') drawPic(w, 'star', x, y, r * 1.3);
+    else if (kind === 'sun') sunflower(w, x, y - 10, 85);
+  }
 }
-const SEATS = [5, 5, 9, 16];   /* where each child stands */
-function kids(hop = false){
-  const where = SEATS.map((k, i) => { const [x, y] = at(k); return [x + (SEATS.filter((s, j) => s === k && j < i).length) * H * 0.05 - (k === 5 ? H * 0.02 : 0), y]; });
-  where.forEach(([x, y], i) => {
-    const lift = hop && i < 2 ? H * 0.05 : 0;
-    c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(x, y + H * 0.012, H * 0.03, H * 0.011, 0, 0, 7); c.fill();
-    c.strokeStyle = PLAYER_COLORS[i]; c.lineWidth = 6; c.beginPath(); c.ellipse(x, y + H * 0.012, H * 0.034, H * 0.014, 0, 0, 7); c.stroke();
-    body(c, x, y + H * 0.01 - lift, H * 0.15, crew.lookOf(i), 0.4 + i, hop && i < 2 ? 'jump' : 'stand');
-  });
-  return where;
+/* the camera: a world point at the screen's middle, at zoom z (1 = the world drawn at full size) */
+function camera(x, y, z){
+  x = Math.max(W / 2 / z, Math.min(WW - W / 2 / z, x)); y = Math.max(H / 2 / z, Math.min(WH - H / 2 / z, y));
+  c.drawImage(world, x - W / 2 / z, y - H / 2 / z, W / z, H / z, 0, 0, W, H);
+  return (wx, wy) => [(wx - x) * z + W / 2, (wy - y) * z + H / 2];
+}
+function kid(to, i, sp, dx = 0, h = 170, pose = 'stand', lift = 0){
+  const [x, y] = to(...SPACES[sp].p); const X = x + dx;
+  c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(X, y + 12, h * 0.2, h * 0.07, 0, 0, 7); c.fill();
+  c.strokeStyle = PLAYER_COLORS[i]; c.lineWidth = 6; c.beginPath(); c.ellipse(X, y + 12, h * 0.22, h * 0.09, 0, 0, 7); c.stroke();
+  body(c, X, y + 10 - lift, h, crew.lookOf(i), 0.4 + i, pose);
+  return [X, y - h - lift];
 }
 function die(x, y, s, n, col){
   c.save(); c.translate(x, y); c.rotate(-0.12);
   c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.roundRect(-s / 2 + 6, -s / 2 + 10, s, s, s * 0.22); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-s / 2, -s / 2, s, s, s * 0.22); c.fill();
   c.lineWidth = s * 0.07; c.strokeStyle = col; c.stroke();
-  const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]] }[n];
+  const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n];
   c.fillStyle = col; for (const [a, b] of P){ c.beginPath(); c.arc(a * s * 0.24, b * s * 0.24, s * 0.09, 0, 7); c.fill(); }
   c.restore();
+}
+function arrow(x, y, dir, col){
+  c.save(); c.translate(x, y); c.scale(dir, 1); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 10; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(-50, -30); c.lineTo(10, -30); c.lineTo(10, -65); c.lineTo(75, 0); c.lineTo(10, 65); c.lineTo(10, 30); c.lineTo(-50, 30); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
 /* each child's corner: their face and their bunch of flowers (no numbers, 0088) */
 function corners(bunch = [5, 3, 6, 4], gold = [1, 0, 1, 0]){
@@ -118,22 +144,38 @@ function corners(bunch = [5, 3, 6, 4], gold = [1, 0, 1, 0]){
     portrait(c, fx, y, h * 0.72, crew.lookOf(i), 0.5);
     for (let k = 0; k < bunch[i]; k++){
       const bx = (left ? x - w * 0.02 : x - w * 0.46) + (k % 4) * h * 0.18 + h * 0.05, by = y - h * 0.16 + Math.floor(k / 4) * h * 0.3;
-      flowerIcon(bx, by, h * 0.11, ['touch.cherry', 'touch.grape', 'touch.tangerine', 'touch.bubblegum'][k % 4]);
+      flowerIcon(c, bx, by, h * 0.11, ['touch.cherry', 'touch.grape', 'touch.tangerine', 'touch.bubblegum'][k % 4]);
     }
-    if (gold[i]) sunflower(left ? x + w * 0.42 : x - w * 0.42, y - h * 0.42, h * 0.16, false);
+    if (gold[i]) sunflower(c, left ? x + w * 0.42 : x - w * 0.42, y - h * 0.42, h * 0.16, false);
   });
 }
 
-if (view === 'roll'){
-  ground(); board();
-  const where = kids(true);
-  die(where[0][0] - H * 0.05, where[0][1] - H * 0.26, H * 0.1, 3, PLAYER_COLORS[0]);
-  die(where[1][0] + H * 0.08, where[1][1] - H * 0.24, H * 0.1, 2, PLAYER_COLORS[1]);
-  die(where[2][0] + H * 0.02, where[2][1] - H * 0.25, H * 0.1, 1, PLAYER_COLORS[2]);
-  corners();
-  words('Jump to roll!', W * 0.4, H * 0.3, H * 0.1);
+paintWorld();
+const at = (sp) => SPACES[sp].p;
+const mainIdx = (k) => SPACES.findIndex(s => s.on === 'main' && s.k === k);
+const near = (x, y) => SPACES.reduce((b, s, i) => s.on === 'main' && Math.hypot(s.p[0] - x * WW, s.p[1] - y * WH) < Math.hypot(SPACES[b].p[0] - x * WW, SPACES[b].p[1] - y * WH) ? i : b, 0);
+const FORK = near(0.9, 0.46), R0 = near(0.7, 0.88);
+if (view === 'overview'){
+  const z = Math.min(W / WW, H / WH); c.fillStyle = color('meadow.grass'); c.fillRect(0, 0, W, H);
+  const to = camera(WW / 2, WH / 2, z);
+  [[4, 0], [4, 1], [12, 2], [22, 3]].forEach(([k, i]) => kid(to, i, mainIdx(k), (i === 1 ? 34 : 0), 90));
+  words('The whole board', W / 2, H * 0.08, H * 0.06);
+} else if (view === 'roll' || view === 'fork'){
+  const [fx, fy] = at(view === 'fork' ? FORK : R0);
+  const to = camera(fx - (view === 'fork' ? 250 : 0), fy - 60, 1);
+  if (view === 'roll'){
+    const a = kid(to, 0, R0, -40, 190, 'jump', 50), b = kid(to, 1, R0, 60, 190, 'jump', 50);
+    kid(to, 2, R0 - 2, 0, 190); kid(to, 3, R0 + 3, 0, 190);
+    die(a[0] - 30, a[1] - 90, 120, 5, PLAYER_COLORS[0]); die(b[0] + 50, b[1] - 80, 120, 3, PLAYER_COLORS[1]);
+    corners(); words('Jump to roll!', W / 2, H * 0.2, H * 0.1);
+  } else {
+    const [x, y] = kid(to, 2, FORK, 0, 210);
+    kid(to, 0, FORK - 2, 0, 170); kid(to, 1, FORK - 3, 30, 170);
+    arrow(x - 200, y + 140, -1, PLAYER_COLORS[2]); arrow(x + 200, y + 140, 1, PLAYER_COLORS[2]);
+    corners(); words('Lean to choose!', W / 2, H * 0.17, H * 0.1);
+  }
 } else if (view === 'wheel'){
-  ground(); board(); kids(false); corners();
+  const to = camera(...at(mainIdx(6)), 1); kid(to, 0, mainIdx(6), 0, 190); corners();
   c.fillStyle = 'rgba(30,26,60,0.55)'; c.fillRect(0, 0, W, H);
   words('Game time!', W / 2, H * 0.16, H * 0.1);
   const ids = [['leaf-pile', 'Leaf Pile'], ['pop-party', 'Pop Party'], ['keep-it-up', 'Keep It Up']];
@@ -143,15 +185,15 @@ if (view === 'roll'){
     c.save(); c.globalAlpha = mid ? 1 : 0.7; c.translate(x, y); c.rotate((k - 1) * 0.06);
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.roundRect(-cw / 2 + 8, -ch / 2 + 14, cw, ch, 28); c.fill();
     c.beginPath(); c.roundRect(-cw / 2, -ch / 2, cw, ch, 28); c.save(); c.clip();
-    if (cov) c.drawImage(cov.cover || cov.art, -cw / 2, -ch / 2, cw, ch); else { c.fillStyle = '#8b7cff'; c.fill(); }
+    if (cov) c.drawImage(cov.cover || cov.art, -cw / 2, -ch / 2, cw, ch);
     c.restore(); c.lineWidth = mid ? 12 : 6; c.strokeStyle = mid ? color('touch.sunflower') : '#fff'; c.stroke(); c.restore();
     words(name, x, y + ch / 2 + H * 0.06, mid ? H * 0.07 : H * 0.045);
   });
 } else {
-  ground(); board(); kids(false);
+  const to = camera(...at(mainIdx(31)), 0.7);
+  [0, 1, 2, 3].forEach(i => kid(to, i, mainIdx(29 + (i % 2)), (i - 1.5) * 60, 150));
   c.fillStyle = 'rgba(30,26,60,0.25)'; c.fillRect(0, 0, W, H);
-  sunflower(W * 0.5, H * 0.3, H * 0.09);
-  words('Party Path', W / 2, H * 0.52, H * 0.17);
+  words('Party Path', W / 2, H * 0.55, H * 0.17);
 }
 window.__ready = true;
 </script>
