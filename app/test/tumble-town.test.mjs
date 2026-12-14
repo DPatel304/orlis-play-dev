@@ -187,9 +187,9 @@ test('the flow of a shot: walk, crank, walk, run, walk, arms up, throw, fly, cra
 
 test('the cards and the rails follow the stage', () => {
   players(1); const g = game.create(1, { tier: TIER }), asked = {}, rails = {};
-  run(g, 400, eager(), (x) => { asked[x.card()] = 1; const h = x.hud(); rails[x.phase()] = [!!h.left, !!h.right]; return x.phase() === 'crash'; });
+  run(g, 400, eager(), (x) => { asked[x.card()] = 1; const h = x.hud(); rails[x.phase()] = [!!h.left, !!h.right]; if (x.phase() === 'crank') assert.equal(h.right.icon, 'lollipop'); if (x.phase() === 'run') assert.equal(h.right.icon, 'rocket'); return x.phase() === 'crash'; });
   assert.deepEqual(Object.keys(asked).sort(), ['jump', 'lean', 'null', 'reach', 'run', 'scrub'], 'a card for each stage and none while walking');
-  assert.deepEqual(rails.crank, [true, false]); assert.deepEqual(rails.run, [true, true]); assert.equal(rails.fly[0], false);
+  assert.deepEqual(rails.crank, [false, true], 'spin on the right while cranking'); assert.deepEqual(rails.run, [false, true], 'speed on the right while running'); assert.deepEqual(rails.fly, [false, false]);
   assert.equal(game.create(1).hud().hideClock, true);
 });
 
