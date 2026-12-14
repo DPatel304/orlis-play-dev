@@ -21,7 +21,12 @@ export const kept = KEPT;
 /* V switches the look of the board being played (one listener for the page) */
 let CURRENT = null, listening = false;
 function listenOnce(){ if (listening || typeof addEventListener !== 'function') return; listening = true;
-  addEventListener('keydown', (e) => { if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey && CURRENT && !CURRENT.over) CURRENT.switchLook(); }); }
+  addEventListener('keydown', (e) => {
+    if (!CURRENT || CURRENT.over || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'v' || e.key === 'V') CURRENT.switchLook();
+    /* the playtest keys (the owner, 2026-12-14): an arrow steps your Cubo to the next space that way, Space rolls the die */
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)){ CURRENT.keyQ.push(e.key); e.preventDefault(); }
+  }); }
 
 /* the 3D look is loaded only when it is asked for (three.js is big) */
 let View3D = null, loading3D = null;
@@ -31,13 +36,16 @@ export function boardMeta(over = {}){
   return {
     id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'sunflowers', stars: 1, accent: color('touch.sunflower'), lab: true,
     theme: 'spring',   /* its theme: the Spring song plays */
+    /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
+       Set back to true to play the family's games between turns (decision 0171). */
+    miniGames: false,
     endless: true, secs: 720, noHands: true, opensGames: true,
     moves: ['jump', 'lean'],
     /* the shell, after a game time's results: what each seat got and who won (decision 0171) */
     gameDone({ kids = [], winner = null } = {}){ const values = {}; for (const k of kids) values[k.seat] = k.value == null ? 0 : k.value; KEPT.result = { values, winner: winner == null || winner < 0 ? null : winner }; },
     /* the shell, on the way back to the board */
     comeBack(){ KEPT.resume = true; },
-    create(n, opts){ return new CuboBoard(n, opts, over.look || null); },
+    create(n, opts){ return new CuboBoard(n, opts, over.look || null, this.miniGames); },
     ...over,
   };
 }
@@ -47,9 +55,9 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
 export class CuboBoard {
-  constructor(players, opts = {}, look = null){
+  constructor(players, opts = {}, look = null, miniGames = false){
     this.players = players; this.opts = opts || {};
-    this.games = (this.opts.games || []).filter(g => g && g.id);
+    this.games = (this.opts.games || []).filter(g => g && g.id); this.miniGames = !!miniGames; this.keyQ = [];
     this.t = 0; this.pt = 0; this.idle = 0; this.over = false; this.next = null; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.clicks = pose.mouse.clicks || 0; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
     this.board = KEPT.rules ? KEPT.rules.board : makeBoard();
@@ -120,6 +128,7 @@ export class CuboBoard {
     this.fx.step(dt);
     for (const s of this._here()) this.r.join(s);
     const jumps = this._jumps(dt);
+    this._keys(jumps);
     switch (this.phase){
       case 'look': if (this.pt >= LOOK_SECS) this._startTurn(); break;
       case 'back': if (this.pt >= BACK_SECS) this._startTurn(); break;
@@ -143,7 +152,7 @@ export class CuboBoard {
   _startTurn(){ this.r.turns++; this.dice = {}; this.rolled = {}; this.mover = -1; this._phase('roll'); this.cardUntil = this.t + 2.5; }
   _roll(jumps){
     for (const s of jumps) if (this.seats.includes(s) && this.rolled[s] == null){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; sfx.pop?.(); this._kick(2); }
-    if (this.pt >= AUTO_AT) for (const s of this.seats) if (this.rolled[s] == null){ this.rolled[s] = this.r.roll(); sfx.pop?.(); }
+    if (this.pt >= AUTO_AT) for (const s of this.seats) if (this.rolled[s] == null && !(this.keysUsed && s === this.keySeat)){ this.rolled[s] = this.r.roll(); sfx.pop?.(); }
     if (this.seats.every(s => this.rolled[s] != null) && this.t - (this.rolledAt || 0) >= SHOW_SECS && this.pt >= SHOW_SECS){
       this.order = this.seats.slice(); this.mover = -1; this._nextMover();
     }
@@ -155,6 +164,7 @@ export class CuboBoard {
     this.mover = this.order[i]; this.left = this.rolled[this.mover]; this._phase('pause'); this._go();
   }
   _go(){
+    if (this.free){ this.free = false; this.mover = -1; this.hopFrom = null; this._phase('roll'); return; }
     if (this.left <= 0){ this.r.land(this.mover); this.got = { seat: this.mover, at: this.t }; sfx.chime?.(); this._phase('land'); return; }
     const here = this.r.at[this.mover];
     if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); this.cardUntil = this.t + 2.5; return; }
@@ -184,9 +194,33 @@ export class CuboBoard {
     const sa = Math.cos(ang(a)), sb = Math.cos(ang(b));
     return sa >= sb ? [{ w: 1, side: -1 }, { w: 0, side: 1 }] : [{ w: 0, side: -1 }, { w: 1, side: 1 }];
   }
+  /* ---------- the playtest keys ---------- */
+  get keySeat(){ return this.seats[0]; }
+  _keys(jumps){
+    const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    while (this.keyQ.length){
+      const k = this.keyQ.shift(), s = this.keySeat; this.keysUsed = true;
+      if (k === ' '){ if (this.phase === 'roll' && this.rolled[s] == null) jumps.push(s); continue; }
+      const [dx, dz] = ARROW[k] || [0, 0];
+      if (this.phase === 'fork' && this.mover === s){
+        const sp = this.r.spaces, here = sp[this.r.at[s]];
+        let best = null, bs = -2; for (const [w, i] of here.next.entries()){ const o = sp[i], vx = o.X - here.X, vz = o.Z - here.Z, d = (vx * dx + vz * dz) / (Math.hypot(vx, vz) || 1); if (d > bs){ bs = d; best = w; } }
+        if (best != null){ sfx.select?.(); this._hop(best); }
+        continue;
+      }
+      /* between rolls: step one space that way (forwards or back), no dice */
+      if (this.phase === 'roll' || this.phase === 'look' || this.phase === 'back'){
+        const to = this.r.toward(s, dx, dz); if (to == null){ sfx.boing?.(0.4); continue; }
+        if (this.phase !== 'roll') this._startTurn();
+        this.mover = s; this.free = true; this.hopFrom = this.r.at[s]; this.hopped = this.r.stepTo(s, to); this.left = 0; this._phase('hop'); sfx.tick?.();
+      }
+    }
+  }
+
   /* ---------- 3. game time, or the end ---------- */
   _afterTurn(){
     this.mover = -1;
+    if (!this.miniGames){ this._startTurn(); return; }   /* (playtest: no game times, the turns go on) */
     if (this.r.lastTurn){ this._phase('end'); sfx.hooray?.(); this._kick(6); if (this.fx) for (const [x, y] of [[0.2, 0.35], [0.5, 0.25], [0.8, 0.35]]) this.fx.confetti(this.W * x, this.H * y, 40, 1.3); return; }
     const pool = this.games.length ? this.games : [{ id: 'pop-party', name: 'Pop Party' }];
     const fresh = pool.filter(g => !this.r.played.includes(g.id)), from = fresh.length ? fresh : pool;
@@ -234,7 +268,7 @@ export class CuboBoard {
     this._corners(c, W, H);
     if (this.phase === 'look') this._words(c, "Cubo's Board Game", W / 2, H * 0.14, 96 * u);
     if (this.phase === 'roll'){
-      this._words(c, 'Jump to roll!', W / 2, H * 0.13, 92 * u);
+      this._words(c, this.keysUsed ? 'Space to roll, arrows to move' : 'Jump to roll!', W / 2, H * 0.13, (this.keysUsed ? 72 : 92) * u);
       for (const s of this.seats){ const [x, y] = this._screenOf(s), n = this.rolled[s] != null ? this.rolled[s] : 1 + Math.floor(t * 12 + s * 3) % 6; die(c, x, y - 60 * u, (this.rolled[s] != null ? 104 : 84) * u, n, PLAYER_COLORS[s], this.rolled[s] == null ? Math.sin(t * 9 + s) * 0.3 : -0.1); }
     }
     if ((this.phase === 'hop' || this.phase === 'fork' || this.phase === 'pause') && this.mover >= 0 && this.left > 0){ const [x, y] = this._screenOf(this.mover); die(c, x, y - 60 * u, 76 * u, this.left, PLAYER_COLORS[this.mover], -0.1); }
