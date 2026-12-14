@@ -1216,6 +1216,27 @@ export const BRAINS = {
   },
 
   /* ------------------------------------------------------------ Apple Catch: each child leans toward their own next falling apple (a basket each, in their own lane); a child a little keener than a grown-up, each a little late */
+  /* ------------------------------------------------------------ Garden Grow: wave both arms over the head to make rain, reach up tall in the reach window, sway side
+     to side in the lean window (a child notices a card a second late), and now and then a child rests their arms for a few seconds */
+  'garden-grow': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, m = p.mem, card = g && g.card ? g.card() : 'wave', late = p.isChild ? 1 : 0.6;
+      p.state = 'on'; p.cmd.hold = false; p.cmd.lean = 0;
+      if (card !== m.card){ m.card = card; m.cardAt = now; }
+      const fresh = now - (m.cardAt || 0) < late;
+      const want = fresh ? (m.was || 'wave') : (card || 'wave');
+      if (!fresh) m.was = want;
+      if (m.restUntil && now < m.restUntil){ idleStance(p, now, null); return; }
+      if (p.isChild && p.rng() < dt * 0.04) m.restUntil = now + between(p.rng, 1.5, 3.5);
+      if (want === 'reach'){ doMove(p, 'reach', now, dt); return; }
+      if (want === 'lean'){ idleStance(p, now, null); p.cmd.lean = Math.sin(now * 2.4 + p.idx) * 0.9 * p.amp.lean; return; }
+      m.dt = (m.dt || 0) + dt * (p.isChild ? 1.2 : 1);
+      const t = m.dt, sh = p.J.shY, R = p.armLen * p.k;
+      p.L.goal(p.J.lSh.x - 0.04 + Math.sin(t * 5) * 0.07, sh - R * 0.7 + Math.cos(t * 5) * R * 0.15, now);
+      p.R.goal(p.J.rSh.x + 0.04 + Math.sin(t * 5 + 0.6) * 0.07, sh - R * 0.7 + Math.sin(t * 5) * R * 0.15, now);
+    }
+  },
+
   'apple-catch': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on'; p.cmd.hold = false;

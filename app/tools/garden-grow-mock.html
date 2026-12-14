@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garden Grow look stills</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#2f2b45; }
+  body{ display:flex; align-items:center; justify-content:center; }
+  canvas{ display:block; width:min(100vw, 177.78vh); height:auto; aspect-ratio:16/9; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The look stills of Garden Grow (LABS), for the owner before it is built: a mock-up, not the game. The Spring theme from the theme starter, the base clouds,
+   butterflies and bluebird, the hand orbs and the shell's HUD. The flowers are a rough code layout only (0158): the painted pieces come after the owner picks.
+     ?view=rain    0:08  three children wave, rain falls from their clouds, sprouts drink and buds swell
+     ?view=sun     0:32  "Reach up tall": the sun comes out, flowers open toward it, a butterfly visits
+     ?view=bloom   1:20  the big bloom, four children, golden rain, the garden full
+   window.__ready is set when drawn. */
+import { alpha, color, installPaperCut, Orb, drawOrb, drawShellHud, figureCard, crew, startTheme, themeOn, aiOn, drawPic } from '../src/kit2d/index.js';
+import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
+import { hud as shellHud } from '../src/games/hud.js';
+
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
+const view = new URLSearchParams(location.search).get('view') || 'rain';
+await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
+shellHud.introText = '(skipped)';
+const bg = startTheme('spring', 'side');
+for (let i = 0; i < 100 && !(themeOn('spring') && aiOn('cloud-puffy') && aiOn('butterfly') && aiOn('bluebird-up')); i++) await new Promise(r => setTimeout(r, 100));
+
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const PETALS = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.bubblegum', 'touch.tangerine', 'touch.skyBlue'];
+
+/* a rough flower (layout only): stage 0 sprout, 1 bud, 2 open; h pixels tall; gold: the finale's shine */
+function flower(x, y, stage, h, col, { gold = false, lean = 0 } = {}){
+  const top = y - h, tx = x + lean * h * 0.2;
+  c.save(); c.lineCap = 'round';
+  c.strokeStyle = color('meadow.leaf'); c.lineWidth = Math.max(8, h * 0.07);
+  c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + lean * h * 0.05, y - h * 0.5, tx, top); c.stroke();
+  c.fillStyle = color('meadow.grass');
+  for (const s of [-1, 1]){ c.beginPath(); c.ellipse(x + s * h * 0.13, y - h * 0.3, h * 0.15, h * 0.06, s * -0.5, 0, 7); c.fill(); }
+  if (stage === 1){
+    c.fillStyle = color(col); c.beginPath(); c.ellipse(tx, top - h * 0.06, h * 0.09, h * 0.13, 0, 0, 7); c.fill();
+    c.fillStyle = color('meadow.grass'); c.beginPath(); c.ellipse(tx, top + h * 0.02, h * 0.1, h * 0.05, 0, 0, Math.PI); c.fill();
+  } else if (stage === 2){
+    const r = h * 0.2;
+    if (gold){ c.fillStyle = alpha('touch.sunflower', 0.35); c.beginPath(); c.arc(tx, top, r * 2.1, 0, 7); c.fill(); }
+    c.fillStyle = color(col);
+    for (let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2; c.beginPath(); c.arc(tx + Math.cos(a) * r, top + Math.sin(a) * r, r * 0.72, 0, 7); c.fill(); }
+    c.fillStyle = color('touch.sunflower'); c.beginPath(); c.arc(tx, top, r * 0.62, 0, 7); c.fill();
+    c.fillStyle = alpha('earth.snow', 0.5); c.beginPath(); c.arc(tx - r * 0.2, top - r * 0.2, r * 0.2, 0, 7); c.fill();
+  }
+  c.restore();
+}
+function drop(x, y, s, gold){
+  c.fillStyle = gold ? alpha('touch.sunflower', 0.95) : alpha('touch.lagoon', 0.85);
+  c.beginPath(); c.moveTo(x, y - s * 1.6); c.quadraticCurveTo(x + s, y - s * 0.2, x, y + s * 0.6); c.quadraticCurveTo(x - s, y - s * 0.2, x, y - s * 1.6); c.fill();
+}
+function cloud(x, y, w, tint, wet){
+  drawPic(c, 'cloud-puffy', x, y, w * 0.55);
+
+}
+function rain(x0, x1, yTop, yBot, n, gold){ for (let i = 0; i < n; i++) drop(x0 + rnd() * (x1 - x0), yTop + rnd() * (yBot - yTop), 9 + rnd() * 4, gold); }
+function orb(i, pts){ const o = new Orb(); pts.forEach(p => o.update(p[0], p[1], 1 / 30)); drawOrb(c, W, H, o, PLAYER_COLORS[i], { phase: i * 1.7 }); }
+const arc = (x, y, dx) => Array.from({ length: 12 }, (_, k) => [x + dx * (k / 11 - 0.5), y + 0.03 * Math.sin(k / 11 * Math.PI)]);
+function hud(players, elapsed, fill, { card = null, words = null } = {}){
+  drawShellHud(c, W, H, { score: players.map(() => 0), scoreStyle: 'face', team: true, showLives: false, goal: fill, ...(words ? { words } : {}) },
+    { players, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000, clock: { left: 90 - elapsed, total: 90 } });
+  if (card) figureCard(c, W, H, card, 1.1, { age: 1.1, left: Infinity });
+}
+/* the garden bed: flowers along the ground, stage by a per-flower plan */
+function bed(n, stageOf, { gold = false, sun = false } = {}){
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const x = W * (0.1 + 0.8 * (i + 0.5) / n) + (rnd() - 0.5) * 30, y = bg.groundY(W, H, x) + H * 0.035 + rnd() * H * 0.04;
+    const st = stageOf(i, x); flower(x, y, st, H * (st === 0 ? 0.13 : st === 1 ? 0.17 : 0.22) * (0.9 + rnd() * 0.25), PETALS[i % PETALS.length], { gold, lean: sun ? -0.6 : (rnd() - 0.5) * 0.4 });
+    out.push(x);
+  }
+  return out;
+}
+
+bg.draw(c, W, H, { t: 4, sky: true, clouds: view !== 'rain' });
+if (view === 'sun'){ c.fillStyle = alpha('touch.sunflower', 0.12); c.fillRect(0, 0, W, H); }
+
+if (view === 'rain'){
+  const P = [0, 1, 2], xs = [0.22, 0.5, 0.78];
+  xs.forEach((x, i) => { cloud(W * x, H * 0.15, W * 0.19, null); rain(W * (x - 0.07), W * (x + 0.07), H * 0.22, H * 0.78, 26, false); });
+  bed(12, (i) => (i % 4 === 0 ? 1 : i === 5 ? 2 : 0));
+  orb(0, arc(0.17, 0.33, 0.12)); orb(0, arc(0.29, 0.3, 0.1));
+  orb(1, arc(0.45, 0.28, 0.12)); orb(1, arc(0.57, 0.3, 0.12));
+  orb(2, arc(0.73, 0.32, 0.1)); orb(2, arc(0.84, 0.3, 0.12));
+  hud(P, 8, 0.08, { card: 'wave' });
+} else if (view === 'sun'){
+  const P = [0, 1, 2];
+  bg.stamp(c, 'sun', W * 0.62, H * 0.17, H * 0.26);
+  [[0.2, 0.17], [0.85, 0.2]].forEach(([x, y], i) => cloud(W * x, H * y, W * 0.2, null));
+  bed(12, (i) => (i % 3 === 2 ? 1 : 2), { sun: true });
+  drawPic(c, 'butterfly', W * 0.42, H * 0.5, H * 0.09);
+  drawPic(c, 'bluebird-up', W * 0.66, H * 0.58, H * 0.08);
+  orb(0, [[0.23, 0.12]]); orb(0, [[0.31, 0.1]]); orb(1, [[0.47, 0.09]]); orb(1, [[0.55, 0.1]]); orb(2, [[0.72, 0.11]]); orb(2, [[0.8, 0.12]]);
+  hud(P, 32, 0.38, { card: 'reach', words: 'Sunshine!' });
+} else {
+  const P = [0, 1, 2, 3], xs = [0.18, 0.39, 0.61, 0.82];
+  xs.forEach((x, i) => { cloud(W * x, H * 0.14, W * 0.17, null); rain(W * (x - 0.07), W * (x + 0.07), H * 0.21, H * 0.75, 22, true); });
+  bed(18, () => 2, { gold: true });
+  for (let k = 0; k < 4; k++) drawPic(c, 'butterfly', W * (0.25 + 0.17 * k), H * (0.45 + 0.06 * (k % 2)), H * 0.07, { flip: k % 2 === 1 });
+  xs.forEach((x, i) => { orb(i, arc(x - 0.04, 0.3, 0.09)); orb(i, arc(x + 0.05, 0.28, 0.09)); });
+  hud(P, 80, 0.92, { words: 'Big bloom!' });
+}
+c.save(); c.font = '600 22px Fredoka'; c.fillStyle = alpha('shade.ink', 0.55); c.textAlign = 'right'; c.fillText('mock-up: flowers are a rough layout, to be painted', W - 24, H - 18); c.restore();
+window.__ready = true;
+</script>
+</body></html>
