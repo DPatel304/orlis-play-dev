@@ -44,15 +44,16 @@ test('the rules: flowers and sunflowers only ever grow; the golden space moves w
   const back = Rules.from(r.keep(), rng); assert.deepEqual(back.flowers, r.flowers); assert.equal(back.gold, r.gold);
 });
 
-test('a play: nobody moving still goes turn, game time, ... five game times, a last turn, the end', () => {
+test('with the family\'s games on (miniGames): nobody moving still goes turn, game time, ... five game times, a last turn, the end', () => {
   players(2); kept.rules = null; kept.resume = false;
-  let g = game.create(2, { games: GAMESET });
+  const full = { ...game, miniGames: true };
+  let g = full.create(2, { games: GAMESET });
   for (let n = 0; n < GAMES_PER_PLAY; n++){
     assert.ok(until(g, () => g.over, 300), `game time ${n + 1} came`);
     assert.ok(g.next && GAMESET.some(x => x.id === g.next.id), 'it says which game to open');
     const flowers = { ...kept.rules.flowers };
     game.gameDone({ kids: [{ seat: 0, value: 12 }, { seat: 1, value: 4 }], winner: 0 }); game.comeBack();
-    g = game.create(2, { games: GAMESET });
+    g = full.create(2, { games: GAMESET });
     assert.ok(g.r.flowers[0] > flowers[0] && g.r.flowers[1] > flowers[1], 'everyone got flowers for the game');
     assert.ok(g.r.flowers[0] > g.r.flowers[1] - (flowers[1] - flowers[0]) - 1);
   }
@@ -86,11 +87,32 @@ test('both looks are test games (LABS), never on Home; the board opens games', (
 
 test('it draws in every phase with the save stack balanced', () => {
   players(2); kept.rules = null; kept.resume = false;
-  const g = game.create(2, { games: GAMESET });
+  const g = { ...game, miniGames: true }.create(2, { games: GAMESET });
   let depth = 0, min = 0; const f = () => p;
-  const p = new Proxy(f, { get: (t, k) => k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; min = Math.min(min, depth); } : k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : p, set: () => true, apply: () => p });
+  const p = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; min = Math.min(min, depth); } : k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : p, set: () => true, apply: () => p });
   const seen = new Set();
   for (let t = 0; t < 200 && !g.over; t += DT){ g.step(DT, W, H); if (!seen.has(g.phase)){ seen.add(g.phase); g.draw(p, W, H); assert.equal(depth, 0, `phase ${g.phase}`); } }
   assert.ok(seen.has('roll') && seen.has('hop') && seen.has('wheel'), [...seen].join(' '));
   assert.equal(min, 0);
+});
+
+test('the playtest (no games for now): an arrow steps one space that way, Space rolls, the turns go on without a game time', () => {
+  players(1); kept.rules = null; kept.resume = false;
+  assert.equal(game.miniGames, false);
+  const g = game.create(1, { games: GAMESET });
+  assert.ok(until(g, () => g.phase === 'roll'));
+  const from = g.r.at[0], sp = g.r.spaces;
+  /* the start is on the left side going up: Up steps to the next space, Down back again */
+  g.keyQ.push('ArrowUp'); g.step(DT, W, H);
+  assert.equal(g.phase, 'hop'); assert.ok(until(g, () => g.phase === 'roll', 2));
+  const one = g.r.at[0]; assert.notEqual(one, from); assert.ok(sp[from].next.includes(one) || sp[from].prev.includes(one));
+  assert.ok(sp[one].Z < sp[from].Z, 'up is towards the back');
+  g.keyQ.push('ArrowDown'); assert.ok(until(g, () => g.phase === 'roll' && g.r.at[0] === from, 2), 'down came back');
+  /* no die rolls by itself for the keyboard player; Space rolls it */
+  for (let t = 0; t < AUTO_AT + 2; t += DT) g.step(DT, W, H);
+  assert.equal(g.rolled[0], undefined);
+  g.keyQ.push(' '); g.step(DT, W, H); assert.ok(g.rolled[0] >= 1 && g.rolled[0] <= 6);
+  /* a whole turn later: a new roll, never a game time */
+  assert.ok(until(g, () => g.phase === 'roll' && g.rolled[0] == null, 30));
+  assert.equal(g.over, false); assert.equal(g.next, null);
 });

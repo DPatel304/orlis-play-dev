@@ -71,6 +71,7 @@ export function makeBoard(){
     const fork = nearest(ofPath[p.from], p.pts[0]); fork.next.push(mine[0].i);
     const join = nearest(ofPath[p.to], p.pts[p.pts.length - 1]); mine[mine.length - 1].next.push(join.i);
   }
+  for (const sp of spaces) sp.prev = spaces.filter(o => o.next.includes(sp.i)).map(o => o.i);
   return { spaces, lines, start: nearest(ofPath[0], pt(0.12, 0.82)).i };
 }
 
@@ -118,6 +119,14 @@ export class Rules {
     return { to, sunflower: false };
   }
   land(s){ this.flowers[s] += HOP_FLOWERS; }
+  /* the next space over in a direction on the board (dx, dz: the arrow keys' left/right/up/down), forwards or back along the paths; null if none goes that way */
+  toward(s, dx, dz){
+    const here = this.spaces[this.at[s]]; let best = null, bs = 0.35;
+    for (const i of new Set([...here.next, ...(here.prev || [])])){ const o = this.spaces[i], vx = o.X - here.X, vz = o.Z - here.Z, l = Math.hypot(vx, vz) || 1, d = (vx * dx + vz * dz) / l; if (d > bs){ bs = d; best = i; } }
+    return best;
+  }
+  /* child s steps to a neighbouring space (the playtest's arrow keys); the golden space counts as in a hop */
+  stepTo(s, to){ this.at[s] = to; if (to === this.gold){ this.sunflowers[s]++; this.gold = this.newGold(to); return { to, sunflower: true }; } return { to, sunflower: false }; }
   /* a game time is over: rows are the game's tally (one value a seat, by seat), win the winning seat(s) if the game said */
   gameDone(values = {}, win = null){
     this.games++;

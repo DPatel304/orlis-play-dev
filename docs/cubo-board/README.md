@@ -8,6 +8,12 @@ An original game in a familiar genre (party board games): our own board, charact
 `game3d.js` (the 3D entry). Both are test games (Settings > Testing > Test games): "Cubo's Board Game" and "Cubo's Board Game 3D". **V** switches the look while playing.
 The shell hook that opens a game and comes back: decision 0171. Mock-ups and the owner's 16 rounds of feedback: branch `party-path`, `docs/party-path/`.
 
+## Playtest mode (for now)
+The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
+- **Arrow keys** step your Cubo (the first seat) to the next space that way, forwards or back along the paths. At a fork while hopping, an arrow picks the way.
+- **Space** rolls your die (it no longer rolls by itself for you once you've used the keys). **V** switches 2.5D and 3D.
+- **No game times:** `miniGames: false` in `game.js`; the turns just go on. Set it back to true to play the family's games between turns.
+
 ## Brief
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
   that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives a flower.
