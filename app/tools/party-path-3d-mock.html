@@ -20,6 +20,7 @@ import { alpha, color, installPaperCut, crew, portrait, pic, aiOn } from '../src
 import { buildCharacter, poseCharacter, faceTo } from '../src/kit3d/character.js';
 import { LOOK } from '../src/kit3d/look.js';
 import { strong } from '../src/kit3d/look.js';
+import { createPolish, POLISH, POLISH_TIERS } from '../src/kit3d/polish.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { makeCover } from '../src/ui/covers.js';
 
@@ -85,8 +86,11 @@ const U3 = (p) => [p[0] / 100 - WW / 200, p[1] / 100 - WH / 200];
 const at3 = (wx, wy) => U3(pt(wx, wy));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(color('sky.horizon'));
 scene.fog = new THREE.Fog(color('sky.horizon'), 45, 100);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.6));
-const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(-10, 25, 14); scene.add(sun);
+/* the kit's bright 3D light (LOOK.light, 0130): sky and ground fill, a warm sun that casts soft shadows, a rim light from behind */
+const LL = LOOK.light, hemi = new THREE.HemisphereLight(strong(LL.hemiSky), strong(LL.hemiGround), LL.hemi); scene.add(hemi);
+const sun = new THREE.DirectionalLight(strong(LL.sun), LL.sunI); sun.position.set(-14, 26, 16); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 18, bottom: -18, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
+const rimL = new THREE.DirectionalLight(strong(LL.rim.color), LL.rim.i * 0.6); rimL.position.set(...LL.rim.pos); scene.add(rimL);
 const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), lam('meadow.grass')); ground.rotation.x = -Math.PI / 2; scene.add(ground);
@@ -105,13 +109,11 @@ const elev = (X, Z) => sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * M
   /* colour by height and steepness: the meadow below, a fresher green on top, a deeper green on the slopes, so the high ground reads */
   const lo = new THREE.Color(strong('meadow.grass')), hi = new THREE.Color(strong('meadow.fresh')), sl = new THREE.Color(strong('meadow.leaf')), n = g.attributes.normal, cols = [], k = new THREE.Color();
   for (let i = 0; i < v.count; i++){ const h = v.getY(i) / HI, steep = 1 - n.getY(i);
-    k.copy(lo).lerp(hi, h * 0.8).lerp(sl, Math.min(0.85, steep * 2.6)); cols.push(k.r, k.g, k.b); }
+    const X = v.getX(i), Z = v.getZ(i), nz = 0.5 * Math.sin(X * 0.45 + Math.sin(Z * 0.3) * 2) + 0.5 * Math.sin(Z * 0.55 + Math.cos(X * 0.25) * 2);
+    k.copy(lo).lerp(hi, 0.35 + h * 0.5 + 0.18 * (nz + 1) / 2).lerp(sl, Math.min(0.85, steep * 2.6)); cols.push(k.r, k.g, k.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const tex = (id, rep) => { const t = new THREE.CanvasTexture(pic(id)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  /* (the painted grass is lighter than the palette green: the vertex colours are lifted so the two multiply to about the same green) */
-  for (let i = 0; i < cols.length; i++) cols[i] = Math.min(1, cols[i] * 1.4 + 0.1);
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex('grass-top', 22) }))); }
+  const ground3 = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); ground3.receiveShadow = true; scene.add(ground3); }
 function put(slot, x, z, size, { by = 'w', rot = 0, y = 0 } = {}){
   y += elev(x, z);
   const g = model(slot); if (!g) return null; const m = new THREE.Mesh(g, flat);
@@ -151,15 +153,11 @@ function cut(id, X, Z, h, { y = 0, shadow = true } = {}){
   if (shadow){ const sh = new THREE.Mesh(new THREE.CircleGeometry(w * 0.38, 24), new THREE.MeshBasicMaterial({ color: 0x1d3a12, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.scale.y = 0.55; sh.position.set(X, elev(X, Z) + 0.03, Z + 0.1); scene.add(sh); }
   return g;
 }
-/* the pond: the painted top-down pond laid flat, with painted reeds standing at its back */
-{ const im = pic('pond-top'), t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6 * im.height / im.width), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3 }));
-  m.rotation.x = -Math.PI / 2; m.position.set(POND[0], 0.04, POND[1]); scene.add(m);
-  cut('reeds', POND[0] - 0.9, POND[1] - 1.1, 1.1, { shadow: false }); cut('reeds', POND[0] + 0.7, POND[1] - 1.2, 0.9, { shadow: false }); }
+put('spring-pond', POND[0], POND[1], 3.2);
 /* the paths: sand discs, plank bridges where they cross the stream */
 const onBank = (X, Z) => Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && (Math.abs(X - LADX) < 1.5 || X > 10);
 SPACES = SPACES0.filter(s => { const [X, Z] = U3(s.p); return arch(X, Z) < 0.02 && !onBank(X, Z); });
-const sandM = new THREE.MeshLambertMaterial({ map: tex2('sand-top', 0.5) }), disc = new THREE.CircleGeometry(0.62, 24), woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.3, 0.16, 1.9), post = new THREE.BoxGeometry(0.12, 0.6, 0.12);
+const sandM = lam('earth.sand'), disc = new THREE.CircleGeometry(0.62, 24), woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.3, 0.16, 1.9), post = new THREE.BoxGeometry(0.12, 0.6, 0.12);
 const LINES = [main.line, lane.line, road.line, spur.line];
 for (const L of LINES) for (let i = 0; i < L.length; i++){
   const [X, Z] = U3(L[i]), a = arch(X, Z), e = elev(X, Z);
@@ -219,11 +217,19 @@ for (let i = 0, n = 0; i < 900 && n < 46; i++){
   const X = (rnd() - 0.5) * 50, Z = (rnd() - 0.5) * 34, inside = Math.abs(X) < 16.5 && Math.abs(Z) < 9.5;
   if (inside && rnd() < 0.85) continue;
   const r = 1.2; if (!clear(X, Z, r) || (X < -9 && Z > ZC - 3 && Z < ZR + 2)) continue;
-  cut('tree-green', X, Z, 3 + rnd() * 1.2); n++;
+  put('spring-tree', X, Z, 2.8 + rnd() * 1.2, { by: 'h', rot: i }); n++;
 }
-for (let i = 0, n = 0; i < 600 && n < 16; i++){
-  const X = (rnd() - 0.5) * 30, Z = (rnd() - 0.5) * 16; if (!clear(X, Z, 0.6) || (X < -9 && Z > ZC - 3 && Z < ZR + 2)) continue;
-  cut(['blossom-bush', 'mossy-rock', 'blossom-bush', 'hedge-clump'][n % 4], X, Z, n % 4 === 1 ? 0.7 : 1.0); n++; }
+/* grass tufts and little flowers in the meadow, never on a path */
+{ const tuft = new THREE.ConeGeometry(0.07, 0.32, 5), tM = [lam('meadow.grass'), lam('meadow.fresh')], fl = new THREE.SphereGeometry(0.09, 8, 6);
+  const fM = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'ui.paper'].map(lam), dummy = new THREE.Object3D();
+  const tufts = tM.map(m => new THREE.InstancedMesh(tuft, m, 900)), flowers = fM.map(m => new THREE.InstancedMesh(fl, m, 120)), nT = [0, 0], nF = [0, 0, 0, 0];
+  for (let i = 0; i < 9000; i++){
+    const X = (rnd() - 0.5) * 40, Z = (rnd() - 0.5) * 24; if (!clear(X, Z, 0.2)) continue;
+    const y = elev(X, Z);
+    if (rnd() < 0.8){ const k = i % 2; if (nT[k] >= 900) continue;
+      for (let j = 0; j < 3; j++){ if (nT[k] >= 900) break; dummy.position.set(X + (j - 1) * 0.07, y + 0.13, Z + (j % 2) * 0.05); dummy.rotation.set((j - 1) * 0.3, 0, (j - 1) * 0.25); dummy.scale.setScalar(0.8 + rnd() * 0.5); dummy.updateMatrix(); tufts[k].setMatrixAt(nT[k]++, dummy.matrix); } }
+    else { const k = i % 4; if (nF[k] >= 120) continue; dummy.position.set(X, y + 0.08, Z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 0.55, 1); dummy.updateMatrix(); flowers[k].setMatrixAt(nF[k]++, dummy.matrix); } }
+  tufts.forEach((m, k) => { m.count = nT[k]; scene.add(m); }); flowers.forEach((m, k) => { m.count = nF[k]; scene.add(m); }); }
 /* the crew */
 const kids = [];
 function kid(i, sp, dx = 0, dz = 0, pose = 'stand', air = 0){
@@ -234,6 +240,7 @@ function kid(i, sp, dx = 0, dz = 0, pose = 'stand', air = 0){
   scene.add(R.root); kids[i] = [X + dx, 0.2 + air + 1.5 + y0, Z + dz]; return R;
 }
 const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.outputColorSpace = THREE.SRGBColorSpace;
+gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
 const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 300);
 function look(tx, tz, dist, pitch){ cam.position.set(tx, Math.sin(pitch) * dist, tz + Math.cos(pitch) * dist); cam.lookAt(tx, 0, tz); cam.updateMatrixWorld(); }
 const scr = (p) => { const v = new THREE.Vector3(...p).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
@@ -291,7 +298,11 @@ if (view === 'overview'){
   look(SUN[0] - 1, SUN[1] - 0.5, 10, 0.62);
 }
 for (const g of CUTS) g.rotation.y = Math.atan2(cam.position.x - g.position.x, cam.position.z - g.position.z);
-gl.render(scene, cam);
+scene.traverse((o) => { if (o.isMesh && o !== undefined){ if (o.geometry && o.geometry.type !== 'CircleGeometry' && o.geometry.type !== 'PlaneGeometry') o.castShadow = true; o.receiveShadow = true; } });
+const P = createPolish(gl, { look: POLISH });
+P.environment(scene, { top: strong('sky.high'), horizon: strong('sky.horizon'), ground: strong('meadow.grass'), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
+P.resize(W, H, POLISH_TIERS[0]);
+P.render(scene, cam);
 c.drawImage(gl.domElement, 0, 0, W, H);
 if (view === 'overview') words('The whole board', W / 2, H * 0.07, H * 0.06);
 else if (view === 'roll'){
