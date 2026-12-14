@@ -448,6 +448,8 @@ body.remote .htile.kfocus{ outline:none; }
 /* Get more games and Make a game in the box: the name top left */
 .home.bentohome .hsec[data-row="bento"] .htile.disc .hname, .home.bentohome .hsec[data-row="bento"] .htile.slot .hname{ left:calc(var(--u)*2.6); right:auto; top:calc(var(--u)*2.4); bottom:auto; text-align:left; font-size:calc(var(--u)*3.8); }
 .home.bentohome .hsec[data-row="bento"] .btn.htile.disc{ background:linear-gradient(160deg,#ff9a4d,#f2702a); }
+/* a Get more games tile one spot wide (with fewer games in the box): its name takes two lines, so the two squares go bottom right, as Make a game's plus (the overnight playtest, 2026-12-14) */
+.home.bentohome .hsec[data-row="bento"] .htile.disc.one .dm{ top:auto; bottom:calc(var(--u)*2.4); right:calc(var(--u)*2.4); width:calc(var(--u)*7); height:calc(var(--u)*7); }
 .home.bentohome .hsec[data-row="bento"] .btn.htile.slot{ background:rgba(30,24,60,.38); }
 .home.bentohome .hsec[data-row="bento"] .htile.slot .plus{ left:auto; right:calc(var(--u)*3); top:auto; bottom:calc(var(--u)*3); transform:none; }
 
