@@ -22,7 +22,7 @@ import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { hasArt } from './covers.js';
 import { icon } from './brand.js';
 import { iconEl } from './icons.js';
-import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
+import { BLURB, iconOf, HIDDEN, onShow, openProfileSheet } from './menu.js';
 import { calmerMotion } from './motion.js';
 import { reduced } from './reduced.js';
 import { color } from '../games/assets/palette.js';
@@ -45,7 +45,7 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const s = screen('allgames' + (calmerMotion() ? ' calm' : ''));
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
   const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];
-  const pool = GAMES.concat(labs).filter(g => (showHidden || !HIDDEN.has(g.id)));
+  const pool = GAMES.concat(labs).filter(g => (showHidden || onShow(g)));
   const made = account.waiting || appMode.creator() ? [] : creations.items.map(madeGame);
   const season = homeTheme();       /* (0150: the season's games first, while one is on; Home's season tile opens here) */
   const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered(), season: season ? { title: SEASON_TITLES[season], games: seasonGames(season, pool) } : null, worlds: worldSections(pool) });

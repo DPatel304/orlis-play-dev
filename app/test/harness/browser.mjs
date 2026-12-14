@@ -175,6 +175,8 @@ export function resetDom(){
   globalThis.localStorage.clear();
   /* Home's season (0148-0150) is off in tests unless a test holds one (setHomeLook): the page tests describe the plain Home, and the real season would change with the calendar */
   globalThis.localStorage.setItem('orlis.homeSeason', 'off');
+  /* the theme focus (ui/menu.js FOCUS_THEMES, on by default) is off in tests too, so they see every game; test/theme-focus.test.mjs turns it on */
+  globalThis.localStorage.setItem('orlis_theme_focus', '0');
   return ui;
 }
 

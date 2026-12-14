@@ -9,3 +9,11 @@ export function setTestGames(on){
   try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e){ /* (kept for this visit only: nothing to do) */ }
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent('orlistesting', { detail: !!on }));
 }
+
+/* The theme focus (the owner, 2026-12-14: "hide all games that aren't in the spring or summer theme", for a day of playtesting): on, Home and All games show only
+   Spring and Summer games (ui/menu.js onShow). On unless turned off in Settings > Testing > Theme focus, kept on this PC. */
+const FOCUS = 'orlis_theme_focus';
+export function themeFocusOn(){ try { return localStorage.getItem(FOCUS) !== '0'; } catch (e){ return true; } }
+export function setThemeFocus(on){ try { localStorage.setItem(FOCUS, on ? '1' : '0'); } catch (e){ /* (kept for this visit only) */ }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent('orlisfocus', { detail: !!on }));
+}

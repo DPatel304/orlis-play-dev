@@ -249,6 +249,11 @@ addEventListener('orlistesting', (e) => {
   if (mode === 'menu') toMenu(false);
   toast(e.detail ? 'Test games are on' : 'Test games are off', { ms: 2500 });
 });
+/* the owner changed the theme focus (Settings > Testing): Home again, with only Spring and Summer games or with every theme */
+addEventListener('orlisfocus', (e) => {
+  if (mode === 'menu') toMenu(false);
+  toast(e.detail ? 'Spring and Summer games only' : 'Games from every theme', { ms: 2500 });
+});
 /* Create Pro: making games with Claude Code */
 function toPro(){
   /* (hidden while Create Pro is off, 0099: whatever asked for it - an old link, a kept page - gets Create) */
