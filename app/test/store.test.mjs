@@ -16,8 +16,8 @@ test('Pop Party packs into a .orlis file that runs in the sandbox, carrying no c
   assert.equal(m.kit, KIT, 'built for the app\'s kit');
   const code = parts['game.js'].toString();
   assert.ok(!/detectForVideo|createGain|getUserMedia|OrlisKit|indexedDB|localStorage\.setItem\(\s*['"]orlis/.test(code), 'none of the app\'s engines or storage');
-  assert.ok(code.includes('postMessage') && code.includes('transferToImageBitmap'), 'the sandbox runtime, talking by messages');
-  assert.ok(r.bytes < 100 * 1024, 'small');
+  assert.ok(code.includes('__orlisKit'), 'the kit and the sandbox runtime come from the shared kit library the app holds (kit 3)');
+  assert.ok(r.bytes < 30 * 1024, 'small: only its own code (56 KB with its own copy of the kit, 9 KB without)');
 });
 
 test('the sandbox seals a game off: scripts only, nothing to load or connect to', () => {

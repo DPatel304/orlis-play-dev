@@ -23,6 +23,11 @@ import { createStudio } from '../../kit/3d.js';      // 3D games only
   the kit changes nothing it draws or does.
 - In the Store's sandbox the camera and sound engines are stand-ins: a game gets the players' body points and asks for
   sounds. It never reaches the camera picture, the network or storage.
+- A Store game does not carry the kit (kit 3, 2026-12-14): the app ships the whole kit once as the shared kit library
+  (`app/kit/runtime/lib.js`) and puts it in front of the game in the sandbox, so the `.orlis` file holds only the game's own
+  folder (Pop Party: 56 KB packed with its own copy of the kit, 9 KB without). `kit/build-orlis.mjs` does this for any game
+  that imports only `kit/index.js` and its own folder; one that reaches anywhere else (`kit/3d.js`, say) is built the old way,
+  with its own copy (kit 2). Because names are only ever added, an old game runs on a newer library.
 - Adding to the kit is a shared-system change and needs the owner's OK.
 
 ## 1. Drawing in 2D

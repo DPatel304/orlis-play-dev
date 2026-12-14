@@ -89,7 +89,7 @@ test('the checks: the starter passes; reaching for the internet, a broken orlis.
 test('packed, a new game is one the family\'s server takes', async () => {
   const g = newGame({ name: 'Bird Hoops', idea: 'Flap to fly' });
   const { bytes, manifest } = await pack({ game: g.files['game.js'], manifest: g.files['orlis.json'] });
-  assert.equal(manifest.kit, 2);
+  assert.equal(manifest.kit, (await import('../src/kit.js')).KIT);
   const { manifest: m, parts } = checkGame(Buffer.from(bytes));
   assert.deepEqual([m.id, m.name, m.version, m.blurb], [g.id, 'Bird Hoops', '0.1', 'Flap to fly']);
   const code = parts['game.js'].toString();

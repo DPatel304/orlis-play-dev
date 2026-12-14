@@ -150,10 +150,21 @@ class Round {
 /* A game from the Store, made ready: its code started once in a frame, to
    hear what it says about itself (name, round length, music...), then a
    game object for the home screen and the shell. */
+/* The shared kit library (kit/runtime/lib.js, built with the app by vite.config.js): a kit 3 game reads the kit from it instead of
+   carrying its own copy, so it goes in front of the game's code. Loaded the first time such a game starts, then kept. */
+let kitLib = null;
+export const usesKitLib = (code) => /\b__orlisKit\b/.test(code);
+const loadKitLib = () => (kitLib ||= import('virtual:orlis-kit-lib').then(m => m.default, (e) => { kitLib = null; throw e; }));
+
+/* (a game that does not use it starts at once, as before) */
 export function sandboxed(rec){
+  if (!usesKitLib(rec.code)) return start(rec, rec.code);
+  return loadKitLib().then(lib => start(rec, lib + '\n' + rec.code));
+}
+function start(rec, code){
   return new Promise((ok, no) => {
     let done = false;
-    const probe = frame(rec.code, (m) => {
+    const probe = frame(code, (m) => {
       if (m.t !== 'ready' || done) return;
       done = true; probe.close();
       const meta = m.meta || {};
@@ -163,10 +174,10 @@ export function sandboxed(rec){
         ...meta, id: rec.id, name: String(meta.name || rec.manifest.name).slice(0, 40), sandboxed: true,
         /* (a colour for its tile and banner: its own, its icon's, or Orlis violet) */
         accent: /^#[0-9a-f]{3,8}$/i.test(meta.accent || '') ? meta.accent : ((rec.manifest.icon && rec.manifest.icon.cols && rec.manifest.icon.cols[0]) || '#6d5efc'),
-        create(n){ if (playing) playing.close(); playing = new Round(rec.code, n); return playing; },
+        create(n){ if (playing) playing.close(); playing = new Round(code, n); return playing; },
         /* the home screen's trailer: the game playing itself, quietly, with
            two pretend players reaching about */
-        trailer(){ if (showing) showing.close(); showing = new Round(rec.code, 2, { quiet: true, fake: pretend() }); return trailerOf(showing); }
+        trailer(){ if (showing) showing.close(); showing = new Round(code, 2, { quiet: true, fake: pretend() }); return trailerOf(showing); }
       };
       ok(g);
     });

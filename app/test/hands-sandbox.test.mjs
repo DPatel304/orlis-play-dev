@@ -79,10 +79,13 @@ test('inside the sandbox the runtime takes the app\'s choice and passes H up', a
   } finally { globalThis.addEventListener = () => {}; delete globalThis.parent; delete globalThis.OffscreenCanvas; setHandsMode('orb'); }
 });
 
-test('a packaged game carries its own hands drawing, which only the messages steer', async () => {
+test('a packaged game gets the hands drawing from the shared kit library, which only the messages steer', async () => {
   await buildOrlis('pop-party');
   const parts = readOrlis(readFileSync(new URL('../../server/starter/pop-party.orlis', import.meta.url)));
   const code = parts['game.js'].toString();
-  assert.ok(code.includes('body') && !code.includes('orlis_handsmode'), 'its own copy of the hands drawing, with no app storage to read it from');
-  assert.ok(code.includes('"hands"') || code.includes("'hands'") || code.includes('.hands'), 'and the runtime that reads the choice');
+  assert.ok(code.includes('__orlisKit'), 'it reads the kit from the shared library (kit 3)');
+  const { bundleLib } = await import('../kit/build-orlis.mjs');
+  const lib = await bundleLib();
+  assert.ok(lib.includes('body') && !lib.includes('orlis_handsmode'), 'the library\'s hands drawing, with no app storage to read it from');
+  assert.ok(lib.includes('"hands"') || lib.includes("'hands'") || lib.includes('.hands'), 'and the runtime that reads the choice');
 });

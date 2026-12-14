@@ -10,8 +10,10 @@ import vm from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
 import { KIT, MIN_KIT, runsKit } from '../src/kit.js';
 import { readOrlis, manifestOf } from '../../server/src/orlis-file.js';
+import { bundleLib } from '../kit/build-orlis.mjs';
 
 const DIR = new URL('./fixtures/kits/', import.meta.url);
+const LIB = await bundleLib();
 const files = readdirSync(DIR).filter(f => f.endsWith('.orlis')).sort();
 
 /* the sandbox frame's globals, as far as a game needs them: a parent to post to, a message line in, an offscreen canvas */
@@ -57,7 +59,9 @@ for (const f of files){
     const parts = readOrlis(bytes), m = manifestOf(parts);
     assert.ok(runsKit(m.kit), `the app no longer runs kit ${m.kit} (MIN_KIT ${MIN_KIT}, KIT ${KIT}): dropping old games is the owner's call`);
 
-    const g = frame(Buffer.from(parts['game.js']).toString('utf8'));
+    /* (a kit 3 game reads the kit from the shared library, which the app puts in front of it: src/ui/sandbox.js) */
+    const own = Buffer.from(parts['game.js']).toString('utf8');
+    const g = frame(/__orlisKit/.test(own) ? LIB + '\n' + own : own);
     const ready = g.posted.find(x => x && x.t === 'ready');
     assert.ok(ready, `${f} says ready: ` + JSON.stringify(g.posted.map(x => x && x.t)));
     assert.equal(ready.meta.id || m.id, m.id);

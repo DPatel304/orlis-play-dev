@@ -4,7 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { bundleGame, SANDBOX_BASE } from '../kit/build-orlis.mjs';
+import { bundleGame, bundleLib, SANDBOX_BASE } from '../kit/build-orlis.mjs';
+
+/* a kit 3 game runs with the shared kit library in front of it, as the app's sandbox puts it (src/ui/sandbox.js) */
+let lib = null;
+const withLib = async (code) => /__orlisKit/.test(code) ? (lib ||= await bundleLib()) + '\n' + code : code;
 
 /* the sandbox frame's globals, as far as the script needs them at load: a parent to post to, and a message line in */
 function frame(code){
@@ -24,7 +28,7 @@ function frame(code){
 }
 
 test('a packaged game with a song loads in the sandbox: the script runs, and says ready with its name and the song\'s own timing', async () => {
-  const { code } = await bundleGame('pop-party');
+  const code = await withLib((await bundleGame('pop-party')).code);
   assert.ok(!/import\.meta/.test(code), 'no `import.meta` is left in the script (a plain script has none)');
   assert.ok(code.includes(SANDBOX_BASE), 'the song and cue addresses are made against the sandbox\'s own address');
   const f = frame(code);                                      /* (this threw "Failed to construct URL: Invalid URL" before the fix) */
@@ -45,7 +49,7 @@ test('every packaged game bundles with the stand-ins and says ready in the sandb
   const { PACKAGES } = await import('../kit/build-orlis.mjs');
   for (const id of Object.keys(PACKAGES)){
     const { code, pkg } = await bundleGame(id);
-    const f = frame(code);
+    const f = frame(await withLib(code));
     const ready = f.posted.find(m => m && m.t === 'ready');
     assert.ok(ready, `${id} says ready: ` + JSON.stringify(f.posted.map(m => m && m.t)));
     assert.equal(ready.meta.name, pkg.manifest.name, `${id} names itself`);
@@ -65,4 +69,55 @@ test('the sandbox stand-ins carry every name the game kit takes from the camera 
     const mod = await import(standIn);
     for (const n of names) assert.ok(n in mod, `${standIn.slice(3)} has ${n} (the kit exports it from ${real})`);
   }
+});
+
+/* Smaller downloads (2026-12-14): a packaged game reads the kit from the shared kit library the app holds, instead of carrying its own
+   copy of Cubo, the avatars, the palette and the rest. Pop Party went from 56 KB packed to 9 KB. */
+test('a packaged game carries only its own code: the kit comes from the shared library (kit 3), and it still runs the same', async () => {
+  const { PACKAGES } = await import('../kit/build-orlis.mjs');
+  const { KIT } = await import('../src/kit.js');
+  for (const id of Object.keys(PACKAGES)){
+    const shared = await bundleGame(id), full = await bundleGame(id, { shared: false });
+    assert.equal(shared.kit, KIT, `${id} is built for the shared library`);
+    assert.ok(/__orlisKit/.test(shared.code) && !/__orlisKit/.test(full.code));
+    assert.ok(shared.code.length < full.code.length / 2, `${id}: ${shared.code.length} bytes, against ${full.code.length} with its own kit`);
+    const a = frame(await withLib(shared.code)), b = frame(full.code);
+    const meta = (f) => JSON.parse(JSON.stringify(f.posted.find(m => m && m.t === 'ready').meta));
+    assert.deepEqual(meta(a), meta(b), `${id} says the same about itself either way`);
+    /* and plays: a round started, a player in view, two seconds of frames, each drawn and sent back with no error */
+    const lm = Array.from({ length: 33 }, (_, i) => ({ x: 0.4 + (i % 5) * 0.05, y: 0.2 + i * 0.02, z: 0, v: 0.99 }));
+    const pose = { players: [{ id: 0, color: '#f00', present: true, lostFor: 0, watching: true, lm, hands: { left: { x: 0.4, y: 0.3 }, right: { x: 0.6, y: 0.3 } }, centre: { x: 0.5, y: 0.5 }, scale: 0.3 }], mouse: { active: false, x: 0, y: 0 }, personCount: 1, seenCount: 1 };
+    const say = (f, data) => f.listeners.message.forEach(fn => fn({ data, source: f.ctx.parent }));
+    say(a, { t: 'create', n: 1 });
+    for (let i = 0; i < 120; i++) say(a, { t: 'frame', dt: 1 / 60, W: 640, H: 360, pose, step: true });
+    const errors = a.posted.filter(m => m && m.t === 'error');
+    assert.deepEqual(errors, [], `${id} plays with the shared library`);
+    assert.equal(a.posted.filter(m => m && m.t === 'frame').length, 120, `${id} sends back every frame`);
+  }
+});
+
+test('the shared library is the whole kit: every name kit/index.js exports, the very same object', async () => {
+  const f = frame(await bundleLib());
+  const kit = f.ctx.__orlisKit;
+  assert.ok(kit && typeof kit.run === 'function', 'the library gives the runtime');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../kit/index.js', import.meta.url), 'utf8');
+  for (const n of ['color', 'cuboFigure', 'Avatars', 'assets', 'ResultsStage', 'JumpWatch', 'sfx', 'CubeKid']) assert.ok(n in kit.kit, `the library has ${n}`);
+  assert.ok(src.includes('export * from'), '(the kit re-exports the 2D kit)');
+});
+
+test('a game that reaches outside its folder and the kit is built the old way, with its own copy (kit 2), never half and half', async () => {
+  const { PACKAGES } = await import('../kit/build-orlis.mjs');
+  PACKAGES['stray-test'] = { entry: 'src/games/move-train/art.js', manifest: { id: 'stray-test', name: 'Stray' } };
+  try {
+    const { writeFileSync, rmSync, mkdtempSync } = await import('node:fs');
+    const dir = mkdtempSync(new URL('../src/games/', import.meta.url).pathname + 'stray-');
+    writeFileSync(dir + '/game.js', "import { color } from '../../../kit/index.js';\nimport { KIT } from '../../kit.js';\nexport default { id: 'stray-test', name: 'Stray', create(){ return {}; }, k: KIT + color('sky').length };\n");
+    PACKAGES['stray-test'].entry = dir.slice(dir.indexOf('src/games/')) + '/game.js';
+    try {
+      const b = await bundleGame('stray-test');
+      assert.equal(b.kit, 2);
+      assert.ok(!/__orlisKit/.test(b.code), 'it carries its own kit');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { delete PACKAGES['stray-test']; }
 });
