@@ -47,6 +47,7 @@ import { cuboFigure, body as charBody } from './avatar-art.js';
 import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane/art.js';
 import { zoneAt as ppZoneAt } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home/art.js';
+import { hedgehog as hhHog, paws as hhPaws, dizzyStars as hhDizzy, dugEarth as hhEarth, garden as hhGarden } from './hedgehog.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch/art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -208,6 +209,17 @@ const ART = {
   'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
+  /* Hedgehog Hollow: the garden clearing from above, a golden hedgehog with its crown up behind a mossy rock in the middle, a dizzy one beside it (the game's own pieces) */
+  'hedgehog-hollow': (c, W, H) => {
+    c.fillStyle = color('meadow.grass'); c.fillRect(0, 0, W, H); hhGarden(c, W, H);
+    for (const [x, y, rh, gold, mood] of [[0.36, 0.86, 0.3, false, 'dizzy'], [0.6, 0.98, 0.38, true, 'up']]){
+      const rw = rh * H * 496 / 310, fy = y * H - rh * H * 0.85, hx = x * W - 0.27 * rh * H, sh = 0.75 * rh * H;
+      hhEarth(c, x * W, y * H, rw);
+      c.save(); c.beginPath(); c.rect(0, 0, W, fy); c.clip(); hhHog(c, hx, fy, sh, { up: 1, mood, gold, t: 0.3 }); c.restore();
+      drawPic(c, 'mossy-rock', x * W, y * H - rh * H / 2, rh * H);
+      hhPaws(c, hx, fy, sh, { up: 1 }); if (mood === 'dizzy') hhDizzy(c, hx, fy, sh, 0.6);
+    }
+  },
   'leaf-pile': (c, W, H) => {
     /* the game's own picture (aligned with the game, the owner 2026-12-12): the Autumn theme, the painted autumn tree on the left, the painted pile and a jump bursting out of it */
     if (themeOn('autumn') && aiOn('autumn-tree')){
