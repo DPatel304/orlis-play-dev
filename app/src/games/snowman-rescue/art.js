@@ -4,7 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, aiOn, drawPic } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, aiOn, drawPic, slot } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -38,7 +38,13 @@ export function flake(c, x, y, r, name = SNOW, w = 0){
 
 /* ================= the board's geometry ================= */
 /* the loop's ellipse for a W x H picture */
-export function boardOf(W, H){ const u = H / 1080; return { cx: W / 2, cy: H * 0.565, rx: Math.min(W * 0.4, 770 * u), ry: 318 * u, u }; }
+/* The ring keeps its right end where it was; its left end stops short of the move card (left side, middle: 0159), so the card never
+   covers a space or its piece. The ring is a little narrower and sits a little right of centre (the owner, 2026-12-14). */
+export function boardOf(W, H){
+  const u = H / 1080, rx0 = Math.min(W * 0.4, 770 * u), right = W / 2 + rx0, card = slot(W, H, 'card');
+  const left = Math.max(W / 2 - rx0, card.x + card.w + (TILE_R * 1.05 + 16) * u);
+  return { cx: (left + right) / 2, cy: H * 0.565, rx: (right - left) / 2, ry: 318 * u, u };
+}
 /* where space i of n sits: space 0 at the front; i counts round the loop front, left, back, right. k is the perspective size (0.8 at the back, 1 at the front) */
 export function spaceAt(B, i, n){ const a = Math.PI / 2 + i / n * TAU; return { x: B.cx + Math.cos(a) * B.rx, y: B.cy + Math.sin(a) * B.ry, k: 0.8 + 0.2 * (Math.sin(a) + 1) / 2 }; }
 export const TILE_R = 84;    /* a front space's radius at 1080 p (the board fills the screen: the owner wants it front and centre) */
