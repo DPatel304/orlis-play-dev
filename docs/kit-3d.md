@@ -20,6 +20,8 @@ The character must read as the same one in 2D and 3D, so the 3D one takes everyt
 - **Accessories**: none in Phase 1 (decision 0075): the four players are told apart by colour. The cap, beanie, bow and others stay buildable for the avatar maker in Phase 2. **The accessory colour is read from the look** (its `outfitColour`; a white one becomes `ui.go`, exactly as `avatar-art.js` does), never chosen in the 3D code. Change a look in `ui/look.js` or `ui/crew.js` and both kits change. `test/kit3d.test.mjs` checks it.
 - **Poses**: stand, run (the stomp, 3 steps a second, the same clock as 2D), jump, duck, lean, cheer.
 
+**2D first (0158).** A new thing is painted in 2D first and the owner picks the painting; the Blender model is then made to match it.
+
 **Look sheets.** Every character, creature or thing with both a 2D and a 3D version has a row on a look sheet, the two side by side with a verdict: `docs/kit3d/look-sheets/` (README there; data `kit3d/look-sheets.js`, pictures `node tools/look-sheets.mjs all`). One is needed before either version ships (new-game guide, rule 15).
 
 ```js
