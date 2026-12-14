@@ -122,6 +122,8 @@ bg.stamp(c, 'tree', x, feet, H * 0.2);          // a theme piece: side 'tree' 'c
 bg.palette.ground;                              // palette names to draw the game's own things in
 ```
 
+**Things kids touch pop (0161).** `drawPop(c, id, x, y, h, o)` draws a painted piece with a soft warm glow behind, a soft shadow under and slightly richer colours; `popBehind(c, x, y, h, w)` adds just the glow and shadow (before a recoloured or code-drawn piece). A theme's `place()` pops the base catch, hit and goal pieces by itself (`{ pop: false }` for a plain one). Scenery never pops.
+
 **The base (0157).** Pieces that look right in any theme live once in the **base**, by kind (`BASE` and `BASE_GROUPS` in `ui/theme-starter.js`: sky, creatures,
 things to catch, buildings and edges, water). Every theme hands them over with its own swaps: `bg.base` is kind to slot, `bg.place(c, 'bird', x, y, size)`
 draws one centred on x, y. A theme may swap a kind for its own piece or take it away (Neon Night: `swap: { sun: null, cloud: 'wisp' }`) or tint it with a

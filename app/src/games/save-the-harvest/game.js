@@ -15,7 +15,7 @@
    in testing - a fast hand is a try). A try is a try: anyone's counts toward the same bar. */
 import {
   color, alpha, assets, Juice, tuned, Avatars, vband, aiOn, drawPic, drawRecoloured, drawSun, drawTheme, themeOn, pose, PLAYER_COLORS,
-  MAX_PLAYERS, sfx, JumpWatch, HOP
+  MAX_PLAYERS, sfx, JumpWatch, HOP, popBehind, drawPop
 } from '../../../kit/index.js';
 
 import { triesOf } from './animal-gym.js';
@@ -210,8 +210,9 @@ class SaveTheHarvest {
   /* a painted library icon (e is its id) at a size, turned and faded */
   _emoji(c, e, x, y, size, rot = 0, a = 1){
     /* the apple is the painted one when the art is on (Apple Catch's grey apple, in red); pear, strawberry and feather wait for theirs */
-    if (e === 'apple' && aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, size * 0.95, { rot, alpha: a })) return;
-    if ((e === 'pear' || e === 'strawberry') && aiOn(e)){ drawPic(c, e, x, y, size * (e === 'pear' ? 1.15 : 0.95), { rot, alpha: a }); return; }
+    /* things to touch pop (the kit's touch-pop: a soft glow behind, a soft shadow under, richer colours) */
+    if (e === 'apple' && aiOn('apple-grey')){ popBehind(c, x, y, size * 0.95, size * 0.9, { alpha: a }); if (drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, size * 0.95, { rot, alpha: a })) return; }
+    if ((e === 'pear' || e === 'strawberry') && aiOn(e)){ drawPop(c, e, x, y, size * (e === 'pear' ? 1.15 : 0.95), { rot, alpha: a }); return; }
     assets.draw(c, e, x, y, size, { rotate: rot, alpha: a });
   }
 
