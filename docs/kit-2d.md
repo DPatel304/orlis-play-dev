@@ -123,7 +123,9 @@ bg.palette.ground;                              // palette names to draw the gam
 ```
 
 **The base (0157).** Pieces that look right in any theme live once in the **base**, by kind (`BASE` and `BASE_GROUPS` in `ui/theme-starter.js`: sky, creatures,
-things to catch, buildings and edges, water). Every theme hands them over with its own swaps: `bg.base` is kind to slot, `bg.place(c, 'bird', x, y, size)`
+things to catch, things to hit, things to dodge or jump over, buildings and edges, water, goals to aim at, rides). The 24 play pieces (2026-12-14: star, gem,
+egg, present, orange, cherries; kickball, bubble, bell, drum; log, hurdle, puddle, low bar, cone, stump; hoop, goal, pail, target; boat, kart, sled, plane)
+were painted first and each has a 3D twin matched to it (0158); their slot is their kind. Every theme hands them over with its own swaps: `bg.base` is kind to slot, `bg.place(c, 'bird', x, y, size)`
 draws one centred on x, y. A theme may swap a kind for its own piece or take it away (Neon Night: `swap: { sun: null, cloud: 'wisp' }`) or tint it with a
 palette colour (`tint: { bird: 'night.sky' }`). `baseFor(name)` gives a theme's base without starting it. A theme's own pieces (its trees, strips, top-down set,
 creatures like the crab) stay with the theme. In 3D, `BASE_MODELS` (kit3d) names the Blender model for each base kind that has one.

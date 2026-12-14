@@ -20,7 +20,10 @@ export const THEMES_3D = {
    names they were made under; a kind not listed here has no 3D model yet. */
 export const BASE_MODELS = {
   bird: 'spring-bluebird', butterfly: 'spring-butterfly', strawberry: 'spring-strawberry', ball: 'summer-ball',
-  house: 'spring-cottage', fence: 'spring-fence', hedge: 'spring-hedge', rock: 'spring-rocks', cloud: 'spring-cloud-a', 'cloud-long': 'spring-cloud-b'
+  house: 'spring-cottage', fence: 'spring-fence', hedge: 'spring-hedge', rock: 'spring-rocks', cloud: 'spring-cloud-a', 'cloud-long': 'spring-cloud-b',
+  /* the play pieces (2026-12-14): each the 3D twin of its painting (0158), tools/blender/play-pieces.py, model slot base-<kind> */
+  ...Object.fromEntries(['star', 'gem', 'egg', 'present', 'orange', 'cherries', 'kickball', 'bubble', 'bell', 'drum', 'log', 'hurdle', 'puddle', 'lowbar',
+    'cone', 'stump', 'hoop', 'goal', 'bucket', 'target', 'boat', 'kart', 'sled', 'plane'].map((k) => [k, 'base-' + k]))
 };
 
 export function startTheme3D(name, o = {}){
