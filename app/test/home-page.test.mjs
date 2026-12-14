@@ -27,11 +27,12 @@ const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
 
 function build(extra = {}){
-  const kept = localStorage.getItem('orlis.lastGame'), keptP = localStorage.getItem('orlis.played'), keptC = localStorage.getItem('orlis_calmer_motion');   /* (resetDom clears the storage; the games played stay, as they would between visits) */
+  const kept = localStorage.getItem('orlis.lastGame'), keptP = localStorage.getItem('orlis.played'), keptC = localStorage.getItem('orlis_calmer_motion'), keptH = localStorage.getItem('orlis_family_hidden');   /* (resetDom clears the storage; the games played stay, as they would between visits) */
   const ui = resetDom(); El.prototype.getContext = () => null;
   if (kept != null) localStorage.setItem('orlis.lastGame', kept);
   if (keptP != null) localStorage.setItem('orlis.played', keptP);
   if (keptC != null) localStorage.setItem('orlis_calmer_motion', keptC);
+  if (keptH != null) localStorage.setItem('orlis_family_hidden', keptH);
   keyHandlers.length = 0;
   const calls = [];
   const nav = extra.nav || { home: () => calls.push('home'), store: () => calls.push('store'), all: () => calls.push('all'), create: () => calls.push('create'), pro: () => calls.push('pro') };
@@ -68,7 +69,7 @@ test('Home (0097, 0098): no logo, no Play / Create tabs, no accent bar; the top 
   assert.equal(page.tabs, undefined, 'no tabs to focus');
   assert.ok(qa(s, '.htile.game').length >= 6, 'the games');
   assert.deepEqual(qa(s, '.htile.get').map(label), [], 'nothing featured here (no server): no Get tiles');
-  assert.deepEqual(qa(s, '.htile.disc').map(label), ['Discover'], 'Discover is the New for you row\'s last tile');
+  assert.deepEqual(qa(s, '.htile.disc').map(label), [], 'no Discover tile: one list of games (the owner, 2026-12-14)');
   assert.deepEqual(qa(s, '.htile.allg').map(label), ['All games'], 'All games ends the Play row');
   assert.equal(qa(s, '.htile.slot').length, 3, 'Made by us: three open slots (nothing made yet)');
   assert.deepEqual(qa(s, '.htile.slot').map(t => txt(t.querySelector('.hname'))), ['Make a game', 'Make a game', 'Make a game']);
@@ -145,26 +146,25 @@ test('picking a game records when it was played: it becomes Play again, and Play
   } finally { launch.begin = begin; }
 });
 
-test('New for you: the server\'s Featured picks the family does not have first (Get), two of them, then Discover; a game the family has but never played is also a pick', () => {
+test('New for you: the server\'s Featured picks the family does not have first (Get), two of them (no Discover tile: one list); a game the family has but never played is also a pick', () => {
   withLast('pop-party', () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'leaf-pile'), slot(2, 's1'), slot(3, 's3', { rotating: true })] }, () => {
     const { s, page } = build();
     const row = page.rows[1];
     assert.equal(row.title, 'New for you');
-    assert.deepEqual(row.items.map(i => i.kind), ['get', 'get', 'discover'], 'two picks (the ones not on this PC), then Discover');
+    assert.deepEqual(row.items.map(i => i.kind), ['get', 'get'], 'two picks (the ones not on this PC), and no Discover tile');
     assert.deepEqual(row.items.slice(0, 2).map(i => i.g.id), ['s1', 's3']);
     assert.equal(row.items[1].rotating, true, 'a slot filled from the rotation is marked');
     const tiles = qa(s, '.hrow')[1].children;
     assert.equal(tiles[0].getAttribute('aria-label'), 'Get Comet Catch');
     assert.ok(q(tiles[0], '.getpill') && q(tiles[0], '.gotbar'), 'a game not on this PC: Get, with its progress bar');
     assert.equal(tiles[1].getAttribute('aria-label'), 'Get Moon Hop');
-    assert.equal(tiles[2].getAttribute('aria-label'), 'Open Discover');
     page.leave();
   }), { 'pop-party': 1 });
   /* one Get only: the other pick is a featured game here, never played */
   /* (keep-it-up: a game that is not the Play tile right above it, which a pick never repeats; with Rocket Race gone (2026-12-08) Leaf Pile is that tile) */
   withLast('pop-party', () => withWeek({ games: SAMPLE, featuredSlots: [slot(1, 'keep-it-up'), slot(2, 's1')] }, () => {
     const { page } = build();
-    assert.deepEqual(ids(page.rows[1]), ['s1', 'keep-it-up', 'discover']);
+    assert.deepEqual(ids(page.rows[1]), ['s1', 'keep-it-up']);
     assert.equal(page.rows[1].items[1].kind, 'game'); assert.equal(page.rows[1].items[1].slot, 1);
     page.leave();
   }), { 'pop-party': 1 });
@@ -173,7 +173,7 @@ test('New for you: the server\'s Featured picks the family does not have first (
 test('New for you: never the game just played (it leads Play), never a game twice; a Store game that is on this PC is a normal tile that plays; no server: games not played yet; an older server (only ids): those', async () => {
   withLast('leaf-pile', () => {
     const { page: none } = build();
-    assert.deepEqual(none.rows[1].items.map(i => i.kind), ['game', 'game', 'discover'], 'no server: two of the family\'s own games, then Discover');
+    assert.deepEqual(none.rows[1].items.map(i => i.kind), ['game', 'game'], 'no server: two of the family\'s own games');
     assert.ok(!ids(none.rows[1]).includes('leaf-pile'), 'Play again is not offered again');
     none.leave();
   }, { 'leaf-pile': 5 });
@@ -271,7 +271,7 @@ test('moving focus changes the hero and crossfades the backdrop (the other layer
   page.leave();
 });
 
-test('down from Play shows New for you (the hero still big); a featured game is in the hero with Get; Discover has its name and line; up goes back', () => {
+test('down from Play shows New for you (the hero still big); a featured game is in the hero with Get; up goes back', () => {
   hooks.forget();
   withLast(null, () => withWeek({ featured: ['s1'], games: SAMPLE.slice(0, 1) }, () => {
     const { s, page } = build();
@@ -286,11 +286,6 @@ test('down from Play shows New for you (the hero still big); a featured game is 
     assert.deepEqual(layersOn(s).length, 1);
     press('ArrowRight');   /* (the remote's nearest-tile move is remote.js's; the page's own keys leave it alone) */
     assert.deepEqual(page.pos, { row: 1, col: 0 });
-    page.focusAt({ row: 1, col: page.rows[1].items.length - 1 });
-    assert.equal(hero(s), 'Discover', 'the Discover tile: its name in the hero');
-    assert.equal(txt(q(s, '.hhead')), 'Discover');
-    assert.equal(q(s, '.htile.on').getAttribute('aria-label'), 'Open Discover');
-    assert.equal(txt(q(s, '.hblurb')), '', 'no blurb (0100)');
     press('ArrowUp');
     assert.deepEqual(page.pos.row, 0);
     page.leave();
@@ -476,26 +471,24 @@ test('Cubo\'s face by remote: Up from the first row reaches it, Down goes back i
   page.leave();
 });
 
-test('Cubo\'s face is still the profile button: OK on it opens the sheet; Create, Discover and the profile are all reachable (tiles and the face)', () => {
+test('Cubo\'s face is still the profile button: OK on it opens the sheet; Create and the profile are reachable (tiles and the face); no Discover tile', () => {
   const { ui, s, page, calls } = build();
   q(s, '.hme').dispatchEvent(new CustomEvent('pick'));
   assert.ok(q(ui, '.hsheetwrap'), 'the profile sheet');
   page.leave();
   const b = build();
-  qa(b.s, '.htile.disc')[0].dispatchEvent(new CustomEvent('pick'));
+  assert.equal(qa(b.s, '.htile.disc').length, 0, 'no Discover tile: one list of games');
   qa(b.s, '.htile.slot')[0].dispatchEvent(new CustomEvent('pick'));
-  assert.deepEqual(b.calls, ['store', 'create'], 'Discover (Store) by its tile, Create by an open slot');
+  assert.deepEqual(b.calls, ['create'], 'Create by an open slot');
   b.page.leave(); void calls;
 });
 
 
-test('what each tile opens: the Discover tile goes to Discover; a game goes through the launch', () => {
+test('what each tile opens: a game goes through the launch', () => {
   const { s, page, calls } = build();
-  qa(s, '.htile.disc')[0].dispatchEvent(new CustomEvent('pick'));
-  assert.deepEqual(calls, ['store']);
   page.focusAt({ row: 1, col: 0 });
   qa(s, '.htile.game')[0].dispatchEvent(new CustomEvent('pick'));
-  assert.deepEqual(calls, ['store'], 'a game goes through the launch (its tile opening up), not at once');
+  assert.deepEqual(calls, [], 'a game goes through the launch (its tile opening up), not at once');
   page.leave();
 });
 
@@ -901,4 +894,41 @@ test('a controller (0101): L and R jump a whole row (to its first tile), Select 
   page.focusAt({ row: 1, col: 0 }); press('PageUp');
   assert.deepEqual(page.pos, { row: 1, col: 0 }, 'a sheet open: the page keeps still');
   page.leave();
+});
+
+test('one list (the owner, 2026-12-14): a server game not on this PC is on Home with a download mark, it downloads when picked, and a grown-up can hide any game', async () => {
+  const { setFamilyHidden, familyHidden } = await import('../src/ui/family-hidden.js');
+  const { notHereGames, standIn } = await import('../src/ui/one-list.js');
+  const entry = { id: 's9', name: 'Comet Hop', version: '1.0', sha256: 'x', icon: { cols: ['#111111', '#222222'] }, moods: ['calm'], theme: 'spring' };
+  /* the stand-in: its moods from the server (none: Get moving), and it knows its entry */
+  assert.deepEqual(standIn(entry).moods, ['calm']);
+  assert.deepEqual(standIn({ ...entry, moods: undefined }).moods, ['move'], 'no moods: Get moving, so it still shows');
+  assert.equal(standIn(entry).discover, entry);
+  /* a game already here, a draft, or one in the pool is not a stand-in */
+  library.installed.set('s8', '1.0');
+  try {
+    assert.deepEqual(notHereGames({ entries: [entry, { ...entry, id: 's8' }, { ...entry, id: 's7', draft: true }], pool: [] }).map(g => g.id), ['s9']);
+    assert.deepEqual(notHereGames({ entries: [entry], pool: [{ id: 's9' }] }), []);
+  } finally { library.installed.delete('s8'); }
+  withWeek({ games: [entry] }, () => {
+    const b = build();
+    const calm = b.page.rows.find(r => r.id === 'calm');
+    const it = calm && calm.items.find(i => i.g.id === 's9');
+    assert.ok(it && it.kind === 'game' && it.g.discover, 'in its mood row, as a game, knowing its server entry');
+    const tile = qa(b.s, '.htile').find(t => t.getAttribute('aria-label') === 'Play Comet Hop');
+    assert.ok(tile && q(tile, '.getpill.dl') && q(tile, '.gotbar'), 'a small download mark, and the bar for its progress');
+    b.page.leave();
+    /* hidden by a grown-up: gone from Home, back when shown */
+    setFamilyHidden('s9', true); setFamilyHidden('leaf-pile', true);
+    assert.deepEqual([...familyHidden()].sort(), ['leaf-pile', 's9']);
+    const c = build();
+    const all = c.page.rows.flatMap(r => r.items).map(i => i.g && i.g.id);
+    assert.ok(!all.includes('s9') && !all.includes('leaf-pile'), 'hidden games are not on Home');
+    c.page.leave();
+    setFamilyHidden('s9', false); setFamilyHidden('leaf-pile', false);
+  });
+  /* Settings: a Games group for grown-ups, its Choose games sheet with Shown and Hidden for each game */
+  const menuSrc = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  assert.match(menuSrc, /if \(!account\.isKid && !appMode\.creator\(\)\)\{\s*group\('Games'\);/);
+  assert.match(menuSrc, /\[\[false, 'Shown'\], \[true, 'Hidden'\]\]/);
 });
