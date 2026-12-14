@@ -79,7 +79,8 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
    The owner, 2026-12-14: "bento looks a bit busy, I think we can get rid of the middle column" (mock-up option A), with "Find new games" at the top of the third column.
    A fixed template of four columns and three rows; what is in each spot changes, the spots never do:
        big  big  top  tall       big   the game last played (Play again), else the first of the family's games
-       big  big  f1   tall       top   Find new games (Discover) when it is there, else a featured game;  f1  featured: the season's games, then the family's other games in the Play row's order
+       big  big  f1   tall       top, f1  featured: the season's games (the first of `featured` is top), then the family's other games in the Play row's order; Home passes discover: false
+                                 (2026-12-14, no store), but with discover the top spot is a Find new games tile
        m1   m2   wide wide       tall  Surprise me (a game picked at random);  m1, m2  more of the family's games, the latest played first
                                  wide  Make a game for a player who may make one, else one more of the family's games
    Every game is also in the grid below the box (home.js, gridY).
