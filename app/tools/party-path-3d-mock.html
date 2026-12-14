@@ -16,7 +16,7 @@
      ?view=overview | roll | fork | wheel | cover      window.__ready is set when drawn. */
 import * as THREE from 'three';
 import { model } from '../src/ui/model-slots.js';
-import { alpha, color, installPaperCut, crew, portrait } from '../src/kit2d/index.js';
+import { alpha, color, installPaperCut, crew, portrait, pic, aiOn } from '../src/kit2d/index.js';
 import { buildCharacter, poseCharacter, faceTo } from '../src/kit3d/character.js';
 import { LOOK } from '../src/kit3d/look.js';
 import { strong } from '../src/kit3d/look.js';
@@ -29,7 +29,7 @@ const view = new URLSearchParams(location.search).get('view') || 'overview';
 await document.fonts.load('700 20px Fredoka').catch(() => {});
 const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond'];
 SLOTS.forEach(model);
-for (let i = 0; i < 600 && !SLOTS.every(s => model(s)); i++) await new Promise(r => setTimeout(r, 50));
+for (let i = 0; i < 600 && !(SLOTS.every(s => model(s)) && aiOn('grass-top') && aiOn('sand-top')); i++) await new Promise(r => setTimeout(r, 50));
 
 function words(text, x, y, size, fill = '#fff'){
   c.save(); c.font = `700 ${size}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -97,7 +97,8 @@ const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a)
 const LADX = U3(pt(0.22, 0.3))[0], RUNL = 1.1;
 /* (by the lane's ladder the bank is a short steep step, so the ladder stands up against it) */
 const runAt = (X) => RUN - (RUN - RUNL) * sstep(3, 1.6, Math.abs(X - LADX));
-const elev = (X, Z) => Math.max(HI * sstep(ZC + runAt(X), ZC, Z), HI * sstep(ZR, ZC, Z) * sstep(-8.5, -13.5, X));
+const POND = [(0.17 * WW) / 100 - WW / 200, (0.68 * WH) / 100 - WH / 200];
+const elev = (X, Z) => sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * Math.max(HI * sstep(ZC + runAt(X), ZC, Z), HI * sstep(ZR, ZC, Z) * sstep(-8.5, -13.5, X));
 { const g = new THREE.PlaneGeometry(90, 60, 360, 240); g.rotateX(-Math.PI / 2);
   const v = g.attributes.position; for (let i = 0; i < v.count; i++) v.setY(i, elev(v.getX(i), v.getZ(i)));
   g.computeVertexNormals();
@@ -106,7 +107,11 @@ const elev = (X, Z) => Math.max(HI * sstep(ZC + runAt(X), ZC, Z), HI * sstep(ZR,
   for (let i = 0; i < v.count; i++){ const h = v.getY(i) / HI, steep = 1 - n.getY(i);
     k.copy(lo).lerp(hi, h * 0.8).lerp(sl, Math.min(0.6, steep * 1.4)); cols.push(k.r, k.g, k.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }))); }
+  const tex = (id, rep) => { const t = new THREE.CanvasTexture(pic(id)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  /* (the painted grass is lighter than the palette green: the vertex colours are lifted so the two multiply to about the same green) */
+  for (let i = 0; i < cols.length; i++) cols[i] = Math.min(1, cols[i] * 1.4 + 0.1);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex('grass-top', 22) }))); }
 function put(slot, x, z, size, { by = 'w', rot = 0, y = 0 } = {}){
   y += elev(x, z);
   const g = model(slot); if (!g) return null; const m = new THREE.Mesh(g, flat);
@@ -115,15 +120,18 @@ function put(slot, x, z, size, { by = 'w', rot = 0, y = 0 } = {}){
 }
 /* the stream: straight down the middle (x = 0), so every bridge crosses it square on */
 const streamX = (Z) => 0.45 * Math.sin(Z * 0.35);
-const arch = (X, Z) => { const d = Math.abs(X - streamX(Z)); return d < 2.5 ? 0.8 * Math.cos(Math.PI / 2 * d / 2.5) : 0; };
+const tex2 = (id, rep) => { const t = new THREE.CanvasTexture(pic(id)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const upAt = (X, Z) => new THREE.Vector3(elev(X - 0.2, Z) - elev(X + 0.2, Z), 0.4, elev(X, Z - 0.2) - elev(X, Z + 0.2)).normalize();
+const tilt = (m, X, Z) => { m.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), upAt(X, Z))); };
+const arch = (X, Z) => { const d = Math.abs(X - streamX(Z)); return d < 2.9 ? 1.0 * Math.cos(Math.PI / 2 * d / 2.9) : 0; };
 /* the river: wide and gently winding, a little brighter down the middle, ripples of foam where it runs down the bank */
 { const wM = lam('touch.lagoon'), mM = lam('touch.skyBlue'), g = new THREE.CircleGeometry(1.55, 24), g2 = new THREE.CircleGeometry(0.7, 16), fM = lam('ui.paper');
   for (let Z = -16; Z < 16; Z += 0.2){ const x = streamX(Z), y = elev(x, Z);
-    const d = new THREE.Mesh(g, wM); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.05 + y, Z); scene.add(d);
-    const m = new THREE.Mesh(g2, mM); m.rotation.x = -Math.PI / 2; m.position.set(x + 0.15 * Math.sin(Z), 0.07 + y, Z); scene.add(m); }
+    const d = new THREE.Mesh(g, wM); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.03 + y, Z); scene.add(d);
+    const m = new THREE.Mesh(g2, mM); m.rotation.x = -Math.PI / 2; m.position.set(x + 0.15 * Math.sin(Z), 0.04 + y, Z); scene.add(m); }
   for (let k = 0; k < 26; k++){ const Z = ZC - 0.5 + (k / 26) * (RUN + 1.5), x = streamX(Z) + (rnd() - 0.5) * 2;
     const f = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), fM); f.scale.set(1.6, 0.25, 0.6); f.position.set(x, elev(x, Z) + 0.1, Z); scene.add(f); } }
-const MILL = at3(0.61, 0.72), POND = at3(0.17, 0.66);
+const MILL = at3(0.81, 0.68);
 /* the windmill (a rough code shape for now): a round cream tower, a red cap, four sails */
 { const g = new THREE.Group(), tw = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, 3.6, 20), lam('room.wallLight')); tw.position.y = 1.8; g.add(tw);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.1, 20), lam('toy.red')); cap.position.y = 4.15; g.add(cap);
@@ -133,12 +141,12 @@ const MILL = at3(0.61, 0.72), POND = at3(0.17, 0.66);
   for (let k = 0; k < 4; k++){ const arm = new THREE.Group(); arm.rotation.z = k * Math.PI / 2; hub.add(arm);
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.08), lam('room.wood')); pole.position.y = 1.1; arm.add(pole);
     const sail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.04), lam('room.wallLight')); sail.position.set(0.38, 1.3, 0); arm.add(sail); }
-  g.position.set(MILL[0], 0, MILL[1]); g.rotation.y = -0.2; scene.add(g); }
-put('spring-pond', POND[0], POND[1], 4.6);
+  g.scale.setScalar(0.7); g.position.set(MILL[0], 0, MILL[1]); g.rotation.y = -0.2; scene.add(g); }
+put('spring-pond', POND[0], POND[1], 3.2);
 /* the paths: sand discs, plank bridges where they cross the stream */
 const onBank = (X, Z) => Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && (Math.abs(X - LADX) < 1.5 || X > 10);
 SPACES = SPACES0.filter(s => { const [X, Z] = U3(s.p); return arch(X, Z) < 0.02 && !onBank(X, Z); });
-const sandM = lam('earth.sand'), disc = new THREE.CircleGeometry(0.62, 24), woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.3, 0.12, 1.9), post = new THREE.BoxGeometry(0.12, 0.6, 0.12);
+const sandM = new THREE.MeshLambertMaterial({ map: tex2('sand-top', 0.5) }), disc = new THREE.CircleGeometry(0.62, 24), woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.3, 0.16, 1.9), post = new THREE.BoxGeometry(0.12, 0.6, 0.12);
 const LINES = [main.line, lane.line, road.line, spur.line];
 for (const L of LINES) for (let i = 0; i < L.length; i++){
   const [X, Z] = U3(L[i]), a = arch(X, Z), e = elev(X, Z);
@@ -150,7 +158,7 @@ for (const L of LINES) for (let i = 0; i < L.length; i++){
     continue;
   }
   if (i % 2) continue;
-  const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.02 + e, Z); scene.add(d);
+  const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; tilt(d, X, Z); d.position.set(X, 0.03 + e, Z); scene.add(d);
 }
 /* the spaces: plain green with a white rim; only the golden sunflower's space stands out */
 const cyl = new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), rim = new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), white = lam('ui.paper'), green = lam('meadow.fresh'), gold = lam('touch.sunflower');
@@ -169,20 +177,26 @@ const SUNAT = near(0.62, 0.9);
 let SUN = null;
 for (const [n, s] of SPACES.entries()){
   const [X, Z] = U3(s.p), y0 = arch(X, Z) + elev(X, Z);
-  const r = new THREE.Mesh(rim, white); r.position.set(X, 0.07 + y0, Z); scene.add(r);
-  const t = new THREE.Mesh(cyl, n === SUNAT ? gold : green); t.position.set(X, 0.11 + y0, Z); scene.add(t);
+  const r = new THREE.Mesh(rim, white); tilt(r, X, Z); r.position.set(X, 0.07 + y0, Z); scene.add(r);
+  const t = new THREE.Mesh(cyl, n === SUNAT ? gold : green); tilt(t, X, Z); t.position.set(X, 0.11 + y0, Z); scene.add(t);
   if (n === SUNAT){ sunflower3(X, Z - 0.1, 0.8); SUN = [X, Z]; }
   
 }
 /* the ladder (left, where the loop goes up the bank) and the slide (right, where it comes down) */
 const crossX = (L, side) => { let best = null; for (const q of L){ const [X, Z] = U3(q); if (side * X > 8 && (!best || Math.abs(Z - ZC - RUN / 2) < Math.abs(best[1] - ZC - RUN / 2))) best = [X, Z]; } return best; };
 const LADDER = [LADX, ZC + RUNL / 2], SLIDE = crossX(main.line, 1);
-{ const lad = new THREE.Group(), L = Math.hypot(HI, RUNL) + 0.6, lM = lam('toy.yellow'), rail = new THREE.BoxGeometry(0.12, L, 0.12), rung = new THREE.BoxGeometry(0.9, 0.09, 0.09);
-  for (const sd of [-1, 1]){ const m = new THREE.Mesh(rail, lM); m.position.set(sd * 0.45, L / 2, 0); lad.add(m); }
-  for (let k = 0; k < 7; k++){ const m = new THREE.Mesh(rung, lM); m.position.y = (k + 0.7) * L / 7.6; lad.add(m); }
-  lad.position.set(LADDER[0], 0.05, ZC + RUNL + 0.2); lad.rotation.x = -Math.atan2(RUNL + 0.2, HI); scene.add(lad); }
+{ const lad = new THREE.Group(), L = Math.hypot(HI, RUNL) + 0.7, rM = lam('toy.red'), yM = lam('toy.yellow');
+  for (const sd of [-1, 1]){ const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, L, 12), rM); m.position.set(sd * 0.55, L / 2, 0); lad.add(m);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), yM); knob.position.set(sd * 0.55, L + 0.05, 0); lad.add(knob); }
+  for (let k = 0; k < 8; k++){ const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 10), k % 2 ? yM : lam('toy.blue')); m.rotation.z = Math.PI / 2; m.position.y = (k + 0.7) * L / 8.6; lad.add(m); }
+  lad.position.set(LADDER[0], 0.05, ZC + RUNL + 0.2); lad.rotation.x = -Math.atan2(RUNL + 0.2, HI); scene.add(lad);
+  /* the landing at the top: a little wooden deck and two pennant flags */
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 1.1), woodM); deck.position.set(LADDER[0], HI + 0.07, ZC - 0.35); scene.add(deck);
+  for (const [sd, cn] of [[-1, 'toy.blue'], [1, 'toy.yellow']]){
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), woodM); pole.position.set(LADDER[0] + sd * 0.85, HI + 0.8, ZC - 0.35); scene.add(pole);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 3), lam(cn)); fl.rotation.z = -Math.PI / 2; fl.scale.z = 0.15; fl.position.set(LADDER[0] + sd * 0.85 + 0.35, HI + 1.4, ZC - 0.35); scene.add(fl); } }
 { const [x] = SLIDE, P = [];
-  for (let t = 0; t <= 1.0001; t += 0.1){ const Z = ZC - 1 + t * (RUN + 2.4), X = x - 0.9 * Math.sin(Math.PI * t); P.push(new THREE.Vector3(X, elev(X, Z) + 0.55 + 0.25 * Math.sin(Math.PI * t), Z)); }
+  for (let t = 0; t <= 1.0001; t += 0.1){ const Z = ZC - 0.4 + t * (RUN + 0.9), X = x - 0.6; P.push(new THREE.Vector3(X, elev(X, Z) + 0.5 + 0.12 * Math.sin(Math.PI * t), Z)); }
   scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 80, 0.42, 14, false), lam('toy.red'))); }
 /* trees: only where they stand clear of every path, the stream, the cottage, the pond and the lookout */
 const PTS = LINES.flatMap(L => L.filter((_, i) => i % 3 === 0).map(U3));
@@ -253,7 +267,7 @@ if (view === 'overview'){
   look(LADX + 2, ZC + 1.6, 13, 0.55);
 } else if (view === 'slide'){
   kid(2, near(0.86, 0.6)); kid(0, near(0.8, 0.12));
-  look(SLIDE[0] - 2, ZC + 1.6, 13, 0.55);
+  look(SLIDE[0] - 2.5, ZC + 1.8, 13, 0.55);
 } else if (view === 'wheel'){
   kid(0, BRIDGE); kid(1, BRIDGE + 1); const [X, Z] = U3(SPACES[BRIDGE].p); look(X, Z - 0.8, 11, 0.9);
 } else {
