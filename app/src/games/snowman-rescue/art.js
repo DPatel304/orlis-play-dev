@@ -38,7 +38,7 @@ export function flake(c, x, y, r, name = SNOW, w = 0){
 
 /* ================= the board's geometry ================= */
 /* the loop's ellipse for a W x H picture */
-/* The ring keeps its right end where it was; its left end stops short of the move card (left side, middle: 0157), so the card never
+/* The ring keeps its right end where it was; its left end stops short of the move card (left side, middle: 0159), so the card never
    covers a space or its piece. The ring is a little narrower and sits a little right of centre (the owner, 2026-12-14). */
 export function boardOf(W, H){
   const u = H / 1080, rx0 = Math.min(W * 0.4, 770 * u), right = W / 2 + rx0, card = slot(W, H, 'card');

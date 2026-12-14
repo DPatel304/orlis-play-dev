@@ -447,11 +447,8 @@ class GlowBeats {
   }
 
   /* ---------- the shell's side ---------- */
-  /* the move card in force: the first move at the start, then the lean for the first far moves */
-  card(){
-    const t = this.bt, far = Math.min(...CHART.filter(e => moveOf(e) === 'lean').map(e => e.beatTime));
-    return t < 6 ? 'reach' : t >= far - 2.6 && t < far + 3.4 ? 'lean' : null;
-  }
+  /* no move card: the pads and their cues say what to do, and the card sat over the left pads (the owner, 2026-12-14) */
+  card(){ return null; }
   howTo(){ return { move: 'reach', text: 'Tap the pads on the beat!' }; }
   hud(){
     /* (the owner, 2026-12-08: no goal bar, no hint words and no big-moment captions during play: only the pads, the music and the dancing; the team's goal still decides the stars on the results stage) */
