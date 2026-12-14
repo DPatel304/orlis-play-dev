@@ -106,7 +106,7 @@ test('the sweep card: Cubo bends a little and swooshes both arms low to one side
   assert.ok(c.calls.filter(x => x === 'quadraticCurveTo').length >= 5, 'swoosh lines and the little leaves are drawn');
 });
 
-/* the move card has one spot, whatever the player count (0158): the left side, in the middle, over no child's Cubo, wholly on screen */
+/* the move card has one spot, whatever the player count (0159): the left side, in the middle, over no child's Cubo, wholly on screen */
 test('the move card has one spot: the left side, in the middle, on screen at every size', async () => {
   const { slot, SLOTS } = await import('../src/games/grid.js');
   assert.deepEqual(SLOTS.card, [1, 4, 3, 3]);
