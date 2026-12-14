@@ -26,5 +26,8 @@ export default createSandboxGame({
   id: 'summer-sandbox', name: 'Summer Sandbox', theme: 'summer', accent: 'beach.umbrella',
   place: (opts) => createSummer3D(opts),
   world: () => (model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null),
+  /* (Cubo starts on the open sand between the hedge and the fence: the default spot, x = -2, is inside this beach's hedge, where Cubo could not walk out
+     without a jump - the overnight playtest, 2026-12-14) */
+  start: [0.4, 0],
   model, modelsOn, things: THINGS
 });
