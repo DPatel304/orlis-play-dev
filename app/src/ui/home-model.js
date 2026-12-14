@@ -53,13 +53,14 @@ export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + RO
 export const rowShown = (k, f) => k === f || k === f + 1;
 
 /* The grid below the bento box (the owner, 2026-12-14: "when you scroll down it shows the 'all games' view with smaller tiles and 3 rows visible with the 4th row partially visible").
-   Below the box every row is drawn small (GRID_SCALE of a tile's full size, all the same size: no row grows), GRID_STEP apart, the first one in view at GRID_TOP; three rows are whole and a fourth
-   shows its title and the top of its tiles at the bottom edge. The page scrolls only when the focus would leave the three whole rows: `first` is the first row in view (row 0 is the box itself).
+   Below the box every row is drawn the same size (GRID_SCALE of a tile's full size: no row grows), GRID_STEP apart, the first one in view at GRID_TOP; two rows are whole and a third
+   shows its title and the top of its tiles at the bottom edge (the owner, 2026-12-14, "it still looks busy ... 2 fully visible rows and the third row is partially visible"; mock-up B: the rows the
+   focus is not on fade back, clean-home.css). The page scrolls only when the focus would leave the two whole rows: `first` is the first row in view (row 0 is the box itself).
      gridFirst(f)     -> the first row in view with the focus on row f (f >= 1)
      gridY(k, f)      -> row k's y (where its tiles begin; units of the screen's height): off the top above `first`, off the bottom past the fourth
-     gridShown(k, f)  -> is row k in view (whole or the partial fourth) */
-export const GRID_TOP = 17, GRID_STEP = 25.5, GRID_SCALE = 0.72, GRID_ROWS = 4;
-export const gridFirst = (f) => Math.max(1, f - 2);
+     gridShown(k, f)  -> is row k in view (whole or the partial last) */
+export const GRID_TOP = 20, GRID_STEP = 32, GRID_SCALE = 0.95, GRID_ROWS = 3;
+export const gridFirst = (f) => Math.max(1, f - (GRID_ROWS - 2));
 export const gridY = (k, f) => GRID_TOP + GRID_STEP * (k - gridFirst(f));
 export const gridShown = (k, f) => k >= gridFirst(f) && k < gridFirst(f) + GRID_ROWS;
 
