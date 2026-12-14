@@ -164,7 +164,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
-  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: !!nav.store && !appMode.creator(), make: canMake }), gifts: giftTiles, fresh, discover: !!nav.store && !appMode.creator(),
+  /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
+  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: false, make: canMake }), gifts: giftTiles, fresh, discover: !!nav.store && !appMode.creator(),
     moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [] });
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: !!nav.store && !waiting && !appMode.creator(), all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
