@@ -29,7 +29,7 @@ const view = new URLSearchParams(location.search).get('view') || 'overview';
 await document.fonts.load('700 20px Fredoka').catch(() => {});
 const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond'];
 SLOTS.forEach(model);
-for (let i = 0; i < 600 && !(SLOTS.every(s => model(s)) && aiOn('grass-top') && aiOn('sand-top')); i++) await new Promise(r => setTimeout(r, 50));
+for (let i = 0; i < 600 && !(SLOTS.every(s => model(s)) && ['grass-top', 'sand-top', 'tree-green', 'blossom-bush', 'mossy-rock', 'pond-top', 'reeds', 'hedge-clump'].every(aiOn)); i++) await new Promise(r => setTimeout(r, 50));
 
 function words(text, x, y, size, fill = '#fff'){
   c.save(); c.font = `700 ${size}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -105,7 +105,7 @@ const elev = (X, Z) => sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * M
   /* colour by height and steepness: the meadow below, a fresher green on top, a deeper green on the slopes, so the high ground reads */
   const lo = new THREE.Color(strong('meadow.grass')), hi = new THREE.Color(strong('meadow.fresh')), sl = new THREE.Color(strong('meadow.leaf')), n = g.attributes.normal, cols = [], k = new THREE.Color();
   for (let i = 0; i < v.count; i++){ const h = v.getY(i) / HI, steep = 1 - n.getY(i);
-    k.copy(lo).lerp(hi, h * 0.8).lerp(sl, Math.min(0.6, steep * 1.4)); cols.push(k.r, k.g, k.b); }
+    k.copy(lo).lerp(hi, h * 0.8).lerp(sl, Math.min(0.85, steep * 2.6)); cols.push(k.r, k.g, k.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   const tex = (id, rep) => { const t = new THREE.CanvasTexture(pic(id)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   /* (the painted grass is lighter than the palette green: the vertex colours are lifted so the two multiply to about the same green) */
@@ -142,7 +142,20 @@ const MILL = at3(0.81, 0.68);
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.08), lam('room.wood')); pole.position.y = 1.1; arm.add(pole);
     const sail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.04), lam('room.wallLight')); sail.position.set(0.38, 1.3, 0); arm.add(sail); }
   g.scale.setScalar(0.7); g.position.set(MILL[0], 0, MILL[1]); g.rotation.y = -0.2; scene.add(g); }
-put('spring-pond', POND[0], POND[1], 3.2);
+const CUTS = [];
+function cut(id, X, Z, h, { y = 0, shadow = true } = {}){
+  const im = pic(id); if (!im) return null;
+  const w = h * im.width / im.height, t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.4 }));
+  const g = new THREE.Group(); m.position.y = h / 2; g.add(m); g.position.set(X, y + elev(X, Z), Z); scene.add(g); CUTS.push(g);
+  if (shadow){ const sh = new THREE.Mesh(new THREE.CircleGeometry(w * 0.38, 24), new THREE.MeshBasicMaterial({ color: 0x1d3a12, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.scale.y = 0.55; sh.position.set(X, elev(X, Z) + 0.03, Z + 0.1); scene.add(sh); }
+  return g;
+}
+/* the pond: the painted top-down pond laid flat, with painted reeds standing at its back */
+{ const im = pic('pond-top'), t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6 * im.height / im.width), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(POND[0], 0.04, POND[1]); scene.add(m);
+  cut('reeds', POND[0] - 0.9, POND[1] - 1.1, 1.1, { shadow: false }); cut('reeds', POND[0] + 0.7, POND[1] - 1.2, 0.9, { shadow: false }); }
 /* the paths: sand discs, plank bridges where they cross the stream */
 const onBank = (X, Z) => Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && (Math.abs(X - LADX) < 1.5 || X > 10);
 SPACES = SPACES0.filter(s => { const [X, Z] = U3(s.p); return arch(X, Z) < 0.02 && !onBank(X, Z); });
@@ -206,8 +219,11 @@ for (let i = 0, n = 0; i < 900 && n < 46; i++){
   const X = (rnd() - 0.5) * 50, Z = (rnd() - 0.5) * 34, inside = Math.abs(X) < 16.5 && Math.abs(Z) < 9.5;
   if (inside && rnd() < 0.85) continue;
   const r = 1.2; if (!clear(X, Z, r) || (X < -9 && Z > ZC - 3 && Z < ZR + 2)) continue;
-  put('spring-tree', X, Z, 2.8 + rnd() * 1.2, { by: 'h', rot: i }); n++;
+  cut('tree-green', X, Z, 3 + rnd() * 1.2); n++;
 }
+for (let i = 0, n = 0; i < 600 && n < 16; i++){
+  const X = (rnd() - 0.5) * 30, Z = (rnd() - 0.5) * 16; if (!clear(X, Z, 0.6) || (X < -9 && Z > ZC - 3 && Z < ZR + 2)) continue;
+  cut(['blossom-bush', 'mossy-rock', 'blossom-bush', 'hedge-clump'][n % 4], X, Z, n % 4 === 1 ? 0.7 : 1.0); n++; }
 /* the crew */
 const kids = [];
 function kid(i, sp, dx = 0, dz = 0, pose = 'stand', air = 0){
@@ -274,6 +290,7 @@ if (view === 'overview'){
   [0, 1, 2, 3].forEach(i => kid(i, SUNAT - 2 + (i % 2), (i - 1.5) * 0.4));
   look(SUN[0] - 1, SUN[1] - 0.5, 10, 0.62);
 }
+for (const g of CUTS) g.rotation.y = Math.atan2(cam.position.x - g.position.x, cam.position.z - g.position.z);
 gl.render(scene, cam);
 c.drawImage(gl.domElement, 0, 0, W, H);
 if (view === 'overview') words('The whole board', W / 2, H * 0.07, H * 0.06);
