@@ -1,4 +1,4 @@
-# 0157: The move card sits on the left side, in the middle, in every game and for any number of players
+# 0158: The move card sits on the left side, in the middle, in every game and for any number of players
 Status: Accepted
 Date: 2026-12-14
 

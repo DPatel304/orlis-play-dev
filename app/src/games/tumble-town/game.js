@@ -342,12 +342,12 @@ class TumbleTown {
     const s = this.shot; if (!s) return 'scrub';
     return CARDS[s.phase] || null;
   }
-  /* the two bars while winding: spin on the left rail, speed on the right (bar colours, never a player's) */
+  /* the bar while winding, on the right rail: spin while cranking, then speed from the walk to the arms up (bar colours, never a player's).
+     Only the right rail: the move card sits on the left side, in the middle (0158), so a left meter would touch it (the owner, 2026-12-14). */
   hud(){
     const s = this.shot, o = { score: this.score, showLives: false, scoreStyle: 'face', words: this.say, moment: this.moment.spec, hideClock: true };
     if (s && (s.phase === 'crank' || s.phase === 'walk2' || s.phase === 'run' || s.phase === 'walk3' || s.phase === 'arms')){
-      o.left = { icon: 'lollipop', fill: s.E1, color: 'gold' };
-      if (s.phase !== 'crank') o.right = { icon: 'rocket', fill: s.E2, color: 'rose' };
+      o.right = s.phase === 'crank' ? { icon: 'lollipop', fill: s.E1, color: 'gold' } : { icon: 'rocket', fill: s.E2, color: 'rose' };
     }
     return o;
   }
