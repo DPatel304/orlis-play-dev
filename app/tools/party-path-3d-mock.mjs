@@ -10,7 +10,7 @@ import { launch } from './draw-common.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const dir = resolve(process.cwd(), opt('out', resolve(app, '../docs/party-path/mock-3d'))), q0 = +opt('quality', 88), PORT = 6199, MAX_KB = 500;
-const VIEWS = ['overview', 'roll', 'fork', 'wheel', 'cover'];
+const VIEWS = ['overview', 'roll', 'fork', 'ladder', 'wheel', 'cover'];
 const SHOTS = VIEWS.map((v, n) => ({ query: `view=${v}`, file: `${n + 1}-${v}.jpg`, v, extra: false }));
 const todo = SHOTS;
 

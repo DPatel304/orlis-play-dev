@@ -27,7 +27,7 @@ installPaperCut();
 const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
 const view = new URLSearchParams(location.search).get('view') || 'overview';
 await document.fonts.load('700 20px Fredoka').catch(() => {});
-const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond', 'spring-blossom-bush', 'spring-rocks', 'spring-hedge', 'spring-fence', 'base-present', 'base-star', 'base-puddle', 'spring-bluebird'];
+const SLOTS = ['spring-tree', 'spring-cottage', 'spring-pond', 'spring-blossom-bush', 'spring-rocks', 'spring-hedge', 'spring-fence', 'base-present', 'base-star', 'base-puddle', 'spring-bluebird', 'base-log'];
 SLOTS.forEach(model);
 for (let i = 0; i < 600 && !SLOTS.every(s => model(s)); i++) await new Promise(r => setTimeout(r, 50));
 
@@ -84,7 +84,17 @@ const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(-10, 25,
 const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), lam('meadow.grass')); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+/* the land: a hill top left (the path climbs over it), a stream down the right (bridges where the paths cross it) */
+const HILL = [U3(pt(0.12, 0.33)), 6.5, 2.6];
+const hill = (X, Z) => { const d = Math.hypot(X - HILL[0][0], Z - HILL[0][1]); return d < HILL[1] ? HILL[2] * Math.sqrt(1 - (d / HILL[1]) ** 2) : 0; };
+const streamX = (Z) => 5.6 + 1.1 * Math.sin(Z * 0.32);
+const arch = (X, Z) => { const d = Math.abs(X - streamX(Z)); return d < 2.4 ? 0.9 * Math.cos(Math.PI / 2 * d / 2.4) : 0; };
+const lift = (X, Z) => hill(X, Z) + arch(X, Z);
+{ const m = new THREE.Mesh(new THREE.SphereGeometry(HILL[1], 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), lam('meadow.grass')); m.scale.y = HILL[2] / HILL[1]; m.position.set(HILL[0][0], 0, HILL[0][1]); scene.add(m); }
+{ const wM = lam('touch.lagoon'), g = new THREE.CircleGeometry(1.3, 20), fM = lam('summer.foam');
+  for (let Z = -22; Z < 22; Z += 0.35){ const d = new THREE.Mesh(g, wM); d.rotation.x = -Math.PI / 2; d.position.set(streamX(Z), 0.03, Z); scene.add(d); } }
 function put(slot, x, z, size, { by = 'w', rot = 0, y = 0 } = {}){
+  y += hill(x, z);
   const g = model(slot); if (!g) return null; const m = new THREE.Mesh(g, flat);
   g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3());
   const k = size / (by === 'h' ? s.y : Math.max(s.x, s.z)); m.scale.setScalar(k); m.position.set(x, y - g.boundingBox.min.y * k, z); m.rotation.y = rot; scene.add(m); return m;
@@ -93,15 +103,27 @@ const at3 = (wx, wy) => U3(pt(wx, wy));
 /* scenery */
 for (const [x, y, k] of [[0.42, 0.36, 1], [0.5, 0.62, 0.9], [0.38, 0.62, 0.7]]){ const [X, Z] = at3(x, y); put('spring-pond', X, Z, 8.5 * k); }
 for (let i = 0; i < 9; i++){ const [X, Z] = at3(0.66 + (i % 3) * 0.075, 0.36 + Math.floor(i / 3) * 0.13 + (i % 2) * 0.03); put('spring-tree', X, Z, 3.4, { by: 'h', rot: i }); }
-{ const [X, Z] = at3(0.23, 0.66); put('spring-cottage', X, Z, 4.2, { rot: 0.3 }); }
-for (let i = 0; i < 4; i++){ const [X, Z] = at3(0.17 + i * 0.035, 0.74); put('spring-fence', X, Z, 1.7, { rot: 0 }); }
+{ const [X, Z] = at3(0.31, 0.6); put('spring-cottage', X, Z, 4.2, { rot: 0.3 }); }
+for (let i = 0; i < 3; i++){ const [X, Z] = at3(0.27 + i * 0.035, 0.7); put('spring-fence', X, Z, 1.7, { rot: 0 }); }
 for (let i = 0; i < 12; i++){ const [X, Z] = at3(0.2 + (i % 4) * 0.045, 0.3 + Math.floor(i / 4) * 0.07); put('spring-blossom-bush', X, Z, 1.3, { rot: i }); }
 for (let i = 0; i < 3; i++){ const [X, Z] = at3(0.76 + i * 0.04, 0.27 + (i % 2) * 0.03); put('spring-rocks', X, Z, 2 + i * 0.4, { rot: i }); }
-{ const [X, Z] = at3(0.6, 0.73); put('spring-hedge', X, Z, 3.4, { rot: 0.4 }); }
+{ const [X, Z] = at3(0.5, 0.76); put('spring-hedge', X, Z, 3.4, { rot: 0.4 }); }
 for (let i = 0; i < 60; i++){ const x = rnd() * 1.3 - 0.15, y = rnd() * 1.3 - 0.15; if (x > 0.05 && x < 0.95 && y > 0.05 && y < 0.95) continue; const [X, Z] = at3(x, y); put('spring-tree', X, Z, 3 + rnd() * 1.5, { by: 'h', rot: i }); }
 /* the paths: flat sand discs along the line */
 const sandM = lam('earth.sand'), disc = new THREE.CircleGeometry(0.7, 24);
-for (const L of [main.line, lane.line]) for (let i = 0; i < L.length; i += 2){ const [X, Z] = U3(L[i]); const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.02, Z); scene.add(d); }
+const woodM = lam('room.wood'), plank = new THREE.BoxGeometry(0.34, 0.12, 2), post = new THREE.BoxGeometry(0.12, 0.7, 0.12);
+for (const [L, logs] of [[main.line, false], [lane.line, true]]) for (let i = 0; i < L.length; i += 1){
+  const [X, Z] = U3(L[i]), a = arch(X, Z);
+  if (a > 0.02){
+    const [X2, Z2] = U3(L[Math.min(L.length - 1, i + 1)]), ang = Math.atan2(Z2 - Z, X2 - X);
+    if (logs){ if (i % 3 === 0) put('base-log', X, Z, 2.1, { y: a - 0.05, rot: -ang + Math.PI / 2 }); continue; }
+    const b = new THREE.Mesh(plank, woodM); b.position.set(X, a, Z); b.rotation.y = -ang; scene.add(b);
+    if (i % 3 === 0) for (const sd of [-1, 1]){ const q = new THREE.Mesh(post, woodM); q.position.set(X - Math.sin(ang) * sd * 1, a + 0.35, Z + Math.cos(ang) * sd * 1); scene.add(q); }
+    continue;
+  }
+  if (i % 2) continue;
+  const d = new THREE.Mesh(disc, sandM); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.02 + hill(X, Z), Z); scene.add(d);
+}
 /* the spaces */
 const TOP = { flower: 'meadow.fresh', present: 'touch.bubblegum', puddle: 'touch.skyBlue', bird: 'touch.grape', start: 'ui.gold', sun: 'touch.sunflower' };
 const cyl = new THREE.CylinderGeometry(0.62, 0.66, 0.2, 32), rim = new THREE.CylinderGeometry(0.72, 0.74, 0.16, 32), white = lam('ui.paper');
@@ -119,29 +141,47 @@ function sunflower3(X, Z, s){
   const glow = new THREE.Mesh(new THREE.CircleGeometry(1.4 * s, 32), new THREE.MeshBasicMaterial({ color: strong('touch.sunflower'), transparent: true, opacity: 0.35 })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.25; g.add(glow);
   g.position.set(X, 0, Z); scene.add(g);
 }
+/* the lookout: climb the ladder from the path, whoosh down the slide to the bottom path (a short cut) */
+const TW = U3(pt(0.17, 0.6)), TH = 3.2;
+{ const g = new THREE.Group(), pM = lam('room.wood'), p4 = new THREE.BoxGeometry(0.22, TH, 0.22);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const m = new THREE.Mesh(p4, pM); m.position.set(a * 0.9, TH / 2, b * 0.9); g.add(m); }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.2, 2.3), pM); deck.position.y = TH; g.add(deck);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.3, 4), lam('toy.red')); roof.position.y = TH + 1.9; roof.rotation.y = Math.PI / 4; g.add(roof);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), pM); m.position.set(a * 1, TH + 0.7, b * 1); g.add(m); }
+  /* the ladder, leaning from the path on the left */
+  const lad = new THREE.Group(), rail = new THREE.BoxGeometry(0.12, TH * 1.15, 0.12), rung = new THREE.BoxGeometry(0.75, 0.09, 0.09), lM = lam('toy.yellow');
+  for (const sd of [-1, 1]){ const m = new THREE.Mesh(rail, lM); m.position.x = sd * 0.38; lad.add(m); }
+  for (let k = 0; k < 8; k++){ const m = new THREE.Mesh(rung, lM); m.position.y = -TH * 0.5 + (k + 0.5) * TH * 1.15 / 8; lad.add(m); }
+  lad.rotation.y = Math.PI / 2; lad.rotation.x = 0; lad.position.set(-1.6, TH * 0.5, 0); lad.rotation.z = 0; const lw = new THREE.Group(); lw.add(lad); lad.rotation.set(0.32, Math.PI / 2, 0, 'YXZ'); g.add(lw);
+  g.position.set(TW[0], 0, TW[1]); scene.add(g);
+  /* the slide: a red chute curving down to the bottom path */
+  const [ex, ez] = U3(pt(0.29, 0.86));
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(TW[0] + 0.9, TH, TW[1] + 0.6), new THREE.Vector3(TW[0] + 2.6, TH * 0.6, TW[1] + 2.6), new THREE.Vector3((TW[0] + ex) / 2 + 1, TH * 0.25, (TW[1] + ez) / 2 + 0.5), new THREE.Vector3(ex - 0.3, 0.35, ez - 1.1)]);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.45, 12, false), lam('toy.red')); scene.add(tube);
+}
 let SUN = null;
 for (const s of SPACES){
-  const [X, Z] = U3(s.p), kind = kindOf(s);
+  const [X, Z] = U3(s.p), kind = kindOf(s), y0 = lift(X, Z);
   if (kind === 'stone'){ put('spring-rocks', X, Z, 1.4, { rot: s.k }); continue; }
-  const r = new THREE.Mesh(rim, white); r.position.set(X, 0.08, Z); scene.add(r);
-  const t = new THREE.Mesh(cyl, lam(TOP[kind])); t.position.set(X, 0.12, Z); scene.add(t);
-  if (kind === 'flower') flower3(X, Z, 1);
-  else if (kind === 'present') put('base-present', X, Z, 0.7, { y: 0.22, rot: 0.4 });
-  else if (kind === 'puddle') put('base-puddle', X, Z, 1, { y: 0.21 });
-  else if (kind === 'bird') put('spring-bluebird', X, Z, 0.8, { y: 0.22, by: 'h', rot: -0.5 });
-  else if (kind === 'start') put('base-star', X, Z, 0.8, { y: 0.22, by: 'h' });
+  const r = new THREE.Mesh(rim, white); r.position.set(X, 0.08 + y0, Z); scene.add(r);
+  const t = new THREE.Mesh(cyl, lam(TOP[kind])); t.position.set(X, 0.12 + y0, Z); scene.add(t);
+  if (kind === 'flower') flower3(X, Z, 1, 0.22 + y0);
+  else if (kind === 'present') put('base-present', X, Z, 0.7, { y: 0.22 + arch(X, Z), rot: 0.4 });
+  else if (kind === 'puddle') put('base-puddle', X, Z, 1, { y: 0.21 + arch(X, Z) });
+  else if (kind === 'bird') put('spring-bluebird', X, Z, 0.8, { y: 0.22 + arch(X, Z), by: 'h', rot: -0.5 });
+  else if (kind === 'start') put('base-star', X, Z, 0.8, { y: 0.22 + arch(X, Z), by: 'h' });
   else if (kind === 'sun'){ sunflower3(X, Z, 0.9); SUN = [X, Z]; }
 }
 /* the crew */
 const near = (x, y) => SPACES.reduce((b, s, i) => s.on === 'main' && Math.hypot(s.p[0] - x * WW, s.p[1] - y * WH) < Math.hypot(SPACES[b].p[0] - x * WW, SPACES[b].p[1] - y * WH) ? i : b, 0);
-const FORK = near(0.9, 0.46), R0 = near(0.7, 0.88);
+const FORK = near(0.9, 0.46), R0 = near(0.64, 0.88), LAD = near(0.11, 0.6);
 const kids = [];
 function kid(i, sp, dx = 0, dz = 0, pose = 'stand', air = 0){
   const R = buildCharacter(LOOK, crew.lookOf(i)); faceTo(R, 'front');
   const [X, Z] = U3(SPACES[sp].p);
-  poseCharacter(R, LOOK, { X: X + dx, Z: -(Z + dz), t: pose === 'jump' ? 0.4 : 0.3, pose, air: 0.22 + air, scale: 1.3 }, 0.016);
+  const y0 = lift(X + dx, Z + dz); poseCharacter(R, LOOK, { X: X + dx, Z: -(Z + dz), t: pose === 'jump' ? 0.4 : 0.3, pose, air: 0.22 + air + y0, scale: 1.3 }, 0.016);
   R.root.scale.setScalar(1.3);
-  scene.add(R.root); kids[i] = [X + dx, 0.22 + air + 1.6, Z + dz]; return R;
+  scene.add(R.root); kids[i] = [X + dx, 0.22 + air + 1.6 + y0, Z + dz]; return R;
 }
 /* the camera */
 const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -187,6 +227,9 @@ if (view === 'overview'){
 } else if (view === 'fork'){
   kid(2, FORK); kid(0, FORK - 2); kid(1, FORK - 3, 0.5);
   const [X, Z] = U3(SPACES[FORK].p); look(X - 1.5, Z, 13, 0.85);
+} else if (view === 'ladder'){
+  kid(3, LAD, 0.9, 0.3, 'jump', 1.2); kid(1, LAD - 2); kid(0, LAD + 2);
+  look(TW[0] + 2, TW[1] + 2, 16, 0.62);
 } else if (view === 'wheel'){
   kid(0, R0); kid(1, R0 + 1); const [X, Z] = U3(SPACES[R0].p); look(X, Z - 1, 13, 0.9);
 } else {
@@ -200,7 +243,8 @@ else if (view === 'roll'){
   const a = scr(kids[0]), b = scr(kids[1]);
   die(a[0] - 40, a[1] - 110, 120, 5, PLAYER_COLORS[0]); die(b[0] + 50, b[1] - 100, 120, 3, PLAYER_COLORS[1]);
   corners(); words('Jump to roll!', W / 2, H * 0.12, H * 0.09);
-} else if (view === 'fork'){
+} else if (view === 'ladder'){ corners(); words('Up the ladder, down the slide!', W / 2, H * 0.12, H * 0.08); }
+else if (view === 'fork'){
   const [x, y] = scr(kids[2]); arrow(x - 220, y + 60, -1, PLAYER_COLORS[2]); arrow(x + 220, y + 60, 1, PLAYER_COLORS[2]);
   corners(); words('Lean to choose!', W / 2, H * 0.17, H * 0.1);
 } else if (view === 'wheel'){
