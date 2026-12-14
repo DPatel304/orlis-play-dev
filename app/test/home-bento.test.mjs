@@ -47,13 +47,15 @@ test('the remote in the box: one cell over from the lit tile\'s edge, on the col
   assert.equal(go('m1', 'left'), null);
 });
 
-test('below the box, the grid: three whole rows and the top of a fourth; it scrolls only when the focus would leave the three whole rows', async () => {
-  const { gridY, gridShown, GRID_TOP, GRID_STEP } = await import('../src/ui/home-model.js');
+test('below the box, the grid: two whole rows and the top of a third; it scrolls only when the focus would leave the two whole rows', async () => {
+  const { gridY, gridShown, GRID_TOP, GRID_STEP, GRID_SCALE, LAYOUT } = await import('../src/ui/home-model.js');
   assert.equal(gridY(1, 1), GRID_TOP, 'the first row below the box at the top');
-  assert.deepEqual([1, 2, 3, 4, 5].filter(k => gridShown(k, 1)), [1, 2, 3, 4], 'three whole rows and a fourth peeking');
-  assert.equal(gridY(1, 3), GRID_TOP, 'focus on the third row: no scroll yet');
-  assert.equal(gridY(2, 4), GRID_TOP, 'focus on the fourth row: the page moves up a row');
-  assert.ok(gridY(4, 1) + 19 > 100 && gridY(4, 1) < 100, 'the fourth row is only partly on screen');
+  assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 1)), [1, 2, 3], 'two whole rows and a third peeking');
+  assert.equal(gridY(1, 2), GRID_TOP, 'focus on the second row: no scroll yet');
+  assert.equal(gridY(2, 3), GRID_TOP, 'focus on the third row: the page moves up a row');
+  const tile = LAYOUT.rowH * GRID_SCALE;
+  assert.ok(gridY(2, 1) + tile <= 100, 'the second row is whole');
+  assert.ok(gridY(3, 1) < 100 && gridY(3, 1) + tile > 100, 'the third row is only partly on screen');
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
-  assert.equal(GRID_STEP, 25.5);
+  assert.ok(GRID_STEP > tile, 'rows do not overlap');
 });

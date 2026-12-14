@@ -476,7 +476,9 @@ body.remote .htile.kfocus{ outline:none; }
 @media (prefers-reduced-motion: reduce){ .home .hmore{ animation:none !important; } }
 
 /* ---------- the grid below the bento box (the owner, 2026-12-14; home-model.js gridY) ----------
-   Below the box every row is the same small size, like the All games page: three whole rows and the top of a fourth. No row grows; the lit tile still lifts with its ring.
+   Below the box every row is the same size, like the All games page: two whole rows and the top of a third (2026-12-14, mock-up B). No row grows; the lit tile still lifts with its ring,
+   and the rows the focus is not on fade back so the row you are on stands out.
    (GRID_SCALE in home-model.js is the scale here.) */
-.home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:.72; opacity:1; }
+.home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:.95; opacity:1; }
 .home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-4.6); opacity:1; translate:0 0; }
+.home.bentohome.hgrid:not(.discover) .hsec:not(.cur):not(.away){ opacity:.4; }
