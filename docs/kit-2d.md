@@ -122,6 +122,13 @@ bg.stamp(c, 'tree', x, feet, H * 0.2);          // a theme piece: side 'tree' 'c
 bg.palette.ground;                              // palette names to draw the game's own things in
 ```
 
+**The base (0157).** Pieces that look right in any theme live once in the **base**, by kind (`BASE` and `BASE_GROUPS` in `ui/theme-starter.js`: sky, creatures,
+things to catch, buildings and edges, water). Every theme hands them over with its own swaps: `bg.base` is kind to slot, `bg.place(c, 'bird', x, y, size)`
+draws one centred on x, y. A theme may swap a kind for its own piece or take it away (Neon Night: `swap: { sun: null, cloud: 'wisp' }`) or tint it with a
+palette colour (`tint: { bird: 'night.sky' }`). `baseFor(name)` gives a theme's base without starting it. A theme's own pieces (its trees, strips, top-down set,
+creatures like the crab) stay with the theme. In 3D, `BASE_MODELS` (kit3d) names the Blender model for each base kind that has one.
+The slots kept their names: nothing was moved.
+
 `bg.draw` returns false when the pictures aren't there; the game then draws its own simple code fallback. `themePieces()` lists every theme's pieces by
 view (`THEME_KIT` in `ui/theme-starter.js` holds the palettes and top-down sets). A 3D game uses `startTheme3D(name, { W, H, dpr, pic })` from `kit3d`: the game
 passes its `pic` lookup and gets the theme's 3D place with the painted pieces on it.
