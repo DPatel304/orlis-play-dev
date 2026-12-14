@@ -110,8 +110,9 @@ test('a song already in place wins, and every other game with a theme plays its 
   assert.equal(songFor('apple-catch', 'spring'), songFor('leaf-pile'), 'Apple Catch plays Leaf Pile\'s song, not Spring\'s (owner, 2026-12-11)');
   assert.equal(songFor('pop-party-3d', 'spring'), SONGS['pop-party'], 'Pop Party 3D runs on Pop Party\'s schedule, so it plays Pop Party\'s song');
   assert.equal(hasSong('ninja-course'), true, 'Ninja Course has its instrumental (owner, 2026-12-08)');
-  /* each live theme's song: Autumn is Leaf Pile's (the owner), Spring Sky Painter's, and Summer, Winter and Neon Night their own */
-  assert.deepEqual(Object.keys(THEME_SONGS).sort(), ['autumn', 'neon', 'spring', 'summer', 'winter']);
+  /* each live theme's song: Autumn is Leaf Pile's (the owner), Spring Sky Painter's, and Summer and Winter their own, and Outer World Neon Night's old song (2026-12-14) */
+  assert.deepEqual(Object.keys(THEME_SONGS).sort(), ['autumn', 'outer', 'spring', 'summer', 'winter']);
+  assert.equal(themeSong('outer').src, SONGS['theme-neon'].src);
   for (const th of Object.keys(THEME_SONGS)) assert.ok(THEMES[th], `${th} is a theme (ui/themes.js)`);
   assert.equal(themeSong('autumn').src, SONGS['leaf-pile'].src);
   assert.equal(themeSong('spring').src, SONGS['sky-painter'].src);
@@ -120,7 +121,7 @@ test('a song already in place wins, and every other game with a theme plays its 
   assert.equal(SONGS['leaf-pile'].loop, undefined, 'the song itself is untouched: Leaf Pile\'s own round does not loop it');
   /* games say which theme they are in, and only themes that exist */
   for (const g of all) if (g.theme) assert.ok(THEMES[g.theme], `${g.id}: theme "${g.theme}" is not in ui/themes.js`);
-  for (const [id, th] of [['pips-way-home', 'winter'], ['snowman-rescue', 'winter'], ['save-the-harvest', 'spring'], ['leaf-pile', 'autumn'], ['keep-it-up', 'summer'], ['glow-beats', 'neon']])
+  for (const [id, th] of [['pips-way-home', 'winter'], ['snowman-rescue', 'winter'], ['save-the-harvest', 'spring'], ['leaf-pile', 'autumn'], ['keep-it-up', 'summer'], ['glow-beats', 'outer']])
     assert.equal(all.find(g => g.id === id).theme, th, `${id} is ${th}`);
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);

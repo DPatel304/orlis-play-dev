@@ -44,7 +44,7 @@ export const BORROWED = { 'apple-catch': 'leaf-pile', 'pop-party-3d': 'pop-party
    name it hands the theme starter, ui/theme-starter.js); with no song of its own or borrowed, it plays its theme's. Spring has Sky Painter's lazy
    ukulele, Autumn Leaf Pile's (the owner), and Summer, Winter and Neon Night their own (docs/songs/theme-*.plan.json). A theme with no song here
    leaves its games silent, as before. A theme's song loops and is not held to the game's clock (a round may run past it: Snowman Rescue has no timer). */
-export const THEME_SONGS = { spring: 'sky-painter', summer: 'theme-summer', autumn: 'leaf-pile', winter: 'theme-winter', neon: 'theme-neon' };
+export const THEME_SONGS = { spring: 'sky-painter', summer: 'theme-summer', autumn: 'leaf-pile', winter: 'theme-winter', outer: 'theme-neon' };   /* (Outer World took Neon Night's song when Glow Beats moved there, 2026-12-14) */
 const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => [th, Object.freeze({ ...SONGS[id], theme: th, loop: true })]));
 export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
 
