@@ -73,6 +73,9 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | Rock | matches | Same grey. 2D is seen from above, 3D from the side. |
 | Bunting fence | matches | Fixed 2026-12-13: the flags are the 2D bunting's teal, coral, yellow and orange (no navy, purple or green). |
 | Hedge | matches | Deep green clumps on a dark base, as 2D. |
+| Palm tree | matches | A curved ringed trunk, a crown of drooping green fronds and coconuts. The 3D crown is a little fuller than the painted one. |
+| Shell | matches | A peach scallop fan with coral ribs, standing on a small hinge, facing us as painted. |
+| Starfish | matches | A soft coral starfish facing us, pale dots along its arms, no face. |
 
 ### Outer World in 2D and 3D ([outer.jpg](outer.jpg))
 

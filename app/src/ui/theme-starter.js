@@ -68,7 +68,9 @@ export const THEME_KIT = {
     top: { ground: 'grass-top', path: 'sand-top', tree: 'tree-top', bush: 'bush-top', flowers: 'bush-flower-top', rock: 'rock-top',
       fence: 'fence-top', roof: 'roof-top', pond: 'pond-top' },
     own: { bush: 'blossom-bush' }, three: 'spring' },
-  summer: { palette: { sky: 'beach.sky', ground: 'beach.sand', leaf: 'meadow.fresh', accent: 'beach.umbrella' }, sky: { sun: 'sun', cloud: 'cloud-puffy' }, three: 'summer' },
+  summer: { palette: { sky: 'beach.sky', ground: 'beach.sand', leaf: 'meadow.fresh', accent: 'beach.umbrella' }, sky: { sun: 'sun', cloud: 'cloud-puffy' },
+    top: { ground: 'sand-top', water: 'sea-top', towel: 'towel-top', umbrella: 'umbrella-top', castle: 'sandcastle-top', rock: 'rock-top' },
+    own: { umbrella: 'umbrella', stall: 'beach-stall', rock: 'beach-rock', palm: 'palm-tree', shell: 'shell', starfish: 'starfish', castle: 'sandcastle' }, three: 'summer' },
   autumn: { palette: { sky: 'sky.high', ground: 'autumn.straw', leaf: 'autumn.amber', accent: 'autumn.rust' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
   winter: { palette: { sky: 'sky.mid', ground: 'earth.snow', leaf: 'meadow.deep', accent: 'toy.red' }, sky: { sun: 'sun', cloud: 'cloud-puffy' } },
   outer: { palette: { sky: 'sky.high', ground: 'meadow.grass', leaf: 'meadow.leaf', accent: 'toy.red' }, sky: {}, swap: { cloud: 'cloud-dino' } }

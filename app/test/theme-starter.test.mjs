@@ -28,7 +28,7 @@ test('the starter refuses what does not exist, so a game cannot quietly draw new
   assert.throws(() => startTheme('nowhere'), /no theme/);
   assert.throws(() => startTheme('spring', 'sideways'), /no view/);
   assert.throws(() => startTheme('spring', '3d'), /kit3d/);
-  assert.throws(() => startTheme('summer', 'top'), /no top-down pieces/);
+  assert.throws(() => startTheme('autumn', 'top'), /no top-down pieces/);   /* (Summer got its top-down set 2026-12-14) */
   assert.deepEqual(VIEWS, ['side', 'top', '25d', '3d']);
 });
 
