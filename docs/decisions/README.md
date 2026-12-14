@@ -182,4 +182,5 @@ Date: YYYY-MM-DD
 | 0156 | Home is a full-screen bento box while a season is on (Play again big, featured, Surprise me, more games, Make a game), with Cubo, and the rows by mood below it; amends 0149, replaces 0150 while a season is on | Accepted |
 | 0157 | A base set every theme shares (sky, creatures, things to catch, buildings, water; by kind), and theme sets that add only what makes the place; a theme may swap, remove or tint a base piece | Accepted |
 | 0158 | Every new asset is painted in 2D first (ComfyUI, the owner picks); its 3D model is then made in Blender to match the picked painting; amends 0153 for things that move a lot | Accepted |
+| 0159 | The move card sits on the left side, in the middle (1,4,3,3), in every game and for any number of players; amends 0034 | Accepted |
 | 0160 | Glow Beats plays on Outer World at night (painted hills dimmed in code); Neon Night is retired and its song is Outer World's; the glow pad moves into the 2D kit | Accepted |

@@ -3,7 +3,7 @@
    the shell (drawShellHud) lays the pieces out on the grid (grid.js), draws them, dims the quiet ones and bounces the changing ones.
 
    Fixed anchors (the same place in every game; a game may give one back, never move it):
-     clock (16,0,4,1, top right, no pill)   hint words (6,1,8,1; row 0 when there is no goal; they ease away after the start)   move card (1,7,3,3)
+     clock (16,0,4,1, top right, no pill)   hint words (6,1,8,1; row 0 when there is no goal; they ease away after the start)   move card (1,4,3,3; 0159)
    Docks (a game chooses what goes in; each has a cap):
      goal    (8,0,4,1)    one bar with three stars                              hud().goal    0..1, or { fill, color }
      corner  (1,0,6,4)    score pills (2 to a row), then chips and bars         hud().corner  [{ icon, value } | { icon, fill, color }]

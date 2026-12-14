@@ -18,7 +18,7 @@
 
 | Stage | What the child does | Move card | What it fills | Ends when |
 |---|---|---|---|---|
-| Winch | Roll the arms round each other ("the wheels on the bus") | `scrub` | spin bar (right rail, gold; one bar at a time, the move card is on the left, 0157) | full, or after 9 s |
+| Winch | Roll the arms round each other ("the wheels on the bus") | `scrub` | spin bar (right rail, gold; one bar at a time, the move card is on the left, 0159) | full, or after 9 s |
 | Hamster wheel | Run on the spot | `run` | speed bar (right rail, rose, in place of the spin bar) | full, or after 12 s |
 | Release rope | Both arms up | `reach` | how fast they came up sets the throw (weakest 0.4 of it) | arms up, or after 6 s |
 | Flight (10 s) | **Lean** to curve the ball a few metres; a gold ring on the ground shows where it will land; a small corner picture of Cubo leaning stands in for the child | `lean` | where in the plaza it lands, and so which little shop it bowls first | the ball lands |
