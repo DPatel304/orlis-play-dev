@@ -53,9 +53,9 @@ in Blender (tools/blender/pterry-dinos.py) to be the painted ones.
 | Blossom bush | matches | 2D is a top-down piece; the 3D bush has the same green, white and pink flowers. |
 | Mossy rocks | matches | Fixed 2026-12-13: an olive-grey boulder and a brown one with moss, as in 2D (the big rock was sandy peach). |
 | Fence | matches | Same three posts and two rails, same wood. |
-| Cottage | matches | Same door, windows and flower boxes. The 3D walls are a little greyer than 2D's warm cream. |
-| Butterfly | matches | Same blue fore wings and lilac hind wings with spots, dark body. The 3D blue is a little deeper than the 2D sky blue. |
-| Bluebird | matches | Same round blue bird, orange breast and beak. 3D blue is a little deeper and its orange breast smaller; reads as the same bird. |
+| Cottage | matches | Same door, windows and flower boxes. Fixed 2026-12-14: the 3D walls are the 2D warm cream (they were greyer). |
+| Butterfly | matches | Same blue fore wings and lilac hind wings with spots, dark body. Fixed 2026-12-14: the 3D fore wings are the 2D light sky blue (they were deeper). |
+| Bluebird | matches | Same round blue bird, orange breast and beak. Fixed 2026-12-14: the 3D body is the 2D bright sky blue and the orange breast is bigger, as painted. |
 | Strawberry | matches | Same smiling berry, yellow seeds, leaf crown. 3D is rounder than the 2D heart shape. |
 | Lily pond | matches | Lily pads, pink flower and reeds, all in one 3D pond. |
 
