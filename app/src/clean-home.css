@@ -429,16 +429,16 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.deep .hcubo{ opacity:0; }
 /* the box: a grid of fixed spots */
 .home.bentohome:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); height:calc(var(--u)*75.2); }
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ display:grid; grid-template-columns:repeat(5,calc(var(--u)*24)); grid-template-rows:repeat(3,calc(var(--u)*24)); gap:calc(var(--u)*1.6); scale:1; opacity:1; padding:0; margin:0; }
+.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ display:grid; grid-template-columns:repeat(4,calc(var(--u)*30)); grid-template-rows:repeat(3,calc(var(--u)*24)); gap:calc(var(--u)*1.6); scale:1; opacity:1; padding:0; margin:0; }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile{ width:auto; height:auto; aspect-ratio:auto; }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on{ transform:translateY(calc(var(--u)*-.6)) scale(1.05); }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile[data-slot="big"].on{ transform:translateY(calc(var(--u)*-.6)) scale(1.03); }
+/* (four columns since 2026-12-14, the owner: "get rid of the middle column"; home-model.js bentoItems) */
 .htile[data-slot="big"]{ grid-column:1 / 3; grid-row:1 / 3; }
-.htile[data-slot="f1"]{ grid-column:3; grid-row:1; } .htile[data-slot="f2"]{ grid-column:4; grid-row:1; }
-.htile[data-slot="f3"]{ grid-column:3; grid-row:2; } .htile[data-slot="f4"]{ grid-column:4; grid-row:2; }
-.htile[data-slot="tall"]{ grid-column:5; grid-row:1 / 3; }
-.htile[data-slot="m1"]{ grid-column:1; grid-row:3; } .htile[data-slot="m2"]{ grid-column:2; grid-row:3; } .htile[data-slot="m3"]{ grid-column:3; grid-row:3; }
-.htile[data-slot="wide"]{ grid-column:4 / 6; grid-row:3; }
+.htile[data-slot="top"]{ grid-column:3; grid-row:1; } .htile[data-slot="f1"]{ grid-column:3; grid-row:2; }
+.htile[data-slot="tall"]{ grid-column:4; grid-row:1 / 3; }
+.htile[data-slot="m1"]{ grid-column:1; grid-row:3; } .htile[data-slot="m2"]{ grid-column:2; grid-row:3; }
+.htile[data-slot="wide"]{ grid-column:3 / 5; grid-row:3; }
 /* Play again, bigger */
 .home.bentohome .htile[data-slot="big"] .getpill.again{ font-size:calc(var(--u)*3); }
 /* Surprise me: a big question mark */
@@ -472,3 +472,9 @@ body.remote .htile.kfocus{ outline:none; }
 @keyframes hmorebob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(calc(var(--u)*.9)); } }
 .home.calm .hmore{ animation:none !important; }
 @media (prefers-reduced-motion: reduce){ .home .hmore{ animation:none !important; } }
+
+/* ---------- the grid below the bento box (the owner, 2026-12-14; home-model.js gridY) ----------
+   Below the box every row is the same small size, like the All games page: three whole rows and the top of a fourth. No row grows; the lit tile still lifts with its ring.
+   (GRID_SCALE in home-model.js is the scale here.) */
+.home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:.72; opacity:1; }
+.home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-4.6); opacity:1; translate:0 0; }

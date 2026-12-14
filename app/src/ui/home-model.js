@@ -52,6 +52,17 @@ export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + RO
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
 
+/* The grid below the bento box (the owner, 2026-12-14: "when you scroll down it shows the 'all games' view with smaller tiles and 3 rows visible with the 4th row partially visible").
+   Below the box every row is drawn small (GRID_SCALE of a tile's full size, all the same size: no row grows), GRID_STEP apart, the first one in view at GRID_TOP; three rows are whole and a fourth
+   shows its title and the top of its tiles at the bottom edge. The page scrolls only when the focus would leave the three whole rows: `first` is the first row in view (row 0 is the box itself).
+     gridFirst(f)     -> the first row in view with the focus on row f (f >= 1)
+     gridY(k, f)      -> row k's y (where its tiles begin; units of the screen's height): off the top above `first`, off the bottom past the fourth
+     gridShown(k, f)  -> is row k in view (whole or the partial fourth) */
+export const GRID_TOP = 17, GRID_STEP = 25.5, GRID_SCALE = 0.72, GRID_ROWS = 4;
+export const gridFirst = (f) => Math.max(1, f - 2);
+export const gridY = (k, f) => GRID_TOP + GRID_STEP * (k - gridFirst(f));
+export const gridShown = (k, f) => k >= gridFirst(f) && k < gridFirst(f) + GRID_ROWS;
+
 /* The Play row's games (0097): `pool` the family's games on this PC (game objects, library order), `played` { id: when it was last played } (a number; larger is later),
    `last` the id of the game last played (it leads, tagged "Play again", even with no time kept for it). Then the games played, the latest first; then the never-played,
    in library order. A game is in the row once. */
@@ -65,14 +76,15 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
 }
 
 /* The bento box (0156; the owner, 2026-12-13: "Bento should fill the screen", picked from mock-ups, no All games tile, tiles of fixed shapes so a child always finds the same spot).
-   A fixed template of five columns and three rows; what is in each spot changes, the spots never do:
-       big  big  f1  f2  tall        big   the game last played (Play again), else the first of the family's games
-       big  big  f3  f4  tall        f1-f4 featured: the season's games, then the family's other games in the Play row's order
-       m1   m2   m3  wide wide       tall  Surprise me (a game picked at random);  m1-m3 more of the family's games, the latest played first
-                                     wide  Make a game for a player who may make one, else Get more games (Discover)
-   With fewer games the m spots that have no game become one Get more games tile across them (when Discover is there). Everything else is below the box, in rows.
+   The owner, 2026-12-14: "bento looks a bit busy, I think we can get rid of the middle column" (mock-up option A), with "Find new games" at the top of the third column.
+   A fixed template of four columns and three rows; what is in each spot changes, the spots never do:
+       big  big  top  tall       big   the game last played (Play again), else the first of the family's games
+       big  big  f1   tall       top   Find new games (Discover) when it is there, else a featured game;  f1  featured: the season's games, then the family's other games in the Play row's order
+       m1   m2   wide wide       tall  Surprise me (a game picked at random);  m1, m2  more of the family's games, the latest played first
+                                 wide  Make a game for a player who may make one, else one more of the family's games
+   Every game is also in the grid below the box (home.js, gridY).
      play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages */
-export const BENTO_SLOTS = ['big', 'f1', 'f2', 'f3', 'f4', 'tall', 'm1', 'm2', 'm3', 'wide'];
+export const BENTO_SLOTS = ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide'];
 export function bentoItems({ play = [], featured = [], discover = false, make = false } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g);
   if (!games.length) return [];
@@ -80,20 +92,20 @@ export function bentoItems({ play = [], featured = [], discover = false, make = 
   const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
   take(games[0], 'big');
   const byId = new Map(games.map(i => [i.g.id, i]));
-  const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, 4);
-  feat.forEach((i, k) => take({ kind: 'game', g: i.g }, 'f' + (k + 1)));
+  const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, discover ? 1 : 2);
+  if (discover) out.push({ kind: 'discover', slot: 'top' });
+  feat.forEach((i, k) => take({ kind: 'game', g: i.g }, discover || k === 1 ? 'f1' : 'top'));
   if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
-  const more = games.filter(i => !used.has(i.g.id)).slice(0, 3);
-  more.forEach((i, k) => take({ kind: 'game', g: i.g }, 'm' + (k + 1)));
-  const wide = make ? { kind: 'slot', slot: 'wide' } : discover ? { kind: 'discover', slot: 'wide' } : null;
-  if (more.length < 3 && discover && !(wide && wide.kind === 'discover')) out.push({ kind: 'discover', slot: 'm' + (more.length + 1), span: 3 - more.length });
-  if (wide) out.push(wide);
-  return out;
+  const more = games.filter(i => !used.has(i.g.id)).slice(0, make ? 2 : 3);
+  more.forEach((i, k) => take({ kind: 'game', g: i.g }, ['m1', 'm2', 'wide'][k]));
+  if (make) out.push({ kind: 'slot', slot: 'wide' });
+  /* (in template order: top before f1) */
+  return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
 }
 
-/* The spots of the bento box on its grid (columns 1-5, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
+/* The spots of the bento box on its grid (columns 1-4, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
    column (or row) it came in on when the tile is wider (or taller) than one. Returns the index of the tile there, or null at the box's edge (down from its bottom row: the rows below; up: Cubo's face). */
-const SPOT = { big: [1, 2, 1, 2], f1: [3, 3, 1, 1], f2: [4, 4, 1, 1], f3: [3, 3, 2, 2], f4: [4, 4, 2, 2], tall: [5, 5, 1, 2], m1: [1, 1, 3, 3], m2: [2, 2, 3, 3], m3: [3, 3, 3, 3], wide: [4, 5, 3, 3] };
+const SPOT = { big: [1, 2, 1, 2], top: [3, 3, 1, 1], f1: [3, 3, 2, 2], tall: [4, 4, 1, 2], m1: [1, 1, 3, 3], m2: [2, 2, 3, 3], wide: [3, 4, 3, 3] };
 export function bentoCells(item){
   const s = item && SPOT[item.slot]; if (!s) return null;
   const [c0, c1, r0, r1] = s;

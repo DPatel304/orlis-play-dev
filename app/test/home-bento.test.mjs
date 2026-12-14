@@ -1,4 +1,4 @@
-/* The bento Home's box (0156; home-model.js bentoItems, bentoMove): a fixed template of spots, filled in order; with fewer games the empty spots become one Get more games tile; the remote
+/* The bento Home's box (0156, four columns since 2026-12-14; home-model.js bentoItems, bentoMove): a fixed template of spots, filled in order; the remote
    moves one cell at a time, on the column or row it came in on. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,43 +7,53 @@ const { bentoItems, bentoMove, bentoCells, playItems, BENTO_SLOTS } = await impo
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
 const slots = (items) => items.map(i => i.slot);
 
-test('52 games: Play again big, four featured (the season\'s first), Surprise me, three more, Make a game wide', () => {
+test('52 games: Play again big, Find new games, one featured (the season\'s first), Surprise me, two more, Make a game wide (four columns, 2026-12-14)', () => {
   const pool = games(52);
   const play = playItems({ pool, last: 'g7' });
   const box = bentoItems({ play, featured: [pool[30], pool[7], pool[31]], discover: true, make: true });
-  assert.deepEqual(slots(box), ['big', 'f1', 'f2', 'f3', 'f4', 'tall', 'm1', 'm2', 'm3', 'wide']);
+  assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
   assert.equal(box[0].g.id, 'g7'); assert.ok(box[0].again, 'the big spot is Play again');
-  assert.deepEqual(box.slice(1, 5).map(i => i.g.id), ['g30', 'g31', 'g0', 'g1'], 'the season\'s games first (not the last played again), then the Play row\'s order');
-  assert.equal(box[5].kind, 'surprise');
-  assert.deepEqual(box.slice(6, 9).map(i => i.g.id), ['g2', 'g3', 'g4']);
-  assert.equal(box[9].kind, 'slot');
-  assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 8, 'no game twice');
+  assert.equal(box[1].kind, 'discover', 'Find new games tops the third column');
+  assert.equal(box[2].g.id, 'g30', 'the season\'s first game (not the last played again)');
+  assert.equal(box[3].kind, 'surprise');
+  assert.deepEqual(box.slice(4, 6).map(i => i.g.id), ['g0', 'g1']);
+  assert.equal(box[6].kind, 'slot');
+  assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 4, 'no game twice');
 });
 
-test('4 games: the same shapes; the spots with no game become one Get more games tile across them; no Make a game: Get more games is the wide spot', () => {
-  const box = bentoItems({ play: playItems({ pool: games(4) }), discover: true, make: true });
-  assert.deepEqual(slots(box), ['big', 'f1', 'f2', 'f3', 'tall', 'm1', 'wide']);
-  const more = box.find(i => i.slot === 'm1');
-  assert.equal(more.kind, 'discover'); assert.equal(more.span, 3);
-  assert.deepEqual(bentoCells(more), [1, 3, 3, 3]);
-  const noMake = bentoItems({ play: playItems({ pool: games(9) }), discover: true, make: false });
-  assert.equal(noMake.find(i => i.slot === 'wide').kind, 'discover');
-  assert.ok(!noMake.some(i => i.slot.startsWith('m') && i.kind === 'discover'), 'enough games: no second Get more games');
+test('no Discover: two featured games in the third column; no Make a game: one more game is the wide spot', () => {
+  const box = bentoItems({ play: playItems({ pool: games(9) }), discover: false, make: false });
+  assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
+  assert.ok(box.filter(i => i.slot !== 'tall').every(i => i.kind === 'game'), 'all games, and Surprise me');
+  assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 6, 'no game twice');
   assert.deepEqual(bentoItems({ play: [] }), [], 'no games: no box');
-  assert.ok(BENTO_SLOTS.length === 10);
+  assert.equal(BENTO_SLOTS.length, 7);
 });
 
 test('the remote in the box: one cell over from the lit tile\'s edge, on the column it came in on; null at the edges', () => {
   const box = bentoItems({ play: playItems({ pool: games(20) }), discover: true, make: true });
   const at = (slot) => box.findIndex(i => i.slot === slot), go = (from, dir, anchor) => { const r = bentoMove(box, at(from), dir, anchor); return r ? box[r.idx].slot : null; };
-  assert.equal(go('big', 'right'), 'f1');
-  assert.equal(go('f2', 'right'), 'tall');
+  assert.equal(go('big', 'right'), 'top');
+  assert.equal(go('big', 'right', { r: 2 }), 'f1', 'on the row it came in on');
+  assert.equal(go('top', 'right'), 'tall');
+  assert.equal(go('top', 'down'), 'f1');
   assert.equal(go('tall', 'down'), 'wide', 'down from the tall Surprise me is the wide spot under it');
   assert.equal(go('wide', 'down'), null, 'down from the bottom row: out of the box (to the rows)');
   assert.equal(go('big', 'up'), null, 'up from the top: out of the box (to Cubo\'s face)');
   assert.equal(go('big', 'down'), 'm1');
   assert.equal(go('big', 'down', { c: 2 }), 'm2', 'on the column it came in on');
-  assert.equal(go('m3', 'up'), 'f3');
-  assert.equal(go('wide', 'up', { c: 5 }), 'tall');
+  assert.equal(go('f1', 'down'), 'wide');
+  assert.equal(go('wide', 'up', { c: 4 }), 'tall');
   assert.equal(go('m1', 'left'), null);
+});
+
+test('below the box, the grid: three whole rows and the top of a fourth; it scrolls only when the focus would leave the three whole rows', async () => {
+  const { gridY, gridShown, GRID_TOP, GRID_STEP } = await import('../src/ui/home-model.js');
+  assert.equal(gridY(1, 1), GRID_TOP, 'the first row below the box at the top');
+  assert.deepEqual([1, 2, 3, 4, 5].filter(k => gridShown(k, 1)), [1, 2, 3, 4], 'three whole rows and a fourth peeking');
+  assert.equal(gridY(1, 3), GRID_TOP, 'focus on the third row: no scroll yet');
+  assert.equal(gridY(2, 4), GRID_TOP, 'focus on the fourth row: the page moves up a row');
+  assert.ok(gridY(4, 1) + 19 > 100 && gridY(4, 1) < 100, 'the fourth row is only partly on screen');
+  assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
+  assert.equal(GRID_STEP, 25.5);
 });

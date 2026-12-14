@@ -46,7 +46,7 @@ import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -327,7 +327,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.classList.add('surprise'); el.querySelector('.hname').textContent = 'Surprise me';
       el.insertAdjacentHTML('beforeend', '<span class="qm" aria-hidden="true">?</span>');
     } else if (item.kind === 'discover'){
-      el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = item.slot ? 'Get more games' : 'Discover';
+      el.classList.add('disc'); el.insertAdjacentHTML('beforeend', twoSquares('dm')); el.querySelector('.hname').textContent = item.slot ? 'Find new games' : 'Discover';
     } else if (item.kind === 'slot'){
       /* an open slot in Create: a frosted tile, a dashed outline, a plus in a soft disc, "Make a game" (0097) */
       el.classList.add('slot'); if (item.wide) el.classList.add('bento', 'b15'); el.querySelector('.hname').textContent = item.full ? 'Slots full' : 'Make a game';
@@ -500,22 +500,27 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y) and the next row peeks at the bottom edge; below it the box is gone and the rows are as on today's Home, without Cubo */
     const onBox = bentoOn && rows[0].id === 'bento' && r === 0;
     if (bentoOn) s.classList.toggle('deep', !onBox);
+    const grid = bentoOn && rows[0].id === 'bento' && !onBox && !discovering;
+    s.classList.toggle('hgrid', grid);
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
     /* the rows (0097): the focused row at full size, the other rows smaller (.cur is the big one); the rows above scroll up off screen, the one below only
        peeks at the bottom edge, any more are below the screen (rowY: any number of rows). Each row's place is its --y, and moves with a smooth slide. Discover is the same. */
     rowsEl.style.setProperty('--first', Math.max(0, r - 1));
     tiles.forEach((rowTiles, k) => {
       const sec = rowTiles[0].sec;
-      sec.style.setProperty('--y', bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1);
+      /* (below the box, the grid: every row small, three whole and a fourth partly in view; home-model.js gridY) */
+      const y = bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grid ? gridY(k, r) : rowY(k, r);
+      sec.style.setProperty('--y', y); sec.classList.toggle('cur', k === r);
+      sec.classList.toggle('away', grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
     });
-    s.classList.toggle('more-below', !discovering && r < tiles.length - 1);
+    s.classList.toggle('more-below', !discovering && !grid && r < tiles.length - 1);
   }
   function slide(t){
     if (!t) return;
     if (t.item.slot){ t.rowEl.style.transform = ''; return; }     /* (the bento box fits the screen: it never slides) */
     /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
-    const k = discovering ? 1 : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
+    const k = discovering ? 1 : s.classList.contains('hgrid') ? GRID_SCALE : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
     const over = t.el.offsetLeft + t.el.offsetWidth + t.el.offsetWidth * 0.3 - view;
     t.rowEl.style.transform = `translateX(${-Math.max(0, over)}px)`;
   }
