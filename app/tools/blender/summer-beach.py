@@ -334,9 +334,53 @@ def stall():
         x0, x1 = -0.85 + 1.7 * k / n, -0.85 + 1.7 * (k + 1) / n
         rbox('roof', (x1 - x0, 0.05, 1.08), ((x0 + x1) / 2, 2.0, -0.04), R if k % 2 == 0 else Wh, 0.01, rot=(0.12, 0, 0))
 
+# ---------- the Summer pieces painted 2026-12-14 (palm-tree, shell, starfish), each matched to its painting (0158) ----------
+def palm_tree():
+    """a friendly palm: a curved ringed trunk, a full crown of drooping fronds, three coconuts"""
+    pts = [(0.0, 0.0, 0, 0.13), (0.06, 0.8, 0, 0.11), (0.2, 1.6, 0, 0.09), (0.42, 2.3, 0, 0.08)]
+    loft('trunk', pts, 'room.woodDark')
+    for k in range(9):   # the rings: darker bands up the trunk
+        t = (k + 0.5) / 9; y = 2.3 * t; x = 0.42 * t ** 1.8
+        prim('ring', lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.105 - 0.03 * t, minor_radius=0.026, major_segments=16, minor_segments=5), 'room.woodDeep', (x, y, 0))
+    top = (0.42, 2.32, 0)
+    for k in range(10):
+        a = k / 10 * TAU + 0.2; dx, dz = math.cos(a), math.sin(a) * 0.75; L = 1.15 + 0.15 * (k % 2)
+        tip = (top[0] + dx * L, top[1] - 0.45, top[2] + dz * L); mid = (top[0] + dx * L * 0.5, top[1] + 0.2, top[2] + dz * L * 0.5)
+        sx, sz = -dz * 0.32, dx * 0.32
+        front = [(top[0] - sx * 0.2, top[1], top[2] - sz * 0.2), (mid[0] - sx, mid[1] - 0.02, mid[2] - sz), tip]
+        back = [(top[0] + sx * 0.2, top[1], top[2] + sz * 0.2), (mid[0] + sx, mid[1] - 0.02, mid[2] + sz), tip]
+        wing(front, back, 'summer.hedgeLight' if k % 2 else 'meadow.fresh', thick=0.03)
+    for dx, dz in ((-0.1, 0.1), (0.1, 0.12), (0.0, -0.06)):
+        ball('coconut', (top[0] + dx, top[1] - 0.12, top[2] + dz), 0.1, 'room.woodDeep')
+
+def shell():
+    """a scallop shell standing up facing us: a peach fan with coral ribs, on a small hinge"""
+    o = prim('fan', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.45), 'earth.peach', (0, 0.18, 0), (1.0, 0.9, 0.22))
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for v in bm.verts:
+        if v.co.z < 0.18: v.co.z = 0.18
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.005); bm.to_mesh(o.data); bm.free()
+    for k in range(9):
+        a = math.radians(-72 + k * 18)
+        prim('rib', lambda: bpy.ops.mesh.primitive_cube_add(size=1), 'summer.flag',
+             (math.sin(a) * 0.22, 0.18 + math.cos(a) * 0.2, 0.075), (0.035, 0.4, 0.04), rot=(0, 0, -a))
+    prim('hinge', lambda: bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.16, radius2=0.08, depth=0.16), 'earth.peach', (0, 0.08, 0.0), (1.0, 1.0, 0.4), rot=(0, 0.785, 0))
+
+def starfish():
+    """a soft coral starfish standing up facing us, as painted, pale dots along its arms, no face"""
+    c = (0, 0.48, 0)
+    ball('middle', c, 0.14, 'outer.coral', (1, 1, 0.33))
+    for k in range(5):
+        a = math.pi / 2 + k * TAU / 5; d = (math.cos(a), math.sin(a))
+        prim('arm', lambda: bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.13, radius2=0.03, depth=0.4), 'outer.coral',
+             (c[0] + d[0] * 0.22, c[1] + d[1] * 0.22, 0), (1, 1, 0.45), rot=(0, 0, a - math.pi / 2))
+        for r in (0.14, 0.26, 0.36):
+            ball('dot', (c[0] + d[0] * r, c[1] + d[1] * r, 0.05 - r * 0.06), 0.02, 'earth.peach')
+
 THINGS = {
     'summer-sandcastle': sandcastle, 'summer-crab': crab, 'summer-seagull': seagull, 'summer-dolphin': dolphin,  # 'summer-ball' retired 2026-12-14: one ball everywhere, the base toy ball (play-pieces.py base-ball)
     'summer-umbrella': umbrella, 'summer-rock': rock, 'summer-fence': bunting_fence, 'summer-hedge': hedge, 'summer-stall': stall,
+    'summer-palm': palm_tree, 'summer-shell': shell, 'summer-starfish': starfish,
 }
 
 # ---------- the light, baked into each vertex (as the Spring meadow; a thing is baked over a sand ground that is then taken away) ----------

@@ -145,6 +145,9 @@ export function dolphin(c, x, y, s, lean = -0.5){
 
 /* ---------- the beach umbrella (no longer on the beach, owner 2026-12; kept for the kit): pale-coral and white panels, tilted a little, a pale pole (scenery: no edge). (x, y) is where the pole meets the sand; s is its height ---------- */
 export function umbrella(c, x, y, s, tilt = -0.12){
+  /* the painted umbrella (Summer, 2026-12-14) when the pictures are on; the code umbrella below is the fallback */
+  const im = aiOn('umbrella') && pic('umbrella');
+  if (im){ const w = s * im.width / im.height; c.save(); c.translate(x, y); c.rotate(tilt * 0.5); c.drawImage(im, -w / 2, -s, w, s); c.restore(); return; }
   c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s);
   c.fillStyle = alpha('shade.shadow', 0.08); c.save(); c.rotate(-tilt); c.beginPath(); c.ellipse(0.1, 0.0, 0.36, 0.05, 0, 0, TAU); c.fill(); c.restore();
   c.strokeStyle = color('beach.sandDeep', 'shade'); c.lineWidth = 0.025; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -0.86); c.stroke();

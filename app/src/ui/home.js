@@ -41,7 +41,7 @@ import { shotOf, shotImage, makeShots } from './shots.js';
 import { makeCover, generatedArt, hasArt } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
-import { BLURB, iconOf, HIDDEN, openProfileSheet } from './menu.js';
+import { BLURB, iconOf, HIDDEN, onShow, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
@@ -127,7 +127,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const waiting = account.waiting;
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
   const labs = showHidden || (account.isOwner && testGamesOn()) ? LABS : [];   /* (the test games: Settings > Testing > Test games) */
-  const pool = GAMES.concat(labs).filter(g => (showHidden || !HIDDEN.has(g.id)) && (!waiting || STARTER_GAMES.includes(g.id)));
+  const pool = GAMES.concat(labs).filter(g => (showHidden || onShow(g)) && (!waiting || STARTER_GAMES.includes(g.id)));
   /* Discover's games not on this PC yet: a stand-in each that knows its entry (this week's featured first) */
   const standIn = (e) => ({ id: e.id, name: e.name, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'), store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '' }, discover: e });
   const games = waiting ? [] : ((week.store && week.store.games) || []);
@@ -344,7 +344,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const p = howYouPlay(item.g, { cap: pose.cap }).find(x => x.id === 'players');
       if (p){ const b = h('span', 'pbadge'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label); b.appendChild(iconEl('people', 96, color('earth.snow'))); b.append(p.text); el.appendChild(b); if (el.querySelector('.tabmark, .mkby')) b.classList.add('nudge'); }
     }
-    if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } }
+    if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } else if (el.classList.contains('disc')) el.classList.add('one'); }   /* (one: a Get more games tile one spot wide, whose name wraps: its squares go bottom right) */
     return t;
   };
   rows.forEach((r, ri) => {

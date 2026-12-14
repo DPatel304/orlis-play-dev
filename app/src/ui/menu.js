@@ -8,7 +8,7 @@ import { faceOf } from './avatar-maker.js';
 import { openTrustedPhones } from './trusted-phones.js';
 import { createTrust } from '../session/trust.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
-import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch } from './testing.js';
+import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, themeFocusOn, setThemeFocus } from './testing.js';
 import { setCamPlace } from '../tracking/switches.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
@@ -128,7 +128,17 @@ export function looks(g){
 }
 
 /* Games kept off the home screen for now (still there, just not shown). */
-export const HIDDEN = new Set(['last-known-position', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'save-the-harvest']);   /* (sleepy-bear: hidden for Rocket Race, owner 2026-12-02) */
+export const HIDDEN = new Set(['last-known-position', 'animal-gym']);   /* (Sleepy Bear, Stack It High and Save the Harvest came back for the Spring playtest, the owner 2026-12-14: "Yes, put those three back please") */
+/* Each game's theme: its own `theme`, else this list (games whose art picks its world itself). */
+export const THEME_OF = { 'ptero-flight': 'outer', 'last-known-position': 'outer', 'lost-alien-ship': 'outer', 'tiny-dash': 'playroom', 'strike-a-pose': 'playroom',
+  'paint-plane': 'sketchbook', 'tumble-town': 'candy', 'ninja-course': 'spring' };
+export const themeOf = (g) => (g && (g.theme || THEME_OF[g.id])) || null;
+/* The theme focus (the owner, 2026-12-14, for playtesting): while it is on (Settings > Testing > Theme focus), Home and All games show only these themes' games.
+   Nothing is removed: turn it off and every game is back. */
+export const FOCUS_THEMES = ['spring', 'summer'];
+export const inFocus = (g) => !themeFocusOn() || FOCUS_THEMES.includes(themeOf(g));
+/* on Home and All games: not HIDDEN and in the theme focus */
+export const onShow = (g) => !HIDDEN.has(g.id) && inFocus(g);
 /* What's been played lately, newest first (Jump back in). */
 const RECENT = 'orlis.recent';
 export const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r : []; } catch { return []; } };
@@ -246,6 +256,8 @@ function settings(onRecalibrate){
     const nm = h('span', 'setname', name);
     if (hint){ nm.appendChild(h('span', 'sethint', hint)); hint = null; }        /* (one plain line under the name, set just before the row) */
     r.append(nm, c);
+    /* (a choice of many - Home season's six - goes on its own line under the name, so it neither squeezes the name nor runs off the card: the overnight playtest, 2026-12-14) */
+    if (ctl.some(x => x && x.classList && x.classList.contains('seg') && x.children.length > 4)) r.classList.add('wide');
     card.appendChild(r);
     return c;
   };
@@ -371,6 +383,12 @@ function settings(onRecalibrate){
     tmark();
     hint = 'Adds the test games to My library.';
     row('Test games', tseg);
+    /* the theme focus (ui/menu.js FOCUS_THEMES): on, Home and All games show only Spring and Summer games */
+    const fseg = h('div', 'seg'), FO = [[true, 'Spring and Summer'], [false, 'All themes']];
+    for (const [v, name] of FO) fseg.appendChild(small(name, () => { if (themeFocusOn() === v) return; sfx.select?.(); setThemeFocus(v); fadeOutLayer(s); }, 'hands'));
+    FO.forEach(([v], i) => fseg.children[i].classList.toggle('chosen', themeFocusOn() === v));
+    hint = 'Which games Home and All games show. Spring and Summer hides the rest for playtesting.';
+    row('Theme focus', fseg);
     /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
     hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning({ under: s }); }, 'hands'));

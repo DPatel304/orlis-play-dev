@@ -10,6 +10,7 @@
 .setsheet .setgroup:first-of-type{ margin-top:0; }
 .setsheet .setrow{ display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u)*3); min-height:calc(var(--u)*11); padding:calc(var(--u)*1.6) calc(var(--u)*3.4); margin-top:calc(var(--u)*1); border:0; border-radius:calc(var(--u)*2.4); background:var(--glass-lo); box-shadow:none; }
 .setsheet .setgroup + .setrow{ margin-top:0; }
+.setsheet .setrow.wide{ flex-wrap:wrap; row-gap:calc(var(--u)*1.6); } .setsheet .setrow.wide .setname{ flex:1 0 100%; }
 .setname{ font:700 calc(var(--u)*4) var(--ui); color:var(--surface); display:flex; flex-direction:column; gap:calc(var(--u)*.4); }
 .sethint{ font:600 calc(var(--u)*2.8) var(--ui); color:var(--surface); opacity:.75; }
 .setctl{ gap:calc(var(--u)*1.4); }

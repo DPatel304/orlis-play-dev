@@ -44,3 +44,16 @@ test('Cubo lands on the hedge and the fence rail with one jump, and the beach ba
   for (let i = 0; i < 180; i++){ stepCubo(B, 1 / 60, i < 40 ? 1 : 0, 0, i === 0, SOLIDS); top = Math.max(top, B.y); }
   assert.ok(B.bounced >= 1 && top > 2.2, 'the ball bounced Cubo high: ' + top.toFixed(2));
 });
+
+test('Cubo starts on open sand in both sandboxes, and walks off either way with the arrow keys alone (no jump)', async () => {
+  const spring = (await import('../src/games/spring-sandbox/game.js')).default;
+  for (const g of [game, spring]){
+    const inst = g.create(1), C0 = inst.cubos[0];
+    assert.ok(!inst.L.solids.some(s => C0.x > s.x0 - 0.3 && C0.x < s.x1 + 0.3 && C0.z > s.z0 - 0.3 && C0.z < s.z1 + 0.3), `${g.id}: Cubo starts clear of every solid thing`);
+    for (const mx of [-1, 1]){
+      const i2 = g.create(1); i2.input = { x: mx, z: 0, jump: false }; const x0 = i2.cubos[0].x;
+      for (let i = 0; i < 30; i++) i2.step(1 / 30, 1920, 1080);
+      assert.ok(Math.abs(i2.cubos[0].x - x0) > 0.5, `${g.id}: one second of ${mx < 0 ? 'left' : 'right'} moves Cubo`);
+    }
+  }
+});
