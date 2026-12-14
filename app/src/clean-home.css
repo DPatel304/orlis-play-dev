@@ -458,3 +458,17 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .htile[data-slot] .pbadge .oicon{ width:calc(var(--u)*2.3); height:calc(var(--u)*2.3); }
 .home.bentohome .htile[data-slot] .pbadge.nudge{ right:calc(var(--u)*7.4); }
 .home.bentohome .htile[data-slot='big'] .pbadge{ font-size:calc(var(--u)*2.5); right:calc(var(--u)*1.6); top:calc(var(--u)*1.6); }
+
+/* ---------- "more below" (the owner, 2026-12-14, mockup option A) ----------
+   The row under the focused one no longer peeks in at the bottom edge (it keeps its place, so it still slides up when the focus moves down, but it is see-through until then).
+   Instead a small frosted round button with a down arrow sits at the bottom centre and bobs gently, only while there is a row below. */
+.home:not(.discover) .hsec.peeking{ opacity:0; pointer-events:none; }
+.home .hmore{ position:absolute; left:50%; bottom:calc(var(--u)*2.6); width:calc(var(--u)*7.6); height:calc(var(--u)*7.6); margin-left:calc(var(--u)*-3.8); border-radius:50%;
+  background:rgba(255,255,255,.28); backdrop-filter:blur(6px); box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.6) rgba(0,0,0,.18); pointer-events:none; z-index:5;
+  opacity:0; transition:opacity .3s var(--ease); }
+.home .hmore::before{ content:''; position:absolute; left:50%; top:42%; width:calc(var(--u)*2.4); height:calc(var(--u)*2.4); border:solid #fff; border-width:0 calc(var(--u)*.75) calc(var(--u)*.75) 0;
+  border-radius:calc(var(--u)*.3); transform:translate(-50%,-50%) rotate(45deg); filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.3) rgba(0,0,0,.2)); }
+.home.more-below .hmore{ opacity:1; animation:hmorebob 2.4s ease-in-out infinite; }
+@keyframes hmorebob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(calc(var(--u)*.9)); } }
+.home.calm .hmore{ animation:none !important; }
+@media (prefers-reduced-motion: reduce){ .home .hmore{ animation:none !important; } }

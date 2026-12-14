@@ -241,6 +241,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (!still0) cuboT = setInterval(drawCubo, 125);
   }
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
+  /* (the owner, 2026-12-14: "instead of showing the first row, just an arrow down or something more subtle": the row below no longer peeks; a round arrow at the bottom says there is more) */
+  s.append(h('div', 'hmore'));
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -507,6 +509,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       sec.style.setProperty('--y', bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : rowY(k, r)); sec.classList.toggle('cur', k === r); sec.classList.toggle('away', !rowShown(k, r)); sec.classList.toggle('peeking', k === r + 1);
       sec.classList.remove('peek');
     });
+    s.classList.toggle('more-below', !discovering && r < tiles.length - 1);
   }
   function slide(t){
     if (!t) return;
