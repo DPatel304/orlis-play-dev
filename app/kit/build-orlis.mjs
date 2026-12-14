@@ -6,18 +6,20 @@
    runtime (kit/runtime/): it runs sealed off from the app, so where it
    would reach the camera engine or the sound engine it gets the runtime's
    stand-ins instead - the players' body points, sent in by the app, and
-   sound requests, sent out. Everything else it uses (the avatars, the
-   shared bits) it carries. The result goes to dist-games/, and into the
+   sound requests, sent out. The kit itself (the avatars, the palette, the
+   shared bits) comes from the shared kit library the app holds
+   (kit/runtime/lib.js, kit 3), so the file carries only the game's own code. The result goes to dist-games/, and into the
    server's starter games (server/starter/), so a new Orlis Server comes
    with it. */
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT = 2;           /* the sandbox's messages (kit/runtime/main.js); src/kit.js says what the app speaks */
+const KIT = 3;           /* the sandbox's messages (kit/runtime/main.js); src/kit.js says what the app speaks */
+const FULL_KIT = 2;      /* a game that carries its own copy of the kit (see bundleGame): it runs on kit 2 apps too */
 
 /* App files a game never gets inside the sandbox: their stand-ins. */
 const STANDIN = {
@@ -65,6 +67,7 @@ export const PACKAGES = {
 
 const SRC = resolve(root, 'src') + '/';
 const KEEP = new Set([resolve(root, 'src/ui/paper-cut.js')]);
+const VOICE_LINES = resolve(root, 'src/audio/voice-lines.js');
 const standIns = {
   name: 'orlis-stand-ins',
   setup(b){
@@ -72,9 +75,17 @@ const standIns = {
       if (!args.resolveDir || /^[@a-z]/i.test(args.path) && !args.path.startsWith('.')) return;
       const full = resolve(args.resolveDir, args.path);
       if (STANDIN[full]) return { path: STANDIN[full] };
+      if (full === VOICE_LINES) return { path: full, namespace: 'orlis-voice-times' };
       /* The app's own modules are pure (they declare things; nothing runs on import) apart from KEEP, so a game built through the kit
          (kit/index.js re-exports the whole platform) carries only the parts it uses, as when it imported them one by one (0140). */
       if (full.startsWith(SRC) && !KEEP.has(full)) return { path: full, sideEffects: false };
+    });
+    /* The recorded lines without their sound: a sealed game has nothing to play them with (no Audio in its worker; the app says a
+       game's words itself), but it still reads how long each line is (lineTime). About 390 KB less. */
+    b.onLoad({ filter: /.*/, namespace: 'orlis-voice-times' }, async () => {
+      const { LINES } = await import(pathToFileURL(VOICE_LINES).href);
+      const times = Object.fromEntries(Object.entries(LINES).map(([k, v]) => [k, { who: v.who, secs: v.secs, mp3: '' }]));
+      return { loader: 'js', contents: `export const LINES = ${JSON.stringify(times)};` };
     });
   }
 };
@@ -85,25 +96,64 @@ const standIns = {
    address that resolves is all that is needed. */
 export const SANDBOX_BASE = 'orlis-sandbox://game/game.js';
 
-/* The game bundled with the runtime into one script (no files written). */
-export async function bundleGame(id){
+const KIT_INDEX = resolve(root, 'kit/index.js');
+const common = {
+  bundle: true, format: 'iife', target: 'es2020',
+  minify: true, write: false, legalComments: 'none', logLevel: 'warning',
+  define: { 'import.meta.url': JSON.stringify(SANDBOX_BASE) }
+};
+
+/* The shared kit library (kit/runtime/lib.js): the whole kit and the runtime, in one script that ships with the app. */
+export async function bundleLib(){
+  const out = await build({ ...common, entryPoints: [join(root, 'kit/runtime/lib.js')], plugins: [standIns] });
+  return out.outputFiles[0].text;
+}
+
+/* A kit 3 game: where it imports the kit it reads the shared library instead (self.__orlisKit, put in front of it by the app),
+   so it carries only its own folder. Anything else it reaches outside its folder (kit/3d.js, an app file) is noted, and then the
+   game is built the old way instead, with its own copy of everything (kit 2): one copy of each part, never two. */
+const fromLib = (own, strays) => ({
+  name: 'orlis-kit-library',
+  setup(b){
+    b.onResolve({ filter: /.*/ }, (args) => {
+      if (!args.resolveDir || /^[@a-z]/i.test(args.path) && !args.path.startsWith('.')){ if (args.kind !== 'entry-point') strays.add(args.path); return; }
+      const full = resolve(args.resolveDir, args.path);
+      if (full === KIT_INDEX) return { path: 'kit', namespace: 'orlis-kit' };
+      if (!full.startsWith(own)) strays.add(full);
+    });
+    b.onLoad({ filter: /.*/, namespace: 'orlis-kit' }, () => ({ loader: 'js', contents: 'module.exports = self.__orlisKit.kit;' }));
+  }
+});
+
+/* The game bundled into one script (no files written): { pkg, code, kit }. With the shared library (kit 3) when the game imports
+   only the kit and its own folder; otherwise (or with { shared: false }) with the runtime and the kit parts it uses inside it (kit 2). */
+export async function bundleGame(id, { shared = true } = {}){
   const pkg = PACKAGES[id];
   if (!pkg) throw new Error(`no package called ${id} (have: ${Object.keys(PACKAGES).join(', ')})`);
+  const entry = join(root, pkg.entry);
+  if (shared){
+    const strays = new Set();
+    const out = await build({
+      ...common,
+      stdin: { contents: `import game from ${JSON.stringify(entry)};\nself.__orlisKit.run(game);`, resolveDir: root, loader: 'js' },
+      plugins: [fromLib(dirname(entry) + '/', strays)]
+    });
+    if (!strays.size) return { pkg, code: out.outputFiles[0].text, kit: KIT };
+  }
   const out = await build({
+    ...common,
     stdin: {
-      contents: `import game from ${JSON.stringify(join(root, pkg.entry))};\nimport { run } from ${JSON.stringify(join(root, 'kit/runtime/main.js'))};\nrun(game);`,
+      contents: `import game from ${JSON.stringify(entry)};\nimport { run } from ${JSON.stringify(join(root, 'kit/runtime/main.js'))};\nrun(game);`,
       resolveDir: root, loader: 'js'
     },
-    bundle: true, format: 'iife', target: 'es2020',
-    minify: true, write: false, legalComments: 'none', plugins: [standIns], logLevel: 'warning',
-    define: { 'import.meta.url': JSON.stringify(SANDBOX_BASE) }
+    plugins: [standIns]
   });
-  return { pkg, code: out.outputFiles[0].text };
+  return { pkg, code: out.outputFiles[0].text, kit: FULL_KIT };
 }
 
 export async function buildOrlis(id){
-  const { pkg, code } = await bundleGame(id);
-  const manifest = { format: FORMAT, kit: KIT, ...pkg.manifest };
+  const { pkg, code, kit } = await bundleGame(id);
+  const manifest = { format: FORMAT, kit, ...pkg.manifest };
   const file = writeOrlis({ 'manifest.json': JSON.stringify(manifest, null, 2), 'game.js': code });
   manifestOf(readOrlis(file));                       /* (it reads back, or this throws) */
   for (const dir of [join(root, 'dist-games'), join(root, '..', 'server', 'starter')]){

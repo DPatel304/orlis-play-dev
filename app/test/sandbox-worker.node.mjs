@@ -1,12 +1,13 @@
 /* The sealed frame in a real browser (headless Chromium): a Store game runs in a worker started by its sandboxed frame, so a
    game stuck in an endless loop cannot freeze the app, and the frame's walls still hold (no network, no storage, empty origin).
-   The frozen kit-2 game (test/fixtures/kits/) plays through it unchanged. Run by sandbox-worker.test.mjs. */
+   The frozen games (test/fixtures/kits/) play through it unchanged; a kit 3 one with the shared kit library in front. Run by sandbox-worker.test.mjs. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { srcdocFor } from '../src/ui/sandbox.js';
 import { readOrlis } from '../../server/src/orlis-file.js';
+import { bundleLib } from '../kit/build-orlis.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 let browser, page;
@@ -49,10 +50,12 @@ test('the walls hold inside the worker: empty origin, no network, no storage', a
   assert.equal(p.out.idb, 'blocked', 'no storage');
 });
 
-test('the frozen kit-2 game plays through the worker unchanged: ready, then a picture for each frame, no errors', async () => {
+test('the frozen games play through the worker unchanged: ready, then a picture for each frame, no errors', async () => {
+  const lib = await bundleLib();
   const dir = new URL('./fixtures/kits/', import.meta.url);
   for (const f of readdirSync(dir).filter(x => x.endsWith('.orlis'))){
-    const code = Buffer.from(readOrlis(readFileSync(new URL(f, dir)))['game.js']).toString('utf8');
+    const own = Buffer.from(readOrlis(readFileSync(new URL(f, dir)))['game.js']).toString('utf8');
+    const code = /__orlisKit/.test(own) ? lib + '\n' + own : own;      /* (kit 3: the app puts the shared kit library in front, src/ui/sandbox.js) */
     const script = `if (!window.__s && heard.some(m => m.t === 'ready')){ window.__s = 1; send({ t: 'create', n: 2 }); }
       else if (window.__s && t < 2500){ send({ t: 'frame', dt: 0.02, W: 640, H: 360, pose: null, step: true }); }`;
     const r = await page.evaluate(() => { delete window.__s; });

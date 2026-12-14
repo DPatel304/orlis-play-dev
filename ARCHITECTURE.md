@@ -70,6 +70,9 @@ A game is a package with two small programs, both sandboxed (no network, no stor
 - plus a manifest: its name, age band, what devices it needs (none / optional / required, how many pads, how many tracked
   seats), and which view it uses.
 
+The kit itself is not in the package: the app holds it once (the shared kit library, `app/kit/runtime/lib.js`, kit 3) and puts it
+in front of the game's code in the sandbox, so a download is only the game's own code (docs/game-kit.md).
+
 ## Drawing
 
 *Accepted (0029, with 0038 and 0039): flat games stay on the painted 2D painter (the asset library on a canvas; Phase 1 is 2D only, 0025); 3D games, later, use a

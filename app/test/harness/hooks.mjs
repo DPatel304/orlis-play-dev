@@ -5,7 +5,11 @@
 const VISION = new URL('./stub-vision.mjs', import.meta.url).href;
 const SOUND  = new URL('./stub-sound.mjs',  import.meta.url).href;
 
+/* The shared kit library (vite.config.js builds it into the app): under Node, built the same way when a test asks for it. */
+const KIT_LIB = 'orlis-kit-lib:lib.js';
+
 export async function resolve(specifier, context, next){
+  if (specifier === 'virtual:orlis-kit-lib') return { url: KIT_LIB, shortCircuit: true, format: 'module' };
   if (specifier === '@mediapipe/tasks-vision'){
     return { url: VISION, shortCircuit: true, format: 'module' };
   }
@@ -14,4 +18,12 @@ export async function resolve(specifier, context, next){
     return { url: SOUND, shortCircuit: true, format: 'module' };
   }
   return resolved;
+}
+
+export async function load(url, context, next){
+  if (url === KIT_LIB){
+    const { bundleLib } = await import('../../kit/build-orlis.mjs');
+    return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(await bundleLib())};` };
+  }
+  return next(url, context);
 }

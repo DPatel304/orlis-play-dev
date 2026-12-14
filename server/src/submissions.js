@@ -20,7 +20,7 @@ import { newId } from './secure.js';
 import { newer } from './store.js';
 
 /* the kits this server takes: the newest, and older ones back to MIN_KIT (0140: a kit update never breaks a published game) */
-export const KIT = 2;
+export const KIT = 3;
 export const MIN_KIT = 2;
 export const LIMITS = { waiting: 5, code: 4 * 1024 * 1024 };
 /* what a game's code never needs, inside the sandbox */

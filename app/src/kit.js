@@ -7,8 +7,9 @@
    runs any game built for its own kit or an older one, back to MIN_KIT, so a
    kit update never breaks a published game (0140). Raising MIN_KIT drops old
    games, and is the owner's call. (1 was games sharing the app's own parts
-   directly - before the sandbox; never run.) */
-export const KIT = 2;
+   directly - before the sandbox; never run. 3 is a game that reads the kit from the shared kit library the app puts in front of
+   it in the sandbox, kit/runtime/lib.js, instead of carrying its own copy.) */
+export const KIT = 3;
 export const MIN_KIT = 2;
 /* Can this app run a game built for kit k? */
 export const runsKit = (k) => Number.isInteger(k) && k >= MIN_KIT && k <= KIT;
