@@ -483,8 +483,8 @@ test('the banner sits just under the count (row passed to the shell), well below
   players(2);
   const g = keepItUp.create(2); g.step(DT, W, H);
   const words = g.hud().words, C = gridOf(W, H).C, ws = slot(W, H, 'words');
-  assert.ok(words.row > 2.5, `row ${words.row}`);
-  const top = ws.cy + (words.row - 1) * C - C * 0.43;      /* the banner's top edge, in pixels */
+  assert.ok(words.row > 1.5, `row ${words.row}`);   /* (rows down from the top middle, where the words sit since 0162) */
+  const top = ws.cy + words.row * C - C * 0.43;      /* the banner's top edge, in pixels */
   assert.ok(top >= g._countLow(H) * H, 'it starts under the count at its biggest bounce');
 });
 

@@ -658,9 +658,9 @@ class KeepItUp {
   howTo(){ return { move: 'reach', text: WORDS[0].text, icon: 'volleyball' }; }
   /* the count is the game's own (_count), top centre in every stage, the ball rain too; hud() only places the banner under it */
   hud(){
-    /* the banner sits just under the count (the shell's words take a `row`, in cells: 1 is under the goal bar) */
+    /* the banner sits just under the count (the shell's words take a `row`, in cells down from the top middle, 0162) */
     const d = this.dims, words = { ...this.say };
-    if (d){ const C = gridOf(d.W, d.H).C, ws = slot(d.W, d.H, 'words'); words.row = 1 + (this._banner(d.W, d.H).cy - ws.cy) / C; }
+    if (d){ const C = gridOf(d.W, d.H).C, ws = slot(d.W, d.H, 'words'); words.row = (this._banner(d.W, d.H).cy - ws.cy) / C; }
     return { score: this.score, showLives: false, words, moment: this.moment.spec };
   }
   tally(){
