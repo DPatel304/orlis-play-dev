@@ -42,7 +42,7 @@ test('a competitive round: the leader wins ("Winner!", never a name or a colour)
   assert.equal(plan.entries.length, 3);
   assert.deepEqual(plan.winners, [1]);
   assert.equal(plan.words, 'Winner!');
-  assert.deepEqual(WORDS, { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!' });
+  assert.deepEqual(WORDS, { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' });
   for (const w of Object.values(WORDS)) assert.ok(!plan.entries.some(e => w.includes(e.name)), 'the words never carry a name');
 });
 
@@ -71,6 +71,17 @@ test('a team game (teamTotal, quiet rows, a winner() of "no contest", nobody sco
   assert.equal(noContest.kind, 'team', 'winner() -1 with nobody level at the top says nobody beats anybody');
   assert.equal(noContest.total, 17);
   assert.equal(planFrom({ kids: three.map(k => ({ ...k, value: 0 })), total: 0 }).kind, 'team', 'nobody scored');
+});
+
+test('a team that ends on 0: "Good try!", no number and no stand, the children on the floor (the owner, 2026-12-14)', () => {
+  for (const p of [planFrom({ kids: three.map(k => ({ ...k, value: 0 })), total: 0 }), planFrom({ kids: three.map(k => ({ ...k, value: null })), total: 0, team: true }),
+                   planFrom({ kids: three.map(k => ({ ...k, value: 0 })), total: 0, team: true })]){
+    assert.equal(p.kind, 'team'); assert.equal(p.words, 'Good try!'); assert.equal(p.numbers, false); assert.equal(p.empty, true);
+  }
+  const ok = planFrom({ kids: three.map(k => ({ ...k, value: 0 })), total: 3, team: true });
+  assert.equal(ok.words, 'We did it!', 'any team number at all is still "We did it!"'); assert.equal(ok.empty, undefined);
+  const rects = (p) => { const log = []; const st = new ResultsStage(p); st.t = timesOf(p).reveal + 2; draw(fakeCanvas(log), 1920, 1080, st, {}); return log.length; };
+  assert.ok(rects(planFrom({ kids: three.map(k => ({ ...k, value: 0 })), total: 0 })) < rects(ok), 'less is drawn: no stand, no number');
 });
 
 test('one player alone: their own stand, "Great job!", no crown', () => {

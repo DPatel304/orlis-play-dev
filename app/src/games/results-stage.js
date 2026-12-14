@@ -41,12 +41,12 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   numberSize: 110, teamNumberSize: 190,
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
-export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!' };
+export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
 
 /* ---------- who stands, and which ending ---------- */
 /* Everything the shell knows when a round has ended, in one place, so the choice can be tested.
      kids   [{ seat, name, look, color, value }]  who played, in seat order (value: their count, or null when the game shows none - a quiet row, a health bar)
-     total  the team's number (teamTotal(), else the sum of the counts)
+     total  the team's number (teamTotal(), else the sum of the counts); a team that ends on 0 gets "Good try!" and no stand (empty: true)
      team   the game says it has one team number (it has teamTotal())
      winner what the game's winner() said: a seat, -1 (a tie, or nobody beats anybody), or null
      passive  a story: nothing to tally
@@ -64,7 +64,12 @@ export function planFrom({ kids = [], total = 0, team = false, winner = null, pa
     const e = entries[0], v = e.value != null && !team ? e.value : tot;
     return { kind: 'solo', entries, winners: [], words: WORDS.solo, total: v, numbers: counted || tot > 0 };
   }
-  const teamEnding = () => ({ kind: 'team', entries, winners: [], words: WORDS.team, total: counted || tot > 0 ? Math.max(tot, 0) : 0, numbers: counted || tot > 0 });
+  /* a team that ends on 0 gets "Good try!" and no stand: "We did it!" over an empty stand read wrong (the owner, 2026-12-14) */
+  const teamEnding = () => {
+    const total = counted || tot > 0 ? Math.max(tot, counted ? entries.reduce((s, e) => s + e.value, 0) : 0) : 0;
+    return total > 0 ? { kind: 'team', entries, winners: [], words: WORDS.team, total: tot > 0 ? tot : total, numbers: true }
+                     : { kind: 'team', entries, winners: [], words: WORDS.tried, total: 0, numbers: false, empty: true };
+  };
   if (team || !counted) return teamEnding();
   const max = Math.max(...entries.map(e => e.value));
   if (max <= 0) return teamEnding();                       /* nobody scored: everyone did it together */
@@ -360,11 +365,11 @@ export function draw(c, W, H, stage, env = {}){
   const pos = [];       /* where each avatar stands, for the crown and the spotlight */
   lay.forEach((L) => {
     const one = team || solo, ix = one ? 0 : L.i;
-    const v = counting ? cs.vals[ix] : 0, h = heightOf(ix, v), climbing = counting && cs.climbing[ix];
+    const v = counting ? cs.vals[ix] : 0, h = plan.empty ? 0 : heightOf(ix, v), climbing = counting && cs.climbing[ix];   /* (empty: a team on 0 stands on the floor, no stand) */
     const tense = cs.tense && climbing;
     const shk = tense ? 4 * (0.5 + 0.5 * Math.sin(t * 41 + L.i)) : 0, sx = shk * Math.sin(t * 97 + L.i * 2), sy = shk * Math.cos(t * 83 + L.i);
     const baseCol = team ? pal('ui.gold') : plan.entries[solo ? 0 : L.i].color;
-    stand(c, L.x + sx, L.w, h, baseCol, SIZE.floor);
+    if (!plan.empty) stand(c, L.x + sx, L.w, h, baseCol, SIZE.floor);
     const settle = cs.since[ix], pop = counting && settle > 0 ? 1 + 0.26 * Math.exp(-6 * settle) * Math.cos(2 * Math.PI * 2.6 * settle) : 1;
     const glow = tense ? 0.55 + 0.45 * Math.sin(t * 12 + L.i) : 0;
     if (plan.numbers) bigNumber(c, plan.format === 'time' ? timeText(v) : numText(v), L.x + sx, SIZE.floor - h + (team ? 120 : 98) + sy, team ? SIZE.teamNumberSize : SIZE.numberSize, L.w * 0.9, pop * (tense ? 1.04 : 1), Math.max(0, glow));
