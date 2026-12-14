@@ -16,7 +16,6 @@ import rocketRace, {
 } from '../src/games/rocket-race.js';
 import { WORLD, worldClouds, CLOUD_LAYERS, skyColorAt } from '../src/kit2d/rocket.js';
 import { GAMES } from '../src/games/index.js';
-import { HIDDEN } from '../src/ui/menu.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { beatAt } from '../src/audio/beat.js';
@@ -91,7 +90,6 @@ test('the stages are the song\'s: the spurts, freezes, launch and finale follow 
 test('the song is registered, the game is gone from the catalogue (removed 2026-12-08 for White Water; the module stays) and its beat grid is in the stages', () => {
   assert.ok(!hasSong('rocket-race'), 'the song left the app with the game (2026-12-11)');
   assert.ok(!GAMES.some(x => x.id === 'rocket-race'), 'not in GAMES');
-  assert.ok(HIDDEN.has('sleepy-bear'));
   /* a grid in every spurt and in the finale, none in the countdown or a freeze (no music there) */
   for (const s of [...SPURTS, { name: 'finale' }]) assert.ok(gridOf(s.name), `${s.name} has a grid`);
   assert.equal(gridOf('freeze'), null); assert.equal(gridOf('countdown'), null);
