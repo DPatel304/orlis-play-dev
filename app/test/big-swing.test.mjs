@@ -39,8 +39,8 @@ const atMine = (g, who = () => true, off = 0) => (i, t) => { if (!who(i)) return
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
 
-test('it is a Labs game with no clock, not on Home, no "!" in its name and no hand dots', () => {
-  assert.ok(LABS.some(g => g.id === 'big-swing')); assert.ok(!GAMES.some(g => g.id === 'big-swing'));
+test('it is a Home game (left LABS 2026-12-15, 0176) with no clock, no "!" in its name and no hand dots', () => {
+  assert.ok(!LABS.some(g => g.id === 'big-swing')); assert.ok(GAMES.some(g => g.id === 'big-swing'));
   assert.equal(game.endless, true); assert.equal(game.hideClock, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['sweep']);
   assert.equal(SWINGS, 3); assert.equal(TURNS, 3); assert.equal(SWINGS_MANY, 2); assert.deepEqual([1, 2, 3, 4].map(turnsFor), [3, 3, 3, 3]); assert.deepEqual([1, 2, 3, 4].map(swingsFor), [3, 3, 2, 2]);

@@ -70,7 +70,7 @@ export const SCHEDULE = [
   { at: ROUND - 2, kind: 'celebrate' }
 ];
 /* the one hint (the owner has been taking captions out: nothing else is written in play) */
-export const FIRST_WORDS = { one: 'Lean to catch the apples', many: 'Lean to fill your basket' };
+export const FIRST_WORDS = { one: 'Lean to catch the apples', many: 'Lean together to catch' };
 
 /* in screen heights (y) and widths (x), and seconds */
 /* a falling apple: how long it hangs wiggling first, how long it falls (longer in the warm-up), how far it lands from the basket */
@@ -185,7 +185,7 @@ class AppleCatch {
     this.items = []; this.rolling = [];
     this.nid = 0; this.fired = new Set();
     this.celebrated = null; this.wind = 0; this.windDir = 1;
-    this.say = { icon: '', text: FIRST_WORDS.many, t: 0 };
+    this.say = { icon: 'apple', text: FIRST_WORDS.many, t: 0 };
     this.j = new Juice(); this.moment = new MomentSlot(); this.fx = null;
     this.reduced = reducedMotion();
     this.dims = { W: 1920, H: 1080 };
@@ -330,7 +330,8 @@ class AppleCatch {
       a.y += a.vy * dt; a.tilt += a.spin * dt;
       /* did it come down through the rim, over a basket? any basket; if two or more are under it, every one of them catches it, to be fair
          (the owner, 2026-12-10: "it should just go to all players that are there"). No pull toward one: it has to be under the apple. */
-      if (prevY < b.rim && a.y >= b.rim){
+      /* (an empty room catches nothing: the waiting basket in the middle lets the apples through, so nobody scores without a child or the mouse) */
+      if (prevY < b.rim && a.y >= b.rim && (this._present().length || (pose.mouse && pose.mouse.active))){
         const under = list.filter(j => Math.abs(a.x - this.bx[j]) <= b.half * CATCH.mouth + a.r * (H / W) * CATCH.slack);
         if (under.length){ for (const j of under) this._catch(a, b, W, H, j); continue; }
       }

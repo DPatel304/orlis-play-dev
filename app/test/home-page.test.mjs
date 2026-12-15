@@ -816,9 +816,9 @@ test('the mood rows on the page: each holds the games with that mood, the latest
     const { s, page } = build();
     const by = (id) => ids(page.rows.find(r => r.id === id));
     /* the shown built-in games (the hidden ones are not on Home) */
-    assert.deepEqual(by('move'), ['leaf-pile', 'pop-party', 'ptero-flight', 'white-water', 'sleepy-bear'], 'Get moving: by name');
-    assert.deepEqual(by('team'), ['keep-it-up', 'white-water', 'save-the-harvest', 'sky-painter', 'stack-it-high']);
-    assert.deepEqual(by('versus'), ['leaf-pile', 'pop-party', 'sleepy-bear']);
+    assert.deepEqual(by('move'), ['big-swing', 'leaf-pile', 'pop-party', 'ptero-flight', 'white-water', 'sleepy-bear', 'strike-a-pose'], 'Get moving: by name');
+    assert.deepEqual(by('team'), ['apple-catch', 'keep-it-up', 'white-water', 'save-the-harvest', 'sky-painter', 'stack-it-high']);
+    assert.deepEqual(by('versus'), ['big-swing', 'leaf-pile', 'pop-party', 'sleepy-bear', 'strike-a-pose']);
     assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter', 'stack-it-high']);
     assert.ok(page.rows.filter(r => ['move', 'team', 'versus', 'calm'].includes(r.id)).every(r => r.items.every(i => i.kind === 'game')), 'only games, no extra tiles');
     page.leave();

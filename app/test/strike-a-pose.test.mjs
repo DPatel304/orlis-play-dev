@@ -22,8 +22,8 @@ const fakeCanvas = () => new Proxy({}, {
   set: () => true
 });
 
-test('Strike a Pose is a test game (LABS), owner only, never on Home; whole body, so it draws no hand dots; a name with no "!"', () => {
-  assert.ok(LABS.includes(strikeAPose) && !GAMES.includes(strikeAPose));
+test('Toy Works (Strike a Pose) is a Home game (left LABS 2026-12-15, 0176); whole body, so it draws no hand dots; a name with no "!"', () => {
+  assert.ok(!LABS.includes(strikeAPose) && GAMES.includes(strikeAPose));
   assert.equal(byId('strike-a-pose'), strikeAPose);
   assert.doesNotMatch(readFileSync(new URL('../src/games/strike-a-pose/game.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/, 'the children are their own characters on the path, never hand orbs');
   assert.deepEqual(strikeAPose.moods, ['move', 'versus']);

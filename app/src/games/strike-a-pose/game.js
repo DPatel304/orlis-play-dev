@@ -282,7 +282,7 @@ class StrikeAPose {
   /* no move card (owner, 2026-12-09): the tester coming and the outline round the child are the whole instruction */
   card(){ return null; }
   howTo(){ return { move: null, text: 'Make the shape!', icon: 'acrobat' }; }        /* (no move card in How to play either: the words are enough) */
-  hud(){ return { score: this.score, words: this.say, moment: this.moment.spec }; }
+  hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a shape here; Back on the remote still pauses) */
   /* the shape on the coming wall (for the tests and the captures) */
   get nextShape(){ const w = this._next(); return w ? w.id : null; }
