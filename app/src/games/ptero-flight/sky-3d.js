@@ -6,7 +6,7 @@
    The game (games/pterry-sky.js) keeps the old game's flying, rings, fruit, soft clouds and wonders; it hands this scene a `view` each step and the scene shows it.
 
    Cost (the TV's PC may have a weak graphics chip): the land is 25 chunk meshes; trees, herds and clouds are one InstancedMesh per kind; trees do not cast shadows (each carries a soft dark
-   disc under it instead), only Pterry, the flock, the wonders and the things in the air do. About 60 draw calls and 0.5 to 0.7 million triangles a frame. The kit's Governor steps down by itself:
+   disc under it instead), only Pterry, the flock, the wonders and the things in the air do. About 80 draw calls and 0.5 to 0.65 million triangles a frame (trees and herds the camera can't see are left out each frame, see cull). The kit's Governor steps down by itself:
    smaller shadows, no shadows, then a smaller picture. Palette names only; it loads no model or texture file itself (the game hands in pictures and Blender models); nothing here reads the camera. */
 import * as THREE from 'three';
 import {
@@ -23,6 +23,8 @@ export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, LAND_RI
 export const TREES_PER_CHUNK = 300;
 /* the time a frame may spend building land ahead (ms) */
 export const CHUNK_MS = 3;
+/* the layer only the sun's shadow camera sees: the shadow twins of the trees and herds (see cull) */
+const SHADOW_LAYER = 1;
 
 /* ---------- numbers from places ---------- */
 export const hash2 = (i, j, s = 0) => { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177; h = (h ^ (h >>> 16)) >>> 0; return h / 4294967295; };
@@ -158,7 +160,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   function buildLights(){
     S.hemi = new THREE.HemisphereLight(col(look.light.hemiSky), col('earth.peach'), BRIGHT.hemi); S.scene.add(S.hemi);
     const sun = new THREE.DirectionalLight(col('sky.sunGlow'), BRIGHT.sun); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 600 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
+    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 600 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.camera.layers.enable(SHADOW_LAYER); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
     S.scene.add(sun, sun.target); S.sunL = sun;
     const back = new THREE.DirectionalLight(col('sky.sun'), BRIGHT.back); back.position.set(30, 40, -60); S.scene.add(back);
     /* the polish kit's sky light, made of this sky's colours (it turns the flat hemisphere light down to match) */
@@ -366,6 +368,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
     S.trees = (P.far ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => instanced(k > 2 ? mushroomGeo(k) : (P.far ? roundTreeGeo : treeGeo)(k), cap, P.far ? { cast: true } : undefined));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
+    S.lists = new Map([...S.trees, ...S.herd].map(m => [m, []])); [...S.trees, ...S.herd].forEach(m => { if (m.castShadow) twinFor(m); });
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), roughness: 1, transparent: true, opacity: 0.9 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
@@ -381,6 +384,34 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   }
   const _w = new THREE.Color(1, 1, 1), _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
+  /* ---------- only what can be seen (2026-12-15, the performance audit) ----------
+     Trees and herds are kept in lists (refill) and each frame (cull, just before the picture) a tree or dinosaur is drawn only if it is inside the camera's
+     view, and casts its shadow only if it is inside the sun's shadow box round Pterry. Before, all of them (about 2,000 trees in the Outer World) were drawn
+     every frame, behind the camera too, and drawn again into the shadow map although the map only covers 160 units round Pterry: about 2.7 million triangles
+     a frame. Nothing on the screen changes: what is left out could not be seen. The shadows come from a twin of each kind that only the sun sees (layer 1). */
+  function keep(im, i, x, y, z, s, r){ _q.setFromEuler(_e.set(0, r, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, s, s)); S.lists.get(im)[i] = [x, y, z, s, Float32Array.from(_m.elements)]; }
+  function twinFor(m){
+    const t = new THREE.InstancedMesh(m.geometry, m.material, m.instanceMatrix.count); t.count = 0; t.castShadow = true; t.frustumCulled = false; t.layers.set(SHADOW_LAYER);
+    t.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = false; m.userData.twin = t; S.scene.add(t); return t;
+  }
+  const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere();
+  function cull(){
+    if (!S.lists) return;
+    cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
+    const sun = S.sunL, sf = sun.castShadow ? (sun.updateMatrixWorld(), sun.target.updateMatrixWorld(), sun.shadow.updateMatrices(sun), sun.shadow.getFrustum()) : null;
+    for (const [m, list] of S.lists){
+      const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      const bs = g.boundingSphere, rr = bs.radius + Math.hypot(bs.center.x, bs.center.z), tw = m.userData.twin, a = m.instanceMatrix.array, ta = tw ? tw.instanceMatrix.array : null;
+      let n = 0, ns = 0;
+      for (const it of list){
+        _sph.center.set(it[0], it[1] + bs.center.y * it[3], it[2]); _sph.radius = rr * it[3];        /* (only turned about the up axis: a sphere round every way it can face) */
+        if (_fr.intersectsSphere(_sph)) a.set(it[4], 16 * n++);
+        if (ta && sf && sf.intersectsSphere(_sph)) ta.set(it[4], 16 * ns++);
+      }
+      m.count = n; m.instanceMatrix.needsUpdate = true;
+      if (tw){ tw.count = ns; tw.instanceMatrix.needsUpdate = true; }
+    }
+  }
   function refill(){
     const n = [0, 0, 0, 0, 0], h = [0, 0], cl = { n: 0 };
     for (const ch of S.chunks.values()){
@@ -390,13 +421,13 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
         let [k, x, y, z, s, r] = ch.trees[q];
         /* Outer World: about 1 tree in 4 is a mushroom tree, coral or teal, picked by where it stands (so it stays the same each time) */
         if (P.far){ const w = hash2(Math.round(x), Math.round(z), 7); if (w < DINO3D.tree.mushroom) k = w < DINO3D.tree.mushroom * 0.55 ? 3 : 4; }
-        if (n[k] < S.trees[k].instanceMatrix.count) setI(S.trees[k], n[k]++, x, y, z, s, r);
+        if (n[k] < S.trees[k].instanceMatrix.count) keep(S.trees[k], n[k]++, x, y, z, s, r);
       }
-      for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) setI(S.herd[k], h[k]++, x, y, z, s, r); }
+      for (const [k, x, y, z, r, s] of ch.herds){ if (h[k] < S.herd[k].instanceMatrix.count) keep(S.herd[k], h[k]++, x, y, z, s, r); }
       for (const [x, y, z, s, r] of ch.clouds){ if (cl.n < S.cloudI.instanceMatrix.count) setI(S.cloudI, cl.n++, x, y, z, s, r); }
     }
-    S.trees.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
-    S.herd.forEach((m, k) => { m.count = h[k]; m.instanceMatrix.needsUpdate = true; });
+    S.trees.forEach((m, k) => { S.lists.get(m).length = n[k]; });
+    S.herd.forEach((m, k) => { S.lists.get(m).length = h[k]; });
     S.cloudI.count = cl.n; S.cloudI.instanceMatrix.needsUpdate = true;
     S.dirty = false;
   }
@@ -405,7 +436,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   function useModels(){
     if (!models){ S.modelsIn = true; return; }
     let all = true;
-    const put = (im, slot) => { if (im.userData.model) return; const g = models(slot); if (!g){ all = false; return; } const c = g.clone(); S.geos.add(c); im.geometry = c; im.userData.model = slot; };
+    const put = (im, slot) => { if (im.userData.model) return; const g = models(slot); if (!g){ all = false; return; } const c = g.clone(); S.geos.add(c); im.geometry = c; if (im.userData.twin) im.userData.twin.geometry = c; im.userData.model = slot; };
     S.trees.forEach((m, k) => put(m, MODEL_SLOTS.trees[k])); S.herd.forEach((m, k) => put(m, MODEL_SLOTS.herd[k])); put(S.cloudI, MODEL_SLOTS.cloud);
     S.modelsIn = all;
   }
@@ -639,6 +670,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     const now = (typeof performance !== 'undefined' ? performance.now() : 0);
     if (A.lastNow){ const f = now - A.lastNow; A.stats.frameMs += (Math.min(f, 200) - A.stats.frameMs) * 0.1; if (A.gov.frame(f)) applyTier(); }
     A.lastNow = now;
+    cull();
     const r = A.renderer; A.polish.render(S.scene, cam);
     c.drawImage(A.canvas, 0, 0, w, h);
     const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
