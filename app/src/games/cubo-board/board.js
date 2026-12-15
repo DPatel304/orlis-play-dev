@@ -206,4 +206,15 @@ export function sceneryOf(board){
   /* (nothing stands on or right by a path: the fixed animals and bushes kept off the square's spaces) */
   return out.filter(f => f.kind === 'flat' || f.kind === 'fly' || f.id === 'house-front' || PTS.every(([x, z]) => Math.hypot(x - f.X, z - f.Z) > 1.1));
 }
+/* where a flying thing is at time t (the owner, 2026-12-15: "the birds are frozen in the air, they should fly"): a bird glides round a wide loop over
+   the board flapping (its picture swaps wings up and down), a butterfly flits round a small wobbly loop. { X, Z, alt, flip, id, flap } */
+export function flyAt(f, t){
+  const bird = f.id.startsWith('bluebird'), r = bird ? 3.4 : 0.9, w = (bird ? 0.42 : 0.9) * (f.flip ? -1 : 1), a = t * w + f.X * 1.7;
+  const X = f.X + Math.cos(a) * r, Z = f.Z + Math.sin(a) * r * (bird ? 0.6 : 0.8) + (bird ? 0 : 0.25 * Math.sin(t * 3.1 + f.X));
+  const vx = -Math.sin(a) * w;   /* which way it is going: the picture faces that way */
+  const alt = f.alt + (bird ? 0.25 * Math.sin(t * 1.3 + f.X) : 0.2 * Math.sin(t * 4.3 + f.Z));
+  const flap = bird ? (Math.floor(t * 5 + f.X) % 2 === 0) : 0.55 + 0.45 * Math.abs(Math.sin(t * 11 + f.X));
+  return { X, Z, alt, flip: vx < 0, id: bird ? (flap ? 'bluebird-up' : 'bluebird-down') : f.id, flap };
+}
+
 export const PIECES = ['grass-top', 'tree-green', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];

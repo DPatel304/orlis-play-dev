@@ -2,7 +2,7 @@
    the paths, the water, the spaces and the pond) is painted once into a big picture; each frame the camera pans and zooms over it (the angle never turns, so that is
    exact), and the standing pieces (trees, bushes, the cottage, the animals) and the Cubos are drawn on top, back to front. */
 import { color, alpha, pic, aiOn, drawPic, body, crew } from '../../../kit/index.js';
-import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES } from './board.js';
+import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
 
 export const K = 0.62, E = 0.8;                  /* the angle: how much Z shrinks, and how much height lifts */
 const X0 = -20, X1 = 20, Z0 = -13, Z1 = 13, SB = 96;   /* the baked picture: the world it covers, and its pixels a board unit */
@@ -33,13 +33,13 @@ export class View25D {
     /* the painted grass, sampled as a texture */
     const gim = pic('grass-top'), gc = document.createElement('canvas'); gc.width = gim.width; gc.height = gim.height; const gx = gc.getContext('2d'); gx.drawImage(gim, 0, 0);
     const gpx = gx.getImageData(0, 0, gc.width, gc.height).data, TILE = 4.2;
-    const SAND = hex('earth.sand'), EDGE = hex('earth.bark').map((v, i) => (v + hex('earth.sand')[i]) / 2), WATER = hex('touch.lagoon'), FACE = hex('meadow.deep'), BASE = hex('meadow.grass');
+    const SAND = hex('earth.sand'), EDGE = hex('earth.bark').map((v, i) => (v + hex('earth.sand')[i]) / 2), WATER = hex('touch.lagoon'), FACE = hex('meadow.deep'), BASE = hex('meadow.lawn');   /* calm grass (the owner, 2026-12-15: "the grass is too busy"): mostly one soft lawn, a little of the painted grass */
     const ground = (X, Z, slope, out) => {
       const m = mask[gi(X, Z)] || 0;
       if (m === 1 || m === 2 || m === 3){ const k = m === 1 ? SAND : m === 2 ? EDGE : WATER; out[0] = k[0]; out[1] = k[1]; out[2] = k[2]; return; }
       const u = ((X / TILE % 1) + 1) % 1, v = ((Z / TILE % 1) + 1) % 1, k = (Math.floor(v * gc.height) * gc.width + Math.floor(u * gc.width)) * 4;
       const t = slope > 0.02 ? Math.min(0.7, slope * 1.3) : 0;
-      for (let i = 0; i < 3; i++) out[i] = ((gpx[k + i] * 0.55 + BASE[i] * 0.45) * (1 - t) + FACE[i] * t) * 1.08;
+      for (let i = 0; i < 3; i++) out[i] = ((gpx[k + i] * 0.25 + BASE[i] * 0.75) * (1 - t) + FACE[i] * t) * 1.04;
     };
     /* the land, column by column, front to back (a pixel is the nearest land that reaches it) */
     const img = c.createImageData(bw, bh), d = img.data, col = [0, 0, 0], dz = 0.6 / (SB * K);
@@ -87,9 +87,11 @@ export class View25D {
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
-      if (it.f){ const f = it.f, alt = f.kind === 'fly' ? f.alt + 0.15 * Math.sin(scene.t * 2 + f.X) : 0, [gx, gy] = this.P(f.X, f.Z, elev(f.X, f.Z)), [x, y] = this.P(f.X, f.Z, elev(f.X, f.Z) + alt);
+      if (it.f){ const f0 = it.f, fl = f0.kind === 'fly' ? flyAt(f0, scene.t) : null, f = fl ? { ...f0, X: fl.X, Z: fl.Z, flip: fl.flip, id: fl.id } : f0, alt = fl ? fl.alt : 0;
+        const [gx, gy] = this.P(f.X, f.Z, elev(f.X, f.Z)), [x, y] = this.P(f.X, f.Z, elev(f.X, f.Z) + alt);
         if (!f.noShadow){ c.fillStyle = alpha('shade.shadow', f.kind === 'fly' ? 0.1 : 0.18); c.beginPath(); c.ellipse(gx, gy, f.h * s * 0.25, f.h * s * 0.08, 0, 0, 7); c.fill(); }
         c.save(); if (f.flip){ c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
+        if (fl && f.id === 'butterfly'){ c.translate(x, 0); c.scale(fl.flap, 1); c.translate(-x, 0); }
         if (f.id === 'squirrel-run'){ const im = pic(f.id), h = f.h * s; if (im) c.drawImage(im, x - h * im.width / im.height / 2, y - h, h * im.width / im.height, h); }
         else drawPic(c, f.id, x, f.kind === 'fly' ? y : y - f.h * s * 0.5, f.h * s);
         c.restore(); continue; }
