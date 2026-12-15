@@ -191,3 +191,4 @@ Date: YYYY-MM-DD
 | 0171 | A game can open games: `opensGames`, `inst.next`, results back to the board, "Back to the board" (Cubo's Board Game) | Accepted |
 | 0172 | Every Cubo wears the accessories: a 3D model for each item, and Ninja Course's Cubo | Accepted |
 | 0173 | Cubo's closet: Left from the bento box picks Cubo; the box turns into his closet (phase 1: colours) | Accepted |
+| 0174 | Home's and All games' tiles show each cover close up on its hero | Accepted |

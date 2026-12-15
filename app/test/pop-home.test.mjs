@@ -310,3 +310,17 @@ test('a pop-out never covers a row title (owner, 2026-12-04): for every title an
   } finally { page.leave(); }
   assert.match(read('clean-home.css'), /\.hlab\{[^}]*translate:calc\(var\(--u\)\*var\(--tx,0\)\) 0;/);
 });
+
+/* 0174: the square tiles show each cover cut close on its hero */
+test('a cover with art has a close-up inside its square, and a pop-out tucked in the cover moves to the same spot on the close-up', async () => {
+  const { closeOf, closePose } = await import('../src/ui/covers.js');
+  for (const id of ['pop-party', 'sleepy-bear', 'white-water', 'keep-it-up', 'ptero-flight', 'sky-painter']){
+    const c = closeOf(id); assert.ok(c, id + ' has a close-up');
+    const [x, y, s] = c; assert.ok(s > 0.3 && s <= 1 && x >= 0 && y >= 0 && x + s <= 1.0001 && y + s <= 1.0001, id + ': inside the cover');
+  }
+  assert.equal(closeOf('a-store-game'), null, 'a game with no art of its own shows its whole picture');
+  assert.equal(closeOf('pop-party-3d'), closeOf('pop-party'));
+  const p = closePose({ x: 0.5, y: 0.42, scale: 1, rot: -0.12 }, [0.1, 0.1, 0.8]);
+  assert.ok(Math.abs(p.x - 0.5) < 1e-9 && Math.abs(p.y - 0.4) < 1e-9 && Math.abs(p.scale - 1.25) < 1e-9 && p.rot === -0.12);
+  assert.deepEqual(closePose({ x: 0.3, y: 0.3, scale: 1, rot: 0 }, null), { x: 0.3, y: 0.3, scale: 1, rot: 0 });
+});
