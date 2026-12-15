@@ -98,17 +98,23 @@ export function bentoItems({ play = [], featured = [], discover = false, make = 
   if (!games.length) return [];
   const out = [], used = new Set();
   const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
-  take(games[0], 'big');
+  /* Continue playing (the owner, 2026-12-15: "bottom left ... should be the 'continue playing' tile"): the game last played goes to m1, tagged; the big spot is the next game */
+  const cont = games[0].again ? games[0] : null;
+  if (cont && games.length > 1) take({ ...cont, cont: true }, 'm1');
+  /* the Featured three (the owner, 2026-12-15; season-games.js SEASON_FEATURED): the big spot and the two beside it, in order; any missing (or the game in Continue playing),
+     the family's next games */
   const byId = new Map(games.map(i => [i.g.id, i]));
-  const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, discover ? 1 : 2);
+  const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, discover ? 2 : 3);
+  if (feat[0]) take({ kind: 'game', g: feat[0].g, ...(feat[0].again ? { again: true } : {}) }, 'big'); else take(games[0], 'big');
   if (discover) out.push({ kind: 'discover', slot: 'top' });
-  feat.forEach((i, k) => take({ kind: 'game', g: i.g }, discover || k === 1 ? 'f1' : 'top'));
+  feat.slice(1).forEach((i, k) => take({ kind: 'game', g: i.g }, discover || k === 1 ? 'f1' : 'top'));
   /* the tall spot: All games when there is the page (the owner, 2026-12-15: "an 'all games' tile ... goes to another screen which has smaller rows and fits more tiles", in place of
      Surprise me), else Surprise me */
   if (all) out.push({ kind: 'all', slot: 'tall' });
   else if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
   const more = games.filter(i => !used.has(i.g.id)).slice(0, make || wide ? 2 : 3);
-  more.forEach((i, k) => take({ kind: 'game', g: i.g }, ['m1', 'm2', 'wide'][k]));
+  const spots = ['m1', 'm2', 'wide'].filter(sl => !out.some(o => o.slot === sl));
+  more.slice(0, spots.length - (make || wide ? 1 : 0)).forEach((i, k) => take({ kind: 'game', g: i.g }, spots[k]));
   if (make) out.push({ kind: 'slot', slot: 'wide' });
   if (wide) take({ kind: 'game', g: wide }, 'wide');
   /* (in template order: top before f1) */

@@ -575,3 +575,8 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hsec[data-row="bento"] .htile.allg .agrid{ left:50%; right:auto; top:42%; width:62%; height:auto; aspect-ratio:3/2.4; transform:translate(-50%,-50%); gap:calc(var(--u)*1.4); }
 .home.bentohome .hsec[data-row="bento"] .htile.allg .agrid i{ border-radius:calc(var(--u)*1.2); }
 .home.bentohome .hsec[data-row="bento"] .htile.allg .hname{ left:calc(var(--u)*2.6); right:auto; bottom:calc(var(--u)*2.4); top:auto; font:800 calc(var(--u)*3.8)/1 var(--ui); color:#fff; }
+
+/* Continue playing (2026-12-15): the game last played, in the box's bottom-left spot, with a white pill top left */
+.home.bentohome .htile .hcont{ position:absolute; left:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; display:inline-flex; align-items:center; gap:calc(var(--u)*.6); padding:calc(var(--u)*.5) calc(var(--u)*1.3) calc(var(--u)*.5) calc(var(--u)*1); border-radius:var(--pill); background:#fff; color:#2a2350; font:800 calc(var(--u)*2.2)/1 var(--ui); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(0,0,0,.25); pointer-events:none; }
+.home.bentohome .htile .hcont svg{ width:calc(var(--u)*2); height:calc(var(--u)*2); }
+.home.bentohome .htile.cont .pbadge{ display:none; }
