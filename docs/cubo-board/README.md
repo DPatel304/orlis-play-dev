@@ -20,6 +20,9 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **No game times:** `miniGames: false` in `game.js`; the turns just go on. Set it back to true to play the family's games between turns.
 
 ## Brief
+- **The opening (about 20 s, the owner, 2026-12-14):** the title over the whole board; the camera glides down to the Cubos on the grass by the start corner, each hopping as
+  its corner lights up; three rule cards (Jump! your die rolls; hop along as many spaces as your die; reach the gold for a golden sunflower); then everyone jumps at once
+  and the highest die goes first (ties: the lower seat). The turns keep that order all play. Space skips to the jump.
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
   that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives an egg.
 - **Golden sunflowers:** reaching or passing the golden space plants a golden sunflower in that child's corner, and the golden space moves somewhere else.

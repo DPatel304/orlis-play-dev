@@ -174,8 +174,8 @@ export class Rules {
     return this.seats.filter(s => sc(s) === best);
   }
   /* the state that waits while a game is played */
-  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, eggs: { ...this.eggs }, sunflowers: { ...this.sunflowers }, games: this.games, turns: this.turns, played: this.played.slice(), gold: this.gold }; }
-  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, eggs: { ...k.eggs }, sunflowers: { ...k.sunflowers }, games: k.games, turns: k.turns, played: k.played.slice(), gold: k.gold }); return r; }
+  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, eggs: { ...this.eggs }, sunflowers: { ...this.sunflowers }, games: this.games, turns: this.turns, played: this.played.slice(), gold: this.gold, order: this.order ? this.order.slice() : null }; }
+  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, eggs: { ...k.eggs }, sunflowers: { ...k.sunflowers }, games: k.games, turns: k.turns, played: k.played.slice(), gold: k.gold, order: k.order ? k.order.slice() : null }); return r; }
 }
 
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------

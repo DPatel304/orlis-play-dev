@@ -161,3 +161,14 @@ test('eggs: the most eggs at the end get a bonus golden sunflower each (ties all
   assert.deepEqual(r.sunflowers, { 0: 2, 1: 2, 2: 1 });
   const none = new Rules([0], () => 0.3, makeBoard()); assert.deepEqual(none.bonus(), []); assert.equal(none.sunflowers[0], 0);
 });
+
+test('the opening: title, meet the Cubos, three rule cards, then everyone jumps and the highest die goes first', () => {
+  players(3);
+  const g = { ...game, miniGames: true }.create(3, { games: GAMESET });
+  const seen = []; const note = () => { if (seen[seen.length - 1] !== g.phase) seen.push(g.phase); };
+  for (let t = 0; t < 40 && g.phase !== 'roll'; t += DT){ g.step(DT, W, H); note(); }
+  assert.deepEqual(seen.slice(0, 5), ['look', 'meet', 'rules', 'first', 'roll']);
+  const o = g.r.order; assert.equal(o.length, 3);
+  assert.equal(g.mover, o[0], 'the highest die goes first');
+  assert.deepEqual(g.order, o, 'and the turns keep that order');
+});
