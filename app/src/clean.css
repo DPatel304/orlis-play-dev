@@ -37,7 +37,7 @@ h1,h2,h3{ font-family:var(--ui); color:var(--ink); font-weight:700; letter-spaci
 .btn.homebtn svg.i{ width:calc(var(--u)*4.4); height:calc(var(--u)*4.4); }
 .btn.homebtn .fill{ background:var(--grad); opacity:.22; border-radius:var(--pill); }
 .btn.homebtn:hover,.btn.homebtn.hot{ transform:scale(1.04); box-shadow:0 0 0 calc(var(--u)*.6) var(--who,var(--blue)), var(--soft); }
-body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue), var(--soft); }
+body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus), var(--soft); }
 
 /* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
 .btn.hot{ --c:var(--who,var(--blue)); }
@@ -68,3 +68,8 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--blue),
 .zoomveil .zc-snap{ position:absolute; inset:0; }
 .zoomveil .zc-snap .uiclone{ position:fixed; inset:0; pointer-events:none; }
 
+/* the game's name and how many play, over the loading screen's middle (the owner, 2026-12-15: the players are off the tiles; launch.js begin's info) */
+.zoomveil .zc-info{ position:absolute; left:0; right:0; top:42%; display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*2.2); color:var(--ink); text-align:center; pointer-events:none; }
+.zoomveil .zc-info b{ font:800 calc(var(--u)*7)/1.05 var(--ui); letter-spacing:-.01em; }
+.zoomveil .zc-who{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); padding:calc(var(--u)*.9) calc(var(--u)*2.4) calc(var(--u)*.9) calc(var(--u)*1.8); border-radius:var(--pill); background:rgba(29,27,46,.08); font:700 calc(var(--u)*3.4)/1 var(--ui); }
+.zoomveil .zc-people{ width:calc(var(--u)*4); height:calc(var(--u)*4); color:var(--violet); }

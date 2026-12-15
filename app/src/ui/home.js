@@ -49,7 +49,8 @@ import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { SECTION_DOT } from './section-colours.js';
+import { waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -347,12 +348,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.classList.add('mk', 'm3'); el.querySelector('.hname').textContent = item.d.name;
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');
     }
-    /* a spot in the bento box (0156): its place in the template (clean-home.css), and how many columns a Get more games tile spans */
-    if (item.slot && item.g){
-      /* how many play (0156, the owner 2026-12-13: a badge on every game tile instead of Cubo's bubble): the people icon and "1-4", top right (left of a PlayPad or maker mark) */
-      const p = howYouPlay(item.g, { cap: pose.cap }).find(x => x.id === 'players');
-      if (p){ const b = h('span', 'pbadge'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label); b.appendChild(iconEl('people', 96, color('earth.snow'))); b.append(p.text); el.appendChild(b); if (el.querySelector('.tabmark, .mkby')) b.classList.add('nudge'); }
-    }
+    /* (no players badge on the tiles any more: the owner, 2026-12-15, "showing number of players on the thumbnails feels busy"; the players are in the bottom bar below the box and on the loading screen) */
     if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } else if (el.classList.contains('disc')) el.classList.add('one'); }   /* (one: a Get more games tile one spot wide, whose name wraps: its squares go bottom right) */
     return t;
   };
@@ -361,6 +357,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the first row, Play, has no title on Home (0100); every other row, and every Discover row, has one */
     lab.textContent = r.title; if (discovering || titled(r)) sec.append(lab); sec.append(row); rowsEl.appendChild(sec);
     sec.setAttribute('data-row', r.id);
+    /* below the bento box, each row's title has its group's colour and its count, as on the All games page (section-colours.js; drawn by the CSS, so the title's words stay the title) */
+    if (bentoOn && SECTION_DOT[r.id]){ sec.style.setProperty('--m', color(SECTION_DOT[r.id])); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
@@ -486,8 +484,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   function paintHero(t){
     const it = t.item, hero = heroOf(it, { blurb: it.g ? (BLURB[it.g.id] || (it.g.store && it.g.store.blurb) || '') : '', cap: pose.cap });
-    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102). */
-    blurb.textContent = '';
+    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102).
+       Below the bento box (consistency audit, 2026-12-15): the name, its one line and the players are a bar along the bottom, as on the All games page (clean-home.css .hgrid .hinfo). */
+    blurb.textContent = bentoOn && !discovering ? hero.line : '';
     head.textContent = hero.name;
     riseIn();
     /* the "how you play" row: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here. On Home only the players (0100). */
@@ -575,8 +574,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
-    /* the standard way into a game (0117): the Orlis backdrop fades in over Home */
-    launch.begin();
+    /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
+    launch.begin({ info: launchInfo(g, { cap: pose.cap }) });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {

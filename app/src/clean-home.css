@@ -231,11 +231,7 @@ body.remote .htile.kfocus{ outline:none; }
 .allgames .btn.agchip i{ width:calc(var(--u)*1.5); height:calc(var(--u)*1.5); border-radius:50%; background:var(--m); }
 .allgames .btn.agchip.now{ background:rgba(255,255,255,.24); color:#fff; box-shadow:inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.8); }
 .allgames .btn.agchip:hover,.allgames .btn.agchip.hot,body.remote .allgames .btn.agchip.kfocus{ transform:none; background:rgba(255,255,255,.34); box-shadow:0 0 0 calc(var(--u)*.45) #fff, 0 0 0 calc(var(--u)*1) var(--m); }
-.allgames .btn.agback{ position:absolute; right:calc(var(--u)*17); top:calc(var(--u)*3.3); display:inline-flex; height:calc(var(--u)*4.8); padding:0 calc(var(--u)*2.2) 0 calc(var(--u)*1.2); border:0; border-radius:var(--pill); background:rgba(255,255,255,.13); color:#fff; font:600 calc(var(--u)*2.5)/1 var(--ui); box-shadow:none; }
-.allgames .btn.agback .fill{ display:none; }
-.allgames .btn.agback .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*.9); }
-.allgames .btn.agback svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
-.allgames .btn.agback:hover,.allgames .btn.agback.hot,body.remote .allgames .btn.agback.kfocus{ transform:none; background:rgba(255,255,255,.3); box-shadow:0 0 0 calc(var(--u)*.45) #fff; }
+/* (the way back is the frosted "Home" pill top left, .btn.homebtn.frost in clean-make.css, as the closet and Discover: consistency audit, 2026-12-15) */
 .allgames .btn.agme{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.2); }
 /* a mood section: a heading in a band of its own (so a lit first tile never covers it), then its tiles wrapping, 7 to a line */
 .allgames .agsec{ margin-bottom:calc(var(--u)*3.6); }
@@ -451,12 +447,6 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hsec[data-row="bento"] .btn.htile.slot{ background:rgba(30,24,60,.38); }
 .home.bentohome .hsec[data-row="bento"] .htile.slot .plus{ left:auto; right:calc(var(--u)*3); top:auto; bottom:calc(var(--u)*3); transform:none; }
 
-/* how many play (0156): a small dark pill, top right of each game tile in the box: the people icon and "1-4" */
-.home.bentohome .htile[data-slot] .pbadge{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; display:inline-flex; align-items:center; gap:calc(var(--u)*.5); padding:calc(var(--u)*.35) calc(var(--u)*1.1) calc(var(--u)*.35) calc(var(--u)*.8); border-radius:var(--pill); background:rgba(28,24,52,.72); color:#fff; font:800 calc(var(--u)*2.1)/1.1 var(--ui); pointer-events:none; }
-.home.bentohome .htile[data-slot] .pbadge .oicon{ width:calc(var(--u)*2.3); height:calc(var(--u)*2.3); }
-.home.bentohome .htile[data-slot] .pbadge.nudge{ right:calc(var(--u)*7.4); }
-.home.bentohome .htile[data-slot='big'] .pbadge{ font-size:calc(var(--u)*2.5); right:calc(var(--u)*1.6); top:calc(var(--u)*1.6); }
-
 /* ---------- "more below" (the owner, 2026-12-14, mockup option A) ----------
    The row under the focused one no longer peeks in at the bottom edge (it keeps its place, so it still slides up when the focus moves down, but it is see-through until then).
    Instead a small frosted round button with a down arrow sits at the bottom centre and bobs gently, only while there is a row below. */
@@ -499,3 +489,38 @@ body.remote .htile.kfocus{ outline:none; }
   font:800 calc(var(--u)*3.1)/1.05 var(--ui); color:#fff; text-align:left; text-shadow:0 calc(var(--u)*.25) calc(var(--u)*.8) rgba(0,0,0,.55); white-space:normal; text-wrap:balance; }
 .home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.7); }
 .home.bentohome .htile.covered[data-slot="big"] .hname{ font-size:calc(var(--u)*5.2); left:calc(var(--u)*2.4); bottom:calc(var(--u)*2.2); }
+
+/* ---------- one look for Home and the All games page (the consistency audit, 2026-12-15) ---------- */
+/* One focus ring for a lit tile, with the remote or a hand, on Home (the box and the rows below it), Discover and All games: the purple ring (style.css --focus-ring), the closet's too */
+.htile.on, .htile.hot, .htile.lit, .home:not(.discover) .htile.on, .btn.htile.slot.on, .home:not(.discover) .btn.htile.slot.on, .allgames .btn.htile.on{ box-shadow:var(--focus-ring); }
+
+/* All games: "All games" after the Home pill, on its line */
+.allgames .agtitle{ left:calc(var(--u)*25); top:calc(var(--u)*2.8); }
+/* the caption bar is solid where its words are, so nothing scrolled under it shows through (a section's heading did); it fades in only above them */
+.allgames .agcap{ background:linear-gradient(0deg, #141224 0, #141224 82%, rgba(20,18,36,0) 100%); }
+/* how many play, in the caption bar, at its right (the owner, 2026-12-15: not on the tiles) */
+.allgames .agcap .agwho, .home.bentohome.hgrid .hinfo .hhows{ margin-left:auto; display:inline-flex; align-items:center; gap:calc(var(--u)*.8); font:700 calc(var(--u)*2.9)/1 var(--ui); opacity:1; white-space:nowrap; }
+.allgames .agcap .agwho:empty{ display:none; }
+.allgames .agcap .agwho .oicon{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); }
+.allgames .agcap .agwho ~ em{ margin-left:calc(var(--u)*2); }
+/* six across, as Home's rows (all-games-model.js PER_LINE), so the tiles are the same size on both */
+.allgames .aggrid{ grid-template-columns:repeat(6,1fr); }
+
+/* Home below the box: the focused game's name, its line and the players are a bar along the bottom, as All games' caption bar (it was a small name at the top, where a lit tile's pop-out could cover it) */
+.home.bentohome.hgrid:not(.discover) .hinfo{ position:absolute; left:0; right:0; top:auto; bottom:0; width:auto; max-width:none; height:calc(var(--u)*10.4); z-index:7; display:flex; align-items:center; gap:calc(var(--u)*3);
+  padding:calc(var(--u)*1.2) calc(var(--u)*5) 0; pointer-events:none; background:linear-gradient(0deg, #141224 0, #141224 82%, rgba(20,18,36,0) 100%); }
+.home.bentohome.hgrid:not(.discover) .hhead{ font:700 calc(var(--u)*4)/1 var(--ui); letter-spacing:0; white-space:nowrap; text-shadow:none; }
+.home.bentohome.hgrid:not(.discover) .hblurb{ display:block; margin:0; font:500 calc(var(--u)*2.9)/1.2 var(--ui); opacity:.88; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.home.bentohome.hgrid:not(.discover) .hinfo .hhows{ text-shadow:none; }
+.home.bentohome.hgrid:not(.discover) .hh-players .oicon{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); margin:0; }
+.home.bentohome.hgrid .hmore{ bottom:calc(var(--u)*12); }
+/* each row's title has its group's colour bar and its count, as on All games (home.js sets --m and data-n; section-colours.js) */
+.home.bentohome .hsec[data-row] .hlab[data-n]{ display:flex; align-items:flex-start; gap:calc(var(--u)*1.1); }
+.home.bentohome .hsec[data-row] .hlab[data-n]::before{ content:''; flex:none; width:calc(var(--u)*.8); height:calc(var(--u)*2.7); margin-top:calc(var(--u)*.15); border-radius:999px; background:var(--m); }
+.home.bentohome .hsec[data-row] .hlab[data-n]::after{ content:attr(data-n); align-self:center; font:500 calc(var(--u)*2)/1 var(--ui); opacity:.6; }
+
+/* a game's name stays on one line on every tile: a long one is a little smaller, never wrapped; the wide spot in the box has room for it at full size */
+.home:not(.discover) .htile.covered .hname, .allgames .btn.htile.covered .hname{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.6); }
+.home.bentohome .htile.covered.hlong[data-slot="wide"] .hname{ font-size:calc(var(--u)*3.1); }
+.home.bentohome.hgrid .hinfo.in{ animation:none; }

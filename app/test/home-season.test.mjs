@@ -116,7 +116,7 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.ok(box.some(t => t.classList.contains('surprise')), 'with Surprise me');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile (the owner, 2026-12-13)');
     assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
-    assert.ok(q(box[0], '.pbadge') && !q(box.find(t => t.classList.contains('surprise')), '.pbadge'), 'a players badge on the game tiles (the owner, 2026-12-13), not on Surprise me');
+    assert.ok(box.every(t => !q(t, '.pbadge')), 'no players badge on any tile (the owner, 2026-12-15: it felt busy; the players are in the bottom bar and on the loading screen)');
     assert.ok(page.rows.slice(1).some(r => r.id === 'move'), 'below the box, the mood rows');
     assert.ok(!page.rows.some(r => r.id === 'play' || r.id === 'ways'), 'no Play row or 0150 bento row');
   } finally { page.leave(); }
