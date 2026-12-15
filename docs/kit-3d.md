@@ -120,3 +120,18 @@ A sandbox is data: `createSandboxGame({ id, name, theme, accent, place, world, m
 place with its shape: `add`, `blob`, `look`, `render`, `resize`, `canvas`, `stats`, `gov`, `dispose`); each thing names its model slot,
 where it stands (`at: [[x, z, size, turn]]`), what Cubo can stand on (`solid: [[left, right, top, halfDepth]]`), and whether it
 bounces or flies. The Spring Sandbox (`src/games/spring-sandbox/game.js`, `docs/spring-sandbox/README.md`) is the example.
+
+## The sunny painted look (2026-12-15)
+
+The owner found the 3D places bland and picked "Sunny painted" from mockups on the real sandboxes (project folder `orlis/3d-look/`).
+`src/kit3d/sunny.js` adds it to every theme place that has its Blender ground (`createSpring3D`, `createSummer3D`; `sunny: false` turns it off,
+and the code-only places stay as they were):
+- **Colour:** the painted (unlit) colours a step richer (`richer`, `painted`) and kept out of the tone mapping; the place uses `SUNNY.polish`
+  (exposure 1.0, a little more saturation, contrast and warmth) instead of `POLISH`.
+- **A real sun:** a low sun from the upper left, its shadows caught by a light sheet over the play area (`groundShadows`), tinted with the
+  ground's deep colour. Everything handed to `place.add` casts. The round blobs (`place.blob`) show only while the shadows are off: the
+  governor turns them off at tier 3 and below.
+- **Sky:** the dome a step bluer at the top, the fog pushed back (`deeperSky`).
+- **Dressing:** grass tufts, flower clumps and soft patches (Spring), palms, shells, starfish and dune grass (Summer), one instanced draw each,
+  never on the lane (`dressing`, the places' `dress` data). The small things cast no shadow.
+- **Cost at tier 0:** Spring Sandbox 80 draw calls and about 186,000 triangles with the shadow pass (was 54 and 89,000); Summer 67 and 171,000.

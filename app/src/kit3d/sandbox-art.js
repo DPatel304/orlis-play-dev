@@ -10,6 +10,7 @@ import { LOOK } from './look.js';
 import { litMaterial, webglAvailable } from './gl.js';
 import { shapes, Parts } from './geo.js';
 import { buildCharacter, poseCharacter } from './character.js';
+import { painted } from './sunny.js';
 
 const TAU = Math.PI * 2;
 export const WAIT = 3000;   /* ms to wait for the models before drawing with code shapes */
@@ -54,6 +55,7 @@ function build(L, W, H, dpr){
   if (!sp.renderer){ sp.dispose(); return null; }
   const flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), lit = litMaterial(LOOK);
   lit.side = THREE.DoubleSide;
+  if (sp.sunny) painted(flat);   /* the sunny painted look (sunny.js): the things' baked colours a step richer, never dimmed */
   let models = 0; const geos = new Map();
   const mesh = (T, slot, wing = false) => {
     let g = geos.get(slot);
