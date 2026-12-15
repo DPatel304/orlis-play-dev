@@ -207,12 +207,15 @@ function toMenu(arrive = false){
 /* Where the Play and Create tabs, the Discover tile and the pages' Home buttons go. */
 function tabs(){ return { home: () => toMenu(false), store: toStore, all: toAll, create: () => toCreate(), ...(FLAGS.CREATE_PRO ? { pro: toPro } : {}) }; }
 /* All games (0098): every game the family can play, by mood. Back (its pill, the remote's Back) is Home with its All games tile focused. */
-function toAll(){
+/* only: a Home world door's group (2026-12-15): the page shows that group alone, and Back is Home with that door lit */
+let allOnly = null;
+function toAll(only = null){
   if (appMode.creator()) return toStart();
   music.stop(); voice.hush();
-  go('all', () => allGamesPage({ onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), onBack: toMenuFromAll }));
+  allOnly = typeof only === 'string' ? only : null;
+  go('all', () => allGamesPage({ only: allOnly, onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), onBack: toMenuFromAll }));
 }
-function toMenuFromAll(){ homeHooks.backFromAll(); toMenu(false); }
+function toMenuFromAll(){ homeHooks.backFromAll(allOnly); toMenu(false); }
 function toStore(){
   if (appMode.creator()) return toStart();
   music.stop(); voice.hush();

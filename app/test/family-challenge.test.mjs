@@ -35,11 +35,11 @@ test('a rounds challenge counts any game, and one whose game is not here is skip
   assert.ok(CHALLENGES.length >= 4);
 });
 
-test('the challenge takes the box long spot', () => {
+test('the challenge takes the box\'s top spot', () => {
   const play = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ kind: 'game', g: { id, name: id } }));
   const ch = challengeNow({ now: WED, list: LIST, store: mem() });
-  const out = bentoItems({ play, wide: { id: 'board', name: 'Board' }, make: true, all: true, challenge: ch });
-  assert.equal(out.find(o => o.slot === 'wide').kind, 'challenge');
+  const out = bentoItems({ play, wide: { id: 'board', name: 'Board' }, challenge: ch });
+  assert.equal(out.find(o => o.slot === 'top').kind, 'challenge');
   assert.ok(!out.some(o => o.g && o.g.id === 'board'));
-  assert.equal(out.length, 7);
+  assert.equal(out.length, 4);
 });
