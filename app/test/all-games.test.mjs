@@ -284,3 +284,13 @@ test('a Home door opens the page with only its group, titled with its name and n
     if (page.sections.length){ assert.ok(s.classList.contains('one')); assert.equal(q(s, '.agtitle').textContent, page.sections[0].title); }
   } finally { page.leave(); }
 });
+
+test('below Home (scrolled down to): an up arrow above the rows in place of the Home pill; OK on it goes back up', () => {
+  const { page, calls, s } = build({ below: true });
+  try {
+    assert.ok(s.classList.contains('below'));
+    assert.ok(page.backBtn.classList.contains('agup'), 'the way back is the up arrow');
+    page.backBtn.dispatchEvent(new CustomEvent('pick'));
+    assert.ok(calls.includes('back'));
+  } finally { page.leave(); }
+});
