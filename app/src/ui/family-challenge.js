@@ -27,10 +27,12 @@ export function weekStart(now = Date.now()){
    { ...challenge, week, ends, n, done } */
 export function challengeNow({ now = Date.now(), has = () => true, list = CHALLENGES, store = storage() } = {}){
   const week = weekStart(now);
-  const ok = list.filter(c => c.rounds || has(c.game));
-  if (!ok.length) return null;
+  /* the turn goes through the whole list, so the week's challenge stays the same when a game comes or goes; a week whose game isn't here is a rounds week */
+  if (!list.length) return null;
   const k = Math.round((week - FIRST) / (7 * DAY));
-  const c = ok[((k % ok.length) + ok.length) % ok.length];
+  let c = list[((k % list.length) + list.length) % list.length];
+  if (!c.rounds && !has(c.game)) c = list.find(x => x.rounds) || null;
+  if (!c) return null;
   const saved = read(store);
   const n = saved && saved.week === week && saved.id === c.id ? Math.max(0, Number(saved.n) || 0) : 0;
   const ends = new Date(week + 7.5 * DAY);
