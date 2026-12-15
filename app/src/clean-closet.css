@@ -73,6 +73,9 @@ body.remote .home.bentohome .btn.hcubo.kfocus{ outline:none; box-shadow:none; bo
   box-shadow:0 0 0 calc(var(--u)*.35) #fff; display:none; place-items:center; z-index:4; }
 .closet .cltick svg{ width:66%; height:66%; }
 .closet .cltile.clworn .cltick{ display:grid; }
+/* a thing to wear (Hats, 0175): its drawing fills the tile */
+.closet .clicon{ position:absolute; left:10%; top:10%; width:80%; height:80%; }
+.closet canvas.clticon-hat{ border-radius:0; box-shadow:none; }
 /* the ways out: Home (top left; the remote's Back presses it) and Done (top right) */
 .closet .btn.clback, .closet .btn.cldone{ position:absolute; top:calc(var(--u)*3.6); height:calc(var(--u)*7.2); padding:0 calc(var(--u)*3.2) 0 calc(var(--u)*2.2); border:0; border-radius:calc(var(--u)*3.6); overflow:visible; font:700 calc(var(--u)*3.2)/1 var(--ui); }
 .closet .btn.clback .fill, .closet .btn.cldone .fill{ display:none; }

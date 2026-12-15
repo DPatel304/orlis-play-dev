@@ -1,6 +1,6 @@
 /* Cubo's closet (decision 0173): Home's Cubo, picked, turns the bento box into this page. Cubo stands big on the left (where he was, only bigger), and a
-   frosted card on the right holds a list of groups down its side (like a closet) and the chosen group's things in a grid. Phase 1 has one group, Colour:
-   the five player colours (0108). More groups (hats, glasses, shoes...) are more entries in GROUPS; the page is laid out for about fifty things.
+   frosted card on the right holds a list of groups down its side (like a closet) and the chosen group's things in a grid. Colour, the five player colours (0108),
+   and Hats (0175): no hat and the five closet hats, each drawn for every Cubo (0172). More groups (glasses, shoes...) are more entries in GROUPS; the page is laid out for about fifty things.
 
    The lit tile is Cubo's colour live; OK picks it (a tick moves onto it) and it is saved on the child's profile at once (gifts.js setColour, as the
    wardrobe does). Done, the Home pill or the remote's Back go home. Remote, keyboard and the mouse: every tile and tab is a real button (remote.js).
@@ -16,7 +16,8 @@ import { button, onPick } from './cursor.js';
 import { remote } from './remote.js';
 import { sfx } from '../audio/sound.js';
 import { cuboFigure } from './avatar-art.js';
-import { colourOf, setColour } from './gifts.js';
+import { colourOf, setColour, wearOf, wear } from './gifts.js';
+import { icon } from './accessories.js';
 import { PARTS } from './look.js';
 import { color } from '../games/assets/palette.js';
 import { reduced } from './reduced.js';
@@ -27,10 +28,30 @@ export const MOVE = 0.6, TOTAL = 1.0;
 const NAMES = { sky: 'blue' };
 const TICK = '<span class="cltick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
-/* the closet's groups, in the order of the list: each has its things. Phase 1: Colour only. */
+/* the closet's hats (0175): five every family has from the start (gifts or not), all drawn for every Cubo: 2D, 3D and Ninja Course (0172).
+   The server keeps the same list (server/src/gifts.js CLOSET_HATS): it lets a child wear these without the gift. */
+export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood'];
+const HAT_NAMES = { 'party-hat': 'party hat', 'pirate-hat': 'pirate hat', 'wizard-hat': 'wizard hat', 'propeller-cap': 'propeller cap', 'dino-hood': 'dino hood' };
+
+/* the closet's groups, in the order of the list: each has its things. Colour (0173), then Hats (0175), the first tile taking his hat off. */
 export const GROUPS = [
-  { id: 'colour', name: 'Colour', items: () => PARTS.colour.map(name => ({ id: name, kind: 'colour', label: NAMES[name] || name })) }
+  { id: 'colour', name: 'Colour', items: () => PARTS.colour.map(name => ({ id: name, kind: 'colour', label: NAMES[name] || name })) },
+  { id: 'hat', name: 'Hats', items: () => [{ id: 'none', kind: 'hat', label: 'no hat' }, ...CLOSET_HATS.map(id => ({ id, kind: 'hat', label: HAT_NAMES[id] || id }))] }
 ];
+/* an item drawn into its tile's canvas (a hat; 'none' is an empty circle with a line through it) */
+function drawItem(cv, it){
+  const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { width: 0, height: 0 };
+  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
+  const c = cv.getContext && cv.getContext('2d'); if (!c) return;
+  c.clearRect(0, 0, w, hh);
+  if (it.id === 'none'){
+    const R = Math.min(w, hh) * 0.3;
+    c.lineWidth = R * 0.22; c.lineCap = 'round'; c.strokeStyle = color('shade.ink'); c.globalAlpha = 0.45;
+    c.beginPath(); c.arc(w / 2, hh / 2, R, 0, Math.PI * 2); c.moveTo(w / 2 - R * 0.7, hh / 2 + R * 0.7); c.lineTo(w / 2 + R * 0.7, hh / 2 - R * 0.7); c.stroke();
+    c.globalAlpha = 1;
+  } else { try { icon(c, it.id, w / 2, hh / 2, Math.min(w, hh) * 0.84); } catch { /* (nothing to draw) */ } }
+}
 
 /* a rect as plain numbers */
 const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
@@ -39,6 +60,8 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   const still = reduced();
   const s = screen('dim closet'); s.style.zIndex = 6;
   let colour = profile && profile.id ? colourOf(profile.id) : PARTS.colour[0], litColour = null, group = GROUPS[0], closed = false, timer = 0;
+  /* the hat he wears (null: none) and the one lit (undefined: no hat tile is lit; 'none': lit, no hat) */
+  let hat = profile && profile.id ? wearOf(profile.id).hat || null : null, litHat;
 
   const card = h('div', 'clcard');
   const rail = h('div', 'clrail'); rail.setAttribute('role', 'tablist');
@@ -59,7 +82,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
       up.setAttribute('aria-hidden', 'true'); down.setAttribute('aria-hidden', 'true');
       (who.querySelector('.lbl') || who).append(up, whoName, down);
       onPick(who, () => switchTo(1));
-      who.addEventListener('remotefocus', () => { if (litColour){ litColour = null; mark(); drawCubo(); } });   /* (one light at a time: the colour tile lets go) */
+      who.addEventListener('remotefocus', () => { if (litColour || litHat !== undefined){ litColour = null; litHat = undefined; mark(); drawCubo(); } });   /* (one light at a time: the colour tile lets go) */
       up.addEventListener('click', (e) => { e.stopPropagation(); switchTo(-1); });
       down.addEventListener('click', (e) => { e.stopPropagation(); switchTo(1); });
     } else who = whoName = h('div', 'clname');
@@ -72,19 +95,22 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   const t0 = performance.now();
   let tick = 0;
   const shown = () => litColour || colour;
+  const shownHat = () => (litHat === undefined ? hat : litHat === 'none' ? null : litHat);
   const drawCubo = () => {
     if (!cubo.isConnected){ clearInterval(tick); return; }
     const r = cubo.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
     if (cubo.width !== w || cubo.height !== hh){ cubo.width = w; cubo.height = hh; }
     const c = cubo.getContext && cubo.getContext('2d'); if (!c) return;
     c.clearRect(0, 0, w, hh);
-    try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still ? 0 : (performance.now() - t0) / 1000, null, { colour: shown() }); } catch { /* (nothing to draw) */ }
+    try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still ? 0 : (performance.now() - t0) / 1000, null, { colour: shown(), hat: shownHat() }); } catch { /* (nothing to draw) */ }
   };
 
   /* the list of groups */
   const tabs = GROUPS.map((g, i) => {
     const el = button(`<span class="clticon clticon-${g.id}" aria-hidden="true"></span><span>${g.name}</span>`, 'cltab');
     el.setAttribute('role', 'tab'); el.style.setProperty('--i', i);
+    const ic = el.querySelector && el.querySelector('.clticon-hat');
+    if (ic){ const cv = h('canvas', 'clticon clticon-hat'); cv.setAttribute('aria-hidden', 'true'); ic.replaceWith(cv); requestAnimationFrame(() => drawItem(cv, { id: 'party-hat' })); }
     onPick(el, () => showGroup(g));
     el.addEventListener('remotefocus', () => showGroup(g, { quiet: true }));
     rail.appendChild(el);
@@ -97,26 +123,37 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (group === g && tiles.length) return;
     group = g; grid.textContent = '';
     tiles = g.items().map((it, i) => {
-      const el = button(`<span class="clsw" aria-hidden="true"></span>${TICK}`, 'cltile');
+      const el = button(it.kind === 'colour' ? `<span class="clsw" aria-hidden="true"></span>${TICK}` : TICK, 'cltile');
       el.setAttribute('aria-label', it.label); el.style.setProperty('--i', i);
       if (it.kind === 'colour'){ el.style.setProperty('--sw', color('fav.' + it.id)); el.style.setProperty('--swd', color('fav.' + it.id, 'shade')); }
+      else { el.classList.add('clitem'); const cv = h('canvas', 'clicon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv); requestAnimationFrame(() => drawItem(cv, it)); }
       onPick(el, () => pick(it));
       el.addEventListener('remotefocus', () => light(it));
       el.addEventListener('mouseenter', () => light(it, { quiet: true }));
-      el.addEventListener('mouseleave', () => { if (litColour === it.id){ litColour = null; mark(); drawCubo(); } });
+      el.addEventListener('mouseleave', () => { if (litColour === it.id || litHat === it.id){ litColour = null; litHat = undefined; mark(); drawCubo(); } });
       grid.appendChild(el);
       return { el, it };
     });
     mark();
     if (!quiet) sfx.nav && sfx.nav();
   }
-  const mark = () => tiles.forEach(t => { t.el.classList.toggle('cllit', t.it.id === litColour); t.el.classList.toggle('clworn', t.it.kind === 'colour' && t.it.id === colour); });
+  const wornId = (it) => (it.kind === 'colour' ? colour : hat || 'none');
+  const litId = (it) => (it.kind === 'colour' ? litColour : litHat);
+  const mark = () => tiles.forEach(t => { t.el.classList.toggle('cllit', t.it.id === litId(t.it)); t.el.classList.toggle('clworn', t.it.id === wornId(t.it)); });
   function light(it, { quiet = false } = {}){
-    if (it.kind !== 'colour' || litColour === it.id) return;
-    litColour = it.id; mark(); drawCubo();
+    if (litId(it) === it.id) return;
+    /* one thing lit at a time: Cubo tries it on (the rest as he wears them) */
+    litColour = it.kind === 'colour' ? it.id : null; litHat = it.kind === 'hat' ? it.id : undefined;
+    mark(); drawCubo();
     if (!quiet) sfx.nav && sfx.nav();
   }
   function pick(it){
+    if (it.kind === 'hat'){
+      hat = it.id === 'none' ? null : it.id; litHat = it.id; mark(); drawCubo();
+      sfx.pop ? sfx.pop(0.5, 0) : sfx.select && sfx.select();
+      if (profile && profile.id) wear(profile.id, { ...wearOf(profile.id), hat });
+      return;
+    }
     if (it.kind !== 'colour') return;
     colour = it.id; litColour = it.id; mark(); drawCubo();
     sfx.pop ? sfx.pop(0.5, 0) : sfx.select && sfx.select();
@@ -135,7 +172,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (closed || list.length < 2 || !profile) return;
     const i = Math.max(0, list.findIndex(p => p.id === profile.id)), next = list[(i + step + list.length) % list.length];
     profile = next; account.set({ current: next.id });
-    colour = colourOf(next.id); litColour = null;
+    colour = colourOf(next.id); hat = wearOf(next.id).hat || null; litColour = null; litHat = undefined;
     whoName.textContent = next.name; who.setAttribute('aria-label', `${next.name}: Up or Down for another player`);
     who.classList.remove('hop'); void who.offsetWidth; who.classList.add('hop');
     cubo.classList.remove('hop'); void cubo.offsetWidth; cubo.classList.add('hop');
@@ -146,6 +183,10 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (closed || !s.isConnected || remote.layer() !== s) return;
     const k = e.key, cur = remote.cur;
     const go = (el) => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; remote.mark(el); sfx.nav && sfx.nav(); el.dispatchEvent(new CustomEvent('remotefocus')); };
+    /* the list of groups: Up and Down go along it, Right goes into the group's things (on the one worn) */
+    const ti = tabs.findIndex(t => t.el === cur);
+    if (ti >= 0 && (k === 'ArrowUp' || k === 'ArrowDown')){ const to = tabs[ti + (k === 'ArrowDown' ? 1 : -1)]; if (to) go(to.el); else { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (ti >= 0 && k === 'ArrowRight'){ const t = tiles.find(x => x.it.id === wornId(x.it)) || tiles[0]; if (t) go(t.el); return; }
     if (who && who.classList.contains('clwho')){
       if (cur === who && (k === 'ArrowUp' || k === 'ArrowDown')){ e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; switchTo(k === 'ArrowDown' ? 1 : -1); return; }
       if (cur === who && k === 'ArrowRight'){ const back = lastCard && lastCard.isConnected ? lastCard : (tiles.find(t => t.it.id === colour) || tiles[0] || {}).el; if (back) go(back); return; }
@@ -190,13 +231,13 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (closed) return; closed = true;
     sfx.back && sfx.back();
     clearInterval(tick); removeEventListener('keydown', keys, true);
-    litColour = null; drawCubo();
+    litColour = null; litHat = undefined; drawCubo();
     if (home){ home.classList.remove('closeting'); home.classList.add('unclosing'); }
     s.classList.remove('in'); s.classList.add('leaving');
     if (!still) place(flip());
-    const end = () => { s.remove(); if (home) home.classList.remove('unclosing'); onClosed(colour); };
+    const end = () => { s.remove(); if (home) home.classList.remove('unclosing'); onClosed(colour, hat); };
     timer = setTimeout(end, still ? 220 : MOVE * 1000 + 40);
   }
-  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
+  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get hat(){ return hat; }, get shownHat(){ return shownHat(); }, get group(){ return group; }, showGroup, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
   return s;
 }

@@ -19,6 +19,8 @@ export const ITEMS = [
   { id: 'top-hat', slot: 'hat' }, { id: 'flower-lei', slot: 'neck' }, { id: 'headphones', slot: 'hat' },
   { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' }
 ];
+/* the closet's hats (0175): every family has these from the start, gifts or not; the same list as app/src/ui/closet.js CLOSET_HATS */
+export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood'];
 export const SPOTS = ['hat', 'face', 'neck', 'back'];
 export const GIFTS = 3;          /* a week's gifts */
 export const GAME_GIFTS = 2;     /* of which tied to a featured game (the rest are for any game) */
