@@ -6,9 +6,9 @@
      makeSquare(g)           make it now (drawn once, kept in memory by game, version, name and size)
      makeSquares(games, cb)  make the missing ones one at a time between frames, cb(g) as each is ready; { stop() }
 
-   A built-in game draws its own art in the square (covers.js); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
+   A built-in game draws its own art in the square (covers.js), cut close on its hero (closeOf, 0174); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
    generated art in its look's colours (no painted title: the tile names it). A generated stand-in gives way to the real picture once that has been saved. */
-import { makeCover, hasArt, generatedArt, popoutOf } from './covers.js';
+import { makeCover, hasArt, generatedArt, popoutOf, closeOf } from './covers.js';
 import { shotImage, looks } from './shots.js';
 import { madeCover } from '../create/made-game.js';
 
@@ -43,9 +43,10 @@ export function makeSquare(g, size = squareSize()){
   let made = null, vac = null, generated = false;
   try {
     if (hasArt(g.id)){
-      made = makeCover(g, { w: size, h: size });
+      const close = closeOf(g.id);           /* (cut close on the game's hero, 0174) */
+      made = makeCover(g, { w: size, h: size, close });
       const rec = popoutOf(g.id);
-      if (made && rec && rec.vacate){ const v = makeCover(g, { w: size, h: size, vacant: true }); vac = v && url(v.art); }
+      if (made && rec && rec.vacate){ const v = makeCover(g, { w: size, h: size, vacant: true, close }); vac = v && url(v.art); }
     } else {
       const im = shotImage(g);
       generated = !im;

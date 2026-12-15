@@ -6,7 +6,7 @@
    at the screen's own resolution and placed by the recipe's poses, in the page's units (var(--u), a hundredth of the screen's height), so the layer needs no measuring. The motion is plain CSS
    (clean-home.css): the pieces move from their tucked pose to their stepped-out pose, with a short stagger, over about 0.25 s when the tile is lit (`.htile.on`), and back when it is not; the browser
    runs it, so a busy page cannot stall it. Home builds the layer when a tile is first lit and drops it a little after the tile loses the light; with Calmer motion it builds none. */
-import { popoutOf } from './covers.js';
+import { popoutOf, closeOf, closePose } from './covers.js';
 import { TILE_U } from './squares.js';
 
 const SECS = 0.25;                 /* the pop-out's length: clean-home.css .popl .pp */
@@ -19,6 +19,7 @@ export function popLayer(id){
   if (!rec || typeof document === 'undefined') return null;
   const el = document.createElement('span');
   el.className = 'popl'; el.setAttribute('aria-hidden', 'true');
+  const crop = closeOf(id);
   const tile = TILE_U * screenH() * ratio() / 100;           /* the tile's width in device pixels */
   const q = 1.5;                                             /* a little over the tile's own pixels: the pieces are drawn bigger than the tile when stepped out */
   const pieces = rec.pieces.map((p) => {
@@ -27,7 +28,7 @@ export function popLayer(id){
     cv.width = Math.max(8, Math.round(p.w * tile * q)); cv.height = Math.max(8, Math.round(p.h * tile * q));
     let c = null; try { c = cv.getContext && cv.getContext('2d'); } catch { c = null; }
     if (c){ try { p.draw(c, cv.width, cv.height); } catch { /* (a piece that cannot be drawn is left empty) */ } }
-    const pw = p.w * TILE_U, ph = p.h * TILE_U, o = p.out, t = p.tucked;
+    const pw = p.w * TILE_U, ph = p.h * TILE_U, o = p.out, t = closePose(p.tucked, crop);     /* (tucked where it sits in the close-up the tile shows, 0174) */
     const st = cv.style;
     st.setProperty('width', `calc(var(--u)*${n(pw)})`); st.setProperty('height', `calc(var(--u)*${n(ph)})`);
     st.setProperty('left', `calc(var(--u)*${n(o.x * TILE_U - p.ax * pw)})`); st.setProperty('top', `calc(var(--u)*${n(o.y * TILE_U - p.ay * ph)})`);
