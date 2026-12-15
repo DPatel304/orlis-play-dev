@@ -22,7 +22,7 @@ it. Nothing to win and no clock.
   Spring and Summer games lists (`ui/season-games.js`) are set to the beta's games.
 - **Art still open:** the Summer 3D place, in Blender (0153: a beach, sea and sand, baked light); Big Swing's sky and land past the
   fence in Summer's pieces. Last Known Position's painting is not in the beta's scope.
-- **No new 3D games** for the beta. Pop Party 3D stays a LABS test; Pterry Flight stays on Home.
+- **No new 3D games** for the beta. Pop Party 3D was removed (the owner, 2026-12-15: 3D sandboxes per theme instead); Pterry Flight stays on Home.
 - **Release branch:** before the release candidate, the TV builds only from a `release` branch that main reaches when the owner
   promotes a build (the `stable` tag stays as the way back).
 

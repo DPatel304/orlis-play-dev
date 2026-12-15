@@ -1,5 +1,5 @@
 /* Spring Sandbox (LABS): a 3D asset viewer, not a game (the owner, 2026-12-13: "let's make it a non motion game ... I move cubo around with the arrow
-   keys. The purpose is for me to simply take a look at the assets in 3d space"; decision 0155). The Spring meadow made in Blender (Pop Party 3D's),
+   keys. The purpose is for me to simply take a look at the assets in 3d space"; decision 0155). The Spring meadow made in Blender,
    ten Spring things made in Blender to match their painted 2D pieces (tools/blender/spring-things.py), and Cubo in 3D. A Sandbox (games/types/
    sandbox.js): this file is only its level. Its README is docs/spring-sandbox/README.md.
 

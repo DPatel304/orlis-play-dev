@@ -63,7 +63,7 @@ test('the live games have a pop-out in their cover recipe, every other tile the 
     }
   }
   for (const id of ['tiny-dash', 'animal-gym', 'a-store-game', '']) assert.equal(popoutOf(id), popoutOf('last-known-position'), id + ' gets the shared stars');
-  for (const id of ['pop-party-3d', 'pop-party-25d']) assert.equal(popoutOf(id), popoutOf('pop-party'), id + ' shares Pop Party\'s balloons');
+  for (const id of ['pop-party-25d']) assert.equal(popoutOf(id), popoutOf('pop-party'), id + ' shares Pop Party\'s balloons');
   /* the recipes that are also in the cover say so, and have a vacant cover */
   for (const id of ['keep-it-up', 'sky-painter', 'ptero-flight']){ assert.equal(popoutOf(id).vacate, true, id); assert.ok(popoutOf(id).pieces.every(p => p.vacate === true)); }
   for (const id of ['pop-party', 'leaf-pile']){ assert.ok(!popoutOf(id).vacate); assert.ok(popoutOf(id).pieces.every(p => !p.vacate)); }
@@ -319,7 +319,6 @@ test('a cover with art has a close-up inside its square, and a pop-out tucked in
     const [x, y, s] = c; assert.ok(s > 0.3 && s <= 1 && x >= 0 && y >= 0 && x + s <= 1.0001 && y + s <= 1.0001, id + ': inside the cover');
   }
   assert.equal(closeOf('a-store-game'), null, 'a game with no art of its own shows its whole picture');
-  assert.equal(closeOf('pop-party-3d'), closeOf('pop-party'));
   const p = closePose({ x: 0.5, y: 0.42, scale: 1, rot: -0.12 }, [0.1, 0.1, 0.8]);
   assert.ok(Math.abs(p.x - 0.5) < 1e-9 && Math.abs(p.y - 0.4) < 1e-9 && Math.abs(p.scale - 1.25) < 1e-9 && p.rot === -0.12);
   assert.deepEqual(closePose({ x: 0.3, y: 0.3, scale: 1, rot: 0 }, null), { x: 0.3, y: 0.3, scale: 1, rot: 0 });

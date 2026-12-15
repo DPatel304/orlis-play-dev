@@ -5,11 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import pop from '../src/games/pop-party/game.js';
 import pop25 from '../src/games/pop-party-25d/game.js';
-import pop3 from '../src/games/pop-party-3d/game.js';
 
 const length = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
 
-for (const game of [pop, pop25, pop3]){
+for (const game of [pop, pop25]){
   test(game.id + ': a balloon that jumps keeps its string about its own length', () => {
     const g = game.create(1), W = 1920, H = 1080;
     const b = { x: 0.3, y: 0.7, r: 0.04, tilt: 0, str: [] };
