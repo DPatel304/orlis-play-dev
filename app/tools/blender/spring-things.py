@@ -106,6 +106,7 @@ def bake_things():
             l = min(1.0, (c.color[0] + c.color[1] + c.color[2]) / 3 / top) ** 0.6
             l = SHADE_FLOOR + (1 - SHADE_FLOOR) * l
             c.color = (l, l, l, 1)
+    M.round_light(so)
     bpy.data.objects.remove(so, do_unlink=True)
 
 # ---------- 1. the round tree (tree-green): a clumpy round canopy on a plain trunk ----------
@@ -116,16 +117,18 @@ def build_tree():
         prim('branch', lambda: bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.07 * s, radius2=0.04 * s, depth=l * s), 'earth.bark', (a * 0.35 * s, 1.75 * s, 0), rot=(0, 0, -a))
     # the canopy: five big soft lumps, each its own round (the owner, 2026-12-15: "rounded, but less rounds"; it was one ball under 34 small
     # bubbles, which read too bubbly)
-    for x, y, z, r in [(0, 2.55, 0, 0.95), (-0.72, 2.3, 0.15, 0.68), (0.75, 2.35, -0.05, 0.7), (-0.2, 3.2, 0.1, 0.66), (0.35, 3.05, 0.35, 0.55)]:
-        blob('canopy', [(x * s, y * s, z * s, r * s)], 'meadow.leaf>meadow.fresh', res=0.05 * s, stiff=2.0, tris=700)
+    M.one_round([blob('canopy', [(x * s, y * s, z * s, r * s)], 'meadow.leaf>meadow.fresh', res=0.05 * s, stiff=2.0, tris=700)
+                 for x, y, z, r in [(0, 2.55, 0, 0.95), (-0.72, 2.3, 0.15, 0.68), (0.75, 2.35, -0.05, 0.7), (-0.2, 3.2, 0.1, 0.66), (0.35, 3.05, 0.35, 0.55)]],
+                (0, 2.65 * s, 0))   # lit as one round mass, no dark seams where the lumps meet
 
 # ---------- 2. the hedge (hedge-clump): five round domes in a row on a darker foot ----------
 def build_hedge():
     # each dome its own round puff (so the row of domes reads, as in the 2D piece), on one low body
     # the painted hedge-clump's deep green, the same names as the Summer hedge (same 2D piece; look sheet, 2026-12-13: it was a pale sage)
     blob('hedgebody', [(x, 0.3, 0, 0.4, 1.3, 0.85, 1.1) for x in (-1.1, -0.4, 0.4, 1.1)], 'summer.hedge', res=0.07, stiff=2.4, flat=0.0, tris=900)
-    for i, (x, y, z, r) in enumerate([(-1.22, 0.62, 0.02, 0.46), (-0.62, 0.76, 0.06, 0.52), (0, 0.72, 0.0, 0.54), (0.64, 0.78, 0.05, 0.5), (1.24, 0.6, 0.02, 0.46)]):
-        blob('dome', [(x, y, z, r, 1.0, 0.95, 0.95)], 'summer.hedge>summer.hedgeLight', res=0.05, stiff=2.0, tris=700)
+    M.one_round([blob('dome', [(x, y, z, r, 1.0, 0.95, 0.95)], 'summer.hedge>summer.hedgeLight', res=0.05, stiff=2.0, tris=700)
+                 for x, y, z, r in [(-1.22, 0.62, 0.02, 0.46), (-0.62, 0.76, 0.06, 0.52), (0, 0.72, 0.0, 0.54), (0.64, 0.78, 0.05, 0.5), (1.24, 0.6, 0.02, 0.46)]],
+                (-0.9, 0.5, 0), (0.9, 0.5, 0))   # the row lit as one long mass
 
 # ---------- 3. the blossom bush (bush-flower-top): a round soft-green bush dotted with white and pink blossoms ----------
 def build_blossom_bush():
