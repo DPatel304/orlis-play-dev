@@ -181,7 +181,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
   } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: false, make: canMake, wide: BOARD, all: !!nav.all }), gifts: giftTiles, fresh, discover: false,
-    moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [], settings: true });
+    moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId, unique: true }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [] });
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
@@ -656,6 +656,40 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     } });
   }
   let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
+  /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in over the rows,
+     one line per row (its colour and title) and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings). Up and Down move, OK jumps to that row's
+     first tile (or opens Settings), Right closes it. A small tab on the left edge says it is there. ---------- */
+  let cats = null, catAt = 0;
+  const catsEl = bentoOn && !discovering ? h('div', 'hcats') : null;
+  if (catsEl){
+    const tab = h('i', 'hcatstab'); tab.setAttribute('aria-hidden', 'true'); s.appendChild(tab);
+    rows.forEach((r, ri) => {
+      if (r.id === 'bento') return;
+      const b = button(r.title || (r.id === 'gifts' ? 'Gifts' : ''), 'hcat');
+      if (SECTION_DOT[r.id]) b.style.setProperty('--m', color(SECTION_DOT[r.id]));
+      b.catRow = ri; onPick(b, () => { closeCats(); focusAt({ row: ri, col: 0 }, { remote: true }); });
+      catsEl.appendChild(b);
+    });
+    catsEl.appendChild(h('i', 'hcatsep'));
+    const st = button('Settings', 'hcat set');
+    onPick(st, () => { closeCats(); openMe(); });
+    catsEl.appendChild(st);
+    s.appendChild(catsEl);
+  }
+  const catBtns = () => catsEl ? [...catsEl.querySelectorAll('.hcat')] : [];
+  function openCats(){
+    if (!catsEl) return;
+    cats = catsEl; catsEl.classList.add('open'); s.classList.add('catsopen');
+    items.forEach(x => x.el.classList.remove('on')); syncPops(null);
+    catAt = Math.max(0, catBtns().findIndex(b => b.catRow === pos.row));
+    catBtns().forEach((b, i) => b.classList.toggle('here', i === catAt));
+    remote.mark(catBtns()[catAt]); sfx.nav();
+  }
+  function closeCats(){
+    if (!cats) return;
+    cats = null; catsEl.classList.remove('open'); s.classList.remove('catsopen');
+    focusAt(pos, { remote: true, quiet: true });
+  }
   const keys = (e) => {
     const dir = ARROWS[e.key];
     const pad = e.key === 'GamepadSelect' || e.key === 'PageUp' || e.key === 'PageDown';   /* a controller's Select, L and R (0101) */
@@ -669,6 +703,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       return;
     }
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; };
+    if (cats){
+      stop();
+      const bs = catBtns();
+      if (dir === 'up' || dir === 'down'){ catAt = Math.max(0, Math.min(bs.length - 1, catAt + (dir === 'up' ? -1 : 1))); remote.mark(bs[catAt]); sfx.nav(); }
+      else if (dir === 'right') closeCats();
+      return;
+    }
     /* on the top (Cubo's face): Left and Right are the remote's own nearest-button, Down goes back into the page, Up stays */
     if (inTop()){
       if (dir === 'down'){ stop(); focusAt(pos, { remote: true, quiet: true }); }
@@ -693,6 +734,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       else if (dir === 'left' && cuboBtn) toCubo();
       return;
     }
+    if (dir === 'left' && catsEl && pos.col === 0 && rows[pos.row].id !== 'bento'){ stop(); openCats(); return; }
     if (dir === 'left' || dir === 'right') return;   /* (remote.js: the nearest tile that way) */
     const to = step(rows, pos, dir, mem);
     stop();
