@@ -303,6 +303,24 @@ export function stillOverlay(game, onResume, onQuit, back = 'Home'){
   return pauseCard('Still there?', game, 'Wave or step back in to carry on', onResume, onQuit, back, 'still');
 }
 
+/* "Quit Orlis?" (the owner, 2026-12-15: "there's no way to exit Orlis. When I hit esc, it should bring up a menu asking to quit"): the pause
+   card's look over Home, Cubo waving goodbye. Keep playing comes first and is the one lit, so a child pressing OK by accident stays; Quit
+   closes the Windows app. Back again closes the card (main.js). */
+export function quitOverlay(onStay, onQuit){
+  const { s, c } = card('dim pause quitcard');
+  const hero = h('div', 'gbcubo'); c.appendChild(hero); cubo(hero, { pose: 'wave' });
+  c.appendChild(orlisWord('Quit Orlis?'));
+  const p = h('p', 'gleft'); p.textContent = 'See you next time!'; c.appendChild(p);
+  const row = h('div', 'btnrow'), bar = h('div', 'rbar');
+  const stay = bigButton('play', 'Keep playing', 'go focus', onStay);
+  row.append(stay, bigButton('close', 'Quit', 'ghost', onQuit));
+  bar.appendChild(row); c.appendChild(bar);
+  /* a click on the veil, outside the card, stays too */
+  s.addEventListener('pointerdown', (e) => { if (e.target === s) onStay(); });
+  s.__stay = stay;
+  return s;
+}
+
 /* The words Orlis itself says, in one lettering, white with an ink outline (decision 0102; clean-screens.css `.orlis-word`). One shared lettering: Paused, Still there?, Settings, the sign-in headings and the family's name on "Who's playing?" use it (the text is set as text, never as markup).
    A heading passes its own tag ('h2') so it stays a heading; setWord() changes the words of one already drawn. */
 export function orlisWord(text, tag = 'div'){
