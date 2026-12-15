@@ -81,14 +81,21 @@ export function blobTexture(soft){
 
 /* ---------- the quality governor ----------
    Frames come in; when the average frame time stays above `slow` ms for a while the picture steps down one tier (a smaller shadow map, no shadows, a lower pixel ratio of the offscreen picture). It never
-   steps back up by itself (that is how a game ends up flickering between two looks); `set()` is for the tools. A frame longer than `hitch` ms (a tab that was hidden, a load) is not counted. */
+   steps back up by itself (that is how a game ends up flickering between two looks); `set()` is for the tools. A frame longer than `hitch` ms (a tab that was hidden, a load) is not counted.
+   EVERY frame that long is a slow machine, not a hitch (the performance audit, 2026-12-15: a PC that drew every frame in over 300 ms never stepped down, so it stayed on
+   the heaviest tier): `longRun` such frames in a row step down one tier (a shader compiling or a tab coming back is one to three long frames, never five). */
 export class Governor {
-  constructor({ slow = 26, hold = 1.2, hitch = 300, tiers = TIERS } = {}){ this.tiers = tiers; this.tier = 0; this.slow = slow; this.hold = hold; this.hitch = hitch; this.ema = 16; this.since = 0; this.locked = false; }
+  constructor({ slow = 26, hold = 1.2, hitch = 300, longRun = 5, tiers = TIERS } = {}){ this.tiers = tiers; this.tier = 0; this.slow = slow; this.hold = hold; this.hitch = hitch; this.longRun = longRun; this.long = 0; this.ema = 16; this.since = 0; this.locked = false; }
   get cfg(){ return this.tiers[this.tier]; }
-  set(t){ this.tier = Math.max(0, Math.min(this.tiers.length - 1, t | 0)); this.since = 0; this.ema = 16; return this.cfg; }
+  set(t){ this.tier = Math.max(0, Math.min(this.tiers.length - 1, t | 0)); this.since = 0; this.ema = 16; this.long = 0; return this.cfg; }
   /* a frame took `ms`; returns true if the tier changed */
   frame(ms){
-    if (!(ms > 0) || ms > this.hitch) return false;
+    if (!(ms > 0)) return false;
+    if (ms > this.hitch){
+      if (++this.long < this.longRun || this.locked || this.tier >= this.tiers.length - 1) return false;
+      this.tier++; this.long = 0; this.since = 0; this.ema = this.slow * 0.8; return true;
+    }
+    this.long = 0;
     this.ema += (ms - this.ema) * 0.12; this.since += ms / 1000;
     if (!this.locked && this.ema > this.slow && this.since > this.hold && this.tier < this.tiers.length - 1){ this.tier++; this.since = 0; this.ema = this.slow * 0.8; return true; }
     return false;

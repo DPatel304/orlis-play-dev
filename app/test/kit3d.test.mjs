@@ -153,3 +153,19 @@ test('the 3D character makes the 2D faces and moves of the look sheet: the wow f
   assert.ok(Math.abs(box.min.y) < 0.03, 'the crouching feet are on the floor: ' + box.min.y.toFixed(3));
   kit.disposeCharacter(R);
 });
+
+test('the governor steps down on a machine whose every frame is very slow, but not for a few long frames (the performance audit, 2026-12-15)', async () => {
+  const { Governor, TIERS } = await import('../src/kit3d/gl.js');
+  const g = new Governor();
+  for (let i = 0; i < 3; i++) assert.equal(g.frame(800), false, 'a shader compiling: a few long frames are hitches');
+  g.frame(16);
+  for (let i = 0; i < 4; i++) assert.equal(g.frame(800), false);
+  assert.equal(g.tier, 0, 'a run broken by a normal frame starts again');
+  assert.equal(g.frame(800), true, 'the fifth long frame in a row steps down'); assert.equal(g.tier, 1);
+  const h = new Governor(); let steps = 0;
+  for (let i = 0; i < 200; i++) if (h.frame(500)) steps++;
+  assert.equal(h.tier, TIERS.length - 1, 'every frame over 300 ms: down to the lightest tier');
+  assert.equal(steps, TIERS.length - 1);
+  const k = new Governor(); k.locked = true; for (let i = 0; i < 50; i++) k.frame(500); assert.equal(k.tier, 0, 'a locked governor stays');
+  const n = new Governor(); for (let i = 0; i < 500; i++) n.frame(16); assert.equal(n.tier, 0, 'a fast machine stays on top');
+});
