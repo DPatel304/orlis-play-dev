@@ -36,7 +36,7 @@ So a new item is **one 2D drawing and one small 3D model**. Nothing in any game 
 
 ## The closet's hats
 
-Five hats are every family's from the start and are picked in Cubo's closet (decision [0175](decisions/0175-closet-hats.md)): `CLOSET_HATS` in
+Every hat (all fourteen) is every family's from the start and are picked in Cubo's closet (decision [0175](decisions/0175-closet-hats.md)): `CLOSET_HATS` in
 `app/src/ui/closet.js` and the same list in `server/src/gifts.js` (the server lets a child wear these without the gift). To offer another hat there, add its id to
 both lists (it needs its 2D drawing and 3D model first, as above).
 

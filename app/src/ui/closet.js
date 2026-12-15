@@ -1,6 +1,6 @@
 /* Cubo's closet (decision 0173): Home's Cubo, picked, turns the bento box into this page. Cubo stands big on the left (where he was, only bigger), and a
    frosted card on the right holds a list of groups down its side (like a closet) and the chosen group's things in a grid. Colour, the five player colours (0108),
-   and Hats (0175): no hat and the five closet hats, each drawn for every Cubo (0172). More groups (glasses, shoes...) are more entries in GROUPS; the page is laid out for about fifty things.
+   and Hats (0175): no hat and the fourteen hats, each drawn for every Cubo (0172). More groups (glasses, shoes...) are more entries in GROUPS; the page is laid out for about fifty things.
 
    The lit tile is Cubo's colour live; OK picks it (a tick moves onto it) and it is saved on the child's profile at once (gifts.js setColour, as the
    wardrobe does). Done, the Home pill or the remote's Back go home. Remote, keyboard and the mouse: every tile and tab is a real button (remote.js).
@@ -28,10 +28,11 @@ export const MOVE = 0.6, TOTAL = 1.0;
 const NAMES = { sky: 'blue' };
 const TICK = '<span class="cltick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
-/* the closet's hats (0175): five every family has from the start (gifts or not), all drawn for every Cubo: 2D, 3D and Ninja Course (0172).
+/* the closet's hats (0175): all fourteen, every family's from the start (gifts or not), all drawn for every Cubo: 2D, 3D and Ninja Course (0172).
    The server keeps the same list (server/src/gifts.js CLOSET_HATS): it lets a child wear these without the gift. */
-export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood'];
-const HAT_NAMES = { 'party-hat': 'party hat', 'pirate-hat': 'pirate hat', 'wizard-hat': 'wizard hat', 'propeller-cap': 'propeller cap', 'dino-hood': 'dino hood' };
+export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones'];
+const HAT_NAMES = { 'party-hat': 'party hat', 'pirate-hat': 'pirate hat', 'wizard-hat': 'wizard hat', 'propeller-cap': 'propeller cap', 'dino-hood': 'dino hood', 'sun-hat': 'sun hat',
+  'leaf-crown': 'leaf crown', 'beanie': 'beanie', 'cowboy-hat': 'cowboy hat', 'chef-hat': 'chef hat', 'bunny-ears': 'bunny ears', 'viking-helmet': 'viking helmet', 'top-hat': 'top hat', 'headphones': 'headphones' };
 
 /* the closet's groups, in the order of the list: each has its things. Colour (0173), then Hats (0175), the first tile taking his hat off. */
 export const GROUPS = [

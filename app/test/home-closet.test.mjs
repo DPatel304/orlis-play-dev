@@ -133,7 +133,7 @@ test('in the closet, Left lights the name under Cubo; Up and Down there go throu
   } finally { page.leave(); }
 });
 
-test('Hats: no hat and the five closet hats; the lit one is on Cubo live; OK puts it on the child (every family has them: the server says so too)', async () => {
+test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the child (every family has them: the server says so too)', async () => {
   const { ui, page } = build();
   try {
     page.openCubo();
@@ -146,7 +146,10 @@ test('Hats: no hat and the five closet hats; the lit one is on Cubo live; OK put
     pressIn('ArrowRight');
     assert.equal(remote.cur.getAttribute('aria-label'), 'no hat', 'Right: into the hats, on the one worn');
     const tiles = qa(c, '.cltile');
-    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['no hat', 'party hat', 'pirate hat', 'wizard hat', 'propeller cap', 'dino hood']);
+    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')).slice(0, 6), ['no hat', 'party hat', 'pirate hat', 'wizard hat', 'propeller cap', 'dino hood']);
+    assert.equal(tiles.length, 15, 'no hat and all fourteen hats (the owner, 2026-12-15)');
+    const { ACCESSORIES } = await import('../src/ui/accessories.js');
+    assert.deepEqual([...CLOSET_HATS].sort(), ACCESSORIES.filter(a => a.slot === 'hat').map(a => a.id).sort(), 'every hat there is');
     assert.ok(tiles[0].classList.contains('clworn'), 'no hat yet: the first tile is ticked');
     tiles[3].dispatchEvent(new CustomEvent('remotefocus'));
     assert.equal(k.shownHat, 'wizard-hat', 'lit: Cubo tries it on');
