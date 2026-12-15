@@ -774,6 +774,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 
   return {
+    /* the remote's Back on Home (main.js): Home's own category menu, if open, closes first (true); only then does Back ask "Quit Orlis?" */
+    back(){ if (!cats) return false; sfx.back?.(); closeCats(); return true; },
     leave(){ left = true; if (closet){ closet.__closet.close(); closet.remove(); closet = null; } if (cuboT) clearInterval(cuboT); clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
