@@ -86,3 +86,17 @@ test('the bento Home ends with a Grown-ups row holding one Settings tile', async
   assert.deepEqual(rows.at(-1), { id: 'grownups', title: 'Grown-ups', items: [{ kind: 'settings' }] });
   assert.ok(!homeRows({ bento: [{ kind: 'surprise', slot: 'tall' }] }).some(r => r.id === 'grownups'));
 });
+
+test('the bento Home\'s mood rows: each game in one row only, every mood row kept; family-made games only in Made by us (2026-12-15)', async () => {
+  const { moodItems } = await import('../src/ui/home-model.js');
+  const { MOODS } = await import('../src/ui/moods.js');
+  const { GAMES } = await import('../src/games/index.js');
+  const pool = GAMES.concat([{ id: 'mine', name: 'Mine', made: { makerId: 'x' } }]);
+  const all = moodItems({ pool }), twice = MOODS.flatMap(k => (all[k] || []).map(i => i.g.id));
+  assert.ok(new Set(twice).size < twice.length, '(without unique, some game is in two rows)');
+  const m = moodItems({ pool, unique: true }), ids = MOODS.flatMap(k => (m[k] || []).map(i => i.g.id));
+  assert.equal(new Set(ids).size, ids.length, 'no game twice');
+  assert.ok(!ids.includes('mine'));
+  assert.equal(new Set(ids).size, new Set(twice.filter(id => id !== 'mine')).size, 'every game still has a row');
+  assert.ok(MOODS.every(k => !(all[k] || []).length || (m[k] || []).length), 'no mood row is emptied');
+});
