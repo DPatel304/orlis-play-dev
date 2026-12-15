@@ -114,15 +114,10 @@ def build_tree():
     cyl('trunk', 'earth.bark', (0, 0.95 * s, 0), 0.2 * s, 1.9 * s, 10, 0.13 * s)
     for a, l in ((-0.6, 0.5), (0.7, 0.45)):   # two little branches into the canopy
         prim('branch', lambda: bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.07 * s, radius2=0.04 * s, depth=l * s), 'earth.bark', (a * 0.35 * s, 1.75 * s, 0), rot=(0, 0, -a))
-    # the canopy: one big round puff covered in smaller ones, so it reads clumpy like the painted tree (not one smooth ball)
-    ball('canopy', 'meadow.leaf>meadow.fresh', (0, 2.65 * s, 0), 1.0 * s, seg=24, rings=16)
-    r = random.Random(4); bumps = []
-    for k in range(34):
-        a = r.random() * TAU; ph = math.acos(1 - 1.7 * r.random())
-        d = (math.sin(ph) * math.cos(a), math.cos(ph) * 1.05, math.sin(ph) * math.sin(a) * 0.95)
-        bumps.append((d[0] * 1.0, 2.65 + d[1], d[2] * 1.0, 0.3 + r.random() * 0.1))
-    for (x, y, z, rr) in bumps:
-        ball('clump', 'meadow.leaf>meadow.fresh', (x * s, y * s, z * s), rr * s, seg=10, rings=7)
+    # the canopy: five big soft lumps, each its own round (the owner, 2026-12-15: "rounded, but less rounds"; it was one ball under 34 small
+    # bubbles, which read too bubbly)
+    for x, y, z, r in [(0, 2.55, 0, 0.95), (-0.72, 2.3, 0.15, 0.68), (0.75, 2.35, -0.05, 0.7), (-0.2, 3.2, 0.1, 0.66), (0.35, 3.05, 0.35, 0.55)]:
+        blob('canopy', [(x * s, y * s, z * s, r * s)], 'meadow.leaf>meadow.fresh', res=0.05 * s, stiff=2.0, tris=700)
 
 # ---------- 2. the hedge (hedge-clump): five round domes in a row on a darker foot ----------
 def build_hedge():
@@ -295,4 +290,4 @@ if __name__ == '__main__':
     os.makedirs(a.out, exist_ok=True)
     for name, make in MODELS.items():
         if a.only and name not in a.only.split(','): continue
-        clear(); make(); join_all(); bake_things(); export(name, a.out)
+        clear(); make(); join_all(); bake_things(); M.painterly(name); export(name, a.out)

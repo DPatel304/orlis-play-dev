@@ -105,7 +105,7 @@ def ridge(depth, height, *k):
     return h
 
 def build_land():
-    grid('lawn', -40, 40, 14, -6, 60, 20, land_h, 'meadow.lawn')        # (look sheet, 2026-12-13: the 2D meadow's soft sage, not spring.lawn's yellow-green, which bakes to a hard deep green)
+    grid('lawn', -40, 40, 14, -6, 160, 48, land_h, 'meadow.lawn')   # (finer since 2026-12-15, so the painterly patches have room)        # (look sheet, 2026-12-13: the 2D meadow's soft sage, not spring.lawn's yellow-green, which bakes to a hard deep green)
     grid('hills', -60, 60, -4, -48, 70, 30, land_h, 'meadow.lawn>meadow.far')
     grid('ridge1', -120, 120, -50, -90, 80, 12, ridge((50, 90), 9, (2.2, 11, 1.0), (1.0, 5.3, 0.2)), 'spring.ridge')
     grid('ridge2', -200, 200, -88, -150, 70, 12, ridge((88, 150), 20, (4, 17, 2.2), (2, 7, 0.7)), 'spring.far')
@@ -114,9 +114,10 @@ def build_land():
 def tree(x, z, s):
     y = land_h(x, z) - 0.1
     prim('trunk', lambda: bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.22 * s, radius2=0.14 * s, depth=1.9 * s), 'earth.bark', (x, y + 0.95 * s, z))
-    lobes = [(0, 2.5, 0, 0.95), (-0.75, 2.2, 0.15, 0.62), (0.75, 2.25, -0.1, 0.62), (-0.35, 3.05, 0.2, 0.6), (0.4, 3.0, -0.15, 0.6), (0.05, 3.35, 0, 0.5), (0, 2.05, 0.5, 0.55)]
+    # four big soft lumps, each its own round (the owner, 2026-12-15: "rounded, but less rounds"; seven melted lobes read as one bubbly blob)
+    lobes = [(0, 2.5, 0, 1.0), (-0.68, 2.3, 0.1, 0.7), (0.72, 2.3, -0.1, 0.7), (0.05, 3.15, 0.1, 0.68)]
     # muted toward the horizon, as the 2D theme mutes its background trees (themes.js MUTE)
-    blob('canopy', [(x + a * s, y + b * s, z + c * s, r * s) for a, b, c, r in lobes], 'meadow.grass>meadow.far', res=0.11 * s, stiff=2.6, tris=420)
+    for a, b, c, r in lobes: blob('canopy', [(x + a * s, y + b * s, z + c * s, r * s)], 'meadow.grass>meadow.far', res=0.1 * s, stiff=2.0, tris=140)
 
 def build_trees():
     for k in range(16):
@@ -148,8 +149,9 @@ def cloud(name, puffs, apart=False):
 def build_cloud(kind):
     # a: the painted cloud-puffy, three or four round puffs on a flat bottom (look sheet, 2026-12-13: the puffs had merged into one smooth dome;
     # now four round puffs, each its own ball)
-    if kind == 'a': cloud('cloud', [(-2.5, 0.9, 1.35), (-0.9, 1.5, 1.65), (1.0, 1.6, 1.8), (2.7, 0.95, 1.3), (0.1, 0.7, 1.5)], apart=True)
-    else: cloud('cloud', [(-4, 0.25, 0.7), (-2.6, 0.45, 0.9), (-1, 0.6, 1.1), (0.8, 0.55, 1.0), (2.4, 0.4, 0.85), (3.8, 0.25, 0.6)])
+    # three big puffs each (the owner, 2026-12-15: "rounded, but less rounds"; they were five and six)
+    if kind == 'a': cloud('cloud', [(-1.9, 0.9, 1.45), (0.0, 1.45, 1.9), (2.0, 0.95, 1.5)], apart=True)
+    else: cloud('cloud', [(-2.3, 0.4, 0.95), (-0.4, 0.65, 1.25), (1.6, 0.5, 1.05)], apart=True)
 
 # ---------- the light, baked into each vertex ----------
 def bake_light():
@@ -171,6 +173,37 @@ def bake_light():
             l = min(1.0, (c.color[0] + c.color[1] + c.color[2]) / 3 / top) ** 0.7
             c.color = (l, l, l, 1)
     bpy.data.objects.remove(so, do_unlink=True)
+
+# ---------- PAINTERLY COLOUR (the owner's pick, 2026-12-15: "can we use blender to improve things more?"): after the bake, each vertex also
+# carries two painted markings (model-slots.js reads a material 'a~b~c': green = how much of b, blue = how much of c):
+#   b = sky.sunGlow, a warm glow where the sun hits hardest;   c = the part's own colour in shade, in soft noisy patches,
+# and the light itself a step more contrasted. Same shapes, no runtime cost: it is all in the colours. PAINT: per model
+# (warm: strength, from: the light where the glow starts; patch: strength; freq: patch size, higher is smaller; off: leave the model as it was).
+from mathutils import noise as _noise, Vector as _Vec
+PAINT = {
+    'default': dict(warm=0.38, warm_from=0.86, patch=0.5, freq=2.3),
+    'spring-meadow': dict(warm=0.3, warm_from=0.86, patch=0.55, freq=0.32),
+    'summer-beach': dict(warm=0.12, warm_from=0.9, patch=0.4, freq=0.45),
+    'spring-hedge': dict(warm=0.1),                                   # (its sunny side went olive)
+    'spring-cloud-a': dict(off=True), 'spring-cloud-b': dict(off=True),
+}
+def painterly(name):
+    P = {**PAINT['default'], **PAINT.get(name, {})}
+    if P.get('off'): return
+    for m in bpy.data.materials:
+        if '~' not in m.name: m.name = m.name + '~sky.sunGlow~' + m.name.split('>')[0] + '/shade'
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH' and 'light' in o.data.color_attributes]
+    lo = min((c.color[0] for o in meshes for c in o.data.color_attributes['light'].data), default=0.0)
+    f = P['freq']
+    for o in meshes:
+        me = o.data; ca = me.color_attributes['light']
+        for i, c in enumerate(ca.data):
+            l = c.color[0]; q = o.matrix_world @ me.vertices[i].co
+            n = _noise.noise(_Vec((q.x * f, q.y * f, q.z * f))); n2 = _noise.noise(_Vec((q.x * f * 3 + 7, q.y * f * 3, q.z * f * 3)))
+            warm = max(0.0, min(1.0, (l - P['warm_from']) / (1 - P['warm_from']))) ** 1.5 * P['warm']
+            patch = max(0.0, min(1.0, 0.5 + 0.6 * n + 0.25 * n2)) * P['patch'] * (1.15 - l * 0.4)
+            l2 = max(0.0, min(1.0, (l - lo) / max(1e-3, 1 - lo))); l2 = 0.32 + 0.68 * (l2 ** 0.85)
+            c.color = (l2, warm, min(1.0, patch), 1)
 
 def export(name, out):
     path = os.path.join(out, name + '.glb')
@@ -197,4 +230,4 @@ if __name__ == '__main__':
     os.makedirs(a.out, exist_ok=True)
     for name, make in MODELS.items():
         if a.only and name not in a.only.split(','): continue
-        clear(); make(); join_all(); bake_light(); export(name, a.out)
+        clear(); make(); join_all(); bake_light(); painterly(name); export(name, a.out)

@@ -306,7 +306,8 @@ def bunting_fence():
 
 def hedge():
     """Big Swing's hedge: a row of round, clumpy bushes on a flat foot, deep green below, fresher on top"""
-    balls = [(-0.95, 0.42, 0.1, 0.42), (-0.4, 0.5, 0.18, 0.5), (0.25, 0.52, 0.15, 0.5), (0.9, 0.42, 0.1, 0.44), (-0.7, 0.68, -0.25, 0.45), (-0.05, 0.78, -0.2, 0.5), (0.62, 0.7, -0.25, 0.45)]
+    # four big clumps (the owner, 2026-12-15: "rounded, but less rounds"; it was seven)
+    balls = [(-0.8, 0.48, 0.12, 0.55), (0.05, 0.62, 0.05, 0.66), (0.85, 0.48, 0.1, 0.55), (-0.2, 0.8, -0.3, 0.5)]
     for x, y, z, r in balls: ball('clump', (x, y, z), r, 'summer.hedge>summer.hedgeLight', (1, 0.92, 1), 18)
     ball('foot', (0, 0.12, 0), 1.0, 'summer.hedge', (1.45, 0.16, 0.62), 24)
 
@@ -419,4 +420,4 @@ if __name__ == '__main__':
     os.makedirs(a.out, exist_ok=True)
     for name, make in MODELS.items():
         if a.only and name not in a.only.split(','): continue
-        clear(); make(); join_all(); bake_light(ground=name != 'summer-beach', sky=1.1 if name == 'summer-beach' else 2.2, place=name == 'summer-beach'); export(name, a.out)
+        clear(); make(); join_all(); bake_light(ground=name != 'summer-beach', sky=1.1 if name == 'summer-beach' else 2.2, place=name == 'summer-beach'); M.painterly(name); export(name, a.out)
