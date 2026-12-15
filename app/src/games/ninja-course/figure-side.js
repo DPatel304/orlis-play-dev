@@ -3,7 +3,8 @@
    narrowed front face (BOTH eyes, the far one narrower, the smile shifted right) and a darker slice of its right side; the near limbs are in front, the far ones
    a little smaller, darker and behind. (The file keeps its name and exports from the first, full-profile version.) For the Course type (Ninja Course).
    Same cube head (rounded corners, a light top edge, a shaded side), the same short boxy torso with no neck, the same straight block arms (light square hands) and legs (dark feet), the same tall oval eyes with their white shine and the same
-   soft smile, the same thin ink edge and the paper cut round it. No accessories (0075) and no cheeks. Palette by name only (0040); no network; no deps.
+   soft smile, the same thin ink edge and the paper cut round it, and what the child wears (0106: the kit's own accessory drawings, ui/accessories.js, so a new
+   item shows here with nothing to add). No cheeks (0075). Palette by name only (0040); no network; no deps.
 
      drawSide(c, x, base, S, look, pose, t, opts)    one figure, feet at (x, base), S its size (as `body` in avatar-art.js: it stands 0.875 S tall)
      sideRig(pose, p, opts)                          the pose alone: a rig of numbers (angles in degrees), for a game that wants to read joints
@@ -16,7 +17,7 @@
    h (jump height, in S, default 0.62), shadow (false: no ground shadow). Returns the rig it drew.
    Limbs are two blocks that share one outline, so a knee or an elbow bends without a seam (as in avatar-art.js). Angles: 0 is straight down, plus is
    towards the right (the way he faces); an arm at 180 points straight up. */
-import { color, alpha, normalizeLook } from '../../../kit/index.js';
+import { color, alpha, normalizeLook, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront } from '../../../kit/index.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -188,7 +189,7 @@ const rr = (g, x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, Math.m
 const mix = (c1, c2, k) => { if (!/^#[0-9a-f]{6}$/i.test(c1) || !/^#[0-9a-f]{6}$/i.test(c2)) return c1; const A = parseInt(c1.slice(1), 16), Bc = parseInt(c2.slice(1), 16), ch = (sh) => Math.round(((A >> sh) & 255) * (1 - k) + ((Bc >> sh) & 255) * k); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
 const colours = (look) => {
   const L = normalizeLook(look), name = 'fav.' + L.colour, base = color(name), shade = color(name, 'shade');
-  return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), side: mix(base, shade, 0.55), eyes: L.face.eyes, mouth: L.face.mouth };
+  return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), side: mix(base, shade, 0.55), eyes: L.face.eyes, mouth: L.face.mouth, wear: wornOf(look) };
 };
 
 /* one block of a limb: from its joint (px, py), turned th degrees, from y0 to y1 along its length, w wide; pass 'ink' = only the outline (drawn double so
@@ -291,6 +292,12 @@ function head(g, S, C, rig, t){
   g.restore();
 }
 
+/* the front-on accessory drawings, turned three-quarters like the head: moved toward the front face (its middle is right of the head's) and a little narrower */
+function wornFront(g, S, draw){
+  g.save(); g.translate(S * WEAR3Q.dx, 0); g.scale(WEAR3Q.k, 1); draw(); g.restore();
+}
+const WEAR3Q = { dx: 0.05, k: 0.9 };
+
 /* the whole figure, flat, around the origin (the middle of the feet on the ground); returns where the hip is (for the effects) */
 function figure(g, S, C, rig, t){
   const dropOf = (a1, a2, f) => footDrop(S, a1, a2, f);
@@ -304,6 +311,8 @@ function figure(g, S, C, rig, t){
   const lean = () => { g.translate(0, hipY); g.rotate(rig.rot * DEG); g.translate(0, -hipY); };
   g.save(); lean();
   const shy = torsoTop + S * 0.07, fsx = S * B.shX, nsx = -S * B.shX * 0.9;
+  /* what hangs behind the body (a cape, wings, a jetpack), in the torso's frame, behind everything */
+  if (C.wear){ g.save(); g.translate(0, torsoTop); drawBackLayer(g, C.wear, S); g.restore(); }
   small(fsx, shy, () => arm(g, S, fsx, shy, rig.fa1, rig.fa2, C.far, mix(C.light, color('shade.ink'), 0.1)));
   g.restore();
   /* legs: they hang from the hips and do not lean with the torso; the far one first */
@@ -320,11 +329,13 @@ function figure(g, S, C, rig, t){
   g.strokeStyle = INK(); g.lineWidth = S * 0.011; g.beginPath(); g.moveTo(-tw / 2 + ts, th * 0.08); g.lineTo(-tw / 2 + ts, th); g.stroke();
   g.restore();
   g.strokeStyle = INK(); g.lineWidth = S * B.line; g.lineJoin = 'round'; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.stroke();
+  if (C.wear) wornFront(g, S, () => drawTorsoFront(g, C.wear, S));
   g.restore();
   /* the head, on top; it tilts about the middle of its base */
   const hh = S * B.headH, headTop = torsoTop + S * 0.015 - hh + rig.hdy * S, cx = rig.hdx * S + S * 0.03;
   g.save(); g.translate(cx, headTop + hh); g.rotate(rig.hrot * DEG); g.translate(0, -hh);
   head(g, S, C, rig, t);
+  if (C.wear) wornFront(g, S, () => drawHeadFront(g, C.wear, S));
   g.restore();
   /* the near arm, in front of everything */
   arm(g, S, nsx, shy, rig.na1, rig.na2, C.base, C.light);

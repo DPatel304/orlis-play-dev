@@ -14,6 +14,8 @@ import { LP } from './toys.js';
 import { col, shapes, disposeTree } from './geo.js';
 import { litMaterial } from './gl.js';
 import { normalizeLook } from '../ui/look.js';
+import { wornOf, EYE_DROP } from '../ui/accessories.js';
+import { wearParts } from './accessories3d.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
@@ -101,6 +103,16 @@ function hatParts(p, look, w, h, d){
   else if (look.top === 'ears'){ for (const s of [-1, 1]) p.rb(0.09, 0.22, 0.09, hat, { x: s * w * 0.22, y: top + 0.1 }, 0.04); }
 }
 
+/* where a worn item goes (accessories3d.js): the head and the torso, each about its own middle. The glasses sit EYE_DROP below the eyes, and the eyes are where the face puts them (faceParts) */
+const HEAD_AT = { w: P.head.w, h: P.head.h, d: P.head.d, top: P.head.h / 2, front: -P.head.d / 2, back: P.head.d / 2,
+  eyes: [1, -1].map(s => fx(s * -0.46 * 0.2 - 0.46 * 0.04)), gy: -EYE_DROP * U };
+const BODY_AT = { w: P.body.w, h: P.body.h, d: P.body.d, top: P.body.h / 2, front: -P.body.d / 2, back: P.body.d / 2, bottom: -P.body.h / 2 };
+/* what a built character depends on: a game rebuilds its Cubo when this changes (the colour, the old top, and what the child wears) */
+export function lookKey(look){
+  const w = wornOf(look);
+  return JSON.stringify([look && look.colour, look && look.top, w ? [w.hat, w.face, w.neck, w.back] : null]);
+}
+
 /* Build a character. `style` is a look (LOOK in look.js; for the tint, the segments, the squish), `look` the player's look, `mats` an optional { lit } to share (the Run director gives each runner its own, so a ghost
    can fade alone); with none, the character makes its own and frees it in disposeCharacter. */
 export function buildCharacter(style, look, mats = null){
@@ -116,14 +128,18 @@ export function buildCharacter(style, look, mats = null){
   };
   let p = new LP(style);
   p.rb(P.head.w, P.head.h, P.head.d, body, {}, P.head.r);
-  hatParts(p, L, P.head.w, P.head.h, P.head.d);
+  /* what the child wears (0106, 0107): the same items as the 2D character (ui/accessories.js), each a small 3D model (accessories3d.js) merged into the head or the torso.
+     A worn hat takes the place of the older built-in tops (cap, beanie, bow...), as one hat at a time */
+  const wear = wornOf(L);
+  if (!(wear && wear.hat)) hatParts(p, L, P.head.w, P.head.h, P.head.d);
+  wearParts(p, wear, 'head', HEAD_AT);
   const head = mk('head', p, [0, HEAD_Y, 0]);
   /* the face, its own small mesh on the head, and the jump's face beside it: at the top of a jump the 2D character makes the wow face (figure.js
      FRAMES.jump: wide eyes, an open "oh"), so the 3D one swaps faces for the flight (look sheet, 2026-12-13) */
   const faceMesh = (lk) => { const q = new LP(style); faceParts(q, lk, P.head.w, P.head.h, P.head.d); const f = new THREE.Mesh(q.build(), lit); head.add(f); return f; };
   m.face = faceMesh(L);
   m.faceWow = faceMesh({ ...L, face: { ...(L.face || {}), eyes: 'wide', mouth: 'gasp' } }); m.faceWow.visible = false;
-  p = new LP(style); p.rb(P.body.w, P.body.h, P.body.d, body, {}, P.body.r); mk('body', p, [0, BODY_Y, 0]);
+  p = new LP(style); p.rb(P.body.w, P.body.h, P.body.d, body, {}, P.body.r); wearParts(p, wear, 'body', BODY_AT); mk('body', p, [0, BODY_Y, 0]);
   /* arms: a block that hangs from the shoulder, the hand a pale cap on its FRONT half only (from behind the arm just ends in its own colour, as in 2D) */
   for (const [n, s] of [['armL', -1], ['armR', 1]]){
     p = new LP(style);
@@ -140,7 +156,7 @@ export function buildCharacter(style, look, mats = null){
     p.rb(P.leg.w * 1.02, P.leg.foot, P.leg.d + 0.05, 'shade.ink', { y: -P.leg.len + P.leg.foot / 2, z: -0.025 }, P.leg.foot * 0.42);
     mk(n, p, [s * LEG_X, HIP, 0]);
   }
-  return { root, turner, pivot, m, own, lit, key: JSON.stringify([L.colour, L.top]), jig: { off: 0, offV: 0, sq: 0, sqV: 0 }, last: -1 };
+  return { root, turner, pivot, m, own, lit, key: lookKey(L), jig: { off: 0, offV: 0, sq: 0, sqV: 0 }, last: -1 };
 }
 
 /* turn a character to face the viewer ('front': the face and the hands show) or away ('back': a runner seen from behind, the default) */

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { makeCanvas, makeRenderer, litMaterial, glassMaterial, blobTexture, Governor } from './gl.js';
 import * as T from './toys.js';
 import { Parts, col, smoothed, disposeTree, shapes } from './geo.js';
-import { buildCharacter, poseCharacter, setGhost } from './character.js';
+import { buildCharacter, poseCharacter, setGhost, lookKey } from './character.js';
 import { layoutOf, project } from './mapping.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -294,7 +294,7 @@ export class Director {
     for (const rec of recs){
       const i = rec.ri;
       let R = this.runners[i];
-      const key = JSON.stringify([rec.look.colour, rec.look.top]);
+      const key = lookKey(rec.look);
       if (!R || R.key !== key){
         if (R){ this.dyn.remove(R.root); disposeTree(R.root); }
         R = (L.buildRunner || buildCharacter)(this.runnerStyle, rec.look, this.runnerMats(i)); R.key = key; this.runners[i] = R; this.dyn.add(R.root);

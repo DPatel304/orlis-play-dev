@@ -57,7 +57,7 @@ export { drawSun, sunPainted, SUN_EYES } from '../src/games/assets/props.js';   
 /* ---------- 5. Avatars and the screen around a game ---------- */
 export { Avatars } from '../src/ui/avatars.js';
 export { KID_SKINS, drawKid } from '../src/ui/kids.js';
-export { hatHeight } from '../src/ui/accessories.js';
+export { hatHeight, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront } from '../src/ui/accessories.js';   /* what a child wears, for a game that draws its own Cubo (Ninja Course) */
 export { handsMode } from '../src/ui/handsmode.js';
 export { PAGE_S } from '../src/ui/transition.js';
 
