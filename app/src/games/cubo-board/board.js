@@ -83,17 +83,21 @@ export function makeBoard(kind = BOARD_KIND){
   return { kind: 'meadow', spaces, lines, start: nearest(ofPath[0], pt(0.12, 0.82)).i };
 }
 
-/* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise, starting at the front-left corner. No forks. */
+/* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise from the back-left (top-left) corner. No forks.
+   A START tile sits just off the top-left corner (the owner, 2026-12-15): everyone begins there and steps onto the corner; it is not part of the loop. */
 export const SQUARE_EDGE = 5, SQUARE_GAP = 1.9;
 function squareBoard(){
   const n = SQUARE_EDGE - 1, half = n * SQUARE_GAP / 2, pts = [];
-  for (let k = 0; k < n; k++) pts.push([-half, half - k * SQUARE_GAP]);         /* the left edge, going back */
   for (let k = 0; k < n; k++) pts.push([-half + k * SQUARE_GAP, -half]);        /* the back edge, going right */
   for (let k = 0; k < n; k++) pts.push([half, -half + k * SQUARE_GAP]);         /* the right edge, coming forward */
   for (let k = 0; k < n; k++) pts.push([half - k * SQUARE_GAP, half]);          /* the front edge, going left */
-  const spaces = pts.map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: 'square', next: [(i + 1) % pts.length], prev: [(i - 1 + pts.length) % pts.length] }));
-  const line = []; for (let i = 0; i <= pts.length; i++){ const a = pts[i % pts.length], b = pts[(i + 1) % pts.length]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-  return { kind: 'square', spaces, lines: [line], start: 0, far: { x: 0, z: -0.6, s: 92 } };
+  for (let k = 0; k < n; k++) pts.push([-half, half - k * SQUARE_GAP]);         /* the left edge, going back */
+  const L = pts.length, spaces = pts.map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: 'square', next: [(i + 1) % L], prev: [(i - 1 + L) % L] }));
+  const off = SQUARE_GAP / Math.SQRT2, S = [-half - off, -half - off];
+  spaces.push({ i: L, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, next: [0], prev: [] });
+  const line = []; for (let i = 0; i <= L; i++){ const a = pts[i % L], b = pts[(i + 1) % L]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  const lead = []; for (let t = 0; t <= 1; t += 0.1) lead.push([S[0] + (pts[0][0] - S[0]) * t, S[1] + (pts[0][1] - S[1]) * t]);
+  return { kind: 'square', spaces, lines: [line, lead], start: L, far: { x: -0.4, z: -0.9, s: 88 } };
 }
 
 /* ---------- the rules ---------- */
@@ -119,8 +123,8 @@ export class Rules {
   /* the golden space: somewhere on dry land, not where anyone stands, not where it just was, and not too near the start */
   newGold(not){
     const taken = new Set(Object.values(this.at)), sp = this.spaces;
-    const ok = sp.filter(s => !s.wet && s.i !== not && !taken.has(s.i) && Math.hypot(s.X - sp[this.board.start].X, s.Z - sp[this.board.start].Z) > 6);
-    const list = ok.length ? ok : sp.filter(s => s.i !== not);
+    const ok = sp.filter(s => !s.wet && !s.start && s.i !== not && !taken.has(s.i) && Math.hypot(s.X - sp[this.board.start].X, s.Z - sp[this.board.start].Z) > 6);
+    const list = ok.length ? ok : sp.filter(s => s.i !== not && !s.start);
     return list[Math.floor(this.rng() * list.length) % list.length].i;
   }
   isFork(i){ return this.spaces[i].next.length > 1; }

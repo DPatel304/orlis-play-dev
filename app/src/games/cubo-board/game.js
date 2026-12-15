@@ -107,8 +107,11 @@ export class CuboBoard {
   _kidXZ(s){
     const sp = this.r.spaces, here = sp[this.r.at[s]];
     if (s === this.mover && this.hopFrom != null && this.phase === 'hop'){ const a = sp[this.hopFrom], u = ease(this.pt / HOP_SECS); return [a.X + (here.X - a.X) * u, a.Z + (here.Z - a.Z) * u]; }
+    /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
     const same = this.seats.filter(o => this.r.at[o] === this.r.at[s]); const k = same.indexOf(s), n = same.length;
-    return [here.X + (n > 1 ? (k - (n - 1) / 2) * 0.42 : 0), here.Z + (n > 1 ? (k % 2 ? 0.12 : -0.05) : 0)];
+    /* (on the wide START tile, one row; elsewhere a shallow V, the ones behind showing between the ones in front) */
+    const [ox, oz] = n <= 1 ? [0, 0] : here.start ? [(k - (n - 1) / 2) * 0.66, -0.2] : n === 2 ? [k ? 0.46 : -0.46, 0] : n === 3 ? [[-0.64, 0.12], [0, -0.34], [0.64, 0.12]][k] : [[-0.78, 0.14], [-0.3, -0.34], [0.3, -0.34], [0.78, 0.14]][k] || [0, 0];
+    return [here.X + ox, here.Z + oz];
   }
 
   /* ---------- the moves ---------- */

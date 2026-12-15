@@ -99,7 +99,8 @@ export class View3D {
       const rimM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), lam('ui.paper'), Math.max(1, dry.length));
       const topM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, dry.length));
       const green = new THREE.Color(strong('meadow.fresh')); this.dry = dry;
-      dry.forEach((sp, i) => { rimM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.07)); topM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.11)); topM.setColorAt(i, green); });
+      const startC = new THREE.Color(strong('touch.skyBlue'));   /* (the START tile: sky blue, a little bigger) */
+      dry.forEach((sp, i) => { const [kx, kz] = sp.start ? [2.4, 1.5] : [1, 1]; rimM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.07, kx, 1, kz)); topM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.11, kx * (sp.start ? 1.04 : 1), 1, kz * (sp.start ? 1.04 : 1))); topM.setColorAt(i, sp.start ? startC : green); });
       rimM.count = topM.count = dry.length; rimM.castShadow = topM.castShadow = true; rimM.receiveShadow = topM.receiveShadow = true; add(rimM); add(topM); this.top = topM; this.green = green; this.goldC = new THREE.Color(strong('touch.sunflower'));
       this.glow = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: strong('touch.sunflower'), transparent: true, opacity: 0.35, depthWrite: false })); this.glow.rotation.x = -Math.PI / 2; this.glow.visible = false; add(this.glow);
       this.wetPads = wet; }

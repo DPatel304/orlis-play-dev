@@ -59,6 +59,12 @@ export class View25D {
     /* the spaces: plain green with a white rim and a little thickness; in the river, a lily pad */
     for (const sp of this.board.spaces){
       const [x, y] = B(sp.X, sp.Z, elev(sp.X, sp.Z)), rx = 0.62 * SB, ry = rx * K, th = 0.14 * SB;
+      if (sp.start){ /* the START tile: a bigger white tile with a sky-blue rim and the word */
+        const RX = 1.55 * SB, RZ = 0.95 * SB * K; c.fillStyle = color('shade.light'); c.beginPath(); c.ellipse(x, y + th, RX, RZ, 0, 0, 7); c.fill();
+        c.fillStyle = color('touch.skyBlue'); c.beginPath(); c.ellipse(x, y, RX, RZ, 0, 0, 7); c.fill();
+        c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(x, y - th * 0.15, RX * 0.9, RZ * 0.86, 0, 0, 7); c.fill();
+        c.save(); c.font = `700 ${Math.round(SB * 0.34)}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('touch.skyBlue'); c.translate(x, y + RZ * 0.5); c.scale(1, K * 1.15); c.fillText('START', 0, 0); c.restore();
+        continue; }
       if (sp.wet){ const im = pic('lily-pad-flower'), w = 1.45 * SB; c.drawImage(im, x - w / 2, y - w * K * 0.55, w, w * im.height / im.width * K * 1.1); continue; }
       c.fillStyle = color('shade.light'); c.beginPath(); c.ellipse(x, y + th, rx, ry, 0, 0, 7); c.fill();
       c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
