@@ -201,7 +201,13 @@ test('going into a game shows the Orlis backdrop at once (0117): one plain pictu
   launch.release(true);
   assert.equal(launch.el, null);
   assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
-  assert.match(read('ui/home.js'), /launch\.begin\(\);/, 'Home begins the standard way in');
+  assert.match(read('ui/home.js'), /launch\.begin\(\{ info: launchInfo\(g/, 'Home begins the standard way in, with the game\'s name and players');
+  /* (the owner, 2026-12-15: the players moved off the tiles; the loading screen says the game's name and how many play, in words, and still shows no picture of the game) */
+  launch.begin({ info: { name: 'Pop Party', players: '1–4', label: '1 to 4 players' } });
+  const info = launch.el.querySelector('.zc-info');
+  assert.ok(info && /Pop Party/.test(text(info)) && /1–4/.test(text(info)), 'the name and the players, in words');
+  assert.ok(!launch.el.querySelector('.zc-info img, .zc-info canvas'), 'no picture of the game');
+  launch.release(true);
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {

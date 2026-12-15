@@ -31,15 +31,16 @@ import { color } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { madeGame } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
-import { needsTablet } from './home-model.js';
+import { needsTablet, howYouPlay, launchInfo } from './home-model.js';
+import { SECTION_DOT } from './section-colours.js';
 import { sectionsOf, gridStep, PER_LINE } from './all-games-model.js';
 import { homeTheme } from './home-theme.js';
 import { seasonGames, SEASON_TITLES, worldSections } from './season-games.js';
 import { worldOf, remember, remembered, playedMap, hooks as homeHooks } from './home.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
-/* each section's colour: its dot on the mood button and the bar before its heading */
-const DOT = { season: 'touch.skyBlue', world: 'touch.sunflower', move: 'touch.tangerine', team: 'touch.mint', versus: 'touch.cherry', calm: 'touch.grape', made: 'touch.lagoon' };
+/* each section's colour: its dot on the mood button and the bar before its heading (shared with Home's rows below the box: section-colours.js) */
+const DOT = SECTION_DOT;
 const BACK_KEYS = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
 
 export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
@@ -61,7 +62,8 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const view = h('div', 'agview'), inner = h('div', 'aginner'); view.appendChild(inner);
   const head = h('div', 'aghead');
   const title = h('div', 'agtitle'); title.textContent = 'All games';
-  const backBtn = button('', 'agback'); backBtn.querySelector('.lbl').innerHTML = `${icon('back')}<span>Back</span>`; backBtn.setAttribute('aria-label', 'Back');
+  /* the way back: the same big frosted "Home" pill, top left, as the closet and Discover (consistency audit, 2026-12-15) */
+  const backBtn = button('', 'homebtn frost agback'); backBtn.querySelector('.lbl').innerHTML = `${icon('back')}<span>Home</span>`; backBtn.setAttribute('aria-label', 'Home');
   const who = account.current;
   const me = button('', 'hme agme');
   me.querySelector('.lbl').replaceWith(h('span', 'hface'));
@@ -69,8 +71,9 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   me.setAttribute('aria-label', who ? `${who.name}: profile, settings` : 'Menu');
   const chipBar = h('div', 'agchips');
   head.append(title, chipBar, backBtn, me);
-  const cap = h('div', 'agcap'), capBar = h('i', 'agacc'), capName = h('b'), capLine = h('span'), capNote = h('em');
-  cap.append(capBar, capName, capLine, capNote);
+  /* the caption bar: the focused game's name, its line, and how many play (the players are here, not on the tiles: the owner, 2026-12-15) */
+  const cap = h('div', 'agcap'), capBar = h('i', 'agacc'), capName = h('b'), capLine = h('span'), capWho = h('span', 'agwho'), capNote = h('em');
+  cap.append(capBar, capName, capLine, capWho, capNote);
   s.append(bg, tint, scrim, view, head, cap);
   if (!sections.length){
     const none = h('div', 'agnone'); none.textContent = 'No games yet.'; view.appendChild(none);
@@ -143,6 +146,8 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const paintCaption = (t) => {
     const g = t.item.g, line = BLURB[g.id] || (g.store && g.store.blurb) || '';
     capName.textContent = g.name; capLine.textContent = line; capNote.textContent = t.item.made ? 'Made by us' : '';
+    capWho.textContent = '';
+    for (const x of howYouPlay(g).filter(x => x.id === 'players')){ capWho.appendChild(iconEl(x.icon, 96, color('earth.snow'))); capWho.append(x.text); capWho.setAttribute('aria-label', x.label); }
   };
   /* where the page rests for a tile: the first line of a section keeps its heading in view; a later line sits near the top; always clear of the header and the caption bar */
   const restFor = (t) => {
@@ -197,7 +202,7 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);
     /* the standard way into a game (0117): the Orlis backdrop fades in over the page */
-    launch.begin();
+    launch.begin({ info: launchInfo(g) });
   }
 
   /* ---------- the remote and the keyboard ---------- */
@@ -241,6 +246,7 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
     get focus(){ return pos.sec !== undefined ? items.indexOf(at(pos)) : -1; },
     /* (for the tests and the pictures) */
     sections, items, chips, focusAt, jump, backBtn, me, caption: () => ({ name: capName.textContent, line: capLine.textContent, note: capNote.textContent }),
+    players: () => capWho.textContent,
     tileOf(id){ return (items.find(t => t.item.g.id === id) || { el: null }).el; },
     tick(dt){
       now += dt;

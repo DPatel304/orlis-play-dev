@@ -12,14 +12,16 @@ globalThis.requestAnimationFrame = () => 0;
 const keyHandlers = [];
 globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandlers.push(fn); };
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
+/* (a key with the closet open: Home's keys stand aside for an open .dim layer, which this fake DOM's selectors can't see, so it goes to the closet's own) */
+const pressIn = (key) => { const e = { key, preventDefault(){}, stopImmediatePropagation(){}, target: null }; keyHandlers[keyHandlers.length - 1](e); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
 const { setHomeLook } = await import('../src/ui/home-theme.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const { account } = await import('../src/ui/account.js');
 const { remote } = await import('../src/ui/remote.js');
-const { colourOf } = await import('../src/ui/gifts.js');
-const { GROUPS } = await import('../src/ui/closet.js');
+const { colourOf, wearOf } = await import('../src/ui/gifts.js');
+const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet.js');
 const { PARTS } = await import('../src/ui/look.js');
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
@@ -34,7 +36,7 @@ function build({ signedIn = true } = {}){
 }
 const bentoAt = (page, slot) => page.items.find(t => page.rows[t.row].id === 'bento' && t.item.slot === slot);
 
-test('Left from the box\'s left edge lights Cubo; Right goes back to the tile the light came from; Up from Cubo is Cubo\'s face', () => {
+test('Left from the box\'s left edge lights Cubo; Right goes back to the tile the light came from', () => {
   const { s, page } = build();
   try {
     const cubo = q(s, '.hcubo');
@@ -44,8 +46,8 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
     press('ArrowLeft');
     assert.equal(remote.cur, cubo, 'Cubo is lit');
     assert.equal(qa(s, '.htile.on').length, 0, 'no tile is lit while Cubo is');
-    press('ArrowLeft'); press('ArrowDown');
-    assert.equal(remote.cur, cubo, 'nothing further left or below');
+    press('ArrowLeft');
+    assert.equal(remote.cur, cubo, 'nothing further left');
     press('ArrowRight');
     assert.deepEqual(page.pos, { row: big.row, col: big.col }, 'back on the tile');
     assert.equal(remote.cur, q(s, '.htile.on'));
@@ -56,6 +58,7 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
     assert.equal(remote.cur, cubo);
     press('ArrowUp');
     assert.equal(remote.cur, cubo, 'Up stays on Cubo (no face top right on the bento Home since 2026-12-15)');
+    assert.equal(account.current.id, 'p2', 'Up on Cubo does not change the player (switching players is in the closet)');
   } finally { page.leave(); }
 });
 
@@ -67,8 +70,8 @@ test('OK on Cubo opens the closet over Home: one group (Colour) in the list, the
     const c = q(ui, '.closet');
     assert.ok(c && c.classList.contains('dim'), 'the closet layer (Home\'s keys stand aside while it is open)');
     assert.ok(s.classList.contains('closeting'), 'Home\'s tiles step back');
-    assert.deepEqual(GROUPS.map(g => g.id), ['colour'], 'phase 1: colours only');
-    assert.equal(qa(c, '.cltab').length, 1); assert.ok(q(c, '.cltab').innerHTML.includes('Colour'));
+    assert.deepEqual(GROUPS.map(g => g.id), ['colour', 'hat'], 'Colour, then Hats (0175)');
+    assert.equal(qa(c, '.cltab').length, 2); assert.ok(q(c, '.cltab').innerHTML.includes('Colour'));
     assert.ok(q(c, '.cltab').classList.contains('on'));
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['blue', 'green', 'yellow', 'pink', 'purple'], 'the five player colours (pink, as the wristbands: the owner, 2026-12-15)');
@@ -76,6 +79,8 @@ test('OK on Cubo opens the closet over Home: one group (Colour) in the list, the
     assert.ok(tiles[0].classList.contains('clworn') && tiles[0].classList.contains('cllit'), 'Cubo\'s blue: ticked and lit');
     assert.equal(remote.cur, tiles[0], 'the remote starts on his colour');
     assert.ok(q(c, '.btn.close.clback') && q(c, '.btn.cldone'), 'Home (Back presses it) and Done');
+    assert.equal(q(c, '.clwhoname').textContent, 'Leo', 'the child\'s name under him (a button: two profiles)');
+    assert.equal(q(s, '.hcuboname').textContent, 'Leo', 'and on Home');
     c.__closet.close();
   } finally { page.leave(); }
 });
@@ -99,6 +104,66 @@ test('the lit colour is Cubo\'s colour live; OK keeps it on the child\'s profile
     assert.ok(!q(ui, '.closet'), 'gone');
     assert.ok(!s.classList.contains('unclosing'));
     assert.equal(remote.cur, q(s, '.hcubo'), 'the light is back on Cubo');
+  } finally { page.leave(); }
+});
+
+test('in the closet, Left lights the name under Cubo; Up and Down there go through the family\'s profiles: the one playing, his name and colour change', () => {
+  const { ui, page } = build();
+  try {
+    page.openCubo();
+    const c = q(ui, '.closet'), k = c.__closet, who = q(c, '.clwho');
+    assert.ok(who && qa(who, '.clarrow').length === 2, 'the name is a button with arrows over and under it');
+    assert.ok(remote.cur && remote.cur.classList.contains('cltile'));
+    pressIn('ArrowLeft');
+    assert.equal(remote.cur, who, 'Left off the card: the name');
+    pressIn('ArrowDown');
+    assert.equal(account.current.id, 'p1', 'down: the next profile (round to the first)');
+    assert.equal(q(who, '.clwhoname').textContent, 'Mum');
+    assert.equal(k.profile.id, 'p1', 'the closet is Mum\'s now');
+    assert.equal(remote.cur, who, 'the light stays on the name');
+    pressIn('ArrowUp');
+    assert.equal(account.current.id, 'p2');
+    assert.equal(q(who, '.clwhoname').textContent, 'Leo');
+    pressIn('ArrowUp');
+    assert.equal(account.current.id, 'p1', 'up: the previous one');
+    k.tiles[4].el.dispatchEvent(new CustomEvent('pick'));
+    assert.equal(colourOf('p1'), 'purple', 'a colour picked now is Mum\'s');
+    pressIn('ArrowRight');
+    assert.ok(remote.cur && remote.cur.classList.contains('cltile'), 'Right: back on the card');
+    k.close();
+  } finally { page.leave(); }
+});
+
+test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the child (every family has them: the server says so too)', async () => {
+  const { ui, page } = build();
+  try {
+    page.openCubo();
+    const c = q(ui, '.closet'), k = c.__closet;
+    const [colourTab, hatsTab] = qa(c, '.cltab');
+    remote.mark(colourTab);
+    pressIn('ArrowDown');
+    assert.equal(remote.cur, hatsTab, 'Down the list of groups');
+    assert.equal(k.group.id, 'hat');
+    pressIn('ArrowRight');
+    assert.equal(remote.cur.getAttribute('aria-label'), 'no hat', 'Right: into the hats, on the one worn');
+    const tiles = qa(c, '.cltile');
+    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')).slice(0, 6), ['no hat', 'party hat', 'pirate hat', 'wizard hat', 'propeller cap', 'dino hood']);
+    assert.equal(tiles.length, 15, 'no hat and all fourteen hats (the owner, 2026-12-15)');
+    const { ACCESSORIES } = await import('../src/ui/accessories.js');
+    assert.deepEqual([...CLOSET_HATS].sort(), ACCESSORIES.filter(a => a.slot === 'hat').map(a => a.id).sort(), 'every hat there is');
+    assert.ok(tiles[0].classList.contains('clworn'), 'no hat yet: the first tile is ticked');
+    tiles[3].dispatchEvent(new CustomEvent('remotefocus'));
+    assert.equal(k.shownHat, 'wizard-hat', 'lit: Cubo tries it on');
+    assert.equal(k.hat, null, 'nothing kept yet');
+    tiles[2].dispatchEvent(new CustomEvent('pick'));
+    assert.equal(k.hat, 'pirate-hat');
+    assert.equal(wearOf('p2').hat, 'pirate-hat', 'kept on Leo\'s profile');
+    assert.ok(tiles[2].classList.contains('clworn') && !tiles[0].classList.contains('clworn'), 'the tick moved');
+    tiles[0].dispatchEvent(new CustomEvent('pick'));
+    assert.equal(wearOf('p2').hat, undefined, 'no hat takes it off');
+    const server = readFileSync(new URL('../../server/src/gifts.js', import.meta.url), 'utf8');
+    assert.ok(server.includes(`CLOSET_HATS = ${JSON.stringify(CLOSET_HATS).replace(/"/g, "'").replace(/,/g, ', ')}`), 'the server has the same five hats');
+    k.close();
   } finally { page.leave(); }
 });
 

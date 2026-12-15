@@ -35,7 +35,7 @@ import { appMode } from './mode.js';
 import { library } from './library.js';
 import { notHereGames } from './one-list.js';
 import { toast } from './toast.js';
-import { wardrobe, colourOf } from './gifts.js';
+import { wardrobe, colourOf, wearOf } from './gifts.js';
 import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from './gift-art.js';
@@ -50,7 +50,8 @@ import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { SECTION_DOT } from './section-colours.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -241,13 +242,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
-  let cuboT = null, cuboBtn = null, closet = null;
+  let cuboT = null, cuboBtn = null, closet = null, cuboName = null;
   /* Cubo is a button too (0173): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
   const dressable = !!(who && account.signedIn && !discovering);
   if (bentoOn){
     const wrap = dressable ? button('', 'hcubo') : h('div', 'hcubo'), cv = h('canvas', 'hcubocv');
     if (dressable){ wrap.querySelector('.lbl').replaceWith(cv); wrap.setAttribute('aria-label', 'Cubo: change his colour'); cuboBtn = wrap; onPick(wrap, () => openCubo()); }
     else { wrap.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv); }
+    /* the child's name under Cubo (the owner, 2026-12-15) */
+    if (who && who.name){ cuboName = h('span', 'hcuboname'); cuboName.textContent = who.name; wrap.appendChild(cuboName); if (dressable) wrap.setAttribute('aria-label', `${who.name}'s Cubo: change his colour`); }
     box.append(wrap);
     const t0 = performance.now(), still0 = reduced();
     const drawCubo = () => {
@@ -256,7 +259,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
       const c = cv.getContext && cv.getContext('2d'); if (!c) return;
       c.clearRect(0, 0, w, hh);
-      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000, null, { colour: dressable ? colourOf(who.id) : null }); } catch { /* (no drawing: an empty spot) */ }
+      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000, null, { colour: dressable && account.current ? colourOf(account.current.id) : null, hat: dressable && account.current ? wearOf(account.current.id).hat || null : null }); } catch { /* (no drawing: an empty spot) */ }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawCubo);
     if (!still0) cuboT = setInterval(drawCubo, 125);
@@ -367,12 +370,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.classList.add('mk', 'm3'); el.querySelector('.hname').textContent = item.d.name;
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');
     }
-    /* a spot in the bento box (0156): its place in the template (clean-home.css), and how many columns a Get more games tile spans */
-    if (item.slot && item.g){
-      /* how many play (0156, the owner 2026-12-13: a badge on every game tile instead of Cubo's bubble): the people icon and "1-4", top right (left of a PlayPad or maker mark) */
-      const p = howYouPlay(item.g, { cap: pose.cap }).find(x => x.id === 'players');
-      if (p){ const b = h('span', 'pbadge'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label); b.appendChild(iconEl('people', 96, color('earth.snow'))); b.append(p.text); el.appendChild(b); if (el.querySelector('.tabmark, .mkby')) b.classList.add('nudge'); }
-    }
+    /* (no players badge on the tiles any more: the owner, 2026-12-15, "showing number of players on the thumbnails feels busy"; the players are in the bottom bar below the box and on the loading screen) */
     if (item.slot){ el.setAttribute('data-slot', item.slot); if (item.span > 1){ el.style.gridColumn = `${Number(item.slot.slice(1))} / span ${item.span}`; } else if (el.classList.contains('disc')) el.classList.add('one'); }   /* (one: a Get more games tile one spot wide, whose name wraps: its squares go bottom right) */
     return t;
   };
@@ -381,6 +379,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the first row, Play, has no title on Home (0100); every other row, and every Discover row, has one */
     lab.textContent = r.title; if (discovering || titled(r)) sec.append(lab); sec.append(row); rowsEl.appendChild(sec);
     sec.setAttribute('data-row', r.id);
+    /* below the bento box, each row's title has its group's colour and its count, as on the All games page (section-colours.js; drawn by the CSS, so the title's words stay the title) */
+    if (bentoOn && SECTION_DOT[r.id]){ sec.style.setProperty('--m', color(SECTION_DOT[r.id])); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
@@ -506,8 +506,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   };
   function paintHero(t){
     const it = t.item, hero = heroOf(it, { blurb: it.g ? (BLURB[it.g.id] || (it.g.store && it.g.store.blurb) || '') : '', cap: pose.cap });
-    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102). */
-    blurb.textContent = '';
+    /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102).
+       Below the bento box (consistency audit, 2026-12-15): the name, its one line and the players are a bar along the bottom, as on the All games page (clean-home.css .hgrid .hinfo). */
+    blurb.textContent = bentoOn && !discovering ? hero.line : '';
     head.textContent = hero.name;
     riseIn();
     /* the "how you play" row: players (the people icon and the number), then PlayPad (0052, 0054); both icons white here. On Home only the players (0100). */
@@ -596,8 +597,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
-    /* the standard way into a game (0117): the Orlis backdrop fades in over Home */
-    launch.begin();
+    /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
+    launch.begin({ info: launchInfo(g, { cap: pose.cap }) });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {
@@ -643,9 +644,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   function openCubo(){
     if (closet || going || getting || sheet || !cuboBtn) return;
     sfx.select();
-    closet = openCloset({ profile: who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
+    closet = openCloset({ profile: account.current || who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
       closet = null;
       if (!s.isConnected) return;
+      /* another profile picked in the closet (the owner, 2026-12-15): Home is drawn again for the one now playing */
+      if (onFresh && who && account.current && account.current.id !== who.id){ onFresh(); return; }
       /* Cubo's face, top right, in his new colour too */
       const fresh = faceOf(account.current || who, 160, { tile: false, bare: true }), slot = me.querySelector('.hface');
       if (slot){ slot.textContent = ''; slot.appendChild(fresh); faceCv = fresh; }

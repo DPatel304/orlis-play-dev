@@ -14,7 +14,7 @@
 import { MOODS, MOOD_TITLES, MADE_TITLE } from './moods.js';
 import { moodItems } from './home-model.js';
 
-export const PER_LINE = 7;
+export const PER_LINE = 6;
 export const SECTION_IDS = [...MOODS, 'made'];
 
 export function sectionsOf({ pool = [], made = [], played = {}, last = null, season = null, worlds = [] } = {}){

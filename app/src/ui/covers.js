@@ -375,6 +375,27 @@ const ART = {
 ART['pop-party-3d'] = ART['pop-party-25d'] = ART['pop-party'];
 export const hasArt = (id) => !!ART[id];
 
+/* ---------- close-ups (0174) ----------
+   Home's and All games' square tiles show each cover cut close on its own hero (the bear in its cave, the whale, the raft), so the meadow and row of trees many covers
+   share mostly drop out of the frame and the tiles stop looking alike (the owner, 2026-12-15: "the green on all the tiles is starting to look too similar"; he picked
+   the close-up from four mock-ups). [x, y, size]: the square of the square cover that the tile shows, as fractions of its side. The art is drawn bigger and cut, so it
+   stays sharp. Only the square tiles use it: the wide hero and banners show the whole scene. A game with none shows its whole cover. */
+const CLOSE = {
+  'pop-party': [0.02, 0.02, 0.7], 'white-water': [0.3, 0.08, 0.68], 'sleepy-bear': [0.2, 0.14, 0.6], 'leaf-pile': [0.04, 0.18, 0.8], 'stack-it-high': [0.28, 0.28, 0.72],
+  'sky-painter': [0.08, 0.02, 0.8], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
+  'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.15, 0.1, 0.7],
+  'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
+  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7]
+};
+CLOSE['pop-party-3d'] = CLOSE['pop-party-25d'] = CLOSE['pop-party'];
+export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
+/* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */
+export const closePose = (pose, crop) => {
+  if (!crop) return pose;
+  const [x, y, s] = crop, k = (v) => Math.max(0, Math.min(1, v));
+  return { ...pose, x: k((pose.x - x) / s), y: k((pose.y - y) / s), scale: pose.scale / s };
+};
+
 /* ---------- pop-outs (0100) ----------
    A game's cover recipe may carry a `popout`: pieces of its art that step out of the tile when the tile is lit (Home draws them as a separate layer over the tile, never clipped by it, easing in and out
    in about 0.25 s; Calmer motion: not at all). A game with no `popout` of its own gets the shared stars (STARS, below).
@@ -630,11 +651,20 @@ export function svgImage(svg){
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   });
 }
-export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc', w = 960, h = 600, vacant = false } = {}){
+/* `close` (0174): [x, y, size], cut the art to that square of it (closeOf): drawn bigger first (up to 3072 px), so the close-up stays sharp */
+export function makeCover(g, { still = null, art: own = null, accent = '#6d5efc', w = 960, h = 600, vacant = false, close = null } = {}){
   if (typeof document === 'undefined') return null;
   const art = document.createElement('canvas'); art.width = w; art.height = h;
   const c = art.getContext && art.getContext('2d'); if (!c) return null;
-  if (ART[g.id]){ try { ART[g.id](c, w, h, { vacant }); } catch (e){ return null; } }
+  if (ART[g.id] && close){
+    try {
+      const [x, y, s] = close, bw = Math.min(3072, Math.round(w / s)), bh = Math.min(3072, Math.round(h / s));
+      const big = document.createElement('canvas'); big.width = bw; big.height = bh;
+      ART[g.id](big.getContext('2d'), bw, bh, { vacant });
+      c.drawImage(big, x * bw, y * bh, s * bw, s * bh, 0, 0, w, h);
+    } catch (e){ return null; }
+  }
+  else if (ART[g.id]){ try { ART[g.id](c, w, h, { vacant }); } catch (e){ return null; } }
   else if (own){
     try {
       /* (cut to fill, never stretched: a 16:10 picture on a 16:9 screen loses a little off its top and bottom) */

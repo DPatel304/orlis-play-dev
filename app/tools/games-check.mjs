@@ -32,6 +32,7 @@ const read = (dir) => dir && fs.existsSync(path.join(dir, 'report.json')) ? JSON
 const head = read(HEAD), base = read(BASE);
 if (!head) { console.error('no report.json in --head'); process.exit(2); }
 const baseOf = new Map((base?.targets || []).map(t => [t.id, t]));
+const ON_HOME = ['cubo-board'];   /* games whose own picture Home shows (not a cover): ui/home.js, the wide spot */
 const wide = touches.home || touches.kit || touches.shared;           /* a change that may change any picture */
 const problems = [], notes = [], rows = [];
 
@@ -67,7 +68,10 @@ try {
       sheets.push(out);
     }
     if (differs){
-      if (!wide && !own){
+      /* Home shows a picture of these games itself (the box's wide spot is Cubo's Board Game, ui/home.js BOARD): a change to one of them changes Home's picture too (the owner, 2026-12-15) */
+      const homeShows = kind === 'page' && t.id === 'home' && touches.games.some(g => ON_HOME.includes(g));
+      if (homeShows) notes.push(`Home looks different: it shows a picture of ${touches.games.filter(g => ON_HOME.includes(g)).join(', ')}, which this change touches. Have a look at home-before-after.png.`);
+      else if (!wide && !own){
         if (kind === 'page') problems.push(`**${t.name}** looks different, but this change only touches ${touches.games.length ? touches.games.join(', ') : 'no game'}. Something shared moved: see ${t.id}-before-after.png in the pictures.`);
         else notes.push(`${t.name} looks a little different though this change does not touch it: probably its moving pieces, but have a look at ${t.id}-before-after.png.`);
       }

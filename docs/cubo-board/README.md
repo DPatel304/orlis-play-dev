@@ -8,6 +8,11 @@ An original game in a familiar genre (party board games): our own board, charact
 `game3d.js` (the 3D entry). Both are test games (Settings > Testing > Test games): "Cubo's Board Game" and "Cubo's Board Game 3D". **V** switches the look while playing.
 The shell hook that opens a game and comes back: decision 0171. Mock-ups and the owner's 16 rounds of feedback: branch `party-path`, `docs/party-path/`.
 
+## The square board (for now)
+The owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... nail down the gameplay mechanics first before we get fancy with the boards."
+`BOARD_KIND = 'square'` in `board.js`: 16 spaces round a square (5 on each edge, corners shared), on a flat meadow with no river or high ground, no forks. Everyone begins on the grass just off the top-left corner (no tile) and steps onto the corner. Turns go one child at a time: roll, hop, land, then the next child. Cubos sharing a spot stand apart (in a row at the start, a shallow V on a tile).
+The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'meadow'` to bring it back. Pictures: `square-25d.jpg`, `square-3d.jpg`.
+
 ## Playtest mode (for now)
 The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
 - **Arrow keys** step your Cubo (the first seat) to the next space that way, forwards or back along the paths. At a fork while hopping, an arrow picks the way.
@@ -15,12 +20,16 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **No game times:** `miniGames: false` in `game.js`; the turns just go on. Set it back to true to play the family's games between turns.
 
 ## Brief
+- **The opening (about 20 s, the owner, 2026-12-14):** the title over the whole board; the camera glides down to the Cubos on the grass by the start corner, each hopping as
+  its corner lights up; three rule cards (Jump! your die rolls; hop along as many spaces as your die; reach the gold for a golden sunflower); then everyone jumps at once
+  and the highest die goes first (ties: the lower seat). The turns keep that order all play. Space skips to the jump.
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
-  that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives a flower.
+  that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives an egg.
 - **Golden sunflowers:** reaching or passing the golden space plants a golden sunflower in that child's corner, and the golden space moves somewhere else.
-- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its results give flowers to everyone
+- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its results give eggs to everyone
   (the winner the most), then "Back to the board".
-- **Length:** five game times, then one last turn (about 12 minutes with the games). Most sunflowers wins; flowers settle a tie. The shell's results show who won.
+- **Length:** five game times, then one last turn (about 12 minutes with the games). At the very end, whoever has the most eggs gets one bonus golden sunflower (a tie: each of them gets one). Most sunflowers wins; eggs settle a tie.
+  (Eggs, not flowers: the owner, 2026-12-14. The golden sunflowers stay free to whoever reaches the golden space.) The shell's results show who won.
 - **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many sunflowers as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 
