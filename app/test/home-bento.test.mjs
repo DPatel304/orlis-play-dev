@@ -59,3 +59,13 @@ test('below the box, the grid: two whole rows and the top of a third; it scrolls
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
   assert.ok(GRID_STEP > tile, 'rows do not overlap');
 });
+
+test('the wide spot can hold a given game (Cubo\'s Board Game, 2026-12-14) in place of Make a game; it is not in the box twice', () => {
+  const pool = games(12), board = { id: 'cubo-board', name: "Cubo's Board Game" };
+  const box = bentoItems({ play: playItems({ pool: [...pool, board] }), discover: false, make: true, wide: board });
+  assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
+  const w = box.find(i => i.slot === 'wide');
+  assert.equal(w.kind, 'game'); assert.equal(w.g.id, 'cubo-board');
+  assert.ok(!box.some(i => i.kind === 'slot'), 'no Make a game tile');
+  assert.equal(box.filter(i => i.g && i.g.id === 'cubo-board').length, 1, 'once');
+});

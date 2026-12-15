@@ -83,12 +83,14 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
        big  big  f1   tall       top, f1  featured: the season's games (the first of `featured` is top), then the family's other games in the Play row's order; Home passes discover: false
                                  (2026-12-14, no store), but with discover the top spot is a Find new games tile
        m1   m2   wide wide       tall  Surprise me (a game picked at random);  m1, m2  more of the family's games, the latest played first
-                                 wide  Make a game for a player who may make one, else one more of the family's games
+                                 wide  `wide` (a game: Cubo's Board Game, the owner, 2026-12-14: "Change make a game with the board game"), else Make a game for a
+                                       player who may make one, else one more of the family's games
    Every game is also in the grid below the box (home.js, gridY).
-     play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages */
+     play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages;  wide  a game for the wide spot, or null */
 export const BENTO_SLOTS = ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide'];
-export function bentoItems({ play = [], featured = [], discover = false, make = false } = {}){
-  const games = play.filter(i => i && i.kind === 'game' && i.g);
+export function bentoItems({ play = [], featured = [], discover = false, make = false, wide = null } = {}){
+  const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && i.g.id === wide.id));
+  if (wide) make = false;
   if (!games.length) return [];
   const out = [], used = new Set();
   const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
@@ -98,9 +100,10 @@ export function bentoItems({ play = [], featured = [], discover = false, make = 
   if (discover) out.push({ kind: 'discover', slot: 'top' });
   feat.forEach((i, k) => take({ kind: 'game', g: i.g }, discover || k === 1 ? 'f1' : 'top'));
   if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
-  const more = games.filter(i => !used.has(i.g.id)).slice(0, make ? 2 : 3);
+  const more = games.filter(i => !used.has(i.g.id)).slice(0, make || wide ? 2 : 3);
   more.forEach((i, k) => take({ kind: 'game', g: i.g }, ['m1', 'm2', 'wide'][k]));
   if (make) out.push({ kind: 'slot', slot: 'wide' });
+  if (wide) take({ kind: 'game', g: wide }, 'wide');
   /* (in template order: top before f1) */
   return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
 }
