@@ -50,7 +50,7 @@ import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -66,7 +66,7 @@ import { seasonGames, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
-const BENTO_Y = 12.5;                   /* where the bento box's top sits while it is in view (0156; units of the screen height) */
+const BENTO_Y = 6;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
@@ -78,6 +78,7 @@ const LAST = 'orlis.lastGame';
 export const remembered = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 /* When each game was last played here ({ id: ms }), for the Play row's order (0097) and for what is new to the family; the game last played is kept apart too (LAST). */
 const PLAYED = 'orlis.played';
+const SEEN = 'orlis.seenGames';      /* (when each game first showed on this TV, for the NEW tags) */
 export const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
 export const remember = (id, made = false) => {
   try { if (!made) localStorage.setItem(LAST, id); const m = playedMap(); m[id] = Date.now(); localStorage.setItem(PLAYED, JSON.stringify(m)); } catch {}
@@ -146,6 +147,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* may this player make a game (0098): anyone, kids too, unless the current profile's "Can make games" is off (default on) */
   const canMake = makers && !!nav.create && mayCreate({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs(), canMake: !(account.current && account.current.canMake === false) });
   const play = playItems({ pool, played, last: lastId });
+  /* NEW tags (the owner, 2026-12-15): a game new on this TV this week that nobody has played yet (home-model.js newMarks) */
+  let newTag = new Set();
+  if (!waiting && !discovering){
+    let seenRec = null; try { seenRec = JSON.parse(localStorage.getItem(SEEN) || 'null'); } catch {}
+    const marks = newMarks({ ids: here.filter(g => !g.made).map(g => g.id), seen: seenRec, played });
+    newTag = marks.tag; try { localStorage.setItem(SEEN, JSON.stringify(marks.seen)); } catch {}
+  }
   const fresh = waiting || discovering ? [] : newForYou({
     slots: week.featuredSlots(),
     have: (id) => here.find(g => g.id === id) || null,
@@ -172,7 +180,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
   } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: seasonGames(season, pool), discover: false, make: canMake, wide: BOARD }), gifts: giftTiles, fresh, discover: false,
-    moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [] });
+    moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [], settings: true });
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
@@ -222,7 +230,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     sheet = openProfileSheet({ onRecalibrate, onWho, onChanged: () => { if (onFresh) onFresh(); }, onClosed: () => { sheet = null; if (items.length) remote.mark(currentEl()); } });
   };
   onPick(me, () => { sfx.select(); openMe(); });
-  sys.appendChild(me);
+  /* the bento Home has no face top right (the owner, 2026-12-15): its sheet opens from the Settings tile, at the end of the grid */
+  const noFace = bentoOn && !discovering;
+  if (!noFace) sys.appendChild(me);
   top.appendChild(sys);
 
   const info = h('div', 'hinfo');
@@ -312,6 +322,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.querySelector('.hname').textContent = item.g.name;
       if (item.g.name.length > 15) el.classList.add('hlong');      /* (long names a touch smaller, so they never run to a third line) */
       paintTile(t);
+      if (item.kind === 'game' && newTag.has(item.g.id)) el.insertAdjacentHTML('beforeend', '<span class="newtag">New</span>');
       if (item.made){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(item.g.made.makerId, 96)); el.appendChild(by); }
       if (needsTablet(item.g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
       if (item.again) el.insertAdjacentHTML('beforeend', `<span class="getpill again">${icon('play')}Play again</span>`);
@@ -334,6 +345,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.appendChild(presentEl({ n: 1 }));
     } else if (item.kind === 'all'){
       el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
+    } else if (item.kind === 'settings'){
+      /* the Grown-ups row's Settings tile (2026-12-15): opens the profile sheet that Cubo's face top right used to open */
+      el.classList.add('settings'); el.querySelector('.hname').textContent = 'Settings';
+      el.insertAdjacentHTML('beforeend', `<span class="sgear" aria-hidden="true">${icon('gear')}</span>`);
     } else if (item.kind === 'surprise'){
       /* Surprise me (0156): a game picked at random */
       el.classList.add('surprise'); el.querySelector('.hname').textContent = 'Surprise me';
@@ -562,6 +577,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the bento row's gifts tile: up to the gifts row, the first present */
     if (it.kind === 'giftbox'){ const r = rows.findIndex(x => x.id === 'gifts'); return r >= 0 && focusAt({ row: r, col: 0 }, { remote: true }); }
     if (it.kind === 'slot') return nav.create && nav.create();
+    if (it.kind === 'settings') return openMe();
     /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
     if (it.kind === 'gift' && it.any) return nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
     if (it.kind === 'test') return tryDraft(it.d);
@@ -606,6 +622,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const inTop = () => !!remote.cur && !!remote.cur.closest && remote.cur.closest('.htop') === top;
   /* up from the first row reaches Cubo's face (the profile button); down from there goes back */
   const toFace = () => {
+    if (noFace) return;
     items.forEach(x => x.el.classList.remove('on'));
     syncPops(null);
     remote.mark(me); sfx.nav();

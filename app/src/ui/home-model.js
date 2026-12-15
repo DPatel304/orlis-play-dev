@@ -24,7 +24,7 @@
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates' };
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
 export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
@@ -206,7 +206,7 @@ export function waysItems({ season = null, games = [], gifts = 0, all = false, m
 
 /* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null } = {}){
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, settings = false } = {}){
   const rows = [];
   /* the bento Home (0156): the box first, then everything below it is the "all games" view: the gifts while any is left, a row for each mood, New for you, Made by us, Testing */
   if (bento && bento.length){
@@ -216,6 +216,8 @@ export function homeRows({ play = [], fresh = [], discover = false, all = false,
     if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
     if (made && made.length) rows.push({ id: 'made', title: TITLES.made, items: made });
     if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
+    /* the Grown-ups row, last (the owner, 2026-12-15: Cubo's face top right goes; "move those things into the settings tile"): one Settings tile, which opens the profile sheet */
+    if (settings) rows.push({ id: 'grownups', title: TITLES.grownups, items: [{ kind: 'settings' }] });
     return rows;
   }
   const allInWays = ways.some(it => it.kind === 'all');      /* (the bento row has the All games tile: Play does not end with one too) */
@@ -317,4 +319,16 @@ export function howYouPlay(g, { cap = 4 } = {}){
   const items = [{ id: 'players', icon: 'people', lo, hi, text: playersText(lo, hi), label: lo === hi ? `${hi} player${hi > 1 ? 's' : ''}` : `${lo} to ${hi} players` }];
   if (padsOf(g).hi === 1) items.push({ id: 'tablet', icon: 'tabletgrip', text: padsOf(g).lo >= 1 ? 'PlayPad' : 'PlayPad optional' });
   return items;
+}
+
+/* NEW tags (the owner, 2026-12-15, "A"): a game is new for a week after it first shows on this TV, until someone plays it.
+   seen: { id: first-seen time } as stored (localStorage). The first time there is no record at all, every game here is marked as old
+   (time 0), so a fresh install does not tag everything. Returns the record to store again and the set of ids to tag. */
+export const NEW_DAYS = 7;
+export function newMarks({ ids = [], seen = null, played = {}, now = Date.now(), days = NEW_DAYS } = {}){
+  const first = !seen || typeof seen !== 'object';
+  const out = first ? {} : { ...seen };
+  for (const id of ids) if (!(id in out)) out[id] = first ? 0 : now;
+  const tag = new Set(ids.filter(id => out[id] > 0 && now - out[id] < days * 864e5 && !(played[id] > 0)));
+  return { seen: out, tag };
 }

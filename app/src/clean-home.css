@@ -426,8 +426,9 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hcubocv{ display:block; width:100%; height:100%; }
 .home.bentohome.deep .hcubo{ opacity:0; }
 /* the box: a grid of fixed spots */
-.home.bentohome:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); height:calc(var(--u)*75.2); }
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ display:grid; grid-template-columns:repeat(4,calc(var(--u)*30)); grid-template-rows:repeat(3,calc(var(--u)*24)); gap:calc(var(--u)*1.6); scale:1; opacity:1; padding:0; margin:0; }
+/* (a tenth bigger since 2026-12-15, the owner: Cubo's face top right is gone, so the box grows into the room it leaves; home.js BENTO_Y) */
+.home.bentohome:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); height:calc(var(--u)*82.4); }
+.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ display:grid; grid-template-columns:repeat(4,calc(var(--u)*33)); grid-template-rows:repeat(3,calc(var(--u)*26.4)); gap:calc(var(--u)*1.6); scale:1; opacity:1; padding:0; margin:0; }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile{ width:auto; height:auto; aspect-ratio:auto; }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on{ transform:translateY(calc(var(--u)*-.6)) scale(1.05); }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile[data-slot="big"].on{ transform:translateY(calc(var(--u)*-.6)) scale(1.03); }
@@ -499,3 +500,10 @@ body.remote .htile.kfocus{ outline:none; }
   font:800 calc(var(--u)*3.1)/1.05 var(--ui); color:#fff; text-align:left; text-shadow:0 calc(var(--u)*.25) calc(var(--u)*.8) rgba(0,0,0,.55); white-space:normal; text-wrap:balance; }
 .home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.7); }
 .home.bentohome .htile.covered[data-slot="big"] .hname{ font-size:calc(var(--u)*5.2); left:calc(var(--u)*2.4); bottom:calc(var(--u)*2.2); }
+
+/* NEW tags (2026-12-15, the owner's "A"): a red pill, top left of a game new on this TV this week that nobody has played yet (home.js, home-model.js newMarks) */
+.htile .newtag{ position:absolute; left:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; padding:calc(var(--u)*.35) calc(var(--u)*1.2); border-radius:var(--pill); background:#e84855; color:#fff; font:800 calc(var(--u)*2.1)/1.1 var(--ui); letter-spacing:.04em; text-transform:uppercase; box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(0,0,0,.25); pointer-events:none; }
+/* the Grown-ups row's Settings tile (2026-12-15): a calm slate tile, a big gear, "Settings" bottom left like a game's name */
+.btn.htile.settings{ background:linear-gradient(180deg,#5d6596,#3d4275); }
+.htile.settings .sgear{ position:absolute; left:50%; top:42%; width:42%; height:42%; transform:translate(-50%,-50%); color:#eef0fa; }
+.htile.settings .sgear svg{ width:100%; height:100%; display:block; }

@@ -55,7 +55,7 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
     press('ArrowLeft');
     assert.equal(remote.cur, cubo);
     press('ArrowUp');
-    assert.equal(remote.cur, q(s, '.hme'), 'Up: Cubo\'s face (the profile button)');
+    assert.equal(remote.cur, cubo, 'Up stays on Cubo (no face top right on the bento Home since 2026-12-15)');
   } finally { page.leave(); }
 });
 
