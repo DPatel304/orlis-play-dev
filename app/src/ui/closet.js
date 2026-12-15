@@ -20,6 +20,7 @@ import { colourOf, setColour } from './gifts.js';
 import { PARTS } from './look.js';
 import { color } from '../games/assets/palette.js';
 import { reduced } from './reduced.js';
+import { account } from './account.js';
 
 /* how long the way in and out take (s): the card and Cubo move in MOVE; the groups and things come in after IN_ITEMS */
 export const MOVE = 0.6, TOTAL = 1.0;
@@ -47,6 +48,25 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   const back = onPick(button('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span>', 'close clback'), () => close());
   const done = onPick(button(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Done</span>`, 'cldone'), () => close());
   s.append(card, cubo, back, done);
+  /* the child's name under him, as on Home. With more than one profile it is a button (the owner, 2026-12-15: switching lives here, not on Home):
+     Left from the card lights it, Up and Down (or its arrows, or OK) go through the family, and Done goes home as the one now playing. */
+  const family = () => ((account.state && account.state.profiles) || []).filter(p => p && p.id);
+  let who = null, whoName = null;
+  if (profile && profile.name){
+    if (family().length > 1 && profile.id){
+      who = button('', 'clwho'); whoName = h('span', 'clwhoname');
+      const up = h('span', 'clarrow up'), down = h('span', 'clarrow down');
+      up.setAttribute('aria-hidden', 'true'); down.setAttribute('aria-hidden', 'true');
+      (who.querySelector('.lbl') || who).append(up, whoName, down);
+      onPick(who, () => switchTo(1));
+      who.addEventListener('remotefocus', () => { if (litColour){ litColour = null; mark(); drawCubo(); } });   /* (one light at a time: the colour tile lets go) */
+      up.addEventListener('click', (e) => { e.stopPropagation(); switchTo(-1); });
+      down.addEventListener('click', (e) => { e.stopPropagation(); switchTo(1); });
+    } else who = whoName = h('div', 'clname');
+    whoName.textContent = profile.name;
+    if (who !== whoName) who.setAttribute('aria-label', `${profile.name}: Up or Down for another player`);
+    s.appendChild(who);
+  }
 
   /* Cubo: waving, stop-motion as on Home (8 drawings a second), in the lit colour */
   const t0 = performance.now();
@@ -100,13 +120,40 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (it.kind !== 'colour') return;
     colour = it.id; litColour = it.id; mark(); drawCubo();
     sfx.pop ? sfx.pop(0.5, 0) : sfx.select && sfx.select();
-    if (profile && profile.id) setColour(profile.id, it.id).then(c => { if (c && PARTS.colour.includes(c) && !closed){ colour = c; mark(); } });
+    if (profile && profile.id){ const id = profile.id; setColour(id, it.id).then(c => { if (c && PARTS.colour.includes(c) && !closed && profile.id === id){ colour = c; mark(); } }); }
   }
   showGroup(group, { quiet: true });
   /* the light starts on Cubo's own colour */
   light({ kind: 'colour', id: colour }, { quiet: true });
   const first = tiles.find(t => t.it.id === colour) || tiles[0];
   if (first) remote.mark(first.el);
+
+  /* another player: they are the one playing now (as picking them in Who's playing? is), and the closet is theirs: their colour, their name */
+  let lastCard = null;
+  function switchTo(step){
+    const list = family();
+    if (closed || list.length < 2 || !profile) return;
+    const i = Math.max(0, list.findIndex(p => p.id === profile.id)), next = list[(i + step + list.length) % list.length];
+    profile = next; account.set({ current: next.id });
+    colour = colourOf(next.id); litColour = null;
+    whoName.textContent = next.name; who.setAttribute('aria-label', `${next.name}: Up or Down for another player`);
+    who.classList.remove('hop'); void who.offsetWidth; who.classList.add('hop');
+    cubo.classList.remove('hop'); void cubo.offsetWidth; cubo.classList.add('hop');
+    mark(); drawCubo();
+    sfx.nav && sfx.nav();
+  }
+  const keys = (e) => {
+    if (closed || !s.isConnected || remote.layer() !== s) return;
+    const k = e.key, cur = remote.cur;
+    const go = (el) => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; remote.mark(el); sfx.nav && sfx.nav(); el.dispatchEvent(new CustomEvent('remotefocus')); };
+    if (who && who.classList.contains('clwho')){
+      if (cur === who && (k === 'ArrowUp' || k === 'ArrowDown')){ e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; switchTo(k === 'ArrowDown' ? 1 : -1); return; }
+      if (cur === who && k === 'ArrowRight'){ const back = lastCard && lastCard.isConnected ? lastCard : (tiles.find(t => t.it.id === colour) || tiles[0] || {}).el; if (back) go(back); return; }
+      /* Left off the card's left side (the list, or the grid's first column with nothing further left): the name */
+      if (k === 'ArrowLeft' && cur && cur.closest && cur.closest('.clcard') === card && !remote.nearest(cur, remote.buttons(s), [-1, 0])){ lastCard = cur; go(who); return; }
+    }
+  };
+  addEventListener('keydown', keys, true);
 
   /* ---------- the way in ---------- */
   /* where things are at the start: the card on the bento box, Cubo on his spot on Home (the same drawing, so only a move and a scale) */
@@ -142,7 +189,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   function close(){
     if (closed) return; closed = true;
     sfx.back && sfx.back();
-    clearInterval(tick);
+    clearInterval(tick); removeEventListener('keydown', keys, true);
     litColour = null; drawCubo();
     if (home){ home.classList.remove('closeting'); home.classList.add('unclosing'); }
     s.classList.remove('in'); s.classList.add('leaving');
@@ -150,6 +197,6 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     const end = () => { s.remove(); if (home) home.classList.remove('unclosing'); onClosed(colour); };
     timer = setTimeout(end, still ? 220 : MOVE * 1000 + 40);
   }
-  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; } };
+  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
   return s;
 }
