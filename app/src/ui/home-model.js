@@ -61,9 +61,9 @@ export const rowShown = (k, f) => k === f || k === f + 1;
      gridShown(k, f)  -> is row k in view (whole or the partial last) */
 /* (2026-12-15, the owner: "scrolling down still looks pretty busy. Can we reduce it to one visible row and one partial row and add more space?" - one whole row, the focus's, and the
    title and top of the next; more room above for a bigger row title; GRID_SCALE as mock-up C, 2026-12-14) */
-/* (2026-12-15 later, the owner: "the selected row should be 1.5x as big ... The row title should be 3x as big" and must not overlap: mock-up A. The focused row is drawn
-   GRID_LIT times the others, its title on its own line above it; the next row's title peeks at the bottom edge.) */
-export const GRID_TOP = 36, GRID_STEP = 66, GRID_SCALE = 1.08, GRID_ROWS = 2, GRID_LIT = 1.5;
+/* (2026-12-15 later, the owner: "The row title should be 3x as big" and must not overlap: mock-up A, the title on its own line above the row; then mock-up C, "the spotlight":
+   every row the same size and only the tile you are on GRID_LIT times as big (clean-home.css). The next row's title and the tops of its tiles peek at the bottom edge.) */
+export const GRID_TOP = 36, GRID_STEP = 60, GRID_SCALE = 1.08, GRID_ROWS = 2, GRID_LIT = 1.5;
 export const gridFirst = (f) => Math.max(1, f - (GRID_ROWS - 2));
 export const gridY = (k, f) => GRID_TOP + GRID_STEP * (k - gridFirst(f));
 export const gridShown = (k, f) => k >= gridFirst(f) && k < gridFirst(f) + GRID_ROWS;

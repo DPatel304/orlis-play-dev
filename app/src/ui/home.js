@@ -548,8 +548,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (!t) return;
     if (t.item.slot){ t.rowEl.style.transform = ''; return; }     /* (the bento box fits the screen: it never slides) */
     /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
-    const k = discovering ? 1 : s.classList.contains('hgrid') ? GRID_SCALE * GRID_LIT : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
-    const over = t.el.offsetLeft + t.el.offsetWidth + t.el.offsetWidth * 0.3 - view;
+    const k = discovering ? 1 : s.classList.contains('hgrid') ? GRID_SCALE : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
+    const over = t.el.offsetLeft + t.el.offsetWidth * (s.classList.contains('hgrid') ? GRID_LIT + 0.5 : 1.3) - view;   /* (below the box the lit tile is GRID_LIT wide) */
     t.rowEl.style.transform = `translateX(${-Math.max(0, over)}px)`;
   }
   function focusAt(p, { pointer = false, remote: fromRemote = false, quiet = false } = {}){
