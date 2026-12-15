@@ -623,15 +623,16 @@ export function blinkAt(t){
 }
 /* Cubo in a child's colour (the closet, 0172): the same looks, one set per colour, made once (resolve's cache is keyed by the look object) */
 const CUBO_IN = {};
-const cuboLooksIn = (colour) => (CUBO_IN[colour] ||= Object.fromEntries(Object.entries(CUBO_LOOKS).map(([k, v]) => [k, { ...v, colour }])));
+/* (and what the child wears, 0175: a hat from the closet; one set per colour and hat) */
+const cuboLooksIn = (colour, hat = null) => (CUBO_IN[`${colour}|${hat || ''}`] ||= Object.fromEntries(Object.entries(CUBO_LOOKS).map(([k, v]) => [k, { ...v, colour, ...(hat ? { wear: { hat } } : {}) }])));
 /* opts.look: which way his eyes glance ([x, y], -1..1); opts.talk: true while the voice reads about him; opts.arrows: he is showing a move to copy (see body);
-   opts.colour: a player colour's name ('green'): Cubo in that colour (none: his own blue) */
-export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, leaves = true, colour = null } = {}){
+   opts.colour: a player colour's name ('green'): Cubo in that colour (none: his own blue); opts.hat: the hat he wears (an accessory id, 0175; none: no hat) */
+export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, leaves = true, colour = null, hat = null } = {}){
   const f = face || (pose === 'squat' ? 'grin' : FRAMES[pose] ? frameAt(pose, t).face : 'smile');
   /* (the mouth and the glance in steps of a tenth: the same face comes round again, and the paper cut keeps it) */
   const m = talk ? Math.round((0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 2.4 + Math.sin(t * 1.7) * 1.5)) * 10) / 10 : null;
   const gl = look ? [Math.round(look[0] * 10) / 10, Math.round(look[1] * 10) / 10] : look;
-  const LOOKS = colour && colour !== 'sky' ? cuboLooksIn(colour) : CUBO_LOOKS;
+  const LOOKS = (colour && colour !== 'sky') || hat ? cuboLooksIn(colour || 'sky', hat) : CUBO_LOOKS;
   body(c, x, base, h, LOOKS[f] || LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows, leaves });
 }
 
