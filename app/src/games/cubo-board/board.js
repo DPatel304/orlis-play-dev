@@ -106,42 +106,28 @@ export const FACES = [1, 2, 3, 4, 5, 6];
 export const HOP_EGGS = 1;                        /* an egg for every space landed on (the owner, 2026-12-14: eggs, not flowers) */
 export const GAME_EGGS = [3, 2, 2, 1];            /* after a game time: the winner(s) the most; everyone who played gets some */
 
-/* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1) */
+/* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1)
+   The owner, 2026-12-15: no golden space and no sunflowers; the spaces and the game times give eggs, and the most eggs wins. */
 export class Rules {
   constructor(seats, rng = Math.random, board = makeBoard()){
     this.rng = rng; this.board = board;
     this.seats = seats.slice();
-    this.at = {}; this.eggs = {}; this.sunflowers = {};
-    for (const s of this.seats){ this.at[s] = board.start; this.eggs[s] = 0; this.sunflowers[s] = 0; }
+    this.at = {}; this.eggs = {};
+    for (const s of this.seats){ this.at[s] = board.start; this.eggs[s] = 0; }
     this.games = 0; this.turns = 0; this.played = [];
-    this.gold = this.newGold(-1);
   }
   get spaces(){ return this.board.spaces; }
   /* a child who joins later starts at the start, with nothing (nothing is ever taken from anyone) */
-  join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.eggs[s] = 0; this.sunflowers[s] = 0; } }
+  join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.eggs[s] = 0; } }
   roll(){ return FACES[Math.floor(this.rng() * FACES.length) % FACES.length]; }
-  /* the golden space: somewhere on dry land, not where anyone stands, not where it just was, and not too near the start */
-  newGold(not){
-    const taken = new Set(Object.values(this.at)), sp = this.spaces;
-    const ok = sp.filter(s => !s.wet && !s.start && s.i !== not && !taken.has(s.i) && Math.hypot(s.X - sp[this.board.start].X, s.Z - sp[this.board.start].Z) > 6);
-    const list = ok.length ? ok : sp.filter(s => s.i !== not && !s.start);
-    return list[Math.floor(this.rng() * list.length) % list.length].i;
-  }
   isFork(i){ return this.spaces[i].next.length > 1; }
-  /* how many hops from space i to the golden space along the way (the shortest), for the hint at a fork */
-  hopsTo(i, goal = this.gold){
-    const seen = new Map([[i, 0]]), q = [i];
-    while (q.length){ const a = q.shift(); if (a === goal) return seen.get(a); for (const b of this.spaces[a].next) if (!seen.has(b)){ seen.set(b, seen.get(a) + 1); q.push(b); } }
-    return Infinity;
-  }
-  /* the better way at a fork (0 or 1): the one that gets nearer the golden space */
-  bestWay(i){ const n = this.spaces[i].next; if (n.length < 2) return 0; return this.hopsTo(n[1]) < this.hopsTo(n[0]) ? 1 : 0; }
-  /* one hop for child s from where they stand, taking way w at a fork; what happened on the way: { to, sunflower } (passing the golden space picks it, as landing does) */
+  /* the way a fork takes by itself when nobody chooses (0: the main way) */
+  bestWay(){ return 0; }
+  /* one hop for child s from where they stand, taking way w at a fork: { to } */
   hop(s, w = 0){
     const here = this.spaces[this.at[s]], to = here.next[Math.min(w, here.next.length - 1)];
     this.at[s] = to;
-    if (to === this.gold){ this.sunflowers[s]++; this.gold = this.newGold(to); return { to, sunflower: true }; }
-    return { to, sunflower: false };
+    return { to };
   }
   land(s){ this.eggs[s] += HOP_EGGS; }
   /* the next space over in a direction on the board (dx, dz: the arrow keys' left/right/up/down), forwards or back along the paths; null if none goes that way */
@@ -150,8 +136,8 @@ export class Rules {
     for (const i of new Set([...here.next, ...(here.prev || [])])){ const o = this.spaces[i], vx = o.X - here.X, vz = o.Z - here.Z, l = Math.hypot(vx, vz) || 1, d = (vx * dx + vz * dz) / l; if (d > bs){ bs = d; best = i; } }
     return best;
   }
-  /* child s steps to a neighbouring space (the playtest's arrow keys); the golden space counts as in a hop */
-  stepTo(s, to){ this.at[s] = to; if (to === this.gold){ this.sunflowers[s]++; this.gold = this.newGold(to); return { to, sunflower: true }; } return { to, sunflower: false }; }
+  /* child s steps to a neighbouring space (the playtest's arrow keys) */
+  stepTo(s, to){ this.at[s] = to; return { to }; }
   /* a game time is over: rows are the game's tally (one value a seat, by seat), win the winning seat(s) if the game said */
   gameDone(values = {}, win = null){
     this.games++;
@@ -166,16 +152,11 @@ export class Rules {
     }
   }
   get lastTurn(){ return this.games >= GAMES_PER_PLAY; }
-  /* the end of a play: the child(ren) with the most eggs get one bonus golden sunflower each (the owner, 2026-12-14); who got it */
-  bonus(){ const most = Math.max(0, ...this.seats.map(s => this.eggs[s])); if (most <= 0) return []; const to = this.seats.filter(s => this.eggs[s] === most); for (const s of to) this.sunflowers[s]++; return to; }
-  /* the winner(s): most sunflowers, then most eggs */
-  winners(){
-    const sc = (s) => this.sunflowers[s] * 1000 + this.eggs[s], best = Math.max(...this.seats.map(sc));
-    return this.seats.filter(s => sc(s) === best);
-  }
+  /* the winner(s): the most eggs */
+  winners(){ const best = Math.max(...this.seats.map(s => this.eggs[s])); return this.seats.filter(s => this.eggs[s] === best); }
   /* the state that waits while a game is played */
-  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, eggs: { ...this.eggs }, sunflowers: { ...this.sunflowers }, games: this.games, turns: this.turns, played: this.played.slice(), gold: this.gold, order: this.order ? this.order.slice() : null }; }
-  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, eggs: { ...k.eggs }, sunflowers: { ...k.sunflowers }, games: k.games, turns: k.turns, played: k.played.slice(), gold: k.gold, order: k.order ? k.order.slice() : null }); return r; }
+  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, eggs: { ...this.eggs }, games: this.games, turns: this.turns, played: this.played.slice(), order: this.order ? this.order.slice() : null }; }
+  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, eggs: { ...k.eggs }, games: k.games, turns: k.turns, played: k.played.slice(), order: k.order ? k.order.slice() : null }); return r; }
 }
 
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------
@@ -206,4 +187,15 @@ export function sceneryOf(board){
   /* (nothing stands on or right by a path: the fixed animals and bushes kept off the square's spaces) */
   return out.filter(f => f.kind === 'flat' || f.kind === 'fly' || f.id === 'house-front' || PTS.every(([x, z]) => Math.hypot(x - f.X, z - f.Z) > 1.1));
 }
+/* where a flying thing is at time t (the owner, 2026-12-15: "the birds are frozen in the air, they should fly"): a bird glides round a wide loop over
+   the board flapping (its picture swaps wings up and down), a butterfly flits round a small wobbly loop. { X, Z, alt, flip, id, flap } */
+export function flyAt(f, t){
+  const bird = f.id.startsWith('bluebird'), r = bird ? 3.4 : 0.9, w = (bird ? 0.42 : 0.9) * (f.flip ? -1 : 1), a = t * w + f.X * 1.7;
+  const X = f.X + Math.cos(a) * r, Z = f.Z + Math.sin(a) * r * (bird ? 0.6 : 0.8) + (bird ? 0 : 0.25 * Math.sin(t * 3.1 + f.X));
+  const vx = -Math.sin(a) * w;   /* which way it is going: the picture faces that way */
+  const alt = f.alt + (bird ? 0.25 * Math.sin(t * 1.3 + f.X) : 0.2 * Math.sin(t * 4.3 + f.Z));
+  const flap = bird ? (Math.floor(t * 5 + f.X) % 2 === 0) : 0.55 + 0.45 * Math.abs(Math.sin(t * 11 + f.X));
+  return { X, Z, alt, flip: vx < 0, id: bird ? (flap ? 'bluebird-up' : 'bluebird-down') : f.id, flap };
+}
+
 export const PIECES = ['grass-top', 'tree-green', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];
