@@ -232,13 +232,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
-  let cuboT = null, cuboBtn = null, closet = null;
+  let cuboT = null, cuboBtn = null, closet = null, cuboName = null;
   /* Cubo is a button too (0173): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
   const dressable = !!(who && account.signedIn && !discovering);
   if (bentoOn){
     const wrap = dressable ? button('', 'hcubo') : h('div', 'hcubo'), cv = h('canvas', 'hcubocv');
     if (dressable){ wrap.querySelector('.lbl').replaceWith(cv); wrap.setAttribute('aria-label', 'Cubo: change his colour'); cuboBtn = wrap; onPick(wrap, () => openCubo()); }
     else { wrap.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv); }
+    /* the child's name under Cubo (the owner, 2026-12-15) */
+    if (who && who.name){ cuboName = h('span', 'hcuboname'); cuboName.textContent = who.name; wrap.appendChild(cuboName); if (dressable) wrap.setAttribute('aria-label', `${who.name}'s Cubo: change his colour`); }
     box.append(wrap);
     const t0 = performance.now(), still0 = reduced();
     const drawCubo = () => {
@@ -247,7 +249,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
       const c = cv.getContext && cv.getContext('2d'); if (!c) return;
       c.clearRect(0, 0, w, hh);
-      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000, null, { colour: dressable ? colourOf(who.id) : null }); } catch { /* (no drawing: an empty spot) */ }
+      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000, null, { colour: dressable && account.current ? colourOf(account.current.id) : null }); } catch { /* (no drawing: an empty spot) */ }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawCubo);
     if (!still0) cuboT = setInterval(drawCubo, 125);
@@ -625,9 +627,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   function openCubo(){
     if (closet || going || getting || sheet || !cuboBtn) return;
     sfx.select();
-    closet = openCloset({ profile: who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
+    closet = openCloset({ profile: account.current || who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
       closet = null;
       if (!s.isConnected) return;
+      /* another profile picked in the closet (the owner, 2026-12-15): Home is drawn again for the one now playing */
+      if (onFresh && who && account.current && account.current.id !== who.id){ onFresh(); return; }
       /* Cubo's face, top right, in his new colour too */
       const fresh = faceOf(account.current || who, 160, { tile: false, bare: true }), slot = me.querySelector('.hface');
       if (slot){ slot.textContent = ''; slot.appendChild(fresh); faceCv = fresh; }
