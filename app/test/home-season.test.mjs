@@ -110,7 +110,7 @@ test('the season\'s games: a hand-picked list per season, only the family\'s gam
   assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
 });
 
-test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo (no bubble; a players badge on each game), then a row for each mood; off, and Discover, are today\'s Home', () => {
+test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo (no bubble), world doors in place of the mood rows (2026-12-15); off, and Discover, are today\'s Home', () => {
   let { s, page } = build('winter');
   try {
     assert.ok(s.classList.contains('bentohome'));
@@ -120,11 +120,12 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.ok(box.length >= 4 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
     assert.ok(!box.some(t => t.classList.contains('surprise')), 'no Surprise me: its spot is All games (the owner, 2026-12-15)');
-    const all = box.find(t => t.classList.contains('allg'));
-    assert.ok(all && all.getAttribute('data-slot') === 'tall', 'the All games tile, in the tall spot');
+    assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile: the doors open each group (the owner, 2026-12-15, "option 5")');
+    const doors = box.filter(t => t.classList.contains('door'));
+    assert.ok(doors.length >= 2 && doors.every(t => /^d\d$/.test(t.getAttribute('data-slot'))), 'a row of world doors along the bottom of the box');
     assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
     assert.ok(box.every(t => !q(t, '.pbadge')), 'no players badge on any tile (the owner, 2026-12-15: it felt busy; the players are in the bottom bar and on the loading screen)');
-    assert.ok(page.rows.slice(1).some(r => r.id === 'move'), 'below the box, the mood rows');
+    assert.ok(!page.rows.slice(1).some(r => r.id === 'move'), 'no mood rows below the box: Get moving is a door');
     assert.ok(!page.rows.some(r => r.id === 'play' || r.id === 'ways'), 'no Play row or 0150 bento row');
   } finally { page.leave(); }
   ({ s, page } = build('off'));

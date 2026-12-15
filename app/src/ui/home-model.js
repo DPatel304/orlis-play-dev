@@ -92,47 +92,46 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
                                        (`challenge`, this week's Family challenge, takes the wide spot before either)
    Every game is also in the grid below the box (home.js, gridY).
      play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages;  wide  a game for the wide spot, or null */
-export const BENTO_SLOTS = ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide'];
-export function bentoItems({ play = [], featured = [], discover = false, make = false, wide = null, all = false, challenge = null } = {}){
-  /* the Family challenge (the owner, 2026-12-15: "family challenge on the bottom right long one"; ui/family-challenge.js) takes the wide spot before a wide game or Make a game */
-  if (challenge){ wide = null; make = false; }
-  const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && i.g.id === wide.id));
-  if (wide) make = false;
+/* The doors Home (the owner, 2026-12-15, picked from five mock-ups: "option 5" with Cubo on the left, mock-up A; docs/home/doors/): the box keeps its big games up top and its bottom row
+   is a row of world doors, one per group of games (all-games-model.js doorItems), in place of the rows you scrolled down to and the All games tile. The box is 60 narrow columns
+   (so 4, 5 or 6 doors share the bottom row evenly) and three rows:
+       big  big  top  top        big   the first Featured game (the season's, season-games.js), else the family's next game
+       big  big  m1   f1         top   this week's Family challenge, else `wide` (Cubo's Board Game), else the next Featured game
+       d1   d2   d3 ... dN       m1    Continue playing (the game last played), else the next game;  f1  the next Featured game
+                                 d1..dN  the doors (`doors`), each 60 / N columns wide
+     play  playItems() (the first may be Play again);  featured  the season's games (game objects);  wide  a game for the top spot, or null;  challenge  the Family challenge, or null */
+export const BENTO_SLOTS = ['big', 'top', 'm1', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+export const BOX_COLS = 60;
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [] } = {}){
+  const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
   const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
-  /* Continue playing (the owner, 2026-12-15: "bottom left ... should be the 'continue playing' tile"): the game last played goes to m1, tagged; the big spot is the next game */
-  const cont = games[0].again ? games[0] : null;
-  if (cont && games.length > 1) take({ ...cont, cont: true }, 'm1');
-  /* the Featured three (the owner, 2026-12-15; season-games.js SEASON_FEATURED): the big spot and the two beside it, in order; any missing (or the game in Continue playing),
-     the family's next games */
+  /* Continue playing: the game last played, tagged (the owner, 2026-12-15) */
+  const cont = games[0].again && games.length > 1 ? games[0] : null;
+  if (cont) take({ kind: 'game', g: cont.g, cont: true }, 'm1');
   const byId = new Map(games.map(i => [i.g.id, i]));
-  const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, discover ? 2 : 3);
-  if (feat[0]) take({ kind: 'game', g: feat[0].g, ...(feat[0].again ? { again: true } : {}) }, 'big'); else take(games[0], 'big');
-  if (discover) out.push({ kind: 'discover', slot: 'top' });
-  feat.slice(1).forEach((i, k) => take({ kind: 'game', g: i.g }, discover || k === 1 ? 'f1' : 'top'));
-  /* the tall spot: All games when there is the page (the owner, 2026-12-15: "an 'all games' tile ... goes to another screen which has smaller rows and fits more tiles", in place of
-     Surprise me), else Surprise me */
-  if (all) out.push({ kind: 'all', slot: 'tall' });
-  else if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
-  const held = make || wide || challenge;
-  const more = games.filter(i => !used.has(i.g.id)).slice(0, held ? 2 : 3);
-  const spots = ['m1', 'm2', 'wide'].filter(sl => !out.some(o => o.slot === sl));
-  more.slice(0, spots.length - (held ? 1 : 0)).forEach((i, k) => take({ kind: 'game', g: i.g }, spots[k]));
-  if (make) out.push({ kind: 'slot', slot: 'wide' });
-  if (wide) take({ kind: 'game', g: wide }, 'wide');
-  if (challenge) out.push({ kind: 'challenge', slot: 'wide', ch: challenge });
-  /* (in template order: top before f1) */
+  const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].find(i => !used.has(i.g.id)) || null;
+  const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again ? { again: true } : {}) }, 'big');
+  if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
+  else if (wide) take({ kind: 'game', g: wide }, 'top');
+  else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
+  if (!cont){ const n = next(); if (n) take({ kind: 'game', g: n.g }, 'm1'); }
+  { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'f1'); }
+  /* the doors, sharing the bottom row evenly */
+  const ds = doors.slice(0, 6), span = ds.length ? Math.floor(BOX_COLS / ds.length) : 0;
+  ds.forEach((d, k) => out.push({ ...d, kind: 'door', slot: 'd' + (k + 1), cells: [k * span + 1, (k + 1) * span, 3, 3] }));
   return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
 }
 
-/* The spots of the bento box on its grid (columns 1-4, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
-   column (or row) it came in on when the tile is wider (or taller) than one. Returns the index of the tile there, or null at the box's edge (down from its bottom row: the rows below; up: Cubo's face). */
-const SPOT = { big: [1, 2, 1, 2], top: [3, 3, 1, 1], f1: [3, 3, 2, 2], tall: [4, 4, 1, 2], m1: [1, 1, 3, 3], m2: [2, 2, 3, 3], wide: [3, 4, 3, 3] };
+/* The spots of the box on its grid (60 columns, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
+   column (or row) it came in on when the tile is wider (or taller) than one. Returns the index of the tile there, or null at the box's edge (down from its bottom row: the rows below; up: nothing;
+   left: Cubo). */
+const SPOT = { big: [1, 30, 1, 2], top: [31, 60, 1, 1], m1: [31, 45, 2, 2], f1: [46, 60, 2, 2] };
 export function bentoCells(item){
-  const s = item && SPOT[item.slot]; if (!s) return null;
-  const [c0, c1, r0, r1] = s;
-  return item.span > 1 ? [c0, c0 + item.span - 1, r0, r1] : [c0, c1, r0, r1];
+  if (item && item.cells) return item.cells;
+  const s = item && SPOT[item.slot];
+  return s || null;
 }
 export function bentoMove(items, at, dir, anchor = null){
   const cur = bentoCells(items[at]); if (!cur) return null;
@@ -240,13 +239,11 @@ export function waysItems({ season = null, games = [], gifts = 0, all = false, m
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
 export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, settings = false } = {}){
   const rows = [];
-  /* the bento Home (0156): the box first, then everything below it is the "all games" view: the gifts while any is left, a row for each mood, New for you, Made by us, Testing */
+  /* the bento Home (0156): the box first (its doors open each group of games), then only what is not a group: the gifts while any is left, Testing, and the Grown-ups row */
   if (bento && bento.length){
     rows.push({ id: 'bento', title: TITLES.bento, items: bento });
     if (gifts.length) rows.push({ id: 'gifts', title: 'Gifts', items: gifts });
-    for (const m of MOODS) if (moods[m] && moods[m].length) rows.push({ id: m, title: TITLES[m], items: moods[m] });
-    /* (no New for you row on the bento Home since 2026-12-15, the owner: a new game wears a NEW tag in its own row) */
-    if (made && made.length) rows.push({ id: 'made', title: TITLES.made, items: made });
+    /* (no mood rows, New for you or Made by us below the box since 2026-12-15, the owner's "option 5": the box's world doors open them) */
     if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
     /* the Grown-ups row, last (the owner, 2026-12-15: Cubo's face top right goes; "move those things into the settings tile"): one Settings tile, which opens the profile sheet */
     if (settings) rows.push({ id: 'grownups', title: TITLES.grownups, items: [{ kind: 'settings' }] });
@@ -289,7 +286,7 @@ export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home
    `all` (coming back from the All games page, 0098): the All games tile first. `last` is still accepted and no longer used. */
 export function startFocus(rows, { session = null, sessionRow = null, last = null, all = false } = {}){
   const find = (id, only) => { for (let r = 0; r < rows.length; r++){ if (only && rows[r].id !== only) continue; const c = rows[r].items.findIndex(it => it.kind === 'game' && it.g && it.g.id === id); if (c >= 0) return { row: r, col: c }; } return null; };
-  if (all){ for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all'); if (c >= 0) return { row: r, col: c }; } }
+  if (all){ for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all' || (it.kind === 'door' && (all === true || it.key === all))); if (c >= 0) return { row: r, col: c }; } }
   return (session && ((sessionRow && find(session, sessionRow)) || find(session))) || { row: 0, col: 0 };
 }
 
@@ -330,6 +327,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'surprise') return { name: 'Surprise me', line: 'Cubo picks a game', players: null, cta: { label: 'Play', icon: 'play' } };
   if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'door') return { name: item.title, line: item.make ? 'Make your own game' : (item.n === 1 ? '1 game' : `${item.n} games`), players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'test') return { name: item.d.name, line: item.d.asking ? 'On this TV, asking to publish' : 'On this TV to try', players: null, cta: { label: 'Try it', icon: 'play' } };

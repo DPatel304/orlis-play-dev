@@ -1,4 +1,4 @@
-/* The bento Home's box (0156, four columns since 2026-12-14; home-model.js bentoItems, bentoMove): a fixed template of spots, filled in order; the remote
+/* The bento Home's box (0156; the doors box since 2026-12-15, the owner's "option 5"; home-model.js bentoItems, bentoMove): a fixed template of spots, filled in order; the remote
    moves one cell at a time, on the column or row it came in on. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,45 +7,52 @@ const { bentoItems, bentoMove, bentoCells, playItems, BENTO_SLOTS } = await impo
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
 const slots = (items) => items.map(i => i.slot);
 
-test('52 games: the next game big, Continue playing bottom left, Find new games, one featured (the season\'s first), Surprise me, two more, Make a game wide (four columns, 2026-12-14)', () => {
+test('the doors box (2026-12-15, "option 5"): the first Featured game big, the wide spot top right, Continue playing and the next Featured game under it, then the doors', () => {
   const pool = games(52);
   const play = playItems({ pool, last: 'g7' });
-  const box = bentoItems({ play, featured: [pool[30], pool[7], pool[31]], discover: true, make: true });
-  assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
+  const doors = ['season', 'move', 'team', 'versus', 'calm', 'made'].map(key => ({ key, sec: key, title: key, n: 3, fresh: 0, games: [] }));
+  const box = bentoItems({ play, featured: [pool[30], pool[7], pool[31]], doors });
+  assert.deepEqual(slots(box), ['big', 'top', 'm1', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6']);
   assert.equal(box[0].g.id, 'g30', 'the big spot: the first Featured game');
-  const cont = box.find(i => i.slot === 'm1'); assert.equal(cont.g.id, 'g7'); assert.ok(cont.cont, 'the game last played: Continue playing, bottom left (2026-12-15)');
-  assert.equal(box[1].kind, 'discover', 'Find new games tops the third column');
-  assert.equal(box[2].g.id, 'g31', 'the next Featured game (the last played is in Continue playing)');
-  assert.equal(box[3].kind, 'surprise');
-  assert.deepEqual(box.slice(4, 6).map(i => i.g.id), ['g7', 'g0']);
-  assert.equal(box[6].kind, 'slot');
+  const cont = box.find(i => i.slot === 'm1'); assert.equal(cont.g.id, 'g7'); assert.ok(cont.cont, 'the game last played: Continue playing');
+  assert.equal(box[1].g.id, 'g31', 'top: the next Featured game (the last played is in Continue playing)');
   assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 4, 'no game twice');
-});
-
-test('no Discover: two featured games in the third column; no Make a game: one more game is the wide spot', () => {
-  const box = bentoItems({ play: playItems({ pool: games(9) }), discover: false, make: false });
-  assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
-  assert.ok(box.filter(i => i.slot !== 'tall').every(i => i.kind === 'game'), 'all games, and Surprise me');
-  assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 6, 'no game twice');
+  assert.deepEqual(box.filter(i => i.kind === 'door').map(i => i.cells), [[1, 10, 3, 3], [11, 20, 3, 3], [21, 30, 3, 3], [31, 40, 3, 3], [41, 50, 3, 3], [51, 60, 3, 3]], 'six doors share the bottom row');
+  assert.deepEqual(bentoItems({ play, doors: doors.slice(0, 4) }).filter(i => i.kind === 'door').map(i => i.cells[1]), [15, 30, 45, 60], 'four doors, evenly');
   assert.deepEqual(bentoItems({ play: [] }), [], 'no games: no box');
-  assert.equal(BENTO_SLOTS.length, 7);
 });
 
-test('the remote in the box: one cell over from the lit tile\'s edge, on the column it came in on; null at the edges', () => {
-  const box = bentoItems({ play: playItems({ pool: games(20) }), discover: true, make: true });
+test('the remote in the doors box: one cell over from the lit tile\'s edge, on the column it came in on; null at the edges', () => {
+  const doors = ['season', 'move', 'team', 'versus', 'calm', 'made'].map(key => ({ key, sec: key, title: key, n: 3, fresh: 0, games: [] }));
+  const box = bentoItems({ play: playItems({ pool: games(20) }), doors });
   const at = (slot) => box.findIndex(i => i.slot === slot), go = (from, dir, anchor) => { const r = bentoMove(box, at(from), dir, anchor); return r ? box[r.idx].slot : null; };
   assert.equal(go('big', 'right'), 'top');
-  assert.equal(go('big', 'right', { r: 2 }), 'f1', 'on the row it came in on');
-  assert.equal(go('top', 'right'), 'tall');
-  assert.equal(go('top', 'down'), 'f1');
-  assert.equal(go('tall', 'down'), 'wide', 'down from the tall Surprise me is the wide spot under it');
-  assert.equal(go('wide', 'down'), null, 'down from the bottom row: out of the box (to the rows)');
-  assert.equal(go('big', 'up'), null, 'up from the top: out of the box (to Cubo\'s face)');
-  assert.equal(go('big', 'down'), 'm1');
-  assert.equal(go('big', 'down', { c: 2 }), 'm2', 'on the column it came in on');
-  assert.equal(go('f1', 'down'), 'wide');
-  assert.equal(go('wide', 'up', { c: 4 }), 'tall');
-  assert.equal(go('m1', 'left'), null);
+  assert.equal(go('big', 'right', { r: 2 }), 'm1', 'on the row it came in on');
+  assert.equal(go('top', 'down'), 'm1');
+  assert.equal(go('m1', 'right'), 'f1');
+  assert.equal(go('big', 'down'), 'd1');
+  assert.equal(go('big', 'down', { c: 25 }), 'd3', 'on the column it came in on');
+  assert.equal(go('f1', 'down'), 'd5');
+  assert.equal(go('d6', 'up'), 'f1');
+  assert.equal(go('d2', 'up'), 'big');
+  assert.equal(go('d1', 'right'), 'd2');
+  assert.equal(go('d1', 'down'), null, 'down from the doors: out of the box (to the rows)');
+  assert.equal(go('big', 'up'), null);
+  assert.equal(go('d1', 'left'), null, 'left from the first door: Cubo');
+  assert.equal(BENTO_SLOTS.length, 10);
+});
+
+test('doors: one per group of games, the season first, then the moods and Made by us, worlds while there is room; a Make a game door for a maker with none made', async () => {
+  const { doorItems } = await import('../src/ui/all-games-model.js');
+  const g = (id) => ({ kind: 'game', g: { id, name: id } });
+  const secs = [{ id: 'season', title: 'Winter games', items: [g('a'), g('b')] }, { id: 'world', world: 'outer', title: 'Outer World', items: [g('c'), g('d')] },
+    { id: 'move', title: 'Get moving', items: [g('a'), g('c'), g('e'), g('f'), g('h')] }, { id: 'calm', title: 'Wind down', items: [g('b')] }];
+  const d = doorItems(secs, { isNew: (id) => id === 'c' });
+  assert.deepEqual(d.map(x => x.key), ['season', 'move', 'calm', 'world:outer']);
+  assert.equal(d[1].n, 5); assert.equal(d[1].fresh, 1); assert.equal(d[1].games.length, 4, 'four covers for its picture');
+  assert.deepEqual(doorItems(secs, { canMake: true }).map(x => x.key), ['season', 'move', 'calm', 'made', 'world:outer']);
+  assert.ok(doorItems(secs, { canMake: true }).find(x => x.key === 'made').make);
+  assert.equal(doorItems(secs, { max: 3 }).length, 3);
 });
 
 test('below the box, the grid: one row whole, the tile you are on 1.5 times the others, the next row\'s title peeking (2026-12-15, mock-up C)', async () => {
@@ -60,13 +67,11 @@ test('below the box, the grid: one row whole, the tile you are on 1.5 times the 
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
 });
 
-test('the wide spot can hold a given game (Cubo\'s Board Game, 2026-12-14) in place of Make a game; it is not in the box twice', () => {
+test('the top spot holds a given game (Cubo\'s Board Game, 2026-12-14); it is not in the box twice', () => {
   const pool = games(12), board = { id: 'cubo-board', name: "Cubo's Board Game" };
-  const box = bentoItems({ play: playItems({ pool: [...pool, board] }), discover: false, make: true, wide: board });
-  assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
-  const w = box.find(i => i.slot === 'wide');
+  const box = bentoItems({ play: playItems({ pool: [...pool, board] }), wide: board });
+  const w = box.find(i => i.slot === 'top');
   assert.equal(w.kind, 'game'); assert.equal(w.g.id, 'cubo-board');
-  assert.ok(!box.some(i => i.kind === 'slot'), 'no Make a game tile');
   assert.equal(box.filter(i => i.g && i.g.id === 'cubo-board').length, 1, 'once');
 });
 
@@ -83,9 +88,10 @@ test('NEW tags: nothing is new the first time; a game that shows up later is new
 
 test('the bento Home ends with a Grown-ups row holding one Settings tile', async () => {
   const { homeRows } = await import('../src/ui/home-model.js');
-  const rows = homeRows({ bento: [{ kind: 'surprise', slot: 'tall' }], settings: true });
+  const rows = homeRows({ bento: [{ kind: 'game', g: { id: 'a' }, slot: 'big' }], settings: true });
   assert.deepEqual(rows.at(-1), { id: 'grownups', title: 'Grown-ups', items: [{ kind: 'settings' }] });
-  assert.ok(!homeRows({ bento: [{ kind: 'surprise', slot: 'tall' }] }).some(r => r.id === 'grownups'));
+  assert.ok(!homeRows({ bento: [{ kind: 'game', g: { id: 'a' }, slot: 'big' }] }).some(r => r.id === 'grownups'));
+  assert.deepEqual(homeRows({ bento: [{ kind: 'game', g: { id: 'a' }, slot: 'big' }], moods: { move: [{ kind: 'game', g: { id: 'b' } }] }, settings: true }).map(r => r.id), ['bento', 'grownups'], 'no mood rows below the doors box');
 });
 
 test('the bento Home\'s mood rows: each game in one row only, every mood row kept; family-made games only in Made by us (2026-12-15)', async () => {
@@ -102,16 +108,10 @@ test('the bento Home\'s mood rows: each game in one row only, every mood row kep
   assert.ok(MOODS.every(k => !(all[k] || []).length || (m[k] || []).length), 'no mood row is emptied');
 });
 
-test('the tall spot is All games when there is the page (2026-12-15), else Surprise me', () => {
-  const pool = games(12), play = playItems({ pool });
-  assert.equal(bentoItems({ play, all: true }).find(i => i.slot === 'tall').kind, 'all');
-  assert.equal(bentoItems({ play }).find(i => i.slot === 'tall').kind, 'surprise');
-});
-
-test('the Featured three fill the big spot and the two beside it, in order (2026-12-15)', async () => {
+test('the Featured three fill the big spot, the top spot and the one under it, in order (nothing played yet; 2026-12-15)', async () => {
   const { featuredGames, SEASON_FEATURED } = await import('../src/ui/season-games.js');
   assert.deepEqual(SEASON_FEATURED.winter, ['pop-party', 'sky-painter', 'white-water']);
   const pool = [...games(6), { id: 'pop-party', name: 'Pop Party' }, { id: 'sky-painter', name: 'Sky Painter' }, { id: 'white-water', name: 'Rapid Riders' }];
-  const box = bentoItems({ play: playItems({ pool }), featured: featuredGames('winter', pool), all: true });
-  assert.deepEqual(['big', 'top', 'f1'].map(sl => box.find(i => i.slot === sl).g.id), ['pop-party', 'sky-painter', 'white-water']);
+  const box = bentoItems({ play: playItems({ pool }), featured: featuredGames('winter', pool) });
+  assert.deepEqual(['big', 'top', 'm1'].map(sl => box.find(i => i.slot === sl).g.id), ['pop-party', 'sky-painter', 'white-water']);
 });

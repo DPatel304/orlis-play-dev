@@ -43,7 +43,7 @@ const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const DOT = SECTION_DOT;
 const BACK_KEYS = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
 
-export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
+export function allGamesPage({ only = null, onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
   clearUI();
   const s = screen('allgames' + (calmerMotion() ? ' calm' : ''));
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
@@ -53,7 +53,11 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const pool = account.waiting || appMode.creator() ? here : here.concat(notHereGames({ pool: here, show: (g) => showHidden || onShow(g) }));
   const made = account.waiting || appMode.creator() ? [] : creations.items.map(madeGame);
   const season = homeTheme();       /* (0150: the season's games first, while one is on; Home's season tile opens here) */
-  const sections = sectionsOf({ pool, made, played: playedMap(), last: remembered(), season: season ? { title: SEASON_TITLES[season], games: seasonGames(season, pool) } : null, worlds: worldSections(pool) });
+  const every = sectionsOf({ pool, made, played: playedMap(), last: remembered(), season: season ? { title: SEASON_TITLES[season], games: seasonGames(season, pool) } : null, worlds: worldSections(pool) });
+  /* opened from a Home world door (2026-12-15): only that door's group, its name the page's title, no mood buttons */
+  const keyOf = (sec) => sec.id === 'world' ? 'world:' + sec.world : sec.id;
+  const sections = only ? every.filter(sec => keyOf(sec) === only) : every;
+  if (only && sections.length) s.classList.add('one');
 
   /* ---------- the page ---------- */
   const bg = h('div', 'agbg'), layers = [h('div', 'agl'), h('div', 'agl')];
@@ -61,7 +65,7 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
   const tint = h('div', 'agtint'), scrim = h('div', 'agscrim');
   const view = h('div', 'agview'), inner = h('div', 'aginner'); view.appendChild(inner);
   const head = h('div', 'aghead');
-  const title = h('div', 'agtitle'); title.textContent = 'All games';
+  const title = h('div', 'agtitle'); title.textContent = only && sections.length ? sections[0].title : 'All games';
   /* the way back: the same big frosted "Home" pill, top left, as the closet and Discover (consistency audit, 2026-12-15) */
   const backBtn = button('', 'homebtn frost agback'); backBtn.querySelector('.lbl').innerHTML = `${icon('back')}<span>Home</span>`; backBtn.setAttribute('aria-label', 'Home');
   const who = account.current;
@@ -223,7 +227,9 @@ export function allGamesPage({ onPlay, onRecalibrate, onWho, onBack = () => {}, 
     const dir = ARROWS[e.key];
     if (!dir) return;
     stop();
-    const to = gridStep(sections, pos, dir, col);
+    let to = gridStep(sections, pos, dir, col);
+    /* (a door's page has no mood buttons: up from the first line is the Back pill, down from it the first tile) */
+    if (only && to && to.chip !== undefined) to = dir === 'up' ? { top: 'back', from: 0 } : { sec: 0, idx: 0 };
     if (!to) return;
     col = (dir === 'up' || dir === 'down') && pos.sec !== undefined && to.sec !== undefined ? (col == null ? pos.idx % PER_LINE : col) : null;
     focusAt(to, { remote: true });
