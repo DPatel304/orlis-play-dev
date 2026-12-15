@@ -59,6 +59,7 @@ export class View25D {
     /* the spaces: plain green with a white rim and a little thickness; in the river, a lily pad */
     for (const sp of this.board.spaces){
       const [x, y] = B(sp.X, sp.Z, elev(sp.X, sp.Z)), rx = 0.62 * SB, ry = rx * K, th = 0.14 * SB;
+      if (sp.ground) continue;   /* (where everyone begins: just the grass) */
       if (sp.wet){ const im = pic('lily-pad-flower'), w = 1.45 * SB; c.drawImage(im, x - w / 2, y - w * K * 0.55, w, w * im.height / im.width * K * 1.1); continue; }
       c.fillStyle = color('shade.light'); c.beginPath(); c.ellipse(x, y + th, rx, ry, 0, 0, 7); c.fill();
       c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();

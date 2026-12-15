@@ -95,7 +95,7 @@ export class View3D {
       pts.forEach(([X, Z], i) => { e.setMatrixAt(i, flatAt(X, Z, 0.025).clone().multiply(rot)); s.setMatrixAt(i, flatAt(X, Z, 0.035).clone().multiply(rot)); });
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
     /* the spaces: plain green with a white rim; the gold one glows (its colour and a pulsing glow are set each frame). In the river: a lily pad. */
-    { const dry = B.spaces.filter(sp => !sp.wet), wet = B.spaces.filter(sp => sp.wet);
+    { const dry = B.spaces.filter(sp => !sp.wet && !sp.ground), wet = B.spaces.filter(sp => sp.wet);
       const rimM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), lam('ui.paper'), Math.max(1, dry.length));
       const topM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, dry.length));
       const green = new THREE.Color(strong('meadow.fresh')); this.dry = dry;
