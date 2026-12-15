@@ -152,6 +152,8 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   assert.equal(g.rolled[1], undefined, 'seat 1 waits for their go');
   assert.ok(until(g, () => g.phase === 'roll' && g.mover === 1, 20), 'then it is seat 1\'s go');
   assert.ok(g.r.at[0] !== g.r.board.start, 'seat 0 moved');
+});
+
 test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => {
   players(1);
   assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
