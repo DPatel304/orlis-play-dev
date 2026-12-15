@@ -26,10 +26,17 @@ test('rounds of the challenge game add their total; other games do not; it stops
   assert.equal(challengeNow({ now: now + 14 * 864e5, list: LIST, store }).n, 0);
 });
 
-test('a rounds challenge counts any game, and one whose game is not here is skipped', () => {
+test('a rounds challenge counts any game, and a week whose game is not here is a rounds week', () => {
   const store = mem(); const has = (id) => id !== 'apple-catch';
-  const c = challengeNow({ now: WED, list: LIST, has, store });
+  let c = challengeNow({ now: WED, list: LIST, has, store });
   assert.equal(c.id, 'rounds');
+  /* the turn does not shift when a game comes or goes: the other week is the same with or without Apple Catch */
+  const L3 = [...LIST, { id: 'blocks', game: 'stack-it-high', goal: 150, text: 'Stack 150 blocks together' }];
+  for (let w = 0; w < 6; w++){
+    const now = WED + w * 7 * 864e5, all = challengeNow({ now, list: L3, store: mem() }).id, some = challengeNow({ now, list: L3, has, store: mem() }).id;
+    assert.equal(some, all === 'apples' ? 'rounds' : all);
+  }
+  c = challengeNow({ now: WED, list: LIST, has, store });
   countRound({ gameId: 'pop-party', total: 0, now: WED, list: LIST, has, store });
   assert.equal(challengeNow({ now: WED, list: LIST, has, store }).n, 1);
   assert.ok(CHALLENGES.length >= 4);
