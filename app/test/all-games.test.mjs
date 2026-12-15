@@ -139,23 +139,23 @@ test('a mood button jumps to its section: its first tile is lit and its button i
   page.leave();
 });
 
-test('grid navigation: left and right in a section, up and down between lines (7 across) and on across sections, chips from the top, then Back and the face', () => {
+test('grid navigation: left and right in a section, up and down between lines (6 across, as Home rows) and on across sections, chips from the top, then Back and the face', () => {
   const secs = [{ items: Array.from({ length: 10 }, (_, i) => i) }, { items: Array.from({ length: 3 }, (_, i) => i) }, { items: Array.from({ length: 15 }, (_, i) => i) }];
-  assert.equal(PER_LINE, 7);
+  assert.equal(PER_LINE, 6);
   const st = (p, d, c = null) => gridStep(secs, p, d, c);
   assert.deepEqual(st({ sec: 0, idx: 0 }, 'right'), { sec: 0, idx: 1 });
   assert.equal(st({ sec: 0, idx: 0 }, 'left'), null);
   assert.equal(st({ sec: 0, idx: 9 }, 'right'), null, 'the end of a section');
-  assert.deepEqual(st({ sec: 0, idx: 2 }, 'down'), { sec: 0, idx: 9 }, 'the second line, the same column');
+  assert.deepEqual(st({ sec: 0, idx: 2 }, 'down'), { sec: 0, idx: 8 }, 'the second line, the same column');
   assert.deepEqual(st({ sec: 0, idx: 5 }, 'down'), { sec: 0, idx: 9 }, 'a shorter last line: its last tile');
   assert.deepEqual(st({ sec: 0, idx: 9 }, 'down', 2), { sec: 1, idx: 2 }, 'down from the last line: the next section, the column kept');
   assert.deepEqual(st({ sec: 0, idx: 9 }, 'down', 5), { sec: 1, idx: 2 }, 'a section of three: its last tile');
   assert.deepEqual(st({ sec: 1, idx: 1 }, 'down'), { sec: 2, idx: 1 });
   assert.deepEqual(st({ sec: 2, idx: 3 }, 'up'), { sec: 1, idx: 2 }, 'up from the first line: the last line of the section above');
-  assert.deepEqual(st({ sec: 1, idx: 1 }, 'up'), { sec: 0, idx: 8 }, 'into a longer section above: the last line, the same column');
-  assert.deepEqual(st({ sec: 2, idx: 9 }, 'up'), { sec: 2, idx: 2 });
+  assert.deepEqual(st({ sec: 1, idx: 1 }, 'up'), { sec: 0, idx: 7 }, 'into a longer section above: the last line, the same column');
+  assert.deepEqual(st({ sec: 2, idx: 9 }, 'up'), { sec: 2, idx: 3 });
   assert.equal(st({ sec: 2, idx: 14 }, 'down'), null, 'the very end');
-  assert.deepEqual(st({ sec: 1, idx: 0 }, 'up', null), { sec: 0, idx: 7 });
+  assert.deepEqual(st({ sec: 1, idx: 0 }, 'up', null), { sec: 0, idx: 6 });
   assert.deepEqual(st({ sec: 0, idx: 3 }, 'up'), { chip: 0 }, 'chips from the top');
   assert.deepEqual(st({ chip: 0 }, 'right'), { chip: 1 }); assert.equal(st({ chip: 0 }, 'left'), null); assert.equal(st({ chip: 2 }, 'right'), null);
   assert.deepEqual(st({ chip: 1 }, 'down'), { sec: 1, idx: 0 });
@@ -191,7 +191,7 @@ test('Back: the pill and the remote\'s Back (Escape, Backspace) return to Home',
   for (const key of ['Escape', 'Backspace']){ r = build(); press(key); assert.deepEqual(r.calls, ['back'], key); r.page.leave(); }
 });
 
-test('choosing a tile starts that game the standard way in (0117: launch.begin with nothing of the game), and Home will find it again', async () => {
+test('choosing a tile starts that game the standard way in (0117: launch.begin with only its name and players in words), and Home will find it again', async () => {
   const { launch } = await import('../src/ui/launch.js');
   const seen = [], was = launch.begin; launch.begin = (o) => { seen.push(o); };
   try {
@@ -201,7 +201,7 @@ test('choosing a tile starts that game the standard way in (0117: launch.begin w
     const t = page.items.find(x => x.sec === 2 && x.idx === 1);
     t.el.dispatchEvent(new CustomEvent('pick'));
     assert.equal(seen.length, 1);
-    assert.equal(seen[0], undefined, 'no tile, no game picture');
+    assert.deepEqual(Object.keys(seen[0]), ['info'], 'no tile, no game picture'); assert.equal(seen[0].info.name, t.item.g.name);
     assert.ok(!q(s, '.aginner').classList.contains('snap'));
     assert.equal(localStorage.getItem('orlis.lastGame'), t.item.g.id, 'it is recorded as played');
     page.tick(0.1); assert.deepEqual(calls, []);

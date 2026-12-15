@@ -39,6 +39,9 @@
   --blue:#3da9ff; --violet:#8b5cf6; --grad:linear-gradient(120deg,#3da9ff,#8b5cf6); --grad-night:linear-gradient(120deg,#7cc4ff,#b79bff);
   --p1:#3da9ff; --p2:#ff8a3d; --p3:#22c55e; --p4:#a855f7;        /* the four players' colours: the palette's favourites (fav.sky, orange, green, purple) */
   --u:min(1vh,.5625vw);
+  /* the one focus ring for picking a game or a thing (Home, All games, the closet; consistency audit 2026-12-15): a purple ring, a soft purple glow, a shadow */
+  --focus:#6d5efc;
+  --focus-ring:0 0 0 calc(var(--u)*.55) var(--focus), 0 0 calc(var(--u)*3) calc(var(--u)*.5) rgba(109,94,252,.45), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45);
   --soft:0 calc(var(--u)*.9) calc(var(--u)*2.8) rgba(29,27,46,.18); --soft-sm:0 6px 22px rgba(29,27,46,.10);
   --pill:999px;
   /* the TV type scale, in --u (Big Picture and the TV; a window uses the same, scaled by its height) */
@@ -459,7 +462,7 @@ input[type=range]{width:min(50vw,420px);height:2.2vh;}
 @keyframes heroin{ from{ opacity:0; transform:scale(.96) } to{ opacity:1; transform:none } }
 .screen.tvhome .buildstamp{ bottom:1.2vh; left:auto; right:4vw; z-index:3; color:#4b4f5e; text-shadow:none; opacity:.55; font-size:1.4vh; }
 /* the remote's highlight, on every other button */
-body.remote .btn.kfocus:not(.tvtile):not(.play){ outline:.5vh solid #fff; outline-offset:.5vh; transform:scale(1.05); }
+body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:.5vh solid #fff; outline-offset:.5vh; transform:scale(1.05); }
 
 /* ---------- Orlis Play: everything else, in the same light style ----------
    Windows (settings, help, family, pause, "step back in", the camera check)
@@ -484,7 +487,7 @@ input[type=range]{ accent-color:#6d5efc; }
 }
 .btn .fill{ background:var(--who,#6d5efc); opacity:.18; }
 .btn.hot{ border-color:var(--who,#6d5efc); transform:scale(1.05); }
-body.remote .btn.kfocus:not(.tvtile):not(.play){ outline:none; transform:scale(1.07); border-color:transparent; box-shadow:0 0 0 .5vh #6d5efc, 0 1.2vh 3vh rgba(30,40,90,.22); }
+body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:none; transform:scale(1.07); border-color:transparent; box-shadow:0 0 0 .5vh #6d5efc, 0 1.2vh 3vh rgba(30,40,90,.22); }
 .screen.dim .row{ gap:clamp(10px,1.6vw,24px); }
 /* the end of a round, and pause: two big pills */
 .screen.end{ background:linear-gradient(180deg, rgba(243,244,247,0) 40%, rgba(243,244,247,.92) 100%); }
