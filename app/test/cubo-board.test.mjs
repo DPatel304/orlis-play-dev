@@ -1,6 +1,6 @@
 /* Cubo's Board Game (LABS, 0171): the board is one connected graph with three forks and no dead ends; the rules give flowers and golden sunflowers and never take any;
    a play goes turn, game time, turn ... five game times then a last turn; a game time ends the board's round with the game to open (inst.next) and the board comes back
-   (gameDone, comeBack) with the flowers it gave; nothing gets stuck (nobody moving still plays through); both looks are registered in LABS, never on Home. */
+   (gameDone, comeBack) with the eggs it gave; nothing gets stuck (nobody moving still plays through); both looks are registered in LABS, never on Home. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
@@ -35,13 +35,13 @@ test('the full board (kept for later): connected, three forks, no dead ends, a f
 test('the rules: flowers and sunflowers only ever grow; the golden space moves when taken', () => {
   let seed = 3; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const r = new Rules([0, 1, 2], rng, makeBoard('meadow')); let suns = 0;
-  for (let turn = 0; turn < 60; turn++) for (const s of r.seats){ const before = r.flowers[s] + r.sunflowers[s] * 100, g = r.gold;
+  for (let turn = 0; turn < 60; turn++) for (const s of r.seats){ const before = r.eggs[s] + r.sunflowers[s] * 100, g = r.gold;
     for (let k = r.roll(); k > 0; k--){ const o = r.hop(s, r.bestWay(r.at[s])); if (o.sunflower){ suns++; assert.notEqual(r.gold, g); } }
-    r.land(s); assert.ok(r.flowers[s] + r.sunflowers[s] * 100 > before); }
+    r.land(s); assert.ok(r.eggs[s] + r.sunflowers[s] * 100 > before); }
   assert.ok(suns >= 5, `sunflowers in 60 turns: ${suns}`);
   r.gameDone({ 0: 10, 1: 3 }, 0);
-  assert.ok(r.flowers[0] > r.flowers[1] || r.flowers[0] === r.flowers[1]);
-  const back = Rules.from(r.keep(), rng); assert.deepEqual(back.flowers, r.flowers); assert.equal(back.gold, r.gold);
+  assert.ok(r.eggs[0] > r.eggs[1] || r.eggs[0] === r.eggs[1]);
+  const back = Rules.from(r.keep(), rng); assert.deepEqual(back.eggs, r.eggs); assert.equal(back.gold, r.gold);
 });
 
 test('with the family\'s games on (miniGames): nobody moving still goes turn, game time, ... five game times, a last turn, the end', () => {
@@ -51,11 +51,11 @@ test('with the family\'s games on (miniGames): nobody moving still goes turn, ga
   for (let n = 0; n < GAMES_PER_PLAY; n++){
     assert.ok(until(g, () => g.over, 300), `game time ${n + 1} came`);
     assert.ok(g.next && GAMESET.some(x => x.id === g.next.id), 'it says which game to open');
-    const flowers = { ...kept.rules.flowers };
+    const eggs = { ...kept.rules.eggs };
     game.gameDone({ kids: [{ seat: 0, value: 12 }, { seat: 1, value: 4 }], winner: 0 }); game.comeBack();
     g = full.create(2, { games: GAMESET });
-    assert.ok(g.r.flowers[0] > flowers[0] && g.r.flowers[1] > flowers[1], 'everyone got flowers for the game');
-    assert.ok(g.r.flowers[0] > g.r.flowers[1] - (flowers[1] - flowers[0]) - 1);
+    assert.ok(g.r.eggs[0] > eggs[0] && g.r.eggs[1] > eggs[1], 'everyone got eggs for the game');
+    assert.ok(g.r.eggs[0] > g.r.eggs[1] - (eggs[1] - eggs[0]) - 1);
   }
   assert.ok(until(g, () => g.over, 300), 'the last turn ends the play');
   assert.equal(g.next, null);
@@ -152,6 +152,14 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   assert.equal(g.rolled[1], undefined, 'seat 1 waits for their go');
   assert.ok(until(g, () => g.phase === 'roll' && g.mover === 1, 20), 'then it is seat 1\'s go');
   assert.ok(g.r.at[0] !== g.r.board.start, 'seat 0 moved');
+});
+
+test('eggs: the most eggs at the end get a bonus golden sunflower each (ties all get one)', () => {
+  const r = new Rules([0, 1, 2], () => 0.3, makeBoard());
+  r.eggs = { 0: 7, 1: 9, 2: 9 }; r.sunflowers = { 0: 2, 1: 1, 2: 0 };
+  assert.deepEqual(r.bonus(), [1, 2]);
+  assert.deepEqual(r.sunflowers, { 0: 2, 1: 2, 2: 1 });
+  const none = new Rules([0], () => 0.3, makeBoard()); assert.deepEqual(none.bonus(), []); assert.equal(none.sunflowers[0], 0);
 });
 
 test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => {
