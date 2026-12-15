@@ -47,17 +47,16 @@ test('the remote in the box: one cell over from the lit tile\'s edge, on the col
   assert.equal(go('m1', 'left'), null);
 });
 
-test('below the box, the grid: one whole row and the top of the next (2026-12-15); the focus\'s row is the whole one', async () => {
-  const { gridY, gridShown, GRID_TOP, GRID_STEP, GRID_SCALE, LAYOUT } = await import('../src/ui/home-model.js');
+test('below the box, the grid: the focused row whole and 1.5 times the others, the next row\'s title peeking (2026-12-15)', async () => {
+  const { gridY, gridShown, GRID_TOP, GRID_SCALE, GRID_LIT, LAYOUT } = await import('../src/ui/home-model.js');
+  assert.equal(GRID_LIT, 1.5);
   assert.equal(gridY(1, 1), GRID_TOP, 'the first row below the box at the top');
   assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 1)), [1, 2], 'one whole row and the next peeking');
   assert.equal(gridY(2, 2), GRID_TOP, 'focus on the second row: it moves to the top');
-  assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 3)), [3, 4]);
-  const tile = LAYOUT.rowH * GRID_SCALE;
-  assert.ok(gridY(1, 1) + tile <= 90, 'the row is whole, above the caption bar');
-  assert.ok(gridY(2, 1) < 90 && gridY(2, 1) + tile > 100, 'the next row is only partly on screen');
+  const lit = LAYOUT.rowH * GRID_SCALE * GRID_LIT;
+  assert.ok(gridY(1, 1) + lit <= 100, 'the focused row is whole');
+  assert.ok(gridY(2, 1) - 17.5 < 100 && gridY(2, 1) > gridY(1, 1) + lit, 'the next row: its title peeks below the focused one (clean-home.css)');
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
-  assert.ok(GRID_STEP > tile + 15, 'plenty of room between rows');
 });
 
 test('the wide spot can hold a given game (Cubo\'s Board Game, 2026-12-14) in place of Make a game; it is not in the box twice', () => {

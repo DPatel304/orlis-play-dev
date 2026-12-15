@@ -51,7 +51,7 @@ import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -548,7 +548,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (!t) return;
     if (t.item.slot){ t.rowEl.style.transform = ''; return; }     /* (the bento box fits the screen: it never slides) */
     /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
-    const k = discovering ? 1 : s.classList.contains('hgrid') ? GRID_SCALE : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
+    const k = discovering ? 1 : s.classList.contains('hgrid') ? GRID_SCALE * GRID_LIT : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
     const over = t.el.offsetLeft + t.el.offsetWidth + t.el.offsetWidth * 0.3 - view;
     t.rowEl.style.transform = `translateX(${-Math.max(0, over)}px)`;
   }

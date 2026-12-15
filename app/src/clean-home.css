@@ -534,3 +534,19 @@ body.remote .htile.kfocus{ outline:none; }
 .btn.htile.settings{ background:linear-gradient(180deg,#5d6596,#3d4275); }
 .htile.settings .sgear{ position:absolute; left:50%; top:42%; width:42%; height:42%; transform:translate(-50%,-50%); color:#eef0fa; }
 .htile.settings .sgear svg{ width:100%; height:100%; display:block; }
+
+/* ---------- below the box, mock-up A (2026-12-15, the owner: "the selected row should be 1.5x as big", "the row title should be 3x as big", the title must not overlap) ---------- */
+/* the focused row 1.5 times the others (home-model.js GRID_LIT; home.js slide() measures in it) */
+.home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:1.62; transform-origin:0 0; }
+/* row titles three times the size, on their own line: the focused row's well above its tiles, the next row's peeking at the bottom edge */
+.home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-17.5); height:auto; translate:0 0; font:800 calc(var(--u)*16.2)/1 var(--ui); align-items:center; }
+.home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-34); }
+.home.bentohome.hgrid:not(.discover) .hsec .hlab[data-n]::before{ width:calc(var(--u)*1.4); height:calc(var(--u)*11); margin-top:0; }
+.home.bentohome.hgrid:not(.discover) .hsec .hlab[data-n]::after{ font-size:calc(var(--u)*4.4); margin-top:0; }
+/* the pop-out pieces stay in the tile below the box (they rose into the big title): the cover as drawn, no vacant cover */
+.home.bentohome.hgrid:not(.discover) .popl, .home.bentohome.hgrid:not(.discover) .htile .tvac{ display:none; }
+/* the lit game's name, line and players: top right, beside the row's title (was a bar along the bottom) */
+.home.bentohome.hgrid:not(.discover) .hinfo{ top:calc(var(--u)*4); bottom:auto; left:auto; right:calc(var(--u)*5); width:calc(var(--u)*70); height:auto; padding:0; background:none; flex-direction:column; align-items:flex-end; gap:calc(var(--u)*1); }
+.home.bentohome.hgrid:not(.discover) .hinfo .hblurb{ white-space:normal; text-align:right; }
+.home.bentohome.hgrid:not(.discover) .hinfo .hhows{ margin-left:0; }
+.home.bentohome.hgrid .hmore{ bottom:calc(var(--u)*3); }
