@@ -1,4 +1,4 @@
-# 0172: Cubo's closet: Left from the bento box picks Cubo, and the box turns into his closet
+# 0173: Cubo's closet: Left from the bento box picks Cubo, and the box turns into his closet
 Status: Accepted
 Date: 2026-12-15
 ## Context
@@ -18,5 +18,4 @@ colours are the five player colours, pink not red, so a child's Cubo still match
   for now; when accessories come to the closet, it replaces the wardrobe.
 ## Consequences
 - A child can change Cubo's colour from Home without the profile sheet.
-- Accessories drawn by the 2D character show in every 2D game; the 3D Cubo (kit3d/character.js) and Ninja Course's side-on Cubo do not draw them yet, so
-  "add a hat once, see it everywhere" needs that work first.
+- What a child wears shows on every Cubo (0172), so a closet group for hats or glasses only needs its entry in `GROUPS`.

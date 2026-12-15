@@ -1,4 +1,4 @@
-/* Cubo's closet (0172): Home's Cubo is a button; picked, the bento box turns into his closet (ui/closet.js). Sizes in --u, as Home. */
+/* Cubo's closet (0173): Home's Cubo is a button; picked, the bento box turns into his closet (ui/closet.js). Sizes in --u, as Home. */
 
 /* the focus ring is Home's and All games' purple (the owner, 2026-12-15) */
 .home, .closet{ --clring:#6d5efc; }

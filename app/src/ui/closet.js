@@ -1,4 +1,4 @@
-/* Cubo's closet (decision 0172): Home's Cubo, picked, turns the bento box into this page. Cubo stands big on the left (where he was, only bigger), and a
+/* Cubo's closet (decision 0173): Home's Cubo, picked, turns the bento box into this page. Cubo stands big on the left (where he was, only bigger), and a
    frosted card on the right holds a list of groups down its side (like a closet) and the chosen group's things in a grid. Phase 1 has one group, Colour:
    the five player colours (0108). More groups (hats, glasses, shoes...) are more entries in GROUPS; the page is laid out for about fifty things.
 

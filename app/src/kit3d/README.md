@@ -9,6 +9,7 @@ Soft and cute real 3D (three.js) for games that move through a space, like Tiny 
 | `geo.js` | Shapes in code: rounded box, sphere, capsule, cylinder, cone, torus, star; `Parts` merges many into ONE geometry with vertex colours; `col('toy.red')` is a palette colour by name; `disposeTree`. |
 | `toys.js` | The toy set: blocks, teddy, rings, dollhouse, crayon box, toy box, train, track, beach ball, crayon, bridge, treats (stars and sweets). Each is one merged geometry. |
 | `character.js` | The cube character, from behind and from the front, with the 2D character's face, proportions and accessory colours; the poses stand, run, jump, duck, lean, cheer. |
+| `accessories3d.js` | What a child wears, in 3D: one small code-built model for each accessory in `ui/accessories.js` (`MODELS3D`), merged into the character's head or torso. Adding one: `docs/accessories.md`. |
 | `mapping.js` | The camera and the Run engine's world (RH units) to the 3D scene; where every thing in the way is this frame (`layoutOf`). |
 | `director.js` | Builds the playroom scene once (floor, rug, wall, sky, laps of toys, balls, crayons, bridge, treats, particles, runners) and each frame places it, renders it and copies it onto the game's 2D canvas. |
 | `run-art.js` | `createArt(LOOK)`: a Run game's whole `art` object made from the director. |

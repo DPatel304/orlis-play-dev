@@ -1,4 +1,4 @@
-/* Cubo's closet (decision 0172): on the bento Home, Left from the box's left edge lights Cubo; OK opens his closet, where the bento box turns into a card with a list of
+/* Cubo's closet (decision 0173): on the bento Home, Left from the box's left edge lights Cubo; OK opens his closet, where the bento box turns into a card with a list of
    groups down its side and the group's things in a grid. Phase 1: one group, Colour, the five player colours (0108); the lit colour is Cubo's colour live, OK keeps it
    on the child's profile, and Home's Cubo is then drawn in it. Only a signed-in child's Cubo is a button. */
 import test from 'node:test';

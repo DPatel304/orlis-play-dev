@@ -17,7 +17,7 @@ The character must read as the same one in 2D and 3D, so the 3D one takes everyt
 - **Proportions**: the 2D body's numbers (`BODY` in `ui/avatar-art.js`), scaled so it is 1 runner height (RH) tall.
 - **Colours**: the four band colours (`DEFAULT_PLAYER_FAVS`), body by `fav.<name>`, legs and left arm in its shade.
 - **Face**: tall oval eyes with a shine, and a smile or a grin. No cheeks (decision 0075), as in the 2D crew.
-- **Accessories**: none in Phase 1 (decision 0075): the four players are told apart by colour. The cap, beanie, bow and others stay buildable for the avatar maker in Phase 2. **The accessory colour is read from the look** (its `outfitColour`; a white one becomes `ui.go`, exactly as `avatar-art.js` does), never chosen in the 3D code. Change a look in `ui/look.js` or `ui/crew.js` and both kits change. `test/kit3d.test.mjs` checks it.
+- **Accessories**: what the child wears (0106, 0172): every item in `ui/accessories.js` has a small 3D model in `accessories3d.js` (`MODELS3D`), merged into the head (hats, eyes) or the torso (neck, back), read from the look with `wornOf` exactly as the 2D character does. A worn hat takes the place of the older built-in tops (cap, beanie, bow and others; their colour is still read from the look's `outfitColour`, a white one becoming `ui.go`, as `avatar-art.js` does). A game keeps a built Cubo until `lookKey(look)` changes. Adding an item: `docs/accessories.md`. `test/kit3d.test.mjs` and `test/accessories-3d.test.mjs` check it.
 - **Poses**: stand, run (the stomp, 3 steps a second, the same clock as 2D), jump, duck, lean, cheer.
 
 **2D first (0158).** A new thing is painted in 2D first and the owner picks the painting; the Blender model is then made to match it.

@@ -232,7 +232,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   box.append(top, info, rowsEl);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
   let cuboT = null, cuboBtn = null, closet = null;
-  /* Cubo is a button too (0172): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
+  /* Cubo is a button too (0173): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
   const dressable = !!(who && account.signedIn && !discovering);
   if (bentoOn){
     const wrap = dressable ? button('', 'hcubo') : h('div', 'hcubo'), cv = h('canvas', 'hcubocv');
@@ -610,7 +610,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     syncPops(null);
     remote.mark(me); sfx.nav();
   };
-  /* Left from the bento's left edge: Cubo (0172). On him: Right goes back to the tile the light came from, Up to Cubo's face, OK opens the closet */
+  /* Left from the bento's left edge: Cubo (0173). On him: Right goes back to the tile the light came from, Up to Cubo's face, OK opens the closet */
   const onCubo = () => !!cuboBtn && remote.cur === cuboBtn;
   const toCubo = () => {
     items.forEach(x => x.el.classList.remove('on'));
@@ -661,7 +661,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       else if (dir === 'up') toFace();
       return;
     }
-    /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button); left past its left edge, Cubo (0172) */
+    /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button); left past its left edge, Cubo (0173) */
     if (bentoOn && rows[pos.row].id === 'bento'){
       stop();
       const next = bentoMove(rows[pos.row].items, pos.col, dir, boxAnchor);
