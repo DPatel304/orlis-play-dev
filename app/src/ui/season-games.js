@@ -9,6 +9,21 @@ export const SEASON_GAMES = {
   summer: ['white-water', 'keep-it-up', 'ptero-flight', 'big-swing', 'lost-alien-ship'],
   autumn: ['leaf-pile', 'save-the-harvest', 'apple-catch', 'tumble-town', 'pop-party']
 };
+/* The three Featured games for each season (the owner, 2026-12-15: "pop party, sky painter, and rapid riders can be featured games. I'll pick 3 featured games for each
+   theme"): Home's box shows them in its big spot and the two beside it, in this order. Change a list here to change what Home features. The other seasons have the
+   same three until the owner picks theirs. */
+export const SEASON_FEATURED = {
+  winter: ['pop-party', 'sky-painter', 'white-water'],
+  spring: ['pop-party', 'sky-painter', 'white-water'],
+  summer: ['pop-party', 'sky-painter', 'white-water'],
+  autumn: ['pop-party', 'sky-painter', 'white-water']
+};
+/* the family's games among the season's Featured three, in order (none for no season) */
+export function featuredGames(season, pool = []){
+  if (!SEASONS.includes(season)) return [];
+  const by = new Map(pool.filter(Boolean).map(g => [g.id, g]));
+  return [...new Set(SEASON_FEATURED[season] || [])].map(id => by.get(id)).filter(Boolean);
+}
 export const SEASON_TITLES = { winter: 'Winter games', spring: 'Spring games', summer: 'Summer games', autumn: 'Autumn games' };
 
 /* the family's games for a season, in the list's order (each once); none for no season */
