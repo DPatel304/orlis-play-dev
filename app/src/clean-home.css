@@ -524,3 +524,5 @@ body.remote .htile.kfocus{ outline:none; }
 .home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.6); }
 .home.bentohome .htile.covered.hlong[data-slot="wide"] .hname{ font-size:calc(var(--u)*3.1); }
 .home.bentohome.hgrid .hinfo.in{ animation:none; }
+/* the caption's one line stays on one line beside the players (a long one ends in "...", as Home's bottom bar) */
+.allgames .agcap > span:not(.agwho){ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
