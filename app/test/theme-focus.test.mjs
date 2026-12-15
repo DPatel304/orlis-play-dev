@@ -18,9 +18,9 @@ test('on by default: only Spring and Summer games show, and the rest come back w
   const shown = GAMES.concat(LABS).filter(onShow);
   assert.ok(shown.length, 'some games show');
   for (const g of shown) assert.ok(FOCUS_THEMES.includes(themeOf(g)), `${g.id} shows`);
-  for (const id of ['leaf-pile', 'ptero-flight', 'last-known-position', 'glow-beats', 'snowman-rescue', 'pips-way-home', 'tumble-town', 'tiny-dash', 'strike-a-pose', 'paint-plane', 'lost-alien-ship'])
+  for (const id of ['leaf-pile', 'ptero-flight', 'last-known-position', 'glow-beats', 'snowman-rescue', 'pips-way-home', 'tumble-town', 'tiny-dash', 'paint-plane', 'lost-alien-ship'])
     assert.ok(!onShow(GAMES.concat(LABS).find(g => g.id === id)), `${id} hidden`);
-  for (const id of ['pop-party', 'sky-painter', 'keep-it-up', 'white-water', 'apple-catch', 'big-swing'])
+  for (const id of ['pop-party', 'sky-painter', 'keep-it-up', 'white-water', 'apple-catch', 'big-swing', 'strike-a-pose'])
     assert.ok(onShow(GAMES.concat(LABS).find(g => g.id === id)), `${id} shown`);
   setThemeFocus(false);
   assert.equal(themeFocusOn(), false);

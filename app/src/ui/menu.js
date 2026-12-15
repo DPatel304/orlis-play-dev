@@ -133,7 +133,7 @@ export function looks(g){
 /* Games kept off the home screen for now (still there, just not shown). */
 export const HIDDEN = new Set(['last-known-position', 'animal-gym']);   /* (Sleepy Bear, Stack It High and Save the Harvest came back for the Spring playtest, the owner 2026-12-14: "Yes, put those three back please") */
 /* Each game's theme: its own `theme`, else this list (games whose art picks its world itself). */
-export const THEME_OF = { 'ptero-flight': 'outer', 'last-known-position': 'outer', 'lost-alien-ship': 'outer', 'tiny-dash': 'playroom', 'strike-a-pose': 'playroom',
+export const THEME_OF = { 'ptero-flight': 'outer', 'last-known-position': 'outer', 'lost-alien-ship': 'outer', 'tiny-dash': 'playroom', 'strike-a-pose': 'spring',   /* (Toy Works: Spring, the owner 2026-12-15) */
   'paint-plane': 'sketchbook', 'tumble-town': 'candy', 'ninja-course': 'spring' };
 export const themeOf = (g) => (g && (g.theme || THEME_OF[g.id])) || null;
 /* The theme focus (the owner, 2026-12-14, for playtesting): while it is on (Settings > Testing > Theme focus), Home and All games show only these themes' games.
