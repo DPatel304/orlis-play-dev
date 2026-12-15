@@ -10,12 +10,12 @@ export const SEASON_GAMES = {
   autumn: ['leaf-pile', 'save-the-harvest', 'apple-catch', 'tumble-town', 'pop-party']
 };
 /* The three Featured games for each season (the owner, 2026-12-15: "pop party, sky painter, and rapid riders can be featured games. I'll pick 3 featured games for each
-   theme"): Home's box shows them in its big spot and the two beside it, in this order. Change a list here to change what Home features. Spring is the owner's pick; the other seasons have the
+   theme"): Home's box shows them in its big spot and the two beside it, in this order. Change a list here to change what Home features. Spring and Summer are the owner's picks; the other seasons have the
    same three until the owner picks theirs. */
 export const SEASON_FEATURED = {
   winter: ['pop-party', 'sky-painter', 'white-water'],
   spring: ['pop-party', 'apple-catch', 'strike-a-pose'],        /* (the owner, 2026-12-15: "Spring: Pop Party, Apple Catch, Toy Works") */
-  summer: ['pop-party', 'sky-painter', 'white-water'],
+  summer: ['keep-it-up', 'big-swing', 'white-water'],          /* (the owner, 2026-12-15: "summer: keep it up, big swing, and rapid riders") */
   autumn: ['pop-party', 'sky-painter', 'white-water']
 };
 /* the family's games among the season's Featured three, in order (none for no season) */
