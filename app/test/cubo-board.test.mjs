@@ -147,11 +147,13 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   players(2); kept.rules = null; kept.resume = false;
   const g = game.create(2, {});
   assert.ok(until(g, () => g.phase === 'roll'));
-  assert.equal(g.mover, 0); assert.deepEqual(g.asks().waiting, [0]);
-  g.keyQ.push(' '); g.step(DT, W, H); assert.ok(g.rolled[0] >= 1, 'Space rolled for seat 0');
-  assert.equal(g.rolled[1], undefined, 'seat 1 waits for their go');
-  assert.ok(until(g, () => g.phase === 'roll' && g.mover === 1, 20), 'then it is seat 1\'s go');
-  assert.ok(g.r.at[0] !== g.r.board.start, 'seat 0 moved');
+  /* (who goes first came from the opening's dice) */
+  const [a, b] = g.r.order;
+  assert.equal(g.mover, a); assert.deepEqual(g.asks().waiting, [a]);
+  g.keyQ.push(' '); g.step(DT, W, H); assert.ok(g.rolled[a] >= 1, 'Space rolled for the first child');
+  assert.equal(g.rolled[b], undefined, 'the other child waits for their go');
+  assert.ok(until(g, () => g.phase === 'roll' && g.mover === b, 20), 'then it is the other child\'s go');
+  assert.ok(g.r.at[a] !== g.r.board.start, 'the first child moved');
 });
 
 test('eggs: the most eggs at the end get a bonus golden sunflower each (ties all get one)', () => {
@@ -171,4 +173,11 @@ test('the opening: title, meet the Cubos, three rule cards, then everyone jumps 
   const o = g.r.order; assert.equal(o.length, 3);
   assert.equal(g.mover, o[0], 'the highest die goes first');
   assert.deepEqual(g.order, o, 'and the turns keep that order');
+});
+
+test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => {
+  players(1);
+  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
+  assert.equal(game3d.create(1, { games: GAMESET }).lookName, '3d');
+  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
 });

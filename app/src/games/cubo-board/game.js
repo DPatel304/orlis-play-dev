@@ -65,7 +65,8 @@ export class CuboBoard {
     this.t = 0; this.pt = 0; this.idle = 0; this.over = false; this.next = null; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.clicks = pose.mouse.clicks || 0; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
     this.board = KEPT.rules ? KEPT.rules.board : makeBoard();
-    if (look) KEPT.look = look;
+    /* a new play opens in 2.5D, the main look (owner, 2026-12-14); the 3D entry opens in 3D. V switches, and a switch is kept when coming back from a game time */
+    if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '25d';
     this.lookName = KEPT.look; this.view = null; this._makeView();
     CURRENT = this; listenOnce();
     this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.got = null; this.wheel = null;
