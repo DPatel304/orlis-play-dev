@@ -69,7 +69,7 @@ export class View25D {
     return true;
   }
 
-  /* scene: { kids: [{ seat, X, Z, air, pose, look }], gold: space index, t } */
+  /* scene: { kids: [{ seat, X, Z, air, pose, look }], t } */
   draw(c, W, H, scene){
     this.W = W; this.H = H;
     if (!this.base) this._bake();
@@ -77,10 +77,6 @@ export class View25D {
     const s = this.cam.s * H / 1080, k = s / SB, [bx, by] = this.B0(this.cam.x, this.cam.z, 0);
     c.save(); c.fillStyle = color('meadow.grass'); c.fillRect(0, 0, W, H);
     c.translate(W / 2, H / 2); c.scale(k, k); c.drawImage(this.base, -bx, -by); c.restore();
-    /* the golden space glows */
-    if (scene.gold != null){ const g = this.board.spaces[scene.gold], [x, y] = this.P(g.X, g.Z, elev(g.X, g.Z)), rx = 0.62 * s * 0.86, pulse = 0.5 + 0.5 * Math.sin(scene.t * 4);
-      c.save(); c.fillStyle = alpha('touch.sunflower', 0.25 + 0.2 * pulse); c.beginPath(); c.ellipse(x, y, rx * 1.6, rx * 1.6 * K, 0, 0, 7); c.fill();
-      c.fillStyle = color('touch.sunflower'); c.beginPath(); c.ellipse(x, y - 0.02 * s, rx, rx * K, 0, 0, 7); c.fill(); c.restore(); }
     /* the standing things and the Cubos, back to front */
     const list = [];
     for (const f of this.scenery) if (f.kind !== 'flat') list.push({ z: f.kind === 'fly' ? f.Z + 5 : f.Z, f });

@@ -46,3 +46,9 @@ only the golden space glows.
 
 ## Pictures
 `roll-25d.jpg` (jump to roll), `game-time.jpg` (the wheel), `stack-it-high-from-board.jpg` (a game opened from the board), `board-3d.jpg` (the 3D look).
+
+
+## No golden space (the owner, 2026-12-15)
+The golden space and the golden sunflowers are gone entirely ("sunflowers still exist, get rid of them"; he chose "No gold space at all"). The spaces and the game
+times give eggs, and the most eggs wins; a fork with nobody choosing takes the main way. The third rule card is now "Collect eggs! The most eggs wins". Where the
+brief above still speaks of sunflowers or the golden space, this section wins.

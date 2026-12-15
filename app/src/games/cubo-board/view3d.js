@@ -25,7 +25,7 @@ let GL = null;      /* has this machine WebGL? (asked once) */
 export class View3D {
   constructor(board){
     this.board = board; this.cam = { x: 0, z: -1.4, s: ZOOM0 }; this.W = 1920; this.H = 1080;
-    this.scenery = sceneryOf(board); this.kids = new Map(); this.waitFrom = 0; this.broken = false; this.built = false; this.goldAt = -2;
+    this.scenery = sceneryOf(board); this.kids = new Map(); this.waitFrom = 0; this.broken = false; this.built = false;
     this.camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 300);
     this._tmp = new THREE.Vector3(); this._look = new THREE.Vector3(); this._prev = 0;
   }
@@ -96,21 +96,20 @@ export class View3D {
       const e = new THREE.InstancedMesh(new THREE.CircleGeometry(0.74, 20), new THREE.MeshLambertMaterial({ color: edge }), pts.length), s = new THREE.InstancedMesh(new THREE.CircleGeometry(0.62, 20), lam('earth.sand'), pts.length);
       pts.forEach(([X, Z], i) => { e.setMatrixAt(i, flatAt(X, Z, 0.025).clone().multiply(rot)); s.setMatrixAt(i, flatAt(X, Z, 0.035).clone().multiply(rot)); });
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
-    /* the spaces: plain green with a white rim; the gold one glows (its colour and a pulsing glow are set each frame). In the river: a lily pad. */
+    /* the spaces: plain green with a white rim. In the river: a lily pad. */
     { const dry = B.spaces.filter(sp => !sp.wet && !sp.ground), wet = B.spaces.filter(sp => sp.wet);
       const rimM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), lam('ui.paper'), Math.max(1, dry.length));
       const topM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, dry.length));
       const green = new THREE.Color(strong('meadow.fresh')).multiplyScalar(0.92); this.dry = dry;
       dry.forEach((sp, i) => { rimM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.07)); topM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.11)); topM.setColorAt(i, green); });
-      rimM.count = topM.count = dry.length; rimM.castShadow = topM.castShadow = true; rimM.receiveShadow = topM.receiveShadow = true; add(rimM); add(topM); this.top = topM; this.green = green; this.goldC = new THREE.Color(strong('touch.sunflower'));
-      this.glow = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: strong('touch.sunflower'), transparent: true, opacity: 0.35, depthWrite: false })); this.glow.rotation.x = -Math.PI / 2; this.glow.visible = false; add(this.glow);
+      rimM.count = topM.count = dry.length; rimM.castShadow = topM.castShadow = true; rimM.receiveShadow = topM.receiveShadow = true; add(rimM); add(topM); this.top = topM;
       this.wetPads = wet; }
     /* the stump steps up the bank */
     { const bark = lam('earth.bark'), top = lam('earth.sand'), g = new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), g2 = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14);
       for (const [X, Z] of STUMPS){ const m = new THREE.Mesh(g, bark), t = new THREE.Mesh(g2, top), y = elev(X, Z); m.position.set(X, y + 0.25, Z); t.position.set(X, y + 0.51, Z); m.castShadow = true; add(m); add(t); } }
     /* grass tufts and little flowers in the meadow, never on a path or in the river */
     { const PTS = B.lines.flatMap(L => L.filter((_, i) => i % 3 === 0)), clear = (X, Z) => Math.abs(X - streamX(Z)) > RW + 0.4 && PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.1) && !(Z > ZC - 1 && Z < ZC + RUN + 1 && Math.abs(X - LADX) < 2) && Math.hypot(X - POND[0], Z - POND[1]) > 2.2;
-      const tuft = new THREE.ConeGeometry(0.05, 0.2, 5), tM = [lam('meadow.lawn'), lam('meadow.soft')], fl = new THREE.SphereGeometry(0.09, 8, 6), fM = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'ui.paper'].map(lam);
+      const tuft = new THREE.ConeGeometry(0.05, 0.2, 5), tM = [lam('meadow.lawn'), lam('meadow.soft')], fl = new THREE.SphereGeometry(0.09, 8, 6), fM = ['touch.cherry', 'touch.tangerine', 'touch.grape', 'ui.paper'].map(lam);
       const tufts = tM.map(m => new THREE.InstancedMesh(tuft, m, 900)), flowers = fM.map(m => new THREE.InstancedMesh(fl, m, 120)), nT = [0, 0], nF = [0, 0, 0, 0];
       for (let i = 0; i < 260; i++){   /* (a few small clumps, not a carpet: calm grass) */
         const X = (rnd() - 0.5) * 40, Z = (rnd() - 0.5) * 24; if (!clear(X, Z)) continue; const y = elev(X, Z);
@@ -172,7 +171,7 @@ export class View3D {
     for (const [seat, k] of [...this.kids]) if (!seen.has(seat)){ A.scene.remove(k.R.root); disposeCharacter(k.R); this.kids.delete(seat); }
   }
 
-  /* scene: { kids: [{ seat, X, Z, air, pose, look }], gold: space index, t } */
+  /* scene: { kids: [{ seat, X, Z, air, pose, look }], t } */
   draw(c, W, H, scene){
     this.W = W; this.H = H;
     let ok = false;
@@ -183,14 +182,6 @@ export class View3D {
           const t = scene.t || 0, dt = this._prev ? Math.min(0.1, Math.max(0.001, t - this._prev)) : 0.016; this._prev = t;
           const px = pictureSize(W, H, dprOf(c), A.tier);
           if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, A.tier); A.pw = px.pw; A.ph = px.ph; }
-          /* the golden space */
-          const gi = scene.gold == null ? -1 : this.dry.findIndex(s => s.i === scene.gold);
-          if (gi !== this.goldAt){
-            if (this.goldAt >= 0) this.top.setColorAt(this.goldAt, this.green);
-            if (gi >= 0){ this.top.setColorAt(gi, this.goldC); const sp = this.dry[gi]; this.glow.position.set(sp.X, elev(sp.X, sp.Z) + 0.22, sp.Z); }
-            this.top.instanceColor.needsUpdate = true; this.goldAt = gi; this.glow.visible = gi >= 0;
-          }
-          if (gi >= 0) this.glow.material.opacity = 0.25 + 0.2 * (0.5 + 0.5 * Math.sin(t * 4));
           /* the birds and butterflies fly about (board.js flyAt) */
           for (const b of this.fly || []){ const p = flyAt(b.f, t); b.m.position.set(p.X, elev(p.X, p.Z) + p.alt + b.f.h / 2, p.Z); b.m.scale.x = (p.flip ? -1 : 1) * (b.f.id === 'butterfly' ? p.flap : 1);
             const map = b.maps[p.id]; if (map && b.m.material.map !== map){ b.m.material.map = map; b.m.material.needsUpdate = true; } }

@@ -1,10 +1,10 @@
 /* Cubo's Board Game (LABS; the plan and mock-ups: docs/cubo-board/README.md). A Spring party board game for 1-4 children, played between their own Orlis games.
    A TURN: everyone JUMPS to roll their own die (1 to 6), then each Cubo hops round the board in seat order; at a fork, that child LEANS left or right to pick the way.
-   Landing gives a flower; reaching (or passing) the GOLDEN SPACE plants a golden sunflower in that child's garden, and the golden space pops up somewhere else.
+   Landing gives an egg (the owner, 2026-12-15: eggs, and no golden space or sunflowers at all).
    GAME TIME after every turn: a wheel picks one of the family's games, it is played as a normal 90-second round (the shell opens it, and brings everyone back here after:
-   game.opensGames, decision 0171), and everyone gets flowers for it (the winner the most). FIVE game times, then one last turn, the finale; most sunflowers wins (flowers settle a tie).
-   Nothing is lost: nobody is ever sent back, nothing is taken. Nothing can get stuck: the dice roll by themselves after AUTO_AT, a fork picks the way to the golden
-   space after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
+   game.opensGames, decision 0171), and everyone gets eggs for it (the winner the most). FIVE game times, then one last turn, the finale; the most eggs wins.
+   Nothing is lost: nobody is ever sent back, nothing is taken. Nothing can get stuck: the dice roll by themselves after AUTO_AT, a fork picks the main way
+   after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
 import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, portrait, crew, drawPic } from '../../../kit/index.js';
@@ -12,7 +12,7 @@ import { makeBoard, Rules, elev } from './board.js';
 import { View25D } from './view25d.js';
 
 export const AUTO_AT = 7, HELP_AT = 6, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
-export const HOP_SECS = 0.36, LAND_SECS = 0.7, SUN_SECS = 1.6, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, END_SECS = 7, BONUS_AT = 2.4, LOOK_SECS = 3, BACK_SECS = 2.2;
+export const HOP_SECS = 0.36, LAND_SECS = 0.7, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, END_SECS = 4.5, LOOK_SECS = 3, BACK_SECS = 2.2;
 /* the opening (the owner, 2026-12-14: "a title screen and then we zoom into the four cubos to explain the rules"): the title over the whole board, the camera
    glides down to the Cubos (each hops as its colour lights up), three rule cards, then everyone jumps at once and the highest die goes first */
 export const MEET_GAP = 0.6, MEET_SECS = 1.2, RULE_SECS = 2.6, RULES = 3, FIRST_SHOW = 2.2;
@@ -38,7 +38,7 @@ function load3D(){ if (!loading3D) loading3D = import('./view3d.js').then(m => {
 
 export function boardMeta(over = {}){
   return {
-    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'sunflowers', stars: 1, accent: color('touch.sunflower'), lab: true,
+    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'eggs', stars: 1, accent: color('touch.skyBlue'), lab: true,
     theme: 'spring',   /* its theme: the Spring song plays */
     /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
        Set back to true to play the family's games between turns (decision 0171). */
@@ -147,13 +147,10 @@ export class CuboBoard {
       case 'roll': this._roll(jumps); break;
       case 'hop': if (this.pt >= HOP_SECS) this._arrive(); break;
       case 'fork': this._fork(dt); break;
-      case 'sun': if (this.pt >= SUN_SECS) this._afterHop(); break;
       case 'land': if (this.pt >= LAND_SECS) this._nextMover(); break;
       case 'wheel': if (this.pt >= WHEEL_SECS){ this._phase('picked'); sfx.tada?.(); this._kick(3); } break;
       case 'picked': if (this.pt >= PICKED_SECS){ this.next = { id: this.wheel.pick.id, name: this.wheel.pick.name }; this.r.played.push(this.wheel.pick.id); this.over = true; } break;
       case 'end':
-        /* the bonus: the most eggs get a golden sunflower each, just before the results */
-        if (!this.bonusTo && this.pt >= BONUS_AT){ this.bonusTo = this.r.bonus(); if (this.bonusTo.length){ sfx.gold?.(); this._kick(4); } }
         if (this.pt >= END_SECS){ KEPT.rules = null; this.over = true; } break;
     }
     /* the camera glides */
@@ -198,8 +195,6 @@ export class CuboBoard {
   }
   _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w); this.left--; this._phase('hop'); sfx.tick?.(); }
   _arrive(){
-    if (this.hopped && this.hopped.sunflower){ this._phase('sun'); this.got = { seat: this.mover, at: this.t, sun: true }; sfx.hooray?.(); sfx.tada?.(); this._kick(5);
-      if (this.fx){ const [x, y] = this._screenOf(this.mover); this.fx.confetti(x, y - this.H * 0.1, 30, 1.2); } return; }
     this._afterHop();
   }
   _afterHop(){ this.hopFrom = null; this._go(); }
@@ -263,9 +258,9 @@ export class CuboBoard {
   card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
   howTo(){ return { move: 'jump', text: 'Jump to roll, lean to choose' }; }
   hud(){ return { score: null, showLives: false, words: null, hideClock: true }; }
-  tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.sunflowers[s], color: PLAYER_COLORS[s] })); }
+  tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.eggs[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }
-  value(){ return this.seats.reduce((a, s) => a + this.r.sunflowers[s], 0); }
+  value(){ return this.seats.reduce((a, s) => a + this.r.eggs[s], 0); }
   /* for the playtest rig and the tests */
   asks(){
     if (this.phase === 'roll') return { phase: 'roll', move: 'jump', active: this.mover, waiting: this.rolled[this.mover] == null ? [this.mover] : [] };
@@ -281,7 +276,7 @@ export class CuboBoard {
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
       return { seat: s, X, Z, air: hopU ? Math.sin(Math.PI * clamp(hopU, 0, 1)) * 0.7 : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'sun' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    this.view.draw(c, W, H, { kids, gold: this.phase === 'end' ? null : this.r.gold, t });
+    this.view.draw(c, W, H, { kids, t });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -306,18 +301,13 @@ export class CuboBoard {
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
     }
     if (this.got && t - this.got.at < 1.4){ const [x, y] = this._screenOf(this.got.seat), k = (t - this.got.at) / 1.4;
-      c.save(); c.globalAlpha = 1 - ease(Math.max(0, k * 2 - 1)); if (this.got.sun) sunflower(c, x, y - 120 * u - k * 80 * u, 64 * u); else egg(c, x, y - 80 * u - k * 70 * u, 34 * u, 0); c.restore(); }
-    if (this.phase === 'sun') this._words(c, 'A golden sunflower!', W / 2, H * 0.14, 88 * u, color('touch.sunflower'));
+      c.save(); c.globalAlpha = 1 - ease(Math.max(0, k * 2 - 1)); egg(c, x, y - 80 * u - k * 70 * u, 34 * u, 0); c.restore(); }
     if (this.phase === 'back') this._words(c, 'Eggs for everyone!', W / 2, H * 0.14, 88 * u);
-    if (this.phase === 'end'){
-      if (!this.bonusTo) this._words(c, 'The last turn is done!', W / 2, H * 0.14, 88 * u);
-      else if (this.bonusTo.length){ this._words(c, 'Most eggs: a bonus sunflower!', W / 2, H * 0.14, 84 * u, color('touch.sunflower'));
-        const k = clamp((this.pt - BONUS_AT) / 0.8, 0, 1); for (const s of this.bonusTo){ const [x, y] = this._screenOf(s); sunflower(c, x, y - 90 * u - 50 * u * ease(k), 60 * u * (0.4 + 0.6 * ease(k))); } }
-    }
+    if (this.phase === 'end') this._words(c, 'The last turn is done!', W / 2, H * 0.14, 88 * u);
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
     if (this.phase === 'roll' && this.r.lastTurn) this._words(c, 'Last turn!', W / 2, H * 0.24, 60 * u, color('touch.sunflower'));
   }
-  /* each child's corner: their face, their eggs (a basketful, no numbers, 0088) and their golden sunflowers */
+  /* each child's corner: their face and their eggs (a basketful, no numbers, 0088) */
   _corners(c, W, H){
     const u = H / 1080, pos = [[0.075, 0.1], [0.925, 0.1], [0.075, 0.9], [0.925, 0.9]];
     for (const s of this.seats){ const [px, py] = pos[s] || pos[0], x = W * px, y = H * py, w = W * 0.13, h = H * 0.13, left = px < 0.5;
@@ -327,7 +317,6 @@ export class CuboBoard {
       const nf = Math.min(12, this.r.eggs[s]);
       for (let k = 0; k < nf; k++){ const bx = (left ? x - w * 0.02 : x - w * 0.46) + (k % 4) * h * 0.18 + h * 0.05, by = y - h * 0.22 + Math.floor(k / 4) * h * 0.22;
         egg(c, bx, by, h * 0.1, k); }
-      for (let k = 0; k < this.r.sunflowers[s]; k++) sunflower(c, (left ? x + w * 0.42 : x - w * 0.42) - (left ? 1 : -1) * k * h * 0.2, y - h * 0.5, h * 0.14, false);
     }
   }
   /* the opening: the title, the Cubos, three rule cards (a picture and a few words each), then who goes first */
@@ -337,7 +326,7 @@ export class CuboBoard {
       const k = ease(this.pt / 0.8), y = H * 0.4;
       c.save(); c.globalAlpha = k; c.fillStyle = alpha('earth.snow', 0.88); c.beginPath(); c.roundRect(W / 2 - 620 * u, y - 150 * u, 1240 * u, 300 * u, 90 * u); c.fill();
       c.lineWidth = 12 * u; c.strokeStyle = color('touch.sunflower'); c.stroke(); c.restore();
-      sunflower(c, W / 2 - 560 * u, y - 140 * u, 70 * u * k, false); sunflower(c, W / 2 + 560 * u, y - 140 * u, 70 * u * k, false);
+      egg(c, W / 2 - 560 * u, y - 140 * u, 62 * u * k, 0); egg(c, W / 2 + 560 * u, y - 140 * u, 62 * u * k, 1);
       c.save(); c.globalAlpha = k; this._words(c, "Cubo's Board Game", W / 2, y - 18 * u, 140 * u * (0.9 + 0.1 * k), color('touch.sunflower'));
       this._words(c, 'A Spring board game', W / 2, y + 92 * u, 52 * u); c.restore();
       return;
@@ -350,8 +339,8 @@ export class CuboBoard {
       const px = cx - cw / 2 + 170 * u;
       if (i === 0){ const b = Math.abs(Math.sin(lt * 5)); die(c, px, cy - 20 * u - b * 34 * u, 120 * u, 1 + Math.floor(lt * 8) % 6, PLAYER_COLORS[this.seats[0]], Math.sin(lt * 9) * 0.25); }
       if (i === 1) for (let n = 0; n < 3; n++){ const on = Math.floor(lt * 2.4) % 4 > n; c.fillStyle = on ? color('meadow.leaf') : alpha('meadow.leaf', 0.35); c.beginPath(); c.ellipse(px - 90 * u + n * 90 * u, cy + 30 * u, 38 * u, 24 * u, 0, 0, 7); c.fill(); if (on && Math.floor(lt * 2.4) % 4 === n + 1) die(c, px - 90 * u + n * 90 * u, cy - 45 * u, 58 * u, 3 - n, PLAYER_COLORS[this.seats[0]], -0.1); }
-      if (i === 2){ c.fillStyle = alpha('touch.sunflower', 0.45 + 0.2 * Math.sin(lt * 6)); c.beginPath(); c.ellipse(px, cy + 40 * u, 90 * u, 40 * u, 0, 0, 7); c.fill(); sunflower(c, px, cy - 30 * u - 10 * u * Math.sin(lt * 4), 60 * u); }
-      const say = [['Jump!', 'Your die rolls'], ['Hop along', 'as many spaces as your die'], ['Reach the gold', 'for a golden sunflower!']][i];
+      if (i === 2) for (let n = 0; n < 3; n++) egg(c, px - 80 * u + n * 80 * u, cy - 10 * u - Math.abs(Math.sin(lt * 5 + n)) * 30 * u, 44 * u, n);
+      const say = [['Jump!', 'Your die rolls'], ['Hop along', 'as many spaces as your die'], ['Collect eggs!', 'the most eggs wins']][i];
       c.textAlign = 'left'; this._wordsL(c, say[0], cx - cw / 2 + 340 * u, cy - 40 * u, 92 * u, color('touch.sunflower')); this._wordsL(c, say[1], cx - cw / 2 + 340 * u, cy + 55 * u, 56 * u);
       for (let n = 0; n < RULES; n++){ c.fillStyle = n === i ? color('touch.sunflower') : alpha('shade.ink', 0.2); c.beginPath(); c.arc(cx - 30 * u + n * 30 * u, cy + ch / 2 - 26 * u, 9 * u, 0, 7); c.fill(); }
       c.restore();
@@ -413,11 +402,4 @@ function egg(c, x, y, r, k = 0){
   c.save(); c.fillStyle = color(['touch.skyBlue', 'touch.bubblegum', 'touch.mint', 'touch.tangerine'][k % 4]);
   c.beginPath(); c.ellipse(x, y, r * 0.72, r, 0, 0, 7); c.fill();
   c.strokeStyle = color('earth.snow'); c.lineWidth = r * 0.16; c.beginPath(); c.moveTo(x - r * 0.62, y + r * 0.1); c.lineTo(x + r * 0.62, y + r * 0.1); c.stroke(); c.restore();
-}
-function sunflower(c, x, y, r, glow = true){
-  c.save();
-  if (glow){ c.fillStyle = alpha('touch.sunflower', 0.35); c.beginPath(); c.arc(x, y, r * 1.9, 0, 7); c.fill(); }
-  c.fillStyle = color('touch.sunflower');
-  for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6; c.beginPath(); c.ellipse(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 0.42, r * 0.2, a, 0, 7); c.fill(); }
-  c.fillStyle = color('earth.bark'); c.beginPath(); c.arc(x, y, r * 0.48, 0, 7); c.fill(); c.restore();
 }
