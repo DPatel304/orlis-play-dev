@@ -17,8 +17,8 @@ function players(n){
 const until = (g, f, max = 120) => { for (let t = 0; t < max && !f(); t += DT) g.step(DT, W, H); return f(); };
 const GAMESET = [{ id: 'pop-party', name: 'Pop Party' }, { id: 'leaf-pile', name: 'Leaf Pile' }, { id: 'keep-it-up', name: 'Keep It Up' }];
 
-test('the board: connected, three forks, no dead ends, a few lily pads', () => {
-  const b = makeBoard();
+test('the full board (kept for later): connected, three forks, no dead ends, a few lily pads', () => {
+  const b = makeBoard('meadow');
   assert.ok(b.spaces.length > 40);
   assert.equal(b.spaces.filter(s => s.next.length > 1).length, 3);
   assert.ok(b.spaces.every(s => s.next.length >= 1));
@@ -34,7 +34,7 @@ test('the board: connected, three forks, no dead ends, a few lily pads', () => {
 
 test('the rules: flowers and sunflowers only ever grow; the golden space moves when taken', () => {
   let seed = 3; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const r = new Rules([0, 1, 2], rng); let suns = 0;
+  const r = new Rules([0, 1, 2], rng, makeBoard('meadow')); let suns = 0;
   for (let turn = 0; turn < 60; turn++) for (const s of r.seats){ const before = r.flowers[s] + r.sunflowers[s] * 100, g = r.gold;
     for (let k = r.roll(); k > 0; k--){ const o = r.hop(s, r.bestWay(r.at[s])); if (o.sunflower){ suns++; assert.notEqual(r.gold, g); } }
     r.land(s); assert.ok(r.flowers[s] + r.sunflowers[s] * 100 > before); }
@@ -74,7 +74,7 @@ test('jumps roll, a lean picks the way at a fork, and the forks help by themselv
   /* play until a fork is asked, then lean the other way from the hint and see that way taken */
   let forks = 0;
   for (let t = 0; t < 400 && forks < 2; t += DT){ g.step(DT, W, H); if (g.phase === 'fork'){ forks++; const ask = g.asks(); assert.equal(ask.move, 'lean'); assert.ok(until(g, () => g.phase !== 'fork', HELP_AT + 3), 'the fork picks the way by itself'); } if (g.over) break; }
-  assert.ok(forks >= 1 || g.over);
+  assert.ok(forks >= 1 || g.over || !g.r.spaces.some(x => x.next.length > 1));
   assert.ok(AUTO_AT < 10);
 });
 
@@ -101,13 +101,15 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   assert.equal(game.miniGames, false);
   const g = game.create(1, { games: GAMESET });
   assert.ok(until(g, () => g.phase === 'roll'));
-  const from = g.r.at[0], sp = g.r.spaces;
-  /* the start is on the left side going up: Up steps to the next space, Down back again */
-  g.keyQ.push('ArrowUp'); g.step(DT, W, H);
+  const sp = g.r.spaces;
+  assert.ok(sp[g.r.at[0]].start && sp[g.r.at[0]].ground, 'everyone begins on the grass off the corner');
+  /* off the grass onto the top-left corner, then Right along the top edge, Left back again */
+  g.keyQ.push('ArrowRight'); g.step(DT, W, H);
   assert.equal(g.phase, 'hop'); assert.ok(until(g, () => g.phase === 'roll', 2));
-  const one = g.r.at[0]; assert.notEqual(one, from); assert.ok(sp[from].next.includes(one) || sp[from].prev.includes(one));
-  assert.ok(sp[one].Z < sp[from].Z, 'up is towards the back');
-  g.keyQ.push('ArrowDown'); assert.ok(until(g, () => g.phase === 'roll' && g.r.at[0] === from, 2), 'down came back');
+  const from = g.r.at[0]; assert.equal(from, sp.find(x => x.start).next[0]);
+  g.keyQ.push('ArrowRight'); assert.ok(until(g, () => g.phase === 'roll' && g.r.at[0] !== from, 2));
+  const one = g.r.at[0]; assert.ok(sp[from].next.includes(one)); assert.ok(sp[one].X > sp[from].X, 'right is to the right');
+  g.keyQ.push('ArrowLeft'); assert.ok(until(g, () => g.phase === 'roll' && g.r.at[0] === from, 2), 'left came back');
   /* no die rolls by itself for the keyboard player; Space rolls it */
   for (let t = 0; t < AUTO_AT + 2; t += DT) g.step(DT, W, H);
   assert.equal(g.rolled[0], undefined);
@@ -115,4 +117,39 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   /* a whole turn later: a new roll, never a game time */
   assert.ok(until(g, () => g.phase === 'roll' && g.rolled[0] == null, 30));
   assert.equal(g.over, false); assert.equal(g.next, null);
+});
+
+test('the board for now: a plain square, 5 spaces on each edge (16 round), flat, no forks, and everyone begins on the grass off the top-left corner', () => {
+  const all = makeBoard(), b = { ...all, spaces: all.spaces.filter(x => !x.start) };
+  assert.equal(all.kind, 'square'); assert.equal(b.spaces.length, 16);
+  assert.ok(b.spaces.every(x => x.next.length === 1 && x.prev.length === 1 && !x.wet));
+  /* where everyone begins: on the grass off the top-left corner (no tile), leading onto it, never the golden space */
+  const st = all.spaces[all.start]; assert.ok(st.start && st.next.length === 1);
+  const corner = all.spaces[st.next[0]]; assert.ok(st.X < corner.X && st.Z < corner.Z);
+  assert.ok(Math.min(...b.spaces.map(x => x.X)) === corner.X && Math.min(...b.spaces.map(x => x.Z)) === corner.Z, 'the corner is the top-left one');
+  const r = new Rules([0], Math.random, all); for (let k = 0; k < 50; k++) assert.ok(!all.spaces[r.newGold(-1)].start);
+  const xs = [...new Set(b.spaces.map(x => x.X.toFixed(2)))], zs = [...new Set(b.spaces.map(x => x.Z.toFixed(2)))];
+  assert.equal(xs.length, 5); assert.equal(zs.length, 5);
+  for (const X of xs) assert.ok(b.spaces.filter(x => x.X.toFixed(2) === X).length === 5 || b.spaces.filter(x => x.X.toFixed(2) === X).length === 2);
+  assert.ok(sceneryOf(b).every(f => f.kind !== 'stand' || f.id === 'house-front' || b.spaces.every(x => Math.hypot(x.X - f.X, x.Z - f.Z) > 1)));
+});
+
+test('Cubos on the same tile stand apart (two, three or four)', () => {
+  for (const n of [2, 3, 4]){
+    players(n); kept.rules = null; kept.resume = false;
+    const g = game.create(n, {});
+    const at = g.seats.map(s => g._kidXZ(s));
+    for (let a = 0; a < at.length; a++) for (let b = a + 1; b < at.length; b++) assert.ok(Math.hypot(at[a][0] - at[b][0], at[a][1] - at[b][1]) >= 0.6, `${n} kids: ${a} and ${b} overlap`);
+  }
+});
+
+test('turns go one child at a time: roll, hop, land, then the next child', () => {
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, {});
+  assert.ok(until(g, () => g.phase === 'roll'));
+  assert.equal(g.mover, 0); assert.deepEqual(g.asks().waiting, [0]);
+  g.keyQ.push(' '); g.step(DT, W, H); assert.ok(g.rolled[0] >= 1, 'Space rolled for seat 0');
+  assert.equal(g.rolled[1], undefined, 'seat 1 waits for their go');
+  assert.ok(until(g, () => g.phase === 'roll' && g.mover === 1, 20), 'then it is seat 1\'s go');
+  assert.ok(g.r.at[0] !== g.r.board.start, 'seat 0 moved');
 });
