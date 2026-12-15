@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+/* Pack the Blender models (the performance audit, 2026-12-15): every .glb in src/art/models/ is stored with meshopt compression
+   (EXT_meshopt_compression), about a third smaller (4.2 MB -> 2.8 MB for the whole folder) and LOSSLESS: every position, normal and colour is
+   kept bit for bit (nothing is quantized), and every triangle keeps its corners and its order. The only change the coder makes is which corner
+   of a triangle is listed first (same triangle, same facing). ui/model-slots.js reads the files with three.js's meshopt decoder.
+
+     cd app && node tools/pack-models.mjs            (packs the files not packed yet; a file already packed is left alone)
+
+   Run it after a Blender script (tools/blender/*.py) writes a model: test/model-slots.test.mjs fails on a model that is not packed.
+   Each file is read back after packing and compared with the original; if anything but the corner order differs, the file is left as it was
+   and the tool says so (exit code 1). */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
+
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'art', 'models');
+await MeshoptEncoder.ready; await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+
+/* a file is packed when its JSON says it needs the meshopt extension (read straight from the .glb's JSON chunk: also what the test checks) */
+export const isPacked = (buf) => { const n = buf.readUInt32LE(12); return (JSON.parse(buf.subarray(20, 20 + n).toString('utf8')).extensionsRequired || []).includes('EXT_meshopt_compression'); };
+
+/* the same model: the same vertex data bit for bit, and the same triangles in the same order, each turned at most to start at another corner */
+function same(a, b){
+  const la = a.getRoot().listAccessors(), lb = b.getRoot().listAccessors();
+  if (la.length !== lb.length) return 'a different number of accessors';
+  const idx = new Set(a.getRoot().listMeshes().flatMap(m => m.listPrimitives()).map(p => p.getIndices()).filter(Boolean));
+  for (let i = 0; i < la.length; i++){
+    const x = la[i], y = lb[i], xa = x.getArray(), ya = y.getArray();
+    if (x.getType() !== y.getType() || x.getComponentType() !== y.getComponentType() || x.getNormalized() !== y.getNormalized() || xa.length !== ya.length) return `accessor ${i} changed its type`;
+    if (!idx.has(x)){ if (!Buffer.from(xa.buffer, xa.byteOffset, xa.byteLength).equals(Buffer.from(ya.buffer, ya.byteOffset, ya.byteLength))) return `accessor ${i}'s values changed`; continue; }
+    for (let t = 0; t < xa.length; t += 3){
+      const ok = [0, 1, 2].some(r => xa[t] === ya[t + r] && xa[t + 1] === ya[t + (r + 1) % 3] && xa[t + 2] === ya[t + (r + 2) % 3]);
+      if (!ok) return `triangle ${t / 3} of accessor ${i} changed`;
+    }
+  }
+  return null;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)){
+  let before = 0, after = 0, packed = 0, bad = 0;
+  for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()){
+    const file = path.join(DIR, f), buf = fs.readFileSync(file);
+    if (isPacked(buf)) continue;
+    const doc = await io.readBinary(new Uint8Array(buf));
+    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });   /* (QUANTIZE packs the data as it is; nothing is quantized here) */
+    const out = Buffer.from(await io.writeBinary(doc));
+    const why = same(await io.readBinary(new Uint8Array(buf)), await io.readBinary(new Uint8Array(out)));
+    if (why){ console.log(`NOT packed ${f}: ${why}`); bad++; continue; }
+    fs.writeFileSync(file, out); packed++; before += buf.length; after += out.length;
+    console.log(`packed ${f.padEnd(30)} ${(buf.length / 1024).toFixed(0).padStart(6)} KB -> ${(out.length / 1024).toFixed(0).padStart(5)} KB`);
+  }
+  console.log(packed ? `${packed} packed: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB` : 'every model is packed already');
+  process.exit(bad ? 1 : 0);
+}

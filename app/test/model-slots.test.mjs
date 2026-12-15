@@ -5,8 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { sceneToGeometry, model } from '../src/ui/model-slots.js';
+import { sceneToGeometry, model, gltfLoader } from '../src/ui/model-slots.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { MODEL_SLOTS } from '../src/games/ptero-flight/sky-3d.js';
 import { SUMMER_THINGS } from '../src/kit3d/summer3d.js';
@@ -20,8 +19,12 @@ const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush
   /* the Spring sandbox's ten things (tools/blender/spring-things.py): each is a hero piece seen up close, one of a kind or two or three in the level (about 60,000 triangles together, drawn unlit) */
   'spring-tree': 5200, 'spring-hedge': 4600, 'spring-blossom-bush': 5200, 'spring-rocks': 2600, 'spring-fence': 1200, 'spring-cottage': 3400, 'spring-butterfly': 900, 'spring-butterfly-wing': 900,
   'spring-bluebird': 2600, 'spring-bluebird-wing': 500, 'spring-strawberry': 5400, 'spring-pond': 5000 };
-const parse = (f) => { const b = readFileSync(join(DIR, f)); return new Promise((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no)); };
+const parse = (f) => { const b = readFileSync(join(DIR, f)); return new Promise((ok, no) => gltfLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no)); };
 const known = (s) => s.split(/[>~]/).every(n => { const [g, k] = n.split('/')[0].split('.'); return !!(PALETTE[g] && PALETTE[g][k]); });
+
+test('every model is packed (meshopt, lossless: after a Blender script writes one, run node tools/pack-models.mjs)', () => {
+  for (const f of FILES){ const b = readFileSync(join(DIR, f)), n = b.readUInt32LE(12); assert.ok((JSON.parse(b.subarray(20, 20 + n).toString('utf8')).extensionsRequired || []).includes('EXT_meshopt_compression'), f + ' is not packed'); }
+});
 
 test('every slot Pterry Flight asks for has its Blender file', () => {
   for (const slot of [...MODEL_SLOTS.trees, ...MODEL_SLOTS.herd, MODEL_SLOTS.cloud]) assert.ok(FILES.includes(slot + '.glb'), slot);
