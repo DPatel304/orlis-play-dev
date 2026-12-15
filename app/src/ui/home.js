@@ -273,7 +273,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   }
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
   /* (the owner, 2026-12-14: "instead of showing the first row, just an arrow down or something more subtle": the row below no longer peeks; a round arrow at the bottom says there is more) */
-  s.append(h('div', 'hmore'));
+  { const more = h('div', 'hmore'); if (bentoOn && nav.all){ more.classList.add('toall'); more.textContent = 'All games'; onPick(more, () => { if (!going && !sheet) nav.all(); }); } s.append(more); }
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -569,7 +569,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       sec.classList.toggle('away', grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
     });
-    s.classList.toggle('more-below', !discovering && !grid && r < tiles.length - 1);
+    s.classList.toggle('more-below', !discovering && !grid && (r < tiles.length - 1 || (bentoOn && !!nav.all)));
   }
   function slide(t){
     if (!t) return;
@@ -768,6 +768,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const next = bentoMove(rows[pos.row].items, pos.col, dir, boxAnchor);
       if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
       else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true });
+      /* down past the doors: All games, the whole library, right below Home (the owner, 2026-12-15) */
+      else if (dir === 'down' && nav.all){ sfx.nav(); nav.all(); }
       else if (dir === 'up') toFace();
       else if (dir === 'left' && cuboBtn) toCubo();
       return;
@@ -777,6 +779,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const to = step(rows, pos, dir, mem);
     stop();
     if (to) focusAt(to, { remote: true });
+    else if (dir === 'down' && bentoOn && !discovering && nav.all){ sfx.nav(); nav.all(); }   /* (below the last row: All games) */
     else if (dir === 'up') toFace();
   };
   addEventListener('keydown', keys, true);

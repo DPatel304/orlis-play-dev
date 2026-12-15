@@ -230,6 +230,8 @@ export function allGamesPage({ only = null, onPlay, onRecalibrate, onWho, onBack
     let to = gridStep(sections, pos, dir, col);
     /* (a door's page has no mood buttons: up from the first line is the Back pill, down from it the first tile) */
     if (only && to && to.chip !== undefined) to = dir === 'up' ? { top: 'back', from: 0 } : { sec: 0, idx: 0 };
+    /* up past the top of the page: back up to Home, which sits right above it (the owner, 2026-12-15: "when I scroll down, I should see the 'all games' page too") */
+    if (!to && dir === 'up' && pos.top){ sfx.back?.(); onBack(); return; }
     if (!to) return;
     col = (dir === 'up' || dir === 'down') && pos.sec !== undefined && to.sec !== undefined ? (col == null ? pos.idx % PER_LINE : col) : null;
     focusAt(to, { remote: true });

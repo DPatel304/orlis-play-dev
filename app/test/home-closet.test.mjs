@@ -27,11 +27,11 @@ hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
 
 const KID = { id: 'p2', accountId: 'a', name: 'Leo', role: 'kid' };
-function build({ signedIn = true } = {}){
+function build({ signedIn = true, all = () => {} } = {}){
   const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0;
   setHomeLook('winter');
   account.state = signedIn ? { server: { url: 'http://127.0.0.1:1', id: 's', name: 'Home' }, token: 't', account: { id: 'a', role: 'owner' }, household: { id: 'h', name: 'Family' }, profiles: [{ id: 'p1', accountId: 'a', name: 'Mum' }, KID], current: 'p2' } : null;
-  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
+  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all, create(){} } });
   return { ui, page, s: q(ui, '.home') };
 }
 const bentoAt = (page, slot) => page.items.find(t => page.rows[t.row].id === 'bento' && t.item.slot === slot);
@@ -188,4 +188,15 @@ test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo ha
   for (const sel of ['.closet .clcard', '.closet .clcubo', '.closet .clrail', '.closet .clgrid', '.closet.go.in .cltile', '.closet.still', '.home.closeting .hrows', '.btn.hcubo.kfocus::before'])
     assert.ok(css.includes(sel), sel);
   assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './clean-closet.css'"));
+});
+
+test('Down past the doors opens All games, the whole library right below Home (the owner, 2026-12-15)', () => {
+  const opened = [];
+  const { page } = build({ all: (key) => opened.push(key === undefined ? 'all' : key) });
+  try {
+    const d3 = bentoAt(page, 'd3');
+    page.focusAt({ row: d3.row, col: d3.col }, { remote: true });
+    press('ArrowDown');
+    assert.deepEqual(opened, ['all'], 'the whole All games page, not one door\'s group');
+  } finally { page.leave(); }
 });

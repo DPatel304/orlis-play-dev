@@ -266,3 +266,21 @@ test('a controller (0101): L and R jump a section, Select opens the profile shee
   assert.ok(q(ui, '.hsheetwrap'), 'Select opens the profile sheet');
   page.leave();
 });
+
+test('up past the top of the page goes back up to Home, which sits right above it (the owner, 2026-12-15)', () => {
+  const { page, calls } = build();
+  try {
+    if (!page.sections.length) return;
+    page.focusAt({ sec: 0, idx: 0 }, { remote: true });
+    for (let i = 0; i < 4 && !calls.includes('back'); i++) press('ArrowUp');
+    assert.ok(calls.includes('back'), 'Up, Up, ... reaches Home');
+  } finally { page.leave(); }
+});
+
+test('a Home door opens the page with only its group, titled with its name and no mood buttons', () => {
+  const { page, s } = build({ only: 'move' });
+  try {
+    assert.ok(page.sections.length <= 1 && page.sections.every(x => x.id === 'move'));
+    if (page.sections.length){ assert.ok(s.classList.contains('one')); assert.equal(q(s, '.agtitle').textContent, page.sections[0].title); }
+  } finally { page.leave(); }
+});
