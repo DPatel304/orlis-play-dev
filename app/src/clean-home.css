@@ -295,8 +295,6 @@ body.remote .htile.kfocus{ outline:none; }
   box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
 .home:not(.discover) .htile.sq .hname{ font-size:calc(var(--u)*3.2); }
 /* the name is in the art: kept for screen readers, not drawn (a tile without a cover yet, and the open slot, All games and Discover tiles, show theirs) */
-.home:not(.discover) .htile.covered .hname{ position:absolute; left:0; bottom:0; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.home:not(.discover) .htile.covered::before{ display:none; }
 .home:not(.discover) .htile .tdim{ position:absolute; inset:0; border-radius:inherit; background:rgba(16,10,40,.22); pointer-events:none; transition:opacity .25s var(--ease); z-index:1; }
 .home:not(.discover) .htile.on .tdim{ opacity:0; }
 .home:not(.discover) .htile.on{ z-index:3; transform:translateY(calc(var(--u)*-.93)) scale(1.1);
@@ -322,8 +320,6 @@ body.remote .htile.kfocus{ outline:none; }
 
 /* ---------- 0100: the All games tiles are the same square covers as Home (7 across), the title lettering in the art ---------- */
 .allgames .btn.htile{ aspect-ratio:1/1; }
-.allgames .btn.htile.covered .hname{ position:absolute; left:0; bottom:0; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.allgames .btn.htile.covered::before{ display:none; }
 /* the "Play again" tag is the word Play on a tile: gone (the game last played is still first in the row, and the tile still says it to screen readers) */
 .home:not(.discover) .htile.again .getpill.again{ display:none; }
 
@@ -479,8 +475,10 @@ body.remote .htile.kfocus{ outline:none; }
    Below the box every row is the same size, like the All games page: two whole rows and the top of a third (2026-12-14, mock-up B). No row grows; the lit tile still lifts with its ring,
    and the rows the focus is not on fade back so the row you are on stands out.
    (GRID_SCALE in home-model.js is the scale here.) */
-.home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:.95; opacity:1; }
-.home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-4.6); opacity:1; translate:0 0; }
+.home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:1.08; opacity:1; gap:calc(var(--u)*3); }
+.home.bentohome.hgrid:not(.discover) .hrows{ left:calc(var(--u)*8); }
+.home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-4.6); opacity:1; }
+.home.bentohome.hgrid:not(.discover) .hsec:not(.cur) .hlab{ translate:0 0; }     /* (the lit row's title still steps aside from a lit first tile and its pop-out piece, 0098) */
 .home.bentohome.hgrid:not(.discover) .hsec:not(.cur):not(.away){ opacity:.4; }
 
 /* ---------- the grid's own ground (the owner, 2026-12-14: "when we scroll down, can we seamlessly switch to a more solid background"; mock-up B) ----------
@@ -492,3 +490,12 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.hgrid .hbgwrap::after{ opacity:1; }
 .home.bentohome.hgrid .hdeco{ opacity:0; }
 .home.bentohome.calm .hbgwrap::after{ transition:opacity var(--t-fast) var(--ease); }
+
+/* ---------- one look for every game's name (the owner, 2026-12-14: "make the titles consistent", mock-up D) ----------
+   The covers carry no painted title any more (squares.js): every game tile on Home and All games shows the name itself, in the app's font, bottom left, over a soft shade, the same size on
+   every tile of a kind, so a name is never cut off by the tile's shape. The big Play again spot in the box has it bigger. */
+.home:not(.discover) .htile.covered::before, .allgames .btn.htile.covered::before{ display:block; height:45%; background:linear-gradient(180deg,rgba(12,10,30,0),rgba(12,10,30,.6)); border-radius:inherit; z-index:1; }
+.home:not(.discover) .htile.covered .hname, .allgames .btn.htile.covered .hname{ position:absolute; left:calc(var(--u)*1.6); right:calc(var(--u)*1.6); bottom:calc(var(--u)*1.3); top:auto; z-index:2;
+  font:800 calc(var(--u)*3.1)/1.05 var(--ui); color:#fff; text-align:left; text-shadow:0 calc(var(--u)*.25) calc(var(--u)*.8) rgba(0,0,0,.55); white-space:normal; text-wrap:balance; }
+.home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.7); }
+.home.bentohome .htile.covered[data-slot="big"] .hname{ font-size:calc(var(--u)*5.2); left:calc(var(--u)*2.4); bottom:calc(var(--u)*2.2); }

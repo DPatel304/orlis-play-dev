@@ -218,13 +218,14 @@ test('Calmer motion: no pop-out motion and no layer at all, only the focused rin
   assert.ok(!/reduced\(\)[^\n]*popOn|popOn[^\n]*reduced\(\)/.test(read('ui/home.js')));
 });
 
-test('no square tile carries a label: the name is in the art (kept for screen readers, not drawn); no big title behind the tiles; the rows\' small titles are small', () => {
+test('every square game tile shows its name the same way: no painted title in the art, the name in the app\'s font, bottom left (the owner, 2026-12-14, mock-up D); no big title behind the tiles; the rows\' small titles are small', () => {
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
   try {
     const css = read('clean-home.css');
-    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered \.hname\{[^}]*clip-path:inset\(50%\)/, 'the name is not drawn on a covered tile');
-    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered::before\{ display:none; \}/, 'and its old shade is gone');
+    assert.doesNotMatch(css, /\.htile\.covered \.hname\{[^}]*clip-path:inset\(50%\)/, 'the name is drawn on a covered tile, not hidden');
+    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered \.hname, \.allgames \.btn\.htile\.covered \.hname\{[^}]*bottom:[^}]*text-align:left/, 'one look for every name: bottom left');
+    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered::before, \.allgames \.btn\.htile\.covered::before\{ display:block; height:45%/, 'a soft shade under the name, a little lower than the old one');
     const games = qa(s, '.htile.game').filter(t => t.classList.contains('covered'));
     assert.ok(games.length >= 6, 'covered game tiles');
     for (const t of games) assert.ok(t.querySelector('.hname').textContent.length > 1, 'the name is there for screen readers');
@@ -274,7 +275,7 @@ test('All games: the same square covers, seven across, the sections, mood button
     const css = read('clean-home.css');
     assert.match(css, /\.allgames \.aggrid\{ display:grid; grid-template-columns:repeat\(7,1fr\);/, 'seven across');
     assert.match(css, /\.allgames \.btn\.htile\{ aspect-ratio:1\/1; \}/);
-    assert.match(css, /\.allgames \.btn\.htile\.covered \.hname\{[^}]*clip-path:inset\(50%\)/, 'no label on a painted tile');
+    assert.match(css, /\.allgames \.btn\.htile\.covered \.hname\{[^}]*bottom:/, 'All games names its tiles the same way as Home');
   } finally { page.leave(); }
 });
 
