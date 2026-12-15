@@ -7,16 +7,17 @@ const { bentoItems, bentoMove, bentoCells, playItems, BENTO_SLOTS } = await impo
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
 const slots = (items) => items.map(i => i.slot);
 
-test('52 games: Play again big, Find new games, one featured (the season\'s first), Surprise me, two more, Make a game wide (four columns, 2026-12-14)', () => {
+test('52 games: the next game big, Continue playing bottom left, Find new games, one featured (the season\'s first), Surprise me, two more, Make a game wide (four columns, 2026-12-14)', () => {
   const pool = games(52);
   const play = playItems({ pool, last: 'g7' });
   const box = bentoItems({ play, featured: [pool[30], pool[7], pool[31]], discover: true, make: true });
   assert.deepEqual(slots(box), ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide']);
-  assert.equal(box[0].g.id, 'g7'); assert.ok(box[0].again, 'the big spot is Play again');
+  assert.equal(box[0].g.id, 'g30', 'the big spot: the first Featured game');
+  const cont = box.find(i => i.slot === 'm1'); assert.equal(cont.g.id, 'g7'); assert.ok(cont.cont, 'the game last played: Continue playing, bottom left (2026-12-15)');
   assert.equal(box[1].kind, 'discover', 'Find new games tops the third column');
-  assert.equal(box[2].g.id, 'g30', 'the season\'s first game (not the last played again)');
+  assert.equal(box[2].g.id, 'g31', 'the next Featured game (the last played is in Continue playing)');
   assert.equal(box[3].kind, 'surprise');
-  assert.deepEqual(box.slice(4, 6).map(i => i.g.id), ['g0', 'g1']);
+  assert.deepEqual(box.slice(4, 6).map(i => i.g.id), ['g7', 'g0']);
   assert.equal(box[6].kind, 'slot');
   assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 4, 'no game twice');
 });
@@ -105,4 +106,12 @@ test('the tall spot is All games when there is the page (2026-12-15), else Surpr
   const pool = games(12), play = playItems({ pool });
   assert.equal(bentoItems({ play, all: true }).find(i => i.slot === 'tall').kind, 'all');
   assert.equal(bentoItems({ play }).find(i => i.slot === 'tall').kind, 'surprise');
+});
+
+test('the Featured three fill the big spot and the two beside it, in order (2026-12-15)', async () => {
+  const { featuredGames, SEASON_FEATURED } = await import('../src/ui/season-games.js');
+  assert.deepEqual(SEASON_FEATURED.winter, ['pop-party', 'sky-painter', 'white-water']);
+  const pool = [...games(6), { id: 'pop-party', name: 'Pop Party' }, { id: 'sky-painter', name: 'Sky Painter' }, { id: 'white-water', name: 'Rapid Riders' }];
+  const box = bentoItems({ play: playItems({ pool }), featured: featuredGames('winter', pool), all: true });
+  assert.deepEqual(['big', 'top', 'f1'].map(sl => box.find(i => i.slot === sl).g.id), ['pop-party', 'sky-painter', 'white-water']);
 });
