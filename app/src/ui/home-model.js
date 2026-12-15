@@ -92,7 +92,7 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
    Every game is also in the grid below the box (home.js, gridY).
      play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages;  wide  a game for the wide spot, or null */
 export const BENTO_SLOTS = ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide'];
-export function bentoItems({ play = [], featured = [], discover = false, make = false, wide = null } = {}){
+export function bentoItems({ play = [], featured = [], discover = false, make = false, wide = null, all = false } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && i.g.id === wide.id));
   if (wide) make = false;
   if (!games.length) return [];
@@ -103,7 +103,10 @@ export function bentoItems({ play = [], featured = [], discover = false, make = 
   const feat = [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].filter((i, k, a) => !used.has(i.g.id) && a.findIndex(x => x.g.id === i.g.id) === k).slice(0, discover ? 1 : 2);
   if (discover) out.push({ kind: 'discover', slot: 'top' });
   feat.forEach((i, k) => take({ kind: 'game', g: i.g }, discover || k === 1 ? 'f1' : 'top'));
-  if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
+  /* the tall spot: All games when there is the page (the owner, 2026-12-15: "an 'all games' tile ... goes to another screen which has smaller rows and fits more tiles", in place of
+     Surprise me), else Surprise me */
+  if (all) out.push({ kind: 'all', slot: 'tall' });
+  else if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
   const more = games.filter(i => !used.has(i.g.id)).slice(0, make || wide ? 2 : 3);
   more.forEach((i, k) => take({ kind: 'game', g: i.g }, ['m1', 'm2', 'wide'][k]));
   if (make) out.push({ kind: 'slot', slot: 'wide' });

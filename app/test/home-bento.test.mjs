@@ -86,3 +86,9 @@ test('the bento Home ends with a Grown-ups row holding one Settings tile', async
   assert.deepEqual(rows.at(-1), { id: 'grownups', title: 'Grown-ups', items: [{ kind: 'settings' }] });
   assert.ok(!homeRows({ bento: [{ kind: 'surprise', slot: 'tall' }] }).some(r => r.id === 'grownups'));
 });
+
+test('the tall spot is All games when there is the page (2026-12-15), else Surprise me', () => {
+  const pool = games(12), play = playItems({ pool });
+  assert.equal(bentoItems({ play, all: true }).find(i => i.slot === 'tall').kind, 'all');
+  assert.equal(bentoItems({ play }).find(i => i.slot === 'tall').kind, 'surprise');
+});
