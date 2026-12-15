@@ -21,7 +21,7 @@
    Focus is { row, col }. Left and right stay in the row; up and down change row, landing on the column last used there
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
-import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames } from './moods.js';
+import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
 export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates', grownups: 'Grown-ups' };
@@ -189,9 +189,23 @@ export function madeItems({ made = [], min = CREATE_MIN, open = true, slots = MA
 
 /* The mood rows' items for Home (0098): { move: [...], team: [...], versus: [...], calm: [...] }, each the family's games with that mood (`pool`, hidden ones already left out, installed and built in,
    and made ones with moods), the most recently played first, then by name. */
-export function moodItems({ pool = [], played = {}, last = null } = {}){
+export function moodItems({ pool = [], played = {}, last = null, unique = false } = {}){
   const out = {};
-  for (const m of MOODS) out[m] = moodGames(m, { pool, played, last }).map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) }));
+  /* unique (the bento Home, the owner 2026-12-15: "show each game in only one row", keeping every mood row): each game goes to the one of its moods whose row has the fewest
+     so far, the games with the fewest moods placed first, so no row is emptied; a family-made game is only in Made by us */
+  let home = null;
+  if (unique){
+    home = new Map(); const n = Object.fromEntries(MOODS.map(m => [m, 0]));
+    const seen = new Set(), gs = pool.filter(g => g && !g.made && !seen.has(g.id) && seen.add(g.id) && moodsOf(g).length);
+    gs.map((g, i) => ({ g, i, ms: moodsOf(g) })).sort((a, b) => (a.ms.length - b.ms.length) || (a.i - b.i)).forEach(({ g, ms }) => {
+      const m = ms.reduce((best, x) => n[x] < n[best] ? x : best, ms[0]); n[m]++; home.set(g.id, m);
+    });
+  }
+  for (const m of MOODS){
+    let gs = moodGames(m, { pool, played, last });
+    if (home) gs = gs.filter(g => home.get(g.id) === m);
+    out[m] = gs.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) }));
+  }
   return out;
 }
 
@@ -217,7 +231,7 @@ export function homeRows({ play = [], fresh = [], discover = false, all = false,
     rows.push({ id: 'bento', title: TITLES.bento, items: bento });
     if (gifts.length) rows.push({ id: 'gifts', title: 'Gifts', items: gifts });
     for (const m of MOODS) if (moods[m] && moods[m].length) rows.push({ id: m, title: TITLES[m], items: moods[m] });
-    if (fresh.length || discover) rows.push({ id: 'fresh', title: TITLES.fresh, items: [...fresh, ...(discover ? [{ kind: 'discover' }] : [])] });
+    /* (no New for you row on the bento Home since 2026-12-15, the owner: a new game wears a NEW tag in its own row) */
     if (made && made.length) rows.push({ id: 'made', title: TITLES.made, items: made });
     if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
     /* the Grown-ups row, last (the owner, 2026-12-15: Cubo's face top right goes; "move those things into the settings tile"): one Settings tile, which opens the profile sheet */

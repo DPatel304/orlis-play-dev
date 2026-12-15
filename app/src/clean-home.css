@@ -554,3 +554,19 @@ body.remote .htile.kfocus{ outline:none; }
 /* no name, line or players for the lit game below the box (the owner, 2026-12-15: "remove the pop party and description and number of players"): each tile says its name */
 .home.bentohome.hgrid:not(.discover) .hinfo{ display:none; }
 .home.bentohome.hgrid .hmore{ bottom:calc(var(--u)*3); }
+
+/* the category menu below the box (2026-12-15, the owner: "categories to the left ... on a hidden menu"; home.js openCats): a solid panel slides in from the left over the
+   rows, which dim; one line per row with its colour bar, Settings under a rule at the bottom. The small tab on the left edge says it is there. */
+.home .hcats{ position:absolute; left:0; top:0; bottom:0; width:calc(var(--u)*55); z-index:30; display:flex; flex-direction:column; gap:calc(var(--u)*.8); padding:calc(var(--u)*7) calc(var(--u)*4) 0 calc(var(--u)*4.5);
+  background:#17142c; box-shadow:calc(var(--u)*4) 0 calc(var(--u)*8) rgba(0,0,0,.45); transform:translateX(-105%); transition:transform .25s var(--ease); pointer-events:none; }
+.home .hcats.open{ transform:none; pointer-events:auto; }
+.home .hcats .btn.hcat{ display:flex; align-items:center; gap:calc(var(--u)*2); width:100%; height:auto; padding:calc(var(--u)*2.1) calc(var(--u)*3) calc(var(--u)*2.1) calc(var(--u)*2); border:0; border-radius:calc(var(--u)*2);
+  background:transparent; box-shadow:none; color:#fff; font:700 calc(var(--u)*4.2)/1 var(--ui); text-align:left; opacity:.62; }
+.home .hcats .btn.hcat::before{ content:''; flex:none; width:calc(var(--u)*1); height:calc(var(--u)*4); border-radius:999px; background:var(--m,#8c93b8); }
+.home .hcats .btn.hcat .fill{ display:none; }
+.home .hcats .btn.hcat.kfocus, .home .hcats .btn.hcat.hot, .home .hcats .btn.hcat:hover{ opacity:1; background:rgba(255,255,255,.12); box-shadow:var(--focus-ring); }
+.home .hcats .btn.hcat.here:not(.kfocus){ opacity:.85; }
+.home .hcats .hcatsep{ display:block; height:1px; margin:calc(var(--u)*2) calc(var(--u)*3) calc(var(--u)*2) calc(var(--u)*2); background:rgba(255,255,255,.15); }
+.home.catsopen .hrows{ filter:brightness(.55); transition:filter .25s var(--ease); }
+.home .hcatstab{ display:none; }
+.home.bentohome.hgrid:not(.catsopen) .hcatstab{ display:block; position:absolute; left:0; top:50%; width:calc(var(--u)*1.6); height:calc(var(--u)*12); margin-top:calc(var(--u)*-6); border-radius:0 999px 999px 0; background:rgba(255,255,255,.28); z-index:8; }

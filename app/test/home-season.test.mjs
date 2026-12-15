@@ -53,9 +53,12 @@ test('Home sits on the season\'s land: the classes, and otherwise today\'s Home 
     assert.ok(s.classList.contains('seasonal') && s.classList.contains('season-winter'));
     assert.ok(!q(s, '.hseabg') && !q(s, '.hseabar') && !q(s, '.avbody') && !q(s, '.tsea'), 'nothing extra on the page');
     assert.ok(!q(s, '.hme'), 'no face in the corner (2026-12-15: its sheet opens from the Settings tile)');
-    assert.ok(q(s, '.htile.settings'), 'the Settings tile, in the Grown-ups row');
-    q(s, '.htile.settings').dispatchEvent(new CustomEvent('pick'));
+    assert.ok(!q(s, '.htile.settings'), 'no Settings tile: Settings is at the bottom of the category menu (2026-12-15)');
+    const set = [...qa(s, '.hcat')].at(-1);
+    assert.ok(set.classList.contains('set'), 'Settings, last in the menu');
+    set.dispatchEvent(new CustomEvent('pick'));
     assert.ok(q(document.body, '.hsheetwrap'), 'OK on it opens the profile sheet (who is playing, the camera, settings)');
+    assert.ok(![...qa(s, '.hsec')].some(x => x.getAttribute('data-row') === 'fresh'), 'no New for you row');
     assert.ok(qa(s, '.htile.game').length, 'the game rows as today');
   } finally { page.leave(); }
 });
