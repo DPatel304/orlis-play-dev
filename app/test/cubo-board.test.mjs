@@ -102,8 +102,8 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   const g = game.create(1, { games: GAMESET });
   assert.ok(until(g, () => g.phase === 'roll'));
   const sp = g.r.spaces;
-  assert.ok(sp[g.r.at[0]].start, 'everyone begins on the START tile');
-  /* off the START tile onto the top-left corner, then Right along the top edge, Left back again */
+  assert.ok(sp[g.r.at[0]].start && sp[g.r.at[0]].ground, 'everyone begins on the grass off the corner');
+  /* off the grass onto the top-left corner, then Right along the top edge, Left back again */
   g.keyQ.push('ArrowRight'); g.step(DT, W, H);
   assert.equal(g.phase, 'hop'); assert.ok(until(g, () => g.phase === 'roll', 2));
   const from = g.r.at[0]; assert.equal(from, sp.find(x => x.start).next[0]);
@@ -119,11 +119,11 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   assert.equal(g.over, false); assert.equal(g.next, null);
 });
 
-test('the board for now: a plain square, 5 spaces on each edge (16 round), flat, no forks, and a START tile off the top-left corner', () => {
+test('the board for now: a plain square, 5 spaces on each edge (16 round), flat, no forks, and everyone begins on the grass off the top-left corner', () => {
   const all = makeBoard(), b = { ...all, spaces: all.spaces.filter(x => !x.start) };
   assert.equal(all.kind, 'square'); assert.equal(b.spaces.length, 16);
   assert.ok(b.spaces.every(x => x.next.length === 1 && x.prev.length === 1 && !x.wet));
-  /* the START tile: off the top-left corner, leading onto it, never the golden space */
+  /* where everyone begins: on the grass off the top-left corner (no tile), leading onto it, never the golden space */
   const st = all.spaces[all.start]; assert.ok(st.start && st.next.length === 1);
   const corner = all.spaces[st.next[0]]; assert.ok(st.X < corner.X && st.Z < corner.Z);
   assert.ok(Math.min(...b.spaces.map(x => x.X)) === corner.X && Math.min(...b.spaces.map(x => x.Z)) === corner.Z, 'the corner is the top-left one');
@@ -141,4 +141,15 @@ test('Cubos on the same tile stand apart (two, three or four)', () => {
     const at = g.seats.map(s => g._kidXZ(s));
     for (let a = 0; a < at.length; a++) for (let b = a + 1; b < at.length; b++) assert.ok(Math.hypot(at[a][0] - at[b][0], at[a][1] - at[b][1]) >= 0.6, `${n} kids: ${a} and ${b} overlap`);
   }
+});
+
+test('turns go one child at a time: roll, hop, land, then the next child', () => {
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, {});
+  assert.ok(until(g, () => g.phase === 'roll'));
+  assert.equal(g.mover, 0); assert.deepEqual(g.asks().waiting, [0]);
+  g.keyQ.push(' '); g.step(DT, W, H); assert.ok(g.rolled[0] >= 1, 'Space rolled for seat 0');
+  assert.equal(g.rolled[1], undefined, 'seat 1 waits for their go');
+  assert.ok(until(g, () => g.phase === 'roll' && g.mover === 1, 20), 'then it is seat 1\'s go');
+  assert.ok(g.r.at[0] !== g.r.board.start, 'seat 0 moved');
 });

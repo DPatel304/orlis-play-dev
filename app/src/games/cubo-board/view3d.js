@@ -95,12 +95,11 @@ export class View3D {
       pts.forEach(([X, Z], i) => { e.setMatrixAt(i, flatAt(X, Z, 0.025).clone().multiply(rot)); s.setMatrixAt(i, flatAt(X, Z, 0.035).clone().multiply(rot)); });
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
     /* the spaces: plain green with a white rim; the gold one glows (its colour and a pulsing glow are set each frame). In the river: a lily pad. */
-    { const dry = B.spaces.filter(sp => !sp.wet), wet = B.spaces.filter(sp => sp.wet);
+    { const dry = B.spaces.filter(sp => !sp.wet && !sp.ground), wet = B.spaces.filter(sp => sp.wet);
       const rimM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), lam('ui.paper'), Math.max(1, dry.length));
       const topM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, dry.length));
       const green = new THREE.Color(strong('meadow.fresh')); this.dry = dry;
-      const startC = new THREE.Color(strong('touch.skyBlue'));   /* (the START tile: sky blue, a little bigger) */
-      dry.forEach((sp, i) => { const [kx, kz] = sp.start ? [2.4, 1.5] : [1, 1]; rimM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.07, kx, 1, kz)); topM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.11, kx * (sp.start ? 1.04 : 1), 1, kz * (sp.start ? 1.04 : 1))); topM.setColorAt(i, sp.start ? startC : green); });
+      dry.forEach((sp, i) => { rimM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.07)); topM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.11)); topM.setColorAt(i, green); });
       rimM.count = topM.count = dry.length; rimM.castShadow = topM.castShadow = true; rimM.receiveShadow = topM.receiveShadow = true; add(rimM); add(topM); this.top = topM; this.green = green; this.goldC = new THREE.Color(strong('touch.sunflower'));
       this.glow = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: strong('touch.sunflower'), transparent: true, opacity: 0.35, depthWrite: false })); this.glow.rotation.x = -Math.PI / 2; this.glow.visible = false; add(this.glow);
       this.wetPads = wet; }

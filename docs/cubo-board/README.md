@@ -10,7 +10,7 @@ The shell hook that opens a game and comes back: decision 0171. Mock-ups and the
 
 ## The square board (for now)
 The owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... nail down the gameplay mechanics first before we get fancy with the boards."
-`BOARD_KIND = 'square'` in `board.js`: 16 spaces round a square (5 on each edge, corners shared), on a flat meadow with no river or high ground, no forks. A wide START tile sits off the top-left corner; everyone begins there. Cubos sharing a tile stand apart (in a row on START, a shallow V elsewhere).
+`BOARD_KIND = 'square'` in `board.js`: 16 spaces round a square (5 on each edge, corners shared), on a flat meadow with no river or high ground, no forks. Everyone begins on the grass just off the top-left corner (no tile) and steps onto the corner. Turns go one child at a time: roll, hop, land, then the next child. Cubos sharing a spot stand apart (in a row at the start, a shallow V on a tile).
 The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'meadow'` to bring it back. Pictures: `square-25d.jpg`, `square-3d.jpg`.
 
 ## Playtest mode (for now)
