@@ -536,8 +536,13 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.settings .sgear svg{ width:100%; height:100%; display:block; }
 
 /* ---------- below the box, mock-up A (2026-12-15, the owner: "the selected row should be 1.5x as big", "the row title should be 3x as big", the title must not overlap) ---------- */
-/* the focused row 1.5 times the others (home-model.js GRID_LIT; home.js slide() measures in it) */
-.home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:1.62; transform-origin:0 0; }
+/* the spotlight (2026-12-15, the owner's mock-up C): every row the same size; the tile you are on GRID_LIT (1.5) times the others, growing to the right (the tiles after it step
+   aside, home.js slide() keeps it in view); the rest of its row dim and grey, and only the lit tile says its name */
+.home.bentohome.hgrid:not(.discover) .hsec.cur .btn.htile.on{ transform:none; scale:1.5; transform-origin:0 50%; z-index:5; }
+.home.bentohome.hgrid:not(.discover) .hsec.cur .btn.htile.on ~ .htile{ translate:calc(var(--u)*14.4) 0; }
+.home.bentohome.hgrid:not(.discover) .hsec .btn.htile:not(.on){ filter:saturate(.35) brightness(.6); }
+.home.bentohome.hgrid:not(.discover) .btn.htile{ transition:scale .2s var(--ease), translate .2s var(--ease), filter .2s var(--ease), box-shadow var(--t-fast) var(--ease); }
+.home.bentohome.hgrid:not(.discover) .htile:not(.on) .hname, .home.bentohome.hgrid:not(.discover) .htile.covered:not(.on)::before{ opacity:0; }
 /* row titles three times the size, on their own line: the focused row's well above its tiles, the next row's peeking at the bottom edge */
 .home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-17.5); height:auto; translate:0 0; font:800 calc(var(--u)*16.2)/1 var(--ui); align-items:center; }
 .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-34); }

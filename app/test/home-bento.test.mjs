@@ -47,15 +47,15 @@ test('the remote in the box: one cell over from the lit tile\'s edge, on the col
   assert.equal(go('m1', 'left'), null);
 });
 
-test('below the box, the grid: the focused row whole and 1.5 times the others, the next row\'s title peeking (2026-12-15)', async () => {
+test('below the box, the grid: one row whole, the tile you are on 1.5 times the others, the next row\'s title peeking (2026-12-15, mock-up C)', async () => {
   const { gridY, gridShown, GRID_TOP, GRID_SCALE, GRID_LIT, LAYOUT } = await import('../src/ui/home-model.js');
   assert.equal(GRID_LIT, 1.5);
   assert.equal(gridY(1, 1), GRID_TOP, 'the first row below the box at the top');
   assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 1)), [1, 2], 'one whole row and the next peeking');
   assert.equal(gridY(2, 2), GRID_TOP, 'focus on the second row: it moves to the top');
-  const lit = LAYOUT.rowH * GRID_SCALE * GRID_LIT;
-  assert.ok(gridY(1, 1) + lit <= 100, 'the focused row is whole');
-  assert.ok(gridY(2, 1) - 17.5 < 100 && gridY(2, 1) > gridY(1, 1) + lit, 'the next row: its title peeks below the focused one (clean-home.css)');
+  const tile = LAYOUT.rowH * GRID_SCALE, litBottom = gridY(1, 1) + tile / 2 + tile * GRID_LIT / 2;   /* (the lit tile grows from its middle, clean-home.css) */
+  assert.ok(litBottom <= 100, 'the lit tile is whole');
+  assert.ok(gridY(2, 1) - 17.5 > litBottom && gridY(2, 1) - 17.5 < 100, 'the next row: its title peeks below the lit tile');
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
 });
 
