@@ -60,10 +60,9 @@ test('Back with the profile sheet open closes only the sheet; in a browser (no a
   await s.page.keyboard.press('Escape'); await sleep(400);
   assert.equal(await up(s), false, 'Back closed the sheet and asked nothing');
   await until(() => s.page.evaluate(() => !document.querySelector('.hsheetwrap')), T(3000), 'the sheet gone');
-  /* Home's category menu (Left from a row's first tile): Back closes the menu, and does not ask */
+  /* Home's side menu (Left from Cubo, at the screen's edge, since the doors box of 2026-12-15; Down from the doors is All games now): Back closes the menu, and does not ask */
   await s.page.evaluate(() => { const h = document.querySelector('.home'); return h && h.classList.contains('bentohome'); }).then(async (bento) => {
     if (!bento) return;
-    for (let i = 0; i < 4; i++){ await s.page.keyboard.press('ArrowDown'); await sleep(300); }
     for (let i = 0; i < 6 && !(await s.page.evaluate(() => !!document.querySelector('.home.catsopen'))); i++){ await s.page.keyboard.press('ArrowLeft'); await sleep(250); }
     assert.ok(await s.page.evaluate(() => !!document.querySelector('.home.catsopen')), 'the category menu opened');
     await s.page.keyboard.press('Escape'); await sleep(400);
