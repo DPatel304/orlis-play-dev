@@ -17,8 +17,8 @@ function players(n){
 const until = (g, f, max = 120) => { for (let t = 0; t < max && !f(); t += DT) g.step(DT, W, H); return f(); };
 const GAMESET = [{ id: 'pop-party', name: 'Pop Party' }, { id: 'leaf-pile', name: 'Leaf Pile' }, { id: 'keep-it-up', name: 'Keep It Up' }];
 
-test('the board: connected, three forks, no dead ends, a few lily pads', () => {
-  const b = makeBoard();
+test('the full board (kept for later): connected, three forks, no dead ends, a few lily pads', () => {
+  const b = makeBoard('meadow');
   assert.ok(b.spaces.length > 40);
   assert.equal(b.spaces.filter(s => s.next.length > 1).length, 3);
   assert.ok(b.spaces.every(s => s.next.length >= 1));
@@ -34,7 +34,7 @@ test('the board: connected, three forks, no dead ends, a few lily pads', () => {
 
 test('the rules: flowers and sunflowers only ever grow; the golden space moves when taken', () => {
   let seed = 3; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const r = new Rules([0, 1, 2], rng); let suns = 0;
+  const r = new Rules([0, 1, 2], rng, makeBoard('meadow')); let suns = 0;
   for (let turn = 0; turn < 60; turn++) for (const s of r.seats){ const before = r.flowers[s] + r.sunflowers[s] * 100, g = r.gold;
     for (let k = r.roll(); k > 0; k--){ const o = r.hop(s, r.bestWay(r.at[s])); if (o.sunflower){ suns++; assert.notEqual(r.gold, g); } }
     r.land(s); assert.ok(r.flowers[s] + r.sunflowers[s] * 100 > before); }
@@ -74,7 +74,7 @@ test('jumps roll, a lean picks the way at a fork, and the forks help by themselv
   /* play until a fork is asked, then lean the other way from the hint and see that way taken */
   let forks = 0;
   for (let t = 0; t < 400 && forks < 2; t += DT){ g.step(DT, W, H); if (g.phase === 'fork'){ forks++; const ask = g.asks(); assert.equal(ask.move, 'lean'); assert.ok(until(g, () => g.phase !== 'fork', HELP_AT + 3), 'the fork picks the way by itself'); } if (g.over) break; }
-  assert.ok(forks >= 1 || g.over);
+  assert.ok(forks >= 1 || g.over || !g.r.spaces.some(x => x.next.length > 1));
   assert.ok(AUTO_AT < 10);
 });
 
@@ -115,4 +115,14 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   /* a whole turn later: a new roll, never a game time */
   assert.ok(until(g, () => g.phase === 'roll' && g.rolled[0] == null, 30));
   assert.equal(g.over, false); assert.equal(g.next, null);
+});
+
+test('the board for now: a plain square, 5 spaces on each edge (16 round), flat, no forks', () => {
+  const b = makeBoard();
+  assert.equal(b.kind, 'square'); assert.equal(b.spaces.length, 16);
+  assert.ok(b.spaces.every(x => x.next.length === 1 && x.prev.length === 1 && !x.wet));
+  const xs = [...new Set(b.spaces.map(x => x.X.toFixed(2)))], zs = [...new Set(b.spaces.map(x => x.Z.toFixed(2)))];
+  assert.equal(xs.length, 5); assert.equal(zs.length, 5);
+  for (const X of xs) assert.ok(b.spaces.filter(x => x.X.toFixed(2) === X).length === 5 || b.spaces.filter(x => x.X.toFixed(2) === X).length === 2);
+  assert.ok(sceneryOf(b).every(f => f.kind !== 'stand' || f.id === 'house-front' || b.spaces.every(x => Math.hypot(x.X - f.X, x.Z - f.Z) > 1)));
 });

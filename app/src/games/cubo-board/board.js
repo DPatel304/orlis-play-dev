@@ -11,14 +11,20 @@ export const at3 = (x, y) => U3(pt(x, y));
 export const ZC = -3.96, HI = 3.0, RUN = 3.4, ZR = 5.04, RUNL = 1.1, LADX = -8.96, RW = 1.2;
 export const POND = [-10.56, 3.24], HOUSE = at3(0.75, -0.05);
 export const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const streamX = (Z) => 0.45 * Math.sin(Z * 0.35);
+/* WHICH BOARD (the owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... make it more basic and nail down the gameplay mechanics first
+   before we get fancy with the boards"): 'square' is a plain loop of 16 spaces on a flat meadow; 'meadow' is the full board from the mock-ups (kept for later). */
+export const BOARD_KIND = 'square';
+let LAND = 'meadow';
+export const landOf = () => LAND;
+export const streamX = (Z) => LAND === 'square' ? 999 : 0.45 * Math.sin(Z * 0.35);   /* (the square's meadow has no river: it runs far off the board) */
 const runAt = (X) => RUN - (RUN - RUNL) * sstep(3, 1.6, Math.abs(X - LADX));
 /* the height of the land: the high ground behind the bank (gentle slopes at both ends), flat round the pond, dipping down to the river */
-export const elev = (X, Z) => sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * sstep(1.6, 5.5, Math.abs(X - streamX(Z)))
+export const elev = (X, Z) => LAND === 'square' ? 0 : sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * sstep(1.6, 5.5, Math.abs(X - streamX(Z)))
   * Math.max(HI * sstep(ZC + runAt(X), ZC, Z), HI * sstep(ZR, ZC, Z) * Math.max(sstep(-8.5, -13.5, X), sstep(8.5, 13.5, X)));
 export const wet = (X, Z) => Math.abs(X - streamX(Z)) < 2.0;            /* a space here is a lily pad in the river */
 export const onBank = (X, Z) => Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && Math.abs(X - LADX) < 1.5;   /* the stump steps: no spaces */
-export const STUMPS = Array.from({ length: 5 }, (_, k) => [LADX, ZC + RUNL + 0.1 - k * (RUNL + 0.1) / 4]);
+const MEADOW_STUMPS = Array.from({ length: 5 }, (_, k) => [LADX, ZC + RUNL + 0.1 - k * (RUNL + 0.1) / 4]);
+export let STUMPS = MEADOW_STUMPS;
 
 /* ---------- the paths: a smooth line through each set of points, and a spot every STEP along it, evenly ---------- */
 function spline(P, closed, step){
@@ -49,7 +55,9 @@ const PATHS = [
 ];
 
 /* The board as a graph: SPACES[i] = { i, X, Z, wet, path, next: [the way on, the branch] }. A space with two ways is a fork. */
-export function makeBoard(){
+export function makeBoard(kind = BOARD_KIND){
+  LAND = kind; STUMPS = kind === 'square' ? [] : MEADOW_STUMPS;
+  if (kind === 'square') return squareBoard();
   const lines = [], spaces = [], ofPath = [];
   for (const [pi, p] of PATHS.entries()){
     const s = spline(p.pts, !!p.closed, STEP); lines.push(s.line.map(U3));
@@ -72,7 +80,20 @@ export function makeBoard(){
     const join = nearest(ofPath[p.to], p.pts[p.pts.length - 1]); mine[mine.length - 1].next.push(join.i);
   }
   for (const sp of spaces) sp.prev = spaces.filter(o => o.next.includes(sp.i)).map(o => o.i);
-  return { spaces, lines, start: nearest(ofPath[0], pt(0.12, 0.82)).i };
+  return { kind: 'meadow', spaces, lines, start: nearest(ofPath[0], pt(0.12, 0.82)).i };
+}
+
+/* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise, starting at the front-left corner. No forks. */
+export const SQUARE_EDGE = 5, SQUARE_GAP = 1.9;
+function squareBoard(){
+  const n = SQUARE_EDGE - 1, half = n * SQUARE_GAP / 2, pts = [];
+  for (let k = 0; k < n; k++) pts.push([-half, half - k * SQUARE_GAP]);         /* the left edge, going back */
+  for (let k = 0; k < n; k++) pts.push([-half + k * SQUARE_GAP, -half]);        /* the back edge, going right */
+  for (let k = 0; k < n; k++) pts.push([half, -half + k * SQUARE_GAP]);         /* the right edge, coming forward */
+  for (let k = 0; k < n; k++) pts.push([half - k * SQUARE_GAP, half]);          /* the front edge, going left */
+  const spaces = pts.map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: 'square', next: [(i + 1) % pts.length], prev: [(i - 1 + pts.length) % pts.length] }));
+  const line = []; for (let i = 0; i <= pts.length; i++){ const a = pts[i % pts.length], b = pts[(i + 1) % pts.length]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  return { kind: 'square', spaces, lines: [line], start: 0, far: { x: 0, z: -0.6, s: 92 } };
 }
 
 /* ---------- the rules ---------- */
@@ -157,6 +178,7 @@ export function sceneryOf(board){
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const out = [], put = (id, X, Z, h, kind = 'stand', extra = {}) => out.push({ id, X, Z, h, kind, ...extra });
   put('house-front', HOUSE[0], HOUSE[1], 1.8, 'stand', { noShadow: true });
+  /* (the square: the cottage and pond stay where they are, well off the square; there are no stump steps) */
   put('pond-top', POND[0], POND[1], 3.4, 'flat');
   put('lily-pad-flower', POND[0] + 0.4, POND[1] + 0.1, 0.35); put('reeds', POND[0] - 0.9, POND[1] - 1.0, 1.0); put('reeds', POND[0] + 0.8, POND[1] - 1.1, 0.85);
   for (const [X, Z] of STUMPS) put('stump', X, Z, 0.5);
@@ -175,6 +197,7 @@ export function sceneryOf(board){
   put('butterfly', -6.2, 0.8, 0.35, 'fly', { alt: 1.1 }); put('butterfly', 4.5, -5.8, 0.32, 'fly', { alt: 1.0, flip: true }); put('butterfly', 6.6, 2.6, 0.3, 'fly', { alt: 0.9 });
   for (const [X, Z, flip] of [[-4.5, 2.2, false], [5.6, -1.6, true], [-13.5, -6.8, false]]) put('squirrel-run', X, Z, 0.55, 'stand', { flip });
   put('bluebird-down', -12.3, -6.9, 0.4);
-  return out;
+  /* (nothing stands on or right by a path: the fixed animals and bushes kept off the square's spaces) */
+  return out.filter(f => f.kind === 'flat' || f.kind === 'fly' || f.id === 'house-front' || PTS.every(([x, z]) => Math.hypot(x - f.X, z - f.Z) > 1.1));
 }
 export const PIECES = ['grass-top', 'tree-green', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower'];
