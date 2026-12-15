@@ -87,11 +87,14 @@ try {
   await s.ctx.close();
   const targets = [{ id: 'home', name: 'Home', kind: 'home' }, { id: 'all-games', name: 'All games', kind: 'page' }, ...games.map(g => ({ ...g, kind: 'game' }))]
     .filter(t => !ONLY || ONLY.includes(t.id));
-  /* (games drawn in 3D take far longest in a headless browser, which has no graphics card: they start first, so they run side by side) */
+  /* (games drawn in 3D take far longest in a headless browser, which has no graphics card. They are played ONE AT A TIME on a lane of their own,
+     the other games share the remaining lanes: a 3D game's time then never depends on which other heavy games happen to be running beside it,
+     so a game added to or removed from the catalogue cannot make another 3D game look slower (2026-12-15: Pop Party 3D's removal did, to Summer Sandbox)) */
   const in3d = (id) => { const d = path.join('src', 'games', id); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
   for (const t of targets) t.in3d = in3d(t.id);
-  const queue = [...targets.filter(t => t.in3d), ...targets.filter(t => !t.in3d)];
-  await Promise.all(Array.from({ length: Math.max(1, JOBS) }, async () => { while (queue.length){ const t = queue.shift(); report.targets.push(await one(t)); } }));
+  const heavy = targets.filter(t => t.in3d), light = targets.filter(t => !t.in3d);
+  const lane = async (q) => { while (q.length){ const t = q.shift(); report.targets.push(await one(t)); } };
+  await Promise.all([lane(heavy), ...Array.from({ length: Math.max(1, JOBS - 1) }, () => lane(light))]);
   report.targets.sort((a, b) => targets.indexOf(targets.find(t => t.id === a.id)) - targets.indexOf(targets.find(t => t.id === b.id)));
 } finally {
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));

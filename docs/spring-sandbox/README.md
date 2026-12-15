@@ -28,7 +28,7 @@ a painted 2D Spring piece, with the light baked into the vertices and drawn unli
 | 9 | Strawberry | `spring-strawberry` | `strawberry` | on the lane, bounces Cubo high |
 | 10 | Lily pond | `spring-pond` | `lily-pad-flower`, `reeds` | in front, at the left end |
 
-The place is the Blender Spring meadow (`spring-meadow`, Pop Party 3D's) from `createSpring3D`. About 50 draw calls and 100,000 triangles
+The place is the Blender Spring meadow (`spring-meadow`) from `createSpring3D`. About 50 draw calls and 100,000 triangles
 a frame at the best quality tier (inside the 3D kit's budget).
 
 ## How it is built

@@ -10,7 +10,7 @@
      model:<slot>[@<turn>[,<lift>]]  a Blender model, drawn unlit with its baked light (as the sandboxes and the Summer place draw them); turn in radians, lift how high the camera is (3: from above)
      lit:<slot>[@<turn>]     a Blender model drawn with the kit's light (as Pterry Flight draws its herds)
      cubo3d:<pose>@<face>    Cubo in 3D (character.js); face: front, back, three
-     place:<name>            the theme's 3D place from the game's camera (spring: Pop Party 3D's meadow; summer: the beach)
+     place:<name>            the theme's 3D place from the game's camera (spring: the Blender meadow; summer: the beach)
    ok: true = reads as the same thing; false = a mismatch, said in `note` (what differs, and which side should change). */
 
 export const SHEETS = {
@@ -35,7 +35,7 @@ export const LOOK_ROWS = [
   { sheet: 'dinos', id: 'longneck', name: 'The long-neck', two: ['pic:dino-long'], three: ['lit:pterry-longneck@0', 'lit:pterry-longneck@-0.7'], ok: true, note: "One long-neck now: the 3D model (tools/blender/pterry-dinos.py, 2026-12-13) is the painted lilac one, with its back bumps, spots, pale belly and throat, and a face. (ptero-dinos.js's brown drawing is an unused mock-up.)" },
   { sheet: 'dinos', id: 'trike', name: 'The round horned dinosaur', two: ['pic:dino-round'], three: ['lit:pterry-trike@0', 'lit:pterry-trike@-0.7'], ok: true, note: "The 3D herd's second dinosaur is now the painted golden round one (tools/blender/pterry-dinos.py, 2026-12-13): green horns, blue back plates, teal spots, a pale tummy and a face. Its slot keeps the old name pterry-trike." },
 
-  /* ---------- Spring (Pop Party 3D's meadow, the Spring sandbox's ten things) ---------- */
+  /* ---------- Spring (the Blender meadow, the Spring sandbox's ten things) ---------- */
   { sheet: 'spring', id: 'spring-meadow', name: 'The meadow', two: ['code:theme:spring'], three: ['place:spring'], ok: true, note: "Fixed 2026-12-13: the 3D lawn and hills are the 2D meadow's soft sage, the background trees are muted toward the horizon, and the front flowers are small white and yellow dots." },
   { sheet: 'spring', id: 'spring-cloud', name: 'Clouds', two: ['pic:cloud-puffy', 'pic:cloud-long'], three: ['model:spring-cloud-a@0', 'model:spring-cloud-b@0'], ok: true, note: 'Fixed 2026-12-13: the puffy 3D cloud is round puffs, as the 2D one (it was one smooth dome). The long cloud matched already.' },
   { sheet: 'spring', id: 'spring-tree', name: 'Round tree', two: ['pic:tree-green'], three: ['model:spring-tree@0', 'model:spring-tree@-0.6'], ok: true, note: "Same round tree. 3D leaves are a little darker and greyer than 2D's fresh green, and 2D shows branches; close enough to read as one tree." },

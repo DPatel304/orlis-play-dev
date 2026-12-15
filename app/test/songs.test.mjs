@@ -108,7 +108,6 @@ test('a song already in place wins, and every other game with a theme plays its 
     else assert.equal(hasSong(g.id, g.theme), false, `${g.id} has no song and no theme with one`);
   }
   assert.equal(songFor('apple-catch', 'spring'), songFor('leaf-pile'), 'Apple Catch plays Leaf Pile\'s song, not Spring\'s (owner, 2026-12-11)');
-  assert.equal(songFor('pop-party-3d', 'spring'), SONGS['pop-party'], 'Pop Party 3D runs on Pop Party\'s schedule, so it plays Pop Party\'s song');
   assert.equal(hasSong('ninja-course'), true, 'Ninja Course has its instrumental (owner, 2026-12-08)');
   /* each live theme's song: Autumn is Leaf Pile's (the owner), Spring Sky Painter's, and Summer and Winter their own, and Outer World Neon Night's old song (2026-12-14) */
   assert.deepEqual(Object.keys(THEME_SONGS).sort(), ['autumn', 'outer', 'spring', 'summer', 'winter']);
