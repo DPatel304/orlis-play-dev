@@ -517,7 +517,7 @@ body.remote .htile.kfocus{ outline:none; }
 /* each row's title has its group's colour bar and its count, as on All games (home.js sets --m and data-n; section-colours.js) */
 .home.bentohome .hsec[data-row] .hlab[data-n]{ display:flex; align-items:flex-start; gap:calc(var(--u)*1.1); }
 .home.bentohome .hsec[data-row] .hlab[data-n]::before{ content:''; flex:none; width:calc(var(--u)*.8); height:calc(var(--u)*2.7); margin-top:calc(var(--u)*.15); border-radius:999px; background:var(--m); }
-.home.bentohome .hsec[data-row] .hlab[data-n]::after{ content:attr(data-n); align-self:center; font:500 calc(var(--u)*2)/1 var(--ui); opacity:.6; }
+.home.bentohome .hsec[data-row] .hlab[data-n]::after{ content:attr(data-n); margin-top:calc(var(--u)*.55); font:500 calc(var(--u)*2)/1 var(--ui); opacity:.6; }
 
 /* a game's name stays on one line on every tile: a long one is a little smaller, never wrapped; the wide spot in the box has room for it at full size */
 .home:not(.discover) .htile.covered .hname, .allgames .btn.htile.covered .hname{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
