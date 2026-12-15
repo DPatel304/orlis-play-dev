@@ -468,7 +468,8 @@ body.remote .htile.kfocus{ outline:none; }
    (GRID_SCALE in home-model.js is the scale here.) */
 .home.bentohome.hgrid:not(.discover) .hsec .hrow, .home.bentohome.hgrid:not(.discover) .hsec.cur .hrow{ scale:1.08; opacity:1; gap:calc(var(--u)*3); }
 .home.bentohome.hgrid:not(.discover) .hrows{ left:calc(var(--u)*8); }
-.home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-4.6); opacity:1; }
+/* (row titles bigger and bolder, 2026-12-15, the owner: "maybe the row titles get bigger and more prominent") */
+.home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-9.4); height:auto; opacity:1; font:800 calc(var(--u)*5.4)/1 var(--ui); }
 .home.bentohome.hgrid:not(.discover) .hsec:not(.cur) .hlab{ translate:0 0; }     /* (the lit row's title still steps aside from a lit first tile and its pop-out piece, 0098) */
 .home.bentohome.hgrid:not(.discover) .hsec:not(.cur):not(.away){ opacity:.4; }
 

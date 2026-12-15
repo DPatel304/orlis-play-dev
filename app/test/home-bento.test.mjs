@@ -47,17 +47,17 @@ test('the remote in the box: one cell over from the lit tile\'s edge, on the col
   assert.equal(go('m1', 'left'), null);
 });
 
-test('below the box, the grid: two whole rows and the top of a third; it scrolls only when the focus would leave the two whole rows', async () => {
+test('below the box, the grid: one whole row and the top of the next (2026-12-15); the focus\'s row is the whole one', async () => {
   const { gridY, gridShown, GRID_TOP, GRID_STEP, GRID_SCALE, LAYOUT } = await import('../src/ui/home-model.js');
   assert.equal(gridY(1, 1), GRID_TOP, 'the first row below the box at the top');
-  assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 1)), [1, 2, 3], 'two whole rows and a third peeking');
-  assert.equal(gridY(1, 2), GRID_TOP, 'focus on the second row: no scroll yet');
-  assert.equal(gridY(2, 3), GRID_TOP, 'focus on the third row: the page moves up a row');
+  assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 1)), [1, 2], 'one whole row and the next peeking');
+  assert.equal(gridY(2, 2), GRID_TOP, 'focus on the second row: it moves to the top');
+  assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 3)), [3, 4]);
   const tile = LAYOUT.rowH * GRID_SCALE;
-  assert.ok(gridY(2, 1) + tile <= 100, 'the second row is whole');
-  assert.ok(gridY(3, 1) < 100 && gridY(3, 1) + tile > 100, 'the third row is only partly on screen');
+  assert.ok(gridY(1, 1) + tile <= 90, 'the row is whole, above the caption bar');
+  assert.ok(gridY(2, 1) < 90 && gridY(2, 1) + tile > 100, 'the next row is only partly on screen');
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
-  assert.ok(GRID_STEP > tile, 'rows do not overlap');
+  assert.ok(GRID_STEP > tile + 15, 'plenty of room between rows');
 });
 
 test('the wide spot can hold a given game (Cubo\'s Board Game, 2026-12-14) in place of Make a game; it is not in the box twice', () => {

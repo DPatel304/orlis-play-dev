@@ -679,6 +679,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       stop();
       if (dir === 'right') focusAt(pos, { remote: true, quiet: true });
       else if (dir === 'up') toFace();
+      /* Down from Cubo: the rows below the box, as from the box's bottom (the owner, 2026-12-15) */
+      else if (dir === 'down' && bentoOn && rows[0].id === 'bento' && rows[1]) focusAt({ row: 1, col: 0 }, { remote: true });
       return;
     }
     /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button); left past its left edge, Cubo (0173) */

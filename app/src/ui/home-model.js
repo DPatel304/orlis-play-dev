@@ -59,7 +59,9 @@ export const rowShown = (k, f) => k === f || k === f + 1;
      gridFirst(f)     -> the first row in view with the focus on row f (f >= 1)
      gridY(k, f)      -> row k's y (where its tiles begin; units of the screen's height): off the top above `first`, off the bottom past the fourth
      gridShown(k, f)  -> is row k in view (whole or the partial last) */
-export const GRID_TOP = 20, GRID_STEP = 37, GRID_SCALE = 1.08, GRID_ROWS = 3;     /* (2026-12-14, the owner: "too small and cramped", mock-up C: a bit bigger, more room) */
+/* (2026-12-15, the owner: "scrolling down still looks pretty busy. Can we reduce it to one visible row and one partial row and add more space?" - one whole row, the focus's, and the
+   title and top of the next; more room above for a bigger row title; GRID_SCALE as mock-up C, 2026-12-14) */
+export const GRID_TOP = 30, GRID_STEP = 52, GRID_SCALE = 1.08, GRID_ROWS = 2;
 export const gridFirst = (f) => Math.max(1, f - (GRID_ROWS - 2));
 export const gridY = (k, f) => GRID_TOP + GRID_STEP * (k - gridFirst(f));
 export const gridShown = (k, f) => k >= gridFirst(f) && k < gridFirst(f) + GRID_ROWS;
