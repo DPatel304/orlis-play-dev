@@ -119,8 +119,9 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     const box = qa(secs[0], '.htile');
     assert.ok(box.length >= 4 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
-    assert.ok(box.some(t => t.classList.contains('surprise')), 'with Surprise me');
-    assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile (the owner, 2026-12-13)');
+    assert.ok(!box.some(t => t.classList.contains('surprise')), 'no Surprise me: its spot is All games (the owner, 2026-12-15)');
+    const all = box.find(t => t.classList.contains('allg'));
+    assert.ok(all && all.getAttribute('data-slot') === 'tall', 'the All games tile, in the tall spot');
     assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
     assert.ok(box.every(t => !q(t, '.pbadge')), 'no players badge on any tile (the owner, 2026-12-15: it felt busy; the players are in the bottom bar and on the loading screen)');
     assert.ok(page.rows.slice(1).some(r => r.id === 'move'), 'below the box, the mood rows');

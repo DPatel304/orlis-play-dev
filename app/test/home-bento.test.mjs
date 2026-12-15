@@ -100,3 +100,9 @@ test('the bento Home\'s mood rows: each game in one row only, every mood row kep
   assert.equal(new Set(ids).size, new Set(twice.filter(id => id !== 'mine')).size, 'every game still has a row');
   assert.ok(MOODS.every(k => !(all[k] || []).length || (m[k] || []).length), 'no mood row is emptied');
 });
+
+test('the tall spot is All games when there is the page (2026-12-15), else Surprise me', () => {
+  const pool = games(12), play = playItems({ pool });
+  assert.equal(bentoItems({ play, all: true }).find(i => i.slot === 'tall').kind, 'all');
+  assert.equal(bentoItems({ play }).find(i => i.slot === 'tall').kind, 'surprise');
+});

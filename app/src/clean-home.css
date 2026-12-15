@@ -570,3 +570,8 @@ body.remote .htile.kfocus{ outline:none; }
 .home.catsopen .hrows{ filter:brightness(.55); transition:filter .25s var(--ease); }
 .home .hcatstab{ display:none; }
 .home.bentohome.hgrid:not(.catsopen) .hcatstab{ display:block; position:absolute; left:0; top:50%; width:calc(var(--u)*1.6); height:calc(var(--u)*12); margin-top:calc(var(--u)*-6); border-radius:0 999px 999px 0; background:rgba(255,255,255,.28); z-index:8; }
+/* the All games tile in the box's tall spot (2026-12-15): a calm blue tile, a grid of six little squares in the middle, "All games" bottom left like a game's name */
+.home.bentohome .hsec[data-row="bento"] .btn.htile.allg{ background:linear-gradient(180deg,#3c82c8,#2a64aa); }
+.home.bentohome .hsec[data-row="bento"] .htile.allg .agrid{ left:50%; right:auto; top:42%; width:62%; height:auto; aspect-ratio:3/2.4; transform:translate(-50%,-50%); gap:calc(var(--u)*1.4); }
+.home.bentohome .hsec[data-row="bento"] .htile.allg .agrid i{ border-radius:calc(var(--u)*1.2); }
+.home.bentohome .hsec[data-row="bento"] .htile.allg .hname{ left:calc(var(--u)*2.6); right:auto; bottom:calc(var(--u)*2.4); top:auto; font:800 calc(var(--u)*3.8)/1 var(--ui); color:#fff; }
