@@ -66,6 +66,36 @@ def blob(name, balls, colour, res=0.3, tris=None, stiff=2.0, flat=None):
     if tris: o = to_mesh(o, tris)
     return o
 
+# ---------- ONE ROUND LIGHT (the owner, 2026-12-15: "it's the lines that connect the smaller bubbles to the bigger ones that look odd"): a tree's or
+# hedge's lumps are separate rounds, and baked one by one each lump shades its own edge, so a dark line runs where two meet. one_round() marks
+# the lumps of one mass with the way out from its middle (a point, or the line a..b for a long hedge); after the bake, round_light() lights
+# them as that one smooth mass, inside the range the bake gave them, so the shape stays lumpy but the light runs across the seams.
+def one_round(objs, a, b=None):
+    from mathutils import Vector as _V3
+    A = _V3(V(*a)); B = _V3(V(*(b or a))); AB = B - A; L2 = AB.length_squared or 1.0
+    for o in objs:
+        at = o.data.attributes.new('round', 'FLOAT_VECTOR', 'POINT'); lt = o.data.attributes.new('lump', 'FLOAT_VECTOR', 'POINT')
+        mid = sum((v.co for v in o.data.vertices), _V3()) / max(1, len(o.data.vertices))
+        for i, v in enumerate(o.data.vertices):
+            t = max(0.0, min(1.0, (v.co - A).dot(AB) / L2)) if b else 0.0
+            at.data[i].vector = (v.co - (A + AB * t)).normalized(); lt.data[i].vector = (v.co - mid).normalized()
+    return objs
+
+def round_light(sun_obj, wrap=0.45, lump=0.35):
+    # mostly the whole mass's light, plus a little of each lump's own (lump), so each round still reads, with no dark crease between
+    to_sun = sun_obj.rotation_euler.to_matrix().col[2].normalized()
+    lit = lambda n: max(0.0, (n.dot(to_sun) + wrap) / (1 + wrap))
+    for o in [o for o in bpy.data.objects if o.type == 'MESH' and 'round' in o.data.attributes]:
+        at = o.data.attributes['round']; lt = o.data.attributes['lump']; ca = o.data.color_attributes['light']
+        idx = [i for i, d in enumerate(at.data) if d.vector.length > 0.5]
+        if idx:
+            ls = sorted(ca.data[i].color[0] for i in idx)
+            lo, hi = ls[len(ls) // 20], ls[-1]
+            for i in idx:
+                d = ((1 - lump) * lit(at.data[i].vector) + lump * lit(lt.data[i].vector)) ** 0.75
+                l = lo + (hi - lo) * d; ca.data[i].color = (l, l, l, 1)
+        for n in ('round', 'lump'): o.data.attributes.remove(o.data.attributes[n])
+
 def grid(name, x0, x1, z0, z1, nx, nz, h, colour):
     """land: a grid over x0..x1, z0..z1 (game axes) lifted by h(x, z)"""
     me = bpy.data.meshes.new(name); bm = bmesh.new(); vs = []
@@ -117,7 +147,8 @@ def tree(x, z, s):
     # four big soft lumps, each its own round (the owner, 2026-12-15: "rounded, but less rounds"; seven melted lobes read as one bubbly blob)
     lobes = [(0, 2.5, 0, 1.0), (-0.68, 2.3, 0.1, 0.7), (0.72, 2.3, -0.1, 0.7), (0.05, 3.15, 0.1, 0.68)]
     # muted toward the horizon, as the 2D theme mutes its background trees (themes.js MUTE)
-    for a, b, c, r in lobes: blob('canopy', [(x + a * s, y + b * s, z + c * s, r * s)], 'meadow.grass>meadow.far', res=0.1 * s, stiff=2.0, tris=140)
+    one_round([blob('canopy', [(x + a * s, y + b * s, z + c * s, r * s)], 'meadow.grass>meadow.far', res=0.1 * s, stiff=2.0, tris=140) for a, b, c, r in lobes],
+              (x, y + 2.6 * s, z))
 
 def build_trees():
     for k in range(16):
@@ -172,6 +203,7 @@ def bake_light():
         for c in o.data.color_attributes['light'].data:
             l = min(1.0, (c.color[0] + c.color[1] + c.color[2]) / 3 / top) ** 0.7
             c.color = (l, l, l, 1)
+    round_light(so)
     bpy.data.objects.remove(so, do_unlink=True)
 
 # ---------- PAINTERLY COLOUR (the owner's pick, 2026-12-15: "can we use blender to improve things more?"): after the bake, each vertex also
