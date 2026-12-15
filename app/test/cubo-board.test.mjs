@@ -116,3 +116,10 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   assert.ok(until(g, () => g.phase === 'roll' && g.rolled[0] == null, 30));
   assert.equal(g.over, false); assert.equal(g.next, null);
 });
+
+test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => {
+  players(1);
+  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
+  assert.equal(game3d.create(1, { games: GAMESET }).lookName, '3d');
+  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
+});
