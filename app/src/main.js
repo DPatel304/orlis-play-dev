@@ -22,7 +22,7 @@ import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
-import { toggleFullscreen, played as playedLately, BLURB } from './ui/menu.js';
+import { toggleFullscreen, played as playedLately, BLURB, appWindow } from './ui/menu.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
 import { PAPER } from './ui/boot.js';
@@ -37,7 +37,7 @@ import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
 import { createPage } from './ui/create.js';
 import { boot as bootShow } from './ui/boot.js';
-import { calibration, results, resultsStage, pauseOverlay, stillOverlay,
+import { calibration, results, resultsStage, pauseOverlay, stillOverlay, quitOverlay,
          clearUI, drawSkeletons } from './ui/screens.js';
 import { planFrom } from './games/results-stage.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
@@ -93,6 +93,7 @@ let start = null, opening = null, joinLocked = false, playAgain = false, againNe
 let giftRun = null, giftPop = null, pendingUnwrap = null, unwrapUp = null, resultsT = 0;
 account.beforeRefresh = flushPending;      /* (what a child did while the server was out of reach goes up before the family is read again) */
 const startBackdrop = backdropPainter();
+let quitUp = null;        /* the "Quit Orlis?" card, on Home (below) */
 let stillUp = false;      /* the "Still there?" card is what `lost` holds (it goes when someone moves, not just when someone is seen) */
 const idle = new IdleWatch();
 /* Phones (S1): the session for a game that uses them, this round's handle on it for the game, and the "Waiting for <name>'s phone" pill */
@@ -129,6 +130,7 @@ function go(next, build){
   if (scene && scene.leave) scene.leave();
   if (next !== 'results'){ pendingUnwrap = null; if (unwrapUp) unwrapUp.close(); }
   if (next !== 'play'){ giftRun = null; pauseVeil = 0; }
+  quitUp = null;                             /* (the page goes, and "Quit Orlis?" with it) */
   const was = mode;
   /* (the game is drawn with its players again, unless this is the results stage's own page: 0088) */
   showPlayers();
@@ -623,15 +625,40 @@ function openPause(){
   sfx.whoosh();
 }
 
+/* "Quit Orlis?" (the owner, 2026-12-15): Back on Home (Escape, Backspace, a remote's Back, a controller's B) asks, in the Windows app,
+   whether to close Orlis; Keep playing is lit first, so a child can't quit by accident. Back again, or Keep playing, closes the card.
+   Only on Home itself, with nothing else open over it: Back first closes whatever is open (the profile sheet, Cubo's closet, Home's own
+   menu), and a second Back then asks. (?quit=1 shows the card in a browser, for testing; Quit there just closes the card.) */
+const QUIT_TEST = /[?&]quit=1\b/.test(location.search);
+function closeQuit(){ if (!quitUp) return; sfx.back(); fadeOutLayer(quitUp); quitUp = null; cursor.reset(); }
+function openQuit(){
+  const app = appWindow();
+  if (!app && !QUIT_TEST) return;
+  sfx.whoosh();
+  quitUp = quitOverlay(closeQuit, () => {
+    if (!quitUp) return;
+    sfx.select?.();
+    const w = appWindow();
+    if (w) Promise.resolve().then(() => w.close()).catch(() => closeQuit());
+    else closeQuit();
+  });
+  document.body.classList.add('remote'); remote.lastKey++;
+  remote.mark(quitUp.__stay);
+}
+/* (true when Back on Home has something of Home's own to close first: a layer over it, one still fading away, or Home's own menu) */
+const homeBusy = () => !!document.querySelector('#ui > .screen.dim, #ui > .screen.out') || !!(scene && scene.back && scene.back());
+
 /* The remote's Back: in a game, pause it (Back again carries on); from
-   the scores or the camera check, home. */
+   the scores or the camera check, home; on Home, "Quit Orlis?". */
 remote.install(() => {
+  if (quitUp){ closeQuit(); return; }
   if (unwrapUp){ unwrapUp.skip(); return; }        /* (Back skips the unwrap, it does not leave the results) */
   if (mode === 'play' && !lost){ if (paused){ fadeOutLayer(paused); paused = null; cursor.reset(); } else openPause(); }
   else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
   else if (mode === 'results') toHomeFromGame();
   else if (mode === 'all') toMenuFromAll();
   else if (mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
+  else if (mode === 'menu' && !homeBusy()) openQuit();
 });
 /* A game controller (0101) presses the keys the remote does. Start pauses a game (and carries on from the pause card): the remote's Back, in a game only.
    While a round is being played (no pause card or still-there card up) the camera plays and only Start and B count: the sticks and the other buttons do nothing. */
