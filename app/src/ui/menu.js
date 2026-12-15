@@ -181,7 +181,7 @@ export function paint(pic, fn, t, sharp = 2){
 }
 
 /* The Windows app's own window, when the game is running inside it. */
-const appWindow = () => { const w = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.window; return w && w.getCurrentWindow ? w.getCurrentWindow() : null; };
+export const appWindow = () => { const w = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.window; return w && w.getCurrentWindow ? w.getCurrentWindow() : null; };
 
 /* The profile sheet, behind the profile face (top right of Home): who is playing and their family, then Profile ("Who's playing?",
    where a grown-up looks after the family), Settings and Sign out - in the same clean card as the rest. A click outside it closes it

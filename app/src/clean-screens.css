@@ -85,6 +85,8 @@
    The game blurred behind (main.js, as results and How to play do), Cubo small above, the big word, the game's name and the time left (or the card's own line), Keep playing (dark) and Home on the results
    stage's cream bar. The game's HUD is not drawn under it (main.js drawHUD). */
 .screen.dim.pause.gamecard{ display:flex; align-items:center; justify-content:center; background:rgba(26,20,52,.30); }
+/* "Quit Orlis?" over Home (main.js): Home is busy behind it, so the veil is deeper than over a paused game */
+.screen.dim.pause.gamecard.quitcard{ background:rgba(26,20,52,.6); }
 .pause .gcard{ position:static; left:auto; top:auto; transform:none; width:auto; max-width:none; padding:0; background:none; border-radius:0; box-shadow:none; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; margin-top:calc(var(--u)*-2); }
 .pause .gbcubo{ position:relative; right:auto; bottom:auto; top:auto; width:calc(var(--u)*17); height:calc(var(--u)*19); margin-bottom:calc(var(--u)*1.2); filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.4) rgba(8,4,28,.4)); }
 .pause .gcard h3{ margin:calc(var(--u)*1.4) 0 0; font:700 calc(var(--u)*3.2)/1.1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.1) rgba(20,14,50,.7); }
