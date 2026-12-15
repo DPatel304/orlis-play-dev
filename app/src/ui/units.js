@@ -1,7 +1,7 @@
 /* How a game's count is said: "1 balloon", "12 balloons" (U2). A game's `unit` is the plural ('balloons'); the singular comes from this
    list, or from dropping the final "s" ("ies" becomes "y"). Words that do not change (fruit) are listed too. */
 const ONE = {
-  leaves: 'leaf', stories: 'story', fruit: 'fruit', fish: 'fish', dice: 'die', cookies: 'cookie',
+  leaves: 'leaf', stories: 'story', fruit: 'fruit', fish: 'fish', dice: 'die', cookies: 'cookie', feet: 'foot',
   'bits of sky painted': 'bit of sky painted'
 };
 export function singular(unit){

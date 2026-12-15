@@ -45,7 +45,8 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
    (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, lastKnownPosition]
+/* (Big Swing, Apple Catch and Toy Works left LABS for Home on 2026-12-15 (the owner, 0176), so the season Featured picks that name them show for every family.) */
+export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, bigSwing, appleCatch, strikeAPose, lastKnownPosition]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -64,7 +65,7 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Garden Grow, a calm team cool-down game on the Spring meadow (docs/garden-grow/README.md): wave to make rain, flowers bloom; a test game until the owner has played it, 2026-12-14) */
 /* (Cubo's Board Game, a Spring party board game played between the family's own games (docs/cubo-board/README.md, 0171): jump to roll, lean at the forks, golden sunflowers;
    in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
-export const LABS = [tinyDash, ninjaCourse, glowBeats, bigSwing, paintPlane, strikeAPose, mirrorMe, moveTrain, appleCatch, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty25d, springSandbox, summerSandbox, hedgehogHollow, gardenGrow, cuboBoard, cuboBoard3d]
+export const LABS = [tinyDash, ninjaCourse, glowBeats, paintPlane, mirrorMe, moveTrain, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty25d, springSandbox, summerSandbox, hedgehogHollow, gardenGrow, cuboBoard, cuboBoard3d]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.

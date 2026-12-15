@@ -28,9 +28,9 @@ function players(n, leans = []){
 const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); };
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
-test('it is a Labs game, not on Home yet, read from the whole body (no hand dots)', () => {
-  assert.ok(LABS.some(g => g.id === 'apple-catch'));
-  assert.ok(!GAMES.some(g => g.id === 'apple-catch'));
+test('it is a Home game (left LABS 2026-12-15, 0176), read from the whole body (no hand dots)', () => {
+  assert.ok(!LABS.some(g => g.id === 'apple-catch'));
+  assert.ok(GAMES.some(g => g.id === 'apple-catch'));
   assert.deepEqual(game.moods, ['team']);
   assert.deepEqual(game.moves, ['lean']);
   assert.equal(game.noHands, true);
