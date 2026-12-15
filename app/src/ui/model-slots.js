@@ -12,6 +12,7 @@
    model (test/kit3d.test.mjs): the game takes the geometry from here and hands it to its scene, as it does with pictures. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { color } from '../games/assets/palette.js';
 
@@ -76,9 +77,11 @@ export function sceneToGeometry(root){
    beach and its things came in); a game only ever loads its own family. */
 const geos = {}, failed = {}, asked = {};
 let L = null;
+/* the loader for the model files: they are packed with meshopt (tools/pack-models.mjs, lossless, about a third smaller), so it carries the decoder */
+export const gltfLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 function load(slot){
   if (asked[slot] || !hasDom || !on || !MODEL_FILES[slot]) return; asked[slot] = true;
-  L ||= new GLTFLoader();
+  L ||= gltfLoader();
   L.load(MODEL_FILES[slot], (gl) => { try { geos[slot] = sceneToGeometry(gl.scene); } catch { failed[slot] = true; } }, undefined, () => { failed[slot] = true; });
 }
 /* start loading these slots now (a game that knows what it will ask for); with no list, every model (the old way, for tools) */

@@ -18,9 +18,8 @@
      tools/pterry-dinos3d.html?view=game&...&t=1.2   (&t: the frame's time, for a clip flying past)
    window.__ready is set when the picture is done. */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { color } from '../src/games/assets/palette.js';
-import { sceneToGeometry, MODEL_FILES } from '../src/ui/model-slots.js';
+import { sceneToGeometry, MODEL_FILES, gltfLoader } from '../src/ui/model-slots.js';
 import { LOOK, litMaterial, createPolish, col } from '../kit/3d.js';
 
 const q = new URLSearchParams(location.search), view = q.get('view') || 'sheet', OLD = q.get('old');
@@ -53,7 +52,7 @@ async function gameView(){
 }
 const cv = document.getElementById('c'), c = cv.getContext('2d');
 await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('600 20px Fredoka')]).catch(() => {});
-const L = new GLTFLoader();
+const L = gltfLoader();
 const glb = (url) => new Promise((ok) => L.load(url, (g) => ok(sceneToGeometry(g.scene)), undefined, () => ok(null)));
 const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const pilot = (id) => img(new URL(`../src/art/pilot/${id}.webp`, import.meta.url).href);
