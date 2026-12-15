@@ -1,4 +1,5 @@
-/* Square covers for the tiles of Home and All games (decision 0100): a game's cover art drawn square, its own title lettering inside the art (covers.js, the same five styles), no separate label.
+/* Square covers for the tiles of Home and All games (decision 0100): a game's cover art drawn square. Since 2026-12-14 (the owner: "make the titles consistent", mock-up D) the art carries no
+   painted title: the tile shows the game's name itself, in the app's font, bottom left, the same on every tile (clean-home.css .htile.covered .hname), so it is never cut off.
 
      squareSize()            the pixel size to draw them at: twice the tile's size on screen (1:1 tile about 290 px at 1920 x 1080, so 576), and more as the screen grows, so 4K stays crisp
      squareOf(g)             { cover, vacant, generated } | null: the cover as a data: URL (JPEG), `vacant` the cover without the piece that pops out of it (a game whose recipe has one), if it is made yet
@@ -6,7 +7,7 @@
      makeSquares(games, cb)  make the missing ones one at a time between frames, cb(g) as each is ready; { stop() }
 
    A built-in game draws its own art in the square (covers.js); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
-   generated art in its look's colours, with the title on it as every cover has. A generated stand-in gives way to the real picture once that has been saved. */
+   generated art in its look's colours (no painted title: the tile names it). A generated stand-in gives way to the real picture once that has been saved. */
 import { makeCover, hasArt, generatedArt, popoutOf } from './covers.js';
 import { shotImage, looks } from './shots.js';
 import { madeCover } from '../create/made-game.js';
@@ -27,7 +28,7 @@ const url = (cv) => { try { return cv.toDataURL('image/jpeg', 0.86); } catch { r
 export function squareOf(g, size = squareSize()){
   if (!g) return null;
   if (g.made && g.made.creation){
-    const u = madeCover(g.made.creation, size, size, { title: true });
+    const u = madeCover(g.made.creation, size, size, { title: false });
     return u ? { cover: u, vacant: null, generated: false } : null;
   }
   const e = kept.get(keyOf(g, size));
@@ -44,14 +45,14 @@ export function makeSquare(g, size = squareSize()){
     if (hasArt(g.id)){
       made = makeCover(g, { w: size, h: size });
       const rec = popoutOf(g.id);
-      if (made && rec && rec.vacate){ const v = makeCover(g, { w: size, h: size, vacant: true }); vac = v && url(v.cover); }
+      if (made && rec && rec.vacate){ const v = makeCover(g, { w: size, h: size, vacant: true }); vac = v && url(v.art); }
     } else {
       const im = shotImage(g);
       generated = !im;
       made = makeCover(g, { art: im || generatedArt(looks(g), size, size), accent: g.accent, w: size, h: size });
     }
   } catch { made = null; }
-  const cover = made && url(made.cover);
+  const cover = made && url(made.art);        /* (the art without its painted title: the tile names the game) */
   if (!cover) return null;
   const e = { cover, vacant: vac, generated };
   kept.set(keyOf(g, size), e);
