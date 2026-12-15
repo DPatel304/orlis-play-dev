@@ -57,6 +57,7 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
     press('ArrowLeft');
     assert.equal(remote.cur, cubo);
     press('ArrowUp');
+    assert.equal(remote.cur, cubo, 'Up stays on Cubo (no face top right on the bento Home since 2026-12-15)');
     assert.equal(account.current.id, 'p2', 'Up on Cubo does not change the player (switching players is in the closet)');
   } finally { page.leave(); }
 });

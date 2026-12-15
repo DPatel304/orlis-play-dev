@@ -69,3 +69,21 @@ test('the wide spot can hold a given game (Cubo\'s Board Game, 2026-12-14) in pl
   assert.ok(!box.some(i => i.kind === 'slot'), 'no Make a game tile');
   assert.equal(box.filter(i => i.g && i.g.id === 'cubo-board').length, 1, 'once');
 });
+
+test('NEW tags: nothing is new the first time; a game that shows up later is new for a week, until it is played', async () => {
+  const { newMarks, NEW_DAYS } = await import('../src/ui/home-model.js');
+  const day = 864e5, t0 = 1e12;
+  const a = newMarks({ ids: ['a', 'b'], seen: null, now: t0 });
+  assert.deepEqual(a.seen, { a: 0, b: 0 }); assert.equal(a.tag.size, 0);
+  const b = newMarks({ ids: ['a', 'b', 'c'], seen: a.seen, now: t0 + day });
+  assert.deepEqual([...b.tag], ['c']); assert.equal(b.seen.c, t0 + day);
+  assert.equal(newMarks({ ids: ['c'], seen: b.seen, played: { c: t0 }, now: t0 + 2 * day }).tag.size, 0, 'played: not new');
+  assert.equal(newMarks({ ids: ['c'], seen: b.seen, now: t0 + (NEW_DAYS + 1) * day }).tag.size, 0, 'a week on: not new');
+});
+
+test('the bento Home ends with a Grown-ups row holding one Settings tile', async () => {
+  const { homeRows } = await import('../src/ui/home-model.js');
+  const rows = homeRows({ bento: [{ kind: 'surprise', slot: 'tall' }], settings: true });
+  assert.deepEqual(rows.at(-1), { id: 'grownups', title: 'Grown-ups', items: [{ kind: 'settings' }] });
+  assert.ok(!homeRows({ bento: [{ kind: 'surprise', slot: 'tall' }] }).some(r => r.id === 'grownups'));
+});
