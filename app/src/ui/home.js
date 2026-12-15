@@ -53,6 +53,7 @@ import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
 import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
+import { challengeNow, daysLeft } from './family-challenge.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
 import { layout as storeLayout, newer } from './store.js';
@@ -180,7 +181,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
-  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), discover: false, make: canMake, wide: BOARD, all: !!nav.all }), gifts: giftTiles, fresh, discover: false,
+  } else if (bentoOn) rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), discover: false, make: canMake, wide: BOARD, all: !!nav.all,
+    challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) }), gifts: giftTiles, fresh, discover: false,
     moods: moodItems({ pool: pool.concat(madeGames), played, last: lastId, unique: true }), made: madeItems({ made: madeGames, open: canMake }), testing: week.drafts || [] });
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
@@ -349,6 +351,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.appendChild(presentEl({ n: 1 }));
     } else if (item.kind === 'all'){
       el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
+    } else if (item.kind === 'challenge'){
+      /* the Family challenge (ui/family-challenge.js): this week's shared goal, how far the family has got, and the days left; the challenge's game's cover on the right */
+      const c = item.ch, g = c.game && pool.find(x => x.id === c.game);
+      el.classList.add('chal'); if (c.done) el.classList.add('done');
+      el.querySelector('.hname').textContent = c.done ? 'You did it!' : c.text;
+      el.insertAdjacentHTML('beforeend', `<span class="chk">Family challenge</span><span class="chn">${c.done ? c.text : `${c.n} of ${c.goal}`} · ${daysLeft(c)}</span><span class="chbar"><i style="width:${Math.round(100 * c.n / c.goal)}%"></i></span>`);
+      if (g){ const cv = h('span', 'chcov'); const e = squareOf(g); if (e && e.cover) cv.style.backgroundImage = `url(${e.cover})`; t.chg = g; t.chcov = cv; el.appendChild(cv); }
+      else el.insertAdjacentHTML('beforeend', `<span class="chcov star" aria-hidden="true">${icon('star')}</span>`);
+      el.setAttribute('aria-label', `Family challenge: ${c.text}. ${c.n} of ${c.goal}, ${daysLeft(c)}`);
     } else if (item.kind === 'settings'){
       /* the Grown-ups row's Settings tile (2026-12-15): opens the profile sheet that Cubo's face top right used to open */
       el.classList.add('settings'); el.querySelector('.hname').textContent = 'Settings';
@@ -571,7 +582,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const surprise = () => { const list = pool.filter(x => x.id !== lastId); const any = list.length ? list : pool; return any.length ? any[Math.floor(Math.random() * any.length)] : null; };
   async function activate(t){
     if (going || getting || sheet) return;
-    const it = t.item;
+    let it = t.item;
     focusAt({ row: t.row, col: t.col }, { quiet: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
@@ -580,6 +591,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (it.kind === 'giftbox'){ const r = rows.findIndex(x => x.id === 'gifts'); return r >= 0 && focusAt({ row: r, col: 0 }, { remote: true }); }
     if (it.kind === 'slot') return nav.create && nav.create();
     if (it.kind === 'settings') return openMe();
+    /* the Family challenge: its game, or (a challenge any game counts for) All games */
+    if (it.kind === 'challenge'){ const cg = it.ch.game && pool.find(x => x.id === it.ch.game); if (!cg) return nav.all ? nav.all() : null; it = { kind: 'game', g: cg }; }
     /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
     if (it.kind === 'gift' && it.any) return nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
     if (it.kind === 'test') return tryDraft(it.d);
@@ -765,7 +778,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   bakeT = setTimeout(bakeNext, 1800);
   /* the pictures still to make (one at a time, between frames) */
   const gamesHere = [...new Map(items.filter(t => t.item.g && !t.item.g.made).map(t => [t.item.g.id, t.item.g])).values()];
-  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any || t.fan){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, t.fan || pool); } });
+  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.chg && t.chg.id === g.id){ const e = squareOf(g); if (e && e.cover) t.chcov.style.backgroundImage = `url(${e.cover})`; } else if (t.item.any || t.fan){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, t.fan || pool); } });
   /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
   const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });

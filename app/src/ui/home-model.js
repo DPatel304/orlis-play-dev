@@ -89,10 +89,13 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
        m1   m2   wide wide       tall  Surprise me (a game picked at random);  m1, m2  more of the family's games, the latest played first
                                  wide  `wide` (a game: Cubo's Board Game, the owner, 2026-12-14: "Change make a game with the board game"), else Make a game for a
                                        player who may make one, else one more of the family's games
+                                       (`challenge`, this week's Family challenge, takes the wide spot before either)
    Every game is also in the grid below the box (home.js, gridY).
      play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages;  wide  a game for the wide spot, or null */
 export const BENTO_SLOTS = ['big', 'top', 'f1', 'tall', 'm1', 'm2', 'wide'];
-export function bentoItems({ play = [], featured = [], discover = false, make = false, wide = null, all = false } = {}){
+export function bentoItems({ play = [], featured = [], discover = false, make = false, wide = null, all = false, challenge = null } = {}){
+  /* the Family challenge (the owner, 2026-12-15: "family challenge on the bottom right long one"; ui/family-challenge.js) takes the wide spot before a wide game or Make a game */
+  if (challenge){ wide = null; make = false; }
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && i.g.id === wide.id));
   if (wide) make = false;
   if (!games.length) return [];
@@ -112,11 +115,13 @@ export function bentoItems({ play = [], featured = [], discover = false, make = 
      Surprise me), else Surprise me */
   if (all) out.push({ kind: 'all', slot: 'tall' });
   else if (games.length > 1) out.push({ kind: 'surprise', slot: 'tall' });
-  const more = games.filter(i => !used.has(i.g.id)).slice(0, make || wide ? 2 : 3);
+  const held = make || wide || challenge;
+  const more = games.filter(i => !used.has(i.g.id)).slice(0, held ? 2 : 3);
   const spots = ['m1', 'm2', 'wide'].filter(sl => !out.some(o => o.slot === sl));
-  more.slice(0, spots.length - (make || wide ? 1 : 0)).forEach((i, k) => take({ kind: 'game', g: i.g }, spots[k]));
+  more.slice(0, spots.length - (held ? 1 : 0)).forEach((i, k) => take({ kind: 'game', g: i.g }, spots[k]));
   if (make) out.push({ kind: 'slot', slot: 'wide' });
   if (wide) take({ kind: 'game', g: wide }, 'wide');
+  if (challenge) out.push({ kind: 'challenge', slot: 'wide', ch: challenge });
   /* (in template order: top before f1) */
   return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
 }
