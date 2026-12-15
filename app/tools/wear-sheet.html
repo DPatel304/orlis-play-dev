@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wear sheet</title>
+<style>
+  @font-face{ font-family:"Fredoka"; font-weight:300 700; font-display:block; src:url(../src/fonts/fredoka.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; }
+  canvas{ display:block; }
+</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* The wear sheet (docs/accessories.md): every accessory Cubo can wear, as each kind of game draws it, side by side: the 2D Cubo (menus and 2D games),
+   the 3D Cubo from the front and from behind (Run games, Tumble Town, Cubo's Board Game, the sandboxes) and Ninja Course's three-quarter Cubo.
+     tools/wear-sheet.html[?only=id,id]      window.__ready is set when the picture is done (tools/wear-sheet.mjs saves it) */
+import * as THREE from 'three';
+import '../src/ui/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { body } from '../src/ui/avatar-art.js';
+import { CUBO } from '../src/ui/look.js';
+import { ACCESSORIES } from '../src/ui/accessories.js';
+import { LOOK, createStudio, buildCharacter, poseCharacter, faceTo, disposeCharacter, MODELS3D } from '../src/kit3d/index.js';
+import { drawSide } from '../src/games/ninja-course/figure-side.js';
+
+const q = new URLSearchParams(location.search), only = (q.get('only') || '').split(',').filter(Boolean);
+const items = ACCESSORIES.filter(a => !only.length || only.includes(a.id));
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+await document.fonts.load('700 20px Fredoka').catch(() => {});
+const TILE = 'sky.horizon', TW = 200, TH = 230, COLS = 2, CELL_W = 940, CELL_H = TH + 62, TOP = 120;
+const label = (x, y, text, size, weight = 600, fill = 'shade.ink', align = 'left') => { c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); };
+const tile = () => { const o = document.createElement('canvas'); o.width = TW; o.height = TH; const g = o.getContext('2d'); g.fillStyle = color(TILE); g.fillRect(0, 0, TW, TH); return [o, g]; };
+const lookOf = (a) => ({ ...CUBO, wear: { [a.slot]: a.id } });
+
+function twoD(a){ const [o, g] = tile(); body(g, TW / 2, TH * 0.9, TH * 0.6, lookOf(a), 0, 'stand'); return o; }
+function ninja(a){ const [o, g] = tile(); drawSide(g, TW / 2 - 10, TH * 0.9, TH * 0.6, lookOf(a), 'run', 0.1, { fx: false }); return o; }
+function threeD(a, view){
+  const S = createStudio(LOOK, { W: TW, H: TH, fov: 24, bg: TILE });
+  const R = buildCharacter(LOOK, lookOf(a)); faceTo(R, view);
+  if (view === 'back') R.turner.rotation.y = 0.5; else R.turner.rotation.y = Math.PI - 0.35;
+  for (let k = 0; k <= 90; k++) poseCharacter(R, LOOK, { X: 0, Z: 0, t: 0.3, pose: 'stand', air: 0, scale: 1 }, 1 / 60);
+  S.add(R.root); S.blob(0, 0, 0.45);
+  const box = new THREE.Box3(new THREE.Vector3(-0.55, 0, -0.4), new THREE.Vector3(0.55, 1.55, 0.4)), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const cam = S.camera, fov = cam.fov * Math.PI / 180, need = Math.max(size.y, size.x / (TW / TH)) * 1.1, d = need / 2 / Math.tan(fov / 2) + size.z / 2;
+  cam.position.set(mid.x, mid.y + d * 0.14, mid.z + d); cam.lookAt(mid.x, mid.y, mid.z); cam.updateMatrixWorld(true);
+  S.render(); const [o, g] = tile(); g.drawImage(S.canvas, 0, 0, TW, TH); S.dispose(); return o;
+}
+
+cv.width = 40 + COLS * CELL_W; cv.height = TOP + Math.ceil(items.length / COLS) * (CELL_H + 12) + 20;
+c.fillStyle = color('shade.paper'); c.fillRect(0, 0, cv.width, cv.height);
+label(30, 56, 'What Cubo wears, in every kind of game', 38, 700);
+label(30, 96, 'Each item: the 2D Cubo (menus, 2D games), the 3D Cubo from the front and from behind, and Ninja Course\'s Cubo.', 20, 500, 'shade.inkSoft');
+const missing = [];
+items.forEach((a, i) => {
+  const x = 20 + (i % COLS) * CELL_W, y = TOP + Math.floor(i / COLS) * (CELL_H + 12);
+  c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(x, y, CELL_W - 20, CELL_H, 16); c.fill();
+  label(x + 18, y + 36, a.id, 24, 700); label(x + CELL_W - 40, y + 36, a.slot === 'face' ? 'eyes' : a.slot, 18, 600, 'shade.inkSoft', 'right');
+  if (!MODELS3D[a.id]) missing.push(a.id);
+  [['2D', twoD(a)], ['3D front', threeD(a, 'front')], ['3D back', threeD(a, 'back')], ['Ninja', ninja(a)]].forEach(([k, im], j) => {
+    const tx = x + 14 + j * (TW + 22), ty = y + 50; c.drawImage(im, tx, ty);
+    label(tx + 8, ty + 22, k, 15, 700, 'shade.inkSoft');
+  });
+});
+window.__info = { items: items.length, missing };
+window.__ready = true;
+</script>
+</body></html>

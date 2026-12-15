@@ -22,7 +22,7 @@ Redraw them with `cd app && node tools/ninja-course-mock.mjs` (it serves the app
 
 ## The look, and the rules it keeps
 
-- **2D kit only** (0074, 0076), the plain cube character in the four band colours (blue, green, yellow, pink), no accessories, no hair, no cheeks (0073, 0075). The ghost is the same character drawn at 40% opacity.
+- **2D kit only** (0074, 0076), the plain cube character in the four band colours (blue, green, yellow, pink), no hair, no cheeks (0073, 0075); it wears what the child wears, with the kit's own accessory drawings (0172). The ghost is the same character drawn at 40% opacity.
 - **Palette by name only** (0040). No raw colour codes in the art.
 - **Thin ink edge on characters only**: the players, the ghost and the cat. Obstacles and scenery have no edge (0041). The sun is upper left, so light is on the left of every shape and the shade and cast shadows fall right and down.
 - **Obstacles use the three object colours** (0078): purple, orange, teal (the cushions, the buckets, the pool, the noodle bar), plus plain cardboard and wood. So no obstacle can be taken for a player. The band colours appear only on players: the character, the face in the HUD, and each lane's start flag. The scenery is paler and calmer than the players and the obstacles: a mint house, a white fence, pale lawn, sky.

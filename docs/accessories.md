@@ -1,0 +1,40 @@
+# Cubo's accessories: add one once, see it everywhere
+
+Cubo can wear one item in each of four spots: a **hat**, something on the **eyes**, something round the **neck**, and something on the **back**
+(decisions [0106](decisions/0106-weekly-gifts-unlock-cubo-accessories.md), [0107](decisions/0107-weekly-gifts-the-owners-details.md),
+[0172](decisions/0172-every-cubo-wears-the-accessories.md)). What a child wears is on their profile (`profile.wear`, e.g. `{ hat: 'beanie', neck: 'scarf' }`),
+and every Cubo in Orlis reads it from the look (`wornOf(look)`):
+
+| Cubo | where it is drawn | where its accessories come from |
+|---|---|---|
+| The 2D Cubo: menus, Home, results, every 2D game | `app/src/ui/avatar-art.js` | the 2D drawing in `app/src/ui/accessories.js` |
+| Ninja Course's three-quarter Cubo | `app/src/games/ninja-course/figure-side.js` | the same 2D drawing, turned three-quarters |
+| The 3D Cubo: Tiny Dash and the other Run games, Tumble Town, Cubo's Board Game, the sandboxes | `app/src/kit3d/character.js` | the 3D model in `app/src/kit3d/accessories3d.js` |
+
+So a new item is **one 2D drawing and one small 3D model**. Nothing in any game changes.
+
+## Adding an item (five new hats, say)
+
+1. **Draw it in 2D.** In `app/src/ui/accessories.js`, add `{ id: 'my-hat', slot: 'hat' }` to `ACCESSORIES` (slot: `hat`, `face` for the eyes, `neck` or
+   `back`) and a drawer under the same id in `DRAW`, in the chunky ink-edged look of the others. Palette colours by name only, never a band colour (0106).
+   Hats also get a height in `HAT_UP`; back items with a part behind the body go in `BACK_ITEMS`.
+2. **Give it its 3D model.** In `app/src/kit3d/accessories3d.js`, add an entry under the same id to `MODELS3D`: `on: 'head'` for a hat or eyes, `'body'`
+   for the neck or back, and `build(p, at)` that adds a few rounded blocks, spheres, cones, cylinders or rings (`p.rb`, `p.sp`, `p.cn`, `p.cy`, `p.to`) in the
+   same palette colours as the 2D drawing. `at` says where the head's or the torso's top, front and back are (the character faces -z). Keep it light (the
+   test allows a few thousand triangles); glasses are frames only, so Cubo's eyes show through.
+3. **Add it to the server's list.** `server/src/gifts.js` has the same list in the order the weekly gifts give them out.
+4. **Check it.** `cd app && npm test` (the item must have a 3D model on the right part, build in every pose, and show on Ninja Course's Cubo:
+   `test/accessories-3d.test.mjs`). Then look at it on every Cubo, side by side:
+
+   ```
+   cd app && npx vite --port 5592 --strictPort &
+   DRAW_URL=http://127.0.0.1:5592/ node tools/wear-sheet.mjs my-hat,other-hat --out wear-sheet.jpg
+   ```
+
+   Each item gets four pictures: the 2D Cubo, the 3D Cubo from the front and from behind (Run games show Cubo from behind, so the back matters), and Ninja
+   Course's Cubo.
+
+## Colours
+
+The body's colour always comes from the look (`look.colour`), the same for every Cubo, so changing a child's colour in the closet changes every Cubo and
+leaves what they wear alone. Accessories have their own fixed palette colours, the same in 2D and 3D.

@@ -67,7 +67,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 
 ## 5. Avatars and the screen around a game
 
-`Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `handsMode`, `PAGE_S` (page transition time).
+`Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront` (what a child wears, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
 
 ## 6. Game types
 
@@ -111,7 +111,7 @@ Use it as `const { kidBody, drawKid } = CubeKid;`.
 ## 3D (`app/kit/3d.js`)
 
 All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,
-camera mapping, the director, run art, the polish kit, the studio. Plus the stage: `loadThree`, `Stage`, `WORLD_H`,
+camera mapping, the director, run art, the polish kit, the studio. The 3D Cubo wears what the child wears (`MODELS3D`, `wearParts`, `lookKey`: [accessories.md](accessories.md)). Plus the stage: `loadThree`, `Stage`, `WORLD_H`,
 `FG_Z`, `toWorld`, `fromWorld`, and `strong` (a strong colour by palette name).
 
 ## Not yet in the kit
