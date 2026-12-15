@@ -161,3 +161,10 @@ test('eggs: the most eggs at the end get a bonus golden sunflower each (ties all
   assert.deepEqual(r.sunflowers, { 0: 2, 1: 2, 2: 1 });
   const none = new Rules([0], () => 0.3, makeBoard()); assert.deepEqual(none.bonus(), []); assert.equal(none.sunflowers[0], 0);
 });
+
+test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => {
+  players(1);
+  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
+  assert.equal(game3d.create(1, { games: GAMESET }).lookName, '3d');
+  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
+});
