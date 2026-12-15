@@ -25,7 +25,8 @@ export const THINGS = [
 export default createSandboxGame({
   id: 'summer-sandbox', name: 'Summer Sandbox', theme: 'summer', accent: 'beach.umbrella',
   place: (opts) => createSummer3D(opts),
-  world: () => (model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null),
+  world: () => (model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')],
+    dressing: { palm: model('summer-palm'), shell: model('summer-shell'), starfish: model('summer-starfish') } } : null),   /* (the sunny look's palms, shells and starfish, 2026-12-15) */
   /* (Cubo starts on the open sand between the hedge and the fence: the default spot, x = -2, is inside this beach's hedge, where Cubo could not walk out
      without a jump - the overnight playtest, 2026-12-14) */
   start: [0.4, 0],

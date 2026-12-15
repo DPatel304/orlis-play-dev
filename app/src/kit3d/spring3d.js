@@ -16,6 +16,7 @@ import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture, Gove
 import { createPolish, POLISH_TIERS, pictureSize, skyFog } from './polish.js';
 import { col, shapes, Parts, disposeTree } from './geo.js';
 import { pictureHouse } from './picture-house.js';
+import { SUNNY, sunnyPlace } from './sunny.js';
 
 const TAU = Math.PI * 2;
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -37,7 +38,14 @@ export const SPRING3D = {
   cloud: { white: 'shade.card', under: 'sky.mist' },
   sun: { col: 'sky.sunGlow', at: [-60, 48, -150], r: 9 },
   clouds: [[-48, 34, -140, 26], [8, 42, -160, 20], [52, 30, -135, 14], [-12, 26, -120, 10]],     /* x, y, z, width */
-  house: { at: [-11, -12], turn: -0.35, size: 0.85 }                                                /* the painted-picture house (picture-house.js), when the game hands in its pictures */
+  house: { at: [-11, -12], turn: -0.35, size: 0.85 },                                               /* the painted-picture house (picture-house.js), when the game hands in its pictures */
+  /* the sunny painted look's dressing on the Blender meadow (sunny.js, the owner's pick 2026-12-15): grass tufts, flower clumps, soft light and shade patches; never on the lane */
+  dress: {
+    tufts: [{ n: 1400, area: [-24, 24, -10, 9], colours: ['meadow.fresh', 'meadow.grass', 'meadow.lawn'], size: [0.7, 1.4], blades: 4, h: 0.2, w: 0.028, lean: 0.5 }],
+    flowers: { n: 140, area: [-22, 22, -9, 8], colours: ['shade.card', 'toy.yellow', 'toy.pink', 'touch.skyBlue', 'toy.orange'], size: [0.6, 0.9] },
+    patches: { n: 70, area: [-26, 26, -12, 10], colours: ['meadow.deep', 'meadow.haze'], size: [1.5, 4.5], squash: [0.4, 0.8], opacity: 0.18 }
+  },
+  shadowTint: ['meadow.deep', 0.45]                                                                  /* the sun's shadows on the meadow: its deep green, this much of it */
 };
 
 /* a hill: a squashed half sphere */
@@ -79,7 +87,7 @@ export function meadowH(x, z){
 /* world: the Spring meadow made in Blender (tools/blender/spring-meadow.py; the owner, 2026-12-13, Pop Party 3D "using blender"), handed in by the game
    as geometries (kit model(): { meadow, clouds: [a, b] }) with the light baked into their colours. Given, it replaces the code's ground, hills, trees,
    flowers and clouds, drawn unlit (the painted look; the kit itself still loads no model file). */
-export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true, shadows = false, dpr = 1, world = null, sky: ownSky = true } = {}){
+export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed = 7, fov = 40, antialias = true, shadows = false, dpr = 1, world = null, sky: ownSky = true, sunny = true } = {}){
   const S = SPRING3D, r = rng(seed), scene = new THREE.Scene(), l = look.light;
   /* the sky: a dome from the high blue down to the pale horizon (fog off: it IS the far colour) */
   const dome = new THREE.SphereGeometry(400, 32, 16), n = dome.attributes.position.count, dc = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Color();
@@ -141,6 +149,9 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
     ground.visible = hills.visible = things.visible = false; feet.length = 0;
     meadowMesh = new THREE.Mesh(W3.meadow.clone(), flat); scene.add(meadowMesh);
   }
+  /* the sunny painted look (sunny.js): on the Blender meadow only (the code meadow is the fallback, kept as it was) */
+  let sunnyL = null;
+  if (W3 && sunny) sunnyL = sunnyPlace({ scene, renderer: null, sun, ground: meadowMesh, dome: ownSky ? sky : null, tint: col(S.shadowTint[0]).multiplyScalar(S.shadowTint[1]), plan: S.dress });
 
   /* the clouds and the sun: the 2D games' painted pictures on camera-facing cards when the game hands them in, else built in code */
   const cards = [], texs = [];
@@ -188,20 +199,22 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
   const applyTier = () => {
     if (!renderer) return; const t = gov.cfg; pix = pictureSize(me.W, me.H, me.dpr, t);
     renderer.setSize(pix.pw, pix.ph, false); polish.resize(pix.pw, pix.ph, t);
+    if (sunnyL){ sunnyL.tier(t); return; }
     renderer.shadowMap.enabled = shadows && t.shadow > 0; sun.castShadow = renderer.shadowMap.enabled; if (sun.castShadow){ sh.mapSize.set(t.shadow, t.shadow); if (sh.map){ sh.map.dispose(); sh.map = null; } }
   };
   if (renderer){
     renderer.shadowMap.enabled = shadows;
     renderer.setSize(pix.pw, pix.ph, false);
-    polish = createPolish(renderer); polish.resize(pix.pw, pix.ph, gov.cfg);
+    polish = createPolish(renderer, sunnyL ? { look: SUNNY.polish } : undefined); polish.resize(pix.pw, pix.ph, gov.cfg);
     polish.environment(scene, { top, horizon: hor, ground: col('meadow.grass'), sun: col(l.sun), sunDir: sun.position.clone().normalize(), hemi });
+    if (sunnyL){ sunnyL.use(renderer); sunnyL.tier(gov.cfg); }
   }
 
   const me = {
-    scene, camera, canvas, renderer, W, H, dpr, dead: false, meadow: meadowMesh, ground: meadowH, gov, blobGeo, blobMat,
+    scene, camera, canvas, renderer, W, H, dpr, dead: false, meadow: meadowMesh, ground: meadowH, gov, blobGeo, blobMat, sunny: sunnyL,
     stats: { calls: 0, triangles: 0, frameMs: 16 },
-    add(o){ scene.add(o); return o; },
-    blob(x, z, rr){ const b = new THREE.Mesh(blobGeo, blobMat); b.position.set(x, meadowH(x, z) + 0.02, z); b.scale.set(rr, 1, rr); b.renderOrder = 1; scene.add(b); return b; },
+    add(o){ scene.add(o); if (sunnyL) sunnyL.add(o); return o; },
+    blob(x, z, rr){ const b = new THREE.Mesh(blobGeo, blobMat); b.position.set(x, meadowH(x, z) + 0.02, z); b.scale.set(rr, 1, rr); b.renderOrder = 1; scene.add(b); if (sunnyL) sunnyL.blob(b); return b; },
     /* the game's canvas changed size */
     resize(w, h, d = me.dpr){
       if (w === me.W && h === me.H && d === me.dpr) return me;
@@ -220,6 +233,7 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
     render(t = 0){
       if (!renderer) return false;
       cards.forEach((s, i) => { if (i < S.clouds.length) s.position.x = S.clouds[i][0] + Math.sin(t * 0.04 + i * 2) * 4; });
+      if (sunnyL) sunnyL.follow(camera.position.x);
       polish.render(scene, camera);
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
       if (lastNow){ const f = now - lastNow; me.stats.frameMs += (Math.min(f, 200) - me.stats.frameMs) * 0.1; if (gov.frame(f)) applyTier(); }
@@ -231,6 +245,7 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
       disposeTree(scene); for (const t of texs) t.dispose(); blobGeo.dispose(); blobMat.dispose(); if (blobMap) blobMap.dispose();
       if (sun.shadow.map) sun.shadow.map.dispose();
       if (polish) polish.dispose();
+      if (sunnyL) sunnyL.dispose();
       scene.clear();
       if (renderer){ try { renderer.dispose(); renderer.forceContextLoss(); } catch { /* gone */ } }
       if (canvas){ try { canvas.width = 1; canvas.height = 1; } catch { /* a fake */ } }

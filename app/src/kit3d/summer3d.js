@@ -14,6 +14,7 @@ import { LOOK } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture, Governor } from './gl.js';
 import { createPolish, POLISH_TIERS, pictureSize, skyFog } from './polish.js';
 import { col, disposeTree } from './geo.js';
+import { SUNNY, sunnyPlace, painted } from './sunny.js';
 
 /* Summer as data: the colours (palette names, the 2D Summer theme's) and where things stand */
 export const SUMMER3D = {
@@ -23,7 +24,23 @@ export const SUMMER3D = {
   seaY: -0.14,
   sun: { at: [-70, 40, -170], r: 10 },
   clouds: [[-52, 30, -160, 26], [12, 40, -180, 20], [56, 27, -150, 14], [-14, 22, -140, 10]],     /* x, y, z, width */
-  cloud: { white: 'shade.card' }
+  cloud: { white: 'shade.card' },
+  /* the sunny painted look's dressing on the Blender beach (sunny.js, the owner's pick 2026-12-15): palms, shells and starfish (the models the game
+     hands in: world.dressing), beach grass on the dunes and the sides, soft ripples of darker sand; never on the lane */
+  dress: (D = {}) => ({
+    models: [
+      { geo: D.palm, at: [[-16, -4.5, 1.3, 0.3], [16.8, -4.2, 1.4, -0.5], [6.5, -5.6, 1.0, 2.2]] },
+      { geo: D.shell, at: [[-14.2, 3.1, 0.45, 0.4, 1], [-7.4, 4.6, 0.4, 2.1, 1], [-4.8, -1.9, 0.36, 1.2, 1], [2.6, 3.8, 0.45, 4.2, 1], [6.9, 2.2, 0.24, 0.9, 1], [10.6, 4.9, 0.45, 3.3, 1]] },
+      { geo: D.starfish, at: [[-12.1, 5.0, 0.28, 0.2, 1], [-2.2, 3.6, 0.24, 1.4, 1], [4.8, 5.4, 0.3, 2.9, 1], [9.2, -1.7, 0.22, 0.6, 1], [14.1, 5.6, 0.28, 3.8, 1], [-8.8, -1.8, 0.24, 2.2, 1]] }
+    ],
+    tufts: [
+      { n: 260, area: [-30, 30, 10, 20], tint: 'meadow.leaf', blades: 4, h: 0.6, w: 0.025, lean: 0.3 },
+      { n: 160, area: [-30, -18, -4, 12], tint: 'meadow.leaf', blades: 4, h: 0.6, w: 0.025, lean: 0.3 },
+      { n: 160, area: [18, 30, -4, 12], tint: 'meadow.leaf', blades: 4, h: 0.6, w: 0.025, lean: 0.3 }
+    ],
+    patches: { n: 50, area: [-24, 24, -5, 13], colours: ['beach.sandDeep', 'shade.card'], size: [1, 3.5], squash: [0.3, 0.45], opacity: 0.35 }
+  }),
+  shadowTint: ['beach.sandDeep', 0.55]                    /* the sun's shadows on the sand: its deep sand colour, this much of it */
 };
 
 /* the ten Summer things in 3D (the beach stall, after the painted awning, took the place of the bucket and spade, which had no 2D piece: look sheet 2026-12-13) (tools/blender/summer-beach.py), each a model slot standing on y = 0 and facing the camera, with the 2D piece it matches */
@@ -42,7 +59,7 @@ export function beachH(x, z){
   return h + dune + side;
 }
 
-export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov = 40, antialias = true, dpr = 1, world = null, sky: ownSky = true } = {}){
+export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov = 40, antialias = true, dpr = 1, world = null, sky: ownSky = true, sunny = true } = {}){
   const S = SUMMER3D, scene = new THREE.Scene(), l = look.light, c = new THREE.Color();
   /* the sky: a dome from the beach's blue down to its pale horizon */
   const top = col(S.sky.top), hor = col(S.sky.horizon);
@@ -57,9 +74,11 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
   const sun = new THREE.DirectionalLight(col(l.sun), l.sunI); sun.position.set(-18, 26, 14); sun.target.position.set(0, 0, -6); scene.add(sun, sun.target);
 
   /* the beach: Blender's (unlit, baked light), or the code one (lit): sand with a wet edge, a foam line, the sea from the shore to the horizon */
-  let beachMesh = null;
+  let beachMesh = null, sunnyL = null;
   if (world && world.meadow){
     beachMesh = new THREE.Mesh(world.meadow.clone(), new THREE.MeshBasicMaterial({ vertexColors: true })); scene.add(beachMesh);
+    /* the sunny painted look (sunny.js): on the Blender beach only (the code beach is the fallback, kept as it was) */
+    if (sunny) sunnyL = sunnyPlace({ scene, renderer: null, sun, ground: beachMesh, dome: ownSky ? sky : null, tint: col(S.shadowTint[0]).multiplyScalar(S.shadowTint[1]), plan: S.dress(world.dressing), heightAt: beachH });
   } else {
     const lit = litMaterial(look), flat = new THREE.MeshBasicMaterial({ vertexColors: true }), part = (geo, f, mat = lit) => { const p = geo.attributes.position, cc = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++){ f(p.getX(i), p.getZ(i), c); p.setY(i, f.h ? f.h(p.getX(i), p.getZ(i)) : p.getY(i)); cc.set([c.r, c.g, c.b], i * 3); } geo.setAttribute('color', new THREE.BufferAttribute(cc, 3)); geo.computeVertexNormals(); return new THREE.Mesh(geo, mat); };
     const sand = new THREE.PlaneGeometry(96, 43, 64, 40); sand.rotateX(-Math.PI / 2); sand.translate(0, 0, 8.5);
@@ -100,20 +119,21 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
   const gov = new Governor({ tiers: POLISH_TIERS }); let pix = pictureSize(W, H, dpr, gov.cfg);
   const canvas = makeCanvas(pix.pw, pix.ph), renderer = makeRenderer(canvas, look, antialias);
   let polish = null, lastNow = 0;
-  const applyTier = () => { if (!renderer) return; pix = pictureSize(me.W, me.H, me.dpr, gov.cfg); renderer.setSize(pix.pw, pix.ph, false); polish.resize(pix.pw, pix.ph, gov.cfg); };
+  const applyTier = () => { if (!renderer) return; pix = pictureSize(me.W, me.H, me.dpr, gov.cfg); renderer.setSize(pix.pw, pix.ph, false); polish.resize(pix.pw, pix.ph, gov.cfg); if (sunnyL) sunnyL.tier(gov.cfg); };
   if (renderer){
     renderer.shadowMap.enabled = false; renderer.setSize(pix.pw, pix.ph, false);
-    polish = createPolish(renderer); polish.resize(pix.pw, pix.ph, gov.cfg);
+    polish = createPolish(renderer, sunnyL ? { look: SUNNY.polish } : undefined); polish.resize(pix.pw, pix.ph, gov.cfg);
     polish.environment(scene, { top, horizon: hor, ground: col(S.sand), sun: col(l.sun), sunDir: sun.position.clone().normalize(), hemi });
+    if (sunnyL){ sunnyL.use(renderer); sunnyL.tier(gov.cfg); }
   }
 
   const me = {
-    scene, camera, canvas, renderer, W, H, dpr, dead: false, meadow: beachMesh, beach: beachMesh, ground: beachH, gov, blobGeo, blobMat,
+    scene, camera, canvas, renderer, W, H, dpr, dead: false, meadow: beachMesh, beach: beachMesh, ground: beachH, gov, blobGeo, blobMat, sunny: sunnyL,
     stats: { calls: 0, triangles: 0, frameMs: 16 },
-    add(o){ scene.add(o); return o; },
+    add(o){ scene.add(o); if (sunnyL) sunnyL.add(o); return o; },
     /* a baked model (a Summer thing) drawn as the place draws its own beach: unlit, its light baked in */
-    baked(geo){ return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true })); },
-    blob(x, z, rr){ const b = new THREE.Mesh(blobGeo, blobMat); b.position.set(x, beachH(x, z) + 0.02, z); b.scale.set(rr, 1, rr); b.renderOrder = 1; scene.add(b); return b; },
+    baked(geo){ const m = new THREE.MeshBasicMaterial({ vertexColors: true }); if (sunnyL) painted(m); return new THREE.Mesh(geo, m); },
+    blob(x, z, rr){ const b = new THREE.Mesh(blobGeo, blobMat); b.position.set(x, beachH(x, z) + 0.02, z); b.scale.set(rr, 1, rr); b.renderOrder = 1; scene.add(b); if (sunnyL) sunnyL.blob(b); return b; },
     resize(w, h, d = me.dpr){
       if (w === me.W && h === me.H && d === me.dpr) return me;
       me.W = w; me.H = h; me.dpr = d; camera.aspect = w / h; camera.updateProjectionMatrix(); applyTier(); return me;
@@ -123,6 +143,7 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
     render(t = 0){
       if (!renderer) return false;
       cards.forEach((s, i) => { if (i < S.clouds.length) s.position.x = S.clouds[i][0] + Math.sin(t * 0.04 + i * 2) * 4; });
+      if (sunnyL) sunnyL.follow(camera.position.x);
       polish.render(scene, camera);
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
       if (lastNow){ const f = now - lastNow; me.stats.frameMs += (Math.min(f, 200) - me.stats.frameMs) * 0.1; if (gov.frame(f)) applyTier(); }
@@ -133,6 +154,7 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
       if (me.dead) return; me.dead = true;
       disposeTree(scene); for (const t of texs) t.dispose(); blobGeo.dispose(); blobMat.dispose(); if (blobMap) blobMap.dispose();
       if (polish) polish.dispose();
+      if (sunnyL) sunnyL.dispose();
       scene.clear();
       if (renderer){ try { renderer.dispose(); renderer.forceContextLoss(); } catch { /* gone */ } }
       if (canvas){ try { canvas.width = 1; canvas.height = 1; } catch { /* a fake */ } }
