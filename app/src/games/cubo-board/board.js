@@ -103,22 +103,22 @@ function squareBoard(){
 /* ---------- the rules ---------- */
 export const GAMES_PER_PLAY = 5;                 /* Short: five game times, about 12 minutes; then one last turn, the finale */
 export const FACES = [1, 2, 3, 4, 5, 6];
-export const HOP_FLOWERS = 1;                     /* a flower for every space landed on */
-export const GAME_FLOWERS = [3, 2, 2, 1];         /* after a game time: the winner(s) the most; everyone who played gets some */
+export const HOP_EGGS = 1;                        /* an egg for every space landed on (the owner, 2026-12-14: eggs, not flowers) */
+export const GAME_EGGS = [3, 2, 2, 1];            /* after a game time: the winner(s) the most; everyone who played gets some */
 
 /* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1) */
 export class Rules {
   constructor(seats, rng = Math.random, board = makeBoard()){
     this.rng = rng; this.board = board;
     this.seats = seats.slice();
-    this.at = {}; this.flowers = {}; this.sunflowers = {};
-    for (const s of this.seats){ this.at[s] = board.start; this.flowers[s] = 0; this.sunflowers[s] = 0; }
+    this.at = {}; this.eggs = {}; this.sunflowers = {};
+    for (const s of this.seats){ this.at[s] = board.start; this.eggs[s] = 0; this.sunflowers[s] = 0; }
     this.games = 0; this.turns = 0; this.played = [];
     this.gold = this.newGold(-1);
   }
   get spaces(){ return this.board.spaces; }
   /* a child who joins later starts at the start, with nothing (nothing is ever taken from anyone) */
-  join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.flowers[s] = 0; this.sunflowers[s] = 0; } }
+  join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.eggs[s] = 0; this.sunflowers[s] = 0; } }
   roll(){ return FACES[Math.floor(this.rng() * FACES.length) % FACES.length]; }
   /* the golden space: somewhere on dry land, not where anyone stands, not where it just was, and not too near the start */
   newGold(not){
@@ -143,7 +143,7 @@ export class Rules {
     if (to === this.gold){ this.sunflowers[s]++; this.gold = this.newGold(to); return { to, sunflower: true }; }
     return { to, sunflower: false };
   }
-  land(s){ this.flowers[s] += HOP_FLOWERS; }
+  land(s){ this.eggs[s] += HOP_EGGS; }
   /* the next space over in a direction on the board (dx, dz: the arrow keys' left/right/up/down), forwards or back along the paths; null if none goes that way */
   toward(s, dx, dz){
     const here = this.spaces[this.at[s]]; let best = null, bs = 0.35;
@@ -160,20 +160,22 @@ export class Rules {
     const top = win != null ? [].concat(win).filter(s => here.includes(s)) : order.length ? order.filter(s => values[s] === values[order[0]]) : [];
     let place = 0;
     for (const s of this.seats){
-      if (!here.includes(s)){ this.flowers[s] += GAME_FLOWERS[GAME_FLOWERS.length - 1]; continue; }     /* (a child who was not in the game still gets a flower) */
+      if (!here.includes(s)){ this.eggs[s] += GAME_EGGS[GAME_EGGS.length - 1]; continue; }     /* (a child who was not in the game still gets an egg) */
       place = top.includes(s) ? 0 : 1 + order.filter(o => !top.includes(o)).indexOf(s);
-      this.flowers[s] += GAME_FLOWERS[Math.min(place, GAME_FLOWERS.length - 1)];
+      this.eggs[s] += GAME_EGGS[Math.min(place, GAME_EGGS.length - 1)];
     }
   }
   get lastTurn(){ return this.games >= GAMES_PER_PLAY; }
-  /* the winner(s): most sunflowers, then most flowers */
+  /* the end of a play: the child(ren) with the most eggs get one bonus golden sunflower each (the owner, 2026-12-14); who got it */
+  bonus(){ const most = Math.max(0, ...this.seats.map(s => this.eggs[s])); if (most <= 0) return []; const to = this.seats.filter(s => this.eggs[s] === most); for (const s of to) this.sunflowers[s]++; return to; }
+  /* the winner(s): most sunflowers, then most eggs */
   winners(){
-    const sc = (s) => this.sunflowers[s] * 1000 + this.flowers[s], best = Math.max(...this.seats.map(sc));
+    const sc = (s) => this.sunflowers[s] * 1000 + this.eggs[s], best = Math.max(...this.seats.map(sc));
     return this.seats.filter(s => sc(s) === best);
   }
   /* the state that waits while a game is played */
-  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, flowers: { ...this.flowers }, sunflowers: { ...this.sunflowers }, games: this.games, turns: this.turns, played: this.played.slice(), gold: this.gold }; }
-  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, flowers: { ...k.flowers }, sunflowers: { ...k.sunflowers }, games: k.games, turns: k.turns, played: k.played.slice(), gold: k.gold }); return r; }
+  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, eggs: { ...this.eggs }, sunflowers: { ...this.sunflowers }, games: this.games, turns: this.turns, played: this.played.slice(), gold: this.gold }; }
+  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, eggs: { ...k.eggs }, sunflowers: { ...k.sunflowers }, games: k.games, turns: k.turns, played: k.played.slice(), gold: k.gold }); return r; }
 }
 
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------
@@ -204,4 +206,4 @@ export function sceneryOf(board){
   /* (nothing stands on or right by a path: the fixed animals and bushes kept off the square's spaces) */
   return out.filter(f => f.kind === 'flat' || f.kind === 'fly' || f.id === 'house-front' || PTS.every(([x, z]) => Math.hypot(x - f.X, z - f.Z) > 1.1));
 }
-export const PIECES = ['grass-top', 'tree-green', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower'];
+export const PIECES = ['grass-top', 'tree-green', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];
