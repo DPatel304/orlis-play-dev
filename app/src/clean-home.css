@@ -618,6 +618,11 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.door .newtag{ z-index:3; }
 .home.bentohome:not(.deep):not(.catsopen) .hcatstab{ display:block; position:absolute; left:0; top:50%; width:calc(var(--u)*1.6); height:calc(var(--u)*12); margin-top:calc(var(--u)*-6); border-radius:0 999px 999px 0; background:rgba(255,255,255,.4); z-index:8; }
 /* the way down to All games, under the doors (2026-12-15): a small pill with the arrow, "All games" */
-.home.bentohome .hmore.toall{ width:auto; height:auto; margin-left:0; translate:-50% 0; bottom:calc(var(--u)*1.4); padding:calc(var(--u)*.8) calc(var(--u)*5.4) calc(var(--u)*.8) calc(var(--u)*2.4); border-radius:var(--pill);
-  color:#fff; font:700 calc(var(--u)*2.3)/1.2 var(--ui); white-space:nowrap; pointer-events:auto; cursor:pointer; }
-.home.bentohome .hmore.toall::before{ left:auto; right:calc(var(--u)*1.4); top:40%; width:calc(var(--u)*1.3); height:calc(var(--u)*1.3); border-width:0 calc(var(--u)*.45) calc(var(--u)*.45) 0; }
+.home.bentohome .hmore.toall{ bottom:calc(var(--u)*1.2); width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); margin-left:calc(var(--u)*-3.2); pointer-events:auto; cursor:pointer; }
+
+/* All games below Home (2026-12-15): an up arrow above its rows, in place of the Home pill, is the way back up */
+.allgames .btn.homebtn.frost.agback.agup{ left:50%; top:calc(var(--u)*1.2); width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); min-width:0; padding:0; margin-left:calc(var(--u)*-3.2); border-radius:50%; justify-content:center; }
+.allgames .btn.homebtn.frost.agback.agup .lbl{ display:none; }
+.allgames .btn.homebtn.frost.agback.agup::before{ content:''; position:absolute; left:50%; top:58%; width:calc(var(--u)*2); height:calc(var(--u)*2); border:solid #fff; border-width:calc(var(--u)*.6) 0 0 calc(var(--u)*.6);
+  border-radius:calc(var(--u)*.25); transform:translate(-50%,-50%) rotate(45deg); }
+.allgames.below .agtitle{ left:calc(var(--u)*5); }

@@ -43,7 +43,7 @@ const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const DOT = SECTION_DOT;
 const BACK_KEYS = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
 
-export function allGamesPage({ only = null, onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
+export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate, onWho, onBack = () => {}, onFresh = null } = {}){
   clearUI();
   const s = screen('allgames' + (calmerMotion() ? ' calm' : ''));
   const showHidden = typeof location !== 'undefined' && /[?&]debug\b/.test(location.search) && /[?&]hidden=1/.test(location.search);
@@ -68,6 +68,8 @@ export function allGamesPage({ only = null, onPlay, onRecalibrate, onWho, onBack
   const title = h('div', 'agtitle'); title.textContent = only && sections.length ? sections[0].title : 'All games';
   /* the way back: the same big frosted "Home" pill, top left, as the closet and Discover (consistency audit, 2026-12-15) */
   const backBtn = button('', 'homebtn frost agback'); backBtn.querySelector('.lbl').innerHTML = `${icon('back')}<span>Home</span>`; backBtn.setAttribute('aria-label', 'Home');
+  /* below Home (scrolled down to, 2026-12-15): the way back is an up arrow above the rows, top middle */
+  if (below){ s.classList.add('below'); backBtn.classList.add('agup'); backBtn.setAttribute('aria-label', 'Up to Home'); }
   const who = account.current;
   const me = button('', 'hme agme');
   me.querySelector('.lbl').replaceWith(h('span', 'hface'));

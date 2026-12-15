@@ -192,7 +192,7 @@ test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo ha
 
 test('Down past the doors opens All games, the whole library right below Home (the owner, 2026-12-15)', () => {
   const opened = [];
-  const { page } = build({ all: (key) => opened.push(key === undefined ? 'all' : key) });
+  const { page } = build({ all: (key) => opened.push(key == null ? 'all' : key) });
   try {
     const d3 = bentoAt(page, 'd3');
     page.focusAt({ row: d3.row, col: d3.col }, { remote: true });

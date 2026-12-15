@@ -273,7 +273,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   }
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
   /* (the owner, 2026-12-14: "instead of showing the first row, just an arrow down or something more subtle": the row below no longer peeks; a round arrow at the bottom says there is more) */
-  { const more = h('div', 'hmore'); if (bentoOn && nav.all){ more.classList.add('toall'); more.textContent = 'All games'; onPick(more, () => { if (!going && !sheet) nav.all(); }); } s.append(more); }
+  /* (the bento Home: the arrow under the doors is the way down to All games, which sits right below; just the arrow, no words: the owner, 2026-12-15) */
+  { const more = h('div', 'hmore'); if (bentoOn && nav.all){ more.classList.add('toall'); more.setAttribute('aria-label', 'Down to all games'); onPick(more, () => { if (!going && !sheet) nav.all(null, { below: true }); }); } s.append(more); }
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -769,7 +770,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
       else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true });
       /* down past the doors: All games, the whole library, right below Home (the owner, 2026-12-15) */
-      else if (dir === 'down' && nav.all){ sfx.nav(); nav.all(); }
+      else if (dir === 'down' && nav.all){ sfx.nav(); nav.all(null, { below: true }); }
       else if (dir === 'up') toFace();
       else if (dir === 'left' && cuboBtn) toCubo();
       return;
@@ -779,7 +780,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const to = step(rows, pos, dir, mem);
     stop();
     if (to) focusAt(to, { remote: true });
-    else if (dir === 'down' && bentoOn && !discovering && nav.all){ sfx.nav(); nav.all(); }   /* (below the last row: All games) */
+    else if (dir === 'down' && bentoOn && !discovering && nav.all){ sfx.nav(); nav.all(null, { below: true }); }   /* (below the last row: All games) */
     else if (dir === 'up') toFace();
   };
   addEventListener('keydown', keys, true);

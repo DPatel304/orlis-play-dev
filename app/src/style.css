@@ -988,6 +988,15 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 /* a dark page kept whole under the next dark page (Home, Discover, All games): the new one fades in over it, then it is removed: never the paper behind them */
 #ui > .screen.ghost.hold{ animation:none; opacity:1; }
 #ui.paging > .screen:not(.ghost){ animation-duration:var(--t-page); animation-timing-function:ease-out; }
+/* Home and All games below it (2026-12-15): one smooth scroll. Down: Home slides up and away as All games slides up into view; Up: the other way (main.js SCROLL_MS) */
+#ui.scroll-down > .screen.ghost, #ui.scroll-down > .screen.ghost.hold{ animation:scrollaway-up .6s cubic-bezier(.45,0,.2,1) both; opacity:1; }
+#ui.scroll-down > .screen:not(.ghost){ animation:scrollin-up .6s cubic-bezier(.45,0,.2,1) both; }
+#ui.scroll-up > .screen.ghost, #ui.scroll-up > .screen.ghost.hold{ animation:scrollaway-down .6s cubic-bezier(.45,0,.2,1) both; opacity:1; }
+#ui.scroll-up > .screen:not(.ghost){ animation:scrollin-down .6s cubic-bezier(.45,0,.2,1) both; }
+@keyframes scrollaway-up{ from{ transform:translateY(0); } to{ transform:translateY(-100%); } }
+@keyframes scrollin-up{ from{ transform:translateY(100%); opacity:1; } to{ transform:translateY(0); opacity:1; } }
+@keyframes scrollaway-down{ from{ transform:translateY(0); } to{ transform:translateY(100%); } }
+@keyframes scrollin-down{ from{ transform:translateY(-100%); opacity:1; } to{ transform:translateY(0); opacity:1; } }
 /* an overlay going out fades with the same length it came in with (transition.js: fadeOutLayer); one that another replaced (Settings under Trusted phones) is hidden, and fades back when the top one closes */
 #ui > .screen.out{ animation:screenout var(--t-overlay) ease-out both; pointer-events:none; }
 #ui > .screen.under{ animation:screenout var(--t-overlay) ease-in both; pointer-events:none; }
