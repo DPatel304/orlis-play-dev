@@ -35,7 +35,8 @@ import { appMode } from './mode.js';
 import { library } from './library.js';
 import { notHereGames } from './one-list.js';
 import { toast } from './toast.js';
-import { wardrobe } from './gifts.js';
+import { wardrobe, colourOf } from './gifts.js';
+import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from './gift-art.js';
 import { launch, STING } from './launch.js';
@@ -208,7 +209,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const who = account.current;
   const me = button('', 'hme');
   me.querySelector('.lbl').replaceWith(h('span', 'hface'));
-  const faceCv = faceOf(who || {}, 160, { tile: false, bare: true });   /* a floating head, no tile and no cream edge, only the black outline (owner) */
+  let faceCv = faceOf(who || {}, 160, { tile: false, bare: true });   /* a floating head, no tile and no cream edge, only the black outline (owner) */
   me.querySelector('.hface').appendChild(faceCv);
   /* Cubo's head makes a small face now and then while nobody touches anything (it redraws only while one plays) */
   const idleFace = startIdleFace({ redraw: (f) => faceCv.redraw && faceCv.redraw(f), reduced: reduced(), enabled: !!faceCv.redraw });
@@ -230,10 +231,14 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const rowsEl = h('div', 'hrows');
   box.append(top, info, rowsEl);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
-  let cuboT = null;
+  let cuboT = null, cuboBtn = null, closet = null;
+  /* Cubo is a button too (0172): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
+  const dressable = !!(who && account.signedIn && !discovering);
   if (bentoOn){
-    const wrap = h('div', 'hcubo'), cv = h('canvas', 'hcubocv'); wrap.setAttribute('aria-hidden', 'true');
-    wrap.appendChild(cv); box.append(wrap);
+    const wrap = dressable ? button('', 'hcubo') : h('div', 'hcubo'), cv = h('canvas', 'hcubocv');
+    if (dressable){ wrap.querySelector('.lbl').replaceWith(cv); wrap.setAttribute('aria-label', 'Cubo: change his colour'); cuboBtn = wrap; onPick(wrap, () => openCubo()); }
+    else { wrap.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv); }
+    box.append(wrap);
     const t0 = performance.now(), still0 = reduced();
     const drawCubo = () => {
       if (!cv.isConnected){ if (cuboT) clearInterval(cuboT); cuboT = null; return; }
@@ -241,7 +246,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
       const c = cv.getContext && cv.getContext('2d'); if (!c) return;
       c.clearRect(0, 0, w, hh);
-      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000); } catch { /* (no drawing: an empty spot) */ }
+      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000, null, { colour: dressable ? colourOf(who.id) : null }); } catch { /* (no drawing: an empty spot) */ }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawCubo);
     if (!still0) cuboT = setInterval(drawCubo, 125);
@@ -605,6 +610,31 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     syncPops(null);
     remote.mark(me); sfx.nav();
   };
+  /* Left from the bento's left edge: Cubo (0172). On him: Right goes back to the tile the light came from, Up to Cubo's face, OK opens the closet */
+  const onCubo = () => !!cuboBtn && remote.cur === cuboBtn;
+  const toCubo = () => {
+    items.forEach(x => x.el.classList.remove('on'));
+    syncPops(null);
+    remote.mark(cuboBtn); sfx.nav();
+  };
+  /* the closet: the bento box turns into it, and back */
+  const bentoRect = () => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    items.filter(t => rows[t.row] && rows[t.row].id === 'bento').forEach(t => { const r = t.el.getBoundingClientRect(); if (!r.width) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
+    return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  };
+  function openCubo(){
+    if (closet || going || getting || sheet || !cuboBtn) return;
+    sfx.select();
+    closet = openCloset({ profile: who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
+      closet = null;
+      if (!s.isConnected) return;
+      /* Cubo's face, top right, in his new colour too */
+      const fresh = faceOf(account.current || who, 160, { tile: false, bare: true }), slot = me.querySelector('.hface');
+      if (slot){ slot.textContent = ''; slot.appendChild(fresh); faceCv = fresh; }
+      remote.mark(cuboBtn);
+    } });
+  }
   let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
   const keys = (e) => {
     const dir = ARROWS[e.key];
@@ -625,13 +655,20 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       else if (dir === 'up') stop();
       return;
     }
-    /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button) */
+    if (onCubo()){
+      stop();
+      if (dir === 'right') focusAt(pos, { remote: true, quiet: true });
+      else if (dir === 'up') toFace();
+      return;
+    }
+    /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button); left past its left edge, Cubo (0172) */
     if (bentoOn && rows[pos.row].id === 'bento'){
       stop();
       const next = bentoMove(rows[pos.row].items, pos.col, dir, boxAnchor);
       if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
       else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true });
       else if (dir === 'up') toFace();
+      else if (dir === 'left' && cuboBtn) toCubo();
       return;
     }
     if (dir === 'left' || dir === 'right') return;   /* (remote.js: the nearest tile that way) */
@@ -673,7 +710,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
 
   return {
-    leave(){ left = true; if (cuboT) clearInterval(cuboT); clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
+    leave(){ left = true; if (closet){ closet.__closet.close(); closet.remove(); closet = null; } if (cuboT) clearInterval(cuboT); clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
     /* the element of a game's tile on this page, where it would shrink back to (0095): the one picked this session if it is on this page, else the first */
@@ -682,7 +719,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       return (all.find(t => t.row === pos.row && t.col === pos.col) || all[0] || { el: null }).el;
     },
     /* (for the tests and the pictures) */
-    focusAt, rows, items, toFace,
+    focusAt, rows, items, toFace, toCubo, openCubo, get closet(){ return closet; },
     tick(dt){
       clock += dt;
       if (popped.size) dropPops();

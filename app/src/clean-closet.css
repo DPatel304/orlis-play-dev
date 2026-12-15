@@ -1,0 +1,79 @@
+/* Cubo's closet (0172): Home's Cubo is a button; picked, the bento box turns into his closet (ui/closet.js). Sizes in --u, as Home. */
+
+/* the focus ring is Home's and All games' purple (the owner, 2026-12-15) */
+.home, .closet{ --clring:#6d5efc; }
+
+/* ---------- on Home: Cubo, lit ---------- */
+.home.bentohome .btn.hcubo{ pointer-events:auto; padding:0; border:0; background:none; overflow:visible; border-radius:calc(var(--u)*4); font:inherit; cursor:pointer; }
+.home.bentohome .btn.hcubo .fill{ display:none; }
+.home.bentohome .btn.hcubo .hcubocv{ position:relative; z-index:1; }
+.home.bentohome .btn.hcubo::before{ content:''; position:absolute; left:calc(var(--u)*3.7); right:calc(var(--u)*2.2); top:calc(var(--u)*18.5); bottom:calc(var(--u)*5.5); border-radius:calc(var(--u)*4);
+  background:rgba(255,255,255,.26); -webkit-backdrop-filter:blur(calc(var(--u)*1.3)); backdrop-filter:blur(calc(var(--u)*1.3)); opacity:0; transition:opacity .2s var(--ease,ease);
+  box-shadow:0 0 0 calc(var(--u)*.6) #fff, 0 0 0 calc(var(--u)*1.4) var(--clring), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(29,27,46,.4); }
+.home.bentohome .btn.hcubo:hover::before, body.remote .home.bentohome .btn.hcubo.kfocus::before{ opacity:1; }
+body.remote .home.bentohome .btn.hcubo.kfocus{ outline:none; box-shadow:none; border-color:transparent; transform:scale(1.04); transform-origin:50% 90%; }
+.home.bentohome .btn.hcubo:focus-visible{ outline:none; }
+
+/* Home steps back while the closet is open: the tiles fade and sink, Cubo hides (the closet's Cubo is in his place) */
+@keyframes clout{ from{ opacity:1; scale:1; } to{ opacity:0; scale:.96; } }
+@keyframes clin{ from{ opacity:0; scale:.96; } to{ opacity:1; scale:1; } }
+.home.closeting .hrows, .home.closeting .hinfo, .home.closeting .htop, .home.closeting .hmore, .home.closeting .hfade{ animation:clout .3s var(--ease,ease) forwards !important; pointer-events:none; }
+.home.unclosing .hrows, .home.unclosing .hinfo, .home.unclosing .htop, .home.unclosing .hmore, .home.unclosing .hfade{ animation:clin .35s var(--ease,ease) .2s backwards !important; }
+.home.closeting .hcubo, .home.unclosing .hcubo{ visibility:hidden; }
+
+/* ---------- the closet ---------- */
+.screen.dim.closet{ display:block; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; animation:none; text-align:left; color:var(--ink); font-family:var(--ui); }
+.closet .clcard{ position:absolute; left:calc(var(--u)*64.8); top:calc(var(--u)*13.9); width:calc(var(--u)*108.3); height:calc(var(--u)*83.3); border-radius:calc(var(--u)*4); transform-origin:0 0;
+  background:rgba(255,255,255,.3); -webkit-backdrop-filter:blur(calc(var(--u)*1.8)); backdrop-filter:blur(calc(var(--u)*1.8)); box-shadow:0 calc(var(--u)*1.7) calc(var(--u)*4.6) rgba(20,18,40,.25); }
+.closet .clcubo{ position:absolute; left:calc(var(--u)*6.5); top:calc(var(--u)*17.6); width:calc(var(--u)*55.6); height:calc(var(--u)*70.4); display:block; transform-origin:50% 95%; z-index:2; }
+/* the groups, down the card's left side (like a closet) */
+.closet .clrail{ position:absolute; left:calc(var(--u)*2.2); top:calc(var(--u)*2.4); display:flex; flex-direction:column; gap:calc(var(--u)*.9); }
+.closet .btn.cltab{ width:calc(var(--u)*21.3); height:calc(var(--u)*7.8); padding:0 calc(var(--u)*2); border:0; border-radius:calc(var(--u)*3.9); background:rgba(255,255,255,.45); color:var(--ink); overflow:visible;
+  font:700 calc(var(--u)*2.9)/1 var(--ui); text-align:left; transition:box-shadow .2s var(--ease,ease), background .2s var(--ease,ease); }
+.closet .btn.cltab .fill{ display:none; }
+.closet .btn.cltab .lbl{ display:flex; align-items:center; gap:calc(var(--u)*1.2); }
+.closet .btn.cltab.on{ background:var(--clring); color:#fff; box-shadow:none; }   /* the group shown: a filled pill, not a second ring */
+.closet .btn.cltab:hover, body.remote .screen.closet .btn.cltab.kfocus{ transform:none; background:#fff; outline:none; box-shadow:0 0 0 calc(var(--u)*.5) #fff, 0 0 0 calc(var(--u)*1) var(--clring); }
+.closet .btn.cltab.on:hover, body.remote .screen.closet .btn.cltab.on.kfocus{ background:var(--clring); color:#fff; }
+.closet .clticon{ flex:none; width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); border-radius:50%; box-shadow:0 0 0 calc(var(--u)*.25) var(--ink); }
+.closet .clticon-colour{ background:conic-gradient(#3da9ff 0 20%, #22c55e 0 40%, #facc15 0 60%, #ff5d8f 0 80%, #a855f7 0); }
+/* the things: a grid of square tiles, five across */
+.closet .clgrid{ position:absolute; left:calc(var(--u)*25.5); top:calc(var(--u)*2.4); width:calc(var(--u)*77); display:grid; grid-template-columns:repeat(5, calc(var(--u)*13.5)); gap:calc(var(--u)*2); align-content:start; }
+.closet .btn.cltile{ position:relative; width:calc(var(--u)*13.5); height:calc(var(--u)*13.5); padding:0; border:0; border-radius:calc(var(--u)*2.8); overflow:visible;
+  background:rgba(255,255,255,.72); box-shadow:0 calc(var(--u)*.55) calc(var(--u)*1.5) rgba(20,18,40,.15); transition:transform .2s var(--ease,ease), box-shadow .2s var(--ease,ease), background .2s; }
+.closet .btn.cltile .fill{ display:none; } .closet .btn.cltile .lbl{ position:absolute; inset:0; display:block; }
+.closet .clsw{ position:absolute; left:18%; top:18%; width:64%; height:64%; border-radius:50%; background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 46%), var(--sw);
+  box-shadow:inset 0 calc(var(--u)*-.9) 0 var(--swd), 0 0 0 calc(var(--u)*.35) var(--ink); }
+.closet .btn.cltile.cllit, body.remote .screen.closet .btn.cltile.kfocus{ z-index:3; transform:scale(1.1); background:#fff; outline:none; box-shadow:0 0 0 calc(var(--u)*.65) #fff, 0 0 0 calc(var(--u)*1.4) var(--clring), 0 calc(var(--u)*1.1) calc(var(--u)*2.4) rgba(20,18,40,.35); }
+.closet .cltick{ position:absolute; right:calc(var(--u)*-.9); top:calc(var(--u)*-.9); width:calc(var(--u)*4.3); height:calc(var(--u)*4.3); border-radius:50%; background:var(--go,#22c55e); color:#fff;
+  box-shadow:0 0 0 calc(var(--u)*.35) #fff; display:none; place-items:center; z-index:4; }
+.closet .cltick svg{ width:66%; height:66%; }
+.closet .cltile.clworn .cltick{ display:grid; }
+/* the ways out: Home (top left; the remote's Back presses it) and Done (top right) */
+.closet .btn.clback, .closet .btn.cldone{ position:absolute; top:calc(var(--u)*3.6); height:calc(var(--u)*7.2); padding:0 calc(var(--u)*3.2) 0 calc(var(--u)*2.2); border:0; border-radius:calc(var(--u)*3.6); overflow:visible; font:700 calc(var(--u)*3.2)/1 var(--ui); }
+.closet .btn.clback .fill, .closet .btn.cldone .fill{ display:none; }
+.closet .btn.clback .lbl, .closet .btn.cldone .lbl{ display:flex; align-items:center; gap:calc(var(--u)*1.1); }
+.closet .btn.clback svg, .closet .btn.cldone svg{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); }
+.closet .btn.clback{ left:calc(var(--u)*4.4); background:rgba(255,255,255,.28); -webkit-backdrop-filter:blur(calc(var(--u)*1.3)); backdrop-filter:blur(calc(var(--u)*1.3)); color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(20,18,40,.35); }
+.closet .btn.cldone{ right:calc(var(--u)*5); background:var(--go,#22c55e); color:#fff; box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 calc(var(--u)*.9) calc(var(--u)*2.2) rgba(20,18,40,.3); }
+.closet .btn.clback:hover, body.remote .screen.closet .btn.clback.kfocus, .closet .btn.cldone:hover, body.remote .screen.closet .btn.cldone.kfocus{ outline:none; transform:scale(1.06); box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.2) var(--clring); }
+
+/* ---------- the way in and out ---------- */
+/* in: the card grows from the bento box and Cubo walks out (MOVE, 0.6 s), the groups slide in from .3 s, the things pop in from .38 s, the ways out last */
+.closet.go .clcard{ opacity:0; transition:transform .55s var(--ease-inout,ease) .05s, opacity .25s ease; }
+.closet.go.in .clcard{ opacity:1; }
+.closet.go .clcubo{ transition:transform .6s var(--ease-inout,ease); }
+.closet.go .cltab{ opacity:0; translate:calc(var(--u)*-4) 0; transition:opacity .2s ease, translate .2s var(--ease,ease), box-shadow .2s, background .2s; }
+.closet.go.in .cltab{ opacity:1; translate:0 0; transition-delay:calc(.3s + var(--i) * .03s); }
+.closet.go .cltile{ opacity:0; scale:.8; transition:opacity .18s ease, scale .18s var(--ease,ease), transform .2s var(--ease,ease), box-shadow .2s, background .2s; }
+.closet.go.in .cltile{ opacity:1; scale:1; transition-delay:calc(.38s + var(--i) * .016s), calc(.38s + var(--i) * .016s), 0s, 0s, 0s; }
+.closet.go .clback, .closet.go .cldone{ opacity:0; transition:opacity .25s ease, transform .2s; }
+.closet.go.in .clback, .closet.go.in .cldone{ opacity:1; transition-delay:.6s, 0s; }
+/* out: the same backwards, the card fading as it lands on the bento box */
+.closet.leaving{ pointer-events:none; }
+.closet.leaving .cltab, .closet.leaving .cltile, .closet.leaving .clback, .closet.leaving .cldone{ opacity:0; transition-duration:.15s; transition-delay:0s; }
+.closet.go.leaving .clcard{ opacity:0; transition:transform .55s var(--ease-inout,ease), opacity .2s ease .4s; }
+/* reduced motion: a crossfade */
+.closet.still{ opacity:0; transition:opacity .2s ease; }
+.closet.still.in{ opacity:1; }
+.closet.still.leaving{ opacity:0; }

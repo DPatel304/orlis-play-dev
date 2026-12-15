@@ -189,3 +189,4 @@ Date: YYYY-MM-DD
 | 0163 | The Base and Spring look is signed off: the final look new games build on; the look sheets are the reference; Spring keeps the one tree | Accepted |
 | 0170 | The Summer look is signed off: final, in the Base and Spring look; one ball everywhere (the painted toy ball); Summer has its own side-on pieces and a top-down set | Accepted |
 | 0171 | A game can open games: `opensGames`, `inst.next`, results back to the board, "Back to the board" (Cubo's Board Game) | Accepted |
+| 0172 | Cubo's closet: Left from the bento box picks Cubo; the box turns into his closet (phase 1: colours) | Accepted |

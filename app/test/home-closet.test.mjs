@@ -1,0 +1,122 @@
+/* Cubo's closet (decision 0172): on the bento Home, Left from the box's left edge lights Cubo; OK opens his closet, where the bento box turns into a card with a list of
+   groups down its side and the group's things in a grid. Phase 1: one group, Colour, the five player colours (0108); the lit colour is Cubo's colour live, OK keeps it
+   on the child's profile, and Home's Cubo is then drawn in it. Only a signed-in child's Cubo is a button. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resetDom } from './harness/browser.mjs';
+resetDom();
+const El = document.createElement('div').constructor;
+El.prototype.getContext = () => null;
+globalThis.requestAnimationFrame = () => 0;
+const keyHandlers = [];
+globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandlers.push(fn); };
+globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
+const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
+
+const { setHomeLook } = await import('../src/ui/home-theme.js');
+const { menu, hooks } = await import('../src/ui/home.js');
+const { account } = await import('../src/ui/account.js');
+const { remote } = await import('../src/ui/remote.js');
+const { colourOf } = await import('../src/ui/gifts.js');
+const { GROUPS } = await import('../src/ui/closet.js');
+const { PARTS } = await import('../src/ui/look.js');
+hooks.world = (g) => `world:${g.id}`;
+const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
+
+const KID = { id: 'p2', accountId: 'a', name: 'Leo', role: 'kid' };
+function build({ signedIn = true } = {}){
+  const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0;
+  setHomeLook('winter');
+  account.state = signedIn ? { server: { url: 'http://127.0.0.1:1', id: 's', name: 'Home' }, token: 't', account: { id: 'a', role: 'owner' }, household: { id: 'h', name: 'Family' }, profiles: [{ id: 'p1', accountId: 'a', name: 'Mum' }, KID], current: 'p2' } : null;
+  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
+  return { ui, page, s: q(ui, '.home') };
+}
+const bentoAt = (page, slot) => page.items.find(t => page.rows[t.row].id === 'bento' && t.item.slot === slot);
+
+test('Left from the box\'s left edge lights Cubo; Right goes back to the tile the light came from; Up from Cubo is Cubo\'s face', () => {
+  const { s, page } = build();
+  try {
+    const cubo = q(s, '.hcubo');
+    assert.ok(cubo.classList.contains('btn'), 'Cubo is a button');
+    const big = bentoAt(page, 'big');
+    page.focusAt({ row: big.row, col: big.col }, { remote: true });
+    press('ArrowLeft');
+    assert.equal(remote.cur, cubo, 'Cubo is lit');
+    assert.equal(qa(s, '.htile.on').length, 0, 'no tile is lit while Cubo is');
+    press('ArrowLeft'); press('ArrowDown');
+    assert.equal(remote.cur, cubo, 'nothing further left or below');
+    press('ArrowRight');
+    assert.deepEqual(page.pos, { row: big.row, col: big.col }, 'back on the tile');
+    assert.equal(remote.cur, q(s, '.htile.on'));
+    /* from the bottom-left tile too (Cubo stands along the whole left side) */
+    const m1 = bentoAt(page, 'm1');
+    page.focusAt({ row: m1.row, col: m1.col }, { remote: true });
+    press('ArrowLeft');
+    assert.equal(remote.cur, cubo);
+    press('ArrowUp');
+    assert.equal(remote.cur, q(s, '.hme'), 'Up: Cubo\'s face (the profile button)');
+  } finally { page.leave(); }
+});
+
+test('OK on Cubo opens the closet over Home: one group (Colour) in the list, the five player colours as tiles, a tick on his colour, Home and Done', () => {
+  const { ui, s, page } = build();
+  try {
+    page.toCubo();
+    q(s, '.hcubo').dispatchEvent(new CustomEvent('pick'));
+    const c = q(ui, '.closet');
+    assert.ok(c && c.classList.contains('dim'), 'the closet layer (Home\'s keys stand aside while it is open)');
+    assert.ok(s.classList.contains('closeting'), 'Home\'s tiles step back');
+    assert.deepEqual(GROUPS.map(g => g.id), ['colour'], 'phase 1: colours only');
+    assert.equal(qa(c, '.cltab').length, 1); assert.ok(q(c, '.cltab').innerHTML.includes('Colour'));
+    assert.ok(q(c, '.cltab').classList.contains('on'));
+    const tiles = qa(c, '.cltile');
+    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['blue', 'green', 'yellow', 'pink', 'purple'], 'the five player colours (pink, as the wristbands: the owner, 2026-12-15)');
+    assert.deepEqual(c.__closet.tiles.map(t => t.it.id), PARTS.colour);
+    assert.ok(tiles[0].classList.contains('clworn') && tiles[0].classList.contains('cllit'), 'Cubo\'s blue: ticked and lit');
+    assert.equal(remote.cur, tiles[0], 'the remote starts on his colour');
+    assert.ok(q(c, '.btn.close.clback') && q(c, '.btn.cldone'), 'Home (Back presses it) and Done');
+    c.__closet.close();
+  } finally { page.leave(); }
+});
+
+test('the lit colour is Cubo\'s colour live; OK keeps it on the child\'s profile; Done goes back and Home\'s Cubo is lit again', async () => {
+  const { ui, s, page } = build();
+  try {
+    page.openCubo();
+    const c = q(ui, '.closet'), k = c.__closet, tiles = qa(c, '.cltile');
+    tiles[1].dispatchEvent(new CustomEvent('remotefocus'));
+    assert.equal(k.shown, 'green', 'lit: Cubo shows green');
+    assert.equal(colourOf('p2'), 'sky', 'nothing kept yet');
+    tiles[3].dispatchEvent(new CustomEvent('pick'));
+    assert.equal(k.colour, 'pink');
+    assert.equal(colourOf('p2'), 'pink', 'kept on Leo\'s profile');
+    assert.ok(tiles[3].classList.contains('clworn') && !tiles[0].classList.contains('clworn'), 'the tick moved');
+    q(c, '.cldone').dispatchEvent(new CustomEvent('pick'));
+    assert.ok(k.closed && c.classList.contains('leaving'));
+    assert.ok(!s.classList.contains('closeting') && s.classList.contains('unclosing'), 'Home comes back');
+    await new Promise(r => setTimeout(r, 700));
+    assert.ok(!q(ui, '.closet'), 'gone');
+    assert.ok(!s.classList.contains('unclosing'));
+    assert.equal(remote.cur, q(s, '.hcubo'), 'the light is back on Cubo');
+  } finally { page.leave(); }
+});
+
+test('not signed in: Cubo is only a picture and Left at the edge stays put', () => {
+  const { s, page } = build({ signedIn: false });
+  try {
+    if (!page.rows.length || page.rows[0].id !== 'bento') return;      /* (no box without games: nothing to try) */
+    assert.ok(!q(s, '.hcubo').classList.contains('btn'));
+    const big = bentoAt(page, 'big');
+    page.focusAt({ row: big.row, col: big.col }, { remote: true });
+    press('ArrowLeft');
+    assert.deepEqual(page.pos, { row: big.row, col: big.col });
+  } finally { page.leave(); }
+});
+
+test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo has a lit look; reduced motion is a crossfade', () => {
+  const css = readFileSync(new URL('../src/clean-closet.css', import.meta.url), 'utf8');
+  for (const sel of ['.closet .clcard', '.closet .clcubo', '.closet .clrail', '.closet .clgrid', '.closet.go.in .cltile', '.closet.still', '.home.closeting .hrows', '.btn.hcubo.kfocus::before'])
+    assert.ok(css.includes(sel), sel);
+  assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './clean-closet.css'"));
+});

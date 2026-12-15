@@ -621,13 +621,18 @@ export function blinkAt(t){
   for (let k = 1; at < u && k < 400; k++){ const next = at + 3 + rand(k) * 2; if (u < at + 0.11) return true; at = next; if (u < at) return false; }
   return u >= at && u < at + 0.11;
 }
-/* opts.look: which way his eyes glance ([x, y], -1..1); opts.talk: true while the voice reads about him; opts.arrows: he is showing a move to copy (see body) */
-export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, leaves = true } = {}){
+/* Cubo in a child's colour (the closet, 0172): the same looks, one set per colour, made once (resolve's cache is keyed by the look object) */
+const CUBO_IN = {};
+const cuboLooksIn = (colour) => (CUBO_IN[colour] ||= Object.fromEntries(Object.entries(CUBO_LOOKS).map(([k, v]) => [k, { ...v, colour }])));
+/* opts.look: which way his eyes glance ([x, y], -1..1); opts.talk: true while the voice reads about him; opts.arrows: he is showing a move to copy (see body);
+   opts.colour: a player colour's name ('green'): Cubo in that colour (none: his own blue) */
+export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, leaves = true, colour = null } = {}){
   const f = face || (pose === 'squat' ? 'grin' : FRAMES[pose] ? frameAt(pose, t).face : 'smile');
   /* (the mouth and the glance in steps of a tenth: the same face comes round again, and the paper cut keeps it) */
   const m = talk ? Math.round((0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 2.4 + Math.sin(t * 1.7) * 1.5)) * 10) / 10 : null;
   const gl = look ? [Math.round(look[0] * 10) / 10, Math.round(look[1] * 10) / 10] : look;
-  body(c, x, base, h, CUBO_LOOKS[f] || CUBO_LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows, leaves });
+  const LOOKS = colour && colour !== 'sky' ? cuboLooksIn(colour) : CUBO_LOOKS;
+  body(c, x, base, h, LOOKS[f] || LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows, leaves });
 }
 
 /* ---------- a portrait: for tiles and name chips ---------- */
