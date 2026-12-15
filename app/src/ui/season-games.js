@@ -5,16 +5,16 @@ import { SEASONS } from './home-theme.js';
 
 export const SEASON_GAMES = {
   winter: ['snowman-rescue', 'sky-painter', 'glow-beats', 'pop-party', 'pips-way-home', 'tumble-town'],
-  spring: ['apple-catch', 'sky-painter', 'pop-party', 'paint-plane', 'tiny-dash'],
+  spring: ['apple-catch', 'sky-painter', 'pop-party', 'strike-a-pose', 'paint-plane', 'tiny-dash'],
   summer: ['white-water', 'keep-it-up', 'ptero-flight', 'big-swing', 'lost-alien-ship'],
   autumn: ['leaf-pile', 'save-the-harvest', 'apple-catch', 'tumble-town', 'pop-party']
 };
 /* The three Featured games for each season (the owner, 2026-12-15: "pop party, sky painter, and rapid riders can be featured games. I'll pick 3 featured games for each
-   theme"): Home's box shows them in its big spot and the two beside it, in this order. Change a list here to change what Home features. The other seasons have the
+   theme"): Home's box shows them in its big spot and the two beside it, in this order. Change a list here to change what Home features. Spring is the owner's pick; the other seasons have the
    same three until the owner picks theirs. */
 export const SEASON_FEATURED = {
   winter: ['pop-party', 'sky-painter', 'white-water'],
-  spring: ['pop-party', 'sky-painter', 'white-water'],
+  spring: ['pop-party', 'apple-catch', 'strike-a-pose'],        /* (the owner, 2026-12-15: "Spring: Pop Party, Apple Catch, Toy Works") */
   summer: ['pop-party', 'sky-painter', 'white-water'],
   autumn: ['pop-party', 'sky-painter', 'white-water']
 };
