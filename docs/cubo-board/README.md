@@ -21,11 +21,12 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 
 ## Brief
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
-  that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives a flower.
+  that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives an egg.
 - **Golden sunflowers:** reaching or passing the golden space plants a golden sunflower in that child's corner, and the golden space moves somewhere else.
-- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its results give flowers to everyone
+- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its results give eggs to everyone
   (the winner the most), then "Back to the board".
-- **Length:** five game times, then one last turn (about 12 minutes with the games). Most sunflowers wins; flowers settle a tie. The shell's results show who won.
+- **Length:** five game times, then one last turn (about 12 minutes with the games). At the very end, whoever has the most eggs gets one bonus golden sunflower (a tie: each of them gets one). Most sunflowers wins; eggs settle a tie.
+  (Eggs, not flowers: the owner, 2026-12-14. The golden sunflowers stay free to whoever reaches the golden space.) The shell's results show who won.
 - **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many sunflowers as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 
