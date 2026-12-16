@@ -55,6 +55,16 @@ test('doors: one per group of games, the season first, then the moods and Made b
   assert.equal(doorItems(secs, { max: 3 }).length, 3);
 });
 
+test('doors: one picture each, a lead game no door before it leads with (the owner, 2026-12-16, "go with one picture")', async () => {
+  const { doorItems } = await import('../src/ui/all-games-model.js');
+  const g = (id) => ({ kind: 'game', g: { id, name: id } });
+  const secs = [{ id: 'move', title: 'Get moving', items: [g('pop'), g('a')] }, { id: 'versus', title: 'Head to head', items: [g('pop'), g('b'), g('c')] },
+    { id: 'calm', title: 'Wind down', items: [g('pop')] }];
+  const d = doorItems(secs);
+  assert.deepEqual(d.map(x => x.games[0].id), ['pop', 'b', 'pop'], 'Head to head leads with its next game; a door with only a shared game keeps it');
+  assert.deepEqual(d[1].games.map(x => x.id), ['b', 'pop', 'c'], 'the rest stay, in order');
+});
+
 test('below the box, the grid: one row whole, the tile you are on 1.5 times the others, the next row\'s title peeking (2026-12-15, mock-up C)', async () => {
   const { gridY, gridShown, GRID_TOP, GRID_SCALE, GRID_LIT, LAYOUT } = await import('../src/ui/home-model.js');
   assert.equal(GRID_LIT, 1.5);
