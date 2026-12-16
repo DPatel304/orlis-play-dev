@@ -172,3 +172,13 @@ test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => 
   assert.equal(game3d.create(1, { games: GAMESET }).lookName, '3d');
   assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
 });
+
+test('a catch-up egg: after a game time whoever has the fewest eggs gets one more, never when everyone is level (the playtest, 2026-12-16)', async () => {
+  const { Rules, GAME_EGGS, CATCH_UP } = await import('../src/games/cubo-board/board.js');
+  const r = new Rules([0, 1, 2], () => 0.5);
+  r.gameDone({ 0: 10, 1: 5, 2: 1 });
+  assert.deepEqual([0, 1, 2].map(s => r.eggs[s]), [GAME_EGGS[0], GAME_EGGS[1], GAME_EGGS[2]], 'everyone level going in: no catch-up');
+  r.gameDone({ 0: 10, 1: 5, 2: 1 });
+  assert.equal(r.eggs[2], GAME_EGGS[2] * 2 + CATCH_UP, 'the one behind gets the extra egg');
+  assert.equal(r.eggs[0], GAME_EGGS[0] * 2);
+});

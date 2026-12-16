@@ -143,7 +143,8 @@ class HedgehogHollow {
       const count = party ? (n >= 3 ? 3 : 2) : 1;
       for (let k = 0; k < count; k++) this._pop(b.t);
       /* between beats in the middle of the round: one more for each extra child, spread through the gap */
-      if (!party && b.t >= 15 && n > 1) for (let k = 1; k < n; k++) this.extras.push(b.t + BEAT.every * k / n);
+      /* (from the second beat; from 15 s until the playtest, 2026-12-16: with four, kids went 12 to 16 s without a bop) */
+      if (!party && b.t >= BEAT.first + BEAT.every && n > 1) for (let k = 1; k < n; k++) this.extras.push(b.t + BEAT.every * k / n);
     }
     this.extras.sort((a, b) => a - b);
     while (this.extras.length && t >= this.extras[0] - LIFE.cue - LIFE.rise) this._pop(this.extras.shift());
