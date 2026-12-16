@@ -110,7 +110,7 @@ test('the season\'s games: a hand-picked list per season, only the family\'s gam
   assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
 });
 
-test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo (no bubble), world doors in place of the mood rows (2026-12-15); off, and Discover, are today\'s Home', () => {
+test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo (no bubble), the groups of games as titled rows under it (2026-12-16); off, and Discover, are today\'s Home', () => {
   let { s, page } = build('winter');
   try {
     assert.ok(s.classList.contains('bentohome'));
@@ -121,11 +121,15 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
     assert.ok(!box.some(t => t.classList.contains('surprise')), 'no Surprise me: its spot is All games (the owner, 2026-12-15)');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile: the doors open each group (the owner, 2026-12-15, "option 5")');
-    const doors = box.filter(t => t.classList.contains('door'));
-    assert.ok(doors.length >= 2 && doors.every(t => /^d\d$/.test(t.getAttribute('data-slot'))), 'a row of world doors along the bottom of the box');
+    assert.ok(!box.some(t => t.classList.contains('door')), 'no group tiles in the box: a group must not look like a game (the owner, 2026-12-16, "section rows")');
+    const groups = page.rows.filter(r => r.group);
+    assert.ok(groups.length >= 2 && page.rows[1].group, 'the groups are the rows right under the box');
+    assert.ok(groups.every(r => r.title && r.items.length && r.items.every(it => it.kind === 'game' || it.kind === 'slot')), 'each a title over its games');
+    assert.ok(s.classList.contains('grows'));
+    assert.ok(q(s, '.hblur'), 'below the box, the same land blurred (the owner, 2026-12-16)');
     assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
     assert.ok(box.every(t => !q(t, '.pbadge')), 'no players badge on any tile (the owner, 2026-12-15: it felt busy; the players are in the bottom bar and on the loading screen)');
-    assert.ok(!page.rows.slice(1).some(r => r.id === 'move'), 'no mood rows below the box: Get moving is a door');
+    assert.ok(page.rows.some(r => r.id === 'grp:move' && r.title === 'Get moving'), 'Get moving is a row of its games');
     assert.ok(!page.rows.some(r => r.id === 'play' || r.id === 'ways'), 'no Play row or 0150 bento row');
   } finally { page.leave(); }
   ({ s, page } = build('off'));

@@ -53,16 +53,15 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
     press('ArrowRight');
     assert.deepEqual(page.pos, { row: big.row, col: big.col }, 'back on the tile');
     assert.equal(remote.cur, q(s, '.htile.on'));
-    /* from the first door too (the bottom-left of the box) */
-    const d1 = bentoAt(page, 'd1');
-    page.focusAt({ row: d1.row, col: d1.col }, { remote: true });
+    /* Up and Down from Cubo (the section rows, 2026-12-16: no doors in the box, the group rows are under it) */
     press('ArrowLeft');
     assert.equal(remote.cur, cubo);
     press('ArrowUp');
     assert.equal(remote.cur, cubo, 'Up stays on Cubo (no face top right on the bento Home since 2026-12-15)');
     assert.equal(account.current.id, 'p2', 'Up on Cubo does not change the player (switching players is in the closet)');
     press('ArrowDown');
-    assert.deepEqual(page.pos, { row: d1.row, col: d1.col }, 'Down from Cubo: the first door, under him (2026-12-15)');
+    assert.deepEqual(page.pos, { row: 1, col: 0 }, 'Down from Cubo: the first group row, under the box');
+    assert.ok(page.rows[1].group, 'which is a group of games');
   } finally { page.leave(); }
 });
 
@@ -190,13 +189,19 @@ test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo ha
   assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './clean-closet.css'"));
 });
 
-test('Down past the doors opens All games, the whole library right below Home (the owner, 2026-12-15)', () => {
+test('Down from the box goes to the group rows; the rows are the whole library: Down past the last row stays on Home, no All games page (the owner, 2026-12-16, "get rid of all games")', () => {
   const opened = [];
   const { page } = build({ all: (key) => opened.push(key == null ? 'all' : key) });
   try {
-    const d3 = bentoAt(page, 'd3');
-    page.focusAt({ row: d3.row, col: d3.col }, { remote: true });
+    const big = bentoAt(page, 'big');
+    page.focusAt({ row: big.row, col: big.col }, { remote: true });
     press('ArrowDown');
-    assert.deepEqual(opened, ['all'], 'the whole All games page, not one door\'s group');
+    assert.equal(page.pos.row, 1, 'the first group row');
+    assert.ok(page.rows[1].group);
+    const last = page.rows.length - 1;
+    page.focusAt({ row: last, col: 0 }, { remote: true });
+    press('ArrowDown');
+    assert.deepEqual(opened, [], 'no All games page');
+    assert.equal(page.pos.row, last, 'still on the last row');
   } finally { page.leave(); }
 });

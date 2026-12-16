@@ -72,6 +72,7 @@ const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 6;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
+const GROW_UNDER = 70, GROW_TOP = 12, GROW_STEP = 31;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles under the box; below it, the lit row's tiles from the top, a row every 31 units (a 22-unit tile, its title and a gap) */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
 
@@ -184,20 +185,45 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
   } else if (bentoOn){
-    /* the doors Home (the owner, 2026-12-15, "option 5"): the big games up top, and a door for each group of games (the All games page's sections) along the bottom of the box */
-    const doors = nav.all ? doorItems(sectionsOf({ pool, made: madeGames, played, last: lastId, season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool) }),
-      { isNew: (id) => newTag.has(id), canMake }) : [];
-    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, doors,
-      challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) }), gifts: giftTiles, testing: week.drafts || [] });
+    /* the big games up top in the box; under it a row for each group of games (the All games page's sections, in the doors' order: the season, the moods, Made by us, then worlds),
+       a title over its games (the owner, 2026-12-16, "section rows": groups are words, never tiles like a game's) */
+    const secs = sectionsOf({ pool, made: madeGames, played, last: lastId, season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool) });
+    const keyOf = (sec) => sec.id === 'world' ? 'world:' + sec.world : sec.id;
+    const groups = doorItems(secs, { canMake, max: Infinity }).map(d => {   /* (every group: the rows are the only way to see all the games, the owner 2026-12-16 "get rid of all games") */
+      if (d.make) return { key: d.key, title: d.title, items: madeItems({ made: [], open: true }) };
+      const sec = secs.find(x => keyOf(x) === d.key);
+      return { key: d.key, title: d.title, items: d.key === 'made' ? madeItems({ made: madeGames, open: canMake }) : sec.items.map(i => ({ kind: 'game', g: i.g, ...(i.made ? { made: true } : {}) })) };
+    });
+    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD,
+      challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) }), groups, gifts: giftTiles, testing: week.drafts || [] });
+    s.classList.add('grows');
   }
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  const grows = bentoOn && !discovering && rows.some(x => x.group);   /* (Home's section rows: groups of games as titled rows under the box) */
+  /* (with the section rows there is no All games page below Home: the owner, 2026-12-16, "the section rows is the only way to see all games") */
+  const toAllGames = grows ? null : nav.all;
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
   const bgwrap = h('div', 'hbgwrap');
   const layers = [h('div', 'hbg'), h('div', 'hbg')];
   const art = h('div', 'hbgart'); art.append(...layers);
-  bgwrap.append(art, h('div', 'htint'), h('div', 'hscrim'));
+  /* below the box, the same land, blurred (the owner, 2026-12-16): a copy drawn small and back up (a soft blur with no CSS filter, which would cost every frame), made once, faded in over the land */
+  const blurEl = h('div', 'hblur'); blurEl.setAttribute('aria-hidden', 'true');
+  const blurLand = (url) => {
+    if (!url || typeof Image === 'undefined' || typeof document === 'undefined') return;
+    const im = new Image();
+    im.onload = () => {
+      const a = document.createElement('canvas'); a.width = 64; a.height = 36;
+      const b = document.createElement('canvas'); b.width = 320; b.height = 180;
+      const ga = a.getContext('2d'), gb = b.getContext('2d'); if (!ga || !gb) return;
+      ga.imageSmoothingQuality = 'high'; ga.drawImage(im, 0, 0, 64, 36);
+      gb.imageSmoothingQuality = 'high'; gb.drawImage(a, 0, 0, 320, 180);
+      try { blurEl.style.backgroundImage = `url(${b.toDataURL('image/jpeg', 0.85)})`; } catch {}
+    };
+    im.src = url;
+  };
+  bgwrap.append(art, blurEl, h('div', 'htint'), h('div', 'hscrim'));
   /* the season, shown and never said (0156): a sky tint and, for summer a sun, for spring a few blossoms and petals; drawn once, still */
   if (bentoOn){
     const deco = h('div', 'hdeco'); deco.setAttribute('aria-hidden', 'true');
@@ -213,11 +239,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       seaT = null;
       if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(land, 250); return; }
       seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
-      if (seasonWorld){ s.classList.add('landed'); if (heroAgain) heroAgain(); }
+      if (seasonWorld){ s.classList.add('landed'); blurLand(seasonWorld); if (heroAgain) heroAgain(); }
       if (seasonWorld) s.querySelectorAll('.htile.seat').forEach(e => { e.style.backgroundImage = `url(${seasonWorld})`; });
     };
     if (seasonReady(season)) seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
-    if (seasonWorld) s.classList.add('landed'); else seaT = setTimeout(land, 250);
+    if (seasonWorld){ s.classList.add('landed'); blurLand(seasonWorld); } else seaT = setTimeout(land, 250);
   }
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
@@ -275,7 +301,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
   /* (the owner, 2026-12-14: "instead of showing the first row, just an arrow down or something more subtle": the row below no longer peeks; a round arrow at the bottom says there is more) */
   /* (the bento Home: the arrow under the doors is the way down to All games, which sits right below; just the arrow, no words: the owner, 2026-12-15) */
-  { const more = h('div', 'hmore'); if (bentoOn && nav.all){ more.classList.add('toall'); more.setAttribute('aria-label', 'Down to all games'); onPick(more, () => { if (!going && !sheet) nav.all(null, { below: true }); }); } s.append(more); }
+  { const more = h('div', 'hmore'); if (bentoOn && (grows || nav.all)){ more.classList.add('toall'); more.setAttribute('aria-label', 'Down'); onPick(more, () => { if (going || sheet) return; if (rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true }); else if (toAllGames) toAllGames(null, { below: true }); }); } s.append(more); }
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -575,19 +601,21 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     tiles.forEach((rowTiles, k) => {
       const sec = rowTiles[0].sec;
       /* (below the box, the grid: every row small, three whole and a fourth partly in view; home-model.js gridY) */
-      const y = bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grid ? gridY(k, r) : rowY(k, r);
+      /* (the section rows, 2026-12-16: on the box only the first row shows, under it; below the box each row a title over its games, three in view and a fourth peeking, the
+         rows above gone up off the screen: GROW_*) */
+      const y = bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grows ? (onBox ? GROW_UNDER + GROW_STEP * (k - 1) : GROW_TOP + GROW_STEP * (k - r)) : grid ? gridY(k, r) : rowY(k, r);
       sec.style.setProperty('--y', y); sec.classList.toggle('cur', k === r);
-      sec.classList.toggle('away', grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
+      sec.classList.toggle('away', grows ? (k === 0 ? !onBox : onBox ? k > 1 : k < r || y > 100) : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
     });
-    s.classList.toggle('more-below', !discovering && !grid && (r < tiles.length - 1 || (bentoOn && !!nav.all)));
+    s.classList.toggle('more-below', !discovering && !grid && (r < tiles.length - 1 || (bentoOn && !!toAllGames)));
   }
   function slide(t){
     if (!t) return;
     if (t.item.slot){ t.rowEl.style.transform = ''; return; }     /* (the bento box fits the screen: it never slides) */
     /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
-    const k = discovering ? 1 : s.classList.contains('hgrid') ? GRID_SCALE : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
-    const over = t.el.offsetLeft + t.el.offsetWidth * (s.classList.contains('hgrid') ? GRID_LIT + 0.5 : 1.3) - view;   /* (below the box the lit tile is GRID_LIT wide) */
+    const k = discovering || grows ? 1 : s.classList.contains('hgrid') ? GRID_SCALE : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
+    const over = t.el.offsetLeft + t.el.offsetWidth * (grows ? 1.3 : s.classList.contains('hgrid') ? GRID_LIT + 0.5 : 1.3) - view;   /* (below the box the lit tile is GRID_LIT wide) */
     t.rowEl.style.transform = `translateX(${-Math.max(0, over)}px)`;
   }
   function focusAt(p, { pointer = false, remote: fromRemote = false, quiet = false } = {}){
@@ -620,9 +648,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (it.kind === 'slot') return nav.create && nav.create();
     if (it.kind === 'settings') return openMe();
     /* the Family challenge: its game, or (a challenge any game counts for) All games */
-    if (it.kind === 'challenge'){ const cg = it.ch.game && pool.find(x => x.id === it.ch.game); if (!cg) return nav.all ? nav.all() : null; it = { kind: 'game', g: cg }; }
+    if (it.kind === 'challenge'){ const cg = it.ch.game && pool.find(x => x.id === it.ch.game); if (!cg) return toAllGames ? toAllGames() : grows ? focusAt({ row: 1, col: 0 }, { remote: true }) : null; it = { kind: 'game', g: cg }; }
     /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
-    if (it.kind === 'gift' && it.any) return nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
+    if (it.kind === 'gift' && it.any) return toAllGames ? toAllGames() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
     if (it.kind === 'test') return tryDraft(it.d);
     if (it.kind === 'try') return trySent(it.g.discover);
     /* Surprise me (0156): any of the family's games but the one last played */
@@ -780,7 +808,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
       else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true });
       /* down past the doors: All games, the whole library, right below Home (the owner, 2026-12-15) */
-      else if (dir === 'down' && nav.all){ sfx.nav(); nav.all(null, { below: true }); }
+      else if (dir === 'down' && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }
       else if (dir === 'up') toFace();
       else if (dir === 'left' && cuboBtn) toCubo();
       return;
@@ -790,7 +818,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const to = step(rows, pos, dir, mem);
     stop();
     if (to) focusAt(to, { remote: true });
-    else if (dir === 'down' && bentoOn && !discovering && nav.all){ sfx.nav(); nav.all(null, { below: true }); }   /* (below the last row: All games) */
+    else if (dir === 'down' && bentoOn && !discovering && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }   /* (below the last row: All games, when Home has no section rows) */
     else if (dir === 'up') toFace();
   };
   addEventListener('keydown', keys, true);
