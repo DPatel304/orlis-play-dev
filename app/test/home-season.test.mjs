@@ -126,6 +126,7 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.ok(groups.length >= 2 && page.rows[1].group, 'the groups are the rows right under the box');
     assert.ok(groups.every(r => r.title && r.items.length && r.items.every(it => it.kind === 'game' || it.kind === 'slot')), 'each a title over its games');
     assert.ok(s.classList.contains('grows'));
+    assert.ok(q(s, '.hblur'), 'below the box, the same land blurred (the owner, 2026-12-16)');
     assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
     assert.ok(box.every(t => !q(t, '.pbadge')), 'no players badge on any tile (the owner, 2026-12-15: it felt busy; the players are in the bottom bar and on the loading screen)');
     assert.ok(page.rows.some(r => r.id === 'grp:move' && r.title === 'Get moving'), 'Get moving is a row of its games');

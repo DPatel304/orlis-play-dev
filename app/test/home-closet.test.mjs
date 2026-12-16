@@ -189,18 +189,19 @@ test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo ha
   assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './clean-closet.css'"));
 });
 
-test('Down from the box goes to the group rows; Down past the last row opens All games, the whole library right below Home (the owner, 2026-12-15 and 2026-12-16)', () => {
+test('Down from the box goes to the group rows; the rows are the whole library: Down past the last row stays on Home, no All games page (the owner, 2026-12-16, "get rid of all games")', () => {
   const opened = [];
   const { page } = build({ all: (key) => opened.push(key == null ? 'all' : key) });
   try {
     const big = bentoAt(page, 'big');
     page.focusAt({ row: big.row, col: big.col }, { remote: true });
     press('ArrowDown');
-    assert.deepEqual(opened, [], 'not All games yet');
     assert.equal(page.pos.row, 1, 'the first group row');
     assert.ok(page.rows[1].group);
-    page.focusAt({ row: page.rows.length - 1, col: 0 }, { remote: true });
+    const last = page.rows.length - 1;
+    page.focusAt({ row: last, col: 0 }, { remote: true });
     press('ArrowDown');
-    assert.deepEqual(opened, ['all'], 'the whole All games page, not one group');
+    assert.deepEqual(opened, [], 'no All games page');
+    assert.equal(page.pos.row, last, 'still on the last row');
   } finally { page.leave(); }
 });

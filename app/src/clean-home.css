@@ -663,3 +663,12 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on ~ .htile{ translate:0 0; }
 /* (on the box the first row's title sits on the pale land: dark words, as Cubo's name tag, so it reads) */
 .home.bentohome.grows:not(.hgrid):not(.discover) .hsec .hlab{ color:var(--ink); text-shadow:0 0 calc(var(--u)*1) rgba(255,255,255,.85); }
+
+/* Below the box with the section rows (the owner, 2026-12-16: "the background should be the same but blurred"): the season's land stays, blurred (home.js blurLand) and a little
+   dimmed so the rows read, in place of the night blue; on the box it is the land, sharp. */
+.hblur{ display:none; }
+.home.bentohome.grows .hblur{ display:block; position:absolute; inset:-2%; z-index:4; background:center/cover no-repeat; opacity:0; pointer-events:none; transition:opacity .5s var(--ease); }
+.home.bentohome.grows .hblur::after{ content:''; position:absolute; inset:0; background:rgba(20,16,44,.38); }
+.home.bentohome.grows.hgrid .hblur{ opacity:1; }
+.home.bentohome.grows.hgrid .hbgwrap::after{ opacity:0; }
+.home.bentohome.calm.grows .hblur{ transition:opacity var(--t-fast) var(--ease); }
