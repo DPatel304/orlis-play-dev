@@ -52,7 +52,8 @@ import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { hearted, heartedIds, toggleHeart } from './hearts.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { challengeNow, daysLeft } from './family-challenge.js';
@@ -197,11 +198,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* one job each (the owner, 2026-12-16): the box is the season's hand-picked games (SEASON_FEATURED, no Favorites tile), the row under it "Jump back in" (Continue playing,
        then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season row; the
        Favorites row is last, reached from the Favorites tile at the end of the first row) */
-    const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played });
+    const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played, hearts: heartedIds() });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
     const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, stats: weekStats(), surprise: true });   /* (the box: two picks, this week's stats, Surprise me: the owner, 2026-12-16) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
-    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, fallback: seasonGames(season, pool).concat(pool), skip: inBox });
+    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox });
     /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */
     const favRow = fav.length ? [{ key: 'fav', title: 'Favorites', items: fav.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })) }] : [];
     const jumpItems = fav.length ? [...jump, { kind: 'fav', games: fav.slice(0, 4) }] : jump;
@@ -382,6 +383,15 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (item.g.name.length > 15) el.classList.add('hlong');      /* (long names a touch smaller, so they never run to a third line) */
       paintTile(t);
       if (item.kind === 'game' && newTag.has(item.g.id)) el.insertAdjacentHTML('beforeend', '<span class="newtag">New</span>');
+      /* the heart (ui/hearts.js): shown on a hearted game; with a mouse, a faint one shows on the tile under the pointer and a click on it hearts the game without starting it */
+      if (item.kind === 'game' && !item.g.discover){
+        const hb = h('span', 'hheart'); hb.setAttribute('role', 'button'); hb.innerHTML = icon('heart');
+        const paintHeart = () => { const on = hearted(item.g.id); el.classList.toggle('loved', on); hb.setAttribute('aria-label', on ? `Loved: ${item.g.name}` : `Love ${item.g.name}`); hb.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+        const press = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+        hb.addEventListener('pointerdown', press, true); hb.addEventListener('pointerup', press, true);
+        hb.addEventListener('click', (e) => { press(e); if (going || getting) return; toggleHeart(item.g.id); paintHeart(); sfx.select?.(); }, true);
+        paintHeart(); el.appendChild(hb);
+      }
       if (item.made){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(item.g.made.makerId, 96)); el.appendChild(by); }
       if (needsTablet(item.g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
       if (item.again) el.insertAdjacentHTML('beforeend', `<span class="getpill again">${icon('play')}Play again</span>`);
@@ -606,6 +616,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (x.label) e.setAttribute('aria-label', x.label);
       how.appendChild(e);
     }
+    /* how many times it was played on this TV (the owner, 2026-12-16), after the players; none for a game never played here */
+    const pl = it.g && !it.g.discover && (it.kind === 'game') ? playsLine(playsMap()[it.g.id] || (played[it.g.id] ? 1 : 0)) : null;
+    if (pl){ const e = h('span', 'hhow hh-plays'); e.innerHTML = icon('play'); e.append(pl.text); e.setAttribute('aria-label', pl.label); how.appendChild(e); }
     s.style.setProperty('--accent', it.g ? iconOf(it.g).cols[0] : 'var(--violet)');
     if (seasonWorld) setWorld(seasonWorld, 'season');
     else setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');

@@ -723,3 +723,14 @@ body.remote .htile.kfocus{ outline:none; }
 
 /* Family stats in the challenge's spot (the owner, 2026-12-16): no bar, so the line sits at the bottom */
 .htile.chal.stats .chn{ bottom:calc(var(--u)*2.4); font-size:calc(var(--u)*2.6); }
+
+/* the heart on a game's tile (ui/hearts.js, 2026-12-16): a red heart on a white disc, top right, on a hearted game; with a mouse a faint one shows on the tile under the pointer (a click hearts it) */
+.htile .hheart{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); border-radius:50%; background:#fff; color:#e84855;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+.htile .hheart .i{ width:62%; height:62%; display:block; }
+.htile:has(.tabmark) .hheart{ right:calc(var(--u)*7); }
+.htile.loved .hheart{ opacity:1; }
+body:not(.remote) .htile:hover .hheart{ opacity:1; pointer-events:auto; cursor:pointer; }
+body:not(.remote) .htile:not(.loved):hover .hheart{ color:var(--ink-soft); opacity:.85; }
+body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
+.hhow.hh-plays .i{ width:1em; height:1em; display:block; flex:none; }
