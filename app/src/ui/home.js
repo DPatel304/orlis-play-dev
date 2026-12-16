@@ -193,8 +193,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        a title over its games (the owner, 2026-12-16, "section rows": groups are words, never tiles like a game's) */
     /* (Favorites in Made by us's place, and a tile for it in the box: the owner, 2026-12-16) */
     const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played });
-    const groups = homeGroups({ season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool), pool, played, last: lastId, fav });
-    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, fav,
+    const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;   /* (Continue playing leads the row under the box, the owner, 2026-12-16) */
+    const groups = homeGroups({ season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool), pool, played, last: lastId, fav, cont });
+    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, fav, keepCont: false,
       challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) }), groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }

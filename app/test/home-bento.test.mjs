@@ -158,3 +158,19 @@ test('Favorites (the owner, 2026-12-16): the most played games, most first; a ti
   assert.equal(new Set(ids).size, ids.length, 'each game in only one group row');
   assert.deepEqual([...new Set(ids)].sort(), pool.map(x => x.id).sort(), 'and every game in one');
 });
+
+test('Continue playing leads the row under the box (the owner, 2026-12-16): the last game, tagged, then the season\'s hand-picked games without it; the box keeps the Featured games, not the last game again', async () => {
+  const { homeGroups, bentoItems, playItems } = await import('../src/ui/home-model.js');
+  const g = (id, moods = ['move']) => ({ id, name: id, moods });
+  const pool = [g('a'), g('b'), g('c'), g('d'), g('e')];
+  const play = playItems({ pool, played: { c: 10 }, last: 'c' });
+  assert.ok(play[0].again && play[0].g.id === 'c');
+  const groups = homeGroups({ season: { title: 'Winter games', games: [pool[0], pool[2], pool[1]] }, worlds: [], pool, cont: play[0].g });
+  assert.deepEqual(groups[0].items.map(i => i.g.id), ['c', 'a', 'b'], 'Continue first, then the list without it');
+  assert.equal(groups[0].items[0].cont, true);
+  const box = bentoItems({ play, featured: [pool[2], pool[3]], keepCont: false });
+  assert.ok(!box.some(i => i.cont), 'no Continue tile in the box');
+  assert.ok(!box.some(i => i.g && i.g.id === 'c'), 'the last game is not in the box too');
+  assert.equal(box.find(i => i.slot === 'big').g.id, 'd', 'the first Featured game left is the big one');
+  assert.equal(bentoItems({ play, featured: [pool[3]] }).find(i => i.slot === 'big').cont, true, 'by default (keepCont) the box still has it');
+});

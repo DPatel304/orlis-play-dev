@@ -102,18 +102,20 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
      play  playItems() (the first may be Play again);  featured  the season's games (game objects);  wide  a game for the top spot, or null;  challenge  the Family challenge, or null */
 export const BENTO_SLOTS = ['big', 'top', 'm1', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 export const BOX_COLS = 60;
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null } = {}){
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
   const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
   /* Continue playing: the game last played, tagged (the owner, 2026-12-15), in the big spot (the owner, 2026-12-16: "the big one should be the 'continue playing' tile");
      the first Featured game then sits under the wide spot */
-  const cont = games[0].again && games.length > 1 ? games[0] : null;
+  /* (keepCont false: Continue playing leads the row under the box instead, homeGroups' cont; the box is then the Featured games only) */
+  const cont = keepCont && games[0].again && games.length > 1 ? games[0] : null;
   if (cont) take({ kind: 'game', g: cont.g, cont: true }, 'big');
+  if (!keepCont && games[0].again && games.length > 1) used.add(games[0].g.id);   /* (it is in the row under the box: not twice on one screen) */
   const byId = new Map(games.map(i => [i.g.id, i]));
   const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].find(i => !used.has(i.g.id)) || null;
-  const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again ? { again: true } : {}) }, cont ? 'm1' : 'big');
+  const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again && keepCont ? { again: true } : {}) }, cont ? 'm1' : 'big');
   if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
   else if (wide) take({ kind: 'game', g: wide }, 'top');
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
@@ -238,7 +240,7 @@ export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10 } 
 /* Home's section rows (the owner, 2026-12-16): the season's games, a row per mood, Favorites (in Made by us's old place), then each world. Each game is in only one of the group rows
    (the season and the worlds keep theirs; the moods share the rest, moodItems' unique), so the rows are every game once; Favorites may repeat a game, as it is the family's own shortcut.
      season { title, games } or null;  worlds [{ id, title, games }];  pool, played, last: for the mood rows;  fav: favouriteGames()'s list;  titles: { moodId: title } */
-export function homeGroups({ season = null, worlds = [], pool = [], played = {}, last = null, fav = [], titles = {}, favTitle = 'Favorites' } = {}){
+export function homeGroups({ season = null, worlds = [], pool = [], played = {}, last = null, fav = [], titles = {}, favTitle = 'Favorites', cont = null } = {}){
   const out = [], claimed = new Set(), game = (g) => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) });
   if (season && season.games && season.games.length){ out.push({ key: 'season', title: season.title, items: season.games.map(game) }); season.games.forEach(g => claimed.add(g.id)); }
   const ws = worlds.filter(w => w && w.games && w.games.length).map(w => { const gs = w.games.filter(g => !claimed.has(g.id)); gs.forEach(g => claimed.add(g.id)); return { key: 'world:' + w.id, title: w.title, items: gs.map(game) }; });
@@ -246,6 +248,9 @@ export function homeGroups({ season = null, worlds = [], pool = [], played = {},
   for (const m of MOODS) if (moods[m] && moods[m].length) out.push({ key: m, title: titles[m] || TITLES[m] || m, items: moods[m] });
   if (fav.length) out.push({ key: 'fav', title: favTitle, items: fav.map(game) });
   for (const w of ws) if (w.items.length) out.push(w);
+  /* Continue playing leads the first row, the one on Home under the box (the owner, 2026-12-16: "Make the first tile in that row 'continue playing' and then the rest
+     will be featured games I will pick"): the game last played, tagged, then that row's own games (season-games.js SEASON_GAMES) without it */
+  if (cont && out.length) out[0] = { ...out[0], items: [{ kind: 'game', g: cont, cont: true }, ...out[0].items.filter(i => !(i.g && i.g.id === cont.id))] };
   return out;
 }
 
