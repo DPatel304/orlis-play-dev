@@ -140,8 +140,9 @@ test('Settings: Volume, Display, Calmer motion and Updates stay for everyone; th
     qa(ui, '.setscreen').forEach(e => e.remove());
     return names;
   });
-  const OWNER_ONLY = ['Tuning', 'Speed check', 'Two cameras', 'Record tracking (points only)', 'Show tracking details', 'Last round', 'Hands on screen', 'Test games', 'Steadier hands'];
+  const OWNER_ONLY = ['Tuning', 'Speed check', 'Record tracking (points only)', 'Show tracking details', 'Last round', 'Hands on screen', 'Test games', 'Steadier hands'];
   const owner = rowsOf('pM'), kid = rowsOf('pK'), other = rowsOf('pD');
+  assert.ok(!owner.includes('Two cameras'), 'no Two cameras row, even for the owner (2026-12-16)');
   for (const n of OWNER_ONLY) assert.ok(owner.includes(n), `the owner has ${n}`);
   for (const [who, rows] of [['Mia (a child)', kid], ['Dad (another grown-up)', other]]){
     for (const n of OWNER_ONLY) assert.ok(!rows.includes(n), `${who} does not see ${n}`);
