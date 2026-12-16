@@ -467,7 +467,7 @@ export function bake(key, W, H, paint){
   if (!cv){
     if (typeof document === 'undefined') return null;
     cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d', { alpha: false }); if (!g) return null;
+    const g = cv.getContext && cv.getContext('2d', { alpha: false }); if (!g) return null;   /* (no 2D canvas, as in the tests' bare document: nothing baked) */
     paint(g); BAKED.set(key, cv);
     while (BAKED.size > 18) BAKED.delete(BAKED.keys().next().value);
   }

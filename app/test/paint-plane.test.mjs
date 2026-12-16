@@ -41,8 +41,7 @@ const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) =
 function quiet(n){ const g = game.create(n); g.beats = []; g.fired = new Set([...SPEC.gifts.map((_, i) => 'g' + i), ...SPEC.surprises.map((_, i) => 's' + i), ...SPEC.words.map((_, i) => 'w' + i)]); g.celebrated = 0; return g; }
 
 test('it is a Labs game, not on Home yet, whole-body, with its own name', () => {
-  assert.ok(LABS.some(g => g.id === 'paint-plane'));
-  assert.ok(!GAMES.some(g => g.id === 'paint-plane'));
+  assert.ok(GAMES.some(g => g.id === 'paint-plane'));   /* (on Home since 2026-12-16) */
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
   assert.equal(game.noHands, true, 'nothing is touched: no hand orbs (0110)');
   assert.deepEqual(game.moves, ['lean', 'reach']);

@@ -7,7 +7,7 @@ import { pose } from '../src/tracking/pose.js';
 import game, { kept, AUTO_AT, HELP_AT } from '../src/games/cubo-board/game.js';
 import game3d from '../src/games/cubo-board/game3d.js';
 import { makeBoard, Rules, GAMES_PER_PLAY, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
-import { LABS, GAMES } from '../src/games/index.js';
+import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 function players(n){
@@ -80,8 +80,7 @@ test('jumps roll, a lean picks the way at a fork, and the forks help by themselv
 });
 
 test('both looks are test games (LABS), never on Home; the board opens games', () => {
-  assert.ok(LABS.includes(game) && LABS.includes(game3d));
-  assert.ok(!GAMES.includes(game) && !GAMES.includes(game3d));
+  assert.ok(GAMES.includes(game) && !GAMES.includes(game3d) && !LABS.includes(game3d) && byId('cubo-board-3d') === game3d);   /* (the board on Home, 2026-12-16; its 3D look is the same game, opened by its address) */
   assert.equal(game.opensGames, true); assert.equal(game3d.opensGames, true);
   assert.equal(game.theme, 'spring'); assert.equal(game.noHands, true);
 });

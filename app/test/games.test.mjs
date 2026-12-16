@@ -74,7 +74,11 @@ test('game ids are unique and findable', () => {
 
 /* ---------- the runtime contract, per game ---------- */
 
-for (const g of GAMES){
+/* (the games that came to Home from LABS on 2026-12-16 without the shape of a scored round, each checked by its own tests instead:
+   Tiny Dash draws with Path2D, which this bare canvas lacks (tiny-dash*.test.mjs); Cubo's Board Game has no score, it is played between
+   the family's own games (cubo-board.test.mjs); the two sandboxes are viewers with no score (spring-sandbox, summer-sandbox tests)) */
+const OWN_ROUND = new Set(['tiny-dash', 'cubo-board', 'spring-sandbox', 'summer-sandbox']);
+for (const g of GAMES.filter(x => !OWN_ROUND.has(x.id))){
   test(`${g.id} survives a full round with two players`, () => {
     setPlayers(2);
     const inst = g.create(2);

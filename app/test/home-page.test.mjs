@@ -693,14 +693,17 @@ test('Play shows the test games only when the owner has Test games on', async ()
     const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, create(){}, pro(){} } });
     const n = qa(q(ui, '.home'), '.htile').map(label).join('|'); page.leave(); return n;
   });
+  /* (LABS has been empty since every test game went to Home, 2026-12-16: the board's 3D look stands in for a test game here) */
+  const { LABS, byId } = await import('../src/games/index.js');
+  LABS.push(byId('cubo-board-3d'));
   try {
-    assert.ok(!/tracking test|Ninja Course/.test(names('owner', false)), 'off: not in Play');
+    assert.ok(!/tracking test|Board Game 3D/.test(names('owner', false)), 'off: not in Play');
     assert.equal(testGamesOn(), false);
     const on = names('owner', true); assert.equal(testGamesOn(), true);
-    assert.ok(/Ninja Course/.test(on), 'on: the test games are there'); assert.ok(!/tracking test/.test(on), 'the tracking test is a tool, never in Play');
+    assert.ok(/Board Game 3D/.test(on), 'on: the test games are there'); assert.ok(!/tracking test/.test(on), 'the tracking test is a tool, never in Play');
     assert.ok(!/3D test|pad test|Look-off|Colour It In/.test(on), 'the games dropped from LABS (0119) are not there');
-    assert.ok(!/tracking test|Ninja Course/.test(names('creator', true)), 'on, but not the owner: still not shown');
-  } finally { setTestGames(false); }
+    assert.ok(!/tracking test|Board Game 3D/.test(names('creator', true)), 'on, but not the owner: still not shown');
+  } finally { setTestGames(false); LABS.length = 0; }
 });
 
 /* ---------- the owner's approved mock-up, built into the page (2026-12-02; docs/home/mock/, docs/home/app/) ---------- */
@@ -816,10 +819,10 @@ test('the mood rows on the page: each holds the games with that mood, the latest
     const { s, page } = build();
     const by = (id) => ids(page.rows.find(r => r.id === id));
     /* the shown built-in games (the hidden ones are not on Home) */
-    assert.deepEqual(by('move'), ['big-swing', 'leaf-pile', 'pop-party', 'ptero-flight', 'white-water', 'sleepy-bear', 'strike-a-pose'], 'Get moving: by name');
-    assert.deepEqual(by('team'), ['apple-catch', 'keep-it-up', 'white-water', 'save-the-harvest', 'sky-painter', 'stack-it-high']);
-    assert.deepEqual(by('versus'), ['big-swing', 'leaf-pile', 'pop-party', 'sleepy-bear', 'strike-a-pose']);
-    assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter', 'stack-it-high']);
+    assert.deepEqual(by('move'), ['big-swing', 'cubo-board', 'glow-beats', 'hedgehog-hollow', 'last-known-position', 'leaf-pile', 'lost-alien-ship', 'mirror-me', 'move-train', 'ninja-course', 'paint-plane', 'pop-party', 'ptero-flight', 'white-water', 'sleepy-bear', 'snowman-rescue', 'tiny-dash', 'strike-a-pose', 'tumble-town'], 'Get moving: by name');   /* (every LABS game on Home since 2026-12-16) */
+    assert.deepEqual(by('team'), ['apple-catch', 'garden-grow', 'glow-beats', 'keep-it-up', 'last-known-position', 'lost-alien-ship', 'move-train', 'pips-way-home', 'white-water', 'save-the-harvest', 'sky-painter', 'snowman-rescue', 'stack-it-high', 'tiny-dash']);
+    assert.deepEqual(by('versus'), ['big-swing', 'cubo-board', 'hedgehog-hollow', 'leaf-pile', 'mirror-me', 'ninja-course', 'paint-plane', 'pop-party', 'sleepy-bear', 'strike-a-pose', 'tumble-town']);
+    assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter', 'spring-sandbox', 'stack-it-high', 'summer-sandbox']);
     assert.ok(page.rows.filter(r => ['move', 'team', 'versus', 'calm'].includes(r.id)).every(r => r.items.every(i => i.kind === 'game')), 'only games, no extra tiles');
     page.leave();
   });

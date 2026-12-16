@@ -322,7 +322,7 @@ test('the game\'s sizes: HUD asks for the team goal and the words only; the game
   const g = tinyDash.create(2), spec = g.hud();
   assert.ok(spec.goal >= 0 && spec.goal <= 1); assert.ok(Array.isArray(spec.score));
   const { GAMES, LABS, byId } = await import('../src/games/index.js');
-  assert.ok(!GAMES.some(q => q.id === 'tiny-dash'), 'not in the Home catalogue yet');
-  assert.ok(LABS.some(q => q.id === 'tiny-dash'), 'in the owner\'s test games'); assert.equal(byId('tiny-dash').name, 'Tiny Dash');
+  assert.ok(GAMES.some(q => q.id === 'tiny-dash'), 'in the Home catalogue (2026-12-16)');
+  assert.ok(GAMES.some(q => q.id === 'tiny-dash') && !LABS.some(q => q.id === 'tiny-dash'), 'on Home (2026-12-16)'); assert.equal(byId('tiny-dash').name, 'Tiny Dash');
   assert.ok(MOMENTS.length >= 5); void WIDTH;
 });

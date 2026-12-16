@@ -16,7 +16,7 @@ test('Spring Sandbox is a keyboard-only viewer in LABS: no camera, no clock, no 
   assert.equal(game.id, 'spring-sandbox'); assert.equal(game.theme, 'spring');
   assert.equal(game.passive, true, 'the camera is never turned on'); assert.equal(game.endless, true); assert.deepEqual(game.moves, []); assert.ok(!game.noHands);
   const g = game.create(1), h = g.hud(); assert.ok(h.hideClock && h.hideScore); assert.deepEqual(g.tally(), []); assert.match(g.howTo().text, /Arrow keys/);
-  assert.ok(LABS.includes(game) && !GAMES.includes(game), 'in LABS, not on Home');
+  assert.ok(GAMES.includes(game) && !LABS.includes(game), 'on Home (2026-12-16), a Wind down game'); assert.deepEqual(game.moods, ['calm']);
   assert.equal(new Set(THINGS.map(t => t.id)).size, 10, 'ten Spring things');
   for (const T of THINGS) for (const slot of [T.slot, T.wing].filter(Boolean))
     assert.ok(existsSync(fileURLToPath(new URL(`../src/art/models/${slot}.glb`, import.meta.url))), slot + ' has its Blender model');

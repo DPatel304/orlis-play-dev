@@ -63,7 +63,6 @@ test('the live games have a pop-out in their cover recipe, every other tile the 
     }
   }
   for (const id of ['tiny-dash', 'animal-gym', 'a-store-game', '']) assert.equal(popoutOf(id), popoutOf('last-known-position'), id + ' gets the shared stars');
-  for (const id of ['pop-party-25d']) assert.equal(popoutOf(id), popoutOf('pop-party'), id + ' shares Pop Party\'s balloons');
   /* the recipes that are also in the cover say so, and have a vacant cover */
   for (const id of ['keep-it-up', 'sky-painter', 'ptero-flight']){ assert.equal(popoutOf(id).vacate, true, id); assert.ok(popoutOf(id).pieces.every(p => p.vacate === true)); }
   for (const id of ['pop-party', 'leaf-pile']){ assert.ok(!popoutOf(id).vacate); assert.ok(popoutOf(id).pieces.every(p => !p.vacate)); }
@@ -111,7 +110,7 @@ test('square covers: every live game draws its art square (width = height = the 
     forgetSquares();
     const size = squareSize();
     assert.equal(size, 576, 'twice the tile (288 px) at 1920 x 1080');
-    const have = GAMES.filter(x => hasArt(x.id));
+    const have = GAMES.filter(x => hasArt(x.id) && x.id !== 'tiny-dash');   /* (Tiny Dash's cover is its own scene, drawn with Path2D, which these test canvases lack) */
     for (const id of LIVE.filter(i => i !== 'save-the-harvest')) assert.ok(have.some(x => x.id === id), id + ' is in the app and has art');   /* (Save the Harvest's cover is its own picture) */
     for (const x of have){
       made.length = 0;

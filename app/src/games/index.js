@@ -16,7 +16,6 @@ import strikeAPose from './strike-a-pose/game.js';
 import mirrorMe from './mirror-me/game.js';
 import lostAlienShip from './lost-alien-ship/game.js';
 import snowmanRescue from './snowman-rescue/game.js';
-import popParty25d from './pop-party-25d/game.js';
 import springSandbox from './spring-sandbox/game.js';
 import summerSandbox from './summer-sandbox/game.js';
 import tinyDash from './tiny-dash/game.js';
@@ -46,7 +45,10 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
    (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
 /* (Big Swing, Apple Catch and Toy Works left LABS for Home on 2026-12-15 (the owner, 0176), so the season Featured picks that name them show for every family.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, bigSwing, appleCatch, strikeAPose, lastKnownPosition]
+/* (Every LABS game left LABS for Home on 2026-12-16 (the owner: "I want to show them all"); Pop Party 2.5D was deleted the same day (the owner: "Delete pop party 2.5d").
+   Cubo's Board Game 3D is the same game drawn in 3D (V switches while playing), so it is not listed twice: it stays a fixture, opened with ?game=cubo-board-3d.) */
+export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, bigSwing, appleCatch, strikeAPose, lastKnownPosition,
+  tinyDash, ninjaCourse, glowBeats, paintPlane, mirrorMe, moveTrain, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, springSandbox, summerSandbox, hedgehogHollow, gardenGrow, cuboBoard]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -65,14 +67,13 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Garden Grow, a calm team cool-down game on the Spring meadow (docs/garden-grow/README.md): wave to make rain, flowers bloom; a test game until the owner has played it, 2026-12-14) */
 /* (Cubo's Board Game, a Spring party board game played between the family's own games (docs/cubo-board/README.md, 0171): jump to roll, lean at the forks, golden sunflowers;
    in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
-export const LABS = [tinyDash, ninjaCourse, glowBeats, paintPlane, mirrorMe, moveTrain, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, popParty25d, springSandbox, summerSandbox, hedgehogHollow, gardenGrow, cuboBoard, cuboBoard3d]
-  .filter(g => !(inApp && FROM_STORE.has(g.id)));   /* (a LABS game can come from the Store too: Move Train, 2026-12-11) */
+export const LABS = [];   /* (empty since 2026-12-16: new test games join here until the owner promotes them) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
 /* Mirror Cubo (the tracking test: a Cubo copies each body, with the tracker's numbers on screen) is a tool, not a game: it left LABS on 2026-12-11
    (the playtest: a screen of tables among the owner's test games). Still opened by its address, ?game=mirror-cubo. */
-const FIXTURES = [padLab, mirrorCubo];
+const FIXTURES = [padLab, mirrorCubo, cuboBoard3d];
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */

@@ -271,7 +271,7 @@ class MirrorMe {
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
   card(){ return (this.cur && this.cur.move) || 'reach'; }
   howTo(){ return { move: 'reach', text: 'Copy the pose!', icon: 'acrobat' }; }
-  hud(){ return { score: this.score, words: this.say, moment: this.moment.spec }; }
+  hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a pose here; Back on the remote still pauses) */
   /* for the tests and the captures */
   get turn(){ return this.cur; }

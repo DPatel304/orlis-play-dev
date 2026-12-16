@@ -10,7 +10,7 @@ globalThis.requestAnimationFrame = () => 0;
 const RS = await import('../src/games/results-stage.js');
 const { planFrom, endsFor, countState, timesOf, ResultsStage, T, timeText, draw, WORDS } = RS;
 const { GAMES, LABS } = await import('../src/games/index.js');
-const ninja = LABS.find(g => g.id === 'ninja-course');
+const ninja = GAMES.find(g => g.id === 'ninja-course');   /* (on Home since 2026-12-16) */
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
 const kid = (seat, name, value, color = '#3da9ff') => ({ seat, name, look: { colour: 'sky' }, color, value });
@@ -83,7 +83,8 @@ test('every other game\'s results are unchanged: a plan without lowerWins carrie
   const plan = planFrom({ kids: [kid(0, 'A', 287), kid(1, 'B', 412)], winner: 1 });
   assert.equal('lower' in plan, false); assert.equal('format' in plan, false);
   assert.deepEqual(Object.keys(plan).sort(), ['entries', 'kind', 'numbers', 'total', 'winners', 'words']);
-  for (const g of GAMES) assert.ok(!g.lowerWins && !g.finishLine, g.id + ' keeps the clock and higher is better');
+  for (const g of GAMES) if (g !== ninja) assert.ok(!g.lowerWins, g.id + ': higher is better');
+  assert.deepEqual(GAMES.filter(g => g.finishLine).map(g => g.id).sort(), ['ninja-course', 'paint-plane'], 'the two finish-line games (on Home since 2026-12-16)');
 });
 
 test('the shell: a finishLine game keeps "Finished!" and its hold, hides the clock and has no last-ten-seconds ticks; it asks the results stage for times', () => {

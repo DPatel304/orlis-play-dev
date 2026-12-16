@@ -37,7 +37,7 @@ export const SONGS = {
 /* A game may play another game's song (it has no plan or file of its own): Apple Catch plays Leaf Pile's cozy instrumental (the owner,
    2026-12-11: "can we use the same music as leaf pile"; both are 90 s, no sections, no beat sync).
    Pop Party 2.5D is Pop Party drawn another way, on the same schedule, so it plays its song too. */
-export const BORROWED = { 'apple-catch': 'leaf-pile', 'pop-party-25d': 'pop-party' };
+export const BORROWED = { 'apple-catch': 'leaf-pile' };
 
 /* EACH THEME'S DEFAULT SONG (the owner, 2026-12-12: "each theme should have one default song. Any game that doesn't already have a song should use
    the default, but if a song is already in place we should use what is in place"). A game names its theme in its metadata (theme: 'spring', the same
