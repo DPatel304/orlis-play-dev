@@ -7,7 +7,6 @@ import { icon, homeButton } from './brand.js';
 import { faceOf } from './avatar-maker.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
 import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, shortRoundsOn, setShortRounds, SHORT_ROUND_SECS } from './testing.js';
-import { setCamPlace } from '../tracking/switches.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
 import { toast } from './toast.js';
@@ -416,18 +415,16 @@ function settings(onRecalibrate){
     hint = lastRound.line ? `${lastRound.game ? lastRound.game + ': ' : ''}${lastRound.line}.` : 'Play a game and its smoothness shows here.';
     row('Last round', h('span', 'keyhint lastround', lastRound.fps ? `Ran at ${lastRound.fps} frames a second` : 'No round yet'));
     /* the camera's two trial features, and the small tracking readout (docs/tracking-trial.md): each off unless turned on, kept on this PC
+       (no rows for Recognise players by clothes and Brighten the screen in dark rooms: always on;
+       nor for Camera placement tips and Lighting tips: always off - tracking/switches.js SETTLED, the owner 2026-12-16)
        (no Two cameras row, the owner 2026-12-16: "get rid of the two camera option"; it is turned off at start, main.js) */
     for (const [key, name, tip] of [
-      ['appearance', 'Recognise players by clothes', 'Helps the camera keep players apart when they cross or stand close.'],
       ['zoom', 'Look closer at small players', 'Takes a second look at children who are small or far away. Costs a little speed.'],
       ['apart', 'Tell players apart better', 'Keeps players in their own place when they cross, overlap, or leave and come back.'],
       ['steady', 'Steadier hands', 'Calmer hands: no twitches or spikes. The glow orb is drawn a touch ahead.'],
       ['calm', 'Calm hands', 'Orbs, cursor and figures hold still when you do, and follow smoothly when you move.'],
       ['bands', 'Track coloured wristbands', 'A coloured band on each wrist helps find your hands and tell players apart. The camera check asks you to raise your hands.'],
       ['hands', 'Exact hands', 'Finds the palm and whether a hand is open, closed or pointing, so the glow orb sits on the hand.'],
-      ['placement', 'Camera placement tips', 'In the camera check, says where to put or tilt the camera and what is cut off. May ask where your camera is.'],
-      ['light', 'Lighting tips', 'In the camera check, says when the room is too dark or a window is behind you.'],
-      ['screenlight', 'Brighten the screen in dark rooms', 'In a dark room the screen gives out a little more light, eased in and out.'],
       ['camera', 'Sharper camera', 'Asks for 60 pictures a second and less blur in bright rooms (next game start).'],
       ['record', 'Record tracking (points only)', 'Keeps body points (never the picture) of the last 10 minutes. Save recording writes a file.'],
       ['info', 'Show tracking details', 'A small box in the corner: size, zoom, clothes and shape match per player, holds.']
@@ -447,7 +444,6 @@ function settings(onRecalibrate){
         }, 'hands');
         more.push(save);
       }
-      if (key === 'placement') more.push(small('Ask where the camera is again', () => { sfx.select?.(); setCamPlace(null); toast('Asked again next camera check.', { ms: 2500 }); }, 'hands'));
       row(name, seg, ...more);
     }
   }

@@ -31,11 +31,13 @@ function look(bodies, on, { dim = 1, y = 0.62 } = {}){
 }
 const slotAt = (x) => pose.players.findIndex(p => p.present && p.at && Math.abs(p.at.x - x) < 0.02);
 
-test('the three tracking switches are off unless turned on, and are kept', () => {
-  for (const k of ['appearance', 'zoom', 'info']) assert.equal(switchOn(k), false, k + ' starts off');
-  assert.equal(pose.appearanceOn(), false); assert.equal(pose.zoomOn(), false); assert.equal(pose.infoOn(), false);
-  setSwitch('appearance', true); assert.equal(pose.appearanceOn(), true);
-  setSwitch('appearance', false); assert.equal(pose.appearanceOn(), false);
+test('zoom and info are off unless turned on, and are kept; clothes are always on (the owner, 2026-12-16: no switch)', () => {
+  for (const k of ['zoom', 'info']) assert.equal(switchOn(k), false, k + ' starts off');
+  assert.equal(pose.zoomOn(), false); assert.equal(pose.infoOn(), false);
+  assert.equal(pose.appearanceOn(), true);
+  setSwitch('appearance', false); assert.equal(pose.appearanceOn(), true, 'a stored Off is not read');
+  setSwitch('zoom', true); assert.equal(pose.zoomOn(), true);
+  setSwitch('zoom', false); assert.equal(pose.zoomOn(), false);
 });
 
 test('a signature tells shirts apart, ignores where the person stands, and survives a 30% darker room', () => {
