@@ -85,7 +85,8 @@ export function square(c, W, H){
     const B = boardOf(W, H), u = B.u;
     /* the loop: a packed-snow road with a clear ink edge, so the board reads at a glance from the sofa */
     const road = (w, col) => { g.strokeStyle = col; g.lineWidth = w * u; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); };
-    road(176, alpha(SHADOW, 0.45)); road(150, INK()); road(138, color('sky.low')); road(96, color(SNOW));
+    /* (a blue road, not white on white: the playtest, 2026-12-16 found the board hard to read from the sofa) */
+    road(176, alpha(SHADOW, 0.45)); road(150, INK()); road(138, color('sky.mid')); road(96, color('sky.high'));
     g.strokeStyle = alpha('sky.high', 0.6); g.lineWidth = 9 * u; g.setLineDash([4 * u, 28 * u]); g.lineCap = 'round'; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
     /* the snowman's stage in the middle */
     g.fillStyle = alpha(SHADOW, 0.55); g.beginPath(); g.ellipse(B.cx, B.cy + 128 * u, 250 * u, 66 * u, 0, 0, TAU); g.fill();
@@ -280,7 +281,8 @@ export function space(c, kind, x, y, r, { lit = 0, dim = false, target = false, 
   c.save(); if (dim) c.globalAlpha *= 0.55;
   if (lit) glow(c, x, y - r * 0.3, r * 2.0, GOLD, 0.55 * lit);
   c.fillStyle = alpha(SHADOW, 0.8); c.beginPath(); c.ellipse(x, y + r * 0.42, r * 1.05, r * 0.6, 0, 0, TAU); c.fill();
-  const ring = kind === 'puddle' ? 'sea.sunlit' : kind === 'cloud' ? 'shade.light' : kind === 'start' ? 'sky.high' : 'sky.sunGlow';
+  /* (stronger colours since the playtest, 2026-12-16: the spaces were cream and pale grey on snow) */
+  const ring = kind === 'puddle' ? 'sea.deep' : kind === 'cloud' ? 'shade.mid' : kind === 'start' ? 'sky.high' : 'sky.sun';
   c.fillStyle = color(ring); c.strokeStyle = INK(); c.lineWidth = Math.max(2, r * 0.08); c.beginPath(); c.ellipse(x, y, r * 1.05, r * 0.66, 0, 0, TAU); c.fill(); c.stroke();
   c.fillStyle = color('sky.low'); c.beginPath(); c.ellipse(x, y - r * 0.04, r * 0.82, r * 0.5, 0, 0, TAU); c.fill();
   if (lit || target){ c.strokeStyle = color(GOLD); c.lineWidth = Math.max(3, r * 0.13); c.beginPath(); c.ellipse(x, y, r * 1.2, r * 0.8, 0, 0, TAU); c.stroke(); }

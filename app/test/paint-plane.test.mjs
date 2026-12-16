@@ -47,10 +47,10 @@ test('it is a Labs game, not on Home yet, whole-body, with its own name', () => 
   assert.deepEqual(game.moves, ['lean', 'reach']);
 });
 
-test('the planes are half the size of the type\'s pods and fly low at the bottom of the screen (owner)', () => {
+test('the planes are 0.7 of the type\'s pods (half until the playtest, 2026-12-16) and fly low at the bottom of the screen (owner)', () => {
   const g = game.create(4);
   assert.equal(g.pod.y, 0.92); assert.ok(g.pod.y > POD.y);
-  for (let n = 0; n < 4; n++) assert.ok(Math.abs(SPEC.pod.k[n] - POD.k[n] / 2) < 1e-9, 'half: ' + n);
+  for (let n = 0; n < 4; n++) assert.ok(Math.abs(SPEC.pod.k[n] - POD.k[n] * 0.7) < 1e-9, '0.7: ' + n);
   assert.ok(g.pod.y * H + g.podK() * H * 0.8 * 0.75 < H, 'the tail stays on screen');
 });
 
