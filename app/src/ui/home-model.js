@@ -237,6 +237,20 @@ export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10 } 
     .slice(0, max);
 }
 
+/* "Jump back in" (the owner, 2026-12-16, "one job each": the box is the owner's hand-picked games, the row under it the family's own, filled by itself, the rows below every
+   game by mood): Continue playing first, then the games played most recently, then the family's favourites (most played), then `fallback` (the season's games, for a family
+   with little or no history), each once, none that is in the box (`skip`), at most `max`.
+     cont  the game last played or null;  played { id: when };  fav  favouriteGames()'s list;  fallback  games;  skip  ids in the box */
+export function jumpBackIn({ cont = null, pool = [], played = {}, fav = [], fallback = [], skip = [], max = 10, recent = 4 } = {}){
+  const out = [], seen = new Set(skip);
+  const add = (g, more = {}) => { if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}), ...more }); } };
+  if (cont) add(cont, { cont: true });
+  pool.filter(g => g && played[g.id] > 0).sort((a, b) => played[b.id] - played[a.id]).slice(0, recent).forEach(g => add(g));
+  fav.forEach(g => add(g));
+  fallback.forEach(g => add(g));
+  return out;
+}
+
 /* Home's section rows (the owner, 2026-12-16): the season's games, a row per mood, Favorites (in Made by us's old place), then each world. Each game is in only one of the group rows
    (the season and the worlds keep theirs; the moods share the rest, moodItems' unique), so the rows are every game once; Favorites may repeat a game, as it is the family's own shortcut.
      season { title, games } or null;  worlds [{ id, title, games }];  pool, played, last: for the mood rows;  fav: favouriteGames()'s list;  titles: { moodId: title } */

@@ -174,3 +174,14 @@ test('Continue playing leads the row under the box (the owner, 2026-12-16): the 
   assert.equal(box.find(i => i.slot === 'big').g.id, 'd', 'the first Featured game left is the big one');
   assert.equal(bentoItems({ play, featured: [pool[3]] }).find(i => i.slot === 'big').cont, true, 'by default (keepCont) the box still has it');
 });
+
+test('Jump back in (the owner, 2026-12-16, "one job each"): Continue playing, then recent, then favourites, then the fallback; each once, none from the box, at most max', async () => {
+  const { jumpBackIn } = await import('../src/ui/home-model.js');
+  const g = (id) => ({ id, name: id });
+  const [a, b, c, d, e, f] = ['a', 'b', 'c', 'd', 'e', 'f'].map(g);
+  const pool = [a, b, c, d, e, f];
+  const row = jumpBackIn({ cont: a, pool, played: { a: 9, b: 5, c: 7 }, fav: [d, b], fallback: [e, f, a], skip: ['c'], max: 5 });
+  assert.deepEqual(row.map(i => i.g.id), ['a', 'b', 'd', 'e', 'f'], 'a (continue), b (recent; c is in the box), d (favourite), then the fallback');
+  assert.equal(row[0].cont, true);
+  assert.deepEqual(jumpBackIn({ pool, fallback: [e, f], max: 3 }).map(i => i.g.id), ['e', 'f'], 'a new family: the fallback only, no Continue tile');
+});

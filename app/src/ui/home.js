@@ -52,7 +52,7 @@ import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { challengeNow, daysLeft } from './family-challenge.js';
@@ -192,11 +192,17 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the big games up top in the box; under it a row for each group of games (the All games page's sections, in the doors' order: the season, the moods, Made by us, then worlds),
        a title over its games (the owner, 2026-12-16, "section rows": groups are words, never tiles like a game's) */
     /* (Favorites in Made by us's place, and a tile for it in the box: the owner, 2026-12-16) */
+    /* one job each (the owner, 2026-12-16): the box is the season's hand-picked games (SEASON_FEATURED, no Favorites tile), the row under it "Jump back in" (Continue playing,
+       then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season or Favorites
+       row: the family's favourites are in the first row) */
     const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played });
-    const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;   /* (Continue playing leads the row under the box, the owner, 2026-12-16) */
-    const groups = homeGroups({ season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool), pool, played, last: lastId, fav, cont });
-    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, fav, keepCont: false,
-      challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) }), groups, gifts: giftTiles, testing: week.drafts || [] });
+    const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
+    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false,
+      challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) });
+    const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
+    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, fallback: seasonGames(season, pool).concat(pool), skip: inBox });
+    const groups = [...(jump.length ? [{ key: 'jump', title: 'Jump back in', items: jump }] : []), ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId })];
+    rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
