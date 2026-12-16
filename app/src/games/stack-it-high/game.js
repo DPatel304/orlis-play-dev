@@ -1,6 +1,7 @@
 /* Stack It High: a building sandbox. Big, heavy painted blocks - a cube, a long plank, a pillar, a roof, an arch, a dome - drop in
    from the sky, one every so often, slowly and with a soft thud and a puff of dust, and rest on the ground or on whatever they
-   land on. Nobody wins and nothing is "finished": build whatever you like, together, on one shared ground.
+   land on. Nobody wins and nothing is "finished": build whatever you like, together, on one shared ground. A dashed gold line across the
+   sky shows a height to build to (3, then 4, then 5 blocks tall), so there is always something to aim for (LINE, 0180).
 
    A block is too big for one hand. Put both hands on it - one each side - and hold for a moment: it glows in your colour, and
    then it follows the middle of your hands, heavy and smooth, with a little lag and sway. Tilt your hands (one higher than the
@@ -13,7 +14,7 @@
    edge if its middle is over thin air). Each player's number is the blocks they have set down somewhere new; at the end the
    camera pans across what everyone built and the results say how many blocks tall the tallest thing was.
    First person: the players are their hands. */
-import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot } from '../../../kit/index.js';
 import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './blocks.js';
 
 /* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
@@ -41,6 +42,12 @@ const HEAVY = 1.6;
    new-height marker: a gold badge with the height pops up on the top block each time the tallest thing gets taller (from 2 blocks), for MARK.life seconds */
 export const LAND = { squash: 0.55, fast: 0.6 };
 export const MARK = { from: 2, life: 1.8 };
+/* the height line (the playtest, 2026-12-16: a sandbox with nothing to aim for went quiet after a minute): a dashed gold line across the sky at
+   LINE.goals[0] blocks tall; when anything stands that tall it cheers and moves up to the next; past the last, the sky is the limit. It is drawn
+   LINE.unit picture heights a block above the ground (about one block's height: a cube is 0.167, a plank 0.075), so the last one stays
+   under the ceiling (blocks.js CEILING). */
+export const LINE = { goals: [3, 4, 5], unit: 0.13 };
+export const lineY = (n) => GROUND - n * LINE.unit;
 
 export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
@@ -64,6 +71,9 @@ class StackItHigh {
     this.clicks = 0;
     this.stacked = 0;          /* blocks put down, all together */
     this.peak = 0;             /* the most blocks high anything has stood */
+    this.goal = 0;             /* which of LINE.goals the height line is at (LINE.goals.length: all reached) */
+    this.lineT = 0;            /* seconds since the line last moved up (it slides up and flashes) */
+    this.moment = new MomentSlot();
     this.spawnT = FIRST; this.spawned = 0; this.bag = [];
     this.t = 0; this.over = false;
     this.j = new Juice();
@@ -292,12 +302,20 @@ class StackItHigh {
         if (tall >= 3 && this._present() < 2) this.say = { icon: 'block', text: `${tall} blocks tall!`, t: 0 };
         if (tall >= 3) sfx.pop?.(0.6 + tall * 0.1);
         if (tall >= MARK.from) this.mark = { id: b.id, n: tall, t: 0 };
+        /* the height line: reached, so it cheers and moves up */
+        let up = false;
+        while (this.goal < LINE.goals.length && tall >= LINE.goals[this.goal]){ this.goal++; up = true; }
+        if (up){
+          this.lineT = 0; sfx.tada?.();
+          this.moment.say(this.goal < LINE.goals.length ? `${tall} blocks tall!` : 'Sky high!', { warn: false });
+        }
       }
     }
   }
   _tidy(dt){
     for (const b of this.blocks) if (b.landT != null){ b.landT += dt; if (b.landT > 0.5) b.landT = null; }
     if (this.mark){ this.mark.t += dt; if (this.mark.t > MARK.life) this.mark = null; }
+    this.lineT += dt; this.moment.step(dt);
     if (this.sparks) this.sparks.step(dt);
     for (const f of this.fx){ f.age += dt; f.X += f.vx * dt; f.Y += f.vy * dt; f.vx *= Math.pow(0.2, dt); }
     this.fx = this.fx.filter(f => f.age < f.life);
@@ -370,7 +388,28 @@ class StackItHigh {
       c.beginPath(); c.arc(f.X * H, f.Y * H, H * f.r * (1 + f.age * 2.2), 0, 6.2832); c.fill();
     }
     c.globalAlpha = 1;
+    if (!this.cam) this._line(c, W, H);
     if (!fxState.hidden) this._mark(c, H);
+  }
+  /* the height line: a dashed gold line across the sky with a flag showing how many blocks tall to build; it slides up from the last one
+     and flashes when it moves */
+  _line(c, W, H){
+    if (this.goal >= LINE.goals.length) return;
+    const n = LINE.goals[this.goal], from = this.goal ? lineY(LINE.goals[this.goal - 1]) : lineY(n);
+    const u = Math.min(1, this.lineT / 0.8), ease = 1 - (1 - u) * (1 - u), y = (from + (lineY(n) - from) * ease) * H;
+    const flash = this.goal && this.lineT < 1.2 ? 0.5 + 0.5 * Math.sin(this.lineT * 18) : 0;
+    c.save();
+    c.setLineDash([H * 0.03, H * 0.02]); c.lineCap = 'round';
+    c.strokeStyle = alpha('shade.ink', 0.25); c.lineWidth = H * 0.009; c.beginPath(); c.moveTo(0, y + H * 0.003); c.lineTo(W, y + H * 0.003); c.stroke();
+    c.strokeStyle = alpha('ui.gold', 0.75 + 0.25 * flash); c.lineWidth = H * 0.006; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    c.setLineDash([]);
+    /* the flag on the left: a gold pennant with the number */
+    const fx = W * 0.05, R = H * 0.035;
+    c.strokeStyle = color('shade.ink'); c.lineWidth = H * 0.005; c.beginPath(); c.moveTo(fx, y); c.lineTo(fx, y - R * 2.6); c.stroke();
+    c.fillStyle = color('ui.gold'); c.beginPath(); c.moveTo(fx, y - R * 2.6); c.lineTo(fx + R * 2.2, y - R * 2); c.lineTo(fx, y - R * 1.3); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = color('shade.ink'); c.font = `900 ${Math.round(R * 0.95)}px ${POP_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(n), fx + R * 0.75, y - R * 1.98);
+    c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
   }
   /* the new-height marker: a gold badge with the tower's height pops in over its top block (with a burst of gold stars), floats a little and fades */
   _mark(c, H){
@@ -396,7 +435,7 @@ class StackItHigh {
   card(){ return this.t < 8 ? 'lift' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'lift', text: 'Lift with both hands!', icon: 'block' }; }
-  hud(){ return { score: this.score, showLives: false, words: this.say }; }
+  hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
   /* lifting a block with both arms is how you play; Back on the remote pauses */
   pausable(){ return false; }
   tally(){

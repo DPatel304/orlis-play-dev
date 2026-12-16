@@ -142,7 +142,7 @@ test('a child who just stands copies nothing; when they lead, Cubo helps with th
   const g = playRound(2, (i, gm) => (i === 0 ? copyIt(i, gm) : STAND));
   const helped = g.steps.filter(x => x.seat === 1);
   assert.ok(helped.length && helped.every(x => x.helped), 'their leads used the idea\'s pose');
-  assert.equal(g.score[1], helped.length, 'standing still copies nothing; their only stars are for leads the other child copied (nothing is taken away)');
+  assert.equal(g.score[1], 0, 'standing still earns nothing: no copies, and no leader\'s star for a pose Cubo gave (the playtest, 2026-12-16)');
   assert.ok(g.score[0] > 10);
   assert.equal(g.winner(), null, 'one team: no winner');
   assert.equal(g.teamTotal(), g.score[0] + g.score[1]);

@@ -259,7 +259,7 @@ test('sleepy-bear: a child away for a whole freeze gets no star for it; one who 
   while (g.phase !== 'freeze') play(g, sleepyBear, kids, DT);
   kids[1].here = false;
   while (g.phase === 'freeze') play(g, sleepyBear, kids, DT);
-  assert.equal(g.score[1], 0); assert.equal(g.score[0], 1);
+  assert.equal(g.score[1], 0); assert.equal(g.score[0], 2);
   while (g.phase !== 'freeze') play(g, sleepyBear, kids, DT);
   play(g, sleepyBear, kids, 1);
   kids[1].here = true; kids[1].x = 0.75;          /* runs in, then stands still */

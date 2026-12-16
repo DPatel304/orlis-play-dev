@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, waveOf, reachOf, gardenSpots, ROUND, FINALE, WINDOW, BIG, GOAL } from '../src/games/garden-grow/game.js';
+import game, { timeline, waveOf, reachOf, gardenSpots, tallness, ROUND, FINALE, WINDOW, BIG, GOAL } from '../src/games/garden-grow/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -141,4 +141,13 @@ test('an open flower never closes, even when a child\'s part of the garden is fu
     for (const s of g.spots){ if (s.on) assert.ok(s.water >= (last.get(s.n) ?? 0) - 1e-9, 'spot ' + s.n + ' lost water'); last.set(s.n, s.water); }
   }
   assert.ok(g.score.slice(0, 4).every(v => v > 10), 'everyone keeps growing flowers: ' + g.score.slice(0, 4));
+});
+
+test('a full garden keeps growing upward: after 0:45 the flowers stand taller and taller (the playtest, 2026-12-16)', () => {
+  const g = game.create(4), all = () => [{ wave: 1 }, { wave: 1 }, { wave: 1 }, { wave: 1 }];
+  const tallest = () => Math.max(1, ...g.spots.filter(s => s.on).map(tallness));
+  run(g, 4, 45, all);
+  const at45 = tallest();
+  run(g, 4, FINALE - 46, all);
+  assert.ok(tallest() > at45 + 0.2 && tallest() >= 1.4, 'taller by the finale: ' + at45.toFixed(2) + ' then ' + tallest().toFixed(2));
 });

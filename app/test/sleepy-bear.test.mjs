@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { music } from '../src/audio/sound.js';
-import sleepyBear, { motionOf, STILL, WOBBLE, GRACE, ROUND, FINALE, DANCE, DANCE_FINALE } from '../src/games/sleepy-bear/game.js';
+import sleepyBear, { motionOf, handMotionOf, STILL, WOBBLE, GRACE, ROUND, FINALE, DANCE, DANCE_FINALE } from '../src/games/sleepy-bear/game.js';
 
 const DT = 1 / 30;
 /* (sound is a silent stand-in in tests: listen for the music being held) */
@@ -45,7 +45,7 @@ test('holding still through a freeze earns a star; the music stops, then comes b
   assert.equal(held, true, 'the music stops for the freeze');
   toDance(g, [0, 0]);
   assert.equal(held, false, 'and comes back for the dance');
-  assert.deepEqual(g.score.slice(0, 2), [1, 1]);
+  assert.deepEqual(g.score.slice(0, 2), [2, 2], 'a star for each frozen hand');
 });
 
 test('a wobble makes the bear grumble - no star that time, but nothing is taken away', () => {
@@ -57,7 +57,7 @@ test('a wobble makes the bear grumble - no star that time, but nothing is taken 
   assert.equal(g.caught[1], true);
   assert.ok(g.bear.grumble > 0, 'the bear grumbles');
   toDance(g, [0, 0]);
-  assert.deepEqual(g.score.slice(0, 2), [2, 1], 'player 1 earns another; player 2 keeps theirs');
+  assert.deepEqual(g.score.slice(0, 2), [4, 2], 'player 1 earns two more; player 2 keeps theirs');
 });
 
 test('moving in the first moment of a freeze is fine: nobody stops on the beat', () => {
@@ -92,4 +92,26 @@ test('a 90 s short round: a freeze about every 10 s (never more than 9 s of danc
   assert.ok(starts[0] <= 9, 'the first freeze comes soon: ' + starts[0].toFixed(1));
   assert.ok(starts[starts.length - 1] <= ROUND - 4, 'the last freeze has room to finish');
   assert.ok(starts.filter(s => s >= ROUND - FINALE).length >= 1, 'the finale has freezes in it');
+});
+
+test('a star for each frozen hand: a wobbly arm loses only its own hand\'s star; a wobbly body loses both', () => {
+  const a = bodyAt(0.5);
+  const arm = a.map((k, i) => i === 16 ? { ...k, y: k.y + 0.03 } : { ...k });
+  const [l, r] = handMotionOf({ present: true, lm: arm }, a, 0.1);
+  assert.ok(l < STILL && r > WOBBLE, 'the right arm moves, the left hand is still');
+  const body = a.map(k => ({ ...k, x: k.x + 0.03 }));
+  assert.ok(handMotionOf({ present: true, lm: body }, a, 0.1).every(v => v > WOBBLE), 'the body moving moves both hands');
+
+  players(1);
+  const g = sleepyBear.create(1);
+  toFreeze(g, [0.5]);
+  run(g, GRACE + 0.2, [0]);
+  /* now the right arm waves on its own for the rest of the freeze */
+  let n = 0;
+  while (g.phase === 'freeze' && n++ < 2000){
+    const p = pose.players[0], off = n % 2 ? 1 : -1;
+    p.lm = p.lm.map((k, i) => i === 16 ? { ...k, y: k.y + off * 0.02 } : k);
+    g.step(DT, 1920, 1080);
+  }
+  assert.equal(g.score[0], 1, 'one star, for the hand that stayed frozen');
 });

@@ -37,7 +37,7 @@ test('the grace is longer than a reaction: a child (0.25-0.6 s) or a grown-up (0
   run(g, 0.8, [0.5]);                                     /* still dancing for the first 0.8 s, as a slow-reacting grown-up would */
   assert.equal(g.caught[0], false, 'not a wobble');
   toDance(g, [0]);
-  assert.equal(g.score[0], 1, 'and a star at the end');
+  assert.equal(g.score[0], 2, 'and a star for each hand at the end');
 });
 
 test('a star is for dancing and then freezing: standing still all along earns none', () => {
@@ -46,9 +46,9 @@ test('a star is for dancing and then freezing: standing still all along earns no
   toFreeze(g, [0.5, 0]);                                  /* player 1 dances; player 2 stands still all along */
   assert.equal(g.danced[0], true); assert.equal(g.danced[1], false);
   toDance(g, [0, 0]);
-  assert.deepEqual(g.score.slice(0, 2), [1, 0]);
+  assert.deepEqual(g.score.slice(0, 2), [2, 0]);
   toFreeze(g, [0.5, 0.5]); toDance(g, [0, 0]);            /* next time they both dance, then stop */
-  assert.deepEqual(g.score.slice(0, 2), [2, 1]);
+  assert.deepEqual(g.score.slice(0, 2), [4, 2]);
 });
 
 test('dancing in the last few seconds counts; dancing long ago does not', () => {

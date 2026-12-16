@@ -177,8 +177,9 @@ class MirrorMe {
       } else { this.squash[i] = 1; this.dizzy[i] = DIZZY; this.notesT[i] = 1; }
     }
     if (top && copiers.length >= 2) this.crownT[top.i] = CROWN;
-    /* the leader's star: somebody copied them (Cubo always does, when he copies) */
-    if (st.seat >= 0 && (fits || st.cuboCopies)){
+    /* the leader's star: somebody copied them (Cubo always does, when he copies) - but only for a pose of their own: a leader who stood still, so Cubo
+       gave the idea, earns no star for it (the playtest, 2026-12-16) */
+    if (st.seat >= 0 && !st.helped && (fits || st.cuboCopies)){
       this.score[st.seat] += 1;
       const lm = L.mirrors[this.laneOf[st.seat]];
       if (lm){ this.j.score(lm.x, lm.top - 10 * L.u, 1, { color: PLAYER_COLORS[st.seat], level: 1 }); this.j.burst(lm.x, lm.top + lm.h * 0.3, color('ui.gold'), 12, 0.8); }
