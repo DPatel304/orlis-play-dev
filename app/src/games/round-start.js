@@ -30,8 +30,8 @@ export const START = {
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
   coverOut: 0.7,             /* on GO the Orlis backdrop fades into the live game this slowly, on a gentle curve (0118: the 0.3 s page fade of 0117 felt abrupt here) */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
-  goShown: 0.85,             /* GO! stays this long, then lifts away */
-  goLift: 0.35,              /* ...over this long */
+  goShown: 0.5,              /* GO! stays this long, then lifts away (0.85 s until the playtest, 2026-12-16: a faded GO! hung over the first second of play) */
+  goLift: 0.25,              /* ...over this long */
   clear: 0.4,                /* the blur and veil clear this fast on GO */
   away: 0.5,                 /* the name, card, line and avatars fly away this fast */
   dock: 0.5,                 /* (no longer used for docking: 0096 clears How to play before Ready...) */
