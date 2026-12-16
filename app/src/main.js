@@ -23,7 +23,7 @@ import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
-import { toggleFullscreen, played as playedLately, BLURB, appWindow } from './ui/menu.js';
+import { toggleFullscreen, played as playedLately, BLURB, appWindow, openSettings } from './ui/menu.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
 import { PAPER } from './ui/boot.js';
@@ -637,28 +637,39 @@ function openPause(){
   paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
     () => { fadeOutLayer(paused); paused = null; cursor.reset(); },
     () => { fadeOutLayer(paused); paused = null; roundDone(); exitGame(); },
-    game.back ? game.backLabel || 'Back to Create' : 'Home');
+    game.back ? game.backLabel || 'Back to Create' : 'Home',
+    /* the Esc menu's Settings and Quit (2026-12-16): Settings opens over the paused game, and closing it is the pause card again */
+    { onSettings: () => { sfx.select?.(); openSettings(() => { if (paused){ fadeOutLayer(paused); paused = null; } roundDone(); leaveGame(toCalibration); }); },
+      onExit: quitAction(() => {}) });
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
   sfx.whoosh();
 }
 
-/* "Quit Orlis?" (the owner, 2026-12-15): Back on Home (Escape, Backspace, a remote's Back, a controller's B) asks, in the Windows app,
-   whether to close Orlis; Keep playing is lit first, so a child can't quit by accident. Back again, or Keep playing, closes the card.
+/* The Esc menu (the owner, 2026-12-15, then 2026-12-16: "when I press esc, it should show 'home' 'settings' and 'quit'"): Back on Home (Escape,
+   Backspace, a remote's Back, a controller's B) shows Home, Settings and Quit. Home is lit first and only closes the card, so a child can't
+   quit by accident; Back again closes it too. Quit is there only in the Windows app (in a browser there is no window to close).
    Only on Home itself, with nothing else open over it: Back first closes whatever is open (the profile sheet, Cubo's closet, Home's own
-   menu), and a second Back then asks. (?quit=1 shows the card in a browser, for testing; Quit there just closes the card.) */
+   menu), and a second Back then asks. In a game, Back pauses it, and the pause card has Settings and Quit as well (openPause).
+   (?quit=1 stands in for the Windows app in a browser, for testing: Quit there just closes the card.) */
 const QUIT_TEST = /[?&]quit=1\b/.test(location.search);
 function closeQuit(){ if (!quitUp) return; sfx.back(); fadeOutLayer(quitUp); quitUp = null; cursor.reset(); }
-function openQuit(){
-  const app = appWindow();
-  if (!app && !QUIT_TEST) return;
-  sfx.whoosh();
-  quitUp = quitOverlay(closeQuit, () => {
-    if (!quitUp) return;
+/* Quit: the Windows app's window closes (onQuit null: no Quit button) */
+function quitAction(after){
+  if (!appWindow() && !QUIT_TEST) return null;
+  return () => {
     sfx.select?.();
     const w = appWindow();
-    if (w) Promise.resolve().then(() => w.close()).catch(() => closeQuit());
-    else closeQuit();
+    if (w) Promise.resolve().then(() => w.close()).catch(() => after());
+    else after();
+  };
+}
+function openQuit(){
+  sfx.whoosh();
+  quitUp = quitOverlay(closeQuit, quitAction(closeQuit), () => {
+    if (!quitUp) return;
+    sfx.select?.(); fadeOutLayer(quitUp); quitUp = null;
+    openSettings(toCalibration);
   });
   document.body.classList.add('remote'); remote.lastKey++;
   remote.mark(quitUp.__stay);

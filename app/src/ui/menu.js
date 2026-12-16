@@ -269,6 +269,9 @@ function overlay(){
 }
 
 
+/* Settings from the Esc menu (the owner, 2026-12-16: "when I press esc, it should show home, settings and quit"): on Home and over a paused game. Returns its layer. */
+export const openSettings = (onRecalibrate) => settings(onRecalibrate);
+
 function settings(onRecalibrate){
   /* a full-screen sheet (TV size), the big Home button where the logo sits */
   const s = overlay(); s.classList.add('setscreen', 'setsheet');
@@ -496,6 +499,7 @@ function settings(onRecalibrate){
   s.appendChild(card);
   /* a click outside the card closes it */
   s.addEventListener('pointerdown', (e) => { if (e.target === s) close(); });
+  return s;
 }
 
 export function toggleFullscreen(){
