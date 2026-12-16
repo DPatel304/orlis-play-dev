@@ -52,9 +52,9 @@ import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
-import { sectionsOf, doorItems } from './all-games-model.js';
+/* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { challengeNow, daysLeft } from './family-challenge.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
@@ -85,8 +85,12 @@ export const remembered = () => { try { return localStorage.getItem(LAST); } cat
 const PLAYED = 'orlis.played';
 const SEEN = 'orlis.seenGames';      /* (when each game first showed on this TV, for the NEW tags) */
 export const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
+/* How many rounds of each game were started here ({ id: n }), for Favorites (2026-12-16) */
+const PLAYS = 'orlis.plays';
+export const playsMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYS) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
 export const remember = (id, made = false) => {
   try { if (!made) localStorage.setItem(LAST, id); const m = playedMap(); m[id] = Date.now(); localStorage.setItem(PLAYED, JSON.stringify(m)); } catch {}
+  try { const c = playsMap(); c[id] = (c[id] || 0) + 1; localStorage.setItem(PLAYS, JSON.stringify(c)); } catch {}
 };
 
 /* ---------- the worlds: each game's wide painted picture, made once ---------- */
@@ -187,14 +191,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   } else if (bentoOn){
     /* the big games up top in the box; under it a row for each group of games (the All games page's sections, in the doors' order: the season, the moods, Made by us, then worlds),
        a title over its games (the owner, 2026-12-16, "section rows": groups are words, never tiles like a game's) */
-    const secs = sectionsOf({ pool, made: madeGames, played, last: lastId, season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool) });
-    const keyOf = (sec) => sec.id === 'world' ? 'world:' + sec.world : sec.id;
-    const groups = doorItems(secs, { canMake, max: Infinity }).map(d => {   /* (every group: the rows are the only way to see all the games, the owner 2026-12-16 "get rid of all games") */
-      if (d.make) return { key: d.key, title: d.title, items: madeItems({ made: [], open: true }) };
-      const sec = secs.find(x => keyOf(x) === d.key);
-      return { key: d.key, title: d.title, items: d.key === 'made' ? madeItems({ made: madeGames, open: canMake }) : sec.items.map(i => ({ kind: 'game', g: i.g, ...(i.made ? { made: true } : {}) })) };
-    });
-    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD,
+    /* (Favorites in Made by us's place, and a tile for it in the box: the owner, 2026-12-16) */
+    const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played });
+    const groups = homeGroups({ season: { title: SEASON_TITLES[season], games: seasonGames(season, pool) }, worlds: worldSections(pool), pool, played, last: lastId, fav });
+    rows = homeRows({ bento: bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, fav,
       challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) }), groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
@@ -411,6 +411,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (g){ const cv = h('span', 'chcov'); const e = squareOf(g); if (e && e.cover) cv.style.backgroundImage = `url(${e.cover})`; t.chg = g; t.chcov = cv; el.appendChild(cv); }
       else el.insertAdjacentHTML('beforeend', `<span class="chcov star" aria-hidden="true">${icon('star')}</span>`);
       el.setAttribute('aria-label', `Family challenge: ${c.text}. ${c.n} of ${c.goal}, ${daysLeft(c)}`);
+    } else if (item.kind === 'fav'){
+      /* Favorites (2026-12-16): not a game, so it does not look like one: a soft pink tile, a big heart, its name; it goes down to the Favorites row */
+      el.classList.add('favt'); el.querySelector('.hname').textContent = 'Favorites';
+      el.insertAdjacentHTML('beforeend', '<span class="fheart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.8 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.7 4.1 4.2 7.4C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg></span>');
+      el.setAttribute('aria-label', 'Favorites');
     } else if (item.kind === 'settings'){
       /* the Grown-ups row's Settings tile (2026-12-15): opens the profile sheet that Cubo's face top right used to open */
       el.classList.add('settings'); el.querySelector('.hname').textContent = 'Settings';
@@ -444,7 +449,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     lab.textContent = r.title; if (discovering || titled(r)) sec.append(lab); sec.append(row); rowsEl.appendChild(sec);
     sec.setAttribute('data-row', r.id);
     /* below the bento box, each row's title has its group's colour and its count, as on the All games page (section-colours.js; drawn by the CSS, so the title's words stay the title) */
-    if (bentoOn && SECTION_DOT[r.id]){ sec.style.setProperty('--m', color(SECTION_DOT[r.id])); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
+    const dot = SECTION_DOT[r.id] || (r.group && SECTION_DOT[String(r.group).split(':')[0]]);   /* (a group row: its group's colour, a world's the worlds' one) */
+    if (bentoOn && dot){ sec.style.setProperty('--m', color(dot)); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
@@ -647,6 +653,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (it.kind === 'giftbox'){ const r = rows.findIndex(x => x.id === 'gifts'); return r >= 0 && focusAt({ row: r, col: 0 }, { remote: true }); }
     if (it.kind === 'slot') return nav.create && nav.create();
     if (it.kind === 'settings') return openMe();
+    /* the Favorites tile: down to the Favorites row */
+    if (it.kind === 'fav'){ const r = rows.findIndex(x => x.group === 'fav'); if (r >= 0) return focusAt({ row: r, col: 0 }, { remote: true }); return; }
     /* the Family challenge: its game, or (a challenge any game counts for) All games */
     if (it.kind === 'challenge'){ const cg = it.ch.game && pool.find(x => x.id === it.ch.game); if (!cg) return toAllGames ? toAllGames() : grows ? focusAt({ row: 1, col: 0 }, { remote: true }) : null; it = { kind: 'game', g: cg }; }
     /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
