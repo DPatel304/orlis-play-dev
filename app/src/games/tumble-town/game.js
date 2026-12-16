@@ -26,7 +26,9 @@ export { POINTS };
 const play = (f) => { try { f(); } catch (e){ /* no sound */ } };
 
 /* the timings of a shot, in seconds: the walks between the stations; each stage runs until its bar is full (then a beat to enjoy it), at least `min` and at most `max` (nothing is lost: the stage ends by itself) */
-export const TIMES = { walk1: 1.6, walk2: 1.8, walk3: 1.6, crankMin: 2.5, crankMax: 9, runMin: 2.5, runMax: 12, armsMax: 6, armsBeat: 0.35, fullBeat: 0.5, fling: 0.5, fly: FLY_SECS, cut: PAGE_S };
+/* look: the camera shows the town up close before each shot (the playtest, 2026-12-16: from the trebuchet the town was a thin strip on the horizon);
+   longer before the round's first shot (look), a short reminder before the others (lookAgain) */
+export const TIMES = { look: 2.6, lookAgain: 1.2, walk1: 1.6, walk2: 1.8, walk3: 1.6, crankMin: 2.5, crankMax: 9, runMin: 2.5, runMax: 12, armsMax: 6, armsBeat: 0.35, fullBeat: 0.5, fling: 0.5, fly: FLY_SECS, cut: PAGE_S };
 /* TAKING TURNS (the playtest, 2026-12-11: with four children the last one waited over two minutes for their shot; Dharmesh asked for shorter waits): with two or more children
    the walks between the stations are quicker (MANY.walk of their time), a stage nobody fills ends sooner (MANY.crankMax, MANY.runMax), and the crash hands over sooner once the town is
    quiet (the world's BRISK). And everybody plays the crash: a waiting child's jump rumbles the town too (EVERYBODY JUMP; at most one bench rumble every MANY.benchGap s, so four
@@ -146,9 +148,11 @@ class TumbleTown {
   _newShot(k){
     const who = this._whoFor(k);
     this.shotK = k; this.shots[who]++;
-    this.shot = { k, who, phase: 'walk1', pt: 0, E1: 0, E2: 0, E3: 0, E: 0, spin: 0, run: 0, up: 0, fullAt: null, armsAt: null, how: null, chain: 0, pts: 0, flight: null, sf: 0, landedAt: null, crashT: 0, cheered: false };
+    this.shot = { k, who, phase: 'look', pt: 0, E1: 0, E2: 0, E3: 0, E: 0, spin: 0, run: 0, up: 0, fullAt: null, armsAt: null, how: null, chain: 0, pts: 0, flight: null, sf: 0, landedAt: null, crashT: 0, cheered: false };
     this.cut = true; this._say(WORDS.crank); this._town().brisk = this.planN >= 2;
   }
+  /* how long the camera shows the town before this shot */
+  _lookSecs(){ return this.shot && this.shot.k === 0 ? TIMES.look : TIMES.lookAgain; }
   _look(i){ try { return crew.lookOf(i); } catch (e){ return null; } }
   /* the town of the shot that is up (or about to be: it is built before the first shot so that how-to-play shows it) */
   _town(){
@@ -165,6 +169,7 @@ class TumbleTown {
     s.pt += dt;
     const who = s.who, here = this._here(who);
     switch (s.phase){
+      case 'look': if (s.pt >= this._lookSecs()){ this.cut = true; this._go('walk1'); } break;
       case 'walk1': if (s.pt >= this.tm('walk1')) this._go('crank'); break;
       case 'crank': {
         const add = here ? (this.turnsNow[who] || 0) / ENERGY.turns + this.waveNow[who] * ENERGY.wave * dt : 0;
@@ -280,7 +285,7 @@ class TumbleTown {
     if (!s) return { mode: 'walk1', t: this.t, pt: 0, u: 0, cut: true };
     const ph = s.phase, v = { mode: ph === 'settled' ? 'crash' : MODE(ph), t: this.t, pt: s.pt, sf: s.sf, u: 0, wind: 0, crank: s.spin, run: s.run, up: s.up, lean: this.lean[s.who] || 0, flight: s.flight, town: T, cut: this.cut };
     v.pace = TIMES.walk1 / this.tm('walk1');
-    if (ph === 'walk1') v.u = s.pt / this.tm('walk1'); else if (ph === 'walk2') v.u = s.pt / this.tm('walk2'); else if (ph === 'walk3') v.u = s.pt / this.tm('walk3');
+    if (ph === 'look') v.u = s.pt / this._lookSecs(); else if (ph === 'walk1') v.u = s.pt / this.tm('walk1'); else if (ph === 'walk2') v.u = s.pt / this.tm('walk2'); else if (ph === 'walk3') v.u = s.pt / this.tm('walk3');
     v.wind = ph === 'crank' ? s.E1 / 3 : ph === 'walk2' ? 0.33 : ph === 'run' ? 0.33 + s.E2 / 3 : ph === 'walk3' ? 0.66 : ph === 'arms' ? 0.8 : 0;
     if (ph === 'crash' || ph === 'settled') v.mode = 'crash';
     return v;

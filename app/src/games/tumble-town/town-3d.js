@@ -427,10 +427,12 @@ gl_Position = projectionMatrix * mvPosition;`); };
     const mode = view.mode, fl = view.flight;
     let wantPos, wantAt, k = 1 - Math.pow(0.02, dt), shake = 0;
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
-    if (mode === 'walk1' || mode === 'idle' || mode === 'cheer'){ wantPos = V(0, 10, -26); wantAt = V(-1, 3.5, 2); }
+    /* the town up close before the shot: a slow glide in over the meadow toward the plaza (the playtest, 2026-12-16) */
+    if (mode === 'look'){ const u = clamp(view.u || 0, 0, 1); wantPos = V(-22 + 14 * u, 24 - 6 * u, 222 + 26 * u); wantAt = V(-2 + 2 * u, 5, 330); k = 1; }
+    else if (mode === 'walk1' || mode === 'idle' || mode === 'cheer'){ wantPos = V(0, 10, -26); wantAt = V(-1, 3.5, 2); }
     else if (mode === 'crank'){ wantPos = V(-9, 6.5, -17); wantAt = V(-5, 3.2, -2); }
     else if (mode === 'walk2'){ wantPos = V(0, 10, -26); wantAt = V(1, 3.5, 2); }
-    else if (mode === 'run'){ wantPos = V(9, 6.5, -16); wantAt = V(5, 3.6, -1); }
+    else if (mode === 'run'){ wantPos = V(17, 5.5, -9); wantAt = V(5.6, 2.8, -2.5); }        /* (through the wheel's open side, so Cubo running inside is not behind its rungs: the playtest, 2026-12-16) */
     else if (mode === 'walk3'){ wantPos = V(0, 10, -26); wantAt = V(0, 3.5, 2); }
     else if (mode === 'arms'){ wantPos = V(-5, 6, -18); wantAt = V(-2, 4, 0); }
     else if (mode === 'fling'){ wantPos = V(0, 9, -23); wantAt = V(0, 7, 8); }
