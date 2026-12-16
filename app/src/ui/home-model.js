@@ -229,25 +229,31 @@ export function moodItems({ pool = [], played = {}, last = null, unique = false 
   return out;
 }
 
-/* Favorites (the owner, 2026-12-16: "swap 'made by us' with favorites"): the family's most played games on this TV, most plays first (then the latest played), up to `max`.
+/* Favorites (the owner, 2026-12-16: "swap 'made by us' with favorites"): the family's hearted games (hearts: ids, latest first), then its most played games on this TV, most plays first (then the latest played), up to `max`.
    plays { id: n } counts every round started from Home; a family that played before the count existed has only `played` { id: when }: each of those counts once. */
-export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10 } = {}){
+export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, hearts = [] } = {}){
   const n = (g) => plays[g.id] || (played[g.id] ? 1 : 0);
-  const seen = new Set();
-  return pool.filter(g => g && !g.discover && !seen.has(g.id) && seen.add(g.id) && n(g) > 0)
-    .sort((a, b) => (n(b) - n(a)) || ((played[b.id] || 0) - (played[a.id] || 0)) || String(a.name).localeCompare(String(b.name)))
+  /* hearted games first (ui/hearts.js, 2026-12-16), the latest hearted first, played or not; then the most played */
+  const loved = hearts.map(id => pool.find(g => g && g.id === id && !g.discover)).filter(Boolean);
+  const seen = new Set(loved.map(g => g.id));
+  return loved.concat(pool.filter(g => g && !g.discover && !seen.has(g.id) && seen.add(g.id) && n(g) > 0)
+    .sort((a, b) => (n(b) - n(a)) || ((played[b.id] || 0) - (played[a.id] || 0)) || String(a.name).localeCompare(String(b.name))))
     .slice(0, max);
 }
 
 /* "Jump back in" (the owner, 2026-12-16, "one job each": the box is the owner's hand-picked games, the row under it the family's own, filled by itself, the rows below every
    game by mood): Continue playing first, then the games played most recently, then the family's favourites (most played), then `fallback` (the season's games, for a family
    with little or no history), each once, none that is in the box (`skip`), at most `max`.
-     cont  the game last played or null;  played { id: when };  fav  favouriteGames()'s list;  fallback  games;  skip  ids in the box */
-export function jumpBackIn({ cont = null, pool = [], played = {}, fav = [], fallback = [], skip = [], max = 10, recent = 4 } = {}){
+     cont  the game last played or null;  played { id: when };  fav  favouriteGames()'s list;  fallback  games;  skip  ids in the box;  hearts  hearted ids, latest first */
+export function jumpBackIn({ cont = null, pool = [], played = {}, fav = [], fallback = [], skip = [], max = 10, recent = 4, hearts = [], pinned = 4 } = {}){
   const out = [], seen = new Set(skip);
   const add = (g, more = {}) => { if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}), ...more }); } };
+  /* hearted games (ui/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned` right after Continue playing, the rest after the recent ones */
+  const loved = hearts.map(id => pool.find(g => g && g.id === id)).filter(Boolean);
   if (cont) add(cont, { cont: true });
+  loved.slice(0, pinned).forEach(g => add(g));
   pool.filter(g => g && played[g.id] > 0).sort((a, b) => played[b.id] - played[a.id]).slice(0, recent).forEach(g => add(g));
+  loved.slice(pinned).forEach(g => add(g));
   fav.forEach(g => add(g));
   fallback.forEach(g => add(g));
   return out;
@@ -423,4 +429,11 @@ export function newMarks({ ids = [], seen = null, played = {}, now = Date.now(),
   for (const id of ids) if (!(id in out)) out[id] = first ? 0 : now;
   const tag = new Set(ids.filter(id => out[id] > 0 && now - out[id] < days * 864e5 && !(played[id] > 0)));
   return { seen: out, tag };
+}
+
+/* A game's play count on Home's info line (the owner, 2026-12-16: "track number of plays"): rounds started on this TV, or null for none. */
+export function playsLine(n){
+  n = Math.max(0, Math.floor(Number(n) || 0));
+  if (!n) return null;
+  return { text: n === 1 ? '1 play' : `${n} plays`, label: n === 1 ? 'Played once on this TV' : `Played ${n} times on this TV` };
 }

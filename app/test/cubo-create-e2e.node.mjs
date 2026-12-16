@@ -135,7 +135,7 @@ async function playThenChange(s, how, saved){
   await s.page.evaluate(() => window.__finish());
   await s.modeIs('results', 20000);
   await skipStage(s);
-  await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].map(b => b.textContent.trim()).join('|') === 'Play again|Change it|Home'), 8000, 'the scores card');
+  await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].map(b => b.textContent.trim()).join('|') === 'Play again|Change it|Love it|Home'), 8000, 'the scores card');
 }
 /* The results are the results stage now (0088): Play again, Change it and Home come about 10 s after the clock and cannot be chosen before. A grown-up skips
    with the remote's OK (what these runs do, so they need not wait for the count-up); the buttons are then enabled at once. */
@@ -263,7 +263,7 @@ for (const [w, h] of SIZES){
     assert.equal(s.fake.store.creations[0].id, saved.id);
     await s.page.evaluate(() => window.__finish()); await s.modeIs('results', 20000);
     await skipStage(s);
-    await s.keys('ArrowRight', 'ArrowRight', 'Enter');               /* Home (one row now: Play again, Change it, Home; 0088) */
+    await s.keys('ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter');  /* Home (one row now: Play again, Change it, Love it, Home; 0088, hearts 2026-12-16) */
     await s.modeIs('menu', 15000);
     noErrors(s);
     await s.ctx.close();

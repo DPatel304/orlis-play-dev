@@ -115,3 +115,7 @@
 /* The painted light (the art rollout, 2026-12-11): the cream bar of the pause card and the results stage is lit like Cubo and the HUD's paper
    pieces, a little lighter at the top left and a little shaded (the palette's shadow, shade.shadow) at the bottom right. */
 .rstage .rbar, .pause .rbar{ background-image:linear-gradient(135deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 45%, rgba(52,40,96,0) 60%, rgba(52,40,96,.12) 100%); }
+
+/* the heart on the results (ui/hearts.js, 2026-12-16): an outline-free heart in ink until pressed, then the heart goes red */
+.cbtn.heartbtn .i{ color:var(--ink); opacity:.55; transition:color var(--t-base) var(--ease), opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+.cbtn.heartbtn.loved .i{ color:#e84855; opacity:1; transform:scale(1.12); }
