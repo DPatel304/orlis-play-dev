@@ -98,8 +98,8 @@ test('the page: "All games", the mood buttons (one per section), the sections ea
   const { s, page } = build();
   assert.equal(txt(q(s, '.agtitle')), 'All games');
   const labels = qa(s, 'h2').map(txt);
-  assert.deepEqual(labels.map(l => l.replace(/\d+$/, '')), ['Get moving', 'Play as a team', 'Head to head', 'Wind down']);
-  assert.deepEqual(qa(s, '.agchip').map(txt), ['Get moving', 'Play as a team', 'Head to head', 'Wind down']);
+  assert.deepEqual(labels.map(l => l.replace(/\d+$/, '')), ['Outer World', 'Get moving', 'Play as a team', 'Head to head', 'Wind down']);   /* (Outer World: its three games are all on Home since 2026-12-16) */
+  assert.deepEqual(qa(s, '.agchip').map(txt), ['Outer World', 'Get moving', 'Play as a team', 'Head to head', 'Wind down']);
   const shown = GAMES.concat(LABS).filter(x => !HIDDEN.has(x.id) && !LABS.includes(x));
   for (const sec of page.sections) assert.ok(sec.items.every(i => !HIDDEN.has(i.g.id) && !LABS.includes(i.g)), 'no hidden games, no test games');
   assert.deepEqual(new Set(page.items.map(t => t.item.g.id)), new Set(shown.map(x => x.id)), 'every shown game is somewhere');

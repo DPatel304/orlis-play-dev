@@ -133,7 +133,7 @@ class GardenGrow {
     this.big = null;       /* the big bud: { water, open, pop } once it comes */
     this.drops = []; this.splashes = []; this.petals = []; this.flyers = [];
     this.fired = new Set(); this.done = false;
-    this.say = { icon: '', text: FIRST_WORDS, t: 0 };
+    this.say = { icon: 'raindrop', text: FIRST_WORDS, t: 0 };
     this.j = new Juice(); this.moment = new MomentSlot();
     this.avatars = new Avatars();
     this.bg = startTheme('spring', 'side');

@@ -41,7 +41,7 @@ function touchPlugs(g){
 }
 
 test('a Labs game with no clock: not on Home, endless for the shell, a team game, its moves, a cover, a name with no "!"', () => {
-  assert.ok(LABS.some(g => g.id === 'lost-alien-ship')); assert.ok(!GAMES.some(g => g.id === 'lost-alien-ship'));
+  assert.ok(GAMES.some(g => g.id === 'lost-alien-ship')); assert.ok(!LABS.some(g => g.id === 'lost-alien-ship'));   /* (on Home since 2026-12-16) */
   assert.equal(game.endless, true, 'no countdown (0122)'); assert.deepEqual(game.moods, ['team', 'move']); assert.deepEqual(game.moves, ['reach', 'jump', 'lean']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.songFor, undefined, 'no song of its own (0116)'); assert.ok(!game.noHands, 'hands touch the plugs: the orbs stay');
   assert.ok(hasArt('lost-alien-ship'), 'a cover recipe');

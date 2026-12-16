@@ -33,8 +33,7 @@ const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) =
 const opened = (g) => g.spots.filter(s => s.on && s.water >= 1);
 
 test('it is a Labs game, not on Home yet, a team game on Spring with its three moves', () => {
-  assert.ok(LABS.some(g => g.id === 'garden-grow'));
-  assert.ok(!GAMES.some(g => g.id === 'garden-grow'));
+  assert.ok(GAMES.some(g => g.id === 'garden-grow'));   /* (on Home since 2026-12-16) */
   assert.deepEqual(game.moods, ['team']);
   assert.deepEqual(game.moves, ['wave', 'reach', 'lean']);
   assert.equal(game.theme, 'spring');

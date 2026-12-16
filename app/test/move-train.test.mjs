@@ -33,7 +33,7 @@ const toPick = (g, r, at = 0.3) => to(g, SCHED[r].t0 + at);
 const toSlot = (g, k, frac = RING_AT) => { const s = g.slots[k]; to(g, s.s + frac * s.b); return s; };
 
 test('it is a Labs game, not on Home, a 90 s team round with no song of its own, a name with no "!"', () => {
-  assert.ok(LABS.some(g => g.id === 'move-train')); assert.ok(!GAMES.some(g => g.id === 'move-train'));
+  assert.ok(GAMES.some(g => g.id === 'move-train')); assert.ok(!LABS.some(g => g.id === 'move-train'));   /* (on Home since 2026-12-16) */
   assert.equal(game.secs, 90); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['move', 'team']); assert.equal(game.unit, 'stars'); assert.equal(game.noHands, true);
   assert.deepEqual(game.moves, ['clap', 'jump', 'reach']); assert.ok(!/!/.test(game.name));
   assert.equal(game.songFor, undefined);

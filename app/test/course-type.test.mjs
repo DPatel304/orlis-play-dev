@@ -352,13 +352,13 @@ test('the shell makes the game for every seat, but only those who are here at GO
 
 test('Ninja Course is a test game: in LABS (owner-only), not on Home or in All games, with moods move and versus, a cover recipe and a How to play move', async () => {
   const { GAMES, LABS, byId } = await import('../src/games/index.js');
-  const g = LABS.find(x => x.id === 'ninja-course');
-  assert.ok(g, 'in LABS'); assert.equal(GAMES.some(x => x.id === 'ninja-course'), false, 'never in the catalogue');
+  const g = GAMES.find(x => x.id === 'ninja-course');
+  assert.ok(g, 'on Home (2026-12-16)'); assert.equal(LABS.some(x => x.id === 'ninja-course'), false);
   assert.equal(byId('ninja-course'), g);
   assert.equal(g.name, 'Ninja Course'); assert.doesNotMatch(g.name, /!\s*$/); assert.deepEqual(g.moods, ['move', 'versus']);
   const { BLURB, ICONS } = await import('../src/ui/menu.js'); assert.ok(BLURB['ninja-course'] && ICONS['ninja-course']);
   const covers = readFileSync(fileURLToPath(new URL('../src/ui/covers.js', import.meta.url)), 'utf8'); assert.match(covers, /'ninja-course': \(c, W, H\)/, 'a cover recipe');
-  const idx = readFileSync(fileURLToPath(new URL('../src/games/index.js', import.meta.url)), 'utf8'); assert.match(idx, /LABS = \[[^\]]*ninjaCourse/);
+  const idx = readFileSync(fileURLToPath(new URL('../src/games/index.js', import.meta.url)), 'utf8'); assert.match(idx, /GAMES = \[[^\]]*ninjaCourse/);
   assert.ok(g.timeline().secs === 90 && g.timeline().short === true);
 });
 

@@ -23,8 +23,7 @@ const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); 
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
 test('it is a Labs game, not on Home yet, with a name with no "!"', () => {
-  assert.ok(LABS.some(g => g.id === 'hedgehog-hollow'));
-  assert.ok(!GAMES.some(g => g.id === 'hedgehog-hollow'));
+  assert.ok(GAMES.some(g => g.id === 'hedgehog-hollow'));   /* (on Home since 2026-12-16) */
   assert.deepEqual(game.moves, ['reach']);
   assert.equal(game.theme, 'spring');
   assert.equal(game.secs, 90);

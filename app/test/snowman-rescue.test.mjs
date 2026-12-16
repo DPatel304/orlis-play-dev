@@ -31,7 +31,7 @@ const until = (g, f, max = 300) => { for (let t = 0; t < max && !f(); t += DT) g
 const seq = (vals) => { let i = 0; return () => vals[i++ % vals.length]; };
 
 test('a Labs game with no clock: not on Home, endless, a whole-body team game, its moves, a cover, a name with no "!"', () => {
-  assert.ok(LABS.some(g => g.id === 'snowman-rescue')); assert.ok(!GAMES.some(g => g.id === 'snowman-rescue'));
+  assert.ok(GAMES.some(g => g.id === 'snowman-rescue')); assert.ok(!LABS.some(g => g.id === 'snowman-rescue'));   /* (on Home since 2026-12-16) */
   assert.equal(game.endless, true, 'no countdown (0125)'); assert.equal(game.noHands, true, 'nothing is touched: no hand orbs (0110)');
   assert.deepEqual(game.moods, ['team', 'move']); assert.deepEqual(game.moves, ['jump', 'lean', 'wave']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.songFor, undefined, 'no song of its own (0116)'); assert.ok(hasArt('snowman-rescue'), 'a cover recipe');

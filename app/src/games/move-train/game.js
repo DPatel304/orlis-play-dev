@@ -143,7 +143,7 @@ export function timeline(){
   return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'clap', extra: ['jump', 'reach'] }, cues };
 }
 
-const HINTS = { clap: 'Clap to hook on a carriage!', jump: 'New move: jump!', reach: 'New move: reach up!' };
+const HINTS = { clap: 'Clap to hook on!', jump: 'New move: jump!', reach: 'New move: reach up!' };
 const SAY_MIN = 1.6;
 
 export default {
@@ -165,7 +165,7 @@ class MoveTrain {
     this.t = 0; this.idle = 0; this.over = false; this.fin = false; this.hidePlayers = false; this.fired = new Set();
     this.W = 1920; this.H = 1080; this.reduced = reducedMotion();
     this.j = new Juice(); this.fx = null; this.moment = new MomentSlot();
-    this.say = { icon: '', text: HINTS.clap, t: 0 }; this.pending = null;
+    this.say = { icon: 'train', text: HINTS.clap, t: 0 }; this.pending = null;
     /* the train */
     this.chain = []; this.sidings = []; this.nextId = 0; this.lastDriver = -1;
     this.R = SCHED[0]; this.ph = 0; this.ri = -1; this.roster = null; this.driver = -1;

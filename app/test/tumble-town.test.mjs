@@ -66,7 +66,7 @@ function crash(power, lean, tier = 0, until = null, drift = 0){
 }
 
 test('it is a Labs game, not on Home, with no timer: endless, a versus game with no "!" in its name, noHands, the moves of the stages', () => {
-  assert.ok(LABS.some(g => g.id === 'tumble-town')); assert.ok(!GAMES.some(g => g.id === 'tumble-town'));
+  assert.ok(GAMES.some(g => g.id === 'tumble-town')); assert.ok(!LABS.some(g => g.id === 'tumble-town'));   /* (on Home since 2026-12-16) */
   assert.equal(game.endless, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['scrub', 'run', 'reach', 'lean', 'jump']);
   assert.deepEqual(CARDS, { crank: 'scrub', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' });
