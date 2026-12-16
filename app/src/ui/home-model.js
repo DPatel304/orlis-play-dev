@@ -100,9 +100,9 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
        d1   d2   d3 ... dN       m1    Continue playing (the game last played), else the next game;  f1  the next Featured game
                                  d1..dN  the doors (`doors`), each 60 / N columns wide
      play  playItems() (the first may be Play again);  featured  the season's games (game objects);  wide  a game for the top spot, or null;  challenge  the Family challenge, or null */
-export const BENTO_SLOTS = ['big', 'top', 'm1', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+export const BENTO_SLOTS = ['big', 'top', 'm1', 'mw', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 export const BOX_COLS = 60;
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true } = {}){
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
@@ -119,7 +119,9 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
   if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
   else if (wide) take({ kind: 'game', g: wide }, 'top');
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
-  if (!cont){ const n = next(); if (n) take({ kind: 'game', g: n.g }, 'm1'); }
+  /* (two: the box is two games, the second wide under the wide spot, and no fourth tile: the owner, 2026-12-16, "two games") */
+  if (!cont){ const n = next(); if (n) take({ kind: 'game', g: n.g }, two ? 'mw' : 'm1'); }
+  if (two) return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
   /* Favorites (the owner, 2026-12-16): a tile of its own under the wide spot, while the family has any; it goes down to the Favorites row */
   if (fav && fav.length) out.push({ kind: 'fav', slot: 'f1', games: fav.slice(0, 4) });
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'f1'); }
@@ -132,7 +134,7 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
 /* The spots of the box on its grid (60 columns, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
    column (or row) it came in on when the tile is wider (or taller) than one. Returns the index of the tile there, or null at the box's edge (down from its bottom row: the rows below; up: nothing;
    left: Cubo). */
-const SPOT = { big: [1, 30, 1, 2], top: [31, 60, 1, 1], m1: [31, 45, 2, 2], f1: [46, 60, 2, 2] };
+const SPOT = { big: [1, 30, 1, 2], top: [31, 60, 1, 1], m1: [31, 45, 2, 2], mw: [31, 60, 2, 2], f1: [46, 60, 2, 2] };
 export function bentoCells(item){
   if (item && item.cells) return item.cells;
   const s = item && SPOT[item.slot];

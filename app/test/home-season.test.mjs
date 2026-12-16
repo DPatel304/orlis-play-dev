@@ -117,7 +117,7 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     const secs = qa(s, '.hsec');
     assert.equal(secs[0].getAttribute('data-row'), 'bento', 'the first row is the box');
     const box = qa(secs[0], '.htile');
-    assert.ok(box.length >= 4 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
+    assert.ok(box.length >= 3 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
     assert.ok(!box.some(t => t.classList.contains('surprise')), 'no Surprise me: its spot is All games (the owner, 2026-12-15)');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile: the doors open each group (the owner, 2026-12-15, "option 5")');
