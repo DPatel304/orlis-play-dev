@@ -595,14 +595,14 @@ function showResults(){
     const ownSay = { line: head ? '' : own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
     go('results', () => {
       hidePlayers();
-      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
+      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game),
         summary: ownSay, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
     go('results', () => results(game, () => { againNext = true; toGame(game); }, back, backLabel, summary, { total, kids: game.passive ? [] : kids,
       /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
-      change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null }));
+      change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game) }));
     /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
     if (fadeResults && !NOFX){
       fadeResults = false;
@@ -611,6 +611,9 @@ function showResults(){
     }
   }
 }
+
+/* may this game be hearted on its results (ui/hearts.js)? A game on Home: not a try of a sent game, a creator's test, or one played from Create or the board */
+const lovable = (game) => !!game && !!game.id && !game.trial && !game.back && !game.fromBoard;
 
 /* ---------- pause by gesture ----------
    Both wrists above the head. It has to be a pose nobody strikes by accident
