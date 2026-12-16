@@ -78,7 +78,8 @@ export const SAY_MIN = 1.6;
 
 /* ---------- the goal ---------- */
 /* the team's goal bar fills at this many points (its three stars at a third, two thirds and full); a gem is 1, a boinkable 2 to 5 (the crocodile 5), a slalom gate 3 */
-export const GOAL = 80;
+/* (80 until the playtest, 2026-12-16: a family filled it with half the river still to come) */
+export const GOAL = 110;
 export const MILESTONES = [GOAL / 3, GOAL * 2 / 3, GOAL];
 export const POINTS = { gem: 1, coin: 1, ball: 2, ring: 2, bumper: 2, barrel: 3, duck: 3, croc: 5, hippo: 5, gate: 3 };
 /* the things that bounce the raft with a BOING and are worth points (the bounciest first) */

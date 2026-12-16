@@ -104,7 +104,8 @@ function squareBoard(){
 export const GAMES_PER_PLAY = 5;                 /* Short: five game times, about 12 minutes; then one last turn, the finale */
 export const FACES = [1, 2, 3, 4, 5, 6];
 export const HOP_EGGS = 1;                        /* an egg for every space landed on (the owner, 2026-12-14: eggs, not flowers) */
-export const GAME_EGGS = [3, 2, 2, 1];            /* after a game time: the winner(s) the most; everyone who played gets some */
+export const GAME_EGGS = [3, 2, 2, 1];
+export const CATCH_UP = 1;                       /* after a game time, the extra egg for whoever has the fewest (not when everyone is level) */            /* after a game time: the winner(s) the most; everyone who played gets some */
 
 /* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1)
    The owner, 2026-12-15: no golden space and no sunflowers; the spaces and the game times give eggs, and the most eggs wins. */
@@ -145,6 +146,9 @@ export class Rules {
     const order = here.slice().sort((a, b) => (values[b] || 0) - (values[a] || 0));
     const top = win != null ? [].concat(win).filter(s => here.includes(s)) : order.length ? order.filter(s => values[s] === values[order[0]]) : [];
     let place = 0;
+    /* a catch-up egg (the playtest, 2026-12-16: the best at the games, usually a grown-up, ran away with it): whoever has the fewest eggs going in gets CATCH_UP more */
+    const low = this.seats.length > 1 ? Math.min(...this.seats.map(x => this.eggs[x])) : null, behind = low == null || this.seats.every(x => this.eggs[x] === low) ? [] : this.seats.filter(x => this.eggs[x] === low);
+    for (const s of behind) this.eggs[s] += CATCH_UP;
     for (const s of this.seats){
       if (!here.includes(s)){ this.eggs[s] += GAME_EGGS[GAME_EGGS.length - 1]; continue; }     /* (a child who was not in the game still gets an egg) */
       place = top.includes(s) ? 0 : 1 + order.filter(o => !top.includes(o)).indexOf(s);
