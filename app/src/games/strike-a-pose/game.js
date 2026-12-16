@@ -19,7 +19,8 @@ import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFil
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
-export const HOLD = 0.32, PASS = 0.3, WINDOW = 0.7, DIZZY = 1.1, LANE_GRACE = 2;
+/* (WINDOW was 0.7 until the playtest, 2026-12-16: small children got into the shape too late for it; a shape held from 1.2 s before the wall now counts) */
+export const HOLD = 0.32, PASS = 0.3, WINDOW = 1.2, DIZZY = 1.1, LANE_GRACE = 2;
 /* the shape's preview: the guide round the child fades in over SIGN_POP seconds as the wall sets off, so a child sees the
    shape for the wall's whole approach (APPROACH seconds), not just its last moment; the guide is at GUIDE_EARLY of its strength until the cue, then full */
 export const SIGN_POP = 0.45, GUIDE_EARLY = 0.7;

@@ -23,7 +23,7 @@
      Ending 82-90     eight moves in a row (sides x4, up x2, down x2), the last lands at 87 s, the celebration
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
-import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songFor, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars } from '../../../kit/index.js';
+import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songFor, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars, reaches } from '../../../kit/index.js';
 import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, drawSnake } from './glow-party.js';
 
 const SONG = songFor('glow-beats');
@@ -76,6 +76,8 @@ export const WINDOWS = { perfect: 0.12, great: 0.25, good: 0.45 };
 export const EARLY = 0.6;                             /* a pad can be touched (a Good) from this long before its beat */
 export const POINTS = { perfect: 3, great: 2, good: 1 };
 export const COMBO_AT = [8, 16];
+/* a hand this far down a child's own reach (0 its top, 1 its knees) or higher is up high enough for a HIGH pad (the playtest, 2026-12-16) */
+export const HIGH_REACH = 0.12;
 export const HIT_K = 1.25;                            /* a touch counts this far from the spot's middle, in pad radii: generous for little hands */
 export const MISS_FADE = 0.4;
 /* The tracker reports a hand later than it was there: the camera hands over a picture about every 33 ms and a look takes about 25 to 35 ms (docs/tracking-trial.md, docs/ir-pose-test.md), so the hand the
@@ -217,7 +219,7 @@ class GlowBeats {
     this.t = 0; this.bt = 0; this.clock = new BeatClock(songPlayer);
     this.idle = 0; this.over = false; this.fired = new Set(); this.fin = false; this.hidePlayers = false;
     this.W = 1920; this.H = 1080;
-    this.j = new Juice(); this.fx = null; this.avatars = new Avatars();
+    this.j = new Juice(); this.fx = null; this.avatars = new Avatars(); this.reach = reaches(MAX_PLAYERS);
     this.reduced = reducedMotion(); this.rand = rng(77);
     this.wild = 0; this.calm = 0.6; this.moonK = 0; this.nextFw = 0; this.sfxAt = -9; this.flashK = 0;
   }
@@ -239,7 +241,7 @@ class GlowBeats {
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 13, reduced: this.reduced });
     this.fx.step(dt);
     if (this.t >= ROUND) this.over = true;
-    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present) this.seen[i] = true; }
+    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present){ this.seen[i] = true; this.reach[i].step(dt, p, pose.mouse.active); } }
     this._events(W, H);
     this._spawn();
     this._judge(dt, W, H);
@@ -288,7 +290,16 @@ class GlowBeats {
   _armed(p){ return this.bt - this._late() >= p.beatT - EARLY; }
   _late(){ return pose.mouse.active ? 0 : TRACK_DELAY; }
   /* is a hand on this pad's spot? */
-  _near(pad, h, W, H){ return Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y) < SPOT_R * HIT_K; }
+  /* (i: whose hand. A HIGH pad is at the top of the picture, out of a small child's reach (the playtest, 2026-12-16: kids lit 0 of 48 high pads): a hand raised
+     to the top of the child's OWN reach (reach.js) counts as high enough; it still has to be under the pad, left to right) */
+  _near(pad, h, W, H, i = -1){
+    const d = Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y), r = SPOT_R * HIT_K;
+    if (d < r) return true;
+    const rc = i >= 0 && pad.ev && pad.ev.move === 'high' ? this.reach[i] : null;
+    if (!rc || !rc.ready) return false;
+    const upTo = Math.max(pad.y, rc.at(HIGH_REACH));
+    return h.y <= upTo && Math.abs(h.x - pad.x) * (W / H) < r;
+  }
 
   /* a touch is judged by its time from the pad's beat. ANY child's hand counts on any pad (shared pads); each child is credited once for a pad. A hold is judged by the time a hand stays on its head. */
   _judge(dt, W, H){
@@ -302,7 +313,7 @@ class GlowBeats {
       pad.armedNow = true;
       for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
         for (const [side, h] of this._hands(i)){
-          const key = i + side, inNow = this._near(pad, h, W, H);
+          const key = i + side, inNow = this._near(pad, h, W, H, i);
           if (first && inNow){ pad.was.add(key); pad.stay.add(key); continue; }         /* (a hand already resting there when the pad became touchable does not score by itself) */
           if (!inNow){ pad.stay.delete(key); pad.was.delete(key); continue; }
           const entered = !pad.was.has(key), onBeat = pad.stay.has(key) && Math.abs(te - pad.beatT) <= WINDOWS.perfect;
@@ -316,7 +327,7 @@ class GlowBeats {
     if (te >= pad.endT){ this._endHold(pad, W, H); return; }
     if (this.fin || te < pad.beatT) return;
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
-      if (!this._hands(i).some(([, h]) => this._near(pad, h, W, H))) continue;
+      if (!this._hands(i).some(([, h]) => this._near(pad, h, W, H, i))) continue;
       pad.held[i] += dt;
       const pts = HOLD_POINTS * dt / HOLD_S;
       this.score[i] += pts; this.total += pts;

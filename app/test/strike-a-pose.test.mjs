@@ -291,3 +291,7 @@ test('one belt for everyone: the toys stand side by side on one wide belt, and t
     }
   }
 });
+test('a small child who gets into the shape a whole second early still fits (the playtest, 2026-12-16: the window was 0.7 s)', () => {
+  const g = playRound(1, (i, id, t, at) => (id && at - t < 1.0 && at - t > 0.8 ? anglesOf(id) : STAND));
+  assert.ok(g.score[0] >= g.walls.length, `fits the walls: ${g.score[0]} of ${g.walls.length}`);
+});

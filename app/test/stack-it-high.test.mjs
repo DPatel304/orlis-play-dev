@@ -439,3 +439,7 @@ test('a block put down by a player who has since left is not credited to their e
   assert.equal(g.score[0], 1, 'player 1 is here: credited');
   assert.equal(g.stacked, 2, 'both blocks still count as stacked');
 });
+test('little hands: a hand counts as on a block a little way off its side (the playtest, 2026-12-16)', async () => {
+  const { NEAR } = await import('../src/games/stack-it-high/game.js');
+  assert.ok(NEAR >= 0.08, 'NEAR ' + NEAR);
+});

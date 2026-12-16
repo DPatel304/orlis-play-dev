@@ -19,7 +19,8 @@ import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SE
 /* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
 export const ROUND = 90;
 /* both hands must stay on a block this long (seconds) before it is yours; a hand counts as on it within NEAR (picture heights) of its edge */
-export const GRAB_SECS = 0.3, NEAR = 0.05;
+/* (NEAR was 0.05 until the playtest, 2026-12-16: a child alone set down only 5 to 8 blocks a round, their hands kept slipping off the block's sides) */
+export const GRAB_SECS = 0.3, NEAR = 0.08;
 /* hands further apart than the block's width plus this let it go; a hand this far below the block's bottom has dropped it; hands
    pressing down this far below the middle of a block that already sits on something set it down */
 export const LET_GO = 0.14, DROPPED = 0.02, PRESS = 0.05;
