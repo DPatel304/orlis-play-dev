@@ -70,7 +70,7 @@ export class CuboBoard {
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '25d';
     this.lookName = KEPT.look; this.view = null; this._makeView();
     CURRENT = this; listenOnce();
-    this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.got = null; this.wheel = null;
+    this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.got = null; this.wheel = null; this.taken = {};
     if (KEPT.resume && KEPT.rules){
       /* back from a game time: the eggs it gave, then the next turn */
       this.r = KEPT.rules; KEPT.resume = false;
@@ -189,7 +189,7 @@ export class CuboBoard {
   }
   _go(){
     if (this.free){ this.free = false; this.mover = this.freeBack; this.hopFrom = null; this.left = 0; this._phase('roll'); return; }
-    if (this.left <= 0){ this.r.land(this.mover); this.got = { seat: this.mover, at: this.t }; sfx.chime?.(); this._phase('land'); return; }
+    if (this.left <= 0){ this.r.land(this.mover); this.got = { seat: this.mover, at: this.t }; this.taken[this.r.at[this.mover]] = this.t; sfx.chime?.(); this._phase('land'); return; }
     const here = this.r.at[this.mover];
     if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); this.cardUntil = this.t + 2.5; return; }
     this._hop(0);
@@ -277,7 +277,7 @@ export class CuboBoard {
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
       return { seat: s, X, Z, air: hopU ? Math.sin(Math.PI * clamp(hopU, 0, 1)) * 0.7 : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'sun' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    this.view.draw(c, W, H, { kids, t });
+    this.view.draw(c, W, H, { kids, t, taken: this.taken, now: this.t });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -310,7 +310,7 @@ export class CuboBoard {
   }
   /* each child's corner: their face and their eggs (a basketful, no numbers, 0088) */
   _corners(c, W, H){
-    const u = H / 1080, pos = [[0.075, 0.1], [0.925, 0.1], [0.075, 0.9], [0.925, 0.9]];
+    const u = H / 1080, pos = [[0.075, 0.175], [0.925, 0.175], [0.075, 0.9], [0.925, 0.9]];   /* (the top two under the player badges: they sat on top of them until the playtest, 2026-12-16) */
     for (const s of this.seats){ const [px, py] = pos[s] || pos[0], x = W * px, y = H * py, w = W * 0.13, h = H * 0.13, left = px < 0.5;
       c.save(); c.fillStyle = alpha('earth.snow', 0.92); c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); c.fill();
       c.lineWidth = (s === this.mover ? 11 : 7) * u; c.strokeStyle = PLAYER_COLORS[s]; c.stroke(); c.restore();
