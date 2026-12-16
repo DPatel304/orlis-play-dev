@@ -195,3 +195,4 @@ Date: YYYY-MM-DD
 | 0175 | Hats in Cubo's closet: no hat and all fourteen hats, every family's (the server allows them without the gift; amends 0109) | Accepted |
 | 0176 | Big Swing, Apple Catch and Toy Works go on Home | Accepted |
 | 0177 | Every game shows all year round: the Spring and Summer theme focus is removed | Accepted |
+| 0178 | Ninja Course's camera comes in so runners are big enough on a TV (amends 0127's zoom) | Accepted |

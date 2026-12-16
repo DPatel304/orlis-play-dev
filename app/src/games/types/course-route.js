@@ -68,7 +68,8 @@ export const CODE_POSE = Object.fromEntries(Object.entries(POSE_CODE).map(([k, v
    k is the world scale against 0103's one-player picture: half of it (the owner asked to see twice as much), a little less again when two to four share it (they spread out);
    gy is where the walkway runs at the camera's own level (the levels go up and down from there); top is the shell's band (the clock's and the faces' row). */
 export const TOP_GAP = 0.111;
-export const ZOOM = { one: 0.5, pack: 0.42 };
+/* (0178, the playtest 2026-12-16: the runners were too small to follow on a TV from the sofa, so the camera comes in again: 0.5 and 0.42 until then) */
+export const ZOOM = { one: 0.6, pack: 0.55 };
 export function sceneOf(n, W, H){
   n = Math.max(1, Math.min(4, n | 0 || 1));
   return { x: 0, y: 0, w: W, h: H, k: n === 1 ? ZOOM.one : ZOOM.pack, gy: Math.round(H * 0.72), top: Math.round(H * TOP_GAP), index: 0, count: n };

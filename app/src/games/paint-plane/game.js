@@ -38,10 +38,11 @@ export const SCROLL = 0.2;
    off; it flicks crumbs three times as often */
 export const MID_AT = 88;
 export const KINDS = {
-  mini: { hp: 1, pts: 1, r: 0.032, vy: 0.24, move: 'swoop' },
-  eraser: { hp: 2, pts: 2, r: 0.042, vy: 0.19, move: 'zig' },
-  chunky: { hp: 3, pts: 3, r: 0.052, vy: 0.14, move: 'strafe' },
-  gold: { hp: 1, pts: 3, r: 0.04, vy: 0.18, move: 'loop' },
+  /* (the sizes are 1.3 times what they were until the playtest, 2026-12-16: the erasers were too small to see on a TV) */
+  mini: { hp: 1, pts: 1, r: 0.042, vy: 0.24, move: 'swoop' },
+  eraser: { hp: 2, pts: 2, r: 0.055, vy: 0.19, move: 'zig' },
+  chunky: { hp: 3, pts: 3, r: 0.068, vy: 0.14, move: 'strafe' },
+  gold: { hp: 1, pts: 3, r: 0.052, vy: 0.18, move: 'loop' },
   big: { hp: 40, pts: 10, r: 0.1, vy: 0.12, hold: { y: 0.28, secs: 20, burst: 10 }, fire: 3 }
 };
 /* the paint drops: smaller than the type's stars, so aiming matters (owner: "more challenging") */
@@ -77,8 +78,8 @@ export const SPEC = {
   busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'mini' })),
   waveAt,
   kinds: KINDS,
-  /* the planes: half the size of Twinkle Sky's pods, low at the bottom of the screen (owner, 2026-12-08) */
-  pod: { y: 0.92, k: [0.075, 0.075, 0.065, 0.06], hit: 0.022 },   /* hit: the pencil's own thin body, not its wings (0138) */
+  /* the planes: low at the bottom of the screen (owner, 2026-12-08); 0.7 of Twinkle Sky's pods (half until the playtest, 2026-12-16: too small to follow on a TV) */
+  pod: { y: 0.92, k: [0.105, 0.105, 0.091, 0.084], hit: 0.026 },   /* hit: the pencil's own thin body, not its wings (0138) */
   /* the erasers fire back (owner, 2026-12-09): grey crumbs aimed down at the nearest pencil, from 0:15 (the first 15 s teach the lean only);
      a pencil hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
   fireBack: { from: 30, every: [6, 9], max: 1, vy: 0.32, aim: 0.1 },

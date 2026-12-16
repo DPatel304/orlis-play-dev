@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-16 (0102-0177).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-16 (0102-0178).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -92,6 +92,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - New games are original ideas: their own name, characters, art, music and levels; a genre or mechanic is fine, a remake of a commercial game is not. A new game plays the Orlis music unless the owner asks for a song. Games read the body only (shoulders, hips, wrists, knees): no finger or hand-shape detection. Every new game follows the `new-orlis-game` skill (`.claude/skills/new-orlis-game/SKILL.md`): brief and mockups approved first, LABS first, 90 s, full tests. A game gets a decision record only when it settles something beyond itself. ([0116](0116-the-rules-for-making-a-new-game.md))
 - The FPS is the owner's own store game, family-safe. No free camera, first person or open worlds in the kit for now. ([0039](0039-3d-moves-like-a-paper-stage.md))
 - Course is a game type: a fixed side-on course in the 2D kit, raced against your own ghost (each profile's best run, on this PC); no fail, mastery by time; the fastest wins. Everyone runs in one shared picture that follows the pack; a breeze carries anyone far behind (never kept as a best); the ghost, splits and times show only for a child alone. Ninja Course (the treetop trail: run, jump, duck, arms out on a beam, arms up for a vine, climb, with stairs and slopes) is the first. ([0103](0103-a-course-game-type-and-ninja-course.md), [0127](0127-ninja-course-five-moves-and-one-shared-picture.md))
+- Ninja Course's shared picture is zoomed so a runner is about 13% of the picture's height in a family round (ZOOM one 0.6, pack 0.55). ([0178](0178-ninja-course-camera-comes-in.md), amends [0127](0127-ninja-course-five-moves-and-one-shared-picture.md))
 - On Home (2026-12-09): Pop Party, Rapid Riders, Leaf Pile, Sky Painter, Keep It Up and Pterry Flight. Rapid Riders and the 3D Pterry Flight left LABS that day; the 3D game took the painted one's id (`ptero-flight`) and name, and the painted game stays only as its no-WebGL picture. ([0136](0136-rapid-riders-and-pterry-flight-3d-go-on-home.md))
 - Big Swing, Apple Catch and Toy Works left LABS for Home on 2026-12-15, so the season Featured picks that name them show for every family; Toy Works is a Spring game. ([0176](0176-big-swing-apple-catch-and-toy-works-go-on-home.md))
 - Every game on Home shows all year round, whatever the season or theme; the Spring and Summer theme focus is gone. Only HIDDEN and what a grown-up hides in Settings > Games are left out. ([0177](0177-every-game-shows-all-year.md))
