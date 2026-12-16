@@ -1,4 +1,5 @@
-/* The season's games (0150): a short, hand-picked list for each season, for the season tile in Home's bento row and the season's section at the top of All games.
+/* The season's games (0150): a short, hand-picked list for each season. They are the row on Home under the box, after the Continue playing tile (the owner, 2026-12-16:
+   "the rest will be featured games I will pick"), in this order: change a list here to change that row.
    Only the family's games show (what is on this PC, hidden ones left out), so the lists can name games still in LABS: they show once those reach Home.
    The owner can change a list here at any time; a game can be in more than one season. */
 import { SEASONS } from './home-theme.js';
