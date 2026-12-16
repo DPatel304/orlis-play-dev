@@ -21,6 +21,8 @@ import {
   HOP, LeanWatch, measure, PAGE_S
 } from '../../../kit/index.js';
 import { rr as rr2, room, garden, shipDoor, zib, petVent, plug, ghostHand, wire, panel, pump, pipe, bubble, tank, screen, beam, dish, leanArrow, ship, gauge, sparkle, steam, groundCloud, flameTrail, countLamps, WALL_BASE } from './art.js';
+/* the end characters keep this much of the width clear of the screen's edges, as well as their arms */
+export const EDGE = 0.035;
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const ASPECT = 16 / 9;
@@ -152,7 +154,8 @@ class LostAlienShip {
     for (let k = 1; k < pos.length; k++) pos[k] = Math.max(pos[k], pos[k - 1] + need(k - 1));        /* (in order, never closer than their arms and a wire) */
     for (let it = 0; it < 12; it++) for (let k = 0; k + 1 < pos.length; k++){ const gap = pos[k + 1] - pos[k], n = need(k); if (gap < n){ const d = (n - gap) / 2; pos[k] -= d; pos[k + 1] += d; } }
     /* the whole row on the screen: moved in, and if it is wider than the screen, closed up evenly */
-    const lo = reach(order[0]), hi = W - reach(order[order.length - 1]), n = pos.length - 1;
+    /* (EDGE more than their arms: a leaning or hopping character at the end of the row stays whole on the screen, the playtest 2026-12-16) */
+    const lo = reach(order[0]) + W * EDGE, hi = W - reach(order[order.length - 1]) - W * EDGE, n = pos.length - 1;
     if (n > 0 && pos[n] - pos[0] > hi - lo){ const k0 = pos[0], f = (hi - lo) / (pos[n] - pos[0]); for (let k = 0; k <= n; k++) pos[k] = lo + (pos[k] - k0) * f; }
     const shift = pos[0] < lo ? lo - pos[0] : pos[n] > hi ? hi - pos[n] : 0; for (let k = 0; k <= n; k++) pos[k] += shift;
     order.forEach((i, k) => { const f = this.fig[i]; f.dx = f.placed ? f.dx + (pos[k] - f.dx) * Math.min(1, dt * 5) : pos[k]; f.placed = true; });
