@@ -702,3 +702,10 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows:not(.discover) .hsec{ transition:top .45s var(--ease), left .45s var(--ease), opacity .35s var(--ease); }
 .home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]), .home.bentohome.grows.hgrid:not(.discover) .hsec[data-row="bento"]{ left:0; }
 .home.bentohome.grows.deep .hcubo{ translate:calc(var(--u)*-29.8) calc(var(--u)*-58); }
+
+/* Home's first row across the whole screen (the owner, 2026-12-16: "the first row takes up the entire width ... Cubo is positioned on top of that first row"): every row starts at the
+   left edge, on Home and below it, so the rows never move sideways; the box stays where it is and only glides up; Cubo stands above the first row, beside the box */
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]), .home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]){ left:0; }
+.home.bentohome.grows.hgrid:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); }
+.home.bentohome.grows .hcubo{ top:calc(var(--u)*7); height:calc(var(--u)*52); }
+.home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-62); }
