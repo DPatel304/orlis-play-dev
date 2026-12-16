@@ -118,6 +118,8 @@ test('in the closet, Left lights the name under Cubo; Up and Down there go throu
     assert.ok(who && qa(who, '.clarrow').length === 2, 'the name is a button with arrows over and under it');
     assert.ok(remote.cur && remote.cur.classList.contains('cltile'));
     pressIn('ArrowLeft');
+    assert.ok(remote.cur && remote.cur.classList.contains('cltab') && remote.cur.classList.contains('on'), 'Left from the grid\'s first column: the group\'s own tab');
+    pressIn('ArrowLeft');
     assert.equal(remote.cur, who, 'Left off the card: the name');
     pressIn('ArrowDown');
     assert.equal(account.current.id, 'p1', 'down: the next profile (round to the first)');
@@ -132,7 +134,7 @@ test('in the closet, Left lights the name under Cubo; Up and Down there go throu
     k.tiles[4].el.dispatchEvent(new CustomEvent('pick'));
     assert.equal(colourOf('p1'), 'purple', 'a colour picked now is Mum\'s');
     pressIn('ArrowRight');
-    assert.ok(remote.cur && remote.cur.classList.contains('cltile'), 'Right: back on the card');
+    assert.ok(remote.cur && remote.cur.classList.contains('cltab'), 'Right: back on the card, where the light left it (the tab)');
     k.close();
   } finally { page.leave(); }
 });
@@ -155,6 +157,21 @@ test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the
     const { ACCESSORIES } = await import('../src/ui/accessories.js');
     assert.deepEqual([...CLOSET_HATS].sort(), ACCESSORIES.filter(a => a.slot === 'hat').map(a => a.id).sort(), 'every hat there is');
     assert.ok(tiles[0].classList.contains('clworn'), 'no hat yet: the first tile is ticked');
+    /* Up and Down go along the grid's columns, never off to the list (the owner, 2026-12-16: hats past the first row could not be reached) */
+    pressIn('ArrowDown');
+    assert.equal(remote.cur, tiles[5], 'Down: the hat under it');
+    assert.equal(k.shownHat, 'dino-hood', 'and Cubo tries it on');
+    pressIn('ArrowDown'); pressIn('ArrowDown');
+    assert.equal(remote.cur, tiles[10], 'Down to the last row, and it stays there');
+    pressIn('ArrowUp');
+    assert.equal(remote.cur, tiles[5]);
+    pressIn('ArrowLeft');
+    assert.equal(remote.cur, hatsTab, 'Left from the first column: the Hats tab');
+    assert.equal(k.group.id, 'hat', 'still Hats');
+    assert.equal(qa(c, '.cltile.cllit').length, 0, 'and no hat stays lit behind it');
+    pressIn('ArrowRight'); pressIn('ArrowUp');
+    assert.ok(remote.cur.classList.contains('cldone'), 'Up from the top row: Done (not the Colour tab)');
+    assert.equal(k.group.id, 'hat');
     tiles[3].dispatchEvent(new CustomEvent('remotefocus'));
     assert.equal(k.shownHat, 'wizard-hat', 'lit: Cubo tries it on');
     assert.equal(k.hat, null, 'nothing kept yet');
