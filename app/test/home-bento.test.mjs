@@ -7,14 +7,14 @@ const { bentoItems, bentoMove, bentoCells, playItems, BENTO_SLOTS } = await impo
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
 const slots = (items) => items.map(i => i.slot);
 
-test('the doors box (2026-12-15, "option 5"): the first Featured game big, the wide spot top right, Continue playing and the next Featured game under it, then the doors', () => {
+test('the doors box (2026-12-15, "option 5"): Continue playing big (2026-12-16), the wide spot top right, the Featured games under it, then the doors', () => {
   const pool = games(52);
   const play = playItems({ pool, last: 'g7' });
   const doors = ['season', 'move', 'team', 'versus', 'calm', 'made'].map(key => ({ key, sec: key, title: key, n: 3, fresh: 0, games: [] }));
   const box = bentoItems({ play, featured: [pool[30], pool[7], pool[31]], doors });
   assert.deepEqual(slots(box), ['big', 'top', 'm1', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6']);
-  assert.equal(box[0].g.id, 'g30', 'the big spot: the first Featured game');
-  const cont = box.find(i => i.slot === 'm1'); assert.equal(cont.g.id, 'g7'); assert.ok(cont.cont, 'the game last played: Continue playing');
+  const cont = box[0]; assert.equal(cont.g.id, 'g7'); assert.ok(cont.cont, 'the big spot: the game last played, Continue playing (the owner, 2026-12-16)');
+  assert.equal(box.find(i => i.slot === 'm1').g.id, 'g30', 'under the wide spot: the first Featured game');
   assert.equal(box[1].g.id, 'g31', 'top: the next Featured game (the last played is in Continue playing)');
   assert.equal(new Set(box.filter(i => i.g).map(i => i.g.id)).size, 4, 'no game twice');
   assert.deepEqual(box.filter(i => i.kind === 'door').map(i => i.cells), [[1, 10, 3, 3], [11, 20, 3, 3], [21, 30, 3, 3], [31, 40, 3, 3], [41, 50, 3, 3], [51, 60, 3, 3]], 'six doors share the bottom row');
