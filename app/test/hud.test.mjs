@@ -34,6 +34,6 @@ test('every timed game is a 90 s round, so the games feel the same (0115; endles
   for (const g of [...GAMES, ...LABS]){
     if (g.endless) continue;
     assert.equal(g.secs, LONGER[g.id] || 90, `${g.id} is a ${LONGER[g.id] || 90} s round`);
-    if (LONGER[g.id]){ const inst = g.create(1); assert.equal(inst.hud().hideClock, true, `${g.id} shows no clock`); assert.ok(!GAMES.includes(g), 'LABS only'); }
+    if (LONGER[g.id]){ const inst = g.create(1); assert.equal(inst.hud().hideClock, true, `${g.id} shows no clock`); }   /* (Paint Plane left LABS for Home on 2026-12-16) */
   }
 });

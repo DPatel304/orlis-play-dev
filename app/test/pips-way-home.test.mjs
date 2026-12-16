@@ -38,8 +38,7 @@ function choose(g, n, way){
 const toChoice = (g, max = 120) => run(g, max, null, () => g.phase === 'choose');
 
 test('a Labs game, not on Home yet, with no clock and no hand dots; Treasure Trail is listed no more', () => {
-  assert.ok(LABS.some(g => g.id === 'pips-way-home'));
-  assert.ok(!GAMES.some(g => g.id === 'pips-way-home'));
+  assert.ok(GAMES.some(g => g.id === 'pips-way-home'));   /* (on Home since 2026-12-16) */
   assert.ok(![...GAMES, ...LABS].some(g => g.id === 'treasure-trail'));
   assert.equal(game.endless, true); assert.equal(game.noHands, true); assert.deepEqual(game.moods, ['team']);
 });

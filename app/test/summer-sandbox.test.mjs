@@ -7,15 +7,15 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import game, { THINGS } from '../src/games/summer-sandbox/game.js';
 import { newCubo, stepCubo, solidsOf } from '../src/games/types/sandbox.js';
-import { LABS, GAMES } from '../src/games/index.js';
+import { LABS, GAMES, byId } from '../src/games/index.js';
 import { SUMMER_THINGS, beachH, shoreZ } from '../src/kit3d/summer3d.js';
 
 const SOLIDS = solidsOf(THINGS);
 
-test('Summer Sandbox is a test game in LABS with the Summer theme and its ten Blender things, with no clock and no score (0155)', () => {
+test('Summer Sandbox is a test game off Home with the Summer theme and its ten Blender things, with no clock and no score (0155)', () => {
   assert.equal(game.id, 'summer-sandbox'); assert.equal(game.theme, 'summer'); assert.equal(game.endless, true); assert.equal(game.passive, true);
   const h = game.create(1).hud(); assert.ok(h.hideClock && h.hideScore);
-  assert.ok(LABS.includes(game) && !GAMES.includes(game), 'in LABS, not on Home');
+  assert.ok(!GAMES.includes(game) && !LABS.includes(game) && byId(game.id) === game, 'a viewer, off Home and All games since 2026-12-16, opened by its address'); assert.deepEqual(game.moods, ['calm']);
   assert.deepEqual(THINGS.map(t => t.slot).sort(), SUMMER_THINGS.map(t => t[0]).sort(), 'the ten Summer things, once each');
   for (const T of THINGS) assert.ok(existsSync(fileURLToPath(new URL(`../src/art/models/${T.slot}.glb`, import.meta.url))), T.slot);
   for (const T of THINGS) assert.ok(T.code && T.code.colour, T.id + ' has a code stand-in in a palette colour');

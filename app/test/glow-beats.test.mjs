@@ -59,7 +59,7 @@ const nextBeat = (g) => g.padsFor(0).filter(p => !p.hold && p.beatT > g.bt + 0.3
 const SPOT_IDS = SPOTS.map(s => s[0]);
 
 test('it is a Labs game, not on Home, a 90 s round with its own song, a name with no "!"', () => {
-  assert.ok(LABS.some(g => g.id === 'glow-beats')); assert.ok(!GAMES.some(g => g.id === 'glow-beats'));
+  assert.ok(GAMES.some(g => g.id === 'glow-beats')); assert.ok(!LABS.some(g => g.id === 'glow-beats'));   /* (on Home since 2026-12-16) */
   assert.equal(game.secs, 90); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['move', 'team']); assert.equal(game.unit, 'points');
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
   assert.ok(hasSong('glow-beats') && SONG.secs === 90 && SONG.sections.length === 8);

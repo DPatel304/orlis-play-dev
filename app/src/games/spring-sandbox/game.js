@@ -22,7 +22,7 @@ export const THINGS = [
 ];
 
 export default createSandboxGame({
-  id: 'spring-sandbox', name: 'Spring Sandbox', theme: 'spring', accent: 'meadow.fresh',
+  id: 'spring-sandbox', name: 'Spring Sandbox', moods: ['calm'], theme: 'spring', accent: 'meadow.fresh',
   place: (opts) => createSpring3D(opts),
   world: () => (model('spring-meadow') ? { meadow: model('spring-meadow'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')] } : null),
   model, modelsOn, things: THINGS

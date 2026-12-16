@@ -23,7 +23,7 @@ export const THINGS = [
 ];
 
 export default createSandboxGame({
-  id: 'summer-sandbox', name: 'Summer Sandbox', theme: 'summer', accent: 'beach.umbrella',
+  id: 'summer-sandbox', name: 'Summer Sandbox', moods: ['calm'], theme: 'summer', accent: 'beach.umbrella',
   place: (opts) => createSummer3D(opts),
   world: () => (model('summer-beach') ? { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')],
     dressing: { palm: model('summer-palm'), shell: model('summer-shell'), starfish: model('summer-starfish') } } : null),   /* (the sunny look's palms, shells and starfish, 2026-12-15) */

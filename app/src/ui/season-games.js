@@ -39,7 +39,7 @@ export function seasonGames(season, pool = []){
 export const WORLD_GAMES = { outer: ['ptero-flight', 'lost-alien-ship', 'last-known-position'] };
 export const WORLD_TITLES = { outer: 'Outer World' };
 
-/* every world with at least two of the family's games (one game is no group: today only Pterry Flight is out of LABS and on show): [{ id, title, games }] in WORLD_GAMES' order */
+/* every world with at least two of the family's games (one game is no group): [{ id, title, games }] in WORLD_GAMES' order */
 export function worldSections(pool = []){
   const by = new Map(pool.filter(Boolean).map(g => [g.id, g]));
   return Object.entries(WORLD_GAMES).map(([id, ids]) => ({ id, title: WORLD_TITLES[id], games: [...new Set(ids)].map(i => by.get(i)).filter(Boolean) })).filter(w => w.games.length >= 2);

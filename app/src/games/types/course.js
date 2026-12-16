@@ -423,7 +423,7 @@ class CourseGame {
       words = { ...this._cueWords, until: 2.5 }; this._cueWords.t += 1 / 30;
     } else this._cueWords = null;
     const p = Math.max(...this.seats.map(i => clamp(this.R[i].x / this.C.finishX, 0, 1)));
-    return { scoreStyle: 'faces', score: Array.from({ length: N }, () => 0), goal: p, words: { ...words, until: words.until || 6 }, hideClock: true, moment: this.moment.spec };
+    return { scoreStyle: 'faces', score: Array.from({ length: N }, () => 0), goal: p, words: { ...words, until: words.until || 6 }, hideClock: true, showLives: false, moment: this.moment.spec };
   }
 
   /* ---------- the picture ---------- */

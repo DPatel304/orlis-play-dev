@@ -607,14 +607,19 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hsec[data-row="bento"] .htile.door{ grid-row:3; background:var(--m); overflow:hidden; }
 /* (2026-12-16, the owner: "cubo should be lower on the left side": he stands level with the big games and the doors, not up by the top edge) */
 .home.bentohome .hcubo{ top:calc(var(--u)*30); height:calc(var(--u)*50); }
-.htile.door .dcl{ position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:calc(var(--u)*.35); z-index:0; }
-.htile.door .dcl i{ display:block; background:var(--m) center/cover no-repeat; }
+/* one picture per door (the owner, 2026-12-16): its lead game's cover, whole; the group's colour only at the bottom, under its name */
+.htile.door .dcl{ position:absolute; inset:0; display:block; z-index:0; }
+.htile.door .dcl i{ position:absolute; inset:0; display:block; background:var(--m) center/cover no-repeat; }
 .htile.door::after{ content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:linear-gradient(180deg, color-mix(in srgb, var(--m) 12%, transparent) 0%, color-mix(in srgb, var(--m) 80%, transparent) 62%, var(--m) 100%); }
+  background:linear-gradient(180deg, transparent 0%, transparent 45%, color-mix(in srgb, var(--m) 85%, transparent) 78%, var(--m) 100%); }
+/* Made by us: the painted playroom (wall, a strip of floor, the blocks and the teddy) */
+.htile.door .dscene{ position:absolute; inset:0; z-index:0; background-color:#f3d9d9; background-repeat:repeat-x, repeat-x; background-position:left bottom, center top; background-size:auto 24%, auto 80%; }
+.htile.door .dscene img{ position:absolute; bottom:30%; height:auto; filter:drop-shadow(0 calc(var(--u)*.3) calc(var(--u)*.4) rgba(0,0,0,.18)); }
+.htile.door .dscene .dblocks{ left:8%; width:44%; }
+.htile.door .dscene .dteddy{ left:50%; width:42%; }
 .home.bentohome .hsec[data-row="bento"] .btn.htile.door{ display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:calc(var(--u)*.7); padding:calc(var(--u)*1.8) calc(var(--u)*1.6) calc(var(--u)*1.9) calc(var(--u)*2); }
 .home.bentohome .hsec[data-row="bento"] .htile.door .hname{ position:relative; inset:auto; z-index:2; order:2; text-align:left;
   color:#fff; font:800 calc(var(--u)*3.2)/1.05 var(--ui); text-shadow:0 calc(var(--u)*.25) calc(var(--u)*.9) rgba(0,0,0,.45); }
-.htile.door .dn{ position:relative; z-index:2; order:1; color:#fff; font:600 calc(var(--u)*2.1)/1 var(--ui); opacity:.95; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.45); }
 .htile.door .tdim{ display:none; }
 .htile.door .newtag{ z-index:3; }
 .home.bentohome:not(.deep):not(.catsopen) .hcatstab{ display:block; position:absolute; left:0; top:50%; width:calc(var(--u)*1.6); height:calc(var(--u)*12); margin-top:calc(var(--u)*-6); border-radius:0 999px 999px 0; background:rgba(255,255,255,.4); z-index:8; }

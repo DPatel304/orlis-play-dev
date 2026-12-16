@@ -2,8 +2,12 @@
    The server cannot import the app, so this is the one copy it keeps; app/test/builtin-ids.test.mjs checks it against
    app/src/games/index.js (the Home games, without the HIDDEN ones in app/src/ui/menu.js). Change a game there, change it here. */
 export const BUILT_IN_GAMES = [
-  ['pop-party', 'Pop Party'], ['white-water', 'Rapid Riders'], ['sleepy-bear', 'Sleepy Bear'], ['leaf-pile', 'Leaf Pile'], ['stack-it-high', 'Stack It High'],
-  ['sky-painter', 'Sky Painter'], ['keep-it-up', 'Keep It Up'], ['ptero-flight', 'Pterry Flight'], ['save-the-harvest', 'Save the Harvest'],
-  ['big-swing', 'Big Swing'], ['apple-catch', 'Apple Catch'], ['strike-a-pose', 'Toy Works']
+  ['pop-party', 'Pop Party'], ['white-water', 'Rapid Riders'], ['sleepy-bear', 'Sleepy Bear'], ['leaf-pile', 'Leaf Pile'],
+  ['stack-it-high', 'Stack It High'], ['sky-painter', 'Sky Painter'], ['keep-it-up', 'Keep It Up'], ['ptero-flight', 'Pterry Flight'],
+  ['save-the-harvest', 'Save the Harvest'], ['big-swing', 'Big Swing'], ['apple-catch', 'Apple Catch'], ['strike-a-pose', 'Toy Works'],
+  ['last-known-position', 'Last Known Position'], ['tiny-dash', 'Tiny Dash'], ['ninja-course', 'Ninja Course'], ['glow-beats', 'Glow Beats'],
+  ['paint-plane', 'Paint Plane'], ['mirror-me', 'Mirror Me'], ['move-train', 'Move Train'], ['lost-alien-ship', 'Lost Alien Ship'],
+  ['pips-way-home', "Pip's Way Home"], ['tumble-town', 'Tumble Town'], ['snowman-rescue', 'Snowman Rescue'],
+  ['hedgehog-hollow', 'Hedgehog Hollow'], ['garden-grow', 'Garden Grow'], ['cubo-board', "Cubo's Board Game"]
 ];
 export const builtIn = (id) => { const g = BUILT_IN_GAMES.find(x => x[0] === id); return g ? { id: g[0], name: g[1] } : null; };

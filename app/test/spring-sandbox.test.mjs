@@ -7,16 +7,16 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import game, { THINGS } from '../src/games/spring-sandbox/game.js';
 import { newCubo, stepCubo, solidsOf, MOVE, BOUNDS } from '../src/games/types/sandbox.js';
-import { LABS, GAMES } from '../src/games/index.js';
+import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const SOLIDS = solidsOf(THINGS);
 const run = (C, secs, mx, mz = 0, jumpAt = []) => { const ev = []; for (let i = 0; i < secs * 60; i++){ const o = stepCubo(C, 1 / 60, mx, mz, jumpAt.includes(i), SOLIDS); if (o.landed || o.bounced) ev.push({ i, ...o, x: C.x, y: C.y }); } return ev; };
 
-test('Spring Sandbox is a keyboard-only viewer in LABS: no camera, no clock, no score, ten Spring things', () => {
+test('Spring Sandbox is a keyboard-only viewer off Home: no camera, no clock, no score, ten Spring things', () => {
   assert.equal(game.id, 'spring-sandbox'); assert.equal(game.theme, 'spring');
   assert.equal(game.passive, true, 'the camera is never turned on'); assert.equal(game.endless, true); assert.deepEqual(game.moves, []); assert.ok(!game.noHands);
   const g = game.create(1), h = g.hud(); assert.ok(h.hideClock && h.hideScore); assert.deepEqual(g.tally(), []); assert.match(g.howTo().text, /Arrow keys/);
-  assert.ok(LABS.includes(game) && !GAMES.includes(game), 'in LABS, not on Home');
+  assert.ok(!GAMES.includes(game) && !LABS.includes(game) && byId(game.id) === game, 'a viewer, off Home and All games since 2026-12-16, opened by its address'); assert.deepEqual(game.moods, ['calm']);
   assert.equal(new Set(THINGS.map(t => t.id)).size, 10, 'ten Spring things');
   for (const T of THINGS) for (const slot of [T.slot, T.wing].filter(Boolean))
     assert.ok(existsSync(fileURLToPath(new URL(`../src/art/models/${slot}.glb`, import.meta.url))), slot + ' has its Blender model');

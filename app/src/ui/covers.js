@@ -371,8 +371,6 @@ const ART = {
     drawBlock(c, W * 0.38, H * 0.4, 'pillar', u * 0.5, u * 1.3, -0.12, 'thing.orange', 'stars');
   }
 };
-/* the two Pop Party test games (LABS) show Pop Party's cover */
-ART['pop-party-25d'] = ART['pop-party'];
 export const hasArt = (id) => !!ART[id];
 
 /* ---------- close-ups (0174) ----------
@@ -387,7 +385,6 @@ const CLOSE = {
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
   'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7]
 };
-CLOSE['pop-party-25d'] = CLOSE['pop-party'];
 export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
 /* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */
 export const closePose = (pose, crop) => {
@@ -505,7 +502,6 @@ const POPOUT = {
 };
 /* every other tile (the owner, 2026-12-12: "every tile should have a pop out animation if it doesn't already have it"): the 3D and 2.5D Pop Parties share Pop Party's
    balloons, and any game with no pieces of its own (LABS, Store and made games too) gets four stars in the object colours, the same as Last Known Position's */
-POPOUT['pop-party-25d'] = POPOUT['pop-party'];
 const STARS = POPOUT['last-known-position'];
 export const popoutOf = (id) => POPOUT[id] || STARS;
 

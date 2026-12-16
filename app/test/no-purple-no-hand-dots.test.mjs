@@ -94,7 +94,7 @@ test('with fxState.noHands the avatars draw no hand orbs, and without it they do
 
 test('only the whole-body games where nothing is touched (Ninja Course, Big Swing, Paint Plane, Move Train, Apple Catch, Pip\'s Way Home, Tumble Town, Snowman Rescue, Mirror Me, the board game: 0110 and the new-game rule 7) say noHands; the shell reads the flag each frame while the game is played', () => {
   const flagged = [...GAMES, ...LABS].filter(g => g.noHands).map(g => g.id);
-  assert.deepEqual(flagged.sort(), ['apple-catch', 'big-swing', 'cubo-board', 'cubo-board-3d', 'mirror-me', 'move-train', 'ninja-course', 'paint-plane', 'pips-way-home', 'snowman-rescue', 'tumble-town']);
+  assert.deepEqual(flagged.sort(), ['apple-catch', 'big-swing', 'cubo-board', 'mirror-me', 'move-train', 'ninja-course', 'paint-plane', 'pips-way-home', 'snowman-rescue', 'tumble-town']);
   assert.match(read('../src/main.js'), /fxState\.noHands = !!\(game && game\.noHands && mode === 'play'\)/);
   const cursorLine = read('../src/main.js').match(/cursor\.draw\(oc, W, H\)/g);
   assert.equal(cursorLine.length, 1, 'the shell cursor (pause card, menus) is still drawn by the one existing line');

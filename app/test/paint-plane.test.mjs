@@ -41,8 +41,7 @@ const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) =
 function quiet(n){ const g = game.create(n); g.beats = []; g.fired = new Set([...SPEC.gifts.map((_, i) => 'g' + i), ...SPEC.surprises.map((_, i) => 's' + i), ...SPEC.words.map((_, i) => 'w' + i)]); g.celebrated = 0; return g; }
 
 test('it is a Labs game, not on Home yet, whole-body, with its own name', () => {
-  assert.ok(LABS.some(g => g.id === 'paint-plane'));
-  assert.ok(!GAMES.some(g => g.id === 'paint-plane'));
+  assert.ok(GAMES.some(g => g.id === 'paint-plane'));   /* (on Home since 2026-12-16) */
   assert.ok(!/!/.test(game.name), 'a game name has no "!" (0092)');
   assert.equal(game.noHands, true, 'nothing is touched: no hand orbs (0110)');
   assert.deepEqual(game.moves, ['lean', 'reach']);
@@ -273,13 +272,13 @@ test('the Big Balloon drifts in and always wakes up by ' + BEAM_AT + ' s, even i
   assert.ok(g.boss.y < -0.3, 'it floated away up, so nothing overlaps it: ' + g.boss.y);
 });
 
-test('each child keeps their own score; the best wins; a tie is a tie', () => {
+test('one team (the playtest, 2026-12-16): each child’s paint adds to the family’s number; nobody wins', () => {
   players([0.3, 0.7]);
   const g = quiet(2);
   g.score[0] = 12; g.score[1] = 9;
-  assert.equal(g.winner(), 0);
-  assert.ok(g.tally().every(r => !r.quiet));
-  g.score[1] = 12; assert.equal(g.winner(), -1);
+  assert.equal(g.winner(), null);
+  assert.equal(g.teamTotal(), 21);
+  assert.ok(g.tally().every(r => r.quiet));
   assert.equal(g.hud().score, g.score);
 });
 

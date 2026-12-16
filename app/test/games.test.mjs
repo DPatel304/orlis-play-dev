@@ -74,7 +74,11 @@ test('game ids are unique and findable', () => {
 
 /* ---------- the runtime contract, per game ---------- */
 
-for (const g of GAMES){
+/* (the games that came to Home from LABS on 2026-12-16 without the shape of a scored round, each checked by its own tests instead:
+   Tiny Dash draws with Path2D, which this bare canvas lacks (tiny-dash*.test.mjs); Cubo's Board Game has no score, it is played between
+   the family's own games (cubo-board.test.mjs); the two sandboxes are viewers with no score (spring-sandbox, summer-sandbox tests)) */
+const OWN_ROUND = new Set(['tiny-dash', 'cubo-board', 'spring-sandbox', 'summer-sandbox']);
+for (const g of GAMES.filter(x => !OWN_ROUND.has(x.id))){
   test(`${g.id} survives a full round with two players`, () => {
     setPlayers(2);
     const inst = g.create(2);
@@ -108,9 +112,9 @@ for (const g of GAMES){
       assert.ok(r.label && Number.isFinite(r.value) && r.color, `${g.id}: bad tally row`);
     }
 
-    /* (a team game with no Head to head mood, such as Rapid Riders, is one team: no winner, null) */
+    /* (a team game with no Head to head mood, such as Rapid Riders, or any game with one team number (teamTotal), is one team: no winner, null) */
     const oneTeam = (g.moods || []).includes('team') && !(g.moods || []).includes('versus');
-    assert.ok([-1, 0, 1].includes(inst.winner()) || (oneTeam && inst.winner() === null), `${g.id}: winner should be -1, 0 or 1 (or null for one team)`);
+    assert.ok([-1, 0, 1].includes(inst.winner()) || ((oneTeam || typeof inst.teamTotal === 'function') && inst.winner() === null), `${g.id}: winner should be -1, 0 or 1 (or null for one team)`);
     assert.ok(Number.isFinite(inst.value()), `${g.id}: value should be a number`);
   });
 

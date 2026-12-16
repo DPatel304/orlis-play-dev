@@ -69,7 +69,9 @@ export function gridStep(sections, pos, dir, col = null){
 /* Home's world doors (the owner, 2026-12-15, "option 5"): one door per section of the All games page (sectionsOf), at most `max`, the season first, then the moods, Made by us, then the world
    themes while there is room. Each opens the All games page with only its section (all-games.js `only`). A player who may make games and has made none gets a Made by us door that opens Create.
      sections  sectionsOf();  isNew  (id) -> is the game new this week (its door counts them);  canMake  may this player make games
-   Each door: { key (the section: 'season', a mood, 'made' or 'world:<id>'), sec (its colour's id), title, n (games), fresh (new games), games (the first four, for its picture), make } */
+   Each door: { key (the section: 'season', a mood, 'made' or 'world:<id>'), sec (its colour's id), title, n (games), fresh (new games), games (the first four), make }
+   Its picture is ONE cover, games[0] (the owner, 2026-12-16, "go with one picture": four covers felt busy): the first of its games that no door before it leads
+   with, so two doors never show the same game (Pop Party is in Get moving and in Head to head). */
 export function doorItems(sections = [], { isNew = () => false, canMake = false, max = 6 } = {}){
   const door = (s) => ({ key: s.id === 'world' ? 'world:' + s.world : s.id, sec: s.id, title: s.title, n: s.items.length,
     fresh: s.items.filter(i => i.g && isNew(i.g.id)).length, games: s.items.map(i => i.g).filter(Boolean).slice(0, 4) });
@@ -78,5 +80,11 @@ export function doorItems(sections = [], { isNew = () => false, canMake = false,
   const out = order.map(door);
   if (!by('made').length && canMake) out.push({ key: 'made', sec: 'made', title: MADE_TITLE, n: 0, fresh: 0, games: [], make: true });
   for (const w of by('world')) if (out.length < max) out.push(door(w));
-  return out.slice(0, max);
+  const led = new Set();
+  return out.slice(0, max).map(d => {
+    const k = d.games.findIndex(g => !led.has(g.id));
+    const games = k > 0 ? [d.games[k], ...d.games.filter((_, j) => j !== k)] : d.games;
+    if (games[0]) led.add(games[0].id);
+    return { ...d, games };
+  });
 }

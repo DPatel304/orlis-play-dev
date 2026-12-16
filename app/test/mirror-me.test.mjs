@@ -26,7 +26,7 @@ const TEAPOT = { armL: [-35, 55], armR: [125, 150], lean: 14 };
 const WAVE = { armL: [-10, -6], armR: [150, 120] };
 
 test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dots; a 90 s round with a cover, blurb and icon; no "!" in its name', () => {
-  assert.ok(LABS.includes(mirrorMe) && !GAMES.includes(mirrorMe));
+  assert.ok(GAMES.includes(mirrorMe) && !LABS.includes(mirrorMe));   /* (on Home since 2026-12-16) */
   assert.equal(byId('mirror-me'), mirrorMe);
   assert.equal(mirrorMe.noHands, true);
   assert.doesNotMatch(readFileSync(new URL('../src/games/mirror-me/game.js', import.meta.url), 'utf8'), /drawMitts|drawBodies/);
@@ -144,7 +144,8 @@ test('a child who just stands copies nothing; when they lead, Cubo helps with th
   assert.ok(helped.length && helped.every(x => x.helped), 'their leads used the idea\'s pose');
   assert.equal(g.score[1], helped.length, 'standing still copies nothing; their only stars are for leads the other child copied (nothing is taken away)');
   assert.ok(g.score[0] > 10);
-  assert.equal(g.winner(), 0);
+  assert.equal(g.winner(), null, 'one team: no winner');
+  assert.equal(g.teamTotal(), g.score[0] + g.score[1]);
   assert.deepEqual(g.tally().map(r => r.value), [g.score[0], g.score[1]]);
 });
 

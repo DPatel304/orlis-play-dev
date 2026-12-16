@@ -271,7 +271,7 @@ class MirrorMe {
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
   card(){ return (this.cur && this.cur.move) || 'reach'; }
   howTo(){ return { move: 'reach', text: 'Copy the pose!', icon: 'acrobat' }; }
-  hud(){ return { score: this.score, words: this.say, moment: this.moment.spec }; }
+  hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a pose here; Back on the remote still pauses) */
   /* for the tests and the captures */
   get turn(){ return this.cur; }
@@ -279,15 +279,12 @@ class MirrorMe {
     const rows = [];
     for (let i = 0; i < this.players; i++){
       if (!this.score[i] && !(pose.players[i] && pose.players[i].present)) continue;
-      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i] });
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i], quiet: true });
     }
     return rows;
   }
-  winner(){
-    const played = this.score.slice(0, this.players).map((s, i) => i).filter(i => this.score[i] > 0 || (pose.players[i] && pose.players[i].present));
-    if (played.length < 2) return null;
-    const top = Math.max(...played.map(i => this.score[i])), best = played.filter(i => this.score[i] === top);
-    return best.length > 1 ? -1 : best[0];
-  }
+  /* one team (the playtest of every game, 2026-12-16): no winner and no per-player stands; the stand shows every star the family earned */
+  winner(){ return null; }
+  teamTotal(){ return this.score.slice(0, this.players).reduce((a, b) => a + b, 0); }
   value(){ return Math.max(0, ...this.score.slice(0, this.players)); }
 }
