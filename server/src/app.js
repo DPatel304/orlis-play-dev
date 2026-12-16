@@ -9,7 +9,7 @@ import { managePage } from './manage-page.js';
 import { assetReviewPage } from './asset-review-page.js';
 import { history } from './history.js';
 import { hostname, networkInterfaces } from 'node:os';
-import { openDb } from './db.js';
+import { openDb, prunePlays } from './db.js';
 import { makeServer, activity, Fail, Page, isLocal, isTailscale } from './http.js';
 import { backups } from './backup.js';
 import { submissions } from './submissions.js';
@@ -52,6 +52,9 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   /* a restore the owner asked for, done before anything is opened */
   const restored = safe.applyPending();
   const db = openDb(join(dataDir, 'orlis.db'));
+  /* rounds older than the page reads (their counts are kept in play_totals - db.js, step 23) */
+  const prune = () => { try { prunePlays(db); } catch (e){ console.error(`(couldn't tidy old rounds: ${e.message})`); } };
+  prune();
   /* the management page's key: the cube opens the page with it, so only
      someone at this laptop, using the cube, can manage the server */
   const keyFile = join(dataDir, 'manage.key');
@@ -186,7 +189,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   const udp = discoveryPort === false ? null
     : await listenForApps({ port: discoveryPort, answer: () => ({ id: info.id, name: info.name, port: at, version: VERSION }) });
   /* the daily backup, at a quiet moment */
-  const look = () => { if (Date.now() - activity.last > QUIET) try { const b = safe.daily(db); if (b) backedUp(b); } catch (e){ console.error(`(backup didn't work: ${e.message})`); } };
+  const look = () => { if (Date.now() - activity.last > QUIET) try { prune(); const b = safe.daily(db); if (b) backedUp(b); } catch (e){ console.error(`(backup didn't work: ${e.message})`); } };
   const first = setTimeout(look, 60 * 1000), every = setInterval(look, BACKUP_LOOK);
   first.unref?.(); every.unref?.();
   return {
