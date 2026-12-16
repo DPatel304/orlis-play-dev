@@ -125,3 +125,15 @@ test('the Featured three fill the big spot, the top spot and the one under it, i
   const box = bentoItems({ play: playItems({ pool }), featured: featuredGames('winter', pool) });
   assert.deepEqual(['big', 'top', 'm1'].map(sl => box.find(i => i.slot === sl).g.id), ['pop-party', 'sky-painter', 'white-water']);
 });
+
+test('the section rows (the owner, 2026-12-16): homeRows puts each group under the box as a titled row of its games; back from All games lands on a group row', async () => {
+  const { homeRows, startFocus } = await import('../src/ui/home-model.js');
+  const g = (id) => ({ kind: 'game', g: { id, name: id } });
+  const bento = [{ kind: 'game', g: { id: 'a' }, slot: 'big' }];
+  const rows = homeRows({ bento, groups: [{ key: 'season', title: 'Winter games', items: [g('a'), g('b')] }, { key: 'move', title: 'Get moving', items: [g('c')] }, { key: 'calm', title: 'Wind down', items: [] }], gifts: [] });
+  assert.deepEqual(rows.map(r => r.id), ['bento', 'grp:season', 'grp:move'], 'one row per group with games, right under the box; an empty group has no row');
+  assert.equal(rows[1].title, 'Winter games');
+  assert.equal(rows[2].group, 'move');
+  assert.deepEqual(startFocus(rows, { all: true }), { row: 2, col: 0 }, 'back up from All games below Home: the last group row');
+  assert.deepEqual(startFocus(rows, { all: 'season' }), { row: 1, col: 0 }, 'back from a group\'s own page: its row');
+});

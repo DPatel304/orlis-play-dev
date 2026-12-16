@@ -237,13 +237,14 @@ export function waysItems({ season = null, games = [], gifts = 0, all = false, m
 
 /* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, settings = false } = {}){
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, groups = [], settings = false } = {}){
   const rows = [];
   /* the bento Home (0156): the box first (its doors open each group of games), then only what is not a group: the gifts while any is left, Testing, and the Grown-ups row */
   if (bento && bento.length){
     rows.push({ id: 'bento', title: TITLES.bento, items: bento });
+    /* the groups of games as rows under the box, each a title over its games (the owner picked "section rows", 2026-12-16: a group must not look like a game, so no group tiles) */
+    for (const g of groups) if (g && g.items && g.items.length) rows.push({ id: 'grp:' + g.key, title: g.title, items: g.items, group: g.key });
     if (gifts.length) rows.push({ id: 'gifts', title: 'Gifts', items: gifts });
-    /* (no mood rows, New for you or Made by us below the box since 2026-12-15, the owner's "option 5": the box's world doors open them) */
     if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
     /* the Grown-ups row, last (the owner, 2026-12-15: Cubo's face top right goes; "move those things into the settings tile"): one Settings tile, which opens the profile sheet */
     if (settings) rows.push({ id: 'grownups', title: TITLES.grownups, items: [{ kind: 'settings' }] });
@@ -286,7 +287,13 @@ export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home
    `all` (coming back from the All games page, 0098): the All games tile first. `last` is still accepted and no longer used. */
 export function startFocus(rows, { session = null, sessionRow = null, last = null, all = false } = {}){
   const find = (id, only) => { for (let r = 0; r < rows.length; r++){ if (only && rows[r].id !== only) continue; const c = rows[r].items.findIndex(it => it.kind === 'game' && it.g && it.g.id === id); if (c >= 0) return { row: r, col: c }; } return null; };
-  if (all){ for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all' || (it.kind === 'door' && (all === true || it.key === all))); if (c >= 0) return { row: r, col: c }; } }
+  if (all){
+    for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all' || (it.kind === 'door' && (all === true || it.key === all))); if (c >= 0) return { row: r, col: c }; }
+    /* the group rows (2026-12-16): back from a group's page on its row; back up from All games below Home, on the last group row (the one just above it) */
+    const gr = rows.map((x, r) => x.group ? r : -1).filter(r => r >= 0);
+    const at = all === true ? gr[gr.length - 1] : gr.find(r => rows[r].group === all);
+    if (at != null && at >= 0) return { row: at, col: 0 };
+  }
   return (session && ((sessionRow && find(session, sessionRow)) || find(session))) || { row: 0, col: 0 };
 }
 

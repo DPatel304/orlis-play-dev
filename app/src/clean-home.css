@@ -641,3 +641,25 @@ body.remote .htile.kfocus{ outline:none; }
 #ui.scroll-up > .screen.home.bentohome:not(.ghost) .hbgwrap::after{ animation:duskaway .6s cubic-bezier(.45,0,.2,1) both; }
 @keyframes duskaway{ 0%,35%{ opacity:1; } 100%{ opacity:0; } }
 .allgames.below .aghead{ background:linear-gradient(180deg, #1a1730 0, #1a1730 80%, rgba(26,23,48,0) 100%); }
+
+/* Section rows Home (the owner, 2026-12-16, "section rows"): the box is the big games' two rows only; each group of games is a row under it, a title over its games, and the first
+   peeks under the box. Cubo stands beside the box. */
+.home.bentohome:not(.discover) .hsec[data-row="bento"]{ height:calc(var(--u)*54.4); }
+.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ grid-template-rows:repeat(2,calc(var(--u)*26.4)); }
+/* the rows: a title (its group's colour bar) over the group's games, every tile in full colour with its name, the lit one a little bigger with the focus ring; on the box the first
+   row lines up with the box, below it the rows sit on the night blue (as All games) */
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]){ left:calc(var(--u)*29.8); transition:top .35s var(--ease), left .35s var(--ease), opacity .3s var(--ease); }
+.home.bentohome.grows.hgrid:not(.discover) .hrows{ left:calc(var(--u)*5); }
+.home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]){ left:0; }
+.home.bentohome.grows:not(.discover) .hsec .hrow, .home.bentohome.grows:not(.discover) .hsec.cur .hrow{ scale:1; opacity:1; gap:calc(var(--u)*1.6); }
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile{ width:calc(var(--u)*22); height:calc(var(--u)*22); aspect-ratio:1; }
+.home.bentohome.grows:not(.discover) .hsec .hlab, .home.bentohome.grows:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-5.6); height:auto; translate:0 0; opacity:1; font:800 calc(var(--u)*3.8)/1 var(--ui); align-items:center; color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.45); }
+.home.bentohome.grows:not(.discover) .hsec .hlab[data-n]::before{ width:calc(var(--u)*.9); height:calc(var(--u)*3.4); margin-top:0; }
+.home.bentohome.grows:not(.discover) .hsec .hlab[data-n]::after{ content:none; }
+.home.bentohome.grows:not(.discover) .hsec:not(.cur):not(.away){ opacity:1; }
+.home.bentohome.grows:not(.discover) .hsec .btn.htile:not(.on){ filter:none; }
+.home.bentohome.grows:not(.discover) .htile:not(.on) .hname, .home.bentohome.grows:not(.discover) .htile.covered:not(.on)::before{ opacity:1; }
+.home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on{ transform:none; scale:1.08; transform-origin:50% 50%; z-index:5; }
+.home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on ~ .htile{ translate:0 0; }
+/* (on the box the first row's title sits on the pale land: dark words, as Cubo's name tag, so it reads) */
+.home.bentohome.grows:not(.hgrid):not(.discover) .hsec .hlab{ color:var(--ink); text-shadow:0 0 calc(var(--u)*1) rgba(255,255,255,.85); }
