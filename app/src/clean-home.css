@@ -672,3 +672,8 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows.hgrid .hblur{ opacity:1; }
 .home.bentohome.grows.hgrid .hbgwrap::after{ opacity:0; }
 .home.bentohome.calm.grows .hblur{ transition:opacity var(--t-fast) var(--ease); }
+/* (the owner, 2026-12-16: a lit tile "covers a tile next to it", most of all the big one): on Home a lit tile no longer grows, it only rises a little with the focus ring, so it
+   never reaches over its neighbours */
+.home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on, .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile[data-slot="big"].on{ transform:translateY(calc(var(--u)*-.6)); }
+.home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on{ scale:1; transform:translateY(calc(var(--u)*-.6)); }
+.home.bentohome.calm:not(.discover) .hsec .btn.htile.on{ transform:none; }

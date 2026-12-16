@@ -107,12 +107,13 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
   if (!games.length) return [];
   const out = [], used = new Set();
   const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
-  /* Continue playing: the game last played, tagged (the owner, 2026-12-15) */
+  /* Continue playing: the game last played, tagged (the owner, 2026-12-15), in the big spot (the owner, 2026-12-16: "the big one should be the 'continue playing' tile");
+     the first Featured game then sits under the wide spot */
   const cont = games[0].again && games.length > 1 ? games[0] : null;
-  if (cont) take({ kind: 'game', g: cont.g, cont: true }, 'm1');
+  if (cont) take({ kind: 'game', g: cont.g, cont: true }, 'big');
   const byId = new Map(games.map(i => [i.g.id, i]));
   const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].find(i => !used.has(i.g.id)) || null;
-  const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again ? { again: true } : {}) }, 'big');
+  const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again ? { again: true } : {}) }, cont ? 'm1' : 'big');
   if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
   else if (wide) take({ kind: 'game', g: wide }, 'top');
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
