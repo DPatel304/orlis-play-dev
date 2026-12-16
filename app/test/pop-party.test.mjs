@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY,
+import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY, GIANT_SWELL,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, RETIRED_ANIMALS, timeline,
-  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER } from '../src/games/pop-party/game.js';
+  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER, ALONE } from '../src/games/pop-party/game.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';
@@ -108,15 +108,15 @@ test('the sky starts nearly empty and fills up as the round goes', () => {
     inst.step(1 / 60, 1920, 1080);
     most = Math.max(most, count()); seen += count() > 0;
   }
-  assert.ok(most >= Math.ceil(3 * MORE) && most <= Math.ceil(3 * MORE) + 1, `the opening should show a few balloons, got ${most}`);   /* (MORE: the owner's 1.5x, 2026-12-08) */
+  assert.ok(most >= Math.ceil(3 * MORE * ALONE) && most <= Math.ceil(3 * MORE * ALONE) + 1, `the opening should show a few balloons, got ${most}`);   /* (MORE: the owner's 1.5x, 2026-12-08; ALONE: the sky a child alone has always had) */
   assert.ok(seen > OPENING * 60 * 0.9, 'and there should always be something to reach for');
 
   for (let i = 0; i < 25 * 60; i++) inst.step(1 / 60, 1920, 1080);   /* (a 90 s round: the sky fills over about 63 s now, so the middle is earlier) */
   const midway = count();
   for (let i = 0; i < (FINALE - OPENING - 25) * 60; i++) inst.step(1 / 60, 1920, 1080);
   const late = count();
-  assert.ok(midway >= Math.round(5 * MORE) && midway <= Math.round(11 * MORE), `part-way in: ${midway} balloons`);
-  assert.ok(late >= 12 * MORE, `expected a crowded sky just before the storm, got ${late}`);
+  assert.ok(midway >= Math.round(5 * MORE * ALONE) && midway <= Math.round(11 * MORE * ALONE), `part-way in: ${midway} balloons`);
+  assert.ok(late >= 12 * MORE * ALONE, `expected a crowded sky just before the storm, got ${late}`);
 });
 
 test('teeny balloons are a fifth of an ordinary one, and still catchable', () => {
@@ -470,7 +470,7 @@ test('the opening never sends a bunch, even when the dice say so', () => {
       inst.step(1 / 60, 1920, 1080);
       most = Math.max(most, inst.balloons.filter(b => !b.giant).length);
     }
-    assert.equal(most, Math.ceil(3 * MORE), 'just the few at the start, no bunch');
+    assert.equal(most, Math.ceil(3 * MORE * ALONE), 'just the few at the start, no bunch');
   } finally { Math.random = real; }
 });
 
@@ -637,11 +637,56 @@ test('new balloons come up by the players, and by whoever has popped the fewest'
   assert.ok(inst.reach.every(r => r.has(y)), `parade at ${y.toFixed(2)}`);
 });
 
-test('more players, more balloons: a quarter more for each player after the first, the same for one', () => {
-  const at = (n, t) => { const inst = popParty.create(n); inst.t = t; return inst.target(); };
+test('more players, more balloons: the people the camera sees count, a half more for each after the first; one alone keeps the sky they had', () => {
+  /* (the room is made for four, as the shell does; what counts is how many of them the camera sees) */
+  const at = (n, t) => { pose.players.forEach((p, i) => { p.present = i < n; }); const inst = popParty.create(4); inst.t = t; return inst.target(); };
   for (const t of [1, 40, FINALE + 1]){
     const one = at(1, t);
-    for (let n = 2; n <= 4; n++) assert.ok(Math.abs(at(n, t) - one * (1 + PER_PLAYER * (n - 1))) < 1e-9, `${n} players at ${t} s`);
+    for (let n = 2; n <= 4; n++) assert.ok(Math.abs(at(n, t) - one * (ALONE + PER_PLAYER * (n - 1)) / ALONE) < 1e-9, `${n} players at ${t} s`);
   }
-  assert.equal(at(1, FINALE + 1), 24 * MORE);
+  assert.equal(at(1, FINALE + 1), 24 * MORE * ALONE, 'a child alone keeps the sky they had');
+  assert.equal(at(0, FINALE + 1), at(1, FINALE + 1), 'nobody seen counts as one');
+});
+
+/* The playtest of 2026-12-16 (the owner's yes): the giant shows each slap, bursts by itself once it is up if it was slapped enough on the way,
+   and an ordinary pop no longer floats a number (only the special balloons do). */
+test('the giant swells with every slap, up to GIANT_SLAPS', () => {
+  const inst = popParty.create(1);
+  const g = inst._giant();
+  assert.equal(inst._swell(g), 1);
+  g.slaps = 3; assert.ok(Math.abs(inst._swell(g) - (1 + 3 * GIANT_SWELL)) < 1e-9);
+  g.slaps = GIANT_SLAPS + 5; assert.ok(Math.abs(inst._swell(g) - (1 + GIANT_SLAPS * GIANT_SWELL)) < 1e-9, 'no bigger past the last slap');
+  assert.equal(inst._swell(inst._make()), 1, 'only the giant swells');
+});
+
+test('a giant slapped enough on its way up bursts the moment it is all on screen, for whoever slapped it last', () => {
+  onePlayer();
+  const inst = popParty.create(2);
+  inst.spawn = 99; inst.events = []; inst.beats = [];
+  const g = inst._giant();
+  Object.assign(g, { by: 0.8, rise: 0, f: 0, ph: 0, slaps: GIANT_SLAPS, by_: 1 });
+  inst.balloons.push(g);
+  inst.step(1 / 60, 1920, 1080);
+  assert.ok(!g.dead, 'not while any of it is below the screen');
+  g.by = 0.5;
+  inst.step(1 / 60, 1920, 1080); inst.step(1 / 60, 1920, 1080);   /* (it is seen at its new height on the step after) */
+  assert.ok(g.dead, 'bursts once up, with no further slap');
+  assert.ok(inst.score[1] >= g.worth, 'the points go to the last slapper');
+});
+
+test('an ordinary pop floats no number; a rainbow, a teeny one and the giant do', () => {
+  onePlayer();
+  const inst = popParty.create(1);
+  const pops = () => inst.j.pops.length;
+  inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
+  inst._hit(parked(inst, 0.5, 0.5), 0, 1920, 1080);
+  assert.equal(pops(), 0, 'no +1 / +3 for ordinary balloons');
+  const rb = parked(inst, 0.5, 0.5); rb.kind = 'rainbow'; rb.worth = 5;
+  inst._hit(rb, 0, 1920, 1080);
+  assert.equal(pops(), 1, 'the rainbow balloon shows its points');
+  const teeny = parked(inst, 0.5, 0.5, 0.012); teeny.worth = SIZES[0].worth;
+  inst._hit(teeny, 0, 1920, 1080);
+  assert.equal(pops(), 2, 'the teeny one shows its points');
+  inst._hit(inst._giant(), 0, 1920, 1080);
+  assert.equal(pops(), 3, 'the giant shows its points');
 });

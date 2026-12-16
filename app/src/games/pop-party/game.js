@@ -24,9 +24,14 @@ export const WARM = at(1);
 /* The owner, 2026-12-08: half as many balloons again over the whole round, for the pacing - the sky holds 1.5 times as many at every moment,
    and refills 1.5 times as fast when they are popped. (More players get more: PER_PLAYER.) */
 export const MORE = 1.5;
-/* ...and the shared sky holds this much more for each player after the first (the owner, 2026-12-08): four children get 1.75 times a child
-   alone's, so each still has plenty to reach for without the screen filling with balloons. The sky refills that much quicker too. */
-export const PER_PLAYER = 0.25;
+/* ...and the shared sky holds this much more for each player after the first, and refills that much quicker too. It was a quarter (the
+   owner, 2026-12-08); the playtest of 2026-12-16 found four players' eight hands emptied that sky (players waited 9-12 s for a point, against
+   about 3 s alone), so it is a half now (the owner's yes, 2026-12-16): four players get 2.5 times a child alone's. */
+export const PER_PLAYER = 0.5;
+/* ...on top of the sky a player alone has. The shell makes every round with room for four (pose.cap), and this game used to count those
+   places, not the people, so a child alone has always played under the four-player sky (1 + 3 x 0.25 = 1.75): that is the sky the owner tuned
+   by playing (MORE, 2026-12-08), and it stays. Now the people the camera sees are counted (_people), and each one after the first adds PER_PLAYER. */
+export const ALONE = 1.75;
 
 /* Pop Party. Balloons rise, hands pop them. The gentlest game in the set and
    the one a two-year-old can play without being told anything - so nothing
@@ -62,6 +67,9 @@ export const GIANT_R = 0.425;
    a step higher. However many it gets, it cannot pop until the whole
    balloon is on screen, and once it is, it slows to hover there a while. */
 export const GIANT_SLAPS = 6;
+/* ...and every slap shows: the giant swells this much more (a share of its size) with each one, up to GIANT_SLAPS, and quivers harder,
+   so a child can see it getting ready to burst (the playtest, 2026-12-16: with only the boing to tell them, the giant often floated off) */
+export const GIANT_SWELL = 0.04;
 /* Fully on screen this long (seconds) with nobody popping it, the giant floats up and away, so it never hangs about for the rest of
    the round (owner, 2026-12-01). It rises GIANT_AWAY times its normal speed as it goes; it can still be popped on the way. */
 export const GIANT_STAY = 12;
@@ -214,7 +222,7 @@ export class PopParty {
     while (this.beats.length && this.t >= this.beats[0]){ this.beats.shift(); if (alive < want) this._enter(this._beat()); }
     this.spawn -= sdt;
     if (this.spawn <= 0 && alive < want){
-      this.spawn = (storm ? 0.18 : 0.5) / (MORE * (1 + PER_PLAYER * (Math.max(1, this.players) - 1)));
+      this.spawn = (storm ? 0.18 : 0.5) / (MORE * (ALONE + PER_PLAYER * (this._people() - 1)));
       if (want >= 7 && alive + 4 <= want + 1 && Math.random() < 0.1) this._bunch();
       else this._enter(this._make());
     }
@@ -242,6 +250,8 @@ export class PopParty {
         continue;
       }
       if (b.giant){
+        /* slapped enough on its way up: it bursts the moment all of it is on screen, for whoever slapped it last */
+        if (b.slaps >= GIANT_SLAPS && this._giantUp(b) && !b.dead){ this._hit(b, b.by_ ?? 0, W, H); continue; }
         if (this._giantUp(b)) b.upT += sdt;
         const want = b.upT >= GIANT_STAY ? GIANT_AWAY : this._giantUp(b) ? 0.45 : 1;
         /* (leaving, it speeds up gently rather than shooting off) */
@@ -419,10 +429,18 @@ export class PopParty {
     return (w / tot) * 0.007;
   }
 
+  /* how many people are playing now: the ones the camera sees, of the places the round was made with (the shell makes every round with room
+     for all of them, pose.cap, so `players` alone would give a child playing alone the sky of four) - at least one */
+  _people(){
+    let n = 0;
+    for (let i = 0; i < this.players; i++){ const p = pose.players[i]; if (p && p.present) n++; }
+    return Math.max(1, n);
+  }
+
   target(){
     /* A few in the sky from the very start - enough that nobody pops them
        all - then a steady climb to a crowded sky by the storm (all of it MORE times the old 3, 16 and 24). */
-    const k = MORE * (1 + PER_PLAYER * (Math.max(1, this.players) - 1));
+    const k = MORE * (ALONE + PER_PLAYER * (this._people() - 1));
     if (this.t >= FINALE) return 24 * k;
     if (this.t < OPENING) return 3 * k;
     return (3 + 13 * (this.t - OPENING) / (FINALE - OPENING)) * k;
@@ -440,7 +458,7 @@ export class PopParty {
   _giantUp(b){ return b.y != null && b.y + b.r <= 0.98; }
 
   _slap(b, who, W, H){
-    b.slaps++; b.wob = 1;
+    b.slaps++; b.wob = 1; b.by_ = who;
     this.avatars.hit(b.x, b.y, who);
     if (b.slaps >= GIANT_SLAPS && this._giantUp(b)) return this._hit(b, who, W, H);
     sfx.boing(Math.min(b.slaps, GIANT_SLAPS));
@@ -462,7 +480,7 @@ export class PopParty {
   /* A short verlet rope hanging from the knot. It costs a few multiplies per
      balloon and is most of why they read as balloons rather than circles. */
   _string(b, W, H){
-    const r = b.r * H;
+    const r = b.r * this._swell(b) * H;
     const ax = b.x * W - Math.sin(b.tilt) * r * 1.12;
     const ay = b.y * H + Math.cos(b.tilt) * r * 1.12;
     const seg = r * 0.42, pts = b.str;
@@ -534,7 +552,9 @@ export class PopParty {
     }
     if (b.str.length) this.fx.push({ k:'string', pts:b.str.map(p => ({ ...p })), age:0, life:0.9 });
 
-    this.j.score(px, py, pts, { color: PLAYER_COLORS[who], level: mult });      /* (the points gained, one number; a combo is a bigger, sparklier pop, never "x3": 0092) */
+    /* the points gained as a number only for the special ones (the giant, a rainbow balloon, a teeny one): an ordinary pop's +1/+3/+9 piled up
+       into an unreadable heap in a streak (the playtest, 2026-12-16), and the pop itself is the reward. A combo is still a bigger, sparklier pop (0092). */
+    if (b.giant || b.kind === 'rainbow' || b.worth >= 10) this.j.score(px, py, pts, { color: PLAYER_COLORS[who], level: mult });
 
     if (b.parade && ++this.parade.popped === this.parade.total){
       this.score[who] += PARADE_BONUS;
@@ -728,8 +748,11 @@ export class PopParty {
   }
 
   /* near: 0..1, how close a hand is - the balloon grows up to 8% and glows (only drawn so; what pops it is unchanged) */
+  /* how much bigger than its size a balloon is drawn: only the giant, swelling a little with every slap (GIANT_SWELL); what touches it is unchanged */
+  _swell(b){ return b.giant ? 1 + GIANT_SWELL * Math.min(b.slaps || 0, GIANT_SLAPS) : 1; }
+
   _balloon(c, b, W, H, near = 0){
-    const x = b.x * W, y = b.y * H, r = b.r * H;
+    const x = b.x * W, y = b.y * H, r = b.r * this._swell(b) * H;
     if (near > 0.01){
       const gl = c.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1);
       gl.addColorStop(0, alpha('sky.sunGlow', 0.55 * near)); gl.addColorStop(1, alpha('sky.sunGlow', 0));
@@ -739,7 +762,9 @@ export class PopParty {
     const br = 1 + Math.sin(this.t * 2.6 + b.ph) * 0.018 + (b.wob ? Math.sin(this.t * 32) * 0.07 * b.wob : 0) + Math.sin(this.t * 2.6 + b.ph) * 0.03 + Math.sin(this.t * 5.3 + b.ph * 2) * 0.012;
     /* on the beat: a small squash (a little wider, a little shorter) and a tiny tilt either way, out of step between balloons */
     const bt = this.bt, sq = bt.on ? 0.028 * bt.accent : 0, wob = bt.on ? Math.sin(bt.n * Math.PI + b.ph) * 0.035 : 0;
-    c.save(); c.translate(x, y); c.rotate(b.tilt + wob); c.scale(br * (1 + 0.08 * near) * (1 + sq), (2 - br) * (1 + 0.08 * near) * (1 - sq));
+    /* a giant that has been slapped quivers, harder with every slap, as if it could burst any moment */
+    const shiver = b.giant && b.slaps ? Math.sin(this.t * 41 + b.ph) * 0.006 * Math.min(b.slaps, GIANT_SLAPS) : 0;
+    c.save(); c.translate(x, y); c.rotate(b.tilt + wob + shiver); c.scale(br * (1 + 0.08 * near) * (1 + sq), (2 - br) * (1 + 0.08 * near) * (1 - sq));
 
     /* (the knot, the body, its shading and shine, and its pattern: balloon-look.js; the rainbow one moves, so it is painted fresh, the others are stamped from a sprite. b.col: only the asset library
        sets it, to a palette name of an object colour) */
