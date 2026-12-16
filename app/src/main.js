@@ -174,7 +174,12 @@ function go(next, build){
     ui.prepend(...ghosts);
     ui.classList.add('paging'); if (scrolls) ui.classList.add('scroll-' + way);
     const ms = scrolls ? SCROLL_MS : PAGE_MS + (held ? 60 : 30);   /* (a held page goes only when the new one is whole) */
-    setTimeout(() => { ghosts.forEach(g => g.remove()); ui.classList.remove('paging', 'scroll-down', 'scroll-up'); }, ms);
+    setTimeout(() => {
+      ghosts.forEach(g => g.remove());
+      /* (a scrolled-in page keeps no entrance once the scroll is done, or it would start again from nothing: style.css .scrolled) */
+      if (scrolls) [...ui.children].forEach(c => { if (!ghosts.includes(c)) c.classList.add('scrolled'); });
+      ui.classList.remove('paging', 'scroll-down', 'scroll-up');
+    }, ms);
   }
 }
 
