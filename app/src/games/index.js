@@ -48,7 +48,7 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
 /* (Every LABS game left LABS for Home on 2026-12-16 (the owner: "I want to show them all"); Pop Party 2.5D was deleted the same day (the owner: "Delete pop party 2.5d").
    Cubo's Board Game 3D is the same game drawn in 3D (V switches while playing), so it is not listed twice: it stays a fixture, opened with ?game=cubo-board-3d.) */
 export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, bigSwing, appleCatch, strikeAPose, lastKnownPosition,
-  tinyDash, ninjaCourse, glowBeats, paintPlane, mirrorMe, moveTrain, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, springSandbox, summerSandbox, hedgehogHollow, gardenGrow, cuboBoard]
+  tinyDash, ninjaCourse, glowBeats, paintPlane, mirrorMe, moveTrain, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, hedgehogHollow, gardenGrow, cuboBoard]
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -73,7 +73,9 @@ export const LABS = [];   /* (empty since 2026-12-16: new test games join here u
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
 /* Mirror Cubo (the tracking test: a Cubo copies each body, with the tracker's numbers on screen) is a tool, not a game: it left LABS on 2026-12-11
    (the playtest: a screen of tables among the owner's test games). Still opened by its address, ?game=mirror-cubo. */
-const FIXTURES = [padLab, mirrorCubo, cuboBoard3d];
+/* Spring Sandbox and Summer Sandbox are the owner's keyboard-only 3D viewers, never camera games: off Home and All games since 2026-12-16
+   (the playtest of every game; the owner: "Do all of the above"). Still opened by their address, ?game=spring-sandbox / ?game=summer-sandbox. */
+const FIXTURES = [padLab, mirrorCubo, cuboBoard3d, springSandbox, summerSandbox];
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */

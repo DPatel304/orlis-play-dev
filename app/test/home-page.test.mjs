@@ -822,7 +822,7 @@ test('the mood rows on the page: each holds the games with that mood, the latest
     assert.deepEqual(by('move'), ['big-swing', 'cubo-board', 'glow-beats', 'hedgehog-hollow', 'last-known-position', 'leaf-pile', 'lost-alien-ship', 'mirror-me', 'move-train', 'ninja-course', 'paint-plane', 'pop-party', 'ptero-flight', 'white-water', 'sleepy-bear', 'snowman-rescue', 'tiny-dash', 'strike-a-pose', 'tumble-town'], 'Get moving: by name');   /* (every LABS game on Home since 2026-12-16) */
     assert.deepEqual(by('team'), ['apple-catch', 'garden-grow', 'glow-beats', 'keep-it-up', 'last-known-position', 'lost-alien-ship', 'move-train', 'pips-way-home', 'white-water', 'save-the-harvest', 'sky-painter', 'snowman-rescue', 'stack-it-high', 'tiny-dash']);
     assert.deepEqual(by('versus'), ['big-swing', 'cubo-board', 'hedgehog-hollow', 'leaf-pile', 'mirror-me', 'ninja-course', 'paint-plane', 'pop-party', 'sleepy-bear', 'strike-a-pose', 'tumble-town']);
-    assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter', 'spring-sandbox', 'stack-it-high', 'summer-sandbox']);
+    assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter', 'stack-it-high']);
     assert.ok(page.rows.filter(r => ['move', 'team', 'versus', 'calm'].includes(r.id)).every(r => r.items.every(i => i.kind === 'game')), 'only games, no extra tiles');
     page.leave();
   });
