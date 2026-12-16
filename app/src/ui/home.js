@@ -609,9 +609,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       /* (below the box, the grid: every row small, three whole and a fourth partly in view; home-model.js gridY) */
       /* (the section rows, 2026-12-16: on the box only the first row shows, under it; below the box each row a title over its games, three in view and a fourth peeking, the
          rows above gone up off the screen: GROW_*) */
-      const y = bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grows ? (onBox ? GROW_UNDER + GROW_STEP * (k - 1) : GROW_TOP + GROW_STEP * (k - r)) : grid ? gridY(k, r) : rowY(k, r);
+      /* (the section rows scroll as one page, 2026-12-16, the owner: "the season row on the Home screen should be the first row, so the transition is seamless": the box, Cubo and
+         every row move up together by the same distance, so the row under the box slides up into first place, where it was, not in from elsewhere) */
+      const lift = grows && !onBox ? (GROW_UNDER - GROW_TOP) + GROW_STEP * (r - 1) : 0;
+      const y = grows ? (k === 0 && rows[0].id === 'bento' ? BENTO_Y - lift : GROW_UNDER + GROW_STEP * (k - 1) - lift) : bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grid ? gridY(k, r) : rowY(k, r);
       sec.style.setProperty('--y', y); sec.classList.toggle('cur', k === r);
-      sec.classList.toggle('away', grows ? (k === 0 ? !onBox : onBox ? k > 1 : k < r || y > 100) : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
+      sec.classList.toggle('away', grows ? (k === 0 ? !onBox : y < -24 || y > 100) : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
     });
     s.classList.toggle('more-below', !discovering && !grid && (r < tiles.length - 1 || (bentoOn && !!toAllGames)));

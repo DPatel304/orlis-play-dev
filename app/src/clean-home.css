@@ -650,7 +650,6 @@ body.remote .htile.kfocus{ outline:none; }
    row lines up with the box, below it the rows sit on the night blue (as All games) */
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]){ left:calc(var(--u)*29.8); transition:top .35s var(--ease), left .35s var(--ease), opacity .3s var(--ease); }
 .home.bentohome.grows.hgrid:not(.discover) .hrows{ left:calc(var(--u)*5); }
-.home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]){ left:0; }
 .home.bentohome.grows:not(.discover) .hsec .hrow, .home.bentohome.grows:not(.discover) .hsec.cur .hrow{ scale:1; opacity:1; gap:calc(var(--u)*1.6); }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile{ width:calc(var(--u)*22); height:calc(var(--u)*22); aspect-ratio:1; }
 .home.bentohome.grows:not(.discover) .hsec .hlab, .home.bentohome.grows:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-5.6); height:auto; translate:0 0; opacity:1; font:800 calc(var(--u)*3.8)/1 var(--ui); align-items:center; color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.45); }
@@ -692,3 +691,9 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows.hgrid:not(.discover) .hbox::after{ top:0; }
 /* no pale frosted panel behind Cubo (the button's own frosted look blurred the land behind him) */
 .home.bentohome .btn.hcubo{ -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
+
+/* One scroll from the box to the rows (the owner, 2026-12-16, "the transition is more seamless"): the rows keep their place across (lined up with the box), the box and every row
+   slide up together (home.js layout: one lift for all), and Cubo rides up with the box as he fades */
+.home.bentohome.grows:not(.discover) .hsec{ transition:top .45s var(--ease), opacity .35s var(--ease); }
+.home.bentohome.grows .hcubo{ transition:opacity .35s var(--ease), translate .45s var(--ease); }
+.home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-58); }
