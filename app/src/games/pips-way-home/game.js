@@ -115,6 +115,12 @@ const favOf = (i) => { const hex = PLAYER_COLORS[i]; const n = PLAYER_FAVS.find(
 const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const SURPRISE_LINE = { seal: 'Achoo! Just a sleepy seal', snowmen: 'Oops! Just two snowmen' };
 
+/* the camera on the story scenes (the playtest, 2026-12-16: the characters were small in big empty scenes): [zoom, focus x, focus y] (shares of the
+   picture; the focus stays put); the choice places keep their whole view, as their ways line up with the cards. LEADER: how much bigger the friend
+   leading the trail is drawn. */
+export const SCENE_ZOOM = { colony: [1.35, 0.42, 0.72], hare: [1.4, 0.5, 0.74], walrus: [1.4, 0.5, 0.76], party: [1.35, 0.5, 0.72] };
+export const LEADER = 1.4;
+
 export default {
   id: 'pips-way-home', name: "Pip's Way Home", moods: ['team'], unit: 'rescues', stars: 1, accent: color('fav.sky'),
   theme: 'winter',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
@@ -355,6 +361,15 @@ class PipsWayHome {
     if (shook) c.restore();
   }
   _drawScene(sc, t, LW, c){
+    const key = sc.key, z = SCENE_ZOOM[key];
+    if (!z){ this._drawSceneRaw(sc, t, LW, c); return; }
+    /* the story scenes come in close on the characters (the playtest, 2026-12-16: Pip was small in a big white scene) */
+    const [k, fx, fy] = z, X = fx * LW, Y = fy * A.H;
+    c.save(); c.translate(X, Y); c.scale(k, k); c.translate(-X, -Y);
+    this._drawSceneRaw(sc, t, LW, c);
+    c.restore();
+  }
+  _drawSceneRaw(sc, t, LW, c){
     const key = sc.key, k = sc.pt, n = STORY.nodes[sc.node];
     if (key === 'trail'){ this._drawTrail(sc, t, LW, c); return; }
     const picked = sc.phase === 'picked', lit = [0, 1, 2].map(w => picked && sc.way === w ? clamp(k / (PICKED * 0.8), 0, 1) : 0);
@@ -398,7 +413,10 @@ class PipsWayHome {
       if (act.kind === 'lean' && Math.abs(u) < 0.8) lean = (h % 2 ? 1 : -1) * smooth(1 - Math.abs(u) / 0.8);
     }
     const grow = 1 + (act && act.kind === 'run' ? (act.n + act.k / STRETCH) * 0.3 : 0);
-    A.leader(lead, px, base, t, { lift, squash, reach, lean, d: 1, beam, grow, friend: this.friend || 'hare' });
+    /* the friend leading the trail, bigger (LEADER), its feet where they were */
+    c.save(); c.translate(px, base); c.scale(LEADER, LEADER); c.translate(-px, -base);
+    A.leader(lead, px, base, t, { lift: lift / LEADER, squash, reach, lean, d: 1, beam, grow, friend: this.friend || 'hare' });
+    c.restore();
     things('front');
   }
   /* the choice cards over the ways (at the igloos, over the ones not yet opened) */
