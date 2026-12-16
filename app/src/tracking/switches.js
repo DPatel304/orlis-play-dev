@@ -14,8 +14,14 @@ export const SWITCH_KEYS = { appearance: 'orlis_appearance', zoom: 'orlis_zoomin
 /* In-memory settings that win over storage: for the replay tool and tests, which run without a browser's storage. null: storage decides. */
 let forced = null;
 export function forceSwitches(map){ forced = map ? { ...map } : null; }
+/* Settled with no switch (the owner, 2026-12-16: "turn on the easy wins"; "You can remove the tips"): on for everyone, or off for everyone, whatever was stored.
+   (Tell players apart better and Steadier hands keep their switches for now: on by default they changed who is player one and the sofa-watcher rule
+   in test/pose.test.mjs, and running in a very noisy picture in test/run-in-place.test.mjs.)
+   (forceSwitches still wins, so the replay tool and tests can compare with and without.) */
+export const SETTLED = { appearance: true, screenlight: true, placement: false, light: false };
 export function switchOn(name){
   if (forced && name in forced) return !!forced[name];
+  if (name in SETTLED) return SETTLED[name];
   try { return localStorage.getItem(SWITCH_KEYS[name]) === '1'; } catch (e){ return false; }
 }
 export function setSwitch(name, on){

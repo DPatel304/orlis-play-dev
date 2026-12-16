@@ -12,7 +12,7 @@ import { figure, drawFigure, drawRect, cropOfScene, hueShift, blankFrame, BANDS,
 
 const VW = 1920, VH = 1080, lib = { sizeOf, seated, CLOSE, STAY: STAY_CLOSE, WATCH_AFTER, headOf };
 const on = (...k) => forceSwitches(Object.fromEntries(['appearance', 'zoom', 'info', 'record', 'steady', 'camera', 'light', 'screenlight', 'apart', 'bands', 'hands'].map(s => [s, k.includes(s)])));
-const off = () => forceSwitches(null);
+const off = () => on();      /* (every switch off, the settled ones too: tracking/switches.js SETTLED would turn some on) */
 
 /* a body with both hands raised (for learning) or by its sides, at x */
 const body = (x, { raised = false, torso = 0.1 } = {}) => {
