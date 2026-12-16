@@ -97,6 +97,13 @@ test('a story ending (Pip, Snowman, Lost Alien Ship; the playtest, 2026-12-16): 
   }
 });
 
+test('one player alone on 0: "Good try!", no number and no stand (the playtest, 2026-12-16)', () => {
+  for (const p of [planFrom({ kids: [kid(0, 'Maya', 0)], total: 0 }), planFrom({ kids: [kid(0, 'Maya', null)], total: 0, team: true })]){
+    assert.equal(p.kind, 'solo'); assert.equal(p.words, 'Good try!'); assert.equal(p.numbers, false); assert.equal(p.empty, true);
+    const st = new ResultsStage(p); st.t = timesOf(p).reveal + 2; draw(fakeCanvas([]), 1920, 1080, st, {});
+  }
+});
+
 test('one player alone: their own stand, "Great job!", no crown', () => {
   const plan = planFrom({ kids: [kid(0, 'Maya', 41)], total: 41, winner: null });
   assert.equal(plan.kind, 'solo'); assert.equal(plan.words, 'Great job!'); assert.equal(plan.total, 41); assert.deepEqual(plan.winners, []);

@@ -70,7 +70,8 @@ export const SCHEDULE = [
   { at: ROUND - 2, kind: 'celebrate' }
 ];
 /* the one hint (the owner has been taking captions out: nothing else is written in play) */
-export const FIRST_WORDS = { one: 'Lean to catch the apples', many: 'Lean together to catch' };
+/* (many was "Lean together to catch" until the playtest, 2026-12-16: each child leans their own basket) */
+export const FIRST_WORDS = { one: 'Lean to catch the apples', many: 'Lean to catch apples' };
 
 /* in screen heights (y) and widths (x), and seconds */
 /* a falling apple: how long it hangs wiggling first, how long it falls (longer in the warm-up), how far it lands from the basket */

@@ -240,7 +240,8 @@ export class PteroFlight {
       if (d < FIND && this.alt < FIND_ALT && !w.got){
         w.got = true; this.found.push(w.w);
         for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) this.score[i]++;
-        this.moment.say(`You found ${w.w.text}!`, { warn: false });          /* (a big moment, 0092: hooray and a chime play with it) */
+        /* (a big moment, 0092: hooray and a chime play with it). Just the find, "A sunbathing lizard!": "You found ..." was too long and slid off the screen as it landed (the playtest, 2026-12-16) */
+        this.moment.say(`${w.w.text[0].toUpperCase()}${w.w.text.slice(1)}!`, { warn: false });
         sfx.hooray?.(); sfx.chime?.(1);
         for (let q = 0; q < 14; q++) this.j.burst(W * (0.3 + Math.random() * 0.4), H * (0.25 + Math.random() * 0.3), [color('touch.sunflower'), color('touch.bubblegum'), color('touch.mint'), color('touch.skyBlue')][q % 4], 4, 1);
       }

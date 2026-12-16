@@ -49,7 +49,8 @@ export const BRUSH = 0.36, DONE = 0.8, ALIVE = 3, ROLL = 0.7;
 export const THICK = 2.0;
 /* THE THREE LAYERS (0093): how much each shows when it is whole (layer 1 opaque, 2 more see-through, 3 the most, so the picture shows faintly through them), the share of
    the paper that has to be through a layer for the rest of it to melt away (LAYER_CLEAR; the last layer's is the picture's own DONE), and how long that melt takes */
-export const LAYER_ALPHA = [1, 0.68, 0.4], LAYER_CLEAR = 0.65, LAYER_MELT = 0.7;
+/* ([1, 0.68, 0.4] until the playtest, 2026-12-16: the picture could be guessed before much was scrubbed; 0179) */
+export const LAYER_ALPHA = [1, 0.82, 0.6], LAYER_CLEAR = 0.65, LAYER_MELT = 0.7;
 export const PLAYERS = 1.8;
 const AREA0 = 1.6, AREA1 = 1.2;
 /* HOW MUCH OF A PICTURE IS UNCOVERED counts the paper where the picture is in full, and the paper round it (a grown-up alone has the whole sky, a child half of it) only AROUND

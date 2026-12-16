@@ -54,11 +54,11 @@ function withCanvases(fn){
 }
 const spy = (name) => { const was = sfx[name], log = []; sfx[name] = (...a) => log.push(a); return { log, restore(){ if (was === undefined) delete sfx[name]; else sfx[name] = was; } }; };
 
-test('three layers, each more see-through than the last: the top one opaque, the next about 2/3, the last about 2/5', () => {
+test('three layers, each more see-through than the last: the top one opaque, the next about 4/5, the last about 3/5 (0179; 2/3 and 2/5 until the playtest)', () => {
   assert.equal(LAYERS, 3); assert.equal(LAYER_ALPHA.length, 3);
   assert.equal(LAYER_ALPHA[0], 1, 'layer 1 is opaque');
-  assert.ok(LAYER_ALPHA[1] >= 0.62 && LAYER_ALPHA[1] <= 0.72, 'layer 2 noticeably see-through: ' + LAYER_ALPHA[1]);
-  assert.ok(LAYER_ALPHA[2] >= 0.32 && LAYER_ALPHA[2] <= 0.46, 'layer 3 the most see-through: ' + LAYER_ALPHA[2]);
+  assert.ok(LAYER_ALPHA[1] >= 0.78 && LAYER_ALPHA[1] <= 0.86, 'layer 2 noticeably see-through: ' + LAYER_ALPHA[1]);
+  assert.ok(LAYER_ALPHA[2] >= 0.55 && LAYER_ALPHA[2] <= 0.65, 'layer 3 the most see-through: ' + LAYER_ALPHA[2]);
   assert.ok(LAYER_ALPHA[0] > LAYER_ALPHA[1] && LAYER_ALPHA[1] > LAYER_ALPHA[2], 'the opacities descend');
   for (const c of COVERS) assert.equal(c.bake.length, 3, c.id + ' paints three layers');
 });
