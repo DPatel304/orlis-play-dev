@@ -130,7 +130,7 @@ test('the owner\'s rows are for the owner playing, not for a child on the owner\
   } finally { week.waiting = wasWaiting; }
 });
 
-test('Settings: Volume, Display, Calmer motion and Updates stay for everyone; the camera and tracking rows (Tuning, Speed check, Two cameras, Record tracking, Show tracking details, the rest of Testing) are for the owner only', () => {
+test('Settings: Volume and Updates stay for everyone (no Display or Calmer motion rows, 2026-12-16); the camera and tracking rows (Tuning, Speed check, Two cameras, Record tracking, Show tracking details, the rest of Testing) are for the owner only', () => {
   const rowsOf = (who) => as(who, () => {
     const { ui } = build();
     const open = openProfileSheet({ onRecalibrate(){}, onWho(){}, onClosed(){} });
@@ -145,9 +145,9 @@ test('Settings: Volume, Display, Calmer motion and Updates stay for everyone; th
   for (const n of OWNER_ONLY) assert.ok(owner.includes(n), `the owner has ${n}`);
   for (const [who, rows] of [['Mia (a child)', kid], ['Dad (another grown-up)', other]]){
     for (const n of OWNER_ONLY) assert.ok(!rows.includes(n), `${who} does not see ${n}`);
-    for (const n of ['Volume', 'Calmer motion']) assert.ok(rows.includes(n), `${who} keeps ${n}`);
+    assert.ok(rows.includes('Volume') && !rows.includes('Calmer motion'), `${who} keeps Volume; no Calmer motion row (2026-12-16)`);
   }
-  assert.ok(kid.includes('Volume') && kid.includes('Display') === owner.includes('Display'), 'Display is as it was for everyone');
+  assert.ok(kid.includes('Volume') && !kid.includes('Display') && !owner.includes('Display'), 'no Display row for anyone (always full screen, 2026-12-16)');
   assert.deepEqual(kid.filter(n => owner.includes(n)).length, kid.length, 'a child sees only rows the owner sees too');
 });
 

@@ -4,6 +4,8 @@ import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
+/* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
+try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
 import { shortRound } from './ui/testing.js';
