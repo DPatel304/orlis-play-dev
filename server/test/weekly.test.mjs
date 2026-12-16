@@ -196,3 +196,24 @@ test('the real week: opening this week\'s gift keeps it in this week\'s three; n
   assert.ok(!seen.has(first.gifts[0].item), 'and what they opened never does');
   db.close();
 });
+
+test('hearts: a family hearts a game and lets it go; the Games page counts hearts and plays since the start', async () => {
+  const { s, call } = await server();
+  try {
+    const me = await call('POST', '/api/signup', { email: 'deep@example.com', password: 'correct horse', name: 'Deep', adult: true });
+    assert.equal((await call('POST', '/api/hearts', { gameId: 'pop-party', on: true }, me.token)).on, true);
+    assert.equal((await call('POST', '/api/hearts', { gameId: 'pop-party', on: true }, me.token)).ok, true, 'twice is still one heart');
+    assert.equal((await call('POST', '/api/hearts', { gameId: 'leaf-pile', on: true }, me.token)).ok, true);
+    assert.equal((await call('POST', '/api/hearts', { gameId: 'leaf-pile', on: false }, me.token)).on, false);
+    assert.equal((await call('POST', '/api/hearts', { gameId: '../x', on: true }, me.token)).status, 400, 'a made-up id is refused');
+    assert.equal((await call('POST', '/api/hearts', { gameId: 'pop-party', on: true })).status, 401, 'signed in only');
+    for (let i = 0; i < 3; i++) await call('POST', '/api/plays', { gameId: 'pop-party', secs: 60 }, me.token);
+    const gp = await call('GET', '/api/admin/games?per=200', null, null, true);
+    const row = (id) => gp.rows.find(r => r.id === id);
+    assert.equal(row('pop-party').hearts, 1); assert.equal(row('pop-party').all, 3);
+    if (row('leaf-pile')) assert.equal(row('leaf-pile').hearts, 0);
+    const sorted = await call('GET', '/api/admin/games?sort=hearts&per=200', null, null, true);
+    assert.equal(sorted.rows[0].id, 'pop-party', 'sorted by hearts, most first');
+    assert.equal((await call('GET', '/api/admin/games/pop-party', null, null, true)).hearts, 1);
+  } finally { await s.close(); }
+});

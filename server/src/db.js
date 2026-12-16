@@ -305,6 +305,17 @@ export const STEPS = [
     updated_at TEXT NOT NULL,
     updated_by TEXT
   );
+  `,
+  /* 22: hearts (the owner, 2026-12-16: "the ability to 'favorite' a game"): the games each family hearted on its TV (app ui/hearts.js), for the management page's Games
+     list. The family only, never who pressed it: no child, no profile. A family's hearts go with it. */
+  `
+  CREATE TABLE IF NOT EXISTS hearts (
+    household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+    game_id      TEXT NOT NULL,
+    at           TEXT NOT NULL,
+    PRIMARY KEY (household_id, game_id)
+  );
+  CREATE INDEX IF NOT EXISTS hearts_game ON hearts (game_id);
   `
 ];
 
