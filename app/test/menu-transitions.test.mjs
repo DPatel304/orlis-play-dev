@@ -44,7 +44,7 @@ test('the profile sheet: Profile and Settings only (no Games on this TV, no Sign
   assert.ok(read('ui/account.js').includes("'Sign out'"), 'Sign out stays in Profile (account.js)');
 });
 
-test('Settings: Trusted phones is a row under Testing (no Phones group any more) and still opens its list', () => {
+test('Settings: no Trusted phones row (the owner, 2026-12-16), and the Testing group is still there', () => {
   as('owner', () => {
     const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0;
     const sheet = openProfileSheet({});
@@ -52,12 +52,8 @@ test('Settings: Trusted phones is a row under Testing (no Phones group any more)
     const card = q(ui, '.setcard');
     const flow = card.children.filter(c => /setgroup|setrow/.test(c.className)).map(c => (/setgroup/.test(c.className) ? '#' + txt(c) : txt(q(c, '.setname'))));
     assert.ok(!flow.includes('#Phones'), 'no Phones group');
-    const at = flow.indexOf('#Testing');
-    assert.ok(at >= 0, 'a Testing group: ' + flow);
-    assert.equal(flow[at + 1], 'Trusted phones', 'its first row: ' + flow);
-    const row = card.children.find(c => /setrow/.test(c.className) && /Trusted phones/.test(txt(c)));
-    assert.ok(/See the list/.test(txt(row)), 'with its button (it opens trusted-phones.js; menu.js wires openTrustedPhones to it)');
-    assert.ok(/openTrustedPhones\(\{ under: s \}\)/.test(read("ui/menu.js")));
+    assert.ok(flow.includes('#Testing'), 'a Testing group: ' + flow);
+    assert.ok(!flow.includes('Trusted phones'), 'no Trusted phones row: ' + flow);
   });
 });
 

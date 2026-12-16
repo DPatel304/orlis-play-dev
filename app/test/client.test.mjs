@@ -23,17 +23,16 @@ test('the game window is the one the permissions are written for', () => {
   assert.ok(caps.permissions.includes('core:window:allow-close'), 'the menu\'s Exit needs this');
 });
 
-test('display modes: a window or Big Picture, kept, with a default for new installs', () => {
-  assert.match(main, /const DEFAULT_MODE: &str = "(window|bigpicture)";/);
-  assert.ok(main.includes('const MODES: &[&str] = &["window", "bigpicture"]'));
-  assert.ok(main.includes('generate_handler![set_display_mode') && main.includes('display.json'));
-  assert.ok(main.includes(".fullscreen(mode == \"bigpicture\")"), 'opens in the mode chosen');
+test('always full screen (the owner, 2026-12-16): Big Picture only, no Settings > Display, no F11 switch', () => {
+  assert.ok(main.includes('const MODE: &str = "bigpicture";'));
+  assert.ok(!main.includes('set_display_mode') && !main.includes('display.json') && !main.includes("'F11'"));
+  assert.ok(main.includes(".fullscreen(mode == \"bigpicture\")"), 'opens full screen');
   const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
-  assert.ok(menu.includes("window.orlisDisplay") && menu.includes("'Big Picture'"), 'Settings offers both');
+  assert.ok(!menu.includes("row('Display'") && !menu.includes("'Big Picture'"), 'no Display row in Settings');
 });
 
 test('Settings can check for an update and install it now', () => {
-  assert.ok(main.includes('generate_handler![set_display_mode, check_update, install_update'));
+  assert.ok(main.includes('generate_handler![check_update, install_update'));
   assert.ok(main.includes('window.ORLIS_VERSION') && main.includes('window.orlisApp'));
   const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
   assert.ok(menu.includes("'Check for updates'") && menu.includes('installUpdate()') && menu.includes('checkUpdate()'));

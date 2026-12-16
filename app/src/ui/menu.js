@@ -5,8 +5,6 @@ import { account } from './account.js';
 import { appMode } from './mode.js';
 import { icon, homeButton } from './brand.js';
 import { faceOf } from './avatar-maker.js';
-import { openTrustedPhones } from './trusted-phones.js';
-import { createTrust } from '../session/trust.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
 import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, shortRoundsOn, setShortRounds, SHORT_ROUND_SECS } from './testing.js';
 import { setCamPlace } from '../tracking/switches.js';
@@ -17,7 +15,6 @@ import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
 import { homeLook, setHomeLook, LOOKS } from './home-theme.js';
-import { calmerMotion, setCalmerMotion } from './motion.js';
 import { fadeOutLayer, placeOver } from './transition.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
@@ -284,7 +281,7 @@ function settings(onRecalibrate){
   card.appendChild(head);
   /* one setting a row: its name on the left, its control on the right */
   /* (the Creator app can't play: no volume to set) */
-  const NOPLAY = appMode.creator() ? new Set(['Volume', 'Trusted phones']) : new Set();
+  const NOPLAY = appMode.creator() ? new Set(['Volume']) : new Set();
   const row = (name, ...ctl) => {
     if (NOPLAY.has(name)){ const none = h('div', 'setctl'); return none; }
     if (pending){ card.appendChild(h('div', 'setgroup', pending)); pending = null; }
@@ -325,31 +322,8 @@ function settings(onRecalibrate){
   row('Volume', mute, sl, val);
 
   group('Screen');
-  /* the screen: in the Windows app, a window or Big Picture (full screen,
-     for the TV), kept for next time; in a browser, its own full screen */
-  const display = typeof window !== 'undefined' && window.orlisDisplay;
-  if (display){
-    const seg = h('div', 'seg');
-    const modes = [['window', 'Window'], ['bigpicture', 'Big Picture']];
-    const mark = () => modes.forEach(([m], i) => seg.children[i].classList.toggle('chosen', display.mode === m));
-    for (const [m, name] of modes){
-      seg.appendChild(small(name, async () => {
-        if (display.mode === m) return;
-        sfx.select();
-        try { await display.set(m); } catch (e) {}
-        mark();
-      }, 'mode'));
-    }
-    mark();
-    row('Display', seg, h('span', 'keyhint', 'F11'));
-  } else row('Display', small('Full screen', () => toggleFullscreen()));
-  /* Orlis's own transitions (the tile zoom, the way back, the power-on signature, Cubo's demonstration) play whatever Windows' "Animation effects" says (0095); this turns them into crossfades */
-  { const seg = h('div', 'seg'), OO = [[false, 'Off'], [true, 'On']];
-    const mark = () => OO.forEach(([v], i) => seg.children[i].classList.toggle('chosen', calmerMotion() === v));
-    for (const [v, label] of OO) seg.appendChild(small(label, () => { if (calmerMotion() === v) return; sfx.select?.(); setCalmerMotion(v); mark(); }, 'mode'));
-    mark();
-    hint = 'Going into a game, coming back and the start screen fade instead of zooming and moving.';
-    row('Calmer motion', seg); }
+  /* (no Display row: the Windows app is always full screen, the owner 2026-12-16) */
+  /* (no Calmer motion row, the owner 2026-12-16: "Remove it, keep full motion" - ui/motion.js keeps the calm way, off for everyone) */
   /* Home on the season's land (0149, ui/home-season.js): the real season by default, one season held, or off (the highlighted game's art) */
   { const seg = h('div', 'seg');
     const mark = () => LOOKS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', homeLook() === v));
@@ -393,9 +367,7 @@ function settings(onRecalibrate){
   /* testing only: the whole Testing group is the owner's alone (owner, 2026-12-06); kids and other grown-ups see no Testing heading */
   if (account.isOwner){
   group('Testing');
-  /* phones that joined a game before (grown-ups: the list, and Remove) */
-  const phones = createTrust().list().length;
-  row('Trusted phones', h('span', 'keyhint', phones ? `${phones} phone${phones === 1 ? '' : 's'}` : 'none yet'), small('See the list', () => { sfx.select?.(); openTrustedPhones({ under: s }); }));
+  /* (no Trusted phones row, the owner 2026-12-16: phones are still remembered when they join - session/trust.js - and ui/trusted-phones.js keeps the list, unreached) */
   /* the mode, for testing (a build that was told its mode has no switch) */
   if (appMode.canSwitch()){
     const seg = h('div', 'seg');
@@ -503,13 +475,8 @@ function settings(onRecalibrate){
 }
 
 export function toggleFullscreen(){
-  /* the Windows app: Big Picture (the whole window full screen, no title
-     bar) and back to a window - never the page alone, which left the window
-     and its title bar as they were */
-  if (typeof window !== 'undefined' && window.orlisDisplay){
-    window.orlisDisplay.set(window.ORLIS_DISPLAY === 'bigpicture' ? 'window' : 'bigpicture').catch?.(() => {});
-    return;
-  }
+  /* the Windows app is always full screen (the owner, 2026-12-16): nothing to switch there; in a browser, its own full screen (F) */
+  if (typeof window !== 'undefined' && window.orlisDisplay) return;
   if (document.fullscreenElement) document.exitFullscreen?.();
   else document.documentElement.requestFullscreen?.().catch(() => {});
 }

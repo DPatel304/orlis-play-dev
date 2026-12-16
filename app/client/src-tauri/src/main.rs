@@ -6,15 +6,15 @@
 //! background behind the game, and the update - by then just the install -
 //! happens once everyone's back on the home screen; offline, it just opens); lists
 //! the songs in the family's "Orlis Play" music folder for the game to play;
-//! opens the game in the display mode last chosen (a window, or Big Picture:
-//! full screen, for the TV); and lets the game use the camera without a
+//! opens the game full screen (Big Picture, for the TV: always, the owner
+//! 2026-12-16); and lets the game use the camera without a
 //! question - this window only ever shows Orlis Play's own pages, and the
 //! video never leaves the machine.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::{path::Path, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Arc, Mutex}, time::{Duration, Instant}};
-use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 mod creating;
@@ -24,12 +24,11 @@ mod setup;
 /// Song files the game can play.
 const SONGS: &[&str] = &["mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac", "webm"];
 
-/// The display mode a new install starts in: "window" while the games are
-/// being made and tried out; "bigpicture" (full screen, for the TV) once
-/// Orlis Play is released. Settings > Display changes it, and it's kept.
-const DEFAULT_MODE: &str = "window";
-const MODES: &[&str] = &["window", "bigpicture"];
-/// The window, in window mode.
+/// The display mode: always "bigpicture" (full screen, for the TV). The owner,
+/// 2026-12-16: "Display: remove this and always full screen" - there is no
+/// window mode, no Settings > Display and no F11 switch any more.
+const MODE: &str = "bigpicture";
+/// The window's size before it goes full screen (and its smallest).
 const WINDOW_SIZE: (f64, f64) = (1280.0, 720.0);
 
 /// How long the update check may hold up the start. A slower one carries on
@@ -83,7 +82,7 @@ fn main() {
         .manage(Pending::default())
         .manage(Ready::default())
         .manage(pad::PadHub::default())
-        .invoke_handler(tauri::generate_handler![set_display_mode, check_update, install_update, find_servers, creating::games_list, creating::game_make, creating::game_write, creating::game_read, creating::game_show, creating::claude_open, creating::game_version, setup::setup_status, setup::install_tailscale, setup::tailscale_login, setup::install_claude, setup::claude_signin, setup::open_link, pad::pad_hub_info])
+        .invoke_handler(tauri::generate_handler![check_update, install_update, find_servers, creating::games_list, creating::game_make, creating::game_write, creating::game_read, creating::game_show, creating::claude_open, creating::game_version, setup::setup_status, setup::install_tailscale, setup::tailscale_login, setup::install_claude, setup::claude_signin, setup::open_link, pad::pad_hub_info])
         .setup(|app| {
             let app = app.handle().clone();
             // The pad hub (phones as controllers) starts first, so the game's window can be told where it is.
@@ -314,7 +313,7 @@ async fn run_update(app: &AppHandle, found: Update, wait: Option<Duration>) -> O
 
 /// The game's window.
 fn open(app: &AppHandle) -> tauri::Result<()> {
-    let mode = display_mode(app);
+    let mode = MODE;
     let script = format!(
         "window.ORLIS_MUSIC = {};\nwindow.ORLIS_LOCAL = true;\nwindow.ORLIS_DISPLAY = {};\nwindow.ORLIS_VERSION = {};\nwindow.ORLIS_PRODUCT = {};\nwindow.ORLIS_MODE = {};\n{}\n{}\n{}",
         serde_json::to_string(&songs(app)).unwrap_or_else(|_| "[]".into()),
@@ -349,52 +348,6 @@ fn open(app: &AppHandle) -> tauri::Result<()> {
         .build()?;
     allow_camera(&window);
     Ok(())
-}
-
-/// Where the chosen display mode is kept, in the app's own settings folder.
-fn display_file(app: &AppHandle) -> Option<std::path::PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("display.json"))
-}
-
-/// The display mode last chosen, or the default for a new install.
-fn display_mode(app: &AppHandle) -> String {
-    display_file(app)
-        .and_then(|f| std::fs::read_to_string(f).ok())
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| v.get("mode").and_then(|m| m.as_str()).map(String::from))
-        .filter(|m| MODES.contains(&m.as_str()))
-        .unwrap_or_else(|| DEFAULT_MODE.into())
-}
-
-/// Settings > Display (and F11): switch to a mode, now, and keep it.
-#[tauri::command]
-fn set_display_mode(app: AppHandle, mode: String) -> Result<String, String> {
-    if !MODES.contains(&mode.as_str()) {
-        return Err(format!("no such display mode: {mode}"));
-    }
-    if let Some(f) = display_file(&app) {
-        if let Some(dir) = f.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = std::fs::write(&f, serde_json::json!({ "mode": mode }).to_string());
-    }
-    if let Some(w) = app.get_webview_window("main") {
-        let big = mode == "bigpicture";
-        // (the shadow that keeps a window's edges for resizing leaves a
-        // frame round the screen in full screen - off there, back after)
-        if big {
-            let _ = w.set_shadow(false);
-        }
-        w.set_fullscreen(big).map_err(|e| e.to_string())?;
-        if !big {
-            let _ = w.set_shadow(true);
-        }
-        if !big {
-            let _ = w.set_size(LogicalSize::new(WINDOW_SIZE.0, WINDOW_SIZE.1));
-            let _ = w.center();
-        }
-    }
-    Ok(mode)
 }
 
 /// Settings > Check for updates: is there a newer version than this one?
@@ -548,23 +501,11 @@ window.orlisApp = {
 };
 "#;
 
-/// The display mode, for the game's Settings screen; and F11 or Alt+Enter,
-/// which switch between the two like full screen in Windows games.
+/// The display mode, for the game (always Big Picture: full screen).
 const DISPLAY_SCRIPT: &str = r#"
 window.orlisDisplay = {
-  get mode(){ return window.ORLIS_DISPLAY; },
-  async set(mode){
-    window.ORLIS_DISPLAY = await window.__TAURI__.core.invoke('set_display_mode', { mode });
-    window.dispatchEvent(new Event('orlisdisplay'));
-    return window.ORLIS_DISPLAY;
-  }
+  get mode(){ return window.ORLIS_DISPLAY; }
 };
-addEventListener('keydown', (e) => {
-  if (!(e.key === 'F11' || (e.key === 'Enter' && e.altKey))) return;
-  e.preventDefault();
-  if (e.repeat) return;
-  window.orlisDisplay.set(window.ORLIS_DISPLAY === 'bigpicture' ? 'window' : 'bigpicture');
-}, true);
 "#;
 
 /// The family's songs: every song file in Music\Orlis Play (made if it isn't
