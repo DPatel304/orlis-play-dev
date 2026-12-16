@@ -295,3 +295,18 @@ test('a small child who gets into the shape a whole second early still fits (the
   const g = playRound(1, (i, id, t, at) => (id && at - t < 1.0 && at - t > 0.8 ? anglesOf(id) : STAND));
   assert.ok(g.score[0] >= g.walls.length, `fits the walls: ${g.score[0]} of ${g.walls.length}`);
 });
+
+test('a finished toy stays in sight: a fresh toy is a pale tint of the child\'s colour, never steel grey, and finished toys stand on a shelf (the playtest, 2026-12-16)', async () => {
+  const { color } = await import('../src/games/assets/palette.js');
+  const fills = [];
+  const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop(){} }) : () => {}),
+    set: (t, k, v) => { if (k === 'fillStyle') fills.push(v); t[k] = v; return true; } });
+  const col = '#3a8ee6', T = 100;
+  ART.drawToy(ctx, kidBody(anglesOf('star'), T, 500, 900), col, 0);
+  assert.ok(fills.includes(ART.primer(col)) && ART.primer(col) !== col, 'the bare toy is a light tint of their colour');
+  assert.ok(!fills.includes(color('toy.steel')), 'no steel-grey body');
+  fills.length = 0; ART.toyShelf(ctx, 800, 950, T, col, 3, -1);
+  assert.ok(fills.filter(f => f === col).length >= 3, 'three finished toys in their colour on the shelf');
+  fills.length = 0; ART.toyShelf(ctx, 800, 950, T, col, 0, -1);
+  assert.equal(fills.length, 0, 'no toys yet: no shelf');
+});
