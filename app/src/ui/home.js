@@ -193,15 +193,18 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        a title over its games (the owner, 2026-12-16, "section rows": groups are words, never tiles like a game's) */
     /* (Favorites in Made by us's place, and a tile for it in the box: the owner, 2026-12-16) */
     /* one job each (the owner, 2026-12-16): the box is the season's hand-picked games (SEASON_FEATURED, no Favorites tile), the row under it "Jump back in" (Continue playing,
-       then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season or Favorites
-       row: the family's favourites are in the first row) */
+       then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season row; the
+       Favorites row is last, reached from the Favorites tile at the end of the first row) */
     const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
     const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, two: true,
       challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) });
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
     const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, fallback: seasonGames(season, pool).concat(pool), skip: inBox });
-    const groups = [...(jump.length ? [{ key: 'jump', title: 'Jump back in', items: jump }] : []), ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId })];
+    /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */
+    const favRow = fav.length ? [{ key: 'fav', title: 'Favorites', items: fav.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })) }] : [];
+    const jumpItems = fav.length ? [...jump, { kind: 'fav', games: fav.slice(0, 4) }] : jump;
+    const groups = [...(jumpItems.length ? [{ key: 'jump', title: 'Jump back in', items: jumpItems }] : []), ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId }), ...favRow];
     rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }

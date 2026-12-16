@@ -15,8 +15,8 @@ export const SEASON_GAMES = {
    same three until the owner picks theirs. */
 export const SEASON_FEATURED = {
   winter: ['pop-party', 'sky-painter', 'white-water'],
-  spring: ['pop-party', 'apple-catch', 'strike-a-pose'],        /* (the owner, 2026-12-15: "Spring: Pop Party, Apple Catch, Toy Works") */
-  summer: ['keep-it-up', 'big-swing', 'white-water'],          /* (the owner, 2026-12-15: "summer: keep it up, big swing, and rapid riders") */
+  spring: ['pop-party', 'apple-catch'],                         /* (the owner, 2026-12-16: "spring: pop party, apple catch") */
+  summer: ['keep-it-up', 'big-swing'],                          /* (the owner, 2026-12-16: "summer: keep it up, big swing") */
   autumn: ['pop-party', 'sky-painter', 'white-water']
 };
 /* the family's games among the season's Featured three, in order (none for no season) */

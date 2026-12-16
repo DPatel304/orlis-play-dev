@@ -137,3 +137,17 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
   ({ s, page } = build('spring', true));
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
 });
+
+test('Favorites (the owner, 2026-12-16): no tile in the box; a Favorites tile at the end of the row under the box, and a Favorites row last, while the family has favourites', () => {
+  const ui = resetDom(); El.prototype.getContext = () => null;
+  localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 }));
+  setHomeLook('winter');
+  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
+  const s = q(ui, '.home'), secs = qa(s, '.hsec');
+  try {
+  assert.ok(!qa(secs[0], '.htile').some(t => t.classList.contains('favt')), 'no Favorites tile in the box');
+  const first = qa(secs[1], '.htile');
+  assert.ok(first[first.length - 1].classList.contains('favt'), 'the first row ends with the Favorites tile');
+  assert.equal(secs[secs.length - 1].getAttribute('data-row'), 'grp:fav', 'the Favorites row is last');
+  } finally { page.leave(); localStorage.removeItem('orlis.plays'); }
+});

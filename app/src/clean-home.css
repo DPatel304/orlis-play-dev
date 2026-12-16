@@ -715,3 +715,8 @@ body.remote .htile.kfocus{ outline:none; }
 /* Continue playing on a small row tile (it leads the row under the box, the owner, 2026-12-16): a smaller tag that fits the tile */
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile .hcont{ left:calc(var(--u)*.8); top:calc(var(--u)*.8); gap:calc(var(--u)*.4); padding:calc(var(--u)*.4) calc(var(--u)*.9) calc(var(--u)*.4) calc(var(--u)*.7); font-size:calc(var(--u)*1.6); }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile .hcont svg{ width:calc(var(--u)*1.4); height:calc(var(--u)*1.4); }
+
+/* the Favorites tile at the end of the row under the box (the owner, 2026-12-16): the same pink and heart, sized for a row tile */
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile.favt{ background:linear-gradient(150deg,#ff8fbf,#e0508f); }
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .fheart{ left:50%; right:auto; top:42%; width:calc(var(--u)*9); height:calc(var(--u)*9); transform:translate(-50%,-50%); }
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .hname{ color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(120,20,60,.4); }
