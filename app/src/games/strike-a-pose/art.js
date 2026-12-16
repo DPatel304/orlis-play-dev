@@ -389,11 +389,17 @@ export function peeker(c, id, x, y, r, k, t){
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ the toy being built */
-/* Each child is a toy robot on the line, built one test at a time: PARTS, in order. stage 0 is a bare toy in steel primer (bolts on its head, a dashed outline
-   where its antenna will go); 1 painted in the child's colour; 2 an antenna; 3 a button panel on its chest; 4 round ears; 5 gold star stickers: done. */
+/* Each child is a toy robot on the line, built one test at a time: PARTS, in order. stage 0 is a bare toy in a pale tint of the child's colour (bolts on its
+   head, a dashed outline where its antenna will go; it was steel grey until the playtest, 2026-12-16: a grey toy read as "you're out"); 1 painted in the child's colour; 2 an antenna; 3 a button panel on its chest; 4 round ears; 5 gold star stickers: done. */
+/* the bare toy's primer: the child's colour, BARE of the way to white (the kit's 'light' tone read as grey on a TV) */
+export const BARE = 0.42;
+export function primer(col){
+  const h = String(col); if (!/^#[0-9a-f]{6}$/i.test(h)) return tone(col, 'light');
+  return '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - BARE) + 255 * BARE).toString(16).padStart(2, '0')).join('');
+}
 export const PARTS = ['paint', 'antenna', 'buttons', 'ears', 'stickers'];
 export function drawToy(c, j, col, stage){
-  const T = j.torso, ink = color('shade.ink'), body = stage >= 1 ? col : color('toy.steel');
+  const T = j.torso, ink = color('shade.ink'), body = stage >= 1 ? col : primer(col);
   drawKid(c, j, body);
   const hd = j.head, hs = hd.size, e = Math.max(1.5, T * 0.035);
   c.save(); c.translate(hd.x, hd.y); c.rotate(hd.tilt || 0);
@@ -493,5 +499,23 @@ export function coverArt(c, W, H){
   /* a few gold sparkles round the fit */
   c.save(); c.fillStyle = color('ui.gold'); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(1, H * 0.003);
   for (const [dx, dy, r] of [[-0.5, -1.05, 0.05], [0.48, -1.1, 0.045], [-0.6, -0.55, 0.035], [0.62, -0.6, 0.04]]){ star(c, x + dx * S, floor + dy * S, r * S); c.stroke(); }
+  c.restore();
+}
+
+/* The shelf of finished toys beside a belt (the playtest, 2026-12-16): each toy a child finishes stays in sight, a little robot in their colour with
+   every part on, standing on a plank at (x, floor); up to SHELF_MAX show, the newest at the front. T: the toy's torso on the belt, for size. */
+export const SHELF_MAX = 4;
+export function toyShelf(c, x, floor, T, col, n, side = -1){
+  if (n <= 0) return;
+  const t = T * 0.34, gap = t * 2.4, room = side < 0 ? x - t * 0.8 : Infinity;            /* (by the picture's left edge, as many as fit) */
+  const k = Math.min(n, SHELF_MAX, Math.max(1, Math.floor(room / gap))), w = gap * k + t * 0.6, ink = color('shade.ink');
+  const x0 = side < 0 ? x - w : x;
+  c.save();
+  c.beginPath(); c.roundRect(x0, floor - t * 0.28, w, t * 0.28, t * 0.08); c.fillStyle = color('thing.cocoa'); c.fill(); c.strokeStyle = ink; c.lineWidth = Math.max(1.5, t * 0.06); c.stroke();
+  for (let q = 0; q < k; q++){
+    const cx = x0 + t * 0.3 + gap * (q + 0.5);
+    const j = kidBody(anglesOf('star'), t, cx, floor - t * 0.28 - t * FEET);
+    drawToy(c, j, col, PARTS.length);
+  }
   c.restore();
 }

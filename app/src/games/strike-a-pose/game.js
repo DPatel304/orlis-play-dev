@@ -15,7 +15,7 @@
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
 import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
@@ -276,6 +276,9 @@ class StrikeAPose {
       const k = Math.min(1, (this.t - this.doneAt[i]) / 0.25);
       doneStamp(c, x + side * T * (this.lanes === 1 ? 1.5 : 0.9), L.floor - T * (this.lanes === 1 ? 2.9 : 3.3), T * (this.lanes === 1 ? 0.55 : 0.38), k);
     }
+    /* the toys this child has finished, on a shelf on the belt's left (the arm is on its right); a toy just finished joins it as the fresh one comes */
+    const shelved = this.toys[i] - (this.parts[i] >= PARTS.length ? 1 : 0);
+    toyShelf(c, x - Math.min(L.laneW * 0.22, T * 1.2), L.floor - T * 0.05, T, PLAYER_COLORS[i], shelved, -1);
     buildTray(c, x, H * 0.972, Math.min(H * 0.03, L.laneW * 0.045), PLAYER_COLORS[i], this.parts[i]);
   }
 
