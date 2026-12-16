@@ -1078,6 +1078,8 @@ function drawTrackInfo(){
   rows.forEach((t, i) => c.fillText(t, W - w + pad / 2, pad + lh * i));
   c.restore();
 }
+/* Two cameras has no switch any more (the owner, 2026-12-16: "get rid of the two camera option"): one turned on before is turned off */
+try { localStorage.removeItem('orlis_twocameras'); } catch {}
 /* Two cameras: the walk-around-and-wave step (Settings > Testing > Two cameras > Calibrate): a banner at the top while it runs, and what it found when it is over */
 let calibShown = null;
 function drawTwoCamCalib(){
