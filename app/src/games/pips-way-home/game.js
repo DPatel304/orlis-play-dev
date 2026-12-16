@@ -463,6 +463,8 @@ class PipsWayHome {
     return rows;
   }
   winner(){ return null; }
+  /* a story ending: "We did it!" and the game's own line, no stand and no number (the playtest, 2026-12-16: the number meant nothing to the family) */
+  ending(){ return 'story'; }
   teamTotal(){ return this.found ? 1 : 0; }
   value(){ return this.found ? 1 : 0; }
   summary(n){ return this.found ? `${n > 1 ? 'Together you' : 'You'} brought Pip home!` : null; }

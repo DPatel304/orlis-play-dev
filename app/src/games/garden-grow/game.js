@@ -381,10 +381,12 @@ class GardenGrow {
   }
   /* one team: nobody beats anybody */
   winner(){ return null; }
-  teamTotal(){ return this.total; }
+  /* the stand counts flowers, the same number the line says (the playtest, 2026-12-16: 85 over "82 flowers"); the big one counts as one flower; value() stays the points */
+  teamTotal(){ return this.bloomed + (this.big && this.big.open ? 1 : 0); }
   summary(n){
     if (this.total <= 0) return null;
-    return `${n > 1 ? 'Together you' : 'You'} grew ${this.bloomed} ${this.bloomed === 1 ? 'flower' : 'flowers'}${this.big && this.big.open ? ' and the big one' : ''}`;
+    const k = this.teamTotal();
+    return `${n > 1 ? 'Together you' : 'You'} grew ${k} ${k === 1 ? 'flower' : 'flowers'}${this.big && this.big.open ? ', the big one too' : ''}`;
   }
   value(){ return this.total; }
 }

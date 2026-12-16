@@ -506,11 +506,12 @@ class AppleCatch {
   }
   /* one team: nobody beats anybody */
   winner(){ return null; }
-  teamTotal(){ return this.total; }
+  /* the stand counts apples, the same number the line says (the playtest, 2026-12-16: the stand said 237 points over "147 apples"); value() stays the points */
+  teamTotal(){ return this.caught; }
   summary(n){
     if (this.total <= 0) return null;
-    const k = this.caught - (this.bigCaught ? 1 : 0);
-    return `${n > 1 ? 'Together you' : 'You'} caught ${k} ${k === 1 ? 'apple' : 'apples'}${this.bigCaught ? ' and the big golden one' : ''}`;
+    const k = this.caught;
+    return `${n > 1 ? 'Together you' : 'You'} caught ${k} ${k === 1 ? 'apple' : 'apples'}${this.bigCaught ? ', the big golden one too' : ''}`;
   }
   value(){ return this.total; }
 

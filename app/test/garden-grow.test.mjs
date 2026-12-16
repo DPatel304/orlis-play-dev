@@ -92,11 +92,12 @@ test('the big bud opens for the team; at the end everything opens; one team, nob
   assert.ok(g.big && g.big.open, 'the big bud opened');
   assert.ok(g.spots.filter(s => s.on).every(s => s.water >= 1), 'everything open at the end');
   assert.equal(g.winner(), null);
-  assert.equal(g.teamTotal(), g.total);
+  assert.equal(g.teamTotal(), g.bloomed + 1, 'the stand counts flowers, the big one as one (the playtest, 2026-12-16)');
   assert.ok(g.total >= g.score[0] + BIG.points);
   assert.equal(g.tally().length, 1);
   assert.ok(g.hud().goal > 0.9, 'a child who waves all round fills the bar: ' + g.hud().goal);
-  assert.match(g.summary(1), /^You grew \d+ flowers and the big one$/);
+  assert.match(g.summary(1), /^You grew \d+ flowers, the big one too$/);
+  assert.ok(g.summary(1).includes(` ${g.teamTotal()} `), 'the line says the stand\'s number');
 });
 
 test('a child who barely waves still ends with a garden (the big bud and the end open by themselves)', () => {

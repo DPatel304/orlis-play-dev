@@ -293,7 +293,7 @@ test('ONE shared set of pads: 4 children, one pad each beat, any hand counts on 
   for (const i of [0, 1, 2, 3]) away(i);
   to(g, pad.beatT + TRACK_DELAY + 0.02 - DT); hand(3, 'left', pad.x, pad.y); hand(1, 'right', pad.x, pad.y); hand(0, 'right', pad.x, pad.y); g.step(DT, W, H);
   assert.deepEqual([...pad.by.keys()].sort(), [0, 1, 3]); assert.ok([...pad.by.values()].every(v => v === 'perfect'));
-  assert.deepEqual([0, 1, 2, 3].map(i => g.score[i]), [3, 3, 0, 3]); assert.equal(g.total, 9); assert.equal(g.teamTotal(), 9);
+  assert.deepEqual([0, 1, 2, 3].map(i => g.score[i]), [3, 3, 0, 3]); assert.equal(g.total, 9); assert.equal(g.teamTotal(), 3, 'the stand counts pads lit: one for each child who lit it');
   assert.deepEqual(pad.bursts.map(b => b.i).sort(), [0, 1, 3], 'one burst for each hitter, each in the hitter\'s own colour');
   /* the burst is drawn in the hitter's colour: the stroke colour is player i's */
   const cols = []; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 10 : f, set: (t, k, v) => { if (k === 'strokeStyle' || k === 'fillStyle') cols.push(v); return true; }, apply: () => p });
@@ -339,7 +339,7 @@ test('snake hold scoring (a double hold: two snakes, both hands): credit for the
   to(g, L + HOLD_S + TRACK_DELAY + 0.1);
   assert.ok(pa.closed && pa.state === 'hit' && pb.closed && pb.state === 'hit'); assert.deepEqual(pa.bursts.map(b => b.i).sort(), [0, 1], 'a small burst for each child who held it'); assert.deepEqual(pb.bursts.map(b => b.i), [0]);
   assert.ok(Math.abs(g.score[0] - 2 * HOLD_POINTS) < 0.5, 'two whole holds: ' + g.score[0]); assert.ok(Math.abs(g.score[1] - mid1) < 1e-9, 'a hand that left keeps what it earned');
-  assert.ok(Math.abs(g.total - (g.score[0] + g.score[1])) < 1e-9); assert.ok(Math.round(g.teamTotal()) === Math.round(g.score[0] + g.score[1]));
+  assert.ok(Math.abs(g.total - (g.score[0] + g.score[1])) < 1e-9); assert.equal(g.teamTotal(), g.hits[0] + g.hits[1]);
   step(g, BURST_S + 0.1); assert.ok(pa.bursts.length === 0, 'the burst is over in 0.4 s');
   /* nobody on it, or a hand that was never there: nothing earned, nothing lost */
   players(1); g = game.create(1); to(g, L + HOLD_S + 0.5); assert.equal(g.score[0], 0); assert.ok(!g.over);
@@ -357,7 +357,8 @@ test('the team: one total and one goal bar with three stars; nothing is lost; wi
     for (let k = 0; k < 3; k++){ const pad = firstPad(g, q => q.beatT > g.bt); hitPad(g, pad, k === 0 ? [...Array(n).keys()] : [0]); }
     assert.equal(g.tally().length, n); assert.ok(g.tally().every(r => r.color && r.label && Number.isFinite(r.value)));
     assert.ok(g.score[0] > 0); assert.equal(g.winner(), null, 'a team: nobody beats anybody'); assert.ok(g.tally().every(r => r.quiet === true));
-    assert.equal(g.teamTotal(), Math.round(g.score.slice(0, n).reduce((a, b) => a + b, 0))); assert.equal(g.value(), g.teamTotal());
+    assert.equal(g.value(), Math.round(g.score.slice(0, n).reduce((a, b) => a + b, 0))); assert.equal(g.teamTotal(), g.hits.slice(0, n).reduce((a, b) => a + b, 0), 'the stand counts pads lit');
+    assert.ok(g.summary(n).includes(` ${g.teamTotal()} `), 'the line says the stand\'s number');
     assert.ok(/lit up/.test(g.summary(n))); assert.equal(g.hud().goal, undefined, 'no goal bar in play (the owner)'); assert.equal(g.goal, GOAL_PER_CHILD * n);
   }
   players(2); const t = game.create(2); to(t, 2); assert.equal(t.winner(), null); assert.equal(t.teamTotal(), 0); assert.equal(t.summary(2), null);
