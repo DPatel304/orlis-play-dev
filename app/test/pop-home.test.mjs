@@ -164,40 +164,15 @@ function home(extra = {}){
 const warm = () => withCanvases(() => { for (const x of GAMES) if (hasArt(x.id)) makeSquare(x); });
 const tileOf = (page, id, row = 0) => page.items.find(t => t.row === row && t.item.g && t.item.g.id === id);
 
-test('pop-outs only on the lit tile: it gets a layer (and the vacant cover for a piece that is also in the art), no other tile has one, it goes a moment after the light moves; a game without a recipe just grows', () => {
+test('no pop-outs (the owner, 2026-12-16: "get rid of the animation where things \'pop\' out of the game tile"; 0181, replacing 0100\'s pop-out): a lit tile gets no layer and no vacant cover, wherever the light goes', () => {
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
   try {
-    const layers = () => qa(s, '.popl');
     const first = page.items.find(t => t.row === 0 && t.col === 0);
     assert.ok(first.el.classList.contains('on') && first.item.g.id, 'the first tile is lit');
     assert.ok(first.el.classList.contains('covered') && first.el.style.backgroundImage.includes('data:image/jpeg'), 'its square cover is its picture');
-    assert.equal(layers().length, popoutOf(first.item.g.id) ? 1 : 0, 'one layer at most: the lit tile\'s');
-    const rocket = tileOf(page, 'keep-it-up');
-    page.focusAt({ row: 0, col: rocket.col });
-    assert.equal(layers().length, 2 - (popoutOf(first.item.g.id) ? 0 : 1), 'the lit tile has its layer; the one just left keeps its pieces while they ease back');
-    assert.ok(rocket.el.children.some(c => c.className === 'popl go'), 'built, then let go (the step out is a transition)');
-    assert.ok(rocket.el.children.some(c => c.className === 'tvac'), 'with the vacant cover under the rocket piece');
-    assert.equal(qa(rocket.el, '.pp').length, 1);
-    page.tick(0.1); assert.ok(layers().includes(first.el.children.find(c => c.className === 'popl go')) || !popoutOf(first.item.g.id), 'not yet gone');
-    page.tick(1);
-    assert.equal(layers().length, 1, 'a moment later only the lit tile\'s layer is left');
-    /* a game with no recipe: lit, it just grows */
-    const bear = page.items.find(t => t.item.g && !popoutOf(t.item.g.id) && t.row === 0);
-    if (bear){ page.focusAt({ row: 0, col: bear.col }); page.tick(1); assert.equal(layers().length, 0, bear.item.g.id + ': no layer'); assert.ok(bear.el.classList.contains('on')); }
-    /* the lit tile of the open slot, All games and Discover tiles: never a layer */
-    const slot = page.items.find(t => t.item.kind === 'slot'); page.focusAt({ row: slot.row, col: slot.col }); page.tick(1); assert.equal(layers().length, 0);
-    /* back on a live game: the layer comes back; the face (up from the first row) takes the light, and the layer goes */
-    page.focusAt({ row: 0, col: rocket.col }); assert.equal(layers().length, 1);
-    page.toFace(); page.tick(1); assert.equal(layers().length, 0, 'no tile lit: no pop-out');
-    /* the layer is a child of the tile (so it grows with it) and drawn after the cover, not clipped by the tile or its row */
-    const css = read('clean-home.css');
-    assert.match(css, /\.home:not\(\.discover\) \.btn\.htile\{[^}]*overflow:visible;/, 'the tile does not clip its children');
-    for (const sel of ['\\.hsec', '\\.hrow', '\\.hrows', '\\.hbox']) assert.ok(!new RegExp(sel + '\\{[^}]*overflow:\\s*hidden').test(css), sel + ' does not clip');
-    assert.match(css, /\.home:not\(\.discover\) \.htile\.on \.popl\.go \.pp\{ opacity:1; transform:var\(--t1\); \}/, 'only the lit tile\'s pieces step out');
-    assert.match(css, /\.home:not\(\.discover\) \.popl \.pp\{[^}]*transform \.25s cubic-bezier[^}]*opacity \.1s/, 'about 0.25 s');
-    assert.match(css, /\.home:not\(\.discover\) \.hlab\{[^}]*z-index:6;/, 'a row\'s title is above the pieces: none covers it');
-    assert.match(css, /\.home\.calm \.popl, \.home\.calm \.tvac\{ display:none; \}/);
+    for (const id of LIVE){ const t = tileOf(page, id); if (!t) continue; page.focusAt({ row: t.row, col: t.col }); page.tick(0.3);
+      assert.ok(t.el.classList.contains('on'), id + ': lit'); assert.equal(qa(s, '.popl').length, 0, id + ': no pop-out layer'); assert.equal(qa(s, '.tvac').length, 0, id + ': no vacant cover'); }
   } finally { page.leave(); }
 });
 
@@ -278,36 +253,16 @@ test('All games: the same square covers, seven across, the sections, mood button
   } finally { page.leave(); }
 });
 
-test('a pop-out never covers a row title (owner, 2026-12-04): for every title and every live game first in a row, the title slides clear of every stepped-out piece, and stays at the left when nothing is in its way', async () => {
-  const { titleShift, pieceBoxes, TITLE } = await import('../src/ui/popout.js');
-  const { TITLES } = await import('../src/ui/home-model.js');
-  let moved = 0;
-  for (const id of LIVE) for (const [rowId, title] of Object.entries(TITLES).filter(([k]) => !['play', 'waiting', 'updates'].includes(k))){
-    const width = title.length * 1.7, dx = titleShift(id, { width });
-    assert.ok(dx >= 0 && dx < 60, `${id} / ${rowId}: a sane shift (${dx})`);
-    if (dx > 0) moved++;
-    const y0 = TITLE.top, y1 = TITLE.top + TITLE.text;
-    for (const b of pieceBoxes(popoutOf(id))){
-      const meets = b.t < y1 && b.b > y0 && b.l < dx + width && b.r > dx;
-      assert.ok(!meets, `${id} / ${rowId}: no piece box (${b.l.toFixed(1)}..${b.r.toFixed(1)}, ${b.t.toFixed(1)}..${b.b.toFixed(1)}) meets the title at ${dx} (${y0}..${y1})`);
-    }
-  }
-  assert.ok(moved > 0, 'some pop-outs do reach the title (so the check means something)');
-  assert.ok(titleShift('a-store-game') >= 0, 'a game with only the shared stars gets a sane shift too');
-  /* on the page: lit first in a titled row, the title carries the shift (--tx); lit anywhere else, none; the Play row has no title */
+test('with no pop-outs a row\'s title stays at the left whichever tile is lit (0181)', () => {
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
   try {
     page.rows.forEach((r, k) => {
-      if (r.id === 'play') return;
-      const lab = () => qa(s, '.hlab').find(l => l._text === r.title);
+      const lab = qa(s, '.hlab').find(l => l._text === r.title); if (!lab) return;
       page.focusAt({ row: k, col: 0 });
-      const g = r.items[0].g, want = g && r.items[0].kind === 'game' ? titleShift(g.id, { width: r.title.length * 1.7 }) : 0;
-      assert.equal(Number(lab().getAttribute('data-tx')), want, `${r.id}: first tile lit, the title is where the shift says`);
-      if (r.items.length > 1){ page.focusAt({ row: k, col: 1 }); assert.equal(Number(lab().getAttribute('data-tx')), 0, `${r.id}: a middle tile lit, the title stays left`); }
+      assert.equal(Number(lab.getAttribute('data-tx')), 0, `${r.id}: first tile lit, the title stays left`);
     });
   } finally { page.leave(); }
-  assert.match(read('clean-home.css'), /\.hlab\{[^}]*translate:calc\(var\(--u\)\*var\(--tx,0\)\) 0;/);
 });
 
 /* 0174: the square tiles show each cover cut close on its hero */
