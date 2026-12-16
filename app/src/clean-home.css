@@ -720,3 +720,6 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile.favt{ background:linear-gradient(150deg,#ff8fbf,#e0508f); }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .fheart{ left:50%; right:auto; top:42%; width:calc(var(--u)*9); height:calc(var(--u)*9); transform:translate(-50%,-50%); }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .hname{ color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(120,20,60,.4); }
+
+/* Family stats in the challenge's spot (the owner, 2026-12-16): no bar, so the line sits at the bottom */
+.htile.chal.stats .chn{ bottom:calc(var(--u)*2.4); font-size:calc(var(--u)*2.6); }

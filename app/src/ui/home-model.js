@@ -102,7 +102,7 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
      play  playItems() (the first may be Play again);  featured  the season's games (game objects);  wide  a game for the top spot, or null;  challenge  the Family challenge, or null */
 export const BENTO_SLOTS = ['big', 'top', 'm1', 'mw', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 export const BOX_COLS = 60;
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false } = {}){
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false, stats = null, surprise = false } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
@@ -116,14 +116,18 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
   const byId = new Map(games.map(i => [i.g.id, i]));
   const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games].find(i => !used.has(i.g.id)) || null;
   const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again && keepCont ? { again: true } : {}) }, cont ? 'm1' : 'big');
-  if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
+  /* (Family stats in the challenge's place: the owner, 2026-12-16, "put stats where the challenges are") */
+  if (stats) out.push({ kind: 'stats', slot: 'top', st: stats });
+  else if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
   else if (wide) take({ kind: 'game', g: wide }, 'top');
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
   /* (two: the box is two games, the second wide under the wide spot, and no fourth tile: the owner, 2026-12-16, "two games") */
   if (!cont){ const n = next(); if (n) take({ kind: 'game', g: n.g }, two ? 'mw' : 'm1'); }
   if (two) return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
   /* Favorites (the owner, 2026-12-16): a tile of its own under the wide spot, while the family has any; it goes down to the Favorites row */
-  if (fav && fav.length) out.push({ kind: 'fav', slot: 'f1', games: fav.slice(0, 4) });
+  /* (Surprise me under the wide spot, where Favorites was: the owner, 2026-12-16, "the favorites becomes 'surprise me' and opens a random game") */
+  if (surprise) out.push({ kind: 'surprise', slot: 'f1' });
+  else if (fav && fav.length) out.push({ kind: 'fav', slot: 'f1', games: fav.slice(0, 4) });
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'f1'); }
   /* the doors, sharing the bottom row evenly */
   const ds = doors.slice(0, 6), span = ds.length ? Math.floor(BOX_COLS / ds.length) : 0;
@@ -381,6 +385,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'stats') return { name: 'This week', line: 'Your family’s play this week, on this TV', players: null, cta: null };
   if (item.kind === 'surprise') return { name: 'Surprise me', line: 'Cubo picks a game', players: null, cta: { label: 'Play', icon: 'play' } };
   if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'door') return { name: item.title, line: item.make ? 'Make your own game' : (item.n === 1 ? '1 game' : `${item.n} games`), players: null, cta: { label: 'Open', icon: 'play' } };

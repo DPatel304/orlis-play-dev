@@ -2,6 +2,7 @@ import './old-names.js';   /* (first: the old Astra Park settings, moved to thei
 import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
 import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
+import { countWeek } from './ui/family-stats.js';
 import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
@@ -568,6 +569,8 @@ function showResults(){
   /* told to the family's server, for the management page's numbers (not a game being tried out - from Create, or waiting for the owner's OK) */
   /* this week's Family challenge (ui/family-challenge.js) counts it too: everyone's total in the challenge's game, or the round itself */
   if (!game.back && !game.trial && !game.passive && !game.made && !game.fromBoard) countRound({ gameId: game.id, total });
+  /* (and this week's Family stats in Home's box, ui/family-stats.js) */
+  if (!game.back && !game.trial && !game.passive) countWeek({ gameId: game.id, secs: played, total });
   if (!game.back && !game.trial && !game.passive && !game.made) week.played({ gameId: game.id, value: inst.value(), secs: Math.round(played), players: Math.max(1, joined.size) });
   /* (a game being tried goes back where it came from: Create) */
   /* each child's face, name and count (in seat order; the counts only when the game's tally lines up with who played) */
