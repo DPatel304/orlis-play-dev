@@ -605,7 +605,8 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hsec[data-row="bento"] .htile[data-slot="m1"]{ grid-column:31 / 46; grid-row:2; }
 .home.bentohome .hsec[data-row="bento"] .htile[data-slot="f1"]{ grid-column:46 / 61; grid-row:2; }
 .home.bentohome .hsec[data-row="bento"] .htile.door{ grid-row:3; background:var(--m); overflow:hidden; }
-.home.bentohome .hcubo{ top:calc(var(--u)*7); height:calc(var(--u)*46); }
+/* (2026-12-16, the owner: "cubo should be lower on the left side": he stands level with the big games and the doors, not up by the top edge) */
+.home.bentohome .hcubo{ top:calc(var(--u)*30); height:calc(var(--u)*50); }
 /* one picture per door (the owner, 2026-12-16): its lead game's cover, whole; the group's colour only at the bottom, under its name */
 .htile.door .dcl{ position:absolute; inset:0; display:block; z-index:0; }
 .htile.door .dcl i{ position:absolute; inset:0; display:block; background:var(--m) center/cover no-repeat; }
@@ -631,3 +632,12 @@ body.remote .htile.kfocus{ outline:none; }
 .allgames .btn.homebtn.frost.agback.agup::before{ content:''; position:absolute; left:50%; top:58%; width:calc(var(--u)*2); height:calc(var(--u)*2); border:solid #fff; border-width:calc(var(--u)*.6) 0 0 calc(var(--u)*.6);
   border-radius:calc(var(--u)*.25); transform:translate(-50%,-50%) rotate(45deg); }
 .allgames.below .agtitle{ left:calc(var(--u)*5); }
+
+/* One sky from Home down to All games (2026-12-16, the owner: "the background changes too abruptly ... smooth and seamless both ways").
+   Going down, Home's land dusks into the same night blue as the grid below the box (and the top of All games) while it slides away, so the edge where the two pages meet is
+   blue on blue; coming back up, Home arrives in that blue and its land comes up out of it. The top of All games below Home is that same blue. */
+#ui.scroll-down > .screen.home.bentohome .hbgwrap::after{ opacity:1; transition:opacity .3s var(--ease); }
+#ui.scroll-down > .screen.home.bentohome .hdeco{ opacity:0; }
+#ui.scroll-up > .screen.home.bentohome:not(.ghost) .hbgwrap::after{ animation:duskaway .6s cubic-bezier(.45,0,.2,1) both; }
+@keyframes duskaway{ 0%,35%{ opacity:1; } 100%{ opacity:0; } }
+.allgames.below .aghead{ background:linear-gradient(180deg, #1a1730 0, #1a1730 80%, rgba(26,23,48,0) 100%); }

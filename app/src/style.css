@@ -997,6 +997,9 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 @keyframes scrollin-up{ from{ transform:translateY(100%); opacity:1; } to{ transform:translateY(0); opacity:1; } }
 @keyframes scrollaway-down{ from{ transform:translateY(0); } to{ transform:translateY(100%); } }
 @keyframes scrollin-down{ from{ transform:translateY(-100%); opacity:1; } to{ transform:translateY(0); opacity:1; } }
+/* (2026-12-16, the owner: "flashes white"): when the scroll ends and its class comes off, the new page must not fall back to screenin, which starts it again from nothing
+   (the paper showed for a frame). main.js marks it .scrollheld when the scroll is done: it keeps no entrance at all, as it is already whole. */
+#ui > .screen.scrollheld:not(.ghost){ animation:none; }
 /* an overlay going out fades with the same length it came in with (transition.js: fadeOutLayer); one that another replaced (Settings under Trusted phones) is hidden, and fades back when the top one closes */
 #ui > .screen.out{ animation:screenout var(--t-overlay) ease-out both; pointer-events:none; }
 #ui > .screen.under{ animation:screenout var(--t-overlay) ease-in both; pointer-events:none; }
