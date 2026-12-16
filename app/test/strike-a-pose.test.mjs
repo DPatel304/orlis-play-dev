@@ -138,7 +138,8 @@ test('a child who makes every shape fits every wall (a golden wall is two); a ch
   assert.equal(g.score[0], g.walls.length + gold, `fits every one of the ${g.walls.length} walls (${gold} golden)`);
   assert.ok(g.walls.length >= walls - 2 && g.walls.length <= walls + 2);
   assert.equal(g.score[1], 0, 'standing still fits nothing');
-  assert.equal(g.winner(), 0);
+  assert.equal(g.winner(), null, 'one team: no winner');
+  assert.equal(g.teamTotal(), g.score[0]);
   assert.deepEqual(g.tally().map(r => r.value), [g.score[0], 0]);
 });
 test('getting into the shape just before the wall arrives still fits (a moment early counts)', () => {
@@ -149,7 +150,8 @@ test('four children: four lanes, each judged on its own; draw() survives the res
   const g = playRound(4, (i, id) => (id && i % 2 === 0 ? anglesOf(id) : STAND));
   assert.ok(g.score[0] > 15 && g.score[2] > 15 && g.score[1] === 0 && g.score[3] === 0);
   assert.equal(new Set(g.laneOf.slice(0, 4)).size, 4, 'four lanes');
-  assert.equal(g.winner(), -1, 'a tie between the two who fitted');
+  assert.equal(g.winner(), null, 'one team: no winner');
+  assert.equal(g.teamTotal(), g.score.reduce((a, b) => a + b, 0));
   g.holdStep(1 / 30, W, H); g.draw(fakeCanvas(), W, H);
 });
 
@@ -236,15 +238,15 @@ test('four rig bodies who make the shapes score, each their own count, and the r
   const g = rigRound('4m', rig.BRAINS['strike-a-pose']);
   const sc = g.score.slice(0, 4), most = g.walls.length + g.walls.filter(w => w.gold).length;
   assert.ok(sc.every(v => v >= 8 && v <= most), 'every one fits plenty of walls: ' + sc + ' of ' + most);
-  assert.deepEqual(g.tally().map(r => r.value), sc, 'the results stand shows each child\'s own count');
-  const top = Math.max(...sc), w = g.winner();
-  assert.ok(w === -1 ? sc.filter(v => v === top).length > 1 : sc[w] === top, 'the winner is the one with the most');
+  assert.deepEqual(g.tally().map(r => r.value), sc, 'each child\'s own count is still kept');
+  const top = Math.max(...sc);
+  assert.equal(g.winner(), null, 'one team (the playtest, 2026-12-16): nobody wins'); assert.equal(g.teamTotal(), sc.reduce((a, b) => a + b, 0), 'the family\'s testers passed');
   assert.equal(g.value(), top);
   /* (2026-12-09: the review video's "0" was this: the rig had no Strike a Pose brain, so its bodies stood still and every wall boinged them) */
   const idle = rigRound('4m', null);
   assert.deepEqual(idle.score.slice(0, 4), [0, 0, 0, 0]);
   assert.deepEqual(idle.tally().map(r => r.value), [0, 0, 0, 0]);
-  assert.equal(idle.winner(), -1);
+  assert.equal(idle.winner(), null); assert.equal(idle.teamTotal(), 0);
 });
 
 /* ---------------------------------------------------------------- the toy factory (owner's pick, Look A, 2026-12-09) */

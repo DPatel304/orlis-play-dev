@@ -295,17 +295,13 @@ class HedgehogHollow {
     const rows = [];
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
       if (!this.score[i] && !this.seen[i]) continue;
-      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i] });
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i], quiet: true });
     }
     return rows;
   }
-  winner(){
-    const played = this.score.slice(0, this.players).map((s, i) => i).filter(i => this.score[i] > 0 || this.seen[i]);
-    if (played.length < 2) return null;
-    const top = Math.max(...played.map(i => this.score[i]));
-    const best = played.filter(i => this.score[i] === top);
-    return best.length > 1 ? -1 : best[0];
-  }
+  /* one team (the playtest of every game, 2026-12-16): no winner and no per-player stands; the stand shows every hedgehog bopped */
+  winner(){ return null; }
+  teamTotal(){ return this.bops; }
   summary(n){
     if (this.bops <= 0) return null;
     return `${n > 1 ? 'Together you' : 'You'} bopped ${this.bops} ${this.bops === 1 ? 'hedgehog' : 'hedgehogs'}${this.goldenBops ? ' and the golden one' : ''}`;

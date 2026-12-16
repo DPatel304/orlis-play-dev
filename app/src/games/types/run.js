@@ -470,11 +470,13 @@ class RunGame {
     const rows = [];
     for (let i = 0; i < this.players; i++){
       if (!this.score[i] && !(pose.players[i] && pose.players[i].present) && !this.auto) continue;
-      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i] });
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i], quiet: true });
     }
     return rows;
   }
   winner(){ return null; }                              /* a team game: nobody wins */
+  /* the team's number is the moments cleared together (the playtest, 2026-12-16: the per-player running points were all about the same, so the stands were a coin toss) */
+  teamTotal(){ return this.cleared.reduce((a, b) => a + b, 0); }
   value(){ return this.score.reduce((a, b) => a + b, 0); }
   summary(n){
     const off = this.offered.reduce((a, b) => a + b, 0), ok = this.cleared.reduce((a, b) => a + b, 0);
