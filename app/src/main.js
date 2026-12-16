@@ -264,11 +264,6 @@ addEventListener('orlistesting', (e) => {
   if (mode === 'menu') toMenu(false);
   toast(e.detail ? 'Test games are on' : 'Test games are off', { ms: 2500 });
 });
-/* the owner changed the theme focus (Settings > Testing): Home again, with only Spring and Summer games or with every theme */
-addEventListener('orlisfocus', (e) => {
-  if (mode === 'menu') toMenu(false);
-  toast(e.detail ? 'Spring and Summer games only' : 'Games from every theme', { ms: 2500 });
-});
 /* a grown-up chose which games show (Settings > Games > Choose games): Home again, with the games as chosen */
 addEventListener('orlishidden', () => { if (mode === 'menu') toMenu(false); });
 /* Create Pro: making games with Claude Code */
