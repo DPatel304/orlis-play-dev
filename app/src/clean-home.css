@@ -677,3 +677,18 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on, .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile[data-slot="big"].on{ transform:translateY(calc(var(--u)*-.6)); }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on{ scale:1; transform:translateY(calc(var(--u)*-.6)); }
 .home.bentohome.calm:not(.discover) .hsec .btn.htile.on{ transform:none; }
+
+/* ---------- Favorites and polish (the owner, 2026-12-16: "swap 'made by us' with favorites", "do all of your suggestions") ---------- */
+/* the Favorites tile in the box: not a game, so it does not look like one (no cover): a soft pink tile, a big heart, its name bottom left */
+.home.bentohome .hsec[data-row="bento"] .btn.htile.favt{ background:linear-gradient(150deg,#ff8fbf,#e0508f); }
+.htile.favt .fheart{ position:absolute; right:calc(var(--u)*2.6); top:50%; width:calc(var(--u)*11); height:calc(var(--u)*11); transform:translateY(-55%); color:#fff; opacity:.95; filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(120,20,60,.35)); }
+.htile.favt .fheart svg{ width:100%; height:100%; display:block; }
+.home.bentohome .hsec[data-row="bento"] .htile.favt .hname{ left:calc(var(--u)*2.4); right:auto; bottom:calc(var(--u)*2.2); top:auto; font:800 calc(var(--u)*3.6)/1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(120,20,60,.4); }
+/* names on the rows' tiles wrap to a second line instead of being cut off with "..." */
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.covered .hname{ white-space:normal; text-overflow:clip; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; font-size:calc(var(--u)*2.6); line-height:1.08; }
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.covered.hlong .hname{ font-size:calc(var(--u)*2.4); }
+/* a soft fade along the right edge under the box, so a row that goes on past the screen shows there is more */
+.home.bentohome.grows:not(.discover) .hbox::after{ content:''; position:absolute; right:0; top:calc(var(--u)*62); bottom:0; width:calc(var(--u)*10); z-index:6; pointer-events:none; background:linear-gradient(90deg, rgba(20,16,44,0), rgba(20,16,44,.55)); transition:top .35s var(--ease); }
+.home.bentohome.grows.hgrid:not(.discover) .hbox::after{ top:0; }
+/* no pale frosted panel behind Cubo (the button's own frosted look blurred the land behind him) */
+.home.bentohome .btn.hcubo{ -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }

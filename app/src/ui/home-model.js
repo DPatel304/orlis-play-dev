@@ -102,7 +102,7 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
      play  playItems() (the first may be Play again);  featured  the season's games (game objects);  wide  a game for the top spot, or null;  challenge  the Family challenge, or null */
 export const BENTO_SLOTS = ['big', 'top', 'm1', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 export const BOX_COLS = 60;
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [] } = {}){
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
@@ -118,7 +118,9 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
   else if (wide) take({ kind: 'game', g: wide }, 'top');
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
   if (!cont){ const n = next(); if (n) take({ kind: 'game', g: n.g }, 'm1'); }
-  { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'f1'); }
+  /* Favorites (the owner, 2026-12-16): a tile of its own under the wide spot, while the family has any; it goes down to the Favorites row */
+  if (fav && fav.length) out.push({ kind: 'fav', slot: 'f1', games: fav.slice(0, 4) });
+  else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'f1'); }
   /* the doors, sharing the bottom row evenly */
   const ds = doors.slice(0, 6), span = ds.length ? Math.floor(BOX_COLS / ds.length) : 0;
   ds.forEach((d, k) => out.push({ ...d, kind: 'door', slot: 'd' + (k + 1), cells: [k * span + 1, (k + 1) * span, 3, 3] }));
@@ -220,6 +222,30 @@ export function moodItems({ pool = [], played = {}, last = null, unique = false 
     if (home) gs = gs.filter(g => home.get(g.id) === m);
     out[m] = gs.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) }));
   }
+  return out;
+}
+
+/* Favorites (the owner, 2026-12-16: "swap 'made by us' with favorites"): the family's most played games on this TV, most plays first (then the latest played), up to `max`.
+   plays { id: n } counts every round started from Home; a family that played before the count existed has only `played` { id: when }: each of those counts once. */
+export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10 } = {}){
+  const n = (g) => plays[g.id] || (played[g.id] ? 1 : 0);
+  const seen = new Set();
+  return pool.filter(g => g && !g.discover && !seen.has(g.id) && seen.add(g.id) && n(g) > 0)
+    .sort((a, b) => (n(b) - n(a)) || ((played[b.id] || 0) - (played[a.id] || 0)) || String(a.name).localeCompare(String(b.name)))
+    .slice(0, max);
+}
+
+/* Home's section rows (the owner, 2026-12-16): the season's games, a row per mood, Favorites (in Made by us's old place), then each world. Each game is in only one of the group rows
+   (the season and the worlds keep theirs; the moods share the rest, moodItems' unique), so the rows are every game once; Favorites may repeat a game, as it is the family's own shortcut.
+     season { title, games } or null;  worlds [{ id, title, games }];  pool, played, last: for the mood rows;  fav: favouriteGames()'s list;  titles: { moodId: title } */
+export function homeGroups({ season = null, worlds = [], pool = [], played = {}, last = null, fav = [], titles = {}, favTitle = 'Favorites' } = {}){
+  const out = [], claimed = new Set(), game = (g) => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) });
+  if (season && season.games && season.games.length){ out.push({ key: 'season', title: season.title, items: season.games.map(game) }); season.games.forEach(g => claimed.add(g.id)); }
+  const ws = worlds.filter(w => w && w.games && w.games.length).map(w => { const gs = w.games.filter(g => !claimed.has(g.id)); gs.forEach(g => claimed.add(g.id)); return { key: 'world:' + w.id, title: w.title, items: gs.map(game) }; });
+  const moods = moodItems({ pool: pool.filter(g => g && !claimed.has(g.id)), played, last, unique: true });
+  for (const m of MOODS) if (moods[m] && moods[m].length) out.push({ key: m, title: titles[m] || TITLES[m] || m, items: moods[m] });
+  if (fav.length) out.push({ key: 'fav', title: favTitle, items: fav.map(game) });
+  for (const w of ws) if (w.items.length) out.push(w);
   return out;
 }
 
@@ -325,6 +351,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
     return { name: g.name, line: `${by ? `Sent by ${by}. ` : ''}Play it for 20 seconds with Try it, then approve it on the management page.`, players: null, cta: { label: 'Try it', icon: 'play' } };
   }
   if (item.kind === 'gift' && item.any) return { name: 'Any game', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'fav') return { name: 'Favorites', line: 'The games your family plays most', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'game' || item.kind === 'get' || item.kind === 'gift'){
     const g = item.g, lo = Math.min(g.minPlayers || 1, cap), hi = Math.min(g.maxPlayers || 4, cap);
     const players = g.passive ? null : { lo, hi };
