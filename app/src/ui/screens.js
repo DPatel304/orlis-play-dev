@@ -292,9 +292,9 @@ export function resultsStage(game, plan, o = {}){
 /* A card on the left, the paused game visible beside it: "Paused", the game's name, the time left, "Who's who?" (main.js puts it in the
    .pwho slot), and the big Keep playing and Home buttons with the hand ring. Cubo holds still on the right.
    left: seconds left in the round (none for an endless game). */
-export function pauseOverlay(game, left, onResume, onQuit, back = 'Home'){
+export function pauseOverlay(game, left, onResume, onQuit, back = 'Home', more = {}){
   const line = left == null || !isFinite(left) ? '' : `${Math.floor(left / 60)}:${String(Math.max(0, Math.floor(left % 60))).padStart(2, '0')} left`;
-  return pauseCard('Paused', game, line, onResume, onQuit, back);
+  return pauseCard('Paused', game, line, onResume, onQuit, back, '', more);
 }
 
 /* "Still there?": the pause card's look, for a game that nobody has moved in for a minute. The game waits (main.js); the card goes
@@ -303,17 +303,19 @@ export function stillOverlay(game, onResume, onQuit, back = 'Home'){
   return pauseCard('Still there?', game, 'Wave or step back in to carry on', onResume, onQuit, back, 'still');
 }
 
-/* "Quit Orlis?" (the owner, 2026-12-15: "there's no way to exit Orlis. When I hit esc, it should bring up a menu asking to quit"): the pause
-   card's look over Home, Cubo waving goodbye. Keep playing comes first and is the one lit, so a child pressing OK by accident stays; Quit
-   closes the Windows app. Back again closes the card (main.js). */
-export function quitOverlay(onStay, onQuit){
+/* The Esc menu over Home (the owner, 2026-12-15: "When I hit esc, it should bring up a menu asking to quit"; 2026-12-16: "when I press esc, it should
+   show 'home' 'settings' and 'quit'"): the pause card's look, Cubo waving. Home comes first and is the one lit - on Home it just closes the card,
+   so a child pressing OK by accident stays; Settings opens Settings; Quit (only in the Windows app: onQuit null hides it) closes the app.
+   Back again closes the card (main.js). */
+export function quitOverlay(onStay, onQuit, onSettings = null){
   const { s, c } = card('dim pause quitcard');
   const hero = h('div', 'gbcubo'); c.appendChild(hero); cubo(hero, { pose: 'wave' });
-  c.appendChild(orlisWord('Quit Orlis?'));
-  const p = h('p', 'gleft'); p.textContent = 'See you next time!'; c.appendChild(p);
+  c.appendChild(orlisWord('Menu'));
   const row = h('div', 'btnrow'), bar = h('div', 'rbar');
-  const stay = bigButton('play', 'Keep playing', 'go focus', onStay);
-  row.append(stay, bigButton('close', 'Quit', 'ghost', onQuit));
+  const stay = bigButton('house', 'Home', 'go focus', onStay);
+  row.appendChild(stay);
+  if (onSettings) row.appendChild(bigButton('gear', 'Settings', 'ghost', onSettings));
+  if (onQuit) row.appendChild(bigButton('close', 'Quit', 'ghost', onQuit));
   bar.appendChild(row); c.appendChild(bar);
   /* a click on the veil, outside the card, stays too */
   s.addEventListener('pointerdown', (e) => { if (e.target === s) onStay(); });
@@ -329,7 +331,7 @@ export function orlisWord(text, tag = 'div'){
 }
 export function setWord(w, text){ w.setAttribute('data-t', text); const s = w.querySelector('span'); if (s) s.firstChild ? (s.firstChild.nodeValue = text) : (s.textContent = text); }
 /* (0102) Cubo small above, the big word, the game's name and the line (the time left, or the card's own), then Keep playing (dark) and Home on the results stage's cream bar. */
-function pauseCard(word, game, line, onResume, onQuit, back, extra = ''){
+function pauseCard(word, game, line, onResume, onQuit, back, extra = '', more = {}){
   const { s, c } = card('dim pause' + (extra ? ' ' + extra : ''));
   s.style.setProperty('--accent', game.accent);
   const hero = h('div', 'gbcubo'); c.appendChild(hero); cubo(hero, { pose: 'freeze' });      /* Cubo holds still */
@@ -339,6 +341,9 @@ function pauseCard(word, game, line, onResume, onQuit, back, extra = ''){
   c.appendChild(h('div', 'pwho'));
   const row = h('div', 'btnrow'), bar = h('div', 'rbar');
   row.append(bigButton('play', 'Keep playing', 'go', onResume), bigButton('house', back, 'ghost', onQuit));
+  /* the Esc menu's other two, on the pause card (2026-12-16): Settings over the paused game, and Quit in the Windows app */
+  if (more.onSettings) row.appendChild(bigButton('gear', 'Settings', 'ghost', more.onSettings));
+  if (more.onExit) row.appendChild(bigButton('close', 'Quit', 'ghost', more.onExit));
   bar.appendChild(row); c.appendChild(bar);
   return s;
 }
