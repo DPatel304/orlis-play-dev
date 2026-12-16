@@ -51,6 +51,7 @@ import { cuboFigure } from './avatar-art.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
+import { FILES as ART } from './art-slots.js';
 import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { sectionsOf, doorItems } from './all-games-model.js';
@@ -319,6 +320,14 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const fillFan = (fan, games) => [...fan.children].forEach((m, k) => { const e = games[k] && squareOf(games[k]); if (e && e.cover) m.style.backgroundImage = `url(${e.cover})`; });
   /* a door's four little covers, once each square cover is made (repaint() calls this again as each one is) */
   const fillDoor = (t) => [...t.dcl.children].forEach((m, k) => { const g = t.item.games[k], e = g && squareOf(g); if (e && e.cover) m.style.backgroundImage = `url(${e.cover})`; });
+  /* Made by us's door is the painted playroom (the owner, 2026-12-16): its wall, a strip of floor, the blocks and the teddy (art slots, so a swapped picture follows) */
+  const playroomDoor = () => {
+    const sc = h('span', 'dscene'); sc.setAttribute('aria-hidden', 'true');
+    const u = (n) => ART[n] ? `url(${ART[n]})` : 'none';
+    sc.style.backgroundImage = `${u('floor-playroom')}, ${u('wall-playroom')}`;
+    for (const [n, cls] of [['toy-blocks', 'dblocks'], ['playroom-teddy', 'dteddy']]) if (ART[n]){ const im = h('img', cls); im.src = ART[n]; im.alt = ''; im.draggable = false; sc.appendChild(im); }
+    return sc;
+  };
   const makeTile = (item) => {
     const el = button('', 'htile ' + item.kind + ' sq');
     el.appendChild(h('i', 'tdim'));
@@ -358,12 +367,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.classList.add('bento', 'gbox'); el.querySelector('.hname').textContent = item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`;
       el.appendChild(presentEl({ n: 1 }));
     } else if (item.kind === 'door'){
-      /* a world door (2026-12-15): its group's colour, the first four of its games' covers, how many games, its name, and how many are new */
+      /* a world door (2026-12-15): its group's colour, ONE picture (the owner, 2026-12-16, "go with one picture": its lead game's cover; Made by us, the painted playroom),
+         its name, and how many are new. No count of its games (the owner: "I don't want to say '4 games'"). */
       el.classList.add('door'); el.style.setProperty('--m', color(SECTION_DOT[item.sec] || 'touch.lagoon')); el.querySelector('.hname').textContent = item.title;
-      const cl = h('span', 'dcl'); cl.setAttribute('aria-hidden', 'true'); for (let k = 0; k < 4; k++) cl.appendChild(h('i')); el.appendChild(cl); t.dcl = cl; fillDoor(t);
-      const n = h('span', 'dn'); n.textContent = item.make ? 'Make a game' : (item.n === 1 ? '1 game' : `${item.n} games`); el.appendChild(n);
+      if (item.sec === 'made'){ el.classList.add('made'); el.appendChild(playroomDoor()); }
+      else { const cl = h('span', 'dcl'); cl.setAttribute('aria-hidden', 'true'); cl.appendChild(h('i')); el.appendChild(cl); t.dcl = cl; fillDoor(t); }
       if (item.fresh) el.insertAdjacentHTML('beforeend', `<span class="newtag">${item.fresh === 1 ? 'New' : `${item.fresh} new`}</span>`);
-      el.setAttribute('aria-label', `${item.title}: ${n.textContent}`);
+      el.setAttribute('aria-label', item.make ? `${item.title}: Make a game` : item.title);
     } else if (item.kind === 'all'){
       el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
     } else if (item.kind === 'challenge'){
