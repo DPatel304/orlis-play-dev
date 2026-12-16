@@ -8,7 +8,7 @@ import { faceOf } from './avatar-maker.js';
 import { openTrustedPhones } from './trusted-phones.js';
 import { createTrust } from '../session/trust.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
-import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch } from './testing.js';
+import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, shortRoundsOn, setShortRounds, SHORT_ROUND_SECS } from './testing.js';
 import { setCamPlace } from '../tracking/switches.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
@@ -425,6 +425,13 @@ function settings(onRecalibrate){
     tmark();
     hint = 'Adds the test games to My library.';
     row('Test games', tseg);
+    /* Short rounds: every round about 20 s, for a quick playtest of all the games (ui/testing.js); off unless turned on, kept on this PC */
+    const rseg = h('div', 'seg'), SR = [[false, 'Off'], [true, 'On']];
+    const rmark = () => SR.forEach(([v], i) => rseg.children[i].classList.toggle('chosen', shortRoundsOn() === v));
+    for (const [v, name] of SR) rseg.appendChild(small(name, () => { if (shortRoundsOn() === v) return; sfx.select?.(); setShortRounds(v); rmark(); }, 'hands'));
+    rmark();
+    hint = `Every round lasts about ${SHORT_ROUND_SECS} seconds, for a quick playtest. Games with no clock end after ${SHORT_ROUND_SECS} seconds of play.`;
+    row('Short rounds', rseg);
     /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
     hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning({ under: s }); }, 'hands'));

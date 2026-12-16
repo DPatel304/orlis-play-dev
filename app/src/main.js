@@ -6,6 +6,7 @@ import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
+import { shortRound } from './ui/testing.js';
 import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
 import { appMode } from './ui/mode.js';
@@ -83,6 +84,7 @@ addEventListener('resize', resize); resize();
 /* ---------- router ---------- */
 let scene = null, mode = 'boot';
 let game = null, inst = null, players = 1, roundLeft = 0, played = 0;
+let shortPlan = null;      /* (this round's Short rounds plan, ui/testing.js: null in every family round) */
 let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
@@ -455,6 +457,9 @@ function startRound(){
   const cover = launch.takeCover();
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
+  /* Short rounds (Settings > Testing, the owner's quick playtest): a timed game's clock starts at 20 s; a game with no clock is ended after 20 s of play */
+  shortPlan = account.isOwner ? shortRound(game) : null;
+  if (shortPlan && shortPlan.secs) roundLeft = shortPlan.secs;
   played = 0;
   /* the last ten seconds, "Finished!" and the hold before the end (0087); a game that hides its clock, or has none, ends as before */
   fadeResults = false; roundEnd = makeRoundEnd();
@@ -476,6 +481,7 @@ function beginPlay(){
   /* what How to play showed is not shown again over the opening of play (the game's own first words would arrive big in the middle: they have arrived) */
   opening = new Opening(start ? start.hw : null);
   if (start && start.hw && start.hw.text){ hud.introText = start.hw.text; hud.introDone = true; hud.spoken = true; }
+  if (shortPlan) toast(`Short round: ${shortPlan.secs || shortPlan.cutAt} seconds (Settings > Testing)`, { ms: 2500 });
   music.start(game.music);
   /* (a game that sets its own music level from the start) */
   music.intensity(inst.mood != null ? inst.mood : game.loud ? 0.85 : 0.15);
@@ -926,6 +932,7 @@ function frame(now){
       : 0.2 + 0.72 * Math.min(1, (done - 30) / Math.max(1, game.secs - 40)));
     /* the end (0087, 0103): the shell's clock decides for a timed game that shows it; a game's own `over` at the round length must not skip "Finished!" (roundEndFrame, round-end.js) */
     if (roundEndFrame(roundEnd, { over: !!inst.over, left: roundLeft, dt, finishLine: !!game.finishLine })) endRound();
+    else if (shortPlan && shortPlan.cutAt && played >= shortPlan.cutAt){ shortPlan = null; endRound(); }   /* (Short rounds: a game with no clock ends here) */
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
