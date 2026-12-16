@@ -17,6 +17,10 @@
 
    A star is for dancing and then freezing: a player who stood still all along
    (no dancing in the few seconds before the music stopped) gets no star.
+   A star for each frozen hand (the playtest, 2026-12-16): each hand is judged
+   on its own wrist and the body (head, shoulders, hips), so a wobbly arm loses
+   only that hand's star - a little one who wobbles still earns one, and can
+   keep up with a grown-up. A wobble of the body loses both.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
 import { color, alpha, Juice, clamp, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic } from '../../../kit/index.js';
 
@@ -43,6 +47,8 @@ const FIRST_DANCE = 7;
    pops up over the player's head and floats away over STAR_SECS */
 export const FREEZE_WORD = 2.2, BEAR_JUMP = 0.14, STAR_SECS = 1.5;
 const POINTS = [0, 11, 12, 15, 16, 23, 24];
+/* the body's points (no wrists), and each hand's wrist: left, right */
+const BODY = [0, 11, 12, 23, 24], WRISTS = [15, 16];
 
 export default {
   id: 'sleepy-bear', moods: ['move', 'versus'], unit: 'stars', name: 'Sleepy Bear', stars: 1, accent: color('fur.brown'), secs: ROUND,
@@ -50,6 +56,19 @@ export default {
   moves: ['dance'],
   create(n){ return new SleepyBear(n); }
 };
+
+/* How much each of a player's hands is moving: [left, right], each the faster of its wrist and the body's points
+   (so a wobble of the body counts for both hands), in screen widths a second; the mouse's hands' own speeds. */
+export function handMotionOf(p, prev, dt){
+  if (!p || !p.present) return [0, 0];
+  if (p.lm && prev){
+    const sp = (i) => { const a = p.lm[i], b = prev[i]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) / Math.max(dt, 1 / 120) : 0; };
+    const body = Math.max(0, ...BODY.map(sp));
+    return WRISTS.map(w => Math.max(body, sp(w)));
+  }
+  const h = p.hands || {};
+  return [(h.left && h.left.speed) || 0, (h.right && h.right.speed) || 0];
+}
 
 /* How much a player is moving, from their landmarks between two frames
    (or their hands, when there are no landmarks - the mouse). */
@@ -75,8 +94,12 @@ class SleepyBear {
     const each = (v) => Array.from({ length: MAX_PLAYERS }, () => v);
     this.score = each(0);          /* stars: good freezes */
     this.move = each(0);           /* smoothed movement */
-    this.frost = each(0);          /* 0..1: how frozen their hands look */
-    this.caught = each(false);     /* wobbled this freeze */
+    this.frost = each(0);          /* 0..1: how frozen their hands look (the more frozen hand) */
+    this.caught = each(false);     /* wobbled this freeze (either hand) */
+    const two = (v) => Array.from({ length: MAX_PLAYERS }, () => [v, v]);
+    this.hmove = two(0);           /* each hand's smoothed movement: [left, right] */
+    this.hfrost = two(0);          /* each hand's frost, 0..1 */
+    this.hcaught = two(false);     /* each hand wobbled this freeze */
     this.act = each(0);            /* seconds of dancing in the last few (leaky) */
     this.danced = each(false);     /* was dancing when the music stopped: only they can earn the star */
     this.wob = each(0);            /* seconds left of this player's "Wobble!" */
@@ -104,7 +127,8 @@ class SleepyBear {
     /* everyone's movement */
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
-      const m = motionOf(p, this.prev[i], dt);
+      const m = motionOf(p, this.prev[i], dt), hm = handMotionOf(p, this.prev[i], dt);
+      for (let k = 0; k < 2; k++) this.hmove[i][k] = p && p.present ? this.hmove[i][k] + (hm[k] - this.hmove[i][k]) * Math.min(1, dt * 6) : 0;
       this.prev[i] = p && p.present && p.lm ? p.lm.map(k => ({ x: k.x, y: k.y })) : null;
       this.move[i] += (m - this.move[i]) * Math.min(1, dt * 6);
       if (!p || !p.present) this.move[i] = 0;
@@ -124,7 +148,7 @@ class SleepyBear {
       if (this.noteT <= 0){ this.noteT = 0.45 + Math.random() * 0.3; this.notes.push({ x: 0.15 + Math.random() * 0.55, y: 0.75, vy: -0.09 - Math.random() * 0.04, ph: Math.random() * 6, age: 0 }); }
       this.bear.snore -= dt;
       if (this.bear.snore <= 0){ this.bear.snore = 3 + Math.random() * 2; sfx.snore?.(); }
-      for (let i = 0; i < this.players; i++) this.frost[i] = Math.max(0, this.frost[i] - dt * 2);
+      for (let i = 0; i < this.players; i++){ for (let k = 0; k < 2; k++) this.hfrost[i][k] = Math.max(0, this.hfrost[i][k] - dt * 2); this.frost[i] = Math.max(...this.hfrost[i]); }
       /* (no freeze that the round would cut short) */
       if (this.left <= 0 && !this.over){ if (ROUND - this.t >= FREEZE[0] + 1) this._freeze(); else this.left = 1; }
     } else {
@@ -134,10 +158,13 @@ class SleepyBear {
       for (let i = 0; i < this.players; i++){
         const p = pose.players[i];
         if (!p || !p.present || !graced) continue;
-        if (this.caught[i]) continue;
         if (!this.danced[i]) continue;          /* (stood still all along: nothing to freeze from) */
-        if (this.move[i] < this.k.still) this.frost[i] = Math.min(1, this.frost[i] + dt * 0.9);
-        else if (this.move[i] > WOBBLE){ this._wobble(i); }
+        for (const k of this._hands()){
+          if (this.hcaught[i][k]) continue;
+          if (this.hmove[i][k] < this.k.still) this.hfrost[i][k] = Math.min(1, this.hfrost[i][k] + dt * 0.9);
+          else if (this.hmove[i][k] > WOBBLE) this._wobble(i, k);
+        }
+        this.frost[i] = Math.max(...this.hfrost[i]);
       }
       if (this.left <= 0) this._dance();
     }
@@ -162,22 +189,26 @@ class SleepyBear {
     this.phase = 'freeze'; this.inPhase = 0;
     this.left = (FREEZE[0] + Math.random() * (FREEZE[1] - FREEZE[0])) * this.k.freeze;
     this.caught.fill(false);
+    for (const h of this.hcaught) h.fill(false);
     for (let i = 0; i < MAX_PLAYERS; i++) this.danced[i] = this.act[i] >= DANCED;
     music.hold(true);
     sfx.startle?.(); this.j.kick(7);
     this.say = { text: '', t: 0 };               /* (FREEZE! is the big moment now, hud().moment: no small bubble under it) */
   }
   _dance(){
-    /* everyone who held still gets a star */
+    /* a star for each hand that held still */
     let still = 0;
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
-      if (p && p.present && this.danced[i] && !this.caught[i] && this.frost[i] > 0.6){
+      if (!p || !p.present || !this.danced[i]) continue;
+      const won = this._hands().filter(k => !this.hcaught[i][k] && this.hfrost[i][k] > 0.6);
+      const h = won.length && p.lm ? headOf(p.lm) : p.centre ? { x: p.centre.x, y: p.centre.y - 0.2 } : { x: 0.5, y: 0.4 };
+      won.forEach((k, n) => {
         this.score[i]++; still++;
-        const h = p.lm ? headOf(p.lm) : { x: p.centre.x, y: p.centre.y - 0.2 };
-        this.stars.push({ i, x: h.x, y: h.y - 0.12, t: 0 });
-        this.j.burst(h.x * (this.dims ? this.dims.W : 1920), (h.y - 0.12) * (this.dims ? this.dims.H : 1080), color('ui.gold'), 14, 0.9);
-      }
+        const x = h.x + (won.length > 1 ? (n ? 0.045 : -0.045) : 0);
+        this.stars.push({ i, x, y: h.y - 0.12, t: 0 });
+        this.j.burst(x * (this.dims ? this.dims.W : 1920), (h.y - 0.12) * (this.dims ? this.dims.H : 1080), color('ui.gold'), 14, 0.9);
+      });
     }
     if (still) sfx.gold?.(); else sfx.yawn?.();
     this.phase = 'dance'; this.inPhase = 0;
@@ -186,8 +217,11 @@ class SleepyBear {
     music.hold(false);
     this.say = still ? { text: 'Hooray! Dance!', t: 0 } : { icon: 'musicnote', text: 'Dance!', t: 0 };
   }
-  _wobble(i){
-    this.caught[i] = true; this.frost[i] = 0; this.wob[i] = WOBBLE_SHOW;
+  /* the hands a player is judged on: both, or the mouse's one */
+  _hands(){ return pose.mouse.active ? [1] : [0, 1]; }
+  _wobble(i, k){
+    this.hcaught[i][k] = true; this.hfrost[i][k] = 0; this.frost[i] = Math.max(...this.hfrost[i]);
+    this.caught[i] = true; this.wob[i] = WOBBLE_SHOW;
     const b = this.bear;
     if (b.grumble <= 0){ b.grumble = 1.2; b.roll = 1; sfx.grumble?.(); }
   }
@@ -205,8 +239,10 @@ class SleepyBear {
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
       if (!p || !p.present || this.frost[i] < 0.05) continue;
-      const hands = pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right];
-      for (const h of hands) frost(c, h.x * W, h.y * H, H * 0.03, this.frost[i], this.t);
+      for (const k of this._hands()){
+        const h = k ? p.hands.right : p.hands.left;
+        if (h && this.hfrost[i][k] >= 0.05) frost(c, h.x * W, h.y * H, H * 0.03, this.hfrost[i][k], this.t);
+      }
     }
     /* each player's own "Wobble!", above their head, in their colour */
     for (let i = 0; i < this.players; i++){

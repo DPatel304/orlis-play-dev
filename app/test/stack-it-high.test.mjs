@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock } from '../src/games/stack-it-high/game.js';
+import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock, LINE, lineY } from '../src/games/stack-it-high/game.js';
 import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-it-high/blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
@@ -442,4 +442,22 @@ test('a block put down by a player who has since left is not credited to their e
 test('little hands: a hand counts as on a block a little way off its side (the playtest, 2026-12-16)', async () => {
   const { NEAR } = await import('../src/games/stack-it-high/game.js');
   assert.ok(NEAR >= 0.08, 'NEAR ' + NEAR);
+});
+
+test('a height line to build to: it starts 3 blocks up, cheers and moves up when a building reaches it, and stays under the ceiling (the playtest, 2026-12-16)', () => {
+  assert.deepEqual(LINE.goals, [3, 4, 5]);
+  for (const n of LINE.goals) assert.ok(lineY(n) > CEILING && lineY(n) < GROUND, 'line ' + n + ' is in the sky, under the ceiling');
+  const h = start(1);
+  assert.equal(h.goal, 0);
+  const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop(){} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  h.draw(ctx, W, H);
+  for (let n = 0; n < 3; n++){
+    const b = stand(h, 'cube', 1.5); h.yard.lift(b, 0); h.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, vx: 0, vy: 0 };
+    b.from = { X: 1.5, Y: 0.8 }; b.X = 0.5; b.Y = 0.2; b.state = 'held';
+    h.yard.drop(b); h.hold[0] = null; run(h, 4);
+    if (n === 1) assert.equal(h.goal, 0, 'two tall is not there yet');
+  }
+  assert.equal(h.peak, 3); assert.equal(h.goal, 1, 'reached: the line moves up to 4');
+  h.draw(ctx, W, H);
+  h.goal = LINE.goals.length; h.draw(ctx, W, H);
 });

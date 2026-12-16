@@ -197,3 +197,4 @@ Date: YYYY-MM-DD
 | 0177 | Every game shows all year round: the Spring and Summer theme focus is removed | Accepted |
 | 0178 | Ninja Course's camera comes in so runners are big enough on a TV (amends 0127's zoom) | Accepted |
 | 0179 | Tunings from the all-games playtest that change earlier owner calls (Paint Plane, Sky Painter, Big Swing, Snowman Rescue, Cubo's Board Game) | Accepted |
+| 0180 | Play fixes from the all-games playtest: Sleepy Bear's star per frozen hand, Mirror Me's no star for standing still, Garden Grow keeps growing, Stack It High's height line | Accepted |

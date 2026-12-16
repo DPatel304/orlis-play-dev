@@ -54,6 +54,10 @@ export const LEAN = { side: 0.35 };
 /* the garden: rows of flower spots (front to back): where a flower's foot stands and how tall it is open, as shares of H; spots are SPACE of W apart */
 export const ROWS = [{ y: 0.975, h: 0.2 }, { y: 0.905, h: 0.17 }, { y: 0.845, h: 0.145 }, { y: 0.795, h: 0.12 }];
 export const SPACE = 0.062;
+/* a full garden keeps growing upward (the playtest, 2026-12-16: full by 0:45, then nothing new to see): each bloom again makes a flower
+   GROW.step of its height taller, up to GROW.max times, so by the finale the garden stands tall into the sky */
+export const GROW = { step: 0.12, max: 6 };
+export const tallness = (s) => 1 + Math.min(GROW.max, s.extra || 0) * GROW.step;
 export const PETALS = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.bubblegum', 'touch.tangerine', 'touch.skyBlue'];
 /* the goal bar: full at GOAL[n - 1] flowers (the team's, together) */
 export const GOAL = [20, 34, 46, 56];
@@ -231,7 +235,7 @@ class GardenGrow {
   /* where child i's cloud is heading: over the flower it will water next (null: nothing to water) */
   aim(i){ const [x0, x1] = this.lane(i), s = this._target(x0, x1, this.cx[i] ?? (x0 + x1) / 2, false); return s ? s.x : null; }
   /* where a spot's flower top is (share of H), for the rain to land on */
-  _flowerTop(s){ const r = ROWS[s.row]; return r.y - r.h * [0.46, 0.8, 1][this.stage(s)] * 0.9; }
+  _flowerTop(s){ const r = ROWS[s.row]; return r.y - r.h * tallness(s) * [0.46, 0.8, 1][this.stage(s)] * 0.9; }
   /* the flower to water in [x0, x1]: the one that has drunk the most, then the nearest the cloud (at), front rows first; with none growing, a
      new sprout comes up near the cloud (grow false: only look) */
   _target(x0, x1, at = (x0 + x1) / 2, grow = true){
@@ -252,11 +256,17 @@ class GardenGrow {
     return null;   /* (full: the rain makes the open flowers bloom again in place, _rebloom) */
   }
   /* a full part of the garden: the rain fills the open flower nearest the cloud, and when it has drunk a whole flower's worth it blooms again
-     where it stands (a bounce, the chime, a little bigger), never going back to a bud */
+     where it stands (a bounce, the chime, a little taller: GROW), never going back to a bud */
   _rebloom(i, amt){
     const [x0, x1] = this.lane(i), at = this.cx[i] ?? (x0 + x1) / 2;
     let best = null;
-    for (const s of this.spots) if (s.on && s.water >= 1 && s.x >= x0 && s.x < x1 && (!best || s.extra < best.extra || (s.extra === best.extra && Math.abs(s.x - at) < Math.abs(best.x - at)))) best = s;
+    /* the open flower nearest the cloud that can still grow taller (so a child sees the flowers under their cloud shoot up); all at their tallest:
+       the least grown */
+    const d = (s) => Math.abs(s.x - at) + s.row * 0.01;
+    for (const s of this.spots) if (s.on && s.water >= 1 && s.x >= x0 && s.x < x1){
+      const room = s.extra < GROW.max, broom = best && best.extra < GROW.max;
+      if (!best || (room && !broom) || (room === broom && (room ? d(s) < d(best) : s.extra < best.extra))) best = s;
+    }
     if (!best) return;
     this.more[i] += amt;
     if (this.more[i] >= 1){ this.more[i] = 0; best.extra++; best.pop = 1; this._bloom(best, i); }
@@ -329,7 +339,7 @@ class GardenGrow {
     for (let row = ROWS.length - 1; row >= 0; row--){
       for (const s of this.spots){
         if (!s.on || s.row !== row) continue;
-        const x = s.x * W, y = ROWS[row].y * H, h = ROWS[row].h * H * (1 + Math.min(2, s.extra) * 0.08);
+        const x = s.x * W, y = ROWS[row].y * H, h = ROWS[row].h * H * tallness(s);
         const sway = (this.reduced ? 0 : Math.sin(t * 1.2 + s.ph) * 0.04) + gust * 0.18;
         flower(c, x, y, this.stage(s), h, s.col, { pop: s.pop, sway, glow: t >= FINALE ? 0.5 : 0, turn });
       }
