@@ -4,6 +4,39 @@
 import { color, alpha, pic, aiOn, drawPic, body, crew } from '../../../kit/index.js';
 import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
 
+/* an egg sits on every space (the playtest, 2026-12-16: the board was plain, with nothing on the spaces to aim for): landing pops it off (into the child's
+   basket) and a new one grows back over EGG_BACK seconds; a big basket of eggs stands where everyone begins. EGG_H: an egg's height (board units). */
+export const EGG_BACK = 3, EGG_H = 0.85;
+const EGG_TINTS = [0, 0.12, -0.1, 0.06], EGG_COLS = ['touch.bubblegum', 'touch.sunflower', 'touch.skyBlue', 'touch.mint', 'touch.tangerine', 'touch.cherry'];
+/* a painted Spring egg, standing: its colour, a white zigzag band and a shine (h: its height in pixels, (x, y) its middle) */
+function springEgg(c, x, y, h, n){
+  const w = h * 0.74, ink = color('shade.ink');
+  c.save(); c.translate(x, y);
+  const shape = () => { c.beginPath(); c.moveTo(0, -h / 2); c.bezierCurveTo(w * 0.62, -h / 2, w * 0.56, h / 2, 0, h / 2); c.bezierCurveTo(-w * 0.56, h / 2, -w * 0.62, -h / 2, 0, -h / 2); c.closePath(); };
+  shape(); c.fillStyle = color(EGG_COLS[n % EGG_COLS.length]); c.fill();
+  c.save(); shape(); c.clip();
+  c.strokeStyle = color('earth.snow'); c.lineWidth = Math.max(1.5, h * 0.09); c.lineJoin = 'round'; c.beginPath();
+  for (let q = 0; q <= 6; q++){ const px = -w / 2 + q * w / 6, py = h * 0.06 + (q % 2 ? -h * 0.07 : h * 0.07); q ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+  c.fillStyle = alpha('earth.snow', 0.55); c.beginPath(); c.ellipse(-w * 0.16, -h * 0.2, w * 0.09, h * 0.12, -0.4, 0, 7); c.fill();
+  c.restore();
+  shape(); c.lineWidth = Math.max(1.5, h * 0.045); c.strokeStyle = ink; c.stroke();
+  c.restore();
+}
+/* the big basket of eggs where everyone begins: a woven brown basket with a handle, eggs heaped in it */
+function eggBasket(c, x, y, h){
+  const w = h * 1.25, ink = color('shade.ink'), lw = Math.max(2, h * 0.03);
+  c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.strokeStyle = color('earth.bark'); c.lineWidth = h * 0.07; c.beginPath(); c.ellipse(0, -h * 0.42, w * 0.42, h * 0.5, 0, Math.PI, 0); c.stroke();
+  c.strokeStyle = ink; c.lineWidth = lw; c.beginPath(); c.ellipse(0, -h * 0.42, w * 0.42 + h * 0.035, h * 0.5 + h * 0.035, 0, Math.PI, 0); c.stroke();
+  for (let n = 0; n < 6; n++) springEgg(c, (n - 2.5) * w * 0.15, -h * 0.47 - (n % 2) * h * 0.1, h * 0.36, n + 1);
+  c.beginPath(); c.moveTo(-w / 2, -h * 0.45); c.lineTo(w / 2, -h * 0.45); c.lineTo(w * 0.38, 0); c.quadraticCurveTo(0, h * 0.08, -w * 0.38, 0); c.closePath();
+  c.fillStyle = color('earth.bark'); c.fill(); c.lineWidth = lw; c.strokeStyle = ink; c.stroke();
+  c.save(); c.clip(); c.strokeStyle = alpha('earth.sand', 0.7); c.lineWidth = h * 0.035;
+  for (let r = 1; r < 4; r++){ c.beginPath(); c.moveTo(-w / 2, -h * 0.45 + r * h * 0.11); c.lineTo(w / 2, -h * 0.45 + r * h * 0.11); c.stroke(); }
+  c.restore();
+  c.fillStyle = color('touch.bubblegum'); c.beginPath(); c.roundRect(-w * 0.52, -h * 0.5, w * 1.04, h * 0.1, h * 0.05); c.fill(); c.stroke();
+  c.restore();
+}
 export const K = 0.62, E = 0.8;                  /* the angle: how much Z shrinks, and how much height lifts */
 const X0 = -20, X1 = 20, Z0 = -13, Z1 = 13, SB = 96;   /* the baked picture: the world it covers, and its pixels a board unit */
 
@@ -80,9 +113,18 @@ export class View25D {
     /* the standing things and the Cubos, back to front */
     const list = [];
     for (const f of this.scenery) if (f.kind !== 'flat') list.push({ z: f.kind === 'fly' ? f.Z + 5 : f.Z, f });
+    for (const sp of this.board.spaces) if (!sp.ground) list.push({ z: sp.Z - 0.02, sp });
+    const st = this.board.spaces.find(sp => sp.ground); if (st) list.push({ z: st.Z - 0.2, basket: st });
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
+      if (it.sp){ const sp = it.sp, gone = scene.taken && scene.taken[sp.i] != null ? (scene.now ?? scene.t) - scene.taken[sp.i] : Infinity;
+        const g = gone < 0.25 ? 0 : Math.min(1, (gone - 0.25) / (EGG_BACK - 0.25)), k = g * g * (3 - 2 * g); if (k <= 0.02) continue;
+        const [x, y] = this.P(sp.X, sp.Z, elev(sp.X, sp.Z)), h = EGG_H * s * E * k, bob = Math.sin(scene.t * 2 + sp.i) * h * 0.03;
+        c.save(); c.translate(x, y - h * 0.42 + bob); c.rotate(EGG_TINTS[sp.i % 4] * 1.5); springEgg(c, 0, 0, h, sp.i); c.restore(); continue; }
+      if (it.basket){ const b = it.basket, [x, y] = this.P(b.X - 2.1, b.Z - 0.2, elev(b.X, b.Z)), h = 1.5 * s * E;
+        c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x, y, h * 0.5, h * 0.14, 0, 0, 7); c.fill();
+        eggBasket(c, x, y, h * 0.8); continue; }
       if (it.f){ const f0 = it.f, fl = f0.kind === 'fly' ? flyAt(f0, scene.t) : null, f = fl ? { ...f0, X: fl.X, Z: fl.Z, flip: fl.flip, id: fl.id } : f0, alt = fl ? fl.alt : 0;
         const [gx, gy] = this.P(f.X, f.Z, elev(f.X, f.Z)), [x, y] = this.P(f.X, f.Z, elev(f.X, f.Z) + alt);
         if (!f.noShadow){ c.fillStyle = alpha('shade.shadow', f.kind === 'fly' ? 0.1 : 0.18); c.beginPath(); c.ellipse(gx, gy, f.h * s * 0.25, f.h * s * 0.08, 0, 0, 7); c.fill(); }
