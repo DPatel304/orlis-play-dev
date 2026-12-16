@@ -18,22 +18,30 @@
      GET  /api/admin/assets/feedback.txt  "Copy for Claude" on the review page: one prompt with every asset the owner wrote feedback on or
                                         marked Not now, grouped by game, with where each lives and which games use it */
 import { Fail, Raw } from './http.js';
-import { CATALOGUE, PICTURES } from './assets-catalogue.gen.js';
-import { MEDIA, MEDIA_FILES, GAME_NAMES } from './assets-media.gen.js';
-import { SCENES } from './assets-scenes.gen.js';
+
+/* The pictures, sounds and frames are about 17 MB of code (the .gen.js files), and only the owner's asset review page uses them: they are
+   loaded the first time that page asks (assetsData()), not when the server starts, so the server stays small the rest of the time. */
+let CATALOGUE, PICTURES, MEDIA, MEDIA_FILES, GAME_NAMES = {}, SCENES, ASSETS, BY_ID, SCENE_KEYS;
+let loading = null;
+export const assetsData = () => loading || (loading = Promise.all([import('./assets-catalogue.gen.js'), import('./assets-media.gen.js'), import('./assets-scenes.gen.js')])
+  .then(([c, m, sc]) => {
+    ({ CATALOGUE, PICTURES } = c); ({ MEDIA, MEDIA_FILES, GAME_NAMES } = m); ({ SCENES } = sc);
+    /* every asset, the drawn ones first (as the catalogue orders them), then the files */
+    ASSETS = [
+      /* (a game that has left the lists since the catalogue was made is not counted as using it) */
+      ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
+      ...MEDIA.map(a => ({ ...a, colours: [], source: 'file' }))
+    ];
+    BY_ID = new Map(ASSETS.map(a => [a.id, a]));
+    SCENE_KEYS = Object.keys(SCENES);
+    return { ASSETS };
+  }, (e) => { loading = null; throw e; }));
 
 export const STATUSES = ['keep', 'not-now'];
 export const FILTERS = ['all', 'kept', 'new', 'not-now', 'notes'];
 export const KINDS = ['picture', 'sound'];
 /* feedback is the owner's own words to Claude: a few paragraphs at most */
 export const NOTE_MAX = 2000;
-/* every asset, the drawn ones first (as the catalogue orders them), then the files */
-export const ASSETS = [
-  /* (a game that has left the lists since the catalogue was made is not counted as using it) */
-  ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
-  ...MEDIA.map(a => ({ ...a, colours: [], source: 'file' }))
-];
-const BY_ID = new Map(ASSETS.map(a => [a.id, a]));
 export const gameName = (id) => GAME_NAMES[id] || id.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 /* a colour's short key (after the group's dot: fav.sky -> sky) and its name as the owner says it (the palette's name for blue is sky) */
 const SAY = { sky: 'blue', green: 'green', yellow: 'yellow', pink: 'pink', purple: 'purple', orange: 'orange', teal: 'teal', cocoa: 'cocoa' };
@@ -44,7 +52,6 @@ const tidy = (s) => String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n
 const STATUS_SAY = { keep: 'Keep', 'not-now': 'Not now (take it out, or replace it)' };
 /* an art slot's versions, as the Art picker offers them: today's code art, then each file (the slot's own first); 'name' is what a pick
    stores, 'key' its picture (none for the code art, which only the games draw), 'scene' its frame in a game (assets-scenes.gen.js), if made */
-const SCENE_KEYS = Object.keys(SCENES);
 const sceneOf = (slot, name) => SCENE_KEYS.find(k => k.endsWith(`|${slot}|${name}`)) || null;
 const slotOf = (a) => a.id.startsWith('art.') ? a.id.slice(4) : null;
 function optionsOf(a){
@@ -114,8 +121,8 @@ export function assetLibrary(db, now = () => new Date()){
   return {
     counts, lines, prompt,
     routes: (owner) => [
-      ['GET', '/api/admin/assets', ({ headers, ip, query }) => {
-        owner(headers, ip);
+      ['GET', '/api/admin/assets', async ({ headers, ip, query }) => {
+        owner(headers, ip); await assetsData();
         const cat = clean(query.get('cat')), game = clean(query.get('game')), kind = KINDS.includes(query.get('kind')) ? query.get('kind') : '';
         const st = FILTERS.includes(query.get('status')) ? query.get('status') : 'all', p = picks();
         const inGame = (a) => !game || (game === 'none' ? !a.from.length : a.from.includes(game));
@@ -131,28 +138,28 @@ export function assetLibrary(db, now = () => new Date()){
         return { total: rows.length, counts: c, ...counts(), categories, games, rows };
       }],
       /* (before :file, so it isn't taken for one) */
-      ['GET', '/api/admin/assets.txt', ({ headers, ip }) => {
-        owner(headers, ip);
+      ['GET', '/api/admin/assets.txt', async ({ headers, ip }) => {
+        owner(headers, ip); await assetsData();
         return new Raw(Buffer.from(lines() + '\n', 'utf8'), 'orlis-set.txt', 'text/plain; charset=utf-8', { inline: true });
       }],
-      ['GET', '/api/admin/assets/feedback.txt', ({ headers, ip }) => {
-        owner(headers, ip);
+      ['GET', '/api/admin/assets/feedback.txt', async ({ headers, ip }) => {
+        owner(headers, ip); await assetsData();
         return new Raw(Buffer.from(prompt(), 'utf8'), 'asset-feedback.txt', 'text/plain; charset=utf-8', { inline: true });
       }],
-      ['GET', '/api/admin/scenes/:key', ({ headers, ip, params }) => {
-        owner(headers, ip);
+      ['GET', '/api/admin/scenes/:key', async ({ headers, ip, params }) => {
+        owner(headers, ip); await assetsData();
         if (!Object.hasOwn(SCENES, params.key)) throw new Fail(404, 'no_scene', 'No such frame.');
         return new Raw(Buffer.from(SCENES[params.key], 'base64'), 'scene.jpg', 'image/jpeg', { inline: true, cache: 'private, max-age=86400' });
       }],
-      ['GET', '/api/admin/media/:key', ({ headers, ip, params }) => {
-        owner(headers, ip);
+      ['GET', '/api/admin/media/:key', async ({ headers, ip, params }) => {
+        owner(headers, ip); await assetsData();
         const f = Object.hasOwn(MEDIA_FILES, params.key) ? MEDIA_FILES[params.key] : null;
         if (!f) throw new Fail(404, 'no_asset', 'No such file.');
         const ext = f.type === 'image/webp' ? '.webp' : '.mp3';
         return new Raw(Buffer.from(f.data, 'base64'), params.key.replace(/[^a-z0-9.-]/gi, '-') + ext, f.type, { inline: true, cache: 'private, max-age=86400' });
       }],
-      ['GET', '/api/admin/assets/:file', ({ headers, ip, params, query }) => {
-        owner(headers, ip);
+      ['GET', '/api/admin/assets/:file', async ({ headers, ip, params, query }) => {
+        owner(headers, ip); await assetsData();
         const id = params.file.replace(/\.png$/, ''), a = BY_ID.get(id), colour = clean(query.get('colour'));
         if (!params.file.endsWith('.png') || !a || a.source !== 'drawn') throw new Fail(404, 'no_asset', 'No such picture.');
         const full = colour ? a.colours.find(c => shortKey(c) === colour) : a.colours[0];
@@ -161,8 +168,8 @@ export function assetLibrary(db, now = () => new Date()){
         if (!PICTURES[key]) throw new Fail(404, 'no_asset', 'No such picture.');
         return new Raw(Buffer.from(PICTURES[key], 'base64'), key.replace('@', '-') + '.png', 'image/png', { inline: true, cache: 'private, max-age=86400' });
       }],
-      ['POST', '/api/admin/assets/:id', ({ headers, ip, params, body }) => {
-        const me = owner(headers, ip);
+      ['POST', '/api/admin/assets/:id', async ({ headers, ip, params, body }) => {
+        const me = owner(headers, ip); await assetsData();
         const a = BY_ID.get(params.id);
         if (!a) throw new Fail(404, 'no_asset', 'No such asset.');
         const old = q('SELECT status, note FROM asset_picks WHERE asset_id = ?').get(a.id);
