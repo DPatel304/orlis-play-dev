@@ -697,3 +697,8 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows:not(.discover) .hsec{ transition:top .45s var(--ease), opacity .35s var(--ease); }
 .home.bentohome.grows .hcubo{ transition:opacity .35s var(--ease), translate .45s var(--ease); }
 .home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-58); }
+/* Below the box the rows use the whole width (the owner, 2026-12-16: "wasted space on the left"), and the move there stays one smooth camera move: the box, Cubo and the rows glide
+   up and to the left together, on the same timing, so nothing jumps */
+.home.bentohome.grows:not(.discover) .hsec{ transition:top .45s var(--ease), left .45s var(--ease), opacity .35s var(--ease); }
+.home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]), .home.bentohome.grows.hgrid:not(.discover) .hsec[data-row="bento"]{ left:0; }
+.home.bentohome.grows.deep .hcubo{ translate:calc(var(--u)*-29.8) calc(var(--u)*-58); }
