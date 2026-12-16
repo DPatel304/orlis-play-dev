@@ -144,3 +144,14 @@ test('every phase draws (scenes, choices, trails and their slides, the surprises
   assert.ok(g.over); assert.ok(frames > 300);
   g.resultsView(true); g.draw(c, W, H);
 });
+
+test('the story scenes come in close on the characters, and the friend on the trail is drawn bigger (the playtest, 2026-12-16)', async () => {
+  const { SCENE_ZOOM, LEADER } = await import('../src/games/pips-way-home/game.js');
+  for (const key of ['colony', 'hare', 'walrus', 'party']){
+    const [k, fx, fy] = SCENE_ZOOM[key];
+    assert.ok(k >= 1.3 && k <= 1.5, key + ' comes in: ' + k);
+    assert.ok(fx > 0.3 && fx < 0.7 && fy > 0.6 && fy < 0.8, key + ' is focused on the characters, by the ground');
+  }
+  for (const key of ['crossroads', 'hilltop', 'floes', 'lights', 'igloos']) assert.equal(SCENE_ZOOM[key], undefined, key + ' keeps its whole view (its ways line up with the cards)');
+  assert.ok(LEADER >= 1.3, 'the friend leading the trail is bigger');
+});
