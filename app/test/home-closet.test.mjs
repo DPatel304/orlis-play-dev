@@ -205,3 +205,19 @@ test('Down from the box goes to the group rows; the rows are the whole library: 
     assert.equal(page.pos.row, last, 'still on the last row');
   } finally { page.leave(); }
 });
+
+test('Home is the box and the first row under it (the owner, 2026-12-16): left and right in that row stay on Home; Down from it is the rows below', () => {
+  const { s, page } = build();
+  try {
+    page.focusAt({ row: 1, col: 0 }, { remote: true });
+    assert.ok(page.rows[1].group, 'the first row is a group');
+    assert.ok(!s.classList.contains('deep') && !s.classList.contains('hgrid'), 'on the first row: still Home (the box and Cubo in view)');
+    press('ArrowRight');
+    assert.ok(!s.classList.contains('deep'), 'moving along it: still Home');
+    if (page.rows.length > 2){
+      press('ArrowDown');
+      assert.equal(page.pos.row, 2);
+      assert.ok(s.classList.contains('deep') && s.classList.contains('hgrid'), 'Down: the rows below, the next row at the top');
+    }
+  } finally { page.leave(); }
+});

@@ -596,7 +596,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   function layout(){
     const big = bigHero(pos, rows, bigRows), r = pos.row;
     /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y) and the next row peeks at the bottom edge; below it the box is gone and the rows are as on today's Home, without Cubo */
-    const onBox = bentoOn && rows[0].id === 'bento' && r === 0;
+    /* (with the section rows, Home is the box AND the first row under it, across the whole screen: left and right in that row stay on Home; Down from it is the rows below,
+       the next row at the top; the owner, 2026-12-16) */
+    const onBox = bentoOn && rows[0].id === 'bento' && (r === 0 || (grows && r === 1));
     if (bentoOn) s.classList.toggle('deep', !onBox);
     const grid = bentoOn && rows[0].id === 'bento' && !onBox && !discovering;
     s.classList.toggle('hgrid', grid);
@@ -614,7 +616,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const lift = grows && !onBox ? (GROW_UNDER - GROW_TOP) + GROW_STEP * (r - 1) : 0;
       const y = grows ? (k === 0 && rows[0].id === 'bento' ? BENTO_Y - lift : GROW_UNDER + GROW_STEP * (k - 1) - lift) : bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grid ? gridY(k, r) : rowY(k, r);
       sec.style.setProperty('--y', y); sec.classList.toggle('cur', k === r);
-      sec.classList.toggle('away', grows ? (k === 0 ? !onBox : y < -24 || y > 100) : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
+      sec.classList.toggle('away', grows ? (k === 0 ? !onBox : (!onBox && k < r) || y > 100) : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
     });
     s.classList.toggle('more-below', !discovering && !grid && (r < tiles.length - 1 || (bentoOn && !!toAllGames)));
