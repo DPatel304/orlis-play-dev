@@ -602,6 +602,8 @@ class LostAlienShip {
     return rows;
   }
   winner(){ return null; }
+  /* a story ending: "We did it!" and the game's own line, no stand and no number (the playtest, 2026-12-16: the number meant nothing to the family) */
+  ending(){ return 'story'; }
   teamTotal(){ return Math.round(this.total); }
   value(){ return Math.round(this.total); }
   summary(n){ return `${n > 1 ? 'Together you' : 'You'} got Zib home!`; }

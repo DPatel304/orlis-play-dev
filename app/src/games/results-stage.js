@@ -50,12 +50,18 @@ export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!'
      team   the game says it has one team number (it has teamTotal())
      winner what the game's winner() said: a seat, -1 (a tie, or nobody beats anybody), or null
      passive  a story: nothing to tally
+     story  the game ends like a story (its ending() says 'story'): the big words and its own line, no stand and no number
      lowerWins  the numbers are TIMES (a Course game, 0103): the lowest wins; the stands show each time and their height is the inverse of it (the fastest is tallest)
      format   how the numbers are written: 'time' (1:12.4); anything else is a whole number (only a lowerWins plan carries it)
    Returns null when there is no stage to show (a story, or nobody played): the plain card stays for those. Otherwise
      { kind: 'players' | 'team' | 'solo', entries, winners: [index into entries], words, total, numbers: whether numbers count } */
-export function planFrom({ kids = [], total = 0, team = false, winner = null, passive = false, lowerWins = false, format = null } = {}){
+export function planFrom({ kids = [], total = 0, team = false, story = false, winner = null, passive = false, lowerWins = false, format = null } = {}){
   if (passive || !kids.length) return null;
+  /* a story ending (Pip's Way Home, Snowman Rescue, Lost Alien Ship): everyone together, the big words and the game's own line, no stand and no number */
+  if (story){
+    const entries = kids.map(k => ({ seat: k.seat, name: k.name, look: k.look, color: k.color, value: null }));
+    return { kind: 'team', entries, winners: [], words: Number(total) > 0 ? (entries.length === 1 ? WORDS.solo : WORDS.team) : WORDS.tried, total: 0, numbers: false, empty: true, story: true };
+  }
   if (lowerWins) return planLower({ kids, total, winner, format });
   const entries = kids.map(k => ({ seat: k.seat, name: k.name, look: k.look, color: k.color, value: k.value == null ? null : Math.max(0, Number(k.value) || 0) }));
   const counted = entries.every(e => e.value != null);

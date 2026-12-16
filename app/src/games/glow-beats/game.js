@@ -478,10 +478,12 @@ class GlowBeats {
   }
   /* one team: nobody beats anybody */
   winner(){ return null; }
-  teamTotal(){ return Math.round(this.total); }
+  /* the stand counts pads lit, the same number the line says (the playtest, 2026-12-16: 468 points over "225 pads"); value() stays the points */
+  teamTotal(){ return this._lit(); }
   value(){ return Math.round(this.total); }
+  _lit(){ return this.hits.slice(0, this.players).reduce((a, b) => a + b, 0); }
   summary(n){
-    const hits = this.hits.slice(0, this.players).reduce((a, b) => a + b, 0);
+    const hits = this._lit();
     if (hits <= 0) return null;
     return `${n > 1 ? 'Together you' : 'You'} lit up ${hits} ${hits === 1 ? 'pad' : 'pads'}!`;
   }

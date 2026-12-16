@@ -124,7 +124,8 @@ test('an apple that falls into a child\'s basket counts for that child and the t
   run(g, 0.4);
   assert.equal(g.total, 1);
   assert.deepEqual([g.score[0], g.score[1], g.score[2]], [0, 1, 0]);
-  assert.equal(g.teamTotal(), g.total);
+  assert.equal(g.teamTotal(), g.caught, 'the stand counts apples, like the line (the playtest, 2026-12-16)');
+  assert.match(g.summary(3), /caught 1 apple\b/);
   assert.equal(g.winner(), null, 'one team: nobody beats anybody');
   assert.ok(g.tally().every(r => r.quiet), 'no per-child numbers on the stands');
   assert.equal(g.hud().goal, undefined, 'no goal bar (the owner, 2026-12-11: it didn\'t make sense here)');

@@ -580,7 +580,7 @@ function showResults(){
      nobody played, keeps the plain card */
   let winner = null; try { winner = inst.winner ? inst.winner() : null; } catch {}
   const plan = planFrom({ kids: kids.map(k => ({ seat: k.i, name: k.name, look: k.look, color: k.color, value: k.value })), total, passive: !!game.passive,
-    team: typeof inst.teamTotal === 'function', winner, lowerWins: !!game.lowerWins, format: game.resultFormat || null });
+    team: typeof inst.teamTotal === 'function', story: (() => { try { return inst.ending?.() === 'story'; } catch { return false; } })(), winner, lowerWins: !!game.lowerWins, format: game.resultFormat || null });
   if (plan){
     fadeResults = false;
     /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */

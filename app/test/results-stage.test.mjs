@@ -84,6 +84,19 @@ test('a team that ends on 0: "Good try!", no number and no stand, the children o
   assert.ok(rects(planFrom({ kids: three.map(k => ({ ...k, value: 0 })), total: 0 })) < rects(ok), 'less is drawn: no stand, no number');
 });
 
+test('a story ending (Pip, Snowman, Lost Alien Ship; the playtest, 2026-12-16): "We did it!", no stand and no number; one child alone gets "Great job!"', () => {
+  const p = planFrom({ kids: three.map(k => ({ ...k, value: null })), total: 161, team: true, story: true });
+  assert.equal(p.kind, 'team'); assert.equal(p.words, 'We did it!'); assert.equal(p.numbers, false); assert.equal(p.empty, true);
+  const draws = (q) => { const st = new ResultsStage(q); st.t = timesOf(q).reveal + 2; draw(fakeCanvas([]), 1920, 1080, st, {}); return true; };
+  assert.ok(draws(p));
+  assert.equal(planFrom({ kids: [kid(0, 'Maya', null)], total: 1, team: true, story: true }).words, 'Great job!');
+  assert.equal(planFrom({ kids: three, total: 0, team: true, story: true }).words, 'Good try!');
+  for (const id of ['pips-way-home', 'snowman-rescue', 'lost-alien-ship']){
+    const g = GAMES.find(x => x.id === id); assert.ok(g, id);
+    assert.equal(g.create(2).ending(), 'story', id + ' ends like a story');
+  }
+});
+
 test('one player alone: their own stand, "Great job!", no crown', () => {
   const plan = planFrom({ kids: [kid(0, 'Maya', 41)], total: 41, winner: null });
   assert.equal(plan.kind, 'solo'); assert.equal(plan.words, 'Great job!'); assert.equal(plan.total, 41); assert.deepEqual(plan.winners, []);
