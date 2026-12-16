@@ -751,6 +751,7 @@ function drawHUD(dt = 0){
   if (start && !start.went) return;                  /* (before GO the start screen is all there is, 0091) */
   let spec = inst.hud(); const ids = [...joined].filter(i => i < players).sort();
   if (opening) spec = opening.words(spec);           /* (the words How to play showed are not shown again over the opening of play) */
+  if (roundEnd && roundEnd.holding) spec = { ...spec, hideClock: true };   /* ("Finished!" has the screen: no "0" clock beside it, the playtest 2026-12-16) */
   c.save(); if (start) c.globalAlpha = start.hudAlpha;            /* (the clock and the faces come in as the blur clears) */
   drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => !!(pose.players[i] && pose.players[i].present),
     clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now(), hideWords: moments.showing });

@@ -110,7 +110,7 @@ function summerSky(c, v, hy, shift, wrap){
   /* (the beach's blue reaches down to the horizon: the stadium's horizon is high on the screen, so the sky's whole fade fits above it) */
   const g = c.createLinearGradient(0, Math.min(0, hy - H * 0.5), 0, hy); g.addColorStop(0, color('beach.sky')); g.addColorStop(1, color('beach.skyLow'));
   c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
-  if (!drawPic(c, 'sun', wrap(W * 0.8 + shift), hy - H * 0.17, H * 0.15)) return false;
+  if (!cornerSafe(c, W, wrap(W * 0.8 + shift), () => drawPic(c, 'sun', wrap(W * 0.8 + shift), hy - H * 0.17, H * 0.15))) return false;
   for (const [id, x, y, s] of [['cloud-puffy', 0.2, 0.15, 0.08], ['cloud-long', 0.56, 0.08, 0.035], ['cloud-small', 0.4, 0.21, 0.045], ['cloud-puffy', 1.3, 0.14, 0.08], ['cloud-long', -0.25, 0.1, 0.035]]) drawPic(c, id, wrap(W * x + shift * 0.9), hy - H * y, H * s);
   return true;
 }
@@ -127,7 +127,7 @@ function springSky(c, v, hy, shift, wrap){
   const { W, H } = v;
   const g = c.createLinearGradient(0, hy - H * 0.9, 0, hy); g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon'));
   c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
-  if (!drawPic(c, 'sun', wrap(W * 0.16 + shift), hy - H * 0.4, H * 0.2)) return false;
+  if (!cornerSafe(c, W, wrap(W * 0.7 + shift), () => drawPic(c, 'sun', wrap(W * 0.7 + shift), hy - H * 0.4, H * 0.2))) return false;
   for (const [id, x, y, s] of [['cloud-puffy', 0.36, 0.32, 0.1], ['cloud-long', 0.74, 0.4, 0.045], ['cloud-small', 0.93, 0.25, 0.06], ['cloud-puffy', 1.4, 0.3, 0.09], ['cloud-long', -0.2, 0.27, 0.04]]) drawPic(c, id, wrap(W * x + shift * 0.9), hy - H * y, H * s);
   const tile = (hh) => H * hh * 8 * 1.5, sh = (k, hh) => -(shift * k) / tile(hh);
   drawLayer(c, W, H, 'layer-far', hy / H, SPRING_FAR, { shift: sh(0.97, SPRING_FAR), wide: 1.5 });
@@ -353,6 +353,13 @@ function beyond(c, v, t){
   }
 }
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
+/* the sun turns with the view, so it can pass the players' badges in the top left corner: there it fades away (the playtest, 2026-12-16: it covered them).
+   Draws with draw() and returns what it returned (whether the picture is there). */
+function cornerSafe(c, W, x, draw){
+  const a = clamp01((x - W * 0.34) / (W * 0.08));
+  c.save(); c.globalAlpha *= a; const ok = draw(); c.restore();
+  return ok;
+}
 const box = (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); };
 const THING = {
   hill(c, p, s, o){ c.fillStyle = color('meadow.grass'); c.beginPath(); c.ellipse(p.x, p.y, o.s * s * 1.4, o.s * s * 0.45, 0, Math.PI, TAU); c.fill(); },

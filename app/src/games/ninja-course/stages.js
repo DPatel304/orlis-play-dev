@@ -13,6 +13,8 @@
 import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../../../kit/index.js';
 import { drawSide } from './figure-side.js';
 import * as A from './art.js';
+/* where the sun is across the sky (a share of the width): right of the middle, between the hint words and the clock, so it is never behind the badges in the corner */
+const SUN_X = 0.74;
 
 export const PXU = 600;               /* pixels for each u of the course, at the one-player scale (420 until 2026-12-08: the owner found it slow, so the ground now rushes by about 40% faster) */
 const POOL_W = 630;                   /* the leaf pile's width at the one-player scale */
@@ -123,11 +125,12 @@ function backdrop(c, G, L, M, cam, t){
   PR('sky', c, () => blit(c, (spring ? 'nc:sky:spring:' : 'nc:sky:sun:') + key, W, skyH, 0, 0, 0, y0, (g) => {
     if (spring){ const gr = g.createLinearGradient(0, 0, 0, skyH); gr.addColorStop(0, color(THEMES.spring.sky[0])); gr.addColorStop(1, color(THEMES.spring.sky[1])); g.fillStyle = gr; g.fillRect(0, 0, W, skyH); }
     else A.sky(g, W, skyH);
-    if (!spring) A.sun(g, 330 * Math.min(1, W / 1920), Math.max(40, (gy - 470 * kv - y0) * 0.16), 64 * Math.max(0.55, kv));
-    A.warmLight(g, W, gy - 470 * kv - y0, 330, 150);
+    /* the sun sits right of the middle, clear of the players' badges in the top left corner (the playtest, 2026-12-16: it was behind them) */
+    if (!spring) A.sun(g, SUN_X * W, Math.max(40, (gy - 470 * kv - y0) * 0.16), 64 * Math.max(0.55, kv));
+    A.warmLight(g, W, gy - 470 * kv - y0, SUN_X * W, 150);
   }));
   /* on Spring, the shared painted sun (0146: the sun is a painted piece), drawn live so it rocks like everyone else's */
-  if (spring) PR('sun', c, () => { c.save(); c.translate(330 * Math.min(1, W / 1920), y0 + Math.max(40, (gy - 470 * kv - y0) * 0.16)); drawSun(c, 52 * Math.max(0.55, kv), { spin: t * 0.08 }); c.restore(); });
+  if (spring) PR('sun', c, () => { c.save(); c.translate(SUN_X * W, y0 + Math.max(40, (gy - 470 * kv - y0) * 0.16)); drawSun(c, 52 * Math.max(0.55, kv), { spin: t * 0.08 }); c.restore(); });
   /* clouds drift slowly (and a little with the walkway) */
   const span = W + 500;
   PR('clouds', c, () => { for (const [bx, by, s, sp] of [[0.3, 0.17, 120, 7], [0.62, 0.1, 90, 5], [0.93, 0.3, 100, 6]]){
