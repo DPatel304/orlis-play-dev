@@ -112,9 +112,9 @@ for (const g of GAMES.filter(x => !OWN_ROUND.has(x.id))){
       assert.ok(r.label && Number.isFinite(r.value) && r.color, `${g.id}: bad tally row`);
     }
 
-    /* (a team game with no Head to head mood, such as Rapid Riders, is one team: no winner, null) */
+    /* (a team game with no Head to head mood, such as Rapid Riders, or any game with one team number (teamTotal), is one team: no winner, null) */
     const oneTeam = (g.moods || []).includes('team') && !(g.moods || []).includes('versus');
-    assert.ok([-1, 0, 1].includes(inst.winner()) || (oneTeam && inst.winner() === null), `${g.id}: winner should be -1, 0 or 1 (or null for one team)`);
+    assert.ok([-1, 0, 1].includes(inst.winner()) || ((oneTeam || typeof inst.teamTotal === 'function') && inst.winner() === null), `${g.id}: winner should be -1, 0 or 1 (or null for one team)`);
     assert.ok(Number.isFinite(inst.value()), `${g.id}: value should be a number`);
   });
 

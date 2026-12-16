@@ -563,17 +563,13 @@ class ScrollGame {
     const rows = [];
     for (let i = 0; i < this.players; i++){
       if (!this.score[i] && !pose.players[i].present) continue;
-      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i] });
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i], quiet: true });
     }
     return rows;
   }
-  winner(){
-    const played = this.score.slice(0, this.players).map((s, i) => i).filter(i => this.score[i] > 0 || pose.players[i].present);
-    if (played.length < 2) return null;
-    const top = Math.max(...played.map(i => this.score[i]));
-    const best = played.filter(i => this.score[i] === top);
-    return best.length > 1 ? -1 : best[0];
-  }
+  /* one team (the playtest of every game, 2026-12-16): no winner and no per-player stands; the stand shows the paint the whole family landed */
+  winner(){ return null; }
+  teamTotal(){ return this.score.slice(0, this.players).reduce((a, b) => a + b, 0); }
   summary(n){ return this.boss && this.boss.state === 'happy' ? this.spec.summary(n) : null; }
   value(){ return Math.max(...this.score.slice(0, this.players)); }
 
