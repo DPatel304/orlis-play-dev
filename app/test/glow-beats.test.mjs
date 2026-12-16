@@ -514,3 +514,31 @@ test('the game\'s pads, judging, road and lights all run on the beat clock: a so
   const n = game.create(1); step(n, 5); assert.ok(Math.abs(n.bt - n.t) < 1e-9);
   assert.ok(CAM.zoom > 1 && CAM.beat < 0.01);
 });
+
+test('a small child reaching up to the top of their own reach lights a HIGH pad; a grown-up has to reach the pad itself (the playtest, 2026-12-16)', () => {
+  players(2);
+  /* child 1 is small: shoulders low in the picture, a short torso */
+  const lm = pose.players[1].lm, x = pose.players[1].centre.x;
+  lm[11] = { x: x - 0.03, y: 0.66, v: 1 }; lm[12] = { x: x + 0.03, y: 0.66, v: 1 }; lm[23] = { x: x - 0.02, y: 0.82, v: 1 }; lm[24] = { x: x + 0.02, y: 0.82, v: 1 };
+  pose.players[1].centre = { x, y: 0.74 }; pose.players[1].scale = 0.18;
+  const down = () => { hand(1, 'left', 0.46, 0.9); hand(1, 'right', 0.54, 0.9); };   /* (the small child's hands by their sides: y 0.5 is above their head) */
+  down();
+  const g = game.create(2); to(g, 2);
+  const top = g.reach[1].top, up = g.reach[1].at(GB.HIGH_REACH);
+  assert.ok(top > 0.4, 'the small child\'s raised hand stays well under the high pads: ' + top.toFixed(2));
+  const pad = firstPad(g, p => p.ev.move === 'high');
+  for (const i of [0, 1]) away(i);
+  down();
+  to(g, pad.beatT + TRACK_DELAY + 0.02 - DT);
+  hand(0, 'right', pad.x, up); hand(1, 'right', pad.x, up - 0.01);
+  g.step(DT, W, H);
+  assert.ok(pad.by.has(1), 'the child, hand up at the top of their reach, under the pad');
+  assert.ok(!pad.by.has(0), 'the grown-up at the same height is nowhere near the pad');
+  /* still left to right: a raised hand far to the side is not on the pad */
+  down(); const g2 = game.create(2); to(g2, 2); const p2 = firstPad(g2, p => p.ev.move === 'high');
+  for (const i of [0, 1]) away(i);
+  down();
+  to(g2, p2.beatT + TRACK_DELAY + 0.02 - DT); hand(1, 'right', p2.x + 0.2, g2.reach[1].top); g2.step(DT, W, H);
+  assert.ok(!p2.by.has(1));
+  players(2);
+});
