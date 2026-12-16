@@ -8,7 +8,7 @@ import { faceOf } from './avatar-maker.js';
 import { openTrustedPhones } from './trusted-phones.js';
 import { createTrust } from '../session/trust.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
-import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, themeFocusOn, setThemeFocus } from './testing.js';
+import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch } from './testing.js';
 import { setCamPlace } from '../tracking/switches.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
@@ -137,12 +137,9 @@ export const HIDDEN = new Set(['animal-gym']);   /* (Last Known Position came ba
 export const THEME_OF = { 'ptero-flight': 'outer', 'last-known-position': 'outer', 'lost-alien-ship': 'outer', 'tiny-dash': 'playroom', 'strike-a-pose': 'spring',   /* (Toy Works: Spring, the owner 2026-12-15) */
   'paint-plane': 'sketchbook', 'tumble-town': 'candy', 'ninja-course': 'spring' };
 export const themeOf = (g) => (g && (g.theme || THEME_OF[g.id])) || null;
-/* The theme focus (the owner, 2026-12-14, for playtesting): while it is on (Settings > Testing > Theme focus), Home and All games show only these themes' games.
-   Nothing is removed: turn it off and every game is back. */
-export const FOCUS_THEMES = ['spring', 'summer'];
-export const inFocus = (g) => !themeFocusOn() || FOCUS_THEMES.includes(themeOf(g));
-/* on Home and All games: not HIDDEN, in the theme focus, and not hidden by a grown-up (Settings > Games, family-hidden.js) */
-export const onShow = (g) => !HIDDEN.has(g.id) && inFocus(g) && !isFamilyHidden(g.id);
+/* (No theme focus: every game shows all year round, whatever the season, the owner 2026-12-16 (0177).) */
+/* on Home and All games: not HIDDEN, and not hidden by a grown-up (Settings > Games, family-hidden.js) */
+export const onShow = (g) => !HIDDEN.has(g.id) && !isFamilyHidden(g.id);
 /* What's been played lately, newest first (Jump back in). */
 const RECENT = 'orlis.recent';
 export const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r : []; } catch { return []; } };
@@ -428,12 +425,6 @@ function settings(onRecalibrate){
     tmark();
     hint = 'Adds the test games to My library.';
     row('Test games', tseg);
-    /* the theme focus (ui/menu.js FOCUS_THEMES): on, Home and All games show only Spring and Summer games */
-    const fseg = h('div', 'seg'), FO = [[true, 'Spring and Summer'], [false, 'All themes']];
-    for (const [v, name] of FO) fseg.appendChild(small(name, () => { if (themeFocusOn() === v) return; sfx.select?.(); setThemeFocus(v); fadeOutLayer(s); }, 'hands'));
-    FO.forEach(([v], i) => fseg.children[i].classList.toggle('chosen', themeFocusOn() === v));
-    hint = 'Which games Home and All games show. Spring and Summer hides the rest for playtesting.';
-    row('Theme focus', fseg);
     /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
     hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning({ under: s }); }, 'hands'));
