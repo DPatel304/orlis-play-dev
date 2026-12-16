@@ -86,11 +86,11 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
   const t = () => now().getTime();
 
   /* ---------- families ---------- */
-  /* every family with its numbers, filtered by the search (each one's plays are a short run in the plays_week index) */
+  /* every family with its numbers, filtered by the search (each one's plays are its few rows in play_totals - db.js, step 23) */
   function familyBase(search){
     const d7 = new Date(t() - 7 * DAY).toISOString(), d30 = new Date(t() - 30 * DAY).toISOString();
     const text = search ? like(search) : null;
-    const rows = q(`SELECT h.id, h.name, h.created_at AS joined, (SELECT COUNT(*) FROM plays WHERE household_id = h.id) AS plays, (SELECT MAX(at) FROM plays WHERE household_id = h.id) AS last,
+    const rows = q(`SELECT h.id, h.name, h.created_at AS joined, (SELECT COALESCE(SUM(n), 0) FROM play_totals WHERE household_id = h.id) AS plays, (SELECT MAX(last) FROM play_totals WHERE household_id = h.id) AS last,
         (SELECT COUNT(*) FROM accounts WHERE household_id = h.id AND pending = 1) AS waiting,
         (SELECT COUNT(*) FROM creations WHERE household_id = h.id) AS made
       FROM households h
@@ -166,7 +166,7 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
   const everPlays = () => {
     const stamp = JSON.stringify(q('SELECT (SELECT MAX(rowid) FROM plays) AS p, (SELECT COUNT(*) FROM hearts) AS h, (SELECT MAX(rowid) FROM hearts) AS hr').get());
     if (everMemo && everMemo.stamp === stamp && t() - everMemo.at < 15000) return everMemo;
-    const all = new Map(q('SELECT game_id AS id, COUNT(*) AS n FROM plays GROUP BY game_id').all().map(r => [r.id, r.n]));
+    const all = new Map(q('SELECT game_id AS id, SUM(n) AS n FROM play_totals GROUP BY game_id').all().map(r => [r.id, r.n]));
     const hearts = new Map(q('SELECT game_id AS id, COUNT(*) AS n FROM hearts GROUP BY game_id').all().map(r => [r.id, r.n]));
     everMemo = { at: t(), stamp, all, hearts };
     return everMemo;
@@ -352,13 +352,13 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
       }],
       ['GET', '/api/admin/families/:id', ({ headers, ip, params }) => {
         owner(headers, ip);
-        const one = q(`SELECT h.id, h.name, h.created_at AS joined, (SELECT COUNT(*) FROM plays WHERE household_id = h.id) AS plays, (SELECT MAX(at) FROM plays WHERE household_id = h.id) AS last,
+        const one = q(`SELECT h.id, h.name, h.created_at AS joined, (SELECT COALESCE(SUM(n), 0) FROM play_totals WHERE household_id = h.id) AS plays, (SELECT MAX(last) FROM play_totals WHERE household_id = h.id) AS last,
             (SELECT COUNT(*) FROM accounts WHERE household_id = h.id AND pending = 1) AS waiting, (SELECT COUNT(*) FROM creations WHERE household_id = h.id) AS made FROM households h WHERE h.id = ? AND EXISTS (SELECT 1 FROM accounts a WHERE a.household_id = h.id)`).get(params.id);
         if (!one) throw new Fail(404, 'no_family', 'No such family.');
         one.status = statusOf(one, new Date(t() - 7 * DAY).toISOString(), new Date(t() - 30 * DAY).toISOString());
         const [row] = familyDetail([one]);
-        const top = q('SELECT game_id AS id, COUNT(*) AS plays FROM plays WHERE household_id = ? GROUP BY game_id ORDER BY plays DESC, game_id LIMIT 5').all(one.id).map(r => ({ ...r }));
-        return gameNames().then(names => ({ ...row, top: top.map(g => ({ ...g, title: names.get(g.id) || g.id })), tried: q('SELECT COUNT(DISTINCT game_id) AS n FROM plays WHERE household_id = ?').get(one.id).n }));
+        const top = q('SELECT game_id AS id, n AS plays FROM play_totals WHERE household_id = ? ORDER BY n DESC, game_id LIMIT 5').all(one.id).map(r => ({ ...r }));
+        return gameNames().then(names => ({ ...row, top: top.map(g => ({ ...g, title: names.get(g.id) || g.id })), tried: q('SELECT COUNT(*) AS n FROM play_totals WHERE household_id = ?').get(one.id).n }));
       }],
       ['GET', '/api/admin/games', async ({ headers, ip, query }) => {
         owner(headers, ip);
@@ -375,12 +375,12 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
         const g = (await shop.games()).find(x => x.id === params.id);
         const b = BUILT_IN_GAMES.find(x => x[0] === params.id);
         if (!g && b){
-          const all = q('SELECT COUNT(*) AS n, COUNT(DISTINCT household_id) AS fams, AVG(secs) AS secs FROM plays WHERE game_id = ?').get(b[0]);
+          const all = q('SELECT COALESCE(SUM(n), 0) AS n, COUNT(*) AS fams, SUM(secs) * 1.0 / SUM(n) AS secs FROM play_totals WHERE game_id = ?').get(b[0]);
           return { id: b[0], version: 'built in', title: b[1], blurb: null, about: 'Built into Orlis Play.', tags: [], cover: null, cols: [], bytes: 0, added: null, maker: 'Orlis', builtIn: true,
             plays: { all: all.n, families: all.fams, mins: Math.round((all.secs || 0) / 6) / 10 }, hearts: heartsOf(b[0]), approved: null };
         }
         if (!g) throw new Fail(404, 'no_game', 'That game isn\'t in the Store.');
-        const all = q('SELECT COUNT(*) AS n, COUNT(DISTINCT household_id) AS fams, AVG(secs) AS secs FROM plays WHERE game_id = ?').get(g.id);
+        const all = q('SELECT COALESCE(SUM(n), 0) AS n, COUNT(*) AS fams, SUM(secs) * 1.0 / SUM(n) AS secs FROM play_totals WHERE game_id = ?').get(g.id);
         const ok = q("SELECT at, who, note FROM history WHERE game_id = ? AND what = 'approved' ORDER BY id DESC LIMIT 1").get(g.id);
         return { id: g.id, version: g.version, title: g.name, blurb: g.blurb, about: g.about, tags: g.tags, cover: g.cover, cols: (g.icon && g.icon.cols) || [], bytes: g.bytes, added: g.added, maker: g.by || 'Orlis',
           plays: { all: all.n, families: all.fams, mins: Math.round((all.secs || 0) / 6) / 10 }, hearts: heartsOf(g.id), approved: ok ? { ...ok } : null };

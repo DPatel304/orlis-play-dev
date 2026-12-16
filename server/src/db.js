@@ -316,8 +316,46 @@ export const STEPS = [
     PRIMARY KEY (household_id, game_id)
   );
   CREATE INDEX IF NOT EXISTS hearts_game ON hearts (game_id);
+  `,
+  /* 23: a light server (2026-12-16): each round was a row in plays for good, so the file (and each of the week of backups) grew by every
+     round, and the management page's all-time numbers read every row. Now each family's running totals per game are kept here, by a
+     trigger on plays (so every way a round is added counts), and plays itself keeps only the last PLAYS_KEEP_DAYS (prunePlays) for the
+     page's week and fortnight numbers. Counts only, as before: no child, no profile. The per-game index on plays is no longer read. */
+  `
+  CREATE TABLE IF NOT EXISTS play_totals (
+    household_id TEXT NOT NULL,
+    game_id      TEXT NOT NULL,
+    n            INTEGER NOT NULL,
+    secs         INTEGER NOT NULL,
+    last         TEXT NOT NULL,
+    PRIMARY KEY (household_id, game_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX IF NOT EXISTS play_totals_game ON play_totals (game_id);
+  INSERT INTO play_totals (household_id, game_id, n, secs, last)
+    SELECT household_id, game_id, COUNT(*), SUM(secs), MAX(at) FROM plays WHERE true GROUP BY household_id, game_id
+    ON CONFLICT (household_id, game_id) DO NOTHING;
+  CREATE TRIGGER IF NOT EXISTS plays_count AFTER INSERT ON plays BEGIN
+    INSERT INTO play_totals (household_id, game_id, n, secs, last) VALUES (NEW.household_id, NEW.game_id, 1, NEW.secs, NEW.at)
+      ON CONFLICT (household_id, game_id) DO UPDATE SET n = n + 1, secs = secs + excluded.secs, last = MAX(last, excluded.last);
+  END;
+  DROP INDEX IF EXISTS plays_game_at;
   `
 ];
+
+/* How long each round stays in plays (step 23): the management page reads at most 30 days of them (a family not seen in 30 days is
+   inactive; the charts are 14 days); the rest is in play_totals. */
+export const PLAYS_KEEP_DAYS = 60;
+/* Rounds older than that go, a slice at a time so nothing waits long on the file. Returns how many went. After a big tidy (the first one,
+   on a server that kept every round), the file is rewritten to its new size; otherwise the space is simply reused by new rounds. */
+export const SHRINK_AFTER = 100000;
+export function prunePlays(db, now = new Date()){
+  const before = new Date(now.getTime() - PLAYS_KEEP_DAYS * 86400000).toISOString();
+  const cut = db.prepare('DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays INDEXED BY plays_at WHERE at < ? LIMIT 20000)');
+  let gone = 0;
+  for (;;){ const n = Number(cut.run(before).changes); gone += n; if (n < 20000) break; }
+  if (gone >= SHRINK_AFTER) db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
+  return gone;
+}
 
 export function openDb(file){
   const db = new DatabaseSync(file);

@@ -532,7 +532,7 @@ test('the lists\' indexes: an older database gets them, and the queries use them
   const db = openDb(file);
   assert.equal(db.prepare('SELECT version FROM schema_version').get().version, STEPS.length);
   const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all().map(r => r.name);
-  for (const want of ['plays_week', 'plays_game_at', 'plays_at', 'accounts_household', 'accounts_pending', 'households_created', 'history_what', 'submissions_status']) assert.ok(names.includes(want), want);
+  for (const want of ['plays_week', 'plays_at', 'play_totals_game', 'accounts_household', 'accounts_pending', 'households_created', 'history_what', 'submissions_status']) assert.ok(names.includes(want), want);
   const plan = (sql, ...args) => db.prepare('EXPLAIN QUERY PLAN ' + sql).all(...args).map(r => r.detail).join(' | ');
   /* a family's plays: by the (family, time) index, never the whole table */
   assert.match(plan('SELECT COUNT(*), MAX(at) FROM plays WHERE household_id = ?', 'h'), /USING COVERING INDEX plays_week/);
@@ -543,5 +543,40 @@ test('the lists\' indexes: an older database gets them, and the queries use them
   assert.match(plan('SELECT * FROM history WHERE id < ? ORDER BY id DESC LIMIT 31', 5), /SEARCH history USING INTEGER PRIMARY KEY/);
   assert.match(plan('SELECT COUNT(*) FROM accounts WHERE household_id = ? AND pending = 1', 'h'), /accounts_household/);
   assert.match(plan('SELECT COUNT(*) FROM creations WHERE household_id = ?', 'h'), /creations_household/, 'games made, per family');
+  db.close();
+});
+
+test('each round adds to the family\'s totals; rounds older than two months go, and their counts stay (a light server)', async () => {
+  const { openDb, prunePlays, PLAYS_KEEP_DAYS } = await import('../src/db.js');
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'orlis-totals-')), 'orlis.db'));
+  const add = db.prepare('INSERT INTO plays (household_id, account_id, game_id, value, secs, players, at) VALUES (?, ?, ?, 0, ?, 1, ?)');
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  add.run('h1', 'a1', 'pop-party', 60, day(200)); add.run('h1', 'a1', 'pop-party', 30, day(1)); add.run('h1', 'a1', 'leaf-pile', 10, day(90)); add.run('h2', 'a2', 'pop-party', 20, day(3));
+  const totals = () => db.prepare('SELECT household_id AS h, game_id AS g, n, secs, last FROM play_totals ORDER BY h, g').all().map(r => ({ ...r }));
+  const was = totals();
+  assert.deepEqual(was, [
+    { h: 'h1', g: 'leaf-pile', n: 1, secs: 10, last: was[0].last },
+    { h: 'h1', g: 'pop-party', n: 2, secs: 90, last: was[1].last },
+    { h: 'h2', g: 'pop-party', n: 1, secs: 20, last: was[2].last }
+  ]);
+  assert.ok(was[1].last > day(2), 'the latest round, whatever order they came in');
+  assert.equal(prunePlays(db), 2, `the two rounds older than ${PLAYS_KEEP_DAYS} days`);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plays').get().n, 2);
+  assert.deepEqual(totals(), was, 'the totals keep them');
+  assert.equal(prunePlays(db), 0, 'nothing more to tidy');
+  db.close();
+});
+
+test('a server from before the totals counts its rounds into them as it updates', async () => {
+  const { openDb, STEPS } = await import('../src/db.js');
+  const { DatabaseSync } = await import('node:sqlite');
+  const file = join(mkdtempSync(join(tmpdir(), 'orlis-totals-old-')), 'orlis.db');
+  const old = new DatabaseSync(file);
+  old.exec('CREATE TABLE schema_version (version INTEGER NOT NULL)');
+  for (const step of STEPS.slice(0, 22)) old.exec(step);
+  old.exec("INSERT INTO schema_version VALUES (22); INSERT INTO plays (household_id, account_id, game_id, secs, at) VALUES ('h', 'a', 'pop-party', 40, '2026-01-01T00:00:00Z'), ('h', 'a', 'pop-party', 20, '2026-02-01T00:00:00Z')");
+  old.close();
+  const db = openDb(file);
+  assert.deepEqual({ ...db.prepare('SELECT n, secs, last FROM play_totals WHERE household_id = ? AND game_id = ?').get('h', 'pop-party') }, { n: 2, secs: 60, last: '2026-02-01T00:00:00Z' });
   db.close();
 });
