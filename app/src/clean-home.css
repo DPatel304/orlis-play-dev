@@ -716,6 +716,14 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile .hcont{ left:calc(var(--u)*.8); top:calc(var(--u)*.8); gap:calc(var(--u)*.4); padding:calc(var(--u)*.4) calc(var(--u)*.9) calc(var(--u)*.4) calc(var(--u)*.7); font-size:calc(var(--u)*1.6); }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile .hcont svg{ width:calc(var(--u)*1.4); height:calc(var(--u)*1.4); }
 
+/* the Favorites tile at the end of the row under the box (the owner, 2026-12-16): the same pink and heart, sized for a row tile */
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile.favt{ background:linear-gradient(150deg,#ff8fbf,#e0508f); }
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .fheart{ left:50%; right:auto; top:42%; width:calc(var(--u)*9); height:calc(var(--u)*9); transform:translate(-50%,-50%); }
+.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .hname{ color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(120,20,60,.4); }
+
+/* Family stats in the challenge's spot (the owner, 2026-12-16): no bar, so the line sits at the bottom */
+.htile.chal.stats .chn{ bottom:calc(var(--u)*2.4); font-size:calc(var(--u)*2.6); }
+
 /* the heart on a game's tile (ui/hearts.js, 2026-12-16): a red heart on a white disc, top right, on a hearted game; with a mouse a faint one shows on the tile under the pointer (a click hearts it) */
 .htile .hheart{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); border-radius:50%; background:#fff; color:#e84855;
   display:flex; align-items:center; justify-content:center; box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }

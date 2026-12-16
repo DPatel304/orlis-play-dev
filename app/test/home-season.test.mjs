@@ -119,7 +119,8 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     const box = qa(secs[0], '.htile');
     assert.ok(box.length >= 3 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
-    assert.ok(!box.some(t => t.classList.contains('surprise')), 'no Surprise me: its spot is All games (the owner, 2026-12-15)');
+    assert.ok(box.some(t => t.classList.contains('surprise') && t.getAttribute('data-slot') === 'f1'), 'Surprise me under the wide spot (the owner, 2026-12-16: "the favorites becomes \'surprise me\'")');
+    assert.ok(box.some(t => t.classList.contains('stats') && t.getAttribute('data-slot') === 'top'), 'this week\'s Family stats where the challenge was (the owner, 2026-12-16)');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile: the doors open each group (the owner, 2026-12-15, "option 5")');
     assert.ok(!box.some(t => t.classList.contains('door')), 'no group tiles in the box: a group must not look like a game (the owner, 2026-12-16, "section rows")');
     const groups = page.rows.filter(r => r.group);
@@ -136,4 +137,18 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo') && page.rows[0].id !== 'bento'); } finally { page.leave(); }
   ({ s, page } = build('spring', true));
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
+});
+
+test('Favorites (the owner, 2026-12-16): no tile in the box; a Favorites tile at the end of the row under the box, and a Favorites row last, while the family has favourites', () => {
+  const ui = resetDom(); El.prototype.getContext = () => null;
+  localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 }));
+  setHomeLook('winter');
+  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
+  const s = q(ui, '.home'), secs = qa(s, '.hsec');
+  try {
+  assert.ok(!qa(secs[0], '.htile').some(t => t.classList.contains('favt')), 'no Favorites tile in the box');
+  const first = qa(secs[1], '.htile');
+  assert.ok(first[first.length - 1].classList.contains('favt'), 'the first row ends with the Favorites tile');
+  assert.equal(secs[secs.length - 1].getAttribute('data-row'), 'grp:fav', 'the Favorites row is last');
+  } finally { page.leave(); localStorage.removeItem('orlis.plays'); }
 });

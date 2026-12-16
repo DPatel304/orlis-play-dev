@@ -57,6 +57,8 @@ import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, gif
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { challengeNow, daysLeft } from './family-challenge.js';
+import { weekStats, statsWords } from './family-stats.js';
+import { resultWords } from './units.js';
 import { popLayer, titleShift } from './popout.js';
 import { popoutOf } from './covers.js';
 import { layout as storeLayout, newer } from './store.js';
@@ -194,15 +196,17 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        a title over its games (the owner, 2026-12-16, "section rows": groups are words, never tiles like a game's) */
     /* (Favorites in Made by us's place, and a tile for it in the box: the owner, 2026-12-16) */
     /* one job each (the owner, 2026-12-16): the box is the season's hand-picked games (SEASON_FEATURED, no Favorites tile), the row under it "Jump back in" (Continue playing,
-       then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season or Favorites
-       row: the family's favourites are in the first row) */
+       then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season row; the
+       Favorites row is last, reached from the Favorites tile at the end of the first row) */
     const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played, hearts: heartedIds() });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
-    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, two: true,
-      challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) });
+    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, stats: weekStats(), surprise: true });   /* (the box: two picks, this week's stats, Surprise me: the owner, 2026-12-16) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
     const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox });
-    const groups = [...(jump.length ? [{ key: 'jump', title: 'Jump back in', items: jump }] : []), ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId })];
+    /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */
+    const favRow = fav.length ? [{ key: 'fav', title: 'Favorites', items: fav.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })) }] : [];
+    const jumpItems = fav.length ? [...jump, { kind: 'fav', games: fav.slice(0, 4) }] : jump;
+    const groups = [...(jumpItems.length ? [{ key: 'jump', title: 'Jump back in', items: jumpItems }] : []), ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId }), ...favRow];
     rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
@@ -428,6 +432,13 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (g){ const cv = h('span', 'chcov'); const e = squareOf(g); if (e && e.cover) cv.style.backgroundImage = `url(${e.cover})`; t.chg = g; t.chcov = cv; el.appendChild(cv); }
       else el.insertAdjacentHTML('beforeend', `<span class="chcov star" aria-hidden="true">${icon('star')}</span>`);
       el.setAttribute('aria-label', `Family challenge: ${c.text}. ${c.n} of ${c.goal}, ${daysLeft(c)}`);
+    } else if (item.kind === 'stats'){
+      /* Family stats (ui/family-stats.js; the owner, 2026-12-16): this week on this TV, in the challenge's colours and place */
+      const w = statsWords(item.st, (id, n) => { const gm = pool.concat(madeGames).find(x => x.id === id); return [n, ...resultWords(gm || { id }, n)].join(' '); });
+      el.classList.add('chal', 'stats');
+      el.querySelector('.hname').textContent = w.big;
+      el.insertAdjacentHTML('beforeend', `<span class="chk">This week</span><span class="chn">${w.line}</span><span class="chcov star" aria-hidden="true">${icon('star')}</span>`);
+      el.setAttribute('aria-label', `This week: ${w.big}. ${w.line}`);
     } else if (item.kind === 'fav'){
       /* Favorites (2026-12-16): not a game, so it does not look like one: a soft pink tile, a big heart, its name; it goes down to the Favorites row */
       el.classList.add('favt'); el.querySelector('.hname').textContent = 'Favorites';
