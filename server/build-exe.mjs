@@ -9,15 +9,32 @@
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, writeFileSync, chmodSync, existsSync, readdirSync, openSync, readSync, writeSync, closeSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const win = process.platform === 'win32';
 const out = 'dist';
 const exe = join(out, win ? 'Orlis Server.exe' : 'orlis-server');
 mkdirSync(out, { recursive: true });
 
+/* The asset review page's pictures, sounds and frames (src/*.gen.js, about 17 MB) go in the exe as data files beside the code, not in it: the
+   code is held in memory the whole time the server runs, while a data file is only read when the owner opens that page (assets.js). */
+const GEN = readdirSync('src').filter(f => f.endsWith('.gen.js'));
+const gen = {};
+for (const f of GEN){
+  const m = await import(pathToFileURL(join('src', f)).href);
+  writeFileSync(join(out, f.replace(/\.js$/, '.json')), JSON.stringify({ ...m }));
+  gen[`gen/${f.replace(/\.js$/, '.json')}`] = join(out, f.replace(/\.js$/, '.json'));
+}
+const genAsData = { name: 'gen-as-data', setup(b){
+  /* (only the asset review page's: another module's .gen.js stays code) */
+  b.onResolve({ filter: /\.gen\.js$/ }, (a) => GEN.includes(basename(a.path)) && resolve(a.resolveDir, a.path) === resolve('src', basename(a.path)) ? { path: basename(a.path), namespace: 'gen' } : undefined);
+  b.onLoad({ filter: /.*/, namespace: 'gen' }, (a) => ({ loader: 'js',
+    contents: `module.exports = JSON.parse(require('node:sea').getAsset(${JSON.stringify('gen/' + a.path.replace(/\.js$/, '.json'))}, 'utf8'));` }));
+} };
+
 await build({
-  entryPoints: ['src/main.js'], bundle: true, platform: 'node', target: 'node22',
+  entryPoints: ['src/main.js'], bundle: true, platform: 'node', target: 'node22', plugins: [genAsData],
   format: 'cjs', outfile: join(out, 'orlis-server.cjs'), logLevel: 'warning',
   /* (import.meta.url is only used run from the code, never in the exe) */
   define: { 'import.meta.url': '"file:///orlis-server.cjs"',
@@ -29,7 +46,7 @@ await build({
 const starters = existsSync('starter') ? readdirSync('starter').filter(f => f.endsWith('.orlis')) : [];
 if (!starters.length) console.warn('(no starter games in starter/ - the Store will start empty)');
 writeFileSync(join(out, 'starters.json'), JSON.stringify(starters));
-const assets = { 'starters.json': join(out, 'starters.json') };
+const assets = { 'starters.json': join(out, 'starters.json'), ...gen };
 for (const f of starters) assets[`starter/${f}`] = join('starter', f);
 writeFileSync(join(out, 'sea-config.json'), JSON.stringify({
   main: join(out, 'orlis-server.cjs'), output: join(out, 'sea.blob'),

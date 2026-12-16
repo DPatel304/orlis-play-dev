@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { start } from '../src/app.js';
 import { CATALOGUE, PICTURES } from '../src/assets-catalogue.gen.js';
-import { NOTE_MAX, ASSETS } from '../src/assets.js';
+import { NOTE_MAX, assetsData } from '../src/assets.js';
+const { ASSETS } = await assetsData();
 import { MEDIA, MEDIA_FILES, GAME_NAMES } from '../src/assets-media.gen.js';
 import { STEPS, openDb } from '../src/db.js';
 
