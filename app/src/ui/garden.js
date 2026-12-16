@@ -56,7 +56,8 @@ export function splash(c, x, y, r, a){
    child's colour under it so each child finds their own */
 export function rainCloud(c, x, y, w, rain, col){
   const h = w * 0.55;
-  c.fillStyle = alpha(col, 0.18 + 0.22 * rain); c.beginPath(); c.ellipse(x, y + h * 0.36, w * 0.36, h * 0.09, 0, 0, Math.PI * 2); c.fill();
+  /* (stronger and wider since the playtest, 2026-12-16: on a pale sky a child could not tell which cloud was theirs) */
+  c.fillStyle = alpha(col, 0.5 + 0.3 * rain); c.beginPath(); c.ellipse(x, y + h * 0.38, w * 0.44, h * 0.14, 0, 0, Math.PI * 2); c.fill();
   if (!(aiOn('cloud-puffy') && drawPic(c, 'cloud-puffy', x, y, h) !== false)){
     c.fillStyle = color('earth.snow');
     for (const [dx, dy, r] of [[-0.28, 0.06, 0.2], [0, -0.06, 0.28], [0.28, 0.06, 0.2]]){ c.beginPath(); c.arc(x + dx * w, y + dy * w, r * w * 0.6, 0, Math.PI * 2); c.fill(); }

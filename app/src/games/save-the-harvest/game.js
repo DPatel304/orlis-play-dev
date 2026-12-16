@@ -79,7 +79,7 @@ class SaveTheHarvest {
     this.j = new Juice();
     this.avatars = new Avatars();
     this.reachOk = false;      /* a pear round where reaching up counts too (the hop wasn't seen) */
-    this.say = { icon: 'dice', text: 'Spin the wheel!', t: 0 };
+    this.say = { icon: 'apple', text: 'Pick the fruit together!', t: 0 };   /* ("Spin the wheel!" until the playtest, 2026-12-16: the wheel spins itself, nobody spins it) */
     this._spin();
   }
 
@@ -92,7 +92,7 @@ class SaveTheHarvest {
     this.sector = WHEEL.map((k, i) => k === this.kind ? i : -1).filter(i => i >= 0);
     this.sector = this.sector[Math.floor(Math.random() * this.sector.length)];
     this.phase = 'spin'; this.pt = 0; this.tries = 0; this.fill = 0; this.reachOk = false;
-    this._say('Spin the wheel!', 'dice');
+    this._say('Watch the wheel!', 'dice');
   }
   _say(text, icon = ''){ this.say = { icon, text, t: 0 }; }
   _present(){ return pose.players.slice(0, this.players).filter(p => p && p.present).length; }

@@ -196,3 +196,4 @@ Date: YYYY-MM-DD
 | 0176 | Big Swing, Apple Catch and Toy Works go on Home | Accepted |
 | 0177 | Every game shows all year round: the Spring and Summer theme focus is removed | Accepted |
 | 0178 | Ninja Course's camera comes in so runners are big enough on a TV (amends 0127's zoom) | Accepted |
+| 0179 | Tunings from the all-games playtest that change earlier owner calls (Paint Plane, Sky Painter, Big Swing, Snowman Rescue, Cubo's Board Game) | Accepted |

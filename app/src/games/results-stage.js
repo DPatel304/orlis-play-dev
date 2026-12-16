@@ -68,6 +68,8 @@ export function planFrom({ kids = [], total = 0, team = false, story = false, wi
   const tot = Math.max(0, Number(total) || 0);
   if (entries.length === 1){
     const e = entries[0], v = e.value != null && !team ? e.value : tot;
+    /* a child alone who ends on 0: "Good try!" on the floor, as a team on 0 (the playtest, 2026-12-16: "Great job!" stood over a 0) */
+    if (!(v > 0)) return { kind: 'solo', entries, winners: [], words: WORDS.tried, total: 0, numbers: false, empty: true };
     return { kind: 'solo', entries, winners: [], words: WORDS.solo, total: v, numbers: counted || tot > 0 };
   }
   /* a team that ends on 0 gets "Good try!" and no stand: "We did it!" over an empty stand read wrong (the owner, 2026-12-14) */

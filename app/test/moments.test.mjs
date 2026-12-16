@@ -142,8 +142,8 @@ test('Pterry Flight: finding a wonder is a big moment (hooray and a chime come w
   const g = pteroFlight.create(2); g.step(DT, W, H);
   g.wonders = [{ x: g.x, z: g.z, w: { text: 'a smoking volcano', size: 4.2, emoji: 'volcano' }, got: false }];
   g.alt = 0; g.step(DT, W, H);
-  assert.equal(g.hud().moment.text, 'You found a smoking volcano!'); assert.equal(g.hud().moment.warn, false);
-  assert.ok(!/You found/.test(g.hud().words.text), 'not in the bubble too');
+  assert.equal(g.hud().moment.text, 'A smoking volcano!', 'just the find ("You found ..." slid off the screen, the playtest 2026-12-16)'); assert.equal(g.hud().moment.warn, false);
+  assert.ok(!/smoking volcano/.test(g.hud().words.text), 'not in the bubble too');
   const pp = playRound(popParty, 2);
   assert.deepEqual(pp.moments, []); assert.deepEqual(pp.hints, ['Pop the balloons!']);
 });
