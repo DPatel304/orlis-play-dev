@@ -173,10 +173,10 @@ test('a jump rumbles the town near the front of the chain: a small impulse that 
   assert.equal(new Town({ steady: true, tier: TIER }).rumble(), false, 'nothing to rumble before the landing');
 });
 
-test('the flow of a shot: walk, crank, walk, run, walk, arms up, throw, fly, crash; each bar fills with the body; the shot goes on its own if nobody moves', () => {
+test('the flow of a shot: a look at the town, walk, crank, walk, run, walk, arms up, throw, fly, crash; each bar fills with the body; the shot goes on its own if nobody moves', () => {
   players(1); const g = game.create(1, { tier: TIER }), seen = [];
   run(g, 400, eager('lean+'), (x) => { if (seen.at(-1) !== x.phase()) seen.push(x.phase()); return x.shotK === 0 && x.phase() === 'crash'; });
-  assert.deepEqual(seen, ['wait', 'walk1', 'crank', 'walk2', 'run', 'walk3', 'arms', 'fling', 'fly', 'crash'].filter(p => p !== 'wait' || seen[0] === 'wait'));
+  assert.deepEqual(seen, ['wait', 'look', 'walk1', 'crank', 'walk2', 'run', 'walk3', 'arms', 'fling', 'fly', 'crash'].filter(p => p !== 'wait' || seen[0] === 'wait'));
   assert.ok(g.shot.E1 >= 1 && g.shot.E2 >= 1, `bars ${g.shot.E1} ${g.shot.E2}`); assert.equal(g.shot.how, 'arms'); assert.ok(g.shot.power > 0.9, 'power ' + g.shot.power);
   assert.ok(g.shot.flight.landX < -3, 'leaning right curved it: ' + g.shot.flight.landX);
   assert.equal(g.card(), 'jump'); assert.equal(g.asks().move, 'jump');
