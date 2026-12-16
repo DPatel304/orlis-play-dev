@@ -11,7 +11,7 @@ export const SEASON_GAMES = {
   autumn: ['leaf-pile', 'save-the-harvest', 'apple-catch', 'tumble-town', 'pop-party']
 };
 /* The three Featured games for each season (the owner, 2026-12-15: "pop party, sky painter, and rapid riders can be featured games. I'll pick 3 featured games for each
-   theme"): Home's box shows them in its big spot and the two beside it, in this order. Change a list here to change what Home features. Spring and Summer are the owner's picks; the other seasons have the
+   theme"): Home's box shows the first two, in this order: the big spot and the wide one under the Family challenge (the owner, 2026-12-16, "two games"); a third is used only when one of the two is not on this PC. Change a list here to change what Home features. Spring and Summer are the owner's picks; the other seasons have the
    same three until the owner picks theirs. */
 export const SEASON_FEATURED = {
   winter: ['pop-party', 'sky-painter', 'white-water'],

@@ -604,6 +604,7 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hsec[data-row="bento"] .htile[data-slot="top"]{ grid-column:31 / 61; grid-row:1; }
 .home.bentohome .hsec[data-row="bento"] .htile[data-slot="m1"]{ grid-column:31 / 46; grid-row:2; }
 .home.bentohome .hsec[data-row="bento"] .htile[data-slot="f1"]{ grid-column:46 / 61; grid-row:2; }
+.home.bentohome .hsec[data-row="bento"] .htile[data-slot="mw"]{ grid-column:31 / 61; grid-row:2; }   /* (the box of two games: the second, wide, under the wide spot) */
 .home.bentohome .hsec[data-row="bento"] .htile.door{ grid-row:3; background:var(--m); overflow:hidden; }
 /* (2026-12-16, the owner: "cubo should be lower on the left side": he stands level with the big games and the doors, not up by the top edge) */
 .home.bentohome .hcubo{ top:calc(var(--u)*30); height:calc(var(--u)*50); }

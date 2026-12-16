@@ -39,7 +39,7 @@ test('the remote in the doors box: one cell over from the lit tile\'s edge, on t
   assert.equal(go('d1', 'down'), null, 'down from the doors: out of the box (to the rows)');
   assert.equal(go('big', 'up'), null);
   assert.equal(go('d1', 'left'), null, 'left from the first door: Cubo');
-  assert.equal(BENTO_SLOTS.length, 10);
+  assert.equal(BENTO_SLOTS.length, 11);
 });
 
 test('doors: one per group of games, the season first, then the moods and Made by us, worlds while there is room; a Make a game door for a maker with none made', async () => {
@@ -184,4 +184,17 @@ test('Jump back in (the owner, 2026-12-16, "one job each"): Continue playing, th
   assert.deepEqual(row.map(i => i.g.id), ['a', 'b', 'd', 'e', 'f'], 'a (continue), b (recent; c is in the box), d (favourite), then the fallback');
   assert.equal(row[0].cont, true);
   assert.deepEqual(jumpBackIn({ pool, fallback: [e, f], max: 3 }).map(i => i.g.id), ['e', 'f'], 'a new family: the fallback only, no Continue tile');
+});
+
+test('The box of two games (the owner, 2026-12-16, "two games"): the big spot and a wide one under the challenge, no fourth tile; the remote moves between them', async () => {
+  const { bentoItems, bentoMove, playItems } = await import('../src/ui/home-model.js');
+  const g = (id) => ({ id, name: id });
+  const pool = ['a', 'b', 'c', 'd'].map(g);
+  const box = bentoItems({ play: playItems({ pool }), featured: [pool[2], pool[1]], challenge: { id: 'x' }, keepCont: false, two: true });
+  assert.deepEqual(box.map(i => i.slot), ['big', 'top', 'mw']);
+  assert.deepEqual(box.filter(i => i.g).map(i => i.g.id), ['c', 'b'], 'the Featured two, in order');
+  assert.equal(bentoMove(box, 2, 'up').idx, 1, 'up from the wide game: the challenge');
+  assert.equal(bentoMove(box, 2, 'left').idx, 0, 'left: the big game');
+  assert.equal(bentoMove(box, 0, 'right', { r: 2 }).idx, 2, 'right from the big game, low: the wide game');
+  assert.equal(bentoMove(box, 2, 'down'), null, 'down: the row under the box');
 });

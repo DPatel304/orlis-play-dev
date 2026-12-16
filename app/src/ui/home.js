@@ -197,7 +197,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        row: the family's favourites are in the first row) */
     const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
-    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false,
+    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, two: true,
       challenge: challengeNow({ has: (id) => pool.some(g => g.id === id && !g.discover) }) });
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
     const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, fallback: seasonGames(season, pool).concat(pool), skip: inBox });
