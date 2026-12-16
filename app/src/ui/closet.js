@@ -72,6 +72,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   const back = onPick(button('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span>', 'close clback'), () => close());
   const done = onPick(button(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Done</span>`, 'cldone'), () => close());
   s.append(card, cubo, back, done);
+  for (const b of [back, done]) b.addEventListener('remotefocus', () => unlight());
   /* the child's name under him, as on Home. With more than one profile it is a button (the owner, 2026-12-15: switching lives here, not on Home):
      Left from the card lights it, Up and Down (or its arrows, or OK) go through the family, and Done goes home as the one now playing. */
   const family = () => ((account.state && account.state.profiles) || []).filter(p => p && p.id);
@@ -113,7 +114,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     const ic = el.querySelector && el.querySelector('.clticon-hat');
     if (ic){ const cv = h('canvas', 'clticon clticon-hat'); cv.setAttribute('aria-hidden', 'true'); ic.replaceWith(cv); requestAnimationFrame(() => drawItem(cv, { id: 'party-hat' })); }
     onPick(el, () => showGroup(g));
-    el.addEventListener('remotefocus', () => showGroup(g, { quiet: true }));
+    el.addEventListener('remotefocus', () => { unlight(); showGroup(g, { quiet: true }); });
     rail.appendChild(el);
     return { el, g };
   });
@@ -138,6 +139,10 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     mark();
     if (!quiet) sfx.nav && sfx.nav();
   }
+  /* how many things a row of the grid holds (its CSS columns; 5) */
+  const cols = () => { const t = typeof getComputedStyle === 'function' ? String(getComputedStyle(grid).gridTemplateColumns || '') : ''; const n = t && t !== 'none' ? t.trim().split(/\s+/).length : 0; return n > 0 ? n : 5; };
+  /* the remote's light leaving the grid (a tab, Home, Done): the lit thing lets go, so only one thing on the page is ever lit */
+  const unlight = () => { if (litColour || litHat !== undefined){ litColour = null; litHat = undefined; mark(); drawCubo(); } };
   const wornId = (it) => (it.kind === 'colour' ? colour : hat || 'none');
   const litId = (it) => (it.kind === 'colour' ? litColour : litHat);
   const mark = () => tiles.forEach(t => { t.el.classList.toggle('cllit', t.it.id === litId(t.it)); t.el.classList.toggle('clworn', t.it.id === wornId(t.it)); });
@@ -188,6 +193,17 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     const ti = tabs.findIndex(t => t.el === cur);
     if (ti >= 0 && (k === 'ArrowUp' || k === 'ArrowDown')){ const to = tabs[ti + (k === 'ArrowDown' ? 1 : -1)]; if (to) go(to.el); else { e.preventDefault(); e.stopImmediatePropagation(); } return; }
     if (ti >= 0 && k === 'ArrowRight'){ const t = tiles.find(x => x.it.id === wornId(x.it)) || tiles[0]; if (t) go(t.el); return; }
+    /* the grid of things: Up and Down go straight up and down its columns (the remote's nearest-button picked the list's tab beside the first row,
+       so Down from a hat went off the grid while the hat stayed lit: "the arrows don't register", the owner 2026-12-16); Down from a short last row's
+       column lands on its last thing; Left from the first column goes to the group's own tab; Up from the top row goes to Done (not the Colour tab, which would swap the group). */
+    const gi = tiles.findIndex(t => t.el === cur);
+    if (gi >= 0){
+      const n = cols(), row = Math.floor(gi / n), last = Math.floor((tiles.length - 1) / n);
+      if (k === 'ArrowDown'){ if (row < last) go(tiles[Math.min(tiles.length - 1, gi + n)].el); else { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+      if (k === 'ArrowUp'){ go(row > 0 ? tiles[gi - n].el : done); return; }
+      if (k === 'ArrowRight' && (gi % n === n - 1 || gi === tiles.length - 1)){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (k === 'ArrowLeft' && gi % n === 0 ){ const t = tabs.find(x => x.g === group); if (t){ go(t.el); return; } }
+    }
     if (who && who.classList.contains('clwho')){
       if (cur === who && (k === 'ArrowUp' || k === 'ArrowDown')){ e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; switchTo(k === 'ArrowDown' ? 1 : -1); return; }
       if (cur === who && k === 'ArrowRight'){ const back = lastCard && lastCard.isConnected ? lastCard : (tiles.find(t => t.it.id === colour) || tiles[0] || {}).el; if (back) go(back); return; }
