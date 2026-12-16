@@ -80,3 +80,25 @@ test('Favorites: the hearted games first (latest hearted first, played or not), 
   assert.deepEqual(favouriteGames({ pool, plays: { a: 5, b: 9 }, hearts: ['d', 'a', 'gone'] }).map(x => x.id), ['d', 'a', 'b']);
   assert.deepEqual(favouriteGames({ pool, plays: { a: 5, b: 9 } }).map(x => x.id), ['b', 'a'], 'no hearts: as before');
 });
+
+test('hearts go up to the server: at once when it is there; one that could not go waits and goes with the next refresh; a refused id is dropped', async () => {
+  globalThis.window = globalThis.window || {}; window.__TAURI__ = { core: {} };
+  const { account } = await import('../src/ui/account.js');
+  const { flushHearts } = await import('../src/ui/week.js');
+  account.state = { token: 't', server: { url: 'http://x' }, account: { id: 'a1' } };
+  const calls = []; let up = true;
+  account.call = async (method, path, body) => { calls.push([path, body.gameId, body.on]); if (body.gameId === 'bad'){ const e = new Error('no'); e.status = 400; throw e; } if (!up){ const e = new Error('asleep'); e.status = 0; throw e; } return { ok: true }; };
+  localStorage.removeItem('orlis.hearts'); localStorage.removeItem('orlis.heartsPending');
+  setHeart('pop-party', true); await flushHearts();
+  assert.deepEqual(calls, [['/api/hearts', 'pop-party', true]]);
+  assert.equal(localStorage.getItem('orlis.heartsPending'), '{}');
+  up = false; calls.length = 0;
+  setHeart('leaf-pile', true); setHeart('pop-party', false); await flushHearts(); await flushHearts();
+  assert.deepEqual(JSON.parse(localStorage.getItem('orlis.heartsPending')), { 'leaf-pile': true, 'pop-party': false }, 'kept, the last word for each');
+  up = true; calls.length = 0;
+  setHeart('bad', true); await new Promise(r => setTimeout(r, 0)); await flushHearts(); await flushHearts();
+  assert.deepEqual(calls.map(c => c[1]).sort(), ['bad', 'leaf-pile', 'pop-party']);
+  assert.deepEqual(JSON.parse(localStorage.getItem('orlis.heartsPending')), {}, 'all gone up, the refused one dropped');
+  assert.ok(read('ui/week.js').includes('await flushHearts()'), 'the refresh sends what waited');
+  delete window.__TAURI__; account.state = null;
+});

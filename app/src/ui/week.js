@@ -9,6 +9,30 @@ import { newer } from './store.js';
 import { seesWaiting, waitingEntries } from './submissions.js';
 import { flushPending, gifts } from './gifts.js';
 import { FLAGS } from '../flags.js';
+import { onHeart } from './hearts.js';
+
+/* Hearts go up to the server too (the Games page's Hearts, server weekly.js /api/hearts): each change is sent at once; one that could not be (out of reach, signed out)
+   waits in `orlis.heartsPending` ({ id: on }, the last word for each game) and goes up with the next change or the next refresh. Only the game and on/off: never who. */
+const HPEND = 'orlis.heartsPending';
+const pendingHearts = () => { try { const m = JSON.parse(localStorage.getItem(HPEND) || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { return {}; } };
+let heartsGoing = null;
+export function flushHearts(){
+  if (heartsGoing) return heartsGoing;
+  heartsGoing = (async () => {
+    if (!account.needed || !account.signedIn) return;
+    for (const [gameId, on] of Object.entries(pendingHearts())){
+      try { await account.call('POST', '/api/hearts', { gameId, on: !!on }); }
+      catch (e){ if (!e || e.status !== 400) return; }      /* (out of reach, or a server without hearts yet: try again later; a game id it refuses is dropped) */
+      const m = pendingHearts(); if (m[gameId] === on){ delete m[gameId]; try { localStorage.setItem(HPEND, JSON.stringify(m)); } catch {} }
+    }
+  })().finally(() => { heartsGoing = null; });
+  return heartsGoing;
+}
+onHeart((id, on) => {
+  const m = pendingHearts(); m[id] = !!on;
+  try { localStorage.setItem(HPEND, JSON.stringify(m)); } catch {}
+  (heartsGoing ? heartsGoing.then(() => flushHearts()) : flushHearts()).catch(() => {});
+});
 
 export const week = {
   store: null,          /* { games, featured } */
@@ -25,6 +49,7 @@ export const week = {
     const was = this.key();
     /* what was done while the server was out of reach (a present opened, something put on) goes up first, so the answer below has it */
     await flushPending().catch(() => {});
+    await flushHearts().catch(() => {});
     const [st, gf, wt] = await Promise.all([
       account.waiting ? null : account.call('GET', '/api/store').catch(() => null),
       FLAGS.GIFTS ? account.call('GET', '/api/gifts').catch(() => null) : null,
