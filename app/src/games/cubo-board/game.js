@@ -11,7 +11,8 @@ import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, J
 import { makeBoard, Rules, elev } from './board.js';
 import { View25D } from './view25d.js';
 
-export const AUTO_AT = 7, HELP_AT = 6, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
+/* (AUTO_AT 7 and HELP_AT 6 until the playtest, 2026-12-16: two minutes in, a family was still on "Jump to roll!") */
+export const AUTO_AT = 4, HELP_AT = 4, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
 export const HOP_SECS = 0.36, LAND_SECS = 0.7, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, END_SECS = 4.5, LOOK_SECS = 3, BACK_SECS = 2.2;
 /* the opening (the owner, 2026-12-14: "a title screen and then we zoom into the four cubos to explain the rules"): the title over the whole board, the camera
    glides down to the Cubos (each hops as its colour lights up), three rule cards, then everyone jumps at once and the highest die goes first */

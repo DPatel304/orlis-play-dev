@@ -43,7 +43,7 @@ test('it is a Home game (left LABS 2026-12-15, 0176) with no clock, no "!" in it
   assert.ok(!LABS.some(g => g.id === 'big-swing')); assert.ok(GAMES.some(g => g.id === 'big-swing'));
   assert.equal(game.endless, true); assert.equal(game.hideClock, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['sweep']);
-  assert.equal(SWINGS, 3); assert.equal(TURNS, 3); assert.equal(SWINGS_MANY, 2); assert.deepEqual([1, 2, 3, 4].map(turnsFor), [3, 3, 3, 3]); assert.deepEqual([1, 2, 3, 4].map(swingsFor), [3, 3, 2, 2]);
+  assert.equal(SWINGS, 3); assert.equal(TURNS, 3); assert.equal(SWINGS_MANY, 2); assert.deepEqual([1, 2, 3, 4].map(turnsFor), [3, 3, 3, 2], 'four batting: two turns each (the playtest, 2026-12-16)'); assert.deepEqual([1, 2, 3, 4].map(swingsFor), [3, 3, 2, 2]);
 });
 
 test('a hit right on time goes over the fence; a late or early one goes less far', () => {
@@ -157,7 +157,7 @@ test('taking turns (2026-12-11): with four batting a child is back at the plate 
   }
   assert.ok(g.over);
   assert.ok(sawWindup >= WINDUP - 0.05, 'the full wind-up before each ball');
-  for (const s of spans){ assert.equal(s.length, TURNS); for (let k = 1; k < s.length; k++) assert.ok(s[k].start - s[k - 1].end < 60, `waited ${(s[k].start - s[k - 1].end).toFixed(0)} s`); }
-  assert.ok(g.goodPractice[3] > 0, 'a practice swing in time sparkles'); assert.equal(g.hits[3] + g.misses[3], swingsFor(4) * TURNS, 'practice swings are not counted');
+  for (const s of spans){ assert.equal(s.length, turnsFor(4)); for (let k = 1; k < s.length; k++) assert.ok(s[k].start - s[k - 1].end < 60, `waited ${(s[k].start - s[k - 1].end).toFixed(0)} s`); }
+  assert.ok(g.goodPractice[3] > 0, 'a practice swing in time sparkles'); assert.equal(g.hits[3] + g.misses[3], swingsFor(4) * turnsFor(4), 'practice swings are not counted');
   void benchGood;
 });

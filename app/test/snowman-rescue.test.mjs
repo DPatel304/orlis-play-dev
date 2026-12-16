@@ -61,12 +61,12 @@ test('clouds push the sun back; a puddle takes only the top accessory (hat, then
   p = b.land(at('puddle')); assert.equal(p.lost, 'scarf'); assert.equal(b.parts, 5);
 });
 
-test('the sun at noon melts it; each melt takes two sun faces off the die, so after three the snowman can no longer melt', () => {
+test('the sun at noon melts it; each melt takes two sun faces off the die, so after two the snowman can no longer melt (four suns since the playtest, 2026-12-16)', () => {
   const b = new Board(() => 0), suns = () => b.faces.filter(f => f === 'sun').length;
-  assert.equal(suns(), 5); assert.equal(FACES.length, 11);
+  assert.equal(suns(), 4); assert.equal(FACES.length, 10);
   b.parts = 4; b.sunStep(SUN_STEPS); assert.ok(b.melted);
   b.melt(); assert.equal(b.parts, 0); assert.equal(b.sun, 0); assert.equal(b.at, 0); assert.equal(b.cloudUsed, false);
-  assert.equal(suns(), 3); b.melt(); assert.equal(suns(), 1); b.melt(); assert.equal(suns(), 0); assert.ok(b.faces.length >= 6, 'the snowflake faces stay');
+  assert.equal(suns(), 2); b.melt(); assert.equal(suns(), 0); b.melt(); assert.equal(suns(), 0); assert.ok(b.faces.length >= 6, 'the snowflake faces stay');
 });
 
 test('tuned: a family that follows the gold glow (or the help) 4 times in 5 wins the first try about 3 times in 4, in about 10-30 turns', () => {
