@@ -7,6 +7,7 @@ import { faceOf } from './avatar-maker.js';
 import { looks } from './menu.js';
 import { resultWords } from './units.js';
 import { color } from '../games/assets/palette.js';
+import { hearted, toggleHeart } from './hearts.js';
 import { ResultsStage, draw as drawStage, buttonsOpacity } from '../games/results-stage.js';
 
 const ui = () => document.getElementById('ui');
@@ -140,6 +141,13 @@ export function drawSkeletons(c, W, H, alpha = 0.35){
 /* The big buttons carry a picture, so a child who can't read knows which is which: round again, keep playing, home. Each has the hand
    ring (cursor.js fills it, in the colour of whoever waves) and is the one size everywhere. */
 const bigButton = (name, label, cls, fn) => onPick(button(`${icon(name)}<span>${label}</span>`, 'cbtn ringed ' + cls), fn);
+/* the heart on the results (ui/hearts.js; the owner, 2026-12-16): "Love it", pressed, turns red and says "Loved"; pressed again, it lets go. ok() says whether a press counts now. */
+const heartButton = (id, ok = () => true) => {
+  const b = bigButton('heart', 'Love it', 'ghost heartbtn', () => { if (!ok()) return; const on = toggleHeart(id); paint(on); if (on) sfx.gold?.(); });
+  const paint = (on) => { b.classList.toggle('loved', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const l = b.querySelector('.lbl > span'); if (l) l.textContent = on ? 'Loved' : 'Love it'; };
+  paint(hearted(id));
+  return b;
+};
 
 /* a card, flat white, over the game: the small kicker, then what it has to say */
 function card(cls){
@@ -193,6 +201,7 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
   row.append(bigButton('again', game.passive ? 'Read again' : 'Play again', 'go', onAgain));
   /* a game the family made (0057): Change it, between Play again and Home - the builder again on that game */
   if (extra && typeof extra.change === 'function') row.appendChild(bigButton('pencil', 'Change it', 'ghost', extra.change));
+  if (extra && extra.heart && game.id) row.appendChild(heartButton(game.id));
   row.appendChild(bigButton('house', back, 'ghost', onMenu));
   c.appendChild(row);
   /* each child: their face, name and count */
@@ -221,7 +230,7 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
    The canvas is drawn by the scene's draw(); the page itself holds only the bar of buttons along the bottom, which fades in after the reveal and cannot be chosen
    before then. A grown-up can skip straight to the end (skip(), which main.js gives to the remote's Back and OK, and a click on the picture).
      plan:   planFrom() (games/results-stage.js)
-     o:      { onAgain, onMenu, back, change, summary: { line, best }, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
+     o:      { onAgain, onMenu, back, change, heart (true: the Love it button, ui/hearts.js), summary: { line, best }, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
    Returns the scene main.js runs: { stage, tick(dt), draw(c, W, H), skip(), news(moves), leave() }. */
 export function resultsStage(game, plan, o = {}){
   const s = screen('rstage');
@@ -239,6 +248,7 @@ export function resultsStage(game, plan, o = {}){
   row.append(again);
   const buttons = [again, home];
   if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); row.appendChild(ch); buttons.push(ch); }
+  if (o.heart && game.id){ const hb = heartButton(game.id, () => stage.buttonsOn); row.appendChild(hb); buttons.push(hb); }
   row.appendChild(home);
   bar.appendChild(row);
   foot.append(info, bar);
