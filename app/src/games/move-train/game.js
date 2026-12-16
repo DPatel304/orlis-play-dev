@@ -20,6 +20,19 @@ import {
   ClapWatch, CrankWatch, JumpWatch, HOP, ArmsUpWatch, crew, body, cuboFigure
 } from '../../../kit/index.js';
 import { scenery, engine, carriage, puff, star, spot, offerCard, offerBubble, cow, tunnelBack, tunnelFront, bridge, speedLines, siding, layout, colOf, CAR } from './art.js';
+/* two children's figures stand at least this far apart (a share of the width), so nobody hides behind anybody (the playtest, 2026-12-16: a child stood right on top of another) */
+export const KID_GAP = 0.1;
+/* xs (shares of the width) pushed apart, in their own order, to at least `gap` from each other, and kept within lo..hi (closed up evenly when there isn't room) */
+export function spreadOut(xs, gap, lo, hi){
+  const order = xs.map((x, i) => i).sort((a, b) => xs[a] - xs[b] || a - b), pos = order.map(i => xs[i]), n = pos.length - 1;
+  if (n < 1) return xs;
+  for (let it = 0; it < 24; it++) for (let k = 0; k < n; k++){ const d = pos[k + 1] - pos[k]; if (d < gap){ const m = (gap - d) / 2; pos[k] -= m; pos[k + 1] += m; } }
+  for (let k = 1; k <= n; k++) pos[k] = Math.max(pos[k], pos[k - 1] + gap);        /* (whatever is left over: pushed on to the right) */
+  if (pos[n] - pos[0] > hi - lo){ const k0 = pos[0], f = (hi - lo) / (pos[n] - pos[0]); for (let k = 0; k <= n; k++) pos[k] = lo + (pos[k] - k0) * f; }
+  const shift = pos[0] < lo ? lo - pos[0] : pos[n] > hi ? hi - pos[n] : 0;
+  order.forEach((i, k) => { xs[i] = pos[k] + shift; });
+  return xs;
+}
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const TAU = Math.PI * 2;
@@ -388,8 +401,11 @@ class MoveTrain {
     /* steam from the chimney in Full steam, and a little puff now and then */
     if (this.fx && !this.fin && (this.fsK > 0.5 || this.tootK > 0.6) && !this.reduced){ this.chimney -= dt; if (this.chimney <= 0){ this.chimney = 0.14; this.fx.dust(L.engineX + 285 * L.tu, L.wy - 270 * L.tu, 0, 'earth.snow', 3); } }
     /* the children: where they stand (smoothed), and the move they are doing */
-    for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
-      const p = pose.players[i], want2 = p && p.present && p.centre ? clamp(p.centre.x, 0.12, 0.88) : (i + 0.5) / Math.max(1, this.players);
+    const n = Math.min(this.players, MAX_PLAYERS);
+    const wants = Array.from({ length: n }, (_, i) => { const p = pose.players[i]; return p && p.present && p.centre ? clamp(p.centre.x, 0.12, 0.88) : (i + 0.5) / Math.max(1, this.players); });
+    spreadOut(wants, KID_GAP, 0.12, 0.88);
+    for (let i = 0; i < n; i++){
+      const want2 = wants[i];
       this.kidX[i] += (want2 - this.kidX[i]) * Math.min(1, dt * 4);
       if (this.held[i]){ this.kidPose[i].move = 'reach'; this.kidPose[i].until = t + 0.1; }
     }

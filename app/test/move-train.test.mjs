@@ -308,3 +308,13 @@ test('the moves on offer float in a bubble just over the driver\'s head, big, an
     assert.ok(q.y + q.K * 0.62 <= L.floor - L.kidH, 'above the driver\'s head');
   }
 });
+
+test('two children standing in the same place are drawn side by side, never one behind the other (the playtest, 2026-12-16)', async () => {
+  const { spreadOut, KID_GAP } = await import('../src/games/move-train/game.js');
+  const xs = spreadOut([0.3, 0.7, 0.71, 0.705], KID_GAP, 0.12, 0.88);
+  const sorted = [...xs].sort((a, b) => a - b);
+  for (let k = 1; k < sorted.length; k++) assert.ok(sorted[k] - sorted[k - 1] >= KID_GAP - 1e-6, xs.join());
+  assert.ok(Math.min(...xs) >= 0.12 - 1e-6 && Math.max(...xs) <= 0.88 + 1e-6);
+  assert.equal(xs[0], 0.3, 'a child with room stays where they are');
+  assert.deepEqual(spreadOut([0.5], KID_GAP, 0.12, 0.88), [0.5]);
+});
