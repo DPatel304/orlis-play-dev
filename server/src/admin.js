@@ -28,7 +28,7 @@ export const DEFAULT_SLOTS = CREATE.slots;
 const DAY = 864e5;
 export const PER = { default: 25, max: 100 };
 export const FAMILY_SORTS = { name: 'name COLLATE NOCASE', status: 'status', last: 'last', plays: 'plays', made: 'made', joined: 'joined' };
-export const GAME_SORTS = ['title', 'cat', 'maker', 'status', 'plays', 'fams', 'feat'];
+export const GAME_SORTS = ['title', 'cat', 'maker', 'status', 'plays', 'fams', 'all', 'hearts', 'feat'];
 export const FAMILY_STATUS = ['active', 'new', 'waiting', 'inactive'];
 export const GAME_STATUS = ['live', 'featured', 'review', 'hidden'];
 
@@ -161,7 +161,23 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
     weekMemo = { at: t(), p: stamp.p, map };
     return map;
   };
+  /* each game's plays since the start and its hearts (the owner, 2026-12-16: "track number of plays", "favorite a game"), kept like the week's */
+  let everMemo = null;
+  const everPlays = () => {
+    const stamp = JSON.stringify(q('SELECT (SELECT MAX(rowid) FROM plays) AS p, (SELECT COUNT(*) FROM hearts) AS h, (SELECT MAX(rowid) FROM hearts) AS hr').get());
+    if (everMemo && everMemo.stamp === stamp && t() - everMemo.at < 15000) return everMemo;
+    const all = new Map(q('SELECT game_id AS id, COUNT(*) AS n FROM plays GROUP BY game_id').all().map(r => [r.id, r.n]));
+    const hearts = new Map(q('SELECT game_id AS id, COUNT(*) AS n FROM hearts GROUP BY game_id').all().map(r => [r.id, r.n]));
+    everMemo = { at: t(), stamp, all, hearts };
+    return everMemo;
+  };
   async function gameRows(){
+    const rows = await gameRowsOf();
+    const ever = everPlays();
+    for (const r of rows){ r.all = r.status === 'review' ? 0 : ever.all.get(r.id) || 0; r.hearts = r.status === 'review' ? 0 : ever.hearts.get(r.id) || 0; }
+    return rows;
+  }
+  async function gameRowsOf(){
     const games = await shop.games(), slots = week.slots(), seen = weekPlays();
     const hidden = new Set(q('SELECT game_id FROM reach').all().map(r => r.game_id));
     const rows = games.map(g => {
@@ -191,7 +207,7 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
     for (const g of base){ if (g.status === 'live') counts.live++; if (g.featured) counts.featured++; if (g.status === 'review') counts.review++; if (g.status === 'hidden') counts.hidden++; }
     const st = word(query.get('status'), GAME_STATUS, 'all');
     const sort = GAME_SORTS.includes(query.get('sort')) ? query.get('sort') : 'plays';
-    const dir = word(query.get('dir'), ['asc', 'desc'], ['plays', 'fams', 'feat'].includes(sort) ? 'desc' : 'asc') === 'asc' ? 1 : -1;
+    const dir = word(query.get('dir'), ['asc', 'desc'], ['plays', 'fams', 'all', 'hearts', 'feat'].includes(sort) ? 'desc' : 'asc') === 'asc' ? 1 : -1;
     let list = base.filter(g => st === 'all' || (st === 'featured' ? g.featured : g.status === st));
     const key = (g) => sort === 'feat' ? (g.slot ? 4 - g.slot : 0) : sort === 'title' ? g.title.toLowerCase() : sort === 'maker' ? g.maker.toLowerCase() : g[sort];
     list = list.sort((a, b) => ((key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * dir) || (a.title.toLowerCase() < b.title.toLowerCase() ? -1 : a.title.toLowerCase() > b.title.toLowerCase() ? 1 : 0));
@@ -354,19 +370,20 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
         return { ...r, featuredNow, cats: [...new Set(rows.map(g => g.cat))].sort((a, b) => a.localeCompare(b)) };
       }],
       ['GET', '/api/admin/games/:id', async ({ headers, ip, params }) => {
+        const heartsOf = (id) => q('SELECT COUNT(*) AS n FROM hearts WHERE game_id = ?').get(id).n;
         owner(headers, ip);
         const g = (await shop.games()).find(x => x.id === params.id);
         const b = BUILT_IN_GAMES.find(x => x[0] === params.id);
         if (!g && b){
           const all = q('SELECT COUNT(*) AS n, COUNT(DISTINCT household_id) AS fams, AVG(secs) AS secs FROM plays WHERE game_id = ?').get(b[0]);
           return { id: b[0], version: 'built in', title: b[1], blurb: null, about: 'Built into Orlis Play.', tags: [], cover: null, cols: [], bytes: 0, added: null, maker: 'Orlis', builtIn: true,
-            plays: { all: all.n, families: all.fams, mins: Math.round((all.secs || 0) / 6) / 10 }, approved: null };
+            plays: { all: all.n, families: all.fams, mins: Math.round((all.secs || 0) / 6) / 10 }, hearts: heartsOf(b[0]), approved: null };
         }
         if (!g) throw new Fail(404, 'no_game', 'That game isn\'t in the Store.');
         const all = q('SELECT COUNT(*) AS n, COUNT(DISTINCT household_id) AS fams, AVG(secs) AS secs FROM plays WHERE game_id = ?').get(g.id);
         const ok = q("SELECT at, who, note FROM history WHERE game_id = ? AND what = 'approved' ORDER BY id DESC LIMIT 1").get(g.id);
         return { id: g.id, version: g.version, title: g.name, blurb: g.blurb, about: g.about, tags: g.tags, cover: g.cover, cols: (g.icon && g.icon.cols) || [], bytes: g.bytes, added: g.added, maker: g.by || 'Orlis',
-          plays: { all: all.n, families: all.fams, mins: Math.round((all.secs || 0) / 6) / 10 }, approved: ok ? { ...ok } : null };
+          plays: { all: all.n, families: all.fams, mins: Math.round((all.secs || 0) / 6) / 10 }, hearts: heartsOf(g.id), approved: ok ? { ...ok } : null };
       }],
       ['GET', '/api/admin/activity', ({ headers, ip, query }) => { owner(headers, ip); return activityRows(query); }],
       ['GET', '/api/admin/settings', async ({ headers, ip }) => {

@@ -129,6 +129,15 @@ export function weekly(db, { now = () => new Date() } = {}){
           }
           return { ok: true };
         }],
+        /* a heart pressed or let go on the family's TV (app ui/hearts.js): which game, on or off; kept per family only (the Games page's Hearts) */
+        ['POST', '/api/hearts', ({ headers, body }) => {
+          const a = who(headers, { waiting: true });
+          const id = String(body.gameId || '').slice(0, 80);
+          if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Fail(400, 'bad_game', 'Which game?');
+          if (body.on) q('INSERT INTO hearts (household_id, game_id, at) VALUES (?, ?, ?) ON CONFLICT (household_id, game_id) DO NOTHING').run(a.household_id, id, now().toISOString());
+          else q('DELETE FROM hearts WHERE household_id = ? AND game_id = ?').run(a.household_id, id);
+          return { ok: true, on: !!body.on };
+        }],
         /* this week's three gifts and the family's wardrobe (gifts.js; visible(a): the Store games this family may see, as /api/store sends them) */
         ['GET', '/api/gifts', async ({ headers }) => {
           const a = who(headers, { waiting: true });
