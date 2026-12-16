@@ -41,7 +41,9 @@ export const TURNS = 3;             /* turns each child has */
    Two turns of three balls still left about 75 s between turns with four pretend children; two balls a turn makes it about 45 s: tools/turn-waits.mjs) */
 export const SWINGS_MANY = 2;
 export const swingsFor = (n) => n >= 3 ? SWINGS_MANY : SWINGS;
-export const turnsFor = () => TURNS;
+/* four batting: two turns each (four balls each), so the round is about three minutes, not four and a half (the playtest, 2026-12-16: each child batted about a tenth of the round) */
+export const TURNS_FOUR = 2;
+export const turnsFor = (n) => n >= 4 ? TURNS_FOUR : TURNS;
 /* the timing (seconds) */
 export const WINDUP = 1.7;          /* the bear's wind-up */
 export const PITCH = { fly: 1.1, early: 0.6, late: 0.5, first: 1.6, gap: 0.5, afterStrike: 1.1, afterLand: 1.3, back: 0.9 };

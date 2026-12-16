@@ -29,12 +29,13 @@ export const PARTS = ['big', 'middle', 'head', 'carrot', 'coal', 'scarf', 'hat']
 export const ACCESSORIES = 2;                                                        /* the last two (scarf, hat) are what a puddle can take */
 export const SUN_STEPS = 5;                                                          /* sunrise .. noon (tuned with the test's simulation: a family that follows the gold glow 4 times in 5 wins the first try about 3 times in 4) */
 export const WAVE_AT = SUN_STEPS - 3;                                                /* the sun this close to noon calls the cloud (once a try) */
-export const FACES = [1, 2, 3, 1, 2, 3, 'sun', 'sun', 'sun', 'sun', 'sun'];        /* the die (half suns); each melt takes SUN_OFF suns off for the next try */
+export const FACES = [1, 2, 3, 1, 2, 3, 'sun', 'sun', 'sun', 'sun'];               /* the die (four suns; five until the playtest, 2026-12-16: a game ran 1.5 to 5.5 minutes); each melt takes SUN_OFF suns off for the next try */
 export const SUN_OFF = 2;
-export const HINT_AT = 3, HELP_AT = 7, AUTO_AT = 8;                                  /* seconds: the hint, the help, and the die rolling by itself */
+/* (HELP_AT 7 and AUTO_AT 8, LAND_SECS 1.5, until the playtest, 2026-12-16: a family of four waited too long between turns) */
+export const HINT_AT = 3, HELP_AT = 5, AUTO_AT = 5;                                  /* seconds: the hint, the help, and the die rolling by itself */
 export const HOLD = 1.0;                                                             /* seconds of leaning one way to choose it */
 export const WAVE_TURNS = 8;                                                         /* wave turns a child (the meter is the team's share) */
-export const ROLL_SECS = 0.9, SHOW_SECS = 0.8, SUN_SECS = 0.9, HOP_SECS = 0.34, LAND_SECS = 1.5, PUFF_SECS = 1.6;
+export const ROLL_SECS = 0.9, SHOW_SECS = 0.8, SUN_SECS = 0.9, HOP_SECS = 0.34, LAND_SECS = 1.1, PUFF_SECS = 1.6;
 export const WIN_SECS = 6, MELT_SECS = 4.5, AGAIN_SECS = 1.2;
 /* a typical game (for the music's build-up and the playtest rig): about four minutes */
 export const TYPICAL = 240;
@@ -108,7 +109,8 @@ class SnowmanRescue {
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   get present(){ const out = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i)) out.push(i); return out; }
   _kick(n){ if (!this.reduced) this.j.kick(n); }
-  _give(i, v = 1){ if (i >= 0 && i < MAX_PLAYERS) this.score[i] += v; this.total += v; }
+  /* (only a child who is there earns: the die rolls itself and the help picks the way in an empty room too, and nobody earns for that) */
+  _give(i, v = 1){ if (i < 0 || i >= MAX_PLAYERS || !(pose.players[i] && pose.players[i].present)) return; this.score[i] += v; this.total += v; }
   /* the seats in the game (here now, else everyone who has been, else seat 0) */
   _seats(){ const p = this.present; if (p.length) return p; const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s.length ? s : [0]; }
   _nextTurn(first = false){
