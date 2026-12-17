@@ -27,3 +27,12 @@ test('at 30 a second the 3D governor does not take the wait for a slow machine',
     assert.ok(h.tier > 0, 'at 60, a 30-a-second frame is still slow (as before)');
   } finally { FRAME.ms = was; }
 });
+
+test('a polished 3D game starts on the lighter step (1920 wide, FXAA, no multisampling, glow kept); the plain kit still starts on its first', async () => {
+  const { POLISH_TIERS } = await import('../src/kit3d/polish.js');
+  const g = new Governor({ tiers: POLISH_TIERS }), t = g.cfg;
+  assert.equal(g.tier, 2);
+  assert.equal(t.cap, 1920); assert.equal(t.msaa, 0); assert.equal(t.fxaa, true); assert.equal(t.bloom, true);
+  assert.equal(new Governor().tier, 0);
+  g.set(0); assert.equal(g.tier, 0, 'the tools can still ask for the richest step');
+});
