@@ -897,12 +897,27 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
   const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });
+  /* the covers of the tiles on screen are made now, before the page is first painted, so Home appears whole, all at once (the owner, 2026-12-17: "I want everything to appear
+     at once (all times)"); each is made once and kept, so after the first Home this finds them made. The rest (below the screen) follow one at a time. */
+  const onScreen = [];
+  {
+    const seen = new Set();     /* (on screen: the box and the row under it, as far as the screen's width shows: the page is not laid out yet, so by place, not by position) */
+    for (const t of items){
+      const g = t.item && t.item.g;
+      if (!g || g.made) continue;
+      if (t.row > 1 || t.col > 8) continue;
+      onScreen.push(t);
+      if (seen.has(g.id) || squareOf(g)) continue;
+      seen.add(g.id);
+      try { if (makeSquare(g)) repaint(g); } catch { /* (a cover that cannot be drawn leaves the tile's gradient) */ }
+    }
+  }
   const lead = items[0] && pos ? current().item.g : null;
   const sqq = makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint);
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
   /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro.js) */
-  if (!discovering) introArrive(s);
+  if (!discovering) introArrive(s, () => onScreen.every(t => t.el.classList.contains('covered')));   /* (it waits, a moment at most, for the covers whose art is still loading) */
 
   return {
     /* the remote's Back on Home (main.js): Home's own category menu, if open, closes first (true); only then does Back ask "Quit Orlis?" */
