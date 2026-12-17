@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
+import { MEMORY_MS } from '../src/tracking/shape.js';
 import { sampleSignature, sigDistance, appearanceCost, APPEAR_COST, APPEAR_SLACK, REMEMBER_MS } from '../src/tracking/appearance.js';
-import { switchOn, setSwitch } from '../src/tracking/switches.js';
+import { switchOn, setSwitch, forceSwitches } from '../src/tracking/switches.js';
 import { blankFrame, figure, drawFigure, dimFrame, SHIRTS } from './harness/synth-frames.mjs';
 
 /* Synthetic frames: coloured figures drawn where the synthetic landmarks are (test/harness/synth-frames.mjs). Players are fed through
@@ -12,10 +13,10 @@ import { blankFrame, figure, drawFigure, dimFrame, SHIRTS } from './harness/synt
 function reset(){
   pose.mouse.active = false;
   pose.players.forEach((p) => {
-    Object.assign(p, { present: false, lostFor: 99, watching: 0, at: null, lm: null, raw: null, filt: null, seg: null, head: null, app: null, goneAt: null,
+    Object.assign(p, { present: false, lostFor: 99, watching: 0, at: null, lm: null, raw: null, filt: null, seg: null, head: null, app: null, goneAt: null, shape: null,
       hands: { left: { x: .5, y: .5, vx: 0, vy: 0, speed: 0 }, right: { x: .5, y: .5, vx: 0, vy: 0, speed: 0 } }, centre: { x: .5, y: .5 }, scale: .3 });
   });
-  pose._cands = []; pose.personCount = 0; pose.seenCount = 0; pose.cap = 4;
+  pose._cands = []; pose._hold = []; pose.personCount = 0; pose.seenCount = 0; pose.cap = 4;
 }
 const DT = 1 / 15;
 let T = 0;
@@ -119,10 +120,18 @@ function leaveAndReturn(on, gap){
   return { slotBlue, now: slotAt(0.62) };
 }
 test('a player who leaves and comes back within 5 s gets their slot back', () => {
-  assert.equal(leaveAndReturn(false, 3).now, 0, 'without clothes: the first free place (the old way)');
-  assert.equal(leaveAndReturn(true, 3).now, 1, 'with clothes: their own');
-  assert.equal(leaveAndReturn(true, 3.8).now, 1);
-  assert.equal(leaveAndReturn(true, REMEMBER_MS / 1000 + 2).now, 0, 'after more than 5 s they are a newcomer again');
+  /* clothes alone (Tell players apart better held off): 5 s */
+  forceSwitches({ apart: false });
+  try {
+    assert.equal(leaveAndReturn(false, 3).now, 0, 'without clothes or body shape: the first free place (the old way)');
+    assert.equal(leaveAndReturn(true, 3).now, 1, 'with clothes: their own');
+    assert.equal(leaveAndReturn(true, 3.8).now, 1);
+    assert.equal(leaveAndReturn(true, REMEMBER_MS / 1000 + 2).now, 0, 'after more than 5 s they are a newcomer again');
+  } finally { forceSwitches(null); }
+  /* as everyone has it (Tell players apart better always on since 2026-12-16): the shape of their body too, for up to MEMORY_MS */
+  assert.equal(leaveAndReturn(false, 3).now, 1, 'without clothes, by the shape of their body');
+  assert.equal(leaveAndReturn(true, 8).now, 1, 'past 5 s, still their own');
+  assert.equal(leaveAndReturn(true, MEMORY_MS / 1000 + 2).now, 0, 'after more than 30 s they are a newcomer again');
 });
 test('a newcomer in other clothes does not take the place of the one who left', () => {
   reset(); clock();

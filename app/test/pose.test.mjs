@@ -23,8 +23,10 @@ function resetPose(){
   pose._lastT = undefined;
   pose._since = 0;
   pose._hits = 0;
+  pose._hold = [];
   for (let i = 0; i < 2; i++){
     pose.players[i].lm = null;
+    pose.players[i].goneAt = null; pose.players[i].shape = null; pose.players[i].app = null;      /* (nobody who just left is remembered: each test starts with an empty room) */
     pose.players[i].present = false;
     pose.players[i].lostFor = 99;
     pose.players[i].hands.left  = { x:.5, y:.5, vx:0, vy:0, speed:0 };

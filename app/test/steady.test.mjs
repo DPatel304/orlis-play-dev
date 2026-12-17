@@ -110,6 +110,21 @@ test('Steadier hands: arm lengths are learned, then a stretched elbow and wrist 
   assert.ok(d < 0.5 * A * 0.6 + 0.0, 'pulled in: ' + d.toFixed(3) + ' (learned reach ' + reachLearned.toFixed(3) + ')');
 });
 
+test('Steadier hands: an arm first seen bent is not held short for good - a long, clear reach is believed within a few seconds', () => {
+  forceSwitches({ steady: true });
+  const p = pose.players[0];
+  Object.assign(p, { present: true, lm: null, filt: null, seg: null, steady: null });
+  let now = 0;
+  const feed = (wx, wy) => { now += 33; pose.clock = () => now; const lm = figure(0.5, 0.55, 0.2); lm[L.R_WRIST] = { x: wx, y: wy, z: 0, v: 0.95 }; lm[L.R_ELBOW] = { x: (lm[L.R_SHOULDER].x + wx) / 2, y: (lm[L.R_SHOULDER].y + wy) / 2, z: 0, v: 0.95 }; pose._apply(p, lm, 1 / 30); };
+  const sh = figure(0.5, 0.55, 0.2)[L.R_SHOULDER];
+  for (let i = 0; i < 150; i++) feed(sh.x + 0.03, sh.y + 0.08);     /* five seconds of a bent arm (hands on hips): a short arm learned */
+  const far = { x: sh.x + 0.25 / A, y: sh.y };                       /* then a real, straight reach, much longer */
+  for (let i = 0; i < 90; i++) feed(far.x, far.y);                  /* three seconds of it */
+  const d = Math.hypot((p.lm[L.R_WRIST].x - far.x) * A, p.lm[L.R_WRIST].y - far.y);
+  forceSwitches(null);
+  assert.ok(d < 0.01, 'the wrist is where the hand really is: ' + d.toFixed(3) + ' off');
+});
+
 test('Steadier hands: the drawn lead never touches what games hit with (p.lm, p.hands x, y)', () => {
   const a = run({ steady: true, lead: true, seed: 3 }), b = run({ steady: true, lead: false, seed: 3 });
   assert.equal(a.series.length, b.series.length);
