@@ -415,12 +415,11 @@ function settings(onRecalibrate){
     hint = lastRound.line ? `${lastRound.game ? lastRound.game + ': ' : ''}${lastRound.line}.` : 'Play a game and its smoothness shows here.';
     row('Last round', h('span', 'keyhint lastround', lastRound.fps ? `Ran at ${lastRound.fps} frames a second` : 'No round yet'));
     /* the camera's two trial features, and the small tracking readout (docs/tracking-trial.md): each off unless turned on, kept on this PC
-       (no rows for Recognise players by clothes, Tell players apart better, Steadier hands and Brighten the screen in dark rooms: always on;
+       (no rows for Recognise players by clothes, Tell players apart better, Steadier hands, Calm hands and Brighten the screen in dark rooms: always on;
        nor for Camera placement tips and Lighting tips: always off - tracking/switches.js SETTLED, the owner 2026-12-16)
        (no Two cameras row, the owner 2026-12-16: "get rid of the two camera option"; it is turned off at start, main.js) */
     for (const [key, name, tip] of [
       ['zoom', 'Look closer at small players', 'Takes a second look at children who are small or far away. Costs a little speed.'],
-      ['calm', 'Calm hands', 'Orbs, cursor and figures hold still when you do, and follow smoothly when you move.'],
       ['bands', 'Track coloured wristbands', 'A coloured band on each wrist helps find your hands and tell players apart. The camera check asks you to raise your hands.'],
       ['hands', 'Exact hands', 'Finds the palm and whether a hand is open, closed or pointing, so the glow orb sits on the hand.'],
       ['camera', 'Sharper camera', 'Asks for 60 pictures a second and less blur in bright rooms (next game start).'],

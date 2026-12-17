@@ -14,9 +14,9 @@ export const SWITCH_KEYS = { appearance: 'orlis_appearance', zoom: 'orlis_zoomin
 /* In-memory settings that win over storage: for the replay tool and tests, which run without a browser's storage. null: storage decides. */
 let forced = null;
 export function forceSwitches(map){ forced = map ? { ...map } : null; }
-/* Settled with no switch (the owner, 2026-12-16: "turn on the easy wins"; "You can remove the tips"; 2026-12-17, Tell players apart better and Steadier hands: "Fix them"): on for everyone, or off for everyone, whatever was stored.
+/* Settled with no switch (the owner, 2026-12-16: "turn on the easy wins"; "You can remove the tips"; 2026-12-17, Tell players apart better and Steadier hands: "Fix them"; 2026-12-17, after the speed check: "turn on calm hands"): on for everyone, or off for everyone, whatever was stored.
    (forceSwitches still wins, so the replay tool and tests can compare with and without.) */
-export const SETTLED = { appearance: true, apart: true, steady: true, screenlight: true, placement: false, light: false };
+export const SETTLED = { appearance: true, apart: true, steady: true, calm: true, screenlight: true, placement: false, light: false };
 export function switchOn(name){
   if (forced && name in forced) return !!forced[name];
   if (name in SETTLED) return SETTLED[name];
