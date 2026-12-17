@@ -2,32 +2,18 @@
    The first half is the signature on paper (ui/boot.js, ui/launch.js): the cubes hop in and land on the strike, and the logo rests a moment.
    Then the paper slides open like two doors onto Home's season (boot.js's veil), the logo floats up and away into the sky, and Home arrives:
    the camera starts up in the sky and tilts down to the land, Cubo slides in from the left, and the tiles rise into place one by one.
-   About 10 seconds from power-on to Home, the first time each day; later the same day it is a quick one (about 3 seconds: the last hop, a short rest,
-   the doors and a fast arrival). A key or a click skips: on the logo it goes straight to the doors, during the arrival it puts everything in place.
+   About 10 seconds from power-on to Home, every time (the owner, 2026-12-17: "let's always do the full version"). A key or a click skips: on the logo it goes straight to the doors, during the arrival it puts everything in place.
    Calmer motion (ui/motion.js): none of this, the logo fades in and fades away as before (0095).
 
    boot.js calls introOpened() as the doors open (the router is making the next page then); Home calls introArrive(its screen) when it is built.
    Home is the page the arrival plays on; when another page came first (Who's playing?, signing in), Home comes in the quick way. */
 import { calmerMotion } from './motion.js';
 
-const DAY_KEY = 'orlis.introDay';
 let pending = null;
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-/* the quick intro: the full one has played already today (and it is marked as played now) */
-export function quickIntro(){
-  try {
-    if (typeof localStorage === 'undefined') return false;
-    if (/[?&]intro=full\b/.test(location.search)) return false;     /* (?intro=full: always the long one, for looking at it) */
-    const seen = localStorage.getItem(DAY_KEY) === today();
-    localStorage.setItem(DAY_KEY, today());
-    return seen;
-  } catch { return false; }
-}
-
 /* the doors are opening (boot.js): the page made next gets the arrival */
-export function introOpened({ quick = false } = {}){
-  pending = { at: typeof performance !== 'undefined' ? performance.now() : 0, quick };
+export function introOpened(){
+  pending = { at: typeof performance !== 'undefined' ? performance.now() : 0 };
 }
 
 /* Home is built (ui/home.js): play the arrival on it, once */
@@ -36,7 +22,7 @@ export function introArrive(s){
   const p = pending; pending = null;
   if (calmerMotion()) return;
   const late = typeof performance !== 'undefined' && performance.now() - p.at > 1500;
-  const quick = p.quick || late;
+  const quick = late;
   /* the tiles on screen rise in reading order: top to bottom, then left to right */
   const tiles = [...s.querySelectorAll('.hbox .htile')].map(e => ({ e, r: e.getBoundingClientRect ? e.getBoundingClientRect() : { top: 0, left: 0 } }))
     .filter(t => t.r.top < (globalThis.innerHeight || 1080));
