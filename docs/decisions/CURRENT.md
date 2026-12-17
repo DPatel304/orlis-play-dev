@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-17 (0102-0182).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-17 (0102-0183).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -61,6 +61,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - On the bento Home, Left from the box's left edge lights Cubo and OK opens his closet: the box turns into a card with the groups down its side (phase 1: Colour, the five player colours) and the things in a grid; the lit colour is Cubo's live, OK keeps it. Built to grow to 50+ things. ([0173](0173-cubos-closet.md))
 - The closet's second group is Hats: no hat and all fourteen hats, every family's, worn on every Cubo; the server lets a child wear them without the gift. ([0175](0175-closet-hats.md))
 - The closet's third group is Outfits: no outfit and the first pack's eight (pirate, superhero, space explorer, dino, chef, wizard, cowboy, beach day), each a set of accessories put on in one pick (the spots it does not use are emptied); six new pieces make them whole, so the library is 36. Every family's from the start; outfits come in packs for a later shop. ([0182](0182-cubos-first-outfit-pack.md))
+- Kids dress Cubo in the mix-and-match mirror, the first tile of the closet's Outfits group: a card for each spot round Cubo in a mirror (Left and Right go through its things, worn at once), the outfits and a surprise dice along the bottom; Closet goes back, Done goes home. ([0183](0183-outfit-mirror.md))
 
 ## Music
 - The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak; for now nothing is spoken. ([0082](0082-no-computer-voice.md))

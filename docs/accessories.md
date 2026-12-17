@@ -44,7 +44,8 @@ both lists (it needs its 2D drawing and 3D model first, as above).
 
 An outfit is a set of accessories put on in one pick, one for each spot it uses (decision [0182](decisions/0182-cubos-first-outfit-pack.md)): `OUTFITS` in
 `app/src/ui/outfits.js`, picked in the closet's Outfits group. Picking one empties the spots it does not use, so Cubo looks just as the tile shows. Outfits
-come in packs (`PACKS`), for a later shop. The server keeps the same outfits (`OUTFITS` in `server/src/gifts.js`) and lets a child wear their pieces without
+come in packs (`PACKS`), for a later shop. Kids mix their own looks in the mix-and-match mirror (decision [0183](decisions/0183-outfit-mirror.md),
+`app/src/ui/mirror.js`), the first tile of the Outfits group: a card for each spot, the outfits and a surprise dice. The server keeps the same outfits (`OUTFITS` in `server/src/gifts.js`) and lets a child wear their pieces without
 the gifts (`CLOSET_FREE`). To add an outfit, give every piece its 2D drawing and 3D model first (above), then add it to both `OUTFITS` lists; check it with
 
 ```

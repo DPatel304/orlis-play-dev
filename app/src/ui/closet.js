@@ -17,6 +17,7 @@ import { remote } from './remote.js';
 import { sfx } from '../audio/sound.js';
 import { cuboFigure, body } from './avatar-art.js';
 import { OUTFITS, outfitOf, wearingOutfit } from './outfits.js';
+import { openMirror, drawMirror } from './mirror.js';
 import { colourOf, setColour, wearOf, wear } from './gifts.js';
 import { icon, hatHeight } from './accessories.js';
 import { PARTS, CUBO } from './look.js';
@@ -36,11 +37,12 @@ const HAT_NAMES = { 'party-hat': 'party hat', 'pirate-hat': 'pirate hat', 'wizar
   'leaf-crown': 'leaf crown', 'beanie': 'beanie', 'cowboy-hat': 'cowboy hat', 'chef-hat': 'chef hat', 'bunny-ears': 'bunny ears', 'viking-helmet': 'viking helmet', 'top-hat': 'top hat', 'headphones': 'headphones', 'antenna-boppers': 'space antennae' };
 
 /* the closet's groups, in the order of the list: each has its things. Colour (0173), Hats (0175), then Outfits (the first outfit pack: a whole look in one pick,
-   ui/outfits.js); the first tile of Hats and of Outfits takes them off. */
+   ui/outfits.js); the first tile of Hats takes it off. Outfits starts with the mix-and-match mirror (0183, ui/mirror.js: a spinner for each spot, the outfits, a dice),
+   then no outfit and the outfits themselves. */
 export const GROUPS = [
   { id: 'colour', name: 'Colour', items: () => PARTS.colour.map(name => ({ id: name, kind: 'colour', label: NAMES[name] || name })) },
   { id: 'hat', name: 'Hats', items: () => [{ id: 'none', kind: 'hat', label: 'no hat' }, ...CLOSET_HATS.map(id => ({ id, kind: 'hat', label: HAT_NAMES[id] || id }))] },
-  { id: 'outfit', name: 'Outfits', items: () => [{ id: 'none', kind: 'outfit', label: 'no outfit' }, ...OUTFITS.map(o => ({ id: o.id, kind: 'outfit', label: o.name }))] }
+  { id: 'outfit', name: 'Outfits', items: () => [{ id: 'mirror', kind: 'mirror', label: 'mix and match' }, { id: 'none', kind: 'outfit', label: 'no outfit' }, ...OUTFITS.map(o => ({ id: o.id, kind: 'outfit', label: o.name }))] }
 ];
 /* an item drawn into its tile's canvas (a hat; 'none' is an empty circle with a line through it) */
 function drawItem(cv, it, colour = 'sky'){
@@ -49,7 +51,11 @@ function drawItem(cv, it, colour = 'sky'){
   if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
   const c = cv.getContext && cv.getContext('2d'); if (!c) return;
   c.clearRect(0, 0, w, hh);
-  if (it.kind === 'outfit' && it.id !== 'none'){
+  if (it.kind === 'mirror'){
+    /* the mirror's tile: a little wooden mirror with Cubo in it, in what he wears */
+    const wearing = it.wear || {};
+    drawMirror(c, w, hh, (c, { mx, my, ry }) => body(c, mx, my + ry * 0.92, ry * 1.62 / (1.06 + hatHeight(wearing)), { ...CUBO, colour, wear: { ...wearing } }, 0, 'stand', { still: true }));
+  } else if (it.kind === 'outfit' && it.id !== 'none'){
     /* a small Cubo in the child's colour, dressed in the outfit, as big as the tile lets him be (a hat stands up over him, so he is drawn smaller to leave it room) */
     const o = outfitOf(it.id), S = hh * 0.86 / (1.06 + hatHeight(o && o.wear));
     try { body(c, w / 2, hh * 0.95, S, { ...CUBO, colour, wear: { ...o.wear } }, 0, 'stand', { still: true }); } catch { /* (nothing to draw) */ }
@@ -71,7 +77,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   /* the hat he wears (null: none) and the one lit (undefined: no hat tile is lit; 'none': lit, no hat) */
   let hat = profile && profile.id ? wearOf(profile.id).hat || null : null, litHat;
   /* everything he wears ({ hat?, face?, neck?, back? }) and the outfit lit (undefined: no outfit tile is lit; 'none': lit, no outfit) */
-  let worn = profile && profile.id ? { ...wearOf(profile.id) } : {}, litOutfit;
+  let worn = profile && profile.id ? { ...wearOf(profile.id) } : {}, litOutfit, litMirror = false, mirrorEl = null;
 
   const card = h('div', 'clcard');
   const rail = h('div', 'clrail'); rail.setAttribute('role', 'tablist');
@@ -145,7 +151,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
       const el = button(it.kind === 'colour' ? `<span class="clsw" aria-hidden="true"></span>${TICK}` : TICK, 'cltile');
       el.setAttribute('aria-label', it.label); el.style.setProperty('--i', i);
       if (it.kind === 'colour'){ el.style.setProperty('--sw', color('fav.' + it.id)); el.style.setProperty('--swd', color('fav.' + it.id, 'shade')); }
-      else { el.classList.add('clitem'); if (it.kind === 'outfit') el.classList.add('cloutfit'); const cv = h('canvas', 'clicon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv); requestAnimationFrame(() => drawItem(cv, it, colour)); }
+      else { el.classList.add('clitem'); if (it.kind === 'outfit') el.classList.add('cloutfit'); if (it.kind === 'mirror'){ el.classList.add('clmirror'); it.wear = worn; } const cv = h('canvas', 'clicon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv); requestAnimationFrame(() => drawItem(cv, it, colour)); }
       onPick(el, () => pick(it));
       el.addEventListener('remotefocus', () => light(it));
       el.addEventListener('mouseenter', () => light(it, { quiet: true }));
@@ -159,20 +165,21 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   /* how many things a row of the grid holds (its CSS columns; 5) */
   const cols = () => { const t = typeof getComputedStyle === 'function' ? String(getComputedStyle(grid).gridTemplateColumns || '') : ''; const n = t && t !== 'none' ? t.trim().split(/\s+/).length : 0; return n > 0 ? n : 5; };
   /* the remote's light leaving the grid (a tab, Home, Done): the lit thing lets go, so only one thing on the page is ever lit */
-  const unlight = () => { if (litColour || litHat !== undefined || litOutfit !== undefined){ litColour = null; litHat = undefined; litOutfit = undefined; mark(); drawCubo(); } };
+  const unlight = () => { if (litColour || litHat !== undefined || litOutfit !== undefined || litMirror){ litColour = null; litHat = undefined; litOutfit = undefined; litMirror = false; mark(); drawCubo(); } };
   /* the outfit tile that is ticked: the outfit he is dressed in exactly, 'none' when he wears nothing at all (a hat picked after an outfit unticks it) */
   const wornOutfit = () => { const o = wearingOutfit(worn); return o ? o.id : Object.keys(worn).length ? null : 'none'; };
-  const wornId = (it) => (it.kind === 'colour' ? colour : it.kind === 'outfit' ? wornOutfit() : hat || 'none');
-  const litId = (it) => (it.kind === 'colour' ? litColour : it.kind === 'outfit' ? litOutfit : litHat);
+  const wornId = (it) => (it.kind === 'colour' ? colour : it.kind === 'outfit' ? wornOutfit() : it.kind === 'mirror' ? null : hat || 'none');
+  const litId = (it) => (it.kind === 'colour' ? litColour : it.kind === 'outfit' ? litOutfit : it.kind === 'mirror' ? (litMirror ? 'mirror' : null) : litHat);
   const mark = () => tiles.forEach(t => { t.el.classList.toggle('cllit', t.it.id === litId(t.it)); t.el.classList.toggle('clworn', t.it.id === wornId(t.it)); });
   function light(it, { quiet = false } = {}){
     if (litId(it) === it.id) return;
     /* one thing lit at a time: Cubo tries it on (the rest as he wears them) */
-    litColour = it.kind === 'colour' ? it.id : null; litHat = it.kind === 'hat' ? it.id : undefined; litOutfit = it.kind === 'outfit' ? it.id : undefined;
+    litColour = it.kind === 'colour' ? it.id : null; litHat = it.kind === 'hat' ? it.id : undefined; litOutfit = it.kind === 'outfit' ? it.id : undefined; litMirror = it.kind === 'mirror';
     mark(); drawCubo();
     if (!quiet) sfx.nav && sfx.nav();
   }
   function pick(it){
+    if (it.kind === 'mirror'){ mirror(); return; }
     if (it.kind === 'hat'){
       hat = it.id === 'none' ? null : it.id; litHat = it.id;
       worn = { ...worn }; if (hat) worn.hat = hat; else delete worn.hat;
@@ -200,6 +207,21 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   const first = tiles.find(t => t.it.id === colour) || tiles[0];
   if (first) remote.mark(first.el);
 
+  /* the mix-and-match mirror (0183): over the closet, which steps back; Closet (or Back) comes back here, on its tile, with what he now wears; Done goes home */
+  function mirror(){
+    if (closed || mirrorEl) return;
+    sfx.select && sfx.select();
+    s.classList.add('mirroring');
+    const back = (w) => {
+      mirrorEl = null; s.classList.remove('mirroring');
+      worn = { ...w }; hat = worn.hat || null; litHat = undefined; litOutfit = undefined;
+      const t = tiles.find(x => x.it.kind === 'mirror');
+      if (t){ t.it.wear = worn; const cv = t.el.querySelector('canvas'); if (cv) drawItem(cv, t.it, colour); remote.mark(t.el); litMirror = true; }
+      mark(); drawCubo();
+    };
+    mirrorEl = openMirror({ profile, colour, worn, hats: CLOSET_HATS, names: HAT_NAMES, onBack: back, onDone: (w) => { back(w); close(); } });
+  }
+
   /* another player: they are the one playing now (as picking them in Who's playing? is), and the closet is theirs: their colour, their name */
   let lastCard = null;
   function switchTo(step){
@@ -221,7 +243,8 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     /* the list of groups: Up and Down go along it, Right goes into the group's things (on the one worn) */
     const ti = tabs.findIndex(t => t.el === cur);
     if (ti >= 0 && (k === 'ArrowUp' || k === 'ArrowDown')){ const to = tabs[ti + (k === 'ArrowDown' ? 1 : -1)]; if (to) go(to.el); else { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-    if (ti >= 0 && k === 'ArrowRight'){ const t = tiles.find(x => x.it.id === wornId(x.it)) || tiles[0]; if (t) go(t.el); return; }
+    /* (in Outfits, on the mirror: the way to dress him, 0183) */
+    if (ti >= 0 && k === 'ArrowRight'){ const t = tiles.find(x => x.it.kind === 'mirror') || tiles.find(x => x.it.id === wornId(x.it)) || tiles[0]; if (t) go(t.el); return; }
     /* the grid of things: Up and Down go straight up and down its columns (the remote's nearest-button picked the list's tab beside the first row,
        so Down from a hat went off the grid while the hat stayed lit: "the arrows don't register", the owner 2026-12-16); Down from a short last row's
        column lands on its last thing; Left from the first column goes to the group's own tab; Up from the top row goes to Done (not the Colour tab, which would swap the group). */
@@ -284,6 +307,6 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     const end = () => { s.remove(); if (home) home.classList.remove('unclosing'); onClosed(colour, hat); };
     timer = setTimeout(end, still ? 220 : MOVE * 1000 + 40);
   }
-  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get hat(){ return hat; }, get shownHat(){ return shownHat(); }, get worn(){ return { ...worn }; }, get shownWear(){ return shownWear(); }, get group(){ return group; }, showGroup, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
+  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get hat(){ return hat; }, get shownHat(){ return shownHat(); }, get worn(){ return { ...worn }; }, get shownWear(){ return shownWear(); }, get group(){ return group; }, showGroup, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, mirror, get mirrorEl(){ return mirrorEl; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
   return s;
 }

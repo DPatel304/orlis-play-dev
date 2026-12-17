@@ -198,10 +198,12 @@ test('Outfits (0182): no outfit and the first pack; the lit one is on Cubo live;
     assert.equal(remote.cur, outfitsTab, 'Down the list: Outfits, under Hats');
     assert.equal(k.group.id, 'outfit');
     pressIn('ArrowRight');
-    assert.equal(remote.cur.getAttribute('aria-label'), 'no outfit', 'Right: into the outfits, on the one worn (nothing yet)');
+    assert.equal(remote.cur.getAttribute('aria-label'), 'mix and match', 'Right: into the outfits, on the mirror (0183)');
     const { OUTFITS, outfitOf } = await import('../src/ui/outfits.js');
     const tiles = qa(c, '.cltile');
-    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['no outfit', ...OUTFITS.map(o => o.name)]);
+    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['mix and match', 'no outfit', ...OUTFITS.map(o => o.name)], 'the mirror first (0183), then no outfit and the outfits');
+    assert.ok(tiles[0].classList.contains('clmirror'));
+    tiles.shift();
     assert.ok(tiles.slice(1).every(t => t.classList.contains('cloutfit')), 'an outfit tile is a little dressed Cubo');
     tiles[1].dispatchEvent(new CustomEvent('remotefocus'));
     assert.deepEqual(k.shownWear, outfitOf('pirate').wear, 'lit: Cubo tries the whole outfit on');
@@ -220,10 +222,84 @@ test('Outfits (0182): no outfit and the first pack; the lit one is on Cubo live;
     assert.deepEqual(wearOf('p2'), { ...outfitOf('space').wear, hat: 'beanie' });
     k.showGroup(GROUPS[2]);
     assert.equal(qa(c, '.cltile.clworn').length, 0, 'no outfit is ticked: he is wearing his own mix');
-    qa(c, '.cltile')[0].dispatchEvent(new CustomEvent('pick'));
+    qa(c, '.cltile')[1].dispatchEvent(new CustomEvent('pick'));
     assert.deepEqual(wearOf('p2'), {}, 'no outfit takes everything off');
-    assert.ok(qa(c, '.cltile')[0].classList.contains('clworn'));
+    assert.ok(qa(c, '.cltile')[1].classList.contains('clworn'));
+    assert.ok(!qa(c, '.cltile')[0].classList.contains('clworn'), 'the mirror is never ticked');
     k.close();
+  } finally { page.leave(); }
+});
+
+test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Left and Right go through its things, he wears each at once), the outfits and a dice along the bottom; Closet comes back, Done goes home', async () => {
+  const { ui, page } = build();
+  try {
+    page.openCubo();
+    const c = q(ui, '.closet'), k = c.__closet;
+    const { OUTFITS, outfitOf, wearingOutfit } = await import('../src/ui/outfits.js');
+    const { spotOptions } = await import('../src/ui/mirror.js');
+    k.showGroup(GROUPS[2]);
+    const mt = qa(c, '.cltile')[0];
+    mt.dispatchEvent(new CustomEvent('pick'));
+    const m = q(ui, '.mirror');
+    assert.ok(m && m.classList.contains('dim'), 'the mirror is a layer of its own over the closet');
+    assert.ok(c.classList.contains('mirroring'), 'the closet steps back');
+    const M = m.__mirror;
+    assert.deepEqual(M.cards.map(x => x.spot), ['hat', 'face', 'neck', 'back']);
+    assert.equal(remote.cur, M.cards[0].el, 'the light starts on the hat');
+    assert.equal(M.tiles.length, OUTFITS.length);
+    assert.deepEqual(M.line().map(b => b.getAttribute('aria-label')), [...OUTFITS.slice(0, 4).map(o => o.name), 'surprise me', ...OUTFITS.slice(4).map(o => o.name)], 'the dice in the middle of the outfits');
+    /* a spot's things: nothing, the closet's hats in its order, then the rest every family has (the outfits' pieces) */
+    assert.deepEqual(spotOptions('hat', { hats: CLOSET_HATS }), ['none', ...CLOSET_HATS]);
+    assert.deepEqual(spotOptions('neck', { hats: CLOSET_HATS }), ['none', 'scarf', 'flower-lei', 'neckerchief', 'apron']);
+    assert.ok(spotOptions('neck', { hats: CLOSET_HATS, have: ['bow-tie'] }).includes('bow-tie'), 'a gift the family opened is in the mirror too');
+    /* Right on the hat: the first hat, on him at once; Left goes back to nothing */
+    pressIn('ArrowRight');
+    assert.equal(M.worn.hat, CLOSET_HATS[0]);
+    assert.equal(remote.cur, M.cards[0].el, 'the light stays on the card');
+    pressIn('ArrowLeft');
+    assert.equal(M.worn.hat, undefined);
+    pressIn('ArrowLeft');
+    assert.equal(M.worn.hat, CLOSET_HATS[CLOSET_HATS.length - 1], 'round the end');
+    /* down the left side to the outfits; Right along the row; Up to the card on that side */
+    pressIn('ArrowDown');
+    assert.equal(remote.cur, M.cards[1].el, 'eyes, under the hat');
+    pressIn('ArrowRight');
+    assert.equal(M.worn.face, spotOptions('face', { hats: CLOSET_HATS })[1]);
+    pressIn('ArrowDown');
+    assert.equal(remote.cur.getAttribute('aria-label'), OUTFITS[3].name, 'Down from the eyes: the outfit next to the dice');
+    pressIn('ArrowRight');
+    assert.equal(remote.cur, M.dice);
+    pressIn('ArrowRight'); pressIn('ArrowUp');
+    assert.equal(remote.cur, M.cards[3].el, 'Up from the right half: the back');
+    pressIn('ArrowUp'); pressIn('ArrowUp');
+    assert.ok(remote.cur.classList.contains('mrdone'), 'Up from the right top: Done');
+    /* an outfit: all of it, ticked */
+    M.tiles[0].el.dispatchEvent(new CustomEvent('pick'));
+    assert.deepEqual(M.worn, outfitOf('pirate').wear);
+    assert.ok(M.tiles[0].el.classList.contains('mrworn'));
+    M.turn('neck', 1);
+    assert.ok(!M.tiles[0].el.classList.contains('mrworn'), 'a change on a spot: his own mix, no tick');
+    /* the dice: an outfit or a mix, always something; a roll that picks an outfit never picks the one he wears */
+    M.dress('chef');
+    let r = [0.1, 0.0];
+    M.surprise(() => r.shift());
+    assert.notEqual(wearingOutfit(M.worn), outfitOf('chef'), 'another outfit');
+    assert.ok(wearingOutfit(M.worn));
+    for (let i = 0; i < 30; i++){ M.surprise(); assert.ok(Object.keys(M.worn).length > 0); }
+    /* Closet: back in the closet, on the mirror's tile, wearing it; kept on the profile */
+    const now = M.worn;
+    q(m, '.btn.close').dispatchEvent(new CustomEvent('pick'));
+    assert.ok(M.closed && !c.classList.contains('mirroring'));
+    assert.deepEqual(wearOf('p2'), now, 'kept on Leo\'s profile');
+    assert.deepEqual(k.worn, now, 'the closet wears it too');
+    assert.equal(remote.cur, qa(c, '.cltile')[0], 'back on the mirror\'s tile');
+    /* Done in the mirror: home */
+    k.mirror();
+    const m2 = k.mirrorEl;
+    m2.__mirror.turn('back', 1);
+    m2.__mirror.done();
+    assert.ok(k.closed, 'Done goes home');
+    assert.equal(wearOf('p2').back, m2.__mirror.worn.back, 'what was on him is kept (the save is not lost on the way out)');
   } finally { page.leave(); }
 });
 
