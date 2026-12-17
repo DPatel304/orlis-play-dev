@@ -40,6 +40,10 @@ export const POLISH_TIERS = [
   { shadow: 0, cap: 1600, msaa: 0, fxaa: false, bloom: false, post: false },
   { shadow: 0, cap: 1152, msaa: 0, fxaa: false, bloom: false, post: false }
 ];
+/* where a polished game starts (the owner, 2026-12-17, after the before-and-after sheets): the third step, 1920 wide, FXAA in place of 4x
+   multisampling, 512 shadows, glow kept. Almost the same picture on the TV for much less of the graphics chip, which the camera tracker shares.
+   The two richer steps stay for the tools (Governor.set). */
+POLISH_TIERS.start = 2;
 
 /* the picture's pixel size for a game drawn at w x h page units with the page's pixel ratio dpr, on this tier (the old kit drew at most 1920 wide whatever the TV) */
 export function pictureSize(w, h, dpr, tier){
