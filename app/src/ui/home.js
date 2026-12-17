@@ -68,6 +68,7 @@ import { creations } from '../create/creations.js';
 import { madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
+import { introArrive } from './intro.js';
 import { seasonReady, seasonPicture } from './home-season.js';
 import { seasonGames, featuredGames, worldSections, SEASON_TITLES } from './season-games.js';
 
@@ -897,6 +898,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const sqq = makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint);
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
+  /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro.js) */
+  if (!discovering) introArrive(s);
 
   return {
     /* the remote's Back on Home (main.js): Home's own category menu, if open, closes first (true); only then does Back ask "Quit Orlis?" */

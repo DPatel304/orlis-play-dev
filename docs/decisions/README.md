@@ -201,3 +201,4 @@ Date: YYYY-MM-DD
 | 0181 | No pop-outs on game tiles (replaces 0100's pop-out) | Accepted |
 | 0182 | Cubo's first outfit pack: eight whole looks in one pick, in the closet's Outfits group, with six new pieces (every family's) | Accepted |
 | 0183 | Kids dress Cubo in a mix-and-match mirror (a card a spot, the outfits, a dice), opened from the closet's Outfits group | Accepted |
+| 0184 | The power-on intro opens like a window onto Home's season (about 10 seconds) | Accepted |
