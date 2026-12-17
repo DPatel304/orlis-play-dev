@@ -267,6 +267,8 @@ function overlay(){
 
 /* Settings from the Esc menu (the owner, 2026-12-16: "when I press esc, it should show home, settings and quit"): on Home and over a paused game. Returns its layer. */
 export const openSettings = (onRecalibrate) => settings(onRecalibrate);
+/* pages Settings > Testing opens that live in main.js (it owns the page changes): set there */
+export const testingHooks = { placeTwo: null };
 
 function settings(onRecalibrate){
   /* a full-screen sheet (TV size), the big Home button where the logo sits */
@@ -417,12 +419,14 @@ function settings(onRecalibrate){
     /* the camera's two trial features, and the small tracking readout (docs/tracking-trial.md): each off unless turned on, kept on this PC
        (no rows for Recognise players by clothes, Tell players apart better, Steadier hands, Calm hands and Brighten the screen in dark rooms: always on;
        nor for Camera placement tips and Lighting tips: always off - tracking/switches.js SETTLED, the owner 2026-12-16)
-       (no Two cameras row, the owner 2026-12-16: "get rid of the two camera option"; it is turned off at start, main.js) */
+       (Two cameras is back, the owner 2026-12-17: "do all four of those building suggestions": a side camera found by the walk-around step, Place camera 2,
+       the knocked-camera check. Still off unless turned on, owner only, until it has been playtested: docs/two-cameras.md) */
     for (const [key, name, tip] of [
       ['zoom', 'Look closer at small players', 'Takes a second look at children who are small or far away. Costs a little speed.'],
       ['bands', 'Track coloured wristbands', 'A coloured band on each wrist helps find your hands and tell players apart. The camera check asks you to raise your hands.'],
       ['hands', 'Exact hands', 'Finds the palm and whether a hand is open, closed or pointing, so the glow orb sits on the hand.'],
       ['camera', 'Sharper camera', 'Asks for 60 pictures a second and less blur in bright rooms (next game start).'],
+      ['twocam', 'Two cameras', 'A second camera off to one side keeps players who hide behind each other. Place camera 2 shows where to put it. One camera keeps working if the second stops.'],
       ['record', 'Record tracking (points only)', 'Keeps body points (never the picture) of the last 10 minutes. Save recording writes a file.'],
       ['info', 'Show tracking details', 'A small box in the corner: size, zoom, clothes and shape match per player, holds.']
     ]){
@@ -440,6 +444,28 @@ function settings(onRecalibrate){
           catch (e){ toast(e && e.message ? e.message : 'Could not save the recording.', { ms: 4000, bad: true }); }
         }, 'hands');
         more.push(save);
+      }
+      if (key === 'twocam'){
+        /* where camera 2 goes (its own page, with the camera on), which camera is A (the game's) and which is B, the walk-around step, forgetting it (all kept on this PC) */
+        more.push(small('Place camera 2', () => {
+          sfx.select?.();
+          if (!trackingSwitchOn('twocam')){ toast('Turn Two cameras on first.', { ms: 3000, bad: true }); return; }
+          if (!testingHooks.placeTwo){ toast('Not available here.', { ms: 3000, bad: true }); return; }
+          fadeOutLayer(s); testingHooks.placeTwo();
+        }, 'hands'));
+        more.push(small('Swap A and B', async () => {
+          sfx.select?.();
+          try { await pose.twoCamSwap(); toast('Swapped: camera A and camera B changed places.', { ms: 3000 }); }
+          catch (e){ toast('Could not swap the cameras.', { ms: 3000, bad: true }); }
+        }, 'hands'));
+        more.push(small('Calibrate (20 s)', () => {
+          sfx.select?.();
+          if (!trackingSwitchOn('twocam')){ toast('Turn Two cameras on first.', { ms: 3000, bad: true }); return; }
+          if (!pose.twoCamCalibrate()){ toast('The second camera is not ready. Open Place camera 2, or start a game, first.', { ms: 4000, bad: true }); return; }
+          fadeOutLayer(s);
+          toast('Stand in view of both cameras. Walk around and wave for 20 seconds.', { ms: 5000 });
+        }, 'hands'));
+        more.push(small('Reset calibration', () => { sfx.select?.(); pose.twoCamReset(); toast('Calibration forgotten. Place camera 2 and calibrate again.', { ms: 3500 }); }, 'hands'));
       }
       row(name, seg, ...more);
     }

@@ -10,9 +10,10 @@ test('Settings > Testing has the tracking switches, for the owner, in this order
   const menu = src('../src/ui/menu.js');
   const owner = menu.slice(menu.indexOf('account.isOwner'), menu.indexOf('s.appendChild(card);'));
   const rows = [['zoom', 'Look closer at small players'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
-    ['camera', 'Sharper camera'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];
-  /* (settled, with no row: the owner 2026-12-16) */
-  for (const key of ['appearance', 'apart', 'steady', 'calm', 'screenlight', 'light', 'placement', 'twocam']) assert.ok(!owner.includes(`['${key}', '`), key + ' has no row');
+    ['camera', 'Sharper camera'], ['twocam', 'Two cameras'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];
+  /* (settled, with no row: the owner 2026-12-16; Two cameras is back, 2026-12-17, with Place camera 2) */
+  assert.match(owner, /Place camera 2/);
+  for (const key of ['appearance', 'apart', 'steady', 'calm', 'screenlight', 'light', 'placement']) assert.ok(!owner.includes(`['${key}', '`), key + ' has no row');
   let at = -1;
   for (const [key, name] of rows){
     const i = owner.indexOf(`'${key}', '${name}', '`);

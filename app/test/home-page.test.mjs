@@ -524,7 +524,7 @@ test('Discover (0102): the keys behave as on Home: arrows move in the row and be
     press('PageUp'); assert.deepEqual(page.pos, { row: 0, col: 0 }, 'L jumps back up');
     press('ArrowUp'); assert.ok(!qa(s, '.htile').some(t => t.classList.contains('on')), 'up from the first row: the face is lit, as on Home');
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    assert.match(main, /else if \(mode === 'calibrate' \|\| mode === 'join' \|\| mode === 'framing' \|\| mode === 'store'\) toMenu\(\);/, 'Back (Escape, a controller\'s B) on Discover goes to Home');
+    assert.match(main, /else if \(mode === 'calibrate' \|\| mode === 'join' \|\| mode === 'framing' \|\| mode === 'store'( \|\| mode === 'placetwo')?\) toMenu\(\);/, 'Back (Escape, a controller\'s B) on Discover goes to Home');
     page.leave();
   });
 });

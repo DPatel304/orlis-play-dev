@@ -42,22 +42,43 @@ function rotVec(M){
   return [(M[2][1] - M[1][2]) / s * th, (M[0][2] - M[2][0]) / s * th, (M[1][0] - M[0][1]) / s * th];
 }
 
-/* The same layout seen from the other camera (Swap A and B): B's pose in A's frame becomes A's in B's. */
+/* The same layout seen from the other camera (Swap A and B): B's pose in A's frame becomes A's in B's (and each camera keeps its own lens). */
 export function invertCalibration(cal){
   const R = rotMat(cal.rot), t = mulTV(R, cal.t).map(v => -v);
   const Rt = [[R[0][0], R[1][0], R[2][0]], [R[0][1], R[1][1], R[2][1]], [R[0][2], R[1][2], R[2][2]]];
-  return { ...cal, t, rot: rotVec(Rt) };
+  const out = { ...cal, t, rot: rotVec(Rt) };
+  if (cal.flB){ out.fl = cal.flB; out.flB = cal.fl; }
+  return out;
 }
+
+/* Camera B's own lens (a battery camera with a wider lens than A's): cal.flB when the layout has one, else the same as A's. */
+export const flOfB = (cal) => cal.flB || cal.fl;
+
+/* ---------- a camera anywhere round the side (guided placement) ----------
+   How far B's view is turned from A's, in degrees: 0 side by side and parallel (the layout above), about 45 to 90 round the side of the
+   play area (the best place for a second camera: it sees round a grown-up), over 120 behind the players (it sees backs). */
+export function viewAngle(cal){
+  const R = rotMat(cal.rot);
+  return Math.acos(Math.max(-1, Math.min(1, R[2][2]))) * 180 / Math.PI;
+}
+/* A starting guess for B placed round the side: turned by yaw degrees (about the up axis) and looking at the middle of the play area, `D` metres
+   in front of A; B stands D metres from that middle. Positive yaw: B on the side of the picture's left (x negative), and the other way. */
+export function sideCalibration(yawDeg, D = 3){
+  const y = yawDeg * Math.PI / 180, t = [-D * Math.sin(y), 0, D - D * Math.cos(y)];
+  return { ...defaultCalibration(t[0] >= 0 ? 1 : -1), t, rot: [0, y, 0], baseline: Math.hypot(...t) };
+}
+export const SIDE_YAWS = [20, 35, 50, 65, 80, 95, 110];
+export const SIDE_DEPTHS = [2.5, 3.5];
 
 /* A picture point's ray in its camera's frame (not unit length: z is fl). */
 export const rayOf = (k, fl) => [(k.x - 0.5) * A, k.y - 0.5, fl];
 export function projectA(P, fl){ return P[2] > 1e-6 ? { x: 0.5 + fl * P[0] / (P[2] * A), y: 0.5 + fl * P[1] / P[2] } : null; }
-export function projectB(P, cal, R = rotMat(cal.rot)){ const q = mulTV(R, vec.sub(P, cal.t)); return projectA(q, cal.fl); }
+export function projectB(P, cal, R = rotMat(cal.rot)){ const q = mulTV(R, vec.sub(P, cal.t)); return projectA(q, flOfB(cal)); }
 
 /* The point seen at a (in A's picture) and b (in B's): its place in A's frame (metres), the depth z, and how far each picture is from where the
    point would be seen (picture heights; the reprojection error). null when the rays do not meet in front of both cameras. */
 export function triangulate(a, b, cal, R = rotMat(cal.rot)){
-  const d1 = rayOf(a, cal.fl), d2 = mulV(R, rayOf(b, cal.fl)), t = cal.t;
+  const d1 = rayOf(a, cal.fl), d2 = mulV(R, rayOf(b, flOfB(cal))), t = cal.t;
   const a11 = vec.dot(d1, d1), a12 = -vec.dot(d1, d2), a22 = vec.dot(d2, d2), b1 = vec.dot(d1, t), b2 = -vec.dot(d2, t);
   const det = a11 * a22 - a12 * a12;
   if (Math.abs(det) < 1e-9) return null;                      /* (parallel rays: at infinity) */
@@ -68,16 +89,23 @@ export function triangulate(a, b, cal, R = rotMat(cal.rot)){
   const pa = projectA(P, cal.fl), pb = projectB(P, cal, R);
   if (!pa || !pb) return null;
   const errA = Math.hypot((pa.x - a.x) * A, pa.y - a.y), errB = Math.hypot((pb.x - b.x) * A, pb.y - b.y);
-  return { P, z: P[2], errA, errB, err: Math.hypot(errA, errB) / Math.SQRT2 };
+  const zB = mulTV(R, vec.sub(P, t))[2];                       /* (the depth along B's own view: for the size of a body in B's picture) */
+  return { P, z: P[2], zB, errA, errB, err: Math.hypot(errA, errB) / Math.SQRT2 };
 }
 
 /* A point seen only by B, at depth z from A (metres along A's view): where it is in A's picture. null if the ray cannot reach that depth. */
 export function mapBtoA(b, z, cal, R = rotMat(cal.rot)){
-  const d = mulV(R, rayOf(b, cal.fl));
+  const d = mulV(R, rayOf(b, flOfB(cal)));
   if (d[2] < 1e-6) return null;
   const mu = (z - cal.t[2]) / d[2];
   if (!(mu > 0)) return null;
   return projectA([cal.t[0] + d[0] * mu, cal.t[1] + d[1] * mu, z], cal.fl);
+}
+/* A point seen only by B, at depth zB along B's own view: where it is in A's picture (for a camera round the side, where a body's size in B's
+   picture says how far it is from B, not from A). */
+export function mapBtoAFromB(b, zB, cal, R = rotMat(cal.rot)){
+  const fb = flOfB(cal), d = rayOf(b, fb).map(v => v * zB / fb), q = mulV(R, d);
+  return projectA([q[0] + cal.t[0], q[1] + cal.t[1], q[2] + cal.t[2]], cal.fl);
 }
 /* A point of A's at depth z: where B sees it (the other way) */
 export function mapAtoB(a, z, cal, R = rotMat(cal.rot)){
@@ -95,7 +123,9 @@ function paramsOf(cal){
 }
 function calOf(p, base){
   const s = p[6], t = [s, p[3], p[4]], n = Math.hypot(...t), L = base.baseline || BASELINE;
-  return { ...base, rot: [p[0], p[1], p[2]], t: t.map(v => v / n * L), fl: p[5], baseline: L, v: 1 };
+  const out = { ...base, rot: [p[0], p[1], p[2]], t: t.map(v => v / n * L), fl: p[5], baseline: L, v: 1 };
+  if (base.flB) out.flB = base.flB * p[5] / base.fl;            /* (B's own lens keeps its share of A's) */
+  return out;
 }
 /* the residuals (picture heights) of every pair, then the prior's */
 function residuals(pairs, cal, R, out){
@@ -184,6 +214,35 @@ export function fitCalibration(pairs, init = defaultCalibration(1), { iters = 12
 export function fitEitherSide(pairs, opts){
   const r1 = fitCalibration(pairs, defaultCalibration(1), opts), r2 = fitCalibration(pairs, defaultCalibration(-1), opts);
   return (r1.rms ?? Infinity) <= (r2.rms ?? Infinity) ? r1 : r2;
+}
+
+/* B anywhere round the side, from nothing (the first walk-around after B was placed, or after it was moved): every starting guess of
+   sideCalibration (both sides, SIDE_YAWS, SIDE_DEPTHS) gets a few loose steps on a share of the pairs, the best three a full fit on all of
+   them, and the best of those is kept. The fit is held only loosely (prior 0.05): there is no layout to stay near. The scale (how far B is) is
+   the guess's; scaleByTorso puts it right from body size. Gives what fitCalibration gives, plus anywhere: true. */
+export function fitAnywhere(pairs, { iters = 14, quick = 5, sample = 150 } = {}){
+  const sub = pairs.length > sample ? pairs.filter((_, i) => i % Math.ceil(pairs.length / sample) === 0) : pairs;
+  const tries = [];
+  for (const D of SIDE_DEPTHS) for (const y of SIDE_YAWS) for (const s of [1, -1]){
+    const r = fitCalibration(sub, sideCalibration(s * y, D), { iters: quick, prior: 0.05 });
+    if (r.rms != null) tries.push(r);
+  }
+  tries.sort((a, b) => a.rms - b.rms);
+  let best = null;
+  for (const t of tries.slice(0, 3)){
+    const r = fitCalibration(pairs, t.cal, { iters, prior: 0.05 });
+    if (r.rms != null && (!best || r.rms < best.rms)) best = r;
+  }
+  return best ? { ...best, rms0: null, anywhere: true } : { cal: defaultCalibration(1), rms: null, rms0: null, n: pairs.length, moved: false, anywhere: true };
+}
+/* The scale of a layout from body size: torsos (shoulder to hip, metres at the layout's scale, triangulated) against a real one (TORSO_M).
+   Gives the layout with B moved to where it really is (the direction is the pictures', the distance is the bodies'), or the layout as it was. */
+export function scaleByTorso(cal, torsos){
+  const ok = torsos.filter(v => v > 0.05).sort((a, b) => a - b);
+  if (ok.length < 10) return cal;
+  const med = ok[ok.length >> 1], k = TORSO_M / med;
+  if (!(k > 0.2 && k < 5)) return cal;
+  return { ...cal, t: cal.t.map(v => v * k), baseline: (cal.baseline || Math.hypot(...cal.t)) * k };
 }
 
 /* ---------- how far apart the cameras are (the warning only) ---------- */
