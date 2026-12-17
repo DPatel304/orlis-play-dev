@@ -140,7 +140,8 @@ test('Settings: Volume and Updates stay for everyone (no Display or Calmer motio
     qa(ui, '.setscreen').forEach(e => e.remove());
     return names;
   });
-  const OWNER_ONLY = ['Tuning', 'Speed check', 'Record tracking (points only)', 'Show tracking details', 'Last round', 'Hands on screen', 'Test games', 'Calm hands'];
+  const OWNER_ONLY = ['Tuning', 'Speed check', 'Record tracking (points only)', 'Show tracking details', 'Last round', 'Hands on screen', 'Test games', 'Exact hands'];
+  assert.ok(!rowsOf('pM').includes('Calm hands'), 'no Calm hands row: always on for everyone (2026-12-17)');
   const owner = rowsOf('pM'), kid = rowsOf('pK'), other = rowsOf('pD');
   assert.ok(!owner.includes('Two cameras'), 'no Two cameras row, even for the owner (2026-12-16)');
   for (const n of OWNER_ONLY) assert.ok(owner.includes(n), `the owner has ${n}`);
