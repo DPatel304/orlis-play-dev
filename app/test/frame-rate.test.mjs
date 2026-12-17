@@ -28,6 +28,13 @@ test('at 30 a second the 3D governor does not take the wait for a slow machine',
   } finally { FRAME.ms = was; }
 });
 
+test('the owner can switch 30 and 60 in a game with F, and is told which it is now', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /e\.key === 'f' \|\| e\.key === 'F'\) && account\.isOwner && game && IN_A_GAME\.has\(mode\)/);
+  assert.match(main, /fpsPick = drawnFps\(\) >= 60 \? 30 : 60/);
+  assert.match(main, /Frame rate: \$\{fpsPick\} a second/);
+});
+
 test('a polished 3D game starts on the lighter step (1920 wide, FXAA, no multisampling, glow kept); the plain kit still starts on its first', async () => {
   const { POLISH_TIERS } = await import('../src/kit3d/polish.js');
   const g = new Governor({ tiers: POLISH_TIERS }), t = g.cfg;

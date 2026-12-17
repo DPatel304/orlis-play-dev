@@ -28,4 +28,4 @@ You are building parts of Orlis from written specs. Opus designs and reviews; yo
 - Dev server: `cd app && npx vite --port 5191 --strictPort` (restart with `setsid nohup` if it stops). Headless Chromium and Playwright
   are preinstalled; screenshots work, frame rates there mean nothing.
 - The Tauri app lives in `app/client/src-tauri/` (Rust). The Orlis Server is `server/` (Node, `npm test` there too).
-- Owner tools in the app: G (3D check), Shift+G (tracking worker), P (live performance), R (copy a performance report).
+- Owner tools in the app: G (3D check), Shift+G (tracking worker), P (live performance), R (copy a performance report), F in a game (30 or 60 frames a second, for the visit).
