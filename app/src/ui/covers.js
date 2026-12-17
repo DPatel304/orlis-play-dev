@@ -10,7 +10,7 @@
 import { assets } from '../games/assets/index.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { poster } from './posters.js';
-import { aiOn, pic, drawPic, drawRecoloured } from './art-slots.js';
+import { aiOn, pic, drawPic, drawRecoloured, drawTinted } from './art-slots.js';
 import { drawTheme, themeOn } from './themes.js';
 import { drawSun } from '../games/assets/props.js';
 import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TREES as SH_TREES } from '../games/save-the-harvest/game.js';
@@ -48,7 +48,8 @@ import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon a
 import { zoneAt as ppZoneAt } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home/art.js';
 import { flower as ggFlower, rainCloud as ggCloud, drop as ggDrop } from './garden.js';
-import { hedgehog as hhHog, paws as hhPaws, dizzyStars as hhDizzy, dugEarth as hhEarth, garden as hhGarden } from './hedgehog.js';
+import { dizzyStars as hhDizzy } from './hedgehog.js';
+import { popBear, goldGlow } from './pop-bear.js';
 import { apple as acApple, basketBack as acBasketBack, basketFront as acBasketFront, orchardBack as acOrchard, canopy as acCanopy, frontGrass as acGrass } from '../games/apple-catch/art.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
@@ -210,16 +211,18 @@ const ART = {
   'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
-  /* Hedgehog Hollow: the garden clearing from above, a golden hedgehog with its crown up behind a mossy rock in the middle, a dizzy one beside it (the game's own pieces) */
+  /* Bop the Bears (id hedgehog-hollow): the autumn afternoon, a stump on the left with a bear cub leaning out, and the golden bear with its crown
+     rising from the leaf piles beside a dizzy one (the game's own pieces) */
   'hedgehog-hollow': (c, W, H) => {
-    c.fillStyle = color('meadow.grass'); c.fillRect(0, 0, W, H); hhGarden(c, W, H);
-    for (const [x, y, rh, gold, mood] of [[0.36, 0.86, 0.3, false, 'dizzy'], [0.6, 0.98, 0.38, true, 'up']]){
-      const rw = rh * H * 496 / 310, fy = y * H - rh * H * 0.85, hx = x * W - 0.27 * rh * H, sh = 0.75 * rh * H;
-      hhEarth(c, x * W, y * H, rw);
-      c.save(); c.beginPath(); c.rect(0, 0, W, fy); c.clip(); hhHog(c, hx, fy, sh, { up: 1, mood, gold, t: 0.3 }); c.restore();
-      drawPic(c, 'mossy-rock', x * W, y * H - rh * H / 2, rh * H);
-      hhPaws(c, hx, fy, sh, { up: 1 }); if (mood === 'dizzy') hhDizzy(c, hx, fy, sh, 0.6);
-    }
+    if (!drawTheme(c, W, H, 'autumn', { t: 0 })){ c.fillStyle = color('autumn.straw'); c.fillRect(0, 0, W, H); }
+    const s = H * 0.42, cols = ['autumn.rust', 'autumn.amber', 'touch.sunflower'].map(n => color(n));
+    popBear(c, W * 0.2 + s * 0.3, H * 0.12, s * 0.8, { mood: 'giggle' });
+    drawPic(c, 'stump', W * 0.04, H * 0.55, H * 0.62);
+    goldGlow(c, W * 0.62, H * 0.3, s, 0.3);
+    popBear(c, W * 0.36, H * 0.42, s * 0.9, { mood: 'dizzy' });
+    popBear(c, W * 0.62, H * 0.3, s, { mood: 'up', gold: true });
+    for (let k = 0; k < 5; k++) drawTinted(c, 'leaf-pile', cols[k % 3], (k + 0.2) / 4.2 * W, H * 0.93, H * 0.36, { sx: 1.1 });
+    hhDizzy(c, W * 0.36, H * 0.42 + s * 0.9 * 0.95, s * 0.9, 0.6);
   },
   'leaf-pile': (c, W, H) => {
     /* the game's own picture (aligned with the game, the owner 2026-12-12): the Autumn theme, the painted autumn tree on the left, the painted pile and a jump bursting out of it */

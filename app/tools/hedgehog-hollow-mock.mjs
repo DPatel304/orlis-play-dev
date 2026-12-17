@@ -1,4 +1,4 @@
-/* Hedgehog Hollow mock-up stills: starts vite, screenshots tools/hedgehog-hollow-mock.html?frame=<f> at 1920 x 1080.
+/* Bop the Bears (id hedgehog-hollow) mock-up stills: starts vite, screenshots tools/hedgehog-hollow-mock.html?frame=<f> at 1920 x 1080.
      cd app && node tools/hedgehog-hollow-mock.mjs [--out dir] */
 import { spawn } from 'node:child_process';
 import { dirname, resolve, join } from 'node:path';
