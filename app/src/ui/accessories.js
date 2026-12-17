@@ -3,7 +3,7 @@
    player's band colour (0075, 0106): objects use the thing colours, the earths, furs, autumn and meadow leaves, shade and snow.
    No network, no dependencies beyond the palette; it only needs a canvas 2D context (and, for icon(), a way to make a scratch canvas).
 
-   Thirty items (the first twelve of the first library, the second library of eighteen added after: head 14, eyes 7, neck 5, back 4); server/src/gifts.js has the same list in the rotation's order.
+   Thirty-six items (the first twelve of the first library, the second library of eighteen added after, then the six pieces of the first outfit pack: head 15, eyes 8, neck 7, back 6); server/src/gifts.js has the same list in the rotation's order.
 
    Where things go. The character is drawn standing with its feet at (0, 0) and height S (avatar-art.js body: head 0.46 S wide and 0.42 S tall,
    torso 0.37 S wide and 0.28 S tall). anchors(S) says where its head top and torso top are; every drawer takes (c, g, layer) with the canvas
@@ -47,7 +47,10 @@ export const ACCESSORIES = [
   { id: 'propeller-cap', slot: 'hat' }, { id: 'medal', slot: 'neck' }, { id: 'bunny-ears', slot: 'hat' },
   { id: 'ski-goggles', slot: 'face' }, { id: 'viking-helmet', slot: 'hat' }, { id: 'jetpack', slot: 'back' },
   { id: 'top-hat', slot: 'hat' }, { id: 'flower-lei', slot: 'neck' }, { id: 'headphones', slot: 'hat' },
-  { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' }
+  { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' },
+  /* the first outfit pack's own pieces (outfits.js): six more (head 1, eyes 1, neck 2, back 2) */
+  { id: 'antenna-boppers', slot: 'hat' }, { id: 'hero-mask', slot: 'face' }, { id: 'neckerchief', slot: 'neck' },
+  { id: 'apron', slot: 'neck' }, { id: 'parrot', slot: 'back' }, { id: 'dino-tail', slot: 'back' }
 ];
 
 /* ---------- where the character's parts are (the numbers of avatar-art.js, as fractions of S) ---------- */
@@ -459,11 +462,102 @@ const DRAW = {
       c.strokeStyle = INK(); c.lineWidth = line(g); ell(c, cx, cy, R, R); c.stroke();
     }
     c.restore();
+  },
+  /* ---------- the first outfit pack's pieces (outfits.js): the same chunky ink-edged look ---------- */
+  /* a space explorer's headband: a dark band over the head and two springy antennae, each with a gold star on the end */
+  'antenna-boppers'(c, g){
+    const u = g.u, y = g.headTop; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    [[-1, -0.32], [1, 0.3]].forEach(([d, lean]) => {
+      c.save(); c.translate(d * 9 * u, y + 0.5 * u); c.rotate(lean);
+      /* the spring: a zigzag up from the band */
+      c.beginPath(); c.moveTo(0, 0); for (let k = 1; k <= 7; k++) c.lineTo((k % 2 ? 2.6 : -2.6) * u, -k * 3 * u); c.lineTo(0, -23 * u);
+      c.strokeStyle = INK(); c.lineWidth = 3.8 * u; c.stroke(); c.strokeStyle = color('fur.charcoal', 'light'); c.lineWidth = 1.7 * u; c.stroke();
+      star(c, 0, -27 * u, 7.4 * u, 3.5 * u, -Math.PI / 2 + d * 0.2); paint(c, g, 'autumn.amber');
+      c.strokeStyle = color('earth.snow'); c.lineWidth = 1.4 * u; c.beginPath(); c.moveTo(-2.4 * u, -29.5 * u); c.lineTo(-1 * u, -31.6 * u); c.stroke();
+      c.restore(); });
+    c.beginPath(); c.moveTo(-23.5 * u, y + 9 * u); c.bezierCurveTo(-23 * u, y - 3.5 * u, 23 * u, y - 3.5 * u, 23.5 * u, y + 9 * u);
+    c.strokeStyle = INK(); c.lineWidth = 6.2 * u; c.stroke(); c.strokeStyle = color('thing.teal'); c.lineWidth = 3.6 * u; c.stroke();
+    c.restore();
+  },
+  /* a hero's mask: an orange band over the eyes with two big eye holes (Cubo's own eyes show through) and pointed tips at the sides */
+  'hero-mask'(c, g){
+    const u = g.u, hw = g.hw, cx = -hw * 0.04, y = g.headTop + g.hh * 0.5, ex = hw * 0.2; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    /* the band's outline, about the middle of the eyes; the holes go the other way round, so they are cut out of it */
+    const P = (x, yy) => [cx + x * u, y + yy * u];
+    const mask = () => { c.beginPath(); c.moveTo(...P(0, -5.5));
+      c.bezierCurveTo(...P(-4, -9.5), ...P(-12, -10.5), ...P(-19, -9.5)); c.lineTo(...P(-26, -13.5));
+      c.bezierCurveTo(...P(-25, -4), ...P(-23.5, 5.5), ...P(-15, 9)); c.bezierCurveTo(...P(-9, 11), ...P(-4, 7.5), ...P(0, 4.5));
+      c.bezierCurveTo(...P(4, 7.5), ...P(9, 11), ...P(15, 9)); c.bezierCurveTo(...P(23.5, 5.5), ...P(25, -4), ...P(26, -13.5));
+      c.lineTo(...P(19, -9.5)); c.bezierCurveTo(...P(12, -10.5), ...P(4, -9.5), ...P(0, -5.5)); c.closePath(); };
+    const holes = () => { for (const d of [-1, 1]){ const [hx, hy] = [cx + d * ex, y]; c.moveTo(hx + 5.4 * u, hy); c.ellipse(hx, hy, 5.4 * u, 6.9 * u, 0, 0, Math.PI * 2, true); } };
+    mask(); holes(); c.fillStyle = color('thing.orange'); c.fill('evenodd');
+    c.save(); mask(); holes(); c.clip('evenodd'); c.fillStyle = color('thing.orange', 'light'); c.fillRect(cx - 30 * u, y - 14 * u, 60 * u, 4.6 * u); c.restore();
+    c.strokeStyle = INK(); c.lineWidth = line(g); mask(); c.stroke();
+    for (const d of [-1, 1]){ c.beginPath(); c.ellipse(cx + d * ex, y, 5.4 * u, 6.9 * u, 0, 0, Math.PI * 2); c.stroke(); }
+    c.restore();
+  },
+  /* a bandana round the neck: an orange triangle with cream dots, knotted at the side */
+  neckerchief(c, g){
+    const u = g.u, y = g.torsoTop; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    rgp(c, -20 * u, y - 1.8 * u, 40 * u, 6.4 * u, 3 * u); paint(c, g, 'thing.orange', 'shade');
+    const tri = () => { c.beginPath(); c.moveTo(-17 * u, y + 1.5 * u); c.quadraticCurveTo(0, y + 4.5 * u, 17 * u, y + 1.5 * u); c.lineTo(2.6 * u, y + 21 * u); c.quadraticCurveTo(0, y + 23.5 * u, -2.6 * u, y + 21 * u); c.closePath(); };
+    tri(); paint(c, g, 'thing.orange');
+    c.save(); tri(); c.clip(); c.fillStyle = color('shade.card'); [[-9, 6], [0, 8], [9, 6], [-4.5, 13], [4.5, 13], [0, 18.5]].forEach(([x, yy]) => { ell(c, x * u, y + yy * u, 1.6 * u, 1.6 * u); c.fill(); }); c.restore();
+    c.strokeStyle = INK(); c.lineWidth = line(g); tri(); c.stroke();
+    /* the knot, at the side, with two short tails */
+    [[0.5, 1], [-0.35, 1]].forEach(([rot, k]) => { c.save(); c.translate(17 * u, y + 2 * u); c.rotate(rot); rgp(c, -1.8 * u, 0, 3.6 * u, 8.5 * k * u, 1.6 * u); paint(c, g, 'thing.orange'); c.restore(); });
+    ell(c, 17 * u, y + 1.8 * u, 3.2 * u, 3 * u); paint(c, g, 'thing.orange', 'shade');
+    c.restore();
+  },
+  /* a chef's apron: a cream bib over the tummy on teal straps, with an orange pocket and a teal hem */
+  apron(c, g){
+    const u = g.u, y = g.torsoTop; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-10 * u, y + 4 * u); c.lineTo(-7.5 * u, y - 1.5 * u); c.lineTo(7.5 * u, y - 1.5 * u); c.lineTo(10 * u, y + 4 * u);
+    c.strokeStyle = INK(); c.lineWidth = 4.6 * u; c.stroke(); c.strokeStyle = color('thing.teal'); c.lineWidth = 2.4 * u; c.stroke();
+    [-1, 1].forEach(d => { c.beginPath(); c.moveTo(d * 13 * u, y + 15 * u); c.lineTo(d * 19.5 * u, y + 14 * u); c.strokeStyle = INK(); c.lineWidth = 4.6 * u; c.stroke(); c.strokeStyle = color('thing.teal'); c.lineWidth = 2.4 * u; c.stroke(); });
+    const bib = () => { c.beginPath(); c.moveTo(-10.5 * u, y + 2.5 * u); c.lineTo(10.5 * u, y + 2.5 * u); c.quadraticCurveTo(11.5 * u, y + 11 * u, 14 * u, y + 14 * u); c.lineTo(14 * u, y + 30 * u);
+      c.quadraticCurveTo(14 * u, y + 33 * u, 11 * u, y + 33 * u); c.lineTo(-11 * u, y + 33 * u); c.quadraticCurveTo(-14 * u, y + 33 * u, -14 * u, y + 30 * u); c.lineTo(-14 * u, y + 14 * u); c.quadraticCurveTo(-11.5 * u, y + 11 * u, -10.5 * u, y + 2.5 * u); c.closePath(); };
+    bib(); paint(c, g, 'shade.card');
+    c.save(); bib(); c.clip(); c.fillStyle = color('shade.light'); c.fillRect(6 * u, y, 10 * u, 36 * u); c.fillStyle = color('thing.teal'); c.fillRect(-16 * u, y + 29.5 * u, 32 * u, 4 * u); c.restore();
+    c.strokeStyle = INK(); c.lineWidth = line(g); bib(); c.stroke(); c.beginPath(); c.moveTo(-14 * u, y + 29.5 * u); c.lineTo(14 * u, y + 29.5 * u); c.stroke();
+    rgp(c, -7.5 * u, y + 15 * u, 15 * u, 9.5 * u, 2.6 * u); paint(c, g, 'thing.orange');
+    c.strokeStyle = color('shade.card'); c.lineWidth = line(g, 0.6); c.setLineDash([1.6 * u, 1.6 * u]); c.beginPath(); c.moveTo(-5.5 * u, y + 17.4 * u); c.lineTo(5.5 * u, y + 17.4 * u); c.stroke(); c.setLineDash([]);
+    c.restore();
+  },
+  /* a parrot perched beside the head, on the arm: orange with a teal wing and long tail feathers, a hooked beak and a bright eye (it stays on from behind too) */
+  parrot(c, g, layer){
+    if (layer !== 'front') return;
+    const u = g.u, y = g.torsoTop, x = 29 * u; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    [[3.5, 'thing.teal', 0.32], [0.5, 'thing.cocoa', 0.12]].forEach(([dx, name, rot]) => { c.save(); c.translate(x + dx * u, y - 4 * u); c.rotate(rot); rgp(c, -2.3 * u, 0, 4.6 * u, 17 * u, 2.3 * u); paint(c, g, name); c.restore(); });
+    c.save(); c.translate(x, y - 10 * u); c.rotate(-0.12); ell(c, 0, 0, 6.8 * u, 9.4 * u); paint(c, g, 'thing.orange');
+    ell(c, -1.8 * u, 2.6 * u, 3.6 * u, 5.4 * u); paint(c, g, 'earth.path', null, false);
+    c.beginPath(); c.moveTo(1 * u, -5 * u); c.quadraticCurveTo(8.5 * u, -2 * u, 6.6 * u, 8 * u); c.quadraticCurveTo(1.5 * u, 5 * u, 1 * u, -5 * u); c.closePath(); paint(c, g, 'thing.teal');
+    c.strokeStyle = color('thing.teal', 'light'); c.lineWidth = line(g, 0.7); c.beginPath(); c.moveTo(3 * u, -1.5 * u); c.quadraticCurveTo(5.5 * u, 1 * u, 5.5 * u, 4.5 * u); c.stroke();
+    c.restore();
+    ell(c, x - 1.2 * u, y - 21 * u, 6 * u, 5.8 * u); paint(c, g, 'thing.orange');
+    c.beginPath(); c.moveTo(x - 6.4 * u, y - 23 * u); c.quadraticCurveTo(x - 13 * u, y - 23 * u, x - 11.5 * u, y - 16.5 * u); c.quadraticCurveTo(x - 9.5 * u, y - 19 * u, x - 6 * u, y - 18.5 * u); c.closePath(); paint(c, g, 'fur.charcoal');
+    ell(c, x - 2.6 * u, y - 22.4 * u, 2.3 * u, 2.3 * u); paint(c, g, 'shade.card', null, false); ell(c, x - 3.1 * u, y - 22.4 * u, 1.2 * u, 1.3 * u); c.fillStyle = INK(); c.fill();
+    c.strokeStyle = INK(); c.lineWidth = 1.7 * u; [-2.5, 1.5].forEach(dx => { c.beginPath(); c.moveTo(x + dx * u, y - 1.5 * u); c.lineTo(x + (dx - 1) * u, y + 1 * u); c.stroke(); });
+    c.restore();
+  },
+  /* a dino's tail: teal, out from behind the body and up at the tip, with orange plates along the top (the back layer only) */
+  'dino-tail'(c, g, layer){
+    if (layer !== 'back') return;
+    const u = g.u, y = g.torsoTop; c.save(); c.lineJoin = 'round';
+    const T = [[6, 12], [24, 13], [36, 9], [49, -1]], at = (t) => { const m = 1 - t; return [0, 1].map(k => m * m * m * T[0][k] + 3 * m * m * t * T[1][k] + 3 * m * t * t * T[2][k] + t * t * t * T[3][k]); };
+    [0.28, 0.48, 0.66, 0.82].forEach((t, i) => { const [px, py] = at(t), [qx, qy] = at(t + 0.04), an = Math.atan2(qy - py, qx - px), hgt = 7.5 - i * 1.3;
+      c.save(); c.translate(px * u, y + py * u); c.rotate(an); c.beginPath(); c.moveTo(-4.6 * u, 1.5 * u); c.lineTo(0.6 * u, -hgt * u); c.lineTo(4.6 * u, 1.5 * u); c.closePath(); paint(c, g, 'thing.orange'); c.restore(); });
+    const tail = () => { c.beginPath(); c.moveTo(T[0][0] * u, y + T[0][1] * u); c.bezierCurveTo(T[1][0] * u, y + T[1][1] * u, T[2][0] * u, y + T[2][1] * u, T[3][0] * u, y + T[3][1] * u);
+      c.bezierCurveTo(42 * u, y + 15 * u, 26 * u, y + 28 * u, 6 * u, y + 28 * u); c.closePath(); };
+    tail(); paint(c, g, 'thing.teal');
+    c.save(); tail(); c.clip(); c.fillStyle = color('thing.teal', 'shade'); c.beginPath(); c.moveTo(4 * u, y + 23 * u); c.bezierCurveTo(26 * u, y + 23 * u, 40 * u, y + 13 * u, 50 * u, y + 1 * u); c.lineTo(50 * u, y + 30 * u); c.lineTo(4 * u, y + 30 * u); c.closePath(); c.fill(); c.restore();
+    c.strokeStyle = INK(); c.lineWidth = line(g); tail(); c.stroke();
+    c.restore();
   }
 };
 
 /* which layers an item has */
-const BACK_ITEMS = { cape: ['back', 'front'], jetpack: ['back', 'front'], 'shell-backpack': ['back', 'front'], 'butterfly-wings': ['back'] };
+const BACK_ITEMS = { cape: ['back', 'front'], jetpack: ['back', 'front'], 'shell-backpack': ['back', 'front'], 'butterfly-wings': ['back'], 'dino-tail': ['back'] };
 export const layersOf = (id) => BACK_ITEMS[id] || ['front'];
 export function drawAccessory(c, id, g, layer = 'front'){
   const f = DRAW[id]; if (f) f(c, g, layer);
@@ -699,7 +793,7 @@ export function wornOf(look){
 export const hatRoom = (wear) => !!(wear && wear.hat);
 /* how far each hat stands up over the head, as a fraction of the character's height (a crown that lands on a winner's head sits on top of it, results-stage.js) */
 const HAT_UP = { 'party-hat': 0.32, 'sun-hat': 0.2, 'leaf-crown': 0.22, beanie: 0.21, 'cowboy-hat': 0.21, 'chef-hat': 0.32,
-  'pirate-hat': 0.24, 'wizard-hat': 0.37, 'bunny-ears': 0.37, 'propeller-cap': 0.3, 'viking-helmet': 0.26, 'top-hat': 0.32, headphones: 0.07, 'dino-hood': 0.18 };
+  'pirate-hat': 0.24, 'wizard-hat': 0.37, 'bunny-ears': 0.37, 'propeller-cap': 0.3, 'viking-helmet': 0.26, 'top-hat': 0.32, headphones: 0.07, 'dino-hood': 0.18, 'antenna-boppers': 0.36 };
 export const hatHeight = (wear) => (wear && wear.hat && HAT_UP[wear.hat]) || 0;
 /* the anchors in a frame whose origin is the head's top edge (headTop 0) or the torso's top edge (torsoTop 0) */
 const inHead = (S) => ({ ...anchors(S), headTop: 0 });

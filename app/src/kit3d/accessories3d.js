@@ -314,6 +314,63 @@ export const MODELS3D = {
       p.rb(0.045, 0.03, at.d + 0.03, 'earth.bark', { x: s * 0.11, y: at.top + 0.005 }, 0.012);
       p.rb(0.045, at.h * 0.7, 0.02, 'earth.bark', { x: s * 0.11, y: at.top - at.h * 0.35, z: at.front - 0.01 }, 0.012);
     }
+  } },
+
+  /* ---------- the first outfit pack's pieces (ui/outfits.js) ---------- */
+  'antenna-boppers': { on: 'head', build(p, at){
+    /* a band over the top of the head, and two antennae leaning out, each with a gold star on the end */
+    const R = at.w / 2 + 0.015, cy = at.top - R + 0.06;
+    p.to(R, 0.022, 'thing.teal', { y: cy }, Math.PI);
+    for (const s of [-1, 1]){
+      const lean = s * 0.32, L = 0.27, bx = s * 0.1, by = at.top + 0.005, tx = bx + Math.sin(lean) * L, ty = by + Math.cos(lean) * L;
+      p.cy(0.012, 0.012, L, col('fur.charcoal', 'light'), { x: (bx + tx) / 2, y: (by + ty) / 2, rz: -lean });
+      for (let k = 1; k <= 3; k++){ const f = k / 4; p.to(0.022, 0.007, col('fur.charcoal', 'light'), { x: bx + (tx - bx) * f, y: by + (ty - by) * f, rx: Math.PI / 2, rz: -lean }); }
+      p.add(starGeo(0.075, 0.035, 0.035, 0.01, 1), p.tint('autumn.amber'), { x: tx + Math.sin(lean) * 0.05, y: ty + Math.cos(lean) * 0.05, rz: -lean * 0.6 });
+    }
+  } },
+  'hero-mask': { on: 'head', build(p, at){
+    /* round the eyes themselves (not the glasses' lower line): two thick rings joined over the nose, with a pointed tip out at each side; the eyes show through */
+    const z = at.front - 0.02, y = at.gy + 0.09, [a, b] = lenses(at, 0.005);
+    for (const x of [a, b]) p.to(0.075, 0.032, 'thing.orange', { x, y, z, sy: 1.22 });
+    p.rb(Math.abs(a - b) - 0.1, 0.07, 0.04, 'thing.orange', { x: (a + b) / 2, y: y + 0.035, z }, 0.02);
+    for (const x of [a, b]){ const s = Math.sign(x - (a + b) / 2); p.cn(0.045, 0.12, 'thing.orange', { x: x + s * 0.13, y: y + 0.04, z, rz: -s * (Math.PI / 2 + 0.45), sz: 0.45 }); }
+    strap(p, at, 'thing.orange', y + 0.03, 0.04);
+  } },
+  neckerchief: { on: 'body', build(p, at){
+    const y = at.top - 0.03, z = at.front - 0.02;
+    p.rb(at.w * 1.08, 0.07, at.d * 1.15, col('thing.orange', 'shade'), { y }, 0.03);
+    p.cn(0.17, 0.22, 'thing.orange', { y: y - 0.1, z, rz: Math.PI, ry: Math.PI / 4, sx: 1.2, sz: 0.12 });
+    for (const [dx, dy] of [[-0.07, -0.05], [0.07, -0.05], [0, -0.1], [0, -0.025]]) bead(p, 0.016, 'shade.card', { x: dx, y: y + dy, z: z - 0.03 });
+    bead(p, 0.04, col('thing.orange', 'shade'), { x: -(at.w / 2 - 0.02), y, z: at.front + 0.02 });
+    for (const r of [0.5, -0.35]) p.rb(0.035, 0.09, 0.02, 'thing.orange', { x: -(at.w / 2 - 0.02) + r * 0.04, y: y - 0.05, z: at.front - 0.02, rz: r }, 0.01);
+  } },
+  apron: { on: 'body', build(p, at){
+    const z = at.front - 0.012, w = at.w * 0.66, h = at.h * 1.08;
+    p.rb(w, h, 0.02, 'shade.card', { y: at.top - h / 2 - 0.03, z }, 0.02);
+    p.rb(w, 0.04, 0.024, 'thing.teal', { y: at.top - h + 0.0, z: z - 0.001 }, 0.01);
+    p.rb(w * 0.55, 0.1, 0.02, 'thing.orange', { y: at.top - h * 0.55, z: z - 0.012 }, 0.015);
+    /* the straps: round the neck and round the waist */
+    for (const s of [-1, 1]) p.rb(0.03, 0.03, at.d + 0.03, 'thing.teal', { x: s * w * 0.33, y: at.top + 0.005 }, 0.01);
+    p.rb(at.w + 0.02, 0.03, at.d + 0.02, 'thing.teal', { y: at.top - h * 0.42 }, 0.012);
+  } },
+  parrot: { on: 'body', build(p, at){
+    /* perched on the shoulder beside the head (the 2D one sits on the viewer's right, so local -x here), facing out */
+    const x = -(at.w / 2 + 0.1), y = at.top + 0.11, z = -0.02;
+    for (const [dx, c, r] of [[0.02, 'thing.teal', 0.32], [-0.015, 'thing.cocoa', 0.12]]) p.rb(0.05, 0.2, 0.03, c, { x: x + dx, y: y - 0.12, z: z + 0.06, rz: r, rx: 0.5 }, 0.015);
+    p.sp(1, 'thing.orange', { x, y, z, sx: 0.075, sy: 0.1, sz: 0.075 });
+    blob(p, 'thing.teal', { x: x - 0.06, y: y - 0.005, z: z + 0.01, sx: 0.025, sy: 0.075, sz: 0.06 });
+    p.sp(0.065, 'thing.orange', { x: x + 0.01, y: y + 0.12, z: z - 0.01 });
+    p.cn(0.03, 0.07, 'fur.charcoal', { x: x + 0.01, y: y + 0.1, z: z - 0.085, rx: -Math.PI / 2 - 0.5 });
+    for (const s of [-1, 1]){ bead(p, 0.02, 'shade.card', { x: x + 0.01 + s * 0.045, y: y + 0.135, z: z - 0.04 }); bead(p, 0.011, 'fur.charcoal', { x: x + 0.01 + s * 0.05, y: y + 0.135, z: z - 0.055 }); }
+  } },
+  'dino-tail': { on: 'body', build(p, at){
+    /* out from the bottom of the back and curving up at the tip: a row of shrinking teal balls, with an orange plate on each */
+    const n = 6;
+    for (let i = 0; i < n; i++){
+      const f = i / (n - 1), r = 0.11 * (1 - f * 0.72), z = at.back + 0.02 + f * 0.42, y = at.bottom + 0.08 + f * f * 0.22;
+      p.sp(1, 'thing.teal', { y, z, sx: r * 0.9, sy: r, sz: r * 1.25 });
+      if (i < n - 1) p.cn(0.03 + r * 0.25, 0.05 + r * 0.5, 'thing.orange', { y: y + r * 0.9, z, sz: 0.4 });
+    }
   } }
 };
 

@@ -73,8 +73,8 @@ test('OK on Cubo opens the closet over Home: one group (Colour) in the list, the
     const c = q(ui, '.closet');
     assert.ok(c && c.classList.contains('dim'), 'the closet layer (Home\'s keys stand aside while it is open)');
     assert.ok(s.classList.contains('closeting'), 'Home\'s tiles step back');
-    assert.deepEqual(GROUPS.map(g => g.id), ['colour', 'hat'], 'Colour, then Hats (0175)');
-    assert.equal(qa(c, '.cltab').length, 2); assert.ok(q(c, '.cltab').innerHTML.includes('Colour'));
+    assert.deepEqual(GROUPS.map(g => g.id), ['colour', 'hat', 'outfit'], 'Colour, then Hats (0175), then Outfits (0182)');
+    assert.equal(qa(c, '.cltab').length, 3); assert.ok(q(c, '.cltab').innerHTML.includes('Colour'));
     assert.ok(q(c, '.cltab').classList.contains('on'));
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['blue', 'green', 'yellow', 'pink', 'purple'], 'the five player colours (pink, as the wristbands: the owner, 2026-12-15)');
@@ -153,7 +153,7 @@ test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the
     assert.equal(remote.cur.getAttribute('aria-label'), 'no hat', 'Right: into the hats, on the one worn');
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')).slice(0, 6), ['no hat', 'party hat', 'pirate hat', 'wizard hat', 'propeller cap', 'dino hood']);
-    assert.equal(tiles.length, 15, 'no hat and all fourteen hats (the owner, 2026-12-15)');
+    assert.equal(tiles.length, 16, 'no hat and all fourteen hats (the owner, 2026-12-15), and the outfit pack\'s space antennae (0182)');
     const { ACCESSORIES } = await import('../src/ui/accessories.js');
     assert.deepEqual([...CLOSET_HATS].sort(), ACCESSORIES.filter(a => a.slot === 'hat').map(a => a.id).sort(), 'every hat there is');
     assert.ok(tiles[0].classList.contains('clworn'), 'no hat yet: the first tile is ticked');
@@ -161,9 +161,9 @@ test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the
     pressIn('ArrowDown');
     assert.equal(remote.cur, tiles[5], 'Down: the hat under it');
     assert.equal(k.shownHat, 'dino-hood', 'and Cubo tries it on');
-    pressIn('ArrowDown'); pressIn('ArrowDown');
-    assert.equal(remote.cur, tiles[10], 'Down to the last row, and it stays there');
-    pressIn('ArrowUp');
+    pressIn('ArrowDown'); pressIn('ArrowDown'); pressIn('ArrowDown');
+    assert.equal(remote.cur, tiles[15], 'Down to the last row, and it stays there');
+    pressIn('ArrowUp'); pressIn('ArrowUp');
     assert.equal(remote.cur, tiles[5]);
     pressIn('ArrowLeft');
     assert.equal(remote.cur, hatsTab, 'Left from the first column: the Hats tab');
@@ -182,9 +182,66 @@ test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the
     tiles[0].dispatchEvent(new CustomEvent('pick'));
     assert.equal(wearOf('p2').hat, undefined, 'no hat takes it off');
     const server = readFileSync(new URL('../../server/src/gifts.js', import.meta.url), 'utf8');
-    assert.ok(server.includes(`CLOSET_HATS = ${JSON.stringify(CLOSET_HATS).replace(/"/g, "'").replace(/,/g, ', ')}`), 'the server has the same five hats');
+    assert.ok(server.includes(`CLOSET_HATS = ${JSON.stringify(CLOSET_HATS).replace(/"/g, "'").replace(/,/g, ', ')}`), 'the server has the same hats');
     k.close();
   } finally { page.leave(); }
+});
+
+test('Outfits (0182): no outfit and the first pack; the lit one is on Cubo live; OK dresses the child in all of it at once; a hat after it unticks the outfit', async () => {
+  const { ui, page } = build();
+  try {
+    page.openCubo();
+    const c = q(ui, '.closet'), k = c.__closet;
+    const [, hatsTab, outfitsTab] = qa(c, '.cltab');
+    assert.ok(outfitsTab.innerHTML.includes('Outfits'));
+    remote.mark(hatsTab); pressIn('ArrowDown');
+    assert.equal(remote.cur, outfitsTab, 'Down the list: Outfits, under Hats');
+    assert.equal(k.group.id, 'outfit');
+    pressIn('ArrowRight');
+    assert.equal(remote.cur.getAttribute('aria-label'), 'no outfit', 'Right: into the outfits, on the one worn (nothing yet)');
+    const { OUTFITS, outfitOf } = await import('../src/ui/outfits.js');
+    const tiles = qa(c, '.cltile');
+    assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['no outfit', ...OUTFITS.map(o => o.name)]);
+    assert.ok(tiles.slice(1).every(t => t.classList.contains('cloutfit')), 'an outfit tile is a little dressed Cubo');
+    tiles[1].dispatchEvent(new CustomEvent('remotefocus'));
+    assert.deepEqual(k.shownWear, outfitOf('pirate').wear, 'lit: Cubo tries the whole outfit on');
+    assert.deepEqual(k.worn, {}, 'nothing kept yet');
+    /* he wears a scarf first: the outfit replaces everything, so he looks just as the tile showed */
+    k.pick({ id: 'none', kind: 'outfit' });
+    tiles[1].dispatchEvent(new CustomEvent('pick'));
+    assert.deepEqual(wearOf('p2'), outfitOf('pirate').wear, 'kept on Leo\'s profile: every piece at once');
+    assert.equal(k.hat, 'pirate-hat');
+    assert.ok(tiles[1].classList.contains('clworn') && !tiles[0].classList.contains('clworn'), 'the tick is on the pirate');
+    tiles[3].dispatchEvent(new CustomEvent('pick'));
+    assert.deepEqual(wearOf('p2'), outfitOf('space').wear, 'another outfit takes the pirate\'s pieces off (the parrot and the bandana too)');
+    /* a hat on its own after an outfit: the rest of the outfit stays, but it is no longer that outfit */
+    k.showGroup(GROUPS[1]);
+    k.pick({ id: 'beanie', kind: 'hat' });
+    assert.deepEqual(wearOf('p2'), { ...outfitOf('space').wear, hat: 'beanie' });
+    k.showGroup(GROUPS[2]);
+    assert.equal(qa(c, '.cltile.clworn').length, 0, 'no outfit is ticked: he is wearing his own mix');
+    qa(c, '.cltile')[0].dispatchEvent(new CustomEvent('pick'));
+    assert.deepEqual(wearOf('p2'), {}, 'no outfit takes everything off');
+    assert.ok(qa(c, '.cltile')[0].classList.contains('clworn'));
+    k.close();
+  } finally { page.leave(); }
+});
+
+test('every outfit is made of accessories, each in its own spot, all drawn in 2D and 3D; the server keeps the same outfits and lets a child wear them without the gifts', async () => {
+  const { OUTFITS, PACKS, outfitItems, slotOf, wearingOutfit } = await import('../src/ui/outfits.js');
+  const { MODELS3D } = await import('../src/kit3d/accessories3d.js');
+  const server = await import('../../server/src/gifts.js');
+  assert.ok(OUTFITS.length >= 6, 'a pack worth having');
+  assert.equal(new Set(OUTFITS.map(o => o.id)).size, OUTFITS.length);
+  for (const o of OUTFITS){
+    const pieces = Object.entries(o.wear);
+    assert.ok(pieces.length >= 2, `${o.id}: an outfit is more than one piece`);
+    for (const [spot, id] of pieces){ assert.equal(slotOf(id), spot, `${o.id}: ${id} is worn in its own spot`); assert.ok(MODELS3D[id], `${id} has its 3D model`); }
+    assert.equal(wearingOutfit(o.wear), o, `${o.id} is told apart from the others`);
+    assert.ok(PACKS.some(p => p.outfits.includes(o.id)), `${o.id} is in a pack`);
+  }
+  assert.deepEqual(Object.fromEntries(OUTFITS.map(o => [o.id, Object.values(o.wear)])), Object.fromEntries(Object.entries(server.OUTFITS).map(([k, v]) => [k, v])), 'server/src/gifts.js OUTFITS is ui/outfits.js OUTFITS');
+  for (const id of outfitItems()) assert.ok(server.CLOSET_FREE.includes(id), `the server lets a child wear ${id}`);
 });
 
 test('not signed in: Cubo is only a picture and Left at the edge stays put', () => {
