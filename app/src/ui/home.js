@@ -314,7 +314,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   s.append(bgwrap, box, h('div', 'hfade'));       /* (a fade at the right edge, where the rows run on past the screen) */
   /* (the owner, 2026-12-14: "instead of showing the first row, just an arrow down or something more subtle": the row below no longer peeks; a round arrow at the bottom says there is more) */
   /* (the bento Home: the arrow under the doors is the way down to All games, which sits right below; just the arrow, no words: the owner, 2026-12-15) */
-  { const more = h('div', 'hmore'); if (bentoOn && (grows || nav.all)){ more.classList.add('toall'); more.setAttribute('aria-label', 'Down'); onPick(more, () => { if (going || sheet) return; if (rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true }); else if (toAllGames) toAllGames(null, { below: true }); }); } s.append(more); }
+  /* (no "more below" arrow: the owner, 2026-12-17, "I don't want the more below hint") */
 
   /* nothing to show: a way to Discover (Play), or why (Discover) */
   const empty = !rows.length;
@@ -652,7 +652,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       sec.classList.toggle('away', grows ? (k === 0 ? !onBox : (!onBox && k < r) || y > 100) : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
     });
-    s.classList.toggle('more-below', !discovering && !grid && (r < tiles.length - 1 || (bentoOn && !!toAllGames)));
   }
   function slide(t){
     if (!t) return;

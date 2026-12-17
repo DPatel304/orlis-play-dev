@@ -41,8 +41,8 @@ body.remote .home.bentohome .btn.hcubo.kfocus{ outline:none; box-shadow:none; bo
 /* Home steps back while the closet is open: the tiles fade and sink, Cubo hides (the closet's Cubo is in his place) */
 @keyframes clout{ from{ opacity:1; scale:1; } to{ opacity:0; scale:.96; } }
 @keyframes clin{ from{ opacity:0; scale:.96; } to{ opacity:1; scale:1; } }
-.home.closeting .hrows, .home.closeting .hinfo, .home.closeting .htop, .home.closeting .hmore, .home.closeting .hfade{ animation:clout .3s var(--ease,ease) forwards !important; pointer-events:none; }
-.home.unclosing .hrows, .home.unclosing .hinfo, .home.unclosing .htop, .home.unclosing .hmore, .home.unclosing .hfade{ animation:clin .35s var(--ease,ease) .2s backwards !important; }
+.home.closeting .hrows, .home.closeting .hinfo, .home.closeting .htop, .home.closeting .hfade{ animation:clout .3s var(--ease,ease) forwards !important; pointer-events:none; }
+.home.unclosing .hrows, .home.unclosing .hinfo, .home.unclosing .htop, .home.unclosing .hfade{ animation:clin .35s var(--ease,ease) .2s backwards !important; }
 .home.closeting .hcubo, .home.unclosing .hcubo{ visibility:hidden; }
 
 /* ---------- the closet ---------- */
