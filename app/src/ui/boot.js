@@ -2,19 +2,17 @@
    three hops from far apart landing on the strike, the ring, the sparks, the "Orlis Play" lettering - and the launch sting (orlis-launch-sting). Its picture and clock are ui/launch.js's (Signature for the
    clock and the sting, drawSignature for the picture; ui/brand.js: launchScene). It plays whatever Windows' "Animation effects" says; only Settings > Calmer motion makes it the logo fading in (0095).
    Then the Season window (the owner, 2026-12-17; ui/intro.js): the logo rests about two and a half seconds after the landing, the paper slides open like two doors onto
-   Home's season and the logo floats up and away while Home arrives beneath it. About ten seconds in all, the first time each day; later the same day a quick one (the last hop
-   and a short rest). With Calmer motion, or for signing in, the scene fades away as the next page arrives, as before.
+   Home's season and the logo floats up and away while Home arrives beneath it. About ten seconds in all, every time. With Calmer motion, or for signing in, the scene fades away as the next page arrives, as before.
    (camReady: the intro can wait, still, for something to be ready before it hands over - nothing does now; the camera waits for a game.)
    A click or a key skips to the end (no sound if the strike had not come yet; a sting already ringing is left to ring). */
 import { screen, clearUI } from './screens.js';
 import { tok, twoSquares, launchScene } from './brand.js';
 import { Signature, reducedMotion } from './launch.js';
-import { quickIntro, introOpened } from './intro.js';
+import { introOpened } from './intro.js';
 
 /* Seconds after the landing (the strike): where it waits for the camera; the hand-over (the doors open); where it rests for signing in.
-   (owner, 2026-12-17: "pause a bit on the logo screen before transitioning") QUICK: the quick intro's start (its last hop) and its hand-over. */
+   (owner, 2026-12-17: "pause a bit on the logo screen before transitioning") */
 export const HOLD_T = 1.75, BOOT_T = 2.7, SETTLE_T = 1.1;
-export const QUICK = { from: -0.62, at: 0.9 };
 /* The room (style.css --paper): what is under the intro, and what Home and the menus draw on. */
 export const PAPER = tok('--paper', 'white');
 export const SYS = '"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif';
@@ -29,16 +27,12 @@ export function boot({ settle = false } = {}){
   veil.appendChild(scene.el);
   document.body.appendChild(veil);
   const sig = new Signature(scene);
-  /* the quick intro (the long one has played today): from the last hop, and a short rest */
-  const quick = !settle && !sig.reduced && quickIntro();
-  if (quick){ sig.T = QUICK.from; sig.draw(); }
-  if (quick) veil.classList.add('quick');
 
   let skip = false, gone = false;
   const end = () => { skip = true; };
   addEventListener('keydown', end, { once: true });
   addEventListener('pointerdown', end, { once: true });
-  const last = settle ? SETTLE_T : quick ? QUICK.at : BOOT_T;
+  const last = settle ? SETTLE_T : BOOT_T;
 
   const show = {
     camReady: true,
@@ -57,9 +51,9 @@ export function boot({ settle = false } = {}){
       if (gone) return; gone = true;
       removeEventListener('keydown', end); removeEventListener('pointerdown', end);
       if (settle || sig.reduced || reducedMotion()){ veil.classList.add('away'); setTimeout(() => veil.remove(), 800); return; }
-      introOpened({ quick });
+      introOpened();
       veil.classList.add('opening');
-      setTimeout(() => veil.remove(), quick ? 1300 : 3400);
+      setTimeout(() => veil.remove(), 3400);
     }
   };
   return show;
