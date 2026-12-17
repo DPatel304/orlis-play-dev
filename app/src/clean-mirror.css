@@ -1,0 +1,68 @@
+/* The mix-and-match mirror (0183): over the closet, opened from its Outfits group (ui/mirror.js). Sizes in --u, as Home and the closet. */
+
+/* the closet steps back while the mirror is up (its card, Cubo and buttons fade; Home's winter stays behind both) */
+.closet > *{ transition:opacity .25s ease; }
+.closet.mirroring > *{ opacity:0 !important; pointer-events:none; }
+
+.screen.dim.mirror{ --clring:#6d5efc; display:block; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; animation:none; text-align:left; color:var(--ink); font-family:var(--ui); }
+/* the mirror: Cubo, big, in the middle */
+.mirror .mrglass{ position:absolute; left:calc(50% - var(--u)*28.3); top:calc(var(--u)*7.3); width:calc(var(--u)*56.7); height:calc(var(--u)*69.6); display:block;
+  filter:drop-shadow(0 calc(var(--u)*1.1) calc(var(--u)*1.6) rgba(20,18,40,.3)); }
+
+/* a card for each spot, two either side of the mirror */
+.mirror .btn.mrspot{ position:absolute; width:calc(var(--u)*22.2); height:calc(var(--u)*20.4); padding:0; border:0; border-radius:calc(var(--u)*4); overflow:visible;
+  background:rgba(255,255,255,.85); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(20,18,40,.22); transition:transform .2s var(--ease,ease), box-shadow .2s, background .2s; }
+.mirror .btn.mrspot.mrcol0{ left:calc(50% - var(--u)*56.5); } .mirror .btn.mrspot.mrcol1{ left:calc(50% + var(--u)*34.3); }
+.mirror .btn.mrspot.mrrow0{ top:calc(var(--u)*12.9); } .mirror .btn.mrspot.mrrow1{ top:calc(var(--u)*39.4); }
+.mirror .btn.mrspot .fill{ display:none; } .mirror .btn.mrspot .lbl{ position:absolute; inset:0; display:block; }
+.mirror .mrspot .mricon{ position:absolute; left:10%; top:8%; width:80%; height:84%; }
+.mirror .btn.mrspot:hover, body.remote .screen.mirror .btn.mrspot.kfocus{ z-index:3; outline:none; transform:scale(1.06); background:#fff;
+  box-shadow:0 0 0 calc(var(--u)*.6) #fff, 0 0 0 calc(var(--u)*1.3) var(--clring), 0 calc(var(--u)*1.1) calc(var(--u)*2.4) rgba(20,18,40,.3); }
+/* its arrows, either side; the spot's name under it */
+.mirror .mrarrow{ position:absolute; top:50%; width:calc(var(--u)*5.4); height:calc(var(--u)*5.4); translate:0 -50%; border-radius:50%; display:grid; place-items:center; cursor:pointer;
+  background:#fff; color:var(--ink); box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.1) rgba(20,18,40,.25); transition:scale .15s var(--ease,ease); }
+.mirror .mrarrow svg{ width:58%; height:58%; }
+.mirror .mrarrow.left{ left:calc(var(--u)*-7.5); } .mirror .mrarrow.right{ right:calc(var(--u)*-7.5); }
+.mirror .mrarrow:hover{ scale:1.12; }
+body.remote .screen.mirror .mrspot.kfocus .mrarrow{ background:var(--clring); color:#fff; }
+.mirror .mrcap{ position:absolute; left:50%; top:calc(100% + var(--u)*1.7); translate:-50% 0; color:#fff; font:700 calc(var(--u)*2.6)/1 var(--ui); white-space:nowrap;
+  text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.7) rgba(20,18,40,.55); pointer-events:none; }
+/* a turn: the new thing pops in from the side it came from */
+@keyframes mrspin{ from{ translate:calc(var(--u)*2.4) 0; opacity:.2; } to{ translate:0 0; opacity:1; } }
+@keyframes mrspinl{ from{ translate:calc(var(--u)*-2.4) 0; opacity:.2; } to{ translate:0 0; opacity:1; } }
+.mirror .mrspot.spin .mricon{ animation:mrspin .2s var(--ease,ease); } .mirror .mrspot.spinl .mricon{ animation:mrspinl .2s var(--ease,ease); }
+
+/* the outfits along the bottom, the dice in the middle */
+.mirror .mrrow{ position:absolute; left:0; right:0; top:calc(var(--u)*83.3); display:flex; justify-content:center; align-items:center; gap:calc(var(--u)*1.7); }
+.mirror .btn.mroutfit, .mirror .btn.mrdice{ position:relative; flex:none; width:calc(var(--u)*11.9); height:calc(var(--u)*11.9); padding:0; border:0; border-radius:calc(var(--u)*2.6); overflow:visible;
+  background:rgba(255,255,255,.85); box-shadow:0 calc(var(--u)*.55) calc(var(--u)*1.5) rgba(20,18,40,.18); transition:transform .2s var(--ease,ease), box-shadow .2s, background .2s; }
+.mirror .btn.mroutfit .fill, .mirror .btn.mrdice .fill{ display:none; }
+.mirror .btn.mroutfit .lbl, .mirror .btn.mrdice .lbl{ position:absolute; inset:0; display:grid; place-items:center; }
+.mirror .mroutfit .mricon{ position:absolute; left:3%; top:3%; width:94%; height:94%; }
+.mirror .btn.mrdice{ margin:0 calc(var(--u)*7); width:calc(var(--u)*11.1); height:calc(var(--u)*11.1); background:rgba(255,255,255,.95); }
+.mirror .btn.mrdice svg{ width:66%; height:66%; }
+.mirror .btn.mroutfit:hover, body.remote .screen.mirror .btn.mroutfit.kfocus, .mirror .btn.mrdice:hover, body.remote .screen.mirror .btn.mrdice.kfocus{ z-index:3; outline:none; transform:scale(1.1); background:#fff;
+  box-shadow:0 0 0 calc(var(--u)*.6) #fff, 0 0 0 calc(var(--u)*1.3) var(--clring), 0 calc(var(--u)*1.1) calc(var(--u)*2.4) rgba(20,18,40,.3); }
+.mirror .mrtick{ position:absolute; right:calc(var(--u)*-.9); top:calc(var(--u)*-.9); width:calc(var(--u)*4); height:calc(var(--u)*4); border-radius:50%; background:var(--go,#22c55e); color:#fff;
+  box-shadow:0 0 0 calc(var(--u)*.35) #fff; display:none; place-items:center; z-index:4; }
+.mirror .mrtick svg{ width:66%; height:66%; }
+.mirror .mroutfit.mrworn .mrtick{ display:grid; }
+@keyframes mrroll{ 0%{ rotate:0deg; } 60%{ rotate:200deg; scale:1.15; } 100%{ rotate:360deg; scale:1; } }
+.mirror .mrdice.roll svg{ animation:mrroll .45s var(--ease,ease); }
+
+/* the ways out: back to the closet (top left; the remote's Back presses it) and Done (top right: home) */
+.mirror .btn.mrback, .mirror .btn.mrdone{ position:absolute; top:calc(var(--u)*3.6); height:calc(var(--u)*7.2); padding:0 calc(var(--u)*3.2) 0 calc(var(--u)*2.2); border:0; border-radius:calc(var(--u)*3.6); overflow:visible; font:700 calc(var(--u)*3.2)/1 var(--ui); }
+.mirror .btn.mrback .fill, .mirror .btn.mrdone .fill{ display:none; }
+.mirror .btn.mrback .lbl, .mirror .btn.mrdone .lbl{ display:flex; align-items:center; gap:calc(var(--u)*1.1); }
+.mirror .btn.mrback svg, .mirror .btn.mrdone svg{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); }
+.mirror .btn.mrback{ left:calc(var(--u)*4.4); background:rgba(255,255,255,.28); -webkit-backdrop-filter:blur(calc(var(--u)*1.3)); backdrop-filter:blur(calc(var(--u)*1.3)); color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(20,18,40,.35); }
+.mirror .btn.mrdone{ right:calc(var(--u)*5); background:var(--go,#22c55e); color:#fff; box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 calc(var(--u)*.9) calc(var(--u)*2.2) rgba(20,18,40,.3); }
+.mirror .btn.mrback:hover, body.remote .screen.mirror .btn.mrback.kfocus, .mirror .btn.mrdone:hover, body.remote .screen.mirror .btn.mrdone.kfocus{ outline:none; transform:scale(1.06); box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.2) var(--clring); }
+
+/* in and out: the mirror rises, the cards and the row pop in after it */
+.mirror.go > *{ opacity:0; scale:.92; transition:opacity .22s ease, scale .25s var(--ease,ease), transform .2s var(--ease,ease), box-shadow .2s, background .2s; }
+.mirror.go.in > *{ opacity:1; scale:1; }
+.mirror.go.in .mrspot, .mirror.go.in .mrrow{ transition-delay:.12s, .12s, 0s, 0s, 0s; }
+.mirror.leaving{ pointer-events:none; } .mirror.leaving > *{ opacity:0; transition-delay:0s; }
+.mirror.still{ opacity:0; transition:opacity .2s ease; } .mirror.still.in{ opacity:1; } .mirror.still.leaving{ opacity:0; }
+@media (prefers-reduced-motion: reduce){ .mirror .mrspot .mricon, .mirror .mrdice svg{ animation:none !important; } }

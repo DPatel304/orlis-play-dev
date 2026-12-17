@@ -200,3 +200,4 @@ Date: YYYY-MM-DD
 | 0180 | Play fixes from the all-games playtest: Sleepy Bear's star per frozen hand, Mirror Me's no star for standing still, Garden Grow keeps growing, Stack It High's height line | Accepted |
 | 0181 | No pop-outs on game tiles (replaces 0100's pop-out) | Accepted |
 | 0182 | Cubo's first outfit pack: eight whole looks in one pick, in the closet's Outfits group, with six new pieces (every family's) | Accepted |
+| 0183 | Kids dress Cubo in a mix-and-match mirror (a card a spot, the outfits, a dice), opened from the closet's Outfits group | Accepted |
