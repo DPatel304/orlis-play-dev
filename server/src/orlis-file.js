@@ -102,9 +102,14 @@ export function manifestOf(files){
     moods: cleanMoods(m.moods),
     tags: Array.isArray(m.tags) ? m.tags.filter(t => typeof t === 'string').map(t => t.slice(0, 20)).slice(0, 6) : [],
     howto: Array.isArray(m.howto) ? m.howto.filter(x => x && MOVES.includes(x.move)).slice(0, 5)
-      .map(x => ({ move: x.move, title: String(x.title || '').slice(0, 24), line: String(x.line || '').slice(0, 60) })) : []
+      .map(x => ({ move: x.move, title: String(x.title || '').slice(0, 24), line: String(x.line || '').slice(0, 60) })) : [],
+    /* Orlis Play's own games, from the games feed (app/kit/build-feed.mjs): what the game is (`source`) and the kit library it was packed
+       for (`lib`), so a TV can tell whether this copy of a game built into it is any different, and runs beside its library */
+    ...(HASH.test(m.source || '') ? { source: m.source } : {}),
+    ...(HASH.test(m.lib || '') ? { lib: m.lib } : {})
   };
 }
+const HASH = /^[0-9a-f]{64}$/;
 /* The fixed moods (decision 0098): the categories every game is in, the same for every family. A manifest's `moods` is a list of these. */
 export const MOODS = ['move', 'team', 'versus', 'calm'];
 export const cleanMoods = (list) => (Array.isArray(list) ? MOODS.filter(x => list.includes(x)) : []);

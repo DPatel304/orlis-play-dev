@@ -104,7 +104,7 @@ Date: YYYY-MM-DD
 | 0078 | Player colours are for players only; colourable things use three object colours far from them: purple, orange, teal | Accepted |
 | 0079 | Short rounds of 60-120 s are allowed (no rests, 15 s warm-up, 15 s finale); Pop Party is 90 s | Accepted |
 | 0080 | One song per game in one Orlis sound (kids pop-rock, solo female singer, simple repeatable lyrics); songs and singing only, no spoken cues or cheers; made with ElevenLabs Music | Accepted |
-| 0081 | Downloaded games update themselves in the background when the app starts (old copy kept until the new one is checked; never mid-round; built-ins never replaced) | Accepted |
+| 0081 | Downloaded games update themselves in the background when the app starts (old copy kept until the new one is checked; never mid-round; built-ins never replaced) | Accepted; amended by 0187 (the games feed's newer copy of a built-in game may play in its place) |
 | 0082 | The computer's voice (text-to-speech) is never used anywhere in Orlis, store games included; only recorded audio may speak | Accepted |
 | 0083 | Pop Party shows a numbered score (supersedes 0034's faces-only row); stepping off camera never stops a game, the face just goes grey | Accepted in part; the numbered score superseded by 0088 |
 | 0084 | A game may have its own sound (amends 0080); Rocket Race's is an arcade breakbeat at 140 bpm with a high, cheerful male tenor | Accepted |
@@ -204,3 +204,4 @@ Date: YYYY-MM-DD
 | 0184 | The power-on intro opens like a window onto Home's season (about 10 seconds) | Accepted |
 | 0185 | The power-on intro always plays in full | Accepted |
 | 0186 | The power-on intro is about 6 seconds | Accepted |
+| 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted |

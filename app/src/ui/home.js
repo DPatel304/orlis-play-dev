@@ -32,7 +32,7 @@ import { account } from './account.js';
 import { faceOf } from './avatar-maker.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
-import { library } from './library.js';
+import { library, isBuiltIn } from './library.js';
 import { notHereGames } from './one-list.js';
 import { toast } from './toast.js';
 import { wardrobe, colourOf, wearOf } from './gifts.js';
@@ -152,7 +152,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* Discover's games not on this PC yet: a stand-in each that knows its entry (this week's featured first) */
   const standIn = (e) => ({ id: e.id, name: e.name, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'), store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '' }, discover: e });
   const games = waiting ? [] : ((week.store && week.store.games) || []);
-  const notHere = (e) => !library.installed.has(e.id);
+  const notHere = (e) => !library.installed.has(e.id) && !isBuiltIn(e.id);   /* (the games feed lists Orlis Play's own games too: one built in is here) */
   /* Play's rows (0097): Play (the game last played first, then the family's games, the latest played first), New for you (two picks, then Discover), and Create (a grown-up's made
      games, then open slots). The family's own made games are in Create for a grown-up who may create; a child, who has no Create row, finds them at the end of Play. */
   const lastId = remembered(), played = playedMap();

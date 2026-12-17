@@ -6,10 +6,12 @@ const VISION = new URL('./stub-vision.mjs', import.meta.url).href;
 const SOUND  = new URL('./stub-sound.mjs',  import.meta.url).href;
 
 /* The shared kit library (vite.config.js builds it into the app): under Node, built the same way when a test asks for it. */
-const KIT_LIB = 'orlis-kit-lib:lib.js';
+const KIT_LIB = 'orlis-kit-lib:lib.js', BUILT_IN = 'orlis-built-in:built-in.js';
 
 export async function resolve(specifier, context, next){
   if (specifier === 'virtual:orlis-kit-lib') return { url: KIT_LIB, shortCircuit: true, format: 'module' };
+  /* (what the built-in games are: nothing under Node, as in development; a test sets it with setBuiltInSources) */
+  if (specifier === 'virtual:orlis-built-in') return { url: BUILT_IN, shortCircuit: true, format: 'module' };
   if (specifier === '@mediapipe/tasks-vision'){
     return { url: VISION, shortCircuit: true, format: 'module' };
   }
@@ -25,5 +27,6 @@ export async function load(url, context, next){
     const { bundleLib } = await import('../../kit/build-orlis.mjs');
     return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(await bundleLib())};` };
   }
+  if (url === BUILT_IN) return { format: 'module', shortCircuit: true, source: 'export default { dev: true };' };
   return next(url, context);
 }

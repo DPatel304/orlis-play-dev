@@ -176,7 +176,8 @@ test('every non-built-in game is started by sandboxed() and nothing else: Store,
   assert.ok(start.includes('await sandboxed(rec)'));
   /* every way in goes through start() (or the io.start that is start) */
   const body = (from, to) => lib.slice(lib.indexOf(from), lib.indexOf(to));
-  assert.ok(body('async install(', 'autoUpdate(').includes('await start(rec)'));
+  assert.match(lib, /const io = \{\s*fetchRec, start,/, 'io.start is start, io.fetchRec is fetchRec');
+  assert.ok(body('async install(', 'autoUpdate(').includes('await io.start(rec)'));
   assert.ok(body('autoUpdate(', 'roundEnded(').includes('io.start(rec)'));
   assert.ok(body('async load()', 'async install(').includes('start(rec)'));
   assert.ok(body('async preview(', 'async source(').includes('start(await fetchRec(entry))'));

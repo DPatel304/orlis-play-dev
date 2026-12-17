@@ -19,6 +19,7 @@ import { sandboxed } from './sandbox.js';
 import { account } from './account.js';
 import { newer } from './store.js';
 import { cleanMoods } from './moods.js';
+import { feedCopyWins } from './built-in-sources.js';
 
 const DB = 'orlis-library', STORE = 'games';
 const text = (u8) => new TextDecoder().decode(u8);
@@ -60,10 +61,21 @@ async function start(rec){
    this an old download kept playing the old game after the app updated (owner, 2026-12-01: Pop Party stayed 3:00 on build 294). */
 export const BUILT_IN = new Set([...GAMES, ...LABS].map(g => g.id));   /* (LABS too: a test game built in is never placed twice) */
 export const isBuiltIn = (id) => BUILT_IN.has(id);
-function place(g){
-  if (isBuiltIn(g.id)) return;                       /* (load and install already skip these; this is the last guard) */
-  const at = GAMES.findIndex(x => x.id === g.id);
-  if (at >= 0) GAMES[at] = g; else GAMES.unshift(g);
+/* The one exception (the owner, 2026-12-17: a game updated "should be handled within the home screen and not require any restart"): the games
+   feed's copy of a built-in game that changed since this app was built plays in its place, in the same spot on Home (built-in-sources.js
+   feedCopyWins: never in development, and only beside the kit library it was packed for). Once the app has that game, its own copy plays again. */
+const ORIGINAL = new Map([...GAMES, ...LABS].map(g => [g.id, g]));
+const listOf = (id) => (LABS.some(x => x.id === id) ? LABS : GAMES);
+function place(g, { over = false } = {}){
+  if (isBuiltIn(g.id) && !over) return;              /* (load and install already skip these; this is the last guard) */
+  const list = isBuiltIn(g.id) ? listOf(g.id) : GAMES;
+  const at = list.findIndex(x => x.id === g.id);
+  if (at >= 0) list[at] = g; else list.unshift(g);
+}
+/* the built-in copy back in its spot */
+function unplace(id){
+  const list = listOf(id), at = list.findIndex(x => x.id === id), g = ORIGINAL.get(id);
+  if (at >= 0 && g) list[at] = g;
 }
 
 /* A game's file from the Store: downloaded, checked against what the
@@ -92,7 +104,8 @@ async function fetchRec(entry, progress = () => {}){
 /* What autoUpdate uses to reach the Store and the sandbox (a test swaps these for stubs). */
 const io = {
   fetchRec, start,
-  save: (rec) => tx('readwrite', st => st.put(rec))
+  save: (rec) => tx('readwrite', st => st.put(rec)),
+  drop: (id) => tx('readwrite', st => st.delete(id))
 };
 
 export const library = {
@@ -101,6 +114,9 @@ export const library = {
   /* the installed games that came by themselves from the games feed (ui/live-games.js) */
   _auto: new Set(),
   autoHere(){ return new Set(this._auto); },
+  /* the built-in games playing from the feed's newer copy (place's `over`) */
+  _over: new Set(),
+  overHere(){ return new Set(this._over); },
   failed: [],
   /* the games whose automatic update (0081) failed this run, or is waiting for a round to end: Discover's Update tiles show these only */
   updateFailed: new Set(),
@@ -119,9 +135,10 @@ export const library = {
       if (!fromHere(rec, sid)){ this.failed.push(rec.id); continue; }
       /* (a game kept before records noted their server: it came from this one) */
       if (!rec.server && sid){ rec.server = sid; try { await tx('readwrite', st => st.put(rec)); } catch {} }
-      /* a download of a game that is now built in: gone, the built-in one plays */
-      if (isBuiltIn(rec.id)){ try { await tx('readwrite', st => st.delete(rec.id)); } catch {} continue; }
-      try { place(await start(rec)); this.installed.set(rec.id, rec.version); if (rec.auto) this._auto.add(rec.id); }
+      /* a download of a game that is now built in: gone, the built-in one plays (unless it is the feed's newer copy of it, still newer than this app's) */
+      const over = isBuiltIn(rec.id) && rec.over && feedCopyWins(rec.manifest);
+      if (isBuiltIn(rec.id) && !over){ try { await tx('readwrite', st => st.delete(rec.id)); } catch {} continue; }
+      try { place(await start(rec), { over }); this.installed.set(rec.id, rec.version); if (rec.auto) this._auto.add(rec.id); if (over) this._over.add(rec.id); }
       catch (e){
         this.failed.push(rec.id);
         /* (made for an older kit: gone, so the Store offers it fresh) */
@@ -134,14 +151,18 @@ export const library = {
      open it, start it, and keep it. */
   async install(entry, progress = () => {}){
     /* a built-in game is never downloaded over itself */
-    if (isBuiltIn(entry.id)){ progress(1); return GAMES.find(x => x.id === entry.id); }
-    const rec = await fetchRec(entry, progress);
-    const g = await start(rec);
+    const over = isBuiltIn(entry.id) && !!entry.auto && feedCopyWins(entry);
+    if (isBuiltIn(entry.id) && !over){ progress(1); return listOf(entry.id).find(x => x.id === entry.id); }
+    const rec = await io.fetchRec(entry, progress);
+    if (over && !feedCopyWins(rec.manifest)) throw new Error('That copy is not the one listed.');
+    if (over) rec.over = true;
+    const g = await io.start(rec);
     progress(0.9);
-    await tx('readwrite', st => st.put(rec));
-    place(g);
+    await io.save(rec);
+    place(g, { over });
     this.installed.set(rec.id, rec.version);
     if (rec.auto) this._auto.add(rec.id);
+    if (over) this._over.add(rec.id);
     progress(1);
     return g;
   },
@@ -155,18 +176,20 @@ export const library = {
     if (this._running) return this._running;
     if (!Array.isArray(list) || !list.length) return Promise.resolve([]);
     const busy = opts.busy || (() => false);
-    const todo = list.filter(e => e && !e.draft && !e.submission && !e.trial && !isBuiltIn(e.id) && this.installed.has(e.id) && newer(e.version, this.installed.get(e.id)));
+    const todo = list.filter(e => e && !e.draft && !e.submission && !e.trial && (!isBuiltIn(e.id) || (this._over.has(e.id) && feedCopyWins(e))) && this.installed.has(e.id) && newer(e.version, this.installed.get(e.id)));
     if (!todo.length) return Promise.resolve([]);
     const run = (async () => {
       const done = [];
       for (const e of todo){
         try {
           const rec = await io.fetchRec(e);
+          const over = isBuiltIn(e.id);
+          if (over){ if (!feedCopyWins(rec.manifest)) throw new Error('not the copy listed'); rec.over = true; }
           const g = await io.start(rec);
           /* (fetched, checked and started: now only the swap is left, once nobody is playing this game) */
           while (busy(e.id)){ this.updateFailed.add(e.id); await new Promise(r => this._idle.push(r)); }
           await io.save(rec);
-          place(g);
+          place(g, { over });
           this.installed.set(rec.id, rec.version);
           this.updateFailed.delete(e.id);
           done.push(e.id);
@@ -209,8 +232,11 @@ export const library = {
   },
 
   async remove(id){
-    await tx('readwrite', st => st.delete(id));
+    await io.drop(id);
     this.installed.delete(id); this._auto.delete(id);
+    /* (the feed's copy of a built-in game: the built-in one back in its spot) */
+    if (this._over.has(id)){ this._over.delete(id); unplace(id); return; }
+    if (isBuiltIn(id)) return;
     const at = GAMES.findIndex(x => x.id === id);
     if (at >= 0) GAMES.splice(at, 1);
   }
