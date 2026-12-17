@@ -97,6 +97,28 @@ jobs:
           fi
           echo "code=$?" >> "$GITHUB_OUTPUT"
           exit 0
+      # The layout check (the owner, 2026-12-17: no overlapping pieces or odd placement): the 2D games this PR changes play a whole round
+      # with the painted pictures, and fail on stacked or off-screen pieces and on things to touch that are hidden, piled up, at the edge or
+      # under the shell's pieces (app/tools/layout-check.mjs). Games that had findings before the check existed are listed in
+      # app/layout-known.json: they are checked and reported, and do not fail, until someone fixes them and takes them off the list.
+      - name: Layout check (the games this change touches)
+        id: layout
+        if: github.event_name == 'pull_request'
+        working-directory: head/app
+        run: |
+          ids=$(node -e "const t=require('$RUNNER_TEMP/touches.json');const known=require('./layout-known.json').games.map(g=>g.id);console.log(t.games.filter(id=>!known.includes(id)).join(','))")
+          report=$(node -e "const t=require('$RUNNER_TEMP/touches.json');const known=require('./layout-known.json').games.map(g=>g.id);console.log(t.games.filter(id=>known.includes(id)).join(','))")
+          code=0
+          if [ -n "$ids" ]; then
+            node tools/layout-check.mjs "$ids" --shots "$RUNNER_TEMP/pics/layout" | tee "$RUNNER_TEMP/layout.txt" || code=1
+            { echo '### Layout check'; echo '```'; cat "$RUNNER_TEMP/layout.txt"; echo '```'; echo 'Pictures of each problem: the **games-pictures** download, folder layout.'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -n "$report" ]; then
+            node tools/layout-check.mjs "$report" > "$RUNNER_TEMP/layout-known.txt" || true
+            { echo '### Layout check (games with known findings: reported, not failing)'; echo '```'; cat "$RUNNER_TEMP/layout-known.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4
@@ -158,4 +180,6 @@ jobs:
           else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Nightly run: a game or Home has a problem" -f "labels[]=nightly" -F body=@"$RUNNER_TEMP/issue.md" > /dev/null; fi
 
       - name: Result
-        run: exit ${{ steps.judge.outputs.code }}
+        run: |
+          [ "${{ steps.layout.outputs.code }}" != 1 ] || { echo "::error::The layout check found a problem in a game this change touches (see the summary)"; exit 1; }
+          exit ${{ steps.judge.outputs.code }}

@@ -14,6 +14,7 @@ ask the owner before building. A rule changes only by a new decision record.
   `docs/decisions/CURRENT.md` (about 42 KB) or `BACKLOG.md` whole; search them for the topic
   you need (`grep -n "<word>" docs/decisions/CURRENT.md`) and open the record it points to.
 - `docs/not-building.md` (short): read it.
+- `docs/art-bible.md` (short): what a new game looks like. Read it before choosing a theme or drawing a still.
 - `docs/kit-words.md`: every piece, scene, move card, sound and colour the kit has, by name.
   Pick from it first; open `src/games/assets/` only to change or add an asset.
 - `docs/game-recipe.md` only in parts: part 2 (the Game Brief) for the brief, the timeline
@@ -92,6 +93,36 @@ ask the owner before building. A rule changes only by a new decision record.
     `docs/kit3d/look-sheets/`). Colour, shape, face and pose must agree; a mismatch is fixed or written in the row's note and
     shown to the owner. `test/look-sheets.test.mjs` fails for a 3D model with no row.
 
+16. **The art bible and the layout check** (owner, 2026-12-17). A new game looks like Pop Party and Keep It Up: `docs/art-bible.md`
+    (side view on a theme's scene, the open middle for things to touch, scenery small at the edges, painted pieces only, never a
+    character or creature drawn in code). Before it is shown or lands, `node tools/layout-check.mjs <id>` (in `app/`) passes: no pieces
+    stacked or mostly off the screen, nothing to touch under the score chips, clock, badge or move card, at the very edge, piled up or
+    covered. A pair overlapped on purpose goes in the game's metadata as `layoutAllow`, with a comment saying why. Never loosen the check's
+    numbers to pass a game.
+
+## One-shot mode: the owner asks for a game by voice (owner, 2026-12-17)
+The owner may ask for a game in a sentence or two from his phone, by voice, and wants it to arrive finished. Use this mode whenever a
+request names a new game without spelling out the details; it replaces the pre-steps and steps 1-2 that follow. **Ask no questions.**
+The only stop is the look check.
+1. **Start from the closest Orlis game.** Find the existing game nearest to the idea (its move, its kind of round, its type) and build on its
+   rules, pacing and code shape (copying a little code is fine, rule 13). Don't clone it too obviously: a different theme or scene, different
+   things to touch, its own surprise and finale. Name the base game in the brief.
+2. **Existing assets only, always.** Painted pieces from the asset library, the theme's scene, the theme's song and existing sounds. No new
+   art, no new song, no new kit piece in this mode, even if the idea seems to want one: pick the closest painted piece (a bear cub for "a
+   bear", the bluebird for "a bird") and say so.
+3. **Assume everything else; never ask.** Players 1-4 all at once, 90 s, 30 fps, Cubo's outfits, the shell's way in, How to play,
+   countdown, results and ramp, the move his words imply (reach if unsure), body tracking only (rule 7), its own folder, shown on Home with
+   the New pill when it lands. Pick the name yourself (no "!").
+4. **Write the brief and timeline**, run the pacing check until it passes (step 1 below).
+5. **Three looks.** Make 3 different looks for it, each from a different fitting theme in the art bible and existing pieces only, drawn by
+   the real draw code: one still each at the surprise, on one contact sheet with a Pop Party still beside them. Check each against the art
+   bible and run the layout check on each before showing them.
+6. **The look check (the one stop).** One message with the sheet and a decision card (Look A, B, C, or "None of these"), plus the brief in a
+   few sentences, short enough to hear read aloud. While he decides, keep building on the look you recommend.
+7. **Build to done without stopping:** steps 3-5 below, every check passing, the layout check included. Then it lands (its own PR,
+   auto-merge) and the report goes out with the cost card.
+Stop outside the look check only for the "Stop and ask" list at the end of this page.
+
 ## Before anything: the pre-steps (one short exchange, phone-friendly)
 Do these before reading the long docs or building. They take one message from you and one
 reply from the owner, and they stop most revision rounds before they start.
@@ -129,6 +160,7 @@ reply from the owner, and they stop most revision rounds before they start.
      (`node --import ./test/harness/register.mjs --test test/<file>.test.mjs` in `app/`);
      re-run the known flaky ones alone before calling them a failure (`docs/handoff-opus.md`);
    - stills at pixel ratio 1 and 2 (`app/tools/round-capture.mjs --dpr 2`, no transform drift);
+   - the layout check: `node tools/layout-check.mjs <id>` in `app/` (rule 16);
    - the playtest rig for 1c, 2m and 4m, and the other games' rig results unchanged.
 5. **Write it up** in `docs/<id>/README.md`, in the shape of White Water's: pitch, brief,
    timeline table, how the motion is read, where it is, not checked yet, pictures.

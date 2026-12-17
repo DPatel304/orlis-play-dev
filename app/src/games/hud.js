@@ -19,6 +19,7 @@
    Six piece types only: score pill, chip, bar, meter, badge, portrait-with-notice. Icons are painted library icons (assets/icons.js) named by id.
    Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors never dim. */
 import { slot, block, gridOf, SLOTS } from './grid.js';
+import { drawLog } from '../ui/draw-log.js';
 import { portrait, paintedLight } from '../ui/avatar-art.js';
 import { assets } from './assets/index.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
@@ -463,6 +464,11 @@ export function pieceState(key, sig, now, number = null){
 /* Draw the whole HUD for one frame. spec: the game's hud(). env: { players: [ids shown], colors: [by player], lookOf(i), present(i), clock: { left, total }, now, hideWords } */
 export function drawShellHud(c, W, H, spec, env = {}){
   const now = env.now != null ? env.now : performance.now(), pieces = layoutDocks(W, H, spec, env), C = unit(W, H);
+  /* (the layout check, tools/layout-check.mjs: where the shell's pieces are, so nothing to touch sits under them) */
+  if (drawLog.on) for (const p of pieces){
+    if (p.kind === 'words') continue;
+    drawLog.hudPiece(p.kind === 'clock' ? 'clock' : `${p.kind} ${p.key}`, p.kind === 'clock' ? slot(W, H, 'clock') : p.rect, W, H);
+  }
   c.save(); c.textBaseline = 'top';
   /* the last ten seconds: the clock grows down from the top right (0087), over the top dock's first rows; what is in the top dock steps down
      with it, so a badge never sits on the big red ring (the overnight playtest, 2026-12-14: Sky Painter's star chip) */

@@ -14,6 +14,7 @@
    yet, or no Image at all (the Node tests) falls back to the code art, so a swap can never leave a hole. Credits: app/art/CREDITS.md. */
 
 import { setPaintedSun } from '../games/assets/props.js';
+import { drawLog } from './draw-log.js';
 
 let FOUND = {};
 try { FOUND = import.meta.glob('../art/pilot/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FOUND = {}; }   /* (Node, or a Store game bundled without Vite: no glob, no pictures, the code art) */
@@ -91,6 +92,7 @@ export const pic = (id) => (mode === 'ai' ? pics[chosen(id)] || null : null);
 export function drawPic(c, id, x, y, h, o = {}){
   const im = pic(id); if (!im) return false;
   const w = o.w || h * im.width / im.height;
+  if (drawLog.on) drawLog.piece(c, id, x, y, w, h, o);
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.alpha != null) c.globalAlpha *= o.alpha;
   c.drawImage(im, -w / 2, -h / 2, w, h);
@@ -172,6 +174,7 @@ export function recoloured(id, col){
 export function drawRecoloured(c, id, col, x, y, h, o = {}){
   const cv = recoloured(id, col); if (!cv) return false;
   const w = h * cv.width / cv.height;
+  if (drawLog.on) drawLog.piece(c, id, x, y, w, h, o);
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.sx || 1, o.sy || 1);
   if (o.alpha != null) c.globalAlpha *= o.alpha;
   c.drawImage(cv, -w / 2, -h / 2, w, h);
@@ -181,6 +184,7 @@ export function drawRecoloured(c, id, col, x, y, h, o = {}){
 export function drawTinted(c, id, col, x, y, h, o = {}){
   const cv = tinted(id, col); if (!cv) return false;
   const w = h * cv.width / cv.height;
+  if (drawLog.on) drawLog.piece(c, id, x, y, w, h, o);
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.sx || 1, o.sy || 1);
   c.drawImage(cv, -w / 2, -h / 2, w, h);
   c.restore();
