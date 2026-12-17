@@ -443,8 +443,8 @@ gl_Position = projectionMatrix * mvPosition;`); };
       wantPos = V(b.x + 3 + side * 14, b.y + 4 + side + down * 10, b.z - 13 + side * 4 - down * 8); wantAt = V(b.x, b.y - 2 - down * 14, b.z + 14 + down * 18); k = 1 - Math.pow(0.0004, dt);
     } else if (mode === 'crash' && town){
       const s = town.s, cur = [...town.events].reverse().find(e => s - e.s0 < e.dur), lead = town.leadPoint();
-      if (!cur && lead) front.lerp(V(lead.x, 1.5, lead.z), 0.15);
-      else if (!cur){ const recent = town.hitsLog.filter(h => s - h.s < 0.8); if (recent.length){ const m = V(0, 0, 0); let ws = 0; for (const h of recent){ const w = 1 + (h.s - s + 0.8) * 3; m.addScaledVector(V(h.x, h.y, h.z), w); ws += w; } m.multiplyScalar(1 / ws); front.lerp(m, 0.5); } }
+      if (!cur && lead) front.lerp(V(lead.x, 1.5, lead.z), 1 - Math.pow(0.85, dt * 60));      /* (0.15 a frame at 60 a second, the same pace at 30: frame-rate.js) */
+      else if (!cur){ const recent = town.hitsLog.filter(h => s - h.s < 0.8); if (recent.length){ const m = V(0, 0, 0); let ws = 0; for (const h of recent){ const w = 1 + (h.s - s + 0.8) * 3; m.addScaledVector(V(h.x, h.y, h.z), w); ws += w; } m.multiplyScalar(1 / ws); front.lerp(m, 1 - Math.pow(0.5, dt * 60)); } }
       const F = cur ? cur.p : front, close = cur && !cur.minor ? 1 : cur ? 0.6 : 0, a = -0.45 + 0.025 * s, dist = 30 - close * 7, hgt = 25 - close * 7;
       const last = town.events.at(-1), end = town.goneGold && last && s - last.s0 > 3.2;
       if (end){ const u = clamp((s - last.s0 - 3.2) / 3, 0, 1); wantPos = V(Math.sin(a) * (60 + 40 * u), 40 + 30 * u, 400 - Math.cos(a) * (60 + 40 * u)); wantAt = V(0, 0, 395); k = 1 - Math.pow(0.15, dt); }
