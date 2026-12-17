@@ -23,7 +23,7 @@ test('only auto games: a family game or a Discover game is never fetched by itse
   assert.deepEqual(p.fetch, []);
 });
 
-test('a built-in game is left to the app (until it moves to packages)', () => {
+test('a built-in game is left to the app when the feed copy is the same game (and always in development)', () => {
   const p = plan([e('pop-party', '261217.1850')], new Map());
   assert.deepEqual(p.fetch, []);
 });

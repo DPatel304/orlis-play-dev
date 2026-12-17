@@ -10,18 +10,26 @@
    A game whose code is the same as in --prev keeps its version (and its file is not written again: CI leaves the old one up); a changed or
    new game gets --version (default: now, as YYMMDD.HHMM in UTC, which only ever goes up). Writes <out>/<id>.orlis for each new or changed
    game and <out>/games.json:
-     { at, games: [{ id, name, version, file, sha256, bytes, code }] }        code: the hash of what the game is, without its version
+     { at, games: [{ id, name, version, file, sha256, bytes, code }] }        code: the hash of what the game is, without its version (sourceOf;
+                                                                               also in each file's manifest as `source`, beside `lib`, the kit library's hash)
    Games that cannot be packed this way yet (3D, or reaching into the app outside the kit) are listed with why, and left out. */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { bundleShared, KIT } from './build-orlis.mjs';
+import { bundleShared, bundleLib, KIT } from './build-orlis.mjs';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES = join(root, 'src', 'games');
-const hash = (s) => createHash('sha256').update(s).digest('hex');
+/* (line ends made one kind first: the Windows build checks the files out with CRLF, and must get the same hashes as CI on Linux) */
+const hash = (s) => createHash('sha256').update(String(s).replace(/\r\n/g, '\n')).digest('hex');
+/* the shared kit library this app is built with (kit/runtime/lib.js): a packed game runs only beside the very library it was packed for */
+let libOnce = null;
+export const libHash = () => (libOnce ||= bundleLib().then(hash));
+/* what a game is, without its version: its manifest (with `lib`) and its code. The app's build notes this for each game built into it
+   (vite.config.js), so a TV can tell whether the feed's copy of a built-in game is any different from its own. */
+export const sourceOf = (manifest, code) => { const { version, source, ...m } = manifest; return hash(JSON.stringify(m) + '\n' + code); };
 
 export const stamp = (d = new Date()) => {
   const p = (n) => String(n).padStart(2, '0');
@@ -32,6 +40,14 @@ export const stamp = (d = new Date()) => {
 export const gameFolders = () => readdirSync(GAMES, { withFileTypes: true })
   .filter(d => d.isDirectory() && existsSync(join(GAMES, d.name, 'game.js')) && existsSync(join(GAMES, d.name, 'orlis.json'))).map(d => d.name).sort();
 
+/* the games on Home: the ones listed in GAMES in src/games/index.js (read as text: the games need a browser). A game in LABS, or in a folder
+   no list names, is never sent out: an unfinished game stays in LABS until the owner promotes it. */
+export function homeGameIds(src = readFileSync(join(GAMES, 'index.js'), 'utf8')){
+  const folder = new Map([...src.matchAll(/import\s+(\w+)\s+from\s+'\.\/([a-z0-9-]+)\/game\.js'/g)].map(m => [m[1], m[2]]));
+  const list = (src.match(/export const GAMES\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
+  return new Set(list.split(',').map(x => folder.get(x.trim())).filter(Boolean));
+}
+
 /* one game, packed: { id, manifest, code } or { id, skip } */
 export async function packGame(id){
   const meta = JSON.parse(readFileSync(join(GAMES, id, 'orlis.json'), 'utf8'));
@@ -39,7 +55,7 @@ export async function packGame(id){
   const { code, strays } = await bundleShared(join(GAMES, id, 'game.js'));
   if (strays.length) return { id, skip: `reaches outside its folder and the kit: ${strays.slice(0, 3).map(s => s.replace(root + '/', '')).join(', ')}` };
   const manifest = {
-    format: FORMAT, kit: KIT, id, name: String(meta.name || id).slice(0, 40), by: 'Orlis Play',
+    format: FORMAT, kit: KIT, id, name: String(meta.name || id).slice(0, 40), by: 'Orlis Play', lib: await libHash(),
     ...(meta.blurb ? { blurb: meta.blurb } : {}), ...(meta.about ? { about: meta.about } : {}), ...(meta.players ? { players: meta.players } : {}),
     ...(meta.uses ? { uses: meta.uses } : {}), ...(meta.ages ? { ages: meta.ages } : {}), ...(meta.moods ? { moods: meta.moods } : {}),
     ...(meta.tags ? { tags: meta.tags } : {}), ...(meta.howto ? { howto: meta.howto } : {}), ...(meta.icon ? { icon: meta.icon } : {}),
@@ -48,19 +64,30 @@ export async function packGame(id){
   return { id, manifest, code };
 }
 
+/* For the app's build: { lib, codes: { id: source } } for every game that packs (the built-in games a feed copy may stand in for) */
+export async function builtInSources(){
+  const codes = {};
+  for (const id of gameFolders()){
+    try { const r = await packGame(id); if (!r.skip) codes[id] = sourceOf(r.manifest, r.code); } catch {}
+  }
+  return { lib: await libHash(), codes };
+}
+
 export async function buildFeed({ out, prev = null, version = stamp(), only = null, log = console.log }){
   mkdirSync(out, { recursive: true });
   const before = new Map((prev && Array.isArray(prev.games) ? prev.games : []).map(g => [g.id, g]));
   const games = [], skipped = [], written = [];
+  const home = homeGameIds();
   for (const id of gameFolders().filter(id => !only || only.includes(id))){
+    if (!home.has(id)){ skipped.push({ id, skip: 'not on Home (in LABS, or listed nowhere)' }); continue; }
     let r;
     try { r = await packGame(id); } catch (e){ r = { id, skip: 'did not build: ' + String(e.message || e).split('\n')[0] }; }
     if (r.skip){ skipped.push(r); continue; }
-    const code = hash(JSON.stringify(r.manifest) + '\n' + r.code);
+    const code = sourceOf(r.manifest, r.code);
     const old = before.get(id);
     if (old && old.code === code){ games.push(old); continue; }          /* (unchanged: the same version and file as before) */
     const v = old && !newer(version, old.version) ? bump(old.version) : version;
-    const file = writeOrlis({ 'manifest.json': JSON.stringify({ ...r.manifest, version: v }, null, 2), 'game.js': r.code });
+    const file = writeOrlis({ 'manifest.json': JSON.stringify({ ...r.manifest, version: v, source: code }, null, 2), 'game.js': r.code });
     manifestOf(readOrlis(file));                                            /* (it reads back, or this throws) */
     const name = `${id}-${v}.orlis`;
     writeFileSync(join(out, name), file);

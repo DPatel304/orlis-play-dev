@@ -6,26 +6,31 @@
      - a new one is downloaded, checked and started in the sandbox (library.install), then it is on Home, tagged New (home-model.js
        newMarks), with a short "New game" toast;
      - a newer version of one it has is swapped in when nobody is playing it (library.autoUpdate, 0081);
-     - one the owner took out of the Store is taken off this TV too (not while it is being played).
+     - one the owner took out of the Store is taken off this TV too (not while it is being played);
+     - a game built into the app that changed since the app was built: the feed's copy plays in its place, in its spot on Home, with no toast
+       (built-in-sources.js feedCopyWins; never in development, where your own folder's games always play). When the app catches up, or the
+       copy is taken out, the built-in one is back.
    It never runs before Home is up, and never holds anything up: start-up plays from the games already on the PC, and all of this happens in
    the background (the owner: no long loading screen). The TV hears of a change at once: one request held open at the server
    (GET /api/store/wait), answered only when the Store changes; nothing is sent while nothing happens. */
 import { account } from './account.js';
 import { week } from './week.js';
 import { library, isBuiltIn } from './library.js';
+import { feedCopyWins } from './built-in-sources.js';
 import { appMode } from './mode.js';
 import { toast } from './toast.js';
 
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 
-/* What to do with this Store list: the auto games to fetch, the ones to update, the ones to take off. Pure (tested). */
-export function plan(list, installed, autoHere = new Set()){
-  const auto = (Array.isArray(list) ? list : []).filter(e => e && e.auto && typeof e.id === 'string' && !isBuiltIn(e.id));
+/* What to do with this Store list: the auto games to fetch, the ones to update, the ones to take off. Pure (tested).
+   overHere: the built-in games now playing from a feed copy;  wins(entry): may the feed's copy of this built-in game play (feedCopyWins) */
+export function plan(list, installed, autoHere = new Set(), { overHere = new Set(), wins = feedCopyWins } = {}){
+  const auto = (Array.isArray(list) ? list : []).filter(e => e && e.auto && typeof e.id === 'string' && (!isBuiltIn(e.id) || wins(e)));
   const listed = new Set(auto.map(e => e.id));
   return {
     fetch: auto.filter(e => !installed.has(e.id)),
     update: auto.filter(e => installed.has(e.id) && newer(e.version, installed.get(e.id))),
-    remove: [...autoHere].filter(id => installed.has(id) && !listed.has(id))
+    remove: [...new Set([...autoHere, ...overHere])].filter(id => installed.has(id) && !listed.has(id))
   };
 }
 
@@ -38,16 +43,19 @@ export function takeLive(opts = {}){
   if (!list || !account.signedIn || appMode.creator()) return Promise.resolve([]);
   const playing = opts.playing || (() => false);
   busy = (async () => {
-    const p = plan(list, library.installed, library.autoHere ? library.autoHere() : new Set());
+    const p = plan(list, library.installed, library.autoHere ? library.autoHere() : new Set(), { overHere: library.overHere ? library.overHere() : new Set() });
     const came = [];
+    let swapped = 0;
     for (const e of p.fetch){
+      /* (a built-in game's newer copy: the same game in its spot, not a new one) */
+      if (isBuiltIn(e.id)){ if (playing(e.id)) continue; try { await library.install({ ...e }); swapped++; } catch {} continue; }
       try { const g = await library.install({ ...e }); if (g) came.push(g.name || e.name); } catch { /* (it is tried again at the next change) */ }
     }
     let gone = 0;
     for (const id of p.remove){ if (playing(id)) continue; try { await library.remove(id); gone++; } catch {} }
     let updated = [];
     if (p.update.length) updated = await library.autoUpdate(list, { busy: playing }).catch(() => []);
-    if (came.length || gone || updated.length){ try { if (opts.changed) opts.changed(came); } catch {} }
+    if (came.length || gone || swapped || updated.length){ try { if (opts.changed) opts.changed(came); } catch {} }
     return came;
   })().finally(() => { busy = null; });
   return busy;

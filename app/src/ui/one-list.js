@@ -4,7 +4,7 @@
    and its description (about 25 to 45 KB packed; the art is the app's own), so this takes well under a second on a home connection.
 
    A grown-up can hide any game from Home and All games (Settings > Games > Choose games): kept on this PC, see family-hidden.js. */
-import { library } from './library.js';
+import { library, isBuiltIn } from './library.js';
 import { week } from './week.js';
 import { color } from '../games/assets/palette.js';
 import { cleanMoods } from './moods.js';
@@ -21,7 +21,7 @@ export const standIn = (e) => {
 /* The server's games that are not on this PC and not already in `pool`, as stand-ins, filtered by `show` (the same hiding rules as the games that are here). */
 export function notHereGames({ pool = [], show = () => true, entries = (week.store && week.store.games) || [] } = {}){
   const here = new Set(pool.map(g => g.id));
-  return entries.filter(e => e && e.id && e.version && !e.draft && !e.submission && !library.installed.has(e.id) && !here.has(e.id))
+  return entries.filter(e => e && e.id && e.version && !e.draft && !e.submission && !library.installed.has(e.id) && !here.has(e.id) && !isBuiltIn(e.id))
     .map(standIn).filter(show);
 }
 
