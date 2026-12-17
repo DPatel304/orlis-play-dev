@@ -34,3 +34,12 @@ test('the owner can switch 30 and 60 in a game with F, and is told which it is n
   assert.match(main, /fpsPick = drawnFps\(\) >= 60 \? 30 : 60/);
   assert.match(main, /Frame rate: \$\{fpsPick\} a second/);
 });
+
+test('a polished 3D game starts on the lighter step (1920 wide, FXAA, no multisampling, glow kept); the plain kit still starts on its first', async () => {
+  const { POLISH_TIERS } = await import('../src/kit3d/polish.js');
+  const g = new Governor({ tiers: POLISH_TIERS }), t = g.cfg;
+  assert.equal(g.tier, 2);
+  assert.equal(t.cap, 1920); assert.equal(t.msaa, 0); assert.equal(t.fxaa, true); assert.equal(t.bloom, true);
+  assert.equal(new Governor().tier, 0);
+  g.set(0); assert.equal(g.tier, 0, 'the tools can still ask for the richest step');
+});

@@ -86,7 +86,8 @@ export function blobTexture(soft){
    EVERY frame that long is a slow machine, not a hitch (the performance audit, 2026-12-15: a PC that drew every frame in over 300 ms never stepped down, so it stayed on
    the heaviest tier): `longRun` such frames in a row step down one tier (a shader compiling or a tab coming back is one to three long frames, never five). */
 export class Governor {
-  constructor({ slow = 26, hold = 1.2, hitch = 300, longRun = 5, tiers = TIERS } = {}){ this.tiers = tiers; this.tier = 0; this.slow = slow; this.hold = hold; this.hitch = hitch; this.longRun = longRun; this.long = 0; this.ema = 16; this.since = 0; this.locked = false; }
+  constructor({ slow = 26, hold = 1.2, hitch = 300, longRun = 5, tiers = TIERS } = {}){ this.tiers = tiers; this.tier = Math.max(0, Math.min(tiers.length - 1, tiers.start | 0));     /* (a tier list may say where a round starts: POLISH_TIERS.start) */
+     this.slow = slow; this.hold = hold; this.hitch = hitch; this.longRun = longRun; this.long = 0; this.ema = 16; this.since = 0; this.locked = false; }
   get cfg(){ return this.tiers[this.tier]; }
   set(t){ this.tier = Math.max(0, Math.min(this.tiers.length - 1, t | 0)); this.since = 0; this.ema = 16; this.long = 0; return this.cfg; }
   /* a frame took `ms`; returns true if the tier changed. At 30 frames a second (frame-rate.js FRAME) every frame is ~17 ms longer than at 60 by
