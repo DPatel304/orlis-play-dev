@@ -53,3 +53,5 @@ export { drawPop, popBehind } from '../ui/touch-pop.js';
 export { flower, codeFlower, drop as rainDrop, splash as rainSplash, rainCloud, petal, FLOWER_SLOTS, STAGE_H as FLOWER_STAGE_H } from '../ui/garden.js';   /* the garden pieces: a flower in three stages (painted, recoloured), rain, a rain cloud, a petal (Garden Grow, 2026-12-14) */
 /* ---------- 10. The hedgehog behind a rock, and its garden clearing seen from above (Hedgehog Hollow; moved to the kit for its cover, 0151) ---------- */
 export { hedgehog, paws as hedgehogPaws, dizzyStars, burrow, dugEarth, garden as hedgehogGarden, CLEARING, GARDEN } from '../ui/hedgehog.js';
+/* ---------- 11. The bear cub popping up from behind cover (Bop the Bears, 2026-12-17; in the kit for its cover, 0151) ---------- */
+export { popBear, bearCrown, goldGlow, BEAR_TALL, FACE_AT } from '../ui/pop-bear.js';

@@ -1,24 +1,38 @@
-/* Where Hedgehog Hollow's five rocks sit (shares of the screen): the meadow seen from above at a slant (no sky: the owner, 2026-12-14,
-   "all we see is the ground"), the rocks standing on it, spaced out in a staggered W: three further up, two lower down. All kept in from
-   both sides (clear of the move card, 0159) and low enough that a small child far from the camera can reach the upper faces
-   (the playtest rig's 1c: the faces sit between 0.42 and 0.74 of the screen's height).
-   (x, y) is the middle of a rock's foot. The rock is the Base's mossy rock: a big boulder and a small one beside it; `flip` mirrors it,
-   so the big boulder is always on the side toward the middle. Its hedgehog lives behind the big boulder. */
-export const HOLES = [
-  { x: 0.22, y: 0.67, flip: true }, { x: 0.5, y: 0.65, flip: false }, { x: 0.78, y: 0.67, flip: false },
-  { x: 0.36, y: 0.985, flip: true }, { x: 0.64, y: 0.985, flip: false }
+/* Where Bop the Bears' five bears pop up (the owner, 2026-12-17: look B, "Autumn stumps", with "the hedgehogs popping up on the bottom and sides
+   of the screen", and bears in place of hedgehogs). The Autumn theme side-on: three bears rise from behind a bank of leaf piles along the bottom,
+   and one slides out sideways from behind a big old stump at each side.
+   Spot 0 is the left stump, 1 to 3 the bottom from left to right, 4 the right stump.
+   A bear's `up` (0..1) is how far out it is: 0 hidden, CUE_UP only its ears (bottom) or an ear and a cheek (side) showing, 1 fully out. */
+import { BEAR_TALL, FACE_AT } from '../../../kit/index.js';
+
+/* a bear's size (its s, a share of the screen's height; the picture is BEAR_TALL of it) */
+export const BEAR = 0.3;
+export const SPOTS = [
+  { side: -1, y: 0.62 }, { x: 0.27, y: 0.91 }, { x: 0.5, y: 0.91 }, { x: 0.73, y: 0.91 }, { side: 1, y: 0.62 }
 ];
-/* a rock's height, and a hedgehog's (fully up), as shares of the screen's height; the hedgehog is narrower than the big boulder, so
-   nothing of it shows past the rock's sides while it hides */
-export const ROCK = 0.2, HOG = 0.75 * ROCK;
-/* the big boulder's middle, from the rock's middle, as a share of the rock's height (the painting is 496 x 310, its boulder centred at
-   x 165) */
-const BOULDER = -0.27;
-export const rockH = (i, H) => ROCK * H;
-export const hogH = (i, H) => HOG * H;
-export const rockXY = (i, W, H) => ({ x: HOLES[i].x * W, y: HOLES[i].y * H });
-/* where hedgehog i stands: behind the big boulder */
-export const holeXY = (i, W, H) => ({ x: HOLES[i].x * W + (HOLES[i].flip ? -1 : 1) * BOULDER * ROCK * H, y: HOLES[i].y * H });
-/* its feet line, in pixels: low enough that a hidden hedgehog is wholly behind the boulder, high enough that one fully up shows its
-   whole face with its paws on the boulder's top */
-export const footY = (i, H) => HOLES[i].y * H - rockH(i, H) * 0.85;
+/* the stumps' inner edge, from the screen's edge (share of H), and the top of the bottom leaf bank (share of H) */
+export const EDGE = 0.32, BANK_TOP = 0.86;
+/* how far out a bear is while it cues (its ears wiggling above the cover) */
+export const CUE_UP = 0.3;
+/* spots side by side, for twins */
+export const PAIRS = [[1, 2], [2, 3], [0, 4]];
+
+export const bearS = (H) => BEAR * H;
+const isSide = (i) => !!SPOTS[i].side;
+/* the middle of bear i, in pixels: a bottom bear stays put, a side bear slides in from the stump */
+export function bearX(i, up, W, H){
+  const sp = SPOTS[i];
+  if (!sp.side) return sp.x * W;
+  const edge = sp.side < 0 ? EDGE * H : W - EDGE * H;
+  return edge - sp.side * (-0.63 + 0.96 * up) * bearS(H);
+}
+/* the top of bear i's ears, in pixels: a bottom bear rises, a side bear stays at its height */
+export function bearTop(i, up, W, H){
+  const sp = SPOTS[i], s = bearS(H), feet = sp.y * H;
+  return isSide(i) ? feet - 1.02 * s : feet + 0.12 * s - up * 1.14 * s;
+}
+/* the line a bottom bear is cut at (nothing of it below the leaf bank's foot), in pixels */
+export const feetY = (i, H) => SPOTS[i].y * H;
+/* the middle of bear i's face, in pixels */
+export function faceXY(i, up, W, H){ return { x: bearX(i, up, W, H), y: bearTop(i, up, W, H) + FACE_AT * bearS(H) }; }
+export { BEAR_TALL, FACE_AT, isSide };
