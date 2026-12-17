@@ -122,7 +122,7 @@ function playRound(players, who){
   for (let f = 0; f < ROUND / dt + 30; f++){
     for (let i = 0; i < players; i++){
       const id = g.nextShape, ang = who(i, id, g.t, g.nextAt);
-      pose.players[i].lm = body(ang, { x: (i + 0.5) / 4 });
+      pose.players[i].lm = body(ang, { x: (i + 0.5) / 4 }); pose.players[i].clm = null;   /* (lm set by hand, not by the tracker: no drawn body left from before) */
     }
     g.step(dt, W, H);
     if (f % 15 === 0) g.draw(c, W, H);
@@ -262,6 +262,7 @@ test('the toy factory: every pass adds a part (a golden test two), five parts fi
     const id = g.nextShape;
     pose.players[0].lm = body(id ? anglesOf(id) : STAND, { x: 0.3 });
     pose.players[1].lm = body(STAND, { x: 0.7 });
+    pose.players[0].clm = pose.players[1].clm = null;   /* (lm set by hand, not by the tracker: no drawn body left from before) */
     const before = g.parts.slice(0, 2);
     g.step(dt, W, H);
     if (f % 20 === 0) g.draw(c, W, H);
