@@ -9,10 +9,10 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('Settings > Testing has the tracking switches, for the owner, in this order, with a plain name and one hint each', () => {
   const menu = src('../src/ui/menu.js');
   const owner = menu.slice(menu.indexOf('account.isOwner'), menu.indexOf('s.appendChild(card);'));
-  const rows = [['zoom', 'Look closer at small players'], ['apart', 'Tell players apart better'], ['steady', 'Steadier hands'], ['calm', 'Calm hands'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
+  const rows = [['zoom', 'Look closer at small players'], ['calm', 'Calm hands'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
     ['camera', 'Sharper camera'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];
   /* (settled, with no row: the owner 2026-12-16) */
-  for (const key of ['appearance', 'screenlight', 'light', 'placement', 'twocam']) assert.ok(!owner.includes(`['${key}', '`), key + ' has no row');
+  for (const key of ['appearance', 'apart', 'steady', 'screenlight', 'light', 'placement', 'twocam']) assert.ok(!owner.includes(`['${key}', '`), key + ' has no row');
   let at = -1;
   for (const [key, name] of rows){
     const i = owner.indexOf(`'${key}', '${name}', '`);
@@ -25,9 +25,9 @@ test('Settings > Testing has the tracking switches, for the owner, in this order
 });
 
 test('the switches are off by default, kept like the other Testing switches, and read by the tracker; the settled ones are on (or off) whatever is stored', () => {
-  for (const k of ['zoom', 'info', 'record', 'steady', 'calm', 'camera', 'apart', 'bands', 'hands']) assert.equal(trackingSwitchOn(k), false);
+  for (const k of ['zoom', 'info', 'record', 'calm', 'camera', 'bands', 'hands']) assert.equal(trackingSwitchOn(k), false);
   /* the easy wins, on for everyone; the tips, off (the owner, 2026-12-16) */
-  for (const k of ['appearance', 'screenlight']){ setTrackingSwitch(k, false); assert.equal(trackingSwitchOn(k), true, k + ' is always on'); }
+  for (const k of ['appearance', 'apart', 'steady', 'screenlight']){ setTrackingSwitch(k, false); assert.equal(trackingSwitchOn(k), true, k + ' is always on'); }
   for (const k of ['light', 'placement']){ setTrackingSwitch(k, true); assert.equal(trackingSwitchOn(k), false, k + ' is always off'); }
   setTrackingSwitch('zoom', true);
   assert.equal(pose.zoomOn(), true); assert.equal(pose.appearanceOn(), true); assert.equal(pose.infoOn(), false);

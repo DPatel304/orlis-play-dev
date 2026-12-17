@@ -8,7 +8,7 @@
    2. NO IMPLAUSIBLE JUMPS. A wrist or elbow that moves faster than a person can (MAX_SPEED torso lengths a second) is held where the
       filter says it was heading for that look - at most HOLD_MAX looks in a row, then it is believed (it may be a real change: the
       body came back from behind someone).
-   3. LIMBS KEEP THEIR LENGTH. In the first LEARN_S seconds each arm's upper-arm and forearm lengths (as torso lengths) are learned from
+   3. LIMBS KEEP THEIR LENGTH. Each arm's upper-arm and forearm lengths (as torso lengths) are learned from the last LEARN_KEEP
       looks where shoulder, elbow and wrist are all clearly seen (a high percentile: foreshortening only makes an arm look shorter).
       After that the elbow and wrist are softly pulled back when farther from the shoulder (or elbow) than the arm can be (PULL of the
       excess, so a real, brief stretch still shows a little).
@@ -56,7 +56,9 @@ export function steadyFilter(p, lm, dt, { oneEuro, MIN_CUTOFF, BETA, sizeOf }){
   for (let a = 0; a < 2; a++){
     const { s, e, w } = ARMS[a], S = m[s], E = m[e], W = m[w], arm = st.arm[a];
     if (vis(S) < 0.5) continue;
-    if (st.age < LEARN_S && vis(E) >= 0.7 && vis(W) >= 0.7 && vis(S) >= 0.7){
+    /* (learned all the time, not only in the first LEARN_S seconds: a child who starts with hands on hips or arms bent would otherwise be held to
+       a short arm for good and never reach a far target, 2026-12-17. A few wrong looks cannot move the high percentile of LEARN_KEEP looks.) */
+    if (vis(E) >= 0.7 && vis(W) >= 0.7 && vis(S) >= 0.7){
       arm.ua.push(len(S, E) / size); arm.fa.push(len(E, W) / size);
       if (arm.ua.length > LEARN_KEEP){ arm.ua.shift(); arm.fa.shift(); }
       if (arm.ua.length >= LEARN_N){ arm.u = pct(arm.ua, LEARN_PCT); arm.f = pct(arm.fa, LEARN_PCT); }
@@ -80,9 +82,12 @@ export function steadyFilter(p, lm, dt, { oneEuro, MIN_CUTOFF, BETA, sizeOf }){
         x = f.x.x + (f.x.dx || 0) * step; y = f.y.x + (f.y.dx || 0) * step; st.held[i] = (st.held[i] || 0) + 1; st.rejected++;
       } else { st.held[i] = 0; st.last[i] = { x, y }; }
     }
-    const vs = clamp((m[i].v - VIS_LO) / (VIS_HI - VIS_LO), 0, 1), cut = MIN_CUTOFF * (MIN_SCALE + (1 - MIN_SCALE) * vs);
+    /* (only the arms and hands get the extra smoothing: the rest of the body keeps the usual filter - on the hips and legs it hid a child's
+       running in place in a noisy picture, test/run-in-place.test.mjs, 2026-12-17 - and Steadier hands is for the hands) */
+    const body = i >= L.L_ELBOW && i < L.L_HIP;
+    const vs = clamp((m[i].v - VIS_LO) / (VIS_HI - VIS_LO), 0, 1), cut = body ? MIN_CUTOFF * (MIN_SCALE + (1 - MIN_SCALE) * vs) : MIN_CUTOFF;
     /* and a point that is only a guess or past the picture's edge is quieted as in the usual filter (unseen.js), on top of the scaling above */
-    const q = quieted(sureness(lm[i]), cut, beta);
+    const q = quieted(sureness(lm[i]), cut, body ? beta : BETA);
     p.lm[i].x = oneEuro(f.x, x, dt, q.cutoff, q.beta);
     p.lm[i].y = oneEuro(f.y, y, dt, q.cutoff, q.beta);
     p.lm[i].z = oneEuro(f.z, m[i].z ?? 0, dt, q.cutoff, q.beta);

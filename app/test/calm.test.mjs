@@ -16,7 +16,7 @@ const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math
 
 /* wrist(t) -> { x, y } (shares); looks every `step(rng)` seconds; drawn 60 a second. Gives the drawn series (cx, cy when Calm hands is on, else the orb's choice), the honest hand, the raw. */
 function drive({ on = [], wrist, secs = 8, sigma = 0.003, seed = 1, step = () => 1 / 30, torso = 0.2, vis = 0.95, hook = null }){
-  forceSwitches(Object.fromEntries(on.map(k => [k, true])));
+  forceSwitches({ steady: false, ...Object.fromEntries(on.map(k => [k, true])) });      /* (steady is always on for everyone now: off here unless asked, so with and without can be compared) */
   const rng = mulberry32(seed), p = pose.players[0];
   Object.assign(p, { present: true, lostFor: 0, lm: null, filt: null, seg: null, steady: null, calm: null, clm: null, at: null, palm: null, hands: { left: { x: .5, y: .5, vx: 0, vy: 0, speed: 0 }, right: { x: .5, y: .5, vx: 0, vy: 0, speed: 0 } } });
   let now = 0; pose.clock = () => now;
