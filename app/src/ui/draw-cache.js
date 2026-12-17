@@ -15,14 +15,17 @@ export const CAP = 96 * 1024 * 1024;
 const cache = new Map();                    /* key -> { cv, bytes } in least-recently-used order (Map keeps insertion order) */
 let used = 0, hits = 0, misses = 0;
 
-const canMake = () => typeof document !== 'undefined' && !!document.createElement;
-function make(w, h){
-  if (!canMake()) return null;
-  const cv = document.createElement('canvas');
+/* A canvas to paint on: the page's own, or in a downloaded game's worker (which has no page) an OffscreenCanvas, which draws the same, so
+   a packaged game bakes its sprites, tints and glows as a built-in one does (2026-12-17). null where there is neither (the tests' Node). */
+export function newCanvas(w, h){
+  let cv = null;
+  if (typeof document !== 'undefined' && document.createElement) cv = document.createElement('canvas');
+  else if (typeof OffscreenCanvas === 'function') cv = new OffscreenCanvas(1, 1);
   if (!cv || !cv.getContext) return null;
-  cv.width = w; cv.height = h;
+  cv.width = Math.max(1, w | 0); cv.height = Math.max(1, h | 0);
   return cv;
 }
+const make = newCanvas;
 
 /* The sprite for `key`: w x h pixels, painted by paint(ctx) the first time. null when there is no canvas to make one on (or it would not fit). */
 export function sprite(key, w, h, paint){

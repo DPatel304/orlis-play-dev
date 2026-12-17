@@ -19,7 +19,7 @@ import { color, alpha } from './assets/palette.js';
 import { drawSun } from './assets/props.js';
 import { aiOn, pic, tinted } from '../ui/art-slots.js';
 import { drawTheme, themeOn } from '../ui/themes.js';
-import { vband, scaledTo } from '../ui/draw-cache.js';
+import { vband, scaledTo, newCanvas } from '../ui/draw-cache.js';
 import { FRAME } from '../ui/frame-rate.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -204,11 +204,11 @@ export class Scene {
      made once per step of the day (twelve in a round) at the screen's size, and laid down whole */
   _painted(c, W, H, L){
     const spring = themeOn('spring'), im = spring ? null : pic('meadow-backdrop');
-    if ((!spring && !im) || typeof document === 'undefined') return false;
+    if (!spring && !im) return false;
     const step = Math.round(this.p * 12), key = this.cam ? null : `${W}x${H}|${step}|${spring ? 'spring' : im.src || ''}`;   /* (with a moving camera it is drawn afresh each frame) */
     if (key === null || this._pKey !== key){
-      const cv = this._pCv || (this._pCv = document.createElement('canvas'));
-      if (!cv.getContext) return false;
+      const cv = this._pCv || (this._pCv = newCanvas(W, H));
+      if (!cv || !cv.getContext) return false;
       if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } const g = cv.getContext('2d'); if (!g) return false;
       const Ls = lighting(step / 12);
       g.clearRect(0, 0, W, H);
@@ -240,7 +240,7 @@ export class Scene {
     if (this._grainFail) return;
     try {
       if (!this._grainCv || this._grainCv.width !== Math.round(W / 2)){
-        const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+        const cv = newCanvas(1, 1);
         if (!cv || !cv.getContext) { this._grainFail = true; return; }
         cv.width = Math.round(W / 2); cv.height = Math.round(H / 2);
         const g = cv.getContext('2d');

@@ -233,6 +233,20 @@ The plan for creating (decided):
   to install it; an owner's invites page (taken out of Settings).
 
 ## Later
+- **A nightly release time for games (the owner, 2026-12-17).** Games that are new or updated go out to every family's server at one set time,
+  midnight Central (US), instead of as soon as they land. The owner's own TV keeps getting them as soon as they are ready, so a game made by
+  voice still shows up on his Home straight away. Builds on the live games pipeline (games arrive through Home with no app update or
+  restart; `.claude/skills/new-orlis-game`, one-shot mode). To work out: a server setting for "now" (the owner's) or "nightly" (everyone
+  else), and what a family that is mid-round at midnight sees (the swap waits for the round to end, as updates do today, 0081).
+- **Distributing games when there are many families (the owner, 2026-12-17).** A firm rule now: **never download at start-up.** Orlis starts
+  from the games already on the PC, and every download happens in the background after Home is up, so there is never a long loading
+  screen. For later:
+  - an update ships only the files that changed, not the whole game;
+  - packs are served from a content network (Cloudflare, say) once there are many families, not from one laptop;
+  - a staged rollout: a few families get a new version first, then everyone;
+  - a big or rarely played game downloads the first time someone taps it, while the popular ones stay on the PC;
+  - the last good version of each game is kept, and the TV falls back to it by itself if a new one fails to start.
+
 - **Pterry Flight step 1 (decision 0104) is parked** (owner put Pterry on hold, 2026-12-04). All nine calm fixes are written and unit-tested but not merged: `git apply docs/parked/pterry-step1.patch` (made from commit 54dd354). Before merging: run the full `npm test`, re-run `cd app && PT_OUT=docs/pterry-tour/after PT_NOVIDEO=1 node tools/pterry-tour.mjs --solo --duo`, and check the golden ground and the nest outro on screen. The dinosaur designs (step 2) are in `docs/pterry-dinos/` and `app/src/games/ptero-dinos.js`. Also found: Stack It High and Sky Painter set `over` at exactly the round length, which raced the shell clock and skipped "Finished!". Fixed in the shell (`roundEndFrame`, `CLOCK_SLACK` in `round-end.js`): a game's own `over` within 0.5 s of the clock, or after it, is just the clock's end, so Pterry's patch no longer needs its `over` at ROUND + 0.5 (harmless if it stays).
 
 - **Phones games: a "get ready" screen on the tablet during the standard start** (0091). Today a phones game's tablet shows its default

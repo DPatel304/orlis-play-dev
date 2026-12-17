@@ -7,6 +7,7 @@
    Drawing a pattern path by path costs more than a flat balloon, so a balloon is painted once into a small canvas (a sprite, one per colour, pattern, size bucket and pixel ratio) and stamped; the
    rainbow balloon, which moves, and the giant, which is one of one and huge, are painted directly. */
 import { color, alpha } from './assets/palette.js';
+import { newCanvas } from '../ui/draw-cache.js';
 
 /* the four object colours (0078, 0111): what a balloon, a block or a prop may wear */
 export const OBJECT = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
@@ -167,7 +168,7 @@ function sprite(look, R, small){
   if (s !== undefined) return s;
   s = null;
   try {
-    const w = Math.ceil(R * 1.9) + 6, h = Math.ceil(R * 2.3) + 6, cv = document.createElement('canvas');
+    const w = Math.ceil(R * 1.9) + 6, h = Math.ceil(R * 2.3) + 6, cv = newCanvas(w, h);
     cv.width = w; cv.height = h;
     const g = cv.getContext('2d');
     if (g){

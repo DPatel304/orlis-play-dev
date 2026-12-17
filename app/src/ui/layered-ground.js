@@ -10,25 +10,27 @@
    width, for a different stretch of hills); o.wide: stretch it sideways (2 = half as many hills); o.tint + o.amt: a veil of a palette colour over it (autumn, dusk).
    ridgeAt(id, W, H, x, bottom, h, o): where that strip's top is at x (pixels), to stand a tree on it. */
 import { aiOn, pic } from './art-slots.js';
+import { newCanvas } from './draw-cache.js';
 
 const TILE = 8;      /* (a strip's width is TILE times its height: its pictures are 8:1) */
-const tints = new Map(), bottoms = new Map(), edges = new Map();
+const tints = new WeakMap(), bottoms = new Map(), edges = new Map();
+/* (kept per picture: a downloaded game's pictures are ImageBitmaps, which have no src to tell them apart by) */
 function veiled(im, col, amt){
-  if (!col || !(amt > 0) || typeof document === 'undefined') return im;
-  const key = (im.src || '') + '|' + col + '|' + Math.round(amt * 100); let cv = tints.get(key);
+  if (!col || !(amt > 0)) return im;
+  let mine = tints.get(im); if (!mine){ mine = new Map(); tints.set(im, mine); }
+  const key = col + '|' + Math.round(amt * 100); let cv = mine.get(key);
   if (!cv){
-    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    cv = newCanvas(im.width, im.height); if (!cv) return im;
     const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
     g.globalCompositeOperation = 'source-atop'; g.globalAlpha = amt; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height);
-    tints.set(key, cv);
+    mine.set(key, cv);
   }
   return cv;
 }
 /* the strip's bottom rows squeezed to a few pixels: stretched down below it, they carry its colours on smoothly (no streaks) */
 function bottomOf(src){
   let v = bottoms.get(src);
-  if (!v && typeof document !== 'undefined'){
-    v = document.createElement('canvas'); v.width = 32; v.height = 1;
+  if (!v && (v = newCanvas(32, 1))){
     v.getContext('2d').drawImage(src, 0, src.height - 3, src.width, 3, 0, 0, 32, 1);
     bottoms.set(src, v);
   }
@@ -53,7 +55,7 @@ export function ridgeAt(id, W, H, x, bottom, h, o = {}){
   if (!e){
     e = new Float32Array(257);
     try {
-      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+      const cv = newCanvas(im.width, im.height);
       const g = cv.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height).data;
       for (let k = 0; k <= 256; k++){
         const px = Math.min(cv.width - 1, Math.round(k / 256 * (cv.width - 1)));

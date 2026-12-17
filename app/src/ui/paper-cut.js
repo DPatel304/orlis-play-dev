@@ -12,11 +12,11 @@
    Nothing here looks at the camera (the figure is drawn from numbers) and nothing uses Math.random. */
 import { color, alpha } from '../games/assets/palette.js';
 import { setPaperCut } from './avatar-art.js';
-import { sprite, peek, again as seenBefore } from './draw-cache.js';
+import { sprite, peek, again as seenBefore, newCanvas } from './draw-cache.js';
 
 const scratch = [null, null, null, null];
 function sheet(i, w, h){
-  if (!scratch[i]){ if (typeof document === 'undefined') return null; scratch[i] = document.createElement('canvas'); }
+  if (!scratch[i]){ scratch[i] = newCanvas(w, h); if (!scratch[i]) return null; }
   const cv = scratch[i]; if (cv.width < w) cv.width = w; if (cv.height < h) cv.height = h;
   return cv;
 }
