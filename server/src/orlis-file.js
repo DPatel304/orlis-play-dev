@@ -106,7 +106,9 @@ export function manifestOf(files){
     /* Orlis Play's own games, from the games feed (app/kit/build-feed.mjs): what the game is (`source`) and the kit library it was packed
        for (`lib`), so a TV can tell whether this copy of a game built into it is any different, and runs beside its library */
     ...(HASH.test(m.source || '') ? { source: m.source } : {}),
-    ...(HASH.test(m.lib || '') ? { lib: m.lib } : {})
+    ...(HASH.test(m.lib || '') ? { lib: m.lib } : {}),
+    /* a 3D game: it needs WebGL in the TV's sealed worker (without it the TV keeps its built-in copy) */
+    ...(m.gl === true ? { gl: true } : {})
   };
 }
 const HASH = /^[0-9a-f]{64}$/;

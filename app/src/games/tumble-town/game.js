@@ -17,7 +17,7 @@
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
 import {
   color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP, body,
-  PAGE_S, riderLeanOf as leanOf, aiOn, pic
+  PAGE_S, riderLeanOf as leanOf, aiOn, pic, newCanvas
 } from '../../../kit/index.js';
 import { Town, FLY_SECS, POINTS } from './world.js';
 import { createTownArt } from './town-3d.js';
@@ -272,9 +272,9 @@ class TumbleTown {
   /* the last picture of the crash, held under the next shot's first one while it fades (ui/transition.js: the page fade) */
   _snapshot(){
     try {
-      if (!ART || !ART.canvas || typeof document === 'undefined') { this.snap = null; return; }
-      const cv = document.createElement('canvas'); cv.width = ART.canvas.width; cv.height = ART.canvas.height;
-      const g = cv.getContext && cv.getContext('2d'); if (!g || !g.drawImage) { this.snap = null; return; }
+      if (!ART || !ART.canvas) { this.snap = null; return; }
+      const cv = newCanvas(ART.canvas.width, ART.canvas.height);
+      const g = cv && cv.getContext && cv.getContext('2d'); if (!g || !g.drawImage) { this.snap = null; return; }
       g.drawImage(ART.canvas, 0, 0); this.snap = cv;
     } catch (e){ this.snap = null; }
   }

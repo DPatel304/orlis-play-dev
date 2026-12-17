@@ -4,10 +4,11 @@
    the app's - and talks to the app only through these messages:
 
      app -> game   art    { files }              the painted pictures' bytes, by slot (before create; none when the code art is on)
+                   models { models }             a 3D game's models, as geometry arrays by slot (before create; ui/model-slots.js)
                    create { n }                  start a round for n players
                    frame  { dt, W, H, pose, hands, step, outro }
                                                  (step it,) draw it, send it back
-     game -> app   ready  { meta }               its name, round length, music...
+     game -> app   ready  { meta, gl }           its name, round length, music...; gl: can it draw in 3D (WebGL) here
                    frame  { bitmap, state }      the picture, and its score etc.
                    sound  { bank, name, args }   a sound it'd like played
                    key    { key }              H, if this frame has the keyboard
@@ -30,7 +31,7 @@ export function run(game){
   const post = (m, transfer) => parent.postMessage(m, '*', transfer || []);
   const meta = {};
   for (const [k, v] of Object.entries(game)) if (typeof v !== 'function') meta[k] = plain(v);
-  let inst = null, canvas = null, ctx = null, outroDone = false;
+  let inst = null, canvas = null, ctx = null, outroDone = false, opening = null, creating = false;
 
   const state = () => {
     if (!inst) return null;
@@ -49,8 +50,20 @@ export function run(game){
     try {
       /* (the pictures go to the kit's art slots when the game uses them: ui/art-slots.js leaves its door here; a game that draws no
          painted piece does not carry that module, and has nothing to give them to) */
-      if (m.t === 'art'){ const give = self.__orlisGivePictures; if (typeof give === 'function') give(m.files); return; }
-      if (m.t === 'create'){ if (m.hands) setHandsMode(m.hands); inst = game.create(m.n); outroDone = false; return; }
+      if (m.t === 'art'){ const give = self.__orlisGivePictures; if (typeof give === 'function'){ const r = give(m.files, m.open); if (r && typeof r.then === 'function') opening = r; } return; }
+      if (m.t === 'models'){ const give = self.__orlisGiveModels; if (typeof give === 'function') give(m.models); return; }
+      /* (once the pictures the game names are open: a game that bakes its scene as it starts has them; the frames asked for meanwhile come back empty) */
+      if (m.t === 'create'){
+        if (m.hands) setHandsMode(m.hands);
+        inst = null; creating = true; outroDone = false;
+        const make = () => { creating = false; try { inst = game.create(m.n); } catch (err){ post({ t: 'error', message: String(err && err.message || err).slice(0, 300) }); } };
+        if (opening){ const o = opening; opening = null; Promise.race([o, new Promise(r => setTimeout(r, 5000))]).then(make, make); } else make();
+        return;
+      }
+      if (m.t === 'frame' && !inst && creating){
+        post({ t: 'frame', state: null });
+        return;
+      }
       if (m.t === 'frame' && inst){
         applyPose(m.pose);
         if (m.hands) setHandsMode(m.hands);        /* (how the app shows hands: this frame has no storage to read it from) */
@@ -67,5 +80,7 @@ export function run(game){
   });
   /* the app's owner keys (H) still work if this frame has the keyboard: passed up, the app decides */
   addEventListener('keydown', (e) => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) post({ t: 'key', key: e.key }); });
-  post({ t: 'ready', meta });
+  /* (can this worker draw in 3D: a 3D game is only used where it can, ui/sandbox.js) */
+  let gl = false; try { const c = new OffscreenCanvas(1, 1); const g = c.getContext('webgl2') || c.getContext('webgl'); gl = !!g; const lose = g && g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch {}
+  post({ t: 'ready', meta, gl });
 }

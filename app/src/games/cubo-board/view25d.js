@@ -1,7 +1,7 @@
 /* Cubo's Board Game, the 2.5D look: the board drawn in 2D at one fixed angle (the owner's mock, docs/party-path/). The land (the high ground, the dip to the river,
    the paths, the water, the spaces and the pond) is painted once into a big picture; each frame the camera pans and zooms over it (the angle never turns, so that is
    exact), and the standing pieces (trees, bushes, the cottage, the animals) and the Cubos are drawn on top, back to front. */
-import { color, alpha, pic, aiOn, drawPic, body, crew } from '../../../kit/index.js';
+import { color, alpha, pic, aiOn, drawPic, body, crew, newCanvas } from '../../../kit/index.js';
 import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
 
 /* an egg sits on every space (the playtest, 2026-12-16: the board was plain, with nothing on the spaces to aim for): landing pops it off (into the child's
@@ -51,9 +51,9 @@ export class View25D {
   look(X, Z, s){ return { x: X, z: Z - elev(X, Z) * E / K, s }; }
 
   _bake(){
-    if (typeof document === 'undefined' || !PIECES.every(aiOn)) return false;
+    if (!PIECES.every(aiOn)) return false;
     const bw = Math.ceil((X1 - X0) * SB), top = Math.ceil(3.2 * E * SB), bh = Math.ceil((Z1 - Z0) * SB * K) + top;
-    const cv = document.createElement('canvas'); cv.width = bw; cv.height = bh; const c = cv.getContext('2d');
+    const cv = newCanvas(bw, bh); if (!cv) return false; const c = cv.getContext('2d');
     this.top = top;
     /* the ground's look as a grid: sand where a path is, water where the river is */
     const G = 0.08, GW = Math.ceil((X1 - X0) / G), GH = Math.ceil((Z1 - Z0) / G), mask = new Uint8Array(GW * GH);
@@ -64,7 +64,7 @@ export class View25D {
       for (let dz = -0.75; dz <= 0.75; dz += G) for (let dx = -0.75; dx <= 0.75; dx += G){ const r = Math.hypot(dx, dz), k = gi(X + dx, Z + dz); if (k < 0) continue; if (r < 0.62) mask[k] = 1; else if (r < 0.74 && mask[k] === 0) mask[k] = 2; }
     }
     /* the painted grass, sampled as a texture */
-    const gim = pic('grass-top'), gc = document.createElement('canvas'); gc.width = gim.width; gc.height = gim.height; const gx = gc.getContext('2d'); gx.drawImage(gim, 0, 0);
+    const gim = pic('grass-top'), gc = newCanvas(gim.width, gim.height); const gx = gc.getContext('2d'); gx.drawImage(gim, 0, 0);
     const gpx = gx.getImageData(0, 0, gc.width, gc.height).data, TILE = 4.2;
     const SAND = hex('earth.sand'), EDGE = hex('earth.bark').map((v, i) => (v + hex('earth.sand')[i]) / 2), WATER = hex('touch.lagoon'), FACE = hex('meadow.deep'), BASE = hex('meadow.lawn');   /* calm grass (the owner, 2026-12-15: "the grass is too busy"): mostly one soft lawn, a little of the painted grass */
     const ground = (X, Z, slope, out) => {

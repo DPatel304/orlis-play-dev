@@ -1,0 +1,51 @@
+/* The 3D games from the games feed, on the real page (headless Chromium, software WebGL): each is packed as CI packs it (kit/build-feed.mjs:
+   its own copy of three.js and the 3D kit), started in the sealed worker (ui/sandbox.js), and its rounds draw: the app hands it its pictures,
+   models and fonts, and the picture that comes back is the built-in game's (the owner, 2026-12-17: 3D games on live delivery, the built-in copy
+   as fallback). Run by feed-3d-e2e.test.mjs. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startCuboRig } from './harness/cubo-rig.mjs';
+import { packGame } from '../kit/build-feed.mjs';
+
+const IDS = ['cubo-board', 'tumble-town', 'ptero-flight'];
+
+test('each 3D game packed for the feed runs in the sealed worker and draws what the built-in game draws', { timeout: 600000 }, async () => {
+  const packed = {};
+  for (const id of IDS){ const r = await packGame(id); assert.ok(!r.skip, `${id}: ${r.skip}`); assert.equal(r.manifest.gl, true, `${id} is marked 3D`); packed[id] = r; }
+  const rig = await startCuboRig();
+  try {
+    const s = await rig.open({ stayHome: true });
+    for (const id of IDS){
+      const out = await s.page.evaluate(async ({ id, code, manifest }) => {
+        const { sandboxed } = await import('/src/ui/sandbox.js');
+        const { byId } = await import('/src/games/index.js');
+        const W = 640, H = 360, res = {};
+        const g = await sandboxed({ id, version: '1', manifest, code });
+        const r = g.create(2);
+        const t1 = performance.now(); while (r.started !== true && performance.now() - t1 < 30000) await new Promise(ok => setTimeout(ok, 20));
+        const wait = () => new Promise(ok => { const t = () => (!r.waiting || r.failed) ? ok() : setTimeout(t, 2); t(); });
+        let frames = 0;
+        for (let i = 0; i < 24 && !r.failed; i++){ r.step(1 / 30, W, H); await wait(); if (r.bitmap) frames++; }
+        res.failed = r.failed || null; res.frames = frames;
+        const px = (draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); draw(x); return x.getImageData(0, 0, W, H).data; };
+        const a = px((x) => r.draw(x, W, H));
+        const inst = byId(id).create(2);
+        for (let i = 0; i < frames; i++) inst.step(1 / 30, W, H);      /* (as many steps as the sealed copy took: the frames asked while it was starting come back empty) */
+        const b = px((x) => inst.draw(x, W, H));
+        try { inst.dispose && inst.dispose(); } catch {}
+        r.close();
+        /* how far apart the two pictures are, on average over every pixel, 0-255; and how much the sandboxed one varies (not one flat colour) */
+        let d = 0, m = 0, v = 0; for (let i = 0; i < a.length; i += 4){ d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); m += a[i + 1]; }
+        m /= a.length / 4; for (let i = 0; i < a.length; i += 4) v += (a[i + 1] - m) ** 2;
+        res.diff = d / (a.length / 4) / 3; res.spread = Math.sqrt(v / (a.length / 4));
+        return res;
+      }, { id, code: packed[id].code, manifest: packed[id].manifest });
+      assert.equal(out.failed, null, `${id}: ${out.failed}`);
+      assert.ok(out.frames >= 15, `${id}: ${out.frames} frames came back`);
+      assert.ok(out.spread > 10, `${id}: the picture is not one flat colour (${out.spread.toFixed(1)})`);
+      /* (the same scene: a few levels apart at most, for what moves differently - the game's own randomness, the clock) */
+      assert.ok(out.diff < 22, `${id}: looks like the built-in game (${out.diff.toFixed(1)} apart)`);
+    }
+    assert.deepEqual(s.errors.filter(e => !/favicon/.test(e)), []);
+  } finally { await rig.close(); }
+});

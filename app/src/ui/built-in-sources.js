@@ -5,6 +5,13 @@
 import BUILT from 'virtual:orlis-built-in';
 
 let now = BUILT || { dev: true };
+
+/* A feed copy of a 3D game that ran too slowly in the sealed worker on this TV (ui/sandbox.js onSlowGame): that version is not used again here,
+   and the built-in copy plays. Kept on this TV; a newer version of the game is tried afresh. */
+const SLOW_KEY = 'orlis.slowCopies';
+const slowList = () => { try { const o = JSON.parse(localStorage.getItem(SLOW_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+export const isSlow = (id, version) => !!version && slowList()[id] === version;
+export function markSlow(id, version){ try { const o = slowList(); o[id] = String(version); localStorage.setItem(SLOW_KEY, JSON.stringify(o)); } catch {} }
 export const builtInSources = () => now;
 /* (tests only) */
 export const setBuiltInSources = (b) => { now = b || { dev: true }; };
@@ -14,6 +21,7 @@ export const setBuiltInSources = (b) => { now = b || { dev: true }; };
    Once the app is updated to that game, the copies match again and the built-in one plays. entry: a Store entry or a manifest. */
 export function feedCopyWins(entry, b = now){
   if (!b || b.dev || !entry || typeof entry.id !== 'string') return false;
+  if (isSlow(entry.id, entry.version)) return false;
   const mine = b.codes && b.codes[entry.id];
   return !!(mine && b.lib && entry.lib === b.lib && typeof entry.source === 'string' && entry.source !== mine);
 }
