@@ -851,6 +851,8 @@ const TRY_SECS = 20;
 const CALM = new Set(['boot', 'menu', 'store', 'all', 'create', 'pro', 'who', 'starting']);
 const HOME_GAP = 1000 / 30 - 2, AWAY_GAP = 250;
 const FPS60 = /[?&]fps=60\b/.test(location.search);      /* (every game at 60, to compare on the TV) */
+let fpsPick = null;                                          /* (the owner's F key in a game: 30 or 60 for every game, this visit; null: each game's own) */
+const drawnFps = () => fpsPick || (FPS60 || (game && IN_A_GAME.has(mode) && game.fps >= 60) ? 60 : FPS_DEFAULT);
 let lastFrame = 0, wasAway = false;
 /* In a game, draw on every vsync of a 60 Hz screen (a TV), and on every other vsync of a faster one (a 120 to 165 Hz laptop
    screen): smooth, and it leaves the graphics chip free for the camera tracker, which otherwise waits behind extra frames. */
@@ -891,7 +893,7 @@ function frame(now){
   }
   /* 30 a second everywhere (the owner's trial, 2026-12-17): Home and its pages as before, and now games, How to play and results too, unless the
      game asks for 60 (`fps: 60` in its definition) or the address has ?fps=60. The power-on intro (0089) is drawn at every vsync like the launch it is. */
-  const gameFps = FPS60 || (game && IN_A_GAME.has(mode) && game.fps >= 60) ? 60 : FPS_DEFAULT;
+  const gameFps = drawnFps();
   const gap = away ? AWAY_GAP : CALM.has(mode) && mode !== 'boot' ? HOME_GAP : mode === 'boot' ? 0 : drawGap(gameFps);
   FRAME.ms = gap ? Math.max(gap + 2, vsync) : vsync * drawEvery();
   if (gap && now - lastFrame < gap){ requestAnimationFrame(tick); return; }
@@ -1106,7 +1108,11 @@ function drawTwoCamCalib(){
 }
 addEventListener('keydown', (e) => {
   if (typing(e)) return;
-  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  /* F in a game switches between 30 and 60 frames a second, to compare (the owner's; stays for the visit, every game); elsewhere it is full screen as before */
+  if ((e.key === 'f' || e.key === 'F') && account.isOwner && game && IN_A_GAME.has(mode)){
+    fpsPick = drawnFps() >= 60 ? 30 : 60;
+    toast(`Frame rate: ${fpsPick} a second (F switches)`, { ms: 2200 });
+  } else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
   if (e.key === 'k' || e.key === 'K') showSkeleton = !showSkeleton;
   if (e.key === 'p' || e.key === 'P') showPerf = !showPerf;
   /* G runs the 3D check (which graphics chip, how fast a plain 3D scene is) and copies the result - for the owner */
