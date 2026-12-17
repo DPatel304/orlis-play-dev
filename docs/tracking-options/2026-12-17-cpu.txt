@@ -1,0 +1,25 @@
+CPU, 40 looks a row, 640x360 frame, pose_landmarker_lite (truth: heavy model on the full photo; true palms found: 2/2)
+
+LOOK CLOSER AT SMALL PLAYERS: grown-up 330 px tall + a child further back (a 256 px closer look at the child)
+child px tall   full look    closer look   found by full   by closer   by either   joint error full / closer (torso)
+    60         40.0 ms     38.5 ms        0.0%        100.0%     100.0%       -   /   5.0%
+    80         41.6 ms     39.9 ms        0.0%        100.0%     100.0%       -   /   4.3%
+   100         41.1 ms     40.5 ms        0.0%        100.0%     100.0%       -   /   4.0%
+   130         43.1 ms     41.4 ms        0.0%        100.0%     100.0%       -   /   4.1%
+   170         40.6 ms     39.0 ms        0.0%        100.0%     100.0%       -   /   3.7%
+
+EXACT HANDS: one person; the hand model on both wrists (208 px cut-outs). Distances to the TRUE PALM CENTRE, in shares of the torso
+person px tall  torso px   full look   one hand    wrist seen   hand found   wrist->palm   exact palm   (pose wrist error)   grips
+   330           77      41.7 ms    55.9 ms     100.0%       100.0%       10.3%         0.1%         4.2%          {"open":80}
+   240           56      44.3 ms    58.5 ms     100.0%       100.0%        9.9%         0.4%         5.0%          {"open":80}
+   170           40      44.0 ms    59.2 ms     100.0%        98.8%       11.0%         0.9%         5.4%          {"open":79}
+   120           28      16.4 ms          -       0.0%         0.0%        -           -           -            {}
+
+SHARPER CAMERA (blur part): one person 240 px tall, hands and forearms smeared sideways by N px. A hand moving 1 picture-width a second
+smears ~21 px at the usual ~33 ms exposure, ~11 px at the halved one; a fast swing (2-3 widths a second) 40-60 px vs 20-30 px.
+smear px   wrist seen   wrist error (to true wrist)   hand model found   exact palm error
+    0        100.0%             5.0%                  100.0%              0.4%
+   10        100.0%             5.2%                   86.3%              3.1%
+   20        100.0%             5.1%                    0.0%              -  
+   40        100.0%            37.0%                    0.0%              -  
+   60        100.0%            37.1%                    0.0%              -  
