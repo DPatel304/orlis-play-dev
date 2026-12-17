@@ -1192,6 +1192,8 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   window.__gift = () => ({ run: giftRun, pop: giftPop, pending: pendingUnwrap, unwrap: unwrapUp });   /* (a handle for tests and stills) */
   window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause(), openStill: () => openStill() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
+  /* (this week's data is fetched while the logo plays, so Home is ready the moment the doors open, with no wait after it) */
+  const weekReady = account.signedIn ? Promise.race([week.refresh({ force: true }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
   show.camReady = true;
   await new Promise(res => {
     const wait = () => { if (show.done) res(); else setTimeout(wait, 50); };
@@ -1204,7 +1206,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
      screen, its tiles flying out of the cube. */
   /* (this week's data first - a moment at most - so the first page already knows about the
      gifts row, and it is there straight after the logo, with no glimpse of Play without it) */
-  if (account.signedIn) await Promise.race([week.refresh({ force: true }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+  await weekReady;
   /* Downloaded games update themselves, quietly, one at a time (0081). Never while that game is being played: its swap waits for the round to end. */
   if (account.signedIn && week.store) library.autoUpdate(week.store.games, {
     busy: (id) => !!game && game.id === id && (INTO_GAME.has(mode) || mode === 'outro' || mode === 'results'),
