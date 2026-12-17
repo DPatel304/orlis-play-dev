@@ -58,3 +58,30 @@ export function renderScale(cssW, cssH, dpr = 1, maxDpr = 2, maxPixels = MAX_PIX
   if (px > maxPixels) d *= Math.sqrt(maxPixels / px);
   return Math.max(0.5, d);
 }
+
+/* The spare look (measured 2026-12-17, tools/tracking-cost-bench.mjs). The body tracker follows the people it already has from one picture to
+   the next, and runs its "find people" pass (the detector) only while it has fewer than it was asked for. posesWanted asks for the players
+   and ONE MORE, so with everyone in and nobody else about it never has enough and finds people afresh on every look: about a third of what a
+   look costs (one player: 31 ms a look against 49 on a plain CPU). In a round, once every player is followed and the camera has seen nobody
+   else for SPARE_SETTLE_MS, the spare is dropped and the tracker only follows. It comes back at once when a player goes missing or (it can
+   only be seen while the spare is on) anybody else is in view, and if a player goes missing within SPARE_GUARD_MS of dropping it, it stays
+   on for the rest of the round. Outside a round (joining, How to play, results) nothing changes: the spare is how newcomers are found.
+   Changing it restarts the tracker's graph (about 12 ms, once), so it changes rarely: off only after the settle, back on at most once a gap.
+   state: { spare, okSince, offAt, stuck }, or null to start; gives the new state.                                                         */
+export const SPARE_SETTLE_MS = 1500, SPARE_GUARD_MS = 1500;
+export function spareStep(state, { now = 0, round = false, need = 0, seen = 0, missing = 0 } = {}){
+  const st = state ? { ...state } : { spare: true, okSince: null, offAt: -1e9, stuck: false };
+  if (!round || !(need > 0)) return { spare: true, okSince: null, offAt: -1e9, stuck: false };
+  if (missing > 0){
+    if (!st.spare){ st.spare = true; if (now - st.offAt < SPARE_GUARD_MS) st.stuck = true; }
+    st.okSince = null;
+  } else if (st.spare && seen > need){
+    st.okSince = null;                               /* (somebody else is in view: keep looking for them) */
+  } else if (st.spare && !st.stuck){
+    if (st.okSince == null) st.okSince = now;
+    if (now - st.okSince >= SPARE_SETTLE_MS){ st.spare = false; st.offAt = now; st.okSince = null; }
+  }
+  return st;
+}
+/* how many people to ask the tracker for: the usual number (posesWanted), or just the players while the spare is dropped */
+export const posesNow = (wanted, need, st) => st && !st.spare && need > 0 ? Math.min(wanted, need) : wanted;

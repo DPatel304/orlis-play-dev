@@ -1,5 +1,5 @@
 import { FilesetResolver, PoseLandmarker, HandLandmarker } from '@mediapipe/tasks-vision';
-import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget } from './budget.js';
+import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget, spareStep, posesNow } from './budget.js';
 import { switchOn, twoCamIds, setTwoCamIds, swapTwoCams } from './switches.js';
 import { TwoCam } from './crossview.js';
 import { invertCalibration, loadCalibration, saveCalibration, resetCalibration } from './stereo.js';
@@ -226,11 +226,27 @@ export const pose = {
   worker:null, _wbusy:false, _wres:null,
   look(players){
     const n = players == null ? SEEN_MAX : posesWanted(players, SEEN_MAX);
-    if (n === this.wanted) return;
+    this._spare = null;
+    if (n === this.wanted && n === this._numPoses) return;
     this.wanted = n;
+    this._setPoses(n);
+  },
+  /* what the tracker is asked for right now (`wanted`, or fewer while the spare look is dropped: budget.js spareStep) */
+  _numPoses:SEEN_MAX, _spare:null,
+  _setPoses(n){
+    if (n === this._numPoses) return;
+    this._numPoses = n;
     const options = { numPoses:n };
     try { if (this.lm) this.lm.setOptions(options); } catch (e){}
     try { if (this.worker) this.worker.postMessage({ t:'opts', options }); } catch (e){}
+  },
+  /* After each look (one camera): in a round, drop the spare look once every player is followed and nobody else is about (budget.js spareStep) */
+  _spareCheck(){
+    const round = this.admit instanceof Set && this.admit.size > 0 && !this._two;
+    let missing = 0;
+    if (round) for (const i of this.admit){ const p = this.players[i]; if (!p || !p.present || p.lostFor > 0.1) missing++; }
+    this._spare = spareStep(this._spare, { now: this.clock(), round, need: round ? this.admit.size : 0, seen: this.seenCount, missing });
+    this._setPoses(posesNow(this.wanted, round ? this.admit.size : 0, this._spare));
   },
 
   /* Mouse stands in for a body when there is no camera: the whole interface is
@@ -303,6 +319,7 @@ export const pose = {
           runningMode:'VIDEO', numPoses:this.wanted,
           minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5, minTrackingConfidence:0.5
         }), 40000);
+        this._numPoses = this.wanted;
       } catch (e){
         this.reason = local ? 'badassets' : 'nonetwork';
         this.detail = (e && e.message) || String(e);
@@ -329,7 +346,7 @@ export const pose = {
     this.personCount = 0; this.seenCount = 0; this.fps = 0;
     this.skip = 1; this._n = 0; this._acc = 0; this._emptyFor = 0; this._wbusy = false;
     for (const p of this.players){ p.app = null; p.goneAt = null; p.zoomAt = 0; p.shape = null; p.band = null; p.bandL = null; p.palm = null; p.wr = null; }
-    this._zoomInfo = null; this._hold = []; this._bandLearning = false; this._bandEv = null;
+    this._zoomInfo = null; this._hold = []; this._bandLearning = false; this._bandEv = null; this._spare = null;
   },
   /* Settings can ask for the sharper (and costlier) picture, or for the
      tracker to work off the main thread. Kept as plain flags so nothing here
@@ -733,6 +750,7 @@ export const pose = {
     const people = found.map(lm => lm.map(k => ({ x: 1 - k.x, y: k.y, z: k.z, v: k.visibility })));
     if (this._recRound) this._record(people, step);
     this._assign(people, step, this.appearanceOn() ? () => this._grab() : undefined, this._bandSource());
+    this._spareCheck();
     if (this._recRound && this.recorder && this._bandEv){ try { this.recorder.bandsOfLast(people.map(lm => this._bandEv.get(lm) || null)); } catch (e){ /* (not kept) */ } }
   },
   /* Recording tracking (recorder.js; Settings > Testing, off unless on): main.js says each frame whether a round is playing
@@ -990,6 +1008,7 @@ export const pose = {
       w.postMessage({ t:'init', bundle:new URL(wasmDir.replace(/\/wasm$/, '') + (wasmDir === '/wasm' ? '/wasm/vision_bundle.js' : '/vision_bundle.js'), location.href).href,
                       wasmDir:new URL(wasmDir, location.href).href.replace(/\/$/, ''),
                       model:new URL(model, location.href).href, numPoses:this.wanted });
+      this._numPoses = this.wanted;
     });
   },
 

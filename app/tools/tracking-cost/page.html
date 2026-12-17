@@ -1,0 +1,28 @@
+<!doctype html><html><body><canvas id=c width=640 height=360></canvas>
+<script type=module>
+/* (tools/tracking-cost-bench.mjs) One picture of a person, drawn 1 to 3 times on a 640x360 frame (the size the app asks the camera for), each
+   copy drifting a few pixels a frame like someone standing and swaying; the body tracker in VIDEO mode as the app runs it. */
+import { FilesetResolver, PoseLandmarker } from '/tv/vision_bundle.mjs';
+const load = (s) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = s; });
+const one = await load('/pic');
+const files = await FilesetResolver.forVisionTasks('/tv/wasm');
+const c = document.getElementById('c'), g = c.getContext('2d', { willReadFrequently: true });
+function draw(n, t){
+  g.fillStyle = '#8a8378'; g.fillRect(0, 0, 640, 360);
+  const h = 330, w = h * one.width / one.height, xs = n === 1 ? [320] : n === 2 ? [180, 460] : [110, 320, 530];
+  return xs.map((x, k) => { const dx = Math.sin(t / 7 + k) * 6, dy = Math.cos(t / 5 + k) * 3; g.drawImage(one, x - w / 2 + dx, 15 + dy, w, h); return [x + dx, dy]; });
+}
+window.run = async ({ people, numPoses, looks, delegate, model }) => {
+  const lm = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses,
+    minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
+  const ms = [], frames = [], truth = []; let ts = 1000;
+  for (let i = 0; i < looks + 20; i++){
+    const at = draw(people, i); ts += 33;
+    const t0 = performance.now(), r = lm.detectForVideo(c, ts), d = performance.now() - t0;
+    if (i >= 20){ ms.push(d); frames.push(r.landmarks.map(p => p.map(k => [k.x, k.y, k.visibility]))); truth.push(at.map(([x, dy]) => [x / 640, dy / 360])); }
+  }
+  lm.close();
+  return { ms, frames, truth };
+};
+window.ready = true;
+</script></body></html>
