@@ -2,7 +2,7 @@
    three hops from far apart landing on the strike, the ring, the sparks, the "Orlis Play" lettering - and the launch sting (orlis-launch-sting). Its picture and clock are ui/launch.js's (Signature for the
    clock and the sting, drawSignature for the picture; ui/brand.js: launchScene). It plays whatever Windows' "Animation effects" says; only Settings > Calmer motion makes it the logo fading in (0095).
    Then the Season window (the owner, 2026-12-17; ui/intro.js): the logo rests about two and a half seconds after the landing, the paper slides open like two doors onto
-   Home's season and the logo floats up and away while Home arrives beneath it. About ten seconds in all, every time. With Calmer motion, or for signing in, the scene fades away as the next page arrives, as before.
+   Home's season and the logo floats up and away while Home arrives beneath it. About six seconds in all, every time. With Calmer motion, or for signing in, the scene fades away as the next page arrives, as before.
    (camReady: the intro can wait, still, for something to be ready before it hands over - nothing does now; the camera waits for a game.)
    A click or a key skips to the end (no sound if the strike had not come yet; a sting already ringing is left to ring). */
 import { screen, clearUI } from './screens.js';
@@ -11,8 +11,8 @@ import { Signature, reducedMotion } from './launch.js';
 import { introOpened } from './intro.js';
 
 /* Seconds after the landing (the strike): where it waits for the camera; the hand-over (the doors open); where it rests for signing in.
-   (owner, 2026-12-17: "pause a bit on the logo screen before transitioning") */
-export const HOLD_T = 1.75, BOOT_T = 2.7, SETTLE_T = 1.1;
+   (owner, 2026-12-17: about 6 s in all, a short rest on the logo) */
+export const HOLD_T = 1.0, BOOT_T = 1.4, SETTLE_T = 1.1;
 /* The room (style.css --paper): what is under the intro, and what Home and the menus draw on. */
 export const PAPER = tok('--paper', 'white');
 export const SYS = '"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif';
@@ -53,7 +53,7 @@ export function boot({ settle = false } = {}){
       if (settle || sig.reduced || reducedMotion()){ veil.classList.add('away'); setTimeout(() => veil.remove(), 800); return; }
       introOpened();
       veil.classList.add('opening');
-      setTimeout(() => veil.remove(), 3400);
+      setTimeout(() => veil.remove(), 2000);
     }
   };
   return show;

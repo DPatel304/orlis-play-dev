@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-17 (0102-0185).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-17 (0102-0186).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -158,7 +158,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Menus are clean and modern: the two-squares logo and the Outfit font. Games stay painted and keep their own lettering. ([0045](0045-clean-menus-two-squares-outfit.md))
 - On every screen but Home, the logo's place is a big Home button. Pause is a card on the left. ([0045](0045-clean-menus-two-squares-outfit.md))
 - The Orlis signature (the cubes' hops, the logo on the paper ground, ring, sparks, "Orlis Play" lettering and the launch sting) plays only at power-on; a game launch never shows the logo. ([0095](0095-the-way-into-a-game.md), [0094](0094-signature-on-white.md), [0089](0089-one-orlis-signature.md))
-- After the signature the logo rests, then the paper opens like two doors onto Home's season: the camera tilts down from the sky, Cubo slides in, the tiles rise. About 10 s every time; a key or click skips. ([0184](0184-season-window-intro.md), [0185](0185-intro-always-full.md))
+- After the signature the logo rests, then the paper opens like two doors onto Home's season: the camera tilts down from the sky, Cubo slides in, the tiles rise. About 6 s every time; a key or click skips. ([0184](0184-season-window-intro.md), [0185](0185-intro-always-full.md), [0186](0186-intro-about-six-seconds.md))
 - Every screen and menu transition follows one standard: a page change is one 0.3 s crossfade over the held old page, never through white, black or a grey wash, with nothing moving after it; overlays (sheet, Settings and its sub-pages, wardrobe, pause card, dialogs, toasts) fade in and out in 0.2 s and never cut, one at a time, Back returning to where you came from; blur is always eased; reduced motion and Calmer motion keep the fades. ([0113](0113-one-standard-for-transitions.md))
 - Orlis's own short transitions (the signature, Cubo's demonstration) play whatever Windows' "Animation effects" says; Settings > Screen > Calmer motion (off by default) turns them into crossfades. The way into and out of a game is a fade already, the same either way. ([0095](0095-the-way-into-a-game.md), [0117](0117-one-standard-way-into-and-out-of-a-game.md))
 - The HUD has fixed anchors and docks on the 20 x 11 grid. Games ask by dock, never by cell. ([0034](0034-hud-anchors-and-docks.md))
