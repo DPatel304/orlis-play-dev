@@ -1,0 +1,72 @@
+
+== lite-normal ==
+                                           steady                    calm+steady             
+rest RMS, orb (mH)                         0.50                      0.00                    
+rest p-p, orb (mH)                         2.07                      0.00                    
+rest RMS, cursor (mH)                      0.49                      0.00                    
+rest RMS, figure wrist (mH)                0.50                      0.00                    
+rest RMS, figure torso+head (mH)           0.34                      0.11                    
+slow jitter RMS, orb (mH)                  0.34                      0.39                    
+slow jitter RMS, figure wrist (mH)         0.32                      0.37                    
+slow lag, orb (ms)                         187                       76                      
+slow lag, figure wrist (ms)                191                       45                      
+step 50 %, orb (ms after raw)              89                        33                      
+step 90 %, orb (ms after raw)              210                       36                      
+step 50 %, figure wrist (ms after raw)     109                       25                      
+honest hand rest RMS (mH, hits read this)  0.50                      0.50                    
+raw model rest RMS (mH)                    1.02                      1.02                    
+cost per look (ms)                         0.077                     0.147                   
+
+== lite-dim ==
+                                           steady                    calm+steady             
+rest RMS, orb (mH)                         0.97                      0.03                    
+rest p-p, orb (mH)                         3.99                      0.06                    
+rest RMS, cursor (mH)                      0.95                      0.03                    
+rest RMS, figure wrist (mH)                0.97                      0.03                    
+rest RMS, figure torso+head (mH)           0.52                      0.03                    
+slow jitter RMS, orb (mH)                  0.67                      0.51                    
+slow jitter RMS, figure wrist (mH)         0.63                      0.50                    
+slow lag, orb (ms)                         189                       123                     
+slow lag, figure wrist (ms)                194                       92                      
+step 50 %, orb (ms after raw)              93                        34                      
+step 90 %, orb (ms after raw)              216                       37                      
+step 50 %, figure wrist (ms after raw)     112                       26                      
+honest hand rest RMS (mH, hits read this)  0.97                      0.97                    
+raw model rest RMS (mH)                    1.74                      1.74                    
+cost per look (ms)                         0.059                     0.062                   
+
+== full-normal ==
+                                           steady                    calm+steady             
+rest RMS, orb (mH)                         0.22                      0.01                    
+rest p-p, orb (mH)                         0.95                      0.02                    
+rest RMS, cursor (mH)                      0.22                      0.01                    
+rest RMS, figure wrist (mH)                0.22                      0.01                    
+rest RMS, figure torso+head (mH)           0.25                      0.14                    
+slow jitter RMS, orb (mH)                  0.26                      0.31                    
+slow jitter RMS, figure wrist (mH)         0.24                      0.29                    
+slow lag, orb (ms)                         185                       74                      
+slow lag, figure wrist (ms)                189                       43                      
+step 50 %, orb (ms after raw)              87                        33                      
+step 90 %, orb (ms after raw)              209                       34                      
+step 50 %, figure wrist (ms after raw)     106                       26                      
+honest hand rest RMS (mH, hits read this)  0.22                      0.22                    
+raw model rest RMS (mH)                    0.39                      0.39                    
+cost per look (ms)                         0.024                     0.046                   
+
+== full-dim ==
+                                           steady                    calm+steady             
+rest RMS, orb (mH)                         0.38                      0.00                    
+rest p-p, orb (mH)                         1.69                      0.00                    
+rest RMS, cursor (mH)                      0.38                      0.00                    
+rest RMS, figure wrist (mH)                0.38                      0.00                    
+rest RMS, figure torso+head (mH)           0.41                      0.04                    
+slow jitter RMS, orb (mH)                  0.44                      0.43                    
+slow jitter RMS, figure wrist (mH)         0.42                      0.41                    
+slow lag, orb (ms)                         188                       84                      
+slow lag, figure wrist (ms)                192                       53                      
+step 50 %, orb (ms after raw)              87                        33                      
+step 90 %, orb (ms after raw)              206                       35                      
+step 50 %, figure wrist (ms after raw)     107                       25                      
+honest hand rest RMS (mH, hits read this)  0.38                      0.38                    
+raw model rest RMS (mH)                    0.72                      0.72                    
+cost per look (ms)                         0.024                     0.043                   

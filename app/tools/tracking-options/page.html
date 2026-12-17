@@ -1,0 +1,142 @@
+<!doctype html><html><body><canvas id=c width=640 height=360></canvas>
+<script type=module>
+/* (tools/tracking-options-bench.mjs) The Testing switches "Look closer at small players", "Exact hands" and "Sharper camera" on real MediaPipe
+   models, on a 640x360 frame (what the app asks the camera for) made from one photo of a person. The app's own geometry (zoom.js squareRegion,
+   hands.js handRegion / fitHand) cuts the crops, at the same sizes pose.js uses (256 px for a closer look, 208 px for a hand). */
+import { FilesetResolver, PoseLandmarker, HandLandmarker } from '/tv/vision_bundle.mjs';
+import { squareRegion } from '/src/tracking/zoom.js';
+import { handRegion, fitHand, HAND_PX } from '/src/tracking/hands.js';
+const load = (s) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = s; });
+const pic = await load('/pic');
+const PW = pic.width, PH = pic.height;
+const files = await FilesetResolver.forVisionTasks('/tv/wasm');
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 640, H = 360, A = 16 / 9, JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+const PALM = [0, 2, 5, 9, 13, 17];
+const mk = (S) => { const cv = document.createElement('canvas'); cv.width = cv.height = S; return [cv, cv.getContext('2d')]; };
+const med = (a) => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null, mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const dist = (p, q) => Math.hypot((p.x - q.x) * A, p.y - q.y);
+
+/* ---- the truth: the heavy pose model on the full photo, and the hand model on big cut-outs of it ---- */
+let T = null;
+window.truth = async ({ heavy, delegate }) => {
+  const pl = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: heavy, delegate }, runningMode: 'IMAGE', numPoses: 1 });
+  const [pc, px] = mk(1000); px.fillStyle = '#ddd'; px.fillRect(0, 0, 1000, 1000); px.drawImage(pic, (1000 - PW) / 2, 0);
+  const lm = pl.detect(pc).landmarks[0].map(k => ({ x: (k.x * 1000 - (1000 - PW) / 2) / PW, y: k.y * 1000 / PH }));
+  pl.close();
+  const hl = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/hand', delegate }, runningMode: 'IMAGE', numHands: 1 });
+  const palms = {};
+  for (const [w, e] of [[15, 13], [16, 14]]){
+    const wx = lm[w].x * PW, wy = lm[w].y * PH, ex = lm[e].x * PW, ey = lm[e].y * PH, F = Math.hypot(wx - ex, wy - ey);
+    const cx = wx + (wx - ex) * 0.4, cy = wy + (wy - ey) * 0.4, s = 2.2 * F;
+    const [hc, hx] = mk(256); hx.drawImage(pic, cx - s / 2, cy - s / 2, s, s, 0, 0, 256, 256);
+    const r = hl.detect(hc), h = r.landmarks[0];
+    if (!h) { palms[w] = null; continue; }
+    let x = 0, y = 0; for (const i of PALM){ x += h[i].x; y += h[i].y; }
+    palms[w] = { x: (cx - s / 2 + x / PALM.length * s) / PW, y: (cy - s / 2 + y / PALM.length * s) / PH };
+  }
+  hl.close();
+  T = { lm, palms };
+  return { palmsFound: Object.values(palms).filter(Boolean).length, forearmPx: Math.hypot((lm[15].x - lm[13].x) * PW, (lm[15].y - lm[13].y) * PH) };
+};
+
+/* a copy of the photo `h` px tall with its middle at x, its top at top; gives the map from photo fractions to frame fractions */
+function place(x, top, h){ const w = h * PW / PH; return { x0: x - w / 2, top, w, h, at: (p) => ({ x: (x - w / 2 + p.x * w) / W, y: (top + p.y * h) / H }) }; }
+function drawCopy(p, blur = 0, hands = null){
+  g.drawImage(pic, p.x0, p.top, p.w, p.h);
+  if (!blur || !hands) return;
+  /* motion blur on the hands and forearms only: a sideways smear `blur` px long */
+  const N = Math.max(2, Math.round(blur / 2));
+  for (const q of hands){
+    g.save(); g.beginPath(); g.arc(q.x * W, q.y * H, q.r, 0, 7); g.clip();
+    g.globalAlpha = 1; g.fillStyle = '#d9d6d0'; g.fillRect(q.x * W - q.r, q.y * H - q.r, q.r * 2, q.r * 2);
+    for (let i = 0; i < N; i++){ g.globalAlpha = 1 / (i + 1); g.drawImage(pic, p.x0 - blur / 2 + blur * i / (N - 1), p.top, p.w, p.h); }
+    g.restore();
+  }
+}
+const bg = () => { g.fillStyle = '#8a8378'; g.fillRect(0, 0, W, H); };
+function err12(lm, truthAt, torso){ return mean(JOINTS.map(j => dist(lm[j], truthAt[j]))) / torso; }
+const torsoOf = (t) => Math.hypot(((t[11].x + t[12].x) - (t[23].x + t[24].x)) / 2 * A, ((t[11].y + t[12].y) - (t[23].y + t[24].y)) / 2);
+const hipOf = (t) => ({ x: (t[23].x + t[24].x) / 2, y: (t[23].y + t[24].y) / 2 });
+
+/* ---- Look closer: a grown-up 330 px tall and a child `childH` px tall further back; the full look, then one 256 px closer look at the child ---- */
+window.zoomRun = async ({ childH, looks, delegate, model }) => {
+  const pl = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses: 3 });
+  const zl = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate }, runningMode: 'IMAGE', numPoses: 1 });
+  const [zc, zx] = mk(256);
+  const out = { full: [], crop: [], foundFull: 0, foundZoom: 0, foundEither: 0, errFull: [], errZoom: [], n: 0 };
+  let ts = 1000;
+  for (let i = 0; i < looks + 15; i++){
+    bg();
+    const dx = Math.sin(i / 7) * 5, feet = 350 - (330 - childH) * 0.3;
+    const big = place(170 + dx, 15, 330), kid = place(470 - dx, feet - childH, childH);
+    drawCopy(big); drawCopy(kid);
+    const tk = T.lm.map(kid.at), torso = torsoOf(tk), hip = hipOf(tk);
+    ts += 33;
+    const t0 = performance.now(), r = pl.detectForVideo(c, ts), fm = performance.now() - t0;
+    const mine = (lm) => dist(hipOf(lm), hip) < Math.max(0.05, 0.6 * torso);
+    const full = r.landmarks.find(mine);
+    const side = Math.max(childH / H * 1.6, 0.4), reg = squareRegion((470 - dx) / W, hip.y - 0.02, side, W, H);
+    const c0 = performance.now();
+    zx.drawImage(c, reg.px.x, reg.px.y, reg.px.size, reg.px.size, 0, 0, 256, 256);
+    const z = zl.detect(zc), cm = performance.now() - c0;
+    const zlm = z.landmarks[0] && z.landmarks[0].map(k => ({ x: reg.x0 + k.x * reg.w, y: reg.y0 + k.y * reg.h }));
+    const zok = zlm && mine(zlm) ? zlm : null;
+    if (i < 15) continue;
+    out.n++; out.full.push(fm); out.crop.push(cm);
+    if (full){ out.foundFull++; out.errFull.push(err12(full, tk, torso)); }
+    if (zok){ out.foundZoom++; out.errZoom.push(err12(zok, tk, torso)); }
+    if (full || zok) out.foundEither++;
+  }
+  pl.close(); zl.close();
+  return { childH, n: out.n, fullMs: med(out.full), cropMs: med(out.crop), foundFull: out.foundFull / out.n, foundZoom: out.foundZoom / out.n, foundEither: out.foundEither / out.n,
+    errFull: med(out.errFull), errZoom: med(out.errZoom) };
+};
+
+/* ---- Exact hands (and Sharper camera's blur): one person `h` px tall; the full look, then the hand model on both wrists' 208 px cut-outs ---- */
+window.handRun = async ({ h, looks, blur = 0, delegate, model }) => {
+  const pl = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses: 2 });
+  const hl = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/hand', delegate }, runningMode: 'IMAGE', numHands: 1 });
+  const [hc, hx] = mk(HAND_PX);
+  const R = { full: [], hand: [], wristErr: [], palmErr: [], handSeen: 0, handTried: 0, wristSeen: 0, wristTried: 0, poseWristErr: [], grips: {} };
+  let ts = 1000;
+  for (let i = 0; i < looks + 15; i++){
+    bg();
+    const dx = Math.sin(i / 7) * 5, p = place(320 + dx, 345 - h, h);
+    const tp = { 15: p.at(T.palms[15]), 16: p.at(T.palms[16]) }, tl = T.lm.map(p.at);
+    const F = (w, e) => Math.hypot((tl[w].x - tl[e].x) * W, (tl[w].y - tl[e].y) * H);
+    drawCopy(p, blur, [{ ...tp[15], r: 1.1 * F(15, 13) }, { ...tp[16], r: 1.1 * F(16, 14) }]);
+    ts += 33;
+    const t0 = performance.now(), r = pl.detectForVideo(c, ts), fm = performance.now() - t0;
+    const body = r.landmarks[0];
+    const torso = torsoOf(tl);
+    if (i < 15) continue;
+    R.full.push(fm);
+    for (const [w, side] of [[15, 0], [16, 1]]){
+      R.wristTried++;
+      if (!body || (body[w].visibility ?? 1) < 0.5){ continue; }
+      R.wristSeen++;
+      R.poseWristErr.push(dist(body[w], tl[w]) / torso);
+      R.wristErr.push(dist(body[w], tp[w]) / torso);
+      const mir = body.map(k => ({ x: 1 - k.x, y: k.y, v: k.visibility }));
+      const hr = handRegion(mir, side, W, H);
+      if (!hr) continue;
+      R.handTried++;
+      const c0 = performance.now();
+      hx.drawImage(c, hr.region.px.x, hr.region.px.y, hr.region.px.size, hr.region.px.size, 0, 0, HAND_PX, HAND_PX);
+      const o = hl.detect(hc); R.hand.push(performance.now() - c0);
+      const hand = o.landmarks[0], score = o.handedness && o.handedness[0] && o.handedness[0][0] ? o.handedness[0][0].score : o.handednesses && o.handednesses[0] && o.handednesses[0][0] ? o.handednesses[0][0].score : 1;
+      const run = fitHand({ hand: hand && hand.map(k => ({ x: k.x, y: k.y })), score, region: hr.region, wrist: { x: mir[side ? 16 : 15].x, y: mir[side ? 16 : 15].y }, F: hr.F, u: hr.u });
+      if (!run || run.conf < 0.45) continue;
+      R.handSeen++;
+      R.grips[run.grip] = (R.grips[run.grip] || 0) + 1;
+      R.palmErr.push(dist({ x: 1 - run.palm.x, y: run.palm.y }, tp[w]) / torso);
+    }
+  }
+  pl.close(); hl.close();
+  const torsoPx = torsoOf(T.lm.map(place(320, 345 - h, h).at)) * H;
+  return { h, blur, torsoPx, fullMs: med(R.full), handMs: med(R.hand), wristSeen: R.wristSeen / R.wristTried, handSeen: R.handTried ? R.handSeen / R.handTried : 0,
+    poseWristErr: med(R.poseWristErr), wristToPalm: med(R.wristErr), palmErr: med(R.palmErr), grips: R.grips };
+};
+window.ready = true;
+</script></body></html>
