@@ -142,7 +142,7 @@ class BigSwing {
       const p = pose.players[i], here = this._here(i);
       if (here) this.seen[i] = true;
       const sh = here && p.lm ? shoulders(p.lm) : null;
-      if (sh) this.size[i] += (clamp(sh, 0.05, 0.4) - this.size[i]) * 0.15;
+      if (sh) this.size[i] += (clamp(sh, 0.05, 0.4) - this.size[i]) * (1 - Math.pow(0.85, dt * 60));      /* (0.15 a frame at 60 a second, the same pace at 30: frame-rate.js) */
       else if (here && !p.lm) this.size[i] = clamp((p.scale || 0.3) * 0.5, 0.05, 0.4);
       const m = readFlow(here ? p : null, this.prev[i], dt, this.size[i]);
       this.prev[i] = here ? { pts: p.lm ? p.lm.map(k => ({ x: k.x, y: k.y, v: k.v ?? k.visibility })) : null, mid: handsMid(p) } : null;
