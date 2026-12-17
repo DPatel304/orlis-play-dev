@@ -162,11 +162,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const canMake = makers && !!nav.create && mayCreate({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs(), canMake: !(account.current && account.current.canMake === false) });
   const play = playItems({ pool, played, last: lastId });
   /* NEW tags (the owner, 2026-12-15): a game new on this TV this week that nobody has played yet (home-model.js newMarks) */
-  let newTag = new Set();
+  let newTag = new Set(), seenAt = () => 0;
   if (!waiting && !discovering){
     let seenRec = null; try { seenRec = JSON.parse(localStorage.getItem(SEEN) || 'null'); } catch {}
     const marks = newMarks({ ids: here.filter(g => !g.made).map(g => g.id), seen: seenRec, played });
-    newTag = marks.tag; try { localStorage.setItem(SEEN, JSON.stringify(marks.seen)); } catch {}
+    newTag = marks.tag; seenRec = marks.seen; try { localStorage.setItem(SEEN, JSON.stringify(marks.seen)); } catch {}
+    seenAt = (id) => (seenRec && seenRec[id]) || 0;
   }
   const fresh = waiting || discovering ? [] : newForYou({
     slots: week.featuredSlots(),
@@ -202,9 +203,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        Favorites row is last, reached from the Favorites tile at the end of the first row) */
     const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played, hearts: heartedIds() });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
-    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, stats: weekStats(), surprise: true });   /* (the box: two picks, this week's stats, Surprise me: the owner, 2026-12-16) */
+    /* (the first row: Continue playing, then the games tagged New, newest first, then the family's own: the owner, 2026-12-17) */
+    const newGames = pool.filter(g => g && newTag.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
+    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, stats: weekStats(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, this week's stats, Surprise me: the owner, 2026-12-16) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
-    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox });
+    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox, fresh: newGames, max: 10 + newGames.length });
     /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */
     const favRow = fav.length ? [{ key: 'fav', title: 'Favorites', items: fav.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })) }] : [];
     const jumpItems = fav.length ? [...jump, { kind: 'fav', games: fav.slice(0, 4) }] : jump;
