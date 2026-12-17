@@ -109,7 +109,7 @@ export function picturesNow(){
 /* open: the slots the game's code names (the app reads them from it: ui/sandbox.js), opened at once, so a game that bakes its scene once as it
    starts (a 3D game) has them then; answers the promise of those opened */
 export function givePictureFiles(files, open = []){
-  if (!files || typeof files !== 'object') return Promise.resolve(0);
+  if (!files || typeof files !== 'object') return 0;
   let n = 0;
   for (const [slot, blob] of Object.entries(files)){
     if (typeof slot !== 'string' || !blob || typeof blob !== 'object' || typeof blob.size !== 'number') continue;
@@ -118,6 +118,8 @@ export function givePictureFiles(files, open = []){
   if (n){ lazy = true; mode = 'ai'; }
   const now = (Array.isArray(open) ? open : []).filter(s => typeof s === 'string' && FILES[s]).slice(0, 64);
   now.forEach(loadOne);
+  /* (a number at once when nothing is to open first, so a 2D or made game starts exactly as before; a promise only when the code names slots) */
+  if (!now.length) return n;
   return Promise.all(now.map(s => opening.get(s))).then(() => n);
 }
 /* (the app's side: the slots of `files` a game's code names, to open at once) */
