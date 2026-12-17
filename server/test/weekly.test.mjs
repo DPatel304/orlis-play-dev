@@ -8,7 +8,7 @@ import { openDb } from '../src/db.js';
 import { weekStart, weekIndex, featuredIds } from '../src/weekly.js';
 import * as weeklyModule from '../src/weekly.js';
 const weeklyOf = weeklyModule.weekly;
-import { ITEMS, GIFTS, weekItems, weekGifts, wearOf, CLOSET_HATS } from '../src/gifts.js';
+import { ITEMS, GIFTS, weekItems, weekGifts, wearOf, CLOSET_HATS, CLOSET_FREE } from '../src/gifts.js';
 
 test('a week starts on Monday; featured takes turns each week, the owner\'s pins first', () => {
   const wed = new Date(2026, 10, 18, 15), mon = weekStart(wed);
@@ -136,7 +136,7 @@ test('a family starts with nothing; the week has three gifts; opening one puts i
     assert.deepEqual(g.wardrobe, []);
     assert.ok(g.gifts.slice(2).every(x => x.game === null), 'the third is for any game');
     /* an item that is not this week's, or not an item at all, is refused */
-    const other = ITEMS.find(i => !g.gifts.some(x => x.item === i.id) && !CLOSET_HATS.includes(i.id)).id;
+    const other = ITEMS.find(i => !g.gifts.some(x => x.item === i.id) && !CLOSET_FREE.includes(i.id)).id;
     assert.equal((await call('POST', '/api/wardrobe/unlock', { item: other }, me.token)).status, 400);
     assert.equal((await call('POST', '/api/wardrobe/unlock', { item: 'unicorn-horn' }, me.token)).status, 400);
     assert.equal((await call('POST', '/api/wardrobe/unlock', { item: g.gifts[0].item })).status, 401, 'signed in only');
@@ -159,6 +159,9 @@ test('a family starts with nothing; the week has three gifts; opening one puts i
     /* the closet's hats are every family's, gifts or not (0175) */
     const hat = await call('PATCH', `/api/profiles/${kid.id}`, { wear: { hat: CLOSET_HATS[0] } }, me.token);
     assert.equal(hat.status, 200, 'a closet hat needs no gift'); assert.equal(hat.wear.hat, CLOSET_HATS[0]);
+    const pirate = { hat: 'pirate-hat', neck: 'neckerchief', back: 'parrot' };
+    const dressed = await call('PATCH', `/api/profiles/${kid.id}`, { wear: pirate }, me.token);
+    assert.equal(dressed.status, 200, 'an outfit\'s pieces need no gift (0182)'); assert.deepEqual(dressed.wear, pirate);
     await call('PATCH', `/api/profiles/${kid.id}`, { wear: { [it.slot]: it.id } }, me.token);
     const kept = (await call('GET', '/api/me', null, me.token)).profiles.find(p => p.id === kid.id);
     assert.deepEqual(kept.wear, { [it.slot]: it.id }, 'stored on that child\'s profile');

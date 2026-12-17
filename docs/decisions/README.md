@@ -199,3 +199,4 @@ Date: YYYY-MM-DD
 | 0179 | Tunings from the all-games playtest that change earlier owner calls (Paint Plane, Sky Painter, Big Swing, Snowman Rescue, Cubo's Board Game) | Accepted |
 | 0180 | Play fixes from the all-games playtest: Sleepy Bear's star per frozen hand, Mirror Me's no star for standing still, Garden Grow keeps growing, Stack It High's height line | Accepted |
 | 0181 | No pop-outs on game tiles (replaces 0100's pop-out) | Accepted |
+| 0182 | Cubo's first outfit pack: eight whole looks in one pick, in the closet's Outfits group, with six new pieces (every family's) | Accepted |

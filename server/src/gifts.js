@@ -17,10 +17,21 @@ export const ITEMS = [
   { id: 'propeller-cap', slot: 'hat' }, { id: 'medal', slot: 'neck' }, { id: 'bunny-ears', slot: 'hat' },
   { id: 'ski-goggles', slot: 'face' }, { id: 'viking-helmet', slot: 'hat' }, { id: 'jetpack', slot: 'back' },
   { id: 'top-hat', slot: 'hat' }, { id: 'flower-lei', slot: 'neck' }, { id: 'headphones', slot: 'hat' },
-  { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' }
+  { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' },
+  /* the first outfit pack's own pieces (app/src/ui/outfits.js): six more */
+  { id: 'antenna-boppers', slot: 'hat' }, { id: 'hero-mask', slot: 'face' }, { id: 'neckerchief', slot: 'neck' },
+  { id: 'apron', slot: 'neck' }, { id: 'parrot', slot: 'back' }, { id: 'dino-tail', slot: 'back' }
 ];
 /* the closet's hats (0175): every family has these (all fourteen hats) from the start, gifts or not; the same list as app/src/ui/closet.js CLOSET_HATS */
-export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones'];
+export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones', 'antenna-boppers'];
+/* the first outfit pack (app/src/ui/outfits.js OUTFITS: the same outfits, each with the same pieces): every family's from the start, so a child can wear an
+   outfit's pieces without the gifts, as the closet's hats */
+export const OUTFITS = {
+  pirate: ['pirate-hat', 'neckerchief', 'parrot'], superhero: ['hero-mask', 'cape'], space: ['antenna-boppers', 'star-glasses', 'jetpack'], dino: ['dino-hood', 'dino-tail'],
+  chef: ['chef-hat', 'apron'], wizard: ['wizard-hat', 'round-glasses', 'scarf', 'cape'], cowboy: ['cowboy-hat', 'neckerchief'], beach: ['sun-hat', 'square-shades', 'flower-lei', 'shell-backpack']
+};
+/* what every family can wear from the start: the closet's hats and every outfit's pieces */
+export const CLOSET_FREE = [...new Set([...CLOSET_HATS, ...Object.values(OUTFITS).flat()])];
 export const SPOTS = ['hat', 'face', 'neck', 'back'];
 export const GIFTS = 3;          /* a week's gifts */
 export const GAME_GIFTS = 2;     /* of which tied to a featured game (the rest are for any game) */

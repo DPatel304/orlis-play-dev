@@ -162,10 +162,10 @@ test('the results stands, How to play and the crew hand the child\'s look (with 
   for (const n of ['thing.cocoa', 'fur.charcoal', 'thing.teal']) assert.ok(stand.styles.has(color(n)), `drawn on the stand: ${n}`);
 });
 
-test('the library is 30: every spot covered, every item draws on its own, hats and glasses leave the face clear, and each hat has its height (the second library of 18)', () => {
+test('the library is 36: every spot covered, every item draws on its own, hats and glasses leave the face clear, and each hat has its height (the second library of 18, then the outfit pack\'s 6)', () => {
   const by = (s) => ACCESSORIES.filter(a => a.slot === s).length;
-  assert.equal(ACCESSORIES.length, 30); assert.deepEqual([by('hat'), by('face'), by('neck'), by('back')], [14, 7, 5, 4]);
-  assert.equal(new Set(ACCESSORIES.map(a => a.id)).size, 30, 'no id twice');
+  assert.equal(ACCESSORIES.length, 36); assert.deepEqual([by('hat'), by('face'), by('neck'), by('back')], [15, 8, 7, 6]);
+  assert.equal(new Set(ACCESSORIES.map(a => a.id)).size, 36, 'no id twice');
   const S = 400, g = anchors(S), gh = { ...g, headTop: 0 }, gt = { ...g, torsoTop: 0 }, u = S / 100;
   for (const a of ACCESSORIES){
     for (const layer of layersOf(a.id)){
@@ -178,7 +178,8 @@ test('the library is 30: every spot covered, every item draws on its own, hats a
       const r = rec(); drawAccessory(r.ctx, a.id, gh, 'front');
       for (const f of r.fills.filter(f => f.box)){
         const onFace = f.box.x1 > -19 * u && f.box.x0 < 19 * u && f.box.y1 > 15 * u && f.box.y0 < 38 * u;
-        if (onFace) assert.ok(f.alpha < 0.7, `${a.id}: a fill over the eyes or mouth is see-through (alpha ${f.alpha})`);
+        /* (the hero mask is solid, but cut out round the eyes themselves, so they show through its holes: see the wear sheet) */
+        if (onFace && a.id !== 'hero-mask') assert.ok(f.alpha < 0.7, `${a.id}: a fill over the eyes or mouth is see-through (alpha ${f.alpha})`);
         assert.ok(f.box.x0 >= -46 * u && f.box.x1 <= 46 * u && f.box.y0 >= -60 * u, `${a.id}: inside the paper cut's box`);
       }
     }

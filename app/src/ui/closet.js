@@ -15,10 +15,11 @@ import { screen, h } from './screens.js';
 import { button, onPick } from './cursor.js';
 import { remote } from './remote.js';
 import { sfx } from '../audio/sound.js';
-import { cuboFigure } from './avatar-art.js';
+import { cuboFigure, body } from './avatar-art.js';
+import { OUTFITS, outfitOf, wearingOutfit } from './outfits.js';
 import { colourOf, setColour, wearOf, wear } from './gifts.js';
-import { icon } from './accessories.js';
-import { PARTS } from './look.js';
+import { icon, hatHeight } from './accessories.js';
+import { PARTS, CUBO } from './look.js';
 import { color } from '../games/assets/palette.js';
 import { reduced } from './reduced.js';
 import { account } from './account.js';
@@ -28,25 +29,31 @@ export const MOVE = 0.6, TOTAL = 1.0;
 const NAMES = { sky: 'blue' };
 const TICK = '<span class="cltick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
-/* the closet's hats (0175): all fourteen, every family's from the start (gifts or not), all drawn for every Cubo: 2D, 3D and Ninja Course (0172).
+/* the closet's hats (0175): all fourteen, and the space antennae of the first outfit pack, every family's from the start (gifts or not), all drawn for every Cubo: 2D, 3D and Ninja Course (0172).
    The server keeps the same list (server/src/gifts.js CLOSET_HATS): it lets a child wear these without the gift. */
-export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones'];
+export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones', 'antenna-boppers'];
 const HAT_NAMES = { 'party-hat': 'party hat', 'pirate-hat': 'pirate hat', 'wizard-hat': 'wizard hat', 'propeller-cap': 'propeller cap', 'dino-hood': 'dino hood', 'sun-hat': 'sun hat',
-  'leaf-crown': 'leaf crown', 'beanie': 'beanie', 'cowboy-hat': 'cowboy hat', 'chef-hat': 'chef hat', 'bunny-ears': 'bunny ears', 'viking-helmet': 'viking helmet', 'top-hat': 'top hat', 'headphones': 'headphones' };
+  'leaf-crown': 'leaf crown', 'beanie': 'beanie', 'cowboy-hat': 'cowboy hat', 'chef-hat': 'chef hat', 'bunny-ears': 'bunny ears', 'viking-helmet': 'viking helmet', 'top-hat': 'top hat', 'headphones': 'headphones', 'antenna-boppers': 'space antennae' };
 
-/* the closet's groups, in the order of the list: each has its things. Colour (0173), then Hats (0175), the first tile taking his hat off. */
+/* the closet's groups, in the order of the list: each has its things. Colour (0173), Hats (0175), then Outfits (the first outfit pack: a whole look in one pick,
+   ui/outfits.js); the first tile of Hats and of Outfits takes them off. */
 export const GROUPS = [
   { id: 'colour', name: 'Colour', items: () => PARTS.colour.map(name => ({ id: name, kind: 'colour', label: NAMES[name] || name })) },
-  { id: 'hat', name: 'Hats', items: () => [{ id: 'none', kind: 'hat', label: 'no hat' }, ...CLOSET_HATS.map(id => ({ id, kind: 'hat', label: HAT_NAMES[id] || id }))] }
+  { id: 'hat', name: 'Hats', items: () => [{ id: 'none', kind: 'hat', label: 'no hat' }, ...CLOSET_HATS.map(id => ({ id, kind: 'hat', label: HAT_NAMES[id] || id }))] },
+  { id: 'outfit', name: 'Outfits', items: () => [{ id: 'none', kind: 'outfit', label: 'no outfit' }, ...OUTFITS.map(o => ({ id: o.id, kind: 'outfit', label: o.name }))] }
 ];
 /* an item drawn into its tile's canvas (a hat; 'none' is an empty circle with a line through it) */
-function drawItem(cv, it){
+function drawItem(cv, it, colour = 'sky'){
   const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { width: 0, height: 0 };
   const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
   if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
   const c = cv.getContext && cv.getContext('2d'); if (!c) return;
   c.clearRect(0, 0, w, hh);
-  if (it.id === 'none'){
+  if (it.kind === 'outfit' && it.id !== 'none'){
+    /* a small Cubo in the child's colour, dressed in the outfit, as big as the tile lets him be (a hat stands up over him, so he is drawn smaller to leave it room) */
+    const o = outfitOf(it.id), S = hh * 0.86 / (1.06 + hatHeight(o && o.wear));
+    try { body(c, w / 2, hh * 0.95, S, { ...CUBO, colour, wear: { ...o.wear } }, 0, 'stand', { still: true }); } catch { /* (nothing to draw) */ }
+  } else if (it.id === 'none'){
     const R = Math.min(w, hh) * 0.3;
     c.lineWidth = R * 0.22; c.lineCap = 'round'; c.strokeStyle = color('shade.ink'); c.globalAlpha = 0.45;
     c.beginPath(); c.arc(w / 2, hh / 2, R, 0, Math.PI * 2); c.moveTo(w / 2 - R * 0.7, hh / 2 + R * 0.7); c.lineTo(w / 2 + R * 0.7, hh / 2 - R * 0.7); c.stroke();
@@ -63,6 +70,8 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   let colour = profile && profile.id ? colourOf(profile.id) : PARTS.colour[0], litColour = null, group = GROUPS[0], closed = false, timer = 0;
   /* the hat he wears (null: none) and the one lit (undefined: no hat tile is lit; 'none': lit, no hat) */
   let hat = profile && profile.id ? wearOf(profile.id).hat || null : null, litHat;
+  /* everything he wears ({ hat?, face?, neck?, back? }) and the outfit lit (undefined: no outfit tile is lit; 'none': lit, no outfit) */
+  let worn = profile && profile.id ? { ...wearOf(profile.id) } : {}, litOutfit;
 
   const card = h('div', 'clcard');
   const rail = h('div', 'clrail'); rail.setAttribute('role', 'tablist');
@@ -84,7 +93,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
       up.setAttribute('aria-hidden', 'true'); down.setAttribute('aria-hidden', 'true');
       (who.querySelector('.lbl') || who).append(up, whoName, down);
       onPick(who, () => switchTo(1));
-      who.addEventListener('remotefocus', () => { if (litColour || litHat !== undefined){ litColour = null; litHat = undefined; mark(); drawCubo(); } });   /* (one light at a time: the colour tile lets go) */
+      who.addEventListener('remotefocus', () => unlight());   /* (one light at a time: the colour tile lets go) */
       up.addEventListener('click', (e) => { e.stopPropagation(); switchTo(-1); });
       down.addEventListener('click', (e) => { e.stopPropagation(); switchTo(1); });
     } else who = whoName = h('div', 'clname');
@@ -97,22 +106,30 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   const t0 = performance.now();
   let tick = 0;
   const shown = () => litColour || colour;
-  const shownHat = () => (litHat === undefined ? hat : litHat === 'none' ? null : litHat);
+  const shownHat = () => (litHat === undefined ? (litOutfit === undefined ? hat : shownWear().hat || null) : litHat === 'none' ? null : litHat);
+  /* what he shows he wears: what he wears, with the lit hat on, or the lit outfit instead of it all */
+  const shownWear = () => {
+    if (litOutfit !== undefined){ const o = outfitOf(litOutfit); return o ? { ...o.wear } : {}; }
+    const w = { ...worn };
+    if (litHat !== undefined){ if (litHat === 'none') delete w.hat; else w.hat = litHat; }
+    return w;
+  };
   const drawCubo = () => {
     if (!cubo.isConnected){ clearInterval(tick); return; }
     const r = cubo.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
     if (cubo.width !== w || cubo.height !== hh){ cubo.width = w; cubo.height = hh; }
     const c = cubo.getContext && cubo.getContext('2d'); if (!c) return;
     c.clearRect(0, 0, w, hh);
-    try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still ? 0 : (performance.now() - t0) / 1000, null, { colour: shown(), hat: shownHat() }); } catch { /* (nothing to draw) */ }
+    try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still ? 0 : (performance.now() - t0) / 1000, null, { colour: shown(), wear: shownWear() }); } catch { /* (nothing to draw) */ }
   };
 
   /* the list of groups */
   const tabs = GROUPS.map((g, i) => {
     const el = button(`<span class="clticon clticon-${g.id}" aria-hidden="true"></span><span>${g.name}</span>`, 'cltab');
     el.setAttribute('role', 'tab'); el.style.setProperty('--i', i);
-    const ic = el.querySelector && el.querySelector('.clticon-hat');
-    if (ic){ const cv = h('canvas', 'clticon clticon-hat'); cv.setAttribute('aria-hidden', 'true'); ic.replaceWith(cv); requestAnimationFrame(() => drawItem(cv, { id: 'party-hat' })); }
+    /* the Hats tab shows a party hat, the Outfits tab a little Cubo dressed as a pirate */
+    const ic = el.querySelector && el.querySelector('.clticon-hat, .clticon-outfit');
+    if (ic){ const cv = h('canvas', `clticon clticon-${g.id}`); cv.setAttribute('aria-hidden', 'true'); ic.replaceWith(cv); requestAnimationFrame(() => drawItem(cv, g.id === 'hat' ? { id: 'party-hat' } : { id: 'pirate', kind: 'outfit' }, colour)); }
     onPick(el, () => showGroup(g));
     el.addEventListener('remotefocus', () => { unlight(); showGroup(g, { quiet: true }); });
     rail.appendChild(el);
@@ -128,11 +145,11 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
       const el = button(it.kind === 'colour' ? `<span class="clsw" aria-hidden="true"></span>${TICK}` : TICK, 'cltile');
       el.setAttribute('aria-label', it.label); el.style.setProperty('--i', i);
       if (it.kind === 'colour'){ el.style.setProperty('--sw', color('fav.' + it.id)); el.style.setProperty('--swd', color('fav.' + it.id, 'shade')); }
-      else { el.classList.add('clitem'); const cv = h('canvas', 'clicon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv); requestAnimationFrame(() => drawItem(cv, it)); }
+      else { el.classList.add('clitem'); if (it.kind === 'outfit') el.classList.add('cloutfit'); const cv = h('canvas', 'clicon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv); requestAnimationFrame(() => drawItem(cv, it, colour)); }
       onPick(el, () => pick(it));
       el.addEventListener('remotefocus', () => light(it));
       el.addEventListener('mouseenter', () => light(it, { quiet: true }));
-      el.addEventListener('mouseleave', () => { if (litColour === it.id || litHat === it.id){ litColour = null; litHat = undefined; mark(); drawCubo(); } });
+      el.addEventListener('mouseleave', () => { if (litId(it) === it.id) unlight(); });
       grid.appendChild(el);
       return { el, it };
     });
@@ -142,22 +159,34 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
   /* how many things a row of the grid holds (its CSS columns; 5) */
   const cols = () => { const t = typeof getComputedStyle === 'function' ? String(getComputedStyle(grid).gridTemplateColumns || '') : ''; const n = t && t !== 'none' ? t.trim().split(/\s+/).length : 0; return n > 0 ? n : 5; };
   /* the remote's light leaving the grid (a tab, Home, Done): the lit thing lets go, so only one thing on the page is ever lit */
-  const unlight = () => { if (litColour || litHat !== undefined){ litColour = null; litHat = undefined; mark(); drawCubo(); } };
-  const wornId = (it) => (it.kind === 'colour' ? colour : hat || 'none');
-  const litId = (it) => (it.kind === 'colour' ? litColour : litHat);
+  const unlight = () => { if (litColour || litHat !== undefined || litOutfit !== undefined){ litColour = null; litHat = undefined; litOutfit = undefined; mark(); drawCubo(); } };
+  /* the outfit tile that is ticked: the outfit he is dressed in exactly, 'none' when he wears nothing at all (a hat picked after an outfit unticks it) */
+  const wornOutfit = () => { const o = wearingOutfit(worn); return o ? o.id : Object.keys(worn).length ? null : 'none'; };
+  const wornId = (it) => (it.kind === 'colour' ? colour : it.kind === 'outfit' ? wornOutfit() : hat || 'none');
+  const litId = (it) => (it.kind === 'colour' ? litColour : it.kind === 'outfit' ? litOutfit : litHat);
   const mark = () => tiles.forEach(t => { t.el.classList.toggle('cllit', t.it.id === litId(t.it)); t.el.classList.toggle('clworn', t.it.id === wornId(t.it)); });
   function light(it, { quiet = false } = {}){
     if (litId(it) === it.id) return;
     /* one thing lit at a time: Cubo tries it on (the rest as he wears them) */
-    litColour = it.kind === 'colour' ? it.id : null; litHat = it.kind === 'hat' ? it.id : undefined;
+    litColour = it.kind === 'colour' ? it.id : null; litHat = it.kind === 'hat' ? it.id : undefined; litOutfit = it.kind === 'outfit' ? it.id : undefined;
     mark(); drawCubo();
     if (!quiet) sfx.nav && sfx.nav();
   }
   function pick(it){
     if (it.kind === 'hat'){
-      hat = it.id === 'none' ? null : it.id; litHat = it.id; mark(); drawCubo();
+      hat = it.id === 'none' ? null : it.id; litHat = it.id;
+      worn = { ...worn }; if (hat) worn.hat = hat; else delete worn.hat;
+      mark(); drawCubo();
       sfx.pop ? sfx.pop(0.5, 0) : sfx.select && sfx.select();
-      if (profile && profile.id) wear(profile.id, { ...wearOf(profile.id), hat });
+      if (profile && profile.id) wear(profile.id, { ...worn });
+      return;
+    }
+    if (it.kind === 'outfit'){
+      /* the whole outfit at once: its pieces on, and nothing else (so he looks just as the tile showed him); 'none' takes everything off */
+      const o = outfitOf(it.id);
+      worn = o ? { ...o.wear } : {}; hat = worn.hat || null; litOutfit = it.id; mark(); drawCubo();
+      sfx.pop ? sfx.pop(0.5, 0) : sfx.select && sfx.select();
+      if (profile && profile.id) wear(profile.id, { ...worn });
       return;
     }
     if (it.kind !== 'colour') return;
@@ -178,7 +207,7 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (closed || list.length < 2 || !profile) return;
     const i = Math.max(0, list.findIndex(p => p.id === profile.id)), next = list[(i + step + list.length) % list.length];
     profile = next; account.set({ current: next.id });
-    colour = colourOf(next.id); hat = wearOf(next.id).hat || null; litColour = null; litHat = undefined;
+    colour = colourOf(next.id); worn = { ...wearOf(next.id) }; hat = worn.hat || null; litColour = null; litHat = undefined; litOutfit = undefined;
     whoName.textContent = next.name; who.setAttribute('aria-label', `${next.name}: Up or Down for another player`);
     who.classList.remove('hop'); void who.offsetWidth; who.classList.add('hop');
     cubo.classList.remove('hop'); void cubo.offsetWidth; cubo.classList.add('hop');
@@ -248,13 +277,13 @@ export function openCloset({ profile = null, home = null, cuboEl = null, boxRect
     if (closed) return; closed = true;
     sfx.back && sfx.back();
     clearInterval(tick); removeEventListener('keydown', keys, true);
-    litColour = null; litHat = undefined; drawCubo();
+    litColour = null; litHat = undefined; litOutfit = undefined; drawCubo();
     if (home){ home.classList.remove('closeting'); home.classList.add('unclosing'); }
     s.classList.remove('in'); s.classList.add('leaving');
     if (!still) place(flip());
     const end = () => { s.remove(); if (home) home.classList.remove('unclosing'); onClosed(colour, hat); };
     timer = setTimeout(end, still ? 220 : MOVE * 1000 + 40);
   }
-  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get hat(){ return hat; }, get shownHat(){ return shownHat(); }, get group(){ return group; }, showGroup, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
+  s.__closet = { get colour(){ return colour; }, get lit(){ return litColour; }, get shown(){ return shown(); }, get hat(){ return hat; }, get shownHat(){ return shownHat(); }, get worn(){ return { ...worn }; }, get shownWear(){ return shownWear(); }, get group(){ return group; }, showGroup, get tiles(){ return tiles; }, tabs, light, pick, close, get closed(){ return closed; }, get timer(){ return timer; }, get who(){ return who; }, get profile(){ return profile; }, switchTo };
   return s;
 }

@@ -40,6 +40,17 @@ Every hat (all fourteen) is every family's from the start and are picked in Cubo
 `app/src/ui/closet.js` and the same list in `server/src/gifts.js` (the server lets a child wear these without the gift). To offer another hat there, add its id to
 both lists (it needs its 2D drawing and 3D model first, as above).
 
+## Outfits
+
+An outfit is a set of accessories put on in one pick, one for each spot it uses (decision [0182](decisions/0182-cubos-first-outfit-pack.md)): `OUTFITS` in
+`app/src/ui/outfits.js`, picked in the closet's Outfits group. Picking one empties the spots it does not use, so Cubo looks just as the tile shows. Outfits
+come in packs (`PACKS`), for a later shop. The server keeps the same outfits (`OUTFITS` in `server/src/gifts.js`) and lets a child wear their pieces without
+the gifts (`CLOSET_FREE`). To add an outfit, give every piece its 2D drawing and 3D model first (above), then add it to both `OUTFITS` lists; check it with
+
+```
+DRAW_URL=http://127.0.0.1:5592/ node tools/wear-sheet.mjs --outfits --out outfit-sheet.jpg
+```
+
 ## Colours
 
 The body's colour always comes from the look (`look.colour`), the same for every Cubo, so changing a child's colour in the closet changes every Cubo and

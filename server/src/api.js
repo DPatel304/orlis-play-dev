@@ -26,7 +26,7 @@ import { Fail, isLocal, isTailscale } from './http.js';
 import { now } from './db.js';
 import { history } from './history.js';
 import { look } from './looks.js';
-import { wearOf, CLOSET_HATS } from './gifts.js';
+import { wearOf, CLOSET_FREE } from './gifts.js';
 import { hashPassword, checkPassword, burnTime, newToken, hashToken, newId, newInviteCode, tidyInvite } from './secure.js';
 
 export const LIMITS = {
@@ -258,7 +258,7 @@ export function api(db, info, extra = () => [], manageKey = null){
       /* what the child wears (0106, 0107): one item for each spot, only from the family's wardrobe; no grown-up's say is needed, a child changes it from Cubo's face */
       let worn = wornOf(p.wear);
       if (body.wear !== undefined){
-        try { worn = wearOf(body.wear, new Set([...wardrobeOf(a.household_id), ...CLOSET_HATS])); }   /* (the closet's hats are every family's: 0175) */
+        try { worn = wearOf(body.wear, new Set([...wardrobeOf(a.household_id), ...CLOSET_FREE])); }   /* (the closet's hats and the outfit pack's pieces are every family's: 0175, 0182) */
         catch (why){ throw new Fail(400, why === 'not_owned' ? 'not_owned' : 'bad_wear', why === 'not_owned' ? 'The family does not have that yet.' : 'Cubo cannot wear that there.'); }
       }
       q('UPDATE profiles SET name = ?, avatar = ?, look = ?, can_make = ?, wear = ? WHERE id = ?').run(n, v, l && JSON.stringify(l), can ? 1 : 0, JSON.stringify(worn), p.id);

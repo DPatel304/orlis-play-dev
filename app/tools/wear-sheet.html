@@ -18,17 +18,21 @@ import { color } from '../src/games/assets/palette.js';
 import { body } from '../src/ui/avatar-art.js';
 import { CUBO } from '../src/ui/look.js';
 import { ACCESSORIES } from '../src/ui/accessories.js';
+import { OUTFITS } from '../src/ui/outfits.js';
 import { LOOK, createStudio, buildCharacter, poseCharacter, faceTo, disposeCharacter, MODELS3D } from '../src/kit3d/index.js';
 import { drawSide } from '../src/games/ninja-course/figure-side.js';
 
 const q = new URLSearchParams(location.search), only = (q.get('only') || '').split(',').filter(Boolean);
-const items = ACCESSORIES.filter(a => !only.length || only.includes(a.id));
+/* ?outfits=1: each outfit (ui/outfits.js) instead of each item, all its pieces worn at once */
+const outfits = q.get('outfits') === '1';
+const items = outfits ? OUTFITS.filter(o => !only.length || only.includes(o.id)).map(o => ({ id: o.name, slot: Object.values(o.wear).join(' + '), wear: o.wear }))
+  : ACCESSORIES.filter(a => !only.length || only.includes(a.id));
 const cv = document.getElementById('c'), c = cv.getContext('2d');
 await document.fonts.load('700 20px Fredoka').catch(() => {});
 const TILE = 'sky.horizon', TW = 200, TH = 230, COLS = 2, CELL_W = 940, CELL_H = TH + 62, TOP = 120;
 const label = (x, y, text, size, weight = 600, fill = 'shade.ink', align = 'left') => { c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); };
 const tile = () => { const o = document.createElement('canvas'); o.width = TW; o.height = TH; const g = o.getContext('2d'); g.fillStyle = color(TILE); g.fillRect(0, 0, TW, TH); return [o, g]; };
-const lookOf = (a) => ({ ...CUBO, wear: { [a.slot]: a.id } });
+const lookOf = (a) => ({ ...CUBO, wear: a.wear ? { ...a.wear } : { [a.slot]: a.id } });
 
 function twoD(a){ const [o, g] = tile(); body(g, TW / 2, TH * 0.9, TH * 0.6, lookOf(a), 0, 'stand'); return o; }
 function ninja(a){ const [o, g] = tile(); drawSide(g, TW / 2 - 10, TH * 0.9, TH * 0.6, lookOf(a), 'run', 0.1, { fx: false }); return o; }
@@ -46,14 +50,14 @@ function threeD(a, view){
 
 cv.width = 40 + COLS * CELL_W; cv.height = TOP + Math.ceil(items.length / COLS) * (CELL_H + 12) + 20;
 c.fillStyle = color('shade.paper'); c.fillRect(0, 0, cv.width, cv.height);
-label(30, 56, 'What Cubo wears, in every kind of game', 38, 700);
+label(30, 56, outfits ? 'Cubo\'s outfits, in every kind of game' : 'What Cubo wears, in every kind of game', 38, 700);
 label(30, 96, 'Each item: the 2D Cubo (menus, 2D games), the 3D Cubo from the front and from behind, and Ninja Course\'s Cubo.', 20, 500, 'shade.inkSoft');
 const missing = [];
 items.forEach((a, i) => {
   const x = 20 + (i % COLS) * CELL_W, y = TOP + Math.floor(i / COLS) * (CELL_H + 12);
   c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(x, y, CELL_W - 20, CELL_H, 16); c.fill();
   label(x + 18, y + 36, a.id, 24, 700); label(x + CELL_W - 40, y + 36, a.slot === 'face' ? 'eyes' : a.slot, 18, 600, 'shade.inkSoft', 'right');
-  if (!MODELS3D[a.id]) missing.push(a.id);
+  if (!a.wear && !MODELS3D[a.id]) missing.push(a.id);
   [['2D', twoD(a)], ['3D front', threeD(a, 'front')], ['3D back', threeD(a, 'back')], ['Ninja', ninja(a)]].forEach(([k, im], j) => {
     const tx = x + 14 + j * (TW + 22), ty = y + 50; c.drawImage(im, tx, ty);
     label(tx + 8, ty + 22, k, 15, 700, 'shade.inkSoft');
