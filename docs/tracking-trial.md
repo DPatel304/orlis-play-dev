@@ -181,4 +181,5 @@ Exact hands needs MediaPipe's hand model, `hand_landmarker.task` (the float16 mo
   and save it as `app/public/models/hand_landmarker.task`. It does not have to be unpacked.
 - **Without the file:** when the app runs from its own files (`/wasm/...` is there) it looks for `/models/hand_landmarker.task` first and, if that is missing or will not load, asks the CDN
   for the URL above the first time Exact hands is on (a few seconds; needs the internet). If neither works the readout says `hands unavailable` and nothing else changes.
+- **The Windows app does not carry it** (2026-12-17, to keep app updates light): with Exact hands on, the TV fetches it from the CDN as above. `npm run dev` still uses the local copy.
 - The app tries the graphics chip first and falls back to the processor, as the body model does.

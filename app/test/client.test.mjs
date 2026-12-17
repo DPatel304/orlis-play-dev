@@ -184,3 +184,10 @@ test('no music for now: the home screen and the games start none (sounds stay), 
   assert.match(src, /start\(\)\{\n    if \(!MUSIC\.on \|\| ambT\) return;/, 'the home screen\'s chords wait for it');
   assert.match(src, /start\(kind = null\)\{\n    if \(!MUSIC\.on\) return;/, 'and so does a game\'s band');
 });
+
+test('lighter updates: the app carries one build of the tracking engine and no optional hand model', () => {
+  const web = read('build-web.mjs');
+  for (const f of ['vision_wasm_module_internal.wasm', 'vision_wasm_nosimd_internal.wasm']) assert.ok(web.includes(`'${f}'`), `${f} left out of the app`);
+  assert.ok(web.includes("rmSync('client/dist/models/hand_landmarker.task'"), 'the Exact hands model comes from the CDN when switched on');
+  assert.ok(web.includes("'wasm/vision_wasm_internal.wasm'"), 'the one build the app loads is still checked for');
+});
