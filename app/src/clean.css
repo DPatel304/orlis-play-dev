@@ -78,7 +78,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 
 /* ---------- the Season window (the power-on intro's second half, ui/intro.js; the owner, 2026-12-17): the paper opens like two doors onto Home's season, and the logo floats up and away ---------- */
 .launchveil.bootveil .lscene{ z-index:1; }
-.launchveil.bootveil.opening{ background:transparent; pointer-events:none; --cam:3.2s; --doors:1s; }
+.launchveil.bootveil.opening{ background:transparent; pointer-events:none; --cam:1.8s; --doors:.8s; }
 .launchveil.bootveil.opening::before,.launchveil.bootveil.opening::after{ content:''; position:absolute; top:0; bottom:0; width:50.5%; z-index:0; background:var(--paper);
   animation:introdoorl var(--doors) cubic-bezier(.6,0,.25,1) forwards; }
 .launchveil.bootveil.opening::before{ left:0; box-shadow:calc(var(--u)*.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }

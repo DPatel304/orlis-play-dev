@@ -203,3 +203,4 @@ Date: YYYY-MM-DD
 | 0183 | Kids dress Cubo in a mix-and-match mirror (a card a spot, the outfits, a dice), opened from the closet's Outfits group | Accepted |
 | 0184 | The power-on intro opens like a window onto Home's season (about 10 seconds) | Accepted |
 | 0185 | The power-on intro always plays in full | Accepted |
+| 0186 | The power-on intro is about 6 seconds | Accepted |
