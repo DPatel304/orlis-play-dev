@@ -1,7 +1,7 @@
 /* The mix-and-match mirror (decision 0183; the owner picked it from four ways for a child to choose Cubo's outfits, 2026-12-17). Opened from the closet's Outfits
    group (its first tile). Cubo stands in a big wooden mirror in the middle, waving, in what he wears; round him a card for each spot (hat and eyes on the left, neck
    and back on the right) shows what is on that spot, with arrows either side: Left and Right (or the arrows, or OK) go through the spot's things and he wears each
-   one at once. Along the bottom the outfits (ui/outfits.js) dress him in a whole look in one pick, and the dice in the middle is a surprise: a random outfit or a
+   one at once. Along the bottom the outfits (ui/outfits.js), a pack at a time (arrows at the row's ends turn to the next pack), dress him in a whole look in one pick, and the dice in the middle is a surprise: a random outfit or a
    random mix. Everything is kept on the child's profile as it changes (gifts.js wear). Back (the pill top left, or the remote's Back) goes back to the closet; Done goes home.
 
    A spot's things: nothing, then what every family has from the start (the closet's hats, every outfit's pieces), then what the family has opened (the wardrobe), so a
@@ -14,7 +14,7 @@ import { button, onPick } from './cursor.js';
 import { remote } from './remote.js';
 import { sfx } from '../audio/sound.js';
 import { cuboFigure, body } from './avatar-art.js';
-import { OUTFITS, outfitOf, wearingOutfit, outfitItems } from './outfits.js';
+import { OUTFITS, PACKS, outfitOf, wearingOutfit, outfitItems } from './outfits.js';
 import { wear, wardrobe } from './gifts.js';
 import { ACCESSORIES, icon, hatHeight } from './accessories.js';
 import { CUBO } from './look.js';
@@ -101,18 +101,37 @@ export function openMirror({ profile = null, colour = 'sky', worn: start = {}, h
   }
 
   /* ---------- the outfits along the bottom, the dice in the middle ---------- */
+  /* one pack at a time (the row holds about ten); with more than one pack, an arrow at each end of the row turns to the next pack (round and round), and dots under it say which */
   const row = h('div', 'mrrow'); s.appendChild(row);
-  const half = Math.ceil(OUTFITS.length / 2);
-  const tiles = [];
   const dice = onPick(button(DICE(), 'mrdice'), () => surprise()); dice.setAttribute('aria-label', 'surprise me');
-  OUTFITS.forEach((o, i) => {
-    if (i === half) row.appendChild(dice);
-    const el = button(TICK, 'mroutfit'), cv = h('canvas', 'mricon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv);
-    el.setAttribute('aria-label', o.name); el.setAttribute('data-outfit', o.id); el.style.setProperty('--i', i);
-    onPick(el, () => dress(o.id));
-    row.appendChild(el); tiles.push({ el, o, cv });
-  });
-  /* the row, left to right, as the remote goes along it */
+  const paged = PACKS.length > 1;
+  const pageBtn = (d) => { const b = onPick(button(CHEV(d), `mrpage mrpage${d < 0 ? 'prev' : 'next'}`), () => showPack(pack + d)); b.setAttribute('aria-label', d < 0 ? 'the pack before' : 'the next pack'); return b; };
+  const prev = paged ? pageBtn(-1) : null, next = paged ? pageBtn(1) : null;
+  const dots = h('div', 'mrdots'); dots.setAttribute('aria-hidden', 'true');
+  if (paged){ PACKS.forEach(() => dots.appendChild(h('span', 'mrdot'))); s.appendChild(dots); }
+  let tiles = [], pack = -1;
+  function showPack(i, { quiet = false } = {}){
+    const n = PACKS.length, to = ((i % n) + n) % n;
+    if (to === pack && tiles.length) return;
+    pack = to; row.textContent = '';
+    const list = PACKS[pack].outfits.map(outfitOf).filter(Boolean), half = Math.ceil(list.length / 2);
+    tiles = list.map((o, k) => {
+      const el = button(TICK, 'mroutfit'), cv = h('canvas', 'mricon'); cv.setAttribute('aria-hidden', 'true'); (el.querySelector('.lbl') || el).appendChild(cv);
+      el.setAttribute('aria-label', o.name); el.setAttribute('data-outfit', o.id); el.style.setProperty('--i', k);
+      onPick(el, () => dress(o.id));
+      return { el, o, cv };
+    });
+    if (prev) row.appendChild(prev);
+    tiles.forEach((t, k) => { if (k === half) row.appendChild(dice); row.appendChild(t.el); });
+    if (!tiles.length || half >= tiles.length) row.appendChild(dice);
+    if (next) row.appendChild(next);
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === pack));
+    if (!still && !quiet){ row.classList.remove('flip'); void row.offsetWidth; row.classList.add('flip'); }
+    mark();
+    requestAnimationFrame(drawTiles);
+    if (!quiet) sfx.nav && sfx.nav();
+  }
+  /* the row, left to right, as the remote goes along it (the page arrows at its ends) */
   const line = () => [...row.children];
 
   function dress(id){
@@ -134,6 +153,9 @@ export function openMirror({ profile = null, colour = 'sky', worn: start = {}, h
       if (!Object.keys(next).length) next.hat = options('hat')[1];
     }
     set(next);
+    /* an outfit from the other pack: the row turns to it, so its tick shows */
+    const o = wearingOutfit(worn), pi = o ? PACKS.findIndex(p => p.outfits.includes(o.id)) : -1;
+    if (pi >= 0 && pi !== pack) showPack(pi, { quiet: true });
     if (!still){ dice.classList.remove('roll'); void dice.offsetWidth; dice.classList.add('roll'); }
     sfx.pop ? sfx.pop(0.6, 0) : sfx.select && sfx.select();
   }
@@ -171,6 +193,8 @@ export function openMirror({ profile = null, colour = 'sky', worn: start = {}, h
   const mark = () => { const o = wearingOutfit(worn); tiles.forEach(t => t.el.classList.toggle('mrworn', t.o === o)); };
   function paint(){ drawGlass(); drawCards(); mark(); }
   const tick = setInterval(drawGlass, 125);
+  /* the pack he wears an outfit from, or the first */
+  showPack(Math.max(0, PACKS.findIndex(p => { const o = wearingOutfit(worn); return o && p.outfits.includes(o.id); })), { quiet: true });
   paint();
   requestAnimationFrame(() => { drawGlass(); drawCards(); drawTiles(); });
 
@@ -181,17 +205,17 @@ export function openMirror({ profile = null, colour = 'sky', worn: start = {}, h
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('remote'); remote.lastKey++; };
     const go = (el) => { stop(); remote.mark(el); sfx.nav && sfx.nav(); el.dispatchEvent(new CustomEvent('remotefocus')); };
     const card = cards.find(c => c.el === cur), at = (col, r) => cards.find(c => c.col === col && c.row === r);
-    const L = line(), li = L.indexOf(cur);
+    const L = line(), li = L.indexOf(cur), di = L.indexOf(dice);
     /* a spot's card: Left and Right go through its things; Up and Down go along its side, from the top to Closet or Done, from the bottom to the outfits */
     if (card){
       if (k === 'ArrowLeft' || k === 'ArrowRight'){ stop(); turn(card.spot, k === 'ArrowLeft' ? -1 : 1); return; }
       if (k === 'ArrowUp'){ go(card.row ? at(card.col, 0).el : card.col ? done : back); return; }
-      if (k === 'ArrowDown'){ go(card.row ? L[card.col ? Math.min(L.length - 1, half + 1) : Math.max(0, half - 1)] : at(card.col, 1).el); return; }
+      if (k === 'ArrowDown'){ go(card.row ? L[card.col ? Math.min(L.length - 1, di + 1) : Math.max(0, di - 1)] : at(card.col, 1).el); return; }
     }
     /* the row: Left and Right along it (it stops at its ends); Up to the card on that side (the dice goes to the left one: where Down from it came) */
     if (li >= 0){
       if (k === 'ArrowLeft' || k === 'ArrowRight'){ const to = L[li + (k === 'ArrowLeft' ? -1 : 1)]; if (to) go(to); else stop(); return; }
-      if (k === 'ArrowUp'){ go(at(li > half ? 1 : 0, 1).el); return; }
+      if (k === 'ArrowUp'){ go(at(li > di ? 1 : 0, 1).el); return; }
       if (k === 'ArrowDown'){ stop(); return; }
     }
     if (cur === back && k === 'ArrowDown'){ go(at(0, 0).el); return; }
@@ -213,6 +237,6 @@ export function openMirror({ profile = null, colour = 'sky', worn: start = {}, h
     setTimeout(() => s.remove(), still ? 200 : 320);
     then({ ...worn });
   }
-  s.__mirror = { get worn(){ return { ...worn }; }, cards, tiles, dice, line, turn, dress, surprise, options, close: () => close(onBack), done: () => close(onDone), get closed(){ return closed; }, get rolls(){ return rolls; } };
+  s.__mirror = { get worn(){ return { ...worn }; }, cards, get tiles(){ return tiles; }, dice, prev, next, showPack, get pack(){ return pack; }, line, turn, dress, surprise, options, close: () => close(onBack), done: () => close(onDone), get closed(){ return closed; }, get rolls(){ return rolls; } };
   return s;
 }

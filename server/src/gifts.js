@@ -24,11 +24,14 @@ export const ITEMS = [
 ];
 /* the closet's hats (0175): every family has these (all fourteen hats) from the start, gifts or not; the same list as app/src/ui/closet.js CLOSET_HATS */
 export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones', 'antenna-boppers'];
-/* the first outfit pack (app/src/ui/outfits.js OUTFITS: the same outfits, each with the same pieces): every family's from the start, so a child can wear an
+/* the outfit packs (app/src/ui/outfits.js OUTFITS: the same outfits, each with the same pieces): every family's from the start, so a child can wear an
    outfit's pieces without the gifts, as the closet's hats */
 export const OUTFITS = {
   pirate: ['pirate-hat', 'neckerchief', 'parrot'], superhero: ['hero-mask', 'cape'], space: ['antenna-boppers', 'star-glasses', 'jetpack'], dino: ['dino-hood', 'dino-tail'],
-  chef: ['chef-hat', 'apron'], wizard: ['wizard-hat', 'round-glasses', 'scarf', 'cape'], cowboy: ['cowboy-hat', 'neckerchief'], beach: ['sun-hat', 'square-shades', 'flower-lei', 'shell-backpack']
+  chef: ['chef-hat', 'apron'], wizard: ['wizard-hat', 'round-glasses', 'scarf', 'cape'], cowboy: ['cowboy-hat', 'neckerchief'], beach: ['sun-hat', 'square-shades', 'flower-lei', 'shell-backpack'],
+  /* the second pack */
+  party: ['party-hat', 'heart-glasses', 'bow-tie'], fairy: ['leaf-crown', 'butterfly-wings'], viking: ['viking-helmet', 'medal', 'cape'], snow: ['beanie', 'scarf'],
+  diver: ['snorkel-mask', 'shell-backpack'], magician: ['top-hat', 'bow-tie', 'cape'], dj: ['headphones', 'square-shades', 'medal'], inventor: ['propeller-cap', 'round-glasses', 'tie']
 };
 /* what every family can wear from the start: the closet's hats and every outfit's pieces */
 export const CLOSET_FREE = [...new Set([...CLOSET_HATS, ...Object.values(OUTFITS).flat()])];

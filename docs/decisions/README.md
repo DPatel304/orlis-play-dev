@@ -206,3 +206,4 @@ Date: YYYY-MM-DD
 | 0186 | The power-on intro is about 6 seconds | Accepted |
 | 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted |
 | 0188 | Home appears all at once | Accepted |
+| 0189 | Cubo's second outfit pack (eight more, from library pieces, every family's); the mirror's row shows a pack at a time | Accepted |
