@@ -235,7 +235,7 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
   try {
     page.openCubo();
     const c = q(ui, '.closet'), k = c.__closet;
-    const { OUTFITS, outfitOf, wearingOutfit } = await import('../src/ui/outfits.js');
+    const { OUTFITS, PACKS, outfitOf, wearingOutfit } = await import('../src/ui/outfits.js');
     const { spotOptions } = await import('../src/ui/mirror.js');
     k.showGroup(GROUPS[2]);
     const mt = qa(c, '.cltile')[0];
@@ -246,12 +246,21 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
     const M = m.__mirror;
     assert.deepEqual(M.cards.map(x => x.spot), ['hat', 'face', 'neck', 'back']);
     assert.equal(remote.cur, M.cards[0].el, 'the light starts on the hat');
-    assert.equal(M.tiles.length, OUTFITS.length);
-    assert.deepEqual(M.line().map(b => b.getAttribute('aria-label')), [...OUTFITS.slice(0, 4).map(o => o.name), 'surprise me', ...OUTFITS.slice(4).map(o => o.name)], 'the dice in the middle of the outfits');
+    /* a pack at a time: the first pack's eight, the dice in their middle, the arrows to the other pack at the ends */
+    const names = (p) => PACKS[p].outfits.map(id => outfitOf(id).name);
+    assert.equal(PACKS.length, 2, 'two packs (the second, 2026-12-17)');
+    assert.equal(M.pack, 0);
+    assert.deepEqual(M.line().map(b => b.getAttribute('aria-label')), ['the pack before', ...names(0).slice(0, 4), 'surprise me', ...names(0).slice(4), 'the next pack'], 'the dice in the middle of the outfits');
+    M.next.dispatchEvent(new CustomEvent('pick'));
+    assert.equal(M.pack, 1);
+    assert.deepEqual(M.tiles.map(t => t.el.getAttribute('aria-label')), names(1), 'the next pack\'s outfits');
+    M.next.dispatchEvent(new CustomEvent('pick'));
+    assert.equal(M.pack, 0, 'round and round');
     /* a spot's things: nothing, the closet's hats in its order, then the rest every family has (the outfits' pieces) */
     assert.deepEqual(spotOptions('hat', { hats: CLOSET_HATS }), ['none', ...CLOSET_HATS]);
-    assert.deepEqual(spotOptions('neck', { hats: CLOSET_HATS }), ['none', 'scarf', 'flower-lei', 'neckerchief', 'apron']);
-    assert.ok(spotOptions('neck', { hats: CLOSET_HATS, have: ['bow-tie'] }).includes('bow-tie'), 'a gift the family opened is in the mirror too');
+    assert.deepEqual(spotOptions('neck', { hats: CLOSET_HATS }), ['none', 'bow-tie', 'scarf', 'tie', 'medal', 'flower-lei', 'neckerchief', 'apron'], 'every neck piece, all in an outfit now');
+    assert.ok(!spotOptions('face', { hats: CLOSET_HATS }).includes('cat-eye-glasses'), 'a piece in no outfit and not a closet hat: not yet');
+    assert.ok(spotOptions('face', { hats: CLOSET_HATS, have: ['cat-eye-glasses'] }).includes('cat-eye-glasses'), 'a gift the family opened is in the mirror too');
     /* Right on the hat: the first hat, on him at once; Left goes back to nothing */
     pressIn('ArrowRight');
     assert.equal(M.worn.hat, CLOSET_HATS[0]);
@@ -269,6 +278,7 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
     assert.equal(remote.cur.getAttribute('aria-label'), OUTFITS[3].name, 'Down from the eyes: the outfit next to the dice');
     pressIn('ArrowRight');
     assert.equal(remote.cur, M.dice);
+    assert.equal(remote.cur.getAttribute('aria-label'), 'surprise me');
     pressIn('ArrowRight'); pressIn('ArrowUp');
     assert.equal(remote.cur, M.cards[3].el, 'Up from the right half: the back');
     pressIn('ArrowUp'); pressIn('ArrowUp');
@@ -285,6 +295,11 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
     M.surprise(() => r.shift());
     assert.notEqual(wearingOutfit(M.worn), outfitOf('chef'), 'another outfit');
     assert.ok(wearingOutfit(M.worn));
+    r = [0.1, 0.99];
+    M.surprise(() => r.shift());
+    assert.equal(wearingOutfit(M.worn).pack, 'dress-up-2', 'an outfit of the second pack');
+    assert.equal(M.pack, 1, 'the row turns to its pack');
+    assert.ok(M.tiles.some(t => t.el.classList.contains('mrworn')), 'and ticks it');
     for (let i = 0; i < 30; i++){ M.surprise(); assert.ok(Object.keys(M.worn).length > 0); }
     /* Closet: back in the closet, on the mirror's tile, wearing it; kept on the profile */
     const now = M.worn;
