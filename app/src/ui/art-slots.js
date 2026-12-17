@@ -15,6 +15,7 @@
 
 import { setPaintedSun } from '../games/assets/props.js';
 import { drawLog } from './draw-log.js';
+import { newCanvas } from './draw-cache.js';
 
 let FOUND = {};
 try { FOUND = import.meta.glob('../art/pilot/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FOUND = {}; }   /* (Node, or a Store game bundled without Vite: no glob, no pictures, the code art) */
@@ -63,11 +64,59 @@ if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window._
 
 const pics = {};
 let loading = false;
+/* A downloaded game, in its sealed frame (ui/sandbox.js), has no files to load: the app hands it the pictures' bytes (givePictureFiles) and
+   each is opened the first time the game asks for it (lazy), so a game holds only the pictures it draws. */
+let lazy = false;
+const opening = new Set();
 function loadOne(name){
-  if (!hasDom) return;
   if (name[0] === '='){ const d = DERIVED[name.slice(1)], f = d && chosen(d.from); if (f) loadOne(f); return derive(); }
   if (pics[name] || !FILES[name]) return;
+  if (lazy){
+    if (opening.has(name) || typeof createImageBitmap !== 'function') return;
+    opening.add(name);
+    createImageBitmap(FILES[name]).then((im) => { pics[name] = im; derive(); }, () => {});
+    return;
+  }
+  if (!hasDom) return;
   const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; derive(); }; im.src = FILES[name];
+}
+/* The app's side: every slot's picture as it is drawn on this screen (the owner's picks kept), as bytes to hand a sealed game. Fetched once
+   and kept; {} when the code art is on or there is nothing to fetch. */
+let filesOnce = null;
+export function pictureFiles(){
+  if (!hasDom || mode !== 'ai' || typeof fetch !== 'function') return Promise.resolve({});
+  return (filesOnce ||= (async () => {
+    const out = {};
+    await Promise.all(Object.keys(SLOTS).map(async (slot) => {
+      const f = chosen(slot); if (!f || f[0] === '=' || !FILES[f]) return;
+      try { const r = await fetch(FILES[f]); if (r.ok) out[slot] = await r.blob(); } catch { /* (that one stays code art) */ }
+    }));
+    filesGot = out;
+    return out;
+  })().catch(() => { filesOnce = null; return {}; }));
+}
+/* the same, when it can be had at once: {} with nothing to give, the pictures once fetched, else null (pictureFiles() then) */
+let filesGot = null;
+export function picturesNow(){
+  if (!hasDom || mode !== 'ai' || typeof fetch !== 'function') return {};
+  if (!filesOnce) pictureFiles();
+  return filesGot;
+}
+/* The sealed game's side: the pictures the app handed over, by slot ({ slot: Blob }). From then on the game draws the painted pieces, as
+   built-in games do. Names only ever arrive here from the app. */
+export function givePictureFiles(files){
+  if (!files || typeof files !== 'object') return 0;
+  let n = 0;
+  for (const [slot, blob] of Object.entries(files)){
+    if (typeof slot !== 'string' || !blob || typeof blob !== 'object' || typeof blob.size !== 'number') continue;
+    FILES[slot] = blob; SLOTS[slot] = [slot]; n++;
+  }
+  if (n){ lazy = true; mode = 'ai'; }
+  return n;
+}
+/* (in a downloaded game's worker: where the runtime, kit/runtime/main.js, hands over the pictures the app sends) */
+if (!hasDom && typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof importScripts === 'function'){
+  try { Object.defineProperty(self, '__orlisGivePictures', { value: givePictureFiles, writable: false, configurable: false }); } catch {}
 }
 /* make each recoloured slot from its picture once that has loaded (again if the picture it comes from was swapped) */
 const madeFrom = {};
@@ -85,8 +134,10 @@ function load(){
 if (mode === 'ai') load();
 
 /* is the pilot art on, and (when id is given) is that picture ready to draw? */
-export const aiOn = (id) => mode === 'ai' && (!id || !!pics[chosen(id)]);
-export const pic = (id) => (mode === 'ai' ? pics[chosen(id)] || null : null);
+export const aiOn = (id) => mode === 'ai' && (!id || !!pics[chosen(id)] || (lazy && opens(id)));
+export const pic = (id) => (mode === 'ai' ? pics[chosen(id)] || (lazy && opens(id)) || null : null);
+/* (a sealed game: asked for a picture not open yet, it starts opening it; the code art draws until it is) */
+function opens(id){ const f = chosen(id); if (f) loadOne(f); return false; }
 
 /* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it) } */
 export function drawPic(c, id, x, y, h, o = {}){
@@ -118,7 +169,7 @@ export function springPixel(r, g, b, a = 255){
   return [r + (R * 255 - r) * fol, g + (G * 255 - g) * fol, b + (B * 255 - b) * fol].map(Math.round);
 }
 function toSpring(im){
-  const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+  const cv = newCanvas(im.width, im.height);
   const t = cv.getContext('2d'); t.drawImage(im, 0, 0);
   const d = t.getImageData(0, 0, cv.width, cv.height), p = d.data;
   for (let i = 0; i < p.length; i += 4){ if (!p[i + 3]) continue; const [r, g, b] = springPixel(p[i], p[i + 1], p[i + 2], p[i + 3]); p[i] = r; p[i + 1] = g; p[i + 2] = b; }
@@ -133,7 +184,7 @@ export function tinted(id, col){
   const im = pic(id); if (!im) return null;
   const key = chosen(id) + '|' + col; let cv = tints.get(key);
   if (!cv){
-    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    cv = newCanvas(im.width, im.height); if (!cv) return null;
     const t = cv.getContext('2d');
     t.drawImage(im, 0, 0);
     t.globalCompositeOperation = 'multiply'; t.fillStyle = col; t.fillRect(0, 0, cv.width, cv.height);
@@ -151,7 +202,7 @@ export function recoloured(id, col){
   const im = pic(id); if (!im) return null;
   const key = chosen(id) + '|' + col; let cv = recols.get(key);
   if (!cv){
-    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    cv = newCanvas(im.width, im.height); if (!cv) return null;
     const t = cv.getContext('2d'); t.drawImage(im, 0, 0);
     try {
       const d = t.getImageData(0, 0, cv.width, cv.height), p = d.data;

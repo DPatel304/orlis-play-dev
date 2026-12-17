@@ -21,6 +21,7 @@ import { POSE_NAMES } from '../games/figure.js';
 import { voice } from '../audio/voice.js';
 import { sfx, music, ambience, isQuiet } from '../audio/sound.js';
 import { handsMode } from './handsmode.js';
+import { pictureFiles, picturesNow } from './art-slots.js';
 
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:";
 const BANKS = { sfx, music, ambience };
@@ -102,7 +103,17 @@ class Round {
     this.started = false; this.n = n;
   }
   _hear(m){
-    if (m.t === 'ready' && !this.started){ this.started = true; this.box.send({ t: 'create', n: this.n, hands: handsMode() }); }
+    /* (the painted pictures go in first, so the game draws them as built-in games do; then the round) */
+    if (m.t === 'ready' && !this.started){
+      const go = (files) => {
+        if (this.closed) return;
+        if (files && Object.keys(files).length) this.box.send({ t: 'art', files });
+        this.started = true; this.box.send({ t: 'create', n: this.n, hands: handsMode() });
+      };
+      /* (at once when they are already fetched, or there are none to give: the code art on, or no page) */
+      const now = picturesNow();
+      if (now) go(now); else { this.started = 'art'; pictureFiles().then(go); }
+    }
     else if (m.t === 'frame'){
       this.waiting = false; this.askedAt = 0;
       if (this.bitmap && this.bitmap.close) this.bitmap.close();
@@ -119,7 +130,7 @@ class Round {
     this.dt += dt;
     /* stopped answering (an endless loop, a crash the frame never reported): the round ends as failed and the frame goes, which ends its worker */
     if (this.waiting && this.askedAt && !this.failed && now() - this.askedAt > STALL_MS){ this.failed = 'the game stopped answering'; this.waiting = false; this.box.close(); return; }
-    if (!this.started || this.waiting || this.failed) return;            /* still busy with the last one: it gets the time next */
+    if (this.started !== true || this.waiting || this.failed) return;            /* still busy with the last one: it gets the time next */
     this.waiting = true; this.askedAt = now();
     this.box.send({ t: 'frame', dt: this.dt, W, H, pose: snapshot(this.fake), hands: handsMode(), step: kind === 'step', outro: kind === 'outro' });
     this.dt = 0;
@@ -144,7 +155,7 @@ class Round {
     return h && typeof h === 'object' ? { score: [], ...h } : { score: [0, 0, 0, 0], hideScore: true };
   }
   value(){ const v = this.state && this.state.value; return typeof v === 'number' ? v : 0; }
-  close(){ this.box.close(); if (this.bitmap && this.bitmap.close) this.bitmap.close(); }
+  close(){ this.closed = true; this.box.close(); if (this.bitmap && this.bitmap.close) this.bitmap.close(); }
 }
 
 /* A game from the Store, made ready: its code started once in a frame, to

@@ -9,7 +9,7 @@
    The glow and the shadow are baked once (draw-cache sprites) and laid down scaled; the richer picture is made once per slot. Palette
    names only (sky.sun for the glow, shade.shadow for the shadow). */
 import { alpha } from '../games/assets/palette.js';
-import { sprite } from './draw-cache.js';
+import { sprite, newCanvas } from './draw-cache.js';
 import { pic } from './art-slots.js';
 import { drawLog } from './draw-log.js';
 
@@ -42,8 +42,7 @@ const rich = new Map();
 function richer(id){
   const im = pic(id); if (!im) return null;
   const k = rich.get(id); if (k && k.src === im) return k.cv;
-  if (typeof document === 'undefined') return im;
-  const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+  const cv = newCanvas(im.width, im.height); if (!cv) return im;
   const g = cv.getContext && cv.getContext('2d'); if (!g || !('filter' in g)) return im;
   g.filter = 'saturate(1.3) contrast(1.06)'; g.drawImage(im, 0, 0);
   rich.set(id, { src: im, cv });

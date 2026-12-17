@@ -67,3 +67,37 @@ test('the frozen games play through the worker unchanged: ready, then a picture 
     assert.ok(frames.every(m => m.bitmap === 'bitmap'), 'each with its picture');
   }
 });
+
+/* Packaged games get the painted pictures (the owner, 2026-12-17: a game added or updated arrives through Home, no app update, and looks like a
+   built-in one): the app hands the worker the pictures' bytes before the round, the game draws the painted piece, and a canvas to bake on
+   (an OffscreenCanvas) is there for the kit's sprites, tints and glows. */
+test('a packaged game draws the painted pictures the app hands it, and can bake sprites', { timeout: 30000 }, async () => {
+  const lib = await bundleLib();
+  const game = `const { kit, run } = self.__orlisKit;
+    run({ id: 'probe', name: 'Probe', create(){ let said = 0; return { step(){}, draw(c, W, H){
+      const drew = kit.drawPic(c, 'sun', W / 2, H / 2, H / 2), unknown = kit.drawPic(c, 'not-a-slot', 0, 0, 10);
+      if (drew && !said){ said = 1; parent.postMessage({ t: 'probe', drew, unknown, doc: typeof document, sprite: !!kit.sprite('probe|t', 8, 8, (g) => { g.fillRect(0, 0, 8, 8); }) }, '*'); }
+    } }; } });`;
+  const sun = [...readFileSync(new URL('../src/art/pilot/sun.webp', import.meta.url))];
+  await page.evaluate((bytes) => { delete window.__s; window.__sun = new Blob([new Uint8Array(bytes)], { type: 'image/webp' }); }, sun);
+  const script = `if (!window.__s && heard.some(m => m.t === 'ready')){ window.__s = 1; send({ t: 'art', files: { sun: window.__sun } }); send({ t: 'create', n: 1 }); }
+    else if (window.__s && t < 2500){ send({ t: 'frame', dt: 0.02, W: 320, H: 180, pose: null, step: true }); }`;
+  const res = await run(srcdocFor(lib + '\n' + game), 3000, script);
+  assert.deepEqual(res.heard.filter(m => m.t === 'error'), [], 'no errors');
+  const p = res.heard.find(m => m.t === 'probe');
+  assert.ok(p, 'the game drew the painted sun: ' + JSON.stringify(res.heard.filter(m => m.t !== 'frame').slice(0, 5)));
+  assert.equal(p.unknown, false, 'a slot the app did not hand over stays code art');
+  assert.equal(p.sprite, true, 'sprites bake on an OffscreenCanvas');
+});
+
+test('without the pictures (the code art on), a packaged game still plays, with the code art', { timeout: 30000 }, async () => {
+  const lib = await bundleLib();
+  const game = `const { kit, run } = self.__orlisKit;
+    run({ id: 'probe', name: 'Probe', create(){ let n = 0; return { step(){}, draw(c, W, H){ if (++n === 5) parent.postMessage({ t: 'probe', drew: kit.drawPic(c, 'sun', 1, 1, 1) }, '*'); } }; } });`;
+  await page.evaluate(() => { delete window.__s; });
+  const script = `if (!window.__s && heard.some(m => m.t === 'ready')){ window.__s = 1; send({ t: 'create', n: 1 }); }
+    else if (window.__s && t < 1500){ send({ t: 'frame', dt: 0.02, W: 320, H: 180, pose: null, step: true }); }`;
+  const res = await run(srcdocFor(lib + '\n' + game), 2000, script);
+  const p = res.heard.find(m => m.t === 'probe');
+  assert.ok(p, 'it played'); assert.equal(p.drew, false, 'the code art');
+});

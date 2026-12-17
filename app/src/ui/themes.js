@@ -10,7 +10,7 @@
 import { color } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
-import { sprite, vband } from './draw-cache.js';
+import { sprite, vband, newCanvas } from './draw-cache.js';
 
 export const THEMES = {
   /* Spring: Apple Catch's meadow (2026-12-11): a soft far ridge, the trees along one gentle rise, a plain meadow in front */
@@ -71,10 +71,9 @@ export const themeOn = (name) => !!THEMES[name] && needs(THEMES[name]).every(id 
 export const MUTE = { grey: 0.45, haze: 0.35 };
 const muted = new Map();
 function mutedOf(im){
-  if (typeof document === 'undefined') return null;
   let cv = muted.get(im);
   if (!cv){
-    cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    cv = newCanvas(im.width, im.height); if (!cv) return null;
     const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
     g.drawImage(im, 0, 0);
     g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);

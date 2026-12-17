@@ -3,7 +3,8 @@
    The game lives in a sealed frame - no internet, no storage, nothing of
    the app's - and talks to the app only through these messages:
 
-     app -> game   create { n }                  start a round for n players
+     app -> game   art    { files }              the painted pictures' bytes, by slot (before create; none when the code art is on)
+                   create { n }                  start a round for n players
                    frame  { dt, W, H, pose, hands, step, outro }
                                                  (step it,) draw it, send it back
      game -> app   ready  { meta }               its name, round length, music...
@@ -46,6 +47,9 @@ export function run(game){
     if (e.source !== parent) return;
     const m = e.data || {};
     try {
+      /* (the pictures go to the kit's art slots when the game uses them: ui/art-slots.js leaves its door here; a game that draws no
+         painted piece does not carry that module, and has nothing to give them to) */
+      if (m.t === 'art'){ const give = self.__orlisGivePictures; if (typeof give === 'function') give(m.files); return; }
       if (m.t === 'create'){ if (m.hands) setHandsMode(m.hands); inst = game.create(m.n); outroDone = false; return; }
       if (m.t === 'frame' && inst){
         applyPose(m.pose);
