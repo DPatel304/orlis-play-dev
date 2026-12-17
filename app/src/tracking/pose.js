@@ -15,7 +15,7 @@ import { steadyFilter, led } from './steady.js';
 import { sureness, quieted } from './unseen.js';
 import { newCalm, calmSample, calmPalm, calmHeld, calmDraw, calmPoint, calmInfo, palmWeight } from './calm.js';
 import { frameRateIdeal, describeTrack, fpsPlan, exposurePlan, MIN_LOOK_GAP_MS } from './camera.js';
-import { meanLuminance, estimateLight } from './lighting.js';
+import { meanLuminance, estimateLight, verdict as lightVerdict } from './lighting.js';
 import { shapeOf, learnShape, shapeDistance, shapeCost, bestAssignment, Hold, SHAPE_REJOIN, SHAPE_MIN_N, SHAPE_FAST_MS, SHAPE_SLOW_MS, MEMORY_MS, HOLD_ON, HOLD_OFF, HOLD_MAX_S, HOLD_OVER, HOLD_TOUCH, HOLD_MARGIN } from './shape.js';
 
 /* (the names of the body's points, the skeleton, and the players' colours:
@@ -733,7 +733,23 @@ export const pose = {
     if (this.on && this.video){ this._close(); await this._open(twoCamIds().a, true); this._twoOpen().catch(() => {}); }
     return twoCamIds();
   },
-  twoCamCalibrate(){ if (!this.twocam) return false; this.twocam.startCalibration(performance.now()); return true; },
+  twoCamCalibrate(secs){ if (!this.twocam) return false; this.twocam.startCalibration(performance.now(), secs); return true; },
+  /* Place camera 2 (ui/place-two.js): is camera 2 facing a bright window or lamp? A small copy of B's picture (64 px wide) is read into a few
+     brightness numbers and dropped at once - never shown, sent or kept (decisions 0011, 0044). 'backlit', 'dark', 'ok', or null when it can't. */
+  twoCamLight(){
+    const t = this._two, tc = this.twocam;
+    if (!t || !t.video || !t.video.videoWidth || !tc) return null;
+    try {
+      const W = 64, H = Math.max(1, Math.round(W * t.video.videoHeight / t.video.videoWidth));
+      if (!this._lightB || this._lightB.width !== W || this._lightB.height !== H){
+        const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+        this._lightB = cv; this._lightBCx = cv.getContext('2d', { willReadFrequently: true });
+      }
+      this._lightBCx.drawImage(t.video, 0, 0, W, H);
+      const pic = this._lightBCx.getImageData(0, 0, W, H);
+      return lightVerdict(estimateLight(pic, tc.latest.B ? tc.latest.B.people : []));
+    } catch (e){ return null; }
+  },
   twoCamReset(){ if (this.twocam) this.twocam.resetCal(performance.now()); else resetCalibration(); },
   /* One look finished (here or in the worker): the timing, the pacing, the people. */
   _took(ms, res, step){

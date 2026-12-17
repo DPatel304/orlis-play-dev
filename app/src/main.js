@@ -27,7 +27,8 @@ import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
-import { toggleFullscreen, played as playedLately, BLURB, appWindow, openSettings } from './ui/menu.js';
+import { toggleFullscreen, played as playedLately, BLURB, appWindow, openSettings, testingHooks } from './ui/menu.js';
+import { placeTwoScreen } from './ui/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
 import { PAPER } from './ui/boot.js';
@@ -110,7 +111,7 @@ const DEV = !!(import.meta.env && import.meta.env.DEV);
 /* The camera's on only where it's used: a game, its scores (a wave picks
    "again"), and the camera check. Everywhere else - the intro, signing in,
    the home screen - it's off: no light, and no work for the laptop. */
-const CAMERA = new Set(['starting', 'lineup', 'framing', 'join', 'play', 'outro', 'results', 'calibrate', 'create']);
+const CAMERA = new Set(['starting', 'lineup', 'framing', 'join', 'play', 'outro', 'results', 'calibrate', 'create', 'placetwo']);
 /* Create is Cubo's Create, made with the body (decision 0060): its camera is on and read each frame, though it still draws at the calm pace, and the
    hands point there (the ring that shows where yours is). */
 const BODY_PAGES = new Set(['create']);
@@ -300,6 +301,11 @@ function toWho(arrive, glide = false){
 function toCalibration(){
   go('calibrate', () => calibration(toMenu));
 }
+/* Two cameras: Place camera 2 (Settings > Testing; ui/place-two.js), with the camera on */
+function toPlaceTwo(){
+  go('placetwo', () => placeTwoScreen(toMenu));
+}
+testingHooks.placeTwo = toPlaceTwo;
 
 /* Into the game (0117): the Orlis backdrop has faded in (launch.begin, from Home, All games, Create or a preview); it is the loading screen and waits until the camera is ready, then How to play
    and Ready... Set... GO! happen on it.
@@ -696,7 +702,7 @@ remote.install(() => {
   else if (mode === 'results' && scene && scene.skip && scene.skip()) return;       /* (a grown-up skips the count-up and the reveal: straight to the end, 0088; Back again goes Home) */
   else if (mode === 'results') toHomeFromGame();
   else if (mode === 'all') toMenuFromAll();
-  else if (mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store') toMenu();
+  else if (mode === 'calibrate' || mode === 'join' || mode === 'framing' || mode === 'store' || mode === 'placetwo') toMenu();
   else if (mode === 'menu' && !homeBusy()) openQuit();
 });
 /* A game controller (0101) presses the keys the remote does. Start pauses a game (and carries on from the pause card): the remote's Back, in a game only.
@@ -1087,13 +1093,16 @@ function drawTrackInfo(){
   rows.forEach((t, i) => c.fillText(t, W - w + pad / 2, pad + lh * i));
   c.restore();
 }
-/* Two cameras has no switch any more (the owner, 2026-12-16: "get rid of the two camera option"): one turned on before is turned off */
-try { localStorage.removeItem('orlis_twocameras'); } catch {}
 /* Two cameras: the walk-around-and-wave step (Settings > Testing > Two cameras > Calibrate): a banner at the top while it runs, and what it found when it is over */
-let calibShown = null;
+let calibShown = null, bumpShown = null;
 function drawTwoCamCalib(){
   if (!account.isOwner || !pose.twocam) return;
   const tc = pose.twocam, now = performance.now(), st = tc.calibrationState(now);
+  /* camera 2 was knocked (crossview.js BUMP_MS): the game carried on with the main camera; after the round, once, ask for a quick walk-around */
+  if (tc.bumped() && mode === 'results' && bumpShown !== tc.cal.bumped){
+    bumpShown = tc.cal.bumped;
+    toast('Camera 2 has moved since it was set up. Put it back, or open Settings > Testing > Two cameras > Place camera 2 and calibrate again (10 s).', { ms: 9000, bad: true });
+  }
   if (!st && tc.lastRun && tc.lastRun !== calibShown){
     calibShown = tc.lastRun;
     toast(tc.lastRun.ok ? `Calibrated. The two views agree to ${(tc.lastRun.rms * 100).toFixed(1)}% of the picture.` : tc.lastRun.reason, { ms: 7000, bad: !tc.lastRun.ok });
