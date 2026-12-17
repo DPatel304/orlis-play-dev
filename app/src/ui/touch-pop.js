@@ -11,6 +11,7 @@
 import { alpha } from '../games/assets/palette.js';
 import { sprite } from './draw-cache.js';
 import { pic } from './art-slots.js';
+import { drawLog } from './draw-log.js';
 
 const S = 128;
 const glowSprite = () => sprite('pop|glow', S, S, (g) => {
@@ -54,6 +55,7 @@ export function drawPop(c, id, x, y, h, o = {}){
   const im = richer(id); if (!im) return false;
   const w = o.w || h * im.width / im.height;
   if (o.back !== false) popBehind(c, x, y, h * (o.sy || 1), w * Math.abs(o.sx || 1), o);
+  if (drawLog.on) drawLog.piece(c, id, x, y, w, h, o, 'touch');
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.alpha != null) c.globalAlpha *= o.alpha;
   c.drawImage(im, -w / 2, -h / 2, w, h);

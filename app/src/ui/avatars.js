@@ -3,6 +3,7 @@ import { figure, body, blinkAt } from './avatar-art.js';
 import { handsMode } from './handsmode.js';
 import { keepOut } from './keepout.js';
 import { HandFeel } from './handfeel.js';
+import { drawLog } from './draw-log.js';
 import { sfx } from '../audio/sound.js';
 import { fxState } from '../games/common.js';
 import { crew } from './crew.js';
@@ -45,7 +46,7 @@ export class Avatars {
   hit(x, y, i = -1){ this.feel.hit(x, y, i, PLAYER_COLORS[i]); }
   /* The things a hand can touch this frame, once a frame: [{ x, y, r }] (x, y shares of the picture, r in screen heights).
      A hand near one is drawn a little toward it. */
-  targets(list){ this.feel.targets(list); }
+  targets(list){ this.feel.targets(list); if (drawLog.on) drawLog.target(list); }
   /* 0..1: how near a hand is to a target at (x, y) with radius r (screen heights), so the game can grow it by up to 8% and glow it. */
   near(x, y, r){ return this.feel.near(x, y, r); }
 
