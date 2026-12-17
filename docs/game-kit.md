@@ -61,7 +61,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 - The end-of-round burst's length: `BURST_SECS`.
 - Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.
 - The results stage: `ResultsStage`, `DESIGN_W`, `DESIGN_H`, `FONT` (its lettering font), `lettering`, `standLandmarks`.
-- HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`.
+- HUD layout: `layoutDocks` (the HUD pieces come with the 2D kit). Grids: `gridOf`, `slot`. Pacing rules: `PACING`. Frame rate: `FRAME` (`FRAME.ms`, the time the app means to leave between frames: 30 a second unless the game says `fps: 60`), `FPS_DEFAULT`.
 - The picture library: `assets`, `lock`, `unwrap`; the painted sun every outdoor game shares, `drawSun`
   (with `sunPainted`, whether the painted picture is in use, and `SUN_EYES`, where its face's eyes sit).
 

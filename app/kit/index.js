@@ -51,6 +51,7 @@ export { ResultsStage, DESIGN_W, DESIGN_H, FONT, lettering, standLandmarks } fro
 export { layoutDocks } from '../src/games/hud.js';                            /* (the rest of the HUD comes with the 2D kit) */
 export { gridOf, slot } from '../src/games/grid.js';
 export { PACING } from '../src/games/pacing.js';
+export { FRAME, FPS_DEFAULT } from '../src/ui/frame-rate.js';            /* how often the app means to draw (FRAME.ms): 30 a second unless a game says fps: 60 */
 export { assets, lock, unwrap } from '../src/games/assets/index.js';
 export { drawSun, sunPainted, SUN_EYES } from '../src/games/assets/props.js';                    /* the painted sun every outdoor game shares */
 
