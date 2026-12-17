@@ -5,6 +5,7 @@ import { FRAME } from '../ui/frame-rate.js';
 import * as THREE from 'three';
 import { col } from './geo.js';
 import { alpha } from '../games/assets/palette.js';
+import { newCanvas } from '../ui/draw-cache.js';
 
 /* quality tiers (the governor walks down them when frames run slow): shadow map size (0: none) and the pixel ratio of the offscreen picture */
 export const TIERS = [
@@ -18,8 +19,7 @@ export const TIERS = [
 /* a canvas for the renderer: a page canvas where there is a document, else an OffscreenCanvas, else none (Node) */
 export function makeCanvas(w, h){
   try {
-    if (typeof document !== 'undefined' && document.createElement){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+    return newCanvas(w, h);
   } catch { /* no canvas */ }
   return null;
 }
@@ -70,8 +70,7 @@ export function glassMaterial(color, opacity, o = {}){
 
 /* a soft round blob texture (the shadows under things): white in the middle, clear at the edge */
 export function blobTexture(soft){
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const c = newCanvas(64, 64); if (!c) return null;
   const g = c.getContext && c.getContext('2d'); if (!g || !g.createRadialGradient) return null;
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   const on = alpha('shade.card', 1), off = alpha('shade.card', 0);

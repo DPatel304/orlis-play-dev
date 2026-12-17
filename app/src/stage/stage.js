@@ -15,6 +15,7 @@
    in between, on a locked camera) and by painting the same pictures straight onto the canvas where it can't (no 3D yet,
    or none on this machine), so a game always draws. */
 import { assets } from '../games/assets/index.js';
+import { newCanvas } from '../ui/draw-cache.js';
 
 export const WORLD_H = 12;     /* the flat view is 12 units tall; its width follows the screen */
 export const FG_Z = 2;         /* actors with a larger z draw over the painted foreground; the rest draw behind it */
@@ -33,7 +34,7 @@ export function loadThree(){
 function renderer(aa = true){
   if (renderers.has(aa) || glFailed || !T) return renderers.get(aa) || null;
   try {
-    const cv = document.createElement('canvas');
+    const cv = newCanvas(300, 150);
     const r = new T.WebGLRenderer({ canvas: cv, antialias: aa, alpha: false, powerPreference: 'default' });
     /* ('default', not 'high-performance': on a laptop with two graphics chips, asking for the big one can put the 3D picture on a different chip from the page, and copying between them goes through the CPU) */
     r.setClearColor(0xe9f0f0); renderers.set(aa, r); return r;
@@ -47,7 +48,7 @@ function cutout(id, drawOpts, px, fit){
   let cut = cutouts.get(key); if (cut) return cut;
   const aspect = (assets.list().find(r => r.id === id) || { aspect: 1 }).aspect;
   const pad = Math.round(px * 0.06), W = Math.ceil(px * fit * aspect) + pad * 2 + (fit < 1 ? Math.round(px * 0.1) : 0), Hc = px + pad * 2;
-  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = Hc; return c; };
+  const mk = () => newCanvas(W, Hc);
   const out = mk(), t1 = mk(), t2 = mk(), edge = Math.max(3, px * fit * 0.02);
   const x1 = t1.getContext('2d'), x2 = t2.getContext('2d'), x = out.getContext('2d');
   x1.save(); x1.translate(W / 2, Hc / 2); assets.draw(x1, id, 0, 0, px * fit, drawOpts || {}); x1.restore();
@@ -143,7 +144,7 @@ export class Stage {
     this.cam = new T.OrthographicCamera(-1, 1, WORLD_H / 2, -WORLD_H / 2, 1, 700);
     this.cam.position.set(0, WORLD_H / 2, 60); this.cam.lookAt(0, WORLD_H / 2, 0);
     const mkPlane = (z, transparent) => {
-      const tex = new T.CanvasTexture(document.createElement('canvas')); tex.colorSpace = T.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = T.LinearFilter;
+      const tex = new T.CanvasTexture(newCanvas(2, 2)); tex.colorSpace = T.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = T.LinearFilter;
       const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tex, transparent, depthWrite: false, fog: false }));
       mesh.position.set(0, WORLD_H / 2, z); S.add(mesh); return { tex, mesh, cv: null, w: 0, h: 0 };
     };
@@ -155,7 +156,7 @@ export class Stage {
   _plane(p, W, H, dpr){
     const k = Math.min(dpr, this.opt.backdropScale), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
     if (!p.cv || p.w !== w || p.h !== h){
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cv = newCanvas(w, h);
       p.tex.dispose(); p.tex = new T.CanvasTexture(cv); p.tex.colorSpace = T.SRGBColorSpace; p.tex.generateMipmaps = false; p.tex.minFilter = p.tex.magFilter = T.LinearFilter;
       p.mesh.material.map = p.tex; p.mesh.material.needsUpdate = true; p.cv = cv; p.w = w; p.h = h;
     }

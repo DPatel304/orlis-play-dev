@@ -13,7 +13,7 @@
 
    The world is endless and the same wherever you fly: a grid of cells, each deciding from its position what grows
    there. A cell's things are drawn from far to near, scaled by how far ahead they are. */
-import { color, alpha, assets, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, L, sfx, Avatars } from '../../../kit/index.js';
+import { color, alpha, assets, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, L, sfx, Avatars, newCanvas } from '../../../kit/index.js';
 
 export const ROUND = 90;
 /* the world, in its own units: a cell is CELL wide; things show up to FAR ahead */
@@ -67,9 +67,8 @@ export const hash = (i, j, s = 0) => { let h = (i * 374761393 + j * 668265263 + 
 const SPRITES = new Map();
 function sprite(e){
   if (SPRITES.has(e)) return SPRITES.get(e);
-  let cv = null;
-  if (typeof document !== 'undefined'){
-    cv = document.createElement('canvas'); cv.width = cv.height = 160;
+  let cv = newCanvas(160, 160);
+  if (cv){
     const x = cv.getContext && cv.getContext('2d');
     if (x) assets.draw(x, e, 80, 84, 128); else cv = null;
   }

@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { bundleShared, bundleLib, KIT } from './build-orlis.mjs';
+import { bundleShared, bundleFull, bundleLib, KIT } from './build-orlis.mjs';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,14 +52,18 @@ export function homeGameIds(src = readFileSync(join(GAMES, 'index.js'), 'utf8'))
 export async function packGame(id){
   const meta = JSON.parse(readFileSync(join(GAMES, id, 'orlis.json'), 'utf8'));
   if (meta.id && meta.id !== id) return { id, skip: `its orlis.json says it is "${meta.id}"` };
-  const { code, strays } = await bundleShared(join(GAMES, id, 'game.js'));
+  let { code, strays } = await bundleShared(join(GAMES, id, 'game.js')), kit = KIT, gl = false;
+  /* a 3D game (it uses the 3D kit or three.js, 2026-12-17): packed with its own copy of everything it uses (kit 2), three.js and the 3D kit
+     among them, as the shared library holds only the 2D kit; it runs in the sealed worker on WebGL (an OffscreenCanvas), the app handing it
+     its pictures, models and fonts (ui/sandbox.js). `gl` says it needs WebGL there: without it the built-in copy plays. */
+  if (strays.some(s => s === 'three' || s === 'cannon-es' || s.endsWith('/kit/3d.js'))){ ({ code, kit } = await bundleFull(join(GAMES, id, 'game.js'))); strays = []; gl = true; }
   if (strays.length) return { id, skip: `reaches outside its folder and the kit: ${strays.slice(0, 3).map(s => s.replace(root + '/', '')).join(', ')}` };
   const manifest = {
-    format: FORMAT, kit: KIT, id, name: String(meta.name || id).slice(0, 40), by: 'Orlis Play', lib: await libHash(),
+    format: FORMAT, kit, id, name: String(meta.name || id).slice(0, 40), by: 'Orlis Play', lib: await libHash(),
     ...(meta.blurb ? { blurb: meta.blurb } : {}), ...(meta.about ? { about: meta.about } : {}), ...(meta.players ? { players: meta.players } : {}),
     ...(meta.uses ? { uses: meta.uses } : {}), ...(meta.ages ? { ages: meta.ages } : {}), ...(meta.moods ? { moods: meta.moods } : {}),
     ...(meta.tags ? { tags: meta.tags } : {}), ...(meta.howto ? { howto: meta.howto } : {}), ...(meta.icon ? { icon: meta.icon } : {}),
-    ...(meta.cover ? { cover: meta.cover } : {})
+    ...(meta.cover ? { cover: meta.cover } : {}), ...(gl ? { gl: true } : {})
   };
   return { id, manifest, code };
 }

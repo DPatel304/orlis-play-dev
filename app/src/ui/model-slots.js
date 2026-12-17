@@ -93,3 +93,44 @@ if (hasDom) window.__modelsReady = () => !on || Object.keys(asked).every(k => ge
 const family = (slot) => slot.split('-')[0] + '-';
 export const model = (slot) => { if (!on) return null; if (!geos[slot] && !asked[slot]) loadModels(Object.keys(MODEL_FILES).filter(k => k.startsWith(family(slot)))); return geos[slot] || null; };
 export const modelsOn = () => on;
+
+/* ---------- A downloaded game's models (2026-12-17: the 3D games come through the games feed too) ----------
+   A game in the sealed worker loads no file and runs no WebAssembly (its frame's policy allows neither), so the app hands it the models it
+   will ask for as plain geometry: the families its code names ('pterry-', 'spring-'...), loaded here as built-in games load them, then each
+   slot's position, normal and colour arrays. The game's model(slot) answers from those, the same geometry the built-in game gets. */
+const MODEL_WAIT = 8000;
+export const modelFamilies = (code) => [...new Set(Object.keys(MODEL_FILES).map(family))].filter(f => String(code || '').includes(`'${f}`) || String(code || '').includes(`"${f}`) || String(code || '').includes('`' + f));
+/* the models a game's code names, as arrays (null: none, models off, or no page); waits for them to load, at most MODEL_WAIT ms */
+export async function modelArrays(code){
+  if (!hasDom || !on) return null;
+  const fams = modelFamilies(code); if (!fams.length) return null;
+  const slots = Object.keys(MODEL_FILES).filter(k => fams.includes(family(k)));
+  loadModels(slots);
+  const t0 = Date.now();
+  while (!slots.every(s => geos[s] || failed[s]) && Date.now() - t0 < MODEL_WAIT) await new Promise(r => setTimeout(r, 30));
+  const out = {};
+  for (const s of slots){
+    const g = geos[s]; if (!g) continue;
+    const a = (k) => g.attributes[k] ? new Float32Array(g.attributes[k].array) : null;
+    out[s] = { position: a('position'), normal: a('normal'), color: a('color') };
+  }
+  return Object.keys(out).length ? out : null;
+}
+/* worker side: the arrays the app gave, as geometries */
+export function giveModels(map){
+  for (const [slot, m] of Object.entries(map || {})){
+    if (typeof slot !== 'string' || !m || !(m.position instanceof Float32Array)) continue;
+    try {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+      if (m.normal instanceof Float32Array) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); else g.computeVertexNormals();
+      if (m.color instanceof Float32Array) g.setAttribute('color', new THREE.BufferAttribute(m.color, 3));
+      g.computeBoundingSphere(); g.computeBoundingBox();
+      geos[slot] = g; asked[slot] = true;
+    } catch {}
+  }
+}
+/* (the runtime's door, in the sealed worker only: kit/runtime/main.js hands the 'models' message here) */
+if (!hasDom && typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof importScripts === 'function'){
+  try { Object.defineProperty(self, '__orlisGiveModels', { value: giveModels, writable: false, configurable: false }); } catch {}
+}

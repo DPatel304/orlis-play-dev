@@ -15,11 +15,11 @@
 import { GAMES, LABS } from '../games/index.js';
 import { KIT, MIN_KIT, runsKit } from '../kit.js';
 import { readOrlis, sha256 } from './orlis-file.js';
-import { sandboxed } from './sandbox.js';
+import { sandboxed, onSlowGame } from './sandbox.js';
 import { account } from './account.js';
 import { newer } from './store.js';
 import { cleanMoods } from './moods.js';
-import { feedCopyWins } from './built-in-sources.js';
+import { feedCopyWins, markSlow } from './built-in-sources.js';
 
 const DB = 'orlis-library', STORE = 'games';
 const text = (u8) => new TextDecoder().decode(u8);
@@ -241,3 +241,12 @@ export const library = {
     if (at >= 0) GAMES.splice(at, 1);
   }
 };
+
+/* A built-in game's feed copy too slow in the sealed worker here (sandbox.js onSlowGame: a 3D game under 25 frames a second): that version is
+   noted (built-in-sources.js markSlow) and, once the round is over, the built-in copy is back in its spot (2026-12-17: the built-in copy is
+   the fallback). */
+onSlowGame((id, version) => {
+  if (!library._over.has(id)) return;
+  markSlow(id, version);
+  library._idle.push(() => { library.remove(id).catch(() => {}); });
+});

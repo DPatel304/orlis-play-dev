@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-17 (0102-0189).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-17 (0102-0190).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -199,7 +199,8 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The iPad and iPhone app, with Apple's developer account, waits for Phase 2. Until then phones use the browser page. ([0018](0018-apple-support-in-phase-2.md), [0019](0019-browser-pads-first.md))
 - Every change lands on main by pull request. The app and server tests must pass, and a passing PR merges itself. For now no PR waits for the owner's OK: the Owner OK check always passes and only lists big or risky changes for information. ([0139](0139-changes-land-by-pull-request.md), [0141](0141-owner-ok-paused.md))
 - A `stable` tag marks the last build the owner played on the TV; the TV rolls back by building from it. ([0139](0139-changes-land-by-pull-request.md))
-- Games arrive on Home with no restart. CI publishes every Home game that packs (never LABS) to a signed games feed, and the family's server takes new and changed ones and tells the TV. The TV installs them in the background after Home is up, never at start-up: new games come tagged New, and a built-in game's changed copy plays in its spot. App updates are only for the app itself (shell, Home, kit, 3D games). In development the games in your own folder always play. ([0187](0187-games-arrive-on-home-with-no-restart.md))
+- Games arrive on Home with no restart. CI publishes every Home game that packs (never LABS) to a signed games feed, and the family's server takes new and changed ones and tells the TV. The TV installs them in the background after Home is up, never at start-up: new games come tagged New, and a built-in game's changed copy plays in its spot. App updates are only for the app itself (shell, Home, kit). In development the games in your own folder always play. ([0187](0187-games-arrive-on-home-with-no-restart.md))
+- 3D games come through the feed too, packed with their own three.js and run sealed on WebGL; the app hands them their pictures, models and fonts. The built-in copy plays if the TV's sealed worker cannot draw in 3D, or if a round runs under 25 frames a second there. ([0190](0190-3d-games-on-live-delivery.md))
 
 ## The beta
 - Peekaboo Garden (the phone game) is removed. ([0143](0143-peekaboo-garden-removed.md)) So are Castle Defense and Cubion's Long Way Home. ([0145](0145-castle-defense-and-cubions-long-way-home-removed.md))

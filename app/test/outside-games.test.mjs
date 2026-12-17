@@ -142,9 +142,10 @@ test('a downloaded game kept for another server is not started or listed; one fr
   assert.equal(fromHere({ id: 'a', server: 'srv-2' }, null), true, 'not signed in: nothing to compare');
 });
 
-const walk = (dir, out = []) => { for (const n of readdirSync(dir)){ const p = join(dir, n); if (statSync(p).isDirectory()) walk(p, out); else if (/\.m?js$/.test(n)) out.push(p); } return out; };
+const walk = (dir, out = []) => { let names = []; try { names = readdirSync(dir); } catch { return out; } for (const n of names){ const p = join(dir, n); let st; try { st = statSync(p); } catch { continue; } if (st.isDirectory()) walk(p, out); else if (/\.m?js$/.test(n)) out.push(p); } return out; };
 const code = (p) => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-const FILES = walk(SRC).filter(p => !/\.gen\.js$/.test(p));
+/* (not the scratch game orlis-package.test.mjs makes for a moment in src/games/stray-*: the test files run side by side, and it may be gone before it is read) */
+const FILES = walk(SRC).filter(p => !/\.gen\.js$/.test(p) && !/[\\/]games[\\/]stray-[^\\/]+[\\/]/.test(p));
 const rel = (p) => relative(SRC, p);
 
 test('no code from outside runs anywhere but in the sandbox: nothing in the app builds frames, scripts or code from text except sandbox.js', () => {

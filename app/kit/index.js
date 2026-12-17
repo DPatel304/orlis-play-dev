@@ -84,3 +84,7 @@ export { limbAngles, angleDiff, visOf, SEEN } from '../src/games/labs/mirror-cub
 
 /* ---------- 10. The cube kid: the shapes a child can make, matching a body to one, and the cube kid drawn in a pose (Toy Works, Mirror Me) ---------- */
 export { CubeKid } from '../src/ui/cube-kid.js';
+
+/* ---------- 11. A canvas to paint on (2026-12-17): the page's own, or an OffscreenCanvas in a downloaded game's sealed worker, so a game that bakes
+   a picture of its own (a sprite, a texture, a still) does it the same way built in and downloaded. null where there is no canvas (Node). ---------- */
+export { newCanvas } from '../src/ui/draw-cache.js';

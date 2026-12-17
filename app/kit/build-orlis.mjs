@@ -71,6 +71,10 @@ const VOICE_LINES = resolve(root, 'src/audio/voice-lines.js');
 const standIns = {
   name: 'orlis-stand-ins',
   setup(b){
+    /* (the models' WebAssembly decoder: a sealed game runs no WebAssembly (its frame's policy), and never loads a model file; the app hands it
+       the models as geometry, ui/model-slots.js giveModels) */
+    b.onResolve({ filter: /meshopt_decoder\.module\.js$/ }, () => ({ path: 'meshopt', namespace: 'orlis-no-wasm' }));
+    b.onLoad({ filter: /.*/, namespace: 'orlis-no-wasm' }, () => ({ loader: 'js', contents: 'export const MeshoptDecoder = { supported: false, ready: Promise.resolve(), decodeGltfBuffer(){ throw new Error("no models here"); } };' }));
     b.onResolve({ filter: /.*/ }, (args) => {
       if (!args.resolveDir || /^[@a-z]/i.test(args.path) && !args.path.startsWith('.')) return;
       const full = resolve(args.resolveDir, args.path);
@@ -157,6 +161,20 @@ export async function bundleGame(id, { shared = true } = {}){
     plugins: [standIns]
   });
   return { pkg, code: out.outputFiles[0].text, kit: FULL_KIT };
+}
+
+/* A game bundled with its own copy of everything it uses (kit 2): the runtime, the kit, and whatever else it reaches (three.js and the 3D kit, for a 3D
+   game). The games feed packs a game this way when it cannot use the shared library (kit/build-feed.mjs). */
+export async function bundleFull(entry){
+  const out = await build({
+    ...common,
+    stdin: {
+      contents: `import game from ${JSON.stringify(entry)};\nimport { run } from ${JSON.stringify(join(root, 'kit/runtime/main.js'))};\nrun(game);`,
+      resolveDir: root, loader: 'js'
+    },
+    plugins: [standIns]
+  });
+  return { code: out.outputFiles[0].text, kit: FULL_KIT };
 }
 
 export async function buildOrlis(id){

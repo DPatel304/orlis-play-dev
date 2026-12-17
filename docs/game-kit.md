@@ -108,6 +108,12 @@ can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body
 stars (`drawKid`, `star`, `dizzy`), and `seededRandom` for a planned round. Made for Toy Works; Mirror Me uses it too.
 Use it as `const { kidBody, drawKid } = CubeKid;`.
 
+## 11. A canvas to paint on
+
+`newCanvas` (`app/src/ui/draw-cache.js`), called as `newCanvas(w, h)`: a canvas for a game that bakes a picture of its own (a sprite, a texture, a still).
+It is the page's canvas when the game is built in and an OffscreenCanvas in a downloaded game's sealed worker, so the game works
+the same either way. Use it instead of `document.createElement('canvas')`, which a downloaded game does not have.
+
 ## 3D (`app/kit/3d.js`)
 
 All of the 3D kit (`app/src/kit3d/index.js`, guide: [kit-3d.md](kit-3d.md)): renderer and materials, toys, characters,

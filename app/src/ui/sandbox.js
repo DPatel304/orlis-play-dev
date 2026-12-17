@@ -21,7 +21,26 @@ import { POSE_NAMES } from '../games/figure.js';
 import { voice } from '../audio/voice.js';
 import { sfx, music, ambience, isQuiet } from '../audio/sound.js';
 import { handsMode } from './handsmode.js';
-import { pictureFiles, picturesNow } from './art-slots.js';
+import { pictureFiles, picturesNow, slotsNamed } from './art-slots.js';
+import { modelArrays, modelFamilies } from './model-slots.js';
+
+/* Orlis's own fonts (style.css), handed to every sealed game so its lettering is in the same type as built in (a worker has no page and no
+   style sheet; the frame's policy lets it load nothing, so the bytes are given). Fetched once, the first time a game starts. */
+const FONT_FILES = [
+  ['Fredoka', '300 700', new URL('../fonts/fredoka.woff2', import.meta.url)],
+  ['Outfit', '400', new URL('../fonts/outfit-Regular.woff2', import.meta.url)],
+  ['Outfit', '700', new URL('../fonts/outfit-Bold.woff2', import.meta.url)],
+  ['Inter Title', '600', new URL('../fonts/inter-title-600.woff2', import.meta.url)],
+  ['Inter Title', '400', new URL('../fonts/inter-title-400.woff2', import.meta.url)]
+];
+let fontsGot = null, fontsNow = null;
+const fontFiles = () => (fontsGot ||= (typeof document === 'undefined' || typeof fetch !== 'function' ? Promise.resolve([]) :
+  Promise.all(FONT_FILES.map(([family, weight, url]) => fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(data => data && { family, weight, data }, () => null))))
+  .then(list => (fontsNow = list.filter(Boolean)), () => (fontsNow = [])));
+/* A 3D game's models go in before its round (it builds its scene as it starts); a 2D game names none, and its round starts in the same moment
+   as before. The fonts never hold a round up: they go in as soon as they are here (fetched once, the first time a game starts). */
+const giftsNow = (code) => !modelFamilies(code).length ? [null] : (Round.gifts.get(code) || null);
+const roundGifts = (code) => (modelArrays(code).catch(() => null)).then(m => { const g = [m]; Round.gifts.set(code, g); return g; });
 
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:";
 const BANKS = { sfx, music, ambience };
@@ -48,7 +67,12 @@ function snapshot(fake){
 export const NO_SPEECH = "for(const k of ['speechSynthesis','SpeechSynthesisUtterance','webkitSpeechSynthesisUtterance']){try{Object.defineProperty(window,k,{value:undefined,writable:false,configurable:false})}catch(e){try{delete window[k]}catch(e2){}}}";
 /* What runs first in the game's worker: the shape a game's runtime expects of a sealed frame (kit/runtime/main.js posts to
    `parent` and listens for messages from it), so every game ever built - old .orlis files included - runs unchanged. */
-export const WORKER_PRELUDE = "(()=>{const P={postMessage:(m,o,t)=>self.postMessage(m,Array.isArray(o)?o:(t||[]))};Object.defineProperty(self,'parent',{value:P,writable:false,configurable:false});const add=self.addEventListener.bind(self);self.addEventListener=(type,fn,opt)=>type==='message'?add(type,(e)=>fn({data:e.data,source:P}),opt):add(type,fn,opt);})();";
+/* It also takes Orlis's own fonts ({ t: 'fonts' }, from the app only), so a game's lettering is in the same type as built in: a worker has no page or
+   style sheet to read them from, and its frame's policy lets it load nothing, so the bytes are given. (Here, not in the game's runtime: the app's
+   code, so the checks on a made game's file are the same as before.) */
+export const WORKER_PRELUDE = "(()=>{const P={postMessage:(m,o,t)=>self.postMessage(m,Array.isArray(o)?o:(t||[]))};Object.defineProperty(self,'parent',{value:P,writable:false,configurable:false});const add=self.addEventListener.bind(self);"
+  + "add('message',(e)=>{const m=e.data;if(!m||m.t!=='fonts'||!Array.isArray(m.fonts))return;for(const f of m.fonts.slice(0,8)){try{const F=new FontFace(String(f.family).slice(0,40),f.data,{weight:String(f.weight||'400')});if(self.fonts)self.fonts.add(F);F.load().catch(()=>{})}catch(_){}}});"
+  + "self.addEventListener=(type,fn,opt)=>type==='message'?add(type,(e)=>fn({data:e.data,source:P}),opt):add(type,fn,opt);})();";
 /* The frame's own script: it starts the game in a worker and passes messages both ways. The game's code runs on the worker's
    own thread, so a game stuck in an endless loop can't freeze the app (safety guards plan, 2026-12-11): the app sees it stop
    answering and closes the frame, which ends the worker. The worker has the frame's empty origin and its content policy:
@@ -94,31 +118,50 @@ function play(m, quiet){
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/* A 3D game too slow in its sealed worker (2026-12-17: the built-in copy is the fallback): a round in which the game took longer than this to
+   answer a frame, half the time or more, over at least SLOW_FRAMES frames, is too slow for 30 frames a second, and the listeners hear of it
+   once the round is over (library.js: the built-in copy plays from then on). */
+export const SLOW_MS = 40, SLOW_FRAMES = 90;
+const slowHeard = [];
+export const onSlowGame = (fn) => { slowHeard.push(fn); };
+/* the median of a round's answer times, when there are enough of them to judge (else null) */
+export const slowJudge = (times) => { if (!times || times.length < SLOW_FRAMES) return null; const s = [...times].sort((a, b) => a - b); return s[s.length >> 1]; };
+
 /* A round, run in a frame: the shape the app's shell expects of a game. */
 class Round {
-  constructor(code, n, { quiet = false, fake = null } = {}){
-    this.quiet = quiet; this.fake = fake;
+  constructor(code, n, { quiet = false, fake = null, watch = null } = {}){
+    this.quiet = quiet; this.fake = fake; this.watch = watch; this.times = [];
     this.state = null; this.bitmap = null; this.waiting = false; this.dt = 0; this.failed = null;
+    this.code = code;
     this.box = frame(code, (m) => this._hear(m));
     this.started = false; this.n = n;
   }
+  static gifts = new Map();
   _hear(m){
     /* (the painted pictures go in first, so the game draws them as built-in games do; then the round) */
     if (m.t === 'ready' && !this.started){
-      const go = (files) => {
+      const sendFonts = (fonts) => { if (!this.closed && fonts && fonts.length) this.box.send({ t: 'fonts', fonts: fonts.map(f => ({ ...f, data: f.data.slice(0) })) }); };
+      if (fontsNow) sendFonts(fontsNow); else fontFiles().then(sendFonts);
+      const go = (files, gifts = [null]) => {
         if (this.closed) return;
-        if (files && Object.keys(files).length) this.box.send({ t: 'art', files });
+        if (files && Object.keys(files).length) this.box.send({ t: 'art', files, open: slotsNamed(this.code, files) });
+        const [models] = gifts;
+        if (models) this.box.send({ t: 'models', models });
         this.started = true; this.box.send({ t: 'create', n: this.n, hands: handsMode() });
       };
-      /* (at once when they are already fetched, or there are none to give: the code art on, or no page) */
-      const now = picturesNow();
-      if (now) go(now); else { this.started = 'art'; pictureFiles().then(go); }
+      /* (at once when the pictures are already fetched, or there are none to give (the code art on, or no page), and there is nothing else to
+         wait for; the fonts and a 3D game's models come once, then are kept) */
+      const now = picturesNow(), gifts = giftsNow(this.code);
+      if (now && gifts) go(now, gifts);
+      else { this.started = 'art'; Promise.all([now || pictureFiles(), gifts || roundGifts(this.code)]).then(([files, g]) => go(files, g)); }
     }
     else if (m.t === 'frame'){
+      if (this.watch && this.askedAt && this.askedKind === 'step' && m.bitmap && this.times.length < 3600) this.times.push(now() - this.askedAt);
       this.waiting = false; this.askedAt = 0;
       if (this.bitmap && this.bitmap.close) this.bitmap.close();
       this.bitmap = m.bitmap || null;
       this.state = m.state || this.state;
+      if (this.state && this.state.over) this._judge();
     }
     else if (m.t === 'sound') play(m, this.quiet);
     /* (H, pressed while the game's frame has the keyboard: handed on as if pressed in the app - the app decides who may use it) */
@@ -131,7 +174,7 @@ class Round {
     /* stopped answering (an endless loop, a crash the frame never reported): the round ends as failed and the frame goes, which ends its worker */
     if (this.waiting && this.askedAt && !this.failed && now() - this.askedAt > STALL_MS){ this.failed = 'the game stopped answering'; this.waiting = false; this.box.close(); return; }
     if (this.started !== true || this.waiting || this.failed) return;            /* still busy with the last one: it gets the time next */
-    this.waiting = true; this.askedAt = now();
+    this.waiting = true; this.askedAt = now(); this.askedKind = kind;
     this.box.send({ t: 'frame', dt: this.dt, W, H, pose: snapshot(this.fake), hands: handsMode(), step: kind === 'step', outro: kind === 'outro' });
     this.dt = 0;
   }
@@ -155,7 +198,18 @@ class Round {
     return h && typeof h === 'object' ? { score: [], ...h } : { score: [0, 0, 0, 0], hideScore: true };
   }
   value(){ const v = this.state && this.state.value; return typeof v === 'number' ? v : 0; }
-  close(){ this.closed = true; this.box.close(); if (this.bitmap && this.bitmap.close) this.bitmap.close(); }
+  close(){
+    if (this.closed) return;
+    this.closed = true; this.box.close(); if (this.bitmap && this.bitmap.close) this.bitmap.close();
+    this._judge();
+  }
+  /* (once, when the round is over or closed) */
+  _judge(){
+    if (!this.watch || this.judged) return;
+    this.judged = true;
+    const med = slowJudge(this.times);
+    if (med != null && med > SLOW_MS) try { this.watch(med); } catch {}
+  }
 }
 
 /* A game from the Store, made ready: its code started once in a frame, to
@@ -180,12 +234,19 @@ function start(rec, code){
       done = true; probe.close();
       const meta = m.meta || {};
       if (meta.id !== rec.id) return no(new Error('not this game'));
+      /* (a 3D game where its sealed worker cannot draw in 3D: not used, so the built-in copy plays) */
+      if (rec.manifest && rec.manifest.gl && !m.gl) return no(Object.assign(new Error('no 3D drawing here'), { noGl: true }));
       let playing = null, showing = null;
       const g = {
         ...meta, id: rec.id, name: String(meta.name || rec.manifest.name).slice(0, 40), sandboxed: true,
         /* (a colour for its tile and banner: its own, its icon's, or Orlis violet) */
         accent: /^#[0-9a-f]{3,8}$/i.test(meta.accent || '') ? meta.accent : ((rec.manifest.icon && rec.manifest.icon.cols && rec.manifest.icon.cols[0]) || '#6d5efc'),
-        create(n){ if (playing) playing.close(); playing = new Round(code, n); return playing; },
+        create(n){
+          if (playing) playing.close();
+          /* (a 3D game is watched: too slow here, and the built-in copy plays instead, onSlowGame) */
+          const watch = rec.manifest && rec.manifest.gl ? (ms) => slowHeard.forEach(f => { try { f(rec.id, rec.version, ms); } catch {} }) : null;
+          playing = new Round(code, n, { watch }); return playing;
+        },
         /* the home screen's trailer: the game playing itself, quietly, with
            two pretend players reaching about */
         trailer(){ if (showing) showing.close(); showing = new Round(code, 2, { quiet: true, fake: pretend() }); return trailerOf(showing); }

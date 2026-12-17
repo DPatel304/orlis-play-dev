@@ -67,14 +67,16 @@ let loading = false;
 /* A downloaded game, in its sealed frame (ui/sandbox.js), has no files to load: the app hands it the pictures' bytes (givePictureFiles) and
    each is opened the first time the game asks for it (lazy), so a game holds only the pictures it draws. */
 let lazy = false;
-const opening = new Set();
+const opening = new Map();      /* name -> the promise of it opened */
+const asCanvas = (im) => { const cv = newCanvas(im.width, im.height); if (!cv) return im; cv.getContext('2d').drawImage(im, 0, 0); if (im.close) im.close(); return cv; };
 function loadOne(name){
   if (name[0] === '='){ const d = DERIVED[name.slice(1)], f = d && chosen(d.from); if (f) loadOne(f); return derive(); }
   if (pics[name] || !FILES[name]) return;
   if (lazy){
     if (opening.has(name) || typeof createImageBitmap !== 'function') return;
-    opening.add(name);
-    createImageBitmap(FILES[name]).then((im) => { pics[name] = im; derive(); }, () => {});
+    /* (kept as a canvas, not the decoded bitmap itself: a 3D game turns pictures into textures, and WebGL does not flip a bitmap the way
+       it flips a canvas or a page picture, so a bitmap texture would come out upside down) */
+    opening.set(name, createImageBitmap(FILES[name]).then((im) => { pics[name] = asCanvas(im); derive(); }, () => {}));
     return;
   }
   if (!hasDom) return;
@@ -104,7 +106,9 @@ export function picturesNow(){
 }
 /* The sealed game's side: the pictures the app handed over, by slot ({ slot: Blob }). From then on the game draws the painted pieces, as
    built-in games do. Names only ever arrive here from the app. */
-export function givePictureFiles(files){
+/* open: the slots the game's code names (the app reads them from it: ui/sandbox.js), opened at once, so a game that bakes its scene once as it
+   starts (a 3D game) has them then; answers the promise of those opened */
+export function givePictureFiles(files, open = []){
   if (!files || typeof files !== 'object') return 0;
   let n = 0;
   for (const [slot, blob] of Object.entries(files)){
@@ -112,8 +116,14 @@ export function givePictureFiles(files){
     FILES[slot] = blob; SLOTS[slot] = [slot]; n++;
   }
   if (n){ lazy = true; mode = 'ai'; }
-  return n;
+  const now = (Array.isArray(open) ? open : []).filter(s => typeof s === 'string' && FILES[s]).slice(0, 64);
+  now.forEach(loadOne);
+  /* (a number at once when nothing is to open first, so a 2D or made game starts exactly as before; a promise only when the code names slots) */
+  if (!now.length) return n;
+  return Promise.all(now.map(s => opening.get(s))).then(() => n);
 }
+/* (the app's side: the slots of `files` a game's code names, to open at once) */
+export const slotsNamed = (code, files) => Object.keys(files || {}).filter(s => String(code).includes(`'${s}'`) || String(code).includes(`"${s}"`)).slice(0, 64);
 /* (in a downloaded game's worker: where the runtime, kit/runtime/main.js, hands over the pictures the app sends) */
 if (!hasDom && typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof importScripts === 'function'){
   try { Object.defineProperty(self, '__orlisGivePictures', { value: givePictureFiles, writable: false, configurable: false }); } catch {}
