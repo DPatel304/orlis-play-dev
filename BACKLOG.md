@@ -209,6 +209,19 @@ The plan for creating (decided):
 
 ## The app
 
+- **App updates with no loading screen (the owner, 2026-12-17).** Starting Orlis should never show a long loading screen, after an
+  app update too. Two parts the owner chose:
+  - **Download in the background, apply on the next start.** A new Orlis Play version downloads quietly while Orlis runs (never at
+    start-up, the same rule as games). The next time the PC starts Orlis, it simply opens the new version: no installer window and no
+    progress bar.
+  - **Let the intro cover the warm-up.** The power-on intro (the "season window", about 6 s, PR 304) plays while art, games and
+    tracking load behind it. If loading isn't done when the intro ends or is skipped, the Orlis Play logo screen holds with a small,
+    on-brand loading cue there, not a separate loading screen.
+  - Ideas not chosen for now: restart into the new version while the TV sits idle on Home or overnight; keep two copies side by side
+    and fall back to the old one if the new one fails to start; ship only the changed files; warm up the first few games on Home so
+    they open instantly.
+  - When built: show a recording of a boot right after an update.
+
 - **Make the privacy promise visible.** In words a parent sees, on the
   Store page and in Settings: games get body points only, never camera
   pictures, and can't reach the internet. The sandbox already enforces it.
