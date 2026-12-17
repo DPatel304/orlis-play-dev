@@ -14,6 +14,8 @@
 import { readOrlis, manifestOf, sha256 } from './orlis-file.js';
 import { Fail, Raw } from './http.js';
 
+/* how long a TV's waiting request is held before it is answered with no change (it asks again at once) */
+export const WAIT_MS = 45 * 1000;
 export const newer = (a, b) => {
   const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
@@ -22,7 +24,10 @@ export const newer = (a, b) => {
 
 /* store(files, starters): the Store, kept in the file store (files.js)
    under "games/". (Async to make: the starter games go in first.) */
-const DIR = 'games/', DONE = 'games/.starters';
+const DIR = 'games/', DONE = 'games/.starters', PULLED = 'games/.pulled';
+/* a game from the games feed (games-feed.js) is kept as games/+<id>.orlis: a "+" is never in a game's id, so no other way in makes one */
+export const FEED_PREFIX = DIR + '+';
+const fromFeed = (key) => key.startsWith(FEED_PREFIX);
 export async function store(files, starters = [], prov){
   /* the starter games, put in (or brought up to date) on start */
   const doneText = await files.get(DONE);
@@ -54,6 +59,15 @@ export async function store(files, starters = [], prov){
     }
   }
 
+  /* Something changed in the Store (a game from the feed, one approved, one taken out): a number that goes up, and the TVs waiting on
+     GET /api/store/wait hear at once (ui/live-games.js), so a new game shows on Home with no restart. */
+  let n = 1, waiting = [];
+  const bump = () => { n++; const w = waiting; waiting = []; for (const fn of w) fn(); };
+  /* games the owner took out of the Store: id -> the version taken out. The feed does not put that version back; a newer one comes. */
+  const pulledText = await files.get(PULLED);
+  const pulled = new Map(pulledText ? pulledText.toString('utf8').split('\n').filter(Boolean).map(l => l.split('@')) : []);
+  const savePulled = () => files.put(PULLED, Buffer.from([...pulled].map(([id, v]) => `${id}@${v}`).join('\n')));
+
   /* what's in it now: each file read again only when it's changed */
   let cache = new Map();          /* key -> { modified, size, entry } */
   async function games(){
@@ -67,7 +81,9 @@ export async function store(files, starters = [], prov){
           /* (not sealed by this server: put there by hand, or by another server: not a Store game) */
           if (!prov.sealed('store', '', data)) throw new Error('not put here by this server');
           const m = manifestOf(readOrlis(data));
-          c = { modified: f.modified, size: f.size, entry: { ...m, bytes: data.length, sha256: sha256(data), added: new Date(f.modified).toISOString(), file: f.key } };
+          c = { modified: f.modified, size: f.size, entry: { ...m, bytes: data.length, sha256: sha256(data), added: new Date(f.modified).toISOString(), file: f.key,
+            /* (from the games feed: the TVs take it by themselves and show it on Home, ui/live-games.js) */
+            ...(fromFeed(f.key) ? { auto: true } : {}) } };
         } catch (e){ c = { modified: f.modified, size: f.size, entry: null, error: e.message }; }
         cache.set(f.key, c);
       }
@@ -80,11 +96,32 @@ export async function store(files, starters = [], prov){
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
   /* a game going into the Store (approved) */
-  async function add(id, bytes){ await files.put(`${DIR}${id}.orlis`, prov.seal('store', '', bytes)); }
+  async function add(id, bytes){ await files.put(`${DIR}${id}.orlis`, prov.seal('store', '', bytes)); bump(); }
+  /* A game from the games feed (games-feed.js, already checked: signed list, matching hash, a valid file): put in when it is new or newer than
+     what the feed put in before, and not a version the owner took out. Answers true if it went in. */
+  async function offer(bytes){
+    const m = manifestOf(readOrlis(bytes));
+    const key = `${FEED_PREFIX}${m.id}.orlis`;
+    if (pulled.has(m.id) && !newer(m.version, pulled.get(m.id))) return false;
+    const old = await files.get(key);
+    const there = old ? (() => { try { return manifestOf(readOrlis(old)); } catch { return null; } })() : null;
+    if (there && !newer(m.version, there.version)) return false;
+    await files.put(key, prov.seal('store', '', bytes));
+    if (pulled.delete(m.id)) await savePulled();
+    bump();
+    return true;
+  }
+  /* what the feed put in, id -> version (to know what to ask for) */
+  async function fromFeedNow(){
+    const out = new Map();
+    for (const g of await games()) if (g.auto) out.set(g.id, g.version);
+    return out;
+  }
   const pub = ({ file, ...g }) => g;
 
   return {
-    dir: files.where(DIR), games, add, adopted,
+    dir: files.where(DIR), games, add, offer, fromFeedNow, adopted,
+    pulled: (id) => pulled.get(id) || null,
     /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, gameId) }
        - a family's own games are for that family until the owner shares them */
     routes: (who, owner, log = { add(){} }, reach = { of: () => 'everyone', canSee: () => true, mine: () => false }, week = null) => [
@@ -97,6 +134,14 @@ export async function store(files, starters = [], prov){
         const list = seen.map(g => ({ ...pub(g), reach: reach.of(g.id), mine: reach.mine(a, g.id), pinned: pins.includes(g.id) }));
         /* "featured": the Discover ids, for older apps; "featuredSlots": Home's Featured row, slot 1 to 3 (weekly.js, decision 0058) */
         return { games: list, featured: week ? week.featured(seen.map(g => g.id)) : [], featuredSlots: week ? week.featuredSlots(list) : [] };
+      }],
+      /* a TV holds this open until the Store changes (or WAIT_MS passes): { n } */
+      ['GET', '/api/store/wait', async ({ headers, query }) => {
+        who(headers);
+        const since = Number(query && query.get('since')) || 0;
+        if (since !== n) return { n };
+        await new Promise((ok) => { const t = setTimeout(() => { waiting = waiting.filter(f => f !== go); ok(); }, WAIT_MS); const go = () => { clearTimeout(t); ok(); }; waiting.push(go); });
+        return { n };
       }],
       ['GET', '/api/store/:id/file', async ({ headers, params }) => {
         const a = who(headers);
@@ -114,6 +159,9 @@ export async function store(files, starters = [], prov){
         for (const [f, c] of cache) if (c.entry && c.entry.id === params.id){ try { if (await files.del(f)) n++; } catch {} }
         if (!n) throw new Fail(404, 'no_game', 'That game isn\'t in the Store.');
         cache = new Map();
+        /* (a game from the feed stays out: that version is not put back, only a newer one) */
+        if (was && was.auto){ pulled.set(was.id, was.version); await savePulled(); }
+        bump();
         log.add(me, 'removed', { gameId: params.id, name: was && was.name, version: was && was.version, note: was && was.by ? `by ${was.by}` : null });
         return { ok: true };
       }]

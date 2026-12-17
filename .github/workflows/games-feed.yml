@@ -1,0 +1,68 @@
+# The games feed (the owner, 2026-12-17: a game added or updated arrives through Home with no app update and no restart).
+# On every merge to main that touches the games or the kit: every game that packs for the shared kit library is packed (app/kit/build-feed.mjs),
+# a game whose code changed gets a new version, and the "games" release on GitHub gets the new .orlis files and games.json, signed with Orlis
+# Play's update key (the same key the app and the server update with), last. Each family's Orlis Server checks games.json every few minutes
+# (server/src/games-feed.js): it takes a game only if games.json is signed with that key and the file's hash matches. Old files stay up, so a
+# server part-way through a download never loses its file. Runs on GitHub's machines: no Claude tokens.
+name: Games feed
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/**'
+      - 'app/kit/**'
+      - 'app/package-lock.json'
+      - '.github/workflows/games-feed.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: games-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            server/package-lock.json
+      - name: Install
+        run: (cd app && npm ci) && (cd server && npm ci)
+      - name: The last feed
+        run: |
+          mkdir -p "$RUNNER_TEMP/prev"
+          gh release download games -p games.json -D "$RUNNER_TEMP/prev" 2>/dev/null || echo "no feed yet"
+      - name: Pack the games
+        working-directory: app
+        run: |
+          PREV=""; [ -f "$RUNNER_TEMP/prev/games.json" ] && PREV="--prev $RUNNER_TEMP/prev/games.json"
+          node kit/build-feed.mjs --out "$RUNNER_TEMP/feed" $PREV 2>/dev/null | tee "$RUNNER_TEMP/feed.txt"
+          { echo '### Games feed'; echo '```'; cat "$RUNNER_TEMP/feed.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sign the list
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::No TAURI_SIGNING_PRIVATE_KEY secret: servers would not trust this feed."; exit 1; fi
+          (cd app && npx tauri signer sign "$RUNNER_TEMP/feed/games.json")
+          test -f "$RUNNER_TEMP/feed/games.json.sig"
+      - name: Publish
+        run: |
+          cd "$RUNNER_TEMP/feed"
+          if ! gh release view games -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create games -R "$GITHUB_REPOSITORY" --prerelease --title "Orlis games" --notes "The games feed: Orlis Servers take new and updated games from here (games.json, signed). Not a download for people." --target "$GITHUB_SHA"
+          fi
+          # the games first, then the list that names them (so a server never reads a list whose files are not up yet)
+          files=$(ls *.orlis 2>/dev/null || true)
+          if [ -n "$files" ]; then gh release upload games -R "$GITHUB_REPOSITORY" $files --clobber; fi
+          gh release upload games -R "$GITHUB_REPOSITORY" games.json.sig games.json --clobber

@@ -84,7 +84,9 @@ async function fetchRec(entry, progress = () => {}){
   if (manifest.id !== entry.id) throw new Error('That game file isn\'t the one asked for.');
   if ((manifest.kit || 1) > KIT) throw new Error('This game needs a newer Orlis Play. Check for updates first.');
   if ((manifest.kit || 1) < MIN_KIT) throw new Error('This game was made for an older Orlis Play, and needs updating by its maker.');
-  return { id: manifest.id, version: manifest.version, sha256: entry.sha256, manifest, code: text(parts['game.js']), at: Date.now(), server: serverId() };
+  return { id: manifest.id, version: manifest.version, sha256: entry.sha256, manifest, code: text(parts['game.js']), at: Date.now(), server: serverId(),
+    /* (one of Orlis Play's own, from the games feed: it came by itself, and goes if the owner takes it out of the Store; ui/live-games.js) */
+    ...(entry.auto ? { auto: true } : {}) };
 }
 
 /* What autoUpdate uses to reach the Store and the sandbox (a test swaps these for stubs). */
@@ -96,6 +98,9 @@ const io = {
 export const library = {
   /* id -> version, of what's installed */
   installed: new Map(),
+  /* the installed games that came by themselves from the games feed (ui/live-games.js) */
+  _auto: new Set(),
+  autoHere(){ return new Set(this._auto); },
   failed: [],
   /* the games whose automatic update (0081) failed this run, or is waiting for a round to end: Discover's Update tiles show these only */
   updateFailed: new Set(),
@@ -116,7 +121,7 @@ export const library = {
       if (!rec.server && sid){ rec.server = sid; try { await tx('readwrite', st => st.put(rec)); } catch {} }
       /* a download of a game that is now built in: gone, the built-in one plays */
       if (isBuiltIn(rec.id)){ try { await tx('readwrite', st => st.delete(rec.id)); } catch {} continue; }
-      try { place(await start(rec)); this.installed.set(rec.id, rec.version); }
+      try { place(await start(rec)); this.installed.set(rec.id, rec.version); if (rec.auto) this._auto.add(rec.id); }
       catch (e){
         this.failed.push(rec.id);
         /* (made for an older kit: gone, so the Store offers it fresh) */
@@ -136,6 +141,7 @@ export const library = {
     await tx('readwrite', st => st.put(rec));
     place(g);
     this.installed.set(rec.id, rec.version);
+    if (rec.auto) this._auto.add(rec.id);
     progress(1);
     return g;
   },
@@ -204,7 +210,7 @@ export const library = {
 
   async remove(id){
     await tx('readwrite', st => st.delete(id));
-    this.installed.delete(id);
+    this.installed.delete(id); this._auto.delete(id);
     const at = GAMES.findIndex(x => x.id === id);
     if (at >= 0) GAMES.splice(at, 1);
   }

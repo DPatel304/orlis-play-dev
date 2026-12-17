@@ -58,7 +58,7 @@ async function main(){
     let s;
     for (let tries = 0; ; tries++){
       try {
-        s = await start({ ...startOptions(config), starters: starters(), status,
+        s = await start({ ...startOptions(config), starters: starters(), status, gamesFeed: !process.env.ORLIS_NO_GAMES_FEED,
           /* (to finish a restore: under the icon, it starts this again) */
           restart: supervised ? () => s.close().then(() => process.exit(RESTART)) : null });
         break;

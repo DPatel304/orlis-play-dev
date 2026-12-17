@@ -125,6 +125,19 @@ const fromLib = (own, strays) => ({
   }
 });
 
+/* A game's entry built for the shared kit library only (kit 3): { code, strays }. strays: what it reaches outside its own folder and the
+   kit (kit/3d.js, an app file); a game with any is not packed this way. Used by bundleGame and by the games feed (kit/build-feed.mjs). */
+export async function bundleShared(entry){
+  const strays = new Set();
+  const out = await build({
+    ...common,
+    stdin: { contents: `import game from ${JSON.stringify(entry)};\nself.__orlisKit.run(game);`, resolveDir: root, loader: 'js' },
+    plugins: [fromLib(dirname(entry) + '/', strays)]
+  });
+  return { code: out.outputFiles[0].text, strays: [...strays] };
+}
+export { KIT };
+
 /* The game bundled into one script (no files written): { pkg, code, kit }. With the shared library (kit 3) when the game imports
    only the kit and its own folder; otherwise (or with { shared: false }) with the runtime and the kit parts it uses inside it (kit 2). */
 export async function bundleGame(id, { shared = true } = {}){
@@ -132,13 +145,8 @@ export async function bundleGame(id, { shared = true } = {}){
   if (!pkg) throw new Error(`no package called ${id} (have: ${Object.keys(PACKAGES).join(', ')})`);
   const entry = join(root, pkg.entry);
   if (shared){
-    const strays = new Set();
-    const out = await build({
-      ...common,
-      stdin: { contents: `import game from ${JSON.stringify(entry)};\nself.__orlisKit.run(game);`, resolveDir: root, loader: 'js' },
-      plugins: [fromLib(dirname(entry) + '/', strays)]
-    });
-    if (!strays.size) return { pkg, code: out.outputFiles[0].text, kit: KIT };
+    const r = await bundleShared(entry);
+    if (!r.strays.length) return { pkg, code: r.code, kit: KIT };
   }
   const out = await build({
     ...common,
