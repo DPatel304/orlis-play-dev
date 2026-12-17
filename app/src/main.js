@@ -40,6 +40,7 @@ if (/[?&]artpick\b/.test(location.search)) import('./ui/art-picker.js').then(m =
 import { buildReport, gpuName } from './ui/perfreport.js';
 import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
+import { watchLive, sayArrived } from './ui/live-games.js';
 import { createPage } from './ui/create.js';
 import { boot as bootShow } from './ui/boot.js';
 import { calibration, results, resultsStage, pauseOverlay, stillOverlay, quitOverlay,
@@ -1221,6 +1222,15 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
       if (!INTO_GAME.has(mode) && mode !== 'outro' && mode !== 'results') toast(`${g.name} updated`, { ms: 2500 });
     }
   }).catch(() => {});
+  /* Live games (ui/live-games.js): Orlis Play's own games, new and updated, come from the family's server while the app runs, in the
+     background after Home is up, and show on Home with no restart. Never at start-up: start-up plays from the games already here. */
+  watchLive({
+    playing: (id) => !!game && game.id === id && (INTO_GAME.has(mode) || mode === 'outro' || mode === 'results'),
+    changed: (names) => {
+      if (mode === 'menu') toMenu(false); else if (mode === 'store') toStore();
+      if (!INTO_GAME.has(mode) && mode !== 'outro' && mode !== 'results') sayArrived(names);
+    }
+  });
   if (straight) toGame(straight);
   /* In the Windows app: signed in, and who's playing, first. */
   else if (account.needed) toWho(true, settle);

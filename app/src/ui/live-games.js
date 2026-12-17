@@ -1,0 +1,92 @@
+/* Live games (the owner, 2026-12-17: "Orlis Play does updates only when the actual non-gaming portion is updated. If a game is updated or
+   added, that should be handled within the home screen and not require any restart").
+
+   Orlis Play's own games come to the family's server from the games feed (server/src/games-feed.js), marked `auto` in the Store list. Here
+   the TV takes them by itself:
+     - a new one is downloaded, checked and started in the sandbox (library.install), then it is on Home, tagged New (home-model.js
+       newMarks), with a short "New game" toast;
+     - a newer version of one it has is swapped in when nobody is playing it (library.autoUpdate, 0081);
+     - one the owner took out of the Store is taken off this TV too (not while it is being played).
+   It never runs before Home is up, and never holds anything up: start-up plays from the games already on the PC, and all of this happens in
+   the background (the owner: no long loading screen). The TV hears of a change at once: one request held open at the server
+   (GET /api/store/wait), answered only when the Store changes; nothing is sent while nothing happens. */
+import { account } from './account.js';
+import { week } from './week.js';
+import { library, isBuiltIn } from './library.js';
+import { appMode } from './mode.js';
+import { toast } from './toast.js';
+
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+
+/* What to do with this Store list: the auto games to fetch, the ones to update, the ones to take off. Pure (tested). */
+export function plan(list, installed, autoHere = new Set()){
+  const auto = (Array.isArray(list) ? list : []).filter(e => e && e.auto && typeof e.id === 'string' && !isBuiltIn(e.id));
+  const listed = new Set(auto.map(e => e.id));
+  return {
+    fetch: auto.filter(e => !installed.has(e.id)),
+    update: auto.filter(e => installed.has(e.id) && newer(e.version, installed.get(e.id))),
+    remove: [...autoHere].filter(id => installed.has(id) && !listed.has(id))
+  };
+}
+
+let busy = null;
+/* Take what the Store list says, in the background. opts: playing(id) -> true while that game is in a round; changed(names) after Home's
+   games changed (names of games that arrived). */
+export function takeLive(opts = {}){
+  if (busy) return busy;
+  const list = week.store && week.store.games;
+  if (!list || !account.signedIn || appMode.creator()) return Promise.resolve([]);
+  const playing = opts.playing || (() => false);
+  busy = (async () => {
+    const p = plan(list, library.installed, library.autoHere ? library.autoHere() : new Set());
+    const came = [];
+    for (const e of p.fetch){
+      try { const g = await library.install({ ...e }); if (g) came.push(g.name || e.name); } catch { /* (it is tried again at the next change) */ }
+    }
+    let gone = 0;
+    for (const id of p.remove){ if (playing(id)) continue; try { await library.remove(id); gone++; } catch {} }
+    let updated = [];
+    if (p.update.length) updated = await library.autoUpdate(list, { busy: playing }).catch(() => []);
+    if (came.length || gone || updated.length){ try { if (opts.changed) opts.changed(came); } catch {} }
+    return came;
+  })().finally(() => { busy = null; });
+  return busy;
+}
+
+/* Listen for the Store changing, and take what changed. Started once, after Home is up. */
+let running = false;
+export function watchLive(opts = {}){
+  if (running) return;
+  running = true;
+  (async () => {
+    let n = 0;
+    /* (first, what the Store already had while this TV was off: a moment after Home is up) */
+    await new Promise(r => setTimeout(r, 3000));
+    try { await takeLive(opts); } catch {}
+    while (true){
+      if (!account.needed || !account.signedIn || account.waiting || appMode.creator()){ await new Promise(r => setTimeout(r, 15000)); continue; }
+      const s = account.state;
+      try {
+        const r = await fetch(`${s.server.url.replace(/\/$/, '')}/api/store/wait?since=${n}`, { headers: { Authorization: `Bearer ${s.token}` }, signal: AbortSignal.timeout(60000) });
+        const got = r.ok ? await r.json().catch(() => null) : null;
+        /* (an older server, with no live games: ask again much later) */
+        if (r.status === 404 || (r.ok && !(got && Number.isFinite(got.n)))){ await new Promise(r => setTimeout(r, 10 * 60 * 1000)); continue; }
+        if (!r.ok) throw new Error(String(r.status));
+        await new Promise(r => setTimeout(r, 500));                    /* (never more than two asks a second, whatever the server does) */
+        if (got.n === n) continue;
+        const first = n === 0; n = got.n;
+        if (first) continue;                                            /* (the first answer only says where the number is now) */
+        await week.refresh({ force: true }).catch(() => {});
+        await takeLive(opts);
+      } catch {
+        await new Promise(r => setTimeout(r, 15000));                   /* (server out of reach: try again shortly) */
+      }
+    }
+  })();
+}
+
+/* the toast for games that just arrived */
+export function sayArrived(names){
+  if (!names || !names.length) return;
+  toast(names.length === 1 ? `New game: ${names[0]}` : `${names.length} new games`, { ms: 4000 });
+}

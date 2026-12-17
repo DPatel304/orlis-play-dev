@@ -168,7 +168,8 @@ function bodyScript(){
 
 /* ---------- the family's server, in memory ---------- */
 function fakeServer(opts){
-  const store = { creations: (opts.items || []).map(c => ({ ...c })), n: 0, calls: [], down: !!opts.down };
+  const store = { creations: (opts.items || []).map(c => ({ ...c })), n: 0, calls: [], down: !!opts.down,
+    games: [], files: {}, live: 1, waiting: [], bump(){ this.live++; const w = this.waiting; this.waiting = []; w.forEach(r => r()); } };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) });
   const handler = async (route) => {
     const req = route.request(), u = new URL(req.url()), method = req.method();
@@ -186,6 +187,18 @@ function fakeServer(opts){
     }
     if (u.pathname.startsWith('/api/creations/') && method === 'DELETE'){ store.creations = store.creations.filter(c => c.id !== decodeURIComponent(u.pathname.split('/').pop())); return json(route, 200, {}); }
     if (u.pathname === '/api/me') return json(route, 200, { account: { id: 'a1', email: 'mum@example.com', role: 'owner' }, household: { id: 'here', name: 'Home' }, profiles: opts.profiles });
+    /* the Store, live (opts.live: ui/live-games.js): store.games is the list, store.files the files by id, store.bump() tells the waiting TV */
+    if (opts.live && u.pathname === '/api/store' && method === 'GET') return json(route, 200, { games: store.games, featured: [], featuredSlots: [] });
+    if (opts.live && u.pathname === '/api/store/wait'){
+      const since = Number(u.searchParams.get('since')) || 0;
+      if (since === store.live) await new Promise(r => { store.waiting.push(r); setTimeout(r, 20000); });
+      return json(route, 200, { n: store.live });
+    }
+    if (opts.live && /^\/api\/store\/[^/]+\/file$/.test(u.pathname)){
+      const f = store.files[decodeURIComponent(u.pathname.split('/')[3])];
+      return f ? route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*' }, body: f }) : json(route, 404, {});
+    }
+    if (u.pathname === '/api/store/wait') return json(route, 404, {});
     return json(route, 200, {});
   };
   return { store, handler };
@@ -214,8 +227,10 @@ export async function startCuboRig(){
       } catch { /* no storage */ }
     }, [accountOf(profiles), items]);
     await ctx.addInitScript((off) => { window.__feedOff = off; }, opts.mouse === true);
+    /* opts.app: the page believes it is the Windows app (account.needed: the family's server is used), its native calls answered with nothing */
+    if (opts.app) await ctx.addInitScript(() => { window.__TAURI__ = { core: { invoke: async () => null }, event: { listen: async () => () => {} } }; });
     await ctx.addInitScript(bodyScript);
-    const fake = fakeServer({ items, profiles, down });
+    const fake = fakeServer({ items, profiles, down, live: !!opts.live });
     await ctx.route(`${SERVER}/**`, fake.handler);
     const page = await ctx.newPage();
     const s = { page, ctx, w, h, kid, fake, errors: [], logs: [], shots: [] };

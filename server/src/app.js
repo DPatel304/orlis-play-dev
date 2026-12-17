@@ -17,6 +17,7 @@ import { drafts } from './drafts.js';
 import { pairing } from './pair.js';
 import { api } from './api.js';
 import { listenForApps, DISCOVERY_PORT } from './discovery.js';
+import { gamesFeed } from './games-feed.js';
 import { store } from './store.js';
 import { weekly } from './weekly.js';
 import { headsUp } from './heads.js';
@@ -46,7 +47,7 @@ const BACKUP_LOOK = 60 * 60 * 1000, QUIET = 2 * 60 * 1000;
 /* restart(): how to start this server again (to finish a restore) - given
    when something's there to do it. status.update: what the updater last
    found, for the owner's page. */
-export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PORT, name, host = '0.0.0.0', starters = [], restart = null, status = { update: { state: 'off' } }, everyoneCreates = true, tailscaleJoin = true, approveJoins = false, betaPage = false, downloadUrl = 'https://github.com/DPatel304/orlis-play-dev/releases/latest/download/Orlis-Play-Setup.exe', publicUrl = null, mail = null, internetPort = null, files = null, notify = null, statfs = null } = {}){
+export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PORT, name, host = '0.0.0.0', starters = [], restart = null, status = { update: { state: 'off' } }, everyoneCreates = true, tailscaleJoin = true, approveJoins = false, betaPage = false, downloadUrl = 'https://github.com/DPatel304/orlis-play-dev/releases/latest/download/Orlis-Play-Setup.exe', publicUrl = null, mail = null, internetPort = null, files = null, notify = null, statfs = null, gamesFeed: feedOn = false } = {}){
   mkdirSync(dataDir, { recursive: true });
   const safe = backups(dataDir, { version: VERSION });
   /* a restore the owner asked for, done before anything is opened */
@@ -70,6 +71,9 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   /* where a game came from, and who may say so (provenance.js, decision 0090) */
   const prov = provenance(db, info.id);
   const shop = await store(keep, starters, prov);
+  /* Orlis Play's own games, new and updated, from GitHub (games-feed.js): on for the laptop's server (main.js), off in tests */
+  const feedStatus = (status.gamesFeed = {});
+  const feed = feedOn ? gamesFeed({ shop, status: feedStatus, ...(typeof feedOn === 'object' ? feedOn : {}) }).start() : null;
   const log = history(db);
   const week = weekly(db);
   const sent = submissions(db, keep, shop, log, prov);
@@ -195,6 +199,6 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   return {
     port: at, internetPort: door ? door.address().port : null, info, db, discovery: udp, store: shop, backups: safe, restored, manageKey,
     manageUrl: `http://127.0.0.1:${at}/manage?k=${manageKey}`,
-    close: () => new Promise((ok) => { clearTimeout(first); clearInterval(every); udp?.close(); door?.close(); door?.closeAllConnections?.(); web.close(() => { db.close(); ok(); }); web.closeAllConnections?.(); })
+    close: () => new Promise((ok) => { feed?.stop(); clearTimeout(first); clearInterval(every); udp?.close(); door?.close(); door?.closeAllConnections?.(); web.close(() => { db.close(); ok(); }); web.closeAllConnections?.(); })
   };
 }
