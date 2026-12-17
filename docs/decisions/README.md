@@ -205,3 +205,4 @@ Date: YYYY-MM-DD
 | 0185 | The power-on intro always plays in full | Accepted |
 | 0186 | The power-on intro is about 6 seconds | Accepted |
 | 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted |
+| 0188 | Home appears all at once | Accepted |
