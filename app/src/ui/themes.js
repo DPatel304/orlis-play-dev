@@ -10,6 +10,7 @@
 import { color } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
+import { sprite, vband } from './draw-cache.js';
 
 export const THEMES = {
   /* Spring: Apple Catch's meadow (2026-12-11): a soft far ridge, the trees along one gentle rise, a plain meadow in front */
@@ -89,9 +90,13 @@ export function drawTheme(c, W, H, name, o = {}){
   const th = THEMES[name]; if (!th || !themeOn(name)) return false;
   const t = o.t || 0;
   if (o.sky !== false){
-    const g = c.createLinearGradient(0, 0, 0, H * 0.62);
-    g.addColorStop(0, color(th.sky[0])); g.addColorStop(1, color(th.sky[1]));
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    /* (a gradient over the whole screen: baked once into a strip, ui/draw-cache.js vband) */
+    const stops = [[0, color(th.sky[0])], [1, color(th.sky[1])]];
+    if (!vband(c, 0, 0, W, H, 0, H * 0.62, stops)){
+      const g = c.createLinearGradient(0, 0, 0, H * 0.62);
+      for (const [k, col] of stops) g.addColorStop(k, col);
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
   }
   /* o.cam(c, near): a 2.5D camera (Pop Party 2.5D): moves the canvas for a layer as near as `near` (0 the sky, 1 the stage) before it is drawn, so the layers slide past each other */
   const at = (near, draw) => { if (!o.cam) return draw(); c.save(); o.cam(c, near); draw(); c.restore(); };
@@ -100,7 +105,7 @@ export function drawTheme(c, W, H, name, o = {}){
   if (th.far) at(0.25, () => strip(c, W, H, th.far));
   /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
      bright and in front of the last strip (a beach's palms, say) */
-  const trees = () => {
+  const trees = (c) => {
     const on = th[th.treesOn || 'mid'], tree = pic(th.tree), mt = !th.bright && tree && mutedOf(tree), [sid, sb, sh, ss, sw] = on;
     for (const [x, h, sink, flip] of (o.trees || th.trees)){
       const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
@@ -109,9 +114,34 @@ export function drawTheme(c, W, H, name, o = {}){
       c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
     }
   };
-  if (th.tree && !th.bright) at(0.45, trees);
+  const land = (g) => {
+    if (th.far) strip(g, W, H, th.far);
+    if (th.tree && !th.bright) trees(g);
+    strip(g, W, H, th.mid);
+    strip(g, W, H, th.near);
+    if (th.tree && th.bright) trees(g);
+  };
+  /* The land does not move (unless a 2.5D camera moves it): painted once at the screen's own pixels and laid down whole (ui/draw-cache.js),
+     the clouds above drifting behind it as before. The key holds all that changes the picture: the theme, the size, the trees and which
+     paintings have loaded. */
+  if (!o.cam && drawLand(c, W, H, name, o.trees, th, land)) return true;
+  if (th.far) at(0.25, () => strip(c, W, H, th.far));
+  if (th.tree && !th.bright) at(0.45, () => trees(c));
   at(0.5, () => strip(c, W, H, th.mid));
   at(0.75, () => strip(c, W, H, th.near));
-  if (th.tree && th.bright) at(0.8, trees);
+  if (th.tree && th.bright) at(0.8, () => trees(c));
+  return true;
+}
+const treesKey = new WeakMap();
+function drawLand(c, W, H, name, trees, th, land){
+  if (!c.drawImage || !c.getTransform) return false;
+  const tr = c.getTransform();
+  if (tr.b || tr.c || !(tr.a > 0) || Math.abs(tr.a - tr.d) > 1e-6) return false;      /* (turned or squashed: drawn the long way) */
+  const k = tr.a, pw = Math.round(W * k), ph = Math.round(H * k);
+  let tk = 'd'; if (trees){ tk = treesKey.get(trees); if (!tk){ tk = JSON.stringify(trees); treesKey.set(trees, tk); } }
+  const pics = needs(th).map(id => { const im = pic(id); return im && im.width ? (im.src || id) : '-'; }).join(',');
+  const s = sprite(`theme|${name}|${pw}x${ph}|${tk}|${pics}`, pw, ph, (g) => { g.scale(k, k); land(g); });
+  if (!s) return false;
+  c.drawImage(s, 0, 0, W, H);
   return true;
 }
