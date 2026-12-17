@@ -20,6 +20,7 @@ import { drawSun } from './assets/props.js';
 import { aiOn, pic, tinted } from '../ui/art-slots.js';
 import { drawTheme, themeOn } from '../ui/themes.js';
 import { vband, scaledTo } from '../ui/draw-cache.js';
+import { FRAME } from '../ui/frame-rate.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 /* a palette colour (with its tone) as the [r, g, b] this scene works in */
@@ -116,7 +117,8 @@ export class Scene {
     this.t = s.t; this.p = Math.min(1, s.p); this.beat = s.beat || NO_BEAT;
     const stall = dt > 0.25;
     if (!stall) this.frame += (dt - this.frame) * 0.05;
-    this.slowFor = !stall && this.t > 8 && this.frame > 1 / 42 ? this.slowFor + dt : 0;
+    /* slow: frames well over what the app means to draw (frame-rate.js: 30 a second unless a game asks for 60), not over 1/42 s as such */
+    this.slowFor = !stall && this.t > 8 && this.frame > Math.max(1 / 42, FRAME.ms / 1000 * 1.4) ? this.slowFor + dt : 0;
     if (this.slowFor > 4) this.lite = true;
     this.storm += ((s.storm ? 1 : 0) - this.storm) * Math.min(1, dt * 0.7);
     this.joy += (s.joy - this.joy) * Math.min(1, dt * 3);

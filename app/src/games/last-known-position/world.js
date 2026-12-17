@@ -19,7 +19,7 @@
    sharp turn - all automatic, nothing for the players to do. A turn swings
    the panorama round. */
 import { P, HORIZON, RUN, BEND, FOG, groundTop } from './art.js';
-import { vband, vbandIn, scaledTo, sprite, themeOn, aiOn, pic, drawPic } from '../../../kit/index.js';
+import { vband, vbandIn, scaledTo, sprite, themeOn, aiOn, pic, drawPic, FRAME } from '../../../kit/index.js';
 
 /* Strange Planet (the owner, 2026-12-12: "The last known position should be something referencing another planet or aliens" ... "Strange planet"): when the theme's pictures are here,
    the far ranges, the ringed planet and the clouds of the panorama are its painted pieces, and the woods are its painted mushroom trees, giant ferns and alien plants
@@ -936,7 +936,7 @@ export const FINISH = { bloom: false, grade: true, grain: true };
 const QUALITY = { slow: 0, steps: 0 };
 function autoQuality(dt){
   if (!dt) return;
-  QUALITY.slow = dt > 1 / 40 ? QUALITY.slow + dt : Math.max(0, QUALITY.slow - dt * 0.5);
+  QUALITY.slow = dt > Math.max(1 / 40, FRAME.ms / 1000 * 1.4) ? QUALITY.slow + dt : Math.max(0, QUALITY.slow - dt * 0.5);     /* (well over the frame the app means to draw: 30 a second unless the game asks for 60) */
   if (QUALITY.slow > 3){
     QUALITY.slow = 0; QUALITY.steps++;
     if (FINISH.bloom) FINISH.bloom = false; else if (FINISH.grain) FINISH.grain = false; else if (FINISH.grade) FINISH.grade = false;

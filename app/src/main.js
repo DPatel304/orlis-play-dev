@@ -21,6 +21,7 @@ import { MomentRun } from './games/moments.js';
 import { StartRun, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
+import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
 import { switchOn } from './tracking/switches.js';
 import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
@@ -849,6 +850,7 @@ let last = 0;
 const TRY_SECS = 20;
 const CALM = new Set(['boot', 'menu', 'store', 'all', 'create', 'pro', 'who', 'starting']);
 const HOME_GAP = 1000 / 30 - 2, AWAY_GAP = 250;
+const FPS60 = /[?&]fps=60\b/.test(location.search);      /* (every game at 60, to compare on the TV) */
 let lastFrame = 0, wasAway = false;
 /* In a game, draw on every vsync of a 60 Hz screen (a TV), and on every other vsync of a faster one (a 120 to 165 Hz laptop
    screen): smooth, and it leaves the graphics chip free for the camera tracker, which otherwise waits behind extra frames. */
@@ -887,7 +889,11 @@ function frame(now){
     audio.away(away);
     if (away && mode === 'play' && !lost) openPause();
   }
-  const gap = away ? AWAY_GAP : CALM.has(mode) && mode !== 'boot' ? HOME_GAP : 0;     /* (the power-on intro, 0089, is drawn at every vsync like the launch it is) */
+  /* 30 a second everywhere (the owner's trial, 2026-12-17): Home and its pages as before, and now games, How to play and results too, unless the
+     game asks for 60 (`fps: 60` in its definition) or the address has ?fps=60. The power-on intro (0089) is drawn at every vsync like the launch it is. */
+  const gameFps = FPS60 || (game && IN_A_GAME.has(mode) && game.fps >= 60) ? 60 : FPS_DEFAULT;
+  const gap = away ? AWAY_GAP : CALM.has(mode) && mode !== 'boot' ? HOME_GAP : mode === 'boot' ? 0 : drawGap(gameFps);
+  FRAME.ms = gap ? Math.max(gap + 2, vsync) : vsync * drawEvery();
   if (gap && now - lastFrame < gap){ requestAnimationFrame(tick); return; }
   if (!gap && (++vsyncN % drawEvery())){ requestAnimationFrame(tick); return; }
   lastFrame = now;
@@ -1032,7 +1038,7 @@ function drawPerf(dt){
   c.fillRect(pad / 2, H - pad / 2 - lh * rows.length - pad / 2, w + pad / 2, lh * rows.length + pad / 2);
   c.textBaseline = 'top';
   rows.forEach((r, i) => {
-    const slow = (i === 0 && rFps < 40) || (i === 1 && pose.fps < 12);
+    const slow = (i === 0 && rFps < 1000 / FRAME.ms * 0.66) || (i === 1 && pose.fps < 12);
     c.fillStyle = slow ? '#ff8a3d' : '#9bffd0';
     c.fillText(r, pad, H - pad / 2 - lh * (rows.length - i) - pad / 4);
   });
