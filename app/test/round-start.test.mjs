@@ -291,9 +291,11 @@ test('the Orlis backdrop is the background (0117): drawn whole and plain (no blu
   const none = new StartRun({ how: true, sound: recorder() }); assert.equal(none.cover, null); assert.deepEqual(log(none), []);
 });
 
-test('main.js wiring of the backdrop (0117): every round takes it (Play again too; from the line-up or the join card it fades in first), paints it on the game\'s canvas, then drops the page\'s copy; the live game is drawn only once it starts to fade', () => {
+test('main.js wiring of the backdrop (0117): every round takes it (Play again too; not after the song picker, 0192; from the line-up or the join card it fades in first), paints it on the game\'s canvas, then drops the page\'s copy; the live game is drawn only once it starts to fade', () => {
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
-  assert.match(startRound, /if \(!launch\.el\) launch\.begin\(\{ under: launch\.snapshot\(\), sting: false, hold: 0 \}\);\s*const cover = launch\.takeCover\(\);/);
+  /* (0192: the one exception is a round whose way in came through the song picker: the backdrop was there before the picker, and How to play goes over the game's own world, blurred) */
+  assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker\) launch\.begin\(\{ under: launch\.snapshot\(\), sting: false, hold: 0 \}\);\s*const cover = viaPicker \? null : launch\.takeCover\(\);/);
+  assert.match(main, /fromPicker = true;/); assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
   assert.ok(!/playAgain && launch\.el|launch\.release\(\)|fadeFrom/.test(startRound), 'no round goes without it');
   assert.match(startRound, /new StartRun\(\{ how: !playAgain, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
   const tick = main.slice(main.indexOf('if (startEnvNow && start.cover && start.coverAlpha > 0){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard"));

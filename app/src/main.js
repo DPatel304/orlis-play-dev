@@ -137,6 +137,7 @@ const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
    with the song picked before (or the game's own), as with the camera check; ?songpick=1 shows it there too. */
 const NOSONGPICK = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]songpick=1\b/.test(location.search);
 let songPicked = false;
+let fromPicker = false;     /* (this round's way in came through the song picker: How to play goes straight over the game's own world, owner 2026-12-17) */
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
   if (next !== 'play'){ pose.look(); pose.admit = null; start = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
@@ -385,7 +386,7 @@ function toSongs(){
   launch.release();
   const g = game;
   go('songs', () => songPicker({ game: g, songs: g.songs, start: pickedSong(g.id) || g.songs[0].id, songOf: songById,
-    onPick: (id) => { if (mode !== 'songs' || game !== g) return; pickSong(g.id, id); songPicked = true; songPlayer.prepare(g.id, g.theme); afterFraming(); } }));
+    onPick: (id) => { if (mode !== 'songs' || game !== g) return; pickSong(g.id, id); songPicked = true; fromPicker = true; songPlayer.prepare(g.id, g.theme); afterFraming(); } }));
 }
 function toJoin(){
   launch.release();
@@ -478,8 +479,10 @@ function startRound(){
   pose.look(players);
   /* the Orlis backdrop (0117): every round starts on it. The shell takes the picture over and paints it on the game's canvas; the page's copy goes once that is painted (one picture, no jump).
      Coming from a screen that is not the backdrop (the line-up, the phones' join card), it fades in over a copy of that screen first. */
-  if (!launch.el) launch.begin({ under: launch.snapshot(), sting: false, hold: 0 });
-  const cover = launch.takeCover();
+  /* (after the song picker the game is loaded and its world is on screen: no Orlis backdrop in between, How to play and Ready, Set, GO! go over the game's own world, blurred, as Play again's veil; owner 2026-12-17: "The loading screen feels out of place for this particular game") */
+  const viaPicker = fromPicker; fromPicker = false;
+  if (!launch.el && !viaPicker) launch.begin({ under: launch.snapshot(), sting: false, hold: 0 });
+  const cover = viaPicker ? null : launch.takeCover();
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
   /* Short rounds (Settings > Testing, the owner's quick playtest): a timed game's clock starts at 20 s; a game with no clock is ended after 20 s of play */
