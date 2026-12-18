@@ -6,9 +6,10 @@
      makeSquare(g)           make it now (drawn once, kept in memory by game, version, name and size)
      makeSquares(games, cb)  make the missing ones one at a time between frames, cb(g) as each is ready; { stop() }
 
-   A built-in game draws its own art in the square (covers.js), cut close on its hero (closeOf, 0174); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
+   A built-in game shows its cover picture (covers.js coverPics: drawn once by tools/cover-pictures.mjs, cut close on its hero, 0174), nothing to draw; with the Art picker showing other versions
+   its art is drawn here instead (cover-art.js, loaded then); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
    generated art in its look's colours (no painted title: the tile names it). A generated stand-in gives way to the real picture once that has been saved. */
-import { makeCover, hasArt, generatedArt, popoutOf, closeOf } from './covers.js';
+import { makeCover, hasArt, generatedArt, coverPics, liveArt, liveNow } from './covers.js';
 import { shotImage, looks } from './shots.js';
 import { madeCover } from '../create/made-game.js';
 
@@ -31,6 +32,8 @@ export function squareOf(g, size = squareSize()){
     const u = madeCover(g.made.creation, size, size, { title: false });
     return u ? { cover: u, vacant: null, generated: false } : null;
   }
+  const p = coverPics(g.id);
+  if (p) return { cover: p.square, vacant: p.vacant, generated: false };
   const e = kept.get(keyOf(g, size));
   if (!e) return null;
   return e.generated && !hasArt(g.id) && shotImage(g) ? null : e;      /* (the real picture has arrived: make it again) */
@@ -43,10 +46,10 @@ export function makeSquare(g, size = squareSize()){
   let made = null, vac = null, generated = false;
   try {
     if (hasArt(g.id)){
-      const close = closeOf(g.id);           /* (cut close on the game's hero, 0174) */
-      made = makeCover(g, { w: size, h: size, close });
-      const rec = popoutOf(g.id);
-      if (made && rec && rec.vacate){ const v = makeCover(g, { w: size, h: size, vacant: true, close }); vac = v && url(v.art); }
+      const m = liveNow(); if (!m){ liveArt(); return null; }      /* (drawn live: makeSquares waits for the recipes) */
+      const close = m.closeOf(g.id);           /* (cut close on the game's hero, 0174) */
+      made = m.drawCover(g, { w: size, h: size, close });
+      if (made && m.popoutOf(g.id).vacate){ const v = m.drawCover(g, { w: size, h: size, vacant: true, close }); vac = v && url(v.art); }
     } else {
       const im = shotImage(g);
       generated = !im;
@@ -67,10 +70,19 @@ export function makeSquares(games, onReady = () => {}, { size = squareSize(), ga
   const next = () => {
     timer = null;
     if (stopped || !todo.length) return;
-    const g = todo.shift();
+    const g = todo[0];
+    if (hasArt(g.id) && !liveNow()){ liveArt().then(next, () => { stopped = true; }); return; }
+    todo.shift();
     try { if (makeSquare(g, size)) onReady(g); } catch { /* (a cover that cannot be drawn leaves the tile's gradient) */ }
     timer = setTimeout(next, gap);
   };
   timer = setTimeout(next, 0);
   return { stop(){ stopped = true; if (timer) clearTimeout(timer); } };
+}
+/* has a tile's picture file loaded (Home waits a moment for the ones on screen, 0188)? Asking starts loading it */
+const opened = new Map();
+export function pictureReady(src){
+  if (!src || src.startsWith('data:') || typeof Image === 'undefined') return true;
+  if (!opened.has(src)){ const im = new Image(); im.src = src; opened.set(src, im); }
+  return opened.get(src).complete;
 }

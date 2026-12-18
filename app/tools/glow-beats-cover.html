@@ -7,9 +7,9 @@
 </style></head>
 <body><canvas id="c" width="1280" height="720"></canvas>
 <script type="module">
-/* The Glow Beats cover as the home screen draws it (art from ui/covers.js + the title), 1280 x 720: used by tools/glow-beats-stills.mjs --cover */
+/* The Glow Beats cover as the home screen draws it (art from ui/cover-art.js + the title), 1280 x 720: used by tools/glow-beats-stills.mjs --cover */
 import { installPaperCut } from '../src/kit2d/index.js';
-import { makeCover } from '../src/ui/covers.js';
+import { drawCover as makeCover } from '../src/ui/cover-art.js';
 installPaperCut();
 await document.fonts.load('900 40px Outfit'); await document.fonts.load('400 40px Outfit');
 const c = document.getElementById('c').getContext('2d'), m = makeCover({ id: 'glow-beats', name: 'Glow Beats' }, { w: 1280, h: 720 });

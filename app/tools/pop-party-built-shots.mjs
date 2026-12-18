@@ -103,7 +103,7 @@ s = await session('stack-it-high', '2m', 1, 1920, 1080, 70, null);
 await shot(s, 'stack-2p.jpg');
 /* the covers, as the Home screen makes them (960 x 600) */
 const cover = async (id, file) => {
-  const data = await s.p.evaluate(async (id) => { const { makeCover } = await import('/src/ui/covers.js'); const cv = makeCover({ id, name: id === 'pop-party' ? 'Pop Party' : 'Stack It High' }, {}); return cv ? cv.cover.toDataURL('image/jpeg', 0.9) : null; }, id);
+  const data = await s.p.evaluate(async (id) => { const { drawCover: makeCover } = await import('/src/ui/cover-art.js'); const cv = makeCover({ id, name: id === 'pop-party' ? 'Pop Party' : 'Stack It High' }, {}); return cv ? cv.cover.toDataURL('image/jpeg', 0.9) : null; }, id);
   if (!data){ console.log('no cover for', id); return; }
   writeFileSync(join(OUT, file), Buffer.from(data.split(',')[1], 'base64')); console.log('wrote', file);
 };

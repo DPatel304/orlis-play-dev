@@ -4,7 +4,7 @@
 <script type="module">
 /* Big Swing's cover at two shapes (the square Home tile and a wide one), for docs/big-swing/stills (tools/big-swing-mock.mjs serves it: --page big-swing-cover.html) */
 import { installPaperCut } from '../src/kit2d/index.js';
-import { makeCover } from '../src/ui/covers.js';
+import { drawCover as makeCover } from '../src/ui/cover-art.js';
 
 installPaperCut();
 await document.fonts.load('900 40px Outfit');

@@ -42,7 +42,7 @@ import { present as drawPresent, PAPERS } from './gift-art.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
 import { shotImage, makeShots } from './shots.js';
-import { makeCover, generatedArt, hasArt } from './covers.js';
+import { generatedArt, hasArt, coverPics, liveArt, liveNow } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
 import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
@@ -54,13 +54,11 @@ import { SECTION_DOT } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
 import { hearted, heartedIds, toggleHeart } from './hearts.js';
 import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
-import { squareOf, makeSquare, makeSquares } from './squares.js';
+import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { daysLeft } from './family-challenge.js';
 import { weekStats, statsWords } from './family-stats.js';
 import { resultWords } from './units.js';
-import { popLayer, titleShift } from './popout.js';
-import { popoutOf } from './covers.js';
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color, alpha } from '../games/assets/palette.js';
@@ -75,7 +73,9 @@ import { seasonGames, featuredGames, worldSections, SEASON_TITLES } from './seas
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 6;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
-const NO_POP = true;                   /* the pop-out is off on Home and Discover (0181, the owner, 2026-12-16); the recipes stay in covers.js */
+const NO_POP = true;                   /* the pop-out is off on Home and Discover (0181, the owner, 2026-12-16); the recipes stay in cover-art.js */
+let pop = null;                         /* (its code, ui/popout.js, with the recipes it draws: loaded only when the pop-out is on) */
+if (!NO_POP) import('./popout.js').then(m => { pop = m; }, () => {});
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
 const GROW_UNDER = 70, GROW_TOP = 12, GROW_STEP = 31;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles under the box; below it, the lit row's tiles from the top, a row every 31 units (a 22-unit tile, its title and a gap) */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
@@ -113,7 +113,12 @@ export function worldOf(g){
   if (worlds.has(g.id)) return worlds.get(g.id);
   let url = null;
   try {
-    if (hasArt(g.id)){ const made = makeCover({ id: g.id, name: g.name }, WORLD); url = made && jpeg(made.art); }
+    if (hasArt(g.id)){
+      const p = coverPics(g.id), m = liveNow();
+      if (p) url = p.wide;
+      else if (m){ const made = m.drawCover({ id: g.id, name: g.name }, WORLD); url = made && jpeg(made.art); }
+      else { liveArt(); return null; }         /* (drawn live: the recipes are on their way; asked again, it is there) */
+    }
     if (!url){ const im = shotImage(g); if (im && im.src) url = im.src; }
     if (!url){ const ic = iconOf(g); url = jpeg(generatedArt(ic.cols, WORLD.w, WORLD.h)); }
   } catch { url = null; }
@@ -380,7 +385,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     el.querySelector('.lbl').replaceWith(h('span', 'hname'));
     const t = { el, item };
     /* a game whose pop-out piece is also in its cover has a vacant cover that shows, under the piece, while the tile is lit (clean-home.css .tvac; painted by paintTile) */
-    if (!NO_POP && !calm && item.kind === 'game' && item.g && !item.g.made && popoutOf(item.g.id) && popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
+    if (!NO_POP && !calm && item.kind === 'game' && item.g && !item.g.made && pop && pop.popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
     if (item.kind === 'game' || item.kind === 'get' || item.kind === 'try' || (item.kind === 'gift' && item.g)){
       const ic = iconOf(item.g);
       el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
@@ -514,7 +519,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (t.pop){ t.pop.off = null; return; }
     const g = t.item.g;
     if (!g || t.item.kind !== 'game' || g.made || !t.sq) return;
-    const layer = popLayer(g.id); if (!layer) return;
+    const layer = pop && pop.popLayer(g.id); if (!layer) return;
     t.pop = { ...layer, off: null };
     t.el.appendChild(layer.el); popped.add(t);
     try { void layer.el.offsetWidth; } catch {}               /* (the tucked look is laid out first, so the step out is a transition) */
@@ -533,9 +538,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const lab = rowTiles[0].sec.querySelector('.hlab');
       if (!lab) return;
       let dx = 0;
-      if (lit && !NO_POP && !calm && lit.row === k && lit.col === 0 && titled(rows[k]) && lit.item.kind === 'game' && !lit.item.g.made){
+      if (lit && pop && !calm && lit.row === k && lit.col === 0 && titled(rows[k]) && lit.item.kind === 'game' && !lit.item.g.made){
         const w = lab.offsetWidth && innerHeight ? lab.offsetWidth / (innerHeight / 100) : rows[k].title.length * 1.7;
-        dx = titleShift(lit.item.g.id, { width: w });
+        dx = pop.titleShift(lit.item.g.id, { width: w });
       }
       lab.style.setProperty('--tx', String(dx)); lab.setAttribute('data-tx', String(dx));
     });
@@ -907,7 +912,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (!g || g.made) continue;
       if (t.row > 1 || t.col > 8) continue;
       onScreen.push(t);
-      if (seen.has(g.id) || squareOf(g)) continue;
+      if (seen.has(g.id) || squareOf(g)){ pictureReady(squareOf(g)?.cover); continue; }
       seen.add(g.id);
       try { if (makeSquare(g)) repaint(g); } catch { /* (a cover that cannot be drawn leaves the tile's gradient) */ }
     }
@@ -917,7 +922,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
   /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro.js) */
-  if (!discovering) introArrive(s, () => onScreen.every(t => t.el.classList.contains('covered')));   /* (it waits, a moment at most, for the covers whose art is still loading) */
+  if (!discovering) introArrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)));   /* (it waits, a moment at most, for the cover pictures still loading) */
 
   return {
     /* the remote's Back on Home (main.js): Home's own category menu, if open, closes first (true); only then does Back ask "Quit Orlis?" */

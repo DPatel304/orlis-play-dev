@@ -215,3 +215,4 @@ Date: YYYY-MM-DD
 | 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted |
 | 0196 | Cubo says the How to play line, once, as it appears (recorded once, shipped with the app; none on Play again) | Accepted |
 | 0197 | How to play shows a game's rules one at a time (Cubo's move, the line, step dots; 2.6 s each): Snowman Rescue, Cubo's Board Game | Accepted |
+| 0198 | Home's covers are small pictures drawn once by a tool (tools/cover-pictures.mjs); no cover or game code at the app's start | Accepted |

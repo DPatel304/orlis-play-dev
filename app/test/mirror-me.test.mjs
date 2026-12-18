@@ -35,7 +35,7 @@ test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dot
   assert.equal(mirrorMe.secs, 90);
   assert.equal(mirrorMe.timeline().short, true);
   assert.ok(BLURB['mirror-me'] && ICONS['mirror-me']);
-  assert.match(readFileSync(new URL('../src/ui/covers.js', import.meta.url), 'utf8'), /'mirror-me':/, 'a cover recipe');
+  assert.match(readFileSync(new URL('../src/ui/cover-art.js', import.meta.url), 'utf8'), /'mirror-me':/, 'a cover recipe');
   for (const id of IDEA_IDS) assert.ok(IDEA_ICONS.includes(id), `a picture for the ${id} idea`);
 });
 

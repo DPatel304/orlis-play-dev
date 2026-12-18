@@ -358,7 +358,7 @@ export function basket(c, x, y, u, kinds){
   c.restore();
 }
 
-/* ================= the cover (covers.js) ================= */
+/* ================= the cover (ui/cover-art.js) ================= */
 export function coverArt(c, W, H){
   const u = H / 1080;
   village(c, W, H, 0.6);

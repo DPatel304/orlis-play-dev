@@ -30,7 +30,7 @@ import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, bur
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
 export { leaf };
-/* the leaf pile alone, k (0 to 1) how big, for the cover (ui/covers.js): the game's own pile, standing still */
+/* the leaf pile alone, k (0 to 1) how big, for the cover (ui/cover-art.js): the game's own pile, standing still */
 export const drawPile = (c, W, H, k) => LeafPile.prototype._pile.call({ ready: false, t: 0, wob: 0 }, c, W, H, k);
 
 /* the round: 90 s, a short round (0079). Sweeping goes on until SWEEP_END; then it's "Jump in!" (it bursts when everyone present has jumped, or after JUMP_WAIT s), and the leaves

@@ -16,7 +16,8 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 
 const { menu, hooks } = await import('../src/ui/home.js');
 const { allGamesPage } = await import('../src/ui/all-games.js');
-const { popoutOf, makeCover, hasArt, pterry } = await import('../src/ui/covers.js');
+const { hasArt, liveArt } = await import('../src/ui/covers.js');
+const { popoutOf, drawCover: makeCover, pterry } = await liveArt();     /* (in Node there are no cover pictures: a built-in game's cover is drawn from its recipe, as with the Art picker's other versions) */
 const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/squares.js');
 const { popLayer } = await import('../src/ui/popout.js');
 const { LAYOUT, FOCUS_Y } = await import('../src/ui/home-model.js');
@@ -82,7 +83,7 @@ test('every piece draws (a canvas of its own size, from the game\'s own kit part
     }
   });
   assert.equal(typeof pterry, 'function');
-  const src = read('ui/covers.js');
+  const src = read('ui/cover-art.js');
   assert.match(src, /import \{ Scene \} from '\.\.\/games\/pop-party-scene\.js'/, 'the scene is Pop Party\'s own, not a copy');
   assert.match(src, /import \{ drawLook, objectColours \} from '\.\.\/games\/balloon-look\.js'/, 'the balloon is the game\'s own look (0111: object colours with patterns), not a copy');
   assert.match(read('games/pop-party/game.js'), /import \{[^}]*drawLook[^}]*\} from '\.\.\/\.\.\/\.\.\/kit\/index\.js'/, 'and the game draws its balloons with the same function (through the kit, the very same object: 0140)');
@@ -267,7 +268,7 @@ test('with no pop-outs a row\'s title stays at the left whichever tile is lit (0
 
 /* 0174: the square tiles show each cover cut close on its hero */
 test('a cover with art has a close-up inside its square, and a pop-out tucked in the cover moves to the same spot on the close-up', async () => {
-  const { closeOf, closePose } = await import('../src/ui/covers.js');
+  const { closeOf, closePose } = await import('../src/ui/cover-art.js');
   for (const id of ['pop-party', 'sleepy-bear', 'white-water', 'keep-it-up', 'ptero-flight', 'sky-painter']){
     const c = closeOf(id); assert.ok(c, id + ' has a close-up');
     const [x, y, s] = c; assert.ok(s > 0.3 && s <= 1 && x >= 0 && y >= 0 && x + s <= 1.0001 && y + s <= 1.0001, id + ': inside the cover');

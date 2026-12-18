@@ -1,0 +1,2 @@
+/* Made by tools/cover-pictures.mjs: the games whose cover recipe (ui/cover-art.js) has its pictures in art/covers/. Do not edit. */
+export default { ids: ["animal-gym","apple-catch","big-swing","garden-grow","glow-beats","hedgehog-hollow","keep-it-up","last-known-position","leaf-pile","lost-alien-ship","mirror-me","move-train","ninja-course","paint-plane","pips-way-home","pop-party","ptero-flight","rocket-race","save-the-harvest","sky-painter","sleepy-bear","snowman-rescue","stack-it-high","strike-a-pose","tiny-dash","tumble-town","white-water"] };

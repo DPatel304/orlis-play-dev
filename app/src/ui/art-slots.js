@@ -57,6 +57,8 @@ export function setPick(slot, name){
   if (mode === 'ai'){ const f = chosen(slot); if (f) loadOne(f); }
 }
 const chosenDefault = (slot) => (DERIVED[slot] ? derivedKey(slot) : FILES[slot] ? slot : SLOTS[slot]?.[0] || null);
+/* is every slot drawing its own picture (painted art on, no other version picked)? Home's cover pictures (tools/cover-pictures.mjs) were drawn so */
+export const artIsDefault = () => mode === 'ai' && Object.keys(picks).every(s => chosen(s) === chosenDefault(s));
 /* (for the tools: app/tools/asset-scenes.mjs switches one slot at a time in a running game. Through every copy of this module the page has
    loaded: the dev server can hand a game a second copy, ?t=..., after a reload) */
 if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window.__setPick = (slot, name) => all.forEach(f => f(slot, name)); }
