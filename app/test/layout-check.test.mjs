@@ -58,6 +58,15 @@ test('a thing to touch stuck at the very edge is out of reach', () => {
   assert.deepEqual(rules(checkLayout(frames(5, () => ({ targets: [{ x: 0.5, y: 0.98, r: 0.05 }] })), { hud: HUD })), ['out-of-reach']);
 });
 
+test('a parade marching in from the edge is followed balloon by balloon, not taken for one balloon stuck at the edge', () => {
+  /* (Pop Party's parade: twelve balloons 0.075 apart, bobbing, marching across at 0.16 a second; each is at the edge for a moment, one
+     after another, for about 5 s in all as they come in and again as they go out) */
+  const parade = (t) => ({ targets: Array.from({ length: 12 }, (_, i) => ({ x: 1.06 + i * 0.075 - 0.16 * (t + 0.05), y: 0.38 + Math.sin((t + 0.05) * 2.4 - i * 0.55) * 0.05, r: 0.06 })).filter(o => o.x > -0.1 && o.x < 1.1) });
+  assert.ok(checkLayout(frames(14, parade), { hud: HUD }).ok);
+  /* (and one balloon that does stay at the edge is still caught) */
+  assert.deepEqual(rules(checkLayout(frames(14, (t) => ({ targets: [...parade(t).targets, { x: 0.02, y: 0.7, r: 0.05 }] })), { hud: HUD })), ['out-of-reach']);
+});
+
 test('two things to touch on top of each other are piled up', () => {
   assert.deepEqual(rules(checkLayout(frames(3, () => ({ targets: [{ x: 0.5, y: 0.5, r: 0.06 }, { x: 0.51, y: 0.5, r: 0.06 }] })), { hud: HUD })), ['piled-up']);
 });
