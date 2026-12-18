@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { StartRun, START, SIZE, timesFor, howOf, goalOf, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
+import { StartRun, START, SIZE, timesFor, howOf, goalOf, linesOf, stepAt, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
 import leafPile from '../src/games/leaf-pile/game.js';
@@ -248,7 +248,7 @@ const counting = () => { const n = { paths: 0, texts: [] }; const c = new Proxy(
 test('How to play shows Cubo large in the middle doing the game\'s first move (the move card\'s own drawings), the hint as one line under him: no card, no bubble, no child\'s name, no HUD (0095)', () => {
   const src = readFileSync(new URL('../src/games/round-start.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/drawCard|sayBubble|nameTag/.test(src), 'no card, no bubble, no name tag in the code');
-  assert.match(src, /cuboFigure\(c, 0, 0, cuboH, hw\.move \|\| 'wave'/, 'Cubo, in the game\'s first move, or waving');
+  assert.match(src, /cuboFigure\(c, 0, 0, cuboH, cur\.move \|\| 'wave'/, 'Cubo, in the game\'s first move (0197: this step\'s), or waving');
   const run = new StartRun({ how: true, sound: recorder() }); run.step(3);
   const withMove = counting(); drawStartOver(withMove.c, W, H, run, { how: { move: 'reach', text: 'Pop the balloons!' }, kids: [] });
   assert.ok(withMove.n.paths > 15, 'Cubo is drawn: ' + withMove.n.paths);
@@ -305,7 +305,7 @@ test('main.js wiring (0117, 0194): every round takes the backdrop (not after the
   assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker\) launch\.begin\(\{ under: launch\.snapshot\(\), sting: false, hold: 0 \}\);\s*const cover = viaPicker \? null : launch\.takeCover\(\);/);
   assert.match(main, /fromPicker = true;/); assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
   assert.ok(!/playAgain && launch\.el|launch\.release\(\)|fadeFrom/.test(startRound), 'no round goes without it');
-  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
+  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover, steps: hw\.steps \? hw\.steps\.length : 1 \}\)/);
   const tick = main.slice(main.indexOf('if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard"));
   assert.ok(tick.length > 0);
   assert.match(tick, /const bg = start\.cover && inst\.startOnBackdrop \? null : startBackdrop\(W, H, \(cc, w2, h2\) => inst\.draw\(cc, w2, h2\), start\.went \? 0 : 0\.1\)/);
@@ -364,4 +364,16 @@ test('the first move card comes after GO! has lifted (0096: Ready, Set, GO stand
 test('0194: the blurred world before GO is redrawn at most 10 times a second (a 3D world is costly), every frame once it clears', () => {
   assert.match(main, /startBackdrop\(W, H, \(cc, w2, h2\) => inst\.draw\(cc, w2, h2\), start\.went \? 0 : 0\.1\)/);
   assert.match(readFileSync(new URL('../src/games/round-start.js', import.meta.url), 'utf8'), /now - at < hold \* 1000\) return off;/);
+});
+
+test('0197: a game with more than one rule shows them one after another (Cubo doing each move, its line, step dots), and How to play is longer by a step for each', () => {
+  const hw = howOf({ howTo: () => ({ move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to go!' }] }) });
+  assert.deepEqual(linesOf(hw).map(l => l.text), ['Jump to roll!', 'Lean to go!']);
+  assert.deepEqual(linesOf(howOf({ howTo: () => ({ move: 'jump', text: 'Jump!' }) })).map(l => l.text), ['Jump!'], 'one rule: one line');
+  assert.equal(stepAt(START.lineAt + 0.1, 2), 0); assert.equal(stepAt(START.lineAt + START.step + 0.1, 2), 1); assert.equal(stepAt(60, 2), 1);
+  assert.ok(Math.abs(timesFor({ steps: 2 }).ready - timesFor({}).ready - START.step) < 1e-9); assert.equal(timesFor({ how: false, steps: 2 }).ready, timesFor({ how: false }).ready, 'Play again: no steps');
+  const texts = (t) => { const { c, n } = counting(); const run = new StartRun({ steps: 2 }); run.t = t; run.hw = hw; drawStartOver(c, 1920, 1080, run, {}); return n.texts; };
+  assert.ok(texts(START.lineAt + 1).includes('Jump to roll!') && !texts(START.lineAt + 1).includes('Lean to go!'));
+  assert.ok(texts(START.lineAt + START.step + 1).includes('Lean to go!') && !texts(START.lineAt + START.step + 1).includes('Jump to roll!'));
+  for (const id of ['snowman-rescue', 'cubo-board']) assert.match(readFileSync(new URL(`../src/games/${id}/game.js`, import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!' \}, \{ move: 'lean'/);
 });

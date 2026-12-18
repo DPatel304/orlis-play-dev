@@ -19,7 +19,7 @@ export const LINES = [
   'Wipe away the frost!', 'Sweep away the sand!', 'Brush off the snow!', 'Keep it up!', 'Spread your arms!', 'Watch the wheel!', 'Swing the bat!',
   'Lean to catch the apples', 'Lean to catch apples', 'Make the shape!', 'Stomp to go!', 'Run on the spot!', 'Tap the pads on the beat!',
   'Lean to steer!', 'Lean to steer your pencil!', 'Copy the pose!', 'Copy the train!', 'Touch the glowing plugs', 'Help bring Pip home!',
-  'Crank your arms!', 'Jump to roll, lean to go', 'Bop the bears!', 'Wave to make rain', 'Jump to roll, lean to choose'
+  'Crank your arms!', 'Jump to roll!', 'Lean to go!', 'Bop the bears!', 'Wave to make rain', 'Lean to choose!'
 ];
 
 const VOICE = 'FGY2WhTYpPnrIDTdsKH5', MODEL = 'eleven_v3';
@@ -29,7 +29,7 @@ export const fileOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').r
 
 function load(){
   if (!existsSync(OUT)) return {};
-  const m = readFileSync(OUT, 'utf8').match(/\/\* LENGTHS (\{.*\}) \*\//);
+  const m = readFileSync(OUT, 'utf8').match(/LENGTHS (\{.*\}) \*\//);
   return m ? JSON.parse(m[1]) : {};
 }
 

@@ -25,6 +25,8 @@ import { lettering, standLandmarks, FONT, DESIGN_W, DESIGN_H } from './results-s
 /* ---------- the named numbers (seconds unless said) ---------- */
 export const START = {
   gap: 0.7,                  /* Ready... and Set... each hold this long; GO! is on its own timing */
+  lineAt: 1.0,               /* the hint line appears this long in (and Cubo says it) */
+  step: 2.6,                 /* (0197) each step of a game with more than one rule: How to play shows them one after another, this long each */
   howReady: 5.4,             /* how long How to play lasts: Ready... begins this long after the world appears (the name drops in at 0.25 s, so about 5 s of it) */
   howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
@@ -59,9 +61,9 @@ export const ARM_GAIN = 1.7;
 /* ---------- the timeline ---------- */
 /* The moments of a start, in seconds since the world appeared. how: a How to play comes first. own: the game has its own countdown, so its GO is the end of How to play
    (or at once, with no How to play). cover: the background is the launch cover, which softens a little slower. Every other moment is derived, so a test can name them. */
-export function timesFor({ how = true, own = false, cover = false } = {}){
+export function timesFor({ how = true, own = false, cover = false, steps = 1 } = {}){
   const fadeIn = how ? (cover ? START.coverSoft : START.howFadeIn) : own ? 0 : START.againReady;
-  const ready = how ? START.howReady : own ? 0 : START.againReady;
+  const ready = how ? START.howReady + (Math.max(1, steps) - 1) * START.step : own ? 0 : START.againReady;
   if (own){
     const go = ready;
     return { how, own, fadeIn, ready: go, set: go, go, done: go + START.away };
@@ -85,11 +87,17 @@ export function howOf(inst){
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
   /* a game can ask for the move without its leaves (Big Swing's sweep is a bat swing: howTo().leaves === false) */
   if (h && h.leaves === false) out.leaves = false;
+  /* (0197) a game with more than one rule: howTo().steps, [{ move, text }], shown one after another */
+  if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ move: POSES[st.move] || st.move === 'stomp' ? st.move : null, text: st.text }));
   /* (0194) how you win, in a few words: the game's own (howTo().goal), else one for the kind of round it is (goalOf) */
   if (h && typeof h.goal === 'string' && h.goal.trim()) out.goal = h.goal.trim();
   else if (h && h.goal === false) out.goal = null;
   return out;
 }
+
+/* (0197) the lines How to play says, in order (a game with steps: each step's), and which step is showing at t */
+export const linesOf = (hw) => hw.steps || [hw];
+export const stepAt = (t, n) => clamp(Math.floor((t - START.lineAt) / START.step), 0, n - 1);
 
 /* (0194) How you win, when the game does not say: a team game works together, a race is won by the fastest, a contest by the most, one child alone does their best.
    A story (no score) and a passive game have none. kids: how many play. */
@@ -106,10 +114,10 @@ export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = 
 /* ---------- the clock of a start, and its sounds ---------- */
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
 export class StartRun {
-  constructor({ how = true, own = false, sound = null, cover = null } = {}){
+  constructor({ how = true, own = false, sound = null, cover = null, steps = 1 } = {}){
     this.how = how; this.own = own; this.sound = sound || {};
     this.cover = cover || null;                                        /* (0095: the launch cover, taken over from ui/launch.js: its canvases, its soft copy, its drift) */
-    this.times = timesFor({ how, own, cover: !!cover });
+    this.times = timesFor({ how, own, cover: !!cover, steps });
     this.t = 0; this.fired = new Set(); this.arrived = new Map();       /* seat -> when its avatar began to rise */
     this.hw = { move: null, text: null };                              /* what How to play shows (the shell keeps it up to date until GO) */
   }
@@ -236,12 +244,13 @@ function plainLine(c, text, x, y, size, maxW = 1500){
 }
 
 /* (0194) words in a white pill with a soft shadow: the game's name at the top (with a small Orlis-violet dot before it), how you win under the hint line */
-function pill(c, text, x, y, size, alpha, { dot = false } = {}){
+function pill(c, text, x, y, size, alpha, { dot = false, steps = 0, step = 0 } = {}){
   if (alpha <= 0.002) return;
   c.save(); c.globalAlpha *= alpha;
   c.font = `800 ${Math.round(size)}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
   const tw = c.measureText ? c.measureText(text).width : text.length * size * 0.5, d = dot ? size * 0.36 : 0, gap = dot ? size * 0.4 : 0;
-  const padX = size * 0.75, h = size * 1.7, w = tw + d + gap + padX * 2, x0 = x - w / 2;
+  const sd = size * 0.8, sw = steps ? size * 0.4 + steps * sd : 0;     /* (0197) the step dots, at the end of the name */
+  const padX = size * 0.75, h = size * 1.7, w = tw + d + gap + sw + padX * 2, x0 = x - w / 2;
   c.shadowColor = palAlpha('shade.ink', 0.18); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.14;
   c.fillStyle = pal('earth.snow'); c.beginPath();
   if (c.roundRect) c.roundRect(x0, y - h / 2, w, h, h / 2); else c.rect(x0, y - h / 2, w, h);
@@ -249,6 +258,10 @@ function pill(c, text, x, y, size, alpha, { dot = false } = {}){
   c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
   if (dot){ c.fillStyle = pal('dusk.deep'); c.beginPath(); c.arc(x0 + padX + d / 2, y, d / 2, 0, 7); c.fill(); }
   c.fillStyle = pal('shade.ink'); c.fillText(text, x0 + padX + d + gap, y + size * 0.04);
+  for (let i = 0; i < steps; i++){
+    c.beginPath(); c.arc(x0 + padX + d + gap + tw + size * 0.4 + (i + 0.5) * sd, y, sd * (i === step ? 0.42 : 0.3), 0, 7);
+    c.fillStyle = pal(i === step ? 'ui.gold' : 'earth.snow'); c.fill(); c.lineWidth = size * 0.08; c.strokeStyle = pal('shade.ink'); c.stroke();
+  }
   c.restore();
 }
 
@@ -340,23 +353,24 @@ export function drawStartOver(c, W, H, run, env = {}){
     const lineY = lerp(SIZE.lineY[0], SIZE.lineY[1], dk), lineS = lerp(SIZE.lineS[0], SIZE.lineS[1], dk);
     /* they fly off on GO: up and out, speeding up. The words fade first, so GO!'s overshoot never lands on them. */
     const fly = away, al = (1 - clamp((away - 0.35) / 0.65)) * ha, lineAl = (1 - clamp((t - T.go) / 0.12)) * ha;
-    const ck = clamp((t - 0.4) / 0.6), lk = clamp((t - 1.0) / 0.35);
+    const n = hw.steps ? hw.steps.length : 0, si = n ? stepAt(t, n) : 0, cur = n ? hw.steps[si] : hw, st = START.lineAt + si * START.step;
+    const ck = clamp((t - 0.4) / 0.6), lk = clamp((t - st) / 0.35) * (si < n - 1 ? clamp((st + START.step - t) / 0.2) : 1);
 
     /* Cubo, doing the game's first move in a loop (the move card's own drawings, at the card's own beat); a game with no move: he waves */
     c.save(); c.globalAlpha = Math.min(1, ck * 3) * al;
     const cs = 0.7 + 0.3 * back(ck);
     c.translate(DESIGN_W / 2, cuboY - fly * 560); c.scale(cs, cs);
-    try { cuboFigure(c, 0, 0, cuboH, hw.move || 'wave', env.calm ? 0.6 : Math.max(0, t - 0.4), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
+    try { cuboFigure(c, 0, 0, cuboH, cur.move || 'wave', env.calm ? 0.6 : Math.max(0, t - (si ? st : 0.4)), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
     c.restore();
     /* (0194) the game's name, at the top */
     if (env.name){
       const nk = clamp((t - 0.2) / 0.4);
-      pill(c, env.name, DESIGN_W / 2, SIZE.nameY - fly * 200, SIZE.nameS * (0.94 + 0.06 * back(nk)), nk * al, { dot: true });
+      pill(c, env.name, DESIGN_W / 2, SIZE.nameY - fly * 200, SIZE.nameS * (0.94 + 0.06 * back(nk)), nk * al, { dot: true, steps: n, step: si });
     }
     /* the hint, one plain line */
-    if (hw.text){
+    if (cur.text){
       c.save(); c.globalAlpha = lk * lineAl; c.translate(0, -fly * 420);
-      plainLine(c, hw.text, DESIGN_W / 2, lineY, lineS * (0.9 + 0.1 * back(lk)));
+      plainLine(c, cur.text, DESIGN_W / 2, lineY, lineS * (0.9 + 0.1 * back(lk)));
       c.restore();
     }
     /* (0194) how you win, a smaller pill under the line */

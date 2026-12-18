@@ -19,7 +19,7 @@ import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun } from './games/moments.js';
 import { track, awardsFor } from './ui/awards.js';
-import { StartRun, START, howOf, goalOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
+import { StartRun, START, howOf, goalOf, linesOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
@@ -52,7 +52,6 @@ import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer, songById, pickSong, pickedSong } from './audio/songs.js';
 import { howtoVoice } from './audio/howto-voice.js';
 /* (0194) when Cubo says How to play's line: as it appears (the line fades in from 1.0 s) */
-const VOICE_AT = 1.0;
 import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
@@ -499,9 +498,10 @@ function startRound(){
   fadeResults = false; roundEnd = makeRoundEnd();
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
-  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
-  start.hw = howNow();
-  { const v = start.how ? howtoVoice(start.hw.text) : null; if (v) songPlayer.prepareShot(v.id); }     /* (0196: Cubo's line, opened now so it plays on time) */
+  const hw = howNow();
+  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover, steps: hw.steps ? hw.steps.length : 1 });
+  start.hw = hw;
+  if (start.how) for (const l of linesOf(hw)){ const v = howtoVoice(l.text); if (v) songPlayer.prepareShot(v.id); }     /* (0196: Cubo's lines, opened now so they play on time) */
   go('play', null);
   hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
   if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
@@ -979,8 +979,9 @@ function frame(now){
     } else if (start && !start.went){
       /* How to play, Ready, Set: the game is not stepped (its clock `t` stays at 0, nobody can score); what it shows as How to play is kept up to date, and its world may drift a little */
       start.hw = howNow();
-      /* (0196) Cubo says the line as it appears (once; the app's volume and mute; nothing for a line with no recording) */
-      if (start.how && !start.voiced && start.t >= VOICE_AT){ start.voiced = true; const v = howtoVoice(start.hw.text); if (v) songPlayer.shot(v.id); }
+      /* (0196) Cubo says each line as it appears (once; 0197: each step's in turn; the app's volume and mute; nothing for a line with no recording) */
+      const ls = linesOf(start.hw), vi = start.voiced | 0;
+      if (start.how && vi < ls.length && start.t >= START.lineAt + vi * START.step){ start.voiced = vi + 1; const v = howtoVoice(ls[vi].text); if (v) songPlayer.shot(v.id); }
       try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
     } else if (roundEnd && roundEnd.holding){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */

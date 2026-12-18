@@ -27,8 +27,7 @@ test('howtoVoice finds a line by its words, and nothing for a line with none', (
   assert.equal(howtoVoice(null), null);
 });
 
-test('the shell opens it with the round and plays it once, as the line appears, only for How to play (not Play again)', () => {
-  assert.match(main, /const v = start\.how \? howtoVoice\(start\.hw\.text\) : null; if \(v\) songPlayer\.prepareShot\(v\.id\);/);
-  assert.match(main, /if \(start\.how && !start\.voiced && start\.t >= VOICE_AT\)\{ start\.voiced = true; const v = howtoVoice\(start\.hw\.text\); if \(v\) songPlayer\.shot\(v\.id\); \}/);
-  assert.match(main, /const VOICE_AT = 1\.0;/);
+test('the shell opens them with the round and says each once, as it appears (0197: each step in turn), only for How to play (not Play again)', () => {
+  assert.match(main, /if \(start\.how\) for \(const l of linesOf\(hw\)\)\{ const v = howtoVoice\(l\.text\); if \(v\) songPlayer\.prepareShot\(v\.id\); \}/);
+  assert.match(main, /if \(start\.how && vi < ls\.length && start\.t >= START\.lineAt \+ vi \* START\.step\)\{ start\.voiced = vi \+ 1; const v = howtoVoice\(ls\[vi\]\.text\); if \(v\) songPlayer\.shot\(v\.id\); \}/);
 });
