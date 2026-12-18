@@ -308,7 +308,7 @@ test('main.js wiring (0117, 0194): every round takes the backdrop (not after the
   assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
   const tick = main.slice(main.indexOf('if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard"));
   assert.ok(tick.length > 0);
-  assert.match(tick, /const bg = start\.cover && inst\.startOnBackdrop \? null : startBackdrop\(W, H, \(cc, w2, h2\) => inst\.draw\(cc, w2, h2\)\)/);
+  assert.match(tick, /const bg = start\.cover && inst\.startOnBackdrop \? null : startBackdrop\(W, H, \(cc, w2, h2\) => inst\.draw\(cc, w2, h2\), start\.went \? 0 : 0\.1\)/);
   assert.ok(tick.indexOf("drawStartWorld(c, W, H, start, { backdrop: bg, light: true") > 0, 'the world, blurred, with the light wash');
   assert.ok(tick.indexOf('drawStartWorld(c, W, H, start') < tick.indexOf('launch.drop()'), 'the page\'s copy goes only after the canvas has the same picture');
   assert.match(main, /const startEnvNow = mode === 'play' && inst && start \? startEnv\(\) : null;/);
@@ -359,4 +359,9 @@ test('Ready Set GO! stand alone: How to play (Cubo, the line, the avatars) has f
 test('the first move card comes after GO! has lifted (0096: Ready, Set, GO stand alone; 0109: then the card)', () => {
   assert.match(main, /if \(mode === 'play' && inst && !paused && \(!start \|\| start\.done\)\) drawMoveCard\(c, W, H, dt\);/);
   assert.doesNotMatch(main, /start\.went\)\) drawMoveCard/);
+});
+
+test('0194: the blurred world before GO is redrawn at most 10 times a second (a 3D world is costly), every frame once it clears', () => {
+  assert.match(main, /startBackdrop\(W, H, \(cc, w2, h2\) => inst\.draw\(cc, w2, h2\), start\.went \? 0 : 0\.1\)/);
+  assert.match(readFileSync(new URL('../src/games/round-start.js', import.meta.url), 'utf8'), /now - at < hold \* 1000\) return off;/);
 });

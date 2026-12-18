@@ -1014,7 +1014,7 @@ function frame(now){
   if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){
     /* the world behind How to play and Ready, Set, GO! (0194): the game's own world, drawn live, blurred under a light wash; the Orlis backdrop (the loading screen) fades into it early,
        so How to play happens over the game, and on GO only the blur clears: the picture stays the same (0117's "nothing flips" holds: it is the game itself, never its cover) */
-    const bg = start.cover && inst.startOnBackdrop ? null : startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));     /* (a game whose world is not ready to show before GO keeps the plain backdrop until then: startOnBackdrop) */
+    const bg = start.cover && inst.startOnBackdrop ? null : startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2), start.went ? 0 : 0.1);     /* (redrawn 10 times a second until GO, every frame as it clears; a game whose world is not ready to show before GO keeps the plain backdrop until then: startOnBackdrop) */
     if (!bg && !start.cover){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
     else if (!bg && start.coverHold < 1) inst.draw(c, W, H);      /* (no world to blur: on GO the plain backdrop fades straight into the live game, as 0117 had it) */
     drawStartWorld(c, W, H, start, { backdrop: bg, light: true, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });

@@ -403,10 +403,13 @@ export function drawStartOver(c, W, H, run, env = {}){
 /* The live game, drawn small into a picture of its own each frame (the blur is soft, so half size costs nothing you can see): the world behind How to play and Ready... Set... GO!.
    draw(c, W, H) paints the game; returns the picture (a canvas), or null when one cannot be made. */
 export function backdropPainter(){
-  let off = null, offC = null;
-  return (W, H, draw) => {
+  let off = null, offC = null, at = -1e9;
+  /* hold: seconds an earlier picture may be reused (a blurred world before GO need not be redrawn every frame; a 3D game's world is costly) */
+  return (W, H, draw, hold = 0) => {
     try {
-      const w = Math.max(2, Math.round(W / 2)), h = Math.max(2, Math.round(H / 2));
+      const w = Math.max(2, Math.round(W / 2)), h = Math.max(2, Math.round(H / 2)), now = performance.now();
+      if (off && off.width === w && off.height === h && now - at < hold * 1000) return off;
+      at = now;
       if (!off || off.width !== w || off.height !== h){ off = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!off) return null; off.width = w; off.height = h; offC = off.getContext('2d'); }
       if (!offC) return null;
       offC.setTransform(w / W, 0, 0, h / H, 0, 0); offC.clearRect(0, 0, W, H);
