@@ -55,7 +55,7 @@ import { howtoVoice } from './audio/howto-voice.js';
 import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
-import { byId, GAMES } from './games/index.js';
+import { byId, GAMES, loadGame } from './games/index.js';
 import { coverOf } from './ui/shots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './ui/crew.js';
@@ -329,6 +329,7 @@ function toGame(g){
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
   if (playAgain && mode === 'results') launch.begin({ sting: false, hold: FADE.holdAgain });       /* (Play again: the stage fades to the Orlis backdrop, the same way in as any game, 0117) */
   playedLately(g.id);
+  const loaded = loadGame(g);                          /* (its code arrives while the backdrop fades in: only the catalogue is loaded at start) */
   ambience.stop();
   players = pose.cap;
   /* The order (decisions 0089 and 0117): the backdrop fades in and lands on the sting; it is painted (launch.landed() says so, two frames after it landed);
@@ -336,7 +337,7 @@ function toGame(g){
      (it does not move). It stays until the camera is ready (and has been up for its least time), then How to play begins on it. */
   const begin = () => {
     songPlayer.prepare(game.id, game.theme);       /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
-    launch.held().then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); });
+    Promise.all([launch.held(), loaded]).then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); }, () => { if (game === g) toMenu(); });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
   const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };

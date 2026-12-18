@@ -3,7 +3,7 @@
    alone, for its banner when it has no trailer. Made once and kept (in
    memory, and between launches; by game and version, so a new version gets
    a new cover). */
-import { still } from './trailer.js';
+import { loadGame } from '../games/index.js';
 import { makeCover, hasArt, svgImage, generatedArt, artImage } from './covers.js';
 
 const KEY = 'orlis.covers3', MAX = 24;
@@ -85,7 +85,13 @@ export function makeShots(games, onShot){
       });
       return;
     }
-    const made = plain(g) ? makeCover(g, { art: generatedArt(looks(g)), accent: g.accent }) : (() => { const s = still(g); return s && makeCover(g, { still: s, accent: g.accent }); })();
+    if (!plain(g)){
+      /* (a picture of it playing: the game's code and the trailer's, loaded for it) */
+      Promise.all([import('./trailer.js'), loadGame(g)]).then(([{ still }]) => { const s = still(g), made = s && makeCover(g, { still: s, accent: g.accent }); if (made && put(g, made, true)) onShot(g); })
+        .catch(() => {}).then(() => { if (!stopped) setTimeout(next, 120); });
+      return;
+    }
+    const made = makeCover(g, { art: generatedArt(looks(g)), accent: g.accent });
     if (made && put(g, made, true)) onShot(g);
     setTimeout(next, 120);
   };

@@ -1,38 +1,47 @@
 /* The catalogue. A game is a module with metadata plus create(playerCount),
    returning an object with step/draw/hud/tally/winner/value. The shell owns
    the camera, the clock, the HUD, pausing and every screen around the round -
-   adding a game means adding a file and a line here. */
-import popParty from './pop-party/game.js';
-import lastKnownPosition from './last-known-position/game.js';
-import sleepyBear from './sleepy-bear/game.js';
-import leafPile from './leaf-pile/game.js';
-import stackItHigh from './stack-it-high/game.js';
-import skyPainter from './sky-painter/game.js';
-import keepItUp from './keep-it-up/game.js';
-import saveTheHarvest from './save-the-harvest/game.js';
-import padLab from './labs/pad-lab.js';
-import mirrorCubo from './labs/mirror-cubo.js';
-import strikeAPose from './strike-a-pose/game.js';
-import mirrorMe from './mirror-me/game.js';
-import lostAlienShip from './lost-alien-ship/game.js';
-import snowmanRescue from './snowman-rescue/game.js';
-import springSandbox from './spring-sandbox/game.js';
-import summerSandbox from './summer-sandbox/game.js';
-import tinyDash from './tiny-dash/game.js';
-import ninjaCourse from './ninja-course/game.js';
-import whiteWater from './white-water/game.js';
-import glowBeats from './glow-beats/game.js';
-import bigSwing from './big-swing/game.js';
-import paintPlane from './paint-plane/game.js';
-import moveTrain from './move-train/game.js';
-import appleCatch from './apple-catch/game.js';
-import pipsWayHome from './pips-way-home/game.js';
-import tumbleTown from './tumble-town/game.js';
-import pterrySky from './ptero-flight/game.js';
-import gardenGrow from './garden-grow/game.js';
-import hedgehogHollow from './hedgehog-hollow/game.js';
-import cuboBoard from './cubo-board/game.js';
-import cuboBoard3d from './cubo-board/game3d.js';
+   adding a game means adding its folder, a line in SOURCES and in its list
+   below, and running node tools/build-catalogue.mjs. */
+import DATA from './catalogue.gen.json' with { type: 'json' };
+
+/* Each game's code, loaded only when the game starts (loadGame): at start the app has only the catalogue, what each game is (its name, moods,
+   colours, players: catalogue.gen.json, written from the games by `node tools/build-catalogue.mjs`), so 500 games cost Home no more than 30. */
+export const SOURCES = {
+  'pop-party': () => import('./pop-party/game.js'),
+  'last-known-position': () => import('./last-known-position/game.js'),
+  'sleepy-bear': () => import('./sleepy-bear/game.js'),
+  'leaf-pile': () => import('./leaf-pile/game.js'),
+  'stack-it-high': () => import('./stack-it-high/game.js'),
+  'sky-painter': () => import('./sky-painter/game.js'),
+  'keep-it-up': () => import('./keep-it-up/game.js'),
+  'save-the-harvest': () => import('./save-the-harvest/game.js'),
+  'pad-lab': () => import('./labs/pad-lab.js'),
+  'mirror-cubo': () => import('./labs/mirror-cubo.js'),
+  'strike-a-pose': () => import('./strike-a-pose/game.js'),
+  'mirror-me': () => import('./mirror-me/game.js'),
+  'lost-alien-ship': () => import('./lost-alien-ship/game.js'),
+  'snowman-rescue': () => import('./snowman-rescue/game.js'),
+  'spring-sandbox': () => import('./spring-sandbox/game.js'),
+  'summer-sandbox': () => import('./summer-sandbox/game.js'),
+  'tiny-dash': () => import('./tiny-dash/game.js'),
+  'ninja-course': () => import('./ninja-course/game.js'),
+  'white-water': () => import('./white-water/game.js'),
+  'glow-beats': () => import('./glow-beats/game.js'),
+  'big-swing': () => import('./big-swing/game.js'),
+  'paint-plane': () => import('./paint-plane/game.js'),
+  'move-train': () => import('./move-train/game.js'),
+  'apple-catch': () => import('./apple-catch/game.js'),
+  'pips-way-home': () => import('./pips-way-home/game.js'),
+  'tumble-town': () => import('./tumble-town/game.js'),
+  'ptero-flight': () => import('./ptero-flight/game.js'),
+  'garden-grow': () => import('./garden-grow/game.js'),
+  'hedgehog-hollow': () => import('./hedgehog-hollow/game.js'),
+  'cubo-board': () => import('./cubo-board/game.js'),
+  'cubo-board-3d': () => import('./cubo-board/game3d.js')
+};
+/* a game's catalogue entry (a copy, so filling it in never changes the data) */
+const entry = (id) => ({ ...(DATA[id] || { id }) });
 
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
@@ -47,8 +56,11 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
 /* (Big Swing, Apple Catch and Toy Works left LABS for Home on 2026-12-15 (the owner, 0176), so the season Featured picks that name them show for every family.) */
 /* (Every LABS game left LABS for Home on 2026-12-16 (the owner: "I want to show them all"); Pop Party 2.5D was deleted the same day (the owner: "Delete pop party 2.5d").
    Cubo's Board Game 3D is the same game drawn in 3D (V switches while playing), so it is not listed twice: it stays a fixture, opened with ?game=cubo-board-3d.) */
-export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, skyPainter, keepItUp, pterrySky, saveTheHarvest, bigSwing, appleCatch, strikeAPose, lastKnownPosition,
-  tinyDash, ninjaCourse, glowBeats, paintPlane, mirrorMe, moveTrain, lostAlienShip, pipsWayHome, tumbleTown, snowmanRescue, hedgehogHollow, gardenGrow, cuboBoard]
+export const GAMES = [
+  'pop-party', 'white-water', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'big-swing', 'apple-catch',
+  'strike-a-pose', 'last-known-position', 'tiny-dash', 'ninja-course', 'glow-beats', 'paint-plane', 'mirror-me', 'move-train', 'lost-alien-ship', 'pips-way-home',
+  'tumble-town', 'snowman-rescue', 'hedgehog-hollow', 'garden-grow', 'cubo-board'
+].map(entry)
   .filter(g => !(inApp && FROM_STORE.has(g.id)));
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -67,7 +79,7 @@ export const GAMES = [popParty, whiteWater, sleepyBear, leafPile, stackItHigh, s
 /* (Garden Grow, a calm team cool-down game on the Spring meadow (docs/garden-grow/README.md): wave to make rain, flowers bloom; a test game until the owner has played it, 2026-12-14) */
 /* (Cubo's Board Game, a Spring party board game played between the family's own games (docs/cubo-board/README.md, 0171): jump to roll, lean at the forks, golden sunflowers;
    in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
-export const LABS = [];   /* (empty since 2026-12-16: new test games join here until the owner promotes them) */
+export const LABS = [].map(entry);   /* (game ids, as in GAMES; empty since 2026-12-16: new test games join here until the owner promotes them) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
@@ -75,8 +87,20 @@ export const LABS = [];   /* (empty since 2026-12-16: new test games join here u
    (the playtest: a screen of tables among the owner's test games). Still opened by its address, ?game=mirror-cubo. */
 /* Spring Sandbox and Summer Sandbox are the owner's keyboard-only 3D viewers, never camera games: off Home and All games since 2026-12-16
    (the playtest of every game; the owner: "Do all of the above"). Still opened by their address, ?game=spring-sandbox / ?game=summer-sandbox. */
-const FIXTURES = [padLab, mirrorCubo, cuboBoard3d, springSandbox, summerSandbox];
+const FIXTURES = ['pad-lab', 'mirror-cubo', 'cubo-board-3d', 'spring-sandbox', 'summer-sandbox'].map(entry);
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
+/* The game with its code, a promise of it: its code is loaded the first time and fills in what the entry lacks (create, timeline...). A copy of
+   an entry (the board's child game) is filled in too, and so is the entry it came from. A Store or made game has its code already. */
+export async function loadGame(g){
+  if (!g || typeof g.create === 'function' || !SOURCES[g.id]) return g;
+  const code = (await SOURCES[g.id]()).default;
+  for (const e of new Set([g, byId(g.id)])) if (e) for (const [k, v] of Object.entries(code)) if (!(k in e)) e[k] = v;
+  return g;
+}
+/* every game's code (the tools). own: the lists then hold the games' own objects, as before lazy loading (the tests' harness, under Node) */
+export async function loadAll(own = false){
+  for (const list of [GAMES, LABS, FIXTURES]) await Promise.all(list.map(async (g, i) => { await loadGame(g); if (own) list[i] = (await SOURCES[g.id]()).default; }));
+}
 /* Waiting for the owner to let you in: these two, built in, to play
    meanwhile. The rest - and the Store, and Create - open once you're in. */
 export const STARTER_GAMES = ['pop-party', 'sky-painter'];

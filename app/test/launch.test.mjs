@@ -150,7 +150,7 @@ test('the order of a launch in main.js: launch.begin (from Home, All games or Cr
   assert.ok(firstWake > startFn && startFn > 0, 'the camera is woken only inside start()');
   assert.ok(/launch\.landed\(\)\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) start\(\); \}\)/.test(toGame), 'and start() runs only after launch.landed()');
   assert.ok(!/preparePads|stopPads/.test(toGame.slice(0, toGame.indexOf('const prepare'))), 'the phones session waits too');
-  assert.match(toGame, /launch\.held\(\)\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) lineUpThenPlay\(\); \}\)/, 'the round only starts after the backdrop has been held');
+  assert.match(toGame, /Promise\.all\(\[launch\.held\(\), loaded\]\)\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) lineUpThenPlay\(\); \}/, 'the round only starts after the backdrop has been held (and the game\'s code has come)');
 });
 
 test('begin (0117): one plain picture, the Orlis backdrop, fading in by opacity alone over whatever is on screen; no zoom, no clip, no veil, no game picture; Home is left as it is', () => {

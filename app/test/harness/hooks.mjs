@@ -28,5 +28,10 @@ export async function load(url, context, next){
     return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(await bundleLib())};` };
   }
   if (url === BUILT_IN) return { format: 'module', shortCircuit: true, source: 'export default { dev: true };' };
+  /* (the catalogue: the app loads a game's code when it starts; under Node every game's code is loaded with the catalogue, so a test finds it there, as before) */
+  if (url.endsWith('/src/games/index.js')){
+    const r = await next(url, context);
+    return { ...r, source: String(r.source) + '\nawait loadAll(true);\n' };
+  }
   return next(url, context);
 }
