@@ -10,7 +10,7 @@
 
    A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
    squeezed to fit under its top, as in docs/ninja-course/side/s4. */
-import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../../../kit/index.js';
+import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, clock, CLIMB } from '../../../kit/index.js';
 import { drawSide } from './figure-side.js';
 import * as A from './art.js';
 /* where the sun is across the sky (a share of the width): right of the middle, between the hint words and the clock, so it is never behind the badges in the corner */
@@ -25,7 +25,6 @@ const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const LINE = 250;                     /* the rope's height above the walkway (at k 1): a standing runner is 250 tall, a ducking one under 200 */
-const fy0 = (M) => M.gy - M.y0;
 const PR = (name, c, f) => f();      /* (a part of a lane, named: the draw profile of tools/draw-bench.mjs --profile reads the callers by line) */
 
 /* a picture baked once under `key` (w x h, with the anchor (ox, oy) where the drawing's own origin goes) and copied to (x, y); with no canvas to bake on, it is drawn directly */
@@ -115,7 +114,7 @@ export function screenOf(G, i){
 /* ---------- the backdrop: the treetop trail ---------- */
 const FAR = 0.25;                     /* the far treetops slide by at this share of the walkway's speed (the near ones at PAR) */
 function backdrop(c, G, L, M, cam, t){
-  const { w, gy, kv, k, y0, y1 } = M, W = w, key = `nc:${Math.round(w)}x${Math.round(L.h)}:${Math.round(gy - y0)}:${kv.toFixed(3)}`, X = M.X, Y = M.Y, lift = M.camH * LEVEL * k;
+  const { w, gy, kv, k, y0, y1 } = M, W = w, key = `nc:${Math.round(w)}x${Math.round(L.h)}:${Math.round(gy - y0)}:${kv.toFixed(3)}`, X = M.X, lift = M.camH * LEVEL * k;
   const nearTop = gy - 300 * kv + lift * 0.4, farTop = gy - 470 * kv + lift * 0.2;
   /* the sky (as tall as the far treetops can uncover), the sun and its warm light: one baked picture */
   const skyH = Math.max(1, Math.ceil(gy - 470 * kv + 3 * LEVEL * k - y0 + 140 * kv));
@@ -398,9 +397,6 @@ function figSprite(S, look, key0, pose, fi, h){
   while (figBytes > FIG_CAP && FIGS.size > 1){ const [k0, old] = FIGS.entries().next().value; FIGS.delete(k0); figBytes -= old.bytes; }
   return e;
 }
-/* the cache is emptied when a game is made for another picture size or other seats' looks would fill it (the sizes are in the keys; this keeps it from growing across many rounds) */
-export function clearFigures(){ FIGS.clear(); figBytes = 0; }
-export const figureStats = () => ({ entries: FIGS.size, bytes: figBytes });
 /* the stills a seat's runner is likely to need, in the order to make them (a few a frame at the start, so no frame in play has to make one): the run, the jump, the walk, the duck */
 function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stand', 1], ['jump', 10], ['duck', 5], ['walk', 6], ['stumble', 6], ['climb', 8], ['balance', 8], ['swing', 10]]) for (let f = 0; f < n; f++) out.push([pose, f]); return out; }
 

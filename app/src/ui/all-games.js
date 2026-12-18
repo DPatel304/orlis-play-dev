@@ -24,7 +24,7 @@ import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { hasArt } from './covers.js';
 import { icon } from './brand.js';
 import { iconEl } from './icons.js';
-import { BLURB, iconOf, HIDDEN, onShow, openProfileSheet } from './menu.js';
+import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
 import { calmerMotion } from './motion.js';
 import { reduced } from './reduced.js';
 import { color } from '../games/assets/palette.js';
@@ -129,7 +129,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
   const at = (p) => tiles[p.sec][p.idx];
 
   /* ---------- focus ---------- */
-  let sheet = null, going = null, pos = sections.length ? { sec: 0, idx: 0 } : { top: 'back' }, col = null, now = 0, scrollY = 0;
+  let sheet = null, going = null, pos = sections.length ? { sec: 0, idx: 0 } : { top: 'back' }, col = null, now = 0;
   let bgIdx = 0, lastWorld = null, litEl = null, settle = null;
   const openMe = () => {
     if (sheet || going) return;
@@ -165,7 +165,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     const y = first ? t.secEl.offsetTop - pad : t.el.offsetTop - pad - 3 * u;
     return Math.max(0, Math.min(inner.offsetHeight - vh, y));
   };
-  const scrollTo = (y) => { scrollY = y; inner.style.transform = y ? `translateY(${-y}px)` : ''; };
+  const scrollTo = (y) => { inner.style.transform = y ? `translateY(${-y}px)` : ''; };
   const markPos = () => {
     if (pos.sec !== undefined) remote.mark(at(pos).el);
     else if (pos.chip !== undefined) remote.mark(chips[pos.chip]);

@@ -8,11 +8,11 @@
               eyes and a glowing flower on top - grumpy, not scary
      robots   gunmetal, on one wheel, a dark visor with one red eye
      Nova     the Commander, on her comms feed */
-import { glow, mix, rgba } from './world.js';
+import { glow, mix } from './world.js';
 import { head } from '../../../kit/index.js';
 
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
-const INK = '#1a1830', INK2 = '#2d2a3e';
+const INK2 = '#2d2a3e';
 /* (the house style's one shadow tone, its rim of sun, and the suits' packs) */
 const SHADE = '#3a3360', RIM = 'rgba(255,240,200,.85)', PACK = '#efe8da', PACK_SHADE = '#cfc6b8', RIM_SOFT = 'rgba(255,240,200,.45)';
 /* mix, as #rrggbb (for glow, which wants hex) */
@@ -71,7 +71,7 @@ export function worldCrew(c, x, base, h, t, col, st, face, pose = null){
   /* The painted house style: flat colour, one shadow tone (the shade side,
      away from the sun on the left), a soft rim of sunlight - no outlines,
      nothing glowing. */
-  const lite = mix(col, '#fff3dc', 0.3), dark = mix(col, SHADE, 0.32), deep = mix(col, SHADE, 0.5), line = mix(col, SHADE, 0.22);
+  const dark = mix(col, SHADE, 0.32), deep = mix(col, SHADE, 0.5), line = mix(col, SHADE, 0.22);
   const gl = hexMix(col, '#fff3dc', 0.55);
   if (!st.flying){ c.fillStyle = 'rgba(58,51,96,.22)'; c.beginPath(); c.ellipse(x, base, 70 * u, 15 * u, 0, 0, 6.2832); c.fill(); }
   /* a puff of dust kicked up behind each foot as it pushes off */
@@ -242,7 +242,7 @@ export function worldCrew(c, x, base, h, t, col, st, face, pose = null){
 export function worldCrewFront(c, x, base, h, t, col, st, face){
   const pose = st.pose || null;
   const u = h / 330, run = st.run || 0, ph = st.runPh || 0;
-  const lite = mix(col, '#fff3dc', 0.3), dark = mix(col, SHADE, 0.32), deep = mix(col, SHADE, 0.5), line = mix(col, SHADE, 0.22);
+  const dark = mix(col, SHADE, 0.32), deep = mix(col, SHADE, 0.5);
   const gl = hexMix(col, '#fff3dc', 0.55);
   if (!st.flying){ c.fillStyle = 'rgba(58,51,96,.22)'; c.beginPath(); c.ellipse(x, base, 70 * u, 15 * u, 0, 0, 6.2832); c.fill(); }
   const bounce = run * Math.abs(Math.sin(ph)) * 10 * u;

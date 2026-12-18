@@ -41,7 +41,6 @@ export function createTownArt(look = LOOK, pics = null){
   const R = (p, w, h, d, c, o = {}, r = 0.12) => p.add(shapes.rbox(w, h, d, Math.min(r, Math.min(w, h, d) * 0.3), 2), typeof c === 'string' ? tint(c) : c, o);
   const Sp = (p, r, c, o = {}) => p.add(shapes.sphere(r, 12, 8), typeof c === 'string' ? tint(c) : c, o);
   const CY = (p, rt, rb, h, c, o = {}, seg = 18) => p.add(shapes.cyl(rt, rb, h, seg), typeof c === 'string' ? tint(c) : c, o);
-  const CO = (p, r, h, c, o = {}) => p.add(shapes.cone(r, h, 18), typeof c === 'string' ? tint(c) : c, o);
   const TO = (p, Rr, r, c, o = {}) => p.add(shapes.torus(Rr, r, 6, 20), typeof c === 'string' ? tint(c) : c, o);
 
   function buildScene(){

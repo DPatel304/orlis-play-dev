@@ -73,7 +73,6 @@ export function goldenLeaf(c, x, y, s, rot = -0.3, t = 0){
    'c' leaps, stretched out, its tail streaming, leaves flying. All are drawn with (x, y) on the ground under the belly; dir 1 faces right, -1 left; s 1 is about a hundred pixels tall (a
    tail curling above the head is taller still); t: seconds, for the tail's swish and the bound; hop lifts it off the ground (a shadow stays); leafCol holds a leaf instead of the acorn.
    The coat is fur.brown (back, tail rim), earth.clay (the fur), earth.peach (belly, ear, tail glow), a thin ink edge, a soft shade underneath: same recipe as the hedgehog and the beach animals. */
-const SQ_STYLES = ['a', 'b', 'c'];
 const SQ_DEFAULT = 'a';
 
 /* points along a smooth curve through pts (Catmull-Rom), n per span */
@@ -167,7 +166,6 @@ function squirrelA(c, t, hop, leafCol, K){
   sqTail(c, [[0, 2], [-30, 10], [-62, -4], [-76, -38], [-68, -74], [-44, -98], [-14, -98], [8, -80]], bushy, K);
   c.restore();
   /* the far legs, a little darker, mid-stride */
-  const far = alpha('shade.shadow', 0.18);
   sqLimb(c, 20, -28, 34 + run * 5, -11, 12, K, mixCol(K)); sqPaw(c, 41 + run * 5, -7, 9, 5.5, 0, K);
   /* the hind leg: a round haunch and a long foot stretched back */
   c.fillStyle = K.fur; c.strokeStyle = K.line; c.lineWidth = 2.6;
@@ -273,7 +271,6 @@ function squirrelC(c, t, hop, leafCol, K, fx){
   }
 }
 
-export const SQUIRREL_STYLES = SQ_STYLES;
 export function squirrel(c, x, y, s, { dir = 1, t = 0, hop = 0, leafCol = null, style = SQ_DEFAULT, fx = true } = {}){
   const K = sqColors();
   c.save(); c.translate(x, y); c.scale(dir * s, s);

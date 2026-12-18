@@ -147,7 +147,7 @@ function springSky(c, v, hy, shift, wrap){
    please"): a big hit flies out over plain meadow, and no ball lands in the river. Set true to bring it all back. */
 export const PAST_THE_HEDGE = false;
 export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
-  const { W, H } = v;
+  const { W } = v;
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence and the grass inside it (on Summer, the sea and the beach past the stadium: their strips carry the sand on down under the park) */
   if (!(dusk > 0.5) && summerOn()){ summerShore(c, v); fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(HEDGE.R + 0.5, HEDGE.a, -HEDGE.a, 32)], color('meadow.grass')); }   /* (the park's own grass up to the hedge, so no sand shows under the fence) */

@@ -13,7 +13,6 @@
 import { color, alpha, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
-const sh = (n) => tone(color(n), 'shade'), lt = (n) => tone(color(n), 'light');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* the shapes, in drawing units about (x, y) at scale s: a small set of pens so each picture reads as its parts */
@@ -201,7 +200,7 @@ function iceCream(c, x, y, s, t, a){
   if (a) for (let i = 0; i < 6; i++) P.star(-150 + i * 60, -300 + Math.sin(a * 3 + i) * 20, 12, i % 2 ? color('ui.gold') : color('earth.snow'));
 }
 function castle(c, x, y, s, t, a){
-  const P = pens(c, x, y, s), wall = color('earth.sand'), wallS = tone(wall, 'shade'), roof = color('touch.cherry'), up = a ? Math.min(1, a / 0.8) : 0;
+  const P = pens(c, x, y, s), wall = color('earth.sand'), roof = color('touch.cherry'), up = a ? Math.min(1, a / 0.8) : 0;
   const tower = (cx, w, top, h, rf) => {
     P.r(cx - w / 2, top, w, h, wall); P.r(cx + w * 0.12, top, w * 0.38, h, alpha('shade.shadow', 0.14));
     P.p([cx - w / 2 - 14, top, cx, top - rf, cx + w / 2 + 14, top], roof); P.p([cx + 2, top, cx, top - rf, cx + w / 2 + 14, top], tone(roof, 'shade'));

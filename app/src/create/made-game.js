@@ -137,16 +137,6 @@ function paintTitle(c, creation, w, h){
   const size = Math.min(h * 0.15, (w * 0.9) / (Math.max(...lines.map(l => l.length)) * 0.56));
   lines.forEach((l, i) => assets.text(c, l, w * 0.05, h * (0.88 - (lines.length - 1 - i) * 0.17), size, { align: 'left', color: color('earth.snow'), outline: color('shade.ink') }));
 }
-/* the cover as two pictures, any size (0095: the full-screen loading cover): { art } without the title and { cover } with it, as canvases; null where nothing can be drawn */
-export function madeCoverLayers(creation, w = 1920, h = 1080){
-  try {
-    const a = canvasFor(w, h), b = canvasFor(w, h); if (!a || !b) return null;
-    paint(a.c, creation.picks, w, h);
-    b.c.drawImage(a.cv, 0, 0);
-    if (creation.name) paintTitle(b.c, creation, w, h);
-    return { art: a.cv, cover: b.cv };
-  } catch { return null; }
-}
 /* the tile's picture; with `title`, the game's name painted on it the way the built-in covers carry theirs (Play's tiles), else bare (Create's slots show the name themselves) */
 export function madeCover(creation, w = 960, h = 600, { title = false } = {}){
   const key = keyOf(creation, 'cover' + w + (title ? 't' : '')) + (title ? creation.name : '');

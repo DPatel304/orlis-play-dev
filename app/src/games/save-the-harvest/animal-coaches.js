@@ -172,7 +172,6 @@ const DRAW = {
   },
   bunny(c, p){
     const white = pal('earth.snow'), pink = pal('touch.bubblegum');
-    const fur = pal('shade.light');
     /* feet */
     for (const s of [-1, 1]){ const lift = s < 0 ? p.legL : p.legR; part(c, white, ell(s * 0.15, -0.045 - lift, 0.13, 0.06)); }
     /* body */

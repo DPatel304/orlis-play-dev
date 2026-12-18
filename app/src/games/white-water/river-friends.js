@@ -235,7 +235,7 @@ export function crocD(c, x, y, s, { t = 0, pose = 0 } = {}){
 }
 
 /* ================================================================================================================================ the hippos */
-const H = () => color('shade.light'), HS = () => color('shade.light', 'shade'), HL = () => color('shade.light', 'light'), PINK = () => color('beach.umbrella');
+const H = () => color('shade.light'), PINK = () => color('beach.umbrella');
 function ear(c, x, y, d, t){
   const w = Math.sin(t * 7 + d) * 0.12;
   c.save(); c.translate(x, y); c.rotate(d * (0.35 + w));

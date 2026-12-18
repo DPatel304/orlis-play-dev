@@ -24,7 +24,7 @@
      1:15  THE FALLS      "Hold on!" the river tips over a little waterfall: a big splash, everybody cheers; then a shower of gold coins to the finish dock (1:25), the celebration
    Nothing is lost: a rock never takes a point away, and the river carries the raft to the dock whatever happens. winner() is null: it is one team. */
 import {
-  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, crew, FAVS, riderLeanOf as leanOf, newPaddler, paddleStep,
+  color, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, crew, FAVS, riderLeanOf as leanOf, newPaddler, paddleStep,
   swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY, riverWorld, fishJump, dock, mist, splash, raft, seatsFor,
   bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall,
   swimRing, barrel, bumper

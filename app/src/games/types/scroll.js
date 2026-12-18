@@ -511,7 +511,7 @@ class ScrollGame {
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
-    const A = W / H, k = this.podK() * H, art = this.art;
+    const k = this.podK() * H, art = this.art;
     art.sky(this, c, W, H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     if (this.boss) art.boss(this, c, this.boss.x * W, this.boss.y * H, BOSS.s * H);

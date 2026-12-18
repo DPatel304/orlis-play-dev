@@ -1,5 +1,5 @@
 import {
-  PALETTE, color, alpha, Juice, fxState, clamp, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, pulseOf, SOFT,
+  color, alpha, Juice, fxState, clamp, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, pulseOf, SOFT,
   createFx, Scene, lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT, reaches, Avatars,
   BURST_SECS, ANIMALS, animalParts, animalCol, touches, drawAnimal
 } from '../../../kit/index.js';

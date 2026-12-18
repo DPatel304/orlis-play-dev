@@ -115,4 +115,3 @@ export function streamer(c, pts, w, { col = 'shade.card' } = {}){
 }
 export const PAPERS =['thing.cocoa', 'thing.orange', 'thing.teal'];
 
-export const WRAPS = PAPERS;

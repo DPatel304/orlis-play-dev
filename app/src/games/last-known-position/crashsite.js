@@ -18,7 +18,6 @@
    L is the level's world palette. */
 import { P } from './art.js';
 import { glow, mix, rgba } from './world.js';
-import { word } from './ui.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
@@ -89,87 +88,6 @@ export function shipFire(c, W, H, rel, lane, t, s = 1){
    deep in the middle and lit at its far edge by the sky, reeds and lily
    pads, a few rocks - with a soft healing light in it. At lane, rel; r
    its size in lanes. */
-const BANK = (a) => 1 + 0.16 * Math.sin(2 * a + 0.7) + 0.09 * Math.sin(3 * a + 2.1) + 0.05 * Math.sin(5 * a + 0.4);
-export function worldPond(c, W, H, lane, rel, t, L, r = 0.6){
-  /* (flat on the ground, seen from where we stand: round, foreshortened) */
-  const ctr = P(lane, rel, W, H), rx = Math.abs(P(lane + r, rel, W, H).x - ctr.x), ry = rx * 0.3, per = rx / r;
-  const far = { y: ctr.y - ry * 1.2 }, near = { y: ctr.y + ry * 1.2 };
-  const n = 48, edge = (a, out = 0, f = 1) => { const k = BANK(a) * f; return { x: ctr.x + Math.cos(a) * (rx * k + out * per), y: ctr.y + Math.sin(a) * (ry * k + out * per * 0.3), k: ctr.k }; };
-  const shape = (out, f = 1) => { c.beginPath(); for (let k = 0; k <= n; k++){ const q = edge(k / n * 6.2832, out, f); k ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } c.closePath(); };
-  const at = (dl, dr) => ({ x: ctr.x + dl * per, y: ctr.y + dr / (r * 0.26) * ry, k: ctr.k });
-  /* the damp bank */
-  c.fillStyle = mix(L.ground[2], '#4a443b', 0.45); shape(0.14); c.fill();
-  c.fillStyle = mix(L.ground[2], '#403c35', 0.6); shape(0.06); c.fill();
-  /* the water: lit by the sky at the far edge, deep in the middle */
-  const g = c.createLinearGradient(0, far.y, 0, near.y);
-  g.addColorStop(0, mix(L.sky[2], L.water, 0.45)); g.addColorStop(0.35, mix(L.water, '#48747d', 0.35)); g.addColorStop(1, '#3c5d65');
-  c.fillStyle = g; shape(0); c.fill();
-  c.save(); shape(0); c.clip();
-  /* deeper in the middle; the healing light under the surface */
-  c.fillStyle = 'rgba(10,50,70,.28)'; shape(0, 0.55); c.fill();
-  glow(c, ctr.x, ctr.y, (near.y - far.y) * 1.6, '#a0ddd1', 0.32 + 0.06 * Math.sin(t * 1.5));
-  /* the sky on the water, a few long glints */
-  for (let k = 0; k < 4; k++){
-    const q = at((hash(k + 1520) - 0.5) * r * 1.2, (0.35 - k * 0.18) * r * 0.26), w = rx * 0.35 * (0.5 + hash(k + 1521) * 0.6);
-    c.fillStyle = `rgba(255,255,255,${0.14 + 0.08 * Math.sin(t * 0.8 + k)})`; c.beginPath(); c.ellipse(q.x + Math.sin(t * 0.3 + k) * w * 0.1, q.y, w, Math.max(1, w * 0.035), 0, 0, 6.2832); c.fill();
-  }
-  /* the far shore's trees, upside down in the still water, faint */
-  for (let k = 0; k < 22; k++){
-    const ln = (hash(k + 1580) - 0.5) * 2 * SPAN, q = P(ln, farAt(ln), W, H), h = H * (0.07 + hash(k + 1581) * 0.06) * q.k;
-    if (q.x < -60 || q.x > W + 60 || Math.abs(ln) < 1.2) continue;
-    c.fillStyle = 'rgba(20,70,80,.22)'; c.beginPath(); c.moveTo(q.x - h * 0.3, q.y); c.lineTo(q.x + h * 0.3, q.y); c.lineTo(q.x, q.y + h); c.closePath(); c.fill();
-  }
-  /* sparkles: points of light winking on and off across it */
-  for (let k = 0; k < 26; k++){
-    const tw = Math.sin(t * (1.5 + hash(k + 1590) * 2) + k * 2.3); if (tw < 0.55) continue;
-    const q = P((hash(k + 1591) - 0.5) * 9, n0 + len * (0.1 + 0.8 * hash(k + 1592)), W, H), r = H * 0.022 * q.k * (tw - 0.55) * 2.2;
-    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(q.x, q.y - r); c.lineTo(q.x + r * 0.22, q.y); c.lineTo(q.x, q.y + r); c.lineTo(q.x - r * 0.22, q.y); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(q.x - r * 1.3, q.y); c.lineTo(q.x, q.y + r * 0.18); c.lineTo(q.x + r * 1.3, q.y); c.lineTo(q.x, q.y - r * 0.18); c.closePath(); c.fill();
-  }
-  /* bubbles, rising and popping: it's alive */
-  for (let k = 0; k < 18; k++){
-    const u = (t * (0.3 + hash(k + 1595) * 0.3) + hash(k + 1596)) % 1, q = P((hash(k + 1597) - 0.5) * 8, n0 + len * (0.15 + 0.7 * hash(k + 1598)), W, H), r = H * 0.006 * q.k * (0.6 + u);
-    c.strokeStyle = `rgba(220,255,250,${0.7 * (1 - u)})`; c.lineWidth = Math.max(1, r * 0.3); c.beginPath(); c.arc(q.x, q.y - u * H * 0.012 * q.k, r, 0, 6.2832); c.stroke();
-  }
-  /* slow rings */
-  c.strokeStyle = 'rgba(255,255,255,.22)';
-  for (let k = 0; k < 2; k++){
-    const u = (t * 0.25 + k / 2) % 1, q = at(r * 0.25, r * 0.02), w = rx * (0.1 + u * 0.4);
-    c.globalAlpha = 1 - u; c.lineWidth = Math.max(1, 2 * ctr.k); c.beginPath(); c.ellipse(q.x, q.y, Math.abs(w), Math.abs(w) * 0.2, 0, 0, 6.2832); c.stroke();
-  }
-  c.globalAlpha = 1;
-  c.restore();
-  /* the shallows: a pale line round the edge */
-  c.strokeStyle = 'rgba(200,245,240,.35)'; c.lineWidth = Math.max(1, H * 0.004 * ctr.k); shape(-0.02); c.stroke();
-  /* lily pads */
-  for (const [a, f, flower] of [[0.6, 0.62, 1], [2.3, 0.7, 0], [3.9, 0.5, 0], [5.3, 0.66, 1], [1.4, 0.3, 0]]){
-    const q = edge(a, 0, f), rr = H * 0.016 * q.k;
-    c.fillStyle = '#62926a'; c.beginPath(); c.ellipse(q.x, q.y, rr * 1.6, rr * 0.55, 0, 0.35, 6.2832 - 0.35); c.lineTo(q.x, q.y); c.closePath(); c.fill();
-    c.fillStyle = '#7cad81'; c.beginPath(); c.ellipse(q.x - rr * 0.3, q.y - rr * 0.1, rr * 0.7, rr * 0.22, 0, 0, 6.2832); c.fill();
-    if (flower){ c.fillStyle = '#f1c8d9'; for (let j = 0; j < 5; j++){ const b = j / 5 * 6.2832; circ(c, q.x + Math.cos(b) * rr * 0.3, q.y - rr * 0.35 + Math.sin(b) * rr * 0.12, rr * 0.22); } c.fillStyle = '#e9d8a6'; circ(c, q.x, q.y - rr * 0.35, rr * 0.14); }
-  }
-  /* a few rocks on the bank, near side */
-  for (const [a, sz] of [[1.25, 1.2], [1.5, 0.8], [1.05, 0.6], [4.6, 0.7]]){
-    const q = edge(a, 0.1), w = H * 0.016 * q.k * sz;
-    c.fillStyle = 'rgba(25,20,50,.3)'; c.beginPath(); c.ellipse(q.x + w * 0.4, q.y + w * 0.1, w * 1.2, w * 0.3, 0, 0, 6.2832); c.fill();
-    c.fillStyle = L.rock[1]; c.beginPath(); c.moveTo(q.x - w, q.y); c.lineTo(q.x - w * 0.5, q.y - w * 0.85); c.lineTo(q.x + w * 0.5, q.y - w * 0.7); c.lineTo(q.x + w, q.y); c.fill();
-    c.fillStyle = L.rock[0]; c.beginPath(); c.moveTo(q.x - w, q.y); c.lineTo(q.x - w * 0.5, q.y - w * 0.85); c.lineTo(q.x - w * 0.1, q.y); c.fill();
-  }
-  /* reeds and bulrushes at the far side and the ends */
-  for (let k = 0; k < 26; k++){
-    const a = 3.3 + hash(k + 1540) * 2.9, q = edge(a, 0.04), h = H * (0.035 + hash(k + 1541) * 0.035) * q.k, sway = Math.sin(t * 1.2 + k) * h * 0.06;
-    c.strokeStyle = k % 3 ? '#6a8c64' : '#80a174'; c.lineWidth = Math.max(1, H * 0.0028 * q.k);
-    c.beginPath(); c.moveTo(q.x, q.y); c.quadraticCurveTo(q.x + sway * 0.5, q.y - h * 0.6, q.x + sway, q.y - h); c.stroke();
-    if (k % 4 === 0){ c.fillStyle = '#6e5b49'; c.beginPath(); c.ellipse(q.x + sway, q.y - h * 0.9, h * 0.05, h * 0.14, 0, 0, 6.2832); c.fill(); }
-  }
-  /* the healing: little lights rising */
-  c.fillStyle = 'rgba(210,255,245,.85)';
-  for (let k = 0; k < 8; k++){
-    const q = at((hash(k + 1500) - 0.5) * r * 1.2, (hash(k + 1501) - 0.5) * r * 0.25), u = (t * 0.5 + k / 8) % 1;
-    circ(c, q.x, q.y - u * H * 0.1 * q.k, (H * 0.0035 * (1 - u * 0.6)) * q.k + 0.5);
-  }
-}
-
 export function pondBeauty(c, W, H, lane, rel, t, L, r = 0.6, k = 1){
   if (k <= 0) return;
   const ctr = P(lane, rel, W, H), w = (P(lane + r, rel, W, H).x - ctr.x);
@@ -255,7 +173,7 @@ export function worldLake(c, W, H, rel, t, L, len = LAKE){
   c.globalAlpha = 1; c.restore();
   /* the shallows: a pale line along each shore */
   c.strokeStyle = 'rgba(200,245,240,.4)';
-  for (const [at, side] of [[nearAt, 0], [farAt, 1]]){
+  for (const [at] of [[nearAt, 0], [farAt, 1]]){
     c.lineWidth = Math.max(1, H * 0.004 * P(0, at(0), W, H).k); c.beginPath();
     lanes.forEach((ln, k) => { const q = P(ln, at(ln), W, H); k ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); });
     c.stroke();
@@ -322,9 +240,6 @@ export function wading(c, x, y, size, t, k = 1){
 export function healRipple(c, x, y, size, age, col = '#b9e7e9'){
   c.save(); c.globalAlpha = Math.max(0, 1 - age); c.strokeStyle = col; c.lineWidth = Math.max(1.5, size * 0.03);
   c.beginPath(); c.ellipse(x, y, size * (0.3 + age), size * (0.08 + age * 0.25), 0, 0, 6.2832); c.stroke(); c.restore();
-}
-export function healNumber(c, x, y, size, age, text){
-  c.save(); c.globalAlpha = Math.max(0, 1 - age); word(c, text, x, y - age * size * 2, size, '#c4ecc4'); c.restore();
 }
 
 /* The ground you wake up looking at, round lane, rel: pebbles, moss and

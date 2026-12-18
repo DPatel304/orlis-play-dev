@@ -190,7 +190,7 @@ export class Zip {
     for (const th of g.things){
       if (!th.hang || th.got) continue;
       const now = th.d - g.z, was = th.d - z0;
-      for (const [i, hg] of hangs){
+      for (const [, hg] of hangs){
         if (!(was >= hg.rel && now < hg.rel) || !!th.low !== !!hg.low) continue;
         if (Math.abs(th.lane - (hg.lane + Math.sin(hg.a) * bl * 0.85)) > REACH) continue;
         th.got = true;

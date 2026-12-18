@@ -146,7 +146,6 @@ function face(c, x, y, r, happy){
   }
 }
 /* a patch of the painter's colour on a sturdy thing hit but not yet done */
-function dab(c, x, y, r, tint, seed){ if (!tint) return; c.save(); c.globalAlpha = 0.9; c.fillStyle = tint; c.beginPath(); blob(c, x, y, r, seed); c.fill(); c.restore(); }
 
 export function gloomBalloon(c, x, y, r, { id = 0, painted = false, gold = false, flash = 0 } = {}){
   const col = gold ? 'ui.gold' : BALLOONS[id % BALLOONS.length], g = !painted;
@@ -169,19 +168,6 @@ export function gloomKite(c, x, y, r, { id = 0, painted = false, flash = 0, t = 
   c.beginPath(); q.forEach((p, k) => k ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.stroke();
   c.restore();
   face(c, x, y - r * 0.1, r * 0.8, painted);
-}
-/* a blimp: three drops (the colour comes back a stripe at a time) */
-export function gloomBlimp(c, x, y, r, { id = 0, painted = false, part = 0, tint = null, flash = 0 } = {}){
-  const cols = ['thing.orange', 'earth.snow', 'thing.teal', 'earth.snow', 'thing.scarlet'];
-  const w = r * 1.7, h = r * 0.95;
-  edge(c, r); c.fillStyle = P('toy.steel', !painted); for (const d of [-1, 1]){ c.beginPath(); c.moveTo(-w * 0.75 + x, y + d * h * 0.2); c.lineTo(x - w * 1.05, y + d * h * 0.75); c.lineTo(x - w * 0.9, y + d * h * 0.1); c.closePath(); c.fill(); c.stroke(); }
-  c.save(); c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.clip();
-  cols.forEach((n, k) => { const on = painted || k / cols.length < part; c.fillStyle = P(n, !on, flash > 0.5 ? 'light' : undefined); c.fillRect(x - w + k * (2 * w / cols.length), y - h, 2 * w / cols.length + 1, 2 * h); });
-  c.fillStyle = alpha('earth.snow', 0.3); c.beginPath(); c.ellipse(x - w * 0.2, y - h * 0.5, w * 0.5, h * 0.18, 0, 0, TAU); c.fill();
-  c.restore(); c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.stroke();
-  c.fillStyle = P('room.wood', !painted); rr(c, x - r * 0.35, y + h * 0.92, r * 0.7, r * 0.3, r * 0.08); c.fill(); c.stroke();
-  if (!painted) dab(c, x - w * 0.4, y, r * 0.3, tint, id + 5);
-  face(c, x + w * 0.35, y, r * 0.9, painted);
 }
 
 /* ---------- paint: the drops a plane lets fall (they fly up the screen), the splash where one lands ---------- */
@@ -224,11 +210,6 @@ export function greyDrop(c, x, y, r){
   c.fillStyle = color('space.dust'); c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, r * 0.15);
   c.beginPath(); c.moveTo(x, y - r * 1.6); c.bezierCurveTo(x + r * 0.2, y - r * 0.9, x + r, y - r * 0.4, x + r, y + r * 0.2); c.arc(x, y + r * 0.2, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.2, y - r * 0.9, x, y - r * 1.6); c.fill(); c.stroke();
   c.fillStyle = alpha('earth.snow', 0.8); c.beginPath(); c.ellipse(x - r * 0.35, y, r * 0.18, r * 0.3, -0.4, 0, TAU); c.fill();
-}
-export function greySplash(c, x, y, r, u){
-  c.save(); c.globalAlpha = 1 - u; c.fillStyle = color('space.dust'); c.strokeStyle = INK(); c.lineWidth = Math.max(1, r * 0.1);
-  for (let k = 0; k < 6; k++){ const a = -Math.PI + k * Math.PI / 5, d = r * (1 + u * 2.2); c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, r * 0.3, 0, TAU); c.fill(); c.stroke(); }
-  c.restore();
 }
 
 /* ---------- gifts: a paint pot in a gold ring (triple paint) or a little gold buddy plane ---------- */

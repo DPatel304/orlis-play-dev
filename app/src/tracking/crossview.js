@@ -23,7 +23,7 @@
 
    FALLBACK. B unplugged, frozen or failing: A alone, a note in the readout, with no break. A failing: B is the main camera (its own picture is the
    game's). The views disagreeing (B moved, or it cannot see the play area): A alone, and the note says so. With the switch off none of this runs.  */
-import { A as ASPECT, rotMat, triangulate, mapBtoA, mapBtoAFromB, defaultCalibration, fitCalibration, fitEitherSide, fitAnywhere, scaleByTorso, viewAngle, flOfB, invertCalibration, baselineFrom, loadCalibration, saveCalibration, resetCalibration, TORSO_M } from './stereo.js';
+import { A as ASPECT, rotMat, triangulate, mapBtoA, mapBtoAFromB, defaultCalibration, fitCalibration, fitEitherSide, fitAnywhere, scaleByTorso, viewAngle, flOfB, invertCalibration, baselineFrom, loadCalibration, saveCalibration, resetCalibration } from './stereo.js';
 import { bestAssignment, shapeOf, shapeDistance, shapeCost, SHAPE_COST } from './shape.js';
 import { Schedule, sceneSignals, KEY_POINTS } from './schedule.js';
 
@@ -223,7 +223,7 @@ export class TwoCam {
     this._health(now, A, B, m, opts);
     this._collect(now, A, B, m);
     if (this.status !== 'ok'){ info.status = this.status; info.note = this.note; return { people: A, info }; }
-    const out = A.slice(), depthOf = [];
+    const out = A.slice();
     for (const p of m.pairs){
       const r = this._fuse(A[p.i], B[p.j], B[p.j].track, tA, Lb.t, opts);
       out[p.i] = r.lm; info.filled += r.filled; info.fused += r.fused;

@@ -48,9 +48,8 @@ export const WALK = 0.02, RUN = 0.035;
 /* Bumped by something sliding down: how far back they slip. */
 export const SLIP = 0.012;
 /* Things sliding down: every so often (seconds), how fast (along a
-   second), and how wide each is (along). */
+   second). */
 const EVERY = [1.5, 2.5], SLIDE = 0.11;
-const WIDE = { log: 0.014, rock: 0.012, fruit: 0.01, gem: 0.016 };
 const KINDS = ['gem', 'log', 'rock', 'gem', 'fruit', 'log', 'gem', 'rock', 'fruit'];
 /* The crew, one behind another along the path (along), and how tall. */
 const SPACE = 0.032, CREW_H = 0.16;

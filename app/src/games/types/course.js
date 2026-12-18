@@ -358,7 +358,6 @@ class CourseGame {
   }
   _ending(dt){
     if (this.over) return;
-    const n = this.players;
     if (this.t >= this.C.cap){
       /* the backstop: whoever is left is carried the rest of the way at a walk (nobody fails) */
       for (const i of this.seats){ const r = this.R[i]; if (r.finishT == null){ r.carried = true; r.finishT = this.t; r.time = Math.round((this.t + Math.max(0, this.C.finishX - r.x) / SPEED.walk + r.pen) * 100) / 100; r.phase = 'done'; r.stars = 1; } }

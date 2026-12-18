@@ -32,16 +32,16 @@
    wakes it. The crew start hurt (START of their health) - the healing
    pond's a stop later on, along the first corridor (lkp-game.js). */
 import { pose, L, PLAYER_COLORS, sfx, MoveWatch } from '../../../kit/index.js';
-import { SKY, mix } from './world.js';
+import { SKY } from './world.js';
 import { Radio, script, novaBox } from './captain.js';
 import { novaFeed } from './nova.js';
 import { commanderFace, mirrorBody, worldCrewFront } from './cast.js';
-import { cockpit, cockpitSound, CRASH } from './cockpit.js';
+import { cockpit, cockpitSound } from './cockpit.js';
 import { P } from './art.js';
 import { CREW_SIZE } from './game.js';
 import { skyJellies } from './critters.js';
 import { SITE } from './crashsite.js';
-import { titleCard, titleSound, loadTitleFonts, CARD } from './title.js';
+import { titleCard, titleSound, loadTitleFonts } from './title.js';
 
 export const INTRO_BEATS = [
   /* (the crash, inside the helmet - lkp-cockpit.js - is left out for now, being reworked; the opening starts at the title:
@@ -94,7 +94,7 @@ const ZOOM_IN = 1.76;
    SEE seconds after your eyes are open, the jellycrawl's feet wander into
    the top left of it - and STARTLE seconds in, you jump, and look straight
    at it (SNAP seconds, the head jerking round), then follow it. */
-const SEE = 2, STARTLE = 2.6, SNAP = 0.35;
+const STARTLE = 2.6, SNAP = 0.35;
 /* Turning to your crew, sat right beside you: the head coming round over
    LOOK seconds; one of them waving at WAVE, another shrugging at SHRUG. */
 const LOOK = 1.3, WAVE = 1.4, SHRUG = 1.9;

@@ -24,7 +24,7 @@
    sweeps at hip height and a child, lower down, at theirs), and leaves land, and settle, in the band of the player they are nearest to. The gust only slides leaves sideways, never
    up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
 import {
-  color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songPlayer, COUNTDOWN_CUE, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
+  color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
   Avatars, MomentSlot, aiOn, pic, drawPic, drawTinted, drawTheme
 } from '../../../kit/index.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from './leaf-fx.js';

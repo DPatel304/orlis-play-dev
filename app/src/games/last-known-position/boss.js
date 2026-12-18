@@ -110,7 +110,7 @@ export class Warden {
   get lost(){ return this.fight.lost; }
 
   step(dt, W, H, jumped = []){
-    const g = this.g, f = this.fight;
+    const f = this.fight;
     this.t += dt; this.banner = Math.max(0, this.banner - dt);
     if (this.done){ this.clearT += dt; f.step(dt, W, H, []); return; }
     if (this.move){ this._run(dt); return; }

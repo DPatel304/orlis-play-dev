@@ -26,7 +26,7 @@ import {
   sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite
 } from '../../../kit/index.js';
 import { drawCount, countBottomB, countWidthB, POP_MAX } from './count-looks.js';
-import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin, HORIZON, SHORE } from './beach.js';
+import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin } from './beach.js';
 
 /* The song's sections give the round its times: the game's clock is the master, the song follows it. */
 const SONG = SONG_DATA['keep-it-up'];

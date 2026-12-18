@@ -36,7 +36,7 @@ export function personBox(lm){
   const pts = BOX_KEYS.map(i => lm[i]);
   if (!lm || !pts.every(seen)) return null;
   const xs = pts.map(k => k.x), ys = pts.map(k => k.y);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), h = y1 - y0;
   return { x0: Math.max(0, x0), x1: Math.min(1, x1), y0: Math.max(0, y0 - h * 0.12), y1: Math.min(1, y1 + h * 0.05) };
 }
 

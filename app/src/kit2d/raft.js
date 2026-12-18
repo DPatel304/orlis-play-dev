@@ -120,7 +120,7 @@ function rider(c, seat, tint, o, t){
    The riders are drawn in the seats `seatsFor(riders.length)`; with no riders the raft is empty. */
 export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift = 0, squash = 0, tint = 'thing.orange' } = {}){
   c.save(); c.translate(x, y); c.rotate(tilt); const sq = 1 + 0.05 * bump * Math.sin(t * 30), sc = 1 + lift; c.scale(s * sc * (2 - sq) * (1 + squash), s * sc * sq * (1 - squash));
-  const lw = 0.014, base = color(tint), shade = color(tint, 'shade'), light = color(tint, 'light');
+  const lw = 0.014, base = color(tint), light = color(tint, 'light');
   /* its shadow on the water */
   c.save(); c.translate(0.035 + lift * 0.1, 0.03 + lift * 0.1); hullPath(c); c.fillStyle = alpha('sea.shade', 0.32 - lift * 0.4); c.fill(); c.restore();
   /* the tube: a thick ring */
@@ -175,19 +175,6 @@ export function noseWave(c, x, y, s, k, t = 0){
   if (k < 0.05) return;
   c.save(); c.strokeStyle = alpha('earth.snow', 0.8 * k); c.lineWidth = Math.max(2, s * 0.022); c.lineCap = 'round';
   for (const d of [-1, 1]){ c.beginPath(); c.moveTo(x + d * s * 0.05, y - s * 0.52 - s * 0.03 * k); c.quadraticCurveTo(x + d * s * (0.2 + 0.06 * k), y - s * 0.46, x + d * s * (0.33 + 0.05 * k + 0.008 * Math.sin(t * 9)), y - s * 0.26); c.stroke(); }
-  c.restore();
-}
-/* chevrons ahead of the bow that point where the raft is turning (steer -1..1; nothing when it goes straight) */
-export function steerChevrons(c, x, y, s, steer, t = 0){
-  const a = Math.abs(steer); if (a < 0.12) return;
-  const d = Math.sign(steer);
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  for (let m = 0; m < 3; m++){
-    const ph = ((t * 1.6 + m / 3) % 1), px = x + d * s * (0.22 + 0.5 * ph) + d * s * 0.02 * m, py = y - s * (0.74 + 0.14 * m) , al = Math.sin(ph * Math.PI) * clamp(a * 1.4, 0, 1) * 0.8, h = s * 0.075;
-    c.beginPath(); c.moveTo(px - d * h * 0.6, py - h); c.lineTo(px + d * h * 0.7, py); c.lineTo(px - d * h * 0.6, py + h);
-    c.strokeStyle = alpha('shade.ink', al * 0.5); c.lineWidth = Math.max(4, s * 0.05); c.stroke();
-    c.strokeStyle = alpha('earth.snow', al); c.lineWidth = Math.max(3, s * 0.032); c.stroke();
-  }
   c.restore();
 }
 

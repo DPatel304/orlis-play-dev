@@ -4,7 +4,7 @@
    alone), a little podium where the pose to copy stands as a cardboard cut-out: the leader's cube kid with a thick white card edge. In each copier's mirror the
    cut-out's shape is a white outline (the ghost) that turns gold as they match. Figures are Strike a Pose's own kidBody and drawKid, unchanged.
    Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */
-import { color, alpha, tone, OBJECT, PLAYER_COLORS, drawTheme, themeOn, aiOn, pic } from '../../../kit/index.js';
+import { color, alpha, OBJECT, PLAYER_COLORS, drawTheme, themeOn, aiOn, pic } from '../../../kit/index.js';
 import { CubeKid } from '../../../kit/index.js';
 const { kidBody, REACH, drawKid, star } = CubeKid;
 import { fullPose } from './round.js';

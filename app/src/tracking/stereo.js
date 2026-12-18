@@ -156,7 +156,7 @@ function solve(M, v){
 export function fitCalibration(pairs, init = defaultCalibration(1), { iters = 12, prior = 1, delta = 0.02, maxPairs = 500 } = {}){
   let use = pairs.length > maxPairs ? pairs.filter((_, i) => i % Math.ceil(pairs.length / maxPairs) === 0) : pairs;
   use = use.map(q => ({ a: q.a, b: q.b, w: q.w ?? 1 }));
-  const nP = 7, P0 = paramsOf(init);
+  const P0 = paramsOf(init);
   const pri = [PRIOR.rot, PRIOR.rot, PRIOR.rot, PRIOR.e, PRIOR.e, PRIOR.fl].map(s => s / Math.max(0.05, prior));
   const rmsOf = (cal) => {
     const R = rotMat(cal.rot), r = new Float64Array(use.length * 2), n = residuals(use, cal, R, r);

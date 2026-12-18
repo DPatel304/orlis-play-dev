@@ -167,50 +167,6 @@ export function radio(c, x, y, w, h, t, talking, staticK = 0, who = 'nova', labe
   c.restore();
 }
 
-/* Nova, as the ship shows her: short dark hair, warm brown skin, a
-   headset with a mic, a teal crew collar - and a smile - with a faint
-   hologram shimmer. Her mouth moves while she talks; she blinks now and
-   then. r is her head's size. */
-export function novaFace(c, x, y, r, t, talking){
-  const ink = '#2b2440', skin = '#a8714f', hair = '#2a1a14';
-  c.save();
-  /* Shoulders, in uniform. */
-  c.fillStyle = '#1f8f8a'; c.beginPath(); c.ellipse(x, y + r * 1.55, r * 1.25, r * 0.7, 0, 0, 6.2832); c.fill();
-  c.fillStyle = '#ffd35a'; c.beginPath(); c.arc(x - r * 0.55, y + r * 1.25, r * 0.1, 0, 6.2832); c.fill();
-  c.fillStyle = skin; c.fillRect(x - r * 0.22, y + r * 0.6, r * 0.44, r * 0.4);
-  /* Hair behind, the face, hair in front: a short bob with a side fringe. */
-  c.fillStyle = hair; c.beginPath(); c.ellipse(x, y - r * 0.05, r * 0.98, r * 1.02, 0, 0, 6.2832); c.fill();
-  c.fillStyle = skin; c.beginPath(); c.ellipse(x, y + r * 0.08, r * 0.78, r * 0.86, 0, 0, 6.2832); c.fill();
-  c.fillStyle = hair;
-  c.beginPath(); c.moveTo(x - r * 0.85, y - r * 0.1); c.quadraticCurveTo(x - r * 0.6, y - r * 1.05, x + r * 0.2, y - r * 0.92);
-  c.quadraticCurveTo(x + r * 0.9, y - r * 0.8, x + r * 0.85, y - r * 0.15); c.quadraticCurveTo(x + r * 0.2, y - r * 0.55, x - r * 0.85, y - r * 0.1); c.fill();
-  /* Eyes, brows, cheeks. */
-  const blink = (t % 4.1) < 0.12 ? 0.12 : 1;
-  for (const s of [-1, 1]){
-    c.fillStyle = ink; c.beginPath(); c.ellipse(x + s * r * 0.3, y + r * 0.05, r * 0.09, r * 0.12 * blink, 0, 0, 6.2832); c.fill();
-    if (blink === 1){ c.fillStyle = '#fff'; c.beginPath(); c.arc(x + s * r * 0.3 + r * 0.03, y, r * 0.035, 0, 6.2832); c.fill(); }
-    c.strokeStyle = hair; c.lineWidth = r * 0.05; c.lineCap = 'round';
-    c.beginPath(); c.arc(x + s * r * 0.3, y - r * 0.06, r * 0.15, 1.2 * Math.PI, 1.8 * Math.PI); c.stroke();
-    c.fillStyle = 'rgba(255,120,120,.35)'; c.beginPath(); c.ellipse(x + s * r * 0.45, y + r * 0.3, r * 0.12, r * 0.07, 0, 0, 6.2832); c.fill();
-  }
-  /* The mouth: a smile, opening and closing as she talks. */
-  const open = talking ? Math.abs(Math.sin(t * 14)) * 0.1 : 0;
-  c.fillStyle = '#6b2b2b'; c.strokeStyle = ink; c.lineWidth = r * 0.05;
-  c.beginPath();
-  if (open > 0.02){ c.moveTo(x - r * 0.16, y + r * 0.38); c.lineTo(x + r * 0.16, y + r * 0.38); c.ellipse(x, y + r * 0.38, r * 0.16, r * (0.04 + open), 0, 0, Math.PI); c.fill(); }
-  else { c.arc(x, y + r * 0.3, r * 0.16, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke(); }
-  /* The headset: a band over the hair, an earpiece, a mic. */
-  c.strokeStyle = '#3a4057'; c.lineWidth = r * 0.12;
-  c.beginPath(); c.arc(x, y - r * 0.05, r * 0.98, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
-  c.fillStyle = '#3a4057'; c.beginPath(); c.roundRect(x - r * 1.02, y - r * 0.15, r * 0.24, r * 0.4, r * 0.08); c.fill();
-  c.lineWidth = r * 0.05; c.beginPath(); c.moveTo(x - r * 0.9, y + r * 0.2); c.quadraticCurveTo(x - r * 0.7, y + r * 0.55, x - r * 0.3, y + r * 0.5); c.stroke();
-  c.fillStyle = '#3fd0ff'; c.beginPath(); c.arc(x - r * 0.28, y + r * 0.5, r * 0.06, 0, 6.2832); c.fill();
-  /* The shimmer: she's the ship's computer, after all. */
-  c.globalAlpha = 0.1 + 0.05 * Math.sin(t * 3); c.fillStyle = '#7ff3ff';
-  c.fillRect(x - r * 1.3, y - r * 1.2, r * 2.6, r * 3);
-  c.restore();
-}
-
 /* A robot on the radio: one great eye, red, pulsing as it speaks. */
 function robotFace(c, x, y, r, t, talking){
   c.save();

@@ -45,7 +45,6 @@ export const TIPS = {
   far: 'A bit far: take a step forward',
   great: 'Looks great!'
 };
-const ORDER = ['feet', 'hands', 'high', 'low', 'middle', 'close', 'far', 'great'];
 const FEET = [L.L_ANKLE, L.R_ANKLE, 29, 30, 31, 32];
 const vis = (k) => (k && (k.v ?? k.visibility ?? 1)) || 0;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
