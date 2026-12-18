@@ -18,7 +18,7 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun } from './games/moments.js';
-import { StartRun, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
+import { StartRun, START, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
@@ -137,6 +137,7 @@ const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
    with the song picked before (or the game's own), as with the camera check; ?songpick=1 shows it there too. */
 const NOSONGPICK = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]songpick=1\b/.test(location.search);
 let songPicked = false;
+let pickAfterHow = false;   /* (this round shows How to play, then the song picker, then Ready, Set, GO!: owner 2026-12-17, "I meant how to play before the song") */
 let fromPicker = false;     /* (this round's way in came through the song picker: How to play goes straight over the game's own world, owner 2026-12-17) */
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
@@ -375,7 +376,7 @@ function afterLineUp(){
   afterFraming();
 }
 function afterFraming(){
-  if (game.songs && game.songs.length > 1 && !songPicked && !NOSONGPICK){ toSongs(); return; }
+  pickAfterHow = !!(game.songs && game.songs.length > 1) && !songPicked && !NOSONGPICK && !playAgain;   /* (the picker comes once How to play has faded: see the frame loop) */
   if (!(usesPads(game) && padsRt)){ startRound(); return; }
   /* play again: the same phones are already in, so a new round starts at once (the join card is for a fresh start from home) */
   if (skipJoinCard(padsRt, padsAgain, trackedSeats)){ startRound(); return; }
@@ -493,7 +494,7 @@ function startRound(){
   fadeResults = false; roundEnd = makeRoundEnd();
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
-  start = new StartRun({ how: !playAgain, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
+  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
   start.hw = howOf(inst);
   go('play', null);
   hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
@@ -948,6 +949,8 @@ function frame(now){
     crewTick(dt);
     /* the start (0091): its clock runs while the game's does not; GO starts the game's own */
     if (start && !start.done){ if (start.step(dt)) beginPlay(); }
+    /* a game with a song picker (0193): How to play first; as it fades away, before Ready..., the picker. After a pick the round starts again with the song, Ready, Set, GO! only */
+    if (pickAfterHow && start && start.how && start.t >= start.times.ready - START.howOut){ pickAfterHow = false; toSongs(); }
     if (introLeft > 0){
       introLeft -= dt;
       const n = Math.ceil(Math.max(0, introLeft)); if (n !== introN && n >= 1 && n <= 3){ introN = n; sfx.tick?.(); }

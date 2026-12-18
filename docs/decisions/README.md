@@ -140,7 +140,7 @@ Date: YYYY-MM-DD
 | 0114 | Made games get a round shape (warm-up, an announced surprise at the half, a busier finale; no songs of their own), face pills and a hint line like the built-in games; Cubo's Create screens are TV-sized and alike, the arms chip names the next step, slots full said once with a Slots full tile on Home (amends 0060, 0057) | Accepted |
 | 0115 | Every game is a 90-second round: built-in, LABS and made in Create, all on 0079's short-round layers; made games have no length to pick and get a surprise at 35 s and 55 s and a busier last 15 s (supersedes the round length of 0070 and 0079, amends 0114) | Accepted |
 | 0116 | The rules for making a new game: original ideas only, no new song unless the owner asks, body tracking only (no finger or hand-shape detection); a game gets a record only when it settles something beyond itself; one guide, the `new-orlis-game` skill | Accepted |
-| 0117 | One standard way into and out of every game: whatever is on screen fades (0.3 s) to the Orlis backdrop (a soft Orlis wash and the logo), How to play and Ready Set GO! happen on it, it fades into the game after GO; leaving fades to it and on to the next screen; no game is previewed, no zoom or shrink (replaces 0095's zoom, cover and shrink) | Accepted; amended by 0192 (not after the song picker) |
+| 0117 | One standard way into and out of every game: whatever is on screen fades (0.3 s) to the Orlis backdrop (a soft Orlis wash and the logo), How to play and Ready Set GO! happen on it, it fades into the game after GO; leaving fades to it and on to the next screen; no game is previewed, no zoom or shrink (replaces 0095's zoom, cover and shrink) | Accepted; amended by 0193 (not after the song picker) |
 | 0118 | On GO the Orlis backdrop fades into the game over 0.7 s on a gentle curve, instead of the 0.3 s page fade (amends 0117) | Accepted |
 | 0119 | Four test games leave LABS: Peekaboo Garden's 3D test, Look-off and Colour It In are removed; Phone stick stays only as the pad tests' fixture, in no list; the 3D kit stays (amends 0074, 0076) | Accepted |
 | 0120 | Keep It Up has no caption before the giant ball or the ball rain; every game's results count-up is soft rising pentatonic plinks instead of a noise drumroll (amends 0088, 0092) | Accepted |
@@ -209,4 +209,5 @@ Date: YYYY-MM-DD
 | 0189 | Cubo's second outfit pack (eight more, from library pieces, every family's); the mirror's row shows a pack at a time | Accepted |
 | 0190 | 3D games arrive with no restart too; the built-in copy is the fallback (no 3D in the sealed worker, or under 25 fps) | Accepted |
 | 0191 | A game may offer a song picker before its round (one big song at a time); Glow Beats has five songs, two of them new | Accepted |
-| 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Accepted |
+| 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Superseded by 0193 |
+| 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
