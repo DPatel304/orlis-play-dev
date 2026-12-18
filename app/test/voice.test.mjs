@@ -3,21 +3,22 @@ import assert from 'node:assert/strict';
 
 const V = (name, lang = 'en-US', localService = true) => ({ name, lang, localService });
 
-import { clipsFor, lineTime, voice as said, RECORDED } from '../src/audio/voice.js';
+import { statSync } from 'node:fs';
+import { clipsFor, lineTime, voice as said, RECORDED, clipUrl } from '../src/audio/voice.js';
 /* (the recordings, switched on for these) */
 RECORDED.on = true;
 import { LINES } from '../src/audio/voice-lines.js';
 import { lines as script } from '../tools/voice-script.mjs';
 import { stub } from '../src/audio/sound.js';
 
-const REC = { 'Low branch! Duck!': { who: 'nova', secs: 1.5, mp3: 'AAA' }, 'Blue, great dodging!': { who: 'nova', secs: 1, mp3: 'BBB' }, 'Green, super running!': { who: 'nova', secs: 1.2, mp3: 'CCC' } };
+const REC = { 'Low branch! Duck!': { who: 'nova', secs: 1.5, file: 'AAA' }, 'Blue, great dodging!': { who: 'nova', secs: 1, file: 'BBB' }, 'Green, super running!': { who: 'nova', secs: 1.2, file: 'CCC' } };
 
 
 /* (The tests of the computer's own voices are gone with them: Orlis never uses speech synthesis, owner 2026-12-01; see no-speech-synthesis.test.mjs.) */
 
 test('a recorded line is found by its exact words; a line of recorded sentences, a sentence at a time; anything else, not at all', () => {
-  assert.deepEqual(clipsFor('Low branch! Duck!', REC).map(c => c.mp3), ['AAA']);
-  assert.deepEqual(clipsFor('Blue, great dodging! Green, super running!', REC).map(c => c.mp3), ['BBB', 'CCC']);
+  assert.deepEqual(clipsFor('Low branch! Duck!', REC).map(c => c.file), ['AAA']);
+  assert.deepEqual(clipsFor('Blue, great dodging! Green, super running!', REC).map(c => c.file), ['BBB', 'CCC']);
   assert.equal(clipsFor('Blue, great dodging! Orange, super running!', REC), null, 'not half recorded, half the computer');
   assert.equal(clipsFor('Low branch!', REC), null);
 });
@@ -27,7 +28,7 @@ test('every recording is of a line still in the game, by who says it, and timed 
   assert.ok(Object.keys(LINES).length > 0);
   for (const [text, r] of Object.entries(LINES)){
     assert.equal(now.get(text), r.who, `"${text}" is no longer said - re-run tools/record-voice.mjs`);
-    assert.ok(r.secs > 0.3 && r.mp3.length > 1000, text);
+    assert.ok(r.secs > 0.3 && statSync(new URL(clipUrl(r))).size > 1000, text);
     assert.equal(lineTime(text, r.who), r.secs + 0.2);
   }
 });
@@ -51,7 +52,8 @@ test('a recorded line plays the recording, not the computer voice; a new one cut
   try {
     said.say(text);
     assert.equal(played.length, 1);
-    assert.equal(played[0].src, 'data:audio/mpeg;base64,' + LINES[text].mp3);
+    assert.equal(played[0].src, clipUrl(LINES[text]));
+    assert.ok(played[0].src.endsWith(`/audio/voice/${LINES[text].file}.mp3`));
     assert.ok(!spoke.some(s => s === text), 'not said by the computer too');
     assert.ok(said.playing);
 
