@@ -119,3 +119,7 @@
 /* the heart on the results (ui/hearts.js, 2026-12-16): an outline-free heart in ink until pressed, then the heart goes red */
 .cbtn.heartbtn .i{ color:var(--ink); opacity:.55; transition:color var(--t-base) var(--ease), opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
 .cbtn.heartbtn.loved .i{ color:#e84855; opacity:1; transform:scale(1.12); }
+/* (0195) the results' Play again says it can be done with hands up; Next shows the next game's cover */
+.rstage .btn .hands{ display:block; font-size:.55em; font-weight:600; opacity:.75; line-height:1; margin-top:.15em; }
+.rstage .btn.nextbtn .lbl{ display:flex; align-items:center; gap:.5em; }
+.rstage .btn.nextbtn .nxpic{ height:2.2em; aspect-ratio:16/10; object-fit:cover; border-radius:.45em; margin-left:-.4em; }

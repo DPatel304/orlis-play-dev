@@ -34,11 +34,12 @@ export const T = {
   lift: 0.4                  /* "Finished!" lifts away over this long as the stage begins */
 };
 export const SIZE = {        /* the 1920 x 1080 picture */
-  floor: 860,                /* where the stands stand */
+  floor: 820,                /* where the stands stand (0195: a little higher, so each child's award fits on the floor in front) */
   standW: 380, standGap: 40, teamW: 880,
-  standMin: 140, standGrow: 205,   /* a stand is at least standMin tall and grows up to standGrow more for the leader */
+  standMin: 190, standGrow: 180,   /* a stand is at least standMin tall and grows up to standGrow more for the leader (0195: room for the number and what it counts) */
   avatar: 250,               /* the avatars' size (their height is 0.875 of it) */
-  numberSize: 110, teamNumberSize: 190,
+  numberSize: 104, teamNumberSize: 190,
+  unitS: 32, awardS: 30, awardY: 870,   /* (0195) what the number counts, under it; each child's award, in a white pill on the floor in front of their stand */
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
 export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
@@ -345,8 +346,7 @@ export function draw(c, W, H, stage, env = {}){
     const z = 1 + 0.06 * easeOut(t / T.rise) + 0.01 * sw * (0.5 + 0.5 * Math.sin(t * 0.3));
     c.scale(z, z); c.drawImage(env.backdrop, -W / 2, -H / 2, W, H); c.restore();
   }
-  c.fillStyle = palAlpha('shade.paper', 0.16 * veil); c.fillRect(0, 0, W, H);
-  c.fillStyle = palAlpha('shade.ink', 0.34 * veil); c.fillRect(0, 0, W, H);
+  c.fillStyle = palAlpha('earth.snow', 0.28 * veil); c.fillRect(0, 0, W, H);      /* (0195: a light wash, brighter than the old dusk veil) */
 
   /* "Finished!" does not just vanish: it lifts away over the first moments */
   if (t < T.lift){
@@ -357,7 +357,7 @@ export function draw(c, W, H, stage, env = {}){
   /* the stage, in the 1920 x 1080 picture, rising from below */
   c.save(); c.translate(ox, oy); c.scale(k, k);
   c.translate(0, (1 - rise) * 640);
-  const g = c.createLinearGradient(0, SIZE.floor, 0, DESIGN_H); g.addColorStop(0, palAlpha('shade.ink', 0.0)); g.addColorStop(0.25, palAlpha('shade.ink', 0.5)); g.addColorStop(1, palAlpha('shade.ink', 0.7));
+  const g = c.createLinearGradient(0, SIZE.floor, 0, DESIGN_H); g.addColorStop(0, palAlpha('shade.ink', 0.0)); g.addColorStop(0.25, palAlpha('shade.ink', 0.22)); g.addColorStop(1, palAlpha('shade.ink', 0.32));
   c.fillStyle = g; c.fillRect(-ox / k - 10, SIZE.floor - 10, W / k + 20, DESIGN_H - SIZE.floor + 10 + 900 + oy / k);
 
   const reveal = t - tm.reveal, rv = reveal >= 0, winners = plan.winners;
@@ -380,7 +380,9 @@ export function draw(c, W, H, stage, env = {}){
     if (!plan.empty) stand(c, L.x + sx, L.w, h, baseCol, SIZE.floor);
     const settle = cs.since[ix], pop = counting && settle > 0 ? 1 + 0.26 * Math.exp(-6 * settle) * Math.cos(2 * Math.PI * 2.6 * settle) : 1;
     const glow = tense ? 0.55 + 0.45 * Math.sin(t * 12 + L.i) : 0;
-    if (plan.numbers) bigNumber(c, plan.format === 'time' ? timeText(v) : numText(v), L.x + sx, SIZE.floor - h + (team ? 120 : 98) + sy, team ? SIZE.teamNumberSize : SIZE.numberSize, L.w * 0.9, pop * (tense ? 1.04 : 1), Math.max(0, glow));
+    if (plan.numbers) bigNumber(c, plan.format === 'time' ? timeText(v) : numText(v), L.x + sx, SIZE.floor - h + (team ? 120 : 88) + sy, team ? SIZE.teamNumberSize : SIZE.numberSize, L.w * 0.9, pop * (tense ? 1.04 : 1), Math.max(0, glow));
+    /* (0195) what it counts ("balloons popped"), once the number has stopped */
+    if (plan.numbers && plan.unitOf && counting && settle > 0){ c.save(); c.globalAlpha *= clamp(settle / 0.3); bigNumber(c, plan.unitOf(cs.targets[ix]), L.x, SIZE.floor - h + (team ? 228 : 152), SIZE.unitS, L.w * 0.86); c.restore(); }
     /* the avatars stand on the top: team = all of them across the one stand */
     const who = team ? plan.entries.map((e, j) => ({ j, x: L.x + (j - (plan.entries.length - 1) / 2) * Math.min(300, (L.w - 160) / Math.max(1, plan.entries.length - 1)) })) : [{ j: ix, x: L.x }];
     for (const a of who){
@@ -401,7 +403,7 @@ export function draw(c, W, H, stage, env = {}){
     const dl = dimLayer(W, H), d = dl ? dl.getContext('2d') : null;
     if (d){
       d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
-      d.fillStyle = palAlpha('shade.ink', 0.5 * sp); d.fillRect(0, 0, W, H);
+      d.fillStyle = palAlpha('shade.ink', 0.3 * sp); d.fillRect(0, 0, W, H);
       d.globalCompositeOperation = 'destination-out';
       for (const tg of lit){
         const R = (team ? 880 : 620) * k, cx = px(tg.x), cy = oy + 620 * k, gr = d.createRadialGradient(cx, cy, R * 0.35, cx, cy, R);
@@ -436,8 +438,27 @@ export function draw(c, W, H, stage, env = {}){
     else confetti(c, DESIGN_W, DESIGN_H, tm.reveal + 0.3, t, cols, DESIGN_W / 2, SIZE.floor - 400);
     /* the big lettering, in the same style as "Finished!" */
     if (reveal >= T.lettersAt) lettering(c, DESIGN_W, DESIGN_H, reveal - T.lettersAt, plan.words, SIZE.lettersY, plan.words.length > 14 ? SIZE.lettersXLongK : plan.words.length > 9 ? SIZE.lettersLongK : SIZE.lettersK);
+    /* (0195) every child's award, on the floor in front of them, popping in one after another with the lettering */
+    pos.forEach((p, n) => {
+      const words = plan.awards && plan.awards[plan.entries[p.i].seat], a = clamp((reveal - T.lettersAt - 0.3 - n * 0.15) / 0.3);
+      if (words && a > 0) awardPill(c, words, p.x, SIZE.awardY, SIZE.awardS * (0.8 + 0.2 * a), a);
+    });
     c.restore();
   }
+}
+
+/* (0195) an award: dark words in a white pill with a small gold star */
+function awardPill(c, text, x, y, size, alpha){
+  c.save(); c.globalAlpha *= alpha; c.font = `800 ${Math.round(size)}px ${FONT}`; c.textBaseline = 'middle';
+  const tw = c.measureText ? c.measureText(text).width : text.length * size * 0.5, h = size * 1.8, w = tw + size * 2.6;
+  c.shadowColor = palAlpha('shade.ink', 0.3); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.12;
+  c.fillStyle = pal('earth.snow'); rr(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = pal('ui.gold'); c.beginPath();
+  for (let k = 0; k < 10; k++){ const an = -Math.PI / 2 + k * Math.PI / 5, q = (k % 2 ? 0.45 : 1) * size * 0.5; c.lineTo(x - w / 2 + size * 1.05 + Math.cos(an) * q, y + Math.sin(an) * q); }
+  c.fill();
+  c.fillStyle = pal('shade.ink'); c.textAlign = 'left'; c.fillText(text, x - w / 2 + size * 1.75, y + size * 0.04);
+  c.restore();
 }
 
 /* One avatar on a stand: the child's own pose when the camera has them (figure(), moved onto the stand), else standing calmly (a gentle bob and blink, no sadness).

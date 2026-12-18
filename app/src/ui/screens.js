@@ -232,6 +232,7 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
      plan:   planFrom() (games/results-stage.js)
      o:      { onAgain, onMenu, back, change, heart (true: the Love it button, ui/hearts.js), summary: { line, best }, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
    Returns the scene main.js runs: { stage, tick(dt), draw(c, W, H), skip(), news(moves), leave() }. */
+export const HANDS_UP = 1.2;
 export function resultsStage(game, plan, o = {}){
   const s = screen('rstage');
   s.style.setProperty('--accent', game.accent);
@@ -243,11 +244,19 @@ export function resultsStage(game, plan, o = {}){
   if (sum.line){ const l = h('p', 'rline'); l.textContent = sum.line; info.appendChild(l); }
   /* the buttons, on a cream bar so Play again (dark) reads over the dimmed world; the same big buttons with the hand ring as everywhere */
   const bar = h('div', 'rbar'), row = h('div', 'btnrow');
-  const again = bigButton('again', 'Play again', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
+  const again = bigButton('again', 'Play again<small class="hands">or hands up!</small>', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
   const home = bigButton('house', o.back || 'Home', 'ghost', () => { if (stage.buttonsOn) o.onMenu && o.onMenu(); });
   row.append(again);
   const buttons = [again, home];
   if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); row.appendChild(ch); buttons.push(ch); }
+  /* (0195) the next game, with its cover: the evening keeps going */
+  if (o.next){
+    const nx = onPick(button('', 'cbtn ringed ghost nextbtn'), () => { if (stage.buttonsOn) o.next.go(); });
+    const lbl = nx.querySelector('.lbl') || nx.lastChild;
+    if (o.next.pic){ const im = document.createElement('img'); im.className = 'nxpic'; im.alt = ''; im.src = o.next.pic; lbl.appendChild(im); }
+    const t = document.createElement('span'); t.textContent = 'Next: ' + o.next.name; lbl.appendChild(t);
+    row.appendChild(nx); buttons.push(nx);
+  }
   if (o.heart && game.id){ const hb = heartButton(game.id, () => stage.buttonsOn); row.appendChild(hb); buttons.push(hb); }
   row.appendChild(home);
   bar.appendChild(row);
@@ -277,10 +286,18 @@ export function resultsStage(game, plan, o = {}){
       return off;
     } catch (e){ return null; }
   };
+  /* (0195) Play again by gesture, never by itself: everyone the camera sees holds both hands above their head for HANDS_UP seconds; Play again's ring fills meanwhile */
+  let up = 0, lit = false;
+  const handsUp = (dt) => {
+    const seen = o.poseOf ? plan.entries.map(e => o.poseOf(e.seat)).filter(lm => lm && lm[16]) : [];
+    up = enabled && seen.length && seen.every(lm => lm[15].y < lm[0].y && lm[16].y < lm[0].y) ? up + dt : 0;
+    if (up > 0 || lit){ lit = up > 0; again.classList.toggle('hot', lit); again.style.setProperty('--k', `${Math.round(Math.min(1, Math.max(0, up) / HANDS_UP) * 100)}%`); }     /* (only the ring it lit: a hand's own hover is the cursor's) */
+    if (up >= HANDS_UP){ up = -Infinity; o.onAgain && o.onAgain(); }
+  };
   const scene = {
     stage: true, plan, run: stage,
     tick(dt){
-      stage.step(dt);
+      stage.step(dt); handsUp(dt);
       try { o.backdrop && o.backdrop.step && o.backdrop.step(dt); } catch (e){ /* (the backdrop is only a picture) */ }
       gate(); foot.style.opacity = held ? '0' : String(buttonsOpacity(plan, stage.t));
     },

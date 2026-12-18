@@ -374,3 +374,33 @@ test('the stage\'s numbers are named constants in one module, readable across a 
   assert.ok(SIZE.numberSize >= 100, 'at 1920 x 1080 the numbers are big');
   assert.equal(SIZE.nameSize, undefined, 'no name size: the stands carry no names');
 });
+
+test('0195: under each number, what it counts once the number has stopped; every child\'s award on the floor in front of them after the lettering; a light wash, not the old dusk veil', () => {
+  const plan = planFrom({ kids: three, total: 1055, winner: 1 });
+  plan.unitOf = (v) => v === 1 ? 'point' : 'points'; plan.awards = { [three[0].seat]: 'Super mover', [three[2].seat]: 'Big jumper' };
+  const texts = (t) => { const log = []; const st = new ResultsStage(plan); st.t = t; draw(fakeCanvas(log), 1920, 1080, st, {}); return log.filter(([k]) => k === 'fillText').map(([, a]) => a[0]); };
+  const end = texts(timesOf(plan).reveal + 3);
+  assert.equal(end.filter(s => s === 'points').length, 3, 'each stand says what its number counts');
+  assert.ok(end.includes('Super mover') && end.includes('Big jumper'), 'the awards'); assert.equal(end.filter(s => /mover|jumper|reach|feet/.test(s)).length, 2, 'only children who have one');
+  const early = texts(timesOf(plan).countStart + 0.5);
+  assert.ok(!early.includes('points') && !early.includes('Super mover'), 'not while counting, nor before the reveal');
+  const src = read('games/results-stage.js');
+  assert.match(src, /palAlpha\('earth\.snow', 0\.28 \* veil\)/); assert.ok(!/palAlpha\('shade\.ink', 0\.34 \* veil\)/.test(src), 'no dusk veil');
+});
+
+test('0195: Play again by gesture, never by itself: everyone seen holds both hands above their head for HANDS_UP seconds; the Next game button shows the next game', async () => {
+  const { HANDS_UP } = await import('../src/ui/screens.js');
+  const plan = planFrom({ kids: three, total: 1055, winner: 1 });
+  const lm = (up) => Array.from({ length: 33 }, (_, i) => ({ x: 0.5, y: [15, 16].includes(i) ? (up ? 0.1 : 0.6) : i === 0 ? 0.2 : 0.5 }));
+  let hands = false, again = 0, next = 0;
+  const sc = resultsStage(GAMES[0], plan, { onAgain: () => again++, onMenu: () => {}, poseOf: () => lm(hands), next: { name: 'Apple Catch', pic: null, go: () => next++ } });
+  sc.skip(); for (let i = 0; i < 60 * 5; i++) sc.tick(1 / 60);
+  assert.equal(again, 0, 'never by itself');
+  hands = true; for (let i = 0; i < 60 * (HANDS_UP - 0.3); i++) sc.tick(1 / 60);
+  assert.equal(again, 0, 'not before the hold');
+  for (let i = 0; i < 30; i++) sc.tick(1 / 60);
+  assert.equal(again, 1, 'hands up: Play again'); for (let i = 0; i < 120; i++) sc.tick(1 / 60); assert.equal(again, 1, 'once');
+  const nb = document.querySelector('.nextbtn'); assert.ok(nb && nb.querySelectorAll('span').some(e => e.textContent === 'Next: Apple Catch'), 'Next button names the game');
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /next: nextAfter\(game\), summary: ownSay/); assert.match(main, /if \(g\.back \|\| g\.trial \|\| g\.made \|\| g\.fromBoard\) return null;/);
+});
