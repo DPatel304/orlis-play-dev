@@ -257,7 +257,7 @@ export class CuboBoard {
   startStep(dt){ this.idle += dt; }
   resultsView(on){ this.hidePlayers = !!on; }
   card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
-  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to choose' }; }
+  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to choose', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to choose!' }] }; }
   hud(){ return { score: null, showLives: false, words: null, hideClock: true }; }
   tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.eggs[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }

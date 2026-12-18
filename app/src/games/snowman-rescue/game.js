@@ -352,7 +352,7 @@ class SnowmanRescue {
 
   /* ---------- the shell's side ---------- */
   card(){ return this.t < this.cardUntil ? this.cardMove : null; }
-  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go' }; }
+  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to go!' }] }; }
   hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'face', showLives: false, words: null, hideClock: true }; }
   tally(){
     const rows = [];
