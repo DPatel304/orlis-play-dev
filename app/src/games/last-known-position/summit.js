@@ -22,7 +22,7 @@
    The world's in metres: x across, z away from where they woke (the
    cliff edge at the far end of the hilltop, the valley below it); the
    camera a point, a height and a heading, looking level at the horizon. */
-import { pose, L as LM, sfx, vbandIn, pic } from '../../../kit/index.js';
+import { pose, L as LM, sfx, vbandIn, pic, lerp } from '../../../kit/index.js';
 import { PAL } from './art.js';
 import { worldOverlook, treeKind } from './world.js';
 import { shipAt } from './places.js';
@@ -50,7 +50,6 @@ export const PLACE = {
 };
 const CREW_M = 1.8;                                        /* (how tall they stand, metres) */
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const lerp = (a, b, k) => a + (b - a) * k;
 const lerp2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
 
 /* A reach up: either hand going up past the head (from the camera's

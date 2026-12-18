@@ -5,7 +5,7 @@
 
    Everything draws in LOGICAL units: 1080 high, LW wide (the screen's width at that scale). The game calls begin(c, LW) once per frame, inside its
    own save/scale, and every function here draws on that context. */
-import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, drawPic, aiOn, pic } from '../../../kit/index.js';
+import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, drawPic, aiOn, pic, clamp } from '../../../kit/index.js';
 import * as TT from './treasure-trail-art.js';
 
 let c = null, W = 1920;
@@ -15,7 +15,6 @@ export const INK = () => color('shade.ink');
 const TAU = Math.PI * 2;
 const GOLD = 'ui.gold';
 export const { rnd, rr, glow, sparkle, twinkle, moveIcon, hopHint } = TT;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
 export const FLOOR = H * 0.965;            /* the children's feet */

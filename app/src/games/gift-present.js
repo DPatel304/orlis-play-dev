@@ -10,6 +10,7 @@
    picture), so it needs nothing from the game. The state is a plain object and every time is the shell's clock, so it is tested without a screen (test/gift-round.test.mjs). */
 import { present, sparkle, confetti, PAPERS } from '../ui/gift-art.js';
 import { color } from './assets/palette.js';
+import { clamp } from './common.js';
 
 export const GIFT = {
   earliest: 20,        /* seconds into the round before it may come: the children are settled into the game */
@@ -25,7 +26,6 @@ export const GIFT = {
   hudTop: 0.25,        /* the corner pills and the clock are above this: it floats below them */
   middle: { x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.74 }    /* the action's middle: the present is never here */
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* May a present float in now? `hands`: how many hands are in view; `moment`: a big moment (Freeze!, a gust) is showing; `over`: the game says the round is over. */
 export function giftAllowed({ playing = false, paused = false, started = true, holding = false, over = false, roundLeft = Infinity, played = 0, endless = false, moment = false, hands = 0 } = {}){

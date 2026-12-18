@@ -16,8 +16,8 @@ import { litMaterial } from './gl.js';
 import { normalizeLook } from '../ui/look.js';
 import { wornOf, EYE_DROP } from '../ui/accessories.js';
 import { wearParts } from './accessories3d.js';
+import { clamp } from '../math.js';
 
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 

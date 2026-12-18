@@ -19,11 +19,10 @@
    Units: positions and sizes are canvas pixels at the size the game draws; `scale` (H / 1080) sizes the particles. Times are seconds. */
 import { color } from '../games/assets/palette.js';
 import { sprite } from './draw-cache.js';
+import { clamp, lerp } from '../math.js';
 
 const TAU = Math.PI * 2;
 export const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, k) => a + (b - a) * k;
 
 /* ====================================================================== easing: every curve maps 0 -> 0 and 1 -> 1 */
 export const easeOutQuad = (t) => { t = clamp01(t); return 1 - (1 - t) * (1 - t); };

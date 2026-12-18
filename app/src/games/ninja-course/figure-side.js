@@ -17,10 +17,9 @@
    h (jump height, in S, default 0.62), shadow (false: no ground shadow). Returns the rig it drew.
    Limbs are two blocks that share one outline, so a knee or an elbow bends without a seam (as in avatar-art.js). Angles: 0 is straight down, plus is
    towards the right (the way he faces); an arm at 180 points straight up. */
-import { color, alpha, normalizeLook, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront } from '../../../kit/index.js';
+import { color, alpha, normalizeLook, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront, lerp } from '../../../kit/index.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
-const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (k) => k * k * (3 - 2 * k);
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const INK = () => color('shade.ink');

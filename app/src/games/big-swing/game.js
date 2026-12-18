@@ -18,16 +18,13 @@
    No finger or hand-shape reading, nothing touched on screen (no hand orbs, 0110). */
 import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid,
-  body
-} from '../../../kit/index.js';
+  body, clamp, lerp} from '../../../kit/index.js';
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from './ballpark.js';
 import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
 import { bear, bunny } from './animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-const lerp = (a, b, k) => a + (b - a) * k;
 const lerp3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const TAU = Math.PI * 2;

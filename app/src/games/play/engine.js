@@ -7,10 +7,9 @@ import { MOVES, COLORS, LIMITS } from './vocabulary.js';
 import { HandFeel, FEEL } from '../../ui/handfeel.js';
 import { handsMode } from '../../ui/handsmode.js';
 import { reaches } from '../reach.js';
-import { fxState, popLook, POP } from '../common.js';
+import { fxState, popLook, POP, clamp } from '../common.js';
 import { lookFor } from '../balloon-look.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HAND_REACH = 0.045, SWIPE = 0.45, FLOOR = 0.9, CEIL = 0.2;
 /* a thing that comes out from under the shell's areas (the clock, goal bar and score corner) grows in below them over POPIN seconds, and one
    floating up into them goes (fades) over LEAVE: nothing is ever touched, or looked for, under them (playtest 2, finding 1) */

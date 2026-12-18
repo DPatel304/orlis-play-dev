@@ -19,6 +19,7 @@
    Everything is a plain function of numbers; pose.js calls steadyFilter in place of its own loop and, if it throws, runs its own loop.  */
 import { L } from './pose-shared.js';
 import { sureness, quieted } from './unseen.js';
+import { clamp } from '../math.js';
 
 export const REF_TORSO = 0.2;                 /* the torso (picture heights) the filter's BETA was tuned for: between a child's and a grown-up's */
 export const VIS_LO = 0.3, VIS_HI = 0.9, MIN_SCALE = 0.35;
@@ -29,7 +30,6 @@ export const LEAD_CAP = 0.5;
 const A = 16 / 9;
 const ARMS = [{ s: L.L_SHOULDER, e: L.L_ELBOW, w: L.L_WRIST }, { s: L.R_SHOULDER, e: L.R_ELBOW, w: L.R_WRIST }];
 const vis = (k) => (k.v ?? k.visibility ?? 1);
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const len = (a, b) => Math.hypot((a.x - b.x) * A, a.y - b.y);
 const pct = (xs, q) => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 

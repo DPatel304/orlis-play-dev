@@ -26,6 +26,7 @@ import { STING_STRIKE } from '../audio/cues.js';
 import { calmerMotion } from './motion.js';
 import { orlisBackdrop } from './backdrop.js';
 import { PAGE_S, PAGE_MS } from './transition.js';
+import { lerp } from '../math.js';
 
 export const STING = 'orlis-launch-sting';
 /* the power-on signature's seconds: from its start to the landing, the cubes' three hops before it (holdAfter only counts frames for Signature.painted) */
@@ -36,7 +37,6 @@ const AUDIO_EARLY = 0.05;       /* (an audio element takes a moment to begin: th
 
 const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const lerp = (a, b, k) => a + (b - a) * k;
 export const reducedMotion = () => calmerMotion();      /* (0095: the operating system's setting is not asked; Orlis's own "Calmer motion" is) */
 const unit = (el) => { try { return parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 10.8; } catch { return 10.8; } };
 

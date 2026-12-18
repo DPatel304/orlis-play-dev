@@ -25,6 +25,7 @@
      measureBody(lm)             one body: the numbers above, or null when the torso is not seen
      new PlacementWatch()        .step(dt, players, { raise }), .tip ({ id, text } or null), .read(), .line(), .reset(answer), .setAnswer(a)       */
 import { L } from './pose-shared.js';
+import { clamp } from '../math.js';
 
 const A = 16 / 9;
 export const PLACE = {
@@ -47,7 +48,6 @@ export const TIPS = {
 };
 const FEET = [L.L_ANKLE, L.R_ANKLE, 29, 30, 31, 32];
 const vis = (k) => (k && (k.v ?? k.visibility ?? 1)) || 0;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* One body's numbers (picture heights; x is scaled by the picture's width over its height), or null when the torso is not seen. */
 export function measureBody(lm){

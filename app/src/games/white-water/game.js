@@ -27,8 +27,7 @@ import {
   color, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, crew, FAVS, riderLeanOf as leanOf, newPaddler, paddleStep,
   swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY, riverWorld, fishJump, dock, mist, splash, raft, seatsFor,
   bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall,
-  swimRing, barrel, bumper
-} from '../../../kit/index.js';
+  swimRing, barrel, bumper, clamp} from '../../../kit/index.js';
 /* the child's own Orlis character (their profile's look, else the generic one in their colour), for their rider's head */
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 import { hippoC } from './river-friends.js';
@@ -92,7 +91,6 @@ export const TRACK = { x: 0.955, y0: 0.22, y1: 0.84, w: 0.016, r: 0.09 };
 
 /* ---------- the raft and the river (screen shares: x of W, y of H) ---------- */
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };

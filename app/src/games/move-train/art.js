@@ -4,11 +4,10 @@
    (sleepers, clouds, wheels, stars, the flag, steam, the cards that are lit) are drawn live. The player colours are passed in by the game (PLAYER_COLORS, read live):
    nothing here names one; each carriage is its move's object colour (MOVE_COL), the engine toy blue with a red chimney.
    Every function leaves the canvas state as it found it (save/restore balanced; no transform left changed). */
-import { color, alpha, sprite, cuboFigure, lettering, FONT, drawTheme, aiOn, pic } from '../../../kit/index.js';
+import { color, alpha, sprite, cuboFigure, lettering, FONT, drawTheme, aiOn, pic, clamp } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rr = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
 /* the pixel ratio the canvas is drawn at, so a baked picture is made at the pixels it is laid down at */
 const scaleOf = (c) => { try { const a = Number(c.getTransform && c.getTransform().a); return a > 1.05 ? Math.min(3, Math.ceil(a - 0.05)) : 1; } catch (e){ return 1; } };

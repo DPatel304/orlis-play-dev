@@ -8,8 +8,8 @@ import * as T from './toys.js';
 import { Parts, col, smoothed, disposeTree, shapes } from './geo.js';
 import { buildCharacter, poseCharacter, setGhost, lookKey } from './character.js';
 import { layoutOf, project } from './mapping.js';
+import { clamp } from '../math.js';
 
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const TAU = Math.PI * 2;
 const LAP = 64, PERIOD = 12;

@@ -35,7 +35,7 @@
 
    Stepping out of view never stops the game (0083): that player's face greys and their rocket hovers. */
 import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
+import { Juice, clamp } from './common.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
@@ -226,7 +226,6 @@ export function timeline(){
 
 /* ---------- the layout (screen shares) ---------- */
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /* the lanes: one column each in player order, across the middle of the screen (the same gap as the rings on the launch pad) */

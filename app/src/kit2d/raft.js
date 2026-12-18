@@ -7,10 +7,10 @@
 import { color, alpha, tone } from './index.js';
 import { aiOn, pic } from '../ui/art-slots.js';
 import { head as avatarHead } from '../ui/avatar-art.js';
+import { clamp } from '../math.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const edge = (c, w) => { c.strokeStyle = INK(); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
 const ell = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, Math.max(0.001, rx), Math.max(0.001, ry), rot, 0, TAU); };
 

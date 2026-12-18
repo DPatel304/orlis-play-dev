@@ -20,8 +20,8 @@
 import { LIMITS } from '../games/play/vocabulary.js';
 import { SCENES } from '../games/assets/scenes.js';
 import { badWords } from '../../kit/creator/words.js';
+import { clamp } from '../math.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lim = (key, v) => clamp(v, LIMITS[key][0], LIMITS[key][1]);
 const round3 = (v) => Math.round(v * 1000) / 1000;
 

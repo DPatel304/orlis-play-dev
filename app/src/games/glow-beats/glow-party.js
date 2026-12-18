@@ -14,11 +14,10 @@
    `st.reduced` (the system's reduced-motion setting): the scene is still: a static road with arches standing, no flowing, no streaks, nothing pulsing on the beat.
    Big pictures (the sky, the hills, the road) are baked once with sprite() and laid down; the moving parts (a dozen row lines, a few dozen tiles, a dozen posts, a few arches of bulbs, a few streaks) are
    cheap fills and strokes. Each drawer saves and restores the canvas state, so the transform is left exactly as found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
-import { color, alpha, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, aiOn, beatAt, pulseOf, SOFT, PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR, hexPath } from '../../../kit/index.js';
+import { color, alpha, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, aiOn, beatAt, pulseOf, SOFT, PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR, hexPath, clamp } from '../../../kit/index.js';
 export { PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR };   /* (the pad moved to the kit, 2026-12-14; the game's own imports of them keep working) */
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const INK = () => color('shade.ink');
 const hexA = (hex, a) => {

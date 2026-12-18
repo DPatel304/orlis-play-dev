@@ -21,8 +21,7 @@
      1:28  every bear pops up and waves (the celebration) */
 import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, startTheme, bird, aiOn, drawPic, drawTinted, drawSun,
-  popBear, goldGlow, dizzyStars
-} from '../../../kit/index.js';
+  popBear, goldGlow, dizzyStars, clamp} from '../../../kit/index.js';
 import { SPOTS, PAIRS, EDGE, BANK_TOP, CUE_UP, bearS, bearX, bearTop, feetY, faceXY, isSide } from './layout.js';
 
 export const ROUND = 90;
@@ -61,7 +60,6 @@ export const CARD_SECS = 8;
 export const REACH = 0.42, MIN_REACH = 0.075;
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const HOW = 'Bop the bears!';   /* (only on the How to play screen: no words in play) */
 /* the leaf colours: the bank, the side heaps and the falling leaves */

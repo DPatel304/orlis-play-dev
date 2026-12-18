@@ -3,11 +3,10 @@
    balls, the seagull, the crab, the dolphin), never on scenery (the sky, sea, sand, umbrella and sandcastle). Palette by name only; the `beach` group
    of the palette holds the few colours the beach adds (0069, 0078). Scenery is calmer, lighter and less vivid than every player and object colour.
    Each drawer paints one thing, centred or based on (x, y), with a size s; nothing here allocates per frame, and the big static scene is baked once. */
-import { color, alpha, sprite, assets as library, drawSun, aiOn, pic, drawPic, drawTinted, drawTheme, themeOn } from '../../../kit/index.js';
+import { color, alpha, sprite, assets as library, drawSun, aiOn, pic, drawPic, drawTinted, drawTheme, themeOn, clamp } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const edge = (c, w) => { c.strokeStyle = INK(); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
 
 /* ---------- the beach ball: the one ball of Keep It Up (owner, 2026-12: the giant ball's look is the ball, at two sizes), in the object colours of 0078: white with orange and teal panels (purple left the object colours in 0108) ---------- */

@@ -8,9 +8,9 @@
    Code-drawn on purpose (the owner, 2026-12-14): the colour, the beat pulse, the pop and the burst work the same at any size. Moved unchanged. */
 import { color, tone } from '../games/assets/palette.js';
 import { sprite } from './draw-cache.js';
+import { clamp } from '../math.js';
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const INK = () => color('shade.ink');
 /* a palette colour (as color() gives it) with an alpha, as #rrggbbaa */
 const hexA = (hex, a) => {

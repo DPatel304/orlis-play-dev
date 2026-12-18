@@ -27,7 +27,7 @@
    gift(c, x, y, r, kind, t), pod(c, x, y, k, o), buddy(c, x, y, r, t), superStar(c, x, y, r, rot), boss(g, c, x, y, s), front(g, c, W, H) (optional).
    Positions are fractions of the picture (x of the width, y of the height); sizes and distances are in picture heights. Body points only
    (the hips' middle, from reach.js, and both wrists over the head, from tracking/arms-up.js); never the camera's picture. */
-import { Juice } from '../common.js';
+import { Juice, clamp } from '../common.js';
 import { color } from '../assets/palette.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { reaches } from '../reach.js';
@@ -39,7 +39,6 @@ import { sfx } from '../../audio/sound.js';
 import { createFx } from '../../ui/juice.js';
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 

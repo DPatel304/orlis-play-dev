@@ -33,9 +33,9 @@ import { sfx } from '../../audio/sound.js';
 import { MomentSlot } from '../moments.js';
 import { createFx } from '../../kit2d/index.js';
 import { SPEED, paceOf, COST, CUE_LEAD, HOP, JUMP, DUCK, CLIMB, TAIL, POSE_CODE, BALANCE, SWING, PACK, sceneOf, courseTimeline, recordSample, ghostAt, splitAgainst, splitText, clock, starsFor, makeGhostStore, FAMILY } from './course-route.js';
+import { clamp } from '../common.js';
 
 const N = MAX_PLAYERS;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
 /* A Course game from its definition: { id, name, course (makeCourse), art, store?, accent, stars, moods } */

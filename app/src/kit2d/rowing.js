@@ -4,10 +4,10 @@
    is calmer, lighter and less vivid than every player colour (0069). Each drawer paints one thing, centred or based on (x, y), with a size s; every one saves and restores
    the canvas state, so the transform is left exactly as it was found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
 import { color, alpha, tone, aiOn, pic, drawPic } from './index.js';
+import { clamp } from '../math.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const edge = (c, w) => { c.strokeStyle = INK(); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const ell = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); };

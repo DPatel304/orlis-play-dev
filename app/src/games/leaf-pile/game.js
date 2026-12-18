@@ -25,8 +25,7 @@
    up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
 import {
   color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
-  Avatars, MomentSlot, aiOn, pic, drawPic, drawTinted, drawTheme
-} from '../../../kit/index.js';
+  Avatars, MomentSlot, aiOn, pic, drawPic, drawTinted, drawTheme, clamp} from '../../../kit/index.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from './leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -162,7 +161,6 @@ export function bandOf(p){
 }
 
 const bell = (t, a, b) => t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* the heap's outline: its height (0..1 of the pile's height) at u, -1 (left foot) to 1 (right foot). Soft slopes and a wide foot (a bell, not a half disc), the peak a little left
    of the middle, and a few lumps along the top; never above 1, and 0 at both feet */
 export const heapAt = (u) => {
