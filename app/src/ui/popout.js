@@ -1,4 +1,4 @@
-/* The pop-out layer of a lit tile (decision 0100): the pieces of a game's cover that step out of the tile, built from the game's cover recipe (covers.js `popoutOf`).
+/* The pop-out layer of a lit tile (decision 0100): the pieces of a game's cover that step out of the tile, built from the game's cover recipe (cover-art.js `popoutOf`). Off since 0181: Home loads this, with the recipes, only if it is switched back on.
 
      popLayer(id)  ->  { el, pieces } | null     null: the game has no pop-out (hidden games, Store games and made games simply grow)
 
@@ -6,7 +6,8 @@
    at the screen's own resolution and placed by the recipe's poses, in the page's units (var(--u), a hundredth of the screen's height), so the layer needs no measuring. The motion is plain CSS
    (clean-home.css): the pieces move from their tucked pose to their stepped-out pose, with a short stagger, over about 0.25 s when the tile is lit (`.htile.on`), and back when it is not; the browser
    runs it, so a busy page cannot stall it. Home builds the layer when a tile is first lit and drops it a little after the tile loses the light; with Calmer motion it builds none. */
-import { popoutOf, closeOf, closePose } from './covers.js';
+import { popoutOf, closeOf, closePose } from './cover-art.js';
+export { popoutOf };
 import { TILE_U } from './squares.js';
 
 const SECS = 0.25;                 /* the pop-out's length: clean-home.css .popl .pp */

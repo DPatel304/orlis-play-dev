@@ -150,7 +150,7 @@ reply from the owner, and they stop most revision rounds before they start.
 2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
    Put any feedback back into the brief.
 3. **Build** on its own branch, in the game's own folder (rule 13): mostly data for its game type,
-   shared art from the kit, art only this game uses in its own art file, the cover recipe in `ui/covers.js`, registered in `LABS`. A new detector, a
+   shared art from the kit, art only this game uses in its own art file, the cover recipe in `ui/cover-art.js` (then `node tools/cover-pictures.mjs`, 0198), registered in `LABS`. A new detector, a
    new move or a new game type is an engine change: ask first.
 4. **Check.** All must pass; never skip or loosen a test:
    - `node tools/pacing-check.mjs <id>`;

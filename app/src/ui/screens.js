@@ -253,8 +253,9 @@ export function resultsStage(game, plan, o = {}){
   if (o.next){
     const nx = onPick(button('', 'cbtn ringed ghost nextbtn'), () => { if (stage.buttonsOn) o.next.go(); });
     const lbl = nx.querySelector('.lbl') || nx.lastChild;
-    if (o.next.pic){ const im = document.createElement('img'); im.className = 'nxpic'; im.alt = ''; im.src = o.next.pic; lbl.appendChild(im); }
     const t = document.createElement('span'); t.textContent = 'Next: ' + o.next.name; lbl.appendChild(t);
+    /* (the cover may still be on its way: a promise of it) */
+    Promise.resolve(o.next.pic).then((src) => { if (!src) return; const im = document.createElement('img'); im.className = 'nxpic'; im.alt = ''; im.src = src; lbl.insertBefore(im, t); }, () => {});
     row.appendChild(nx); buttons.push(nx);
   }
   if (o.heart && game.id){ const hb = heartButton(game.id, () => stage.buttonsOn); row.appendChild(hb); buttons.push(hb); }

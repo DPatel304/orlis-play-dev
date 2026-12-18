@@ -30,11 +30,11 @@ const save = (file, dataUrl) => fs.writeFileSync(file, Buffer.from(dataUrl.split
 async function catalogue(){
   const s = await rig.open({ stayHome: true });
   const list = await s.page.evaluate(async () => {
-    const m = await import('/src/games/index.js'), menu = await import('/src/ui/menu.js'), cv = await import('/src/ui/covers.js');
+    const m = await import('/src/games/index.js'), menu = await import('/src/ui/menu.js'), cv = await import('/src/ui/cover-art.js');
     const out = [];
     for (const g of m.GAMES){
-      const made = cv.makeCover({ id: g.id, name: g.name }, { w: 1280, h: 720 });
-      const sq = cv.makeCover({ id: g.id, name: g.name }, { w: 720, h: 720 });
+      const made = cv.drawCover({ id: g.id, name: g.name }, { w: 1280, h: 720 });
+      const sq = cv.drawCover({ id: g.id, name: g.name }, { w: 720, h: 720 });
       out.push({
         id: g.id, name: g.name, blurb: menu.BLURB[g.id] || (g.store && g.store.blurb) || '', moods: g.moods || [], moves: g.moves || [],
         unit: g.unit || null, secs: g.secs || null, endless: !!g.endless, theme: menu.themeOf(g), stars: g.stars || null,

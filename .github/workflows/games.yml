@@ -119,6 +119,12 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit 0
+      # Home's cover pictures (0198): drawn again from the cover recipes and compared with the saved ones. Reported, not failing (another
+      # machine's canvas may round a little differently); a picture listed here is out of date: run node tools/cover-pictures.mjs.
+      - name: Cover pictures up to date
+        if: github.event_name == 'pull_request'
+        working-directory: head/app
+        run: set -o pipefail; node tools/cover-pictures.mjs --check | tee "$RUNNER_TEMP/covers.txt" || { echo "::warning::Cover pictures out of date: run node tools/cover-pictures.mjs"; { echo '### Cover pictures'; echo '```'; cat "$RUNNER_TEMP/covers.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; }
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4

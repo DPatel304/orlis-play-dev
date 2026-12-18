@@ -77,6 +77,7 @@
    are exact (tools/home-mock.mjs). ?faces=1 draws Cubo's idle faces. */
 import { GAMES } from '../src/games/index.js';
 import { makeCover, hasArt, generatedArt } from '../src/ui/covers.js';
+import { drawCover } from '../src/ui/cover-art.js';
 import { BLURB, iconOf, HIDDEN } from '../src/ui/menu.js';
 import { howYouPlay } from '../src/ui/home-model.js';
 import { iconEl } from '../src/ui/icons.js';
@@ -107,7 +108,7 @@ const ART = new Map(), TILEPIC = new Map(), COVER = new Map();
 const jpeg = (cv, qa = 0.85) => cv.toDataURL('image/jpeg', qa);
 function prep(g){
   if (ART.has(g.id)) return;
-  const mk = (w, hh) => makeCover(g, { w, h: hh }) || makeCover(g, { w, h: hh, art: generatedArt(iconOf(g).cols, w, hh), accent: iconOf(g).cols[0] });   /* (a game with no cover art of its own gets the generated one, as the app does) */
+  const mk = (w, hh) => drawCover(g, { w, h: hh }) || makeCover(g, { w, h: hh, art: generatedArt(iconOf(g).cols, w, hh), accent: iconOf(g).cols[0] });   /* (a game with no cover art of its own gets the generated one, as the app does) */
   const w = mk(2000, 940);                                           /* the wide painted art (the hero) */
   const t = mk(960, 600);                      /* the tile's picture: the art without the painted title (the tile carries its own readable name) */
   ART.set(g.id, w.art); TILEPIC.set(g.id, jpeg(t.art)); COVER.set(g.id, jpeg(t.cover));

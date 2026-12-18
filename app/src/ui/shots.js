@@ -1,10 +1,10 @@
-/* Each game's cover for its tile - its own art (covers.js) or, for a game
+/* Each game's cover for its tile - its own art (its wide picture, covers.js) or, for a game
    without any, a picture of it playing - with its title on; and the art
    alone, for its banner when it has no trailer. Made once and kept (in
    memory, and between launches; by game and version, so a new version gets
    a new cover). */
 import { still } from './trailer.js';
-import { makeCover, hasArt, svgImage, generatedArt } from './covers.js';
+import { makeCover, hasArt, svgImage, generatedArt, artImage } from './covers.js';
 
 const KEY = 'orlis.covers3', MAX = 24;
 const V = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
@@ -19,17 +19,15 @@ export const looks = (g) => (g.store && g.store.icon && g.store.icon.cols) || [g
 export function shotOf(g){ const s = load()[keyOf(g)]; return (s && s.cover) || null; }
 /* the art alone (no painted title), as a data: URL, if there is one yet: the home tiles' picture, which carry the game's name as words over it */
 export function artOf(g){ const s = load()[keyOf(g)]; return (s && s.art) || null; }
-/* A cover for a game, always: its saved one, else one made now (a built-in game's own art, or a generated one in its
-   look's colours), so a picture never comes up empty. Only a built-in game's is kept; a creator's real cover is made
-   later (makeShots), and a generated stand-in must not block it. */
-export function coverOf(g){
+/* A cover for a game, always (a promise of it): its saved one, else one made now (a built-in game's own art, or a generated one in its
+   look's colours), so a picture never comes up empty. Only a built-in game's is kept; a creator's real cover is made later (makeShots),
+   and a generated stand-in must not block it. */
+export async function coverOf(g){
   const had = shotOf(g); if (had) return had;
   try {
-    const art = hasArt(g.id);
-    const made = art ? makeCover(g) : makeCover(g, { art: generatedArt(looks(g)), accent: g.accent });
-    if (!made) return null;
-    if (art && put(g, made, true)) return shotOf(g);
-    return made.cover.toDataURL('image/jpeg', 0.8);
+    if (hasArt(g.id)){ const made = makeCover(g, { art: await artImage(g.id) }); return made && put(g, made, true) ? shotOf(g) : null; }
+    const made = makeCover(g, { art: generatedArt(looks(g)), accent: g.accent });
+    return made ? made.cover.toDataURL('image/jpeg', 0.8) : null;
   } catch { return null; }
 }
 /* the art alone, as an image, for painting a banner */
@@ -55,12 +53,8 @@ export function coverFor(entry, onReady = () => {}){
   const g = { id: entry.id, name: entry.name, accent: entry.icon && entry.icon.cols && entry.icon.cols[0], store: { version: entry.version } };
   const had = shotOf(g);
   if (had) return had;
-  if (hasArt(g.id)){
-    const made = makeCover(g);
-    return made && put(g, made, true) ? shotOf(g) : null;
-  }
-  if (entry.cover){
-    svgImage(entry.cover).then(im => {
+  if (hasArt(g.id) || entry.cover){
+    (hasArt(g.id) ? artImage(g.id) : svgImage(entry.cover)).then(im => {
       const made = im && makeCover(g, { art: im, accent: g.accent });
       if (made && put(g, made, true)) onReady(shotOf(g));
     });
@@ -75,10 +69,10 @@ export function coverFor(entry, onReady = () => {}){
    (a creator's, downloaded or still in Discover) gets its cover from that;
    a downloaded one without gets it from its banner, once it's played. */
 export function makeShots(games, onShot){
-  const mine = (g) => !hasArt(g.id) && g.store && g.store.cover;
+  const mine = (g) => g.store && g.store.cover;
   /* (a game with nothing of its own to make a cover from: one is generated) */
-  const plain = (g) => !hasArt(g.id) && !(g.store && g.store.cover) && (g.sandboxed || g.discover);
-  const todo = games.filter(g => !shotOf(g) && (mine(g) || plain(g) || (!g.sandboxed && !g.discover)));
+  const plain = (g) => !(g.store && g.store.cover) && (g.sandboxed || g.discover);
+  const todo = games.filter(g => !hasArt(g.id) && !shotOf(g) && (mine(g) || plain(g) || (!g.sandboxed && !g.discover)));
   let stopped = false;
   const next = () => {
     if (stopped || !todo.length) return;
@@ -91,7 +85,7 @@ export function makeShots(games, onShot){
       });
       return;
     }
-    const made = hasArt(g.id) ? makeCover(g) : plain(g) ? makeCover(g, { art: generatedArt(looks(g)), accent: g.accent }) : (() => { const s = still(g); return s && makeCover(g, { still: s, accent: g.accent }); })();
+    const made = plain(g) ? makeCover(g, { art: generatedArt(looks(g)), accent: g.accent }) : (() => { const s = still(g); return s && makeCover(g, { still: s, accent: g.accent }); })();
     if (made && put(g, made, true)) onShot(g);
     setTimeout(next, 120);
   };

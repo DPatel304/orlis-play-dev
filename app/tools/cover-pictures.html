@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cover pictures</title></head>
+<body><script type="module">
+/* The page tools/cover-pictures.mjs draws Home's cover pictures on: every recipe in ui/cover-art.js, with every painted picture loaded first */
+let a = 1;   /* (a seeded Math.random, so the same recipe makes the same picture) */
+Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+await import('../src/ui/paper-cut.js');
+const { ART, closeOf, popoutOf, drawCover } = await import('../src/ui/cover-art.js');
+const { SLOTS, DERIVED, aiOn } = await import('../src/ui/art-slots.js');
+const slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)];
+for (let t = 0; t < 600 && !slots.every(s => aiOn(s)); t++) await new Promise(r => setTimeout(r, 100));
+const SQUARE = 576, WIDE = [1600, 900];
+const webp = (cv) => cv.toDataURL('image/webp', 0.82);
+/* id -> { name: data URL }: the square close-up, the same without its pop-out piece (when it has one), the whole wide scene */
+window.__draw = (id) => {
+  const g = { id, name: '' }, close = closeOf(id), out = {};
+  out[id] = webp(drawCover(g, { w: SQUARE, h: SQUARE, close }).art);
+  if (popoutOf(id).vacate) out[id + '-vacant'] = webp(drawCover(g, { w: SQUARE, h: SQUARE, close, vacant: true }).art);
+  out[id + '-wide'] = webp(drawCover(g, { w: WIDE[0], h: WIDE[1] }).art);
+  return out;
+};
+/* how far two pictures differ: the mean of every channel's difference, 0 to 255 */
+window.__diff = (u1, u2) => Promise.all([u1, u2].map(u => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; }))).then(([p, q]) => {
+  if (p.width !== q.width || p.height !== q.height) return 255;
+  const px = (im) => { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const c = cv.getContext('2d'); c.drawImage(im, 0, 0); return c.getImageData(0, 0, im.width, im.height).data; };
+  const d1 = px(p), d2 = px(q); let sum = 0;
+  for (let i = 0; i < d1.length; i++) sum += Math.abs(d1[i] - d2[i]);
+  return sum / d1.length;
+});
+window.__ids = Object.keys(ART).sort();
+window.__missing = slots.filter(s => !aiOn(s));
+window.__ready = true;
+</script></body></html>

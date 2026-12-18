@@ -3,38 +3,39 @@
    rest. Straight after the intro (glide), the world fades in over the paper the intro ended on.
 
    The world is made once and kept: a game's wide art, blurred on a small canvas (cheap to draw every frame). */
-import { makeCover } from './covers.js';
+import { artImage } from './covers.js';
 import { tok } from './brand.js';
 import { color } from '../games/assets/palette.js';
 
 const FADE = 0.5;
 const cl = (v) => Math.max(0, Math.min(1, v));
 let blurred = null;
+/* Pop Party's wide picture (covers.js), blurred once it has loaded; null until then (the paper shows) */
 function world(){
   if (blurred !== null) return blurred || null;
   blurred = false;
   if (typeof document === 'undefined') return null;
-  try {
-    const made = makeCover({ id: 'pop-party', name: 'Pop Party' }, { w: 640, h: 360 });
-    if (!made) return null;
+  artImage('pop-party', 640, 360).then((im) => {
+    if (!im) return;
     const k = document.createElement('canvas'); k.width = 640; k.height = 360;
     const c = k.getContext('2d');
     c.filter = 'blur(14px) saturate(1.1)';
-    c.drawImage(made.art, -40, -24, 720, 408);            /* (a little over, so the blur's soft edge is off screen) */
+    c.drawImage(im, -40, -24, 720, 408);            /* (a little over, so the blur's soft edge is off screen) */
     c.filter = 'none';
     blurred = k;
-  } catch { blurred = false; }
-  return blurred || null;
+  }).catch(() => {});
+  return null;
 }
 
 export function frontScene({ glide = false } = {}){
-  let t = 0;
+  let t = 0, late = null;      /* late: when the picture arrived, if it was not there at first (it fades in then) */
   return {
     tick(dt){ t += dt; },
     draw(c, W, H){
       c.fillStyle = tok('--paper', color('earth.snow')); c.fillRect(0, 0, W, H);
-      const w = world(); if (!w) return;
-      const a = glide ? cl(t / FADE) : 1;
+      const w = world(); if (!w){ late = -1; return; }
+      if (late === -1) late = t;
+      const a = cl((glide ? t : late === null ? FADE : t - late) / FADE);
       c.save(); c.globalAlpha = a;
       const k = Math.max(W / w.width, H / w.height);
       c.drawImage(w, (W - w.width * k) / 2, (H - w.height * k) / 2, w.width * k, w.height * k);
