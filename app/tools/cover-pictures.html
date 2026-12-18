@@ -9,14 +9,14 @@ const { ART, closeOf, popoutOf, drawCover } = await import('../src/ui/cover-art.
 const { SLOTS, DERIVED, aiOn } = await import('../src/ui/art-slots.js');
 const slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)];
 for (let t = 0; t < 600 && !slots.every(s => aiOn(s)); t++) await new Promise(r => setTimeout(r, 100));
-const SQUARE = 576, WIDE = [1600, 900];
-const webp = (cv) => cv.toDataURL('image/webp', 0.82);
+const SQUARE = 576, WIDE = [960, 540];
+const webp = (cv, q = 0.78) => cv.toDataURL('image/webp', q);
 /* id -> { name: data URL }: the square close-up, the same without its pop-out piece (when it has one), the whole wide scene */
 window.__draw = (id) => {
   const g = { id, name: '' }, close = closeOf(id), out = {};
   out[id] = webp(drawCover(g, { w: SQUARE, h: SQUARE, close }).art);
   if (popoutOf(id).vacate) out[id + '-vacant'] = webp(drawCover(g, { w: SQUARE, h: SQUARE, close, vacant: true }).art);
-  out[id + '-wide'] = webp(drawCover(g, { w: WIDE[0], h: WIDE[1] }).art);
+  out[id + '-wide'] = webp(drawCover(g, { w: WIDE[0], h: WIDE[1] }).art, 0.75);     /* (shown blurred behind Home's and All games' pages, or small) */
   return out;
 };
 /* how far two pictures differ: the mean of every channel's difference, 0 to 255 */

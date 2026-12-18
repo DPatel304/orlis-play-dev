@@ -1,6 +1,6 @@
 /* Home's cover pictures (the owner, 2026-12-18: "I want the tile to represent the game, but as light and quick as possible"): every cover recipe in
    ui/cover-art.js drawn once, with the painted art, into src/art/covers/ (webp): <id>.webp the tile's square close-up (576 px, 0174), <id>-vacant.webp
-   the same without its pop-out piece (a recipe with one), <id>-wide.webp the whole scene (1600 x 900), and src/ui/cover-pics.gen.js, the list of them.
+   the same without its pop-out piece (a recipe with one), <id>-wide.webp the whole scene (960 x 540), and src/ui/cover-pics.gen.js, the list of them.
    Home then shows a picture and loads none of the games' code to start. Run it after changing a cover recipe or art it draws:
      node tools/cover-pictures.mjs            draw them all again
      node tools/cover-pictures.mjs --check    draw them and fail if any differs from the saved one (or one is missing)

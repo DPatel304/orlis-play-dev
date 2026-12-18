@@ -29,7 +29,7 @@ let live = null, liveP = null;
 export const liveArt = () => (liveP ||= import('./cover-art.js').then(m => (live = m)));
 export const liveNow = () => live;
 /* a built-in game's whole art (no title), w x h, as something to draw: its wide picture once loaded, else drawn here */
-export async function artImage(id, w = 1600, h = 900){
+export async function artImage(id, w = 960, h = 540){
   const p = coverPics(id);
   if (p) return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = p.wide; });
   const m = await liveArt(), made = m.drawCover({ id, name: '' }, { w, h });
