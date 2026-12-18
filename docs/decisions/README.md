@@ -211,4 +211,5 @@ Date: YYYY-MM-DD
 | 0191 | A game may offer a song picker before its round (one big song at a time); Glow Beats has five songs, two of them new | Accepted |
 | 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Superseded by 0193 |
 | 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
+| 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted |
 | 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted |

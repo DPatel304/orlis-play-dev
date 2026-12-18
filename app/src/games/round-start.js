@@ -28,7 +28,10 @@ export const START = {
   howReady: 5.4,             /* how long How to play lasts: Ready... begins this long after the world appears (the name drops in at 0.25 s, so about 5 s of it) */
   howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
-  coverOut: 0.7,             /* on GO the Orlis backdrop fades into the live game this slowly, on a gentle curve (0118: the 0.3 s page fade of 0117 felt abrupt here) */
+  coverOut: 0.7,             /* on GO the blur clears into the live game this slowly, on a gentle curve (0118: the 0.3 s page fade of 0117 felt abrupt here) */
+  coverFrom: 0.3, coverFromAgain: 0.05,   /* (0194) the Orlis backdrop (the loading screen) starts to fade into the game's own world, blurred, this long after the round's start (Play again: at once) */
+  coverFade: 0.8, coverFadeAgain: 0.35,   /* ...over this long */
+  lightVeil: 0.4,            /* (0194) the white wash over the blurred world behind How to play (light, so it reads as the game, softly) */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
   goShown: 0.5,              /* GO! stays this long, then lifts away (0.85 s until the playtest, 2026-12-16: a faded GO! hung over the first second of play) */
   goLift: 0.25,              /* ...over this long */
@@ -42,10 +45,12 @@ export const START = {
   stamp: { ready: 0.92, set: 1.0, go: 1.32 },   /* the lettering's size next to "Finished!" */
 };
 export const SIZE = {        /* the 1920 x 1080 picture */
-  cuboH: [560, 250], cuboBase: [745, 338],       /* Cubo: his height and his feet's line [How to play, docked] */
-  lineY: [822, 424], lineS: [58, 44],            /* the hint line's middle and size [How to play, docked] (docked a little higher than the lettering's top, so GO!'s overshoot never touches it) */
+  cuboH: [530, 250], cuboBase: [705, 338],       /* Cubo: his height and his feet's line [How to play, docked] (0194: a little smaller and higher, to make room for the goal line) */
+  lineY: [780, 424], lineS: [58, 44],            /* the hint line's middle and size [How to play, docked] (docked a little higher than the lettering's top, so GO!'s overshoot never touches it) */
   lettersHow: 592, lettersAgain: 540,            /* where Ready... Set... GO! stamp in (the middle of the picture when there is no How to play above it) */
-  avatar: 170, base: 1040, spacing: 330, maxRow: 1620,
+  avatar: 170, base: 1062, spacing: 330, maxRow: 1620,
+  nameY: 88, nameS: 50,                          /* (0194) the game's name, in a white pill at the top */
+  goalY: 862, goalS: 36,                         /* (0194) how you win, in a smaller pill under the hint line */
 };
 /* The copied arms read bigger than the child's own (owner: the mock's reach was too subtle from a sofa): each arm's direction, measured from straight down,
    is multiplied by this (so a raised arm goes higher and an arm held out sideways comes up; straight down stays down), and the avatar is a little bigger than the mock's. */
@@ -80,7 +85,22 @@ export function howOf(inst){
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
   /* a game can ask for the move without its leaves (Big Swing's sweep is a bat swing: howTo().leaves === false) */
   if (h && h.leaves === false) out.leaves = false;
+  /* (0194) how you win, in a few words: the game's own (howTo().goal), else one for the kind of round it is (goalOf) */
+  if (h && typeof h.goal === 'string' && h.goal.trim()) out.goal = h.goal.trim();
+  else if (h && h.goal === false) out.goal = null;
   return out;
+}
+
+/* (0194) How you win, when the game does not say: a team game works together, a race is won by the fastest, a contest by the most, one child alone does their best.
+   A story (no score) and a passive game have none. kids: how many play. */
+export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = {}){
+  if (!inst || passive) return null;
+  if (inst.goal !== undefined) return typeof inst.goal === 'string' && inst.goal.trim() ? inst.goal.trim() : null;   /* (a game's own, as a property: a string, or false for none) */
+  let story = false; try { story = typeof inst.ending === 'function' && inst.ending() === 'story'; } catch { story = false; }
+  if (story) return null;
+  if (typeof inst.teamTotal === 'function') return 'Work together!';
+  if (lowerWins) return kids > 1 ? 'Fastest wins!' : 'Go as fast as you can!';
+  return kids > 1 ? 'Most points wins!' : 'Get as many points as you can!';
 }
 
 /* ---------- the clock of a start, and its sounds ---------- */
@@ -122,13 +142,21 @@ export class StartRun {
   }
   /* the world's blur and veil (0..1): in over fadeIn, out over `clear` from GO */
   get veil(){
-    const T = this.times, into = T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0, clear = this.t < T.go ? 0 : easeOut((this.t - T.go) / START.clear);
+    /* (0194) with the Orlis backdrop in front at first, the world behind it is blurred from the start (it shows only as the backdrop fades); on GO the blur clears gently (START.coverOut) */
+    const T = this.times, into = this.cover ? 1 : T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0, clear = this.t < T.go ? 0 : smooth((this.t - T.go) / START.coverOut);
     return into * (1 - clear);
   }
   /* how far the cover has softened (0..1, only ever up: the title is gone with it) */
   get into(){ const T = this.times; return T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0; }
   /* the cover's own opacity over the live game: 1 until GO, then it crosses into the game */
-  get coverAlpha(){ return this.t < this.times.go ? 1 : 1 - smooth((this.t - this.times.go) / START.coverOut); }
+  get coverAlpha(){
+    /* (0194) the backdrop fades early into the game's own world, blurred (How to play happens over the game); so on GO only the blur clears and the picture stays the same */
+    if (!this.cover) return 0;
+    const from = this.how ? START.coverFrom : START.coverFromAgain, over = this.how ? START.coverFade : START.coverFadeAgain;
+    return 1 - smooth((this.t - from) / over);
+  }
+  /* (when the game's world cannot be drawn: the backdrop stays until GO, then fades into the game, as 0117 had it) */
+  get coverHold(){ return !this.cover ? 0 : this.t < this.times.go ? 1 : 1 - smooth((this.t - this.times.go) / START.coverOut); }
   /* How to play's own opacity: 1, then 0 just before Ready... (0096: Ready Set GO! stand alone). A game with its own countdown (Rocket Race) keeps them up to its GO. */
   get howAlpha(){ const T = this.times; return T.own ? 1 : 1 - clamp((this.t - T.ready) / START.howOut + 1); }
   /* 0 before GO, 1 when Cubo, the line and the avatars have gone */
@@ -207,6 +235,23 @@ function plainLine(c, text, x, y, size, maxW = 1500){
   c.restore();
 }
 
+/* (0194) words in a white pill with a soft shadow: the game's name at the top (with a small Orlis-violet dot before it), how you win under the hint line */
+function pill(c, text, x, y, size, alpha, { dot = false } = {}){
+  if (alpha <= 0.002) return;
+  c.save(); c.globalAlpha *= alpha;
+  c.font = `800 ${Math.round(size)}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  const tw = c.measureText ? c.measureText(text).width : text.length * size * 0.5, d = dot ? size * 0.36 : 0, gap = dot ? size * 0.4 : 0;
+  const padX = size * 0.75, h = size * 1.7, w = tw + d + gap + padX * 2, x0 = x - w / 2;
+  c.shadowColor = palAlpha('shade.ink', 0.18); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.14;
+  c.fillStyle = pal('earth.snow'); c.beginPath();
+  if (c.roundRect) c.roundRect(x0, y - h / 2, w, h, h / 2); else c.rect(x0, y - h / 2, w, h);
+  c.fill();
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  if (dot){ c.fillStyle = pal('dusk.deep'); c.beginPath(); c.arc(x0 + padX + d / 2, y, d / 2, 0, 7); c.fill(); }
+  c.fillStyle = pal('shade.ink'); c.fillText(text, x0 + padX + d + gap, y + size * 0.04);
+  c.restore();
+}
+
 /* the picture's scale and corner for a window (W, H) */
 const frameOf = (W, H) => { const k = Math.min(W / DESIGN_W, H / DESIGN_H); return { k, ox: (W - DESIGN_W * k) / 2, oy: (H - DESIGN_H * k) / 2 }; };
 
@@ -234,9 +279,10 @@ function avatar(c, kid, x, base, S, t){
    Three layers, all with the slow drift (it carries on from where the page's CSS drift was, so nothing jumps): the soft copy always (the base); the sharp art over it, fading out as the
    soften comes in and back in as it clears on GO (so the title stays gone); and the sharp cover with its title over that, fading out with the soften only. Drawn as one picture over the
    whole canvas. What is under it (the live game, from GO) shows as the whole cover's opacity falls (run.coverAlpha). */
-export function drawCover(c, W, H, run){
+export function drawCover(c, W, H, run){ coverAt(c, W, H, run, run.coverAlpha); }
+function coverAt(c, W, H, run, a){
   const cv = run.cover; if (!cv) return;
-  const a = run.coverAlpha; if (a <= 0) return;
+  if (!(a > 0)) return;
   const ve = run.veil, into = run.into;
   const z = Math.min(1.08, (cv.scale || 1) + (cv.rate || 0) * run.t);
   c.save(); c.globalAlpha = a;
@@ -253,21 +299,29 @@ export function drawCover(c, W, H, run){
 /* The WORLD, blurred and veiled (what the shell draws instead of the game while the veil is up). env.backdrop: an image or canvas of the live game, or null; env.sway: a small slow drift
    for a world that does not move by itself. The floor shade under the avatars comes with it. */
 export function drawStartWorld(c, W, H, run, env = {}){
-  const t = run.t, ve = run.veil, k = frameOf(W, H);
-  if (run.cover){ drawCover(c, W, H, run); if (run.cover.backdrop) return; }     /* (0117: the Orlis backdrop is plain already: no veil, no floor shade over it) */
-  else if (env.backdrop){
+  const t = run.t, ve = run.veil, k = frameOf(W, H), light = !!env.light;
+  /* (0194) the Orlis backdrop, while it fades into the world: over the blurred world when there is one; with none it stays plain until GO (0117) */
+  const coverA = run.cover ? (env.backdrop ? run.coverAlpha : run.coverHold) : 0;
+  if (run.cover && coverA >= 1){ coverAt(c, W, H, run, 1); if (run.cover.backdrop) return; }
+  if (env.backdrop){
     const bl = START.blurPx * (W / DESIGN_W) * ve, sw = env.sway || 0;
     c.save();
     if ('filter' in c && bl > 0.1) c.filter = `blur(${bl.toFixed(2)}px)`;
     c.translate(W / 2 + Math.sin(t * 0.5) * W * 0.004 * sw, H / 2 + Math.cos(t * 0.4) * H * 0.004 * sw);
     const z = 1 + 0.06 * ve + 0.01 * sw * (0.5 + 0.5 * Math.sin(t * 0.3));
     c.scale(z, z); c.drawImage(env.backdrop, -W / 2, -H / 2, W, H); c.restore();
-  } else { c.fillStyle = pal('night.shade'); c.fillRect(0, 0, W, H); }
-  c.fillStyle = palAlpha('shade.paper', 0.16 * ve); c.fillRect(0, 0, W, H);
-  c.fillStyle = palAlpha('shade.ink', 0.34 * ve); c.fillRect(0, 0, W, H);
+  } else if (!run.cover){ c.fillStyle = pal('night.shade'); c.fillRect(0, 0, W, H); }
+  if (light){
+    /* (0194) behind How to play and Ready, Set, GO!: a light wash, so the world reads as the game, softly, and the lettering's ink edge stands out */
+    c.fillStyle = palAlpha('earth.snow', START.lightVeil * ve); c.fillRect(0, 0, W, H);
+  } else {
+    c.fillStyle = palAlpha('shade.paper', 0.16 * ve); c.fillRect(0, 0, W, H);
+    c.fillStyle = palAlpha('shade.ink', 0.34 * ve); c.fillRect(0, 0, W, H);
+  }
+  if (run.cover && coverA > 0 && coverA < 1) coverAt(c, W, H, run, coverA);
   /* the floor under the avatars (the results stage's), while they are there */
   if (run.how && env.kids && env.kids.length && run.away < 1){
-    const rise = easeInOut((t - 0.6) / 0.6), a = rise * (1 - run.away) * run.howAlpha, fy = 800 * k.k + k.oy;
+    const rise = easeInOut((t - 0.6) / 0.6), a = rise * (1 - run.away) * run.howAlpha * (light ? 0.5 : 1), fy = 820 * k.k + k.oy;
     const g = c.createLinearGradient(0, fy, 0, H); g.addColorStop(0, palAlpha('shade.ink', 0)); g.addColorStop(0.3, palAlpha('shade.ink', 0.26 * a)); g.addColorStop(1, palAlpha('shade.ink', 0.46 * a));
     c.fillStyle = g; c.fillRect(0, fy, W, H - fy);
   }
@@ -294,11 +348,21 @@ export function drawStartOver(c, W, H, run, env = {}){
     c.translate(DESIGN_W / 2, cuboY - fly * 560); c.scale(cs, cs);
     try { cuboFigure(c, 0, 0, cuboH, hw.move || 'wave', env.calm ? 0.6 : Math.max(0, t - 0.4), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
     c.restore();
+    /* (0194) the game's name, at the top */
+    if (env.name){
+      const nk = clamp((t - 0.2) / 0.4);
+      pill(c, env.name, DESIGN_W / 2, SIZE.nameY - fly * 200, SIZE.nameS * (0.94 + 0.06 * back(nk)), nk * al, { dot: true });
+    }
     /* the hint, one plain line */
     if (hw.text){
       c.save(); c.globalAlpha = lk * lineAl; c.translate(0, -fly * 420);
       plainLine(c, hw.text, DESIGN_W / 2, lineY, lineS * (0.9 + 0.1 * back(lk)));
       c.restore();
+    }
+    /* (0194) how you win, a smaller pill under the line */
+    if (hw.goal){
+      const gk = clamp((t - 1.5) / 0.35);
+      pill(c, hw.goal, DESIGN_W / 2, SIZE.goalY - fly * 420, SIZE.goalS * (0.9 + 0.1 * back(gk)), gk * lineAl);
     }
 
     /* the children along the bottom, copying them live, small (no names) */
