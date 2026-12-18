@@ -81,7 +81,7 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 /* Play the games and measure them. opts: { secs, ids, camera: 'auto' | true | false, onProgress(state), stopped() }. Returns { runs, text, hz, camera, cameraNote }.
    It borrows the tracker (the test players stand in for the camera, as in the playtest rig) and gives it back at the end. */
 export async function runSpeedCheck({ secs = SECS, ids = SPEED_GAMES, camera = 'auto', three = true, onProgress = () => {}, stopped = () => false } = {}){
-  const [{ byId }, ptm, { pose }] = await Promise.all([import('../games/index.js'), import('../../tools/playtest/page.mjs'), import('../tracking/pose.js')]);
+  const [{ byId, loadGame }, ptm, { pose }] = await Promise.all([import('../games/index.js'), import('../../tools/playtest/page.mjs'), import('../tracking/pose.js')]);
   const cam = camera === 'auto' ? !!(pose.usingCamera && pose.ready && pose.video && pose.video.srcObject) : !!camera;
   const passes = cam ? ['off', 'on'] : ['off'];
   const keep = { update: pose.update, cap: pose.cap, clock: pose.clock, on: pose.on, ready: pose.ready };
@@ -93,7 +93,7 @@ export async function runSpeedCheck({ secs = SECS, ids = SPEED_GAMES, camera = '
     for (const pass of passes){
       for (const id of ids){
         if (stopped()) break;
-        const g = byId(id);
+        const g = await loadGame(byId(id));
         const name = g ? g.name : id;
         onProgress({ phase: 'start', id, name, pass, done, total, left: secs });
         pose.update = keep.update;                                   /* (start() takes it over for the pass that has no camera) */

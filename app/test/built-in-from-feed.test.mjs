@@ -65,7 +65,7 @@ test('installed, the copy takes the built-in game\'s spot on Home; removed, the 
 });
 
 test('the feed sends out only the games on Home: never one in LABS or in a folder no list names', () => {
-  const ids = homeGameIds(`import a from './alpha/game.js';\nimport b from './beta/game.js';\nimport c from './gamma/game.js';\nexport const GAMES = [a, b]\n  .filter(x => x);\nexport const LABS = [c];`);
+  const ids = homeGameIds(`export const SOURCES = {\n  'alpha': () => import('./alpha/game.js'),\n  'beta': () => import('./beta/game.js'),\n  'gamma': () => import('./gamma/game.js')\n};\nexport const GAMES = [\n  'alpha', 'beta'\n].map(entry)\n  .filter(x => x);\nexport const LABS = ['gamma'];`);
   assert.deepEqual([...ids], ['alpha', 'beta']);
   const real = homeGameIds();
   assert.ok(real.has('pop-party') && real.has('keep-it-up'));

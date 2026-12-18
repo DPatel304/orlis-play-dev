@@ -43,9 +43,9 @@ export const gameFolders = () => readdirSync(GAMES, { withFileTypes: true })
 /* the games on Home: the ones listed in GAMES in src/games/index.js (read as text: the games need a browser). A game in LABS, or in a folder
    no list names, is never sent out: an unfinished game stays in LABS until the owner promotes it. */
 export function homeGameIds(src = readFileSync(join(GAMES, 'index.js'), 'utf8')){
-  const folder = new Map([...src.matchAll(/import\s+(\w+)\s+from\s+'\.\/([a-z0-9-]+)\/game\.js'/g)].map(m => [m[1], m[2]]));
+  const folder = new Map([...src.matchAll(/'([a-z0-9-]+)':\s*\(\)\s*=>\s*import\('\.\/([a-z0-9-]+)\/game\.js'\)/g)].map(m => [m[1], m[2]]));
   const list = (src.match(/export const GAMES\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
-  return new Set(list.split(',').map(x => folder.get(x.trim())).filter(Boolean));
+  return new Set([...list.matchAll(/'([a-z0-9-]+)'/g)].map(m => folder.get(m[1])).filter(Boolean));
 }
 
 /* one game, packed: { id, manifest, code } or { id, skip } */

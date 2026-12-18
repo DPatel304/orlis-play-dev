@@ -35,7 +35,8 @@ ask the owner before building. A rule changes only by a new decision record.
 3. **Mockups before building.** The Game Brief and 2-3 look stills of the key moments (plus
    a mockup of any new screen), shown to the owner as a private artifact. Build nothing
    until the owner says yes.
-4. **LABS first.** A new game goes in `LABS` in `app/src/games/index.js`, never `GAMES`
+4. **LABS first.** A new game goes in `LABS` in `app/src/games/index.js`, never `GAMES` (its id there, a line in
+   `SOURCES`, then `node tools/build-catalogue.mjs`, 0199)
    (the owner finds it in Settings > Testing > Test games). It reaches Home only when the
    owner has played it and says so.
 5. **No new song unless the owner asks for one** (0116). The game's theme's default song plays

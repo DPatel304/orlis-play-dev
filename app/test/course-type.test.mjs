@@ -358,7 +358,7 @@ test('Ninja Course is a test game: in LABS (owner-only), not on Home or in All g
   assert.equal(g.name, 'Ninja Course'); assert.doesNotMatch(g.name, /!\s*$/); assert.deepEqual(g.moods, ['move', 'versus']);
   const { BLURB, ICONS } = await import('../src/ui/menu.js'); assert.ok(BLURB['ninja-course'] && ICONS['ninja-course']);
   const covers = readFileSync(fileURLToPath(new URL('../src/ui/cover-art.js', import.meta.url)), 'utf8'); assert.match(covers, /'ninja-course': \(c, W, H\)/, 'a cover recipe');
-  const idx = readFileSync(fileURLToPath(new URL('../src/games/index.js', import.meta.url)), 'utf8'); assert.match(idx, /GAMES = \[[^\]]*ninjaCourse/);
+  const idx = readFileSync(fileURLToPath(new URL('../src/games/index.js', import.meta.url)), 'utf8'); assert.match(idx, /GAMES = \[[^\]]*'ninja-course'/);
   assert.ok(g.timeline().secs === 90 && g.timeline().short === true);
 });
 

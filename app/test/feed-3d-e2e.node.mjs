@@ -18,7 +18,7 @@ test('each 3D game packed for the feed runs in the sealed worker and draws what 
     for (const id of IDS){
       const out = await s.page.evaluate(async ({ id, code, manifest }) => {
         const { sandboxed } = await import('/src/ui/sandbox.js');
-        const { byId } = await import('/src/games/index.js');
+        const { byId, loadGame } = await import('/src/games/index.js');
         const W = 640, H = 360, res = {};
         const g = await sandboxed({ id, version: '1', manifest, code });
         const r = g.create(2);
@@ -29,7 +29,7 @@ test('each 3D game packed for the feed runs in the sealed worker and draws what 
         res.failed = r.failed || null; res.frames = frames;
         const px = (draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); draw(x); return x.getImageData(0, 0, W, H).data; };
         const a = px((x) => r.draw(x, W, H));
-        const inst = byId(id).create(2);
+        const inst = (await loadGame(byId(id))).create(2);
         for (let i = 0; i < frames; i++) inst.step(1 / 30, W, H);      /* (as many steps as the sealed copy took: the frames asked while it was starting come back empty) */
         const b = px((x) => inst.draw(x, W, H));
         try { inst.dispose && inst.dispose(); } catch {}
