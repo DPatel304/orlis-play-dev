@@ -2,3 +2,4 @@ docs/sweep/
 .claude/worktrees/
 .games-check/
 __pycache__/
+site/media/
