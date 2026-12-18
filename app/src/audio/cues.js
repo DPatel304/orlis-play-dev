@@ -7,6 +7,8 @@
    LEAF PILE'S COUNTDOWN (owner, 0085): at about 1:17 Cubo shouts "THREE! TWO! ONE! JUUUMP!", one word a second. Two recordings are shipped and the owner has not yet chosen
    between them: Cubo alone (made once with the voice of docs/songs/voices.md, docs/songs/audio/leaf-pile-parts/countdown-cubo.mp3, a little louder to match) and Cubo with a group
    of kids shouting along (countdown-cubo-and-kids.mp3). THE ONE LINE TO CHANGE is COUNTDOWN_CHOICE below. */
+import { HOWTO_VOICE } from './howto-voice.js';
+
 export const COUNTDOWN_CHOICE = 'cubo-and-kids';        /* 'cubo' (Cubo alone) or 'cubo-and-kids' (the owner's pick, 2026-12-02) */
 
 export const CUES = {
@@ -22,6 +24,8 @@ export const COUNTDOWN_CUE = COUNTDOWN_CHOICE === 'cubo-and-kids' ? 'leaf-pile-c
 /* where each word begins in the recording (seconds from its start; the same in both, to a hundredth: measured from the files): THREE, TWO, ONE, JUMP */
 export const COUNTDOWN_WORDS = [0.03, 1.06, 2.08, 3.07];
 
-export const cueFor = (id) => Object.hasOwn(CUES, id) ? CUES[id] : null;
+/* Cubo saying each game's How to play line (0196; recorded by tools/record-howto-voice.mjs): played as one-shots by the shell, by their ids */
+const VOICE = Object.fromEntries(Object.values(HOWTO_VOICE).map(v => [v.id, { src: v.src, secs: v.secs }]));
+export const cueFor = (id) => Object.hasOwn(CUES, id) ? CUES[id] : Object.hasOwn(VOICE, id) ? VOICE[id] : null;
 /* the cues a game plays, so its player can open them ahead of the round */
 export const cuesFor = (gameId) => gameId === 'leaf-pile' ? [COUNTDOWN_CUE] : [];

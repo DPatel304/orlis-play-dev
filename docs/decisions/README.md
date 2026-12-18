@@ -213,3 +213,4 @@ Date: YYYY-MM-DD
 | 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
 | 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted |
 | 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted |
+| 0196 | Cubo says the How to play line, once, as it appears (recorded once, shipped with the app; none on Play again) | Accepted |
