@@ -51,7 +51,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 
 - `sfx`, `music`: the shared sounds and the music's intensity.
 - Beat timing: `SOFT`, `accentPulse`, `beatAt`, `pulseOf`, `secsPerBeat`, `BeatClock`, `AUDIO_OUT`.
-- Songs: `songFor`, `songPlayer`. The countdown: `COUNTDOWN_CUE`, `COUNTDOWN_WORDS`. Recorded lines: `voice`, `lineTime`.
+- Songs: `songFor`, `songPlayer`, `songById` (a song by its own id, for a game that plays several), `pickedSong` (the song picked on the song picker for a game that lists `songs`). The countdown: `COUNTDOWN_CUE`, `COUNTDOWN_WORDS`. Recorded lines: `voice`, `lineTime`.
   The songs' notes and beats, for a game that moves to its song: `SONG_DATA`.
 
 ## 4. A round

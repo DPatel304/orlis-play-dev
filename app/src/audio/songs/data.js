@@ -266,5 +266,101 @@ export const SONG_DATA = {
   "firstBeat": 0.026,
   "lastHit": 85.45,
   "sections": []
+ },
+ "glow-sky-high": {
+  "secs": 90,
+  "bpm": 120,
+  "firstBeat": 0.026,
+  "lastHit": 88.03,
+  "sections": [
+   {
+    "name": "Intro",
+    "t0": 0,
+    "secs": 8
+   },
+   {
+    "name": "Hook",
+    "t0": 8,
+    "secs": 14
+   },
+   {
+    "name": "Build",
+    "t0": 22,
+    "secs": 8
+   },
+   {
+    "name": "Drop",
+    "t0": 30,
+    "secs": 14
+   },
+   {
+    "name": "Breakdown",
+    "t0": 44,
+    "secs": 14
+   },
+   {
+    "name": "Build 2",
+    "t0": 58,
+    "secs": 8
+   },
+   {
+    "name": "Final drop",
+    "t0": 66,
+    "secs": 16
+   },
+   {
+    "name": "Ending",
+    "t0": 82,
+    "secs": 8
+   }
+  ]
+ },
+ "glow-moon-bounce": {
+  "secs": 90,
+  "bpm": 119.994,
+  "firstBeat": 0.026,
+  "lastHit": 87.88,
+  "sections": [
+   {
+    "name": "Intro",
+    "t0": 0,
+    "secs": 8
+   },
+   {
+    "name": "Hook",
+    "t0": 8,
+    "secs": 14
+   },
+   {
+    "name": "Build",
+    "t0": 22,
+    "secs": 8
+   },
+   {
+    "name": "Drop",
+    "t0": 30,
+    "secs": 14
+   },
+   {
+    "name": "Breakdown",
+    "t0": 44,
+    "secs": 14
+   },
+   {
+    "name": "Build 2",
+    "t0": 58,
+    "secs": 8
+   },
+   {
+    "name": "Final drop",
+    "t0": 66,
+    "secs": 16
+   },
+   {
+    "name": "Ending",
+    "t0": 82,
+    "secs": 8
+   }
+  ]
  }
 };

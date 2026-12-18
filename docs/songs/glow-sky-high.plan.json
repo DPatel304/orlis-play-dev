@@ -1,0 +1,186 @@
+{
+ "positive_global_styles": [
+  "euphoric club house dance-pop",
+  "big bright house piano chords",
+  "filtered synth stabs",
+  "soaring anthem feel",
+  "uplifting build-ups and drops",
+  "four-on-the-floor kick drum",
+  "punchy side-chained bass",
+  "claps on beats 2 and 4",
+  "120 bpm",
+  "major key",
+  "one solo female lead singer",
+  "warm, smiling, clear diction",
+  "simple melody within one octave, middle range",
+  "danceable, family friendly"
+ ],
+ "negative_global_styles": [
+  "choir",
+  "backing vocals",
+  "kids voices",
+  "harmonies",
+  "autotune",
+  "rap",
+  "dark",
+  "aggressive",
+  "distorted",
+  "dubstep wobble",
+  "minor key"
+ ],
+ "sections": [
+  {
+   "section_name": "Intro (instrumental, kick and synth plucks)",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "instrumental",
+    "steady four-on-the-floor kick from the first beat",
+    "bright house piano chords on every beat",
+    "clear beat to dance to"
+   ],
+   "negative_local_styles": [
+    "vocals",
+    "choir"
+   ],
+   "lines": []
+  },
+  {
+   "section_name": "Hook",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "full beat",
+    "bouncy"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Hands up, touch the sky,",
+    "Light it up, we're flying high!",
+    "Feel the beat, here we go,",
+    "Everybody, let it glow!"
+   ]
+  },
+  {
+   "section_name": "Build",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "filter sweep opening up",
+    "rising synth riser",
+    "snare roll speeding up",
+    "excited"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Higher, higher, here we go,",
+    "Ready, set... let's go!"
+   ]
+  },
+  {
+   "section_name": "Drop",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "big happy euphoric house drop",
+    "big bright house piano chords and supersaw lead",
+    "punchy kick on every beat",
+    "mostly instrumental",
+    "short sung shouts of hey"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "rap"
+   ],
+   "lines": [
+    "Hey!",
+    "Hey!"
+   ]
+  },
+  {
+   "section_name": "Breakdown (soft and floaty)",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "just soft piano and voice",
+    "no drums",
+    "dreamy",
+    "swaying"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "loud drums"
+   ],
+   "lines": [
+    "Close your eyes, float away,",
+    "Stars are shining bright today,",
+    "Hold on tight, nice and slow,",
+    "Feel the whole room glow."
+   ]
+  },
+  {
+   "section_name": "Build 2",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "filter sweep opening up",
+    "rising synth riser",
+    "snare roll speeding up",
+    "excited"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Hands up high, one more time,",
+    "Ready, set... let's fly!"
+   ]
+  },
+  {
+   "section_name": "Final drop",
+   "duration_ms": 16000,
+   "positive_local_styles": [
+    "biggest euphoric house drop",
+    "big bright house piano chords and supersaw lead",
+    "punchy kick on every beat",
+    "lead vocal sings the hook over the drop"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "rap"
+   ],
+   "lines": [
+    "Hands up, touch the sky,",
+    "Light it up, we're flying high!",
+    "Hands up, touch the sky,",
+    "We're flying high!"
+   ]
+  },
+  {
+   "section_name": "Ending (final chord)",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "celebration",
+    "ends on one big final chord that rings out"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "fade out"
+   ],
+   "lines": [
+    "Sky high, sky high!"
+   ]
+  }
+ ]
+}

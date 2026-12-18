@@ -48,7 +48,8 @@ import { calibration, results, resultsStage, pauseOverlay, stillOverlay, quitOve
          clearUI, drawSkeletons } from './ui/screens.js';
 import { planFrom } from './games/results-stage.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
-import { songPlayer } from './audio/songs.js';
+import { songPlayer, songById, pickSong, pickedSong } from './audio/songs.js';
+import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES } from './games/index.js';
@@ -111,7 +112,7 @@ const DEV = !!(import.meta.env && import.meta.env.DEV);
 /* The camera's on only where it's used: a game, its scores (a wave picks
    "again"), and the camera check. Everywhere else - the intro, signing in,
    the home screen - it's off: no light, and no work for the laptop. */
-const CAMERA = new Set(['starting', 'lineup', 'framing', 'join', 'play', 'outro', 'results', 'calibrate', 'create', 'placetwo']);
+const CAMERA = new Set(['starting', 'lineup', 'songs', 'framing', 'join', 'play', 'outro', 'results', 'calibrate', 'create', 'placetwo']);
 /* Create is Cubo's Create, made with the body (decision 0060): its camera is on and read each frame, though it still draws at the calm pace, and the
    hands point there (the ring that shows where yours is). */
 const BODY_PAGES = new Set(['create']);
@@ -125,13 +126,17 @@ const FADEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'results'
 const PAGES = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'calibrate']);
 /* (a page that is a veil over the painted world, not a page of its own, cannot hold the old one under it: it would show through; there the old page fades out as the veil comes in) */
 const VEIL_PAGE = new Set(['who', 'calibrate']);
-const INTO_GAME = new Set(['starting', 'lineup', 'framing', 'join', 'play']);
+const INTO_GAME = new Set(['starting', 'lineup', 'songs', 'framing', 'join', 'play']);
 /* (?fx=0 turns the page fades off - the rehearsals read the page, and two pages at once would confuse them) */
 const NOFX = /[?&]fx=0\b/.test(location.search);
 const SCROLL_MS = 600;                    /* (Home to All games below it and back: style.css #ui.scroll-down) */
 /* The "step in the frame" camera check before a round is OFF (owner, 2026-12-01): games start straight away. It is kept for testing
    with ?framing=1 (and Cubo's Create still uses its own). The rehearsals and rigs (fx=0) never get it. */
 const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
+/* The song picker (ui/song-picker.js) for a game that lists `songs` (Glow Beats, owner 2026-12-17). The rehearsals and rigs (fx=0, or a game opened straight from the address with ?game=) go straight on
+   with the song picked before (or the game's own), as with the camera check; ?songpick=1 shows it there too. */
+const NOSONGPICK = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]songpick=1\b/.test(location.search);
+let songPicked = false;
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
   if (next !== 'play'){ pose.look(); pose.admit = null; start = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
@@ -315,6 +320,7 @@ function toGame(g){
   if (appMode.creator()) return;
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
+  if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
   if (playAgain && mode === 'results') launch.begin({ sting: false, hold: FADE.holdAgain });       /* (Play again: the stage fades to the Orlis backdrop, the same way in as any game, 0117) */
   playedLately(g.id);
   ambience.stop();
@@ -368,10 +374,18 @@ function afterLineUp(){
   afterFraming();
 }
 function afterFraming(){
+  if (game.songs && game.songs.length > 1 && !songPicked && !NOSONGPICK){ toSongs(); return; }
   if (!(usesPads(game) && padsRt)){ startRound(); return; }
   /* play again: the same phones are already in, so a new round starts at once (the join card is for a fresh start from home) */
   if (skipJoinCard(padsRt, padsAgain, trackedSeats)){ startRound(); return; }
   toJoin();
+}
+/* The song picker: a screen of its own (the backdrop goes, as for the line-up); the pick is the song the player opens and the game is made with, and the way in goes on */
+function toSongs(){
+  launch.release();
+  const g = game;
+  go('songs', () => songPicker({ game: g, songs: g.songs, start: pickedSong(g.id) || g.songs[0].id, songOf: songById,
+    onPick: (id) => { if (mode !== 'songs' || game !== g) return; pickSong(g.id, id); songPicked = true; songPlayer.prepare(g.id, g.theme); afterFraming(); } }));
 }
 function toJoin(){
   launch.release();
@@ -389,7 +403,7 @@ function trackedSeats(){
   });
 }
 /* ---------- phones (S1) ---------- */
-const PADS_KEEP = new Set(['starting', 'lineup', 'join', 'play', 'outro', 'results']);
+const PADS_KEEP = new Set(['starting', 'lineup', 'songs', 'join', 'play', 'outro', 'results']);
 let padsAgain = false;                                 /* (true when this round is a play again with the phones already joined) */
 function preparePads(g){
   if (padsRt && padsRt.game === g){ padsAgain = true; return; }             /* (play again: the same phones, the same session) */

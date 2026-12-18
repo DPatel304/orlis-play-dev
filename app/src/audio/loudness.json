@@ -13,6 +13,16 @@
    "lra": 5.6,
    "tp": -1.2
   },
+  "glow-moon-bounce": {
+   "lufs": -14,
+   "lra": 4.1,
+   "tp": -2.2
+  },
+  "glow-sky-high": {
+   "lufs": -14,
+   "lra": 5.2,
+   "tp": -1.2
+  },
   "keep-it-up": {
    "lufs": -14,
    "lra": 6,

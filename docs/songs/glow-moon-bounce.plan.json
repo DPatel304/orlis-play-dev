@@ -1,0 +1,187 @@
+{
+ "positive_global_styles": [
+  "bass notes land on the beat with the kick",
+  "bouncy electro house dance-pop",
+  "bouncing staccato house piano riff",
+  "playful twinkly synth bells",
+  "fun springy synth boings",
+  "uplifting build-ups and drops",
+  "four-on-the-floor kick drum",
+  "loud punchy kick drum clearly on every beat",
+  "claps on beats 2 and 4",
+  "120 bpm",
+  "major key",
+  "one solo male lead singer",
+  "warm, smiling, clear diction",
+  "simple melody within one octave, middle range",
+  "danceable, family friendly"
+ ],
+ "negative_global_styles": [
+  "choir",
+  "backing vocals",
+  "kids voices",
+  "harmonies",
+  "autotune",
+  "rap",
+  "dark",
+  "aggressive",
+  "distorted",
+  "dubstep wobble",
+  "minor key"
+ ],
+ "sections": [
+  {
+   "section_name": "Intro (instrumental, kick and synth plucks)",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "instrumental",
+    "steady four-on-the-floor kick from the first beat",
+    "bouncing staccato house piano riff on every beat",
+    "clear beat to dance to"
+   ],
+   "negative_local_styles": [
+    "vocals",
+    "choir"
+   ],
+   "lines": []
+  },
+  {
+   "section_name": "Hook",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "catchy simple hook",
+    "full beat",
+    "bouncy"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Bounce, bounce, on the moon,",
+    "Reach for the stars, we'll be there soon!",
+    "Jump up high, touch the light,",
+    "Bounce, bounce, through the night!"
+   ]
+  },
+  {
+   "section_name": "Build",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "filter sweep opening up",
+    "rising synth riser",
+    "snare roll speeding up",
+    "excited"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Up, up, off we go,",
+    "Ready, set... let's go!"
+   ]
+  },
+  {
+   "section_name": "Drop",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "big happy euphoric house drop",
+    "bouncing house piano riff and bright synth lead",
+    "punchy kick on every beat",
+    "mostly instrumental",
+    "short sung shouts of hey"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "rap"
+   ],
+   "lines": [
+    "Hey!",
+    "Hey!"
+   ]
+  },
+  {
+   "section_name": "Breakdown (soft and floaty)",
+   "duration_ms": 14000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "soft floaty synth pads and twinkly bells, low gravity feel",
+    "no drums",
+    "dreamy",
+    "swaying"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "loud drums"
+   ],
+   "lines": [
+    "Floating, floating, way up high,",
+    "Waving to the stars nearby,",
+    "Floating, floating, nice and slow,",
+    "Watch the moonlight glow."
+   ]
+  },
+  {
+   "section_name": "Build 2",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "filter sweep opening up",
+    "rising synth riser",
+    "snare roll speeding up",
+    "excited"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals"
+   ],
+   "lines": [
+    "Reach up high, here we come,",
+    "One more time... let's have fun!"
+   ]
+  },
+  {
+   "section_name": "Final drop",
+   "duration_ms": 16000,
+   "positive_local_styles": [
+    "biggest euphoric house drop",
+    "bouncing house piano riff and bright synth lead",
+    "punchy kick on every beat",
+    "lead vocal sings the hook over the drop"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "rap"
+   ],
+   "lines": [
+    "Bounce, bounce, on the moon,",
+    "Reach for the stars, we'll be there soon!",
+    "Bounce, bounce, on the moon,",
+    "Bounce, bounce, bounce!"
+   ]
+  },
+  {
+   "section_name": "Ending (final chord)",
+   "duration_ms": 8000,
+   "positive_local_styles": [
+    "solo lead vocal only",
+    "celebration",
+    "ends on one big final chord that rings out"
+   ],
+   "negative_local_styles": [
+    "choir",
+    "backing vocals",
+    "fade out"
+   ],
+   "lines": [
+    "Moon bounce, moon bounce!"
+   ]
+  }
+ ]
+}

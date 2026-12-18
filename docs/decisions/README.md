@@ -208,3 +208,4 @@ Date: YYYY-MM-DD
 | 0188 | Home appears all at once | Accepted |
 | 0189 | Cubo's second outfit pack (eight more, from library pieces, every family's); the mirror's row shows a pack at a time | Accepted |
 | 0190 | 3D games arrive with no restart too; the built-in copy is the fallback (no 3D in the sealed worker, or under 25 fps) | Accepted |
+| 0191 | A game may offer a song picker before its round (one big song at a time); Glow Beats has five songs, two of them new | Accepted |
