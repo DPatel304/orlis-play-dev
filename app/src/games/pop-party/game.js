@@ -91,6 +91,11 @@ export const COMFY = 0.6;
 export const RUNWAY = 0.1;
 /* Where new balloons come up: this share of them next to a player (the rest anywhere), within this far of them (screen widths) */
 export const NEAR = 0.9, NEAR_X = 0.3;
+/* lanes: a new balloon keeps clear (its width and the other's, plus LANE_PAD screen widths) of every balloon still below LANE_Y (screen heights
+   from the top: coming up, or hovering in reach), trying LANE_TRIES places */
+const LANE_Y = 0.25, LANE_PAD = 0.03, LANE_TRIES = 8;
+/* two balloons closer than this share of their two sizes (centre to centre) bump apart */
+const BUMP = 0.9;
 /* ...and how strongly they come up by whoever is behind (0: not at all; 1: a player with none gets twice the share of one on the average) */
 export const FAIR = 6;
 /* ...a balloon for a player who's behind comes up this far (screen widths) away from a leader within LEADER_X of them */
@@ -271,6 +276,8 @@ export class PopParty {
       if (b.kind === 'rainbow' && Math.random() < dt * 14) this._spark(b.x * W, b.y * H, b.r * H);
     }
 
+    this._bump(sdt, W / H);
+
     for (let i = 0; i < this.comboT.length; i++) this.comboT[i] = Math.max(0, this.comboT[i] - dt);
     this._stepAnimal(sdt, W, H);
 
@@ -354,16 +361,50 @@ export class PopParty {
     const dir = Math.random() < 0.5 ? -1 : 1;
     /* Drifters start on the side they drift away from, so they cross the
        screen instead of piling into a wall. */
-    const x = x0 ?? (motion === 'drift'
+    const r = rand(size.r) * this.k.size;
+    const x = x0 ?? this._clear(r, () => motion === 'drift'
       ? (dir > 0 ? 0.08 + Math.random() * 0.32 : 0.6 + Math.random() * 0.32)
       : this._lane());
     return {
       x0: x, x: null, wx: 0, by: 1.15 + Math.random() * 0.05, y: 1.2, tilt: 0,
-      r: rand(size.r) * this.k.size, rise: rand(size.rise), worth: rainbow ? 5 : size.worth,
+      r, rise: rand(size.rise), worth: rainbow ? 5 : size.worth,
       look: randomLook(),
       motion, dir, f: 1.2 + Math.random() * 1.4, ph: Math.random() * 6.28,
       kind: rainbow ? 'rainbow' : 'normal', age: 0, dead: false, str: [], sp: 1
     };
+  }
+
+  /* a place across the screen for a new balloon of radius r, from where(): one that keeps it out of the lane of a balloon still coming up
+     or hovering where hands reach, so two never rise or hover one on top of the other (the layout check, 2026-12-17: two balloons rose
+     stacked). A few tries; if the sky is too full for any clear lane, the clearest one. */
+  _clear(r, where){
+    const low = [...this.balloons, ...this.waiting].filter(b => !b.dead && !b.giant && !b.parade && (b.y == null || b.y > LANE_Y));
+    let best = null, bestGap = -Infinity;
+    for (let k = 0; k < LANE_TRIES; k++){
+      const x = where();
+      let gap = Infinity;
+      for (const b of low) gap = Math.min(gap, Math.abs(x - (b.x ?? b.x0)) - ((r + b.r) * 9 / 16 + LANE_PAD));
+      if (gap >= 0) return x;
+      if (gap > bestGap){ bestGap = gap; best = x; }
+    }
+    return best;
+  }
+
+  /* Balloons that drift into each other bump apart, so two never sit one on top of the other (the layout check, 2026-12-17: a drifter
+     hovering in reach slid into a zigzagger and the two hung there piled up; the parade marched through hovering ones). Each pair closer than BUMP of their two sizes is eased apart,
+     sideways through the breeze offset and up or down through the height it rides at. */
+  _bump(sdt, aspect){
+    const bs = this.balloons.filter(b => !b.dead && !b.giant && b.x != null && b.y < 1.05);
+    for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++){
+      const a = bs[i], b = bs[k], dx = (b.x - a.x) * aspect, dy = b.y - a.y, d = Math.hypot(dx, dy), want = (a.r + b.r) * BUMP;
+      if (d >= want) continue;
+      if (a.parade && b.parade) continue;
+      /* (the parade keeps its step: a balloon in its way is the one that moves, all the way) */
+      const share = a.parade || b.parade ? 1 : 0.5, push = (want - d) * Math.min(1, sdt * 6) * share;
+      const ux = d > 1e-4 ? dx / d : (a.x < 0.5 ? 1 : -1), uy = d > 1e-4 ? dy / d : 0;
+      if (!a.parade){ a.wx -= ux * push / aspect; a.by -= uy * push; }
+      if (!b.parade){ b.wx += ux * push / aspect; b.by += uy * push; }
+    }
   }
 
   /* a beat's balloon: an ordinary-sized one (never a teeny one), up beside a player; it is in reach about BEAT.lead seconds after it comes into view */
@@ -467,12 +508,14 @@ export class PopParty {
   }
 
   /* Every so often a bunch comes up together, close enough to sweep in one
-     go - the moment that makes a room cheer. */
+     go - the moment that makes a room cheer. Four of one size, side by side and just touching (the layout check, 2026-12-17: they were
+     any size 0.05 apart, so the big ones rose piled on each other). */
   _bunch(){
-    const cx = 0.2 + Math.random() * 0.6;
+    const r = rand(SIZES[2].r) * this.k.size, gap = r * 2.1 * 9 / 16;
+    const cx = this._clear(1.5 * gap * 16 / 9 + r, () => 0.2 + Math.random() * 0.6);
     for (let k = 0; k < 4; k++){
-      const b = this._make(cx + (k - 1.5) * 0.05);
-      b.motion = 'float'; b.by += k * 0.04; b.rise = 0.13; b.ph = k;
+      const b = this._make(cx + (k - 1.5) * gap);
+      b.motion = 'float'; b.r = r; b.by += k * 0.04; b.rise = 0.13; b.ph = k;
       this._enter(b);
     }
   }

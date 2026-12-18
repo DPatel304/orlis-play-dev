@@ -1,7 +1,4 @@
 {
   "about": "Games that had layout findings when the layout check arrived (2026-12-17, tools/layout-check.mjs --all). The Games and Home check reports them on a PR that touches them, without failing. Fix a game's findings and take it off this list; never add a new game here.",
-  "games": [
-    { "id": "pop-party", "found": "in the Sides stage a balloon can sit at the very left edge for about 5 s; at about 0:24 two balloons rise on top of each other" },
-    { "id": "last-known-position", "found": "two mushroom trees overlap (62%) at the right of one stretch of the planet" }
-  ]
+  "games": []
 }

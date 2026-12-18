@@ -63,15 +63,19 @@ function stillPieces(frames){
 function tracks(frames, pick, jump = 0.08){
   const live = [], all = [];
   let next = 0;
+  /* (where a track should be now: its last place moved on as it was moving, so a row of things marching past, a parade, is followed
+     thing by thing and not taken for one thing standing still at the edge as each comes in where the last one was) */
+  const ahead = (tr) => { const l = tr.at[tr.at.length - 1], p = tr.at[tr.at.length - 2]; return p ? { x: 2 * l.x - p.x, y: 2 * l.y - p.y } : l; };
   for (const f of frames){
-    const now = pick(f), used = new Set();
+    const now = pick(f);
     for (const tr of live) tr.hit = false;
-    for (const o of now){
-      let best = null, bd = jump;
-      for (const tr of live){ if (used.has(tr)) continue; const l = tr.at[tr.at.length - 1], d = Math.hypot(l.x - o.x, l.y - o.y); if (d < bd){ bd = d; best = tr; } }
-      if (best){ used.add(best); best.at.push({ t: f.t, ...o }); best.hit = true; }
-      else { const tr = { id: next++, at: [{ t: f.t, ...o }], hit: true }; live.push(tr); all.push(tr); used.add(tr); }
-    }
+    /* (the closest pairs first, so a newcomer never takes the track of a thing that is still there) */
+    const pairs = [];
+    for (let i = 0; i < now.length; i++) for (const tr of live){ const a = ahead(tr), d = Math.hypot(a.x - now[i].x, a.y - now[i].y); if (d < jump) pairs.push({ i, tr, d }); }
+    pairs.sort((a, b) => a.d - b.d);
+    const done = new Set();
+    for (const { i, tr } of pairs){ if (done.has(i) || tr.hit) continue; done.add(i); tr.at.push({ t: f.t, ...now[i] }); tr.hit = true; }
+    for (let i = 0; i < now.length; i++) if (!done.has(i)){ const tr = { id: next++, at: [{ t: f.t, ...now[i] }], hit: true }; live.push(tr); all.push(tr); }
     for (let i = live.length - 1; i >= 0; i--) if (!live[i].hit) live.splice(i, 1);
   }
   return all;

@@ -747,17 +747,43 @@ function trees(c, W, H, z, L){
     }
   }
   list.sort((a, b) => b.rel - a.rel);
-  for (const tr of list) tree(c, W, H, tr.lane, tr.rel, L, tr.n);
+  /* (no tree stands mostly behind a nearer one: as it goes behind, it fades out, and fades back as the two part - the layout check,
+     2026-12-17, found two mushroom trees one on top of the other where the walk stopped) */
+  const box = list.map(tr => treeBox(W, H, tr.lane, tr.rel, tr.n));
+  for (let i = 0; i < list.length; i++){
+    let cov = 0;
+    if (box[i]) for (let k = i + 1; k < list.length; k++) if (box[k]) cov = Math.max(cov, overlap(box[i], box[k]));
+    const a = Math.min(1, Math.max(0, (BEHIND.gone - cov) / (BEHIND.gone - BEHIND.from)));
+    if (a > 0) tree(c, W, H, list[i].lane, list[i].rel, L, list[i].n, a);
+  }
+}
+/* a tree further back than another starts to fade when this share of the smaller of the two is covered, and is gone at `gone` */
+export const BEHIND = { from: 0.35, gone: 0.5 };
+/* how much of the smaller of two boxes the other covers, 0..1 */
+export function overlap(a, b){
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  if (w <= 0 || h <= 0) return 0;
+  return (w * h) / Math.max(1e-6, Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0)));
+}
+/* where a painted Strange Planet tree lands on the screen, as tree() draws it (null for the code trees, or one not drawn) */
+function treeBox(W, H, lane, rel, n){
+  if (!planetOn()) return null;
+  const p = P(lane, rel, W, H), s = H * 0.0011 * p.k * (0.85 + hash(n + 300) * 0.4);
+  const [id, tall] = PLANET_TREES[Math.floor(hash(n + 303) * PLANET_TREES.length) % PLANET_TREES.length], im = pic(id);
+  if (!im) return null;
+  const h = tall * s * (kindOf(n) === 'bush' ? 0.55 : 1), w = h * im.width / im.height;
+  return { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h, y1: p.y };
 }
 
 /* A stretch of the view kept clear of trees (screen x0..x1): the line of
    sight to something far off (lkp-game.js: the pond, looking to the far
    woods). */
 export const SIGHT = { on: false, x0: 0, x1: 0 };
-export function tree(c, W, H, lane, rel, L, n = 0){
+export function tree(c, W, H, lane, rel, L, n = 0, alpha = 1){
   const p = P(lane, rel, W, H), s = H * 0.0011 * p.k * (0.85 + hash(n + 300) * 0.4), haze = Math.min(0.7 * FOG, Math.max(0, rel) * 0.9 * FOG);
   if (SIGHT.on && rel > 0.25 && p.x > SIGHT.x0 && p.x < SIGHT.x1) return;
   if (p.x < -200 * s * 3 - SKY.wide || p.x > W + 200 * s * 3) return;
+  if (alpha < 1){ c.save(); c.globalAlpha *= alpha; tree(c, W, H, lane, rel, L, n); c.restore(); return; }
   cast(c, p.x, p.y, 26 * s, 380 * s);
   treeKind(c, p.x, p.y, s, kindOf(n), L, haze, n);
   if (hash(n + 301) < 0.4){
