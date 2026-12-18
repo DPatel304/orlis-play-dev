@@ -135,7 +135,8 @@ async function playThenChange(s, how, saved){
   await s.page.evaluate(() => window.__finish());
   await s.modeIs('results', 20000);
   await skipStage(s);
-  await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].map(b => b.textContent.trim()).join('|') === 'Play again|Change it|Love it|Home'), 8000, 'the scores card');
+  /* (0195) Play again carries a small "or hands up!" under it */
+  await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].map(b => b.textContent.replace('or hands up!', '').trim()).join('|') === 'Play again|Change it|Love it|Home'), 8000, 'the scores card');
 }
 /* The results are the results stage now (0088): Play again, Change it and Home come about 10 s after the clock and cannot be chosen before. A grown-up skips
    with the remote's OK (what these runs do, so they need not wait for the count-up); the buttons are then enabled at once. */

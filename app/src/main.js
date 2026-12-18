@@ -18,6 +18,7 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun } from './games/moments.js';
+import { track, awardsFor } from './ui/awards.js';
 import { StartRun, START, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
@@ -53,6 +54,7 @@ import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES } from './games/index.js';
+import { coverOf } from './ui/shots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './ui/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
@@ -92,7 +94,7 @@ addEventListener('resize', resize); resize();
 let scene = null, mode = 'boot';
 let game = null, inst = null, players = 1, roundLeft = 0, played = 0;
 let shortPlan = null;      /* (this round's Short rounds plan, ui/testing.js: null in every family round) */
-let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
+let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set(), moves = new Map();      /* (moves: each child's movement this round, for their award: games/awards.js) */
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
@@ -466,7 +468,7 @@ function makeReport(){
 }
 function startRound(){
   frameMs.length = 0;
-  joined = new Set();
+  joined = new Set(); moves = new Map();
   stillUp = false; idle.reset();
   hud.quiet = false;
   introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); moments.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
@@ -553,6 +555,13 @@ function endRound(){
   showResults();
 }
 
+/* (0195) the game the results offer next: the next Home game after this one (a built-in game's results only; not one tried from Create, a board's or a phone game) */
+function nextAfter(g){
+  if (g.back || g.trial || g.made || g.fromBoard) return null;
+  const list = GAMES.filter(x => x.id !== g.id && !x.opensGames && !x.passive && !usesPads(x)), at = GAMES.findIndex(x => x.id === g.id);
+  const nx = list.find(x => GAMES.indexOf(x) > at) || list[0];
+  return nx ? { name: nx.name, pic: coverOf(nx), go: () => toGame(nx) } : null;
+}
 /* A round's over (or left): a game being tried from Create hears how it
    went - how long, and anything that went wrong. */
 function roundDone(){
@@ -623,11 +632,13 @@ function showResults(){
     /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */
     let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null; } catch {}
     if (head) plan.words = head;
+    /* (0195) each child's award, and what the number counts ("points", "apples") */
+    plan.awards = awardsFor(moves, seats); if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
     const ownSay = { line: head ? '' : own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game),
-        summary: ownSay, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
+        next: nextAfter(game), summary: ownSay, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
@@ -963,6 +974,7 @@ function frame(now){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
     inst.step(dt, W, H);
+    for (const i of joined){ const p = pose.players[i]; if (p && p.present) track(moves, i, p.clm || p.lm); }
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's "Last round" line in Settings) */
     roundLeft -= dt; played += dt;
     songPlayer.follow(played);
