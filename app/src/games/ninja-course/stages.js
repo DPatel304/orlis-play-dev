@@ -10,7 +10,7 @@
 
    A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
    squeezed to fit under its top, as in docs/ninja-course/side/s4. */
-import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, clock, CLIMB } from '../../../kit/index.js';
+import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, clock, CLIMB, clamp } from '../../../kit/index.js';
 import { drawSide } from './figure-side.js';
 import * as A from './art.js';
 /* where the sun is across the sky (a share of the width): right of the middle, between the hint words and the clock, so it is never behind the badges in the corner */
@@ -22,7 +22,6 @@ export const RUNNER = 285;            /* the runner's size S (it stands 0.875 S 
 export const U_BOX = 190;             /* a cardboard box's size (a wall row) */
 const PAR = 0.6;                      /* the near treetops are further away: they slide by at this share of the walkway's speed */
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const LINE = 250;                     /* the rope's height above the walkway (at k 1): a standing runner is 250 tall, a ducking one under 200 */
 const PR = (name, c, f) => f();      /* (a part of a lane, named: the draw profile of tools/draw-bench.mjs --profile reads the callers by line) */

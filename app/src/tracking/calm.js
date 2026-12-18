@@ -34,8 +34,8 @@
    reads it (p.clm, hands.left.cx / cy). This file does not read the camera, the switches or the clock. */
 
 import { tune, onTune } from './tuning.js';
+import { clamp } from '../math.js';
 export const A = 16 / 9;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /* ---------- constants (picture heights, seconds) ---------- */

@@ -9,6 +9,7 @@
    as pure functions on plain numbers, so it is all testable without a camera. Everything here is in fractions of the picture
    (x of the width, y of the height). Players' places are the tracker's (mirrored); a region is returned in the VIDEO's own space
    (not mirrored), which is what the crop is cut from and what the tracker's raw answer is in. */
+import { clamp } from '../math.js';
 
 export const ZOOM_BODY = 0.38;        /* a player whose whole body is under this share of the picture's height is "small" */
 export const BODY_PER_TORSO = 1 / 0.33;   /* a body is about this many torso lengths (shoulders to hips) tall */
@@ -19,7 +20,6 @@ export const ZOOM_MIN_SIDE = 0.4;     /* ...but never smaller than this many pic
 export const MAX_CROPS = 2;
 const MATCH = 0.25;                   /* a full-frame body within this of where a player should be is that player (same as the tracker's MATCH) */
 
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* A square (in pixels) of `side` picture heights around (cx, cy), kept inside the picture and snapped to whole pixels.
    Near an edge the square slides in rather than shrinking, so the body keeps its room on the other side.

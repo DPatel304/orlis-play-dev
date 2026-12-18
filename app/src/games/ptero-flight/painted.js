@@ -13,7 +13,7 @@
 
    The world is endless and the same wherever you fly: a grid of cells, each deciding from its position what grows
    there. A cell's things are drawn from far to near, scaled by how far ahead they are. */
-import { color, alpha, assets, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, L, sfx, Avatars, newCanvas } from '../../../kit/index.js';
+import { color, alpha, assets, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, L, sfx, Avatars, newCanvas, lerp } from '../../../kit/index.js';
 
 export const ROUND = 90;
 /* the world, in its own units: a cell is CELL wide; things show up to FAR ahead */
@@ -50,7 +50,6 @@ const DAY = [
   { t: 0.45, top: color('fav.sky'), hor: color('sky.low'), near: color('meadow.fresh'), far: color('meadow.lawn') },
   { t: 1,    top: color('night.dusk'), hor: color('earth.peach'), near: color('meadow.leaf'), far: color('sky.sunGlow', 'shade') }
 ];
-const lerp = (a, b, k) => a + (b - a) * k;
 const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, k) => { const x = rgbOf(a), y = rgbOf(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], k)).toString(16).padStart(2, '0')).join(''); };
 export function skyAt(f){

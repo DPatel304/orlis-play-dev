@@ -13,10 +13,10 @@
    a tree top or a lake a dinosaur stands in is scenery and has none. No allocation worth the name is meant to be kept: the game should
    bake each pose into a sprite (kit2d `sprite`) and re-bake only while a reaction plays (README: cost). */
 import { color, tone } from './assets/palette.js';
+import { lerp } from './common.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
-const lerp = (a, b, k) => a + (b - a) * k;
 const ease = (k) => { k = clamp01(k); return k * k * (3 - 2 * k); };
 const fract = (v) => v - Math.floor(v);
 const INK = color('shade.ink'), SNOW = color('earth.snow');

@@ -23,6 +23,7 @@
    are picture heights (H) where a distance matters; 1 W = 16/9 H. A crop is looked at and dropped: never shown, kept or sent (decisions
    0007, 0011); what is recorded is the learnt colour range and the blob centroids. */
 import { L } from './pose-shared.js';
+import { clamp } from '../math.js';
 
 export const A = 16 / 9;
 export const BAND_PX = 56;                /* a crop's side in pixels (48 to 64 is what a band needs) */
@@ -43,7 +44,6 @@ export const BOTH_WITHIN = 30, RESULTANT = 0.85, MIN_SAT = 0.4, MIN_BANDLIKE = 0
 export const HUE_FLOOR = 20, HUE_CEIL = 32;        /* half-width of a learnt hue range: at least a +-15 degree warm-light shift fits */
 export const DRIFT_MAX = 20, DRIFT_K = 0.1;        /* a range follows a slowly changing light: at most this far from where it was learnt */
 
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const vis = (k) => (k ? (k.v ?? k.visibility ?? 1) : 0);
 const len = (a, b) => Math.hypot((a.x - b.x) * A, a.y - b.y);
 

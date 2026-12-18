@@ -11,7 +11,7 @@
    and lean 4, the stretch 6. o.slow stretches the loop (the cool-down), o.reduced makes the movement slower and smaller (it still shows
    the pose), o.tryK (1 -> 0) is a try that has just counted (a tiny hop and a sparkle), o.joy is seconds since "Great job!" (-1 for
    none): a happy flourish. */
-import { color as pal, alpha as palAlpha } from '../../../kit/index.js';
+import { color as pal, alpha as palAlpha, clamp, lerp } from '../../../kit/index.js';
 
 export const COACH_BPM = 140;                     /* the music's tempo (audio/action.js) */
 const BEAT = 60 / COACH_BPM;
@@ -35,9 +35,7 @@ export const LIMITS = {
 };
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-const lerp = (a, b, k) => a + (b - a) * k;
 const frac = (x) => x - Math.floor(x);
 const hump = (p) => 0.5 - 0.5 * Math.cos(TAU * p);        /* 0 -> 1 -> 0 over one loop */
 

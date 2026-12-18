@@ -13,6 +13,7 @@
      near(d, size)            0..1: how close a hand is to a target (d: its distance from the target's edge, size: the target's smaller side)  */
 import { Reach } from '../games/reach.js';
 import { L } from '../tracking/pose-shared.js';
+import { clamp } from '../math.js';
 
 export const ASPECT = 16 / 9;
 export const DEFAULT_ZONE = { x: 0.5, top: 0.3, bottom: 0.5, floor: 0.55, half: 0.3, arm: 0.3, body: false };      /* (nobody to look at: about where a standing grown-up's hips are) */
@@ -24,7 +25,6 @@ export const MIN_HALF = 0.1, MAX_HALF = 0.34;      /* how far (of the picture's 
 export const ARM_SLACK = 1.1;                      /* a little more than an arm's length: a hand leans and steps */
 
 const seen = (k) => !!k && (k.v ?? k.visibility ?? 1) > 0.4;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mean = (xs) => xs.reduce((s, v) => s + v, 0) / xs.length;
 
 /* the zone for one look at a body (not steadied): from the landmarks, with the Reach for the arm and the highest the wrist gets. null: no body. */

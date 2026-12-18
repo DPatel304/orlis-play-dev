@@ -12,6 +12,7 @@
    WHAT A PIECE IS: { id, desc, b (a cannon body), bld (its building), moved, ... }. `desc` says how to draw it ("box|w|h|d|colour|deco", "ball|r|colour", ...): the art (kit3d/tumble-town.js) reads it.
    WHAT THE WORLD TELLS OUTSIDE: `town.out` (events to drain: score, sound and effects), `town.events` (the camera's big moments), `town.active` (the pieces that moved this step: the art copies only those). */
 import * as CANNON from 'cannon-es';
+import { clamp } from '../../../kit/index.js';
 
 export const TAU = Math.PI * 2;
 export const TOWN = { z0: 290, z1: 480, x: 85 };
@@ -43,7 +44,6 @@ export const DENSITY = [1, 0.7, 0.45, 0.3, 0.2];
 export const POINTS = { building: 100, step: 10, popper: 150, volcano1: 400, rocket: 300, volcano2: 800, gold: 1000 };
 
 const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* a smooth line through points ([x, z]) cut into equal steps of `gap` (a Catmull-Rom spline, then walked along by length) */
 export function spline(pts, gap){

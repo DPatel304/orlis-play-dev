@@ -7,10 +7,10 @@
    Nothing here knows about the game: a mock-up (app/tools/rocket-race-mock.html) calls these, and the real game can later. */
 import { color, alpha, tone, sprite } from './index.js';
 import { assets as library } from '../games/assets/index.js';
+import { clamp } from '../math.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const edge = (c, w) => { c.strokeStyle = INK(); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
 /* the same small seeded generator every time, so a baked sky is the same picture on every run */
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };

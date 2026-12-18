@@ -33,6 +33,7 @@ import { currentMaker } from '../create/maker.js';
 import { BodyReader, Dwell, worldAt, meterStop, jumped, HOLD, METER_HOLD } from '../create/gestures.js';
 import { Comfort, rowOf, cardsBand, meterBand, near as nearK, TOP_LIMIT } from '../create/comfort.js';
 import * as F from '../create/cubo-flow.js';
+import { clamp } from '../math.js';
 
 const col = (n, tone) => assets.color(n, tone);
 const al = paletteAlpha;
@@ -112,7 +113,6 @@ function ambient(c, id, x, y, w, hh, t, still){
 const wrapN = (v, n) => ((v % n) + n) % n;
 const wrapDelta = (d, n) => { d = wrapN(d, n); return d > n / 2 ? d - n : d; };
 const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rrect = (c, x, y, w, hh, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, hh, r); else c.rect(x, y, w, hh); };
 
 export function cuboCreate({ creation = null, full = false, onPlay = () => {}, onExit = () => {}, onStep = () => {}, onFull = () => {}, onStart = null, say = () => {} } = {}){

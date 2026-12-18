@@ -13,7 +13,7 @@ import {
   LOOK, litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial, createPolish, POLISH_TIERS, pictureSize, dprOf, col, shapes, Parts,
   pastel, disposeTree
 } from '../../../kit/3d.js';
-import { alpha } from '../../../kit/index.js';
+import { alpha, clamp, lerp } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 /* the game's world to the scene: U scene units to one game unit across the ground; Pterry flies at FLY0 + alt * VS over the land (the 2D game flew at 1 to 5 units with trees 1 to 2 tall:
@@ -29,8 +29,6 @@ const SHADOW_LAYER = 1;
 /* ---------- numbers from places ---------- */
 export const hash2 = (i, j, s = 0) => { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177; h = (h ^ (h >>> 16)) >>> 0; return h / 4294967295; };
 const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-const lerp = (a, b, k) => a + (b - a) * k;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function vnoise(x, y){
   const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
   const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1);

@@ -2,13 +2,12 @@
    bed, the shelf-top, the toy train, the balloon float), the start's tumble out of the crayon box, the finish's leap into the toy box and its confetti, and which stills each zone makes ready.
    The toolkit and the toys are in ui/playroom.js, the zones' rooms and moment pictures in playroom-zones.js, the route (plain data) in tiny-dash-route.js. Palette by name only: nothing here
    has a colour of its own. Each drawer is (game, c, W, H): `game` is the engine (its `_drawRunner`, `_S()`, `_lane(i)`, `_ghost(i)`, `pl`, `obs`, `t`, `zone`). */
-import { PLAYER_COLORS, crew, sfx, speedOf, WORLD, steerRange, WAGON } from '../../../kit/index.js';
+import { PLAYER_COLORS, crew, sfx, speedOf, WORLD, steerRange, WAGON, clamp } from '../../../kit/index.js';
 import { Playroom as A } from '../../../kit/index.js';
 import * as Z from './playroom-zones.js';
 import { BOX } from './route.js';
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
 const TUMBLE = { t0: 0.7, per: 1.5, stagger: 0.28 };                    /* the start: when the first runner comes out of the crayon box, how long the tumble takes, the gap between runners */

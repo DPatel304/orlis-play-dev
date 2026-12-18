@@ -27,7 +27,7 @@ import { LeanWatch } from '../../tracking/lean.js';
 import { ArmsUpWatch } from '../../tracking/arms-up.js';
 import { DuckWatch } from '../../tracking/duck.js';
 import { StepWatch } from '../../tracking/side-step.js';
-import { Juice } from '../common.js';
+import { Juice, clamp } from '../common.js';
 import { Avatars } from '../../ui/avatars.js';
 import { body } from '../../ui/avatar-art.js';
 import { crew } from '../../ui/crew.js';
@@ -36,7 +36,6 @@ import { zoneDist, isMoment, CUE, CUE_AHEAD, CUE_EARLY, WALK, LAG_MAX, LAG_EASE,
   RUN_JUMP, LEAN_GAIN, STEP, LANE, WORLD, steerRange, TOWER_OFF, lanesFor, TREAT } from './run-route.js';
 
 const N = MAX_PLAYERS;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 void isMoment;
 

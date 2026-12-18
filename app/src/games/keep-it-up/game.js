@@ -23,8 +23,7 @@
    Nothing ever takes a point away. */
 import {
   color, alpha, SUN_EYES, sunPainted, Juice, tuned, clearOf, HINT_SECS, slot, gridOf, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot,
-  sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite
-} from '../../../kit/index.js';
+  sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite, clamp} from '../../../kit/index.js';
 import { drawCount, countBottomB, countWidthB, POP_MAX } from './count-looks.js';
 import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin } from './beach.js';
 
@@ -143,7 +142,6 @@ export function timeline(){
 }
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const stageOf = (t) => t >= STAGES[3] ? 3 : t >= STAGES[2] ? 2 : t >= STAGES[1] ? 1 : 0;

@@ -16,6 +16,7 @@
    Tracker space is the mirrored one (x is 1 - the video's).                                                                                  */
 import { L } from './pose-shared.js';
 import { squareRegion, mapFromCrop } from './zoom.js';
+import { clamp } from '../math.js';
 
 export const A = 16 / 9;
 export const HAND_PX = 208;              /* a crop is drawn at this many pixels a side for the hand model (192 to 224) */
@@ -32,7 +33,6 @@ export const EASE_K = 10;                /* the shown offset follows the target 
 export const FIT_K = 0.5;                /* a new run moves the target this much of the way (times its confidence) */
 export const EXT = 0.8, CURL = 0.6;      /* a finger is extended when its tip is this many hand sizes from the palm, curled under this (the real hand model's open hands read 0.8 to 1.2, fists 0.1 to 0.5) */
 
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const vis = (k) => (k ? (k.v ?? k.visibility ?? 1) : 0);
 const len = (a, b) => Math.hypot((a.x - b.x) * A, a.y - b.y);
 export const toTracker = (k) => ({ ...k, x: 1 - k.x });

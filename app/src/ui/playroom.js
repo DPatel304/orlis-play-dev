@@ -39,8 +39,8 @@ const hexRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const mix = (a, b, k) => { const p = hexRgb(a), q = hexRgb(b); return '#' + p.map((v, i) => Math.round(v * (1 - k) + q[i] * k).toString(16).padStart(2, '0')).join(''); };
 export const ha = (hex, a) => hex + Math.round(255 * Math.max(0, Math.min(1, a))).toString(16).padStart(2, '0');       /* a colour with an alpha byte */
 export const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-export const lerp = (a, b, k) => a + (b - a) * k;
+import { clamp, lerp } from '../math.js';
+export { clamp, lerp };
 
 /* ---------- shapes (RH units, y down, a toy's origin is the middle of its base) ---------- */
 const bounds = (pts) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; };

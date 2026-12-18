@@ -4,7 +4,7 @@
    The flying is Pterry Flight's own (games/ptero-flight.js): spread your arms like wings, tip them to turn, raise or lower both to climb and dive; everyone whose wings are out steers together;
    the rings, fruit, soft clouds and wonders, the sticker book, the hints and the results are the same. Only the picture is new: the scene is kit3d/pterry-sky.js. With no WebGL the old
    painted picture is drawn instead, so the game still plays. */
-import { color, aiOn, pic } from '../../../kit/index.js';
+import { color, aiOn, pic, clamp } from '../../../kit/index.js';
 import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './painted.js';
 import { createSkyArt, volcanoIn, VCELL, U } from './sky-3d.js';
 import { model } from '../../../kit/3d.js';
@@ -17,7 +17,6 @@ export const SPAWN = [38, 44];
    left or right inside a wide lane (LANE either side of the route, game units); raising or lowering both arms climbs and dives as before. The route leans
    toward a volcano ahead so it passes beside it, and the wonders, rings, fruit and soft clouds are all placed on the route, inside the lane. */
 export const LANE = 9, DRIFT = 6, BEND = 0.3, BEND_LEN = 70, ROUTE_TURN = 0.06, VOLCANO_SIDE = 26;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let ART = null;
 /* Outer World (the owner, 2026-12-13; was Dino Valley, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's

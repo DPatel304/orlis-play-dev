@@ -26,7 +26,7 @@
    end of the rapids (SOFT keeps even a perfect paddler just short of it). In the finale the leader glides in to the dock and finishes at exactly COURSE; the others keep their
    own metres and arrive after them. Most metres wins. */
 import { color, alpha } from './assets/palette.js';
-import { Juice } from './common.js';
+import { Juice, clamp } from './common.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
@@ -148,7 +148,6 @@ export function paddleStep(st, swing, dt){
 
 /* ---------- the layout (screen shares) ---------- */
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };

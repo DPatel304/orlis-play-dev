@@ -22,8 +22,7 @@
    The score is the team's: every child's catches add to one count; the results are one shared stand ("We did it!"). */
 import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, createFx, landSquash, crew, body, blinkAt, riderLeanOf as leanOf,
-  bird, aiOn, drawPic
-} from '../../../kit/index.js';
+  bird, aiOn, drawPic, clamp} from '../../../kit/index.js';
 import { butterfly } from './art.js';
 import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './art.js';
 
@@ -140,7 +139,6 @@ export function timeline(){
 }
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };

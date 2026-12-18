@@ -10,6 +10,7 @@
    Every number below is a starting guess, to be tuned at home on a real webcam (decision 0062). */
 import { color } from '../games/assets/palette.js';
 import { fxState } from '../games/common.js';
+import { clamp } from '../math.js';
 
 export const FEEL = {
   /* smoothing: a One Euro filter on what is drawn. The tracker's own filter (pose.js: 0.7 Hz at rest, + 6 Hz per screen-width/s) and its
@@ -35,7 +36,6 @@ export const FEEL = {
   apartAt: 1.05, apartEase: 0.09
 };
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smooth01 = (t) => t * t * (3 - 2 * t);
 const TAU = 6.2832;
 
