@@ -517,11 +517,6 @@ export const sfx = {
   siren(hi){ blip({ freq: hi ? 880 : 660, dur: 0.42, type: 'triangle', gain: 0.07 }); },
   /* The water landing: a short splashy hiss, called again and again. */
   spray(){ hiss({ dur: 0.16, gain: 0.035, hp: 1800, type: 'bandpass', q: 0.7 }); },
-  /* A flame going out: a falling fizz and a little bell. */
-  sizzle(){
-    hiss({ dur: 0.5, gain: 0.08, hp: 2500, sweep: -1800 });
-    bell(84, ctx().currentTime + 0.05, 0.04, 0.5, master);
-  },
   meow(){
     blip({ freq: 700, to: 1050, dur: 0.18, type: 'triangle', gain: 0.12 });
     blip({ freq: 1050, to: 620, dur: 0.3, type: 'triangle', gain: 0.12, delay: 0.17 });
