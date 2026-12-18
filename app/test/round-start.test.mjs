@@ -93,7 +93,7 @@ test('the song and the music start on GO, not when the card or the round is made
 
 test('play again skips How to play: Ready, Set, GO! over the blurred world; the buttons that mean it say so', () => {
   assert.match(main, /playAgain = againNext; againNext = false/);
-  assert.match(main, /new StartRun\(\{ how: !playAgain,/);
+  assert.match(main, /new StartRun\(\{ how: !playAgain && !viaPicker,/);   /* (and after the song picker, 0193: How to play came before it) */
   assert.equal([...main.matchAll(/againNext = true; toGame\(game\)/g)].length, 2, 'the results stage\'s Play again and the plain results card\'s');
   const again = new StartRun({ how: false, sound: recorder() });
   const { c, t } = words(); again.step(1.0);
@@ -291,13 +291,13 @@ test('the Orlis backdrop is the background (0117): drawn whole and plain (no blu
   const none = new StartRun({ how: true, sound: recorder() }); assert.equal(none.cover, null); assert.deepEqual(log(none), []);
 });
 
-test('main.js wiring of the backdrop (0117): every round takes it (Play again too; not after the song picker, 0192; from the line-up or the join card it fades in first), paints it on the game\'s canvas, then drops the page\'s copy; the live game is drawn only once it starts to fade', () => {
+test('main.js wiring of the backdrop (0117): every round takes it (Play again too; not after the song picker, 0193; from the line-up or the join card it fades in first), paints it on the game\'s canvas, then drops the page\'s copy; the live game is drawn only once it starts to fade', () => {
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
-  /* (0192: the one exception is a round whose way in came through the song picker: the backdrop was there before the picker, and How to play goes over the game's own world, blurred) */
+  /* (0193: the one exception is the round that starts after the song picker: How to play was on the backdrop before the picker, and Ready, Set, GO! goes over the game's own world, blurred) */
   assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker\) launch\.begin\(\{ under: launch\.snapshot\(\), sting: false, hold: 0 \}\);\s*const cover = viaPicker \? null : launch\.takeCover\(\);/);
   assert.match(main, /fromPicker = true;/); assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
   assert.ok(!/playAgain && launch\.el|launch\.release\(\)|fadeFrom/.test(startRound), 'no round goes without it');
-  assert.match(startRound, /new StartRun\(\{ how: !playAgain, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);
+  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), cover \}\)/);   /* (0193: after the song picker, Ready, Set, GO! only: How to play came before it) */
   const tick = main.slice(main.indexOf('if (startEnvNow && start.cover && start.coverAlpha > 0){'), main.indexOf("if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard"));
   assert.ok(tick.indexOf('if (start.coverAlpha < 1) inst.draw(c, W, H);') < tick.indexOf('drawStartWorld(c, W, H, start'), 'the live game goes under the backdrop as it fades');
   assert.ok(tick.indexOf('drawStartWorld(c, W, H, start') < tick.indexOf('launch.drop()'), 'the page\'s copy goes only after the canvas has the same picture');

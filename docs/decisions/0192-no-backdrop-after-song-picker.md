@@ -1,5 +1,5 @@
 # 0192: After the song picker, How to play goes over the game's own world
-Status: Accepted
+Status: Superseded by 0193
 Date: 2026-12-17
 ## Context
 0117 puts every round's start on one plain, light Orlis backdrop. With the song picker (0191) in between, Glow Beats went from the backdrop (loading),
