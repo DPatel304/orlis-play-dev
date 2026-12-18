@@ -56,7 +56,6 @@ export function shapeOf(lm){
   v[6] = side([[L.L_KNEE, L.L_ANKLE], [L.R_KNEE, L.R_ANKLE]], 0.6);
   return v;
 }
-export const dimsOf = (v) => v ? v.filter(Number.isFinite).length : 0;
 
 /* A player's learned shape: { v: means, n: looks counted per dimension, looks, t }. learnShape folds a look in (the mean, then a slow follow). */
 export function learnShape(sig, sample, now){

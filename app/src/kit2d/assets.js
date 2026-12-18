@@ -14,7 +14,7 @@
    Palette by name only. How to add a candidate, and how the previews are made: docs/kit-2d.md, "The asset library".
    The kit's index (index.js) is plain re-exports only (app/test/kit2d.test.mjs), so this file sits beside it and is imported by its own path:
    import { CATALOGUE } from '../kit2d/assets.js'. */
-import { color, alpha, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
+import { color, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
 import { PLAYER_FAVS } from '../tracking/pose-shared.js';
 import popParty from '../games/pop-party/game.js';
 import { Scene } from '../games/pop-party-scene.js';

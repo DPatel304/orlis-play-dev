@@ -14,7 +14,7 @@
    `st.reduced` (the system's reduced-motion setting): the scene is still: a static road with arches standing, no flowing, no streaks, nothing pulsing on the beat.
    Big pictures (the sky, the hills, the road) are baked once with sprite() and laid down; the moving parts (a dozen row lines, a few dozen tiles, a dozen posts, a few arches of bulbs, a few streaks) are
    cheap fills and strokes. Each drawer saves and restores the canvas state, so the transform is left exactly as found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
-import { color, alpha, tone, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, pic, aiOn, beatAt, pulseOf, SOFT, PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR, hexPath } from '../../../kit/index.js';
+import { color, alpha, sprite, themeOn, THEMES, drawLayer, ridgeAt, drawPic, aiOn, beatAt, pulseOf, SOFT, PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR, hexPath } from '../../../kit/index.js';
 export { PAD_R, drawPad, drawCue, cueStep, SNAP_BEATS, CUE_FAR };   /* (the pad moved to the kit, 2026-12-14; the game's own imports of them keep working) */
 
 const TAU = Math.PI * 2;
@@ -130,7 +130,6 @@ export function roadAt(t, grid, reduced = false){
   });
   return { D, s, arches: out, shape: FLAT };
 }
-
 
 /* ---------------------------------------------------------------------------------------------------------------------------- the road's shape
    (Owner, 2026-12-09: the road is completely STRAIGHT and FLAT, no bends and no hills: the pads fly in a straight line down it.) The machinery below (the sideways curvature c and the hill curvature v, integrated twice
@@ -307,7 +306,7 @@ const BZ = new Float32Array(48), BX = new Float32Array(48), BY = new Float32Arra
 function road(c, W, H, rs, b, pk, acc, wild, calm, reduced){
   const sky = H * ROAD.y0, span = H - sky, HW = W * ROAD.half, cx = W / 2, cols = ROAD.cols, NR = ROAD.rows;
   const D = rs.D, fl = Math.floor(D), ph = D - fl, par = ((b.beat % 2) + 2) % 2, fastRows = clamp((rs.s - 1) / 2, 0, 1);
-  const X = (z) => cx + W * sideAt(z), Y = (z) => sky + span * (1 - riseAt(z)) / z;
+  const X = (z) => cx + W * sideAt(z);
   /* the distances sampled, near to far: row boundaries (one every row after the first), a few steps inside the nearest rows, and wide steps far away */
   let n = 0;
   /* (just on a beat the nearest row boundary is at z = 1, and on a hill that is above the bottom of the picture: one more band down to z = 0.8 so the road always runs off the bottom edge) */
@@ -507,42 +506,6 @@ export const PAD_COLS = { pad: 'thing.orange', soft: 'thing.teal', gold: 'ui.gol
    the speed of the glide is the speed of the light. rb { ax, ay, cx, cy, bx, by } in pixels (a quadratic curve), r the pad radius in pixels, o { a 0..1 how far it has appeared, u 0..1 the light's way along it
    (the light waits at the start, then runs), fade 0..1 (1 = gone), hit 0..1 (a lit trail behind the light) }. Things are in object colours: the ribbon is thing.teal with a light of ui.gold and snow. */
 export function ribbonPoint(rb, u){ const v = 1 - u; return { x: v * v * rb.ax + 2 * u * v * rb.cx + u * u * rb.bx, y: v * v * rb.ay + 2 * u * v * rb.cy + u * u * rb.by }; }
-export function drawRibbon(c, rb, r, o){
-  const a = clamp((o.a == null ? 1 : o.a) * (1 - clamp(o.fade || 0, 0, 1)), 0, 1); if (a <= 0.01) return;
-  const N = 30, pts = []; for (let i = 0; i <= N; i++) pts.push(ribbonPoint(rb, i / N));
-  const teal = color('thing.teal'), upto = (u) => { c.beginPath(); const n = Math.max(1, Math.round(clamp(u, 0, 1) * N)); for (let i = 0; i <= n; i++) i ? c.lineTo(pts[i].x, pts[i].y) : c.moveTo(pts[i].x, pts[i].y); };
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  c.globalAlpha = 0.22 * a; upto(1); c.strokeStyle = teal; c.lineWidth = r * 1.5; c.stroke();
-  c.globalAlpha = 0.9 * a; upto(1); c.strokeStyle = INK(); c.lineWidth = r * 0.56; c.stroke();
-  c.globalAlpha = a; upto(1); c.strokeStyle = tone(teal, 'light'); c.lineWidth = r * 0.4; c.stroke();
-  c.globalAlpha = 0.85 * a; upto(1); c.strokeStyle = color('earth.snow'); c.lineWidth = r * 0.1; c.stroke();
-  const m = ribbonPoint(rb, 0.5);                                                                                                  /* (a dot at the middle: the beat between) */
-  c.globalAlpha = 0.9 * a; c.fillStyle = INK(); c.beginPath(); c.arc(m.x, m.y, r * 0.2, 0, TAU); c.fill(); c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(m.x, m.y, r * 0.12, 0, TAU); c.fill();
-  const u = o.u == null ? 0 : clamp(o.u, 0, 1);
-  if (u > 0.01){ c.globalAlpha = 0.8 * a; upto(u); c.strokeStyle = color('ui.gold'); c.lineWidth = r * 0.22; c.stroke(); }
-  const L = ribbonPoint(rb, u);                                                                                                    /* the light */
-  glowScaled(c, 'ui.gold', L.x, L.y, r * 1.7, 0.9 * a);
-  c.globalAlpha = a; c.fillStyle = INK(); c.beginPath(); c.arc(L.x, L.y, r * 0.42, 0, TAU); c.fill();
-  c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(L.x, L.y, r * 0.32, 0, TAU); c.fill();
-  c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(L.x, L.y, r * 0.17, 0, TAU); c.fill();
-  c.restore();
-}
-
-/* a light that runs down the road when a child hits a pad Perfect or Great: a bright band across the road, travelling away toward the horizon in a little under a second. list: [{ k 0..1, hex }] (k the
-   progress); D the road's distance now. Drawn in the same view as the road (so it follows its bends and hills). */
-export const PULSE_S = 0.8;
-export function roadPulses(c, W, H, D, grid, list){
-  if (!list || !list.length) return;
-  const zs = list.map(p => 1 + 11 * Math.pow(clamp(p.k, 0, 1), 1.4)), pts = roadLine(D, grid, zs);
-  c.save(); c.lineCap = 'round';
-  list.forEach((p, i) => {
-    const q = pts[i], k = clamp(p.k, 0, 1), z = zs[i], hw = W * ROAD.half / z, x = W / 2 + q.x * W, y = q.y * H, a = (1 - k) * (k < 0.08 ? k / 0.08 : 1);
-    if (a <= 0.01 || y > H + 4) return;
-    c.globalAlpha = 0.35 * a; c.strokeStyle = p.hex; c.lineWidth = Math.max(6, H * 0.05 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
-    c.globalAlpha = 0.9 * a; c.strokeStyle = color('earth.snow'); c.lineWidth = Math.max(2, H * 0.012 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
-  });
-  c.restore();
-}
 
 /* the hit: a burst in the HITTER's colour (a hex, the player's colour): the pad's own outline ghosting outward, little hexes flying off, the real firework's rays. k 0..1 (0 = the touch). spread < 1 keeps it small in a narrow lane */
 export function hexBurst(c, x, y, R, hex, k, spread = 1){

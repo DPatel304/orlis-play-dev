@@ -6,7 +6,7 @@
    server was out of reach wait in `pending` ({ unlocks: [item], wear: { profileId: wear }, colour: { profileId: favourite } }) and go up when it is back; until then they are laid over what the server last said (applyPending).
    A child's colour (0108) is the favourite on their profile's look (look.colour), one of the five player colours; it is picked in the wardrobe and kept the same way as what they wear. */
 import { ACCESSORIES } from './accessories.js';
-import { PARTS, normalizeLook, storable } from './look.js';
+import { PARTS, storable } from './look.js';
 
 export const SPOTS = ['hat', 'face', 'neck', 'back'];
 export const slotOf = (id) => { const a = ACCESSORIES.find(x => x.id === id); return a ? a.slot : null; };
@@ -25,7 +25,6 @@ export function toggled(wear, item){
   if (w[k] === item) delete w[k]; else w[k] = item;
   return w;
 }
-export const wornCount = (wear) => Object.keys(normWear(wear)).length;
 
 /* The gifts a family can still open: not opened, and not already in the wardrobe. */
 export function giftsLeft(gifts, owned = []){

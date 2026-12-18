@@ -5,7 +5,7 @@
    weave about (swoop, zig-zag, strafe, loop, dive) and pop and vanish when painted (owner: "enemies should die and disappear"), and flick grey crumbs back (0132: a pencil hit by a crumb or bumping a grey eraser pops and is
    back in 2 s with everything kept). At 1:28 the Big Eraser (the halfway boss) stops mid-sky and sways; at 2:24 the Eraser King. One power-up (0134): a green circle
    with a white up-arrow; each one a child catches is a step: faster, faster still, then three dots at a time (gold pips under the pencil). A child's own landed dots charge their Rainbow Burst. No words, no clock. */
-import { color, createScrollGame, PLAYER_COLORS, crew } from '../../../kit/index.js';
+import { color, createScrollGame, PLAYER_COLORS } from '../../../kit/index.js';
 import { splat, rainbowBall, rainbowRings } from './art.js';
 import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips, hearts } from './desk.js';
 
@@ -69,7 +69,6 @@ export const SEGMENTS = [{ t0: 0, place: 'village' }, { t0: 30, place: 'lake' },
 const segAt = (t) => { let k = 0; SEGMENTS.forEach((s, i) => { if (t >= s.t0) k = i; }); return k; };
 export const zoneAt = (w) => SEGMENTS[segAt(w / SCROLL + 2)].place;
 
-const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const wyOf = (g) => g.t * SCROLL;
 export const SPEC = {
   id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,

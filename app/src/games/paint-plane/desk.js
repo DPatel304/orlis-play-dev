@@ -152,13 +152,6 @@ export function crayonStar(c, x, y, r, rot = 0){
   c.save(); c.clip(); c.strokeStyle = alpha('toy.orange', 0.5); c.lineWidth = Math.max(1, UH * 0.003); for (let k = -r; k < r; k += r * 0.18){ c.beginPath(); c.moveTo(x + k, y - r); c.lineTo(x + k + r * 0.4, y + r); c.stroke(); } c.restore();
   face(c, x, y + r * 0.05, r * 0.7, 'happy');
 }
-export function rainbowDrop(c, x, y, r){
-  c.beginPath(); c.moveTo(x, y - r * 1.5); c.bezierCurveTo(x + r * 0.4, y - r * 0.9, x + r, y - r * 0.2, x + r, y + r * 0.2); c.arc(x, y + r * 0.2, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.2, x - r * 0.4, y - r * 0.9, x, y - r * 1.5); c.closePath();
-  const g = c.createLinearGradient ? c.createLinearGradient(x - r, y, x + r, y) : null;
-  if (g && g.addColorStop){ ['toy.red', 'toy.yellow', 'toy.green', 'toy.blue', 'toy.purple'].forEach((n, i) => g.addColorStop(i / 4, color(n))); c.fillStyle = g; } else c.fillStyle = color('toy.blue');
-  c.fill(); edge(c); c.stroke();
-  c.fillStyle = alpha('earth.snow', 0.6); c.beginPath(); c.ellipse(x - r * 0.35, y, r * 0.15, r * 0.28, 0.3, 0, TAU); c.fill();
-}
 
 /* ---------- the power-up (owner: "simpler and more obvious"; icon A of app/tools/paint-plane-powerups-mock.js, decision 0134): a green
    circle with a white up-arrow in a soft gold glow, and three sparkles turning round it. No enemy is round, green or glowing. ---------- */

@@ -13,9 +13,8 @@ export function col(name, tone){
   if (!c){ c = new THREE.Color(color(name, tone)); memo.set(k, c); }
   return c;
 }
-export const lerpCol = (a, b, k) => a.clone().lerp(b, k);
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
 /* a transform from { x, y, z, rx, ry, rz, sx, sy, sz } */
 export function matrixOf(o = {}, out = new THREE.Matrix4()){
   _e.set(o.rx || 0, o.ry || 0, o.rz || 0); _q.setFromEuler(_e);

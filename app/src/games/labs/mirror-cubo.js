@@ -13,7 +13,7 @@
    Players stand in columns, left to right as they stand; one player gets the whole screen. */
 import { pose, MAX_PLAYERS, PLAYER_COLORS } from '../../tracking/pose.js';
 import { color, alpha } from '../assets/palette.js';
-import { A, JOINT, POSE_TARGETS, JitterMeter, DelayMeter, HoldStill, cuboJoints, bodyFromAngles, matchPose, torsoOf, visOf, SEEN } from './mirror-cubo-math.js';
+import { A, JOINT, POSE_TARGETS, JitterMeter, DelayMeter, HoldStill, cuboJoints, bodyFromAngles, matchPose, torsoOf, visOf } from './mirror-cubo-math.js';
 import { drawCubo, drawSilhouette, drawGhost, card, text, font, visColour } from './mirror-cubo-art.js';
 
 export const MODES = [
@@ -253,7 +253,7 @@ class MirrorCubo {
     for (const name of rows){
       const [a, b] = JOINT[name];
       text(c, name, xx, yy, px, { w: 600 });
-      for (const [k, side, cx] of [[a, 'L', c1], [b, 'R', c2]]){ const v = visOf(lm[k]); text(c, v.toFixed(2), cx, yy, px, { col: visColour(v), align: 'right', w: 700 }); }
+      for (const [k, , cx] of [[a, 'L', c1], [b, 'R', c2]]){ const v = visOf(lm[k]); text(c, v.toFixed(2), cx, yy, px, { col: visColour(v), align: 'right', w: 700 }); }
       if (name === 'shoulder' || name === 'hip'){ text(c, '-', c3, yy, px, { col: alpha('shade.card', 0.4), align: 'right' }); text(c, '-', c4, yy, px, { col: alpha('shade.card', 0.4), align: 'right' }); }
       else for (const [side, cx] of [['L', c3], ['R', c4]]){
         const w = sm.read(name + side, this.H), v = w.n < 3 ? null : w.rms;

@@ -15,7 +15,6 @@ import { MOODS, MOOD_TITLES, MADE_TITLE } from './moods.js';
 import { moodItems } from './home-model.js';
 
 export const PER_LINE = 6;
-export const SECTION_IDS = [...MOODS, 'made'];
 
 export function sectionsOf({ pool = [], made = [], played = {}, last = null, season = null, worlds = [] } = {}){
   /* the family's made games with moods (from their recipe, 0098's madeMoods) are in the mood sections too, as well as in Made by us */

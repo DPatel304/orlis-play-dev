@@ -23,7 +23,7 @@ export function buildReport({ build = 'dev', game = '', mode = '', frames = [], 
   lines.push(`frame time: typical ${pct(sorted, 0.5).toFixed(1)} ms, slowest 5% over ${pct(sorted, 0.95).toFixed(1)} ms, slowest 1% over ${pct(sorted, 0.99).toFixed(1)} ms, worst ${sorted[n - 1].toFixed(0)} ms`);
   lines.push(`stutters: ${over(33.4)} frames slower than 30 fps, ${over(50)} slower than 20 fps, ${over(100)} over 100 ms`);
   /* the frame rate in 5-second slices, so a problem at one moment (the storm, a new colour) shows up */
-  const slices = []; let t = 0, k = 0, cnt = 0;
+  const slices = []; let t = 0, cnt = 0;
   for (const f of frames){ t += f; cnt++; if (t >= 5000){ slices.push(Math.round(cnt / (t / 1000))); t = 0; cnt = 0; } }
   if (cnt > 10) slices.push(Math.round(cnt / (t / 1000)));
   lines.push(`frames a second, every 5 s: ${slices.join(' ')}`);

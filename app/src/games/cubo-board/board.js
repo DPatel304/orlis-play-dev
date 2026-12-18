@@ -15,7 +15,6 @@ export const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / 
    before we get fancy with the boards"): 'square' is a plain loop of 16 spaces on a flat meadow; 'meadow' is the full board from the mock-ups (kept for later). */
 export const BOARD_KIND = 'square';
 let LAND = 'meadow';
-export const landOf = () => LAND;
 export const streamX = (Z) => LAND === 'square' ? 999 : 0.45 * Math.sin(Z * 0.35);   /* (the square's meadow has no river: it runs far off the board) */
 const runAt = (X) => RUN - (RUN - RUNL) * sstep(3, 1.6, Math.abs(X - LADX));
 /* the height of the land: the high ground behind the bank (gentle slopes at both ends), flat round the pond, dipping down to the river */

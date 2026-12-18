@@ -61,7 +61,7 @@ function round(picks, { ui = { say: sayBubble, goal: goalBar }, a = assets } = {
 export function makePreview(canvas){
   const c = canvas && canvas.getContext ? canvas.getContext('2d') : null;
   const tucker = cardTucker();
-  let r = null, lastKey = '', age = 0;
+  let r = null, lastKey = '';
   const WARM = 2.2;                                 /* seconds the game has already run when a pick shows it, so it is never an empty screen */
   const start = (picks) => {
     r = round(picks); tucker.reset && tucker.reset();
@@ -78,7 +78,7 @@ export function makePreview(canvas){
     },
     tick(dt){
       if (!r) return;
-      dt = Math.min(0.05, dt || 0.016); age += dt;
+      dt = Math.min(0.05, dt || 0.016);
       r.hand.step(dt, r.play.things); r.play.step(dt, SIZE.w, SIZE.h);
       /* (a round that ends - the preview never does - starts again) */
       if (r.play.over){ const p = r.picks; start(p); }

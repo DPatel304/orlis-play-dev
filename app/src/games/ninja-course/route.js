@@ -66,4 +66,3 @@ export const COURSE = makeCourse({
   /* five moves besides the run, 12 s or more apart (0070 allows three, 30 s apart): the owner's exception for this course */
   newMoves: { extraMax: 5, gap: 12, decision: '0127', reason: 'the owner asked for more moves in Ninja Course (2026-12-08): jump, duck, arms out on the beam, the vine and the climb' }
 });
-export const COURSE_ID = COURSE.id;

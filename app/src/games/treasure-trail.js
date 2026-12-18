@@ -438,7 +438,6 @@ class TreasureTrail {
     const kk = run && !sc.frozen && k > SLIDE ? SLIDE + this.scroll / SPEED : k;
     A.trail(t, kk, { d, speed: SPEED, theme: sc.theme });
     const q = k - SLIDE;                                        /* seconds into the stretch */
-    const near = (at, w) => Math.abs(q - at) < w;
     /* the things at the beats (the low branches are drawn after Pebble, so he goes under them) */
     const things = (part = 'all') => BEATS.forEach((at, h) => {
       const hk = SLIDE + at, x = px + d * (hk - k) * SPEED;

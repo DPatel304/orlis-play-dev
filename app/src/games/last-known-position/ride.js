@@ -217,9 +217,3 @@ export class Ride {
   }
 }
 
-/* Zubu out in the world, rel ahead in lane, standing still (for a
-   picture: the home screen's trailer). */
-export function worldMossy(c, W, H, rel, lane, t){
-  const p = P(lane, rel, W, H);
-  drawZubu(c, p.x, p.y, H * SIZE * p.k, t, {});
-}

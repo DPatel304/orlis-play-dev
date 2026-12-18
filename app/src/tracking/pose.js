@@ -9,7 +9,7 @@ import { tune, onTune } from './tuning.js';
 import { sampleSignature, sigDistance, appearanceCost, blendSignature, CONTEST, REMEMBER_MS, REJOIN_MAX, SAMPLE_EVERY_MS, LEARN_EVERY_MS } from './appearance.js';
 import { pickTargets, mapLandmarksFromCrop, squareRegion, BODY_PER_TORSO } from './zoom.js';
 import { ARMS, BAND_PX, MAX_BAND_CROPS, wristWindow, bodyBlobs, bandsSeen, bandCost, refineWrist, sampleBand, BandLearner, torsoShare, bandWeight, drift, packRange, BAND_MIN_CONF, BAND_MAX_MS } from './bands.js';
-import { handRegion, fitHand, takeRun, newFit, ease, palmFrom, gripNow, pickHands, HAND_PX, HOLD_MS, NEAR } from './hands.js';
+import { handRegion, fitHand, takeRun, newFit, ease, palmFrom, gripNow, pickHands, HAND_PX, NEAR } from './hands.js';
 import { Recorder } from './recorder.js';
 import { steadyFilter, led } from './steady.js';
 import { sureness, quieted } from './unseen.js';
@@ -274,7 +274,6 @@ export const pose = {
     return this._waking;
   },
   async _wake(){
-    const video = this.video;
     try {
       await this._open(this.preferred(), false);
     } catch (e){

@@ -139,10 +139,6 @@ export function dugEarth(c, x, y, w){
   for (const [dx, dy, r] of [[-1.08, 0.1, 0.05], [1.1, -0.05, 0.045], [-0.85, 0.55, 0.035], [0.9, 0.5, 0.04]]){ c.beginPath(); c.ellipse(x + dx * rx, y + dy * ry, r * w, r * w * 0.6, 0, 0, TAU); c.fill(); }
   c.restore();
 }
-/* a soft shadow on the rock's foot (drawn over the rock's lower edge) */
-export function rockShade(c, x, y, w){
-  c.save(); c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(x, y - w * 0.03, w * 0.48, w * 0.06, 0, 0, TAU); c.fill(); c.restore();
-}
 
 /* the burrow's dark mouth behind a rock, seen when a hedgehog is down */
 export function burrow(c, x, y, w){

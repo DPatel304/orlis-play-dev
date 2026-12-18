@@ -3,7 +3,7 @@
 import { color } from '../games/assets/palette.js';
 
 const INK = color('shade.ink'), SKY = color('fav.sky'), VIOLET = color('fav.purple'), GOLD = color('ui.gold'), PINK = color('fav.pink'), RED = color('touch.cherry'),
-  MINT = color('touch.mint'), CLAY = color('earth.clay'), GREY = color('shade.mid'), COAL = color('fur.charcoal'), WHITE = color('earth.snow');
+  CLAY = color('earth.clay'), COAL = color('fur.charcoal'), WHITE = color('earth.snow');
 const svg = (inner) => `<svg viewBox="0 0 64 64" aria-hidden="true">${inner}</svg>`;
 const sw = (w = 3) => `stroke="${INK}" stroke-width="${w}"`;
 

@@ -226,7 +226,6 @@ export function calmSample(c, lm, now, bandIn = null){
   const dtl = iv == null ? 0 : clamp(iv, 0, 0.1);
   c.D = c.looks === 0 ? want : c.D + clamp(want - c.D, -C.delaySlew * dtl, C.delaySlew * dtl);
   const dt = iv == null ? 1 / 30 : iv;
-  const tmp = c.tmp;
   for (let i = 0; i < n; i++){
     const s = c.lms[i], k = lm[i];
     let x = k.x, y = k.y;

@@ -1,7 +1,7 @@
 /* The asset review page's files (server/src/assets-media.gen.js): the pictures and sounds that are real files in the app, for the owner to
    look at and listen to on the server's asset review page (/assets) and write feedback under. The drawn-in-code 2D assets have their own
    module (tools/asset-thumbs.mjs -> assets-catalogue.gen.js); this one carries:
-     - the art slots (src/art/pilot/*.webp, games/pilot-art.js): one asset per slot, with every version (slot~2.webp...) and the games whose
+     - the art slots (src/art/pilot/*.webp, ui/art-slots.js): one asset per slot, with every version (slot~2.webp...) and the games whose
        code names the slot;
      - the songs (src/audio/songs/*.ogg, audio/songs.js), one per game;
      - the recorded cues (src/audio/cues/*.ogg, audio/cues.js).
@@ -57,7 +57,7 @@ const usedBy = (slot) => [...new Set(gameFiles.filter(f => f.text.includes(`'${s
 
 /* ---------- the assets ---------- */
 const rows = [], files = {};
-/* art slots: the slot's own file first, then its tries (as pilot-art.js sorts them) */
+/* art slots: the slot's own file first, then its tries (as art-slots.js sorts them) */
 const slots = {};
 for (const f of list(ART, '.webp')){ const name = f.replace(/\.webp$/, ''); (slots[name.split('~')[0]] ||= []).push(name); }
 for (const v of Object.values(slots)) v.sort((a, b) => (a.includes('~') - b.includes('~')) || a.localeCompare(b, undefined, { numeric: true }));

@@ -16,7 +16,7 @@
 
    Cost: every room is an opaque baked picture copied 1:1 (in two pieces, wall and floor, so a wipe is a plain copy of part); toys are sprites; only the moving things are drawn live (stripes, track, slats, stairs, plank, blanket). */
 import { Playroom as A } from '../../../kit/index.js';
-import { aiOn, pic, drawPic, WAGON } from '../../../kit/index.js';
+import { aiOn, pic, drawPic } from '../../../kit/index.js';
 
 /* Playroom (the owner, 2026-12-12: "tiny dash should be playroom 3d"; room 1's pictures, shared with Toy Works): when its pictures are here, the room's walls are
    the striped wallpaper (its painted skirting on the floor line), its windows the painted window with its curtains, its floor the wooden planks laid in the camera's
@@ -38,7 +38,7 @@ function planks(g, W, P, z0 = -3, z1 = 80){
   }
   void cx; return true;
 }
-import { ZONES, SCENERY, BOX0, BRIDGE, BED, SHELF, BOX, TRACK_S, TOP_GAPS, CITY0, SLIDE } from './route.js';
+import { ZONES, SCENERY, BOX0, BRIDGE, BED, SHELF, BOX, TRACK_S, TOP_GAPS, CITY0 } from './route.js';
 
 const { c, ha, smooth, clamp, lerp, put, putXY, camera, sxP, syP, floorQuad, addPoly, TAU, probe, obj, RR, EL, PG, CEIL, TUNNEL } = A;
 const zone = (id) => ZONES.find(z => z.id === id);
@@ -290,7 +290,6 @@ function woodSeams(c2, P, z){
   for (let Zc = -ph; Zc < 58; Zc += row){ if (Zc < -1.5) continue; for (const [a, b] of [[-60, -A.RUG_X - 0.3], [A.RUG_X + 0.3, 60]]) addPoly(c2, floorQuad(P, a, b, Zc, Zc + 0.16)); }
   c2.fill();
 }
-const veil = (c2, W, H, hex, a) => { if (a > 0.004){ c2.globalAlpha = Math.min(1, a); c2.fillStyle = hex; c2.fillRect(0, 0, W, H); c2.globalAlpha = 1; } };
 
 /* ======================================================================== the floor: start, rug, bridge, city, dash, finish */
 export function stageFloor(c2, W, H, id, S){
@@ -624,11 +623,6 @@ function paintWagon(g, P, part){
     g.font = `700 ${Math.round(0.22 * P.rp * kr)}px Fredoka, Outfit, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c('zone.cream'); g.fillText('TINY EXPRESS', X(0, kr), Y(0.4, kr));
     q([[X(-hw - 0.45, kr), Y(hRear + 0.02, kr)], [X(hw + 0.45, kr), Y(hRear + 0.02, kr)], [X(hw + 0.45, kr), Y(hRear - 0.24, kr)], [X(-hw - 0.45, kr), Y(hRear - 0.24, kr)]], 'zone.curtain');
   }
-}
-/* the train's room laid down with its top edge at row y0 (the slide's landing): the far layer, 1:1 */
-function trainRoomAt(c2, W, H, dx, y0, pan){
-  const tf = roomPic('trainfar', W, H, dx); if (!tf) return;
-  c2.drawImage(tf, TRAIN_PADF + pan, 0, W, H - y0, 0, y0, W, H - y0);
 }
 /* the train ride: the room slides past in flat layers (the far wall pans a little with the track's curve, the furniture layer more, the floor's boards and the window's light go by with the track, the toys beside
    the track slide by, nearer ones faster), the track curves gently, the engine ahead sways on the curve; the wagon is ours. S.turbo (0..1) speeds the floor up and puffs steam. S.out (0..1): the ride ends, the

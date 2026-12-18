@@ -18,7 +18,7 @@
    The path bends (lkp-art.js BEND): gentle curves, and now and then a
    sharp turn - all automatic, nothing for the players to do. A turn swings
    the panorama round. */
-import { P, HORIZON, RUN, BEND, FOG, groundTop } from './art.js';
+import { P, HORIZON, BEND, FOG, groundTop } from './art.js';
 import { vband, vbandIn, scaledTo, sprite, themeOn, aiOn, pic, drawPic, FRAME } from '../../../kit/index.js';
 
 /* Strange Planet (the owner, 2026-12-12: "The last known position should be something referencing another planet or aliens" ... "Strange planet"): when the theme's pictures are here,
@@ -140,7 +140,7 @@ function panorama(W, H, L){
       const [px, py] = pts[k];
       if (!(py < pts[k - 1][1] && py <= pts[k + 1][1])) continue;
       let e = k + 1; while (e < pts.length - 1 && pts[e + 1][1] >= pts[e][1]) e++;
-      const [ex, ey] = pts[e];
+      const [ex] = pts[e];
       c.fillStyle = dark; c.globalAlpha = 0.7;
       c.beginPath(); c.moveTo(px, py); for (let j = k + 1; j <= e; j++) c.lineTo(pts[j][0], pts[j][1]); c.lineTo(ex - (ex - px) * 0.1, HY + 6); c.lineTo(px + (ex - px) * 0.25, HY + 6); c.closePath(); c.fill();
       c.globalAlpha = 0.35; c.beginPath(); c.moveTo(px, py); c.lineTo(px + (ex - px) * 0.25, HY + 6); c.lineTo(px - step * 0.6, HY + 6); c.closePath(); c.fill();
@@ -803,7 +803,7 @@ export const TREE_KINDS = ['pine', 'fir', 'round', 'blossom', 'puff', 'spiral', 
 export const kindOf = (n) => TREE_KINDS[Math.floor(hash(n + 302) * TREE_KINDS.length) % TREE_KINDS.length];
 /* A tree of a kind, its foot at (x, y), s its scale (about 620 s tall). */
 export function treeKind(c, x, y, s, kind, L, haze = 0, n = 0){
-  const col = (k) => mix(k, L.haze, haze), sway = 0;
+  const col = (k) => mix(k, L.haze, haze);
   c.fillStyle = 'rgba(20,15,45,.4)'; c.beginPath(); c.ellipse(x, y, (kind === 'bush' ? 90 : 70) * s, 16 * s, 0, 0, 6.2832); c.fill();
   if (planetOn()){
     /* the painted Strange Planet woods: faded toward the haze with distance, the way the code trees are */

@@ -62,7 +62,7 @@ const fx = (x) => -x * U;
 const fy = (y) => y * U;
 function faceParts(p, look, w, h, d){
   const ink = 'shade.ink', z0 = -d / 2, S = 1;
-  const eyes = (look.face && look.face.eyes) || 'dot', mouth = (look.face && look.face.mouth) || 'smile', extra = look.extra || 'none';
+  const eyes = (look.face && look.face.eyes) || 'dot', mouth = (look.face && look.face.mouth) || 'smile';
   const hw = 0.46 * S, hh = 0.42 * S, er = 0.05 * S, ex = hw * 0.2, shift = -hw * 0.04;
   /* the eyes: tall ovals with a shine (dot, wide), arcs (happy, the winking eye), lines (sleepy) */
   for (const s of [-1, 1]){

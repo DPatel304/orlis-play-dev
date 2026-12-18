@@ -56,7 +56,7 @@ export function boat(c, x, y, s, tint, { paddle = 0, tilt = 0, t = 0, mini = fal
   /* the rider leans toward the side being paddled (a little), the head follows */
   const a = clamp(paddle, -1, 1), sw = a * PADDLE.swing, cs = Math.cos(sw), sn = Math.sin(sw), sy = PADDLE.shaftY, L = PADDLE.half;
   const lx = -L * cs, ly = sy + L * sn, rx = L * cs, ry = sy - L * sn;
-  const hip = { x: 0.0, y: 0.13 }, shx = a * 0.025 + lean * 0.02;
+  const shx = a * 0.025 + lean * 0.02;
   /* the back: a snow-white life vest with the player's colour on its straps, soft round shoulders */
   c.save(); c.translate(shx, 0); c.rotate(a * 0.12);
   c.beginPath(); c.moveTo(-0.115, 0.2); c.quadraticCurveTo(-0.15, 0.04, -0.1, -0.03); c.quadraticCurveTo(0, -0.07, 0.1, -0.03); c.quadraticCurveTo(0.15, 0.04, 0.115, 0.2); c.quadraticCurveTo(0, 0.24, -0.115, 0.2); c.closePath();

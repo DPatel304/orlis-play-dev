@@ -422,7 +422,7 @@ class PipsWayHome {
   /* the choice cards over the ways (at the igloos, over the ones not yet opened) */
   _cards(t, LW){
     const n = this.here, picked = this.phase === 'picked', pin = clamp(this.pt / SETTLE, 0, 1), idle = !picked && this.t - this.lastVoteAt >= IDLE_HINT;
-    const three = n.kind === 'find', xs = three ? A.WAY3 : A.WAY2, open = this.openWays, ctx = this._ctx;
+    const three = n.kind === 'find', xs = three ? A.WAY3 : A.WAY2, open = this.openWays;
     xs.forEach((wx, k) => {
       if (!open[k]) return;
       const votes = []; if (!picked) for (const i of this.present) if (this.vote[i] === k) votes.push(PLAYER_COLORS[i]);

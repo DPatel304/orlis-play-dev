@@ -64,7 +64,6 @@ function mmss(t){
   const x = Math.round(t * 10) / 10, m = Math.floor(x / 60), sec = x - m * 60;
   return m + ':' + (sec < 10 ? '0' : '') + (Number.isInteger(sec) ? sec : sec.toFixed(1));
 }
-export const fmtTime = mmss;
 const r1 = (x) => Math.round(x * 10) / 10;
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
 const by = (k) => (a, b) => a[k] - b[k];

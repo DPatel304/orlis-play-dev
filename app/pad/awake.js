@@ -27,4 +27,3 @@ export function keepAwake(doc = document) {
   } catch { /* a phone that refuses just sleeps */ }
   return done;
 }
-export function stopAwake() { try { if (video) { video.pause(); video.remove(); video = null; } } catch { /* nothing */ } }

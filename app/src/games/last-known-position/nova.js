@@ -14,8 +14,6 @@ const mk = (w, h) => {
   const cv = document.createElement('canvas'); if (!cv.getContext) return null;
   cv.width = Math.max(1, w); cv.height = Math.max(1, h); return cv.getContext('2d') ? cv : null;
 };
-function rg(c, x, y, r0, r1, stops){ const g = c.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; }
-function lg(c, x0, y0, x1, y1, stops){ const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; }
 
 /* Her portrait, 600 x 600, drawn in a graphic-novel style (flat colour,
    a hard shadow down one side, ink, halftone), after the reference
@@ -316,8 +314,6 @@ const art = () => {
   if (PORTRAIT === undefined || (!PAINTED && pic('nova-portrait'))){ PAINTED = !!pic('nova-portrait'); PORTRAIT = portrait(); FEEDS.clear(); }
   return PORTRAIT;
 };
-/* (the portrait itself, for previews) */
-export const novaPortrait = art;
 
 /* The feed, built for a box size: three colour-split copies of her (red,
    green, blue), so the split costs three draws a frame; and a few frames

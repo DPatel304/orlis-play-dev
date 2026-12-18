@@ -225,7 +225,7 @@ export function crocH(c, x, y, s, { t = 0, pose = 0 } = {}){
     onBody(pts, rad){
       const p = pts[8], r = rad(0.3);
       c.save(); c.translate(p.x - 0.0, p.y - r * 0.95 + hop); c.rotate(Math.sin(t * 2.4) * 0.03);
-      const B = () => G(), BS = () => color('meadow.fresh');
+      const B = () => G();
       /* baby tail wagging */
       c.beginPath(); c.moveTo(-0.06, 0.04); c.quadraticCurveTo(-0.14, 0.05 + Math.sin(t * 6) * 0.025, -0.17, -0.03 + Math.sin(t * 6) * 0.03); c.quadraticCurveTo(-0.11, 0.0, -0.06, -0.02); c.closePath(); c.fillStyle = B(); c.fill(); edge(c, LW * 0.9);
       /* baby body, a round tummy */

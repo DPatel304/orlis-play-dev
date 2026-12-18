@@ -30,9 +30,9 @@
 
    How much is worn is kept on a coarse grid (GRID), a wear count for each cell; the layers are drawn on offscreen canvases that are rubbed out cell by
    cell as the counts rise. */
-import { color, alpha, tone, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Avatars, L, createFx, MomentSlot, drawTheme, themeOn } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Avatars, L, createFx, MomentSlot, drawTheme, themeOn } from '../../../kit/index.js';
 import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './covers.js';
-import { PICS, PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './pictures.js';
+import { PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './pictures.js';
 import { whatIsIt, gallery, galleryMetrics, doubleGlow } from './fx.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */

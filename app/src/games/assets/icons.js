@@ -514,7 +514,6 @@ def('player', 'Player', 'person people', (c, s) => {
    screen is a real hole (even-odd), so whatever is behind shows through. */
 /* ---------- the rest of the old emoji pieces, painted (decision 0041): animals, food, nature, things ---------- */
 const stroke2 = (c, s, col, w, draw) => { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = s * (w + 0.07); draw(); c.stroke(); c.strokeStyle = col; c.lineWidth = s * w; draw(); c.stroke(); };
-const rays = (c, s, x, y, r0, r1, n, w = 0.03, a0 = 0) => { c.lineWidth = s * w; c.strokeStyle = INK; c.lineCap = 'round'; for (let i = 0; i < n; i++){ const a = a0 + i * Math.PI * 2 / n; c.beginPath(); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.stroke(); } };
 const cheeks = (c, s, y, dx) => { c.save(); for (const sx of [-1, 1]){ ell(c, sx * s * dx, y * s, s * 0.05, s * 0.03)(); wash(c, pal('touch.bubblegum'), 0.45); } c.restore(); };
 const whisk = (c, s, x, y, len = 0.18) => { c.lineWidth = s * 0.02; c.strokeStyle = INK; c.lineCap = 'round'; for (const sx of [-1, 1]) for (const d of [-0.03, 0.04]){ c.beginPath(); c.moveTo(sx * x * s, y * s + d * s); c.lineTo(sx * (x + len) * s, y * s + d * s * 3); c.stroke(); } };
 const pink = pal('touch.bubblegum', 'light');

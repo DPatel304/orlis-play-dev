@@ -122,7 +122,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   const reader = new BodyReader(), jumps = new JumpWatch(HOP), dwell = new Dwell(HOLD), meterDwell = new Dwell(METER_HOLD), comfort = new Comfort();
   let touch = [], layer = null, ui = {}, pops = [], lastHip = null, moving = 0, flying = [];
   let nameShow = 0, nameGoal = 0, nameIxSeen = 0, toldLine = '', zone = comfort.z, holding = null, riseAt = 0, count = null, namedCards = new Set();
-  let handsNow = [], meterY = null, lastMeterStop = null;
+  let handsNow = [], lastMeterStop = null;
   let holdWorld = 0;                       /* (the clock until which the world is still drawn after the flow goes back to the start: the landing fades in over it) */
   const par = { ph: 0, goal: null, page: 0, pageT: 0 };
   /* Cubo: where he stands (a share of the box's width), and what he is doing */
@@ -240,7 +240,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       if (ghost){ old.remove(); ghost.appendChild(old); old.classList.add('out'); root.parentNode.appendChild(ghost); setTimeout(() => ghost.remove(), FADE * 1000 + 30); } else old.remove();
     }
     touch = []; ui = {}; dwell.reset(); dwell.block(); meterDwell.reset(); meterDwell.block(); lock = LOCK; lastHip = null; moving = 0; flying = []; holding = null;
-    namedCards = new Set(); meterY = null; lastMeterStop = null; par.goal = null; par.ph = 0; par.page = 0; par.pageT = 0;
+    namedCards = new Set(); lastMeterStop = null; par.goal = null; par.ph = 0; par.page = 0; par.pageT = 0;
     root.setAttribute('data-locked', '');
     root.setAttribute('data-step', st.step);
     onStep(st.step, was);
@@ -647,14 +647,13 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       if (hand && mb && lock <= 0){
         const cur = lastMeterStop ?? st.picks[st.q];
         const i = meterStop(hand.y, mb.top, mb.bottom, ui.stops.length, cur);
-        meterY = hand.y;
         if (i !== lastMeterStop || i !== st.picks[st.q]){ lastMeterStop = i; if (i !== st.picks[st.q]){ sfx.tick(); dispatch({ t: 'meter', i }); } }
         const d = meterDwell.step(dt, i);
         ui.mpill.style.setProperty('--dw', `${Math.round(d.progress * 100)}%`);
         holding = d.progress > 0 && !d.fired ? { x: hand.sx, y: hand.sy, k: d.progress } : null;
         if (holding && clock >= riseAt){ riseAt = clock + RISE_EVERY; sfx.rise?.(d.progress); }
         if (d.fired){ holding = null; sfx.select(); pops.push({ x: hand.x, y: hand.y, t: 0 }); sfx.pop?.(); dispatch({ t: 'set' }); meterDwell.block(); }
-      } else if (!hand){ meterY = null; lastMeterStop = null; meterDwell.step(dt, null); ui.mpill.style.setProperty('--dw', '0%'); }
+      } else if (!hand){ lastMeterStop = null; meterDwell.step(dt, null); ui.mpill.style.setProperty('--dw', '0%'); }
     }
     if (st.step === 'name'){
       if (st.nameIx !== nameIxSeen){

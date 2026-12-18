@@ -36,8 +36,6 @@ const UNUSED = (n) => 2 + Math.max(1, n);
 const EVERY = [3.5, 5], FIRST = 1.6, STARTERS = 3;
 /* the finale: in the last FINALE seconds the blocks come this much quicker (the share of the usual wait) */
 export const FINALE = 15, FINALE_EVERY = 0.75;
-/* a held block may not go quicker than this (picture heights a second): it is heavy */
-const HEAVY = 1.6;
 /* the feel of a block (drawing only, nothing here changes what counts): how hard it squashes as it lands (landSquash's power, by landing speed), and the
    new-height marker: a gold badge with the height pops up on the top block each time the tallest thing gets taller (from 2 blocks), for MARK.life seconds */
 export const LAND = { squash: 0.55, fast: 0.6 };
