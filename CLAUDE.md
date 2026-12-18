@@ -20,6 +20,11 @@ then BACKLOG.md. If a decision changes, write a new record that supersedes the o
 **How we work (owner, 2026-11-21):** the owner talks only to Opus. Opus designs, reviews and decides; it hands well-specified build
 packages to Sonnet 5.5 helper agents (brief from `docs/handoff-sonnet.md` plus the package), reviews their work, and reports to the owner.
 
+**Clean, short code (owner, 2026-12-18):** write the shortest clear version. If something can be done in 10 lines instead of
+50, do it in 10. Reuse what the kit and shared helpers already have instead of writing a new copy; delete code nothing uses
+instead of keeping it "just in case"; no copy-pasted blocks that differ by a number (make a table or a small function).
+Short never beats clear: no clever one-liners a reader has to untangle, and never change how a game looks or plays to save lines.
+
 **How changes land (0139):** never push to main. One short-lived branch and pull request per change, auto-merge on; the tests and
 the Owner OK check decide. Big or risky changes wait for the owner's yes. See `docs/branching.md`.
 **Safeguards (2026-12-13):** games are fenced (own folder + kit only; App tests), every PR plays Home and every game ("Games and Home"

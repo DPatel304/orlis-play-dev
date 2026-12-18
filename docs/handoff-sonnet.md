@@ -19,9 +19,11 @@ You are building parts of Orlis from written specs. Opus designs and reviews; yo
   question in `docs/notes-for-opus.md` (date, package, question, your suggestion), tell the owner, and pick a different package.
 - Keep to the spec's names and message shapes; if you must add a field, add it to the spec in the same commit and note it for Opus.
 - Capture stills at devicePixelRatio 2 as well as 1 (`--dpr 2` on `app/tools/screen-tour.mjs` and `app/tools/round-capture.mjs`, which also prints "transform drift frames"; `deviceScaleFactor: 2` in your own scripts): most Windows TVs and laptops run at 125 to 200 %, and drawing bugs that only show there hid for months (`docs/rocket-race-pip/`, `docs/dpr-sweep/`). A canvas draw must leave the transform as it found it (`app/test/dpr-transform.test.mjs` checks every game).
+- **Clean, short code** (owner, 2026-12-18; see `CLAUDE.md`): the shortest clear version, reuse the kit and shared helpers
+  instead of new copies, delete what nothing uses. If it can be 10 lines instead of 50, make it 10.
 - Kid-friendly, few words, big touch targets on phones; nothing visually questionable.
 - Report faithfully: what you ran, what passed, what you could not test (for example a real iPhone).
-- Commit and push to `main` after each package (or a meaningful part of one). Commit messages end with
+- Never push to `main`: one short-lived branch and pull request per package (or a meaningful part of one), auto-merge on (0139, `docs/branching.md`). Commit messages end with
   `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and the session line the harness gives you.
 
 ## Pointers
