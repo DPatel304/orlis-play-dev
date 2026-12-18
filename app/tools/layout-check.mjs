@@ -36,7 +36,7 @@ async function toGo(g){
   for (let t = 0; t < 30000 && !(await s.page.evaluate(() => window.__mode && window.__mode() === 'menu')); t += 100) await s.run(100);
   await s.page.evaluate(async (id) => { const m = await import('/src/games/index.js'); window.__go.toGame(m.byId(id)); }, g.id);
   let reached = false;
-  for (let t = 0; t < 60000 && !reached; t += 100){ reached = await s.page.evaluate(() => window.__mode() === 'play' && !!window.__round() && !window.__start()); if (!reached) await s.run(100); }
+  for (let t = 0; t < 60000 && !reached; t += 100){ reached = await s.page.evaluate(() => { if (window.__mode() === 'songs'){ const sc = window.__scene(); if (sc && sc.pick) sc.pick(); } return window.__mode() === 'play' && !!window.__round() && !window.__start(); });   /* (a song picker: its first song, as a child would) */ if (!reached) await s.run(100); }
   if (!reached){ await s.ctx.close().catch(() => {}); throw new Error('never got past How to play and GO'); }
   return s;
 }

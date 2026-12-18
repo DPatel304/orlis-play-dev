@@ -26,6 +26,10 @@ export const SONGS = {
   'leaf-pile': { src: new URL('./songs/leaf-pile.ogg', import.meta.url).href, ...SONG_DATA['leaf-pile'] },
   /* Glow Beats' (a Labs rhythm game): an original kids' dance-pop song, 120 bpm, sections Intro / Hook / Build / Drop / Breakdown / Build 2 / Final drop / Ending; the game's chart lands on its beat grid */
   'glow-beats': { src: new URL('./songs/glow-beats.ogg', import.meta.url).href, ...SONG_DATA['glow-beats'] },
+  /* Glow Beats' two more (the owner, 2026-12-17: "Can you create 2 more songs for me?"): the same 90 s, 120 bpm and eight sections as 'glow-beats', so its dance lands on them beat for beat.
+     Sky High: euphoric piano house, a female lead. Moon Bounce: bouncy electro house, a male lead (docs/songs/glow-*.plan.json). They play only when picked in Glow Beats' song picker. */
+  'glow-sky-high': { src: new URL('./songs/glow-sky-high.ogg', import.meta.url).href, ...SONG_DATA['glow-sky-high'] },
+  'glow-moon-bounce': { src: new URL('./songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
   /* Ninja Course's (a Labs course game): an upbeat action instrumental, no vocals, no sections, no beat sync (as Leaf Pile, 0084); the round ends at the finish line and the song stops with it */
   'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'] },
   /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
@@ -49,7 +53,16 @@ const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => 
 export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
 
 /* A game's song: its own, else one it borrows, else its theme's (theme: the game's `theme`, optional). */
-export const songFor = (gameId, theme) => Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : themeSong(theme);
+/* A SONG PICKED for a game (the owner, 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs"). A game that lists `songs` in its metadata
+   gets the song picker (ui/song-picker.js) before its round; the shell records the pick here, so the song player opens and starts the picked song, and the game reads it (pickedSong) when it is made.
+   A pick is any registered song (SONGS); an unknown id is ignored. clearPick goes back to the game's own song. */
+const PICKS = new Map();
+export function pickSong(gameId, songId){ if (Object.hasOwn(SONGS, songId)) PICKS.set(gameId, songId); else PICKS.delete(gameId); return PICKS.get(gameId) || null; }
+export const pickedSong = (gameId) => PICKS.get(gameId) || null;
+export const clearPick = (gameId) => { PICKS.delete(gameId); };
+/* a song by its own id (a game that plays several songs reads each one's grid) */
+export const songById = (songId) => Object.hasOwn(SONGS, songId) ? SONGS[songId] : null;
+export const songFor = (gameId, theme) => PICKS.has(gameId) ? SONGS[PICKS.get(gameId)] : Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : themeSong(theme);
 export const hasSong = (gameId, theme) => !!songFor(gameId, theme);
 
 /* How far (seconds) the song may drift from the game's clock before it is moved back in step. */
@@ -59,6 +72,8 @@ export const SETTLE = 0.5;
 
 /* How far the song is turned down while a cue speaks over it (a share of its level), and how far a cue may drift from the game's clock before it is moved back. */
 export const DUCK = 0.5, CUE_DRIFT = 0.2;
+/* the song picker's preview plays a little under the app's volume */
+export const PREVIEW_LEVEL = 0.8;
 
 export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen = true } = {}){
   let el = null, id = null, song = null /* the song loaded */, wanted = false /* start() was asked and not stopped */, paused = false, failed = false;
@@ -74,7 +89,10 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     if (el){ try { el.volume = cueNow ? k * DUCK : k; } catch (e) {} }          /* (the music is turned down under a cue) */
     for (const c of cues.values()){ try { c.volume = k; } catch (e) {} }
     for (const c of shots.values()){ try { c.volume = k; } catch (e) {} }
+    if (pv){ try { pv.volume = k * PREVIEW_LEVEL; } catch (e) {} }
   };
+  /* a song's preview on the song picker (ui/song-picker.js): a few seconds of its hook, on its own element, at the app's volume a little down; never tied to a round */
+  let pv = null;
   const dropCues = () => {
     for (const c of cues.values()){ try { c.pause(); } catch (e) {} }
     cues.clear(); cueNow = null;
@@ -184,6 +202,23 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
         return true;
       } catch (e) { return false; }
     },
+    /* The song picker's preview: the song `songId` from `from` seconds (its hook), now. The one before stops. Silent and harmless when it can't play. */
+    preview(songId, from = 8){
+      this.stopPreview();
+      const s = songById(songId);
+      if (!s) return false;
+      try {
+        const a = makeAudio(s.src);
+        a.preload = 'auto'; a.loop = false; pv = a; level();
+        const seek = () => { try { if (a.currentTime < from - 0.5) a.currentTime = from; } catch (e) {} };
+        a.addEventListener('loadedmetadata', seek); seek();
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+        return true;
+      } catch (e) { pv = null; return false; }
+    },
+    stopPreview(){ if (pv){ try { pv.pause(); } catch (e) {} pv = null; } },
+    get previewing(){ return !!pv; },
     pause(){ if (!wanted || paused) return; paused = true; if (el){ try { el.pause(); } catch (e) {} } if (cueNow){ try { cueNow.pause(); } catch (e) {} } },
     resume(){ if (!wanted || !paused) return; paused = false; play(); if (cueNow){ try { const p = cueNow.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
     stop(){ wanted = false; paused = false; resyncs = 0; drop(); dropCues(); id = null; song = null; failed = false; },

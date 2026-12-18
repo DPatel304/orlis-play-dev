@@ -23,10 +23,10 @@
      Ending 82-90     eight moves in a row (sides x4, up x2, down x2), the last lands at 87 s, the celebration
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
-import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songFor, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars, reaches } from '../../../kit/index.js';
+import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songById, pickedSong, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars, reaches } from '../../../kit/index.js';
 import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, drawSnake } from './glow-party.js';
 
-const SONG = songFor('glow-beats');
+const SONG = songById('glow-beats');
 const at = (section) => SONG.sections[section].t0;
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -93,12 +93,12 @@ export function rate(dt){
 }
 
 /* where a flying pad is: the share of the way (and of the size) e, at time t, of a pad that lands on `beatT` (constant speed from the far end of the road; exactly 1 from its beat on) */
-export const padFlight = (t, beatT) => flightE(t, beatT - FLIGHT_S, FLIGHT_S);
+export const padFlight = (t, beatT, P = null) => P ? flightE(t, beatT - P.flightS, P.flightS) : flightE(t, beatT - FLIGHT_S, FLIGHT_S);
 /* the snake hold's shape at time t: its head's flight share eH, the end of its tail eT, and the flight shares of the marks (every half beat of the tube) that flow in with it */
-export function snakeAt(t, beatT){
-  const t0 = beatT - FLIGHT_S, marks = [];
-  for (let j = 0; j <= HOLD_BEATS * 2; j++) marks.push(flightE(t, t0 + j * SPB / 2, FLIGHT_S));
-  return { eH: flightE(t, t0, FLIGHT_S), eT: flightE(t, t0 + HOLD_S, FLIGHT_S), marks };
+export function snakeAt(t, beatT, P = null){
+  const fs = P ? P.flightS : FLIGHT_S, spb = P ? P.spb : SPB, hs = P ? P.holdS : HOLD_S, t0 = beatT - fs, marks = [];
+  for (let j = 0; j <= HOLD_BEATS * 2; j++) marks.push(flightE(t, t0 + j * spb / 2, fs));
+  return { eH: flightE(t, t0, fs), eT: flightE(t, t0 + hs, fs), marks };
 }
 
 /* ---------- the chart ----------
@@ -128,12 +128,13 @@ export const DANCE = [
 ];
 const DANCE_MOVE = { up: 'high', down: 'low', left: 'farL', right: 'farR', sides: 'sides' };
 const DANCE_HOLD = { holdUp: 'high', holdDown: 'low' };
-const CHART = (() => {
+/* lays a dance (phrases) on a song's beat grid (bt: the time of beat k) */
+function layDance(dance, bt){
   const out = []; let k = DANCE_START;
-  for (const [name, n, gap = MOVE_GAP] of DANCE){
+  for (const [name, n, gap = MOVE_GAP] of dance){
     if (name === 'rest'){ k += n; continue; }
     for (let i = 0; i < n; i++){
-      const base = { beat: k, beatTime: beatTime(k) };
+      const base = { beat: k, beatTime: bt(k) };
       if (DANCE_HOLD[name]){
         for (const spot of MOVES[DANCE_HOLD[name]].spots) out.push({ ...base, move: DANCE_HOLD[name], spot, pair: null, hold: true, beats: HOLD_BEATS });
         k += HOLD_BEATS + MOVE_GAP;
@@ -145,9 +146,59 @@ const CHART = (() => {
     }
   }
   return out.sort((a, b) => a.beatTime - b.beatTime || SPOTS.findIndex(s => s[0] === a.spot) - SPOTS.findIndex(s => s[0] === b.spot));
-})();
+}
+const CHART = layDance(DANCE, beatTime);
 export function buildChart(){ return CHART.map(e => ({ ...e })); }
 export const CELEBRATE_AT = 87.6;
+
+/* ---------- the songs (the song picker, owner 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs") ----------
+   The shell shows the picker (ui/song-picker.js) for a game that lists `songs`, and the game is made with the picked one (create(n, { song })). A song with Glow Beats' shape (eight sections, 120 bpm: 'glow-beats',
+   'glow-sky-high', 'glow-moon-bounce') gets the owner's dance beat for beat, and its surprises on its own sections. Any other song (another game's or a theme's) gets the same chart SNAPPED to its own beat grid
+   (snapChart: every pad at the nearest beat to its time in Glow Glow), and its surprises at Glow Beats' section times.
+*/
+export const SONG_LIST = [
+  { id: 'glow-beats', name: 'Glow Glow', colour: 'thing.orange' },
+  { id: 'glow-sky-high', name: 'Sky High', colour: 'touch.skyBlue' },
+  { id: 'glow-moon-bounce', name: 'Moon Bounce', colour: 'touch.grape' },
+  { id: 'pop-party', name: 'Bubble Pop', colour: 'touch.lagoon' },
+  { id: 'keep-it-up', name: 'Bounce Along', colour: 'touch.bubblegum' }
+].filter(e => songById(e.id));
+/* (Only 120 bpm songs: the owner's dance sits exactly on the pacing rules' edges (a move 5 s apart, surprises 10 and 15 s apart), so a song at another tempo, whose beats fall up to half a beat away,
+   breaks them. Neon Night (118), Summer (105), Winter (92) and Ninja Course (153) were tried (2026-12-17); a slower or faster song needs a dance of its own.) */
+const PART_TIMES = SONG.sections.map(s => s.t0);
+/* the owner's chart moved onto another song's grid: every pad keeps its time to the nearest beat of that song, so the dance keeps its pacing (a move about every second, the holds and surprises where they were) */
+export function snapChart(spb, firstBeat){
+  /* each beat of the chart (a move's pair or a double hold lands together) goes to the beat just before or just after its time, whichever keeps its gap from the beat before closest to Glow Glow's (rather shorter than longer)
+     (the pacing rules count the gaps), a little weighted to staying near its own time */
+  const out = [], kOf = new Map(); let prevT = null, prevK = null;
+  for (const e of CHART){
+    if (!kOf.has(e.beat)){
+      const x = (e.beatTime - firstBeat) / spb, lo = Math.floor(x + 1e-9), cands = [lo, lo + 1];
+      const gapErr = (k) => prevK == null ? 0 : (k - prevK) * spb - (e.beatTime - prevT), cost = (k) => Math.max(3 * gapErr(k), -gapErr(k)) + 0.5 * Math.abs(k - x) * spb;   /* (a longer gap costs three times a shorter one: the pacing rules cap the gaps) */
+      const k = cands.filter(k => prevK == null || k > prevK).sort((a, b) => cost(a) - cost(b))[0] ?? prevK + 1;
+      kOf.set(e.beat, k); prevT = e.beatTime; prevK = k;
+    }
+    const k = kOf.get(e.beat);
+    out.push({ ...e, beat: k, beatTime: +(firstBeat + k * spb).toFixed(4), pair: e.pair == null ? null : k });
+  }
+  return out;
+}
+const PLANS = new Map();
+/* everything that depends on the song, for one song (cached): the grid, the chart, the surprises, the goal */
+export function planFor(songId = 'glow-beats'){
+  const song = songById(songId) || SONG, id = song === SONG ? 'glow-beats' : songId;
+  if (PLANS.has(id)) return PLANS.get(id);
+  const spb = 60 / song.bpm, bt = (k) => +(song.firstBeat + k * spb).toFixed(4);
+  const shaped = song.sections && song.sections.length === SONG.sections.length && Math.abs(song.bpm - SONG.bpm) < 1;
+  const parts = shaped ? song.sections.map(s => s.t0) : PART_TIMES, at = (i) => parts[i];
+  const chart = id === 'glow-beats' ? CHART : shaped ? layDance(DANCE, bt) : snapChart(spb, song.firstBeat);
+  const celebrateAt = id === 'glow-beats' ? CELEBRATE_AT : +(chart[chart.length - 1].beatTime + 0.6).toFixed(3);
+  const maxPerChild = chart.reduce((s, e) => s + (e.hold ? HOLD_POINTS : POINTS.perfect), 0);
+  const plan = Object.freeze({ id, song, round: song.secs, spb, flightS: FLIGHT_BEATS * spb, holdS: HOLD_BEATS * spb, at, chart, celebrateAt, schedule: scheduleOf(at, celebrateAt), zones: zonesOf(at, song.secs),
+    maxPerChild, goalPerChild: Math.round(maxPerChild * 0.4 / 5) * 5 });
+  PLANS.set(id, plan);
+  return plan;
+}
 
 /* the move a pad asks of the child (a move card's name): the far reaches are the lean, HIGH and LOW are reach */
 export const moveOf = (ev) => ev.move === 'farL' || ev.move === 'farR' || ev.move === 'sides' ? 'lean' : 'reach';
@@ -155,39 +206,43 @@ export const moveOf = (ev) => ev.move === 'farL' || ev.move === 'farR' || ev.mov
 export const MAX_PER_CHILD = CHART.reduce((s, e) => s + (e.hold ? HOLD_POINTS : POINTS.perfect), 0);
 
 /* ---------- the schedule: the surprises (the times are the song's sections; the holds are the rest) ---------- */
-export const SCHEDULE = [
+const scheduleOf = (at, celebrateAt) => [
   { at: at(1) / 2, kind: 'lights' },                       /* the party starts: the road and the string lights come up */
   { at: at(2), kind: 'road', pace: false },            /* the road lights up ahead: the arches start */
   { at: at(3), kind: 'drop', pace: false },                         /* the rush: confetti, a boom */
   { at: at(4), kind: 'moon' },                         /* the moon and the stars come out */
   { at: at(5), kind: 'tunnel', pace: false },          /* a tunnel of arches */
   { at: at(6), kind: 'fireworks' },
-  { at: CELEBRATE_AT, kind: 'celebrate' }
+  { at: celebrateAt, kind: 'celebrate' }
 ];
+export const SCHEDULE = scheduleOf(at, CELEBRATE_AT);
 /* the pacing checker's timeline (src/games/pacing.js, the short-round profile of 0079), made from the chart: an action is an ASK (a phrase of pads: the first pad of a new move, or one every 3 s), cued 2 s ahead
    (the move card and the pads flying in); every scheduled surprise and every hold is a surprise. Zones are 25-35 s, the finale is the ending. */
-export const ZONES = [
+const zonesOf = (at, round) => [
   { id: 'warm-up', t0: 0, t1: at(3), kind: 'zone', energy: 'warm' },
   { id: 'the-party', t0: at(3), t1: at(5), kind: 'zone', energy: 'peak' },
   { id: 'the-finish-line', t0: at(5), t1: 83, kind: 'zone', energy: 'peak' },
-  { id: 'big-finish', t0: 83, t1: ROUND, kind: 'finale', energy: 'finale' }
+  { id: 'big-finish', t0: 83, t1: round, kind: 'finale', energy: 'finale' }
 ];
-export function actions(){
+export const ZONES = zonesOf(at, ROUND);
+export function actions(chart = CHART){
   const acts = []; let lastT = -9, lastMove = null;
-  for (const ev of buildChart()){
+  for (const ev of chart){
     if (acts.length && ev.beatTime === acts[acts.length - 1].t) continue;
     const move = moveOf(ev), gap = ev.beatTime - lastT;
     if (gap >= 3 - 1e-6 || (move !== lastMove && gap >= 2 - 1e-6)){ acts.push({ t: ev.beatTime, move }); lastT = ev.beatTime; lastMove = move; }
   }
   return acts;
 }
-export function timeline(){
+export function timeline(songId){
+  const P = songId ? planFor(songId) : null, chart = P ? P.chart : CHART, sched = P ? P.schedule : SCHEDULE, zones = P ? P.zones : ZONES, secs = P ? P.round : ROUND;
   const moments = [], cues = [];
-  for (const a of actions()){ moments.push({ t: a.t, move: a.move, kind: 'action' }); cues.push({ t: +(a.t - 2).toFixed(3), move: a.move }); }
-  for (const s of SCHEDULE) if (s.pace !== false) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
-  for (const e of CHART) if (e.hold && e.spot === MOVES[e.move].spots[0]) moments.push({ t: e.beatTime, move: 'hold', kind: 'surprise' });   /* (a double hold is one surprise) */
+  /* (times to the hundredth: a song's measured tempo is a hair off 120 bpm, and ten beats must still read as the 5 s they are) */
+  for (const a of actions(chart)){ const t = +a.t.toFixed(2); moments.push({ t, move: a.move, kind: 'action' }); cues.push({ t: +(t - 2).toFixed(3), move: a.move }); }
+  for (const s of sched) if (s.pace !== false) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
+  for (const e of chart) if (e.hold && e.spot === MOVES[e.move].spots[0]) moments.push({ t: e.beatTime, move: 'hold', kind: 'surprise' });   /* (a double hold is one surprise) */
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
-  return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: ['lean'] }, cues };
+  return { secs, short: true, zones: zones.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: ['lean'] }, cues };
 }
 
 /* ---------- the team's goal ---------- */
@@ -204,16 +259,20 @@ export default {
   id: 'glow-beats', moods: ['move', 'team'], unit: 'points', name: 'Glow Beats', stars: 1, accent: color('space.nebula'), secs: ROUND,
   theme: 'outer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'lean'],
-  create(n){ return new GlowBeats(n); },
+  songs: SONG_LIST,   /* the song picker (ui/song-picker.js) before the round */
+  /* the world behind the song picker: the party at the intro, the moon out */
+  backdrop(c, W, H, t){ party(c, W, H, { t: t % 8, grid: SONG, reduced: reducedMotion(), wild: 0.15, calm: 0.6, moon: 1 }); },
+  create(n, opts){ return new GlowBeats(n, opts && opts.song || pickedSong('glow-beats') || 'glow-beats'); },
   timeline(){ return timeline(); }
 };
 
 class GlowBeats {
-  constructor(players){
+  constructor(players, songId = 'glow-beats'){
     this.players = players;
+    this.P = planFor(songId); this.song = this.P.id;            /* (the picked song: its grid, chart and surprises) */
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.combo = each(() => 0); this.hits = each(() => 0); this.perfects = each(() => 0); this.misses = each(() => 0);
-    this.chart = buildChart(); this.ptr = 0;                          /* (one shared chart, one pointer: one set of pads for every child) */
+    this.chart = this.P.chart.map(e => ({ ...e })); this.ptr = 0;                          /* (one shared chart, one pointer: one set of pads for every child) */
     this.pads = []; this.fw = [];
     this.total = 0; this.seen = each(() => false); this.stars = 0;
     this.t = 0; this.bt = 0; this.clock = new BeatClock(songPlayer);
@@ -225,7 +284,7 @@ class GlowBeats {
   }
 
   /* the team's goal: so many points for each child who is playing (the shell makes the game for four seats; those who stand in view are the team) */
-  get goal(){ let n = 0; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) n++; return GOAL_PER_CHILD * Math.max(1, n); }
+  get goal(){ let n = 0; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) n++; return this.P.goalPerChild * Math.max(1, n); }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   _hands(i){
     const p = pose.players[i]; if (!p || !p.present) return [];
@@ -240,7 +299,7 @@ class GlowBeats {
     this.j.step(dt);
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 13, reduced: this.reduced });
     this.fx.step(dt);
-    if (this.t >= ROUND) this.over = true;
+    if (this.t >= this.P.round) this.over = true;
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present){ this.seen[i] = true; this.reach[i].step(dt, p, pose.mouse.active); } }
     this._events(W, H);
     this._spawn();
@@ -255,8 +314,8 @@ class GlowBeats {
   /* what happens at each time: surprises */
   _events(W, H){
     const t = this.bt, fire = (key) => { if (this.fired.has(key)) return false; this.fired.add(key); return true; };
-    for (let n = 0; n < SCHEDULE.length; n++){
-      const s = SCHEDULE[n];
+    for (let n = 0; n < this.P.schedule.length; n++){
+      const s = this.P.schedule[n];
       if (t < s.at || !fire('s' + n)) continue;
       if (this.fin) continue;
       if (s.kind === 'lights'){ this.fx.confetti(W * 0.5, H * 0.3, 20, 1.4); sfx.whoosh?.(); }
@@ -277,11 +336,11 @@ class GlowBeats {
   /* a pad takes off FLIGHT_S before its beat, from the far end of the road (one shared set of pads: not one for each child) */
   _spawn(){
     const t = this.bt;
-    while (this.ptr < this.chart.length && this.chart[this.ptr].beatTime - FLIGHT_S <= t){
+    while (this.ptr < this.chart.length && this.chart[this.ptr].beatTime - this.P.flightS <= t){
       const ev = this.chart[this.ptr++];
-      if (this.fin || t > ev.beatTime + WINDOWS.good + (ev.hold ? HOLD_S : 0)) continue;
+      if (this.fin || t > ev.beatTime + WINDOWS.good + (ev.hold ? this.P.holdS : 0)) continue;
       const sp = SPOT[ev.spot], sx = spotX(ev.spot, this.W / this.H);
-      this.pads.push({ ev, spot: ev.spot, x: sx, y: sp.y, beatT: ev.beatTime, endT: ev.beatTime + (ev.hold ? HOLD_S : 0), appearT: ev.beatTime - FLIGHT_S,
+      this.pads.push({ ev, spot: ev.spot, x: sx, y: sp.y, beatT: ev.beatTime, endT: ev.beatTime + (ev.hold ? this.P.holdS : 0), appearT: ev.beatTime - this.P.flightS,
         hold: ev.hold, held: ev.hold ? Array.from({ length: MAX_PLAYERS }, () => 0) : null,
         state: 'live', hitAt: null, age: 0, closed: false, armedNow: false, by: new Map(), bursts: [], was: new Set(), stay: new Set() });
     }
@@ -329,7 +388,7 @@ class GlowBeats {
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
       if (!this._hands(i).some(([, h]) => this._near(pad, h, W, H, i))) continue;
       pad.held[i] += dt;
-      const pts = HOLD_POINTS * dt / HOLD_S;
+      const pts = HOLD_POINTS * dt / this.P.holdS;
       this.score[i] += pts; this.total += pts;
     }
     this._stars();
@@ -341,7 +400,7 @@ class GlowBeats {
     let any = false, n = 0;
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){
       if (!this._here(i) && pad.held[i] <= 0) continue;
-      const frac = clamp(pad.held[i] / HOLD_S, 0, 1);
+      const frac = clamp(pad.held[i] / this.P.holdS, 0, 1);
       if (frac > 0){
         any = true; n++;
         pad.by.set(i, frac); pad.bursts.push({ i, age: 0 });
@@ -380,7 +439,7 @@ class GlowBeats {
 
   /* the party's own state: where each look has got to, fireworks */
   _scene(dt, W, H){
-    const t = this.bt, lerp = (cur, want, rate) => cur + (want - cur) * Math.min(1, rate * dt);
+    const t = this.bt, at = this.P.at, CELEBRATE_AT = this.P.celebrateAt, lerp = (cur, want, rate) => cur + (want - cur) * Math.min(1, rate * dt);
     const wild = t < at(2) ? 0 : t < at(3) ? 0.3 : t < at(4) ? 1 : t < at(5) ? 0 : t < at(6) ? 0.3 : t < at(7) ? 1 : t < CELEBRATE_AT ? 0.7 : 1;
     const calm = t < at(1) ? 0.6 : t >= at(4) && t < at(5) ? 0.8 : 0;
     this.wild = lerp(this.wild, wild, 2); this.calm = lerp(this.calm, calm, 1.5);
@@ -418,7 +477,7 @@ class GlowBeats {
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
-    const over = this.t >= ROUND - 0.001, bt = this.bt, reduced = this.reduced;
+    const over = this.t >= this.P.round - 0.001, SONG = this.P.song, bt = this.bt, reduced = this.reduced;
     /* (before the round the road cruises on the intro's beat; the idle clock wraps at 8 s = 16 beats so it stays inside the intro) */
     const st = { t: bt > 0 ? bt : this.idle % 8, grid: SONG, reduced, wild: this.wild, calm: over ? 0 : this.calm, moon: this.moonK };
     /* THE CAMERA (the scenery only: the pads and the hands stay where they can be touched): a constant small zoom so its edges never show and a dip on every beat (a bar's first one deeper). The road is straight and
@@ -437,10 +496,10 @@ class GlowBeats {
     /* the eight empty sockets, always */
     for (const [id] of SPOTS){ const [x, y] = spotPx(id, W, H); drawSocket(c, x, y, R); }
     /* the pads, far to near, the snakes' tubes under every head. A pad is solid at every size; it lands (stops dead) on its beat; a hit is one small burst in the hitter's colour; a miss fades away softly. */
-    const flying = this.pads.filter(p => !p.closed && p.state === 'live').sort((a, b) => padFlight(bt, a.beatT) - padFlight(bt, b.beatT));
-    for (const p of this.pads) if (p.hold && p.state === 'live' && !p.closed){ const s = snakeAt(bt, p.beatT); drawSnake(c, W, H, p.x, p.y, R, s.eH, s.eT, s.marks); }
+    const flying = this.pads.filter(p => !p.closed && p.state === 'live').sort((a, b) => padFlight(bt, a.beatT, this.P) - padFlight(bt, b.beatT, this.P));
+    for (const p of this.pads) if (p.hold && p.state === 'live' && !p.closed){ const s = snakeAt(bt, p.beatT, this.P); drawSnake(c, W, H, p.x, p.y, R, s.eH, s.eT, s.marks); }
     for (const p of flying){
-      const e = padFlight(bt, p.beatT), [x, y] = flyPoint(W, H, p.x, p.y, e);
+      const e = padFlight(bt, p.beatT, this.P), [x, y] = flyPoint(W, H, p.x, p.y, e);
       drawSolidPad(c, x, y, R * e);
     }
     for (const p of this.pads){

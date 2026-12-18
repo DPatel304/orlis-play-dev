@@ -63,6 +63,13 @@ This replaces the nine moves, the per-child pads, the ribbons, claps, gold and g
    Pacing (0070, short round 0079): the first 15 s teach only the main move (HIGH and LOW alternating); the one extra move ("lean": the far moves) comes at 0:23; surprises at 0:08, 0:19 (hold), 0:30, 0:44, 0:55 (hold), 1:06 and 1:17 (hold), 10 to 15 s apart; an action every 3 s or less (a phrase of pads, cued 2 s ahead as the pad takes off); the finale is the ending. `node tools/pacing-check.mjs glow-beats` (from `app/`) passes all 11 rules with no warnings. (The road arches and the whoosh at 0:22 and 0:58 are scenery, not counted as surprises.)
 9. **Kept:** no words in play (`hud()` returns only the score faces, `scoreStyle: 'face'`; no goal bar, hint words or captions; the rating words are gone), the LABS registration (`app/src/games/index.js`), the shell's flow, the sound effects (`pop` on a hit, `twinkle` at a held hold's end, `whoosh`, `boom`, `hooray`, `gold` for a goal star), the move cards (`reach` at the start, `lean` for the first far moves), reduced motion (the scenery is still; the pads still fly, they are the game), the cover (`ui/covers.js`, redrawn: straight road, the eight sockets, landed pads with bursts, a pad flying in small, a snake).
 
+## The songs and the picker (owner, 2026-12-17; decision 0191)
+Picking Glow Beats on Home opens the song picker (look B, "one big song at a time", `app/src/ui/song-picker.js`) after the camera is up; the round plays the
+picked song (`SONG_LIST`, `planFor(id)` in `game.js`). Five songs, all 120 bpm: **Glow Glow** (the song below), **Sky High** and **Moon Bounce** (new, the
+same 90 s and eight sections: `docs/songs/glow-sky-high.plan.json`, `glow-moon-bounce.plan.json`; the owner's dance lands on them beat for beat), and
+**Bubble Pop** and **Bounce Along** (Pop Party's and Keep It Up's songs; the chart snapped to their beats, surprises at Glow Glow's section times).
+Play again keeps the song. Mock-ups: `app/tools/glow-beats-songs-mock.mjs`; the owner's project files `orlis/glow-beats/song-picker/`.
+
 ## The song
 `glow-beats` in `app/src/audio/songs.js`: 90 s, 119.998 bpm (measured), first beat 0.026 s, beat trusted. Sections (start, length): Intro 0 / 8 (instrumental), Hook 8 / 14 ("Glow, glow, light it up!"), Build 22 / 8 ("Up, up, up we go"), Drop 30 / 14, Breakdown 44 / 14 ("Sway, sway, side to side"), Build 2 58 / 8, Final drop 66 / 16, Ending 82 / 8 (the big final chord, last hit about 87.8 s). Every time in the game comes from `SONG.sections` and the beat grid (`audio/beat.js`); nothing is a second written by hand. Measured in `app/src/audio/loudness.json` (-14.1 LUFS, -1.2 dBTP).
 

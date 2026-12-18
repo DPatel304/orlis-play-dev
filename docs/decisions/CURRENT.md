@@ -71,6 +71,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A game may have its own sound; the Orlis sound stays the default. Rocket Race's is a fast arcade breakbeat with a high, cheerful male voice. ([0084](0084-rocket-race-own-sound.md))
 - Cubo may speak short recorded cues where a song can't carry them: Rocket Race's countdown from 10 and FREEZE!. Everything else is sung. ([0085](0085-cubo-recorded-cues.md))
 - Each game has its own song, as long as its round, in one Orlis sound: happy kids' pop-rock, one warm solo female singer, simple repeatable lyrics. Songs and singing only: no spoken cues or cheers over them. The game's stages follow the song. Made with ElevenLabs Music, shipped as files. ([0080](0080-one-song-per-game.md))
+- A game may list `songs`: the song picker (one big song at a time, point and wave) comes before How to play, and the round plays the picked song. Glow Beats has five, all 120 bpm: Glow Glow, Sky High, Moon Bounce, Bubble Pop, Bounce Along. ([0191](0191-song-picker.md))
 
 ## Pacing and game length
 - Every timed game is a 90 s round: built-in, LABS and made in Create. Games with no clock (Save the Harvest, Last Known Position) are not changed. ([0115](0115-every-round-is-90-seconds.md), supersedes the length in [0070](0070-three-minute-rounds-and-pacing.md) and [0079](0079-short-rounds.md))

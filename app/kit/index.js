@@ -37,7 +37,7 @@ export { Reach, reaches, measure } from '../src/games/reach.js';             /* 
 export { sfx, music } from '../src/audio/sound.js';
 export { SOFT, accentPulse, beatAt, pulseOf, secsPerBeat } from '../src/audio/beat.js';
 export { BeatClock, AUDIO_OUT } from '../src/audio/beat-clock.js';
-export { songFor, songPlayer } from '../src/audio/songs.js';
+export { songFor, songPlayer, songById, pickedSong } from '../src/audio/songs.js';
 export { COUNTDOWN_CUE, COUNTDOWN_WORDS } from '../src/audio/cues.js';
 export { voice, lineTime } from '../src/audio/voice.js';
 export { SONG_DATA } from '../src/audio/songs/data.js';                       /* the songs' notes and beats, for a game that moves to its song */
