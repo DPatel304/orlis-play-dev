@@ -3,7 +3,7 @@
 
    Every picture is a SLOT, named by its file in app/src/art/pilot/: autumn-tree.webp is the slot 'autumn-tree'. Games ask for the slot,
    never a file. To swap a piece's art everywhere, put a new picture in that folder under the same name. Other tries sit beside it as
-   <slot>~<n>.webp (autumn-tree~2.webp): they ship, are never drawn unless picked, and the Art picker (?artpick, ui/art-picker.js)
+   <slot>~<n>.webp (autumn-tree~2.webp): they ship (but not in the Windows app: ui/art-files-tv.js), are never drawn unless picked, and the Art picker (?artpick, ui/art-picker.js)
    shows every slot with its versions so the owner can choose one on that screen (saved in localStorage 'orlis.artpick',
    { slot: 'autumn-tree~2' | 'code' }); its "Copy for Claude" list is how a pick becomes the slot's file for everyone.
    The folder is read at build time (import.meta.glob), so a new file needs no code change.
@@ -16,9 +16,8 @@
 import { setPaintedSun } from '../games/assets/props.js';
 import { drawLog } from './draw-log.js';
 import { newCanvas } from './draw-cache.js';
+import FOUND from './art-files.js';   /* (Node, or a Store game bundled without Vite: no pictures, the code art) */
 
-let FOUND = {};
-try { FOUND = import.meta.glob('../art/pilot/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FOUND = {}; }   /* (Node, or a Store game bundled without Vite: no glob, no pictures, the code art) */
 /* every file by its name: 'autumn-tree' and 'autumn-tree~2' alike */
 export const FILES = Object.fromEntries(Object.entries(FOUND).map(([path, url]) => [path.split('/').pop().replace(/\.webp$/, ''), url]));
 /* the slots, each with its versions (the slot's own file first) */
