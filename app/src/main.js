@@ -19,7 +19,7 @@ import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun } from './games/moments.js';
 import { track, awardsFor } from './ui/awards.js';
-import { StartRun, START, howOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
+import { StartRun, START, howOf, goalOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
@@ -497,10 +497,16 @@ function startRound(){
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
   start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover });
-  start.hw = howOf(inst);
+  start.hw = howNow();
   go('play', null);
   hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
   if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
+}
+/* what How to play shows: the game's move, words and icon (howOf), and how you win (0194: the game's own goal, else goalOf's for the kind of round) */
+function howNow(){
+  const h = howOf(inst);
+  if (h.goal === undefined) h.goal = goalOf(inst, { kids: players, passive: !!game.passive, lowerWins: !!game.lowerWins });
+  return h;
 }
 /* GO (0091): the game's clock starts (the shell steps it from now), its music and its song begin, and the doors close: a child who comes in later waits for the next round. */
 function beginPlay(){
@@ -968,7 +974,7 @@ function frame(now){
       if (introLeft <= 0){ sfx.select?.(); if (veilIntro){ veilIntro = false; launch.release(); } }
     } else if (start && !start.went){
       /* How to play, Ready, Set: the game is not stepped (its clock `t` stays at 0, nobody can score); what it shows as How to play is kept up to date, and its world may drift a little */
-      start.hw = howOf(inst);
+      start.hw = howNow();
       try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
     } else if (roundEnd && roundEnd.holding){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
@@ -1005,17 +1011,14 @@ function frame(now){
   if (start && start.done) start = null;
   pauseVeil = mode === 'play' && (paused || stillUp) ? Math.min(1, pauseVeil + dt / OVERLAY_S) : Math.max(0, pauseVeil - dt / OVERLAY_S);
   const startEnvNow = mode === 'play' && inst && start ? startEnv() : null;
-  if (startEnvNow && start.cover && start.coverAlpha > 0){
-    /* the cover is the world behind How to play (softened) and, from GO, crosses into the live game under it (0095) */
-    if (start.coverAlpha < 1) inst.draw(c, W, H);
-    drawStartWorld(c, W, H, start, { kids: startEnvNow.kids });
-    if (launch.el) launch.drop();                      /* (the page's copy of the same picture goes: this frame has it) */
-  }
-  else if (startEnvNow && start.veil > 0.002){
-    /* the world behind How to play and Ready, Set, GO!: the live game, blurred and veiled (the same as the results stage's), clearing on GO */
-    const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
-    if (!bg){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
-    drawStartWorld(c, W, H, start, { backdrop: bg, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
+  if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){
+    /* the world behind How to play and Ready, Set, GO! (0194): the game's own world, drawn live, blurred under a light wash; the Orlis backdrop (the loading screen) fades into it early,
+       so How to play happens over the game, and on GO only the blur clears: the picture stays the same (0117's "nothing flips" holds: it is the game itself, never its cover) */
+    const bg = start.cover && inst.startOnBackdrop ? null : startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2), start.went ? 0 : 0.1);     /* (redrawn 10 times a second until GO, every frame as it clears; a game whose world is not ready to show before GO keeps the plain backdrop until then: startOnBackdrop) */
+    if (!bg && !start.cover){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
+    else if (!bg && start.coverHold < 1) inst.draw(c, W, H);      /* (no world to blur: on GO the plain backdrop fades straight into the live game, as 0117 had it) */
+    drawStartWorld(c, W, H, start, { backdrop: bg, light: true, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
+    if (launch.el) launch.drop();                      /* (the page's copy of the backdrop goes: this frame has it) */
   }
   else if (mode === 'play' && inst && pauseVeil > 0.002){
     /* under the pause card and "Still there?" the game is blurred and veiled, as behind How to play and the results (0102); the blur eases in and out with the card (0.2 s, transition.js), never in one frame */
