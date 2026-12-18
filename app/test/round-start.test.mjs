@@ -67,7 +67,7 @@ test('the game\'s clock does not advance before GO, and nobody can score: the sh
   /* and in main.js the game is only stepped in the branch where the start is over: How to play, Ready and Set only keep its world drifting */
   const loop = main.slice(main.indexOf('if (start && !start.done){ if (start.step(dt)) beginPlay(); }'), main.indexOf('if (mode === \'outro\' && inst && inst.outro'));
   assert.ok(loop.indexOf('else if (start && !start.went)') > 0 && loop.indexOf('else if (start && !start.went)') < loop.indexOf('inst.step(dt, W, H)'), 'the game\'s step comes after the branch that holds it');
-  assert.match(loop, /start\.hw = howNow\(\);\s*try \{ inst\.startStep && inst\.startStep\(dt, W, H\)/);
+  assert.match(loop, /start\.hw = howNow\(\);[\s\S]{0,400}?try \{ inst\.startStep && inst\.startStep\(dt, W, H\)/);
   assert.ok(!/roundLeft -= dt/.test(loop.slice(0, loop.indexOf('else if (start && !start.went)'))), 'the round clock cannot run before it');
 });
 

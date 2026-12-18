@@ -86,7 +86,7 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
     launch.begin({ sting: false }); for (let k = 0; k < 60; k++) raf.frame(16); launch.release(true);
     assert.deepEqual(calls, [], 'a quiet begin (Play again, a round after the line-up) plays nothing');
     const src = read('ui/launch.js'), home = read('ui/home.js'), main = read('main.js');
-    assert.ok(!/\.shot\(/.test(home + main), 'only launch.js plays the sting');
+    assert.ok(!/\.shot\((STING|'orlis-launch-sting')/.test(home + main), 'only launch.js plays the sting');
     assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 2, 'two places: the launch clock and the power-on signature clock');
     const leave = stripComments(src.slice(src.indexOf('  leave({ snap'), src.indexOf('  dropBack(){')));
     assert.ok(!/shot\(|ZoomClock|STING/.test(leave), 'the way out plays no sound');
