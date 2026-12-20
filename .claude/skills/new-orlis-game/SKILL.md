@@ -11,17 +11,22 @@ ask the owner before building. A rule changes only by a new decision record.
 
 ## Read first (keep the start small: every page read here is carried by every later turn)
 - This page is the rules card: the rules below are the ones a game needs. Do not read
-  `docs/decisions/CURRENT.md` (about 42 KB) or `BACKLOG.md` whole; search them for the topic
+  `docs/decisions/CURRENT.md` (about 54 KB) or `BACKLOG.md` whole; search them for the topic
   you need (`grep -n "<word>" docs/decisions/CURRENT.md`) and open the record it points to.
 - `docs/not-building.md` (short): read it.
 - `docs/art-bible.md` (short): what a new game looks like. Read it before choosing a theme or drawing a still.
-- `docs/kit-words.md`: every piece, scene, move card, sound and colour the kit has, by name.
-  Pick from it first; open `src/games/assets/` only to change or add an asset.
+- `docs/kit-words.md` (26 KB) in parts: every piece, scene, move card, sound and colour the kit has, by name.
+  `grep -n "^#" docs/kit-words.md`, then read "Pictures: the asset library" and the sections you need, or grep for a
+  piece. Pick from it first; open `src/games/assets/` only to change or add an asset.
 - `docs/game-recipe.md` only in parts: part 2 (the Game Brief) for the brief, the timeline
   format in part 4 for the pacing check, and your game type's section. Find them with
   `grep -n "^#" docs/game-recipe.md`. Where it still says 3:00 rounds or rests, 0115 wins:
   every round is 90 s.
-- One recent game's README as the model, not several: `docs/apple-catch/README.md`.
+- One recent game's README as the model, not several: `docs/apple-catch/README.md`, from "The Game Brief" to
+  "Not checked yet" only (about 5 KB of its 13).
+- `app/tools/README.md`: the tools a game needs. Don't list `app/tools/` (about 260 one-off scripts) or open the
+  mock-up scripts of other games.
+- Nothing else to start. The start is about 45 KB in all; a thread that reads more should say why.
 
 ## The rules (hard)
 1. **90-second rounds** for every timed game (0115), with the short-round layers (0079):
