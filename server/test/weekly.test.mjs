@@ -211,9 +211,12 @@ test('hearts: a family hearts a game and lets it go; the Games page counts heart
     assert.equal((await call('POST', '/api/hearts', { gameId: '../x', on: true }, me.token)).status, 400, 'a made-up id is refused');
     assert.equal((await call('POST', '/api/hearts', { gameId: 'pop-party', on: true })).status, 401, 'signed in only');
     for (let i = 0; i < 3; i++) await call('POST', '/api/plays', { gameId: 'pop-party', secs: 60 }, me.token);
+    /* a round left before its end is counted apart, never as a play */
+    assert.equal((await call('POST', '/api/plays', { gameId: 'pop-party', secs: 20, left: true }, me.token)).ok, true);
     const gp = await call('GET', '/api/admin/games?per=200', null, null, true);
     const row = (id) => gp.rows.find(r => r.id === id);
     assert.equal(row('pop-party').hearts, 1); assert.equal(row('pop-party').all, 3);
+    assert.deepEqual([row('pop-party').plays, row('pop-party').left], [3, 1], 'left early 7d, apart from the plays');
     if (row('leaf-pile')) assert.equal(row('leaf-pile').hearts, 0);
     const sorted = await call('GET', '/api/admin/games?sort=hearts&per=200', null, null, true);
     assert.equal(sorted.rows[0].id, 'pop-party', 'sorted by hearts, most first');

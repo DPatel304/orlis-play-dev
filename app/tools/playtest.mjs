@@ -19,6 +19,7 @@
      --switches steady,apart                                   # run with those Testing switches on (default none)
      --jp rise,speed                                           # try other hop thresholds in --calibrate / --falsejumps / game runs (default: jump.js HOP); --oldjump the old 0.08 / 0.5
      (every game run also reports, per player, jumpsDetected / falseJumps / falseJumpsPer3min: a second hop detector looking on)
+     --family [file]                                           # bodies measured from your family's recordings (tools/family-bodies.mjs; default ../.family/family-bodies.json); results to ../.family/
      other flags: --cap N (places that can fill; 4 default, the app ships 2), --react X (scale reaction times), --seeds 1,2,3, --force, --fresh
    (the full set in results.json was made with: --fresh; --calibrate; --sensitivity; --admission; --real --lineups 1c,4c,4m; --real --cap 2 --lineups 4c,4m)
 
@@ -38,7 +39,7 @@ register('../test/harness/hooks.mjs', import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const opt = (name, def = null) => { const i = argv.indexOf('--' + name); return i < 0 ? def : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const OUT = resolve(HERE, opt('out', '../../docs/playtest/results.json'));
+const OUT = resolve(HERE, opt('out', opt('family') ? '../../.family/results.json' : '../../docs/playtest/results.json'));     /* (your family's numbers stay out of the repo) */
 
 if (opt('tables')){ const { tables } = await import('./playtest/tables.mjs'); tables(JSON.parse(readFileSync(OUT, 'utf8'))); process.exit(0); }
 
@@ -58,6 +59,8 @@ const jumpMod = await import('../src/tracking/jump.js');
 /* --jp rise,speed: try other hop thresholds (default: the games' HOP) */
 const JP = opt('jp') ? (([a, b]) => ({ rise: +a, speed: +b, feet: !opt('nofeet') }))(String(opt('jp')).split(',')) : null;
 const { makeWorld, Feeder, resetPose, BRAINS, mulberry32, W, H, A } = rig;
+/* --family [file]: the bodies measured from your own recordings (tools/family-bodies.mjs), not the made-up ones */
+if (opt('family')) rig.useFamily(JSON.parse(readFileSync(resolve(HERE, opt('family') === true ? '../../.family/family-bodies.json' : resolve(process.cwd(), opt('family'))), 'utf8')));
 const lib = { sizeOf, seated, CLOSE, STAY: STAY_CLOSE ?? CLOSE, WATCH_AFTER, headOf };
 music.hold = () => {};
 

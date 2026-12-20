@@ -216,7 +216,9 @@ function leaveGame(to){
 }
 function toHomeFromGame(){ leaveGame(() => toMenu(false)); }
 /* Home, or (a game made in Create) back to Create */
-function exitGame(){ const back = game && game.back; if (back && game.fromBoard) back(); else if (back) leaveGame(back); else toHomeFromGame(); }   /* (a game from the board goes back to it the Play-again way, 0171) */
+/* a round left before its end (Home from the pause card, or nobody there): told to the server as left early, the owner's sign of a game kids walk away from */
+function leftEarly(){ if (mode === 'play' && game && !game.back && !game.trial && !game.passive && !game.made && played >= 5) week.played({ gameId: game.id, secs: Math.round(played), players: Math.max(1, joined.size), left: true }); }
+function exitGame(){ leftEarly(); const back = game && game.back; if (back && game.fromBoard) back(); else if (back) leaveGame(back); else toHomeFromGame(); }   /* (a game from the board goes back to it the Play-again way, 0171) */
 /* The menus are quiet: music belongs to playing, so it starts when a game is
    picked and fades away on the way back out. */
 function toMenu(arrive = false){

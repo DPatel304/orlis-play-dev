@@ -112,6 +112,8 @@ export function weekly(db, { now = () => new Date() } = {}){
           const secs = Math.max(0, Math.min(3600, Math.round(Number(body.secs) || 0)));
           const value = Math.max(0, Math.min(1e9, Math.round(Number(body.value) || 0)));
           const players = Math.max(1, Math.min(4, Math.round(Number(body.players) || 1)));
+          /* a round left before its end: counted apart, never as a play (the Games page's "Left early 7d") */
+          if (body.left === true){ q('INSERT INTO quits (game_id, household_id, secs, at) VALUES (?, ?, ?, ?)').run(id, a.household_id, secs, now().toISOString()); return { ok: true }; }
           /* (one row of the family's totals is enough to know it has played before - db.js, step 23) */
           const before = q('SELECT 1 FROM play_totals WHERE household_id = ? LIMIT 1').get(a.household_id) ? 1 : 0;
           q('INSERT INTO plays (household_id, account_id, game_id, value, secs, players, at) VALUES (?, ?, ?, ?, ?, ?, ?)')

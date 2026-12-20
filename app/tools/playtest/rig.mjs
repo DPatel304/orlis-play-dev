@@ -408,6 +408,13 @@ LINEUPS['1c+s'] = [...LINEUPS['1c'], SOFA]; LINEUPS['1c+p'] = [...LINEUPS['1c'],
 LINEUPS['1a+s'] = [...LINEUPS['1a'], SOFA]; LINEUPS['1a+p'] = [...LINEUPS['1a'], PASSER];
 LINEUPS['4m+s'] = [...LINEUPS['4m'], SOFA]; LINEUPS['4m+p'] = [...LINEUPS['4m'], PASSER]; LINEUPS['4m+sp'] = [...LINEUPS['4m'], SOFA, PASSER];
 LINEUPS['s'] = [SOFA]; LINEUPS['p'] = [PASSER]; LINEUPS['sp'] = [SOFA, PASSER];
+/* Your family's bodies instead of the made-up ones (tools/family-bodies.mjs; playtest.mjs --family): their height in the picture, where their
+   feet stand and their arm length, by kind. Null: the rig's own. */
+let FAMILY = null;
+export function useFamily(prof){
+  FAMILY = prof || null;
+  for (const k of ['adult', 'child']) if (FAMILY && FAMILY[k] && FAMILY[k].arm) KINDS[k].arm = FAMILY[k].arm;
+}
 export function makeWorld(lineup, seed, opts = {}){
   const rng = mulberry32(seed * 31 + 7);
   const react = opts.react ?? 1;
@@ -418,7 +425,8 @@ export function makeWorld(lineup, seed, opts = {}){
       const f = s.role === 'sofa' ? 0.40 + (rng() - 0.5) * 0.10 : 0.40 + (rng() - 0.5) * 0.10;
       return { ...s, x: s.role === 'sofa' ? 0.3 + rng() * 0.4 : 0.5, layer: -1, react: 1, h: adultPic * f, realM: 1.75, feetY: s.role === 'sofa' ? 0.80 : 0.72 };
     }
-    const x = clamp(s.x + (rng() - 0.5) * 0.06, 0.1, 0.9);
+    const x = clamp(s.x + (rng() - 0.5) * 0.06, 0.1, 0.9), F = FAMILY && FAMILY[s.kind];
+    if (F) return { ...s, x, react, h: F.pic * (1 + (rng() - 0.5) * 0.06), feetY: F.feetY, realM: KINDS[s.kind].realM };
     if (s.kind === 'child'){
       const ratio = clamp(0.60 + gauss(rng) * 0.03, 0.54, 0.68);          /* "about 60% of an adult's height in the picture" */
       return { ...s, x, react, h: adultPic * ratio, realM: 1.2 + (rng() - 0.5) * 0.16 };

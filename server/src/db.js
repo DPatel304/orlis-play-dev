@@ -339,6 +339,17 @@ export const STEPS = [
       ON CONFLICT (household_id, game_id) DO UPDATE SET n = n + 1, secs = secs + excluded.secs, last = MAX(last, excluded.last);
   END;
   DROP INDEX IF EXISTS plays_game_at;
+  `,
+  /* 24: rounds left before their end (the owner's family sessions, 2026-12-19): which game, after how long, for the Games page's "Left early 7d".
+     Kept like plays (prunePlays), counts only: no child, no profile. */
+  `
+  CREATE TABLE IF NOT EXISTS quits (
+    game_id      TEXT NOT NULL,
+    household_id TEXT NOT NULL,
+    secs         INTEGER NOT NULL,
+    at           TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS quits_at ON quits (at, game_id);
   `
 ];
 
@@ -353,6 +364,7 @@ export function prunePlays(db, now = new Date()){
   const cut = db.prepare('DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays INDEXED BY plays_at WHERE at < ? LIMIT 20000)');
   let gone = 0;
   for (;;){ const n = Number(cut.run(before).changes); gone += n; if (n < 20000) break; }
+  db.prepare('DELETE FROM quits WHERE at < ?').run(before);
   if (gone >= SHRINK_AFTER) db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
   return gone;
 }

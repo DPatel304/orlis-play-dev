@@ -3,3 +3,4 @@ docs/sweep/
 .games-check/
 __pycache__/
 site/media/
+.family/
