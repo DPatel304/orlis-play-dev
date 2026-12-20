@@ -252,6 +252,20 @@ The plan for creating (decided):
   to install it; an owner's invites page (taken out of Settings).
 
 ## Later
+- **From the dev-process review (the owner, 2026-12-19: "Backlog the rest"; the full write-up is the "Orlis game dev: ranked improvements" doc).**
+  Items 4 (taste log, `docs/owner-taste.md`), 6 (lighter start, `app/tools/README.md`) and 3 (family sessions, `docs/playtest/family-sessions.md`) were built; these wait:
+  - *Play it before it's polished.* In one-shot mode, land a rough playable version in LABS (real rules and pacing, theme background,
+    placeholder pieces) beside the three looks, so one look at the TV answers "which look" and "is it fun" before any polish. Why: most
+    rework came after a game landed (Cubo's Board Game about 11 PRs; Hedgehog Hollow rebuilt; Pop Party 3D built then removed).
+  - *A "fun floor" in one command.* `npm run game-ready <id>` runs pacing, layout, the game's tests, stills at both pixel ratios and the rig
+    (1c, 2m, 4m), writes one sheet and one numbers card, and fails on fixed limits: an action every 3-5 s in the actual round, the busiest and
+    quietest player within about 1.5x, no long turn waits, everything reachable by the child body. In CI for any game folder change. Why: the
+    playtest fix batches (PRs 255, 260, 261, 263, 264) fixed things the rig could have caught. With family bodies (`--family`) once the repo is private.
+  - *Market readiness.* (a) The repository is public: code, painted art, songs, plans and pricing notes are readable by anyone. Going private is
+    one setting, but private repos have limited free Actions minutes and every PR runs the browser checks: price CI first. The owner's call.
+    (b) A rights ledger: every painted piece and song, the model or service that made it and its licence (the ComfyUI model's and the
+    ElevenLabs plan's commercial terms checked). (c) A dated launch checklist for what's decided but not done: the children's-privacy lawyer
+    check (0044), code signing (0068), the release branch. (d) Opt-in error reports from testers' laptops to the owner's server before the 1 March beta.
 - **A nightly release time for games (the owner, 2026-12-17).** Games that are new or updated go out to every family's server at one set time,
   midnight Central (US), instead of as soon as they land. The owner's own TV keeps getting them as soon as they are ready, so a game made by
   voice still shows up on his Home straight away. Builds on the live games pipeline (games arrive through Home with no app update or
