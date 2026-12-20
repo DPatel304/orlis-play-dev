@@ -47,8 +47,10 @@ async function one(t){
     else if (t.kind === 'page'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }
     else {
       await s.page.evaluate(async (id) => { const m = await import('/src/games/index.js'); window.__go.toGame(m.byId(id)); }, t.id);
-      /* (a game with a song picker, Glow Beats: the first song, its own, is picked as a child would by waving at it) */
-      r.reached = await runUntil(s, () => { if (window.__mode() === 'songs'){ const sc = window.__scene(); if (sc && sc.pick) sc.pick(); } return window.__mode() === 'play' && !!window.__round() && !window.__start(); }, 60000);
+      /* (a game with a song picker, Glow Beats: the first song, its own, is picked as a child would by waving at it; a game whose phones are
+         optional, the phone camera test: Start on the join card is pressed with no phone) */
+      r.reached = await runUntil(s, () => { if (window.__mode() === 'songs'){ const sc = window.__scene(); if (sc && sc.pick) sc.pick(); }
+        if (window.__mode() === 'join') document.querySelector('.joinstart')?.click(); return window.__mode() === 'play' && !!window.__round() && !window.__start(); }, 60000);
       /* (from GO, the same random numbers every time, however many the frames before it used) */
       if (r.reached){ await s.page.evaluate(() => { let x = 777; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; }); await s.run(PLAY_MS); }
       else r.errors.push(`never got past How to play and GO (now on ${await s.page.evaluate(() => window.__mode())})`);

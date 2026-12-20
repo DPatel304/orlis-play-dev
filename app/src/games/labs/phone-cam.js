@@ -12,11 +12,10 @@ const avg = (a) => a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length
 const ms = (v) => v == null ? '--' : `${v} ms`;
 
 export default {
-  id: 'phone-cam', moods: ['move'], unit: '', name: 'Phone camera (lag test)', theme: 'playroom', stars: 1, accent: color('fav.sky'), secs: 600, endless: true,
+  id: 'phone-cam', moods: ['move'], unit: '', name: 'Phone camera (lag test)', theme: 'spring', stars: 1, accent: color('fav.sky'), secs: 600, endless: true,
   moves: ['arms', 'phone'], lab: true,
-  seats: { tracked: [0, 1], pads: [1, 1] },
+  seats: { tracked: [0, 1], pads: [0, 1] },            /* (the phone is optional, so Start works before it joins: the Games and Home check presses it) */
   pads: { program: '/pads/phone-cam/', need: 'controller' },
-  requiredPads: 1,
   create(n, env = {}){ return new PhoneCam(env.pads || null); }
 };
 
@@ -51,7 +50,7 @@ class PhoneCam {
       [`${Math.round(pose.fps || 0)} looks a second`, `body finder ${ms(pose.inferMs ? Math.round(pose.inferMs) : null)} a look`]);
     panel(W / 2, 'Phone camera', this.phone,
       [`${s.fps} points a second`, `on the phone: ${ms(s.age)} (body finder ${ms(s.inf)})`, `Wi-Fi: ${ms(s.wifi)}`, `phone total: ${ms(s.total)}`]);
-    text(c, `${Math.floor(now()) % 100000}`.padStart(5, '0'), W * 0.98, H * 0.06, px * 1.6, { align: 'right', col: color('shade.ink'), w: 800 });
+    text(c, `${Math.floor(now()) % 100000}`.padStart(5, '0'), W * 0.98, H * 0.96, px * 1.6, { align: 'right', col: color('shade.ink'), w: 800 });
   }
   hud(){ return { score: [], hideScore: true, hideClock: true }; }
   pausable(){ return true; }
