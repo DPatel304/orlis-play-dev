@@ -15,6 +15,7 @@ ask the owner before building. A rule changes only by a new decision record.
   you need (`grep -n "<word>" docs/decisions/CURRENT.md`) and open the record it points to.
 - `docs/not-building.md` (short): read it.
 - `docs/art-bible.md` (short): what a new game looks like. Read it before choosing a theme or drawing a still.
+- `docs/owner-taste.md` (short): what the owner has sent back and what he likes, in his words. Read it before the brief.
 - `docs/kit-words.md`: every piece, scene, move card, sound and colour the kit has, by name.
   Pick from it first; open `src/games/assets/` only to change or add an asset.
 - `docs/game-recipe.md` only in parts: part 2 (the Game Brief) for the brief, the timeline
@@ -117,7 +118,7 @@ The only stop is the look check.
 4. **Write the brief and timeline**, run the pacing check until it passes (step 1 below).
 5. **Three looks.** Make 3 different looks for it, each from a different fitting theme in the art bible and existing pieces only, drawn by
    the real draw code: one still each at the surprise, on one contact sheet with a Pop Party still beside them. Check each against the art
-   bible and run the layout check on each before showing them.
+   bible and the taste log (`docs/owner-taste.md`), and run the layout check on each before showing them.
 6. **The look check (the one stop).** One message with the sheet and a decision card (Look A, B, C, or "None of these"), plus the brief in a
    few sentences, short enough to hear read aloud. While he decides, keep building on the look you recommend.
 7. **Build to done without stopping:** steps 3-5 below, every check passing, the layout check included. Then it lands (its own PR,
@@ -203,6 +204,9 @@ later turn; every long log does the same. So:
 - **Short output.** `npm run test:quiet`; pipe long tool output through `tail` or `grep`.
 - **No repeat runs.** If nothing changed since a run passed, use that result.
 - **Don't re-read** a file you already read in this thread unless it changed.
+
+## When the owner sends something back
+Add one line to `docs/owner-taste.md` (his words, the game, the date) in the same PR as the fix, so no later game repeats it.
 
 ## Stop and ask the owner when
 - the idea is close to an existing commercial game;
