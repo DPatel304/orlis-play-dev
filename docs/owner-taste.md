@@ -1,0 +1,44 @@
+# The owner's taste: what Dharmesh sends back, and what he likes
+
+Read this before writing a brief or drawing a look (`.claude/skills/new-orlis-game`). Every line is something the owner said or sent back,
+with when and where, so a new game doesn't repeat it. The art bible (`docs/art-bible.md`) holds the look rules; this page holds his
+reactions, including play and feel, which no check catches.
+
+**Keep it growing.** Whenever the owner sends something back or says what he likes, add one line under the right heading in the same PR
+as the fix: what he said (his words, short), the game, the date. If a line becomes a rule, it moves to the art bible or a decision record and
+the line here points there. Keep this page short: one line each, no stories.
+
+## He sends back
+**Look**
+- A game seen from above, a rock garden, a main character drawn in code: "I really dislike the look of the hedgehog game" (Hedgehog Hollow, 2026-12-17; now the art bible).
+- The animal itself: "I don't like the way the hedgehogs look, can we pick a different animal?" (Hedgehog Hollow, 2026-12-17). Pick the cutest painted animal, not the first that fits.
+- Boring scenes: "ninja course looks very boring" (2026-12-08); "pterry flight looks awful. We need to be flying 3x higher and the world should look way more beautiful and interesting" (2026-12-08).
+- Busy screens: "too busy again" (Home, 0149); calm wins over more.
+- Too subtle: the season on Home "still too subtle" (0156). A change he asked for must be obvious at a glance on the TV.
+- Too many things drawn in code: "the end goal is to not have too much drawn by code".
+- Things that look alike: "The green on all the tiles is starting to look too similar" (tile covers, 2026-12-15, 0174). Give each game its own colour and shape.
+- Odd scenery: "the clumps of sand just looked awkward" (Sky Painter's tough patches, 2026-12-03). A piece that doesn't read as something is cut, not kept.
+- Decoration he didn't ask for: "I don't like the stars being a part of it. Can we make it look more plain and generic?" (the goal bar, 0162); "make that same asset look more muted ... remove the apples from it" (Apple Catch trees).
+- The 3D look when flat or bland: "How can we make the graphics suck less in 3d" (2026-12-09), the 3D look work (0130, 2026-12-15).
+- Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
+
+**Play**
+- Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
+- Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
+- Enemies and power-ups that don't read: "Enemies should die and disappear when shot ... power ups should look more positive and be clear they are power ups" (Paint Plane, 2026-12-09, 0134).
+- A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
+- Scores during play: "remove the scores during the game ... so people don't find out until the end who really won" (now 0088).
+- Things that crowd the screen: Cubo along the bottom of Keep It Up came out ("hands only", PR 206). Ready Set GO alone on screen: "all you see is ready set go".
+- Rules piled on: Cubo's Board Game went from golden sunflowers and spaces to "the most eggs wins" (PRs 220, 239). Start with the simplest rule that works.
+
+**Feel**
+- Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
+
+## He likes
+- Pop Party and Keep It Up: the model for every new game (art bible).
+- 3D when it's done well: "3d looks gorgeous! Let's do it" (Pterry Flight, 0135).
+- The Summer theme: "Summer looks great". The bear cub in the autumn woods (Bop the Bears, 2026-12-17).
+- Soft light only on Cubo and the kids ("C: soft light only", 2026-12-11).
+- Plain over clever: when he picks between options, he usually picks the simpler, calmer one.
+- 2D first: "2d should be the baseline, so let's start there please".
+- Testing it himself quickly: arrow keys and Space for the board game, 20-second rounds, F for 30/60 fps. Give him a fast way to try a new game.
