@@ -18,6 +18,7 @@ export const SOURCES = {
   'save-the-harvest': () => import('./save-the-harvest/game.js'),
   'pad-lab': () => import('./labs/pad-lab.js'),
   'mirror-cubo': () => import('./labs/mirror-cubo.js'),
+  'phone-cam': () => import('./labs/phone-cam.js'),
   'strike-a-pose': () => import('./strike-a-pose/game.js'),
   'mirror-me': () => import('./mirror-me/game.js'),
   'lost-alien-ship': () => import('./lost-alien-ship/game.js'),
@@ -79,7 +80,7 @@ export const GAMES = [
 /* (Garden Grow, a calm team cool-down game on the Spring meadow (docs/garden-grow/README.md): wave to make rain, flowers bloom; a test game until the owner has played it, 2026-12-14) */
 /* (Cubo's Board Game, a Spring party board game played between the family's own games (docs/cubo-board/README.md, 0171): jump to roll, lean at the forks, golden sunflowers;
    in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
-export const LABS = [].map(entry);   /* (game ids, as in GAMES; empty since 2026-12-16: new test games join here until the owner promotes them) */
+export const LABS = ['phone-cam'].map(entry);   /* (game ids, as in GAMES: new test games join here until the owner promotes them. Phone camera (lag test), 2026-12-20: is a phone a good wireless camera?) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
