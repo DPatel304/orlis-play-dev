@@ -28,7 +28,7 @@ export const DEFAULT_SLOTS = CREATE.slots;
 const DAY = 864e5;
 export const PER = { default: 25, max: 100 };
 export const FAMILY_SORTS = { name: 'name COLLATE NOCASE', status: 'status', last: 'last', plays: 'plays', made: 'made', joined: 'joined' };
-export const GAME_SORTS = ['title', 'cat', 'maker', 'status', 'plays', 'fams', 'all', 'hearts', 'feat'];
+export const GAME_SORTS = ['title', 'cat', 'maker', 'status', 'plays', 'fams', 'left', 'all', 'hearts', 'feat'];
 export const FAMILY_STATUS = ['active', 'new', 'waiting', 'inactive'];
 export const GAME_STATUS = ['live', 'featured', 'review', 'hidden'];
 
@@ -154,10 +154,11 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
   /* each game's last 7 days (kept for a few seconds: it reads a week of plays) */
   let weekMemo = null;
   const weekPlays = () => {
-    const stamp = q('SELECT MAX(rowid) AS p FROM plays').get();
+    const stamp = q('SELECT (SELECT MAX(rowid) FROM plays) || \'/\' || (SELECT COUNT(*) FROM quits) AS p').get();
     if (weekMemo && weekMemo.p === stamp.p && t() - weekMemo.at < 15000) return weekMemo.map;
     const from = new Date(t() - 7 * DAY).toISOString();
-    const map = new Map(q('SELECT game_id AS id, COUNT(*) AS plays, COUNT(DISTINCT household_id) AS fams, AVG(secs) AS secs FROM plays INDEXED BY plays_at WHERE at >= ? GROUP BY game_id').all(from).map(r => [r.id, { ...r }]));
+    const map = new Map(q('SELECT game_id AS id, COUNT(*) AS plays, COUNT(DISTINCT household_id) AS fams, AVG(secs) AS secs FROM plays INDEXED BY plays_at WHERE at >= ? GROUP BY game_id').all(from).map(r => [r.id, { ...r, left: 0 }]));
+    for (const r of q('SELECT game_id AS id, COUNT(*) AS n FROM quits WHERE at >= ? GROUP BY game_id').all(from)) map.set(r.id, { plays: 0, fams: 0, secs: 0, ...map.get(r.id), left: r.n });
     weekMemo = { at: t(), p: stamp.p, map };
     return map;
   };
@@ -183,19 +184,19 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
     const rows = games.map(g => {
       const n = seen.get(g.id) || { plays: 0, fams: 0 }, slot = slots.indexOf(g.id);
       return { key: `${g.id}@${g.version}`, id: g.id, version: g.version, title: g.name, cat: catOf(g), maker: g.by || 'Orlis', status: hidden.has(g.id) ? 'hidden' : 'live',
-        plays: n.plays, fams: n.fams, slot: slot >= 0 ? slot + 1 : null, featured: slot >= 0, cols: (g.icon && g.icon.cols) || [], bytes: g.bytes, added: g.added, starter: !!g.starter };
+        plays: n.plays, fams: n.fams, left: n.left || 0, slot: slot >= 0 ? slot + 1 : null, featured: slot >= 0, cols: (g.icon && g.icon.cols) || [], bytes: g.bytes, added: g.added, starter: !!g.starter };
     });
     /* the games built into Orlis Play, listed too (marked builtIn), so the owner can feature them (decision 0058); a Store game of the same id stands for it */
     for (const [id, name] of BUILT_IN_GAMES){
       if (games.some(g => g.id === id)){ rows.find(r => r.id === id).builtIn = true; continue; }
       const n = seen.get(id) || { plays: 0, fams: 0 }, slot = slots.indexOf(id);
       rows.push({ key: `${id}@built-in`, id, version: 'built in', title: name, cat: 'Built in', maker: 'Orlis', status: 'live', builtIn: true,
-        plays: n.plays, fams: n.fams, slot: slot >= 0 ? slot + 1 : null, featured: slot >= 0, cols: [], bytes: 0, added: null, starter: false });
+        plays: n.plays, fams: n.fams, left: n.left || 0, slot: slot >= 0 ? slot + 1 : null, featured: slot >= 0, cols: [], bytes: 0, added: null, starter: false });
     }
     /* games waiting for the owner's OK (not in the Store yet - or a newer version of one that is) */
     for (const s of q(`SELECT s.id AS submission, s.game_id AS id, s.name, s.version, s.bytes, s.created_at AS added, s.tried_at AS tried, h.name AS family
         FROM submissions s JOIN accounts x ON x.id = s.account_id JOIN households h ON h.id = x.household_id WHERE s.status = 'waiting' ORDER BY s.created_at`).all()){
-      rows.push({ key: `${s.id}@${s.version}:review`, id: s.id, version: s.version, title: s.name, cat: 'In review', maker: s.family, status: 'review', plays: 0, fams: 0, slot: null, featured: false, cols: [],
+      rows.push({ key: `${s.id}@${s.version}:review`, id: s.id, version: s.version, title: s.name, cat: 'In review', maker: s.family, status: 'review', plays: 0, fams: 0, left: 0, slot: null, featured: false, cols: [],
         bytes: s.bytes, added: s.added, submission: s.submission, tried: !!s.tried });
     }
     return rows;
@@ -207,7 +208,7 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
     for (const g of base){ if (g.status === 'live') counts.live++; if (g.featured) counts.featured++; if (g.status === 'review') counts.review++; if (g.status === 'hidden') counts.hidden++; }
     const st = word(query.get('status'), GAME_STATUS, 'all');
     const sort = GAME_SORTS.includes(query.get('sort')) ? query.get('sort') : 'plays';
-    const dir = word(query.get('dir'), ['asc', 'desc'], ['plays', 'fams', 'all', 'hearts', 'feat'].includes(sort) ? 'desc' : 'asc') === 'asc' ? 1 : -1;
+    const dir = word(query.get('dir'), ['asc', 'desc'], ['plays', 'fams', 'left', 'all', 'hearts', 'feat'].includes(sort) ? 'desc' : 'asc') === 'asc' ? 1 : -1;
     let list = base.filter(g => st === 'all' || (st === 'featured' ? g.featured : g.status === st));
     const key = (g) => sort === 'feat' ? (g.slot ? 4 - g.slot : 0) : sort === 'title' ? g.title.toLowerCase() : sort === 'maker' ? g.maker.toLowerCase() : g[sort];
     list = list.sort((a, b) => ((key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * dir) || (a.title.toLowerCase() < b.title.toLowerCase() ? -1 : a.title.toLowerCase() > b.title.toLowerCase() ? 1 : 0));
@@ -304,7 +305,7 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
       playsThen: between(lastWeek.toISOString(), new Date(lastWeek.getTime() + elapsed).toISOString()),
       newSeries: series((a, b) => q('SELECT COUNT(*) AS n FROM households WHERE created_at >= ? AND created_at < ?').get(a, b).n),
       playSeries: series(between),
-      week: [...weekPlays()].sort((a, b) => b[1].plays - a[1].plays).slice(0, 6)
+      week: [...weekPlays()].filter(([, w]) => w.plays > 0).sort((a, b) => b[1].plays - a[1].plays).slice(0, 6)
     };
     numbersMemo = { stamp, at: t(), value };
     return value;

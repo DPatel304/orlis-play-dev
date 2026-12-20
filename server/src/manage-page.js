@@ -583,10 +583,10 @@ const SCRIPT = String.raw`
   function cover(g){ var c = g.cols && g.cols.length ? g.cols : ['#6d5efc', '#8b5cf6']; return '<span class="cover" style="background-image:linear-gradient(135deg,' + esc(c[0]) + ',' + esc(c[1] || c[0]) + ')"></span>'; }
   var games = Table({ key: 'g', path: '/api/admin/games', sort: ['plays', 'desc'], none: 'No games in the Store yet.',
     chips: GSTAT, id: function(g){ return g.key; },
-    cols: [{ k: 'title', l: 'Game', sort: 1 }, { k: 'cat', l: 'Category', sort: 1 }, { k: 'maker', l: 'Made by', sort: 1 }, { k: 'status', l: 'Status', sort: 1 }, { k: 'plays', l: 'Plays 7d', num: 1, sort: 1 }, { k: 'fams', l: 'Families 7d', num: 1, sort: 1 }, { k: 'all', l: 'Plays all time', num: 1, sort: 1 }, { k: 'hearts', l: 'Hearts', num: 1, sort: 1 }, { k: 'feat', l: 'Featured', sort: 1 }],
+    cols: [{ k: 'title', l: 'Game', sort: 1 }, { k: 'cat', l: 'Category', sort: 1 }, { k: 'maker', l: 'Made by', sort: 1 }, { k: 'status', l: 'Status', sort: 1 }, { k: 'plays', l: 'Plays 7d', num: 1, sort: 1 }, { k: 'fams', l: 'Families 7d', num: 1, sort: 1 }, { k: 'left', l: 'Left early 7d', num: 1, sort: 1 }, { k: 'all', l: 'Plays all time', num: 1, sort: 1 }, { k: 'hearts', l: 'Hearts', num: 1, sort: 1 }, { k: 'feat', l: 'Featured', sort: 1 }],
     row: function(g){
-      return T('<td>{!cv}<b>{title}</b> <span class="id">{!idv}</span></td><td>{cat}</td><td>{maker}</td><td>{!st}</td><td class="num">{plays}</td><td class="num">{fams}</td><td class="num">{all}</td><td class="num">{hearts}</td><td>{!feat}</td>',
-        { cv: cover(g), title: g.title, idv: g.version === 'built in' ? esc(g.id) + ' · built in' : esc(g.id) + '@' + esc(g.version), cat: g.cat, maker: g.maker, st: tag(g.status), plays: fmt(g.plays), fams: fmt(g.fams), all: fmt(g.all || 0), hearts: fmt(g.hearts || 0), feat: g.slot ? (g.slot <= 3 ? '★ slot ' + g.slot : '★ pinned') : '<span class="sub">–</span>' });
+      return T('<td>{!cv}<b>{title}</b> <span class="id">{!idv}</span></td><td>{cat}</td><td>{maker}</td><td>{!st}</td><td class="num">{plays}</td><td class="num">{fams}</td><td class="num">{left}</td><td class="num">{all}</td><td class="num">{hearts}</td><td>{!feat}</td>',
+        { cv: cover(g), title: g.title, idv: g.version === 'built in' ? esc(g.id) + ' · built in' : esc(g.id) + '@' + esc(g.version), cat: g.cat, maker: g.maker, st: tag(g.status), plays: fmt(g.plays), fams: fmt(g.fams), left: fmt(g.left || 0), all: fmt(g.all || 0), hearts: fmt(g.hearts || 0), feat: g.slot ? (g.slot <= 3 ? '★ slot ' + g.slot : '★ pinned') : '<span class="sub">–</span>' });
     },
     open: function(g){ openGame(g); },
     after: function(r){
