@@ -41,7 +41,7 @@ test('a laptop is told by its battery, and draws a smaller picture', async () =>
   assert.equal(integratedGpu('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)'), true);
   assert.equal(integratedGpu('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)'), true);
   assert.equal(integratedGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)'), false);
-  const store = (v) => ({ getItem: () => v });
+  const store = (v, m = {}) => ({ getItem: (k) => k === 'orlis_laptop' ? v : m[k] ?? null, setItem: (k, x) => { m[k] = x; } });
   assert.equal(isLaptop(), false, 'not a laptop until asked');
   assert.equal(await detectLaptop({ getBattery: async () => ({ charging: false, level: 0.5, chargingTime: Infinity }) }, store(null)), true);
   const lap = renderScale(1920, 1080, 1);
@@ -50,4 +50,7 @@ test('a laptop is told by its battery, and draws a smaller picture', async () =>
   assert.equal(await detectLaptop({ getBattery: async () => ({ charging: false, level: 0.5 }) }, store('0')), false, 'the owner can say no');
   assert.equal(renderScale(1920, 1080, 1), 1);
   assert.equal(await detectLaptop({}, store(null)), false, 'no battery API: not a laptop');
+  const seen = {};
+  await detectLaptop({ getBattery: async () => ({ charging: false, level: 0.5 }) }, store(null, seen));
+  assert.equal(await detectLaptop({ getBattery: async () => ({ charging: true, level: 1, chargingTime: 0 }) }, store(null, seen)), true, 'plugged in and full: still the laptop it was');
 });
