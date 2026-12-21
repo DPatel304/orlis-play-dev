@@ -9,9 +9,9 @@ import { ART, popoutOf } from '../src/ui/cover-art.js';
 const dir = new URL('../src/art/covers/', import.meta.url), src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const RUN = 'run node tools/cover-pictures.mjs and commit what it makes';
 
-test('every cover recipe has its pictures: the square close-up, the wide scene, and the vacant one where a piece pops out', () => {
+test('every cover recipe has its pictures: the square close-up, the big spot\'s close-up, the wide scene, and the vacant one where a piece pops out', () => {
   assert.deepEqual(PICS.ids, Object.keys(ART).sort(), `the list of cover pictures matches the recipes (${RUN})`);
-  const want = PICS.ids.flatMap(id => [id, id + '-wide', ...(popoutOf(id).vacate ? [id + '-vacant'] : [])].map(n => n + '.webp'));
+  const want = PICS.ids.flatMap(id => [id, id + '-big', id + '-wide', ...(popoutOf(id).vacate ? [id + '-vacant'] : [])].map(n => n + '.webp'));
   for (const f of want) assert.ok(existsSync(new URL(f, dir)), `${f} (${RUN})`);
   assert.deepEqual(readdirSync(dir).sort(), want.sort(), 'no picture that no recipe draws');
   for (const f of want) assert.ok(readFileSync(new URL(f, dir)).length < 160_000, f + ': small');
