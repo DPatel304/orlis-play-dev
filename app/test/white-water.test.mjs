@@ -187,7 +187,7 @@ test('a boink: a big BOING, squash and bounce, the thing bounces off and floats 
     let top = 0, vx = 0; for (let i = 0; i < 20; i++){ run(g, DT, { who: () => false }); top = Math.max(top, Math.abs(g.sq)); vx = Math.max(vx, Math.abs(g.vx)); }
     const o = g.items.find(q => q.kind === kind);
     assert.equal(g.total, before + POINTS[kind], `${kind} is worth ${POINTS[kind]}`); assert.equal(g.boinks, 1);
-    assert.ok(top > 0.04, `${kind}: the raft squashes (${top.toFixed(2)})`); assert.ok(g.grin > 0 && vx > 0.05, 'the raft bounces and the riders grin');
+    assert.ok(top > 0.04, `${kind}: the raft squashes (${top.toFixed(2)})`); assert.ok(vx > 0.05, 'the raft bounces');
     assert.equal(o.state, 3, 'the thing is boinked'); assert.ok(o.bvx !== 0 && o.jel > 0, 'and bounces away, wobbling');
     run(g, 0.3, { who: () => false }); assert.equal(g.total, before + POINTS[kind], 'it is boinked once only');
   }

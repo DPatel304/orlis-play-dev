@@ -20,6 +20,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Odd scenery: "the clumps of sand just looked awkward" (Sky Painter's tough patches, 2026-12-03). A piece that doesn't read as something is cut, not kept.
 - Decoration he didn't ask for: "I don't like the stars being a part of it. Can we make it look more plain and generic?" (the goal bar, 0162); "make that same asset look more muted ... remove the apples from it" (Apple Catch trees).
 - The 3D look when flat or bland: "How can we make the graphics suck less in 3d" (2026-12-09), the 3D look work (0130, 2026-12-15).
+- Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
 - Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
 
 **Play**

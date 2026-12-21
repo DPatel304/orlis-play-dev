@@ -240,7 +240,7 @@ class WhiteWater {
     this.j = new Juice(); this.fx = null; this.rand = rng(31); this.reduced = reducedMotion();
     this.sfxAt = -9; this.flash = 0; this.rapids = rapidsAt(0); this.rough = 0; this.surge = 0; this.roarAt = -9; this.mistK = 0.3; this.dockU = 0; this.landedAt = null; this.celebrated = null;
     this.anchor = {}; this.hidePlayers = false; this.ry = RAFT_Y; this.avgThrust = 0; this.boingAt = -9;
-    this.sq = 0; this.sqV = 0; this.pop = 0; this.grin = 0; this.boinks = 0; this.boinkAt = -9; this.waveN = 0;
+    this.sq = 0; this.sqV = 0; this.pop = 0; this.boinks = 0; this.boinkAt = -9; this.waveN = 0;
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
@@ -327,7 +327,7 @@ class WhiteWater {
     const rollRap = Math.sin(this.bob * 0.9) * (0.012 + 0.03 * rap + 0.025 * rg);
     /* the squash after a BOING: a spring (wide and flat, then tall and thin, then still) */
     this.sq += this.sqV * dt; this.sqV += (-this.sq * 170 - this.sqV * 9) * dt; this.sq = clamp(this.sq, -0.22, 0.22);
-    this.pop = Math.max(0, this.pop - dt / 0.5); this.grin = Math.max(0, this.grin - dt / 1.4);
+    this.pop = Math.max(0, this.pop - dt / 0.5);
     this.tilt = clamp(this.vx / STEER.vx, -1, 1) * STEER.tilt + this.spin + rollRap;
     /* the falls' lift and the big wave's hop */
     let lift = 0, cheer = 0;
@@ -523,10 +523,10 @@ class WhiteWater {
     if (this.fx) this.fx.dust(px, py, dir, 'earth.snow', 5);
   }
 
-  /* a BOINK: the raft squashes and bounces off a bouncy thing with a big BOING; the thing wobbles, bounces away and floats on; the riders grin; the team gets its points */
+  /* a BOINK: the raft squashes and bounces off a bouncy thing with a big BOING; the thing wobbles, bounces away and floats on; the team gets its points */
   _boink(o, px, py, W, H){
     const rx = this.x * W, dir = Math.sign(rx - px) || (this.rand() < 0.5 ? -1 : 1), S = SIZE * H, pts = POINTS[o.kind] || 1;
-    this.vx += dir * 0.85; this.spinV += dir * 7; this.bumpK = 1; this.wob = 1; this.pop = 1; this.sqV = 3.4; this.grin = 1; this.boinks++;
+    this.vx += dir * 0.85; this.spinV += dir * 7; this.bumpK = 1; this.wob = 1; this.pop = 1; this.sqV = 3.4; this.boinks++;
     const big = o.kind === 'croc' || o.kind === 'hippo';
     this.j.kick(big ? 7 : 4);
     /* the thing: wobbles, tumbles and bounces off, then floats on down the river (the crocodile just laughs and shakes) */
@@ -587,7 +587,7 @@ class WhiteWater {
     /* friendly fish jump by the banks in the white water */
     for (let m = 0; m < 2; m++){
       const k = ((t * 0.3 + m * 0.5) % 1);
-      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.14 + 0.05 * m : 0.86 - 0.05 * m), H * (0.28 + 0.2 * m), H * 0.1, k * 2, m % 2 ? 1 : -1, 'beach.crab');
+      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.21 : 0.79 - 0.03 * m), H * (0.28 + 0.2 * m), H * 0.1, k * 2, m % 2 ? 1 : -1, 'beach.crab');
     }
   }
 
@@ -643,7 +643,7 @@ class WhiteWater {
     noseWave(c, x, y, S, k * f, t);
     const riders = this.order.map((i) => ({
       tint: PLAYER_COLORS[i], look: lookOf(i), ang: this.ang[i], lean: clamp(this.lean[i] + Math.sin(t * 22 + i) * this.wob * 0.6, -1, 1),
-      wob: Math.sin(t * 14 + i * 2) * 0.012 * this.wob + (this.cheer > 0.5 ? Math.abs(Math.sin(t * 9 + i)) * -0.012 * this.cheer : 0), cheer: this.cheer, grin: this.grin > 0.05 ? 1 : 0
+      wob: Math.sin(t * 14 + i * 2) * 0.012 * this.wob + (this.cheer > 0.5 ? Math.abs(Math.sin(t * 9 + i)) * -0.012 * this.cheer : 0), cheer: this.cheer
     }));
     raft(c, x, y, S, { riders, tilt: this.tilt, t, bump: this.bumpK, lift: this.lift, squash: this.sq });
     /* the splashes where a paddle goes in */
