@@ -219,3 +219,4 @@ Date: YYYY-MM-DD
 | 0199 | A game's code loads when the game starts; the app starts with the catalogue only (catalogue.gen.json, tools/build-catalogue.mjs) | Accepted |
 | 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted |
 | 0201 | The camera stays on in standby on Home (320x180, 5 a second, no tracker); a game takes it back to full size without reopening it (replaces 0049's "no camera on home") | Accepted |
+| 0202 | A calmer Play again screen: one big Play again at the bottom, Home small at the top left; no Next, Love it or line | Accepted |

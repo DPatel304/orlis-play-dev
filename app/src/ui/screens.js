@@ -141,9 +141,9 @@ export function drawSkeletons(c, W, H, alpha = 0.35){
 /* The big buttons carry a picture, so a child who can't read knows which is which: round again, keep playing, home. Each has the hand
    ring (cursor.js fills it, in the colour of whoever waves) and is the one size everywhere. */
 const bigButton = (name, label, cls, fn) => onPick(button(`${icon(name)}<span>${label}</span>`, 'cbtn ringed ' + cls), fn);
-/* the heart on the results (ui/hearts.js; the owner, 2026-12-16): "Love it", pressed, turns red and says "Loved"; pressed again, it lets go. ok() says whether a press counts now. */
-const heartButton = (id, ok = () => true) => {
-  const b = bigButton('heart', 'Love it', 'ghost heartbtn', () => { if (!ok()) return; const on = toggleHeart(id); paint(on); if (on) sfx.gold?.(); });
+/* the heart on the results (ui/hearts.js; the owner, 2026-12-16): "Love it", pressed, turns red and says "Loved"; pressed again, it lets go. */
+const heartButton = (id) => {
+  const b = bigButton('heart', 'Love it', 'ghost heartbtn', () => { const on = toggleHeart(id); paint(on); if (on) sfx.gold?.(); });
   const paint = (on) => { b.classList.toggle('loved', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const l = b.querySelector('.lbl > span'); if (l) l.textContent = on ? 'Loved' : 'Love it'; };
   paint(hearted(id));
   return b;
@@ -230,38 +230,22 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
    The canvas is drawn by the scene's draw(); the page itself holds only the bar of buttons along the bottom, which fades in after the reveal and cannot be chosen
    before then. A grown-up can skip straight to the end (skip(), which main.js gives to the remote's Back and OK, and a click on the picture).
      plan:   planFrom() (games/results-stage.js)
-     o:      { onAgain, onMenu, back, change, heart (true: the Love it button, ui/hearts.js), summary: { line, best }, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
+     o:      { onAgain, onMenu, back, change, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
    Returns the scene main.js runs: { stage, tick(dt), draw(c, W, H), skip(), news(moves), leave() }. */
 export const HANDS_UP = 1.2;
 export function resultsStage(game, plan, o = {}){
   const s = screen('rstage');
   s.style.setProperty('--accent', game.accent);
   const stage = new ResultsStage(plan, { sound: o.sound || sfx });
-  const foot = h('div', 'rfoot');
-  const info = h('div', 'rinfo');
-  const sum = o.summary || {};
-  if (sum.best){ const b = h('span', 'newbest rbest'); b.append(propIcon('star', 96, {}, 'bestico'), 'New best!'); info.appendChild(b); }
-  if (sum.line){ const l = h('p', 'rline'); l.textContent = sum.line; info.appendChild(l); }
-  /* the buttons, on a cream bar so Play again (dark) reads over the dimmed world; the same big buttons with the hand ring as everywhere */
-  const bar = h('div', 'rbar'), row = h('div', 'btnrow');
-  const again = bigButton('again', 'Play again<small class="hands">or hands up!</small>', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
+  /* (0202, the owner: "too busy") one big Play again at the bottom middle (hands up does it too); Home, and Change it for a game the family made, small at the top left */
+  const foot = h('div', 'rfoot'), corner = h('div', 'rcorner'), mid = h('div', 'ragain');
+  const again = bigButton('again', 'Play again', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
   const home = bigButton('house', o.back || 'Home', 'ghost', () => { if (stage.buttonsOn) o.onMenu && o.onMenu(); });
-  row.append(again);
   const buttons = [again, home];
-  if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); row.appendChild(ch); buttons.push(ch); }
-  /* (0195) the next game, with its cover: the evening keeps going */
-  if (o.next){
-    const nx = onPick(button('', 'cbtn ringed ghost nextbtn'), () => { if (stage.buttonsOn) o.next.go(); });
-    const lbl = nx.querySelector('.lbl') || nx.lastChild;
-    const t = document.createElement('span'); t.textContent = 'Next: ' + o.next.name; lbl.appendChild(t);
-    /* (the cover may still be on its way: a promise of it) */
-    Promise.resolve(o.next.pic).then((src) => { if (!src) return; const im = document.createElement('img'); im.className = 'nxpic'; im.alt = ''; im.src = src; lbl.insertBefore(im, t); }, () => {});
-    row.appendChild(nx); buttons.push(nx);
-  }
-  if (o.heart && game.id){ const hb = heartButton(game.id, () => stage.buttonsOn); row.appendChild(hb); buttons.push(hb); }
-  row.appendChild(home);
-  bar.appendChild(row);
-  foot.append(info, bar);
+  corner.append(home);
+  if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); corner.appendChild(ch); buttons.push(ch); }
+  mid.append(again);
+  foot.append(corner, mid);
   s.appendChild(foot);
   /* nothing can be chosen before the buttons come: disabled buttons are skipped by the hand, the remote and the keyboard alike */
   let enabled = false, held = false;      /* (held: the unwrap of a present popped in the round is on top, 0106: the buttons wait for it) */
