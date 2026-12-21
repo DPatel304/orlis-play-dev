@@ -265,12 +265,38 @@ function summerBeach(c, W, H, warm, props, beat){
   /* (the sandcastle stands lower here, on the dry sand, clear of the damp band under the foam: the owner) */
   if (props){
     umbrella(c, W * 0.1, H * 0.93, H * 0.3, UMB.tilt);   /* (on the dry sand, as the sandcastle; the same size against it as on the plain beach) */
+    beachThings(c, W, H);
     /* bigger, with a soft shadow on its right and a warmer sand, so it reads against the pale sand (the owner: "The sand castle isn't noticeable") */
     const x = W * 0.89, y = H * 0.93, s = H * CASTLE.s * 1.6;
     c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x + s * 0.18, y - s * 0.02, s * 0.62, s * 0.11, 0, 0, Math.PI * 2); c.fill();
     if (!drawTinted(c, 'sandcastle', color('beach.sandDeep'), x, y - s * 0.625, s * 1.25)) sandcastle(c, x, y, s, false);
   }
   return true;
+}
+/* a towel laid on the sand by the umbrella, a bucket and a spade stuck in the sand (the owner, 2026-12-21: "a little boring"). The towel is the
+   Summer set's towel from above, turned along the sand and flattened, as a towel lying on the beach looks from the side. Pictures only. */
+function beachThings(c, W, H){
+  drawPic(c, 'towel-top', W * 0.17, H * 0.955, H * 0.24, { w: H * 0.16, rot: Math.PI / 2, sx: 0.4 });
+  if (!drawPic(c, 'bucket', W * 0.255, H * 0.915, H * 0.085)) return;
+  /* the spade: a pale wooden handle leaning out of the sand and a coral blade (scenery: no edge) */
+  const x = W * 0.29, y = H * 0.955, s = H * 0.1;
+  c.save(); c.translate(x, y); c.rotate(0.35);
+  c.fillStyle = color('beach.sandDeep', 'shade'); c.fillRect(-s * 0.035, -s, s * 0.07, s * 0.75); c.fillRect(-s * 0.12, -s, s * 0.24, s * 0.07);
+  c.fillStyle = color('thing.orange'); c.beginPath(); c.moveTo(-s * 0.15, -s * 0.3); c.lineTo(s * 0.15, -s * 0.3); c.quadraticCurveTo(s * 0.16, -s * 0.02, 0, s * 0.04); c.quadraticCurveTo(-s * 0.16, -s * 0.02, -s * 0.15, -s * 0.3); c.fill();
+  c.restore();
+}
+/* little sparkles on the sea on the beat (the owner's pick, 2026-12-21): half of them on one beat and half on the next, bright on the beat and
+   fading till the next one. None without the beat (reduced motion). */
+const GLINTS = [[0.22, 0.6], [0.33, 0.565], [0.46, 0.625], [0.6, 0.575], [0.74, 0.615], [0.86, 0.57]];
+export function seaGlints(c, W, H, beat){
+  if (!beat || !beat.on) return;
+  c.save(); c.fillStyle = color('earth.snow');
+  GLINTS.forEach(([gx, gy], i) => {
+    const k = beat.pulse * ((Math.floor(beat.n) + i) % 2 ? 1 : 0.4), r = H * 0.016 * (0.5 + 0.5 * k), x = W * gx, y = H * gy;
+    if (k < 0.05) return;
+    c.globalAlpha = k; c.beginPath(); c.ellipse(x, y, r, r * 0.16, 0, 0, TAU); c.ellipse(x, y, r * 0.16, r, 0, 0, TAU); c.fill();
+  });
+  c.restore();
 }
 function paintedBeach(c, W, H, warm, props, beat){
   const a = beat ? beat.accent : 0, im = pic('beach-backdrop');
