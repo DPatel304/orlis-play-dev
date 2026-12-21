@@ -255,13 +255,13 @@ export const ART = {
     const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.3, storm: false, wind: 0, joy: 0.5, look: 0.5, rainbow: false });
     s.drawBack(c, W, H);
     /* (the owner, 2026-12-12: "The thumbnail for sleepy bear looks out of date": the game's painted cave on its hill, the bear peeking out with one eye, and its notes) */
-    if (['bear-cave', 'bear-peek'].every(id => aiOn(id))){
+    if (['bear-cave', 'bear-sleep-peek'].every(id => aiOn(id))){
       const cave = pic('bear-cave'), ch = H * 0.62, cw = ch * cave.width / cave.height, cx = W * 0.56, top = H * 0.74 - ch;
       drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw });
-      const mouthH = ch * 0.32; drawPic(c, 'bear-peek', cx, top + ch * 0.8 - mouthH * 0.575, mouthH * 1.15);
+      const h = ch * 0.294; drawPic(c, 'bear-sleep-peek', cx, top + ch * 0.8 - h / 2, h);
       s.drawFront(c, W, H);
       c.fillStyle = color('dusk.deep');
-      for (const [x, y, k] of [[0.16, 0.3, 1], [0.28, 0.16, 0.8], [0.38, 0.36, 0.9], [0.86, 0.2, 0.8]]){
+      for (const [x, y, k] of [[0.08, 0.28, 1], [0.165, 0.17, 0.8], [0.76, 0.18, 0.9], [0.88, 0.28, 0.8]]){
         const r = H * 0.026 * k; c.beginPath(); c.ellipse(W * x, H * y, r * 1.2, r, -0.4, 0, TAU); c.fill();
         c.fillRect(W * x + r * 0.9, H * y - r * 4.2, r * 0.38, r * 4.2);
       }

@@ -296,14 +296,14 @@ class SleepyBear {
   /* the painted cave and bear (the art rollout, 2026-12-11): the cave on its grassy hill, and in its mouth the bear asleep, peeking with one
      eye, or wide awake at the end; it tips as it rolls over and jumps when it wakes with a start, as the drawn one does */
   _paintedCave(c, W, H, cx, base, s){
-    if (!['bear-cave', 'bear-sleep', 'bear-peek', 'bear-awake'].every(id => aiOn(id))) return false;
+    if (!['bear-cave', 'bear-sleep', 'bear-sleep-peek', 'bear-awake'].every(id => aiOn(id))) return false;
     const cave = pic('bear-cave'), cw = W * 0.4, ch = cw * cave.height / cave.width, top = base + H * 0.1 - ch;
     drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw });
     const b = this.bear, floor = top + ch * 0.8, mouthH = ch * 0.32;
     const tip = Math.sin(b.roll * Math.PI) * 0.35;
     const jump = this.phase === 'freeze' && this.inPhase < 0.45 ? Math.sin(this.inPhase / 0.45 * Math.PI) * BEAR_JUMP : 0;
-    const id = b.wake > 0.5 ? 'bear-awake' : b.eye > 0.5 ? 'bear-peek' : 'bear-sleep';
-    const h = id === 'bear-sleep' ? mouthH * 0.8 : mouthH * 1.15;
+    const id = b.wake > 0.5 ? 'bear-awake' : b.eye > 0.5 ? 'bear-sleep-peek' : 'bear-sleep';
+    const h = mouthH * (id === 'bear-awake' ? 1.15 : 0.92);
     c.save(); c.translate(cx, floor); c.rotate(tip * 0.5); c.scale(1 + jump, 1 + jump);
     drawPic(c, id, 0, -h / 2, h);
     c.restore();
@@ -313,7 +313,7 @@ class SleepyBear {
         const a = ((this.t * 0.35 + k / 3) % 1);
         c.globalAlpha = Math.sin(a * Math.PI) * 0.8;
         c.font = `800 ${Math.round((26 + k * 8) * s)}px Inter, sans-serif`;
-        c.fillText('z', cx + (90 + a * 80 + k * 10) * s, floor - mouthH - (20 + a * 140) * s);
+        c.fillText('z', cx + (20 + a * 80 + k * 10) * s, top + (30 - a * 140) * s);
       }
       c.globalAlpha = 1;
     }

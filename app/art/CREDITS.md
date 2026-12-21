@@ -22,7 +22,8 @@ resized, WebP; the squirrel's ground shadow and the basket's white rim band take
 | tree-green | no picture of its own since 2026-12-12 (the owner: "combine the trees so it's the same asset"): it is autumn-tree, its bright leaf colours turned green in code (ui/art-slots.js DERIVED, springPixel) | the Spring theme's trees, Save the Harvest, Apple Catch, Big Swing |
 | tree-green~3, tree-green~2 | batch 2 (2026-12-11): try 0 (the owner's bushy tree #1 from the style set, seed 608001; it was tree-green until 2026-12-12) and try 2 | a white gap by the trunk taken out |
 | pear, strawberry, raven | batch 2, tries 1, 3, 3 | Save the Harvest's fruit and raven |
-| bear-sleep, bear-awake, bear-peek, bear-cave | batch 2: bear-sleep_4, bear-peek_4, bear-cave_4 | Sleepy Bear; the sleeping bear's ground shadow taken out; bear-peek is bear-awake with its left eye painted shut by Claude (every try had both eyes open) |
+| bear-awake, bear-peek, bear-cave | batch 2: bear-peek_4, bear-cave_4 | Sleepy Bear; bear-peek is bear-awake with its left eye painted shut by Claude (every try had both eyes open); the cave's grass is redrawn by Claude as one round hill (`cave-grass.svg`, 2026-12-21) |
+| bear-sleep, bear-sleep-peek | drawn by Claude, `bear-sleep.svg` and `bear-sleep-peek.svg` (2026-12-21) | Sleepy Bear's bear asleep head on, and the same with one eye open; the painted side-on one looked odd to the owner |
 | meadow-backdrop, meadow-backdrop~2 | batch 2, tries 2 and 4 | the meadow of Pop Party, Sleepy Bear and Stack It High; its sky and clouds made clear (the games paint their own sky, sun and clouds through the day) |
 | beach-backdrop | batch 3 (2026-12-11), try 2 | Keep It Up's sea and sand; its sky and clouds made clear (the game paints its own sky, sun and clouds) |
 | seagull, crab, dolphin, sandcastle | batch 3, tries 2, 1, 4, 2 | the seagull's dangling legs taken out; the sandcastle's orange base cropped off |
