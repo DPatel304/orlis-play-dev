@@ -346,7 +346,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const e = t.item.g ? squareOf(t.item.g) : null;
     if (!e || !e.cover) return;
     t.sq = e;
-    t.el.style.backgroundImage = `url(${e.cover})`; t.el.classList.add('covered');
+    /* (the box's big spot: its own large close-up, not the square stretched: the owner, 2026-12-21) */
+    const big = t.item.slot === 'big' && coverPics(t.item.g.id)?.big;
+    t.el.style.backgroundImage = `url(${big || e.cover})`; t.el.classList.add('covered');
     if (t.vac) t.vac.style.backgroundImage = e.vacant ? `url(${e.vacant})` : '';
     if (ready && t.el.classList.contains('on')) popOn(t);      /* (lit before its cover was ready: its pop-out starts now) */
   };
