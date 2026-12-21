@@ -1,6 +1,6 @@
 import {
   color, alpha, Juice, fxState, clamp, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, pulseOf, SOFT,
-  createFx, Scene, lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT, reaches, Avatars,
+  createFx, Scene, lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, reaches, Avatars,
   BURST_SECS, ANIMALS, animalParts, animalCol, touches, drawAnimal
 } from '../../../kit/index.js';
 
@@ -116,7 +116,7 @@ export const MOTIONS = {
   drift:  { w:0.18, at:(b, a) => [b.dir * a * 0.045 + Math.sin(a * b.f + b.ph) * 0.015, 0] }
 };
 
-/* Decisions 0110 and 0111: a balloon is never in a player colour (and so never purple): it is the game's own glossy balloon in one of the four object colours (orange, teal, cocoa, scarlet) with a white
+/* Decisions 0110 and 0111: a balloon is never in a player colour (and so never purple): it is the game's own glossy balloon in one of three object colours (orange, teal, scarlet; no cocoa, 0203) with a white
    pattern or a two-tone cap for variety (balloon-look.js). Each balloon carries its `look`; the pieces that fly out of it, its flower and its confetti are in the colours of that look. */
 const bitCol = (look) => lookBit(look);
 
@@ -126,8 +126,8 @@ export const SLOW = 0.3, SLOW_SECS = 5;
 /* The parade: a line of balloons in rainbow order marching across the sky,
    worth a bonus to whoever pops every one. */
 export const PARADE_N = 12, PARADE_BONUS = 20;
-/* the looks of the parade, head to tail: the four colours in turn, each pattern in turn, so no two neighbours match */
-export const PARADE_LOOKS = Array.from({ length: PARADE_N }, (_, i) => lookFor(i % 4 + 4 * (1 + i % 6)));
+/* the looks of the parade, head to tail: the three colours in turn, each pattern in turn, so no two neighbours match */
+export const PARADE_LOOKS = Array.from({ length: PARADE_N }, (_, i) => lookFor(i % 3 + 3 * (1 + i % 6)));
 const PARADE_SPEED = 0.16, PARADE_GAP = 0.075;
 
 /* A balloon animal walks across the lower sky; one touch pops it, part by
@@ -586,7 +586,7 @@ export class PopParty {
     if (b.kind === 'rainbow') this._confetti(px, py, H, cols);
     if (b.giant){
       for (let k = 0; k < 3; k++) this._confetti(px + (k - 1) * r * 0.6, py, H, objectColours());
-      for (let k = 0; k < 6; k++) this.scene.pop(b.x + (k - 2.5) * 0.05, color(OBJECT[k % 4]));
+      for (let k = 0; k < 6; k++) this.scene.pop(b.x + (k - 2.5) * 0.05, objectColours()[k % 3]);
       sfx.boom(); this.j.kick(34);
       this.slowT = SLOW_SECS;
       sfx.slowmo(); music.dream(SLOW_SECS);
@@ -679,7 +679,7 @@ export class PopParty {
     this.parade = { total: PARADE_N, popped: 0, escaped: 0 };
     for (let i = 0; i < PARADE_N; i++){
       const b = this._make();
-      /* the four colours in turn, a pattern for each (0111) */
+      /* the three colours in turn, a pattern for each (0111, 0203) */
       Object.assign(b, { parade: { dir, idx: i }, kind: 'normal', r: 0.06, worth: 2, rise: 0,
         look: PARADE_LOOKS[i],
         x0: dir > 0 ? -0.06 - i * PARADE_GAP : 1.06 + i * PARADE_GAP, by: this._paradeY() });
@@ -754,14 +754,12 @@ export class PopParty {
 
   draw(c, W, H){
     this.scene.drawBack(c, W, H);
-    /* The children are their Cubos along the bottom (the playtest, 2026-12-11; it was first person, only the hands shown), and their hands
-       are the glow orbs, on top of everything. */
+    /* The children are only their hands, the glow orbs on top of everything: no Cubo (the owner, 2026-12-21, 0203). */
     const shook = this.j.applyShake(c);
 
     /* The meadow's grass and flowers go down first, and the balloons, their strings and the animal go on top of them: a balloon is
        always the top layer, so it never slips under a flower. */
     this.scene.drawFront(c, W, H);
-    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11); the balloons float in front */
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.strokeStyle = alpha('shade.shadow', 0.55);
     c.lineWidth = Math.max(1.5, H * 0.0022);

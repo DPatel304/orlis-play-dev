@@ -220,3 +220,4 @@ Date: YYYY-MM-DD
 | 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted |
 | 0201 | The camera stays on in standby on Home (320x180, 5 a second, no tracker); a game takes it back to full size without reopening it (replaces 0049's "no camera on home") | Accepted |
 | 0202 | A calmer Play again screen: one big Play again at the bottom, Home small at the top left; no Next, Love it or line | Accepted |
+| 0203 | Pop Party shows only hands; balloons are orange, teal and scarlet (no cocoa); the one tree is redrawn smooth and round (amends 0111) | Accepted |

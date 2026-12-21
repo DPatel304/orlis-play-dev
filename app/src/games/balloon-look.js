@@ -11,19 +11,20 @@ import { newCanvas } from '../ui/draw-cache.js';
 
 /* the four object colours (0078, 0111): what a balloon, a block or a prop may wear */
 export const OBJECT = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
+/* ...and the three of them a balloon wears: no cocoa, which looked dull in the sky (the owner, 2026-12-21, 0203) */
+const COLS = [0, 1, 3];
 export const PATTERNS = ['plain', 'stripes', 'dots', 'stars', 'hearts', 'band', 'cap'];
 const TAU = 6.2832;
 
 /* a look for a number (any whole number: the same number always gives the same look) */
 export function lookFor(n){
   n = Math.abs(Math.floor(n));
-  const c = n % 4, p = PATTERNS[Math.floor(n / 4) % PATTERNS.length];
-  return { c, p, c2: (c + 1 + (Math.floor(n / 28) % 3)) % 4 };
+  return { c: COLS[n % 3], p: PATTERNS[Math.floor(n / 3) % PATTERNS.length], c2: COLS[(n + 1 + Math.floor(n / 21) % 2) % 3] };
 }
 /* a random look; `rand` gives numbers in [0, 1) */
 export function randomLook(rand = Math.random){
-  const c = (rand() * 4) | 0;
-  return { c, p: PATTERNS[(rand() * PATTERNS.length) | 0], c2: (c + 1 + ((rand() * 3) | 0)) % 4 };
+  const i = (rand() * 3) | 0;
+  return { c: COLS[i], p: PATTERNS[(rand() * PATTERNS.length) | 0], c2: COLS[(i + 1 + ((rand() * 2) | 0)) % 3] };
 }
 /* the look for one of the object colours by its palette name ('thing.teal'), plain by default */
 export function lookOfColour(name, p = 'plain'){
@@ -34,8 +35,8 @@ export function lookOfColour(name, p = 'plain'){
 export const lookColours = (look) => look.p === 'cap' ? [OBJECT[look.c], OBJECT[look.c2]] : [OBJECT[look.c]];
 /* the colour of the bits that fly out when it pops (the body) */
 export const lookBit = (look) => color(OBJECT[look.c]);
-/* the four object colours as codes, in order (confetti, the rainbow's bands) */
-export const objectColours = () => OBJECT.map(n => color(n));
+/* the balloons' three colours as codes, in order (confetti, the rainbow's bands) */
+export const objectColours = () => COLS.map(i => color(OBJECT[i]));
 
 function star(c, x, y, r, n = 5, inner = 0.45){
   c.beginPath();
@@ -136,9 +137,9 @@ export function paintLook(c, r, look, small = false){
   shine(c, r);
 }
 
-/* the rainbow balloon: bands of the four object colours sweeping across it (hard edges, so it never passes through a colour in between), with sparkles around it */
+/* the rainbow balloon: bands of the balloons' three colours sweeping across it (hard edges, so it never passes through a colour in between), with sparkles around it */
 export function paintRainbow(c, r, t){
-  const cols = objectColours(), k = Math.floor((t * 0.9) % 4);
+  const cols = objectColours(), k = Math.floor((t * 0.9) % 3);
   knot(c, r, cols[k]);
   bodyPath(c, r); c.fillStyle = cols[k]; c.fill();
   c.save(); bodyPath(c, r); c.clip();
@@ -147,7 +148,7 @@ export function paintRainbow(c, r, t){
   for (let i = -n; i < n * 2; i++){
     let x = -r * 1.6 + ((i * w + t * r * 1.2) % span);
     if (x < -r * 3) x += span;
-    c.fillStyle = cols[((i % 4) + 4) % 4]; c.fillRect(x, -r * 2, w + 1, r * 4);
+    c.fillStyle = cols[((i % 3) + 3) % 3]; c.fillRect(x, -r * 2, w + 1, r * 4);
   }
   c.restore();
   shading(c, r);

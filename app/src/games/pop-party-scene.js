@@ -258,12 +258,12 @@ export class Scene {
 
   /* ---------- layers ---------- */
 
+  /* Rises on the left, high at midday, low on the right by sunset. */
+  _sunAt(W, H){ return [W * (0.12 + this.p * 0.76) + this._shift(0.01, W), H * (0.62 - Math.sin(Math.PI * (0.1 + 0.8 * this.p)) * 0.48)]; }
   _sun(c, W, H, L){
-    /* Rises on the left, high at midday, low on the right by sunset. */
-    const sx = W * (0.12 + this.p * 0.76) + this._shift(0.01, W);
-    const bt = this.beat;
+    const bt = this.beat, [sx, y] = this._sunAt(W, H);
     /* the sun's whole face bobs up and swells a little on the beat, a bar's first beat more */
-    const sy = H * (0.62 - Math.sin(Math.PI * (0.1 + 0.8 * this.p)) * 0.48) - H * 0.006 * bt.accent;
+    const sy = y - H * 0.006 * bt.accent;
     const sr = H * 0.065 * (1 + this.joy * 0.12) * (1 + 0.05 * bt.accent);
     /* the sun itself is the shared sun asset (games/assets/props.js drawSun); lite mode goes without the glow, a gradient worked out for every pixel it covers */
     c.save(); c.translate(sx, sy);
@@ -273,14 +273,17 @@ export class Scene {
   }
 
   _clouds(c, W, H, L, from, to){
-    const col = css(L.cloud);
+    const col = css(L.cloud), [sx, sy] = this._sunAt(W, H);
     for (const cl of [...CLOUDS].sort((a, b) => a.s - b.s)){
       if (cl.s < from || cl.s >= to) continue;
       const w = H * 0.22 * cl.s;
       const x = ((cl.seed + this.t * cl.speed * (1 + Math.max(0, this.wind) * 0.4)) % 1) * (W + w * 2) - w
                 + this._shift(0.012 * cl.s, W);
       /* on the beat the clouds lift a hair, the near ones more */
-      const y = H * cl.y - H * 0.004 * this.beat.pulse * (0.4 + cl.s * 0.5);
+      let y = H * cl.y - H * 0.004 * this.beat.pulse * (0.4 + cl.s * 0.5);
+      /* a cloud passing the sun dips under its face, so the smile always shows (0203) */
+      const near = Math.max(0, Math.min(1, 2 - Math.abs(x - sx) / (w * 0.6 + H * 0.07)));
+      y += Math.max(0, sy + H * 0.08 + w * 0.3 - y) * near * near * (3 - 2 * near);
       if (!this._paintedCloud(c, cl, x, y, w)) cloud(c, x, y, w, col, 0.55 + cl.s * 0.3);
     }
   }

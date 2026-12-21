@@ -107,7 +107,8 @@ async function nearerHand(s, sel, nth = 0){
 /* the targets of a step are in the first player's comfort zone: an arm's reach from where they stand, between chest and just above the head, never below the hips */
 async function assertInReach(s, label){
   const ts = await s.targets(), bad = [];
-  let items = 0, itemsInReach = 0;
+  /* (counted from the one look above: the parade floats on while each thing is measured, and one that left the lane meanwhile is not a parade of two) */
+  const items = ts.filter(t => t.name.startsWith('item-')).length; let itemsInReach = 0;
   for (const t of ts){
     if (['back', 'arms'].includes(t.name) || t.name.startsWith('stop-')) continue;           /* (the two corners; the meter is a height, not a place) */
     const info = await nearerHand(s, `.cc [data-t="${t.name}"]`);
@@ -115,7 +116,7 @@ async function assertInReach(s, label){
     const reach = info.arm * 1.15;
     const chest = info.shoulder + 0.35 * (info.hips - info.shoulder);
     if (info.bottom > info.hips + 0.003) bad.push(`${t.name} goes below the hips (${info.bottom.toFixed(3)} vs ${info.hips.toFixed(3)})`);
-    if (t.name.startsWith('item-')){ items++; if (info.d <= reach) itemsInReach++; continue; }
+    if (t.name.startsWith('item-')){ if (info.d <= reach) itemsInReach++; continue; }
     if (info.d > reach) bad.push(`${t.name} is ${info.d.toFixed(3)} from the shoulder: more than an arm (${reach.toFixed(3)})`);
     if (!t.name.startsWith('tray-') && !['groups'].includes(t.name) && (info.centreY < info.head - 0.1 || info.centreY > chest + 0.012)) bad.push(`${t.name} is not between chest and above the head (middle ${info.centreY.toFixed(3)}, head ${info.head.toFixed(3)}, chest ${chest.toFixed(3)})`);
   }
