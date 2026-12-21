@@ -84,8 +84,10 @@ export const POINTS = { gem: 1, coin: 1, ball: 2, ring: 2, bumper: 2, barrel: 3,
 /* the things that bounce the raft with a BOING and are worth points (the bounciest first) */
 export const BOINKABLE = ['ball', 'ring', 'barrel', 'duck', 'bumper', 'croc', 'hippo'];
 const isBoink = (k) => BOINKABLE.includes(k);
+/* how far back we look from: everything on the river is this much smaller and passes this much slower, so more river shows ahead of the raft (the owner, 2026-12-21: "zoom out so we see more up ahead") */
+const ZOOM = 0.7;
 /* how big each is (a share of the screen's height) */
-const R = { gem: 0.026, coin: 0.026, ball: 0.045, ring: 0.05, barrel: 0.046, duck: 0.058, bumper: 0.047, hippo: 0.1 };
+const R = Object.fromEntries(Object.entries({ gem: 0.026, coin: 0.026, ball: 0.045, ring: 0.05, barrel: 0.046, duck: 0.058, bumper: 0.047, hippo: 0.1, rock: 0.045, bigRock: 0.056, log: 0.05, gate: 0.03, croc: 0.06 }).map(([k, r]) => [k, r * ZOOM]));
 /* the way down the river (drawing only: how far, no numbers): a slim river line up the right edge, the finish flag at its top, one raft marker */
 export const TRACK = { x: 0.955, y0: 0.22, y1: 0.84, w: 0.016, r: 0.09 };
 
@@ -94,9 +96,10 @@ const TAU = Math.PI * 2;
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
-export const SIZE = 0.46, RAFT_Y = 0.7, X_MIN = 0.2, X_MAX = 0.8, STOP_Y = 0.46;
-/* the river's speed (screens of height a second): the current's V0 plus V1 at the team's full push, times the rapids' extra: it is ALL rapids, a little gentler for the first seconds */
-export const SPEED = { v0: 0.21, v1: 0.15, rapids: 0.28, spawnY: -0.14 };
+export const SIZE = 0.46 * ZOOM, RAFT_Y = 0.78, X_MIN = 0.2, X_MAX = 0.8, STOP_Y = 0.39;
+/* the river's speed (screens of height a second): the current's V0 plus V1 at the team's full push, times the rapids' extra: it is ALL rapids, a little gentler for the first seconds;
+   ahead: things come into view this many seconds before their time in the course, for the longer way down to the raft */
+export const SPEED = { v0: 0.21 * ZOOM, v1: 0.15 * ZOOM, rapids: 0.28, spawnY: -0.14, ahead: 1.2 };
 /* how rough the water is at a time, 0..1 (the rapids' fast current, the bobbing and the white water): gentler to start, a smoother tongue between the chute and the boulders and after the
    crocodile, never calm */
 export const rapidsAt = (t) => t < 20 ? 0.6 + 0.3 * ease(t / 20) : t < 37.5 ? 1 : t < 41 ? 0.75 : t < STAGES[3] ? 1 : t < STAGES[4] ? 0.82 : 1;
@@ -431,9 +434,9 @@ class WhiteWater {
     this.v = (SPEED.v0 + SPEED.v1 * this.push) * (1 + SPEED.rapids * this.rapids) * (1 - 0.45 * ease(this.slow)) * f * (1 + (SURGE.k - 1) * this.surge);
     const dy = this.v * dt; this.scroll += dy;
     /* what floats in */
-    while (this.next < COURSE.length && COURSE[this.next].at <= t){ this._spawn(COURSE[this.next]); this.next++; }
+    while (this.next < COURSE.length && COURSE[this.next].at - SPEED.ahead <= t){ this._spawn(COURSE[this.next]); this.next++; }
     if (this.showerAt != null) while (this.showerAt <= t && this.showerAt < DOCK_AT - 0.5){
-      this.items.push({ kind: 'coin', x: 0.5 + 0.28 * Math.sin(this.showerN * 0.62), y: SPEED.spawnY, r: 0.026, state: 0, k: 0 }); this.showerN++; this.showerAt += SHOWER_GAP;
+      this.items.push({ kind: 'coin', x: 0.5 + 0.28 * Math.sin(this.showerN * 0.62), y: SPEED.spawnY, r: R.coin, state: 0, k: 0 }); this.showerN++; this.showerAt += SHOWER_GAP;
     }
     const S = SIZE * H, rx = this.x * W, ry = (this.ry + this.dy) * H;
     for (const o of this.items){
@@ -465,11 +468,11 @@ class WhiteWater {
     this.items = this.items.filter(o => o.y < 1.2 && o.x > -0.3 && o.x < 1.3 && !(o.state === 1 && o.k > 0.6));
   }
   _spawn(c){
-    const o = { kind: c.kind, x: c.x, y: SPEED.spawnY, r: R[c.kind] || 0.026, state: 0, k: 0, gem: c.gem || 0 };
-    if (c.kind === 'rock'){ o.r = c.big ? 0.056 : 0.045; o.y = SPEED.spawnY - 0.04; o.tint = c.big ? 1 : 0; }
-    else if (c.kind === 'log'){ o.len = c.len; o.thick = 0.05; o.ang = (c.x - 0.5) * 0.3; o.y = SPEED.spawnY - 0.04; }
-    else if (c.kind === 'gate'){ o.r = 0.03; o.y = SPEED.spawnY - 0.03; }
-    else if (c.kind === 'croc'){ o.len = 0.3; o.dir = c.dir || 1; o.drift = 0.02 * o.dir; o.r = 0.06; o.y = SPEED.spawnY - 0.1; o.yawn = 0; o.yawned = false; o.laugh = 0; }
+    const o = { kind: c.kind, x: c.x, y: SPEED.spawnY, r: R[c.kind], state: 0, k: 0, gem: c.gem || 0 };
+    if (c.kind === 'rock'){ if (c.big) o.r = R.bigRock; o.y = SPEED.spawnY - 0.04; o.tint = c.big ? 1 : 0; }
+    else if (c.kind === 'log'){ o.len = c.len; o.thick = R.log; o.ang = (c.x - 0.5) * 0.3; o.y = SPEED.spawnY - 0.04; }
+    else if (c.kind === 'gate')o.y = SPEED.spawnY - 0.03;
+    else if (c.kind === 'croc'){ o.len = 0.3 * ZOOM; o.dir = c.dir || 1; o.drift = 0.02 * o.dir; o.y = SPEED.spawnY - 0.1; o.yawn = 0; o.yawned = false; o.laugh = 0; }
     else if (isBoink(c.kind)){ o.rot = (c.x * 7) % TAU; o.y = SPEED.spawnY - 0.03; }
     this.items.push(o);
   }
@@ -565,13 +568,12 @@ class WhiteWater {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t;
-    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 1, dusk: 0, lanes: [] });   /* lily pads by the banks (the owner, 2026-12-12: "Banks plus lily pads, reeds") */
+    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 1, dusk: 0, lanes: [], zoom: ZOOM });   /* lily pads by the banks (the owner, 2026-12-12: "Banks plus lily pads, reeds") */
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     if (!this.reduced) rushLines(c, W, H, this.surge * (this.fall && this.fall.hit ? 0 : 1), t);
     this._creatures(c, W, H);
-    this._things(c, W, H, false);
+    this._things(c, W, H);
     if (!this.hidePlayers) this._raftDraw(c, W, H);
-    this._things(c, W, H, true);
     this._structures(c, W, H);
     for (const r of this.rings) ring(c, r.x, r.y, r.r, r.k, r.gold ? 'ui.gold' : 'earth.snow');
     for (const f of this.flyers) this._flyer(c, f, H);
@@ -587,21 +589,17 @@ class WhiteWater {
     /* friendly fish jump by the banks in the white water */
     for (let m = 0; m < 2; m++){
       const k = ((t * 0.3 + m * 0.5) % 1);
-      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.21 : 0.79 - 0.03 * m), H * (0.28 + 0.2 * m), H * 0.1, k * 2, m % 2 ? 1 : -1, 'beach.crab');
+      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.145 : 0.855), H * (0.28 + 0.2 * m), H * 0.1 * ZOOM, k * 2, m % 2 ? 1 : -1, 'beach.crab');
     }
   }
 
-  /* what floats on the river: before the raft is drawn (gems, boinkables, coins, rocks, the crocodile) or after it (nothing over it but the buoys' flags) */
-  _things(c, W, H, over){
+  /* what floats on the river, all of it under the raft */
+  _things(c, W, H){
     const t = this.t;
     for (const o of this.items){
       const x = o.x * W, y = o.y * H;
-      if (o.kind === 'lip'){ if (!over){ plunge(c, W, H, y, clamp(1 - (y / H - 0.2) / 1.0, 0, 1) * (o.y > 0 ? 1 : 0), t); fallLip(c, W, H, y, 1, t); } continue; }
-      if (over){
-        if (o.kind === 'gate') this._gate(c, o, x, y, W, H);
-        continue;
-      }
-      if (o.kind === 'gate') continue;
+      if (o.kind === 'lip'){ plunge(c, W, H, y, clamp(1 - (y / H - 0.2) / 1.0, 0, 1) * (o.y > 0 ? 1 : 0), t); fallLip(c, W, H, y, 1, t); continue; }
+      if (o.kind === 'gate'){ this._gate(c, o, x, y, W, H); continue; }
       if (y < -H * 0.15 || y > H * 1.12) continue;
       if (o.state === 1) continue;
       const a = clamp((o.y + 0.12) / 0.14, 0, 1), opt = { rot: (o.rot || 0) + (o.state === 0 ? t * 0.3 : 0), jelly: o.jel || 0 };
@@ -627,7 +625,7 @@ class WhiteWater {
     if (o.ok && o.k < 1) gateStar(c, x, y - H * 0.04, H * 0.09, o.k);
   }
   _flyer(c, f, H){
-    const u = ease(f.k), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u - Math.sin(u * Math.PI) * H * 0.08, r = H * 0.026 * (1 - 0.55 * u);
+    const u = ease(f.k), x = f.x + (f.tx - f.x) * u, y = f.y + (f.ty - f.y) * u - Math.sin(u * Math.PI) * H * 0.08, r = H * R.gem * (1 - 0.55 * u);
     if (f.kind === 'coin') coin(c, x, y, r, this.t); else gem(c, x, y, r, this.t, f.gem);
   }
 

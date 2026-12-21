@@ -22,6 +22,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Decoration he didn't ask for: "I don't like the stars being a part of it. Can we make it look more plain and generic?" (the goal bar, 0162); "make that same asset look more muted ... remove the apples from it" (Apple Catch trees).
 - The 3D look when flat or bland: "How can we make the graphics suck less in 3d" (2026-12-09), the 3D look work (0130, 2026-12-15).
 - Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
+- Too close in: "can we make the boat smaller so that it looks like we can see further ahead? Basically zoom out" (Rapid Riders, 2026-12-21). Leave room to see what is coming.
 
 **Play**
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).

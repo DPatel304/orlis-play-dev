@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water/game.js';
+import game, { SIZE, RAFT_Y, timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { seatsFor, oarGeom } from '../src/kit2d/raft.js';
@@ -99,9 +99,9 @@ test('treasure goes to the rider nearest; a rock bounces and takes nothing away'
 
 test('slalom gates are a bonus for passing between the buoys', () => {
   players(1); const g = game.create(1); run(g, 1, { who: () => false });
-  g.items.push({ kind: 'gate', x: g.x, y: 0.69, r: 0.03, state: 0, k: 0 }); const t0 = g.total; run(g, 0.3, { who: () => false });
+  g.items.push({ kind: 'gate', x: g.x, y: RAFT_Y - 0.01, r: 0.03, state: 0, k: 0 }); const t0 = g.total; run(g, 0.3, { who: () => false });
   assert.equal(g.total, t0 + POINTS.gate);
-  g.items.push({ kind: 'gate', x: g.x + 0.4, y: 0.69, r: 0.03, state: 0, k: 0 }); const t1 = g.total; run(g, 0.3, { who: () => false });
+  g.items.push({ kind: 'gate', x: g.x + 0.4, y: RAFT_Y - 0.01, r: 0.03, state: 0, k: 0 }); const t1 = g.total; run(g, 0.3, { who: () => false });
   assert.equal(g.total, t1, 'a gate missed is just missed');
 });
 
@@ -146,7 +146,7 @@ test('it is all rapids: the water is never calm, from GO to the falls', () => {
   for (let t = 0; t <= 76; t += 0.5) assert.ok(rapidsAt(t) >= 0.6, `t=${t}: ${rapidsAt(t)}`);
   assert.ok(rapidsAt(0) < rapidsAt(30), 'a little gentler at the start');
   players(2); const g = game.create(2); run(g, 3, { hz: 0.8 });
-  assert.ok(g.rapids > 0.55 && g.v > 0.24, `the fast current from the first seconds: rapids ${g.rapids.toFixed(2)} v ${g.v.toFixed(2)}`);
+  assert.ok(g.rapids > 0.55 && g.v / SIZE > 0.52, `the fast current from the first seconds: rapids ${g.rapids.toFixed(2)} ${(g.v / SIZE).toFixed(2)} raft lengths a second`);
   for (const bad of ['calm', 'pool', 'whale', 'rainbow', 'lily']) assert.ok(!game.timeline().zones.some(z => z.id.includes(bad)), bad);
   run(g, 65, { hz: 0.8 }); assert.ok(g.rough > 0.5, 'the wave train is the roughest');
 });
