@@ -227,6 +227,7 @@ export async function startCuboRig(){
         localStorage.setItem('orlis.creations:here', JSON.stringify(items));
       } catch { /* no storage */ }
     }, [accountOf(profiles), items]);
+    if (opts.laptop) await ctx.addInitScript(() => localStorage.setItem('orlis_laptop', '1'));      /* (budget.js: draw as a laptop does) */
     await ctx.addInitScript((off) => { window.__feedOff = off; }, opts.mouse === true);
     /* opts.app: the page believes it is the Windows app (account.needed: the family's server is used), its native calls answered with nothing */
     if (opts.app) await ctx.addInitScript(() => { window.__TAURI__ = { core: { invoke: async () => null }, event: { listen: async () => () => {} } }; });

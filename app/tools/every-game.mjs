@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Play Home and every game for a moment, on the real page in headless Chromium, and keep a picture of each (the safeguards, 2026-12-13).
 
-   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms]
+   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop]
 
    For Home, the All games page and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
    draws the same picture every time), a scripted person standing in the middle; the game is started the way Home starts it, played through
@@ -41,7 +41,7 @@ async function one(t){
     /* (Home and All games with reduced motion: Home's waving Cubo and the lit tile's cover move with the time that has passed since Home
        was built, which on a stopped clock still depends on how fast its pictures decoded on the real one; with reduced motion they stand
        still, so the same build draws the same Home every time - 2026-12-13, after the bento Home) */
-    s = await rig.open({ stayHome: true, clock: true, reduced: t.kind !== 'game', ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
+    s = await rig.open({ stayHome: true, clock: true, laptop: process.argv.includes('--laptop'), reduced: t.kind !== 'game', ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
     if (!(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
     if (t.kind === 'home'){ await s.run(2500); r.reached = true; }
     else if (t.kind === 'page'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }

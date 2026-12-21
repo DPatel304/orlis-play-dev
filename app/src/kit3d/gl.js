@@ -5,6 +5,7 @@ import { FRAME } from '../ui/frame-rate.js';
 import * as THREE from 'three';
 import { col } from './geo.js';
 import { alpha } from '../games/assets/palette.js';
+import { isLaptop, integratedGpu } from '../tracking/budget.js';
 import { newCanvas } from '../ui/draw-cache.js';
 
 /* quality tiers (the governor walks down them when frames run slow): shadow map size (0: none) and the pixel ratio of the offscreen picture */
@@ -44,6 +45,9 @@ export function makeRenderer(canvas, look, antialias = true){
     r.setPixelRatio(1);
     r.shadowMap.enabled = true;
     r.shadowMap.type = look.shadow.type === 'vsm' ? THREE.VSMShadowMap : THREE.PCFShadowMap;      /* (variance shadow maps: smooth and soft; the other look's: crisp) */
+    const gl = r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
+    r.cheapShadows = isLaptop() && integratedGpu(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '');      /* (a laptop's shared graphics: plain shadows, not the soft kinds) */
+    if (r.cheapShadows) r.shadowMap.type = THREE.PCFShadowMap;
     r.setClearColor(col(look.sky.clear), 1);
     r.info.autoReset = true;
     return r;

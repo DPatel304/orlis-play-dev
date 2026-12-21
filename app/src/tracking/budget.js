@@ -54,7 +54,21 @@ export function handBudget({ skip = 1, fullMs = 0, spentMs = 0, handMs = 0 } = {
 }
 
 export const MAX_PIXELS = 2.6e6;   /* about a 1080p screen and a bit */
-export function renderScale(cssW, cssH, dpr = 1, maxDpr = 2, maxPixels = MAX_PIXELS){
+export const LAPTOP_PIXELS = 1.44e6, LAPTOP_3D = 0.75;   /* on a laptop: about 1600x900 for 2D games; 3D games' picture at 3/4 of its usual pixel ratio */
+
+/* Is this a laptop? It has a real battery: a desktop or TV PC reports none, or the stand-in (charging, full, nothing to charge). The owner can force it
+   either way (localStorage 'orlis_laptop' = '1' / '0'). Not a laptop until the check (startup, async) has answered, so CI pictures stay as they are. */
+export const isLaptopBattery = (b) => !!b && !(b.charging === true && b.level === 1 && !b.chargingTime);
+export const integratedGpu = (name) => /Intel.*(UHD|Iris|HD Graphics)|Radeon\(TM\) Graphics|Radeon Graphics/i.test(name || '');
+let laptop = false;
+export const isLaptop = () => laptop;
+export async function detectLaptop(nav = globalThis.navigator, store = globalThis.localStorage){
+  let o = null; try { o = store.getItem('orlis_laptop'); } catch {}
+  if (o === '1' || o === '0') laptop = o === '1';
+  else { try { laptop = isLaptopBattery(await nav.getBattery()); } catch { laptop = false; } }
+  return laptop;
+}
+export function renderScale(cssW, cssH, dpr = 1, maxDpr = 2, maxPixels = isLaptop() ? LAPTOP_PIXELS : MAX_PIXELS){
   let d = Math.min(maxDpr, dpr || 1);
   const px = cssW * cssH * d * d;
   if (px > maxPixels) d *= Math.sqrt(maxPixels / px);

@@ -23,7 +23,7 @@ import { MomentRun } from './games/moments.js';
 import { track, awardsFor } from './ui/awards.js';
 import { StartRun, START, howOf, goalOf, linesOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
-import { renderScale } from './tracking/budget.js';
+import { renderScale, detectLaptop } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
 import { switchOn } from './tracking/switches.js';
 import './ui/tuning-apply.js';
@@ -93,6 +93,7 @@ function resize(){
   oc.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 addEventListener('resize', resize); resize();
+detectLaptop().then(l => l && resize());      /* (a laptop draws a smaller picture: budget.js) */
 
 /* ---------- router ---------- */
 let scene = null, mode = 'boot';
