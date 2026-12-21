@@ -237,7 +237,7 @@ export function resultsStage(game, plan, o = {}){
   const s = screen('rstage');
   s.style.setProperty('--accent', game.accent);
   const stage = new ResultsStage(plan, { sound: o.sound || sfx });
-  /* (0201, the owner: "too busy") one big Play again at the bottom middle (hands up does it too); Home, and Change it for a game the family made, small at the top left */
+  /* (0202, the owner: "too busy") one big Play again at the bottom middle (hands up does it too); Home, and Change it for a game the family made, small at the top left */
   const foot = h('div', 'rfoot'), corner = h('div', 'rcorner'), mid = h('div', 'ragain');
   const again = bigButton('again', 'Play again', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
   const home = bigButton('house', o.back || 'Home', 'ghost', () => { if (stage.buttonsOn) o.onMenu && o.onMenu(); });

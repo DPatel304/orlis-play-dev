@@ -135,7 +135,7 @@ async function playThenChange(s, how, saved){
   await s.page.evaluate(() => window.__finish());
   await s.modeIs('results', 20000);
   await skipStage(s);
-  /* (0201) Home and Change it small at the top left, Play again alone at the bottom */
+  /* (0202) Home and Change it small at the top left, Play again alone at the bottom */
   await until(() => s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].map(b => b.textContent.trim()).join('|') === 'Home|Change it|Play again'), 8000, 'the scores card');
 }
 /* The results are the results stage now (0088): Play again, Change it and Home come about 10 s after the clock and cannot be chosen before. A grown-up skips
@@ -264,7 +264,7 @@ for (const [w, h] of SIZES){
     assert.equal(s.fake.store.creations[0].id, saved.id);
     await s.page.evaluate(() => window.__finish()); await s.modeIs('results', 20000);
     await skipStage(s);
-    await s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].find(b => b.textContent.trim() === 'Home').click());  /* Home (top left, 0201) */
+    await s.page.evaluate(() => [...document.querySelectorAll('.screen .btn')].find(b => b.textContent.trim() === 'Home').click());  /* Home (top left, 0202) */
     await s.modeIs('menu', 15000);
     noErrors(s);
     await s.ctx.close();

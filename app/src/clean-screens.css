@@ -66,7 +66,7 @@
    The buttons sit on a cream bar along the bottom (so Play again, the dark one, reads over the dimmed world), a little smaller than on the cards; the round's own
    line and the owner's smoothness line are on its left. All of it fades in after the reveal (results-stage.js). */
 .screen.rstage{ display:block; padding:0; background:none; text-align:left; font-family:var(--ui); color:#fff; }
-/* (0201) Play again alone at the bottom middle; Home (and Change it) small at the top left */
+/* (0202) Play again alone at the bottom middle; Home (and Change it) small at the top left */
 .rstage .rfoot{ --u:calc(min(1vh,.5625vw)*.8); position:absolute; inset:0; }
 .rstage .ragain{ position:absolute; left:0; right:0; bottom:calc(var(--u)*3.2); display:flex; justify-content:center; }
 .rstage .rcorner{ --u:calc(min(1vh,.5625vw)*.65); position:absolute; left:calc(var(--u)*6); top:calc(var(--u)*5); display:flex; gap:calc(var(--u)*2.4); }

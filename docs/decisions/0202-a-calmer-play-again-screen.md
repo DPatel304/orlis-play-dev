@@ -1,4 +1,4 @@
-# 0201: A calmer Play again screen: one big Play again, Home in the corner
+# 0202: A calmer Play again screen: one big Play again, Home in the corner
 Status: Accepted (owner, 2026-12-21)
 Date: 2026-12-21
 ## Context

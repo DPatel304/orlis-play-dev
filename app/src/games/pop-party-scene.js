@@ -18,7 +18,7 @@
 import { color, alpha } from './assets/palette.js';
 import { drawSun } from './assets/props.js';
 import { aiOn, pic, tinted } from '../ui/art-slots.js';
-import { drawTheme, themeOn } from '../ui/themes.js';
+import { drawTheme, themeOn, fullBelow } from '../ui/themes.js';
 import { vband, scaledTo, newCanvas } from '../ui/draw-cache.js';
 import { FRAME } from '../ui/frame-rate.js';
 
@@ -160,7 +160,9 @@ export class Scene {
 
     /* (the sky, the mists and the horizon haze are gradients over big areas: baked once, see ui/draw-cache.js vband) */
     const skyStops = [[0, css(L.top)], [0.55, css(L.mid)], [1, css(L.low)]];
-    if (!vband(c, 0, 0, W, H, 0, H * 0.8, skyStops)){
+    /* (under the painted Spring land, which is opaque below its first strip, only the sky above that is painted) */
+    const to = this.paintable && !this.cam && themeOn('spring') ? fullBelow('spring', H) : H;
+    if (!vband(c, 0, 0, W, to, 0, H * 0.8, skyStops)){
       const sky = c.createLinearGradient(0, 0, 0, H * 0.8);
       for (const [o, col] of skyStops) sky.addColorStop(o, col);
       c.fillStyle = sky; c.fillRect(0, 0, W, H);

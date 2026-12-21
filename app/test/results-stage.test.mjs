@@ -193,7 +193,7 @@ test('the page: the buttons are disabled (so the hand, the remote and the keyboa
   for (let i = 0; i < 10; i++) scene.tick(1 / 30);
   assert.ok(btns.every(b => !b.disabled), 'there now');
   btns[0].dispatchEvent(new CustomEvent('pick')); btns[1].dispatchEvent(new CustomEvent('pick'));
-  assert.deepEqual(calls, ['home', 'again'], '(0201: Home first, in the corner)');
+  assert.deepEqual(calls, ['home', 'again'], '(0202: Home first, in the corner)');
   assert.ok(btns.every(b => b.classList.contains('ringed')), 'the hand ring, as on every big button');
 });
 
@@ -388,7 +388,7 @@ test('0195: under each number, what it counts once the number has stopped; every
   assert.match(src, /palAlpha\('earth\.snow', 0\.28 \* veil\)/); assert.ok(!/palAlpha\('shade\.ink', 0\.34 \* veil\)/.test(src), 'no dusk veil');
 });
 
-test('0195: Play again by gesture, never by itself: everyone seen holds both hands above their head for HANDS_UP seconds; the stage has only Play again, Home and (for a made game) Change it (0201)', async () => {
+test('0195: Play again by gesture, never by itself: everyone seen holds both hands above their head for HANDS_UP seconds; the stage has only Play again, Home and (for a made game) Change it (0202)', async () => {
   const { HANDS_UP } = await import('../src/ui/screens.js');
   const plan = planFrom({ kids: three, total: 1055, winner: 1 });
   const lm = (up) => Array.from({ length: 33 }, (_, i) => ({ x: 0.5, y: [15, 16].includes(i) ? (up ? 0.1 : 0.6) : i === 0 ? 0.2 : 0.5 }));
@@ -400,6 +400,6 @@ test('0195: Play again by gesture, never by itself: everyone seen holds both han
   assert.equal(again, 0, 'not before the hold');
   for (let i = 0; i < 30; i++) sc.tick(1 / 60);
   assert.equal(again, 1, 'hands up: Play again'); for (let i = 0; i < 120; i++) sc.tick(1 / 60); assert.equal(again, 1, 'once');
-  assert.ok(!document.querySelector('.nextbtn') && !document.querySelector('.heartbtn') && !document.querySelector('.rline'), 'no Next, no Love it, no line (0201: calmer)');
+  assert.ok(!document.querySelector('.nextbtn') && !document.querySelector('.heartbtn') && !document.querySelector('.rline'), 'no Next, no Love it, no line (0202: calmer)');
   assert.ok(document.querySelector('.rcorner') && document.querySelector('.ragain').querySelector('.go'), 'Home in the corner, Play again on its own');
 });

@@ -43,4 +43,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - 2D first: "2d should be the baseline, so let's start there please".
 - Testing it himself quickly: arrow keys and Space for the board game, 20-second rounds, F for 30/60 fps. Give him a fast way to try a new game.
 - Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200).
-- End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0201).
+- End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202).

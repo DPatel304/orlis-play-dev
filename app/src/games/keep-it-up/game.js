@@ -355,12 +355,12 @@ class KeepItUp {
     if (this.t >= at(5) + 1.2 && !this.fired.has('squeak')){ this.fired.add('squeak'); sfx.squeak?.(); }
   }
 
-  /* the end celebration: confetti, a kick of the picture and a cheer; the sun winks from now on (this.celebrated is when) */
+  /* the end celebration: confetti and a cheer (no shake of the picture: the owner, 2026-12-21); the sun winks from now on (this.celebrated is when) */
   _celebrate(W, H){
     if (this.celebrated != null) return;
     this.celebrated = this.t;
     for (const [x, y] of [[0.22, 0.4], [0.5, 0.3], [0.78, 0.4]]) this.fx.confetti(W * x, H * y, 50, 1.4);
-    this.j.kick(8); sfx.hooray?.();
+    sfx.hooray?.();
   }
 
   /* The beat's own work, once a step: the numbers the drawing reads, the little confetti on the last section's downbeats, and the end celebration on
@@ -502,7 +502,7 @@ class KeepItUp {
     this.popT = 0; this.popBig = mile;
     if (mile){
       this._say(`${this.streak} in a row! Wow!`);
-      this.j.kick(8); sfx.hooray?.();
+      sfx.hooray?.();
       for (let k = 0; k < (this.stage === 3 ? 6 : 16); k++) this.j.burst(W * (0.2 + this.rand() * 0.6), H * (0.2 + this.rand() * 0.4), [color('thing.orange'), color('thing.teal'), color('ui.gold'), color('earth.snow')][k % 4], 4, 1);
     }
   }
@@ -520,7 +520,6 @@ class KeepItUp {
     const t = this.t;
     beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0, beat: this.beatOn ? this.bt : null });
     if (t > STAGES[3] - 14 && !this.warmed) this._warm(W, H);
-    const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._sun(c, W, H);
     this._critters(c, W, H);
     this._sand(c, W, H);
@@ -534,7 +533,6 @@ class KeepItUp {
     this.j.draw(c, H);
     this.fx && this.fx.draw(c);
     this._breeze(c, W, H);
-    if (shook) c.restore();
     this.avatars.drawMitts(c, W, H, this.players);   /* hands only: no Cubo along the bottom (Dharmesh, 2026-12-14) */
     this._count(c, W, H);
   }

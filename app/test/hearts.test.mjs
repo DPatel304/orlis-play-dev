@@ -50,7 +50,7 @@ test('the play count on Home: none for a game never played, "1 play", "12 plays"
   assert.ok(home.includes('playsLine(') && home.includes("hearts: heartedIds()"), 'Home shows the count and pins the hearts');
 });
 
-test('the results stage has no Love it (0201: calmer); the plain results card keeps it', () => {
+test('the results stage has no Love it (0202: calmer); the plain results card keeps it', () => {
   const ui = resetDom(); El.prototype.getContext = () => null;
   const kid = (seat, name, value) => ({ seat, name, look: null, color: '#f00', value });
   resultsStage({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, planFrom({ kids: [kid(0, 'A', 5), kid(1, 'B', 9)], winner: 1 }), { onAgain(){}, onMenu(){}, sound: {} });
