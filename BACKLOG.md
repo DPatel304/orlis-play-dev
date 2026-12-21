@@ -367,6 +367,18 @@ also only needs the server, so it'd work on a phone. Test stays on the laptop (i
 Needs a phone build or a small web page served by the Orlis Server. Coding in the cloud (Claude's own app) and
 getting the game home is a bigger design (needs a way in from outside the home network) - not started.
 
+## A handheld Orlis with wireless cameras (idea, backlogged by the owner 2026-12-21)
+
+A portable Orlis: an Android tablet or a mini PC plus one or two wireless cameras. Plain wireless cameras that stream video add about
+60 to 100 ms; a "smart" camera (a phone that finds the body itself and sends only the 33 body points) should land near a wired webcam,
+an estimated 40 to 70 ms, not yet measured. Estimates per setup (movement to the game, the TV's own lag on top): tablet + 2 wireless
+120-180 ms plain / 60-90 smart; mini PC + 2 wireless 100-150 / 50-80; mini PC + 1 wired + 1 wireless 40-60 if the wired one drives
+movement; PC + 2 wired 40-60. The cheapest pitch is selling just a camera pair for a tablet the family owns.
+Built so far: the LABS **Phone camera (lag test)** (`app/src/games/labs/phone-cam.js`, the phone side `app/pads/phone-cam/pad.js`), wired
+and phone skeletons side by side with the phone's numbers; on an iPhone it needs the https door `node app/tools/https-pads.mjs`.
+Next when picked up: run the test (iPhone or Android) for real numbers, then choose a setup. "Phone as the tracking camera" stays
+declined as a feature (`docs/not-building.md`) until then.
+
 ## The dev kit: everything on the TV box, creators use their own Claude Code (design agreed; the `orlis` command and pairing are built, see "Built so far" below)
 
 Idea: a creator (e.g. a brother with Claude Code already) is given a TV box. It runs the Player app **and** its own
