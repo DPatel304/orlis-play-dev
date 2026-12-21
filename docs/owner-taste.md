@@ -12,6 +12,7 @@ the line here points there. Keep this page short: one line each, no stories.
 **Look**
 - A game seen from above, a rock garden, a main character drawn in code: "I really dislike the look of the hedgehog game" (Hedgehog Hollow, 2026-12-17; now the art bible).
 - The animal itself: "I don't like the way the hedgehogs look, can we pick a different animal?" (Hedgehog Hollow, 2026-12-17). Pick the cutest painted animal, not the first that fits.
+- Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
 - Boring scenes: "ninja course looks very boring" (2026-12-08); "pterry flight looks awful. We need to be flying 3x higher and the world should look way more beautiful and interesting" (2026-12-08).
 - Busy screens: "too busy again" (Home, 0149); calm wins over more.
 - Too subtle: the season on Home "still too subtle" (0156). A change he asked for must be obvious at a glance on the TV.
@@ -20,7 +21,6 @@ the line here points there. Keep this page short: one line each, no stories.
 - Odd scenery: "the clumps of sand just looked awkward" (Sky Painter's tough patches, 2026-12-03). A piece that doesn't read as something is cut, not kept.
 - Decoration he didn't ask for: "I don't like the stars being a part of it. Can we make it look more plain and generic?" (the goal bar, 0162); "make that same asset look more muted ... remove the apples from it" (Apple Catch trees).
 - The 3D look when flat or bland: "How can we make the graphics suck less in 3d" (2026-12-09), the 3D look work (0130, 2026-12-15).
-- Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
 - Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
 
 **Play**
