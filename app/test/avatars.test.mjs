@@ -94,14 +94,14 @@ test('drawCubos: each child in view stands along the bottom under where they are
 
 test('the older hand games draw the children as their Cubos, under their hand dots', async () => {
   const { readFileSync, existsSync } = await import('node:fs');
-  for (const g of ['pop-party', 'sleepy-bear', 'stack-it-high', 'save-the-harvest', 'sky-painter']){
+  for (const g of ['sleepy-bear', 'stack-it-high', 'save-the-harvest', 'sky-painter']){
     const src = readFileSync(new URL(existsSync(new URL(`../src/games/${g}.js`, import.meta.url)) ? `../src/games/${g}.js` : `../src/games/${g}/game.js`, import.meta.url), 'utf8');
     const cubos = src.indexOf('this.avatars.drawCubos('), mitts = src.indexOf('this.avatars.drawMitts(');
     assert.ok(cubos > 0, `${g} draws the children's Cubos`);
     assert.ok(cubos < mitts, `${g}: the hand dots go on top of the Cubos`);
   }
-  /* except Leaf Pile (the owner, 2026-12-12) and Keep It Up (the owner, 2026-12-14), which show no Cubo: only the hands */
-  for (const g of ['leaf-pile', 'keep-it-up']){
+  /* except Leaf Pile (the owner, 2026-12-12), Keep It Up (the owner, 2026-12-14) and Pop Party (the owner, 2026-12-21), which show no Cubo: only the hands */
+  for (const g of ['leaf-pile', 'keep-it-up', 'pop-party']){
     const src = readFileSync(new URL(`../src/games/${g}/game.js`, import.meta.url), 'utf8');
     assert.equal(src.indexOf('this.avatars.drawCubos('), -1, `${g} draws no Cubos`);
     assert.ok(src.indexOf('this.avatars.drawMitts(') > 0, `${g} still draws the hands`);

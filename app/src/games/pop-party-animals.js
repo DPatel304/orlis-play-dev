@@ -7,14 +7,13 @@
    the middle of its body; `dir` mirrors them for walking left. */
 
 import { color, alpha } from './assets/palette.js';
-import { OBJECT } from './balloon-look.js';
 
 /* Each animal is one object colour (0078, 0111), picked by palette name from its own list: shade and highlight come from the colour by rule, as on the balloons.
-   The dog may be any of the four; the giraffe is orange (cocoa spots); the elephant teal, scarlet or cocoa. No player colour, no raw code. */
+   The dog is orange, teal or scarlet; the giraffe orange (cocoa spots); the elephant teal or scarlet (0203). No player colour, no raw code. */
 
 export const ANIMALS = {
   dog: {
-    size: 0.17, speed: 0.1, y0: [0.58, 0.66], colours: OBJECT,
+    size: 0.17, speed: 0.1, y0: [0.58, 0.66], colours: ['thing.orange', 'thing.teal', 'thing.scarlet'],
     /* Trots with a hop. */
     bob: (a) => Math.abs(Math.sin(a * 4.2)) * 0.06,
     parts(a){
@@ -56,7 +55,7 @@ export const ANIMALS = {
   },
 
   elephant: {
-    size: 0.2, speed: 0.065, y0: [0.6, 0.66], colours: ['thing.teal', 'thing.scarlet', 'thing.cocoa'],
+    size: 0.2, speed: 0.065, y0: [0.6, 0.66], colours: ['thing.teal', 'thing.scarlet'],
     /* A heavy, rolling plod, trunk swinging. */
     bob: (a) => Math.abs(Math.sin(a * 3.5)) * 0.015,
     parts(a){

@@ -51,14 +51,14 @@ test('no Pop Party balloon (normal, parade, giant, rainbow, library) is in a tou
   }
   assert.deepEqual(BL.OBJECT, ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet']);
   assert.ok(!('HUES' in PP) && !('noPurple' in PP) && !('balloonCol' in PP), 'the hue-wheel balloons are gone (0111)');
-  /* the rainbow balloon's bands are the four object colours, as hard bands (nothing in between) */
-  assert.deepEqual(BL.objectColours(), BL.OBJECT.map(n => PALETTE.thing[n.slice(6)]));
+  /* the rainbow balloon's bands are the balloons' three colours, as hard bands (nothing in between); no cocoa (0203) */
+  assert.deepEqual(BL.objectColours(), ['orange', 'teal', 'scarlet'].map(n => PALETTE.thing[n]));
 });
 
-test('the parade is the four colours in turn with a pattern each, and the library balloon has no touch colour', () => {
+test('the parade is the three colours in turn with a pattern each, and the library balloon has no touch colour', () => {
   assert.equal(PP.PARADE_LOOKS.length, PP.PARADE_N);
   PP.PARADE_LOOKS.forEach((l, i) => { if (i) assert.notDeepEqual(l, PP.PARADE_LOOKS[i - 1], 'neighbours differ'); assert.ok(l.c >= 0 && l.c < 4); });
-  assert.ok(new Set(PP.PARADE_LOOKS.map(l => l.c)).size === 4, 'all four colours are in the parade');
+  assert.ok(new Set(PP.PARADE_LOOKS.map(l => l.c)).size === 3, 'all three colours are in the parade');
   assert.ok(!/touch\.grape/.test(read('../src/games/play/examples.js')), 'the Play balloon example has no grape');
 });
 
@@ -66,7 +66,7 @@ test('every balloon a round makes has a look of the object colours, and the asse
   const inst = PP.default.create(1);
   const seen = new Set();
   for (let i = 0; i < 2000; i++){ const b = inst._make(); assert.ok(b.look && !('hue' in b), 'a balloon has a look, not a hue'); for (const n of BL.lookColours(b.look)) seen.add(n); }
-  assert.deepEqual([...seen].sort(), [...BL.OBJECT].sort());
+  assert.deepEqual([...seen].sort(), ['thing.orange', 'thing.scarlet', 'thing.teal'], 'and never cocoa (0203)');
   const src = read('../src/kit2d/assets.js');
   assert.match(src, /THING_COLOURS = \['orange', 'teal', 'cocoa', 'scarlet'\]/);
   assert.ok(!/touch\.(?:cherry|tangerine|sunflower|mint|lagoon|skyBlue|bubblegum|grape)/.test(src.slice(src.indexOf("add('balloon'"), src.indexOf("add('balloon'") + 600)), 'the library balloon is not drawn in a touch colour');

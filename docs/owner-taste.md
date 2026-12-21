@@ -20,6 +20,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Odd scenery: "the clumps of sand just looked awkward" (Sky Painter's tough patches, 2026-12-03). A piece that doesn't read as something is cut, not kept.
 - Decoration he didn't ask for: "I don't like the stars being a part of it. Can we make it look more plain and generic?" (the goal bar, 0162); "make that same asset look more muted ... remove the apples from it" (Apple Catch trees).
 - The 3D look when flat or bland: "How can we make the graphics suck less in 3d" (2026-12-09), the 3D look work (0130, 2026-12-15).
+- Ruffly trees with stick branches: "smooth out the leaves and make them a little rounder ... make the trunk less 'sticky' at the top" (Pop Party, 2026-12-21, 0203).
 - Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
 
 **Play**
@@ -28,7 +29,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Enemies and power-ups that don't read: "Enemies should die and disappear when shot ... power ups should look more positive and be clear they are power ups" (Paint Plane, 2026-12-09, 0134).
 - A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
 - Scores during play: "remove the scores during the game ... so people don't find out until the end who really won" (now 0088).
-- Things that crowd the screen: Cubo along the bottom of Keep It Up came out ("hands only", PR 206). Ready Set GO alone on screen: "all you see is ready set go".
+- Things that crowd the screen: Cubo along the bottom of Keep It Up came out ("hands only", PR 206). Pop Party too: "We should not see cubo in this level" (2026-12-21, 0203). Ready Set GO alone on screen: "all you see is ready set go".
 - Rules piled on: Cubo's Board Game went from golden sunflowers and spaces to "the most eggs wins" (PRs 220, 239). Start with the simplest rule that works.
 
 **Feel**

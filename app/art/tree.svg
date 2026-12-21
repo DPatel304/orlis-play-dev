@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="800" viewBox="0 0 480 800">
+  <!-- The one tree: src/art/pilot/autumn-tree.webp is this file drawn at its own size (480 x 800, clear behind); Spring's green one is that picture recoloured (ui/art-slots.js springPixel).
+       Smooth round leaves and a plain trunk that tucks up into them, lit from the upper left. The leaf colours stay bright and strong (value over 0.65,
+       saturation over 0.6), so all of them turn green in Spring; the trunk stays dark, so it doesn't. -->
+  <defs>
+    <linearGradient id="trunk"><stop offset="0" stop-color="#7d4a2e"/><stop offset="1" stop-color="#57331f"/></linearGradient>
+    <linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#2e1a10" stop-opacity=".5"/><stop offset="1" stop-color="#2e1a10" stop-opacity="0"/></linearGradient>
+    <linearGradient id="leaves" gradientUnits="userSpaceOnUse" x1="120" y1="40" x2="360" y2="470"><stop offset="0" stop-color="#fb9c20"/><stop offset="1" stop-color="#dc5f0b"/></linearGradient>
+    <linearGradient id="lit" x1=".25" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffb630"/><stop offset=".45" stop-color="#ffa826" stop-opacity=".75"/><stop offset="1" stop-color="#fb9c20" stop-opacity="0"/></linearGradient>
+    <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="260" y1="140" x2="420" y2="460"><stop offset="0" stop-color="#ee7413"/><stop offset="1" stop-color="#d24407"/></linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <path fill="url(#trunk)" d="M200 420 C210 560 208 690 176 790 Q240 799 304 790 C272 690 270 560 280 420 Z"/>
+  <path fill="url(#under)" d="M200 420 C205 500 207 545 207 590 L273 590 C273 545 275 500 280 420 Z"/>
+  <g fill="url(#red)"><circle cx="346" cy="216" r="104"/><circle cx="374" cy="350" r="102"/></g>
+  <g fill="url(#leaves)">
+    <circle cx="232" cy="134" r="122"/><circle cx="126" cy="236" r="104"/>
+    <circle cx="108" cy="360" r="104"/><circle cx="242" cy="360" r="122"/><circle cx="240" cy="250" r="130"/>
+  </g>
+  <g fill="url(#lit)" filter="url(#soft)">
+    <ellipse cx="212" cy="116" rx="92" ry="86"/><ellipse cx="366" cy="200" rx="62" ry="62" opacity=".6"/><ellipse cx="108" cy="232" rx="74" ry="72"/>
+    <ellipse cx="236" cy="290" rx="92" ry="84"/><ellipse cx="390" cy="336" rx="64" ry="62" opacity=".65"/><ellipse cx="98" cy="360" rx="78" ry="72"/>
+  </g>
+</svg>
