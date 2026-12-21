@@ -254,9 +254,13 @@ function paintBeach(c, W, H, warm, props){
 function summerBeach(c, W, H, warm, props, beat){
   if (!themeOn('summer')) return false;
   const sp = sunPose(W, H, beat);
-  paintSky(c, W, H, warm);
-  c.fillStyle = color('beach.skyLow'); c.fillRect(0, H * HORIZON, W, H * (1 - HORIZON));
-  paintSun(c, sp.x, sp.y, H, sp.k);
+  /* (the still sky and the sun, each painted once and laid down unscaled; the sun's baked size is even, so its middle is a whole pixel as sunPose's is) */
+  const sky = (g) => { paintSky(g, W, H, warm); g.fillStyle = color('beach.skyLow'); g.fillRect(0, H * HORIZON, W, H * (1 - HORIZON)); };
+  const skyCv = sprite(`beach|sky|${W}x${H}|${warm}`, W, H, sky);
+  if (skyCv) c.drawImage(skyCv, 0, 0); else sky(c);
+  const sunS = 2 * Math.ceil(H * SUN.r * 4.3 * (1 + BOB.sunSwell));
+  const sunCv = sprite(`beach|sun|${H}|${sp.q}`, sunS, sunS, (g) => paintSun(g, sunS / 2, sunS / 2, H, sp.k));
+  if (sunCv) c.drawImage(sunCv, sp.x - sunS / 2, sp.y - sunS / 2); else paintSun(c, sp.x, sp.y, H, sp.k);
   drawTheme(c, W, H, 'summer', { sky: false });
   /* (the sandcastle stands lower here, on the dry sand, clear of the damp band under the foam: the owner) */
   if (props){

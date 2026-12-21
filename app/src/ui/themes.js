@@ -65,6 +65,8 @@ export const THEMES = {
   }
 };
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);
+/* the height below which the theme's land is opaque (the first strip's bottom): a sky behind it need not be painted past that */
+export const fullBelow = (name, H) => (THEMES[name].far || THEMES[name].mid)[1] * H;
 export const themeOn = (name) => !!THEMES[name] && needs(THEMES[name]).every(id => aiOn(id));
 
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
@@ -89,9 +91,9 @@ export function drawTheme(c, W, H, name, o = {}){
   const th = THEMES[name]; if (!th || !themeOn(name)) return false;
   const t = o.t || 0;
   if (o.sky !== false){
-    /* (a gradient over the whole screen: baked once into a strip, ui/draw-cache.js vband) */
-    const stops = [[0, color(th.sky[0])], [1, color(th.sky[1])]];
-    if (!vband(c, 0, 0, W, H, 0, H * 0.62, stops)){
+    /* (a gradient over the screen: baked once into a strip, ui/draw-cache.js vband; only down to where the first strip's bottom fill takes over, the land is opaque below that; all of it with a moving camera or no land) */
+    const stops = [[0, color(th.sky[0])], [1, color(th.sky[1])]], to = o.cam || o.strips === false ? H : fullBelow(name, H);
+    if (!vband(c, 0, 0, W, to, 0, H * 0.62, stops)){
       const g = c.createLinearGradient(0, 0, 0, H * 0.62);
       for (const [k, col] of stops) g.addColorStop(k, col);
       c.fillStyle = g; c.fillRect(0, 0, W, H);
