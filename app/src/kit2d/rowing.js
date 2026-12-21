@@ -150,7 +150,8 @@ export function ripple(c, x, y, r, a = 0.6, w = 3){
 }
 
 /* ------------------------------------------------------------------------------------------------------------------------------ the river
-   scroll: how far the world has moved (screens); the world slides DOWN as the boats go forward. o: { t, rapids 0..1, pads 0..1, dusk 0..1, lanes: the x shares of the lane dividers } */
+   scroll: how far the world has moved (screens); the world slides DOWN as the boats go forward. o: { t, rapids 0..1, pads 0..1, dusk 0..1, lanes: the x shares of the lane dividers,
+   zoom: how big the plants are drawn } */
 /* n things scattered down a stretch of river LOOP screens long, none on top of another in the same list or in `off` (hx, hy: half its size, in W and H;
    a spot that touches one already there is drawn again) */
 const LOOP = 1.5, FLOW = 1.4;   /* FLOW: how much faster than the banks the waves run */
@@ -181,7 +182,7 @@ function paintedFill(c, W, H, id, scroll){
   return true;
 }
 const TOP_OF = ['tree-top', 'bush-flower-top', 'bush-top'];   /* tree() kinds 0, 1, 2 */
-export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk = 0, lanes = [] } = {}){
+export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk = 0, lanes = [], zoom = 1 } = {}){
   c.save();
   /* the water: a pale shallow at the edges, deeper blue down the middle of the stream */
   let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('beach.sea')); g.addColorStop(0.5, color('sea.sunlit')); g.addColorStop(1, color('sea.sunlit'));
@@ -206,13 +207,13 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   }
   /* lily pads (the calm stretch) */
   if (pads > 0.01) for (const k of PADS){
-    const v = mod(k.y + scroll, LOOP) - 0.2; lilyPad(c, shoreX(v - scroll, k.side, 0.014 + k.r * 0.7) * W, v * H, k.r * H * 1.9 * (0.6 + 0.4 * pads), k.rot, k.flower, pads);
+    const v = mod(k.y + scroll, LOOP) - 0.2; lilyPad(c, shoreX(v - scroll, k.side, 0.014 + k.r * 0.7) * W, v * H, k.r * H * 1.9 * zoom * (0.6 + 0.4 * pads), k.rot, k.flower, pads);
   }
   /* the lane dividers: a line of little buoys on a rope, between the boats */
   for (const lx of lanes) buoyLine(c, lx * W, H, scroll, t);
   /* reeds in the water by the banks */
   for (const k of REEDS){
-    const v = mod(k.y + scroll, LOOP) - 0.2; reeds(c, shoreX(v - scroll, k.side, 0.026) * W, v * H, H * 0.07, t + k.dx * 5, k.side);
+    const v = mod(k.y + scroll, LOOP) - 0.2; reeds(c, shoreX(v - scroll, k.side, 0.026) * W, v * H, H * 0.07 * zoom, t + k.dx * 5, k.side);
   }
   /* the banks */
   for (const side of [-1, 1]){
@@ -235,7 +236,7 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   /* the trees and bushes on the banks */
   for (const k of TREES){
     const v = mod(k.y + scroll, 1.9) - 0.25, y = v * H, wy = v - scroll, e = bankEdge(wy, k.side) - 0.03, x = (k.side < 0 ? e - k.dx * 0.012 : 1 - e + k.dx * 0.012) * W;
-    tree(c, Math.max(k.r * H * 0.4, Math.min(W - k.r * H * 0.4, x)), y, k.r * H, k.kind, t, k.dx);
+    const r = k.r * H * zoom; tree(c, clamp(x, r * 0.4, W - r * 0.4), y, r, k.kind, t, k.dx);
   }
   c.restore();
 }

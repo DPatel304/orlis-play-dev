@@ -23,6 +23,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - The 3D look when flat or bland: "How can we make the graphics suck less in 3d" (2026-12-09), the 3D look work (0130, 2026-12-15).
 - Ruffly trees with stick branches: "smooth out the leaves and make them a little rounder ... make the trunk less 'sticky' at the top" (Pop Party, 2026-12-21, 0203).
 - Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
+- Too close in: "can we make the boat smaller so that it looks like we can see further ahead? Basically zoom out" (Rapid Riders, 2026-12-21). Leave room to see what is coming.
 
 **Play**
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
