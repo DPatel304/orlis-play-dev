@@ -91,7 +91,9 @@ function resize(){
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   over.width = stage.width; over.height = stage.height;
   oc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stageKey = '';      /* (a resized canvas is blank: paint it again) */
 }
+let stageKey = '', ovDirty = false;   /* what the stage canvas holds when nothing on it will change: the page's name, or 'pause' (see frame) */
 addEventListener('resize', resize); resize();
 
 /* ---------- router ---------- */
@@ -905,6 +907,8 @@ let last = 0;
 const TRY_SECS = 20;
 const CALM = new Set(['boot', 'menu', 'store', 'all', 'create', 'pro', 'who', 'starting']);
 const HOME_GAP = 1000 / 30 - 2, AWAY_GAP = 250;
+/* Pages whose scene draws nothing but paper under their own DOM page: the canvas is painted once, on entering, then left alone */
+const BLANK_PAGES = new Set(['menu', 'store', 'all', 'pro']);
 const FPS60 = /[?&]fps=60\b/.test(location.search);      /* (every game at 60, to compare on the TV) */
 let fpsPick = null;                                          /* (the owner's F key in a game: 30 or 60 for every game, this visit; null: each game's own) */
 const drawnFps = () => fpsPick || (FPS60 || (game && IN_A_GAME.has(mode) && game.fps >= 60) ? 60 : FPS_DEFAULT);
@@ -967,9 +971,17 @@ function frame(now){
   /* Record tracking (Settings > Testing; points only): kept while a round is playing */
   if (account.isOwner) pose.recordRound(mode === 'play' && !paused && game ? { game: game.id, lineup: players, auto: autoRecordOn() } : null);
 
+  /* Nothing to repaint: a blank page under Home's own page, or the game frozen behind the pause card once it is fully blurred. Painted once (stageKey), then the canvases are left alone
+     (still on: the readouts that draw over the stage, and hand orbs on the overlay). */
+  const quiet = !showPerf && !showSkeleton && !(account.isOwner && (pose.infoOn() || pose.twocam));
+  const want = !quiet ? '' : BLANK_PAGES.has(mode) ? mode : mode === 'play' && inst && !start && pauseVeil >= 1 && (paused || stillUp) ? 'pause' : '';
+  const hold = !!want && want === stageKey;
+  stageKey = want;
   /* paper, under the menus; dark under a game while it loads */
+  if (!hold){
   c.fillStyle = mode === 'play' || mode === 'outro' || mode === 'results' || mode === 'starting' || mode === 'framing' ? '#0d0b1a' : PAPER;
   c.fillRect(0, 0, W, H);
+  }
 
   if (mode === 'join') growTrackedSeats(padsRt, trackedSeats);
   /* the song stops where the game stops: the pause card, "still there?", a phone being waited for */
@@ -1027,7 +1039,8 @@ function frame(now){
   if (start && start.done) start = null;
   pauseVeil = mode === 'play' && (paused || stillUp) ? Math.min(1, pauseVeil + dt / OVERLAY_S) : Math.max(0, pauseVeil - dt / OVERLAY_S);
   const startEnvNow = mode === 'play' && inst && start ? startEnv() : null;
-  if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){
+  if (hold){ /* (the stage is as it was) */ }
+  else if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){
     /* the world behind How to play and Ready, Set, GO! (0194): the game's own world, drawn live, blurred under a light wash; the Orlis backdrop (the loading screen) fades into it early,
        so How to play happens over the game, and on GO only the blur clears: the picture stays the same (0117's "nothing flips" holds: it is the game itself, never its cover) */
     const bg = start.cover && inst.startOnBackdrop ? null : startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2), start.went ? 0 : 0.1);     /* (redrawn 10 times a second until GO, every frame as it clears; a game whose world is not ready to show before GO keeps the plain backdrop until then: startOnBackdrop) */
@@ -1048,7 +1061,7 @@ function frame(now){
      opening the menu - which leaves `scene` null before the draw. Hold the
      reference and check it is still the current one. */
   const live = scene;
-  if (live){ live.tick(dt); if (scene === live) live.draw(c, W, H); }
+  if (live){ live.tick(dt); if (scene === live && !hold) live.draw(c, W, H); }
 
   if (mode === 'play' && showSkeleton) drawSkeletons(c, W, H, 0.22);
 
@@ -1058,12 +1071,14 @@ function frame(now){
   remote.sync();
   drawHUD(dt);
   if (startEnvNow && start) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
-  oc.clearRect(0, 0, W, H);
+  const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
+  ovDirty = cursor.rings.length > 0;
+  if (!ovStill) oc.clearRect(0, 0, W, H);
   stepGift(dt);
   startUnwrapWhenReady(dt);
   /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */
   const stageWaits = mode === 'results' && scene && scene.stage && !scene.run.buttonsOn;
-  if (((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits && !unwrapUp) cursor.draw(oc, W, H);      /* (no hand orbs over the unwrap) */
+  if (!ovStill && ((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits && !unwrapUp) cursor.draw(oc, W, H);      /* (no hand orbs over the unwrap) */
   drawPerf(dt);
   drawTrackInfo();
   drawTwoCamCalib();
