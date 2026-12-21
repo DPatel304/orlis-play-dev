@@ -37,7 +37,8 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
     const t0 = performance.now();
     const w = setInterval(() => {
       const inst = window.__round();
-      if (inst && inst !== old && window.__mode() === 'play'){ clearInterval(w); res(); }
+      /* (toGame leaves a round that is already playing alone, as when the address started it before this ran: take that one after a moment) */
+      if (inst && window.__mode() === 'play' && (inst !== old || performance.now() - t0 > 2000)){ clearInterval(w); res(); }
       else if (performance.now() - t0 > 30000){ clearInterval(w); rej(new Error('round never started, mode ' + window.__mode())); }
     }, 50);
   });
