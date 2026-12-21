@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Play again screen options</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:700 800; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:400 600; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; } canvas{ display:block; width:100vw; height:auto; }
+</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Mock-ups of the results stage with its buttons (the "Play again" screen) for a 3-player round (the owner, 2026-12-21: "too busy").
+   tools/results-mock.html?look=today|a|b|c|d. Real drawing (results-stage.js draw(), the crew's avatars, the beach blurred); the buttons are drawn here to look like the real ones. */
+import { installPaperCut, crew } from '../src/kit2d/index.js';
+import { beachScene } from '../src/games/keep-it-up/beach.js';
+import { planFrom, ResultsStage, draw, SIZE, lettering } from '../src/games/results-stage.js';
+import { body } from '../src/ui/avatar-art.js';
+import { color as pal, alpha } from '../src/games/assets/palette.js';
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d'), FONT = '"Outfit", system-ui, sans-serif';
+const look = new URLSearchParams(location.search).get('look') || 'today';
+await Promise.all([document.fonts.load('800 20px Outfit'), document.fonts.load('600 20px Outfit')]).catch(() => {});
+const bg = Object.assign(document.createElement('canvas'), { width: W, height: H }); beachScene(bg.getContext('2d'), W, H, { warm: 0 });
+const kids = ['Maya', 'Leo', 'Ava'].map((name, i) => ({ seat: i, name, look: crew.lookOf(i), color: crew.colorOf(i), value: [42, 57, 31][i] }));
+const plan = planFrom({ kids, total: 130 });
+plan.unitOf = (v) => 'balloons';
+plan.awards = { 0: 'Super mover', 1: 'Highest reach', 2: 'Big jumper' };
+const stage = (t) => { const s = new ResultsStage(plan); s.t = t ?? s.times.buttonsDone + 1.2; return s; };
+
+const text = (s, x, y, size, { w = 800, fill = pal('shade.ink'), align = 'center' } = {}) => { c.save(); c.font = `${w} ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = fill; c.fillText(s, x, y); c.restore(); };
+const box = (x, y, w, h, fill, r = h / 2, shadow = 0.18) => { c.save(); c.shadowColor = alpha('shade.ink', shadow); c.shadowBlur = 18; c.shadowOffsetY = 5; c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.restore(); };
+/* a row of buttons centred on cx at y: [label, dark?, sub?]; returns nothing */
+function buttons(list, y, { bar = true, h = 104, size = 40, gap = 24 } = {}){
+  c.font = `800 ${size}px ${FONT}`;
+  const ws = list.map(([l]) => c.measureText(l).width + size * 2.2), tot = ws.reduce((a, b) => a + b, 0) + gap * (list.length - 1);
+  let x = (W - tot) / 2;
+  if (bar) box(x - 28, y - 22, tot + 56, h + 44, alpha('shade.paper', 0.92), (h + 44) / 2, 0.12);
+  list.forEach(([l, dark, sub], i) => {
+    box(x, y, ws[i], h, dark ? pal('shade.ink') : pal('earth.snow'));
+    text(l, x + ws[i] / 2, y + h / 2 - (sub ? 10 : 0), size, { fill: dark ? pal('earth.snow') : pal('shade.ink') });
+    if (sub) text(sub, x + ws[i] / 2, y + h / 2 + 26, 20, { w: 600, fill: alpha('earth.snow', 0.8) });
+    x += ws[i] + gap;
+  });
+}
+
+const LOOKS = {
+  /* today: the whole reveal (spotlight, crown, confetti, Winner!), the numbers and what they count, an award each, and four buttons with "or hands up!", and the game's own line */
+  today(){ draw(c, W, H, stage(), { backdrop: bg }); buttons([['Play again', true, 'or hands up!'], ['Next: Keep It Up'], ['Love it'], ['Home']], 944); text('Lovely popping!', 40, 1052, 30, { align: 'left', fill: pal('earth.snow') }); },
+  /* A: the same stage, trimmed: no awards, no "or hands up!", no line; two buttons (Play again, Home) */
+  a(){ plan.awards = null; draw(c, W, H, stage(), { backdrop: bg }); buttons([['Play again', true], ['Home']], 944); },
+  /* B: a calm podium: the stands and numbers, no spotlight, crown or confetti; "Leo wins!" smaller at the top; three plain buttons, no bar */
+  b(){ plan.awards = null; const s = stage(); s.t = s.times.reveal - 0.01; draw(c, W, H, s, { backdrop: bg });
+    c.save(); lettering(c, W, H, 2, 'Leo wins!', 120, 0.5); c.restore();
+    buttons([['Play again', true], ['Next game'], ['Home']], 952, { bar: false, h: 96, size: 38 }); },
+  /* C: a scoreboard card: the world blurred, one white card with the winner and the three scores in a list; two buttons under it */
+  c(){ c.save(); c.filter = 'blur(11px)'; c.translate(W / 2, H / 2); c.scale(1.06, 1.06); c.drawImage(bg, -W / 2, -H / 2); c.restore(); c.fillStyle = alpha('earth.snow', 0.35); c.fillRect(0, 0, W, H);
+    box(560, 150, 800, 640, alpha('earth.snow', 0.96), 48, 0.2);
+    text('Leo wins!', W / 2, 245, 84);
+    [...kids].sort((x, y) => y.value - x.value).forEach((k, i) => { const y = 380 + i * 130;
+      if (i === 0){ c.fillStyle = alpha('ui.gold', 0.18); c.beginPath(); c.roundRect(620, y - 58, 680, 116, 30); c.fill(); }
+      body(c, 700, y + 50, 110, k.look, 1, 'stand', { still: true }); text(k.name, 780, y, 52, { align: 'left' }); text(String(k.value), 1240, y, 60, { align: 'right' }); });
+    buttons([['Play again', true], ['Home']], 860, { bar: false }); },
+  /* D: the moment, then the way on: Winner! and the stands as today, but no awards; Play again big in the middle, Home small at the top left */
+  d(){ plan.awards = null; draw(c, W, H, stage(), { backdrop: bg });
+    buttons([['Play again', true]], 944, { bar: false, h: 112, size: 46 });
+    box(40, 36, 190, 76, pal('earth.snow')); text('Home', 135, 75, 34); },
+};
+LOOKS[look]();
+window.__ready = true;
+</script></body></html>
