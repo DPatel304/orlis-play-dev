@@ -14,6 +14,8 @@
      use (a 4K screen would be four times the drawing for little to see).      */
 export const CAM = { width: 640, height: 360, frameRate: 30 };
 export const HD = { width: 1280, height: 720, frameRate: 30 };
+/* Home and its pages (the owner, 2026-12-21): the camera stays on but nearly idle - a small picture, a few a second, and no tracker looking at it */
+export const STANDBY = { width: 320, height: 180, frameRate: 5 };
 
 export const posesWanted = (players, max = 4) => Math.max(1, Math.min(max, Math.round(players || 1) + 1));
 

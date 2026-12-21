@@ -116,8 +116,9 @@ let padsRt = null, roundPads = null, padWait = null;
 const DEV = !!(import.meta.env && import.meta.env.DEV);
 
 /* The camera's on only where it's used: a game, its scores (a wave picks
-   "again"), and the camera check. Everywhere else - the intro, signing in,
-   the home screen - it's off: no light, and no work for the laptop. */
+   "again"), and the camera check. On Home and its pages it stays on in
+   standby (the owner, 2026-12-21: a small, slow picture and no tracker, so a
+   game starts without waiting for the camera). The intro: off. */
 const CAMERA = new Set(['starting', 'lineup', 'songs', 'framing', 'join', 'play', 'outro', 'results', 'calibrate', 'create', 'placetwo']);
 /* Create is Cubo's Create, made with the body (decision 0060): its camera is on and read each frame, though it still draws at the calm pace, and the
    hands point there (the ring that shows where yours is). */
@@ -176,7 +177,7 @@ function go(next, build){
   dropWait();
   if (!PADS_KEEP.has(next)) stopPads();
   /* (a passive game - a story - never turns the camera on: nobody has to do anything) */
-  if (CAMERA.has(next)) pose.wake(); else pose.sleep();
+  if (CAMERA.has(next)) pose.wake(); else if (HOMEY.has(next)) pose.standby(); else pose.sleep();
   if (game && game.passive && (INTO_GAME.has(next) || next === 'results')) pose.sleep();
   if (HOMEY.has(next)) updateIfWaiting();
   library.roundEnded();                      /* (a downloaded game waiting to be swapped for its newer version, 0081: it goes in once its round is over) */
