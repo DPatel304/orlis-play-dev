@@ -66,12 +66,10 @@
    The buttons sit on a cream bar along the bottom (so Play again, the dark one, reads over the dimmed world), a little smaller than on the cards; the round's own
    line and the owner's smoothness line are on its left. All of it fades in after the reveal (results-stage.js). */
 .screen.rstage{ display:block; padding:0; background:none; text-align:left; font-family:var(--ui); color:#fff; }
-.rstage .rfoot{ position:absolute; left:2vw; right:2vw; bottom:1.2vh; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:2vw; }
-.rstage .rinfo{ justify-self:start; display:flex; flex-direction:column; align-items:flex-start; gap:.8vh; min-width:0; }
-.rstage .rbar{ --u:calc(min(1vh,.5625vw)*.72); padding:calc(var(--u)*2) calc(var(--u)*3.6); border-radius:calc(var(--u)*8); background:rgba(250,246,236,.92); box-shadow:0 1vh 4vh rgba(20,14,50,.35); }
-.rstage .rbar .btnrow{ flex-wrap:nowrap; margin:0; position:static; }
-.rstage .rline{ margin:0; font:700 2.4vh/1.15 var(--ui); color:#fff; text-shadow:0 .2vh .9vh rgba(20,14,50,.75); }
-.rstage .rbest{ margin-left:0; }
+/* (0201) Play again alone at the bottom middle; Home (and Change it) small at the top left */
+.rstage .rfoot{ --u:calc(min(1vh,.5625vw)*.8); position:absolute; inset:0; }
+.rstage .ragain{ position:absolute; left:0; right:0; bottom:calc(var(--u)*3.2); display:flex; justify-content:center; }
+.rstage .rcorner{ --u:calc(min(1vh,.5625vw)*.65); position:absolute; left:calc(var(--u)*6); top:calc(var(--u)*5); display:flex; gap:calc(var(--u)*2.4); }
 
 /* ---------- 0102: Orlis's own words ----------
    `.orlis-word` is the one shared lettering for words Orlis itself says (Paused, Still there?, and later sign-in, error and settings headings): Outfit 800, white, with a rounded dark ink outline (--ink) and only a soft
@@ -114,12 +112,8 @@
 .ferr{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.3) var(--bad); }
 /* The painted light (the art rollout, 2026-12-11): the cream bar of the pause card and the results stage is lit like Cubo and the HUD's paper
    pieces, a little lighter at the top left and a little shaded (the palette's shadow, shade.shadow) at the bottom right. */
-.rstage .rbar, .pause .rbar{ background-image:linear-gradient(135deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 45%, rgba(52,40,96,0) 60%, rgba(52,40,96,.12) 100%); }
+.pause .rbar{ background-image:linear-gradient(135deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 45%, rgba(52,40,96,0) 60%, rgba(52,40,96,.12) 100%); }
 
 /* the heart on the results (ui/hearts.js, 2026-12-16): an outline-free heart in ink until pressed, then the heart goes red */
 .cbtn.heartbtn .i{ color:var(--ink); opacity:.55; transition:color var(--t-base) var(--ease), opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
 .cbtn.heartbtn.loved .i{ color:#e84855; opacity:1; transform:scale(1.12); }
-/* (0195) the results' Play again says it can be done with hands up; Next shows the next game's cover */
-.rstage .btn .hands{ display:block; font-size:.55em; font-weight:600; opacity:.75; line-height:1; margin-top:.15em; }
-.rstage .btn.nextbtn .lbl{ display:flex; align-items:center; gap:.5em; }
-.rstage .btn.nextbtn .nxpic{ height:2.2em; aspect-ratio:16/10; object-fit:cover; border-radius:.45em; margin-left:-.4em; }

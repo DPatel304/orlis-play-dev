@@ -10,7 +10,7 @@ El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const { hearted, heartedIds, setHeart, toggleHeart, onHeart } = await import('../src/ui/hearts.js');
 const { jumpBackIn, playsLine } = await import('../src/ui/home-model.js');
-const { planFrom, timesOf } = await import('../src/games/results-stage.js');
+const { planFrom } = await import('../src/games/results-stage.js');
 const { resultsStage } = await import('../src/ui/screens.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
@@ -50,27 +50,12 @@ test('the play count on Home: none for a game never played, "1 play", "12 plays"
   assert.ok(home.includes('playsLine(') && home.includes("hearts: heartedIds()"), 'Home shows the count and pins the hearts');
 });
 
-test('the results stage has Love it when asked, waits for the reveal like the others, and hearts the game', () => {
+test('the results stage has no Love it (0201: calmer); the plain results card keeps it', () => {
   const ui = resetDom(); El.prototype.getContext = () => null;
-  localStorage.removeItem('orlis.hearts');
   const kid = (seat, name, value) => ({ seat, name, look: null, color: '#f00', value });
-  const plan = planFrom({ kids: [kid(0, 'A', 5), kid(1, 'B', 9)], winner: 1 });
-  const scene = resultsStage({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, plan, { onAgain(){}, onMenu(){}, heart: true, sound: {} });
-  const hb = ui.querySelector('.heartbtn');
-  assert.ok(hb, 'the heart button');
-  assert.equal(ui.querySelectorAll('.cbtn').length, 3);
-  hb.dispatchEvent(new CustomEvent('pick'));
-  assert.equal(hearted('pop-party'), false, 'not before the buttons are there');
-  for (let t = 0; t < timesOf(plan).buttons + 0.5; t += 1 / 30) scene.tick(1 / 30);
-  hb.dispatchEvent(new CustomEvent('pick'));
-  assert.equal(hearted('pop-party'), true);
-  assert.ok(hb.classList.contains('loved') && hb.getAttribute('aria-pressed') === 'true');
-  hb.dispatchEvent(new CustomEvent('pick'));
-  assert.equal(hearted('pop-party'), false, 'pressed again, it lets go');
-  const ui2 = resetDom(); El.prototype.getContext = () => null;
-  resultsStage({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, plan, { onAgain(){}, onMenu(){}, sound: {} });
-  assert.equal(ui2.querySelector('.heartbtn'), null, 'not unless asked (a try, a test, a game from Create or the board)');
-  assert.ok(read('main.js').includes('heart: lovable(game)'));
+  resultsStage({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, planFrom({ kids: [kid(0, 'A', 5), kid(1, 'B', 9)], winner: 1 }), { onAgain(){}, onMenu(){}, sound: {} });
+  assert.equal(ui.querySelector('.heartbtn'), null);
+  assert.ok(read('main.js').includes('heart: lovable(game)'), 'the plain card still asks for it');
 });
 
 test('Favorites: the hearted games first (latest hearted first, played or not), then the most played', async () => {

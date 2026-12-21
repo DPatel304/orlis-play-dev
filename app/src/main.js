@@ -58,7 +58,6 @@ import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES, loadGame } from './games/index.js';
-import { coverOf } from './ui/shots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './ui/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
@@ -571,13 +570,6 @@ function endRound(){
   showResults();
 }
 
-/* (0195) the game the results offer next: the next Home game after this one (a built-in game's results only; not one tried from Create, a board's or a phone game) */
-function nextAfter(g){
-  if (g.back || g.trial || g.made || g.fromBoard) return null;
-  const list = GAMES.filter(x => x.id !== g.id && !x.opensGames && !x.passive && !usesPads(x)), at = GAMES.findIndex(x => x.id === g.id);
-  const nx = list.find(x => GAMES.indexOf(x) > at) || list[0];
-  return nx ? { name: nx.name, pic: coverOf(nx), go: () => toGame(nx) } : null;
-}
 /* A round's over (or left): a game being tried from Create hears how it
    went - how long, and anything that went wrong. */
 function roundDone(){
@@ -652,11 +644,10 @@ function showResults(){
     if (head) plan.words = head;
     /* (0195) each child's award, and what the number counts ("points", "apples") */
     plan.awards = awardsFor(moves, seats); if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
-    const ownSay = { line: head ? '' : own || '', best: isBest };       /* (the numbers are on the stands: only a game's own words, and a new best, go on the page) */
     go('results', () => {
       hidePlayers();
-      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game),
-        next: nextAfter(game), summary: ownSay, poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
+      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
+        poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
