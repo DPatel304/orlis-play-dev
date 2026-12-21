@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 372">
+  <!-- Sleepy Bear asleep, head on: curled up behind its own head, chin on its paws (same colours and face as bear-awake) -->
+  <path fill="#85552b" d="M26 340C-8 190 90 34 256 34s264 156 230 306q-4 26-34 26H60q-30 0-34-26z"/>
+  <path fill="#935f30" d="M52 300C40 170 130 58 256 58s216 112 204 242z"/>
+  <g fill="#a16b37"><circle cx="152" cy="68" r="40"/><circle cx="360" cy="68" r="40"/></g>
+  <g fill="#663e2b"><circle cx="154" cy="72" r="23"/><circle cx="358" cy="72" r="23"/></g>
+  <path fill="#6b4226" opacity=".45" d="M112 210c6 90 70 134 144 134s138-44 144-134z"/>
+  <g fill="#a16b37">
+    <path d="M256 46c86 0 142 56 142 134 0 86-62 142-142 142S114 266 114 180c0-78 56-134 142-134z"/>
+    <path d="M250 50c0-10-2-18-8-24 10 2 16 8 18 14 4-6 10-10 18-12-6 6-8 14-8 22z"/>
+  </g>
+  <ellipse cx="256" cy="244" rx="63" ry="58" fill="#d8bc7b"/>
+  <path fill="#27222b" d="M256 206c20 0 31 6 31 17 0 13-16 23-31 23s-31-10-31-23c0-11 11-17 31-17z"/>
+  <g fill="none" stroke="#27222b" stroke-width="5.5" stroke-linecap="round">
+    <path d="M256 244v22m-20 0q10 12 20 0q10 12 20 0"/>
+    <path d="M182 186q18 17 36 0M294 186q18 17 36 0"/>
+    <path d="M190 152q10-8 20-4M322 152q-10-8-20-4" stroke-width="4.5"/>
+  </g>
+  <g fill="#a16b37" stroke="#7a4c28" stroke-width="4">
+    <path d="M60 336c0-32 34-46 74-46s72 14 72 44c0 24-26 34-72 34s-74-8-74-32z"/>
+    <path d="M452 336c0-32-34-46-74-46s-72 14-72 44c0 24 26 34 72 34s74-8 74-32z"/>
+  </g>
+  <g fill="#4e2f28"><ellipse cx="108" cy="350" rx="6" ry="11"/><ellipse cx="133" cy="352" rx="6" ry="11"/><ellipse cx="158" cy="350" rx="6" ry="11"/>
+    <ellipse cx="354" cy="350" rx="6" ry="11"/><ellipse cx="379" cy="352" rx="6" ry="11"/><ellipse cx="404" cy="350" rx="6" ry="11"/></g>
+</svg>

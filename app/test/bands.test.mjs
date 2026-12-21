@@ -278,7 +278,7 @@ test('the budget: no crops without a banded player, at most 8 with four, and ban
   n = 0; pose._assign(bs, 1 / 30, undefined, src);
   assert.equal(n, 8); assert.equal(n, MAX_BAND_CROPS);
   /* where the crops come from (pose.js): none while skipping, in the worker, or after bands were slow */
-  pose.video = { videoWidth: 640, videoHeight: 360 };
+  pose.video = { videoWidth: 640, videoHeight: 360 }; pose._bandOffUntil = 0;   /* (a busy machine may have been slow over the crops above) */
   assert.ok(pose._bandSource(), 'normally a source');
   pose.skip = 2; assert.equal(pose._bandSource(), undefined, 'looks are being skipped');
   pose.skip = 1; pose.worker = {}; assert.equal(pose._bandSource(), undefined, 'the tracker is in its worker');

@@ -14,6 +14,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - The animal itself: "I don't like the way the hedgehogs look, can we pick a different animal?" (Hedgehog Hollow, 2026-12-17). Pick the cutest painted animal, not the first that fits.
 - Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
 - Boring scenes: "ninja course looks very boring" (2026-12-08); "pterry flight looks awful. We need to be flying 3x higher and the world should look way more beautiful and interesting" (2026-12-08).
+- Odd poses and stuck-on grass: Sleepy Bear's stray blades on the cave and its overhanging turf "look wrong", and the side-on bear became one asleep "head on" (2026-12-21).
 - Busy screens: "too busy again" (Home, 0149); calm wins over more.
 - Too subtle: the season on Home "still too subtle" (0156). A change he asked for must be obvious at a glance on the TV.
 - Too many things drawn in code: "the end goal is to not have too much drawn by code".

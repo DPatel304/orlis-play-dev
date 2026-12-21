@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 630">
+  <!-- the grass over Sleepy Bear's cave: one round hill that runs down to the ground on both sides, with the stone face set into it -->
+  <defs><path id="g" d="M70 480C150 440 176 380 200 300C236 160 360 70 512 70S788 160 824 300C848 380 874 440 954 480L817 478Q784 429 812 379Q775 361 796 328Q755 321 769 290Q726 291 733 260Q688 269 687 238Q641 255 631 224Q585 248 562 217Q512 247 462 217Q439 248 393 224Q383 255 337 238Q336 269 291 260Q298 291 255 290Q269 321 228 328Q249 361 212 379Q240 429 207 478z"/><clipPath id="k"><use xlink:href="#g"/></clipPath></defs>
+  <use xlink:href="#g" transform="translate(0 10)" fill="#3a2c28" opacity=".3" clip-path="url(#f)"/>
+  <clipPath id="f"><path d="M205 200H819V470H205z"/></clipPath>
+  <use xlink:href="#g" fill="#72a143"/>
+  <g clip-path="url(#k)"><use xlink:href="#g" transform="translate(0 -9)" fill="#82b04c"/>
+    <path d="M600 60C740 90 800 180 824 300 840 360 856 404 896 446 838 410 806 370 796 300 770 190 700 116 600 60z" fill="#79a347"/>
+    <path d="M60 466H964V490H60z" fill="#82b04c"/></g>
+  <g fill="none" stroke="#afdd79" stroke-width="5" stroke-linecap="round">
+    <path d="M356 160q-4-12-12-17m17 17v-22m5 22q4-12 12-17"/><path d="M566 118q-4-12-12-17m17 17v-22m5 22q4-12 12-17"/><path d="M690 184q-4-12-12-17m17 17v-22m5 22q4-12 12-17"/>
+  </g>
+</svg>
