@@ -5,11 +5,13 @@ how real play on the owner's TV feeds back into the games, with two things: the 
 Owner's go-ahead: 2026-12-19, in the "Improve the game dev process" thread.
 
 ## 1. Real bodies for the rig
-**On the TV (the owner, about a minute):**
-1. Settings > Testing > **Record tracking (points only)** on. It keeps the body points (never the picture) of the last 10 minutes.
-2. Play as usual. Every 10 minutes or so, and at the end, Settings > Testing > **Save recording**. The file
-   (`orlis-track-<date>.json.gz`) goes to Downloads.
-3. Tell Claude "I saved recordings". Claude copies them from the PC into `.family/` in a copy of the repo there.
+**On the TV: nothing to do** (the owner, 2026-12-20: "anytime I play a full round with more than one person, record ... and save those
+automatically. Ignore everything else"). On the owner's account, every round that plays to its end with two or more players is saved by
+itself, body points only (never the picture), one file per round, into `Documents\Orlis Play\Recordings` on the TV PC
+(`saveRound` in `app/src/tracking/recorder.js`, `recording_save` in the Windows app). Rounds that are left early or played alone are
+dropped. It switches itself off after 10 sessions (days with a saved round; the owner, 2026-12-20: "Once you've recorded 10 good
+sessions, then turn off this auto record feature"; `autoRecordOn` in `recorder.js`). About 5 full rounds over 2 or 3 sessions, with reaching games among them, is enough; then tell Claude "there are new recordings",
+and Claude copies them from the PC into `.family/` in a copy of the repo.
 
 **What Claude does with them** (from `app/`):
 - `node tools/family-bodies.mjs ../.family/*.json.gz` measures each grown-up's and child's height in the picture, where their feet stand

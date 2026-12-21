@@ -772,7 +772,7 @@ export const pose = {
      (recordRound), and each look's people list - points only, as _assign gets it - is kept in memory. Never throws. */
   recordRound(info){
     try {
-      if (!info || !switchOn('record')){ this._recRound = false; return; }
+      if (!info || !(info.auto || switchOn('record'))){ this._recRound = false; return; }
       if (!this.recorder) this.recorder = new Recorder();
       if (!this._recRound){ this._recRound = true; this.recorder.begin({ ...info, bands: this._bandKit(), twocam: this.twocam && switchOn('twocam') ? this.twocam.cal : null }); }
     } catch (e){ this._recRound = false; }

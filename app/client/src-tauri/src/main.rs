@@ -82,7 +82,7 @@ fn main() {
         .manage(Pending::default())
         .manage(Ready::default())
         .manage(pad::PadHub::default())
-        .invoke_handler(tauri::generate_handler![check_update, install_update, find_servers, creating::games_list, creating::game_make, creating::game_write, creating::game_read, creating::game_show, creating::claude_open, creating::game_version, setup::setup_status, setup::install_tailscale, setup::tailscale_login, setup::install_claude, setup::claude_signin, setup::open_link, pad::pad_hub_info])
+        .invoke_handler(tauri::generate_handler![check_update, install_update, find_servers, creating::games_list, creating::game_make, creating::game_write, creating::game_read, creating::game_show, creating::claude_open, creating::game_version, creating::recording_save, setup::setup_status, setup::install_tailscale, setup::tailscale_login, setup::install_claude, setup::claude_signin, setup::open_link, pad::pad_hub_info])
         .setup(|app| {
             let app = app.handle().clone();
             // The pad hub (phones as controllers) starts first, so the game's window can be told where it is.
