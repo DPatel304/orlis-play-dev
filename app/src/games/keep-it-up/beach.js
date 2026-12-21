@@ -82,12 +82,12 @@ export function seagull(c, x, y, s, flap = 0.2, face = 1){
 
 /* ---------- the crab: red, popping out of the sand and waving; `wave` turns its claws; `up` is how far out (0..1) ---------- */
 export function crab(c, x, y, s, wave = 0, up = 1){
-  /* (x, y) is the sand surface: the crab is clipped to what is above it, so it rises out of the sand as `up` goes from 0 to 1, out of a dark
-     hole (the owner, 2026-12-21: it looked to be standing awkwardly on the sand) */
-  c.fillStyle = alpha('shade.shadow', 0.3 * up); c.beginPath(); c.ellipse(x, y, s * 0.42 * up, s * 0.07 * up, 0, 0, TAU); c.fill();
+  /* (x, y) is the sand surface: the crab is clipped to what is above it, so it rises out of the sand as `up` goes from 0 to 1. In the game it
+     stands on the sand (up 1) on a soft shadow (the owner, 2026-12-21: "it should be standing on the sand") */
+  c.fillStyle = alpha('shade.shadow', 0.15 * up); c.beginPath(); c.ellipse(x, y, s * 0.36, s * 0.05, 0, 0, TAU); c.fill();
   c.save(); c.beginPath(); c.rect(x - s, y - 2 * s, 2 * s, 2 * s); c.clip();
   /* the painted crab (batch 3): it rises out of the sand the same way and rocks as it waves */
-  if (aiOn('crab')){ const h = s * 0.62; drawPic(c, 'crab', x, y - h / 2 + s * 0.08 + (1 - up) * s * 0.5, h, { rot: 0.08 * Math.sin(wave) }); c.restore(); return; }
+  if (aiOn('crab')){ const h = s * 0.62; drawPic(c, 'crab', x, y - h / 2 + s * 0.01 + (1 - up) * s * 0.5, h, { rot: 0.08 * Math.sin(wave) }); c.restore(); return; }
   c.translate(x, y - s * 0.2 + (1 - up) * s * 0.5); c.scale(s, s); const lw = 0.014, red = color('beach.crab');
   const claw = (d) => {
     const a = (d < 0 ? -1 : 1) * (0.5 + 0.35 * Math.sin(wave + (d < 0 ? 0 : 1.7)));
@@ -275,12 +275,12 @@ function summerBeach(c, W, H, warm, props, beat){
   }
   return true;
 }
-/* a bucket and a spade stuck in the sand by the umbrella (the owner, 2026-12-21: "a little boring"; the towel there did not look to scale and
+/* a bucket and a spade stuck in the sand by the umbrella's pole (the owner, 2026-12-21: "a little boring"; the towel there did not look to scale and
    went). Pictures only. */
 function beachThings(c, W, H){
-  if (!drawPic(c, 'bucket', W * 0.205, H * 0.86, H * 0.085)) return;
+  if (!drawPic(c, 'bucket', W * 0.135, H * 0.86, H * 0.085)) return;
   /* the spade: a pale wooden handle leaning out of the sand and a coral blade (scenery: no edge) */
-  const x = W * 0.24, y = H * 0.9, s = H * 0.1;
+  const x = W * 0.165, y = H * 0.9, s = H * 0.1;
   c.save(); c.translate(x, y); c.rotate(0.35);
   c.fillStyle = color('beach.sandDeep', 'shade'); c.fillRect(-s * 0.035, -s, s * 0.07, s * 0.75); c.fillRect(-s * 0.12, -s, s * 0.24, s * 0.07);
   c.fillStyle = color('thing.orange'); c.beginPath(); c.moveTo(-s * 0.15, -s * 0.3); c.lineTo(s * 0.15, -s * 0.3); c.quadraticCurveTo(s * 0.16, -s * 0.02, 0, s * 0.04); c.quadraticCurveTo(-s * 0.16, -s * 0.02, -s * 0.15, -s * 0.3); c.fill();

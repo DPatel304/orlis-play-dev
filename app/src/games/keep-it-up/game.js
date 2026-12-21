@@ -619,8 +619,9 @@ class KeepItUp {
       if (s < 0 || u > 1) return;
       if (v.kind === 'seagull') seagull(c, W * (0.5 + d * (1.2 * u - 0.6)), H * (0.28 + 0.025 * Math.sin(u * 9)), H * 0.2, 0.2 + 0.25 * Math.sin(this.t * 3), d);
       else if (v.kind === 'crab'){
-        const up = ease(s / 0.6) * (1 - ease((s - VISIT_SECS.crab + 0.7) / 0.7)), x = W * (this.crabX[n] ?? 0.8);
-        if (up > 0.01) crab(c, x, H * 0.9, H * 0.26, s * 7, up);
+        /* it fades in standing on the sand, scuttles sideways a little (a hop on each step), waves and fades out */
+        const k = ease(s / 0.6) * (1 - ease((s - VISIT_SECS.crab + 0.7) / 0.7)), x = W * ((this.crabX[n] ?? 0.8) + d * 0.12 * (u - 0.5));
+        if (k > 0.01){ c.save(); c.globalAlpha = k; crab(c, x, H * (0.9 - 0.004 * Math.abs(Math.sin(s * 9))), H * 0.26, s * 7); c.restore(); }
       } else {
         /* (drawn going right, and mirrored about the middle for the other way) */
         const surf = H * 0.665, y = H * (0.7 - 0.23 * Math.sin(u * Math.PI)), lean = Math.atan2(-0.23 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
