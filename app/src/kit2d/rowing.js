@@ -151,13 +151,24 @@ export function ripple(c, x, y, r, a = 0.6, w = 3){
 
 /* ------------------------------------------------------------------------------------------------------------------------------ the river
    scroll: how far the world has moved (screens); the world slides DOWN as the boats go forward. o: { t, rapids 0..1, pads 0..1, dusk 0..1, lanes: the x shares of the lane dividers } */
-const STREAKS = (() => { const r = rng(5), a = []; for (let k = 0; k < 46; k++) a.push({ x: 0.07 + r() * 0.86, y: r() * 1.4, w: 0.03 + r() * 0.05, p: 0.8 + r() * 0.6, ph: r() * TAU }); return a; })();
-const CRESTS = (() => { const r = rng(12), a = []; for (let k = 0; k < 34; k++) a.push({ x: 0.08 + r() * 0.84, y: r() * 1.3, w: 0.035 + r() * 0.04, p: 1 + r() * 0.5, ph: r() * TAU }); return a; })();
-const TREES = (() => { const r = rng(21), a = []; for (let k = 0; k < 9; k++) a.push({ y: (k + r() * 0.7) / 9 * 1.7, side: -1, r: 0.03 + r() * 0.025, dx: r(), kind: k % 3 }); for (let k = 0; k < 8; k++) a.push({ y: (k + r() * 0.7) / 8 * 1.9, side: 1, r: 0.03 + r() * 0.025, dx: r(), kind: (k + 1) % 3 }); return a; })();
-const REEDS = (() => { const r = rng(33), a = []; for (let k = 0; k < 7; k++) a.push({ y: (k + r() * 0.6) / 7 * 1.6, side: -1, dx: r() }); for (let k = 0; k < 6; k++) a.push({ y: (k + r() * 0.6) / 6 * 1.4, side: 1, dx: r() }); return a; })();
-const PADS = (() => { const r = rng(44), a = []; for (let k = 0; k < 22; k++){ const left = k % 2 === 0; a.push({ x: left ? 0.075 + r() * 0.08 : 0.845 + r() * 0.08, y: r() * 1.5, r: 0.018 + r() * 0.016, rot: r() * TAU, flower: r() < 0.3 }); } return a; })();
+/* n things scattered down a stretch of river LOOP screens long, none on top of another in the same list or in `off` (hx, hy: half its size, in W and H;
+   a spot that touches one already there is drawn again) */
+const LOOP = 1.5, FLOW = 1.4;   /* FLOW: how much faster than the banks the waves run */
+function scatter(seed, n, make, off = []){
+  const r = rng(seed), a = [], clear = (p) => [...a, ...off].every(q => { const dy = Math.abs(p.y - q.y); return Math.abs(p.x - q.x) > p.hx + q.hx || Math.min(dy, LOOP - dy) > p.hy + q.hy; });
+  for (let k = 0; k < n; k++) for (let tries = 0; tries < 400; tries++){ const p = { ...make(r, k), y: r() * LOOP }; if (clear(p)){ a.push(p); break; } }
+  return a;
+}
+const CRESTS = scatter(12, 34, (r) => { const w = 0.035 + r() * 0.04; return { x: 0.23 + r() * 0.54, w, hx: w * 0.7 + 0.004, hy: 0.028, ph: r() * TAU }; });
+const STREAKS = scatter(5, 46, (r) => { const w = 0.03 + r() * 0.05; return { x: 0.215 + r() * 0.57, w, hx: w / 2 + 0.004, hy: 0.012, ph: r() * TAU }; }, CRESTS);
+const TREES = (() => { const r = rng(21), a = []; for (let k = 0; k < 9; k++) a.push({ y: (k + r() * 0.35) / 9 * 1.7, side: -1, r: 0.03 + r() * 0.025, dx: r(), kind: k % 3 }); for (let k = 0; k < 8; k++) a.push({ y: (k + r() * 0.35) / 8 * 1.9, side: 1, r: 0.03 + r() * 0.025, dx: r(), kind: (k + 1) % 3 }); return a; })();
+/* down each bank a clump of reeds and a lily pad in turn, twelve slots a side, so none ever touches another */
+const REEDS = [], PADS = [];
+{ const r = rng(33); for (let k = 0; k < 24; k++){ const side = k < 12 ? -1 : 1, p = { side, y: (k % 12 + r() * 0.16) / 12 * LOOP, dx: r() };
+  if (k % 2) PADS.push({ ...p, y: p.y - 0.03, r: 0.018 + r() * 0.016, rot: r() * TAU, flower: r() < 0.3 }); else REEDS.push(p); } }
 const BANK_X = 0.055;
 const bankEdge = (wy, side) => BANK_X + 0.012 * Math.sin(wy * 9.1 + side) + 0.008 * Math.sin(wy * 21 + 2 * side);
+const shoreX = (wy, side, d) => { const x = bankEdge(wy, side) + d; return side < 0 ? x : 1 - x; };   /* d of the width out from the bank's edge there */
 /* Spring seen from above (the painted top-down set): grass and sand tiles laid inside a bank's outline, sliding with the river, and painted tree,
    bush and rock tops. Each falls back to the code drawing when its picture isn't here. */
 const TILE_TOP = 0.42;   /* a ground tile's size, in screen heights */
@@ -181,13 +192,13 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   /* flow streaks and sparkles: slide down with the world */
   c.lineCap = 'round';
   for (const k of STREAKS){
-    const y = (mod(k.y + scroll * k.p, 1.4) - 0.2) * H, x = k.x * W, w = k.w * W, wob = Math.sin(t * 1.2 + k.ph) * H * 0.004;
+    const y = (mod(k.y + scroll * FLOW, LOOP) - 0.2) * H, x = k.x * W, w = k.w * W, wob = Math.sin(t * 1.2 + k.ph) * H * 0.004;
     c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = Math.max(2, H * 0.004);
     c.beginPath(); c.moveTo(x - w / 2, y + wob); c.quadraticCurveTo(x, y - H * 0.012 + wob, x + w / 2, y + wob); c.stroke();
   }
   /* the rapids: crests of white standing waves, faster and bigger */
   if (rapids > 0.01) for (const k of CRESTS){
-    const y = (mod(k.y + scroll * k.p * 1.3, 1.3) - 0.15) * H, x = k.x * W, w = k.w * W * (1 + 0.4 * rapids), bob = Math.sin(t * 5 + k.ph) * H * 0.006;
+    const y = (mod(k.y + scroll * FLOW, LOOP) - 0.2) * H, x = k.x * W, w = k.w * W * (1 + 0.4 * rapids), bob = Math.sin(t * 5 + k.ph) * H * 0.006;
     c.strokeStyle = alpha('earth.snow', 0.85 * rapids); c.lineWidth = Math.max(3, H * 0.008);
     c.beginPath(); c.moveTo(x - w / 2, y + bob + H * 0.012); c.quadraticCurveTo(x, y + bob - H * 0.016, x + w / 2, y + bob + H * 0.012); c.stroke();
     c.strokeStyle = alpha('earth.snow', 0.4 * rapids); c.lineWidth = Math.max(2, H * 0.005);
@@ -195,14 +206,13 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   }
   /* lily pads (the calm stretch) */
   if (pads > 0.01) for (const k of PADS){
-    const y = (mod(k.y + scroll, 1.5) - 0.2) * H; lilyPad(c, k.x * W, y, k.r * H * 1.9 * (0.6 + 0.4 * pads), k.rot, k.flower, pads);
+    const v = mod(k.y + scroll, LOOP) - 0.2; lilyPad(c, shoreX(v - scroll, k.side, 0.014 + k.r * 0.7) * W, v * H, k.r * H * 1.9 * (0.6 + 0.4 * pads), k.rot, k.flower, pads);
   }
   /* the lane dividers: a line of little buoys on a rope, between the boats */
   for (const lx of lanes) buoyLine(c, lx * W, H, scroll, t);
   /* reeds in the water by the banks */
   for (const k of REEDS){
-    const y = (mod(k.y + scroll, 1.6) - 0.2) * H, side = k.side, x = (side < 0 ? bankEdge(k.y, -1) + 0.012 + k.dx * 0.01 : 1 - bankEdge(k.y, 1) - 0.012 - k.dx * 0.01) * W;
-    reeds(c, x, y, H * 0.07, t + k.dx * 5, side);
+    const v = mod(k.y + scroll, LOOP) - 0.2; reeds(c, shoreX(v - scroll, k.side, 0.026) * W, v * H, H * 0.07, t + k.dx * 5, k.side);
   }
   /* the banks */
   for (const side of [-1, 1]){
@@ -224,7 +234,7 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   }
   /* the trees and bushes on the banks */
   for (const k of TREES){
-    const y = (mod(k.y + scroll, 1.9) - 0.25) * H, wy = k.y, e = bankEdge(wy, k.side) - 0.03, x = (k.side < 0 ? e - k.dx * 0.012 : 1 - e + k.dx * 0.012) * W;
+    const v = mod(k.y + scroll, 1.9) - 0.25, y = v * H, wy = v - scroll, e = bankEdge(wy, k.side) - 0.03, x = (k.side < 0 ? e - k.dx * 0.012 : 1 - e + k.dx * 0.012) * W;
     tree(c, Math.max(k.r * H * 0.4, Math.min(W - k.r * H * 0.4, x)), y, k.r * H, k.kind, t, k.dx);
   }
   c.restore();
@@ -430,16 +440,12 @@ export function dock(c, W, H, y, k = 1, t = 0){
   }
   c.restore();
 }
-/* a mist: the waterfall's spray rolling toward the boats from the top of the picture (k 0..1), soft white banks and drifting puffs */
+/* a mist: the waterfall's spray at the top of the picture (k 0..1), one soft haze that slowly breathes in and out */
 export function mist(c, W, H, k, t = 0){
   if (k <= 0.01) return;
   c.save();
-  const g = c.createLinearGradient(0, 0, 0, H * 0.32); g.addColorStop(0, alpha('earth.snow', 0.62 * k)); g.addColorStop(0.5, alpha('earth.snow', 0.28 * k)); g.addColorStop(1, alpha('earth.snow', 0));
-  c.fillStyle = g; c.fillRect(0, 0, W, H * 0.32);
-  for (let m = 0; m < 9; m++){
-    const px = W * (((m * 0.137 + t * 0.012 * (1 + (m % 3) * 0.4)) % 1.2) - 0.1), py = H * (0.04 + 0.1 * ((m * 5) % 4) / 4) + Math.sin(t * 0.8 + m) * H * 0.01, r = H * (0.09 + 0.03 * (m % 3));
-    c.fillStyle = alpha('earth.snow', 0.28 * k); c.beginPath(); c.arc(px, py, r, 0, TAU); c.arc(px + r * 0.8, py + r * 0.15, r * 0.8, 0, TAU); c.fill();
-  }
+  const h = H * (0.32 + 0.02 * Math.sin(t * 0.8)), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, alpha('earth.snow', 0.75 * k)); g.addColorStop(0.5, alpha('earth.snow', 0.32 * k)); g.addColorStop(1, alpha('earth.snow', 0));
+  c.fillStyle = g; c.fillRect(0, 0, W, h);
   c.restore();
 }
 /* a rainbow across the top of the river in the mist (k 0..1) */

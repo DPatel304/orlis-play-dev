@@ -95,15 +95,15 @@ function rider(c, seat, tint, o, t){
     c.strokeStyle = shade; c.lineWidth = 0.042; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(h.x, h.y); c.stroke();
     c.beginPath(); c.arc(h.x, h.y, 0.027, 0, TAU); c.fillStyle = color('earth.peach'); c.fill(); edge(c, lw * 0.8);
   }
-  /* the head: the child's own Orlis character (the cube head with its face, as on their score pill), turned to the camera so each child can find
-     "that's me"; leaning with them, looking up and grinning when they cheer. Without a look (a test, an old caller): the plain round helmet. */
+  /* the head: the child's own Orlis character (the cube head, as on their score pill, with their hat), seen from the back: the raft goes away from us, so
+     no face shows (the owner, 2026-12-21: "cubo smiling back looks wrong"); leaning with them. Without a look (a test, an old caller): the plain round helmet. */
   if (o.look){
-    const hx = sx + lean * 0.012, hy = sy - 0.07 - lift * 0.6, face = cheer > 0.05 ? { mouth: 'grin', look: [0, -0.4] } : o.grin ? { mouth: 'grin', look: [0, -0.1] } : null;
+    const hx = sx + lean * 0.012, hy = sy - 0.07 - lift * 0.6;
     /* (drawn in plain pixels: the character's paper cut is cached by its size on screen, so the raft's own tiny, squashed units are taken out first) */
     c.save(); c.translate(hx, hy); c.rotate(lean * 0.22);
     const m = c.getTransform(), kx = Math.hypot(m.a, m.b), ky = Math.hypot(m.c, m.d);
     c.scale(1 / kx, 1 / ky); const px = Math.sqrt(kx * ky);
-    avatarHead(c, 0, 0, 0.088 * px, o.look, t, face ? { face } : {});
+    avatarHead(c, 0, 0, 0.088 * px, o.look, t, { back: true });
     c.restore();
     return;
   }
@@ -116,7 +116,7 @@ function rider(c, seat, tint, o, t){
   c.restore();
   c.restore();
 }
-/* The raft. (x, y) its middle, s its length (bow up). o: { riders: [{ tint, ang, lean, wob, cheer, grin }] left to right, tilt (radians, the turn), t, bump: 0..1 a shiver after a knock, squash: -1..1 a squash (wider and flatter) or stretch after a BOING, lift }.
+/* The raft. (x, y) its middle, s its length (bow up). o: { riders: [{ tint, ang, lean, wob, cheer, look }] left to right, tilt (radians, the turn), t, bump: 0..1 a shiver after a knock, squash: -1..1 a squash (wider and flatter) or stretch after a BOING, lift }.
    The riders are drawn in the seats `seatsFor(riders.length)`; with no riders the raft is empty. */
 export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift = 0, squash = 0, tint = 'thing.orange' } = {}){
   c.save(); c.translate(x, y); c.rotate(tilt); const sq = 1 + 0.05 * bump * Math.sin(t * 30), sc = 1 + lift; c.scale(s * sc * (2 - sq) * (1 + squash), s * sc * sq * (1 - squash));
@@ -147,7 +147,7 @@ export function raft(c, x, y, s, { riders = [], tilt = 0, t = 0, bump = 0, lift 
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, -0.472, 0.032, 0, TAU); c.fill(); edge(c, lw * 0.8);
   /* the riders */
   const seats = seatsFor(riders.length);
-  riders.forEach((r, j) => rider(c, seats[j], r.tint, { ang: r.ang || 0, lean: r.lean || 0, wob: r.wob || 0, cheer: r.cheer || 0, grin: r.grin || 0, look: r.look || null }, t));
+  riders.forEach((r, j) => rider(c, seats[j], r.tint, { ang: r.ang || 0, lean: r.lean || 0, wob: r.wob || 0, cheer: r.cheer || 0, look: r.look || null }, t));
   c.restore();
 }
 
@@ -206,19 +206,20 @@ export function coin(c, x, y, r, t = 0, a = 1){
   c.fillStyle = color('ui.gold', 'light'); ell(c, -r * sp * 0.3, -r * 0.4, r * sp * 0.2, r * 0.12, -0.4); c.fill();
   c.restore();
 }
-/* a rubber duck (seen from above and a little in front): a toy-yellow body, an orange beak, a wing, floating and nodding */
+/* a rubber duck, from the side: a toy-yellow body with a turned-up tail, a round head, an orange beak and a wing, floating and nodding */
 export function rubberDuck(c, x, y, r, t = 0, a = 1){
   c.save(); c.translate(x, y + Math.sin(t * 2.6 + x * 0.01) * r * 0.08); c.rotate(Math.sin(t * 1.7 + x * 0.02) * 0.12); c.globalAlpha *= a; c.scale(r, r);
   const lw = 0.07;
-  ell(c, 0.08, 0.5, 0.9, 0.42); c.fillStyle = alpha('sea.shade', 0.3); c.fill();
+  ell(c, 0.05, 0.78, 1.1, 0.3); c.fillStyle = alpha('sea.shade', 0.3); c.fill();
   ell(c, 0, 0, 1.45, 1.4); c.fillStyle = alpha('earth.snow', 0.2); c.fill();
-  ell(c, 0, 0.12, 0.86, 0.78); c.fillStyle = color('toy.yellow'); c.fill(); edge(c, lw);
-  ell(c, 0.5, 0.3, 0.3, 0.46, 0.3); c.fillStyle = color('toy.yellow', 'shade'); c.fill();
-  c.beginPath(); c.arc(0, -0.5, 0.52, 0, TAU); c.fillStyle = color('toy.yellow'); c.fill(); edge(c, lw);
-  ell(c, 0, -0.84, 0.3, 0.2); c.fillStyle = color('toy.orange'); c.fill(); edge(c, lw * 0.8);
-  c.fillStyle = INK(); c.beginPath(); c.arc(-0.2, -0.58, 0.07, 0, TAU); c.arc(0.2, -0.58, 0.07, 0, TAU); c.fill();
-  c.fillStyle = alpha('earth.snow', 0.7); ell(c, -0.3, -0.7, 0.14, 0.08, -0.5); c.fill();
-  ell(c, -0.3, 0.1, 0.12, 0.3, 0.2); c.fillStyle = alpha('earth.snow', 0.55); c.fill();
+  c.beginPath(); c.moveTo(0.62, -0.62); c.quadraticCurveTo(1.12, -0.66, 1.16, -0.44); c.quadraticCurveTo(0.98, -0.28, 0.6, -0.34); c.closePath(); c.fillStyle = color('toy.orange'); c.fill(); edge(c, lw);
+  c.beginPath(); c.moveTo(-1.08, -0.2); c.quadraticCurveTo(-0.62, 0.12, 0, 0); c.quadraticCurveTo(0.9, -0.1, 0.9, 0.34); c.quadraticCurveTo(0.82, 0.86, 0, 0.86); c.quadraticCurveTo(-1.02, 0.86, -1.08, -0.2); c.closePath();
+  c.fillStyle = color('toy.yellow'); c.fill(); edge(c, lw);
+  c.beginPath(); c.arc(0.3, -0.46, 0.5, 0, TAU); c.fillStyle = color('toy.yellow'); c.fill(); edge(c, lw);
+  ell(c, 0.3, 0.08, 0.42, 0.2); c.fill();                                                                        /* (the neck: head and body are one toy) */
+  ell(c, -0.2, 0.36, 0.42, 0.24, 0.15); c.fillStyle = color('toy.yellow', 'shade'); c.fill();                       /* the wing */
+  c.fillStyle = INK(); c.beginPath(); c.arc(0.46, -0.56, 0.085, 0, TAU); c.fill();
+  c.fillStyle = alpha('earth.snow', 0.7); ell(c, 0.1, -0.7, 0.15, 0.08, -0.6); c.fill();
   c.restore();
 }
 /* a slalom buoy with a pennant: seen from above, a striped float with a little flag. tint is a palette name for the flag (not a player colour) */
