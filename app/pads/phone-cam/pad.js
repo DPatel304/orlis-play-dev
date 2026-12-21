@@ -2,7 +2,7 @@
    model as the Box) and sends only the 33 body points to the TV, never the picture. Each message carries how long the phone took, from the
    frame being taken (or arriving, where Chrome does not say) to the points being sent (`age`, ms), the model's own time (`inf`) and the link's round trip (`rtt`), so the TV can show the lag.
    The camera needs a secure page: over the Box's http address Chrome refuses it unless the owner adds the address under
-   chrome://flags/#unsafely-treat-insecure-origin-as-secure (the page says so). */
+   chrome://flags/#unsafely-treat-insecure-origin-as-secure, and an iPhone needs the https door, tools/https-pads.mjs (the page says so). */
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.1.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
@@ -17,7 +17,9 @@ export default function start(api) {
   let facing = 'environment', stream = null, lm = null, dead = false;
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    say.textContent = `Chrome blocks the camera on this address. Open chrome://flags/#unsafely-treat-insecure-origin-as-secure, add ${location.origin}, turn it on, relaunch Chrome and come back.`;
+    say.textContent = /iPhone|iPad/.test(navigator.userAgent)
+      ? 'The camera needs the secure address. On the Orlis computer run: node tools/https-pads.mjs, then open the https address it shows.'
+      : `Chrome blocks the camera on this address. Open chrome://flags/#unsafely-treat-insecure-origin-as-secure, add ${location.origin}, turn it on, relaunch Chrome and come back.`;
     btn.remove(); video.remove();
     return { stop() {} };
   }
