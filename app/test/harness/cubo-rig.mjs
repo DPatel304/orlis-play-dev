@@ -143,6 +143,7 @@ function bodyScript(){
       const sleep = pose.sleep.bind(pose);
       pose.wake = async () => { cam.wanted = true; cam.wakes++; pose._want = true; pose.on = true; pose.ready = true; pose.usingCamera = true; return true; };
       pose.sleep = () => { cam.wanted = false; cam.sleeps++; sleep(); };
+      pose.standby = () => { cam.wanted = false; pose._goal = 'standby'; pose._forget(); };      /* (Home's standby camera, 0201: on, but nobody is tracked) */
     }
     setInterval(feed, 1000 / FPS);
   }, 5);
