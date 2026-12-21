@@ -973,7 +973,7 @@ function frame(now){
 
   /* Nothing to repaint: a blank page under Home's own page, or the game frozen behind the pause card once it is fully blurred. Painted once (stageKey), then the canvases are left alone
      (still on: the readouts that draw over the stage, and hand orbs on the overlay). */
-  const quiet = !showPerf && !showSkeleton && !(account.isOwner && (pose.infoOn() || pose.twocam));
+  const quiet = !showPerf && !showSkeleton && !(account.isOwner && (pose.infoOn() || switchOn('twocam')));
   const want = !quiet ? '' : BLANK_PAGES.has(mode) ? mode : mode === 'play' && inst && !start && pauseVeil >= 1 && (paused || stillUp) ? 'pause' : '';
   const hold = !!want && want === stageKey;
   stageKey = want;
