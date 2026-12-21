@@ -71,10 +71,6 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 .zoomveil .zc-snap .uiclone{ position:fixed; inset:0; pointer-events:none; }
 
 /* the game's name and how many play, over the loading screen's middle (the owner, 2026-12-15: the players are off the tiles; launch.js begin's info) */
-.zoomveil .zc-info{ position:absolute; left:0; right:0; top:42%; display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*2.2); color:var(--ink); text-align:center; pointer-events:none; }
-.zoomveil .zc-info b{ font:800 calc(var(--u)*7)/1.05 var(--ui); letter-spacing:-.01em; }
-.zoomveil .zc-who{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); padding:calc(var(--u)*.9) calc(var(--u)*2.4) calc(var(--u)*.9) calc(var(--u)*1.8); border-radius:var(--pill); background:rgba(29,27,46,.08); font:700 calc(var(--u)*3.4)/1 var(--ui); }
-.zoomveil .zc-people{ width:calc(var(--u)*4); height:calc(var(--u)*4); color:var(--violet); }
 
 /* ---------- the Season window (the power-on intro's second half, ui/intro.js; the owner, 2026-12-17): the paper opens like two doors onto Home's season, and the logo floats up and away ---------- */
 .launchveil.bootveil .lscene{ z-index:1; }

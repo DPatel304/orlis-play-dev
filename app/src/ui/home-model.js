@@ -417,11 +417,10 @@ export const padsOf = (g) => { const p = g && g.seats && Array.isArray(g.seats.p
 /* does the game need a tablet? (the mark on its tile) */
 export const needsTablet = (g) => { const p = padsOf(g); return !!g && !g.passive && p.hi === 1 && p.lo >= 1; };
 export const playersText = (lo, hi) => lo === hi ? String(hi) : `${lo}–${hi}`;
-/* what the loading screen says of the game being started (the owner, 2026-12-15: the players move off the tiles, onto the bottom bar and the loading screen): its name and how many play */
-export function launchInfo(g, { cap = 4 } = {}){
-  if (!g || !g.name) return null;
+/* how many play, in words, for How to play's name pill (0200): "1–4 players", "2 players", "1 player"; '' for a story */
+export function playersLine(g, { cap = 4 } = {}){
   const p = howYouPlay(g, { cap }).find(x => x.id === 'players');
-  return { name: g.name, players: p ? p.text : '', label: p ? p.label : '' };
+  return !p ? '' : p.lo === p.hi ? p.label : `${p.text} players`;
 }
 export function howYouPlay(g, { cap = 4 } = {}){
   if (!g || g.passive) return [];

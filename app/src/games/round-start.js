@@ -9,7 +9,7 @@
    How to play (0095, layout C of the owner-approved mock-up docs/launch/calm-mock/): the background is the Orlis backdrop, the very screen that faded in and waited as the loading screen
    (0117; it was the game's softened cover). On it, nothing else but: Cubo, large in the middle, performing the
    game's first move in a loop (the move card's own drawings: the same `cuboFigure`), the game's hint as one plain line under him (no bubble), and along the bottom each child who is there,
-   small, as an avatar copying them through the camera (the arms read bigger than the child's own: ARM_GAIN; no names). No game name (the cover had it), no move card, no HUD. A game with no
+   small, as an avatar copying them through the camera (the arms read bigger than the child's own: ARM_GAIN; no names). The game's name, big, and how many play in a pill under it, at the top (0200); no move card, no HUD. A game with no
    move has Cubo waving. How to play fades away before Ready... (0096). On GO the backdrop fades into the live game.
    Ready... Set... GO! stamp in with the lettering of "Finished!", three rising beeps and a bright horn on GO. THE GAME'S CLOCK, ITS SONG AND ITS MUSIC START on GO: until then the shell does not
    step the game at all, so nobody can score.
@@ -47,12 +47,13 @@ export const START = {
   stamp: { ready: 0.92, set: 1.0, go: 1.32 },   /* the lettering's size next to "Finished!" */
 };
 export const SIZE = {        /* the 1920 x 1080 picture */
-  cuboH: [530, 250], cuboBase: [705, 338],       /* Cubo: his height and his feet's line [How to play, docked] (0194: a little smaller and higher, to make room for the goal line) */
-  lineY: [780, 424], lineS: [58, 44],            /* the hint line's middle and size [How to play, docked] (docked a little higher than the lettering's top, so GO!'s overshoot never touches it) */
+  cuboH: [450, 250], cuboBase: [760, 338],       /* Cubo: his height and his feet's line [How to play, docked] (0200: smaller and lower, under the title) */
+  lineY: [820, 424], lineS: [58, 44],            /* the hint line's middle and size [How to play, docked] (docked a little higher than the lettering's top, so GO!'s overshoot never touches it) */
   lettersHow: 592, lettersAgain: 540,            /* where Ready... Set... GO! stamp in (the middle of the picture when there is no How to play above it) */
-  avatar: 170, base: 1062, spacing: 330, maxRow: 1620,
-  nameY: 88, nameS: 50,                          /* (0194) the game's name, in a white pill at the top */
-  goalY: 862, goalS: 36,                         /* (0194) how you win, in a smaller pill under the hint line */
+  avatar: 150, base: 1070, spacing: 330, maxRow: 1620,
+  nameY: 130, nameS: 112,                        /* (0200) the game's name, big at the top (it was a small pill, 0194) */
+  whoY: 236, whoS: 38,                           /* (0200) how many play, in a pill under the name */
+  goalY: 893, goalS: 32,                         /* (0194) how you win, in a smaller pill under the hint line */
 };
 /* The copied arms read bigger than the child's own (owner: the mock's reach was too subtle from a sofa): each arm's direction, measured from straight down,
    is multiplied by this (so a raised arm goes higher and an arm held out sideways comes up; straight down stays down), and the avatar is a little bigger than the mock's. */
@@ -99,14 +100,15 @@ export function howOf(inst){
 export const linesOf = (hw) => hw.steps || [hw];
 export const stepAt = (t, n) => clamp(Math.floor((t - START.lineAt) / START.step), 0, n - 1);
 
-/* (0194) How you win, when the game does not say: a team game works together, a race is won by the fastest, a contest by the most, one child alone does their best.
+/* (0194) How you win, when the game does not say: a race is won by the fastest, a contest by the most, one child alone does their best. A team game says nothing
+   (0200, the owner: "Work together" was redundant; the hint already says what to do together).
    A story (no score) and a passive game have none. kids: how many play. */
 export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = {}){
   if (!inst || passive) return null;
   if (inst.goal !== undefined) return typeof inst.goal === 'string' && inst.goal.trim() ? inst.goal.trim() : null;   /* (a game's own, as a property: a string, or false for none) */
   let story = false; try { story = typeof inst.ending === 'function' && inst.ending() === 'story'; } catch { story = false; }
   if (story) return null;
-  if (typeof inst.teamTotal === 'function') return 'Work together!';
+  if (typeof inst.teamTotal === 'function') return null;
   if (lowerWins) return kids > 1 ? 'Fastest wins!' : 'Go as fast as you can!';
   return kids > 1 ? 'Most points wins!' : 'Get as many points as you can!';
 }
@@ -243,24 +245,34 @@ function plainLine(c, text, x, y, size, maxW = 1500){
   c.restore();
 }
 
-/* (0194) words in a white pill with a soft shadow: the game's name at the top (with a small Orlis-violet dot before it), how you win under the hint line */
-function pill(c, text, x, y, size, alpha, { dot = false, steps = 0, step = 0 } = {}){
+/* (0194) words in a white pill with a soft shadow: how many play under the game's name (with the people icon, 0200), how you win under the hint line */
+function pill(c, text, x, y, size, alpha, { people = false, steps = 0, step = 0 } = {}){
   if (alpha <= 0.002) return;
   c.save(); c.globalAlpha *= alpha;
   c.font = `800 ${Math.round(size)}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-  const tw = c.measureText ? c.measureText(text).width : text.length * size * 0.5, d = dot ? size * 0.36 : 0, gap = dot ? size * 0.4 : 0;
-  const sd = size * 0.8, sw = steps ? size * 0.4 + steps * sd : 0;     /* (0197) the step dots, at the end of the name */
-  const padX = size * 0.75, h = size * 1.7, w = tw + d + gap + sw + padX * 2, x0 = x - w / 2;
+  const tw = c.measureText ? c.measureText(text).width : text.length * size * 0.5, ic = people ? size * 1.25 : 0, gap = people ? size * 0.4 : 0;
+  const sd = size * 0.8, sw = steps ? size * 0.4 + steps * sd : 0;     /* (0197) the step dots, at the end */
+  const padX = size * 0.75, h = size * 1.7, w = ic + gap + tw + sw + padX * 2, x0 = x - w / 2;
   c.shadowColor = palAlpha('shade.ink', 0.18); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.14;
   c.fillStyle = pal('earth.snow'); c.beginPath();
   if (c.roundRect) c.roundRect(x0, y - h / 2, w, h, h / 2); else c.rect(x0, y - h / 2, w, h);
   c.fill();
   c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
-  if (dot){ c.fillStyle = pal('dusk.deep'); c.beginPath(); c.arc(x0 + padX + d / 2, y, d / 2, 0, 7); c.fill(); }
-  c.fillStyle = pal('shade.ink'); c.fillText(text, x0 + padX + d + gap, y + size * 0.04);
+  if (people) peopleIcon(c, x0 + padX + ic / 2, y, ic);
+  c.fillStyle = pal('shade.ink'); c.fillText(text, x0 + padX + ic + gap, y + size * 0.04);
   for (let i = 0; i < steps; i++){
-    c.beginPath(); c.arc(x0 + padX + d + gap + tw + size * 0.4 + (i + 0.5) * sd, y, sd * (i === step ? 0.42 : 0.3), 0, 7);
+    c.beginPath(); c.arc(x0 + padX + ic + gap + tw + size * 0.4 + (i + 0.5) * sd, y, sd * (i === step ? 0.42 : 0.3), 0, 7);
     c.fillStyle = pal(i === step ? 'ui.gold' : 'earth.snow'); c.fill(); c.lineWidth = size * 0.08; c.strokeStyle = pal('shade.ink'); c.stroke();
+  }
+  c.restore();
+}
+/* the people icon (ui/icons.js 'people': two figures, the second fainter), s across, its middle at (x, y) */
+const PEOPLE = [[9, 8, 3.6, 'M2.5 20c0-3.9 2.9-6.4 6.5-6.4s6.5 2.5 6.5 6.4z', 1], [16.8, 8.6, 2.9, 'M15.6 13.9c3.4-.4 6 1.8 6 5.6h-4.4c0-2.2-.6-4.1-1.6-5.6z', 0.65]];
+function peopleIcon(c, x, y, s){
+  c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = pal('dusk.deep');
+  for (const [hx, hy, r, path, a] of PEOPLE){
+    c.globalAlpha *= a; c.beginPath(); c.arc(hx, hy, r, 0, 7); c.fill();
+    if (typeof Path2D === 'function') c.fill(new Path2D(path));
   }
   c.restore();
 }
@@ -362,10 +374,11 @@ export function drawStartOver(c, W, H, run, env = {}){
     c.translate(DESIGN_W / 2, cuboY - fly * 560); c.scale(cs, cs);
     try { cuboFigure(c, 0, 0, cuboH, cur.move || 'wave', env.calm ? 0.6 : Math.max(0, t - (si ? st : 0.4)), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
     c.restore();
-    /* (0194) the game's name, at the top */
+    /* (0200) the game's name, big at the top, and how many play in a pill under it (the step dots, 0197, at its end) */
     if (env.name){
-      const nk = clamp((t - 0.2) / 0.4);
-      pill(c, env.name, DESIGN_W / 2, SIZE.nameY - fly * 200, SIZE.nameS * (0.94 + 0.06 * back(nk)), nk * al, { dot: true, steps: n, step: si });
+      const nk = clamp((t - 0.2) / 0.4), wk = clamp((t - 0.45) / 0.4);
+      c.save(); c.globalAlpha = nk * al; plainLine(c, env.name, DESIGN_W / 2, SIZE.nameY - fly * 200, SIZE.nameS * (0.94 + 0.06 * back(nk))); c.restore();
+      if (env.players || n) pill(c, env.players || '', DESIGN_W / 2, SIZE.whoY - fly * 200, SIZE.whoS * (0.94 + 0.06 * back(wk)), wk * al, { people: !!env.players, steps: n, step: si });
     }
     /* the hint, one plain line */
     if (cur.text){

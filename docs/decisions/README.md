@@ -217,3 +217,4 @@ Date: YYYY-MM-DD
 | 0197 | How to play shows a game's rules one at a time (Cubo's move, the line, step dots; 2.6 s each): Snowman Rescue, Cubo's Board Game | Accepted |
 | 0198 | Home's covers are small pictures drawn once by a tool (tools/cover-pictures.mjs); no cover or game code at the app's start | Accepted |
 | 0199 | A game's code loads when the game starts; the app starts with the catalogue only (catalogue.gen.json, tools/build-catalogue.mjs) | Accepted |
+| 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted |

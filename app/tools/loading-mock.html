@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Loading screen options</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:700 800; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:400 600; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
+  html,body{ margin:0; background:#2f2b45; } canvas{ display:block; width:100vw; height:auto; }
+</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Mock-ups of How to play, the screen a game starts on, for Keep It Up (the owner, 2026-12-21: "informative, but not busy"; the name and players move here from the extra card).
+   tools/loading-mock.html?look=today|a|b|c|d. Real art: the beach (blurred, light veil, as 0194), Cubo doing the game's move, the crew's avatars; only the layout is mocked. */
+import { installPaperCut, crew } from '../src/kit2d/index.js';
+import { beachScene } from '../src/games/keep-it-up/beach.js';
+import { cuboFigure, body } from '../src/ui/avatar-art.js';
+import { color as pal, alpha } from '../src/games/assets/palette.js';
+installPaperCut();
+const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d'), FONT = '"Outfit", system-ui, sans-serif';
+const look = new URLSearchParams(location.search).get('look') || 'a', t = 2.4;
+await Promise.all([document.fonts.load('800 20px Outfit'), document.fonts.load('600 20px Outfit')]).catch(() => {});
+const NAME = 'Keep It Up', WHO = '1–4 players', HINT = 'Keep it up!';
+
+/* the world: the beach, blurred, under a light veil */
+const off = Object.assign(document.createElement('canvas'), { width: W, height: H });
+beachScene(off.getContext('2d'), W, H, { warm: 0 });
+c.save(); c.filter = 'blur(11px)'; c.translate(W / 2, H / 2); c.scale(1.06, 1.06); c.drawImage(off, -W / 2, -H / 2); c.restore();
+c.fillStyle = alpha('earth.snow', 0.4); c.fillRect(0, 0, W, H);
+
+const text = (s, x, y, size, { w = 800, fill = pal('shade.ink'), align = 'center', edge = false } = {}) => {
+  c.save(); c.font = `${w} ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  if (edge){ c.lineWidth = size * 0.2; c.strokeStyle = pal('shade.ink'); c.strokeText(s, x, y); }
+  c.fillStyle = fill; c.fillText(s, x, y); c.restore();
+  c.font = `${w} ${size}px ${FONT}`; return c.measureText(s).width;
+};
+const pillBox = (x, y, w, h, a = 1, r = h / 2) => { c.save(); c.shadowColor = alpha('shade.ink', 0.18); c.shadowBlur = h * 0.3; c.shadowOffsetY = h * 0.08; c.fillStyle = alpha('earth.snow', a); c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.restore(); };
+/* the people icon (icons.js 'people'), s across, its middle at (x, y) */
+const people = (x, y, s, col = pal('dusk.deep')) => {
+  c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = col;
+  c.beginPath(); c.arc(9, 8, 3.6, 0, 7); c.fill(); c.fill(new Path2D('M2.5 20c0-3.9 2.9-6.4 6.5-6.4s6.5 2.5 6.5 6.4z'));
+  c.globalAlpha = 0.65; c.beginPath(); c.arc(16.8, 8.6, 2.9, 0, 7); c.fill(); c.fill(new Path2D('M15.6 13.9c3.4-.4 6 1.8 6 5.6h-4.4c0-2.2-.6-4.1-1.6-5.6z')); c.restore();
+};
+/* "👥 1–4 players" as a chip, centred on x (or from x when left) */
+const whoChip = (x, y, size, { left = false, bg = 0.9 } = {}) => {
+  c.font = `700 ${size}px ${FONT}`; const tw = c.measureText(WHO).width, ic = size * 1.25, pad = size * 0.7, w = pad * 2 + ic + size * 0.4 + tw, h = size * 1.8, x0 = left ? x : x - w / 2;
+  pillBox(x0, y - h / 2, w, h, bg); people(x0 + pad + ic / 2, y, ic); text(WHO, x0 + pad + ic + size * 0.4, y + size * 0.04, size, { w: 700, align: 'left', fill: alpha('shade.ink', 0.8) });
+  return w;
+};
+const cubo = (x, base, h) => cuboFigure(c, x, base, h, 'reach', t, null, { arrows: true });
+const kids = (n = 3, base = 1062, S = 170) => { for (let i = 0; i < n; i++) body(c, W / 2 + (i - (n - 1) / 2) * 330, base, S, crew.lookOf(i), t + i * 0.37, 'stand', { still: true }); };
+const floor = () => { const g = c.createLinearGradient(0, 820, 0, H); g.addColorStop(0, alpha('shade.ink', 0)); g.addColorStop(0.3, alpha('shade.ink', 0.13)); g.addColorStop(1, alpha('shade.ink', 0.23)); c.fillStyle = g; c.fillRect(0, 820, W, H - 820); };
+
+const LOOKS = {
+  /* today: the name pill at the top, Cubo, the hint, "Work together!" under it (and the players were on the card before) */
+  today(){ floor(); namePill(''); cubo(W / 2, 705, 530); text(HINT, W / 2, 780, 58, { fill: pal('earth.snow'), edge: true }); goalPill('Work together!'); kids(); },
+  /* A: the same screen, the players in the name pill, no goal line */
+  a(){ floor(); namePill(WHO); cubo(W / 2, 705, 530); text(HINT, W / 2, 790, 62, { fill: pal('earth.snow'), edge: true }); kids(); },
+  /* B: a title block: the name big at the top, the players chip under it, then Cubo and the hint */
+  b(){ floor(); text(NAME, W / 2, 130, 112, { fill: pal('earth.snow'), edge: true }); whoChip(W / 2, 236, 38); cubo(W / 2, 760, 450); text(HINT, W / 2, 835, 58, { fill: pal('earth.snow'), edge: true }); kids(3, 1070, 150); },
+  /* C: side by side: one white card on the left (name, players, a rule, the hint), Cubo big on the right */
+  c(){ floor(); pillBox(150, 250, 760, 470, 0.94, 48); c.save(); c.fillStyle = pal('dusk.deep'); c.beginPath(); c.arc(230, 345, 18, 0, 7); c.fill(); c.restore();
+    text(NAME, 270, 345, 84, { align: 'left' }); whoChip(210, 455, 34, { left: true, bg: 0 });
+    c.fillStyle = alpha('shade.ink', 0.1); c.fillRect(210, 520, 640, 4);
+    text('How to play', 210, 575, 30, { w: 700, align: 'left', fill: alpha('shade.ink', 0.55) }); text('Reach up and bat the balls!', 210, 635, 48, { align: 'left' });
+    cubo(1360, 770, 600); kids(3, 1070, 150); },
+  /* D: quiet: Cubo and the hint alone in the middle; the name and players small, top left (as Home shows the focused game) */
+  d(){ floor(); const w = text(NAME, 72, 92, 54, { align: 'left', fill: pal('earth.snow'), edge: true }); whoChip(72 + w + 28, 94, 30, { left: true });
+    cubo(W / 2, 705, 560); text(HINT, W / 2, 790, 62, { fill: pal('earth.snow'), edge: true }); kids(); },
+};
+function namePill(sub){
+  const s = 50, h = s * 1.7; c.font = `800 ${s}px ${FONT}`; const tw = c.measureText(NAME).width;
+  c.font = `600 ${Math.round(s * 0.72)}px ${FONT}`; const sw = sub ? c.measureText(sub).width + s * 0.7 : 0;
+  const w = tw + sw + s * 0.36 + s * 0.4 + s * 1.5, x0 = W / 2 - w / 2; pillBox(x0, 88 - h / 2, w, h);
+  c.fillStyle = pal('dusk.deep'); c.beginPath(); c.arc(x0 + s * 0.75 + s * 0.18, 88, s * 0.18, 0, 7); c.fill();
+  text(NAME, x0 + s * 0.75 + s * 0.76, 90, s, { align: 'left' });
+  if (sub) text(sub, x0 + s * 0.75 + s * 0.76 + tw + s * 0.7, 90, Math.round(s * 0.72), { w: 600, align: 'left', fill: alpha('shade.ink', 0.6) });
+}
+function goalPill(g){ const s = 36, h = s * 1.7; c.font = `800 ${s}px ${FONT}`; const w = c.measureText(g).width + s * 1.5; pillBox(W / 2 - w / 2, 862 - h / 2, w, h); text(g, W / 2, 864, s); }
+LOOKS[look]();
+window.__ready = true;
+</script></body></html>

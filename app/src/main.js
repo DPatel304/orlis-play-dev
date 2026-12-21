@@ -3,6 +3,7 @@ import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art
 import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { countWeek } from './ui/family-stats.js';
+import { playersLine } from './ui/home-model.js';
 import { launch, FADE } from './ui/launch.js';
 import { calmerMotion } from './ui/motion.js';
 /* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
@@ -542,7 +543,7 @@ function beginPlay(){
 function startEnv(){
   const seats = game.passive ? [] : [...joined].filter(i => i < players).sort((x, y) => x - y);
   seats.forEach((i, k) => start.arrive(i, k));
-  return { name: game.name, how: start.hw, calm: calmerMotion(), kids: seats.map(i => { const p = pose.players[i];
+  return { name: game.name, players: playersLine(game, { cap: pose.cap }), how: start.hw, calm: calmerMotion(), kids: seats.map(i => { const p = pose.players[i];
     return { seat: i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), lm: p && p.present ? (p.clm || p.lm || null) : null }; }) };
 }
 

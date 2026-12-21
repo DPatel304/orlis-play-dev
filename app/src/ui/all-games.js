@@ -31,7 +31,7 @@ import { color } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { madeGame } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
-import { needsTablet, howYouPlay, launchInfo } from './home-model.js';
+import { needsTablet, howYouPlay } from './home-model.js';
 import { SECTION_DOT } from './section-colours.js';
 import { sectionsOf, gridStep, PER_LINE } from './all-games-model.js';
 import { homeTheme } from './home-theme.js';
@@ -208,7 +208,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);
     /* the standard way into a game (0117): the Orlis backdrop fades in over the page */
-    launch.begin({ info: launchInfo(g) });
+    launch.begin();
   }
 
   /* ---------- the remote and the keyboard ---------- */

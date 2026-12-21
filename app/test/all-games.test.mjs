@@ -191,7 +191,7 @@ test('Back: the pill and the remote\'s Back (Escape, Backspace) return to Home',
   for (const key of ['Escape', 'Backspace']){ r = build(); press(key); assert.deepEqual(r.calls, ['back'], key); r.page.leave(); }
 });
 
-test('choosing a tile starts that game the standard way in (0117: launch.begin with only its name and players in words), and Home will find it again', async () => {
+test('choosing a tile starts that game the standard way in (0117: launch.begin with nothing of the game, 0200), and Home will find it again', async () => {
   const { launch } = await import('../src/ui/launch.js');
   const seen = [], was = launch.begin; launch.begin = (o) => { seen.push(o); };
   try {
@@ -201,7 +201,7 @@ test('choosing a tile starts that game the standard way in (0117: launch.begin w
     const t = page.items.find(x => x.sec === 2 && x.idx === 1);
     t.el.dispatchEvent(new CustomEvent('pick'));
     assert.equal(seen.length, 1);
-    assert.deepEqual(Object.keys(seen[0]), ['info'], 'no tile, no game picture'); assert.equal(seen[0].info.name, t.item.g.name);
+    assert.equal(seen[0], undefined, 'nothing of the game: no tile, no picture, no name (0200: the name and players are on How to play)');
     assert.ok(!q(s, '.aginner').classList.contains('snap'));
     assert.equal(localStorage.getItem('orlis.lastGame'), t.item.g.id, 'it is recorded as played');
     page.tick(0.1); assert.deepEqual(calls, []);

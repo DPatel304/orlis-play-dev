@@ -141,8 +141,8 @@ test('the backdrop is held at least its hold after landing, however quick the ca
 
 test('the order of a launch in main.js: launch.begin (from Home, All games or Create), then launch.landed(), then the camera (inside start()), then the least hold, then the round; the phones wait too', () => {
   const main = read('main.js');
-  /* (Home and All games pass the game's name and players, in words, for the loading screen: the owner, 2026-12-15) */
-  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /launch\.begin\(\{ info: launchInfo\(g[^)]*\) \}\)/, f + ' begins the standard way in, with only the game\'s name and players');
+  /* (0200: the name and players are on How to play, not on the backdrop) */
+  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /launch\.begin\(\)/, f + ' begins the standard way in');
   assert.match(read('ui/create-page.js'), /launch\.begin\(\)/, 'ui/create-page.js begins the standard way in, with nothing of the game');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf("/* Who's who, once a session"));
   const wakes = [...toGame.matchAll(/pose\.wake\(\)|go\('starting'/g)].map(m => m.index);

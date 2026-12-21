@@ -231,13 +231,13 @@ test('How to play (0095, layout C; 0194) draws the game\'s name, the line, how y
   const kids = [0, 1, 2].map(i => ({ seat: i, name: ['Maya', 'Leo', 'Ava'][i], look: null, lm: null }));
   kids.forEach((k, i) => run.arrive(k.seat, i));
   drawStartWorld(c, W, H, run, { backdrop: null, kids });
-  drawStartOver(c, W, H, run, { name: 'Pop Party', how: { move: null, text: 'Pop the balloons!', goal: 'Most points wins!' }, kids });
+  drawStartOver(c, W, H, run, { name: 'Pop Party', players: '1–4 players', how: { move: null, text: 'Pop the balloons!', goal: 'Most points wins!' }, kids });
   assert.ok(t.includes('Pop the balloons!'), 'the one plain line');
-  assert.ok(t.includes('Pop Party'), 'the game\'s name (0194)'); assert.ok(t.includes('Most points wins!'), 'how you win (0194)');
+  assert.ok(t.includes('Pop Party') && t.includes('1–4 players'), 'the game\'s name and how many play (0194, 0200)'); assert.ok(t.includes('Most points wins!'), 'how you win (0194)');
   for (const s of ['Maya', 'Leo', 'Ava']) assert.ok(!t.includes(s), 'not drawn: ' + s);
   const xs = rowXs(3); assert.deepEqual(xs.map(Math.round), [630, 960, 1290]);
   assert.equal(Math.round(rowXs(1)[0]), 960); assert.ok(rowXs(4).every(x => x > 100 && x < 1820));
-  assert.ok(SIZE.avatar <= 200, 'the children are small'); assert.ok(SIZE.cuboH[0] >= 500, 'and Cubo is large');
+  assert.ok(SIZE.avatar <= 200, 'the children are small'); assert.ok(SIZE.cuboH[0] >= 440 && SIZE.cuboH[0] > SIZE.nameS * 3, 'and Cubo is large (0200: a little smaller, under the big name)');
   /* GO!'s lettering is the biggest: the lettering is drawn at 1.32 of Finished!'s size, Ready 0.92, Set 1.0 */
   assert.deepEqual([START.stamp.ready, START.stamp.set, START.stamp.go], [0.92, 1.0, 1.32]);
 });
@@ -321,7 +321,7 @@ test('main.js wiring (0117, 0194): every round takes the backdrop (not after the
 test('how you win (0194): the game\'s own words, else one for the kind of round; none for a story or a passive game', () => {
   assert.equal(howOf({ howTo: () => ({ move: 'reach', text: 'Hi', goal: 'Most apples wins!' }) }).goal, 'Most apples wins!');
   assert.equal(howOf({ howTo: () => ({ move: 'reach', text: 'Hi' }) }).goal, undefined, 'the shell fills it in');
-  assert.equal(goalOf({ teamTotal: () => 0 }, { kids: 3 }), 'Work together!');
+  assert.equal(goalOf({ teamTotal: () => 0 }, { kids: 3 }), null, 'a team game says nothing (0200: redundant)');
   assert.equal(goalOf({}, { kids: 3, lowerWins: true }), 'Fastest wins!');
   assert.equal(goalOf({}, { kids: 3 }), 'Most points wins!');
   assert.equal(goalOf({}, { kids: 1 }), 'Get as many points as you can!');
@@ -376,4 +376,13 @@ test('0197: a game with more than one rule shows them one after another (Cubo do
   assert.ok(texts(START.lineAt + 1).includes('Jump to roll!') && !texts(START.lineAt + 1).includes('Lean to go!'));
   assert.ok(texts(START.lineAt + START.step + 1).includes('Lean to go!') && !texts(START.lineAt + START.step + 1).includes('Jump to roll!'));
   for (const id of ['snowman-rescue', 'cubo-board']) assert.match(readFileSync(new URL(`../src/games/${id}/game.js`, import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!' \}, \{ move: 'lean'/);
+});
+
+test('how many play is next to the name on How to play (0200: one screen, not a loading card first)', async () => {
+  const { playersLine } = await import('../src/ui/home-model.js');
+  assert.equal(playersLine({ name: 'Keep It Up', minPlayers: 1, maxPlayers: 4 }), '1–4 players');
+  assert.equal(playersLine({ name: 'Duel', minPlayers: 2, maxPlayers: 2 }), '2 players');
+  assert.equal(playersLine({ name: 'Solo', minPlayers: 1, maxPlayers: 1 }), '1 player');
+  assert.equal(playersLine({ name: 'A story', passive: true }), '');
+  assert.match(main, /players: playersLine\(game, \{ cap: pose\.cap \}\)/);
 });
