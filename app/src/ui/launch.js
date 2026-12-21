@@ -137,8 +137,6 @@ export class Signature {
    however quick the camera), and after Play again's; and how long it is held on the way out before the next screen fades in */
 export const FADE = { secs: PAGE_S, hold: 0.8, holdAgain: 0.25, holdOut: 0.15 };
 
-/* the people icon (icons.js 'people', drawn as a small line icon in the ink) */
-const PEOPLE = '<svg class="zc-people" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2.5 20c0-3.9 2.9-6.4 6.5-6.4s6.5 2.5 6.5 6.4z" fill="currentColor"/><circle cx="16.8" cy="8.6" r="2.9" fill="currentColor" opacity=".65"/><path d="M15.6 13.9c3.4-.4 6 1.8 6 5.6h-4.4c0-2.2-.6-4.1-1.6-5.6z" fill="currentColor" opacity=".65"/></svg>';
 const div = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const canAnimate = (e) => !!e && typeof e.animate === 'function';
 const screenSize = () => ({ W: Math.max(1, innerWidth || 1920), H: Math.max(1, innerHeight || 1080) });
@@ -180,9 +178,8 @@ export const launch = {
   /* The way in, for every game and from every screen: the Orlis backdrop fades in over whatever is on screen (PAGE_S). under: a snapshot of the screen to fade from (launch.snapshot()), for a
      screen that is about to be cleared (the results stage on Play again, the line-up, the phones' join card); from Home nothing is needed, Home stays where it is under the fade.
      sting: the Orlis launch sting strikes as the backdrop lands (a pick from Home, from Create, from a store preview; not Play again). hold: the least time it stays after landing.
-     (g, from and url are accepted and ignored: no game is previewed any more, 0117.) info: { name, players, label } (home-model.js launchInfo): the game's name and how many play, in
-     words over the backdrop's middle while it loads (the owner, 2026-12-15: the players are off the tiles; no picture of the game, so 0117's "nothing flips" holds). */
-  begin({ under = null, sting = true, hold = FADE.hold, info = null } = {}){
+     (g, from and url are accepted and ignored: no game is previewed any more, 0117.) The game's name and how many play are on How to play, not here (0200: one screen, not two). */
+  begin({ under = null, sting = true, hold = FADE.hold } = {}){
     this.release(true); this.dropBack();
     const { W, H } = screenSize();
     const size = pictureSize(W, H);
@@ -190,11 +187,6 @@ export const launch = {
     const art = this.art = orlisBackdrop(size);
     if (art){ const cv = div('zc-art', 'canvas'); cv.width = art.width; cv.height = art.height; try { cv.getContext('2d').drawImage(art, 0, 0); } catch { /* (no canvas in the tests' little DOM) */ } pic.appendChild(cv); }
     else pic.classList.add('zc-plain');
-    if (info && info.name){
-      const card = div('zc-info'), nm = div('', 'b'); nm.textContent = info.name; card.appendChild(nm);
-      if (info.players){ const who = div('zc-who', 'span'); who.innerHTML = PEOPLE; who.append(info.players); if (info.label) who.setAttribute('aria-label', info.label); card.appendChild(who); }
-      pic.appendChild(card);
-    }
     if (under){ under.classList.add('zc-under'); root.appendChild(under); }
     root.appendChild(pic);
     document.body.appendChild(root);

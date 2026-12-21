@@ -53,7 +53,7 @@ import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
 import { hearted, heartedIds, toggleHeart } from './hearts.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, launchInfo, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { daysLeft } from './family-challenge.js';
@@ -722,7 +722,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     remember(g.id, !!g.made);
     /* the tile grows into the full-screen cover (0095: the tile zoom); the cover stays while the game gets ready */
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
-    launch.begin({ info: launchInfo(g, { cap: pose.cap }) });
+    launch.begin();
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {
