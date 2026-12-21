@@ -82,10 +82,12 @@ export function seagull(c, x, y, s, flap = 0.2, face = 1){
 
 /* ---------- the crab: red, popping out of the sand and waving; `wave` turns its claws; `up` is how far out (0..1) ---------- */
 export function crab(c, x, y, s, wave = 0, up = 1){
-  /* (x, y) is the sand surface: the crab is clipped to what is above it, so it rises out of the sand as `up` goes from 0 to 1 */
+  /* (x, y) is the sand surface: the crab is clipped to what is above it, so it rises out of the sand as `up` goes from 0 to 1, out of a dark
+     hole (the owner, 2026-12-21: it looked to be standing awkwardly on the sand) */
+  c.fillStyle = alpha('shade.shadow', 0.3 * up); c.beginPath(); c.ellipse(x, y, s * 0.42 * up, s * 0.07 * up, 0, 0, TAU); c.fill();
   c.save(); c.beginPath(); c.rect(x - s, y - 2 * s, 2 * s, 2 * s); c.clip();
   /* the painted crab (batch 3): it rises out of the sand the same way and rocks as it waves */
-  if (aiOn('crab')){ const h = s * 0.62; drawPic(c, 'crab', x, y - h / 2 - s * 0.03 + (1 - up) * s * 0.5, h, { rot: 0.08 * Math.sin(wave) }); c.restore(); return; }
+  if (aiOn('crab')){ const h = s * 0.62; drawPic(c, 'crab', x, y - h / 2 + s * 0.08 + (1 - up) * s * 0.5, h, { rot: 0.08 * Math.sin(wave) }); c.restore(); return; }
   c.translate(x, y - s * 0.2 + (1 - up) * s * 0.5); c.scale(s, s); const lw = 0.014, red = color('beach.crab');
   const claw = (d) => {
     const a = (d < 0 ? -1 : 1) * (0.5 + 0.35 * Math.sin(wave + (d < 0 ? 0 : 1.7)));
@@ -116,7 +118,7 @@ export function crab(c, x, y, s, wave = 0, up = 1){
   c.strokeStyle = INK(); c.lineWidth = 0.014; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0.01, 0.07, 0.25, Math.PI - 0.25); c.stroke();
   c.restore();
 }
-/* the little mound of sand the crab pops out of (scenery: no edge), drawn over the crab's feet */
+/* the lip of sand at the front of the crab's hole (scenery: no edge), drawn over the crab's feet */
 export function sandMound(c, x, y, w){
   c.save(); c.fillStyle = color('beach.sandDeep'); c.beginPath(); c.ellipse(x, y, w / 2, w * 0.1, 0, 0, TAU); c.fill();
   c.restore();
@@ -264,22 +266,21 @@ function summerBeach(c, W, H, warm, props, beat){
   drawTheme(c, W, H, 'summer', { sky: false });
   /* (the sandcastle stands lower here, on the dry sand, clear of the damp band under the foam: the owner) */
   if (props){
-    umbrella(c, W * 0.1, H * 0.93, H * 0.3, UMB.tilt);   /* (on the dry sand, as the sandcastle; the same size against it as on the plain beach) */
+    umbrella(c, W * 0.1, H * 0.88, H * 0.3, UMB.tilt);   /* (on the dry sand, a little up the beach from the sandcastle: the owner, 2026-12-21) */
     beachThings(c, W, H);
-    /* bigger, with a soft shadow on its right and a warmer sand, so it reads against the pale sand (the owner: "The sand castle isn't noticeable") */
+    /* bigger, with a soft flat shadow under it (centred: the owner found the one off to its right odd) and a warmer sand, so it reads against the pale sand (the owner: "The sand castle isn't noticeable") */
     const x = W * 0.89, y = H * 0.93, s = H * CASTLE.s * 1.6;
-    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x + s * 0.18, y - s * 0.02, s * 0.62, s * 0.11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x, y, s * 0.6, s * 0.07, 0, 0, Math.PI * 2); c.fill();
     if (!drawTinted(c, 'sandcastle', color('beach.sandDeep'), x, y - s * 0.625, s * 1.25)) sandcastle(c, x, y, s, false);
   }
   return true;
 }
-/* a towel laid on the sand by the umbrella, a bucket and a spade stuck in the sand (the owner, 2026-12-21: "a little boring"). The towel is the
-   Summer set's towel from above, turned along the sand and flattened, as a towel lying on the beach looks from the side. Pictures only. */
+/* a bucket and a spade stuck in the sand by the umbrella (the owner, 2026-12-21: "a little boring"; the towel there did not look to scale and
+   went). Pictures only. */
 function beachThings(c, W, H){
-  drawPic(c, 'towel-top', W * 0.17, H * 0.955, H * 0.24, { w: H * 0.16, rot: Math.PI / 2, sx: 0.4 });
-  if (!drawPic(c, 'bucket', W * 0.255, H * 0.915, H * 0.085)) return;
+  if (!drawPic(c, 'bucket', W * 0.205, H * 0.86, H * 0.085)) return;
   /* the spade: a pale wooden handle leaning out of the sand and a coral blade (scenery: no edge) */
-  const x = W * 0.29, y = H * 0.955, s = H * 0.1;
+  const x = W * 0.24, y = H * 0.9, s = H * 0.1;
   c.save(); c.translate(x, y); c.rotate(0.35);
   c.fillStyle = color('beach.sandDeep', 'shade'); c.fillRect(-s * 0.035, -s, s * 0.07, s * 0.75); c.fillRect(-s * 0.12, -s, s * 0.24, s * 0.07);
   c.fillStyle = color('thing.orange'); c.beginPath(); c.moveTo(-s * 0.15, -s * 0.3); c.lineTo(s * 0.15, -s * 0.3); c.quadraticCurveTo(s * 0.16, -s * 0.02, 0, s * 0.04); c.quadraticCurveTo(-s * 0.16, -s * 0.02, -s * 0.15, -s * 0.3); c.fill();

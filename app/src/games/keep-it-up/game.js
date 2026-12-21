@@ -25,7 +25,7 @@ import {
   color, alpha, SUN_EYES, sunPainted, Juice, tuned, clearOf, HINT_SECS, slot, gridOf, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot,
   sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite, clamp} from '../../../kit/index.js';
 import { drawCount, countBottomB, countWidthB, POP_MAX } from './count-looks.js';
-import { beachScene, seaGlints, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin } from './beach.js';
+import { beachScene, seaGlints, sunPose, bakedBall, ballShadow, seagull, crab, dolphin } from './beach.js';
 
 /* The song's sections give the round its times: the game's clock is the master, the song follows it. */
 const SONG = SONG_DATA['keep-it-up'];
@@ -620,7 +620,7 @@ class KeepItUp {
       if (v.kind === 'seagull') seagull(c, W * (0.5 + d * (1.2 * u - 0.6)), H * (0.28 + 0.025 * Math.sin(u * 9)), H * 0.2, 0.2 + 0.25 * Math.sin(this.t * 3), d);
       else if (v.kind === 'crab'){
         const up = ease(s / 0.6) * (1 - ease((s - VISIT_SECS.crab + 0.7) / 0.7)), x = W * (this.crabX[n] ?? 0.8);
-        if (up > 0.01){ crab(c, x, H * 0.9, H * 0.26, s * 7, up); sandMound(c, x, H * 0.9, H * 0.3); }
+        if (up > 0.01) crab(c, x, H * 0.9, H * 0.26, s * 7, up);
       } else {
         /* (drawn going right, and mirrored about the middle for the other way) */
         const surf = H * 0.665, y = H * (0.7 - 0.23 * Math.sin(u * Math.PI)), lean = Math.atan2(-0.23 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
